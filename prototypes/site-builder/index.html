@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Site Builder prototype · ClassroomIO</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..700&family=Geist:wght@300..900&family=Inter:wght@300..800&family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@400..700&family=DM+Sans:wght@400..700&family=Manrope:wght@400..800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="app-theme.css" />
+    <link rel="stylesheet" href="proto.css" />
+    <link rel="stylesheet" href="landing-theme.css" />
+    <link rel="stylesheet" href="site.css" />
+    <link rel="stylesheet" href="admin.css" />
+  </head>
+  <body>
+    <script src="icons.js"></script>
+    <script src="site-data.js"></script>
+    <script src="blocks.js"></script>
+    <script src="admin.js"></script>
+    <style>
+      body { background: var(--background); }
+      .ix { max-width: 1120px; margin: 0 auto; padding: 36px 28px 96px; }
+      .ix-top { display: flex; align-items: center; gap: 10px; margin-bottom: 40px; } .ix-top .logo { width: 28px; height: 28px; border-radius: 8px; background: var(--primary); color: var(--primary-foreground); display: grid; place-items: center; font-weight: 700; font-size: 13px; } .ix-top b { font-size: 14px; font-weight: 600; } .ix-top .sp { flex: 1; }
+      .ix h1 { font-size: 40px; line-height: 1.08; letter-spacing: -0.035em; font-weight: 500; margin: 0 0 14px; max-width: 760px; }
+      .ix .lead { font-size: 17px; line-height: 1.6; color: var(--muted-foreground); max-width: 700px; margin: 0 0 26px; }
+      .ix-hero { display: grid; grid-template-columns: minmax(0, 1fr) 460px; gap: 36px; align-items: center; margin-bottom: 52px; }
+      .ix-shot { border: 1px solid var(--border); border-radius: 14px; overflow: hidden; background: #fff; box-shadow: var(--shadow-lg); aspect-ratio: 4/3; position: relative; display: block; text-decoration: none; }
+      .ix-shot iframe { width: 1440px; height: 1080px; border: 0; transform: scale(.32); transform-origin: 0 0; pointer-events: none; position: absolute; }
+      .ix-shot::after { content: 'Open the builder →'; position: absolute; right: 12px; bottom: 12px; background: var(--primary); color: var(--primary-foreground); font-size: 12.5px; font-weight: 500; padding: 6px 12px; border-radius: 8px; box-shadow: var(--shadow-md); }
+      .ix h2 { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted-foreground); margin: 38px 0 12px; display: flex; gap: 10px; align-items: center; } .ix h2::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+      .scr { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
+      .scr a { display: flex; gap: 14px; padding: 16px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--card); text-decoration: none; color: inherit; transition: border-color .12s, box-shadow .12s; } .scr a:hover { border-color: color-mix(in oklab, var(--primary) 55%, var(--border)); box-shadow: var(--shadow-md); }
+      .scr .ic { width: 38px; height: 38px; border-radius: 10px; background: color-mix(in oklab, var(--primary) 10%, transparent); color: var(--primary); display: grid; place-items: center; flex-shrink: 0; } .scr .ic svg { width: 18px; height: 18px; }
+      .scr b { display: block; font-size: 14.5px; font-weight: 600; margin-bottom: 2px; } .scr .f { font: 12px ui-monospace, monospace; color: var(--muted-foreground); } .scr p { margin: 6px 0 0; font-size: 13px; line-height: 1.5; color: var(--muted-foreground); }
+      .try { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+      .try a { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border: 1px solid var(--border); border-radius: var(--radius-md); font-size: 13.5px; text-decoration: none; color: inherit; background: var(--card); } .try a:hover { background: var(--accent); } .try a svg { width: 15px; height: 15px; color: var(--muted-foreground); } .try a span { flex: 1; } .try a em { font-style: normal; font-size: 11.5px; color: var(--muted-foreground); }
+      .notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; } .notes div { padding: 16px; border: 1px solid var(--border); border-radius: var(--radius-lg); font-size: 13.5px; line-height: 1.6; color: var(--muted-foreground); background: var(--card); } .notes b { display: block; color: var(--foreground); font-size: 14px; margin-bottom: 4px; }
+      @media (max-width: 960px) { .ix-hero { grid-template-columns: 1fr; } }
+    </style>
+    <div class="ix">
+      <div class="ix-top"><div class="logo">C</div><b>ClassroomIO</b><span class="muted" style="font-size:13px">/ Prototype</span><span class="sp"></span><button class="icon-btn" data-theme-toggle aria-label="Toggle theme"></button></div>
+      <div class="ix-hero">
+        <div>
+          <span class="badge badge-primary-soft" style="margin-bottom:16px">Draft prototype · PRD: site-builder</span>
+          <h1>Site Builder: build a whole academy website, not just a landing page.</h1>
+          <p class="lead">The demo site is Uptrail’s real home page, rebuilt entirely from builder blocks. Drag blocks in, edit any word on the page, switch the theme, and flip between desktop, tablet and phone.</p>
+          <div style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn btn-primary" href="editor.html"><i data-i="pen"></i>Open the builder</a><a class="btn btn-outline" href="public-home.html"><i data-i="globe"></i>See the published site</a></div>
+        </div>
+        <a class="ix-shot" href="editor.html" aria-label="Open the builder"><iframe title="Uptrail home" src="public-home.html?embed=1&thumb=1" tabindex="-1"></iframe></a>
+      </div>
+
+      <h2>Admin: build</h2>
+      <div class="scr">
+        <a href="editor.html"><span class="ic"><i data-i="layers"></i></span><span><b>Builder</b><span class="f">editor.html</span><p>Block library, layers, theme, navigation and assets on the left; a schema-driven inspector on the right.</p></span></a>
+        <a href="course-page-template.html"><span class="ic"><i data-i="book"></i></span><span><b>Course page template</b><span class="f">course-page-template.html</span><p>One template for every /course/[slug]. Pick a course to preview the bound data.</p></span></a>
+      </div>
+      <h2>Admin: manage</h2>
+      <div class="scr">
+        <a href="pages.html"><span class="ic"><i data-i="files"></i></span><span><b>Pages</b><span class="f">pages.html</span><p>Paths, status, system pages, redirects, slug validation and reserved routes.</p></span></a>
+        <a href="templates.html"><span class="ic"><i data-i="template"></i></span><span><b>Templates</b><span class="f">templates.html</span><p>Four starter kits and eleven themes. Apply to the draft or replace pages.</p></span></a>
+        <a href="history.html"><span class="ic"><i data-i="history"></i></span><span><b>History</b><span class="f">history.html</span><p>Published versions and restore points with a side-by-side preview and a plan limit.</p></span></a>
+      </div>
+      <h2>Admin: content and leads</h2>
+      <div class="scr">
+        <a href="posts.html"><span class="ic"><i data-i="newspaper"></i></span><span><b>Posts</b><span class="f">posts.html</span><p>Drafts, published and scheduled articles with tags, authors and computed read time.</p></span></a>
+        <a href="post-editor.html?post=p1"><span class="ic"><i data-i="pen"></i></span><span><b>Post editor</b><span class="f">post-editor.html</span><p>Rich text body, cover, slug, schedule and a live search preview.</p></span></a>
+        <a href="forms.html"><span class="ic"><i data-i="inbox"></i></span><span><b>Forms</b><span class="f">forms.html</span><p>Submissions inbox with CSV export, plus per-form fields, alerts and spam protection.</p></span></a>
+      </div>
+      <h2>Public visitor</h2>
+      <div class="scr">
+        <a href="public-home.html"><span class="ic"><i data-i="monitor"></i></span><span><b>Public site · desktop</b><span class="f">public-home.html</span><p>Mega-menu, FAQ, carousel, marquee, cookie banner and a working lead form.</p></span></a>
+        <a href="public-home.html?device=mobile"><span class="ic"><i data-i="phone"></i></span><span><b>Public site · mobile</b><span class="f">public-home.html?device=mobile</span><p>The same page at 390px with the burger menu and stacked layout.</p></span></a>
+      </div>
+
+      <h2>Try these in the builder</h2>
+      <div class="try">
+        <a href="editor.html?sel=hero"><i data-i="pointer"></i><span>Select the hero and edit it</span><em>Content tab</em></a>
+        <a href="editor.html?device=mobile"><i data-i="phone"></i><span>Edit for mobile</span><em>390px</em></a>
+        <a href="editor.html?tab=theme&theme=terminal"><i data-i="palette"></i><span>Switch to the Terminal theme</span><em>Theme</em></a>
+        <a href="editor.html?tab=theme&theme=editorial"><i data-i="palette"></i><span>Switch to the Editorial theme</span><em>Theme</em></a>
+        <a href="editor.html?state=checks"><i data-i="alert"></i><span>Pre-publish checks</span><em>Popover</em></a>
+        <a href="editor.html?state=publish"><i data-i="rocket"></i><span>Publish dialog</span><em>Dialog</em></a>
+        <a href="editor.html?state=conflict"><i data-i="users"></i><span>Edit conflict banner</span><em>Banner</em></a>
+        <a href="editor.html?state=empty"><i data-i="file"></i><span>Empty page</span><em>State</em></a>
+        <a href="editor.html?tab=layers"><i data-i="layers"></i><span>Layers panel</span><em>Tree</em></a>
+        <a href="editor.html?tab=nav"><i data-i="navigation"></i><span>Header, mega-menu and footer</span><em>Navigation</em></a>
+      </div>
+
+      <h2>How to read this</h2>
+      <div class="notes">
+        <div><b>One site document</b>Every screen reads the same <span class="mono">SITE</span> object in <span class="mono">site-data.js</span>. Edit in the builder, then open the published site with live=1 to see it.</div>
+        <div><b>Blocks read theme tokens</b>Blocks only use <span class="mono">--landing-*</span> variables, so a theme swap restyles everything and never touches content.</div>
+        <div><b>Keyboard</b>⌘Z undo, ⇧⌘Z redo, ⌘D duplicate, ⌫ delete, ↑↓ move through siblings, Esc selects the parent, / searches blocks.</div>
+      </div>
+    </div>
+    <script>
+      document.addEventListener('DOMContentLoaded', function () {
+        document.querySelectorAll('[data-theme-toggle]').forEach(function (b) { b.innerHTML = IC(document.documentElement.classList.contains('dark') ? 'moon' : 'sun'); });
+      });
+    </script>
+  </body>
+</html>

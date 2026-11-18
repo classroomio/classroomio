@@ -1,0 +1,522 @@
+# Site Builder PRD
+
+## Status
+
+- Draft (prototyped; awaiting product review, then engineering review)
+
+## Prototypes: the UX source of truth
+
+**The UX of this feature comes from the prototype folder.** Interactive HTML prototypes for every surface live in [`prototypes/site-builder/`](../../prototypes/site-builder/). They are the approved reference for layout, states, copy and navigation flow. When this document and a prototype disagree on a UI detail, the prototype wins. When they disagree on data, security or architecture, this document wins. One known case: the prototype draws the editor canvas as a scaled `div` so it opens from `file://`. Production uses the preview `iframe` described under Rendering and routing.
+
+**Start here:**
+
+```
+prototypes/site-builder/index.html
+```
+
+The editor canvas renders **Uptrail's real home page rebuilt from Site Builder blocks**. Uptrail ([uptrail.co.uk](https://uptrail.co.uk/)) is a ClassroomIO customer that hosts its courses with us but runs its marketing site on a separate Next.js build. Our landing page cannot express a site like it today. Rebuilding it in the prototype is the bar this feature has to clear. A section-by-section teardown of all 14 Uptrail pages (blocks, nav, forms, SEO, design tokens) is in [`uptrail-teardown.md`](uptrail-teardown.md).
+
+| Surface | Files |
+| --- | --- |
+| Entry | `index.html` |
+| Admin: build | `editor.html` (builder), `course-page-template.html` (dynamic course page) |
+| Admin: manage | `pages.html`, `templates.html`, `history.html` |
+| Admin: content and leads | `posts.html`, `post-editor.html`, `forms.html` |
+| Public visitor | `public-home.html` (desktop and mobile) |
+| Shared | `site-data.js` (one site document), `blocks.js` (block registry and renderer), `app-theme.css`, `landing-theme.css`, `site.css` |
+
+## Purpose
+
+Turn the org landing page editor into a **site builder for academy websites**: many pages, a drag-and-drop editor where every word, image, colour and section can be changed, blocks that pull live data from the academy (courses, learning paths, reviews, posts), and the 11 templates we already ship as starting points. An academy owner should be able to build something as complete as Uptrail's site (mega-menu, programme catalogue, programme detail pages, guides, testimonials, employer page, lead forms) without leaving ClassroomIO or hiring a developer.
+
+## Problem Statement
+
+- **One page, seven fixed sections.** The editor (`apps/dashboard/src/lib/features/settings/pages/landingpage-editor.svelte`) lists Navigation, Hero, Courses, Links, Embed, Callout and Footer. Section order is fixed per theme inside each `{theme}/org.svelte` composer. An owner cannot add a second hero, a testimonial wall, a stats row or an FAQ, and cannot reorder anything.
+- **No pages.** The org site only has `/` (the root `routes/+page.svelte`), `/courses`, `/course/[slug]` (with its enroll and public lesson routes) and `/join-academy` (`apps/dashboard/src/routes/(org-site)`). Signed-in learners are sent on to the LMS under `(app)/lms`. There is nowhere to put About, Hire talent, Blog, Contact or a programme page. Uptrail has about 14 page types.
+- **Templates are code, not content.** Each of the 11 themes (`packages/ui/src/custom/org-landing-page/{theme}/`) hard-codes its layout. The `add-landing-template` skill touches about 30 files to add one theme. Visual customisation beyond the theme is impossible: no colour, font, radius or spacing controls.
+- **Sections without data cannot exist.** The template rules forbid testimonials, faculty, stats and instructor sections because `OrgLandingPageProps` has no fields for them, which is exactly the content academies sell with.
+- **Saving is publishing.** `PUT /organization` writes `organization.landingpage` and the change is live at once. There is no draft, preview link, version history or rollback.
+- **No lead capture.** `organization_contacts` and `organization_emaillist` exist in the schema, but the landing page has no form, so academies push visitors to Calendly or Typeform.
+- **No per-page SEO.** `org-site-meta.ts` builds one title and description per org. Programme pages, guides and FAQs get no structured data.
+
+## Confirmed Decisions
+
+The request was: an editor where everything can be edited and dragged, that works with today's templates and builds sites as advanced as Uptrail. The orchestrator made the calls below without a question round. Items marked **(veto?)** are product calls the reviewer should confirm or reject.
+
+1. **Evolve, don't fork.** Site Builder replaces the org landing page editor at `/org/[slug]/landingpage/edit` and becomes the only way to edit the org site. The old editor is retired after migration (Phase 6).
+2. **Structured blocks, not free-form canvas.** Pages are a tree: page → sections → columns → blocks. Blocks flow responsively. Owners do not position things on an absolute x/y canvas, Wix-style. That trade gives up pixel-placement and gets reliable mobile layouts, accessibility, theme switching and AI or MCP authoring in return. **(veto?)**
+3. **Templates become theme presets plus starter documents.** Each of the 11 themes becomes (a) a token set (the existing `--landing-*` variables, extended) and (b) a starter page document built from blocks. Every block renders in every theme, so switching template restyles the site without touching content.
+4. **Today's sites migrate losslessly.** A deterministic converter turns `organization.landingpage` into a home page document that renders the same sections in the same order as the theme's current composer. No owner has to rebuild anything.
+5. **Multi-page sites with a dynamic course template.** Owners create unlimited custom pages on paid plans. `/courses` and `/course/[slug]` remain platform routes, but their header, footer and body sections become editable templates whose blocks bind to course fields.
+6. **Draft and publish.** Edits autosave to a draft. Visitors see only the published version. Every publish creates a restorable revision.
+7. **Global chrome.** The header (with dropdowns and mega-menu), announcement bar and footer are edited once and shared by every page, including platform pages and the learner-facing catalogue.
+8. **Data blocks never copy data.** Course, learning path, review and post blocks store a query (source, filter, sort, limit), not copies of titles or prices. Hand-picked lists are stored in a join table, not as IDs inside JSON.
+9. **Blog ("Posts") is in scope, in Phase 4.** Uptrail's guides drive its SEO, so a simple posts collection ships after the core builder. A general custom-collection CMS is a Non-Goal. **(veto?)**
+10. **Forms write to existing tables first.** The Form block stores submissions in a new `site_form_submission` table and, when the form has an email field, adds the sender to `organization_contacts`. A webhook event fires so the existing webhooks and Zapier work can route leads.
+11. **Custom code stays sandboxed.** No tenant JavaScript runs on the org origin. The HTML block renders inside a sandboxed iframe. Today's iframe-only Embed block (`sanitizeEmbedHtml`, DOMPurify with `iframe` only) keeps its rules.
+12. **Plans.** Basic (free) keeps one page, the Quartz theme (matching `FREE_LANDING_PAGE_THEMES`) and all basic blocks. Paid plans unlock multiple pages, all templates, posts, forms, custom code, version history beyond 7 days and custom fonts. **(veto?)**
+13. **AI and MCP authoring ship with the builder, not after.** Because the document is typed, the in-app assistant and MCP get tools to create pages and insert or update blocks, validated by the same schema as the editor.
+
+## Current-State Audit
+
+| Capability | Current state | Notes |
+| --- | --- | --- |
+| Storage | `organization.landingpage` jsonb (`packages/db/src/schema.ts:2694`), typed in the dashboard as `OrgLandingPageJson` (`apps/dashboard/src/lib/utils/types/org.ts`): `theme`, `hero`, `navItems`, `footer`, optional `embed`, `callout`, `links`, `featuredCourse` | The schema type still lists the legacy shape (`header`, `aboutUs`, `faq`…). `normalizeLandingPageSettings` in `features/org/utils/landing-page.ts` handles both. |
+| Validation | `ZUpdateOrganization.landingpage` is `z.record(z.string(), z.unknown())` plus `containsDisallowedHrefs` (`packages/utils/src/validation/organization/organization.ts:178`) | No structural validation, only href schemes. |
+| Save path | `PUT /organization` → `updateOrg` (`apps/api/src/services/organization.ts`), with a paid-plan gate for non-free themes (`isFreeLandingPageTheme`) | Writes are immediately live. |
+| Themes | 11: minimal, bold, classic, saas, tech, studio, corporate, terminal, editorial, vibrant, quartz. Each folder has `nav`, `hero`, `course-card`, `org` (composer), `course` (course landing), `vars.ts`, `course-tokens.ts` | Registered in `theme-style.ts`, `landing-page.ts` (lazy imports) and `landing-page-components.ts` (eager map for the settings preview). |
+| Theme tokens | `--landing-*` CSS variables (`theme-vars-base.ts`): surfaces, foregrounds, borders, accent and three button tiers, plus heading/eyebrow typography vars | A good base for global styles. `--landing-radius-card`, `--landing-radius-pill` and `--landing-mono-family` already exist. It needs heading and body font, button shape, section spacing and dark-section tokens added. |
+| Editor | Full-screen route `(app)/org/[slug]/landingpage/edit/+page.svelte`: left `Sidebar` with 7 sections, right live preview; `EditableLandingSection` (`editable-section.svelte`) adds a click-to-select dashed outline with a primary cap label | The preview is rendered inline from `landingPageThemeComponents` (`features/org/utils/landing-page-components.ts`), not in an iframe. The page is reached from the org sidebar's Landing Page item (Distribute group, `/org/[slug]/landingpage`), not from Settings. We reuse the selection affordance. The section list becomes a layers tree. |
+| Course landing | `{theme}/course.svelte` plus shared `course-*.svelte` sections; per-course content edited at `(app)/courses/[id]/landingpage` | Becomes the "Course page" template (Decision 5). |
+| Public render | `routes/+page.svelte` renders `data.ThemeComponent` with `buildOrgLandingPageProps(...)` when `isOrgSite`; `(org-site)/courses` and `(org-site)/course/[slug]` reuse the theme nav, hero and cards. `toPublicOrg` ships `organization.landingpage` to the browser on every page load, so the `site` document needs its own load, not a field on `PublicOrg` | Hosts: `*.myclassroomio.com` through `apps/tenant-router`, and custom domains. `isOrgSite` comes from `getOrgSiteInfo` (`features/app/layout-setup.ts`) in the root `+layout.server.ts`: the subdomain or custom domain on cloud, the first org on self-hosted (where it is true on every host), and the `?org=` cookie on localhost. `(org-site)/+layout.server.ts` throws 404 when `isOrgSite` is true and no org resolves. |
+| Featured courses | `course.displayOrder` (`schema.ts:953`), set by the public API and the `set_featured_courses` MCP tool (`packages/mcp/src/tools/landing-page.ts`) | Reused as the "Featured" data source. |
+| Leads | `organization_contacts` (`email`, `phone`, `name`, `message`, `organization_id`) and `organization_emaillist` tables exist; no landing UI writes to them and no code outside the schema, types and the org-deletion script reads them | Used by the Form block. Neither table has a unique key on organization and email. |
+| Media | Media manager and `asset` / `asset_usages` tables (`assetUsage` in `schema.ts`, keyed by `target_type` and `target_id`); `upload-widget` | The image picker reuses them. Site images should register usage rows so the media manager can show and protect them. |
+| Embeds | `embed-frame.svelte` injects `sanitizeEmbedHtml(code)`, which allows only `<iframe>` with `https:` sources (`packages/ui/src/tools/sanitize.ts:141`). It is browser-only (it returns an empty string on the server, so embeds are not server-rendered) and it allows but does not force a `sandbox` attribute. The dashboard CSP `frame-src` is an allowlist (`apps/dashboard/src/lib/utils/csp-domains.js`: YouTube, Vimeo, Google, slide platforms), so other embeds are blocked in production | Kept for the Embed block. The new HTML block uses a sandboxed iframe. The Booking and social-post embeds need CSP additions (see Rendering and routing). |
+| Analytics | `analytics_page_event` stores `path`, UTM fields, device and `props`. Event types are a closed list in `packages/tracking/src/events/taxonomy.ts`, and the org-site layout reports every non-course page view as `kind: 'landing'` | Page views per site page are stored with their `path`, but the landing-view aggregates (`analytics_org_daily.landing_views`) would count every custom page unless the layout reports a page kind. Form conversions need `form_submit` added to `SERVER_EVENTS`. |
+| Drag and drop | `svelte-dnd-action` is already a dependency of `@cio/ui` and the dashboard | Used for layers and repeaters. Canvas dragging needs its own pointer layer (see Technical Design). |
+| AI / MCP | The in-app agent has `update_course_landing_page` (`packages/core/src/services/agent/chat-tools.ts`), but `buildAgentTools` is built per course (`orgId`, `userId`, `courseId`). MCP has `set_featured_courses` (`packages/mcp/src/tools/landing-page.ts`), which calls the public API (`PUT /public-api/v1/organization/landing-page/featured-courses`) and is listed in `packages/utils/src/plans/automation.ts` and `apps/api/src/middlewares/v1-mcp-usage.ts` | No tools for org pages yet, and no org-level agent context. |
+| Custom code | `organization.customCode` text column. The domains settings page shows it as a disabled "Coming soon" textarea, nothing saves or renders it, and `toPublicOrg` (`features/app/public-org.ts`) drops it from public loads | Not a working feature today. A site-wide head snippet would run tenant markup on the org origin, which Decision 11 and the CSP rule out, so v1 offers site-level custom CSS (`site.custom_css`) only. Paid only. |
+| Auth gate | `hooks.server.ts` redirects any request without a session or `cio` cookie to `/login` unless the path matches `PUBLIC_ROUTES` (`apps/dashboard/src/lib/utils/constants/routes.ts`). It also treats any path that contains `/api` as an API request (`pathname.includes('/api')`) | Custom pages are not in `PUBLIC_ROUTES`, so signed-out visitors would be redirected to login. See Rendering and routing. |
+| HTML caching | `hooks.server.ts` sets `Cache-Control: private, no-cache, must-revalidate` on every `text/html` response. `apps/tenant-router` edge-caches only `/_app/immutable/*` and the org OG image. The dashboard runs on `adapter-node` (Render, Docker). The SSR HTML is personalised (auth action and learner menu come from `locals`) | Org-site pages are not cached today, and shared HTML caching is not safe without removing the personalisation. |
+| CSP | `svelte.config.js` sets `frame-ancestors 'self'`, `frame-src 'self'` plus the `csp-domains.js` list, `font-src` for Google Fonts and Plyr only, and `script-src` without `unsafe-inline`. `form-action` is `'self'` | The preview iframe is same-origin and allowed. Other embeds, uploaded fonts and tenant inline scripts are blocked. |
+| Meta and OG consumers | `org-site-meta.ts` (`extractOrgSiteMetaCopy`), `metaTags.server.ts` (reads `landingpage.header.banner.image`), `apps/api/src/utils/org-site-og.ts` (`extractOrgTagline`) and `apps/api/src/services/org/og.ts` read `organization.landingpage`. The OG route is `GET /org-site/og/:siteName` (`apps/api/src/routes/org-site/og.ts`) | These must read the Site Builder home page and site profile once an org publishes, or they go stale. |
+| Learner entry points | `(org-site)/+layout.svelte` also wraps `/course/[slug]/enroll`, the public lesson routes and `/join-academy`. The themes' nav renders the auth action and `learner-menu.svelte` (`resolveOrgLandingAuthAction`, `resolveOrgLandingLearnerAccount`). The root `+page.server.ts` redirects signed-in students to their student home | The site chrome must keep the auth action and learner menu, must not wrap enroll, lesson or join pages, and the HOME page must stay on the root route so the student-home redirect keeps working. |
+| Course catalogue | `(org-site)/courses` is filterable and paginated (search, tags, types, pricing, `page`) and renders the theme nav, hero and cards itself | The Course catalogue system page needs a catalogue block, not only a grid. |
+| Programs and learning paths | `program` is the legacy table: `schema.ts` describes cohorts as the successor and `migrate:programs-to-cohorts` copies it. No `learning_path` table or API exists; `prd/learning-paths` is still a draft. The themes accept an optional `learningPaths` prop (`learning-path-card.svelte`) | The Learning paths block cannot bind to a table today. |
+| Webhooks | `WEBHOOK_EVENT_TYPES` is a closed list in `packages/utils/src/constants/webhook.ts` | `site.form.submitted` must be added there. |
+
+## Product Goals
+
+1. An owner can rebuild Uptrail's home page, a programme page and a blog with Site Builder, using only the UI, in under two hours.
+2. Every visible piece of text, image, link and colour on the org site is editable, and every section can be added, removed, reordered, duplicated or hidden per device.
+3. Any of the 11 templates can be applied at any time without losing content.
+4. Publishing is safe: drafts, preview links, version history and one-click restore.
+5. Org sites stay fast: published pages server-render with no editor code. Target Lighthouse performance ≥ 90 on mobile for a template starter.
+6. The AI assistant and MCP can build and edit pages through the same validated schema.
+
+## Non-Goals (v1)
+
+- Free-form absolute positioning, or arbitrary CSS on every element (Decision 2). An "Advanced → custom class" field plus site-level custom CSS covers edge cases.
+- Running tenant JavaScript on the org origin.
+- A general CMS with user-defined collections. Posts is the only collection in v1.
+- E-commerce beyond what courses already do (no product catalogue, cart or coupons in the builder).
+- Multi-language page variants. Content is stored as authored. Translation is a later PRD.
+- Real-time co-editing. v1 uses optimistic locking and a conflict banner.
+- A/B testing, personalisation and scheduled publishing of pages (later). Posts are the one exception: a post can be scheduled, which needs a small job in `apps/jobs` that publishes due posts.
+- Editing learner app (LMS) screens.
+- Importing an arbitrary external site by URL. That is a later AI feature that writes this document format.
+
+## Functional Requirements
+
+### 1. Builder (`editor.html`)
+
+Full-screen route that replaces today's editor. Layout: top bar, left rail, canvas, right inspector.
+
+**Top bar.** Close (returns to the org sidebar's Landing Page page, renamed **Site**), site name and **page switcher**, **device toggle** (Desktop 1440, Tablet 834, Mobile 390, which resizes the canvas iframe), zoom, undo and redo (Cmd/Ctrl+Z, Shift+Cmd/Ctrl+Z, 100 steps per session), **Preview** (opens the draft in a new tab via a signed preview link), autosave status ("Saving…", "Saved · draft", "Offline, changes kept locally"), and **Publish**.
+
+**Left rail.**
+
+- **Add**: searchable block library grouped into Layout, Basic, Marketing and Academy data (block list below), plus **Section templates** (prebuilt multi-block sections, for example "Split hero with stat" or "Employer band") and **Saved sections** (the owner's own). Drag a block onto the canvas, where an insertion line shows the drop target, or click to insert below the selection.
+- **Layers**: the page as a tree (section → columns → blocks). Drag to reorder or reparent. Eye icon hides the node; lock stops canvas selection.
+- **Pages**: page list with status (Draft, Published, Changed), add page (blank, from a page template, or duplicate), page settings (below).
+- **Theme**: template picker (thumbnails of the 11 themes plus "Custom"), and global styles: colours (primary, background, surface, text, muted text, border, plus dark-section colours), fonts (heading, body, mono, from a curated Google Fonts list or an uploaded font on paid plans), radius scale, button shape and style, section spacing density. Changes restyle the canvas live.
+- **Navigation**: header (logo, menu items with nested dropdowns and mega-menu columns, CTA button, sticky on or off, transparent-over-hero on or off), announcement bar (text, link, dismissible), footer (columns, socials, bottom links, copyright). Menu links use the link picker.
+- **Assets**: the org media library.
+
+**Canvas.** The draft page rendered in an iframe with the real theme and real data. Hover outlines a node with its name. Click selects it, using the primary outline and cap label from `editable-section.svelte`, and shows a floating toolbar: drag handle, move up and down, duplicate, hide on this device, save as section, delete. Double-click text to edit inline. Rich text gets a small formatting bar (bold, italic, link, list). "+" buttons appear between sections. Empty columns show a drop zone. Esc selects the parent. Arrow keys move the selection. Delete removes it. Cmd/Ctrl+D duplicates.
+
+**Inspector**, driven by each block's schema:
+
+- **Content**: text, rich text, image (media picker, alt text required), link picker (page, course, learning path, post, anchor on a page, external URL, email, phone), repeaters with drag reorder (stats, chips, FAQ items, logos, cards), and for data blocks the data source (below).
+- **Style**: background (none, surface, accent, dark, image with overlay), padding top and bottom, width (contained, wide, full bleed), alignment, columns per breakpoint, gap, entrance animation (none, fade, slide up; always off under `prefers-reduced-motion`). Style values can be overridden per breakpoint. The device toggle chooses which breakpoint you are editing, and overridden fields show a dot.
+- **Advanced**: anchor ID, visibility per device, custom CSS class (paid).
+- **Nothing selected**: page settings.
+
+**Page settings**: title, slug (validated and unique; renaming offers to create a redirect), SEO title, meta description, OG image (defaults to the hero image), noindex, canonical URL, show in navigation, and page access (public, or signed-in learners only).
+
+**Pre-publish checks** popover: broken internal links, missing alt text, empty SEO description, a hand-picked course that is now unpublished, and a form with no destination. Errors block publish. Warnings do not.
+
+**States** (all in the prototype): empty page, block validation error, conflict banner ("Ada edited this page 2 minutes ago. Reload to see their changes."), offline autosave, publish success toast, plan-gated block (lock badge plus upgrade prompt).
+
+### 2. Block library (v1)
+
+| Group | Blocks |
+| --- | --- |
+| Layout | Section, Columns (2, 3, 4, custom ratios), Spacer, Divider |
+| Basic | Heading, Rich text, Button group, Image, Video (YouTube, Vimeo, upload), Icon list, Badge or eyebrow |
+| Marketing | Hero (split, centred, full-bleed image, with stats), Announcement bar, Logo strip (static or marquee), Stats, Feature grid (icon tiles, numbered steps), Testimonials (cards, wall, carousel, or social-post embeds), FAQ accordion (optionally grouped), CTA band, Pricing table, Comparison (two columns), Value ladder (for example salary progression), Schedule (day, title, description rows), Team or mentors, Form, Booking embed (Cal.com, Calendly), Embed (iframe), HTML (sandboxed), Tabs |
+| Academy data | Course grid, Course catalogue (search, type, pricing and tag filters, pagination; used by the Course catalogue system page), Course carousel, Featured course, Learning paths (hidden until the Learning Paths PRD ships a table to bind to), Course categories (by tag), Course reviews, Instructor cards, Live stats (learner count, course count), Posts |
+| Course page template only | Course hero, At-a-glance sidebar (sticky facts, price and CTA), Curriculum, Pricing card, Instructor, Reviews, Skills and tools, Requirements, Goals, Certificate (wrapping today's `course-*.svelte` sections), Related posts |
+
+**Data sources** for academy blocks: All published, Featured (`course.displayOrder`), By tag (existing tags feature), By type, or Hand-picked (ordered picker). Plus sort (featured order, newest, title, price), limit, card fields to show (image, tag, duration, chips, price, level, CTA label), and an empty-state message. Unpublished items never render publicly.
+
+### 3. Pages manager (`pages.html`)
+
+Table of pages with path, status, last edited by and when, nav visibility, and actions (edit, duplicate, settings, unpublish, delete). **System pages** are locked rows bound to platform routes: Course catalogue (`/courses`), Course page template (`/course/[slug]`), 404, and Sign in (chrome only). They can be edited but not deleted or re-slugged. A **Redirects** tab lists from-path to to-path rules, with 301 or 302. Empty state for a new site.
+
+Slugs are one or more lowercase path segments (Uptrail needs `bootcamps/business-analysis-bootcamp`). Only the first segment is checked against the reserved list, and the whole path must be unique across pages and posts.
+
+Reserved first segments, taken from `apps/dashboard/src/routes`, the dashboard hooks and the tenant router: `courses`, `course`, `join-academy`, `lms`, `home`, `org`, `cohorts`, `widgets`, `widget-preview`, `login`, `signup`, `logout`, `forgot`, `reset`, `oauth`, `onboarding`, `organizations`, `verify-email-error`, `auth-failed`, `invite`, `claim`, `student-home`, `404`, `csp-report`, `api`, `proxy`, `mcp`, `.well-known`, `ingest`, `hls`, `pages`, `site-preview`, `sitemap.xml`, `robots.txt`, `favicon.ico`, `manifest.json`, `_app`, `blog` (while Posts is on) and every other file in `apps/dashboard/static`. The list lives in one shared constant in `packages/utils`, and a test fails when a top-level route directory under `apps/dashboard/src/routes` is missing from it.
+
+### 4. Templates (`templates.html`)
+
+"Start your site": keep my current site (migrated), start from a template (each of the 11 themes plus multi-page **starter kits**: Career academy (Uptrail-style), Compliance training, Creator school, Single course), or blank. The preview modal lists the kit's pages. Applying a kit to a site that has content asks "Replace pages" or "Only apply theme". Applying a theme alone never changes content.
+
+### 5. Course page template (`course-page-template.html`)
+
+Edits the template used by every `/course/[slug]`. Blocks bind to course fields, and a "Preview with" course picker swaps the data. Per-course content (description, goals, pricing and so on) is still edited in the course's own Landing page tab, so the template controls layout and the course controls content. An owner can add marketing blocks (logo strip, testimonials, FAQ, form) around the bound sections.
+
+### 6. Posts (`posts.html`, `post-editor.html`), Phase 4
+
+List with status (Draft, Published, Scheduled), author, cover, read time (computed at render, never stored), and tags. The post editor has title, slug, cover, excerpt, body (the existing rich text editor), SEO fields and author. Posts render at `/blog/[slug]`. The listing page is a normal site page with a Posts block, so owners pick its path. The Posts block has the same data-source controls as course blocks.
+
+### 7. Forms (`forms.html`)
+
+Form block settings: fields (name, email, phone, message, single select, checkbox; required toggles), submit label, success message or redirect, notification emails, and consent text. Submissions inbox: filter by form and page, view one, export CSV. Spam protection: honeypot field plus rate limit per IP and form; Turnstile optional later. Each submission writes `site_form_submission`, creates an `organization_contacts` row when an email exists and none is on file (the table has no unique key on organization and email today, so the service looks the contact up first and never overwrites an existing one), emits a `site.form.submitted` webhook event (added to `WEBHOOK_EVENT_TYPES`) and records an `analytics_page_event` with `eventType = 'form_submit'` (added to `SERVER_EVENTS` in `packages/tracking`).
+
+### 8. Version history (`history.html`)
+
+Published versions and named restore points, newest first, with who, when and which pages changed. Side-by-side preview of a version against the current draft. **Restore** copies that version into the draft. It does not publish, so the owner reviews first. Basic plans keep 7 days, paid plans 1 year.
+
+### 9. Public site (`public-home.html`)
+
+Server-rendered, no editor code. Header with keyboard-accessible dropdowns and mega-menu, a mobile drawer, the existing sign-in or dashboard button and learner menu, announcement bar, and footer on every site page, `/courses` and `/course/[slug]` (not on enroll, lesson or join pages, which keep their own shells). Two site-level options under Navigation: a **cookie consent banner** (Accept, Reject, Customise; analytics events wait for consent where the org turns it on) and a **floating contact button** (WhatsApp, phone or any link, with a hover label). Both appear on Uptrail. Per-page `<title>`, meta, OG tags, canonical, and JSON-LD: `EducationalOrganization` and `WebSite` site-wide, `BreadcrumbList` on every non-home page, `Course` on course pages, `FAQPage` for FAQ blocks, `Article` for posts. Plus `/sitemap.xml` and `/robots.txt` per org. Respects `prefers-reduced-motion`. The "Powered by ClassroomIO" badge stays on Basic.
+
+## Technical Design
+
+### Document model
+
+One typed, versioned JSON document per page, validated by zod in `packages/utils/src/validation/site/`. Everything visual is data. Relationships to other rows (courses, posts, pages) live in tables or are resolved at render.
+
+```ts
+// packages/utils/src/validation/site/document.ts
+export const SITE_DOCUMENT_VERSION = 1;
+
+type Breakpoint = 'desktop' | 'tablet' | 'mobile';
+type Responsive<T> = { desktop: T; tablet?: T; mobile?: T };
+
+type NodeBase = {
+  id: string;                       // nanoid, stable across edits (used for selection, diffs, hand-picked rows)
+  hidden?: Partial<Record<Breakpoint, boolean>>;
+  anchor?: string;
+  className?: string;               // paid
+};
+
+type SectionNode = NodeBase & {
+  kind: 'section';
+  style: {
+    background: 'none' | 'surface' | 'accent' | 'dark' | { image: string; overlay: number };
+    paddingY: Responsive<'none' | 'sm' | 'md' | 'lg' | 'xl'>;
+    width: 'contained' | 'wide' | 'full';
+    animation?: 'none' | 'fade' | 'slide-up';
+  };
+  columns: ColumnNode[];            // 1..4
+  layout: Responsive<string>;       // e.g. '1fr 1fr', '2fr 1fr'; mobile defaults to stacked
+};
+
+type ColumnNode = NodeBase & { kind: 'column'; blocks: BlockNode[] };
+
+type BlockNode = NodeBase & {
+  kind: 'block';
+  type: BlockType;                  // 'heading' | 'hero' | 'course-grid' | …
+  variant?: string;                 // e.g. hero: 'split' | 'centered' | 'image'
+  props: Record<string, unknown>;   // validated per type by BLOCKS[type].schema
+  style?: Partial<SectionNode['style']>;
+};
+
+export type SitePageDocument = { version: number; sections: SectionNode[] };
+```
+
+Rules:
+
+- Text props hold author text only: no markup, wrapper classes or localised strings (AGENTS.md, "Persisted columns store data"). Rich text props hold sanitised HTML limited to `p, strong, em, a, ul, ol, li, br`, sanitised server-side on write with `isomorphic-dompurify` (already a dependency of `apps/api`; the `@cio/ui` `sanitizeHtml` helper only works in the browser). Link values of kind `url` must pass `isAllowedHref`, an allowlist. `containsDisallowedHrefs` stays as a backstop, but it only rejects strings that start with a disallowed scheme and does not see an `href` inside rich text.
+- Links are `{ kind: 'page' | 'course' | 'path' | 'post' | 'url' | 'anchor' | 'email' | 'tel', value: string }`. Internal kinds store a slug, never an ID, and resolve at render. Slug renames rewrite links in the site's own documents inside the same transaction and add a redirect.
+- Data blocks store a query: `{ source: 'all' | 'featured' | 'tag' | 'type' | 'picked', tag?: string, type?: string, sort, limit, fields }`. `picked` rows live in `site_block_item` (below). `tag` is the tag slug (unique per org), never a tag id.
+- Limits: 200 nodes per page, 256 KB per document, 50 pages per site on paid plans and 1 on Basic. All are enforced in the service.
+- `version` lets later releases migrate documents on read.
+
+### Block registry (one source of truth)
+
+```
+packages/ui/src/custom/site-builder/
+├── blocks/{type}/
+│   ├── {type}.svelte        render component, reads only --landing-* / --site-* vars
+│   └── fields.ts            inspector field descriptors (label keys, control type, repeaters, group)
+├── registry.ts              BLOCKS: Record<BlockType, { component, schema, fields, category, icon, plan }>
+├── render/
+│   ├── page-renderer.svelte  walks the document, renders sections/columns/blocks, applies responsive CSS
+│   └── chrome.svelte         header, announcement bar, footer
+└── theme/tokens.ts           token contract (extends --landing-*), per-theme presets
+```
+
+- The zod contract for each block (props schema, defaults, plan, public projection) lives in `packages/utils/src/validation/site/blocks/{type}.ts`, not in `@cio/ui`. `@cio/ui` depends on `@cio/utils`, and the API cannot import a Svelte package. This follows the lesson-block pattern in `packages/utils/src/validation/block/` (`defineBlock`, `BLOCK_DEFINITIONS`, one contract file per type, `ADDING_A_BLOCK_TYPE.md`): capabilities such as a media field are declared in the contract, so the API can check that an asset belongs to the org and record asset usage. Name the types `SiteBlock*` so they do not collide with lesson blocks. Blocks in `@cio/ui` take data and callbacks as props (enrol, buy, sign in) and import nothing from the dashboard.
+- Field descriptors generate the inspector. No hand-written form per block, so adding a block is about four files, against about 30 to add a theme today.
+- Theme fidelity: blocks read CSS variables only. Theme-specific looks (the Quartz bordered rows, the Terminal mono cards, the Editorial hero) are block **variants** keyed by theme, ported from the current `{theme}/hero.svelte`, `nav.svelte` and `course-card.svelte`. The migration starter for a theme uses that theme's variants, so migrated sites render as they do today.
+- Every block ships with a Storybook story covering each variant and state, per AGENTS.md.
+
+### Theme tokens
+
+`site.theme = { preset: OrgLandingPageTheme | 'custom', overrides: Partial<SiteTokens> }`. `SiteTokens` extends `LandingThemeVars` (which already has `--landing-mono-family`, `--landing-radius-card` and `--landing-radius-pill`) with `--site-font-heading`, `--site-font-body`, `--site-radius-sm/md/lg`, `--site-button-shape`, `--site-space-section`, and dark-section surface and foreground. Uploaded fonts need a `font-src` entry, because the CSP only allows Google Fonts and Plyr today. Resolved tokens are emitted once as a `<style>` on the page root, so there is no per-element inline style. Fonts load with `font-display: swap` and preload for the two used weights.
+
+### Data model
+
+```ts
+// packages/db/src/schema.ts (new tables). One migration per PR (AGENTS.md): Phase 1 ships every table except
+// site_post and site_block_item.post_id, which ship in the Phase 4 PR's own migration.
+export const site = pgTable('site', {
+  id: uuid().defaultRandom().primaryKey(),
+  organizationId: uuid('organization_id').notNull().unique()
+    .references(() => organization.id, { onDelete: 'cascade' }),
+  theme: jsonb().$type<SiteTheme>().notNull(),
+  draftChrome: jsonb('draft_chrome').$type<SiteChrome>().notNull(),     // header, announcement, footer
+  publishedChrome: jsonb('published_chrome').$type<SiteChrome>(),
+  customCss: text('custom_css'),                                          // paid; sanitised, scoped to site root
+  publishedAt: timestamp('published_at', { withTimezone: true, mode: 'string' }),
+  createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
+});
+
+export const sitePageKind = pgEnum('SITE_PAGE_KIND', ['HOME', 'CUSTOM', 'COURSE_TEMPLATE', 'CATALOG', 'NOT_FOUND', 'POST_TEMPLATE']);
+export const sitePageStatus = pgEnum('SITE_PAGE_STATUS', ['DRAFT', 'PUBLISHED']);
+
+export const sitePage = pgTable('site_page', {
+  id: uuid().defaultRandom().primaryKey(),
+  siteId: uuid('site_id').notNull().references(() => site.id, { onDelete: 'cascade' }),
+  kind: sitePageKind().notNull(),
+  slug: text().notNull(),                         // '' for HOME; system kinds have fixed slugs
+  title: text().notNull(),
+  seo: jsonb().$type<SitePageSeo>().default({}).notNull(),
+  showInNav: boolean('show_in_nav').default(false).notNull(),
+  access: text().default('public').notNull(),     // 'public' | 'learners'
+  draftDocument: jsonb('draft_document').$type<SitePageDocument>().notNull(),
+  publishedDocument: jsonb('published_document').$type<SitePageDocument>(),
+  status: sitePageStatus().default('DRAFT').notNull(),
+  draftVersion: integer('draft_version').default(1).notNull(),   // optimistic lock
+  position: integer().default(0).notNull(),
+  updatedByProfileId: uuid('updated_by_profile_id').references(() => profile.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
+}, (t) => [uniqueIndex('site_page_site_slug_uq').on(t.siteId, t.slug)]);
+
+export const siteRevision = pgTable('site_revision', {
+  id: uuid().defaultRandom().primaryKey(),
+  siteId: uuid('site_id').notNull().references(() => site.id, { onDelete: 'cascade' }),
+  label: text(),
+  snapshot: jsonb().$type<SiteSnapshot>().notNull(),   // theme + chrome + every page's published document + SEO
+  publishedByProfileId: uuid('published_by_profile_id').references(() => profile.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
+}, (t) => [index('site_revision_site_created_idx').on(t.siteId, t.createdAt)]);
+
+// Hand-picked items for data blocks (keeps relational IDs out of jsonb)
+export const siteBlockItem = pgTable('site_block_item', {
+  id: uuid().defaultRandom().primaryKey(),
+  pageId: uuid('page_id').notNull().references(() => sitePage.id, { onDelete: 'cascade' }),
+  blockId: text('block_id').notNull(),          // node id inside the document
+  courseId: uuid('course_id').references(() => course.id, { onDelete: 'cascade' }),
+  postId: uuid('post_id').references(() => sitePost.id, { onDelete: 'cascade' }),
+  position: integer().notNull()
+}, (t) => [
+  index('site_block_item_page_block_idx').on(t.pageId, t.blockId),
+  check('site_block_item_one_target', sql`num_nonnulls(${t.courseId}, ${t.postId}) = 1`)
+]);
+// A learning_path_id column is added by the Learning Paths migration, and the check then covers it.
+
+export const siteRedirect = pgTable('site_redirect', {
+  id: uuid().defaultRandom().primaryKey(),
+  siteId: uuid('site_id').notNull().references(() => site.id, { onDelete: 'cascade' }),
+  fromPath: text('from_path').notNull(),
+  toPath: text('to_path').notNull(),
+  permanent: boolean().default(true).notNull()
+}, (t) => [uniqueIndex('site_redirect_from_uq').on(t.siteId, t.fromPath)]);
+
+export const siteFormSubmission = pgTable('site_form_submission', {
+  id: uuid().defaultRandom().primaryKey(),
+  siteId: uuid('site_id').notNull().references(() => site.id, { onDelete: 'cascade' }),
+  pageId: uuid('page_id').references(() => sitePage.id, { onDelete: 'set null' }),
+  blockId: text('block_id').notNull(),
+  fields: jsonb().$type<Record<string, string | boolean>>().notNull(),
+  contactId: bigint('contact_id', { mode: 'number' }).references(() => organizationContacts.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
+}, (t) => [index('site_form_submission_site_created_idx').on(t.siteId, t.createdAt)]);
+
+// Phase 4
+export const sitePost = pgTable('site_post', {
+  id: uuid().defaultRandom().primaryKey(),
+  siteId: uuid('site_id').notNull().references(() => site.id, { onDelete: 'cascade' }),
+  slug: text().notNull(),
+  title: text().notNull(),
+  excerpt: text(),
+  coverImage: text('cover_image'),
+  body: text().notNull(),                       // sanitised HTML
+  seo: jsonb().$type<SitePageSeo>().default({}).notNull(),
+  status: text().default('draft').notNull(),    // 'draft' | 'published' | 'scheduled'
+  publishAt: timestamp('publish_at', { withTimezone: true, mode: 'string' }),
+  authorProfileId: uuid('author_profile_id').references(() => profile.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
+}, (t) => [uniqueIndex('site_post_site_slug_uq').on(t.siteId, t.slug)]);
+```
+
+`organization.landingpage` stays read-only during rollout as the migration source and the rollback path, then is dropped in a later PRD.
+
+### Core logic
+
+```ts
+// Save draft (autosave, debounced 800 ms on the client)
+saveDraft(pageId, document, expectedVersion):
+  assert org admin for page.site.organizationId
+  parsed = ZSitePageDocument.parse(document)          // structure + per-block schemas
+  assertLimits(parsed); sanitiseRichText(parsed); assertSafeHrefs(parsed)
+  updated = updateSitePageDraft(pageId, parsed, expectedVersion)   // WHERE draft_version = expected
+  if !updated: throw AppError('Page changed by someone else', SITE_DRAFT_CONFLICT, 409)
+  syncSiteBlockItems(pageId, parsed)                   // delete rows for removed block ids
+  return { draftVersion: updated.draftVersion }
+
+// Publish
+publishSite(siteId, pageIds | 'all'):
+  checks = runPublishChecks(siteId)                   // broken links, missing alt, plan gates
+  if checks.errors: throw AppError(..., SITE_PUBLISH_BLOCKED, 422, { checks })
+  tx:
+    for page in pages: page.publishedDocument = page.draftDocument; page.status = 'PUBLISHED'
+    site.publishedChrome = site.draftChrome; site.publishedAt = now()
+    insertSiteRevision(siteId, snapshotOf(site, pages))
+  purgeOrgSiteCache(org)                              // see Rendering
+
+// Public render
+resolveSitePage(host, path):
+  org = resolveOrgByHost(host)                        // existing org-site resolution
+  if redirect = findRedirect(org.site, path): return redirect
+  page = findPublishedPage(org.site, path) ?? NOT_FOUND page
+  data = resolveDataBlocks(page.publishedDocument)   // batched: one query per source type
+  return { chrome: site.publishedChrome, theme: site.theme, page, data }
+```
+
+### Rendering and routing
+
+- Add a catch-all `apps/dashboard/src/routes/(org-site)/[...path]/+page.server.ts` for custom pages. SvelteKit always prefers specific routes, so `/courses`, `/course/[slug]`, `/join-academy` and the auth and learner routes keep resolving to their own pages. The catch-all returns 404 unless `isOrgSite` is true, so it never shadows unknown paths on the admin host. The root `routes/+page.svelte` renders the HOME page document instead of `ThemeComponent` only once the org has published from Site Builder (`site.published_at` is set). Until then it keeps rendering `organization.landingpage`, so creating the `site` row when an admin first opens the editor does not change the public site.
+- Two behaviours in `apps/dashboard/src/hooks.server.ts` break the catch-all and change in the same PR. First, `handlePagesRoutes` redirects every request with no session to `/login` unless `isPublicRoute` matches `PUBLIC_ROUTES`, so `/about` would bounce signed-out visitors. A path whose first segment is not in the reserved-slug constant is treated as public, and the catch-all decides between 200 and 404. One rule covers subdomains, custom domains and self-hosted installs (where every host is an org site). Second, `isApiRequest` is `pathname.includes('/api')`, so `/apis` or `/blog/api-testing-guide` is handled as an API request and redirected to `/login`. Anchor it to `pathname === '/api' || pathname.startsWith('/api/')`.
+- The site chrome (header, announcement bar, footer) renders on site pages, `/courses` and `/course/[slug]`, replacing the per-theme nav there. It must not wrap `/course/[slug]/enroll`, the public lesson routes or `/join-academy`: they sit in the same `(org-site)` layout today and have their own shells. Move them into a nested layout group, or have the layout switch on the route id. The header keeps the existing auth action and learner menu (`resolveOrgLandingAuthAction`, `resolveOrgLandingLearnerAccount`, `learner-menu.svelte`). The layout reports a page kind to tracking (`landing`, `course`, `site`) so custom pages are not all counted as landing views.
+- The editor canvas is an `<iframe>` pointing at an internal preview route (`/site-preview/[pageId]`, admin session, `noindex`). It renders the same `page-renderer.svelte` and receives draft updates by `postMessage` from the editor, so the canvas matches production exactly, breakpoints are real viewport widths, and editor CSS never leaks into the site. Selection overlays are drawn by a small script that runs only in preview mode. The route sits outside `(org-site)` on the admin host, where `isOrgSite` is false, so it loads the org from the page and the theme from the draft instead of from the host, and it skips org-site tracking. The CSP already allows it (`frame-ancestors 'self'`, host-only auth cookies, editor and preview on the same host). Both sides of the `postMessage` bridge check `event.origin === location.origin` and `event.source` before acting on a message.
+- Data block resolution is batched per request. v1 does not cache page HTML: `hooks.server.ts` overwrites `Cache-Control` on every HTML response with `private, no-cache, must-revalidate`, `apps/tenant-router` edge-caches only immutable assets and OG images, and the HTML is personalised per visitor (auth action and learner menu come from `locals`). Instead, the API caches the resolved published page (document, chrome, theme) in Redis keyed by site id and `published_at`, and publish changes the key, so a render costs one cached read plus the batched data query. Edge caching of anonymous HTML is a later optimisation: it needs a tenant-router cache rule for requests with no session cookie, the personalised parts moved client-side, and a purge on publish. Course price and enrolment state resolve per request for signed-in learners.
+- Preview links: `/site-preview/[pageId]?token=…` with a signed, 24-hour, page-scoped token so owners can share drafts. `/site-preview` is added to `PUBLIC_ROUTES` (the token replaces the session for shared links), and the route sends `Referrer-Policy: no-referrer` and `X-Robots-Tag: noindex` so the token does not leak to embedded third parties or search engines.
+- CSP: the production `frame-src`, `script-src` and `font-src` lists are allowlists (`apps/dashboard/src/lib/utils/csp-domains.js`; self-hosted installs use the `CSP_*` env vars). Booking embeds (Cal.com, Calendly), social-post embeds (LinkedIn) and uploaded fonts need entries there, added with the blocks that use them. The CSP is otherwise unchanged.
+- HTML block: a `srcdoc` iframe inherits the page CSP, so inline scripts and unlisted script hosts would be blocked. The block loads from its own endpoint instead (`/site-embed/[pageId]/[blockId]`, a `+server.ts` route) that returns the owner's HTML with its own `Content-Security-Policy: sandbox allow-scripts allow-forms allow-popups` header. The iframe carries the same `sandbox` attribute. Neither grants `allow-same-origin`, so the document has an opaque origin and cannot read cookies or call the API as the visitor.
+- `/sitemap.xml` and `/robots.txt`: `apps/dashboard/static/robots.txt` is served before any route, so it is removed and replaced by a route that branches on `isOrgSite` (the admin host keeps the current content, org hosts get a per-org file that points at the sitemap). Pages with `access = 'learners'` or `noindex` stay out of the sitemap.
+
+### API routes
+
+Admin routes are mounted at `/site` (single root segment, per AGENTS.md). All are admin-only (`authMiddleware`, `orgAdminMiddleware`) and org-scoped: every `:pageId`, `:blockId` and `:revisionId` is resolved through the caller's org, and every course or post in a hand-picked list is checked to belong to that org. Public routes are anonymous and live under `/org-site`, next to the existing public course and OG routes (`apps/api/src/app.ts`, `apps/api/src/routes/org-site/`), not next to the admin routes.
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/site` | Site (theme, draft chrome) and page list for the current org; creates it from `landingpage` on first call |
+| PUT | `/site/theme` | Update theme preset and overrides (plan-gated presets) |
+| PUT | `/site/chrome` | Update draft header, announcement and footer |
+| POST | `/site/pages` | Create page (blank, from a page template, or duplicate) |
+| GET | `/site/pages/:pageId` | Page with draft document |
+| PUT | `/site/pages/:pageId` | Save draft document (`expectedVersion` required; 409 on conflict) |
+| PUT | `/site/pages/:pageId/settings` | Title, slug, SEO, nav, access |
+| DELETE | `/site/pages/:pageId` | Delete custom page (system pages rejected) |
+| PUT | `/site/pages/:pageId/blocks/:blockId/items` | Replace hand-picked items for a data block |
+| GET | `/site/checks` | Pre-publish checks |
+| POST | `/site/publish` | Publish all or listed pages; creates a revision |
+| GET | `/site/revisions` | Version history |
+| POST | `/site/revisions/:revisionId/restore` | Copy a revision into drafts |
+| GET / PUT | `/site/redirects` | List and replace redirects |
+| POST | `/site/templates/apply` | Apply a theme or a starter kit (`mode: 'theme' \| 'replace'`) |
+| POST | `/site/preview-token` | Signed preview link |
+| GET | `/site/forms/submissions` | Submissions inbox (filter, paginate, CSV) |
+| GET | `/org-site/site/page` | **Public**: published page, chrome, theme and resolved data blocks for `siteName` and `path`, or the redirect target. A page with `access = 'learners'` returns only to a signed-in member of the org |
+| GET | `/org-site/site/sitemap` | **Public**: published, indexable paths for `siteName` |
+| POST | `/org-site/forms/:pageId/:blockId` | **Public**: submit a form (honeypot, per-IP and per-form rate limit, schema from the published block) |
+| CRUD | `/site/posts…` | Phase 4 |
+
+The form endpoint is called by the browser (through `/proxy` on org hosts), not by a SvelteKit form action. Calls from the dashboard server carry `PRIVATE_SERVER_KEY`, which skips the global rate limiter and hides the visitor's IP. Use `createRateLimiter` keyed on IP plus form id with `failClosed: true`, so a Redis outage does not remove the limit, and cap field count, field length and body size. The service re-checks that the page is published, the org is not restricted and the plan still allows forms. A submission never overwrites an existing `organization_contacts` row.
+
+Layering follows AGENTS.md: zod in `packages/utils/src/validation/site/`, queries in `packages/db/src/queries/site/`, services in `apps/api/src/services/site/`, routes in `apps/api/src/routes/site/`, and dashboard types and API classes in `apps/dashboard/src/lib/features/site/`. Each route returns a single response type.
+
+### AI and MCP
+
+MCP tools in `packages/mcp/src/tools/site.ts`, registered next to `registerLandingPageTools`: `list_site_pages`, `get_site_page`, `create_site_page`, `insert_site_blocks` (at a position), `update_site_block`, `remove_site_block`, `set_site_theme`. MCP tools call the public API, so each one needs a `/public-api/v1/site/…` route (`apps/api/src/routes/v1/site/`, services in `apps/api/src/services/v1/site/`) that calls the same `saveDraft` service as the dashboard routes, plus a narrow API-key scope, entries in `packages/utils/src/plans/automation.ts` and `apps/api/src/middlewares/v1-mcp-usage.ts`, OpenAPI tags and summaries, and an MCP package release. All writes are drafts through `saveDraft` with the same schema, so AI output can never publish. Publishing stays a human action in v1. The in-app assistant needs an org-level tool context first: `buildAgentTools` in `packages/core/src/services/agent/chat-tools.ts` is built per course today, so the site tools go into a new org-scoped tool set instead of the course tools. Public API and MCP changes follow `skills/public-api-review/SKILL.md`.
+
+### Frontend plan
+
+`apps/dashboard/src/lib/features/site/`:
+
+- `api/site.svelte.ts` and `api/site-page.svelte.ts` (BaseApiWithErrors), with types inferred in `utils/types.ts`.
+- `editor/`: an editor store holding the draft document as `$state`, a command stack for undo and redo (every mutation is a command: insert, move, update props, delete), selection and breakpoint state, and an autosave queue with offline `localStorage` fallback.
+- `editor/canvas-bridge.ts`: the postMessage protocol between editor and preview iframe (`draft:update`, `select`, `hover`, `drop-target`, `inline-edit`).
+- Drag and drop: `svelte-dnd-action` for the layers tree and repeaters. On the canvas, pointer-event dragging with drop-target computation inside the iframe, reported back over the bridge. Keyboard alternatives (move up and down, cut and paste) for accessibility.
+- All copy goes through translation keys in `en.json`, with the other locales updated by `pnpm translate`. Translatable defaults for new blocks are looked up at insert time and stored as the author's text, never as keys.
+
+## Implementation Order
+
+1. **Schema and validation.** Tables above in one migration (generate it with `pnpm --filter @cio/db db:generate`); `ZSitePageDocument` and per-block contracts in `@cio/utils`; reserved slugs constant. Before merge, confirm the new journal entry's `when` is later than every entry on `origin/main` (AGENTS.md, Database migrations). Verify with `pnpm --filter @cio/utils build && pnpm --filter @cio/db build`.
+2. **Renderer and core blocks** in `@cio/ui`: page renderer, chrome, token contract, and Layout, Basic and Marketing blocks with theme variants, each with a Storybook story. Verify with `pnpm --filter @cio/ui build` and `pnpm --filter @cio/ui prefix:check`.
+3. **Migration converter.** `landingpage` to site plus a HOME document per theme, with a snapshot test per theme that renders old and new and compares the DOM structure. Lazy on the first admin `GET /site` (insert with `ON CONFLICT (organization_id) DO NOTHING` so two requests cannot create two sites), plus a backfill script. The public render never writes: it keeps rendering `organization.landingpage` until the org first publishes.
+4. **API**: queries, services, routes, checks, publish, revisions, redirects, preview tokens. Verify with `pnpm --filter @cio/api^... build && pnpm --filter @cio/api build`.
+5. **Public rendering**: catch-all route, the hooks auth-gate and `/api` fixes, chrome in the org-site layout, SEO, JSON-LD, sitemap, robots, the Redis page cache, CSP additions. Behind a per-org flag. The repo has no feature-flag system today, so this step defines one (for example a key in `organization.settings`).
+6. **Editor**: top bar, layers, add panel, canvas bridge, inspector generator, theme and navigation panels, autosave, undo, publish, history. Then retire the old editor for flagged orgs.
+7. **Academy data blocks and the course page template.**
+8. **Forms** (block, public `/org-site` endpoint, inbox, `site.form.submitted` in `WEBHOOK_EVENT_TYPES`, `form_submit` in the tracking taxonomy).
+9. **AI and MCP tools** (public API routes first, then MCP tools, then an org-level agent context).
+10. **Posts** (Phase 4).
+11. **Starter kits** (Career academy and others), then remove the flag and migrate all orgs.
+
+Verify the dashboard after steps 5 to 11 with `pnpm --filter @cio/dashboard^... build && pnpm --filter @cio/dashboard build`. Run `pnpm format:check` before every commit.
+
+## Acceptance Criteria
+
+1. An owner can reproduce the Uptrail home page (`prototypes/site-builder/public-home.html`) using only the editor UI, including the mega-menu, logo strip, programme grid bound to real courses, testimonials, community split, dark employer band, CTA band and footer.
+2. Blocks can be added from the library by drag and by click, reordered by drag on the canvas and in Layers, duplicated, hidden per device and deleted, and each action can be undone and redone.
+3. Every block renders correctly in all 11 themes, and switching theme never changes document content (verified by a Storybook matrix and a test that diffs the document before and after).
+4. Each existing org's migrated home page renders the same sections, in the same order, with the same content as before migration, for all 11 themes.
+5. Visitors never see draft changes. Publish creates a revision. Restore copies a revision into the draft without publishing.
+6. Two admins saving the same page: the second save gets a 409 and the conflict banner, and no data is lost.
+7. Custom pages cannot use reserved slugs, and a test fails when a top-level route directory is missing from the reserved list. `/courses`, `/course/[slug]`, `/lms` and the auth routes behave exactly as today. A signed-out visitor can open a custom page on a subdomain, a custom domain and a self-hosted install, and a path such as `/blog/api-testing-guide` is not treated as an API request.
+8. Data blocks show only published items from the current org, and unpublished hand-picked items are dropped at render and flagged in checks.
+9. Form submissions are stored, create the `organization_contacts` row when none exists, fire the webhook event, and are rate-limited and honeypot-protected. The submit endpoint accepts only fields defined in the published block.
+10. No tenant-authored script executes on the org origin. The HTML block runs in a sandboxed iframe (`sandbox="allow-scripts allow-forms allow-popups"`, no `allow-same-origin`). Link values pass `isAllowedHref`, the document passes `containsDisallowedHrefs` as a backstop, and rich text is sanitised server-side with `isomorphic-dompurify`. The HTML block is served from its own endpoint with a `sandbox` CSP header, so the page CSP does not decide what runs inside it.
+11. Basic plans are limited to one page and the Quartz theme, and plan gates are enforced in the API, not only the UI.
+12. A published template starter scores ≥ 90 Lighthouse performance and ≥ 95 accessibility on mobile.
+13. Agent and MCP tools can create a page and insert blocks. Their writes land in drafts only and pass the same validation.
+14. All copy uses translation keys, and every new `@cio/ui` component has a Storybook story.
+15. Zero regression on existing features: course landing pages (including the editor at `(app)/courses/[id]/landingpage`), the learner menu and auth action, enroll and public lesson pages, featured courses and the public API featured-courses endpoint, custom domains, the OG image route, page meta tags, the student home redirect, and `PUT /organization` for orgs that have not published from Site Builder behave as before.
+16. Booking, Embed and Video blocks load under the production CSP, with their hosts added to `csp-domains.js`.
+17. Meta tags, the OG tagline and JSON-LD of a published site come from Site Builder content, not from the stale `organization.landingpage`.
+
+## Risks and Mitigations
+
+| Risk | Mitigation |
+| --- | --- |
+| Scope: this is a large product | Ship in phases behind a per-org flag. Phases 1 to 6 alone (pages, blocks, editor, publish) already beat today's editor and unblock Uptrail-class sites. |
+| Migration changes how existing sites look | Per-theme converter with DOM snapshot tests; `landingpage` kept as the source of truth until the org first publishes from Site Builder; a per-org rollback flag. |
+| Theme × block matrix explodes (11 themes × 35 blocks) | Blocks style through tokens by default. Only nav, hero and course card keep per-theme variants (as today). The Storybook matrix catches regressions. |
+| Editor and public render drift | One renderer package, used by both the preview iframe and public routes. The canvas is the real page. |
+| Owners build inaccessible or slow pages | Structured layouts, required alt text, contrast warnings in checks, lazy-loaded images, no free-form positioning, and node and size limits. |
+| XSS through rich text, links, custom CSS or HTML | Server-side sanitisation, href scheme validation, sandboxed HTML block, custom CSS stripped of `@import` and `url(javascript:)` and scoped under the site root, CSP unchanged. |
+| Concurrent edits overwrite work | Optimistic `draftVersion` lock with a 409 and conflict banner; autosave queue; local backup. |
+| Route collisions with platform pages | Shared reserved-slug constant checked on create and rename; the SvelteKit specific-route precedence is covered by tests. |
+| Slow SSR, or stale pages after publish | No HTML caching in v1, because the hooks force `private, no-cache` and the HTML is personalised. The API caches the resolved published page in Redis keyed by `published_at`, so publish takes effect on the next request. |
+| Hooks block or misroute custom pages | The auth gate treats non-reserved first segments as public and `/api` detection is anchored (Rendering and routing), with tests for a signed-out visitor and for a path that contains `/api`. |
+| CSP blocks embeds, fonts or tenant scripts | Allowlist additions ship with each block, the HTML block runs from its own sandboxed endpoint, and a CSP test covers each embed block. |
+| Spam on public forms | Honeypot, per-IP and per-form rate limit, server-side schema from the published block; Turnstile as a follow-up. |
+| AI writes break pages | Same zod validation as the editor, drafts only, and the human publishes. |
+
+## Open Questions for Product Review
+
+These came out of the engineering review and need a product decision before Phase 1 starts. Each one changes scope.
+
+1. **Forms overlap.** `prd/forms-product` (draft) plans standalone public forms on the exercise question engine. Do we ship the minimal Form block here and migrate it later, or make the Form block a thin wrapper over that product?
+2. **Plan downgrade.** When an org drops to Basic, does a published multi-page site freeze, unpublish its extra pages, or stay read-only? Does "one page on Basic" mean HOME only, with the platform pages (catalogue, course template, 404) always included?
+3. **Learning paths.** No learning-path table exists yet (`program` is the legacy table that cohorts replaced). Does the Learning paths block wait for the Learning Paths PRD, or get cut from v1?
+4. **Third-party widgets.** Uptrail runs a WATI chat widget. With no tenant JavaScript, owners only get the floating contact button and iframe embeds. Is that enough for v1, or do we add an allowlisted widget block (Cal.com, WATI, Calendly)?
+5. **Consent banner.** Opt-in or opt-out by default? Does it gate PostHog and Umami as well as ClassroomIO's own tracking?
+6. **Learners-only pages.** Does a non-member see a sign-in prompt, a join prompt or a 404? Do these pages show in navigation for signed-out visitors?
+7. **Self-hosted.** On self-hosted installs the single org shares a host with the dashboard, so custom slugs compete with every dashboard route. Does self-hosted get Site Builder at launch?
+8. **Old editor retirement.** How long does the old editor stay available for orgs that never publish from Site Builder, and what happens to `featuredCourse` and the Embed section for them?
+9. **Fonts.** Hotlink Google Fonts (allowed by the current CSP) or self-host a curated set, which is better for UK and EU privacy? Uploaded fonts raise licensing as well as CSP questions.
+10. **Block default copy.** When an owner inserts a block, is the English sample copy translated and stored as their own text, or shown as a localised placeholder that disappears when they type?
+
+The full engineering review, including 14 medium and 12 low findings with suggested fixes, is in [`engineering-review.md`](engineering-review.md). The medium items cover revision size and retention, slug-rename rewrites, legacy `landingpage` writes after publish, tenant isolation for hand-picked items, custom CSS parsing, analytics page kinds, and docs updates.

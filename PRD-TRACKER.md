@@ -34,6 +34,7 @@ Use this file to keep a single prioritized view of all PRDs.
 | - | - | `prd/gamification` | draft (prototyped; learner XP, streaks, badges, leaderboards, admin settings) |
 | - | - | `prd/analytics-dashboards` | in progress (engine #1444, dashboards #1445, public API and MCP #1495; naming in `prd/analytics-naming`) |
 | - | - | `prd/math-teaching` | draft (math authoring, Photo and Draw to Math, math input and grading, AI, results) |
+| - | - | `prd/site-builder` | draft (prototyped and fact-checked; multi-page drag-and-drop academy site builder replacing the landing page editor) |
 
 ## DONE (Completed PRDs)
 

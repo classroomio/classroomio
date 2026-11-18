@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Post editor — Site · ClassroomIO</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..700&family=Geist:wght@300..900&family=Inter:wght@300..800&family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@400..700&family=DM+Sans:wght@400..700&family=Manrope:wght@400..800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="app-theme.css" />
+    <link rel="stylesheet" href="proto.css" />
+    <link rel="stylesheet" href="landing-theme.css" />
+    <link rel="stylesheet" href="site.css" />
+    <link rel="stylesheet" href="admin.css" />
+  </head>
+  <body>
+    <script src="icons.js"></script>
+    <script src="site-data.js"></script>
+    <script src="blocks.js"></script>
+    <script src="admin.js"></script>
+    <style>
+      body { overflow: hidden; }
+      .pe { height: 100vh; display: grid; grid-template-rows: 52px minmax(0, 1fr); }
+      .pe-top { display: flex; align-items: center; gap: 10px; padding: 0 14px; border-bottom: 1px solid var(--border); background: var(--background); }
+      .pe-top .t { font-size: 13.5px; font-weight: 500; display: flex; align-items: center; gap: 8px; min-width: 0; } .pe-top .t span.muted { font-weight: 400; }
+      .pe-main { display: grid; grid-template-columns: minmax(0, 1fr) 340px; min-height: 0; }
+      .pe-write { overflow-y: auto; padding: 32px 24px 120px; background: var(--background); }
+      .pe-col { max-width: 720px; margin: 0 auto; }
+      .pe-cover { position: relative; height: 260px; border-radius: 12px; border: 1px solid var(--border); background: var(--muted) center / cover; margin-bottom: 26px; overflow: hidden; display: grid; place-items: center; }
+      .pe-cover .over { position: absolute; right: 12px; bottom: 12px; display: flex; gap: 6px; }
+      .pe-title { width: 100%; border: 0; outline: 0; background: transparent; font-size: 36px; font-weight: 600; line-height: 1.15; letter-spacing: -0.03em; color: var(--foreground); resize: none; padding: 0; overflow: hidden; display: block; margin-bottom: 8px; font-family: inherit; }
+      .pe-title::placeholder, .pe-excerpt::placeholder { color: var(--muted-foreground); opacity: .6; }
+      .pe-excerpt { width: 100%; border: 0; outline: 0; background: transparent; font-size: 17px; line-height: 1.55; font-family: inherit; color: var(--muted-foreground); resize: none; padding: 0; margin-bottom: 20px; display: block; }
+      .pe-bar { position: sticky; top: -32px; z-index: 5; display: flex; gap: 2px; padding: 4px; margin-bottom: 16px; background: var(--card); border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--shadow-sm); width: fit-content; }
+      .pe-bar button { width: 30px; height: 30px; border: 0; background: transparent; border-radius: 6px; cursor: pointer; color: var(--foreground); display: grid; place-items: center; font-size: 13px; font-weight: 600; font-family: inherit; } .pe-bar button:hover { background: var(--accent); } .pe-bar svg { width: 15px; height: 15px; } .pe-bar .sp { width: 1px; background: var(--border); margin: 4px 3px; }
+      .pe-body { font-size: 17px; line-height: 1.75; outline: none; min-height: 360px; } .pe-body h2 { font-size: 24px; letter-spacing: -0.02em; margin: 30px 0 8px; line-height: 1.25; } .pe-body p { margin: 0 0 16px; } .pe-body blockquote { margin: 20px 0; padding: 4px 0 4px 18px; border-left: 3px solid var(--primary); color: var(--muted-foreground); font-size: 18px; } .pe-body ul { margin: 0 0 16px; padding-left: 22px; } .pe-body li { margin-bottom: 4px; } .pe-body a { color: var(--primary); text-decoration: underline; }
+      .pe-side { border-left: 1px solid var(--border); background: var(--background); overflow-y: auto; }
+      .sd { padding: 16px 18px; border-bottom: 1px solid var(--border); } .sd h3 { font-size: 12px; font-weight: 600; color: var(--muted-foreground); text-transform: uppercase; letter-spacing: .05em; margin: 0 0 12px; }
+      .serp { padding: 12px 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); margin-bottom: 12px; } .serp-u { font-size: 12px; color: var(--muted-foreground); } .serp b { display: block; font-size: 17px; font-weight: 400; color: #1a0dab; margin: 2px 0; line-height: 1.3; } .dark .serp b { color: #8ab4f8; } .serp p { margin: 0; font-size: 13px; line-height: 1.45; color: var(--muted-foreground); }
+      .cnt { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--muted-foreground); margin-top: 4px; } .cnt .bad { color: var(--destructive); }
+      .save-st { font-size: 12.5px; color: var(--muted-foreground); display: inline-flex; align-items: center; gap: 6px; } .save-st svg { width: 14px; height: 14px; color: var(--success); }
+      .spin { width: 11px; height: 11px; border: 2px solid var(--border); border-top-color: var(--primary); border-radius: 50%; animation: spin .7s linear infinite; display: inline-block; } @keyframes spin { to { transform: rotate(360deg); } }
+      .state-bar { right: 360px; }
+    </style>
+    <div class="pe">
+      <div class="pe-top">
+        <a class="icon-btn" href="posts.html" aria-label="Back to posts"><i data-i="arrow-left"></i></a>
+        <div class="t"><span class="muted">Posts /</span><span id="crumb">New post</span> <span id="pill"></span></div>
+        <span style="flex:1"></span>
+        <span class="save-st" id="sv"></span>
+        <a class="btn btn-outline btn-sm" href="public-home.html?page=blog" target="_blank"><i data-i="eye"></i>Preview</a>
+        <button class="btn btn-outline btn-sm" id="save">Save draft</button>
+        <button class="btn btn-primary btn-sm" id="pub"><i data-i="rocket"></i>Publish</button>
+        <button class="icon-btn" data-theme-toggle aria-label="Toggle theme"></button>
+      </div>
+      <div class="pe-main">
+        <div class="pe-write"><div class="pe-col">
+          <div class="pe-cover" id="cover"></div>
+          <textarea class="pe-title" id="title" rows="1" placeholder="Post title" aria-label="Post title"></textarea>
+          <textarea class="pe-excerpt" id="excerpt" rows="2" placeholder="A short summary that shows on cards and in search results" aria-label="Excerpt"></textarea>
+          <div class="pe-bar" id="bar" role="toolbar" aria-label="Formatting">
+            <button data-cmd="formatBlock:h2" aria-label="Heading" title="Heading"><i data-i="heading"></i></button>
+            <button data-cmd="bold" aria-label="Bold" title="Bold"><b>B</b></button>
+            <button data-cmd="italic" aria-label="Italic" title="Italic"><i style="font-family:serif">I</i></button>
+            <button data-cmd="link" aria-label="Link" title="Link"><i data-i="link"></i></button>
+            <span class="sp"></span>
+            <button data-cmd="insertUnorderedList" aria-label="Bulleted list" title="Bulleted list"><i data-i="list"></i></button>
+            <button data-cmd="formatBlock:blockquote" aria-label="Quote" title="Quote"><i data-i="quote"></i></button>
+            <button data-cmd="image" aria-label="Image" title="Image"><i data-i="image"></i></button>
+          </div>
+          <div class="pe-body" id="body" contenteditable="true" aria-label="Post body"></div>
+        </div></div>
+        <aside class="pe-side" id="side"></aside>
+      </div>
+    </div>
+    <script>
+      (function () {
+        const { IC, esc, $ } = UI;
+        const id = new URLSearchParams(location.search).get('post');
+        const base = SITE.data.posts.find((p) => p.id === id);
+        const P = base ? Object.assign({ status: id === 'p5' ? 'draft' : id === 'p6' ? 'scheduled' : 'published', seoTitle: '', seoDesc: '', tags: [] }, base, { tags: (base.tags || []).slice() }) : { title: '', slug: '', excerpt: '', cover: '', author: 'Rotimi B.', tags: [], readTime: 1, status: 'draft', seoTitle: '', seoDesc: '' };
+        const BODY = '<p>Pay is the first thing most people ask about before switching careers, and it is the hardest to answer honestly. Job adverts quote ranges, recruiters quote averages, and neither tells you what a first-year salary actually looks like outside London.</p><h2>What starters earn</h2><p>Junior digital marketing roles in the UK typically start between £24,000 and £28,000. Specialist tracks such as paid media or marketing analytics sit at the upper end of that range because employers can measure what you deliver from week one.</p><blockquote>The jump from £26k to £40k rarely comes from a longer CV. It comes from owning a channel and being able to show the numbers.</blockquote><h2>What moves pay up</h2><ul><li>Owning a budget, even a small one, and reporting results against it</li><li>A certification employers recognise, such as Google Ads or GA4</li><li>Moving from generalist work into a specialism</li></ul><p>If you are weighing a bootcamp against self-study, compare the portfolio you will finish with, not just the price.</p>';
+        let dirty = false, saveTimer;
+        $('#title').value = P.title; $('#excerpt').value = P.excerpt || ''; $('#body').innerHTML = base ? BODY : '<p></p>';
+        $('#crumb').textContent = P.title || 'New post';
+
+        function cover() { const c = $('#cover'); c.style.backgroundImage = P.cover ? 'url(' + P.cover + ')' : ''; c.innerHTML = (P.cover ? '' : '<div style="text-align:center;color:var(--muted-foreground)">' + IC('image') + '<div style="margin-top:6px;font-size:13.5px">Add a cover image</div></div>') + '<div class="over"><button class="btn btn-secondary btn-sm" data-cover>' + IC('image') + (P.cover ? 'Change cover' : 'Choose image') + '</button></div>'; }
+        const slugify = (t) => t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 70);
+        const words = () => $('#body').innerText.trim().split(/\s+/).filter(Boolean).length;
+        let baseWords = null;
+        const minutes = () => { const w = words(); if (baseWords === null) baseWords = w; return Math.max(1, Math.round((base ? base.readTime : 0) + (w - baseWords) / 220)); };
+        function pill() { $('#pill').innerHTML = UI.statusPill(P.status); $('#pub').innerHTML = IC('rocket') + (P.status === 'published' ? 'Update' : P.status === 'scheduled' ? 'Reschedule' : 'Publish'); }
+        function side() {
+          const slug = P.slug || slugify(P.title);
+          const seoT = P.seoTitle || P.title, seoD = P.seoDesc || P.excerpt || '';
+          $('#side').innerHTML =
+            '<div class="sd"><h3>Publishing</h3><div class="fld"><label>Status</label><select class="select" id="st"><option value="draft">Draft</option><option value="published">Published</option><option value="scheduled">Scheduled</option></select></div><div class="fld" id="when" hidden><label for="dt">Publish on</label><input class="input" id="dt" type="datetime-local" value="2026-11-20T09:00" /></div><div class="fld" style="margin:0"><label for="au">Author</label><select class="select" id="au">' + SITE.people.map((x) => '<option ' + (x.name === P.author || (P.author||"").startsWith(x.name.split(" ")[0]) ? 'selected' : '') + '>' + esc(x.name) + '</option>').join('') + '<option ' + (!SITE.people.some((x) => (P.author||"").startsWith(x.name.split(" ")[0])) ? 'selected' : '') + '>' + esc(P.author || 'Rotimi B.') + '</option></select></div></div>' +
+            '<div class="sd"><h3>Link</h3><div class="fld" style="margin:0"><label for="sl">URL</label><div class="slug-in"><span>/blog/</span><input id="sl" value="' + esc(slug) + '" spellcheck="false" /></div><div class="hint">Changing the URL of a published post adds a redirect automatically.</div></div></div>' +
+            '<div class="sd"><h3>Tags</h3><div class="chip-row" id="tags">' + P.tags.map((t, i) => '<span class="chip">' + esc(t) + '<button data-rt="' + i + '" aria-label="Remove ' + esc(t) + '">' + IC('x') + '</button></span>').join('') + '</div><input class="input" id="nt" placeholder="Add a tag and press Enter" style="margin-top:8px" /></div>' +
+            '<div class="sd"><h3>Reading time</h3><div style="display:flex;align-items:center;gap:8px;font-size:14px">' + IC('clock') + '<b id="rt" style="font-weight:500">' + minutes() + ' min read</b></div><div class="hint">Computed from the body whenever the post is shown. Never stored.</div></div>' +
+            '<div class="sd"><h3>Search & sharing</h3><div class="serp"><div class="serp-u">uptrail.co.uk › blog › ' + esc(slug) + '</div><b>' + esc(seoT || 'Untitled post') + '</b><p>' + (seoD ? esc(seoD.slice(0, 158)) : '<i style="color:var(--destructive)">No description. Search engines will pick text from the page.</i>') + '</p></div><div class="fld"><label for="stt">SEO title</label><input class="input" id="stt" value="' + esc(P.seoTitle) + '" placeholder="' + esc(P.title) + '" /><div class="cnt"><span>Defaults to the post title</span><span class="' + (seoT.length > 60 ? 'bad' : '') + '">' + seoT.length + '/60</span></div></div><div class="fld" style="margin:0"><label for="sdc">Meta description</label><textarea class="textarea" id="sdc" rows="3" placeholder="' + esc(P.excerpt || '') + '">' + esc(P.seoDesc) + '</textarea><div class="cnt"><span>Defaults to the excerpt</span><span class="' + (seoD.length > 160 ? 'bad' : '') + '">' + seoD.length + '/160</span></div></div></div>';
+          $('#st').value = P.status; $('#when').hidden = P.status !== 'scheduled';
+        }
+        function touch() {
+          dirty = true;
+          $('#sv').innerHTML = '<span class="spin"></span> Saving…';
+          clearTimeout(saveTimer);
+          saveTimer = setTimeout(() => { dirty = false; $('#sv').innerHTML = IC('check') + 'Saved · draft'; }, 700);
+        }
+        const autosize = (t) => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; };
+        $('#title').addEventListener('input', (e) => { P.title = e.target.value; autosize(e.target); $('#crumb').textContent = P.title || 'New post'; if (!base && !P._slugTouched) P.slug = slugify(P.title); touch(); side(); });
+        $('#excerpt').addEventListener('input', (e) => { P.excerpt = e.target.value; autosize(e.target); touch(); });
+        $('#body').addEventListener('input', () => { touch(); const r = $('#rt'); if (r) r.textContent = minutes() + ' min read'; });
+        $('#bar').addEventListener('mousedown', (e) => e.preventDefault());
+        $('#bar').addEventListener('click', (e) => {
+          const b = e.target.closest('[data-cmd]'); if (!b) return;
+          const c = b.dataset.cmd; $('#body').focus();
+          if (c === 'link') { const u = prompt('Link to (URL or /path)', 'https://'); if (u) document.execCommand('createLink', false, u); }
+          else if (c === 'image') { document.execCommand('insertHTML', false, '<p><img src="' + SITE.assets[2].url + '" alt="" style="max-width:100%;border-radius:8px" /></p>'); UI.toast('Image added. Add alt text from its settings.', { icon: false }); }
+          else if (c.startsWith('formatBlock')) document.execCommand('formatBlock', false, c.split(':')[1]);
+          else document.execCommand(c);
+          touch();
+        });
+        document.addEventListener('click', (e) => {
+          if (e.target.closest('[data-cover]')) {
+            const d = UI.dialog({ title: 'Choose a cover image', desc: 'From your media library.', width: 640, body: '<div class="grid-c" style="grid-template-columns:repeat(4,1fr);gap:8px">' + SITE.assets.slice(0, 8).map((a) => '<button class="card-x" data-pick="' + esc(a.url) + '" style="border-radius:8px"><div class="thumb" style="height:84px;background:center/cover url(' + esc(a.url) + ')"></div><div class="meta" style="padding:6px 8px"><span style="font-size:11.5px">' + esc(a.name) + '</span></div></button>').join('') + '</div>', foot: '<button class="btn btn-outline btn-sm" data-close>Cancel</button>' });
+            d.addEventListener('click', (ev) => { const p = ev.target.closest('[data-pick]'); if (p) { P.cover = p.dataset.pick; cover(); UI.closeDialog(); touch(); } if (ev.target.closest('[data-close]')) UI.closeDialog(); });
+            return;
+          }
+          const rt = e.target.closest('[data-rt]'); if (rt) { P.tags.splice(Number(rt.dataset.rt), 1); side(); touch(); }
+        });
+        document.addEventListener('input', (e) => {
+          const i = e.target.id;
+          if (i === 'sl') { P.slug = e.target.value; P._slugTouched = true; touch(); }
+          if (i === 'stt') { P.seoTitle = e.target.value; touch(); const k = $('#stt').selectionStart; side(); const n = $('#stt'); n.focus(); n.setSelectionRange(k, k); }
+          if (i === 'sdc') { P.seoDesc = e.target.value; touch(); const k = $('#sdc').selectionStart; side(); const n = $('#sdc'); n.focus(); n.setSelectionRange(k, k); }
+        });
+        document.addEventListener('change', (e) => { if (e.target.id === 'st') { P.status = e.target.value; $('#when').hidden = P.status !== 'scheduled'; pill(); touch(); } });
+        document.addEventListener('keydown', (e) => { if (e.target.id === 'nt' && e.key === 'Enter' && e.target.value.trim()) { P.tags.push(e.target.value.trim()); side(); touch(); $('#nt').focus(); } });
+        $('#save').onclick = () => { dirty = false; $('#sv').innerHTML = IC('check') + 'Saved · draft'; UI.toast('Draft saved'); };
+        $('#pub').onclick = () => {
+          const missing = [];
+          if (!P.title.trim()) missing.push('a title');
+          if (!P.cover) missing.push('a cover image');
+          if (missing.length) return UI.dialog({ title: 'Almost there', desc: 'Add ' + missing.join(' and ') + ' before publishing.', width: 420, body: '', foot: '<button class="btn btn-primary btn-sm" data-close>OK</button>', onMount: (d) => ($('[data-close]', d).onclick = UI.closeDialog) });
+          P.status = P.status === 'scheduled' ? 'scheduled' : 'published'; pill(); side();
+          UI.toast(P.status === 'scheduled' ? 'Scheduled for 20 Nov, 09:00' : 'Published at /blog/' + esc(P.slug || slugify(P.title)), { action: { label: 'View', href: 'public-home.html?page=blog' } });
+        };
+        cover(); pill(); side(); autosize($('#title')); autosize($('#excerpt')); $('#sv').innerHTML = IC('check') + (base ? 'Saved' : 'Not saved yet');
+        UI.stateBar([['default', 'Editing'], ['new', 'New post']], base ? 'default' : 'new', (s) => { if (s === 'new' && base) location.href = 'post-editor.html'; if (s === 'default' && !base) location.href = 'post-editor.html?post=p1'; });
+      })();
+    </script>
+  </body>
+</html>

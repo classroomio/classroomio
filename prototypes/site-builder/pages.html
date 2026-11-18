@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pages — Site · ClassroomIO</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..700&family=Geist:wght@300..900&family=Inter:wght@300..800&family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@400..700&family=DM+Sans:wght@400..700&family=Manrope:wght@400..800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="app-theme.css" />
+    <link rel="stylesheet" href="proto.css" />
+    <link rel="stylesheet" href="landing-theme.css" />
+    <link rel="stylesheet" href="site.css" />
+    <link rel="stylesheet" href="admin.css" />
+  </head>
+  <body>
+    <script src="icons.js"></script>
+    <script src="site-data.js"></script>
+    <script src="blocks.js"></script>
+    <script src="admin.js"></script>
+    <div class="app">
+      <div data-sidebar></div>
+      <div class="main">
+        <div data-header="Site / Pages"></div>
+        <div data-subnav="pages"></div>
+        <div class="page">
+          <div class="page-head">
+            <div>
+              <h1 class="page-title">Pages</h1>
+              <p class="page-sub">Every page on <b id="dom"></b>. System pages are tied to platform routes and can be edited but not deleted.</p>
+            </div>
+            <div class="head-actions"><button class="btn btn-primary btn-sm" id="add"><i data-i="plus"></i>Add page</button></div>
+          </div>
+          <div class="toolbar">
+            <div class="tabs" id="tabs"></div>
+            <span class="grow" style="flex:1"></span>
+            <label class="search-in" id="searchwrap"><i data-i="search"></i><input id="q" placeholder="Find a page" aria-label="Find a page" /></label>
+            <select class="select" id="sf" aria-label="Filter by status"><option value="all">All statuses</option><option value="published">Published</option><option value="changed">Changed</option><option value="draft">Draft</option></select>
+          </div>
+          <div id="view"></div>
+        </div>
+      </div>
+    </div>
+    <script>
+      (function () {
+        const { IC, esc, $, $$ } = UI;
+        const RESERVED = ['courses','course','join-academy','lms','home','org','cohorts','widgets','widget-preview','login','signup','logout','forgot','reset','oauth','onboarding','organizations','verify-email-error','auth-failed','invite','claim','student-home','404','csp-report','api','proxy','mcp','.well-known','ingest','hls','pages','site-preview','sitemap.xml','robots.txt','favicon.ico','manifest.json','_app','blog'];
+        const pages = SITE.pages.filter((p) => !p.system).map((p) => ({ id: p.id, title: p.title, slug: p.slug, status: p.status, nav: p.nav, updatedAt: p.updatedAt, updatedBy: p.updatedBy }));
+        pages.push({ id: 'privacy', title: 'Privacy policy', slug: '/privacy', status: 'draft', nav: false, updatedAt: '2026-11-13T12:10', updatedBy: 'Rotimi B.' });
+        const redirects = SITE.redirects.slice();
+        const S = { tab: 'pages', q: '', status: 'all', state: 'default', menuFor: null };
+        $('#dom').textContent = SITE.domain;
+
+        const cols = '--cols: minmax(220px, 1.6fr) minmax(140px, 1.3fr) 112px minmax(150px, 1fr) 70px 40px';
+        const row = (p) => '<div class="tbl-r" data-id="' + p.id + '"><div class="cell-main"><b>' + IC('file') + esc(p.title) + '</b><span>' + esc(SITE.domain + (p.slug === '/' ? '' : p.slug)) + '</span></div><div class="cell-path" title="' + esc(p.slug) + '">' + esc(p.slug) + '</div><div>' + UI.statusPill(p.status) + '</div><div class="cell-by">' + UI.avatar(p.updatedBy) + '<span>' + esc(p.updatedBy) + '<em>' + UI.rel(p.updatedAt) + '</em></span></div><div><label class="switch" title="Show in navigation"><input type="checkbox" data-nav="' + p.id + '" ' + (p.nav ? 'checked' : '') + ' aria-label="Show ' + esc(p.title) + ' in navigation" /><span class="track"></span><span class="knob"></span></label></div><div class="row-actions"><button class="icon-btn" data-more="' + p.id + '" aria-label="Actions for ' + esc(p.title) + '">' + IC('more') + '</button></div></div>';
+        const sysRow = (p) => '<div class="tbl-r is-sys" data-sys="' + p.id + '"><div class="cell-main"><b>' + IC('lock') + esc(p.title) + '</b><span>' + esc(p.note) + '</span></div><div class="cell-path">' + esc(p.path) + '</div><div>' + UI.statusPill('published') + '</div><div><span class="lock-chip">' + IC('lock') + 'System page</span></div><div></div><div class="row-actions"><a class="btn btn-outline btn-sm" href="' + (p.id === 'course-template' ? 'course-page-template.html' : 'editor.html?page=' + p.id) + '">Edit</a></div></div>';
+
+        function pagesView() {
+          if (S.state === 'loading') return '<div class="tbl" style="' + cols + '"><div class="tbl-h"><span>Page</span><span>Path</span><span>Status</span><span>Last edited</span><span>Nav</span><span></span></div>' + [0, 1, 2, 3, 4].map(() => '<div class="tbl-r"><div class="skel" style="width:60%"></div><div class="skel" style="width:70%"></div><div class="skel" style="width:70px"></div><div class="skel" style="width:60%"></div><div class="skel" style="width:30px"></div><div></div></div>').join('') + '</div>';
+          if (S.state === 'empty') return '<div class="empty-card"><div class="ic">' + IC('files') + '</div><h3>Your site has no pages yet</h3><p>Start from a ready-made kit, or add a blank page and build it block by block. Nothing goes live until you publish.</p><div class="btn-row"><a class="btn btn-primary btn-sm" href="templates.html">' + IC('template') + 'Start from a template</a><button class="btn btn-outline btn-sm" data-add>' + IC('plus') + 'Blank page</button></div></div>';
+          const q = S.q.trim().toLowerCase();
+          const list = pages.filter((p) => (S.status === 'all' || p.status === S.status) && (!q || (p.title + p.slug).toLowerCase().includes(q)));
+          const sys = SITE.systemPages.filter((p) => !q || (p.title + p.path).toLowerCase().includes(q));
+          const body = list.length ? list.map(row).join('') : '<div class="tbl-r" style="justify-content:center;min-height:90px;display:flex"><span class="muted">No pages match “' + esc(S.q) + '”.</span></div>';
+          return '<div class="tbl" style="' + cols + '"><div class="tbl-h"><span>Page</span><span>Path</span><span>Status</span><span>Last edited</span><span>Nav</span><span></span></div>' + body + '<div class="tbl-foot"><span>' + list.length + ' of ' + pages.length + ' pages</span><span>' + pages.filter((p) => p.status === 'changed').length + ' with unpublished changes</span></div></div>' + '<div class="sec-label">System pages</div><div class="tbl" style="' + cols + '"><div class="tbl-h"><span>Page</span><span>Route</span><span>Status</span><span>Notes</span><span></span><span></span></div>' + sys.map(sysRow).join('') + '</div>';
+        }
+        function redirectsView() {
+          const c = '--cols: minmax(200px, 1fr) minmax(240px, 1.4fr) 80px 90px 40px';
+          const rows = redirects.length ? redirects.map((r) => '<div class="tbl-r" data-rid="' + r.id + '"><div class="cell-path" style="color:var(--foreground)">' + esc(r.from) + '</div><div class="cell-path" style="display:flex;gap:8px;align-items:center;color:var(--foreground)">' + IC('arrow-right') + esc(r.to) + '</div><div><span class="badge badge-outline">' + r.code + '</span></div><div class="tnum muted">' + r.hits + ' hits</div><div class="row-actions"><button class="icon-btn" data-delr="' + r.id + '" aria-label="Delete redirect">' + IC('trash') + '</button></div></div>').join('') : '<div class="tbl-r" style="min-height:90px;justify-content:center;display:flex"><span class="muted">No redirects yet.</span></div>';
+          return '<div class="note" style="margin-bottom:14px">' + IC('info') + '<span>Renaming a page offers to create a redirect from the old path, so links and search results keep working. 301 is permanent, 302 is temporary.</span></div><div class="tbl" style="' + c + '"><div class="tbl-h"><span>From</span><span>To</span><span>Type</span><span>Traffic</span><span></span></div>' + rows + '</div>';
+        }
+        function render() {
+          $('#tabs').innerHTML = '<button data-tab="pages" class="' + (S.tab === 'pages' ? 'on' : '') + '">Pages <em>' + (S.state === 'empty' ? 0 : pages.length) + '</em></button><button data-tab="redirects" class="' + (S.tab === 'redirects' ? 'on' : '') + '">Redirects <em>' + redirects.length + '</em></button>';
+          $('#searchwrap').style.display = $('#sf').style.display = S.tab === 'pages' && S.state === 'default' ? '' : 'none';
+          $('#add').innerHTML = IC('plus') + (S.tab === 'pages' ? 'Add page' : 'Add redirect');
+          $('#view').innerHTML = S.tab === 'pages' ? pagesView() : redirectsView();
+        }
+
+        function slugCheck(slug, ignoreId) {
+          if (!/^\/[a-z0-9]+(?:[a-z0-9-]*[a-z0-9])?(?:\/[a-z0-9]+(?:[a-z0-9-]*[a-z0-9])?)*$/.test(slug) && slug !== '/') return 'Use lowercase letters, numbers and hyphens. Separate segments with “/”.';
+          const first = slug.split('/')[1];
+          if (RESERVED.includes(first)) return '“' + first + '” is reserved for the platform. Choose another first segment.';
+          if (pages.some((p) => p.slug === slug && p.id !== ignoreId) || SITE.data.posts.some((p) => '/blog/' + p.slug === slug)) return 'Another page or post already uses this path.';
+          return '';
+        }
+        const slugify = (t) => '/' + t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+
+        function pageDialog(opts) {
+          const edit = opts.page;
+          const kinds = [['blank', 'file', 'Blank page', 'Start with an empty canvas.'], ['tpl', 'template', 'From a page template', 'About, Contact, Pricing, Landing and more.'], ['dup', 'copy', 'Duplicate an existing page', 'Copies every block and its settings.']];
+          const d = UI.dialog({
+            title: edit ? 'Page settings' : 'Add page', desc: edit ? 'Title, path and visibility for ' + esc(edit.title) + '.' : 'Pick a starting point. The page stays a draft until you publish it.', width: 520,
+            body: (edit ? '' : '<div class="opt-grid" id="kinds" style="margin-bottom:16px">' + kinds.map((k, i) => '<label class="opt" style="margin:0"><input type="radio" name="kind" value="' + k[0] + '" ' + (i === 0 ? 'checked' : '') + ' /><span class="ic">' + IC(k[1]) + '</span><span><div class="t">' + k[2] + '</div><div class="d">' + k[3] + '</div></span></label>').join('') + '</div><div class="fld" id="srcf" hidden><label for="src">Copy from</label><select class="select" id="src">' + pages.map((p) => '<option value="' + p.id + '">' + esc(p.title) + '</option>').join('') + '</select></div>') +
+              '<div class="fld"><label for="ttl">Page title</label><input class="input" id="ttl" value="' + (edit ? esc(edit.title) : '') + '" placeholder="e.g. Cohort dates" /></div><div class="fld"><label for="slg">Path</label><div class="slug-in"><span>' + esc(SITE.domain) + '</span><input id="slg" value="' + (edit ? esc(edit.slug) : '/') + '" spellcheck="false" /></div><div id="slgmsg"></div></div>' + (edit ? '<div class="fld"><label>Page access</label><select class="select" id="acc"><option>Public — anyone can view</option><option>Signed-in learners only</option></select></div><div class="sw-row"><span>Hide from search engines<small>Adds a noindex tag. The page stays reachable by link.</small></span><label class="switch"><input type="checkbox" aria-label="Hide from search engines" /><span class="track"></span><span class="knob"></span></label></div>' : ''),
+            foot: '<button class="btn btn-outline btn-sm" data-close>Cancel</button><button class="btn btn-primary btn-sm" data-ok>' + (edit ? 'Save settings' : 'Create page') + '</button>',
+            onMount: (dd) => {
+              const ttl = $('#ttl', dd), slg = $('#slg', dd), msg = $('#slgmsg', dd), ok = $('[data-ok]', dd);
+              let touched = !!edit;
+              const check = () => { const e = slugCheck(slg.value.trim(), edit && edit.id); slg.parentElement.style.borderColor = e ? 'var(--destructive)' : ''; msg.innerHTML = e ? '<div class="fld"><div class="err">' + IC('alert') + esc(e) + '</div></div>' : ''; ok.disabled = !!e || !ttl.value.trim(); return !e; };
+              ttl.addEventListener('input', () => { if (!touched) slg.value = slugify(ttl.value); check(); });
+              slg.addEventListener('input', () => { touched = true; check(); });
+              dd.addEventListener('change', (e) => { if (e.target.name === 'kind') $('#srcf', dd).hidden = e.target.value !== 'dup'; });
+              $('[data-close]', dd).onclick = UI.closeDialog;
+              check();
+              ok.onclick = () => {
+                if (!check()) return;
+                const title = ttl.value.trim(), slug = slg.value.trim();
+                if (edit) {
+                  const old = edit.slug;
+                  edit.title = title; edit.slug = slug; edit.updatedAt = UI.NOW.toISOString().slice(0, 16); edit.updatedBy = 'Rotimi B.';
+                  UI.closeDialog(); render();
+                  if (old !== slug) UI.toast('Path changed to ' + esc(slug), { action: { label: 'Redirect ' + esc(old), fn: () => { redirects.unshift({ id: 'rd' + Date.now(), from: old, to: slug, code: 301, hits: 0 }); render(); UI.toast('301 redirect created') } } });
+                  else UI.toast('Page settings saved');
+                  return;
+                }
+                pages.unshift({ id: 'p' + Date.now(), title, slug, status: 'draft', nav: false, updatedAt: UI.NOW.toISOString().slice(0, 16), updatedBy: 'Rotimi B.' });
+                S.state = 'default'; UI.closeDialog(); render();
+                UI.toast('“' + esc(title) + '” created as a draft', { action: { label: 'Open in builder', href: 'editor.html' } });
+              };
+            }
+          });
+        }
+
+        function redirectDialog() {
+          UI.dialog({ title: 'Add redirect', desc: 'Send visitors from an old path to a live page.', body: '<div class="fld"><label for="rf">From</label><input class="input mono" id="rf" placeholder="/old-path" /></div><div class="fld"><label for="rt">To</label><select class="select" id="rt">' + pages.map((p) => '<option>' + esc(p.slug) + '</option>').join('') + '</select></div><div class="fld"><label>Type</label><select class="select" id="rc"><option value="301">301 — permanent</option><option value="302">302 — temporary</option></select></div>', foot: '<button class="btn btn-outline btn-sm" data-close>Cancel</button><button class="btn btn-primary btn-sm" data-ok>Add redirect</button>', onMount: (dd) => {
+            $('[data-close]', dd).onclick = UI.closeDialog;
+            $('[data-ok]', dd).onclick = () => { const f = $('#rf', dd).value.trim(); if (!f.startsWith('/')) { $('#rf', dd).classList.add('bad'); return; } redirects.unshift({ id: 'rd' + Date.now(), from: f, to: $('#rt', dd).value, code: Number($('#rc', dd).value), hits: 0 }); UI.closeDialog(); render(); UI.toast('Redirect added'); };
+          } });
+        }
+
+        function moreMenu(btn, p) {
+          const m = UI.menu(btn, '<a class="menu-item" href="editor.html?page=' + p.id + '">' + IC('pen') + 'Edit in builder</a><button class="menu-item" data-a="settings">' + IC('settings') + 'Page settings</button><button class="menu-item" data-a="dup">' + IC('copy') + 'Duplicate</button><a class="menu-item" href="public-home.html?page=' + p.id + '" target="_blank">' + IC('external') + 'View live</a><div class="menu-sep"></div>' + (p.status === 'draft' ? '<button class="menu-item" data-a="publish">' + IC('rocket') + 'Publish</button>' : '<button class="menu-item" data-a="unpub">' + IC('eye-off') + 'Unpublish</button>') + '<button class="menu-item" data-a="del" style="color:var(--destructive)">' + IC('trash') + 'Delete…</button>');
+          m.addEventListener('click', (e) => {
+            const a = e.target.closest('[data-a]');
+            if (!a) return;
+            const k = a.dataset.a;
+            if (k === 'settings') pageDialog({ page: p });
+            if (k === 'dup') { pages.splice(pages.indexOf(p) + 1, 0, Object.assign({}, p, { id: p.id + '-copy', title: p.title + ' copy', slug: p.slug.replace(/\/$/, '') + '-copy', status: 'draft', updatedAt: UI.NOW.toISOString().slice(0, 16), updatedBy: 'Rotimi B.' })); render(); UI.toast('Duplicated as “' + esc(p.title) + ' copy”'); }
+            if (k === 'publish') { p.status = 'published'; render(); UI.toast('“' + esc(p.title) + '” is live'); }
+            if (k === 'unpub') UI.confirm({ title: 'Unpublish “' + esc(p.title) + '”?', desc: 'Visitors to ' + esc(p.slug) + ' will see your 404 page. Links to it will show up in the builder’s pre-publish checks.', ok: 'Unpublish', danger: true, onOk: () => { p.status = 'draft'; render(); UI.toast('Unpublished — back to draft'); } });
+            if (k === 'del') UI.confirm({ title: 'Delete “' + esc(p.title) + '”?', desc: 'The page and its version history are removed. This can’t be undone, so consider unpublishing instead.', ok: 'Delete page', danger: true, onOk: () => { pages.splice(pages.indexOf(p), 1); render(); UI.toast('“' + esc(p.title) + '” deleted'); } });
+          });
+        }
+
+        document.addEventListener('click', (e) => {
+          const t = e.target.closest('[data-tab]'); if (t) { S.tab = t.dataset.tab; render(); return; }
+          if (e.target.closest('#add') || e.target.closest('[data-add]')) { S.tab === 'pages' ? pageDialog({}) : redirectDialog(); return; }
+          const more = e.target.closest('[data-more]'); if (more) { moreMenu(more, pages.find((p) => p.id === more.dataset.more)); return; }
+          const dr = e.target.closest('[data-delr]'); if (dr) { const i = redirects.findIndex((r) => r.id === dr.dataset.delr); const [gone] = redirects.splice(i, 1); render(); UI.toast('Redirect removed', { action: { label: 'Undo', fn: () => { redirects.splice(i, 0, gone); render(); } } }); return; }
+          const r = e.target.closest('.tbl-r[data-id]'); if (r && !e.target.closest('button, label, a, input')) location.href = 'editor.html?page=' + r.dataset.id;
+        });
+        document.addEventListener('change', (e) => { const n = e.target.dataset && e.target.dataset.nav; if (n) { const p = pages.find((x) => x.id === n); p.nav = e.target.checked; UI.toast(esc(p.title) + (p.nav ? ' added to' : ' removed from') + ' the menu'); } });
+        $('#q').addEventListener('input', (e) => { S.q = e.target.value; $('#view').innerHTML = pagesView(); });
+        $('#sf').addEventListener('change', (e) => { S.status = e.target.value; $('#view').innerHTML = pagesView(); });
+        UI.stateBar([['default', 'Pages'], ['loading', 'Loading'], ['empty', 'Empty site'], ['redirects', 'Redirects']], 'default', (s) => { if (s === 'redirects') { S.tab = 'redirects'; S.state = 'default'; } else { S.tab = 'pages'; S.state = s; } render(); });
+      })();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,139 @@
+# Site Builder PRD review
+
+Reviewed: `prd/site-builder/README.md` (and the Uptrail teardown for reference) against `main` at `43bb257e4`.
+Edited: only `prd/site-builder/README.md`, uncommitted. Nothing under `prototypes/` was touched. The original is saved at `~/.capy/work/site-builder-review/README.orig.md` for diffing.
+Prettier check on the PRD passes.
+
+Totals: 21 facts corrected (all edited in the PRD), 33 verified entries, 11 high issues (all fixed in the PRD), 14 medium, 12 low, 11 open product questions.
+
+## 1. Facts corrected (edited in PRD)
+
+| # | PRD claim | What the code says | Edit |
+| --- | --- | --- | --- |
+| 1 | Problem Statement: org site has `/`, `/courses`, `/course/[slug]` "and the learner routes (`(org-site)`)" | `(org-site)` holds `course/[slug]` (+ `enroll`, public `lesson`), `courses`, `join-academy`. Learner routes are `(app)/lms`. | Route list rewritten. |
+| 2 | Theme tokens "need font, radius and spacing tokens added"; `SiteTokens` adds `--site-font-mono` | `theme-vars-base.ts` already has `--landing-radius-card`, `--landing-radius-pill`, `--landing-mono-family`. | Audit row and Theme tokens section corrected. |
+| 3 | "Close returns to Settings → Landing page" | The page is `/org/[slug]/landingpage`, an org-sidebar item in the Distribute group (`org-navigation.ts:185`, label `settings.tabs.landing_page_tab`). It is not under Settings. | Functional req and audit row corrected. Audit also notes the current preview is inline, not an iframe. |
+| 4 | `asset` / `asset_usage` tables | The DB table is `asset_usages` (export `assetUsage`), keyed by `target_type` / `target_id`. | Corrected, plus a note that site images should register usage. |
+| 5 | Leads: tables exist, "no landing UI writes to them" | True, but also nothing reads them (only schema, types, relations and `org-deletion.ts`), and neither table has a unique key on organization and email. | Audit row extended; "upsert" changed to "create when none exists, never overwrite" in Decision 10, Forms section and AC9. |
+| 6 | Embeds: "iframe only" | `sanitizeEmbedHtml` is browser-only (returns `''` on the server, so embeds are not SSR), allows but does not force `sandbox`, and the dashboard CSP `frame-src` is an allowlist. | Audit row corrected. |
+| 7 | Analytics: "page views per site page come for free; form conversions become a new event type" | Event types are a closed list (`packages/tracking/src/events/taxonomy.ts`), and `(org-site)/+layout.svelte` reports every non-course page as `kind: 'landing'`. | Audit row corrected; Forms section now names the taxonomy change. |
+| 8 | AI / MCP: "new agent tools in `chat-tools.ts` and MCP tools … write drafts through `saveDraft`" | `buildAgentTools` is per course (`orgId`, `userId`, `courseId`). MCP tools call `/public-api/v1/*`, are scoped, and are listed in `packages/utils/src/plans/automation.ts` and `v1-mcp-usage.ts`. | Audit row and AI and MCP section rewritten. |
+| 9 | Custom code "stays as the site-wide head snippet" | `customCode` is a disabled "Coming soon" textarea (`domains.svelte:644`), is never saved or rendered, and `toPublicOrg` drops it. A head snippet would also contradict Decision 11. | Audit row corrected; v1 offers site-level custom CSS only. |
+| 10 | Reserved slugs: 13 entries | Missing real top-level routes and hook prefixes: `home`, `org`, `cohorts`, `widgets`, `widget-preview`, `logout`, `forgot`, `reset`, `oauth`, `onboarding`, `organizations`, `verify-email-error`, `auth-failed`, `csp-report`, `mcp` (hooks and API), `ingest` (PostHog proxy), `hls` (tenant router), `pages` (`ROUTE.PAGES`), plus static files (`robots.txt`, `manifest.json`, `favicon.ico`) and `_app`. | Full list written; first-segment rule, multi-segment slugs and a test that fails on a missing route directory added. |
+| 11 | "Learning paths" block and `site_block_item.program_id → program.id` | `program` is the legacy table (`schema.ts:3716` "Cohorts (successor to Programs …)", `migrate:programs-to-cohorts`). No `learning_path` table or API exists; `prd/learning-paths` is a draft. | `programId` removed from the schema snippet, block marked hidden until the Learning Paths PRD ships, audit row added. |
+| 12 | Block `schema.ts` in `@cio/ui`, "re-exported to `@cio/utils` for the API" | `@cio/ui` depends on `@cio/utils`, not the reverse, and the API cannot import a Svelte package. The repo already has this pattern for lesson blocks (`packages/utils/src/validation/block/`, `defineBlock`, `ADDING_A_BLOCK_TYPE.md`). | Contract moved to `packages/utils/src/validation/site/blocks/{type}.ts`; registry bullet explains the lesson-block parallel and the `SiteBlock*` naming. |
+| 13 | "Published pages are cached per org and path (SvelteKit `setHeaders` with `s-maxage` plus purge on publish)" | `hooks.server.ts:162` overwrites `Cache-Control` on every HTML response with `private, no-cache, must-revalidate`. The Worker edge-caches only `/_app/immutable/*` and OG images. HTML is personalised from `locals`. There is no purge mechanism. | Replaced with a Redis cache of the resolved published page keyed by `published_at`; edge HTML caching deferred with its prerequisites. Risks row replaced. |
+| 14 | Public form endpoint `POST /site/forms/:pageId/:blockId` under the admin `/site` mount | Anonymous endpoints live under `/org-site/*` (`app.ts:283-284`). | Moved to `/org-site/forms/:pageId/:blockId`; added the missing anonymous read endpoints `GET /org-site/site/page` and `/org-site/site/sitemap`. |
+| 15 | Root page renders HOME "when the org has a `site` row" | The `site` row is created lazily on the first admin `GET /site`, so that would flip the public site to an empty document. The Risks table says legacy stays the source until first publish. | Now keyed on `site.published_at`. |
+| 16 | `(org-site)/+layout.svelte` renders chrome "for every org-site route" | That layout also wraps `/course/[slug]/enroll`, the public lesson routes and `/join-academy`, which have their own shells. | Chrome scoped; header keeps the auth action and learner menu. |
+| 17 | AC10: "All hrefs pass `containsDisallowedHrefs`" | That helper only rejects strings that start with a disallowed scheme. It does not see `href`s inside rich text, and it is a denylist. | Link values use `isAllowedHref` (allowlist), `isomorphic-dompurify` for rich text (already in `apps/api`). |
+| 18 | Implementation step 3: lazy migration "on first `GET /site` or first public render" | An anonymous GET must not write. | Admin-only creation with `ON CONFLICT DO NOTHING`; public render never writes. |
+| 19 | Step 1 verify only `pnpm --filter @cio/db build`; no migration check | The command exists, but contracts now live in `@cio/utils`, and AGENTS.md requires the journal `when` check and one migration per PR. | Verify command, `db:generate` and the `when` check added. |
+| 20 | Step 5 "behind the `siteBuilder` org flag" | There is no feature-flag system in the repo (searched `schema.ts`, org service, dashboard). | Step now says to define one, for example a key in `organization.settings`. |
+| 21 | Block list has no catalogue block; Course catalogue system page | `/courses` is filterable and paginated (search, tags, types, pricing, `page`), rendered by its own page. A plain Course grid cannot reproduce it. | Course catalogue block added. |
+
+Also added to the Current-State Audit (new rows): auth gate, HTML caching, CSP, meta and OG consumers, learner entry points, course catalogue, programs and learning paths, webhooks. Added acceptance criteria 16 (CSP) and 17 (meta and OG), extended 15, and two risk rows (hooks, CSP).
+
+## 2. Facts verified
+
+Each entry was checked with grep or by reading the file.
+
+- `organization.landingpage` jsonb at `packages/db/src/schema.ts:2694`; the schema type is the legacy shape (`header`, `aboutUs`, `courses`, `faq`, `contact`). `normalizeLandingPageSettings` (`features/org/utils/landing-page.ts:575`) handles both (`LegacyLandingPageJson`, `landingPage.header?.…`).
+- `OrgLandingPageJson` in `apps/dashboard/src/lib/utils/types/org.ts:129`: `theme`, `hero`, `navItems`, `footer`, optional `embed`, `callout`, `links`, `featuredCourse`.
+- `ZUpdateOrganization.landingpage` at `packages/utils/src/validation/organization/organization.ts:178`: `z.record(z.string(), z.unknown())` plus `containsDisallowedHrefs`.
+- `PUT /` in `apps/api/src/routes/organization/organization.ts:936` calls `updateOrg`; the free-theme gate is at `apps/api/src/services/organization.ts:839` (`isFreeLandingPageTheme`, `UPGRADE_REQUIRED` 403).
+- `FREE_LANDING_PAGE_THEMES = ['quartz']` at `packages/utils/src/constants/org.ts:45`.
+- 11 themes confirmed; each folder has `nav`, `hero`, `course-card`, `org`, `course`, `vars.ts`, `course-tokens.ts` (+ `index.ts`; Quartz has extra files). Registries: `theme-style.ts`, `landing-page.ts` lazy imports (lines 844-854), `landing-page-components.ts` eager map.
+- `--landing-*` variables incl. three button tiers and heading and eyebrow typography vars in `theme-vars-base.ts`.
+- `add-landing-template` skill says "~30 files for a typical theme"; its rules forbid testimonials, faculty, stats and instructor sections.
+- Editor route `(app)/org/[slug]/landingpage/edit/+page.svelte`, `@cio/ui/base/sidebar`, exactly 7 sections (navigation, hero, courses, links, embed, callout, footer); `editable-section.svelte` has the dashed border and primary cap label.
+- Course landing editor at `(app)/courses/[id]/landingpage` (`+page.svelte`, `+page.ts`).
+- `routes/+page.svelte` renders `data.ThemeComponent` with `buildOrgLandingPageProps` when `isOrgSite`; `+page.ts` loads the theme component.
+- `course.displayOrder` at `schema.ts:953`; `set_featured_courses` at `packages/mcp/src/tools/landing-page.ts`; `update_course_landing_page` in `chat-tools.ts:1359`.
+- `organization_contacts` columns (`email`, `phone`, `name`, `message`, `organization_id`; `id` is a `bigint` number identity) and `organization_emaillist` (`email`, `organization_id`).
+- `analytics_page_event` columns (`path`, `utm_*`, `device_type`, `props`, `event_type`, `org_id`, `course_id`).
+- `svelte-dnd-action`: `@cio/ui` `^0.9.68`, dashboard `^0.9.24`.
+- `sanitizeEmbedHtml` at `packages/ui/src/tools/sanitize.ts:141`: `ALLOWED_TAGS: ['iframe']`, `ALLOWED_URI_REGEXP: /^https:/i`; `embed-frame.svelte` uses it with `{@html}`.
+- `org-site-meta.ts` builds one title and description per org (`extractOrgSiteMetaCopy`).
+- `pnpm --filter @cio/db build` exists (`rimraf dist … && tsc && tsc-alias`); `@cio/ui` has `build` (`generate-css`), `prefix`, `prefix:check`; `@cio/dashboard` has `translate`; root has `format:check`.
+- `tag` table exists (`schema.ts:2948`, unique per org on `slug`); `asset` and `asset_usages`; `upload-widget` under `features/ui`.
+- Dashboard uses `adapter-node` by default (`svelte.config.js`); `apps/tenant-router` fronts `*.myclassroomio.com`, the app host and custom domains.
+- Drizzle conventions in `schema.ts`: `pgTable(name, cols, (t) => [...])` array form; inline `.references(() => x.id, { onDelete: 'cascade' })` is used (webhook tables, `schema.ts:4843`); `pgEnum` called as a column (`status: cohortStatus()`); `uuid().defaultRandom()`; `check`, `index`, `uniqueIndex`, `bigint`, `boolean` are already imported. No drizzle `casing` option, and every multi-word PRD column has an explicit snake_case name.
+- The forward reference `siteBlockItem → sitePost` is valid because `references()` is a lazy callback and `sitePost` does not reference `siteBlockItem` (no cycle).
+- `organization_contacts.id` is `bigint({ mode: 'number' })`, matching `bigint('contact_id', { mode: 'number' })` in the PRD.
+- The AGENTS.md journal check runs; the last entry on this checkout is idx 51, `when` 1794581127466.
+- Plan gating primitives exist: `getActiveOrganizationPlan`, `PLAN.BASIC` / `EARLY_ADOPTER` / `ENTERPRISE`, `UPGRADE_REQUIRED` 403, and self-hosted orgs get an `ENTERPRISE` plan.
+- Webhook plumbing exists (`WEBHOOK_EVENT_TYPES`, `webhook_*` tables), so a new event is an additive change.
+- `isOrgSite` resolution (`features/app/layout-setup.ts`): self-hosted gives the first org and is true on all hosts; localhost uses the `?org=` cookie; custom domain via `getOrgsByCustomDomain`; subdomain via `getOrgBySiteName`. `(org-site)/+layout.server.ts` 404s when `isOrgSite && !org`.
+- `frame-ancestors 'self'` and `frame-src 'self'` plus `csp-domains` (`svelte.config.js`); auth cookies are host-only (tenant-router doc comment).
+- The student-home redirect lives in the root `+page.server.ts` (`resolveStudentHomeRedirect`), and `/student-home` is its own route.
+- OG route `GET /org-site/og/:siteName` (`routes/org-site/og.ts`), `Cache-Control: public, max-age=3600, stale-while-revalidate=86400`, edge-cached by the Worker.
+- `isomorphic-dompurify` is a dependency of `apps/api` and `packages/core`, so server-side sanitisation is feasible.
+- Rate limiter exists (`createRateLimiter`, `failClosed` option, `extractClientIp`) and the dashboard server key skips it.
+- Prettier passes on the edited PRD.
+
+## 3. Engineering issues
+
+Severity is for shipping this PRD as a plan. "Fixed in PRD" means the correct form was unambiguous and I edited it.
+
+### High (all fixed in the PRD)
+
+1. **Custom pages are redirected to login.** `hooks.server.ts` `handlePagesRoutes` redirects any request with no session and no `cio` cookie unless the path matches `PUBLIC_ROUTES` (`lib/utils/constants/routes.ts`). `/about` on a tenant host would 303 to `/login`. Fixed in PRD (Rendering and routing, AC7, Risks): treat any path whose first segment is not in the reserved constant as public and let the catch-all return 200 or 404. One rule works on subdomains, custom domains and self-hosted.
+2. **Any path containing `/api` is treated as an API request.** `isApiRequest = event.url.pathname.includes('/api')` in `hooks.server.ts`. `/apis` or `/blog/api-testing-guide` gets `handleAPIRoutes`, so signed-out visitors are redirected to `/login` and skip the analytics cookie. Fixed in PRD: anchor to `=== '/api' || startsWith('/api/')`, with a test.
+3. **The caching design cannot work as written.** See correction 13. Fixed in PRD: Redis cache of the resolved page; edge HTML caching deferred with its prerequisites (anonymous-only Worker rule, personalisation moved client-side, purge on publish).
+4. **Block contract layering.** See correction 12. Fixed in PRD; follows `packages/utils/src/validation/block/` and adds the `media` capability so asset ownership checks and asset usage rows come for free.
+5. **Programs / learning paths.** See correction 11. Fixed in PRD (block hidden, FK removed, `learning_path_id` added later by that PRD's migration).
+6. **Public endpoints.** The PRD had one anonymous endpoint mixed into the admin mount and no anonymous read endpoint at all (the dashboard needs one to render the published page, resolved data and redirects). Fixed in PRD: `/org-site/site/page`, `/org-site/site/sitemap`, `/org-site/forms/:pageId/:blockId`. Added hardening: browser-to-API only (calls from the dashboard server use `PRIVATE_SERVER_KEY`, which skips the rate limiter and hides the IP), `createRateLimiter` keyed on IP plus form with `failClosed: true`, size caps, a re-check of page, org and plan state at submit time, and no overwrite of existing contacts (overwrite-by-email would let an anonymous caller edit an existing contact's name, phone and message).
+7. **MCP and in-app agent architecture.** See correction 8. Fixed in PRD: `/public-api/v1/site/…` routes, scopes, automation plan entries, usage map, OpenAPI tags and an MCP release; site tools go into a new org-scoped agent tool set because `buildAgentTools` is per course.
+8. **Reserved slug list.** See correction 10. Fixed in PRD.
+9. **Chrome wraps enroll, lesson and join pages.** See correction 16. Fixed in PRD, and the header keeps the auth action and learner menu.
+10. **HTML block and embeds under the real CSP.** A `srcdoc` iframe inherits the parent CSP, and the page CSP has `script-src` without `unsafe-inline` plus a domain allowlist, so tenant inline scripts and unlisted hosts would be blocked even with `allow-scripts`. `frame-src` also excludes Cal.com, Calendly and LinkedIn, so the Booking and social-post blocks would not load in production. Fixed in PRD: HTML block served from `/site-embed/[pageId]/[blockId]` with its own `Content-Security-Policy: sandbox …` header (opaque origin, no `allow-same-origin`), `csp-domains.js` additions per block, uploaded fonts need `font-src`, and AC16.
+11. **Preview route on the admin host.** `/site-preview/[pageId]` is not in `PUBLIC_ROUTES`, so shared-token links would hit the login redirect; `isOrgSite` is false on the admin host, so the route cannot take its org or theme from the host; the `?token=` URL would leak through `Referer` to embedded third parties. Fixed in PRD: public-route entry, org loaded from the page, `Referrer-Policy: no-referrer`, `X-Robots-Tag: noindex`, and `postMessage` origin and source checks. The same-origin iframe itself is fine (`frame-ancestors 'self'`, host-only cookies).
+
+### Medium (not edited, concrete fix suggested)
+
+1. **Migration shape.** `site_post` and `site_block_item.post_id` are "Phase 4" but the schema block says single migration, and AGENTS.md is one migration per PR. Fix: land everything in the Phase 1 PR, or ship `site_post` and `post_id` in the Phase 4 migration and reorder the snippet so `sitePost` is declared before `siteBlockItem`. The forward reference compiles either way.
+2. **Revision size and retention.** `site_revision.snapshot` holds every page's published document on every publish (up to 50 pages × 256 KB, about 12 MB a revision). The 7-day and 1-year retention needs a job (`apps/jobs`) that is not in the Implementation Order. Fix: snapshot only changed pages plus a manifest of page content hashes, and add the cleanup job to step 6.
+3. **Plan gating is feasible but under-specified.** Primitives exist (see verified). Missing: downgrade behaviour for already-published paid content (themes have no equivalent rule today), whether the four system pages count toward "1 page on Basic" (`site_page` always has HOME, CATALOG, COURSE_TEMPLATE, NOT_FOUND), the full list of enforcement points (`saveDraft` block types and `className`, `PUT /site/theme`, `templates/apply`, `publish`, form submit time, history read filter, MCP), and whether `PLAN.EARLY_ADOPTER` counts as paid. Fix: add an "Enforcement points" table and count only `CUSTOM` pages against the limit.
+4. **Slug rename rewrite.** "Rewrite links inside the same transaction" has to touch draft documents, published documents, chrome JSON and (for restore) old revisions, and it bumps `draft_version` under other admins' feet. Course and post slugs change independently (`course.slug` is globally unique, `course_slug_key`) with no rewrite. Fix: resolve links by slug at render, flag broken ones in pre-publish checks, rewrite only drafts and chrome, and rely on redirects for published content.
+5. **`PUT /organization` still writes `landingpage`.** Both the old editor and any API client can keep writing the legacy JSON after an org has published from Site Builder, which then feeds nothing but the OG tagline. Fix: reject `landingpage` writes (409) for orgs with a published site, and make `extractOrgTagline` and `extractOrgSiteMetaCopy` read the site.
+6. **Learners-only pages.** Enforcement must happen in the anonymous-looking `/org-site/site/page` endpoint (the dashboard calls it with the server key), not only in the dashboard. The page must never be cached, never in the sitemap, and always `noindex`. Spell out what a non-member sees (login or join).
+7. **Data-block tenant isolation.** `site_block_item.course_id` has no org guarantee. Validate each picked course or post against the page's org on write, and have `resolveDataBlocks` reuse the existing public course query constraints (published, public listing, same org, org not restricted). The PRD's API paragraph now says this; add tests for cross-org IDs.
+8. **Persisted-data rules (AGENTS.md).** Mostly aligned: style values are semantic tokens, links store slugs, relational lists are in `site_block_item`. Two borderline cases. `className` is a free-form string tied to dashboard CSS classes, which is presentation in a user-content column; drop it from v1 or limit it to an allowlist. Insert-time default copy "stored as the author's text" is what the "no localized strings written at write time" rule warns about; prefer an omitted prop with a localised placeholder at render, and keep seeded copy only for starter kits.
+9. **Rich text and custom CSS sanitisation.** Rich text now uses `isomorphic-dompurify`. Custom CSS needs a real parser (strip `@import`, `expression`, `behavior`, `url()` to non-https, `position: fixed` over the auth chrome), not a regex. The org origin also serves `/login`, so a CSS-only overlay could spoof it; scope custom CSS under the site root and block `position: fixed`.
+10. **Consent banner scope.** "Analytics events wait for consent" means gating `tracking.init` and `tracking.pageView` in `(org-site)/+layout.svelte` and `setupCloudAnalytics` in the root layout (PostHog and Umami are set up there). The PRD names the banner but not these call sites.
+11. **Analytics aggregates.** The layout calls `tracking.pageView({ kind: 'landing' })` for every non-course page, so custom pages inflate `analytics_org_daily.landing_views`. The audit now notes it; the implementation needs a `site` page kind and the aggregation job to treat it separately.
+12. **Docs and skills not in the Implementation Order.** AGENTS.md requires fact-checking each commit against the help center, website and READMEs: `apps/help` landing-page articles and framed screenshots, `apps/website` feature map, `packages/ui/src/custom/org-landing-page/README.md`, and `skills/add-landing-template` (obsolete once a theme is a preset plus a starter document). Add a docs step and decide the fate of the skill.
+13. **Webhook and Zapier surface.** `site.form.submitted` needs the constant, a payload schema and docs; check `prd/webhooks` and `prd/zapier` for the event catalogue. The payload carries personal data, so say which fields.
+14. **Org-level agent context.** Beyond the tool set, the assistant has no org-scope chat entry point today. Confirm there is a place to host it before promising criterion 13 for the in-app assistant (MCP does not depend on it).
+
+### Low
+
+1. Enum names in the repo are `UPPER_SNAKE` (`COURSE_TYPE`, `WIDGET_STATUS`). The PRD uses `site_page_kind`; use `SITE_PAGE_KIND` and `SITE_PAGE_STATUS`.
+2. `nanoid` is a dependency of `apps/api` and `packages/core` only, not of the dashboard, `@cio/ui` or `@cio/utils`. Node ids are created in the editor, so use `crypto.randomUUID()` or add the dependency.
+3. Existing `app.ts` mounts `/org-site/course` and `/org-site/og` as two-segment paths (against the single-root rule). Adding `/org-site/site` and `/org-site/forms` repeats it. Fix: a single `orgSiteRouter` mounted at `/org-site`, done as a small refactor in the same PR.
+4. `createRateLimiter` only runs when `NODE_ENV === 'production'` and fails open by default. The form limiter needs `failClosed: true` (stated in PRD) and a test that sets production.
+5. `pnpm --filter @cio/ui build` is only `generate-css`, so step 2's verify does not typecheck Svelte. Add the `svelte-check` command from the `add-landing-template` skill.
+6. `PUBLIC_ROUTES` regexes are unanchored (`/login`, `/reset`, `/forgot`, `/404` match anywhere), so a custom page such as `/reset-your-career` would be public by accident. Harmless, but another reason to centralise the check on the reserved constant.
+7. JSON-LD `EducationalOrganization` needs address, phone, email and `sameAs`, but the model has no site profile to hold them (the footer holds links only). Add a `profile` object to `site` or `SiteChrome`.
+8. OG: the PRD adds a per-page OG image, but `/org-site/og/:siteName` generates one image per org. Say that per-page OG falls back to the page's image or the org route; do not extend the generator in v1.
+9. Org deletion lists tables explicitly (`packages/db/src/scripts/lib/org-deletion.ts:438` deletes `organization_contacts`). New `site*` tables cascade from `organization`, but confirm the script order with `site_form_submission.contact_id` and note the PII for the account-deletion PRD.
+10. Google Fonts are allowed by the CSP today, but hotlinking them is a privacy issue for UK and EU academies. Prefer self-hosting the curated list (needs `font-src` anyway).
+11. Site redirects thrown from the catch-all pass through `withRedirectFallbackBody` in hooks, which adds a meta-refresh body for BYOD hosts behind Approximated. They work, but may not carry full SEO weight there.
+12. The prototype folder at review time had `app-theme.css`, `blocks.js`, `icons.js`, `landing-theme.css`, `proto.css`, `public-home.html`, `public-home-mobile.html`, `site-data.js`, `site-runtime.js`, `site.css` only. The PRD's surface table lists `index.html`, `editor.html`, `pages.html`, `templates.html`, `history.html`, `posts.html`, `post-editor.html`, `forms.html` and `course-page-template.html`, which did not exist yet, and omits `icons.js`, `proto.css`, `site-runtime.js` and `public-home-mobile.html`. Re-check the table when the prototype lands.
+
+Additional note: the teardown says "all 15 URLs", but its SEO table lists 14 pages (13 inventory entries plus `/certifications/comptia-data-plus`). The PRD repeats "15 pages" and "about 14 page types". Not edited.
+
+## 4. Open product questions
+
+1. **Forms overlap.** `prd/forms-product` (draft, July 2026) plans standalone public forms, share links, embeds and response export on the exercise question engine. The Form block here builds a second submissions store. Do we ship a minimal block now and migrate later, or make the Form block a thin embed of Forms Product?
+2. **Scheduled posts.** Posts lists a "Scheduled" status and a `publish_at` column, but scheduled publishing is a Non-Goal. Cut the status and column from v1, or accept a job?
+3. **Plan downgrade.** What happens to a published multi-page site, paid theme, forms or custom CSS when an org drops to Basic: freeze, unpublish extras, or keep read-only? And does "one page on Basic" mean HOME only plus the platform pages?
+4. **Learning paths.** Does the block wait for the Learning Paths PRD, or is it cut from v1? The org-landing themes already accept an optional `learningPaths` prop, so a stub could ship.
+5. **Third-party scripts.** Uptrail also runs a WATI chat widget. With no head snippet and no tenant JS, owners get only the floating contact button and iframe embeds. Is that acceptable for v1, or do we want an allowlisted widget block (Cal.com, WATI, Calendly)?
+6. **Consent banner behaviour.** Opt-in or opt-out by default, and does it also gate PostHog and Umami, or only ClassroomIO tracking?
+7. **Learners-only pages.** Do non-members see login, a join prompt, or a 404? Does a restricted page appear in navigation for signed-out visitors?
+8. **Self-hosted.** A single org on the same host as the dashboard means custom slugs compete with every dashboard route. Do self-hosted installs get Site Builder at launch, and is the reserved list enough for them?
+9. **Old editor retirement.** What happens to `featuredCourse`, the Embed section and the learner menu settings for orgs that never publish from Site Builder, and for how long does the old editor stay available?
+10. **Fonts.** Hotlink Google Fonts (current CSP) or self-host a curated set? Uploaded fonts on paid plans are a licensing question as well as a CSP one.
+11. **Block default copy.** Do owners expect the English placeholder text to be translated at insert time (and then stored as their own text), or shown as a localised placeholder that disappears when they type (see medium issue 8)?

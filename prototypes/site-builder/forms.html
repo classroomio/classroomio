@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Forms — Site · ClassroomIO</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..700&family=Geist:wght@300..900&family=Inter:wght@300..800&family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@400..700&family=DM+Sans:wght@400..700&family=Manrope:wght@400..800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="app-theme.css" />
+    <link rel="stylesheet" href="proto.css" />
+    <link rel="stylesheet" href="landing-theme.css" />
+    <link rel="stylesheet" href="site.css" />
+    <link rel="stylesheet" href="admin.css" />
+  </head>
+  <body>
+    <script src="icons.js"></script>
+    <script src="site-data.js"></script>
+    <script src="blocks.js"></script>
+    <script src="admin.js"></script>
+    <style>
+      .sub-row { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--border); cursor: pointer; width: 100%; background: none; border-left: 0; border-right: 0; border-top: 0; font: inherit; color: inherit; text-align: left; }
+      .sub-row:last-child { border-bottom: 0; } .sub-row:hover { background: color-mix(in oklab, var(--accent) 55%, transparent); } .sub-row.sel { background: color-mix(in oklab, var(--primary) 7%, transparent); }
+      .sub-row .u { width: 8px; height: 8px; border-radius: 50%; } .sub-row.is-new .u { background: var(--primary); } .sub-row.is-new .nm { font-weight: 600; }
+      .sub-row .nm { font-size: 13.5px; display: flex; gap: 8px; align-items: center; } .sub-row .pv { font-size: 12.5px; color: var(--muted-foreground); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; } .sub-row .tm { font-size: 12px; color: var(--muted-foreground); text-align: right; white-space: nowrap; }
+      .msg { white-space: pre-wrap; font-size: 14.5px; line-height: 1.65; padding: 14px 16px; background: var(--muted); border-radius: var(--radius-md); }
+      .fcard { display: grid; grid-template-columns: 1fr auto; gap: 16px; align-items: center; padding: 16px; border-bottom: 1px solid var(--border); } .fcard:last-child { border-bottom: 0; }
+      .fcard h3 { margin: 0 0 4px; font-size: 14.5px; font-weight: 600; display: flex; align-items: center; gap: 8px; } .fcard .mt { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12.5px; color: var(--muted-foreground); } .fcard .mt span { display: inline-flex; gap: 5px; align-items: center; } .fcard .mt svg { width: 13px; height: 13px; }
+      .frow { display: grid; grid-template-columns: 22px 1fr 150px auto auto; gap: 10px; align-items: center; padding: 6px 8px; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 6px; background: var(--card); } .frow .grip { color: var(--muted-foreground); cursor: grab; } .frow .grip svg { width: 14px; height: 14px; } .frow .input, .frow .select { height: 30px; font-size: 13px; padding: 0 8px; } .frow label.rq { font-size: 12px; display: inline-flex; gap: 6px; align-items: center; color: var(--muted-foreground); }
+      .scroll-md { max-height: calc(100vh - 330px); overflow: auto; }
+    </style>
+    <div class="app">
+      <div data-sidebar></div>
+      <div class="main">
+        <div data-header="Site / Forms"></div>
+        <div data-subnav="forms"></div>
+        <div class="page wide">
+          <div class="page-head">
+            <div>
+              <h1 class="page-title">Forms</h1>
+              <p class="page-sub">Leads from every Form block on your site land here. New email addresses also become contacts in Audience.</p>
+            </div>
+            <div class="head-actions" id="head-act"></div>
+          </div>
+          <div class="toolbar"><div class="tabs" id="tabs"></div><span style="flex:1"></span><div id="tool" style="display:flex;gap:8px;align-items:center"></div></div>
+          <div id="view"></div>
+        </div>
+      </div>
+    </div>
+    <script>
+      (function () {
+        const { IC, esc, $ } = UI;
+        const subs = SITE.submissions.map((s) => Object.assign({}, s));
+        const forms = [
+          { id: 'f1', name: 'Contact', pages: ['/contact', '/business'], notify: ['hello@uptrail.co.uk'], submit: 'Send message', success: 'Thanks, we will reply within one working day.', redirect: '', consent: 'I agree to Uptrail contacting me about my enquiry.', fields: [['Full name', 'text', true], ['Email', 'email', true], ['Phone', 'tel', false], ['Message', 'textarea', true]] },
+          { id: 'f2', name: 'Hiring request', pages: ['/hire'], notify: ['partners@uptrail.co.uk', 'ada@uptrail.co.uk'], submit: 'Request candidates', success: 'We will send profiles within two working days.', redirect: '', consent: 'I agree to Uptrail contacting me about hiring.', fields: [['Full name', 'text', true], ['Work email', 'email', true], ['Company', 'text', true], ['Roles you are hiring for', 'textarea', true]] },
+          { id: 'f3', name: 'Newsletter', pages: ['/blog', 'Footer'], notify: [], submit: 'Subscribe', success: 'You are in. Look out for Thursday’s email.', redirect: '', consent: 'Send me career tips. Unsubscribe any time.', fields: [['Email', 'email', true]] },
+          { id: 'f4', name: 'Cohort application', pages: ['/programmes', '/bootcamps/business-analysis-bootcamp'], notify: ['admissions@uptrail.co.uk'], submit: 'Apply now', success: '', redirect: '/thank-you', consent: 'I agree to Uptrail processing my application.', fields: [['Full name', 'text', true], ['Email', 'email', true], ['Phone', 'tel', true], ['Programme', 'select', true], ['Why now?', 'textarea', false]] }
+        ];
+        const S = { tab: 'inbox', sel: 's1', q: '', form: 'all', st: 'all', state: 'default', checked: {} };
+        const count = (f) => subs.filter((s) => s.form === f).length;
+        const cols = '--cols: minmax(0, 1fr)';
+
+        function inbox() {
+          if (S.state === 'loading') return '<div class="md"><div class="panel">' + [0, 1, 2, 3, 4].map(() => '<div class="sub-row"><span></span><div><div class="skel" style="width:40%;margin-bottom:8px"></div><div class="skel" style="width:75%;height:11px"></div></div><div class="skel" style="width:50px;height:11px"></div></div>').join('') + '</div><div class="panel"><div class="panel-b"><div class="skel" style="width:50%;height:20px;margin-bottom:14px"></div><div class="skel" style="height:90px"></div></div></div></div>';
+          if (S.state === 'empty') return '<div class="empty-card"><div class="ic">' + IC('inbox') + '</div><h3>No submissions yet</h3><p>When a visitor sends one of your forms, it shows up here and you get an email. Add a Form block to a page to start collecting leads.</p><a class="btn btn-primary btn-sm" href="editor.html?page=contact&sel=form">' + IC('pen') + 'Add a form in the builder</a></div>';
+          const q = S.q.trim().toLowerCase();
+          const list = subs.filter((s) => (S.form === 'all' || s.form === S.form) && (S.st === 'all' || s.status === S.st) && (!q || (s.name + s.email + s.message).toLowerCase().includes(q)));
+          const cur = subs.find((s) => s.id === S.sel) || list[0];
+          const rows = list.length ? list.map((s) => '<button class="sub-row ' + (s.status === 'new' ? 'is-new' : '') + (cur && cur.id === s.id ? ' sel' : '') + '" data-s="' + s.id + '"><span class="u"></span><span><div class="nm">' + esc(s.name) + '<span class="badge badge-outline">' + esc(s.form) + '</span></div><div class="pv">' + esc(s.message || s.email) + '</div></span><span class="tm">' + UI.rel(s.at) + '<div style="margin-top:3px">' + (s.status === 'new' ? '' : UI.statusPill(s.status)) + '</div></span></button>').join('') : '<div style="padding:40px 16px;text-align:center" class="muted">No submissions match these filters.</div>';
+          const detail = !cur ? '<div class="panel"><div class="panel-b muted" style="text-align:center;padding:60px 20px">Select a submission to read it.</div></div>' :
+            '<div class="panel"><div class="panel-h"><div style="display:flex;align-items:center;gap:10px">' + UI.avatar(cur.name) + '<div><b>' + esc(cur.name) + '</b><div class="muted" style="font-size:12px">' + UI.date(cur.at, true) + ' · ' + UI.time(cur.at) + '</div></div></div>' + UI.statusPill(cur.status) + '</div><div class="panel-b"><div class="msg">' + (cur.message ? esc(cur.message) : '<span class="muted">No message. This form only collects an email address.</span>') + '</div><dl class="kv" style="margin-top:16px"><dt>Email</dt><dd><a href="mailto:' + esc(cur.email) + '" style="color:var(--primary)">' + esc(cur.email) + '</a></dd><dt>Phone</dt><dd>' + (cur.phone ? esc(cur.phone) : '<span class="muted">Not given</span>') + '</dd><dt>Form</dt><dd>' + esc(cur.form) + '</dd><dt>Page</dt><dd class="mono" style="font-size:12.5px">' + esc(cur.page) + '</dd><dt>Contact</dt><dd>' + IC('check-circle').replace('<svg', '<svg style="width:14px;height:14px;color:var(--success);vertical-align:-2px;margin-right:4px"') + 'In Audience as a contact</dd><dt>Consent</dt><dd>Agreed to be contacted</dd></dl><div style="display:flex;gap:8px;margin-top:18px;flex-wrap:wrap"><a class="btn btn-primary btn-sm" href="mailto:' + esc(cur.email) + '">' + IC('mail') + 'Reply by email</a>' + (cur.status !== 'replied' ? '<button class="btn btn-outline btn-sm" data-set="replied">' + IC('check') + 'Mark replied</button>' : '') + (cur.status !== 'archived' ? '<button class="btn btn-outline btn-sm" data-set="archived">' + IC('inbox') + 'Archive</button>' : '<button class="btn btn-outline btn-sm" data-set="new">Restore</button>') + '</div></div></div>';
+          return '<div class="toolbar" style="margin-bottom:12px"><label class="search-in">' + IC('search') + '<input id="q" value="' + esc(S.q) + '" placeholder="Search name, email or message" aria-label="Search submissions" /></label><select class="select" id="ff" aria-label="Form"><option value="all">All forms</option>' + forms.map((f) => '<option ' + (S.form === f.name ? 'selected' : '') + '>' + esc(f.name) + '</option>').join('') + '</select><select class="select" id="sf" aria-label="Status"><option value="all">Any status</option>' + ['new', 'replied', 'archived'].map((x) => '<option value="' + x + '" ' + (S.st === x ? 'selected' : '') + '>' + x[0].toUpperCase() + x.slice(1) + '</option>').join('') + '</select></div><div class="md"><div class="panel scroll-md">' + rows + '</div>' + detail + '</div>';
+        }
+        function formsView() {
+          return '<div class="panel">' + forms.map((f) => '<div class="fcard"><div><h3>' + esc(f.name) + '<span class="badge badge-muted">' + f.fields.length + ' fields</span></h3><div class="mt"><span>' + IC('inbox') + count(f.name) + ' submissions</span><span>' + IC('file') + 'Used on ' + f.pages.map(esc).join(', ') + '</span><span>' + IC('mail') + (f.notify.length ? f.notify.length + ' notified' : 'No email alerts') + '</span><span>' + IC('shield') + 'Spam protection on</span></div></div><div style="display:flex;gap:8px"><button class="btn btn-outline btn-sm" data-inbox="' + esc(f.name) + '">View submissions</button><button class="btn btn-secondary btn-sm" data-edit="' + f.id + '">' + IC('settings') + 'Settings</button></div></div>').join('') + '</div><div class="note" style="margin-top:14px">' + IC('shield') + '<span>Every form has a honeypot field and a per-IP rate limit. Each submission creates a contact in Audience (if the email is new), fires the <span class="mono">site.form.submitted</span> webhook and counts as a conversion in analytics.</span></div>';
+        }
+        function render() {
+          const unread = subs.filter((s) => s.status === 'new').length;
+          $('#tabs').innerHTML = '<button data-tab="inbox" class="' + (S.tab === 'inbox' ? 'on' : '') + '">Submissions <em>' + (S.state === 'empty' ? 0 : unread + ' new') + '</em></button><button data-tab="forms" class="' + (S.tab === 'forms' ? 'on' : '') + '">Forms <em>' + forms.length + '</em></button>';
+          $('#tool').innerHTML = S.tab === 'inbox' && S.state === 'default' ? '<button class="btn btn-outline btn-sm" id="csv">' + IC('download') + 'Export CSV</button>' : '';
+          $('#view').innerHTML = S.tab === 'inbox' ? inbox() : formsView();
+        }
+        function editForm(f) {
+          const rows = () => f.fields.map((fl, i) => '<div class="frow"><span class="grip">' + IC('grip') + '</span><input class="input" value="' + esc(fl[0]) + '" data-fl="' + i + '" aria-label="Field label" /><select class="select" data-ft="' + i + '" aria-label="Field type">' + [['text', 'Short text'], ['email', 'Email'], ['tel', 'Phone'], ['textarea', 'Message'], ['select', 'Single select'], ['checkbox', 'Checkbox']].map((t) => '<option value="' + t[0] + '" ' + (fl[1] === t[0] ? 'selected' : '') + '>' + t[1] + '</option>').join('') + '</select><label class="rq"><span class="switch"><input type="checkbox" data-fr="' + i + '" ' + (fl[2] ? 'checked' : '') + ' /><span class="track"></span><span class="knob"></span></span>Required</label><button class="icon-btn" data-fd="' + i + '" aria-label="Remove field">' + IC('trash') + '</button></div>').join('');
+          const d = UI.dialog({ title: esc(f.name) + ' form', desc: 'Settings for every copy of this form on your site.', width: 680,
+            body: '<div class="fld"><label>Fields</label><div id="fl">' + rows() + '</div><button class="btn btn-ghost btn-sm" id="addf">' + IC('plus') + 'Add field</button></div><div class="dlg-grid"><div class="fld"><label for="sb">Submit button label</label><input class="input" id="sb" value="' + esc(f.submit) + '" /></div><div class="fld"><label for="sm">After submit</label><select class="select" id="sm"><option value="msg" ' + (f.redirect ? '' : 'selected') + '>Show a message</option><option value="red" ' + (f.redirect ? 'selected' : '') + '>Redirect to a page</option></select></div></div><div class="fld" id="succ"></div><div class="fld"><label for="nt">Notify by email</label><div class="chip-row" id="chips"></div><input class="input" id="nt" placeholder="Add an address and press Enter" style="margin-top:8px" /><div class="hint">Everyone listed gets an email for each submission.</div></div><div class="fld" style="margin:0"><label for="cs">Consent text</label><input class="input" id="cs" value="' + esc(f.consent) + '" /><div class="hint">Shown with a required checkbox. Leave empty to hide it.</div></div>',
+            foot: '<button class="btn btn-outline btn-sm" data-close>Cancel</button><button class="btn btn-primary btn-sm" data-ok>Save form</button>',
+            onMount: (dd) => {
+              const succ = () => { $('#succ', dd).innerHTML = $('#sm', dd).value === 'msg' ? '<label for="sx">Success message</label><textarea class="textarea" id="sx" rows="2">' + esc(f.success) + '</textarea>' : '<label for="sx">Redirect to</label><select class="select" id="sx">' + SITE.pages.filter((p) => !p.system).map((p) => '<option ' + (p.slug === f.redirect ? 'selected' : '') + '>' + esc(p.slug) + '</option>').join('') + '<option ' + (f.redirect === '/thank-you' ? 'selected' : '') + '>/thank-you</option></select>'; };
+              const chips = () => { $('#chips', dd).innerHTML = f.notify.map((m, i) => '<span class="chip">' + esc(m) + '<button data-nr="' + i + '" aria-label="Remove ' + esc(m) + '">' + IC('x') + '</button></span>').join('') || '<span class="muted" style="font-size:12.5px">No one is notified.</span>'; };
+              succ(); chips();
+              $('#sm', dd).onchange = succ;
+              dd.addEventListener('click', (e) => {
+                if (e.target.closest('[data-close]')) UI.closeDialog();
+                if (e.target.closest('#addf')) { f.fields.push(['New field', 'text', false]); $('#fl', dd).innerHTML = rows(); }
+                const fd = e.target.closest('[data-fd]'); if (fd) { f.fields.splice(Number(fd.dataset.fd), 1); $('#fl', dd).innerHTML = rows(); }
+                const nr = e.target.closest('[data-nr]'); if (nr) { f.notify.splice(Number(nr.dataset.nr), 1); chips(); }
+                if (e.target.closest('[data-ok]')) { f.submit = $('#sb', dd).value; f.consent = $('#cs', dd).value; if ($('#sm', dd).value === 'msg') { f.success = $('#sx', dd).value; f.redirect = ''; } else f.redirect = $('#sx', dd).value; UI.closeDialog(); render(); UI.toast('Form saved. Live once you publish the site.'); }
+              });
+              dd.addEventListener('input', (e) => { const i = e.target.dataset; if (i.fl !== undefined) f.fields[i.fl][0] = e.target.value; });
+              dd.addEventListener('change', (e) => { const i = e.target.dataset; if (i.ft !== undefined) f.fields[i.ft][1] = e.target.value; if (i.fr !== undefined) f.fields[i.fr][2] = e.target.checked; });
+              dd.addEventListener('keydown', (e) => { if (e.target.id === 'nt' && e.key === 'Enter') { const v = e.target.value.trim(); if (/^\S+@\S+\.\S+$/.test(v)) { f.notify.push(v); e.target.value = ''; chips(); } else e.target.classList.add('bad'); } });
+            } });
+        }
+        document.addEventListener('click', (e) => {
+          const t = e.target.closest('[data-tab]'); if (t) { S.tab = t.dataset.tab; render(); return; }
+          const s = e.target.closest('[data-s]'); if (s) { S.sel = s.dataset.s; const sc = $('.scroll-md'); const y = sc ? sc.scrollTop : 0; const it = subs.find((x) => x.id === S.sel); if (it.status === 'new') it.status = 'new'; render(); const n = $('.scroll-md'); if (n) n.scrollTop = y; return; }
+          const st = e.target.closest('[data-set]'); if (st) { const it = subs.find((x) => x.id === S.sel); it.status = st.dataset.set; render(); UI.toast(st.dataset.set === 'replied' ? 'Marked as replied' : st.dataset.set === 'archived' ? 'Archived' : 'Restored to inbox'); return; }
+          const ib = e.target.closest('[data-inbox]'); if (ib) { S.tab = 'inbox'; S.form = ib.dataset.inbox; render(); return; }
+          const ed = e.target.closest('[data-edit]'); if (ed) { editForm(forms.find((f) => f.id === ed.dataset.edit)); return; }
+          if (e.target.closest('#csv')) { const list = subs.filter((x) => S.form === 'all' || x.form === S.form); UI.download('uptrail-submissions.csv', UI.toCsv([['Name', 'Email', 'Phone', 'Message', 'Form', 'Page', 'Submitted', 'Status']].concat(list.map((x) => [x.name, x.email, x.phone, x.message, x.form, x.page, x.at, x.status])))); UI.toast(list.length + ' submissions exported'); }
+        });
+        document.addEventListener('input', (e) => { if (e.target.id === 'q') { S.q = e.target.value; const k = e.target.selectionStart; render(); const q = $('#q'); q.focus(); q.setSelectionRange(k, k); } });
+        document.addEventListener('change', (e) => { if (e.target.id === 'ff') { S.form = e.target.value; render(); } if (e.target.id === 'sf') { S.st = e.target.value; render(); } });
+        UI.stateBar([['default', 'Inbox'], ['loading', 'Loading'], ['empty', 'No submissions'], ['forms', 'Forms']], 'default', (s) => { if (s === 'forms') { S.tab = 'forms'; S.state = 'default'; } else { S.tab = 'inbox'; S.state = s; } render(); });
+      })();
+    </script>
+  </body>
+</html>
