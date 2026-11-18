@@ -47,7 +47,7 @@ The request was: an editor where everything can be edited and dragged, that work
 2. **Structured blocks, not free-form canvas.** Pages are a tree: page → sections → columns → blocks. Blocks flow responsively. Owners do not position things on an absolute x/y canvas, Wix-style. That trade gives up pixel-placement and gets reliable mobile layouts, accessibility, theme switching and AI or MCP authoring in return. **(veto?)**
 3. **Templates become theme presets plus starter documents.** Each of the 11 themes becomes (a) a token set (the existing `--landing-*` variables, extended) and (b) a starter page document built from blocks. Every block renders in every theme, so switching template restyles the site without touching content.
 4. **Today's sites migrate losslessly.** A deterministic converter turns `organization.landingpage` into a home page document that renders the same sections in the same order as the theme's current composer. No owner has to rebuild anything.
-5. **Multi-page sites with a dynamic course template.** Owners create unlimited custom pages on paid plans. `/courses` and `/course/[slug]` remain platform routes, but their header, footer and body sections become editable templates whose blocks bind to course fields.
+5. **Multi-page sites with a dynamic course template.** Owners create unlimited custom pages on paid plans. `/courses` and `/course/[slug]` stay in the dashboard at first and move to `apps/sites` in a later phase. Their header, footer and body sections become editable templates whose blocks bind to course fields.
 6. **Draft and publish.** Edits autosave to a draft. Visitors see only the published version. Every publish creates a restorable revision.
 7. **Global chrome.** The header (with dropdowns and mega-menu), announcement bar and footer are edited once and shared by every page, including platform pages and the learner-facing catalogue.
 8. **Data blocks never copy data.** Course, learning path, review and post blocks store a query (source, filter, sort, limit), not copies of titles or prices. Hand-picked lists are stored in a join table, not as IDs inside JSON.
@@ -252,12 +252,18 @@ packages/ui/src/custom/site-builder/
 
 - The zod contract for each block (props schema, defaults, plan, public projection) lives in `packages/utils/src/validation/site/blocks/{type}.ts`, not in `@cio/ui`. `@cio/ui` depends on `@cio/utils`, and the API cannot import a Svelte package. This follows the lesson-block pattern in `packages/utils/src/validation/block/` (`defineBlock`, `BLOCK_DEFINITIONS`, one contract file per type, `ADDING_A_BLOCK_TYPE.md`): capabilities such as a media field are declared in the contract, so the API can check that an asset belongs to the org and record asset usage. Name the types `SiteBlock*` so they do not collide with lesson blocks. Blocks in `@cio/ui` take data and callbacks as props (enrol, buy, sign in) and import nothing from the dashboard.
 - Field descriptors generate the inspector. No hand-written form per block, so adding a block is about four files, against about 30 to add a theme today.
-- Theme fidelity: blocks read CSS variables only. Theme-specific looks (the Quartz bordered rows, the Terminal mono cards, the Editorial hero) are block **variants** keyed by theme, ported from the current `{theme}/hero.svelte`, `nav.svelte` and `course-card.svelte`. The migration starter for a theme uses that theme's variants, so migrated sites render as they do today.
+- Theme fidelity: blocks read CSS variables only (see Theme tokens). Theme-specific looks (the Quartz bordered rows, the Terminal mono cards, the Editorial hero) come from each theme's existing nav, hero, course card and footer, which become that theme's default variant of the Header, Hero, Course grid and Footer blocks through adapters. Other blocks share one component and a per-theme class-token map with base defaults. The migration starter for a theme uses that theme's variants, so migrated sites render as they do today.
 - Every block ships with a Storybook story covering each variant and state, per AGENTS.md.
 
 ### Theme tokens
 
-`site.theme = { preset: OrgLandingPageTheme | 'custom', overrides: Partial<SiteTokens> }`. `SiteTokens` extends `LandingThemeVars` (which already has `--landing-mono-family`, `--landing-radius-card` and `--landing-radius-pill`) with `--site-font-heading`, `--site-font-body`, `--site-radius-sm/md/lg`, `--site-button-shape`, `--site-space-section`, and dark-section surface and foreground. Uploaded fonts need a `font-src` entry, because the CSP only allows Google Fonts and Plyr today. Resolved tokens are emitted once as a `<style>` on the page root, so there is no per-element inline style. Fonts load with `font-display: swap` and preload for the two used weights.
+`site.theme = { preset: OrgLandingPageTheme | 'custom', base?: OrgLandingPageTheme, overrides }`. Each theme's existing `vars.ts` is the base token layer, and site overrides sit on top of it. New variables are added to `LandingThemeVars` with base defaults, so no theme breaks: `--landing-font-heading`, `--landing-font-body`, `--landing-section-space`, `--landing-dark-bg` and `--landing-dark-fg`. `--landing-mono-family`, `--landing-radius-card` and `--landing-radius-pill` already exist. The allowlist of override tokens, and the validation of each value (hex colours, a curated font list, radius and spacing scales), lives in `packages/utils/src/validation/site/theme.ts`, so the API rejects anything else. Resolved tokens are emitted once as a `<style>` on the page root, so there is no per-element inline style. Uploaded fonts need a `font-src` entry, because the CSP only allows Google Fonts and Plyr today. Fonts load with `font-display: swap` and preload for the two used weights.
+
+How the existing themes become presets:
+
+- Each theme's `nav`, `hero`, `course-card` and `footer` become that theme's default variant of the Header, Hero, Course grid and Footer blocks, through adapters that map block props to the component's props.
+- New shared blocks (stats, FAQ, testimonials and the rest) use one component with a per-theme class-token map, like `course-tokens`, with base defaults. A theme only adds an entry when it wants a different look.
+- Each theme's `org.svelte` section order becomes its starter document, and the migration converter maps `landingpage` JSON onto it. A parity test per theme renders the old and the new page and compares them.
 
 ### Data model
 
@@ -269,9 +275,9 @@ export const site = pgTable('site', {
   organizationId: uuid('organization_id').notNull().unique()
     .references(() => organization.id, { onDelete: 'cascade' }),
   theme: jsonb().$type<SiteTheme>().notNull(),
-  draftChrome: jsonb('draft_chrome').$type<SiteChrome>().notNull(),     // header, announcement, footer
-  publishedChrome: jsonb('published_chrome').$type<SiteChrome>(),
+  draftChrome: jsonb('draft_chrome').$type<SiteChrome>().notNull(),     // header, announcement, footer, profile
   customCss: text('custom_css'),                                          // paid; sanitised, scoped to site root
+  publishedSnapshot: jsonb('published_snapshot').$type<SiteSnapshot>(),   // theme + chrome + redirects + every published page; what apps/sites reads
   publishedAt: timestamp('published_at', { withTimezone: true, mode: 'string' }),
   createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
@@ -303,7 +309,7 @@ export const siteRevision = pgTable('site_revision', {
   id: uuid().defaultRandom().primaryKey(),
   siteId: uuid('site_id').notNull().references(() => site.id, { onDelete: 'cascade' }),
   label: text(),
-  snapshot: jsonb().$type<SiteSnapshot>().notNull(),   // theme + chrome + every page's published document + SEO
+  snapshot: jsonb().$type<SiteRevisionSnapshot>().notNull(),   // theme + chrome + redirects + page metadata with a content hash; a page's document only when it changed
   publishedByProfileId: uuid('published_by_profile_id').references(() => profile.id, { onDelete: 'set null' }),
   createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
 }, (t) => [index('site_revision_site_created_idx').on(t.siteId, t.createdAt)]);
@@ -379,30 +385,39 @@ publishSite(siteId, pageIds | 'all'):
   if checks.errors: throw AppError(..., SITE_PUBLISH_BLOCKED, 422, { checks })
   tx:
     for page in pages: page.publishedDocument = page.draftDocument; page.status = 'PUBLISHED'
-    site.publishedChrome = site.draftChrome; site.publishedAt = now()
-    insertSiteRevision(siteId, snapshotOf(site, pages))
-  purgeOrgSiteCache(org)                              // see Rendering
+    site.publishedSnapshot = snapshotOf(site, pages); site.publishedAt = now()
+    insertSiteRevision(siteId, revisionSnapshotOf(site, pages))   // changed pages carry their document, the rest a hash
 
 // Public render
-resolveSitePage(host, path):
+resolveSitePage(host, path):                          // called by apps/sites through the API
   org = resolveOrgByHost(host)                        // existing org-site resolution
-  if redirect = findRedirect(org.site, path): return redirect
-  page = findPublishedPage(org.site, path) ?? NOT_FOUND page
+  snapshot = org.site.publishedSnapshot               // null: apps/sites falls through to the dashboard
+  if redirect = findRedirect(snapshot, path): return redirect
+  page = findPublishedPage(snapshot, path) ?? NOT_FOUND page
   data = resolveDataBlocks(page.publishedDocument)   // batched: one query per source type
-  return { chrome: site.publishedChrome, theme: site.theme, page, data }
+  return { chrome: snapshot.chrome, theme: snapshot.theme, page, data }
 ```
 
 ### Rendering and routing
 
-- Add a catch-all `apps/dashboard/src/routes/(org-site)/[...path]/+page.server.ts` for custom pages. SvelteKit always prefers specific routes, so `/courses`, `/course/[slug]`, `/join-academy` and the auth and learner routes keep resolving to their own pages. The catch-all returns 404 unless `isOrgSite` is true, so it never shadows unknown paths on the admin host. The root `routes/+page.svelte` renders the HOME page document instead of `ThemeComponent` only once the org has published from Site Builder (`site.published_at` is set). Until then it keeps rendering `organization.landingpage`, so creating the `site` row when an admin first opens the editor does not change the public site.
-- Two behaviours in `apps/dashboard/src/hooks.server.ts` break the catch-all and change in the same PR. First, `handlePagesRoutes` redirects every request with no session to `/login` unless `isPublicRoute` matches `PUBLIC_ROUTES`, so `/about` would bounce signed-out visitors. A path whose first segment is not in the reserved-slug constant is treated as public, and the catch-all decides between 200 and 404. One rule covers subdomains, custom domains and self-hosted installs (where every host is an org site). Second, `isApiRequest` is `pathname.includes('/api')`, so `/apis` or `/blog/api-testing-guide` is handled as an API request and redirected to `/login`. Anchor it to `pathname === '/api' || pathname.startsWith('/api/')`.
-- The site chrome (header, announcement bar, footer) renders on site pages, `/courses` and `/course/[slug]`, replacing the per-theme nav there. It must not wrap `/course/[slug]/enroll`, the public lesson routes or `/join-academy`: they sit in the same `(org-site)` layout today and have their own shells. Move them into a nested layout group, or have the layout switch on the route id. The header keeps the existing auth action and learner menu (`resolveOrgLandingAuthAction`, `resolveOrgLandingLearnerAccount`, `learner-menu.svelte`). The layout reports a page kind to tracking (`landing`, `course`, `site`) so custom pages are not all counted as landing views.
-- The editor canvas is an `<iframe>` pointing at an internal preview route (`/site-preview/[pageId]`, admin session, `noindex`). It renders the same `page-renderer.svelte` and receives draft updates by `postMessage` from the editor, so the canvas matches production exactly, breakpoints are real viewport widths, and editor CSS never leaks into the site. Selection overlays are drawn by a small script that runs only in preview mode. The route sits outside `(org-site)` on the admin host, where `isOrgSite` is false, so it loads the org from the page and the theme from the draft instead of from the host, and it skips org-site tracking. The CSP already allows it (`frame-ancestors 'self'`, host-only auth cookies, editor and preview on the same host). Both sides of the `postMessage` bridge check `event.origin === location.origin` and `event.source` before acting on a message.
-- Data block resolution is batched per request. v1 does not cache page HTML: `hooks.server.ts` overwrites `Cache-Control` on every HTML response with `private, no-cache, must-revalidate`, `apps/tenant-router` edge-caches only immutable assets and OG images, and the HTML is personalised per visitor (auth action and learner menu come from `locals`). Instead, the API caches the resolved published page (document, chrome, theme) in Redis keyed by site id and `published_at`, and publish changes the key, so a render costs one cached read plus the batched data query. Edge caching of anonymous HTML is a later optimisation: it needs a tenant-router cache rule for requests with no session cookie, the personalised parts moved client-side, and a purge on publish. Course price and enrolment state resolve per request for signed-in learners.
-- Preview links: `/site-preview/[pageId]?token=…` with a signed, 24-hour, page-scoped token so owners can share drafts. `/site-preview` is added to `PUBLIC_ROUTES` (the token replaces the session for shared links), and the route sends `Referrer-Policy: no-referrer` and `X-Robots-Tag: noindex` so the token does not leak to embedded third parties or search engines.
-- CSP: the production `frame-src`, `script-src` and `font-src` lists are allowlists (`apps/dashboard/src/lib/utils/csp-domains.js`; self-hosted installs use the `CSP_*` env vars). Booking embeds (Cal.com, Calendly), social-post embeds (LinkedIn) and uploaded fonts need entries there, added with the blocks that use them. The CSP is otherwise unchanged.
-- HTML block: a `srcdoc` iframe inherits the page CSP, so inline scripts and unlisted script hosts would be blocked. The block loads from its own endpoint instead (`/site-embed/[pageId]/[blockId]`, a `+server.ts` route) that returns the owner's HTML with its own `Content-Security-Policy: sandbox allow-scripts allow-forms allow-popups` header. The iframe carries the same `sandbox` attribute. Neither grants `allow-same-origin`, so the document has an opaque origin and cannot read cookies or call the API as the visitor.
-- `/sitemap.xml` and `/robots.txt`: `apps/dashboard/static/robots.txt` is served before any route, so it is removed and replaced by a route that branches on `isOrgSite` (the admin host keeps the current content, org hosts get a per-org file that points at the sitemap). Pages with `access = 'learners'` or `noindex` stay out of the sitemap.
+Public site pages are rendered by a new, separate SvelteKit app, **`apps/sites`**. The dashboard keeps everything that is personalised or authenticated. There is no catch-all route in the dashboard.
+
+- **One host, split by path.** On an org host (`academy.myclassroomio.com`), the `apps/tenant-router` Worker sends platform paths to the dashboard and API, and every other path to `apps/sites`. Platform paths are the reserved first segments in `SITE_RESERVED_SLUGS` (`/login`, `/signup`, `/lms`, `/invite`, `/join-academy`, `/courses`, `/course/…`, `/site-preview`, `/site-embed` and the rest) plus the technical prefixes `/_app/*`, `/proxy/*`, `/api/auth/*`, `/hls/*` and `/ingest/*`. The Worker imports the same constant that validates slugs, so one list decides routing, slug validation and the route-directory test. A test asserts that the Worker's prefixes are a subset of the reserved list.
+- **Assets.** `apps/sites` sets `kit.appDir = '_site'`, so its assets live under `/_site/*` and never collide with the dashboard's `/_app/*`. Both are immutable and edge-cached.
+- **Why a separate app.** The dashboard hooks were built for personalised pages: the auth gate redirects signed-out visitors to `/login`, `pathname.includes('/api')` treats `/blog/api-testing-guide` as an API call, and every HTML response is `private, no-cache`. A separate app has none of that, and its HTML can be identical for every visitor, which makes it cacheable at the edge.
+- **Login and the LMS stay in the dashboard.** The session cookie is host-only, so it is sent to both apps unchanged. Site pages render the same HTML for everyone. The signed-in state (the auth action and learner menu in the header) is fetched in the browser from `/proxy/api/auth/get-session` after hydration, with the header space reserved so nothing shifts. Pages with `access = 'learners'` are the one exception: `apps/sites` forwards the session cookie to the API on the server, answers `private, no-store`, and the Worker never caches them.
+- **The home page and the student-home redirect.** `/` goes to `apps/sites` for visitors without a session cookie, and to the dashboard when the cookie is present (the same cookie test the dashboard hooks use), so the signed-in student redirect in the dashboard's root `+page.server.ts` keeps working.
+- **Publishing writes an immutable snapshot.** Publish stores theme, chrome, redirects and every published page on `site.published_snapshot`, with `site.published_at` as its version. `apps/sites` reads that one row through the public API (`GET /org-site/site/page`, called with the server key), together with the resolved data blocks. It never touches draft tables. The API caches the resolved page in Redis keyed by site id and `published_at`, so a publish changes the key. Anonymous HTML is cached at the edge with `s-maxage=60, stale-while-revalidate=600`, so a publish is visible within about a minute. A purge on publish is a follow-up if that delay is too long.
+- **Orgs that have not published.** `apps/sites` falls through to the dashboard when the API reports no published snapshot, by proxying the request to the dashboard with a header that stops a second hop. Those orgs keep rendering `organization.landingpage` exactly as today, and creating the `site` row when an admin first opens the editor changes nothing public. A per-org flag in `organization.settings` still gates who sees the editor.
+- **Bridge for hosts that do not pass the Worker.** Custom domains served through Approximated and self-hosted installs reach the dashboard directly. The dashboard hooks proxy non-platform paths to `apps/sites`, mirroring `apps/dashboard/src/lib/utils/proxy-api-request.ts`, before the auth gate runs. The same hooks change anchors API detection to `pathname === '/api' || pathname.startsWith('/api/')`, because the bridge would otherwise never see `/blog/api-testing-guide`. Custom domains through the Worker are deferred.
+- **Chrome and course pages.** The site header, announcement bar and footer render on every `apps/sites` page. `/courses` and `/course/[slug]` stay in the dashboard for now and keep their theme navigation, so the header differs between them and site pages until a later phase moves both to `apps/sites` (and the catalogue and course template blocks become the real pages). Enroll, public lesson and join pages keep their own shells for good.
+- **One renderer.** `page-renderer.svelte` and the chrome components live in `@cio/ui`. `apps/sites` renders the published snapshot with them, and the dashboard preview renders the draft with the same code, so the editor canvas cannot drift from production. `apps/sites` carries no editor code.
+- **The editor canvas** is an `<iframe>` pointing at `/site-preview/[pageId]`, a dashboard route (admin session, `noindex`). It receives draft updates by `postMessage` from the editor, breakpoints are real viewport widths, and editor CSS never leaks into the site. Selection overlays come from a small script that runs only in preview mode. The route sits on the admin host, where `isOrgSite` is false, so it loads the org from the page and the theme from the draft, and skips org-site tracking. Both sides of the bridge check `event.origin === location.origin` and `event.source` before acting.
+- **Preview links** are `/site-preview/[pageId]?token=…` with a signed, 24-hour, page-scoped token. `/site-preview` is added to `PUBLIC_ROUTES`, and the route sends `Referrer-Policy: no-referrer` and `X-Robots-Tag: noindex`.
+- **CSP.** `apps/sites` sets its own CSP. The allowlists in `apps/dashboard/src/lib/utils/csp-domains.js` move to `@cio/utils` so both apps read one list (self-hosted installs still override with the `CSP_*` env vars). Booking embeds (Cal.com, Calendly), social-post embeds and uploaded fonts get entries with the blocks that use them.
+- **HTML block.** A `srcdoc` iframe inherits the page CSP, so inline scripts and unlisted hosts would be blocked. The block loads from its own endpoint, `/site-embed/[pageId]/[blockId]` (a `+server.ts` route that stays in the dashboard), which returns the owner's HTML with `Content-Security-Policy: sandbox allow-scripts allow-forms allow-popups`. The iframe carries the same `sandbox` attribute. Neither grants `allow-same-origin`, so the document has an opaque origin.
+- **`/sitemap.xml` and `/robots.txt`.** On org hosts the Worker sends both to `apps/sites`, which builds them from the snapshot (pages with `access = 'learners'` or `noindex` stay out). The admin host keeps the dashboard's `static/robots.txt`. Both names stay in the reserved list, so no page can take them.
+- **Deployment.** `apps/sites` is one more service: a Render service and a Docker image, a `docker-compose` entry for self-hosters, and a Worker origin variable. It needs only the API URL and the server key, no database access.
 
 ### API routes
 
@@ -452,19 +467,20 @@ MCP tools in `packages/mcp/src/tools/site.ts`, registered next to `registerLandi
 
 ## Implementation Order
 
-1. **Schema and validation.** Tables above in one migration (generate it with `pnpm --filter @cio/db db:generate`); `ZSitePageDocument` and per-block contracts in `@cio/utils`; reserved slugs constant. Before merge, confirm the new journal entry's `when` is later than every entry on `origin/main` (AGENTS.md, Database migrations). Verify with `pnpm --filter @cio/utils build && pnpm --filter @cio/db build`.
-2. **Renderer and core blocks** in `@cio/ui`: page renderer, chrome, token contract, and Layout, Basic and Marketing blocks with theme variants, each with a Storybook story. Verify with `pnpm --filter @cio/ui build` and `pnpm --filter @cio/ui prefix:check`.
-3. **Migration converter.** `landingpage` to site plus a HOME document per theme, with a snapshot test per theme that renders old and new and compares the DOM structure. Lazy on the first admin `GET /site` (insert with `ON CONFLICT (organization_id) DO NOTHING` so two requests cannot create two sites), plus a backfill script. The public render never writes: it keeps rendering `organization.landingpage` until the org first publishes.
-4. **API**: queries, services, routes, checks, publish, revisions, redirects, preview tokens. Verify with `pnpm --filter @cio/api^... build && pnpm --filter @cio/api build`.
-5. **Public rendering**: catch-all route, the hooks auth-gate and `/api` fixes, chrome in the org-site layout, SEO, JSON-LD, sitemap, robots, the Redis page cache, CSP additions. Behind a per-org flag. The repo has no feature-flag system today, so this step defines one (for example a key in `organization.settings`).
-6. **Editor**: top bar, layers, add panel, canvas bridge, inspector generator, theme and navigation panels, autosave, undo, publish, history. Then retire the old editor for flagged orgs.
-7. **Academy data blocks and the course page template.**
+1. **Schema and contracts** (this branch, Layer 1). Tables in one migration; `ZSitePageDocument`, per-block contracts, theme, chrome, page and snapshot schemas in `@cio/utils`; the reserved-slug constant and its test; queries in `@cio/db`. Before merge, confirm the new journal entry's `when` is later than every entry on `origin/main` (AGENTS.md, Database migrations). Verify with `pnpm --filter @cio/utils build && pnpm --filter @cio/db build`.
+2. **Renderer and core blocks** in `@cio/ui`: page renderer, chrome, token contract, and the blocks. Each theme's existing nav, hero, course card and footer become that theme's default variant of the Header, Hero, Course grid and Footer blocks through adapters. New shared blocks use one component with a per-theme class-token map (like `course-tokens`) and base defaults. Each block ships with a Storybook story. Verify with `pnpm --filter @cio/ui build`, `pnpm --filter @cio/ui prefix:check` and `svelte-check`.
+3. **Migration converter.** `landingpage` to site plus a HOME document per theme, with a parity test per theme that renders old and new and compares the DOM structure. Each theme's `org.svelte` section order becomes its starter document. Lazy on the first admin `GET /site` (insert with `ON CONFLICT (organization_id) DO NOTHING`), plus a backfill script. Nothing public changes until the org first publishes.
+4. **API**: services, routes, checks, publish, revisions, redirects, preview tokens, and the anonymous `/org-site/site/*` read endpoints that `apps/sites` calls. Verify with `pnpm --filter @cio/api^... build && pnpm --filter @cio/api build`.
+5. **`apps/sites` and public rendering.** Scaffold the app (`kit.appDir = '_site'`, adapter-node, Dockerfile, compose entry, Render service). It reads the snapshot through the API, renders pages with the shared renderer, fetches session state client-side, and adds SEO, JSON-LD, sitemap, robots, the CSP and the fall-through to the dashboard for unpublished orgs. Then the tenant-router split (platform paths versus the rest, `/_site`, `/` by cookie, edge cache rule) and the dashboard bridge in `hooks.server.ts` (proxy non-platform paths before the auth gate, anchored `/api` check). Add the per-org editor flag in `organization.settings`.
+6. **Editor**: top bar, layers, add panel, canvas bridge, preview route, inspector generator, theme and navigation panels, autosave, undo, publish, history. Then retire the old editor for flagged orgs.
+7. **Academy data blocks and the course page template.** Move `/courses` and `/course/[slug]` to `apps/sites` once the catalogue and course template blocks are the real pages.
 8. **Forms** (block, public `/org-site` endpoint, inbox, `site.form.submitted` in `WEBHOOK_EVENT_TYPES`, `form_submit` in the tracking taxonomy).
 9. **AI and MCP tools** (public API routes first, then MCP tools, then an org-level agent context).
-10. **Posts** (Phase 4).
-11. **Starter kits** (Career academy and others), then remove the flag and migrate all orgs.
+10. **Posts** (Phase 4, its own migration).
+11. **Starter kits** (Career academy and others), then remove the flag and migrate all orgs. Custom domains through the Worker come after this.
 
-Verify the dashboard after steps 5 to 11 with `pnpm --filter @cio/dashboard^... build && pnpm --filter @cio/dashboard build`. Run `pnpm format:check` before every commit.
+Verify the dashboard after steps 5 to 11 with `pnpm --filter @cio/dashboard^... build && pnpm --filter @cio/dashboard build`, and `apps/sites` with its own build once it exists. Run `pnpm format:check` before every commit.
+
 
 ## Acceptance Criteria
 
@@ -474,7 +490,7 @@ Verify the dashboard after steps 5 to 11 with `pnpm --filter @cio/dashboard^... 
 4. Each existing org's migrated home page renders the same sections, in the same order, with the same content as before migration, for all 11 themes.
 5. Visitors never see draft changes. Publish creates a revision. Restore copies a revision into the draft without publishing.
 6. Two admins saving the same page: the second save gets a 409 and the conflict banner, and no data is lost.
-7. Custom pages cannot use reserved slugs, and a test fails when a top-level route directory is missing from the reserved list. `/courses`, `/course/[slug]`, `/lms` and the auth routes behave exactly as today. A signed-out visitor can open a custom page on a subdomain, a custom domain and a self-hosted install, and a path such as `/blog/api-testing-guide` is not treated as an API request.
+7. Custom pages cannot use reserved slugs, and a test fails when a top-level route directory is missing from the reserved list. `/courses`, `/course/[slug]`, `/lms` and the auth routes behave exactly as today. A signed-out visitor can open a custom page on a subdomain (through the Worker), on a custom domain and on a self-hosted install (through the dashboard bridge), and a path such as `/blog/api-testing-guide` is not treated as an API request.
 8. Data blocks show only published items from the current org, and unpublished hand-picked items are dropped at render and flagged in checks.
 9. Form submissions are stored, create the `organization_contacts` row when none exists, fire the webhook event, and are rate-limited and honeypot-protected. The submit endpoint accepts only fields defined in the published block.
 10. No tenant-authored script executes on the org origin. The HTML block runs in a sandboxed iframe (`sandbox="allow-scripts allow-forms allow-popups"`, no `allow-same-origin`). Link values pass `isAllowedHref`, the document passes `containsDisallowedHrefs` as a backstop, and rich text is sanitised server-side with `isomorphic-dompurify`. The HTML block is served from its own endpoint with a `sandbox` CSP header, so the page CSP does not decide what runs inside it.
@@ -491,18 +507,24 @@ Verify the dashboard after steps 5 to 11 with `pnpm --filter @cio/dashboard^... 
 | Risk | Mitigation |
 | --- | --- |
 | Scope: this is a large product | Ship in phases behind a per-org flag. Phases 1 to 6 alone (pages, blocks, editor, publish) already beat today's editor and unblock Uptrail-class sites. |
-| Migration changes how existing sites look | Per-theme converter with DOM snapshot tests; `landingpage` kept as the source of truth until the org first publishes from Site Builder; a per-org rollback flag. |
-| Theme × block matrix explodes (11 themes × 35 blocks) | Blocks style through tokens by default. Only nav, hero and course card keep per-theme variants (as today). The Storybook matrix catches regressions. |
-| Editor and public render drift | One renderer package, used by both the preview iframe and public routes. The canvas is the real page. |
+| Migration changes how existing sites look | Per-theme converter with DOM parity tests; `landingpage` kept as the source of truth until the org first publishes from Site Builder; `apps/sites` falls through to the dashboard for unpublished orgs. |
+| Theme × block matrix explodes (11 themes × 35 blocks) | Each theme's `vars.ts` is the base token layer and site overrides sit on top. Shared blocks use one component with a per-theme class-token map and base defaults. Only Header, Hero, Course grid and Footer keep per-theme variants (the existing components, through adapters). The Storybook matrix catches regressions. |
+| Editor and public render drift | One renderer in `@cio/ui`, used by `apps/sites` and by the dashboard preview iframe. The canvas is the real page. |
+| A second app to build, deploy and run | One Dockerfile and one Render service, no database access (API URL and server key only), a compose entry for self-hosters. CI builds it with the dashboard. |
+| The Worker sends a platform path to `apps/sites` (or the reverse) | One shared reserved list drives the Worker, slug validation and the route-directory test. A test checks the Worker's prefixes against it, and an end-to-end check covers `/login`, `/lms`, `/course/x/enroll`, `/api/auth/*` and a custom page. |
+| Hosts that skip the Worker (custom domains via Approximated, self-hosted) | The dashboard hooks proxy non-platform paths to `apps/sites`, before the auth gate, with a test for a signed-out visitor and for a path that contains `/api`. Custom domains through the Worker are deferred. |
+| The header differs between site pages and `/courses` until those move | Accepted for the first release and documented. Step 7 moves both to `apps/sites`. |
+| Signed-in header state appears after hydration | The header space is reserved so nothing shifts, and the learners-only pages check the session on the server. |
+| Stale pages after publish | Publish changes the Redis cache key at once. Edge HTML is cached for 60 seconds with stale-while-revalidate, so a publish shows within about a minute. A purge on publish is a follow-up. |
 | Owners build inaccessible or slow pages | Structured layouts, required alt text, contrast warnings in checks, lazy-loaded images, no free-form positioning, and node and size limits. |
 | XSS through rich text, links, custom CSS or HTML | Server-side sanitisation, href scheme validation, sandboxed HTML block, custom CSS stripped of `@import` and `url(javascript:)` and scoped under the site root, CSP unchanged. |
 | Concurrent edits overwrite work | Optimistic `draftVersion` lock with a 409 and conflict banner; autosave queue; local backup. |
-| Route collisions with platform pages | Shared reserved-slug constant checked on create and rename; the SvelteKit specific-route precedence is covered by tests. |
-| Slow SSR, or stale pages after publish | No HTML caching in v1, because the hooks force `private, no-cache` and the HTML is personalised. The API caches the resolved published page in Redis keyed by `published_at`, so publish takes effect on the next request. |
-| Hooks block or misroute custom pages | The auth gate treats non-reserved first segments as public and `/api` detection is anchored (Rendering and routing), with tests for a signed-out visitor and for a path that contains `/api`. |
+| Route collisions with platform pages | Shared reserved-slug constant checked on create and rename, and a test that fails when a top-level route directory or static file is missing from it. |
+| Revisions grow large | A revision stores a page's document only when its content changed, plus a content hash per page. Retention (7 days or 1 year) needs a cleanup job in `apps/jobs`. |
 | CSP blocks embeds, fonts or tenant scripts | Allowlist additions ship with each block, the HTML block runs from its own sandboxed endpoint, and a CSP test covers each embed block. |
 | Spam on public forms | Honeypot, per-IP and per-form rate limit, server-side schema from the published block; Turnstile as a follow-up. |
 | AI writes break pages | Same zod validation as the editor, drafts only, and the human publishes. |
+
 
 ## Open Questions for Product Review
 
