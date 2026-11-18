@@ -14,6 +14,8 @@ export type TSitePageStatus = (typeof SITE_PAGE_STATUS_VALUES)[number];
 export const SITE_PAGE_ACCESS_VALUES = ['public', 'learners'] as const;
 export type TSitePageAccess = (typeof SITE_PAGE_ACCESS_VALUES)[number];
 
+export const SITE_SNAPSHOT_VERSION = 1;
+
 export const SITE_SYSTEM_PAGE_KINDS = ['HOME', 'COURSE_TEMPLATE', 'CATALOG', 'NOT_FOUND', 'POST_TEMPLATE'] as const;
 
 export const SITE_RESERVED_SLUGS: readonly string[] = [

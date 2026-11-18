@@ -1,12 +1,10 @@
 import * as z from 'zod';
 
-import { SITE_PAGE_ACCESS_VALUES } from '../../constants/site';
+import { SITE_PAGE_ACCESS_VALUES, SITE_SNAPSHOT_VERSION } from '../../constants/site';
 import { ZSiteChrome } from './chrome';
 import { ZSitePageDocument } from './document';
 import { ZSitePageKind, ZSitePageSeo, ZSiteRedirect } from './page';
 import { ZSiteTheme } from './theme';
-
-export const SITE_SNAPSHOT_VERSION = 1;
 
 const ZSiteSnapshotPageMeta = z.object({
   id: z.uuid(),
