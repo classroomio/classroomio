@@ -673,6 +673,15 @@ export interface PluginExerciseMetadata {
   updatedAt: string;
 }
 
+function toPluginIsoTimestamp(value: string): string {
+  const withTimeSeparator = value.trim().replace(' ', 'T');
+  const hasOffset = /(Z|[+-]\d{2}(:\d{2})?)$/.test(withTimeSeparator);
+  const withOffset = hasOffset ? withTimeSeparator : `${withTimeSeparator}Z`;
+  const normalized = withOffset.replace(/([+-]\d{2})$/, '$1:00');
+
+  return new Date(normalized).toISOString();
+}
+
 function parseExerciseCursor(cursor?: string | null): { order: number; id: string } | null {
   if (!cursor) return null;
   try {
@@ -792,9 +801,9 @@ export async function getPluginExercisesList(
       passThreshold: row.passThreshold !== null ? Number(row.passThreshold) : null,
       questionCount: Number(row.questionCount) || 0,
       totalPoints: Number(row.totalPoints) || 0,
-      dueBy: row.dueBy ?? null,
-      createdAt: row.createdAt ?? new Date().toISOString(),
-      updatedAt: row.updatedAt ?? row.createdAt ?? new Date().toISOString()
+      dueBy: row.dueBy ? toPluginIsoTimestamp(row.dueBy) : null,
+      createdAt: toPluginIsoTimestamp(row.createdAt ?? new Date().toISOString()),
+      updatedAt: toPluginIsoTimestamp(row.updatedAt ?? row.createdAt ?? new Date().toISOString())
     }));
 
   return { items, nextCursor };
@@ -868,8 +877,8 @@ export async function getPluginExerciseById(
     passThreshold: row.passThreshold !== null ? Number(row.passThreshold) : null,
     questionCount: Number(row.questionCount) || 0,
     totalPoints: Number(row.totalPoints) || 0,
-    dueBy: row.dueBy ?? null,
-    createdAt: row.createdAt ?? new Date().toISOString(),
-    updatedAt: row.updatedAt ?? row.createdAt ?? new Date().toISOString()
+    dueBy: row.dueBy ? toPluginIsoTimestamp(row.dueBy) : null,
+    createdAt: toPluginIsoTimestamp(row.createdAt ?? new Date().toISOString()),
+    updatedAt: toPluginIsoTimestamp(row.updatedAt ?? row.createdAt ?? new Date().toISOString())
   };
 }
