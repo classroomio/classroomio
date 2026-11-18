@@ -40,7 +40,8 @@ export const ALLOWED_TARGETS = new Set([
   'landing.templates',
   'organization.navigation',
   'plugin.page',
-  'exercise.question'
+  'exercise.question',
+  'topbar.schedule'
 ]);
 
 function isSafeRelativePath(p) {

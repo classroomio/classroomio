@@ -77,7 +77,8 @@ export const STABLE_CONTRIBUTION_TARGETS = [
   'landing.templates',
   'organization.navigation',
   'plugin.page',
-  'exercise.question'
+  'exercise.question',
+  'topbar.schedule'
 ] as const;
 export type StableContributionTarget = (typeof STABLE_CONTRIBUTION_TARGETS)[number];
 
@@ -108,7 +109,8 @@ export const PLUGIN_SURFACE_CONTRACTS = {
   'landing.templates': { version: 1, minHeight: 320, maxHeight: 1600, mobile: true, resource: 'organization' },
   'organization.navigation': { version: 1, minHeight: 0, maxHeight: 0, mobile: true, resource: 'organization' },
   'plugin.page': { version: 1, minHeight: 480, maxHeight: 4000, mobile: true, resource: 'organization' },
-  'exercise.question': { version: 1, minHeight: 60, maxHeight: 3000, mobile: true, resource: 'exercise' }
+  'exercise.question': { version: 1, minHeight: 60, maxHeight: 3000, mobile: true, resource: 'exercise' },
+  'topbar.schedule': { version: 1, minHeight: 220, maxHeight: 600, mobile: true, resource: null }
 } as const;
 
 export const ZPluginNavigationContribution = z
@@ -169,7 +171,8 @@ export const ZPluginSlotContribution = z
       'lesson.before',
       'lesson.after',
       'certificate.templates',
-      'landing.templates'
+      'landing.templates',
+      'topbar.schedule'
     ]),
     renderMode: z.literal('custom').default('custom'),
     entrypoint: z.string().trim().min(1).max(64).optional(),
