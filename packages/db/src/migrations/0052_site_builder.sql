@@ -1,0 +1,86 @@
+CREATE TYPE "public"."SITE_PAGE_KIND" AS ENUM('HOME', 'CUSTOM', 'COURSE_TEMPLATE', 'CATALOG', 'NOT_FOUND', 'POST_TEMPLATE');--> statement-breakpoint
+CREATE TYPE "public"."SITE_PAGE_STATUS" AS ENUM('DRAFT', 'PUBLISHED');--> statement-breakpoint
+CREATE TABLE "site" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"organization_id" uuid NOT NULL,
+	"theme" jsonb NOT NULL,
+	"draft_chrome" jsonb NOT NULL,
+	"custom_css" text,
+	"published_snapshot" jsonb,
+	"published_at" timestamp with time zone,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "site_organization_id_unique" UNIQUE("organization_id")
+);
+--> statement-breakpoint
+CREATE TABLE "site_block_item" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"page_id" uuid NOT NULL,
+	"block_id" text NOT NULL,
+	"course_id" uuid NOT NULL,
+	"position" integer NOT NULL
+);
+--> statement-breakpoint
+CREATE TABLE "site_form_submission" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"site_id" uuid NOT NULL,
+	"page_id" uuid,
+	"block_id" text NOT NULL,
+	"fields" jsonb NOT NULL,
+	"contact_id" bigint,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+--> statement-breakpoint
+CREATE TABLE "site_page" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"site_id" uuid NOT NULL,
+	"kind" "SITE_PAGE_KIND" NOT NULL,
+	"slug" text NOT NULL,
+	"title" text NOT NULL,
+	"seo" jsonb DEFAULT '{}'::jsonb NOT NULL,
+	"show_in_nav" boolean DEFAULT false NOT NULL,
+	"access" text DEFAULT 'public' NOT NULL,
+	"draft_document" jsonb NOT NULL,
+	"published_document" jsonb,
+	"status" "SITE_PAGE_STATUS" DEFAULT 'DRAFT' NOT NULL,
+	"draft_version" integer DEFAULT 1 NOT NULL,
+	"position" integer DEFAULT 0 NOT NULL,
+	"updated_by_profile_id" uuid,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+--> statement-breakpoint
+CREATE TABLE "site_redirect" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"site_id" uuid NOT NULL,
+	"from_path" text NOT NULL,
+	"to_path" text NOT NULL,
+	"permanent" boolean DEFAULT true NOT NULL
+);
+--> statement-breakpoint
+CREATE TABLE "site_revision" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"site_id" uuid NOT NULL,
+	"label" text,
+	"snapshot" jsonb NOT NULL,
+	"published_by_profile_id" uuid,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+--> statement-breakpoint
+ALTER TABLE "site" ADD CONSTRAINT "site_organization_id_organization_id_fk" FOREIGN KEY ("organization_id") REFERENCES "public"."organization"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "site_block_item" ADD CONSTRAINT "site_block_item_page_id_site_page_id_fk" FOREIGN KEY ("page_id") REFERENCES "public"."site_page"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "site_block_item" ADD CONSTRAINT "site_block_item_course_id_course_id_fk" FOREIGN KEY ("course_id") REFERENCES "public"."course"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "site_form_submission" ADD CONSTRAINT "site_form_submission_site_id_site_id_fk" FOREIGN KEY ("site_id") REFERENCES "public"."site"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "site_form_submission" ADD CONSTRAINT "site_form_submission_page_id_site_page_id_fk" FOREIGN KEY ("page_id") REFERENCES "public"."site_page"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "site_form_submission" ADD CONSTRAINT "site_form_submission_contact_id_organization_contacts_id_fk" FOREIGN KEY ("contact_id") REFERENCES "public"."organization_contacts"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "site_page" ADD CONSTRAINT "site_page_site_id_site_id_fk" FOREIGN KEY ("site_id") REFERENCES "public"."site"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "site_page" ADD CONSTRAINT "site_page_updated_by_profile_id_profile_id_fk" FOREIGN KEY ("updated_by_profile_id") REFERENCES "public"."profile"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "site_redirect" ADD CONSTRAINT "site_redirect_site_id_site_id_fk" FOREIGN KEY ("site_id") REFERENCES "public"."site"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "site_revision" ADD CONSTRAINT "site_revision_site_id_site_id_fk" FOREIGN KEY ("site_id") REFERENCES "public"."site"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "site_revision" ADD CONSTRAINT "site_revision_published_by_profile_id_profile_id_fk" FOREIGN KEY ("published_by_profile_id") REFERENCES "public"."profile"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+CREATE INDEX "site_block_item_page_block_idx" ON "site_block_item" USING btree ("page_id","block_id");--> statement-breakpoint
+CREATE UNIQUE INDEX "site_block_item_page_block_course_uq" ON "site_block_item" USING btree ("page_id","block_id","course_id");--> statement-breakpoint
+CREATE INDEX "site_form_submission_site_created_idx" ON "site_form_submission" USING btree ("site_id","created_at");--> statement-breakpoint
+CREATE UNIQUE INDEX "site_page_site_slug_uq" ON "site_page" USING btree ("site_id","slug");--> statement-breakpoint
+CREATE UNIQUE INDEX "site_redirect_from_uq" ON "site_redirect" USING btree ("site_id","from_path");--> statement-breakpoint
+CREATE INDEX "site_revision_site_created_idx" ON "site_revision" USING btree ("site_id","created_at");

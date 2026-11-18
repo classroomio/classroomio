@@ -281,3 +281,16 @@ export type TWebhookEvent = typeof schema.webhookEvent.$inferSelect;
 export type TNewWebhookEvent = typeof schema.webhookEvent.$inferInsert;
 export type TWebhookDelivery = typeof schema.webhookDelivery.$inferSelect;
 export type TNewWebhookDelivery = typeof schema.webhookDelivery.$inferInsert;
+
+export type TSite = typeof schema.site.$inferSelect;
+export type TNewSite = typeof schema.site.$inferInsert;
+export type TSitePage = typeof schema.sitePage.$inferSelect;
+export type TNewSitePage = typeof schema.sitePage.$inferInsert;
+export type TSiteRevision = typeof schema.siteRevision.$inferSelect;
+export type TNewSiteRevision = typeof schema.siteRevision.$inferInsert;
+export type TSiteBlockItem = typeof schema.siteBlockItem.$inferSelect;
+export type TNewSiteBlockItem = typeof schema.siteBlockItem.$inferInsert;
+export type TSiteRedirect = typeof schema.siteRedirect.$inferSelect;
+export type TNewSiteRedirect = typeof schema.siteRedirect.$inferInsert;
+export type TSiteFormSubmission = typeof schema.siteFormSubmission.$inferSelect;
+export type TNewSiteFormSubmission = typeof schema.siteFormSubmission.$inferInsert;

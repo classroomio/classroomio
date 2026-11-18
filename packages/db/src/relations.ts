@@ -36,6 +36,12 @@ import {
   quizPlay,
   role,
   session,
+  site,
+  siteBlockItem,
+  siteFormSubmission,
+  sitePage,
+  siteRedirect,
+  siteRevision,
   ssoProvider,
   submission,
   submissionstatus,
@@ -129,6 +135,7 @@ export const organizationRelations = relations(organization, ({ one, many }) => 
   organizationmembers: many(organizationmember),
   tagGroups: many(tagGroup),
   tags: many(tag),
+  site: one(site),
   parentOrganization: one(organization, {
     fields: [organization.parentOrganizationId],
     references: [organization.id],
@@ -532,5 +539,73 @@ export const questionAnswerRelations = relations(questionAnswer, ({ one }) => ({
   submission: one(submission, {
     fields: [questionAnswer.submissionId],
     references: [submission.id]
+  })
+}));
+
+export const siteRelations = relations(site, ({ one, many }) => ({
+  organization: one(organization, {
+    fields: [site.organizationId],
+    references: [organization.id]
+  }),
+  pages: many(sitePage),
+  revisions: many(siteRevision),
+  redirects: many(siteRedirect),
+  formSubmissions: many(siteFormSubmission)
+}));
+
+export const sitePageRelations = relations(sitePage, ({ one, many }) => ({
+  site: one(site, {
+    fields: [sitePage.siteId],
+    references: [site.id]
+  }),
+  updatedBy: one(profile, {
+    fields: [sitePage.updatedByProfileId],
+    references: [profile.id]
+  }),
+  blockItems: many(siteBlockItem),
+  formSubmissions: many(siteFormSubmission)
+}));
+
+export const siteRevisionRelations = relations(siteRevision, ({ one }) => ({
+  site: one(site, {
+    fields: [siteRevision.siteId],
+    references: [site.id]
+  }),
+  publishedBy: one(profile, {
+    fields: [siteRevision.publishedByProfileId],
+    references: [profile.id]
+  })
+}));
+
+export const siteBlockItemRelations = relations(siteBlockItem, ({ one }) => ({
+  page: one(sitePage, {
+    fields: [siteBlockItem.pageId],
+    references: [sitePage.id]
+  }),
+  course: one(course, {
+    fields: [siteBlockItem.courseId],
+    references: [course.id]
+  })
+}));
+
+export const siteRedirectRelations = relations(siteRedirect, ({ one }) => ({
+  site: one(site, {
+    fields: [siteRedirect.siteId],
+    references: [site.id]
+  })
+}));
+
+export const siteFormSubmissionRelations = relations(siteFormSubmission, ({ one }) => ({
+  site: one(site, {
+    fields: [siteFormSubmission.siteId],
+    references: [site.id]
+  }),
+  page: one(sitePage, {
+    fields: [siteFormSubmission.pageId],
+    references: [sitePage.id]
+  }),
+  contact: one(organizationContacts, {
+    fields: [siteFormSubmission.contactId],
+    references: [organizationContacts.id]
   })
 }));

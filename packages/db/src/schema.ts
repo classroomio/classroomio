@@ -25,6 +25,7 @@ import {
 
 import type { AnswerData } from '@cio/question-types';
 import { COURSE_TYPE_VALUES } from '@cio/utils/constants/course-type';
+import { SITE_PAGE_KIND_VALUES, SITE_PAGE_STATUS_VALUES, type TSitePageAccess } from '@cio/utils/constants/site';
 import type { CourseProgressionMode } from '@cio/utils/functions/course-progression';
 import { EMAIL_LOCALES } from '@cio/utils/email';
 import { LESSON_VERSION_KIND_VALUES, type TBlockChangeSource } from '@cio/utils/constants/lesson-version';
@@ -32,9 +33,19 @@ import {
   LIVE_SESSION_REMINDER_STATUS_VALUES,
   type TLiveSessionReminderSkipReason
 } from '@cio/utils/constants/live-session-reminder';
+import type {
+  TSiteChrome,
+  TSitePageDocument,
+  TSitePageSeo,
+  TSiteRevisionSnapshot,
+  TSiteSnapshot,
+  TSiteTheme
+} from '@cio/utils/validation/site';
 import { sql } from 'drizzle-orm';
 
 export const courseType = pgEnum('COURSE_TYPE', [...COURSE_TYPE_VALUES]);
+export const sitePageKind = pgEnum('SITE_PAGE_KIND', [...SITE_PAGE_KIND_VALUES]);
+export const sitePageStatus = pgEnum('SITE_PAGE_STATUS', [...SITE_PAGE_STATUS_VALUES]);
 export const locale = pgEnum('LOCALE', [...EMAIL_LOCALES]);
 export const lessonVersionKind = pgEnum('LESSON_VERSION_KIND', [...LESSON_VERSION_KIND_VALUES]);
 export const plan = pgEnum('PLAN', ['EARLY_ADOPTER', 'ENTERPRISE', 'BASIC']);
@@ -4895,4 +4906,110 @@ export const webhookDelivery = pgTable(
     index('idx_webhook_delivery_status_next_attempt').on(table.status, table.nextAttemptAt),
     index('idx_webhook_delivery_event_id').on(table.eventId)
   ]
+);
+
+export const site = pgTable('site', {
+  id: uuid('id').defaultRandom().primaryKey().notNull(),
+  organizationId: uuid('organization_id')
+    .notNull()
+    .unique()
+    .references(() => organization.id, { onDelete: 'cascade' }),
+  theme: jsonb('theme').$type<TSiteTheme>().notNull(),
+  draftChrome: jsonb('draft_chrome').$type<TSiteChrome>().notNull(),
+  customCss: text('custom_css'),
+  publishedSnapshot: jsonb('published_snapshot').$type<TSiteSnapshot>(),
+  publishedAt: timestamp('published_at', { withTimezone: true, mode: 'string' }),
+  createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
+});
+
+export const sitePage = pgTable(
+  'site_page',
+  {
+    id: uuid('id').defaultRandom().primaryKey().notNull(),
+    siteId: uuid('site_id')
+      .notNull()
+      .references(() => site.id, { onDelete: 'cascade' }),
+    kind: sitePageKind('kind').notNull(),
+    slug: text('slug').notNull(),
+    title: text('title').notNull(),
+    seo: jsonb('seo').$type<TSitePageSeo>().default({}).notNull(),
+    showInNav: boolean('show_in_nav').default(false).notNull(),
+    access: text('access').$type<TSitePageAccess>().default('public').notNull(),
+    draftDocument: jsonb('draft_document').$type<TSitePageDocument>().notNull(),
+    publishedDocument: jsonb('published_document').$type<TSitePageDocument>(),
+    status: sitePageStatus('status').default('DRAFT').notNull(),
+    draftVersion: integer('draft_version').default(1).notNull(),
+    position: integer('position').default(0).notNull(),
+    updatedByProfileId: uuid('updated_by_profile_id').references(() => profile.id, { onDelete: 'set null' }),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
+  },
+  (table) => [uniqueIndex('site_page_site_slug_uq').on(table.siteId, table.slug)]
+);
+
+export const siteRevision = pgTable(
+  'site_revision',
+  {
+    id: uuid('id').defaultRandom().primaryKey().notNull(),
+    siteId: uuid('site_id')
+      .notNull()
+      .references(() => site.id, { onDelete: 'cascade' }),
+    label: text('label'),
+    snapshot: jsonb('snapshot').$type<TSiteRevisionSnapshot>().notNull(),
+    publishedByProfileId: uuid('published_by_profile_id').references(() => profile.id, { onDelete: 'set null' }),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
+  },
+  (table) => [index('site_revision_site_created_idx').on(table.siteId, table.createdAt)]
+);
+
+export const siteBlockItem = pgTable(
+  'site_block_item',
+  {
+    id: uuid('id').defaultRandom().primaryKey().notNull(),
+    pageId: uuid('page_id')
+      .notNull()
+      .references(() => sitePage.id, { onDelete: 'cascade' }),
+    blockId: text('block_id').notNull(),
+    courseId: uuid('course_id')
+      .notNull()
+      .references(() => course.id, { onDelete: 'cascade' }),
+    position: integer('position').notNull()
+  },
+  (table) => [
+    index('site_block_item_page_block_idx').on(table.pageId, table.blockId),
+    uniqueIndex('site_block_item_page_block_course_uq').on(table.pageId, table.blockId, table.courseId)
+  ]
+);
+
+export const siteRedirect = pgTable(
+  'site_redirect',
+  {
+    id: uuid('id').defaultRandom().primaryKey().notNull(),
+    siteId: uuid('site_id')
+      .notNull()
+      .references(() => site.id, { onDelete: 'cascade' }),
+    fromPath: text('from_path').notNull(),
+    toPath: text('to_path').notNull(),
+    permanent: boolean('permanent').default(true).notNull()
+  },
+  (table) => [uniqueIndex('site_redirect_from_uq').on(table.siteId, table.fromPath)]
+);
+
+export const siteFormSubmission = pgTable(
+  'site_form_submission',
+  {
+    id: uuid('id').defaultRandom().primaryKey().notNull(),
+    siteId: uuid('site_id')
+      .notNull()
+      .references(() => site.id, { onDelete: 'cascade' }),
+    pageId: uuid('page_id').references(() => sitePage.id, { onDelete: 'set null' }),
+    blockId: text('block_id').notNull(),
+    fields: jsonb('fields').$type<Record<string, string | boolean>>().notNull(),
+    contactId: bigint('contact_id', { mode: 'number' }).references(() => organizationContacts.id, {
+      onDelete: 'set null'
+    }),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
+  },
+  (table) => [index('site_form_submission_site_created_idx').on(table.siteId, table.createdAt)]
 );
