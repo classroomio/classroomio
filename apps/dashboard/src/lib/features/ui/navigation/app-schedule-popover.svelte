@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { onDestroy } from 'svelte';
   import { currentOrg } from '$lib/utils/store/org';
   import { pluginsApi } from '$features/plugins/api/plugins.svelte';
   import PluginSlotRenderer from '$features/plugins/components/plugin-slot-renderer.svelte';
@@ -19,7 +18,6 @@
   let { courseId, class: className = '' }: Props = $props();
 
   let open = $state(false);
-  let hoverTimeout: ReturnType<typeof setTimeout> | null = null;
   let listedContributionKey = '';
   let contributions = $state<ResolvedContributionItem[]>([]);
 
@@ -78,26 +76,6 @@
     }
     return false;
   });
-
-  function handleMouseEnter() {
-    hoverTimeout = setTimeout(() => {
-      open = true;
-    }, 180);
-  }
-
-  function handleMouseLeave() {
-    if (hoverTimeout) {
-      clearTimeout(hoverTimeout);
-      hoverTimeout = null;
-    }
-  }
-
-  onDestroy(() => {
-    if (hoverTimeout) {
-      clearTimeout(hoverTimeout);
-      hoverTimeout = null;
-    }
-  });
 </script>
 
 {#if isSchedulePluginActive}
@@ -110,8 +88,6 @@
           size="sm"
           class="ui:border-border ui:text-foreground ui:hover:bg-muted/60 relative h-8 gap-1.5 px-2.5 text-xs font-medium {className}"
           aria-label={$t('schedule.title')}
-          onmouseenter={handleMouseEnter}
-          onmouseleave={handleMouseLeave}
           testId="app-schedule-popover-trigger"
         >
           <CalendarDaysIcon class="text-muted-foreground size-3.5" />
