@@ -22,6 +22,7 @@
   import { openCoursePreview } from '$features/course/utils/course-preview';
   import { t } from '$lib/utils/functions/translations';
   import CourseProgressPopover from './course-progress-popover.svelte';
+  import AppSchedulePopover from '$features/ui/navigation/app-schedule-popover.svelte';
   import { Badge } from '@cio/ui/base/badge';
   import CoursePublishBadge from './course-publish-badge.svelte';
   import CoursePublicBadge from './course-public-badge.svelte';
@@ -108,6 +109,8 @@
     {#if $isCourseLearnerView && !showMobileBottomNav}
       <CourseProgressPopover class="md:hidden" />
     {/if}
+
+    <AppSchedulePopover courseId={courseApi.course?.id} />
 
     {#if IS_AI_ENABLED}
       <Button

@@ -3369,7 +3369,9 @@
     "essence": "Die Essenz der Design-Zusammenarbeit",
     "figma": "Figma-Einführung",
     "join": "Nehmen Sie am Anruf teil",
-    "no": "An diesem Tag gibt es keinen Unterricht"
+    "no": "An diesem Tag gibt es keinen Unterricht",
+    "view_schedule": "Zeitplan anzeigen",
+    "pending_today": "Geplante Aktivitäten heute"
   },
   "components": {
     "settings": {

@@ -3369,7 +3369,9 @@
     "essence": "La esencia de la colaboración en el diseño.",
     "figma": "Introducción a Figma",
     "join": "Unirse a la llamada",
-    "no": "No hay lección en este día"
+    "no": "No hay lección en este día",
+    "view_schedule": "Ver horario",
+    "pending_today": "Actividades programadas hoy"
   },
   "components": {
     "settings": {

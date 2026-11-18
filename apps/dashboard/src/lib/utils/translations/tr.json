@@ -2148,7 +2148,9 @@
     "essence": "Tasarım işbirliğinin özü",
     "figma": "Figma Giriş",
     "join": "Çağrıya Katılın",
-    "no": "Bu gün ders yok"
+    "no": "Bu gün ders yok",
+    "view_schedule": "Programı görüntüle",
+    "pending_today": "Bugün planlanan aktiviteler"
   },
   "dashboard": {
     "morning_heading": "Günaydın",

@@ -3369,7 +3369,9 @@
     "essence": "Essensen af designsamarbejde",
     "figma": "Figma introduktion",
     "join": "Deltag i Call",
-    "no": "Ingen lektion denne dag"
+    "no": "Ingen lektion denne dag",
+    "view_schedule": "Vis tidsplan",
+    "pending_today": "Planlagte aktiviteter i dag"
   },
   "components": {
     "settings": {

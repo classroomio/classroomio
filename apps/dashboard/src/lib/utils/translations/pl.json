@@ -3369,7 +3369,9 @@
     "essence": "Istota współpracy projektowej",
     "figma": "Wprowadzenie Figmy",
     "join": "Dołącz do rozmowy",
-    "no": "W tym dniu nie ma lekcji"
+    "no": "W tym dniu nie ma lekcji",
+    "view_schedule": "Wyświetl harmonogram",
+    "pending_today": "Zaplanowane zajęcia na dzisiaj"
   },
   "components": {
     "settings": {

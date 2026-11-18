@@ -3369,7 +3369,9 @@
     "essence": "L’essence de la collaboration en matière de conception",
     "figma": "Présentation de Figma",
     "join": "Rejoindre l'appel",
-    "no": "Pas de cours ce jour"
+    "no": "Pas de cours ce jour",
+    "view_schedule": "Afficher l'emploi du temps",
+    "pending_today": "Activités prévues aujourd'hui"
   },
   "components": {
     "settings": {

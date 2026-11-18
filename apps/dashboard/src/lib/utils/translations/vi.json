@@ -3369,7 +3369,9 @@
     "essence": "Bản chất của sự hợp tác thiết kế",
     "figma": "Giới thiệu Figma",
     "join": "Tham gia cuộc gọi",
-    "no": "Không có bài học vào ngày này"
+    "no": "Không có bài học vào ngày này",
+    "view_schedule": "Xem lịch trình",
+    "pending_today": "Các hoạt động được lên lịch hôm nay"
   },
   "components": {
     "settings": {

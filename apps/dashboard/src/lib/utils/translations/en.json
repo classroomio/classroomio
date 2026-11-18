@@ -2135,6 +2135,8 @@
   },
   "schedule": {
     "title": "Your Schedule",
+    "view_schedule": "View Schedule",
+    "pending_today": "Scheduled activities today",
     "essence": "The essence of design collaboration",
     "figma": "Figma Introduction",
     "join": "Join Call",
