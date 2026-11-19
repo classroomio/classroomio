@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { parseCspDomains } from './csp';
 
@@ -20,5 +20,26 @@ describe('parseCspDomains', () => {
       'http://localhost:9000',
       'https://fonts.gstatic.com'
     ]);
+  });
+});
+
+describe('applyCspExtensions', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.resetModules();
+  });
+
+  it('allows the site preview origin as a frame source for the iframe canvas', async () => {
+    vi.stubEnv('PUBLIC_SITE_PREVIEW_URL', 'https://sites.example.com/some/path');
+    vi.resetModules();
+
+    const { applyCspExtensions } = await import('./csp');
+    const response = new Response('', {
+      headers: { 'content-security-policy': "default-src 'self'; frame-src 'self'" }
+    });
+
+    expect(applyCspExtensions(response).headers.get('content-security-policy')).toBe(
+      "default-src 'self'; frame-src 'self' https://sites.example.com"
+    );
   });
 });
