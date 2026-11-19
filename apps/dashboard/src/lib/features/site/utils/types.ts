@@ -23,6 +23,9 @@ export type GetSiteSuccess = Extract<InferResponseType<GetSiteRequest>, { succes
 export type SiteOverview = GetSiteSuccess['data'];
 export type SitePageSummary = SiteOverview['pages'][number];
 
+export type EnableSiteBuilderRequest = typeof classroomio.site.enable.$post;
+export type EnableSiteBuilderBody = NonNullable<InferRequestType<EnableSiteBuilderRequest>['json']>;
+
 export type UpdateSiteThemeRequest = typeof classroomio.site.theme.$put;
 export type UpdateSiteChromeRequest = typeof classroomio.site.chrome.$put;
 

@@ -21,6 +21,7 @@
   import { getPreviewOrgLandingLearnerAccount } from '$features/org/utils/org-landing-learner-account';
   import { snackbar } from '$features/ui/snackbar/store';
   import { isSiteBuilderEnabled } from '$features/site/utils/feature-flag';
+  import { siteApi } from '$features/site/api/site.svelte';
 
   import { Button } from '@cio/ui/base/button';
   import { Badge } from '@cio/ui/base/badge';
@@ -44,11 +45,19 @@
 
   let normalized = $state(createDefaultLandingPageSettings());
   let hasInitialized = $state(false);
-  let siteBuilderEnabled = $state(false);
+  let isSwitchingToSiteBuilder = $state(false);
 
-  $effect(() => {
-    siteBuilderEnabled = isSiteBuilderEnabled(page.url);
-  });
+  const siteBuilderEnabled = $derived(isSiteBuilderEnabled($currentOrg, page.url));
+
+  async function handleSwitchToSiteBuilder() {
+    isSwitchingToSiteBuilder = true;
+
+    const result = await siteApi.enable();
+
+    isSwitchingToSiteBuilder = false;
+
+    if (result) await goto(resolve(`${$currentOrgPath}/site`, {}));
+  }
 
   $effect(() => {
     if (hasInitialized || !$currentOrg.id) return;
@@ -229,25 +238,41 @@
 <div class="w-full space-y-10 px-2 pb-12">
   <StudentHomeNotice />
 
-  {#if siteBuilderEnabled}
-    <section
-      class="ui:border-border ui:bg-primary/5 flex flex-col gap-4 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between"
-    >
-      <div class="flex items-start gap-4">
-        <div class="ui:bg-primary/10 ui:text-primary flex size-10 shrink-0 items-center justify-center rounded-lg">
-          <GlobeIcon class="size-5" />
-        </div>
-        <div>
+  <section
+    class="ui:border-border ui:bg-primary/5 flex flex-col gap-4 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between"
+  >
+    <div class="flex items-start gap-4">
+      <div class="ui:bg-primary/10 ui:text-primary flex size-10 shrink-0 items-center justify-center rounded-lg">
+        <GlobeIcon class="size-5" />
+      </div>
+      <div>
+        {#if siteBuilderEnabled}
           <h2 class="text-base font-semibold">{$t('site.manage.landing_banner.title')}</h2>
           <p class="ui:text-muted-foreground text-sm">{$t('site.manage.landing_banner.description')}</p>
-        </div>
+        {:else}
+          <h2 class="text-base font-semibold">{$t('site.manage.switch_banner.title')}</h2>
+          <p class="ui:text-muted-foreground text-sm">{$t('site.manage.switch_banner.description')}</p>
+        {/if}
       </div>
+    </div>
+    {#if siteBuilderEnabled}
       <Button href={resolve(`${$currentOrgPath}/site`, {})} size="sm" class="shrink-0">
         {$t('site.manage.landing_banner.cta')}
         <ArrowRightIcon class="size-4" />
       </Button>
-    </section>
-  {/if}
+    {:else}
+      <Button
+        size="sm"
+        class="shrink-0"
+        onclick={handleSwitchToSiteBuilder}
+        loading={isSwitchingToSiteBuilder}
+        disabled={!$currentOrg.id || isSwitchingToSiteBuilder}
+      >
+        {$t('site.manage.switch_banner.cta')}
+        <ArrowRightIcon class="size-4" />
+      </Button>
+    {/if}
+  </section>
 
   <section>
     <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">

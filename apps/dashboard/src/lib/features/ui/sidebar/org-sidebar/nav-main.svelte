@@ -11,11 +11,7 @@
   import { orgNavCountsApi } from './org-nav-counts.svelte';
   import { isSiteBuilderEnabled } from '$features/site/utils/feature-flag';
 
-  let siteBuilderEnabled = $state(false);
-
-  $effect(() => {
-    siteBuilderEnabled = isSiteBuilderEnabled(page.url);
-  });
+  const siteBuilderEnabled = $derived(isSiteBuilderEnabled($currentOrg, page.url));
 
   const groups = $derived(
     getOrgNavigationGroups(

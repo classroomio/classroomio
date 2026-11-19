@@ -32,7 +32,7 @@
 
     if (!organizationId || loadKey === loadedKey) return;
 
-    if (!isSiteBuilderEnabled(page.url)) {
+    if (!isSiteBuilderEnabled($currentOrg, page.url)) {
       void goto(resolve(`${$currentOrgPath}/landingpage`, {}));
 
       return;

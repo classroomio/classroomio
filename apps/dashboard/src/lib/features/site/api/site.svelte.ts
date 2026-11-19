@@ -1,8 +1,12 @@
+import { get } from 'svelte/store';
 import { BaseApiWithErrors, classroomio } from '$lib/utils/services/api';
 import { snackbar } from '$features/ui/snackbar/store';
+import { currentOrg, orgs } from '$lib/utils/store/org';
+import { buildSiteConversionCopy } from '../utils/conversion-copy';
 import type { TReplaceSiteRedirects, TSiteChrome, TSiteTheme } from '@cio/utils/validation/site';
 import type {
   CreateSitePreviewTokenRequest,
+  EnableSiteBuilderRequest,
   GetSiteChecksRequest,
   GetSiteRequest,
   ListSiteRedirectsRequest,
@@ -34,6 +38,25 @@ class SiteApi extends BaseApiWithErrors {
       logContext: 'loading site',
       onSuccess: (response) => {
         this.overview = response.data;
+      },
+      onError: (error) => snackbar.error(error.message)
+    });
+  }
+
+  async enable() {
+    const organizationId = get(currentOrg).id;
+
+    return this.execute<EnableSiteBuilderRequest>({
+      requestFn: () => classroomio.site.enable.$post({ json: { copy: buildSiteConversionCopy() } }),
+      logContext: 'enabling site builder',
+      onSuccess: () => {
+        const withSiteBuilder = <TOrg extends { settings?: object | null }>(org: TOrg): TOrg => ({
+          ...org,
+          settings: { ...org.settings, siteBuilder: { enabled: true } }
+        });
+
+        currentOrg.update(withSiteBuilder);
+        orgs.update((allOrgs) => allOrgs.map((org) => (org.id === organizationId ? withSiteBuilder(org) : org)));
       },
       onError: (error) => snackbar.error(error.message)
     });

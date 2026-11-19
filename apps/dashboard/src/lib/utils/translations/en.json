@@ -8041,6 +8041,11 @@
       "delete": {
         "title": "Delete page",
         "description": "\"{title}\" will be removed from your site. This can't be undone."
+      },
+      "switch_banner": {
+        "title": "Switch to the new Site Builder",
+        "description": "We'll turn your current landing page into an editable site. Your landing page stays live until you publish, and after that it's managed from the Site Builder.",
+        "cta": "Switch to Site Builder"
       }
     },
     "redirects": {
@@ -8656,6 +8661,13 @@
           "country": "Country"
         }
       }
+    },
+    "migration": {
+      "course_page_title": "Course",
+      "not_found_page_title": "Page not found",
+      "not_found_title": "Page not found",
+      "not_found_text": "The page you're looking for doesn't exist or has moved.",
+      "not_found_button": "Back to home"
     }
   }
 }

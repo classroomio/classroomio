@@ -28,6 +28,7 @@
     SettingsIcon
   } from '@cio/ui/custom/moving-icons';
   import { t } from '$lib/utils/functions/translations';
+  import { isSiteBuilderEnabled } from '$features/site/utils/feature-flag';
   import { user, profile } from '$lib/utils/store/user';
   import { getPreviewOrgLandingAuthAction } from '$features/org/utils/org-landing-auth-action';
   import { getPreviewOrgLandingLearnerAccount } from '$features/org/utils/org-landing-learner-account';
@@ -95,6 +96,12 @@
   );
 
   const ThemeComponent = $derived(landingPageThemeComponents[previewTheme] ?? landingPageThemeComponents.minimal);
+
+  $effect(() => {
+    if (!isSiteBuilderEnabled($currentOrg, page.url)) return;
+
+    goto(resolve(`${$currentOrgPath}/site/edit`, {}), { replaceState: true });
+  });
 
   $effect(() => {
     if (!previewSiteName) return;
