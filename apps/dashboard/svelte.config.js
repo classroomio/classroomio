@@ -13,6 +13,19 @@ const isProduction = process.env.NODE_ENV === 'production';
 const devConnectSrc = !isProduction ? ['ws:', 'wss:'] : [];
 const csp = getCspDomains(isSelfHosted, process.env.PUBLIC_SERVER_URL);
 
+/** Origin of apps/sites, which the site builder editor embeds as its preview iframe. */
+function getSitePreviewFrameSrc(previewUrl) {
+  if (!previewUrl) return [];
+
+  try {
+    return [new URL(previewUrl).origin];
+  } catch {
+    return [];
+  }
+}
+
+const sitePreviewFrameSrc = getSitePreviewFrameSrc(process.env.PUBLIC_SITE_PREVIEW_URL);
+
 /** @type {import('@sveltejs/kit').Config} */
 const config = {
   preprocess: [vitePreprocess({})],
@@ -52,7 +65,7 @@ const config = {
           'http://localhost:9000',
           ...(csp.apiOrigin ? [csp.apiOrigin] : [])
         ],
-        'frame-src': ['self', ...csp.frameSrc],
+        'frame-src': ['self', ...csp.frameSrc, ...sitePreviewFrameSrc],
         'connect-src': [
           'self',
           'blob:',
@@ -85,7 +98,7 @@ const config = {
           'http://localhost:9000',
           ...(csp.apiOrigin ? [csp.apiOrigin] : [])
         ],
-        'frame-src': ['self', ...csp.frameSrc],
+        'frame-src': ['self', ...csp.frameSrc, ...sitePreviewFrameSrc],
         'connect-src': [
           'self',
           'blob:',
