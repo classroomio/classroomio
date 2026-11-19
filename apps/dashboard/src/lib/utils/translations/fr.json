@@ -7317,6 +7317,10 @@
       "media": {
         "read": "Téléverser des médias",
         "write": "Téléverser des médias"
+      },
+      "site": {
+        "read": "Voir les pages et le thème du site",
+        "write": "Modifier les pages et le thème du site sans les publier"
       }
     },
     "connect": {

@@ -6599,6 +6599,10 @@
       "media": {
         "read": "Medya yükle",
         "write": "Medya yükle"
+      },
+      "site": {
+        "read": "Sitenin sayfalarını ve temasını görüntüleme",
+        "write": "Sitenin sayfalarını ve temasını yayınlanmamış değişiklikler olarak düzenleme"
       }
     },
     "connect": {

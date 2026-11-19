@@ -7317,6 +7317,10 @@
       "media": {
         "read": "Przesyłać multimedia",
         "write": "Przesyłać multimedia"
+      },
+      "site": {
+        "read": "Wyświetlanie stron i motywu witryny",
+        "write": "Edytowanie stron i motywu witryny jako niepublikowanych zmian"
       }
     },
     "connect": {

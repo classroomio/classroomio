@@ -14,7 +14,8 @@ const SCOPE_GROUP_PREFIXES: Array<[string, OAuthScopeGroupKey]> = [
   ['team:', 'team'],
   ['organization:', 'organization'],
   ['analytics:', 'analytics'],
-  ['media:', 'media']
+  ['media:', 'media'],
+  ['site:', 'site']
 ];
 
 const WRITE_SCOPE_SUFFIXES = [':write', ':create', ':update', ':publish'];

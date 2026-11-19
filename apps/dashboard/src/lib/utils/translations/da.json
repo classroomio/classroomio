@@ -7317,6 +7317,10 @@
       "media": {
         "read": "Uploade medier",
         "write": "Uploade medier"
+      },
+      "site": {
+        "read": "Se webstedets sider og tema",
+        "write": "Rediger webstedets sider og tema som ikke-publicerede ændringer"
       }
     },
     "connect": {

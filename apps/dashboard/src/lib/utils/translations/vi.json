@@ -7317,6 +7317,10 @@
       "media": {
         "read": "Tải lên phương tiện",
         "write": "Tải lên phương tiện"
+      },
+      "site": {
+        "read": "Xem các trang và giao diện của trang web",
+        "write": "Chỉnh sửa các trang và giao diện của trang web dưới dạng thay đổi chưa xuất bản"
       }
     },
     "connect": {

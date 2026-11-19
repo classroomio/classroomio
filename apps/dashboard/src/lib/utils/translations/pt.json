@@ -7317,6 +7317,10 @@
       "media": {
         "read": "Enviar mídia",
         "write": "Enviar mídia"
+      },
+      "site": {
+        "read": "Ver as páginas e o tema do site",
+        "write": "Editar as páginas e o tema do site como alterações não publicadas"
       }
     },
     "connect": {

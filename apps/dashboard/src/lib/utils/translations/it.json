@@ -7287,6 +7287,10 @@
       "media": {
         "read": "Caricare contenuti multimediali",
         "write": "Caricare contenuti multimediali"
+      },
+      "site": {
+        "read": "Visualizzare le pagine e il tema del sito",
+        "write": "Modificare le pagine e il tema del sito come modifiche non pubblicate"
       }
     },
     "connect": {

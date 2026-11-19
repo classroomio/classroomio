@@ -7317,6 +7317,10 @@
       "media": {
         "read": "Medien hochladen",
         "write": "Medien hochladen"
+      },
+      "site": {
+        "read": "Seiten und Design der Website ansehen",
+        "write": "Seiten und Design der Website als unveröffentlichte Änderungen bearbeiten"
       }
     },
     "connect": {

@@ -7303,6 +7303,10 @@
       "media": {
         "read": "Upload media",
         "write": "Upload media"
+      },
+      "site": {
+        "read": "View site pages and the site theme",
+        "write": "Edit site pages and the theme as unpublished changes"
       }
     },
     "connect": {

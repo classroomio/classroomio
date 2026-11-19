@@ -40,7 +40,8 @@ export type OAuthScopeGroupKey =
   | 'team'
   | 'organization'
   | 'analytics'
-  | 'media';
+  | 'media'
+  | 'site';
 
 export type OAuthScopeSummary = {
   group: OAuthScopeGroupKey;
