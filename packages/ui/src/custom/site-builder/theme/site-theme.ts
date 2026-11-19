@@ -4,6 +4,7 @@ import {
   SITE_THEME_MONO_FONT_TOKENS,
   SITE_THEME_RADIUS_TOKENS,
   SITE_THEME_SPACING_TOKENS,
+  SITE_TEXT_FONT_FAMILIES,
   SITE_THEME_TEXT_FONT_TOKENS,
   ZSiteThemeOverrides,
   type TSiteTheme,
@@ -42,6 +43,16 @@ const SPACING_CSS: Record<string, string> = {
   compact: '4rem',
   comfortable: '6rem',
   spacious: '8rem'
+};
+
+const GOOGLE_FONTS_STYLESHEET = 'https://fonts.googleapis.com/css2';
+const LOADABLE_FONT_FAMILIES: ReadonlySet<string> = new Set([...SITE_TEXT_FONT_FAMILIES, ...SITE_MONO_FONT_FAMILIES]);
+const FONT_TOKENS = [...SITE_THEME_TEXT_FONT_TOKENS, ...SITE_THEME_MONO_FONT_TOKENS];
+const SANS_AXES = 'wght@400;500;600;700';
+const SERIF_AXES = 'ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600;1,700';
+const FONT_AXES_OVERRIDES: Record<string, string> = {
+  'DM Serif Display': '',
+  'Space Mono': 'wght@400;700'
 };
 
 const includesToken = (tokens: readonly string[], token: string) => tokens.includes(token);
@@ -110,4 +121,31 @@ export function siteThemeStyle(theme: TSiteTheme): string {
   return Object.entries(resolveSiteThemeVars(theme))
     .map(([name, value]) => name + ': ' + value)
     .join('; ');
+}
+
+/**
+ * Google Fonts stylesheet for the curated families the theme resolves to (heading, body and mono), or null when it
+ * resolves to none, e.g. a preset that keeps the system font. Serif families also load their italics because the
+ * heading accent renders in italic.
+ */
+export function siteThemeFontsHref(theme: TSiteTheme): string | null {
+  const vars = resolveSiteThemeVars(theme) as Record<string, string | undefined>;
+  const families = new Set<string>();
+
+  for (const token of FONT_TOKENS) {
+    const family = /^\s*["']([^"']+)["']/.exec(vars[token] ?? '')?.[1];
+
+    if (family && LOADABLE_FONT_FAMILIES.has(family)) families.add(family);
+  }
+
+  if (families.size === 0) return null;
+
+  const params = [...families].map((family) => {
+    const axes = FONT_AXES_OVERRIDES[family] ?? (SERIF_FONTS.includes(family) ? SERIF_AXES : SANS_AXES);
+    const name = family.replaceAll(' ', '+');
+
+    return 'family=' + (axes ? name + ':' + axes : name);
+  });
+
+  return GOOGLE_FONTS_STYLESHEET + '?' + params.join('&') + '&display=swap';
 }

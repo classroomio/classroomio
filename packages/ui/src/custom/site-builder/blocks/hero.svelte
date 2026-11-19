@@ -66,8 +66,8 @@
   <div class="ui:grid ui:items-center ui:gap-10 ui:@[900px]:grid-cols-2">
     {@render copy()}
     {#if props.image?.url}
-      <div class={t.media}>
-        <img src={props.image.url} alt={props.image.alt ?? ''} class="ui:block ui:h-full ui:w-full ui:object-cover" />
+      <div class={cn(t.media, 'ui:aspect-[4/3] ui:max-h-[32rem] ui:w-full')}>
+        <img src={props.image.url} alt={props.image.alt ?? ''} class="ui:block ui:size-full ui:object-cover" />
       </div>
     {/if}
   </div>

@@ -54,6 +54,16 @@ published site is a `404` without that header, rendered with the site's own not-
 - `/sitemap.xml` and `/robots.txt` are generated per host from the published pages.
 - Forms post to `/proxy/org-site/forms/:pageId/:blockId` on the same host, which the router sends to the API.
 
+## Fonts and cookie consent
+
+- **Fonts.** The theme scope emits a Google Fonts stylesheet (with preconnects) for the curated heading, body and mono
+  families the theme resolves to, so a custom theme's fonts load instead of falling back to the system serif or sans. The
+  app's CSP always allows `fonts.googleapis.com` and `fonts.gstatic.com` for this. Hotlinking Google Fonts is a privacy
+  trade-off for UK and EU academies; self-hosting the curated list is the open alternative in the PRD.
+- **Cookie banner.** It never renders on the server. The page HTML stays identical for every visitor, so the CDN can cache
+  it. The banner mounts in the browser, reads the `cio_site_consent` cookie, and stays hidden for visitors who already
+  chose. Accept and reject set that cookie for a year; customise does not.
+
 ## HTML blocks
 
 An HTML block holds author-written markup and scripts, so it is never inlined into the page. The page renders an

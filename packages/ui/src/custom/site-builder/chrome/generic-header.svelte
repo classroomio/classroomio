@@ -15,6 +15,41 @@
 
   const ctx = getSiteRenderContext();
 
+  const COLLAPSE_WIDTHS = {
+    768: {
+      nav: 'ui:hidden ui:@[768px]:block',
+      inline: 'ui:hidden ui:@[768px]:inline-flex',
+      burger: 'ui:@[768px]:hidden'
+    },
+    1024: {
+      nav: 'ui:hidden ui:@[1024px]:block',
+      inline: 'ui:hidden ui:@[1024px]:inline-flex',
+      burger: 'ui:@[1024px]:hidden'
+    },
+    1180: {
+      nav: 'ui:hidden ui:@[1180px]:block',
+      inline: 'ui:hidden ui:@[1180px]:inline-flex',
+      burger: 'ui:@[1180px]:hidden'
+    },
+    1280: {
+      nav: 'ui:hidden ui:@[1280px]:block',
+      inline: 'ui:hidden ui:@[1280px]:inline-flex',
+      burger: 'ui:@[1280px]:hidden'
+    },
+    1440: {
+      nav: 'ui:hidden ui:@[1440px]:block',
+      inline: 'ui:hidden ui:@[1440px]:inline-flex',
+      burger: 'ui:@[1440px]:hidden'
+    },
+    never: { nav: 'ui:hidden', inline: 'ui:hidden', burger: '' }
+  } as const;
+
+  const CHARACTER_WIDTH = 7.5;
+  const CTA_CHARACTER_WIDTH = 6.9;
+  const AUTH_WIDTH = 150;
+  const LAYOUT_WIDTH = 96;
+  const SAFETY_FACTOR = 1.04;
+
   let openId = $state<string | null>(null);
   let mobileOpen = $state(false);
   let rootElement = $state<HTMLElement | null>(null);
@@ -27,6 +62,25 @@
       : undefined
   );
   const overlay = $derived(header.transparentOverHero && !ctx.editing);
+
+  /**
+   * The header collapses to the mobile drawer below the narrowest container width that fits the whole desktop row,
+   * estimated from the label lengths, so a long menu never wraps and a short one keeps its inline links on tablets.
+   */
+  const collapse = $derived.by(() => {
+    const logoWidth = (logoText?.length ?? 0) * 9 + (logoImage ? 38 : 0);
+    const navWidth = header.items.reduce(
+      (total, item) => total + item.label.length * CHARACTER_WIDTH + 24 + (item.kind === 'link' ? 0 : 18),
+      0
+    );
+    const secondaryWidth = header.secondaryLink ? header.secondaryLink.label.length * CHARACTER_WIDTH + 12 : 0;
+    const ctaWidth = header.cta ? header.cta.label.length * CTA_CHARACTER_WIDTH + 40 : 0;
+    const authWidth = authSlot ? AUTH_WIDTH : 0;
+    const required = (logoWidth + navWidth + secondaryWidth + ctaWidth + authWidth + LAYOUT_WIDTH) * SAFETY_FACTOR;
+    const width = ([768, 1024, 1180, 1280, 1440] as const).find((candidate) => candidate >= required);
+
+    return COLLAPSE_WIDTHS[width ?? 'never'];
+  });
 
   function closeAll() {
     openId = null;
@@ -75,7 +129,7 @@
   bind:this={rootElement}
   onfocusout={handleFocusout}
   class={cn(
-    'ui:z-50 ui:w-full ui:border-b ui:border-[var(--landing-border)]',
+    'ui:@container ui:z-50 ui:w-full ui:border-b ui:border-[var(--landing-border)]',
     overlay
       ? 'ui:absolute ui:inset-x-0 ui:top-0 ui:bg-transparent ui:border-transparent'
       : header.sticky
@@ -84,29 +138,29 @@
   )}
 >
   <div
-    class="ui:mx-auto ui:flex ui:h-16 ui:max-w-[1200px] ui:items-center ui:justify-between ui:gap-6 ui:px-5 ui:md:px-8"
+    class="ui:mx-auto ui:flex ui:h-16 ui:max-w-[1440px] ui:items-center ui:justify-between ui:gap-6 ui:px-5 ui:@[768px]:px-6"
   >
-    <a href="/" class="ui:flex ui:min-w-0 ui:items-center ui:gap-2.5 ui:text-[var(--landing-fg)] ui:no-underline">
+    <a href="/" class="ui:flex ui:shrink-0 ui:items-center ui:gap-2.5 ui:text-[var(--landing-fg)] ui:no-underline">
       {#if logoImage}
-        <img src={logoImage} alt={header.logo.image?.alt || logoText} class="ui:h-7 ui:w-auto" />
+        <img src={logoImage} alt={header.logo.image?.alt || logoText} class="ui:h-7 ui:w-auto ui:shrink-0" />
       {/if}
       {#if logoText && (!logoImage || header.logo.text)}
-        <span class="ui:truncate ui:text-base ui:font-semibold">{logoText}</span>
+        <span class="ui:whitespace-nowrap ui:text-base ui:font-semibold">{logoText}</span>
       {/if}
     </a>
 
-    <nav aria-label={ctx.label('mainNavigation')} class="ui:hidden ui:md:block">
+    <nav aria-label={ctx.label('mainNavigation')} class={cn('ui:min-w-0 ui:flex-1', collapse.nav)}>
       <ul class="ui:m-0 ui:flex ui:list-none ui:items-center ui:gap-1 ui:p-0">
         {#each header.items as item (item.id)}
           <li
-            class="ui:relative"
+            class="ui:relative ui:shrink-0"
             onmouseenter={() => item.kind !== 'link' && (openId = item.id)}
             onmouseleave={() => openId === item.id && (openId = null)}
           >
             {#if item.kind === 'link'}
               <a
                 href={ctx.href(item.link)}
-                class="ui:inline-flex ui:rounded-md ui:px-3 ui:py-2 ui:text-sm ui:text-[var(--landing-fg-muted)] ui:no-underline ui:transition-colors ui:hover:text-[var(--landing-fg)]"
+                class="ui:inline-flex ui:whitespace-nowrap ui:rounded-md ui:px-3 ui:py-2 ui:text-sm ui:text-[var(--landing-fg-muted)] ui:no-underline ui:transition-colors ui:hover:text-[var(--landing-fg)]"
               >
                 {item.label}
               </a>
@@ -117,7 +171,7 @@
                 aria-controls={'site-nav-' + item.id}
                 onclick={() => toggle(item.id)}
                 onkeydown={(event) => handleTriggerKeydown(event, item.id)}
-                class="ui:inline-flex ui:cursor-pointer ui:items-center ui:gap-1 ui:rounded-md ui:px-3 ui:py-2 ui:text-sm ui:text-[var(--landing-fg-muted)] ui:transition-colors ui:hover:text-[var(--landing-fg)]"
+                class="ui:inline-flex ui:cursor-pointer ui:items-center ui:gap-1 ui:whitespace-nowrap ui:rounded-md ui:px-3 ui:py-2 ui:text-sm ui:text-[var(--landing-fg-muted)] ui:transition-colors ui:hover:text-[var(--landing-fg)]"
               >
                 {item.label}
                 <SiteIcon
@@ -228,11 +282,14 @@
       </ul>
     </nav>
 
-    <div class="ui:flex ui:items-center ui:gap-3">
+    <div class="ui:flex ui:shrink-0 ui:items-center ui:gap-3">
       {#if header.secondaryLink}
         <a
           href={ctx.href(header.secondaryLink.link)}
-          class="ui:hidden ui:text-sm ui:text-[var(--landing-fg-muted)] ui:no-underline ui:hover:text-[var(--landing-fg)] ui:lg:inline"
+          class={cn(
+            'ui:whitespace-nowrap ui:text-sm ui:text-[var(--landing-fg-muted)] ui:no-underline ui:hover:text-[var(--landing-fg)]',
+            collapse.inline
+          )}
         >
           {header.secondaryLink.label}
         </a>
@@ -241,11 +298,14 @@
         {@render authSlot()}
       {/if}
       {#if ctaButton}
-        <span class="ui:hidden ui:md:inline-flex"><SiteButton button={ctaButton} size="md" /></span>
+        <span class={cn('ui:whitespace-nowrap', collapse.inline)}><SiteButton button={ctaButton} size="md" /></span>
       {/if}
       <button
         type="button"
-        class="ui:inline-flex ui:size-9 ui:cursor-pointer ui:items-center ui:justify-center ui:rounded-md ui:border ui:border-[var(--landing-border)] ui:text-[var(--landing-fg)] ui:md:hidden"
+        class={cn(
+          'ui:inline-flex ui:size-9 ui:cursor-pointer ui:items-center ui:justify-center ui:rounded-md ui:border ui:border-[var(--landing-border)] ui:text-[var(--landing-fg)]',
+          collapse.burger
+        )}
         aria-expanded={mobileOpen}
         aria-controls="site-mobile-nav"
         aria-label={mobileOpen ? ctx.label('closeMenu') : ctx.label('openMenu')}
@@ -260,7 +320,10 @@
     <nav
       id="site-mobile-nav"
       aria-label={ctx.label('mainNavigation')}
-      class="ui:max-h-[calc(100dvh-4rem)] ui:overflow-y-auto ui:border-t ui:border-[var(--landing-border)] ui:bg-[var(--landing-bg)] ui:px-5 ui:py-4 ui:md:hidden"
+      class={cn(
+        'ui:max-h-[calc(100dvh-4rem)] ui:overflow-y-auto ui:border-t ui:border-[var(--landing-border)] ui:bg-[var(--landing-bg)] ui:px-5 ui:py-4',
+        collapse.burger
+      )}
     >
       <ul class="ui:m-0 ui:flex ui:list-none ui:flex-col ui:gap-1 ui:p-0">
         {#each header.items as item (item.id)}

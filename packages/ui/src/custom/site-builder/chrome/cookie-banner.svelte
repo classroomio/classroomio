@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
   import type { TSiteChrome } from '@cio/utils/validation/site';
   import LandingButton from '../../org-landing-page/landing-button.svelte';
   import { getSiteRenderContext } from '../context';
@@ -12,17 +13,35 @@
 
   const ctx = getSiteRenderContext();
 
+  const CONSENT_COOKIE = 'cio_site_consent';
+  const CONSENT_MAX_AGE_SECONDS = 60 * 60 * 24 * 365;
+
+  let mounted = $state(false);
   let decided = $state(false);
+
+  onMount(() => {
+    decided = !ctx.editing && document.cookie.split('; ').some((entry) => entry.startsWith(CONSENT_COOKIE + '='));
+    mounted = true;
+  });
 
   const privacyHref = $derived(ctx.href(banner.privacyLink));
 
   function choose(choice: 'accept' | 'reject' | 'customise') {
     onConsent?.(choice);
-    if (choice !== 'customise') decided = true;
+
+    if (choice === 'customise') return;
+
+    decided = true;
+
+    if (ctx.editing) return;
+
+    const secure = location.protocol === 'https:' ? '; Secure' : '';
+    document.cookie =
+      CONSENT_COOKIE + '=' + choice + '; Path=/; Max-Age=' + CONSENT_MAX_AGE_SECONDS + '; SameSite=Lax' + secure;
   }
 </script>
 
-{#if banner.enabled && !decided}
+{#if banner.enabled && mounted && !decided}
   <div
     role="dialog"
     aria-label={banner.title || ctx.label('cookieTitle')}

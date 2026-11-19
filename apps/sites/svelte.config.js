@@ -9,6 +9,8 @@ const isSelfHosted = process.env.PUBLIC_IS_SELFHOSTED === 'true';
 const isProduction = process.env.NODE_ENV === 'production';
 const devConnectSrc = !isProduction ? ['ws:', 'wss:'] : [];
 const csp = getCspDomains(isSelfHosted, process.env.PUBLIC_SERVER_URL);
+const themeFontStyleSrc = 'https://fonts.googleapis.com';
+const themeFontSrc = 'https://fonts.gstatic.com';
 
 /** @type {import('@sveltejs/kit').Config} */
 const config = {
@@ -27,9 +29,9 @@ const config = {
       directives: {
         'default-src': ['self'],
         'script-src': ['self', ...csp.scriptSrc],
-        'style-src': ['self', 'unsafe-inline', ...csp.styleSrc],
-        'style-src-elem': ['self', 'unsafe-inline', ...csp.styleSrc],
-        'font-src': ['self', 'data:', ...csp.fontSrc],
+        'style-src': ['self', 'unsafe-inline', themeFontStyleSrc, ...csp.styleSrc],
+        'style-src-elem': ['self', 'unsafe-inline', themeFontStyleSrc, ...csp.styleSrc],
+        'font-src': ['self', 'data:', themeFontSrc, ...csp.fontSrc],
         'img-src': ['self', 'data:', 'blob:', ...csp.mediaSrc, 'http://localhost:9000'],
         'media-src': ['self', 'data:', 'blob:', ...csp.mediaSrc, 'http://localhost:9000'],
         'frame-src': ['self', ...csp.frameSrc],
