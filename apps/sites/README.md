@@ -46,12 +46,12 @@ published site is a `404` without that header, rendered with the site's own not-
 
 - Resolves the org from the host (`src/lib/server/org-host.ts`), then the page from the path (`site-request.ts`).
 - Follows the site's redirect rules (301 or 302) before rendering.
-- Renders the NOT_FOUND page with a 404 status for unknown paths.
+- Renders a published post when an unknown path is exactly one segment below the site's posts page (`chrome.posts.homePath`, `blog` by default), with Article and breadcrumb JSON-LD. Posts are not part of the published snapshot: edits go live without a site publish (after a short cache), and a scheduled post appears when its time passes. Any other unknown path gets the NOT_FOUND page with a 404 status.
 - Pages marked `learners` render for enrolled learners only; others see the not-found response. The signed-in header state
   is resolved in the browser from `/proxy/api/auth/get-session`, so cached HTML is identical for every visitor.
 - Public pages send `public, s-maxage=60, stale-while-revalidate=600`. Anything that depends on the visitor, previews and
   fallback responses send `private, no-store`.
-- `/sitemap.xml` and `/robots.txt` are generated per host from the published pages.
+- `/sitemap.xml` and `/robots.txt` are generated per host from the published pages and posts.
 - Forms post to `/proxy/org-site/forms/:pageId/:blockId` on the same host, which the router sends to the API.
 
 ## Fonts and cookie consent
@@ -77,7 +77,7 @@ embed endpoint, so this app serves it from the page document it already fetched.
 
 The editor canvas iframes `/_site-preview/:pageId?token=…`. The preview is the only route that can be framed
 (`frame-ancestors` lists `SITES_PREVIEW_ORIGINS`) and the only one that loads the `postMessage` bridge. It is
-`noindex`, `no-referrer` and `no-store`. The message contract and trust rules are in
+`noindex`, `no-referrer` and `no-store`. A post draft previews at `/_site-preview/post/:postId?token=…`, without the bridge. The message contract and trust rules are in
 [`packages/utils/src/validation/site/PREVIEW_BRIDGE.md`](../../packages/utils/src/validation/site/PREVIEW_BRIDGE.md).
 
 ## Checks
