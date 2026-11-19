@@ -1,0 +1,329 @@
+<script lang="ts">
+  import type { Snippet } from 'svelte';
+  import type { TSiteHeader } from '@cio/utils/validation/site';
+  import { cn } from '../../../tools';
+  import { getSiteRenderContext } from '../context';
+  import SiteButton from '../primitives/site-button.svelte';
+  import SiteIcon from '../primitives/site-icon.svelte';
+
+  interface Props {
+    header: TSiteHeader;
+    authSlot?: Snippet;
+  }
+
+  let { header, authSlot }: Props = $props();
+
+  const ctx = getSiteRenderContext();
+
+  let openId = $state<string | null>(null);
+  let mobileOpen = $state(false);
+  let rootElement = $state<HTMLElement | null>(null);
+
+  const logoText = $derived(header.logo.text?.trim() || ctx.orgName);
+  const logoImage = $derived(header.logo.image?.url ?? ctx.logoUrl);
+  const ctaButton = $derived(
+    header.cta
+      ? { id: 'header-cta', label: header.cta.label, link: header.cta.link, variant: header.cta.variant }
+      : undefined
+  );
+  const overlay = $derived(header.transparentOverHero && !ctx.editing);
+
+  function closeAll() {
+    openId = null;
+    mobileOpen = false;
+  }
+
+  function toggle(id: string) {
+    openId = openId === id ? null : id;
+  }
+
+  function handleKeydown(event: KeyboardEvent) {
+    if (event.key !== 'Escape') return;
+
+    const hadOpen = openId !== null || mobileOpen;
+    const trigger = rootElement?.querySelector<HTMLElement>('[aria-expanded="true"]');
+    closeAll();
+    if (hadOpen) trigger?.focus();
+  }
+
+  function handleTriggerKeydown(event: KeyboardEvent, id: string) {
+    if (event.key !== 'ArrowDown') return;
+
+    event.preventDefault();
+    openId = id;
+    const panel = (event.currentTarget as HTMLElement).parentElement?.querySelector<HTMLElement>('[data-panel] a');
+    queueMicrotask(() => panel?.focus());
+  }
+
+  function handleFocusout(event: FocusEvent) {
+    const next = event.relatedTarget as Node | null;
+    if (next && rootElement?.contains(next)) return;
+
+    closeAll();
+  }
+
+  function handleWindowClick(event: MouseEvent) {
+    if (rootElement?.contains(event.target as Node)) return;
+
+    closeAll();
+  }
+</script>
+
+<svelte:window onclick={handleWindowClick} onkeydown={handleKeydown} />
+
+<header
+  bind:this={rootElement}
+  onfocusout={handleFocusout}
+  class={cn(
+    'ui:z-50 ui:w-full ui:border-b ui:border-[var(--landing-border)]',
+    overlay
+      ? 'ui:absolute ui:inset-x-0 ui:top-0 ui:bg-transparent ui:border-transparent'
+      : header.sticky
+        ? 'ui:sticky ui:top-0 ui:bg-[var(--landing-bg)]/90 ui:backdrop-blur'
+        : 'ui:relative ui:bg-[var(--landing-bg)]'
+  )}
+>
+  <div
+    class="ui:mx-auto ui:flex ui:h-16 ui:max-w-[1200px] ui:items-center ui:justify-between ui:gap-6 ui:px-5 ui:md:px-8"
+  >
+    <a href="/" class="ui:flex ui:min-w-0 ui:items-center ui:gap-2.5 ui:text-[var(--landing-fg)] ui:no-underline">
+      {#if logoImage}
+        <img src={logoImage} alt={header.logo.image?.alt || logoText} class="ui:h-7 ui:w-auto" />
+      {/if}
+      {#if logoText && (!logoImage || header.logo.text)}
+        <span class="ui:truncate ui:text-base ui:font-semibold">{logoText}</span>
+      {/if}
+    </a>
+
+    <nav aria-label={ctx.label('mainNavigation')} class="ui:hidden ui:md:block">
+      <ul class="ui:m-0 ui:flex ui:list-none ui:items-center ui:gap-1 ui:p-0">
+        {#each header.items as item (item.id)}
+          <li
+            class="ui:relative"
+            onmouseenter={() => item.kind !== 'link' && (openId = item.id)}
+            onmouseleave={() => openId === item.id && (openId = null)}
+          >
+            {#if item.kind === 'link'}
+              <a
+                href={ctx.href(item.link)}
+                class="ui:inline-flex ui:rounded-md ui:px-3 ui:py-2 ui:text-sm ui:text-[var(--landing-fg-muted)] ui:no-underline ui:transition-colors ui:hover:text-[var(--landing-fg)]"
+              >
+                {item.label}
+              </a>
+            {:else}
+              <button
+                type="button"
+                aria-expanded={openId === item.id}
+                aria-controls={'site-nav-' + item.id}
+                onclick={() => toggle(item.id)}
+                onkeydown={(event) => handleTriggerKeydown(event, item.id)}
+                class="ui:inline-flex ui:cursor-pointer ui:items-center ui:gap-1 ui:rounded-md ui:px-3 ui:py-2 ui:text-sm ui:text-[var(--landing-fg-muted)] ui:transition-colors ui:hover:text-[var(--landing-fg)]"
+              >
+                {item.label}
+                <SiteIcon
+                  name="chevron-down"
+                  class={cn('ui:size-3.5 ui:transition-transform', openId === item.id && 'ui:rotate-180')}
+                />
+              </button>
+
+              {#if openId === item.id}
+                {#if item.kind === 'dropdown'}
+                  <ul
+                    id={'site-nav-' + item.id}
+                    data-panel
+                    class="ui:absolute ui:left-0 ui:top-full ui:z-50 ui:m-0 ui:min-w-72 ui:list-none ui:border ui:border-[var(--landing-border)] ui:bg-[var(--landing-card)] ui:p-2 ui:shadow-lg ui:rounded-[var(--landing-radius-card)]"
+                  >
+                    {#each item.children as child (child.id)}
+                      <li>
+                        <a
+                          href={ctx.href(child.link)}
+                          class="ui:block ui:rounded-md ui:px-3 ui:py-2.5 ui:text-[var(--landing-fg)] ui:no-underline ui:hover:bg-[var(--landing-bg-section)]"
+                        >
+                          <span class="ui:block ui:text-sm ui:font-medium">{child.label}</span>
+                          {#if child.description}
+                            <span class="ui:mt-0.5 ui:block ui:text-xs ui:text-[var(--landing-fg-muted)]"
+                              >{child.description}</span
+                            >
+                          {/if}
+                        </a>
+                      </li>
+                    {/each}
+                  </ul>
+                {:else}
+                  <div
+                    id={'site-nav-' + item.id}
+                    data-panel
+                    class="ui:fixed ui:inset-x-0 ui:top-16 ui:z-50 ui:border-y ui:border-[var(--landing-border)] ui:bg-[var(--landing-card)] ui:shadow-lg"
+                  >
+                    <div
+                      class="ui:mx-auto ui:grid ui:max-w-[1200px] ui:gap-8 ui:px-8 ui:py-8 ui:grid-cols-[repeat(auto-fit,minmax(200px,1fr))]"
+                    >
+                      {#each item.columns as column (column.id)}
+                        <div class="ui:min-w-0">
+                          <p
+                            class="ui:m-0 ui:mb-3 ui:text-xs ui:font-semibold ui:text-[var(--landing-fg-faint)] ui:[letter-spacing:var(--landing-eyebrow-tracking)] ui:[text-transform:var(--landing-eyebrow-case)]"
+                          >
+                            {#if column.link}
+                              <a href={ctx.href(column.link)} class="ui:text-inherit ui:no-underline ui:hover:underline"
+                                >{column.heading}</a
+                              >
+                            {:else}
+                              {column.heading}
+                            {/if}
+                          </p>
+                          <ul class="ui:m-0 ui:flex ui:list-none ui:flex-col ui:gap-1 ui:p-0">
+                            {#each column.items as entry (entry.id)}
+                              <li>
+                                <a
+                                  href={ctx.href(entry.link)}
+                                  class="ui:block ui:rounded-md ui:px-2 ui:py-2 ui:text-[var(--landing-fg)] ui:no-underline ui:hover:bg-[var(--landing-bg-section)]"
+                                >
+                                  <span class="ui:block ui:text-sm ui:font-medium">{entry.label}</span>
+                                  {#if entry.description}
+                                    <span
+                                      class="ui:mt-0.5 ui:block ui:text-xs ui:leading-snug ui:text-[var(--landing-fg-muted)]"
+                                      >{entry.description}</span
+                                    >
+                                  {/if}
+                                </a>
+                              </li>
+                            {/each}
+                          </ul>
+                          {#if column.more}
+                            <a
+                              href={ctx.href(column.more.link)}
+                              class="ui:mt-3 ui:inline-flex ui:items-center ui:gap-1 ui:text-sm ui:font-medium ui:text-[var(--landing-accent)] ui:no-underline ui:hover:underline"
+                            >
+                              {column.more.label}
+                              <SiteIcon name="arrow-right" class="ui:size-3.5" />
+                            </a>
+                          {/if}
+                        </div>
+                      {/each}
+                      {#if item.promo}
+                        <div class="ui:rounded-[var(--landing-radius-card)] ui:bg-[var(--landing-bg-section)] ui:p-5">
+                          <p class="ui:m-0 ui:text-base ui:font-semibold ui:text-[var(--landing-fg)]">
+                            {item.promo.title}
+                          </p>
+                          {#if item.promo.text}
+                            <p class="ui:m-0 ui:mt-2 ui:text-sm ui:text-[var(--landing-fg-muted)]">{item.promo.text}</p>
+                          {/if}
+                          {#if item.promo.button}
+                            <a
+                              href={ctx.href(item.promo.button.link)}
+                              class="ui:mt-4 ui:inline-flex ui:items-center ui:gap-1 ui:text-sm ui:font-semibold ui:text-[var(--landing-fg)] ui:underline"
+                            >
+                              {item.promo.button.label}
+                            </a>
+                          {/if}
+                        </div>
+                      {/if}
+                    </div>
+                  </div>
+                {/if}
+              {/if}
+            {/if}
+          </li>
+        {/each}
+      </ul>
+    </nav>
+
+    <div class="ui:flex ui:items-center ui:gap-3">
+      {#if header.secondaryLink}
+        <a
+          href={ctx.href(header.secondaryLink.link)}
+          class="ui:hidden ui:text-sm ui:text-[var(--landing-fg-muted)] ui:no-underline ui:hover:text-[var(--landing-fg)] ui:lg:inline"
+        >
+          {header.secondaryLink.label}
+        </a>
+      {/if}
+      {#if authSlot}
+        {@render authSlot()}
+      {/if}
+      {#if ctaButton}
+        <span class="ui:hidden ui:md:inline-flex"><SiteButton button={ctaButton} size="md" /></span>
+      {/if}
+      <button
+        type="button"
+        class="ui:inline-flex ui:size-9 ui:cursor-pointer ui:items-center ui:justify-center ui:rounded-md ui:border ui:border-[var(--landing-border)] ui:text-[var(--landing-fg)] ui:md:hidden"
+        aria-expanded={mobileOpen}
+        aria-controls="site-mobile-nav"
+        aria-label={mobileOpen ? ctx.label('closeMenu') : ctx.label('openMenu')}
+        onclick={() => (mobileOpen = !mobileOpen)}
+      >
+        <SiteIcon name={mobileOpen ? 'x' : 'menu'} class="ui:size-5" />
+      </button>
+    </div>
+  </div>
+
+  {#if mobileOpen}
+    <nav
+      id="site-mobile-nav"
+      aria-label={ctx.label('mainNavigation')}
+      class="ui:max-h-[calc(100dvh-4rem)] ui:overflow-y-auto ui:border-t ui:border-[var(--landing-border)] ui:bg-[var(--landing-bg)] ui:px-5 ui:py-4 ui:md:hidden"
+    >
+      <ul class="ui:m-0 ui:flex ui:list-none ui:flex-col ui:gap-1 ui:p-0">
+        {#each header.items as item (item.id)}
+          <li>
+            {#if item.kind === 'link'}
+              <a
+                href={ctx.href(item.link)}
+                class="ui:block ui:rounded-md ui:px-2 ui:py-3 ui:text-base ui:text-[var(--landing-fg)] ui:no-underline"
+              >
+                {item.label}
+              </a>
+            {:else}
+              <button
+                type="button"
+                aria-expanded={openId === item.id}
+                onclick={() => toggle(item.id)}
+                class="ui:flex ui:w-full ui:cursor-pointer ui:items-center ui:justify-between ui:rounded-md ui:px-2 ui:py-3 ui:text-left ui:text-base ui:text-[var(--landing-fg)]"
+              >
+                {item.label}
+                <SiteIcon
+                  name="chevron-down"
+                  class={cn('ui:size-4 ui:transition-transform', openId === item.id && 'ui:rotate-180')}
+                />
+              </button>
+              {#if openId === item.id}
+                <ul
+                  class="ui:m-0 ui:mb-2 ui:flex ui:list-none ui:flex-col ui:gap-1 ui:border-l ui:border-[var(--landing-border)] ui:py-1 ui:pl-4"
+                >
+                  {#if item.kind === 'dropdown'}
+                    {#each item.children as child (child.id)}
+                      <li>
+                        <a
+                          href={ctx.href(child.link)}
+                          class="ui:block ui:py-2 ui:text-sm ui:text-[var(--landing-fg-muted)] ui:no-underline"
+                          >{child.label}</a
+                        >
+                      </li>
+                    {/each}
+                  {:else}
+                    {#each item.columns as column (column.id)}
+                      <li class="ui:pt-2 ui:text-xs ui:font-semibold ui:text-[var(--landing-fg-faint)]">
+                        {column.heading}
+                      </li>
+                      {#each column.items as entry (entry.id)}
+                        <li>
+                          <a
+                            href={ctx.href(entry.link)}
+                            class="ui:block ui:py-2 ui:text-sm ui:text-[var(--landing-fg-muted)] ui:no-underline"
+                            >{entry.label}</a
+                          >
+                        </li>
+                      {/each}
+                    {/each}
+                  {/if}
+                </ul>
+              {/if}
+            {/if}
+          </li>
+        {/each}
+      </ul>
+      {#if ctaButton}
+        <div class="ui:mt-4"><SiteButton button={ctaButton} size="lg" /></div>
+      {/if}
+    </nav>
+  {/if}
+</header>
