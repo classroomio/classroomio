@@ -9,6 +9,7 @@
   import SortSelect from '$features/ui/sort-select.svelte';
   import TablePagination from '$features/ui/table-pagination.svelte';
   import { t } from '$lib/utils/functions/translations';
+  import { page } from '$app/state';
   import { currentOrg } from '$lib/utils/store/org';
   import { siteApi } from '$features/site/api/site.svelte';
   import { siteFormsApi } from '$features/site/api/site-forms.svelte';
@@ -102,7 +103,7 @@
   $effect(() => {
     const organizationId = $currentOrg.id;
 
-    if (!organizationId || organizationId === loadedOrgId) return;
+    if (!organizationId || $currentOrg.siteName !== page.params.slug || organizationId === loadedOrgId) return;
 
     loadedOrgId = organizationId;
     void loadSubmissions(1);

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { SvelteSet } from 'svelte/reactivity';
   import { Button } from '@cio/ui/base/button';
   import { Checkbox } from '@cio/ui/base/checkbox';
@@ -33,19 +34,22 @@
     selectedPageIds.clear();
   }
 
-  async function handleOpenChange(isOpen: boolean) {
-    open = isOpen;
-
-    if (!isOpen) {
-      resetForm();
-
-      return;
-    }
-
+  async function prepareToPublish() {
     await session.store?.flush();
     await session.flushSiteSettings();
     await siteApi.loadChecks();
   }
+
+  let wasOpen = false;
+
+  $effect(() => {
+    const isOpen = open;
+
+    if (isOpen === wasOpen) return;
+
+    wasOpen = isOpen;
+    untrack(() => (isOpen ? void prepareToPublish() : resetForm()));
+  });
 
   function togglePage(pageId: string, isSelected: boolean) {
     if (isSelected) selectedPageIds.add(pageId);
@@ -69,7 +73,7 @@
   }
 </script>
 
-<Dialog.Root {open} onOpenChange={handleOpenChange}>
+<Dialog.Root bind:open>
   <Dialog.Content class="max-w-lg">
     <Dialog.Header>
       <Dialog.Title>{$t('site.editor.publish.title')}</Dialog.Title>

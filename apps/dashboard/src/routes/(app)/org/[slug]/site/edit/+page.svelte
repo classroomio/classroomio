@@ -30,7 +30,7 @@
     const pageId = requestedPageId;
     const loadKey = `${organizationId}:${pageId ?? ''}`;
 
-    if (!organizationId || loadKey === loadedKey) return;
+    if (!organizationId || $currentOrg.siteName !== page.params.slug || loadKey === loadedKey) return;
 
     if (!isSiteBuilderEnabled($currentOrg, page.url)) {
       void goto(resolve(`${$currentOrgPath}/landingpage`, {}));

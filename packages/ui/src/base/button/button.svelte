@@ -89,6 +89,7 @@
     loading = false,
     disabled = false,
     testId,
+    'data-testid': dataTestId,
     tabindex = 0,
     onclick,
     onClickPromise,
@@ -141,7 +142,7 @@
   <a
     {...rest}
     data-slot="button"
-    data-testid={testId}
+    data-testid={testId ?? dataTestId}
     href={disabled ? undefined : href}
     aria-disabled={disabled}
     role={disabled ? 'link' : undefined}
@@ -156,7 +157,7 @@
   <button
     {...rest}
     data-slot="button"
-    data-testid={testId}
+    data-testid={testId ?? dataTestId}
     {type}
     disabled={disabled || loading}
     {tabindex}
