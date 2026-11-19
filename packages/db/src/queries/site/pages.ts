@@ -1,8 +1,9 @@
 import * as schema from '@db/schema';
 
 import type { TNewSitePage, TSitePage } from '@db/types';
+import type { TSitePageKind } from '@cio/utils/constants/site';
 import type { TSitePageDocument } from '@cio/utils/validation/site';
-import { and, asc, eq, sql } from 'drizzle-orm';
+import { and, asc, count, eq, sql } from 'drizzle-orm';
 import { db, type DbOrTxClient } from '@db/drizzle';
 
 export type TSitePageSummary = Omit<TSitePage, 'draftDocument' | 'publishedDocument'> & {
@@ -153,4 +154,56 @@ export async function deleteSitePage(
     .returning();
 
   return page ?? null;
+}
+
+export async function listSitePagesWithDocuments(siteId: string, dbClient: DbOrTxClient = db): Promise<TSitePage[]> {
+  return dbClient
+    .select()
+    .from(schema.sitePage)
+    .where(eq(schema.sitePage.siteId, siteId))
+    .orderBy(asc(schema.sitePage.position), asc(schema.sitePage.createdAt));
+}
+
+export async function countSitePagesByKind(
+  siteId: string,
+  kind: TSitePageKind,
+  dbClient: DbOrTxClient = db
+): Promise<number> {
+  const [row] = await dbClient
+    .select({ total: count() })
+    .from(schema.sitePage)
+    .where(and(eq(schema.sitePage.siteId, siteId), eq(schema.sitePage.kind, kind)));
+
+  return row?.total ?? 0;
+}
+
+export type TSitePageWithOrganization = Pick<
+  TSitePage,
+  'id' | 'siteId' | 'kind' | 'slug' | 'access' | 'status' | 'publishedDocument'
+> & { organizationId: string };
+
+/**
+ * A page by id across all orgs together with the org that owns its site, for anonymous endpoints that only know the page id.
+ */
+export async function getSitePageWithOrganization(
+  pageId: string,
+  dbClient: DbOrTxClient = db
+): Promise<TSitePageWithOrganization | null> {
+  const [row] = await dbClient
+    .select({
+      id: schema.sitePage.id,
+      siteId: schema.sitePage.siteId,
+      kind: schema.sitePage.kind,
+      slug: schema.sitePage.slug,
+      access: schema.sitePage.access,
+      status: schema.sitePage.status,
+      publishedDocument: schema.sitePage.publishedDocument,
+      organizationId: schema.site.organizationId
+    })
+    .from(schema.sitePage)
+    .innerJoin(schema.site, eq(schema.sitePage.siteId, schema.site.id))
+    .where(eq(schema.sitePage.id, pageId))
+    .limit(1);
+
+  return row ?? null;
 }
