@@ -4,6 +4,8 @@ export { default as SiteProvider } from './render/site-provider.svelte';
 export { default as SiteChrome } from './chrome/chrome.svelte';
 export { default as SiteThemeScope } from './theme/site-theme-scope.svelte';
 export { default as SiteNodeFrame } from './render/node-frame.svelte';
+export { default as SiteIcon } from './primitives/site-icon.svelte';
+export { SITE_ICON_NAMES, resolveSiteIcon } from './primitives/icons';
 
 export { SITE_BLOCK_COMPONENTS, SITE_HEADER_THEME_VARIANTS, type SiteBlockEntry } from './registry';
 export {

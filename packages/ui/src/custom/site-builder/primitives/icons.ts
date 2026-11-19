@@ -98,6 +98,9 @@ const ICONS: Record<string, Component<{ class?: string }>> = {
   'message-square': MessageSquareIcon
 };
 
+/** Names an author can pick for a block icon. */
+export const SITE_ICON_NAMES: string[] = Object.keys(ICONS);
+
 const ICON_ALIASES: Record<string, string> = {
   'bar-chart': 'chart-column',
   pound: 'pound-sterling',
