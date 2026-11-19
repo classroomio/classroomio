@@ -73,7 +73,7 @@
     const base = (env.PUBLIC_SITE_PREVIEW_URL || window.location.origin).replace(/\/$/, '');
 
     previewWindow.opener = null;
-    previewWindow.location.href = `${base}/site-preview/${session.page.id}?token=${encodeURIComponent(result.data.token)}`;
+    previewWindow.location.href = `${base}/_site-preview/${session.page.id}?token=${encodeURIComponent(result.data.token)}`;
   }
 </script>
 
