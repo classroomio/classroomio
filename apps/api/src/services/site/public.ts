@@ -21,7 +21,7 @@ const SITEMAP_KINDS: readonly TSitePageKind[] = ['HOME', 'CUSTOM', 'CATALOG'];
 
 type TViewer = { orgRoles: Record<string, number> };
 
-async function resolvePublicOrganization(query: { siteName?: string; organizationId?: string }) {
+export async function resolvePublicOrganization(query: { siteName?: string; organizationId?: string }) {
   const organization = query.siteName
     ? await getOrganizationBySiteName(query.siteName)
     : await getOrganizationById(query.organizationId as string);

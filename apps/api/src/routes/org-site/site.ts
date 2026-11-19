@@ -1,5 +1,12 @@
 import { zValidator } from '@hono/zod-validator';
-import { ZPublicSitePageQuery, ZPublicSiteSitemapQuery, ZSitePreviewQuery } from '@cio/utils/validation/site';
+import {
+  ZPublicSiteCourseEnrollmentQuery,
+  ZPublicSiteCourseQuery,
+  ZPublicSitePageQuery,
+  ZPublicSiteSitemapQuery,
+  ZSitePreviewQuery
+} from '@cio/utils/validation/site';
+import { getPublicSiteCourseEnrollmentService, getPublicSiteCourseService } from '@api/services/site/public-course';
 import {
   getPublishedSitePageService,
   getPublishedSiteSitemapService,
@@ -40,6 +47,32 @@ export const publicSiteRouter = new Hono()
       return c.json({ success: true as const, data: sitemap });
     } catch (error) {
       return handleError(c, error, 'Failed to load sitemap');
+    }
+  })
+  .get('/course', zValidator('query', ZPublicSiteCourseQuery), async (c) => {
+    c.header('Cache-Control', PRIVATE_CACHE_CONTROL);
+
+    try {
+      const query = c.req.valid('query');
+      const payload = await getPublicSiteCourseService(query);
+
+      if (payload.course) c.header('Cache-Control', PUBLIC_CACHE_CONTROL);
+
+      return c.json({ success: true as const, data: payload });
+    } catch (error) {
+      return handleError(c, error, 'Failed to load course');
+    }
+  })
+  .get('/course-enrollment', zValidator('query', ZPublicSiteCourseEnrollmentQuery), async (c) => {
+    c.header('Cache-Control', PRIVATE_CACHE_CONTROL);
+
+    try {
+      const query = c.req.valid('query');
+      const enrollment = await getPublicSiteCourseEnrollmentService(query, c.get('user')?.id ?? null);
+
+      return c.json({ success: true as const, data: enrollment });
+    } catch (error) {
+      return handleError(c, error, 'Failed to load course enrollment');
     }
   })
   .get('/preview', zValidator('query', ZSitePreviewQuery), async (c) => {
