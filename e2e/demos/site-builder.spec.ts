@@ -2,6 +2,8 @@ import { expect, test, type Page } from '@playwright/test';
 
 import { loginAsAdmin } from '../helpers/login';
 import {
+  SITES_URL,
+  SITE_API_URL,
   SITE_ORG,
   canvasBlockTypes,
   createSiteApi,
@@ -36,7 +38,11 @@ test.beforeAll(async ({ browser }) => {
   await loginAsAdmin(page);
   api = await createSiteApi(context.request, process.env.DEMO_BASE_URL ?? 'http://localhost:4173');
 
-  await api.get('/site');
+  const overview = await api.get('/site');
+  const draftChrome = overview.data.site.draftChrome;
+
+  await api.put('/site/chrome', { ...draftChrome, header: { ...draftChrome.header, items: [] } });
+  await api.put('/site/theme', { preset: 'quartz', overrides: {} });
 
   const created = await api.post('/site/pages', { title: 'E2E page', slug: pageSlug, source: { kind: 'blank' } });
 
@@ -210,4 +216,176 @@ test('edits the navigation: a dropdown and a mega menu with a column', async () 
       return header.items.map((item: { kind: string }) => item.kind);
     })
     .toEqual(['dropdown', 'mega']);
+});
+
+test('hand-picks courses for a course grid and adds a form with a field', async () => {
+  await openEditor(page, pageId);
+
+  const inspector = editorInspector(page);
+
+  await page.getByRole('button', { name: 'Course grid', exact: true }).click();
+  await inspector.getByLabel('Courses from').click();
+  await page.getByRole('option', { name: 'Hand-picked courses' }).click();
+  await inspector
+    .getByRole('button', { name: /Dummy Course 01/ })
+    .first()
+    .click();
+  await inspector
+    .getByRole('button', { name: /Dummy Course 02/ })
+    .first()
+    .click();
+  await expect(inspector.getByRole('button', { name: 'Remove' })).toHaveCount(2);
+
+  await page.getByRole('button', { name: 'Form', exact: true }).click();
+  await inspector.getByRole('button', { name: 'Add item' }).click();
+  await inspector.locator('[name$="fields.0.label"]').fill('Email');
+  await inspector.getByLabel('Type', { exact: true }).click();
+  await page.getByRole('option', { name: 'Email', exact: true }).click();
+  await waitForSaved(page);
+
+  const saved = await api.get(`/site/pages/${pageId}`);
+  const form = JSON.stringify(saved.data.draftDocument);
+
+  expect(form).toContain('"type":"email"');
+});
+
+test('reports a conflict when a second session saved the same page first', async ({ browser }) => {
+  const otherContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const otherPage = await otherContext.newPage();
+
+  await loginAsAdmin(otherPage);
+  await openEditor(otherPage, pageId);
+  await otherPage.getByRole('button', { name: 'Eyebrow', exact: true }).click();
+  await waitForSaved(otherPage);
+  await otherContext.close();
+
+  await page.getByRole('button', { name: 'Rich text', exact: true }).click();
+  await expect(page.getByTestId('site-conflict-banner')).toBeVisible({ timeout: 30_000 });
+
+  await page.getByTestId('site-conflict-banner').getByRole('button', { name: 'Reload' }).click();
+  await expect(page.getByTestId('site-conflict-banner')).toBeHidden();
+  await expect.poll(() => canvasBlockTypes(page)).toContain('eyebrow');
+  await expect.poll(() => canvasBlockTypes(page)).not.toContain('rich-text');
+});
+
+test('runs the checks, blocks publishing on an error and publishes the site', async () => {
+  const inspector = editorInspector(page);
+
+  await page.locator('[data-testid=site-canvas-frame] [data-node-type=form]').first().click();
+  await inspector.getByRole('button', { name: 'Remove' }).first().click();
+  await waitForSaved(page);
+
+  await page.getByTestId('site-editor-publish').click();
+
+  const dialog = page.getByRole('dialog', { name: 'Publish site' });
+
+  await expect(dialog.getByRole('alert')).toContainText(/error.*before publishing/i);
+  await expect(dialog.getByRole('button', { name: 'Publish now' })).toBeDisabled();
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+
+  await page.locator('[data-testid=site-canvas-frame] [data-node-type=form]').first().click();
+  await inspector.getByRole('button', { name: 'Add item' }).click();
+  await inspector.locator('[name$="fields.0.label"]').fill('Email');
+  await inspector.getByLabel('Type', { exact: true }).click();
+  await page.getByRole('option', { name: 'Email', exact: true }).click();
+  await waitForSaved(page);
+
+  await page.getByTestId('site-editor-publish').click();
+  await expect(dialog.getByRole('button', { name: 'Publish now' })).toBeEnabled({ timeout: 30_000 });
+  await dialog.getByRole('button', { name: 'Publish now' }).click();
+  await expect(dialog).toBeHidden({ timeout: 30_000 });
+
+  const overview = await api.get('/site');
+
+  expect(overview.data.site.publishedAt).toBeTruthy();
+});
+
+test('serves the published page from apps/sites and never shows later draft edits', async ({ request }) => {
+  const published = await request.get(`${SITES_URL}/${pageSlug}?org=${SITE_ORG}`);
+  const html = await published.text();
+
+  expect(published.status()).toBe(200);
+  expect(html).toContain('Learn anything');
+  expect(html).toContain('Dummy Course 01');
+  expect(html).toContain('Dummy Course 02');
+  expect(html).toContain('data-site-theme="bold"');
+  expect(html).not.toContain('data-node-id');
+
+  const document = (await api.get(`/site/pages/${pageId}`)).data.draftDocument;
+  const draftOnly = JSON.parse(JSON.stringify(document).replace('Learn anything', 'Draft only title'));
+  const version = (await api.get(`/site/pages/${pageId}`)).data.draftVersion;
+  const saved = await api.put(`/site/pages/${pageId}`, { document: draftOnly, expectedVersion: version });
+
+  expect(saved.status).toBe(200);
+
+  const afterDraft = await (await request.get(`${SITES_URL}/${pageSlug}?org=${SITE_ORG}`)).text();
+
+  expect(afterDraft).toContain('Learn anything');
+  expect(afterDraft).not.toContain('Draft only title');
+
+  const missing = await request.get(`${SITES_URL}/e2e-no-such-page-${runId}?org=${SITE_ORG}`);
+
+  expect(missing.status()).toBe(404);
+});
+
+test('submits the form on the public page and shows it in the forms inbox', async ({ browser }) => {
+  const visitor = await browser.newContext();
+  const visitorPage = await visitor.newPage();
+  const email = `visitor-${runId}@example.com`;
+
+  await visitorPage.route('**/proxy/**', async (route) => {
+    const { pathname } = new URL(route.request().url());
+    const response = await route.fetch({ url: `${SITE_API_URL}${pathname.replace(/^\/proxy/, '')}` });
+
+    await route.fulfill({ response });
+  });
+
+  await visitorPage.goto(`${SITES_URL}/${pageSlug}?org=${SITE_ORG}`);
+  await visitorPage.getByLabel('Email').fill(email);
+  await visitorPage.getByRole('button', { name: /submit|send/i }).click();
+  await expect(visitorPage.getByRole('status').or(visitorPage.getByText(/thank/i)).first()).toBeVisible({
+    timeout: 30_000
+  });
+  await visitor.close();
+
+  await page.goto(`/org/${SITE_ORG}/site/forms`);
+  await expect(page.getByTestId('site-form-submission-row').filter({ hasText: email })).toBeVisible({
+    timeout: 30_000
+  });
+});
+
+test('restores an older revision into the draft without publishing it', async ({ request }) => {
+  const document = (await api.get(`/site/pages/${pageId}`)).data.draftDocument;
+  const secondVersion = JSON.parse(JSON.stringify(document).replace('Draft only title', 'Second published title'));
+  const version = (await api.get(`/site/pages/${pageId}`)).data.draftVersion;
+
+  await api.put(`/site/pages/${pageId}`, { document: secondVersion, expectedVersion: version });
+  expect((await api.post('/site/publish', {})).status).toBe(200);
+
+  await page.goto(`/org/${SITE_ORG}/site/history`);
+  await expect(page.getByTestId('site-revision-row').first()).toBeVisible({ timeout: 30_000 });
+  await page.getByTestId('site-revision-row').nth(1).getByRole('button', { name: 'Restore' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Restore' }).click();
+
+  await expect
+    .poll(async () => JSON.stringify((await api.get(`/site/pages/${pageId}`)).data.draftDocument))
+    .toContain('Learn anything');
+
+  const live = await (await request.get(`${SITES_URL}/${pageSlug}?org=${SITE_ORG}`)).text();
+
+  expect(live).toContain('Second published title');
+});
+
+test('opens a preview of the draft from the editor', async () => {
+  await openEditor(page, pageId);
+
+  const popupPromise = page.context().waitForEvent('page');
+
+  await page.getByTestId('site-editor-preview').click();
+
+  const popup = await popupPromise;
+
+  await popup.waitForURL(new RegExp(`/_site-preview/${pageId}`), { timeout: 30_000 });
+  await expect(popup.getByText('Learn anything')).toBeVisible({ timeout: 30_000 });
+  await popup.close();
 });
