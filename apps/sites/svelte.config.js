@@ -1,0 +1,46 @@
+import 'dotenv/config';
+
+import adapterNode from '@sveltejs/adapter-node';
+import path from 'path';
+import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';
+import { getCspDomains } from '../dashboard/src/lib/utils/csp-domains.js';
+
+const isSelfHosted = process.env.PUBLIC_IS_SELFHOSTED === 'true';
+const isProduction = process.env.NODE_ENV === 'production';
+const devConnectSrc = !isProduction ? ['ws:', 'wss:'] : [];
+const csp = getCspDomains(isSelfHosted, process.env.PUBLIC_SERVER_URL);
+
+/** @type {import('@sveltejs/kit').Config} */
+const config = {
+  preprocess: [vitePreprocess({})],
+  kit: {
+    appDir: '_site',
+    adapter: adapterNode(),
+    version: { pollInterval: 0 },
+    alias: {
+      '$src/tools': path.resolve('./node_modules/@cio/ui/src/tools/index.ts'),
+      '@cio/ui': path.resolve('./node_modules/@cio/ui/src'),
+      '@cio/ui/*': path.resolve('./node_modules/@cio/ui/src/*')
+    },
+    csp: {
+      mode: 'auto',
+      directives: {
+        'default-src': ['self'],
+        'script-src': ['self', ...csp.scriptSrc],
+        'style-src': ['self', 'unsafe-inline', ...csp.styleSrc],
+        'style-src-elem': ['self', 'unsafe-inline', ...csp.styleSrc],
+        'font-src': ['self', 'data:', ...csp.fontSrc],
+        'img-src': ['self', 'data:', 'blob:', ...csp.mediaSrc, 'http://localhost:9000'],
+        'media-src': ['self', 'data:', 'blob:', ...csp.mediaSrc, 'http://localhost:9000'],
+        'frame-src': ['self', ...csp.frameSrc],
+        'connect-src': ['self', ...devConnectSrc],
+        'worker-src': ['self', 'blob:'],
+        'object-src': ['none'],
+        'base-uri': ['self'],
+        'form-action': ['self']
+      }
+    }
+  }
+};
+
+export default config;

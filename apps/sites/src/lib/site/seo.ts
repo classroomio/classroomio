@@ -1,0 +1,194 @@
+import type { TPublicSitePagePayload, TSiteBlock, TSiteBlockData } from '@cio/utils/validation/site';
+
+import { listDocumentBlocks } from './document';
+
+export interface PageMeta {
+  title: string;
+  description: string | undefined;
+  canonical: string;
+  noindex: boolean;
+  ogImage: string | undefined;
+}
+
+interface SeoInput {
+  payload: TPublicSitePagePayload & { page: NonNullable<TPublicSitePagePayload['page']> };
+  orgName: string;
+  origin: string;
+  pathname: string;
+}
+
+export function absoluteUrl(origin: string, value: string | undefined): string | undefined {
+  if (!value) return undefined;
+
+  if (/^https?:\/\//i.test(value)) return value;
+
+  return value.startsWith('/') ? origin + value : undefined;
+}
+
+function stripHtml(value: string): string {
+  return value
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function pagePath(slug: string): string {
+  return slug ? '/' + slug : '/';
+}
+
+export function siteName({ payload, orgName }: Pick<SeoInput, 'payload' | 'orgName'>): string {
+  return payload.chrome.profile.name?.trim() || orgName;
+}
+
+/**
+ * Title, description, canonical URL, robots and share image of a page. The page's own SEO fields win; the site profile
+ * fills what they leave empty. A page that is not found, learners-only or marked noindex is never indexable.
+ */
+export function buildPageMeta(input: SeoInput): PageMeta {
+  const { payload, origin, pathname } = input;
+  const { page } = payload;
+  const name = siteName(input);
+  const isHome = page.kind === 'HOME';
+  const fallbackTitle = isHome ? name : `${page.title} | ${name}`;
+
+  return {
+    title: page.seo.title?.trim() || fallbackTitle,
+    description: page.seo.description?.trim() || (isHome ? payload.chrome.profile.description : undefined),
+    canonical: page.seo.canonicalUrl || origin + (payload.isNotFound ? pathname : pagePath(page.slug)),
+    noindex: Boolean(page.seo.noindex) || page.access === 'learners' || payload.isNotFound,
+    ogImage: absoluteUrl(origin, page.seo.ogImage?.url ?? payload.chrome.profile.logo)
+  };
+}
+
+function organizationNode(input: SeoInput) {
+  const { payload, origin } = input;
+  const profile = payload.chrome.profile;
+  const address = profile.address;
+
+  return {
+    '@type': 'EducationalOrganization',
+    '@id': origin + '/#organization',
+    name: siteName(input),
+    url: origin + '/',
+    ...(profile.description ? { description: profile.description } : {}),
+    ...(profile.logo ? { logo: absoluteUrl(origin, profile.logo) } : {}),
+    ...(profile.email ? { email: profile.email } : {}),
+    ...(profile.phone ? { telephone: profile.phone } : {}),
+    ...(address && Object.values(address).some(Boolean)
+      ? {
+          address: {
+            '@type': 'PostalAddress',
+            ...(address.street ? { streetAddress: address.street } : {}),
+            ...(address.locality ? { addressLocality: address.locality } : {}),
+            ...(address.region ? { addressRegion: address.region } : {}),
+            ...(address.postalCode ? { postalCode: address.postalCode } : {}),
+            ...(address.country ? { addressCountry: address.country } : {})
+          }
+        }
+      : {}),
+    ...(profile.sameAs.length > 0 ? { sameAs: profile.sameAs } : {})
+  };
+}
+
+function breadcrumbNode(input: SeoInput) {
+  const { payload, origin } = input;
+  const { page } = payload;
+  const segments = page.slug.split('/').filter(Boolean);
+  const items = [{ name: siteName(input), url: origin + '/' }];
+
+  segments.forEach((segment, index) => {
+    const isLast = index === segments.length - 1;
+    const isKnownPage = payload.nav.find((entry) => entry.slug === segments.slice(0, index + 1).join('/'));
+    const label = isLast ? page.title : (isKnownPage?.title ?? segment.replace(/-/g, ' '));
+
+    items.push({ name: label, url: origin + '/' + segments.slice(0, index + 1).join('/') });
+  });
+
+  return {
+    '@type': 'BreadcrumbList',
+    itemListElement: items.map((item, index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      name: item.name,
+      item: item.url
+    }))
+  };
+}
+
+function faqNode(blocks: TSiteBlock[]) {
+  const questions = blocks
+    .filter((block) => block.type === 'faq')
+    .flatMap((block) => (block.props as { items?: Array<{ question: string; answer: string }> }).items ?? [])
+    .filter((item) => item.question && item.answer);
+
+  if (questions.length === 0) return null;
+
+  return {
+    '@type': 'FAQPage',
+    mainEntity: questions.map((item) => ({
+      '@type': 'Question',
+      name: item.question,
+      acceptedAnswer: { '@type': 'Answer', text: stripHtml(item.answer) }
+    }))
+  };
+}
+
+function courseListNodes(blocks: TSiteBlock[], data: Record<string, TSiteBlockData>, input: SeoInput) {
+  const provider = { '@type': 'EducationalOrganization', name: siteName(input) };
+  const seenSlugs = new Set<string>();
+  const courses = blocks
+    .filter((block) => block.type === 'course-grid' || block.type === 'featured-course')
+    .flatMap((block) => {
+      const blockData = data[block.id];
+
+      return blockData?.kind === 'courses' ? blockData.courses : [];
+    })
+    .filter((course) => !seenSlugs.has(course.slug) && seenSlugs.add(course.slug));
+
+  if (courses.length === 0) return [];
+
+  return [
+    {
+      '@type': 'ItemList',
+      itemListElement: courses.map((course, index) => ({
+        '@type': 'ListItem',
+        position: index + 1,
+        item: {
+          '@type': 'Course',
+          name: course.title,
+          description: course.description,
+          url: input.origin + '/course/' + course.slug,
+          provider
+        }
+      }))
+    }
+  ];
+}
+
+/**
+ * The structured data of a page as one JSON-LD graph: the organization and website on every page, a breadcrumb trail
+ * below the home page, FAQPage for FAQ blocks and a Course list for course grids. Empty when the page is not indexable.
+ */
+export function buildJsonLd(input: SeoInput): Record<string, unknown> | null {
+  const { payload, origin } = input;
+
+  if (buildPageMeta(input).noindex) return null;
+
+  const blocks = listDocumentBlocks(payload.page.document);
+  const nodes = [
+    organizationNode(input),
+    { '@type': 'WebSite', '@id': origin + '/#website', url: origin + '/', name: siteName(input) },
+    ...(payload.page.kind === 'HOME' ? [] : [breadcrumbNode(input)]),
+    faqNode(blocks),
+    ...courseListNodes(blocks, payload.data, input)
+  ].filter(Boolean);
+
+  return { '@context': 'https://schema.org', '@graph': nodes };
+}
+
+/**
+ * Serialises JSON-LD for a script element. Escaping `<` keeps author text from closing the script tag.
+ */
+export function serializeJsonLd(value: Record<string, unknown>): string {
+  return JSON.stringify(value).replace(/</g, '\\u003c');
+}
