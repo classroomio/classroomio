@@ -47,6 +47,9 @@ import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
 import QuoteIcon from '@lucide/svelte/icons/quote';
 import CircleCheckIcon from '@lucide/svelte/icons/circle-check';
 import MessageSquareIcon from '@lucide/svelte/icons/message-square';
+import HelpCircleIcon from '@lucide/svelte/icons/help-circle';
+import LifeBuoyIcon from '@lucide/svelte/icons/life-buoy';
+import NewspaperIcon from '@lucide/svelte/icons/newspaper';
 
 const ICONS: Record<string, Component<{ class?: string }>> = {
   'arrow-right': ArrowRightIcon,
@@ -95,7 +98,10 @@ const ICONS: Record<string, Component<{ class?: string }>> = {
   'chevron-right': ChevronRightIcon,
   quote: QuoteIcon,
   'circle-check': CircleCheckIcon,
-  'message-square': MessageSquareIcon
+  'message-square': MessageSquareIcon,
+  'help-circle': HelpCircleIcon,
+  'life-buoy': LifeBuoyIcon,
+  newspaper: NewspaperIcon
 };
 
 /** Names an author can pick for a block icon. */

@@ -1,13 +1,15 @@
 import * as z from 'zod';
 
 import { defineSiteBlock } from '../definition';
+import { ZSiteLink } from '../link';
 import { ZSiteColumnCount, ZSiteHeadline, ZSiteIconName, ZSiteItemId, ZSiteLabel, ZSiteParagraph } from '../shared';
 
 export const ZSiteFeatureGridItem = z.object({
   id: ZSiteItemId,
   icon: ZSiteIconName.optional(),
   title: ZSiteLabel.optional(),
-  text: ZSiteParagraph.optional()
+  text: ZSiteParagraph.optional(),
+  link: ZSiteLink.optional()
 });
 
 export const ZSiteFeatureGridBlockProps = z.object({

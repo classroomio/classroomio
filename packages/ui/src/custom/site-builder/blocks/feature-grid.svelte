@@ -32,10 +32,19 @@
       )}
     >
       {#each items as item (item.id)}
+        {@const href = ctx.href(item.link)}
         <li class={cn('ui:flex ui:flex-col ui:items-start ui:gap-4', framed ? t.card : 'ui:p-2')}>
           <span class={t.iconTile}><SiteIcon name={item.icon} /></span>
           <div>
-            {#if item.title}<h3 class={t.cardTitle}>{item.title}</h3>{/if}
+            {#if item.title}
+              <h3 class={t.cardTitle}>
+                {#if href}
+                  <a {href} class="ui:after:absolute ui:after:inset-0 ui:hover:underline">{item.title}</a>
+                {:else}
+                  {item.title}
+                {/if}
+              </h3>
+            {/if}
             {#if item.text}<p class={t.cardText}>{item.text}</p>{/if}
           </div>
         </li>

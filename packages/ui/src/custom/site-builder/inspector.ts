@@ -237,7 +237,12 @@ export const SITE_BLOCK_INSPECTORS: Record<TSiteBlockType, SiteFieldDescriptor[]
     return [
       ...sectionHeader('feature-grid'),
       b.select('columns', [2, 3, 4], { group: 'style' }),
-      b.repeater('items', 12, 'title', (item) => [item.icon('icon'), item.text('title'), item.textarea('text')])
+      b.repeater('items', 12, 'title', (item) => [
+        item.icon('icon'),
+        item.text('title'),
+        item.textarea('text'),
+        item.link('link')
+      ])
     ];
   })(),
   steps: (() => {
