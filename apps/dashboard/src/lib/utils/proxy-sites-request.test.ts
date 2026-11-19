@@ -99,6 +99,14 @@ describe('proxyRequestToSites', () => {
     expect(await proxyRequestToSites(pageRequest('/about').request)).toBeNull();
   });
 
+  it('resolves to null when the sites service is unreachable', async () => {
+    process.env.SITES_ORIGIN = 'http://sites.internal';
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('fetch failed')));
+
+    expect(await proxyRequestToSites(pageRequest('/about').request)).toBeNull();
+  });
+
   it('keeps a 404 from the site itself', async () => {
     process.env.SITES_ORIGIN = 'http://sites.internal';
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('missing', { status: 404 })));

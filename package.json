@@ -18,6 +18,7 @@
     "db:backfill-profile-email-verification": "pnpm --filter @cio/db db:backfill-profile-email-verification",
     "dashboard:dev:full": "pnpm turbo run build --filter=@cio/dashboard^... --filter=@cio/ui^... && pnpm concurrently -n dashboard,ui,utils -c blue,yellow,green \"pnpm --filter=@cio/dashboard run dev\" \"pnpm --filter=@cio/ui run dev\" \"pnpm --filter=@cio/utils run dev\"",
     "dashboard:dev": "pnpm --filter=@cio/utils... run build && pnpm concurrently -n dashboard,ui,utils -c blue,yellow,green \"pnpm --filter=@cio/dashboard run dev\" \"pnpm --filter=@cio/ui run dev\" \"pnpm --filter=@cio/utils run dev\"",
+    "sites:dev": "pnpm --filter=@cio/utils... run build && pnpm concurrently -n sites,ui,utils -c magenta,yellow,green \"pnpm --filter=@cio/sites run dev\" \"pnpm --filter=@cio/ui run dev\" \"pnpm --filter=@cio/utils run dev\"",
     "dashboard:dev:fresh": "pnpm dev:kill-watchers && pnpm dashboard:dev",
     "dashboard:dev:https": "cross-env HTTPS=true pnpm run dashboard:dev",
     "dashboard:dev:https:fresh": "pnpm dev:kill-watchers && pnpm dashboard:dev:https",

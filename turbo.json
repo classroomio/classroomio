@@ -9,6 +9,10 @@
       "dependsOn": ["@cio/api#build", "@cio/ui#build", "@cio/db#build", "@cio/tracking#build"],
       "outputs": [".svelte-kit/**", "build/**"]
     },
+    "@cio/sites#build": {
+      "dependsOn": ["@cio/ui#build"],
+      "outputs": [".svelte-kit/**", "build/**"]
+    },
     "build": {
       "dependsOn": ["^build"],
       "outputs": [".next/**", "!.next/cache/**", ".svelte-kit/**", ".vercel/**", "dist/**", "build/**"]

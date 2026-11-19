@@ -38,7 +38,7 @@ export function shouldForwardToSites(request: Request, url: URL): boolean {
 
 /**
  * Forward the request to apps/sites. Resolves to `null` when the org has no published site (a 404 carrying the
- * fallback header), so the caller can let the dashboard answer instead.
+ * fallback header) or the sites service is unreachable, so the caller lets the dashboard answer instead.
  */
 export async function proxyRequestToSites(request: Request): Promise<Response | null> {
   const sitesOrigin = process.env.SITES_ORIGIN;
@@ -58,11 +58,19 @@ export async function proxyRequestToSites(request: Request): Promise<Response | 
     upstreamHeaders.set('x-forwarded-for', forwardedFor);
   }
 
-  const upstreamResponse = await fetch(upstreamUrl, {
-    method: request.method,
-    headers: upstreamHeaders,
-    redirect: 'manual'
-  });
+  let upstreamResponse: Response;
+
+  try {
+    upstreamResponse = await fetch(upstreamUrl, {
+      method: request.method,
+      headers: upstreamHeaders,
+      redirect: 'manual'
+    });
+  } catch (error) {
+    console.error('proxyRequestToSites: sites upstream unreachable', error);
+
+    return null;
+  }
 
   const isFallback =
     upstreamResponse.status === 404 &&
