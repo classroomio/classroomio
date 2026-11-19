@@ -1,8 +1,16 @@
 import { zValidator } from '@hono/zod-validator';
-import { ZPublicSitePageQuery, ZPublicSiteSitemapQuery, ZSitePreviewQuery } from '@cio/utils/validation/site';
+import {
+  ZPublicSitePageQuery,
+  ZPublicSitePostQuery,
+  ZPublicSiteSitemapQuery,
+  ZSitePostPreviewQuery,
+  ZSitePreviewQuery
+} from '@cio/utils/validation/site';
 import {
   getPublishedSitePageService,
+  getPublishedSitePostService,
   getPublishedSiteSitemapService,
+  getSitePostPreviewService,
   getSitePreviewService
 } from '@api/services/site/public';
 import { handleError } from '@api/utils/errors';
@@ -28,6 +36,33 @@ export const publicSiteRouter = new Hono()
       return c.json({ success: true as const, data: payload });
     } catch (error) {
       return handleError(c, error, 'Failed to load site page');
+    }
+  })
+  .get('/post', zValidator('query', ZPublicSitePostQuery), async (c) => {
+    c.header('Cache-Control', PRIVATE_CACHE_CONTROL);
+
+    try {
+      const payload = await getPublishedSitePostService(c.req.valid('query'));
+
+      c.header('Cache-Control', PUBLIC_CACHE_CONTROL);
+
+      return c.json({ success: true as const, data: payload });
+    } catch (error) {
+      return handleError(c, error, 'Failed to load post');
+    }
+  })
+  .get('/post-preview', zValidator('query', ZSitePostPreviewQuery), async (c) => {
+    c.header('Cache-Control', PRIVATE_CACHE_CONTROL);
+    c.header('X-Robots-Tag', 'noindex');
+    c.header('Referrer-Policy', 'no-referrer');
+
+    try {
+      const { postId, token } = c.req.valid('query');
+      const payload = await getSitePostPreviewService(postId, token);
+
+      return c.json({ success: true as const, data: payload });
+    } catch (error) {
+      return handleError(c, error, 'Failed to load preview');
     }
   })
   .get('/sitemap', zValidator('query', ZPublicSiteSitemapQuery), async (c) => {

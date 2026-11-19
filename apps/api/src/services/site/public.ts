@@ -1,16 +1,31 @@
 import { getOrganizationById, getOrganizationBySiteName } from '@cio/db/queries/organization';
-import { getPublishedSiteSnapshotByOrgId } from '@cio/db/queries/site';
+import {
+  getPublishedSitePostBySlug,
+  getPublishedSiteSnapshotByOrgId,
+  getSitePost,
+  listPublishedSitePostSitemapRows,
+  listRelatedPublishedSitePosts
+} from '@cio/db/queries/site';
 import type { TSitePageKind } from '@cio/utils/constants/site';
 import {
+  SITE_POST_RELATED_LIMIT,
+  buildSitePostPath,
+  getSitePostsHomePath,
+  readMinutesFromWordCount,
+  countSitePostWords,
   toPublicSitePageDocument,
   type TPublicSitePagePayload,
   type TPublicSitePageQuery,
-  type TPublicSiteSitemapQuery
+  type TPublicSitePostPayload,
+  type TPublicSitePostQuery,
+  type TPublicSiteSitemapQuery,
+  type TSitePublicPost
 } from '@cio/utils/validation/site';
 import { cachedRead } from '@api/utils/redis/cached-read';
 import { AppError, ErrorCodes } from '@api/utils/errors';
 
-import { resolveSiteBlockData } from './data-blocks';
+import { resolveSiteBlockData, toSitePostCard } from './data-blocks';
+import { sanitizePostBodyHtml } from './sanitize';
 import { requireSite, requireSitePage } from './context';
 import { verifySitePreviewToken } from './preview';
 
@@ -61,7 +76,8 @@ export async function getPublishedSitePageService(
     chrome: snapshot.chrome,
     nav: snapshot.pages
       .filter((page) => page.showInNav && page.access === 'public' && page.kind !== 'NOT_FOUND')
-      .map((page) => ({ title: page.title, slug: page.slug }))
+      .map((page) => ({ title: page.title, slug: page.slug })),
+    postsPath: getSitePostsHomePath(snapshot.chrome)
   };
 
   const redirect = snapshot.redirects.find((candidate) => candidate.fromPath === `/${path}`);
@@ -123,11 +139,17 @@ export async function getPublishedSiteSitemapService(query: TPublicSiteSitemapQu
 
   if (!published) throw new AppError('This organization has not published a site', ErrorCodes.SITE_NOT_PUBLISHED, 404);
 
-  const entries = published.snapshot.pages
+  const pageEntries = published.snapshot.pages
     .filter((page) => SITEMAP_KINDS.includes(page.kind) && page.access === 'public' && !page.seo.noindex)
     .map((page) => ({ path: `/${page.slug}`, lastModified: published.publishedAt }));
+  const homePath = getSitePostsHomePath(published.snapshot.chrome);
+  const posts = await listPublishedSitePostSitemapRows(published.siteId);
+  const postEntries = posts.map((post) => ({
+    path: buildSitePostPath(homePath, post.slug),
+    lastModified: post.updatedAt
+  }));
 
-  return { entries };
+  return { entries: [...pageEntries, ...postEntries] };
 }
 
 /**
@@ -146,6 +168,7 @@ export async function getSitePreviewService(pageId: string, token: string): Prom
     theme: site.theme,
     chrome: site.draftChrome,
     nav: [],
+    postsPath: getSitePostsHomePath(site.draftChrome),
     redirect: null,
     isNotFound: false,
     page: {
@@ -158,5 +181,122 @@ export async function getSitePreviewService(pageId: string, token: string): Prom
       document: toPublicSitePageDocument(page.draftDocument)
     },
     data
+  };
+}
+
+async function buildPostPayload(
+  siteId: string,
+  organizationId: string,
+  chrome: TPublicSitePostPayload['chrome'],
+  base: Pick<TPublicSitePostPayload, 'publishedAt' | 'theme' | 'nav'>,
+  post: NonNullable<Awaited<ReturnType<typeof getPublishedSitePostBySlug>>>
+): Promise<TPublicSitePostPayload> {
+  const related = await listRelatedPublishedSitePosts(
+    siteId,
+    post.id,
+    post.tags.map((tag) => tag.id),
+    SITE_POST_RELATED_LIMIT
+  );
+  const card = toSitePostCard(post);
+  const publicPost: TSitePublicPost = {
+    ...card,
+    readMinutes: readMinutesFromWordCount(countSitePostWords(post.body)),
+    body: sanitizePostBodyHtml(post.body),
+    seo: post.seo,
+    updatedAt: post.updatedAt
+  };
+
+  return {
+    siteId,
+    organizationId,
+    ...base,
+    chrome,
+    postsPath: getSitePostsHomePath(chrome),
+    post: publicPost,
+    related: related.map(toSitePostCard)
+  };
+}
+
+/**
+ * One published post with the published theme and chrome it renders in, and its related posts. Scheduled posts appear
+ * once their time has passed. Throws SITE_NOT_PUBLISHED (404) while the org has no published snapshot and
+ * SITE_POST_NOT_FOUND (404) for a draft, a future post or an unknown slug.
+ */
+export async function getPublishedSitePostService(query: TPublicSitePostQuery): Promise<TPublicSitePostPayload> {
+  const organization = await resolvePublicOrganization(query);
+  const published = await getPublishedSiteSnapshotByOrgId(organization.id);
+
+  if (!published) throw new AppError('This organization has not published a site', ErrorCodes.SITE_NOT_PUBLISHED, 404);
+
+  const { snapshot } = published;
+
+  return (
+    await cachedRead(
+      `site:post:${published.siteId}:${published.publishedAt}:${query.slug}`,
+      PAGE_DATA_CACHE_TTL_SECONDS,
+      async () => {
+        const post = await getPublishedSitePostBySlug(published.siteId, query.slug);
+
+        if (!post) throw new AppError('Post not found', ErrorCodes.SITE_POST_NOT_FOUND, 404);
+
+        return buildPostPayload(
+          published.siteId,
+          organization.id,
+          snapshot.chrome,
+          {
+            publishedAt: published.publishedAt,
+            theme: snapshot.theme,
+            nav: snapshot.pages
+              .filter((page) => page.showInNav && page.access === 'public' && page.kind !== 'NOT_FOUND')
+              .map((page) => ({ title: page.title, slug: page.slug }))
+          },
+          post
+        );
+      }
+    )
+  ).data;
+}
+
+/**
+ * A post in any status with the draft theme and chrome, for a signed preview link. The token is checked against the post id.
+ */
+export async function getSitePostPreviewService(postId: string, token: string): Promise<TPublicSitePostPayload> {
+  const { orgId } = verifySitePreviewToken(token, postId);
+  const site = await requireSite(orgId);
+  const post = await getSitePost(site.id, postId);
+
+  if (!post) throw new AppError('Post not found', ErrorCodes.SITE_POST_NOT_FOUND, 404);
+
+  const { authorName, tags, coverImage, body, publishAt, ...rest } = post;
+  const related = await listRelatedPublishedSitePosts(
+    site.id,
+    post.id,
+    tags.map((tag) => tag.id),
+    SITE_POST_RELATED_LIMIT
+  );
+
+  return {
+    siteId: site.id,
+    organizationId: orgId,
+    publishedAt: site.publishedAt,
+    theme: site.theme,
+    chrome: site.draftChrome,
+    nav: [],
+    postsPath: getSitePostsHomePath(site.draftChrome),
+    post: {
+      id: rest.id,
+      slug: rest.slug,
+      title: rest.title,
+      excerpt: rest.excerpt,
+      cover: coverImage ? { url: coverImage.url, alt: coverImage.alt } : null,
+      publishedAt: publishAt,
+      authorName,
+      readMinutes: readMinutesFromWordCount(countSitePostWords(body)),
+      tags: tags.map(({ name, slug }) => ({ name, slug })),
+      body: sanitizePostBodyHtml(body),
+      seo: rest.seo,
+      updatedAt: rest.updatedAt
+    },
+    related: related.map(toSitePostCard)
   };
 }

@@ -20,6 +20,7 @@ vi.mock('@cio/db/queries/site', () => ({
   deleteSiteBlockItemsExcept: mocks.deleteSiteBlockItemsExcept,
   listSitePages: mocks.listSitePages,
   getSitePageBySlug: mocks.getSitePageBySlug,
+  getSitePostBySlug: vi.fn().mockResolvedValue(null),
   createSitePage: mocks.createSitePage,
   listOrgCourseIdsAmong: mocks.listOrgCourseIdsAmong,
   replaceSiteBlockItems: mocks.replaceSiteBlockItems,

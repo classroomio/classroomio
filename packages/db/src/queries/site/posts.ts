@@ -1,6 +1,7 @@
 import * as schema from '@db/schema';
 
 import type { TNewSitePost, TSitePost } from '@db/types';
+import { ROLE } from '@cio/utils/constants';
 import type { TSitePostStatus } from '@cio/utils/constants/site';
 import { and, asc, desc, eq, exists, ilike, inArray, isNotNull, lte, ne, or, sql, type SQL } from 'drizzle-orm';
 import { db, type DbOrTxClient, type TxClient } from '@db/drizzle';
@@ -274,6 +275,31 @@ export async function listOrgTagIdsAmong(
   return rows.map((row) => row.id);
 }
 
+/**
+ * The profile ids among `profileIds` that are active admins or tutors of the org, who may be named as a post's author.
+ */
+export async function listOrgAuthorProfileIdsAmong(
+  orgId: string,
+  profileIds: string[],
+  dbClient: DbOrTxClient = db
+): Promise<string[]> {
+  if (profileIds.length === 0) return [];
+
+  const rows = await dbClient
+    .select({ profileId: schema.organizationmember.profileId })
+    .from(schema.organizationmember)
+    .where(
+      and(
+        eq(schema.organizationmember.organizationId, orgId),
+        eq(schema.organizationmember.status, 'ACTIVE'),
+        inArray(schema.organizationmember.roleId, [ROLE.ADMIN, ROLE.TUTOR]),
+        inArray(schema.organizationmember.profileId, profileIds)
+      )
+    );
+
+  return rows.flatMap((row) => (row.profileId ? [row.profileId] : []));
+}
+
 async function runReplaceSitePostTags(postId: string, tagIds: string[], tx: DbOrTxClient) {
   await tx.delete(schema.sitePostTag).where(eq(schema.sitePostTag.postId, postId));
 
@@ -494,6 +520,15 @@ export async function listSitePickedPostStates(
     .where(and(eq(schema.sitePage.siteId, siteId), isNotNull(schema.siteBlockItem.postId)));
 
   return rows.map((row) => ({ ...row, postId: row.postId as string, isPublic: Boolean(row.isPublic) }));
+}
+
+export async function listPublishedSitePostSlugs(siteId: string, dbClient: DbOrTxClient = db): Promise<string[]> {
+  const rows = await dbClient
+    .select({ slug: schema.sitePost.slug })
+    .from(schema.sitePost)
+    .where(publishedCondition(siteId));
+
+  return rows.map((row) => row.slug);
 }
 
 export async function countPublishedSitePosts(siteId: string, dbClient: DbOrTxClient = db): Promise<number> {

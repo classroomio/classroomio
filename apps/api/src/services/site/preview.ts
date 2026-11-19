@@ -1,6 +1,7 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 
 import { env } from '@cio/core/config/env';
+import { getSitePost } from '@cio/db/queries/site';
 import { AppError, ErrorCodes } from '@api/utils/errors';
 
 import { requireSite, requireSitePage } from './context';
@@ -54,6 +55,20 @@ export function verifySitePreviewToken(token: string, pageId: string, now: numbe
   if (payload.pageId !== pageId || typeof payload.orgId !== 'string' || payload.expiresAt <= now) throw invalid();
 
   return { orgId: payload.orgId };
+}
+
+export async function createSitePostPreviewTokenService(orgId: string, postId: string) {
+  const site = await requireSite(orgId);
+  const post = await getSitePost(site.id, postId);
+
+  if (!post) throw new AppError('Post not found', ErrorCodes.SITE_POST_NOT_FOUND, 404);
+
+  const expiresAt = Date.now() + SITE_PREVIEW_TOKEN_TTL_MS;
+
+  return {
+    token: signSitePreviewToken({ orgId, pageId: postId, expiresAt }),
+    expiresAt: new Date(expiresAt).toISOString()
+  };
 }
 
 export async function createSitePreviewTokenService(orgId: string, pageId: string) {

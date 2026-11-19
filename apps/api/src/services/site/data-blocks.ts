@@ -1,5 +1,10 @@
 import {
   countSitePublicCourses,
+  getSiteByOrgId,
+  listPickedPublishedSitePosts,
+  listPublishedSitePosts,
+  listPublishedSitePostsByIds,
+  type TSitePublicPostRow,
   getSiteLiveStatCounts,
   listSiteCourseTags,
   listSitePickedPublicCourses,
@@ -11,6 +16,11 @@ import {
   type TSitePublicCourse,
   type TSitePublicCourseReviews
 } from '@cio/db/queries/site';
+import {
+  readMinutesFromWordCount,
+  type TSitePostsBlockProps,
+  type TSitePublicPostCard
+} from '@cio/utils/validation/site';
 import type {
   TSiteBlockData,
   TSiteCourseQuery,
@@ -23,6 +33,94 @@ import type {
 import { listDocumentBlocks } from './draft';
 
 export type { TSiteBlockData, TSitePublicCard };
+
+export function toSitePostCard(post: TSitePublicPostRow): TSitePublicPostCard {
+  return {
+    id: post.id,
+    slug: post.slug,
+    title: post.title,
+    excerpt: post.excerpt,
+    cover: post.coverImage ? { url: post.coverImage.url, alt: post.coverImage.alt } : null,
+    publishedAt: post.publishAt,
+    authorName: post.authorName,
+    readMinutes: readMinutesFromWordCount(post.wordCount),
+    tags: post.tags.map(({ name, slug }) => ({ name, slug }))
+  };
+}
+
+type TPostsQuery = TSitePostsBlockProps['query'];
+
+function postsQueryKey(query: TPostsQuery) {
+  return JSON.stringify([query.source, query.tag, query.sort, query.limit]);
+}
+
+async function resolvePostsBlocks(
+  orgId: string,
+  pageId: string,
+  postBlocks: Array<{ id: string; props: unknown }>,
+  picks: TSitePicks | undefined
+): Promise<Record<string, TSiteBlockData>> {
+  const site = await getSiteByOrgId(orgId);
+  const data: Record<string, TSiteBlockData> = {};
+
+  if (!site) return data;
+
+  const queries = new Map<string, TPostsQuery>();
+  const pickedBlockIds = new Set<string>();
+
+  for (const block of postBlocks) {
+    const query = (block.props as { query: TPostsQuery }).query;
+
+    if (query.source === 'picked') {
+      pickedBlockIds.add(block.id);
+
+      continue;
+    }
+
+    queries.set(postsQueryKey(query), query);
+  }
+
+  const queryEntries = [...queries.entries()];
+  const [queryResults, pickedRows] = await Promise.all([
+    Promise.all(
+      queryEntries.map(([, query]) =>
+        listPublishedSitePosts(site.id, {
+          source: query.source === 'tag' ? 'tag' : 'latest',
+          tagSlug: query.tag,
+          sort: query.sort,
+          limit: query.limit
+        })
+      )
+    ),
+    pickedBlockIds.size === 0
+      ? []
+      : picks
+        ? listPublishedSitePostsByIds(site.id, [
+            ...new Set([...pickedBlockIds].flatMap((blockId) => picks[blockId] ?? []))
+          ])
+        : listPickedPublishedSitePosts(pageId, site.id)
+  ]);
+
+  const resultsByKey = new Map(queryEntries.map(([key], index) => [key, queryResults[index]]));
+  const pickedById = new Map(pickedRows.map((row) => [row.id, row]));
+
+  for (const block of postBlocks) {
+    const query = (block.props as { query: TPostsQuery }).query;
+    let rows: TSitePublicPostRow[];
+
+    if (query.source !== 'picked') {
+      rows = resultsByKey.get(postsQueryKey(query)) ?? [];
+    } else if (picks) {
+      rows = (picks[block.id] ?? []).flatMap((postId) => pickedById.get(postId) ?? []);
+    } else {
+      rows = pickedRows.filter((row) => (row as { blockId?: string }).blockId === block.id);
+    }
+
+    data[block.id] = { kind: 'posts', posts: rows.slice(0, query.limit).map(toSitePostCard) };
+  }
+
+  return data;
+}
 
 const CATALOG_COURSES_MAX = 200;
 const REVIEWS_PER_COURSE_MAX = 12;
@@ -39,13 +137,16 @@ function averageRating(reviews: TSitePublicCourseReviews['reviews']) {
   return { rating: Math.round((total / visibleReviews.length) * 10) / 10, reviewCount: visibleReviews.length };
 }
 
-async function listPickedRows(orgId: string, pageId: string, picks: TSitePicks | undefined) {
+async function listPickedRows(orgId: string, pageId: string, picks: TSitePicks | undefined, gridBlockIds: Set<string>) {
   if (!picks) return listSitePickedPublicCourses(pageId, orgId);
 
-  const courses = await listSitePublicCoursesByIds(orgId, [...new Set(Object.values(picks).flat())]);
+  const gridPicks = Object.entries(picks).filter(([blockId]) => gridBlockIds.has(blockId));
+  const courses = await listSitePublicCoursesByIds(orgId, [
+    ...new Set(gridPicks.flatMap(([, courseIds]) => courseIds))
+  ]);
   const coursesById = new Map(courses.map((course) => [course.id, course]));
 
-  return Object.entries(picks).flatMap(([blockId, courseIds]) =>
+  return gridPicks.flatMap(([blockId, courseIds]) =>
     courseIds.flatMap((courseId) => {
       const course = coursesById.get(courseId);
 
@@ -54,13 +155,7 @@ async function listPickedRows(orgId: string, pageId: string, picks: TSitePicks |
   );
 }
 
-/**
- * Resolves every data block of a document in as few queries as possible: one per distinct course query, one shared
- * tag lookup, one review read when a block needs ratings or reviews, and one each for instructors and live stats.
- * Returns the data keyed by block id. Hand-picked courses come from `picks` (the ordered course ids frozen into a published
- * snapshot) when given, and from the live `site_block_item` rows of the draft otherwise.
- */
-export async function resolveSiteBlockData(
+async function resolveCourseBlockData(
   orgId: string,
   pageId: string,
   document: TSitePageDocument,
@@ -125,7 +220,7 @@ export async function resolveSiteBlockData(
     liveCounts,
     courseTotal
   ] = await Promise.all([
-    hasPickedGrid ? listPickedRows(orgId, pageId, picks) : [],
+    hasPickedGrid ? listPickedRows(orgId, pageId, picks, new Set(grids.map((block) => block.id))) : [],
     Promise.all(gridEntries.map(([, query]) => listSitePublicCourses(orgId, query))),
     catalogs.length > 0
       ? listSitePublicCourses(orgId, { source: 'all', sort: 'featured', limit: CATALOG_COURSES_MAX })
@@ -242,4 +337,26 @@ export async function resolveSiteBlockData(
   }
 
   return data;
+}
+
+/**
+ * Resolves every data block of a document in as few queries as possible: one per distinct course or post query, one
+ * shared tag lookup, one review read when a block needs ratings or reviews, and one each for instructors and live stats.
+ * Returns the data keyed by block id. Hand-picked courses and posts come from `picks` (the ordered ids frozen into a
+ * published snapshot) when given, and from the live `site_block_item` rows of the draft otherwise. Only published
+ * posts are returned.
+ */
+export async function resolveSiteBlockData(
+  orgId: string,
+  pageId: string,
+  document: TSitePageDocument,
+  picks?: TSitePicks
+): Promise<Record<string, TSiteBlockData>> {
+  const postBlocks = listDocumentBlocks(document).filter((block) => block.type === 'posts');
+  const [courseData, postData] = await Promise.all([
+    resolveCourseBlockData(orgId, pageId, document, picks),
+    postBlocks.length > 0 ? resolvePostsBlocks(orgId, pageId, postBlocks, picks) : {}
+  ]);
+
+  return { ...courseData, ...postData };
 }

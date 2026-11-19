@@ -1,11 +1,14 @@
 import {
   listSitePagesWithDocuments,
   listSitePickedCourseStates,
+  listPublishedSitePostSlugs,
+  listSitePickedPostStates,
   listSitePublicCoursesBySlugs
 } from '@cio/db/queries/site';
 import { isFreeLandingPageTheme } from '@cio/utils/constants/org';
 import {
   SITE_BLOCK_DEFINITIONS,
+  getSitePostsHomePath,
   SITE_LINK_KINDS,
   type TSiteBlock,
   type TSiteChrome,
@@ -75,6 +78,7 @@ export async function runSitePublishChecks(orgId: string): Promise<TSitePublishC
   const chrome = site.draftChrome as TSiteChrome;
   const allLinks = [...pages.flatMap((page) => collectLinks(page.draftDocument)), ...collectLinks(chrome)];
   const courseSlugs = [...new Set(allLinks.filter((link) => link.kind === 'course').map((link) => link.value))];
+  const publishedPostSlugs = new Set(await listPublishedSitePostSlugs(site.id));
   const existingCourseSlugs = new Set(
     (await listSitePublicCoursesBySlugs(orgId, courseSlugs)).map((course) => course.slug)
   );
@@ -87,6 +91,10 @@ export async function runSitePublishChecks(orgId: string): Promise<TSitePublishC
 
       if (link.kind === 'course' && !existingCourseSlugs.has(link.value)) {
         errors.push({ code: 'BROKEN_COURSE_LINK', pageId, blockId: null, detail: link.value });
+      }
+
+      if (link.kind === 'post' && !publishedPostSlugs.has(link.value)) {
+        errors.push({ code: 'BROKEN_POST_LINK', pageId, blockId: null, detail: link.value });
       }
 
       if (link.kind === 'anchor' && anchors && !anchors.has(link.value)) {
@@ -138,6 +146,23 @@ export async function runSitePublishChecks(orgId: string): Promise<TSitePublishC
         warnings.push({ code: 'FORM_WITHOUT_RECIPIENT', pageId: page.id, blockId: block.id, detail: null });
       }
     }
+  }
+
+  const postsHomePath = getSitePostsHomePath(chrome);
+
+  if (publishedPostSlugs.size > 0 && !pageSlugs.has(postsHomePath)) {
+    warnings.push({ code: 'POSTS_HOME_MISSING', pageId: null, blockId: null, detail: postsHomePath });
+  }
+
+  for (const picked of await listSitePickedPostStates(site.id)) {
+    if (picked.isPublic) continue;
+
+    warnings.push({
+      code: 'PICKED_POST_UNAVAILABLE',
+      pageId: picked.pageId,
+      blockId: picked.blockId,
+      detail: picked.title
+    });
   }
 
   const pickedStates = await listSitePickedCourseStates(site.id, orgId);

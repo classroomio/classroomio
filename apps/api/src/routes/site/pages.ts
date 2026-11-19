@@ -2,6 +2,7 @@ import { zValidator } from '@hono/zod-validator';
 import {
   ZCreateSitePage,
   ZReplaceSiteBlockItems,
+  ZReplaceSitePostBlockItems,
   ZSaveSitePageDraft,
   ZSiteBlockItemsParam,
   ZSitePageParam,
@@ -9,7 +10,7 @@ import {
 } from '@cio/utils/validation/site';
 import { authMiddleware } from '@api/middlewares/auth';
 import { orgAdminMiddleware } from '@api/middlewares/org-admin';
-import { replaceSiteBlockItemsService } from '@api/services/site/block-items';
+import { replaceSiteBlockItemsService, replaceSiteBlockPostItemsService } from '@api/services/site/block-items';
 import { saveSitePageDraft } from '@api/services/site/draft';
 import {
   createSitePageService,
@@ -108,6 +109,25 @@ export const sitePagesRouter = new Hono()
         return c.json({ success: true as const, data: result });
       } catch (error) {
         return handleError(c, error, 'Failed to update block items');
+      }
+    }
+  )
+  .put(
+    '/:pageId/blocks/:blockId/post-items',
+    authMiddleware,
+    orgAdminMiddleware,
+    zValidator('param', ZSiteBlockItemsParam),
+    zValidator('json', ZReplaceSitePostBlockItems),
+    async (c) => {
+      try {
+        const orgId = c.req.header('cio-org-id')!;
+        const { pageId, blockId } = c.req.valid('param');
+        const { postIds } = c.req.valid('json');
+        const result = await replaceSiteBlockPostItemsService(orgId, pageId, blockId, postIds);
+
+        return c.json({ success: true as const, data: result });
+      } catch (error) {
+        return handleError(c, error, 'Failed to update block posts');
       }
     }
   );

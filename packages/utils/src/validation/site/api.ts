@@ -98,6 +98,7 @@ export type TSubmitSiteForm = z.infer<typeof ZSubmitSiteForm>;
 export const SITE_PUBLISH_CHECK_CODES = [
   'BROKEN_PAGE_LINK',
   'BROKEN_COURSE_LINK',
+  'BROKEN_POST_LINK',
   'BROKEN_ANCHOR_LINK',
   'MISSING_ALT_TEXT',
   'FORM_WITHOUT_FIELDS',
@@ -106,6 +107,8 @@ export const SITE_PUBLISH_CHECK_CODES = [
   'PLAN_GATED_PAGES',
   'EMPTY_SEO_DESCRIPTION',
   'PICKED_COURSE_UNAVAILABLE',
+  'PICKED_POST_UNAVAILABLE',
+  'POSTS_HOME_MISSING',
   'FORM_WITHOUT_RECIPIENT'
 ] as const;
 export type TSitePublishCheckCode = (typeof SITE_PUBLISH_CHECK_CODES)[number];

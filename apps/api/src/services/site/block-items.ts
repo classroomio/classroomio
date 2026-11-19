@@ -1,4 +1,9 @@
-import { listOrgCourseIdsAmong, replaceSiteBlockItems } from '@cio/db/queries/site';
+import {
+  listOrgCourseIdsAmong,
+  listSitePostIdsAmong,
+  replaceSiteBlockItems,
+  replaceSiteBlockPostItems
+} from '@cio/db/queries/site';
 import { SITE_PICKED_ITEMS_MAX } from '@cio/utils/validation/site';
 import { AppError, ErrorCodes } from '@api/utils/errors';
 
@@ -35,4 +40,34 @@ export async function replaceSiteBlockItemsService(
   const items = await replaceSiteBlockItems(pageId, blockId, uniqueCourseIds);
 
   return { blockId, courseIds: items.map((item) => item.courseId).filter((courseId) => courseId !== null) };
+}
+
+/**
+ * Replaces the hand-picked posts of a Posts block. Every post must belong to the caller's site, and the block must
+ * exist in the page draft.
+ */
+export async function replaceSiteBlockPostItemsService(
+  orgId: string,
+  pageId: string,
+  blockId: string,
+  postIds: string[]
+) {
+  const site = await requireSite(orgId);
+  const page = await requireSitePage(site.id, pageId);
+  const block = listDocumentBlocks(page.draftDocument).find((candidate) => candidate.id === blockId);
+
+  if (!block || block.type !== 'posts') {
+    throw new AppError('Block not found on this page', ErrorCodes.SITE_BLOCK_NOT_FOUND, 404);
+  }
+
+  const uniquePostIds = [...new Set(postIds)].slice(0, SITE_PICKED_ITEMS_MAX);
+  const ownedPostIds = new Set(await listSitePostIdsAmong(site.id, uniquePostIds));
+
+  if (uniquePostIds.some((postId) => !ownedPostIds.has(postId))) {
+    throw new AppError('One or more posts were not found', ErrorCodes.SITE_POST_NOT_FOUND, 422, 'postIds');
+  }
+
+  const items = await replaceSiteBlockPostItems(pageId, blockId, uniquePostIds);
+
+  return { blockId, postIds: items.flatMap((item) => (item.postId ? [item.postId] : [])) };
 }

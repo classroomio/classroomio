@@ -3,6 +3,8 @@ import DOMPurify from 'isomorphic-dompurify';
 import { AppError, ErrorCodes } from '@api/utils/errors';
 import { containsDisallowedHrefs, isAllowedHref } from '@cio/utils/validation/shared';
 import {
+  SITE_POST_BODY_ALLOWED_ATTRIBUTES,
+  SITE_POST_BODY_ALLOWED_TAGS,
   SITE_INLINE_TEXT_ALLOWED_ATTRIBUTES,
   SITE_INLINE_TEXT_ALLOWED_TAGS,
   SITE_RICH_TEXT_ALLOWED_ATTRIBUTES,
@@ -39,6 +41,54 @@ export function sanitizeRichHtml(html: string): string {
     return DOMPurify.sanitize(html, {
       ALLOWED_TAGS: [...SITE_RICH_TEXT_ALLOWED_TAGS],
       ALLOWED_ATTR: [...SITE_RICH_TEXT_ALLOWED_ATTRIBUTES]
+    });
+  } finally {
+    DOMPurify.removeHook('afterSanitizeAttributes');
+  }
+}
+
+const POST_IMAGE_SRC = /^(https:\/\/|\/(?!\/))/i;
+
+/**
+ * Sanitises a post body to the posts tag list. Level-one headings become level two because the post title is the page's
+ * only h1. Links keep only allowlisted hrefs, images need an https or root-relative source, and every image loads lazily.
+ */
+export function sanitizePostBodyHtml(html: string): string {
+  DOMPurify.addHook('afterSanitizeAttributes', (node) => {
+    if (node.tagName === 'IMG') {
+      const source = node.getAttribute('src') ?? '';
+
+      if (!POST_IMAGE_SRC.test(source.trim()) || !isAllowedHref(source)) {
+        node.remove();
+
+        return;
+      }
+
+      node.setAttribute('loading', 'lazy');
+
+      return;
+    }
+
+    if (node.tagName !== 'A') return;
+
+    const href = node.getAttribute('href');
+
+    if (href !== null && !isAllowedHref(href)) node.removeAttribute('href');
+
+    if (node.hasAttribute('target')) {
+      node.setAttribute('target', '_blank');
+      node.setAttribute('rel', 'noopener noreferrer');
+
+      return;
+    }
+
+    node.removeAttribute('rel');
+  });
+
+  try {
+    return DOMPurify.sanitize(html.replace(/<(\/?)h1(\s|>)/gi, '<$1h2$2'), {
+      ALLOWED_TAGS: [...SITE_POST_BODY_ALLOWED_TAGS],
+      ALLOWED_ATTR: [...SITE_POST_BODY_ALLOWED_ATTRIBUTES]
     });
   } finally {
     DOMPurify.removeHook('afterSanitizeAttributes');

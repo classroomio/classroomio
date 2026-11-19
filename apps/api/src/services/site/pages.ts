@@ -11,7 +11,7 @@ import {
   updateSitePageSettings,
   upsertSiteRedirect
 } from '@cio/db/queries/site';
-import type { TSitePage } from '@cio/db/types';
+import type { TSite, TSitePage } from '@cio/db/types';
 import { isReservedSiteSlug } from '@cio/utils/constants/site';
 import { SITE_PAID_PAGE_LIMIT } from '@cio/utils/plans';
 import {
@@ -23,19 +23,24 @@ import {
 import { AppError, ErrorCodes } from '@api/utils/errors';
 
 import { assertSitePaid, isSitePaidOrg, requireSite, requireSitePage } from './context';
+import { findSitePostAtPagePath } from './posts';
 
 const EMPTY_DOCUMENT: TSitePageDocument = { version: SITE_DOCUMENT_VERSION, sections: [] };
 
-async function assertSlugAvailable(siteId: string, slug: string, ownPageId?: string) {
+async function assertSlugAvailable(site: TSite, slug: string, ownPageId?: string) {
   if (isReservedSiteSlug(slug)) {
     throw new AppError('This slug is reserved by the platform', ErrorCodes.SITE_SLUG_RESERVED, 422, 'slug');
   }
 
-  const existingPage = await getSitePageBySlug(siteId, slug);
+  const existingPage = await getSitePageBySlug(site.id, slug);
 
-  if (!existingPage || existingPage.id === ownPageId) return;
+  if (existingPage && existingPage.id !== ownPageId) {
+    throw new AppError('Another page already uses this slug', ErrorCodes.SITE_SLUG_TAKEN, 409, 'slug');
+  }
 
-  throw new AppError('Another page already uses this slug', ErrorCodes.SITE_SLUG_TAKEN, 409, 'slug');
+  if (await findSitePostAtPagePath(site, slug)) {
+    throw new AppError('A post already uses this URL', ErrorCodes.SITE_SLUG_TAKEN, 409, 'slug');
+  }
 }
 
 async function toPageDetail(page: TSitePage) {
@@ -43,9 +48,11 @@ async function toPageDetail(page: TSitePage) {
   const blockItems: Record<string, string[]> = {};
 
   for (const item of items) {
-    if (!item.courseId) continue;
+    const targetId = item.courseId ?? item.postId;
 
-    blockItems[item.blockId] = [...(blockItems[item.blockId] ?? []), item.courseId];
+    if (!targetId) continue;
+
+    blockItems[item.blockId] = [...(blockItems[item.blockId] ?? []), targetId];
   }
 
   return {
@@ -90,7 +97,7 @@ export async function createSitePageService(orgId: string, actorProfileId: strin
     );
   }
 
-  await assertSlugAvailable(site.id, input.slug);
+  await assertSlugAvailable(site, input.slug);
 
   const sourcePage = input.source.kind === 'duplicate' ? await requireSitePage(site.id, input.source.pageId) : null;
 
@@ -147,7 +154,7 @@ export async function updateSitePageSettingsService(
     assertSitePaid(await isSitePaidOrg(orgId), 'Learners-only pages require a paid plan');
   }
 
-  if (isSlugChange) await assertSlugAvailable(site.id, slug, page.id);
+  if (isSlugChange) await assertSlugAvailable(site, slug, page.id);
 
   const updated = await db.transaction(async (tx) => {
     const updatedPage = await updateSitePageSettings(
