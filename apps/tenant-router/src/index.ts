@@ -80,7 +80,7 @@ const MCP_PREFIX = '/mcp';
 const WELL_KNOWN_PREFIX = '/.well-known/';
 const OAUTH_DISCOVERY_PREFIX = `${WELL_KNOWN_PREFIX}oauth-`;
 const HLS_PREFIX = '/hls/';
-const SITES_IMMUTABLE_PREFIX = '/_site/immutable/';
+const SITES_IMMUTABLE_PREFIX = '/_site/app/immutable/';
 const PROXY_HLS_PREFIX = '/proxy/hls/';
 const HLS_COOKIE_NAME = 'cio_hls';
 

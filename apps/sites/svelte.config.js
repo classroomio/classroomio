@@ -14,7 +14,7 @@ const csp = getCspDomains(isSelfHosted, process.env.PUBLIC_SERVER_URL);
 const config = {
   preprocess: [vitePreprocess({})],
   kit: {
-    appDir: '_site',
+    appDir: '_site/app',
     adapter: adapterNode(),
     version: { pollInterval: 0 },
     alias: {
