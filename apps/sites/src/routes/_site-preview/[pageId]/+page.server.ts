@@ -1,6 +1,6 @@
 import { error } from '@sveltejs/kit';
 
-import { fetchPreviewPage } from '$lib/server/api';
+import { fetchPreviewPage, fetchPublicCourse } from '$lib/server/api';
 import { getSitesConfig } from '$lib/server/config';
 import { buildSiteViewData } from '$lib/server/page-data';
 import type { SitePagePayload } from '$lib/server/site-request';
@@ -24,7 +24,13 @@ export const load: PageServerLoad = async ({ params, url }) => {
     avatarUrl: null,
     favicon: null
   };
-  const { view } = buildSiteViewData({ payload, org, origin: url.origin, url });
+  const courseSlug = url.searchParams.get('course');
+  const courseResult =
+    courseSlug && payload.page.kind === 'COURSE_TEMPLATE'
+      ? await fetchPublicCourse(payload.organizationId, courseSlug)
+      : null;
+  const course = courseResult?.ok ? courseResult.data : null;
+  const { view } = buildSiteViewData({ payload, org, origin: url.origin, url, course });
 
   return {
     view,

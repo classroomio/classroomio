@@ -103,6 +103,7 @@
   {theme}
   {document}
   {renderData}
+  course={data.view.course}
   pageId={data.view.page.id}
   pathname={page.url.pathname}
   embedSrc={(blockId) =>

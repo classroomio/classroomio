@@ -4,18 +4,21 @@
   import LearnerMenu from '@cio/ui/custom/org-landing-page/learner-menu.svelte';
   import {
     SitePage,
+    buildSiteCourseTemplateData,
     resolveSiteBaseTheme,
     type SiteFormStatus,
     type SiteRenderData
   } from '@cio/ui/custom/site-builder';
-  import type { TSiteChrome, TSitePageDocument, TSiteTheme } from '@cio/utils/validation/site';
+  import type { TPublicSiteCourse, TSiteChrome, TSitePageDocument, TSiteTheme } from '@cio/utils/validation/site';
 
   import { buildAuthPresentation } from './auth';
   import { SITE_AUTH_LABELS } from './auth-labels';
   import { SiteAuthState } from './auth-state.svelte';
+  import { SiteCourseEnrollmentState } from './course-enrollment-state.svelte';
   import { listDocumentBlocks } from './document';
   import { SiteFormController } from './form-controller.svelte';
-  import type { SiteViewOrg } from './types';
+  import { trackSitePageView } from './tracking';
+  import type { SiteViewOrg, SiteViewTracking } from './types';
 
   interface Props {
     org: SiteViewOrg;
@@ -26,6 +29,8 @@
     pageId: string;
     pathname: string;
     embedSrc: (blockId: string) => string;
+    course?: TPublicSiteCourse | null;
+    tracking?: SiteViewTracking | null;
     preview?: boolean;
     initialForm?: { blockId: string; status: SiteFormStatus } | null;
   }
@@ -39,11 +44,14 @@
     pageId,
     pathname,
     embedSrc,
+    course = null,
+    tracking = null,
     preview = false,
     initialForm = null
   }: Props = $props();
 
   const auth = new SiteAuthState();
+  const enrollment = new SiteCourseEnrollmentState();
   const forms = new SiteFormController({
     pageId: () => pageId,
     pathname: () => pathname,
@@ -69,8 +77,26 @@
     )
   );
 
+  const courseTemplate = $derived(
+    course
+      ? buildSiteCourseTemplateData({
+          course,
+          orgName: org.name,
+          orgAvatarUrl: org.logoUrl,
+          enrollHref: '/course/' + encodeURIComponent(course.slug) + '/enroll',
+          continueHref: enrollment.isEnrolled ? '/courses/' + course.id : undefined
+        })
+      : undefined
+  );
+
   onMount(() => {
-    if (!preview) void auth.load();
+    if (preview) return;
+
+    if (tracking) trackSitePageView(org.id, tracking);
+
+    void auth.load().then(() => {
+      if (course && auth.session?.user) void enrollment.load(org.id, course.slug);
+    });
   });
 </script>
 
@@ -96,6 +122,7 @@
   logoUrl={org.logoUrl}
   form={preview ? undefined : forms.binding}
   htmlEmbedSrc={embedSrc}
+  course={courseTemplate}
   {authSlot}
   authAction={presentation.authAction}
   learnerAccount={presentation.learnerAccount}

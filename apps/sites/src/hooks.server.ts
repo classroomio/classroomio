@@ -12,7 +12,7 @@ import {
 } from '$lib/server/headers';
 import { resolveSiteRequest } from '$lib/server/site-request';
 
-const SITE_PAGE_ROUTE_ID = '/[...path]';
+const SITE_PAGE_ROUTE_IDS = new Set(['/[...path]', '/course/[slug]']);
 
 export const handleError: HandleServerError = ({ error, event, status, message }) => {
   const err = error as Error;
@@ -35,7 +35,7 @@ export const handle: Handle = async ({ event, resolve }) => {
   let cacheControl = PRIVATE_CACHE_CONTROL;
   let status: number | null = null;
 
-  if (event.route.id === SITE_PAGE_ROUTE_ID) {
+  if (event.route.id && SITE_PAGE_ROUTE_IDS.has(event.route.id)) {
     const site = await resolveSiteRequest(event.request, event.url, event.cookies);
 
     if (site.kind === 'fallback') return fallbackResponse();

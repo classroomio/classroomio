@@ -14,6 +14,7 @@
   theme={data.view.theme}
   document={data.view.page.document}
   renderData={data.view.renderData}
+  tracking={data.view.tracking}
   pageId={data.view.page.id}
   pathname={page.url.pathname}
   embedSrc={(blockId) =>

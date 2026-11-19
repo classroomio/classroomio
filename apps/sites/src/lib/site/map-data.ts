@@ -24,6 +24,13 @@ function toCourseItem(card: TSitePublicCard): SiteCourseItem {
   };
 }
 
+function readList(searchParams: URLSearchParams, ...names: string[]): string[] {
+  return names
+    .flatMap((name) => (searchParams.get(name) ?? '').split(','))
+    .map((value) => value.trim())
+    .filter(Boolean);
+}
+
 function humanizeType(value: string): string {
   return value.charAt(0).toUpperCase() + value.slice(1).toLowerCase().replace(/_/g, ' ');
 }
@@ -34,20 +41,22 @@ function toCatalogData(
   searchParams: URLSearchParams,
   pathname: string
 ): SiteBlockData {
-  const search = searchParams.get('q')?.trim() || undefined;
-  const type = searchParams.get('type') || undefined;
+  const search = searchParams.get('q')?.trim() || searchParams.get('search')?.trim() || undefined;
+  const typeFilter = readList(searchParams, 'type', 'types');
+  const tagFilter = readList(searchParams, 'tag', 'tags');
+  const type = typeFilter[0];
   const pricingParam = searchParams.get('pricing');
   const pricing = pricingParam === 'free' || pricingParam === 'paid' ? pricingParam : undefined;
-  const tag = searchParams.get('tag') || undefined;
+  const tag = tagFilter[0];
   const pageSize = props.pageSize ?? 12;
   const requestedPage = Number(searchParams.get('page'));
 
   const matches = cards.filter((card) => {
     if (search && !(card.title + ' ' + card.description).toLowerCase().includes(search.toLowerCase())) return false;
-    if (type && card.type !== type) return false;
+    if (typeFilter.length > 0 && !typeFilter.includes(card.type ?? '')) return false;
     if (pricing === 'free' && card.cost) return false;
     if (pricing === 'paid' && !card.cost) return false;
-    if (tag && !card.tags.some((candidate) => candidate.slug === tag)) return false;
+    if (tagFilter.length > 0 && !card.tags.some((candidate) => tagFilter.includes(candidate.slug))) return false;
 
     return true;
   });

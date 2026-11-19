@@ -36,11 +36,20 @@ entry (customer domains, self-hosted, local development), by the dashboard (`SIT
 - `/_site/*` (this app's assets), `/_site-preview/*`, `/_site-embed/*`, `/sitemap.xml` and `/robots.txt` always come here.
 - Any other path comes here when its first segment is not in `SITE_RESERVED_SLUGS`.
 - `/` comes here unless the visitor carries a platform session cookie, so the dashboard's signed-in redirect keeps working.
-- `/course/:slug` and `/courses` stay on the dashboard.
+- `/courses` and `/course/:slug` (exactly, no deeper path) come here and render the CATALOG and COURSE_TEMPLATE system pages. `/course/:slug/enroll`, `/course/:slug/lesson/*` and every other path under `/course/` stay on the dashboard.
 
 Neither router knows whether an org has a published site. When it has none, this app answers `404` with
 `x-cio-site-fallback: 1` and the router retries the same request on the dashboard. A real "page not found" inside a
 published site is a `404` without that header, rendered with the site's own not-found page.
+
+## Course catalogue and course pages
+
+- `/courses` is the published CATALOG page. Its Course catalogue block filters the org's public courses from the query string (`q`, `type`, `pricing`, `tag`, `page`; the dashboard's `search`, `types` and `tags` names still work).
+- `/course/:slug` is the published COURSE_TEMPLATE page filled with one course from `GET /org-site/site/course`. The payload is the public projection of the course, and a course of another org answers the site's not-found page. A PUBLIC course redirects to its first lesson, as the dashboard does.
+- Both fall back to the dashboard (`x-cio-site-fallback`) when the org has no published site, so the dashboard keeps serving them for those orgs.
+- Enroll and pricing buttons link to `/course/:slug/enroll` on the same host. After hydration the browser asks `GET /proxy/org-site/site/course-enrollment` and switches the button to Continue learning for a learner who belongs to the course, so the HTML stays cacheable.
+- The catalogue and course pages report `landing_view` and `course_page_view` to `/proxy/dash/track`, minting the `cio_aid` cookie when it is missing.
+- The draft preview takes `?course=<slug>` to fill the template with a course.
 
 ## What a request does
 

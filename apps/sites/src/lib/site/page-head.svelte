@@ -30,6 +30,13 @@
   <meta property="og:url" content={meta.canonical} />
   {#if meta.ogImage}
     <meta property="og:image" content={meta.ogImage} />
+    {#if meta.ogImageAlt}
+      <meta property="og:image:alt" content={meta.ogImageAlt} />
+    {/if}
+    {#if meta.ogImageSize}
+      <meta property="og:image:width" content={String(meta.ogImageSize.width)} />
+      <meta property="og:image:height" content={String(meta.ogImageSize.height)} />
+    {/if}
   {/if}
   <meta name="twitter:card" content={meta.ogImage ? 'summary_large_image' : 'summary'} />
   <meta name="twitter:title" content={meta.title} />
@@ -38,6 +45,9 @@
   {/if}
   {#if meta.ogImage}
     <meta name="twitter:image" content={meta.ogImage} />
+    {#if meta.ogImageAlt}
+      <meta name="twitter:image:alt" content={meta.ogImageAlt} />
+    {/if}
   {/if}
   {#if jsonLd}
     {@html '<script type="application/ld+json">' + jsonLd + '</scr' + 'ipt>'}

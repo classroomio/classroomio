@@ -1,5 +1,5 @@
 import { ErrorCodes } from '@cio/utils/errors';
-import type { TPublicSitePagePayload } from '@cio/utils/validation/site';
+import type { TPublicSiteCoursePayload, TPublicSitePagePayload } from '@cio/utils/validation/site';
 
 import type { SiteFormSubmissionBody } from '$lib/site/types';
 
@@ -99,6 +99,14 @@ export function fetchPublishedPage(
   options: ApiCallOptions = {}
 ): Promise<ApiResult<TPublicSitePagePayload>> {
   return apiGet(`/org-site/site/page?${new URLSearchParams({ organizationId, path })}`, options);
+}
+
+export function fetchPublicCourse(
+  organizationId: string,
+  slug: string,
+  options: ApiCallOptions = {}
+): Promise<ApiResult<TPublicSiteCoursePayload>> {
+  return apiGet(`/org-site/site/course?${new URLSearchParams({ organizationId, slug })}`, options);
 }
 
 export function fetchPublishedSitemap(organizationId: string) {
