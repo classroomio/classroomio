@@ -16,6 +16,7 @@
   const tabs = [
     { value: 'pages', path: '/site', label: 'site.manage.tabs.pages' },
     { value: 'forms', path: '/site/forms', label: 'site.manage.tabs.forms' },
+    { value: 'templates', path: '/site/templates', label: 'site.manage.tabs.templates' },
     { value: 'history', path: '/site/history', label: 'site.manage.tabs.history' }
   ] as const;
 
@@ -23,6 +24,8 @@
     const pathname = page.url.pathname;
 
     if (pathname.endsWith('/site/forms')) return 'forms';
+
+    if (pathname.endsWith('/site/templates')) return 'templates';
 
     if (pathname.endsWith('/site/history')) return 'history';
 

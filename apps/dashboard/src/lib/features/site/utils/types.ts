@@ -26,6 +26,9 @@ export type SitePageSummary = SiteOverview['pages'][number];
 export type EnableSiteBuilderRequest = typeof classroomio.site.enable.$post;
 export type EnableSiteBuilderBody = NonNullable<InferRequestType<EnableSiteBuilderRequest>['json']>;
 
+export type ApplySiteTemplateRequest = typeof classroomio.site.templates.apply.$post;
+export type ApplySiteTemplateBody = InferRequestType<ApplySiteTemplateRequest>['json'];
+
 export type UpdateSiteThemeRequest = typeof classroomio.site.theme.$put;
 export type UpdateSiteChromeRequest = typeof classroomio.site.chrome.$put;
 

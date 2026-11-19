@@ -7949,7 +7949,8 @@
         "pages": "Pages",
         "forms": "Forms",
         "history": "History",
-        "redirects": "Redirects"
+        "redirects": "Redirects",
+        "templates": "Templates"
       },
       "landing_banner": {
         "title": "Try the new Site Builder",
@@ -8952,6 +8953,54 @@
         "pages": {
           "thanks": "Thank you"
         }
+      }
+    },
+    "templates": {
+      "description": "Pick a starting point. Themes only change the look. Starter kits add pages too, and you choose how they meet your current site. Nothing goes live until you publish.",
+      "applied": "Template applied to your draft",
+      "theme_label": "{theme} theme",
+      "kits": {
+        "heading": "Starter kits",
+        "career-academy": {
+          "name": "Career academy",
+          "description": "A programme-led site for bootcamps and career-change courses, with a course catalogue, learner stories, an employer page and lead forms."
+        },
+        "compliance-training": {
+          "name": "Compliance training",
+          "description": "A calm, trustworthy home for mandatory training: assigned courses up front, a policy library, renewals explained and a contact form."
+        },
+        "creator-school": {
+          "name": "Creator school",
+          "description": "Personality first: a story-led home page, your flagship course, testimonials and a newsletter signup."
+        },
+        "single-course": {
+          "name": "Single course",
+          "description": "One course, one long sales page: what students learn, reviews, FAQs and an enrol button, plus a thank-you page."
+        }
+      },
+      "themes": {
+        "heading": "Themes",
+        "description": "Applying a theme never touches your content. Colours, fonts, radius and spacing swap in one step."
+      },
+      "blank": {
+        "heading": "Or start empty",
+        "title": "Blank site",
+        "description": "One empty home page and the Minimal theme. You add every block yourself.",
+        "cta": "Start blank"
+      },
+      "apply": {
+        "kit_title": "Apply “{name}”?",
+        "kit_description": "Your site has {count} editable pages. Choose what the kit should do.",
+        "replace": "Replace pages",
+        "replace_description": "Swaps your home page and custom pages for the kit’s pages and applies its theme. Needs a paid plan. Published versions stay in History.",
+        "theme_only": "Only apply theme",
+        "theme_only_description": "Keeps every page and word as it is and switches to the kit’s look.",
+        "draft_note": "Nothing goes live yet. The result lands in your draft and you publish when you are happy.",
+        "theme_title": "Apply the {name} theme?",
+        "theme_description": "Your content is unchanged. Only colours, fonts, radius and spacing change in your draft.",
+        "blank_title": "Start with a blank site?",
+        "blank_description": "Replaces your {count} editable pages with one empty home page. Published versions stay in History.",
+        "confirm": "Apply to draft"
       }
     }
   }

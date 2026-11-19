@@ -5,6 +5,8 @@ import { currentOrg, orgs } from '$lib/utils/store/org';
 import { buildSiteConversionCopy } from '../utils/conversion-copy';
 import type { TReplaceSiteRedirects, TSiteChrome, TSiteTheme } from '@cio/utils/validation/site';
 import type {
+  ApplySiteTemplateBody,
+  ApplySiteTemplateRequest,
   CreateSitePreviewTokenRequest,
   EnableSiteBuilderRequest,
   GetSiteChecksRequest,
@@ -57,6 +59,23 @@ class SiteApi extends BaseApiWithErrors {
 
         currentOrg.update(withSiteBuilder);
         orgs.update((allOrgs) => allOrgs.map((org) => (org.id === organizationId ? withSiteBuilder(org) : org)));
+      },
+      onError: (error) => snackbar.error(error.message)
+    });
+  }
+
+  async applyTemplate(body: ApplySiteTemplateBody) {
+    return this.execute<ApplySiteTemplateRequest>({
+      requestFn: () => classroomio.site.templates.apply.$post({ json: body }),
+      logContext: 'applying site template',
+      onSuccess: (response) => {
+        if (response.data.replacedPages) {
+          void this.load();
+
+          return;
+        }
+
+        if (this.overview) this.overview.site.theme = response.data.theme;
       },
       onError: (error) => snackbar.error(error.message)
     });
