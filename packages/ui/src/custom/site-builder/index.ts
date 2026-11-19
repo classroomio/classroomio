@@ -1,6 +1,7 @@
 export { default as SitePage } from './site-page.svelte';
 export { default as SitePageRenderer } from './render/page-renderer.svelte';
 export { default as SiteProvider } from './render/site-provider.svelte';
+export { default as SitePostArticle } from './post/post-article.svelte';
 export { default as SiteChrome } from './chrome/chrome.svelte';
 export { default as SiteThemeScope } from './theme/site-theme-scope.svelte';
 export { default as SiteNodeFrame } from './render/node-frame.svelte';

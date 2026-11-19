@@ -1,9 +1,10 @@
-import type { SiteBlockData, SiteCourseItem, SiteRenderData } from '@cio/ui/custom/site-builder';
+import type { SiteBlockData, SiteCourseItem, SitePostItem, SiteRenderData } from '@cio/ui/custom/site-builder';
 import type {
   TSiteBlockData,
   TSiteCourseCatalogBlockProps,
   TSitePageDocument,
-  TSitePublicCard
+  TSitePublicCard,
+  TSitePublicPostCard
 } from '@cio/utils/validation/site';
 
 import { listDocumentBlocks } from './document';
@@ -21,6 +22,19 @@ function toCourseItem(card: TSitePublicCard): SiteCourseItem {
     lessonCount: card.lessonCount,
     tags: card.tags.map((tag) => ({ id: tag.slug, name: tag.name, slug: tag.slug })),
     rating: card.rating ?? undefined
+  };
+}
+
+export function toPostItem(card: TSitePublicPostCard): SitePostItem {
+  return {
+    id: card.id,
+    slug: card.slug,
+    title: card.title,
+    excerpt: card.excerpt ?? undefined,
+    cover: card.cover?.url,
+    readMinutes: card.readMinutes,
+    author: card.authorName ?? undefined,
+    date: card.publishedAt ?? undefined
   };
 }
 
@@ -90,6 +104,8 @@ function toBlockData(data: TSiteBlockData): SiteBlockData {
           ratings.length > 0 ? ratings.reduce((sum, rating) => sum + rating, 0) / ratings.length : undefined
       };
     }
+    case 'posts':
+      return { posts: data.posts.map(toPostItem) };
     case 'instructors':
       return {
         instructors: data.instructors.map((instructor) => ({

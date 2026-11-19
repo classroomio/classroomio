@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, type Snippet } from 'svelte';
   import LandingButton from '@cio/ui/custom/org-landing-page/landing-button.svelte';
   import LearnerMenu from '@cio/ui/custom/org-landing-page/learner-menu.svelte';
   import {
@@ -8,7 +8,13 @@
     type SiteFormStatus,
     type SiteRenderData
   } from '@cio/ui/custom/site-builder';
-  import type { TSiteChrome, TSitePageDocument, TSiteTheme } from '@cio/utils/validation/site';
+  import {
+    buildSitePostPath,
+    type TSiteChrome,
+    type TSiteLink,
+    type TSitePageDocument,
+    type TSiteTheme
+  } from '@cio/utils/validation/site';
 
   import { buildAuthPresentation } from './auth';
   import { SITE_AUTH_LABELS } from './auth-labels';
@@ -23,6 +29,8 @@
     theme: TSiteTheme;
     document: TSitePageDocument;
     renderData: SiteRenderData;
+    postsPath: string;
+    main?: Snippet;
     pageId: string;
     pathname: string;
     embedSrc: (blockId: string) => string;
@@ -36,6 +44,8 @@
     theme,
     document,
     renderData,
+    postsPath,
+    main,
     pageId,
     pathname,
     embedSrc,
@@ -69,6 +79,10 @@
     )
   );
 
+  function resolvePostLink(link: TSiteLink): string | undefined {
+    return link.kind === 'post' ? buildSitePostPath(postsPath, link.value) : undefined;
+  }
+
   onMount(() => {
     if (!preview) void auth.load();
   });
@@ -96,6 +110,8 @@
   logoUrl={org.logoUrl}
   form={preview ? undefined : forms.binding}
   htmlEmbedSrc={embedSrc}
+  resolveLink={resolvePostLink}
+  {main}
   {authSlot}
   authAction={presentation.authAction}
   learnerAccount={presentation.learnerAccount}

@@ -3,9 +3,11 @@
   import {
     BLOCK_SAMPLES,
     SitePage,
+    SitePostArticle,
     singleBlockDocument,
     uptrailChrome,
     uptrailCourseTemplate,
+    uptrailPosts,
     uptrailTheme
   } from '@cio/ui/custom/site-builder';
 
@@ -33,6 +35,16 @@
     course: uptrailCourseTemplate,
     disableLinks: true
   };
+
+  const articleBody =
+    '<p>Learning on a schedule is hard. These are the habits that kept our cohorts moving.</p><h2>Start small</h2><p>Pick one lesson a day and protect the time for it.</p><ul><li>Same time each day</li><li>One clear goal</li></ul><blockquote>Consistency beats intensity.</blockquote><h3>Keep a log</h3><p>Write down what you finished and what you will do next.</p>';
+
+  const articleTags = [
+    { name: 'Study tips', slug: 'study-tips' },
+    { name: 'Community', slug: 'community' }
+  ];
+
+  const articleRelated = uptrailPosts.slice(0, 3);
 
   function view(type, variant, empty = false) {
     const sample = BLOCK_SAMPLES[type];
@@ -342,4 +354,32 @@
 
 <Story name="Posts / Empty">
   <SitePage {...view('posts', undefined, true)} {...shared} />
+</Story>
+
+<Story name="Post Article">
+  {#snippet children()}
+    {#snippet article()}
+      <SitePostArticle
+        title="Five habits that keep a cohort moving"
+        bodyHtml={articleBody}
+        cover={{ url: uptrailPosts[0]?.cover ?? '', alt: '' }}
+        publishedAt="2026-11-01T10:00:00.000Z"
+        authorName="Ada Okafor"
+        readMinutes={4}
+        tags={articleTags}
+        related={articleRelated}
+        postsHref="/blog"
+      />
+    {/snippet}
+    <SitePage {...view('heading')} {...shared} main={article} />
+  {/snippet}
+</Story>
+
+<Story name="Post Article / No cover, no related">
+  {#snippet children()}
+    {#snippet article()}
+      <SitePostArticle title="A short note" bodyHtml={articleBody} readMinutes={1} />
+    {/snippet}
+    <SitePage {...view('heading')} {...shared} main={article} />
+  {/snippet}
 </Story>

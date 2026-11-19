@@ -1,4 +1,12 @@
-import type { TPublicSitePagePayload, TSiteBlock, TSiteBlockData } from '@cio/utils/validation/site';
+import {
+  buildSitePostPath,
+  getSitePostPlainText,
+  type TPublicSitePagePayload,
+  type TPublicSitePostPayload,
+  type TSiteBlock,
+  type TSiteBlockData,
+  type TSiteChrome
+} from '@cio/utils/validation/site';
 
 import { listDocumentBlocks } from './document';
 
@@ -8,7 +16,20 @@ export interface PageMeta {
   canonical: string;
   noindex: boolean;
   ogImage: string | undefined;
+  ogType?: 'website' | 'article';
+  publishedTime?: string;
+  modifiedTime?: string;
 }
+
+interface PostSeoInput {
+  payload: TPublicSitePostPayload;
+  orgName: string;
+  origin: string;
+}
+
+type TOrganizationSeoInput = { payload: { chrome: TSiteChrome }; orgName: string; origin: string };
+
+const POST_DESCRIPTION_MAX_LENGTH = 160;
 
 interface SeoInput {
   payload: TPublicSitePagePayload & { page: NonNullable<TPublicSitePagePayload['page']> };
@@ -36,7 +57,7 @@ function pagePath(slug: string): string {
   return slug ? '/' + slug : '/';
 }
 
-export function siteName({ payload, orgName }: Pick<SeoInput, 'payload' | 'orgName'>): string {
+export function siteName({ payload, orgName }: Pick<TOrganizationSeoInput, 'payload' | 'orgName'>): string {
   return payload.chrome.profile.name?.trim() || orgName;
 }
 
@@ -60,7 +81,7 @@ export function buildPageMeta(input: SeoInput): PageMeta {
   };
 }
 
-function organizationNode(input: SeoInput) {
+function organizationNode(input: TOrganizationSeoInput) {
   const { payload, origin } = input;
   const profile = payload.chrome.profile;
   const address = profile.address;
@@ -191,4 +212,89 @@ export function buildJsonLd(input: SeoInput): Record<string, unknown> | null {
  */
 export function serializeJsonLd(value: Record<string, unknown>): string {
   return JSON.stringify(value).replace(/</g, '\\u003c');
+}
+
+function postDescription(payload: TPublicSitePostPayload): string | undefined {
+  const { post } = payload;
+  const fromSeo = post.seo.description?.trim();
+
+  if (fromSeo) return fromSeo;
+
+  if (post.excerpt?.trim()) return post.excerpt.trim();
+
+  const text = getSitePostPlainText(post.body);
+
+  return text ? text.slice(0, POST_DESCRIPTION_MAX_LENGTH) : undefined;
+}
+
+/**
+ * Title, description, canonical URL, robots and share image of a post. The post's own SEO fields win, then its excerpt
+ * and cover; the canonical URL is the post's address under the posts home.
+ */
+export function buildPostMeta(input: PostSeoInput): PageMeta {
+  const { payload, origin } = input;
+  const { post } = payload;
+
+  return {
+    title: post.seo.title?.trim() || `${post.title} | ${siteName(input)}`,
+    description: postDescription(payload),
+    canonical: post.seo.canonicalUrl || origin + buildSitePostPath(payload.postsPath, post.slug),
+    noindex: Boolean(post.seo.noindex),
+    ogImage: absoluteUrl(origin, post.seo.ogImage?.url ?? post.cover?.url ?? payload.chrome.profile.logo),
+    ogType: 'article',
+    publishedTime: post.publishedAt ?? undefined,
+    modifiedTime: post.updatedAt
+  };
+}
+
+/**
+ * The JSON-LD graph of a post: organization, website, a Home > Posts > Post breadcrumb and an Article. Empty when the
+ * post is marked noindex.
+ */
+export function buildPostJsonLd(input: PostSeoInput): Record<string, unknown> | null {
+  const { payload, origin } = input;
+  const { post } = payload;
+  const meta = buildPostMeta(input);
+
+  if (meta.noindex) return null;
+
+  const homeEntry = payload.nav.find((entry) => entry.slug === payload.postsPath);
+  const homeLabel = homeEntry?.title ?? payload.postsPath.split('/').pop()?.replace(/-/g, ' ') ?? payload.postsPath;
+  const crumbs = [
+    { name: siteName(input), url: origin + '/' },
+    { name: homeLabel, url: origin + '/' + payload.postsPath },
+    { name: post.title, url: meta.canonical }
+  ];
+  const image = meta.ogImage;
+
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      organizationNode(input),
+      { '@type': 'WebSite', '@id': origin + '/#website', url: origin + '/', name: siteName(input) },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: crumbs.map((crumb, index) => ({
+          '@type': 'ListItem',
+          position: index + 1,
+          name: crumb.name,
+          item: crumb.url
+        }))
+      },
+      {
+        '@type': 'Article',
+        headline: post.title,
+        ...(meta.description ? { description: meta.description } : {}),
+        ...(image ? { image: [image] } : {}),
+        ...(post.publishedAt ? { datePublished: post.publishedAt } : {}),
+        dateModified: post.updatedAt,
+        author: post.authorName
+          ? { '@type': 'Person', name: post.authorName }
+          : { '@type': 'Organization', '@id': origin + '/#organization' },
+        publisher: { '@type': 'Organization', '@id': origin + '/#organization' },
+        mainEntityOfPage: meta.canonical,
+        ...(post.tags.length > 0 ? { keywords: post.tags.map((tag) => tag.name).join(', ') } : {})
+      }
+    ]
+  };
 }

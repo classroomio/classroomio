@@ -103,6 +103,7 @@
   {theme}
   {document}
   {renderData}
+  postsPath={data.view.postsPath}
   pageId={data.view.page.id}
   pathname={page.url.pathname}
   embedSrc={(blockId) =>

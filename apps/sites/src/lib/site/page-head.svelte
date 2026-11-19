@@ -21,7 +21,13 @@
   {#if favicon}
     <link rel="icon" href={favicon} />
   {/if}
-  <meta property="og:type" content="website" />
+  <meta property="og:type" content={meta.ogType ?? 'website'} />
+  {#if meta.publishedTime}
+    <meta property="article:published_time" content={meta.publishedTime} />
+  {/if}
+  {#if meta.modifiedTime}
+    <meta property="article:modified_time" content={meta.modifiedTime} />
+  {/if}
   <meta property="og:site_name" content={siteName} />
   <meta property="og:title" content={meta.title} />
   {#if meta.description}

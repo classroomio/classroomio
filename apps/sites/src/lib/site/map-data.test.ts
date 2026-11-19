@@ -85,6 +85,44 @@ describe('mapSiteBlockData', () => {
     expect(searched.cat?.courses?.map((course) => course.id)).toEqual(['13']);
   });
 
+  it('maps post cards to renderer items', () => {
+    const document = documentWith([block('posts', 'posts')]);
+    const result = mapSiteBlockData(
+      document,
+      {
+        posts: {
+          kind: 'posts',
+          posts: [
+            {
+              id: 'p1',
+              slug: 'hello',
+              title: 'Hello',
+              excerpt: null,
+              cover: { url: 'https://cdn.example.com/a.png', alt: '' },
+              publishedAt: '2026-11-01T10:00:00.000Z',
+              authorName: 'Ada',
+              readMinutes: 4,
+              tags: []
+            }
+          ]
+        }
+      },
+      new URLSearchParams(),
+      '/'
+    );
+
+    expect(result.posts?.posts?.[0]).toEqual({
+      id: 'p1',
+      slug: 'hello',
+      title: 'Hello',
+      excerpt: undefined,
+      cover: 'https://cdn.example.com/a.png',
+      readMinutes: 4,
+      author: 'Ada',
+      date: '2026-11-01T10:00:00.000Z'
+    });
+  });
+
   it('keeps stats and ignores blocks without data', () => {
     const document = documentWith([block('stats', 'live-stats'), block('other', 'heading')]);
     const result = mapSiteBlockData(

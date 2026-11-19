@@ -1,9 +1,13 @@
 import type { Cookies } from '@sveltejs/kit';
 import { ErrorCodes } from '@cio/utils/errors';
 import { hasPlatformSessionCookie } from '@cio/utils/functions';
-import type { TPublicSitePagePayload } from '@cio/utils/validation/site';
+import {
+  matchSitePostPath,
+  type TPublicSitePagePayload,
+  type TPublicSitePostPayload
+} from '@cio/utils/validation/site';
 
-import { fetchPublishedPage, isNoSiteFailure, type SiteOrganization } from './api';
+import { fetchPublishedPage, fetchPublishedPost, isNoSiteFailure, type SiteOrganization } from './api';
 import { getRequestOrigin, resolveSiteOrganization } from './org-host';
 
 const SITE_PATH_PATTERN = /^[A-Za-z0-9\-._~/]*$/;
@@ -15,6 +19,14 @@ export type SitePagePayload = TPublicSitePagePayload & { page: NonNullable<TPubl
 
 export type SiteRequest =
   | { kind: 'fallback' }
+  | {
+      kind: 'post';
+      org: SiteOrganization;
+      payload: TPublicSitePostPayload;
+      status: 200;
+      cacheable: true;
+      origin: string;
+    }
   | { kind: 'redirect'; status: 301 | 302; location: string; cacheable: boolean }
   | {
       kind: 'page';
@@ -86,6 +98,22 @@ export async function resolveSiteRequest(request: Request, url: URL, cookies: Co
       location: payload.redirect.toPath,
       cacheable: true
     };
+  }
+
+  if (payload.isNotFound) {
+    const postSlug = matchSitePostPath(payload.postsPath, apiPath);
+    const post = postSlug ? await fetchPublishedPost(org.id, postSlug) : null;
+
+    if (post?.ok) {
+      return {
+        kind: 'post',
+        org,
+        payload: post.data,
+        status: 200,
+        cacheable: true,
+        origin: getRequestOrigin(request, url)
+      };
+    }
   }
 
   if (!payload.page) return { kind: 'fallback' };

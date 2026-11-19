@@ -1,5 +1,5 @@
 import type { TSiteChrome, TSitePageDocument, TSitePageSeo, TSiteTheme } from '@cio/utils/validation/site';
-import type { SiteRenderData } from '@cio/ui/custom/site-builder';
+import type { SitePostItem, SiteRenderData } from '@cio/ui/custom/site-builder';
 
 export interface SiteViewOrg {
   id: string;
@@ -17,10 +17,32 @@ export interface SiteViewPage {
   document: TSitePageDocument;
 }
 
+export interface SiteViewPost {
+  title: string;
+  bodyHtml: string;
+  cover?: { url: string; alt: string };
+  publishedAt?: string;
+  authorName?: string;
+  readMinutes: number;
+  tags: { name: string; slug: string }[];
+  related: SitePostItem[];
+}
+
+export interface SitePostViewData {
+  org: SiteViewOrg;
+  chrome: TSiteChrome;
+  theme: TSiteTheme;
+  postsPath: string;
+  post: SiteViewPost;
+  origin: string;
+  jsonLd: string;
+}
+
 export interface SiteViewData {
   org: SiteViewOrg;
   chrome: TSiteChrome;
   theme: TSiteTheme;
+  postsPath: string;
   page: SiteViewPage;
   renderData: SiteRenderData;
   origin: string;

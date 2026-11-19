@@ -29,6 +29,7 @@
     authAction?: LandingNavAuthAction;
     learnerAccount?: LandingLearnerAccount;
     onCookieConsent?: (choice: 'accept' | 'reject' | 'customise') => void;
+    main?: Snippet;
   }
 
   let {
@@ -48,7 +49,8 @@
     authSlot,
     authAction,
     learnerAccount,
-    onCookieConsent
+    onCookieConsent,
+    main
   }: Props = $props();
 
   const firstBlock = $derived(document.sections[0]?.columns[0]?.blocks[0]);
@@ -83,7 +85,11 @@
 >
   <Chrome {chrome} part="top" {authSlot} {authAction} {learnerAccount} headerInHero={heroHostsHeader !== undefined} />
   <main id="main-content">
-    <PageRenderer {document} />
+    {#if main}
+      {@render main()}
+    {:else}
+      <PageRenderer {document} />
+    {/if}
   </main>
   <Chrome {chrome} part="bottom" {onCookieConsent} />
 </SiteProvider>
