@@ -1,5 +1,6 @@
 import { zValidator } from '@hono/zod-validator';
 import {
+  ZApplySiteTemplate,
   ZCreateSitePreviewToken,
   ZEnableSiteBuilder,
   ZListSiteRevisionsQuery,
@@ -18,6 +19,7 @@ import { createSitePreviewTokenService } from '@api/services/site/preview';
 import { listSiteRevisionsService, publishSiteService, restoreSiteRevisionService } from '@api/services/site/publish';
 import { listSiteRedirectsService, replaceSiteRedirectsService } from '@api/services/site/redirects';
 import { getSiteOverview, updateSiteChromeService, updateSiteThemeService } from '@api/services/site/site';
+import { applySiteTemplateService } from '@api/services/site/templates';
 import { handleError } from '@api/utils/errors';
 import { Hono } from '@api/utils/hono';
 
@@ -52,6 +54,17 @@ export const siteSettingsRouter = new Hono()
       return c.json({ success: true as const, data: result });
     } catch (error) {
       return handleError(c, error, 'Failed to update site theme');
+    }
+  })
+  .post('/templates/apply', authMiddleware, orgAdminMiddleware, zValidator('json', ZApplySiteTemplate), async (c) => {
+    try {
+      const orgId = c.req.header('cio-org-id')!;
+      const input = c.req.valid('json');
+      const result = await applySiteTemplateService(orgId, c.get('user')!.id, input);
+
+      return c.json({ success: true as const, data: result });
+    } catch (error) {
+      return handleError(c, error, 'Failed to apply template');
     }
   })
   .put('/chrome', authMiddleware, orgAdminMiddleware, zValidator('json', ZSiteChrome), async (c) => {
