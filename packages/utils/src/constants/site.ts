@@ -28,7 +28,6 @@ export const SITE_RESERVED_SLUGS: readonly string[] = [
   'api',
   'ask',
   'auth-failed',
-  'blog',
   'claim',
   'classroomio-opengraph-image.png',
   'classroomio-opengraph-image_launch.png',

@@ -56,7 +56,7 @@ describe('ZSitePageSlug', () => {
     expect(ZSitePageSlug.safeParse(slug).success).toBe(true);
   });
 
-  it.each(['', '/about', 'about/', 'About', 'a b', 'a//b', 'login', 'courses/all', 'blog', 'a/b/c/d/e/f'])(
+  it.each(['', '/about', 'about/', 'About', 'a b', 'a//b', 'login', 'courses/all', 'a/b/c/d/e/f'])(
     'rejects %j',
     (slug) => {
       expect(ZSitePageSlug.safeParse(slug).success).toBe(false);
