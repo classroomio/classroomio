@@ -17,7 +17,18 @@ The Worker forwards each request to one of two Render services based on path:
 | `mcp.*`       | API service — `/mcp` and `/.well-known/*` only, any other path is a 404       |
 | `/.well-known/*` on `ADMIN_HOST` | API service — OAuth and OpenID discovery metadata       |
 | `/proxy/*`    | API service (`/proxy` prefix stripped, rest forwarded as-is)                   |
+| org-site paths on an org host | `apps/sites` service when `SITES_UPSTREAM_HOST` is set, retried on the dashboard when it answers 404 with `x-cio-site-fallback` |
 | anything else | Dashboard service                                                              |
+
+### Published org sites
+
+Published org sites are rendered by `apps/sites`. On an org host (every host except `ADMIN_HOST`), the Worker sends a GET or HEAD request to `apps/sites` first when:
+
+- the path starts with `/_site/`, `/_site-preview/` or `/_site-embed/`, or is `/sitemap.xml` or `/robots.txt`, or
+- the first path segment is not reserved by the platform (`SITE_RESERVED_SLUGS` in `packages/utils`), or
+- the path is `/` and the visitor has no platform session cookie. A signed-in visitor's home page stays on the dashboard so the student redirect keeps working.
+
+`/course/:slug` and `/courses` stay on the dashboard. The Worker cannot cheaply tell whether an org has a published site, so `apps/sites` answers `404` with `x-cio-site-fallback: 1` when it has none, and the Worker retries the same request against the dashboard. Sites-only prefixes never fall back. The routing rules live in `packages/utils/src/functions/site-routing.ts` and the Worker decisions in `src/sites-routing.ts`.
 
 The `/proxy` prefix is the same-origin escape hatch the dashboard's
 browser code uses so its auth cookies stay host-only while still reaching
@@ -53,6 +64,7 @@ pnpm --filter @cio/tenant-router tail
 | `ADMIN_HOST`              | Admin dashboard hostname that serves OAuth discovery documents                  |
 | `MCP_HOST`                | Hostname that fronts the remote MCP endpoint (default `mcp.classroomio.com`)    |
 | `API_URL`                 | API origin injected into embed scripts as `window.CIO.apiBaseUrl`               |
+| `SITES_UPSTREAM_HOST`     | `.onrender.com` host of the sites service. Optional: unset keeps org hosts on the dashboard |
 
 Update the values in `wrangler.toml` after looking them up in the Render dashboard.
 

@@ -14,8 +14,15 @@
  *                         the API issued. Bytes flow Browser → CF Worker → R2,
  *                         which keeps R2's free-egress story intact for video.
  *   - /proxy/*          → API service (strips the /proxy prefix, forwards the rest)
+ *   - org-site paths    → apps/sites (see below), when SITES_UPSTREAM_HOST is set
  *   - /api/auth/*       → API service (forwarded as-is, no prefix strip)
  *   - else              → Dashboard service
+ *
+ * Published org sites live in apps/sites. On an org host (anything but ADMIN_HOST), GET and HEAD requests whose first
+ * path segment the platform does not reserve, plus `/_site/*`, `/_site-preview/*`, `/_site-embed/*`, `/sitemap.xml`
+ * and `/robots.txt`, go to apps/sites first. The Worker cannot tell whether an org has a published site, so apps/sites
+ * answers 404 with `x-cio-site-fallback` when it has none and the Worker retries the same request on the dashboard.
+ * The home page of a visitor with a platform session cookie stays on the dashboard so its signed-in redirect works.
  *
  * The `/proxy` prefix is the same-origin escape hatch used by the
  * dashboard's browser code so its auth cookies stay host-only while still
@@ -36,11 +43,14 @@
  * Domain attribute upstream, so they scope host-only on every domain.
  */
 
+import { shouldFallBackToDashboard, shouldTrySites } from './sites-routing';
 import { embedResponseHeaders, injectApiUrl, needsApiUrlInjection, resolveEmbedObjectKey } from './embed-assets';
 
 interface Env {
   DASHBOARD_UPSTREAM_HOST: string;
   API_UPSTREAM_HOST: string;
+  /** `.onrender.com` host of apps/sites. Unset keeps every org host on the dashboard. */
+  SITES_UPSTREAM_HOST?: string;
   APEX_REDIRECT_TARGET: string;
   /** Hostname that serves embed widget assets from R2 (e.g. embed.classroomio.com). */
   EMBED_HOST: string;
@@ -70,6 +80,7 @@ const MCP_PREFIX = '/mcp';
 const WELL_KNOWN_PREFIX = '/.well-known/';
 const OAUTH_DISCOVERY_PREFIX = `${WELL_KNOWN_PREFIX}oauth-`;
 const HLS_PREFIX = '/hls/';
+const SITES_IMMUTABLE_PREFIX = '/_site/immutable/';
 const PROXY_HLS_PREFIX = '/proxy/hls/';
 const HLS_COOKIE_NAME = 'cio_hls';
 
@@ -290,6 +301,37 @@ function isMcpHostPath(pathname: string): boolean {
   );
 }
 
+async function forwardToUpstream(
+  request: Request,
+  originalHost: string,
+  upstreamHost: string,
+  upstreamPath: string,
+  cf?: RequestInitCfProperties
+): Promise<Response> {
+  const upstreamUrl = new URL(request.url);
+  upstreamUrl.protocol = 'https:';
+  upstreamUrl.host = upstreamHost;
+  upstreamUrl.pathname = upstreamPath;
+
+  const upstreamHeaders = new Headers(request.headers);
+  upstreamHeaders.set('host', upstreamHost);
+  upstreamHeaders.set('x-forwarded-host', originalHost);
+  upstreamHeaders.set('x-forwarded-proto', 'https');
+
+  const clientIp = request.headers.get('cf-connecting-ip');
+  if (clientIp) {
+    upstreamHeaders.set('x-forwarded-for', clientIp);
+  }
+
+  return fetch(upstreamUrl.toString(), {
+    method: request.method,
+    headers: upstreamHeaders,
+    body: request.body,
+    redirect: 'manual',
+    cf
+  });
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
@@ -348,6 +390,38 @@ export default {
     const isOAuthDiscoveryCall = originalHost === env.ADMIN_HOST && url.pathname.startsWith(OAUTH_DISCOVERY_PREFIX);
     const isApiCall = isProxiedApiCall || isDirectAuthCall || isMcpHost || isOAuthDiscoveryCall;
 
+    const triesSites =
+      !isApiCall &&
+      shouldTrySites({
+        host: originalHost,
+        adminHost: env.ADMIN_HOST,
+        sitesUpstreamHost: env.SITES_UPSTREAM_HOST,
+        method: request.method,
+        pathname: url.pathname,
+        cookieHeader: request.headers.get('cookie')
+      });
+
+    if (triesSites) {
+      const isSitesImmutableAsset = url.pathname.startsWith(SITES_IMMUTABLE_PREFIX);
+      const sitesResponse = await forwardToUpstream(
+        request,
+        originalHost,
+        env.SITES_UPSTREAM_HOST!,
+        url.pathname,
+        isSitesImmutableAsset ? { cacheEverything: true } : undefined
+      );
+
+      if (isSitesImmutableAsset) {
+        const response = new Response(sitesResponse.body, sitesResponse);
+        response.headers.set('Cache-Control', sitesResponse.ok ? 'public, max-age=31536000, immutable' : 'no-store');
+        return response;
+      }
+
+      if (!shouldFallBackToDashboard(url.pathname, sitesResponse)) return sitesResponse;
+
+      await sitesResponse.body?.cancel();
+    }
+
     const upstreamHost = isApiCall ? env.API_UPSTREAM_HOST : env.DASHBOARD_UPSTREAM_HOST;
     const upstreamPath = isProxiedApiCall
       ? url.pathname.slice(PROXY_PREFIX.length) || '/'
@@ -355,21 +429,6 @@ export default {
         ? MCP_PREFIX
         : url.pathname;
     const isOrgSiteOgImage = isProxiedApiCall && upstreamPath.startsWith('/org-site/og/');
-
-    const upstreamUrl = new URL(request.url);
-    upstreamUrl.protocol = 'https:';
-    upstreamUrl.host = upstreamHost;
-    upstreamUrl.pathname = upstreamPath;
-
-    const upstreamHeaders = new Headers(request.headers);
-    upstreamHeaders.set('host', upstreamHost);
-    upstreamHeaders.set('x-forwarded-host', originalHost);
-    upstreamHeaders.set('x-forwarded-proto', 'https');
-
-    const clientIp = request.headers.get('cf-connecting-ip');
-    if (clientIp) {
-      upstreamHeaders.set('x-forwarded-for', clientIp);
-    }
 
     // SvelteKit's immutable chunk filenames include a content hash, so they are
     // safe to cache at the edge forever. `cf.cacheEverything` is what actually
@@ -388,13 +447,13 @@ export default {
     const isImmutableAsset = url.pathname.startsWith('/_app/immutable/');
     const shouldEdgeCache = isImmutableAsset || isOrgSiteOgImage;
 
-    const upstreamResponse = await fetch(upstreamUrl.toString(), {
-      method: request.method,
-      headers: upstreamHeaders,
-      body: request.body,
-      redirect: 'manual',
-      cf: shouldEdgeCache ? { cacheEverything: true } : undefined
-    });
+    const upstreamResponse = await forwardToUpstream(
+      request,
+      originalHost,
+      upstreamHost,
+      upstreamPath,
+      shouldEdgeCache ? { cacheEverything: true } : undefined
+    );
 
     if (isImmutableAsset) {
       const response = new Response(upstreamResponse.body, upstreamResponse);

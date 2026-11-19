@@ -21,6 +21,9 @@ routes = [
 # (apps/dashboard). The actual API service is `cio-api-vymh.onrender.com`.
 DASHBOARD_UPSTREAM_HOST = "cio-api.onrender.com"
 API_UPSTREAM_HOST = "cio-api-vymh.onrender.com"
+# `.onrender.com` host of the sites service (apps/sites). While it is unset every org host stays on the dashboard,
+# so uncomment it only after the sites service is deployed.
+# SITES_UPSTREAM_HOST = "cio-sites.onrender.com"
 APEX_REDIRECT_TARGET = "https://classroomio.com"
 EMBED_HOST = "embed.classroomio.com"
 ADMIN_HOST = "app.classroomio.com"
