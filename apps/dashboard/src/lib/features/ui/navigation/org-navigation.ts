@@ -16,6 +16,7 @@ import WidgetsIcon from '@cio/ui/custom/moving-icons/widgets.svelte';
 import type { AccountOrg } from '$features/app/types';
 import { ORG_ANALYTICS_PAGE } from '@cio/utils/constants/analytics-pages';
 import BotIcon from '@lucide/svelte/icons/bot';
+import GlobeIcon from '@lucide/svelte/icons/globe';
 import type { Component } from 'svelte';
 import { isActive } from '$lib/utils/functions/app';
 import { IS_AI_ENABLED } from '$lib/utils/constants/ai';
@@ -71,6 +72,8 @@ export interface NavItemConfig {
   countKey?: OrgNavCountKey;
   /** Show a "New" badge on the org sidebar. */
   isNew?: boolean;
+  /** Hidden from the sidebar and search until the Site Builder is switched on. */
+  requiresSiteBuilder?: boolean;
 }
 
 export interface NavGroup {
@@ -188,6 +191,20 @@ export const baseNavConfig: NavItemConfig[] = [
     icon: LandingPageIcon,
     requiresAdmin: true,
     matchPattern: '^/org/[^/]+/landingpage(/.*)?$'
+  },
+  {
+    group: 'distribute',
+    titleKey: 'site.nav.title',
+    path: '/site',
+    icon: GlobeIcon,
+    requiresAdmin: true,
+    requiresSiteBuilder: true,
+    matchPattern: '^/org/[^/]+/site(/.*)?$',
+    nestedRoutes: [
+      { path: 'forms', titleKey: 'site.manage.tabs.forms' },
+      { path: 'history', titleKey: 'site.manage.tabs.history' },
+      { path: 'edit', titleKey: 'site.manage.open_builder' }
+    ]
   },
   {
     group: 'people',
@@ -390,7 +407,8 @@ export function getOrgNavigationGroups(
   t: (key: string) => string,
   pagePathname: string,
   limitsReached: Partial<Record<PlanLimitResource, boolean>> = {},
-  counts: OrgNavCounts | null = null
+  counts: OrgNavCounts | null = null,
+  isSiteBuilderEnabled = false
 ): NavGroup[] {
   const pathnameOnly = pagePathname.split('?')[0];
   const groupedMap = new Map<string | null, NavItem[]>();
@@ -401,6 +419,10 @@ export function getOrgNavigationGroups(
 
   for (const config of resolvedNavConfig) {
     if (config.hideFromSidebar) {
+      continue;
+    }
+
+    if (config.requiresSiteBuilder && !isSiteBuilderEnabled) {
       continue;
     }
 
