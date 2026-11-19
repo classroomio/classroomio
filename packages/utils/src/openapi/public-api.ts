@@ -267,7 +267,14 @@ export const OPERATION_SUMMARIES: Record<string, string> = {
   'POST /public-api/v1/tags': 'Create a tag',
   'PUT /public-api/v1/tags/{tagId}': 'Update a tag',
   'POST /public-api/v1/tags/groups': 'Create a tag group',
-  'PUT /public-api/v1/tags/groups/{groupId}': 'Update a tag group'
+  'PUT /public-api/v1/tags/groups/{groupId}': 'Update a tag group',
+  'GET /public-api/v1/site/pages': 'List site pages and the theme',
+  'POST /public-api/v1/site/pages': 'Create a site page',
+  'GET /public-api/v1/site/pages/{pageId}': 'Get a site page working copy',
+  'POST /public-api/v1/site/pages/{pageId}/blocks': 'Insert blocks into a site page',
+  'PATCH /public-api/v1/site/pages/{pageId}/blocks/{blockId}': 'Update a site block',
+  'DELETE /public-api/v1/site/pages/{pageId}/blocks/{blockId}': 'Remove a site block',
+  'PUT /public-api/v1/site/theme': 'Set the site theme'
 };
 
 const OPERATION_TAGS = [
@@ -282,6 +289,11 @@ const OPERATION_TAGS = [
   {
     name: 'Tags',
     description: 'Create tag groups and tags. Set them on a course with tagIds or addTagIds on the course update.'
+  },
+  {
+    name: 'Site',
+    description:
+      'Read and edit the pages of your Site Builder site. Every write changes the working copy only; a person publishes it in the dashboard.'
   },
   {
     name: 'Organization Domain',
