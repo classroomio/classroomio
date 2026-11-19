@@ -30,7 +30,12 @@ export type LandingThemeVarName =
   | '--landing-divider'
   | '--landing-mono-family'
   | '--landing-glow'
-  | '--landing-panel-bg-accent';
+  | '--landing-panel-bg-accent'
+  | '--landing-font-heading'
+  | '--landing-font-body'
+  | '--landing-section-space'
+  | '--landing-dark-bg'
+  | '--landing-dark-fg';
 
 export type LandingThemeVars = Record<LandingThemeVarName, string>;
 
@@ -66,5 +71,10 @@ export const baseTokenVars: LandingThemeVars = {
   '--landing-divider': '1px solid color-mix(in oklab, var(--landing-border), transparent 40%)',
   '--landing-mono-family': 'ui-sans-serif, system-ui, sans-serif',
   '--landing-glow': 'none',
-  '--landing-panel-bg-accent': 'color-mix(in oklab, var(--landing-accent), var(--landing-bg) 88%)'
+  '--landing-panel-bg-accent': 'color-mix(in oklab, var(--landing-accent), var(--landing-bg) 88%)',
+  '--landing-font-heading': 'inherit',
+  '--landing-font-body': 'inherit',
+  '--landing-section-space': '6rem',
+  '--landing-dark-bg': 'var(--foreground)',
+  '--landing-dark-fg': 'var(--background)'
 };
