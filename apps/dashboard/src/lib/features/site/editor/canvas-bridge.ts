@@ -1,0 +1,47 @@
+import {
+  createSitePreviewMessage,
+  ZSitePreviewOutboundMessage,
+  type TSitePreviewInboundMessage
+} from '@cio/utils/validation/site';
+
+export type CanvasBridgeHandlers = {
+  onReady: () => void;
+  onNodeClick: (nodeId: string | null) => void;
+  onNodeHover: (nodeId: string | null) => void;
+};
+
+type InboundPayload = TSitePreviewInboundMessage extends infer TMessage
+  ? TMessage extends unknown
+    ? Omit<TMessage, 'channel' | 'version'>
+    : never
+  : never;
+
+/**
+ * Editor side of the postMessage bridge to the preview iframe. Accepts only messages from the iframe's own window
+ * and origin, and returns a sender and a function that detaches the listener.
+ */
+export function createCanvasBridge(iframe: HTMLIFrameElement, previewOrigin: string, handlers: CanvasBridgeHandlers) {
+  function handleMessage(event: MessageEvent) {
+    if (event.origin !== previewOrigin || event.source !== iframe.contentWindow) return;
+
+    const parsed = ZSitePreviewOutboundMessage.safeParse(event.data);
+    if (!parsed.success) return;
+
+    const message = parsed.data;
+
+    if (message.type === 'ready') handlers.onReady();
+    else if (message.type === 'node:select') handlers.onNodeClick(message.id);
+    else if (message.type === 'node:hover') handlers.onNodeHover(message.id);
+  }
+
+  window.addEventListener('message', handleMessage);
+
+  return {
+    send(message: InboundPayload) {
+      iframe.contentWindow?.postMessage(createSitePreviewMessage(message), previewOrigin);
+    },
+    destroy() {
+      window.removeEventListener('message', handleMessage);
+    }
+  };
+}

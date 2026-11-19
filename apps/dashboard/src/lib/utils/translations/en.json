@@ -7322,5 +7322,1340 @@
       "revoke": "Remove access",
       "revoke_confirm": "Remove this app's access? It will stop working immediately."
     }
+  },
+  "site": {
+    "blocks": {
+      "heading": {
+        "name": "Heading",
+        "eyebrow": "Eyebrow",
+        "title": "Title",
+        "subtitle": "Subtitle",
+        "level": "Heading level",
+        "level_option_1": "Heading 1",
+        "level_option_2": "Heading 2",
+        "level_option_3": "Heading 3",
+        "size": "Size",
+        "size_option_md": "Medium",
+        "size_option_lg": "Large",
+        "size_option_xl": "Extra large",
+        "size_option_2xl": "2x large",
+        "align": "Align",
+        "align_option_left": "Left",
+        "align_option_center": "Center",
+        "align_option_right": "Right"
+      },
+      "rich-text": {
+        "name": "Rich text",
+        "html": "HTML",
+        "align": "Align",
+        "align_option_left": "Left",
+        "align_option_center": "Center",
+        "align_option_right": "Right"
+      },
+      "button-group": {
+        "name": "Button group",
+        "items": "Items",
+        "align": "Align",
+        "align_option_left": "Left",
+        "align_option_center": "Center",
+        "align_option_right": "Right"
+      },
+      "image": {
+        "name": "Image",
+        "image": "Image",
+        "ratio": "Aspect ratio",
+        "ratio_option_16/9": "16:9",
+        "ratio_option_4/3": "4:3",
+        "ratio_option_1/1": "1:1",
+        "ratio_option_3/2": "3:2",
+        "ratio_option_auto": "Auto",
+        "caption": "Caption",
+        "link": "Link"
+      },
+      "video": {
+        "name": "Video",
+        "url": "URL",
+        "poster": "Poster",
+        "ratio": "Aspect ratio",
+        "ratio_option_16/9": "16:9",
+        "ratio_option_4/3": "4:3",
+        "caption": "Caption"
+      },
+      "icon-list": {
+        "name": "Icon list",
+        "variant_option_plain": "Plain",
+        "variant_option_cards": "Cards",
+        "variant_option_checks": "Checks",
+        "columns": "Columns",
+        "columns_option_1": "1 column",
+        "columns_option_2": "2 columns",
+        "columns_option_3": "3 columns",
+        "items": "Items",
+        "items_item_icon": "Icon",
+        "items_item_title": "Title",
+        "items_item_text": "Text"
+      },
+      "eyebrow": {
+        "name": "Eyebrow",
+        "text": "Text",
+        "tone": "Tone",
+        "tone_option_default": "Default",
+        "tone_option_accent": "Accent",
+        "tone_option_dark": "Dark",
+        "align": "Align",
+        "align_option_left": "Left",
+        "align_option_center": "Center",
+        "align_option_right": "Right"
+      },
+      "hero": {
+        "name": "Hero",
+        "variant_option_split": "Split",
+        "variant_option_centered": "Centered",
+        "variant_option_image": "Image",
+        "eyebrow": "Eyebrow",
+        "title": "Title",
+        "text": "Text",
+        "image": "Image",
+        "buttons": "Buttons",
+        "stats": "Stats",
+        "stats_item_value": "Value",
+        "stats_item_label": "Label"
+      },
+      "announcement": {
+        "name": "Announcement",
+        "badge": "Badge",
+        "text": "Text",
+        "linkLabel": "Link label",
+        "link": "Link",
+        "tone": "Tone",
+        "tone_option_dark": "Dark",
+        "tone_option_accent": "Accent",
+        "tone_option_light": "Light"
+      },
+      "logo-strip": {
+        "name": "Logo strip",
+        "title": "Title",
+        "items": "Items",
+        "items_item_name": "Name",
+        "items_item_image": "Image",
+        "marquee": "Scrolling marquee",
+        "speed": "Speed",
+        "speed_option_slow": "Slow",
+        "speed_option_normal": "Normal",
+        "speed_option_fast": "Fast",
+        "grayscale": "Grayscale logos"
+      },
+      "stats": {
+        "name": "Stats",
+        "variant_option_row": "Row",
+        "variant_option_cards": "Cards",
+        "items": "Items",
+        "items_item_value": "Value",
+        "items_item_label": "Label"
+      },
+      "feature-grid": {
+        "name": "Feature grid",
+        "variant_option_cards": "Cards",
+        "variant_option_plain": "Plain",
+        "eyebrow": "Eyebrow",
+        "title": "Title",
+        "subtitle": "Subtitle",
+        "columns": "Columns",
+        "columns_option_2": "2 columns",
+        "columns_option_3": "3 columns",
+        "columns_option_4": "4 columns",
+        "items": "Items",
+        "items_item_icon": "Icon",
+        "items_item_title": "Title",
+        "items_item_text": "Text"
+      },
+      "steps": {
+        "name": "Steps",
+        "variant_option_horizontal": "Horizontal",
+        "variant_option_vertical": "Vertical",
+        "eyebrow": "Eyebrow",
+        "title": "Title",
+        "subtitle": "Subtitle",
+        "items": "Items",
+        "items_item_title": "Title",
+        "items_item_text": "Text"
+      },
+      "testimonials": {
+        "name": "Testimonials",
+        "variant_option_cards": "Cards",
+        "variant_option_wall": "Wall",
+        "variant_option_carousel": "Carousel",
+        "variant_option_single": "Single",
+        "variant_option_social": "Social",
+        "eyebrow": "Eyebrow",
+        "title": "Title",
+        "source": "Source",
+        "source_option_manual": "Manual",
+        "source_option_reviews": "Reviews",
+        "limit": "Limit",
+        "items": "Items",
+        "items_item_name": "Name",
+        "items_item_role": "Role",
+        "items_item_text": "Text",
+        "items_item_avatar": "Avatar",
+        "items_item_postUrl": "Post URL"
+      },
+      "faq": {
+        "name": "FAQ",
+        "variant_option_stack": "Stack",
+        "variant_option_split": "Split",
+        "eyebrow": "Eyebrow",
+        "title": "Title",
+        "subtitle": "Subtitle",
+        "allowMultiple": "Allow several open at once",
+        "items": "Items",
+        "items_item_question": "Question",
+        "items_item_answer": "Answer",
+        "items_item_group": "Group"
+      },
+      "cta-band": {
+        "name": "Call to action",
+        "title": "Title",
+        "text": "Text",
+        "buttons": "Buttons",
+        "align": "Align",
+        "align_option_left": "Left",
+        "align_option_center": "Center",
+        "align_option_right": "Right",
+        "tone": "Tone",
+        "tone_option_accent": "Accent",
+        "tone_option_dark": "Dark",
+        "tone_option_surface": "Surface"
+      },
+      "pricing-table": {
+        "name": "Pricing table",
+        "eyebrow": "Eyebrow",
+        "title": "Title",
+        "subtitle": "Subtitle",
+        "plans": "Plans",
+        "plans_item_name": "Name",
+        "plans_item_price": "Price",
+        "plans_item_period": "Period",
+        "plans_item_highlight": "Highlight",
+        "plans_item_features": "Features",
+        "plans_item_button": "Button"
+      },
+      "comparison": {
+        "name": "Comparison",
+        "eyebrow": "Eyebrow",
+        "title": "Title",
+        "left_heading": "Left column heading",
+        "left_points": "Left column points",
+        "right_heading": "Right column heading",
+        "right_points": "Right column points"
+      },
+      "team": {
+        "name": "Team",
+        "eyebrow": "Eyebrow",
+        "title": "Title",
+        "members": "Members",
+        "members_item_name": "Name",
+        "members_item_role": "Role",
+        "members_item_bio": "Bio",
+        "members_item_avatar": "Avatar"
+      },
+      "form": {
+        "name": "Form",
+        "title": "Title",
+        "text": "Text",
+        "fields": "Fields",
+        "fields_item_type": "Type",
+        "fields_item_type_option_text": "Text",
+        "fields_item_type_option_email": "Email",
+        "fields_item_type_option_tel": "Tel",
+        "fields_item_type_option_textarea": "Textarea",
+        "fields_item_type_option_select": "Select",
+        "fields_item_type_option_checkbox": "Checkbox",
+        "fields_item_label": "Label",
+        "fields_item_required": "Required",
+        "fields_item_options": "Options",
+        "submitLabel": "Submit button label",
+        "successMessage": "Success message",
+        "redirect": "Redirect after submit",
+        "notifyEmails": "Notification emails",
+        "consentText": "Consent text"
+      },
+      "embed": {
+        "name": "Embed code",
+        "code": "Code",
+        "height": "Height"
+      },
+      "html": {
+        "name": "Custom HTML",
+        "html": "HTML",
+        "height": "Height"
+      },
+      "course-grid": {
+        "name": "Course grid",
+        "variant_option_grid": "Grid",
+        "variant_option_list": "List",
+        "variant_option_carousel": "Carousel",
+        "eyebrow": "Eyebrow",
+        "title": "Title",
+        "subtitle": "Subtitle",
+        "query": "Courses to show",
+        "ctaLabel": "Button label",
+        "emptyMessage": "Empty message"
+      },
+      "course-catalog": {
+        "name": "Course catalog",
+        "variant_option_grid": "Grid",
+        "variant_option_list": "List",
+        "filters": "Filters",
+        "filters_option_search": "Search",
+        "filters_option_type": "Type",
+        "filters_option_pricing": "Pricing",
+        "filters_option_tag": "Tag",
+        "pageSize": "Courses per page",
+        "ctaLabel": "Button label",
+        "emptyMessage": "Empty message"
+      },
+      "featured-course": {
+        "name": "Featured course",
+        "courseSlug": "Course",
+        "label": "Label",
+        "ctaLabel": "Button label"
+      },
+      "course-reviews": {
+        "name": "Course reviews",
+        "variant_option_cards": "Cards",
+        "variant_option_wall": "Wall",
+        "title": "Title",
+        "courseSlug": "Course",
+        "limit": "Limit"
+      },
+      "instructor-cards": {
+        "name": "Instructor cards",
+        "eyebrow": "Eyebrow",
+        "title": "Title",
+        "source": "Source",
+        "source_option_all": "All",
+        "source_option_featured": "Featured",
+        "limit": "Limit"
+      },
+      "live-stats": {
+        "name": "Live stats",
+        "variant_option_row": "Row",
+        "variant_option_cards": "Cards",
+        "metrics": "Metrics to show",
+        "metrics_option_learners": "Learners",
+        "metrics_option_courses": "Courses",
+        "metrics_option_certificates": "Certificates",
+        "metrics_option_rating": "Rating"
+      },
+      "posts": {
+        "name": "Posts",
+        "variant_option_cards": "Cards",
+        "variant_option_joined": "Joined",
+        "variant_option_list": "List",
+        "eyebrow": "Eyebrow",
+        "title": "Title",
+        "query": "Posts to show"
+      },
+      "course-hero": {
+        "name": "Course hero",
+        "showBreadcrumb": "Show breadcrumb",
+        "showFacts": "Show course facts",
+        "ctaLabel": "Button label"
+      },
+      "course-curriculum": {
+        "name": "Course curriculum",
+        "title": "Title",
+        "expandFirst": "Expand first section"
+      },
+      "course-pricing": {
+        "name": "Course pricing",
+        "ctaLabel": "Button label",
+        "showDiscount": "Show discount"
+      },
+      "course-instructor": {
+        "name": "Course instructor",
+        "title": "Title"
+      },
+      "course-reviews-section": {
+        "name": "Course reviews section",
+        "title": "Title",
+        "limit": "Limit"
+      },
+      "course-chips": {
+        "name": "Course chips",
+        "field": "Field",
+        "field_option_skills": "Skills",
+        "field_option_requirements": "Requirements",
+        "field_option_goals": "Goals",
+        "title": "Title"
+      },
+      "course-info": {
+        "name": "Course info",
+        "section": "Section",
+        "section_option_description": "Description",
+        "section_option_certificate": "Certificate",
+        "title": "Title"
+      },
+      "course-glance": {
+        "name": "Course glance",
+        "sticky": "Sticky on scroll",
+        "facts": "Facts to show",
+        "facts_option_type": "Type",
+        "facts_option_level": "Level",
+        "facts_option_duration": "Duration",
+        "facts_option_lessons": "Lessons",
+        "facts_option_students": "Students",
+        "facts_option_certificate": "Certificate",
+        "ctaLabel": "Button label"
+      }
+    },
+    "inspector": {
+      "tab": {
+        "content": "Content",
+        "style": "Style",
+        "advanced": "Advanced"
+      },
+      "node": {
+        "section": "Section {number}",
+        "column": "Column {number}"
+      },
+      "page_settings": "Page settings",
+      "locked": "This item is locked. Unlock it in the layers panel to edit it.",
+      "variant": "Layout",
+      "variant_default": "Default for the theme",
+      "remove": "Remove",
+      "reorder": "Drag to reorder",
+      "chrome": {
+        "header": "Header",
+        "footer": "Footer",
+        "announcement": "Announcement bar",
+        "description": "The header, footer and announcement bar are shared across every page. Edit them in the Navigation panel.",
+        "open_navigation": "Open navigation settings"
+      },
+      "repeater": {
+        "add": "Add item",
+        "item": "Item {number}"
+      },
+      "string_list": {
+        "add": "Add item",
+        "item": "Item {number}"
+      },
+      "button": {
+        "add": "Add button",
+        "remove": "Remove button",
+        "default_label": "Button",
+        "label": "Button label",
+        "label_required": "Enter a label for the button.",
+        "link": "Button link",
+        "variant_label": "Style",
+        "variant": {
+          "primary": "Primary",
+          "secondary": "Secondary",
+          "tertiary": "Tertiary",
+          "accent": "Accent",
+          "light": "Light",
+          "dark": "Dark"
+        }
+      },
+      "link": {
+        "kind_label": "Link type",
+        "choose_kind": "Choose a link type",
+        "choose_page": "Choose a page",
+        "choose_course": "Choose a course",
+        "page_label": "Page",
+        "course_label": "Course",
+        "clear": "Remove link",
+        "kind": {
+          "page": "Page",
+          "course": "Course",
+          "post": "Post",
+          "url": "Web address",
+          "anchor": "Section on this page",
+          "email": "Email",
+          "tel": "Phone"
+        },
+        "error": {
+          "url": "Enter a full web address starting with https://",
+          "anchor": "Use letters, numbers, dashes or underscores, starting with a letter.",
+          "email": "Enter a valid email address.",
+          "tel": "Enter a valid phone number.",
+          "post": "Use lowercase letters, numbers and dashes.",
+          "page": "Choose a page.",
+          "course": "Choose a course."
+        }
+      },
+      "image": {
+        "choose": "Choose image",
+        "replace": "Replace image",
+        "remove": "Remove",
+        "alt": "Alt text",
+        "alt_placeholder": "Describe the image for screen readers",
+        "alt_required": "Add alt text so the image is accessible.",
+        "dialog_title": "Choose an image",
+        "dialog_description": "Pick an image from your media library or upload a new one.",
+        "tab_library": "Media library",
+        "tab_upload": "Upload",
+        "library_empty": "No images in your media library yet. Upload one to get started.",
+        "select": "Select image",
+        "drop": "Drag and drop an image here, or click to choose one",
+        "uploading": "Uploading image...",
+        "upload_failed": "The image could not be uploaded. Try again.",
+        "file_rejected": "That file is not an image or is too large."
+      },
+      "icon": {
+        "choose": "Choose an icon"
+      },
+      "course": {
+        "choose": "Choose a course"
+      },
+      "posts": {
+        "coming_later": "Posts ship later. This block will list your posts once posts are available."
+      },
+      "rich_text": {
+        "toolbar": "Text formatting",
+        "bold": "Bold",
+        "italic": "Italic",
+        "bulleted_list": "Bulleted list",
+        "numbered_list": "Numbered list",
+        "link": "Link",
+        "link_url": "Link address",
+        "apply_link": "Apply link",
+        "unlink": "Remove link"
+      },
+      "course_query": {
+        "source_label": "Courses from",
+        "source": {
+          "all": "All published courses",
+          "featured": "Featured courses",
+          "tag": "A tag",
+          "type": "A course type",
+          "picked": "Hand-picked courses"
+        },
+        "tag": "Tag slug",
+        "tag_placeholder": "for example data-science",
+        "tag_invalid": "Use lowercase letters, numbers and single dashes.",
+        "type_label": "Course type",
+        "type_placeholder": "Choose a course type",
+        "type": {
+          "SELF_PACED": "Self-paced",
+          "LIVE_CLASS": "Live class",
+          "COMPLIANCE": "Compliance",
+          "PUBLIC": "Public"
+        },
+        "sort_label": "Sort by",
+        "sort": {
+          "featured": "Featured first",
+          "newest": "Newest first",
+          "title": "Title",
+          "price": "Price"
+        },
+        "limit": "Number of courses",
+        "fields_label": "Card details",
+        "field": {
+          "image": "Image",
+          "tag": "Tag",
+          "description": "Description",
+          "duration": "Duration",
+          "chips": "Skills",
+          "level": "Level",
+          "price": "Price",
+          "rating": "Rating"
+        },
+        "picked_label": "Selected courses",
+        "picked_empty": "No courses picked yet. Search below and add the ones you want to show.",
+        "picked_search": "Search courses",
+        "picked_no_results": "No matching courses.",
+        "picked_save_failed": "The selected courses could not be saved. Try again."
+      },
+      "style": {
+        "inherit": "Inherit from section",
+        "columns": "Columns",
+        "column_layout": "Column layout",
+        "background_label": "Background",
+        "background": {
+          "none": "None",
+          "surface": "Surface",
+          "accent": "Accent",
+          "dark": "Dark",
+          "image": "Image"
+        },
+        "overlay": "Image overlay: {percent}%",
+        "overlay_label": "Image overlay strength",
+        "padding": "Vertical padding",
+        "spacing": {
+          "none": "None",
+          "sm": "Small",
+          "md": "Medium",
+          "lg": "Large",
+          "xl": "Extra large"
+        },
+        "width_label": "Width",
+        "width": {
+          "contained": "Contained",
+          "wide": "Wide",
+          "full": "Full width"
+        },
+        "animation_label": "Animation",
+        "animation": {
+          "none": "None",
+          "fade": "Fade in",
+          "slide-up": "Slide up"
+        }
+      },
+      "breakpoint": {
+        "editing": "Editing for",
+        "desktop": "Desktop",
+        "tablet": "Tablet",
+        "mobile": "Mobile",
+        "overridden": "Overridden for {breakpoint}",
+        "reset": "Reset the {breakpoint} override"
+      },
+      "advanced": {
+        "anchor": "Anchor ID",
+        "anchor_placeholder": "for example pricing",
+        "anchor_help": "Link to this item from a button or menu with #anchor-id.",
+        "anchor_invalid": "Use letters, numbers, dashes or underscores, starting with a letter.",
+        "visibility": "Visibility",
+        "hide_on": {
+          "desktop": "Hide on desktop",
+          "tablet": "Hide on tablet",
+          "mobile": "Hide on mobile"
+        }
+      }
+    },
+    "nav": {
+      "title": "Site"
+    },
+    "snackbar": {
+      "page_created": "Page created",
+      "page_deleted": "Page deleted",
+      "page_updated": "Page updated",
+      "published": "Site published",
+      "restored": "Version restored to your drafts. Nothing was published.",
+      "redirects_saved": "Redirects saved"
+    },
+    "manage": {
+      "title": "Site",
+      "subtitle": "Manage your pages, redirects, form submissions and version history.",
+      "view_site": "View site",
+      "open_builder": "Open builder",
+      "search_placeholder": "Find a page",
+      "load_failed": "We couldn't load your site",
+      "no_results": "No pages match your search.",
+      "copy_title": "{title} (copy)",
+      "page_limit": "Your site has reached the limit of {count} pages. Delete a page to add another.",
+      "tabs": {
+        "pages": "Pages",
+        "forms": "Forms",
+        "history": "History",
+        "redirects": "Redirects"
+      },
+      "landing_banner": {
+        "title": "Try the new Site Builder",
+        "description": "Design your public site with drag-and-drop blocks, multiple pages, forms and version history.",
+        "cta": "Open Site Builder"
+      },
+      "plan_notice": {
+        "title": "Custom pages are part of the paid plan",
+        "description": "Your home page and system pages are included. Upgrade to add custom pages, forms and longer version history."
+      },
+      "empty": {
+        "title": "No pages yet",
+        "description": "Open the builder to start designing your site."
+      },
+      "status": {
+        "all": "All statuses",
+        "published": "Published",
+        "changed": "Changed",
+        "draft": "Draft"
+      },
+      "columns": {
+        "page": "Page",
+        "path": "Path",
+        "status": "Status",
+        "last_edited": "Last edited",
+        "nav": "In navigation",
+        "actions": "Actions"
+      },
+      "kinds": {
+        "HOME": "System page · Home",
+        "CUSTOM": "Custom page",
+        "COURSE_TEMPLATE": "System page · Course template",
+        "CATALOG": "System page · Course catalog",
+        "NOT_FOUND": "System page · Not found",
+        "POST_TEMPLATE": "System page · Post template"
+      },
+      "actions": {
+        "edit": "Edit in builder",
+        "settings": "Page settings",
+        "duplicate": "Duplicate",
+        "delete": "Delete",
+        "cancel": "Cancel",
+        "save": "Save",
+        "retry": "Try again",
+        "close": "Close"
+      },
+      "add_page": {
+        "cta": "Add page",
+        "title": "Add page",
+        "description": "Create a blank page. You can design it in the builder next.",
+        "title_placeholder": "About us",
+        "slug_placeholder": "about-us",
+        "slug_hint": "Lowercase letters, numbers and dashes. Use / for nested paths, like bootcamps/data.",
+        "submit": "Create page",
+        "errors": {
+          "title_required": "Enter a page title"
+        }
+      },
+      "fields": {
+        "title": "Page title",
+        "slug": "Page URL"
+      },
+      "slug_errors": {
+        "required": "Enter a page URL",
+        "invalid": "Use lowercase letters, numbers and dashes, separated by / for nested paths",
+        "reserved": "This URL is reserved by the platform",
+        "taken": "Another page already uses this URL"
+      },
+      "settings": {
+        "title": "Page settings",
+        "description": "Update the title, URL, search appearance and visibility of this page.",
+        "slug_locked": "System pages keep their URL.",
+        "create_redirect": "Redirect the old URL to the new one",
+        "seo_title": "Search title",
+        "seo_description": "Search description",
+        "canonical_url": "Canonical URL",
+        "noindex": "Hide this page from search engines",
+        "show_in_nav": "Show in navigation",
+        "access": "Who can see this page",
+        "access_learners_hint": "Only signed-in learners of your academy can open this page.",
+        "errors": {
+          "canonical": "Canonical URL must start with https://"
+        }
+      },
+      "access": {
+        "public": "Everyone",
+        "learners": "Learners only"
+      },
+      "delete": {
+        "title": "Delete page",
+        "description": "\"{title}\" will be removed from your site. This can't be undone."
+      }
+    },
+    "redirects": {
+      "description": "Send visitors from an old path to a new page or an https URL. Use 301 for permanent moves and 302 for temporary ones.",
+      "add": "Add redirect",
+      "remove": "Remove redirect",
+      "from": "From path",
+      "to": "To path or URL",
+      "type": {
+        "permanent": "301 Permanent",
+        "temporary": "302 Temporary"
+      },
+      "empty": {
+        "title": "No redirects",
+        "description": "Redirects keep old links working when you rename or remove pages."
+      },
+      "errors": {
+        "too_many": "You can have at most {count} redirects",
+        "duplicate": "This path is already redirected",
+        "from_invalid": "Start with / and use letters, numbers, dashes or slashes. Reserved paths can't be used.",
+        "to_invalid": "Use a path on this site that starts with / or an https:// URL"
+      }
+    },
+    "forms": {
+      "export_failed": "Couldn't export submissions",
+      "export_csv": "Export CSV",
+      "deleted_page": "Deleted page",
+      "filters": {
+        "all_pages": "All pages",
+        "all_forms": "All forms"
+      },
+      "empty": {
+        "title": "No submissions yet",
+        "description": "Answers from Form blocks on your site appear here. New email addresses also become contacts in your audience."
+      },
+      "columns": {
+        "received": "Received",
+        "page": "Page",
+        "submission": "Submission"
+      },
+      "detail": {
+        "title": "Submission",
+        "yes": "Yes",
+        "no": "No",
+        "page": "Page"
+      }
+    },
+    "history": {
+      "description": "Every publish creates a version. Restoring one copies it into your drafts and never publishes by itself.",
+      "retention_basic": "Versions are kept for 7 days on your plan.",
+      "retention_paid": "Versions are kept for 1 year.",
+      "default_label": "Published version",
+      "changed_pages": "Pages changed: {count}",
+      "preview": "Preview",
+      "restore": "Restore to draft",
+      "load_more": "Load more",
+      "empty": {
+        "title": "No versions yet",
+        "description": "Versions appear here after you publish your site."
+      },
+      "preview_summary": "{changed} of {total} pages changed in this version.",
+      "deleted_pages": "{count} changed page(s) have since been deleted and will be skipped.",
+      "restore_note": "Restoring replaces your current drafts for these pages. Your published site stays as it is until you publish.",
+      "confirm": {
+        "title": "Restore this version?",
+        "description": "Your drafts will be replaced with the version from {date}. Nothing is published until you publish again."
+      }
+    },
+    "canvas": {
+      "section": "Section",
+      "column": "Column",
+      "block": "Block",
+      "paid_block": "Paid plan block",
+      "insert_here": "Insert section here",
+      "empty": {
+        "title": "This page is empty",
+        "description": "Add a section or pick a block from the left panel to start building.",
+        "cta": "Add a section"
+      },
+      "toolbar": {
+        "label": "Block actions",
+        "drag": "Drag to move",
+        "move_up": "Move up",
+        "move_down": "Move down",
+        "duplicate": "Duplicate",
+        "select_parent": "Select parent",
+        "hide_on_device": "Hide on this device",
+        "delete": "Delete"
+      },
+      "chrome": {
+        "announcement": "Announcement bar",
+        "header": "Header",
+        "footer": "Footer"
+      }
+    },
+    "editor": {
+      "title": "Site Builder",
+      "close": "Close editor",
+      "pages": "Pages",
+      "manage_pages": "Manage pages",
+      "undo": "Undo",
+      "redo": "Redo",
+      "preview": "Preview",
+      "load_error": {
+        "title": "Could not open the editor",
+        "retry": "Try again"
+      },
+      "status": {
+        "saving": "Saving…",
+        "saved": "All changes saved",
+        "offline": "Offline, changes kept locally",
+        "conflict": "Out of date",
+        "error": "Could not save"
+      },
+      "device": {
+        "label": "Preview device",
+        "desktop": "Desktop",
+        "tablet": "Tablet",
+        "mobile": "Mobile"
+      },
+      "zoom": {
+        "label": "Zoom",
+        "fit": "Fit"
+      },
+      "checks": {
+        "label": "Checks",
+        "title": "Publish checks",
+        "description": "Problems here can block publishing or hurt your site.",
+        "loading": "Running checks…",
+        "all_clear": "No problems found"
+      },
+      "conflict": {
+        "message": "This page was changed somewhere else. Reload to continue from the latest version.",
+        "reload": "Reload page"
+      },
+      "offline": {
+        "message": "You are offline. Your changes are kept in this browser and will save when the connection returns.",
+        "retry": "Retry now"
+      },
+      "error": {
+        "message": "Your latest changes could not be saved: {message}"
+      },
+      "backup": {
+        "message": "Unsaved changes from an earlier session were found in this browser.",
+        "discard": "Discard",
+        "restore": "Restore"
+      },
+      "publish": {
+        "button": "Publish",
+        "title": "Publish site",
+        "description": "Publishing makes your draft pages visible to visitors.",
+        "blocked": "Fix {count, plural, one {# error} other {# errors}} before publishing.",
+        "warnings": "{count, plural, one {# warning} other {# warnings}} found. You can still publish.",
+        "all_pages": "Publish all pages",
+        "label": "Version label (optional)",
+        "label_placeholder": "e.g. Spring launch",
+        "confirm": "Publish now"
+      }
+    },
+    "checks": {
+      "code": {
+        "BROKEN_PAGE_LINK": "A link points to a page that does not exist",
+        "BROKEN_COURSE_LINK": "A link points to a course that does not exist",
+        "BROKEN_ANCHOR_LINK": "A link points to an anchor that does not exist",
+        "MISSING_ALT_TEXT": "An image is missing alt text",
+        "FORM_WITHOUT_FIELDS": "A form has no fields",
+        "PLAN_GATED_BLOCK": "A block needs a paid plan",
+        "PLAN_GATED_THEME": "This theme needs a paid plan",
+        "PLAN_GATED_PAGES": "You have more pages than your plan allows",
+        "EMPTY_SEO_DESCRIPTION": "A page has no SEO description",
+        "PICKED_COURSE_UNAVAILABLE": "A hand-picked course is unavailable",
+        "FORM_WITHOUT_RECIPIENT": "A form has no notification recipient"
+      }
+    },
+    "rail": {
+      "label": "Editor tools",
+      "tabs": {
+        "add": "Add",
+        "layers": "Layers",
+        "pages": "Pages",
+        "theme": "Theme",
+        "navigation": "Navigation",
+        "assets": "Assets"
+      },
+      "collapse": "Collapse {panel} panel",
+      "add": {
+        "heading": "Add",
+        "search_placeholder": "Search blocks... ( / )",
+        "search_label": "Search blocks",
+        "empty_search": "No blocks match “{query}”.",
+        "upgrade_required": "This block is part of a paid plan. Upgrade to add it to your page.",
+        "locked": "Paid plan",
+        "layout": {
+          "section": "Section",
+          "columns": "Columns {count}"
+        },
+        "groups": {
+          "layout": "Layout",
+          "basic": "Basic",
+          "marketing": "Marketing",
+          "academy": "Academy data",
+          "course-template": "Course page template"
+        }
+      },
+      "layers": {
+        "heading": "Layers",
+        "editing_on": "Editing {device}",
+        "device": {
+          "desktop": "desktop",
+          "tablet": "tablet",
+          "mobile": "mobile"
+        },
+        "show_on": "Show on {device}",
+        "hide_on": "Hide on {device}",
+        "lock": "Lock",
+        "unlock": "Unlock",
+        "more_actions": "More actions for {name}",
+        "move_up": "Move up",
+        "move_down": "Move down",
+        "duplicate": "Duplicate",
+        "section": "Section {index}",
+        "column": "Column {index}",
+        "drag": "Drag to move {name}",
+        "collapse": "Collapse {name}",
+        "expand": "Expand {name}",
+        "empty_title": "This page is empty",
+        "empty_description": "Add a section or a block from the Add panel and it will show up here."
+      },
+      "assets": {
+        "heading": "Assets",
+        "upload": "Upload",
+        "uploading": "Uploading...",
+        "search_placeholder": "Search images...",
+        "search_label": "Search images",
+        "hint": "Click an image to copy its URL.",
+        "copied": "Image URL copied",
+        "copy_failed": "Could not copy the URL",
+        "upload_failed": "Image upload failed. Try again.",
+        "uploaded": "Image uploaded",
+        "file_rejected": "This file is too large or is not an image.",
+        "empty_search": "No images match your search.",
+        "empty_title": "No images yet",
+        "empty_description": "Upload an image to add it to your media library.",
+        "copy_url": "Copy image URL",
+        "copy_url_for": "Copy URL of {name}",
+        "load_more": "Load more"
+      }
+    },
+    "pages": {
+      "heading": "Pages",
+      "add_page": "Add page",
+      "empty": "No pages yet.",
+      "system_page": "System page",
+      "status": {
+        "draft": "Draft",
+        "published": "Published",
+        "changed": "Changed"
+      },
+      "more_actions": "More actions for {name}",
+      "settings": "Page settings",
+      "duplicate": "Duplicate",
+      "delete": {
+        "title": "Delete page?",
+        "description": "{title} and its draft content will be deleted. Visitors will no longer be able to open it. This cannot be undone."
+      },
+      "add": {
+        "title": "Add page",
+        "description": "Create a new page on your site. You can design it right after.",
+        "copy_title": "{title} copy",
+        "slug_helper": "The URL fills in from the title.",
+        "start_from": "Start from",
+        "blank": "Blank page",
+        "duplicate": "Duplicate an existing page",
+        "duplicate_source": "Page to duplicate",
+        "plan_paid": "Extra pages need a paid plan.",
+        "upgrade": "Upgrade",
+        "plan_limit": "Your site can have at most {count} pages.",
+        "create": "Create page"
+      }
+    },
+    "page_settings": {
+      "saved": "Page settings saved",
+      "title": "Page title",
+      "slug": "URL path",
+      "slug_locked": "System pages keep their URL because the platform links to them.",
+      "create_redirect": "Create a redirect from {path}",
+      "show_in_nav": "Show in navigation",
+      "general": {
+        "legend": "Page"
+      },
+      "access": {
+        "label": "Who can view this page",
+        "public": "Everyone",
+        "public_description": "Anyone with the link can open it.",
+        "learners": "Learners only",
+        "learners_description": "Only signed-in learners can open it.",
+        "learners_paid": "Learners-only pages need a paid plan.",
+        "home_public_only": "The home page must stay public."
+      },
+      "seo": {
+        "legend": "Search and sharing",
+        "preview_label": "Search result preview",
+        "preview_title_placeholder": "Page title",
+        "preview_description_placeholder": "Add a description so search engines can show a summary of this page.",
+        "title": "SEO title",
+        "description": "SEO description",
+        "og_image": "Social share image",
+        "og_image_description": "Shown when the page is shared on social networks.",
+        "noindex": "Hide from search engines",
+        "noindex_description": "Adds a noindex tag so search engines skip this page.",
+        "canonical": "Canonical URL",
+        "canonical_description": "Only set this if the same content lives at another address. Must start with https://."
+      },
+      "errors": {
+        "title_required": "Enter a page title.",
+        "title_too_long": "Use at most 120 characters.",
+        "slug_required": "Enter a URL path.",
+        "slug_invalid": "Use lowercase letters, numbers and dashes, separated by / for sub-pages.",
+        "slug_reserved": "This path is reserved by the platform.",
+        "slug_duplicate": "Another page already uses this path.",
+        "seo_title_too_long": "Use at most 70 characters.",
+        "seo_description_too_long": "Use at most 320 characters.",
+        "canonical_https": "The canonical URL must start with https://."
+      }
+    },
+    "theme": {
+      "heading": "Theme",
+      "pro_badge": "Pro",
+      "upgrade": "Upgrade",
+      "upgrade_required": "Custom themes and style overrides are available on paid plans. Upgrade to unlock them.",
+      "reset_all": "Reset all overrides",
+      "reset_token": "Reset {label}",
+      "status": {
+        "idle": "Up to date",
+        "saving": "Saving…",
+        "saved": "Saved",
+        "offline": "Offline, changes will sync",
+        "conflict": "Conflict, reload to continue",
+        "error": "Could not save"
+      },
+      "presets": {
+        "legend": "Preset",
+        "description": "Pick a starting look. Every block reads the theme, so your content never changes when the look does.",
+        "names": {
+          "minimal": "Minimal",
+          "bold": "Bold",
+          "classic": "Classic",
+          "saas": "SaaS",
+          "tech": "Tech",
+          "studio": "Studio",
+          "corporate": "Corporate",
+          "terminal": "Terminal",
+          "editorial": "Editorial",
+          "vibrant": "Vibrant",
+          "quartz": "Quartz",
+          "custom": "Custom"
+        }
+      },
+      "base": {
+        "label": "Based on",
+        "description": "The preset your custom theme starts from. Your overrides stay when you change it."
+      },
+      "global_style": {
+        "legend": "Global style",
+        "description": "Overrides apply on top of the preset and update the canvas live. Leave a field empty to use the theme default.",
+        "overrides_count": "{count} overrides",
+        "defaults": "Theme defaults",
+        "locked": "Style overrides need a paid plan."
+      },
+      "colors": {
+        "legend": "Colours",
+        "tokens": {
+          "accent": "Accent",
+          "accent_fg": "Text on accent",
+          "bg": "Page background",
+          "bg_section": "Section background",
+          "card": "Card",
+          "fg": "Text",
+          "fg_muted": "Muted text",
+          "border": "Border",
+          "button_primary_bg": "Primary button",
+          "button_primary_fg": "Primary button text",
+          "dark_bg": "Dark section background",
+          "dark_fg": "Dark section text"
+        }
+      },
+      "color": {
+        "theme_default": "Theme default",
+        "invalid": "Use a hex colour such as #1a2b3c."
+      },
+      "fonts": {
+        "legend": "Typography",
+        "heading": "Heading font",
+        "body": "Body font",
+        "mono": "Mono font"
+      },
+      "font": {
+        "inherited": "Inherited",
+        "theme_default": "Theme default ({family})"
+      },
+      "shape": {
+        "legend": "Shape",
+        "card_radius": "Card corners",
+        "pill_radius": "Button and pill corners"
+      },
+      "radius": {
+        "options": {
+          "none": "None",
+          "sm": "SM",
+          "md": "MD",
+          "lg": "LG",
+          "xl": "XL",
+          "full": "Full"
+        }
+      },
+      "spacing": {
+        "legend": "Spacing",
+        "section": "Section spacing",
+        "options": {
+          "compact": "Compact",
+          "comfortable": "Comfortable",
+          "spacious": "Spacious"
+        }
+      }
+    },
+    "navigation": {
+      "heading": "Navigation",
+      "status": {
+        "idle": "Up to date",
+        "saving": "Saving…",
+        "saved": "Saved",
+        "offline": "Offline, changes will sync",
+        "conflict": "Conflict, reload to continue",
+        "error": "Could not save"
+      },
+      "reorder": "Reorder",
+      "reorder_hint": "Drag to reorder, or use the arrow keys",
+      "remove": "Remove",
+      "error": {
+        "required": "This field is required.",
+        "min_items": "Add at least one item.",
+        "https": "The link must start with https://",
+        "email": "Enter a valid email address.",
+        "invalid": "This value is not valid."
+      },
+      "entry": {
+        "label": "Label",
+        "description": "Description (optional)",
+        "link": "Link",
+        "untitled": "Untitled link",
+        "new": "New link"
+      },
+      "header": {
+        "title": "Header",
+        "logo_text": "Logo text",
+        "logo_image": "Logo image",
+        "sticky": "Keep the header fixed while scrolling",
+        "transparent": "Transparent over the hero",
+        "transparent_hint": "The header sits on top of the first section until the visitor scrolls.",
+        "items": {
+          "label": "Menu items",
+          "untitled": "Untitled item",
+          "empty": "No menu items yet.",
+          "add": "Add menu item",
+          "new": "New item"
+        },
+        "item": {
+          "label": "Label",
+          "kind": "Type",
+          "link": "Link",
+          "kinds": {
+            "link": "Link",
+            "dropdown": "Dropdown",
+            "mega": "Mega menu"
+          }
+        },
+        "dropdown": {
+          "link": "Label link (optional)",
+          "children": "Dropdown links",
+          "add_child": "Add dropdown link"
+        },
+        "mega": {
+          "columns": "Columns",
+          "new_column": "New column",
+          "untitled_column": "Untitled column",
+          "entry_count": "{count} links",
+          "heading": "Column heading",
+          "heading_link": "Heading link (optional)",
+          "entries": "Links",
+          "add_entry": "Add link",
+          "add_column": "Add column",
+          "more_toggle": "Show a \"more\" link",
+          "more_label": "\"More\" label",
+          "more_link": "\"More\" link",
+          "more_default": "See all",
+          "promo_toggle": "Show a promo panel",
+          "promo_default_title": "Featured",
+          "promo_title": "Promo title",
+          "promo_text": "Promo text",
+          "promo_button_toggle": "Promo button",
+          "promo_button_label": "Button label",
+          "promo_button_link": "Button link",
+          "promo_button_default": "Learn more"
+        },
+        "secondary": {
+          "toggle": "Secondary link",
+          "label": "Secondary link label",
+          "link": "Secondary link target",
+          "default": "Sign in"
+        },
+        "cta": {
+          "toggle": "Call-to-action button",
+          "label": "Button label",
+          "link": "Button link",
+          "variant": "Button style",
+          "default": "Get started",
+          "variants": {
+            "primary": "Primary",
+            "secondary": "Secondary",
+            "tertiary": "Tertiary",
+            "accent": "Accent",
+            "light": "Light",
+            "dark": "Dark"
+          }
+        }
+      },
+      "announcement": {
+        "title": "Announcement bar",
+        "enabled": "Show the announcement bar",
+        "badge": "Badge",
+        "text": "Message",
+        "link_label": "Link label",
+        "link": "Link",
+        "tone": "Tone",
+        "dismissible": "Visitors can dismiss it",
+        "tones": {
+          "dark": "Dark",
+          "accent": "Accent",
+          "light": "Light"
+        }
+      },
+      "footer": {
+        "title": "Footer",
+        "tagline": "Brand tagline",
+        "copyright": "Copyright text",
+        "socials": "Social links",
+        "social_platform": "Platform",
+        "social_url": "Profile URL",
+        "add_social": "Add social link",
+        "columns": "Link columns",
+        "column_new": "New column",
+        "column_untitled": "Untitled column",
+        "column_link_count": "{count} links",
+        "column_heading": "Column heading",
+        "column_links": "Links",
+        "add_link": "Add link",
+        "add_column": "Add column",
+        "link_untitled": "Untitled link",
+        "link_new": "New link",
+        "link_label": "Label",
+        "link_link": "Link",
+        "column_cta_toggle": "Column button",
+        "column_cta_label": "Button label",
+        "column_cta_link": "Button link",
+        "column_cta_default": "Contact us",
+        "bottom_text": "Bottom bar text",
+        "bottom_links": "Bottom bar links",
+        "platforms": {
+          "instagram": "Instagram",
+          "x": "X",
+          "linkedin": "LinkedIn",
+          "facebook": "Facebook",
+          "youtube": "YouTube",
+          "github": "GitHub",
+          "tiktok": "TikTok",
+          "website": "Website"
+        }
+      },
+      "cookie": {
+        "title": "Cookie banner",
+        "enabled": "Show the cookie banner",
+        "banner_title": "Title",
+        "text": "Message",
+        "privacy_link": "Privacy policy link"
+      },
+      "floating_contact": {
+        "title": "Floating contact",
+        "enabled": "Show the floating contact button",
+        "channel": "Channel",
+        "link": "Link",
+        "label": "Button label",
+        "channels": {
+          "whatsapp": "WhatsApp",
+          "phone": "Phone",
+          "link": "Link"
+        }
+      },
+      "profile": {
+        "title": "Site profile",
+        "name": "Site name",
+        "description": "Description",
+        "email": "Contact email",
+        "phone": "Phone",
+        "logo": "Logo URL",
+        "same_as": "Profile links (sameAs)",
+        "add_same_as": "Add profile link",
+        "address": {
+          "title": "Address",
+          "street": "Street",
+          "locality": "City",
+          "region": "Region or state",
+          "postalCode": "Postal code",
+          "country": "Country"
+        }
+      }
+    }
   }
 }

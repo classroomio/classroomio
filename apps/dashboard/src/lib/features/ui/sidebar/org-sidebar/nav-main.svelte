@@ -9,6 +9,13 @@
   import { HoverableItem, PremiumIcon } from '@cio/ui/custom/moving-icons';
   import { formatCompactCount } from '@cio/utils/functions';
   import { orgNavCountsApi } from './org-nav-counts.svelte';
+  import { isSiteBuilderEnabled } from '$features/site/utils/feature-flag';
+
+  let siteBuilderEnabled = $state(false);
+
+  $effect(() => {
+    siteBuilderEnabled = isSiteBuilderEnabled(page.url);
+  });
 
   const groups = $derived(
     getOrgNavigationGroups(
@@ -20,7 +27,8 @@
       {
         students: $isStudentLimitReached
       },
-      orgNavCountsApi.counts
+      orgNavCountsApi.counts,
+      siteBuilderEnabled
     )
   );
 </script>

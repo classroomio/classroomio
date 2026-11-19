@@ -461,7 +461,7 @@ MCP tools in `packages/mcp/src/tools/site.ts`, registered next to `registerLandi
 
 - `api/site.svelte.ts` and `api/site-page.svelte.ts` (BaseApiWithErrors), with types inferred in `utils/types.ts`.
 - `editor/`: an editor store holding the draft document as `$state`, a command stack for undo and redo (every mutation is a command: insert, move, update props, delete), selection and breakpoint state, and an autosave queue with offline `localStorage` fallback.
-- `editor/canvas-bridge.ts`: the postMessage protocol between editor and preview iframe (`draft:update`, `select`, `hover`, `drop-target`, `inline-edit`).
+- `editor/canvas-bridge.ts`: the editor side of the postMessage bridge to the preview iframe (same-origin, source-checked). The message contract lives in `packages/utils/src/validation/site/preview-bridge.ts`. Editor to preview: `draft:update`, `select`, `hover`, `breakpoint`. Preview to editor: `ready`, `node:click`, `node:hover`, `inline-edit`, `drop-target`.
 - Drag and drop: `svelte-dnd-action` for the layers tree and repeaters. On the canvas, pointer-event dragging with drop-target computation inside the iframe, reported back over the bridge. Keyboard alternatives (move up and down, cut and paste) for accessibility.
 - All copy goes through translation keys in `en.json`, with the other locales updated by `pnpm translate`. Translatable defaults for new blocks are looked up at insert time and stored as the author's text, never as keys.
 

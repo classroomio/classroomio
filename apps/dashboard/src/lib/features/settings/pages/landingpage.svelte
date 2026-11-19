@@ -5,6 +5,7 @@
   import ArrowRightIcon from '@lucide/svelte/icons/arrow-right';
   import EllipsisVerticalIcon from '@lucide/svelte/icons/ellipsis-vertical';
   import EyeIcon from '@lucide/svelte/icons/eye';
+  import GlobeIcon from '@lucide/svelte/icons/globe';
   import LayoutTemplateIcon from '@lucide/svelte/icons/layout-template';
   import PaintbrushIcon from '@lucide/svelte/icons/paintbrush';
   import ZapIcon from '@lucide/svelte/icons/zap';
@@ -19,6 +20,7 @@
   import { getPreviewOrgLandingAuthAction } from '$features/org/utils/org-landing-auth-action';
   import { getPreviewOrgLandingLearnerAccount } from '$features/org/utils/org-landing-learner-account';
   import { snackbar } from '$features/ui/snackbar/store';
+  import { isSiteBuilderEnabled } from '$features/site/utils/feature-flag';
 
   import { Button } from '@cio/ui/base/button';
   import { Badge } from '@cio/ui/base/badge';
@@ -42,6 +44,11 @@
 
   let normalized = $state(createDefaultLandingPageSettings());
   let hasInitialized = $state(false);
+  let siteBuilderEnabled = $state(false);
+
+  $effect(() => {
+    siteBuilderEnabled = isSiteBuilderEnabled(page.url);
+  });
 
   $effect(() => {
     if (hasInitialized || !$currentOrg.id) return;
@@ -221,6 +228,26 @@
 
 <div class="w-full space-y-10 px-2 pb-12">
   <StudentHomeNotice />
+
+  {#if siteBuilderEnabled}
+    <section
+      class="ui:border-border ui:bg-primary/5 flex flex-col gap-4 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between"
+    >
+      <div class="flex items-start gap-4">
+        <div class="ui:bg-primary/10 ui:text-primary flex size-10 shrink-0 items-center justify-center rounded-lg">
+          <GlobeIcon class="size-5" />
+        </div>
+        <div>
+          <h2 class="text-base font-semibold">{$t('site.manage.landing_banner.title')}</h2>
+          <p class="ui:text-muted-foreground text-sm">{$t('site.manage.landing_banner.description')}</p>
+        </div>
+      </div>
+      <Button href={resolve(`${$currentOrgPath}/site`, {})} size="sm" class="shrink-0">
+        {$t('site.manage.landing_banner.cta')}
+        <ArrowRightIcon class="size-4" />
+      </Button>
+    </section>
+  {/if}
 
   <section>
     <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
