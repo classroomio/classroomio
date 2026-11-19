@@ -11,3 +11,5 @@ export * from './theme';
 export * from './page';
 export * from './snapshot';
 export * from './api';
+export * from './preview-bridge';
+export * from './public-payload';

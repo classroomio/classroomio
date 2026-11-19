@@ -10,45 +10,20 @@ import {
   type TSitePublicCourse,
   type TSitePublicCourseReviews
 } from '@cio/db/queries/site';
-import type { TSiteCourseQuery, TSiteLiveStatsBlockProps, TSitePageDocument } from '@cio/utils/validation/site';
+import type {
+  TSiteBlockData,
+  TSiteCourseQuery,
+  TSiteLiveStatsBlockProps,
+  TSitePageDocument,
+  TSitePublicCard
+} from '@cio/utils/validation/site';
 
 import { listDocumentBlocks } from './draft';
 
+export type { TSiteBlockData, TSitePublicCard };
+
 const CATALOG_COURSES_MAX = 200;
 const REVIEWS_PER_COURSE_MAX = 12;
-
-export type TSitePublicCard = {
-  id: string;
-  slug: string;
-  title: string;
-  description: string;
-  imageUrl: string | null;
-  type: string | null;
-  cost: number | null;
-  currency: string;
-  lessonCount: number;
-  tags: Array<{ name: string; slug: string }>;
-  rating: number | null;
-  reviewCount: number;
-};
-
-export type TSiteBlockData =
-  | { kind: 'courses'; courses: TSitePublicCard[] }
-  | {
-      kind: 'reviews';
-      reviews: Array<{
-        id: number;
-        name: string;
-        avatarUrl: string;
-        rating: number;
-        description: string;
-        createdAt: number;
-        courseSlug: string;
-        courseTitle: string;
-      }>;
-    }
-  | { kind: 'instructors'; instructors: Array<{ profileId: string; fullname: string; avatarUrl: string | null }> }
-  | { kind: 'stats'; stats: Partial<Record<TSiteLiveStatsBlockProps['metrics'][number], number>> };
 
 type TCourseGridQuery = Pick<TSiteCourseQuery, 'source' | 'tag' | 'type' | 'sort' | 'limit'>;
 

@@ -8,7 +8,7 @@ import { blockedSubdomain } from '$lib/utils/constants/app';
 import { env } from '$env/dynamic/private';
 import { getApiKeyHeaders } from '$lib/utils/services/api/server';
 import { isCustomDomainHost } from '$lib/utils/functions/custom-domain';
-import { isLocalOrPrivateHost } from '@cio/utils/functions';
+import { getOrgSiteSubdomain, isLocalOrPrivateHost } from '@cio/utils/functions';
 
 export interface OrgSiteInfo {
   isOrgSite: boolean;
@@ -99,18 +99,5 @@ export async function getOrgSiteInfo(url: URL, cookies: Cookies): Promise<OrgSit
 }
 
 export function getSubdomain(url: URL) {
-  const appHost = env.PRIVATE_APP_HOST;
-  if (!appHost) return null;
-
-  const host = url.hostname.replace('www.', '');
-  const parts = host.split('.');
-  const appHostParts = appHost.split('.');
-  const isAppHost = parts.slice(-appHostParts.length).join('.') === appHost;
-
-  if (isAppHost) {
-    // Subdomain exists only if extra part(s) before main domain
-    return parts.length > appHostParts.length ? parts[0] : null;
-  }
-
-  return null;
+  return getOrgSiteSubdomain(url, env.PRIVATE_APP_HOST);
 }

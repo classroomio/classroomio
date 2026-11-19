@@ -1,45 +1,23 @@
 import { getOrganizationById, getOrganizationBySiteName } from '@cio/db/queries/organization';
 import { getPublishedSiteSnapshotByOrgId } from '@cio/db/queries/site';
-import type { TSitePageAccess, TSitePageKind } from '@cio/utils/constants/site';
+import type { TSitePageKind } from '@cio/utils/constants/site';
 import {
   toPublicSitePageDocument,
+  type TPublicSitePagePayload,
   type TPublicSitePageQuery,
-  type TPublicSiteSitemapQuery,
-  type TSiteChrome,
-  type TSitePageDocument,
-  type TSitePageSeo,
-  type TSiteTheme
+  type TPublicSiteSitemapQuery
 } from '@cio/utils/validation/site';
 import { cachedRead } from '@api/utils/redis/cached-read';
 import { AppError, ErrorCodes } from '@api/utils/errors';
 
-import { resolveSiteBlockData, type TSiteBlockData } from './data-blocks';
+import { resolveSiteBlockData } from './data-blocks';
 import { requireSite, requireSitePage } from './context';
 import { verifySitePreviewToken } from './preview';
 
 const PAGE_DATA_CACHE_TTL_SECONDS = 60;
-const SITEMAP_KINDS: readonly TSitePageKind[] = ['HOME', 'CUSTOM', 'CATALOG'];
+export type { TPublicSitePagePayload };
 
-export type TPublicSitePagePayload = {
-  siteId: string;
-  organizationId: string;
-  publishedAt: string | null;
-  theme: TSiteTheme;
-  chrome: TSiteChrome;
-  nav: Array<{ title: string; slug: string }>;
-  redirect: { toPath: string; permanent: boolean } | null;
-  isNotFound: boolean;
-  page: {
-    id: string;
-    kind: TSitePageKind;
-    slug: string;
-    title: string;
-    seo: TSitePageSeo;
-    access: TSitePageAccess;
-    document: TSitePageDocument;
-  } | null;
-  data: Record<string, TSiteBlockData>;
-};
+const SITEMAP_KINDS: readonly TSitePageKind[] = ['HOME', 'CUSTOM', 'CATALOG'];
 
 type TViewer = { orgRoles: Record<string, number> };
 
