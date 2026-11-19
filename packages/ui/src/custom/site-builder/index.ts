@@ -25,3 +25,4 @@ export {
 } from './context';
 export { getSiteEditContext, setSiteEditContext, type SiteEditContext, type SiteNodeKind } from './edit-context';
 export * from './types';
+export * from './fixtures';
