@@ -112,7 +112,7 @@
         ? 'ui:justify-center'
         : ''}"
     >
-      {#each hero.stats as stat (stat.label)}
+      {#each hero.stats as stat, index (`${stat.label}-${index}`)}
         <div>
           <dt
             class="ui:order-2 ui:mt-1 ui:text-xs ui:text-[var(--landing-fg-faint)] ui:[letter-spacing:var(--landing-eyebrow-tracking)] ui:[text-transform:var(--landing-eyebrow-case)]"
