@@ -9,7 +9,9 @@ import type {
   DeleteSitePageRequest,
   GetSitePageRequest,
   ReplaceSiteBlockItemsRequest,
+  ReplaceSiteBlockPostItemsRequest,
   SaveBlockItemsResult,
+  SiteBlockItemKind,
   SaveDraftResult,
   SaveSitePageDraftRequest,
   SitePageDetail,
@@ -102,23 +104,45 @@ class SitePageApi extends BaseApiWithErrors {
     });
   }
 
-  async replaceBlockItems(pageId: string, blockId: string, courseIds: string[]): Promise<SaveBlockItemsResult> {
+  async replaceBlockItems(
+    pageId: string,
+    blockId: string,
+    ids: string[],
+    kind: SiteBlockItemKind = 'course'
+  ): Promise<SaveBlockItemsResult> {
     let outcome: SaveBlockItemsResult = { ok: false, message: '' };
+    const handlers = {
+      onSuccess: () => {
+        outcome = { ok: true };
+      },
+      onError: (error: { message: string }) => {
+        outcome = { ok: false, message: error.message };
+        snackbar.error(error.message);
+      }
+    };
+
+    if (kind === 'post') {
+      await this.execute<ReplaceSiteBlockPostItemsRequest>({
+        requestFn: () =>
+          classroomio.site.pages[':pageId'].blocks[':blockId']['post-items'].$put({
+            param: { pageId, blockId },
+            json: { postIds: ids }
+          }),
+        logContext: 'saving hand-picked posts',
+        ...handlers
+      });
+
+      return outcome;
+    }
 
     await this.execute<ReplaceSiteBlockItemsRequest>({
       requestFn: () =>
         classroomio.site.pages[':pageId'].blocks[':blockId'].items.$put({
           param: { pageId, blockId },
-          json: { courseIds }
+          json: { courseIds: ids }
         }),
       logContext: 'saving hand-picked courses',
-      onSuccess: () => {
-        outcome = { ok: true };
-      },
-      onError: (error) => {
-        outcome = { ok: false, message: error.message };
-        snackbar.error(error.message);
-      }
+      ...handlers
     });
 
     return outcome;

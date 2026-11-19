@@ -7809,9 +7809,6 @@
       "course": {
         "choose": "Choose a course"
       },
-      "posts": {
-        "coming_later": "Posts ship later. This block will list your posts once posts are available."
-      },
       "rich_text": {
         "toolbar": "Text formatting",
         "bold": "Bold",
@@ -7922,6 +7919,36 @@
           "tablet": "Hide on tablet",
           "mobile": "Hide on mobile"
         }
+      },
+      "post_query": {
+        "source_label": "Posts from",
+        "source": {
+          "latest": "Latest posts",
+          "tag": "A tag",
+          "picked": "Hand-picked posts"
+        },
+        "tag": "Tag slug",
+        "tag_placeholder": "for example product-news",
+        "tag_invalid": "Use lowercase letters, numbers and single dashes.",
+        "sort_label": "Sort by",
+        "sort": {
+          "newest": "Newest first",
+          "title": "Title"
+        },
+        "limit": "Number of posts",
+        "fields_label": "Card details",
+        "field": {
+          "cover": "Cover",
+          "excerpt": "Excerpt",
+          "readTime": "Read time",
+          "author": "Author",
+          "date": "Date"
+        },
+        "picked_label": "Selected posts",
+        "picked_empty": "No posts picked yet. Search below and add the ones you want to show.",
+        "picked_search": "Search published posts",
+        "picked_no_results": "No matching published posts.",
+        "picked_save_failed": "The selected posts could not be saved. Try again."
       }
     },
     "nav": {
@@ -7937,7 +7964,7 @@
     },
     "manage": {
       "title": "Site",
-      "subtitle": "Manage your pages, redirects, form submissions and version history.",
+      "subtitle": "Manage your pages, posts, redirects, form submissions and version history.",
       "view_site": "View site",
       "open_builder": "Open builder",
       "search_placeholder": "Find a page",
@@ -7947,6 +7974,7 @@
       "page_limit": "Your site has reached the limit of {count} pages. Delete a page to add another.",
       "tabs": {
         "pages": "Pages",
+        "posts": "Posts",
         "forms": "Forms",
         "history": "History",
         "redirects": "Redirects",
@@ -8218,7 +8246,10 @@
         "PLAN_GATED_PAGES": "You have more pages than your plan allows",
         "EMPTY_SEO_DESCRIPTION": "A page has no SEO description",
         "PICKED_COURSE_UNAVAILABLE": "A hand-picked course is unavailable",
-        "FORM_WITHOUT_RECIPIENT": "A form has no notification recipient"
+        "FORM_WITHOUT_RECIPIENT": "A form has no notification recipient",
+        "BROKEN_POST_LINK": "A link points to a post that is not published",
+        "POSTS_HOME_MISSING": "The page that lists your posts does not exist",
+        "PICKED_POST_UNAVAILABLE": "A hand-picked post is unavailable"
       }
     },
     "rail": {
@@ -9001,6 +9032,121 @@
         "blank_title": "Start with a blank site?",
         "blank_description": "Replaces your {count} editable pages with one empty home page. Published versions stay in History.",
         "confirm": "Apply to draft"
+      }
+    },
+    "posts": {
+      "status": {
+        "all": "All ({count})",
+        "published": "Published ({count})",
+        "draft": "Drafts ({count})",
+        "scheduled": "Scheduled ({count})"
+      },
+      "status_label": {
+        "published": "Published",
+        "draft": "Draft",
+        "scheduled": "Scheduled"
+      },
+      "plan_notice": {
+        "title": "Posts are part of a paid plan",
+        "description": "Upgrade to write and publish posts. Your existing posts stay saved."
+      },
+      "search_placeholder": "Find a post",
+      "new_post": "New post",
+      "home": {
+        "cta": "Posts page: /{path}",
+        "title": "Posts page",
+        "description": "Posts live under the page that lists them. Changing it moves every post URL the next time you publish your site.",
+        "label": "Page path",
+        "placeholder": "blog",
+        "errors": {
+          "required": "Enter a path.",
+          "invalid": "Use lowercase letters, numbers and dashes, separated by /.",
+          "reserved": "This path is reserved by the platform."
+        }
+      },
+      "empty": {
+        "title": "No posts yet",
+        "description": "Posts bring in search traffic and give learners something to read before they enrol. They live at /{path}/your-post.",
+        "cta": "Write a post"
+      },
+      "columns": {
+        "post": "Post",
+        "status": "Status",
+        "author": "Author",
+        "tags": "Tags",
+        "length": "Length"
+      },
+      "no_results": "No posts match your search.",
+      "no_date": "No date yet",
+      "read_time": "{count} min read",
+      "actions": {
+        "preview": "Preview",
+        "publish_now": "Publish now",
+        "unpublish": "Unpublish",
+        "delete_post": "Delete post"
+      },
+      "confirm": {
+        "delete": {
+          "title": "Delete this post?",
+          "description": "“{title}” will be removed for good and disappear from every Posts block.",
+          "confirm": "Delete"
+        },
+        "unpublish": {
+          "title": "Unpublish this post?",
+          "description": "“{title}” will return a 404 and disappear from every Posts block. Links to it will be flagged in your pre-publish checks.",
+          "confirm": "Unpublish"
+        }
+      },
+      "snackbar": {
+        "saved": "Post saved",
+        "published": "Post published",
+        "unpublished": "Post unpublished",
+        "deleted": "Post deleted",
+        "home_saved": "Posts page updated"
+      },
+      "editor": {
+        "page_title": "Post",
+        "back": "Back to posts",
+        "new_title": "New post",
+        "load_failed": "We couldn’t load this post.",
+        "cover": "Cover image",
+        "title": "Title",
+        "title_placeholder": "Post title",
+        "excerpt": "Excerpt",
+        "excerpt_placeholder": "A short summary shown on cards and in search results",
+        "body": "Body",
+        "body_placeholder": "Write your post…",
+        "publishing": "Publishing",
+        "status": "Status",
+        "author": "Author",
+        "author_placeholder": "Choose an author",
+        "link": "Link",
+        "url": "URL",
+        "url_redirect_hint": "Changing the URL of a published post adds a redirect automatically.",
+        "tags": "Tags",
+        "reading_time": "Reading time",
+        "reading_time_hint": "Computed from the body whenever the post is shown. Never stored.",
+        "seo": "Search & sharing",
+        "seo_title": "SEO title",
+        "seo_description": "Meta description",
+        "noindex": "Hide from search engines",
+        "untitled_preview": "Untitled post",
+        "no_description": "No description. Search engines will pick text from the page.",
+        "save_draft": "Save draft",
+        "publish": "Publish",
+        "republish": "Update",
+        "reschedule": "Reschedule"
+      },
+      "publish": {
+        "title": "Publish post",
+        "description": "This post will go live at {path}.",
+        "now": "Publish now",
+        "keep_date": "Keep the current publish date",
+        "schedule": "Schedule for later",
+        "publish_on": "Publish on",
+        "must_be_future": "Pick a time in the future.",
+        "confirm_now": "Publish",
+        "confirm_schedule": "Schedule"
       }
     }
   }

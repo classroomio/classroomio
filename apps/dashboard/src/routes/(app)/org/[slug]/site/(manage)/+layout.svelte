@@ -15,6 +15,7 @@
 
   const tabs = [
     { value: 'pages', path: '/site', label: 'site.manage.tabs.pages' },
+    { value: 'posts', path: '/site/posts', label: 'site.manage.tabs.posts' },
     { value: 'forms', path: '/site/forms', label: 'site.manage.tabs.forms' },
     { value: 'templates', path: '/site/templates', label: 'site.manage.tabs.templates' },
     { value: 'history', path: '/site/history', label: 'site.manage.tabs.history' }
@@ -22,6 +23,8 @@
 
   const currentTab = $derived.by(() => {
     const pathname = page.url.pathname;
+
+    if (pathname.endsWith('/site/posts')) return 'posts';
 
     if (pathname.endsWith('/site/forms')) return 'forms';
 

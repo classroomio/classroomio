@@ -1,5 +1,6 @@
 import { classroomio, type InferRequestType, type InferResponseType } from '$lib/utils/services/api';
 import type {
+  TSiteImage,
   TSiteBlock,
   TSiteChrome,
   TSiteColumn,
@@ -70,6 +71,38 @@ export type UpdateSitePageSettingsBody = NonNullable<InferRequestType<UpdateSite
 export type DeleteSitePageRequest = (typeof classroomio.site.pages)[':pageId']['$delete'];
 export type ReplaceSiteBlockItemsRequest =
   (typeof classroomio.site.pages)[':pageId']['blocks'][':blockId']['items']['$put'];
+export type ReplaceSiteBlockPostItemsRequest =
+  (typeof classroomio.site.pages)[':pageId']['blocks'][':blockId']['post-items']['$put'];
+export type SiteBlockItemKind = 'course' | 'post';
+
+export type ListSitePostsRequest = typeof classroomio.site.posts.$get;
+export type ListSitePostsSuccess = Extract<InferResponseType<ListSitePostsRequest>, { success: true }>;
+export type SitePostList = ListSitePostsSuccess['data'];
+export type SitePostSummaryRecord = SitePostList['items'][number];
+export type ListSitePostsQuery = NonNullable<InferRequestType<ListSitePostsRequest>['query']>;
+export type GetSitePostRequest = (typeof classroomio.site.posts)[':postId']['$get'];
+export type GetSitePostSuccess = Extract<InferResponseType<GetSitePostRequest>, { success: true }>;
+export type SitePostDetailRecord = GetSitePostSuccess['data'];
+export type CreateSitePostRequest = typeof classroomio.site.posts.$post;
+export type CreateSitePostBody = NonNullable<InferRequestType<CreateSitePostRequest>['json']>;
+export type UpdateSitePostRequest = (typeof classroomio.site.posts)[':postId']['$put'];
+export type UpdateSitePostBody = NonNullable<InferRequestType<UpdateSitePostRequest>['json']>;
+export type PublishSitePostRequest = (typeof classroomio.site.posts)[':postId']['publish']['$post'];
+export type UnpublishSitePostRequest = (typeof classroomio.site.posts)[':postId']['unpublish']['$post'];
+export type DeleteSitePostRequest = (typeof classroomio.site.posts)[':postId']['$delete'];
+export type CreateSitePostPreviewTokenRequest = (typeof classroomio.site.posts)[':postId']['preview-token']['$post'];
+export type UpdateSitePostsSettingsRequest = typeof classroomio.site.posts.settings.$put;
+
+export type SitePostStatus = 'draft' | 'scheduled' | 'published';
+
+export type SitePostSummary = Omit<SitePostSummaryRecord, 'cover'> & { cover: TSiteImage | null };
+
+export type SitePostDetail = Omit<SitePostDetailRecord, 'cover' | 'seo'> & {
+  cover: TSiteImage | null;
+  seo: TSitePageSeo;
+};
+
+export type SitePostOption = { id: string; title: string };
 
 export type ListSiteFormSubmissionsRequest = typeof classroomio.site.forms.submissions.$get;
 export type ListSiteFormSubmissionsSuccess = Extract<
@@ -158,7 +191,12 @@ export type SiteEditorStoreOptions = {
   version: number;
   blockItems?: Record<string, string[]>;
   save: (pageId: string, document: TSitePageDocument, expectedVersion: number) => Promise<SaveDraftResult>;
-  saveBlockItems?: (pageId: string, blockId: string, courseIds: string[]) => Promise<SaveBlockItemsResult>;
+  saveBlockItems?: (
+    pageId: string,
+    blockId: string,
+    ids: string[],
+    kind: SiteBlockItemKind
+  ) => Promise<SaveBlockItemsResult>;
   storage?: SiteBackupStorage | null;
   debounceMs?: number;
   retryMs?: number;

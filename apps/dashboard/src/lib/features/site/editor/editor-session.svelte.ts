@@ -6,12 +6,14 @@ import { get } from 'svelte/store';
 import type { TSiteChrome, TSiteTheme } from '@cio/utils/validation/site';
 import { siteApi } from '../api/site.svelte';
 import { sitePageApi } from '../api/site-page.svelte';
+import { sitePostsApi } from '../api/site-posts.svelte';
 import { toSiteRenderData } from '../utils/preview-data';
 import type {
   CreateSitePageBody,
   SiteAutosaveStatus,
   SiteCourseOption,
   SiteEditorZoom,
+  SitePostOption,
   SitePageDetail,
   SitePageSummary,
   SitePreviewPayload,
@@ -38,6 +40,7 @@ export class SiteEditorSession {
   zoom = $state<SiteEditorZoom>('fit');
   railPanel = $state<SiteRailPanel | null>('add');
   courses = $state.raw<SiteCourseOption[]>([]);
+  posts = $state.raw<SitePostOption[]>([]);
   previewData = $state.raw<SiteRenderData>({});
   previewToken = $state<string | null>(null);
   isLoading = $state(true);
@@ -95,12 +98,17 @@ export class SiteEditorSession {
       version: page.draftVersion,
       blockItems: page.blockItems,
       save: (pageId, document, version) => sitePageApi.saveDraft(pageId, document, version),
-      saveBlockItems: (pageId, blockId, courseIds) => sitePageApi.replaceBlockItems(pageId, blockId, courseIds)
+      saveBlockItems: (pageId, blockId, ids, kind) => sitePageApi.replaceBlockItems(pageId, blockId, ids, kind)
     });
     this.isLoading = false;
 
     void this.loadCourses();
+    void this.loadPosts();
     void this.refreshPreviewData();
+  }
+
+  private async loadPosts() {
+    this.posts = await sitePostsApi.listPublishedOptions();
   }
 
   private async loadCourses() {

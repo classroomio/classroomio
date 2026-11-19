@@ -424,4 +424,22 @@ describe('SiteEditorStore autosave', () => {
     expect(order).toEqual(['draft', 'items']);
     expect(store.blockItems[id]).toEqual(['course-1']);
   });
+
+  it('saves hand-picked posts with the post kind', async () => {
+    const saveBlockItems = vi.fn(async () => ({ ok: true as const }));
+    const store = new SiteEditorStore({
+      pageId: 'page-1',
+      document: { version: 1, sections: [] },
+      version: 1,
+      save: vi.fn(async (): Promise<SaveDraftResult> => ({ status: 'saved', draftVersion: 2 })),
+      saveBlockItems,
+      storage: null
+    });
+    const id = store.insertBlockOfType('posts');
+
+    await store.setBlockItems(id, ['post-1'], 'post');
+
+    expect(saveBlockItems).toHaveBeenCalledWith('page-1', id, ['post-1'], 'post');
+    expect(store.blockItems[id]).toEqual(['post-1']);
+  });
 });

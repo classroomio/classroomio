@@ -18,6 +18,7 @@ import {
   setSectionColumnCount
 } from '../utils/document-commands';
 import type {
+  SiteBlockItemKind,
   InsertTarget,
   SiteAutosaveStatus,
   SiteBackupStorage,
@@ -463,14 +464,15 @@ export class SiteEditorStore {
   }
 
   /**
-   * Stores a hand-picked course list. The block must exist on the server first, so a pending draft save runs before.
+   * Stores a hand-picked list of courses or posts. The block must exist on the server first, so a pending draft save
+   * runs before.
    */
-  async setBlockItems(blockId: string, courseIds: string[]) {
-    this.blockItems = { ...this.blockItems, [blockId]: courseIds };
+  async setBlockItems(blockId: string, ids: string[], kind: SiteBlockItemKind = 'course') {
+    this.blockItems = { ...this.blockItems, [blockId]: ids };
 
     await this.flush();
 
-    const result = await this.options.saveBlockItems?.(this.pageId, blockId, courseIds);
+    const result = await this.options.saveBlockItems?.(this.pageId, blockId, ids, kind);
 
     return result?.ok ?? false;
   }

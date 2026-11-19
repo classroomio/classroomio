@@ -182,5 +182,5 @@
 {:else if field.control === 'course-query'}
   <CourseQueryField {blockId} {path} {value} {write} />
 {:else if field.control === 'post-query'}
-  <PostQueryField {label} />
+  <PostQueryField {blockId} {path} {value} {write} />
 {/if}
