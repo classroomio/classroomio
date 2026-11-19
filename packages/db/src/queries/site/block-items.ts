@@ -39,6 +39,33 @@ export async function replaceSiteBlockItems(
   return db.transaction((tx: TxClient) => runReplaceSiteBlockItems(pageId, blockId, courseIds, tx));
 }
 
+async function runReplaceSiteBlockPostItems(pageId: string, blockId: string, postIds: string[], tx: DbOrTxClient) {
+  await tx
+    .delete(schema.siteBlockItem)
+    .where(and(eq(schema.siteBlockItem.pageId, pageId), eq(schema.siteBlockItem.blockId, blockId)));
+
+  if (postIds.length === 0) return [];
+
+  return tx
+    .insert(schema.siteBlockItem)
+    .values(postIds.map((postId, position) => ({ pageId, blockId, postId, position })))
+    .returning();
+}
+
+/**
+ * Replaces a Posts block's hand-picked posts with `postIds`, in order.
+ */
+export async function replaceSiteBlockPostItems(
+  pageId: string,
+  blockId: string,
+  postIds: string[],
+  dbClient?: DbOrTxClient
+): Promise<TSiteBlockItem[]> {
+  if (dbClient) return runReplaceSiteBlockPostItems(pageId, blockId, postIds, dbClient);
+
+  return db.transaction((tx: TxClient) => runReplaceSiteBlockPostItems(pageId, blockId, postIds, tx));
+}
+
 /**
  * Deletes hand-picked rows of blocks that are no longer in the page.
  */
@@ -72,6 +99,7 @@ export async function copySiteBlockItems(
       pageId: toPageId,
       blockId: item.blockId,
       courseId: item.courseId,
+      postId: item.postId,
       position: item.position
     }))
   );

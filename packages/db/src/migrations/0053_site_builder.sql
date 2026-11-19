@@ -17,8 +17,10 @@ CREATE TABLE "site_block_item" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"page_id" uuid NOT NULL,
 	"block_id" text NOT NULL,
-	"course_id" uuid NOT NULL,
-	"position" integer NOT NULL
+	"course_id" uuid,
+	"post_id" uuid,
+	"position" integer NOT NULL,
+	CONSTRAINT "site_block_item_one_target" CHECK (num_nonnulls("site_block_item"."course_id", "site_block_item"."post_id") = 1)
 );
 --> statement-breakpoint
 CREATE TABLE "site_form_submission" (
@@ -50,6 +52,29 @@ CREATE TABLE "site_page" (
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
+CREATE TABLE "site_post" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"site_id" uuid NOT NULL,
+	"slug" text NOT NULL,
+	"title" text NOT NULL,
+	"excerpt" text,
+	"cover_image" jsonb,
+	"body" text DEFAULT '' NOT NULL,
+	"seo" jsonb DEFAULT '{}'::jsonb NOT NULL,
+	"status" text DEFAULT 'draft' NOT NULL,
+	"publish_at" timestamp with time zone,
+	"author_profile_id" uuid,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "site_post_status_check" CHECK ("site_post"."status" in ('draft', 'published', 'scheduled'))
+);
+--> statement-breakpoint
+CREATE TABLE "site_post_tag" (
+	"post_id" uuid NOT NULL,
+	"tag_id" uuid NOT NULL,
+	CONSTRAINT "site_post_tag_post_id_tag_id_pk" PRIMARY KEY("post_id","tag_id")
+);
+--> statement-breakpoint
 CREATE TABLE "site_redirect" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"site_id" uuid NOT NULL,
@@ -70,17 +95,26 @@ CREATE TABLE "site_revision" (
 ALTER TABLE "site" ADD CONSTRAINT "site_organization_id_organization_id_fk" FOREIGN KEY ("organization_id") REFERENCES "public"."organization"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "site_block_item" ADD CONSTRAINT "site_block_item_page_id_site_page_id_fk" FOREIGN KEY ("page_id") REFERENCES "public"."site_page"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "site_block_item" ADD CONSTRAINT "site_block_item_course_id_course_id_fk" FOREIGN KEY ("course_id") REFERENCES "public"."course"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "site_block_item" ADD CONSTRAINT "site_block_item_post_id_site_post_id_fk" FOREIGN KEY ("post_id") REFERENCES "public"."site_post"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "site_form_submission" ADD CONSTRAINT "site_form_submission_site_id_site_id_fk" FOREIGN KEY ("site_id") REFERENCES "public"."site"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "site_form_submission" ADD CONSTRAINT "site_form_submission_page_id_site_page_id_fk" FOREIGN KEY ("page_id") REFERENCES "public"."site_page"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "site_form_submission" ADD CONSTRAINT "site_form_submission_contact_id_organization_contacts_id_fk" FOREIGN KEY ("contact_id") REFERENCES "public"."organization_contacts"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "site_page" ADD CONSTRAINT "site_page_site_id_site_id_fk" FOREIGN KEY ("site_id") REFERENCES "public"."site"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "site_page" ADD CONSTRAINT "site_page_updated_by_profile_id_profile_id_fk" FOREIGN KEY ("updated_by_profile_id") REFERENCES "public"."profile"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "site_post" ADD CONSTRAINT "site_post_site_id_site_id_fk" FOREIGN KEY ("site_id") REFERENCES "public"."site"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "site_post" ADD CONSTRAINT "site_post_author_profile_id_profile_id_fk" FOREIGN KEY ("author_profile_id") REFERENCES "public"."profile"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "site_post_tag" ADD CONSTRAINT "site_post_tag_post_id_site_post_id_fk" FOREIGN KEY ("post_id") REFERENCES "public"."site_post"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "site_post_tag" ADD CONSTRAINT "site_post_tag_tag_id_tag_id_fk" FOREIGN KEY ("tag_id") REFERENCES "public"."tag"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "site_redirect" ADD CONSTRAINT "site_redirect_site_id_site_id_fk" FOREIGN KEY ("site_id") REFERENCES "public"."site"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "site_revision" ADD CONSTRAINT "site_revision_site_id_site_id_fk" FOREIGN KEY ("site_id") REFERENCES "public"."site"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "site_revision" ADD CONSTRAINT "site_revision_published_by_profile_id_profile_id_fk" FOREIGN KEY ("published_by_profile_id") REFERENCES "public"."profile"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "site_block_item_page_block_idx" ON "site_block_item" USING btree ("page_id","block_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "site_block_item_page_block_course_uq" ON "site_block_item" USING btree ("page_id","block_id","course_id");--> statement-breakpoint
+CREATE UNIQUE INDEX "site_block_item_page_block_post_uq" ON "site_block_item" USING btree ("page_id","block_id","post_id");--> statement-breakpoint
 CREATE INDEX "site_form_submission_site_created_idx" ON "site_form_submission" USING btree ("site_id","created_at");--> statement-breakpoint
 CREATE UNIQUE INDEX "site_page_site_slug_uq" ON "site_page" USING btree ("site_id","slug");--> statement-breakpoint
+CREATE UNIQUE INDEX "site_post_site_slug_uq" ON "site_post" USING btree ("site_id","slug");--> statement-breakpoint
+CREATE INDEX "site_post_site_status_publish_idx" ON "site_post" USING btree ("site_id","status","publish_at");--> statement-breakpoint
+CREATE INDEX "site_post_tag_tag_idx" ON "site_post_tag" USING btree ("tag_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "site_redirect_from_uq" ON "site_redirect" USING btree ("site_id","from_path");--> statement-breakpoint
 CREATE INDEX "site_revision_site_created_idx" ON "site_revision" USING btree ("site_id","created_at");

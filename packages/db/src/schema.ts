@@ -25,7 +25,12 @@ import {
 
 import type { AnswerData } from '@cio/question-types';
 import { COURSE_TYPE_VALUES } from '@cio/utils/constants/course-type';
-import { SITE_PAGE_KIND_VALUES, SITE_PAGE_STATUS_VALUES, type TSitePageAccess } from '@cio/utils/constants/site';
+import {
+  SITE_PAGE_KIND_VALUES,
+  SITE_PAGE_STATUS_VALUES,
+  type TSitePageAccess,
+  type TSitePostStatus
+} from '@cio/utils/constants/site';
 import type { CourseProgressionMode } from '@cio/utils/functions/course-progression';
 import { EMAIL_LOCALES } from '@cio/utils/email';
 import { LESSON_VERSION_KIND_VALUES, type TBlockChangeSource } from '@cio/utils/constants/lesson-version';
@@ -35,6 +40,7 @@ import {
 } from '@cio/utils/constants/live-session-reminder';
 import type {
   TSiteChrome,
+  TSiteImage,
   TSitePageDocument,
   TSitePageSeo,
   TSiteRevisionSnapshot,
@@ -5003,15 +5009,55 @@ export const siteBlockItem = pgTable(
       .notNull()
       .references(() => sitePage.id, { onDelete: 'cascade' }),
     blockId: text('block_id').notNull(),
-    courseId: uuid('course_id')
-      .notNull()
-      .references(() => course.id, { onDelete: 'cascade' }),
+    courseId: uuid('course_id').references(() => course.id, { onDelete: 'cascade' }),
+    postId: uuid('post_id').references(() => sitePost.id, { onDelete: 'cascade' }),
     position: integer('position').notNull()
   },
   (table) => [
     index('site_block_item_page_block_idx').on(table.pageId, table.blockId),
-    uniqueIndex('site_block_item_page_block_course_uq').on(table.pageId, table.blockId, table.courseId)
+    uniqueIndex('site_block_item_page_block_course_uq').on(table.pageId, table.blockId, table.courseId),
+    uniqueIndex('site_block_item_page_block_post_uq').on(table.pageId, table.blockId, table.postId),
+    check('site_block_item_one_target', sql`num_nonnulls(${table.courseId}, ${table.postId}) = 1`)
   ]
+);
+
+export const sitePost = pgTable(
+  'site_post',
+  {
+    id: uuid('id').defaultRandom().primaryKey().notNull(),
+    siteId: uuid('site_id')
+      .notNull()
+      .references(() => site.id, { onDelete: 'cascade' }),
+    slug: text('slug').notNull(),
+    title: text('title').notNull(),
+    excerpt: text('excerpt'),
+    coverImage: jsonb('cover_image').$type<TSiteImage>(),
+    body: text('body').default('').notNull(),
+    seo: jsonb('seo').$type<TSitePageSeo>().default({}).notNull(),
+    status: text('status').$type<TSitePostStatus>().default('draft').notNull(),
+    publishAt: timestamp('publish_at', { withTimezone: true, mode: 'string' }),
+    authorProfileId: uuid('author_profile_id').references(() => profile.id, { onDelete: 'set null' }),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
+  },
+  (table) => [
+    uniqueIndex('site_post_site_slug_uq').on(table.siteId, table.slug),
+    index('site_post_site_status_publish_idx').on(table.siteId, table.status, table.publishAt),
+    check('site_post_status_check', sql`${table.status} in ('draft', 'published', 'scheduled')`)
+  ]
+);
+
+export const sitePostTag = pgTable(
+  'site_post_tag',
+  {
+    postId: uuid('post_id')
+      .notNull()
+      .references(() => sitePost.id, { onDelete: 'cascade' }),
+    tagId: uuid('tag_id')
+      .notNull()
+      .references(() => tag.id, { onDelete: 'cascade' })
+  },
+  (table) => [primaryKey({ columns: [table.postId, table.tagId] }), index('site_post_tag_tag_idx').on(table.tagId)]
 );
 
 export const siteRedirect = pgTable(

@@ -14,6 +14,11 @@ export type TSitePageStatus = (typeof SITE_PAGE_STATUS_VALUES)[number];
 export const SITE_PAGE_ACCESS_VALUES = ['public', 'learners'] as const;
 export type TSitePageAccess = (typeof SITE_PAGE_ACCESS_VALUES)[number];
 
+export const SITE_POST_STATUS_VALUES = ['draft', 'published', 'scheduled'] as const;
+export type TSitePostStatus = (typeof SITE_POST_STATUS_VALUES)[number];
+
+export const SITE_POSTS_DEFAULT_HOME_PATH = 'blog';
+
 export const SITE_SNAPSHOT_VERSION = 1;
 
 export const SITE_SYSTEM_PAGE_KINDS = ['HOME', 'COURSE_TEMPLATE', 'CATALOG', 'NOT_FOUND', 'POST_TEMPLATE'] as const;

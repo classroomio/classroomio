@@ -56,7 +56,7 @@ async function readDraftPicks(tx: DbOrTxClient, pageIds: string[]): Promise<Map<
   for (const item of items) {
     const picks = picksByPage.get(item.pageId) ?? {};
 
-    picks[item.blockId] = [...(picks[item.blockId] ?? []), item.courseId];
+    picks[item.blockId] = [...(picks[item.blockId] ?? []), (item.courseId ?? item.postId) as string];
     picksByPage.set(item.pageId, picks);
   }
 

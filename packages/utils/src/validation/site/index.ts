@@ -9,6 +9,7 @@ export * from './document';
 export * from './chrome';
 export * from './theme';
 export * from './page';
+export * from './post';
 export * from './snapshot';
 export * from './api';
 export * from './enablement';

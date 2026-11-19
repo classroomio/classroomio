@@ -1,5 +1,6 @@
 import * as z from 'zod';
 
+import { ZSlug } from '../shared/slug';
 import { SITE_PICKED_ITEMS_MAX } from './data-query';
 import { SITE_FORM_FIELDS_MAX } from './blocks/form';
 import { ZSiteItemId } from './shared';
@@ -60,6 +61,18 @@ export const ZPublicSitePageQuery = ZPublicSiteOrgQuery.extend({
     .default('')
 }).refine(hasExactlyOneOrg, exactlyOneOrgMessage);
 export type TPublicSitePageQuery = z.infer<typeof ZPublicSitePageQuery>;
+
+export const ZPublicSitePostQuery = ZPublicSiteOrgQuery.extend({ slug: ZSlug }).refine(
+  hasExactlyOneOrg,
+  exactlyOneOrgMessage
+);
+export type TPublicSitePostQuery = z.infer<typeof ZPublicSitePostQuery>;
+
+export const ZSitePostPreviewQuery = z.object({
+  postId: z.uuid(),
+  token: z.string().min(1).max(1024)
+});
+export type TSitePostPreviewQuery = z.infer<typeof ZSitePostPreviewQuery>;
 
 export const ZPublicSiteSitemapQuery = ZPublicSiteOrgQuery.refine(hasExactlyOneOrg, exactlyOneOrgMessage);
 export type TPublicSiteSitemapQuery = z.infer<typeof ZPublicSiteSitemapQuery>;

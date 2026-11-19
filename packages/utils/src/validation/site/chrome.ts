@@ -1,6 +1,8 @@
 import * as z from 'zod';
 
+import { SITE_POSTS_DEFAULT_HOME_PATH } from '../../constants/site';
 import { ZSiteLink } from './link';
+import { ZSitePageSlug } from './page';
 import { ZSiteImage, ZSiteItemId, ZSiteLabel, ZSiteMediaUrl, ZSiteParagraph, SITE_BUTTON_VARIANTS } from './shared';
 
 export const SITE_HEADER_ITEMS_MAX = 8;
@@ -157,12 +159,18 @@ export const ZSiteProfile = z.object({
 });
 export type TSiteProfile = z.infer<typeof ZSiteProfile>;
 
+export const ZSitePostsSettings = z.object({
+  homePath: ZSitePageSlug.default(SITE_POSTS_DEFAULT_HOME_PATH)
+});
+export type TSitePostsSettings = z.infer<typeof ZSitePostsSettings>;
+
 export const ZSiteChrome = z.object({
   header: ZSiteHeader.prefault({}),
   announcement: ZSiteAnnouncement.prefault({}),
   footer: ZSiteFooter.prefault({}),
   cookieBanner: ZSiteCookieBanner.prefault({}),
   floatingContact: ZSiteFloatingContact.prefault({}),
-  profile: ZSiteProfile.prefault({})
+  profile: ZSiteProfile.prefault({}),
+  posts: ZSitePostsSettings.optional()
 });
 export type TSiteChrome = z.infer<typeof ZSiteChrome>;

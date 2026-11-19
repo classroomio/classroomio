@@ -39,6 +39,8 @@ import {
   site,
   siteBlockItem,
   siteFormSubmission,
+  sitePost,
+  sitePostTag,
   sitePage,
   siteRedirect,
   siteRevision,
@@ -550,7 +552,8 @@ export const siteRelations = relations(site, ({ one, many }) => ({
   pages: many(sitePage),
   revisions: many(siteRevision),
   redirects: many(siteRedirect),
-  formSubmissions: many(siteFormSubmission)
+  formSubmissions: many(siteFormSubmission),
+  posts: many(sitePost)
 }));
 
 export const sitePageRelations = relations(sitePage, ({ one, many }) => ({
@@ -585,6 +588,34 @@ export const siteBlockItemRelations = relations(siteBlockItem, ({ one }) => ({
   course: one(course, {
     fields: [siteBlockItem.courseId],
     references: [course.id]
+  }),
+  post: one(sitePost, {
+    fields: [siteBlockItem.postId],
+    references: [sitePost.id]
+  })
+}));
+
+export const sitePostRelations = relations(sitePost, ({ one, many }) => ({
+  site: one(site, {
+    fields: [sitePost.siteId],
+    references: [site.id]
+  }),
+  author: one(profile, {
+    fields: [sitePost.authorProfileId],
+    references: [profile.id]
+  }),
+  tags: many(sitePostTag),
+  blockItems: many(siteBlockItem)
+}));
+
+export const sitePostTagRelations = relations(sitePostTag, ({ one }) => ({
+  post: one(sitePost, {
+    fields: [sitePostTag.postId],
+    references: [sitePost.id]
+  }),
+  tag: one(tag, {
+    fields: [sitePostTag.tagId],
+    references: [tag.id]
   })
 }));
 
