@@ -8668,6 +8668,291 @@
       "not_found_title": "Page not found",
       "not_found_text": "The page you're looking for doesn't exist or has moved.",
       "not_found_button": "Back to home"
+    },
+    "kits": {
+      "form": {
+        "name": "Your name",
+        "email": "Email address",
+        "message": "Message"
+      },
+      "career": {
+        "hero": {
+          "primary": "Browse programmes",
+          "secondary": "Talk to an advisor",
+          "eyebrow": "Career-change programmes",
+          "title": "Learn the skills employers hire for",
+          "text": "Live cohorts, real projects and a career team that stays with you until you land the role.",
+          "stat1_value": "12 weeks",
+          "stat1_label": "To job-ready",
+          "stat2_value": "1:1",
+          "stat2_label": "Mentor sessions",
+          "stat3_value": "Career",
+          "stat3_label": "Support after graduation"
+        },
+        "courses": {
+          "title": "Our programmes"
+        },
+        "steps": {
+          "title": "How it works",
+          "s1_title": "Pick a programme",
+          "s1_text": "Compare programmes and choose the path that fits where you want to go.",
+          "s2_title": "Learn with a cohort",
+          "s2_text": "Study live with a mentor and classmates, and build projects for your portfolio.",
+          "s3_title": "Get hired",
+          "s3_text": "Work with our career team on your CV, interviews and introductions to employers."
+        },
+        "testimonials": {
+          "title": "Stories from our graduates",
+          "t1_name": "Amara O.",
+          "t1_role": "Business analyst",
+          "t1_text": "The projects felt like real work, and my mentor helped me prepare for every interview.",
+          "t2_name": "Daniel K.",
+          "t2_role": "Data analyst",
+          "t2_text": "I changed careers in under a year. The structure kept me going on the busy weeks.",
+          "t3_name": "Priya S.",
+          "t3_role": "Product designer",
+          "t3_text": "The community and career support made the difference for me."
+        },
+        "faq": {
+          "title": "Frequently asked questions",
+          "q1": "Do I need experience to join?",
+          "a1": "No. Each programme lists its prerequisites, and most start from the basics.",
+          "q2": "How long does a programme take?",
+          "a2": "Programmes run for several weeks, with live sessions and self-paced work each week.",
+          "q3": "Can I study while working?",
+          "a3": "Yes. Sessions are scheduled in the evenings and recordings are available."
+        },
+        "cta": {
+          "title": "Ready to start your new career?",
+          "text": "Talk to an advisor and find the programme that fits you.",
+          "button": "Get in touch"
+        },
+        "programmes": {
+          "title": "Programmes",
+          "subtitle": "Find the programme that matches your goals."
+        },
+        "stories": {
+          "title": "Success stories",
+          "subtitle": "Hear from learners who made the move."
+        },
+        "hire": {
+          "title": "Hire our graduates",
+          "subtitle": "Meet motivated, job-ready talent trained on real projects.",
+          "form_title": "Tell us who you are hiring",
+          "form_text": "Share the roles you are looking to fill.",
+          "form_submit": "Send request",
+          "form_success": "Thanks, our team will contact you shortly."
+        },
+        "hire_values": {
+          "title": "Why hire from us",
+          "f1_title": "Job-ready skills",
+          "f1_text": "Graduates have shipped real projects, not just finished lessons.",
+          "f2_title": "Assessed talent",
+          "f2_text": "Every graduate passes a final review before they are introduced.",
+          "f3_title": "A direct line",
+          "f3_text": "Tell us what you need and we will match you with suitable candidates."
+        },
+        "about": {
+          "title": "About us",
+          "subtitle": "Tell visitors who you are, what you teach and why it matters."
+        },
+        "contact": {
+          "title": "Contact us",
+          "subtitle": "Questions about a programme? Send us a message.",
+          "form_title": "Send us a message",
+          "form_text": "We reply within two working days.",
+          "form_submit": "Send message",
+          "form_success": "Thanks, we will be in touch soon."
+        },
+        "pages": {
+          "programmes": "Programmes",
+          "stories": "Success stories",
+          "hire": "Hire talent",
+          "about": "About",
+          "faqs": "FAQs",
+          "contact": "Contact"
+        }
+      },
+      "compliance": {
+        "hero": {
+          "primary": "Open my training",
+          "eyebrow": "Mandatory training",
+          "title": "Stay compliant, one course at a time",
+          "text": "Everything assigned to you, every policy and every renewal date in one place.",
+          "stat1_value": "Assigned",
+          "stat1_label": "Courses up front",
+          "stat2_value": "Tracked",
+          "stat2_label": "Completion records",
+          "stat3_value": "Certified",
+          "stat3_label": "Proof on completion"
+        },
+        "courses": {
+          "title": "Training courses"
+        },
+        "steps": {
+          "title": "How renewals work",
+          "s1_title": "Get notified",
+          "s1_text": "You receive a reminder before a certificate expires.",
+          "s2_title": "Retake the course",
+          "s2_text": "Complete the refresher course at your own pace.",
+          "s3_title": "Stay certified",
+          "s3_text": "Your new certificate is issued as soon as you pass."
+        },
+        "faq": {
+          "title": "Frequently asked questions",
+          "q1": "Who has to complete this training?",
+          "a1": "Anyone assigned a course by their administrator.",
+          "q2": "What happens if I miss a deadline?",
+          "a2": "Your administrator is notified and can extend the due date.",
+          "q3": "Where can I find my certificate?",
+          "a3": "In your learner account, under your completed courses."
+        },
+        "cta": {
+          "title": "Need help with your training?",
+          "text": "Contact your training administrator and we will help you get back on track.",
+          "button": "Contact an administrator"
+        },
+        "training": {
+          "title": "My training",
+          "subtitle": "The courses assigned to you."
+        },
+        "policies": {
+          "title": "Policy library",
+          "subtitle": "The policies every team member should know."
+        },
+        "policy_list": {
+          "title": "Key policies",
+          "f1_title": "Code of conduct",
+          "f1_text": "The standards of behaviour we expect from everyone.",
+          "f2_title": "Data protection",
+          "f2_text": "How we handle personal and company information.",
+          "f3_title": "Health and safety",
+          "f3_text": "What to do to keep yourself and others safe."
+        },
+        "renewals": {
+          "title": "How renewals work",
+          "subtitle": "Certificates expire so your knowledge stays current. Here is what to expect."
+        },
+        "contact": {
+          "title": "Contact",
+          "subtitle": "Reach your training administrators.",
+          "form_title": "Send us a message",
+          "form_text": "We will get back to you as soon as we can.",
+          "form_submit": "Send message",
+          "form_success": "Thanks, we will reply soon."
+        },
+        "pages": {
+          "training": "My training",
+          "policies": "Policies",
+          "renewals": "How renewals work",
+          "faqs": "FAQs",
+          "contact": "Contact"
+        }
+      },
+      "creator": {
+        "hero": {
+          "primary": "See my courses",
+          "secondary": "About me",
+          "eyebrow": "Welcome",
+          "title": "Learn from someone who has done it",
+          "text": "Practical courses, honest stories and a newsletter for people who want to get better at their craft."
+        },
+        "featured": {
+          "label": "Start here",
+          "cta": "View course"
+        },
+        "testimonials": {
+          "title": "What students say",
+          "t1_name": "Jordan M.",
+          "t1_role": "Student",
+          "t1_text": "Clear, practical and easy to follow. I used it at work the next day.",
+          "t2_name": "Lena F.",
+          "t2_role": "Student",
+          "t2_text": "The best course I have taken. The examples are real and the feedback is generous.",
+          "t3_name": "Sam T.",
+          "t3_role": "Student",
+          "t3_text": "I finally understand the topic. Worth every minute."
+        },
+        "newsletter": {
+          "title": "Join the newsletter",
+          "subtitle": "Short, useful notes on your craft, straight to your inbox.",
+          "form_title": "Get the newsletter",
+          "form_text": "One email a week. Unsubscribe any time.",
+          "form_submit": "Subscribe",
+          "form_success": "You are on the list. Check your inbox."
+        },
+        "about": {
+          "title": "About me",
+          "subtitle": "Tell your story here: who you are, what you teach and why students should learn from you."
+        },
+        "contact": {
+          "title": "Get in touch",
+          "subtitle": "For collaborations and questions about my courses.",
+          "form_title": "Send me a message",
+          "form_text": "I read every message.",
+          "form_submit": "Send message",
+          "form_success": "Thanks, I will get back to you soon."
+        },
+        "pages": {
+          "about": "About me",
+          "newsletter": "Newsletter",
+          "contact": "Contact"
+        }
+      },
+      "single": {
+        "hero": {
+          "primary": "Enrol now",
+          "eyebrow": "Online course",
+          "title": "Master one skill, start to finish",
+          "text": "One focused course with everything you need: clear lessons, practical exercises and a certificate on completion."
+        },
+        "featured": {
+          "label": "The course",
+          "cta": "Enrol now"
+        },
+        "learn": {
+          "title": "What you will learn",
+          "f1_title": "The fundamentals",
+          "f1_text": "Build a solid base you can apply straight away.",
+          "f2_title": "Practical projects",
+          "f2_text": "Learn by doing with exercises that mirror real work.",
+          "f3_title": "A certificate",
+          "f3_text": "Show what you have achieved when you finish."
+        },
+        "testimonials": {
+          "title": "What students say",
+          "t1_name": "Jordan M.",
+          "t1_role": "Student",
+          "t1_text": "Clear, practical and easy to follow. I used it at work the next day.",
+          "t2_name": "Lena F.",
+          "t2_role": "Student",
+          "t2_text": "The best course I have taken. The examples are real and the feedback is generous.",
+          "t3_name": "Sam T.",
+          "t3_role": "Student",
+          "t3_text": "I finally understand the topic. Worth every minute."
+        },
+        "faq": {
+          "title": "Frequently asked questions",
+          "q1": "How long do I have access?",
+          "a1": "You keep access to the course and its updates.",
+          "q2": "Is there a certificate?",
+          "a2": "Yes, you receive a certificate when you complete the course.",
+          "q3": "What if the course is not right for me?",
+          "a3": "Get in touch and we will help you find the right fit."
+        },
+        "cta": {
+          "title": "Ready to get started?",
+          "text": "Join the course today and learn at your own pace.",
+          "button": "Enrol now"
+        },
+        "thanks": {
+          "title": "Thank you",
+          "subtitle": "You are all set. Check your email for the next steps."
+        },
+        "pages": {
+          "thanks": "Thank you"
+        }
+      }
     }
   }
 }
