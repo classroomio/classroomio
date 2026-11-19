@@ -22,6 +22,7 @@ export default defineConfig({
     exclude: ['@cio/ui', '@cio/utils']
   },
   test: {
-    include: ['src/**/*.test.ts']
+    include: ['src/**/*.test.ts'],
+    server: { deps: { inline: [/mode-watcher/, /bits-ui/, /svelte-/, /@lucide\/svelte/, /tailwind-variants/] } }
   }
 });
