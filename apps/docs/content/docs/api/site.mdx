@@ -1,0 +1,84 @@
+---
+title: Site pages
+description: Edit the pages of your Site Builder site from your own code. Writes change the working copy only; publishing stays in the dashboard.
+last_reviewed: '2026-11-19'
+---
+
+The site endpoints let a script or an AI client read and edit the pages of your organization's [Site Builder](/api/reference#site) site. They mirror what an admin does in the Site Builder editor, with two limits:
+
+- **Nothing goes live.** Every write changes the working copy of a page or the working theme. A person publishes from the dashboard, and there is no publish endpoint.
+- **Content only.** You can list pages, read a page, create a page, insert, change and remove blocks, and set the theme. Page settings, navigation, redirects, forms, history, templates and publishing are dashboard-only.
+
+## Before you start
+
+- The key's creator must be an organization admin, and an admin must have opened Site Builder in the dashboard once so the site exists. Without it, requests return `404` with `SITE_NOT_FOUND`.
+- Reads need the `site:read` scope and writes need `site:write`. A `public_api:*` key has both. Each scope opens only its own routes.
+- The plan rules are the dashboard's. Custom pages, paid blocks, non-free themes and theme overrides return `403` with `UPGRADE_REQUIRED` on the Basic plan.
+
+## How a page is shaped
+
+A page is a list of **sections**. Each section has one or more **columns**, and each column holds **blocks**. Read a page with `GET /site/pages/{pageId}` to see the ids of its sections, columns and blocks under `document`.
+
+To add content, send `POST /site/pages/{pageId}/blocks` with a list of blocks and a `position`:
+
+- `{ "kind": "section", "index": 0 }` wraps each block in its own new section at that position among the page sections. Leave out `index` to add at the end. `background`, `paddingY` and `width` set the style of the new sections.
+- `{ "kind": "column", "columnId": "…", "index": 0 }` inserts the blocks into an existing column.
+
+Each block has a `type`, an optional `variant`, and `props`. Every prop is optional, so `{}` gives the block its defaults. Ids of list items such as buttons and FAQ entries are generated when you leave them out. The response returns the ids of the new blocks in the order you sent them.
+
+`PATCH /site/pages/{pageId}/blocks/{blockId}` merges `props` into the block: each key you send replaces that prop whole, and `null` removes it. `DELETE` removes the block, and its section when it was the last block in it.
+
+Every write goes through the same validation as the dashboard editor. A block that fails the schema returns `422` with `SITE_DOCUMENT_INVALID` and the `field` that failed, and nothing is saved. Rich text keeps only `p`, `strong`, `em`, `a`, `ul`, `ol`, `li` and `br`, URL links must be `http` or `https`, and an image's `assetId` and every picked course must belong to your organization.
+
+If someone saves the same page while your request runs, the request retries on the newer copy up to three times, and then returns `409` with `SITE_DRAFT_CONFLICT`. Retry it.
+
+## Block types
+
+The reference below is generated from the block schemas the API validates.
+
+```text
+Props without a type are strings. Top-level props are all optional; item ids are generated.
+Link = {kind: page|course|post|url|anchor|email|tel, value: string}; page values are paths without a leading slash and course values are course slugs.
+Image = {url: https or root-relative URL, alt?: string, assetId?: uuid}.
+Button = {label, link: Link, variant?: primary|secondary|tertiary|accent|light|dark, icon?}.
+Text props take plain text; rich-text html takes p, strong, em, a, ul, ol, li and br only.
+heading (basic): eyebrow, title, subtitle, level: 1|2|3, size: md|lg|xl|2xl, align: left|center|right
+rich-text (basic): html, align: left|center|right
+button-group (basic): items: [Button], align: left|center|right
+image (basic): image: Image, ratio: 16/9|4/3|1/1|3/2|auto, caption, link: Link
+video (basic): url, assetId, poster: Image, ratio: 16/9|4/3, caption
+icon-list (basic; variants: plain|cards|checks): columns: 1|2|3, items: [{icon?, title?, text?}]
+eyebrow (basic): text, tone: default|accent|dark, align: left|center|right
+hero (marketing; variants: split|centered|image): eyebrow, title, text, image: Image, buttons: [Button], stats: [{value, label}]
+announcement (marketing): badge, text, linkLabel, link: Link, tone: dark|accent|light
+logo-strip (marketing): title, items: [{name, image?: Image}], marquee: boolean, speed: slow|normal|fast, grayscale: boolean
+stats (marketing; variants: row|cards): items: [{value, label}]
+feature-grid (marketing; variants: cards|plain): eyebrow, title, subtitle, columns: 2|3|4, items: [{icon?, title?, text?, link?: Link}]
+steps (marketing; variants: horizontal|vertical): eyebrow, title, subtitle, items: [{title?, text?}]
+testimonials (marketing; variants: cards|wall|carousel|single|social): eyebrow, title, source: manual|reviews, limit: number, items: [{name, role?, text, avatar?: Image, postUrl?}]
+faq (marketing; variants: stack|split): eyebrow, title, subtitle, allowMultiple: boolean, items: [{question, answer, group?}]
+cta-band (marketing): title, text, buttons: [Button], align: left|center|right, tone: accent|dark|surface
+pricing-table (marketing): eyebrow, title, subtitle, plans: [{name, price, period?, highlight?: boolean, features?: [string], button?: Button}]
+comparison (marketing): eyebrow, title, left: {heading?, points?: [string]}, right: {heading?, points?: [string]}
+team (marketing): eyebrow, title, members: [{name, role?, bio?, avatar?: Image}]
+form (marketing; paid plan): title, text, fields: [{type: text|email|tel|textarea|select|checkbox, label, required?: boolean, options?: [string]}], submitLabel, successMessage, redirect: Link, notifyEmails: [string], consentText
+embed (marketing): code, height: number
+html (marketing; paid plan): html, height: number
+course-grid (academy; variants: grid|list|carousel): eyebrow, title, subtitle, query: {source?: all|featured|tag|type|picked, tag?, type?: SELF_PACED|LIVE_CLASS|COMPLIANCE|PUBLIC, sort?: featured|newest|title|price, limit?: number, fields?: [image|tag|description|duration|chips|level|price|rating]}, ctaLabel, emptyMessage
+course-catalog (academy; variants: grid|list): filters: [search|type|pricing|tag], pageSize: number, ctaLabel, emptyMessage
+featured-course (academy): courseSlug, label, ctaLabel
+course-reviews (academy; variants: cards|wall): title, courseSlug, limit: number
+instructor-cards (academy): eyebrow, title, source: all|featured, limit: number
+live-stats (academy; variants: row|cards): metrics: [learners|courses|certificates|rating]
+posts (academy; paid plan; variants: cards|joined|list): eyebrow, title, query: {source?: latest|tag|picked, tag?, sort?: newest|title, limit?: number, fields?: [cover|excerpt|readTime|author|date]}
+course-hero (course-template): showBreadcrumb: boolean, showFacts: boolean, ctaLabel
+course-curriculum (course-template): title, expandFirst: boolean
+course-pricing (course-template): ctaLabel, showDiscount: boolean
+course-instructor (course-template): title
+course-reviews-section (course-template): title, limit: number
+course-chips (course-template): field: skills|requirements|goals, title
+course-info (course-template): section: description|certificate, title
+course-glance (course-template): sticky: boolean, facts: [type|level|duration|lessons|students|certificate], ctaLabel
+```
+
+A `course-grid` block with `query.source` set to `picked` takes `courseIds` next to its props: the courses to show, all from your organization.

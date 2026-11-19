@@ -5,7 +5,18 @@ import { AppError, ErrorCodes } from '@api/utils/errors';
 import { requireSite, requireSitePage } from './context';
 import { listDocumentBlocks } from './draft';
 
-const PICKABLE_BLOCK_TYPES = new Set<string>(['course-grid']);
+export const PICKABLE_BLOCK_TYPES = new Set<string>(['course-grid']);
+
+/**
+ * Throws SITE_COURSE_NOT_FOUND (422) unless every course id belongs to the org.
+ */
+export async function assertOrgOwnsCourses(orgId: string, courseIds: string[]): Promise<void> {
+  const ownedCourseIds = new Set(await listOrgCourseIdsAmong(orgId, courseIds));
+
+  if (courseIds.every((courseId) => ownedCourseIds.has(courseId))) return;
+
+  throw new AppError('One or more courses were not found', ErrorCodes.SITE_COURSE_NOT_FOUND, 422, 'courseIds');
+}
 
 /**
  * Replaces the hand-picked courses of a data block. Every course must belong to the caller's org,
@@ -26,11 +37,7 @@ export async function replaceSiteBlockItemsService(
   }
 
   const uniqueCourseIds = [...new Set(courseIds)].slice(0, SITE_PICKED_ITEMS_MAX);
-  const ownedCourseIds = new Set(await listOrgCourseIdsAmong(orgId, uniqueCourseIds));
-
-  if (uniqueCourseIds.some((courseId) => !ownedCourseIds.has(courseId))) {
-    throw new AppError('One or more courses were not found', ErrorCodes.SITE_COURSE_NOT_FOUND, 422, 'courseIds');
-  }
+  await assertOrgOwnsCourses(orgId, uniqueCourseIds);
 
   const items = await replaceSiteBlockItems(pageId, blockId, uniqueCourseIds);
 

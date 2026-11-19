@@ -26,6 +26,7 @@ const ANALYTICS_PATH =
   /^(?:\/public-api\/v1)?(?:\/analytics|\/courses\/[^/]+\/analytics|\/cohorts\/[^/]+\/analytics|\/organization\/overview|\/audience\/[^/]+\/analytics)(?:\/|$)/;
 const MEDIA_PATH = /^(?:\/public-api\/v1)?\/assets(?:\/|$)/;
 const TAG_PATH = /^(?:\/public-api\/v1)?\/tags(?:\/|$)/;
+const SITE_PATH = /^(?:\/public-api\/v1)?\/site(?:\/|$)/;
 const COURSE_ITEM_PATH = /^(?:\/public-api\/v1)?\/courses\/[^/]+\/?$/;
 const COURSE_LIST_PATH = /^(?:\/public-api\/v1)?\/courses\/?$/;
 
@@ -112,6 +113,10 @@ export function getPublicApiRouteScope(method: string, path: string): TOrganizat
 
   if (COURSE_SUBMISSION_PATH.test(path)) {
     return method === 'GET' || method === 'HEAD' ? 'course:submission:read' : 'course:submission:write';
+  }
+
+  if (SITE_PATH.test(path)) {
+    return isRead ? 'site:read' : 'site:write';
   }
 
   if (TAG_PATH.test(path)) {

@@ -120,7 +120,9 @@ const MCP_DEFAULT_SCOPES = [
   'team:write',
   'organization:read',
   'organization:write',
-  'organization:domain:write'
+  'organization:domain:write',
+  'site:read',
+  'site:write'
 ];
 
 const app = new Hono().route('/public-api/v1', v1Router);

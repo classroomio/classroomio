@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { describeSiteBlockCatalog, describeSiteBlockType } from '../src/site-builder';
@@ -43,5 +45,11 @@ describe('describeSiteBlockCatalog', () => {
 
   it('stays compact enough for a tool description', () => {
     expect(catalog.length).toBeLessThan(8000);
+  });
+
+  it('is the reference embedded in the public API guide', () => {
+    const guide = readFileSync(path.resolve(__dirname, '../../../apps/docs/content/docs/api/site.mdx'), 'utf8');
+
+    expect(guide, 'run the catalog generator and paste it into apps/docs/content/docs/api/site.mdx').toContain(catalog);
   });
 });
