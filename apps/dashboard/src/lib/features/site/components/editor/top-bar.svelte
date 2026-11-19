@@ -21,6 +21,7 @@
   import type { SiteDevice, SiteEditorZoom } from '../../utils/types';
   import AutosaveStatus from './autosave-status.svelte';
   import ChecksPopover from './checks-popover.svelte';
+  import CoursePreviewPicker from './course-preview-picker.svelte';
   import PageSwitcher from './page-switcher.svelte';
   import PublishDialog from './publish-dialog.svelte';
 
@@ -95,6 +96,10 @@
   </div>
 
   <PageSwitcher />
+
+  {#if session.isCourseTemplate}
+    <CoursePreviewPicker />
+  {/if}
 
   <div class="flex flex-1 items-center justify-center gap-3">
     <ToggleGroup.Root

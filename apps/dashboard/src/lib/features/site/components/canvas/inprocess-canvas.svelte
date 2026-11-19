@@ -53,7 +53,9 @@
 
   const selectedLocation = $derived(store.selectedLocation);
   const isEmpty = $derived(store.document.sections.length === 0);
-  const templateCourse = $derived(session.page?.kind === 'COURSE_TEMPLATE' ? uptrailCourseTemplate : undefined);
+  const templateCourse = $derived(
+    session.page?.kind === 'COURSE_TEMPLATE' ? (session.previewCourse ?? uptrailCourseTemplate) : undefined
+  );
   const insertionPoints = $derived(
     sectionRects.map((rect, index) => {
       const previous = sectionRects[index - 1];

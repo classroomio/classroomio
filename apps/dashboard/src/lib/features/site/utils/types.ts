@@ -166,6 +166,8 @@ export type SiteEditorStoreOptions = {
   coalesceWindowMs?: number;
 };
 
+export type { TPublicSiteCoursePayload as SitePreviewCoursePayload } from '@cio/utils/validation/site';
+
 export type SiteCourseOption = {
   id: string;
   slug: string;
