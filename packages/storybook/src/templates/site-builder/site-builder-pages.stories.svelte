@@ -2,13 +2,13 @@
   import { defineMeta } from '@storybook/addon-svelte-csf';
   import {
     SitePage,
+    createUptrailCoursePage,
     uptrailChrome,
     uptrailCourseTemplate,
     uptrailHomeDocument,
     uptrailRenderData,
     uptrailTheme,
-    uptrailThemeHomeDocument,
-    createUptrailCoursePage
+    uptrailThemeHomeDocument
   } from '@cio/ui/custom/site-builder';
 
   const { Story } = defineMeta({
@@ -18,20 +18,6 @@
     },
     tags: ['autodocs']
   });
-
-  const themedPresets = [
-    { name: 'Quartz', preset: 'quartz' },
-    { name: 'Terminal', preset: 'terminal' },
-    { name: 'Editorial', preset: 'editorial' },
-    { name: 'Minimal', preset: 'minimal' },
-    { name: 'Bold', preset: 'bold' },
-    { name: 'Classic', preset: 'classic' },
-    { name: 'SaaS', preset: 'saas' },
-    { name: 'Tech', preset: 'tech' },
-    { name: 'Studio', preset: 'studio' },
-    { name: 'Corporate', preset: 'corporate' },
-    { name: 'Vibrant', preset: 'vibrant' }
-  ];
 
   const coursePage = createUptrailCoursePage();
 </script>
@@ -47,18 +33,126 @@
   />
 </Story>
 
-{#each themedPresets as item (item.preset)}
-  <Story name={`Uptrail home / ${item.name}`}>
-    <SitePage
-      document={uptrailThemeHomeDocument}
-      chrome={uptrailChrome}
-      theme={{ preset: item.preset, overrides: {} }}
-      data={uptrailRenderData}
-      orgName="Uptrail"
-      disableLinks
-    />
-  </Story>
-{/each}
+<Story name="Uptrail home / Quartz">
+  <SitePage
+    document={uptrailThemeHomeDocument}
+    chrome={uptrailChrome}
+    theme={{ preset: 'quartz', overrides: {} }}
+    data={uptrailRenderData}
+    orgName="Uptrail"
+    disableLinks
+  />
+</Story>
+
+<Story name="Uptrail home / Terminal">
+  <SitePage
+    document={uptrailThemeHomeDocument}
+    chrome={uptrailChrome}
+    theme={{ preset: 'terminal', overrides: {} }}
+    data={uptrailRenderData}
+    orgName="Uptrail"
+    disableLinks
+  />
+</Story>
+
+<Story name="Uptrail home / Editorial">
+  <SitePage
+    document={uptrailThemeHomeDocument}
+    chrome={uptrailChrome}
+    theme={{ preset: 'editorial', overrides: {} }}
+    data={uptrailRenderData}
+    orgName="Uptrail"
+    disableLinks
+  />
+</Story>
+
+<Story name="Uptrail home / Minimal">
+  <SitePage
+    document={uptrailThemeHomeDocument}
+    chrome={uptrailChrome}
+    theme={{ preset: 'minimal', overrides: {} }}
+    data={uptrailRenderData}
+    orgName="Uptrail"
+    disableLinks
+  />
+</Story>
+
+<Story name="Uptrail home / Bold">
+  <SitePage
+    document={uptrailThemeHomeDocument}
+    chrome={uptrailChrome}
+    theme={{ preset: 'bold', overrides: {} }}
+    data={uptrailRenderData}
+    orgName="Uptrail"
+    disableLinks
+  />
+</Story>
+
+<Story name="Uptrail home / Classic">
+  <SitePage
+    document={uptrailThemeHomeDocument}
+    chrome={uptrailChrome}
+    theme={{ preset: 'classic', overrides: {} }}
+    data={uptrailRenderData}
+    orgName="Uptrail"
+    disableLinks
+  />
+</Story>
+
+<Story name="Uptrail home / SaaS">
+  <SitePage
+    document={uptrailThemeHomeDocument}
+    chrome={uptrailChrome}
+    theme={{ preset: 'saas', overrides: {} }}
+    data={uptrailRenderData}
+    orgName="Uptrail"
+    disableLinks
+  />
+</Story>
+
+<Story name="Uptrail home / Tech">
+  <SitePage
+    document={uptrailThemeHomeDocument}
+    chrome={uptrailChrome}
+    theme={{ preset: 'tech', overrides: {} }}
+    data={uptrailRenderData}
+    orgName="Uptrail"
+    disableLinks
+  />
+</Story>
+
+<Story name="Uptrail home / Studio">
+  <SitePage
+    document={uptrailThemeHomeDocument}
+    chrome={uptrailChrome}
+    theme={{ preset: 'studio', overrides: {} }}
+    data={uptrailRenderData}
+    orgName="Uptrail"
+    disableLinks
+  />
+</Story>
+
+<Story name="Uptrail home / Corporate">
+  <SitePage
+    document={uptrailThemeHomeDocument}
+    chrome={uptrailChrome}
+    theme={{ preset: 'corporate', overrides: {} }}
+    data={uptrailRenderData}
+    orgName="Uptrail"
+    disableLinks
+  />
+</Story>
+
+<Story name="Uptrail home / Vibrant">
+  <SitePage
+    document={uptrailThemeHomeDocument}
+    chrome={uptrailChrome}
+    theme={{ preset: 'vibrant', overrides: {} }}
+    data={uptrailRenderData}
+    orgName="Uptrail"
+    disableLinks
+  />
+</Story>
 
 <Story name="Course page">
   <SitePage
