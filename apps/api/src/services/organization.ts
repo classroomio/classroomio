@@ -68,6 +68,7 @@ import { deriveAudienceMemberStatus } from '@api/utils/audience-member-status';
 import { getProfileById, getProfileByEmail } from '@cio/db/queries/auth';
 import { inviteTeamMembers as inviteTeamMembersSecure, recordOrganizationInviteAudits } from './organization/invite';
 import { assertStudentHomeDestination } from './organization/student-home';
+import { assertLegacyLandingPageWritable } from './site/enablement';
 import { trustCustomDomainHostname, untrustCustomDomainHostname } from '@cio/db/utils';
 
 export { updateTeamMemberRole } from './organization/team-role';
@@ -845,6 +846,8 @@ export async function updateOrg(
         }
       }
     }
+
+    if (data.landingpage !== undefined) await assertLegacyLandingPageWritable(orgId, data.landingpage);
 
     await assertAuthSettingsEntitlement(orgId, data);
 

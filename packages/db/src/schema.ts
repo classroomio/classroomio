@@ -2687,6 +2687,9 @@ export const organization = pgTable(
         half?: boolean;
         reached?: boolean;
       };
+      siteBuilder?: {
+        enabled?: boolean;
+      };
       emailNotifications?: {
         newStudent?: boolean;
         newSubmission?: boolean;

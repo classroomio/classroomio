@@ -1,4 +1,5 @@
 export * from './site';
+export * from './enablement';
 export * from './pages';
 export * from './publish';
 export * from './revisions';

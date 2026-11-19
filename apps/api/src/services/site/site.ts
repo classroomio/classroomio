@@ -10,21 +10,25 @@ import {
   updateSiteTheme
 } from '@cio/db/queries/site';
 import { isFreeLandingPageTheme } from '@cio/utils/constants/org';
+import {
+  DEFAULT_LANDING_PAGE_CONVERSION_COPY,
+  DEFAULT_SITE_SYSTEM_COPY,
+  buildSiteSystemPages,
+  convertLandingPageToSite
+} from '@cio/utils/site-builder';
 import { isUniqueConstraintViolation } from '@cio/utils/errors';
 import { SITE_PAID_PAGE_LIMIT } from '@cio/utils/plans';
-import { ZSiteChrome, type TSiteChrome, type TSiteTheme } from '@cio/utils/validation/site';
+import { ZSiteChrome, type TSiteChrome, type TSiteConversionCopy, type TSiteTheme } from '@cio/utils/validation/site';
 import { AppError, ErrorCodes } from '@api/utils/errors';
 
 import { assertAssetsBelongToOrg, assertSitePaid, isSitePaidOrg, requireSite } from './context';
 import { assertSafeHrefs, sanitizeTextTree } from './sanitize';
-import { buildStarterSite, buildSystemPageDocument } from './starter';
-
-const SYSTEM_PAGE_TITLES = { catalog: 'Courses', courseTemplate: 'Course', notFound: 'Not found' } as const;
 
 /**
  * The org's site, created from its legacy landing page on first use. Only admin routes call this, never anonymous reads.
+ * `copy` is the text the conversion writes as the author's own, in the admin's language; omitted fields are English.
  */
-export async function getOrCreateSite(orgId: string) {
+export async function getOrCreateSite(orgId: string, copy: TSiteConversionCopy = {}) {
   const existingSite = await getSiteByOrgId(orgId);
 
   if (existingSite && (await countSitePagesByKind(existingSite.id, 'HOME')) > 0) return existingSite;
@@ -33,16 +37,27 @@ export async function getOrCreateSite(orgId: string) {
 
   if (!organization) throw new AppError('Organization not found', ErrorCodes.ORGANIZATION_NOT_FOUND, 404);
 
-  const starter = buildStarterSite({
-    name: organization.name,
-    avatarUrl: organization.avatarUrl,
-    landingpage: organization.landingpage
+  const converted = convertLandingPageToSite(
+    { name: organization.name, avatarUrl: organization.avatarUrl, landingpage: organization.landingpage },
+    {
+      catalogHeading: copy.catalogHeading ?? DEFAULT_LANDING_PAGE_CONVERSION_COPY.catalogHeading,
+      browseCourses: copy.browseCourses ?? DEFAULT_LANDING_PAGE_CONVERSION_COPY.browseCourses
+    }
+  );
+  const systemPages = buildSiteSystemPages({
+    catalogTitle: copy.catalogTitle ?? DEFAULT_SITE_SYSTEM_COPY.catalogTitle,
+    catalogPageTitle: copy.catalogPageTitle ?? DEFAULT_SITE_SYSTEM_COPY.catalogPageTitle,
+    courseTemplatePageTitle: copy.courseTemplatePageTitle ?? DEFAULT_SITE_SYSTEM_COPY.courseTemplatePageTitle,
+    notFoundPageTitle: copy.notFoundPageTitle ?? DEFAULT_SITE_SYSTEM_COPY.notFoundPageTitle,
+    notFoundTitle: copy.notFoundTitle ?? DEFAULT_SITE_SYSTEM_COPY.notFoundTitle,
+    notFoundText: copy.notFoundText ?? DEFAULT_SITE_SYSTEM_COPY.notFoundText,
+    notFoundButton: copy.notFoundButton ?? DEFAULT_SITE_SYSTEM_COPY.notFoundButton
   });
 
   try {
     return await db.transaction(async (tx) => {
       const site = await createSiteIfMissing(
-        { organizationId: orgId, theme: starter.theme, draftChrome: starter.chrome },
+        { organizationId: orgId, theme: converted.theme, draftChrome: converted.chrome },
         tx
       );
 
@@ -54,44 +69,25 @@ export async function getOrCreateSite(orgId: string) {
           kind: 'HOME',
           slug: '',
           title: organization.name,
-          draftDocument: starter.homeDocument,
+          draftDocument: converted.homeDocument,
           position: 0
         },
         tx
       );
-      await createSitePage(
-        {
-          siteId: site.id,
-          kind: 'CATALOG',
-          slug: 'courses',
-          title: SYSTEM_PAGE_TITLES.catalog,
-          draftDocument: buildSystemPageDocument(['course-catalog']),
-          position: 1
-        },
-        tx
-      );
-      await createSitePage(
-        {
-          siteId: site.id,
-          kind: 'COURSE_TEMPLATE',
-          slug: 'course',
-          title: SYSTEM_PAGE_TITLES.courseTemplate,
-          draftDocument: buildSystemPageDocument(['course-hero', 'course-curriculum', 'course-pricing']),
-          position: 2
-        },
-        tx
-      );
-      await createSitePage(
-        {
-          siteId: site.id,
-          kind: 'NOT_FOUND',
-          slug: '404',
-          title: SYSTEM_PAGE_TITLES.notFound,
-          draftDocument: buildSystemPageDocument(['heading']),
-          position: 3
-        },
-        tx
-      );
+
+      for (const page of systemPages) {
+        await createSitePage(
+          {
+            siteId: site.id,
+            kind: page.kind,
+            slug: page.slug,
+            title: page.title,
+            draftDocument: page.document,
+            position: page.position
+          },
+          tx
+        );
+      }
 
       return site;
     });

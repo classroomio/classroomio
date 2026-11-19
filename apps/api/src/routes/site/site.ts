@@ -1,6 +1,7 @@
 import { zValidator } from '@hono/zod-validator';
 import {
   ZCreateSitePreviewToken,
+  ZEnableSiteBuilder,
   ZListSiteRevisionsQuery,
   ZPublishSite,
   ZReplaceSiteRedirects,
@@ -11,6 +12,7 @@ import {
 } from '@cio/utils/validation/site';
 import { authMiddleware } from '@api/middlewares/auth';
 import { orgAdminMiddleware } from '@api/middlewares/org-admin';
+import { enableSiteBuilderService } from '@api/services/site/enablement';
 import { runSitePublishChecks } from '@api/services/site/checks';
 import { createSitePreviewTokenService } from '@api/services/site/preview';
 import { listSiteRevisionsService, publishSiteService, restoreSiteRevisionService } from '@api/services/site/publish';
@@ -28,6 +30,17 @@ export const siteSettingsRouter = new Hono()
       return c.json({ success: true as const, data: overview });
     } catch (error) {
       return handleError(c, error, 'Failed to load site');
+    }
+  })
+  .post('/enable', authMiddleware, orgAdminMiddleware, zValidator('json', ZEnableSiteBuilder), async (c) => {
+    try {
+      const orgId = c.req.header('cio-org-id')!;
+      const input = c.req.valid('json');
+      const result = await enableSiteBuilderService(orgId, input);
+
+      return c.json({ success: true as const, data: result });
+    } catch (error) {
+      return handleError(c, error, 'Failed to enable Site Builder');
     }
   })
   .put('/theme', authMiddleware, orgAdminMiddleware, zValidator('json', ZSiteTheme), async (c) => {
