@@ -77,6 +77,13 @@ Current tools:
 - `create_tag_group`
 - `update_tag_group`
 - `set_course_tags`
+- `list_site_pages`
+- `get_site_page`
+- `create_site_page`
+- `insert_site_blocks`
+- `update_site_block`
+- `remove_site_block`
+- `set_site_theme`
 - `list_course_members`
 - `add_course_member`
 - `get_course_member`
@@ -225,6 +232,17 @@ Course copy, related courses and landing page tools:
 
 MCP keys have both scopes by default.
 
+Site tools:
+
+- The tools build the pages of the organization's Site Builder site. They call `/public-api/v1/site/...` and need the key's `site:read` (`list_site_pages`, `get_site_page`) and `site:write` (everything else) scopes. New MCP keys have both by default, and existing MCP keys that still have the full default scope set were given them too; a key with a narrower scope list is left unchanged. A site scope opens only the site routes. The key creator must be an org admin, and an admin must have opened Site Builder in the dashboard once, otherwise the API answers `404` with `SITE_NOT_FOUND`.
+- Every write goes through the same validation, sanitising, plan checks and optimistic-version handling as the dashboard editor, and lands in the page's working copy. Nothing goes live until a person publishes in the dashboard: there is no publish tool.
+- `list_site_pages` returns the pages (id, kind, slug, title, status, version) and the working theme. `get_site_page` returns one page's working copy with the ids of its sections, columns and blocks.
+- `create_site_page` makes a blank public custom page from a title and slug (paid plan on ClassroomIO Cloud; reserved or taken slugs are refused).
+- `insert_site_blocks` takes up to 20 blocks and a `position`: `{ kind: 'section', index? }` wraps each block in its own new section (`background`, `paddingY` and `width` style them), and `{ kind: 'column', columnId, index? }` inserts into an existing column. Its description lists every block type, variant and prop, generated from the block registry so it matches what the API validates. Item ids (buttons, FAQ entries) are generated when left out. A `course-grid` block can take `courseIds` for a picked query; every course must belong to the organization.
+- `update_site_block` merges `props` into a block: each key replaces that prop whole and `null` removes it. `remove_site_block` removes a block and its section when it was the last block there.
+- `set_site_theme` sets a preset, or `custom` with a base preset and overrides. Non-free presets and overrides need a paid plan.
+- A failed validation returns `SITE_DOCUMENT_INVALID` with the failing field and writes nothing; a save that keeps losing a race against another editor returns `SITE_DRAFT_CONFLICT`, and the tool call can be repeated.
+
 Course exercise tools:
 
 - `list_course_exercises`
@@ -315,7 +333,7 @@ Course member and invite tools call the public API (`/public-api/v1/courses/:id/
 
 Course member and invite tools act as the person who created the API key, with the same rule as the dashboard's People and Invites pages: the key creator must be a tutor/admin of the course or an org admin. Adding a member by `profileId` or email requires that person to already be in the organization; adding someone already in the course fails with 409.
 
-Cohort tools call the public API (`/public-api/v1/cohorts/...`) and need the key's `cohort:read` (reads) and `cohort:write` (everything else) scopes, which MCP keys have by default. Analytics tools call `/public-api/v1/analytics/...`, `/public-api/v1/courses/{courseId}/analytics/...`, `/public-api/v1/cohorts/{cohortId}/analytics/...`, `/public-api/v1/organization/overview` and `/public-api/v1/audience/{profileId}/analytics`, and need `analytics:read`, also on by default. Audience and team tools call `/public-api/v1/audience/...` and `/public-api/v1/team/...` and need `audience:read` / `audience:write` and `team:read` / `team:write`, also on by default. Email template tools call `/public-api/v1/organization/email-templates/...` and need `organization:read` / `organization:write`, also on by default. Domain tools call `/public-api/v1/organization/domain/...` and need `organization:read` (reads) and `organization:domain:write` (everything else), also on by default. MCP keys don't get `public_api:*`, so the only public API routes they can reach are the course list and course create (`GET` and `POST /public-api/v1/courses`, with `course:read` and `course:write`), a course's structure (`GET /public-api/v1/courses/:id/structure`), publish and unpublish (`POST /public-api/v1/courses/:id/publish` and `/unpublish`, with `course:write`), the cohort, course member and invite, course certificate, course section, lesson and content, course clone, course template, course exercise and exercise template, course submission and marks, student activity, asset upload, analytics, audience, team, organization customization, email template, landing page and domain, and tag routes, plus a course update that sends only `tagIds` or `addTagIds`. `update_course_landing_page` calls an internal endpoint and uses its own scopes.
+Cohort tools call the public API (`/public-api/v1/cohorts/...`) and need the key's `cohort:read` (reads) and `cohort:write` (everything else) scopes, which MCP keys have by default. Analytics tools call `/public-api/v1/analytics/...`, `/public-api/v1/courses/{courseId}/analytics/...`, `/public-api/v1/cohorts/{cohortId}/analytics/...`, `/public-api/v1/organization/overview` and `/public-api/v1/audience/{profileId}/analytics`, and need `analytics:read`, also on by default. Audience and team tools call `/public-api/v1/audience/...` and `/public-api/v1/team/...` and need `audience:read` / `audience:write` and `team:read` / `team:write`, also on by default. Email template tools call `/public-api/v1/organization/email-templates/...` and need `organization:read` / `organization:write`, also on by default. Domain tools call `/public-api/v1/organization/domain/...` and need `organization:read` (reads) and `organization:domain:write` (everything else), also on by default. MCP keys don't get `public_api:*`, so the only public API routes they can reach are the course list and course create (`GET` and `POST /public-api/v1/courses`, with `course:read` and `course:write`), a course's structure (`GET /public-api/v1/courses/:id/structure`), publish and unpublish (`POST /public-api/v1/courses/:id/publish` and `/unpublish`, with `course:write`), the cohort, course member and invite, course certificate, course section, lesson and content, course clone, course template, course exercise and exercise template, course submission and marks, student activity, asset upload, analytics, audience, team, organization customization, email template, landing page and domain, tag and site routes, plus a course update that sends only `tagIds` or `addTagIds`. `update_course_landing_page` calls an internal endpoint and uses its own scopes.
 
 Cohort tools act as the person who created the API key and follow the same rules as the dashboard:
 

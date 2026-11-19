@@ -1,0 +1,34 @@
+---
+title: Build site pages with MCP
+description: Prompts you can give your connected client to build Site Builder pages, and what stays in your hands.
+---
+
+Once [your client is connected](/developers/mcp/setup), you can ask it to build and edit the pages of your Site Builder site. Open Site Builder in your dashboard once first, so your site exists.
+
+## Build a page
+
+Try a prompt like this:
+
+> Create an About page with a hero that says who we are, three feature cards about our teaching method, and an FAQ. Use plain, friendly copy. Show me what you added and leave it unpublished.
+
+**What to expect:** The client creates the page, or adds blocks to an existing one, and tells you what it added. Everything it writes lands in the working copy of the page, which is the same copy you edit in Site Builder, so you can open the page in the editor to review, change or undo anything. The client cannot publish: when you are happy, publish from Site Builder yourself.
+
+## Change an existing page
+
+Try:
+
+> On the home page, change the hero title to "Learn data skills in 8 weeks" and remove the announcement bar. Keep everything else.
+
+**What to expect:** The client reads the page, changes the one block's props and removes the other block. Changes to a block merge into it, so props you did not mention stay as they are. Removing the last block in a section removes the section too.
+
+## Set the theme
+
+Try:
+
+> Switch the site to the Bold theme.
+
+**What to expect:** The client sets the working theme. Free plans can use the free theme only, and custom pages, paid blocks (the form and HTML blocks, for example) and token overrides need a paid plan. The client reports the plan error if you ask for one of them on a free plan.
+
+## Access and limits
+
+The client acts as you, so you must be an admin of the workspace. Approving the connection grants the **Site** permission: view the site's pages and edit them as unpublished changes. Existing MCP keys that still have the full default scope set received the `site:read` and `site:write` scopes too; a key with a narrower scope list is left unchanged. See [access and limits](/developers/mcp/access-and-limits), and the [Site pages API guide](/api/site) for the block types the client can use.

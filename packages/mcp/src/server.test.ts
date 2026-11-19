@@ -3,6 +3,7 @@ import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { describe, expect, it } from 'vitest';
 
 import { ORG_ANALYTICS_TOOLS } from '@cio/utils/constants/analytics-pages';
+import { SITE_BLOCK_TYPES } from '@cio/utils/validation/site';
 import { ClassroomIoApiClient } from './api-client';
 import { createMcpServer } from './server';
 
@@ -273,5 +274,176 @@ describe('ClassroomIoApiClient transport', () => {
     expect(new URL(requests[0]!.url).pathname).toBe('/public-api/v1/courses');
     expect(new URL(requests[0]!.url).searchParams.get('search')).toBe('safety');
     expect(result).toEqual({ data: [{ id: 'course-1' }], pagination });
+  });
+});
+
+describe('site tools', () => {
+  const PAGE_ID = '11111111-1111-4111-8111-111111111111';
+  const SITE_TOOLS = [
+    'list_site_pages',
+    'get_site_page',
+    'create_site_page',
+    'insert_site_blocks',
+    'update_site_block',
+    'remove_site_block',
+    'set_site_theme'
+  ];
+
+  async function connectRecording(data: unknown = {}) {
+    const requests: { method: string; path: string; body: unknown }[] = [];
+    const client = await connect({ includeLocalFileTools: false }, async (input, init) => {
+      const request = new Request(input, init);
+
+      requests.push({
+        method: request.method,
+        path: new URL(request.url).pathname,
+        body: init?.body ? JSON.parse(String(init.body)) : undefined
+      });
+
+      return new Response(JSON.stringify({ success: true, data }));
+    });
+
+    return { client, requests };
+  }
+
+  const callText = async (client: Awaited<ReturnType<typeof connect>>, name: string, args: Record<string, unknown>) =>
+    (await client.callTool({ name, arguments: args })) as { isError?: boolean; content: { text: string }[] };
+
+  it('registers the seven tools with read, create, update and destructive annotations', async () => {
+    const { tools } = await (await connect({ includeLocalFileTools: false })).listTools();
+    const annotations = Object.fromEntries(
+      SITE_TOOLS.map((name) => [name, tools.find((tool) => tool.name === name)?.annotations])
+    );
+
+    expect(Object.values(annotations).every(Boolean)).toBe(true);
+    expect(annotations.list_site_pages).toMatchObject({ readOnlyHint: true });
+    expect(annotations.get_site_page).toMatchObject({ readOnlyHint: true });
+    expect(annotations.create_site_page).toMatchObject({ readOnlyHint: false, idempotentHint: false });
+    expect(annotations.insert_site_blocks).toMatchObject({ readOnlyHint: false, destructiveHint: false });
+    expect(annotations.update_site_block).toMatchObject({ readOnlyHint: false, idempotentHint: true });
+    expect(annotations.remove_site_block).toMatchObject({ readOnlyHint: false, destructiveHint: true });
+    expect(annotations.set_site_theme).toMatchObject({ readOnlyHint: false, destructiveHint: false });
+  });
+
+  it('teaches every block type and its props from the registry in insert_site_blocks', async () => {
+    const { tools } = await (await connect({ includeLocalFileTools: false })).listTools();
+    const description = tools.find((tool) => tool.name === 'insert_site_blocks')?.description ?? '';
+
+    for (const type of SITE_BLOCK_TYPES) expect(description).toContain(`\n${type} (`);
+
+    expect(description).toContain('variants: split|centered|image');
+    expect(description).toContain('Link = {kind: page|course|post|url|anchor|email|tel');
+    expect(description).toContain('paid plan');
+  });
+
+  it('says changes stay unpublished and offers no publish tool', async () => {
+    const { tools } = await (await connect({ includeLocalFileTools: false })).listTools();
+
+    for (const name of ['insert_site_blocks', 'update_site_block', 'remove_site_block', 'set_site_theme']) {
+      expect(tools.find((tool) => tool.name === name)?.description).toContain('go live only when a person publishes');
+    }
+
+    expect(tools.map((tool) => tool.name).filter((name) => name.includes('site') && name.includes('publish'))).toEqual(
+      []
+    );
+  });
+
+  it('types the block type as an enum and the position as a discriminated union', async () => {
+    const { tools } = await (await connect({ includeLocalFileTools: false })).listTools();
+    const insert = tools.find((tool) => tool.name === 'insert_site_blocks')!;
+    const properties = insert.inputSchema.properties as Record<
+      string,
+      { items?: { properties?: Record<string, { enum?: string[] }> } }
+    >;
+
+    expect(insert.inputSchema.required).toEqual(expect.arrayContaining(['pageId', 'blocks']));
+    expect(properties.blocks?.items?.properties?.type?.enum).toEqual(SITE_BLOCK_TYPES);
+  });
+
+  it.each([
+    ['list_site_pages', {}, 'GET', '/public-api/v1/site/pages', undefined],
+    ['get_site_page', { pageId: PAGE_ID }, 'GET', `/public-api/v1/site/pages/${PAGE_ID}`, undefined],
+    [
+      'create_site_page',
+      { title: 'About', slug: 'about' },
+      'POST',
+      '/public-api/v1/site/pages',
+      { title: 'About', slug: 'about' }
+    ],
+    [
+      'insert_site_blocks',
+      {
+        pageId: PAGE_ID,
+        blocks: [{ type: 'heading', props: { title: 'Hi' } }],
+        position: { kind: 'section', index: 0 }
+      },
+      'POST',
+      `/public-api/v1/site/pages/${PAGE_ID}/blocks`,
+      { blocks: [{ type: 'heading', props: { title: 'Hi' } }], position: { kind: 'section', index: 0 } }
+    ],
+    [
+      'update_site_block',
+      { pageId: PAGE_ID, blockId: 'b1', props: { title: 'New', subtitle: null } },
+      'PATCH',
+      `/public-api/v1/site/pages/${PAGE_ID}/blocks/b1`,
+      { props: { title: 'New', subtitle: null } }
+    ],
+    [
+      'remove_site_block',
+      { pageId: PAGE_ID, blockId: 'b1' },
+      'DELETE',
+      `/public-api/v1/site/pages/${PAGE_ID}/blocks/b1`,
+      undefined
+    ],
+    ['set_site_theme', { preset: 'minimal' }, 'PUT', '/public-api/v1/site/theme', { preset: 'minimal', overrides: {} }]
+  ])('%s calls the site API', async (name, args, method, path, body) => {
+    const { client, requests } = await connectRecording({ ok: true });
+    const result = await callText(client, name, args);
+
+    expect(result.isError).toBeFalsy();
+    expect(JSON.parse(result.content[0]!.text)).toEqual({ ok: true });
+    expect(requests).toEqual([{ method, path, body }]);
+  });
+
+  it('defaults the insert position and keeps the page id out of the request body', async () => {
+    const { client, requests } = await connectRecording();
+
+    await callText(client, 'insert_site_blocks', { pageId: PAGE_ID, blocks: [{ type: 'eyebrow' }] });
+
+    expect(requests[0]!.body).toEqual({
+      blocks: [{ type: 'eyebrow', props: {} }],
+      position: { kind: 'section' }
+    });
+  });
+
+  it.each([
+    ['an unknown block type', 'insert_site_blocks', { pageId: PAGE_ID, blocks: [{ type: 'script' }] }],
+    ['no blocks', 'insert_site_blocks', { pageId: PAGE_ID, blocks: [] }],
+    ['a non-uuid page id', 'get_site_page', { pageId: 'home' }],
+    ['an empty block update', 'update_site_block', { pageId: PAGE_ID, blockId: 'b1' }],
+    ['an unknown theme preset', 'set_site_theme', { preset: 'neon' }]
+  ])('rejects %s before calling the API', async (_label, name, args) => {
+    const { client, requests } = await connectRecording();
+    const outcome = await callText(client, name, args).catch((error: unknown) => ({ isError: true, error }));
+
+    expect(outcome.isError).toBe(true);
+    expect(requests).toEqual([]);
+  });
+
+  it('returns a plan error from the API as a tool error with its code and status', async () => {
+    const client = await connect(
+      { includeLocalFileTools: false },
+      async () =>
+        new Response(
+          JSON.stringify({ success: false, error: 'Custom pages require a paid plan', code: 'UPGRADE_REQUIRED' }),
+          {
+            status: 403
+          }
+        )
+    );
+    const result = await callText(client, 'create_site_page', { title: 'About', slug: 'about' });
+
+    expect(result.isError).toBe(true);
+    expect(JSON.parse(result.content[0]!.text)).toMatchObject({ code: 'UPGRADE_REQUIRED', status: 403 });
   });
 });
