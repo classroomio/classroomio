@@ -28,7 +28,7 @@ Published org sites are rendered by `apps/sites`. On an org host (every host exc
 - the first path segment is not reserved by the platform (`SITE_RESERVED_SLUGS` in `packages/utils`), or
 - the path is `/` and the visitor has no platform session cookie. A signed-in visitor's home page stays on the dashboard so the student redirect keeps working.
 
-`/course/:slug` and `/courses` stay on the dashboard. The Worker cannot cheaply tell whether an org has a published site, so `apps/sites` answers `404` with `x-cio-site-fallback: 1` when it has none, and the Worker retries the same request against the dashboard. Sites-only prefixes never fall back. The routing rules live in `packages/utils/src/functions/site-routing.ts` and the Worker decisions in `src/sites-routing.ts`.
+`/courses` and `/course/:slug` (exactly) go to `apps/sites` first, like custom pages; deeper paths such as `/course/:slug/enroll` stay on the dashboard. The Worker cannot cheaply tell whether an org has a published site, so `apps/sites` answers `404` with `x-cio-site-fallback: 1` when it has none, and the Worker retries the same request against the dashboard. Sites-only prefixes never fall back. The routing rules live in `packages/utils/src/functions/site-routing.ts` and the Worker decisions in `src/sites-routing.ts`.
 
 The `/proxy` prefix is the same-origin escape hatch the dashboard's
 browser code uses so its auth cookies stay host-only while still reaching

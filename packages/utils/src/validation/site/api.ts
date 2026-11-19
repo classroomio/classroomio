@@ -61,6 +61,21 @@ export const ZPublicSitePageQuery = ZPublicSiteOrgQuery.extend({
 }).refine(hasExactlyOneOrg, exactlyOneOrgMessage);
 export type TPublicSitePageQuery = z.infer<typeof ZPublicSitePageQuery>;
 
+export const ZPublicSiteCourseSlug = z
+  .string()
+  .min(1)
+  .max(200)
+  .regex(/^[A-Za-z0-9\-._~]+$/, { message: 'Course slug contains unsupported characters' });
+
+export const ZPublicSiteCourseQuery = ZPublicSiteOrgQuery.extend({ slug: ZPublicSiteCourseSlug }).refine(
+  hasExactlyOneOrg,
+  exactlyOneOrgMessage
+);
+export type TPublicSiteCourseQuery = z.infer<typeof ZPublicSiteCourseQuery>;
+
+export const ZPublicSiteCourseEnrollmentQuery = z.object({ organizationId: z.uuid(), slug: ZPublicSiteCourseSlug });
+export type TPublicSiteCourseEnrollmentQuery = z.infer<typeof ZPublicSiteCourseEnrollmentQuery>;
+
 export const ZPublicSiteSitemapQuery = ZPublicSiteOrgQuery.refine(hasExactlyOneOrg, exactlyOneOrgMessage);
 export type TPublicSiteSitemapQuery = z.infer<typeof ZPublicSiteSitemapQuery>;
 

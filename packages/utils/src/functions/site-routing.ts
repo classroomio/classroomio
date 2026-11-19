@@ -7,6 +7,9 @@ export const SITES_FALLBACK_HEADER = 'x-cio-site-fallback';
 
 const SITES_ONLY_PREFIXES = [SITES_ASSET_PREFIX, SITES_PREVIEW_PREFIX, SITES_EMBED_PREFIX];
 const RESERVED_SEGMENTS: ReadonlySet<string> = new Set(SITE_RESERVED_SLUGS);
+export const SITE_CATALOG_SEGMENT = 'courses';
+export const SITE_COURSE_SEGMENT = 'course';
+
 const SITES_DISCOVERY_PATHS: ReadonlySet<string> = new Set(['/sitemap.xml', '/robots.txt']);
 
 /**
@@ -31,13 +34,32 @@ export function isSitesOnlyPath(pathname: string): boolean {
 }
 
 /**
+ * The platform pages apps/sites renders from system pages when an org has published a site: the course catalogue
+ * `/courses` and one course `/course/:slug`. Deeper paths (`/course/:slug/enroll`, `/course/:slug/lesson/...`) are not
+ * included and stay with the dashboard. An org without a published site gets the fallback response and the dashboard
+ * serves these paths as before.
+ */
+export function getSiteCoursePathKind(pathname: string): 'catalog' | 'course' | null {
+  const segments = pathname.split('/').filter(Boolean);
+  const first = segments[0]?.toLowerCase();
+
+  if (first === SITE_CATALOG_SEGMENT && segments.length === 1) return 'catalog';
+
+  if (first === SITE_COURSE_SEGMENT && segments.length === 2 && !segments[1]!.startsWith('_')) return 'course';
+
+  return null;
+}
+
+/**
  * Whether a request on an org host belongs to apps/sites. Sites-only prefixes and the per-org `/sitemap.xml` and
- * `/robots.txt` always do. Any other path does when its
+ * `/robots.txt` always do, and so do the course catalogue and course pages. Any other path does when its
  * first segment is not reserved by the platform. The home page `/` is left to the dashboard while a session cookie is
  * present so the signed-in student redirect keeps working.
  */
 export function isSitesPath(pathname: string, hasSessionCookie: boolean): boolean {
   if (isSitesOnlyPath(pathname) || SITES_DISCOVERY_PATHS.has(pathname)) return true;
+
+  if (getSiteCoursePathKind(pathname)) return true;
 
   const firstSegment = pathname.replace(/^\/+/, '').split('/')[0]?.toLowerCase() ?? '';
 
