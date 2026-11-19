@@ -27,12 +27,4 @@ export const landingPageLinkIconMap: Record<LandingPageLinkIcon, LinkIconCompone
   mail: MailIcon
 };
 
-const FALLBACK_ICON: LandingPageLinkIcon = 'help-circle';
-
-export function resolveLandingPageLinkIcon(value: unknown): LandingPageLinkIcon {
-  if (typeof value === 'string' && value in landingPageLinkIconMap) {
-    return value as LandingPageLinkIcon;
-  }
-
-  return FALLBACK_ICON;
-}
+export { resolveLandingPageLinkIcon } from '@cio/utils/validation/org-landing-page';
