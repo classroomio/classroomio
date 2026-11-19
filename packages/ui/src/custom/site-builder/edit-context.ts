@@ -16,7 +16,8 @@ export interface SiteEditContext {
   iconFor?: (kind: SiteNodeKind, type?: string) => Component | undefined;
 }
 
-const SITE_EDIT_CONTEXT_KEY = Symbol('siteEdit');
+// Vite dev can load this module twice (alias import vs relative import), so the key must be shared through the symbol registry.
+const SITE_EDIT_CONTEXT_KEY = Symbol.for('cio.site-builder.edit');
 
 export function setSiteEditContext(context: SiteEditContext): void {
   setContext(SITE_EDIT_CONTEXT_KEY, context);
