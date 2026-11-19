@@ -5206,7 +5206,8 @@
         "course": "कोर्स",
         "learning": "सीखने की प्रगति",
         "cohort": "कोहोर्ट",
-        "compliance": "अनुपालन"
+        "compliance": "अनुपालन",
+        "site": "वेबसाइट"
       },
       "events": {
         "organization_invite_created": "टीम आमंत्रण भेजा जाता है",
@@ -5233,7 +5234,8 @@
         "cohort_member_added": "किसी कोहोर्ट में कोई व्यक्ति जोड़ा जाता है",
         "cohort_member_removed": "किसी कोहोर्ट से कोई व्यक्ति हटाया जाता है",
         "lesson_session_scheduled": "कोई लाइव सत्र निर्धारित या स्थानांतरित किया जाता है",
-        "course_payment_request_created": "कोई विद्यार्थी कोर्स का भुगतान करने का अनुरोध करता है"
+        "course_payment_request_created": "कोई विद्यार्थी कोर्स का भुगतान करने का अनुरोध करता है",
+        "site_form_submitted": "कोई विज़िटर वेबसाइट फ़ॉर्म जमा करता है"
       },
       "deliveries": {
         "title": "डिलीवरी",

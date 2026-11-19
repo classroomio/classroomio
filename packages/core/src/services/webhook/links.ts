@@ -74,6 +74,10 @@ export function buildWebhookLinks(
     };
   }
 
+  if (org?.siteName && eventType === 'site.form.submitted') {
+    return { dashboard: `${appBaseUrl}/org/${org.siteName}/site/forms`, student: null };
+  }
+
   if (org?.siteName) {
     return {
       dashboard: `${appBaseUrl}${buildOrganizationDashboardPath(eventType, data, org.siteName)}`,

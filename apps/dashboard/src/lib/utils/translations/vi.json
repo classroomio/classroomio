@@ -5206,7 +5206,8 @@
         "course": "Khóa học",
         "learning": "Tiến độ học tập",
         "cohort": "Nhóm học tập",
-        "compliance": "Tuân thủ"
+        "compliance": "Tuân thủ",
+        "site": "Website"
       },
       "events": {
         "organization_invite_created": "Một lời mời tham gia nhóm được gửi",
@@ -5233,7 +5234,8 @@
         "cohort_member_added": "Một người được thêm vào nhóm học tập",
         "cohort_member_removed": "Một người bị xóa khỏi nhóm học tập",
         "lesson_session_scheduled": "Một phiên trực tiếp được lên lịch hoặc dời lịch",
-        "course_payment_request_created": "Một học viên yêu cầu thanh toán cho một khóa học"
+        "course_payment_request_created": "Một học viên yêu cầu thanh toán cho một khóa học",
+        "site_form_submitted": "Khách truy cập gửi biểu mẫu trên website"
       },
       "deliveries": {
         "title": "Các lần gửi",

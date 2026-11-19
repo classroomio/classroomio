@@ -204,6 +204,16 @@ const inputs: Record<TWebhookEventType, Record<string, unknown>> = {
     profileId: null,
     email: 'new@example.com',
     studentName: 'New Student'
+  },
+  'site.form.submitted': {
+    submissionId: '00000000-0000-4000-8000-0000000000f1',
+    pageId: '00000000-0000-4000-8000-0000000000f2',
+    pageSlug: 'contact',
+    blockId: 'contact-form',
+    formTitle: 'Talk to us',
+    contactId: 12,
+    fields: { name: 'Ada Lovelace', email: 'ada@example.com', consent: true },
+    submittedAt: '2026-11-01T10:00:00.000Z'
   }
 };
 
