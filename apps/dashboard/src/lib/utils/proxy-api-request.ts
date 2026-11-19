@@ -56,7 +56,7 @@ function resolveApiUpstreamBase(): string | null {
   return base.replace(/\/$/, '');
 }
 
-function resolveBrowserForwardedHost(request: Request, url: URL): string {
+export function resolveBrowserForwardedHost(request: Request, url: URL): string {
   const raw = request.headers.get('x-forwarded-host') ?? request.headers.get('host') ?? url.hostname;
   const [hostname, port = ''] = raw.includes(':') ? raw.split(':', 2) : [raw, ''];
 

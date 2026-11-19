@@ -2,6 +2,7 @@ import { getSessionData } from '$lib/utils/services/auth/session';
 import { getHasCioCookies } from '$lib/utils/functions/cookies';
 import { applyCspExtensions } from '$lib/utils/csp';
 import { proxyRequestToApi, shouldForwardToApi } from '$lib/utils/proxy-api-request';
+import { proxyRequestToSites, shouldForwardToSites } from '$lib/utils/proxy-sites-request';
 import { proxyRequestToPosthog, shouldForwardToPosthog } from '$lib/utils/proxy-posthog-request';
 import { type Handle, type HandleServerError, isRedirect, redirect } from '@sveltejs/kit';
 import { isPublicApiRoute, isPublicRoute } from '$lib/utils/functions/routes/isPublicRoute';
@@ -118,6 +119,12 @@ export const handle: Handle = async (args) => {
     return proxyRequestToApi(event.request);
   }
 
+  if (shouldForwardToSites(event.request, event.url)) {
+    const sitesResponse = await proxyRequestToSites(event.request);
+
+    if (sitesResponse) return withRedirectFallbackBody(sitesResponse, event.request);
+  }
+
   console.log('page path', event.url.pathname);
   const sessionData = await getSessionData(event.cookies);
 
@@ -125,7 +132,7 @@ export const handle: Handle = async (args) => {
     event.locals = sessionData;
   }
 
-  const isApiRequest = event.url.pathname.includes('/api');
+  const isApiRequest = event.url.pathname === '/api' || event.url.pathname.startsWith('/api/');
   let analyticsSetCookie: string | null = null;
 
   if (!isApiRequest) {
