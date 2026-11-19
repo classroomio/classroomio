@@ -128,6 +128,23 @@ export async function listSitePickedPublicCourses(
     .orderBy(asc(schema.siteBlockItem.blockId), asc(schema.siteBlockItem.position));
 }
 
+/**
+ * The public courses among `courseIds`, in no particular order. Unpublished courses and courses of another org are dropped.
+ */
+export async function listSitePublicCoursesByIds(
+  orgId: string,
+  courseIds: string[],
+  dbClient: DbOrTxClient = db
+): Promise<TSitePublicCourse[]> {
+  if (courseIds.length === 0) return [];
+
+  return dbClient
+    .select(publicCourseColumns)
+    .from(schema.course)
+    .innerJoin(schema.group, eq(schema.course.groupId, schema.group.id))
+    .where(and(...publicCourseConditions(orgId), inArray(schema.course.id, courseIds)));
+}
+
 export async function listSitePublicCoursesBySlugs(
   orgId: string,
   slugs: string[],

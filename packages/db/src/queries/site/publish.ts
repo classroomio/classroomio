@@ -4,7 +4,7 @@ import * as schema from '@db/schema';
 
 import type { TSite, TSiteRevision } from '@db/types';
 import { SITE_SNAPSHOT_VERSION } from '@cio/utils/constants/site';
-import type { TSiteRevisionPage, TSiteSnapshot, TSiteSnapshotPage } from '@cio/utils/validation/site';
+import type { TSitePicks, TSiteRevisionPage, TSiteSnapshot, TSiteSnapshotPage } from '@cio/utils/validation/site';
 import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import { db, type DbOrTxClient } from '@db/drizzle';
 
@@ -22,6 +22,9 @@ export type TPublishSiteResult = {
 };
 
 function hashSnapshotPage(page: TSiteSnapshotPage): string {
+  const picks = Object.entries(page.picks).sort(([firstBlockId], [secondBlockId]) =>
+    firstBlockId.localeCompare(secondBlockId)
+  );
   const content = JSON.stringify([
     page.kind,
     page.slug,
@@ -29,10 +32,35 @@ function hashSnapshotPage(page: TSiteSnapshotPage): string {
     page.seo,
     page.showInNav,
     page.access,
-    page.document
+    page.document,
+    picks
   ]);
 
   return createHash('sha256').update(content).digest('hex');
+}
+
+/**
+ * The hand-picked course ids of each block, in pick order, for the given pages as they stand in the draft.
+ */
+async function readDraftPicks(tx: DbOrTxClient, pageIds: string[]): Promise<Map<string, TSitePicks>> {
+  const picksByPage = new Map<string, TSitePicks>();
+
+  if (pageIds.length === 0) return picksByPage;
+
+  const items = await tx
+    .select()
+    .from(schema.siteBlockItem)
+    .where(inArray(schema.siteBlockItem.pageId, pageIds))
+    .orderBy(asc(schema.siteBlockItem.blockId), asc(schema.siteBlockItem.position));
+
+  for (const item of items) {
+    const picks = picksByPage.get(item.pageId) ?? {};
+
+    picks[item.blockId] = [...(picks[item.blockId] ?? []), item.courseId];
+    picksByPage.set(item.pageId, picks);
+  }
+
+  return picksByPage;
 }
 
 async function runPublishSite(input: TPublishSiteInput, tx: DbOrTxClient): Promise<TPublishSiteResult | null> {
@@ -63,12 +91,18 @@ async function runPublishSite(input: TPublishSiteInput, tx: DbOrTxClient): Promi
   }
 
   const publishedIdSet = new Set(publishedPageIds);
+  const draftPicks = await readDraftPicks(tx, publishedPageIds);
+  const previousSnapshotPages = new Map((site.publishedSnapshot?.pages ?? []).map((page) => [page.id, page]));
   const snapshotPages: TSiteSnapshotPage[] = [];
 
   for (const page of pages) {
     const document = publishedIdSet.has(page.id) ? page.draftDocument : page.publishedDocument;
 
     if (!document) continue;
+
+    const picks = publishedIdSet.has(page.id)
+      ? (draftPicks.get(page.id) ?? {})
+      : (previousSnapshotPages.get(page.id)?.picks ?? {});
 
     snapshotPages.push({
       id: page.id,
@@ -78,7 +112,8 @@ async function runPublishSite(input: TPublishSiteInput, tx: DbOrTxClient): Promi
       seo: page.seo,
       showInNav: page.showInNav,
       access: page.access,
-      document
+      document,
+      picks
     });
   }
 
@@ -102,11 +137,11 @@ async function runPublishSite(input: TPublishSiteInput, tx: DbOrTxClient): Promi
   const previousHashes = new Map((previousRevision?.snapshot.pages ?? []).map((page) => [page.id, page.contentHash]));
   const publishedAt = new Date().toISOString();
 
-  const revisionPages: TSiteRevisionPage[] = snapshotPages.map(({ document, ...meta }) => {
-    const contentHash = hashSnapshotPage({ ...meta, document });
+  const revisionPages: TSiteRevisionPage[] = snapshotPages.map(({ document, picks, ...meta }) => {
+    const contentHash = hashSnapshotPage({ ...meta, document, picks });
     const changed = previousHashes.get(meta.id) !== contentHash;
 
-    return changed ? { ...meta, contentHash, document } : { ...meta, contentHash };
+    return changed ? { ...meta, contentHash, document, picks } : { ...meta, contentHash };
   });
 
   const snapshot: TSiteSnapshot = {
@@ -147,7 +182,9 @@ async function runPublishSite(input: TPublishSiteInput, tx: DbOrTxClient): Promi
 /**
  * Publishes the listed pages (all when `pageIds` is omitted): copies drafts to published, rebuilds the
  * site's published snapshot from every published page, and records a revision that stores a page's
- * document only when its content changed since the previous revision. Serialised per site.
+ * document and hand-picked course ids only when its content changed since the previous revision.
+ * A page's picks are frozen into the snapshot, so later edits to the draft picks stay invisible until the next publish.
+ * Serialised per site.
  * @returns null when the site does not exist.
  */
 export async function publishSite(

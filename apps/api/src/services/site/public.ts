@@ -85,7 +85,7 @@ export async function getPublishedSitePageService(
     throw new AppError('This page is for learners only', ErrorCodes.SITE_LEARNERS_ONLY, 403);
   }
 
-  const resolve = () => resolveSiteBlockData(organization.id, page.id, page.document);
+  const resolve = () => resolveSiteBlockData(organization.id, page.id, page.document, page.picks ?? {});
   const data =
     page.access === 'learners'
       ? await resolve()

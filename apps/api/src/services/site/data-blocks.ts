@@ -5,6 +5,7 @@ import {
   listSitePickedPublicCourses,
   listSitePublicCourseReviews,
   listSitePublicCourses,
+  listSitePublicCoursesByIds,
   listSitePublicCoursesBySlugs,
   listSitePublicInstructors,
   type TSitePublicCourse,
@@ -15,6 +16,7 @@ import type {
   TSiteCourseQuery,
   TSiteLiveStatsBlockProps,
   TSitePageDocument,
+  TSitePicks,
   TSitePublicCard
 } from '@cio/utils/validation/site';
 
@@ -37,15 +39,32 @@ function averageRating(reviews: TSitePublicCourseReviews['reviews']) {
   return { rating: Math.round((total / visibleReviews.length) * 10) / 10, reviewCount: visibleReviews.length };
 }
 
+async function listPickedRows(orgId: string, pageId: string, picks: TSitePicks | undefined) {
+  if (!picks) return listSitePickedPublicCourses(pageId, orgId);
+
+  const courses = await listSitePublicCoursesByIds(orgId, [...new Set(Object.values(picks).flat())]);
+  const coursesById = new Map(courses.map((course) => [course.id, course]));
+
+  return Object.entries(picks).flatMap(([blockId, courseIds]) =>
+    courseIds.flatMap((courseId) => {
+      const course = coursesById.get(courseId);
+
+      return course ? [{ ...course, blockId }] : [];
+    })
+  );
+}
+
 /**
  * Resolves every data block of a document in as few queries as possible: one per distinct course query, one shared
  * tag lookup, one review read when a block needs ratings or reviews, and one each for instructors and live stats.
- * Returns the data keyed by block id. Hand-picked courses are read live, so they are not versioned by a publish.
+ * Returns the data keyed by block id. Hand-picked courses come from `picks` (the ordered course ids frozen into a published
+ * snapshot) when given, and from the live `site_block_item` rows of the draft otherwise.
  */
 export async function resolveSiteBlockData(
   orgId: string,
   pageId: string,
-  document: TSitePageDocument
+  document: TSitePageDocument,
+  picks?: TSitePicks
 ): Promise<Record<string, TSiteBlockData>> {
   const blocks = listDocumentBlocks(document);
   const grids = blocks.filter((block) => block.type === 'course-grid');
@@ -106,7 +125,7 @@ export async function resolveSiteBlockData(
     liveCounts,
     courseTotal
   ] = await Promise.all([
-    hasPickedGrid ? listSitePickedPublicCourses(pageId, orgId) : [],
+    hasPickedGrid ? listPickedRows(orgId, pageId, picks) : [],
     Promise.all(gridEntries.map(([, query]) => listSitePublicCourses(orgId, query))),
     catalogs.length > 0
       ? listSitePublicCourses(orgId, { source: 'all', sort: 'featured', limit: CATALOG_COURSES_MAX })

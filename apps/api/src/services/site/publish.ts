@@ -1,19 +1,27 @@
 import {
   getSiteRevision,
-  getSiteRevisionPageDocument,
+  getSiteRevisionPageContent,
+  listOrgCourseIdsAmong,
   listSitePages,
   listSiteRevisions,
   publishSite,
+  replaceSiteBlockItems,
   updateSiteChrome,
   updateSiteTheme
 } from '@cio/db/queries/site';
 import { isFreeLandingPageTheme } from '@cio/utils/constants/org';
-import { ZSiteChrome, ZSitePageDocument, type TRestoreSiteRevision } from '@cio/utils/validation/site';
+import {
+  ZSiteChrome,
+  ZSitePageDocument,
+  type TRestoreSiteRevision,
+  type TSitePageDocument,
+  type TSitePicks
+} from '@cio/utils/validation/site';
 import { AppError, ErrorCodes } from '@api/utils/errors';
 
 import { runSitePublishChecks } from './checks';
 import { isSitePaidOrg, requireSite, requireSitePage } from './context';
-import { saveSitePageDraft } from './draft';
+import { listDocumentBlocks, saveSitePageDraft } from './draft';
 
 /**
  * Publishes the listed pages (all when `pageIds` is omitted). Errors from the pre-publish checks on the pages being
@@ -57,6 +65,22 @@ export async function publishSiteService(
   };
 }
 
+/**
+ * Brings a revision's hand-picked courses back into the page's draft: every picked grid of the restored document gets
+ * the revision's ordered ids, minus courses that no longer belong to the org.
+ */
+async function restoreSitePicks(orgId: string, pageId: string, document: TSitePageDocument, picks: TSitePicks) {
+  const pickableBlocks = listDocumentBlocks(document).filter((block) => block.type === 'course-grid');
+  const pickedIds = pickableBlocks.flatMap((block) => picks[block.id] ?? []);
+  const ownedCourseIds = new Set(await listOrgCourseIdsAmong(orgId, [...new Set(pickedIds)]));
+
+  for (const block of pickableBlocks) {
+    const courseIds = (picks[block.id] ?? []).filter((courseId) => ownedCourseIds.has(courseId));
+
+    await replaceSiteBlockItems(pageId, block.id, courseIds);
+  }
+}
+
 export async function listSiteRevisionsService(orgId: string, query: { page: number; limit: number }) {
   const site = await requireSite(orgId);
   const revisions = await listSiteRevisions(site.id, {
@@ -70,7 +94,8 @@ export async function listSiteRevisionsService(orgId: string, query: { page: num
 
 /**
  * Copies a revision into the drafts, never into the published site. Pages are restored one by one through the draft save
- * path, so each is validated, sanitised and plan-checked. Pages deleted since the revision are skipped. Without
+ * path, so each is validated, sanitised and plan-checked, and their hand-picked courses come back with them.
+ * Pages deleted since the revision are skipped. Without
  * `pageIds` the chrome and, when the plan allows it, the theme are restored too.
  */
 export async function restoreSiteRevisionService(
@@ -93,17 +118,17 @@ export async function restoreSiteRevisionService(
   for (const entry of revision.snapshot.pages) {
     if (requestedPageIds && !requestedPageIds.has(entry.id)) continue;
 
-    const document = currentPageIds.has(entry.id)
-      ? await getSiteRevisionPageDocument(site.id, revisionId, entry.id)
+    const content = currentPageIds.has(entry.id)
+      ? await getSiteRevisionPageContent(site.id, revisionId, entry.id)
       : null;
 
-    if (!document) {
+    if (!content) {
       skippedPageIds.push(entry.id);
 
       continue;
     }
 
-    const parsed = ZSitePageDocument.safeParse(document);
+    const parsed = ZSitePageDocument.safeParse(content.document);
 
     if (!parsed.success) {
       throw new AppError('A stored page no longer matches the current format', ErrorCodes.SITE_DOCUMENT_INVALID, 422);
@@ -115,6 +140,7 @@ export async function restoreSiteRevisionService(
       document: parsed.data,
       expectedVersion: page.draftVersion
     });
+    await restoreSitePicks(orgId, entry.id, parsed.data, content.picks);
     restoredPageIds.push(entry.id);
   }
 

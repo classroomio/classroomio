@@ -1,7 +1,7 @@
 import * as schema from '@db/schema';
 
 import type { TSiteRevision } from '@db/types';
-import type { TSitePageDocument } from '@cio/utils/validation/site';
+import type { TSitePageDocument, TSitePicks } from '@cio/utils/validation/site';
 import { and, desc, eq, gte, lt, sql } from 'drizzle-orm';
 import { db, type DbOrTxClient } from '@db/drizzle';
 
@@ -52,22 +52,24 @@ export async function getSiteRevision(
   return revision ?? null;
 }
 
+export type TSiteRevisionPageContent = { document: TSitePageDocument; picks: TSitePicks };
+
 /**
- * The document a revision holds for a page. A revision stores a document only when the page changed,
- * so an unchanged page is resolved from the newest earlier revision whose entry has the same content hash.
- * @returns null when the revision or page entry is missing, or no earlier revision holds the document.
+ * The document and hand-picked course ids a revision holds for a page. A revision stores them only when the page
+ * changed, so an unchanged page is resolved from the newest earlier revision whose entry has the same content hash.
+ * @returns null when the revision or page entry is missing, or no earlier revision holds the content.
  */
-export async function getSiteRevisionPageDocument(
+export async function getSiteRevisionPageContent(
   siteId: string,
   revisionId: string,
   pageId: string,
   dbClient: DbOrTxClient = db
-): Promise<TSitePageDocument | null> {
+): Promise<TSiteRevisionPageContent | null> {
   const revision = await getSiteRevision(siteId, revisionId, dbClient);
   const entry = revision?.snapshot.pages.find((page) => page.id === pageId);
 
   if (!revision || !entry) return null;
-  if (entry.document) return entry.document;
+  if (entry.document) return { document: entry.document, picks: entry.picks ?? {} };
 
   const earlierRevisions = await dbClient
     .select({ id: schema.siteRevision.id })
@@ -81,7 +83,7 @@ export async function getSiteRevisionPageDocument(
       (page) => page.id === pageId && page.contentHash === entry.contentHash
     );
 
-    if (earlierEntry?.document) return earlierEntry.document;
+    if (earlierEntry?.document) return { document: earlierEntry.document, picks: earlierEntry.picks ?? {} };
   }
 
   return null;
