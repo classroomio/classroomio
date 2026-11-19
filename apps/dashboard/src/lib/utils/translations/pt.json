@@ -3371,7 +3371,10 @@
     "join": "Junte-se à chamada",
     "no": "Nenhuma lição neste dia",
     "view_schedule": "Ver cronograma",
-    "pending_today": "Atividades agendadas para hoje"
+    "pending_today": "Atividades agendadas para hoje",
+    "urgency_overdue": "Prazo vencido",
+    "urgency_today": "Agendado para hoje",
+    "urgency_upcoming": "Prazo próximo nos próximos 3 dias"
   },
   "components": {
     "settings": {

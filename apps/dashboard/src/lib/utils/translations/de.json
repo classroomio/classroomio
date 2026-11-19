@@ -3371,7 +3371,10 @@
     "join": "Nehmen Sie am Anruf teil",
     "no": "An diesem Tag gibt es keinen Unterricht",
     "view_schedule": "Zeitplan anzeigen",
-    "pending_today": "Geplante Aktivitäten heute"
+    "pending_today": "Geplante Aktivitäten heute",
+    "urgency_overdue": "Überfällige Frist",
+    "urgency_today": "Für heute geplant",
+    "urgency_upcoming": "Bevorstehende Frist in den nächsten 3 Tagen"
   },
   "components": {
     "settings": {

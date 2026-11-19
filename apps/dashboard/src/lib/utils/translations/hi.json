@@ -3371,7 +3371,10 @@
     "join": "कॉल में शामिल हों",
     "no": "इस दिन कोई पाठ नहीं",
     "view_schedule": "शेड्यूल देखें",
-    "pending_today": "आज निर्धारित गतिविधियाँ"
+    "pending_today": "आज निर्धारित गतिविधियाँ",
+    "urgency_overdue": "समय सीमा समाप्त",
+    "urgency_today": "आज के लिए निर्धारित",
+    "urgency_upcoming": "अगले 3 दिनों में आगामी समय सीमा"
   },
   "components": {
     "settings": {
