@@ -57,7 +57,8 @@ import { organizationTokenAuthRouter } from '@api/routes/organization/token-auth
 import { prettyJSON } from 'hono/pretty-json';
 import { cohortRouter } from '@api/routes/cohort';
 import { analyticsRouter } from '@api/routes/analytics';
-import { publicCourseRouter, orgSiteOgRouter } from '@api/routes/org-site';
+import { publicCourseRouter, orgSiteOgRouter, publicSiteFormRouter, publicSiteRouter } from '@api/routes/org-site';
+import { siteRouter } from '@api/routes/site';
 import { publicWidgetsRouter } from '@api/routes/widgets';
 import { reportRouter } from '@api/routes/report';
 import rateLimiter from '@api/middlewares/rate-limiter';
@@ -305,7 +306,13 @@ export const app = new Hono()
 
 // The public API is called over plain HTTP, never through the typed client. Mounted after the
 // typed RPC chain so its routes stay out of the client type, which tsc can no longer serialize
-// once they are included (TS7056).
+// once they are included (TS7056). The Site Builder public reads and the form endpoint are plain
+// HTTP calls from apps/sites and the browser, so they are mounted here for the same reason.
+export const siteApp = new Hono().route('/site', siteRouter);
+
+app.route('/', siteApp);
+app.route('/org-site/site', publicSiteRouter);
+app.route('/org-site/forms', publicSiteFormRouter);
 app.route('/public-api/v1', v1Router);
 app.route('/mcp', mcpRouter);
 app.route('/.well-known', wellKnownRouter);

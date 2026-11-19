@@ -1,7 +1,7 @@
 import * as schema from '@db/schema';
 
 import type { TSiteRedirect } from '@db/types';
-import { asc, eq } from 'drizzle-orm';
+import { and, asc, eq } from 'drizzle-orm';
 import { db, type DbOrTxClient, type TxClient } from '@db/drizzle';
 
 export type TSiteRedirectInput = { fromPath: string; toPath: string; permanent: boolean };
@@ -36,4 +36,49 @@ export async function replaceSiteRedirects(
   if (dbClient) return runReplaceSiteRedirects(siteId, redirects, dbClient);
 
   return db.transaction((tx: TxClient) => runReplaceSiteRedirects(siteId, redirects, tx));
+}
+
+/**
+ * Points `fromPath` at `toPath`, replacing any redirect already on `fromPath`.
+ */
+export async function upsertSiteRedirect(
+  siteId: string,
+  redirect: TSiteRedirectInput,
+  dbClient: DbOrTxClient = db
+): Promise<TSiteRedirect> {
+  const [row] = await dbClient
+    .insert(schema.siteRedirect)
+    .values({ ...redirect, siteId })
+    .onConflictDoUpdate({
+      target: [schema.siteRedirect.siteId, schema.siteRedirect.fromPath],
+      set: { toPath: redirect.toPath, permanent: redirect.permanent }
+    })
+    .returning();
+
+  return row;
+}
+
+export async function deleteSiteRedirectByFromPath(
+  siteId: string,
+  fromPath: string,
+  dbClient: DbOrTxClient = db
+): Promise<void> {
+  await dbClient
+    .delete(schema.siteRedirect)
+    .where(and(eq(schema.siteRedirect.siteId, siteId), eq(schema.siteRedirect.fromPath, fromPath)));
+}
+
+/**
+ * Retargets every redirect that points at `oldToPath`, so a page rename never leaves a redirect chain.
+ */
+export async function repointSiteRedirects(
+  siteId: string,
+  oldToPath: string,
+  newToPath: string,
+  dbClient: DbOrTxClient = db
+): Promise<void> {
+  await dbClient
+    .update(schema.siteRedirect)
+    .set({ toPath: newToPath })
+    .where(and(eq(schema.siteRedirect.siteId, siteId), eq(schema.siteRedirect.toPath, oldToPath)));
 }

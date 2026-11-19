@@ -1,0 +1,58 @@
+import { zValidator } from '@hono/zod-validator';
+import { ZPublicSitePageQuery, ZPublicSiteSitemapQuery, ZSitePreviewQuery } from '@cio/utils/validation/site';
+import {
+  getPublishedSitePageService,
+  getPublishedSiteSitemapService,
+  getSitePreviewService
+} from '@api/services/site/public';
+import { handleError } from '@api/utils/errors';
+import { Hono } from '@api/utils/hono';
+
+const PRIVATE_CACHE_CONTROL = 'private, no-store';
+const PUBLIC_CACHE_CONTROL = 'public, s-maxage=60, stale-while-revalidate=600';
+
+/**
+ * Anonymous reads for the `apps/sites` renderer. Responses are private until the handler knows the page is public,
+ * so an error or a learners-only page is never stored by a shared cache.
+ */
+export const publicSiteRouter = new Hono()
+  .get('/page', zValidator('query', ZPublicSitePageQuery), async (c) => {
+    c.header('Cache-Control', PRIVATE_CACHE_CONTROL);
+
+    try {
+      const query = c.req.valid('query');
+      const payload = await getPublishedSitePageService(query, { orgRoles: c.get('orgRoles') ?? {} });
+
+      if (payload.page?.access !== 'learners') c.header('Cache-Control', PUBLIC_CACHE_CONTROL);
+
+      return c.json({ success: true as const, data: payload });
+    } catch (error) {
+      return handleError(c, error, 'Failed to load site page');
+    }
+  })
+  .get('/sitemap', zValidator('query', ZPublicSiteSitemapQuery), async (c) => {
+    try {
+      const query = c.req.valid('query');
+      const sitemap = await getPublishedSiteSitemapService(query);
+
+      c.header('Cache-Control', PUBLIC_CACHE_CONTROL);
+
+      return c.json({ success: true as const, data: sitemap });
+    } catch (error) {
+      return handleError(c, error, 'Failed to load sitemap');
+    }
+  })
+  .get('/preview', zValidator('query', ZSitePreviewQuery), async (c) => {
+    c.header('Cache-Control', PRIVATE_CACHE_CONTROL);
+    c.header('X-Robots-Tag', 'noindex');
+    c.header('Referrer-Policy', 'no-referrer');
+
+    try {
+      const { pageId, token } = c.req.valid('query');
+      const payload = await getSitePreviewService(pageId, token);
+
+      return c.json({ success: true as const, data: payload });
+    } catch (error) {
+      return handleError(c, error, 'Failed to load preview');
+    }
+  });

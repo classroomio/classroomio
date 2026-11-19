@@ -48,6 +48,7 @@ Leave the secret blank to have ClassroomIO generate one. Every delivery is signe
 | `cohort.member.removed` | A person is removed from a cohort |
 | `lesson.session.scheduled` | A live session is scheduled or moved |
 | `course.payment_request.created` | A student asks to pay for a paid course |
+| `site.form.submitted` | A visitor submits a form on your academy website |
 
 Recommended defaults: `course.invite.accepted`, `course.member.added`, `course.completed`, `course.certificate.issued`, and `course.submission.created`.
 
@@ -1205,6 +1206,33 @@ A live session is scheduled or moved, or its call link changes.
 
 `startsAt` and `previousStartsAt` are ISO 8601 times in UTC.
 
+### Site forms
+
+#### `site.form.submitted`
+
+A visitor submits a Form block on your academy website. `fields` holds the answers keyed by the field ids you set in the Form block, so it contains personal data such as names and email addresses. `contactId` is the contact created for the submission when it has an email address and none was on file, otherwise `null`. `pageId` and `pageSlug` are `null` if the page was deleted before the event was recorded.
+
+```json
+{
+  "submissionId": "000000e1-0000-4000-8000-0000000000e1",
+  "pageId": "000000e2-0000-4000-8000-0000000000e2",
+  "pageSlug": "contact",
+  "blockId": "contact-form",
+  "formTitle": "Talk to us",
+  "contactId": 12,
+  "fields": {
+    "name": "Ada Lovelace",
+    "email": "ada@example.com",
+    "consent": true
+  },
+  "submittedAt": "2026-11-01T10:00:00.000Z",
+  "links": {
+    "dashboard": "https://app.classroomio.com/org/acme/site/forms",
+    "student": null
+  }
+}
+```
+
 
 ## Verify the signature
 
@@ -1253,6 +1281,10 @@ If a Standard Webhooks receiver rejects the signature for a webhook created befo
 - Self-hosted installs can allow private-network and plain `http` destinations by setting `WEBHOOK_ALLOW_PRIVATE_NETWORKS=true` on the API and jobs services.
 
 ## Changelog
+
+### 2026-11-18
+
+- New event: `site.form.submitted`.
 
 ### 2026-10-21
 

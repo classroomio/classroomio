@@ -5206,7 +5206,8 @@
         "course": "Cursos",
         "learning": "Progresso de aprendizagem",
         "cohort": "Coortes",
-        "compliance": "Conformidade"
+        "compliance": "Conformidade",
+        "site": "Site"
       },
       "events": {
         "organization_invite_created": "Um convite de equipe é enviado",
@@ -5233,7 +5234,8 @@
         "cohort_member_added": "Uma pessoa é adicionada a uma coorte",
         "cohort_member_removed": "Uma pessoa é removida de uma coorte",
         "lesson_session_scheduled": "Uma sessão ao vivo é agendada ou remarcada",
-        "course_payment_request_created": "Um aluno solicita pagar por um curso"
+        "course_payment_request_created": "Um aluno solicita pagar por um curso",
+        "site_form_submitted": "Um visitante envia um formulário do site"
       },
       "deliveries": {
         "title": "Entregas",

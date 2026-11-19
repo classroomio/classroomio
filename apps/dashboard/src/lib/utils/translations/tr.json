@@ -5120,7 +5120,8 @@
         "course": "Kurslar",
         "learning": "Öğrenme ilerlemesi",
         "cohort": "Gruplar",
-        "compliance": "Compliance"
+        "compliance": "Compliance",
+        "site": "Web sitesi"
       },
       "events": {
         "organization_invite_created": "Bir ekip daveti gönderildiğinde",
@@ -5147,7 +5148,8 @@
         "cohort_member_added": "Bir kişi gruba eklendiğinde",
         "cohort_member_removed": "Bir kişi gruptan çıkarıldığında",
         "lesson_session_scheduled": "Bir canlı oturum planlandığında veya taşındığında",
-        "course_payment_request_created": "Bir öğrenci bir kursun ödemesini yapmak istediğinde"
+        "course_payment_request_created": "Bir öğrenci bir kursun ödemesini yapmak istediğinde",
+        "site_form_submitted": "Bir ziyaretçi web sitesi formunu gönderir"
       },
       "deliveries": {
         "title": "Teslimatlar",

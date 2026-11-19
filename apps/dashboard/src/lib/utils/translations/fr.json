@@ -5206,7 +5206,8 @@
         "course": "Cours",
         "learning": "Progression de l'apprentissage",
         "cohort": "Cohortes",
-        "compliance": "Conformité"
+        "compliance": "Conformité",
+        "site": "Site web"
       },
       "events": {
         "organization_invite_created": "Une invitation d'équipe est envoyée",
@@ -5233,7 +5234,8 @@
         "cohort_member_added": "Une personne est ajoutée à une cohorte",
         "cohort_member_removed": "Une personne est retirée d'une cohorte",
         "lesson_session_scheduled": "Une session en direct est planifiée ou déplacée",
-        "course_payment_request_created": "Un étudiant demande à payer un cours"
+        "course_payment_request_created": "Un étudiant demande à payer un cours",
+        "site_form_submitted": "Un visiteur envoie un formulaire du site"
       },
       "deliveries": {
         "title": "Envois",

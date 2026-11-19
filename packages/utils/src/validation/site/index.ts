@@ -10,3 +10,4 @@ export * from './chrome';
 export * from './theme';
 export * from './page';
 export * from './snapshot';
+export * from './api';

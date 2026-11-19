@@ -5206,7 +5206,8 @@
         "course": "Курсы",
         "learning": "Прогресс обучения",
         "cohort": "Когорты",
-        "compliance": "Соответствие требованиям"
+        "compliance": "Соответствие требованиям",
+        "site": "Сайт"
       },
       "events": {
         "organization_invite_created": "Отправлено приглашение в команду",
@@ -5233,7 +5234,8 @@
         "cohort_member_added": "Человек добавляется в когорту",
         "cohort_member_removed": "Человек удаляется из когорты",
         "lesson_session_scheduled": "Живая сессия назначается или переносится",
-        "course_payment_request_created": "Студент запрашивает оплату курса"
+        "course_payment_request_created": "Студент запрашивает оплату курса",
+        "site_form_submitted": "Посетитель отправляет форму на сайте"
       },
       "deliveries": {
         "title": "Доставки",

@@ -5206,7 +5206,8 @@
         "course": "Kurser",
         "learning": "Læringsfremskridt",
         "cohort": "Kohorter",
-        "compliance": "Overholdelse"
+        "compliance": "Overholdelse",
+        "site": "Hjemmeside"
       },
       "events": {
         "organization_invite_created": "En teaminvitation sendes",
@@ -5233,7 +5234,8 @@
         "cohort_member_added": "En person føjes til en kohorte",
         "cohort_member_removed": "En person fjernes fra en kohorte",
         "lesson_session_scheduled": "En live-session planlægges eller flyttes",
-        "course_payment_request_created": "En studerende anmoder om at betale for et kursus"
+        "course_payment_request_created": "En studerende anmoder om at betale for et kursus",
+        "site_form_submitted": "En besøgende indsender en formular på hjemmesiden"
       },
       "deliveries": {
         "title": "Leverancer",

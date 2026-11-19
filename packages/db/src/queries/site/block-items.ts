@@ -54,3 +54,25 @@ export async function deleteSiteBlockItemsExcept(
 
   await dbClient.delete(schema.siteBlockItem).where(condition);
 }
+
+/**
+ * Copies every hand-picked row of one page onto another, for page duplication.
+ */
+export async function copySiteBlockItems(
+  fromPageId: string,
+  toPageId: string,
+  dbClient: DbOrTxClient = db
+): Promise<void> {
+  const items = await listSiteBlockItems(fromPageId, dbClient);
+
+  if (items.length === 0) return;
+
+  await dbClient.insert(schema.siteBlockItem).values(
+    items.map((item) => ({
+      pageId: toPageId,
+      blockId: item.blockId,
+      courseId: item.courseId,
+      position: item.position
+    }))
+  );
+}
