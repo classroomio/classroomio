@@ -10,6 +10,7 @@
   import { orgApi } from '$features/org/api/org.svelte';
   import { snackbar } from '$features/ui/snackbar/store';
   import { t } from '$lib/utils/functions/translations';
+  import { page } from '$app/state';
   import { currentOrg } from '$lib/utils/store/org';
   import { siteApi } from '$features/site/api/site.svelte';
   import type { SiteRevision } from '$features/site/utils/types';
@@ -75,7 +76,7 @@
   $effect(() => {
     const organizationId = $currentOrg.id;
 
-    if (!organizationId || organizationId === loadedOrgId) return;
+    if (!organizationId || $currentOrg.siteName !== page.params.slug || organizationId === loadedOrgId) return;
 
     loadedOrgId = organizationId;
     nextPageNumber = 2;
