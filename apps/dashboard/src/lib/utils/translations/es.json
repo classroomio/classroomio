@@ -7317,6 +7317,10 @@
       "media": {
         "read": "Subir archivos multimedia",
         "write": "Subir archivos multimedia"
+      },
+      "site": {
+        "read": "Ver las páginas y el tema del sitio",
+        "write": "Editar las páginas y el tema del sitio como cambios sin publicar"
       }
     },
     "connect": {

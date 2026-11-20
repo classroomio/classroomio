@@ -42,6 +42,11 @@ describe('summarizeOAuthScopes', () => {
     ]);
   });
 
+  it('lists the site scopes as their own area with the highest access', () => {
+    expect(summarizeOAuthScopes(['site:read'])).toEqual([{ group: 'site', access: 'read' }]);
+    expect(summarizeOAuthScopes(['site:read', 'site:write'])).toEqual([{ group: 'site', access: 'write' }]);
+  });
+
   it('ignores scopes that are not an area, such as offline_access', () => {
     expect(summarizeOAuthScopes(['offline_access', 'openid'])).toEqual([]);
   });

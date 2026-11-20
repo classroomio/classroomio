@@ -175,7 +175,14 @@ export const MCP_TOOL_CREDIT_COST = {
   refresh_custom_domain: 1,
   remove_custom_domain: 1,
   get_organization_customization: 0,
-  update_organization_customization: 1
+  update_organization_customization: 1,
+  list_site_pages: 0,
+  get_site_page: 0,
+  create_site_page: 1,
+  insert_site_blocks: 1,
+  update_site_block: 1,
+  remove_site_block: 1,
+  set_site_theme: 1
 } as const;
 
 export type TMcpToolName = keyof typeof MCP_TOOL_CREDIT_COST;
@@ -310,7 +317,9 @@ export function getMcpAutomationCategory(toolName: TMcpToolName): TAutomationUsa
     toolName === 'get_organization' ||
     toolName === 'list_tags' ||
     toolName === 'get_domain' ||
-    toolName === 'get_organization_customization'
+    toolName === 'get_organization_customization' ||
+    toolName === 'list_site_pages' ||
+    toolName === 'get_site_page'
   ) {
     return AUTOMATION_USAGE_CATEGORY.READ;
   }

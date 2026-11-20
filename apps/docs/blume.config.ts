@@ -70,6 +70,7 @@ const API_SECTIONS: Array<{ label: string; tags: TagPlacement[] }> = [
     label: 'Analytics',
     tags: [{ tag: 'Academy' }, { tag: 'Marketing' }, { tag: 'Compliance' }]
   },
+  { label: 'Site', tags: [{ tag: 'Site', flat: true }] },
   { label: 'Media', tags: [{ tag: 'Public API Assets', flat: true }] }
 ];
 
@@ -251,7 +252,8 @@ export default defineConfig({
               '/developers/mcp/setup',
               '/developers/mcp/remote',
               '/developers/mcp/access-and-limits',
-              '/developers/mcp/course-editing'
+              '/developers/mcp/course-editing',
+              '/developers/mcp/site-editing'
             ]
           },
           '/developers/oauth',
@@ -329,7 +331,7 @@ export default defineConfig({
           {
             label: 'Getting started',
             display: 'flat',
-            items: [API_ROUTE, '/api/authentication', '/api/rate-limits', '/api/errors', '/api/pagination', '/api/question-types', '/api/analytics']
+            items: [API_ROUTE, '/api/authentication', '/api/rate-limits', '/api/errors', '/api/pagination', '/api/question-types', '/api/analytics', '/api/site']
           },
           { label: 'Reference', display: 'flat', items: [API_REFERENCE_ROUTE] },
           ...apiSidebarSections

@@ -94,8 +94,12 @@ import type {
   TPublicApiInviteTeamMembers,
   TPublicApiUpdateTeamInviteLink,
   TPublicApiUpdateAudience,
+  TPublicApiCreateSitePage,
   TPublicApiCreateTag,
   TPublicApiCreateTagGroup,
+  TPublicApiInsertSiteBlocks,
+  TPublicApiSetSiteTheme,
+  TPublicApiUpdateSiteBlock,
   TPublicApiTagsQuery,
   TPublicApiUpdateTag,
   TPublicApiUpdateTagGroup,
@@ -806,6 +810,43 @@ export class ClassroomIoApiClient {
 
   async setFeaturedCourses(payload: TPublicApiSetFeaturedCourses) {
     return this.request('/public-api/v1/organization/landing-page/featured-courses', { method: 'PUT', body: payload });
+  }
+
+  async listSitePages() {
+    return this.request('/public-api/v1/site/pages', { method: 'GET' });
+  }
+
+  async getSitePage(pageId: string) {
+    return this.request(`/public-api/v1/site/pages/${encodeURIComponent(pageId)}`, { method: 'GET' });
+  }
+
+  async createSitePage(payload: TPublicApiCreateSitePage) {
+    return this.request('/public-api/v1/site/pages', { method: 'POST', body: payload });
+  }
+
+  async insertSiteBlocks(pageId: string, payload: TPublicApiInsertSiteBlocks) {
+    return this.request(`/public-api/v1/site/pages/${encodeURIComponent(pageId)}/blocks`, {
+      method: 'POST',
+      body: payload
+    });
+  }
+
+  async updateSiteBlock(pageId: string, blockId: string, payload: TPublicApiUpdateSiteBlock) {
+    return this.request(
+      `/public-api/v1/site/pages/${encodeURIComponent(pageId)}/blocks/${encodeURIComponent(blockId)}`,
+      { method: 'PATCH', body: payload }
+    );
+  }
+
+  async removeSiteBlock(pageId: string, blockId: string) {
+    return this.request(
+      `/public-api/v1/site/pages/${encodeURIComponent(pageId)}/blocks/${encodeURIComponent(blockId)}`,
+      { method: 'DELETE' }
+    );
+  }
+
+  async setSiteTheme(payload: TPublicApiSetSiteTheme) {
+    return this.request('/public-api/v1/site/theme', { method: 'PUT', body: payload });
   }
 
   async getDomain() {

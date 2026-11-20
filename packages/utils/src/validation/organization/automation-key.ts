@@ -27,6 +27,8 @@ export const ZOrganizationApiKeyScope = z.enum([
   'organization:read',
   'organization:write',
   'organization:domain:write',
+  'site:read',
+  'site:write',
   'public_api:*'
 ]);
 export type TOrganizationApiKeyScope = z.infer<typeof ZOrganizationApiKeyScope>;
