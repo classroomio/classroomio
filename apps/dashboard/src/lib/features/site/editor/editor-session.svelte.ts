@@ -20,7 +20,12 @@ import type {
   SiteRailPanel,
   UpdateSitePageSettingsBody
 } from '../utils/types';
-import type { SiteRenderData } from '@cio/ui/custom/site-builder';
+import {
+  buildSiteCourseTemplateData,
+  type SiteCourseTemplateData,
+  type SiteRenderData
+} from '@cio/ui/custom/site-builder';
+import { currentOrg } from '$lib/utils/store/org';
 import { SiteEditorStore } from './editor-store.svelte';
 
 const SETTINGS_DEBOUNCE_MS = 800;
@@ -42,6 +47,8 @@ export class SiteEditorSession {
   courses = $state.raw<SiteCourseOption[]>([]);
   posts = $state.raw<SitePostOption[]>([]);
   previewData = $state.raw<SiteRenderData>({});
+  previewCourseSlug = $state<string | null>(null);
+  previewCourse = $state.raw<SiteCourseTemplateData | undefined>(undefined);
   previewToken = $state<string | null>(null);
   isLoading = $state(true);
   loadError = $state<string | null>(null);
@@ -51,6 +58,8 @@ export class SiteEditorSession {
   maxPages = $derived(siteApi.overview?.plan.maxPages ?? 1);
   currentPageSummary = $derived(this.pages.find((summary) => summary.id === this.page?.id) ?? null);
   isSystemPage = $derived(this.page ? this.page.kind !== 'CUSTOM' : false);
+  isCourseTemplate = $derived(this.page?.kind === 'COURSE_TEMPLATE');
+  previewCourseOptions = $derived(this.courses.filter((course) => course.slug && course.isPublished));
 
   private savedTheme: TSiteTheme = { preset: 'minimal', overrides: {} };
   private themeTimer: ReturnType<typeof setTimeout> | null = null;
@@ -121,6 +130,43 @@ export class SiteEditorSession {
       imageUrl: course.logo ?? null,
       isPublished: course.isPublished ?? false
     }));
+
+    if (!this.previewCourseSlug) this.previewCourseSlug = this.previewCourseOptions[0]?.slug ?? null;
+
+    await this.refreshPreviewCourse();
+  }
+
+  async selectPreviewCourse(slug: string) {
+    this.previewCourseSlug = slug;
+
+    await this.refreshPreviewCourse();
+  }
+
+  /**
+   * Loads the course the template page is previewed with, for the in-process canvas. The iframe canvas only needs the slug.
+   */
+  private async refreshPreviewCourse() {
+    const slug = this.previewCourseSlug;
+    const organization = get(currentOrg);
+
+    if (!this.isCourseTemplate || !slug || !organization.id) {
+      this.previewCourse = undefined;
+
+      return;
+    }
+
+    const payload = await sitePageApi.loadPreviewCourse(organization.id, slug);
+
+    if (slug !== this.previewCourseSlug) return;
+
+    this.previewCourse = payload?.course
+      ? buildSiteCourseTemplateData({
+          course: payload.course,
+          orgName: payload.organizationName,
+          orgAvatarUrl: payload.organizationAvatarUrl,
+          enrollHref: '#'
+        })
+      : undefined;
   }
 
   async refreshPreviewData() {

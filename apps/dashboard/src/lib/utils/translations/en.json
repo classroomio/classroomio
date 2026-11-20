@@ -8199,6 +8199,11 @@
         "label": "Zoom",
         "fit": "Fit"
       },
+      "course_preview": {
+        "label": "Preview with",
+        "placeholder": "Choose a course",
+        "empty": "Publish a course to preview real course data"
+      },
       "checks": {
         "label": "Checks",
         "title": "Publish checks",

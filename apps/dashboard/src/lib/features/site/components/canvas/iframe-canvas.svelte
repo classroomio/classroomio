@@ -21,11 +21,17 @@
   let isReady = $state(false);
   let bridge: ReturnType<typeof createCanvasBridge> | null = null;
 
-  const src = $derived(
-    session.page && session.previewToken
-      ? `${previewBaseUrl.replace(/\/$/, '')}/_site-preview/${session.page.id}?token=${encodeURIComponent(session.previewToken)}&embedded=1`
-      : null
-  );
+  const src = $derived.by(() => {
+    if (!session.page || !session.previewToken) return null;
+
+    const base = `${previewBaseUrl.replace(/\/$/, '')}/_site-preview/${session.page.id}`;
+    const courseQuery =
+      session.isCourseTemplate && session.previewCourseSlug
+        ? `&course=${encodeURIComponent(session.previewCourseSlug)}`
+        : '';
+
+    return `${base}?token=${encodeURIComponent(session.previewToken)}&embedded=1${courseQuery}`;
+  });
 
   function attach(element: HTMLIFrameElement) {
     if (!src) return;

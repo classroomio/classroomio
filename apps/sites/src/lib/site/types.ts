@@ -1,4 +1,11 @@
-import type { TSiteChrome, TSitePageDocument, TSitePageSeo, TSiteTheme } from '@cio/utils/validation/site';
+import type { TSitePageKind } from '@cio/utils/constants/site';
+import type {
+  TPublicSiteCourse,
+  TSiteChrome,
+  TSitePageDocument,
+  TSitePageSeo,
+  TSiteTheme
+} from '@cio/utils/validation/site';
 import type { SitePostItem, SiteRenderData } from '@cio/ui/custom/site-builder';
 
 export interface SiteViewOrg {
@@ -7,8 +14,14 @@ export interface SiteViewOrg {
   logoUrl?: string;
 }
 
+export interface SiteViewTracking {
+  kind: 'landing' | 'course';
+  courseId?: string;
+}
+
 export interface SiteViewPage {
   id: string;
+  kind: TSitePageKind;
   slug: string;
   title: string;
   seo: TSitePageSeo;
@@ -45,6 +58,8 @@ export interface SiteViewData {
   postsPath: string;
   page: SiteViewPage;
   renderData: SiteRenderData;
+  course: TPublicSiteCourse | null;
+  tracking: SiteViewTracking | null;
   origin: string;
   jsonLd: string;
 }

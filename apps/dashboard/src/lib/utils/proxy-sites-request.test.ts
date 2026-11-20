@@ -41,6 +41,24 @@ describe('shouldForwardToSites', () => {
     expect(shouldForwardToSites(post.request, post.url)).toBe(false);
   });
 
+  it('forwards the catalogue and one course page for any visitor and keeps deeper course paths local', () => {
+    process.env.SITES_ORIGIN = 'http://sites.internal';
+
+    for (const pathname of ['/courses', '/course/intro']) {
+      const anonymous = pageRequest(pathname);
+      const signedIn = pageRequest(pathname, { headers: { cookie: 'classroomio.session_token=abc' } });
+
+      expect(shouldForwardToSites(anonymous.request, anonymous.url)).toBe(true);
+      expect(shouldForwardToSites(signedIn.request, signedIn.url)).toBe(true);
+    }
+
+    for (const pathname of ['/course', '/course/intro/enroll', '/course/intro/lesson/welcome']) {
+      const nested = pageRequest(pathname);
+
+      expect(shouldForwardToSites(nested.request, nested.url)).toBe(false);
+    }
+  });
+
   it('leaves worker-fronted tenant hosts to the tenant router', () => {
     process.env.SITES_ORIGIN = 'http://sites.internal';
     delete process.env.PUBLIC_IS_SELFHOSTED;

@@ -31,8 +31,22 @@ describe('shouldTrySites', () => {
   });
 
   it('keeps platform routes on the dashboard', () => {
-    for (const pathname of ['/courses', '/course/intro', '/login', '/_app/immutable/a.js']) {
+    for (const pathname of [
+      '/login',
+      '/course/intro/enroll',
+      '/course/intro/lesson/welcome',
+      '/courses/nested',
+      '/_app/immutable/a.js'
+    ]) {
       expect(shouldTrySites({ ...base, pathname })).toBe(false);
+    }
+  });
+
+  it('tries sites first for the catalogue and course pages, with or without a session', () => {
+    for (const pathname of ['/courses', '/course/intro']) {
+      expect(shouldTrySites({ ...base, pathname })).toBe(true);
+      expect(shouldTrySites({ ...base, pathname, cookieHeader: 'classroomio.session_token=abc' })).toBe(true);
+      expect(shouldTrySites({ ...base, pathname, method: 'POST' })).toBe(false);
     }
   });
 
@@ -62,6 +76,12 @@ describe('shouldFallBackToDashboard', () => {
 
   it('keeps successful responses', () => {
     expect(shouldFallBackToDashboard('/about', new Response('ok'))).toBe(false);
+  });
+
+  it('falls back for the catalogue and course pages of an org without a published site', () => {
+    expect(shouldFallBackToDashboard('/courses', fallback())).toBe(true);
+    expect(shouldFallBackToDashboard('/course/intro', fallback())).toBe(true);
+    expect(shouldFallBackToDashboard('/course/intro', new Response('', { status: 404 }))).toBe(false);
   });
 
   it('never falls back for sites-only prefixes', () => {

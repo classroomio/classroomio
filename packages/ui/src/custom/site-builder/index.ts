@@ -27,5 +27,11 @@ export {
   type SiteRenderInput
 } from './context';
 export { getSiteEditContext, setSiteEditContext, type SiteEditContext, type SiteNodeKind } from './edit-context';
+export {
+  SITE_COURSE_LABELS,
+  buildSiteCourseTemplateData,
+  type SiteCourseLabels,
+  type SiteCourseTemplateInput
+} from './course-template';
 export * from './types';
 export * from './fixtures';

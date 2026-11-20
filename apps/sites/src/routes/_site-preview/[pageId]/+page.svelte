@@ -104,6 +104,7 @@
   {document}
   {renderData}
   postsPath={data.view.postsPath}
+  course={data.view.course}
   pageId={data.view.page.id}
   pathname={page.url.pathname}
   embedSrc={(blockId) =>

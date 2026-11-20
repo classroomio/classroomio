@@ -15,6 +15,7 @@ import type {
   SaveDraftResult,
   SaveSitePageDraftRequest,
   SitePageDetail,
+  SitePreviewCoursePayload,
   SitePreviewPayload,
   UpdateSitePageSettingsBody,
   UpdateSitePageSettingsRequest
@@ -161,6 +162,26 @@ class SitePageApi extends BaseApiWithErrors {
       if (!response.ok) return null;
 
       const body = (await response.json()) as { success: boolean; data?: SitePreviewPayload };
+
+      return body.success ? (body.data ?? null) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * The public landing data of one published course, for the course template preview. A plain request because the public
+   * route is mounted outside the typed client.
+   */
+  async loadPreviewCourse(organizationId: string, slug: string): Promise<SitePreviewCoursePayload | null> {
+    const query = new URLSearchParams({ organizationId, slug });
+
+    try {
+      const response = await fetch(`${getRequestBaseUrl()}/org-site/site/course?${query}`);
+
+      if (!response.ok) return null;
+
+      const body = (await response.json()) as { success: boolean; data?: SitePreviewCoursePayload };
 
       return body.success ? (body.data ?? null) : null;
     } catch {

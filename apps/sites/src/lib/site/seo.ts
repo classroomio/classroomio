@@ -1,6 +1,7 @@
 import {
   buildSitePostPath,
   getSitePostPlainText,
+  type TPublicSiteCourse,
   type TPublicSitePagePayload,
   type TPublicSitePostPayload,
   type TSiteBlock,
@@ -19,6 +20,8 @@ export interface PageMeta {
   ogType?: 'website' | 'article';
   publishedTime?: string;
   modifiedTime?: string;
+  ogImageAlt?: string;
+  ogImageSize?: { width: number; height: number };
 }
 
 interface PostSeoInput {
@@ -36,7 +39,10 @@ interface SeoInput {
   orgName: string;
   origin: string;
   pathname: string;
+  course?: TPublicSiteCourse | null;
 }
+
+const COURSE_OG_IMAGE_SIZE = { width: 1200, height: 630 };
 
 export function absoluteUrl(origin: string, value: string | undefined): string | undefined {
   if (!value) return undefined;
@@ -66,10 +72,24 @@ export function siteName({ payload, orgName }: Pick<TOrganizationSeoInput, 'payl
  * fills what they leave empty. A page that is not found, learners-only or marked noindex is never indexable.
  */
 export function buildPageMeta(input: SeoInput): PageMeta {
-  const { payload, origin, pathname } = input;
+  const { payload, origin, pathname, course } = input;
   const { page } = payload;
   const name = siteName(input);
   const isHome = page.kind === 'HOME';
+
+  if (course) {
+    const courseImage = absoluteUrl(origin, course.bannerImage ?? undefined);
+
+    return {
+      title: course.title,
+      description: course.description || undefined,
+      canonical: origin + '/course/' + encodeURIComponent(course.slug),
+      noindex: false,
+      ogImage: courseImage,
+      ...(courseImage ? { ogImageAlt: course.title, ogImageSize: COURSE_OG_IMAGE_SIZE } : {})
+    };
+  }
+
   const fallbackTitle = isHome ? name : `${page.title} | ${name}`;
 
   return {
@@ -136,6 +156,38 @@ function breadcrumbNode(input: SeoInput) {
   };
 }
 
+function courseBreadcrumbNode(input: SeoInput, course: TPublicSiteCourse) {
+  const { origin } = input;
+  const items = [
+    { name: siteName(input), url: origin + '/' },
+    { name: 'Courses', url: origin + '/courses' },
+    { name: course.title, url: origin + '/course/' + encodeURIComponent(course.slug) }
+  ];
+
+  return {
+    '@type': 'BreadcrumbList',
+    itemListElement: items.map((item, index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      name: item.name,
+      item: item.url
+    }))
+  };
+}
+
+function courseNode(input: SeoInput, course: TPublicSiteCourse) {
+  const image = absoluteUrl(input.origin, course.bannerImage ?? undefined);
+
+  return {
+    '@type': 'Course',
+    name: course.title,
+    description: course.description,
+    provider: { '@type': 'Organization', name: input.orgName },
+    url: input.origin + '/course/' + encodeURIComponent(course.slug),
+    ...(image ? { image } : {})
+  };
+}
+
 function faqNode(blocks: TSiteBlock[]) {
   const questions = blocks
     .filter((block) => block.type === 'faq')
@@ -196,10 +248,12 @@ export function buildJsonLd(input: SeoInput): Record<string, unknown> | null {
   if (buildPageMeta(input).noindex) return null;
 
   const blocks = listDocumentBlocks(payload.page.document);
+  const { course } = input;
   const nodes = [
     organizationNode(input),
     { '@type': 'WebSite', '@id': origin + '/#website', url: origin + '/', name: siteName(input) },
-    ...(payload.page.kind === 'HOME' ? [] : [breadcrumbNode(input)]),
+    ...(course ? [courseBreadcrumbNode(input, course), courseNode(input, course)] : []),
+    ...(payload.page.kind === 'HOME' || course ? [] : [breadcrumbNode(input)]),
     faqNode(blocks),
     ...courseListNodes(blocks, payload.data, input)
   ].filter(Boolean);

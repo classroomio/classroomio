@@ -135,4 +135,22 @@ describe('mapSiteBlockData', () => {
     expect(result.stats?.stats).toEqual({ learners: 5 });
     expect(result.other).toBeUndefined();
   });
+
+  it('reads the dashboard catalogue query names so existing course links keep filtering', () => {
+    const document = documentWith([block('catalog', 'course-catalog')]);
+    const cards = [
+      card('1', { title: 'SQL basics', type: 'LIVE_CLASS', tags: [{ name: 'Data', slug: 'data' }] }),
+      card('2', { title: 'Design', type: 'SELF_PACED', tags: [{ name: 'Art', slug: 'art' }] }),
+      card('3', { title: 'Python', type: 'SELF_PACED', tags: [{ name: 'Data', slug: 'data' }] })
+    ];
+    const result = mapSiteBlockData(
+      document,
+      { catalog: { kind: 'courses', courses: cards } },
+      new URLSearchParams('search=python&types=SELF_PACED,COMPLIANCE&tags=data'),
+      '/courses'
+    );
+
+    expect(result.catalog?.courses?.map((course) => course.title)).toEqual(['Python']);
+    expect(result.catalog?.catalog?.query).toMatchObject({ search: 'python', type: 'SELF_PACED', tag: 'data' });
+  });
 });

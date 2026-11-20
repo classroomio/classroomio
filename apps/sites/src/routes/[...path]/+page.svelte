@@ -45,6 +45,7 @@
     document={data.view.page.document}
     renderData={data.view.renderData}
     postsPath={data.view.postsPath}
+    tracking={data.view.tracking}
     pageId={data.view.page.id}
     pathname={page.url.pathname}
     embedSrc={(blockId) =>

@@ -1,13 +1,25 @@
 import type { Cookies } from '@sveltejs/kit';
 import { ErrorCodes } from '@cio/utils/errors';
-import { hasPlatformSessionCookie } from '@cio/utils/functions';
+import {
+  SITE_CATALOG_SEGMENT,
+  SITE_COURSE_SEGMENT,
+  getSiteCoursePathKind,
+  hasPlatformSessionCookie
+} from '@cio/utils/functions';
 import {
   matchSitePostPath,
+  type TPublicSiteCoursePayload,
   type TPublicSitePagePayload,
   type TPublicSitePostPayload
 } from '@cio/utils/validation/site';
 
-import { fetchPublishedPage, fetchPublishedPost, isNoSiteFailure, type SiteOrganization } from './api';
+import {
+  fetchPublicCourse,
+  fetchPublishedPage,
+  fetchPublishedPost,
+  isNoSiteFailure,
+  type SiteOrganization
+} from './api';
 import { getRequestOrigin, resolveSiteOrganization } from './org-host';
 
 const SITE_PATH_PATTERN = /^[A-Za-z0-9\-._~/]*$/;
@@ -35,6 +47,7 @@ export type SiteRequest =
       status: 200 | 404;
       cacheable: boolean;
       origin: string;
+      course: TPublicSiteCoursePayload | null;
     };
 
 function platformCookieHeader(request: Request): string {
@@ -43,6 +56,14 @@ function platformCookieHeader(request: Request): string {
     .map((entry) => entry.trim())
     .filter((entry) => entry.split('=')[0]?.includes(PLATFORM_COOKIE_FRAGMENT))
     .join('; ');
+}
+
+function decodePathSegment(segment: string): string {
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return '';
+  }
 }
 
 function toApiPath(pathname: string): string {
@@ -60,6 +81,15 @@ export async function resolveSiteRequest(request: Request, url: URL, cookies: Co
   const org = await resolveSiteOrganization(request, url, cookies);
 
   if (!org) return { kind: 'fallback' };
+
+  const courseKind = getSiteCoursePathKind(url.pathname);
+
+  if (courseKind === 'course') return resolveCourseRequest(request, url, org);
+
+  const firstSegment = url.pathname.split('/').filter(Boolean)[0]?.toLowerCase();
+  const isPlatformCoursePath = firstSegment === SITE_CATALOG_SEGMENT || firstSegment === SITE_COURSE_SEGMENT;
+
+  if (isPlatformCoursePath && courseKind !== 'catalog') return { kind: 'fallback' };
 
   const apiPath = toApiPath(url.pathname);
   const forwardedFor = request.headers.get('x-forwarded-for');
@@ -118,12 +148,81 @@ export async function resolveSiteRequest(request: Request, url: URL, cookies: Co
 
   if (!payload.page) return { kind: 'fallback' };
 
+  if (courseKind === 'catalog' && payload.page.kind !== 'CATALOG') return { kind: 'fallback' };
+
   return {
     kind: 'page',
     org,
     payload: payload as SitePagePayload,
     status: payload.isNotFound ? 404 : 200,
     cacheable: !isPrivate && payload.page.access === 'public',
-    origin: getRequestOrigin(request, url)
+    origin: getRequestOrigin(request, url),
+    course: null
+  };
+}
+
+/**
+ * `/course/:slug`: the site's course template page filled with one published course. A host with no published site, or
+ * a site without a template page, falls back to the dashboard. An unknown course answers the site's not-found page, and a
+ * PUBLIC course sends the visitor to its first lesson, as the dashboard does.
+ */
+async function resolveCourseRequest(request: Request, url: URL, org: SiteOrganization): Promise<SiteRequest> {
+  const slug = decodePathSegment(url.pathname.split('/').filter(Boolean)[1] ?? '');
+  const forwardedFor = request.headers.get('x-forwarded-for');
+  const [templateResult, courseResult] = await Promise.all([
+    fetchPublishedPage(org.id, SITE_COURSE_SEGMENT, { forwardedFor }),
+    fetchPublicCourse(org.id, slug, { forwardedFor })
+  ]);
+
+  if (!templateResult.ok) {
+    if (!isNoSiteFailure(templateResult))
+      console.error('apps/sites: course template unavailable', templateResult.status, templateResult.message);
+
+    return { kind: 'fallback' };
+  }
+
+  const template = templateResult.data.page;
+
+  if (!template || template.kind !== 'COURSE_TEMPLATE') return { kind: 'fallback' };
+
+  if (!courseResult.ok) {
+    console.error('apps/sites: course unavailable', courseResult.status, courseResult.message);
+
+    return { kind: 'fallback' };
+  }
+
+  const course = courseResult.data.course;
+  const origin = getRequestOrigin(request, url);
+
+  if (!course) {
+    const notFound = await fetchPublishedPage(org.id, MISSING_PAGE_PATH, { forwardedFor });
+
+    if (!notFound.ok || !notFound.data.page) return { kind: 'fallback' };
+
+    return {
+      kind: 'page',
+      org,
+      payload: notFound.data as SitePagePayload,
+      status: 404,
+      cacheable: true,
+      origin,
+      course: null
+    };
+  }
+
+  if (course.publicFirstItemSlug) {
+    const location = `/course/${encodeURIComponent(course.slug)}/lesson/${encodeURIComponent(course.publicFirstItemSlug)}`;
+
+    return { kind: 'redirect', status: 302, location, cacheable: true };
+  }
+
+  return {
+    kind: 'page',
+    org,
+    payload: templateResult.data as SitePagePayload,
+    status: 200,
+    cacheable: template.access === 'public',
+    origin,
+    course: courseResult.data
   };
 }
