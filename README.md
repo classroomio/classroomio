@@ -139,10 +139,15 @@ The repository also contains shared packages under `packages/` (for example `pac
 
    Each app reads its **own** `.env`. In `apps/api`, `apps/jobs` and `apps/dashboard`, duplicate
    `.env.example` to `.env` and fill the values below (host ports). The secret values are
-   placeholders — **generate each one** with `openssl rand -hex 32` rather than copying
-   the example text. The two `PRIVATE_SERVER_KEY` values **must match** — they
-   authenticate the dashboard's server-to-server calls to the API, so generate it once
-   and paste the same value into both files.
+   placeholders — **generate each one** by running this and pasting the output:
+
+   ```bash
+   openssl rand -hex 32
+   ```
+
+   The two `PRIVATE_SERVER_KEY` values **must match** — they authenticate the dashboard's
+   server-to-server calls to the API, so generate it once and paste the same value into
+   both files.
 
    - `apps/api/.env`:
 
@@ -151,8 +156,8 @@ The repository also contains shared packages under `packages/` (for example `pac
      REDIS_URL="redis://localhost:6379"
      PUBLIC_SERVER_URL="http://localhost:3002"
      TRUSTED_ORIGINS="http://localhost:5173"        # the dashboard dev origin
-     BETTER_AUTH_SECRET="<generate-with-openssl-rand-hex-32>"
-     PRIVATE_SERVER_KEY="<generate-with-openssl-rand-hex-32>"   # generate once; use the SAME value in the dashboard
+     BETTER_AUTH_SECRET="paste output of: openssl rand -hex 32"
+     PRIVATE_SERVER_KEY="paste output of: openssl rand -hex 32"   # generate once; use the SAME value in the dashboard
      DASHBOARD_ORIGIN="http://localhost:5173"        # optional; used for invite/email links back to the dashboard
      ```
 
@@ -171,7 +176,7 @@ The repository also contains shared packages under `packages/` (for example `pac
      ```bash
      PUBLIC_SERVER_URL="http://localhost:3002"
      PRIVATE_SERVER_URL="http://localhost:3002"      # used by the SSR auth proxy — required, or login returns "API upstream not configured"
-     PRIVATE_SERVER_KEY="<generate-with-openssl-rand-hex-32>"   # must match the API (paste the value generated above)
+     PRIVATE_SERVER_KEY="paste the same value as in apps/api/.env"
      PUBLIC_IS_SELFHOSTED=false
      ```
 
@@ -182,11 +187,12 @@ The repository also contains shared packages under `packages/` (for example `pac
 6. Start local infrastructure for API (Postgres + Redis) and seed the DB:
 
    ```bash
-   docker compose -f docker-compose.yaml up -d postgres redis
+   docker compose --env-file apps/api/.env -f docker-compose.yaml up -d postgres redis
    cp packages/db/.env.example packages/db/.env   # one-time (Windows: Copy-Item)
    pnpm --filter @cio/db db:setup:seed
    ```
 
+   - `--env-file apps/api/.env` is required: the compose file refuses to start without `PRIVATE_SERVER_KEY` and `BETTER_AUTH_SECRET`, so complete step 5 first.
    - Connect with `DATABASE_URL=postgresql://postgres:postgres@localhost:5432/classroomio`
    - Connect with `REDIS_URL=redis://localhost:6379`
    - `db:setup:seed` creates the schema and seeds demo data once Postgres is up. The db scripts run with their own working directory, so they read `DATABASE_URL` from `packages/db/.env` (not `apps/api/.env`).
@@ -264,6 +270,21 @@ The repository also contains shared packages under `packages/` (for example `pac
     - Enter password: `123456`
 
     To learn more about how to login with a dummy account, [go here.](https://classroomio.com/docs/contributor-guides/demo-accounts)
+
+### Running the production build locally
+
+To run built output (`pnpm build`, then `pnpm start`) instead of the dev servers:
+
+- **API:** `cd apps/api && pnpm start`. It loads `apps/api/.env` itself, but only from the directory you start it in.
+- **Dashboard:** the built server (`node build/index.js`) does **not** read `apps/dashboard/.env`; only `pnpm dashboard:dev` does. Export the variables into the shell first:
+
+  ```bash
+  cd apps/dashboard
+  set -a && source .env && set +a
+  PORT=5173 pnpm start
+  ```
+
+  `PUBLIC_*` values are also baked in at build time, so rebuild the dashboard after changing them.
 
 ### Enabling the AI Course Assistant
 
