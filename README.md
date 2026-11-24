@@ -200,7 +200,7 @@ The repository also contains shared packages under `packages/` (for example `pac
 7. (Optional) Start the bundled S3-compatible storage (SeaweedFS) locally for media/documents:
 
    ```bash
-   docker compose -f docker-compose.yaml --profile storage up -d storage storage-init
+   docker compose --env-file apps/api/.env -f docker-compose.yaml --profile storage up -d storage storage-init
    ```
 
    - S3 endpoint: http://localhost:9000 (there is no web console; browse buckets with any S3 client such as `rclone` or the AWS CLI)
