@@ -67,6 +67,8 @@ export const ZPluginIcon = z
   .strict();
 export type TPluginIcon = z.infer<typeof ZPluginIcon>;
 
+export const PLUGIN_NAVIGATION_LOCATIONS = ['organization.navigation', 'course.navigation'] as const;
+
 export const STABLE_CONTRIBUTION_TARGETS = [
   'lms.banner',
   'course.sidebar',
@@ -76,7 +78,7 @@ export const STABLE_CONTRIBUTION_TARGETS = [
   'certificate.actions',
   'certificate.templates',
   'landing.templates',
-  'organization.navigation',
+  ...PLUGIN_NAVIGATION_LOCATIONS,
   'plugin.page',
   'exercise.question',
   'topbar.actions'
@@ -108,8 +110,15 @@ export const PLUGIN_SURFACE_CONTRACTS = {
   'certificate.actions': { version: 1, minHeight: 0, maxHeight: 0, mobile: true, resource: 'certificate' },
   'certificate.templates': { version: 1, minHeight: 320, maxHeight: 1600, mobile: true, resource: 'course' },
   'landing.templates': { version: 1, minHeight: 320, maxHeight: 1600, mobile: true, resource: 'organization' },
+  'course.navigation': { version: 1, minHeight: 0, maxHeight: 0, mobile: true, resource: 'course' },
   'organization.navigation': { version: 1, minHeight: 0, maxHeight: 0, mobile: true, resource: 'organization' },
-  'plugin.page': { version: 1, minHeight: 480, maxHeight: 4000, mobile: true, resource: 'organization' },
+  'plugin.page': {
+    version: 1,
+    minHeight: 480,
+    maxHeight: 4000,
+    mobile: true,
+    resource: ['organization', 'course']
+  },
   'exercise.question': { version: 1, minHeight: 60, maxHeight: 3000, mobile: true, resource: 'exercise' },
   'topbar.actions': {
     version: 1,
@@ -128,7 +137,7 @@ export const ZPluginNavigationContribution = z
   .object({
     id: z.string().trim().min(1).max(64),
     title: z.string().trim().min(1).max(100),
-    location: z.literal('organization.navigation'),
+    location: z.enum(PLUGIN_NAVIGATION_LOCATIONS),
     page: z.string().trim().min(1).max(64),
     icon: ZPluginIcon.optional(),
     ...contributionPresentation

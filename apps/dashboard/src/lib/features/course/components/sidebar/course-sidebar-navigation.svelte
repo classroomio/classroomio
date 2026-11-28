@@ -33,7 +33,8 @@
 
   import { NAV_IDS } from './constants';
   import { complianceApi, courseApi } from '$features/course/api';
-  import { PluginSlotRenderer } from '$features/plugins/components';
+  import { PluginIcon, PluginSlotRenderer, pluginsApi } from '$features/plugins';
+  import type { ResolvedContributionItem } from '$features/plugins/utils/types';
   import { t } from '$lib/utils/functions/translations';
   import { IS_AI_ENABLED } from '$lib/utils/constants/ai';
   import { currentOrg, isFreePlan, isStudentLimitReached, currentOrgPath } from '$lib/utils/store/org';
@@ -62,6 +63,8 @@
 
   let contentTreeCollapsed = $state(false);
   let trackedContentKey = $state('');
+  let loadedPluginNavigationKey = $state('');
+  let pluginNavigationContributions = $state<ResolvedContributionItem[]>([]);
 
   const contentData = $derived(getCourseContent(courseApi.course));
   const sidebar = useSidebar();
@@ -83,6 +86,23 @@
   const studentComplianceRecord = $derived(complianceApi.learnerHistory?.currentRecord ?? null);
   const showComplianceBanner = $derived(
     isStudent && courseApi.course?.type === 'COMPLIANCE' && (sidebar.open || sidebar.isMobile)
+  );
+  const courseOrganizationId = $derived(courseApi.course?.group?.organizationId ?? '');
+  const pluginNavigationItems = $derived(
+    pluginNavigationContributions
+      .filter((item) => item.target === 'course.navigation' && item.page)
+      .map((item) => {
+        const routeKey = item.pluginSlug ?? item.pluginId;
+        const url = `/courses/${id}/plugins/${routeKey}/${item.page}`;
+
+        return {
+          id: `${item.pluginId}:${item.contributionId}`,
+          title: item.title,
+          iconUrl: item.iconUrl ?? null,
+          url,
+          isActive: currentPath === url
+        };
+      })
   );
 
   const navItems = $derived(
@@ -235,6 +255,26 @@
     }
 
     void complianceApi.ensureLearnerHistory(courseApi.course.id, $profile.id);
+  });
+
+  $effect(() => {
+    const organizationId = $currentOrg.id;
+    if (!organizationId || !courseOrganizationId || organizationId !== courseOrganizationId) {
+      loadedPluginNavigationKey = '';
+      pluginNavigationContributions = [];
+      return;
+    }
+
+    const key = `${organizationId}:${id}`;
+    if (key === loadedPluginNavigationKey) return;
+
+    loadedPluginNavigationKey = key;
+    pluginNavigationContributions = [];
+    void pluginsApi.listOrgContributions(organizationId, 'course.navigation').then((items) => {
+      if (key === loadedPluginNavigationKey && $currentOrg.id === organizationId) {
+        pluginNavigationContributions = items;
+      }
+    });
   });
 
   function handleContentNavClick() {
@@ -462,6 +502,18 @@
           </Sidebar.MenuButton>
         </Sidebar.MenuItem>
       {/if}
+    {/each}
+    {#each pluginNavigationItems as item (item.id)}
+      <Sidebar.MenuItem>
+        <Sidebar.MenuButton tooltipContent={item.title} isActive={item.isActive}>
+          {#snippet child({ props })}
+            <a href={item.url} {...props} data-testid="course-plugin-nav-{item.id}">
+              <PluginIcon src={item.iconUrl} alt={item.title} />
+              <span>{item.title}</span>
+            </a>
+          {/snippet}
+        </Sidebar.MenuButton>
+      </Sidebar.MenuItem>
     {/each}
   </Sidebar.Menu>
 

@@ -45,11 +45,14 @@ export const ALLOWED_TARGETS = new Set([
   'certificate.actions',
   'certificate.templates',
   'landing.templates',
+  'course.navigation',
   'organization.navigation',
   'plugin.page',
   'exercise.question',
   'topbar.actions'
 ]);
+
+export const ALLOWED_NAVIGATION_LOCATIONS = new Set(['organization.navigation', 'course.navigation']);
 
 function isSafeRelativePath(p) {
   if (typeof p !== 'string' || !p.trim()) return false;
@@ -184,6 +187,9 @@ export function validateManifest(manifest) {
         errors.push('Each navigation item in contributes.navigation must have an id and page');
       } else if (!declaredPageIds.has(item.page)) {
         errors.push(`Navigation item "${item.id}" references undeclared page "${item.page}"`);
+      }
+      if (!ALLOWED_NAVIGATION_LOCATIONS.has(item.location)) {
+        errors.push(`Navigation item "${item.id}" uses unsupported location "${item.location}"`);
       }
     }
   }

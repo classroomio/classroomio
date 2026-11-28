@@ -648,10 +648,10 @@ export async function resolveOrgContributions(
         navigation?: Array<{
           id: string;
           title: string;
-          location: string;
+          location: 'organization.navigation' | 'course.navigation';
           page: string;
           icon?: { resource?: string };
-          visibility?: string;
+          visibility?: 'all' | 'admin' | 'tutor' | 'learner';
           order?: number;
           pageModes?: Array<'view' | 'edit'>;
         }>;
@@ -770,7 +770,7 @@ export async function resolveOrgContributions(
           grantedScopes,
           page: navigationItem.page,
           order: navigationItem.order ?? 0,
-          visibility: (navigationItem.visibility as 'all' | 'admin' | 'tutor' | 'learner') ?? 'all',
+          visibility: navigationItem.visibility ?? 'all',
           pageModes: navigationItem.pageModes ?? ['view']
         });
       }

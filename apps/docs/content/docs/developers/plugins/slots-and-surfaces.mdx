@@ -22,8 +22,10 @@ contribution ID.
 | `certificate.actions` | Host action | Certificate | Host rendered | Opens one declared HTTPS URL |
 | `certificate.templates` | Custom slot | Course | 320–1600px | Template picker with typed apply handoff |
 | `landing.templates` | Custom slot | Organization | 320–1600px | Editor picker with typed preview/select handoff |
+| `course.navigation` | Host navigation | Course | Host rendered | Opens a declared plugin page in the current course |
 | `organization.navigation` | Host navigation | Organization | Host rendered | Opens a declared plugin page |
-| `plugin.page` | Custom page | Organization | 480–4000px | Full organization content route |
+| `plugin.page` | Custom page | Organization or course | 480–4000px | Full organization or course content route |
+| `exercise.question` | Custom question | Exercise | 60–3000px | Question editor, learner, preview, review, and submission renderers |
 | `topbar.actions` | Custom slot | Course (optional) | Trigger 28–40px, Popover 220–600px | Topbar trigger frame with optional host-anchored popover |
 
 Every target is marked mobile-compatible by the version-1 contract. Plugin authors remain
@@ -92,7 +94,8 @@ The `lms.banner` surface has no resource object. `course.sidebar` and `course.ne
 
 ## Full plugin pages and navigation
 
-A page requires a `contributes.pages` record. Organization navigation can link to that page by ID.
+A page requires a `contributes.pages` record. Organization or course navigation can link to that
+page by ID.
 
 ```json
 {
@@ -115,17 +118,19 @@ A page requires a `contributes.pages` record. Organization navigation can link t
       {
         "id": "analytics-navigation",
         "title": "Analytics",
-        "location": "organization.navigation",
+        "location": "course.navigation",
         "page": "analytics",
-        "visibility": "admin"
+        "visibility": "all"
       }
     ]
   }
 }
 ```
 
-The organization route includes both plugin ID and page ID. Navigation should be the normal entry
-point; plugins should not construct the route from an assumed URL shape.
+Organization pages receive an organization resource. Course pages appear in the current course
+sidebar and receive that course as their resource. Both route shapes include the plugin ID and page
+ID. Navigation should be the normal entry point; plugins should not construct either route from an
+assumed URL shape.
 
 ## Certificate actions
 

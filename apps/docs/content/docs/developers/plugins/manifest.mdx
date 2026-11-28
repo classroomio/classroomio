@@ -180,8 +180,8 @@ A key-value dictionary mapping entrypoint names to relative file paths:
 }
 ```
 
-Each entrypoint key is a name referenced by `contributes.pages`, `contributes.slots`, or custom
-actions. Its value is either a relative asset path or an object with `resource` and
+Each entrypoint key is a name referenced by `contributes.pages`, `contributes.slots`, or
+`contributes.questionTypes`. Its value is either a relative asset path or an object with `resource` and
 `renderMode: "custom"`. Paths must resolve to a valid packaged file; never use absolute paths or
 `..` traversal segments.
 
@@ -233,7 +233,9 @@ Inline widgets embedded directly into specific dashboard surfaces:
 - `renderMode`: `"custom"` (renders the sandboxed iframe).
 
 ### `contributes.pages`
-Full-page standalone dashboards rendered at `/org/:slug/plugins/:pluginId`:
+Full-page standalone dashboards rendered from declared organization or course navigation. The host
+routes them at `/org/:slug/plugins/:pluginId/:pageId` or
+`/courses/:courseId/plugins/:pluginId/:pageId`:
 
 ```json
 "pages": [
@@ -261,7 +263,7 @@ Links registered in the sidebar or top navigation:
 ]
 ```
 
-- `location`: `organization.navigation`.
+- `location`: `organization.navigation` or `course.navigation`.
 - `page`: ID of the page declared in `contributes.pages`.
 - `visibility`: `"admin"`, `"tutor"`, `"learner"`, or `"all"`.
 - `order`: Integer ordering key. Ties are resolved by plugin ID and contribution ID.
@@ -288,9 +290,14 @@ Only host-rendered `certificate.actions` URL actions are supported in v1.
 `networkAccess.allowedDomains`. Arbitrary commands, dialogs, and custom action
 frames are not part of the hosted plugin contract.
 
-Every custom slot, page, or navigation item must reference a declared UI entrypoint.
-Every navigation item must reference a declared page. These checks prevent a manifest from
-advertising a contribution that cannot render.
+Every custom slot and page must reference a declared UI entrypoint. Every navigation item must
+reference a declared page. These checks prevent a manifest from advertising a contribution that
+cannot render.
+
+An organization navigation item opens its page with an organization resource. A course navigation
+item appears in each accessible course sidebar and opens the same declared page with the current
+course resource. Use separate navigation declarations when a page should be available in both
+contexts.
 
 ---
 

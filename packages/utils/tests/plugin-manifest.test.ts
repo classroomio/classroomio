@@ -242,6 +242,43 @@ describe('Plugin Manifest Schema (plugin.json v1)', () => {
     expect(ZPluginManifest.safeParse(invalid).success).toBe(false);
   });
 
+  it('allows course navigation contributions that reference a declared page', () => {
+    const manifest = {
+      ...validManifest,
+      runtime: {
+        ui: {
+          entrypoints: {
+            courseDashboard: 'dist/ui/course-dashboard.html'
+          }
+        }
+      },
+      contributes: {
+        pages: [
+          {
+            id: 'course-dashboard',
+            entrypoint: 'courseDashboard',
+            title: 'Course dashboard'
+          }
+        ],
+        navigation: [
+          {
+            id: 'course-dashboard-navigation',
+            title: 'Course dashboard',
+            location: 'course.navigation',
+            page: 'course-dashboard'
+          }
+        ]
+      }
+    };
+
+    const result = ZPluginManifest.safeParse(manifest);
+
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.contributes.navigation[0]?.location).toBe('course.navigation');
+    }
+  });
+
   it('rejects storesCustomerData without privacyPolicyUrl', () => {
     const invalid = {
       ...validManifest,

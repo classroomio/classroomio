@@ -350,6 +350,55 @@ describe('Plugin Installation Service', () => {
     ]);
   });
 
+  it('resolves a course navigation item and its declared page', async () => {
+    const courseNavigationManifest: TPluginManifest = {
+      ...announcementManifest,
+      contributes: {
+        ...announcementManifest.contributes,
+        navigation: announcementManifest.contributes.navigation.map((item) => ({
+          ...item,
+          location: 'course.navigation'
+        }))
+      }
+    };
+    const installedPlugin = {
+      id: 'installation-3',
+      pluginId: courseNavigationManifest.id,
+      status: 'active',
+      orgApprovalStatus: 'approved',
+      manifest: courseNavigationManifest,
+      versionRecord: {
+        version: courseNavigationManifest.version,
+        reviewStatus: 'approved',
+        artifactDigest: 'sha256-test-course-navigation'
+      }
+    };
+
+    dbMocks.listOrganizationInstallations.mockResolvedValueOnce([installedPlugin]);
+
+    await expect(resolveOrgContributions('organization-1', 'course.navigation')).resolves.toEqual([
+      expect.objectContaining({
+        installationId: 'installation-3',
+        contributionId: 'announcement-settings-navigation',
+        target: 'course.navigation',
+        page: 'announcement-settings'
+      })
+    ]);
+
+    dbMocks.listOrganizationInstallations.mockResolvedValueOnce([installedPlugin]);
+
+    await expect(resolveOrgContributions('organization-1', 'plugin.page')).resolves.toEqual([
+      expect.objectContaining({
+        installationId: 'installation-3',
+        contributionId: 'announcement-settings',
+        target: 'plugin.page',
+        artifactUrl: expect.stringContaining(
+          '/plugins/assets/com.classroomio.announcement-banner/1.0.0/sha256-test-course-navigation/settings.html'
+        )
+      })
+    ]);
+  });
+
   it('rejects installation of revoked plugins', async () => {
     dbMocks.getPluginById.mockResolvedValueOnce({ id: linkedinManifest.id, status: 'revoked' });
     dbMocks.getPluginVersion.mockResolvedValueOnce({

@@ -3,9 +3,14 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-import { PLUGIN_PERMISSION_SCOPES, STABLE_CONTRIBUTION_TARGETS } from '../../utils/src/validation/plugin/index';
+import {
+  PLUGIN_NAVIGATION_LOCATIONS,
+  PLUGIN_PERMISSION_SCOPES,
+  STABLE_CONTRIBUTION_TARGETS
+} from '../../utils/src/validation/plugin/index';
 import {
   ALLOWED_CAPABILITIES,
+  ALLOWED_NAVIGATION_LOCATIONS,
   ALLOWED_TARGETS,
   buildAllPlugins,
   createDeterministicTarGz,
@@ -340,6 +345,52 @@ describe('Plugin CLI (cio-plugin)', () => {
   it('maintains parity with canonical capabilities and targets from @cio/utils', () => {
     expect(Array.from(ALLOWED_CAPABILITIES).sort()).toEqual([...PLUGIN_PERMISSION_SCOPES].sort());
     expect(Array.from(ALLOWED_TARGETS).sort()).toEqual([...STABLE_CONTRIBUTION_TARGETS].sort());
+    expect(Array.from(ALLOWED_NAVIGATION_LOCATIONS).sort()).toEqual([...PLUGIN_NAVIGATION_LOCATIONS].sort());
+  });
+
+  it('accepts course navigation and rejects unsupported navigation locations', () => {
+    const courseNavigationManifest = {
+      ...validManifest,
+      runtime: {
+        ui: {
+          entrypoints: {
+            dashboard: 'dist/dashboard.html'
+          }
+        }
+      },
+      contributes: {
+        pages: [{ id: 'dashboard', entrypoint: 'dashboard', title: 'Dashboard' }],
+        navigation: [
+          {
+            id: 'dashboard-navigation',
+            title: 'Dashboard',
+            location: 'course.navigation',
+            page: 'dashboard'
+          }
+        ]
+      }
+    };
+
+    expect(ALLOWED_NAVIGATION_LOCATIONS.has('course.navigation')).toBe(true);
+    expect(validateManifest(courseNavigationManifest).valid).toBe(true);
+
+    const invalidLocationManifest = {
+      ...courseNavigationManifest,
+      contributes: {
+        ...courseNavigationManifest.contributes,
+        navigation: [
+          {
+            ...courseNavigationManifest.contributes.navigation[0],
+            location: 'course.header'
+          }
+        ]
+      }
+    };
+
+    expect(validateManifest(invalidLocationManifest)).toEqual({
+      valid: false,
+      errors: ['Navigation item "dashboard-navigation" uses unsupported location "course.header"']
+    });
   });
 
   it('validates popoverEntrypoint only on topbar.actions slots', () => {
