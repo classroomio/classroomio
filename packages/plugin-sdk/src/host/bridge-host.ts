@@ -28,6 +28,9 @@ import {
 export interface PluginBridgeHostHandlers {
   onToast?: (payload: BridgeToastPayload) => Promise<void>;
   onResize?: (payload: BridgeResizePayload) => Promise<void>;
+  onPopoverOpen?: () => Promise<void>;
+  onPopoverClose?: () => Promise<void>;
+  onPopoverToggle?: () => Promise<void>;
   onNavigate?: (payload: BridgeNavigationOpenPayload) => Promise<void>;
   onSetDirty?: (payload: BridgeSetDirtyPayload) => Promise<void>;
   onPreferenceGet?: (payload: { key: string; namespace?: string }) => Promise<unknown>;
@@ -158,6 +161,27 @@ export class PluginBridgeHost {
           if (this.options.handlers.onResize) {
             await this.options.handlers.onResize(payload);
           }
+          break;
+        }
+        case 'ui:popover:open': {
+          if (!this.options.handlers.onPopoverOpen) {
+            throw { code: 'NOT_SUPPORTED', message: 'Popover control is unavailable in this surface' };
+          }
+          await this.options.handlers.onPopoverOpen();
+          break;
+        }
+        case 'ui:popover:close': {
+          if (!this.options.handlers.onPopoverClose) {
+            throw { code: 'NOT_SUPPORTED', message: 'Popover control is unavailable in this surface' };
+          }
+          await this.options.handlers.onPopoverClose();
+          break;
+        }
+        case 'ui:popover:toggle': {
+          if (!this.options.handlers.onPopoverToggle) {
+            throw { code: 'NOT_SUPPORTED', message: 'Popover control is unavailable in this surface' };
+          }
+          await this.options.handlers.onPopoverToggle();
           break;
         }
         case 'navigation:open': {

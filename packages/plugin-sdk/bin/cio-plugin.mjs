@@ -41,7 +41,7 @@ export const ALLOWED_TARGETS = new Set([
   'organization.navigation',
   'plugin.page',
   'exercise.question',
-  'topbar.schedule'
+  'topbar.actions'
 ]);
 
 function isSafeRelativePath(p) {
@@ -196,8 +196,17 @@ export function validateManifest(manifest) {
             errors.push(`Landing template "${template.id}" must declare a safe packaged thumbnail`);
           }
         }
-      } else if (slot.entrypoint && !declaredEntrypoints[slot.entrypoint]) {
-        errors.push(`Slot "${slot.id}" references undeclared ui.entrypoint "${slot.entrypoint}"`);
+      } else {
+        if (slot.entrypoint && !declaredEntrypoints[slot.entrypoint]) {
+          errors.push(`Slot "${slot.id}" references undeclared ui.entrypoint "${slot.entrypoint}"`);
+        }
+        if (slot.popoverEntrypoint) {
+          if (slot.target !== 'topbar.actions') {
+            errors.push(`Slot "${slot.id}" declares popoverEntrypoint which is only supported by topbar.actions`);
+          } else if (!declaredEntrypoints[slot.popoverEntrypoint]) {
+            errors.push(`Slot "${slot.id}" references undeclared popover ui.entrypoint "${slot.popoverEntrypoint}"`);
+          }
+        }
       }
     }
   }

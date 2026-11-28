@@ -92,6 +92,7 @@ export interface BridgeToastPayload {
 
 export interface BridgeResizePayload {
   height: number;
+  width?: number;
 }
 
 export interface BridgeNavigationOpenPayload {
@@ -240,7 +241,15 @@ export function isValidBridgeRpcPayload(action: string, payload: unknown): boole
         (payload.variant === undefined || ['info', 'success', 'warning', 'error'].includes(String(payload.variant)))
       );
     case 'ui:resize':
-      return typeof payload.height === 'number' && Number.isFinite(payload.height);
+      return (
+        typeof payload.height === 'number' &&
+        Number.isFinite(payload.height) &&
+        (payload.width === undefined || (typeof payload.width === 'number' && Number.isFinite(payload.width)))
+      );
+    case 'ui:popover:open':
+    case 'ui:popover:close':
+    case 'ui:popover:toggle':
+      return isEmptyRecord(payload);
     case 'navigation:open':
       return typeof payload.href === 'string' && payload.href.length > 0;
     case 'ui:setDirty':

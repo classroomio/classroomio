@@ -269,8 +269,17 @@ export class ClassroomIOClient {
     toast: async (options: BridgeToastPayload): Promise<void> => {
       return this.rpc<void, BridgeToastPayload>('ui:toast', options);
     },
-    resize: async (height: number): Promise<void> => {
-      return this.rpc<void, BridgeResizePayload>('ui:resize', { height });
+    resize: async (height: number, width?: number): Promise<void> => {
+      return this.rpc<void, BridgeResizePayload>('ui:resize', width === undefined ? { height } : { height, width });
+    },
+    openPopover: async (): Promise<void> => {
+      return this.rpc<void, Record<string, never>>('ui:popover:open', {});
+    },
+    closePopover: async (): Promise<void> => {
+      return this.rpc<void, Record<string, never>>('ui:popover:close', {});
+    },
+    togglePopover: async (): Promise<void> => {
+      return this.rpc<void, Record<string, never>>('ui:popover:toggle', {});
     },
     setDirty: async (dirty: boolean): Promise<void> => {
       return this.rpc<void, BridgeSetDirtyPayload>('ui:setDirty', { dirty });

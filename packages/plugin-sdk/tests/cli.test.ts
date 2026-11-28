@@ -341,4 +341,54 @@ describe('Plugin CLI (cio-plugin)', () => {
     expect(Array.from(ALLOWED_CAPABILITIES).sort()).toEqual([...PLUGIN_PERMISSION_SCOPES].sort());
     expect(Array.from(ALLOWED_TARGETS).sort()).toEqual([...STABLE_CONTRIBUTION_TARGETS].sort());
   });
+
+  it('validates popoverEntrypoint only on topbar.actions slots', () => {
+    const validTopbar = validateManifest({
+      ...validManifest,
+      runtime: {
+        ui: {
+          entrypoints: {
+            trigger: 'dist/trigger.html',
+            popover: 'dist/popover.html'
+          }
+        }
+      },
+      contributes: {
+        slots: [
+          {
+            id: 'topbar-widget',
+            target: 'topbar.actions',
+            entrypoint: 'trigger',
+            popoverEntrypoint: 'popover',
+            title: 'Widget'
+          }
+        ]
+      }
+    });
+    expect(validTopbar.valid).toBe(true);
+
+    const invalidTarget = validateManifest({
+      ...validManifest,
+      runtime: {
+        ui: {
+          entrypoints: {
+            widget: 'dist/widget.html',
+            popover: 'dist/popover.html'
+          }
+        }
+      },
+      contributes: {
+        slots: [
+          {
+            id: 'bad-slot',
+            target: 'lesson.after',
+            entrypoint: 'widget',
+            popoverEntrypoint: 'popover',
+            title: 'Bad Slot'
+          }
+        ]
+      }
+    });
+    expect(invalidTarget.valid).toBe(false);
+  });
 });

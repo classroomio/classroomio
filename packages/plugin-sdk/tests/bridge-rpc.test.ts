@@ -338,4 +338,47 @@ describe('MessageChannel UI host bridge', () => {
     roClient.destroy();
     roHost.destroy();
   });
+
+  it('handles inline width resize and popover controls via UI bridge', async () => {
+    const channel = new MessageChannel();
+    const events: string[] = [];
+    const topbarContext: PluginContext = {
+      ...mockContext,
+      surface: { target: 'topbar.actions' }
+    };
+
+    const host = new PluginBridgeHost({
+      iframe: {} as HTMLIFrameElement,
+      targetOrigin: 'https://plugin.example.com',
+      context: topbarContext,
+      handlers: {
+        onResize: async ({ height, width }) => {
+          events.push(`resize:${height}x${width ?? 'auto'}`);
+        },
+        onPopoverOpen: async () => {
+          events.push('popover:open');
+        },
+        onPopoverClose: async () => {
+          events.push('popover:close');
+        },
+        onPopoverToggle: async () => {
+          events.push('popover:toggle');
+        }
+      }
+    });
+    const client = new ClassroomIOClient();
+
+    host.attachPort(channel.port1);
+    client.attachPort(channel.port2, topbarContext);
+
+    await client.ui.resize(32, 96);
+    await client.ui.openPopover();
+    await client.ui.togglePopover();
+    await client.ui.closePopover();
+
+    expect(events).toEqual(['resize:32x96', 'popover:open', 'popover:toggle', 'popover:close']);
+
+    client.destroy();
+    host.destroy();
+  });
 });
