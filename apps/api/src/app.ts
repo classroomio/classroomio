@@ -289,19 +289,22 @@ type AppSchema =
   | MountedRoutes<'/organization/sso', typeof organizationSsoRouter>
   | MountedRoutes<'/organization/token-auth', typeof organizationTokenAuthRouter>
   | MountedRoutes<'/sso', typeof ssoDiscoveryRouter>
-  | MountedRoutes<'/dash', typeof dashAnalyticsRouter>
+  | MountedRoutes<'/dash', typeof dashRouter>
+  | MountedRoutes<'/marketing', typeof marketingRouter>
+  | MountedRoutes<'/compliance', typeof orgComplianceRouter>
   | MountedRoutes<'/community', typeof communityRouter>
   | MountedRoutes<'/invite', typeof inviteRouter>
   | MountedRoutes<'/org-site/course', typeof publicCourseRouter>
   | MountedRoutes<'/org-site/og', typeof orgSiteOgRouter>
-  | MountedRoutes<'/public-api/v1', typeof v1Router>
   | MountedRoutes<'/cohort', typeof cohortRouter>
+  | MountedRoutes<'/analytics', typeof analyticsRouter>
   | MountedRoutes<'/unsplash', typeof unsplashRouter>
   | MountedRoutes<'/widgets', typeof publicWidgetsRouter>
   | MountedRoutes<'/report', typeof reportRouter>
   | MountedRoutes<'/internal', typeof internalRouter>
   | MountedRoutes<'/agent', typeof agentRouter>
-  | MountedRoutes<'/plugins', typeof pluginsRouter>;
+  | MountedRoutes<'/plugins', typeof pluginsRouter>
+  | MountedRoutes<'/oauth', typeof oauthRouter>;
 
 export const app: HonoBase<AuthSession, AppSchema> = baseApp
   .route('/onboarding', onboardingRouter)
