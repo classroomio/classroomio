@@ -13,7 +13,7 @@ export interface TarEntry {
 }
 
 export const MAX_PLUGIN_ARCHIVE_BYTES = 12 * 1024 * 1024;
-const MAX_PLUGIN_EXTRACTED_BYTES = 48 * 1024 * 1024;
+export const MAX_PLUGIN_EXTRACTED_BYTES = 48 * 1024 * 1024;
 const MAX_PLUGIN_ARCHIVE_ENTRIES = 1_000;
 
 export function parseTarGz(archiveBuffer: Buffer): TarEntry[] {
@@ -23,8 +23,13 @@ export function parseTarGz(archiveBuffer: Buffer): TarEntry[] {
 
   let tarBuffer: Buffer;
   try {
-    tarBuffer = zlib.gunzipSync(archiveBuffer);
-  } catch {
+    tarBuffer = zlib.gunzipSync(archiveBuffer, { maxOutputLength: MAX_PLUGIN_EXTRACTED_BYTES + 1 });
+  } catch (error) {
+    const errorCode = (error as NodeJS.ErrnoException | null)?.code;
+    if (errorCode === 'ERR_BUFFER_TOO_LARGE' || error instanceof RangeError) {
+      throw new AppError('Plugin archive exceeds the maximum extracted size', 'ARCHIVE_TOO_LARGE', 413);
+    }
+
     throw new AppError('Invalid gzip archive: failed to decompress', 'INVALID_ARCHIVE', 400);
   }
 

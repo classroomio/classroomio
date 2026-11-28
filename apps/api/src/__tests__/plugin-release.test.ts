@@ -3,6 +3,12 @@ import zlib from 'node:zlib';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const dbMocks = vi.hoisted(() => ({
+  PluginRevokedReleaseError: class PluginRevokedReleaseError extends Error {
+    constructor(public readonly pluginId = 'com.example.reading-timer') {
+      super(`Plugin ${pluginId} is revoked and cannot accept new releases`);
+      this.name = 'PluginRevokedReleaseError';
+    }
+  },
   PluginVersionDigestConflictError: class PluginVersionDigestConflictError extends Error {
     pluginId = 'com.example.reading-timer';
     version = '1.2.0';
@@ -20,6 +26,7 @@ vi.mock('@cio/core/utils/s3', () => storageMocks);
 
 import { internalPluginReleasesRouter } from '@api/routes/internal/plugin-releases';
 import { registerInternalReleases } from '@api/services/plugin/release';
+import { MAX_PLUGIN_EXTRACTED_BYTES, parseTarGz } from '@api/services/plugin/release-validation';
 
 const pluginReleaseWorkflowUrl = (runId = '123') => `https://github.com/classroomio/plugins/actions/runs/${runId}`;
 
@@ -395,6 +402,7 @@ describe('PR-First Plugin Releases', () => {
           plugin: expect.objectContaining({
             id: 'com.example.reading-timer',
             slug: 'reading-timer',
+            publisherId: null,
             status: 'published',
             distribution: 'public'
           }),
@@ -409,6 +417,133 @@ describe('PR-First Plugin Releases', () => {
           })
         })
       ]);
+    });
+
+    it('rejects releases for revoked plugins with 409', async () => {
+      dbMocks.registerPluginReleaseBatch.mockRejectedValue(
+        new dbMocks.PluginRevokedReleaseError('com.example.reading-timer')
+      );
+      const archive = createTestArchive([{ path: 'plugin.json', content: JSON.stringify(validManifest) }]);
+      storageMocks.getFromS3.mockResolvedValue({
+        success: true,
+        data: { Body: { transformToByteArray: async () => new Uint8Array(archive.buffer) } }
+      });
+
+      await expect(
+        registerInternalReleases({
+          sourceCommit: 'a'.repeat(40),
+          workflowRunUrl: pluginReleaseWorkflowUrl(),
+          releases: [
+            {
+              pluginId: 'com.example.reading-timer',
+              version: '1.2.0',
+              artifactDigest: archive.digest,
+              kind: 'community'
+            }
+          ]
+        })
+      ).rejects.toMatchObject({
+        code: 'PLUGIN_REVOKED',
+        statusCode: 409
+      });
+    });
+
+    it('assigns classroomio publisherId for first-party releases', async () => {
+      const firstPartyManifest = {
+        ...validManifest,
+        id: 'com.classroomio.sample',
+        publisher: 'classroomio'
+      };
+      delete (firstPartyManifest as { slug?: string }).slug;
+
+      const archive = createTestArchive([{ path: 'plugin.json', content: JSON.stringify(firstPartyManifest) }]);
+      storageMocks.getFromS3.mockResolvedValue({
+        success: true,
+        data: { Body: { transformToByteArray: async () => new Uint8Array(archive.buffer) } }
+      });
+
+      await registerInternalReleases({
+        sourceCommit: 'a'.repeat(40),
+        workflowRunUrl: pluginReleaseWorkflowUrl(),
+        releases: [
+          {
+            pluginId: 'com.classroomio.sample',
+            version: '1.2.0',
+            artifactDigest: archive.digest,
+            kind: 'first-party'
+          }
+        ]
+      });
+
+      expect(dbMocks.registerPluginReleaseBatch).toHaveBeenCalledWith([
+        expect.objectContaining({
+          plugin: expect.objectContaining({
+            id: 'com.classroomio.sample',
+            slug: 'sample',
+            publisherId: 'classroomio'
+          })
+        })
+      ]);
+    });
+
+    it('assigns collision-resistant fallback slugs when community plugins omit manifest.slug', async () => {
+      const manifestA = { ...validManifest, id: 'com.acme.quiz' };
+      const manifestB = { ...validManifest, id: 'io.beta.quiz' };
+      delete (manifestA as { slug?: string }).slug;
+      delete (manifestB as { slug?: string }).slug;
+
+      const archiveA = createTestArchive([{ path: 'plugin.json', content: JSON.stringify(manifestA) }]);
+      const archiveB = createTestArchive([{ path: 'plugin.json', content: JSON.stringify(manifestB) }]);
+
+      storageMocks.getFromS3
+        .mockResolvedValueOnce({
+          success: true,
+          data: { Body: { transformToByteArray: async () => new Uint8Array(archiveA.buffer) } }
+        })
+        .mockResolvedValueOnce({
+          success: true,
+          data: { Body: { transformToByteArray: async () => new Uint8Array(archiveB.buffer) } }
+        });
+
+      await registerInternalReleases({
+        sourceCommit: 'a'.repeat(40),
+        workflowRunUrl: pluginReleaseWorkflowUrl(),
+        releases: [
+          {
+            pluginId: 'com.acme.quiz',
+            version: '1.2.0',
+            artifactDigest: archiveA.digest,
+            kind: 'community'
+          },
+          {
+            pluginId: 'io.beta.quiz',
+            version: '1.2.0',
+            artifactDigest: archiveB.digest,
+            kind: 'community'
+          }
+        ]
+      });
+
+      const passedRegistrations = dbMocks.registerPluginReleaseBatch.mock.calls[0][0] as Array<{
+        plugin: { slug: string };
+      }>;
+      const slugA = passedRegistrations[0].plugin.slug;
+      const slugB = passedRegistrations[1].plugin.slug;
+      expect(slugA).not.toBe(slugB);
+      expect(slugA).toMatch(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+      expect(slugB).toMatch(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+    });
+
+    it('rejects gzip bombs exceeding MAX_PLUGIN_EXTRACTED_BYTES with 413', () => {
+      const oversizedPayload = Buffer.alloc(MAX_PLUGIN_EXTRACTED_BYTES + 1024);
+      const compressedBomb = zlib.gzipSync(oversizedPayload);
+
+      expect(() => parseTarGz(compressedBomb)).toThrowError(
+        expect.objectContaining({
+          code: 'ARCHIVE_TOO_LARGE',
+          statusCode: 413
+        })
+      );
     });
   });
 });

@@ -7,6 +7,7 @@ import type {
 import { db } from '@cio/db/drizzle';
 import {
   getVideoRecordingMaxDurationSeconds,
+  isQuestionAutoGradable,
   scoreSubmissionAnswers,
   type ScoreSubmissionResult,
   validateTextareaAnswer
@@ -123,10 +124,26 @@ export function resolveSubmissionGradingState(submission: Partial<TSubmission>):
   return LEGACY_STATUS_TO_GRADING_STATE[legacyStatusId] ?? 'queued';
 }
 
-function resolveOverallStatusFromTypenames(typenames: string[]): SubmissionOverallStatus {
-  const manualFlags = typenames.map((typename) => {
-    const metadata = getQuestionTypeByTypename(typename);
+function resolveOverallStatusFromQuestions(
+  questions: Array<{
+    questionTypeId?: number | null;
+    questionType?: { typename?: string | null } | null;
+    settings?: unknown;
+  }>
+): SubmissionOverallStatus {
+  const manualFlags = questions.map((question) => {
+    if (typeof question.questionTypeId === 'number') {
+      const settings =
+        question.settings && typeof question.settings === 'object' && !Array.isArray(question.settings)
+          ? (question.settings as Record<string, unknown>)
+          : undefined;
+      return !isQuestionAutoGradable({ questionTypeId: question.questionTypeId, settings });
+    }
+
+    const typename = question.questionType?.typename ?? '';
+    const metadata = typename ? getQuestionTypeByTypename(typename) : null;
     if (!metadata) return true;
+
     return requiresManualGrading(metadata.key);
   });
 
@@ -826,11 +843,7 @@ export async function createSubmissionService(
     const alreadySubmitted = await hasSubmission(exerciseId, submittedBy);
     const wasCompleteBefore = await wasExerciseCompleteForMember(exerciseId, submittedBy);
 
-    const overallStatus = resolveOverallStatusFromTypenames(
-      exerciseWithRelations.questions
-        .map((question) => question.questionType?.typename ?? '')
-        .filter((typename) => typename.length > 0)
-    );
+    const overallStatus = resolveOverallStatusFromQuestions(exerciseWithRelations.questions);
     const gradingState: SubmissionGradingState =
       overallStatus === 'manual_required' || overallStatus === 'hybrid' ? 'awaiting_manual' : 'queued';
 

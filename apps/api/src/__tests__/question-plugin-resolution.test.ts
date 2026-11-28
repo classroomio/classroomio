@@ -192,6 +192,43 @@ describe('resolveQuestionPluginContext', () => {
     expect(result.reason).toContain('digest');
   });
 
+  it('resolves disabled state when organization approval is pending or rejected', async () => {
+    vi.mocked(pluginQueries.getQuestionPluginResolutionData).mockResolvedValueOnce({
+      plugin: validPlugin,
+      installation: { ...validInstallation, orgApprovalStatus: 'pending' },
+      installedVersion: validVersion,
+      pinnedVersion: validVersion
+    });
+
+    const result = await resolveQuestionPluginContext({
+      organizationId: 'org-1',
+      envelope
+    });
+
+    expect(result.state).toBe('disabled');
+    expect(result.canTake).toBe(false);
+    expect(result.canEdit).toBe(false);
+    expect(result.reason).toContain('approved');
+  });
+
+  it('resolves unavailable state when pinned version review status is not approved', async () => {
+    vi.mocked(pluginQueries.getQuestionPluginResolutionData).mockResolvedValueOnce({
+      plugin: validPlugin,
+      installation: validInstallation,
+      installedVersion: validVersion,
+      pinnedVersion: { ...validVersion, reviewStatus: 'pending' }
+    });
+
+    const result = await resolveQuestionPluginContext({
+      organizationId: 'org-1',
+      envelope
+    });
+
+    expect(result.state).toBe('unavailable');
+    expect(result.canTake).toBe(false);
+    expect(result.reason).toContain('not approved');
+  });
+
   it('resolves unavailable state when contribution is missing from manifest', async () => {
     vi.mocked(pluginQueries.getQuestionPluginResolutionData).mockResolvedValueOnce({
       plugin: validPlugin,

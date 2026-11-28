@@ -7,6 +7,7 @@ import { supportsPartialCredit } from './question-type-capabilities';
 import { getStarRatingMaxFromSettings, isValidStarRatingValue } from './star-rating-settings';
 import { resolveTrueFalseCorrectValue } from './true-false-answer-key';
 import type { PluginQuestionSettingsEnvelope } from './plugin-question-types';
+import { isSafeRegexPattern } from './safe-regex';
 
 export type DbQuestionForScoring = {
   id: number;
@@ -331,6 +332,10 @@ function scorePluginCustom(
       }
     }
     if (typeof gradingConfig.matchPattern === 'string' && typeof answer.value === 'string') {
+      if (!isSafeRegexPattern(gradingConfig.matchPattern)) {
+        return 0;
+      }
+
       try {
         const regex = new RegExp(gradingConfig.matchPattern);
         if (regex.test(answer.value)) {
@@ -404,6 +409,21 @@ export type ScoreSubmissionResult = {
   total: number;
 };
 
+export function isQuestionAutoGradable(question: Pick<DbQuestionForScoring, 'questionTypeId' | 'settings'>): boolean {
+  const meta = getQuestionTypeById(question.questionTypeId);
+  if (!meta) return false;
+
+  if (meta.autoGradable) return true;
+
+  if (meta.key === QUESTION_TYPE_KEY.PLUGIN_CUSTOM) {
+    const pluginSettings = question.settings?.pluginQuestion as PluginQuestionSettingsEnvelope | undefined;
+
+    return pluginSettings?.gradingConfig?.strategy === 'declarative-match';
+  }
+
+  return false;
+}
+
 /**
  * Computes per-question scores and total for auto-graded exercises.
  * Missing answers score 0.
@@ -417,8 +437,7 @@ export function scoreSubmissionAnswers(
 
   for (const q of questions) {
     const model = dbQuestionToExerciseQuestionModel(q);
-    const meta = getQuestionTypeById(q.questionTypeId);
-    if (!meta?.autoGradable) {
+    if (!isQuestionAutoGradable(q)) {
       scores.push({ questionId: q.id, points: 0 });
       continue;
     }

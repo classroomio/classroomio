@@ -4,9 +4,13 @@ import {
   extractAnswerDisplayValues,
   fromApiPayload,
   isPluginQuestionSettings,
+  isQuestionAutoGradable,
+  isSafeRegexPattern,
+  QUESTION_TYPE_IDS,
   QUESTION_TYPE_KEY,
   sanitizePluginQuestionForLearner,
   scoreAnswerForQuestion,
+  scoreSubmissionAnswers,
   toApiPayload,
   type ExerciseQuestionModel,
   type PluginCustomAnswerData,
@@ -205,6 +209,74 @@ describe('plugin question type', () => {
       };
 
       expect(scoreAnswerForQuestion(manualQuestion, sampleAnswer)).toBe(0);
+    });
+
+    it('rejects ReDoS-prone matchPattern in declarative-match scoring', () => {
+      expect(isSafeRegexPattern('(a+)+')).toBe(false);
+      expect(isSafeRegexPattern('^(?=a)a$')).toBe(false);
+      expect(isSafeRegexPattern('^hello\\s+world!*$')).toBe(true);
+
+      const unsafeRegexQuestion: ExerciseQuestionModel = {
+        id: 5,
+        title: 'Unsafe regex problem',
+        questionType: QUESTION_TYPE_KEY.PLUGIN_CUSTOM,
+        points: 5,
+        settings: {
+          pluginQuestion: {
+            ...validEnvelope,
+            gradingConfig: {
+              strategy: 'declarative-match',
+              matchPattern: '^(a+)+$'
+            }
+          }
+        }
+      };
+
+      expect(
+        scoreAnswerForQuestion(unsafeRegexQuestion, {
+          type: 'PLUGIN_CUSTOM',
+          pluginId: 'p',
+          contributionId: 'c',
+          configVersion: 1,
+          value: 'aaaa'
+        })
+      ).toBe(0);
+    });
+
+    it('scores declarative-match PLUGIN_CUSTOM in scoreSubmissionAnswers while keeping manual ungraded', () => {
+      const declarativeDbQuestion = {
+        id: 10,
+        title: 'Declarative question',
+        questionTypeId: QUESTION_TYPE_IDS.PLUGIN_CUSTOM,
+        points: 10,
+        settings: { pluginQuestion: validEnvelope },
+        options: []
+      };
+      const manualDbQuestion = {
+        id: 11,
+        title: 'Manual question',
+        questionTypeId: QUESTION_TYPE_IDS.PLUGIN_CUSTOM,
+        points: 10,
+        settings: { pluginQuestion: { ...validEnvelope, gradingConfig: { strategy: 'manual' } } },
+        options: []
+      };
+
+      expect(isQuestionAutoGradable(declarativeDbQuestion)).toBe(true);
+      expect(isQuestionAutoGradable(manualDbQuestion)).toBe(false);
+
+      const result = scoreSubmissionAnswers(
+        [declarativeDbQuestion, manualDbQuestion],
+        new Map([
+          [10, sampleAnswer],
+          [11, sampleAnswer]
+        ])
+      );
+
+      expect(result.scores).toEqual([
+        { questionId: 10, points: 10 },
+        { questionId: 11, points: 0 }
+      ]);
+      expect(result.total).toBe(10);
     });
   });
 });

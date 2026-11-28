@@ -27,6 +27,13 @@ export class PluginVersionDigestConflictError extends Error {
   }
 }
 
+export class PluginRevokedReleaseError extends Error {
+  constructor(public readonly pluginId: string) {
+    super(`Plugin ${pluginId} is revoked and cannot accept new releases`);
+    this.name = 'PluginRevokedReleaseError';
+  }
+}
+
 export async function getPluginById(pluginId: string): Promise<TPlugin | null> {
   const [row] = await db.select().from(schema.plugin).where(eq(schema.plugin.id, pluginId)).limit(1);
 
@@ -60,6 +67,11 @@ export async function listPlugins(options: { status?: TPluginStatus } = {}): Pro
 }
 
 export async function upsertPlugin(data: TNewPlugin): Promise<TPlugin> {
+  const existing = await getPluginById(data.id);
+  if (existing?.status === 'revoked') {
+    throw new PluginRevokedReleaseError(data.id);
+  }
+
   const [row] = await db
     .insert(schema.plugin)
     .values(data)
@@ -70,6 +82,7 @@ export async function upsertPlugin(data: TNewPlugin): Promise<TPlugin> {
         name: data.name,
         description: data.description,
         publisher: data.publisher,
+        publisherId: data.publisherId ?? existing?.publisherId ?? null,
         status: data.status,
         distribution: data.distribution,
         updatedAt: new Date().toISOString()
@@ -115,9 +128,35 @@ export async function registerPluginReleaseBatch(
 ): Promise<PluginReleaseRegistrationResult[]> {
   return db.transaction(async (transaction) => {
     const results: PluginReleaseRegistrationResult[] = [];
+    const needsClassroomIoPublisher = registrations.some(
+      (registration) => registration.plugin.publisherId === 'classroomio'
+    );
+    if (needsClassroomIoPublisher) {
+      await transaction
+        .insert(schema.pluginPublisher)
+        .values({
+          id: 'classroomio',
+          name: 'ClassroomIO',
+          publisherClass: 'first-party',
+          verified: true,
+          domain: 'classroomio.com',
+          status: 'active'
+        })
+        .onConflictDoNothing({ target: schema.pluginPublisher.id });
+    }
 
     for (const registration of registrations) {
       const pluginData = registration.plugin;
+      const [existingPlugin] = await transaction
+        .select({ status: schema.plugin.status, publisherId: schema.plugin.publisherId })
+        .from(schema.plugin)
+        .where(eq(schema.plugin.id, pluginData.id))
+        .limit(1);
+
+      if (existingPlugin?.status === 'revoked') {
+        throw new PluginRevokedReleaseError(pluginData.id);
+      }
+
       await transaction
         .insert(schema.plugin)
         .values(pluginData)
@@ -128,6 +167,7 @@ export async function registerPluginReleaseBatch(
             name: pluginData.name,
             description: pluginData.description,
             publisher: pluginData.publisher,
+            publisherId: pluginData.publisherId ?? existingPlugin?.publisherId ?? null,
             status: pluginData.status,
             distribution: pluginData.distribution,
             updatedAt: new Date().toISOString()

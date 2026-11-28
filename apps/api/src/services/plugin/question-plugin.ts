@@ -103,7 +103,22 @@ export async function resolveQuestionPluginContext(params: {
     };
   }
 
-  if (!data.pinnedVersion || data.pinnedVersion.reviewStatus === 'rejected') {
+  if (data.installation.orgApprovalStatus !== 'approved') {
+    return {
+      state: 'disabled',
+      lifecycleState: 'disabled',
+      canTake: false,
+      canReview: true,
+      canEdit: false,
+      upgradeAvailable,
+      pinnedVersion,
+      installedVersion,
+      contribution: null,
+      reason: 'Plugin installation is not approved for this organization'
+    };
+  }
+
+  if (!data.pinnedVersion || data.pinnedVersion.reviewStatus !== 'approved') {
     return {
       state: 'unavailable',
       lifecycleState: 'unavailable',
@@ -114,7 +129,7 @@ export async function resolveQuestionPluginContext(params: {
       pinnedVersion,
       installedVersion,
       contribution: null,
-      reason: 'Pinned plugin version is unavailable or rejected'
+      reason: 'Pinned plugin version is unavailable or not approved'
     };
   }
 

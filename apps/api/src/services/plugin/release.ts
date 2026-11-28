@@ -3,11 +3,16 @@ import path from 'node:path';
 import { AppError } from '@api/utils/errors';
 import { getFromS3 } from '@cio/core/utils/s3';
 import {
+  PluginRevokedReleaseError,
   PluginVersionDigestConflictError,
   registerPluginReleaseBatch,
   type PluginReleaseRegistration
 } from '@cio/db/queries/plugin';
-import type { TInternalPluginReleaseRequest, TPluginReleaseCandidate } from '@cio/utils/validation/plugin';
+import {
+  getPluginSubdomainLabel,
+  type TInternalPluginReleaseRequest,
+  type TPluginReleaseCandidate
+} from '@cio/utils/validation/plugin';
 import {
   extractEntriesToDirectory,
   MAX_PLUGIN_ARCHIVE_BYTES,
@@ -104,6 +109,20 @@ function getLocalExtractionDirectory(candidate: TPluginReleaseCandidate): string
   return path.join(artifactsRoot, candidate.pluginId, candidate.version, candidate.artifactDigest);
 }
 
+function resolveReleaseSlug(
+  manifestId: string,
+  manifestSlug: string | undefined,
+  kind: TPluginReleaseCandidate['kind']
+): string {
+  if (manifestSlug) return manifestSlug;
+
+  if (kind === 'first-party') {
+    return manifestId.split('.').pop()!;
+  }
+
+  return getPluginSubdomainLabel(manifestId);
+}
+
 export async function registerInternalReleases(
   request: TInternalPluginReleaseRequest
 ): Promise<{ registered: RegisteredReleaseResult[] }> {
@@ -144,7 +163,7 @@ export async function registerInternalReleases(
       );
     }
 
-    const slug = manifest.slug ?? manifest.id.split('.').pop()!;
+    const slug = resolveReleaseSlug(manifest.id, manifest.slug, candidate.kind);
     const archiveKey = getArchiveKey(candidate);
     registrations.push({
       plugin: {
@@ -153,6 +172,7 @@ export async function registerInternalReleases(
         name: manifest.name,
         description: manifest.description ?? null,
         publisher: manifest.publisher,
+        publisherId: candidate.kind === 'first-party' ? 'classroomio' : null,
         status: 'published',
         distribution: 'public'
       },
@@ -187,6 +207,10 @@ export async function registerInternalReleases(
 
     return { registered };
   } catch (error) {
+    if (error instanceof PluginRevokedReleaseError) {
+      throw new AppError(`Plugin ${error.pluginId} is revoked and cannot accept new releases`, 'PLUGIN_REVOKED', 409);
+    }
+
     if (error instanceof PluginVersionDigestConflictError) {
       throw new AppError(
         `Version ${error.version} of plugin ${error.pluginId} already exists with a different digest (${error.existingDigest})`,

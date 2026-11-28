@@ -21,4 +21,5 @@ export * from './video-recording-settings';
 export * from './true-false-answer-key';
 export * from './thumbs-question';
 export * from './plugin-question-types';
+export * from './safe-regex';
 export * from './agent-question-type-guide';

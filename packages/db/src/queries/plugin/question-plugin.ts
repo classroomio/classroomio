@@ -26,7 +26,9 @@ export async function getQuestionPluginResolutionData(params: {
       .where(
         and(
           eq(schema.pluginInstallation.id, params.installationId),
-          eq(schema.pluginInstallation.organizationId, params.organizationId)
+          eq(schema.pluginInstallation.organizationId, params.organizationId),
+          eq(schema.pluginInstallation.pluginId, params.pluginId),
+          eq(schema.pluginInstallation.ownerType, 'organization')
         )
       )
       .limit(1);

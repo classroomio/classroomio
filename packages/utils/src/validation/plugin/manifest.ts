@@ -1,4 +1,5 @@
 import * as z from 'zod';
+import { isSafeRegexPattern } from '@cio/question-types';
 import { ZPluginPermissionScope } from './scopes';
 
 const SEMVER_REGEX =
@@ -399,14 +400,7 @@ export const ZPluginJsonSchema: z.ZodType<TPluginJsonSchema> = z.lazy(() =>
       pattern: z
         .string()
         .max(256)
-        .refine((pattern) => {
-          try {
-            new RegExp(pattern);
-            return true;
-          } catch {
-            return false;
-          }
-        })
+        .refine(isSafeRegexPattern, { message: 'Regex pattern is invalid or potentially unsafe (ReDoS)' })
         .optional(),
       minimum: z.number().finite().optional(),
       maximum: z.number().finite().optional()
@@ -475,7 +469,11 @@ function getJsonSchemaValidationError(value: unknown, schema: TPluginJsonSchema,
   if (typeof value === 'string') {
     if (schema.minLength !== undefined && value.length < schema.minLength) return `${path} is too short`;
     if (schema.maxLength !== undefined && value.length > schema.maxLength) return `${path} is too long`;
-    if (schema.pattern && !new RegExp(schema.pattern).test(value)) return `${path} has an invalid format`;
+    if (schema.pattern) {
+      if (!isSafeRegexPattern(schema.pattern)) return `${path} has an unsafe regex pattern`;
+
+      if (!new RegExp(schema.pattern).test(value)) return `${path} has an invalid format`;
+    }
   }
 
   if (typeof value === 'number') {

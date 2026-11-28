@@ -665,4 +665,21 @@ describe('Plugin Manifest Schema (plugin.json v1)', () => {
     const result = ZPluginManifest.safeParse(undeclaredManifest);
     expect(result.success).toBe(false);
   });
+
+  it('rejects ReDoS-prone regex patterns in settings or storage JSON schemas', () => {
+    const redosManifest = {
+      ...validManifest,
+      settings: {
+        schema: {
+          type: 'object',
+          properties: {
+            filter: { type: 'string', pattern: '^(a+)+$' }
+          }
+        }
+      }
+    };
+
+    const result = ZPluginManifest.safeParse(redosManifest);
+    expect(result.success).toBe(false);
+  });
 });
