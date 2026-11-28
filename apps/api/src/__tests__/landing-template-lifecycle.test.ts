@@ -279,7 +279,7 @@ describe('Landing Template Lifecycle & Activation', () => {
         }
       } as unknown as TPluginManifest;
 
-      pluginDbMocks.getPluginVersionById.mockResolvedValueOnce({
+      pluginDbMocks.getPluginVersionById.mockResolvedValue({
         id: versionId,
         pluginId: sampleLandingTemplatesManifest.id,
         version: '1.0.0',
@@ -457,7 +457,7 @@ describe('Landing Template Lifecycle & Activation', () => {
         }
       });
 
-      pluginDbMocks.getPluginVersionById.mockResolvedValueOnce({
+      pluginDbMocks.getPluginVersionById.mockResolvedValue({
         id: 'version-2',
         pluginId: sampleLandingTemplatesManifest.id,
         version: '2.0.0',

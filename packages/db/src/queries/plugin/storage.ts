@@ -1,6 +1,6 @@
 import * as schema from '@db/schema';
 import type { TNewPluginStorage, TPluginStorage, TPluginStorageScopeType } from '@db/types';
-import { and, eq, gt, isNull, lte, not, or, sql } from 'drizzle-orm';
+import { and, asc, eq, gt, isNull, lte, not, or, sql } from 'drizzle-orm';
 import { db } from '@db/drizzle';
 
 export async function getPluginStorageItem(
@@ -124,6 +124,29 @@ export async function deletePluginStorageItem(
   return result.length > 0;
 }
 
+function encodeStorageCursor(key: string, scopeId?: string): string {
+  if (scopeId === undefined) return key;
+
+  return Buffer.from(`${key}\0${scopeId}`, 'utf8').toString('base64url');
+}
+
+function decodeStorageCursor(cursor: string, allUsers: boolean): { key: string; scopeId: string | null } {
+  if (!allUsers) return { key: cursor, scopeId: null };
+
+  try {
+    const decoded = Buffer.from(cursor, 'base64url').toString('utf8');
+    const separatorIdx = decoded.indexOf('\0');
+    if (separatorIdx !== -1) {
+      return {
+        key: decoded.slice(0, separatorIdx),
+        scopeId: decoded.slice(separatorIdx + 1)
+      };
+    }
+  } catch {}
+
+  return { key: cursor, scopeId: null };
+}
+
 export async function listPluginStorageByNamespace(
   installationId: string,
   scopeType: TPluginStorageScopeType,
@@ -132,13 +155,14 @@ export async function listPluginStorageByNamespace(
   resourceType = '',
   options: { cursor?: string; limit?: number; allUsers?: boolean; key?: string } = {}
 ): Promise<{ items: TPluginStorage[]; nextCursor: string | null }> {
+  const isAllUsersQuery = Boolean(options.allUsers && scopeType === 'user');
   const conditions = [
     eq(schema.pluginStorage.installationId, installationId),
     eq(schema.pluginStorage.scopeType, scopeType),
     eq(schema.pluginStorage.namespace, namespace)
   ];
 
-  if (!options.allUsers || scopeType !== 'user') {
+  if (!isAllUsersQuery) {
     conditions.push(eq(schema.pluginStorage.scopeId, scopeId));
   }
 
@@ -148,22 +172,40 @@ export async function listPluginStorageByNamespace(
 
   conditions.push(eq(schema.pluginStorage.resourceType, resourceType));
 
-  if (options.cursor) conditions.push(gt(schema.pluginStorage.key, options.cursor));
+  if (options.cursor) {
+    const parsed = decodeStorageCursor(options.cursor, isAllUsersQuery);
+    if (parsed.scopeId !== null && isAllUsersQuery) {
+      conditions.push(
+        or(
+          gt(schema.pluginStorage.key, parsed.key),
+          and(eq(schema.pluginStorage.key, parsed.key), gt(schema.pluginStorage.scopeId, parsed.scopeId))
+        )!
+      );
+    } else {
+      conditions.push(gt(schema.pluginStorage.key, parsed.key));
+    }
+  }
   conditions.push(
     or(isNull(schema.pluginStorage.expiresAt), gt(schema.pluginStorage.expiresAt, new Date().toISOString()))!
   );
   const limit = options.limit ?? 20;
+  const orderBy = isAllUsersQuery
+    ? [asc(schema.pluginStorage.key), asc(schema.pluginStorage.scopeId)]
+    : [asc(schema.pluginStorage.key)];
   const records = await db
     .select()
     .from(schema.pluginStorage)
     .where(and(...conditions))
-    .orderBy(schema.pluginStorage.key)
+    .orderBy(...orderBy)
     .limit(limit + 1);
 
   const hasMore = records.length > limit;
   const items = hasMore ? records.slice(0, limit) : records;
+  const lastItem = items[items.length - 1];
+  const nextCursor =
+    hasMore && lastItem ? encodeStorageCursor(lastItem.key, isAllUsersQuery ? lastItem.scopeId : undefined) : null;
 
-  return { items, nextCursor: hasMore ? (items[items.length - 1]?.key ?? null) : null };
+  return { items, nextCursor };
 }
 
 export async function verifyResourceOrganization(
@@ -189,6 +231,18 @@ export async function verifyResourceOrganization(
       .innerJoin(schema.course, eq(schema.lesson.courseId, schema.course.id))
       .innerJoin(schema.group, eq(schema.course.groupId, schema.group.id))
       .where(and(eq(schema.lesson.id, resourceId), eq(schema.group.organizationId, organizationId)))
+      .limit(1);
+
+    return !!row;
+  }
+
+  if (resourceType === 'exercise') {
+    const [row] = await db
+      .select({ id: schema.exercise.id })
+      .from(schema.exercise)
+      .innerJoin(schema.course, eq(schema.exercise.courseId, schema.course.id))
+      .innerJoin(schema.group, eq(schema.course.groupId, schema.group.id))
+      .where(and(eq(schema.exercise.id, resourceId), eq(schema.group.organizationId, organizationId)))
       .limit(1);
 
     return !!row;

@@ -16,7 +16,16 @@ const dbMocks = vi.hoisted(() => ({
   verifyResourceOrganization: vi.fn()
 }));
 
+const resourceAccessMocks = vi.hoisted(() => ({
+  getPluginCourseById: vi.fn(),
+  getPluginLessonContent: vi.fn(),
+  getPluginExerciseById: vi.fn()
+}));
+
 vi.mock('@cio/db/queries/plugin', () => dbMocks);
+vi.mock('@cio/db/queries/course', () => ({ getPluginCourseById: resourceAccessMocks.getPluginCourseById }));
+vi.mock('@cio/db/queries/lesson', () => ({ getPluginLessonContent: resourceAccessMocks.getPluginLessonContent }));
+vi.mock('@cio/db/queries/exercise', () => ({ getPluginExerciseById: resourceAccessMocks.getPluginExerciseById }));
 
 import {
   deleteStorageValue,
@@ -50,6 +59,7 @@ describe('Plugin Generic Storage Service', () => {
     dbMocks.getInstallationById.mockResolvedValue({ ...mockInstallation });
     dbMocks.getPluginById.mockResolvedValue({ ...mockPlugin });
     dbMocks.getPluginVersionById.mockResolvedValue({
+      reviewStatus: 'approved',
       manifest: {
         manifestVersion: 1,
         id: 'com.example.plugin',
@@ -364,5 +374,55 @@ describe('Plugin Generic Storage Service', () => {
       ],
       nextCursor: null
     });
+  });
+
+  it('rejects undefined storage values', async () => {
+    await expect(
+      setStorageValue(installationId, organizationId, userId, 'config', 'settings', undefined, 'organization', 1)
+    ).rejects.toMatchObject({ code: 'INVALID_PARAMS', statusCode: 400 });
+  });
+
+  it('includes scopeId when admins list user storage with allUsers=true', async () => {
+    const updatedAt = new Date().toISOString();
+    dbMocks.listPluginStorageByNamespace.mockResolvedValueOnce({
+      items: [{ key: 'ack', scopeId: userId, value: { acknowledged: true }, version: 1, schemaVersion: 1, updatedAt }],
+      nextCursor: null
+    });
+
+    const records = await listStorageRecords(
+      installationId,
+      organizationId,
+      userId,
+      'announcement',
+      'user',
+      1,
+      undefined,
+      undefined,
+      undefined,
+      20,
+      true
+    );
+
+    expect(records.items).toEqual([
+      { key: 'ack', scopeId: userId, value: { acknowledged: true }, version: 1, schemaVersion: 1, updatedAt }
+    ]);
+  });
+
+  it('denies learners from reading resource-scoped storage for inaccessible courses', async () => {
+    resourceAccessMocks.getPluginCourseById.mockResolvedValueOnce(null);
+
+    await expect(
+      getStorageValue(
+        installationId,
+        organizationId,
+        userId,
+        'config',
+        'settings',
+        'resource',
+        3,
+        'course',
+        '44444444-4444-4444-8444-444444444444'
+      )
+    ).rejects.toMatchObject({ code: 'FORBIDDEN', statusCode: 403 });
   });
 });

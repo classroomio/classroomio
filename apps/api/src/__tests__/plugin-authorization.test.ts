@@ -54,6 +54,23 @@ describe('requireOrganizationInstallation', () => {
     ).rejects.toMatchObject({ code: 'INSTALLATION_NOT_FOUND', statusCode: 404 });
   });
 
+  it('rejects requireOrganizationInstallation when plugin version is not approved', async () => {
+    getInstallationById.mockResolvedValue({
+      id: '90d329c9-df43-416c-a8b6-1a739d2be966',
+      pluginId: 'test-plugin',
+      pluginVersionId: 'pending-version',
+      ownerType: 'organization',
+      organizationId: 'f993bf31-e76f-4f5b-831c-c05f2f571bd0',
+      status: 'active',
+      orgApprovalStatus: 'approved'
+    });
+    getPluginVersionById.mockResolvedValue({ id: 'pending-version', reviewStatus: 'pending' });
+
+    await expect(
+      requireOrganizationInstallation('90d329c9-df43-416c-a8b6-1a739d2be966', 'f993bf31-e76f-4f5b-831c-c05f2f571bd0')
+    ).rejects.toMatchObject({ code: 'PLUGIN_VERSION_NOT_APPROVED', statusCode: 403 });
+  });
+
   it('does not expose user-owned installations through organization routes', async () => {
     getInstallationById.mockResolvedValue({
       id: '90d329c9-df43-416c-a8b6-1a739d2be966',
@@ -66,6 +83,23 @@ describe('requireOrganizationInstallation', () => {
     await expect(
       requireOrganizationInstallation('90d329c9-df43-416c-a8b6-1a739d2be966', '2194bd50-7590-41e3-b381-917dc347176f')
     ).rejects.toMatchObject({ code: 'INSTALLATION_NOT_FOUND', statusCode: 404 });
+  });
+
+  it('rejects requireOrganizationInstallation when plugin version is not approved', async () => {
+    getInstallationById.mockResolvedValue({
+      id: '90d329c9-df43-416c-a8b6-1a739d2be966',
+      pluginId: 'test-plugin',
+      pluginVersionId: 'pending-version',
+      ownerType: 'organization',
+      organizationId: 'f993bf31-e76f-4f5b-831c-c05f2f571bd0',
+      status: 'active',
+      orgApprovalStatus: 'approved'
+    });
+    getPluginVersionById.mockResolvedValue({ id: 'pending-version', reviewStatus: 'pending' });
+
+    await expect(
+      requireOrganizationInstallation('90d329c9-df43-416c-a8b6-1a739d2be966', 'f993bf31-e76f-4f5b-831c-c05f2f571bd0')
+    ).rejects.toMatchObject({ code: 'PLUGIN_VERSION_NOT_APPROVED', statusCode: 403 });
   });
 
   it('intersects live grants, token scopes, and the actor role', async () => {

@@ -116,7 +116,6 @@ export interface PluginCourseMetadata {
   publishedAt: string | null;
   sessionTimezone: string | null;
   certificateDeadline: string | null;
-  completedAt: string | null;
   instructor: {
     name: string;
     avatarUrl: string | null;
@@ -159,7 +158,8 @@ export async function getPluginCoursesList(
         and(
           eq(schema.course.status, 'ACTIVE'),
           eq(schema.course.isPublished, true),
-          eq(schema.course.publicForAll, true)
+          eq(schema.course.publicForAll, true),
+          eq(schema.course.isPrivate, false)
         ),
         sql<boolean>`exists (
           select 1 from ${schema.groupmember}
@@ -195,14 +195,7 @@ export async function getPluginCoursesList(
       metadata: schema.course.metadata,
       certificate: schema.course.certificate,
       createdAt: schema.course.createdAt,
-      updatedAt: schema.course.updatedAt,
-      completedAt: sql<string | null>`(
-        select gm.certificate_earned_at
-        from ${schema.groupmember} as gm
-        where gm.group_id = ${schema.course.groupId}
-          and gm.profile_id = ${actorId}
-        limit 1
-      )`
+      updatedAt: schema.course.updatedAt
     })
     .from(schema.course)
     .innerJoin(schema.group, eq(schema.course.groupId, schema.group.id))
@@ -228,7 +221,6 @@ export async function getPluginCoursesList(
     publishedAt: row.isPublished ? (row.updatedAt ?? row.createdAt) : null,
     sessionTimezone: row.metadata?.sessionTimezone ?? null,
     certificateDeadline: row.certificate?.deadline ?? null,
-    completedAt: row.completedAt ?? null,
     instructor: row.metadata?.instructor?.name
       ? {
           name: row.metadata.instructor.name,
@@ -255,7 +247,8 @@ export async function getPluginCourseById(
           and(
             eq(schema.course.status, 'ACTIVE'),
             eq(schema.course.isPublished, true),
-            eq(schema.course.publicForAll, true)
+            eq(schema.course.publicForAll, true),
+            eq(schema.course.isPrivate, false)
           ),
           sql<boolean>`exists (
             select 1 from ${schema.groupmember}
@@ -307,7 +300,6 @@ export async function getPluginCourseById(
     publishedAt: row.isPublished ? (row.updatedAt ?? row.createdAt) : null,
     sessionTimezone: row.metadata?.sessionTimezone ?? null,
     certificateDeadline: row.certificate?.deadline ?? null,
-    completedAt: null,
     instructor: row.metadata?.instructor?.name
       ? {
           name: row.metadata.instructor.name,
@@ -351,7 +343,8 @@ export async function getPluginCourseStructure(
           and(
             eq(schema.course.status, 'ACTIVE'),
             eq(schema.course.isPublished, true),
-            eq(schema.course.publicForAll, true)
+            eq(schema.course.publicForAll, true),
+            eq(schema.course.isPrivate, false)
           ),
           sql<boolean>`exists (
             select 1 from ${schema.groupmember}
@@ -2385,11 +2378,13 @@ export interface PluginIssuedCertificate {
   verificationUrl: string | null;
 }
 
+export type PluginCertificateAccessScope = 'all' | 'tutor' | 'self';
+
 export async function getPluginIssuedCertificatesList(
   organizationId: string,
   courseId: string | undefined,
   actorId: string,
-  canReadAll: boolean,
+  accessScope: PluginCertificateAccessScope,
   options?: { limit?: number; cursor?: string | null }
 ): Promise<{ items: PluginIssuedCertificate[]; nextCursor: string | null }> {
   const limit = Math.max(1, Math.min(Number(options?.limit) || 20, 100));
@@ -2400,8 +2395,20 @@ export async function getPluginIssuedCertificatesList(
     conditions.push(eq(schema.courseCertificateIssue.courseId, courseId));
   }
 
-  if (!canReadAll) {
+  if (accessScope === 'self') {
     conditions.push(eq(schema.courseCertificateIssue.profileId, actorId));
+  } else if (accessScope === 'tutor') {
+    conditions.push(
+      or(
+        eq(schema.courseCertificateIssue.profileId, actorId),
+        sql<boolean>`exists (
+          select 1 from ${schema.groupmember}
+          where ${schema.groupmember.groupId} = ${schema.course.groupId}
+            and ${schema.groupmember.profileId} = ${actorId}
+            and ${schema.groupmember.roleId} in (${ROLE.ADMIN}, ${ROLE.TUTOR})
+        )`
+      )!
+    );
   }
 
   const parsedCursor = parseEnrollmentCursor(options?.cursor);
@@ -2459,7 +2466,7 @@ export async function getPluginIssuedCertificateById(
   organizationId: string,
   certificateId: string,
   actorId: string,
-  canReadAll: boolean
+  accessScope: PluginCertificateAccessScope
 ): Promise<PluginIssuedCertificate | null> {
   const conditions = [
     eq(schema.courseCertificateIssue.id, certificateId),
@@ -2467,8 +2474,20 @@ export async function getPluginIssuedCertificateById(
     eq(schema.course.isTemplate, false)
   ];
 
-  if (!canReadAll) {
+  if (accessScope === 'self') {
     conditions.push(eq(schema.courseCertificateIssue.profileId, actorId));
+  } else if (accessScope === 'tutor') {
+    conditions.push(
+      or(
+        eq(schema.courseCertificateIssue.profileId, actorId),
+        sql<boolean>`exists (
+          select 1 from ${schema.groupmember}
+          where ${schema.groupmember.groupId} = ${schema.course.groupId}
+            and ${schema.groupmember.profileId} = ${actorId}
+            and ${schema.groupmember.roleId} in (${ROLE.ADMIN}, ${ROLE.TUTOR})
+        )`
+      )!
+    );
   }
 
   const [row] = await db

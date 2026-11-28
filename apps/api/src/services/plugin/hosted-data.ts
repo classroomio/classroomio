@@ -1,10 +1,11 @@
 import { AppError } from '@api/utils/errors';
 import { authorizePluginRequest } from './authorization';
-import { assertCourseMemberOrOrgAdmin } from '@api/services/v1/shared';
+import { assertCourseMemberOrOrgAdmin, assertCourseTeamMemberOrOrgAdmin } from '@api/services/v1/shared';
 import { assertEnrolledStudentContentAccess } from '@api/services/course/access';
 import { evaluateCourseCertification } from '@api/services/course/completion';
 import { getLessonCompletionService, upsertLessonCompletionService } from '@api/services/lesson';
 import { calcCourseProgressPercent } from '@api/utils/course-completion';
+import { sanitizeHtml } from '@cio/core/utils/sanitize-html';
 import { ContentType } from '@cio/utils/constants';
 import {
   getCourseById,
@@ -27,6 +28,7 @@ import {
   updateCourse
 } from '@cio/db/queries';
 import {
+  ZPluginApiCourseMetadata,
   ZPluginApiCourseStructure,
   ZPluginApiExerciseMetadata,
   ZPluginApiIssuedCertificate,
@@ -88,6 +90,42 @@ export async function getHostedOrganization(installationId: string, organization
   };
 }
 
+export async function getHostedInstallationSettings(
+  installationId: string,
+  organizationId: string,
+  actorId: string
+): Promise<{ settings: Record<string, unknown> }> {
+  const auth = await authorizePluginRequest({
+    installationId,
+    organizationId,
+    actorId
+  });
+
+  return {
+    settings: (auth.installation.settings ?? {}) as Record<string, unknown>
+  };
+}
+
+function toHostedCoursePayload(course: TPluginApiCourseMetadata): TPluginApiCourseMetadata {
+  return ZPluginApiCourseMetadata.parse({
+    id: course.id,
+    title: course.title,
+    slug: course.slug,
+    description: course.description,
+    imageUrl: course.imageUrl,
+    type: course.type,
+    status: course.status,
+    visibility: course.visibility,
+    published: course.published,
+    publishedAt: course.publishedAt,
+    sessionTimezone: course.sessionTimezone,
+    certificateDeadline: course.certificateDeadline,
+    instructor: course.instructor,
+    createdAt: course.createdAt,
+    updatedAt: course.updatedAt
+  });
+}
+
 export async function listHostedCourses(
   installationId: string,
   organizationId: string,
@@ -101,7 +139,13 @@ export async function listHostedCourses(
     requiredScope: 'course.metadata:read'
   });
 
-  return getPluginCoursesList(organizationId, actorId, auth.organizationRole !== 'student', options);
+  const canReadAll = auth.organizationRole === 'admin' || auth.organizationRole === 'tutor';
+  const result = await getPluginCoursesList(organizationId, actorId, canReadAll, options);
+
+  return {
+    items: result.items.map(toHostedCoursePayload),
+    nextCursor: result.nextCursor
+  };
 }
 
 export async function getHostedCourse(
@@ -116,10 +160,11 @@ export async function getHostedCourse(
     actorId,
     requiredScope: 'course.metadata:read'
   });
-  const course = await getPluginCourseById(organizationId, courseId, actorId, auth.organizationRole !== 'student');
+  const canReadAll = auth.organizationRole === 'admin' || auth.organizationRole === 'tutor';
+  const course = await getPluginCourseById(organizationId, courseId, actorId, canReadAll);
   if (!course) throw new AppError('Course not found', 'COURSE_NOT_FOUND', 404);
 
-  return course;
+  return toHostedCoursePayload(course);
 }
 
 export async function getHostedCourseStructure(
@@ -135,12 +180,8 @@ export async function getHostedCourseStructure(
     requiredScope: 'course.content:read'
   });
   await assertCourseMemberOrOrgAdmin(courseId, actorId);
-  const structure = await getPluginCourseStructure(
-    organizationId,
-    courseId,
-    actorId,
-    auth.organizationRole === 'admin'
-  );
+  const canReadAll = auth.organizationRole === 'admin' || auth.organizationRole === 'tutor';
+  const structure = await getPluginCourseStructure(organizationId, courseId, actorId, canReadAll);
   if (!structure) throw new AppError('Course not found', 'COURSE_NOT_FOUND', 404);
 
   return ZPluginApiCourseStructure.parse(structure);
@@ -153,14 +194,18 @@ export async function listHostedLessons(
   courseId: string,
   options: { limit?: number; cursor?: string }
 ) {
-  await authorizePluginRequest({
+  const auth = await authorizePluginRequest({
     installationId,
     organizationId,
     actorId,
     requiredScope: 'lesson.metadata:read'
   });
   await assertCourseMemberOrOrgAdmin(courseId, actorId);
-  const result = await getPluginLessonsByCourseId(organizationId, courseId, options);
+  const canReadAll = auth.organizationRole === 'admin' || auth.organizationRole === 'tutor';
+  const result = await getPluginLessonsByCourseId(organizationId, courseId, {
+    ...options,
+    includeUnpublished: canReadAll
+  });
   if (!result) throw new AppError('Course not found', 'COURSE_NOT_FOUND', 404);
   const items: TPluginApiLessonMetadata[] = result.items.map((lesson) => {
     const metrics = readingMetrics(lesson.content);
@@ -192,13 +237,14 @@ export async function getHostedLesson(
   actorId: string,
   lessonId: string
 ): Promise<TPluginApiLessonMetadata> {
-  await authorizePluginRequest({
+  const auth = await authorizePluginRequest({
     installationId,
     organizationId,
     actorId,
     requiredScope: 'lesson.metadata:read'
   });
-  const lesson = await getPluginLessonById(organizationId, lessonId);
+  const canReadAll = auth.organizationRole === 'admin' || auth.organizationRole === 'tutor';
+  const lesson = await getPluginLessonById(organizationId, lessonId, { includeUnpublished: canReadAll });
   if (!lesson) throw new AppError('Lesson not found', 'LESSON_NOT_FOUND', 404);
   await assertCourseMemberOrOrgAdmin(lesson.courseId, actorId);
   const metrics = readingMetrics(lesson.content);
@@ -236,10 +282,21 @@ export async function getHostedLessonContent(
   const lessonContext = await getPluginLessonAccessContext(lessonId, organizationId);
   if (!lessonContext) throw new AppError('Lesson not found', 'LESSON_NOT_FOUND', 404);
   await assertCourseMemberOrOrgAdmin(lessonContext.courseId, actorId);
-  const lesson = await getPluginLessonContent(organizationId, lessonId, actorId, auth.organizationRole === 'admin');
+  const canReadAll = auth.organizationRole === 'admin' || auth.organizationRole === 'tutor';
+  if (!canReadAll) {
+    await assertEnrolledStudentContentAccess({
+      courseId: lessonContext.courseId,
+      profileId: actorId,
+      contentId: lessonId,
+      type: ContentType.Lesson
+    });
+  }
+
+  const lesson = await getPluginLessonContent(organizationId, lessonId, actorId, canReadAll);
   if (!lesson) throw new AppError('Lesson not found', 'LESSON_NOT_FOUND', 404);
-  const metrics = readingMetrics(lesson.content);
-  const payload = { ...lesson, type: 'lesson', ...metrics };
+  const sanitizedContent = lesson.content ? sanitizeHtml(lesson.content) : null;
+  const metrics = readingMetrics(sanitizedContent);
+  const payload = { ...lesson, content: sanitizedContent, type: 'lesson', ...metrics };
 
   return ZPluginApiLessonContent.parse(payload);
 }
@@ -321,8 +378,18 @@ export async function setHostedLessonProgress(
   organizationId: string,
   actorId: string,
   lessonId: string,
-  isComplete: boolean
+  isComplete: boolean,
+  surfaceContext?: { surface?: string; resourceType?: string; resourceId?: string }
 ) {
+  if (
+    (surfaceContext?.surface === 'lesson.before' || surfaceContext?.surface === 'lesson.after') &&
+    surfaceContext.resourceType === 'lesson' &&
+    surfaceContext.resourceId &&
+    surfaceContext.resourceId !== lessonId
+  ) {
+    throw new AppError('Requested lesson does not match the host-bound lesson', 'FORBIDDEN', 403);
+  }
+
   const courseId = await authorizeLessonProgress(
     installationId,
     organizationId,
@@ -381,9 +448,16 @@ export async function listHostedCertificates(
     actorId,
     requiredScope: 'certificate.issued:read'
   });
-  if (options.courseId) await assertCourseMemberOrOrgAdmin(options.courseId, actorId);
-  const canReadAll = auth.organizationRole === 'admin' || auth.organizationRole === 'tutor';
-  const result = await getPluginIssuedCertificatesList(organizationId, options.courseId, actorId, canReadAll, options);
+  if (options.courseId) {
+    if (auth.organizationRole === 'tutor') {
+      await assertCourseTeamMemberOrOrgAdmin(options.courseId, actorId);
+    } else {
+      await assertCourseMemberOrOrgAdmin(options.courseId, actorId);
+    }
+  }
+
+  const accessScope = auth.organizationRole === 'admin' ? 'all' : auth.organizationRole === 'tutor' ? 'tutor' : 'self';
+  const result = await getPluginIssuedCertificatesList(organizationId, options.courseId, actorId, accessScope, options);
 
   return { items: result.items.map((item) => ZPluginApiIssuedCertificate.parse(item)), nextCursor: result.nextCursor };
 }
@@ -400,8 +474,8 @@ export async function getHostedCertificate(
     actorId,
     requiredScope: 'certificate.issued:read'
   });
-  const canReadAll = auth.organizationRole === 'admin' || auth.organizationRole === 'tutor';
-  const certificate = await getPluginIssuedCertificateById(organizationId, certificateId, actorId, canReadAll);
+  const accessScope = auth.organizationRole === 'admin' ? 'all' : auth.organizationRole === 'tutor' ? 'tutor' : 'self';
+  const certificate = await getPluginIssuedCertificateById(organizationId, certificateId, actorId, accessScope);
   if (!certificate) throw new AppError('Certificate not found', 'CERTIFICATE_NOT_FOUND', 404);
 
   return ZPluginApiIssuedCertificate.parse(certificate);
@@ -444,6 +518,7 @@ export async function getHostedAppliedCertificateTemplate(
   if (!organizationData || organizationData.orgId !== organizationId) {
     throw new AppError('Course not found in this organization', 'NOT_FOUND', 404);
   }
+  await assertCourseTeamMemberOrOrgAdmin(courseId, actorId);
   const [course] = await getCourseById(courseId);
   if (!course) throw new AppError('Course not found', 'NOT_FOUND', 404);
   const certificate = (course.certificate as Record<string, unknown>) ?? {};
@@ -480,6 +555,7 @@ export async function applyHostedCertificateTemplate(input: {
   if (!organizationData || organizationData.orgId !== input.organizationId) {
     throw new AppError('Course not found in this organization', 'NOT_FOUND', 404);
   }
+  await assertCourseTeamMemberOrOrgAdmin(input.courseId, input.actorId);
   const [course] = await getCourseById(input.courseId);
   if (!course) throw new AppError('Course not found', 'NOT_FOUND', 404);
   const normalizedDesign = resolveCertificateDesign({ design: input.design as never });

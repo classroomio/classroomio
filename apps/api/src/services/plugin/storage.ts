@@ -13,12 +13,32 @@ import {
   verifyResourceOrganization
 } from '@cio/db/queries/plugin';
 import type { TPluginStorageScopeType } from '@cio/db/types';
+import { getPluginCourseById } from '@cio/db/queries/course';
+import { getPluginExerciseById } from '@cio/db/queries/exercise';
+import { getPluginLessonContent } from '@cio/db/queries/lesson';
 import { requireOrganizationInstallation } from './authorization';
 import { getPluginVersionById } from '@cio/db/queries/plugin';
 import { ZPluginManifest, validatePluginJsonValue } from '@cio/utils/validation/plugin';
 
 const MAX_STORAGE_ITEM_BYTES = 256 * 1024;
 const MAX_INSTALLATION_STORAGE_BYTES = 5 * 1024 * 1024;
+const PURGE_COOLDOWN_MS = 5 * 60 * 1000;
+
+let lastPurgeAt = 0;
+let activePurge: Promise<unknown> | null = null;
+
+async function maybePurgeExpiredStorage(): Promise<void> {
+  const now = Date.now();
+  if (now - lastPurgeAt < PURGE_COOLDOWN_MS || activePurge) return;
+
+  lastPurgeAt = now;
+  activePurge = Promise.resolve(purgeExpiredPluginStorage())
+    .catch(() => undefined)
+    .finally(() => {
+      activePurge = null;
+    });
+  await activePurge;
+}
 
 export interface StorageScopeResolution {
   scopeType: TPluginStorageScopeType;
@@ -61,6 +81,44 @@ async function assertResourceBelongsToOrg(
   }
 }
 
+async function assertStudentResourceReadAccess(
+  scopeType: TPluginStorageScopeType,
+  resourceType: string,
+  resourceId: string,
+  actorUserId: string,
+  organizationId: string,
+  userRole?: number
+): Promise<void> {
+  if (scopeType !== 'resource' || userRole === 1 || userRole === 2) return;
+
+  if (resourceType === 'course' || resourceType === 'certificate') {
+    const course = await getPluginCourseById(organizationId, resourceId, actorUserId, false);
+    if (!course) throw new AppError('Resource access denied', 'FORBIDDEN', 403);
+
+    return;
+  }
+
+  if (resourceType === 'lesson') {
+    const lesson = await getPluginLessonContent(organizationId, resourceId, actorUserId, false);
+    if (!lesson) throw new AppError('Resource access denied', 'FORBIDDEN', 403);
+
+    return;
+  }
+
+  if (resourceType === 'exercise') {
+    const exercise = await getPluginExerciseById(organizationId, resourceId, actorUserId, false);
+    if (!exercise) throw new AppError('Resource access denied', 'FORBIDDEN', 403);
+
+    return;
+  }
+
+  if (resourceType === 'organization' && resourceId === organizationId) {
+    return;
+  }
+
+  throw new AppError('Resource access denied', 'FORBIDDEN', 403);
+}
+
 async function assertStorageAccess(
   installationId: string,
   scopeType: TPluginStorageScopeType,
@@ -92,7 +150,7 @@ async function assertStorageAccess(
 }
 
 async function getStorageDocument(installationId: string, namespace: string, scopeType: TPluginStorageScopeType) {
-  await purgeExpiredPluginStorage();
+  await maybePurgeExpiredStorage();
   const installation = await getInstallationById(installationId);
   const version = installation ? await getPluginVersionById(installation.pluginVersionId) : null;
   const manifest = version ? ZPluginManifest.parse(version.manifest) : null;
@@ -129,6 +187,14 @@ export async function getStorageValue(
     resourceType: resolvedResourceType
   } = resolveStorageScope(scope, actorUserId, organizationId, resourceType, resourceId);
   await assertResourceBelongsToOrg(scopeType, resolvedResourceType, scopeId, organizationId);
+  await assertStudentResourceReadAccess(
+    scopeType,
+    resolvedResourceType,
+    scopeId,
+    actorUserId,
+    organizationId,
+    userRole
+  );
   await assertStorageAccess(installationId, scopeType, 'read', userRole);
   await getStorageDocument(installationId, namespace, scopeType);
 
@@ -154,6 +220,14 @@ export async function getStorageRecord(
   await requireOrganizationInstallation(installationId, organizationId);
   const resolved = resolveStorageScope(scope, actorUserId, organizationId, resourceType, resourceId);
   await assertResourceBelongsToOrg(resolved.scopeType, resolved.resourceType, resolved.scopeId, organizationId);
+  await assertStudentResourceReadAccess(
+    resolved.scopeType,
+    resolved.resourceType,
+    resolved.scopeId,
+    actorUserId,
+    organizationId,
+    userRole
+  );
   await assertStorageAccess(installationId, resolved.scopeType, 'read', userRole);
   await getStorageDocument(installationId, namespace, resolved.scopeType);
 
@@ -182,6 +256,10 @@ export async function setStorageValue(
   expectedVersion?: number
 ) {
   await requireOrganizationInstallation(installationId, organizationId);
+
+  if (value === undefined) {
+    throw new AppError('Storage value is required', 'INVALID_PARAMS', 400);
+  }
 
   const {
     scopeType,
@@ -246,7 +324,7 @@ export async function deleteStorageValue(
   resourceId?: string
 ): Promise<{ success: true; deleted: boolean }> {
   await requireOrganizationInstallation(installationId, organizationId);
-  await purgeExpiredPluginStorage();
+  await maybePurgeExpiredStorage();
 
   const {
     scopeType,
@@ -290,6 +368,14 @@ export async function listStorageRecords(
     resourceType: resolvedResourceType
   } = resolveStorageScope(scope, actorUserId, organizationId, resourceType, resourceId);
   await assertResourceBelongsToOrg(scopeType, resolvedResourceType, scopeId, organizationId);
+  await assertStudentResourceReadAccess(
+    scopeType,
+    resolvedResourceType,
+    scopeId,
+    actorUserId,
+    organizationId,
+    userRole
+  );
   await assertStorageAccess(installationId, scopeType, 'read', userRole);
   await getStorageDocument(installationId, namespace, scopeType);
 
@@ -311,14 +397,15 @@ export async function listStorageRecords(
       value: record.value,
       version: record.version,
       schemaVersion: record.schemaVersion,
-      updatedAt: record.updatedAt
+      updatedAt: record.updatedAt,
+      ...(canViewAllUsers ? { scopeId: record.scopeId } : {})
     }))
   };
 }
 
 export async function getStorageUsage(installationId: string, organizationId: string) {
   await requireOrganizationInstallation(installationId, organizationId);
-  await purgeExpiredPluginStorage();
+  await maybePurgeExpiredStorage();
   const bytes = await getPluginStorageUsageBytes(installationId);
 
   return { bytes, maxBytes: MAX_INSTALLATION_STORAGE_BYTES };
@@ -326,7 +413,7 @@ export async function getStorageUsage(installationId: string, organizationId: st
 
 export async function exportStorageData(installationId: string, organizationId: string) {
   await requireOrganizationInstallation(installationId, organizationId);
-  await purgeExpiredPluginStorage();
+  await maybePurgeExpiredStorage();
 
   return exportInstallationStorage(installationId);
 }

@@ -14,7 +14,7 @@ import { and, asc, count, db, desc, eq, gt, inArray, lt, ne, or, sql } from '@db
 
 import type { DbOrTxClient } from '@db/drizzle';
 import { softDeleteBlocksWithoutPlacements } from '@db/queries/block/block';
-import { withDerivedLessonContent } from '@db/queries/block/legacy';
+import { withDerivedLessonContent, getDerivedLessonContentMap } from '@db/queries/block/legacy';
 import { createLessonLanguage, listLessonLanguagesForLessons } from '@db/queries/lesson/language';
 import { contentWriteBumpsTimestamp } from '@db/queries/course/content-timestamp';
 
@@ -101,6 +101,15 @@ export async function getLessonById(lessonId: string): Promise<LessonById | null
   }
 }
 
+function pickPreferredLessonContent(locales: Array<{ locale: string | null; content: string | null }>): string | null {
+  const nonEmpty = locales.filter((entry) => typeof entry.content === 'string' && entry.content.trim().length > 0);
+  if (nonEmpty.length === 0) return locales[0]?.content ?? null;
+
+  const english = nonEmpty.find((entry) => entry.locale === 'en');
+
+  return english ? english.content : nonEmpty[0].content;
+}
+
 export async function getPluginLessonReadingSource(
   lessonId: string,
   organizationId: string
@@ -119,9 +128,12 @@ export async function getPluginLessonReadingSource(
 
   if (rows.length === 0) return null;
 
-  const preferredRow = rows.find((row) => row.locale === 'en') ?? rows[0];
+  const derivedMap = await getDerivedLessonContentMap([lessonId]);
+  const derived = derivedMap.get(lessonId);
+  const derivedContent = derived?.lessonLanguages.length ? pickPreferredLessonContent(derived.lessonLanguages) : null;
+  const legacyContent = pickPreferredLessonContent(rows);
 
-  return { courseId: preferredRow.courseId, content: preferredRow.content };
+  return { courseId: rows[0].courseId, content: derivedContent ?? legacyContent };
 }
 
 /**
@@ -184,7 +196,7 @@ function encodeLessonCursor(order: number, id: string): string {
 export async function getPluginLessonsByCourseId(
   organizationId: string,
   courseId: string,
-  options?: { limit?: number; cursor?: string | null }
+  options?: { limit?: number; cursor?: string | null; includeUnpublished?: boolean }
 ): Promise<{ items: PluginLessonSourceItem[]; nextCursor: string | null } | null> {
   const [courseExists] = await db
     .select({ id: schema.course.id })
@@ -203,6 +215,9 @@ export async function getPluginLessonsByCourseId(
 
   const limit = Math.max(1, Math.min(Number(options?.limit) || 20, 100));
   const conditions = [eq(schema.lesson.courseId, courseId)];
+  if (!options?.includeUnpublished) {
+    conditions.push(eq(schema.lesson.public, true));
+  }
 
   const parsedCursor = parseLessonCursor(options?.cursor);
   if (parsedCursor) {
@@ -229,42 +244,49 @@ export async function getPluginLessonsByCourseId(
       teacherName: schema.profile.fullname,
       teacherAvatarUrl: schema.profile.avatarUrl,
       createdAt: schema.lesson.createdAt,
-      updatedAt: schema.lesson.updatedAt,
-      content: schema.lessonLanguage.content
+      updatedAt: schema.lesson.updatedAt
     })
     .from(schema.lesson)
     .leftJoin(schema.profile, eq(schema.lesson.teacherId, schema.profile.id))
-    .leftJoin(
-      schema.lessonLanguage,
-      and(eq(schema.lessonLanguage.lessonId, schema.lesson.id), eq(schema.lessonLanguage.locale, 'en'))
-    )
     .where(and(...conditions))
     .orderBy(asc(schema.lesson.order), asc(schema.lesson.id))
     .limit(limit + 1);
 
   const hasMore = rows.length > limit;
   const pageRows = hasMore ? rows.slice(0, limit) : rows;
-  const items: PluginLessonSourceItem[] = pageRows.map((row) => ({
-    id: row.id,
-    courseId: row.courseId,
-    title: row.title,
-    order: Number(row.order),
-    public: row.public,
-    lessonAt: row.lessonAt ?? null,
-    callUrl: row.callUrl ?? null,
-    recordingUrl: row.recordingUrl ?? null,
-    sessionDurationMinutes: row.sessionDurationMinutes ?? null,
-    instructor: row.teacherId
-      ? {
-          id: row.teacherId,
-          name: row.teacherName ?? 'Instructor',
-          avatarUrl: row.teacherAvatarUrl ?? null
-        }
-      : null,
-    createdAt: row.createdAt,
-    updatedAt: row.updatedAt,
-    content: row.content
-  }));
+  const lessonIds = pageRows.map((row) => row.id);
+  const [derivedMap, legacyLanguages] = await Promise.all([
+    getDerivedLessonContentMap(lessonIds),
+    listLessonLanguagesForLessons(lessonIds)
+  ]);
+
+  const items: PluginLessonSourceItem[] = pageRows.map((row) => {
+    const derived = derivedMap.get(row.id);
+    const derivedContent = derived?.lessonLanguages.length ? pickPreferredLessonContent(derived.lessonLanguages) : null;
+    const legacyContent = pickPreferredLessonContent(legacyLanguages.filter((entry) => entry.lessonId === row.id));
+
+    return {
+      id: row.id,
+      courseId: row.courseId,
+      title: row.title,
+      order: Number(row.order),
+      public: row.public,
+      lessonAt: row.lessonAt ?? null,
+      callUrl: row.callUrl ?? null,
+      recordingUrl: row.recordingUrl ?? null,
+      sessionDurationMinutes: row.sessionDurationMinutes ?? null,
+      instructor: row.teacherId
+        ? {
+            id: row.teacherId,
+            name: row.teacherName ?? 'Instructor',
+            avatarUrl: row.teacherAvatarUrl ?? null
+          }
+        : null,
+      createdAt: row.createdAt,
+      updatedAt: row.updatedAt,
+      content: derivedContent ?? legacyContent
+    };
+  });
   const lastItem = items[items.length - 1];
   const nextCursor = hasMore && lastItem ? encodeLessonCursor(Number(lastItem.order), lastItem.id) : null;
 
@@ -273,8 +295,18 @@ export async function getPluginLessonsByCourseId(
 
 export async function getPluginLessonById(
   organizationId: string,
-  lessonId: string
+  lessonId: string,
+  options?: { includeUnpublished?: boolean }
 ): Promise<PluginLessonSourceItem | null> {
+  const conditions = [
+    eq(schema.lesson.id, lessonId),
+    eq(schema.group.organizationId, organizationId),
+    eq(schema.course.isTemplate, false)
+  ];
+  if (!options?.includeUnpublished) {
+    conditions.push(eq(schema.lesson.public, true));
+  }
+
   const [row] = await db
     .select({
       id: schema.lesson.id,
@@ -290,27 +322,24 @@ export async function getPluginLessonById(
       teacherName: schema.profile.fullname,
       teacherAvatarUrl: schema.profile.avatarUrl,
       createdAt: schema.lesson.createdAt,
-      updatedAt: schema.lesson.updatedAt,
-      content: schema.lessonLanguage.content
+      updatedAt: schema.lesson.updatedAt
     })
     .from(schema.lesson)
     .innerJoin(schema.course, eq(schema.lesson.courseId, schema.course.id))
     .innerJoin(schema.group, eq(schema.course.groupId, schema.group.id))
     .leftJoin(schema.profile, eq(schema.lesson.teacherId, schema.profile.id))
-    .leftJoin(
-      schema.lessonLanguage,
-      and(eq(schema.lessonLanguage.lessonId, schema.lesson.id), eq(schema.lessonLanguage.locale, 'en'))
-    )
-    .where(
-      and(
-        eq(schema.lesson.id, lessonId),
-        eq(schema.group.organizationId, organizationId),
-        eq(schema.course.isTemplate, false)
-      )
-    )
+    .where(and(...conditions))
     .limit(1);
 
   if (!row) return null;
+
+  const [derivedMap, legacyLanguages] = await Promise.all([
+    getDerivedLessonContentMap([row.id]),
+    listLessonLanguagesForLessons([row.id])
+  ]);
+  const derived = derivedMap.get(row.id);
+  const derivedContent = derived?.lessonLanguages.length ? pickPreferredLessonContent(derived.lessonLanguages) : null;
+  const legacyContent = pickPreferredLessonContent(legacyLanguages);
 
   return {
     id: row.id,
@@ -331,7 +360,7 @@ export async function getPluginLessonById(
       : null,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
-    content: row.content
+    content: derivedContent ?? legacyContent
   };
 }
 
@@ -369,7 +398,8 @@ export async function getPluginLessonContent(
         and(
           eq(schema.course.status, 'ACTIVE'),
           eq(schema.course.isPublished, true),
-          eq(schema.course.publicForAll, true)
+          eq(schema.course.publicForAll, true),
+          eq(schema.course.isPrivate, false)
         ),
         sql<boolean>`exists (
           select 1 from ${schema.groupmember}
@@ -388,22 +418,25 @@ export async function getPluginLessonContent(
       order: schema.lesson.order,
       documents: schema.lesson.documents,
       createdAt: schema.lesson.createdAt,
-      updatedAt: schema.lesson.updatedAt,
-      content: schema.lessonLanguage.content
+      updatedAt: schema.lesson.updatedAt
     })
     .from(schema.lesson)
     .innerJoin(schema.course, eq(schema.lesson.courseId, schema.course.id))
     .innerJoin(schema.group, eq(schema.course.groupId, schema.group.id))
-    .leftJoin(
-      schema.lessonLanguage,
-      and(eq(schema.lessonLanguage.lessonId, schema.lesson.id), eq(schema.lessonLanguage.locale, 'en'))
-    )
     .where(and(...conditions))
     .limit(1);
 
   if (!row) return null;
 
-  const rawDocs = Array.isArray(row.documents) ? row.documents : [];
+  const [derivedMap, legacyLanguages] = await Promise.all([
+    getDerivedLessonContentMap([row.id]),
+    listLessonLanguagesForLessons([row.id])
+  ]);
+  const derived = derivedMap.get(row.id);
+  const derivedContent = derived?.lessonLanguages.length ? pickPreferredLessonContent(derived.lessonLanguages) : null;
+  const legacyContent = pickPreferredLessonContent(legacyLanguages);
+  const rawDocs =
+    derived && derived.documents.length > 0 ? derived.documents : Array.isArray(row.documents) ? row.documents : [];
   const attachments = rawDocs
     .filter((doc): doc is NonNullable<typeof doc> => Boolean(doc && doc.name && doc.link))
     .map((doc) => {
@@ -423,7 +456,7 @@ export async function getPluginLessonContent(
     courseId: row.courseId,
     title: row.title,
     order: Number(row.order),
-    content: row.content ?? null,
+    content: derivedContent ?? legacyContent,
     attachments,
     updatedAt: row.updatedAt ?? row.createdAt ?? new Date().toISOString()
   };

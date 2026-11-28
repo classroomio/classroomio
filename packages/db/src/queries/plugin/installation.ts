@@ -9,7 +9,7 @@ import type {
 } from '@db/types';
 import type { TPluginManifest } from '@cio/utils/validation/plugin';
 
-import { and, count, desc, eq, sql } from 'drizzle-orm';
+import { and, count, desc, eq, or, sql } from 'drizzle-orm';
 import { db } from '@db/drizzle';
 
 export async function getInstallationById(installationId: string): Promise<TPluginInstallation | null> {
@@ -61,6 +61,7 @@ export type TInstalledPluginWithDetails = TPluginInstallation & {
   plugin: TPlugin;
   manifest: TPluginManifest | null;
   versionRecord: TPluginVersion | null;
+  publisherClass?: string;
 };
 
 export async function listOrganizationInstallations(
@@ -80,11 +81,13 @@ export async function listOrganizationInstallations(
     .select({
       installation: schema.pluginInstallation,
       plugin: schema.plugin,
-      versionRecord: schema.pluginVersion
+      versionRecord: schema.pluginVersion,
+      publisher: schema.pluginPublisher
     })
     .from(schema.pluginInstallation)
     .innerJoin(schema.plugin, eq(schema.pluginInstallation.pluginId, schema.plugin.id))
     .leftJoin(schema.pluginVersion, eq(schema.pluginInstallation.pluginVersionId, schema.pluginVersion.id))
+    .leftJoin(schema.pluginPublisher, eq(schema.plugin.publisherId, schema.pluginPublisher.id))
     .where(and(...conditions))
     .orderBy(desc(schema.pluginInstallation.installedAt));
 
@@ -92,7 +95,8 @@ export async function listOrganizationInstallations(
     ...r.installation,
     plugin: r.plugin,
     manifest: r.versionRecord?.manifest ?? null,
-    versionRecord: r.versionRecord
+    versionRecord: r.versionRecord,
+    publisherClass: r.publisher?.publisherClass ?? 'community'
   }));
 }
 
@@ -156,6 +160,9 @@ export async function updateInstallationStatus(
 }
 
 export async function getPluginUninstallDataImpact(installationId: string, organizationId: string) {
+  const installation = await getInstallationById(installationId);
+  const pluginId = installation?.pluginId ?? '';
+
   const [storage] = await db
     .select({
       records: count(schema.pluginStorage.id),
@@ -171,7 +178,10 @@ export async function getPluginUninstallDataImpact(installationId: string, organ
     .where(
       and(
         eq(schema.group.organizationId, organizationId),
-        sql`${schema.course.certificate}->'presentation'->'source'->>'installationId' = ${installationId}`
+        or(
+          sql`${schema.course.certificate}->'presentation'->'source'->>'installationId' = ${installationId}`,
+          sql`${schema.course.certificate}->'sourceTemplate'->>'pluginId' = ${pluginId}`
+        )!
       )
     );
 
@@ -241,14 +251,21 @@ export async function uninstallPluginInstallation(
         .where(
           and(
             eq(schema.group.organizationId, organizationId),
-            sql`${schema.course.certificate}->'presentation'->'source'->>'installationId' = ${installationId}`
+            or(
+              sql`${schema.course.certificate}->'presentation'->'source'->>'installationId' = ${installationId}`,
+              sql`${schema.course.certificate}->'sourceTemplate'->>'pluginId' = ${installation.pluginId}`
+            )!
           )
         );
 
       for (const course of courses) {
-        const certificate = (course.certificate ?? {}) as Record<string, unknown>;
+        const {
+          design: _removedDesign,
+          sourceTemplate: _removedSourceTemplate,
+          ...restCertificate
+        } = (course.certificate ?? {}) as Record<string, unknown>;
         const nextCertificate = {
-          ...certificate,
+          ...restCertificate,
           customDocument: null,
           presentation: null,
           studioDesign: null
@@ -321,6 +338,29 @@ export async function updateInstallationSettings(
       updatedAt: new Date().toISOString()
     })
     .where(eq(schema.pluginInstallation.id, installationId))
+    .returning();
+
+  return row ?? null;
+}
+
+export async function updateInstallationVersion(
+  installationId: string,
+  organizationId: string,
+  pluginVersionId: string
+): Promise<TPluginInstallation | null> {
+  const [row] = await db
+    .update(schema.pluginInstallation)
+    .set({
+      pluginVersionId,
+      updatedAt: new Date().toISOString()
+    })
+    .where(
+      and(
+        eq(schema.pluginInstallation.id, installationId),
+        eq(schema.pluginInstallation.organizationId, organizationId),
+        eq(schema.pluginInstallation.ownerType, 'organization')
+      )
+    )
     .returning();
 
   return row ?? null;

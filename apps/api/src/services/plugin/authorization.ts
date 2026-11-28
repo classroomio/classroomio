@@ -152,5 +152,10 @@ export async function requireOrganizationInstallation(
     throw new AppError('Plugin has been revoked', 'PLUGIN_REVOKED', 403);
   }
 
+  const version = await getPluginVersionById(installation.pluginVersionId);
+  if (!version || version.reviewStatus !== 'approved') {
+    throw new AppError('Plugin version is not approved', 'PLUGIN_VERSION_NOT_APPROVED', 403);
+  }
+
   return installation;
 }

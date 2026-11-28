@@ -19,6 +19,7 @@ import {
   getHostedCourseStructure,
   getHostedExercise,
   getHostedIdentity,
+  getHostedInstallationSettings,
   getHostedLesson,
   getHostedLessonContent,
   getHostedLessonProgress,
@@ -52,6 +53,14 @@ function context(c: Context<AuthSession>) {
 
 export const pluginHostedDataRouter = new Hono()
   .use('*', authMiddleware, orgMemberMiddleware)
+  .get('/:installationId/data/settings', zValidator('param', ZInstallationParam), async (c) => {
+    try {
+      const data = await getHostedInstallationSettings(...context(c));
+      return c.json({ success: true, data }, 200);
+    } catch (error) {
+      return handleError(c, error, 'Failed to fetch plugin settings');
+    }
+  })
   .get('/:installationId/data/identity', zValidator('param', ZInstallationParam), async (c) => {
     try {
       const data = await getHostedIdentity(...context(c));
@@ -166,7 +175,12 @@ export const pluginHostedDataRouter = new Hono()
         const data = await setHostedLessonProgress(
           ...context(c),
           c.req.param('lessonId'),
-          c.req.valid('json').isComplete
+          c.req.valid('json').isComplete,
+          {
+            surface: c.req.header('x-cio-plugin-surface'),
+            resourceType: c.req.header('x-cio-plugin-resource-type'),
+            resourceId: c.req.header('x-cio-plugin-resource-id')
+          }
         );
         return c.json({ success: true, data }, 200);
       } catch (error) {

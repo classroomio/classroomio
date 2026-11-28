@@ -716,7 +716,8 @@ export async function getPluginExercisesList(
           and(
             eq(schema.course.status, 'ACTIVE'),
             eq(schema.course.isPublished, true),
-            eq(schema.course.publicForAll, true)
+            eq(schema.course.publicForAll, true),
+            eq(schema.course.isPrivate, false)
           ),
           sql<boolean>`exists (
             select 1 from ${schema.groupmember}
@@ -822,7 +823,8 @@ export async function getPluginExerciseById(
           and(
             eq(schema.course.status, 'ACTIVE'),
             eq(schema.course.isPublished, true),
-            eq(schema.course.publicForAll, true)
+            eq(schema.course.publicForAll, true),
+            eq(schema.course.isPrivate, false)
           ),
           sql<boolean>`exists (
             select 1 from ${schema.groupmember}
