@@ -40,14 +40,17 @@ manifest until they are implemented and marked active by the manifest validator.
 ## Runtime boundaries
 
 1. Plugin assets are immutable and addressed by plugin ID, version, and artifact digest.
-2. Reviewed custom UI from the configured, dedicated plugin asset origin runs with
-   `allow-same-origin` so browser runtimes such as Web Workers and WebAssembly work. Inline,
-   unconfigured, and foreign frames remain opaque.
-3. The host validates bridge actions, payload sizes, installation grants, actor access, and
+2. Verified first-party plugins (`com.classroomio.*`) and per-plugin isolated asset origins
+   (`https://<label>.plugins.classroomio.com`) run with `allow-same-origin` so browser runtimes
+   such as Web Workers and WebAssembly work without cross-plugin storage sharing. Third-party
+   plugins on shared asset origins, inline, unconfigured, and foreign frames remain opaque.
+3. Asset routes and edge workers enforce per-plugin CSP (`frame-ancestors`, `connect-src`
+   allowlisting, `form-action 'none'`) and `Referrer-Policy: no-referrer`.
+4. The host validates bridge actions, payload sizes, installation grants, actor access, and
    resource ownership.
-4. Catalog releases come from reviewed source in `classroomio/plugins`; trusted release CI builds
+5. Catalog releases come from reviewed source in `classroomio/plugins`; trusted release CI builds
    and registers them after merge.
-5. Plugin data is stored in ClassroomIO's installation-scoped storage, not in a plugin-managed
+6. Plugin data is stored in ClassroomIO's installation-scoped storage, not in a plugin-managed
    backend.
 
 ## Create a plugin

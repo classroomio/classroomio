@@ -22,10 +22,10 @@ const context = await client.context.get();
 
 The default RPC timeout is 5 seconds. Requests are limited to 64 KiB and responses to 256 KiB.
 Rejected calls throw `PluginBridgeError` with one of these codes: `UNAUTHORIZED`, `FORBIDDEN`,
-`INVALID_PARAMS`, `RATE_LIMITED`, `TIMEOUT`, `INTERNAL_ERROR`, `NOT_FOUND`, `NOT_SUPPORTED`, or
-`RESPONSE_TOO_LARGE`.
+`INVALID_PARAMS`, `RATE_LIMITED`, `TIMEOUT`, `INTERNAL_ERROR`, `NOT_FOUND`, `NOT_SUPPORTED`,
+`PAYLOAD_TOO_LARGE`, `QUOTA_EXCEEDED`, or `RESPONSE_TOO_LARGE`.
 
-## Context and capabilities
+## Context, capabilities, and settings
 
 `client.context.get()` resolves after the host handshake. The result identifies the installed
 plugin, actor, organization, active surface, and optional surface resource.
@@ -40,11 +40,15 @@ console.log(context.surface?.target);
 console.log(context.surface?.resource);
 
 const grantedScopes = await client.capabilities.list();
+const settings = await client.settings.get<{ enabled?: boolean }>();
 ```
 
 `client.capabilities.list()` returns the installation's granted scopes. A declared manifest
 permission is not sufficient by itself: the organization must grant it, and each host route also
 checks the current actor and resource.
+
+`client.settings.get()` returns the organization-configured installation settings matching the
+plugin manifest's `settings.schema`.
 
 ## Host UI and navigation
 
@@ -141,7 +145,9 @@ must be declared in `storage.documents` in the manifest. Reads require `plugin.s
 and deletes require `plugin.storage:write`.
 
 Supported scopes are `organization`, `user`, and `resource`. Resource storage uses the active
-surface resource. Organization and resource writes are limited to organization admins and tutors.
+surface resource by default, or you can target a specific `'course'`, `'lesson'`, or
+`'exercise'` by passing `{ resourceType, resourceId }` in options. Organization and resource
+writes are limited to organization admins and tutors.
 
 ```typescript
 const current = await client.storage.getRecord<{ enabled: boolean }>('settings', 'configuration');
@@ -156,11 +162,24 @@ const saved = await client.storage.set(
 
 const page = await client.storage.list('configuration', 'organization', { limit: 25 });
 await client.storage.delete('settings', 'configuration', 'organization');
+
+// Explicitly target a course resource from a full plugin page
+await client.storage.set(
+  'notes',
+  { summary: 'Week 1' },
+  'course-notes',
+  'resource',
+  { resourceType: 'course', resourceId: 'course-uuid' }
+);
+
+// Team admins/tutors can list across all users in user scope (items include scopeId)
+const userRecords = await client.storage.list('ack', 'user', { allUsers: true, limit: 50 });
 ```
 
 `get()` returns only the value. `getRecord()` also returns `version`, `schemaVersion`, and
 `updatedAt`. `expectedVersion` provides compare-and-set protection; omit it only when overwriting
-the latest value is acceptable.
+the latest value is acceptable. User-scope `list(..., { allUsers: true })` includes `scopeId` for
+authorized organization team members so records can be grouped by learner.
 
 ## Typed hosted data
 

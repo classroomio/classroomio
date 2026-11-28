@@ -29,13 +29,16 @@ contribution ID.
 Every target is marked mobile-compatible by the version-1 contract. Plugin authors remain
 responsible for responsive content inside the iframe.
 
-Custom frames use a no-referrer policy. Reviewed assets whose URL exactly matches the configured,
-dedicated plugin asset origin use `sandbox="allow-scripts allow-forms allow-same-origin"`; inline,
-unconfigured, and foreign frames use `sandbox="allow-scripts allow-forms"` and retain an opaque
-origin. Camera, microphone, geolocation, and clipboard write are disabled. The frame has an
-accessible title. While it loads, the host displays a muted overlay; if the browser emits a frame
-error, the host displays the contribution title as an alert. The host does not currently render a
-retry control or detailed plugin error message.
+Custom frames use a no-referrer policy (`Referrer-Policy: no-referrer`) and `Cross-Origin-Resource-Policy: cross-origin`.
+Verified first-party plugins (`com.classroomio.*`) and third-party plugins served from per-plugin
+isolated origins (`https://<label>.plugins.classroomio.com`) run with `sandbox="allow-scripts allow-forms allow-same-origin"`.
+Third-party plugins on shared asset origins, inline `srcdoc` frames, unconfigured hosts, and foreign
+URLs run with `sandbox="allow-scripts allow-forms"` and retain an opaque (`null`) origin. Edge
+workers and asset routes also enforce per-plugin CSP (`frame-ancestors`, `connect-src` restricted to
+declared HTTPS origins, and `form-action 'none'`). Camera, microphone, geolocation, and clipboard
+write are disabled. The frame has an accessible title. While it loads, the host displays a muted
+overlay; if the browser emits a frame error, the host displays the contribution title as an alert.
+The host does not currently render a retry control or detailed plugin error message.
 
 Resize requests are clamped to the active target's range. All custom surfaces can use the generic
 theme, toast, resize, dirty-state, preference, storage, and host-relative navigation bridge methods.
@@ -149,6 +152,14 @@ Version 1 supports only host-rendered `openUrl` actions on `certificate.actions`
 
 The URL must be HTTPS and its exact origin must be in `networkAccess.allowedDomains`. Custom action
 iframes, commands, and dialog handoffs are not supported.
+
+Supported `urlTemplate` placeholders for `certificate.actions`:
+
+- `{courseId}`, `{courseTitle}`
+- `{certificateName}`
+- `{organizationName}`
+- `{learnerName}`
+- `{issuedAt}`, `{issueYear}`, `{issueMonth}`
 
 ## Certificate template picker
 

@@ -94,7 +94,7 @@ Add `contributes.questionTypes` to your plugin's `plugin.json` manifest:
           }
         },
         "grading": {
-          "strategy": "platform-code-runner",
+          "strategy": "manual",
           "supportsPartialCredit": true
         }
       }
@@ -102,7 +102,7 @@ Add `contributes.questionTypes` to your plugin's `plugin.json` manifest:
   },
   "dataPolicy": {
     "storesCustomerData": false,
-    "retentionAfterUninstallDays: 30
+    "retentionAfterUninstallDays": 30
   }
 }
 ```
@@ -172,8 +172,8 @@ if (context.mode === 'edit') {
   });
 
   await client.exercise.updateAuthorConfig({
-    strategy: 'platform-code-runner',
-    hiddenTests: [{ input: '42', expected: '42' }]
+    strategy: 'manual',
+    rubricNotes: 'Verify time complexity and edge cases'
   });
 }
 
@@ -201,12 +201,12 @@ await client.exercise.resize(document.documentElement.scrollHeight);
 2. **`declarative-match`**:
    - Evaluated server-side by ClassroomIO without running third-party code.
    - Supports:
-     - Exact value match (`expected` string, number, or boolean).
-     - Regular expression matching (`matchPattern` pattern string).
-     - Numeric tolerance (`expected` number within `tolerance` delta).
-3. **`platform-code-runner`**:
-   - Executed inside a network-denied, CPU- and memory-constrained platform worker.
-   - Evaluates hidden test suites against submitted student code.
+     - Exact value match (`expectedAnswer` string, number, boolean, or JSON-equal value).
+     - Regular expression matching (`matchPattern` pattern string; max 256 characters, ReDoS-safe only—no lookarounds, backreferences, or nested quantifiers).
+     - Numeric tolerance (`expectedAnswer` number within `tolerance` delta).
+3. **`platform-code-runner` (Planned — not yet active in v1)**:
+   - Reserved for future execution inside a network-denied, CPU- and memory-constrained platform worker.
+   - Use `manual` or `declarative-match` in v1 plugins.
 
 ---
 
