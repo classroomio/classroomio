@@ -52,6 +52,8 @@
     installationId={contribution.installationId}
     pluginId={contribution.pluginId}
     version={contribution.version}
+    contributionId={contribution.contributionId}
+    grantedScopes={contribution.grantedScopes}
     organizationId={$currentOrg.id}
     srcUrl={contribution.artifactUrl}
     title={contribution.title}

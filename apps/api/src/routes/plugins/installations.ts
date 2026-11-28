@@ -15,6 +15,7 @@ import {
   ZUpdateInstallationSettings,
   ZUpdateInstallationStatus,
   ZUpdateOrgApprovalStatus,
+  ZUpgradePluginInstallation,
   ZResolveQuestionPlugin
 } from '@cio/utils/validation/plugin';
 import {
@@ -35,7 +36,8 @@ import {
   exportStorageData,
   listStorageRecords,
   setStorageValue,
-  uninstallPlugin
+  uninstallPlugin,
+  upgradePluginInstallation
 } from '@api/services/plugin';
 
 export const pluginInstallationsRouter = new Hono()
@@ -152,6 +154,26 @@ export const pluginInstallationsRouter = new Hono()
         return c.json({ success: true, data: result }, 200);
       } catch (error) {
         return handleError(c, error, 'Failed to uninstall plugin');
+      }
+    }
+  )
+  .post(
+    '/:installationId/upgrade',
+    authMiddleware,
+    orgAdminMiddleware,
+    zValidator('param', ZPluginInstallationParam),
+    zValidator('json', ZUpgradePluginInstallation),
+    async (c) => {
+      const user = c.get('user')!;
+      const orgId = c.get('orgId') as string;
+      const { installationId } = c.req.valid('param');
+      const input = c.req.valid('json');
+
+      try {
+        const result = await upgradePluginInstallation(installationId, orgId, input, user.id);
+        return c.json({ success: true, data: result }, 200);
+      } catch (error) {
+        return handleError(c, error, 'Failed to upgrade plugin installation');
       }
     }
   )

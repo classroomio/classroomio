@@ -17,7 +17,8 @@ import type {
   UpdateOrgApprovalRequest,
   PluginInstallationStatus,
   PluginOrgApprovalStatus,
-  UninstallPluginRequest
+  UninstallPluginRequest,
+  UpgradePluginRequest
 } from '../utils/types';
 
 export class PluginsApi extends BaseApiWithErrors {
@@ -61,13 +62,15 @@ export class PluginsApi extends BaseApiWithErrors {
     return response?.data ?? [];
   }
 
-  async listOrgContributions(orgId: string, target?: string) {
-    const query = target ? { target } : undefined;
+  async listOrgContributions(orgId: string, target?: string, pageMode?: 'view' | 'edit') {
+    const query: { target?: string; pageMode?: 'view' | 'edit' } = {};
+    if (target) query.target = target;
+    if (pageMode) query.pageMode = pageMode;
 
     const response = await this.execute<ListContributionsRequest>({
       requestFn: () =>
         classroomio.plugins.installations.contributions.$get(
-          { query },
+          { query: Object.keys(query).length > 0 ? query : undefined },
           {
             headers: { 'cio-org-id': orgId }
           }
@@ -212,6 +215,28 @@ export class PluginsApi extends BaseApiWithErrors {
           }
         ),
       logContext: 'updating plugin installation settings'
+    });
+  }
+
+  async upgrade(installationId: string, version: string, orgId: string, approvedScopes?: string[]) {
+    return this.execute<UpgradePluginRequest>({
+      requestFn: () =>
+        classroomio.plugins.installations[':installationId'].upgrade.$post(
+          {
+            param: { installationId },
+            json: {
+              version,
+              ...(approvedScopes ? { approvedScopes } : {})
+            }
+          },
+          {
+            headers: { 'cio-org-id': orgId }
+          }
+        ),
+      logContext: 'upgrading plugin installation',
+      onSuccess: () => {
+        void this.listOrgInstallations(orgId);
+      }
     });
   }
 

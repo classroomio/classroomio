@@ -33,6 +33,7 @@
 
   import { NAV_IDS } from './constants';
   import { complianceApi, courseApi } from '$features/course/api';
+  import { PluginSlotRenderer } from '$features/plugins/components';
   import { t } from '$lib/utils/functions/translations';
   import { IS_AI_ENABLED } from '$lib/utils/constants/ai';
   import { currentOrg, isFreePlan, isStudentLimitReached, currentOrgPath } from '$lib/utils/store/org';
@@ -463,6 +464,12 @@
       {/if}
     {/each}
   </Sidebar.Menu>
+
+  {#if (sidebar.open || sidebar.isMobile) && id}
+    <div class="mt-3 px-2">
+      <PluginSlotRenderer target="course.sidebar" resource={{ type: 'course', id }} />
+    </div>
+  {/if}
 </Sidebar.Group>
 
 <style>

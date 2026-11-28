@@ -8577,6 +8577,13 @@
         "title": "Escribir almacenamiento del plugin",
         "description": "Escribir en el almacenamiento aislado de este plugin"
       }
-    }
+    },
+    "update": "Actualizar",
+    "updating": "Actualizando…",
+    "update_available": "Actualización disponible",
+    "upgrading_to": "Actualizando en",
+    "authorize_upgrade": "Autorizar y actualizar",
+    "upgraded_success": "Complemento actualizado correctamente",
+    "failed_upgrade": "No se pudo actualizar el complemento"
   }
 }

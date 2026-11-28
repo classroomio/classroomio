@@ -41,6 +41,7 @@ export type GetPluginUninstallImpactSuccess = Extract<GetPluginUninstallImpactRe
 export type PluginUninstallImpact = GetPluginUninstallImpactSuccess['data'];
 export type UninstallPluginRequest =
   (typeof classroomio.plugins.installations)[':installationId']['uninstall']['$post'];
+export type UpgradePluginRequest = (typeof classroomio.plugins.installations)[':installationId']['upgrade']['$post'];
 
 export type ResolveQuestionPluginRequest = (typeof classroomio.plugins.installations)['resolve-question']['$post'];
 export type ResolveQuestionPluginResponse = InferResponseType<ResolveQuestionPluginRequest>;

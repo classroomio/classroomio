@@ -30,6 +30,13 @@ export const ZInstallPlugin = z.object({
 });
 export type TInstallPlugin = z.infer<typeof ZInstallPlugin>;
 
+export const ZUpgradePluginInstallation = z.object({
+  version: z.string().trim().min(1).max(64),
+  allowDowngrade: z.boolean().optional().default(false),
+  approvedScopes: z.array(z.string().trim().min(1)).optional()
+});
+export type TUpgradePluginInstallation = z.infer<typeof ZUpgradePluginInstallation>;
+
 export const ZUpdateInstallationStatus = z.object({
   status: z.enum(['active', 'disabled'])
 });

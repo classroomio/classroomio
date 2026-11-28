@@ -36,6 +36,7 @@
     onPopoverClose?: () => void;
     onPopoverToggle?: () => void;
     onAfterNavigate?: () => void;
+    onDirtyChange?: (dirty: boolean) => void;
   }
 
   let {
@@ -56,7 +57,8 @@
     onPopoverOpen,
     onPopoverClose,
     onPopoverToggle,
-    onAfterNavigate
+    onAfterNavigate,
+    onDirtyChange
   }: Props = $props();
 
   const frameSecurity = $derived(
@@ -75,6 +77,8 @@
   let iframeElement = $state<HTMLIFrameElement | null>(null);
   let bridgeHost: PluginBridgeHost | null = null;
   let themeObserver: MutationObserver | null = null;
+  let motionMediaQuery: MediaQueryList | null = null;
+  let handleMotionChange: (() => void) | null = null;
   let frameHeight = $state<number | null>(null);
   let frameWidth = $state<number | null>(null);
   let isDirty = false;
@@ -266,6 +270,7 @@
         },
         onSetDirty: async ({ dirty }) => {
           isDirty = dirty;
+          onDirtyChange?.(dirty);
         },
         onPreferenceGet: async ({ key, namespace }) => {
           const storageKey = getPreferenceStorageKey(namespace || 'default', key);
@@ -334,15 +339,17 @@
           frameHeight = Math.min(surfaceContract.maxHeight, Math.max(surfaceContract.minHeight, Math.ceil(height)));
           void dispatchSurfaceAction('resize', { height: frameHeight });
         },
-        onStorageGet: async ({ key, namespace, scope }) => {
+        onStorageGet: async ({ key, namespace, scope, resourceType, resourceId }) => {
           const orgId = requireOrganizationId();
           const targetScope: PluginStorageScope = scope ?? 'organization';
+          const effectiveResourceId = resourceId ?? resource?.id;
+          const effectiveResourceType = resourceType ?? resource?.type;
           const queryParams: { scope: PluginStorageScope; resourceId?: string; resourceType?: string } = {
             scope: targetScope
           };
-          if (targetScope === 'resource' && resource?.id) {
-            queryParams.resourceId = resource.id;
-            queryParams.resourceType = resource.type;
+          if (targetScope === 'resource' && effectiveResourceId && effectiveResourceType) {
+            queryParams.resourceId = effectiveResourceId;
+            queryParams.resourceType = effectiveResourceType;
           }
           const response = await classroomio.plugins.installations[':installationId'].storage[':namespace'][
             ':key'
@@ -355,13 +362,15 @@
           );
           return responseData(response);
         },
-        onStorageGetRecord: async ({ key, namespace, scope }) => {
+        onStorageGetRecord: async ({ key, namespace, scope, resourceType, resourceId }) => {
           const orgId = requireOrganizationId();
           const targetScope: PluginStorageScope = scope ?? 'organization';
+          const effectiveResourceId = resourceId ?? resource?.id;
+          const effectiveResourceType = resourceType ?? resource?.type;
           const query = new SvelteURLSearchParams({ scope: targetScope });
-          if (targetScope === 'resource' && resource?.id) {
-            query.set('resourceId', resource.id);
-            query.set('resourceType', resource.type);
+          if (targetScope === 'resource' && effectiveResourceId && effectiveResourceType) {
+            query.set('resourceId', effectiveResourceId);
+            query.set('resourceType', effectiveResourceType);
           }
           const response = await fetch(
             `${getRequestBaseUrl()}/plugins/installations/${installationId}/storage-record/${encodeURIComponent(namespace ?? 'default')}/${encodeURIComponent(key)}?${query.toString()}`,
@@ -370,9 +379,20 @@
 
           return responseData(response);
         },
-        onStorageSet: async ({ key, value, namespace, scope, schemaVersion, expectedVersion }) => {
+        onStorageSet: async ({
+          key,
+          value,
+          namespace,
+          scope,
+          resourceType,
+          resourceId,
+          schemaVersion,
+          expectedVersion
+        }) => {
           const orgId = requireOrganizationId();
           const targetScope: PluginStorageScope = scope ?? 'organization';
+          const effectiveResourceId = resourceId ?? resource?.id;
+          const effectiveResourceType = resourceType ?? resource?.type;
           const jsonPayload: {
             value: unknown;
             scope: PluginStorageScope;
@@ -381,9 +401,9 @@
             schemaVersion: number;
             expectedVersion?: number;
           } = { value, scope: targetScope, schemaVersion: schemaVersion ?? 1, expectedVersion };
-          if (targetScope === 'resource' && resource?.id) {
-            jsonPayload.resourceId = resource.id;
-            jsonPayload.resourceType = resource.type;
+          if (targetScope === 'resource' && effectiveResourceId && effectiveResourceType) {
+            jsonPayload.resourceId = effectiveResourceId;
+            jsonPayload.resourceType = effectiveResourceType;
           }
           const response = await classroomio.plugins.installations[':installationId'].storage[':namespace'][
             ':key'
@@ -396,15 +416,17 @@
           );
           return responseData(response);
         },
-        onStorageDelete: async ({ key, namespace, scope }) => {
+        onStorageDelete: async ({ key, namespace, scope, resourceType, resourceId }) => {
           const orgId = requireOrganizationId();
           const targetScope: PluginStorageScope = scope ?? 'organization';
+          const effectiveResourceId = resourceId ?? resource?.id;
+          const effectiveResourceType = resourceType ?? resource?.type;
           const queryParams: { scope: PluginStorageScope; resourceId?: string; resourceType?: string } = {
             scope: targetScope
           };
-          if (targetScope === 'resource' && resource?.id) {
-            queryParams.resourceId = resource.id;
-            queryParams.resourceType = resource.type;
+          if (targetScope === 'resource' && effectiveResourceId && effectiveResourceType) {
+            queryParams.resourceId = effectiveResourceId;
+            queryParams.resourceType = effectiveResourceType;
           }
           const response = await classroomio.plugins.installations[':installationId'].storage[':namespace'][
             ':key'
@@ -418,9 +440,11 @@
           const result = await responseData<{ success: boolean; deleted: boolean }>(response);
           return result.deleted;
         },
-        onStorageList: async ({ namespace, scope, cursor, limit, allUsers, key }) => {
+        onStorageList: async ({ namespace, scope, resourceType, resourceId, cursor, limit, allUsers, key }) => {
           const orgId = requireOrganizationId();
           const targetScope: PluginStorageScope = scope ?? 'organization';
+          const effectiveResourceId = resourceId ?? resource?.id;
+          const effectiveResourceType = resourceType ?? resource?.type;
           const queryParams: {
             scope: PluginStorageScope;
             resourceId?: string;
@@ -436,9 +460,9 @@
             allUsers: allUsers ? 'true' : undefined,
             key: key || undefined
           };
-          if (targetScope === 'resource' && resource?.id) {
-            queryParams.resourceId = resource.id;
-            queryParams.resourceType = resource.type;
+          if (targetScope === 'resource' && effectiveResourceId && effectiveResourceType) {
+            queryParams.resourceId = effectiveResourceId;
+            queryParams.resourceType = effectiveResourceType;
           }
           const response = await classroomio.plugins.installations[':installationId'].storage[':namespace'].$get(
             {
@@ -453,6 +477,7 @@
           const orgId = requireOrganizationId();
           const id = typeof payload.id === 'string' ? payload.id : '';
           const routeByAction: Record<string, { path: string; method?: 'GET' | 'PUT'; body?: unknown }> = {
+            'settings:get': { path: 'settings' },
             'identity:getCurrent': { path: 'identity' },
             'organization:getProfile': { path: 'organization' },
             'courses:get': { path: `courses/${encodeURIComponent(id)}` },
@@ -501,6 +526,9 @@
               credentials: 'include',
               headers: {
                 'cio-org-id': orgId,
+                'x-cio-plugin-surface': target,
+                ...(resource?.type ? { 'x-cio-plugin-resource-type': resource.type } : {}),
+                ...(resource?.id ? { 'x-cio-plugin-resource-id': resource.id } : {}),
                 ...(request.body ? { 'Content-Type': 'application/json' } : {})
               },
               body: request.body ? JSON.stringify(request.body) : undefined
@@ -513,17 +541,29 @@
     });
 
     if (typeof document !== 'undefined') {
-      themeObserver = new MutationObserver(() => {
+      const pushThemeUpdate = () => {
         const updatedTheme = resolveCurrentHostTheme();
         bridgeHost?.setTheme(updatedTheme);
-      });
-      themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+      };
+      themeObserver = new MutationObserver(pushThemeUpdate);
+      themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'dir', 'lang'] });
+
+      motionMediaQuery = window.matchMedia?.('(prefers-reduced-motion: reduce)') ?? null;
+      if (motionMediaQuery) {
+        handleMotionChange = pushThemeUpdate;
+        motionMediaQuery.addEventListener('change', handleMotionChange);
+      }
     }
   });
 
   onDestroy(() => {
     if (typeof window !== 'undefined') {
       window.removeEventListener('beforeunload', handleBeforeUnload);
+    }
+    if (motionMediaQuery && handleMotionChange) {
+      motionMediaQuery.removeEventListener('change', handleMotionChange);
+      motionMediaQuery = null;
+      handleMotionChange = null;
     }
     if (themeObserver) {
       themeObserver.disconnect();

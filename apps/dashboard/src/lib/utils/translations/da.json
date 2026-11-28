@@ -8577,6 +8577,13 @@
         "title": "Skriv til pluginlager",
         "description": "Skriv til dette plugins isolerede lager"
       }
-    }
+    },
+    "update": "Opdater",
+    "updating": "Opdaterer…",
+    "update_available": "Opdatering tilgængelig",
+    "upgrading_to": "Opdaterer i",
+    "authorize_upgrade": "Godkend og opdater",
+    "upgraded_success": "Plugin blev opdateret",
+    "failed_upgrade": "Kunne ikke opdatere plugin"
   }
 }

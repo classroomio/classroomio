@@ -21,6 +21,7 @@ const dbMocks = vi.hoisted(() => ({
   replaceInstallationGrants: vi.fn(),
   updateInstallationSettings: vi.fn(),
   updateInstallationStatus: vi.fn(),
+  updateInstallationVersion: vi.fn(),
   updateOrgApprovalStatus: vi.fn(),
   uninstallPluginInstallation: vi.fn()
 }));
@@ -33,7 +34,8 @@ import {
   getPluginUninstallImpact,
   installPlugin,
   resolveOrgContributions,
-  uninstallPlugin
+  uninstallPlugin,
+  upgradePluginInstallation
 } from '@api/services/plugin/installation';
 
 const manifestPath = path.resolve(__dirname, './fixtures/plugins/linkedin-sharing.json');
@@ -574,6 +576,116 @@ describe('Plugin Installation Service', () => {
       await expect(changeInstallationStatus('installation-1', 'organization-1', 'active', 'profile-1')).rejects.toThrow(
         'Plugin has been revoked'
       );
+    });
+  });
+
+  describe('upgradePluginInstallation', () => {
+    const installed = {
+      id: 'installation-1',
+      pluginId: linkedinManifest.id,
+      pluginVersionId: 'version-1',
+      organizationId: 'organization-1',
+      ownerType: 'organization',
+      status: 'active',
+      orgApprovalStatus: 'approved'
+    };
+
+    const version1 = {
+      id: 'version-1',
+      pluginId: linkedinManifest.id,
+      version: '1.0.0',
+      reviewStatus: 'approved',
+      manifest: linkedinManifest
+    };
+
+    it('upgrades smoothly when required permissions are unchanged', async () => {
+      const version2 = {
+        id: 'version-2',
+        pluginId: linkedinManifest.id,
+        version: '1.1.0',
+        reviewStatus: 'approved',
+        manifest: { ...linkedinManifest, version: '1.1.0' }
+      };
+
+      dbMocks.getInstallationById.mockResolvedValueOnce(installed);
+      dbMocks.getPluginById.mockResolvedValueOnce({ id: linkedinManifest.id, status: 'published' });
+      dbMocks.getPluginVersion.mockResolvedValueOnce(version2);
+      dbMocks.getPluginVersionById.mockResolvedValueOnce(version1);
+      dbMocks.getInstallationGrants.mockResolvedValueOnce([]);
+      dbMocks.updateInstallationVersion.mockResolvedValueOnce({ ...installed, pluginVersionId: 'version-2' });
+      dbMocks.replaceInstallationGrants.mockResolvedValueOnce([]);
+
+      const result = await upgradePluginInstallation(
+        'installation-1',
+        'organization-1',
+        { version: '1.1.0' },
+        'profile-1'
+      );
+
+      expect(result.installation.pluginVersionId).toBe('version-2');
+      expect(dbMocks.updateInstallationVersion).toHaveBeenCalledWith('installation-1', 'organization-1', 'version-2');
+      expect(dbMocks.recordPluginAuditEvent).toHaveBeenCalledWith(
+        expect.objectContaining({ action: 'plugin.upgraded', outcome: 'success' })
+      );
+    });
+
+    it('rejects upgrade with 409 when new required permissions are not approved, then succeeds when approved', async () => {
+      const versionWithNewScope = {
+        id: 'version-2',
+        pluginId: linkedinManifest.id,
+        version: '1.1.0',
+        reviewStatus: 'approved',
+        manifest: {
+          ...linkedinManifest,
+          version: '1.1.0',
+          permissions: { required: ['course.metadata:read'] }
+        }
+      };
+
+      dbMocks.getInstallationById.mockResolvedValue(installed);
+      dbMocks.getPluginById.mockResolvedValue({ id: linkedinManifest.id, status: 'published' });
+      dbMocks.getPluginVersion.mockResolvedValue(versionWithNewScope);
+      dbMocks.getPluginVersionById.mockResolvedValue(version1);
+      dbMocks.getInstallationGrants.mockResolvedValue([]);
+
+      await expect(
+        upgradePluginInstallation('installation-1', 'organization-1', { version: '1.1.0' }, 'profile-1')
+      ).rejects.toMatchObject({
+        code: 'PLUGIN_UPGRADE_SCOPES_REQUIRED',
+        statusCode: 409
+      });
+      expect(dbMocks.updateInstallationVersion).not.toHaveBeenCalled();
+
+      dbMocks.updateInstallationVersion.mockResolvedValueOnce({ ...installed, pluginVersionId: 'version-2' });
+      dbMocks.replaceInstallationGrants.mockResolvedValueOnce([{ scope: 'course.metadata:read' }]);
+
+      const approvedResult = await upgradePluginInstallation(
+        'installation-1',
+        'organization-1',
+        { version: '1.1.0', approvedScopes: ['course.metadata:read'] },
+        'profile-1'
+      );
+
+      expect(approvedResult.grants).toEqual([{ scope: 'course.metadata:read' }]);
+      expect(dbMocks.replaceInstallationGrants).toHaveBeenCalledWith(
+        'installation-1',
+        ['course.metadata:read'],
+        'profile-1'
+      );
+    });
+
+    it('blocks downgrades unless allowDowngrade is explicitly set', async () => {
+      const installedV2 = { ...installed, pluginVersionId: 'version-2' };
+      const version2 = { ...version1, id: 'version-2', version: '2.0.0' };
+
+      dbMocks.getInstallationById.mockResolvedValueOnce(installedV2);
+      dbMocks.getPluginById.mockResolvedValueOnce({ id: linkedinManifest.id, status: 'published' });
+      dbMocks.getPluginVersion.mockResolvedValueOnce(version1);
+      dbMocks.getPluginVersionById.mockResolvedValueOnce(version2);
+
+      await expect(
+        upgradePluginInstallation('installation-1', 'organization-1', { version: '1.0.0' }, 'profile-1')
+      ).rejects.toThrow('Downgrading plugin from 2.0.0 to 1.0.0 is forbidden');
     });
   });
 });

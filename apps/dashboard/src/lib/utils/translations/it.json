@@ -8537,6 +8537,13 @@
         "title": "Scrivi archivio plugin",
         "description": "Scrivi nell'archivio isolato di questo plugin"
       }
-    }
+    },
+    "update": "Aggiorna",
+    "updating": "Aggiornamento…",
+    "update_available": "Aggiornamento disponibile",
+    "upgrading_to": "Aggiornamento in",
+    "authorize_upgrade": "Autorizza e aggiorna",
+    "upgraded_success": "Plugin aggiornato correttamente",
+    "failed_upgrade": "Impossibile aggiornare il plugin"
   }
 }

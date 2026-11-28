@@ -8577,6 +8577,13 @@
         "title": "Ghi lưu trữ plugin",
         "description": "Ghi vào bộ nhớ riêng biệt của plugin này"
       }
-    }
+    },
+    "update": "Cập nhật",
+    "updating": "Đang cập nhật…",
+    "update_available": "Có bản cập nhật",
+    "upgrading_to": "Đang cập nhật trong",
+    "authorize_upgrade": "Cấp quyền & Cập nhật",
+    "upgraded_success": "Cập nhật plugin thành công",
+    "failed_upgrade": "Không thể cập nhật plugin"
   }
 }

@@ -129,18 +129,22 @@
       const questionTypes = manifest?.contributes?.questionTypes;
       if (!digest || !version || !Array.isArray(questionTypes) || questionTypes.length === 0) continue;
 
-      const firstContribution = questionTypes[0];
-      const pluginTitle = manifest?.name ?? inst.plugin?.name ?? firstContribution.title ?? 'Code Runner';
+      for (const contribution of questionTypes) {
+        const pluginTitle =
+          questionTypes.length === 1
+            ? (manifest?.name ?? inst.plugin?.name ?? contribution.title ?? contribution.id)
+            : (contribution.title ?? contribution.id);
 
-      items.push({
-        pluginId: inst.pluginId,
-        installationId: inst.id,
-        pluginVersion: version,
-        artifactDigest: digest,
-        contributionId: firstContribution.id,
-        title: pluginTitle,
-        description: firstContribution.description ?? manifest?.description
-      });
+        items.push({
+          pluginId: inst.pluginId,
+          installationId: inst.id,
+          pluginVersion: version,
+          artifactDigest: digest,
+          contributionId: contribution.id,
+          title: pluginTitle,
+          description: contribution.description ?? manifest?.description
+        });
+      }
     }
 
     return items;
@@ -227,7 +231,7 @@
           resolutionData = result;
           isResolving = false;
 
-          if (effectiveMode === 'edit' && result.artifactDigest && result.artifactDigest !== envelope.artifactDigest) {
+          if (effectiveMode === 'edit' && result?.artifactDigest && result.artifactDigest !== envelope.artifactDigest) {
             const currentSettings = (question.settings ?? {}) as Record<string, unknown>;
             const curPQ = (currentSettings.pluginQuestion ?? {}) as Record<string, unknown>;
             onQuestionChange({
@@ -272,6 +276,15 @@
   onMount(() => {
     if (!containerElement || typeof IntersectionObserver === 'undefined') return;
 
+    const handleWindowFocusChange = () => {
+      isFrameFocused = Boolean(
+        containerElement && document.activeElement && containerElement.contains(document.activeElement)
+      );
+    };
+
+    window.addEventListener('blur', handleWindowFocusChange);
+    window.addEventListener('focus', handleWindowFocusChange);
+
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
@@ -293,6 +306,8 @@
     observer.observe(containerElement);
 
     return () => {
+      window.removeEventListener('blur', handleWindowFocusChange);
+      window.removeEventListener('focus', handleWindowFocusChange);
       observer.disconnect();
     };
   });
@@ -351,6 +366,12 @@
   bind:this={containerElement}
   class="question-plugin-adapter relative w-full"
   style={isEnvelopeValid ? `min-height: ${cachedHeight}px` : undefined}
+  onfocusin={() => (isFrameFocused = true)}
+  onfocusout={(event) => {
+    if (!containerElement?.contains(event.relatedTarget as Node | null)) {
+      isFrameFocused = false;
+    }
+  }}
 >
   {#if !isEnvelopeValid}
     {#if effectiveMode === 'edit' && availableQuestionPlugins.length > 0}
@@ -359,7 +380,7 @@
           {$t('course.navItem.lessons.exercises.all_exercises.edit_mode.plugin_question.select_title')}
         </h4>
         <div class="flex flex-col gap-2">
-          {#each availableQuestionPlugins as qPlugin (qPlugin.installationId)}
+          {#each availableQuestionPlugins as qPlugin (`${qPlugin.installationId}:${qPlugin.contributionId}`)}
             <Button
               variant="outline"
               class="flex h-auto w-full items-center justify-between px-3.5 py-2.5 text-left text-sm font-medium"
@@ -504,11 +525,12 @@
       grantedScopes={resolutionData.grantedScopes ?? []}
       organizationId={resolvedOrgId}
       srcUrl={resolutionData.artifactUrl}
-      title={resolutionData.contribution?.title ?? 'Question Plugin'}
+      title={String(resolutionData.contribution?.title ?? 'Question Plugin')}
       className="block w-full border-0 transition-opacity duration-200"
       target="exercise.question"
       resource={pluginResourceContext}
       onAction={handlePluginAction}
+      onDirtyChange={(dirty) => (isFrameDirty = dirty)}
     />
   {/if}
 </div>

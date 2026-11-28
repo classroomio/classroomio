@@ -9,7 +9,9 @@
   import type { ResolvedContributionItem } from '$features/plugins/utils/types';
   import { t } from '$lib/utils/functions/translations';
   import { snackbar } from '$features/ui/snackbar/store';
+  import type { TPluginJsonSchema } from '@cio/utils/validation/plugin';
   import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
+  import ArrowRightIcon from '@lucide/svelte/icons/arrow-right';
   import BlocksIcon from '@lucide/svelte/icons/blocks';
   import Loader2Icon from '@lucide/svelte/icons/loader-2';
   import PowerIcon from '@lucide/svelte/icons/power';
@@ -54,9 +56,14 @@
     )
   );
 
+  const showSettingsTab = $derived(page.url.searchParams.get('tab') === 'settings');
+
   $effect(() => {
     if (installation?.plugin?.slug && page.params.pluginId !== installation.plugin.slug) {
-      void goto(resolve(`${$currentOrgPath}/plugins/${installation.plugin.slug}`), { replaceState: true });
+      const tab = page.url.searchParams.get('tab');
+      const basePath = resolve(`${$currentOrgPath}/plugins/${installation.plugin.slug}`);
+      const targetUrl = tab ? `${basePath}?tab=${encodeURIComponent(tab)}` : basePath;
+      void goto(targetUrl, { replaceState: true });
     }
   });
 
@@ -137,12 +144,14 @@
         </Button>
       </div>
     </div>
-  {:else if contribution?.artifactUrl}
+  {:else if contribution?.artifactUrl && !showSettingsTab}
     <div class="flex h-[calc(100vh-3.5rem)] w-full flex-col overflow-hidden">
       <PluginHostFrame
         installationId={contribution.installationId}
         pluginId={contribution.pluginId}
         version={contribution.version}
+        contributionId={contribution.contributionId}
+        grantedScopes={contribution.grantedScopes}
         organizationId={$currentOrg.id}
         srcUrl={contribution.artifactUrl}
         title={contribution.title}
@@ -155,7 +164,7 @@
     {@const manifest = installation.manifest as {
       version?: string;
       permissions?: { required?: string[] };
-      settings?: { schema?: unknown };
+      settings?: { schema?: TPluginJsonSchema };
     } | null}
 
     <div class="mx-auto max-w-3xl px-4 py-10">
@@ -185,13 +194,24 @@
             </div>
           </div>
 
-          <a
-            href={resolve(`${$currentOrgPath}/plugins`)}
-            class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
-          >
-            <ArrowLeftIcon class="size-3.5" />
-            <span>{$t('plugins.back_to_plugins')}</span>
-          </a>
+          <div class="flex items-center gap-2">
+            {#if contribution?.artifactUrl}
+              <a
+                href={resolve(`${$currentOrgPath}/plugins/${installation.plugin.slug}`)}
+                class="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-blue-700"
+              >
+                <span>{$t('plugins.open_plugin')}</span>
+                <ArrowRightIcon class="size-3.5" />
+              </a>
+            {/if}
+            <a
+              href={resolve(`${$currentOrgPath}/plugins`)}
+              class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+            >
+              <ArrowLeftIcon class="size-3.5" />
+              <span>{$t('plugins.back_to_plugins')}</span>
+            </a>
+          </div>
         </div>
 
         <p class="mt-4 text-sm leading-relaxed text-slate-600 dark:text-slate-300">

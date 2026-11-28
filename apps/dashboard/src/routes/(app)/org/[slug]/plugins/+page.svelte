@@ -15,18 +15,36 @@
   import BlocksIcon from '@lucide/svelte/icons/blocks';
   import Loader2Icon from '@lucide/svelte/icons/loader-2';
   import SearchIcon from '@lucide/svelte/icons/search';
+  import SettingsIcon from '@lucide/svelte/icons/settings';
   import ShieldCheckIcon from '@lucide/svelte/icons/shield-check';
   import Trash2Icon from '@lucide/svelte/icons/trash-2';
   import ArrowRightIcon from '@lucide/svelte/icons/arrow-right';
+  import ArrowUpCircleIcon from '@lucide/svelte/icons/arrow-up-circle';
 
   let listedOrgId = '';
   let searchQuery = $state('');
   let currentTab = $state('all');
   let processingPluginId = $state<string | null>(null);
   let installTargetPlugin = $state<DisplayPluginCard | null>(null);
+  let installModalMode = $state<'install' | 'upgrade'>('install');
   let isInstallModalOpen = $state(false);
   let uninstallTargetPlugin = $state<DisplayPluginCard | null>(null);
   let isUninstallModalOpen = $state(false);
+
+  function isSemVerGreater(candidate: string, current: string): boolean {
+    const parse = (value: string) =>
+      value
+        .replace(/^v/, '')
+        .split('-')[0]
+        .split('.')
+        .map((part) => parseInt(part, 10) || 0);
+    const [majA, minA, patA] = parse(candidate);
+    const [majB, minB, patB] = parse(current);
+    if (majA !== majB) return majA > majB;
+    if (minA !== minB) return minA > minB;
+
+    return patA > patB;
+  }
 
   $effect(() => {
     const organizationId = $currentOrg.id;
@@ -45,17 +63,22 @@
     publisher: string;
     publisherClass: string;
     version: string;
+    latestVersion?: string | null;
+    latestPermissions?: string[];
     iconUrl?: string | null;
     isInstalled: boolean;
     isActive: boolean;
     installationId?: string;
     hasPage: boolean;
+    hasSettings: boolean;
+    hasUpdate: boolean;
     permissions: string[];
   }
 
   const allPlugins = $derived.by(() => {
     const installed = pluginsApi.installations;
     const catalog = pluginsApi.catalog;
+    const catalogById = new Map(catalog.map((entry) => [entry.id, entry]));
     const items: DisplayPluginCard[] = [];
     const seenIds = new SvelteSet<string>();
 
@@ -63,13 +86,20 @@
       if (inst.status === 'uninstalled') continue;
       seenIds.add(inst.pluginId);
 
+      const catalogItem = catalogById.get(inst.pluginId);
       const manifest = inst.manifest as {
         version?: string;
         contributes?: { pages?: unknown[] };
         permissions?: { required?: string[]; optional?: string[] };
+        settings?: { schema?: { properties?: Record<string, unknown> } };
       } | null;
+      const installedVersion = inst.versionRecord?.version ?? manifest?.version ?? '1.0.0';
+      const latestVersion = catalogItem?.latestVersion ?? null;
       const contributesPages = manifest?.contributes?.pages;
       const hasPage = Boolean(contributesPages && contributesPages.length > 0);
+      const schemaProps = manifest?.settings?.schema?.properties;
+      const hasSettings = Boolean(schemaProps && Object.keys(schemaProps).length > 0);
+      const hasUpdate = Boolean(latestVersion && isSemVerGreater(latestVersion, installedVersion));
       const permissions = [...(manifest?.permissions?.required ?? []), ...(manifest?.permissions?.optional ?? [])];
 
       items.push({
@@ -78,13 +108,17 @@
         name: inst.plugin?.name ?? inst.pluginId,
         description: inst.plugin?.description ?? '',
         publisher: inst.plugin?.publisher ?? 'ClassroomIO',
-        publisherClass: inst.plugin?.publisherClass ?? 'first-party',
-        version: manifest?.version ?? '1.0.0',
+        publisherClass: inst.publisherClass ?? catalogItem?.publisherClass ?? 'community',
+        version: installedVersion,
+        latestVersion,
+        latestPermissions: catalogItem?.permissions ?? permissions,
         iconUrl: inst.iconUrl ?? null,
         isInstalled: true,
         isActive: inst.status === 'active',
         installationId: inst.id,
         hasPage,
+        hasSettings,
+        hasUpdate,
         permissions
       });
     }
@@ -100,10 +134,13 @@
         publisher: cat.publisher ?? 'ClassroomIO',
         publisherClass: cat.publisherClass ?? 'community',
         version: cat.latestVersion ?? '1.0.0',
+        latestVersion: cat.latestVersion ?? null,
         iconUrl: cat.iconUrl ?? null,
         isInstalled: false,
         isActive: false,
         hasPage: false,
+        hasSettings: false,
+        hasUpdate: false,
         permissions: cat.permissions ?? []
       });
     }
@@ -147,7 +184,20 @@
   }
 
   function promptInstall(plugin: DisplayPluginCard) {
+    installModalMode = 'install';
     installTargetPlugin = plugin;
+    isInstallModalOpen = true;
+  }
+
+  function promptUpgrade(plugin: DisplayPluginCard) {
+    if (!plugin.latestVersion) return;
+
+    installModalMode = 'upgrade';
+    installTargetPlugin = {
+      ...plugin,
+      version: plugin.latestVersion,
+      permissions: plugin.latestPermissions ?? plugin.permissions
+    };
     isInstallModalOpen = true;
   }
 
@@ -156,6 +206,23 @@
 
     processingPluginId = installTargetPlugin.id;
     try {
+      if (installModalMode === 'upgrade' && installTargetPlugin.installationId) {
+        const result = await pluginsApi.upgrade(
+          installTargetPlugin.installationId,
+          installTargetPlugin.version,
+          $currentOrg.id,
+          installTargetPlugin.permissions
+        );
+        if (result) {
+          snackbar.success('plugins.upgraded_success');
+          isInstallModalOpen = false;
+          installTargetPlugin = null;
+        } else {
+          snackbar.error('plugins.failed_upgrade');
+        }
+        return;
+      }
+
       const result = await pluginsApi.install(installTargetPlugin.id, installTargetPlugin.version, $currentOrg.id);
       if (result) {
         snackbar.success('plugins.installed_success');
@@ -165,7 +232,7 @@
         snackbar.error('plugins.failed_install');
       }
     } catch {
-      snackbar.error('plugins.failed_install');
+      snackbar.error(installModalMode === 'upgrade' ? 'plugins.failed_upgrade' : 'plugins.failed_install');
     } finally {
       processingPluginId = null;
     }
@@ -420,6 +487,27 @@
 
                   <div class="flex items-center gap-2">
                     {#if plugin.isInstalled}
+                      {#if plugin.hasUpdate}
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onclick={() => promptUpgrade(plugin)}
+                          disabled={isProcessing}
+                          class="h-7 gap-1 px-2.5 text-xs font-medium"
+                        >
+                          <ArrowUpCircleIcon class="size-3.5" />
+                          <span>{$t('plugins.update')}</span>
+                        </Button>
+                      {/if}
+                      {#if plugin.hasSettings}
+                        <a
+                          href={`${resolve(`${$currentOrgPath}/plugins/${plugin.slug}`)}?tab=settings`}
+                          title={$t('plugins.settings_title')}
+                          class="inline-flex size-7 items-center justify-center rounded-md bg-slate-100 text-slate-600 transition-colors hover:bg-slate-200 hover:text-slate-900 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+                        >
+                          <SettingsIcon class="size-3.5" />
+                        </a>
+                      {/if}
                       {#if plugin.isActive && plugin.hasPage}
                         <a
                           href={resolve(`${$currentOrgPath}/plugins/${plugin.slug}`)}
@@ -475,6 +563,7 @@
 
 <PluginInstallModal
   open={isInstallModalOpen}
+  mode={installModalMode}
   plugin={installTargetPlugin}
   isInstalling={Boolean(processingPluginId && installTargetPlugin?.id === processingPluginId)}
   onConfirm={handleConfirmInstall}

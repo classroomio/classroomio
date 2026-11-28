@@ -8260,6 +8260,13 @@
     },
     "uninstalled_success": "プラグインをアンインストールしました",
     "uninstalling": "アンインストール中…",
-    "version": "v{version}"
+    "version": "v{version}",
+    "update": "アップデート",
+    "updating": "更新中…",
+    "update_available": "アップデートあり",
+    "upgrading_to": "更新先",
+    "authorize_upgrade": "許可してアップデート",
+    "upgraded_success": "プラグインを更新しました",
+    "failed_upgrade": "プラグインの更新に失敗しました"
   }
 }

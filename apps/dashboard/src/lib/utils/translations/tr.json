@@ -8557,6 +8557,13 @@
         "title": "Eklenti Depolamasına Yaz",
         "description": "Bu eklentinin yalıtılmış depolamasına yaz"
       }
-    }
+    },
+    "update": "Güncelle",
+    "updating": "Güncelleniyor…",
+    "update_available": "Güncelleme mevcut",
+    "upgrading_to": "Şurada güncelleniyor:",
+    "authorize_upgrade": "Yetkilendir ve Güncelle",
+    "upgraded_success": "Eklenti başarıyla güncellendi",
+    "failed_upgrade": "Eklenti güncellenemedi"
   }
 }

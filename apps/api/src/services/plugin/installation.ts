@@ -16,6 +16,7 @@ import {
   replaceInstallationGrants,
   updateInstallationSettings as updateInstallationSettingsQuery,
   updateInstallationStatus as updateInstallationStatusQuery,
+  updateInstallationVersion,
   updateOrgApprovalStatus as updateOrgApprovalStatusQuery,
   getInstallationGrants,
   uninstallPluginInstallation
@@ -252,6 +253,82 @@ export async function installPlugin(params: InstallPluginParams): Promise<{
 
   return {
     installation,
+    grants
+  };
+}
+
+export async function upgradePluginInstallation(
+  installationId: string,
+  organizationId: string,
+  input: { version: string; allowDowngrade?: boolean; approvedScopes?: string[] },
+  actorProfileId?: string
+): Promise<{
+  installation: TPluginInstallation;
+  grants: TPluginGrant[];
+}> {
+  const installation = await requireManageableOrganizationInstallation(installationId, organizationId);
+  const plugin = await getPluginById(installation.pluginId);
+  if (!plugin) {
+    throw new AppError('Plugin not found', 'PLUGIN_NOT_FOUND', 404);
+  }
+
+  const targetVersion = await getPluginVersion(installation.pluginId, input.version);
+  if (!targetVersion) {
+    throw new AppError('Plugin version not found', 'PLUGIN_VERSION_NOT_FOUND', 404);
+  }
+
+  await assertInstallableRelease({
+    plugin,
+    versionRecord: targetVersion,
+    targetOrgId: organizationId,
+    currentInstallation: installation,
+    allowDowngrade: input.allowDowngrade
+  });
+
+  const currentGrants = await getInstallationGrants(installationId);
+  const currentScopeSet = new Set(currentGrants.map((grant) => grant.scope));
+  const manifest = targetVersion.manifest as { permissions?: { required?: string[] } } | null | undefined;
+  const nextRequiredScopes = manifest?.permissions?.required ?? [];
+  const newScopes = nextRequiredScopes.filter((scope) => !currentScopeSet.has(scope));
+
+  if (newScopes.length > 0) {
+    const approvedSet = new Set(input.approvedScopes ?? []);
+    const unapprovedScopes = newScopes.filter((scope) => !approvedSet.has(scope));
+    if (unapprovedScopes.length > 0) {
+      throw new AppError(
+        `Upgrade requires approval for new permissions: ${unapprovedScopes.join(', ')}`,
+        'PLUGIN_UPGRADE_SCOPES_REQUIRED',
+        409
+      );
+    }
+  }
+
+  const updatedInstallation = await updateInstallationVersion(installationId, organizationId, targetVersion.id);
+  if (!updatedInstallation) {
+    throw new AppError('Installation not found', 'INSTALLATION_NOT_FOUND', 404);
+  }
+
+  const grants = await replaceInstallationGrants(installationId, nextRequiredScopes, actorProfileId);
+  const auditMetadata = {
+    fromVersionId: installation.pluginVersionId,
+    toVersion: targetVersion.version,
+    toVersionId: targetVersion.id,
+    scopesGranted: nextRequiredScopes,
+    newScopesApproved: newScopes
+  };
+
+  await recordPluginAuditEvent({
+    installationId,
+    organizationId,
+    actorProfileId,
+    action: 'plugin.upgraded',
+    resource: installation.pluginId,
+    outcome: 'success',
+    metadata: auditMetadata
+  });
+
+  return {
+    installation: updatedInstallation,
     grants
   };
 }

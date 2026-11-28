@@ -8577,6 +8577,13 @@
         "title": "Gravar no armazenamento do plugin",
         "description": "Gravar no armazenamento isolado deste plugin"
       }
-    }
+    },
+    "update": "Atualizar",
+    "updating": "Atualizando…",
+    "update_available": "Atualização disponível",
+    "upgrading_to": "Atualizando em",
+    "authorize_upgrade": "Autorizar e atualizar",
+    "upgraded_success": "Plugin atualizado com sucesso",
+    "failed_upgrade": "Falha ao atualizar o plugin"
   }
 }

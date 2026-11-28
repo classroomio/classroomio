@@ -8577,6 +8577,13 @@
         "title": "Écrire dans le stockage du plugin",
         "description": "Écrire dans le stockage isolé de ce plugin"
       }
-    }
+    },
+    "update": "Mettre à jour",
+    "updating": "Mise à jour…",
+    "update_available": "Mise à jour disponible",
+    "upgrading_to": "Mise à jour dans",
+    "authorize_upgrade": "Autoriser et mettre à jour",
+    "upgraded_success": "Extension mise à jour avec succès",
+    "failed_upgrade": "Échec de la mise à jour de l'extension"
   }
 }

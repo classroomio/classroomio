@@ -9,12 +9,13 @@
   interface Props {
     target: StableContributionTarget | string;
     resource?: PluginResourceContext;
+    pageMode?: 'view' | 'edit';
     className?: string;
     count?: number;
     onAction?: (event: PluginActionEvent) => Promise<unknown> | unknown;
   }
 
-  let { target, resource, className = '', count = $bindable(0), onAction }: Props = $props();
+  let { target, resource, pageMode = 'view', className = '', count = $bindable(0), onAction }: Props = $props();
 
   let listedContributionKey = '';
   let contributions = $state<ResolvedContributionItem[]>([]);
@@ -30,11 +31,11 @@
 
   $effect(() => {
     const orgId = $currentOrg.id;
-    const contributionKey = `${orgId}:${target}:${resource?.type ?? ''}:${resource?.id ?? ''}:${activeInstallationIds}`;
+    const contributionKey = `${orgId}:${target}:${pageMode}:${resource?.type ?? ''}:${resource?.id ?? ''}:${activeInstallationIds}`;
     if (!orgId || contributionKey === listedContributionKey) return;
 
     listedContributionKey = contributionKey;
-    void pluginsApi.listOrgContributions(orgId, target).then((result) => {
+    void pluginsApi.listOrgContributions(orgId, target, pageMode).then((result) => {
       if ($currentOrg.id === orgId && listedContributionKey === contributionKey) contributions = result;
     });
   });

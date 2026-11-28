@@ -8577,6 +8577,13 @@
         "title": "Zapisuj w pamięci wtyczki",
         "description": "Zapisuj w izolowanej pamięci tej wtyczki"
       }
-    }
+    },
+    "update": "Zaktualizuj",
+    "updating": "Aktualizowanie…",
+    "update_available": "Dostępna aktualizacja",
+    "upgrading_to": "Aktualizacja w",
+    "authorize_upgrade": "Autoryzuj i zaktualizuj",
+    "upgraded_success": "Wtyczka została zaktualizowana",
+    "failed_upgrade": "Nie udało się zaktualizować wtyczki"
   }
 }

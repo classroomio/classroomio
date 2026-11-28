@@ -511,33 +511,31 @@
         />
       {:else if lessonApi.lesson && lessonBlockList.isReady}
         <div class={['pt-5', showBlockViewComments ? 'pb-12' : 'min-h-screen pb-20']} in:fade={{ delay: 300 }} out:fade>
-          {#if mode === MODES.view}
-            <PluginSlotRenderer
-              target="lesson.before"
-              resource={{
-                type: 'lesson',
-                id: lessonId,
-                wordCount: lessonReadingStats.wordCount,
-                estimatedMinutes: lessonReadingStats.estimatedMinutes
-              }}
-              className="mb-4"
-            />
-          {/if}
+          <PluginSlotRenderer
+            target="lesson.before"
+            pageMode={mode === MODES.view ? 'view' : 'edit'}
+            resource={{
+              type: 'lesson',
+              id: lessonId,
+              wordCount: lessonReadingStats.wordCount,
+              estimatedMinutes: lessonReadingStats.estimatedMinutes
+            }}
+            className="mb-4"
+          />
 
           <LessonBlocks {mode} {courseId} {lessonId} learnerView={$isCourseLearnerView} />
 
-          {#if mode === MODES.view}
-            <PluginSlotRenderer
-              target="lesson.after"
-              resource={{
-                type: 'lesson',
-                id: lessonId,
-                wordCount: lessonReadingStats.wordCount,
-                estimatedMinutes: lessonReadingStats.estimatedMinutes
-              }}
-              className="my-4"
-            />
-          {/if}
+          <PluginSlotRenderer
+            target="lesson.after"
+            pageMode={mode === MODES.view ? 'view' : 'edit'}
+            resource={{
+              type: 'lesson',
+              id: lessonId,
+              wordCount: lessonReadingStats.wordCount,
+              estimatedMinutes: lessonReadingStats.estimatedMinutes
+            }}
+            className="my-4"
+          />
 
           <!-- {#if mode === MODES.view}
             <LessonMaterialActions

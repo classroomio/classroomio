@@ -19,6 +19,7 @@
 
   interface Props {
     open: boolean;
+    mode?: 'install' | 'upgrade';
     plugin: {
       id: string;
       name: string;
@@ -34,7 +35,7 @@
     onClose: () => void;
   }
 
-  let { open = $bindable(false), plugin, isInstalling = false, onConfirm, onClose }: Props = $props();
+  let { open = $bindable(false), mode = 'install', plugin, isInstalling = false, onConfirm, onClose }: Props = $props();
 
   const permissionGroups = $derived.by(() => {
     if (!plugin || !plugin.permissions) return [];
@@ -125,7 +126,8 @@
             {$currentOrg.name?.charAt(0) || 'A'}
           </div>
           <span class="truncate">
-            {$t('plugins.installing_to')} <strong>{$currentOrg.name}</strong>
+            {$t(mode === 'upgrade' ? 'plugins.upgrading_to' : 'plugins.installing_to')}
+            <strong>{$currentOrg.name}</strong>
           </span>
         </div>
       </div>
@@ -230,10 +232,10 @@
         >
           {#if isInstalling}
             <Loader2Icon class="mr-1.5 size-3.5 animate-spin" />
-            <span>{$t('plugins.installing')}</span>
+            <span>{$t(mode === 'upgrade' ? 'plugins.updating' : 'plugins.installing')}</span>
           {:else}
             <ShieldCheckIcon class="mr-1.5 size-3.5" />
-            <span>{$t('plugins.authorize_install')}</span>
+            <span>{$t(mode === 'upgrade' ? 'plugins.authorize_upgrade' : 'plugins.authorize_install')}</span>
           {/if}
         </Button>
       </div>

@@ -8577,6 +8577,13 @@
         "title": "Plugin-Speicher schreiben",
         "description": "In den isolierten Speicher dieses Plugins schreiben"
       }
-    }
+    },
+    "update": "Aktualisieren",
+    "updating": "Wird aktualisiert…",
+    "update_available": "Update verfügbar",
+    "upgrading_to": "Aktualisierung in",
+    "authorize_upgrade": "Autorisieren und aktualisieren",
+    "upgraded_success": "Plugin erfolgreich aktualisiert",
+    "failed_upgrade": "Plugin konnte nicht aktualisiert werden"
   }
 }

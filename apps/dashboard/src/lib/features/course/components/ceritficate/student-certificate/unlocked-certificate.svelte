@@ -4,7 +4,7 @@
   import ImageIcon from '@lucide/svelte/icons/image';
 
   import { profile } from '$lib/utils/store/user';
-  import { isFreePlan } from '$lib/utils/store/org';
+  import { currentOrg, isFreePlan } from '$lib/utils/store/org';
   import { Button } from '@cio/ui/base/button';
   import { Empty } from '@cio/ui/custom/empty';
   import { REQUIRED_COURSE_COMPLETION_PERCENT } from '@cio/utils/functions/course-progression';
@@ -24,6 +24,22 @@
 
   let courseId = $derived(courseApi.course?.id ?? '');
   let canDownload = $derived(isCourseComplete && !$isFreePlan);
+  let certificateActionContext = $derived.by(() => {
+    const issuedAt = normalizeCertificateIssuedAt(evaluation?.certificateEarnedAt);
+    const issuedDate = issuedAt ? new Date(issuedAt) : null;
+    const hasValidIssuedDate = issuedDate !== null && !Number.isNaN(issuedDate.getTime());
+
+    return {
+      courseId,
+      courseTitle: courseApi.course?.title ?? '',
+      certificateName: courseApi.course?.title ?? '',
+      organizationName: $currentOrg.name ?? '',
+      learnerName: $profile.fullname ?? '',
+      issuedAt,
+      issueYear: hasValidIssuedDate ? issuedDate.getUTCFullYear() : undefined,
+      issueMonth: hasValidIssuedDate ? issuedDate.getUTCMonth() + 1 : undefined
+    };
+  });
 
   function buildBody() {
     return {
@@ -161,7 +177,7 @@
           {$t('course.navItem.certificates.download_image')}
         </Button>
         {#if isCourseComplete}
-          <PluginActionRenderer target="certificate.actions" />
+          <PluginActionRenderer target="certificate.actions" context={certificateActionContext} />
         {/if}
       </div>
     {/if}
