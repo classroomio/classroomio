@@ -399,6 +399,38 @@ describe('Plugin Installation Service', () => {
     ]);
   });
 
+  it('resolves a learner navigation item and its declared page', async () => {
+    const learnerNavigationManifest: TPluginManifest = {
+      ...announcementManifest,
+      contributes: {
+        ...announcementManifest.contributes,
+        navigation: announcementManifest.contributes.navigation.map((item) => ({
+          ...item,
+          location: 'lms.navigation',
+          visibility: 'learner'
+        }))
+      }
+    };
+    const installedPlugin = {
+      id: 'installation-4',
+      pluginId: learnerNavigationManifest.id,
+      status: 'active',
+      orgApprovalStatus: 'approved',
+      manifest: learnerNavigationManifest
+    };
+
+    dbMocks.listOrganizationInstallations.mockResolvedValueOnce([installedPlugin]);
+
+    await expect(resolveOrgContributions('organization-1', 'lms.navigation', { role: 'learner' })).resolves.toEqual([
+      expect.objectContaining({
+        installationId: 'installation-4',
+        contributionId: 'announcement-settings-navigation',
+        target: 'lms.navigation',
+        page: 'announcement-settings'
+      })
+    ]);
+  });
+
   it('rejects installation of revoked plugins', async () => {
     dbMocks.getPluginById.mockResolvedValueOnce({ id: linkedinManifest.id, status: 'revoked' });
     dbMocks.getPluginVersion.mockResolvedValueOnce({

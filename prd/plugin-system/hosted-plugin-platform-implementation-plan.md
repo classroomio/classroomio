@@ -36,8 +36,8 @@ ClassroomIO plugin storage.
   documents.
 - Supported targets are `lms.banner`, `course.sidebar`, `course.newsfeed.aside`, `lesson.before`,
   `lesson.after`, `certificate.actions`, `certificate.templates`, `landing.templates`,
-  `course.navigation`, `organization.navigation`, `plugin.page`, `exercise.question`, and
-  `topbar.actions`.
+  `course.navigation`, `lms.navigation`, `organization.navigation`, `plugin.page`,
+  `exercise.question`, and `topbar.actions`.
 - Unsupported backend runtime, webhook, event subscription, generic command, target, render-mode,
   and action declarations are rejected rather than accepted as inert configuration.
 - Landing templates declare a picker, public renderer, public view-model version, templates, and
@@ -56,8 +56,8 @@ a standalone `plugin.v1.json` JSON Schema.
 - Requests and responses have size bounds, payload validation, typed error codes, and timeouts.
 - Surface contracts define ordering, visibility, page modes, resource type, height bounds, and
   mobile compatibility.
-- Organization and course navigation resolve declared plugin pages with the matching resource
-  context.
+- Organization, course, and learner navigation resolve declared plugin pages with the matching
+  resource context.
 - Certificate actions are limited to host-rendered HTTPS URL actions whose origins are allowlisted.
 - Certificate and landing template surfaces use typed application, preview, and selection handoffs.
 - The public landing renderer uses its own nonce-bound `MessagePort` contract and minimized

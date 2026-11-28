@@ -233,9 +233,9 @@ Inline widgets embedded directly into specific dashboard surfaces:
 - `renderMode`: `"custom"` (renders the sandboxed iframe).
 
 ### `contributes.pages`
-Full-page standalone dashboards rendered from declared organization or course navigation. The host
-routes them at `/org/:slug/plugins/:pluginId/:pageId` or
-`/courses/:courseId/plugins/:pluginId/:pageId`:
+Full-page standalone dashboards rendered from declared organization, course, or learner
+navigation. The host routes them at `/org/:slug/plugins/:pluginId/:pageId`,
+`/courses/:courseId/plugins/:pluginId/:pageId`, or `/lms/plugins/:pluginId/:pageId`:
 
 ```json
 "pages": [
@@ -263,7 +263,7 @@ Links registered in the sidebar or top navigation:
 ]
 ```
 
-- `location`: `organization.navigation` or `course.navigation`.
+- `location`: `organization.navigation`, `course.navigation`, or `lms.navigation`.
 - `page`: ID of the page declared in `contributes.pages`.
 - `visibility`: `"admin"`, `"tutor"`, `"learner"`, or `"all"`.
 - `order`: Integer ordering key. Ties are resolved by plugin ID and contribution ID.
@@ -296,8 +296,9 @@ cannot render.
 
 An organization navigation item opens its page with an organization resource. A course navigation
 item appears in each accessible course sidebar and opens the same declared page with the current
-course resource. Use separate navigation declarations when a page should be available in both
-contexts.
+course resource. An LMS navigation item appears in the learner dashboard sidebar and opens its page
+with the current organization resource. Use separate navigation declarations when a page should be
+available in more than one context.
 
 ---
 

@@ -4,7 +4,7 @@
   import { courseApi } from '$features/course/api';
   import { pluginsApi } from '$features/plugins';
   import { PluginHostFrame } from '$features/plugins/components';
-  import { findCoursePluginPageContribution } from '$features/plugins/utils/course-navigation';
+  import { findPluginPageContribution } from '$features/plugins/utils/page-navigation';
   import type { ResolvedContributionItem } from '$features/plugins/utils/types';
   import { t } from '$lib/utils/functions/translations';
   import { currentOrg } from '$lib/utils/store/org';
@@ -46,9 +46,10 @@
 
   const contribution = $derived(
     navigationContributions && pageContributions
-      ? findCoursePluginPageContribution(
+      ? findPluginPageContribution(
           navigationContributions,
           pageContributions,
+          'course.navigation',
           page.params.pluginId,
           page.params.pageId
         )

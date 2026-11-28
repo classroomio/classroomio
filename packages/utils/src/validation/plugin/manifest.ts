@@ -67,7 +67,7 @@ export const ZPluginIcon = z
   .strict();
 export type TPluginIcon = z.infer<typeof ZPluginIcon>;
 
-export const PLUGIN_NAVIGATION_LOCATIONS = ['organization.navigation', 'course.navigation'] as const;
+export const PLUGIN_NAVIGATION_LOCATIONS = ['organization.navigation', 'course.navigation', 'lms.navigation'] as const;
 
 export const STABLE_CONTRIBUTION_TARGETS = [
   'lms.banner',
@@ -111,6 +111,7 @@ export const PLUGIN_SURFACE_CONTRACTS = {
   'certificate.templates': { version: 1, minHeight: 320, maxHeight: 1600, mobile: true, resource: 'course' },
   'landing.templates': { version: 1, minHeight: 320, maxHeight: 1600, mobile: true, resource: 'organization' },
   'course.navigation': { version: 1, minHeight: 0, maxHeight: 0, mobile: true, resource: 'course' },
+  'lms.navigation': { version: 1, minHeight: 0, maxHeight: 0, mobile: true, resource: 'organization' },
   'organization.navigation': { version: 1, minHeight: 0, maxHeight: 0, mobile: true, resource: 'organization' },
   'plugin.page': {
     version: 1,

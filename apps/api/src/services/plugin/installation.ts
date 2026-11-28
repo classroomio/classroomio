@@ -648,7 +648,7 @@ export async function resolveOrgContributions(
         navigation?: Array<{
           id: string;
           title: string;
-          location: 'organization.navigation' | 'course.navigation';
+          location: 'organization.navigation' | 'course.navigation' | 'lms.navigation';
           page: string;
           icon?: { resource?: string };
           visibility?: 'all' | 'admin' | 'tutor' | 'learner';

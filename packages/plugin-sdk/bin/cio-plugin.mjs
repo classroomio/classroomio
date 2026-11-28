@@ -46,13 +46,14 @@ export const ALLOWED_TARGETS = new Set([
   'certificate.templates',
   'landing.templates',
   'course.navigation',
+  'lms.navigation',
   'organization.navigation',
   'plugin.page',
   'exercise.question',
   'topbar.actions'
 ]);
 
-export const ALLOWED_NAVIGATION_LOCATIONS = new Set(['organization.navigation', 'course.navigation']);
+export const ALLOWED_NAVIGATION_LOCATIONS = new Set(['organization.navigation', 'course.navigation', 'lms.navigation']);
 
 function isSafeRelativePath(p) {
   if (typeof p !== 'string' || !p.trim()) return false;

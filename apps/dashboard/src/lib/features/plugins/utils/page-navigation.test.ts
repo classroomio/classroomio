@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ResolvedContributionItem } from './types';
-import { findCoursePluginPageContribution } from './course-navigation';
+import { findPluginPageContribution } from './page-navigation';
 
 function contribution(overrides: Partial<ResolvedContributionItem>): ResolvedContributionItem {
   return {
@@ -21,7 +21,7 @@ function contribution(overrides: Partial<ResolvedContributionItem>): ResolvedCon
   };
 }
 
-describe('findCoursePluginPageContribution', () => {
+describe('findPluginPageContribution', () => {
   const navigationContribution = contribution({
     contributionId: 'analytics-navigation',
     target: 'course.navigation',
@@ -31,21 +31,40 @@ describe('findCoursePluginPageContribution', () => {
   });
   const pageContribution = contribution({});
 
-  it('resolves a declared page from a matching course navigation item', () => {
+  it.each(['course.navigation', 'lms.navigation'])('resolves a declared page from %s', (navigationTarget) => {
+    const targetNavigationContribution = {
+      ...navigationContribution,
+      target: navigationTarget
+    };
+
     expect(
-      findCoursePluginPageContribution([navigationContribution], [pageContribution], 'analytics', 'analytics-page')
+      findPluginPageContribution(
+        [targetNavigationContribution],
+        [pageContribution],
+        navigationTarget,
+        'analytics',
+        'analytics-page'
+      )
     ).toEqual(pageContribution);
   });
 
-  it('rejects a page that is not declared in visible course navigation', () => {
-    expect(findCoursePluginPageContribution([], [pageContribution], 'analytics', 'analytics-page')).toBeUndefined();
+  it('rejects a page that is not declared in visible navigation', () => {
+    expect(
+      findPluginPageContribution([], [pageContribution], 'course.navigation', 'analytics', 'analytics-page')
+    ).toBeUndefined();
   });
 
   it('rejects a declared page resolved from another installation', () => {
     const otherInstallationPage = contribution({ installationId: 'installation-2' });
 
     expect(
-      findCoursePluginPageContribution([navigationContribution], [otherInstallationPage], 'analytics', 'analytics-page')
+      findPluginPageContribution(
+        [navigationContribution],
+        [otherInstallationPage],
+        'course.navigation',
+        'analytics',
+        'analytics-page'
+      )
     ).toBeUndefined();
   });
 
@@ -53,9 +72,10 @@ describe('findCoursePluginPageContribution', () => {
     const pageWithoutArtifact = contribution({ artifactUrl: undefined });
 
     expect(
-      findCoursePluginPageContribution(
+      findPluginPageContribution(
         [navigationContribution],
         [pageWithoutArtifact],
+        'course.navigation',
         'com.example.analytics',
         'analytics-page'
       )

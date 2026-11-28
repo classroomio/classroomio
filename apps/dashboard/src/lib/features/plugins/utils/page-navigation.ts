@@ -1,14 +1,15 @@
 import type { ResolvedContributionItem } from './types';
 
-export function findCoursePluginPageContribution(
+export function findPluginPageContribution(
   navigationContributions: ResolvedContributionItem[],
   pageContributions: ResolvedContributionItem[],
+  navigationTarget: string,
   pluginRouteId: string,
   pageId: string
 ): ResolvedContributionItem | undefined {
   const navigationContribution = navigationContributions.find(
     (item) =>
-      item.target === 'course.navigation' &&
+      item.target === navigationTarget &&
       item.page === pageId &&
       (item.pluginId === pluginRouteId || item.pluginSlug === pluginRouteId)
   );
