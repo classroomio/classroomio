@@ -6,11 +6,13 @@ export const PUBLIC_API_OPENAPI_URL = 'https://api.cdn.clsrio.com/openapi/public
 export const PUBLIC_API_BEARER_SCHEME = 'bearerAuth';
 export const PUBLIC_API_OAUTH_SCHEME = 'oauth2';
 
+type OAuthPublicApiScope = Exclude<TOrganizationApiKeyScope, 'public_api:*' | 'plugin:development'>;
+
 export const OAUTH_API_SCOPES = ZOrganizationApiKeyScope.options.filter(
-  (scope): scope is Exclude<TOrganizationApiKeyScope, 'public_api:*'> => scope !== 'public_api:*'
+  (scope): scope is OAuthPublicApiScope => scope !== 'public_api:*' && scope !== 'plugin:development'
 );
 
-const OAUTH_API_SCOPE_DESCRIPTIONS: Record<Exclude<TOrganizationApiKeyScope, 'public_api:*'>, string> = {
+const OAUTH_API_SCOPE_DESCRIPTIONS: Record<OAuthPublicApiScope, string> = {
   'course:read': 'Read course details and structure',
   'course:write': 'Create, clone, edit, publish and unpublish courses and their content',
   'course:tag:write': 'Manage course tags',
