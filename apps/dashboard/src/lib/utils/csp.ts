@@ -22,6 +22,30 @@ export function parseCspDomains(value: string | undefined): string[] {
     });
 }
 
+function expandPluginOriginWithSubdomains(origins: string[]): string[] {
+  const expanded = new Set<string>();
+  for (const origin of origins) {
+    expanded.add(origin);
+    try {
+      const parsed = new URL(origin);
+      const isHttpsDomain =
+        parsed.protocol === 'https:' &&
+        parsed.hostname !== 'localhost' &&
+        !parsed.hostname.startsWith('*.') &&
+        !/^\d{1,3}(\.\d{1,3}){3}$/.test(parsed.hostname) &&
+        parsed.hostname.includes('.');
+      if (isHttpsDomain) {
+        const portSuffix = parsed.port ? `:${parsed.port}` : '';
+        expanded.add(`https://*.${parsed.hostname}${portSuffix}`);
+      }
+    } catch {
+      continue;
+    }
+  }
+
+  return Array.from(expanded);
+}
+
 function buildCspExtensions(): Record<string, string[]> {
   const allDomains = parseCspDomains(process.env.ALLOWED_EXTERNAL_DOMAINS);
 
@@ -37,15 +61,16 @@ function buildCspExtensions(): Record<string, string[]> {
 
   const serverUrl = process.env.PUBLIC_SERVER_URL;
   const pluginAssetOrigin = process.env.PUBLIC_PLUGIN_ASSET_ORIGIN || process.env.PLUGIN_ASSET_ORIGIN;
+  const pluginAssetDomains = expandPluginOriginWithSubdomains(parseCspDomains(pluginAssetOrigin));
   const connectSrc = serverUrl ? [...connectSrcBase, serverUrl] : connectSrcBase;
   const frameSrcList = [...frameSrcBase];
   if (serverUrl) frameSrcList.push(serverUrl);
-  if (pluginAssetOrigin) frameSrcList.push(...parseCspDomains(pluginAssetOrigin));
+  if (pluginAssetDomains.length) frameSrcList.push(...pluginAssetDomains);
   const frameSrc = Array.from(new Set(frameSrcList));
 
   const imgSrcList = [...mediaSrc];
   if (serverUrl) imgSrcList.push(serverUrl);
-  if (pluginAssetOrigin) imgSrcList.push(...parseCspDomains(pluginAssetOrigin));
+  if (pluginAssetDomains.length) imgSrcList.push(...pluginAssetDomains);
 
   const extensions: Record<string, string[]> = {};
   if (scriptSrc.length) extensions['script-src'] = scriptSrc;

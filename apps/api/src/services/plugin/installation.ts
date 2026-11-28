@@ -31,7 +31,7 @@ import type {
   TPluginVersion
 } from '@cio/db/types';
 import type { TInstalledPluginWithDetails } from '@cio/db/queries/plugin';
-import { ZPluginManifest, validatePluginJsonValue } from '@cio/utils/validation/plugin';
+import { ZPluginManifest, getPluginSubdomainLabel, validatePluginJsonValue } from '@cio/utils/validation/plugin';
 
 function parseSemVer(v: string): [number, number, number] {
   const clean = v.replace(/^v/, '').split('-')[0];
@@ -485,8 +485,24 @@ export function getPluginArtifactBaseUrl(pluginId: string, version: string, dige
     throw new AppError('Plugin artifact origin is not configured', 'INTERNAL_ERROR', 500);
   }
 
-  const assetOrigin = configuredAssetOrigin ?? `${API_SERVER_URL}/plugins/assets`;
-  const normalizedOrigin = assetOrigin.replace(/\/$/, '');
+  let baseOrigin = configuredAssetOrigin ?? `${API_SERVER_URL}/plugins/assets`;
+  if (configuredAssetOrigin && process.env.PLUGIN_ISOLATED_SUBDOMAINS === 'true') {
+    try {
+      const parsed = new URL(configuredAssetOrigin);
+      if (
+        parsed.protocol === 'https:' &&
+        parsed.hostname !== 'localhost' &&
+        !/^\d{1,3}(\.\d{1,3}){3}$/.test(parsed.hostname)
+      ) {
+        parsed.hostname = `${getPluginSubdomainLabel(pluginId)}.${parsed.hostname}`;
+        baseOrigin = parsed.origin;
+      }
+    } catch {
+      baseOrigin = configuredAssetOrigin;
+    }
+  }
+
+  const normalizedOrigin = baseOrigin.replace(/\/$/, '');
 
   return `${normalizedOrigin}/${encodeURIComponent(pluginId)}/${encodeURIComponent(version)}/${encodeURIComponent(digest)}`;
 }

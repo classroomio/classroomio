@@ -39,6 +39,12 @@ bucket_name = "videos"
 binding = "ASSETS_BUCKET"
 bucket_name = "assets"
 
+# Optional plugin asset origin & R2 bucket (uncomment when routing plugins.classroomio.com / *.plugins.classroomio.com via Worker):
+# PLUGIN_ASSET_HOST = "plugins.classroomio.com"
+# [[r2_buckets]]
+# binding = "PLUGINS_BUCKET"
+# bucket_name = "classroomio-plugins"
+
 # HLS_SIGNING_SECRET is set via `wrangler secret put HLS_SIGNING_SECRET` —
 # never commit it. The same value must be set as HLS_SIGNING_SECRET on the
 # API (Render env) so the cookie minted by the API verifies on the Worker.

@@ -48,6 +48,7 @@ const saasDefaults = {
   ],
   frameSrc: [
     'https://plugins.classroomio.com',
+    'https://*.plugins.classroomio.com',
     'https://www.youtube.com',
     'https://youtube.com',
     'https://www.youtube-nocookie.com',

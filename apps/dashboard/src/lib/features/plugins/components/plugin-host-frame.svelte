@@ -61,6 +61,7 @@
 
   const frameSecurity = $derived(
     resolvePluginFrameSecurity({
+      pluginId,
       srcUrl,
       srcDoc,
       configuredPluginAssetOrigin: env.PUBLIC_PLUGIN_ASSET_ORIGIN,
@@ -101,9 +102,28 @@
     }
   });
 
-  function getPreferenceStorageKey(namespace: string, key: string): string {
+  const MAX_PREF_NAMESPACE_LENGTH = 64;
+  const MAX_PREF_KEY_LENGTH = 128;
+  const MAX_PREF_VALUE_BYTES = 4096;
+  const MAX_PREF_KEYS_PER_INSTALLATION = 32;
+
+  function getPreferencePrefix(): string {
     const profileId = get(profile)?.id ?? 'anonymous';
-    return `cio_plugin_preference_${profileId}_${installationId}_${namespace}_${key}`;
+    return `cio_plugin_preference_${profileId}_${installationId}_`;
+  }
+
+  function getPreferenceStorageKey(namespace: string, key: string): string {
+    return `${getPreferencePrefix()}${namespace}_${key}`;
+  }
+
+  function countInstallationPreferenceKeys(prefix: string): number {
+    let count = 0;
+    for (let i = 0; i < localStorage.length; i++) {
+      const existingKey = localStorage.key(i);
+      if (existingKey?.startsWith(prefix)) count += 1;
+    }
+
+    return count;
   }
 
   function requireOrganizationId(): string {
@@ -257,8 +277,33 @@
           }
         },
         onPreferenceSet: async ({ key, value, namespace }) => {
-          const storageKey = getPreferenceStorageKey(namespace || 'default', key);
-          localStorage.setItem(storageKey, JSON.stringify(value));
+          const normalizedNamespace = namespace || 'default';
+          if (normalizedNamespace.length > MAX_PREF_NAMESPACE_LENGTH) {
+            throw { code: 'INVALID_PARAMS', message: 'Preference namespace exceeds maximum length' };
+          }
+
+          if (!key || key.length > MAX_PREF_KEY_LENGTH) {
+            throw { code: 'INVALID_PARAMS', message: 'Preference key length is invalid' };
+          }
+
+          const serialized = JSON.stringify(value ?? null);
+          if (new TextEncoder().encode(serialized).length > MAX_PREF_VALUE_BYTES) {
+            throw { code: 'QUOTA_EXCEEDED', message: 'Preference value exceeds 4KB limit' };
+          }
+
+          const storageKey = getPreferenceStorageKey(normalizedNamespace, key);
+          if (
+            localStorage.getItem(storageKey) === null &&
+            countInstallationPreferenceKeys(getPreferencePrefix()) >= MAX_PREF_KEYS_PER_INSTALLATION
+          ) {
+            throw { code: 'QUOTA_EXCEEDED', message: 'Plugin preference key limit reached' };
+          }
+
+          try {
+            localStorage.setItem(storageKey, serialized);
+          } catch {
+            throw { code: 'QUOTA_EXCEEDED', message: 'Browser storage quota exceeded' };
+          }
         },
         onPreferenceDelete: async ({ key, namespace }) => {
           const storageKey = getPreferenceStorageKey(namespace || 'default', key);

@@ -4,6 +4,7 @@ import path from 'node:path';
 import { Hono } from '@api/utils/hono';
 import { publicApiCors } from '@api/middlewares/cors';
 import { getPluginById, getPluginVersion } from '@cio/db/queries/plugin';
+import { isVerifiedFirstPartyPluginId } from '@cio/utils/validation/plugin';
 
 const MIME_MAP: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -22,13 +23,14 @@ const MIME_MAP: Record<string, string> = {
 };
 
 interface PluginCspManifest {
+  id?: string;
   networkAccess?: { allowedDomains?: string[] };
   runtime?: {
     allowUnsafeEval?: boolean;
   };
 }
 
-export function buildPluginCsp(manifest?: PluginCspManifest): string {
+export function buildPluginCsp(manifest?: PluginCspManifest, pluginId?: string): string {
   const allowedConnectOrigins: string[] = [];
 
   const rawDomains = manifest?.networkAccess?.allowedDomains ?? [];
@@ -61,12 +63,14 @@ export function buildPluginCsp(manifest?: PluginCspManifest): string {
 
   const isDev = process.env.NODE_ENV !== 'production';
   const imgSrc = isDev ? "'self' data: https: http: blob:" : "'self' data: https: blob:";
-  const allowsDynamicScriptExecution = manifest?.runtime?.allowUnsafeEval === true;
+  const effectivePluginId = pluginId ?? manifest?.id;
+  const allowsDynamicScriptExecution =
+    manifest?.runtime?.allowUnsafeEval === true && isVerifiedFirstPartyPluginId(effectivePluginId);
   const scriptSrc = allowsDynamicScriptExecution
     ? `'self' 'unsafe-eval' ${Array.from(new Set(allowedConnectOrigins)).join(' ')}`.trim()
     : "'self'";
 
-  return `default-src 'self'; connect-src ${connectSrc}; img-src ${imgSrc}; script-src ${scriptSrc}; worker-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com https://www.loom.com; object-src 'none'; base-uri 'none';`;
+  return `default-src 'self'; connect-src ${connectSrc}; img-src ${imgSrc}; script-src ${scriptSrc}; worker-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com https://www.loom.com; object-src 'none'; form-action 'none'; base-uri 'none';`;
 }
 
 function resolveArtifactDirectory(pluginId: string, version: string, digest: string): string | null {
@@ -148,7 +152,7 @@ export const pluginAssetsRouter = new Hono()
           }
         }
       }
-      const csp = buildPluginCsp(manifest);
+      const csp = buildPluginCsp(manifest, pluginId);
 
       const cacheControl =
         process.env.NODE_ENV === 'production'
@@ -160,6 +164,8 @@ export const pluginAssetsRouter = new Hono()
         headers: {
           'Content-Type': contentType,
           'X-Content-Type-Options': 'nosniff',
+          'Referrer-Policy': 'no-referrer',
+          'Cross-Origin-Resource-Policy': 'cross-origin',
           'Content-Security-Policy': csp,
           'Access-Control-Allow-Origin': '*',
           'Cache-Control': cacheControl

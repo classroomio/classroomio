@@ -1,6 +1,9 @@
+import { isIsolatedPluginSubdomainOrigin, isVerifiedFirstPartyPluginId } from '@cio/utils/validation/plugin';
+
 const SAAS_PLUGIN_ASSET_ORIGIN = 'https://plugins.classroomio.com';
 
 export interface PluginFrameSecurityOptions {
+  pluginId?: string | null;
   srcUrl?: string;
   srcDoc?: string;
   configuredPluginAssetOrigin?: string;
@@ -27,7 +30,17 @@ function parseHttpOrigin(value: string): string | null {
   }
 }
 
+function isLoopbackOrigin(origin: string): boolean {
+  try {
+    const { hostname } = new URL(origin);
+    return hostname === 'localhost' || hostname === '127.0.0.1';
+  } catch {
+    return false;
+  }
+}
+
 export function resolvePluginFrameSecurity({
+  pluginId,
   srcUrl,
   srcDoc,
   configuredPluginAssetOrigin,
@@ -56,7 +69,22 @@ export function resolvePluginFrameSecurity({
   const fallbackOrigin = localDevOrigin || (isSelfHosted ? '' : SAAS_PLUGIN_ASSET_ORIGIN);
   const expectedOriginValue = configuredPluginAssetOrigin || fallbackOrigin;
   const expectedOrigin = parseHttpOrigin(expectedOriginValue);
-  if (!expectedOrigin || frameOrigin !== expectedOrigin) return opaqueFrameSecurity;
+  if (!expectedOrigin) return opaqueFrameSecurity;
+
+  if (isIsolatedPluginSubdomainOrigin(frameOrigin, expectedOrigin, pluginId)) {
+    return {
+      allowSameOrigin: true,
+      sandbox: 'allow-scripts allow-forms allow-same-origin',
+      targetOrigin: frameOrigin
+    };
+  }
+
+  if (frameOrigin !== expectedOrigin) return opaqueFrameSecurity;
+
+  const isLocalDevLoopback = isDev && localDevOrigin === expectedOrigin && isLoopbackOrigin(expectedOrigin);
+  if (!isVerifiedFirstPartyPluginId(pluginId) && !isLocalDevLoopback) {
+    return opaqueFrameSecurity;
+  }
 
   return {
     allowSameOrigin: true,

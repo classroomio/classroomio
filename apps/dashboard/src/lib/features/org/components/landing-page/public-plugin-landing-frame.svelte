@@ -97,6 +97,8 @@
   class={className}
   style="height: {frameHeight}px; width: 100%; border: 0; display: block;"
   sandbox="allow-scripts"
+  referrerpolicy="no-referrer"
+  allow="clipboard-write 'none'; camera 'none'; microphone 'none'; geolocation 'none'"
   loading="eager"
   onload={handleFrameLoad}
 ></iframe>

@@ -11,6 +11,7 @@ describe('Plugin Manifest CSP Policy', () => {
     expect(csp).toContain("script-src 'self'");
     expect(csp).toContain("worker-src 'self'");
     expect(csp).toContain("object-src 'none'");
+    expect(csp).toContain("form-action 'none'");
     expect(csp).toContain(
       "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com https://www.loom.com"
     );
@@ -30,8 +31,9 @@ describe('Plugin Manifest CSP Policy', () => {
     expect(csp).not.toContain('https://malicious.com');
   });
 
-  it('allows dynamic code and declared runtime scripts when runtime.allowUnsafeEval is enabled', () => {
+  it('allows dynamic code and declared runtime scripts for verified first-party plugins with allowUnsafeEval', () => {
     const csp = buildPluginCsp({
+      id: 'com.classroomio.code-runner',
       runtime: {
         allowUnsafeEval: true
       },
@@ -42,6 +44,21 @@ describe('Plugin Manifest CSP Policy', () => {
 
     expect(csp).toContain("script-src 'self' 'unsafe-eval' https://cdn.jsdelivr.net");
     expect(csp).toContain("connect-src 'self' https://cdn.jsdelivr.net");
+  });
+
+  it('denies unsafe-eval for third-party plugins even if allowUnsafeEval is true', () => {
+    const csp = buildPluginCsp({
+      id: 'io.acme.untrusted',
+      runtime: {
+        allowUnsafeEval: true
+      },
+      networkAccess: {
+        allowedDomains: ['https://cdn.jsdelivr.net']
+      }
+    });
+
+    expect(csp).toContain("script-src 'self'");
+    expect(csp).not.toContain("'unsafe-eval'");
   });
 
   it('does not allow dynamic code for standard plugins without eval capability', () => {
@@ -133,6 +150,8 @@ describe('Plugin Manifest CSP Policy', () => {
 
       expect(res.status).toBe(200);
       expect(res.headers.get('content-type')).toContain('text/html');
+      expect(res.headers.get('referrer-policy')).toBe('no-referrer');
+      expect(res.headers.get('cross-origin-resource-policy')).toBe('cross-origin');
       expect(res.headers.get('content-security-policy')).toContain("default-src 'self'");
       const text = await res.text();
       expect(text).toContain('<!doctype html>');

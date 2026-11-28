@@ -37,6 +37,7 @@
  */
 
 import { embedResponseHeaders, injectApiUrl, needsApiUrlInjection, resolveEmbedObjectKey } from './embed-assets';
+import { handlePluginAssetRequest, isPluginAssetHost } from './plugin-assets';
 
 interface Env {
   DASHBOARD_UPSTREAM_HOST: string;
@@ -56,6 +57,10 @@ interface Env {
   VIDEOS_BUCKET: R2Bucket;
   /** R2 bucket binding for static assets (embed scripts under `embeds/`). */
   ASSETS_BUCKET: R2Bucket;
+  /** Optional base hostname serving isolated plugin assets (e.g. plugins.classroomio.com). */
+  PLUGIN_ASSET_HOST?: string;
+  /** Optional R2 bucket binding holding immutable plugin release artifacts. */
+  PLUGINS_BUCKET?: R2Bucket;
 }
 
 // PostHog first-party proxy: requests to /ingest/* are forwarded to PostHog EU.
@@ -310,6 +315,10 @@ export default {
       }
 
       return handleEmbedAssetRequest(request, env);
+    }
+
+    if (isPluginAssetHost(originalHost, env.PLUGIN_ASSET_HOST)) {
+      return handlePluginAssetRequest(request, env);
     }
 
     const isMcpHost = originalHost === env.MCP_HOST;
