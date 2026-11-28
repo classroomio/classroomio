@@ -433,7 +433,7 @@ The system prompt includes an explicit list of what the agent CANNOT do. The age
 3. **For document uploads**, the agent does NOT auto-detect the document's language. The content is generated in the course's locale regardless of the source document language. If a teacher uploads a French textbook but the course is in English, the agent generates English content based on the French source material. This is a feature, not a bug — teachers often want to create courses in a different language than their source material.
 4. **The teacher can override.** If they say "Write the content in Spanish," the agent uses `es`. The system prompt instructs: "Default to the course's existing locale. If the teacher requests a specific language, use that locale instead."
 
-Supported locales match the existing `lesson_language.locale` enum: `en`, `hi`, `fr`, `pt`, `de`, `vi`, `ru`, `es`, `pl`, `da`.
+Supported locales match the existing `lesson_language.locale` enum: `en`, `hi`, `fr`, `pt`, `de`, `vi`, `ru`, `es`, `pl`, `da`, `tr`, `it`, `ja`.
 
 ---
 
@@ -614,11 +614,11 @@ When not configured (self-hosted, or dev environments), events are silently skip
 
 ### Trigger
 
-"AI Assistant" button in the course sidebar navigation. In v1, only visible to teachers/admins. Hidden when self-hosted and no AI key configured.
+Split button in the course header. The primary action toggles the assistant panel, and a secondary pop-out control opens the assistant as a floating window (desktop only). In v1, only visible to teachers/admins and hidden when self-hosted and no AI key is configured. When floating, the header shows a close control and a dismissible tip, and the pop-out control becomes a close control.
 
 ### Panel
 
-Right sidebar using `@cio/ui` Sheet (`side="right"`, ~420px). Does NOT replace the left sidebar — both can be open simultaneously.
+Course-scoped side panel with two modes: **docked** (right sidebar Sheet, ~360–520px, resizable via the left edge and occupying layout width via `--side-panel-width`) and **floating** (desktop only, default ~416×560, min 320×380, draggable by its header or grip, resizable by its bottom-right handle and clamped to a 12px viewport margin; dragging near the right edge shows a dock hint and docks on drop; position and size persist in `localStorage` under `classroomio-ai-course-chat-floating`). On mobile, the panel is always docked. The panel does not replace the left sidebar — both can be open simultaneously.
 
 ### Chat Interface
 

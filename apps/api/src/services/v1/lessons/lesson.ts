@@ -5,12 +5,15 @@ import type {
   TPublicApiUpdateLesson
 } from '@cio/utils/validation/public-api';
 
+import type { TBlockChangeAttribution } from '@cio/utils/constants/lesson-version';
 import { createLesson, updateLessonService } from '@cio/core/services/lesson/lesson';
+import { createAssetUsage, deleteAssetUsagesByTargetSlots } from '@cio/db/queries/assets';
+import { db } from '@cio/db/drizzle';
 import { getLessonById } from '@cio/db/queries/lesson';
 import { getCourseOrganizationId } from '@cio/db/queries/tag';
 import { assertAutomationActor } from '@api/services/v1/shared';
 import { AppError, ErrorCodes } from '@api/utils/errors';
-import { resolveLessonVideos } from './videos';
+import { resolveLessonVideos, type ResolvedLessonVideo } from './videos';
 
 async function assertCourseBelongsToOrganization(orgId: string, courseId: string): Promise<void> {
   const courseOrganizationId = await getCourseOrganizationId(courseId);
@@ -27,33 +30,86 @@ async function assertLessonBelongsToCourse(courseId: string, lessonId: string): 
   }
 }
 
+const LESSON_VIDEO_SLOT = 'lesson_video';
+
+/**
+ * Record which assets a lesson's videos use, the way the dashboard's attach
+ * does. Without this the media library reports an uploaded video as attached
+ * nowhere, and nothing can tell that deleting the asset would break a lesson.
+ *
+ * Replaces the lesson's video slots wholesale, so a video dropped from the
+ * payload stops being counted as used. The replacement runs in one
+ * transaction: a failed insert after the delete would otherwise leave the
+ * lesson tracked as using nothing at all.
+ */
+async function recordLessonVideoUsage(
+  orgId: string,
+  actorId: string,
+  lessonId: string,
+  videos: ResolvedLessonVideo[]
+): Promise<void> {
+  await db.transaction(async (tx) => {
+    await deleteAssetUsagesByTargetSlots('lesson', lessonId, [LESSON_VIDEO_SLOT], tx);
+
+    for (const [position, video] of videos.entries()) {
+      if (!video.assetId) continue;
+
+      await createAssetUsage(
+        {
+          organizationId: orgId,
+          assetId: video.assetId,
+          targetType: 'lesson',
+          targetId: lessonId,
+          slotType: LESSON_VIDEO_SLOT,
+          slotKey: null,
+          position,
+          createdByProfileId: actorId
+        },
+        tx
+      );
+    }
+  });
+}
+
 export async function createPublicApiLessonService(
   orgId: string,
   actorId: string | null,
   params: TPublicApiCourseParam,
-  payload: TPublicApiCreateLesson
+  payload: TPublicApiCreateLesson,
+  attribution: TBlockChangeAttribution = {}
 ) {
   assertAutomationActor(actorId);
   await assertCourseBelongsToOrganization(orgId, params.courseId);
 
   const videos = payload.videos?.length ? await resolveLessonVideos(orgId, actorId, payload.videos) : undefined;
 
-  return createLesson(params.courseId, {
-    title: payload.title,
-    courseId: params.courseId,
-    order: payload.order,
-    sectionId: payload.sectionId,
-    isUnlocked: payload.isUnlocked,
-    public: payload.public,
-    ...(videos ? { videos } : {})
-  });
+  const { createdVia: _internalCreatedVia, ...lesson } = await createLesson(
+    params.courseId,
+    {
+      title: payload.title,
+      courseId: params.courseId,
+      order: payload.order,
+      sectionId: payload.sectionId,
+      isUnlocked: payload.isUnlocked,
+      public: payload.public,
+      ...(videos ? { videos } : {})
+    },
+    { actorProfileId: actorId, createdVia: attribution.source === 'mcp' ? 'mcp' : 'public_api', ...attribution }
+  );
+
+  if (videos) {
+    await recordLessonVideoUsage(orgId, actorId, lesson.id, videos);
+  }
+
+  return lesson;
 }
 
 export async function updatePublicApiLessonService(
   orgId: string,
   actorId: string | null,
   params: TPublicApiLessonParam,
-  payload: TPublicApiUpdateLesson
+  payload: TPublicApiUpdateLesson,
+  attribution: TBlockChangeAttribution = {}
 ) {
   assertAutomationActor(actorId);
   await assertCourseBelongsToOrganization(orgId, params.courseId);
@@ -61,11 +117,24 @@ export async function updatePublicApiLessonService(
 
   const videos = payload.videos ? await resolveLessonVideos(orgId, actorId, payload.videos) : undefined;
 
-  return updateLessonService(params.lessonId, {
-    title: payload.title,
-    order: payload.order,
-    isUnlocked: payload.isUnlocked,
-    public: payload.public,
-    ...(videos ? { videos } : {})
-  });
+  const { createdVia: _internalCreatedVia, ...lesson } = await updateLessonService(
+    params.lessonId,
+    {
+      title: payload.title,
+      order: payload.order,
+      isUnlocked: payload.isUnlocked,
+      public: payload.public,
+      lessonAt: payload.lessonAt,
+      completionPolicy: payload.completionPolicy,
+      videoWatchThreshold: payload.videoWatchThreshold,
+      ...(videos ? { videos } : {})
+    },
+    { actorProfileId: actorId, ...attribution }
+  );
+
+  if (videos) {
+    await recordLessonVideoUsage(orgId, actorId, params.lessonId, videos);
+  }
+
+  return lesson;
 }

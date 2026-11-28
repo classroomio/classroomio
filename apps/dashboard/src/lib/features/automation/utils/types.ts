@@ -1,4 +1,5 @@
-import { classroomio, type InferResponseType } from '$lib/utils/services/api';
+import type { TZapierAppCategory, TZapierRecipeStep } from '@cio/utils/constants/zapier';
+import { classroomio, type InferRequestType, type InferResponseType } from '$lib/utils/services/api';
 
 export type ListAutomationKeysRequest = (typeof classroomio.organization)['automation']['keys']['$get'];
 export type GetAutomationUsageRequest = (typeof classroomio.organization)['automation']['usage']['$get'];
@@ -7,14 +8,24 @@ export type RevokeAutomationKeyRequest = (typeof classroomio.organization)['auto
 export type RotateAutomationKeyRequest =
   (typeof classroomio.organization)['automation']['keys'][':keyId']['rotate']['$post'];
 
+export type ListConnectedAppsRequest = (typeof classroomio.organization)['automation']['connected-apps']['$get'];
+export type RevokeConnectedAppRequest =
+  (typeof classroomio.organization)['automation']['connected-apps'][':consentId']['$delete'];
+export type GetOAuthConfigRequest = typeof classroomio.oauth.config.$get;
+
 export type ListAutomationKeysSuccess = Extract<InferResponseType<ListAutomationKeysRequest>, { success: true }>;
 export type GetAutomationUsageSuccess = Extract<InferResponseType<GetAutomationUsageRequest>, { success: true }>;
 export type CreateAutomationKeySuccess = Extract<InferResponseType<CreateAutomationKeyRequest>, { success: true }>;
 export type RevokeAutomationKeySuccess = Extract<InferResponseType<RevokeAutomationKeyRequest>, { success: true }>;
 export type RotateAutomationKeySuccess = Extract<InferResponseType<RotateAutomationKeyRequest>, { success: true }>;
 
+export type ListConnectedAppsSuccess = Extract<InferResponseType<ListConnectedAppsRequest>, { success: true }>;
+export type GetOAuthConfigSuccess = Extract<InferResponseType<GetOAuthConfigRequest>, { success: true }>;
+
+export type ConnectedApp = ListConnectedAppsSuccess['data'][number];
 export type AutomationKey = ListAutomationKeysSuccess['data'][number];
 export type AutomationKeyType = AutomationKey['type'];
+export type CreatableAutomationKeyType = InferRequestType<CreateAutomationKeyRequest>['json']['type'];
 export type AutomationUsage = GetAutomationUsageSuccess['data'];
 
 export type ListWebhooksRequest = (typeof classroomio.organization)['webhooks']['$get'];
@@ -53,3 +64,33 @@ export type WebhookFormFields = {
   eventTypes: string[];
   isActive: boolean;
 };
+
+export type GetZapierOverviewRequest = (typeof classroomio.organization)['automation']['zapier']['$get'];
+export type RedeliverZapierTriggersRequest =
+  (typeof classroomio.organization)['automation']['zapier']['triggers']['redeliver']['$post'];
+export type GetZapierOverviewSuccess = Extract<InferResponseType<GetZapierOverviewRequest>, { success: true }>;
+export type ZapierOverview = GetZapierOverviewSuccess['data'];
+export type RedeliverZapierTriggersSuccess = Extract<
+  InferResponseType<RedeliverZapierTriggersRequest>,
+  { success: true }
+>;
+export type RedeliverZapierTriggersResult = RedeliverZapierTriggersSuccess['data'];
+export type ZapierConnection = ZapierOverview['connections'][number];
+export type ZapierTrigger = ZapierConnection['triggers'][number];
+
+export type ZapierAppCategory = TZapierAppCategory;
+export type ZapierDirectoryCategory = ZapierAppCategory | 'all';
+
+export type ZapierDirectoryState = {
+  query: string;
+  category: ZapierDirectoryCategory;
+};
+
+export type ZapierDirectoryCounts = {
+  all: number;
+  categories: Record<ZapierAppCategory, number>;
+};
+
+export type ZapierZapStep = TZapierRecipeStep;
+
+export type ZapierAccess = 'read_write' | 'read_only';

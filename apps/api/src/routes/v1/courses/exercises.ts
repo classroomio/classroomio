@@ -24,6 +24,7 @@ import {
 
 import { Hono } from '@api/utils/hono';
 import { handlePublicApiError } from '@api/utils/errors';
+import { getEventSource } from '@api/utils/event-source';
 import { describeRoute, validator } from 'hono-openapi';
 import { errorResponses, itemResponse, jsonResponse, paginatedResponse } from '@api/utils/openapi/responses';
 import { COURSE_TEAM_RULE, LIVE_EDIT_NOTE, exerciseForbiddenResponses, mcpRateLimitResponse } from './docs';
@@ -63,7 +64,7 @@ export const v1CourseExercisesRouter = new Hono()
   .post(
     '/',
     describeRoute({
-      description: `Create an exercise in a course, with your own questions or from a built-in template; ${COURSE_TEAM_RULE}.`,
+      description: `Create an exercise in a course, with your own questions or from a built-in template; ${COURSE_TEAM_RULE}; see [Question types](/api/question-types).`,
       tags: [TAG],
       responses: {
         201: jsonResponse(`Exercise created successfully. ${LIVE_EDIT_NOTE}`, ExerciseDetailResponse),
@@ -80,7 +81,13 @@ export const v1CourseExercisesRouter = new Hono()
       try {
         const orgId = c.get('orgId')!;
         const actorId = c.get('actorId');
-        const exercise = await createCourseExerciseService(orgId, actorId, c.req.valid('param'), c.req.valid('json'));
+        const exercise = await createCourseExerciseService(
+          orgId,
+          actorId,
+          c.req.valid('param'),
+          c.req.valid('json'),
+          getEventSource(c)
+        );
 
         return c.json({ success: true, data: exercise }, 201);
       } catch (error) {
@@ -118,7 +125,7 @@ export const v1CourseExercisesRouter = new Hono()
   .put(
     '/:exerciseId',
     describeRoute({
-      description: `Partially update an exercise, or change many of its questions and sections at once; ${COURSE_TEAM_RULE}.`,
+      description: `Partially update an exercise, or change many of its questions and sections at once; ${COURSE_TEAM_RULE}; see [Question types](/api/question-types).`,
       tags: [TAG],
       responses: {
         200: jsonResponse(`Exercise updated successfully. ${LIVE_EDIT_NOTE}`, ExerciseDetailResponse),
@@ -145,7 +152,8 @@ export const v1CourseExercisesRouter = new Hono()
           actorId,
           c.req.valid('param'),
           c.req.valid('json'),
-          c.req.valid('query')
+          c.req.valid('query'),
+          getEventSource(c)
         );
 
         return c.json({ success: true, data: exercise }, 200);
@@ -188,7 +196,7 @@ export const v1CourseExercisesRouter = new Hono()
       tags: [TAG],
       responses: {
         202: jsonResponse(
-          'Notification job queued; poll GET /courses/{courseId}/exercises/{exerciseId}/notify/{jobId} with the jobId. Students without an email or who turned these emails off are skipped, and each call sends the emails again.',
+          "Queued for students with an email who haven't opted out, and each call sends again; poll GET /courses/{courseId}/exercises/{exerciseId}/notify/{jobId}",
           itemResponse(ZPublicApiCourseExerciseNotifyResponse)
         ),
         400: { description: 'Invalid path, or a PUBLIC course/exercise has no slug to link to' },

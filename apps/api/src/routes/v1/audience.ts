@@ -2,16 +2,21 @@ import * as z from 'zod';
 import {
   ZPublicApiAssignAudienceCourses,
   ZPublicApiAssignAudienceCoursesResponse,
+  ZPublicApiAudienceBulkStatus,
+  ZPublicApiAudienceBulkStatusResponse,
   ZPublicApiAudienceMemberParam,
   ZPublicApiAudienceMemberResponse,
   ZPublicApiAudienceQuery,
   ZPublicApiCreateAudience,
   ZPublicApiCreateAudienceResponse,
   ZPublicApiRemoveAudienceMemberResponse,
+  ZPublicApiStudentAnalyticsParam,
+  ZPublicApiStudentAnalyticsResponse,
   ZPublicApiUpdateAudience
 } from '@cio/utils/validation/public-api';
 import {
   assignAudienceCoursesService,
+  bulkUpdateAudienceStatusService,
   createAudienceService,
   getAudienceMemberService,
   listAudienceService,
@@ -19,24 +24,27 @@ import {
   updateAudienceService
 } from '@api/services/v1/audience';
 
-import { AUDIENCE_IMPORT_MAX_ROWS } from '@cio/utils/validation/organization';
+import { AUDIENCE_BULK_IDS_MAX, AUDIENCE_IMPORT_MAX_ROWS } from '@cio/utils/validation/organization';
 import { Hono } from '@api/utils/hono';
 import { handlePublicApiError } from '@api/utils/errors';
+import { getEventSource } from '@api/utils/event-source';
 import { describeRoute, validator } from 'hono-openapi';
 import { errorResponses, itemResponse, jsonResponse, paginatedResponse } from '@api/utils/openapi/responses';
 import { mcpRateLimitResponse } from './courses/docs';
+import { getPublicApiStudentAnalyticsService } from '@api/services/v1/audience/analytics';
+import { ANALYTICS_CACHE_CONTROL, LIST_CACHE_NOTE, ORG_TEAM_RULE, analyticsForbiddenResponses } from './analytics/docs';
 import { ORG_ADMIN_FORBIDDEN, ORG_ADMIN_RULE } from './team/docs';
 
 const AudienceListEnvelope = z.object({ query: ZPublicApiAudienceQuery });
 
 const forbidden = (scope: 'audience:read' | 'audience:write') => ({
-  description: `The key has neither the public_api:* nor the ${scope} scope, or ${ORG_ADMIN_FORBIDDEN}`
+  description: `Missing the ${scope} scope, or ${ORG_ADMIN_FORBIDDEN}`
 });
 
 const audienceWriteForbidden = forbidden('audience:write');
 
 const createAudienceForbidden = {
-  description: `${audienceWriteForbidden.description} Also returned with UPGRADE_REQUIRED when the Free plan student limit is reached while the request runs.`
+  description: `${audienceWriteForbidden.description}, or the seats fill up mid-request (UPGRADE_REQUIRED)`
 };
 
 export const v1AudienceRouter = new Hono()
@@ -85,7 +93,7 @@ export const v1AudienceRouter = new Hono()
       tags: ['Audience'],
       responses: {
         201: jsonResponse(
-          'Invites processed. rows has one entry per address, in order, with what happened to it',
+          'Invites processed; one row per address, in order. Rows that cannot get a seat come back as over_seat_limit',
           itemResponse(ZPublicApiCreateAudienceResponse)
         ),
         400: errorResponses.badRequest,
@@ -100,7 +108,7 @@ export const v1AudienceRouter = new Hono()
         const orgId = c.get('orgId')!;
         const actorId = c.get('actorId');
         const payload = c.req.valid('json');
-        const result = await createAudienceService(orgId, actorId, payload);
+        const result = await createAudienceService(orgId, actorId, payload, getEventSource(c));
 
         return c.json(
           {
@@ -136,7 +144,7 @@ export const v1AudienceRouter = new Hono()
         const orgId = c.get('orgId')!;
         const actorId = c.get('actorId');
         const payload = c.req.valid('json');
-        const result = await assignAudienceCoursesService(orgId, actorId, payload);
+        const result = await assignAudienceCoursesService(orgId, actorId, payload, getEventSource(c));
 
         return c.json(
           {
@@ -147,6 +155,46 @@ export const v1AudienceRouter = new Hono()
         );
       } catch (error) {
         return handlePublicApiError(c, error, 'Failed to assign audience to courses');
+      }
+    }
+  )
+  .post(
+    '/bulk-status',
+    describeRoute({
+      description: `Archive or unarchive up to ${AUDIENCE_BULK_IDS_MAX} students by member id or email, with confirm set to true; ${ORG_ADMIN_RULE}.`,
+      tags: ['Audience'],
+      responses: {
+        200: jsonResponse(
+          'Status change applied. rows has one entry per memberId or email, in order, with what happened to it',
+          itemResponse(ZPublicApiAudienceBulkStatusResponse)
+        ),
+        400: {
+          description: 'Invalid body: confirm is not true, both or neither of memberIds and emails, or repeated entries'
+        },
+        401: errorResponses.unauthorized,
+        403: {
+          description: `${audienceWriteForbidden.description}, or moving students out of archived would pass the student limit (UPGRADE_REQUIRED)`
+        },
+        429: mcpRateLimitResponse
+      }
+    }),
+    validator('json', ZPublicApiAudienceBulkStatus),
+    async (c) => {
+      try {
+        const orgId = c.get('orgId')!;
+        const actorId = c.get('actorId');
+        const payload = c.req.valid('json');
+        const result = await bulkUpdateAudienceStatusService(orgId, actorId, payload);
+
+        return c.json(
+          {
+            success: true,
+            data: result
+          },
+          200
+        );
+      } catch (error) {
+        return handlePublicApiError(c, error, 'Failed to change audience status');
       }
     }
   )
@@ -181,6 +229,38 @@ export const v1AudienceRouter = new Hono()
         );
       } catch (error) {
         return handlePublicApiError(c, error, 'Failed to fetch audience member');
+      }
+    }
+  )
+  .get(
+    '/:profileId/analytics',
+    describeRoute({
+      description: `Get a student's progress and grades across their courses, by uuid profileId; ${ORG_TEAM_RULE}.`,
+      tags: ['Audience'],
+      responses: {
+        200: jsonResponse(
+          `Student analytics returned; ${LIST_CACHE_NOTE}`,
+          itemResponse(ZPublicApiStudentAnalyticsResponse)
+        ),
+        400: errorResponses.badRequest,
+        401: errorResponses.unauthorized,
+        403: analyticsForbiddenResponses.orgTeam,
+        404: { description: 'Profile not found in this organization' },
+        429: mcpRateLimitResponse
+      }
+    }),
+    validator('param', ZPublicApiStudentAnalyticsParam),
+    async (c) => {
+      try {
+        const orgId = c.get('orgId')!;
+        const actorId = c.get('actorId');
+        const params = c.req.valid('param');
+        const analytics = await getPublicApiStudentAnalyticsService(orgId, actorId, params);
+
+        c.header('Cache-Control', ANALYTICS_CACHE_CONTROL);
+        return c.json({ success: true, data: analytics }, 200);
+      } catch (error) {
+        return handlePublicApiError(c, error, 'Failed to load student analytics');
       }
     }
   )
@@ -224,16 +304,18 @@ export const v1AudienceRouter = new Hono()
   .put(
     '/:memberId',
     describeRoute({
-      description: `Update a pending audience member's email or a joined member's name; ${ORG_ADMIN_RULE}.`,
+      description: `Update a pending audience member's email, or a joined member's name, username, avatar or language; ${ORG_ADMIN_RULE}.`,
       tags: ['Audience'],
       responses: {
         200: jsonResponse('Audience member updated successfully', itemResponse(ZPublicApiAudienceMemberResponse)),
         400: {
           description:
-            'Invalid path or body, no fields to update, an email change on a joined member, or a name change on a pending member'
+            'Invalid path or body, no fields to update, an email change on a joined member, a profile change on a pending member, or a username that is already taken'
         },
         401: errorResponses.unauthorized,
-        403: forbidden('audience:write'),
+        403: {
+          description: `${audienceWriteForbidden.description}, or the student limit is full when fixing a lapsed invite (UPGRADE_REQUIRED)`
+        },
         404: { description: 'Audience member not found' },
         409: { description: 'Another member of the organization already has this email' },
         429: mcpRateLimitResponse

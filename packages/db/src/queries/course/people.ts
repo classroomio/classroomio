@@ -31,6 +31,7 @@ export interface PaginatedCourseMembersOptions {
   page: number;
   limit: number;
   search?: string;
+  email?: string;
   roleId?: number;
   certificateEarned?: boolean;
   sortBy?: TCoursePeopleSortBy;
@@ -106,12 +107,13 @@ export async function getCourseMembers(courseId: string): Promise<CourseMemberWi
  */
 function progressSummaryLateral(courseId: string): SQL {
   const totalItems = sql<number>`(
-    (SELECT COUNT(*) FROM lesson l WHERE l.course_id = ${courseId}) +
+    (SELECT COUNT(*) FROM lesson l WHERE l.course_id = ${courseId} AND l.completion_policy != 'none') +
     (
       SELECT COUNT(*)
       FROM exercise ex
       LEFT JOIN lesson el ON el.id = ex.lesson_id
-      WHERE ex.course_id = ${courseId} OR el.course_id = ${courseId}
+      WHERE (ex.course_id = ${courseId} OR el.course_id = ${courseId})
+        AND ex.completion_policy != 'none'
     )
   )::int`;
 
@@ -123,13 +125,14 @@ function progressSummaryLateral(courseId: string): SQL {
         ON lc.lesson_id = l.id
        AND lc.profile_id = ${schema.groupmember.profileId}
        AND lc.is_complete = true
-      WHERE l.course_id = ${courseId}
+      WHERE l.course_id = ${courseId} AND l.completion_policy != 'none'
     ) +
     (
       SELECT COUNT(*)
       FROM exercise ex
       LEFT JOIN lesson el ON el.id = ex.lesson_id
       WHERE (ex.course_id = ${courseId} OR el.course_id = ${courseId})
+        AND ex.completion_policy != 'none'
         AND ${isExerciseCompletedSql('ex', { groupMemberId: sql`${schema.groupmember.id}` })}
     )
   )::int`;
@@ -220,7 +223,7 @@ export async function getPaginatedCourseMembers(
   courseId: string,
   options: PaginatedCourseMembersOptions
 ): Promise<PaginatedCourseMembersResult> {
-  const { page, limit, search, roleId, certificateEarned, sortBy, sortOrder } = options;
+  const { page, limit, search, email, roleId, certificateEarned, sortBy, sortOrder } = options;
   const progress = sortBy ?? 'role';
   const { bucket, percent } = progressExpressions();
 
@@ -271,6 +274,17 @@ export async function getPaginatedCourseMembers(
       if (searchCondition) {
         conditions.push(searchCondition);
       }
+    }
+
+    if (email) {
+      const normalizedEmail = email.trim().toLowerCase();
+
+      conditions.push(
+        or(
+          eq(sql`lower(${schema.groupmember.email})`, normalizedEmail),
+          eq(sql`lower(${schema.profile.email})`, normalizedEmail)
+        )!
+      );
     }
 
     const whereClause = and(...conditions)!;
@@ -553,8 +567,6 @@ export async function deleteCourseMember(courseId: string, memberId: string): Pr
       }
 
       await tx.delete(schema.questionAnswer).where(eq(schema.questionAnswer.groupMemberId, memberId));
-      await tx.delete(schema.appsPollSubmission).where(eq(schema.appsPollSubmission.selectedById, memberId));
-
       const [deleted] = await tx
         .delete(schema.groupmember)
         .where(and(eq(schema.groupmember.id, memberId), eq(schema.groupmember.groupId, member.groupId)))
@@ -644,6 +656,24 @@ export async function claimMemberCertificateEarned(memberId: string, earnedAt: s
 }
 
 /**
+ * Atomically marks the member's course completion as announced.
+ * Returns true when this caller won the claim, so `course.completed` fires exactly once.
+ */
+export async function claimMemberCompleted(memberId: string, completedAt: string): Promise<boolean> {
+  try {
+    const updated = await db
+      .update(schema.groupmember)
+      .set({ completedAt })
+      .where(and(eq(schema.groupmember.id, memberId), isNull(schema.groupmember.completedAt)))
+      .returning({ id: schema.groupmember.id });
+    return updated.length > 0;
+  } catch (error) {
+    console.error('claimMemberCompleted error:', error);
+    throw new Error(`Failed to claim course completion: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
+}
+
+/**
  * Records that the certification congratulations email was sent.
  */
 export async function setMemberCertificationEmailSent(memberId: string, sentAt: string): Promise<TGroupmember | null> {
@@ -659,5 +689,34 @@ export async function setMemberCertificationEmailSent(memberId: string, sentAt: 
     throw new Error(
       `Failed to set certification email sent: ${error instanceof Error ? error.message : 'Unknown error'}`
     );
+  }
+}
+
+/**
+ * The course membership for `email`, matched on the member's own email or their profile's, or null.
+ */
+export async function getCourseMemberIdByEmail(courseId: string, email: string): Promise<string | null> {
+  try {
+    const normalizedEmail = email.trim().toLowerCase();
+    const [row] = await db
+      .select({ id: schema.groupmember.id })
+      .from(schema.groupmember)
+      .innerJoin(schema.course, eq(schema.course.groupId, schema.groupmember.groupId))
+      .leftJoin(schema.profile, eq(schema.profile.id, schema.groupmember.profileId))
+      .where(
+        and(
+          eq(schema.course.id, courseId),
+          or(
+            eq(sql`lower(${schema.groupmember.email})`, normalizedEmail),
+            eq(sql`lower(${schema.profile.email})`, normalizedEmail)
+          )
+        )
+      )
+      .limit(1);
+
+    return row?.id ?? null;
+  } catch (error) {
+    console.error('getCourseMemberIdByEmail error:', error);
+    throw new Error('Failed to look up course member');
   }
 }

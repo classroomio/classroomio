@@ -248,7 +248,7 @@ export const slide = pgTable(
 );
 ```
 
-**One row per slide, not one jsonb document per deck.** This is deliberate: `CHAT_VS_RUN.md:75` records that `update_lesson_content` "writes full lesson HTML — a single call can be 5–20k tokens of output." A per-slide row makes `update_slide` a surgical edit of a few hundred tokens and `reorder_slides` an order update.
+**One row per slide, not one jsonb document per deck.** This is deliberate: `CHAT_VS_RUN.md:75` records that `update_lesson_content` writes the full HTML of a text block, and "a single call can be 5–20k tokens of output." A per-slide row makes `update_slide` a surgical edit of a few hundred tokens and `reorder_slides` an order update.
 
 An image block references an asset by `assetId`, never by copying a URL — per the repo rule that persisted columns store relationships, not derived values. The public URL is resolved at render time.
 
@@ -589,7 +589,7 @@ Follow `CLAUDE.md` layering strictly.
 16. An MCP client with a `course:slides:write` key can create and update a deck; a key without the scope receives 403.
 17. Version history records every mutation with the correct actor, and restore returns the deck to that snapshot.
 18. External embeds via `slideUrl`, lesson notes, videos, and documents behave exactly as before (zero regression).
-19. All user-facing strings use translation keys and are present in all ten locale files.
+19. All user-facing strings use translation keys and are present in every locale file.
 20. `pnpm format:check`, `pnpm --filter @cio/api build`, and `pnpm --filter @cio/dashboard build` pass.
 
 ## Risks and Mitigations

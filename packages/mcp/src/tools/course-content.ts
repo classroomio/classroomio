@@ -19,7 +19,7 @@ const COURSE_TEAM_RULE = 'the API key creator must be a course tutor/admin or an
 const courseId = ZPublicApiCourseParam.shape.courseId;
 
 export const ZReorderCourseContentToolInput = ZPublicApiReorderCourseContent.safeExtend({ courseId });
-export const ZSetCourseContentUnlockedToolInput = ZPublicApiUpdateCourseContentLock.safeExtend({ courseId });
+export const ZSetCourseContentReleasedToolInput = ZPublicApiUpdateCourseContentLock.safeExtend({ courseId });
 export const ZDeleteCourseContentToolInput = ZPublicApiDeleteCourseContent.safeExtend({ courseId }).safeExtend(
   ZPublicApiForceQuery.shape
 );
@@ -29,7 +29,7 @@ const shape = (schema: { shape: unknown }) => schema.shape as unknown as ZodRawS
 export function registerCourseContentTools(server: McpServer, apiClient: ClassroomIoApiClient) {
   server.tool(
     'reorder_course_content',
-    `Reorder sections and move or reorder lessons and exercises of a live course in one transaction, without a draft; ${COURSE_TEAM_RULE}.`,
+    `Reorder sections and move or reorder lessons and exercises of a course in one transaction; ${COURSE_TEAM_RULE}.`,
     shape(ZReorderCourseContentToolInput),
     UPDATE,
     async (args) => {
@@ -39,13 +39,13 @@ export function registerCourseContentTools(server: McpServer, apiClient: Classro
   );
 
   server.tool(
-    'set_course_content_unlocked',
-    `Lock (isUnlocked false) or unlock (isUnlocked true) lessons and exercises for students; ${COURSE_TEAM_RULE}.`,
-    shape(ZSetCourseContentUnlockedToolInput),
+    'set_course_content_released',
+    `Release lessons and exercises to students (isUnlocked true) or hold them back from every student (isUnlocked false); ${COURSE_TEAM_RULE}. This is a manual hold, not a way to make students finish earlier items first: use update_course_settings with progressionMode sequential for that.`,
+    shape(ZSetCourseContentReleasedToolInput),
     UPDATE,
     async (args) => {
-      const { courseId, ...payload } = ZSetCourseContentUnlockedToolInput.parse(args);
-      return jsonContent(await apiClient.setCourseContentUnlocked(courseId, payload));
+      const { courseId, ...payload } = ZSetCourseContentReleasedToolInput.parse(args);
+      return jsonContent(await apiClient.setCourseContentReleased(courseId, payload));
     }
   );
 

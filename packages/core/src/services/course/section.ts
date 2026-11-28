@@ -7,6 +7,7 @@ import {
   updateCourseSection,
   updateUngroupedLessonsSectionId
 } from '@cio/db/queries/course';
+import type { TCreatedVia } from '@cio/utils/constants/created-via';
 import { AppError, ErrorCodes } from '@cio/utils/errors';
 import type {
   TCourseSectionCreate,
@@ -16,23 +17,31 @@ import type {
 } from '@cio/utils/validation/course/section';
 import { updateUngroupedExercisesSectionId } from '@cio/db/queries/exercise/exercise';
 import { db } from '@cio/db/drizzle';
+import { invalidateAnalyticsCourseStructure } from '../../utils/redis/analytics-cache';
 import { claimSectionOrder } from './root-order';
 
 /**
  * Creates a new course section
  * @param courseId Course ID
  * @param data Section creation data
+ * @param createdVia Channel the section was created through
  * @returns Created section
  */
-export async function createCourseSection(courseId: string, data: TCourseSectionCreate): Promise<TCourseSection> {
+export async function createCourseSection(
+  courseId: string,
+  data: TCourseSectionCreate,
+  createdVia: TCreatedVia = 'dashboard'
+): Promise<TCourseSection> {
   try {
     const [section] = await db.transaction(async (tx) => {
       const order = await claimSectionOrder(courseId, data.order, null, tx);
-      return createCourseSections([{ ...data, order, courseId }], tx);
+      return createCourseSections([{ ...data, order, courseId, createdVia }], tx);
     });
     if (!section) {
       throw new AppError('Failed to create course section', ErrorCodes.INTERNAL_ERROR, 500);
     }
+
+    void invalidateAnalyticsCourseStructure(courseId);
 
     return section;
   } catch (error) {
@@ -54,19 +63,21 @@ export async function createCourseSection(courseId: string, data: TCourseSection
  */
 export async function promoteUngroupedSection(
   courseId: string,
-  data: TCourseSectionPromoteUngrouped
+  data: TCourseSectionPromoteUngrouped,
+  createdVia: TCreatedVia = 'dashboard'
 ): Promise<{ section: TCourseSection; movedLessons: number; movedExercises: number }> {
   try {
     const existingSections = await getCourseSectionsByCourseId(courseId);
     const nextOrder = Math.max(...existingSections.map((section) => section.order ?? 0), 0) + 1;
 
-    return db.transaction(async (tx) => {
+    const result = await db.transaction(async (tx) => {
       const [section] = await createCourseSections(
         [
           {
             title: data.title,
             courseId,
-            order: nextOrder
+            order: nextOrder,
+            createdVia
           }
         ],
         tx
@@ -91,6 +102,10 @@ export async function promoteUngroupedSection(
         movedExercises
       };
     });
+
+    void invalidateAnalyticsCourseStructure(courseId);
+
+    return result;
   } catch (error) {
     if (error instanceof AppError) {
       throw error;
@@ -158,6 +173,10 @@ export async function updateCourseSectionService(
       throw new AppError('Failed to update course section', ErrorCodes.INTERNAL_ERROR, 500);
     }
 
+    if (courseId) {
+      void invalidateAnalyticsCourseStructure(courseId);
+    }
+
     return updated;
   } catch (error) {
     if (error instanceof AppError) {
@@ -187,6 +206,10 @@ export async function deleteCourseSectionService(sectionId: string): Promise<TCo
     const deleted = await deleteCourseSection(sectionId);
     if (!deleted) {
       throw new AppError('Failed to delete course section', ErrorCodes.INTERNAL_ERROR, 500);
+    }
+
+    if (section.courseId) {
+      void invalidateAnalyticsCourseStructure(section.courseId);
     }
 
     return deleted;
@@ -230,6 +253,8 @@ export async function reorderCourseSections(sections: TCourseSectionReorder['sec
     const updatePromises = sections.map(({ id, order }) => updateCourseSection(id, { order }));
 
     const updated = await Promise.all(updatePromises);
+    await invalidateReorderedSectionAnalytics(sections.map(({ id }) => id));
+
     return updated.filter((section): section is TCourseSection => section !== null);
   } catch (error) {
     throw new AppError(
@@ -237,5 +262,16 @@ export async function reorderCourseSections(sections: TCourseSectionReorder['sec
       ErrorCodes.INTERNAL_ERROR,
       500
     );
+  }
+}
+
+async function invalidateReorderedSectionAnalytics(sectionIds: string[]): Promise<void> {
+  if (sectionIds.length === 0) return;
+
+  const sections = await Promise.all(sectionIds.map((sectionId) => getCourseSectionById(sectionId)));
+  const courseIds = new Set(sections.flatMap((section) => (section?.courseId ? [section.courseId] : [])));
+
+  for (const courseId of courseIds) {
+    void invalidateAnalyticsCourseStructure(courseId);
   }
 }

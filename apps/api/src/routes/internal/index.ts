@@ -1,6 +1,6 @@
 import { Hono } from '@api/utils/hono';
 import { internalAccountRouter } from './account';
-import { internalAnalyticsRouter } from './analytics';
+import { internalTrackingRouter } from './tracking';
 import { internalComplianceRouter } from './compliance';
 import { internalEncoderRouter } from './encoder';
 import { internalModerationRouter } from './moderation';
@@ -8,7 +8,7 @@ import { internalPluginReleasesRouter } from './plugin-releases';
 
 export const internalRouter = new Hono()
   .route('/compliance', internalComplianceRouter)
-  .route('/analytics', internalAnalyticsRouter)
+  .route('/analytics', internalTrackingRouter)
   .route('/account', internalAccountRouter)
   .route('/moderation', internalModerationRouter)
   .route('/plugin-releases', internalPluginReleasesRouter)

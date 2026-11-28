@@ -124,6 +124,10 @@ export interface OrgLandingPageHero {
   eyebrow?: string;
 }
 
+export interface OrgLandingPageFeaturedCourse {
+  enabled?: boolean;
+}
+
 export interface OrgLandingPageJson {
   theme: OrgLandingPageTheme;
   appearance?: LandingPageAppearance;
@@ -133,6 +137,7 @@ export interface OrgLandingPageJson {
   embed?: OrgLandingPageEmbed;
   callout?: OrgLandingPageCallout;
   links?: OrgLandingPageLinks;
+  featuredCourse?: OrgLandingPageFeaturedCourse;
 }
 
 export interface OrgTeamMember {

@@ -15,7 +15,7 @@ export const ZPublicApiCreateCohortGoal = z
     type: z
       .enum(GOAL_TYPES)
       .describe(
-        'complete_all needs nothing extra, n_of_m needs requiredCount (at most the number of courses), score needs scoreThreshold, pass_rate needs scoreThreshold and teamPassRateThreshold, and readiness needs nothing extra but cannot have a deadline.'
+        "n_of_m needs requiredCount; score needs scoreThreshold; pass_rate needs scoreThreshold and teamPassRateThreshold; readiness can't have a deadline."
       ),
     title: z.string().min(1).max(255),
     description: z.string().max(2000).nullable().optional(),
@@ -101,3 +101,10 @@ export const ZPublicApiUpdateCohortGoal = z
   })
   .refine((data) => Object.keys(data).length > 0, { message: 'No fields to update' });
 export type TPublicApiUpdateCohortGoal = z.infer<typeof ZPublicApiUpdateCohortGoal>;
+
+/** The public copy of the dashboard remind request: `{ courseId?, profileId? }`. */
+export const ZPublicApiRemindOverdueCohortGoals = z.object({
+  courseId: z.string().uuid().optional().describe('Remind only the overdue goals of this course.'),
+  profileId: z.string().uuid().optional().describe('Remind only this student.')
+});
+export type TPublicApiRemindOverdueCohortGoals = z.infer<typeof ZPublicApiRemindOverdueCohortGoals>;

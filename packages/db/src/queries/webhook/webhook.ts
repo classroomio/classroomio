@@ -8,21 +8,40 @@ import type {
   TWebhookEndpoint,
   TWebhookEvent
 } from '@db/types';
-import { and, count, desc, eq, gte, inArray, lte, or, sql } from 'drizzle-orm';
+import { and, count, desc, eq, gte, inArray, isNotNull, isNull, lte, or, sql } from 'drizzle-orm';
 import { db, type DbOrTxClient, type TxClient } from '@db/drizzle';
 import { WEBHOOK_DEGRADED_FAILURE_THRESHOLD } from '@cio/utils/constants/webhook';
+
+const isCustomerEndpoint = isNull(schema.webhookEndpoint.oauthConsentId);
+
+export type TWebhookEventScope = {
+  courseId?: string | null;
+  cohortId?: string | null;
+};
 
 export type TWebhookEndpointWithEvents = TWebhookEndpoint & { eventTypes: string[] };
 
 export type TWebhookEventContext = {
-  profiles: Map<string, { name: string | null; email: string | null }>;
-  course: { id: string; title: string | null; slug: string | null } | null;
+  profiles: Map<string, { name: string | null; email: string | null; externalId: string | null }>;
+  course: {
+    id: string;
+    title: string | null;
+    slug: string | null;
+    type: string | null;
+    isPublished: boolean | null;
+    cost: number | null;
+    currency: string | null;
+    tags: string[];
+  } | null;
+  statusLabels: Map<number, string>;
   exercise: { id: string; title: string | null } | null;
   lesson: { id: string; title: string | null } | null;
 };
 
 export type TWebhookEventContextInput = {
+  organizationId?: string;
   profileIds: string[];
+  statusIds?: number[];
   courseId?: string;
   exerciseId?: string;
   lessonId?: string;
@@ -47,7 +66,7 @@ export type TWebhookAttemptResult = {
   failureThreshold: number;
 };
 
-async function attachEventTypes(
+export async function attachEventTypes(
   endpoints: TWebhookEndpoint[],
   client: DbOrTxClient
 ): Promise<TWebhookEndpointWithEvents[]> {
@@ -147,7 +166,13 @@ export async function updateWebhookEndpoint(
     const [updated] = await tx
       .update(schema.webhookEndpoint)
       .set({ ...values, updatedAt: new Date().toISOString() })
-      .where(and(eq(schema.webhookEndpoint.id, webhookId), eq(schema.webhookEndpoint.organizationId, organizationId)))
+      .where(
+        and(
+          eq(schema.webhookEndpoint.id, webhookId),
+          eq(schema.webhookEndpoint.organizationId, organizationId),
+          isCustomerEndpoint
+        )
+      )
       .returning();
 
     if (!updated) return null;
@@ -173,7 +198,13 @@ export async function deleteWebhookEndpoint(organizationId: string, webhookId: s
   try {
     const deleted = await db
       .delete(schema.webhookEndpoint)
-      .where(and(eq(schema.webhookEndpoint.id, webhookId), eq(schema.webhookEndpoint.organizationId, organizationId)))
+      .where(
+        and(
+          eq(schema.webhookEndpoint.id, webhookId),
+          eq(schema.webhookEndpoint.organizationId, organizationId),
+          isCustomerEndpoint
+        )
+      )
       .returning({ id: schema.webhookEndpoint.id });
 
     return deleted.length > 0;
@@ -192,7 +223,13 @@ export async function getWebhookEndpoint(
     const [endpoint] = await client
       .select()
       .from(schema.webhookEndpoint)
-      .where(and(eq(schema.webhookEndpoint.id, webhookId), eq(schema.webhookEndpoint.organizationId, organizationId)))
+      .where(
+        and(
+          eq(schema.webhookEndpoint.id, webhookId),
+          eq(schema.webhookEndpoint.organizationId, organizationId),
+          isCustomerEndpoint
+        )
+      )
       .limit(1);
 
     if (!endpoint) return null;
@@ -203,6 +240,38 @@ export async function getWebhookEndpoint(
   } catch (error) {
     console.error('getWebhookEndpoint error:', error);
     throw new Error('Failed to load webhook endpoint');
+  }
+}
+
+/**
+ * Loads an endpoint managed by an OAuth app (for example Zapier). Customer endpoints are excluded.
+ */
+export async function getManagedWebhookEndpoint(
+  organizationId: string,
+  webhookId: string,
+  client: DbOrTxClient = db
+): Promise<TWebhookEndpointWithEvents | null> {
+  try {
+    const [endpoint] = await client
+      .select()
+      .from(schema.webhookEndpoint)
+      .where(
+        and(
+          eq(schema.webhookEndpoint.id, webhookId),
+          eq(schema.webhookEndpoint.organizationId, organizationId),
+          isNotNull(schema.webhookEndpoint.oauthConsentId)
+        )
+      )
+      .limit(1);
+
+    if (!endpoint) return null;
+
+    const [withEvents] = await attachEventTypes([endpoint], client);
+
+    return withEvents ?? null;
+  } catch (error) {
+    console.error('getManagedWebhookEndpoint error:', error);
+    throw new Error('Failed to load managed webhook endpoint');
   }
 }
 
@@ -229,7 +298,7 @@ export async function listWebhookEndpoints(organizationId: string): Promise<TWeb
     const endpoints = await db
       .select()
       .from(schema.webhookEndpoint)
-      .where(eq(schema.webhookEndpoint.organizationId, organizationId))
+      .where(and(eq(schema.webhookEndpoint.organizationId, organizationId), isCustomerEndpoint))
       .orderBy(desc(schema.webhookEndpoint.createdAt));
 
     return attachEventTypes(endpoints, db);
@@ -281,7 +350,7 @@ export async function countWebhookEndpoints(organizationId: string, client: DbOr
     const [row] = await client
       .select({ total: count() })
       .from(schema.webhookEndpoint)
-      .where(eq(schema.webhookEndpoint.organizationId, organizationId));
+      .where(and(eq(schema.webhookEndpoint.organizationId, organizationId), isCustomerEndpoint));
 
     return row?.total ?? 0;
   } catch (error) {
@@ -314,39 +383,80 @@ export async function getWebhookEventContext(
   client: DbOrTxClient = db
 ): Promise<TWebhookEventContext> {
   try {
-    const [profileResult, courseResult, exerciseResult, lessonResult] = await Promise.allSettled([
-      input.profileIds.length > 0
-        ? client
-            .select({ id: schema.profile.id, name: schema.profile.fullname, email: schema.profile.email })
-            .from(schema.profile)
-            .where(inArray(schema.profile.id, input.profileIds))
-        : [],
-      input.courseId
-        ? client
-            .select({ id: schema.course.id, title: schema.course.title, slug: schema.course.slug })
-            .from(schema.course)
-            .where(eq(schema.course.id, input.courseId))
-            .limit(1)
-        : [],
-      input.exerciseId
-        ? client
-            .select({ id: schema.exercise.id, title: schema.exercise.title })
-            .from(schema.exercise)
-            .where(eq(schema.exercise.id, input.exerciseId))
-            .limit(1)
-        : [],
-      input.lessonId
-        ? client
-            .select({ id: schema.lesson.id, title: schema.lesson.title })
-            .from(schema.lesson)
-            .where(eq(schema.lesson.id, input.lessonId))
-            .limit(1)
-        : []
-    ]);
+    const statusIds = input.statusIds ?? [];
+    const [profileResult, externalIdResult, courseResult, tagResult, statusResult, exerciseResult, lessonResult] =
+      await Promise.allSettled([
+        input.profileIds.length > 0
+          ? client
+              .select({ id: schema.profile.id, name: schema.profile.fullname, email: schema.profile.email })
+              .from(schema.profile)
+              .where(inArray(schema.profile.id, input.profileIds))
+          : [],
+        input.organizationId && input.profileIds.length > 0
+          ? client
+              .select({ profileId: schema.account.userId, externalId: schema.account.accountId })
+              .from(schema.account)
+              .innerJoin(
+                schema.organizationSsoConfig,
+                eq(schema.organizationSsoConfig.betterAuthProviderId, schema.account.providerId)
+              )
+              .where(
+                and(
+                  eq(schema.organizationSsoConfig.organizationId, input.organizationId),
+                  inArray(schema.account.userId, input.profileIds)
+                )
+              )
+          : [],
+        input.courseId
+          ? client
+              .select({
+                id: schema.course.id,
+                title: schema.course.title,
+                slug: schema.course.slug,
+                type: schema.course.type,
+                isPublished: schema.course.isPublished,
+                cost: schema.course.cost,
+                currency: schema.course.currency
+              })
+              .from(schema.course)
+              .where(eq(schema.course.id, input.courseId))
+              .limit(1)
+          : [],
+        input.courseId
+          ? client
+              .select({ name: schema.tag.name })
+              .from(schema.tagAssignment)
+              .innerJoin(schema.tag, eq(schema.tag.id, schema.tagAssignment.tagId))
+              .where(eq(schema.tagAssignment.courseId, input.courseId))
+          : [],
+        statusIds.length > 0
+          ? client
+              .select({ id: schema.submissionstatus.id, label: schema.submissionstatus.label })
+              .from(schema.submissionstatus)
+              .where(inArray(schema.submissionstatus.id, statusIds))
+          : [],
+        input.exerciseId
+          ? client
+              .select({ id: schema.exercise.id, title: schema.exercise.title })
+              .from(schema.exercise)
+              .where(eq(schema.exercise.id, input.exerciseId))
+              .limit(1)
+          : [],
+        input.lessonId
+          ? client
+              .select({ id: schema.lesson.id, title: schema.lesson.title })
+              .from(schema.lesson)
+              .where(eq(schema.lesson.id, input.lessonId))
+              .limit(1)
+          : []
+      ]);
 
     const failedLookups = [
       ['profiles', profileResult],
+      ['externalIds', externalIdResult],
       ['course', courseResult],
+      ['tags', tagResult],
+      ['statuses', statusResult],
       ['exercise', exerciseResult],
       ['lesson', lessonResult]
     ] as const;
@@ -358,13 +468,25 @@ export async function getWebhookEventContext(
     }
 
     const profiles = profileResult.status === 'fulfilled' ? profileResult.value : [];
+    const externalIds = externalIdResult.status === 'fulfilled' ? externalIdResult.value : [];
     const course = courseResult.status === 'fulfilled' ? courseResult.value : [];
+    const tags = tagResult.status === 'fulfilled' ? tagResult.value : [];
+    const statuses = statusResult.status === 'fulfilled' ? statusResult.value : [];
     const exercise = exerciseResult.status === 'fulfilled' ? exerciseResult.value : [];
     const lesson = lessonResult.status === 'fulfilled' ? lessonResult.value : [];
 
+    const externalIdByProfile = new Map(externalIds.map((row) => [row.profileId, row.externalId]));
+    const courseRow = course[0];
+
     return {
-      profiles: new Map(profiles.map((row) => [row.id, { name: row.name, email: row.email }])),
-      course: course[0] ?? null,
+      profiles: new Map(
+        profiles.map((row) => [
+          row.id,
+          { name: row.name, email: row.email, externalId: externalIdByProfile.get(row.id) ?? null }
+        ])
+      ),
+      course: courseRow ? { ...courseRow, tags: tags.map((row) => row.name) } : null,
+      statusLabels: new Map(statuses.map((row) => [row.id, row.label])),
       exercise: exercise[0] ?? null,
       lesson: lesson[0] ?? null
     };
@@ -377,6 +499,7 @@ export async function getWebhookEventContext(
 export async function listActiveEndpointsForEvent(
   organizationId: string,
   eventType: string,
+  scope: TWebhookEventScope = {},
   client: DbOrTxClient = db
 ): Promise<TWebhookEndpoint[]> {
   try {
@@ -387,6 +510,14 @@ export async function listActiveEndpointsForEvent(
         and(
           eq(schema.webhookEndpoint.organizationId, organizationId),
           eq(schema.webhookEndpoint.isActive, true),
+          or(
+            isNull(schema.webhookEndpoint.filterCourseId),
+            scope.courseId ? eq(schema.webhookEndpoint.filterCourseId, scope.courseId) : sql`false`
+          ),
+          or(
+            isNull(schema.webhookEndpoint.filterCohortId),
+            scope.cohortId ? eq(schema.webhookEndpoint.filterCohortId, scope.cohortId) : sql`false`
+          ),
           or(
             eq(schema.webhookEndpoint.eventMode, 'all'),
             sql`exists (
@@ -417,9 +548,23 @@ export async function insertWebhookEventWithDeliveries(
 
     if (deliveries.length === 0) return [];
 
+    const webhookIds = [...new Set(deliveries.map((delivery) => delivery.webhookId))];
+    // Key-share locks block a concurrent DELETE until this transaction commits, so a subscription
+    // removed mid-emit can't make the delivery insert violate the endpoint foreign key and roll back
+    // the deliveries belonging to every other endpoint.
+    const endpoints = await tx
+      .select({ id: schema.webhookEndpoint.id })
+      .from(schema.webhookEndpoint)
+      .where(inArray(schema.webhookEndpoint.id, webhookIds))
+      .for('key share');
+    const liveEndpointIds = new Set(endpoints.map((endpoint) => endpoint.id));
+    const liveDeliveries = deliveries.filter((delivery) => liveEndpointIds.has(delivery.webhookId));
+
+    if (liveDeliveries.length === 0) return [];
+
     return tx
       .insert(schema.webhookDelivery)
-      .values(deliveries.map((delivery) => ({ ...delivery, eventId: event.id })))
+      .values(liveDeliveries.map((delivery) => ({ ...delivery, eventId: event.id })))
       .returning();
   };
 
@@ -502,11 +647,76 @@ export async function listWebhookDeliveries(
 }
 
 /**
+ * Failed deliveries created since `since`, for one endpoint. Used to retry events missed while an
+ * integration endpoint was unreachable.
+ */
+export async function listFailedWebhookDeliveriesSince(
+  webhookId: string,
+  since: Date,
+  client: DbOrTxClient = db
+): Promise<{ id: string }[]> {
+  try {
+    return await client
+      .select({ id: schema.webhookDelivery.id })
+      .from(schema.webhookDelivery)
+      .where(
+        and(
+          eq(schema.webhookDelivery.webhookId, webhookId),
+          inArray(schema.webhookDelivery.status, ['FAILED', 'GAVE_UP']),
+          gte(schema.webhookDelivery.createdAt, since.toISOString())
+        )
+      );
+  } catch (error) {
+    console.error('listFailedWebhookDeliveriesSince error:', error);
+    throw new Error('Failed to list failed webhook deliveries');
+  }
+}
+
+/**
+ * Failed delivery counts created since `since`, keyed by endpoint id, for the given endpoints. Used to
+ * surface triggers with missed events even after a later delivery succeeded.
+ */
+export async function countFailedWebhookDeliveriesSince(
+  webhookIds: string[],
+  since: Date,
+  client: DbOrTxClient = db
+): Promise<Map<string, number>> {
+  const counts = new Map<string, number>();
+
+  if (webhookIds.length === 0) return counts;
+
+  try {
+    const rows = await client
+      .select({ webhookId: schema.webhookDelivery.webhookId, total: count() })
+      .from(schema.webhookDelivery)
+      .where(
+        and(
+          inArray(schema.webhookDelivery.webhookId, webhookIds),
+          inArray(schema.webhookDelivery.status, ['FAILED', 'GAVE_UP']),
+          gte(schema.webhookDelivery.createdAt, since.toISOString())
+        )
+      )
+      .groupBy(schema.webhookDelivery.webhookId);
+
+    for (const row of rows) counts.set(row.webhookId, Number(row.total));
+
+    return counts;
+  } catch (error) {
+    console.error('countFailedWebhookDeliveriesSince error:', error);
+    throw new Error('Failed to count failed webhook deliveries');
+  }
+}
+
+/**
  * Resets a delivery so the worker attempts it again. Keeps the event id so consumers can dedupe.
  */
-export async function requeueWebhookDelivery(webhookId: string, deliveryId: string): Promise<TWebhookDelivery | null> {
+export async function requeueWebhookDelivery(
+  webhookId: string,
+  deliveryId: string,
+  client: DbOrTxClient = db
+): Promise<TWebhookDelivery | null> {
   try {
-    const [updated] = await db
+    const [updated] = await client
       .update(schema.webhookDelivery)
       .set({
         status: 'PENDING',
