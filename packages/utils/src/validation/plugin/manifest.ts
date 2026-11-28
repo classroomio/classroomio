@@ -78,7 +78,7 @@ export const STABLE_CONTRIBUTION_TARGETS = [
   'organization.navigation',
   'plugin.page',
   'exercise.question',
-  'topbar.schedule'
+  'topbar.actions'
 ] as const;
 export type StableContributionTarget = (typeof STABLE_CONTRIBUTION_TARGETS)[number];
 
@@ -110,7 +110,17 @@ export const PLUGIN_SURFACE_CONTRACTS = {
   'organization.navigation': { version: 1, minHeight: 0, maxHeight: 0, mobile: true, resource: 'organization' },
   'plugin.page': { version: 1, minHeight: 480, maxHeight: 4000, mobile: true, resource: 'organization' },
   'exercise.question': { version: 1, minHeight: 60, maxHeight: 3000, mobile: true, resource: 'exercise' },
-  'topbar.schedule': { version: 1, minHeight: 220, maxHeight: 600, mobile: true, resource: null }
+  'topbar.actions': {
+    version: 1,
+    minHeight: 28,
+    maxHeight: 40,
+    minWidth: 32,
+    maxWidth: 260,
+    popoverMinHeight: 220,
+    popoverMaxHeight: 600,
+    mobile: true,
+    resource: null
+  }
 } as const;
 
 export const ZPluginNavigationContribution = z
@@ -172,10 +182,11 @@ export const ZPluginSlotContribution = z
       'lesson.after',
       'certificate.templates',
       'landing.templates',
-      'topbar.schedule'
+      'topbar.actions'
     ]),
     renderMode: z.literal('custom').default('custom'),
     entrypoint: z.string().trim().min(1).max(64).optional(),
+    popoverEntrypoint: z.string().trim().min(1).max(64).optional(),
     pickerEntrypoint: z.string().trim().min(1).max(64).optional(),
     publicRendererEntrypoint: z.string().trim().min(1).max(64).optional(),
     publicViewModelVersion: z.literal(1).optional(),
@@ -198,6 +209,14 @@ export const ZPluginSlotContribution = z
     { message: 'Custom slot requires an entrypoint' }
   )
   .superRefine((slot, ctx) => {
+    if (slot.target !== 'topbar.actions' && slot.popoverEntrypoint) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'popoverEntrypoint is only supported by topbar.actions',
+        path: ['popoverEntrypoint']
+      });
+    }
+
     if (slot.target !== 'landing.templates') {
       if (slot.pickerEntrypoint || slot.publicRendererEntrypoint || slot.publicViewModelVersion) {
         ctx.addIssue({
@@ -674,7 +693,9 @@ export const ZPluginManifest = z
       const entrypointNames =
         slot.target === 'landing.templates'
           ? [slot.pickerEntrypoint, slot.publicRendererEntrypoint]
-          : [slot.entrypoint];
+          : slot.popoverEntrypoint
+            ? [slot.entrypoint, slot.popoverEntrypoint]
+            : [slot.entrypoint];
 
       for (const entrypointName of entrypointNames) {
         if (

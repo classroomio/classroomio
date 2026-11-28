@@ -465,6 +465,7 @@ export interface ResolvedPluginContribution {
   target: string;
   renderMode: 'host' | 'custom';
   artifactUrl?: string;
+  popoverArtifactUrl?: string;
   title: string;
   label?: string;
   iconUrl?: string;
@@ -524,6 +525,7 @@ export async function resolveOrgContributions(
           target: string;
           renderMode?: 'custom' | 'host';
           entrypoint?: string;
+          popoverEntrypoint?: string;
           pickerEntrypoint?: string;
           title?: string;
           order?: number;
@@ -592,6 +594,7 @@ export async function resolveOrgContributions(
 
         const renderMode = slot.renderMode ?? 'custom';
         let artifactUrl: string | undefined = undefined;
+        let popoverArtifactUrl: string | undefined = undefined;
 
         const entrypointName = slot.target === 'landing.templates' ? slot.pickerEntrypoint : slot.entrypoint;
         if (renderMode === 'custom' && artifactBaseUrl && entrypointName && manifest.runtime?.ui?.entrypoints) {
@@ -599,6 +602,14 @@ export async function resolveOrgContributions(
           const entrypointPath = typeof rawEntry === 'string' ? rawEntry : rawEntry?.resource;
           if (entrypointPath) {
             artifactUrl = `${artifactBaseUrl}/${normalizePluginEntrypointPath(entrypointPath)}`;
+          }
+        }
+
+        if (renderMode === 'custom' && artifactBaseUrl && slot.popoverEntrypoint && manifest.runtime?.ui?.entrypoints) {
+          const rawPopoverEntry = manifest.runtime.ui.entrypoints[slot.popoverEntrypoint];
+          const popoverPath = typeof rawPopoverEntry === 'string' ? rawPopoverEntry : rawPopoverEntry?.resource;
+          if (popoverPath) {
+            popoverArtifactUrl = `${artifactBaseUrl}/${normalizePluginEntrypointPath(popoverPath)}`;
           }
         }
 
@@ -611,6 +622,7 @@ export async function resolveOrgContributions(
           target: slot.target,
           renderMode,
           artifactUrl,
+          ...(popoverArtifactUrl ? { popoverArtifactUrl } : {}),
           grantedScopes,
           title: slot.title ?? slot.id,
           order: slot.order ?? 0,
