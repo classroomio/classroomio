@@ -12,7 +12,7 @@
   import { notificationsApi } from '$features/notifications/api/notifications.svelte';
   import NotificationsPanel from '$features/notifications/components/notifications-panel.svelte';
   import AppSetup from './app-setup.svelte';
-  import AppSchedulePopover from './app-schedule-popover.svelte';
+  import { PluginSlotRenderer } from '$features/plugins/components';
   import VisitOrgSiteBtn from '$features/ui/visit-org-site-btn.svelte';
 
   const siteName = $derived($currentOrg.siteName);
@@ -44,7 +44,7 @@
     <span class="grow"></span>
 
     <AppSetup />
-    <AppSchedulePopover />
+    <PluginSlotRenderer target="topbar.actions" />
     <VisitOrgSiteBtn variant="outline" labelKey="dashboard.open_academy" />
 
     <Search />

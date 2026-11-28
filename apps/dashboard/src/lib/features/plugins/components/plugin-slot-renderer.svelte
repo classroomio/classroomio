@@ -2,6 +2,7 @@
   import { currentOrg } from '$lib/utils/store/org';
   import { pluginsApi } from '../api/plugins.svelte';
   import PluginHostFrame from './plugin-host-frame.svelte';
+  import PluginPopoverSlot from './plugin-popover-slot.svelte';
   import type { StableContributionTarget } from '@cio/utils/validation/plugin';
   import type { PluginActionEvent, PluginResourceContext, ResolvedContributionItem } from '../utils/types';
 
@@ -54,22 +55,30 @@
 </script>
 
 {#if matchingSlots.length > 0}
-  <div class="plugin-slot-container flex flex-col gap-4 {className}">
+  <div
+    class="plugin-slot-container flex {target === 'topbar.actions'
+      ? 'flex-row items-center gap-2'
+      : 'flex-col gap-4'} {className}"
+  >
     {#each matchingSlots as slot (slot.installationId + slot.contributionId + resourceKey)}
-      <PluginHostFrame
-        installationId={slot.installationId}
-        pluginId={slot.pluginId}
-        version={slot.version}
-        contributionId={slot.contributionId}
-        grantedScopes={slot.grantedScopes}
-        organizationId={$currentOrg.id}
-        srcUrl={slot.artifactUrl}
-        title={slot.title}
-        className="block w-full border-0"
-        {target}
-        {resource}
-        {onAction}
-      />
+      {#if slot.popoverArtifactUrl}
+        <PluginPopoverSlot {slot} organizationId={$currentOrg.id} {target} {resource} {onAction} />
+      {:else}
+        <PluginHostFrame
+          installationId={slot.installationId}
+          pluginId={slot.pluginId}
+          version={slot.version}
+          contributionId={slot.contributionId}
+          grantedScopes={slot.grantedScopes}
+          organizationId={$currentOrg.id}
+          srcUrl={slot.artifactUrl}
+          title={slot.title}
+          className="block w-full border-0"
+          {target}
+          {resource}
+          {onAction}
+        />
+      {/if}
     {/each}
   </div>
 {/if}

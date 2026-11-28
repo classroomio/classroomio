@@ -30,7 +30,12 @@
     title?: string;
     target: string;
     resource?: PluginResourceContext;
+    isPopoverContent?: boolean;
     onAction?: (event: PluginActionEvent) => Promise<unknown> | unknown;
+    onPopoverOpen?: () => void;
+    onPopoverClose?: () => void;
+    onPopoverToggle?: () => void;
+    onAfterNavigate?: () => void;
   }
 
   let {
@@ -46,7 +51,12 @@
     title = 'Plugin Frame',
     target,
     resource,
-    onAction
+    isPopoverContent = false,
+    onAction,
+    onPopoverOpen,
+    onPopoverClose,
+    onPopoverToggle,
+    onAfterNavigate
   }: Props = $props();
 
   const frameSecurity = $derived(
@@ -65,6 +75,7 @@
   let bridgeHost: PluginBridgeHost | null = null;
   let themeObserver: MutationObserver | null = null;
   let frameHeight = $state<number | null>(null);
+  let frameWidth = $state<number | null>(null);
   let isDirty = false;
   let isFrameLoading = $state(true);
   let hasFrameError = $state(false);
@@ -74,6 +85,15 @@
       ? PLUGIN_SURFACE_CONTRACTS[target as keyof typeof PLUGIN_SURFACE_CONTRACTS]
       : PLUGIN_SURFACE_CONTRACTS['plugin.page']
   );
+
+  const isInlineTrigger = $derived(!isPopoverContent && 'minWidth' in surfaceContract);
+
+  const heightBounds = $derived.by(() => {
+    if (isPopoverContent && 'popoverMinHeight' in surfaceContract && 'popoverMaxHeight' in surfaceContract) {
+      return { min: surfaceContract.popoverMinHeight, max: surfaceContract.popoverMaxHeight };
+    }
+    return { min: surfaceContract.minHeight, max: surfaceContract.maxHeight };
+  });
 
   $effect(() => {
     if (bridgeHost && frameSecurity.targetOrigin) {
@@ -196,11 +216,23 @@
             snackbar.info(payload.message);
           }
         },
-        onResize: async ({ height }) => {
+        onResize: async ({ height, width }) => {
           if (!Number.isFinite(height)) return;
 
-          frameHeight = Math.min(surfaceContract.maxHeight, Math.max(surfaceContract.minHeight, Math.ceil(height)));
+          frameHeight = Math.min(heightBounds.max, Math.max(heightBounds.min, Math.ceil(height)));
+          if (
+            !isPopoverContent &&
+            width !== undefined &&
+            Number.isFinite(width) &&
+            'minWidth' in surfaceContract &&
+            'maxWidth' in surfaceContract
+          ) {
+            frameWidth = Math.min(surfaceContract.maxWidth, Math.max(surfaceContract.minWidth, Math.ceil(width)));
+          }
         },
+        onPopoverOpen: onPopoverOpen ? async () => onPopoverOpen() : undefined,
+        onPopoverClose: onPopoverClose ? async () => onPopoverClose() : undefined,
+        onPopoverToggle: onPopoverToggle ? async () => onPopoverToggle() : undefined,
         onNavigate: async ({ href }) => {
           if (!href.startsWith('/') || href.startsWith('//')) {
             throw { code: 'INVALID_PARAMS', message: 'Plugins may only navigate to a host-relative path' };
@@ -210,6 +242,7 @@
               ? `/org/${$currentOrg.siteName}/plugins/${href.slice('/org/plugins/'.length)}`
               : href;
           await goto(resolve(resolvedHref, {}));
+          onAfterNavigate?.();
         },
         onSetDirty: async ({ dirty }) => {
           isDirty = dirty;
@@ -460,11 +493,15 @@
 </script>
 
 <div
-  class={cn('relative w-full', (target === 'plugin.page' || className?.includes('h-full')) && 'h-full flex-1')}
+  class={cn(
+    'relative',
+    isInlineTrigger ? 'shrink-0' : 'w-full',
+    (target === 'plugin.page' || className?.includes('h-full')) && 'h-full flex-1'
+  )}
   aria-busy={isFrameLoading}
 >
   {#if isFrameLoading}
-    <div class="ui:bg-muted/30 absolute inset-0" aria-label={title}></div>
+    <div class={cn('ui:bg-muted/30 absolute inset-0', isInlineTrigger && 'rounded-md')} aria-label={title}></div>
   {/if}
   {#if hasFrameError}
     <div class="ui:text-muted-foreground flex min-h-20 items-center justify-center" role="alert">{title}</div>
@@ -476,8 +513,13 @@
       src={srcUrl}
       srcdoc={srcDoc}
       {title}
-      class={className}
-      style:height={frameHeight !== null && !className?.includes('h-full') ? `${frameHeight}px` : undefined}
+      class={cn(className, isInlineTrigger && 'w-auto overflow-hidden bg-transparent')}
+      style:width={isInlineTrigger ? `${frameWidth ?? 88}px` : undefined}
+      style:height={frameHeight !== null && !className?.includes('h-full')
+        ? `${frameHeight}px`
+        : isInlineTrigger
+          ? '32px'
+          : undefined}
       sandbox={frameSecurity.sandbox}
       referrerpolicy="no-referrer"
       allow="clipboard-write 'none'; camera 'none'; microphone 'none'; geolocation 'none'"

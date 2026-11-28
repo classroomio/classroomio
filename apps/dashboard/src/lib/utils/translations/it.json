@@ -2138,12 +2138,7 @@
     "essence": "L'essenza della collaborazione progettuale",
     "figma": "Introduzione a Figma",
     "join": "Partecipa alla chiamata",
-    "no": "Nessuna lezione in questo giorno",
-    "view_schedule": "Visualizza orario",
-    "pending_today": "Attività programmate per oggi",
-    "urgency_overdue": "Scadenza superata",
-    "urgency_today": "In programma per oggi",
-    "urgency_upcoming": "Scadenza imminente nei prossimi 3 giorni"
+    "no": "Nessuna lezione in questo giorno"
   },
   "dashboard": {
     "morning_heading": "Buongiorno",

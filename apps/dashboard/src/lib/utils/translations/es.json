@@ -3369,12 +3369,7 @@
     "essence": "La esencia de la colaboración en el diseño.",
     "figma": "Introducción a Figma",
     "join": "Unirse a la llamada",
-    "no": "No hay lección en este día",
-    "view_schedule": "Ver horario",
-    "pending_today": "Actividades programadas hoy",
-    "urgency_overdue": "Plazo vencido",
-    "urgency_today": "Programado para hoy",
-    "urgency_upcoming": "Próximo plazo en los próximos 3 días"
+    "no": "No hay lección en este día"
   },
   "components": {
     "settings": {

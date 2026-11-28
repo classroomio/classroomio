@@ -10,7 +10,7 @@
   import * as Empty from '@cio/ui/base/empty';
   import VisitOrgSiteBtn from '../visit-org-site-btn.svelte';
   import ExternalLinkIcon from '@lucide/svelte/icons/external-link';
-  import AppSchedulePopover from './app-schedule-popover.svelte';
+  import { PluginSlotRenderer } from '$features/plugins/components';
 
   interface Props {
     hideSearch?: boolean;
@@ -34,7 +34,7 @@
     <span class="grow"></span>
 
     {#if !hideSearch}
-      <AppSchedulePopover />
+      <PluginSlotRenderer target="topbar.actions" />
       <VisitOrgSiteBtn variant="outline" labelKey="lms.view_landing_page" pathname="/" icon={ExternalLinkIcon} />
 
       <Search scope="lms" />
