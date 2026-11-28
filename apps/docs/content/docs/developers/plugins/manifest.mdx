@@ -226,8 +226,9 @@ Inline widgets embedded directly into specific dashboard surfaces:
 
 - `id`: Unique identifier for the contribution slot.
 - `target`: Supported mounting slot: `lms.banner`, `course.sidebar`,
-  `course.newsfeed.aside`, `lesson.before`, `lesson.after`, `certificate.templates`, `landing.templates`, or `topbar.schedule`.
+  `course.newsfeed.aside`, `lesson.before`, `lesson.after`, `certificate.templates`, `landing.templates`, or `topbar.actions`.
 - `entrypoint`: Name matching a key in `runtime.ui.entrypoints`.
+- `popoverEntrypoint`: Optional secondary entrypoint in `runtime.ui.entrypoints` mounted inside a host popover for `topbar.actions` slots.
 - `title`: Label used for accessibility and framing.
 - `renderMode`: `"custom"` (renders the sandboxed iframe).
 

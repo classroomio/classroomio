@@ -58,7 +58,10 @@ await client.navigation.open('/courses');
 | Method | Behavior |
 | --- | --- |
 | `client.ui.toast(options)` | Shows a host snackbar. Variants are `info`, `success`, `warning`, and `error`; unsupported visual variants fall back to the host's informational style. |
-| `client.ui.resize(height)` | Requests an iframe height. The host clamps it to the active surface contract. |
+| `client.ui.resize(height, width?)` | Requests an iframe size. Width is supported on inline compact surfaces such as `topbar.actions`; values are clamped to the active surface contract. |
+| `client.ui.openPopover()` | Opens the host-anchored popover declared via `popoverEntrypoint`. |
+| `client.ui.closePopover()` | Closes the active host-anchored popover. |
+| `client.ui.togglePopover()` | Toggles the host-anchored popover declared via `popoverEntrypoint`. |
 | `client.ui.setDirty(dirty)` | Enables or clears the browser unload warning for unsaved changes. |
 | `client.navigation.open(href)` | Navigates to a host-relative path. External and protocol-relative URLs are rejected. |
 
