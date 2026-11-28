@@ -12,32 +12,54 @@ import {
   getCourseProgress,
   getCourseWithOrgData,
   getOrganizationById,
+  getPluginAnalyticsSummary,
+  getPluginCohortById,
+  getPluginCohortMembersList,
+  getPluginCohortsList,
   getPluginCourseById,
+  getPluginCourseEnrollmentsList,
   getPluginCoursesList,
   getPluginCourseStructure,
   getPluginExerciseById,
   getPluginExercisesList,
+  getPluginGradeBySubmissionId,
+  getPluginGradesList,
   getPluginIssuedCertificateById,
   getPluginIssuedCertificatesList,
   getPluginLessonAccessContext,
   getPluginLessonById,
   getPluginLessonContent,
   getPluginLessonsByCourseId,
+  getPluginOrganizationMembers,
+  getPluginSubmissionById,
+  getPluginSubmissionsList,
   getProfileById,
   recordPluginAuditEvent,
   updateCourse
 } from '@cio/db/queries';
 import {
+  ZPluginApiAnalyticsSummary,
+  ZPluginApiCohortMembership,
+  ZPluginApiCohortMetadata,
+  ZPluginApiCourseEnrollment,
   ZPluginApiCourseMetadata,
   ZPluginApiCourseStructure,
   ZPluginApiExerciseMetadata,
+  ZPluginApiGrade,
   ZPluginApiIssuedCertificate,
   ZPluginApiLessonContent,
+  ZPluginApiOrganizationMember,
+  ZPluginApiSubmission,
+  type TPluginApiAnalyticsSummary,
+  type TPluginApiCohortMetadata,
   type TPluginApiCourseMetadata,
   type TPluginApiExerciseMetadata,
+  type TPluginApiGrade,
   type TPluginApiIssuedCertificate,
   type TPluginApiLessonContent,
-  type TPluginApiLessonMetadata
+  type TPluginApiLessonMetadata,
+  type TPluginApiMemberRole,
+  type TPluginApiSubmission
 } from '@cio/utils/validation/plugin';
 import { CERTIFICATE_TEMPLATES, DEFAULT_CERTIFICATE_DESIGN, resolveCertificateDesign } from '@cio/certificates';
 
@@ -590,4 +612,284 @@ export async function applyHostedCertificateTemplate(input: {
   });
 
   return { courseId: input.courseId, appliedAt, templateVersion: input.externalTemplateVersion, design };
+}
+
+async function assertHostedCourseReadAccess(
+  courseId: string,
+  organizationId: string,
+  actorId: string,
+  organizationRole: 'admin' | 'tutor' | 'student' | null
+): Promise<void> {
+  const courseOrg = await getCourseWithOrgData(courseId);
+  if (!courseOrg || courseOrg.orgId !== organizationId) {
+    throw new AppError('Course not found in this organization', 'COURSE_NOT_FOUND', 404);
+  }
+
+  if (organizationRole === 'tutor') {
+    await assertCourseTeamMemberOrOrgAdmin(courseId, actorId);
+    return;
+  }
+
+  await assertCourseMemberOrOrgAdmin(courseId, actorId);
+}
+
+function resolveHostedAccessScope(role: 'admin' | 'tutor' | 'student' | null): 'all' | 'tutor' | 'self' {
+  if (role === 'admin') return 'all';
+  if (role === 'tutor') return 'tutor';
+
+  return 'self';
+}
+
+function toHostedSubmissionPayload(
+  submission: TPluginApiSubmission & { legacyStatusId?: number | null }
+): TPluginApiSubmission {
+  return ZPluginApiSubmission.parse({
+    id: submission.id,
+    courseId: submission.courseId,
+    exerciseId: submission.exerciseId,
+    profileId: submission.profileId,
+    gradingState: submission.gradingState,
+    overallStatus: submission.overallStatus,
+    total: submission.total,
+    feedback: submission.feedback,
+    submittedAt: submission.submittedAt,
+    updatedAt: submission.updatedAt
+  });
+}
+
+export async function listHostedOrganizationMembers(
+  installationId: string,
+  organizationId: string,
+  actorId: string,
+  options: { limit?: number; cursor?: string; role?: TPluginApiMemberRole }
+) {
+  await authorizePluginRequest({
+    installationId,
+    organizationId,
+    actorId,
+    requiredScope: 'organization.members:read',
+    allowedRoles: ['admin', 'tutor']
+  });
+
+  const result = await getPluginOrganizationMembers(organizationId, options);
+
+  return {
+    items: result.items.map((item) => ZPluginApiOrganizationMember.parse(item)),
+    nextCursor: result.nextCursor
+  };
+}
+
+export async function listHostedCourseEnrollments(
+  installationId: string,
+  organizationId: string,
+  actorId: string,
+  courseId: string,
+  options: { limit?: number; cursor?: string; role?: TPluginApiMemberRole }
+) {
+  const auth = await authorizePluginRequest({
+    installationId,
+    organizationId,
+    actorId,
+    requiredScope: 'course.enrollment:read'
+  });
+
+  await assertHostedCourseReadAccess(courseId, organizationId, actorId, auth.organizationRole);
+  const canReadAll = auth.organizationRole !== 'student';
+  const result = await getPluginCourseEnrollmentsList(organizationId, courseId, actorId, canReadAll, options);
+
+  return {
+    items: result.items.map((item) => ZPluginApiCourseEnrollment.parse(item)),
+    nextCursor: result.nextCursor
+  };
+}
+
+export async function listHostedSubmissions(
+  installationId: string,
+  organizationId: string,
+  actorId: string,
+  options: { courseId?: string; exerciseId?: string; limit?: number; cursor?: string }
+) {
+  const auth = await authorizePluginRequest({
+    installationId,
+    organizationId,
+    actorId,
+    requiredScope: 'submission:read'
+  });
+
+  if (options.courseId) {
+    await assertHostedCourseReadAccess(options.courseId, organizationId, actorId, auth.organizationRole);
+  }
+
+  const accessScope = resolveHostedAccessScope(auth.organizationRole);
+  const result = await getPluginSubmissionsList(organizationId, actorId, accessScope, options);
+
+  return {
+    items: result.items.map(toHostedSubmissionPayload),
+    nextCursor: result.nextCursor
+  };
+}
+
+export async function getHostedSubmission(
+  installationId: string,
+  organizationId: string,
+  actorId: string,
+  submissionId: string
+): Promise<TPluginApiSubmission> {
+  const auth = await authorizePluginRequest({
+    installationId,
+    organizationId,
+    actorId,
+    requiredScope: 'submission:read'
+  });
+
+  const accessScope = resolveHostedAccessScope(auth.organizationRole);
+  const submission = await getPluginSubmissionById(organizationId, submissionId, actorId, accessScope);
+  if (!submission) throw new AppError('Submission not found', 'NOT_FOUND', 404);
+
+  return toHostedSubmissionPayload(submission);
+}
+
+export async function listHostedGrades(
+  installationId: string,
+  organizationId: string,
+  actorId: string,
+  options: { courseId?: string; exerciseId?: string; limit?: number; cursor?: string }
+) {
+  const auth = await authorizePluginRequest({
+    installationId,
+    organizationId,
+    actorId,
+    requiredScope: 'grade:read'
+  });
+
+  if (options.courseId) {
+    await assertHostedCourseReadAccess(options.courseId, organizationId, actorId, auth.organizationRole);
+  }
+
+  const accessScope = resolveHostedAccessScope(auth.organizationRole);
+  const result = await getPluginGradesList(organizationId, actorId, accessScope, options);
+
+  return {
+    items: result.items.map((item) => ZPluginApiGrade.parse(item)),
+    nextCursor: result.nextCursor
+  };
+}
+
+export async function getHostedGrade(
+  installationId: string,
+  organizationId: string,
+  actorId: string,
+  submissionId: string
+): Promise<TPluginApiGrade> {
+  const auth = await authorizePluginRequest({
+    installationId,
+    organizationId,
+    actorId,
+    requiredScope: 'grade:read'
+  });
+
+  const accessScope = resolveHostedAccessScope(auth.organizationRole);
+  const grade = await getPluginGradeBySubmissionId(organizationId, submissionId, actorId, accessScope);
+  if (!grade) throw new AppError('Grade not found', 'NOT_FOUND', 404);
+
+  return ZPluginApiGrade.parse(grade);
+}
+
+export async function listHostedCohorts(
+  installationId: string,
+  organizationId: string,
+  actorId: string,
+  options: { limit?: number; cursor?: string }
+) {
+  const auth = await authorizePluginRequest({
+    installationId,
+    organizationId,
+    actorId,
+    requiredScope: 'cohort.metadata:read'
+  });
+
+  const canReadAll = auth.organizationRole === 'admin' || auth.organizationRole === 'tutor';
+  const result = await getPluginCohortsList(organizationId, actorId, canReadAll, options);
+
+  return {
+    items: result.items.map((item) => ZPluginApiCohortMetadata.parse(item)),
+    nextCursor: result.nextCursor
+  };
+}
+
+export async function getHostedCohort(
+  installationId: string,
+  organizationId: string,
+  actorId: string,
+  cohortId: string
+): Promise<TPluginApiCohortMetadata> {
+  const auth = await authorizePluginRequest({
+    installationId,
+    organizationId,
+    actorId,
+    requiredScope: 'cohort.metadata:read'
+  });
+
+  const canReadAll = auth.organizationRole === 'admin' || auth.organizationRole === 'tutor';
+  const cohort = await getPluginCohortById(organizationId, cohortId, actorId, canReadAll);
+  if (!cohort) throw new AppError('Cohort not found', 'NOT_FOUND', 404);
+
+  return ZPluginApiCohortMetadata.parse(cohort);
+}
+
+export async function listHostedCohortMembers(
+  installationId: string,
+  organizationId: string,
+  actorId: string,
+  cohortId: string,
+  options: { limit?: number; cursor?: string }
+) {
+  const auth = await authorizePluginRequest({
+    installationId,
+    organizationId,
+    actorId,
+    requiredScope: 'cohort.membership:read'
+  });
+
+  const canReadAll = auth.organizationRole === 'admin' || auth.organizationRole === 'tutor';
+  const result = await getPluginCohortMembersList(organizationId, cohortId, actorId, canReadAll, options);
+  if (!result) throw new AppError('Cohort not found', 'NOT_FOUND', 404);
+
+  return {
+    items: result.items.map((item) => ZPluginApiCohortMembership.parse(item)),
+    nextCursor: result.nextCursor
+  };
+}
+
+export async function getHostedAnalyticsSummary(
+  installationId: string,
+  organizationId: string,
+  actorId: string,
+  options: { courseId?: string }
+): Promise<TPluginApiAnalyticsSummary> {
+  const auth = await authorizePluginRequest({
+    installationId,
+    organizationId,
+    actorId,
+    requiredScope: 'analytics.summary:read',
+    allowedRoles: ['admin', 'tutor']
+  });
+
+  if (!options.courseId && auth.organizationRole !== 'admin') {
+    throw new AppError('Organization-wide analytics require organization admin access', 'FORBIDDEN', 403);
+  }
+
+  if (options.courseId) {
+    const courseOrg = await getCourseWithOrgData(options.courseId);
+    if (!courseOrg || courseOrg.orgId !== organizationId) {
+      throw new AppError('Course not found in this organization', 'COURSE_NOT_FOUND', 404);
+    }
+
+    await assertCourseTeamMemberOrOrgAdmin(options.courseId, actorId);
+  }
+
+  const summary = await getPluginAnalyticsSummary(organizationId, options);
+  if (!summary) throw new AppError('Analytics summary not found', 'NOT_FOUND', 404);
+
+  return ZPluginApiAnalyticsSummary.parse(summary);
 }

@@ -49,7 +49,7 @@ export type ResolveQuestionPluginSuccess = Extract<ResolveQuestionPluginResponse
 export type QuestionPluginResolutionData = ResolveQuestionPluginSuccess['data'];
 
 export interface PluginResourceContext {
-  type: 'lesson' | 'course' | 'certificate' | 'organization' | 'exercise' | 'question';
+  type: 'lesson' | 'course' | 'certificate' | 'organization' | 'exercise' | 'question' | 'submission' | 'cohort';
   id: string;
   selectedTemplateId?: string;
   selectedTemplateName?: string;

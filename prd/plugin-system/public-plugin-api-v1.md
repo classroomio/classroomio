@@ -2,9 +2,10 @@
 
 Status: **approved contract, incremental implementation**. A scope in this document is not available
 to plugins until its complete end-to-end slice is implemented, tested, documented, and marked
-`active` in the platform capability registry. Public data capabilities are available only through
-the backend HTTP API. The browser bridge is deliberately limited to UI hosting and launch
-authorization. Other rows remain subject to the registry status.
+`active` in the platform capability registry. Active data capabilities are available through the
+hosted browser bridge. The dashboard host performs authenticated requests to installation-scoped
+data routes and returns only authorized, field-filtered results. Other rows remain subject to the
+registry status.
 
 ## Purpose
 
@@ -55,9 +56,9 @@ The same operation is represented differently at each layer:
 | Layer | Representation |
 | --- | --- |
 | Manifest/grant | `organization.profile:read` |
-| Server SDK | `client.organization.getProfile()` |
-| Public HTTP API | `GET /plugin-api/v1/organization/profile` |
-| Required scope check | `requirePluginScope('organization.profile:read')` |
+| Browser SDK | `client.organization.getProfile()` |
+| Hosted data route | `GET /plugins/installations/:installationId/data/organization` |
+| Required scope check | `authorizePluginRequest({ requiredScope: 'organization.profile:read' })` |
 
 One scope may authorize several closely related methods. A method may require more than one scope
 only when the additional capability is genuinely independent. Scope names must not be generated
@@ -123,14 +124,16 @@ Use camelCase methods grouped into discoverable namespaces:
 - plural namespaces for collections: `client.courses`, `client.lessons`, `client.learners`;
 - conventional verbs: `get`, `list`, `create`, `update`, `delete`, plus a precise domain command
   such as `issue`, `revoke`, `enroll`, or `setCompletion`;
-- list methods always use cursor pagination and explicit filters;
+- hosted-data collections use cursor pagination and explicit filters; bounded reference catalogs may
+  return arrays;
 - no method returns an internal database row.
 
 ### HTTP routes
 
-Use versioned REST routes under `/plugin-api/v1`. Collection routes use plural nouns. A plugin's
-backend calls the HTTPS API with an audience-bound token. Plugin iframe code does not call protected
-ClassroomIO data APIs through the dashboard, and the dashboard does not proxy those operations.
+Hosted browser operations use installation-scoped routes under
+`/plugins/installations/:installationId/data`. Collection routes use plural nouns. Plugin iframe
+code calls typed SDK methods; the dashboard host authenticates the current session and proxies the
+operation without exposing cookies or access tokens to the plugin.
 
 ## Authorization equation
 
@@ -139,24 +142,23 @@ Possessing a scope is necessary but never sufficient. Effective access is the in
 ```text
 declared manifest scope
 AND installation grant
-AND current backend-token scope
 AND active and approved installation
 AND organization boundary
-AND acting user's ClassroomIO permissions
+AND current session actor's ClassroomIO permissions
 AND resource-level authorization
 AND contribution-surface binding, when applicable
 AND field, rate, quota, and data-policy restrictions
 ```
 
 An organization ID, user ID, role, course ID, or lesson ID supplied by plugin code is never trusted
-by itself. Tenant and actor identity come from the verified backend token. A
+by itself. Tenant and actor identity come from the authenticated dashboard session. A
 surface-bound command such as applying a certificate template uses the course bound by the host;
 the iframe cannot substitute an arbitrary course ID.
 
 Identity claims and profile data are deliberately separate. An opaque actor ID and role may be
-required in verified launch claims for authorization and audit. A name, avatar, email address, or
-other profile field requires a documented profile scope. Email and other contact data are not part
-of `identity.profile:read` v1.
+required in the authenticated host context for authorization and audit. A name, avatar, email
+address, or other profile field requires a documented profile scope. Email and other contact data
+are not part of `identity.profile:read` v1.
 
 ## Proposed v1 scope and API catalog
 
@@ -168,9 +170,9 @@ and reporting plugins and receives additional security review.
 
 | # | Scope | SDK operations | Minimum response or effect | Priority |
 | --- | --- | --- | --- | --- |
-| 1 | `identity.profile:read` | `identity.getProfile()` | Current actor's installation-scoped ID, display name, avatar URL, locale, and verified organization role. No email. | P1 |
+| 1 | `identity.profile:read` | `identity.getCurrent()` | Current actor's profile UUID, display name, avatar URL, locale, and verified organization role. No email. | P1 |
 | 2 | `organization.profile:read` | `organization.getProfile()` | Organization ID, name, avatar URL, and locale. No settings blob. | P0 |
-| 3 | `organization.members:read` | `organization.listMembers()`, `organization.getMember()` | Cursor-paged member ID, display name, avatar URL, status, and organization role. Email excluded. | P2 sensitive |
+| 3 | `organization.members:read` | `organization.listMembers({ role?, cursor?, limit? })` | Cursor-paged opaque member and profile IDs, display name, avatar URL, organization role, status, last activity, and joined date. Email excluded. | P2 sensitive |
 
 Raw organization settings are deliberately not part of v1. New use cases should first receive a
 narrow resource API rather than access to a general settings object.
@@ -180,9 +182,9 @@ narrow resource API rather than access to a general settings object.
 | # | Scope | SDK operations | Minimum response or effect | Priority |
 | --- | --- | --- | --- | --- |
 | 4 | `course.metadata:read` | `courses.list()`, `courses.get()` | ID, title, slug, description summary, image URL, status, visibility, published date, and timestamps. | P0 |
-| 5 | `course.content:read` | `courses.getStructure()` | Ordered section and lesson references plus documented content blocks; excludes answers and private authoring state. | P1 sensitive |
+| 5 | `course.content:read` | `courses.getStructure(id)` | Ordered section and lesson references; excludes lesson bodies, answers, and private authoring state. | P1 sensitive |
 | 6 | `course.metadata:write` | `courses.create()`, `courses.update()`, `courses.archive()` | Create or modify allowlisted course metadata; publishing remains a separately authorized business rule. | P2 sensitive |
-| 7 | `course.enrollment:read` | `enrollments.list()`, `enrollments.get()` | Cursor-paged course/user opaque IDs, enrollment status, source, enrolled date, and completion summary. | P1 sensitive |
+| 7 | `course.enrollment:read` | `courses.listEnrollments(courseId, options)` | Cursor-paged opaque enrollment, course, and profile IDs; display name; avatar; role; status; enrolled date; and completed date. | P1 sensitive |
 | 8 | `course.enrollment:write` | `enrollments.enroll()`, `enrollments.unenroll()` | Idempotent enrollment changes; cannot elevate organization roles or bypass plan limits. | P2 sensitive |
 
 ### Lessons
@@ -190,7 +192,7 @@ narrow resource API rather than access to a general settings object.
 | # | Scope | SDK operations | Minimum response or effect | Priority |
 | --- | --- | --- | --- | --- |
 | 9 | `lesson.metadata:read` | `lessons.list()`, `lessons.get()` | ID, course ID, title, type, order, publication state, estimated reading metrics, and timestamps. | P0 |
-| 10 | `lesson.content:read` | `lessons.getContent()` | Sanitized/versioned content blocks and public attachments; excludes solutions and private author notes. | P1 sensitive |
+| 10 | `lesson.content:read` | `lessons.getContent(id)` | Sanitized lesson HTML, public attachments, reading metrics, and updated timestamp; excludes solutions and private author notes. | P1 sensitive |
 | 11 | `lesson:write` | `lessons.create()`, `lessons.update()`, `lessons.delete()` | Mutate allowlisted lesson fields with optimistic concurrency and course-level actor authorization. | P2 sensitive |
 
 ### Learners and progress
@@ -198,17 +200,17 @@ narrow resource API rather than access to a general settings object.
 | # | Scope | SDK operations | Minimum response or effect | Priority |
 | --- | --- | --- | --- | --- |
 | 12 | `learner.profile:read` | `learners.list()`, `learners.get()` | Opaque learner ID, display name, avatar URL, membership status. Contact fields excluded. | P2 sensitive |
-| 13 | `learner.progress:read` | `progress.get()`, `progress.listByCourse()` | Completion state, percentage, completed lesson IDs, dates, and aggregate scores allowed to the actor. | P0 sensitive |
-| 14 | `learner.progress:write` | `progress.setCompletion()`, `progress.reset()` | Set/reset completion only for host-bound or otherwise authorized learner/course/lesson resources. | P0 sensitive |
+| 13 | `learner.progress:read` | `progress.getCurrent({ type, id })` | Current actor's lesson completion or course completion percentage, lesson counts, and certificate-earned date. | P0 sensitive |
+| 14 | `learner.progress:write` | `progress.setCompletion(lessonId, isComplete)` | Set or clear the current actor's completion for an authorized lesson. | P0 sensitive |
 
 ### Exercises, submissions, and grades
 
 | # | Scope | SDK operations | Minimum response or effect | Priority |
 | --- | --- | --- | --- | --- |
 | 15 | `exercise.metadata:read` | `exercises.list()`, `exercises.get()` | Exercise ID, lesson ID, title, question-type summary, availability, attempts policy, and points. No answer key. | P1 |
-| 16 | `submission:read` | `submissions.list()`, `submissions.get()` | Authorized attempts, submitted responses, status, timestamps, and feedback; field filtering follows actor role. | P2 sensitive |
+| 16 | `submission:read` | `submissions.list(options)`, `submissions.get(id)` | Authorized attempt metadata, status, total, feedback, and timestamps. Submitted answers are excluded. | P2 sensitive |
 | 17 | `submission:write` | `submissions.create()`, `submissions.update()` | Create/update an authorized actor's attempt or a host-bound activity response; idempotency required. | P2 sensitive |
-| 18 | `grade:read` | `grades.list()`, `grades.get()` | Score, maximum, status, grader type, feedback summary, and timestamps. | P2 sensitive |
+| 18 | `grade:read` | `grades.list(options)`, `grades.get(submissionId)` | Total and maximum points, grading and overall status, graded date, and per-question scores. Grader identity and feedback are excluded. | P2 sensitive |
 | 19 | `grade:write` | `grades.set()`, `grades.release()` | Set/release grades only for authorized plugin-owned or host-bound activities; audit required. | P2 sensitive |
 
 ### Certificates
@@ -218,16 +220,16 @@ narrow resource API rather than access to a general settings object.
 | 20 | `certificate.issued:read` | `certificates.list()`, `certificates.get()` | Credential ID, course/learner opaque IDs, issue date, status, and verification URL. | P1 sensitive |
 | 21 | `certificate.issuance:write` | `certificates.issue()` | Idempotently request issuance after core eligibility validation; plugin cannot forge verification data. | P2 sensitive |
 | 22 | `certificate.revocation:write` | `certificates.revoke()` | Revoke with a documented reason after privileged actor and core policy checks. | P2 highly sensitive |
-| 23 | `certificate.template:read` | `certificateTemplates.listAvailable()`, `certificateTemplates.getApplied()` | Core template metadata and the normalized applied design visible in the current organization/course context. | P0 |
+| 23 | `certificate.template:read` | `certificateTemplates.list()`, `certificateTemplates.getApplied(courseId)` | Core template metadata and the normalized applied design visible in the current organization/course context. | P0 |
 | 24 | `certificate.template:write` | `certificateTemplates.apply()` | Validate and snapshot a design onto the host-bound course; never provides general course write access. | P0 sensitive |
 
 ### Cohorts, analytics, messaging, and plugin storage
 
 | # | Scope | SDK operations | Minimum response or effect | Priority |
 | --- | --- | --- | --- | --- |
-| 25 | `cohort.metadata:read` | `cohorts.list()`, `cohorts.get()` | ID, name, course ID, schedule, status, and member count. | P2 |
-| 26 | `cohort.membership:read` | `cohorts.listMembers()` | Cursor-paged opaque learner IDs, status, and joined/completed dates. | P2 sensitive |
-| 27 | `analytics.summary:read` | `analytics.getCourseSummary()`, `analytics.getOrganizationSummary()` | Pre-aggregated counts and rates with minimum-group/privacy thresholds; no arbitrary query API. | P2 sensitive |
+| 25 | `cohort.metadata:read` | `cohorts.list(options)`, `cohorts.get(id)` | ID, name, description, cover image, status, course and member counts, and timestamps. | P2 |
+| 26 | `cohort.membership:read` | `cohorts.listMembers(cohortId, options)` | Cursor-paged opaque membership, cohort, and profile IDs; display name; avatar; role; and joined date. | P2 sensitive |
+| 27 | `analytics.summary:read` | `analytics.getSummary({ courseId? })` | Pre-aggregated course, learner, enrollment, completion, submission, grading, and certificate counts. Organization summaries are admin-only; tutor summaries are course-bound. | P2 sensitive |
 | 28 | `notification:write` | `notifications.sendToActor()`, `notifications.sendToMembers()` | Send templated in-product notifications under recipient, volume, branding, and abuse controls. | P2 sensitive |
 | 29 | `plugin.storage:read` | `storage.get()`, `storage.list()` | Read namespaced installation- or user-scoped JSON documents within field, item-size, and total quotas. | P0 |
 | 30 | `plugin.storage:write` | `storage.set()`, `storage.delete()` | Write namespaced installation- or user-scoped JSON documents with quotas and optimistic concurrency. | P0 |
@@ -238,37 +240,18 @@ use or backend-only retrieval under a separately reviewed contract.
 
 ## Standard response contracts
 
-Every public operation must have runtime schemas and stable response shapes.
-
-```ts
-interface PluginApiSuccess<T> {
-  success: true;
-  data: T;
-  requestId: string;
-}
-
-interface PluginApiError {
-  success: false;
-  error: {
-    code: string;
-    message: string;
-    retryable: boolean;
-    details?: Record<string, unknown>;
-  };
-  requestId: string;
-}
-
-interface CursorPage<T> {
-  items: T[];
-  nextCursor: string | null;
-}
-```
+Every public operation has runtime schemas and stable response shapes. Hosted data routes return
+`{ success: true, data }`. Route-handler failures return
+`{ success: false, error: string, code: string, field?: string }`. Authentication and rate-limit
+middleware currently use their own failure envelopes; the dashboard normalizes every non-success
+response into a bridge error for the plugin SDK. Cursor-paginated collections use
+`{ items: T[], nextCursor: string | null }`; bounded reference catalogs may return arrays.
 
 Requirements:
 
 - ISO 8601 UTC timestamps;
 - opaque IDs, never sequential database identifiers;
-- cursor pagination with bounded `limit`;
+- cursor pagination with bounded `limit` for collections that can grow with tenant data;
 - deterministic filtering and documented ordering;
 - idempotency keys for retryable writes;
 - optimistic concurrency tokens for conflicting updates;
@@ -278,62 +261,37 @@ Requirements:
 - no raw ORM rows, settings blobs, stack traces, SQL errors, or undisclosed fields;
 - response-field allowlists enforced before serialization.
 
-## Backend authentication
+## Hosted browser authorization
 
-A remote plugin backend receives a single-use launch code from its iframe, then exchanges that code
-server-to-server using its provisioned plugin backend client ID and secret. A successful exchange
-returns verified launch claims and a short-lived `Bearer` access token. The access token:
+Plugin code calls the browser SDK inside a sandboxed iframe. The SDK sends a typed request over the
+nonce-bound `MessageChannel`; the dashboard host then calls an installation-scoped route under
+`/plugins/installations/:installationId/data` with the current authenticated session. Cookies and
+access tokens are never exposed to the iframe.
 
-- is accepted only below `/plugin-api/v1`;
-- has `classroomio:plugin-api:v1` as its resource audience;
-- retains the verified plugin backend origin as `clientAudience`;
-- is bound to one plugin, installed version, installation, organization, actor, role, and
-  contribution target;
-- carries only the scopes granted at exchange time;
-- expires after 15 minutes; and
-- is rechecked against the current installation, organization membership, and grants on every
-  request, so disable, uninstall, actor removal, and permission revocation take effect immediately.
+Every data request resolves the installation, organization, actor, granted scopes, and requested
+resource on the server. The server rejects inactive or unapproved installations, actors outside the
+organization, missing grants, unauthorized roles, and resources outside the actor's access. Surface
+and bound-resource validation is additionally enforced for surface-bound operations.
+Disable, uninstall, membership removal, and permission revocation therefore take effect on the next
+request.
 
-The iframe never receives the backend client secret or ClassroomIO access token. It sends the
-single-use launch code to its own backend over the plugin's authenticated application protocol. The
-plugin backend exchanges the code, creates a server client, and returns only plugin-owned response
-data needed by its UI:
+The iframe context provides identifiers for SDK ergonomics, not proof of authority. Caller-supplied
+organization, actor, course, lesson, exercise, submission, cohort, or certificate identifiers are
+always checked against server-derived installation and session context.
 
-The browser context contains only plugin identity, version, and contribution target. Organization,
-actor, and resource identifiers remain host-private and are carried in the one-time launch code and
-verified backend token instead of being trusted from iframe input.
+## Implemented hosted browser slices
 
-```ts
-import { createClassroomIOPluginServerClient } from '@classroomio/plugin-sdk/server';
+The active browser SDK includes typed, field-filtered operations for identity, organization profile
+and members, course metadata and structure, enrollments, lesson metadata and content, exercise
+metadata, current-actor progress, issued certificates, submissions, grades, cohorts, analytics,
+certificate templates, and plugin storage.
 
-const client = createClassroomIOPluginServerClient({
-  baseUrl: process.env.CLASSROOMIO_API_URL!,
-  accessToken: exchangeResult.accessToken
-});
-
-const organization = await client.organization.getProfile();
-```
-
-Production deployments must configure an independent `PLUGIN_API_TOKEN_SECRET` with at least 32
-characters. Backend client secrets, access tokens, and webhook secrets must never be sent to plugin
-iframe code or written to logs.
-
-## Implemented vertical slice: organization profile
-
-`organization.profile:read` is implemented through the field-filtered backend API:
-
-| Contract element | Implementation |
-| --- | --- |
-| Manifest permission | `organization.profile:read` |
-| Server SDK | `client.organization.getProfile()` from `@classroomio/plugin-sdk/server` |
-| HTTP | `GET /plugin-api/v1/organization/profile` |
-| Fields | `id`, `name`, `avatarUrl`, `locale` |
-| Limits | 120 requests per installation per minute, plus platform limits |
-| Revocation | Installation, actor membership, and current grants checked on each request |
-| Audit | Token verification and successful/denied profile reads include request and token IDs |
-
-The response is parsed through `ZPluginApiOrganizationProfile` before serialization. Organization
-settings, member data, contact fields, billing data, and internal database columns are not exposed.
+Each operation has a runtime request/response schema, a capability-registry entry, a centralized
+authorization check, query and service layers, a hosted data route, bridge payload validation, SDK
+types, actor/resource tests, and developer documentation. Cursor-paginated collection operations use
+opaque cursors, default to 20 items, and cap `limit` at 100. Public responses are serialized from
+explicit allowlists and do not expose raw database rows, settings blobs, contact fields, or
+sequential database identifiers.
 
 ## One capability registry, not disconnected enums and switches
 
@@ -347,7 +305,7 @@ interface PluginCapabilityDefinition {
   apiVersion: string;
   sensitivity: 'standard' | 'sensitive' | 'highly-sensitive';
   allowedInstallationOwners: Array<'organization' | 'user'>;
-  allowedTransports: Array<'backend'>;
+  allowedTransports: Array<'ui'>;
   fieldsDisclosed: readonly string[];
   consentDescription: string;
   documentationUrl: string;
@@ -356,7 +314,7 @@ interface PluginCapabilityDefinition {
 
 Only `active` scopes may be used by a publishable manifest. Experimental scopes require a
 development/private distribution channel. The registry drives manifest validation, installation
-consent, review warnings, token scope issuance, API documentation, and conformance tests.
+consent, review warnings, hosted authorization, API documentation, and conformance tests.
 
 ## End-to-end implementation template for every API operation
 
@@ -369,17 +327,17 @@ all of the following:
    copy, API version, and lifecycle status.
 3. **Query layer:** add pure tenant-aware query functions under `packages/db/src/queries/{domain}`.
    Routes and services never query the database directly.
-4. **Authorization service:** call one centralized `authorizePluginRequest()` that authenticates
-   the backend token, resolves installation and organization from trusted identity, checks grants,
-   evaluates actor and resource authorization, and returns a typed authorization context.
+4. **Authorization service:** call one centralized `authorizePluginRequest()` that resolves the
+   authenticated session, installation, organization, and actor, checks grants, evaluates actor and
+   resource authorization, and returns a typed authorization context.
 5. **Domain service:** call normal domain rules through a plugin-specific facade. Never expose an
    internal service or database row merely because it already exists.
-6. **Public route:** add the backend transport under `/plugin-api/v1`. Do not add dashboard proxy
-   routes or plugin-specific routes for individual plugins.
-7. **Launch binding:** carry contribution and resource context through the signed launch exchange;
+6. **Hosted route:** add the operation under `/plugins/installations/:installationId/data`. Keep
+   routes resource-oriented rather than adding plugin-specific endpoints.
+7. **Surface binding:** carry contribution and resource context through the nonce-bound bridge;
    never trust caller-controlled organization, actor, course, lesson, or certificate identifiers.
-8. **SDK:** add server client methods generated or checked against the contract. The SDK must not
-   rely on dashboard types.
+8. **SDK:** add browser client methods checked against the runtime contract. The SDK must not rely
+   on dashboard types.
 9. **Field filter:** serialize through the public response schema so internal fields cannot leak.
 10. **Operational controls:** rate limit, quota, request size, timeout, idempotency, audit, metrics,
     and structured security logs.
@@ -396,13 +354,13 @@ all of the following:
 - introduce the typed capability registry and migrate pre-v1 scope spellings atomically;
 - create public runtime schemas for auth context, errors, pagination, and common resource refs;
 - implement `authorizePluginRequest()` as the single authorization entry point;
-- establish `/plugin-api/v1` as the remote-backend API root;
-- keep the browser bridge limited to UI hosting, context, and backend launch authorization;
-- generate an OpenAPI document and server SDK from the public contracts;
+- establish `/plugins/installations/:installationId/data` as the hosted data route root;
+- keep ClassroomIO credentials host-only and expose data through the typed browser bridge;
+- publish browser SDK types and runtime schemas from the public contracts;
 - add request IDs, standard errors, rate-limit headers, audit helpers, and conformance tests;
 - fail manifest publication when it requests a planned or unknown scope.
 
-### Phase 1 — Existing official-plugin foundation (P0)
+### Phase 1 — Existing official-plugin foundation (P0, delivered)
 
 Ship end to end:
 
@@ -418,17 +376,17 @@ Acknowledgment, and the Certificate Studio plan. Existing one-off methods such a
 `courses.getLatestPublished()` should become ordinary filtered calls rather than permanent special
 endpoints.
 
-### Phase 2 — Common read integrations (P1)
+### Phase 2 — Common read integrations (P1, delivered)
 
 Ship identity, course structure, lesson content, exercises, enrollments, and issued certificate
-reads. Add cursor pagination, field projections, and backend-token examples. Use these APIs to build
+reads. Add cursor pagination, field projections, and browser SDK examples. Use these APIs to build
 one plugin outside the ClassroomIO repository as a conformance test.
 
-### Phase 3 — Sensitive learning records
+### Phase 3 — Sensitive learning records (partially delivered)
 
-Ship learner profiles, submissions, grades, and full progress reads behind enhanced review.
-Implement bulk-access thresholds, export limits, privacy logging, and organization-admin warnings
-before enabling publication with these scopes.
+Submission and grade reads are active with actor- and course-level authorization. Learner profiles
+and broader progress reads remain planned. Implement bulk-access thresholds, export limits, privacy
+logging, and organization-admin warnings before enabling those remaining scopes.
 
 ### Phase 4 — Mutations and privileged commands
 
@@ -436,19 +394,20 @@ Ship course/lesson authoring, enrollment changes, submissions, grades, certifica
 revocation, and notifications. Every mutation requires idempotency, audit, actor authorization,
 resource binding, and rollback/error semantics before activation.
 
-### Phase 5 — Cohorts and analytics
+### Phase 5 — Cohorts and analytics (summary reads delivered)
 
-Ship cohort and aggregate analytics reads with privacy thresholds. Do not expose arbitrary SQL,
-unbounded exports, or internal reporting tables.
+Cohort metadata, cohort membership, and bounded aggregate-count summaries are active. Future
+analytics expansion must apply privacy thresholds and must not expose arbitrary SQL, unbounded
+exports, or internal reporting tables.
 
 ### Phase 6 — Developer platform readiness
 
 - public API reference and per-scope consent catalog;
-- a browser UI-host SDK and a generated server data SDK;
+- a typed browser SDK for UI-host and hosted data operations;
 - mock host and local test organization fixtures;
 - contract test kit that third-party CI can run;
 - API-version and deprecation policy;
-- usage dashboard, audit log, rate-limit visibility, and webhook replay tools;
+- usage dashboard, audit log, and rate-limit visibility;
 - external-repository reference plugin proving no monorepo dependency is required.
 
 ## Certificate Studio dependency
@@ -461,10 +420,10 @@ certificate.template:read
 certificate.template:write
 ```
 
-Its template CRUD runs against its own backend and database, so it does not need general course
-write access or ClassroomIO plugin storage. Its picker receives a host-bound course reference and
-uses its server client's `certificateTemplates.apply()` operation; it cannot select an arbitrary
-course because the launch token carries the host-bound course. The optional
+Its template editor can use declared ClassroomIO plugin storage without general course write access.
+Its picker receives a host-bound course reference and uses the browser SDK's
+`certificateTemplates.apply()` operation; it cannot select an arbitrary course because the host
+validates the active surface and bound course. The optional
 `certificate.issued:read` scope should be added only when a real Studio feature needs issued
 credential data.
 
@@ -472,13 +431,13 @@ credential data.
 
 A scope is `active` only when:
 
-- manifest validation, consent UI, grants, backend tokens, and revocation all understand it;
+- manifest validation, consent UI, grants, hosted authorization, and revocation all understand it;
 - every associated API method has runtime request and response schemas;
 - field disclosure is documented and tested;
 - tenant, actor, resource, and surface authorization tests pass;
 - list operations are paginated and bounded;
 - writes are idempotent or explicitly documented as non-retryable;
 - rate, quota, audit, privacy, and lifecycle behavior are implemented;
-- server SDK documentation and the UI-to-backend launch flow are published;
+- browser SDK documentation and the iframe-to-host request flow are published;
 - disabled or uninstalled plugins immediately lose access;
 - the public contract has compatibility and deprecation coverage.

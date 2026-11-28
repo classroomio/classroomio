@@ -19,7 +19,7 @@ export interface PluginContext {
   surface?: {
     target: string;
     resource?: {
-      type: 'lesson' | 'course' | 'certificate' | 'organization' | 'exercise' | 'question';
+      type: 'lesson' | 'course' | 'certificate' | 'organization' | 'exercise' | 'question' | 'submission' | 'cohort';
       id: string;
       title?: string;
       wordCount?: number;
@@ -166,6 +166,29 @@ export interface BridgeListPayload {
   publishedOnly?: boolean;
 }
 
+export interface BridgeMemberListPayload {
+  cursor?: string;
+  limit?: number;
+  role?: 'admin' | 'tutor' | 'student';
+}
+
+export interface BridgeSubmissionListPayload {
+  cursor?: string;
+  limit?: number;
+  courseId?: string;
+  exerciseId?: string;
+}
+
+export interface BridgeCohortMemberListPayload {
+  cohortId: string;
+  cursor?: string;
+  limit?: number;
+}
+
+export interface BridgeAnalyticsSummaryPayload {
+  courseId?: string;
+}
+
 export interface BridgeProgressSetPayload {
   lessonId: string;
   isComplete: boolean;
@@ -253,6 +276,13 @@ function hasValidResourceTarget(payload: Record<string, unknown>): boolean {
   );
 }
 
+function hasValidCursorPage(payload: Record<string, unknown>): boolean {
+  return (
+    (payload.cursor === undefined || typeof payload.cursor === 'string') &&
+    (payload.limit === undefined || Number.isInteger(payload.limit))
+  );
+}
+
 export function isValidBridgeRpcPayload(action: string, payload: unknown): boolean {
   if (!isRecord(payload)) return false;
 
@@ -311,6 +341,11 @@ export function isValidBridgeRpcPayload(action: string, payload: unknown): boole
     case 'organization:getProfile':
     case 'certificateTemplates:list':
       return isEmptyRecord(payload);
+    case 'organization:listMembers':
+      return (
+        hasValidCursorPage(payload) &&
+        (payload.role === undefined || ['admin', 'tutor', 'student'].includes(String(payload.role)))
+      );
     case 'courses:list':
       return (
         (payload.cursor === undefined || typeof payload.cursor === 'string') &&
@@ -346,6 +381,30 @@ export function isValidBridgeRpcPayload(action: string, payload: unknown): boole
         (payload.limit === undefined || Number.isInteger(payload.limit)) &&
         (payload.courseId === undefined || typeof payload.courseId === 'string')
       );
+    case 'courses:listEnrollments':
+      return (
+        typeof payload.courseId === 'string' &&
+        payload.courseId.length > 0 &&
+        hasValidCursorPage(payload) &&
+        (payload.role === undefined || ['admin', 'tutor', 'student'].includes(String(payload.role)))
+      );
+    case 'submissions:list':
+    case 'grades:list':
+      return (
+        hasValidCursorPage(payload) &&
+        (payload.courseId === undefined || typeof payload.courseId === 'string') &&
+        (payload.exerciseId === undefined || typeof payload.exerciseId === 'string')
+      );
+    case 'submissions:get':
+    case 'grades:get':
+    case 'cohorts:get':
+      return typeof payload.id === 'string' && payload.id.length > 0;
+    case 'cohorts:list':
+      return hasValidCursorPage(payload);
+    case 'cohorts:listMembers':
+      return typeof payload.cohortId === 'string' && payload.cohortId.length > 0 && hasValidCursorPage(payload);
+    case 'analytics:getSummary':
+      return payload.courseId === undefined || typeof payload.courseId === 'string';
     case 'progress:setCompletion':
       return typeof payload.lessonId === 'string' && typeof payload.isComplete === 'boolean';
     case 'certificate.templates:apply':

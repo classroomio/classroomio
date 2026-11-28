@@ -10,7 +10,7 @@ import type { TPluginInstallation } from '@cio/db/types';
 import type { PluginPermissionScope } from '@cio/utils/validation/plugin';
 
 export type PluginOrganizationRole = 'admin' | 'tutor' | 'student';
-export type PluginResourceType = 'lesson' | 'course' | 'certificate' | 'organization';
+export type PluginResourceType = 'lesson' | 'course' | 'certificate' | 'organization' | 'submission' | 'cohort';
 
 export interface PluginResourceBinding {
   type: PluginResourceType;

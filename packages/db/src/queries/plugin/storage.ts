@@ -248,6 +248,28 @@ export async function verifyResourceOrganization(
     return !!row;
   }
 
+  if (resourceType === 'submission') {
+    const [row] = await db
+      .select({ id: schema.submission.id })
+      .from(schema.submission)
+      .innerJoin(schema.course, eq(schema.submission.courseId, schema.course.id))
+      .innerJoin(schema.group, eq(schema.course.groupId, schema.group.id))
+      .where(and(eq(schema.submission.id, resourceId), eq(schema.group.organizationId, organizationId)))
+      .limit(1);
+
+    return !!row;
+  }
+
+  if (resourceType === 'cohort') {
+    const [row] = await db
+      .select({ id: schema.cohort.id })
+      .from(schema.cohort)
+      .where(and(eq(schema.cohort.id, resourceId), eq(schema.cohort.organizationId, organizationId)))
+      .limit(1);
+
+    return !!row;
+  }
+
   if (resourceType === 'organization') {
     return resourceId === organizationId;
   }

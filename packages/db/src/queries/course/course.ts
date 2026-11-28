@@ -2214,10 +2214,26 @@ export interface PluginCourseEnrollment {
   id: string;
   courseId: string;
   profileId: string;
+  displayName: string;
+  avatarUrl: string | null;
   role: 'admin' | 'tutor' | 'student';
   status: 'active' | 'completed';
   enrolledAt: string;
   completedAt: string | null;
+}
+
+const ENROLLMENT_ROLE_ID_BY_NAME: Record<'admin' | 'tutor' | 'student', number> = {
+  admin: ROLE.ADMIN,
+  tutor: ROLE.TUTOR,
+  student: ROLE.STUDENT
+};
+
+function resolveEnrollmentRoleFilter(role?: 'admin' | 'tutor' | 'student'): number | null {
+  return role ? (ENROLLMENT_ROLE_ID_BY_NAME[role] ?? null) : null;
+}
+
+function formatEnrollmentDisplayName(fullname?: string | null, username?: string | null): string {
+  return fullname?.trim() || username?.trim() || 'User';
 }
 
 function parseEnrollmentCursor(cursor?: string | null): { createdAt: string; id: string } | null {
@@ -2241,7 +2257,7 @@ export async function getPluginCourseEnrollmentsList(
   courseId: string,
   actorId: string,
   canReadAll: boolean,
-  options?: { limit?: number; cursor?: string | null }
+  options?: { limit?: number; cursor?: string | null; role?: 'admin' | 'tutor' | 'student' }
 ): Promise<{ items: PluginCourseEnrollment[]; nextCursor: string | null }> {
   const limit = Math.max(1, Math.min(Number(options?.limit) || 20, 100));
 
@@ -2262,7 +2278,12 @@ export async function getPluginCourseEnrollmentsList(
     return { items: [], nextCursor: null };
   }
 
-  const conditions = [eq(schema.groupmember.groupId, courseRow.groupId)];
+  const conditions = [eq(schema.groupmember.groupId, courseRow.groupId), isNotNull(schema.groupmember.profileId)];
+
+  const roleFilter = resolveEnrollmentRoleFilter(options?.role);
+  if (roleFilter !== null) {
+    conditions.push(eq(schema.groupmember.roleId, roleFilter));
+  }
 
   if (!canReadAll) {
     conditions.push(eq(schema.groupmember.profileId, actorId));
@@ -2284,9 +2305,13 @@ export async function getPluginCourseEnrollmentsList(
       profileId: schema.groupmember.profileId,
       roleId: schema.groupmember.roleId,
       certificateEarnedAt: schema.groupmember.certificateEarnedAt,
-      createdAt: schema.groupmember.createdAt
+      createdAt: schema.groupmember.createdAt,
+      fullname: schema.profile.fullname,
+      username: schema.profile.username,
+      avatarUrl: schema.profile.avatarUrl
     })
     .from(schema.groupmember)
+    .leftJoin(schema.profile, eq(schema.groupmember.profileId, schema.profile.id))
     .where(and(...conditions))
     .orderBy(desc(schema.groupmember.createdAt), desc(schema.groupmember.id))
     .limit(limit + 1);
@@ -2303,6 +2328,8 @@ export async function getPluginCourseEnrollmentsList(
       id: row.id,
       courseId,
       profileId: row.profileId,
+      displayName: formatEnrollmentDisplayName(row.fullname, row.username),
+      avatarUrl: row.avatarUrl ?? null,
       role: row.roleId === ROLE.ADMIN ? 'admin' : row.roleId === ROLE.TUTOR ? 'tutor' : 'student',
       status: row.certificateEarnedAt ? 'completed' : 'active',
       enrolledAt: row.createdAt ?? new Date().toISOString(),
@@ -2336,7 +2363,11 @@ export async function getPluginCourseEnrollmentById(
     return null;
   }
 
-  const conditions = [eq(schema.groupmember.id, enrollmentId), eq(schema.groupmember.groupId, courseRow.groupId)];
+  const conditions = [
+    eq(schema.groupmember.id, enrollmentId),
+    eq(schema.groupmember.groupId, courseRow.groupId),
+    isNotNull(schema.groupmember.profileId)
+  ];
 
   if (!canReadAll) {
     conditions.push(eq(schema.groupmember.profileId, actorId));
@@ -2348,9 +2379,13 @@ export async function getPluginCourseEnrollmentById(
       profileId: schema.groupmember.profileId,
       roleId: schema.groupmember.roleId,
       certificateEarnedAt: schema.groupmember.certificateEarnedAt,
-      createdAt: schema.groupmember.createdAt
+      createdAt: schema.groupmember.createdAt,
+      fullname: schema.profile.fullname,
+      username: schema.profile.username,
+      avatarUrl: schema.profile.avatarUrl
     })
     .from(schema.groupmember)
+    .leftJoin(schema.profile, eq(schema.groupmember.profileId, schema.profile.id))
     .where(and(...conditions))
     .limit(1);
 
@@ -2360,6 +2395,8 @@ export async function getPluginCourseEnrollmentById(
     id: row.id,
     courseId,
     profileId: row.profileId,
+    displayName: formatEnrollmentDisplayName(row.fullname, row.username),
+    avatarUrl: row.avatarUrl ?? null,
     role: row.roleId === ROLE.ADMIN ? 'admin' : row.roleId === ROLE.TUTOR ? 'tutor' : 'student',
     status: row.certificateEarnedAt ? 'completed' : 'active',
     enrolledAt: row.createdAt ?? new Date().toISOString(),

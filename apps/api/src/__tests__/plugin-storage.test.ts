@@ -5,7 +5,9 @@ const dbMocks = vi.hoisted(() => ({
   getPluginVersionById: vi.fn(),
   getPluginById: vi.fn(),
   getInstallationGrants: vi.fn(),
+  getPluginCohortById: vi.fn(),
   getPluginStorageItem: vi.fn(),
+  getPluginSubmissionById: vi.fn(),
   setPluginStorageItemWithAtomicQuota: vi.fn(),
   deletePluginStorageItem: vi.fn(),
   listPluginStorageByNamespace: vi.fn(),
@@ -422,6 +424,38 @@ describe('Plugin Generic Storage Service', () => {
         3,
         'course',
         '44444444-4444-4444-8444-444444444444'
+      )
+    ).rejects.toMatchObject({ code: 'FORBIDDEN', statusCode: 403 });
+  });
+
+  it('denies learners from reading resource-scoped storage for other students submissions and non-member cohorts', async () => {
+    dbMocks.getPluginSubmissionById.mockResolvedValueOnce(null);
+    await expect(
+      getStorageValue(
+        installationId,
+        organizationId,
+        userId,
+        'config',
+        'settings',
+        'resource',
+        3,
+        'submission',
+        '55555555-5555-4555-8555-555555555555'
+      )
+    ).rejects.toMatchObject({ code: 'FORBIDDEN', statusCode: 403 });
+
+    dbMocks.getPluginCohortById.mockResolvedValueOnce(null);
+    await expect(
+      getStorageValue(
+        installationId,
+        organizationId,
+        userId,
+        'config',
+        'settings',
+        'resource',
+        3,
+        'cohort',
+        '66666666-6666-4666-8666-666666666666'
       )
     ).rejects.toMatchObject({ code: 'FORBIDDEN', statusCode: 403 });
   });

@@ -413,9 +413,11 @@ export class PluginBridgeHost {
         }
         case 'identity:getCurrent':
         case 'organization:getProfile':
+        case 'organization:listMembers':
         case 'courses:list':
         case 'courses:get':
         case 'courses:getStructure':
+        case 'courses:listEnrollments':
         case 'lessons:list':
         case 'lessons:get':
         case 'lessons:getContent':
@@ -426,6 +428,14 @@ export class PluginBridgeHost {
         case 'progress:setCompletion':
         case 'certificates:list':
         case 'certificates:get':
+        case 'submissions:list':
+        case 'submissions:get':
+        case 'grades:list':
+        case 'grades:get':
+        case 'cohorts:list':
+        case 'cohorts:get':
+        case 'cohorts:listMembers':
+        case 'analytics:getSummary':
         case 'certificateTemplates:list':
         case 'certificateTemplates:getApplied': {
           if (!this.options.handlers.onDataRequest) {

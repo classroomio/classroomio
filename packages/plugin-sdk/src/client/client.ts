@@ -16,6 +16,10 @@ import {
   type BridgeStorageDeletePayload,
   type BridgeStorageListPayload,
   type BridgeCoursesListPayload,
+  type BridgeMemberListPayload,
+  type BridgeSubmissionListPayload,
+  type BridgeCohortMemberListPayload,
+  type BridgeAnalyticsSummaryPayload,
   type BridgeIdPayload,
   type BridgeListPayload,
   type BridgeProgressSetPayload,
@@ -34,18 +38,25 @@ import {
 } from '../bridge/protocol';
 import type {
   PluginAppliedCertificateTemplate,
+  PluginAnalyticsSummary,
   PluginCertificateTemplate,
+  PluginCohortMembership,
+  PluginCohortMetadata,
+  PluginCourseEnrollment,
   PluginCourseMetadata,
   PluginCourseProgress,
   PluginCourseStructure,
   PluginCursorPage,
   PluginExerciseMetadata,
+  PluginGrade,
   PluginIdentityProfile,
   PluginIssuedCertificate,
   PluginLessonContent,
   PluginLessonMetadata,
   PluginLessonProgress,
-  PluginOrganizationProfile
+  PluginOrganizationMember,
+  PluginOrganizationProfile,
+  PluginSubmission
 } from '../data-types';
 
 export class PluginBridgeError extends Error {
@@ -325,7 +336,9 @@ export class ClassroomIOClient {
 
   public organization = {
     getProfile: async (): Promise<PluginOrganizationProfile> =>
-      this.rpc<PluginOrganizationProfile, Record<string, never>>('organization:getProfile', {})
+      this.rpc<PluginOrganizationProfile, Record<string, never>>('organization:getProfile', {}),
+    listMembers: async (options: BridgeMemberListPayload = {}): Promise<PluginCursorPage<PluginOrganizationMember>> =>
+      this.rpc<PluginCursorPage<PluginOrganizationMember>, BridgeMemberListPayload>('organization:listMembers', options)
   };
 
   public ui = {
@@ -485,7 +498,15 @@ export class ClassroomIOClient {
     get: async (id: string): Promise<PluginCourseMetadata> =>
       this.rpc<PluginCourseMetadata, BridgeIdPayload>('courses:get', { id }),
     getStructure: async (id: string): Promise<PluginCourseStructure> =>
-      this.rpc<PluginCourseStructure, BridgeIdPayload>('courses:getStructure', { id })
+      this.rpc<PluginCourseStructure, BridgeIdPayload>('courses:getStructure', { id }),
+    listEnrollments: async (
+      courseId: string,
+      options: BridgeMemberListPayload = {}
+    ): Promise<PluginCursorPage<PluginCourseEnrollment>> =>
+      this.rpc<PluginCursorPage<PluginCourseEnrollment>, BridgeMemberListPayload & { courseId: string }>(
+        'courses:listEnrollments',
+        { courseId, ...options }
+      )
   };
 
   public lessons = {
@@ -525,6 +546,40 @@ export class ClassroomIOClient {
       this.rpc('certificates:list', options),
     get: async (id: string): Promise<PluginIssuedCertificate> =>
       this.rpc<PluginIssuedCertificate, BridgeIdPayload>('certificates:get', { id })
+  };
+
+  public submissions = {
+    list: async (options: BridgeSubmissionListPayload = {}): Promise<PluginCursorPage<PluginSubmission>> =>
+      this.rpc<PluginCursorPage<PluginSubmission>, BridgeSubmissionListPayload>('submissions:list', options),
+    get: async (id: string): Promise<PluginSubmission> =>
+      this.rpc<PluginSubmission, BridgeIdPayload>('submissions:get', { id })
+  };
+
+  public grades = {
+    list: async (options: BridgeSubmissionListPayload = {}): Promise<PluginCursorPage<PluginGrade>> =>
+      this.rpc<PluginCursorPage<PluginGrade>, BridgeSubmissionListPayload>('grades:list', options),
+    get: async (submissionId: string): Promise<PluginGrade> =>
+      this.rpc<PluginGrade, BridgeIdPayload>('grades:get', { id: submissionId })
+  };
+
+  public cohorts = {
+    list: async (options: BridgeListPayload = {}): Promise<PluginCursorPage<PluginCohortMetadata>> =>
+      this.rpc<PluginCursorPage<PluginCohortMetadata>, BridgeListPayload>('cohorts:list', options),
+    get: async (id: string): Promise<PluginCohortMetadata> =>
+      this.rpc<PluginCohortMetadata, BridgeIdPayload>('cohorts:get', { id }),
+    listMembers: async (
+      cohortId: string,
+      options: Omit<BridgeCohortMemberListPayload, 'cohortId'> = {}
+    ): Promise<PluginCursorPage<PluginCohortMembership>> =>
+      this.rpc<PluginCursorPage<PluginCohortMembership>, BridgeCohortMemberListPayload>('cohorts:listMembers', {
+        cohortId,
+        ...options
+      })
+  };
+
+  public analytics = {
+    getSummary: async (options: BridgeAnalyticsSummaryPayload = {}): Promise<PluginAnalyticsSummary> =>
+      this.rpc<PluginAnalyticsSummary, BridgeAnalyticsSummaryPayload>('analytics:getSummary', options)
   };
 
   public landingTemplates = {

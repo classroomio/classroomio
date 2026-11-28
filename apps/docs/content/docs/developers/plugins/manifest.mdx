@@ -313,16 +313,23 @@ ClassroomIO uses granular, OAuth-compatible scopes. When an academy admin instal
 | :--- | :--- |
 | `identity.profile:read` | Read the current user's limited plugin profile. |
 | `organization.profile:read` | Read the current organization's limited plugin profile. |
+| `organization.members:read` | Read active organization members; available to organization admins and tutors. |
 | `course.metadata:read` | Read course metadata. |
 | `course.content:read` | Read course section and lesson structure. |
+| `course.enrollment:read` | Read course enrollments; learners receive only their own enrollment. |
 | `lesson.metadata:read` | Read lesson metadata. |
 | `lesson.content:read` | Read sanitized lesson content and attachments. |
 | `learner.progress:read` | Read the current learner's lesson or course progress. |
 | `learner.progress:write` | Update the current learner's lesson completion. |
 | `exercise.metadata:read` | Read exercise metadata without learner answers. |
+| `submission:read` | Read the current learner's submissions, a tutor's own and assigned-course submissions, or all organization submissions for an admin. |
+| `grade:read` | Read the current learner's grades, a tutor's own and assigned-course grades, or all organization grades for an admin. |
 | `certificate.issued:read` | Read issued certificates available to the current actor. |
 | `certificate.template:read` | Read the available and applied certificate templates. |
 | `certificate.template:write` | Apply a certificate template in the `certificate.templates` surface. |
+| `cohort.metadata:read` | Read visible cohort metadata. |
+| `cohort.membership:read` | Read visible cohort membership; learners receive only their own membership. |
+| `analytics.summary:read` | Read aggregate organization or course analytics within the actor's role. |
 | `plugin.storage:read` | Read this installation's isolated plugin storage. |
 | `plugin.storage:write` | Write this installation's isolated plugin storage. |
 

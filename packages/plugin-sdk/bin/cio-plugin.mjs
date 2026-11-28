@@ -15,16 +15,23 @@ const KEBAB_CASE_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export const ALLOWED_CAPABILITIES = new Set([
   'identity.profile:read',
   'organization.profile:read',
+  'organization.members:read',
   'course.metadata:read',
   'course.content:read',
+  'course.enrollment:read',
   'lesson.metadata:read',
   'lesson.content:read',
   'learner.progress:read',
   'learner.progress:write',
   'exercise.metadata:read',
+  'submission:read',
+  'grade:read',
   'certificate.issued:read',
   'certificate.template:read',
   'certificate.template:write',
+  'cohort.metadata:read',
+  'cohort.membership:read',
+  'analytics.summary:read',
   'plugin.storage:read',
   'plugin.storage:write'
 ]);

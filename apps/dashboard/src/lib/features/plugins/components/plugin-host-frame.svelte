@@ -480,8 +480,12 @@
             'settings:get': { path: 'settings' },
             'identity:getCurrent': { path: 'identity' },
             'organization:getProfile': { path: 'organization' },
+            'organization:listMembers': { path: 'organization/members' },
             'courses:get': { path: `courses/${encodeURIComponent(id)}` },
             'courses:getStructure': { path: `courses/${encodeURIComponent(id)}/structure` },
+            'courses:listEnrollments': {
+              path: `courses/${encodeURIComponent(String(payload.courseId ?? ''))}/enrollments`
+            },
             'lessons:get': { path: `lessons/${encodeURIComponent(id)}` },
             'lessons:getContent': { path: `lessons/${encodeURIComponent(id)}/content` },
             'exercises:get': { path: `exercises/${encodeURIComponent(id)}` },
@@ -493,6 +497,13 @@
               body: { isComplete: payload.isComplete }
             },
             'certificates:get': { path: `certificates/${encodeURIComponent(id)}` },
+            'submissions:get': { path: `submissions/${encodeURIComponent(id)}` },
+            'grades:get': { path: `grades/${encodeURIComponent(id)}` },
+            'cohorts:get': { path: `cohorts/${encodeURIComponent(id)}` },
+            'cohorts:listMembers': {
+              path: `cohorts/${encodeURIComponent(String(payload.cohortId ?? ''))}/members`
+            },
+            'analytics:getSummary': { path: 'analytics/summary' },
             'certificateTemplates:list': { path: 'certificate-templates' },
             'certificateTemplates:getApplied': {
               path: `certificate-templates/applied/${encodeURIComponent(id)}`
@@ -516,6 +527,35 @@
             if (typeof payload.limit === 'number') query.set('limit', String(payload.limit));
             if (typeof payload.courseId === 'string') query.set('courseId', payload.courseId);
             routeByAction[action] = { path: `certificates?${query.toString()}` };
+          }
+          if (
+            action === 'organization:listMembers' ||
+            action === 'courses:listEnrollments' ||
+            action === 'submissions:list' ||
+            action === 'grades:list' ||
+            action === 'cohorts:list' ||
+            action === 'cohorts:listMembers' ||
+            action === 'analytics:getSummary'
+          ) {
+            const query = new SvelteURLSearchParams();
+            if (typeof payload.cursor === 'string') query.set('cursor', payload.cursor);
+            if (typeof payload.limit === 'number') query.set('limit', String(payload.limit));
+            if (typeof payload.role === 'string') query.set('role', payload.role);
+            if (typeof payload.courseId === 'string' && action !== 'courses:listEnrollments') {
+              query.set('courseId', payload.courseId);
+            }
+            if (typeof payload.exerciseId === 'string') query.set('exerciseId', payload.exerciseId);
+
+            const requestPathByAction: Record<string, string> = {
+              'organization:listMembers': 'organization/members',
+              'courses:listEnrollments': `courses/${encodeURIComponent(String(payload.courseId ?? ''))}/enrollments`,
+              'submissions:list': 'submissions',
+              'grades:list': 'grades',
+              'cohorts:list': 'cohorts',
+              'cohorts:listMembers': `cohorts/${encodeURIComponent(String(payload.cohortId ?? ''))}/members`,
+              'analytics:getSummary': 'analytics/summary'
+            };
+            routeByAction[action] = { path: `${requestPathByAction[action]}?${query.toString()}` };
           }
           const request = routeByAction[action];
           if (!request) throw { code: 'NOT_SUPPORTED', message: `Unsupported hosted data action: ${action}` };

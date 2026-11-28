@@ -4,8 +4,10 @@ import {
   exportInstallationStorage,
   getInstallationById,
   getInstallationGrants,
+  getPluginCohortById,
   getPluginStorageItem,
   getPluginStorageUsageBytes,
+  getPluginSubmissionById,
   listPluginStorageByNamespace,
   purgeExpiredPluginStorage,
   purgeInstallationStorage,
@@ -108,6 +110,20 @@ async function assertStudentResourceReadAccess(
   if (resourceType === 'exercise') {
     const exercise = await getPluginExerciseById(organizationId, resourceId, actorUserId, false);
     if (!exercise) throw new AppError('Resource access denied', 'FORBIDDEN', 403);
+
+    return;
+  }
+
+  if (resourceType === 'submission') {
+    const submission = await getPluginSubmissionById(organizationId, resourceId, actorUserId, 'self');
+    if (!submission) throw new AppError('Resource access denied', 'FORBIDDEN', 403);
+
+    return;
+  }
+
+  if (resourceType === 'cohort') {
+    const cohort = await getPluginCohortById(organizationId, resourceId, actorUserId, false);
+    if (!cohort) throw new AppError('Resource access denied', 'FORBIDDEN', 403);
 
     return;
   }

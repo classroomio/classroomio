@@ -4,10 +4,10 @@ Status: **approved direction, implementation in progress**
 
 The platform foundation orders 1–8 are now represented in code: tenant-bound installation access,
 the canonical capability registry and scope migration, hardened launch/bridge boundaries,
-backend-client and signed lifecycle infrastructure, plugin isolation CI, immutable versioned
-artifacts, and the first complete backend API slice (`organization.profile:read`). The next phase is
-the broader public API expansion; do not activate additional planned scopes until their full
-vertical slices satisfy the definition of done.
+plugin isolation CI, immutable versioned artifacts, and typed hosted browser APIs for organization
+profiles and members, courses and enrollments, lessons, exercises, progress, submissions, grades,
+cohorts, analytics, certificates, and plugin storage. Planned scopes remain unavailable until their
+full vertical slices satisfy the definition of done.
 
 ## Architecture
 
@@ -22,7 +22,7 @@ The compatibility boundary consists of:
 - the public Plugin API and SDK;
 - sandboxed iframe contributions or host-rendered declarative contributions;
 - stable, host-owned contribution targets;
-- authenticated remote plugin backends and signed lifecycle events;
+- typed hosted browser data APIs and host-managed settings and storage;
 - immutable artifacts, installation lifecycle, revocation, audit, and data-retention controls.
 
 First-party plugins use the same public contracts and security boundaries as third-party plugins.
@@ -36,7 +36,7 @@ isolation, sandboxing, or authorization.
 - [Official plugins](../../../plugins/README.md) documents the source layout and isolation
   rules for ClassroomIO-maintained plugins.
 - [Certificate Studio porting plan](../../../plugins/certificate-studio/PORTING_PLAN.md)
-  defines the first complex full-page plugin and remote-backend implementation.
+  defines the first complex full-page plugin migration.
 - [Official plugin UI and behavior parity](./official-plugin-ui-parity.md) records the donor-to-external
   audit, acceptance rules, remaining gaps, and delivery order for every official plugin.
 
@@ -62,17 +62,20 @@ invalid or unavailable assets fall back to the generic plugin icon. Contribution
 1. Every ClassroomIO data read, write, event subscription, and privileged host action requires a
    documented public contract and explicit grant.
 2. Manifest declarations and hidden UI are not authorization. The server validates installation,
-   organization, actor, scope, resource, contribution surface, and current plugin status.
-3. Custom plugin UI runs in the plugin sandbox. The bridge provides only UI-host services, surface
-   context, and a one-time backend launch code. Protected data access goes through the plugin's own
-   backend and `/plugin-api/v1`.
-4. A plugin requiring relational data owns its backend schema and migrations outside the core
-   ClassroomIO database.
-5. Plugin backend code does not run inside the core API process and does not mount private routes in
-   the ClassroomIO API.
+   organization, actor, scope, resource, and current plugin status. Contribution surfaces and bound
+   resources are additionally validated for surface-bound operations.
+3. Custom plugin UI runs in the plugin sandbox. The browser bridge provides UI-host services,
+   surface context, and approved data capabilities. The dashboard host makes authenticated
+   requests to `/plugins/installations/:installationId/data/*` and returns only authorized,
+   field-filtered results; plugin code receives no ClassroomIO credentials.
+4. Persistent plugin documents use the declared, namespaced host storage contract. A plugin-owned
+   external service remains outside the core ClassroomIO database and API process.
+5. Plugin code does not mount private routes in the ClassroomIO API and receives no ClassroomIO
+   cookies, session tokens, or database credentials.
 6. Core implementation details may change without breaking a conforming plugin.
 7. A capability is not available merely because its scope name exists. It becomes active only after
-   its complete backend API, authorization, tests, documentation, and operational controls ship.
+   its complete hosted route, bridge and SDK contract, authorization, tests, documentation, and
+   operational controls ship.
 
 Official plugins may use local links to `@classroomio/*` boundary packages during development. The
 published-dependency check rejects `file:`, `link:`, and `portal:` dependencies; the publishing

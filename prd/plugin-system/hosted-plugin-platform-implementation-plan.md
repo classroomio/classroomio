@@ -67,16 +67,23 @@ strings to plugin code.
 
 - `identity.profile:read`
 - `organization.profile:read`
+- `organization.members:read`
 - `course.metadata:read`
 - `course.content:read`
+- `course.enrollment:read`
 - `lesson.metadata:read`
 - `lesson.content:read`
 - `learner.progress:read`
 - `learner.progress:write`
 - `exercise.metadata:read`
+- `submission:read`
+- `grade:read`
 - `certificate.issued:read`
 - `certificate.template:read`
 - `certificate.template:write`
+- `cohort.metadata:read`
+- `cohort.membership:read`
+- `analytics.summary:read`
 - `plugin.storage:read`
 - `plugin.storage:write`
 
@@ -146,13 +153,11 @@ bridge contracts.
 The capability registry keeps these unavailable until a complete vertical slice and reference
 plugin exist:
 
-- organization members and learner profiles;
-- course authoring and enrollment management;
+- learner profiles;
+- course authoring and enrollment writes;
 - lesson authoring;
-- submissions and grading;
+- submission and grade writes;
 - certificate issuance and revocation;
-- cohorts and memberships;
-- aggregate analytics;
 - notifications;
 - files and media;
 - secrets, OAuth, webhooks, background jobs, or plugin-owned backends;

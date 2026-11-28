@@ -8,27 +8,38 @@ import { zValidator } from '@hono/zod-validator';
 import {
   ZPluginApiApplyCertificateTemplate,
   ZPluginApiLessonProgressUpdate,
-  ZPluginApiListQuery
+  ZPluginApiListQuery,
+  ZPluginApiMemberRole
 } from '@cio/utils/validation/plugin';
 import {
   applyHostedCertificateTemplate,
+  getHostedAnalyticsSummary,
   getHostedAppliedCertificateTemplate,
   getHostedCertificate,
+  getHostedCohort,
   getHostedCourse,
   getHostedCourseProgress,
   getHostedCourseStructure,
   getHostedExercise,
+  getHostedGrade,
   getHostedIdentity,
   getHostedInstallationSettings,
   getHostedLesson,
   getHostedLessonContent,
   getHostedLessonProgress,
   getHostedOrganization,
+  getHostedSubmission,
   listHostedCertificates,
   listHostedCertificateTemplates,
+  listHostedCohortMembers,
+  listHostedCohorts,
+  listHostedCourseEnrollments,
   listHostedCourses,
   listHostedExercises,
+  listHostedGrades,
   listHostedLessons,
+  listHostedOrganizationMembers,
+  listHostedSubmissions,
   setHostedLessonProgress
 } from '@api/services/plugin';
 import * as z from 'zod';
@@ -38,10 +49,18 @@ const ZCourseParam = ZInstallationParam.extend({ courseId: z.string().uuid() });
 const ZLessonParam = ZInstallationParam.extend({ lessonId: z.string().uuid() });
 const ZExerciseParam = ZInstallationParam.extend({ exerciseId: z.string().uuid() });
 const ZCertificateParam = ZInstallationParam.extend({ certificateId: z.string().uuid() });
+const ZSubmissionParam = ZInstallationParam.extend({ submissionId: z.string().uuid() });
+const ZCohortParam = ZInstallationParam.extend({ cohortId: z.string().uuid() });
 const ZCourseListQuery = ZPluginApiListQuery.extend({ publishedOnly: z.coerce.boolean().optional() });
 const ZLessonListQuery = ZPluginApiListQuery.extend({ courseId: z.string().uuid() });
 const ZExerciseListQuery = ZLessonListQuery.extend({ lessonId: z.string().uuid().optional() });
 const ZCertificateListQuery = ZPluginApiListQuery.extend({ courseId: z.string().uuid().optional() });
+const ZMemberListQuery = ZPluginApiListQuery.extend({ role: ZPluginApiMemberRole.optional() });
+const ZSubmissionListQuery = ZPluginApiListQuery.extend({
+  courseId: z.string().uuid().optional(),
+  exerciseId: z.string().uuid().optional()
+});
+const ZAnalyticsSummaryQuery = z.object({ courseId: z.string().uuid().optional() });
 
 function context(c: Context<AuthSession>) {
   const installationId = c.req.param('installationId') ?? '';
@@ -258,6 +277,121 @@ export const pluginHostedDataRouter = new Hono()
         return c.json({ success: true, data }, 200);
       } catch (error) {
         return handleError(c, error, 'Failed to apply certificate template');
+      }
+    }
+  )
+  .get(
+    '/:installationId/data/organization/members',
+    zValidator('param', ZInstallationParam),
+    zValidator('query', ZMemberListQuery),
+    async (c) => {
+      try {
+        const data = await listHostedOrganizationMembers(...context(c), c.req.valid('query'));
+        return c.json({ success: true, data }, 200);
+      } catch (error) {
+        return handleError(c, error, 'Failed to list plugin organization members');
+      }
+    }
+  )
+  .get(
+    '/:installationId/data/courses/:courseId/enrollments',
+    zValidator('param', ZCourseParam),
+    zValidator('query', ZMemberListQuery),
+    async (c) => {
+      try {
+        const data = await listHostedCourseEnrollments(...context(c), c.req.param('courseId'), c.req.valid('query'));
+        return c.json({ success: true, data }, 200);
+      } catch (error) {
+        return handleError(c, error, 'Failed to list plugin course enrollments');
+      }
+    }
+  )
+  .get(
+    '/:installationId/data/submissions',
+    zValidator('param', ZInstallationParam),
+    zValidator('query', ZSubmissionListQuery),
+    async (c) => {
+      try {
+        const data = await listHostedSubmissions(...context(c), c.req.valid('query'));
+        return c.json({ success: true, data }, 200);
+      } catch (error) {
+        return handleError(c, error, 'Failed to list plugin submissions');
+      }
+    }
+  )
+  .get('/:installationId/data/submissions/:submissionId', zValidator('param', ZSubmissionParam), async (c) => {
+    try {
+      const data = await getHostedSubmission(...context(c), c.req.param('submissionId'));
+      return c.json({ success: true, data }, 200);
+    } catch (error) {
+      return handleError(c, error, 'Failed to fetch plugin submission');
+    }
+  })
+  .get(
+    '/:installationId/data/grades',
+    zValidator('param', ZInstallationParam),
+    zValidator('query', ZSubmissionListQuery),
+    async (c) => {
+      try {
+        const data = await listHostedGrades(...context(c), c.req.valid('query'));
+        return c.json({ success: true, data }, 200);
+      } catch (error) {
+        return handleError(c, error, 'Failed to list plugin grades');
+      }
+    }
+  )
+  .get('/:installationId/data/grades/:submissionId', zValidator('param', ZSubmissionParam), async (c) => {
+    try {
+      const data = await getHostedGrade(...context(c), c.req.param('submissionId'));
+      return c.json({ success: true, data }, 200);
+    } catch (error) {
+      return handleError(c, error, 'Failed to fetch plugin grade');
+    }
+  })
+  .get(
+    '/:installationId/data/cohorts',
+    zValidator('param', ZInstallationParam),
+    zValidator('query', ZPluginApiListQuery),
+    async (c) => {
+      try {
+        const data = await listHostedCohorts(...context(c), c.req.valid('query'));
+        return c.json({ success: true, data }, 200);
+      } catch (error) {
+        return handleError(c, error, 'Failed to list plugin cohorts');
+      }
+    }
+  )
+  .get('/:installationId/data/cohorts/:cohortId', zValidator('param', ZCohortParam), async (c) => {
+    try {
+      const data = await getHostedCohort(...context(c), c.req.param('cohortId'));
+      return c.json({ success: true, data }, 200);
+    } catch (error) {
+      return handleError(c, error, 'Failed to fetch plugin cohort');
+    }
+  })
+  .get(
+    '/:installationId/data/cohorts/:cohortId/members',
+    zValidator('param', ZCohortParam),
+    zValidator('query', ZPluginApiListQuery),
+    async (c) => {
+      try {
+        const data = await listHostedCohortMembers(...context(c), c.req.param('cohortId'), c.req.valid('query'));
+        return c.json({ success: true, data }, 200);
+      } catch (error) {
+        return handleError(c, error, 'Failed to list plugin cohort members');
+      }
+    }
+  )
+  .get(
+    '/:installationId/data/analytics/summary',
+    zValidator('param', ZInstallationParam),
+    zValidator('query', ZAnalyticsSummaryQuery),
+    async (c) => {
+      try {
+        const data = await getHostedAnalyticsSummary(...context(c), c.req.valid('query'));
+        return c.json({ success: true, data }, 200);
+      } catch (error) {
+        return handleError(c, error, 'Failed to fetch plugin analytics summary');
       }
     }
   );

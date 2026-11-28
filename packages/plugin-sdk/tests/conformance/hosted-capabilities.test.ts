@@ -76,9 +76,11 @@ describe('Conformance: hosted capabilities', () => {
 
     await client.identity.getCurrent();
     await client.organization.getProfile();
+    await client.organization.listMembers();
     await client.courses.list();
     await client.courses.get('course-1');
     await client.courses.getStructure('course-1');
+    await client.courses.listEnrollments('course-1');
     await client.lessons.list({ courseId: 'course-1' });
     await client.lessons.get('lesson-1');
     await client.lessons.getContent('lesson-1');
@@ -89,6 +91,14 @@ describe('Conformance: hosted capabilities', () => {
     await client.progress.setCompletion('lesson-1', true);
     await client.certificates.list({ courseId: 'course-1' });
     await client.certificates.get('certificate-1');
+    await client.submissions.list({ courseId: 'course-1' });
+    await client.submissions.get('submission-1');
+    await client.grades.list({ courseId: 'course-1' });
+    await client.grades.get('submission-1');
+    await client.cohorts.list();
+    await client.cohorts.get('cohort-1');
+    await client.cohorts.listMembers('cohort-1');
+    await client.analytics.getSummary({ courseId: 'course-1' });
     await client.certificateTemplates.list();
     await client.certificateTemplates.getApplied('course-1');
     await client.certificateTemplates.apply({ templateId: 'template-1', document: {} });
@@ -98,9 +108,11 @@ describe('Conformance: hosted capabilities', () => {
     expect(actions).toEqual([
       'identity:getCurrent',
       'organization:getProfile',
+      'organization:listMembers',
       'courses:list',
       'courses:get',
       'courses:getStructure',
+      'courses:listEnrollments',
       'lessons:list',
       'lessons:get',
       'lessons:getContent',
@@ -111,6 +123,14 @@ describe('Conformance: hosted capabilities', () => {
       'progress:setCompletion',
       'certificates:list',
       'certificates:get',
+      'submissions:list',
+      'submissions:get',
+      'grades:list',
+      'grades:get',
+      'cohorts:list',
+      'cohorts:get',
+      'cohorts:listMembers',
+      'analytics:getSummary',
       'certificateTemplates:list',
       'certificateTemplates:getApplied',
       'certificate.templates:apply',

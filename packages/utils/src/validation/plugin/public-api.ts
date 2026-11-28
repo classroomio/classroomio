@@ -2,7 +2,7 @@ import * as z from 'zod';
 
 export const ZPluginApiResourceRef = z
   .object({
-    type: z.enum(['lesson', 'course', 'certificate', 'organization']),
+    type: z.enum(['lesson', 'course', 'certificate', 'organization', 'submission', 'cohort']),
     id: z.string().uuid()
   })
   .strict();
@@ -38,8 +38,7 @@ export type TPluginApiOrganizationProfile = z.infer<typeof ZPluginApiOrganizatio
 export const ZPluginApiOrganizationProfileSuccess = z
   .object({
     success: z.literal(true),
-    data: ZPluginApiOrganizationProfile,
-    requestId: z.string().uuid()
+    data: ZPluginApiOrganizationProfile
   })
   .strict();
 export type TPluginApiOrganizationProfileSuccess = z.infer<typeof ZPluginApiOrganizationProfileSuccess>;
@@ -58,8 +57,7 @@ export type TPluginApiIdentityProfile = z.infer<typeof ZPluginApiIdentityProfile
 export const ZPluginApiIdentityProfileSuccess = z
   .object({
     success: z.literal(true),
-    data: ZPluginApiIdentityProfile,
-    requestId: z.string().uuid()
+    data: ZPluginApiIdentityProfile
   })
   .strict();
 export type TPluginApiIdentityProfileSuccess = z.infer<typeof ZPluginApiIdentityProfileSuccess>;
@@ -102,8 +100,7 @@ export type TPluginApiCourseMetadata = z.infer<typeof ZPluginApiCourseMetadata>;
 export const ZPluginApiCourseListResponse = z
   .object({
     success: z.literal(true),
-    data: ZPluginApiCursorPage(ZPluginApiCourseMetadata),
-    requestId: z.string().uuid()
+    data: ZPluginApiCursorPage(ZPluginApiCourseMetadata)
   })
   .strict();
 export type TPluginApiCourseListResponse = z.infer<typeof ZPluginApiCourseListResponse>;
@@ -111,8 +108,7 @@ export type TPluginApiCourseListResponse = z.infer<typeof ZPluginApiCourseListRe
 export const ZPluginApiCourseGetResponse = z
   .object({
     success: z.literal(true),
-    data: ZPluginApiCourseMetadata,
-    requestId: z.string().uuid()
+    data: ZPluginApiCourseMetadata
   })
   .strict();
 export type TPluginApiCourseGetResponse = z.infer<typeof ZPluginApiCourseGetResponse>;
@@ -148,8 +144,7 @@ export type TPluginApiLessonMetadata = z.infer<typeof ZPluginApiLessonMetadata>;
 export const ZPluginApiLessonListResponse = z
   .object({
     success: z.literal(true),
-    data: ZPluginApiCursorPage(ZPluginApiLessonMetadata),
-    requestId: z.string().uuid()
+    data: ZPluginApiCursorPage(ZPluginApiLessonMetadata)
   })
   .strict();
 export type TPluginApiLessonListResponse = z.infer<typeof ZPluginApiLessonListResponse>;
@@ -157,8 +152,7 @@ export type TPluginApiLessonListResponse = z.infer<typeof ZPluginApiLessonListRe
 export const ZPluginApiLessonGetResponse = z
   .object({
     success: z.literal(true),
-    data: ZPluginApiLessonMetadata,
-    requestId: z.string().uuid()
+    data: ZPluginApiLessonMetadata
   })
   .strict();
 export type TPluginApiLessonGetResponse = z.infer<typeof ZPluginApiLessonGetResponse>;
@@ -194,8 +188,7 @@ export type TPluginApiCourseStructure = z.infer<typeof ZPluginApiCourseStructure
 export const ZPluginApiCourseStructureResponse = z
   .object({
     success: z.literal(true),
-    data: ZPluginApiCourseStructure,
-    requestId: z.string().uuid()
+    data: ZPluginApiCourseStructure
   })
   .strict();
 export type TPluginApiCourseStructureResponse = z.infer<typeof ZPluginApiCourseStructureResponse>;
@@ -229,8 +222,7 @@ export type TPluginApiLessonContent = z.infer<typeof ZPluginApiLessonContent>;
 export const ZPluginApiLessonContentResponse = z
   .object({
     success: z.literal(true),
-    data: ZPluginApiLessonContent,
-    requestId: z.string().uuid()
+    data: ZPluginApiLessonContent
   })
   .strict();
 export type TPluginApiLessonContentResponse = z.infer<typeof ZPluginApiLessonContentResponse>;
@@ -240,6 +232,8 @@ export const ZPluginApiCourseEnrollment = z
     id: z.string().uuid(),
     courseId: z.string().uuid(),
     profileId: z.string().uuid(),
+    displayName: z.string().min(1),
+    avatarUrl: z.string().nullable(),
     role: z.enum(['admin', 'tutor', 'student']),
     status: z.enum(['active', 'completed']),
     enrolledAt: z.string().datetime({ offset: true }),
@@ -251,8 +245,7 @@ export type TPluginApiCourseEnrollment = z.infer<typeof ZPluginApiCourseEnrollme
 export const ZPluginApiEnrollmentListResponse = z
   .object({
     success: z.literal(true),
-    data: ZPluginApiCursorPage(ZPluginApiCourseEnrollment),
-    requestId: z.string().uuid()
+    data: ZPluginApiCursorPage(ZPluginApiCourseEnrollment)
   })
   .strict();
 export type TPluginApiEnrollmentListResponse = z.infer<typeof ZPluginApiEnrollmentListResponse>;
@@ -260,8 +253,7 @@ export type TPluginApiEnrollmentListResponse = z.infer<typeof ZPluginApiEnrollme
 export const ZPluginApiEnrollmentGetResponse = z
   .object({
     success: z.literal(true),
-    data: ZPluginApiCourseEnrollment,
-    requestId: z.string().uuid()
+    data: ZPluginApiCourseEnrollment
   })
   .strict();
 export type TPluginApiEnrollmentGetResponse = z.infer<typeof ZPluginApiEnrollmentGetResponse>;
@@ -289,8 +281,7 @@ export type TPluginApiExerciseMetadata = z.infer<typeof ZPluginApiExerciseMetada
 export const ZPluginApiExerciseListResponse = z
   .object({
     success: z.literal(true),
-    data: ZPluginApiCursorPage(ZPluginApiExerciseMetadata),
-    requestId: z.string().uuid()
+    data: ZPluginApiCursorPage(ZPluginApiExerciseMetadata)
   })
   .strict();
 export type TPluginApiExerciseListResponse = z.infer<typeof ZPluginApiExerciseListResponse>;
@@ -298,8 +289,7 @@ export type TPluginApiExerciseListResponse = z.infer<typeof ZPluginApiExerciseLi
 export const ZPluginApiExerciseGetResponse = z
   .object({
     success: z.literal(true),
-    data: ZPluginApiExerciseMetadata,
-    requestId: z.string().uuid()
+    data: ZPluginApiExerciseMetadata
   })
   .strict();
 export type TPluginApiExerciseGetResponse = z.infer<typeof ZPluginApiExerciseGetResponse>;
@@ -321,8 +311,7 @@ export type TPluginApiIssuedCertificate = z.infer<typeof ZPluginApiIssuedCertifi
 export const ZPluginApiIssuedCertificateListResponse = z
   .object({
     success: z.literal(true),
-    data: ZPluginApiCursorPage(ZPluginApiIssuedCertificate),
-    requestId: z.string().uuid()
+    data: ZPluginApiCursorPage(ZPluginApiIssuedCertificate)
   })
   .strict();
 export type TPluginApiIssuedCertificateListResponse = z.infer<typeof ZPluginApiIssuedCertificateListResponse>;
@@ -330,8 +319,7 @@ export type TPluginApiIssuedCertificateListResponse = z.infer<typeof ZPluginApiI
 export const ZPluginApiIssuedCertificateGetResponse = z
   .object({
     success: z.literal(true),
-    data: ZPluginApiIssuedCertificate,
-    requestId: z.string().uuid()
+    data: ZPluginApiIssuedCertificate
   })
   .strict();
 export type TPluginApiIssuedCertificateGetResponse = z.infer<typeof ZPluginApiIssuedCertificateGetResponse>;
@@ -364,8 +352,7 @@ export type TPluginApiLessonProgressUpdate = z.infer<typeof ZPluginApiLessonProg
 export const ZPluginApiLessonProgressResponse = z
   .object({
     success: z.literal(true),
-    data: ZPluginApiLessonProgress,
-    requestId: z.string().uuid()
+    data: ZPluginApiLessonProgress
   })
   .strict();
 export type TPluginApiLessonProgressResponse = z.infer<typeof ZPluginApiLessonProgressResponse>;
@@ -385,8 +372,7 @@ export type TPluginApiCourseProgress = z.infer<typeof ZPluginApiCourseProgress>;
 export const ZPluginApiCourseProgressResponse = z
   .object({
     success: z.literal(true),
-    data: ZPluginApiCourseProgress,
-    requestId: z.string().uuid()
+    data: ZPluginApiCourseProgress
   })
   .strict();
 export type TPluginApiCourseProgressResponse = z.infer<typeof ZPluginApiCourseProgressResponse>;
@@ -408,8 +394,7 @@ export type TPluginApiCertificateTemplate = z.infer<typeof ZPluginApiCertificate
 export const ZPluginApiCertificateTemplateListResponse = z
   .object({
     success: z.literal(true),
-    data: z.array(ZPluginApiCertificateTemplate),
-    requestId: z.string().uuid()
+    data: z.array(ZPluginApiCertificateTemplate)
   })
   .strict();
 export type TPluginApiCertificateTemplateListResponse = z.infer<typeof ZPluginApiCertificateTemplateListResponse>;
@@ -435,8 +420,7 @@ export type TPluginApiAppliedCertificateTemplate = z.infer<typeof ZPluginApiAppl
 export const ZPluginApiAppliedCertificateTemplateResponse = z
   .object({
     success: z.literal(true),
-    data: ZPluginApiAppliedCertificateTemplate,
-    requestId: z.string().uuid()
+    data: ZPluginApiAppliedCertificateTemplate
   })
   .strict();
 export type TPluginApiAppliedCertificateTemplateResponse = z.infer<typeof ZPluginApiAppliedCertificateTemplateResponse>;
@@ -464,8 +448,7 @@ export type TPluginApiApplyCertificateTemplateResult = z.infer<typeof ZPluginApi
 export const ZPluginApiApplyCertificateTemplateResponse = z
   .object({
     success: z.literal(true),
-    data: ZPluginApiApplyCertificateTemplateResult,
-    requestId: z.string().uuid()
+    data: ZPluginApiApplyCertificateTemplateResult
   })
   .strict();
 export type TPluginApiApplyCertificateTemplateResponse = z.infer<typeof ZPluginApiApplyCertificateTemplateResponse>;
@@ -487,8 +470,7 @@ export type TPluginApiStorageRecord = z.infer<typeof ZPluginApiStorageRecord>;
 export const ZPluginApiStorageRecordResponse = z
   .object({
     success: z.literal(true),
-    data: ZPluginApiStorageRecord,
-    requestId: z.string().uuid()
+    data: ZPluginApiStorageRecord
   })
   .strict();
 export type TPluginApiStorageRecordResponse = z.infer<typeof ZPluginApiStorageRecordResponse>;
@@ -500,8 +482,7 @@ export const ZPluginApiStorageListResponse = z
       .object({
         items: z.array(ZPluginApiStorageRecord)
       })
-      .strict(),
-    requestId: z.string().uuid()
+      .strict()
   })
   .strict();
 export type TPluginApiStorageListResponse = z.infer<typeof ZPluginApiStorageListResponse>;
@@ -521,8 +502,7 @@ export const ZPluginApiStorageDeleteResponse = z
       .object({
         deleted: z.boolean()
       })
-      .strict(),
-    requestId: z.string().uuid()
+      .strict()
   })
   .strict();
 export type TPluginApiStorageDeleteResponse = z.infer<typeof ZPluginApiStorageDeleteResponse>;
@@ -530,15 +510,183 @@ export type TPluginApiStorageDeleteResponse = z.infer<typeof ZPluginApiStorageDe
 export const ZPluginApiError = z
   .object({
     success: z.literal(false),
-    error: z
-      .object({
-        code: z.string().min(1),
-        message: z.string().min(1),
-        retryable: z.boolean(),
-        details: z.record(z.string(), z.unknown()).optional()
-      })
-      .strict(),
-    requestId: z.string().uuid()
+    error: z.string().min(1),
+    code: z.string().min(1),
+    field: z.string().min(1).optional()
   })
   .strict();
 export type TPluginApiError = z.infer<typeof ZPluginApiError>;
+
+export const ZPluginApiMemberRole = z.enum(['admin', 'tutor', 'student']);
+export type TPluginApiMemberRole = z.infer<typeof ZPluginApiMemberRole>;
+
+export const ZPluginApiOrganizationMember = z
+  .object({
+    id: z.string().uuid(),
+    profileId: z.string().uuid(),
+    displayName: z.string().min(1),
+    avatarUrl: z.string().nullable(),
+    role: ZPluginApiMemberRole,
+    status: z.literal('ACTIVE'),
+    lastActiveAt: z.string().datetime({ offset: true }).nullable(),
+    joinedAt: z.string().datetime({ offset: true })
+  })
+  .strict();
+export type TPluginApiOrganizationMember = z.infer<typeof ZPluginApiOrganizationMember>;
+
+export const ZPluginApiOrganizationMemberListResponse = z
+  .object({
+    success: z.literal(true),
+    data: ZPluginApiCursorPage(ZPluginApiOrganizationMember)
+  })
+  .strict();
+export type TPluginApiOrganizationMemberListResponse = z.infer<typeof ZPluginApiOrganizationMemberListResponse>;
+
+export const ZPluginApiSubmission = z
+  .object({
+    id: z.string().uuid(),
+    courseId: z.string().uuid(),
+    exerciseId: z.string().uuid(),
+    profileId: z.string().uuid(),
+    gradingState: z.string().min(1),
+    overallStatus: z.string().min(1),
+    total: z.number(),
+    feedback: z.string().nullable(),
+    submittedAt: z.string().datetime({ offset: true }),
+    updatedAt: z.string().datetime({ offset: true })
+  })
+  .strict();
+export type TPluginApiSubmission = z.infer<typeof ZPluginApiSubmission>;
+
+export const ZPluginApiSubmissionListResponse = z
+  .object({
+    success: z.literal(true),
+    data: ZPluginApiCursorPage(ZPluginApiSubmission)
+  })
+  .strict();
+export type TPluginApiSubmissionListResponse = z.infer<typeof ZPluginApiSubmissionListResponse>;
+
+export const ZPluginApiSubmissionGetResponse = z
+  .object({
+    success: z.literal(true),
+    data: ZPluginApiSubmission
+  })
+  .strict();
+export type TPluginApiSubmissionGetResponse = z.infer<typeof ZPluginApiSubmissionGetResponse>;
+
+export const ZPluginApiQuestionScore = z
+  .object({
+    questionId: z.string().uuid(),
+    points: z.number(),
+    maxPoints: z.number()
+  })
+  .strict();
+export type TPluginApiQuestionScore = z.infer<typeof ZPluginApiQuestionScore>;
+
+export const ZPluginApiGrade = z
+  .object({
+    submissionId: z.string().uuid(),
+    courseId: z.string().uuid(),
+    exerciseId: z.string().uuid(),
+    profileId: z.string().uuid(),
+    total: z.number(),
+    maxPoints: z.number(),
+    gradingState: z.string().min(1),
+    overallStatus: z.string().min(1),
+    gradedAt: z.string().datetime({ offset: true }).nullable(),
+    questionScores: z.array(ZPluginApiQuestionScore)
+  })
+  .strict();
+export type TPluginApiGrade = z.infer<typeof ZPluginApiGrade>;
+
+export const ZPluginApiGradeListResponse = z
+  .object({
+    success: z.literal(true),
+    data: ZPluginApiCursorPage(ZPluginApiGrade)
+  })
+  .strict();
+export type TPluginApiGradeListResponse = z.infer<typeof ZPluginApiGradeListResponse>;
+
+export const ZPluginApiGradeGetResponse = z
+  .object({
+    success: z.literal(true),
+    data: ZPluginApiGrade
+  })
+  .strict();
+export type TPluginApiGradeGetResponse = z.infer<typeof ZPluginApiGradeGetResponse>;
+
+export const ZPluginApiCohortMetadata = z
+  .object({
+    id: z.string().uuid(),
+    name: z.string().min(1),
+    description: z.string().nullable(),
+    coverImage: z.string().nullable(),
+    status: z.enum(['ACTIVE', 'INACTIVE', 'ARCHIVED']),
+    courseCount: z.number().int().nonnegative(),
+    memberCount: z.number().int().nonnegative(),
+    createdAt: z.string().datetime({ offset: true }),
+    updatedAt: z.string().datetime({ offset: true })
+  })
+  .strict();
+export type TPluginApiCohortMetadata = z.infer<typeof ZPluginApiCohortMetadata>;
+
+export const ZPluginApiCohortMetadataListResponse = z
+  .object({
+    success: z.literal(true),
+    data: ZPluginApiCursorPage(ZPluginApiCohortMetadata)
+  })
+  .strict();
+export type TPluginApiCohortMetadataListResponse = z.infer<typeof ZPluginApiCohortMetadataListResponse>;
+
+export const ZPluginApiCohortMetadataGetResponse = z
+  .object({
+    success: z.literal(true),
+    data: ZPluginApiCohortMetadata
+  })
+  .strict();
+export type TPluginApiCohortMetadataGetResponse = z.infer<typeof ZPluginApiCohortMetadataGetResponse>;
+
+export const ZPluginApiCohortMembership = z
+  .object({
+    id: z.string().uuid(),
+    cohortId: z.string().uuid(),
+    profileId: z.string().uuid(),
+    displayName: z.string().min(1),
+    avatarUrl: z.string().nullable(),
+    role: ZPluginApiMemberRole,
+    joinedAt: z.string().datetime({ offset: true })
+  })
+  .strict();
+export type TPluginApiCohortMembership = z.infer<typeof ZPluginApiCohortMembership>;
+
+export const ZPluginApiCohortMembershipListResponse = z
+  .object({
+    success: z.literal(true),
+    data: ZPluginApiCursorPage(ZPluginApiCohortMembership)
+  })
+  .strict();
+export type TPluginApiCohortMembershipListResponse = z.infer<typeof ZPluginApiCohortMembershipListResponse>;
+
+export const ZPluginApiAnalyticsSummary = z
+  .object({
+    organizationId: z.string().uuid(),
+    courseId: z.string().uuid().nullable(),
+    totalCourses: z.number().int().nonnegative(),
+    publishedCourses: z.number().int().nonnegative(),
+    totalLearners: z.number().int().nonnegative(),
+    totalEnrollments: z.number().int().nonnegative(),
+    completedEnrollments: z.number().int().nonnegative(),
+    totalSubmissions: z.number().int().nonnegative(),
+    gradedSubmissions: z.number().int().nonnegative(),
+    totalCertificates: z.number().int().nonnegative()
+  })
+  .strict();
+export type TPluginApiAnalyticsSummary = z.infer<typeof ZPluginApiAnalyticsSummary>;
+
+export const ZPluginApiAnalyticsSummaryResponse = z
+  .object({
+    success: z.literal(true),
+    data: ZPluginApiAnalyticsSummary
+  })
+  .strict();
+export type TPluginApiAnalyticsSummaryResponse = z.infer<typeof ZPluginApiAnalyticsSummaryResponse>;

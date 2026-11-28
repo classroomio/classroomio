@@ -146,6 +146,12 @@ describe('MessageChannel UI host bridge', () => {
     expect(isValidBridgeRpcPayload('storage:get', { namespace: 'settings', key: 'theme' })).toBe(false);
     expect(isValidBridgeRpcPayload('lessons:get', {})).toBe(false);
     expect(isValidBridgeRpcPayload('progress:setCompletion', { lessonId: 'lesson_123', isComplete: true })).toBe(true);
+    expect(isValidBridgeRpcPayload('organization:listMembers', { role: 'student', limit: 20 })).toBe(true);
+    expect(isValidBridgeRpcPayload('courses:listEnrollments', { courseId: 'course_123' })).toBe(true);
+    expect(isValidBridgeRpcPayload('courses:listEnrollments', {})).toBe(false);
+    expect(isValidBridgeRpcPayload('submissions:list', { courseId: 'course_123' })).toBe(true);
+    expect(isValidBridgeRpcPayload('cohorts:listMembers', { cohortId: 'cohort_123' })).toBe(true);
+    expect(isValidBridgeRpcPayload('analytics:getSummary', { courseId: 'course_123' })).toBe(true);
   });
 
   it('exchanges theme state and notifies the plugin when it changes', async () => {
@@ -206,6 +212,57 @@ describe('MessageChannel UI host bridge', () => {
     expect(courseListingRequested).toBe(true);
 
     await expect(client.storage.get('setting')).resolves.toBe('dark');
+
+    client.destroy();
+    host.destroy();
+  });
+
+  it('dispatches member, enrollment, submission, grade, cohort, and analytics calls', async () => {
+    const channel = new MessageChannel();
+    const requests: Array<{ action: string; payload: Record<string, unknown> }> = [];
+    const host = new PluginBridgeHost({
+      iframe: {} as HTMLIFrameElement,
+      targetOrigin: 'https://plugin.example.com',
+      context: mockContext,
+      handlers: {
+        onDataRequest: async (action, payload) => {
+          requests.push({ action, payload });
+          if (action.endsWith(':list') || action.endsWith('Members') || action.endsWith('Enrollments')) {
+            return { items: [], nextCursor: null };
+          }
+
+          return { id: payload.id ?? null };
+        }
+      }
+    });
+    const client = new ClassroomIOClient();
+
+    host.attachPort(channel.port1);
+    client.attachPort(channel.port2, mockContext);
+
+    await client.organization.listMembers({ role: 'student' });
+    await client.courses.listEnrollments('course_123');
+    await client.submissions.list({ exerciseId: 'exercise_123' });
+    await client.submissions.get('submission_123');
+    await client.grades.list({ courseId: 'course_123' });
+    await client.grades.get('submission_123');
+    await client.cohorts.list();
+    await client.cohorts.get('cohort_123');
+    await client.cohorts.listMembers('cohort_123');
+    await client.analytics.getSummary({ courseId: 'course_123' });
+
+    expect(requests).toEqual([
+      { action: 'organization:listMembers', payload: { role: 'student' } },
+      { action: 'courses:listEnrollments', payload: { courseId: 'course_123' } },
+      { action: 'submissions:list', payload: { exerciseId: 'exercise_123' } },
+      { action: 'submissions:get', payload: { id: 'submission_123' } },
+      { action: 'grades:list', payload: { courseId: 'course_123' } },
+      { action: 'grades:get', payload: { id: 'submission_123' } },
+      { action: 'cohorts:list', payload: {} },
+      { action: 'cohorts:get', payload: { id: 'cohort_123' } },
+      { action: 'cohorts:listMembers', payload: { cohortId: 'cohort_123' } },
+      { action: 'analytics:getSummary', payload: { courseId: 'course_123' } }
+    ]);
 
     client.destroy();
     host.destroy();

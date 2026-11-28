@@ -145,9 +145,9 @@ must be declared in `storage.documents` in the manifest. Reads require `plugin.s
 and deletes require `plugin.storage:write`.
 
 Supported scopes are `organization`, `user`, and `resource`. Resource storage uses the active
-surface resource by default, or you can target a specific `'course'`, `'lesson'`, or
-`'exercise'` by passing `{ resourceType, resourceId }` in options. Organization and resource
-writes are limited to organization admins and tutors.
+surface resource by default, or you can target a specific `'course'`, `'lesson'`, `'exercise'`,
+`'submission'`, or `'cohort'` by passing `{ resourceType, resourceId }` in options.
+Organization and resource writes are limited to organization admins and tutors.
 
 ```typescript
 const current = await client.storage.getRecord<{ enabled: boolean }>('settings', 'configuration');
@@ -190,19 +190,46 @@ receives a bearer token.
 | --- | --- |
 | `identity.getCurrent()` | `identity.profile:read` |
 | `organization.getProfile()` | `organization.profile:read` |
+| `organization.listMembers({ role?, cursor?, limit? })` | `organization.members:read`; organization admins and tutors only |
 | `courses.list(options)`, `courses.get(id)` | `course.metadata:read` |
 | `courses.getStructure(id)` | `course.content:read` |
+| `courses.listEnrollments(courseId, { role?, cursor?, limit? })` | `course.enrollment:read` |
 | `lessons.list({ courseId, cursor?, limit? })`, `lessons.get(id)` | `lesson.metadata:read` |
 | `lessons.getContent(id)` | `lesson.content:read` |
 | `exercises.list({ courseId, lessonId?, cursor?, limit? })`, `exercises.get(id)` | `exercise.metadata:read` |
 | `progress.getCurrent({ type, id })` | `learner.progress:read` |
 | `progress.setCompletion(lessonId, isComplete)` | `learner.progress:write` |
 | `certificates.list(options)`, `certificates.get(id)` | `certificate.issued:read` |
+| `submissions.list({ courseId?, exerciseId?, cursor?, limit? })`, `submissions.get(id)` | `submission:read` |
+| `grades.list({ courseId?, exerciseId?, cursor?, limit? })`, `grades.get(submissionId)` | `grade:read` |
+| `cohorts.list(options)`, `cohorts.get(id)` | `cohort.metadata:read` |
+| `cohorts.listMembers(cohortId, options)` | `cohort.membership:read` |
+| `analytics.getSummary({ courseId? })` | `analytics.summary:read`; organization-wide summaries require an admin, and tutors must provide one of their courses |
 | `certificateTemplates.list()`, `certificateTemplates.getApplied(courseId)` | `certificate.template:read` |
 | `certificateTemplates.apply(payload)` | `certificate.template:write` and the `certificate.templates` surface |
 
-List methods return `{ items, nextCursor }`. Access remains constrained to the current
-organization, actor role, enrollments, and relevant course or lesson.
+Cursor-paginated hosted-data collection methods return `{ items, nextCursor }`, default to 20 items,
+and accept `limit` values from 1 through 100. `certificateTemplates.list()` returns the complete
+bounded template catalog as an array. Access remains constrained to the current organization, actor
+role, enrollments or course-team assignments, cohort membership, submission ownership, and the
+requested resource.
+
+The new read namespaces disclose these allowlisted fields:
+
+| Data | Fields |
+| --- | --- |
+| Organization members | `id`, `profileId`, `displayName`, `avatarUrl`, `role`, `status`, `lastActiveAt`, `joinedAt` |
+| Course enrollments | `id`, `courseId`, `profileId`, `displayName`, `avatarUrl`, `role`, `status`, `enrolledAt`, `completedAt` |
+| Submissions | `id`, `courseId`, `exerciseId`, `profileId`, `gradingState`, `overallStatus`, `total`, `feedback`, `submittedAt`, `updatedAt` |
+| Grades | `submissionId`, `courseId`, `exerciseId`, `profileId`, `total`, `maxPoints`, `gradingState`, `overallStatus`, `gradedAt`, `questionScores` |
+| Cohorts | `id`, `name`, `description`, `coverImage`, `status`, `courseCount`, `memberCount`, `createdAt`, `updatedAt` |
+| Cohort memberships | `id`, `cohortId`, `profileId`, `displayName`, `avatarUrl`, `role`, `joinedAt` |
+| Analytics summary | `organizationId`, `courseId`, `totalCourses`, `publishedCourses`, `totalLearners`, `totalEnrollments`, `completedEnrollments`, `totalSubmissions`, `gradedSubmissions`, `totalCertificates` |
+
+Learners receive only their own enrollments, submissions, grades, and cohort membership. Tutors can
+read their own submissions and grades. They can read other learners' submissions and grades,
+analytics, and enrollments only for courses where they are on the course team. Organization-wide
+member data is unavailable to learners.
 
 `landingTemplates.preview(templateId)` and `landingTemplates.select(templateId)` are available only
 in the landing-template picker surface. They dispatch typed actions to the landing-page editor;

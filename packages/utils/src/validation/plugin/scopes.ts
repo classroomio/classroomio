@@ -95,7 +95,16 @@ const PLUGIN_CAPABILITY_DEFINITIONS: Record<PluginCapabilityId, PluginCapability
     'role'
   ]),
   'organization.profile:read': active('Read the organization profile', false, ['id', 'name', 'avatarUrl', 'locale']),
-  'organization.members:read': planned('Read organization members', true),
+  'organization.members:read': active('Read organization members', true, [
+    'id',
+    'profileId',
+    'displayName',
+    'avatarUrl',
+    'role',
+    'status',
+    'lastActiveAt',
+    'joinedAt'
+  ]),
   'course.metadata:read': active(
     'Read course metadata',
     false,
@@ -120,7 +129,17 @@ const PLUGIN_CAPABILITY_DEFINITIONS: Record<PluginCapabilityId, PluginCapability
   ),
   'course.content:read': active('Read course content structure', true, ['courseId', 'sections', 'lessons']),
   'course.metadata:write': planned('Create and update courses', true),
-  'course.enrollment:read': planned('Read course enrollments', true),
+  'course.enrollment:read': active('Read course enrollments', true, [
+    'id',
+    'courseId',
+    'profileId',
+    'displayName',
+    'avatarUrl',
+    'role',
+    'status',
+    'enrolledAt',
+    'completedAt'
+  ]),
   'course.enrollment:write': planned('Manage course enrollments', true),
   'lesson.metadata:read': active(
     'Read lesson metadata',
@@ -181,9 +200,31 @@ const PLUGIN_CAPABILITY_DEFINITIONS: Record<PluginCapabilityId, PluginCapability
     ],
     ['ui']
   ),
-  'submission:read': planned('Read learner submissions', true),
+  'submission:read': active('Read learner submissions', true, [
+    'id',
+    'courseId',
+    'exerciseId',
+    'profileId',
+    'gradingState',
+    'overallStatus',
+    'total',
+    'feedback',
+    'submittedAt',
+    'updatedAt'
+  ]),
   'submission:write': planned('Create and update submissions', true),
-  'grade:read': planned('Read grades', true),
+  'grade:read': active('Read grades', true, [
+    'submissionId',
+    'courseId',
+    'exerciseId',
+    'profileId',
+    'total',
+    'maxPoints',
+    'gradingState',
+    'overallStatus',
+    'gradedAt',
+    'questionScores'
+  ]),
   'grade:write': planned('Create and release grades', true),
   'certificate.issued:read': active('Read issued certificates', true, [
     'id',
@@ -208,9 +249,38 @@ const PLUGIN_CAPABILITY_DEFINITIONS: Record<PluginCapabilityId, PluginCapability
     ['id', 'name', 'design', 'version', 'appliedAt'],
     ['ui']
   ),
-  'cohort.metadata:read': planned('Read cohort metadata', false),
-  'cohort.membership:read': planned('Read cohort membership', true),
-  'analytics.summary:read': planned('Read aggregate analytics', true),
+  'cohort.metadata:read': active('Read cohort metadata', false, [
+    'id',
+    'name',
+    'description',
+    'coverImage',
+    'status',
+    'courseCount',
+    'memberCount',
+    'createdAt',
+    'updatedAt'
+  ]),
+  'cohort.membership:read': active('Read cohort membership', true, [
+    'id',
+    'cohortId',
+    'profileId',
+    'displayName',
+    'avatarUrl',
+    'role',
+    'joinedAt'
+  ]),
+  'analytics.summary:read': active('Read aggregate analytics', true, [
+    'organizationId',
+    'courseId',
+    'totalCourses',
+    'publishedCourses',
+    'totalLearners',
+    'totalEnrollments',
+    'completedEnrollments',
+    'totalSubmissions',
+    'gradedSubmissions',
+    'totalCertificates'
+  ]),
   'notification:write': planned('Send ClassroomIO notifications', true),
   'plugin.storage:read': active(
     "Read this plugin's isolated storage",

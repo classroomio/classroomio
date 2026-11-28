@@ -13,6 +13,19 @@ export interface PluginOrganizationProfile {
   locale: string;
 }
 
+export type PluginMemberRole = 'admin' | 'tutor' | 'student';
+
+export interface PluginOrganizationMember {
+  id: string;
+  profileId: string;
+  displayName: string;
+  avatarUrl: string | null;
+  role: PluginMemberRole;
+  status: 'ACTIVE';
+  lastActiveAt: string | null;
+  joinedAt: string;
+}
+
 export interface PluginCursorPage<T> {
   items: T[];
   nextCursor: string | null;
@@ -56,6 +69,18 @@ export interface PluginCourseSection {
 export interface PluginCourseStructure {
   courseId: string;
   sections: PluginCourseSection[];
+}
+
+export interface PluginCourseEnrollment {
+  id: string;
+  courseId: string;
+  profileId: string;
+  displayName: string;
+  avatarUrl: string | null;
+  role: PluginMemberRole;
+  status: 'active' | 'completed';
+  enrolledAt: string;
+  completedAt: string | null;
 }
 
 export interface PluginLessonMetadata {
@@ -139,6 +164,73 @@ export interface PluginIssuedCertificate {
   expiresAt: string;
   status: string;
   verificationUrl: string | null;
+}
+
+export interface PluginSubmission {
+  id: string;
+  courseId: string;
+  exerciseId: string;
+  profileId: string;
+  gradingState: string;
+  overallStatus: string;
+  total: number;
+  feedback: string | null;
+  submittedAt: string;
+  updatedAt: string;
+}
+
+export interface PluginQuestionScore {
+  questionId: string;
+  points: number;
+  maxPoints: number;
+}
+
+export interface PluginGrade {
+  submissionId: string;
+  courseId: string;
+  exerciseId: string;
+  profileId: string;
+  total: number;
+  maxPoints: number;
+  gradingState: string;
+  overallStatus: string;
+  gradedAt: string | null;
+  questionScores: PluginQuestionScore[];
+}
+
+export interface PluginCohortMetadata {
+  id: string;
+  name: string;
+  description: string | null;
+  coverImage: string | null;
+  status: 'ACTIVE' | 'INACTIVE' | 'ARCHIVED';
+  courseCount: number;
+  memberCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PluginCohortMembership {
+  id: string;
+  cohortId: string;
+  profileId: string;
+  displayName: string;
+  avatarUrl: string | null;
+  role: PluginMemberRole;
+  joinedAt: string;
+}
+
+export interface PluginAnalyticsSummary {
+  organizationId: string;
+  courseId: string | null;
+  totalCourses: number;
+  publishedCourses: number;
+  totalLearners: number;
+  totalEnrollments: number;
+  completedEnrollments: number;
+  totalSubmissions: number;
+  gradedSubmissions: number;
+  totalCertificates: number;
 }
 
 export interface PluginCertificateTemplate {
