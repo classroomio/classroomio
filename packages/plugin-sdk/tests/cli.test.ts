@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-import { PLUGIN_PERMISSION_SCOPES, STABLE_CONTRIBUTION_TARGETS } from '@cio/utils/validation/plugin';
+import { PLUGIN_PERMISSION_SCOPES, STABLE_CONTRIBUTION_TARGETS } from '../../utils/src/validation/plugin/index';
 import {
   ALLOWED_CAPABILITIES,
   ALLOWED_TARGETS,
@@ -390,5 +390,79 @@ describe('Plugin CLI (cio-plugin)', () => {
       }
     });
     expect(invalidTarget.valid).toBe(false);
+  });
+
+  it('requires dataPolicy and matching allowedDomains for certificate.actions URL templates', () => {
+    const missingDataPolicy = { ...validManifest };
+    delete (missingDataPolicy as { dataPolicy?: unknown }).dataPolicy;
+    const missingPolicyResult = validateManifest(missingDataPolicy);
+    expect(missingPolicyResult.valid).toBe(false);
+    expect(missingPolicyResult.errors.join(' ')).toContain('dataPolicy');
+
+    const mismatchedOriginAction = validateManifest({
+      ...validManifest,
+      networkAccess: { allowedDomains: ['https://allowed.example.com'] },
+      contributes: {
+        actions: [
+          {
+            id: 'share',
+            target: 'certificate.actions',
+            renderMode: 'host',
+            actionType: 'openUrl',
+            urlTemplate: 'https://evil.example.com/share?id={courseId}'
+          }
+        ]
+      }
+    });
+    expect(mismatchedOriginAction.valid).toBe(false);
+    expect(mismatchedOriginAction.errors.join(' ')).toContain('allowedDomains');
+  });
+
+  it('checks popoverEntrypoint assets during verifyArtifacts and uses live CSS tokens in scaffoldPlugin', () => {
+    const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cio-cli-popover-'));
+    const pluginDir = path.join(tempDir, 'topbar-plugin');
+    fs.mkdirSync(path.join(pluginDir, 'dist'), { recursive: true });
+    fs.writeFileSync(path.join(pluginDir, 'dist', 'trigger.html'), '<h1>Trigger</h1>');
+    fs.writeFileSync(
+      path.join(pluginDir, 'plugin.json'),
+      JSON.stringify({
+        ...validManifest,
+        runtime: {
+          ui: {
+            entrypoints: {
+              trigger: 'dist/trigger.html',
+              popover: 'dist/popover.html'
+            }
+          }
+        },
+        contributes: {
+          slots: [
+            {
+              id: 'topbar',
+              target: 'topbar.actions',
+              entrypoint: 'trigger',
+              popoverEntrypoint: 'popover',
+              title: 'Topbar'
+            }
+          ]
+        }
+      })
+    );
+
+    const buildResult = buildAllPlugins(tempDir);
+    const releaseDir = path.join(tempDir, buildResult.releases[0].artifactDirectory);
+    fs.rmSync(path.join(releaseDir, 'trigger.html'), { force: true });
+
+    const verifyResult = verifyArtifacts(tempDir);
+    expect(verifyResult.valid).toBe(false);
+    expect(verifyResult.errors.join(' ')).toContain('dist/popover.html');
+
+    const scaffoldDir = path.join(tempDir, 'themed-plugin');
+    scaffoldPlugin(scaffoldDir);
+    const styleCss = fs.readFileSync(path.join(scaffoldDir, 'src', 'style.css'), 'utf8');
+    expect(styleCss).toContain('--cio-surface');
+    expect(styleCss).toContain('--cio-foreground-muted');
+    expect(styleCss).not.toContain('--cio-card');
+    expect(styleCss).not.toContain('--cio-muted-foreground');
   });
 });

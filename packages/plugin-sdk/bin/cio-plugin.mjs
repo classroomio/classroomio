@@ -69,6 +69,16 @@ function isValidHttpOrigin(urlStr) {
   }
 }
 
+function getUrlTemplateOrigin(urlStr) {
+  try {
+    const interpolated = String(urlStr).replace(/\{[a-zA-Z][a-zA-Z0-9_]*\}/g, 'placeholder');
+    const parsed = new URL(interpolated);
+    return parsed.protocol === 'https:' ? parsed.origin : null;
+  } catch {
+    return null;
+  }
+}
+
 export function validateManifest(manifest) {
   const errors = [];
 
@@ -212,6 +222,7 @@ export function validateManifest(manifest) {
   }
 
   if (manifest.contributes?.actions) {
+    const allowedOrigins = new Set((manifest.networkAccess?.allowedDomains ?? []).filter((d) => isValidHttpOrigin(d)));
     for (const action of manifest.contributes.actions) {
       if (!action.id) errors.push('Each action in contributes.actions must have an id');
       if (
@@ -220,6 +231,18 @@ export function validateManifest(manifest) {
         action.actionType !== 'openUrl'
       ) {
         errors.push(`Action "${action.id}" must be a host-rendered certificate.actions openUrl action`);
+      }
+      if (!action.urlTemplate || typeof action.urlTemplate !== 'string') {
+        errors.push(`Action "${action.id}" must declare a valid HTTPS urlTemplate`);
+      } else {
+        const origin = getUrlTemplateOrigin(action.urlTemplate);
+        if (!origin) {
+          errors.push(`Action "${action.id}" urlTemplate must use HTTPS`);
+        } else if (!allowedOrigins.has(origin)) {
+          errors.push(
+            `Action "${action.id}" urlTemplate origin "${origin}" must be listed in networkAccess.allowedDomains`
+          );
+        }
       }
       if (action.entrypoint && !declaredEntrypoints[action.entrypoint]) {
         errors.push(`Action "${action.id}" references undeclared ui.entrypoint "${action.entrypoint}"`);
@@ -285,12 +308,27 @@ export function validateManifest(manifest) {
     }
   }
 
-  if (manifest.dataPolicy) {
+  if (!manifest.dataPolicy || typeof manifest.dataPolicy !== 'object') {
+    errors.push('dataPolicy object is required');
+  } else {
     if (typeof manifest.dataPolicy.storesCustomerData !== 'boolean') {
       errors.push('dataPolicy.storesCustomerData boolean is required');
     }
     if (manifest.dataPolicy.storesCustomerData && !manifest.dataPolicy.privacyPolicyUrl) {
       errors.push('dataPolicy.privacyPolicyUrl is required when storesCustomerData is true');
+    }
+    if (manifest.dataPolicy.retentionAfterUninstallDays !== undefined) {
+      const days = manifest.dataPolicy.retentionAfterUninstallDays;
+      if (!Number.isInteger(days) || days < 0 || days > 90) {
+        errors.push('dataPolicy.retentionAfterUninstallDays must be an integer between 0 and 90');
+      }
+    }
+    if (manifest.dataPolicy.privacyPolicyUrl !== undefined) {
+      try {
+        new URL(manifest.dataPolicy.privacyPolicyUrl);
+      } catch {
+        errors.push('dataPolicy.privacyPolicyUrl must be a valid URL');
+      }
     }
   }
 
@@ -412,8 +450,9 @@ export function packageSinglePlugin(pluginDir, options = {}) {
       const packageJson = JSON.parse(fs.readFileSync(packageJsonPath, 'utf8'));
       const buildScript = packageJson.scripts?.['build:ui'] ? 'build:ui' : packageJson.scripts?.build ? 'build' : null;
       if (buildScript) {
+        const pm = fs.existsSync(path.join(pluginDir, 'pnpm-lock.yaml')) ? 'pnpm' : 'npm';
         fs.rmSync(distDir, { recursive: true, force: true });
-        const build = spawnSync('pnpm', ['run', buildScript], { cwd: pluginDir, stdio: 'inherit' });
+        const build = spawnSync(pm, ['run', buildScript], { cwd: pluginDir, stdio: 'inherit' });
         if (build.status !== 0) {
           throw new Error(`Build failed for ${manifest.id}`);
         }
@@ -722,7 +761,7 @@ export function verifyArtifacts(targetDir = '.') {
         const entrypointsToCheck =
           slot.target === 'landing.templates'
             ? [slot.pickerEntrypoint, slot.publicRendererEntrypoint]
-            : [slot.entrypoint];
+            : [slot.entrypoint, ...(slot.popoverEntrypoint ? [slot.popoverEntrypoint] : [])];
         for (const entrypoint of entrypointsToCheck) {
           checkResource(release, resolveEntrypoint(manifest, entrypoint), `slot ${slot.id}`);
         }
@@ -936,7 +975,7 @@ void client.context.get().then((context) => {
   const styleCss = `:root {
   color: var(--cio-foreground, #172033);
   background: var(--cio-background, #f8fafc);
-  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--cio-font-sans, Inter, ui-sans-serif, system-ui, sans-serif);
 }
 
 body {
@@ -948,8 +987,8 @@ body {
   max-width: 36rem;
   padding: 1.5rem;
   border: 1px solid var(--cio-border, #dbe2ea);
-  border-radius: 0.75rem;
-  background: var(--cio-card, #ffffff);
+  border-radius: var(--cio-radius-lg, 0.75rem);
+  background: var(--cio-surface, #ffffff);
 }
 
 h1 {
@@ -958,7 +997,7 @@ h1 {
 
 p {
   margin: 0;
-  color: var(--cio-muted-foreground, #64748b);
+  color: var(--cio-foreground-muted, #64748b);
 }
 `;
   const viteConfig = `import { defineConfig } from 'vite';
@@ -1165,7 +1204,13 @@ export async function runCli(argv = process.argv.slice(2)) {
 
     let pkg;
     try {
-      pkg = packageSinglePlugin(targetDir);
+      const packageJsonPath = path.join(targetDir, 'package.json');
+      const hasDependencies = fs.existsSync(path.join(targetDir, 'node_modules'));
+      const packageJson = fs.existsSync(packageJsonPath) ? JSON.parse(fs.readFileSync(packageJsonPath, 'utf8')) : null;
+      const shouldRebuild = Boolean(
+        hasDependencies && (packageJson?.scripts?.build || packageJson?.scripts?.['build:ui'])
+      );
+      pkg = packageSinglePlugin(targetDir, { rebuildUi: shouldRebuild });
     } catch (err) {
       console.error(`\n✖ ${err.message}`);
       process.exit(1);

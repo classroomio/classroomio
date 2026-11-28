@@ -1,5 +1,6 @@
 import {
   type BridgeHandshakeAck,
+  type BridgeReadyMessage,
   type BridgeResizePayload,
   type BridgeNavigationOpenPayload,
   type BridgeRpcRequest,
@@ -81,12 +82,28 @@ export interface ClassroomIOClientOptions {
   targetWindow?: Window;
 }
 
+function generateRequestId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+
+  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+    const bytes = new Uint8Array(16);
+    crypto.getRandomValues(bytes);
+    return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+  }
+
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+}
+
 export class ClassroomIOClient {
   private port: MessagePort | null = null;
   private contextPromise: Promise<PluginContext>;
   private resolveContext!: (ctx: PluginContext) => void;
   private currentTheme: PluginThemeV1 = DEFAULT_LIGHT_THEME_V1;
   private themeListeners = new Set<(theme: PluginThemeV1) => void>();
+  private readyTimer: ReturnType<typeof setInterval> | null = null;
+  private removeHandshakeListener: (() => void) | null = null;
   private pendingRequests = new Map<
     string,
     {
@@ -111,7 +128,17 @@ export class ClassroomIOClient {
     }
   }
 
+  private stopReadySignaling() {
+    if (this.readyTimer) {
+      clearInterval(this.readyTimer);
+      this.readyTimer = null;
+    }
+  }
+
   public attachPort(port: MessagePort, context: PluginContext, theme?: PluginThemeV1) {
+    this.stopReadySignaling();
+    this.removeHandshakeListener?.();
+    this.removeHandshakeListener = null;
     this.port = port;
     this.port.onmessage = this.handlePortMessage.bind(this);
     if (theme) {
@@ -136,6 +163,9 @@ export class ClassroomIOClient {
         return;
       }
 
+      this.stopReadySignaling();
+      this.removeHandshakeListener?.();
+      this.removeHandshakeListener = null;
       this.port = port;
       this.port.onmessage = this.handlePortMessage.bind(this);
 
@@ -151,10 +181,36 @@ export class ClassroomIOClient {
       };
 
       this.port.postMessage(ackMessage);
-      win.removeEventListener('message', handleInitialMessage);
     };
 
     win.addEventListener('message', handleInitialMessage);
+    this.removeHandshakeListener = () => {
+      win.removeEventListener('message', handleInitialMessage);
+    };
+
+    if (win.parent && win.parent !== win && typeof win.parent.postMessage === 'function') {
+      const readyMessage: BridgeReadyMessage = {
+        type: 'CIO_BRIDGE_READY',
+        protocolVersion: BRIDGE_PROTOCOL_VERSION
+      };
+      const postReady = () => {
+        if (this.isDestroyed || this.port) {
+          this.stopReadySignaling();
+          return;
+        }
+        win.parent.postMessage(readyMessage, '*');
+      };
+
+      postReady();
+      const deadline = Date.now() + this.timeoutMs;
+      this.readyTimer = setInterval(() => {
+        if (Date.now() >= deadline || this.isDestroyed || this.port) {
+          this.stopReadySignaling();
+          return;
+        }
+        postReady();
+      }, 150);
+    }
   }
 
   private handlePortMessage(event: MessageEvent) {
@@ -186,14 +242,16 @@ export class ClassroomIOClient {
     }
 
     if (isBridgeRpcResponse(data)) {
-      if (JSON.stringify(data).length > BRIDGE_MAX_RESPONSE_BYTES) {
-        return;
-      }
       const pending = this.pendingRequests.get(data.id);
       if (!pending) return;
 
       clearTimeout(pending.timer);
       this.pendingRequests.delete(data.id);
+
+      if (JSON.stringify(data).length > BRIDGE_MAX_RESPONSE_BYTES) {
+        pending.reject(new PluginBridgeError('RESPONSE_TOO_LARGE', 'RPC response exceeds the bridge size limit'));
+        return;
+      }
 
       if (data.success) {
         pending.resolve(data.data);
@@ -215,7 +273,7 @@ export class ClassroomIOClient {
       throw new PluginBridgeError('INTERNAL_ERROR', 'MessagePort not initialized');
     }
 
-    const id = crypto.randomUUID();
+    const id = generateRequestId();
 
     return new Promise<TResponse>((resolve, reject) => {
       const timer = setTimeout(() => {
@@ -253,6 +311,11 @@ export class ClassroomIOClient {
 
   public capabilities = {
     list: async (): Promise<string[]> => this.rpc<string[], Record<string, never>>('capabilities:list', {})
+  };
+
+  public settings = {
+    get: async <T extends Record<string, unknown> = Record<string, unknown>>(): Promise<T> =>
+      this.rpc<T, Record<string, never>>('settings:get', {})
   };
 
   public identity = {
@@ -322,23 +385,35 @@ export class ClassroomIOClient {
     get: async <T = unknown>(
       key: string,
       namespace = 'default',
-      scope: 'organization' | 'user' | 'resource' = 'organization'
+      scope: 'organization' | 'user' | 'resource' = 'organization',
+      options: { resourceType?: string; resourceId?: string } = {}
     ): Promise<T | null> => {
-      return this.rpc<T | null, BridgeStorageGetPayload>('ui:storage:get', { key, namespace, scope });
+      return this.rpc<T | null, BridgeStorageGetPayload>('ui:storage:get', {
+        key,
+        namespace,
+        scope,
+        ...options
+      });
     },
     getRecord: async <T = unknown>(
       key: string,
       namespace = 'default',
-      scope: 'organization' | 'user' | 'resource' = 'organization'
+      scope: 'organization' | 'user' | 'resource' = 'organization',
+      options: { resourceType?: string; resourceId?: string } = {}
     ): Promise<{ value: T; version: number; schemaVersion: number; updatedAt: string } | null> => {
-      return this.rpc('ui:storage:getRecord', { key, namespace, scope });
+      return this.rpc('ui:storage:getRecord', { key, namespace, scope, ...options });
     },
     set: async <T = unknown>(
       key: string,
       value: T,
       namespace = 'default',
       scope: 'organization' | 'user' | 'resource' = 'organization',
-      options: { schemaVersion?: number; expectedVersion?: number } = {}
+      options: {
+        schemaVersion?: number;
+        expectedVersion?: number;
+        resourceType?: string;
+        resourceId?: string;
+      } = {}
     ): Promise<{ version: number; schemaVersion: number }> => {
       return this.rpc<{ version: number; schemaVersion: number }, BridgeStorageSetPayload>('ui:storage:set', {
         key,
@@ -346,27 +421,56 @@ export class ClassroomIOClient {
         namespace,
         scope,
         schemaVersion: options.schemaVersion ?? 1,
-        expectedVersion: options.expectedVersion
+        expectedVersion: options.expectedVersion,
+        resourceType: options.resourceType,
+        resourceId: options.resourceId
       });
     },
     delete: async (
       key: string,
       namespace = 'default',
-      scope: 'organization' | 'user' | 'resource' = 'organization'
+      scope: 'organization' | 'user' | 'resource' = 'organization',
+      options: { resourceType?: string; resourceId?: string } = {}
     ): Promise<boolean> => {
-      return this.rpc<boolean, BridgeStorageDeletePayload>('ui:storage:delete', { key, namespace, scope });
+      return this.rpc<boolean, BridgeStorageDeletePayload>('ui:storage:delete', {
+        key,
+        namespace,
+        scope,
+        ...options
+      });
     },
     list: async <T = unknown>(
       namespace = 'default',
       scope: 'organization' | 'user' | 'resource' = 'organization',
-      options: { cursor?: string; limit?: number; allUsers?: boolean; key?: string } = {}
+      options: {
+        cursor?: string;
+        limit?: number;
+        allUsers?: boolean;
+        key?: string;
+        resourceType?: string;
+        resourceId?: string;
+      } = {}
     ): Promise<{
-      items: Array<{ key: string; value: T; version: number; schemaVersion: number; updatedAt: string }>;
+      items: Array<{
+        key: string;
+        scopeId?: string;
+        value: T;
+        version: number;
+        schemaVersion: number;
+        updatedAt: string;
+      }>;
       nextCursor: string | null;
     }> => {
       return this.rpc<
         {
-          items: Array<{ key: string; value: T; version: number; schemaVersion: number; updatedAt: string }>;
+          items: Array<{
+            key: string;
+            scopeId?: string;
+            value: T;
+            version: number;
+            schemaVersion: number;
+            updatedAt: string;
+          }>;
           nextCursor: string | null;
         },
         BridgeStorageListPayload
@@ -475,6 +579,9 @@ export class ClassroomIOClient {
 
   public destroy() {
     this.isDestroyed = true;
+    this.stopReadySignaling();
+    this.removeHandshakeListener?.();
+    this.removeHandshakeListener = null;
     for (const pending of this.pendingRequests.values()) {
       clearTimeout(pending.timer);
       pending.reject(new PluginBridgeError('INTERNAL_ERROR', 'Bridge client destroyed'));

@@ -21,6 +21,7 @@ import {
   BRIDGE_MAX_RESPONSE_BYTES,
   DEFAULT_LIGHT_THEME_V1,
   BRIDGE_PROTOCOL_VERSION,
+  isBridgeReadyMessage,
   isBridgeRpcRequest,
   isValidBridgeRpcPayload
 } from '../bridge/protocol';
@@ -41,6 +42,7 @@ export interface PluginBridgeHostHandlers {
   onStorageSet?: (payload: BridgeStorageSetPayload) => Promise<unknown>;
   onStorageDelete?: (payload: BridgeStorageDeletePayload) => Promise<boolean | void>;
   onStorageList?: (payload: BridgeStorageListPayload) => Promise<unknown>;
+  onSettingsGet?: () => Promise<Record<string, unknown>>;
   onLandingTemplatePreview?: (payload: BridgeTemplateSelectionPayload) => Promise<unknown>;
   onLandingTemplateSelect?: (payload: BridgeTemplateSelectionPayload) => Promise<unknown>;
   onCertificateTemplateApply?: (payload: BridgeCertificateTemplateApplyPayload) => Promise<unknown>;
@@ -67,8 +69,11 @@ export class PluginBridgeHost {
   private port: MessagePort | null = null;
   private channel: MessageChannel | null = null;
   private isDestroyed = false;
+  private isHandshakeAcknowledged = false;
+  private lastHandshakeAt = 0;
   private nonce: string;
   private options: PluginBridgeHostOptions;
+  private handleWindowMessage: ((event: MessageEvent) => void) | null = null;
 
   constructor(options: PluginBridgeHostOptions) {
     this.options = {
@@ -76,6 +81,22 @@ export class PluginBridgeHost {
       context: serializePluginContext(options.context)
     };
     this.nonce = crypto.randomUUID();
+
+    if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+      this.handleWindowMessage = (event: MessageEvent) => {
+        if (this.isDestroyed) return;
+
+        const frameWindow = this.options.iframe?.contentWindow;
+        if (!frameWindow || event.source !== frameWindow) return;
+
+        if (!isBridgeReadyMessage(event.data)) return;
+
+        if (Date.now() - this.lastHandshakeAt < 50) return;
+
+        this.startHandshake(true);
+      };
+      window.addEventListener('message', this.handleWindowMessage);
+    }
   }
 
   public getHandshakeNonce(): string {
@@ -96,9 +117,20 @@ export class PluginBridgeHost {
     });
   }
 
-  public startHandshake() {
+  public startHandshake(force = false) {
     if (this.isDestroyed) return;
 
+    if (!force && (this.isHandshakeAcknowledged || (this.channel && Date.now() - this.lastHandshakeAt < 250))) {
+      return;
+    }
+
+    if (this.port) {
+      this.port.close();
+      this.port = null;
+    }
+
+    this.isHandshakeAcknowledged = false;
+    this.lastHandshakeAt = Date.now();
     this.channel = new MessageChannel();
     this.port = this.channel.port1;
     this.port.onmessage = this.handlePortMessage.bind(this);
@@ -124,6 +156,7 @@ export class PluginBridgeHost {
     const data = event.data;
 
     if (data?.type === 'CIO_BRIDGE_HANDSHAKE_ACK' && data.nonce === this.nonce) {
+      this.isHandshakeAcknowledged = true;
       this.port.postMessage({
         type: 'CIO_BRIDGE_CONTEXT_INIT',
         context: this.options.context,
@@ -133,7 +166,19 @@ export class PluginBridgeHost {
     }
 
     if (isBridgeRpcRequest(data)) {
-      if (JSON.stringify(data).length > BRIDGE_MAX_REQUEST_BYTES) return;
+      if (JSON.stringify(data).length > BRIDGE_MAX_REQUEST_BYTES) {
+        const errorResponse: BridgeRpcResponse = {
+          type: 'CIO_RPC_RESPONSE',
+          id: data.id,
+          success: false,
+          error: {
+            code: 'PAYLOAD_TOO_LARGE',
+            message: 'RPC request exceeds the bridge size limit'
+          }
+        };
+        this.port.postMessage(errorResponse);
+        return;
+      }
       await this.dispatchRpc(data);
     }
   }
@@ -356,6 +401,16 @@ export class PluginBridgeHost {
           resultData = this.options.context.capabilities ?? [];
           break;
         }
+        case 'settings:get': {
+          if (this.options.handlers.onSettingsGet) {
+            resultData = await this.options.handlers.onSettingsGet();
+          } else if (this.options.handlers.onDataRequest) {
+            resultData = await this.options.handlers.onDataRequest('settings:get', {});
+          } else {
+            throw { code: 'NOT_SUPPORTED', message: 'Plugin settings are unavailable in this surface' };
+          }
+          break;
+        }
         case 'identity:getCurrent':
         case 'organization:getProfile':
         case 'courses:list':
@@ -428,6 +483,10 @@ export class PluginBridgeHost {
 
   public destroy() {
     this.isDestroyed = true;
+    if (this.handleWindowMessage && typeof window !== 'undefined' && typeof window.removeEventListener === 'function') {
+      window.removeEventListener('message', this.handleWindowMessage);
+      this.handleWindowMessage = null;
+    }
     if (this.port) {
       this.port.close();
       this.port = null;

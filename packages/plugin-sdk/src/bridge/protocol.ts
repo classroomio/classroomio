@@ -40,6 +40,11 @@ export interface PluginContext {
   };
 }
 
+export interface BridgeReadyMessage {
+  type: 'CIO_BRIDGE_READY';
+  protocolVersion: typeof BRIDGE_PROTOCOL_VERSION;
+}
+
 export interface BridgeHandshakeInit {
   type: 'CIO_BRIDGE_HANDSHAKE_INIT';
   protocolVersion: typeof BRIDGE_PROTOCOL_VERSION;
@@ -63,6 +68,8 @@ export type BridgeErrorCode =
   | 'INTERNAL_ERROR'
   | 'NOT_FOUND'
   | 'NOT_SUPPORTED'
+  | 'PAYLOAD_TOO_LARGE'
+  | 'QUOTA_EXCEEDED'
   | 'RESPONSE_TOO_LARGE';
 
 export interface BridgeErrorPayload {
@@ -186,6 +193,15 @@ export interface BridgeQuestionResizePayload {
   height: number;
 }
 
+export function isBridgeReadyMessage(message: unknown): message is BridgeReadyMessage {
+  return (
+    typeof message === 'object' &&
+    message !== null &&
+    (message as BridgeReadyMessage).type === 'CIO_BRIDGE_READY' &&
+    (message as BridgeReadyMessage).protocolVersion === BRIDGE_PROTOCOL_VERSION
+  );
+}
+
 export function isBridgeHandshakeInit(message: unknown): message is BridgeHandshakeInit {
   return (
     typeof message === 'object' &&
@@ -230,6 +246,13 @@ function isStorageScope(value: unknown): boolean {
   return value === undefined || value === 'organization' || value === 'user' || value === 'resource';
 }
 
+function hasValidResourceTarget(payload: Record<string, unknown>): boolean {
+  return (
+    (payload.resourceType === undefined || typeof payload.resourceType === 'string') &&
+    (payload.resourceId === undefined || typeof payload.resourceId === 'string')
+  );
+}
+
 export function isValidBridgeRpcPayload(action: string, payload: unknown): boolean {
   if (!isRecord(payload)) return false;
 
@@ -262,12 +285,13 @@ export function isValidBridgeRpcPayload(action: string, payload: unknown): boole
     case 'ui:storage:get':
     case 'ui:storage:getRecord':
     case 'ui:storage:delete':
-      return typeof payload.key === 'string' && isStorageScope(payload.scope);
+      return typeof payload.key === 'string' && isStorageScope(payload.scope) && hasValidResourceTarget(payload);
     case 'ui:storage:set':
       return (
         typeof payload.key === 'string' &&
         'value' in payload &&
         isStorageScope(payload.scope) &&
+        hasValidResourceTarget(payload) &&
         (payload.schemaVersion === undefined || Number.isInteger(payload.schemaVersion)) &&
         (payload.expectedVersion === undefined || Number.isInteger(payload.expectedVersion))
       );
@@ -275,10 +299,14 @@ export function isValidBridgeRpcPayload(action: string, payload: unknown): boole
       return (
         (payload.namespace === undefined || typeof payload.namespace === 'string') &&
         isStorageScope(payload.scope) &&
+        hasValidResourceTarget(payload) &&
         (payload.cursor === undefined || typeof payload.cursor === 'string') &&
-        (payload.limit === undefined || Number.isInteger(payload.limit))
+        (payload.limit === undefined || Number.isInteger(payload.limit)) &&
+        (payload.allUsers === undefined || typeof payload.allUsers === 'boolean') &&
+        (payload.key === undefined || typeof payload.key === 'string')
       );
     case 'capabilities:list':
+    case 'settings:get':
     case 'identity:getCurrent':
     case 'organization:getProfile':
     case 'certificateTemplates:list':

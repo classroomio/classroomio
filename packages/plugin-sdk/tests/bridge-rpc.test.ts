@@ -1,12 +1,32 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ClassroomIOClient } from '../src/client/client';
 import {
+  BRIDGE_MAX_REQUEST_BYTES,
   DEFAULT_DARK_THEME_V1,
   DEFAULT_LIGHT_THEME_V1,
   isValidBridgeRpcPayload,
   type PluginContext
 } from '../src/bridge/protocol';
 import { PluginBridgeHost } from '../src/host/bridge-host';
+
+function createMockWindow() {
+  const listeners = new Set<(event: MessageEvent) => void>();
+  return {
+    parent: null as unknown as Window,
+    addEventListener(type: string, listener: (event: MessageEvent) => void) {
+      if (type === 'message') listeners.add(listener);
+    },
+    removeEventListener(type: string, listener: (event: MessageEvent) => void) {
+      if (type === 'message') listeners.delete(listener);
+    },
+    dispatchMessage(data: unknown, source: unknown, ports: MessagePort[] = []) {
+      const event = { data, source, ports } as unknown as MessageEvent;
+      for (const listener of [...listeners]) {
+        listener(event);
+      }
+    }
+  };
+}
 
 describe('MessageChannel UI host bridge', () => {
   const mockContext: PluginContext = {
@@ -380,5 +400,196 @@ describe('MessageChannel UI host bridge', () => {
 
     client.destroy();
     host.destroy();
+  });
+
+  describe('ready handshake, settings, storage resource targeting, and payload limits', () => {
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    it('completes CIO_BRIDGE_READY handshake when client boots before and after iframe.onload', async () => {
+      const hostWin = createMockWindow();
+      const childWin = createMockWindow() as ReturnType<typeof createMockWindow> & {
+        postMessage: (data: unknown, targetOrigin: string, transfer?: MessagePort[]) => void;
+      };
+
+      vi.stubGlobal('window', hostWin);
+
+      (hostWin as unknown as { postMessage: unknown }).postMessage = (data: unknown) => {
+        hostWin.dispatchMessage(data, childWin as unknown as Window);
+      };
+      childWin.parent = hostWin as unknown as Window;
+      childWin.postMessage = (data: unknown, _origin: string, transfer: MessagePort[] = []) => {
+        childWin.dispatchMessage(data, hostWin as unknown as Window, transfer);
+      };
+
+      const host = new PluginBridgeHost({
+        iframe: { contentWindow: childWin as unknown as Window } as HTMLIFrameElement,
+        targetOrigin: '*',
+        context: mockContext,
+        handlers: {}
+      });
+
+      const clientBeforeLoad = new ClassroomIOClient({ targetWindow: childWin as unknown as Window });
+      await expect(clientBeforeLoad.context.get()).resolves.toEqual(mockContext);
+
+      // Simulate iframe.onload firing right after early ready handshake completed; existing channel stays intact.
+      host.startHandshake();
+      await expect(clientBeforeLoad.capabilities.list()).resolves.toEqual([]);
+
+      clientBeforeLoad.destroy();
+      host.destroy();
+
+      // Late client initialization after onload still receives handshake via CIO_BRIDGE_READY retry.
+      const host2 = new PluginBridgeHost({
+        iframe: { contentWindow: childWin as unknown as Window } as HTMLIFrameElement,
+        targetOrigin: '*',
+        context: mockContext,
+        handlers: {}
+      });
+      host2.startHandshake();
+
+      const lateClient = new ClassroomIOClient({ targetWindow: childWin as unknown as Window });
+      await expect(lateClient.context.get()).resolves.toEqual(mockContext);
+
+      lateClient.destroy();
+      host2.destroy();
+    });
+
+    it('exposes client.settings.get() and forwards resourceType/resourceId and scopeId on storage calls', async () => {
+      const channel = new MessageChannel();
+      const seenPayloads: Array<{ op: string; payload: unknown }> = [];
+
+      const host = new PluginBridgeHost({
+        iframe: {} as HTMLIFrameElement,
+        targetOrigin: 'https://plugin.example.com',
+        context: mockContext,
+        handlers: {
+          onSettingsGet: async () => ({ bannerColor: 'blue', maxItems: 5 }),
+          onStorageGet: async (payload) => {
+            seenPayloads.push({ op: 'get', payload });
+            return { ok: true };
+          },
+          onStorageSet: async (payload) => {
+            seenPayloads.push({ op: 'set', payload });
+            return { version: 2, schemaVersion: 1 };
+          },
+          onStorageList: async (payload) => {
+            seenPayloads.push({ op: 'list', payload });
+            return {
+              items: [
+                {
+                  key: 'ack',
+                  scopeId: 'user-1',
+                  value: { completed: true },
+                  version: 1,
+                  schemaVersion: 1,
+                  updatedAt: '2026-01-01T00:00:00.000Z'
+                }
+              ],
+              nextCursor: null
+            };
+          }
+        }
+      });
+      const client = new ClassroomIOClient();
+      host.attachPort(channel.port1);
+      client.attachPort(channel.port2, mockContext);
+
+      await expect(client.settings.get()).resolves.toEqual({ bannerColor: 'blue', maxItems: 5 });
+
+      await expect(
+        client.storage.get('note', 'notes', 'resource', { resourceType: 'course', resourceId: 'course-9' })
+      ).resolves.toEqual({ ok: true });
+      await client.storage.set('note', { text: 'hi' }, 'notes', 'resource', {
+        expectedVersion: 1,
+        resourceType: 'course',
+        resourceId: 'course-9'
+      });
+      const listResult = await client.storage.list('notes', 'user', {
+        allUsers: true,
+        resourceType: 'lesson',
+        resourceId: 'lesson-1'
+      });
+
+      expect(listResult.items[0].scopeId).toBe('user-1');
+      expect(seenPayloads).toEqual([
+        {
+          op: 'get',
+          payload: {
+            key: 'note',
+            namespace: 'notes',
+            scope: 'resource',
+            resourceType: 'course',
+            resourceId: 'course-9'
+          }
+        },
+        {
+          op: 'set',
+          payload: {
+            key: 'note',
+            value: { text: 'hi' },
+            namespace: 'notes',
+            scope: 'resource',
+            schemaVersion: 1,
+            expectedVersion: 1,
+            resourceType: 'course',
+            resourceId: 'course-9'
+          }
+        },
+        {
+          op: 'list',
+          payload: {
+            namespace: 'notes',
+            scope: 'user',
+            allUsers: true,
+            resourceType: 'lesson',
+            resourceId: 'lesson-1'
+          }
+        }
+      ]);
+
+      client.destroy();
+      host.destroy();
+    });
+
+    it('returns structured PAYLOAD_TOO_LARGE error from host instead of dropping oversized RPC requests', async () => {
+      const channel = new MessageChannel();
+      const host = new PluginBridgeHost({
+        iframe: {} as HTMLIFrameElement,
+        targetOrigin: 'https://plugin.example.com',
+        context: mockContext,
+        handlers: {}
+      });
+      host.attachPort(channel.port1);
+
+      const responsePromise = new Promise<MessageEvent['data']>((resolve) => {
+        channel.port2.onmessage = (event) => {
+          if (event.data?.type === 'CIO_RPC_RESPONSE') resolve(event.data);
+        };
+      });
+
+      channel.port2.postMessage({
+        type: 'CIO_RPC_REQUEST',
+        id: 'req-oversized',
+        action: 'ui:storage:set',
+        payload: {
+          key: 'big',
+          value: 'x'.repeat(BRIDGE_MAX_REQUEST_BYTES + 100)
+        }
+      });
+
+      await expect(responsePromise).resolves.toMatchObject({
+        type: 'CIO_RPC_RESPONSE',
+        id: 'req-oversized',
+        success: false,
+        error: {
+          code: 'PAYLOAD_TOO_LARGE'
+        }
+      });
+
+      channel.port2.close();
+      host.destroy();
+    });
   });
 });
