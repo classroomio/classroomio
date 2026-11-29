@@ -208,6 +208,7 @@ export const OPERATION_SUMMARIES: Record<string, string> = {
   'PUT /public-api/v1/courses/{courseId}/lessons/{lessonId}/blocks/{blockId}/locale/{locale}':
     'Save a lesson block translation',
   'POST /public-api/v1/courses/{courseId}/lessons/{lessonId}/blocks/{blockId}/duplicate': 'Duplicate a lesson block',
+  'GET /public-api/v1/courses/{courseId}/lessons/{lessonId}/blocks/{blockId}/html': 'Get an HTML block page',
   'GET /public-api/v1/courses/{courseId}/lessons/{lessonId}/translations': 'List lesson translations',
   'PUT /public-api/v1/courses/{courseId}/lessons/{lessonId}/translations/{locale}': 'Save a lesson translation',
   'GET /public-api/v1/courses/{courseId}/lessons/{lessonId}/history': 'List lesson version history',
@@ -365,7 +366,7 @@ const OPERATION_TAGS = [
   {
     name: 'Lesson Blocks',
     description:
-      'Read and edit the content blocks of a lesson: add, reorder, reuse, copy and remove notes, videos, slides and images.'
+      'Read and edit the content blocks of a lesson, of every block type: add, reorder, reuse, copy and remove them.'
   },
   {
     name: 'Lesson Translations',

@@ -25,9 +25,17 @@ describe('ZPublicApiCreateAsset', () => {
   });
 
   it('rejects a kind that has no upload path yet', () => {
-    for (const kind of ['image', 'document', 'audio']) {
+    for (const kind of ['image', 'audio']) {
       expect(ZPublicApiCreateAsset.safeParse({ ...valid, kind }).success, kind).toBe(false);
     }
+  });
+
+  it('accepts a document only with a document content type', () => {
+    const document = { kind: 'document', fileName: 'syllabus.pdf', mimeType: 'application/pdf', byteSize: 1024 };
+
+    expect(ZPublicApiCreateAsset.safeParse(document).success).toBe(true);
+    expect(ZPublicApiCreateAsset.safeParse({ ...document, mimeType: 'video/mp4' }).success).toBe(false);
+    expect(ZPublicApiCreateAsset.safeParse({ ...document, mimeType: 'text/html' }).success).toBe(false);
   });
 
   it.each([

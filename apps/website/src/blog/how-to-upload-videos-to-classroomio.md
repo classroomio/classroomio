@@ -83,7 +83,7 @@ curl -X POST https://api.classroomio.com/public-api/v1/assets \
   }'
 ```
 
-- `kind` is always `video` for now.
+- `kind` is `video` for a video upload. (`document` also exists, for document blocks.)
 - `mimeType` can be `video/mp4`, `video/quicktime`, `video/x-msvideo` or `video/x-matroska`.
 - `byteSize` is the exact size of your file in bytes. Files over the limit (1 GB by default) are rejected with a `413` error.
 

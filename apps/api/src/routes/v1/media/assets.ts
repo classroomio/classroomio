@@ -13,7 +13,7 @@ const AssetUploadResponse = itemResponse(ZPublicApiAssetUploadResponse);
 export const v1AssetsRouter = new Hono().post(
   '/',
   describeRoute({
-    description: `Reserve an asset and get a URL to upload its bytes to; ${MEDIA_WRITE_RULE}.`,
+    description: `Reserve a video or document asset and get a URL to upload its bytes to; ${MEDIA_WRITE_RULE}.`,
     tags: ['Public API Assets'],
     responses: {
       201: jsonResponse(

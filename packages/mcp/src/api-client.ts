@@ -676,6 +676,12 @@ export class ClassroomIoApiClient {
     });
   }
 
+  async getLessonHtmlPage(courseId: string, lessonId: string, blockId: string) {
+    return this.request(`/public-api/v1/courses/${courseId}/lessons/${lessonId}/blocks/${blockId}/html`, {
+      method: 'GET'
+    });
+  }
+
   async setLessonBlockLocale(
     courseId: string,
     lessonId: string,

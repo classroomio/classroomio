@@ -172,6 +172,27 @@ export async function headVideoObject(key: string): Promise<{ exists: boolean; b
   }
 }
 
+/**
+ * Whether a document upload landed, with its size, so a document asset is only used once its file exists.
+ */
+export async function headDocumentObject(key: string): Promise<{ exists: boolean; byteSize: number }> {
+  const config = getStorageConfig();
+  const client = getS3Client();
+
+  try {
+    const head = await client.send(new HeadObjectCommand({ Bucket: config.bucketDocuments, Key: key }));
+
+    return { exists: true, byteSize: head.ContentLength ?? 0 };
+  } catch (error) {
+    if (isObjectNotFoundError(error)) {
+      return { exists: false, byteSize: 0 };
+    }
+
+    console.error('headDocumentObject error:', error);
+    throw error;
+  }
+}
+
 export async function generateUploadPresignedUrl(
   fileKey: string,
   bucketName: string,
