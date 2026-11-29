@@ -901,7 +901,7 @@ When moving from `apps/dashboard/src/lib/components/` to `apps/dashboard/src/lib
 
 ## Cursor Cloud specific instructions
 
-The full setup/run flow lives in `README.md` and `DEV_SETUP_NOTES.md`. The notes below cover only the non-obvious, cloud-VM-specific caveats. The update script already runs `pnpm install` on startup.
+The full setup/run flow lives in `apps/docs/content/docs/contributing/devs.mdx` (the Developers Guide). The notes below cover only the non-obvious, cloud-VM-specific caveats. The update script already runs `pnpm install` on startup.
 
 ### Node version (important)
 The sandbox injects `/exec-daemon/node` (Node 22) at the front of `PATH`, so a bare `node`/`pnpm` runs under Node 22 even though the repo requires Node `^24.22.1` (`.nvmrc`). Node 24.22.1 is installed via nvm and set as the nvm default. Before running any `pnpm`/dev command, prepend the repo Node to `PATH`:
