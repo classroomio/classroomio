@@ -17,6 +17,7 @@ import {
 
 import { Hono } from '@api/utils/hono';
 import { handlePublicApiError } from '@api/utils/errors';
+import { getEventSource } from '@api/utils/event-source';
 import { describeRoute, validator } from 'hono-openapi';
 import { COHORT_TEAM_RULE, cohortForbiddenResponses } from './docs';
 import { errorResponses, itemResponse, jsonResponse, nullableItemResponse } from '@api/utils/openapi/responses';
@@ -31,12 +32,14 @@ export const v1CohortInvitesRouter = new Hono()
       tags: ['Cohort Invites'],
       responses: {
         201: jsonResponse(
-          'Invites processed; see data.rows for the per-email outcome',
+          'Invites processed; see data.rows. Rows that cannot get a seat come back as over_seat_limit',
           itemResponse(ZPublicApiInviteStudentsToCohortResponse)
         ),
         400: errorResponses.badRequest,
         401: errorResponses.unauthorized,
-        403: cohortForbiddenResponses.team,
+        403: {
+          description: `${cohortForbiddenResponses.team.description}, or the seats fill up mid-request (UPGRADE_REQUIRED)`
+        },
         404: { description: 'Cohort not found' }
       }
     }),
@@ -48,7 +51,7 @@ export const v1CohortInvitesRouter = new Hono()
         const actorId = c.get('actorId');
         const params = c.req.valid('param');
         const payload = c.req.valid('json');
-        const result = await invitePublicApiCohortStudentsService(orgId, actorId, params, payload);
+        const result = await invitePublicApiCohortStudentsService(orgId, actorId, params, payload, getEventSource(c));
 
         return c.json({ success: true, data: result }, 201);
       } catch (error) {
@@ -77,7 +80,7 @@ export const v1CohortInvitesRouter = new Hono()
         const actorId = c.get('actorId');
         const params = c.req.valid('param');
         const payload = c.req.valid('json');
-        const result = await assignPublicApiCohortStudentsService(orgId, actorId, params, payload);
+        const result = await assignPublicApiCohortStudentsService(orgId, actorId, params, payload, getEventSource(c));
 
         return c.json({ success: true, data: result }, 200);
       } catch (error) {

@@ -1,3 +1,4 @@
+import { ORG_ANALYTICS_TOOLS } from '../constants/analytics-pages';
 import { PLAN } from './constants';
 
 export const AUTOMATION_TYPE = {
@@ -14,16 +15,20 @@ export const AUTOMATION_USAGE_CATEGORY = {
 
 export const MCP_TOOL_CREDIT_COST = {
   list_org_courses: 0,
+  list_related_courses: 0,
+  create_course: 1,
+  publish_course: 1,
+  unpublish_course: 1,
+  set_course_private: 1,
   get_course_structure: 0,
-  get_course_draft: 0,
+  get_course_settings: 0,
+  update_course_settings: 1,
   list_course_exercises: 0,
   get_course_exercise: 0,
-  create_course_draft: 1,
-  create_course_draft_from_course: 1,
   reorder_course_content: 1,
+  clone_course: 1,
+  set_featured_courses: 1,
   update_course_landing_page: 1,
-  update_course_draft: 1,
-  tag_course_draft: 1,
   tag_courses: 1,
   create_course_exercise: 1,
   update_course_exercise: 1,
@@ -39,8 +44,10 @@ export const MCP_TOOL_CREDIT_COST = {
   get_course_exercise_notify_status: 0,
   list_exercise_templates: 0,
   get_exercise_template: 0,
-  publish_course_draft: 5,
-  publish_course_draft_to_existing_course: 5,
+  list_course_templates: 0,
+  get_course_template: 0,
+  create_course_from_template: 1,
+  save_course_as_template: 1,
   list_org_cohorts: 0,
   get_cohort: 0,
   list_cohort_members: 0,
@@ -82,6 +89,7 @@ export const MCP_TOOL_CREDIT_COST = {
   get_course_member_analytics: 0,
   list_course_invites: 0,
   add_course_member: 1,
+  enroll_course_student: 1,
   update_course_member: 1,
   delete_course_member: 1,
   reset_course_member_progress: 1,
@@ -106,7 +114,17 @@ export const MCP_TOOL_CREDIT_COST = {
   create_course_lesson_comment: 1,
   update_course_lesson_comment: 1,
   delete_course_lesson_comment: 1,
-  set_course_content_unlocked: 1,
+  list_lesson_blocks: 0,
+  add_lesson_block: 1,
+  create_image_upload: 1,
+  attach_lesson_block: 1,
+  update_lesson_block: 1,
+  set_lesson_block_content: 1,
+  update_lesson_block_placement: 1,
+  move_lesson_block: 1,
+  remove_lesson_block: 1,
+  duplicate_lesson_block: 1,
+  set_course_content_released: 1,
   delete_course_content: 1,
   list_course_submissions: 0,
   get_course_submission: 0,
@@ -114,20 +132,55 @@ export const MCP_TOOL_CREDIT_COST = {
   update_course_submission: 1,
   delete_course_submission: 1,
   get_course_marks: 0,
-  get_org_analytics: 0,
-  list_compliance_learners: 0,
-  get_learner_analytics: 0,
+  [ORG_ANALYTICS_TOOLS.snapshot]: 0,
+  [ORG_ANALYTICS_TOOLS.students]: 0,
+  [ORG_ANALYTICS_TOOLS.catalog]: 0,
+  [ORG_ANALYTICS_TOOLS.query]: 0,
   get_course_analytics: 0,
   list_course_analytics_students: 0,
+  get_cohort_analytics: 0,
+  list_cohort_analytics_students: 0,
+  get_marketing_analytics: 0,
+  get_course_marketing_analytics: 0,
+  get_compliance_analytics: 0,
+  list_compliance_students: 0,
+  get_org_overview: 0,
+  get_student_analytics: 0,
+  remind_overdue_cohort_goals: 1,
   list_audience_members: 0,
   get_audience_member: 0,
   add_audience_member: 1,
   assign_audience_courses: 1,
   update_audience_member: 1,
   remove_audience_member: 1,
+  set_audience_status: 1,
   list_team_members: 0,
   get_team_member: 0,
-  update_team_member: 1
+  update_team_member: 1,
+  invite_team_members: 1,
+  remove_team_member: 1,
+  get_team_invite_link: 0,
+  set_team_invite_link: 1,
+  list_email_templates: 0,
+  get_email_template: 0,
+  update_email_template: 1,
+  reset_email_template: 1,
+  send_test_email_template: 1,
+  get_organization: 0,
+  update_organization: 1,
+  list_tags: 0,
+  create_tag: 1,
+  update_tag: 1,
+  create_tag_group: 1,
+  update_tag_group: 1,
+  set_course_tags: 1,
+  get_domain: 0,
+  update_domain: 1,
+  connect_custom_domain: 1,
+  refresh_custom_domain: 1,
+  remove_custom_domain: 1,
+  get_organization_customization: 0,
+  update_organization_customization: 1
 } as const;
 
 export type TMcpToolName = keyof typeof MCP_TOOL_CREDIT_COST;
@@ -200,8 +253,9 @@ export const MCP_AUTOMATION_LIMITS_BY_PLAN: Record<string, McpAutomationLimits> 
 export function getMcpAutomationCategory(toolName: TMcpToolName): TAutomationUsageCategory {
   if (
     toolName === 'get_course_structure' ||
-    toolName === 'get_course_draft' ||
+    toolName === 'get_course_settings' ||
     toolName === 'list_org_courses' ||
+    toolName === 'list_related_courses' ||
     toolName === 'list_course_exercises' ||
     toolName === 'get_course_exercise' ||
     toolName === 'list_org_cohorts' ||
@@ -229,27 +283,42 @@ export function getMcpAutomationCategory(toolName: TMcpToolName): TAutomationUsa
     toolName === 'list_course_lesson_translations' ||
     toolName === 'list_course_lesson_history' ||
     toolName === 'list_course_lesson_comments' ||
+    toolName === 'list_lesson_blocks' ||
     toolName === 'get_course_exercise_notify_status' ||
     toolName === 'list_exercise_templates' ||
     toolName === 'get_exercise_template' ||
+    toolName === 'list_course_templates' ||
+    toolName === 'get_course_template' ||
     toolName === 'list_course_submissions' ||
     toolName === 'get_course_submission' ||
     toolName === 'get_course_marks' ||
-    toolName === 'get_org_analytics' ||
-    toolName === 'list_compliance_learners' ||
-    toolName === 'get_learner_analytics' ||
+    toolName === ORG_ANALYTICS_TOOLS.snapshot ||
+    toolName === ORG_ANALYTICS_TOOLS.students ||
+    toolName === ORG_ANALYTICS_TOOLS.catalog ||
+    toolName === ORG_ANALYTICS_TOOLS.query ||
     toolName === 'get_course_analytics' ||
     toolName === 'list_course_analytics_students' ||
+    toolName === 'get_cohort_analytics' ||
+    toolName === 'list_cohort_analytics_students' ||
+    toolName === 'get_marketing_analytics' ||
+    toolName === 'get_course_marketing_analytics' ||
+    toolName === 'get_compliance_analytics' ||
+    toolName === 'list_compliance_students' ||
+    toolName === 'get_org_overview' ||
+    toolName === 'get_student_analytics' ||
     toolName === 'list_audience_members' ||
     toolName === 'get_audience_member' ||
     toolName === 'list_team_members' ||
-    toolName === 'get_team_member'
+    toolName === 'get_team_member' ||
+    toolName === 'get_team_invite_link' ||
+    toolName === 'list_email_templates' ||
+    toolName === 'get_email_template' ||
+    toolName === 'get_organization' ||
+    toolName === 'list_tags' ||
+    toolName === 'get_domain' ||
+    toolName === 'get_organization_customization'
   ) {
     return AUTOMATION_USAGE_CATEGORY.READ;
-  }
-
-  if (toolName === 'publish_course_draft' || toolName === 'publish_course_draft_to_existing_course') {
-    return AUTOMATION_USAGE_CATEGORY.PUBLISH;
   }
 
   return AUTOMATION_USAGE_CATEGORY.WRITE;

@@ -17,12 +17,13 @@ Let users sign in with Google.
 
 ## OpenAI (transcription & AI course generation)
 
-Powers video transcription and AI course generation. These jobs run on the **jobs** worker, so set the
-key wherever the worker reads its environment.
+Powers uploaded-video transcription and AI course generation. Set the key on both the **API** and **jobs**
+services; the API queues transcription and the jobs worker runs it. Redeploy both services after
+setting the key.
 
 | Variable | Description |
 |----------|-------------|
-| `OPENAI_API_KEY` | OpenAI API key — transcription + AI course generation |
+| `OPENAI_API_KEY` | OpenAI API key — uploaded-video transcription + AI course generation |
 
 :::tip[Disable AI features]
 To hide all AI-related UI across the dashboard, see [AI features](/self-hosted/configuration/ai).
@@ -35,6 +36,19 @@ Enables the in-app Unsplash image search.
 | Variable | Description |
 |----------|-------------|
 | `UNSPLASH_API_KEY` | Unsplash API access key |
+
+## Zapier and trusted OAuth clients
+
+ClassroomIO's Zapier app connects to ClassroomIO Cloud only, and a self-hosted dashboard says so on the Zapier tab. On a self-hosted install, use [Webhooks](/developers/webhooks) with Zapier's Webhooks by Zapier trigger, and an [API key](/api/authentication) for actions.
+
+These variables configure first-party OAuth clients, the role the Zapier client plays on ClassroomIO Cloud. Leave them unset unless you register your own first-party client with
+`pnpm --filter @cio/db oauth:register-client` (it prints the client ID and secret once).
+
+| Variable | Description |
+|----------|-------------|
+| `ZAPIER_OAUTH_CLIENT_ID` | Client ID of the registered Zapier OAuth client — recognizes Zapier grants and restricts their webhook subscription hosts |
+| `ZAPIER_OAUTH_REDIRECT_URIS` | Redirect URIs from the Zapier developer platform, comma-separated — required before running the registration script |
+| `OAUTH_TRUSTED_CLIENT_IDS` | Comma-separated client IDs treated as first-party OAuth clients; they cannot be edited through the client management endpoints |
 
 ## Branding & routing
 

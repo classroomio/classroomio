@@ -10,7 +10,6 @@
   import { Spinner } from '@cio/ui/base/spinner';
   import UnlockIcon from '@lucide/svelte/icons/lock-open';
   import VideoIcon from '@lucide/svelte/icons/video';
-  import { HoverableItem, AttachmentIcon } from '@cio/ui/custom/moving-icons';
   import { Button } from '@cio/ui/base/button';
   import { Chip } from '@cio/ui/custom/chip';
   import { lessonApi, exerciseApi, courseApi, contentApi } from '$features/course/api';
@@ -25,6 +24,10 @@
   import DeleteLessonConfirmation from '$features/course/components/lesson/delete-lesson-confirmation.svelte';
   import ContentRow from './content-row.svelte';
   import ContentActions from './content-actions.svelte';
+  import RequirementToggle from './requirement-toggle.svelte';
+  import { isUpdatingRequirement } from '$features/course/utils/content-requirement-store';
+  import { isContentRequired } from '$features/course/utils/content-requirement-utils';
+  import { applyRequirement } from './content-requirement-actions';
   import { deleteContent, saveContent, toggleLock } from './content-action-helpers';
   import { isSelfPacedLikeCourse } from '$features/course/utils/compliance-utils';
 
@@ -312,6 +315,7 @@
   {#each contentItems as item (item.id)}
     {@const isEditingItem = $contentEditingStore === item.contentId}
     {@const itemLocked = isLockedForStudent(item, isStudentView)}
+    {@const itemRequired = isContentRequired(item)}
     {@const lockLabel = item.isUnlocked
       ? $t('course.navItem.lessons.add_lesson.lock')
       : $t('course.navItem.lessons.add_lesson.unlock')}
@@ -325,7 +329,7 @@
     {@const isLockPending = Boolean(lockPendingItemKeys[getItemLockKey(item)])}
     {@const actionDisabled = Boolean($contentEditingStore && !isEditingItem)}
     <div
-      class="relative m-auto mb-4 flex max-w-xl items-start rounded-md border border-gray-200 px-3 py-2 transition dark:bg-neutral-800 {reorder
+      class="group/card relative m-auto mb-4 flex max-w-xl items-start rounded-md border border-gray-200 px-3 py-2 transition dark:bg-neutral-800 {reorder
         ? 'border-primary-300 bg-primary-50/40 cursor-grab shadow-sm active:cursor-grabbing'
         : ''}"
     >
@@ -340,6 +344,7 @@
           {item}
           bind:title={item.title}
           isLocked={itemLocked}
+          required={itemRequired}
           linkDisabled={reorder}
           href={resolve(itemLocked ? page.url.pathname : getItemPath(item), {})}
           isEditing={isEditingItem}
@@ -349,9 +354,7 @@
           {#snippet meta()}
             {@const hasVideos = (item.videosCount ?? 0) > 0}
             {@const hasDocuments = (item.documentsCount ?? 0) > 0}
-            {@const hasNote = item.hasNoteContent === true}
             {@const hasSlide = item.hasSlideContent === true}
-            {@const hasAnyMaterials = hasVideos || hasDocuments || hasNote || hasSlide}
             <div class="mt-2 flex flex-wrap items-center gap-1.5">
               {#if hasVideos}
                 <span class={metaChipClass}>
@@ -367,29 +370,11 @@
                 </span>
               {/if}
 
-              {#if hasNote}
-                <span class={metaChipClass}>
-                  <FileTextIcon size={12} />
-                  {$t('course.navItem.lessons.materials.tabs.note.title')}
-                </span>
-              {/if}
-
               {#if hasSlide}
                 <span class={metaChipClass}>
                   <FileTextIcon size={12} />
                   {$t('course.navItem.lessons.materials.tabs.slide.title')}
                 </span>
-              {/if}
-
-              {#if !hasAnyMaterials}
-                <HoverableItem>
-                  {#snippet children(isHovered)}
-                    <span class={metaChipClass}>
-                      <AttachmentIcon size={11} {isHovered} />
-                      {$t('course.navItem.lessons.materials.no_content')}
-                    </span>
-                  {/snippet}
-                </HoverableItem>
               {/if}
 
               {#if isLiveCourse && item.lessonAt}
@@ -412,6 +397,7 @@
           {item}
           bind:title={item.title}
           isLocked={itemLocked}
+          required={itemRequired}
           linkDisabled={reorder}
           href={resolve(itemLocked ? page.url.pathname : getItemPath(item), {})}
           isEditing={isEditingItem}
@@ -449,6 +435,11 @@
             {/if}
           </span>
         {:else}
+          <RequirementToggle
+            required={itemRequired}
+            disabled={actionDisabled || isEditingItem || reorder || $isUpdatingRequirement}
+            onToggle={() => applyRequirement(courseId, [item], !itemRequired)}
+          />
           <Button
             size="icon-sm"
             variant="outline"

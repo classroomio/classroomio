@@ -9,12 +9,12 @@ entirely, see [Gitpod Setup](/contributing/gitpod) for a ready-made cloud worksp
 
 ## Prerequisites
 
-- **[Node.js](https://nodejs.org/)** (`^24.22.1`, see `.nvmrc`) — required
+- **[Node.js](https://nodejs.org/)** (>=24.22.1, see `.nvmrc`) — required
 - **[pnpm](https://pnpm.io/installation)** (v10) — required; the package scripts call `pnpm` directly, so npm/yarn are not substitutes
 - **[Docker](https://docs.docker.com/engine/install/)** — required; runs Postgres + Redis, no local install of those needed
 - **ffmpeg / ffprobe** — optional; only for media and thumbnail background jobs
 
-The monorepo's primary apps are `website` (marketing site), `api` (backend: PDF/video processing, email, notifications), `dashboard` (the LMS web app), and `docs`/`help` (this documentation). Shared code lives under `packages/` (`packages/db`, `packages/utils`, `packages/ui`).
+The monorepo's primary apps are `website` (marketing site), `api` (backend: PDF/video processing, email, notifications), `dashboard` (the LMS web app), `zapier` (the Zapier integration app), and `docs`/`help` (this documentation). Shared code lives under `packages/` (`packages/db`, `packages/utils`, `packages/ui`).
 
 On Windows, run the commands in Git Bash.
 
@@ -77,7 +77,7 @@ ln -s ../../apps/api/.env .env
 Optional settings:
 
 - `LICENSE_KEY` in `apps/api/.env` for self-hosted Enterprise-only features (SSO, token-auth, no-tracking).
-- Matching `UPLOAD_MAX_*_MB` values in **both** `apps/api/.env` and `apps/dashboard/.env`. Defaults are 5 MB documents, 2 MB assignment files, 800 MB videos.
+- Matching `UPLOAD_MAX_*_MB` values in **both** `apps/api/.env` and `apps/dashboard/.env`. Defaults are 5 MB documents, 2 MB assignment files, 1 GB videos.
 - SMTP settings (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_SENDER`, `SMTP_PASSWORD`) in `apps/api/.env` for auth emails and `apps/jobs/.env` for all other emails. Email is off by default and the app runs fine without it; a free sandbox such as Mailtrap is enough for local testing.
 
 Environment variables are read when a process starts, so restart the affected dev server after editing any `.env`.
@@ -146,7 +146,7 @@ Default local URLs:
 ### 7. Run other apps (optional)
 
 - **website**: `pnpm website:dev`
-- **docs**: `CHOKIDAR_USEPOLLING=true pnpm dev --filter=@cio/docs`. It needs Node 22.12 or later, and the polling flag prevents an `EMFILE` error on macOS when other dev servers are already running.
+- **docs**: `CHOKIDAR_USEPOLLING=true pnpm dev --filter=@cio/docs`. It needs Node 24 (per `.nvmrc`), and the polling flag prevents an `EMFILE` error on macOS when other dev servers are already running.
 
 The docs' API reference is built from an OpenAPI spec fetched from the deployed production API when the dev server starts (`apps/docs/scripts/fetch-openapi.mjs`), not from your local `api`. To preview unmerged public API changes, generate the spec from your local code:
 

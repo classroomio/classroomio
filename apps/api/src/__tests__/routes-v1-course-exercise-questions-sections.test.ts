@@ -66,7 +66,7 @@ const request = (path: string, init: RequestInit = {}, scopes = ['public_api:*']
 
   return app.request(`/public-api/v1${path}`, {
     ...init,
-    headers: { Authorization: 'Bearer key', 'content-type': 'application/json', ...init.headers }
+    headers: { Authorization: 'Bearer cio_key', 'content-type': 'application/json', ...init.headers }
   });
 };
 
@@ -164,12 +164,18 @@ describe('v1 exercise section routes', () => {
     const response = await request(`${EXERCISE}/sections`, send('POST', { title: 'Part 2', order: 1 }));
 
     expect(response.status).toBe(201);
-    expect(sections.addCourseExerciseSectionService).toHaveBeenCalledWith('org-1', 'actor-1', exerciseParams, {
-      title: 'Part 2',
-      order: 1,
-      colorTheme: 'blue',
-      afterBehavior: { action: 'continue' }
-    });
+    expect(sections.addCourseExerciseSectionService).toHaveBeenCalledWith(
+      'org-1',
+      'actor-1',
+      exerciseParams,
+      {
+        title: 'Part 2',
+        order: 1,
+        colorTheme: 'blue',
+        afterBehavior: { action: 'continue' }
+      },
+      'public_api'
+    );
   });
 
   it('edits and deletes a section', async () => {

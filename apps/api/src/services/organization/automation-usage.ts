@@ -13,6 +13,7 @@ import {
 } from '@cio/db/queries/organization';
 import type { TOrganizationApiKey, TOrganizationApiKeyType, TPlan } from '@db/types';
 import {
+  AUTOMATION_PLAN_GATE_MESSAGES,
   AUTOMATION_TYPE,
   getMcpAutomationCategory,
   canUsePublicApi,
@@ -54,39 +55,38 @@ async function getOrganizationPlanName(orgId: string): Promise<TPlan> {
   return (activePlan?.planName as TPlan | null) ?? 'BASIC';
 }
 
+/**
+ * Throws 403 unless the organization's plan includes the public API; returns that plan.
+ */
+export async function assertPublicApiAllowed(organizationId: string): Promise<TPlan> {
+  const planName = await getOrganizationPlanName(organizationId);
+  const isSelfHosted = env.PUBLIC_IS_SELFHOSTED === 'true';
+
+  if (!canUsePublicApi(planName, isSelfHosted)) {
+    throw new AppError(
+      isSelfHosted ? AUTOMATION_PLAN_GATE_MESSAGES.publicApi.selfHosted : AUTOMATION_PLAN_GATE_MESSAGES.publicApi.cloud,
+      ErrorCodes.UPGRADE_REQUIRED,
+      403
+    );
+  }
+
+  return planName;
+}
+
 export async function assertOrganizationAutomationKeyCreationAllowed(
   organizationId: string,
   type: TOrganizationApiKeyType
 ): Promise<void> {
-  const planName = await getOrganizationPlanName(organizationId);
+  if (type === AUTOMATION_TYPE.MCP) {
+    throw new AppError(
+      'MCP keys can no longer be created. Connect your client by signing in instead.',
+      ErrorCodes.MCP_KEY_CREATION_DISABLED,
+      400
+    );
+  }
 
   if (type === AUTOMATION_TYPE.API) {
-    const isSelfHosted = env.PUBLIC_IS_SELFHOSTED === 'true';
-
-    if (!canUsePublicApi(planName, isSelfHosted)) {
-      throw new AppError(
-        isSelfHosted
-          ? 'Public API keys require an Enterprise plan'
-          : 'Public API keys require an Early Adopter or Enterprise plan',
-        ErrorCodes.UPGRADE_REQUIRED,
-        403
-      );
-    }
-  }
-
-  if (type !== AUTOMATION_TYPE.MCP) {
-    return;
-  }
-
-  const limits = getMcpAutomationLimits(planName);
-  const activeKeys = await countActiveOrganizationApiKeys(organizationId, type);
-
-  if (activeKeys >= limits.maxActiveKeys) {
-    throw new AppError(
-      `Your plan allows up to ${limits.maxActiveKeys} active MCP key${limits.maxActiveKeys === 1 ? '' : 's'}`,
-      ErrorCodes.AUTOMATION_KEY_LIMIT_EXCEEDED,
-      403
-    );
+    await assertPublicApiAllowed(organizationId);
   }
 }
 

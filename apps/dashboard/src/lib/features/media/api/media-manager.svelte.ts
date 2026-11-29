@@ -1,5 +1,6 @@
 import { presignApi } from '$features/course/api/presign.svelte';
-import { BaseApiWithErrors, classroomio } from '$lib/utils/services/api';
+import { BaseApiWithErrors, classroomio, hasErrorCode } from '$lib/utils/services/api';
+import { ErrorCodes } from '@cio/utils/constants';
 import type {
   AssetStorageSummary,
   AssetTranscriptPayload,
@@ -45,7 +46,12 @@ import {
   ZVimeoMetadataQuery,
   ZYouTubeMetadataQuery
 } from '@cio/utils/validation/assets';
-import { getAssetHlsManifestLink, isHlsAsset, mapAssetToLessonVideo } from '../utils/media-manager-utils';
+import {
+  getAssetHlsManifestLink,
+  isHlsAsset,
+  mapAssetToLessonDocument,
+  mapAssetToLessonVideo
+} from '../utils/media-manager-utils';
 
 import type { AttachAssetRequest } from '../utils/types';
 import type { DetachAssetRequest } from '../utils/types';
@@ -78,7 +84,7 @@ export class MediaApi extends BaseApiWithErrors {
     return Math.max(0, Math.round(value));
   }
 
-  async listAssets(query: Partial<TAssetListQuery> = {}, options: { abortPrevious?: boolean } = {}) {
+  async listAssets(query: Partial<TAssetListQuery> = {}, options: { abortPrevious?: boolean; append?: boolean } = {}) {
     const parsed = ZAssetListQuery.partial().safeParse(query);
     if (!parsed.success) {
       this.errors = mapZodErrorsToTranslations(parsed.error);
@@ -107,7 +113,15 @@ export class MediaApi extends BaseApiWithErrors {
       requestFn: () => classroomio.organization.assets.$get({ query: rpcQuery }, { init: { signal: requestSignal } }),
       logContext: 'listing organization assets',
       onSuccess: (response) => {
-        this.assets = response.data;
+        if (!options.append) {
+          this.assets = response.data;
+        } else {
+          const existingAssetIds = new Set(this.assets.map((asset) => asset.id));
+          const newAssets = response.data.filter((asset) => !existingAssetIds.has(asset.id));
+
+          this.assets = [...this.assets, ...newAssets];
+        }
+
         this.pagination = response.pagination;
       },
       onError: () => {
@@ -374,8 +388,11 @@ export class MediaApi extends BaseApiWithErrors {
         snackbar.success('snackbar.media_manager.delete_success');
       },
       onError: (error) => {
-        const inUse = typeof error === 'object' && error !== null && 'code' in error && error.code === 'ASSET_IN_USE';
-        snackbar.error(inUse ? 'snackbar.media_manager.delete_in_use' : 'snackbar.media_manager.delete_failed');
+        snackbar.error(
+          hasErrorCode(error, ErrorCodes.ASSET_IN_USE)
+            ? 'snackbar.media_manager.delete_in_use'
+            : 'snackbar.media_manager.delete_failed'
+        );
       }
     });
 
@@ -525,6 +542,34 @@ export class MediaApi extends BaseApiWithErrors {
   }
 
   /**
+   * Resolves a signed download link for a library document and attaches it to the lesson when `lessonId` is given.
+   * @returns the lesson document entry, or null when the link could not be resolved or the attachment failed
+   */
+  async buildLessonDocumentFromAsset(
+    asset: OrganizationAsset,
+    params: { lessonId?: string; position?: number; slotType?: string } = {}
+  ) {
+    const url = await this.getAssetDownloadUrl(asset);
+    if (!url) {
+      snackbar.error('snackbar.media_manager.download_failed');
+      return null;
+    }
+
+    if (params.lessonId) {
+      const usage = await this.attachAsset(asset.id, {
+        targetType: 'lesson',
+        targetId: params.lessonId,
+        slotType: params.slotType ?? 'lesson_document',
+        position: params.position
+      });
+
+      if (!usage) return null;
+    }
+
+    return mapAssetToLessonDocument(asset, { url, key: asset.storageKey });
+  }
+
+  /**
    * Returns transcript payload or null when none exists yet.
    */
   async getAssetTranscript(assetId: string): Promise<AssetTranscriptPayload | null> {
@@ -639,9 +684,8 @@ export class MediaApi extends BaseApiWithErrors {
         snackbar.success('snackbar.media_manager.transcription_started');
       },
       onError: (error) => {
-        const isConflict = typeof error === 'object' && error !== null && 'code' in error && error.code === 'CONFLICT';
         snackbar.error(
-          isConflict
+          hasErrorCode(error, ErrorCodes.CONFLICT)
             ? 'snackbar.media_manager.transcription_already_running'
             : 'snackbar.media_manager.transcription_start_failed'
         );

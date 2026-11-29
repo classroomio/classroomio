@@ -13,6 +13,7 @@ import {
   LANDING_PAGE_METADATA_DESCRIPTION_SECTION_HINT,
   LANDING_PAGE_SECTION_HTML_AGENT_HINT
 } from './landing-page-html-hint';
+import { BLOCK_RECIPE_TYPES } from './block-recipes';
 
 const ENABLED_QUESTION_TYPE_MAX_ID = Math.max(...ENABLED_QUESTION_TYPE_REGISTRY.map((type) => type.id));
 
@@ -70,7 +71,7 @@ export const createLessonSchema = {
 
 export const updateLessonSchema = {
   description:
-    'Update metadata for an existing lesson in the course. Use this to rename, move, reorder, schedule, or change visibility/unlock settings for a lesson instead of creating a new lesson.',
+    'Update metadata for an existing lesson in the course. Use this to rename, move, reorder, schedule, release or hold back, change visibility, or set the completion rule of a lesson instead of creating a new lesson.',
   parameters: z
     .object({
       courseId: z.string().describe('The course ID'),
@@ -80,8 +81,28 @@ export const updateLessonSchema = {
       order: z.number().int().min(0).optional().describe('New order within the section (0-based)'),
       lessonAt: z.string().optional().describe('Scheduled lesson datetime'),
       callUrl: z.string().optional().describe('Optional live session URL'),
-      isUnlocked: z.boolean().optional().describe('Whether the lesson is unlocked for students'),
-      public: z.boolean().optional().describe('Whether the lesson is public')
+      isUnlocked: z
+        .boolean()
+        .optional()
+        .describe(
+          'Release flag: false holds the lesson back from every student until it is released. Not a way to make students finish earlier items first.'
+        ),
+      public: z.boolean().optional().describe('Whether the lesson is public'),
+      completionPolicy: z
+        .enum(['manual', 'video_watch', 'none'])
+        .optional()
+        .describe(
+          '"manual" (default): the student marks the lesson complete. "video_watch": completes once the student watches videoWatchThreshold percent of its uploaded videos; links are not tracked. "none": never required and never blocks a sequential course.'
+        ),
+      videoWatchThreshold: z
+        .number()
+        .int()
+        .min(1)
+        .max(100)
+        .optional()
+        .describe(
+          'Percent of each uploaded video to watch when completionPolicy is "video_watch"; 95 when unset. A video block can set its own threshold, and the highest applicable one counts.'
+        )
     })
     .refine(
       (data) =>
@@ -91,7 +112,9 @@ export const updateLessonSchema = {
         data.lessonAt !== undefined ||
         data.callUrl !== undefined ||
         data.isUnlocked !== undefined ||
-        data.public !== undefined,
+        data.public !== undefined ||
+        data.completionPolicy !== undefined ||
+        data.videoWatchThreshold !== undefined,
       {
         message: 'Provide at least one field to update'
       }
@@ -100,17 +123,29 @@ export const updateLessonSchema = {
 
 export const updateLessonContentSchema = {
   description:
-    'Update the text content of a lesson. Replaces the full lesson HTML for the given locale. When modifying only part of a lesson, always preserve all existing content and only change the specific section requested.',
+    'Replace the HTML of one text (note) block of a lesson for the given locale. Other blocks are untouched. When modifying only part of a block, preserve the rest of its content and only change the specific section requested.',
   parameters: z.object({
     courseId: z.string().describe('The course ID'),
     lessonId: z.string().describe('The lesson ID to update'),
     locale: z.string().default('en').describe('The locale to write content in'),
+    blockId: z
+      .uuid()
+      .optional()
+      .describe('The text block to write, from get_lesson_content. Required when the lesson has more than one.'),
     content: z
       .string()
       .min(1)
       .describe(
-        'The full lesson HTML content. Use only: h2, h3, p, ul, ol, li, strong, em, blockquote, code, pre, a, and callouts as <div data-callout="info|tip|important|warning|highlight"><p>…</p></div>. Never use any other div, or span, table, img, iframe, script, or style.'
+        'The full HTML of this text block. Use only: h2, h3, p, ul, ol, li, strong, em, blockquote, code, pre, a, and callouts as <div data-callout="info|tip|important|warning|highlight"><p>…</p></div>. Never use any other div, or span, table, img, iframe, script, or style, except the exact markup that get_block_recipe returns for a block type.'
       )
+  })
+};
+
+export const getBlockRecipeSchema = {
+  description:
+    'Get the exact markup for a lesson-body block type whose recipe is not spelled out in the system prompt (see the block type list there). Call this once per distinct block type, right before its first use in update_lesson_content. Treat the result as a template: replace any placeholder or example content with values that fit the lesson, and emit only the final HTML fragment — never the recipe\'s prose or its "Example:" line, and never write this markup from memory.',
+  parameters: z.object({
+    blockType: z.enum(BLOCK_RECIPE_TYPES).describe('The block type to fetch markup for.')
   })
 };
 
@@ -194,7 +229,7 @@ export const updateExerciseSectionSchema = {
 
 export const updateExerciseSchema = {
   description:
-    'Update an existing exercise\'s metadata (title, description, linked lesson, section, order, due date, lock state, allow-multiple-attempts, completion policy, passing threshold). Use this to edit the exercise itself — not its questions. To require students to pass before progress/completion, set completionPolicy to "passed" and passThreshold to the required percentage. To only require submission, set completionPolicy to "submitted". To change questions, use update_questions; to add questions, use add_questions.',
+    'Update an existing exercise\'s metadata (title, description, linked lesson, section, order, due date, release state, allow-multiple-attempts, completion policy, passing threshold). Use this to edit the exercise itself — not its questions. To require students to pass before progress/completion, set completionPolicy to "passed" and passThreshold to the required percentage. To only require submission, set completionPolicy to "submitted". To change questions, use update_questions; to add questions, use add_questions.',
   parameters: z
     .object({
       courseId: z.string().describe('The course ID'),
@@ -211,13 +246,18 @@ export const updateExerciseSchema = {
         .string()
         .optional()
         .describe('Due date in ISO 8601 format (e.g. 2026-05-01T23:59:00Z). Omit to keep unchanged.'),
-      isUnlocked: z.boolean().optional().describe('Whether the exercise is unlocked for students.'),
-      allowMultipleAttempts: z.boolean().optional().describe('Whether students can re-take the exercise.'),
-      completionPolicy: z
-        .enum(['submitted', 'passed'])
+      isUnlocked: z
+        .boolean()
         .optional()
         .describe(
-          '"submitted" means any submitted attempt completes the exercise. "passed" means the student must meet or exceed passThreshold before the exercise is considered complete.'
+          'Release flag: false holds the exercise back from every student until it is released. Not a way to make students finish earlier items first.'
+        ),
+      allowMultipleAttempts: z.boolean().optional().describe('Whether students can re-take the exercise.'),
+      completionPolicy: z
+        .enum(['submitted', 'passed', 'none'])
+        .optional()
+        .describe(
+          '"submitted" means any submitted attempt completes the exercise. "passed" means the student must meet or exceed passThreshold before the exercise is considered complete. "none" means the exercise does not block course progression and is not required for course completion or certificates.'
         ),
       passThreshold: z
         .number()

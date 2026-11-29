@@ -2,7 +2,7 @@ import './../bootstrap';
 
 import { Queue, Worker } from 'bullmq';
 
-import { runAnalyticsRollupDaily } from '@cio/analytics';
+import { runTrackingRollupDaily, runTrackingRollupRecent } from '@cio/tracking';
 import { purgeAssetStorage } from '@cio/core/services/assets/assets';
 import { sendInstanceTelemetry } from '@cio/core/services/instance-telemetry';
 import { reconcileCourseRolesToOrgRole } from '@cio/core/services/organization/course-roles';
@@ -14,7 +14,8 @@ import {
   reconcileMemberLastActive
 } from '@cio/db/queries/organization';
 import { buildEarlyAdopterClaimUrl, deriveEarlyAdopterClaimToken } from '@cio/core/services/early-adopter/claim-token';
-import { capAutoLessonVersionsPerLanguage, pruneAutoLessonVersions } from '@cio/db/queries/lesson/version';
+import { capAutoBlockVersionsPerLocale, pruneAutoBlockVersions } from '@cio/db/queries/block/version';
+import { purgeExpiredDeletedBlocks, pruneLessonRevisions } from '@cio/db/queries/block';
 import {
   JOB_NAMES,
   QUEUE_NAMES,
@@ -60,23 +61,30 @@ const worker = new Worker(
 
     if (job.name === JOB_NAMES.maintenance.lessonVersionRetention) {
       const data = ZLessonVersionRetentionPayload.parse(job.data ?? {});
-      const thinned = await pruneAutoLessonVersions({
+      const thinned = await pruneAutoBlockVersions({
         keepAllHours: data.keepAllHours,
         hourlyDays: data.hourlyDays,
         dailyDays: data.dailyDays
       });
-      const capped = await capAutoLessonVersionsPerLanguage(data.maxAutoPerLanguage);
+      const capped = await capAutoBlockVersionsPerLocale(data.maxAutoPerLanguage);
+      const purgedBlocks = await purgeExpiredDeletedBlocks(data.deletedBlockDays);
+      const prunedRevisions = await pruneLessonRevisions({
+        keepAllDays: data.revisionKeepAllDays,
+        dailyDays: data.revisionDailyDays
+      });
 
       log.info('lesson-version-retention-done', {
         thinned,
         capped,
+        purgedBlocks,
+        prunedRevisions,
         keepAllHours: data.keepAllHours,
         hourlyDays: data.hourlyDays,
         dailyDays: data.dailyDays,
         maxAutoPerLanguage: data.maxAutoPerLanguage
       });
 
-      return { thinned, capped };
+      return { thinned, capped, purgedBlocks, prunedRevisions };
     }
 
     if (job.name === JOB_NAMES.maintenance.mediaJobReap) {
@@ -142,9 +150,16 @@ const worker = new Worker(
 
     if (job.name === JOB_NAMES.maintenance.analyticsDailyRollup) {
       const data = ZAnalyticsDailyRollupPayload.parse(job.data ?? {});
-      const result = await runAnalyticsRollupDaily({ daysAgo: data.daysAgo });
-      log.info('analytics-rollup-done', result);
-      return result;
+      const results =
+        data.daysAgo === undefined
+          ? await runTrackingRollupRecent()
+          : [await runTrackingRollupDaily({ daysAgo: data.daysAgo })];
+
+      for (const result of results) {
+        log.info('analytics-rollup-done', result);
+      }
+
+      return results;
     }
 
     if (job.name === JOB_NAMES.maintenance.earlyAdopterClaimReminder) {
@@ -205,6 +220,7 @@ const worker = new Worker(
  */
 const MEDIA_JOB_REAP_INTERVAL_MS = 5 * 60 * 1_000;
 const INSTANCE_TELEMETRY_INTERVAL_MS = 7 * 86_400_000;
+const ANALYTICS_ROLLUP_CRON_PATTERN = '0 */2 * * *';
 // BullMQ requires a dedicated connection per Worker; give the Queue its own
 // so the scheduler upsert doesn't piggyback on the worker's blocking client.
 const schedulerConnection = createRedisConnection();
@@ -224,12 +240,12 @@ async function registerSchedulers(): Promise<void> {
 
     await maintenanceQueue.upsertJobScheduler(
       'analytics-daily-rollup-scheduler',
-      { every: 86_400_000 },
+      { pattern: ANALYTICS_ROLLUP_CRON_PATTERN },
       { name: JOB_NAMES.maintenance.analyticsDailyRollup, data: {} }
     );
     log.info('analytics-rollup-scheduler-registered', {
       name: JOB_NAMES.maintenance.analyticsDailyRollup,
-      everyMs: 86_400_000
+      pattern: ANALYTICS_ROLLUP_CRON_PATTERN
     });
 
     await maintenanceQueue.upsertJobScheduler(

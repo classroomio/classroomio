@@ -33,9 +33,9 @@ export const getConfirmPasswordError = ({
     return undefined;
   }
 
-  const result = ZPasswordFields.safeParse({ password, confirmPassword });
-
-  return result.success ? undefined : t.get('validations.confirm_password.not_match');
+  // Strength (including the byte ceiling) is reported on the password field
+  // itself; the confirmation only reports an actual mismatch.
+  return password === confirmPassword ? undefined : t.get('validations.confirm_password.not_match');
 };
 
 export const processErrors = (error, mapToId?: boolean) => {
@@ -158,18 +158,6 @@ export const updateProfileEmailValidation = (email) => {
     email: z.string().email({ message: `${t.get('validations.user_profile.email')}` })
   });
   const { error } = schema.safeParse({ email });
-
-  return processErrors(error);
-};
-
-export const createQuizValidation = (fields = {}) => {
-  const schema = z.object({
-    title: z.string().min(6, {
-      message: `${t.get('validations.course_payment.full_name.min_char')}`
-    })
-  });
-
-  const { error } = schema.safeParse(fields);
 
   return processErrors(error);
 };

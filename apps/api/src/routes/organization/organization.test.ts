@@ -48,11 +48,9 @@ vi.mock('@api/services/exercise', () => ({}));
 vi.mock('@api/routes/organization/assets', () => ({ assetsRouter: new Hono() }));
 vi.mock('@api/routes/organization/ai-tutor', () => ({ organizationAiTutorRouter: new Hono() }));
 vi.mock('@api/routes/organization/automation', () => ({ automationRouter: new Hono() }));
-vi.mock('@api/routes/organization/course-import', () => ({ courseImportRouter: new Hono() }));
 vi.mock('@api/routes/organization/member-email-notifications', () => ({
   organizationMemberEmailNotificationsRouter: new Hono()
 }));
-vi.mock('@api/routes/organization/quiz', () => ({ quizRouter: new Hono() }));
 vi.mock('@api/routes/organization/search', () => ({ searchRouter: new Hono() }));
 vi.mock('@api/routes/organization/tags', () => ({ tagsRouter: new Hono() }));
 vi.mock('@api/routes/organization/widgets', () => ({ widgetsRouter: new Hono() }));

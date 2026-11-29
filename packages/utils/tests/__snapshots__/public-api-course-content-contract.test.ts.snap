@@ -80,6 +80,9 @@ exports[`public API course content request contract > ZPublicApiCourseLessonHist
         "es",
         "pl",
         "da",
+        "tr",
+        "it",
+        "ja",
       ],
       "type": "string",
     },
@@ -140,6 +143,9 @@ exports[`public API course content request contract > ZPublicApiCourseLessonTran
         "es",
         "pl",
         "da",
+        "tr",
+        "it",
+        "ja",
       ],
       "type": "string",
     },
@@ -170,6 +176,9 @@ exports[`public API course content request contract > ZPublicApiCourseLessonTran
         "es",
         "pl",
         "da",
+        "tr",
+        "it",
+        "ja",
       ],
       "type": "string",
     },
@@ -278,7 +287,7 @@ exports[`public API course content request contract > ZPublicApiCreateCourseSect
       "type": "boolean",
     },
     "order": {
-      "description": "Top-level position, starting at 1. Sections share these positions with lessons and exercises outside any section; the entry at that position and every later one move down one.",
+      "description": "Top-level position from 1, shared with lessons and exercises outside a section. Entries from there on move down one.",
       "maximum": 9007199254740991,
       "minimum": 1,
       "type": "integer",
@@ -339,7 +348,7 @@ exports[`public API course content request contract > ZPublicApiReorderCourseCon
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "properties": {
     "items": {
-      "description": "Sets each item's order and, with sectionId, moves it to another section (null for no section). Orders must be 1, 2, 3, … within each group; an id may appear once per type.",
+      "description": "New order for each item; sectionId moves it (null for none). Orders run 1, 2, 3… within each group.",
       "items": {
         "properties": {
           "id": {
@@ -454,6 +463,7 @@ exports[`public API course content request contract > ZPublicApiUpdateCourseCont
             "type": "string",
           },
           "isUnlocked": {
+            "description": "true releases the item to students; false holds it back from every student.",
             "type": "boolean",
           },
           "type": {
@@ -505,7 +515,7 @@ exports[`public API course content request contract > ZPublicApiUpdateCourseSect
   "description": "Send only the fields to change. To reorder several sections at once, use PUT /courses/{courseId}/content/reorder.",
   "properties": {
     "order": {
-      "description": "Top-level position, starting at 1. Sections share these positions with lessons and exercises outside any section; the entry at that position and every later one move down one.",
+      "description": "Top-level position from 1, shared with lessons and exercises outside a section. Entries from there on move down one.",
       "maximum": 9007199254740991,
       "minimum": 1,
       "type": "integer",

@@ -28,12 +28,15 @@
   import * as Collapsible from '@cio/ui/base/collapsible';
   import { ContentType } from '@cio/utils/constants/content';
   import { courseApi, contentApi, exerciseApi, lessonApi } from '$features/course/api';
+  import OptionalMarker from '$features/course/components/lesson/optional-marker.svelte';
+  import { isContentRequired, isRequirementTarget } from '$features/course/utils/content-requirement-utils';
   import { deleteContent } from '$features/course/components/lesson/content-action-helpers';
   import DeleteLessonConfirmation from '$features/course/components/lesson/delete-lesson-confirmation.svelte';
   import { snackbar } from '$features/ui/snackbar/store';
   import { profile } from '$lib/utils/store/user';
   import {
     getContentEditRoute,
+    getContentItemCount,
     getContentItemsProgress,
     getContentRoute,
     getCourseContent
@@ -46,6 +49,7 @@
   } from '$features/course/utils/content-navigation';
   import { CircleCheckIcon } from '$features/ui/icons';
   import { t } from '$lib/utils/functions/translations';
+  import { getContentLockIndicatorLabelKey } from '$features/course/utils/content-lock-utils';
   import { Button } from '@cio/ui/base/button';
   import * as Tooltip from '@cio/ui/base/tooltip';
   import CourseContentIcon from '$features/course/components/course-content-icon.svelte';
@@ -299,6 +303,7 @@
 {#snippet contentItemRow(contentItem: (typeof contentData.items)[number])}
   {@const isContentLocked = (contentItem.isUnlocked ?? true) === false}
   {@const isLockedForStudent = $isCourseLearnerView && (isContentLocked || contentItem.accessible === false)}
+  {@const showOptionalMarker = isRequirementTarget(contentItem) && !isContentRequired(contentItem)}
   {@const sessionPhase =
     contentItem.type === ContentType.Lesson ? getSessionIndicatorPhase(contentItem, $liveSessionClock) : null}
   <Sidebar.MenuSubButton isActive={isContentItemInPath(contentItem.id, currentPath)}>
@@ -370,13 +375,16 @@
           {:else if isContentLocked || isLockedForStudent}
             <span
               class="shrink-0"
-              title={$t('course.navItem.lessons.add_lesson.lock')}
-              aria-label={$t('course.navItem.lessons.add_lesson.lock')}
+              title={$t(getContentLockIndicatorLabelKey(isContentLocked))}
+              aria-label={$t(getContentLockIndicatorLabelKey(isContentLocked))}
             >
               <LockIcon size={12} />
             </span>
           {:else if sessionPhase}
             <LiveSessionIndicator phase={sessionPhase} />
+          {/if}
+          {#if showOptionalMarker}
+            <OptionalMarker />
           {/if}
         </div>
       </a>
@@ -445,9 +453,9 @@
             {@render contentItemRow(entry.item)}
           {:else}
             {@const section = entry.section}
-            {@const sectionProgress = getContentItemsProgress(
-              entry.items.flatMap((child) => (child.kind === 'item' ? [child.item] : []))
-            )}
+            {@const sectionItems = entry.items.flatMap((child) => (child.kind === 'item' ? [child.item] : []))}
+            {@const sectionProgress = getContentItemsProgress(sectionItems)}
+            {@const sectionItemCount = getContentItemCount(sectionItems)}
             {@const sectionOpen = isSectionOpen(section.id)}
             <Collapsible.Root
               open={sectionOpen}
@@ -487,8 +495,8 @@
                         <span class="min-w-0 flex-1 truncate">{section.title}</span>
 
                         <div class="ml-auto flex items-center gap-1">
-                          {#if sectionProgress.total > 0}
-                            {#if isStudent}
+                          {#if isStudent}
+                            {#if sectionProgress.total > 0}
                               <span
                                 class="shrink-0 text-[11px] font-medium tabular-nums {sectionProgress.completed ===
                                 sectionProgress.total
@@ -497,11 +505,11 @@
                               >
                                 {formatSectionCompletionLabel(sectionProgress.completed, sectionProgress.total)}
                               </span>
-                            {:else}
-                              <span class="ui:text-muted-foreground shrink-0 text-[11px] font-medium tabular-nums">
-                                {sectionProgress.total}
-                              </span>
                             {/if}
+                          {:else if sectionItemCount > 0}
+                            <span class="ui:text-muted-foreground shrink-0 text-[11px] font-medium tabular-nums">
+                              {sectionItemCount}
+                            </span>
                           {/if}
                           {#if canManageContent}
                             <div

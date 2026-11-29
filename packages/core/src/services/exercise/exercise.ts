@@ -1,8 +1,9 @@
+import type { TCreatedVia } from '@cio/utils/constants/created-via';
 import { AppError, ErrorCodes } from '@cio/utils/errors';
 import { sanitizeHtml, sanitizeOptionalHtml, sanitizeUnknownStrings } from '../../utils/sanitize-html';
 import type { TExercise, TExerciseTemplate, TNewOption, TNewQuestion } from '@cio/db/types';
 import type { TExerciseCreate, TExerciseUpdate } from '@cio/utils/validation/exercise';
-import { getLessonById } from '@cio/db/queries/lesson';
+import { invalidateAnalyticsCourseStructure } from '../../utils/redis/analytics-cache';
 import {
   createExercises,
   syncOptionIdSequence,
@@ -28,7 +29,7 @@ import {
   updateOptions,
   updateQuestions
 } from '@cio/db/queries/exercise';
-import { touchCourseUpdatedAt } from '@cio/db/queries/course';
+import { getCourseSectionById, touchCourseUpdatedAt } from '@cio/db/queries/course';
 import { resolveItemSlug } from '../course/slug';
 import { claimItemOrder } from '../course/root-order';
 import { guardNonAutoGradableQuestionsForCourseType } from '../course/public-course-guard';
@@ -130,7 +131,8 @@ function groupQuestionsBySections(
 async function syncExerciseSections(
   exerciseId: string,
   sections: NonNullable<TExerciseUpdate['sections']>,
-  txClient: DbOrTxClient
+  txClient: DbOrTxClient,
+  createdVia: TCreatedVia
 ) {
   const currentSections = await getExerciseSectionsByExerciseId(exerciseId, txClient);
   const currentSectionIds = new Set(currentSections.map((section) => section.id));
@@ -160,7 +162,8 @@ async function syncExerciseSections(
       description: section.description ?? null,
       order: section.order,
       colorTheme: section.colorTheme,
-      afterBehavior: section.afterBehavior
+      afterBehavior: section.afterBehavior,
+      createdVia
     }));
 
   if (sectionsToCreate.length > 0) {
@@ -208,16 +211,16 @@ export async function resolveExerciseCourseId(exercise: TExercise): Promise<stri
     return exercise.courseId;
   }
 
-  if (!exercise.lessonId) {
+  if (!exercise.sectionId) {
     return null;
   }
 
-  const lesson = await getLessonById(exercise.lessonId);
+  const section = await getCourseSectionById(exercise.sectionId);
 
-  return lesson?.courseId ?? null;
+  return section?.courseId ?? null;
 }
 
-async function prepareExerciseRow(sanitizedData: TExerciseCreate) {
+async function prepareExerciseRow(sanitizedData: TExerciseCreate, createdVia: TCreatedVia) {
   await guardNonAutoGradableQuestionsForCourseType({
     courseId: sanitizedData.courseId,
     questionTypeIds: (sanitizedData.questions ?? []).map((question) => question.questionTypeId)
@@ -237,6 +240,7 @@ async function prepareExerciseRow(sanitizedData: TExerciseCreate) {
     sectionId: sanitizedData.sectionId || null,
     order: sanitizedData.order,
     dueBy: sanitizedData.dueBy || null,
+    createdVia,
     slug
   };
 }
@@ -271,12 +275,13 @@ async function insertExerciseRow(exerciseData: Awaited<ReturnType<typeof prepare
 /**
  * Creates a new exercise with optional questions and options
  * @param data Exercise creation data
+ * @param createdVia Channel the exercise was created through
  * @returns Created exercise
  */
-export async function createExercise(data: TExerciseCreate): Promise<TExercise> {
+export async function createExercise(data: TExerciseCreate, createdVia: TCreatedVia = 'dashboard'): Promise<TExercise> {
   try {
     const sanitizedData = sanitizeExercisePayload(data);
-    const exerciseData = await prepareExerciseRow(sanitizedData);
+    const exerciseData = await prepareExerciseRow(sanitizedData, createdVia);
 
     const exercise = await db.transaction(async (tx) => {
       const txClient = tx as DbOrTxClient;
@@ -323,6 +328,7 @@ export async function createExercise(data: TExerciseCreate): Promise<TExercise> 
 
     if (sanitizedData.courseId) {
       await touchCourseUpdatedAt(sanitizedData.courseId);
+      void invalidateAnalyticsCourseStructure(sanitizedData.courseId);
     }
 
     return result;
@@ -392,11 +398,13 @@ export async function getExercise(
  * Only updates what has changed by querying the current state first and computing a diff.
  * @param exerciseId Exercise ID
  * @param data Partial exercise update data
+ * @param createdVia Channel stamped on any exercise section this update adds
  * @returns Updated exercise, with the ids of the questions this update created
  */
 export async function updateExerciseService(
   exerciseId: string,
-  data: TExerciseUpdate
+  data: TExerciseUpdate,
+  createdVia: TCreatedVia = 'dashboard'
 ): Promise<TExercise & { createdQuestionIds: number[] }> {
   try {
     const sanitizedData = sanitizeExercisePayload(data);
@@ -437,7 +445,7 @@ export async function updateExerciseService(
       }
 
       if (sanitizedData.sections !== undefined) {
-        await syncExerciseSections(exerciseId, sanitizedData.sections, txClient);
+        await syncExerciseSections(exerciseId, sanitizedData.sections, txClient, createdVia);
       }
 
       // Process questions - only update what changed
@@ -499,9 +507,27 @@ export async function updateExerciseService(
       return await getExercise(exerciseId, txClient);
     });
 
-    const courseId = existing?.courseId;
+    const courseId = (await resolveExerciseCourseId(result)) ?? existing?.courseId ?? null;
+    const previousCourseId = existing ? await resolveExerciseCourseId(existing) : null;
     if (courseId) {
       await touchCourseUpdatedAt(courseId);
+
+      const hasStructureChange =
+        sanitizedData.completionPolicy !== undefined ||
+        sanitizedData.passThreshold !== undefined ||
+        sanitizedData.isUnlocked !== undefined ||
+        sanitizedData.order !== undefined ||
+        sanitizedData.sectionId !== undefined ||
+        sanitizedData.questions !== undefined ||
+        sanitizedData.title !== undefined;
+
+      if (hasStructureChange) {
+        void invalidateAnalyticsCourseStructure(courseId);
+
+        if (previousCourseId && previousCourseId !== courseId) {
+          void invalidateAnalyticsCourseStructure(previousCourseId);
+        }
+      }
     }
 
     return { ...result, createdQuestionIds };
@@ -589,7 +615,8 @@ export async function createExerciseSectionService(
       | { action: 'continue' }
       | { action: 'submit' }
       | { action: 'go_to_section'; exerciseSectionId: string };
-  }
+  },
+  createdVia: TCreatedVia = 'dashboard'
 ) {
   try {
     const sections = await getExerciseSectionsByExerciseId(exerciseId);
@@ -614,7 +641,8 @@ export async function createExerciseSectionService(
         description: data.description ?? null,
         order: data.order,
         colorTheme: data.colorTheme ?? 'blue',
-        afterBehavior: data.afterBehavior ?? { action: 'continue' }
+        afterBehavior: data.afterBehavior ?? { action: 'continue' },
+        createdVia
       }
     ]);
 
@@ -811,9 +839,10 @@ export async function replaceExerciseService(exerciseId: string, data: TExercise
       return await getExercise(exerciseId, txClient);
     });
 
-    const courseId = existing?.courseId;
+    const courseId = await resolveExerciseCourseId(result);
     if (courseId) {
       await touchCourseUpdatedAt(courseId);
+      void invalidateAnalyticsCourseStructure(courseId);
     }
 
     return result;
@@ -839,13 +868,15 @@ export async function deleteExerciseService(exerciseId: string): Promise<TExerci
       throw new AppError('Exercise not found', ErrorCodes.EXERCISE_NOT_FOUND, 404);
     }
 
+    const courseId = await resolveExerciseCourseId(exercise);
     const deleted = await deleteExercise(exerciseId);
     if (!deleted) {
       throw new AppError('Failed to delete exercise', ErrorCodes.INTERNAL_ERROR, 500);
     }
 
-    if (exercise.courseId) {
-      await touchCourseUpdatedAt(exercise.courseId);
+    if (courseId) {
+      await touchCourseUpdatedAt(courseId);
+      void invalidateAnalyticsCourseStructure(courseId);
     }
 
     return deleted;
@@ -880,6 +911,7 @@ export async function deleteExerciseForCourseService(courseId: string, exerciseI
     }
 
     await touchCourseUpdatedAt(courseId);
+    void invalidateAnalyticsCourseStructure(courseId);
 
     return deleted;
   } catch (error) {
@@ -940,6 +972,7 @@ export async function listExercises(
  * @param courseId Course ID
  * @param lessonId Lesson ID
  * @param template Exercise template with questionnaire
+ * @param createdVia Channel the exercise was created through
  * @returns Created exercise with questions and options
  */
 export async function createExerciseFromTemplate(
@@ -947,7 +980,8 @@ export async function createExerciseFromTemplate(
   lessonId: string | undefined,
   sectionId: string | undefined,
   order: number,
-  template: TExerciseTemplate
+  template: TExerciseTemplate,
+  createdVia: TCreatedVia = 'dashboard'
 ): Promise<TExercise> {
   try {
     // Create the exercise
@@ -967,7 +1001,7 @@ export async function createExerciseFromTemplate(
       questionTypeIds: (questions ?? []).map((question) => question.question_type.id)
     });
 
-    const exerciseRow = await prepareExerciseRow(sanitizeExercisePayload(exerciseData));
+    const exerciseRow = await prepareExerciseRow(sanitizeExercisePayload(exerciseData), createdVia);
 
     const exercise = await db.transaction(async (tx) => {
       const txClient = tx as DbOrTxClient;
@@ -1026,6 +1060,7 @@ export async function createExerciseFromTemplate(
     });
 
     await touchCourseUpdatedAt(courseId);
+    void invalidateAnalyticsCourseStructure(courseId);
 
     // Fetch the complete exercise with questions and options
     return await getExercise(exercise.id);
