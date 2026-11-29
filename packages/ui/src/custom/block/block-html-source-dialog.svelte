@@ -1,10 +1,8 @@
 <script lang="ts">
   import { tick } from 'svelte';
-  import { fade } from 'svelte/transition';
+  import { fly } from 'svelte/transition';
   import ArrowUpIcon from '@lucide/svelte/icons/arrow-up';
   import CodeXmlIcon from '@lucide/svelte/icons/code-xml';
-  import LightbulbIcon from '@lucide/svelte/icons/lightbulb';
-  import LoaderCircleIcon from '@lucide/svelte/icons/loader-circle';
   import SparklesIcon from '@lucide/svelte/icons/sparkles';
   import XIcon from '@lucide/svelte/icons/x';
   import * as Dialog from '../../base/dialog';
@@ -45,18 +43,61 @@
 
   const promptExpanded = $derived(!!selectedTemplate || prompt.length > 0);
 
-  const TIP_INTERVAL_MS = 4500;
+  const TYPE_DELAY_MS = 22;
+  const TIP_HOLD_MS = 1000;
+  const SKETCH_LOOP_MS = 4500;
+  const SKETCH_STEP_MS = 500;
+  const SKETCH_BLOCKS = [
+    { height: 22, width: '60%' },
+    { height: 10, width: '90%' },
+    { height: 10, width: '75%' },
+    { height: 56, width: '100%' },
+    { height: 10, width: '85%' },
+    { height: 24, width: '45%' }
+  ];
 
   let tipIndex = $state(0);
+  let typedLength = $state(0);
+  let sketchRun = $state(0);
+
+  const typedTip = $derived(labels.tips[tipIndex]?.slice(0, typedLength) ?? '');
+  const tipPosition = $derived(labels.tipPosition(tipIndex + 1, labels.tips.length));
 
   $effect(() => {
-    const tipCount = labels.tips.length;
-    if (!generating || tipCount === 0) return;
+    const tips = labels.tips;
+    if (!generating || tips.length === 0) return;
 
-    tipIndex = Math.floor(Math.random() * tipCount);
+    let index = Math.floor(Math.random() * tips.length);
+    let length = 0;
+    let timer: ReturnType<typeof setTimeout>;
+
+    const typeNextCharacter = () => {
+      length += 1;
+      tipIndex = index;
+      typedLength = length;
+      if (length < tips[index].length) {
+        timer = setTimeout(typeNextCharacter, TYPE_DELAY_MS);
+        return;
+      }
+
+      timer = setTimeout(() => {
+        index = (index + 1) % tips.length;
+        length = 0;
+        typeNextCharacter();
+      }, TIP_HOLD_MS);
+    };
+
+    typeNextCharacter();
+
+    return () => clearTimeout(timer);
+  });
+
+  $effect(() => {
+    if (!generating) return;
+
     const timer = setInterval(() => {
-      tipIndex = (tipIndex + 1) % tipCount;
-    }, TIP_INTERVAL_MS);
+      sketchRun += 1;
+    }, SKETCH_LOOP_MS);
 
     return () => clearInterval(timer);
   });
@@ -182,95 +223,116 @@
                 </div>
               {/if}
 
-              <form
-                class={cn(
-                  'ui:border-input ui:focus-within:border-primary ui:focus-within:ring-primary/20 ui:flex ui:flex-col ui:gap-2 ui:border ui:transition ui:focus-within:ring-2',
-                  promptExpanded ? 'ui:rounded-lg ui:p-3' : 'ui:rounded-full ui:px-3 ui:py-1'
-                )}
-                onsubmit={(event) => {
-                  event.preventDefault();
-                  submitPrompt();
-                }}
-              >
-                {#if selectedTemplate}
-                  {@const SelectedIcon = selectedTemplate.icon}
-                  <span
-                    class="ui:border-border ui:flex ui:w-fit ui:items-center ui:gap-1.5 ui:rounded-full ui:border ui:py-0.5 ui:pr-1 ui:pl-2 ui:text-xs ui:font-medium"
+              {#if generating}
+                <div
+                  class="ui:border-input ui:flex ui:min-h-48 ui:overflow-hidden ui:rounded-lg ui:border"
+                  aria-busy="true"
+                  data-testid="html-source-generating"
+                >
+                  <div
+                    class="ui:bg-muted/40 ui:border-border ui:hidden ui:w-44 ui:shrink-0 ui:flex-col ui:gap-2 ui:border-r ui:p-4 ui:sm:flex"
+                    aria-hidden="true"
                   >
-                    <SelectedIcon size={12} />
-                    {selectedTemplate.label}
-                    <button
-                      type="button"
-                      class="ui:text-muted-foreground ui:hover:text-foreground ui:flex ui:cursor-pointer ui:rounded-full ui:p-0.5"
-                      aria-label={labels.removeTemplate}
-                      onclick={clearTemplate}
-                    >
-                      <XIcon size={12} />
-                    </button>
-                  </span>
-                {/if}
-
-                <div class="ui:flex ui:items-end ui:gap-2">
-                  {#if !promptExpanded}
-                    <SparklesIcon size={14} class="ui:text-muted-foreground ui:mb-2.5 ui:shrink-0" />
-                  {/if}
-                  <Textarea
-                    bind:ref={promptInput}
-                    bind:value={prompt}
-                    rows={promptExpanded ? 4 : 1}
-                    disabled={generating}
-                    placeholder={labels.describePlaceholder}
-                    aria-label={labels.createWithAi}
-                    data-testid="html-source-prompt"
-                    class={cn(
-                      'ui:min-h-0 ui:flex-1 ui:resize-none ui:border-0 ui:bg-transparent ui:px-0 ui:text-sm ui:shadow-none ui:focus-visible:ring-0',
-                      promptExpanded ? 'ui:min-h-24' : 'ui:h-9 ui:py-2'
-                    )}
-                    onkeydown={handlePromptKeydown}
-                  />
-                  {#if promptExpanded || generating}
-                    <Button
-                      type="submit"
-                      size="icon-sm"
-                      class="ui:shrink-0 ui:rounded-full"
-                      disabled={!prompt.trim() || generating}
-                      aria-label={generating ? labels.generating : labels.generate}
-                      title={generating ? labels.generating : labels.generate}
-                      testId="html-source-generate"
-                    >
-                      {#if generating}
-                        <LoaderCircleIcon class="ui:size-4 ui:animate-spin" />
-                      {:else}
-                        <ArrowUpIcon size={14} />
-                      {/if}
-                    </Button>
-                  {:else}
+                    {#key sketchRun}
+                      {#each SKETCH_BLOCKS as block, index (index)}
+                        <div
+                          class="ui:bg-muted-foreground/15 ui:animate-pulse ui:rounded-md"
+                          style:height="{block.height}px"
+                          style:width={block.width}
+                          in:fly={{ y: 4, delay: index * SKETCH_STEP_MS, duration: 400 }}
+                        ></div>
+                      {/each}
+                    {/key}
+                  </div>
+                  <div class="ui:flex ui:min-w-0 ui:flex-1 ui:flex-col ui:justify-center ui:gap-2 ui:p-5">
+                    <p class="ui:sr-only" aria-live="polite">{labels.generating}</p>
+                    {#if labels.tips.length > 0}
+                      <p class="ui:text-primary ui:m-0 ui:text-[11px] ui:font-semibold ui:tracking-wider ui:uppercase">
+                        {labels.tipLabel}
+                      </p>
+                      <p
+                        class="ui:m-0 ui:min-h-18 ui:text-base ui:leading-relaxed ui:font-medium"
+                        data-testid="html-source-tip"
+                      >
+                        {typedTip}<span
+                          class="ui:ml-0.5 ui:inline-block ui:h-[1.1em] ui:w-0.5 ui:animate-pulse ui:bg-current ui:align-[-2px]"
+                        ></span>
+                      </p>
+                      <p class="ui:text-muted-foreground ui:m-0 ui:text-xs">{tipPosition}</p>
+                    {:else}
+                      <p class="ui:text-muted-foreground ui:m-0 ui:text-sm">{labels.generating}</p>
+                    {/if}
+                  </div>
+                </div>
+              {:else}
+                <form
+                  class={cn(
+                    'ui:border-input ui:focus-within:border-primary ui:focus-within:ring-primary/20 ui:flex ui:flex-col ui:gap-2 ui:border ui:transition ui:focus-within:ring-2',
+                    promptExpanded ? 'ui:rounded-lg ui:p-3' : 'ui:rounded-full ui:px-3 ui:py-1'
+                  )}
+                  onsubmit={(event) => {
+                    event.preventDefault();
+                    submitPrompt();
+                  }}
+                >
+                  {#if selectedTemplate}
+                    {@const SelectedIcon = selectedTemplate.icon}
                     <span
-                      class="ui:bg-muted ui:text-muted-foreground ui:mb-2 ui:shrink-0 ui:rounded ui:px-1.5 ui:py-0.5 ui:text-[10px] ui:font-medium"
+                      class="ui:border-border ui:flex ui:w-fit ui:items-center ui:gap-1.5 ui:rounded-full ui:border ui:py-0.5 ui:pr-1 ui:pl-2 ui:text-xs ui:font-medium"
                     >
-                      {labels.beta}
+                      <SelectedIcon size={12} />
+                      {selectedTemplate.label}
+                      <button
+                        type="button"
+                        class="ui:text-muted-foreground ui:hover:text-foreground ui:flex ui:cursor-pointer ui:rounded-full ui:p-0.5"
+                        aria-label={labels.removeTemplate}
+                        onclick={clearTemplate}
+                      >
+                        <XIcon size={12} />
+                      </button>
                     </span>
                   {/if}
-                </div>
 
-                {#if generating}
-                  <p class="ui:text-muted-foreground ui:m-0 ui:text-xs" aria-live="polite">{labels.generating}</p>
-                  {#if labels.tips.length > 0}
-                    <div
-                      class="ui:bg-muted ui:flex ui:items-start ui:gap-2 ui:rounded-lg ui:px-3 ui:py-2 ui:text-xs"
-                      data-testid="html-source-tip"
-                    >
-                      <LightbulbIcon size={14} class="ui:text-muted-foreground ui:mt-px ui:shrink-0" />
-                      {#key tipIndex}
-                        <p class="ui:m-0" in:fade={{ duration: 200 }}>
-                          <span class="ui:font-medium">{labels.tipLabel}</span>
-                          {labels.tips[tipIndex]}
-                        </p>
-                      {/key}
-                    </div>
-                  {/if}
-                {/if}
-              </form>
+                  <div class="ui:flex ui:items-end ui:gap-2">
+                    {#if !promptExpanded}
+                      <SparklesIcon size={14} class="ui:text-muted-foreground ui:mb-2.5 ui:shrink-0" />
+                    {/if}
+                    <Textarea
+                      bind:ref={promptInput}
+                      bind:value={prompt}
+                      rows={promptExpanded ? 4 : 1}
+                      disabled={generating}
+                      placeholder={labels.describePlaceholder}
+                      aria-label={labels.createWithAi}
+                      data-testid="html-source-prompt"
+                      class={cn(
+                        'ui:min-h-0 ui:flex-1 ui:resize-none ui:border-0 ui:bg-transparent ui:px-0 ui:text-sm ui:shadow-none ui:focus-visible:ring-0',
+                        promptExpanded ? 'ui:min-h-24' : 'ui:h-9 ui:py-2'
+                      )}
+                      onkeydown={handlePromptKeydown}
+                    />
+                    {#if promptExpanded}
+                      <Button
+                        type="submit"
+                        size="icon-sm"
+                        class="ui:shrink-0 ui:rounded-full"
+                        disabled={!prompt.trim()}
+                        aria-label={labels.generate}
+                        title={labels.generate}
+                        testId="html-source-generate"
+                      >
+                        <ArrowUpIcon size={14} />
+                      </Button>
+                    {:else}
+                      <span
+                        class="ui:bg-muted ui:text-muted-foreground ui:mb-2 ui:shrink-0 ui:rounded ui:px-1.5 ui:py-0.5 ui:text-[10px] ui:font-medium"
+                      >
+                        {labels.beta}
+                      </span>
+                    {/if}
+                  </div>
+                </form>
+              {/if}
             </div>
           </div>
         </UnderlineTabs.Content>

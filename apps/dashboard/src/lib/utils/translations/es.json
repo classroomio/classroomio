@@ -2693,7 +2693,8 @@
               "generating": "Generando tu página. Esto puede tardar un minuto…",
               "remove_template": "Quitar plantilla",
               "insert": "Insertar",
-              "tip_label": "Consejo:",
+              "tip_label": "Consejo mientras esperas",
+              "tip_position": "Consejo {current} de {total}",
               "tips": {
                 "sidebar_drag": "Arrastra secciones y lecciones en la barra lateral del curso para reordenarlas.",
                 "block_preview": "Pasa el cursor sobre un bloque en Todos los bloques para ver una vista previa de cómo funciona.",

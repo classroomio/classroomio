@@ -2693,7 +2693,8 @@
               "generating": "Gerando sua página. Isso pode levar um minuto…",
               "remove_template": "Remover modelo",
               "insert": "Inserir",
-              "tip_label": "Dica:",
+              "tip_label": "Dica enquanto você espera",
+              "tip_position": "Dica {current} de {total}",
               "tips": {
                 "sidebar_drag": "Arraste seções e aulas na barra lateral do curso para reordená-las.",
                 "block_preview": "Passe o mouse sobre um bloco em Todos os blocos para ver uma prévia de como ele funciona.",

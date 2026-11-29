@@ -3140,7 +3140,8 @@
               "generating": "Generazione della pagina in corso. Potrebbe richiedere un minuto…",
               "remove_template": "Rimuovi modello",
               "insert": "Inserisci",
-              "tip_label": "Suggerimento:",
+              "tip_label": "Suggerimento mentre aspetti",
+              "tip_position": "Suggerimento {current} di {total}",
               "tips": {
                 "sidebar_drag": "Trascina sezioni e lezioni nella barra laterale del corso per riordinarle.",
                 "block_preview": "Passa il mouse su un blocco in Tutti i blocchi per vedere un'anteprima di come funziona.",

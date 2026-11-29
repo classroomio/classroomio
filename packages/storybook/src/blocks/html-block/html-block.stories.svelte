@@ -39,7 +39,8 @@
     removeTemplate: 'Remove template',
     codePlaceholder: '<!doctype html>',
     insert: 'Insert',
-    tipLabel: 'Tip:',
+    tipLabel: 'Tip while you wait',
+    tipPosition: (current, total) => `Tip ${current} of ${total}`,
     tips: [
       'Drag sections and lessons in the course sidebar to reorder them.',
       'Hover over a block in All blocks to see a preview of how it works.',

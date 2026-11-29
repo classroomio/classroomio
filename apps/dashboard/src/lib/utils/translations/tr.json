@@ -3148,7 +3148,8 @@
               "generating": "Sayfan oluşturuluyor. Bu bir dakika sürebilir…",
               "remove_template": "Şablonu kaldır",
               "insert": "Ekle",
-              "tip_label": "İpucu:",
+              "tip_label": "Beklerken bir ipucu",
+              "tip_position": "İpucu {current} / {total}",
               "tips": {
                 "sidebar_drag": "Sıralarını değiştirmek için kurs kenar çubuğundaki bölümleri ve dersleri sürükleyin.",
                 "block_preview": "Nasıl çalıştığını görmek için Tüm bloklar içindeki bir bloğun üzerine gelin.",

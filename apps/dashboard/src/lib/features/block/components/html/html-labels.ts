@@ -58,6 +58,7 @@ export function getHtmlSourceDialogLabels(): HtmlSourceDialogLabels {
     codePlaceholder: CODE_PLACEHOLDER,
     insert: t.get(`${KEY}.insert`),
     tipLabel: t.get(`${KEY}.tip_label`),
+    tipPosition: (current, total) => t.get(`${KEY}.tip_position`, { current, total }),
     tips: getTips()
   };
 }

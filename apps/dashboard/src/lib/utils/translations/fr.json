@@ -2693,7 +2693,8 @@
               "generating": "Génération de votre page. Cela peut prendre une minute…",
               "remove_template": "Retirer le modèle",
               "insert": "Insérer",
-              "tip_label": "Astuce :",
+              "tip_label": "Astuce en attendant",
+              "tip_position": "Astuce {current} sur {total}",
               "tips": {
                 "sidebar_drag": "Faites glisser les sections et les leçons dans la barre latérale du cours pour les réorganiser.",
                 "block_preview": "Survolez un bloc dans Tous les blocs pour voir un aperçu de son fonctionnement.",

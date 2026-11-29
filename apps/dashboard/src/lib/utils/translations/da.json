@@ -2693,7 +2693,8 @@
               "generating": "Din side bliver genereret. Det kan tage et minut…",
               "remove_template": "Fjern skabelon",
               "insert": "Indsæt",
-              "tip_label": "Tip:",
+              "tip_label": "Tip mens du venter",
+              "tip_position": "Tip {current} af {total}",
               "tips": {
                 "sidebar_drag": "Træk sektioner og lektioner i kursets sidepanel for at ændre rækkefølgen.",
                 "block_preview": "Hold musen over en blok i Alle blokke for at se en forhåndsvisning af, hvordan den virker.",

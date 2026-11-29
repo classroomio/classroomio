@@ -2693,7 +2693,8 @@
               "generating": "Đang tạo trang của bạn. Việc này có thể mất một phút…",
               "remove_template": "Bỏ mẫu",
               "insert": "Chèn",
-              "tip_label": "Mẹo:",
+              "tip_label": "Mẹo trong lúc chờ",
+              "tip_position": "Mẹo {current}/{total}",
               "tips": {
                 "sidebar_drag": "Kéo các phần và bài học trong thanh bên của khóa học để sắp xếp lại.",
                 "block_preview": "Di chuột lên một khối trong Tất cả khối để xem trước cách nó hoạt động.",

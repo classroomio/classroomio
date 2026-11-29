@@ -3177,7 +3177,8 @@
               "generating": "Generating your page. This can take a minute…",
               "remove_template": "Remove template",
               "insert": "Insert",
-              "tip_label": "Tip:",
+              "tip_label": "Tip while you wait",
+              "tip_position": "Tip {current} of {total}",
               "tips": {
                 "sidebar_drag": "Drag sections and lessons in the course sidebar to reorder them.",
                 "block_preview": "Hover over a block in All blocks to see a preview of how it works.",

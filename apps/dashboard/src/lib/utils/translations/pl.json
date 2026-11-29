@@ -2693,7 +2693,8 @@
               "generating": "Generowanie strony. To może potrwać minutę…",
               "remove_template": "Usuń szablon",
               "insert": "Wstaw",
-              "tip_label": "Wskazówka:",
+              "tip_label": "Wskazówka na czas oczekiwania",
+              "tip_position": "Wskazówka {current} z {total}",
               "tips": {
                 "sidebar_drag": "Przeciągaj sekcje i lekcje na pasku bocznym kursu, aby zmienić ich kolejność.",
                 "block_preview": "Najedź na blok w Wszystkie bloki, aby zobaczyć podgląd jego działania.",

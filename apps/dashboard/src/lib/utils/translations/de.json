@@ -2693,7 +2693,8 @@
               "generating": "Deine Seite wird generiert. Das kann eine Minute dauern…",
               "remove_template": "Vorlage entfernen",
               "insert": "Einfügen",
-              "tip_label": "Tipp:",
+              "tip_label": "Tipp, während du wartest",
+              "tip_position": "Tipp {current} von {total}",
               "tips": {
                 "sidebar_drag": "Ziehe Abschnitte und Lektionen in der Kurs-Seitenleiste, um sie neu anzuordnen.",
                 "block_preview": "Fahre in „Alle Blöcke“ über einen Block, um eine Vorschau seiner Funktion zu sehen.",

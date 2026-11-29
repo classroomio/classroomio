@@ -191,5 +191,6 @@ export interface HtmlSourceDialogLabels {
   codePlaceholder: string;
   insert: string;
   tipLabel: string;
+  tipPosition: (current: number, total: number) => string;
   tips: string[];
 }
