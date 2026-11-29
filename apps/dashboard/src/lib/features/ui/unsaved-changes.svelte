@@ -64,7 +64,7 @@
     </Dialog.Header>
     <Dialog.Footer>
       <Button variant="outline" onclick={stay}>{$t('common.unsaved_changes.stay')}</Button>
-      <Button variant="destructive" onclick={leave}>{$t('common.unsaved_changes.leave')}</Button>
+      <Button onclick={leave}>{$t('common.unsaved_changes.leave')}</Button>
     </Dialog.Footer>
   </Dialog.Content>
 </Dialog.Root>
