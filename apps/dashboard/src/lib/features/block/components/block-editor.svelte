@@ -257,5 +257,10 @@
 {/if}
 
 {#if resolveVideoRequest}
-  <VideoPicker open onPick={(items) => settleVideoRequest(items[0] ?? null)} onClose={() => settleVideoRequest(null)} />
+  <VideoPicker
+    open
+    single
+    onPick={(items) => settleVideoRequest(items[0] ?? null)}
+    onClose={() => settleVideoRequest(null)}
+  />
 {/if}

@@ -3,7 +3,9 @@
     "refresh": "Actualizar",
     "unsaved_changes": {
       "message": "Tienes cambios sin guardar. ¿Estás seguro de que quieres irte?",
-      "label": "Cambios sin guardar"
+      "label": "Cambios sin guardar",
+      "stay": "Quedarme",
+      "leave": "Salir sin guardar"
     },
     "app_update": {
       "title": "Hay una nueva versión disponible.",
@@ -2448,6 +2450,8 @@
               "remove_video": "Eliminar vídeo",
               "add_video": {
                 "title": "Agregar un vídeo",
+                "single_description": "Este video ocupa la pestaña que estás editando. Añade un solo video.",
+                "single_link_only": "Pega un solo enlace. Cada pestaña admite un único video.",
                 "add_by": "Agregar por",
                 "youtube_link": "Enlace de Youtube",
                 "videos_added": "Vídeos añadidos",
@@ -4727,7 +4731,7 @@
     "ai_credits": {
       "sub_title": "Créditos de IA",
       "page_subtitle": "Realice un seguimiento del uso del asistente de IA, del consumo del equipo y compre paquetes de AI credits.",
-      "cost_note": "El uso de créditos se pondera según el costo del modelo. Kimi K2.6 cuenta como 1 unidad de crédito por token. Gemini 3.8 Flash cuenta como 2,7× por token. GPT-5.4 Mini cuenta como 4× por token. Claude Sonnet 4.6 cuenta como 11× por token, reflejando su mayor costo de API.",
+      "cost_note": "El uso de créditos se pondera según el costo del modelo. Gemini 3.1 Flash Lite cuenta como 1 unidad de crédito por token. GPT-5.4 Mini y Kimi K2.6 cuentan como 4× por token. Claude Sonnet 4.6 cuenta como 11× por token, reflejando su mayor costo de API.",
       "included": {
         "title": "Su uso incluido",
         "subtitle": "AI credits mensuales incluidos en su plan.",

@@ -1,5 +1,7 @@
 <script lang="ts">
-  import { beforeNavigate } from '$app/navigation';
+  import { beforeNavigate, goto } from '$app/navigation';
+  import { Button } from '@cio/ui/base/button';
+  import * as Dialog from '@cio/ui/base/dialog';
   import { t } from '$lib/utils/functions/translations';
 
   interface Props {
@@ -12,30 +14,59 @@
 
   let { hasUnsavedChanges = $bindable(false), skipPrompt = false, onAbandon, children }: Props = $props();
 
-  beforeNavigate(({ cancel }) => {
-    const shouldNotifyAbandon = hasUnsavedChanges && !skipPrompt;
+  let pendingUrl = $state<URL | null>(null);
 
-    if (!shouldAbandonChanges()) {
-      cancel();
-    } else {
-      if (hasUnsavedChanges) onAbandon?.();
-      // User clicked OK, reset the flag
-      hasUnsavedChanges = false;
-    }
+  const shouldPrompt = $derived(hasUnsavedChanges && !skipPrompt);
+
+  beforeNavigate((navigation) => {
+    if (!shouldPrompt || navigation.type === 'leave') return;
+
+    navigation.cancel();
+    pendingUrl = navigation.to?.url ?? null;
   });
 
-  function shouldAbandonChanges() {
-    if (!hasUnsavedChanges) return true;
-    if (skipPrompt) return true;
-    return window.confirm($t('common.unsaved_changes.message'));
+  function stay() {
+    pendingUrl = null;
+  }
+
+  function leave() {
+    const url = pendingUrl;
+    pendingUrl = null;
+    onAbandon?.();
+    hasUnsavedChanges = false;
+    if (!url) return;
+
+    if (url.origin !== window.location.origin) {
+      window.location.href = url.href;
+      return;
+    }
+
+    void goto(url);
   }
 </script>
 
 <svelte:window
-  onbeforeunload={(e) => {
-    const result = shouldAbandonChanges();
-    if (!result) e.preventDefault();
+  onbeforeunload={(event) => {
+    if (shouldPrompt) event.preventDefault();
   }}
 />
+
+<Dialog.Root
+  open={pendingUrl !== null}
+  onOpenChange={(isOpen) => {
+    if (!isOpen) stay();
+  }}
+>
+  <Dialog.Content class="max-w-md" data-testid="unsaved-changes-dialog">
+    <Dialog.Header>
+      <Dialog.Title>{$t('common.unsaved_changes.label')}</Dialog.Title>
+      <Dialog.Description>{$t('common.unsaved_changes.message')}</Dialog.Description>
+    </Dialog.Header>
+    <Dialog.Footer>
+      <Button variant="outline" onclick={stay}>{$t('common.unsaved_changes.stay')}</Button>
+      <Button variant="destructive" onclick={leave}>{$t('common.unsaved_changes.leave')}</Button>
+    </Dialog.Footer>
+  </Dialog.Content>
+</Dialog.Root>
 
 {@render children?.()}

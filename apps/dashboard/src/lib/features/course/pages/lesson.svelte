@@ -90,7 +90,8 @@
   let sessionHasUnsavedChanges = $state(false);
 
   $effect(() => {
-    hasUnsavedChanges = (lessonApi.isDirty || sessionHasUnsavedChanges) && mode === MODES.edit;
+    hasUnsavedChanges =
+      ((lessonApi.isDirty || sessionHasUnsavedChanges) && mode === MODES.edit) || lessonBlockList.hasFailedSave;
   });
 
   $effect(() => {

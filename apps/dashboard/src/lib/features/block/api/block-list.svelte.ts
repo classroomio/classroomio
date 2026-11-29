@@ -15,6 +15,7 @@ export class BlockListApi {
   isReady = $state(false);
   lastInsertedId = $state('');
   hasPendingEdits = $state(false);
+  hasFailedSave = $state(false);
 
   private owner: BlockOwner | null = null;
   private loadId = 0;
@@ -42,6 +43,7 @@ export class BlockListApi {
     this.lastInsertedId = '';
     this.unsavedContent.clear();
     this.unsavedData.clear();
+    this.hasFailedSave = false;
     this.syncPendingEdits();
 
     const records = await owner.list();
@@ -271,15 +273,17 @@ export class BlockListApi {
     const owner = this.owner;
     if (!owner) return;
 
-    await this.saveUnsavedContent(owner);
+    const contentSaved = await this.saveUnsavedContent(owner);
     await this.saveUnsavedData(owner);
+    this.hasFailedSave = !contentSaved;
     this.syncPendingEdits();
   }
 
-  private async saveUnsavedContent(owner: BlockOwner): Promise<void> {
+  private async saveUnsavedContent(owner: BlockOwner): Promise<boolean> {
     this.savingContent = new Map(this.unsavedContent);
     this.unsavedContent.clear();
 
+    let allSaved = true;
     for (const [blockId, locales] of this.savingContent) {
       for (const locale of locales) {
         const saved = await this.saveContent(owner, blockId, locale);
@@ -287,11 +291,16 @@ export class BlockListApi {
 
         await this.reloadForRetry(owner);
         const retried = await this.saveContent(owner, blockId, locale);
-        if (!retried) this.markUnsaved(blockId, locale);
+        if (retried) continue;
+
+        this.markUnsaved(blockId, locale);
+        allSaved = false;
       }
     }
 
     this.savingContent.clear();
+
+    return allSaved;
   }
 
   private async saveUnsavedData(owner: BlockOwner): Promise<void> {
