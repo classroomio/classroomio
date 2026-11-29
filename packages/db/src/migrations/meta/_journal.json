@@ -407,6 +407,13 @@
       "when": 1795776340440,
       "tag": "0057_add_japanese_locale",
       "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1795899202176,
+      "tag": "0058_onboarding_v2",
+      "breakpoints": true
     }
   ]
 }

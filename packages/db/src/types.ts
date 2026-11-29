@@ -212,6 +212,20 @@ export type TNewOrganizationAutomationUsage = typeof schema.organizationAutomati
 export type TAutomationChangeLog = typeof schema.automationChangeLog.$inferSelect;
 export type TNewAutomationChangeLog = typeof schema.automationChangeLog.$inferInsert;
 
+export type TOnboardingSession = typeof schema.onboardingSession.$inferSelect;
+export type TNewOnboardingSession = typeof schema.onboardingSession.$inferInsert;
+export type TOnboardingStarterJob = typeof schema.onboardingStarterJob.$inferSelect;
+export type TNewOnboardingStarterJob = typeof schema.onboardingStarterJob.$inferInsert;
+export type TCourseBuildJob = typeof schema.courseBuildJob.$inferSelect;
+export type TNewCourseBuildJob = typeof schema.courseBuildJob.$inferInsert;
+export type TCourseBuildSource = typeof schema.courseBuildSource.$inferSelect;
+export type TNewCourseBuildSource = typeof schema.courseBuildSource.$inferInsert;
+export type TCourseBuildPage = typeof schema.courseBuildPage.$inferSelect;
+export type TNewCourseBuildPage = typeof schema.courseBuildPage.$inferInsert;
+export type TCourseBuildCourse = typeof schema.courseBuildCourse.$inferSelect;
+export type TNewCourseBuildCourse = typeof schema.courseBuildCourse.$inferInsert;
+export type TCourseBuildResult = typeof schema.courseBuildResult.$inferSelect;
+export type TNewCourseBuildResult = typeof schema.courseBuildResult.$inferInsert;
 export type TCourseImportDraft = typeof schema.courseImportDraft.$inferSelect;
 export type TNewCourseImportDraft = typeof schema.courseImportDraft.$inferInsert;
 
