@@ -38,7 +38,13 @@
     generating: 'Generating your page…',
     removeTemplate: 'Remove template',
     codePlaceholder: '<!doctype html>',
-    insert: 'Insert'
+    insert: 'Insert',
+    tipLabel: 'Tip:',
+    tips: [
+      'Drag sections and lessons in the course sidebar to reorder them.',
+      'Hover over a block in All blocks to see a preview of how it works.',
+      'Press ⌘+/ to switch a lesson between Edit and Preview.'
+    ]
   };
 
   const TEMPLATES: HtmlTemplate[] = [

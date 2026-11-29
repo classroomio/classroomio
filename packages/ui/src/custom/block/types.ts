@@ -190,4 +190,6 @@ export interface HtmlSourceDialogLabels {
   removeTemplate: string;
   codePlaceholder: string;
   insert: string;
+  tipLabel: string;
+  tips: string[];
 }

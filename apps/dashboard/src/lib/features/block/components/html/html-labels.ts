@@ -1,8 +1,29 @@
 import type { HtmlBlockLabels, HtmlSourceDialogLabels } from '@cio/ui/custom/block';
+import { browser } from '$app/environment';
 import { t } from '$lib/utils/functions/translations';
 
 const KEY = 'course.navItem.lessons.materials.blocks.html';
 const CODE_PLACEHOLDER = '<!doctype html>\n<html>…</html>';
+const TIP_KEYS = [
+  'sidebar_drag',
+  'block_preview',
+  'more_blocks',
+  'ask_ai',
+  'mode_toggle',
+  'search',
+  'add_content',
+  'arrow_keys',
+  'block_drag',
+  'version_history',
+  'submissions_board'
+];
+
+function getTips(): string[] {
+  const isMac = browser && /Mac|iPhone|iPad|iPod/.test(navigator.platform);
+  const modifier = isMac ? '⌘' : 'Ctrl';
+
+  return TIP_KEYS.map((key) => t.get(`${KEY}.tips.${key}`, { modifier }));
+}
 
 export function getHtmlBlockLabels(): HtmlBlockLabels {
   return {
@@ -35,6 +56,8 @@ export function getHtmlSourceDialogLabels(): HtmlSourceDialogLabels {
     generating: t.get(`${KEY}.generating`),
     removeTemplate: t.get(`${KEY}.remove_template`),
     codePlaceholder: CODE_PLACEHOLDER,
-    insert: t.get(`${KEY}.insert`)
+    insert: t.get(`${KEY}.insert`),
+    tipLabel: t.get(`${KEY}.tip_label`),
+    tips: getTips()
   };
 }

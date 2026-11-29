@@ -16,8 +16,8 @@ const ZHtmlContentQuery = z.object({
 const CONTENT_SECURITY_POLICY = [
   'sandbox allow-scripts allow-modals allow-popups',
   "default-src 'none'",
-  "script-src 'unsafe-inline' 'unsafe-eval' https:",
-  "style-src 'unsafe-inline' https:",
+  "script-src 'unsafe-inline' 'unsafe-eval'",
+  "style-src 'unsafe-inline'",
   'img-src data: blob: https:',
   'font-src data: https:',
   'media-src data: blob: https:',

@@ -1,7 +1,9 @@
 <script lang="ts">
   import { tick } from 'svelte';
+  import { fade } from 'svelte/transition';
   import ArrowUpIcon from '@lucide/svelte/icons/arrow-up';
   import CodeXmlIcon from '@lucide/svelte/icons/code-xml';
+  import LightbulbIcon from '@lucide/svelte/icons/lightbulb';
   import LoaderCircleIcon from '@lucide/svelte/icons/loader-circle';
   import SparklesIcon from '@lucide/svelte/icons/sparkles';
   import XIcon from '@lucide/svelte/icons/x';
@@ -42,6 +44,22 @@
   let code = $state('');
 
   const promptExpanded = $derived(!!selectedTemplate || prompt.length > 0);
+
+  const TIP_INTERVAL_MS = 4500;
+
+  let tipIndex = $state(0);
+
+  $effect(() => {
+    const tipCount = labels.tips.length;
+    if (!generating || tipCount === 0) return;
+
+    tipIndex = Math.floor(Math.random() * tipCount);
+    const timer = setInterval(() => {
+      tipIndex = (tipIndex + 1) % tipCount;
+    }, TIP_INTERVAL_MS);
+
+    return () => clearInterval(timer);
+  });
 
   function pickFile(file: File | undefined) {
     if (!file || generating) return;
@@ -237,6 +255,20 @@
 
                 {#if generating}
                   <p class="ui:text-muted-foreground ui:m-0 ui:text-xs" aria-live="polite">{labels.generating}</p>
+                  {#if labels.tips.length > 0}
+                    <div
+                      class="ui:bg-muted ui:flex ui:items-start ui:gap-2 ui:rounded-lg ui:px-3 ui:py-2 ui:text-xs"
+                      data-testid="html-source-tip"
+                    >
+                      <LightbulbIcon size={14} class="ui:text-muted-foreground ui:mt-px ui:shrink-0" />
+                      {#key tipIndex}
+                        <p class="ui:m-0" in:fade={{ duration: 200 }}>
+                          <span class="ui:font-medium">{labels.tipLabel}</span>
+                          {labels.tips[tipIndex]}
+                        </p>
+                      {/key}
+                    </div>
+                  {/if}
                 {/if}
               </form>
             </div>
