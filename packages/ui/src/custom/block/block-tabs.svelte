@@ -113,11 +113,7 @@
 >
   {#if editable}
     <div
-      class={cn(
-        'ui:text-muted-foreground ui:flex ui:flex-wrap ui:items-center ui:gap-2 ui:text-[11.5px] ui:max-[560px]:justify-center',
-        align === 'center' && 'ui:justify-center',
-        align === 'right' && 'ui:justify-end'
-      )}
+      class="ui:text-muted-foreground ui:flex ui:flex-wrap ui:items-center ui:justify-center ui:gap-2 ui:text-[11.5px]"
     >
       <span>{labels.position}</span>
       <ToggleGroup.Root
