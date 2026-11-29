@@ -147,7 +147,7 @@
 
 <div
   bind:this={rowElement}
-  class="ui:bg-background/95 ui:border-border ui:relative ui:inline-flex ui:items-center ui:gap-0 ui:rounded-lg ui:border ui:px-2 ui:py-1"
+  class="ui:bg-background ui:border-border ui:relative ui:inline-flex ui:items-center ui:gap-0 ui:rounded-lg ui:border ui:px-2 ui:py-1 ui:shadow-md"
   data-testid={rowTestId}
 >
   {#if showAi}

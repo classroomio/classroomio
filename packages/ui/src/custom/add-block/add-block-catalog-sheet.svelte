@@ -13,14 +13,25 @@
     newLabel?: string;
     comingSoonLabel?: string;
     testId?: string;
+    open?: boolean;
     onSelect: (type: string) => void;
-    trigger: Snippet<[{ open: boolean; toggle: () => void }]>;
+    /** Renders the button that opens the drawer; omit it when the parent opens the drawer through `open`. */
+    trigger?: Snippet<[{ open: boolean; toggle: () => void }]>;
   }
 
-  let { choices, label, searchLabel, noResultsLabel, newLabel, comingSoonLabel, testId, onSelect, trigger }: Props =
-    $props();
+  let {
+    choices,
+    label,
+    searchLabel,
+    noResultsLabel,
+    newLabel,
+    comingSoonLabel,
+    testId,
+    open = $bindable(false),
+    onSelect,
+    trigger
+  }: Props = $props();
 
-  let open = $state(false);
   let activeChoice = $state<AddBlockChoice | null>(null);
   let activeTile = $state<HTMLElement | null>(null);
 
@@ -40,7 +51,7 @@
   }
 </script>
 
-{@render trigger({ open, toggle })}
+{@render trigger?.({ open, toggle })}
 
 <Sheet.Root bind:open>
   <Sheet.Content

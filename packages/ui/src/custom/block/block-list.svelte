@@ -15,7 +15,12 @@
     editable?: boolean;
     spacingClass?: string;
     addChoices?: AddBlockChoice[];
+    addMoreChoices?: AddBlockChoice[];
     addLabel?: string;
+    addMoreLabel?: string;
+    addSearchLabel?: string;
+    addNoResultsLabel?: string;
+    addComingSoonLabel?: string;
     addAiLabel?: string;
     addAiShortcut?: AddBlockShortcut | null;
     addNewLabel?: string;
@@ -45,7 +50,12 @@
     editable = false,
     spacingClass = 'ui:gap-6',
     addChoices = [],
+    addMoreChoices = [],
     addLabel = 'Add content',
+    addMoreLabel,
+    addSearchLabel,
+    addNoResultsLabel,
+    addComingSoonLabel,
     addAiLabel,
     addNewLabel,
     addAiShortcut = null,
@@ -389,7 +399,12 @@
                   <AddBlock.Menu
                     open={activeMenuGapIndex === index + 1}
                     choices={addChoices}
+                    moreChoices={addMoreChoices}
                     {addLabel}
+                    moreLabel={addMoreLabel}
+                    searchLabel={addSearchLabel}
+                    noResultsLabel={addNoResultsLabel}
+                    comingSoonLabel={addComingSoonLabel}
                     aiLabel={addAiLabel}
                     aiShortcut={addAiShortcut}
                     newLabel={addNewLabel}

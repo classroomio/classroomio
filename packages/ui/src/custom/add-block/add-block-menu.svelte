@@ -4,13 +4,20 @@
   import { cn } from '../../tools';
   import { IconButton } from '../icon-button';
   import AiButton from './add-block-ai-button.svelte';
+  import CatalogSheet from './add-block-catalog-sheet.svelte';
   import Grid from './add-block-grid.svelte';
   import type { AddBlockChoice, AddBlockShortcut } from './types';
 
   interface Props {
     open: boolean;
     choices: AddBlockChoice[];
+    /** Every block type, shown in the All blocks drawer. The button is hidden when this is empty. */
+    moreChoices?: AddBlockChoice[];
     addLabel?: string;
+    moreLabel?: string;
+    searchLabel?: string;
+    noResultsLabel?: string;
+    comingSoonLabel?: string;
     aiLabel?: string;
     aiShortcut?: AddBlockShortcut | null;
     newLabel?: string;
@@ -24,7 +31,12 @@
   let {
     open,
     choices,
+    moreChoices = [],
     addLabel = 'Add content',
+    moreLabel = 'All blocks',
+    searchLabel,
+    noResultsLabel,
+    comingSoonLabel,
     aiLabel,
     aiShortcut = null,
     newLabel,
@@ -42,10 +54,16 @@
   let maxHeight = $state<number | null>(null);
   let anchorRef = $state<HTMLElement | null>(null);
   let menuRef = $state<HTMLElement | null>(null);
+  let catalogOpen = $state(false);
 
   function select(type: string) {
     onClose();
     onSelect(type);
+  }
+
+  function openCatalog() {
+    onClose();
+    catalogOpen = true;
   }
 
   function askAi() {
@@ -145,8 +163,11 @@
         label={addLabel}
         size="sm"
         {newLabel}
+        {moreChoices}
+        {moreLabel}
         testId={testId ? `${testId}-grid` : undefined}
         onSelect={select}
+        onMore={openCatalog}
       />
       {#if onAi && aiLabel}
         <AiButton
@@ -160,3 +181,17 @@
     </div>
   {/if}
 </div>
+
+{#if moreChoices.length > 0}
+  <CatalogSheet
+    bind:open={catalogOpen}
+    choices={moreChoices}
+    label={moreLabel}
+    {searchLabel}
+    {noResultsLabel}
+    {newLabel}
+    {comingSoonLabel}
+    testId={testId ? `${testId}-catalog` : undefined}
+    {onSelect}
+  />
+{/if}

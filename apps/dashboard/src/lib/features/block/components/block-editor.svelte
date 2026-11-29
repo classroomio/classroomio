@@ -14,7 +14,7 @@
   import { t } from '$lib/utils/functions/translations';
   import type { BlockListApi } from '../api/block-list.svelte';
   import { setBlockEditHost } from '../utils/block-host';
-  import { getAddBlockChoices } from '../utils/block-choices';
+  import { getCatalogBlockChoices, getDockBlockChoices } from '../utils/block-choices';
   import { blockTypeLabelKey } from '../utils/block-labels';
   import { getBlockContent } from '../utils/block-list-utils';
   import { getBlockEditor } from '../utils/block-edit-registry';
@@ -181,7 +181,12 @@
   items={api.blocks}
   editable
   {spacingClass}
-  addChoices={getAddBlockChoices()}
+  addChoices={getDockBlockChoices()}
+  addMoreChoices={getCatalogBlockChoices()}
+  addMoreLabel={t.get('course.navItem.lessons.materials.blocks.all_blocks')}
+  addSearchLabel={t.get('course.navItem.lessons.materials.blocks.search_blocks')}
+  addNoResultsLabel={t.get('course.navItem.lessons.materials.blocks.no_blocks_found')}
+  addComingSoonLabel={t.get('course.navItem.lessons.materials.blocks.coming_soon')}
   addLabel={t.get('course.navItem.lessons.materials.blocks.add_content')}
   addAiLabel={t.get('course.navItem.lessons.materials.blocks.ask_ai_instead')}
   addAiShortcut={getAiShortcut(isMac)}

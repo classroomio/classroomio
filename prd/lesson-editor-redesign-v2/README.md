@@ -225,7 +225,7 @@ Teachers see the same add-content empty state in Preview. Choosing a block there
 
 ## Add content menu
 
-* **Between blocks.** The "+" between two blocks opens a menu of all eleven block types as tiles, plus **"Ask AI instead"** (shortcut Cmd/Ctrl + I). The new block is inserted exactly at that spot. The menu closes when the admin picks a tile, presses Escape, or clicks elsewhere. Only one menu is open at a time.
+* **Between blocks.** The "+" between two blocks opens a menu with Note, Document, Video, Image and HTML tiles and an **All blocks** tile that opens the All blocks drawer, plus **"Ask AI instead"** (shortcut Cmd/Ctrl + I). The new block is inserted exactly at that spot. The menu closes when the admin picks a tile, presses Escape, or clicks elsewhere. Only one menu is open at a time.
 * **End of lesson.** A floating bar at the bottom of the canvas pins five types (Note, Document, Video, Image, HTML), plus **Ask AI** and an **All blocks** button that opens a searchable list of every type, grouped into Text, Media, Interactive and Advanced. That list also shows planned types (Audio, Poll, Timeline, Code, Embed) as disabled **Coming soon** tiles. The bar always adds to the **end** of the lesson, never into a tab.
 * Chart, Flashcards, Tabs, Multiple Choice, Process and HTML carry a **New** badge in every list.
 
@@ -278,7 +278,7 @@ The AI assistant can create and edit all five new blocks, the same way it writes
 
 ### Shared
 
-- [ ] Chart, Flashcards, Tabs, Multiple Choice and Process each appear in the "+" menu between blocks and in **All blocks**, in that order after Note, Video, Slides, Document and Image.
+- [ ] Chart, Flashcards, Tabs, Multiple Choice and Process each appear in **All blocks** (also reachable from the "+" menu between blocks), in that order after Note, Video, Slides, Document and Image.
 - [ ] Adding any of the five inserts a ready-made, working example.
 - [ ] Each can be reordered by drag handle and move up/down, and removed from its "..." menu, like any v1 block.
 - [ ] Every edit autosaves and survives a page reload.
@@ -350,7 +350,7 @@ The AI assistant can create and edit all five new blocks, the same way it writes
 - [ ] A lesson with no blocks shows "What goes in this lesson?", the supporting line and the add bar (Ask AI, five blocks, All blocks), for teachers in Edit and Preview.
 - [ ] Choosing a block adds that example and removes the empty state; deleting every block brings it back.
 - [ ] In Preview, choosing a block switches to Edit and adds it, and Ask AI switches to Edit with the prompt open; learners see only the "isn't ready yet" message.
-- [ ] The "+" between blocks opens an eleven-tile menu plus "Ask AI instead", and inserts at that exact position.
+- [ ] The "+" between blocks opens five tiles plus All blocks and "Ask AI instead", and inserts at that exact position, including a block picked in the All blocks drawer.
 - [ ] The menu closes on pick, Escape, outside click, or when another menu opens.
 - [ ] The floating bar adds to the end of the lesson, never into a tab.
 

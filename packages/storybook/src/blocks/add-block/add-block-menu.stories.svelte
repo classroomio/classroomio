@@ -1,10 +1,12 @@
 <script module lang="ts">
   import { defineMeta } from '@storybook/addon-svelte-csf';
   import * as AddBlock from '@cio/ui/custom/add-block';
-  import { AI_SHORTCUT, ALL_CHOICES } from './choices';
+  import { AI_SHORTCUT, ALL_CHOICES, CATALOG_CHOICES } from './choices';
   import { FIELDS } from './menu-fields';
 
   const addChoices = ALL_CHOICES;
+  const DOCK_TYPES = ['note', 'document', 'video', 'image', 'html'];
+  const dockChoices = ALL_CHOICES.filter((choice) => DOCK_TYPES.includes(choice.type));
 
   const { Story } = defineMeta({
     title: 'Blocks/AddBlock/Menu',
@@ -75,6 +77,29 @@
         open={true}
         choices={addChoices}
         addLabel="Add content"
+        aiLabel="Ask AI instead"
+        aiShortcut={AI_SHORTCUT}
+        onToggle={() => {}}
+        onClose={() => {}}
+        onSelect={(type) => console.log('add', type)}
+        onAi={() => console.log('ask ai')}
+      />
+    </div>
+  {/snippet}
+</Story>
+
+<Story name="OpenWithAllBlocks">
+  {#snippet template()}
+    <div class="mx-auto w-full max-w-lg pt-64 pb-8">
+      <AddBlock.Menu
+        open={true}
+        choices={dockChoices}
+        moreChoices={CATALOG_CHOICES}
+        addLabel="Add content"
+        moreLabel="All blocks"
+        searchLabel="Search blocks"
+        noResultsLabel="No blocks match"
+        comingSoonLabel="Coming soon"
         aiLabel="Ask AI instead"
         aiShortcut={AI_SHORTCUT}
         onToggle={() => {}}

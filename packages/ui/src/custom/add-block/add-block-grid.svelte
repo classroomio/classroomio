@@ -17,6 +17,8 @@
     comingSoonLabel?: string;
     testId?: string;
     onSelect: (type: string) => void;
+    /** Replaces opening the grid's own All blocks drawer, for a host that keeps the drawer open after the grid closes. */
+    onMore?: () => void;
   }
 
   let {
@@ -30,7 +32,8 @@
     noResultsLabel,
     comingSoonLabel,
     testId,
-    onSelect
+    onSelect,
+    onMore
   }: Props = $props();
 
   const isLarge = $derived(size === 'lg');
@@ -81,7 +84,12 @@
       </button>
     {/each}
 
-    {#if showMore}
+    {#if showMore && onMore}
+      <button type="button" class={tileClass} data-testid={testId ? `${testId}-more` : undefined} onclick={onMore}>
+        <LayoutGridIcon size={isLarge ? 18 : 16} class="custom ui:text-muted-foreground" />
+        <span class={labelClass}>{moreLabel}</span>
+      </button>
+    {:else if showMore}
       <CatalogSheet
         choices={moreChoices}
         label={moreLabel}
