@@ -44,7 +44,7 @@
   const promptExpanded = $derived(!!selectedTemplate || prompt.length > 0);
 
   const TYPE_DELAY_MS = 22;
-  const TIP_HOLD_MS = 1000;
+  const TIP_HOLD_MS = 3500;
   const SKETCH_LOOP_MS = 4500;
   const SKETCH_STEP_MS = 500;
   const SKETCH_BLOCKS = [
