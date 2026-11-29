@@ -137,7 +137,7 @@
             class="ui:text-muted-foreground ui:hover:text-foreground ui:data-[state=on]:bg-primary ui:data-[state=on]:text-primary-foreground ui:h-6 ui:min-w-[26px] ui:rounded-full ui:px-0 ui:hover:bg-transparent"
           >
             {@const AlignmentIcon = ALIGNMENT_ICONS[alignment]}
-            <AlignmentIcon class="ui:size-3.5" aria-hidden="true" />
+            <AlignmentIcon class="custom ui:size-3.5" aria-hidden="true" />
           </ToggleGroup.Item>
         {/each}
       </ToggleGroup.Root>
