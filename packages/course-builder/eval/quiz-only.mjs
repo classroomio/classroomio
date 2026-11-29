@@ -1,0 +1,112 @@
+/**
+ * Writes only the quizzes of one planned course (section checks, final quiz, practice tasks) and puts them into a copy
+ * of another variant's finished course, so quiz changes can be judged without rewriting lessons. Reads the plan and
+ * corpus like build-site.mjs, and eval-data/<site>/build-<base>/finished-<course>.json for the lessons. Spends real
+ * tokens: needs ANTHROPIC_API_KEY. Writes eval-data/<site>/build-<variant>/finished-<course>.json and quiz-cost.json.
+ * Run: node eval/quiz-only.mjs --site=<domain> --variant=<name> [--base=sonnet] [--course=1]
+ */
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { gunzipSync } from 'node:zlib';
+
+import {
+  courseBriefs,
+  courseQuizOf,
+  finalQuestionShares,
+  mergeSmallSections,
+  RoutedClient,
+  sectionQuiz,
+  withoutRetested,
+  MIN_FINAL_QUESTIONS
+} from '../dist/index.js';
+
+const ROOT = join(fileURLToPath(new URL('.', import.meta.url)), '..');
+const argv = process.argv.slice(2);
+const option = (name, fallback) => argv.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3) ?? fallback;
+const site = option('site', null);
+const variant = option('variant', null);
+const base = option('base', 'sonnet');
+const courseNumber = Number(option('course', 1));
+if (!site || !variant) throw new Error('--site and --variant are required');
+if (!process.env.ANTHROPIC_API_KEY) throw new Error('ANTHROPIC_API_KEY is not set');
+
+const dirs = [`build-${base}`, 'build-spec', 'build'].map((name) => join(ROOT, 'eval-data', site, name));
+const read = (name) => {
+  const path = dirs.map((dir) => join(dir, name)).find((candidate) => existsSync(candidate));
+  if (!path) throw new Error(`${name} is missing for ${site}`);
+
+  return JSON.parse(name.endsWith('.gz') ? gunzipSync(readFileSync(path)) : readFileSync(path, 'utf8'));
+};
+
+const plan = read('plan.json').plans[courseNumber - 1];
+const briefs = courseBriefs(plan, read('prepared.json.gz').corpus, []);
+const written = read(`written-${courseNumber}.json`);
+const client = new RoutedClient({
+  apiKey: process.env.ANTHROPIC_API_KEY,
+  budget: { limitUsd: 3, spentUsd: 0 }
+});
+const startedAt = Date.now();
+const timer = setInterval(
+  () =>
+    console.log(
+      `[progress ${Math.round((Date.now() - startedAt) / 1000)}s] ${client.ledger.entries.length} requests, $${client.ledger.totalCostUsd.toFixed(3)}`
+    ),
+  30_000
+);
+
+const failed = (what) => (error) => {
+  console.log(`${what} failed: ${error.message}`);
+  return null;
+};
+const finalShares = finalQuestionShares(briefs);
+const sectionQuizzes = await Promise.all(
+  briefs.map((brief, index) =>
+    sectionQuiz(client, brief, finalShares[index]).catch(failed(`quiz of ${brief.section.key}`))
+  )
+);
+const quiz = courseQuizOf(sectionQuizzes);
+const checks = sectionQuizzes.map((written) => written?.check ?? null);
+clearInterval(timer);
+
+const sectionFacts = new Set(checks.flatMap((check) => check?.factIds ?? []).filter(Boolean));
+const final = quiz
+  ? withoutRetested(
+      { questions: quiz.finalQuiz, factIds: quiz.finalFactIds, problems: quiz.problems },
+      sectionFacts,
+      MIN_FINAL_QUESTIONS
+    )
+  : null;
+const checkOf = new Map(briefs.map((brief, index) => [brief.section.key, checks[index]?.questions ?? []]));
+const course = {
+  ...written.course,
+  sections: written.course.sections.map((section) => ({ ...section, check: checkOf.get(section.key) ?? [] })),
+  finalQuiz: final?.questions ?? [],
+  practiceTasks: quiz?.practiceTasks ?? []
+};
+const merged = mergeSmallSections(course).course;
+const dropped = checks.reduce((sum, check) => sum + (check?.problems.length ?? 0), 0) + (final?.problems.length ?? 0);
+const tokens = client.ledger.entries.reduce(
+  (sum, entry) => ({
+    input: sum.input + entry.inputTokens + entry.cacheReadTokens + entry.cacheWrite5mTokens + entry.cacheWrite1hTokens,
+    output: sum.output + entry.outputTokens
+  }),
+  { input: 0, output: 0 }
+);
+const summary = {
+  site,
+  variant,
+  sectionQuestions: merged.sections.map((section) => section.check.length),
+  finalQuiz: merged.finalQuiz.length,
+  practiceTasks: merged.practiceTasks.length,
+  dropped,
+  requests: client.ledger.entries.length,
+  ...tokens,
+  seconds: Math.round((Date.now() - startedAt) / 1000),
+  costUsd: Number(client.ledger.totalCostUsd.toFixed(4))
+};
+const out = join(ROOT, 'eval-data', site, `build-${variant}`);
+mkdirSync(out, { recursive: true });
+writeFileSync(join(out, `finished-${courseNumber}.json`), `${JSON.stringify({ course: merged }, null, 2)}\n`);
+writeFileSync(join(out, 'quiz-cost.json'), `${JSON.stringify(summary, null, 2)}\n`);
+console.log(JSON.stringify(summary));

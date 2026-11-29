@@ -1,0 +1,416 @@
+import { untilAborted } from './abort';
+import { createNodeFetcher } from './node-fetcher';
+import { ALLOW_ALL_ROBOTS, DISALLOW_ALL_ROBOTS, parseRobots, type RobotsRules } from './robots';
+import {
+  FetchError,
+  type FetchFailure,
+  type FetchOptions,
+  type FetchResponse,
+  type Fetcher,
+  type HostPause
+} from './types';
+
+export interface PoliteFetcherOptions {
+  /** The product token matched against robots.txt user-agent lines, e.g. `ClassroomIO-CourseBuilder`. */
+  productToken: string;
+  minGapMs?: number;
+  maxCrawlDelayMs?: number;
+  maxRetries?: number;
+  maxRetryWaitMs?: number;
+  /** The longest a 429 or 503 is waited out before the host is paused instead: past this, the page is skipped. */
+  maxStatusWaitMs?: number;
+  /** Consecutive 429/503 answers that pause the host, so a throttled site costs a source its tail and no more. */
+  throttleAfter?: number;
+  throttleCooldownMs?: number;
+  sleep?: (ms: number) => Promise<void>;
+  now?: () => number;
+}
+
+const RETRY_STATUSES = new Set([429, 503]);
+/** The gap a host gets after it answers 429 or 503, doubled on each later one up to the crawl-delay ceiling. */
+const SLOWED_GAP_MS = 1_000;
+const TRANSIENT_FAILURES = new Set<FetchFailure>(['unreachable', 'timeout']);
+const NETWORK_RETRY_MS = 2_000;
+/**
+ * A 429 is answered by waiting it out only when the site asks for a short wait. A site that asks for a long one, or that
+ * throttles twice in a row, is paused for its cooldown instead: the rest of its pages then fail in microseconds rather
+ * than cost the build a minute each, and the site is left alone. A source that was throttled reads what it already had.
+ */
+const MAX_STATUS_WAIT_MS = 5_000;
+const THROTTLE_AFTER = 2;
+const THROTTLE_COOLDOWN_MS = 60_000;
+const SLOW_REFUSAL_MS = 10_000;
+const DNS_RETRY_MS = 2_000;
+/**
+ * How long what the fetcher learned about a host (blocked, unknown to DNS, slowed, its robots.txt) is kept. One fetcher
+ * serves every build of a worker, so a host that was down or refusing once is asked again by a later build.
+ */
+export const HOST_MEMORY_MS = 15 * 60_000;
+const SWEEP_EVERY_MS = 60_000;
+/**
+ * Extra waits before a robots.txt that keeps failing is taken as "disallow everything" (RFC 9309). Failures under load
+ * pass within seconds, and giving up early would lose the whole source. A host that stayed silent until every attempt
+ * timed out has already been waited on for minutes, so it gets no extra rounds.
+ */
+const ROBOTS_PATIENCE_MS = [10_000, 20_000, 30_000];
+
+const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/**
+ * Failures that waiting does not change: a host DNS does not know (after the lookup's own retries), a TLS handshake the
+ * server refuses, or a certificate that does not match. Retrying them, or waiting for their robots.txt, only delays the
+ * answer; discovery probes several subdomains that fail this way under wildcard DNS.
+ */
+const PERMANENT_NETWORK_FAILURES = new Set([
+  'ENOTFOUND',
+  'EPROTO',
+  'ERR_TLS_CERT_ALTNAME_INVALID',
+  'CERT_HAS_EXPIRED',
+  'DEPTH_ZERO_SELF_SIGNED_CERT',
+  'SELF_SIGNED_CERT_IN_CHAIN',
+  'UNABLE_TO_VERIFY_LEAF_SIGNATURE'
+]);
+
+/** Values per host that are forgotten `HOST_MEMORY_MS` after they were set. */
+class HostMemory<V> {
+  private readonly entries = new Map<string, { value: V; expiresAt: number }>();
+
+  constructor(private readonly now: () => number) {}
+
+  get(key: string): V | undefined {
+    const entry = this.entries.get(key);
+    if (!entry) return undefined;
+    if (entry.expiresAt > this.now()) return entry.value;
+
+    this.entries.delete(key);
+
+    return undefined;
+  }
+
+  set(key: string, value: V): void {
+    this.entries.set(key, { value, expiresAt: this.now() + HOST_MEMORY_MS });
+  }
+
+  delete(key: string, value?: V): void {
+    if (value === undefined || this.entries.get(key)?.value === value) this.entries.delete(key);
+  }
+
+  sweep(): void {
+    const now = this.now();
+    for (const [key, entry] of this.entries) {
+      if (entry.expiresAt <= now) this.entries.delete(key);
+    }
+  }
+}
+
+function isPermanentFailure(error: unknown): error is FetchError {
+  return (
+    error instanceof FetchError && error.reason === 'unreachable' && PERMANENT_NETWORK_FAILURES.has(error.detail ?? '')
+  );
+}
+
+/**
+ * Wraps a fetcher so each host gets one request at a time, and requests start at most once per gap: the larger of
+ * `minGapMs` and the host's robots.txt crawl delay, counted from the previous request's start, as crawlers read
+ * `Crawl-delay`. A host that answers 429 or 503 is read more slowly for a while (`SLOWED_GAP_MS`, doubled on each later
+ * one). A response slower than the gap is followed at once, still one connection at a time. Refuses URLs robots.txt
+ * disallows, retries 429 and 503 answers after their Retry-After, and retries network failures and timeouts with
+ * backoff, so a passing glitch never loses a page. A robots.txt that cannot be reached at all means nothing may be read
+ * (RFC 9309). What it learns about a host is forgotten after `HOST_MEMORY_MS`. A request's `signal` ends its wait.
+ */
+export class PoliteFetcher implements Fetcher {
+  private readonly hostQueues = new Map<string, Promise<unknown>>();
+  private readonly lastRequestAt: HostMemory<number>;
+  /** Hosts that have answered a page request: only a host's first answer can be a slow refusal. */
+  private readonly answeredHosts: HostMemory<true>;
+  private readonly blockedHosts: HostMemory<true>;
+  private readonly unresolvedHosts: HostMemory<true>;
+  private readonly slowedGapMs: HostMemory<number>;
+  private readonly robotsByOrigin: HostMemory<Promise<RobotsRules>>;
+  /** Per host: how many 429/503 answers came in a row, and until when the host is paused. */
+  private readonly throttling = new Map<string, { strikes: number; pausedUntil: number }>();
+  private readonly settings: Required<PoliteFetcherOptions>;
+  private lastSweepAt = 0;
+
+  constructor(
+    private readonly inner: Fetcher,
+    options: PoliteFetcherOptions
+  ) {
+    this.settings = {
+      minGapMs: 200,
+      maxCrawlDelayMs: 10_000,
+      maxRetries: 3,
+      maxRetryWaitMs: 60_000,
+      maxStatusWaitMs: MAX_STATUS_WAIT_MS,
+      throttleAfter: THROTTLE_AFTER,
+      throttleCooldownMs: THROTTLE_COOLDOWN_MS,
+      sleep: defaultSleep,
+      now: Date.now,
+      ...options
+    };
+    const now = this.settings.now;
+    this.lastRequestAt = new HostMemory(now);
+    this.answeredHosts = new HostMemory(now);
+    this.blockedHosts = new HostMemory(now);
+    this.unresolvedHosts = new HostMemory(now);
+    this.slowedGapMs = new HostMemory(now);
+    this.robotsByOrigin = new HostMemory(now);
+  }
+
+  async get(url: string, options?: FetchOptions): Promise<FetchResponse> {
+    const parsed = this.parse(url);
+    this.sweep();
+    if (this.blockedHosts.get(parsed.host)) throw new FetchError('blocked', parsed.href);
+
+    const pause = this.currentPause(parsed.host);
+    if (pause) {
+      throw new FetchError('rate-limited', parsed.href, `paused ${Math.ceil(pause.remainingMs / 1000)}s`, pause);
+    }
+
+    const rules = await untilAborted(this.robots(parsed.origin), options?.signal);
+    if (!rules.isAllowed(parsed.href)) throw new FetchError('robots-disallowed', parsed.href);
+
+    return this.schedule(
+      parsed.host,
+      rules.crawlDelayMs,
+      (markRequest) => this.getWithRetries(parsed.href, options, markRequest, parsed.host, false),
+      options?.signal
+    );
+  }
+
+  /**
+   * The robots.txt rules of an origin, read once per `HOST_MEMORY_MS`. A missing file allows everything; a server error
+   * allows nothing. A read that failed is not kept, so the next request asks again.
+   */
+  robots(origin: string): Promise<RobotsRules> {
+    const cached = this.robotsByOrigin.get(origin);
+    if (cached) return cached;
+
+    const pending = this.readRobots(origin);
+    this.robotsByOrigin.set(origin, pending);
+    pending.catch(() => this.robotsByOrigin.delete(origin, pending));
+
+    return pending;
+  }
+
+  private sweep(): void {
+    const now = this.settings.now();
+    if (now - this.lastSweepAt < SWEEP_EVERY_MS) return;
+
+    this.lastSweepAt = now;
+    for (const memory of [
+      this.lastRequestAt,
+      this.answeredHosts,
+      this.blockedHosts,
+      this.unresolvedHosts,
+      this.slowedGapMs,
+      this.robotsByOrigin
+    ]) {
+      memory.sweep();
+    }
+    for (const host of this.throttling.keys()) this.currentPause(host);
+  }
+
+  private parse(url: string): URL {
+    try {
+      return new URL(url);
+    } catch {
+      throw new FetchError('invalid-url', url);
+    }
+  }
+
+  private async readRobots(origin: string): Promise<RobotsRules> {
+    const robotsUrl = `${origin}/robots.txt`;
+    const host = new URL(origin).host;
+
+    for (let round = 0; ; round += 1) {
+      const response = await this.schedule(host, 0, (markRequest) =>
+        this.getWithRetries(robotsUrl, { accept: 'text/plain', maxBytes: 512 * 1024 }, markRequest, host, true)
+      ).catch((error: unknown) => {
+        const silent = error instanceof FetchError && error.reason === 'timeout';
+        const paused = error instanceof FetchError && error.reason === 'rate-limited';
+        if (isPermanentFailure(error) || silent || paused) throw error;
+
+        return null;
+      });
+      if (response && response.status < 500) {
+        return response.status === 200
+          ? parseRobots(robotsUrl, response.body, this.settings.productToken)
+          : ALLOW_ALL_ROBOTS;
+      }
+      if (round >= ROBOTS_PATIENCE_MS.length) return DISALLOW_ALL_ROBOTS;
+
+      await this.settings.sleep(ROBOTS_PATIENCE_MS[round]);
+    }
+  }
+
+  /**
+   * `markRequest` is called as each attempt starts, so a retry counts as the host's latest request. Only a page's answer,
+   * never robots.txt's, can be the slow refusal that blocks a host: RFC 9309 asks for patience with a failing robots.txt.
+   */
+  private async getWithRetries(
+    url: string,
+    options: FetchOptions | undefined,
+    markRequest: () => void,
+    host: string,
+    isRobots: boolean
+  ): Promise<FetchResponse> {
+    const signal = options?.signal;
+    const wait = (ms: number) => untilAborted(this.settings.sleep(ms), signal);
+    let retriedLookup = false;
+    for (let attempt = 0; ; attempt += 1) {
+      signal?.throwIfAborted();
+      let response: FetchResponse;
+      let startedAt = this.settings.now();
+      try {
+        markRequest();
+        startedAt = this.settings.now();
+        response = await this.inner.get(url, options);
+      } catch (error) {
+        signal?.throwIfAborted();
+        const lookupFailed = isPermanentFailure(error) && error.detail === 'ENOTFOUND';
+        if (lookupFailed && retriedLookup) this.unresolvedHosts.set(host, true);
+        if (lookupFailed && !retriedLookup && !this.unresolvedHosts.get(host)) {
+          retriedLookup = true;
+          await wait(DNS_RETRY_MS);
+          continue;
+        }
+
+        const transient =
+          error instanceof FetchError && TRANSIENT_FAILURES.has(error.reason) && !isPermanentFailure(error);
+        if (!transient || attempt >= this.settings.maxRetries) throw error;
+
+        await wait(Math.min(NETWORK_RETRY_MS * 2 ** attempt, this.settings.maxRetryWaitMs));
+        continue;
+      }
+      if (!isRobots && this.isSlowRefusal(host, response, startedAt)) {
+        this.blockedHosts.set(host, true);
+
+        return { ...response, slowRefusal: true };
+      }
+      if (!RETRY_STATUSES.has(response.status)) {
+        this.throttling.delete(host);
+
+        return response;
+      }
+
+      this.slowDown(host);
+      const waitMs = this.retryWaitMs(response, attempt);
+      const pause = this.strike(host, waitMs);
+      if (pause) return { ...response, hostPause: pause };
+      if (attempt >= this.settings.maxRetries) return response;
+
+      await wait(waitMs);
+    }
+  }
+
+  /** A host's first page answer that is a 429 with no `Retry-After`, after more than `SLOW_REFUSAL_MS`. */
+  private isSlowRefusal(host: string, response: FetchResponse, startedAt: number): boolean {
+    const firstAnswer = !this.answeredHosts.get(host);
+    this.answeredHosts.set(host, true);
+
+    return (
+      firstAnswer &&
+      response.status === 429 &&
+      response.headers['retry-after'] === undefined &&
+      this.settings.now() - startedAt > SLOW_REFUSAL_MS
+    );
+  }
+
+  /** The host's pause, or null when it may be read. */
+  private currentPause(host: string): HostPause | null {
+    const state = this.throttling.get(host);
+    if (!state) return null;
+
+    const remainingMs = state.pausedUntil - this.settings.now();
+    if (remainingMs <= 0) {
+      this.throttling.delete(host);
+
+      return null;
+    }
+
+    return { untilMs: state.pausedUntil, remainingMs };
+  }
+
+  /**
+   * Records a 429/503: a short wait is retried, a long one or a second strike in a row pauses the host for its cooldown.
+   * Returns that pause, and then the caller must not retry; null means it may.
+   */
+  private strike(host: string, waitMs: number): HostPause | null {
+    const strikes = (this.throttling.get(host)?.strikes ?? 0) + 1;
+    const pause = waitMs > this.settings.maxStatusWaitMs || strikes >= this.settings.throttleAfter;
+    if (!pause) {
+      this.throttling.set(host, { strikes, pausedUntil: 0 });
+
+      return null;
+    }
+
+    const remainingMs = Math.min(Math.max(waitMs, 1_000), this.settings.throttleCooldownMs);
+    const untilMs = this.settings.now() + remainingMs;
+    this.throttling.set(host, { strikes, pausedUntil: untilMs });
+
+    return { untilMs, remainingMs };
+  }
+
+  private slowDown(host: string): void {
+    const current = this.slowedGapMs.get(host);
+    const next = current === undefined ? SLOWED_GAP_MS : current * 2;
+    this.slowedGapMs.set(host, Math.min(next, this.settings.maxCrawlDelayMs));
+  }
+
+  private retryWaitMs(response: FetchResponse, attempt: number): number {
+    const retryAfter = Number(response.headers['retry-after']);
+    const wait = Number.isFinite(retryAfter) && retryAfter >= 0 ? retryAfter * 1000 : 5000 * 2 ** attempt;
+
+    return Math.min(wait, this.settings.maxRetryWaitMs);
+  }
+
+  /** Runs `task` when the host's earlier requests are done and its gap has passed; an aborted request leaves the queue. */
+  private schedule<T>(
+    host: string,
+    crawlDelayMs: number,
+    task: (markRequest: () => void) => Promise<T>,
+    signal?: AbortSignal
+  ): Promise<T> {
+    const previous = this.hostQueues.get(host) ?? Promise.resolve();
+
+    const run = previous.then(async () => {
+      signal?.throwIfAborted();
+      const gapMs = Math.max(
+        this.settings.minGapMs,
+        Math.min(crawlDelayMs, this.settings.maxCrawlDelayMs),
+        this.slowedGapMs.get(host) ?? 0
+      );
+      const lastAt = this.lastRequestAt.get(host);
+      const waitMs = lastAt === undefined ? 0 : gapMs - (this.settings.now() - lastAt);
+      if (waitMs > 0) await untilAborted(this.settings.sleep(waitMs), signal);
+
+      return task(() => this.lastRequestAt.set(host, this.settings.now()));
+    });
+
+    const tail = run.then(
+      () => undefined,
+      () => undefined
+    );
+    this.hostQueues.set(host, tail);
+    void tail.then(() => {
+      if (this.hostQueues.get(host) === tail) this.hostQueues.delete(host);
+    });
+
+    return untilAborted(run, signal);
+  }
+}
+
+export interface CreateFetcherOptions extends Omit<PoliteFetcherOptions, 'productToken'> {
+  productToken?: string;
+  version?: string;
+  contactUrl?: string;
+}
+
+/** The default fetcher: public addresses only, polite per host, identified by a named user agent. */
+export function createFetcher(options: CreateFetcherOptions = {}): PoliteFetcher {
+  const productToken = options.productToken ?? 'ClassroomIO-CourseBuilder';
+  const userAgent = `${productToken}/${options.version ?? '0.1'} (+${options.contactUrl ?? 'https://classroomio.com'})`;
+
+  return new PoliteFetcher(createNodeFetcher(userAgent), { ...options, productToken });
+}

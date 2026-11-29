@@ -1,0 +1,201 @@
+import { describe, expect, it } from 'vitest';
+import * as z from 'zod/v4';
+
+import { RoutedClient } from './router';
+import {
+  BudgetExceededError,
+  ModelConfigError,
+  ModelRefusalError,
+  type AdapterCall,
+  type LlmRequest,
+  type ModelAdapter
+} from './types';
+import { maxCostOfRequest } from './usage';
+
+const NO_TOKENS = { inputTokens: 0, cacheWrite5mTokens: 0, cacheWrite1hTokens: 0, cacheReadTokens: 0 };
+
+/** An adapter whose requests never leave the test: each waits until the test finishes it at a chosen output size. */
+function heldAdapter() {
+  const pending: Array<{ call: AdapterCall; finish: (outputTokens: number) => void }> = [];
+  const adapter: ModelAdapter = {
+    structured: (call) => adapter.cited(call) as never,
+    cited: (call) =>
+      new Promise((resolve) => {
+        pending.push({
+          call,
+          finish: (outputTokens) => {
+            call.record(call.roleModel.model, { ...NO_TOKENS, outputTokens }, 1);
+            resolve([]);
+          }
+        });
+      })
+  };
+
+  return { adapter, pending };
+}
+
+/** An adapter that answers at once, recording one output token, or refuses when told to. */
+function answeringAdapter(options: { refuse?: boolean } = {}) {
+  const calls: AdapterCall[] = [];
+  const adapter: ModelAdapter = {
+    structured: async (call) => {
+      calls.push(call);
+      call.record(call.roleModel.model, { ...NO_TOKENS, outputTokens: 1 }, 1);
+      if (options.refuse) throw new ModelRefusalError(call.request.role, null);
+
+      return { ok: true } as never;
+    },
+    cited: async (call) => {
+      calls.push(call);
+      call.record(call.roleModel.model, { ...NO_TOKENS, outputTokens: 1 }, 1);
+      if (options.refuse) throw new ModelRefusalError(call.request.role, null);
+
+      return [];
+    }
+  };
+
+  return { adapter, calls };
+}
+
+const request = (role: LlmRequest['role']): LlmRequest => ({
+  role,
+  system: 'system',
+  content: [{ type: 'text', text: 'page' }],
+  maxTokens: 10_000
+});
+const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
+const SONNET_WRITER = { writer: { model: 'claude-sonnet-5-5' } };
+
+describe('RoutedClient budget', () => {
+  it('holds back a request the budget cannot cover on top of those in flight, and sends it once they settle', async () => {
+    const worst = maxCostOfRequest('claude-sonnet-5-5', 100, 10_000);
+    const { adapter, pending } = heldAdapter();
+    const client = new RoutedClient({
+      adapter,
+      roleModels: SONNET_WRITER,
+      budget: { limitUsd: worst * 2.5 }
+    });
+
+    const calls = [0, 1, 2].map(() => client.cited(request('writer')));
+    await tick();
+    expect(pending).toHaveLength(2);
+
+    pending[0].finish(100);
+    await tick();
+    expect(pending).toHaveLength(3);
+
+    pending[1].finish(100);
+    pending[2].finish(100);
+    await Promise.all(calls);
+  });
+
+  it('lets a lone request go while anything is left, and refuses once the budget is spent', async () => {
+    const { adapter, pending } = heldAdapter();
+    const client = new RoutedClient({ adapter, roleModels: SONNET_WRITER, budget: { limitUsd: 0.01 } });
+
+    const first = client.cited(request('writer'));
+    await tick();
+    expect(pending).toHaveLength(1);
+    pending[0].finish(10_000);
+    await first;
+
+    await expect(client.cited(request('writer'))).rejects.toBeInstanceOf(BudgetExceededError);
+  });
+
+  it('stops waiting when the request is aborted', async () => {
+    const worst = maxCostOfRequest('claude-sonnet-5-5', 100, 10_000);
+    const { adapter } = heldAdapter();
+    const client = new RoutedClient({ adapter, roleModels: SONNET_WRITER, budget: { limitUsd: worst * 1.5 } });
+    const controller = new AbortController();
+
+    void client.cited(request('writer'));
+    const waiting = client.cited({ ...request('writer'), signal: controller.signal });
+    await tick();
+    controller.abort(new Error('stopped'));
+
+    await expect(waiting).rejects.toThrow('stopped');
+  });
+
+  it('reserves the price of the dearest model a server-side fallback may answer with', async () => {
+    const opus55 = maxCostOfRequest('claude-opus-5-5', 100, 10_000);
+    const opus48 = maxCostOfRequest('claude-opus-4-8', 100, 10_000);
+    const { adapter, pending } = heldAdapter();
+    const client = new RoutedClient({
+      adapter,
+      roleModels: { checker: { model: 'claude-opus-5-5', effort: 'medium' } },
+      budget: { limitUsd: opus55 + (opus48 + opus55) / 2 }
+    });
+
+    void client.cited(request('checker'));
+    void client.cited(request('checker'));
+    await tick();
+
+    expect(opus48).toBeGreaterThan(opus55);
+    expect(pending).toHaveLength(1);
+  });
+});
+
+describe('RoutedClient routing', () => {
+  it('sends the requests of each role to its model and records the model that answered', async () => {
+    const answering = answeringAdapter();
+    const client = new RoutedClient({ adapter: answering.adapter, roleModels: SONNET_WRITER });
+
+    await client.cited(request('writer'));
+    await client.structured({ ...request('checker'), schema: z.object({ ok: z.boolean() }) });
+
+    expect(answering.calls.map((call) => call.roleModel.model)).toEqual(['claude-sonnet-5-5', 'claude-haiku-5-5']);
+    expect(client.ledger.entries.map((entry) => entry.model)).toEqual(['claude-sonnet-5-5', 'claude-haiku-5-5']);
+  });
+
+  it('stops at the start when a role names a model without a price', () => {
+    expect(
+      () =>
+        new RoutedClient({
+          adapter: answeringAdapter().adapter,
+          roleModels: { writer: { model: 'claude-unknown-9' } }
+        })
+    ).toThrow(ModelConfigError);
+  });
+
+  it('stops at the start when no adapter can send the requests', () => {
+    expect(() => new RoutedClient({ roleModels: SONNET_WRITER })).toThrow(/no adapter to send its requests/);
+  });
+
+  it('uses the output limit set on a role for a request that names none', async () => {
+    const anthropic = answeringAdapter();
+    const client = new RoutedClient({
+      adapter: anthropic.adapter,
+      roleModels: { sectionPlanner: { model: 'claude-haiku-5-5', maxTokens: 100_000 } }
+    });
+    const { maxTokens: _requestLimit, ...withoutLimit } = request('sectionPlanner');
+
+    await client.cited(withoutLimit);
+    await client.cited(request('sectionPlanner'));
+
+    expect(anthropic.calls.map((call) => call.maxTokens)).toEqual([100_000, 10_000]);
+  });
+
+  it('passes a refusal through, leaving the retries to the SDK', async () => {
+    const { adapter, calls } = answeringAdapter({ refuse: true });
+    const client = new RoutedClient({ adapter, roleModels: SONNET_WRITER });
+
+    await expect(client.cited(request('writer'))).rejects.toBeInstanceOf(ModelRefusalError);
+    expect(calls).toHaveLength(1);
+  });
+
+  it('prices usage reported under an unknown model name at the role model', async () => {
+    const adapter: ModelAdapter = {
+      structured: async () => ({}) as never,
+      cited: async (call) => {
+        call.record('claude-sonnet-5-5-snapshot', { ...NO_TOKENS, outputTokens: 1_000 }, 1);
+
+        return [];
+      }
+    };
+    const client = new RoutedClient({ adapter, roleModels: SONNET_WRITER });
+
+    await client.cited(request('writer'));
+
+    expect(client.ledger.entries[0]).toMatchObject({ model: 'claude-sonnet-5-5', costUsd: 0.01 });
+  });
+});
