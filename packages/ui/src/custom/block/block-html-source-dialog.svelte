@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { tick } from 'svelte';
+  import { tick, untrack } from 'svelte';
   import { fly } from 'svelte/transition';
   import ArrowUpIcon from '@lucide/svelte/icons/arrow-up';
   import CodeXmlIcon from '@lucide/svelte/icons/code-xml';
@@ -63,33 +63,38 @@
   const typedTip = $derived(labels.tips[tipIndex]?.slice(0, typedLength) ?? '');
   const tipPosition = $derived(labels.tipPosition(tipIndex + 1, labels.tips.length));
 
-  $effect(() => {
-    const tips = labels.tips;
-    if (!generating || tips.length === 0) return;
+  let tipTimer: ReturnType<typeof setTimeout> | undefined;
 
-    let index = Math.floor(Math.random() * tips.length);
+  /** Types out the tip at `index`, holds it, then moves on to the next one. */
+  function showTip(index: number) {
+    clearTimeout(tipTimer);
+    const tips = labels.tips;
+    const text = tips[index];
     let length = 0;
-    let timer: ReturnType<typeof setTimeout>;
+    tipIndex = index;
+    typedLength = 0;
 
     const typeNextCharacter = () => {
       length += 1;
-      tipIndex = index;
       typedLength = length;
-      if (length < tips[index].length) {
-        timer = setTimeout(typeNextCharacter, TYPE_DELAY_MS);
+      if (length < text.length) {
+        tipTimer = setTimeout(typeNextCharacter, TYPE_DELAY_MS);
         return;
       }
 
-      timer = setTimeout(() => {
-        index = (index + 1) % tips.length;
-        length = 0;
-        typeNextCharacter();
-      }, TIP_HOLD_MS);
+      tipTimer = setTimeout(() => showTip((index + 1) % tips.length), TIP_HOLD_MS);
     };
 
     typeNextCharacter();
+  }
 
-    return () => clearTimeout(timer);
+  $effect(() => {
+    const tipCount = labels.tips.length;
+    if (!generating || tipCount === 0) return;
+
+    untrack(() => showTip(Math.floor(Math.random() * tipCount)));
+
+    return () => clearTimeout(tipTimer);
   });
 
   $effect(() => {
@@ -247,18 +252,36 @@
                   <div class="ui:flex ui:min-w-0 ui:flex-1 ui:flex-col ui:justify-center ui:gap-2 ui:p-5">
                     <p class="ui:sr-only" aria-live="polite">{labels.generating}</p>
                     {#if labels.tips.length > 0}
-                      <p class="ui:text-primary ui:m-0 ui:text-[11px] ui:font-semibold ui:tracking-wider ui:uppercase">
-                        {labels.tipLabel}
-                      </p>
-                      <p
-                        class="ui:m-0 ui:min-h-18 ui:text-base ui:leading-relaxed ui:font-medium"
-                        data-testid="html-source-tip"
-                      >
+                      <p class="ui:text-muted-foreground ui:m-0 ui:text-xs">{labels.tipLabel}</p>
+                      <p class="ui:m-0 ui:min-h-18 ui:text-base ui:leading-relaxed" data-testid="html-source-tip">
                         {typedTip}<span
                           class="ui:ml-0.5 ui:inline-block ui:h-[1.1em] ui:w-0.5 ui:animate-pulse ui:bg-current ui:align-[-2px]"
                         ></span>
                       </p>
-                      <p class="ui:text-muted-foreground ui:m-0 ui:text-xs">{tipPosition}</p>
+                      <div class="ui:flex ui:items-center ui:justify-between ui:gap-3">
+                        <div class="ui:flex ui:flex-wrap ui:items-center">
+                          {#each labels.tips as _tip, index (index)}
+                            <button
+                              type="button"
+                              class="ui:group ui:flex ui:h-5 ui:cursor-pointer ui:items-center ui:px-0.5"
+                              aria-label={labels.tipPosition(index + 1, labels.tips.length)}
+                              aria-current={index === tipIndex ? 'step' : undefined}
+                              data-testid="html-source-tip-dot-{index}"
+                              onclick={() => showTip(index)}
+                            >
+                              <span
+                                class={cn(
+                                  'ui:h-1.5 ui:rounded-full ui:transition-all',
+                                  index === tipIndex
+                                    ? 'ui:bg-primary ui:w-4'
+                                    : 'ui:bg-muted-foreground/25 ui:group-hover:bg-muted-foreground/60 ui:w-1.5'
+                                )}
+                              ></span>
+                            </button>
+                          {/each}
+                        </div>
+                        <p class="ui:text-muted-foreground ui:m-0 ui:shrink-0 ui:text-xs">{tipPosition}</p>
+                      </div>
                     {:else}
                       <p class="ui:text-muted-foreground ui:m-0 ui:text-sm">{labels.generating}</p>
                     {/if}
