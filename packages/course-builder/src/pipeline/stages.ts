@@ -477,7 +477,9 @@ export interface FinishStageInput extends CourseStageInput {
 
 export interface FinishedCourse {
   course: PackageCourse;
+  /** Whether the course is a valid package course with every lesson and question checked; only these are exported. */
   valid: boolean;
+  /** `unchecked` counts the lessons and questions whose check failed every attempt, so neither passed nor repaired. */
   check: { claims: number; issuesByKind: Record<string, number>; unchecked: number };
   repair: Omit<RepairedCourse, 'course'>;
   /** Sections with fewer than 2 lessons merged into a neighbour, in code. */
@@ -487,7 +489,10 @@ export interface FinishedCourse {
   gaps: BuildReport['gaps'];
 }
 
-/** Checks a written course, repairs what failed, then merges sections left with fewer than 2 lessons. */
+/**
+ * Checks a written course, repairs what failed, then merges sections left with fewer than 2 lessons. A course with
+ * lessons or questions left unchecked is not valid; a spent budget or an unusable model rejects the stage.
+ */
 export async function finishStage(caller: BuildCaller, input: FinishStageInput): Promise<FinishedCourse> {
   const briefs = courseBriefs(input.plan, input.corpus, input.glossary);
   const writtenCourse = input.written.course;
@@ -541,7 +546,7 @@ export async function finishStage(caller: BuildCaller, input: FinishStageInput):
 
   return {
     course,
-    valid: ZPackageCourse.safeParse(course).success,
+    valid: checked.unchecked.length === 0 && ZPackageCourse.safeParse(course).success,
     check: { claims, issuesByKind, unchecked: checked.unchecked.length },
     repair,
     merges,
