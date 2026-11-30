@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type * as z from 'zod/v4';
 import type { CorpusBlock } from '../corpus/types';
 import type { FetchResponse } from '../fetch/types';
-import type { CitedTextPart, LlmRequest, SourceSpan } from '../llm/types';
+import { ModelTruncatedError, type CitedTextPart, type LlmRequest, type SourceSpan } from '../llm/types';
 import { oembedInfo, withLessonMedia } from '../media/lesson-media';
 import { ENGLISH_PACKAGE_LABELS, type LessonBlock } from '../package/schema';
 import { lessonSources, type SectionBrief } from '../plan/briefs';
@@ -17,10 +17,13 @@ import {
   courseQuizOf,
   finalQuestionShares,
   quizMaterial,
+  reinforcementFrom,
   rewriteQuestion,
   SECTION_QUIZ_SYSTEM,
   sectionQuiz,
+  sectionQuizSystem,
   withoutRetested,
+  ZSectionQuizDraft,
   type QuestionDraft
 } from './quizzes';
 import {
@@ -94,16 +97,18 @@ const PROCESS_BLOCK: CatalogueBlock = {
   purpose: 'Numbered steps students go through one at a time.',
   inputSchema: { type: 'object', properties: { steps: { type: 'array' } }, required: ['steps'] },
   validate: (input) => (Array.isArray(input.steps) && input.steps.length ? [] : ['steps: at least one step']),
+  by: 'writer',
   check: 'claims'
 };
 
-const RECALL_BLOCK: CatalogueBlock = {
-  type: 'flashcards',
-  purpose: 'Flip cards for recall practice.',
-  inputSchema: { type: 'object', properties: { cards: { type: 'array' } } },
+const QUESTION_BLOCK: CatalogueBlock = {
+  type: 'multiple_choice',
+  purpose: 'One question students check inside the lesson.',
+  inputSchema: { type: 'object', properties: { question: { type: 'string' } } },
   validate: () => [],
-  check: 'claims',
-  reinforces: { prompts: (input) => (input.cards as Array<{ question: string }>).map((card) => card.question) }
+  by: 'quiz',
+  from: 'question',
+  fromQuestion: (question) => ({ question: question.prompt })
 };
 
 describe('block catalogue', () => {
@@ -116,14 +121,20 @@ describe('block catalogue', () => {
     expect(system).toContain('"required":["steps"]');
   });
 
-  it('tells the writer that a reinforcing block follows its teaching and may repeat it, and no other block', () => {
-    const system = writerSystem([PROCESS_BLOCK, RECALL_BLOCK]);
+  it('never offers the writer a block type the quiz stage writes, and keeps a fenced one as text', () => {
+    expect(writerSystem([PROCESS_BLOCK, QUESTION_BLOCK])).toBe(writerSystem([PROCESS_BLOCK]));
+    expect(writerSystem([QUESTION_BLOCK])).toBe(MARKER_WRITER_SYSTEM);
 
-    expect(system).toContain(
-      '- block:flashcards: Flip cards for recall practice. It reinforces what the lesson has already taught: it comes after'
-    );
-    expect(system).toContain('- block:process: Numbered steps students go through one at a time.\n');
-    expect(system).toContain('never say the same thing\n  in both, unless it reinforces the lesson.');
+    const parts = [
+      part('## Lesson: what\n\n'),
+      part('```block:multiple_choice\n{"question":"How often?"}\n```\nA meter reports every 15 minutes.', [cite(0, 1)])
+    ];
+    const [what] = toWrittenSection(parts, brief('add', ['what']), sourceResults(brief('add', ['what'])), 'now', [
+      PROCESS_BLOCK,
+      QUESTION_BLOCK
+    ]).lessons;
+
+    expect(what.blocks.map((block) => block.type)).toEqual(['text']);
   });
 
   it('sends the catalogue in the writer request only when the course context has one', async () => {
@@ -629,7 +640,7 @@ describe('lesson media', () => {
     expect(result.skipped).toBe(2);
   });
 
-  it('places a screenshot after a catalogued block that teaches its step, never after one that reinforces it', async () => {
+  it('places a screenshot after a catalogued block the writer wrote, never after a quiz-authored one', async () => {
     const lesson = brief().lessons[0];
     const catalogued = (blockType: string): LessonBlock => ({
       type: 'block',
@@ -637,11 +648,11 @@ describe('lesson media', () => {
       input: {},
       citations: [{ pageUrl: URL_A, blockIds: ['m-1'], contentHash: 'hash-a', fetchedAt: 'now' }]
     });
-    const blocks = [text(['m-0']), catalogued('process'), catalogued('flashcards')];
+    const blocks = [text(['m-0']), catalogued('process'), catalogued('multiple_choice')];
 
     const placed = await withLessonMedia(blocks, lesson, {
       fetchedAt: 'now',
-      blockCatalogue: [PROCESS_BLOCK, RECALL_BLOCK]
+      blockCatalogue: [PROCESS_BLOCK, QUESTION_BLOCK]
     });
     const unknown = await withLessonMedia(blocks, lesson, { fetchedAt: 'now' });
 
@@ -649,7 +660,7 @@ describe('lesson media', () => {
       'text',
       'process',
       'image',
-      'flashcards'
+      'multiple_choice'
     ]);
     expect(unknown.blocks.map((entry) => entry.type)).toEqual(['text', 'block', 'block', 'image']);
   });
@@ -686,6 +697,8 @@ describe('lesson media', () => {
     };
     const IMAGED: CatalogueBlock = {
       ...PROCESS_BLOCK,
+      by: 'writer',
+      check: 'claims',
       validate: (input) =>
         (input.steps as Array<{ imageUrl?: string }>).every(
           (step) => !step.imageUrl || step.imageUrl.startsWith('https:')
@@ -730,7 +743,7 @@ describe('lesson media', () => {
       });
       const recall = await withLessonMedia([text(['m-0']), { ...steps, blockType: 'flashcards' }], lesson, {
         fetchedAt: 'now',
-        blockCatalogue: [{ ...IMAGED, type: 'flashcards', reinforces: { prompts: () => [] } }]
+        blockCatalogue: [{ ...QUESTION_BLOCK, type: 'flashcards' }]
       });
 
       expect(kinds(insecure.blocks)).toEqual(['text', 'process', 'image', 'image', 'image']);
@@ -974,6 +987,146 @@ describe('quizzes', () => {
     expect(quiz.check.questions).toHaveLength(3);
     expect(quiz.final.questions).toHaveLength(4);
     expect(quiz.practiceTasks).toHaveLength(1);
+  });
+
+  it('asks for in-lesson questions and key terms in the same request only when asked, else sends the same request', async () => {
+    const requests: LlmRequest[] = [];
+    const caller = {
+      async structured<Schema extends z.ZodType>(request: LlmRequest & { schema: Schema }) {
+        requests.push(request);
+
+        return request.schema.parse({
+          check: [numbered({}), numbered({}), numbered({})],
+          final: Array.from({ length: 4 }, () => numbered({})),
+          practiceTasks: [],
+          lessonQuestions: [{ ...numbered({ prompt: 'Where is a meter added?' }), lesson: 'how' }],
+          keyTerms: [
+            { lesson: 'what', term: 'Meter', meaning: 'A device that reports a reading.', supportBlockIds: ['1'] }
+          ]
+        }) as z.infer<Schema>;
+      }
+    };
+    const textOf = (request: LlmRequest) => (request.content[0].type === 'text' ? request.content[0].text : '');
+
+    const plain = await sectionQuiz(caller, brief(), 4);
+    const unasked = await sectionQuiz(caller, brief(), 4, undefined, { questions: false, terms: false });
+    const asked = await sectionQuiz(caller, brief(), 4, undefined, { questions: true, terms: true });
+    const [first, second, third] = requests;
+
+    expect(sectionQuizSystem({ questions: false, terms: false })).toBe(SECTION_QUIZ_SYSTEM);
+    expect([second.system, textOf(second), second.schema]).toEqual([first.system, textOf(first), first.schema]);
+    expect(first.schema).toBe(ZSectionQuizDraft);
+    expect(plain).not.toHaveProperty('reinforcement');
+    expect(unasked).not.toHaveProperty('reinforcement');
+
+    const closing = SECTION_QUIZ_SYSTEM.split('\n').at(-1)!;
+    expect(third.system.startsWith(SECTION_QUIZ_SYSTEM.slice(0, -closing.length))).toBe(true);
+    expect(third.system).toContain('- lessonQuestions: for each lesson listed, at most one single-choice question');
+    expect(third.system).toContain('- keyTerms: the named terms or concepts the lessons introduce');
+    expect(third.system.endsWith(closing)).toBe(true);
+    expect(textOf(third)).toBe(`${textOf(first)}\n\nLessons:\n- what: Lesson what\n- how: Lesson how`);
+    expect(sectionQuizSystem({ questions: true, terms: false })).not.toContain('keyTerms');
+    expect(asked.check.questions).toHaveLength(3);
+    expect(asked.reinforcement).toMatchObject({
+      questions: [{ lessonKey: 'how', question: { prompt: 'Where is a meter added?', supportBlockIds: ['m-0'] } }],
+      terms: [
+        { lessonKey: 'what', term: 'Meter', meaning: 'A device that reports a reading.', supportBlockIds: ['m-0'] }
+      ],
+      problems: []
+    });
+  });
+
+  it('writes the section quiz again without the ask when the answer with it reaches the output limit', async () => {
+    const requests: LlmRequest[] = [];
+    const answering = (failure: Error) => ({
+      async structured<Schema extends z.ZodType>(request: LlmRequest & { schema: Schema }) {
+        requests.push(request);
+        if (request.system !== SECTION_QUIZ_SYSTEM) throw failure;
+
+        return request.schema.parse({
+          check: [numbered({}), numbered({}), numbered({})],
+          final: Array.from({ length: 4 }, () => numbered({})),
+          practiceTasks: []
+        }) as z.infer<Schema>;
+      }
+    });
+    const asked = { questions: true, terms: true };
+
+    const quiz = await sectionQuiz(answering(new ModelTruncatedError('quiz')), brief(), 4, undefined, asked);
+
+    expect(requests.map((request) => request.system === SECTION_QUIZ_SYSTEM)).toEqual([false, true]);
+    expect(quiz.check.questions).toHaveLength(3);
+    expect(quiz.final.questions).toHaveLength(4);
+    expect(quiz.reinforcement).toEqual({
+      questions: [],
+      terms: [],
+      problems: [],
+      skippedSections: [
+        {
+          sectionKey: brief().section.key,
+          reason: 'the quiz answer with them reached its output limit, so the section quiz was written without them'
+        }
+      ]
+    });
+
+    requests.length = 0;
+    await expect(sectionQuiz(answering(new Error('down')), brief(), 4, undefined, asked)).rejects.toThrow('down');
+    expect(requests).toHaveLength(1);
+  });
+
+  it('keeps one single-answer question a lesson on an item no other question tests, and terms citing the sources', () => {
+    const item = (number: number): TaughtItem => ({
+      id: `meters#f${number}`,
+      kind: 'fact',
+      pageId: 'meters',
+      text: `Fact ${number}`,
+      blockIds: ['m-0']
+    });
+    const spec = (...items: TaughtItem[]) => ({
+      teaches: items,
+      objectives: [1],
+      terms: [],
+      words: { min: 1, max: 900 },
+      mustNotCite: []
+    });
+    const taught = brief();
+    taught.lessons[0].spec = spec(item(1), item(2));
+    taught.lessons[1].spec = spec(item(3));
+    const material = quizMaterial([taught]);
+    const asked = (lesson: string, overrides: Partial<QuestionDraft>) => ({ ...numbered(overrides), lesson });
+
+    const kept = reinforcementFrom(
+      {
+        lessonQuestions: [
+          asked('what', { factRef: 't1', prompt: 'Tested by the check?' }),
+          asked('what', { factRef: 't2', prompt: 'Main point of what?' }),
+          asked('what', { factRef: 't3', prompt: 'A second one?' }),
+          asked('how', { factRef: 't3', type: 'multiple', prompt: 'Several?' }),
+          asked('elsewhere', { factRef: 't3', prompt: 'Which lesson?' })
+        ],
+        keyTerms: [
+          { lesson: 'what', term: 'Meter', meaning: 'A device that reports a reading.', supportBlockIds: ['1'] },
+          { lesson: 'what', term: 'meter ', meaning: 'Again.', supportBlockIds: ['1'] },
+          { lesson: 'how', term: 'Gateway', meaning: 'Not in these sources.', supportBlockIds: ['99'] }
+        ]
+      },
+      material,
+      taught,
+      new Set(['meters#f1'])
+    );
+
+    expect(kept.questions.map((entry) => [entry.lessonKey, entry.question.prompt, entry.factId])).toEqual([
+      ['what', 'Main point of what?', 'meters#f2']
+    ]);
+    expect(kept.terms.map((entry) => entry.term)).toEqual(['Meter']);
+    expect(kept.problems).toEqual([
+      'Lesson question 1 ("Tested by the check?"): tests t1, which the check, the final or another lesson tests.',
+      'Lesson question 3 ("A second one?"): lesson what already has a question.',
+      'Lesson question 4 ("Several?"): type multiple is not allowed here.',
+      'Lesson question 5 ("Which lesson?"): names no lesson of the section.',
+      'Key term 2 ("meter"): repeats a term already listed.',
+      'Key term 3 ("Gateway"): cites no block of the sources.'
+    ]);
   });
 
   it('builds the final quiz evenly from the sections, up to 20 questions and 2 tasks with distinct prompts', () => {

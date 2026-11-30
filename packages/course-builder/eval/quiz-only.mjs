@@ -5,7 +5,11 @@
  * eval-data/<site>/build-<base>/finished-<course>.json only. Finishing merges small sections, so each planned section's
  * check goes on the finished section that holds its lessons. Spends real tokens: needs ANTHROPIC_API_KEY. Writes
  * eval-data/<site>/build-<variant>/finished-<course>.json and quiz-cost.json.
- * Run: node eval/quiz-only.mjs --site=<domain> --variant=<name> [--base=sonnet] [--course=1]
+ * `--reinforce` gives the quiz requests the lesson block catalogue the jobs worker gives them (`courseBuilderBlockCatalogue`
+ * in packages/core, so run it with tsx), so they also write in-lesson questions and key terms; these are checked and
+ * placed in the base lessons as the finish stage does, and counted in quiz-cost.json. `--plan-base=<name>` reads the
+ * plan from build-<name> first, for a base built on another variant's plan.
+ * Run: node eval/quiz-only.mjs --site=<domain> --variant=<name> [--base=sonnet] [--course=1] [--reinforce]
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -13,8 +17,13 @@ import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
 
 import {
+  briefCitations,
+  checkReinforcement,
+  corpusBlockLookup,
   courseBriefs,
   courseQuizOf,
+  placeReinforcement,
+  reinforcementAsk,
   finalQuestionShares,
   RoutedClient,
   sectionQuiz,
@@ -32,7 +41,10 @@ const courseNumber = Number(option('course', 1));
 if (!site || !variant) throw new Error('--site and --variant are required');
 if (!process.env.ANTHROPIC_API_KEY) throw new Error('ANTHROPIC_API_KEY is not set');
 
-const dirs = [`build-${base}`, 'build-spec', 'build'].map((name) => join(ROOT, 'eval-data', site, name));
+const planBase = option('plan-base', base);
+const dirs = [`build-${planBase}`, `build-${base}`, 'build-spec', 'build'].map((name) =>
+  join(ROOT, 'eval-data', site, name)
+);
 const read = (name) => {
   const path = dirs.map((dir) => join(dir, name)).find((candidate) => existsSync(candidate));
   if (!path) throw new Error(`${name} is missing for ${site}`);
@@ -41,7 +53,12 @@ const read = (name) => {
 };
 
 const plan = read('plan.json').plans[courseNumber - 1];
-const briefs = courseBriefs(plan, read('prepared.json.gz').corpus, []);
+const corpus = read('prepared.json.gz').corpus;
+const briefs = courseBriefs(plan, corpus, []);
+const catalogue = argv.includes('--reinforce')
+  ? (await import('../../core/src/services/course-builder/export.ts')).courseBuilderBlockCatalogue()
+  : [];
+const ask = reinforcementAsk(catalogue);
 const finishedPath = join(ROOT, 'eval-data', site, `build-${base}`, `finished-${courseNumber}.json`);
 if (!existsSync(finishedPath)) throw new Error(`finished-${courseNumber}.json is missing in build-${base} for ${site}`);
 const finished = JSON.parse(readFileSync(finishedPath, 'utf8'));
@@ -65,7 +82,7 @@ const failed = (what) => (error) => {
 const finalShares = finalQuestionShares(briefs);
 const sectionQuizzes = await Promise.all(
   briefs.map((brief, index) =>
-    sectionQuiz(client, brief, finalShares[index]).catch(failed(`quiz of ${brief.section.key}`))
+    sectionQuiz(client, brief, finalShares[index], undefined, ask).catch(failed(`quiz of ${brief.section.key}`))
   )
 );
 const quiz = courseQuizOf(sectionQuizzes);
@@ -93,12 +110,30 @@ for (const [index, brief] of briefs.entries()) {
 
   checkOf.set(sectionKey, [...(checkOf.get(sectionKey) ?? []), ...(checks[index]?.questions ?? [])]);
 }
-const course = {
+const quizzed = {
   ...finished.course,
   sections: finished.course.sections.map((section) => ({ ...section, check: checkOf.get(section.key) ?? [] })),
   finalQuiz: final?.questions ?? [],
   practiceTasks: quiz?.practiceTasks ?? []
 };
+const written = sectionQuizzes.flatMap((entry) => (entry?.reinforcement ? [entry.reinforcement] : []));
+const lessonKeys = new Set(sectionOfLesson.keys());
+const reinforcement = {
+  questions: written.flatMap((entry) => entry.questions).filter((entry) => lessonKeys.has(entry.lessonKey)),
+  terms: written.flatMap((entry) => entry.terms).filter((entry) => lessonKeys.has(entry.lessonKey)),
+  problems: written.flatMap((entry) => entry.problems),
+  skippedSections: written.flatMap((entry) => entry.skippedSections ?? [])
+};
+const fetchedAt =
+  finished.course.sections.flatMap((section) =>
+    section.lessons.flatMap((lesson) => lesson.blocks.flatMap((block) => block.citations ?? []))
+  )[0]?.fetchedAt ?? new Date().toISOString();
+const citationsOf = briefCitations(briefs, fetchedAt);
+const checkedReinforcement = written.length
+  ? await checkReinforcement(client, reinforcement, corpusBlockLookup(corpus.pages), citationsOf)
+  : null;
+const placed = checkedReinforcement ? placeReinforcement(quizzed, checkedReinforcement, catalogue, citationsOf) : null;
+const course = placed?.course ?? quizzed;
 const dropped = checks.reduce((sum, check) => sum + (check?.problems.length ?? 0), 0) + (final?.problems.length ?? 0);
 const tokens = client.ledger.entries.reduce(
   (sum, entry) => ({
@@ -114,6 +149,22 @@ const summary = {
   finalQuiz: course.finalQuiz.length,
   practiceTasks: course.practiceTasks.length,
   dropped,
+  ...(checkedReinforcement && {
+    reinforcement: {
+      written: {
+        questions: written.reduce((sum, entry) => sum + entry.questions.length, 0),
+        terms: written.reduce((sum, entry) => sum + entry.terms.length, 0)
+      },
+      codeDropped: reinforcement.problems,
+      checked: {
+        questions: checkedReinforcement.questions.length,
+        decks: checkedReinforcement.decks.length,
+        terms: checkedReinforcement.decks.reduce((sum, deck) => sum + deck.terms.length, 0)
+      },
+      removed: [...checkedReinforcement.removed, ...placed.removed],
+      placed: placed.placed
+    }
+  }),
   requests: client.ledger.entries.length,
   ...tokens,
   seconds: Math.round((Date.now() - startedAt) / 1000),

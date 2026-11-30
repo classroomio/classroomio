@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 
 import * as z from 'zod/v4';
 
-import { RoutedClient, textHtml } from '../dist/index.js';
+import { RoutedClient } from '../dist/index.js';
 
 const ROOT = join(fileURLToPath(new URL('.', import.meta.url)), '..');
 const argv = process.argv.slice(2);
@@ -46,7 +46,9 @@ function text(lesson) {
     if (block.type === 'image') return `[screenshot: ${block.alt}]`;
     if (block.type === 'video') return `[video: ${block.title}]`;
 
-    const html = block.type === 'block' ? `<p>[${block.blockType}]</p>${textHtml(block)}` : block.html;
+    if (block.type === 'block') return `[${block.blockType} block: ${JSON.stringify(block.input)}]`;
+
+    const html = block.html;
 
     return html
       .replace(/<\/(?:p|li|h[1-6]|tr)>|<br\s*\/?>/gi, '\n')

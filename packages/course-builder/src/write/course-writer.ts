@@ -23,8 +23,10 @@ import {
   withoutRetested,
   type CheckedQuestions,
   type CourseQuiz,
+  type Reinforcement,
   type SectionQuiz
 } from './quizzes';
+import { reinforcementAsk } from './reinforcement';
 import type { LessonConformance } from '../verify/conformance';
 import { conformSection, type ConformedSection } from './conform-section';
 import {
@@ -61,6 +63,11 @@ export interface WrittenCourse {
   stats: { uncitedParagraphs: number; skippedMedia: number; images: number; videos: number; droppedQuestions: number };
   /** How the lessons measured against their specs; absent for courses written before lesson specs. */
   conformance?: { lessons: LessonConformance[]; rewritten: string[]; improved: string[] };
+  /**
+   * The in-lesson questions and key terms the quiz requests wrote for written lessons, when the catalogue holds
+   * quiz-authored types; the finish stage checks them and places what passes.
+   */
+  reinforcement?: Reinforcement;
 }
 
 const DEFAULT_CONCURRENCY = 12;
@@ -161,6 +168,29 @@ async function writeByLesson(
   return { section, conforming };
 }
 
+/** What the kept sections' quiz requests wrote for their lessons, for the lessons that were written. */
+function writtenReinforcement(quizzes: Array<SectionQuiz | null>, sections: PackageSection[]): Reinforcement {
+  const written = new Set(sections.flatMap((section) => section.lessons.map((lesson) => lesson.key)));
+  const all = quizzes.flatMap((quiz) => (quiz?.reinforcement ? [quiz.reinforcement] : []));
+  const questions = all.flatMap((entry) => entry.questions);
+  const terms = all.flatMap((entry) => entry.terms);
+
+  return {
+    questions: questions.filter((entry) => written.has(entry.lessonKey)),
+    terms: terms.filter((entry) => written.has(entry.lessonKey)),
+    problems: [
+      ...all.flatMap((entry) => entry.problems),
+      ...questions
+        .filter((entry) => !written.has(entry.lessonKey))
+        .map((entry) => `In-lesson question of ${entry.lessonKey} dropped: the lesson was not written.`),
+      ...terms
+        .filter((entry) => !written.has(entry.lessonKey))
+        .map((entry) => `Key term "${entry.term}" of ${entry.lessonKey} dropped: the lesson was not written.`)
+    ],
+    skippedSections: all.flatMap((entry) => entry.skippedSections ?? [])
+  };
+}
+
 /** The final quiz without questions that test an item a section check already tests, while 10 questions are left. */
 function withoutSectionFacts(quiz: CourseQuiz, checks: Array<CheckedQuestions | null>): CourseQuiz {
   const sectionFacts = new Set(checks.flatMap((check) => check?.factIds ?? []).filter((id): id is string => !!id));
@@ -196,8 +226,9 @@ export async function writeCourse(
   const staggerMs = input.staggerMs ?? DEFAULT_STAGGER_MS;
 
   const finalShares = finalQuestionShares(input.briefs);
+  const ask = reinforcementAsk(input.blockCatalogue ?? []);
   const sectionQuizzes = input.briefs.map((brief, index) =>
-    sectionQuiz(caller, brief, finalShares[index], input.signal).catch(() => null)
+    sectionQuiz(caller, brief, finalShares[index], input.signal, ask).catch(() => null)
   );
 
   const written: Array<WrittenSection | null> = new Array(input.briefs.length).fill(null);
@@ -304,8 +335,9 @@ export async function writeCourse(
     rewritten: conformed.flatMap((entry) => entry?.rewritten ?? []),
     improved: conformed.flatMap((entry) => entry?.improved ?? [])
   };
+  const reinforcement = ask.questions || ask.terms ? writtenReinforcement(keptQuizzes, sections) : undefined;
 
-  return { course, gaps, issues, stats, conformance };
+  return { course, gaps, issues, stats, conformance, ...(reinforcement && { reinforcement }) };
 }
 
 export const LABELS_SYSTEM = [
