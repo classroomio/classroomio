@@ -68,7 +68,12 @@ describe('ssoProvisioningHook identity proof', () => {
     expect(bindingHandler).toHaveBeenCalledTimes(1);
     expect(bindingHandler).toHaveBeenCalledWith(
       expect.anything(),
-      expect.objectContaining({ orgId: ORG_ID, email: 'learner@acme.com', identityProven: true })
+      expect.objectContaining({
+        orgId: ORG_ID,
+        profileId: 'user-1',
+        email: 'learner@acme.com',
+        identityProven: true
+      })
     );
     expect(markUserAndProfileEmailVerified).toHaveBeenCalledWith('user-1');
   });
