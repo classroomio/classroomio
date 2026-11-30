@@ -152,16 +152,18 @@ function requestOnce(
   return new Promise<Hop>((settle, fail) => {
     if (signal?.aborted) return fail(signal.reason);
 
-    const onAbort = () => fail(signal?.reason);
-    signal?.addEventListener('abort', onAbort, { once: true });
     const resolve = (hop: Hop) => {
+      clearTimeout(deadline);
       signal?.removeEventListener('abort', onAbort);
       settle(hop);
     };
     const reject = (error: unknown) => {
+      clearTimeout(deadline);
       signal?.removeEventListener('abort', onAbort);
       fail(error);
     };
+    const onAbort = () => reject(signal?.reason);
+    signal?.addEventListener('abort', onAbort, { once: true });
     const isHttps = url.protocol === 'https:';
     const transport = isHttps ? https : http;
     const request = transport.request(url, {
@@ -172,8 +174,11 @@ function requestOnce(
       headers: { accept: options.accept, 'accept-encoding': 'gzip, deflate, br', 'user-agent': userAgent }
     });
 
-    const deadline = setTimeout(() => request.destroy(new FetchError('timeout', url.href)), options.timeoutMs);
-    request.on('close', () => clearTimeout(deadline));
+    const deadline = setTimeout(() => {
+      const timedOut = new FetchError('timeout', url.href);
+      reject(timedOut);
+      request.destroy(timedOut);
+    }, options.timeoutMs);
     request.on('error', (error: NodeJS.ErrnoException) => {
       if (signal?.aborted) return reject(signal.reason);
       if (error instanceof FetchError) return reject(error);
@@ -192,19 +197,19 @@ function requestOnce(
         return resolve({ status, headers, body: '', truncated: false });
       }
 
-      const failBody = (error: Error) =>
-        reject(signal?.aborted ? signal.reason : new FetchError('unreachable', url.href, error.message));
       const decoder = decoderFor((headers['content-encoding'] ?? '').trim().toLowerCase());
+      const failBody = (error: Error) => {
+        decoder?.destroy();
+        reject(signal?.aborted ? signal.reason : new FetchError('unreachable', url.href, error.message));
+      };
       const stream: NodeJS.ReadableStream = decoder ? response.pipe(decoder) : response;
-      if (decoder) {
-        response.on('error', (error: Error) => {
-          decoder.destroy();
-          failBody(error);
-        });
-      }
+      if (decoder) response.on('error', failBody);
       const chunks: Buffer[] = [];
       let bytes = 0;
       let truncated = false;
+      response.on('close', () => {
+        if (!response.complete && !truncated) failBody(new Error('connection closed before the body ended'));
+      });
 
       const finish = () => {
         const raw = Buffer.concat(chunks);
@@ -228,6 +233,7 @@ function requestOnce(
         chunks.push(chunk.subarray(0, room));
         truncated = true;
         response.destroy();
+        decoder?.destroy();
         finish();
       });
       stream.on('end', finish);

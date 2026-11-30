@@ -1,3 +1,4 @@
+import { BudgetExceededError, ModelConfigError } from '../llm/types';
 import type { PackageCourse, PackageLesson, QuizQuestion } from '../package/schema';
 import { mapLimit } from '../util/map-limit';
 import { checkAnswerKey } from './answer-keys';
@@ -62,17 +63,41 @@ export interface CourseCheck {
   issues: CheckIssue[];
   /** The checker's verdict on every claim, by lesson key. */
   claims: Map<string, ClaimResult[]>;
-  /** Items whose check request failed, with why; they are neither passed nor flagged. */
+  /**
+   * Items whose check request still failed after `CHECK_ATTEMPTS` tries, with why; they are neither passed nor flagged,
+   * so a course with any is not checked.
+   */
   unchecked: Array<{ target: string; reason: string }>;
 }
 
 const DEFAULT_CHECK_CONCURRENCY = 24;
+const CHECK_ATTEMPTS = 3;
 
 function reasonOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-/** Runs every check of a course: claims and code checks per lesson, the key of every question, `concurrency` at a time. */
+/** A failure no retry can mend, which stops the whole check: the budget is spent or the model cannot be used. */
+function stopsChecking(error: unknown): boolean {
+  return error instanceof BudgetExceededError || error instanceof ModelConfigError;
+}
+
+/** Runs a check up to `CHECK_ATTEMPTS` times while it fails with something a retry can mend. */
+async function withRetries<Result>(check: () => Promise<Result>, signal?: AbortSignal): Promise<Result> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await check();
+    } catch (error) {
+      if (attempt >= CHECK_ATTEMPTS || signal?.aborted || stopsChecking(error)) throw error;
+    }
+  }
+}
+
+/**
+ * Runs every check of a course: claims and code checks per lesson, the key of every question, `concurrency` at a time.
+ * A failed check is tried again; one that still fails is listed as unchecked, and a spent budget or an unusable model
+ * rejects the whole check.
+ */
 export async function checkCourse(
   caller: StructuredCaller,
   course: PackageCourse,
@@ -88,20 +113,26 @@ export async function checkCourse(
   const questionIssues = new Array<CheckIssue[]>(questions.length);
   const checkJobs = [
     ...lessons.map((lesson, index) => async () => {
-      lessonChecks[index] = await checkLesson(caller, lesson, context, options.signal).catch((error): LessonCheck => {
+      lessonChecks[index] = await withRetries(
+        () => checkLesson(caller, lesson, context, options.signal),
+        options.signal
+      ).catch((error): LessonCheck => {
+        if (stopsChecking(error)) throw error;
         unchecked.push({ target: `lesson:${lesson.key}`, reason: reasonOf(error) });
 
         return { results: [], issues: lessonCodeChecks(lesson, context) };
       });
     }),
     ...questions.map((ref, index) => async () => {
-      questionIssues[index] = await checkQuestion(caller, ref, context.blocks, options.signal).catch(
-        (error): CheckIssue[] => {
-          unchecked.push({ target: questionTarget(ref.group, ref.index), reason: reasonOf(error) });
+      questionIssues[index] = await withRetries(
+        () => checkQuestion(caller, ref, context.blocks, options.signal),
+        options.signal
+      ).catch((error): CheckIssue[] => {
+        if (stopsChecking(error)) throw error;
+        unchecked.push({ target: questionTarget(ref.group, ref.index), reason: reasonOf(error) });
 
-          return [];
-        }
-      );
+        return [];
+      });
     })
   ];
   await mapLimit(checkJobs, concurrency, (job) => job());

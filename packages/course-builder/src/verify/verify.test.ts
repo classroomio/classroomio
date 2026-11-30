@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type * as z from 'zod/v4';
-import type { LlmRequest } from '../llm/types';
+import { BudgetExceededError, type LlmRequest } from '../llm/types';
 import type { PackageCourse, QuizQuestion, PackageLesson } from '../package/schema';
-import { BLIND_SOLVER_SYSTEM, checkAnswerKey, checkOrdering, OPTION_AUDIT_SYSTEM } from './answer-keys';
+import { BLIND_SOLVER_SYSTEM, BLIND_SOLVES, checkAnswerKey, checkOrdering, OPTION_AUDIT_SYSTEM } from './answer-keys';
+import { checkCourse } from './check-course';
 import { checkLessonClaims, claimSentences, lessonClaims, withCorrectedCitations } from './claims';
 import { codeChecks, withoutUnreadLinks, lessonCodeChecks, withoutBadCitations } from './code-checks';
 import { repairLoop } from './repair';
@@ -515,5 +516,44 @@ describe('withoutBadCitations', () => {
       otherCourseTitles: []
     };
     expect(lessonCodeChecks(cleaned, context)).toEqual([]);
+  });
+});
+
+describe('course checks', () => {
+  const quizOnly = (...finalQuiz: QuizQuestion[]): PackageCourse => ({ ...course(), sections: [], finalQuiz });
+  const context = { blocks: BLOCKS, allowedUrls: new Set<string>(), otherCourseTitles: [] };
+  const answers = (request: LlmRequest) =>
+    request.system === BLIND_SOLVER_SYSTEM
+      ? { chosen: ['Every 15 minutes'], reason: 'the source says so' }
+      : { options: [{ label: 'Every hour', alsoCorrect: false, reason: '' }] };
+
+  it('tries a failed check again, and lists one that keeps failing as unchecked', async () => {
+    let failedOnce = false;
+    const caller = fakeCaller((request) => {
+      if (promptOf(request).includes('How long?')) throw new Error('overloaded');
+      if (!failedOnce) {
+        failedOnce = true;
+        throw new Error('truncated');
+      }
+
+      return answers(request);
+    });
+
+    const checked = await checkCourse(caller, quizOnly(single('How often?'), single('How long?')), context);
+
+    expect(checked.issues).toEqual([]);
+    expect(checked.unchecked).toEqual([{ target: 'question:final#2', reason: 'overloaded' }]);
+    expect(caller.calls.filter((call) => promptOf(call).includes('How long?'))).toHaveLength(3 * BLIND_SOLVES);
+  });
+
+  it('stops checking once the budget is spent, without trying again', async () => {
+    const caller = fakeCaller(() => {
+      throw new BudgetExceededError('checker', 1);
+    });
+
+    await expect(checkCourse(caller, quizOnly(single('How often?')), context)).rejects.toBeInstanceOf(
+      BudgetExceededError
+    );
+    expect(caller.calls).toHaveLength(BLIND_SOLVES);
   });
 });
