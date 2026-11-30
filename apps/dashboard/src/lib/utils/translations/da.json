@@ -183,6 +183,9 @@
       "event_types": {
         "required": "Vælg mindst én hændelse"
       }
+    },
+    "cohort": {
+      "window_order": "Slutdatoen skal ligge efter startdatoen"
     }
   },
   "generic": {
@@ -3453,6 +3456,53 @@
       "description": "Du er ved at se, hvad en studerende vil se, når de tilmelder sig dette kursus",
       "copy_link": "Kopiér link",
       "go_to_lms": "Gå til LMS"
+    },
+    "cohorts": {
+      "schedule": {
+        "heading": "Tidsplan efter kohorte",
+        "hint": "En kohorte kan beholde sine egne datoer, links og adgang til dette element. Kohorter på Samme som kursus følger kurset.",
+        "same_as_course": "Samme som kursus",
+        "same_as_course_value": "Samme som kursus · {value}",
+        "custom": "Brugerdefineret",
+        "none": "Ingen",
+        "edit": "Rediger",
+        "reset": "Brug kursusplan",
+        "cancel": "Annuller",
+        "save": "Gem",
+        "saved": "Kohortetidsplan blev gemt",
+        "save_failed": "Kohorteplanen kunne ikke gemmes",
+        "access": {
+          "inherit": "Samme som kursus",
+          "open": "Åbn",
+          "locked": "Låst",
+          "opens_on": "Åbner på…",
+          "opens_on_value": "Åbner {date}"
+        },
+        "field": {
+          "lessonAt": "Sessionstid",
+          "callUrl": "Deltag link",
+          "recordingUrl": "Optagelse",
+          "dueBy": "Forfaldsdato",
+          "access": "Adgang"
+        }
+      },
+      "join": {
+        "label": "Deltag",
+        "cohort_hint": "De tilslutter sig {cohort} og hvert kursus i det, med dets tidsplan og adgangsdatoer."
+      },
+      "audience": {
+        "label": "Synlig for",
+        "everyone": "Alle sammen"
+      },
+      "filter": {
+        "label": "Kohorte",
+        "all": "Alle kohorter",
+        "direct": "Direkte",
+        "direct_hint": "Folk føjet til kurset uden for enhver kohorte",
+        "status_open": "Åbn",
+        "status_upcoming": "Ikke startet endnu",
+        "status_closed": "Lukket for studerende"
+      }
     }
   },
   "courses": {
@@ -3471,6 +3521,27 @@
       },
       "success": {
         "course_cloned": "Kurset blev klonet"
+      },
+      "run_cohort": {
+        "title": "Kør en ny kohorte",
+        "description": "Elever i den nye årgang tager {course} på deres eget skema og adgangsdatoer.",
+        "cohort_label": "Kohorte",
+        "new_cohort": "Ny kohorte",
+        "name_label": "Kohortenavn",
+        "starts_label": "Starter",
+        "starts_hint": "Valgfrit. Studerende kan åbne kurset fra denne dato.",
+        "schedule_label": "Tidsplan",
+        "schedule_course": "Kursusplan",
+        "schedule_from": "Kopiér fra {cohort}",
+        "back": "Tilbage",
+        "submit": "Start kohorte",
+        "schedule_hint": "Datoer flyttes med afstanden mellem de to startdatoer, eller forbliver som de er, hvis en af ​​kohorten ikke har nogen startdato."
+      },
+      "cohort_choice": {
+        "title": "Vil du køre dette kursus igen?",
+        "description": "{course} kører allerede i {cohorts}. Start en ny kohorte på den for at beholde én kopi af indholdet og se hver kohorte i de samme rapporter.",
+        "duplicate": "Dupliker alligevel",
+        "run_cohort": "Kør en ny kohorte"
       }
     },
     "new_course_modal": {

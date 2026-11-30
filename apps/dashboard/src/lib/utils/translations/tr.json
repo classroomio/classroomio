@@ -2442,6 +2442,27 @@
       },
       "error": {
         "failed_to_clone": "Kurs kopyalanamadı"
+      },
+      "run_cohort": {
+        "title": "Yeni bir grup çalıştırın",
+        "description": "Yeni gruptaki öğrenciler {course} dersini kendi programlarına ve erişim tarihlerine göre alırlar.",
+        "cohort_label": "Grup",
+        "new_cohort": "Yeni grup",
+        "name_label": "Kohort adı",
+        "starts_label": "Başlangıçlar",
+        "starts_hint": "İsteğe bağlı. Öğrenciler bu tarihten itibaren dersi açabilirler.",
+        "schedule_label": "Program",
+        "schedule_course": "Ders programı",
+        "schedule_from": "{cohort} grubundan kopyala",
+        "back": "Geri",
+        "submit": "Grubu başlat",
+        "schedule_hint": "Tarihler, iki başlangıç ​​tarihi arasındaki boşluğa göre hareket eder veya iki gruptan birinin başlangıç ​​tarihi yoksa olduğu gibi kalır."
+      },
+      "cohort_choice": {
+        "title": "Bu kurs tekrar yürütülsün mü?",
+        "description": "{course} zaten {cohorts}'ta çalışıyor. İçeriğin bir kopyasını saklamak ve her grubu aynı raporlarda görmek için yeni bir grup başlatın.",
+        "duplicate": "Yine de kopyala",
+        "run_cohort": "Yeni bir grup çalıştırın"
       }
     }
   },
@@ -4954,6 +4975,53 @@
       "header": "İzin Yok",
       "body": "Maalesef bu kursa erişiminiz yok.",
       "button": "Eve gidin"
+    },
+    "cohorts": {
+      "schedule": {
+        "heading": "Gruba göre planlama",
+        "hint": "Bir grup bu öğeye ilişkin kendi tarihlerini, bağlantılarını ve erişimini koruyabilir. Aynı kurstaki kohortlar kursu takip eder.",
+        "same_as_course": "Ders ile aynı",
+        "same_as_course_value": "Kursla aynı · {value}",
+        "custom": "Özel",
+        "none": "Yok",
+        "edit": "Düzenle",
+        "reset": "Ders programını kullan",
+        "cancel": "İptal",
+        "save": "Kaydet",
+        "saved": "Grup programı kaydedildi",
+        "save_failed": "Grup programı kaydedilemedi",
+        "access": {
+          "inherit": "Ders ile aynı",
+          "open": "Açık",
+          "locked": "Kilitli",
+          "opens_on": "Şu tarihte açılıyor:",
+          "opens_on_value": "{date} açılıyor"
+        },
+        "field": {
+          "lessonAt": "Oturum süresi",
+          "callUrl": "Bağlantıya katıl",
+          "recordingUrl": "Kayıt",
+          "dueBy": "Son tarih",
+          "access": "Erişim"
+        }
+      },
+      "join": {
+        "label": "Katıl",
+        "cohort_hint": "{cohort}'a ve içindeki her kursa programı ve erişim tarihleriyle katılırlar."
+      },
+      "audience": {
+        "label": "Şuna görünür:",
+        "everyone": "Herkes"
+      },
+      "filter": {
+        "label": "Grup",
+        "all": "Tüm kohortlar",
+        "direct": "Doğrudan",
+        "direct_hint": "Herhangi bir grubun dışından kursa eklenen kullanıcılar",
+        "status_open": "Açık",
+        "status_upcoming": "Henüz başlamadı",
+        "status_closed": "Öğrencilere kapalı"
+      }
     }
   },
   "community": {
@@ -6743,6 +6811,9 @@
       "event_types": {
         "required": "En az bir olay seçin"
       }
+    },
+    "cohort": {
+      "window_order": "Bitiş tarihi başlangıç tarihinden sonra olmalıdır"
     }
   },
   "ai_assistant": {

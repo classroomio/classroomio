@@ -13,6 +13,26 @@ export type TCourseEnrollment = {
   cohortCourseId: string | null;
 };
 
+export type TCourseCohortLink = Pick<
+  TCourseEnrollmentGroup,
+  'cohortId' | 'cohortName' | 'cohortStatus' | 'startsAt' | 'endsAt'
+>;
+
+/** The cohorts this course is linked to, oldest link first. */
+export async function listCourseCohortLinks(courseId: string): Promise<TCourseCohortLink[]> {
+  const groups = await getCourseEnrollmentGroups(courseId);
+
+  return groups
+    .filter((group) => group.cohortId)
+    .map(({ cohortId, cohortName, cohortStatus, startsAt, endsAt }) => ({
+      cohortId,
+      cohortName,
+      cohortStatus,
+      startsAt,
+      endsAt
+    }));
+}
+
 /**
  * The enrollment groups a staff view reads: one cohort's link group, the Direct group (`cohortId = 'direct'`), or
  * every group of the course when `cohortId` is omitted (returns undefined, meaning "no group filter").

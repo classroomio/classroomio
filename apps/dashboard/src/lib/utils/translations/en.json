@@ -2432,6 +2432,27 @@
       },
       "error": {
         "failed_to_clone": "Failed to clone course"
+      },
+      "cohort_choice": {
+        "title": "Run this course again?",
+        "description": "{course} already runs in {cohorts}. Start a new cohort on it to keep one copy of the content and see every cohort in the same reports.",
+        "duplicate": "Duplicate anyway",
+        "run_cohort": "Run a new cohort"
+      },
+      "run_cohort": {
+        "title": "Run a new cohort",
+        "description": "Students in the new cohort take {course} on their own schedule and access dates.",
+        "cohort_label": "Cohort",
+        "new_cohort": "New cohort",
+        "name_label": "Cohort name",
+        "starts_label": "Starts",
+        "starts_hint": "Optional. Students can open the course from this date.",
+        "schedule_label": "Schedule",
+        "schedule_course": "Course schedule",
+        "schedule_from": "Copy from {cohort}",
+        "schedule_hint": "Dates move by the gap between the two start dates, or stay as they are if either cohort has no start date.",
+        "back": "Back",
+        "submit": "Start cohort"
       }
     }
   },
@@ -4944,6 +4965,53 @@
       "header": "No Permission",
       "body": "Unfortunately you don't have access to this course.",
       "button": "Go home"
+    },
+    "cohorts": {
+      "filter": {
+        "label": "Cohort",
+        "all": "All cohorts",
+        "direct": "Direct",
+        "direct_hint": "People added to the course outside any cohort",
+        "status_open": "Open",
+        "status_upcoming": "Not started yet",
+        "status_closed": "Closed to students"
+      },
+      "audience": {
+        "label": "Visible to",
+        "everyone": "Everyone"
+      },
+      "join": {
+        "label": "Join",
+        "cohort_hint": "They join {cohort} and every course in it, with its schedule and access dates."
+      },
+      "schedule": {
+        "heading": "Schedule by cohort",
+        "hint": "A cohort can keep its own dates, links and access for this item. Cohorts on Same as course follow the course.",
+        "same_as_course": "Same as course",
+        "same_as_course_value": "Same as course · {value}",
+        "custom": "Custom",
+        "none": "None",
+        "edit": "Edit",
+        "reset": "Use course schedule",
+        "cancel": "Cancel",
+        "save": "Save",
+        "saved": "Cohort schedule saved",
+        "save_failed": "Couldn't save the cohort schedule",
+        "field": {
+          "lessonAt": "Session time",
+          "callUrl": "Join link",
+          "recordingUrl": "Recording",
+          "dueBy": "Due date",
+          "access": "Access"
+        },
+        "access": {
+          "inherit": "Same as course",
+          "open": "Open",
+          "locked": "Locked",
+          "opens_on": "Opens on…",
+          "opens_on_value": "Opens {date}"
+        }
+      }
     }
   },
   "community": {
@@ -6798,6 +6866,9 @@
       "custom": "{message}",
       "required_field": "This field is required",
       "invalid_field": "Invalid value"
+    },
+    "cohort": {
+      "window_order": "The end date must be after the start date"
     }
   },
   "ai_assistant": {

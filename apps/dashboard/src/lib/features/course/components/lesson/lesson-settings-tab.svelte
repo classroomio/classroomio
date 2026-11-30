@@ -29,6 +29,7 @@
   import { slugifyTitle } from '@cio/utils/validation';
   import { getVideoDisplayTitle, type LessonVideo } from './video/video-card-utils';
   import { libraryAssetCache } from '$features/media/api/library-asset-cache.svelte';
+  import ScheduleByCohort from '../schedule-by-cohort.svelte';
 
   interface Props {
     hasUnsavedSessionChanges?: boolean;
@@ -387,6 +388,8 @@
 
       <Field.Separator />
     {/if}
+
+    <ScheduleByCohort itemType="lesson" itemId={lessonApi.lesson?.id ?? ''} isLiveSession={isLiveClass} withSeparator />
 
     <Field.Set>
       <Field.Legend>{$t('course.navItem.lessons.settings.progression.heading')}</Field.Legend>

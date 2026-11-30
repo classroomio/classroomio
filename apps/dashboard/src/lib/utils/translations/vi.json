@@ -183,6 +183,9 @@
       "event_types": {
         "required": "Chọn ít nhất một sự kiện"
       }
+    },
+    "cohort": {
+      "window_order": "Ngày kết thúc phải sau ngày bắt đầu"
     }
   },
   "generic": {
@@ -3453,6 +3456,53 @@
       "description": "Bạn sắp biết học viên sẽ thấy gì khi họ đăng ký khóa học này",
       "copy_link": "Sao chép liên kết",
       "go_to_lms": "Đi tới LMS"
+    },
+    "cohorts": {
+      "schedule": {
+        "heading": "Lên lịch theo nhóm thuần tập",
+        "hint": "Một nhóm thuần tập có thể giữ ngày, liên kết và quyền truy cập cho mục này của riêng mình. Các nhóm tương tự như khóa học sẽ theo dõi khóa học.",
+        "same_as_course": "Tương tự như khóa học",
+        "same_as_course_value": "Giống như khóa học · {value}",
+        "custom": "tùy chỉnh",
+        "none": "không có",
+        "edit": "Chỉnh sửa",
+        "reset": "Sử dụng lịch trình khóa học",
+        "cancel": "Hủy bỏ",
+        "save": "Lưu",
+        "saved": "Đã lưu lịch nhóm",
+        "save_failed": "Không thể lưu lịch nhóm",
+        "access": {
+          "inherit": "Tương tự như khóa học",
+          "open": "Mở",
+          "locked": "Đã khóa",
+          "opens_on": "Mở cửa vào…",
+          "opens_on_value": "Mở {date}"
+        },
+        "field": {
+          "lessonAt": "Thời gian phiên",
+          "callUrl": "Tham gia liên kết",
+          "recordingUrl": "ghi âm",
+          "dueBy": "Ngày đến hạn",
+          "access": "Truy cập"
+        }
+      },
+      "join": {
+        "label": "Tham gia",
+        "cohort_hint": "Họ tham gia {cohort} và mọi khóa học trong đó cùng với lịch trình và ngày truy cập."
+      },
+      "audience": {
+        "label": "Hiển thị với",
+        "everyone": "mọi người"
+      },
+      "filter": {
+        "label": "đoàn hệ",
+        "all": "Tất cả nhóm thuần tập",
+        "direct": "trực tiếp",
+        "direct_hint": "Những người được thêm vào khóa học bên ngoài bất kỳ nhóm thuần tập nào",
+        "status_open": "Mở",
+        "status_upcoming": "Chưa bắt đầu",
+        "status_closed": "Đóng cửa cho sinh viên"
+      }
     }
   },
   "courses": {
@@ -3471,6 +3521,27 @@
       },
       "success": {
         "course_cloned": "Khóa học được nhân bản thành công"
+      },
+      "run_cohort": {
+        "title": "Chạy một nhóm thuần tập mới",
+        "description": "Học sinh trong nhóm thuần tập mới tham gia {course} theo lịch trình và ngày truy cập của riêng họ.",
+        "cohort_label": "đoàn hệ",
+        "new_cohort": "Nhóm thuần tập mới",
+        "name_label": "Tên nhóm",
+        "starts_label": "Bắt đầu",
+        "starts_hint": "Tùy chọn. Học viên có thể khai giảng khóa học từ ngày này.",
+        "schedule_label": "lịch trình",
+        "schedule_course": "Lịch học",
+        "schedule_from": "Sao chép từ {cohort}",
+        "back": "Quay lại",
+        "submit": "Bắt đầu nhóm thuần tập",
+        "schedule_hint": "Ngày di chuyển theo khoảng cách giữa hai ngày bắt đầu hoặc giữ nguyên nếu một trong hai nhóm không có ngày bắt đầu."
+      },
+      "cohort_choice": {
+        "title": "Chạy lại khóa học này?",
+        "description": "{course} đã chạy trong {cohorts}. Bắt đầu một nhóm thuần tập mới trên đó để giữ một bản sao nội dung và xem mọi nhóm thuần tập trong cùng một báo cáo.",
+        "duplicate": "Vẫn trùng lặp",
+        "run_cohort": "Chạy một nhóm thuần tập mới"
       }
     },
     "new_course_modal": {

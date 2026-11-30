@@ -2432,6 +2432,27 @@
       },
       "error": {
         "failed_to_clone": "Impossibile clonare il corso"
+      },
+      "run_cohort": {
+        "title": "Gestisci una nuova coorte",
+        "description": "Gli studenti del nuovo gruppo frequentano {course} secondo il proprio programma e le proprie date di accesso.",
+        "cohort_label": "Coorte",
+        "new_cohort": "Nuova coorte",
+        "name_label": "Nome della coorte",
+        "starts_label": "Inizia",
+        "starts_hint": "Facoltativo. A partire da questa data gli studenti potranno aprire il corso.",
+        "schedule_label": "Programma",
+        "schedule_course": "Programma del corso",
+        "schedule_from": "Copia da {cohort}",
+        "back": "Indietro",
+        "submit": "Inizia coorte",
+        "schedule_hint": "Le date si spostano in base all'intervallo tra le due date di inizio o rimangono invariate se una delle coorti non ha una data di inizio."
+      },
+      "cohort_choice": {
+        "title": "Eseguire di nuovo questo corso?",
+        "description": "{course} è già in corso in {cohorts}. Avvia una nuova coorte per conservare una copia del contenuto e vedere ogni coorte negli stessi rapporti.",
+        "duplicate": "Duplica comunque",
+        "run_cohort": "Gestisci una nuova coorte"
       }
     }
   },
@@ -4004,7 +4025,17 @@
               }
             },
             "settings_completion_none": "Nessuno: facoltativo",
-            "settings_completion_none_helper": "Questo esercizio non blocca la progressione del corso e non è richiesto per il completamento del corso o per i certificati."
+            "settings_completion_none_helper": "Questo esercizio non blocca la progressione del corso e non è richiesto per il completamento del corso o per i certificati.",
+            "draft_recovery": "Per questo esercizio è stata trovata una bozza non salvata. Vorresti ripristinarlo?",
+            "remote_update": {
+              "merged_title": "Modifiche dell'assistente unite",
+              "merged_description": "Le modifiche non salvate sono state conservate mentre venivano aggiunte le modifiche dell'assistente.",
+              "conflict_title": "Esamina le modifiche dell'Assistente",
+              "conflict_description": "L'assistente ha modificato {count} elementi modificati anche da te. La tua versione è attualmente conservata.",
+              "keep_mine": "Mantieni le mie modifiche",
+              "use_assistant": "Utilizza le modifiche dell'assistente",
+              "dismiss": "Ignora"
+            }
           }
         },
         "disabled": "La funzionalità è disabilitata",
@@ -4934,6 +4965,53 @@
       "header": "Nessuna autorizzazione",
       "body": "Sfortunatamente non hai accesso a questo corso.",
       "button": "Vai a casa"
+    },
+    "cohorts": {
+      "schedule": {
+        "heading": "Programma per coorte",
+        "hint": "Una coorte può mantenere le proprie date, collegamenti e accessi per questo elemento. Le coorti sullo stesso corso seguono il corso.",
+        "same_as_course": "Lo stesso del corso",
+        "same_as_course_value": "Uguale al corso · {value}",
+        "custom": "Personalizzato",
+        "none": "Nessuno",
+        "edit": "Modifica",
+        "reset": "Utilizza il programma del corso",
+        "cancel": "Annulla",
+        "save": "Salva",
+        "saved": "Programma della coorte salvato",
+        "save_failed": "Impossibile salvare la pianificazione della coorte",
+        "access": {
+          "inherit": "Lo stesso del corso",
+          "open": "Aperto",
+          "locked": "Bloccato",
+          "opens_on": "Apre il...",
+          "opens_on_value": "Apre il giorno {date}"
+        },
+        "field": {
+          "lessonAt": "Orario della sessione",
+          "callUrl": "Collegamento di partecipazione",
+          "recordingUrl": "Registrazione",
+          "dueBy": "Data di scadenza",
+          "access": "Accesso"
+        }
+      },
+      "join": {
+        "label": "Partecipa",
+        "cohort_hint": "Si uniscono a {cohort} e a tutti i corsi al suo interno, con il relativo programma e le date di accesso."
+      },
+      "audience": {
+        "label": "Visibile a",
+        "everyone": "Tutti"
+      },
+      "filter": {
+        "label": "Coorte",
+        "all": "Tutte le coorti",
+        "direct": "Diretto",
+        "direct_hint": "Persone aggiunte al corso al di fuori di qualsiasi gruppo",
+        "status_open": "Aperto",
+        "status_upcoming": "Non ancora iniziato",
+        "status_closed": "Chiuso agli studenti"
+      }
     }
   },
   "community": {
@@ -6723,6 +6801,9 @@
       "event_types": {
         "required": "Seleziona almeno un evento"
       }
+    },
+    "cohort": {
+      "window_order": "La data di fine deve essere successiva alla data di inizio"
     }
   },
   "ai_assistant": {

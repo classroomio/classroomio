@@ -11,6 +11,8 @@
   import { t } from '$lib/utils/functions/translations';
   import type { AccountOrg } from '$features/app/types';
   import { newsfeedApi } from '$features/course/api';
+  import { page } from '$app/state';
+  import { getCohortFilter } from '$features/course/utils/cohort-filter';
 
   let { data = $bindable() } = $props();
 
@@ -49,7 +51,7 @@
               {$t('course.navItem.news_feed.heading_button.title')}
             </Button>
           {/if}
-          <RefreshPageData onRefresh={() => newsfeedApi.list(data.courseId)} />
+          <RefreshPageData onRefresh={() => newsfeedApi.list(data.courseId, getCohortFilter(page.url))} />
         </div>
       </Page.Action>
     </Page.Header>

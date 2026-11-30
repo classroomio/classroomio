@@ -183,6 +183,9 @@
       "event_types": {
         "required": "Sélectionnez au moins un événement"
       }
+    },
+    "cohort": {
+      "window_order": "La date de fin doit être postérieure à la date de début"
     }
   },
   "generic": {
@@ -3453,6 +3456,53 @@
       "description": "Vous êtes sur le point de voir ce qu'un étudiant verra lorsqu'il s'inscrira à ce cours",
       "copy_link": "Copier le lien",
       "go_to_lms": "Aller au LMS"
+    },
+    "cohorts": {
+      "schedule": {
+        "heading": "Calendrier par cohorte",
+        "hint": "Une cohorte peut conserver ses propres dates, liens et accès pour cet élément. Les cohortes du même cours suivent le cours.",
+        "same_as_course": "Identique au cours",
+        "same_as_course_value": "Identique au cours · {value}",
+        "custom": "Personnalisé",
+        "none": "Aucun",
+        "edit": "Modifier",
+        "reset": "Utiliser le planning des cours",
+        "cancel": "Annuler",
+        "save": "Enregistrer",
+        "saved": "Calendrier de cohorte enregistré",
+        "save_failed": "Impossible d'enregistrer le planning de la cohorte",
+        "access": {
+          "inherit": "Identique au cours",
+          "open": "Ouvert",
+          "locked": "Verrouillé",
+          "opens_on": "Ouvre le…",
+          "opens_on_value": "Ouvre le {date}"
+        },
+        "field": {
+          "lessonAt": "Durée de la séance",
+          "callUrl": "Rejoindre le lien",
+          "recordingUrl": "Enregistrement",
+          "dueBy": "Date d'échéance",
+          "access": "Accès"
+        }
+      },
+      "join": {
+        "label": "Rejoindre",
+        "cohort_hint": "Ils rejoignent la {cohort} et chaque cours qui la compose, avec son horaire et ses dates d'accès."
+      },
+      "audience": {
+        "label": "Visible à",
+        "everyone": "Tout le monde"
+      },
+      "filter": {
+        "label": "Cohorte",
+        "all": "Toutes les cohortes",
+        "direct": "Direct",
+        "direct_hint": "Personnes ajoutées au cours en dehors de toute cohorte",
+        "status_open": "Ouvert",
+        "status_upcoming": "Pas encore commencé",
+        "status_closed": "Fermé aux étudiants"
+      }
     }
   },
   "courses": {
@@ -3471,6 +3521,27 @@
       },
       "success": {
         "course_cloned": "Cours cloné avec succès"
+      },
+      "run_cohort": {
+        "title": "Exécutez une nouvelle cohorte",
+        "description": "Les étudiants de la nouvelle cohorte suivent {course} selon leur propre horaire et leurs propres dates d'accès.",
+        "cohort_label": "Cohorte",
+        "new_cohort": "Nouvelle cohorte",
+        "name_label": "Nom de la cohorte",
+        "starts_label": "Commence",
+        "starts_hint": "Facultatif. Les étudiants peuvent ouvrir le cours à partir de cette date.",
+        "schedule_label": "Calendrier",
+        "schedule_course": "Calendrier des cours",
+        "schedule_from": "Copier de {cohort}",
+        "back": "Retour",
+        "submit": "Commencer la cohorte",
+        "schedule_hint": "Les dates évoluent en fonction de l’écart entre les deux dates de début ou restent telles quelles si l’une ou l’autre des cohortes n’a pas de date de début."
+      },
+      "cohort_choice": {
+        "title": "Refaire ce cours ?",
+        "description": "{course} est déjà en cours dans {cohorts}. Démarrez une nouvelle cohorte dessus pour conserver une copie du contenu et voir chaque cohorte dans les mêmes rapports.",
+        "duplicate": "Dupliquer quand même",
+        "run_cohort": "Exécutez une nouvelle cohorte"
       }
     },
     "new_course_modal": {

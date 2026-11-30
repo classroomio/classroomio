@@ -131,7 +131,7 @@ Shared content keeps its base values. A cohort link can override:
   - **Cleared**: the cohort has no value (no due date, no recording) even when the base has one.
 - Stored as a nullable column per field plus `cleared_fields text[]` on the override row. Resolution: the field is in `cleared_fields` → null; else the override value if it is not null; else the base value. A plain `override ?? base` is not enough because it cannot express Cleared.
 - Applied in the read path for students and in the cohort-filtered staff view.
-- **Shift schedule:** when linking a course to a new cohort, staff can copy another cohort's overrides and shift every date by N days (default: the difference between the two links' `starts_at`).
+- **Shift schedule:** when linking a course to a new cohort, staff can copy another cohort's overrides and shift every date by N days (default: the difference between the two links' `starts_at`, or 0 when either link has no `starts_at`).
 - Live-session reminders (`live_session_reminder_delivery`) are sent per cohort link, using the resolved `lesson_at`. Its unique key becomes `(lesson, group member, offset)`, with `(lesson, profile, offset)` kept for rows without a group member, so a student in two cohorts of one course gets both reminders.
 
 ### 5. Read paths that must filter by group
@@ -157,14 +157,14 @@ Every query that lists learner data through `course.group_id` or `course_id` fil
 
 ### 8. Cohort filter in the course UI
 
-- A cohort filter sits in the course header on People, Submissions, Marks, Attendance, Analytics and Newsfeed: **All cohorts · Direct · each linked cohort**, each with a student count and a status dot.
+- A cohort filter sits in the course header on People, Submissions, Marks, Attendance and Newsfeed: **All cohorts · Direct · each linked cohort**, each with a student count and a status dot. Course Analytics keeps its own cohort picker.
 - Choosing a cohort is kept in `?cohortId=` and survives page changes within the course.
 - Lesson and exercise editors get a **Schedule by cohort** panel listing each linked cohort's date, link, lock and due date, with "Same as course" as the empty state.
 
 ### 9. Duplicate course
 
 - `cloneCourse` always records lineage (`source_id` on sections, lessons, exercises, plus `course.source_course_id`), and keeps `due_by` instead of stamping `now()`.
-- "Duplicate" on a course that is linked to a cohort opens a choice: **Run a new cohort** (link this course to a new or existing cohort) or **Duplicate anyway**.
+- **Clone** (the course actions menu item) on a course that is linked to a cohort opens a choice: **Run a new cohort** (link this course to a new or existing cohort) or **Duplicate anyway**.
 
 ### 10. Merge courses
 

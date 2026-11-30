@@ -1,8 +1,9 @@
 import type { GetExerciseSuccess, ListExerciseSubmissionsSuccess } from '$features/course/utils/types';
 import { classroomio, getApiHeaders } from '$lib/utils/services/api';
 import { safeServerApi } from '$lib/utils/services/api/server';
+import { cohortFilterQuery, getCohortFilter } from '$features/course/utils/cohort-filter';
 
-export const load = async ({ params, cookies }) => {
+export const load = async ({ params, cookies, url }) => {
   const courseId = params.id || '';
   const exerciseId = params.exerciseId || '';
 
@@ -19,7 +20,7 @@ export const load = async ({ params, cookies }) => {
     ),
     safeServerApi<ListExerciseSubmissionsSuccess>(() =>
       classroomio.course[':courseId'].exercise[':exerciseId']['submissions'].$get(
-        { param: { courseId, exerciseId } },
+        { param: { courseId, exerciseId }, query: cohortFilterQuery(getCohortFilter(url)) },
         headers
       )
     )

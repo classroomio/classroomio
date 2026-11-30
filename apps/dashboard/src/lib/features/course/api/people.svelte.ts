@@ -19,6 +19,7 @@ import type {
 import { BaseApiWithErrors, classroomio } from '$lib/utils/services/api';
 
 import { toPeopleRequestQuery } from '$features/course/utils/people-utils';
+import { cohortFilterQuery } from '$features/course/utils/cohort-filter';
 
 import type { TAddCourseMembers } from '@cio/utils/validation/course/people';
 import { snackbar } from '$features/ui/snackbar/store';
@@ -37,8 +38,8 @@ export class PeopleApi extends BaseApiWithErrors {
    * @param courseId Course ID
    * @returns Array of course members with profile data
    */
-  async list(courseId: string, query: ListPeopleQuery) {
-    const requestQuery = toPeopleRequestQuery(query);
+  async list(courseId: string, query: ListPeopleQuery, cohortId?: string) {
+    const requestQuery = { ...toPeopleRequestQuery(query), ...cohortFilterQuery(cohortId) };
 
     return this.execute<ListPeopleRequest>({
       requestFn: () =>
@@ -70,6 +71,7 @@ export class PeopleApi extends BaseApiWithErrors {
       requestFn: () =>
         classroomio.course[':courseId']['members'].$post({
           param: { courseId },
+          query: {},
           json: members
         }),
       logContext: 'adding course members',

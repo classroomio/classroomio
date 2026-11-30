@@ -183,6 +183,9 @@
       "event_types": {
         "required": "Seleccione al menos un evento"
       }
+    },
+    "cohort": {
+      "window_order": "La fecha de finalización debe ser posterior a la fecha de inicio."
     }
   },
   "generic": {
@@ -3453,6 +3456,53 @@
       "description": "Estás a punto de ver lo que verá un estudiante cuando se inscriba en este curso.",
       "copy_link": "Copiar enlace",
       "go_to_lms": "Ir a LMS"
+    },
+    "cohorts": {
+      "schedule": {
+        "heading": "Horario por cohorte",
+        "hint": "Una cohorte puede conservar sus propias fechas, enlaces y acceso para este elemento. Las cohortes del mismo curso siguen el curso.",
+        "same_as_course": "Igual que el curso",
+        "same_as_course_value": "Igual que el curso · {value}",
+        "custom": "personalizado",
+        "none": "Ninguno",
+        "edit": "Editar",
+        "reset": "Usar el horario del curso",
+        "cancel": "Cancelar",
+        "save": "Guardar",
+        "saved": "Horario de cohorte guardado",
+        "save_failed": "No se pudo guardar el cronograma de cohorte",
+        "access": {
+          "inherit": "Igual que el curso",
+          "open": "Abierto",
+          "locked": "bloqueado",
+          "opens_on": "Se abre el…",
+          "opens_on_value": "Abre {date}"
+        },
+        "field": {
+          "lessonAt": "tiempo de sesión",
+          "callUrl": "Enlace para unirse",
+          "recordingUrl": "Grabación",
+          "dueBy": "fecha de vencimiento",
+          "access": "Acceso"
+        }
+      },
+      "join": {
+        "label": "Unirse",
+        "cohort_hint": "Se unen a {cohort} y a todos los cursos que la componen, con su cronograma y fechas de acceso."
+      },
+      "audience": {
+        "label": "Visible para",
+        "everyone": "todos"
+      },
+      "filter": {
+        "label": "cohorte",
+        "all": "Todas las cohortes",
+        "direct": "directo",
+        "direct_hint": "Personas agregadas al curso fuera de cualquier cohorte",
+        "status_open": "Abierto",
+        "status_upcoming": "Aún no iniciado",
+        "status_closed": "Cerrado a los estudiantes"
+      }
     }
   },
   "courses": {
@@ -3471,6 +3521,27 @@
       },
       "success": {
         "course_cloned": "Curso clonado exitosamente"
+      },
+      "run_cohort": {
+        "title": "Ejecute una nueva cohorte",
+        "description": "Los estudiantes del nuevo grupo toman {course} según su propio horario y fechas de acceso.",
+        "cohort_label": "cohorte",
+        "new_cohort": "Nueva cohorte",
+        "name_label": "Nombre de la cohorte",
+        "starts_label": "Comienza",
+        "starts_hint": "Opcional. Los estudiantes pueden abrir el curso a partir de esta fecha.",
+        "schedule_label": "Horario",
+        "schedule_course": "Horario del curso",
+        "schedule_from": "Copiar de {cohort}",
+        "back": "Atrás",
+        "submit": "Iniciar cohorte",
+        "schedule_hint": "Las fechas cambian según la brecha entre las dos fechas de inicio, o permanecen como están si alguna de las cohortes no tiene fecha de inicio."
+      },
+      "cohort_choice": {
+        "title": "¿Ejecutar este curso nuevamente?",
+        "description": "{course} ya se ejecuta en {cohorts}. Inicie una nueva cohorte para conservar una copia del contenido y ver cada cohorte en los mismos informes.",
+        "duplicate": "Duplicar de todos modos",
+        "run_cohort": "Ejecute una nueva cohorte"
       }
     },
     "new_course_modal": {

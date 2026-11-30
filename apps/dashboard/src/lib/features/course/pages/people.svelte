@@ -61,6 +61,7 @@
   } from '$features/course/utils/people-query-utils';
   import PeopleFilterPopover from '$features/course/components/people/people-filter-popover.svelte';
   import PeopleViewSwitcher from '$features/course/components/people/people-view-switcher.svelte';
+  import { getCohortFilter } from '$features/course/utils/cohort-filter';
 
   let member: { id?: string; email?: string; profile?: { email: string } } = $state({});
   let copiedEmail = $state<string | null>(null);
@@ -73,6 +74,7 @@
   // The URL owns filters, sort and pagination, so a filtered roster is shareable
   // and the browser Back button undoes a filter change.
   const query = $derived(getPeopleQueryFromSearchParams(page.url.searchParams));
+  const cohortId = $derived(getCohortFilter(page.url));
   const activeView = $derived(matchPeopleView(query));
   const activeFilterCount = $derived(countActivePeopleFilters(query));
 
@@ -89,12 +91,12 @@
     await goto(`${page.url.pathname}?${nextSearch}`, { keepFocus: true, noScroll: true });
   }
 
-  async function loadMembers(courseId: string, activeQuery: ListPeopleQuery) {
+  async function loadMembers(courseId: string, activeQuery: ListPeopleQuery, activeCohortId: string | undefined) {
     const requestId = ++membersRequestId;
     isLoadingMembers = true;
 
     try {
-      const response = await peopleApi.list(courseId, activeQuery);
+      const response = await peopleApi.list(courseId, activeQuery, activeCohortId);
       if (requestId !== membersRequestId) return;
 
       if (response?.data) {
@@ -118,16 +120,17 @@
   $effect(() => {
     const courseId = courseApi.course?.id;
     const activeQuery = query;
+    const activeCohortId = cohortId;
     if (!courseId) return;
 
-    const queryKey = `${courseId}:${JSON.stringify(activeQuery)}`;
+    const queryKey = `${courseId}:${activeCohortId ?? ''}:${JSON.stringify(activeQuery)}`;
     if (queryKey === loadedQueryKey) return;
 
     loadedQueryKey = queryKey;
     isLoadingMembers = true;
     memberRows = [];
     pagination = null;
-    untrack(() => void loadMembers(courseId, activeQuery));
+    untrack(() => void loadMembers(courseId, activeQuery, activeCohortId));
   });
 
   onDestroy(() => {

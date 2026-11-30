@@ -14,6 +14,10 @@ To duplicate a course in your organization, open its course actions and select *
 
 As an administrator, open **Courses** and find the course you want to copy. Open the three-dot menu on its course card and select **Clone**.
 
+If the course runs in one or more cohorts, ClassroomIO first asks **Run this course again?**. Select **Duplicate anyway** to continue with a copy, or **Run a new cohort** to [reuse the same course for another group](#run-a-new-cohort-instead-of-duplicating). Courses that are not linked to a cohort go straight to the copy form.
+
+![Run this course again? dialog with Duplicate anyway and Run a new cohort](./images/duplicate-or-import-a-course/run-this-course-again.webp)
+
 ### 2. Name the copy
 
 Enter a distinct **Course name** and review the description in the dialog.
@@ -25,6 +29,21 @@ A clone inherits the source course's publishing state. Cloning a published cours
 Select **Create**. ClassroomIO opens the copied course. Its sections, lessons, exercises, and course settings are copied; student memberships and submissions are not transferred. Review the copy's access, dates, and which items are released before inviting students.
 
 A clone is independent of its source. For a reusable starting point with optional updates, [save a course as a template](/build-courses/save-a-course-as-a-template) instead.
+
+## Run a new cohort instead of duplicating
+
+When a course already runs in a cohort, a new intake usually doesn't need a copy. Running a new cohort links the same course to another group, so you keep one set of content and see every cohort in the same course reports.
+
+After **Clone → Run a new cohort**, fill in:
+
+- **Cohort**: **New cohort**, or an existing cohort that is not archived and doesn't run this course yet.
+- **Cohort name**: for a new cohort. It defaults to the course title and the current month.
+- **Starts**: optional. Students in this cohort can open the course from this date.
+- **Schedule**: **Course schedule** uses the course's own dates. **Copy from** a cohort reuses that cohort's dates, links, and access, moved by the gap between the two cohorts' start dates. If either cohort has no start date, the copied dates stay as they are. The most recently linked cohort is selected by default.
+
+![Run a new cohort form with Cohort, Cohort name, Starts, and Schedule fields](./images/duplicate-or-import-a-course/run-a-new-cohort.webp)
+
+Select **Start cohort**. ClassroomIO creates or links the cohort and opens its **Courses** page. [Assign students to the cohort](/manage-learners/assign-learners-to-a-cohort) to give them the course. To adjust a single lesson or exercise for the cohort later, use [Schedule by cohort](/build-courses/create-and-edit-a-lesson#give-a-cohort-its-own-schedule).
 
 ## Bring material from another platform
 
@@ -44,3 +63,4 @@ Do not assume that the source platform's enrollments, grades, or completion reco
 - [Create a course from a template](/build-courses/create-a-course-from-a-template) — reuse a prepared course
 - [Create and edit a lesson](/build-courses/create-and-edit-a-lesson) — add teaching materials
 - [Create an exercise](/create-and-deliver/create-exercise) — add questions and an assessment
+- [Understand cohorts](/reference/cohorts) — run one course for several groups
