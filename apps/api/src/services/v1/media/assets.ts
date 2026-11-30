@@ -1,9 +1,16 @@
-import type { TPublicApiAssetUploadResponse, TPublicApiCreateAsset } from '@cio/utils/validation/public-api';
+import type {
+  TPublicApiAssetUploadResponse,
+  TPublicApiCreateAsset,
+  TPublicApiCreateDocumentUpload
+} from '@cio/utils/validation/public-api';
 
-import { createHlsAssetPlaceholder, deleteAsset } from '@cio/db/queries/assets';
+import { randomUUID } from 'node:crypto';
+
+import { createAsset, createHlsAssetPlaceholder, deleteAsset } from '@cio/db/queries/assets';
 import { getStorageConfig } from '@cio/core/config/storage';
-import { generateVideoUploadPresignedUrl } from '@cio/core/utils/s3';
-import { MAX_FILE_SIZE } from '@api/constants/upload';
+import { generateTypedDocumentUploadPresignedUrl, generateVideoUploadPresignedUrl } from '@cio/core/utils/s3';
+import { getFileUploadTypeKeyForMimeType } from '@cio/utils/file-upload';
+import { MAX_DOCUMENT_SIZE, MAX_FILE_SIZE } from '@api/constants/upload';
 import { assertAutomationActor } from '@api/services/v1/shared';
 import { AppError, ErrorCodes } from '@api/utils/errors';
 
@@ -76,4 +83,56 @@ async function presignOrDiscardPlaceholder(
 
     throw error;
   }
+}
+
+/**
+ * Reserves a document asset under a fresh storage key and signs an upload bound to the declared size and content
+ * type. The asset stays `processing` until a document block uses it and the file is found in storage.
+ * @throws AppError 413 when byteSize is over the organization document limit.
+ */
+export async function createPublicApiDocumentUploadService(
+  orgId: string,
+  actorId: string | null,
+  payload: TPublicApiCreateDocumentUpload
+): Promise<TPublicApiAssetUploadResponse> {
+  assertAutomationActor(actorId);
+
+  if (payload.byteSize > MAX_DOCUMENT_SIZE) {
+    throw new AppError(
+      `File size exceeds the maximum of ${Math.round(MAX_DOCUMENT_SIZE / 1024 / 1024)}MB`,
+      ErrorCodes.VALIDATION_ERROR,
+      413
+    );
+  }
+
+  const extension = getFileUploadTypeKeyForMimeType(payload.mimeType) ?? 'bin';
+  const storageKey = `${orgId}/documents/${randomUUID()}.${extension}`;
+  const asset = await createAsset({
+    organizationId: orgId,
+    kind: 'document',
+    provider: 'upload',
+    storageProvider: 's3',
+    storageKey,
+    title: payload.fileName,
+    byteSize: payload.byteSize,
+    mimeType: payload.mimeType,
+    isExternal: false,
+    status: 'processing',
+    createdByProfileId: actorId
+  });
+
+  let uploadUrl: string;
+  try {
+    uploadUrl = await generateTypedDocumentUploadPresignedUrl(storageKey, payload.mimeType, payload.byteSize);
+  } catch (error) {
+    await deleteAsset(asset.id, orgId).catch((cleanupError) => {
+      console.error('Failed to discard document asset after signing failure', { assetId: asset.id, cleanupError });
+    });
+
+    throw error;
+  }
+
+  const expiresAt = new Date(Date.now() + getStorageConfig().presignUploadExpiresSeconds * 1000).toISOString();
+
+  return { assetId: asset.id, uploadUrl, expiresAt };
 }
