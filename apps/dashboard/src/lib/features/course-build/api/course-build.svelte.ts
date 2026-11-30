@@ -11,14 +11,19 @@ class CourseBuildApi extends BaseApi {
 
   private poll: AbortController | null = null;
 
-  async loadLatest() {
-    await this.execute<LatestCourseBuildRequest>({
+  /** Loads the latest build and returns whether the request succeeded. A response that arrives after `signal` aborts is dropped. */
+  async loadLatest(signal?: AbortSignal): Promise<boolean> {
+    const result = await this.execute<LatestCourseBuildRequest>({
       requestFn: () => classroomio.organization['course-build'].latest.$get(),
       logContext: 'loading the latest course build',
       onSuccess: (response) => {
+        if (signal?.aborted) return;
+
         this.latest = response.data;
       }
     });
+
+    return result !== undefined;
   }
 
   /** Reloads the latest build until it ends, replacing any poll already running. */
@@ -29,9 +34,11 @@ class CourseBuildApi extends BaseApi {
     void this.pollLatest(poll.signal);
   }
 
+  /** Stops polling and forgets the loaded build, so another organization never shows it. */
   stopWatching() {
     this.poll?.abort();
     this.poll = null;
+    this.latest = null;
   }
 
   /**
@@ -66,11 +73,12 @@ class CourseBuildApi extends BaseApi {
     return started;
   }
 
-  /** Reloads the latest build until it ends or `signal` aborts. */
+  /** Reloads the latest build until it ends or `signal` aborts. A failed read is tried again after the poll interval. */
   async pollLatest(signal: AbortSignal) {
     while (!signal.aborted) {
-      await this.loadLatest();
-      if (signal.aborted || !isCourseBuildActive(this.latest)) return;
+      const isLoaded = await this.loadLatest(signal);
+      if (signal.aborted) return;
+      if (isLoaded && !isCourseBuildActive(this.latest)) return;
 
       await new Promise<void>((done) => {
         const timer = setTimeout(done, COURSE_BUILD_POLL_INTERVAL_MS);

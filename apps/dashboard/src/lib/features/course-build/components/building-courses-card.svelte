@@ -38,6 +38,7 @@
 
     loadedOrgId = organizationId;
     knownReady = null;
+    courseBuildApi.stopWatching();
     courseBuildApi.watchLatest();
   });
 

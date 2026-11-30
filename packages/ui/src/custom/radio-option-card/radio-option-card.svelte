@@ -46,7 +46,7 @@
     style="--notch-x: 24px"
   >
     <span
-      class="tile-face ui:notch-cutout ui:absolute ui:inset-0 ui:flex ui:flex-col ui:gap-1 ui:rounded-[10px] ui:px-5 ui:pt-7 ui:pb-5"
+      class="tile-face ui:notch-cutout ui:flex ui:h-full ui:min-h-[148px] ui:flex-col ui:gap-1 ui:rounded-[10px] ui:px-5 ui:pt-7 ui:pb-5"
     >
       <span class="tile-kind ui:mb-2 ui:font-mono ui:text-[11px] ui:tracking-[0.12em]">{displayIndex}</span>
       <span

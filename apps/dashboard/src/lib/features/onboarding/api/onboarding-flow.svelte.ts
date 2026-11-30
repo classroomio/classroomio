@@ -50,6 +50,7 @@ export class OnboardingFlowApi extends BaseApiWithErrors {
   isNavigating = $state(false);
 
   private siteNameRequestId = 0;
+  private starterRegenerationCount = 0;
 
   /**
    * Moves to `path` with `isNavigating` held until the next screen is there, so a primary button can show its loading
@@ -263,11 +264,15 @@ export class OnboardingFlowApi extends BaseApiWithErrors {
     return true;
   }
 
+  /** Reloads the starter. A response is dropped when a regeneration finished while it was in flight. */
   async refreshStarter() {
+    const regenerationCountAtStart = this.starterRegenerationCount;
     await this.execute<OnboardingStarterRequest>({
       requestFn: () => classroomio.onboarding.starter.$get(),
       logContext: 'loading starter courses',
       onSuccess: (result) => {
+        if (regenerationCountAtStart !== this.starterRegenerationCount) return;
+
         this.starter = result.data;
       }
     });
@@ -320,6 +325,7 @@ export class OnboardingFlowApi extends BaseApiWithErrors {
       requestFn: () => classroomio.onboarding.starter.regenerate.$post(),
       logContext: 'regenerating starter courses',
       onSuccess: (response) => {
+        this.starterRegenerationCount++;
         this.starter = response.data;
       },
       onError: async (error) => {

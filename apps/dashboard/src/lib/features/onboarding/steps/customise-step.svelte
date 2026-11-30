@@ -75,6 +75,7 @@
   const nameError = $derived.by(() => {
     const trimmed = orgName.trim();
     if (trimmed.length < 5) return $t('validations.organization_name.min_char');
+    if (trimmed.length > 120) return $t('validations.organization_name.max_char');
     if (/^-|-$/.test(trimmed)) return $t('validations.organization_name.hyphen_rule');
 
     return '';
@@ -188,14 +189,23 @@
     snackbar.success('onboarding.v2.customise.colour_reset');
   }
 
-  async function saveLogo() {
+  /** Saves the logo choice. Returns false when the upload or the update failed; an unchanged logo counts as saved. */
+  async function saveLogo(): Promise<boolean> {
     const organizationId = $currentOrg.id;
-    if (!organizationId) return;
+    if (!organizationId) return true;
 
     const avatar = logoFile ?? (isUsingDetectedLogo ? detectedLogoUrl : null) ?? (isLogoCleared ? '' : null);
-    if (avatar === null) return;
+    if (avatar === null) return true;
 
-    await orgApi.update(organizationId, { avatar }, { onSuccess: () => {} });
+    try {
+      await orgApi.update(organizationId, { avatar }, { onSuccess: () => {} });
+    } catch {
+      snackbar.error('snackbar.landing_page_settings.error.upload_failed');
+
+      return false;
+    }
+
+    return orgApi.success;
   }
 
   async function handleContinue() {
@@ -203,7 +213,12 @@
 
     pendingAction = 'finish';
 
-    await saveLogo();
+    const isLogoSaved = await saveLogo();
+    if (!isLogoSaved) {
+      pendingAction = null;
+
+      return;
+    }
 
     const applied = await onboardingFlowApi.applyCustomisation({
       orgName: orgName.trim(),
@@ -262,6 +277,7 @@
   onMount(() => {
     restoreSavedDraft();
     restoreCheckoutHandoff();
+    void onboardingFlowApi.load();
     void onboardingFlowApi.refreshStarter();
 
     const unregisterHandoff = onUpgradeCheckoutHandoff(() => {

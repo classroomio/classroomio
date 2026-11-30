@@ -383,28 +383,7 @@
         </p>
       {/if}
 
-      {#if canContinue}
-        <Button
-          class="mt-8 w-full sm:w-fit"
-          onclick={handleContinue}
-          loading={onboardingFlowApi.isNavigating}
-          testId="onboarding-preparing-continue"
-        >
-          {$t('onboarding.v2.common.continue')}
-          <ArrowRightIcon class="custom size-4" aria-hidden="true" />
-        </Button>
-      {:else if canContinueInBackground}
-        <Button
-          class="mt-6 w-full sm:w-fit"
-          variant="secondary"
-          onclick={handleContinue}
-          loading={onboardingFlowApi.isNavigating}
-          testId="onboarding-preparing-continue-background"
-        >
-          {$t('onboarding.v2.preparing.continue_background')}
-          <ArrowRightIcon class="custom size-4" aria-hidden="true" />
-        </Button>
-      {:else if failed && !hasDrafts}
+      {#if failed && !hasDrafts}
         <div class="mt-8 flex flex-wrap gap-2">
           {#if canTryStarterAgain}
             <Button
@@ -428,6 +407,27 @@
             {$t('onboarding.v2.preparing.continue_without')}
           </Button>
         </div>
+      {:else if canContinue}
+        <Button
+          class="mt-8 w-full sm:w-fit"
+          onclick={handleContinue}
+          loading={onboardingFlowApi.isNavigating}
+          testId="onboarding-preparing-continue"
+        >
+          {$t('onboarding.v2.common.continue')}
+          <ArrowRightIcon class="custom size-4" aria-hidden="true" />
+        </Button>
+      {:else if canContinueInBackground}
+        <Button
+          class="mt-6 w-full sm:w-fit"
+          variant="secondary"
+          onclick={handleContinue}
+          loading={onboardingFlowApi.isNavigating}
+          testId="onboarding-preparing-continue-background"
+        >
+          {$t('onboarding.v2.preparing.continue_background')}
+          <ArrowRightIcon class="custom size-4" aria-hidden="true" />
+        </Button>
       {/if}
     {/if}
   </section>

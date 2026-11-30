@@ -81,6 +81,7 @@
   const SAVE_RETRY_MAX_MS = 30000;
   const BUSINESS_DESCRIPTION_LIMIT = 1000;
   const FULLNAME_MIN_LENGTH = 5;
+  const ORG_NAME_MAX_LENGTH = 120;
   const SITE_NAME_MIN_LENGTH = 5;
   const CHIP_CLASS =
     'h-auto min-w-0 rounded-full border ui:border-border ui:bg-card py-2 pl-[11px] pr-[14px] text-[13.5px] font-normal ui:text-foreground whitespace-nowrap hover:border-[color-mix(in_oklab,var(--primary)_45%,var(--border))] hover:bg-(--card) hover:text-(--foreground) data-[state=on]:border-(--primary) data-[state=on]:bg-[color-mix(in_oklab,var(--primary)_8%,var(--card))] data-[state=on]:text-(--foreground)';
@@ -98,6 +99,8 @@
   let saveTimer: ReturnType<typeof setTimeout> | undefined;
   let advanceTimer: ReturnType<typeof setTimeout> | undefined;
   let saveRetryDelay = SAVE_RETRY_BASE_MS;
+  let saveInFlight: Promise<void> | null = null;
+  let isSaveQueued = false;
 
   const hasAi = $derived(onboardingFlowApi.state?.capabilities.ai ?? true);
   const domainSuffix = `.${TENANT_ROOT_DOMAIN}`;
@@ -116,7 +119,7 @@
   function isOrgNameValid(value: string) {
     const trimmed = value.trim();
 
-    return trimmed.length >= FULLNAME_MIN_LENGTH && !/^-|-$/.test(trimmed);
+    return trimmed.length >= FULLNAME_MIN_LENGTH && trimmed.length <= ORG_NAME_MAX_LENGTH && !/^-|-$/.test(trimmed);
   }
 
   function isSiteNameValid(value: string) {
@@ -210,8 +213,26 @@
     saveTimer = setTimeout(() => void save(), delay);
   }
 
-  async function save() {
-    await onboardingFlowApi.saveBusinessDraft(businessDraftFromAnswers(answers));
+  /** Saves the draft one request at a time. A save asked for meanwhile sends the latest answers once the current one ends. */
+  function save(): Promise<void> {
+    if (saveInFlight) {
+      isSaveQueued = true;
+
+      return saveInFlight;
+    }
+
+    saveInFlight = sendDrafts().finally(() => {
+      saveInFlight = null;
+    });
+
+    return saveInFlight;
+  }
+
+  async function sendDrafts() {
+    do {
+      isSaveQueued = false;
+      await onboardingFlowApi.saveBusinessDraft(businessDraftFromAnswers(answers));
+    } while (isSaveQueued && !onboardingFlowApi.lastError);
 
     if (!onboardingFlowApi.lastError) {
       isSaveFailing = false;
@@ -313,6 +334,8 @@
 
     if (answers.orgName.trim().length < FULLNAME_MIN_LENGTH) {
       academyErrors.orgName = 'validations.organization_name.min_char';
+    } else if (answers.orgName.trim().length > ORG_NAME_MAX_LENGTH) {
+      academyErrors.orgName = 'validations.organization_name.max_char';
     } else if (/^-|-$/.test(answers.orgName.trim())) {
       academyErrors.orgName = 'validations.organization_name.hyphen_rule';
     }
@@ -439,12 +462,20 @@
   }
 
   function skipSource() {
+    answers.source = '';
+    answers.sourceOther = '';
+    answers.aiProvider = '';
+    answers.aiProviderOther = '';
     isSourceSkipped = true;
+    changed();
     void setOpenItem('');
     continueButton?.focus({ preventScroll: true });
   }
 
   async function submit() {
+    clearTimeout(saveTimer);
+    await saveInFlight;
+
     const businessSaved = await onboardingFlowApi.submitBusiness(businessSubmitFromAnswers(answers), {
       navigate: false
     });
@@ -466,12 +497,14 @@
 
     if (workspaceSaved) return;
 
-    const siteNameError = onboardingFlowApi.errors.siteName;
-    if (siteNameError) {
-      onboardingFlowApi.clearSiteNameCheck();
-      academyErrors.siteName = siteNameError;
-      await setOpenItem('academy', { focus: false });
-    }
+    const { fullname, orgName, siteName } = onboardingFlowApi.errors;
+    if (!fullname && !orgName && !siteName) return;
+
+    if (siteName) onboardingFlowApi.clearSiteNameCheck();
+    academyErrors.fullname = fullname ?? '';
+    academyErrors.orgName = orgName ?? '';
+    academyErrors.siteName = siteName ?? '';
+    await setOpenItem('academy', { focus: false });
   }
 
   async function reportMissing(item: ItemId) {
@@ -548,7 +581,8 @@
     if (!answers.orgName) answers.orgName = current?.organization?.name ?? '';
     if (!answers.siteName) answers.siteName = current?.organization?.siteName ?? '';
 
-    isSiteNameTouched = Boolean(current?.organization?.siteName);
+    const isCustomSiteName = Boolean(answers.siteName) && answers.siteName !== generateSitename(answers.orgName);
+    isSiteNameTouched = Boolean(current?.organization?.siteName) || isCustomSiteName;
     openItem = firstUnansweredRequiredItem(isAnswered) ?? '';
   });
 

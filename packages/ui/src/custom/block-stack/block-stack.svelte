@@ -148,7 +148,7 @@
               data-block-placeholder
             ></span>
           {:else}
-            <span class="ui:text-[15px] ui:font-semibold ui:tracking-[-0.01em] truncate">{block.label}</span>
+            <span class="ui:text-[15px] ui:font-semibold ui:tracking-[-0.01em] ui:truncate">{block.label}</span>
           {/if}
         </div>
         {#if filled && index > 0}
@@ -179,10 +179,10 @@
         style:animation-fill-mode={animate ? 'both' : undefined}
         data-block={block.kind}
       >
-        <span class="ui:text-[10px] ui:font-semibold ui:tracking-[0.14em] ui:opacity-70 uppercase"
+        <span class="ui:text-[10px] ui:font-semibold ui:tracking-[0.14em] ui:opacity-70 ui:uppercase"
           >{block.kindLabel ?? block.kind}</span
         >
-        <span class="ui:text-sm ui:font-medium truncate">
+        <span class="ui:text-sm ui:font-medium ui:truncate">
           {#if block.placeholder}
             <span
               aria-hidden="true"

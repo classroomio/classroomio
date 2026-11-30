@@ -18,10 +18,10 @@
 
 <div class={cn('ui:flex ui:w-full ui:flex-col ui:gap-3', className)}>
   <div
-    class="ui:flex ui:items-center ui:justify-between ui:gap-4 ui:text-[11px] ui:font-semibold ui:tracking-[0.14em] uppercase"
+    class="ui:flex ui:items-center ui:justify-between ui:gap-4 ui:text-[11px] ui:font-semibold ui:tracking-[0.14em] ui:uppercase"
   >
     <span class="ui:text-muted-foreground">{stepText}</span>
-    <span class={cn('ui:text-primary truncate', hideLabelOnMobile && 'ui:max-md:hidden')}>{label}</span>
+    <span class={cn('ui:text-primary ui:truncate', hideLabelOnMobile && 'ui:max-md:hidden')}>{label}</span>
   </div>
 
   <div

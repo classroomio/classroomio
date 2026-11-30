@@ -76,169 +76,163 @@
       width: 280
     }
   ];
+
+  const placeholderBlocks = [
+    { kind: 'WORKSPACE', label: 'Your academy', width: 'lg' as const },
+    { kind: 'FIRST OUTCOME', label: 'Choose a first outcome', width: 'full' as const },
+    { kind: 'TEAM', label: 'Choose a size', width: 'md' as const },
+    { kind: 'ROLE', label: 'Choose a role', width: 'lg' as const },
+    { kind: 'TODAY', label: 'Choose one', width: 'sm' as const }
+  ];
+
+  const notchPending = [0, 1, 2, 3].map((index) => ({
+    id: `placeholder-${index}`,
+    kind: 'COURSE',
+    kindLabel: 'Course',
+    label: 'Planning your courses',
+    tone: 'empty' as const,
+    placeholder: true,
+    width: index % 2 === 0 ? 340 : 300
+  }));
+
+  const notchTones = [
+    { kind: 'SAND', label: 'Sand', tone: 'sand' as const, width: 340 },
+    { kind: 'TINT', label: 'Tint', tone: 'tint' as const, width: 300 },
+    { kind: 'SOFT', label: 'Soft', tone: 'soft' as const, width: 340 },
+    { kind: 'BLUE', label: 'Blue', tone: 'blue' as const, width: 300 },
+    { kind: 'INK', label: 'Ink', tone: 'ink' as const, width: 340 },
+    { kind: 'EMPTY', label: 'Empty', tone: 'empty' as const, width: 300 }
+  ];
+
+  const translatedBlocks = [
+    {
+      kind: 'COURSE',
+      kindLabel: 'Cours',
+      label: 'Bien démarrer',
+      status: 'Prêt',
+      tone: 'solid' as const,
+      width: 'full' as const
+    },
+    { kind: 'COURSE', kindLabel: 'Cours', label: 'Flux principaux', status: 'Rédaction', width: 'lg' as const }
+  ];
 </script>
 
-<Story name="WorkspacePreview">
-  {#snippet template()}
+<Story name="WorkspacePreview" args={{ blocks: workspaceBlocks, ariaLabel: 'Your workspace, 5 of 5 blocks' }}>
+  {#snippet template(args)}
     <div class="w-[360px]">
-      <BlockStack blocks={workspaceBlocks} ariaLabel="Your workspace, 5 of 5 blocks" />
+      <BlockStack {...args} />
     </div>
   {/snippet}
 </Story>
 
-<Story name="WithPlaceholders">
-  {#snippet template()}
+<Story name="WithPlaceholders" args={{ blocks: placeholderBlocks, ariaLabel: 'Your workspace, 1 of 5 blocks' }}>
+  {#snippet template(args)}
     <div class="w-[360px]">
-      <BlockStack
-        blocks={[
-          { kind: 'WORKSPACE', label: 'Your academy', width: 'lg' },
-          { kind: 'FIRST OUTCOME', label: 'Choose a first outcome', width: 'full' },
-          { kind: 'TEAM', label: 'Choose a size', width: 'md' },
-          { kind: 'ROLE', label: 'Choose a role', width: 'lg' },
-          { kind: 'TODAY', label: 'Choose one', width: 'sm' }
-        ]}
-        ariaLabel="Your workspace, 1 of 5 blocks"
-      />
+      <BlockStack {...args} />
     </div>
   {/snippet}
 </Story>
 
-<Story name="Animated">
-  {#snippet template()}
+<Story name="Animated" args={{ blocks: workspaceBlocks, animate: true, ariaLabel: 'Blocks dropping into place' }}>
+  {#snippet template(args)}
     <div class="w-[360px]">
-      <BlockStack blocks={workspaceBlocks} animate ariaLabel="Blocks dropping into place" />
+      <BlockStack {...args} />
     </div>
   {/snippet}
 </Story>
 
-<Story name="SolidTone">
-  {#snippet template()}
+<Story
+  name="SolidTone"
+  args={{
+    blocks: [{ kind: 'COURSE', label: 'Getting Started with Acme', tone: 'solid', width: 'full' }],
+    ariaLabel: 'One course block'
+  }}
+>
+  {#snippet template(args)}
     <div class="w-[360px]">
-      <BlockStack
-        blocks={[{ kind: 'COURSE', label: 'Getting Started with Acme', tone: 'solid', width: 'full' }]}
-        ariaLabel="One course block"
-      />
+      <BlockStack {...args} />
     </div>
   {/snippet}
 </Story>
 
-<Story name="NotchPlaceholders">
-  {#snippet template()}
+<Story
+  name="NotchPlaceholders"
+  args={{ variant: 'notch', size: 'lg', blocks: notchWorkspace, ariaLabel: 'Your workspace, 3 of 6 blocks' }}
+>
+  {#snippet template(args)}
     <div class="w-[340px]">
-      <BlockStack variant="notch" size="lg" blocks={notchWorkspace} ariaLabel="Your workspace, 3 of 6 blocks" />
+      <BlockStack {...args} />
     </div>
   {/snippet}
 </Story>
 
-<Story name="NotchSettle">
-  {#snippet template()}
+<Story
+  name="NotchSettle"
+  args={{ variant: 'notch', size: 'lg', animate: 'settle', blocks: notchWorkspace, ariaLabel: 'Blocks settling' }}
+>
+  {#snippet template(args)}
     <div class="w-[340px]">
-      <BlockStack variant="notch" size="lg" animate="settle" blocks={notchWorkspace} ariaLabel="Blocks settling" />
+      <BlockStack {...args} />
     </div>
   {/snippet}
 </Story>
 
-<Story name="NotchDrop">
-  {#snippet template()}
+<Story
+  name="NotchDrop"
+  args={{ variant: 'notch', animate: 'drop', blocks: notchCourses, ariaLabel: 'Courses dropping into place' }}
+>
+  {#snippet template(args)}
     <div class="w-[340px]">
-      <BlockStack variant="notch" animate="drop" blocks={notchCourses} ariaLabel="Courses dropping into place" />
+      <BlockStack {...args} />
     </div>
   {/snippet}
 </Story>
 
-<Story name="NotchPending">
-  {#snippet template()}
+<Story
+  name="NotchPending"
+  args={{
+    variant: 'notch',
+    size: 'lg',
+    animate: 'drop',
+    blocks: notchPending,
+    ariaLabel: 'Four courses still being planned'
+  }}
+>
+  {#snippet template(args)}
     <div class="w-[340px]">
-      <BlockStack
-        variant="notch"
-        size="lg"
-        animate="drop"
-        blocks={[
-          {
-            id: 'placeholder-0',
-            kind: 'COURSE',
-            kindLabel: 'Course',
-            label: 'Planning your courses',
-            tone: 'empty',
-            placeholder: true,
-            width: 340
-          },
-          {
-            id: 'placeholder-1',
-            kind: 'COURSE',
-            kindLabel: 'Course',
-            label: 'Planning your courses',
-            tone: 'empty',
-            placeholder: true,
-            width: 300
-          },
-          {
-            id: 'placeholder-2',
-            kind: 'COURSE',
-            kindLabel: 'Course',
-            label: 'Planning your courses',
-            tone: 'empty',
-            placeholder: true,
-            width: 340
-          },
-          {
-            id: 'placeholder-3',
-            kind: 'COURSE',
-            kindLabel: 'Course',
-            label: 'Planning your courses',
-            tone: 'empty',
-            placeholder: true,
-            width: 300
-          }
-        ]}
-        ariaLabel="Four courses still being planned"
-      />
+      <BlockStack {...args} />
     </div>
   {/snippet}
 </Story>
 
-<Story name="NotchAllTones">
-  {#snippet template()}
+<Story name="NotchAllTones" args={{ variant: 'notch', blocks: notchTones, ariaLabel: 'Every notch tone' }}>
+  {#snippet template(args)}
     <div class="w-[340px]">
-      <BlockStack
-        variant="notch"
-        blocks={[
-          { kind: 'SAND', label: 'Sand', tone: 'sand', width: 340 },
-          { kind: 'TINT', label: 'Tint', tone: 'tint', width: 300 },
-          { kind: 'SOFT', label: 'Soft', tone: 'soft', width: 340 },
-          { kind: 'BLUE', label: 'Blue', tone: 'blue', width: 300 },
-          { kind: 'INK', label: 'Ink', tone: 'ink', width: 340 },
-          { kind: 'EMPTY', label: 'Empty', tone: 'empty', width: 300 }
-        ]}
-        ariaLabel="Every notch tone"
-      />
+      <BlockStack {...args} />
     </div>
   {/snippet}
 </Story>
 
-<Story name="NotchWithLabelsAndStatus">
-  {#snippet template()}
+<Story
+  name="NotchWithLabelsAndStatus"
+  args={{
+    variant: 'notch',
+    size: 'lg',
+    blocks: notchCourseStates,
+    ariaLabel: 'Courses with their state: one ready, one writing, one planned'
+  }}
+>
+  {#snippet template(args)}
     <div class="w-[340px]">
-      <BlockStack
-        variant="notch"
-        size="lg"
-        blocks={notchCourseStates}
-        ariaLabel="Courses with their state: one ready, one writing, one planned"
-      />
+      <BlockStack {...args} />
     </div>
   {/snippet}
 </Story>
 
-<Story name="ListWithLabelsAndStatus">
-  {#snippet template()}
+<Story name="ListWithLabelsAndStatus" args={{ blocks: translatedBlocks, ariaLabel: 'Translated kinds and states' }}>
+  {#snippet template(args)}
     <div class="w-[360px]">
-      <BlockStack
-        blocks={[
-          { kind: 'COURSE', kindLabel: 'Cours', label: 'Bien démarrer', status: 'Prêt', tone: 'solid', width: 'full' },
-          { kind: 'COURSE', kindLabel: 'Cours', label: 'Flux principaux', status: 'Rédaction', width: 'lg' }
-        ]}
-        ariaLabel="Translated kinds and states"
-      />
+      <BlockStack {...args} />
     </div>
   {/snippet}
 </Story>

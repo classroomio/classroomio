@@ -1,6 +1,7 @@
 <script lang="ts">
   import { browser } from '$app/environment';
   import { goto } from '$app/navigation';
+  import { resolve } from '$app/paths';
   import { page } from '$app/state';
   import { untrack } from 'svelte';
   import { Button } from '@cio/ui/base/button';
@@ -21,21 +22,28 @@
   let lastViewedStep = '';
 
   const isRootScreen = $derived(page.url.pathname.replace(/\/$/, '') === ROUTE.ONBOARDING);
+  const isStepReady = $derived.by(() => {
+    const state = onboardingFlowApi.state;
+
+    return isReady && Boolean(state && (state.hasSession || state.screen === 'complete'));
+  });
 
   async function enterFlow() {
+    onboardingFlowApi.state = null;
     await onboardingFlowApi.load();
 
     const loaded = onboardingFlowApi.state;
     if (!loaded) {
       if (onboardingFlowApi.lastError?.status === 401) {
-        await goto(ROUTE.LOGIN, { replaceState: true });
+        await goto(resolve('/login', {}), { replaceState: true });
       }
 
       return;
     }
 
     if (!loaded.hasSession && loaded.screen !== 'complete') {
-      await onboardingFlowApi.start(false);
+      const started = await onboardingFlowApi.start(false);
+      if (!started) return;
     }
 
     const state = onboardingFlowApi.state ?? loaded;
@@ -53,7 +61,7 @@
   }
 
   $effect(() => {
-    if (!isReady) return;
+    if (!isStepReady) return;
 
     const step = getScreenForPath(page.url.pathname);
     if (!step || step === lastViewedStep) return;
@@ -65,8 +73,12 @@
 
   async function retryLoad() {
     isRetrying = true;
-    await enterFlow();
-    isRetrying = false;
+
+    try {
+      await enterFlow();
+    } finally {
+      isRetrying = false;
+    }
   }
 
   $effect(() => {
@@ -79,7 +91,7 @@
   });
 </script>
 
-{#if isReady && onboardingFlowApi.state}
+{#if isStepReady}
   {@render children()}
 {:else if isReady && onboardingFlowApi.lastError}
   <div class="flex min-h-screen items-center justify-center px-4">

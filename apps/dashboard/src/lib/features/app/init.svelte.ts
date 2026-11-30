@@ -371,9 +371,9 @@ class AppInitApi extends BaseApi {
 
     const isStudent = get(isOrgStudent);
     const userHasOrganizations = this.data.organizations.length > 0;
-    const userIsManager = this.data.organizations.some((org) => isOrgManagerRole(org.roleId));
     const onboardingPhase = this.data.onboarding?.phase ?? null;
-    const hasJoinedAnotherOrg = userIsManager && (onboardingPhase === 'business' || onboardingPhase === 'workspace');
+    const hasJoinedAnotherOrg =
+      userHasOrganizations && (onboardingPhase === 'business' || onboardingPhase === 'workspace');
     const needsOnboarding = onboardingPhase !== null && onboardingPhase !== 'complete' && !hasJoinedAnotherOrg;
 
     // CLOUD: when user has no orgs and isOrgSite is false, route to /onboarding

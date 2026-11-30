@@ -150,3 +150,63 @@ describe('courseBuildApi.retry', () => {
     expect(latestGet).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('courseBuildApi.watchLatest', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    latestGet.mockReset();
+    courseBuildApi.stopWatching();
+  });
+
+  afterEach(() => {
+    courseBuildApi.stopWatching();
+    vi.useRealTimers();
+  });
+
+  it('drops a response from a poll that was replaced', async () => {
+    let finishStale: () => void = () => {};
+    latestGet
+      .mockImplementationOnce(
+        () =>
+          new Promise((done) => {
+            finishStale = () =>
+              done({ status: 200, json: () => Promise.resolve({ success: true, data: summary('RUNNING') }) });
+          })
+      )
+      .mockImplementation(() => respond(200, { success: true, data: summary('COMPLETED') }));
+
+    courseBuildApi.watchLatest();
+    courseBuildApi.watchLatest();
+    await flush();
+    expect(courseBuildApi.latest?.status).toBe('COMPLETED');
+
+    finishStale();
+    await flush();
+    expect(courseBuildApi.latest?.status).toBe('COMPLETED');
+  });
+
+  it('tries a failed read again instead of stopping', async () => {
+    latestGet
+      .mockImplementationOnce(() => respond(500, { success: false, error: 'boom' }))
+      .mockImplementation(() => respond(200, { success: true, data: summary('RUNNING') }));
+
+    courseBuildApi.watchLatest();
+    await flush();
+    expect(courseBuildApi.latest).toBeNull();
+
+    await vi.advanceTimersByTimeAsync(COURSE_BUILD_POLL_INTERVAL_MS);
+    expect(latestGet).toHaveBeenCalledTimes(2);
+    expect(courseBuildApi.latest?.status).toBe('RUNNING');
+  });
+
+  it('forgets the loaded build when watching stops', async () => {
+    latestGet.mockImplementation(() => respond(200, { success: true, data: summary('COMPLETED') }));
+
+    courseBuildApi.watchLatest();
+    await flush();
+    expect(courseBuildApi.latest?.status).toBe('COMPLETED');
+
+    courseBuildApi.stopWatching();
+    expect(courseBuildApi.latest).toBeNull();
+  });
+});

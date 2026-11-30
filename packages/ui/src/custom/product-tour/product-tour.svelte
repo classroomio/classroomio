@@ -227,33 +227,28 @@
 
     if (event.key !== 'Tab' || !popoverElement) return;
 
-    const focusable = Array.from(popoverElement.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR));
-    if (focusable.length === 0) {
-      event.preventDefault();
+    event.preventDefault();
+    const cycle = focusCycle(popoverElement);
+    if (cycle.length === 0) {
       popoverElement.focus();
 
       return;
     }
 
-    const first = focusable[0];
-    const last = focusable[focusable.length - 1];
-    const active = document.activeElement;
-    const isInside = popoverElement.contains(active);
+    const position = cycle.indexOf(document.activeElement as HTMLElement);
+    const direction = event.shiftKey ? -1 : 1;
+    const nextPosition = position === -1 ? (event.shiftKey ? cycle.length - 1 : 0) : position + direction;
+    cycle[(nextPosition + cycle.length) % cycle.length].focus();
+  }
 
-    if (!isInside) {
-      event.preventDefault();
-      (event.shiftKey ? last : first).focus();
+  /** The popover's controls followed by the active step's target, so keyboard users can reach what the step points at. */
+  function focusCycle(popover: HTMLElement) {
+    const controls = Array.from(popover.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR));
+    const target = activeStep ? findTarget(activeStep) : null;
+    const targetControl = target?.matches(FOCUSABLE_SELECTOR) ? target : target?.querySelector(FOCUSABLE_SELECTOR);
+    if (!(targetControl instanceof HTMLElement)) return controls;
 
-      return;
-    }
-
-    if (event.shiftKey && (active === first || active === popoverElement)) {
-      event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && active === last) {
-      event.preventDefault();
-      first.focus();
-    }
+    return [...controls, targetControl];
   }
 
   function handlePopoverKeydown(event: KeyboardEvent) {

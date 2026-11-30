@@ -43,8 +43,13 @@ export function runUpgradeCheckoutHandoffs() {
 }
 
 /** Opens the in-app upgrade modal. Safe to use directly as an event handler. */
-export function openUpgradeModal(context?: UpgradeModalContext) {
-  upgradeModalContext.set(context ?? null);
+export function openUpgradeModal() {
+  openUpgradeModalFor(null);
+}
+
+/** Opens the in-app upgrade modal naming what the user was trying to use. */
+export function openUpgradeModalFor(context: UpgradeModalContext | null) {
+  upgradeModalContext.set(context);
   isUpgradeModalOpen.set(true);
 }
 
