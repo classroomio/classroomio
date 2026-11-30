@@ -60,23 +60,27 @@ describe('ssoProvisioningHook identity proof', () => {
   });
 
   it.each([
-    ['a sign-in through the organization SSO provider', true, { emailVerified: false, ssoProviderId: PROVIDER_ID }],
-    ['a verified email', true, { emailVerified: true, ssoProviderId: null }],
-    ['an unverified password sign-up on the SSO domain', false, { emailVerified: false, ssoProviderId: null }],
-    ['a sign-in through another provider', false, { emailVerified: false, ssoProviderId: 'other-idp' }]
-  ])('treats %s as proven: %s', async (_label, proven, proof) => {
+    ['a sign-in through the organization SSO provider', { emailVerified: false, ssoProviderId: PROVIDER_ID }],
+    ['a verified email', { emailVerified: true, ssoProviderId: null }]
+  ])('provisions %s', async (_label, proof) => {
     await ssoProvisioningHook(USER, proof);
 
     expect(bindingHandler).toHaveBeenCalledTimes(1);
     expect(bindingHandler).toHaveBeenCalledWith(
       expect.anything(),
-      expect.objectContaining({ orgId: ORG_ID, email: 'learner@acme.com', identityProven: proven })
+      expect.objectContaining({ orgId: ORG_ID, email: 'learner@acme.com', identityProven: true })
     );
-    if (proven) {
-      expect(markUserAndProfileEmailVerified).toHaveBeenCalledWith('user-1');
-    } else {
-      expect(markUserAndProfileEmailVerified).not.toHaveBeenCalled();
-    }
+    expect(markUserAndProfileEmailVerified).toHaveBeenCalledWith('user-1');
+  });
+
+  it.each([
+    ['an unverified password sign-up on the SSO domain', { emailVerified: false, ssoProviderId: null }],
+    ['a sign-in through another provider', { emailVerified: false, ssoProviderId: 'other-idp' }]
+  ])('creates no membership for %s', async (_label, proof) => {
+    await ssoProvisioningHook(USER, proof);
+
+    expect(bindingHandler).not.toHaveBeenCalled();
+    expect(markUserAndProfileEmailVerified).not.toHaveBeenCalled();
   });
 
   it('does nothing when the email domain has no active SSO config', async () => {
