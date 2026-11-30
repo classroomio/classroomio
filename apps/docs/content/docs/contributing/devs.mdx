@@ -152,15 +152,17 @@ Default local URLs:
 - **website**: `pnpm website:dev`
 - **docs**: `CHOKIDAR_USEPOLLING=true pnpm dev --filter=@cio/docs`. It needs Node 24 (per `.nvmrc`), and the polling flag prevents an `EMFILE` error on macOS when other dev servers are already running.
 
-The docs' API reference is built from an OpenAPI spec fetched from the deployed production API when the dev server starts (`apps/docs/scripts/fetch-openapi.mjs`), not from your local `api`. To preview unmerged public API changes, generate the spec from your local code:
+The docs' API reference is built from an OpenAPI spec fetched from the published copy on the ClassroomIO CDN (regenerated from `main`) when the dev server starts (`apps/docs/scripts/fetch-openapi.mjs`), not from your local `api`. To preview unmerged public API changes, generate the spec from your local code:
 
 ```bash
 # from apps/api, with local Redis running
-OPENAPI_SKIP_CDN_PURGE=1 npx tsx scripts/upload-openapi-spec.ts
-cp dist/openapi/public-api/openapi.json ../docs/openapi/public-api.json
+pnpm --workspace-concurrency=1 --filter @cio/api^... build   # picks up changes under packages/
+npx tsx scripts/upload-openapi-spec.ts --docs
 ```
 
-Then run `pnpm exec blume dev` from `apps/docs`. `pnpm dev --filter=@cio/docs` re-runs `fetch-openapi.mjs` on every start and overwrites your local copy.
+`--docs` writes the spec into `apps/docs` and skips the upload. Without that flag, the script replaces the published spec on Cloudflare R2 whenever R2 credentials are set.
+
+Then run `node scripts/fetch-openapi.mjs --skip-fetch` and `pnpm exec blume dev` from `apps/docs`. `pnpm dev --filter=@cio/docs` re-runs `fetch-openapi.mjs` on every start and overwrites your local copy.
 
 ### 8. Log in
 
