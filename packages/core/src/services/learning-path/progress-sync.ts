@@ -311,8 +311,8 @@ export async function syncCourseProgressInLearningPaths(
   }
 
   const stats = await getCourseCompletionStatsForProfile(courseId, profileId, dbClient);
-  const totalItems = stats.totalLessons + stats.totalExercises;
-  const completedItems = stats.completedLessons + stats.completedExercises;
+  const totalItems = stats.totalLessons + stats.totalExercises + stats.totalActivities;
+  const completedItems = stats.completedLessons + stats.completedExercises + stats.completedActivities;
   const progressPercent = totalItems > 0 ? Math.round((completedItems * 100) / totalItems) : 100;
   const nowIso = new Date().toISOString();
 
@@ -445,8 +445,8 @@ export async function syncPathProgressForMember(
   for (let i = 0; i < sortedPathCourses.length; i++) {
     const pathCourse = sortedPathCourses[i];
     const stats = statsResults[i];
-    const totalItems = stats.totalLessons + stats.totalExercises;
-    const completedItems = stats.completedLessons + stats.completedExercises;
+    const totalItems = stats.totalLessons + stats.totalExercises + stats.totalActivities;
+    const completedItems = stats.completedLessons + stats.completedExercises + stats.completedActivities;
     const progressPercent = totalItems > 0 ? Math.round((completedItems * 100) / totalItems) : 100;
     const isUnlocked = unlockedCourseIds.includes(pathCourse.courseId);
 

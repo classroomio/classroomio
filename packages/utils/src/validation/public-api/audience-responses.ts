@@ -121,7 +121,9 @@ export const ZPublicApiStudentAnalyticsResponse = z.object({
     avatarUrl: z.string(),
     lastSeen: nullableTimestamp
   }),
-  overallCourseProgress: z.number().describe('Percentage of lessons and exercises completed across all courses'),
+  overallCourseProgress: z
+    .number()
+    .describe('Percentage of lessons, exercises and activities completed across all courses'),
   overallAverageGrade: z.number().nullable().describe('Average of per-course grades; null when nothing is graded'),
   courses: z.array(
     z.object({
@@ -132,6 +134,8 @@ export const ZPublicApiStudentAnalyticsResponse = z.object({
       lessonsCompleted: z.number(),
       exercisesCount: z.number(),
       exercisesCompleted: z.number(),
+      activitiesCount: z.number(),
+      activitiesCompleted: z.number(),
       progressPercentage: z.number(),
       progressFailed: z
         .boolean()

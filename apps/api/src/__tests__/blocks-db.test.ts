@@ -1,6 +1,6 @@
 import 'dotenv/config';
 
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { eq, inArray } from 'drizzle-orm';
 
 import {
@@ -18,6 +18,37 @@ import {
 import { getLesson, updateLessonService } from '@cio/core/services/lesson/lesson';
 import { listLessonLanguages, upsertLessonLanguageService } from '@cio/core/services/lesson-language';
 import { ErrorCodes } from '@cio/utils/errors';
+
+vi.mock('@cio/core/config/storage', async (importOriginal) => {
+  const original = await importOriginal<typeof import('@cio/core/config/storage')>();
+  const { S3Client } = await import('@aws-sdk/client-s3');
+  const client = new S3Client({
+    region: 'us-east-1',
+    endpoint: 'http://localhost:9000',
+    credentials: { accessKeyId: 'test', secretAccessKey: 'test' },
+    forcePathStyle: true
+  });
+
+  return {
+    ...original,
+    getS3Client: () => client,
+    getPresignS3Client: () => client,
+    getStorageConfig: () => ({
+      endpoint: 'http://localhost:9000',
+      region: 'us-east-1',
+      accessKeyId: 'test',
+      secretAccessKey: 'test',
+      forcePathStyle: true,
+      bucketVideos: 'videos',
+      bucketDocuments: 'documents',
+      bucketMedia: 'media',
+      bucketScorm: 'scorm',
+      mediaPublicBaseUrl: null,
+      presignUploadExpiresSeconds: 3600,
+      presignDownloadExpiresSeconds: 3600
+    })
+  };
+});
 
 const hasDatabase = Boolean(
   process.env.DATABASE_URL || process.env.PRIVATE_DATABASE_URL || process.env.PGBOUNCER_DATABASE_URL
@@ -125,7 +156,7 @@ describe.skipIf(!hasDatabase)('lesson blocks', () => {
 
     await updateLessonBlock(ids.lessonA, original.id, {
       data: { type: 'youtube', link: 'https://youtu.be/changed' },
-      expectedVersion: original.version
+      expectedVersion: attached.version
     });
     const [seenFromB] = await getLessonBlocks(ids.lessonB);
     expect(seenFromB.data.link).toBe('https://youtu.be/changed');

@@ -19,10 +19,12 @@
   import { isOrgStudent } from '$lib/utils/store/app';
   import { profile } from '$lib/utils/store/user';
   import { getPastLiveSessions, liveSessionClock } from '$features/course/utils/live-session-phase';
-  import { getCourseContent } from '$features/course/utils/content';
+  import { getCourseContent, getContentRoute } from '$features/course/utils/content';
   import { getCourseRouteBase } from '$features/course/utils/functions';
   import { getFirstIncompleteNavigableContent } from '$features/course/utils/content-navigation';
+  import { isSingleActivityCourse } from '$features/course/utils/course-format';
   import { ContentType } from '@cio/utils/constants/content';
+  import PackageIcon from '@lucide/svelte/icons/package';
   import { flip } from 'svelte/animate';
   import { tick } from 'svelte';
   import { dndzone, TRIGGERS, type DndEvent, type DndEventInfo } from 'svelte-dnd-action';
@@ -48,7 +50,10 @@
     contentData.grouped ? contentData.sections.flatMap((section) => section.items) : contentData.items
   );
   const navigableContentItems = $derived(
-    contentItems.filter((item) => item.type === ContentType.Lesson || item.type === ContentType.Exercise)
+    contentItems.filter(
+      (item) =>
+        item.type === ContentType.Lesson || item.type === ContentType.Exercise || item.type === ContentType.Activity
+    )
   );
 
   const sectionsTotal = $derived(
@@ -57,6 +62,7 @@
   const isLiveCourse = $derived(courseApi.course?.type === 'LIVE_CLASS');
   const lessonsTotal = $derived(contentItems.filter((item) => item.type === ContentType.Lesson).length);
   const exercisesTotal = $derived(contentItems.filter((item) => item.type === ContentType.Exercise).length);
+  const activitiesTotal = $derived(contentItems.filter((item) => item.type === ContentType.Activity).length);
 
   const ROOT_FLIP_MS = 200;
   const OUTLINE_DND_TYPE = 'lessons-page-outline';
@@ -132,6 +138,18 @@
     void courseApi.refreshCourse(courseId, $profile.id);
   });
 
+  const scormPackageItem = $derived(
+    isSingleActivityCourse(courseApi.course)
+      ? (navigableContentItems.find((item) => item.type === ContentType.Activity) ?? null)
+      : null
+  );
+
+  $effect(() => {
+    if (!isCourseLoadedForThisPage || !scormPackageItem || isFetching) return;
+
+    goto(getContentRoute(courseId, scormPackageItem), { replaceState: true });
+  });
+
   $effect(() => {
     if (!canResolveNext || isFetching || !isNextRequested) return;
 
@@ -139,11 +157,7 @@
     const base = getCourseRouteBase();
     const incompleteContent = getFirstIncompleteNavigableContent(courseApi.course);
     if (incompleteContent) {
-      if (incompleteContent.type === ContentType.Lesson) {
-        goto(`${base}/${courseId}/lessons/${incompleteContent.id}`);
-      } else {
-        goto(`${base}/${courseId}/exercises/${incompleteContent.id}`);
-      }
+      goto(getContentRoute(courseId, incompleteContent, base));
     } else {
       goto(`${base}/${courseId}/lessons`, { replaceState: true });
     }
@@ -158,7 +172,7 @@
   </div>
 {:else if contentLength > 0}
   <div
-    class="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-3"
+    class="mb-5 grid grid-cols-1 gap-3 {activitiesTotal > 0 ? 'sm:grid-cols-2 lg:grid-cols-4' : 'sm:grid-cols-3'}"
     role="region"
     aria-label={t.get('course.navItem.lessons.heading_v2')}
   >
@@ -183,6 +197,15 @@
       </div>
       <p class="text-2xl font-semibold tabular-nums">{exercisesTotal}</p>
     </div>
+    {#if activitiesTotal > 0}
+      <div class="ui:border-border flex flex-col gap-1 rounded-lg border px-4 py-3">
+        <div class="ui:text-muted-foreground flex items-center gap-2 text-xs font-medium">
+          <CourseContentIcon type={ContentType.Activity} size={14} />
+          <span>{$t('course.navItem.lessons.stats.activities')}</span>
+        </div>
+        <p class="text-2xl font-semibold tabular-nums">{activitiesTotal}</p>
+      </div>
+    {/if}
   </div>
 
   {#if isLiveCourse && !reorder}
@@ -230,6 +253,25 @@
   {:else}
     <ContentList {reorder} />
   {/if}
+{:else if isSingleActivityCourse(courseApi.course)}
+  <Empty
+    title={$t('course.navItem.lessons.activities.single_activity_empty_title')}
+    description={$isOrgStudent
+      ? $t('course.navItem.lessons.activities.single_activity_empty_student_desc')
+      : $t('course.navItem.lessons.activities.single_activity_empty_description')}
+    icon={PackageIcon}
+    variant="page"
+    class="text-center"
+  >
+    {#if !$isOrgStudent}
+      <RoleBasedSecurity allowedRoles={[1, 2]}>
+        <Button variant="secondary" onclick={() => openAddContentModal(courseId)}>
+          <PlusIcon size={16} />
+          {$t('course.navItem.lessons.activities.add_package_button')}
+        </Button>
+      </RoleBasedSecurity>
+    {/if}
+  </Empty>
 {:else}
   <Empty
     title={$t('course.navItem.lessons.empty_title')}

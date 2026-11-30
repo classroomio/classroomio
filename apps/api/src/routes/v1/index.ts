@@ -21,6 +21,7 @@ import { v1MediaRouter } from './media';
 import { v1ExerciseTemplatesRouter } from './exercise-templates';
 import { v1MeRouter } from './me';
 import { v1OrganizationRouter } from './organization';
+import { v1ScormPackagesRouter } from './scorm-packages';
 import { v1TeamRouter } from './team';
 import { v1TagsRouter } from './tags';
 import { v1WebhooksRouter } from './webhooks';
@@ -55,6 +56,7 @@ export const v1Router = new Hono()
   .route('/course-templates', v1CourseTemplatesRouter)
   .route('/cohorts', v1CohortsRouter)
   .route('/assets', v1MediaRouter)
+  .route('/scorm-packages', v1ScormPackagesRouter)
   .route('/exercise-templates', v1ExerciseTemplatesRouter)
   .route('/tags', v1TagsRouter)
   .route('/enrolled', v1EnrolledRouter)

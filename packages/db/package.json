@@ -104,6 +104,7 @@
     "db:backfill-mcp-key-learning-path-scopes": "tsx src/scripts/backfill-mcp-key-learning-path-scopes.ts"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.388.0",
     "@better-auth/oauth-provider": "^1.7.13",
     "@better-auth/sso": "^1.7.13",
     "@cio/certificates": "workspace:*",
@@ -118,6 +119,7 @@
     "drizzle-orm": "^0.44.7",
     "fractional-indexing": "^4.0.0",
     "jose": "^6.2.13",
+    "jszip": "^3.10.1",
     "postgres": "^3.4.7"
   },
   "devDependencies": {

@@ -4,7 +4,7 @@ import { and, asc, desc, eq, gt, ilike, lte, not, sql, type SQL } from 'drizzle-
 
 import { ROLE } from '@cio/utils/constants';
 import { db, type DbOrTxClient } from '@db/drizzle';
-import type { TStudentCourse } from '../course/course';
+import { scormModuleCountExpression, type TStudentCourse } from '../course/course';
 import {
   complianceCycleIsCompleteSql,
   courseIsCompleteSql,
@@ -27,8 +27,8 @@ export type TEnrolledKindFilter = 'all' | TEnrolledKind;
 export type TEnrolledStatus = 'all' | 'not_started' | 'in_progress';
 
 /**
- * Progress shared by both row kinds. Items are a course's lessons and
- * exercises, or a path's courses.
+ * Progress shared by both row kinds. Items are a course's lessons, exercises
+ * and activities, or a path's courses.
  */
 export interface TEnrolledStats {
   /** Whole percent of completed items. 0 when the row has no items. */
@@ -166,13 +166,16 @@ function enrolledFeedSql(orgId: string, profileId: string): SQL {
           memberCompletedAt: sql`pc_member.completed_at`,
           complianceCycleComplete: complianceCycleIsCompleteSql(sql`pc_compliance`),
           lessonsTotal: sql`cp.lessons_total`,
-          exercisesTotal: sql`cp.exercises_total`
+          exercisesTotal: sql`cp.exercises_total`,
+          activitiesTotal: sql`cp.activities_total`
         })}))::int AS completed_items,
         COUNT(cp.course_id)::int AS total_items,
         NULL::int AS lessons_total,
         NULL::int AS lessons_completed,
         NULL::int AS exercises_total,
         NULL::int AS exercises_completed,
+        NULL::int AS activities_total,
+        NULL::int AS activities_completed,
         MAX(cp.last_progress_at) AS last_progress_at,
         NULL AS compliance_status,
         NULL::int AS compliance_cycle_number,
@@ -195,12 +198,14 @@ function enrolledFeedSql(orgId: string, profileId: string): SQL {
         gc.enrolled_at,
         gm.completed_at,
         NULL,
-        (cp.lessons_completed + cp.exercises_completed)::int,
-        (cp.lessons_total + cp.exercises_total)::int,
+        (cp.lessons_completed + cp.exercises_completed + cp.activities_completed)::int,
+        (cp.lessons_total + cp.exercises_total + cp.activities_total)::int,
         cp.lessons_total::int,
         cp.lessons_completed::int,
         cp.exercises_total::int,
         cp.exercises_completed::int,
+        cp.activities_total::int,
+        cp.activities_completed::int,
         cp.last_progress_at,
         lc.status,
         lc.cycle_number,
@@ -235,6 +240,8 @@ function enrolledFeedSql(orgId: string, profileId: string): SQL {
       lessons_completed AS feed_lessons_completed,
       exercises_total AS feed_exercises_total,
       exercises_completed AS feed_exercises_completed,
+      activities_total AS feed_activities_total,
+      activities_completed AS feed_activities_completed,
       progress AS feed_progress,
       ${feedRowIsCompleteSql()} AS feed_is_complete,
       last_progress_at AS feed_last_progress_at,
@@ -288,6 +295,8 @@ export async function getEnrolled(
         lessonsCompleted: sql<number | null>`feed_lessons_completed`.as('feed_lessons_completed'),
         exercisesTotal: sql<number | null>`feed_exercises_total`.as('feed_exercises_total'),
         exercisesCompleted: sql<number | null>`feed_exercises_completed`.as('feed_exercises_completed'),
+        activitiesTotal: sql<number | null>`feed_activities_total`.as('feed_activities_total'),
+        activitiesCompleted: sql<number | null>`feed_activities_completed`.as('feed_activities_completed'),
         progress: sql<number>`feed_progress`.as('feed_progress'),
         isComplete: sql<boolean>`feed_is_complete`.as('feed_is_complete'),
         lastProgressAt: sql<string | null>`feed_last_progress_at`.as('feed_last_progress_at'),
@@ -383,6 +392,9 @@ export async function getEnrolled(
         lessonsCompleted: feedPage.lessonsCompleted,
         exercisesTotal: feedPage.exercisesTotal,
         exercisesCompleted: feedPage.exercisesCompleted,
+        activitiesTotal: feedPage.activitiesTotal,
+        activitiesCompleted: feedPage.activitiesCompleted,
+        moduleCount: scormModuleCountExpression(),
         progress: feedPage.progress,
         isComplete: feedPage.isComplete,
         lastProgressAt: feedPage.lastProgressAt,
@@ -459,6 +471,9 @@ export async function getEnrolled(
             progressExerciseCount: row.exercisesTotal ?? 0,
             progressRate: row.lessonsCompleted ?? 0,
             exercisesCompleted: row.exercisesCompleted ?? 0,
+            activityCount: row.activitiesTotal ?? 0,
+            activitiesCompleted: row.activitiesCompleted ?? 0,
+            moduleCount: Number(row.moduleCount ?? 0),
             certificateEarnedAt: row.certificateEarnedAt ?? null,
             completedAt: row.completedAt ?? null,
             complianceStatus: row.complianceStatus,

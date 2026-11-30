@@ -11,10 +11,13 @@ import { submissionMeetsCompletionPolicySql } from './progression';
  * Learning and the path hub can never disagree about a course.
  *
  * Ends with `course_progress (course_id, lessons_total, lessons_completed,
- * exercises_total, exercises_completed, last_progress_at)`. Exercises belong to
- * their course through `exercise.course_id`. Activity is the latest lesson
- * completion change (either direction, so a teacher's change surfaces) or the
- * latest submission's `created_at` (so grading never reorders anything).
+ * exercises_total, exercises_completed, activities_total,
+ * activities_completed, last_progress_at)`. Exercises belong to their course
+ * through `exercise.course_id`, and course activities (SCORM packages) through
+ * `course_activity.course_id`. Activity is the latest lesson completion change
+ * (either direction, so a teacher's change surfaces), the latest submission's
+ * `created_at` (so grading never reorders anything) or the latest package
+ * completion change.
  *
  * Embed after `tracked_courses`, followed by a comma:
  * sql`WITH tracked_courses AS (...), ${learnerCourseProgressCtes(profileId)}, next AS (...)`
@@ -58,6 +61,16 @@ export function learnerCourseProgressCtes(profileId: string): SQL {
         ON done.exercise_id = ex.id
       GROUP BY ex.course_id
     ),
+    package_progress AS (
+      SELECT ca.course_id,
+        COUNT(*) AS total,
+        COUNT(*) FILTER (WHERE ac.is_complete) AS completed,
+        MAX(ac.updated_at) AS last_at
+      FROM tracked_courses tc
+      JOIN ${schema.courseActivity} ca ON ca.course_id = tc.course_id
+      LEFT JOIN ${schema.activityCompletion} ac ON ac.activity_id = ca.id AND ac.profile_id = ${profileId}
+      GROUP BY ca.course_id
+    ),
     submission_activity AS (
       -- created_at is set once when the learner submits, so grading never reorders the feed.
       SELECT course_id, MAX(created_at) AS last_at
@@ -70,11 +83,14 @@ export function learnerCourseProgressCtes(profileId: string): SQL {
         COALESCE(lp.completed, 0) AS lessons_completed,
         COALESCE(xp.total, 0) AS exercises_total,
         COALESCE(xp.completed, 0) AS exercises_completed,
-        GREATEST(lp.last_at, sa.last_at) AS last_progress_at
+        COALESCE(pp.total, 0) AS activities_total,
+        COALESCE(pp.completed, 0) AS activities_completed,
+        GREATEST(lp.last_at, sa.last_at, pp.last_at) AS last_progress_at
       FROM tracked_courses tc
       LEFT JOIN lesson_progress lp ON lp.course_id = tc.course_id
       LEFT JOIN exercise_progress xp ON xp.course_id = tc.course_id
       LEFT JOIN submission_activity sa ON sa.course_id = tc.course_id
+      LEFT JOIN package_progress pp ON pp.course_id = tc.course_id
     )
   `;
 }
@@ -132,7 +148,8 @@ export function latestComplianceCte(profileId: string): SQL {
  * Whether a course counts as done toward a learning path, as completion
  * evaluation recorded it. Wraps {@link courseIsCompleteSql} over the course
  * type, the member's `completed_at` and their current compliance cycle, with
- * one carve-out: a course with no lessons and no exercises counts as done.
+ * one carve-out: a course with no lessons, exercises or activities counts as
+ * done.
  * The certification rule requires content, so an empty standard course can
  * never record completion; without the exemption it would brick every path
  * that holds one. Reads the caller's column aliases. Mirrors
@@ -145,6 +162,7 @@ export function courseRecordedIsCompleteSql(columns: {
   complianceCycleComplete: SQL;
   lessonsTotal: SQL;
   exercisesTotal: SQL;
+  activitiesTotal: SQL;
 }): SQL {
   const recorded = courseIsCompleteSql({
     courseType: columns.courseType,
@@ -152,5 +170,5 @@ export function courseRecordedIsCompleteSql(columns: {
     complianceCycleComplete: columns.complianceCycleComplete
   });
 
-  return sql`(${recorded} OR (COALESCE(${columns.lessonsTotal}, 0) + COALESCE(${columns.exercisesTotal}, 0) = 0))`;
+  return sql`(${recorded} OR (COALESCE(${columns.lessonsTotal}, 0) + COALESCE(${columns.exercisesTotal}, 0) + COALESCE(${columns.activitiesTotal}, 0) = 0))`;
 }

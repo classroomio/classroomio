@@ -3,6 +3,8 @@ export const FIELDS = [
   'description',
   'lessonCount',
   'exerciseCount',
+  'activityCountLabel',
+  'contentSummary',
   'progressPercent',
   'status',
   'totalStudents',

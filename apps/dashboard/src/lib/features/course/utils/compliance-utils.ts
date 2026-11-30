@@ -32,13 +32,15 @@ type StudentEnrolledCourse = UserEnrolledCourses[number];
 function getCourseContentProgress(course: StudentEnrolledCourse) {
   const exercisesCompleted = typeof course.exercisesCompleted === 'number' ? course.exercisesCompleted : 0;
   const progressCounts = getCourseProgressCounts(course);
-  const totalItems = progressCounts.lessons + progressCounts.exercises;
+  const activitiesCompleted =
+    'activitiesCompleted' in course && typeof course.activitiesCompleted === 'number' ? course.activitiesCompleted : 0;
+  const totalItems = progressCounts.lessons + progressCounts.exercises + progressCounts.activities;
 
   if (totalItems <= 0) {
     return 0;
   }
 
-  const completedItems = (course.progressRate ?? 0) + exercisesCompleted;
+  const completedItems = (course.progressRate ?? 0) + exercisesCompleted + activitiesCompleted;
   return Math.round((completedItems / totalItems) * 100);
 }
 

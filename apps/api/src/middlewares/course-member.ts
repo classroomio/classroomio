@@ -1,6 +1,6 @@
 import { Context, Next } from 'hono';
 
-import { ErrorCodes, handleError } from '@api/utils/errors';
+import { type ApiErrorResponse, ErrorCodes, handleError } from '@api/utils/errors';
 import { invalidIdResponse } from '@api/utils/id-validation';
 import { isValidUuid } from '@cio/utils/validation';
 import { canProfileOpenCourse } from '@api/services/course/access';
@@ -10,7 +10,7 @@ import { canProfileOpenCourse } from '@api/services/course/access';
  * Requires authMiddleware to be applied first
  * Extracts courseId from request params, query, or body
  */
-export const courseMemberMiddleware = async (c: Context, next: Next) => {
+export const courseMemberMiddleware = async (c: Context, next: Next): Promise<void | ApiErrorResponse> => {
   try {
     const user = c.get('user') as { id: string } | undefined;
 

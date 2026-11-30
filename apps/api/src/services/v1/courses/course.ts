@@ -46,6 +46,7 @@ import {
   assertOrgTeamMember,
   assertProfileBelongsToOrganization
 } from '@api/services/v1/shared';
+import { assertActivityKindAllowed } from '@api/services/activity/plan';
 import { assertCertificateChangeAllowed } from '@api/services/course/certificate-plan';
 import { updateCourseWithTags } from '@api/services/course/update-course';
 
@@ -138,6 +139,10 @@ export async function createPublicApiCourseService(
   }
 
   await assertOrgTeamMember(orgId, actorId);
+
+  if (payload.format === 'single_activity') {
+    await assertActivityKindAllowed(orgId, 'scorm');
+  }
 
   const { bannerImageUrl, generateBannerImage, bannerImageQuery, ...courseFields } = payload;
   const banner = await resolveCourseBanner(courseFields.title, {

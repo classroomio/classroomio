@@ -1,6 +1,6 @@
 # @classroomio/mcp
 
-> **Deprecated.** Running this package through `npx` with `CLASSROOMIO_API_KEY` is deprecated. Connect to the hosted server at `https://mcp.classroomio.com` instead: your client signs in with your ClassroomIO account and no key or Node.js install is needed. This package keeps working for now and is still the only way to use `upload_video` and `upload_document`, which read a file from your own computer. See [Connect an MCP client](https://classroomio.com/docs/developers/mcp/setup).
+> **Deprecated.** Running this package through `npx` with `CLASSROOMIO_API_KEY` is deprecated. Connect to the hosted server at `https://mcp.classroomio.com` instead: your client signs in with your ClassroomIO account and no key or Node.js install is needed. This package keeps working for now and is still the only way to use `upload_video`, `upload_document` and `upload_scorm_package`, which read a file from your own computer. See [Connect an MCP client](https://classroomio.com/docs/developers/mcp/setup).
 
 Thin MCP server for ClassroomIO course authoring. It runs over stdio for local clients, and ClassroomIO's API also serves it over HTTP for remote clients.
 
@@ -35,7 +35,7 @@ ClassroomIO DB
 
 ### stdio (this package)
 
-`npx -y @classroomio/mcp` starts a local process for clients that can spawn one (Cursor, Claude Code, Codex, OpenCode). It authenticates with `CLASSROOMIO_API_KEY` and pins one organization for the life of the process. It is the only transport that registers `upload_video` and `upload_document`, because those tools read a file from the machine running the server.
+`npx -y @classroomio/mcp` starts a local process for clients that can spawn one (Cursor, Claude Code, Codex, OpenCode). It authenticates with `CLASSROOMIO_API_KEY` and pins one organization for the life of the process. It is the only transport that registers `upload_video`, `upload_document` and `upload_scorm_package`, because those tools read a file from the machine running the server.
 
 ### Streamable HTTP (hosted by the API)
 
@@ -43,7 +43,7 @@ Remote clients such as Claude and ChatGPT connect to `POST /mcp` on the Classroo
 
 - **Authentication.** A request carries `Authorization: Bearer <credential>`, either an OAuth access token issued for the MCP resource or a `cio_mcp_...` automation key. A missing or invalid credential gets `401` with a `WWW-Authenticate` header that points at `/.well-known/oauth-protected-resource`, which starts the OAuth flow in the client. A credential that was not issued for MCP gets `403`.
 - **Per-request identity.** Tool calls run in-process against the real `/public-api/v1` routes with the caller's own credential, so scopes, rate limits, plan limits and usage metering apply exactly as for a direct API call. There is no shared client.
-- **Tools.** The same tools as stdio, without `upload_video` and `upload_document`.
+- **Tools.** The same tools as stdio, without `upload_video`, `upload_document` and `upload_scorm_package`.
 - **Accept header.** A missing or partial `Accept` header is treated as `application/json, text/event-stream`. Rejected requests (status 400 or above) are logged on the server.
 - **Methods.** Only `POST` is accepted. `GET` and `DELETE` return `405` because the server never opens a stream or session.
 
@@ -224,6 +224,24 @@ Course section, lesson and content tools:
 - `list_course_lesson_history` (the text versions of every text block in one language, newest first, with `blockId` naming the block and `source` and `clientName` naming who made each change, such as Claude or ChatGPT; it does not include blocks being added, moved or removed, and there is no MCP restore or undo)
 - `list_course_lesson_comments`, `create_course_lesson_comment`, `update_course_lesson_comment`, `delete_course_lesson_comment`
 - `reorder_course_content`, `set_course_content_released`, `delete_course_content`
+
+SCORM activity and package tools:
+
+- `create_course_activity`, `get_course_activity`, `update_course_activity`, `update_course_activity_settings`, `delete_course_activity`
+- `attach_course_activity_package`, `detach_course_activity_package`
+- `list_course_activity_results`, `export_course_activity_results`, `get_course_activity_student_results`, `reset_course_activity_student`
+- `convert_course_to_standard`
+- `list_scorm_packages`, `get_scorm_package`, `get_scorm_package_download_url`
+- `create_scorm_package_upload`, `create_scorm_package_version`, `process_scorm_package_version`, `set_scorm_package_current_version`
+- `create_courses_from_scorm_packages`
+- `upload_scorm_package` (local server only: reads a ZIP from your computer, uploads it and starts processing)
+
+The activity tools call `/public-api/v1/courses/:id/activities/**` and the package tools `/public-api/v1/scorm-packages/**`, with the key's `course:read` (reads) and `course:write` (everything else) scopes; the results tools use `course:member:read` and `course:member:write` because they return student names and emails. Authoring needs a paid plan; reads, results, reset and delete do not. `create_course` with `format: "single_activity"` starts a SCORM course. Launching and playing a package is interactive and has no tool.
+
+- Upload a package with `create_scorm_package_upload`, PUT the ZIP to the returned URL, call `process_scorm_package_version`, then poll `get_scorm_package` until the version is `ready`.
+- `update_course_activity_settings` replaces every setting; a field left out returns to its default.
+- `set_scorm_package_current_version` also restores an older version; `closeOpenAttempts` restarts open attempts on it.
+- `reset_course_activity_student`, `delete_course_activity` and `convert_course_to_standard` cannot be undone; ask the user first.
 
 They call `/public-api/v1/courses/:id/{sections,lessons,content}` with the key's `course:read` (reads) and `course:write` (everything else) scopes, which MCP keys have by default. Every tool, reads included, needs the key creator to be a course tutor/admin or an org admin.
 

@@ -4,6 +4,8 @@ import type { TLesson, TNewLessonComment, TNewLessonCompletion } from '@cio/db/t
 import type { TCreatedVia } from '@cio/utils/constants/created-via';
 import type { TBlockChangeSource } from '@cio/utils/constants/lesson-version';
 import type { TLessonCreate, TLessonUpdate } from '@cio/utils/validation/lesson';
+import { ContentType } from '@cio/utils/constants';
+import { assertCourseAcceptsContent } from '../course/content';
 import {
   createLessonComment,
   createLessons,
@@ -65,6 +67,8 @@ export async function createLesson(
   } = {}
 ): Promise<TLesson> {
   try {
+    await assertCourseAcceptsContent(courseId, ContentType.Lesson);
+
     const slug = await resolveItemSlug({
       courseId,
       title: data.title,
