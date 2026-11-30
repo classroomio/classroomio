@@ -284,6 +284,27 @@ describe('readSource', () => {
     expect(fetcher.requested.filter((entry) => entry.startsWith('md ')).length).toBeLessThanOrEqual(6);
   });
 
+  it('does not keep a render that ended outside the source', async () => {
+    const shell =
+      '<html><head><title>Loading</title><script src="/app.js"></script></head><body><div id="app"></div></body></html>';
+    const renderer: PageRenderer = {
+      async render() {
+        return {
+          finalUrl: 'https://elsewhere.example/welcome',
+          status: 200,
+          html: article('Welcome elsewhere'),
+          observedJson: []
+        };
+      }
+    };
+    const fetcher = site({ 'https://acme.com/docs/meters': { body: shell } });
+
+    const result = await readSource(options(fetcher, source('https://acme.com/docs/meters'), { renderer }));
+
+    expect(result.tree.pages).toHaveLength(0);
+    expect(result.inventory.find((entry) => entry.url === 'https://acme.com/docs/meters')?.status).toBe('out-of-scope');
+  });
+
   it('renders pages that are script shells and reads the body from the data they load', async () => {
     const shell =
       '<html><head><title>Loading</title><script src="/app.js"></script></head><body><div id="app"></div></body></html>';
@@ -393,6 +414,26 @@ describe('readSource', () => {
     expect(result.outcome).toBe('partial');
     expect(result.tree.pages).toHaveLength(2);
     expect(result.inventory.filter((entry) => entry.status === 'rate-limited')).toHaveLength(1);
+    expect(result.tree.notes).toContain('stopped when the site rate-limited us');
+  });
+
+  it('stops instead of pausing when the pause would end past the deadline', async () => {
+    const fetcher = site({
+      'https://acme.com/docs': { body: article('Docs home') },
+      'https://acme.com/sitemap.xml': { body: urlset(['https://acme.com/docs/alerts']) },
+      'https://acme.com/docs/alerts': { status: 429 }
+    });
+    const sleep = vi.fn(async () => undefined);
+
+    const result = await readSource(
+      options(fetcher, source('https://acme.com/docs', { sitemapUrls: ['https://acme.com/sitemap.xml'] }), {
+        deadlineAt: Date.now() + 2_000,
+        sleep
+      })
+    );
+
+    expect(sleep).not.toHaveBeenCalled();
+    expect(result.tree.pages).toHaveLength(1);
     expect(result.tree.notes).toContain('stopped when the site rate-limited us');
   });
 
@@ -744,6 +785,8 @@ describe('readSource', () => {
     const copy = result.tree.pages.find((page) => page.url === 'https://acme.com/docs/export.md');
 
     expect(copy?.content?.text).toContain('Export data in Acme');
+    expect(copy?.content?.format).toBe('markdown');
+    expect(copy?.title).toBe('Export data');
   });
 
   it('skips the files for programs a site lists beside its pages: an API specification, a sitemap, llms.txt', async () => {
@@ -1015,6 +1058,7 @@ describe('readSource', () => {
     );
 
     expect(result.tree.notes).toContain('stopped at the time limit');
+    expect(result.tree.notes).not.toContain('stopped at the 500-page limit');
     expect(result.inventory.filter((entry) => entry.status === 'read')).toHaveLength(0);
   });
 
@@ -1170,9 +1214,10 @@ describe('readSource', () => {
     );
 
     expect(seen.length).toBeGreaterThan(1);
-    expect(seen.every((signal) => signal instanceof AbortSignal)).toBe(true);
-    expect(pdfSignals[0]).toBeInstanceOf(AbortSignal);
-    expect(captionSignals[0]).toBeInstanceOf(AbortSignal);
+    expect(seen[0]).toBeInstanceOf(AbortSignal);
+    expect(seen.every((signal) => signal === seen[0])).toBe(true);
+    expect(pdfSignals[0]).toBe(seen[0]);
+    expect(captionSignals[0]).toBe(seen[0]);
 
     const caller = new AbortController();
     const stuck: DiscoveryFetcher = {

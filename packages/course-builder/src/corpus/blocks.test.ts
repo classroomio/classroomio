@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-
 import { blocksFromContent, blocksFromHtml, blocksFromMarkdown } from './blocks';
 
 const PAGE = 'https://acme.com/docs/dashboards';
@@ -290,5 +289,43 @@ describe('blocks from Markdown keep everything a page teaches', () => {
       ['paragraph', 'See .'],
       ['image', 'Report']
     ]);
+  });
+});
+
+describe('heading paths', () => {
+  it('gives a heading the path of the headings above its level, in HTML', () => {
+    const blocks = blocksFromHtml('<h2>A</h2><h3>B</h3><p>Under B.</p><h2>C</h2><p>Under C.</p>', 'https://acme.com/a');
+
+    expect(blocks.map((block) => [block.text, block.headingPath])).toEqual([
+      ['A', []],
+      ['B', ['A']],
+      ['Under B.', ['A', 'B']],
+      ['C', []],
+      ['Under C.', ['C']]
+    ]);
+  });
+
+  it('gives a heading the path of the headings above its level, in Markdown', () => {
+    const blocks = blocksFromMarkdown('# Top\n\n## A\n\n### B\n\nUnder B.\n\n## C\n\nUnder C.', 'https://acme.com/a');
+
+    expect(blocks.map((block) => [block.text, block.headingPath])).toEqual([
+      ['Top', []],
+      ['A', ['Top']],
+      ['B', ['Top', 'A']],
+      ['Under B.', ['Top', 'A', 'B']],
+      ['C', ['Top']],
+      ['Under C.', ['Top', 'C']]
+    ]);
+  });
+});
+
+describe('lazy-loaded images', () => {
+  it('reads data-src when src is a data: placeholder', () => {
+    const blocks = blocksFromHtml(
+      '<img src="data:image/gif;base64,R0lGOD" data-src="/i/real.png" alt="Real">',
+      'https://acme.com/docs/a'
+    );
+
+    expect(blocks).toMatchObject([{ kind: 'image', imageUrl: 'https://acme.com/i/real.png' }]);
   });
 });

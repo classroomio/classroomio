@@ -64,7 +64,13 @@ export function checkOrdering(question: QuizQuestion, blocks: BlockLookup): stri
     .filter((block) => block?.kind === 'step' && block.stepNumber !== undefined)
     .sort((left, right) => left!.stepNumber! - right!.stepNumber!);
   const ordered = question.orderedSteps ?? [];
-  const positions = ordered.map((step) => steps.findIndex((block) => normalize(block!.text).includes(normalize(step))));
+  const stepTexts = steps.map((block) => normalize(block!.text));
+  const positions = ordered.map((step) => {
+    const wanted = normalize(step);
+    const exact = stepTexts.indexOf(wanted);
+
+    return exact === -1 ? stepTexts.findIndex((text) => text.includes(wanted)) : exact;
+  });
 
   if (positions.some((position) => position === -1))
     return 'a step to order is not one of the numbered source steps it cites';

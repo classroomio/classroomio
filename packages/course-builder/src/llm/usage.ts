@@ -60,15 +60,16 @@ export function costOfUsage(model: string, usage: TokenUsage): number {
 const CHARS_PER_TOKEN_ESTIMATE = 3;
 
 /**
- * The most one request can cost before it is sent: its prompt priced uncached from its length, plus every output token
- * it may write. Returns 0 for a model without a known price, as `costOfUsage` does.
+ * The most one request can cost before it is sent: its prompt priced from its length as a five-minute cache write, the
+ * dearest way the adapter can bill it, plus every output token it may write. Returns 0 for a model without a known
+ * price, as `costOfUsage` does.
  */
 export function maxCostOfRequest(model: string, promptChars: number, maxOutputTokens: number): number {
-  const inputTokens = Math.ceil(promptChars / CHARS_PER_TOKEN_ESTIMATE);
+  const promptTokens = Math.ceil(promptChars / CHARS_PER_TOKEN_ESTIMATE);
 
   return costOfUsage(model, {
-    inputTokens,
-    cacheWrite5mTokens: 0,
+    inputTokens: 0,
+    cacheWrite5mTokens: promptTokens,
     cacheWrite1hTokens: 0,
     cacheReadTokens: 0,
     outputTokens: maxOutputTokens

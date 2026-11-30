@@ -2,6 +2,7 @@ import dns from 'node:dns';
 import http from 'node:http';
 import https from 'node:https';
 import { isIP } from 'node:net';
+import type { Transform } from 'node:stream';
 import zlib from 'node:zlib';
 
 import { isPrivateAddress } from './private-address';
@@ -94,6 +95,9 @@ export function createGuardedLookup(options: GuardedLookupOptions = {}) {
     resolveWithRetries(hostname, lookupOptions, 0, (error, addresses) => {
       if (error) return callback(error, '', 4);
 
+      for (const [cachedKey, entry] of cache) {
+        if (now() - entry.at >= cacheMs) cache.delete(cachedKey);
+      }
       cache.set(key, { addresses, at: now() });
       answer(addresses);
     });
@@ -101,12 +105,15 @@ export function createGuardedLookup(options: GuardedLookupOptions = {}) {
 }
 
 const guardedLookup = createGuardedLookup();
+const agentOptions = { keepAlive: true, scheduling: 'lifo', timeout: 5_000 } as const;
+const guardedHttpAgent = new http.Agent(agentOptions);
+const guardedHttpsAgent = new https.Agent(agentOptions);
 
-function assertPublicHttpUrl(rawUrl: string): URL {
+function assertPublicHttpUrl(rawUrl: string, base?: URL): URL {
   let parsed: URL;
 
   try {
-    parsed = new URL(rawUrl);
+    parsed = new URL(rawUrl, base);
   } catch {
     throw new FetchError('invalid-url', rawUrl);
   }
@@ -128,7 +135,7 @@ function flattenHeaders(raw: http.IncomingHttpHeaders): Record<string, string> {
   return headers;
 }
 
-function decoderFor(encoding: string): NodeJS.ReadWriteStream | null {
+function decoderFor(encoding: string): Transform | null {
   if (encoding === 'gzip' || encoding === 'x-gzip') return zlib.createGunzip();
   if (encoding === 'deflate') return zlib.createInflate();
   if (encoding === 'br') return zlib.createBrotliDecompress();
@@ -155,9 +162,11 @@ function requestOnce(
       signal?.removeEventListener('abort', onAbort);
       fail(error);
     };
-    const transport = url.protocol === 'https:' ? https : http;
+    const isHttps = url.protocol === 'https:';
+    const transport = isHttps ? https : http;
     const request = transport.request(url, {
       method: 'GET',
+      agent: isHttps ? guardedHttpsAgent : guardedHttpAgent,
       lookup: guardedLookup as never,
       signal,
       headers: { accept: options.accept, 'accept-encoding': 'gzip, deflate, br', 'user-agent': userAgent }
@@ -183,8 +192,16 @@ function requestOnce(
         return resolve({ status, headers, body: '', truncated: false });
       }
 
+      const failBody = (error: Error) =>
+        reject(signal?.aborted ? signal.reason : new FetchError('unreachable', url.href, error.message));
       const decoder = decoderFor((headers['content-encoding'] ?? '').trim().toLowerCase());
       const stream: NodeJS.ReadableStream = decoder ? response.pipe(decoder) : response;
+      if (decoder) {
+        response.on('error', (error: Error) => {
+          decoder.destroy();
+          failBody(error);
+        });
+      }
       const chunks: Buffer[] = [];
       let bytes = 0;
       let truncated = false;
@@ -201,18 +218,20 @@ function requestOnce(
       stream.on('data', (chunk: Buffer) => {
         if (truncated) return;
 
+        const room = options.maxBytes - bytes;
         bytes += chunk.byteLength;
-        chunks.push(chunk);
-        if (bytes >= options.maxBytes) {
-          truncated = true;
-          response.destroy();
-          finish();
+        if (chunk.byteLength <= room) {
+          chunks.push(chunk);
+          return;
         }
+
+        chunks.push(chunk.subarray(0, room));
+        truncated = true;
+        response.destroy();
+        finish();
       });
       stream.on('end', finish);
-      stream.on('error', (error: Error) =>
-        reject(signal?.aborted ? signal.reason : new FetchError('unreachable', url.href, error.message))
-      );
+      stream.on('error', failBody);
     });
 
     request.end();
@@ -241,7 +260,7 @@ export function createNodeFetcher(userAgent: string): Fetcher {
 
         if (response.status >= 300 && response.status < 400 && location) {
           redirects.push(current.href);
-          current = assertPublicHttpUrl(new URL(location, current).href);
+          current = assertPublicHttpUrl(location, current);
           continue;
         }
 

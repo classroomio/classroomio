@@ -34,7 +34,7 @@
  *        [--max-pages=1500] [--render] [--offline]   (--render needs `node --import tsx`, for the jobs app's TypeScript renderer)
  */
 import { spawn } from 'node:child_process';
-import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -76,6 +76,10 @@ const workerOutPath = option('worker-out', null);
 const PARTS_DIR = join(ROOT, 'eval-data', 'read-parts');
 const sampleName = `${sitesFile.replace(/\.json$/, '')}-${split}${option('batch', null) ? `-${option('batch', null)}` : ''}`;
 const sourceConcurrency = Number(option('concurrency', Infinity));
+if (!(sourceConcurrency >= 1)) {
+  console.error(`--concurrency must be a number of at least 1, not ${option('concurrency', '')}`);
+  process.exit(1);
+}
 const fresh = argv.includes('--fresh');
 const offline = argv.includes('--offline');
 const keepCorpus = argv.includes('--keep-corpus');
@@ -128,7 +132,8 @@ function reportProgress() {
         `${entry.domain}  ${entry.url}  ${entry.read}/${entry.goal}  ${entry.perMinute}/min  ${minutes(entry.elapsedMs)} in${entry.leftMs === null ? '' : `, ~${minutes(entry.leftMs)} left`}`
     )
   };
-  writeFileSync(progressPath, `${JSON.stringify(snapshot, null, 2)}\n`);
+  writeFileSync(`${progressPath}.tmp`, `${JSON.stringify(snapshot, null, 2)}\n`);
+  renameSync(`${progressPath}.tmp`, progressPath);
   console.log(
     `[progress ${snapshot.elapsed}] ${snapshot.finished} sources finished; cache ${fetcher.stats.hits} hits, ${fetcher.stats.misses} fetched; ${sources.length} running`
   );
@@ -225,21 +230,25 @@ async function measureSource(domain, organisation, source) {
   running.set(source.url, progress);
   const warming = { done: false };
   const warmed = warmCache(source, pageLimit, warming);
-  const result = await readSource({
-    onPage: () => {
-      progress.read += 1;
-    },
-    fetcher,
-    renderer: recorder.renderer,
-    source: asDiscovered(source, domain),
-    brandDomain: domain,
-    productNames: [organisation.name],
-    preferredLocale: locale,
-    maxPages: pageLimit,
-    deadlineAt: runStartedAt + deadlineMinutes * 60_000 - READ_MARGIN_MS,
-    signal: deadline.signal
-  });
-  warming.done = true;
+  let result;
+  try {
+    result = await readSource({
+      onPage: () => {
+        progress.read += 1;
+      },
+      fetcher,
+      renderer: recorder.renderer,
+      source: asDiscovered(source, domain),
+      brandDomain: domain,
+      productNames: [organisation.name],
+      preferredLocale: locale,
+      maxPages: pageLimit,
+      deadlineAt: runStartedAt + deadlineMinutes * 60_000 - READ_MARGIN_MS,
+      signal: deadline.signal
+    });
+  } finally {
+    warming.done = true;
+  }
   await warmed;
   const readKeys = new Set(result.inventory.filter((entry) => entry.status === 'read').map((entry) => entry.key));
   const corpus = buildCorpus(result.tree.pages, locale);
@@ -451,15 +460,15 @@ const HARD_STOP_GRACE_MS = 20_000;
 
 if (workerTasksPath) {
   const tasks = JSON.parse(readFileSync(workerTasksPath, 'utf8'));
+  const written = new Set();
+  const writeRow = (row) => {
+    written.add(row.url);
+    appendFileSync(workerOutPath, `${JSON.stringify(row)}\n`);
+  };
   setTimeout(
     () => {
-      for (const entry of running.values()) {
-        const row = {
-          domain: entry.domain,
-          url: entry.url,
-          error: `stopped at the ${deadlineMinutes}-minute deadline`
-        };
-        appendFileSync(workerOutPath, `${JSON.stringify(row)}\n`);
+      for (const { domain, source } of tasks.filter((task) => !written.has(task.source.url))) {
+        writeRow({ domain, url: source.url, error: `stopped at the ${deadlineMinutes}-minute deadline` });
       }
       running.clear();
       reportProgress();
@@ -467,7 +476,7 @@ if (workerTasksPath) {
     },
     deadlineMinutes * 60_000 + HARD_STOP_GRACE_MS
   ).unref();
-  await measureTasks(tasks, (row) => appendFileSync(workerOutPath, `${JSON.stringify(row)}\n`));
+  await measureTasks(tasks, writeRow);
   await realRenderer?.close();
   clearInterval(progressTimer);
   reportProgress();
@@ -507,7 +516,7 @@ const summary = {
   sourcesAtOrAbove98: meetsTarget,
   meanCompleteness: mean(uncapped.map((row) => row.completeness)),
   meanRecall: mean(uncapped.filter((row) => row.recall !== null).map((row) => row.recall)),
-  unfinished: measured.filter((row) => row.error?.includes('deadline')).map((row) => row.url),
+  unfinished: measured.filter((row) => row.error?.includes('deadline') || row.stoppedByTime).map((row) => row.url),
   meanAccounted: mean(uncapped.filter((row) => row.accounted !== null).map((row) => row.accounted)),
   missedByStatus: rows.reduce((totals, row) => {
     for (const [status, count] of Object.entries(row.missedByStatus ?? {}))

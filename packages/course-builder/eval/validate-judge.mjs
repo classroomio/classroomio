@@ -10,6 +10,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { RoutedClient, judgeCoverage } from '../dist/index.js';
+import { COVERAGE_JUDGE } from './coverage-judge.mjs';
 
 const DATA_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'eval-data', 'energis');
 const gold = JSON.parse(readFileSync(join(DATA_DIR, 'gold-course.json'), 'utf8'));
@@ -79,7 +80,7 @@ const knowledgeBaseTree = {
   ]
 };
 
-const client = new RoutedClient({ apiKey: process.env.ANTHROPIC_API_KEY });
+const client = new RoutedClient({ apiKey: process.env.ANTHROPIC_API_KEY, roleModels: { checker: COVERAGE_JUDGE } });
 const cases = [
   ['gold vs itself', goldAsCandidate],
   ['generic starter outline', genericStarter],

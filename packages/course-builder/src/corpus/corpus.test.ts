@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-
 import type { SourcePage } from '../sources/types';
 import {
   buildCorpus,
@@ -512,5 +511,42 @@ describe('corpus', () => {
     expect(corpus.pages.map((entry) => entry.excluded)).toEqual([null, null]);
     expect(titleKey('Create a new job')).not.toBe(titleKey('Create a job'));
     expect(titleKey('Dashboards (New)')).toBe(titleKey('Dashboards'));
+  });
+});
+
+function localePage(id: string, locale: string, title: string, text: string, order: number): SourcePage {
+  return {
+    id: `https://acme.com/${locale}/${id}`,
+    url: `https://acme.com/${locale}/${id}`,
+    title,
+    kind: 'page',
+    summary: null,
+    labels: [],
+    parentId: null,
+    position: null,
+    order,
+    depth: 0,
+    path: [],
+    updatedAt: null,
+    locale,
+    content: { format: 'html', text: `<main><h1>${title}</h1><p>${text}</p></main>` }
+  };
+}
+
+describe('corpus language', () => {
+  it('chooses the language from distinct material, not from copies of one page', () => {
+    const english = 'A dashboard groups the numbers your team watches every single day. '.repeat(18);
+    const french = 'Un tableau de bord regroupe les chiffres que votre équipe suit chaque jour. '.repeat(8);
+    const pages = [
+      localePage('guide', 'en', 'Dashboards', english, 0),
+      ...Array.from({ length: 30 }, (_, index) =>
+        localePage(`copy-${index}`, 'fr', 'Tableaux de bord', french, index + 1)
+      )
+    ];
+
+    const corpus = buildCorpus(pages, 'en');
+
+    expect(corpus.locale).toBe('en');
+    expect(corpus.pages.find((entry) => entry.title === 'Dashboards')?.excluded).toBeNull();
   });
 });

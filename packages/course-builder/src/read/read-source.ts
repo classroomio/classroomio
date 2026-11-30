@@ -39,6 +39,7 @@ import {
   listingHtml,
   mainContent,
   markdownVersion,
+  MIN_CONTENT_CHARS,
   pageHeading,
   type MarkdownForm,
   pageLinks,
@@ -91,7 +92,7 @@ export interface ReadSourceOptions {
    * Copies an image into the host's storage and returns the stored URL. Called while the page is read, because some
    * sites sign image URLs that expire. Each image URL is captured once per source.
    */
-  captureImage?: (imageUrl: string, pageUrl: string) => Promise<string | null>;
+  captureImage?: (imageUrl: string, pageUrl: string, options?: { signal?: AbortSignal }) => Promise<string | null>;
   signal?: AbortSignal;
   /**
    * The roots of the build's other sources. A product-site read leaves out the paths of those that sit on its own host,
@@ -137,7 +138,7 @@ const BLOCKED_IN_A_ROW = 5;
 /** Shell responses kept while their render waits; past this, a deferred shell is fetched again when its turn comes. */
 const MAX_KEPT_SHELLS = 25;
 /** Added to the rank of a page that needs rendering, so every page that does not is read first. */
-const RENDER_LAST_RANK = 1_000;
+const RENDER_LAST_RANK = 1_000_000;
 const MAX_PAUSE_MS = 60_000;
 const DEFAULT_PAUSE_MS = 5_000;
 const FEED_TYPES = /application\/(rss\+xml|atom\+xml|feed\+json)/i;
@@ -472,8 +473,14 @@ async function markdownContent(
   title: string
 ): Promise<ChosenContent | null> {
   state.probes.markdown.tried += 1;
-  const markdown = await markdownVersion(state.options.fetcher, response.url, response.body, state.markdownForm);
-  if (!markdown || !verifyContent(response, markdown.content, title)) return null;
+  const markdown = await markdownVersion(
+    state.options.fetcher,
+    response.url,
+    response.body,
+    state.markdownForm,
+    (content) => verifyContent(response, content, title)
+  );
+  if (!markdown) return null;
 
   state.probes.markdown.won += 1;
   state.markdownForm = markdown.form;
@@ -704,7 +711,33 @@ async function readCaptions(state: ReaderState, media: PageMedia): Promise<numbe
   return added;
 }
 
-/** Reads one page into its best verified version, or says why it can't be read. */
+/** A Markdown file rather than a page: served as Markdown, or a `.md` copy served as plain text. */
+function isMarkdownFile(response: FetchResponse): boolean {
+  const type = (response.headers['content-type'] ?? '').split(';')[0].trim().toLowerCase();
+
+  return /^text\/(x-)?markdown$/.test(type) || (type === 'text/plain' && !!pageOfMarkdownCopy(response.url));
+}
+
+/** A Markdown file as a page, titled by its first heading. */
+function markdownFilePage(response: FetchResponse, canonicalUrl: string): ReadPage | PageOutcome {
+  const markdown = stripAgentPreamble(response.body.trim());
+  if (markdown.length < MIN_CONTENT_CHARS) return { status: 'empty' };
+
+  return {
+    url: response.url,
+    canonicalUrl,
+    title: markdown.match(/^#\s+(.+)$/m)?.[1].trim() ?? response.url,
+    content: { format: 'markdown', text: markdown },
+    representation: 'markdown',
+    html: '',
+    locale: textLanguage(markdown),
+    updatedAt: updatedAtOf('', response.headers),
+    labels: [],
+    links: [],
+    observedJson: []
+  };
+}
+
 /** A product-site shell waits until the pages that need no render are read, while the source still renders at all. */
 function shouldDefer(state: ReaderState, key: string, response: FetchResponse): boolean {
   return (
@@ -717,6 +750,7 @@ function shouldDefer(state: ReaderState, key: string, response: FetchResponse): 
   );
 }
 
+/** Reads one page into its best verified version, or says why it can't be read. */
 async function readPage(state: ReaderState, url: string): Promise<ReadPage | PageOutcome> {
   const shellKey = normalizePageUrl(url);
   let response: FetchResponse;
@@ -743,6 +777,7 @@ async function readPage(state: ReaderState, url: string): Promise<ReadPage | Pag
   if (finalUrl !== shellKey && state.pages.has(finalUrl)) {
     return { status: 'duplicate', detail: finalUrl, redirected: true };
   }
+  if (isMarkdownFile(response)) return markdownFilePage(response, finalUrl);
 
   if (shouldDefer(state, shellKey, response)) {
     state.deferredShells.add(shellKey);
@@ -755,6 +790,8 @@ async function readPage(state: ReaderState, url: string): Promise<ReadPage | Pag
   const page = rendered?.response ?? response;
   const renderedOutcome = rendered ? outcomeForResponse(page) : null;
   if (renderedOutcome) return renderedOutcome;
+  const renderedUrl = normalizePageUrl(page.url);
+  if (rendered && !inScope(renderedUrl, state.scope)) return { status: 'out-of-scope', detail: renderedUrl };
 
   const html = page.body;
   const canonical = normalizePageUrl(canonicalOf(html, page.url));
@@ -884,7 +921,7 @@ function captureImages(state: ReaderState, media: PageMedia, pageUrl: string): v
   for (const image of media.images) {
     let pending = state.capturedImages.get(image.url);
     if (!pending) {
-      pending = capture(image.url, pageUrl).catch(() => null);
+      pending = capture(image.url, pageUrl, { signal: state.signal }).catch(() => null);
       state.capturedImages.set(image.url, pending);
     }
 
@@ -1205,6 +1242,7 @@ export async function readSource(options: ReadSourceOptions): Promise<ReadSource
       const leadsToKnownPage = !('content' in outcome) && outcome.status === 'duplicate' && !!outcome.redirected;
       state.redirectors.set(redirector, leadsToKnownPage ? (state.redirectors.get(redirector) ?? 0) + 1 : -Infinity);
     }
+    if ('content' in outcome || outcome.status !== 'blocked') state.blockedInARow = 0;
     if (!('content' in outcome)) {
       if (outcome.deferred) {
         state.inventory.retry(entry.url);
@@ -1220,8 +1258,6 @@ export async function readSource(options: ReadSourceOptions): Promise<ReadSource
         state.inventory.retry(entry.url);
         continue;
       }
-      if (outcome.status !== 'blocked') state.blockedInARow = 0;
-
       state.inventory.mark(entry.url, outcome.status, outcome.detail);
       const listedCopy = state.listedCopies.get(entry.key);
       if (listedCopy && (outcome.status === 'not-found' || outcome.status === 'failed')) {
@@ -1266,7 +1302,6 @@ export async function readSource(options: ReadSourceOptions): Promise<ReadSource
       continue;
     }
 
-    state.blockedInARow = 0;
     const { html: _html, links: _links, observedJson: _observedJson, ...stored } = outcome;
     state.pages.set(outcome.canonicalUrl, stored);
     if (single) state.singlesRead.add(single);
@@ -1304,8 +1339,8 @@ export async function readSource(options: ReadSourceOptions): Promise<ReadSource
     }
   }
 
+  await untilAborted(Promise.all(state.imageWork), signal).catch(() => undefined);
   options.signal?.throwIfAborted();
-  await Promise.all(state.imageWork);
 
   if (!relevanceChecked && state.pages.size > 0) {
     const samples = [...state.pages.values()].map((page) => plainText(page.content));
@@ -1328,7 +1363,7 @@ export async function readSource(options: ReadSourceOptions): Promise<ReadSource
   }
   if (state.stoppedByBlocks) notes.push('stopped when the site blocked us');
   if (state.stoppedByRateLimit) notes.push('stopped when the site rate-limited us');
-  else if (!state.stoppedByBlocks && state.inventory.countBy('pending')) {
+  else if (state.pages.size >= options.maxPages && state.inventory.countBy('pending')) {
     notes.push(`stopped at the ${options.maxPages}-page limit`);
   }
 

@@ -4,6 +4,8 @@ export async function mapLimit<Item, Result>(
   limit: number,
   run: (item: Item, index: number) => Promise<Result>
 ): Promise<Result[]> {
+  if (Number.isNaN(limit)) throw new RangeError('mapLimit needs a number as its limit');
+
   const results = new Array<Result>(items.length);
   let next = 0;
   const work = async () => {

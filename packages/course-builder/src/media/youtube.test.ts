@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
-
-import { FetchError, type FetchResponse } from '../fetch/types';
+import { FetchError, type FetchResponse, type FetchOptions, type Fetcher } from '../fetch/types';
 import { channelIdOf, channelVideos, chapterTitles, matchVideo, type ChannelVideo } from './youtube';
+import type { CorpusBlock } from '../corpus/types';
+import type { BriefLesson } from '../plan/briefs';
+import { oembedInfo, withLessonMedia } from './lesson-media';
 
 function fetcherFor(routes: Record<string, string>) {
   const requested: string[] = [];
@@ -117,5 +119,111 @@ describe('channel videos', () => {
     expect(chapterTitles(videos[0].description)).toEqual(['Welcome', 'Add a meter to a building']);
     expect(matchVideo('Add a meter to a building', videos)?.video.id).toBe('v1');
     expect(matchVideo('Export a meter report', videos)).toBeNull();
+  });
+});
+
+function lesson(blocks: CorpusBlock[]): BriefLesson {
+  return {
+    key: 'how',
+    title: 'Add a meter',
+    sources: [{ pageId: 'meters', url: 'https://acme.com/docs/meters', title: 'Meters', contentHash: 'h', blocks }]
+  };
+}
+
+describe('withLessonMedia', () => {
+  it('still adds an image that first appears as decoration', async () => {
+    const result = await withLessonMedia(
+      [],
+      lesson([
+        {
+          id: 'm-0',
+          kind: 'image',
+          text: 'Settings icon',
+          headingPath: [],
+          imageUrl: 'https://acme.com/img/settings.png'
+        },
+        {
+          id: 'm-1',
+          kind: 'image',
+          text: 'Settings screen',
+          headingPath: [],
+          imageUrl: 'https://acme.com/img/settings.png'
+        }
+      ]),
+      { fetchedAt: 'now' }
+    );
+
+    expect(result.blocks).toMatchObject([{ type: 'image', alt: 'Settings screen' }]);
+  });
+
+  it('stops instead of dropping the video when the write is cancelled', async () => {
+    const controller = new AbortController();
+    controller.abort();
+
+    const adding = withLessonMedia(
+      [],
+      lesson([{ id: 'm-0', kind: 'video', text: 'https://videos.example/embed/42', headingPath: [] }]),
+      {
+        fetchedAt: 'now',
+        signal: controller.signal,
+        videoInfo: async (_url, signal) => {
+          signal?.throwIfAborted();
+
+          return null;
+        }
+      }
+    );
+
+    await expect(adding).rejects.toThrow();
+  });
+});
+
+describe('oembedInfo', () => {
+  it('passes the signal to both requests', async () => {
+    const signals: Array<AbortSignal | undefined> = [];
+    const fetcher: Fetcher = {
+      async get(url: string, options?: FetchOptions): Promise<FetchResponse> {
+        signals.push(options?.signal);
+        const body = url.endsWith('/42')
+          ? '<link type="application/json+oembed" href="https://videos.example/oembed?id=42">'
+          : JSON.stringify({ type: 'video', title: 'Add a meter', provider_name: 'ExampleVideo' });
+
+        return { url, status: 200, body, headers: {}, redirects: [], truncated: false };
+      }
+    };
+    const signal = new AbortController().signal;
+
+    await oembedInfo(fetcher, 'https://videos.example/embed/42', signal);
+
+    expect(signals).toEqual([signal, signal]);
+  });
+});
+
+const CHANNEL_FEED = `<feed xmlns:yt="http://www.youtube.com/xml/schemas/2015">
+  <entry><yt:videoId>v1</yt:videoId><title>Add a meter</title></entry>
+  <entry><yt:videoId>v2</yt:videoId><title>Read a meter</title></entry>
+  <entry><yt:videoId>v3</yt:videoId><title>Export readings</title></entry>
+</feed>`;
+
+describe('channel feed videos', () => {
+  it('keeps the confirmed videos when one embeddability check fails', async () => {
+    const fetcher = {
+      async get(url: string): Promise<FetchResponse> {
+        if (url.includes('watch%3Fv%3Dv2')) throw new FetchError('timeout', url);
+
+        return {
+          url,
+          status: 200,
+          body: url.includes('/feeds/') ? CHANNEL_FEED : '{}',
+          headers: {},
+          redirects: [],
+          truncated: false
+        };
+      }
+    };
+
+    const videos = await channelVideos(fetcher, `https://www.youtube.com/channel/${CHANNEL}`, { fetchedAt: 'now' });
+
+    expect(videos.map((video) => video.id)).toEqual(['v1', 'v3']);
   });
 });

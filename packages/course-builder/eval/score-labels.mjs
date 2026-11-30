@@ -164,9 +164,11 @@ function scoreTree(labels, pages, topKeys) {
     const placed = list
       .filter((row) => row.present && row.parentCorrect)
       .sort((a, b) => a.node.position - b.node.position);
-    const readerOrder = [...placed].sort((a, b) => a.found.rank - b.found.rank);
     placed.forEach((row, index) => {
       const labelBefore = index === 0 ? null : placed[index - 1].node.key;
+      const readerOrder = placed
+        .filter((other) => other.found.parentKey === row.found.parentKey)
+        .sort((a, b) => a.found.rank - b.found.rank);
       const readerIndexOf = readerOrder.indexOf(row);
       const readerBefore = readerIndexOf === 0 ? null : readerOrder[readerIndexOf - 1].node.key;
       row.orderCorrect = labelBefore === readerBefore;
@@ -229,6 +231,7 @@ function scoreTree(labels, pages, topKeys) {
 function scoreExclusions(labels, corpus, recorded) {
   const corpusByUrl = new Map(corpus.pages.map((page) => [normalised(page.url), page]));
   const decision = (page) => (page.excluded || page.referenceOnly ? 'exclude' : 'keep');
+  const state = (page) => page.excluded ?? (page.referenceOnly ? 'reference-only' : null);
   const rows = labels.pages.map((label) => ({ label, page: corpusByUrl.get(normalised(label.url)) ?? null }));
   const inCorpus = rows.filter((row) => row.page);
   const agree = inCorpus.filter((row) => decision(row.page) === row.label.decision);
@@ -279,17 +282,22 @@ function scoreExclusions(labels, corpus, recorded) {
     driftFromReadJson:
       recorded === null
         ? 'no read.json row for this source'
-        : corpus.pages
-            .filter((page) => {
-              const before = recordedByUrl.get(normalised(page.url));
+        : [
+            ...corpus.pages
+              .filter((page) => {
+                const before = recordedByUrl.get(normalised(page.url));
 
-              return !before || (before.excluded ?? null) !== (page.excluded ?? null);
-            })
-            .map((page) => ({
-              url: page.url,
-              now: page.excluded,
-              before: recordedByUrl.get(normalised(page.url))?.excluded ?? 'absent'
-            }))
+                return !before || state(before) !== state(page);
+              })
+              .map((page) => {
+                const before = recordedByUrl.get(normalised(page.url));
+
+                return { url: page.url, now: state(page), before: before ? state(before) : 'absent' };
+              }),
+            ...(recorded ?? [])
+              .filter((page) => !corpusByUrl.has(normalised(page.url)))
+              .map((page) => ({ url: page.url, now: 'absent', before: state(page) }))
+          ]
   };
 }
 

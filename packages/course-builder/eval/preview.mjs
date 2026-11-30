@@ -1,3 +1,10 @@
+function escapeHtml(text) {
+  return String(text).replace(
+    /[&<>"']/g,
+    (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]
+  );
+}
+
 /** Renders a package course as one HTML page to read, with citations, checks, final quiz and practice tasks. */
 function questionHtml(question) {
   const options = question.options
@@ -21,13 +28,13 @@ function blockHtml(block) {
 }
 
 export function courseHtml(course) {
-  return `<!doctype html><meta charset="utf-8"><title>${course.title}</title>
+  return `<!doctype html><meta charset="utf-8"><title>${escapeHtml(course.title)}</title>
 <style>body{font:16px/1.5 system-ui;max-width:820px;margin:2rem auto;padding:0 1rem}img{max-width:100%}.cite{font-size:12px;color:#777}aside{background:#f4f6fb;padding:.5rem 1rem;border-left:4px solid #88a}.q{border-top:1px solid #ddd}</style>
-<h1>${course.title}</h1><p>${course.description}</p><ul>${course.outcomes.map((outcome) => `<li>${outcome}</li>`).join('')}</ul>
+<h1>${escapeHtml(course.title)}</h1><p>${escapeHtml(course.description)}</p><ul>${course.outcomes.map((outcome) => `<li>${escapeHtml(outcome)}</li>`).join('')}</ul>
 ${course.sections
   .map(
     (section) =>
-      `<h2>${section.title}</h2>${section.lessons.map((lesson) => `<h3>${lesson.title}</h3>${lesson.blocks.map(blockHtml).join('\n')}`).join('\n')}<h3>Check</h3>${section.check.map(questionHtml).join('')}`
+      `<h2>${escapeHtml(section.title)}</h2>${section.lessons.map((lesson) => `<h3>${escapeHtml(lesson.title)}</h3>${lesson.blocks.map(blockHtml).join('\n')}`).join('\n')}<h3>Check</h3>${section.check.map(questionHtml).join('')}`
   )
   .join('\n')}
 <h2>Final quiz</h2>${course.finalQuiz.map(questionHtml).join('')}

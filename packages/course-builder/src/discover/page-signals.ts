@@ -1,9 +1,10 @@
 import * as cheerio from 'cheerio';
 import type { FetchResponse } from '../fetch/types';
 
-const META_REFRESH = /<meta[^>]+http-equiv=["']?refresh["']?[^>]*content=["']\s*\d+\s*;\s*url\s*=\s*['"]?([^"'>\s]+)/i;
+const META_REFRESH =
+  /<meta[^>]+http-equiv\s*=\s*["']?refresh["']?[^>]*content\s*=\s*["']\s*\d+\s*;\s*url\s*=\s*['"]?([^"'>\s]+)/i;
 const META_REFRESH_REVERSED =
-  /<meta[^>]+content=["']\s*\d+\s*;\s*url\s*=\s*['"]?([^"'>\s]+)[^>]*http-equiv=["']?refresh/i;
+  /<meta[^>]+content\s*=\s*["']\s*\d+\s*;\s*url\s*=\s*['"]?([^"'>\s]+)[^>]*http-equiv\s*=\s*["']?refresh/i;
 const SCRIPT_REDIRECT =
   /(?:window\.)?location(?:\.href)?\s*=\s*["'](https?:\/\/[^"']+)["']|location\.replace\(\s*["'](https?:\/\/[^"']+)["']/i;
 const SHORT_PAGE_BYTES = 4096;
@@ -41,10 +42,10 @@ export function isBotChallenge(response: FetchResponse): boolean {
   return CHALLENGE_PHRASES.test(response.body.slice(0, 64 * 1024));
 }
 
-/** Whether a URL is a sign-in page, judged by a whole path segment. */
+/** Whether a URL is a sign-in page, judged by a whole path segment; `auth` counts only as the last one. */
 export function isLoginUrl(url: string): boolean {
   try {
-    return /(^|\/)(log[-_]?in|sign[-_]?in|sign[-_]?up|sso|auth)(\/|$)/.test(new URL(url).pathname.toLowerCase());
+    return /(^|\/)(log[-_]?in|sign[-_]?in|sign[-_]?up|sso)(\/|$)|\/auth\/?$/.test(new URL(url).pathname.toLowerCase());
   } catch {
     return false;
   }

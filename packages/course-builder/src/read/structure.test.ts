@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-
 import {
   breadcrumbEdges,
   indexPageChildren,
@@ -123,5 +122,79 @@ describe('structure: listing pages', () => {
     const text = `<h1>Invite users</h1><p>Open the team page, choose who to invite and pick the role each person gets. Invitations expire after a week, and you can send one again at any time from the same page. People who already belong to another team keep their own settings.</p><h2>Related</h2><ul><li><a href="/articles/9-roles">Roles</a></li><li><a href="/articles/8-remove">Remove users</a></li></ul>`;
 
     expect(isListingContent({ format: 'html', text }, article, inHelp)).toBe(false);
+  });
+});
+
+const inScope = (url: string) => url.startsWith('https://acme.com/docs');
+
+describe('structure signals', () => {
+  it('numbers the items of a menu across its lists, so lists under one parent do not interleave', () => {
+    const html =
+      '<nav><ul><li><a href="/docs/a">A</a></li><li><a href="/docs/b">B</a></li></ul>' +
+      '<ul><li><a href="/docs/c">C</a></li><li><a href="/docs/d">D</a></li></ul></nav>';
+
+    const { edges } = navigationTree(html, 'https://acme.com/docs/a', inScope);
+
+    expect(edges.map((edge) => [new URL(edge.childId).pathname, edge.position])).toEqual([
+      ['/docs/a', 0],
+      ['/docs/b', 1],
+      ['/docs/c', 2],
+      ['/docs/d', 3]
+    ]);
+  });
+
+  it('makes a menu label whose link is only "#" a group, not the current page', () => {
+    const html =
+      '<nav><ul><li><a href="#">Reports</a><ul><li><a href="/docs/r1">R1</a></li><li><a href="/docs/r2">R2</a></li>' +
+      '<li><a href="/docs/r3">R3</a></li></ul></li></ul></nav>';
+
+    const { edges, groups } = navigationTree(html, 'https://acme.com/docs/r1', inScope);
+
+    expect(groups.map((group) => group.title)).toEqual(['Reports']);
+    expect(edges.filter((edge) => edge.parentId === groups[0].id)).toHaveLength(3);
+  });
+
+  it('keeps the next page of an empty listing as its child, and drops links to its ancestors', () => {
+    const html = '<a href="/docs">Docs</a><a href="/docs/list?page=2">Next</a>';
+
+    const edges = indexPageChildren(html, 'https://acme.com/docs/list', inScope, true);
+
+    expect(edges.map((edge) => edge.childId)).toEqual(['https://acme.com/docs/list?page=2']);
+  });
+
+  it('counts the words of adjoining block elements apart, so minified prose is not read as a listing', () => {
+    const own = Array.from({ length: 40 }, (_, index) => `<p>word${index}</p>`).join('');
+    const links = Array.from(
+      { length: 13 },
+      (_, index) => `<li><a href="/docs/t${index}">Guide to topic number ${index}</a></li>`
+    ).join('');
+
+    const listing = isListingContent(
+      { format: 'html', text: `${own}<ul>${links}</ul>` },
+      'https://acme.com/docs/x',
+      inScope
+    );
+
+    expect(listing).toBe(false);
+  });
+
+  it('breaks a cycle of chosen parents, leaving the later node at the top', () => {
+    const merged = mergeStructure([
+      {
+        edges: [
+          {
+            childId: 'https://acme.com/docs/a',
+            parentId: 'https://acme.com/docs/b',
+            position: 0,
+            signal: 'navigation'
+          },
+          { childId: 'https://acme.com/docs/b', parentId: 'https://acme.com/docs/a', position: 0, signal: 'breadcrumb' }
+        ],
+        groups: []
+      }
+    ]);
+
+    expect(merged.edges.get('https://acme.com/docs/a')?.parentId).toBe('https://acme.com/docs/b');
+    expect(merged.edges.get('https://acme.com/docs/b')?.parentId).toBeNull();
   });
 });

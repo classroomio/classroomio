@@ -15,7 +15,8 @@ export interface MediaOptions {
   /** Where the host stored its copy of an image (the reader's `captureImage`); null keeps the image out. */
   storedImageUrl?: (sourceUrl: string) => string | null;
   /** The video's title and provider, from its oEmbed answer; null keeps the video out. */
-  videoInfo?: (url: string) => Promise<VideoInfo | null>;
+  videoInfo?: (url: string, signal?: AbortSignal) => Promise<VideoInfo | null>;
+  signal?: AbortSignal;
 }
 
 const DECORATION = /\b(logo|icon|avatar|favicon|badge|spinner)\b/i;
@@ -53,7 +54,11 @@ async function mediaBlock(
   const videoUrl = block.text.trim();
   if (!videoUrl || !options.videoInfo) return null;
 
-  const info = await options.videoInfo(videoUrl).catch(() => null);
+  const info = await options.videoInfo(videoUrl, options.signal).catch((error: unknown) => {
+    if (options.signal?.aborted) throw error;
+
+    return null;
+  });
   if (!info) return null;
 
   return {
@@ -104,12 +109,12 @@ export async function withLessonMedia(
       const key = block.imageUrl ?? block.text;
       if (seen.has(key)) continue;
 
-      seen.add(key);
       const media = await mediaBlock(source, block, options);
       if (!media) {
         skipped += 1;
         continue;
       }
+      seen.add(key);
 
       const anchor = previousTextId ? lastIndexCiting(placed, previousTextId) : -1;
       let at = anchor < 0 ? placed.length : anchor + 1;
@@ -125,14 +130,14 @@ export async function withLessonMedia(
  * A video's title and provider from the oEmbed link its player page advertises, so any player is recognised without a
  * list of providers. Null when the page advertises none or the answer is not a usable video.
  */
-export async function oembedInfo(fetcher: Fetcher, videoUrl: string): Promise<VideoInfo | null> {
-  const page = await fetcher.get(videoUrl);
+export async function oembedInfo(fetcher: Fetcher, videoUrl: string, signal?: AbortSignal): Promise<VideoInfo | null> {
+  const page = await fetcher.get(videoUrl, { signal });
   if (page.status !== 200) return null;
 
   const href = cheerio.load(page.body)('link[type="application/json+oembed"]').attr('href');
   if (!href) return null;
 
-  const answer = await fetcher.get(new URL(href, page.url).href, { accept: 'application/json' });
+  const answer = await fetcher.get(new URL(href, page.url).href, { accept: 'application/json', signal });
   if (answer.status !== 200) return null;
 
   try {

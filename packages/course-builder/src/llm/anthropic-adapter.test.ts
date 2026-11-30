@@ -1,8 +1,9 @@
 import type { BetaMessage } from '@anthropic-ai/sdk/resources/beta/messages/messages';
-import { describe, expect, it } from 'vitest';
-
-import { anthropicContent, attemptsOf } from './anthropic-adapter';
+import { describe, expect, it, vi } from 'vitest';
+import { anthropicContent, attemptsOf, AnthropicAdapter } from './anthropic-adapter';
 import { UsageLedger } from './usage';
+import * as z from 'zod/v4';
+import { ModelTruncatedError } from './types';
 
 function usage(input: number, output: number) {
   return {
@@ -70,5 +71,52 @@ describe('anthropicContent', () => {
       { type: 'text', text: '<source n="1" title="P" url="https://a.test/p">\n[1.1] one\n[1.2] two\n</source>' },
       { type: 'text', text: 'outline' }
     ]);
+  });
+});
+
+const truncated = {
+  model: 'claude-haiku-5-5',
+  stop_reason: 'max_tokens',
+  content: [{ type: 'text', text: '{"summary": "Adding a me' }],
+  usage: { input_tokens: 10, output_tokens: 5, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 }
+};
+
+vi.mock('@anthropic-ai/sdk', () => ({
+  default: class {
+    beta = {
+      messages: {
+        stream: () => ({
+          currentMessage: truncated,
+          finalMessage: async () => {
+            throw new Error('Failed to parse structured output: Unexpected end of JSON input');
+          }
+        })
+      }
+    };
+  }
+}));
+
+describe('AnthropicAdapter', () => {
+  it('records the usage of a structured answer cut off at its output limit and reports it as truncated', async () => {
+    const record = vi.fn();
+    const adapter = new AnthropicAdapter('test');
+
+    const answer = adapter.structured(
+      {
+        request: { role: 'card', system: 'Card the page.', content: [] },
+        roleModel: { model: 'claude-haiku-5-5', effort: 'low' },
+        maxTokens: 5,
+        record
+      },
+      z.object({ summary: z.string() })
+    );
+
+    await expect(answer).rejects.toBeInstanceOf(ModelTruncatedError);
+    expect(record).toHaveBeenCalledWith(
+      'claude-haiku-5-5',
+      expect.objectContaining({ outputTokens: 5 }),
+      expect.any(Number),
+      undefined
+    );
   });
 });

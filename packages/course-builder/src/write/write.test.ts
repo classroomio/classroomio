@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import type * as z from 'zod/v4';
-
 import type { CorpusBlock } from '../corpus/types';
 import type { FetchResponse } from '../fetch/types';
 import type { CitedTextPart, LlmRequest, SourceSpan } from '../llm/types';
@@ -1128,5 +1127,282 @@ describe('course writer', () => {
 
     expect(await packageLabels(caller, 'en-GB')).toBe(ENGLISH_PACKAGE_LABELS);
     expect(await packageLabels(caller, 'de')).toMatchObject({ source: 'Quelle', sectionCheck: 'Test: {section}' });
+  });
+});
+
+const BLOCKS: CorpusBlock[] = [
+  { id: 'm-0', kind: 'paragraph', text: 'A meter reports a reading every 15 minutes.', headingPath: [] },
+  { id: 'm-1', kind: 'step', text: 'Open Settings.', stepNumber: 1, headingPath: [] },
+  { id: 'm-2', kind: 'step', text: 'Choose Add meter.', stepNumber: 2, headingPath: [] },
+  { id: 'm-3', kind: 'step', text: 'Save the meter.', stepNumber: 3, headingPath: [] }
+];
+const CONFORM_STEPS: TaughtItem = {
+  id: 'meters#s1',
+  kind: 'procedure',
+  pageId: 'meters',
+  text: 'Add a meter',
+  blockIds: ['m-1', 'm-2', 'm-3'],
+  stepCount: 3
+};
+const conformContext = {
+  courseTitle: 'Meters',
+  audience: 'Admins',
+  outcomes: ['Add meters'],
+  glossary: [],
+  fetchedAt: 'now'
+};
+
+function conformBrief(): SectionBrief {
+  return {
+    courseKey: 'meters',
+    courseTitle: 'Meters',
+    section: { key: 'add', title: 'Section add', objectives: [{ text: 'Add a meter', bloom: 'apply' }] },
+    lessons: [
+      {
+        key: 'how',
+        title: 'Lesson how',
+        sources: [{ pageId: 'meters', url: URL_A, title: 'Add a meter', contentHash: 'hash-a', blocks: BLOCKS }],
+        spec: { teaches: [CONFORM_STEPS], objectives: [1], terms: [], words: { min: 1, max: 999 }, mustNotCite: [] }
+      }
+    ],
+    siblingTitles: [],
+    glossary: []
+  };
+}
+
+describe('conformance citations', () => {
+  it('runs the code checks again after citing the plan’s blocks, so a complete list is not sent back', async () => {
+    const rewrites: LlmRequest[] = [];
+    const fake = {
+      async cited(request: LlmRequest): Promise<CitedTextPart[]> {
+        rewrites.push(request);
+
+        return [];
+      },
+      async structured<Schema extends z.ZodType>(request: LlmRequest & { schema: Schema }) {
+        return request.schema.parse({ items: [{ ref: 'i1', stated: 'yes', paragraph: 1 }] }) as z.infer<Schema>;
+      }
+    };
+    const section = toWrittenSection(
+      [
+        { text: '## Lesson: how\n\n', citations: [] },
+        {
+          text: '1. Open Settings.\n2. Choose Add meter.\n3. Save the meter.',
+          citations: [{ sourceIndex: 0, startBlockIndex: 0, endBlockIndex: 1 }]
+        }
+      ],
+      conformBrief(),
+      sourceResults(conformBrief()),
+      'now'
+    );
+
+    const conformed = await conformSection(fake, conformContext, conformBrief(), section);
+
+    expect(rewrites).toEqual([]);
+    expect(conformed.conformance.flatMap((entry) => entry.failures)).toEqual([]);
+  });
+});
+
+const QUIZ_BLOCKS: CorpusBlock[] = [
+  { id: 'm-0', kind: 'paragraph', text: 'A meter reports a reading every 15 minutes.', headingPath: [] },
+  { id: 'm-1', kind: 'step', text: 'Open Settings.', stepNumber: 1, headingPath: [] }
+];
+
+function quizBrief(key: string): SectionBrief {
+  return {
+    courseKey: 'meters',
+    courseTitle: 'Meters',
+    section: { key, title: `Section ${key}`, objectives: [{ text: 'Add a meter', bloom: 'apply' }] },
+    lessons: [
+      {
+        key: `${key}-what`,
+        title: `Lesson ${key}`,
+        sources: [{ pageId: 'meters', url: URL_A, title: 'Add a meter', contentHash: 'hash-a', blocks: QUIZ_BLOCKS }]
+      }
+    ],
+    siblingTitles: [],
+    glossary: []
+  };
+}
+
+function quizQuestion(overrides: Partial<QuestionDraft>): QuestionDraft {
+  return {
+    type: 'single',
+    prompt: 'How often does a meter report?',
+    options: [
+      { label: 'Every 15 minutes', correct: true },
+      { label: 'Every hour', correct: false },
+      { label: 'Once a day', correct: false }
+    ],
+    orderedSteps: [],
+    supportBlockIds: ['1'],
+    factRef: '',
+    bloom: 'remember',
+    ...overrides
+  };
+}
+
+const quizPlan: CoursePlan = {
+  course: {
+    key: 'meters',
+    title: 'Meters',
+    area: 'Meters',
+    audience: 'Admins',
+    why: 'Start here.',
+    pageIds: ['meters']
+  },
+  title: 'Meters',
+  description: 'All about meters.',
+  outcomes: ['Explain meters', 'Add a meter', 'Read a meter'],
+  level: 'beginner',
+  sections: [],
+  openQuestions: [],
+  issues: []
+};
+
+describe('quiz assembly', () => {
+  it('keeps the section check of the first answer when the retry only fixes the final questions', async () => {
+    let calls = 0;
+    const caller = {
+      async structured<Schema extends z.ZodType>(request: LlmRequest & { schema: Schema }) {
+        calls += 1;
+        const trueFalse = quizQuestion({
+          type: 'true-false',
+          options: [
+            { label: 'True', correct: true },
+            { label: 'False', correct: false }
+          ]
+        });
+
+        return request.schema.parse({
+          check: calls === 1 ? [quizQuestion({}), quizQuestion({}), quizQuestion({})] : [],
+          final: calls === 1 ? [trueFalse] : Array.from({ length: 5 }, () => quizQuestion({})),
+          practiceTasks: []
+        }) as z.infer<Schema>;
+      }
+    };
+
+    const quiz = await sectionQuiz(caller, quizBrief('one'), 4);
+
+    expect(calls).toBe(2);
+    expect(quiz.check.questions).toHaveLength(3);
+    expect(quiz.final.questions).toHaveLength(4);
+  });
+
+  it('builds the final quiz and practice tasks only from sections that were written', async () => {
+    const caller = {
+      async cited(request: LlmRequest): Promise<CitedTextPart[]> {
+        const outline = request.content[request.content.length - 1];
+        if (outline.type === 'text' && outline.text.includes('Section two')) throw new Error('writer failed');
+
+        return [
+          { text: '## Lesson: one-what\n\n', citations: [] },
+          {
+            text: 'A meter reports every 15 minutes.',
+            citations: [{ sourceIndex: 0, startBlockIndex: 0, endBlockIndex: 1 }]
+          }
+        ];
+      },
+      async structured<Schema extends z.ZodType>(request: LlmRequest & { schema: Schema }) {
+        const prompt = request.content[0].type === 'text' ? request.content[0].text : '';
+        const section = prompt.includes('Section two') ? 'two' : 'one';
+
+        return request.schema.parse({
+          check: [quizQuestion({}), quizQuestion({}), quizQuestion({})],
+          final: Array.from({ length: 5 }, () => quizQuestion({ prompt: `From section ${section}?` })),
+          practiceTasks: [quizQuestion({ type: 'link', options: [], prompt: `Task of section ${section}.` })]
+        }) as z.infer<Schema>;
+      }
+    };
+
+    const written = await writeCourse(caller, {
+      plan: quizPlan,
+      briefs: [quizBrief('one'), quizBrief('two')],
+      glossary: [],
+      fetchedAt: 'now',
+      staggerMs: 0
+    });
+
+    expect(written.course.sections.map((section) => section.key)).toEqual(['one']);
+    expect(written.course.finalQuiz.length).toBeGreaterThan(0);
+    expect(written.course.finalQuiz.every((entry) => entry.prompt === 'From section one?')).toBe(true);
+    expect(written.course.practiceTasks.map((task) => task.prompt)).toEqual(['Task of section one.']);
+  });
+});
+
+const WRITER_BLOCKS: CorpusBlock[] = [
+  { id: 'm-0', kind: 'paragraph', text: 'A meter reports a reading every 15 minutes.', headingPath: [] },
+  { id: 'm-1', kind: 'step', text: 'Open Settings.', headingPath: [], stepNumber: 1 },
+  { id: 'm-2', kind: 'step', text: 'Save the meter.', headingPath: [], stepNumber: 2 }
+];
+
+function writerBrief(lessonKey: string): SectionBrief {
+  return {
+    courseKey: 'meters',
+    courseTitle: 'Meters',
+    section: { key: 'add', title: 'Add meters', objectives: [{ text: 'Add a meter', bloom: 'apply' }] },
+    lessons: [
+      {
+        key: lessonKey,
+        title: `Lesson ${lessonKey}`,
+        sources: [
+          {
+            pageId: 'meters',
+            url: 'https://acme.com/docs/meters',
+            title: 'Meters',
+            contentHash: 'h',
+            blocks: WRITER_BLOCKS
+          }
+        ]
+      }
+    ],
+    siblingTitles: [],
+    glossary: []
+  };
+}
+
+function writerCite(start: number, end: number): SourceSpan {
+  return { sourceIndex: 0, startBlockIndex: start, endBlockIndex: end };
+}
+
+function writerWritten(parts: CitedTextPart[]) {
+  return toWrittenSection(parts, writerBrief('how'), sourceResults(writerBrief('how')), 'now').lessons[0];
+}
+
+describe('toWrittenSection', () => {
+  it('does not credit prose with the citations of a not-in-sources remark after it', () => {
+    const lesson = writerWritten([
+      part('## Lesson: how\n\nMeters matter. '),
+      part('[NOT IN SOURCES] Billing.', [writerCite(0, 1)]),
+      part('\n\nA meter reports every 15 minutes.', [writerCite(0, 1)])
+    ]);
+
+    expect(lesson.uncitedParagraphs).toBe(1);
+    expect(lesson.blocks).toHaveLength(1);
+  });
+
+  it('keeps uncited prose before a callout that follows it', () => {
+    const lesson = writerWritten([
+      part('## Lesson: how\n\n'),
+      part('A meter reports every 15 minutes.', [writerCite(0, 1)]),
+      part('\n\nBefore you start, check your role.'),
+      part('\n\n> Warning: Save before you leave.', [writerCite(2, 3)]),
+      part('\n\nOpen Settings.', [writerCite(1, 2)])
+    ]);
+
+    expect(lesson.blocks.map((block) => ('html' in block ? block.html : ''))).toEqual([
+      '<p>A meter reports every 15 minutes.</p>\n<p>Before you start, check your role.</p>',
+      '<p>Save before you leave.</p>',
+      '<p>Open Settings.</p>'
+    ]);
+  });
+
+  it('writes an image in the prose as its alt text', () => {
+    const lesson = writerWritten([
+      part('## Lesson: how\n\n'),
+      part('![Settings menu](https://acme.com/img/settings.png) Open Settings.', [writerCite(1, 2)])
+    ]);
+
+    expect(lesson.blocks).toMatchObject([{ type: 'text', html: '<p>Settings menu Open Settings.</p>' }]);
   });
 });

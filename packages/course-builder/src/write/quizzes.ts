@@ -436,7 +436,14 @@ export async function sectionQuiz(
 
   let checked = checkedFrom(await ask([]));
   if (checked.check.questions.length < MIN_SECTION_QUESTIONS || checked.final.questions.length * 2 < finalQuestions) {
-    checked = checkedFrom(await ask([...checked.check.problems, ...checked.final.problems]));
+    const retried = checkedFrom(await ask([...checked.check.problems, ...checked.final.problems]));
+    const longer = (first: CheckedQuestions, second: CheckedQuestions) =>
+      second.questions.length >= first.questions.length ? second : first;
+    checked = {
+      check: longer(checked.check, retried.check),
+      final: longer(checked.final, retried.final),
+      tasks: longer(checked.tasks, retried.tasks)
+    };
   }
 
   return {

@@ -14,21 +14,25 @@ export interface SitemapRead {
   failures: PageFailure[];
 }
 
-const LOC = /<loc>\s*(?:<!\[CDATA\[)?\s*([^<\]]+?)\s*(?:\]\]>)?\s*<\/loc>/gi;
+const LOC = /<loc>\s*(?:<!\[CDATA\[\s*([^\]]*?)\s*\]\]>|([^<]+?))\s*<\/loc>/gi;
+const XML_COMMENT = /<!--[\s\S]*?-->/g;
+const XML_REFERENCE = /&(?:#x([0-9a-fA-F]+)|#(\d+)|(amp|lt|gt|quot|apos));/g;
+const NAMED_XML_ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
 
 function decodeXml(text: string): string {
-  return text
-    .replace(/&amp;/g, '&')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&apos;/g, "'");
+  return text.replace(XML_REFERENCE, (reference, hex?: string, decimal?: string, name?: string) => {
+    if (name) return NAMED_XML_ENTITIES[name];
+
+    const codePoint = hex ? parseInt(hex, 16) : Number(decimal);
+
+    return codePoint <= 0x10ffff ? String.fromCodePoint(codePoint) : reference;
+  });
 }
 
 export function parseSitemap(xml: string): { kind: 'index' | 'urlset' | 'unknown'; locations: string[] } {
   const head = xml.slice(0, 4096);
   const kind = /<sitemapindex\b/i.test(head) ? 'index' : /<urlset\b/i.test(head) ? 'urlset' : 'unknown';
-  const locations = [...xml.matchAll(LOC)].map((match) => decodeXml(match[1]));
+  const locations = [...xml.replace(XML_COMMENT, '').matchAll(LOC)].map(([, cdata, text]) => cdata ?? decodeXml(text));
 
   return { kind, locations };
 }
@@ -61,6 +65,7 @@ export async function readSitemapUrls(sitemapUrl: string, options: SitemapReadOp
         failures.push({ url: current, reason: `status-${response.status}` });
         continue;
       }
+      if (response.truncated) failures.push({ url: current, reason: 'truncated-sitemap' });
 
       const sitemap = parseSitemap(response.body);
       if (sitemap.kind === 'index') {

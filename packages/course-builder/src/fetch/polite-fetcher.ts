@@ -159,28 +159,36 @@ export class PoliteFetcher implements Fetcher {
 
   async get(url: string, options?: FetchOptions): Promise<FetchResponse> {
     const parsed = this.parse(url);
+    options?.signal?.throwIfAborted();
     this.sweep();
-    if (this.blockedHosts.get(parsed.host)) throw new FetchError('blocked', parsed.href);
-
-    const pause = this.currentPause(parsed.host);
-    if (pause) {
-      throw new FetchError('rate-limited', parsed.href, `paused ${Math.ceil(pause.remainingMs / 1000)}s`, pause);
-    }
+    this.assertHostOpen(parsed.host, parsed.href);
 
     const rules = await untilAborted(this.robots(parsed.origin), options?.signal);
     if (!rules.isAllowed(parsed.href)) throw new FetchError('robots-disallowed', parsed.href);
 
-    return this.schedule(
+    const response = await this.schedule(
       parsed.host,
-      rules.crawlDelayMs,
-      (markRequest) => this.getWithRetries(parsed.href, options, markRequest, parsed.host, false),
+      () => this.getWithRetries(parsed.href, options, parsed.host, rules.crawlDelayMs, false),
       options?.signal
     );
+    await this.assertRedirectsAllowed(response, options?.signal);
+
+    return response;
+  }
+
+  /** Throws `robots-disallowed` when a page reached by redirect is one its own origin's robots.txt disallows. */
+  private async assertRedirectsAllowed(response: FetchResponse, signal?: AbortSignal): Promise<void> {
+    if (response.redirects.length === 0) return;
+
+    for (const hop of [...response.redirects.slice(1), response.url]) {
+      const hopRules = await untilAborted(this.robots(new URL(hop).origin), signal);
+      if (!hopRules.isAllowed(hop)) throw new FetchError('robots-disallowed', hop);
+    }
   }
 
   /**
    * The robots.txt rules of an origin, read once per `HOST_MEMORY_MS`. A missing file allows everything; a server error
-   * allows nothing. A read that failed is not kept, so the next request asks again.
+   * or a 429 that persists allows nothing. A read that failed is not kept, so the next request asks again.
    */
   robots(origin: string): Promise<RobotsRules> {
     const cached = this.robotsByOrigin.get(origin);
@@ -224,16 +232,17 @@ export class PoliteFetcher implements Fetcher {
     const host = new URL(origin).host;
 
     for (let round = 0; ; round += 1) {
-      const response = await this.schedule(host, 0, (markRequest) =>
-        this.getWithRetries(robotsUrl, { accept: 'text/plain', maxBytes: 512 * 1024 }, markRequest, host, true)
+      const response = await this.schedule(host, () =>
+        this.getWithRetries(robotsUrl, { accept: 'text/plain', maxBytes: 512 * 1024 }, host, 0, true)
       ).catch((error: unknown) => {
         const silent = error instanceof FetchError && error.reason === 'timeout';
-        const paused = error instanceof FetchError && error.reason === 'rate-limited';
-        if (isPermanentFailure(error) || silent || paused) throw error;
+        const hostClosed =
+          error instanceof FetchError && (error.reason === 'rate-limited' || error.reason === 'blocked');
+        if (isPermanentFailure(error) || silent || hostClosed) throw error;
 
         return null;
       });
-      if (response && response.status < 500) {
+      if (response && response.status < 500 && response.status !== 429) {
         return response.status === 200
           ? parseRobots(robotsUrl, response.body, this.settings.productToken)
           : ALLOW_ALL_ROBOTS;
@@ -245,14 +254,14 @@ export class PoliteFetcher implements Fetcher {
   }
 
   /**
-   * `markRequest` is called as each attempt starts, so a retry counts as the host's latest request. Only a page's answer,
+   * Each attempt, retries included, waits out the host's gap and counts as its latest request. Only a page's answer,
    * never robots.txt's, can be the slow refusal that blocks a host: RFC 9309 asks for patience with a failing robots.txt.
    */
   private async getWithRetries(
     url: string,
     options: FetchOptions | undefined,
-    markRequest: () => void,
     host: string,
+    crawlDelayMs: number,
     isRobots: boolean
   ): Promise<FetchResponse> {
     const signal = options?.signal;
@@ -261,10 +270,9 @@ export class PoliteFetcher implements Fetcher {
     for (let attempt = 0; ; attempt += 1) {
       signal?.throwIfAborted();
       let response: FetchResponse;
-      let startedAt = this.settings.now();
+      await this.startAttempt(host, url, crawlDelayMs, signal);
+      const startedAt = this.settings.now();
       try {
-        markRequest();
-        startedAt = this.settings.now();
         response = await this.inner.get(url, options);
       } catch (error) {
         signal?.throwIfAborted();
@@ -320,7 +328,7 @@ export class PoliteFetcher implements Fetcher {
   /** The host's pause, or null when it may be read. */
   private currentPause(host: string): HostPause | null {
     const state = this.throttling.get(host);
-    if (!state) return null;
+    if (!state || state.pausedUntil === 0) return null;
 
     const remainingMs = state.pausedUntil - this.settings.now();
     if (remainingMs <= 0) {
@@ -359,33 +367,58 @@ export class PoliteFetcher implements Fetcher {
   }
 
   private retryWaitMs(response: FetchResponse, attempt: number): number {
-    const retryAfter = Number(response.headers['retry-after']);
-    const wait = Number.isFinite(retryAfter) && retryAfter >= 0 ? retryAfter * 1000 : 5000 * 2 ** attempt;
+    const requestedMs = this.retryAfterMs(response.headers['retry-after']);
+    const wait = requestedMs ?? 5000 * 2 ** attempt;
 
     return Math.min(wait, this.settings.maxRetryWaitMs);
   }
 
-  /** Runs `task` when the host's earlier requests are done and its gap has passed; an aborted request leaves the queue. */
-  private schedule<T>(
-    host: string,
-    crawlDelayMs: number,
-    task: (markRequest: () => void) => Promise<T>,
-    signal?: AbortSignal
-  ): Promise<T> {
+  /** The wait a `Retry-After` header asks for, in seconds or as an HTTP date; null when it is absent or unreadable. */
+  private retryAfterMs(header: string | undefined): number | null {
+    const value = header?.trim();
+    if (!value) return null;
+
+    const seconds = Number(value);
+    if (Number.isFinite(seconds)) return seconds >= 0 ? seconds * 1000 : null;
+
+    const date = Date.parse(value);
+
+    return Number.isNaN(date) ? null : Math.max(0, date - this.settings.now());
+  }
+
+  private assertHostOpen(host: string, url: string): void {
+    if (this.blockedHosts.get(host)) throw new FetchError('blocked', url);
+
+    const pause = this.currentPause(host);
+    if (pause) throw new FetchError('rate-limited', url, `paused ${Math.ceil(pause.remainingMs / 1000)}s`, pause);
+  }
+
+  /**
+   * Waits until the host's gap has passed since its last request started, then records this request as its latest.
+   * Throws `blocked` or `rate-limited` when the host was closed while this request waited.
+   */
+  private async startAttempt(host: string, url: string, crawlDelayMs: number, signal?: AbortSignal): Promise<void> {
+    const gapMs = Math.max(
+      this.settings.minGapMs,
+      Math.min(crawlDelayMs, this.settings.maxCrawlDelayMs),
+      this.slowedGapMs.get(host) ?? 0
+    );
+    const lastAt = this.lastRequestAt.get(host);
+    const waitMs = lastAt === undefined ? 0 : gapMs - (this.settings.now() - lastAt);
+    if (waitMs > 0) await untilAborted(this.settings.sleep(waitMs), signal);
+
+    this.assertHostOpen(host, url);
+    this.lastRequestAt.set(host, this.settings.now());
+  }
+
+  /** Runs `task` when the host's earlier requests are done; an aborted request leaves the queue. */
+  private schedule<T>(host: string, task: () => Promise<T>, signal?: AbortSignal): Promise<T> {
     const previous = this.hostQueues.get(host) ?? Promise.resolve();
 
-    const run = previous.then(async () => {
+    const run = previous.then(() => {
       signal?.throwIfAborted();
-      const gapMs = Math.max(
-        this.settings.minGapMs,
-        Math.min(crawlDelayMs, this.settings.maxCrawlDelayMs),
-        this.slowedGapMs.get(host) ?? 0
-      );
-      const lastAt = this.lastRequestAt.get(host);
-      const waitMs = lastAt === undefined ? 0 : gapMs - (this.settings.now() - lastAt);
-      if (waitMs > 0) await untilAborted(this.settings.sleep(waitMs), signal);
 
-      return task(() => this.lastRequestAt.set(host, this.settings.now()));
+      return task();
     });
 
     const tail = run.then(

@@ -8,8 +8,11 @@ const PRIVATE_IPV4_RANGES: ReadonlyArray<readonly [number, number]> = [
   [0xa9fe0000, 16],
   [0xac100000, 12],
   [0xc0000000, 24],
+  [0xc0000200, 24],
   [0xc0a80000, 16],
   [0xc6120000, 15],
+  [0xc6336400, 24],
+  [0xcb007100, 24],
   [0xe0000000, 4],
   [0xf0000000, 4]
 ];
@@ -66,6 +69,7 @@ function isPrivateIpv6(address: string): boolean {
   if (leadingZeros && groups[5] === 0) return true;
   if (first === 0x64 && second === 0xff9b) return isPrivateIpv4(embeddedIpv4(groups[6], groups[7]));
   if (first === 0x2002) return isPrivateIpv4(embeddedIpv4(groups[1], groups[2]));
+  if (first === 0x2001 && second === 0x0db8) return true;
   if ((first & 0xfe00) === 0xfc00) return true;
   if ((first & 0xffc0) === 0xfe80 || (first & 0xffc0) === 0xfec0) return true;
   if ((first & 0xff00) === 0xff00) return true;
@@ -74,9 +78,9 @@ function isPrivateIpv6(address: string): boolean {
 }
 
 /**
- * True for loopback, private, link-local, site-local, unique-local, multicast and reserved addresses, including IPv6
- * forms that embed an IPv4 address (mapped, compatible, NAT64 and 6to4). Anything that is not an IP address counts as
- * private, so a failed parse never opens a hole. A bracketed IPv6 address, as a browser reports a server's address, is read without its brackets.
+ * True for loopback, private, link-local, site-local, unique-local, multicast, documentation and reserved addresses,
+ * including IPv6 forms that embed an IPv4 address (mapped, compatible, NAT64 and 6to4). Anything that is not an IP
+ * address counts as private, so a failed parse never opens a hole. A bracketed IPv6 address, as a browser reports a server's address, is read without its brackets.
  */
 export function isPrivateAddress(address: string): boolean {
   const bare = address.replace(/^\[|\]$/g, '');

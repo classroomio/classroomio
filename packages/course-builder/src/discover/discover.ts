@@ -173,9 +173,9 @@ async function landOn(fetcher: Fetcher, url: string): Promise<Landing> {
   const chain: string[] = [];
   let response = await fetcher.get(url);
 
-  for (let hop = 0; hop < MAX_CLIENT_REDIRECTS; hop += 1) {
+  for (let hop = 0; ; hop += 1) {
     chain.push(...response.redirects);
-    const target = response.status < 400 ? clientRedirectTarget(response) : null;
+    const target = hop < MAX_CLIENT_REDIRECTS && response.status < 400 ? clientRedirectTarget(response) : null;
     if (!target || target === response.url) break;
 
     chain.push(response.url);
@@ -306,7 +306,9 @@ async function findLlmsTxt(fetcher: Fetcher, rootUrl: string): Promise<LlmsTxt |
     try {
       const response = await fetcher.get(location, { accept: 'text/plain,text/markdown' });
       const contentType = response.headers['content-type'] ?? '';
-      const links = [...response.body.matchAll(MARKDOWN_LINK)].map((match) => ({ text: match[1], url: match[2] }));
+      const links = [...response.body.matchAll(MARKDOWN_LINK)]
+        .map((match) => ({ text: match[1], url: match[2] }))
+        .filter((link) => URL.canParse(link.url));
       if (response.status === 200 && !contentType.includes('html') && links.length) return { url: response.url, links };
     } catch {
       continue;
@@ -427,19 +429,30 @@ export async function discoverSources(inputUrl: string, options: DiscoverOptions
     withinTime(findLlmsTxt(fetcher, map.siteUrl), remainingMs(), null),
     withinTime(firstSitemap(fetcher, homeUrl.origin, siteRobots.sitemaps), remainingMs(), [] as string[])
   ]);
-  map.sources.push({
-    kind: 'product-site',
-    url: isScopedInput ? home.response.url : map.siteUrl,
-    title: map.siteTitle,
-    foundVia: 'input',
-    foundAt: inputUrl,
-    redirectChain: home.chain,
-    ownership: 'own',
-    evidence: 'input',
-    access: accessOf(home.response),
-    llmsTxtUrl: llmsTxt?.url ?? null,
-    sitemapUrls: siteSitemaps
-  });
+  const homeAccess = accessOf(home.response);
+  if (homeAccess === 'open' && home.response.status >= 400) {
+    const notFound = home.response.status === 404 || home.response.status === 410;
+    map.skipped.push({
+      url: home.response.url,
+      foundVia: 'input',
+      reason: notFound ? 'not-found' : 'unreachable',
+      detail: `${home.response.status}`
+    });
+  } else {
+    map.sources.push({
+      kind: 'product-site',
+      url: isScopedInput ? home.response.url : map.siteUrl,
+      title: map.siteTitle,
+      foundVia: 'input',
+      foundAt: inputUrl,
+      redirectChain: home.chain,
+      ownership: 'own',
+      evidence: 'input',
+      access: homeAccess,
+      llmsTxtUrl: llmsTxt?.url ?? null,
+      sitemapUrls: siteSitemaps
+    });
+  }
 
   const siteHost = homeUrl.host;
   const siteLinks = [...homepage.links, ...(llmsTxt?.links ?? [])];
@@ -495,12 +508,16 @@ export async function discoverSources(inputUrl: string, options: DiscoverOptions
     landings
   };
 
-  const resolveWithin = (candidate: Candidate) =>
-    withinTime(
+  const resolveWithin = async (candidate: Candidate) => {
+    const result = await withinTime(
       resolveCandidate(candidate, context),
       candidate.foundVia === 'subdomain-probe' ? Math.min(probeTimeoutMs, remainingMs()) : remainingMs(),
       timedOut(candidate)
     );
+    if ('reason' in result) return result;
+
+    return withinTime(withMetadata(result, fetcher), remainingMs(), result);
+  };
   const resolved = await Promise.all([...candidates.values()].map(resolveWithin));
   const linkedFromSources = new Map<string, Candidate>();
   for (const result of resolved) {
@@ -532,8 +549,11 @@ export async function discoverSources(inputUrl: string, options: DiscoverOptions
   }
   const allowedResolved = await Promise.all([...allowedCandidates.values()].map(resolveWithin));
 
+  const probeOnlyLast = (result: DiscoveredSource | SkippedCandidate) =>
+    'reason' in result || result.evidence !== 'probe-only' ? 0 : 1;
   const seenRoots = new Map<string, DiscoveredSource>();
-  for (const result of [...resolved, ...secondHop, ...allowedResolved]) {
+  const results = [...resolved, ...secondHop, ...allowedResolved].sort((a, b) => probeOnlyLast(a) - probeOnlyLast(b));
+  for (const result of results) {
     if ('reason' in result) {
       map.skipped.push(result);
       continue;
@@ -724,7 +744,12 @@ async function resolveCandidate(
     kindFromHost(new URL(candidate.url).hostname);
   if (kind === 'community') return skip('community', response.url);
 
-  const robots = await context.fetcher.robots(finalUrl.origin);
+  let robots: RobotsRules;
+  try {
+    robots = await context.fetcher.robots(finalUrl.origin);
+  } catch (error) {
+    return skip(skipReasonFor(error), error instanceof FetchError ? error.message : String(error));
+  }
   if (robots.contentSignals['ai-input'] === 'no') return skip('ai-input-disallowed', response.url);
 
   const url = sourceRoot(
@@ -736,11 +761,6 @@ async function resolveCandidate(
   const onProductSite = finalUrl.host === context.siteHost && candidate.foundVia === 'site-link';
   if (onProductSite && childPageCount(response, url) < MIN_SECTION_PAGES) return skip('hub-page', response.url);
 
-  const [sitemapUrls, llmsTxt] = await Promise.all([
-    firstSitemap(context.fetcher, finalUrl.origin, robots.sitemaps),
-    findLlmsTxt(context.fetcher, url)
-  ]);
-
   return {
     kind: kind ?? 'help-center',
     url,
@@ -751,7 +771,21 @@ async function resolveCandidate(
     ownership,
     evidence: evidenceFor(candidate, landing, access, context.brandDomain),
     access,
-    llmsTxtUrl: llmsTxt?.url ?? null,
-    sitemapUrls
+    llmsTxtUrl: null,
+    sitemapUrls: []
   };
+}
+
+/** The source with its llms.txt and sitemaps filled in; a lookup that fails leaves its field empty. */
+async function withMetadata(source: DiscoveredSource, fetcher: DiscoveryFetcher): Promise<DiscoveredSource> {
+  const origin = new URL(source.url).origin;
+  const [sitemapUrls, llmsTxt] = await Promise.all([
+    fetcher.robots(origin).then(
+      (robots) => firstSitemap(fetcher, origin, robots.sitemaps),
+      () => [] as string[]
+    ),
+    findLlmsTxt(fetcher, source.url)
+  ]);
+
+  return { ...source, llmsTxtUrl: llmsTxt?.url ?? null, sitemapUrls };
 }

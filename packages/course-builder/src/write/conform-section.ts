@@ -1,10 +1,12 @@
 import type { BriefLesson, SectionBrief } from '../plan/briefs';
 import type { LessonSpec } from '../plan/lesson-spec';
 import {
+  codeConformance,
   lessonConformance,
   needsRewrite,
   REWRITE_CHECKS,
   rewriteFailureCount,
+  statedFailures,
   type LessonConformance
 } from '../verify/conformance';
 import type { StructuredCaller } from '../verify/types';
@@ -34,7 +36,7 @@ interface CheckedLesson {
 
 /**
  * Settles the `fact-cited` failures of items the lesson states: the block that states such an item gets the plan's
- * blocks for it as citations, and the failure is taken away.
+ * blocks for it as citations, and the code checks are run again on the lesson with them.
  */
 function withPlannedCitations(checked: CheckedLesson, briefLesson: BriefLesson, fetchedAt: string): CheckedLesson {
   const { lesson, conformance } = checked;
@@ -60,15 +62,11 @@ function withPlannedCitations(checked: CheckedLesson, briefLesson: BriefLesson, 
 
   if (!settled.size) return checked;
 
-  return {
-    lesson: { ...lesson, blocks },
-    conformance: {
-      ...conformance,
-      failures: conformance.failures.filter(
-        (failure) => failure.check !== 'fact-cited' || !settled.has(failure.subject ?? '')
-      )
-    }
-  };
+  const cited = { ...lesson, blocks };
+  const spec = briefLesson.spec!;
+  const failures = [...codeConformance(cited, spec), ...statedFailures(spec.teaches, conformance.stated)];
+
+  return { lesson: cited, conformance: { ...conformance, failures } };
 }
 
 async function checkedLessons(

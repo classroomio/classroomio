@@ -68,7 +68,9 @@ function sameSource(left, right) {
   const a = parts(left);
   const b = parts(right);
 
-  return a.host === b.host && (a.path.startsWith(b.path) || b.path.startsWith(a.path));
+  const within = (path, prefix) => path === prefix || path.startsWith(`${prefix}/`);
+
+  return a.host === b.host && (within(a.path, b.path) || within(b.path, a.path));
 }
 
 const urlsOf = (source) => [source.url, ...(source.redirectChain ?? []), source.landingUrl].filter(Boolean);
@@ -88,19 +90,21 @@ async function scoreSite(domain) {
       .map((url) => getDomain(url))
   );
   const reviewedNot = truth.notSources.filter((entry) => entry.url);
+  const isProductHome = (source) => source.kind === 'product-site' && parts(source.url).host === homeHost;
   const accepted = map.sources.map((source) => ({
     url: source.url,
     kind: source.kind,
     evidence: source.evidence,
     access: source.access,
     truth: truth.sources.find((entry) => matches(source, entry))?.url ?? null,
-    product: source.kind === 'product-site' && parts(source.url).host === homeHost,
+    product: isProductHome(source),
     belongs:
       truth.sources.some((entry) => matches(source, entry)) ||
       reviewedNot.some((entry) => matches(source, entry)) ||
       urlsOf(source).some((url) => ownDomains.has(getDomain(url)))
   }));
-  const found = truth.sources.filter((entry) => map.sources.some((source) => matches(source, entry)));
+  const documentationSources = map.sources.filter((source) => !isProductHome(source));
+  const found = truth.sources.filter((entry) => documentationSources.some((source) => matches(source, entry)));
   const readable = truth.sources.filter((entry) => entry.access !== 'challenge');
   const missed = truth.sources
     .filter((entry) => !found.includes(entry))

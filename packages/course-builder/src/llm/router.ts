@@ -147,8 +147,12 @@ export class RoutedClient implements LlmClient {
       }
 
       await new Promise<void>((resolve) => {
-        this.settleWaiters.push(resolve);
-        request.signal?.addEventListener('abort', () => resolve(), { once: true });
+        const wake = () => {
+          request.signal?.removeEventListener('abort', wake);
+          resolve();
+        };
+        this.settleWaiters.push(wake);
+        request.signal?.addEventListener('abort', wake, { once: true });
       });
     }
   }

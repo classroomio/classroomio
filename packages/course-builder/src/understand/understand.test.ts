@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import type * as z from 'zod/v4';
-
 import type { CorpusBlock, CorpusPage } from '../corpus/types';
 import { ModelRefusalError, ModelTruncatedError, type LlmRequest } from '../llm/types';
 import type { StructuredCaller } from '../verify/types';
@@ -15,6 +14,7 @@ import {
   type CardDraft,
   type PageCard
 } from './page-card';
+import { ConcurrencyLimiter } from './card-limiter';
 
 function block(id: string, kind: CorpusBlock['kind'], text: string, extra: Partial<CorpusBlock> = {}): CorpusBlock {
   return { id, kind, text, headingPath: [], ...extra };
@@ -313,5 +313,169 @@ describe('glossary', () => {
 
     expect(caller.calls).toHaveLength(0);
     expect(result.glossary).toBe(GLOSSARY);
+  });
+});
+
+describe('ConcurrencyLimiter', () => {
+  it('refuses a limit that could never start a task', () => {
+    expect(() => new ConcurrencyLimiter(0)).toThrow(RangeError);
+    expect(() => new ConcurrencyLimiter(1.5)).toThrow(RangeError);
+    expect(new ConcurrencyLimiter(2).limit).toBe(2);
+  });
+
+  it('rejects a waiting task with the abort reason and drops it from the queue', async () => {
+    const limiter = new ConcurrencyLimiter(1);
+    let releaseFirst = () => {};
+    const first = limiter.run(() => new Promise<string>((resolve) => (releaseFirst = () => resolve('first'))));
+    const controller = new AbortController();
+    let abortedRan = false;
+    const aborted = limiter.run(async () => {
+      abortedRan = true;
+    }, controller.signal);
+    const reason = new Error('stopped');
+
+    controller.abort(reason);
+
+    await expect(aborted).rejects.toBe(reason);
+    const third = limiter.run(async () => 'third');
+    releaseFirst();
+    await expect(first).resolves.toBe('first');
+    await expect(third).resolves.toBe('third');
+    expect(abortedRan).toBe(false);
+  });
+
+  it('rejects at once when the signal is already aborted', async () => {
+    const limiter = new ConcurrencyLimiter(1);
+    const reason = new Error('already stopped');
+    let ran = false;
+
+    await expect(
+      limiter.run(async () => {
+        ran = true;
+      }, AbortSignal.abort(reason))
+    ).rejects.toBe(reason);
+    expect(ran).toBe(false);
+    await expect(limiter.run(async () => 'free')).resolves.toBe('free');
+  });
+});
+
+function glossaryFakeCaller(answer: () => unknown): StructuredCaller & { calls: LlmRequest[] } {
+  const calls: LlmRequest[] = [];
+
+  return {
+    calls,
+    async structured<Schema extends z.ZodType>(request: LlmRequest & { schema: Schema }) {
+      calls.push(request);
+
+      return request.schema.parse(answer()) as z.infer<Schema>;
+    }
+  };
+}
+
+const GLOSSARY_PRODUCT = [{ pageId: 'home', title: 'Acme', text: 'Track every equipment item in one place.' }];
+
+describe('addAliases', () => {
+  it('confirms a product name only where the page has it as a whole name, in the page spelling', async () => {
+    const glossary: GlossaryEntry[] = [
+      { name: 'Asset', kind: 'object', pageIds: ['assets'], aliases: [] },
+      { name: 'Meter', kind: 'object', pageIds: ['meters'], aliases: [] }
+    ];
+    const caller = glossaryFakeCaller(() => ({
+      aliases: [
+        { productName: 'Equipment', productPageId: 'home', docName: 'Asset', docPageId: 'assets' },
+        { productName: 'Equip', productPageId: 'home', docName: 'Meter', docPageId: 'meters' }
+      ]
+    }));
+
+    const result = await addAliases(caller, glossary, GLOSSARY_PRODUCT);
+
+    expect(result.glossary.find((entry) => entry.name === 'Asset')?.aliases).toEqual([
+      { name: 'equipment', productPageId: 'home', docPageId: 'assets' }
+    ]);
+    expect(result.glossary.find((entry) => entry.name === 'Meter')?.aliases).toEqual([]);
+    expect(result.rejected).toBe(1);
+  });
+
+  it('lists only documentation pages for an entry in the prompt', async () => {
+    const glossary: GlossaryEntry[] = [
+      { name: 'Asset', kind: 'object', pageIds: ['p1', 'p2', 'p3', 'docs-assets'], aliases: [] }
+    ];
+    const caller = glossaryFakeCaller(() => ({ aliases: [] }));
+
+    await addAliases(caller, glossary, GLOSSARY_PRODUCT, { documentationPageIds: new Set(['docs-assets']) });
+
+    expect(promptOf(caller.calls[0])).toContain('- Asset (object) pages: docs-assets');
+  });
+});
+
+function cardBlock(id: string, kind: CorpusBlock['kind'], text: string): CorpusBlock {
+  return { id, kind, text, headingPath: [] };
+}
+
+const DRAFT: CardDraft = {
+  type: 'how-to',
+  audience: [],
+  level: 'beginner',
+  summary: 'A page.',
+  keyFacts: [],
+  procedures: [],
+  names: [],
+  prerequisites: [],
+  freshness: { looksObsolete: false, clues: [] }
+};
+
+function cardFakeCaller(answer: (request: LlmRequest) => Promise<unknown>): StructuredCaller {
+  return {
+    async structured<Schema extends z.ZodType>(request: LlmRequest & { schema: Schema }) {
+      return request.schema.parse(await answer(request)) as z.infer<Schema>;
+    }
+  };
+}
+
+const cardParagraph = 'x'.repeat(30_000);
+const twoPartPage = (pageId: string) =>
+  corpusPage(pageId, [
+    cardBlock(`${pageId}-0`, 'heading', 'Start'),
+    cardBlock(`${pageId}-1`, 'paragraph', cardParagraph),
+    cardBlock(`${pageId}-2`, 'heading', 'More'),
+    cardBlock(`${pageId}-3`, 'paragraph', cardParagraph)
+  ]);
+
+describe('card request limits', () => {
+  it('holds a shared slot for each request, so a page in two parts never exceeds the limit', async () => {
+    let inFlight = 0;
+    let mostInFlight = 0;
+    const caller = cardFakeCaller(async () => {
+      inFlight += 1;
+      mostInFlight = Math.max(mostInFlight, inFlight);
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      inFlight -= 1;
+
+      return DRAFT;
+    });
+
+    const run = await pageCards(caller, [twoPartPage('a'), twoPartPage('b')], {
+      concurrency: 2,
+      limiter: new ConcurrencyLimiter(1)
+    });
+
+    expect(run.cards.size).toBe(2);
+    expect(mostInFlight).toBe(1);
+  });
+
+  it('retries only the part that failed', async () => {
+    const attempts = new Map<string, number>();
+    const caller = cardFakeCaller(async (request) => {
+      const part = promptOf(request).match(/part="(\d) of 2"/)![1];
+      attempts.set(part, (attempts.get(part) ?? 0) + 1);
+      if (part === '2' && attempts.get(part) === 1) throw new Error('schema mismatch');
+
+      return DRAFT;
+    });
+
+    const card = await pageCard(caller, twoPartPage('a'));
+
+    expect(card.parts).toBe(2);
+    expect(Object.fromEntries(attempts)).toEqual({ '1': 1, '2': 2 });
   });
 });

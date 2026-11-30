@@ -2,15 +2,9 @@ import * as cheerio from 'cheerio';
 
 import { EXCLUDED_PATH_SEGMENTS, pathSegmentGlobs } from '../corpus/exclude';
 
-/** Path segments of pages read once each, early, as reference: what the product costs, who makes it, how to reach them. */
-const REFERENCE_SEGMENTS: readonly string[] = ['about', 'contact', 'contact-us', 'pricing'];
-
-/**
- * URL path segments a product-site read never spends its budget on: the segments the corpus never teaches, except
- * `blog` (an article is judged by its markup, not by where it sits) and the reference pages, plus forms and listings.
- */
-const PRODUCT_SITE_SKIPPED_SEGMENTS: readonly string[] = [
-  ...EXCLUDED_PATH_SEGMENTS.filter((segment) => segment !== 'blog' && !REFERENCE_SEGMENTS.includes(segment)),
+const READ_ONCE_REFERENCE_SEGMENTS: readonly string[] = ['about', 'contact', 'contact-us', 'pricing'];
+const JUDGED_BY_MARKUP_SEGMENTS: readonly string[] = ['blog'];
+const FORM_AND_LISTING_SEGMENTS: readonly string[] = [
   'press',
   'login',
   'signin',
@@ -26,6 +20,12 @@ const PRODUCT_SITE_SKIPPED_SEGMENTS: readonly string[] = [
   'wp-json',
   'wp-admin',
   'cdn-cgi'
+];
+const PRODUCT_SITE_SKIPPED_SEGMENTS: readonly string[] = [
+  ...EXCLUDED_PATH_SEGMENTS.filter(
+    (segment) => !JUDGED_BY_MARKUP_SEGMENTS.includes(segment) && !READ_ONCE_REFERENCE_SEGMENTS.includes(segment)
+  ),
+  ...FORM_AND_LISTING_SEGMENTS
 ];
 
 /**
@@ -47,7 +47,7 @@ export function productSiteExclusions(siblingRoots: readonly string[], siteUrl: 
       const path = parsed.pathname.replace(/\/$/, '');
       if (parsed.host !== site.host || !path) continue;
 
-      patterns.push(`${parsed.origin}${path}`, `${parsed.origin}${path}/*`);
+      patterns.push(`${parsed.origin}${path}`, `${parsed.origin}${path}?*`, `${parsed.origin}${path}/*`);
     } catch {
       continue;
     }
@@ -60,10 +60,11 @@ const PRODUCT_SECTION =
   /\b(features?|products?|platform|solutions?|use cases?|usecases?|industr(?:y|ies)|how it works|capabilit(?:y|ies)|modules?|services?|fonctionnalit\w*|funktion\w*|leistung\w*|produkt\w*|soluzion\w*|prodott\w*|productos?|soluci\w*|plateforme|plattform\w*)\b/;
 const EXPLAINER_SECTION =
   /\b(faqs?|questions?|guides?|resources?|learn|webinars?|ebooks?|e book|white ?papers?|case stud(?:y|ies)|customer stor(?:y|ies)|stories|tutorials?|how to|academy|ressources?|hilfe|ayuda|aiuto|guid\w*|domande|fragen)\b/;
-const PRICING_PAGE = /\b(pricing|prices?|plans?|tarifs?|preise|precios?|prezzi)\b/;
+const PRICING_WORD = '(?:pricing|prices?|plans?|tarifs?|preise|precios?|prezzi)';
+const PRICING_PAGE = new RegExp(`^(?:our )?${PRICING_WORD}(?: (?:and |& )?${PRICING_WORD})?$`);
 const ABOUT_PAGE =
-  /\b(about|about us|company|team|our story|qui sommes nous|uber uns|ueber uns|über uns|nosotros|chi siamo)\b/;
-const CONTACT_PAGE = /\b(contact|contact us|contactez nous|kontakt|contacto|contatti)\b/;
+  /^(?:about|about us|company|our company|team|our team|our story|qui sommes nous|uber uns|ueber uns|über uns|nosotros|chi siamo)$/;
+const CONTACT_PAGE = /^(?:contact|contact us|contactez nous|kontakt|contacto|contatti)$/;
 const ARTICLE_SECTION = /\b(blog|news|insights?|articles?|posts?|magazine|actualit\w*|noticias|notizie|updates?)\b/;
 
 function wordsOf(url: string, linkText: string): string {
@@ -95,10 +96,16 @@ export function singlePageKind(url: string, linkText = ''): SinglePageKind | nul
   }
 
   const shortLinkText = linkText.trim().split(/\s+/).length <= 3 ? linkText : '';
-  const words = `${lastSegment} ${shortLinkText}`
+
+  return singlePageKindOfName(lastSegment.replace(/\.\w+$/, '')) ?? singlePageKindOfName(shortLinkText);
+}
+
+function singlePageKindOfName(name: string): SinglePageKind | null {
+  const words = name
     .toLowerCase()
     .replace(/[-_/]+/g, ' ')
-    .replace(/\s+/g, ' ');
+    .replace(/\s+/g, ' ')
+    .trim();
   if (PRICING_PAGE.test(words)) return 'pricing';
   if (ABOUT_PAGE.test(words)) return 'about';
   if (CONTACT_PAGE.test(words)) return 'contact';
