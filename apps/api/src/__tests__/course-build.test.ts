@@ -710,16 +710,16 @@ describe('a queued stage', () => {
     }
   });
 
-  it('stops marking the build alive once its stage has hung for two hours', async () => {
+  it('stops marking the build alive once its stage has hung for 45 minutes', async () => {
     vi.useFakeTimers();
     try {
       void withCourseBuildStage({ jobId: 'job-1' }, () => new Promise<void>(() => undefined));
       await vi.advanceTimersByTimeAsync(0);
       vi.mocked(touchCourseBuildJob).mockClear();
 
-      await vi.advanceTimersByTimeAsync(3 * 60 * 60_000);
+      await vi.advanceTimersByTimeAsync(2 * 60 * 60_000);
 
-      expect(touchCourseBuildJob).toHaveBeenCalledTimes(119);
+      expect(touchCourseBuildJob).toHaveBeenCalledTimes(44);
     } finally {
       vi.useRealTimers();
     }

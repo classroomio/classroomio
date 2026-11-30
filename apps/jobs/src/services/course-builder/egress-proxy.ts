@@ -27,11 +27,20 @@ export interface EgressProxyOptions {
   resolve?: (hostname: string) => Promise<Array<{ address: string; family: number }>>;
 }
 
+export interface EgressRefusal {
+  hostname: string;
+  port: number;
+  /** The address that failed the check, or the hostname when it did not resolve. */
+  address: string;
+}
+
 export interface EgressProxy {
   /** The proxy's URL, for Chromium's `proxy.server`. */
   server: string;
   /** Where the proxy listens: the server address the browser reports for every response it relayed. */
   address: { ipAddress: string; port: number };
+  /** Calls `listener` with each destination the proxy refuses, before the browser learns of it; returns a function that stops the calls. */
+  onRefused(listener: (refusal: EgressRefusal) => void): () => void;
   close(): Promise<void>;
 }
 
@@ -50,11 +59,7 @@ async function pinnedLookup(
     addresses.length === 0
       ? hostname
       : addresses.find((entry) => !options.allowAddress(entry.address, hostname))?.address;
-  if (refused) {
-    log.warn('course builder egress proxy: refused a destination', { hostname, address: refused });
-
-    return { lookup: null, refused };
-  }
+  if (refused) return { lookup: null, refused };
 
   const lookup: LookupFunction = (_name, lookupOptions, callback) => {
     if (lookupOptions.all) return callback(null, addresses);
@@ -74,6 +79,11 @@ async function pinnedLookup(
  */
 export async function startEgressProxy(options: EgressProxyOptions): Promise<EgressProxy> {
   const sockets = new Set<net.Socket>();
+  const refusalListeners = new Set<(refusal: EgressRefusal) => void>();
+  const announceRefusal = (refusal: EgressRefusal) => {
+    log.warn('course builder egress proxy: refused a destination', { ...refusal });
+    for (const listener of refusalListeners) listener(refusal);
+  };
 
   const server = http.createServer(async (request, response) => {
     const target = URL.parse(request.url ?? '');
@@ -83,8 +93,10 @@ export async function startEgressProxy(options: EgressProxyOptions): Promise<Egr
     }
 
     const hostname = target.hostname.replace(/^\[|\]$/g, '');
+    const port = Number(target.port) || 80;
     const pinned = await pinnedLookup(hostname, options);
     if (!pinned.lookup) {
+      announceRefusal({ hostname, port, address: pinned.refused });
       response.writeHead(403, { [EGRESS_REFUSED_HEADER]: pinned.refused }).end();
       return;
     }
@@ -95,7 +107,7 @@ export async function startEgressProxy(options: EgressProxyOptions): Promise<Egr
     const upstream = http.request(
       {
         host: hostname,
-        port: Number(target.port) || 80,
+        port,
         method: request.method,
         path: `${target.pathname}${target.search}`,
         headers,
@@ -128,8 +140,10 @@ export async function startEgressProxy(options: EgressProxyOptions): Promise<Egr
     }
 
     const hostname = target.hostname.replace(/^\[|\]$/g, '');
+    const port = Number(target.port) || 80;
     const pinned = await pinnedLookup(hostname, options);
     if (!pinned.lookup) {
+      announceRefusal({ hostname, port, address: pinned.refused });
       socket.end(`HTTP/1.1 403 Forbidden\r\n${EGRESS_REFUSED_HEADER}: ${pinned.refused}\r\n\r\n`);
       return;
     }
@@ -137,7 +151,7 @@ export async function startEgressProxy(options: EgressProxyOptions): Promise<Egr
     let established = false;
     const upstream = net.connect({
       host: hostname,
-      port: Number(target.port) || 80,
+      port,
       lookup: pinned.lookup
     });
     upstream.setTimeout(IDLE_TIMEOUT_MS, () => upstream.destroy());
@@ -172,6 +186,11 @@ export async function startEgressProxy(options: EgressProxyOptions): Promise<Egr
   return {
     server: `http://127.0.0.1:${port}`,
     address: { ipAddress: '127.0.0.1', port },
+    onRefused: (listener) => {
+      refusalListeners.add(listener);
+
+      return () => refusalListeners.delete(listener);
+    },
     close: () =>
       new Promise<void>((resolve) => {
         server.close(() => resolve());

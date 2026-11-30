@@ -59,6 +59,31 @@ function pageFor(path: string, port: number): { type: string; body: string } | n
       </script></body></html>`
     };
   }
+  if (path === '/probe-private-script') {
+    return {
+      type: 'text/html',
+      body: `<html><body><main><h1>Probe</h1></main><script src="http://127.0.0.1:${port}/app.js"></script></body></html>`
+    };
+  }
+  if (path === '/probe-rebound-scripts') {
+    return {
+      type: 'text/html',
+      body: `<html><body><main><h1>Rebound scripts</h1></main><script src="https://127.0.0.1:${listenerPort}/tunnelled.js"></script><script src="http://127.0.0.1:${listenerPort}/plain.js"></script></body></html>`
+    };
+  }
+  if (path === '/late') {
+    return {
+      type: 'text/html',
+      body: `<html><body><div id="app">Loading</div><script>fetch('/slow').then((r) => r.text()).then((word) => { document.querySelector('#app').innerHTML = '<main><h1>Late ' + word + '</h1></main>'; });</script></body></html>`
+    };
+  }
+  if (path === '/polling') {
+    return {
+      type: 'text/html',
+      body: `<html><body><main><h1>Polling</h1><p>${FILLER}</p></main><script>fetch('/hang');</script></body></html>`
+    };
+  }
+  if (path === '/redirect-private-https') return { type: 'redirect', body: `https://127.0.0.1:${listenerPort}/` };
   if (path === '/redirect-private') return { type: 'redirect', body: `http://127.0.0.1:${port}/secret` };
   if (path === '/secret') return { type: 'application/json', body: '{"secret":true}' };
   if (path === '/logo.png') return { type: 'image/png', body: '' };
@@ -68,6 +93,11 @@ function pageFor(path: string, port: number): { type: string; body: string } | n
 
 const LOCALHOST_ONLY: RendererPolicy = {
   allowHost: async (hostname) => hostname === 'localhost',
+  allowAddress: (_address, hostname) => hostname === 'localhost'
+};
+
+const REBINDS_EXCEPT_LOCALHOST: RendererPolicy = {
+  allowHost: async () => true,
   allowAddress: (_address, hostname) => hostname === 'localhost'
 };
 
@@ -161,6 +191,7 @@ beforeAll(async () => {
     const path = new URL(request.url ?? '/', 'http://localhost').pathname;
     received.push(path);
     const port = (server.address() as AddressInfo).port;
+    if (path === '/hang') return;
     if (path === '/slow') {
       setTimeout(() => response.end('done'), 1_500);
       return;
@@ -190,6 +221,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
+  server.closeAllConnections();
   await new Promise<void>((resolve) => server.close(() => resolve()));
   await new Promise<void>((resolve) => listener.close(() => resolve()));
   datagrams.close();
@@ -357,6 +389,64 @@ describe('createRenderer', () => {
     expect(received).toEqual(['/redirect-private']);
   }, 30_000);
 
+  it('fails a render whose main document is refused over HTTPS, on the first hop or a redirect', async () => {
+    const rebound = createRenderer({ userAgent: 'CourseBuilderTest/1.0', policy: REBINDS_EXCEPT_LOCALHOST });
+    listenerHits.length = 0;
+
+    try {
+      await expect(rebound.render(`https://127.0.0.1:${listenerPort}/`, { timeoutMs: 20_000 })).rejects.toBeInstanceOf(
+        RenderBlockedError
+      );
+      await expect(rebound.render(`${origin}/redirect-private-https`, { timeoutMs: 20_000 })).rejects.toMatchObject({
+        name: 'RenderBlockedError',
+        url: `https://127.0.0.1:${listenerPort}/`,
+        address: '127.0.0.1'
+      });
+      expect(listenerHits).toEqual([]);
+    } finally {
+      await rebound.close();
+    }
+  }, 30_000);
+
+  it('drops subresources the proxy refuses, over HTTPS and plain HTTP, and keeps the render', async () => {
+    const rebound = createRenderer({ userAgent: 'CourseBuilderTest/1.0', policy: REBINDS_EXCEPT_LOCALHOST });
+    listenerHits.length = 0;
+
+    try {
+      const rendered = await rebound.render(`${origin}/probe-rebound-scripts`, { timeoutMs: 20_000 });
+
+      expect(rendered.status).toBe(200);
+      expect(rendered.html).toContain('<h1>Rebound scripts</h1>');
+      expect(listenerHits).toEqual([]);
+    } finally {
+      await rebound.close();
+    }
+  }, 30_000);
+
+  it('finishes a static page without waiting out the settle ceiling', async () => {
+    const startedAt = Date.now();
+
+    const rendered = await renderer.render(`${origin}/probe-private`, { timeoutMs: 20_000 });
+
+    expect(rendered.html).toContain('<h1>Probe</h1>');
+    expect(Date.now() - startedAt).toBeLessThan(3_000);
+  }, 30_000);
+
+  it('waits for content a page loads after a slow request', async () => {
+    const rendered = await renderer.render(`${origin}/late`, { timeoutMs: 20_000 });
+
+    expect(rendered.html).toContain('<h1>Late done</h1>');
+  }, 30_000);
+
+  it('finishes a page whose text has settled while a request stays open', async () => {
+    const startedAt = Date.now();
+
+    const rendered = await renderer.render(`${origin}/polling`, { timeoutMs: 20_000 });
+
+    expect(rendered.html).toContain('<h1>Polling</h1>');
+    expect(Date.now() - startedAt).toBeLessThan(6_000);
+  }, 30_000);
+
   it('keeps WebRTC from reaching private addresses outside the proxy', async () => {
     listenerHits.length = 0;
 
@@ -468,6 +558,47 @@ describe('createRenderer', () => {
       expect(received).toEqual([]);
     } finally {
       await strict.close();
+    }
+  }, 30_000);
+});
+
+describe('a private subresource that really connected', () => {
+  it('fails the render on a browser reached over CDP, which has no egress proxy', async () => {
+    const reserved = createTcpServer();
+    await new Promise<void>((resolve) => reserved.listen(0, '127.0.0.1', resolve));
+    const debuggingPort = (reserved.address() as AddressInfo).port;
+    await new Promise<void>((resolve) => reserved.close(() => resolve()));
+    const hosted = await chromium.launch({ headless: true, args: [`--remote-debugging-port=${debuggingPort}`] });
+    const overCdp = createRenderer({
+      userAgent: 'CourseBuilderTest/1.0',
+      cdpEndpoint: `http://127.0.0.1:${debuggingPort}`,
+      policy: REBINDS_EXCEPT_LOCALHOST
+    });
+    received.length = 0;
+
+    try {
+      await expect(overCdp.render(`${origin}/probe-private-script`, { timeoutMs: 20_000 })).rejects.toMatchObject({
+        name: 'RenderBlockedError',
+        address: '127.0.0.1'
+      });
+      expect(received).toContain('/app.js');
+    } finally {
+      await overCdp.close();
+      await hosted.close();
+    }
+  }, 30_000);
+
+  it('is refused by the egress proxy before it connects, so the render keeps the page', async () => {
+    const proxied = createRenderer({ userAgent: 'CourseBuilderTest/1.0', policy: REBINDS_EXCEPT_LOCALHOST });
+    received.length = 0;
+
+    try {
+      const rendered = await proxied.render(`${origin}/probe-private-script`, { timeoutMs: 20_000 });
+
+      expect(rendered.html).toContain('<h1>Probe</h1>');
+      expect(received).toEqual(['/probe-private-script']);
+    } finally {
+      await proxied.close();
     }
   }, 30_000);
 });

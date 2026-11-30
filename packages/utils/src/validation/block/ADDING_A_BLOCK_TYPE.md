@@ -73,9 +73,21 @@ Add the menu label at `course.navItem.lessons.materials.blocks.types.<type>` and
 
 ## Course builder
 
-The website course builder (`packages/course-builder`) can write any block type that has an `agent` contract, with no course-builder change. `courseBuilderBlockCatalogue()` in `packages/core/src/services/course-builder/export.ts` turns each type in `AGENT_AUTHORED_BLOCK_TYPES` that `COURSE_BUILDER_BLOCK_TYPES` (`packages/utils/src/constants/course-build.ts`) allows into a catalogue entry: `agent.purpose`, `z.toJSONSchema(agent.inputSchema)`, and a check through `agent.inputSchema` and the data schema. The writer writes such a block from documentation as JSON with citations, its text is checked against the cited pages like any lesson text (string fields count as text; `id`, `…Id` and URL fields do not), and the export stores `agent.fromInput(input, null)` once `parseBlockData` accepts it, else drops the block with a warning.
+Adding a type to `BLOCK_DEFINITIONS` fails the utils typecheck until it has one line in `COURSE_BUILDER_BLOCKS` (`registry.ts`), the website course builder's policy for every type. Pick its `via`:
 
-To let the course builder use a new type, add its key to `COURSE_BUILDER_BLOCK_TYPES` only after the course-builder eval (`prd/course-builder/README.md`, §10) shows it helps. Allow only types whose content documentation states: never one whose data the pages cannot give, such as a chart's numbers.
+- `native`: the builder's own lesson blocks become this type at export: text and callouts a `note`, an image an `image`, a video a `video`. `export.ts` in `packages/core/src/services/course-builder` maps them, typed against this list.
+- `catalogue`: the builder's writer writes the block from documentation through its `agent` contract, so only a type whose definition has `agent` type-checks here. `courseBuilderBlockCatalogue()` in `export.ts` turns each such line into a catalogue entry: `agent.purpose` followed by the line's `rule` (guidance on when the block helps a learner, never a fixed position or count), `z.toJSONSchema(agent.inputSchema)`, and a check through `agent.inputSchema` and the data schema. The export stores `agent.fromInput(input, null)` once `parseBlockData` accepts it, else drops the block with a warning. Add a sample input for it to the contract test in `apps/api/src/__tests__/course-builder-export.test.ts`, and add the type only after the course-builder eval (`prd/course-builder/README.md`, §10) shows it helps.
+- `none`: the builder never makes it; `reason` says why.
+
+A `catalogue` line also picks how the built course is checked:
+
+- `claims`: the block's text (its string fields, without ids and URLs) is checked against the pages it cites like any lesson text.
+- `question`: `asQuestion(data)` turns the block into one single-answer question. It must meet the quiz option rules, is solved blind against the pages it cites like a quiz question, and is taken out of its lesson when its key fails or cannot be checked. Its text is not checked as claims.
+- `figures`: every number in the input must be written in the text of the blocks it cites (formats normalised, nothing computed), else the writer is asked for text instead and the block is taken out at the check. Its text is then checked as claims.
+
+Set `reinforces` for a block that repeats teaching for practice rather than teaching (recall cards, a question). Its `prompts(data)` lists what each item asks. Such a block comes after the text it covers and cites only blocks that text cites, none of its prompts repeats another in the lesson, and the writer may repeat points in it instead of replacing Markdown. Every catalogued block needs at least two items in each list at the top of its input.
+
+Set `withItemImage(input, index, image)` for a teaching block whose items can show an image (a step, a tab): the builder then shows a source screenshot on the item of the first array at the top of the input that cites the text the screenshot follows, when `validate` accepts the result, and the export applies it for https images only.
 
 ## Rendering on a new surface
 

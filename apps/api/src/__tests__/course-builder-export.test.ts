@@ -8,6 +8,13 @@ import {
   type LearningPackage,
   type QuizQuestion
 } from '@cio/core/services/course-builder/export';
+import {
+  BLOCK_TYPES,
+  COURSE_BUILDER_BLOCKS,
+  getBlockAgentAuthoring,
+  parseBlockData,
+  type TBlockType
+} from '@cio/utils/validation/block';
 import { QUESTION_TYPE } from '@cio/utils/validation/constants';
 import { ZCourseImportDraftPayload } from '@cio/utils/validation';
 import { getQuestionOptionIssues } from '@cio/utils/validation/exercise';
@@ -17,6 +24,23 @@ const CITATION = {
   blockIds: ['abcd1234-3-ef567890'],
   contentHash: 'abcd1234ef567890',
   fetchedAt: '2026-11-19T10:00:00Z'
+};
+
+/** A valid writer input for each block type the course builder catalogues; the contract test fails for a type without one. */
+const CATALOGUE_SAMPLES: Partial<Record<TBlockType, Record<string, unknown>>> = {
+  process: {
+    steps: [
+      { id: 'a', heading: 'Open', body: 'Open the board.' },
+      { id: 'b', heading: 'Add', body: 'Choose New chart.' }
+    ]
+  },
+  tabs: {
+    align: 'left',
+    tabs: [
+      { id: 'web', name: 'Web', note: 'Open the board in the web app.' },
+      { id: 'mobile', name: 'Mobile', note: 'Open the board in the mobile app.' }
+    ]
+  }
 };
 
 function singleAnswerQuestion(prompt: string): QuizQuestion {
@@ -243,7 +267,10 @@ describe('course builder export', () => {
     const catalogue = courseBuilderBlockCatalogue();
     const process = catalogue.find((entry) => entry.type === 'process')!;
 
-    expect(catalogue.map((entry) => entry.type).sort()).toEqual(['process', 'tabs']);
+    expect(catalogue.map((entry) => [entry.type, entry.check, !!entry.reinforces])).toEqual([
+      ['tabs', 'claims', false],
+      ['process', 'claims', false]
+    ]);
     expect(process.purpose).toContain('Numbered steps');
     expect(process.inputSchema).toMatchObject({ type: 'object', required: ['steps'] });
     expect(process.validate({ steps: [{ id: 'a', heading: 'Open', body: 'Open Settings.' }] })).toEqual([]);
@@ -273,6 +300,96 @@ describe('course builder export', () => {
     );
     expect(draft.lessonLanguages[1].content).not.toContain('<p>bar</p>');
     expect(draft.warnings.filter((warning) => warning.code === 'lesson-block-dropped')).toHaveLength(2);
+  });
+
+  it('carries every type the policy catalogues from its JSON Schema through validation to the stored data', () => {
+    const catalogued = BLOCK_TYPES.filter((type) => COURSE_BUILDER_BLOCKS[type].via === 'catalogue');
+    const catalogue = courseBuilderBlockCatalogue();
+    const pkg = learningPackage();
+    pkg.courses[0].sections[1].lessons[0].blocks = catalogued.flatMap((blockType) => [
+      { type: 'text' as const, html: `<p>About ${blockType}.</p>`, citations: [CITATION] },
+      { type: 'block' as const, blockType, input: CATALOGUE_SAMPLES[blockType] ?? {}, citations: [CITATION] }
+    ]);
+
+    const draft = toCourseImportDraft(pkg, 'dashboards');
+    const stored = (draft.lessons[1].blocks ?? []).filter((block) => block.type !== 'note');
+
+    expect(catalogue.map((entry) => entry.type).sort()).toEqual([...catalogued].sort());
+    for (const type of catalogued) {
+      const sample = CATALOGUE_SAMPLES[type];
+      const entry = catalogue.find((candidate) => candidate.type === type)!;
+      const agent = getBlockAgentAuthoring(type)!;
+
+      expect(sample, `a sample input for ${type}`).toBeDefined();
+      expect(entry.inputSchema).toMatchObject({ type: 'object' });
+      expect(entry.validate(sample!), type).toEqual([]);
+      expect(stored.find((block) => block.type === type)?.data, type).toEqual(
+        parseBlockData(type, agent.fromInput(agent.inputSchema.parse(sample), null))
+      );
+    }
+    expect(draft.warnings.filter((warning) => warning.code === 'lesson-block-dropped')).toEqual([]);
+  });
+
+  it('stores the https screenshots shown on a step or a tab in the block, and leaves out one that is not https', () => {
+    const catalogue = courseBuilderBlockCatalogue();
+    const image = (item: number, url: string) => ({
+      item,
+      url,
+      sourceUrl: CITATION.pageUrl,
+      alt: 'Board',
+      citation: CITATION
+    });
+    const pkg = learningPackage();
+    pkg.courses[0].sections[1].lessons[0].blocks = [
+      { type: 'text', html: '<p>Before.</p>', citations: [CITATION] },
+      {
+        type: 'block',
+        blockType: 'process',
+        input: CATALOGUE_SAMPLES.process!,
+        citations: [CITATION],
+        images: [image(1, 'https://cdn.acme.com/new-chart.png'), image(0, 'http://cdn.acme.com/open.png')]
+      },
+      {
+        type: 'block',
+        blockType: 'tabs',
+        input: CATALOGUE_SAMPLES.tabs!,
+        citations: [CITATION],
+        images: [image(0, 'https://cdn.acme.com/web.png')]
+      }
+    ];
+
+    const draft = toCourseImportDraft(pkg, 'dashboards');
+    const blocks = draft.lessons[1].blocks ?? [];
+    const [process, tabs] = blocks.filter((block) => block.type !== 'note').map((block) => block.data);
+
+    expect(catalogue.filter((entry) => entry.withItemImage).map((entry) => entry.type)).toEqual(['tabs', 'process']);
+    expect(blocks.map((block) => block.type)).toEqual(['note', 'process', 'tabs', 'note']);
+    expect(process).toMatchObject({
+      steps: [{ id: 'a' }, { id: 'b', imageUrl: 'https://cdn.acme.com/new-chart.png' }]
+    });
+    expect(process).not.toHaveProperty('steps.0.imageUrl');
+    expect(tabs).toMatchObject({
+      tabs: [
+        { id: 'web', media: { kind: 'image', data: { url: 'https://cdn.acme.com/web.png', alt: 'Board' } } },
+        { id: 'mobile' }
+      ]
+    });
+    expect(draft.lessonLanguages[1].content).toContain('<img src="https://cdn.acme.com/new-chart.png" alt="Board">');
+    expect(draft.lessonLanguages[1].content).not.toContain('http://cdn.acme.com/open.png');
+    expect(draft.warnings.filter((warning) => warning.code === 'lesson-block-dropped')).toEqual([]);
+  });
+
+  it('classifies every block type, with a reason for each the builder never makes', () => {
+    for (const type of BLOCK_TYPES) {
+      const policy = COURSE_BUILDER_BLOCKS[type];
+      if (policy.via === 'none') expect(policy.reason, type).not.toBe('');
+      if (policy.via === 'catalogue') expect(getBlockAgentAuthoring(type), type).not.toBeNull();
+    }
+    expect(BLOCK_TYPES.filter((type) => COURSE_BUILDER_BLOCKS[type].via === 'native').sort()).toEqual([
+      'image',
+      'note',
+      'video'
+    ]);
   });
 
   it('leaves out plain-http images, which an https dashboard would block as mixed content', () => {
