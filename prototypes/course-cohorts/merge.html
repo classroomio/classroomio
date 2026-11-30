@@ -11,9 +11,37 @@
     <script src="cohorts.js"></script>
     <style>
       .page { padding-bottom: 0; }
-      .summary-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; font-size: 13px; }
-      .summary-bar .chip { cursor: pointer; }
-      .summary-bar .chip.dim { opacity: 0.35; }
+      .rv-title { display: flex; align-items: baseline; gap: 8px; margin: 0 0 8px; font-size: 13.5px; font-weight: 500; }
+      .rv-title .n { color: var(--muted-foreground); font-weight: 400; }
+      .rv-list { border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; margin-bottom: 24px; }
+      .rv-row { display: flex; align-items: center; gap: 10px; padding: 9px 14px; border-bottom: 1px solid var(--border); background: var(--card); font-size: 13.5px; }
+      .rv-row:last-child { border-bottom: 0; }
+      .rv-row:hover { background: color-mix(in oklab, var(--muted) 60%, var(--card)); }
+      .rv-row .ico { display: inline-flex; color: var(--muted-foreground); }
+      .rv-row .ico svg { width: 15px; height: 15px; }
+      .rv-row .t { border: 0; background: none; padding: 0; font: inherit; font-weight: 500; color: inherit; cursor: pointer; text-align: left; }
+      .rv-row .t:hover { text-decoration: underline; text-underline-offset: 3px; }
+      .rv-row .meta { color: var(--muted-foreground); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .rv-row .out { margin-left: auto; flex-shrink: 0; color: var(--muted-foreground); font-size: 12.5px; }
+      .rv-row .out .select { width: auto; padding: 3px 26px 3px 8px; font-size: 12.5px; height: auto; }
+      .auto { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 12px; }
+      .tok { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 1px solid var(--border); border-radius: 99px; background: var(--card); color: inherit; font: inherit; font-size: 12.5px; cursor: pointer; }
+      .tok:hover { background: var(--muted); }
+      .tok b { font-weight: 500; font-variant-numeric: tabular-nums; }
+      .tok .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted-foreground); }
+      .tok .dot.schedule { background: var(--primary); }
+      .tok .dot.missing { background: var(--success); }
+      .tok .dot.cleared { background: var(--warning); }
+      .tok.active { border-color: var(--primary); background: color-mix(in oklab, var(--primary) 8%, var(--card)); }
+      .tok.static { cursor: default; }
+      .tok.static:hover { background: var(--card); }
+      [data-tip] { position: relative; }
+      [data-tip]:hover::after, [data-tip]:focus-visible::after { content: attr(data-tip); position: absolute; left: 0; bottom: calc(100% + 6px); width: max-content; max-width: 240px; padding: 6px 9px; border-radius: 6px; background: var(--foreground); color: var(--background); font-size: 12px; font-weight: 400; line-height: 1.4; text-align: left; white-space: normal; pointer-events: none; z-index: 30; }
+      .chip.missing { background: color-mix(in oklab, var(--success) 12%, transparent); color: var(--success); }
+      @media (max-width: 640px) {
+        .rv-row { flex-wrap: wrap; }
+        .rv-row .meta { order: 3; width: 100%; padding-left: 25px; }
+      }
       .confirm-list { margin: 0; padding: 0; list-style: none; font-size: 14px; }
       .confirm-list li { display: flex; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--border); line-height: 1.5; }
       .confirm-list li:last-child { border-bottom: none; }
@@ -60,6 +88,7 @@
         cohortFor: Object.fromEntries(COPIES.map((copy) => [copy.id, copy.cohort || 'new:Cohort 1 · Jul 12'])),
         decisions: {},
         filter: null,
+        showGrid: false,
         name: COURSE.title,
         post: false,
         understood: false
@@ -69,7 +98,15 @@
       const copyById = (id) => COPIES.find((copy) => copy.id === id);
       const copyCols = () => COPIES.filter((copy) => state.selected.has(copy.id) && copy.id !== state.primary);
       const shortTitle = (copy) => copy.title.replace('Data Analysis - ', '');
-      const CLASS_LABEL = { same: 'Same', schedule: 'Schedule', differs: 'Differs', missing: 'Missing', only: 'Only here' };
+      const CLASS_LABEL = { same: 'Same', schedule: 'Own dates', differs: 'Edited', missing: 'Added', only: 'Copy only' };
+      const CLASS_TIP = {
+        same: 'Identical to the primary. Progress moves over as is.',
+        schedule: 'Same content. The cohort keeps its own dates, call link and recording.',
+        differs: 'Edited in the copy. The primary version is used.',
+        missing: 'The copy never had it. Its cohort gets it, locked.',
+        only: 'Only this copy has it.'
+      };
+      const COPIED_DUE_DATES = 25;
       const ONLY_IN_COPY = [{ section: 1, id: 'x-k2', copy: 'k2', title: 'Bonus: Excel shortcuts', kind: 'lesson' }];
       const FUZZY = { 'k1:l12': 'How analyst think', 'k5:e3': 'SQL Quiz (v2)' };
 
@@ -131,25 +168,53 @@
                   const kind = classify(item, copy);
                   if (state.filter && state.filter !== kind) return '<td class="c"></td>';
                   const fuzzy = FUZZY[`${copy.id}:${item.id}`];
-                  return `<td class="c"><button class="chip ${kind}" data-cell="${copy.id}:${item.id}" title="${fuzzy ? `Matched by similar title: “${fuzzy}”` : ''}">${CLASS_LABEL[kind]}${fuzzy ? ' ≈' : ''}</button></td>`;
+                  return `<td class="c"><button class="chip ${kind}" data-cell="${copy.id}:${item.id}" title="${fuzzy ? `Matched by similar title: “${fuzzy}”` : CLASS_TIP[kind]}">${CLASS_LABEL[kind]}${fuzzy ? ' ≈' : ''}</button></td>`;
                 })
                 .join('');
               return `<tr><td><span class="itm ${item.kind === 'exercise' ? 'ex' : ''}">${ICONS[item.kind === 'exercise' ? 'exercise' : item.kind === 'live' ? 'live' : 'lesson']}${item.title}</span></td>${cells}</tr>`;
             })
             .join('');
           const onlyRows = ONLY_IN_COPY.filter((only) => only.section === sectionIndex && cols.some((copy) => copy.id === only.copy) && (!state.filter || state.filter === 'only'))
-            .map((only) => `<tr><td><span class="itm muted">${ICONS.lesson}<i>${only.title}</i></span></td>${cols.map((copy) => (copy.id === only.copy ? `<td class="c"><button class="chip only" data-cell="${copy.id}:${only.id}">Only here</button></td>` : '<td class="c"></td>')).join('')}</tr>`)
+            .map((only) => `<tr><td><span class="itm muted">${ICONS.lesson}<i>${only.title}</i></span></td>${cols.map((copy) => (copy.id === only.copy ? `<td class="c"><button class="chip only" data-cell="${copy.id}:${only.id}" title="${CLASS_TIP.only}">${CLASS_LABEL.only}</button></td>` : '<td class="c"></td>')).join('')}</tr>`)
             .join('');
           return `<tr class="secrow"><td colspan="${cols.length + 1}">${section.title}</td></tr>${itemRows}${onlyRows}`;
         }).join('');
-        const summary = Object.entries(tally)
-          .map(([kind, count]) => `<button class="chip ${kind} ${state.filter && state.filter !== kind ? 'dim' : ''}" data-filter="${kind}">${CLASS_LABEL[kind]} · ${count}</button>`)
+        const reviewRows = reviewItems()
+          .map(({ key, item, copy, kind }) => {
+            const icon = ICONS[item.kind === 'exercise' ? 'exercise' : item.kind === 'live' ? 'live' : 'lesson'];
+            const meta = kind === 'only' ? `Only in ${shortTitle(copy)}` : `Edited in ${shortTitle(copy)}`;
+            const decision = state.decisions[key] || 'archive';
+            const outcome =
+              kind === 'only'
+                ? `<select class="select" data-decide="${key}" aria-label="What happens to ${item.title}"><option value="archive" ${decision === 'archive' ? 'selected' : ''}>Leave in archive</option><option value="add" ${decision === 'add' ? 'selected' : ''}>Add to course</option></select>`
+                : 'Primary version kept';
+            return `<div class="rv-row"><span class="ico">${icon}</span><button class="t" data-cell="${key}">${item.title}</button><span class="meta">${meta}</span><span class="out">${outcome}</span></div>`;
+          })
           .join('');
-        return `${stepper()}<div class="ph"><div class="grow"><h1 class="page-title">Review content</h1><p>Every copy is matched to ${primary.title}. Click a cell to compare and choose what happens.</p></div></div>
-          <div class="summary-bar">${summary}${state.filter ? '<button class="btn btn-ghost btn-sm" data-filter="">Show all</button>' : ''}<span class="grow"></span><span class="muted" style="font-size:12px">≈ matched by similar title</span></div>
-          <div class="alert alert-warning" style="margin-bottom:12px">${ICONS.alert}<div class="alert-title">Due dates set by duplication</div><div class="alert-description">25 exercises in 4 copies are due at the moment they were copied. Their cohorts get no due date instead, so nobody is marked overdue. Set real dates per cohort after the merge.</div></div>
-          <div class="rgrid-wrap"><table class="rgrid"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>
-          ${footer({ info: `${tally.differs} items differ · primary content wins, copies keep theirs in the archive` })}`;
+        const tokens = [
+          ['same', tally.same, 'identical'],
+          ['schedule', tally.schedule, 'keep their own dates'],
+          ['missing', tally.missing, 'added to cohorts']
+        ]
+          .map(([kind, count, label]) => `<button class="tok ${state.filter === kind ? 'active' : ''}" data-filter="${kind}" data-tip="${CLASS_TIP[kind]}" aria-pressed="${state.filter === kind}"><span class="dot ${kind}"></span><b>${count}</b>${label}</button>`)
+          .join('');
+        const clearedToken = `<span class="tok static" tabindex="0" data-tip="Duplicating stamped these with the copy date. They’re cleared so no one shows as late. Set new ones after the merge."><span class="dot cleared"></span><b>${COPIED_DUE_DATES}</b>copied due dates cleared</span>`;
+        const showGrid = state.showGrid || state.filter;
+        const gridToggle = `<button class="btn btn-ghost btn-sm" data-grid>${showGrid ? 'Hide items' : 'Show all items'}</button>`;
+        const needsReview = tally.differs + tally.only;
+        return `${stepper()}<div class="ph"><div class="grow"><h1 class="page-title">Review content</h1><p>${needsReview ? `${needsReview} items differ between copies. Everything else merges on its own.` : 'Every item matches. Nothing to review.'}</p></div></div>
+          ${needsReview ? `<div class="rv-title">Differences <span class="n">${needsReview}</span></div><div class="rv-list">${reviewRows}</div>` : ''}
+          <div class="rv-title">Merges automatically <span class="n">${tally.same + tally.schedule + tally.missing}</span></div>
+          <div class="auto">${tokens}${clearedToken}<span class="grow"></span>${gridToggle}</div>
+          ${showGrid ? `<div class="rgrid-wrap"><table class="rgrid"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>` : ''}
+          ${footer()}`;
+      }
+
+      function reviewItems() {
+        return copyCols().flatMap((copy) => [
+          ...ALL_ITEMS.filter((item) => classify(item, copy) === 'differs').map((item) => ({ key: `${copy.id}:${item.id}`, item, copy, kind: 'differs' })),
+          ...ONLY_IN_COPY.filter((only) => only.copy === copy.id).map((only) => ({ key: `${copy.id}:${only.id}`, item: only, copy, kind: 'only' }))
+        ]);
       }
 
       function openCell(key) {
@@ -182,7 +247,8 @@
           actions = `<label class="optrow"><input type="radio" class="radio" name="act" data-lock="0" ${state.lockGained ? '' : 'checked'} /><div>Add it, open<div class="d">Students see it right away.</div></div></label><label class="optrow"><input type="radio" class="radio" name="act" data-lock="1" ${state.lockGained ? 'checked' : ''} /><div>Add it, locked for ${cohort.name}<div class="d">Unlock it later from the lesson’s Schedule by cohort.</div></div></label>`;
         } else {
           compare = `<p style="font-size:13.5px;margin:0 0 12px"><b>${item.title}</b> exists only in ${shortTitle(copy)}. No student has opened it.</p>`;
-          actions = `<label class="optrow"><input type="radio" class="radio" name="act" checked /><div>Leave it in the archived copy<div class="d">Default when there is no learner activity.</div></div></label><label class="optrow"><input type="radio" class="radio" name="act" /><div>Add it to ${state.name}<div class="d">Every cohort gets it, in Week 2.</div></div></label>`;
+          const decision = state.decisions[key] || 'archive';
+          actions = `<label class="optrow"><input type="radio" class="radio" name="act" data-decide-sheet="archive" ${decision === 'archive' ? 'checked' : ''} /><div>Leave it in the archived copy<div class="d">No student has opened it.</div></div></label><label class="optrow"><input type="radio" class="radio" name="act" data-decide-sheet="add" ${decision === 'add' ? 'checked' : ''} /><div>Add it to ${state.name}<div class="d">Every cohort gets it, in Week 2.</div></div></label>`;
         }
         const fuzzyNote = fuzzy ? `<div class="alert alert-warning" style="margin-bottom:12px">${ICONS.alert}<div class="alert-title">Matched by similar title</div><div class="alert-description">“${fuzzy}” in the copy was matched to “${item.title}”.</div><div class="alert-actions"><label class="frow" style="font-size:13px"><input type="checkbox" class="cbx" checked />This is the same item</label></div></div>` : '';
         openSheet(
@@ -193,6 +259,12 @@
             width: 560,
             onMount(sheet) {
               sheet.querySelectorAll('[data-lock]').forEach((radio) => radio.addEventListener('change', () => (state.lockGained = radio.dataset.lock === '1')));
+              sheet.querySelectorAll('[data-decide-sheet]').forEach((radio) =>
+                radio.addEventListener('change', () => {
+                  state.decisions[key] = radio.dataset.decideSheet;
+                  go(2);
+                })
+              );
             }
           }
         );
@@ -362,6 +434,13 @@
             go(2);
           })
         );
+        host.querySelectorAll('[data-decide]').forEach((select) => select.addEventListener('change', () => (state.decisions[select.dataset.decide] = select.value)));
+        host.querySelector('[data-grid]')?.addEventListener('click', () => {
+          const visible = state.showGrid || state.filter;
+          state.showGrid = !visible;
+          state.filter = null;
+          go(2);
+        });
         host.querySelectorAll('[data-roster]').forEach((box) => box.addEventListener('change', () => (state.rosterSync[box.dataset.roster] = box.checked)));
         host.querySelector('#recheck')?.addEventListener('click', () => {
           state.conflict = false;
