@@ -44,11 +44,12 @@ export const COURSE_BUILD_STARTS_PER_DAY = 4;
 /**
  * The lesson block types the course builder's writer may use, out of those the AI assistant authors. Each holds content
  * documentation states: `process` a procedure's numbered steps, `tabs` the parallel options a page sets side by side
- * (plans, roles, platforms), `flashcards` the terms and facts a lesson teaches. `chart` stays out, as documentation
- * rarely gives the numbers a chart needs, and so does `multiple_choice`, as the course's checks and quizzes already
- * test each section with verified answer keys. Add a type only after an eval (`prd/course-builder/README.md`).
+ * (plans, roles, platforms). `flashcards` stays out: the writer never used it in the 30 Nov eval, and recall cards
+ * repeat what the lesson says, which the writer may not do. `chart` stays out, as documentation rarely gives the
+ * numbers a chart needs, and so does `multiple_choice`, as the course's checks and quizzes already test each section
+ * with verified answer keys. Add a type only after an eval (`prd/course-builder/README.md` §10.3).
  */
-export const COURSE_BUILDER_BLOCK_TYPES = ['process', 'tabs', 'flashcards'] as const;
+export const COURSE_BUILDER_BLOCK_TYPES = ['process', 'tabs'] as const;
 /** The longest the onboarding preparing screen waits on a build that is still reading and planning. */
 export const COURSE_BUILD_PREPARING_MAX_MS = 10 * 60_000;
 
