@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>How to Upload Videos to ClassroomIO · ClassroomIO blog</title>
+<meta name="description" content="A technical guide for developers who want to add training videos to their product without building video hosting, streaming and progress tracking themselves.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@1&display=swap">
+<link rel="stylesheet" href="styles.css?v=55">
+<link rel="stylesheet" href="mobile-menu.css?v=5">
+<link rel="stylesheet" href="site-footer.css?v=5">
+<link rel="stylesheet" href="sections.css?v=3">
+<link rel="stylesheet" href="kit.css?v=7">
+<link rel="stylesheet" href="resources.css?v=14">
+<script>document.documentElement.classList.add("js")</script>
+</head>
+<body>
+
+<div class="topbar">Prototype for review · not the live site <a href="index.html">Back to homepage →</a></div>
+
+<header class="nav" id="nav">
+  <div class="nav-in">
+    <a class="logo" href="index.html" aria-label="ClassroomIO home"><img src="images/logo.svg" width="26" height="19" alt=""><span>ClassroomIO</span></a>
+    <nav class="nav-links" aria-label="Main">
+      <div class="dd">
+        <button class="nav-link dd-btn" type="button" aria-expanded="false" aria-controls="product-menu">Product <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5l3 3 3-3" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <div class="dd-menu" id="product-menu" hidden>
+          <a class="dd-item" href="ai-agents.html"><i class="dd-ic">✦</i><span><b>AI Agents</b><em>Connect Claude, Cursor or any MCP client</em></span></a>
+          <a class="dd-item" href="branded-academies.html"><i class="dd-ic">▣</i><span><b>Branded Academies</b><em>Your domain, your colours, your sign-in</em></span></a>
+          <a class="dd-item" href="analytics.html"><i class="dd-ic">◔</i><span><b>Analytics</b><em>Track progress, completion and engagement</em></span></a>
+          <a class="dd-item" href="integrations.html"><i class="dd-ic">⇄</i><span><b>Integrations</b><em>Webhooks, API, MCP and single sign-on</em></span></a>
+          <a class="dd-item" href="plugins.html"><i class="dd-ic">◈</i><span><b>Plugins</b><em>Put your courses on any website</em></span></a>
+        </div>
+      </div>
+      <a class="nav-link" href="pricing.html">Pricing</a>
+      <a class="nav-link" href="about.html">About</a>
+      <div class="dd">
+        <button class="nav-link dd-btn" type="button" aria-expanded="false" aria-controls="solutions-menu">Solutions <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5l3 3 3-3" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <div class="dd-menu wide" id="solutions-menu" hidden>
+          <div class="dd-cols">
+            <div class="dd-col">
+              <p class="dd-h">By use case</p>
+          <a class="dd-item" href="customer-onboarding.html"><i class="dd-ic">→</i><span><b>Customer Onboarding</b><em>Get new customers set up and using your product</em></span></a>
+          <a class="dd-item" href="customer-training.html"><i class="dd-ic">☺</i><span><b>Customer Training</b><em>Teach customers every feature</em></span></a>
+          <a class="dd-item" href="customer-education.html"><i class="dd-ic">✎</i><span><b>Customer Education</b><em>A self-serve academy for your product</em></span></a>
+          <a class="dd-item" href="partner-training.html"><i class="dd-ic">∞</i><span><b>Partner Training</b><em>Certify resellers and partners</em></span></a>
+            </div>
+            <div class="dd-col dd-ind">
+              <p class="dd-h">By industry</p>
+              <div class="dd-grid">
+                <a class="dd-item sm" href="industry-software.html"><i class="dd-ic">‹›</i><span><b>Software</b></span></a>
+                <a class="dd-item sm" href="industry-manufacturing.html"><i class="dd-ic">⚙</i><span><b>Manufacturing</b></span></a>
+                <a class="dd-item sm" href="industry-public-sector.html"><i class="dd-ic">⌂</i><span><b>Public Sector</b></span></a>
+                <a class="dd-item sm" href="industry-retail.html"><i class="dd-ic">◫</i><span><b>Retail</b></span></a>
+                <a class="dd-item sm" href="industry-it-services.html"><i class="dd-ic">▤</i><span><b>IT and Tech Services</b></span></a>
+                <a class="dd-item sm" href="industry-financial-services.html"><i class="dd-ic">$</i><span><b>Financial Services</b></span></a>
+                <a class="dd-item sm" href="industry-healthcare.html"><i class="dd-ic">✚</i><span><b>Healthcare</b></span></a>
+                <a class="dd-item sm" href="industry-education.html"><i class="dd-ic">✎</i><span><b>Education</b></span></a>
+              </div>
+            </div>
+          </div>
+          <div class="dd-foot"><span>Not sure where to start?</span><a href="https://cal.com/classroomio/demo">Talk to our team →</a></div>
+        </div>
+      </div>
+      <div class="dd">
+        <button class="nav-link dd-btn" type="button" aria-expanded="false" aria-controls="resources-menu">Resources <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5l3 3 3-3" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <div class="dd-menu end" id="resources-menu" hidden>
+          <a class="dd-item" href="customers.html"><i class="dd-ic">☺</i><span><b>Customer stories</b><em>See how teams use ClassroomIO</em></span></a>
+          <a class="dd-item" href="blog.html"><i class="dd-ic">✎</i><span><b>Blog</b><em>Articles from the ClassroomIO team</em></span></a>
+          <a class="dd-item" href="help.html"><i class="dd-ic">?</i><span><b>Help center</b><em>Guides for setting up and using ClassroomIO</em></span></a>
+          <a class="dd-item" href="changelog.html"><i class="dd-ic">◷</i><span><b>Changelog</b><em>What changed in each release</em></span></a>
+          <a class="dd-item" href="roadmap.html"><i class="dd-ic">→</i><span><b>Roadmap</b><em>What we are building next</em></span></a>
+        </div>
+      </div>
+    </nav>
+    <div class="nav-cta">
+      <a class="btn btn-line hide-sm" href="https://classroomio.com/login">Log in</a>
+      <a class="btn btn-blue" href="https://classroomio.com/signup">Start for free</a>
+      <button class="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="sheet" id="burger"><span></span><span></span></button>
+    </div>
+  </div>
+  <div class="sheet" id="sheet" hidden></div>
+</header>
+<main id="top" class="kit">
+
+<div class="a-progress" aria-hidden="true"><i></i></div>
+<article class="ap" data-hero>
+  <div class="ap-in">
+    <h1 class="k-fade" style="--d:0">How to Upload Videos to ClassroomIO</h1>
+    <p class="ap-sub k-fade" style="--d:1">A technical guide for developers who want to add training videos to their product without building video hosting, streaming and progress tracking themselves.</p>
+    <div class="ap-meta k-fade" style="--d:2">
+      <div class="ap-by"><img src="https://classroomio.com/blog/hamza.jpg" alt=""><span><small>Written by</small><b>Hamzat Abdul-muizz</b></span></div>
+      <div class="ap-chips"><span class="ap-chip ap-topic">Guides</span><span class="ap-chip">Nov 13, 2026</span><span class="ap-chip">4 min read</span></div>
+    </div>
+    <div class="ap-cover k-fade" style="--d:3"><div class="th th-course th-lg" aria-hidden="true"><div class="th-ccard">
+          <div class="th-cover"><span class="th-logo"><img src="images/logo.svg" alt=""></span></div>
+          <div class="th-ccard-in"><small>Course</small><strong>How to Upload Videos to ClassroomIO</strong>
+          <span class="th-prog"><em>Lesson 3 of 8</em><i><b></b></i></span></div>
+        </div>
+        <span class="th-avatars"><i></i><i></i><i></i></span></div></div>
+    <div class="a-body">
+<p>For those who don't know, <a href="https://classroomio.com">ClassroomIO</a> is an <a href="https://github.com/classroomio/classroomio">open-source platform</a> that companies use to run training across their organization, from customer training to employee onboarding and more.</p>
+<p>This is a technical article for developers who want to learn about file uploads, and for developers who want to add training videos to their product without building video hosting, streaming and progress tracking themselves.</p>
+<h2 id="what-happens-after-you-upload-a-video">What happens after you upload a video</h2>
+<p>Uploading the file is only the first step. Once the video is attached to a lesson, ClassroomIO takes care of the rest:</p>
+<ul><li><strong>It becomes part of a course.</strong> The video sits inside a lesson, so your learners watch it in the same place they read notes, take exercises and earn certificates.</li><li><strong>It streams smoothly.</strong> ClassroomIO converts the video to adaptive streaming (HLS), so it plays well on slow and fast connections alike.</li><li><strong>It can be transcribed.</strong> When transcription is enabled, ClassroomIO creates a transcript, and the course AI assistant can use it to answer learners' questions about what the video says.</li><li><strong>Learners pick up where they left off.</strong> Playback resumes from where each learner stopped watching.</li><li><strong>You stay in control.</strong> You can read the lesson back through the API at any time. Uploaded videos come back as short-lived signed links, so the files are never publicly exposed.</li></ul>
+<h2 id="ways-to-upload-a-video">Ways to upload a video</h2>
+<p>ClassroomIO gives you three ways to upload a video:</p>
+<ol><li><strong>The dashboard:</strong> an interface where you upload by hand.</li><li><strong><a href="https://classroomio.com/docs/developers/mcp">The MCP server</a>:</strong> connect your favorite AI agent (Claude, ChatGPT and others) and ask it to do the work.</li><li><strong><a href="https://classroomio.com/docs/api">The public API</a>:</strong> upload from your own code. That's our focus today.</li></ol>
+<p><img src="https://classroomio.com/blog/how-to-upload-videos-upload-dialog.png" alt="classroomio-media-upload-dialog" loading="lazy"><span class="a-cap">Uploading a video from the dashboard</span></p>
+<h2 id="before-you-start">Before you start</h2>
+<ol><li>Sign up at <a href="https://app.classroomio.com">app.classroomio.com</a> and complete the onboarding.</li><li>Go to <strong>Automation</strong>, open the <strong>API</strong> tab, and click <strong>Generate API key</strong>. Give the key a name, then create it.</li><li>Copy the key straight away and save it as an environment variable. You'll need it for every request in this article.</li></ol>
+<p><img src="https://classroomio.com/blog/how-to-upload-videos-api-key-page.png" alt="classroomio-api-keys" loading="lazy"><span class="a-cap">The API keys page under Automation → API</span></p>
+<pre data-lang="bash"><code>CLASSROOMIO_API_KEY=cio_api_your_key_here</code></pre>
+<p>You'll also need the ID of the course the video belongs to. You can list your courses with <code>GET /courses</code>:</p>
+<pre data-lang="bash"><code>curl https://api.classroomio.com/public-api/v1/courses \
+  -H &quot;Authorization: Bearer $CLASSROOMIO_API_KEY&quot;</code></pre>
+<h2 id="uploading-takes-three-api-calls">Uploading takes three API calls</h2>
+<ol><li><strong>Reserve the upload.</strong> Tell ClassroomIO you're about to upload a video.</li><li><strong>Upload the file.</strong> Send the file straight to storage.</li><li><strong>Attach it to a lesson.</strong> Make the video part of a course.</li></ol>
+<h3 id="step-1-reserve-the-upload">Step 1: Reserve the upload</h3>
+<p>Reserving the upload tells ClassroomIO what you're about to send: the file name, type and size. ClassroomIO checks the size is within your limit and creates a placeholder for the video. It then gives you two things back:</p>
+<ul><li>an <code>assetId</code>, the video's ID, which you'll use in step 3;</li><li>an <code>uploadUrl</code>, a short-lived link you'll send the file to in step 2.</li></ul>
+<pre data-lang="bash"><code>curl -X POST https://api.classroomio.com/public-api/v1/assets \
+  -H &quot;Authorization: Bearer $CLASSROOMIO_API_KEY&quot; \
+  -H &quot;Content-Type: application/json&quot; \
+  -d &#x27;{
+    &quot;kind&quot;: &quot;video&quot;,
+    &quot;fileName&quot;: &quot;intro.mp4&quot;,
+    &quot;mimeType&quot;: &quot;video/mp4&quot;,
+    &quot;byteSize&quot;: 52428800
+  }&#x27;</code></pre>
+<ul><li><code>kind</code> is always <code>video</code> for now.</li><li><code>mimeType</code> can be <code>video/mp4</code>, <code>video/quicktime</code>, <code>video/x-msvideo</code> or <code>video/x-matroska</code>.</li><li><code>byteSize</code> is the exact size of your file in bytes. Files over the limit (1 GB by default) are rejected with a <code>413</code> error.</li></ul>
+<p>The response looks like this:</p>
+<pre data-lang="json"><code>{
+  &quot;success&quot;: true,
+  &quot;data&quot;: {
+    &quot;assetId&quot;: &quot;3f6c2a9e-...&quot;,
+    &quot;uploadUrl&quot;: &quot;https://...&quot;,
+    &quot;expiresAt&quot;: &quot;2026-11-11T10:15:00.000Z&quot;
+  }
+}</code></pre>
+<h3 id="step-2-upload-the-file">Step 2: Upload the file</h3>
+<p>Send the file to <code>uploadUrl</code> in a single <code>PUT</code> request:</p>
+<pre data-lang="bash"><code>curl -X PUT &quot;$UPLOAD_URL&quot; \
+  -H &quot;Content-Type: video/mp4&quot; \
+  --data-binary @intro.mp4</code></pre>
+<p>Three things to get right:</p>
+<ul><li><strong>Don't send your API key here.</strong> The link is already signed, so leave out the <code>Authorization</code> header.</li><li><strong>Match the details from step 1.</strong> The <code>Content-Type</code> must be the same as <code>mimeType</code>, and the file must be exactly <code>byteSize</code> bytes.</li><li><strong>Upload before <code>expiresAt</code>.</strong> The link stops working after that.</li></ul>
+<h3 id="step-3-attach-it-to-a-lesson">Step 3: Attach it to a lesson</h3>
+<p>Your video is now stored, but nobody can see it until it's attached to a lesson. You can create a new lesson with the video in it:</p>
+<pre data-lang="bash"><code>curl -X POST https://api.classroomio.com/public-api/v1/courses/$COURSE_ID/lessons \
+  -H &quot;Authorization: Bearer $CLASSROOMIO_API_KEY&quot; \
+  -H &quot;Content-Type: application/json&quot; \
+  -d &#x27;{
+    &quot;title&quot;: &quot;Introduction&quot;,
+    &quot;order&quot;: 1,
+    &quot;videos&quot;: [{ &quot;type&quot;: &quot;upload&quot;, &quot;assetId&quot;: &quot;3f6c2a9e-...&quot; }]
+  }&#x27;</code></pre>
+<p>Or add it to an existing lesson:</p>
+<pre data-lang="bash"><code>curl -X PUT https://api.classroomio.com/public-api/v1/courses/$COURSE_ID/lessons/$LESSON_ID \
+  -H &quot;Authorization: Bearer $CLASSROOMIO_API_KEY&quot; \
+  -H &quot;Content-Type: application/json&quot; \
+  -d &#x27;{ &quot;videos&quot;: [{ &quot;type&quot;: &quot;upload&quot;, &quot;assetId&quot;: &quot;3f6c2a9e-...&quot; }] }&#x27;</code></pre>
+<p>Note that <code>PUT</code> replaces all the videos in the lesson, so include any videos you want to keep.</p>
+<p>When you attach the video, ClassroomIO checks that the file actually arrived. If it hasn't, you get a <code>409</code> error, and you can retry once the upload has finished. If it has, ClassroomIO starts preparing the video for streaming in the background.</p>
+<p>You can also mix uploaded videos with YouTube, Vimeo or other links in the same lesson:</p>
+<pre data-lang="json"><code>{ &quot;type&quot;: &quot;youtube&quot;, &quot;link&quot;: &quot;https://www.youtube.com/watch?v=...&quot; }</code></pre>
+<p>If you're interested in learning more about how ClassroomIO helps you run training for your company or organization, check out <a href="https://classroomio.com/help">classroomio.com/help</a>.</p>
+<p>If you found this helpful, don't forget to drop a like or a comment. See you in the next one!</p>
+    </div>
+  </div>
+</article>
+
+<section class="bl a-more" aria-labelledby="more-title">
+  <div class="bl-head"><h2 class="bl-h" id="more-title">Keep reading</h2><a class="r-link" href="blog.html">All articles <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+  <div class="bl-grid">
+    <a class="b-card" href="blog-what-is-a-customer-academy.html" data-cat="guides" data-q="what is a customer academy? how to build one a customer academy is a branded learning site where customers learn your product. here is what goes in one, how it differs from docs and an lms, and how to launch yours. rotimi best" style="--i:0">
+      <div class="b-img"><div class="th th-window" aria-hidden="true"><div class="th-win">
+          <div class="th-bar"><i></i><i></i><i></i><span>classroomio.com/blog</span></div>
+          <div class="th-win-in"><div class="th-side"><b></b><b></b><b></b><b></b></div>
+          <div class="th-main"><small>ClassroomIO blog</small><strong>What is a customer academy? How to build one</strong><span class="th-lines"><i></i><i></i></span></div></div>
+        </div></div><span class="r-tag b-tag t-guides">Guides</span></div>
+      <h3>What is a customer academy? How to build one</h3>
+      <p class="b-desc">A customer academy is a branded learning site where customers learn your product. Here is what goes in one, how it differs from docs and an LMS, and how to launch yours.</p>
+      <div class="b-by"><img src="https://classroomio.com/blog/best.jpg" alt="" loading="lazy"><span><b>Rotimi Best</b><small>Nov 18, 2026 · 3 min read</small></span></div>
+    </a>
+    <a class="b-card" href="blog-migrating-from-minio-to-seaweedfs.html" data-cat="developers" data-q="migrating from minio to seaweedfs by the end of this article, you should be able to migrate from minio to seaweedfs without losing your files, or set up a new instance with seaweedfs as the default file storage. hamzat abdul-muizz" style="--i:2">
+      <div class="b-img"><div class="th th-player" aria-hidden="true"><div class="th-pl">
+          <strong>Migrating from MinIO to SeaweedFS</strong>
+          <span class="th-play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg></span>
+          <span class="th-scrub"><em>5 min read</em><i><b></b></i></span>
+        </div></div><span class="r-tag b-tag t-developers">Developers</span></div>
+      <h3>Migrating from MinIO to SeaweedFS</h3>
+      <p class="b-desc">By the end of this article, you should be able to migrate from MinIO to SeaweedFS without losing your files, or set up a new instance with SeaweedFS as the default file storage.</p>
+      <div class="b-by"><img src="https://classroomio.com/blog/hamza.jpg" alt="" loading="lazy"><span><b>Hamzat Abdul-muizz</b><small>Oct 8, 2026 · 5 min read</small></span></div>
+    </a>
+    <a class="b-card" href="blog-early-adopter.html" data-cat="company" data-q="the early adopter plan: why we created it we created the early adopter plan to reward our earliest customers with exclusive access to new features and a locked-in rate before our upcoming pricing update. rotimi best" style="--i:3">
+      <div class="b-img"><div class="th th-chart" aria-hidden="true"><div class="th-ch">
+          <small>Insights</small><strong>The Early Adopter Plan: Why We Created It</strong>
+          <span class="th-bars"><i style="--h:38%"></i><i style="--h:56%"></i><i style="--h:44%"></i><i style="--h:70%"></i><i style="--h:62%"></i><i style="--h:86%"></i><i style="--h:100%"></i></span>
+        </div></div><span class="r-tag b-tag t-company">Company</span></div>
+      <h3>The Early Adopter Plan: Why We Created It</h3>
+      <p class="b-desc">We created the Early Adopter plan to reward our earliest customers with exclusive access to new features and a locked-in rate before our upcoming pricing update.</p>
+      <div class="b-by"><img src="https://classroomio.com/blog/best.jpg" alt="" loading="lazy"><span><b>Rotimi Best</b><small>Jun 15, 2026 · 2 min read</small></span></div>
+    </a>
+  </div>
+</section>
+
+
+
+<section class="fx" id="get-started" aria-label="Ready to help customers get more from your product?">
+  <div class="fx-copy">
+    <h2 class="h2" data-rv>Ready to help<br> customers get more<br> <span class="tone">from your product?</span></h2>
+    <p class="sub" data-rv>Start free, or talk to us if you want a hand setting things up.</p>
+    <div class="fx-ctas" data-rv><a class="btn btn-blue btn-lg" href="https://classroomio.com/signup">Start for free</a><a class="btn btn-line btn-lg" href="https://cal.com/classroomio/demo">Book a demo</a></div>
+  </div>
+  <div class="fx-stage" id="fx-stage" role="img" aria-label="Documents, videos, slides, images, SCORM packages and AI agents flowing into ClassroomIO and coming out as a course plan, lessons and quizzes, a branded academy and certificates">
+    <svg class="fx-svg" id="fx-svg" aria-hidden="true"></svg>
+    <span class="fx-tip" id="fx-tip"></span>
+  </div>
+</section>
+</main>
+
+<footer class="ft rails" data-site-footer></footer>
+
+<script src="mobile-menu.js?v=4"></script>
+<script src="site-footer.js?v=9"></script>
+<script src="kit.js?v=4"></script>
+<script src="stories.js?v=2"></script>
+<script src="flow.js?v=7"></script>
+<script src="resources.js?v=4"></script>
+</body>
+</html>

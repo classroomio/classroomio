@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Keyboard shortcuts, multi-deck slides and content reporting · ClassroomIO changelog</title>
+<meta name="description" content="Faster course building and safer communities, from shortcuts in the course outline to better slide embeds.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@1&display=swap">
+<link rel="stylesheet" href="styles.css?v=55">
+<link rel="stylesheet" href="mobile-menu.css?v=5">
+<link rel="stylesheet" href="site-footer.css?v=5">
+<link rel="stylesheet" href="sections.css?v=3">
+<link rel="stylesheet" href="kit.css?v=7">
+<link rel="stylesheet" href="resources.css?v=14">
+<script>document.documentElement.classList.add("js")</script>
+</head>
+<body>
+
+<div class="topbar">Prototype for review · not the live site <a href="index.html">Back to homepage →</a></div>
+
+<header class="nav" id="nav">
+  <div class="nav-in">
+    <a class="logo" href="index.html" aria-label="ClassroomIO home"><img src="images/logo.svg" width="26" height="19" alt=""><span>ClassroomIO</span></a>
+    <nav class="nav-links" aria-label="Main">
+      <div class="dd">
+        <button class="nav-link dd-btn" type="button" aria-expanded="false" aria-controls="product-menu">Product <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5l3 3 3-3" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <div class="dd-menu" id="product-menu" hidden>
+          <a class="dd-item" href="ai-agents.html"><i class="dd-ic">✦</i><span><b>AI Agents</b><em>Connect Claude, Cursor or any MCP client</em></span></a>
+          <a class="dd-item" href="branded-academies.html"><i class="dd-ic">▣</i><span><b>Branded Academies</b><em>Your domain, your colours, your sign-in</em></span></a>
+          <a class="dd-item" href="analytics.html"><i class="dd-ic">◔</i><span><b>Analytics</b><em>Track progress, completion and engagement</em></span></a>
+          <a class="dd-item" href="integrations.html"><i class="dd-ic">⇄</i><span><b>Integrations</b><em>Webhooks, API, MCP and single sign-on</em></span></a>
+          <a class="dd-item" href="plugins.html"><i class="dd-ic">◈</i><span><b>Plugins</b><em>Put your courses on any website</em></span></a>
+        </div>
+      </div>
+      <a class="nav-link" href="pricing.html">Pricing</a>
+      <a class="nav-link" href="about.html">About</a>
+      <div class="dd">
+        <button class="nav-link dd-btn" type="button" aria-expanded="false" aria-controls="solutions-menu">Solutions <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5l3 3 3-3" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <div class="dd-menu wide" id="solutions-menu" hidden>
+          <div class="dd-cols">
+            <div class="dd-col">
+              <p class="dd-h">By use case</p>
+          <a class="dd-item" href="customer-onboarding.html"><i class="dd-ic">→</i><span><b>Customer Onboarding</b><em>Get new customers set up and using your product</em></span></a>
+          <a class="dd-item" href="customer-training.html"><i class="dd-ic">☺</i><span><b>Customer Training</b><em>Teach customers every feature</em></span></a>
+          <a class="dd-item" href="customer-education.html"><i class="dd-ic">✎</i><span><b>Customer Education</b><em>A self-serve academy for your product</em></span></a>
+          <a class="dd-item" href="partner-training.html"><i class="dd-ic">∞</i><span><b>Partner Training</b><em>Certify resellers and partners</em></span></a>
+            </div>
+            <div class="dd-col dd-ind">
+              <p class="dd-h">By industry</p>
+              <div class="dd-grid">
+                <a class="dd-item sm" href="industry-software.html"><i class="dd-ic">‹›</i><span><b>Software</b></span></a>
+                <a class="dd-item sm" href="industry-manufacturing.html"><i class="dd-ic">⚙</i><span><b>Manufacturing</b></span></a>
+                <a class="dd-item sm" href="industry-public-sector.html"><i class="dd-ic">⌂</i><span><b>Public Sector</b></span></a>
+                <a class="dd-item sm" href="industry-retail.html"><i class="dd-ic">◫</i><span><b>Retail</b></span></a>
+                <a class="dd-item sm" href="industry-it-services.html"><i class="dd-ic">▤</i><span><b>IT and Tech Services</b></span></a>
+                <a class="dd-item sm" href="industry-financial-services.html"><i class="dd-ic">$</i><span><b>Financial Services</b></span></a>
+                <a class="dd-item sm" href="industry-healthcare.html"><i class="dd-ic">✚</i><span><b>Healthcare</b></span></a>
+                <a class="dd-item sm" href="industry-education.html"><i class="dd-ic">✎</i><span><b>Education</b></span></a>
+              </div>
+            </div>
+          </div>
+          <div class="dd-foot"><span>Not sure where to start?</span><a href="https://cal.com/classroomio/demo">Talk to our team →</a></div>
+        </div>
+      </div>
+      <div class="dd">
+        <button class="nav-link dd-btn" type="button" aria-expanded="false" aria-controls="resources-menu">Resources <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5l3 3 3-3" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <div class="dd-menu end" id="resources-menu" hidden>
+          <a class="dd-item" href="customers.html"><i class="dd-ic">☺</i><span><b>Customer stories</b><em>See how teams use ClassroomIO</em></span></a>
+          <a class="dd-item" href="blog.html"><i class="dd-ic">✎</i><span><b>Blog</b><em>Articles from the ClassroomIO team</em></span></a>
+          <a class="dd-item" href="help.html"><i class="dd-ic">?</i><span><b>Help center</b><em>Guides for setting up and using ClassroomIO</em></span></a>
+          <a class="dd-item" href="changelog.html"><i class="dd-ic">◷</i><span><b>Changelog</b><em>What changed in each release</em></span></a>
+          <a class="dd-item" href="roadmap.html"><i class="dd-ic">→</i><span><b>Roadmap</b><em>What we are building next</em></span></a>
+        </div>
+      </div>
+    </nav>
+    <div class="nav-cta">
+      <a class="btn btn-line hide-sm" href="https://classroomio.com/login">Log in</a>
+      <a class="btn btn-blue" href="https://classroomio.com/signup">Start for free</a>
+      <button class="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="sheet" id="burger"><span></span><span></span></button>
+    </div>
+  </div>
+  <div class="sheet" id="sheet" hidden></div>
+</header>
+<main id="top" class="kit">
+
+<article class="ap" data-hero>
+  <div class="ap-in">
+    <h1 class="k-fade" style="--d:0">Keyboard shortcuts, multi-deck slides and content reporting</h1>
+    <p class="ap-sub k-fade" style="--d:1">Faster course building and safer communities, from shortcuts in the course outline to better slide embeds.</p>
+    <div class="ap-meta k-fade" style="--d:2">
+      <div class="ap-by"><img class="rc-logo" src="images/logo.svg" alt=""><span><small>Shipped by</small><b>The ClassroomIO team</b></span></div>
+      <div class="ap-chips"><span class="ap-chip ap-topic">v2026.09.21</span><span class="ap-chip">Sep 21, 2026</span><span class="ap-chip">4 changes</span></div>
+    </div>
+    <button type="button" class="ap-cover ap-zoom k-fade" style="--d:3" data-zoom><img src="https://cdn.userjot.com/orgs/cm4a6vcmp00jpmdb5n66rmkzz/assets/bf176a32e6c3af867cf1b4ac598157f570ef919439450f1a28d027b2d23d7c5a/original.png" alt="Screenshot from the Sep 21, 2026 release"></button>
+    <div class="a-body">
+      <h2>What changed</h2>
+      <ul class="cl-items rc-items"><li data-k="n"><b class="k k-n" title="New">N</b><span>Keyboard shortcuts for course outlines</span></li><li data-k="i"><b class="k k-i" title="Improved">I</b><span>Embed more than one slide deck in a lesson</span></li><li data-k="i"><b class="k k-i" title="Improved">I</b><span>Better image handling</span></li><li data-k="n"><b class="k k-n" title="New">N</b><span>Students can report content in the community</span></li></ul>
+      <p><a href="https://feedback.classroomio.com/updates">Read the full update on our feedback board</a>.</p>
+    </div>
+  </div>
+</article>
+
+<section class="bl a-more" aria-labelledby="more-title">
+  <div class="bl-head"><h2 class="bl-h" id="more-title">More updates</h2><a class="r-link" href="changelog.html">All updates <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+  <div class="bl-grid">
+    <a class="b-card" href="changelog-2026-10-05.html" data-cat="n i" data-q="set academy language, exercise improvements and more set one language for your whole organization. your academy and every email your students receive use it. one language for your academy and student emails rewrite student emails in your own words screenshots in exercises display properly students can get back to your instructions at any point students can ask the ai tutor to explain a result" style="--i:5">
+      <div class="b-img"><img class="rc-img" src="https://cdn.userjot.com/orgs/cm4a6vcmp00jpmdb5n66rmkzz/assets/252b83c95e39181b418033e2ff25c5bf4f96c14dd27a049222e9db511f9e8ffb/original.png" alt="" loading="lazy"></div>
+      <h3>Set academy language, exercise improvements and more</h3>
+      <p class="b-desc">Set one language for your whole organization. Your academy and every email your students receive use it.</p>
+      <div class="b-by rc-by"><span class="rc-kinds"><b class="k k-n" title="New">N</b><b class="k k-i" title="Improved">I</b></span><span><b>v2026.10.05</b><small>Oct 5, 2026 · 5 changes</small></span></div>
+    </a>
+    <a class="b-card" href="changelog-2026-09-28.html" data-cat="n" data-q="course templates, plus course members, cohorts and certificates in the api start a course from a template instead of a blank page, and keep every course made from it up to date. start a course from a template and keep its courses in sync course members, cohorts and certificates in the api" style="--i:6">
+      <div class="b-img"><img class="rc-img" src="https://cdn.userjot.com/orgs/cm4a6vcmp00jpmdb5n66rmkzz/assets/97ee14113a3ba29247701d973c7bb14f43c858939630faf36a0d77e7209147f4/original.png" alt="" loading="lazy"></div>
+      <h3>Course templates, plus course members, cohorts and certificates in the API</h3>
+      <p class="b-desc">Start a course from a template instead of a blank page, and keep every course made from it up to date.</p>
+      <div class="b-by rc-by"><span class="rc-kinds"><b class="k k-n" title="New">N</b></span><span><b>v2026.09.28</b><small>Sep 28, 2026 · 2 changes</small></span></div>
+    </a>
+    <a class="b-card" href="changelog-2026-09-14.html" data-cat="n" data-q="youtube and ai chat, bulk student actions, vimeo embeds and more paste a youtube link into a lesson and the assistant knows what the video says, with no need to upload or re-record it. the assistant and ai tutor understand youtube videos in your lessons bulk actions for students embed vimeo videos in lessons" style="--i:8">
+      <div class="b-img"><img class="rc-img" src="https://cdn.userjot.com/orgs/cm4a6vcmp00jpmdb5n66rmkzz/assets/1ebcc0726b8731feb5e21fe23732aa6c6fbc70027540b88f5ac94c15ebfe23d9/original.png" alt="" loading="lazy"></div>
+      <h3>YouTube and AI chat, bulk student actions, Vimeo embeds and more</h3>
+      <p class="b-desc">Paste a YouTube link into a lesson and the Assistant knows what the video says, with no need to upload or re-record it.</p>
+      <div class="b-by rc-by"><span class="rc-kinds"><b class="k k-n" title="New">N</b></span><span><b>v2026.09.14</b><small>Sep 14, 2026 · 3 changes</small></span></div>
+    </a>
+  </div>
+</section>
+<div class="cl-zoom" data-zoom-layer hidden><img alt=""><button type="button" aria-label="Close">×</button></div>
+
+
+
+<section class="fx" id="get-started" aria-label="Ready to help customers get more from your product?">
+  <div class="fx-copy">
+    <h2 class="h2" data-rv>Ready to help<br> customers get more<br> <span class="tone">from your product?</span></h2>
+    <p class="sub" data-rv>Start free, or talk to us if you want a hand setting things up.</p>
+    <div class="fx-ctas" data-rv><a class="btn btn-blue btn-lg" href="https://classroomio.com/signup">Start for free</a><a class="btn btn-line btn-lg" href="https://cal.com/classroomio/demo">Book a demo</a></div>
+  </div>
+  <div class="fx-stage" id="fx-stage" role="img" aria-label="Documents, videos, slides, images, SCORM packages and AI agents flowing into ClassroomIO and coming out as a course plan, lessons and quizzes, a branded academy and certificates">
+    <svg class="fx-svg" id="fx-svg" aria-hidden="true"></svg>
+    <span class="fx-tip" id="fx-tip"></span>
+  </div>
+</section>
+</main>
+
+<footer class="ft rails" data-site-footer></footer>
+
+<script src="mobile-menu.js?v=4"></script>
+<script src="site-footer.js?v=9"></script>
+<script src="kit.js?v=4"></script>
+<script src="stories.js?v=2"></script>
+<script src="flow.js?v=7"></script>
+<script src="resources.js?v=4"></script>
+</body>
+</html>

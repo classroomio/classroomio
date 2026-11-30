@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Migrating from MinIO to SeaweedFS · ClassroomIO blog</title>
+<meta name="description" content="By the end of this article, you should be able to migrate from MinIO to SeaweedFS without losing your files, or set up a new instance with SeaweedFS as the default file storage.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@1&display=swap">
+<link rel="stylesheet" href="styles.css?v=55">
+<link rel="stylesheet" href="mobile-menu.css?v=5">
+<link rel="stylesheet" href="site-footer.css?v=5">
+<link rel="stylesheet" href="sections.css?v=3">
+<link rel="stylesheet" href="kit.css?v=7">
+<link rel="stylesheet" href="resources.css?v=14">
+<script>document.documentElement.classList.add("js")</script>
+</head>
+<body>
+
+<div class="topbar">Prototype for review · not the live site <a href="index.html">Back to homepage →</a></div>
+
+<header class="nav" id="nav">
+  <div class="nav-in">
+    <a class="logo" href="index.html" aria-label="ClassroomIO home"><img src="images/logo.svg" width="26" height="19" alt=""><span>ClassroomIO</span></a>
+    <nav class="nav-links" aria-label="Main">
+      <div class="dd">
+        <button class="nav-link dd-btn" type="button" aria-expanded="false" aria-controls="product-menu">Product <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5l3 3 3-3" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <div class="dd-menu" id="product-menu" hidden>
+          <a class="dd-item" href="ai-agents.html"><i class="dd-ic">✦</i><span><b>AI Agents</b><em>Connect Claude, Cursor or any MCP client</em></span></a>
+          <a class="dd-item" href="branded-academies.html"><i class="dd-ic">▣</i><span><b>Branded Academies</b><em>Your domain, your colours, your sign-in</em></span></a>
+          <a class="dd-item" href="analytics.html"><i class="dd-ic">◔</i><span><b>Analytics</b><em>Track progress, completion and engagement</em></span></a>
+          <a class="dd-item" href="integrations.html"><i class="dd-ic">⇄</i><span><b>Integrations</b><em>Webhooks, API, MCP and single sign-on</em></span></a>
+          <a class="dd-item" href="plugins.html"><i class="dd-ic">◈</i><span><b>Plugins</b><em>Put your courses on any website</em></span></a>
+        </div>
+      </div>
+      <a class="nav-link" href="pricing.html">Pricing</a>
+      <a class="nav-link" href="about.html">About</a>
+      <div class="dd">
+        <button class="nav-link dd-btn" type="button" aria-expanded="false" aria-controls="solutions-menu">Solutions <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5l3 3 3-3" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <div class="dd-menu wide" id="solutions-menu" hidden>
+          <div class="dd-cols">
+            <div class="dd-col">
+              <p class="dd-h">By use case</p>
+          <a class="dd-item" href="customer-onboarding.html"><i class="dd-ic">→</i><span><b>Customer Onboarding</b><em>Get new customers set up and using your product</em></span></a>
+          <a class="dd-item" href="customer-training.html"><i class="dd-ic">☺</i><span><b>Customer Training</b><em>Teach customers every feature</em></span></a>
+          <a class="dd-item" href="customer-education.html"><i class="dd-ic">✎</i><span><b>Customer Education</b><em>A self-serve academy for your product</em></span></a>
+          <a class="dd-item" href="partner-training.html"><i class="dd-ic">∞</i><span><b>Partner Training</b><em>Certify resellers and partners</em></span></a>
+            </div>
+            <div class="dd-col dd-ind">
+              <p class="dd-h">By industry</p>
+              <div class="dd-grid">
+                <a class="dd-item sm" href="industry-software.html"><i class="dd-ic">‹›</i><span><b>Software</b></span></a>
+                <a class="dd-item sm" href="industry-manufacturing.html"><i class="dd-ic">⚙</i><span><b>Manufacturing</b></span></a>
+                <a class="dd-item sm" href="industry-public-sector.html"><i class="dd-ic">⌂</i><span><b>Public Sector</b></span></a>
+                <a class="dd-item sm" href="industry-retail.html"><i class="dd-ic">◫</i><span><b>Retail</b></span></a>
+                <a class="dd-item sm" href="industry-it-services.html"><i class="dd-ic">▤</i><span><b>IT and Tech Services</b></span></a>
+                <a class="dd-item sm" href="industry-financial-services.html"><i class="dd-ic">$</i><span><b>Financial Services</b></span></a>
+                <a class="dd-item sm" href="industry-healthcare.html"><i class="dd-ic">✚</i><span><b>Healthcare</b></span></a>
+                <a class="dd-item sm" href="industry-education.html"><i class="dd-ic">✎</i><span><b>Education</b></span></a>
+              </div>
+            </div>
+          </div>
+          <div class="dd-foot"><span>Not sure where to start?</span><a href="https://cal.com/classroomio/demo">Talk to our team →</a></div>
+        </div>
+      </div>
+      <div class="dd">
+        <button class="nav-link dd-btn" type="button" aria-expanded="false" aria-controls="resources-menu">Resources <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5l3 3 3-3" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <div class="dd-menu end" id="resources-menu" hidden>
+          <a class="dd-item" href="customers.html"><i class="dd-ic">☺</i><span><b>Customer stories</b><em>See how teams use ClassroomIO</em></span></a>
+          <a class="dd-item" href="blog.html"><i class="dd-ic">✎</i><span><b>Blog</b><em>Articles from the ClassroomIO team</em></span></a>
+          <a class="dd-item" href="help.html"><i class="dd-ic">?</i><span><b>Help center</b><em>Guides for setting up and using ClassroomIO</em></span></a>
+          <a class="dd-item" href="changelog.html"><i class="dd-ic">◷</i><span><b>Changelog</b><em>What changed in each release</em></span></a>
+          <a class="dd-item" href="roadmap.html"><i class="dd-ic">→</i><span><b>Roadmap</b><em>What we are building next</em></span></a>
+        </div>
+      </div>
+    </nav>
+    <div class="nav-cta">
+      <a class="btn btn-line hide-sm" href="https://classroomio.com/login">Log in</a>
+      <a class="btn btn-blue" href="https://classroomio.com/signup">Start for free</a>
+      <button class="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="sheet" id="burger"><span></span><span></span></button>
+    </div>
+  </div>
+  <div class="sheet" id="sheet" hidden></div>
+</header>
+<main id="top" class="kit">
+
+<div class="a-progress" aria-hidden="true"><i></i></div>
+<article class="ap" data-hero>
+  <div class="ap-in">
+    <h1 class="k-fade" style="--d:0">Migrating from MinIO to SeaweedFS</h1>
+    <p class="ap-sub k-fade" style="--d:1">By the end of this article, you should be able to migrate from MinIO to SeaweedFS without losing your files, or set up a new instance with SeaweedFS as the default file storage.</p>
+    <div class="ap-meta k-fade" style="--d:2">
+      <div class="ap-by"><img src="https://classroomio.com/blog/hamza.jpg" alt=""><span><small>Written by</small><b>Hamzat Abdul-muizz</b></span></div>
+      <div class="ap-chips"><span class="ap-chip ap-topic">Developers</span><span class="ap-chip">Oct 8, 2026</span><span class="ap-chip">5 min read</span></div>
+    </div>
+    <div class="ap-cover k-fade" style="--d:3"><div class="th th-player th-lg" aria-hidden="true"><div class="th-pl">
+          <strong>Migrating from MinIO to SeaweedFS</strong>
+          <span class="th-play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg></span>
+          <span class="th-scrub"><em>5 min read</em><i><b></b></i></span>
+        </div></div></div>
+    <div class="a-body">
+<p>As of September 2026, anyone who pulls MinIO from Docker Hub receives a 404 error. That means the images have been deleted from Docker Hub, or removed from public access.</p>
+<p>This article is for people who self-host ClassroomIO. It covers two groups:</p>
+<ol><li>Existing users who use MinIO as their object storage service, which stores all the media for their self-hosted instance.</li><li>New users who are self-hosting ClassroomIO for the first time.</li></ol>
+<p>By the end of this article, you should be able to migrate from MinIO to SeaweedFS without losing your files, or set up a new instance with SeaweedFS as the default file storage.</p>
+<h2 id="what-happened-to-minio">What happened to MinIO</h2>
+<p>MinIO is a self-hosted object storage tool that stores media assets. Because it is open source, a lot of companies use it. In ClassroomIO, for instance, MinIO was the default file storage in our official documentation.</p>
+<p>Over the last year, MinIO stopped maintaining its free version, and in September 2026 it removed its images from Docker Hub. For ClassroomIO this meant two things. New installs failed because the MinIO image could not be downloaded. Existing installs could no longer upgrade.</p>
+<h2 id="why-we-moved-to-seaweedfs">Why we moved to SeaweedFS</h2>
+<p>Because of this development, we have decided to move to SeaweedFS. We picked it for three reasons:</p>
+<ol><li>It is actively maintained and has been around since 2012.</li><li>It is open source under the Apache 2.0 license.</li><li>It speaks the same S3 API as MinIO, so ClassroomIO works with it the same way.</li></ol>
+<p>To keep things smooth for new and existing users, we updated all the necessary scripts and added a guide for migrating to SeaweedFS without losing your data.</p>
+<h2 id="the-classroomio-sh-script">The classroomio.sh script</h2>
+<p>ClassroomIO has a <code>classroomio.sh</code> script. You can get it like this:</p>
+<pre data-lang="bash"><code>mkdir classroomio &amp;&amp; cd classroomio
+curl -fsSLO https://classroomio.com/classroomio.sh
+chmod +x classroomio.sh</code></pre>
+<p>This script contains everything you need to set up ClassroomIO. It generates secret variables for you, starts all the services, and a lot more.</p>
+<p>If you already have a <code>classroomio</code> folder, run the last two commands inside it so you get the latest version of the script.</p>
+<h2 id="for-existing-users-migrate-from-minio">For existing users: migrate from MinIO</h2>
+<p>If you are an existing user deploying on a VPS, you might be familiar with the script already.</p>
+<h3 id="before-you-start">Before you start</h3>
+<p>There are three things to know:</p>
+<ol><li>You need free disk space. Every file is copied, so you need at least as much free space as your current uploads take. We recommend keeping at least 20 GB free.</li><li>Your app will be paused for a few minutes while the files are copied.</li><li>Your old MinIO files are not deleted. They stay where they are until you remove them yourself.</li></ol>
+<h3 id="run-the-upgrade">Run the upgrade</h3>
+<p>To change your file storage to SeaweedFS, all you need to run is this command:</p>
+<pre data-lang="bash"><code>./classroomio.sh upgrade</code></pre>
+<p>When you run <code>upgrade</code> on an install that still uses MinIO, the script moves you to SeaweedFS. Here is what it does, in order:</p>
+<ol><li>It replaces your old <code>docker-compose.images.yaml</code> with the new one. Your old file is kept as <code>docker-compose.images.yaml.bak</code>.</li><li>It backs up your data before getting started: the Postgres database and the storage volume. You will find them in the <code>backups</code> folder.</li><li>It asks which version of ClassroomIO you want to use. You can enter a specific version, or press Enter to keep your current one. It then pulls the images for that version, so it might take a while. That's completely normal.</li><li>It pauses the app so nobody uploads a file in the middle of the move.</li><li>It starts SeaweedFS and creates three buckets: <code>videos</code>, <code>documents</code> and <code>media</code>.</li><li>It copies all your files from MinIO to SeaweedFS, then compares every file with the original.</li><li>It switches the app to SeaweedFS and starts everything again.</li></ol>
+<p>The switch in step 7 only happens if every file in step 6 matches. If anything is missing or different, the script stops and your install stays on MinIO.</p>
+<p>One more thing about step 3. The version you choose must be one that supports SeaweedFS. If you pick an older version, the script tells you and stops without changing anything.</p>
+<h3 id="check-that-it-worked">Check that it worked</h3>
+<p>After this is done, check the file storage endpoint your server (the API) connects to:</p>
+<pre data-lang="bash"><code>grep OBJECT_STORAGE_ENDPOINT .env</code></pre>
+<p>You should see <code>OBJECT_STORAGE_ENDPOINT=http://storage:9000</code>. Before the upgrade it was <code>http://minio:9000</code>.</p>
+<p>Next, look at the running services:</p>
+<pre data-lang="bash"><code>docker ps --format &#x27;table {{.Names}}\t{{.Image}}\t{{.Status}}&#x27;</code></pre>
+<p>You should see a <code>cio-storage</code> service running SeaweedFS. The <code>cio-minio</code> service is gone.</p>
+<p>Also, when you run <code>docker volume ls</code> you will notice that the file storage is now different from what it used to be:</p>
+<pre data-lang="bash"><code>docker volume ls | grep -E &#x27;minio-data|storage-data&#x27;</code></pre>
+<p>You should see two volumes. <code>classroomio_storage-data</code> is the new one that the app now uses. <code>classroomio_minio-data</code> is your old one, untouched.</p>
+<p>Now that everything is running fine, the next thing to do is test it on the dashboard. Open a course, play a video, open a document, and upload a new file. Everything you uploaded before the upgrade should still be there.</p>
+<h3 id="what-about-my-old-minio-files">What about my old MinIO files</h3>
+<p>They are still on your server in the <code>classroomio_minio-data</code> volume. What you do with it is up to you. You can keep it as a safety copy for as long as you like. Once you are sure everything works, you can free the space with:</p>
+<pre data-lang="bash"><code>docker volume rm classroomio_minio-data</code></pre>
+<h3 id="can-i-run-the-upgrade-again">Can I run the upgrade again</h3>
+<p>Yes. If the migration is already done, the script notices and copies nothing. If it was interrupted halfway, running it again continues from where it stopped.</p>
+<h2 id="for-new-users-set-up-a-new-instance">For new users: set up a new instance</h2>
+<p>If you are self-hosting ClassroomIO for the first time, yours is straightforward. There is nothing to migrate. SeaweedFS is set up for you as part of the install.</p>
+<p>After getting the script, run:</p>
+<pre data-lang="bash"><code>./classroomio.sh install</code></pre>
+<p>Here is what it does:</p>
+<ol><li>It downloads the files it needs.</li><li>It creates your <code>.env</code> file and generates the secret variables.</li><li>It generates a random key pair for the file storage, so you never have to type one.</li><li>It starts all the services and creates the <code>videos</code>, <code>documents</code> and <code>media</code> buckets.</li></ol>
+<p>When it is done, check that everything is running:</p>
+<pre data-lang="bash"><code>docker ps --format &#x27;table {{.Names}}\t{{.Status}}&#x27;</code></pre>
+<p>You should see the dashboard, the API, the jobs worker, Postgres, Redis and the storage service.</p>
+<p>The dashboard is now available at <code>http://localhost:3082</code>. If you are deploying on a server with your own domain, open the <code>.env</code> file, set <code>DASHBOARD_ORIGIN</code> to your domain, then run:</p>
+<pre data-lang="bash"><code>./classroomio.sh restart</code></pre>
+<p>From here you can sign up, create a course and upload your first video.</p>
+<p>If you are stuck, open an issue on GitHub and include the output of <code>./classroomio.sh logs</code>.</p>
+    </div>
+  </div>
+</article>
+
+<section class="bl a-more" aria-labelledby="more-title">
+  <div class="bl-head"><h2 class="bl-h" id="more-title">Keep reading</h2><a class="r-link" href="blog.html">All articles <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+  <div class="bl-grid">
+    <a class="b-card" href="blog-self-host.html" data-cat="developers" data-q="self-host classroomio on your servers on day 3 of our launch week, we are excited to announce that you can now easily self-host classroomio on your servers using our pre-built railway template. rotimi best" style="--i:8">
+      <div class="b-img"><div class="th th-chart" aria-hidden="true"><div class="th-ch">
+          <small>Insights</small><strong>Self-host ClassroomIO on your Servers</strong>
+          <span class="th-bars"><i style="--h:38%"></i><i style="--h:56%"></i><i style="--h:44%"></i><i style="--h:70%"></i><i style="--h:62%"></i><i style="--h:86%"></i><i style="--h:100%"></i></span>
+        </div></div><span class="r-tag b-tag t-developers">Developers</span></div>
+      <h3>Self-host ClassroomIO on your Servers</h3>
+      <p class="b-desc">On Day 3 of our launch week, we are excited to announce that you can now easily self-host ClassroomIO on your servers using our pre-built Railway template.</p>
+      <div class="b-by"><img src="https://classroomio.com/blog/best.jpg" alt="" loading="lazy"><span><b>Rotimi Best</b><small>Oct 9, 2024 · 2 min read</small></span></div>
+    </a>
+    <a class="b-card" href="blog-what-is-a-customer-academy.html" data-cat="guides" data-q="what is a customer academy? how to build one a customer academy is a branded learning site where customers learn your product. here is what goes in one, how it differs from docs and an lms, and how to launch yours. rotimi best" style="--i:0">
+      <div class="b-img"><div class="th th-window" aria-hidden="true"><div class="th-win">
+          <div class="th-bar"><i></i><i></i><i></i><span>classroomio.com/blog</span></div>
+          <div class="th-win-in"><div class="th-side"><b></b><b></b><b></b><b></b></div>
+          <div class="th-main"><small>ClassroomIO blog</small><strong>What is a customer academy? How to build one</strong><span class="th-lines"><i></i><i></i></span></div></div>
+        </div></div><span class="r-tag b-tag t-guides">Guides</span></div>
+      <h3>What is a customer academy? How to build one</h3>
+      <p class="b-desc">A customer academy is a branded learning site where customers learn your product. Here is what goes in one, how it differs from docs and an LMS, and how to launch yours.</p>
+      <div class="b-by"><img src="https://classroomio.com/blog/best.jpg" alt="" loading="lazy"><span><b>Rotimi Best</b><small>Nov 18, 2026 · 3 min read</small></span></div>
+    </a>
+    <a class="b-card" href="blog-how-to-upload-videos-to-classroomio.html" data-cat="guides" data-q="how to upload videos to classroomio a technical guide for developers who want to add training videos to their product without building video hosting, streaming and progress tracking themselves. hamzat abdul-muizz" style="--i:1">
+      <div class="b-img"><div class="th th-course" aria-hidden="true"><div class="th-ccard">
+          <div class="th-cover"><span class="th-logo"><img src="images/logo.svg" alt=""></span></div>
+          <div class="th-ccard-in"><small>Course</small><strong>How to Upload Videos to ClassroomIO</strong>
+          <span class="th-prog"><em>Lesson 3 of 8</em><i><b></b></i></span></div>
+        </div>
+        <span class="th-avatars"><i></i><i></i><i></i></span></div><span class="r-tag b-tag t-guides">Guides</span></div>
+      <h3>How to Upload Videos to ClassroomIO</h3>
+      <p class="b-desc">A technical guide for developers who want to add training videos to their product without building video hosting, streaming and progress tracking themselves.</p>
+      <div class="b-by"><img src="https://classroomio.com/blog/hamza.jpg" alt="" loading="lazy"><span><b>Hamzat Abdul-muizz</b><small>Nov 13, 2026 · 4 min read</small></span></div>
+    </a>
+  </div>
+</section>
+
+
+
+<section class="fx" id="get-started" aria-label="Ready to help customers get more from your product?">
+  <div class="fx-copy">
+    <h2 class="h2" data-rv>Ready to help<br> customers get more<br> <span class="tone">from your product?</span></h2>
+    <p class="sub" data-rv>Start free, or talk to us if you want a hand setting things up.</p>
+    <div class="fx-ctas" data-rv><a class="btn btn-blue btn-lg" href="https://classroomio.com/signup">Start for free</a><a class="btn btn-line btn-lg" href="https://cal.com/classroomio/demo">Book a demo</a></div>
+  </div>
+  <div class="fx-stage" id="fx-stage" role="img" aria-label="Documents, videos, slides, images, SCORM packages and AI agents flowing into ClassroomIO and coming out as a course plan, lessons and quizzes, a branded academy and certificates">
+    <svg class="fx-svg" id="fx-svg" aria-hidden="true"></svg>
+    <span class="fx-tip" id="fx-tip"></span>
+  </div>
+</section>
+</main>
+
+<footer class="ft rails" data-site-footer></footer>
+
+<script src="mobile-menu.js?v=4"></script>
+<script src="site-footer.js?v=9"></script>
+<script src="kit.js?v=4"></script>
+<script src="stories.js?v=2"></script>
+<script src="flow.js?v=7"></script>
+<script src="resources.js?v=4"></script>
+</body>
+</html>
