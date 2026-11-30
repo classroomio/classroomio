@@ -1,5 +1,6 @@
 import {
   isTextBearing,
+  itemImageBlocks,
   textHtml,
   type LessonBlock,
   type PackageCourse,
@@ -166,7 +167,11 @@ export async function repairCourse(
     const rewritten = await rewritePassages(caller, input.context, brief, briefLesson.title, passages, {
       signal: input.signal
     });
-    const blocks: LessonBlock[] = lesson.blocks.flatMap((block, index) => rewritten.get(index) ?? [block]);
+    const blocks: LessonBlock[] = lesson.blocks.flatMap((block, index) => {
+      const passage = rewritten.get(index);
+
+      return passage ? [...passage, ...itemImageBlocks(block)] : [block];
+    });
     items.replaceLesson(withoutUnreadLinks({ ...lesson, blocks }, checks.allowedUrls));
   };
 
@@ -273,7 +278,7 @@ function removeFailing(
     const ungrounded = new Set(
       (lastClaims.get(key) ?? []).filter((result) => !isGrounded(result)).map((result) => result.claim.blockIndex)
     );
-    const kept = lesson.blocks.filter((_, index) => !ungrounded.has(index));
+    const kept = lesson.blocks.flatMap((block, index) => (ungrounded.has(index) ? itemImageBlocks(block) : [block]));
     if (kept.some(isTextBearing)) {
       if (ungrounded.size) {
         items.replaceLesson({ ...lesson, blocks: kept });

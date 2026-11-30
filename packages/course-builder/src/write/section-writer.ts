@@ -12,8 +12,13 @@ export interface CitedCaller {
   cited(request: LlmRequest): Promise<CitedTextPart[]>;
 }
 
-/** A block type of the host the writer may use, described by the host's own block registry. */
-export interface CatalogueBlock {
+/** A catalogued block's input as one single-answer question. */
+export interface CatalogueQuestion {
+  prompt: string;
+  options: Array<{ label: string; correct: boolean }>;
+}
+
+interface CatalogueBlockFields {
   type: string;
   /** When to pick the block, in the host's words. */
   purpose: string;
@@ -21,7 +26,43 @@ export interface CatalogueBlock {
   inputSchema: Record<string, unknown>;
   /** What is wrong with an input, one line each; empty when the host accepts it. */
   validate: (input: Record<string, unknown>) => string[];
+  /**
+   * Set for a block that reinforces teaching instead of teaching (recall cards, a question): it comes after the teaching
+   * it covers and repeats it rather than replacing Markdown. `prompts` gives what each of its items asks (a card's
+   * front, a question), null when the input is not valid; no prompt may repeat another of the lesson.
+   */
+  reinforces?: { prompts: (input: Record<string, unknown>) => string[] | null };
+  /**
+   * For a block that teaches: the input with a screenshot shown on one item of the first array at the top of the input.
+   * A screenshot is attached only when `validate` accepts the result; otherwise it stays an image block.
+   */
+  withItemImage?: (
+    input: Record<string, unknown>,
+    index: number,
+    image: { url: string; alt: string }
+  ) => Record<string, unknown>;
 }
+
+/**
+ * A block type of the host the writer may use, described by the host's own block registry, and how the checks verify
+ * it: `claims` checks its text against the blocks it cites like lesson text; `figures` also requires every number of
+ * its input to be written in the text it cites; `question` checks its key through `asQuestion` like a quiz question
+ * instead, and its text is not checked as claims.
+ */
+export type CatalogueBlock = CatalogueBlockFields &
+  (
+    | { check: 'claims' | 'figures' }
+    | {
+        check: 'question';
+        /** The question an input asks; null when the input is not valid. */
+        asQuestion: (input: Record<string, unknown>) => CatalogueQuestion | null;
+      }
+  );
+
+const REINFORCING_BLOCK = [
+  'It reinforces what the lesson has already taught: it comes after that teaching and cites only blocks the lesson',
+  'cites before it, it may repeat those points, and it replaces no Markdown.'
+].join(' ');
 
 export interface CourseContext {
   courseTitle: string;
@@ -128,7 +169,8 @@ export function writerSystem(catalogue: CatalogueBlock[]): string {
   if (!catalogue.length) return MARKER_WRITER_SYSTEM;
 
   const entries = catalogue.map(
-    (entry) => `- block:${entry.type}: ${entry.purpose}\n  Input, as JSON Schema: ${JSON.stringify(entry.inputSchema)}`
+    (entry) =>
+      `- block:${entry.type}: ${entry.purpose}${entry.reinforces ? ` ${REINFORCING_BLOCK}` : ''}\n  Input, as JSON Schema: ${JSON.stringify(entry.inputSchema)}`
   );
 
   return [
@@ -136,15 +178,15 @@ export function writerSystem(catalogue: CatalogueBlock[]): string {
     '',
     'Blocks:',
     '- The blocks below are part of how a lesson teaches. Where part of a lesson has the shape a block is for, as its',
-    '  purpose says, teach that part as the block instead of Markdown: this comes before the rules above on steps and',
-    '  lists, and a block is not a quiz. Keep the rest of the lesson Markdown, and use a block only where its sources',
-    '  give every text it holds.',
+    '  purpose says, teach that part as the block instead of Markdown: this comes before the rules above on steps, lists',
+    '  and quizzes. Keep the rest of the lesson Markdown, and use a block only where its sources give every text it',
+    '  holds.',
     '- Write a block as a fenced code block whose first line is ```block:<type>, then its input as one JSON object that',
     '  matches its schema, then ``` on its own line.',
     '- Every text in a block follows the rules above: what the sources state, in their language, and each sentence that',
     '  states a fact ends with the ids of the blocks that state it, inside the JSON string.',
     '- Leave out every image, link and URL field. A block replaces the Markdown it stands for: never say the same thing',
-    '  in both.',
+    '  in both, unless it reinforces the lesson.',
     ...entries
   ].join('\n');
 }
@@ -350,6 +392,43 @@ export function mergeCitations(left: Citation[], right: Citation[]): Citation[] 
 interface Chunk {
   text: string;
   citations: Citation[];
+  /** The citations whose markers sit between two positions of `text`; absent when its positions cannot be mapped. */
+  citedBetween?: (from: number, to: number) => Citation[];
+}
+
+/** Where each item of the first array at the top of a JSON object sits in its text, as [start, end) positions. */
+function firstArrayItems(json: string): Array<[number, number]> {
+  const items: Array<[number, number]> = [];
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+  let inArray = false;
+  let itemStart = -1;
+
+  for (let index = 0; index < json.length; index++) {
+    const char = json[index];
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (char === '\\') escaped = true;
+      else if (char === '"') inString = false;
+      continue;
+    }
+
+    if (inArray && depth === 2 && itemStart < 0 && !/[\s,\]]/.test(char)) itemStart = index;
+    if (char === '"') inString = true;
+    else if (char === '{' || char === '[') {
+      if (char === '[' && depth === 1) inArray = true;
+      depth += 1;
+    } else if (char === '}' || char === ']') {
+      depth -= 1;
+      if (inArray && depth === 1) return itemStart >= 0 ? [...items, [itemStart, index]] : items;
+    } else if (char === ',' && inArray && depth === 2 && itemStart >= 0) {
+      items.push([itemStart, index]);
+      itemStart = -1;
+    }
+  }
+
+  return [];
 }
 
 interface Piece {
@@ -392,7 +471,10 @@ function chunksOf(text: string, offset: number, spans: Span[], results: SourceRe
   let pendingHeading = '';
 
   const push = (end: number) => {
-    const trimmed = `${listSoFar}${text.slice(pieceStart, end)}`.trim();
+    const piece = text.slice(pieceStart, end);
+    const trimmed = `${listSoFar}${piece}`.trim();
+    const base = offset + pieceStart + piece.length - piece.trimStart().length - pendingHeading.length;
+    const mapped = !listSoFar;
     listSoFar = '';
     if (trimmed) {
       if (HEADING_ONLY.test(trimmed)) {
@@ -400,9 +482,18 @@ function chunksOf(text: string, offset: number, spans: Span[], results: SourceRe
       } else {
         const gapAt = text.slice(start, end).search(NOT_COVERED);
         const citedEnd = gapAt >= 0 ? start + gapAt : end;
+        const citedBetween = (from: number, to: number) =>
+          citationsIn(
+            spans.filter((span) => span.end > base + from && span.end <= base + to),
+            base + from,
+            base + to,
+            results,
+            fetchedAt
+          );
         chunks.push({
           text: `${pendingHeading}${trimmed}`,
-          citations: citationsIn(spans, offset + start, offset + citedEnd, results, fetchedAt)
+          citations: citationsIn(spans, offset + start, offset + citedEnd, results, fetchedAt),
+          ...(mapped && { citedBetween })
         });
         pendingHeading = '';
       }
@@ -476,9 +567,19 @@ function lessonBlocks(
         continue;
       }
 
+      const bodyAt = chunk.text.indexOf('\n', before.length) + 1;
+      const itemCitations = chunk.citedBetween
+        ? firstArrayItems(body).map(([from, to]) => chunk.citedBetween!(bodyAt + from, bodyAt + to))
+        : [];
       if (waiting && appendToLastText(blocks, waiting.text)) waiting = null;
       if (before.trim()) blocks.push({ type: 'text', html: toHtml(before), citations: chunk.citations });
-      blocks.push({ type: 'block', blockType, input, citations: chunk.citations });
+      blocks.push({
+        type: 'block',
+        blockType,
+        input,
+        citations: chunk.citations,
+        ...(itemCitations.length && { itemCitations })
+      });
       if (after.trim()) blocks.push({ type: 'text', html: toHtml(after), citations: chunk.citations });
       continue;
     }

@@ -39,7 +39,12 @@ interface CheckedLesson {
  * Settles the `fact-cited` failures of items the lesson states: the block that states such an item gets the plan's
  * blocks for it as citations, and the code checks are run again on the lesson with them.
  */
-function withPlannedCitations(checked: CheckedLesson, briefLesson: BriefLesson, context: CourseContext): CheckedLesson {
+function withPlannedCitations(
+  checked: CheckedLesson,
+  briefLesson: BriefLesson,
+  context: CourseContext,
+  sources: ReadonlyMap<string, { text: string }>
+): CheckedLesson {
   const { lesson, conformance } = checked;
   const blocks = [...lesson.blocks];
   const settled = new Set<string>();
@@ -68,7 +73,7 @@ function withPlannedCitations(checked: CheckedLesson, briefLesson: BriefLesson, 
   const cited = { ...lesson, blocks };
   const spec = briefLesson.spec!;
   const failures = [
-    ...codeConformance(cited, spec, context.blockCatalogue),
+    ...codeConformance(cited, spec, context.blockCatalogue, sources),
     ...statedFailures(spec.teaches, conformance.stated)
   ];
 
@@ -82,14 +87,19 @@ async function checkedLessons(
   lessons: WrittenLesson[],
   signal?: AbortSignal
 ): Promise<Map<string, CheckedLesson>> {
+  const sources = new Map(
+    brief.lessons.flatMap((lesson) =>
+      lesson.sources.flatMap((source) => source.blocks.map((block) => [block.id, block]))
+    )
+  );
   const checked = await Promise.all(
     lessons.map(async (lesson) => {
       const briefLesson = brief.lessons.find((candidate) => candidate.key === lesson.key);
       const spec = briefLesson?.spec;
       if (!briefLesson || !spec?.teaches.length) return null;
 
-      return lessonConformance(caller, lesson, spec, signal, context.blockCatalogue).then(
-        (conformance) => withPlannedCitations({ lesson, conformance }, briefLesson, context),
+      return lessonConformance(caller, lesson, spec, signal, context.blockCatalogue, sources).then(
+        (conformance) => withPlannedCitations({ lesson, conformance }, briefLesson, context, sources),
         () => null
       );
     })

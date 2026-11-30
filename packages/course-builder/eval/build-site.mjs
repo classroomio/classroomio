@@ -10,7 +10,8 @@
  *   write      writes one planned course, --course=<n> (1-based, default 1) (paid); --blocks gives the writer the
  *              lesson block catalogue the jobs worker gives it (`courseBuilderBlockCatalogue` in packages/core), which
  *              needs the script run with tsx and @cio/utils built
- *   finish     checks and repairs that course, and merges small sections (paid)
+ *   finish     checks and repairs that course, and merges small sections (paid); pass --blocks as for write, so
+ *              question and figures blocks are checked as the jobs worker checks them
  *   judge      groundedness of the finished course by an independent judge (Opus), each lesson against the sources
  *              its section was written from, as in check-gold.mjs (paid); --judge-lessons=<n> judges n lessons spread
  *              evenly over the course instead of all of them; --judge-only=<lesson keys> judges those lessons again and
@@ -401,6 +402,7 @@ async function finish() {
     fetchedAt: fetchedAtOf(loadRead()),
     written: readJson(`written-${courseNumber}.json`),
     otherCourseTitles: plans.filter((entry) => entry !== chosen).map((entry) => entry.title),
+    blockCatalogue: await blockCatalogue(),
     signal: deadline.signal
   });
   writeJson(`finished-${courseNumber}.json`, finished);

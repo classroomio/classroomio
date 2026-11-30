@@ -1,5 +1,7 @@
 const LOCALE_CODE = /^[a-z]{2}(?:[-_][a-z0-9]{2,4})?$/i;
 const LOCALE_DECISION_PAGES = 10;
+/** Sampled pages in the organisation's language that keep it as the source's language; fewer known pages need a majority. */
+const PREFERRED_LOCALE_PAGES = 3;
 
 export function baseLanguage(locale: string): string {
   return locale.toLowerCase().split(/[-_]/)[0];
@@ -105,8 +107,10 @@ export function alternateFor(html: string, pageUrl: string, wanted: string): str
 }
 
 /**
- * The language to read a source in: the organisation's when the source has it, else the most common one among the
- * first pages. Undecided (null) until enough pages are seen.
+ * The language to read a source in, from the first pages: the organisation's while it holds a real share of the pages
+ * whose language is known (`PREFERRED_LOCALE_PAGES` of them, or most when fewer are known), else the most common one,
+ * so a stray page in the organisation's language does not make the reader drop the rest of a site written in another.
+ * Undecided (null) until enough pages are seen.
  */
 export function chooseLocale(seen: Array<string | null>, preferred: string): string | null {
   const known = seen.filter((locale): locale is string => !!locale);
@@ -115,9 +119,13 @@ export function chooseLocale(seen: Array<string | null>, preferred: string): str
 
   const counts = new Map<string, number>();
   for (const locale of known) counts.set(baseLanguage(locale), (counts.get(baseLanguage(locale)) ?? 0) + 1);
-  if (counts.has(baseLanguage(preferred))) return baseLanguage(preferred);
+  const wanted = baseLanguage(preferred);
+  const share = Math.min(PREFERRED_LOCALE_PAGES, Math.floor(known.length / 2) + 1);
+  if ((counts.get(wanted) ?? 0) >= share) return wanted;
 
-  return [...counts.entries()].sort((left, right) => right[1] - left[1])[0][0];
+  return [...counts.entries()].sort(
+    (left, right) => right[1] - left[1] || Number(right[0] === wanted) - Number(left[0] === wanted)
+  )[0][0];
 }
 
 const LANGUAGE_NAMES = new Intl.DisplayNames(['en'], { type: 'language' });
