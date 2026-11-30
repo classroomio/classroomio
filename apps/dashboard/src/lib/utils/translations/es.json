@@ -5440,6 +5440,11 @@
         "done": "Listo",
         "skip": "Saltar el tour",
         "hint_click": "Haz clic para continuar",
+        "resume": {
+          "title": "Continuar el recorrido",
+          "body": "Quedan {count, plural, one {# paso} other {# pasos}}. Vuelve a tus cursos para continuar donde lo dejaste.",
+          "action": "Volver a los cursos"
+        },
         "steps": {
           "courses-list": {
             "title": "Explora tus cursos",

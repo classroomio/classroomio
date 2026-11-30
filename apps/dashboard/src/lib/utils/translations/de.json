@@ -5440,6 +5440,11 @@
         "done": "Fertig",
         "skip": "Tour überspringen",
         "hint_click": "Klicken Sie darauf, um fortzufahren",
+        "resume": {
+          "title": "Tour fortsetzen",
+          "body": "Noch {count, plural, one {# Schritt} other {# Schritte}}. Kehren Sie zu Ihren Kursen zurück, um dort weiterzumachen, wo Sie aufgehört haben.",
+          "action": "Zurück zu den Kursen"
+        },
         "steps": {
           "courses-list": {
             "title": "Ihre Kurse entdecken",

@@ -662,6 +662,11 @@
         "done": "Fatto",
         "skip": "Salta il tour",
         "hint_click": "Fai clic per continuare",
+        "resume": {
+          "title": "Continua il tour",
+          "body": "Mancano {count, plural, one {# passaggio} other {# passaggi}}. Torna ai tuoi corsi per riprendere da dove eri rimasto.",
+          "action": "Torna ai corsi"
+        },
         "steps": {
           "courses-list": {
             "title": "Esplora i tuoi corsi",

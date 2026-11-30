@@ -5440,6 +5440,11 @@
         "done": "Terminé",
         "skip": "Ignorer la visite",
         "hint_click": "Cliquez pour continuer",
+        "resume": {
+          "title": "Reprendre la visite",
+          "body": "Il reste {count, plural, one {# étape} other {# étapes}}. Retournez à vos cours pour reprendre où vous en étiez.",
+          "action": "Retour aux cours"
+        },
         "steps": {
           "courses-list": {
             "title": "Explorez vos cours",

@@ -662,6 +662,11 @@
         "done": "Tamam",
         "skip": "Turu atla",
         "hint_click": "Devam etmek için tıklayın",
+        "resume": {
+          "title": "Tura devam et",
+          "body": "{count, plural, one {# adım} other {# adım}} kaldı. Kaldığınız yerden devam etmek için kurslarınıza dönün.",
+          "action": "Kurslara dön"
+        },
         "steps": {
           "courses-list": {
             "title": "Kurslarınızı keşfedin",

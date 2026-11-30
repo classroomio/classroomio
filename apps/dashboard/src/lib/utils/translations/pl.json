@@ -5440,6 +5440,11 @@
         "done": "Gotowe",
         "skip": "Pomiń samouczek",
         "hint_click": "Kliknij, aby kontynuować",
+        "resume": {
+          "title": "Kontynuuj samouczek",
+          "body": "{count, plural, one {Został # krok} few {Zostały # kroki} many {Zostało # kroków} other {Zostało # kroku}} do końca. Wróć do swoich kursów, aby kontynuować od miejsca, w którym przerwałeś.",
+          "action": "Wróć do kursów"
+        },
         "steps": {
           "courses-list": {
             "title": "Poznaj swoje kursy",

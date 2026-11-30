@@ -5440,6 +5440,11 @@
         "done": "Xong",
         "skip": "Bỏ qua hướng dẫn",
         "hint_click": "Nhấp để tiếp tục",
+        "resume": {
+          "title": "Tiếp tục chuyến tham quan",
+          "body": "Còn lại {count, plural, other {# bước}}. Hãy quay lại khóa học của bạn để tiếp tục từ nơi bạn đã dừng.",
+          "action": "Quay lại khóa học"
+        },
         "steps": {
           "courses-list": {
             "title": "Khám phá các khóa học của bạn",

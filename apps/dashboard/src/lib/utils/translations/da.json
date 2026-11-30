@@ -5440,6 +5440,11 @@
         "done": "Færdig",
         "skip": "Spring turen over",
         "hint_click": "Klik for at fortsætte",
+        "resume": {
+          "title": "Fortsæt rundvisningen",
+          "body": "{count, plural, one {# trin er} other {# trin er}} tilbage. Gå tilbage til dine kurser for at fortsætte, hvor du slap.",
+          "action": "Tilbage til kurser"
+        },
         "steps": {
           "courses-list": {
             "title": "Udforsk dine kurser",
