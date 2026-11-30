@@ -1,6 +1,52 @@
-import { describe, expect, it } from 'vitest';
+import type { Context, Next } from 'hono';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('@api/middlewares/auth', () => ({
+  authMiddleware: async (c: Context, next: Next) => {
+    c.set('user', { id: 'profile-1' });
+    await next();
+  }
+}));
+
+vi.mock('@cio/db/queries', () => ({
+  checkSiteNameExists: vi.fn(),
+  createOrganization: vi.fn(),
+  createOrganizationMember: vi.fn(),
+  createOrganizationPlan: vi.fn(),
+  getOrganizationByProfileId: vi.fn(),
+  getOrganizationCount: vi.fn()
+}));
+
+vi.mock('@cio/db/queries/auth', () => ({
+  getProfileById: vi.fn(),
+  updateProfile: vi.fn()
+}));
+
+vi.mock('@cio/db/drizzle', () => ({
+  db: {
+    transaction: vi.fn()
+  }
+}));
+
+vi.mock('@cio/core/config/env', () => ({
+  env: { PUBLIC_IS_SELFHOSTED: 'false' }
+}));
+
+vi.mock('@api/services/jobs', () => ({
+  enqueueTransactionalEmail: vi.fn()
+}));
+
 import { contrastAgainstWhite, normaliseBrandColour } from '@cio/core/services/onboarding/brand-colour';
 import { isPrivateAddress } from '@cio/core/services/onboarding/safe-fetch';
+import { onboardingRouter } from '@api/routes/onboarding/onboarding';
+import {
+  checkSiteNameExists,
+  createOrganization,
+  createOrganizationMember,
+  getOrganizationByProfileId
+} from '@cio/db/queries';
+import { updateProfile } from '@cio/db/queries/auth';
+import { db } from '@cio/db/drizzle';
 
 describe('normaliseBrandColour', () => {
   it('expands short hex and keeps a readable colour unchanged', () => {
@@ -56,4 +102,113 @@ describe('isPrivateAddress', () => {
       expect(isPrivateAddress(address)).toBe(false);
     }
   );
+});
+
+const PROFILE_ID = 'profile-1';
+const ORGANIZATION_ID = 'organization-1';
+
+describe('deprecated onboarding routes kept for dashboards that predate the guided onboarding', () => {
+  const transactionClient = { transaction: true };
+
+  const post = (path: string, body: unknown) =>
+    onboardingRouter.request(path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(checkSiteNameExists).mockResolvedValue(false);
+    vi.mocked(createOrganization).mockResolvedValue({ id: ORGANIZATION_ID, siteName: 'acme-academy' } as never);
+    vi.mocked(createOrganizationMember).mockResolvedValue({ id: 1 } as never);
+    vi.mocked(getOrganizationByProfileId).mockResolvedValue([{ id: ORGANIZATION_ID }] as never);
+    vi.mocked(db.transaction).mockImplementation(async (callback) => callback(transactionClient as never));
+  });
+
+  it('creates the organization with the caller as owner through POST /create-org', async () => {
+    const response = await post('/create-org', {
+      fullname: 'Ada Lovelace',
+      orgName: 'Acme Academy',
+      siteName: 'acme-academy'
+    });
+
+    expect(response.status).toBe(201);
+    expect(createOrganization).toHaveBeenCalledWith(
+      { name: 'Acme Academy', siteName: 'acme-academy' },
+      transactionClient
+    );
+    expect(createOrganizationMember).toHaveBeenCalledWith(
+      expect.objectContaining({ organizationId: ORGANIZATION_ID, profileId: PROFILE_ID }),
+      transactionClient
+    );
+    expect(updateProfile).toHaveBeenCalledWith(PROFILE_ID, { fullname: 'Ada Lovelace' }, transactionClient);
+    expect(await response.json()).toEqual({
+      success: true,
+      data: {
+        organization: { id: ORGANIZATION_ID, siteName: 'acme-academy' },
+        member: { id: 1 },
+        organizations: [{ id: ORGANIZATION_ID }]
+      }
+    });
+  });
+
+  it('rejects an invalid site name on POST /create-org without creating anything', async () => {
+    const response = await post('/create-org', {
+      fullname: 'Ada Lovelace',
+      orgName: 'Acme Academy',
+      siteName: 'Acme Academy'
+    });
+
+    expect(response.status).toBe(400);
+    expect(createOrganization).not.toHaveBeenCalled();
+  });
+
+  it('saves the questionnaire to the profile through POST /update-metadata', async () => {
+    const profile = { id: PROFILE_ID, fullname: 'Ada Lovelace' };
+    vi.mocked(updateProfile).mockResolvedValue(profile as never);
+
+    const response = await post('/update-metadata', {
+      fullname: 'Ada Lovelace',
+      useCases: ['team-training'],
+      learningMethod: 'self-serve',
+      companySize: '2-9',
+      jobRole: 'product-ops',
+      source: '',
+      locale: 'fr'
+    });
+
+    expect(response.status).toBe(200);
+    expect(updateProfile).toHaveBeenCalledWith(PROFILE_ID, {
+      fullname: 'Ada Lovelace',
+      useCases: ['team-training'],
+      learningMethod: 'self-serve',
+      companySize: '2-9',
+      jobRole: 'product-ops',
+      source: null,
+      locale: 'fr'
+    });
+    expect(await response.json()).toEqual({ success: true, data: profile });
+  });
+
+  it('rejects an incomplete questionnaire on POST /update-metadata', async () => {
+    const response = await post('/update-metadata', { fullname: 'Ada Lovelace', useCases: [] });
+
+    expect(response.status).toBe(400);
+    expect(updateProfile).not.toHaveBeenCalled();
+  });
+
+  it('returns 404 from POST /update-metadata when the profile does not exist', async () => {
+    vi.mocked(updateProfile).mockResolvedValue(null as never);
+
+    const response = await post('/update-metadata', {
+      fullname: 'Ada Lovelace',
+      useCases: ['sell-courses'],
+      learningMethod: 'help-docs',
+      companySize: 'solo',
+      jobRole: 'founder'
+    });
+
+    expect(response.status).toBe(404);
+  });
 });

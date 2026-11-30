@@ -23,6 +23,7 @@ import { buildEarlyAdopterClaimUrl, deriveEarlyAdopterClaimToken } from '@cio/co
 import { capAutoBlockVersionsPerLocale, pruneAutoBlockVersions } from '@cio/db/queries/block/version';
 import { purgeExpiredDeletedBlocks, pruneLessonRevisions } from '@cio/db/queries/block';
 import {
+  COURSE_BUILD_QUEUES,
   JOB_NAMES,
   QUEUE_NAMES,
   ZAnalyticsDailyRollupPayload,
@@ -123,7 +124,13 @@ const worker = new Worker(
 
     if (job.name === JOB_NAMES.maintenance.courseBuildReap) {
       const cutoffIso = new Date(Date.now() - COURSE_BUILD_STALE_MINUTES * 60 * 1_000).toISOString();
-      const stalled = await reapStalledCourseBuildJobs(cutoffIso);
+      const queuedStages = await Promise.all(
+        courseBuildQueues.map((queue) => queue.getJobs(['waiting', 'prioritized', 'delayed', 'paused']))
+      );
+      const queuedJobIds = [
+        ...new Set(queuedStages.flat().flatMap((stage) => (stage?.data?.jobId ? [String(stage.data.jobId)] : [])))
+      ];
+      const stalled = await reapStalledCourseBuildJobs(cutoffIso, queuedJobIds);
 
       for (const row of stalled) await recordCourseBuildResult(row.id, row.stage);
 
@@ -243,8 +250,9 @@ const worker = new Worker(
  */
 const MEDIA_JOB_REAP_INTERVAL_MS = 5 * 60 * 1_000;
 /**
- * A course build writes its job, its sources or its courses every few seconds while it works, so a window this wide
- * never catches a build that is merely slow, and it closes one that a dead worker left behind.
+ * A running stage marks its build alive every minute (`withCourseBuildStage`), and a build whose stage waits in a queue
+ * is never reaped, so a build is closed only after twenty missed beats: never one that is merely slow, but one a dead
+ * worker or a hung stage left behind.
  */
 const COURSE_BUILD_STALE_MINUTES = 20;
 const INSTANCE_TELEMETRY_INTERVAL_MS = 7 * 86_400_000;
@@ -253,6 +261,9 @@ const ANALYTICS_ROLLUP_CRON_PATTERN = '0 */2 * * *';
 // so the scheduler upsert doesn't piggyback on the worker's blocking client.
 const schedulerConnection = createRedisConnection();
 const maintenanceQueue = new Queue(QUEUE_NAMES.maintenance, { connection: schedulerConnection });
+const courseBuildQueues = Object.values(COURSE_BUILD_QUEUES).map(
+  (name) => new Queue(name, { connection: schedulerConnection })
+);
 
 async function registerSchedulers(): Promise<void> {
   try {
@@ -369,6 +380,7 @@ const shutdown = async (signal: string) => {
   log.info('maintenance-worker-shutdown', { signal });
   await worker.close();
   await maintenanceQueue.close();
+  await Promise.all(courseBuildQueues.map((queue) => queue.close()));
   await schedulerConnection.quit();
   await connection.quit();
   process.exit(0);

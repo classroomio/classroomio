@@ -96,6 +96,74 @@ describe.skipIf(!runIntegration)('course build jobs against the database', () =>
     await queries.cancelCourseBuildJob(moving.id);
   });
 
+  it('leaves a stale build alone while one of its stages waits in a queue', async () => {
+    const longAgo = new Date(Date.now() - 60 * 60_000).toISOString();
+    const queued = await job({ status: 'RUNNING', updatedAt: longAgo });
+
+    const reaped = await queries.reapStalledCourseBuildJobs(new Date(Date.now() - 20 * 60_000).toISOString(), [
+      queued.id
+    ]);
+
+    expect(reaped.map((row) => row.id)).not.toContain(queued.id);
+    await queries.touchCourseBuildJob(queued.id);
+    expect(Date.parse((await queries.getCourseBuildJobById(queued.id))!.updatedAt)).toBeGreaterThan(
+      Date.parse(longAgo)
+    );
+    await queries.cancelCourseBuildJob(queued.id);
+  });
+
+  it('reserves budget atomically across holders, so concurrent requests cannot all pass alone', async () => {
+    const build = await job({ status: 'RUNNING' });
+
+    expect(await queries.reserveCourseBuildBudget(build.id, 'course:a', 0.6, 1)).toBe('reserved');
+    expect(await queries.reserveCourseBuildBudget(build.id, 'course:b', 0.6, 1)).toBe('wait');
+    const verdicts = await Promise.all(
+      Array.from({ length: 5 }, () => queries.reserveCourseBuildBudget(build.id, 'course:b', 0.3, 1))
+    );
+
+    expect(verdicts.filter((verdict) => verdict === 'reserved')).toHaveLength(1);
+    expect(await queries.getCourseBuildJobById(build.id)).toMatchObject({
+      reservedUsd: 0.9,
+      reservedUsdByHolder: { 'course:a': 0.6, 'course:b': 0.3 }
+    });
+    await queries.cancelCourseBuildJob(build.id);
+  });
+
+  it('settles a request by freeing its reservation and adding its cost in one step, until the budget is spent', async () => {
+    const build = await job({ status: 'RUNNING' });
+    await queries.reserveCourseBuildBudget(build.id, 'course:a', 0.6, 1);
+    await queries.reserveCourseBuildBudget(build.id, 'course:b', 0.3, 1);
+
+    await queries.settleCourseBuildBudget(build.id, 'course:a', 0.6, 0.25);
+    expect(await queries.getCourseBuildJobById(build.id)).toMatchObject({
+      costUsd: 0.25,
+      reservedUsd: 0.3,
+      reservedUsdByHolder: { 'course:b': 0.3 }
+    });
+
+    await queries.settleCourseBuildBudget(build.id, 'course:b', 0.3, 0.8);
+    expect(await queries.reserveCourseBuildBudget(build.id, 'course:a', 0.01, 1)).toBe('spent');
+    expect(await queries.getCourseBuildJobById(build.id)).toMatchObject({ reservedUsd: 0, reservedUsdByHolder: {} });
+    await queries.cancelCourseBuildJob(build.id);
+  });
+
+  it('frees only what a restarted holder left behind, and a late settle never frees more than its holder holds', async () => {
+    const build = await job({ status: 'RUNNING' });
+    await queries.reserveCourseBuildBudget(build.id, 'course:a', 0.4, 1);
+    await queries.reserveCourseBuildBudget(build.id, 'source:s', 0.2, 1);
+
+    await queries.releaseCourseBuildReservations(build.id, 'course:a');
+    await queries.settleCourseBuildBudget(build.id, 'course:a', 0.4, 0.1);
+
+    expect(await queries.getCourseBuildJobById(build.id)).toMatchObject({
+      costUsd: 0.1,
+      reservedUsd: 0.2,
+      reservedUsdByHolder: { 'source:s': 0.2 }
+    });
+    await queries.cancelCourseBuildJob(build.id);
+    expect(await queries.getCourseBuildJobById(build.id)).toMatchObject({ reservedUsd: 0, reservedUsdByHolder: {} });
+  });
+
   it('makes a cancel wait for an in-flight stage write, after which the stage can write nothing', async () => {
     const build = await job({ status: 'RUNNING' });
     const row = await course(build.id, 'WRITING');

@@ -41,6 +41,14 @@ export const COURSE_BUILD_PRODUCT_SITE_PAGES_WITHOUT_DOCS = 100;
 export const COURSE_BUILD_COURSE_COUNT = 4;
 /** Builds an organisation may start in a day through retries: its first build and three retries. */
 export const COURSE_BUILD_STARTS_PER_DAY = 4;
+/**
+ * The lesson block types the course builder's writer may use, out of those the AI assistant authors. Each holds content
+ * documentation states: `process` a procedure's numbered steps, `tabs` the parallel options a page sets side by side
+ * (plans, roles, platforms), `flashcards` the terms and facts a lesson teaches. `chart` stays out, as documentation
+ * rarely gives the numbers a chart needs, and so does `multiple_choice`, as the course's checks and quizzes already
+ * test each section with verified answer keys. Add a type only after an eval (`prd/course-builder/README.md`).
+ */
+export const COURSE_BUILDER_BLOCK_TYPES = ['process', 'tabs', 'flashcards'] as const;
 /** The longest the onboarding preparing screen waits on a build that is still reading and planning. */
 export const COURSE_BUILD_PREPARING_MAX_MS = 10 * 60_000;
 

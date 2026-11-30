@@ -25,7 +25,7 @@ export const ZCitation = z.object({
 
 export type Citation = z.infer<typeof ZCitation>;
 
-export const LESSON_BLOCK_TYPES = ['text', 'image', 'video', 'callout'] as const;
+export const LESSON_BLOCK_TYPES = ['text', 'image', 'video', 'callout', 'block'] as const;
 
 export const ZLessonBlock = z.discriminatedUnion('type', [
   z.object({ type: z.literal('text'), html: z.string().min(1), citations: z.array(ZCitation).min(1) }),
@@ -48,10 +48,50 @@ export const ZLessonBlock = z.discriminatedUnion('type', [
     tone: z.enum(['note', 'tip', 'warning']),
     html: z.string().min(1),
     citations: z.array(ZCitation)
+  }),
+  z.object({
+    type: z.literal('block'),
+    blockType: z.string().min(1).describe('A block type of the catalogue the host gave the writer'),
+    input: z.record(z.string(), z.unknown()).describe('The input that catalogue entry validates'),
+    citations: z.array(ZCitation).min(1)
   })
 ]);
 
 export type LessonBlock = z.infer<typeof ZLessonBlock>;
+
+/** A lesson block whose text a learner reads, and the checks check: text, a callout, or a catalogued block. */
+export type TextBearingBlock = Extract<LessonBlock, { type: 'text' | 'callout' | 'block' }>;
+
+const NON_TEXT_KEY = /^(?:id|ids|url|href|src)$|(?:Id|Ids|Url|URL)$/;
+const URL_VALUE = /^(?:https?:|mailto:|\/\/)\S*$/i;
+
+/** The text a catalogued block shows a learner: the string leaves of its input, leaving out ids and URLs. */
+export function blockInputText(value: unknown, key = ''): string[] {
+  if (typeof value === 'string') return NON_TEXT_KEY.test(key) || URL_VALUE.test(value) || !value.trim() ? [] : [value];
+  if (Array.isArray(value)) return value.flatMap((item) => blockInputText(item, key));
+  if (value && typeof value === 'object') {
+    return Object.entries(value).flatMap(([name, item]) => blockInputText(item, name));
+  }
+
+  return [];
+}
+
+function escapeHtml(value: string): string {
+  return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+export function isTextBearing(block: LessonBlock): block is TextBearingBlock {
+  return block.type === 'text' || block.type === 'callout' || block.type === 'block';
+}
+
+/** A text-bearing block's text as HTML: text and callouts as written, a catalogued block's text leaves as paragraphs. */
+export function textHtml(block: TextBearingBlock): string {
+  if (block.type !== 'block') return block.html;
+
+  return blockInputText(block.input)
+    .map((text) => `<p>${escapeHtml(text)}</p>`)
+    .join('');
+}
 
 export const QUIZ_QUESTION_TYPES = [
   'single',
@@ -79,7 +119,8 @@ const ZQuizPair = z.object({
 
 /**
  * One question as the plan's item rules require it: one clearly correct answer, 2–3 plausible wrong options, no "all
- * of the above", and a citation for the key.
+ * of the above", and a citation for the key. A true/false question carries its key as `answer`, whatever language its
+ * option labels are in: its options are the words for true and false, in that order.
  */
 export const ZQuizQuestion = z
   .object({
@@ -87,6 +128,7 @@ export const ZQuizQuestion = z
     prompt: z.string().min(1),
     points: z.number().int().min(1).default(1),
     options: z.array(ZQuizOption).default([]),
+    answer: z.boolean().optional().describe('True/false only: whether the statement in the prompt is true'),
     pairs: z.array(ZQuizPair).optional(),
     orderedSteps: z.array(z.string().min(1)).optional(),
     supportBlockIds: z.array(z.string().min(1)).min(1),
@@ -113,6 +155,10 @@ export const ZQuizQuestion = z
       case 'true-false':
         if (question.options.length !== 2) fail(['options'], 'A true/false question needs exactly two options');
         if (correct !== 1) fail(['options'], 'A true/false question needs one correct option');
+        if (question.answer === undefined) fail(['answer'], 'A true/false question needs its answer');
+        else if (question.options[0]?.correct !== question.answer) {
+          fail(['options'], 'The first option says true: it is correct exactly when the answer is true');
+        }
         return;
       case 'ordering':
         if ((question.orderedSteps ?? []).length < 2) fail(['orderedSteps'], 'Ordering needs at least two steps');

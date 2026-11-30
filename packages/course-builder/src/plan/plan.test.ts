@@ -22,7 +22,9 @@ import {
   courseGlossary,
   planCourses,
   SECTION_PLAN_SYSTEM,
+  sharedProcedures,
   trimToLessonLimit,
+  type CoursePlan,
   type SectionPlanDraft
 } from './sections';
 
@@ -186,6 +188,7 @@ describe('course list', () => {
         excludedPages: [{ pageId: 'p2', reason: 'not needed' }]
       },
       PAGES,
+      CARDS,
       new PageRefs(PAGES),
       1
     );
@@ -206,11 +209,11 @@ describe('course list', () => {
     });
     const refs = new PageRefs(PAGES);
 
-    expect(checkCourseList(draft(1), PAGES, refs, { max: 2, topicMax: 0 }).issues).toEqual([]);
-    expect(checkCourseList(draft(0), PAGES, refs, { max: 2, topicMax: 0 }).issues).toContain(
+    expect(checkCourseList(draft(1), PAGES, CARDS, refs, { max: 2, topicMax: 0 }).issues).toEqual([]);
+    expect(checkCourseList(draft(0), PAGES, CARDS, refs, { max: 2, topicMax: 0 }).issues).toContain(
       'Returned 0 courses; between 1 and 2 are needed.'
     );
-    expect(checkCourseList(draft(3), PAGES, refs, { max: 2, topicMax: 0 }).issues).toContain(
+    expect(checkCourseList(draft(3), PAGES, CARDS, refs, { max: 2, topicMax: 0 }).issues).toContain(
       'Returned 3 courses; between 1 and 2 are needed.'
     );
   });
@@ -227,6 +230,7 @@ describe('course list', () => {
     const list = checkCourseList(
       { courses: [topic, { ...topic, key: 't2' }, { ...topic, key: 't3' }], excludedPages: [] },
       PAGES,
+      CARDS,
       new PageRefs(PAGES),
       { max: 4, topicMax: 2 }
     );
@@ -472,7 +476,7 @@ describe('section plans', () => {
                 key: 'l2',
                 title: 'Set an alert',
                 sources: withMeters ? [{ pageId: 'p3' }, { pageId: 'p2' }] : [{ pageId: 'p3' }],
-                teaches: ['p3.f1'],
+                teaches: withMeters ? ['p3.f1', 'p2.s1'] : ['p3.f1'],
                 objectives: []
               }
             ]
@@ -494,6 +498,48 @@ describe('section plans', () => {
     );
     expect(promptOf(caller.calls[2])).toContain('- Meters (Meters)');
     expect(plans.map((coursePlan) => coursePlan.issues)).toEqual([[], ['No lesson uses these pages: p2.']]);
+  });
+
+  it('counts a procedure as taught by the lessons that list it, or by the pages of a lesson planned without teaches', () => {
+    const cards = new Map(CARDS).set(
+      METERS.pageId,
+      card(
+        METERS,
+        'how-to',
+        [{ title: 'Add a meter', stepCount: 2, blockIds: ['meters-1', 'meters-2'] }],
+        [{ fact: 'Meters report hourly.', blockIds: ['meters-1'] }]
+      )
+    );
+    const pages = new Map(PAGES.map((entry) => [entry.pageId, entry]));
+    const coursePlan = (key: string, teaches?: string[]): CoursePlan => ({
+      course: { ...COURSE_A, key, pageIds: [METERS.pageId] },
+      title: key,
+      description: '',
+      outcomes: [],
+      level: 'beginner',
+      sections: [
+        {
+          key: 's',
+          title: 'Meters',
+          objectives: [],
+          lessons: [
+            { key: 'l', title: 'Meters', sources: [{ pageId: METERS.pageId }], ...(teaches ? { teaches } : {}) }
+          ]
+        }
+      ],
+      openQuestions: [],
+      issues: []
+    });
+    const procedure = `${METERS.pageId}#s1`;
+    const shared = ['"Add a meter" (taught in a)'];
+
+    expect(
+      sharedProcedures([coursePlan('a', [procedure]), coursePlan('b', [`${METERS.pageId}#f1`])], pages, cards)
+    ).toEqual(new Map());
+    expect(
+      sharedProcedures([coursePlan('a', [procedure]), coursePlan('b', [procedure])], pages, cards).get('b')
+    ).toEqual(shared);
+    expect(sharedProcedures([coursePlan('a', [procedure]), coursePlan('b')], pages, cards).get('b')).toEqual(shared);
   });
 });
 
@@ -607,7 +653,8 @@ describe('course limits after the retry', () => {
     };
     const caller = fakeCaller(() => tooMany);
 
-    const list = await planCourseList(caller, { ...input(3), productCourseMax: 1 });
+    const cards = new Map(CARDS).set(ALERTS.pageId, card(ALERTS, 'article'));
+    const list = await planCourseList(caller, { ...input(3), cards, productCourseMax: 1 });
 
     expect(promptOf(caller.calls[0])).toContain('At most 1 may be product courses');
     expect(promptOf(caller.calls[0])).toContain('At most 2 may be topic courses, and a product course comes first.');
@@ -642,6 +689,7 @@ describe('course limits after the retry', () => {
         excludedPages: [{ pageId: 'p5', reason: 'Left for later' }]
       },
       PAGES,
+      CARDS,
       new PageRefs(PAGES),
       limits
     );
@@ -651,13 +699,53 @@ describe('course limits after the retry', () => {
     );
   });
 
+  it('leaves pages for later only when every course is full', () => {
+    const list = checkCourseList(
+      {
+        courses: [{ ...COURSE_A, pageIds: ['p1', 'p2', 'p3', 'p4'] }],
+        excludedPages: [{ pageId: 'p5', reason: 'Left for later' }]
+      },
+      PAGES,
+      CARDS,
+      new PageRefs(PAGES),
+      courseLimits(PAGES, CARDS, 1)
+    );
+
+    expect(list.issues).toEqual([
+      '1 pages are left for later while "Meters" has 4 of 30 pages; add them to a course with room before leaving any for later.'
+    ]);
+  });
+
+  it('asks again when a topic course draws on a page that is not an article', () => {
+    const cards = new Map(CARDS).set(FIX.pageId, card(FIX, 'article'));
+    const check = (topicPages: string[]) =>
+      checkCourseList(
+        {
+          courses: [
+            { ...COURSE_A, pageIds: ['p1', 'p2', 'p3'] },
+            { ...COURSE_B, key: 'topic', title: 'Readings', kind: 'topic', pageIds: topicPages }
+          ],
+          excludedPages: [{ pageId: 'p5', reason: 'marketing' }]
+        },
+        PAGES,
+        cards,
+        new PageRefs(PAGES),
+        courseLimits(PAGES, cards, 2)
+      ).issues;
+
+    expect(check(['p4'])).toEqual([]);
+    expect(check(['p2', 'p4'])).toEqual([
+      'Topic course "Readings" draws on p2, which are not articles; a topic course uses only article pages, so move them to a product course or exclude them.'
+    ]);
+  });
+
   it('cannot invent a product course, so it reports a list without one', () => {
     const limits = courseLimits(PAGES, CARDS, 2);
     const enforced = enforceCourseLimits(
       { courses: [topic('t1'), topic('t2'), topic('t3')], excludedPages: [] },
       limits
     );
-    const list = checkCourseList(enforced, PAGES, new PageRefs(PAGES), limits);
+    const list = checkCourseList(enforced, PAGES, CARDS, new PageRefs(PAGES), limits);
 
     expect(list.courses.map((course) => course.key)).toEqual(['t1']);
     expect(list.issues).toContain('The first course must be a product course.');
@@ -712,6 +800,19 @@ describe('briefs and glossary', () => {
     const names = courseGlossary(glossary, new Set([OVERVIEW.pageId, METERS.pageId, ALERTS.pageId]));
 
     expect(names.map((entry) => entry.name)).toEqual(['Meters', 'Alerts']);
+  });
+
+  it('counts only the course pages when deciding a button is generic', () => {
+    const elsewhere = ['a', 'b', 'c', 'd', 'e'].map((id) => `https://acme.com/docs/${id}`);
+    const exportButton: GlossaryEntry = {
+      name: 'Export',
+      kind: 'button',
+      pageIds: [METERS.pageId, ...elsewhere],
+      aliases: []
+    };
+    const names = courseGlossary([...glossary, exportButton], new Set([OVERVIEW.pageId, METERS.pageId, ALERTS.pageId]));
+
+    expect(names.map((entry) => entry.name)).toEqual(['Meters', 'Alerts', 'Export']);
   });
 });
 

@@ -5,6 +5,11 @@ export interface FetchOptions {
   binary?: boolean;
   timeoutMs?: number;
   signal?: AbortSignal;
+  /**
+   * Asked with the target of each HTTP redirect before it is requested. False returns the redirect answer itself, its
+   * `location` header unfollowed.
+   */
+  followRedirect?: (url: string) => boolean;
 }
 
 export interface FetchResponse {

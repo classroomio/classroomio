@@ -65,6 +65,12 @@ export interface AdapterCall {
   maxTokens: number;
   /** Records the usage of one attempt, priced at the model that ran it; called before any error is thrown. */
   record: (model: string, usage: TokenUsage, durationMs: number, marked?: MarkerCounts) => void;
+  /**
+   * Reserves the budget a server-side refusal fallback to `model` may spend, as the fallback starts: the request's own
+   * reservation covers only the attempt that declined. Rejects with `BudgetExceededError` when the budget cannot cover
+   * it.
+   */
+  reserveFallback: (model: string) => Promise<void>;
 }
 
 /** Sends requests to the model API. Budgets and the ledger stay with the router. */

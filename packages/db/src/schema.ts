@@ -9,6 +9,7 @@ import {
   integer,
   json,
   jsonb,
+  numeric,
   pgEnum,
   pgTable,
   pgView,
@@ -3693,6 +3694,10 @@ export const courseBuildJob = pgTable(
     understanding: jsonb().$type<Record<string, unknown>>(),
     courseList: jsonb('course_list').$type<Record<string, unknown>>(),
     costUsd: doublePrecision('cost_usd').default(0).notNull(),
+    /** Budget held by the build's model requests and caption fetches in flight, in every worker. */
+    reservedUsd: numeric('reserved_usd', { mode: 'number' }).default(0).notNull(),
+    /** `reservedUsd` by holder (a source, a course or the build), so a restarted stage frees only what it held. */
+    reservedUsdByHolder: jsonb('reserved_usd_by_holder').default({}).notNull().$type<Record<string, number>>(),
     costByRole: jsonb('cost_by_role').default({}).notNull().$type<Record<string, number>>(),
     secondsByStage: jsonb('seconds_by_stage').default({}).notNull().$type<Record<string, number>>(),
     /** The tokens each `<stage>:<role>` used, from the stage's ledger. */

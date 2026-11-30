@@ -163,6 +163,7 @@ function fakeModel(options: { failClaimsFor?: string } = {}) {
               orderedSteps: [],
               supportBlockIds: ['m-0'],
               factRef: '',
+              answer: false,
               bloom: 'remember'
             }
           };
@@ -339,6 +340,7 @@ function single(prompt: string, type: QuizQuestion['type'] = 'single'): QuizQues
         type,
         prompt,
         points: 1,
+        answer: true,
         options: [
           { label: 'True', correct: true },
           { label: 'False', correct: false }
@@ -444,6 +446,7 @@ describe('course repair when a check cannot run', () => {
           return request.schema.parse({
             question: {
               type: 'true-false',
+              answer: true,
               prompt: 'A meter reports every 15 minutes.',
               options: [
                 { label: 'True', correct: true },

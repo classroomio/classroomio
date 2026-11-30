@@ -11,11 +11,11 @@ import {
   prepareCorpus,
   readStage,
   RoutedClient,
-  sourceResults,
   storedImages,
   cardSource,
   understandStage,
   writeStage,
+  writerSourceChars,
   type Corpus,
   type CoursePlan,
   type DiscoveredSource,
@@ -31,7 +31,8 @@ import {
   type SourcePage,
   type Understanding,
   type UsageEntry,
-  type WrittenCourse
+  type WrittenCourse,
+  type BudgetReservations
 } from '@cio/course-builder';
 import type { CompletenessReport } from '@cio/course-builder';
 import type { CourseBuildTokenTotals } from '@cio/db/schema';
@@ -54,8 +55,12 @@ import {
   listCourseBuildPages,
   getCourseBuildStarterMode,
   listCourseBuildSources,
+  releaseCourseBuildReservations,
   replaceCourseBuildSourcePages,
+  reserveCourseBuildBudget,
   setCourseBuildPageCards,
+  settleCourseBuildBudget,
+  touchCourseBuildJob,
   updateCourseBuildCourse,
   updateCourseBuildJob,
   updateCourseBuildSource,
@@ -83,6 +88,7 @@ import { AppError, ErrorCodes } from '@cio/utils/errors';
 import { getAppBaseUrl } from '../../config/dashboard-url';
 import { recordTokenUsage } from '../agent/usage';
 import { deleteCourse } from '../course/course';
+import { courseBuilderBlockCatalogue } from './export';
 import { captionsProviderFor, extractPdfText } from './read-media';
 import {
   createLastResortCourse,
@@ -119,6 +125,12 @@ const READ_MAX_BUDGET_MS = 20 * 60_000;
 const READ_ABORT_GRACE_MS = 30_000;
 /** How often a read checks that its build is still running, so a cancel or a reap stops it. */
 const READ_STATUS_POLL_MS = 15_000;
+/** How often a source's cards check that the build is running and its gate has not failed, so either stops them. */
+const CARD_STATUS_POLL_MS = 2_000;
+/** How often a running stage marks its build alive; the reaper closes a build only after many beats were missed. */
+const COURSE_BUILD_HEARTBEAT_MS = 60_000;
+/** A stage still running after this long has hung: it stops marking its build alive, so the reaper can close it. */
+const COURSE_BUILD_HEARTBEAT_LIMIT_MS = 2 * 60 * 60_000;
 /** Cards in flight at once for one source; several sources are carded at the same time. */
 const SOURCE_CARD_CONCURRENCY = 48;
 
@@ -156,12 +168,73 @@ async function enqueue(
   await enqueueCourseBuildStage(stage, { jobId: job.id, organizationId: job.organizationId, ...item });
 }
 
-/** A model client for one stage, with what earlier stages spent counted against the build's budget. */
-function stageClient(host: CourseBuildHost, job: TCourseBuildJob): RoutedClient {
+/** What a stage works on, as its queue job names it. */
+interface StageItem {
+  sourceId?: string;
+  courseBuildCourseId?: string;
+}
+
+/**
+ * Who holds a stage's share of the build's reserved budget: its source, its course, or the build itself for discover,
+ * understand and plan. A holder's stages never run at once, so a restarted stage frees exactly what its last attempt
+ * left reserved.
+ */
+function reservationHolder(item: StageItem): string {
+  if (item.sourceId) return `source:${item.sourceId}`;
+  if (item.courseBuildCourseId) return `course:${item.courseBuildCourseId}`;
+
+  return 'build';
+}
+
+/** The build's budget, reserved on its job row, so every stage in every worker spends within it together. */
+function buildReservations(job: TCourseBuildJob, item: StageItem): BudgetReservations {
+  const limitUsd = scopeOf(job).budgetUsd;
+  const holder = reservationHolder(item);
+
+  return {
+    reserve: (amountUsd) => reserveCourseBuildBudget(job.id, holder, amountUsd, limitUsd),
+    settle: (reservedUsd, costUsd) => settleCourseBuildBudget(job.id, holder, reservedUsd, costUsd)
+  };
+}
+
+/** A model client for one stage, reserving every request against the budget the whole build shares. */
+function stageClient(host: CourseBuildHost, job: TCourseBuildJob, item: StageItem): RoutedClient {
   return new RoutedClient({
     apiKey: host.apiKey,
-    budget: { limitUsd: scopeOf(job).budgetUsd, spentUsd: job.costUsd }
+    budget: { limitUsd: scopeOf(job).budgetUsd, spentUsd: job.costUsd, reservations: buildReservations(job, item) }
   });
+}
+
+/**
+ * Runs one queued stage of a build. It first frees the budget an earlier attempt of the stage left reserved when its
+ * worker died, then marks the build alive every `COURSE_BUILD_HEARTBEAT_MS` while the stage works, straight on the job
+ * row, so a stage waiting on one long model call is not taken for a dead one. A stage still running after
+ * `COURSE_BUILD_HEARTBEAT_LIMIT_MS` has hung, and stops marking the build alive.
+ */
+export async function withCourseBuildStage<Result>(
+  payload: StageItem & { jobId: string },
+  run: () => Promise<Result>
+): Promise<Result> {
+  await releaseCourseBuildReservations(payload.jobId, reservationHolder(payload));
+
+  const startedAt = Date.now();
+  const heartbeat = setInterval(() => {
+    if (Date.now() - startedAt >= COURSE_BUILD_HEARTBEAT_LIMIT_MS) {
+      clearInterval(heartbeat);
+      return;
+    }
+
+    void touchCourseBuildJob(payload.jobId).catch((error: unknown) =>
+      console.error('course-build.heartbeat_failed', { jobId: payload.jobId, error: String(error) })
+    );
+  }, COURSE_BUILD_HEARTBEAT_MS);
+  heartbeat.unref?.();
+
+  try {
+    return await run();
+  } finally {
+    clearInterval(heartbeat);
+  }
 }
 
 /** The tokens a stage's requests used, per role, as the job accumulates them under `<stage>:<role>`. */
@@ -186,8 +259,9 @@ function usageOf(entries: UsageEntry[]): Record<string, CourseBuildTokenTotals> 
 }
 
 /**
- * Records one stage run's spend on the job and in `ai_token_usage`. Build usage is recorded but never counts toward
- * the organisation's AI balance (`prd/course-builder/README.md` §8).
+ * Records one stage run's spend by role on the job and in `ai_token_usage`; its total was added request by request as
+ * each settled its reservation. Build usage is recorded but never counts toward the organisation's AI balance
+ * (`prd/course-builder/README.md` §8).
  */
 async function recordSpend(job: TCourseBuildJob, stage: string, startedAt: number, client: RoutedClient | null) {
   const entries = client?.ledger.entries ?? [];
@@ -195,9 +269,8 @@ async function recordSpend(job: TCourseBuildJob, stage: string, startedAt: numbe
     Object.entries(client?.ledger.byRole() ?? {}).map(([role, row]) => [role, row.costUsd])
   );
   const usageByRole = usageOf(entries);
-  const costUsd = client?.ledger.totalCostUsd ?? 0;
   const seconds = Math.round((Date.now() - startedAt) / 1000);
-  await addCourseBuildJobCost(job.id, stage, { costUsd, byRole, seconds, usageByRole });
+  await addCourseBuildJobCost(job.id, stage, { byRole, seconds, usageByRole });
 
   const byModel = new Map<string, { promptTokens: number; completionTokens: number }>();
   for (const entry of entries) {
@@ -243,28 +316,30 @@ async function withSpend<Result>(
   return result;
 }
 
-async function loadReads(jobId: string): Promise<ReadSourceStage[]> {
+/** The sources `isLoaded` accepts, with their pages; by default every source read and carded. */
+async function loadReads(
+  jobId: string,
+  isLoaded: (source: TCourseBuildSource) => boolean = (source) => source.status === 'READ'
+): Promise<ReadSourceStage[]> {
   const [sources, pages] = await Promise.all([listCourseBuildSources(jobId), listCourseBuildPages(jobId)]);
 
-  return sources
-    .filter((source) => source.status === 'READ')
-    .map((source) => {
-      const own = pages.filter((page) => page.sourceId === source.id);
-      const media: Record<string, PageMedia> = {};
-      for (const row of own) {
-        const page = row.page as unknown as SourcePage;
-        if (row.media) media[page.id] = row.media as unknown as PageMedia;
-      }
+  return sources.filter(isLoaded).map((source) => {
+    const own = pages.filter((page) => page.sourceId === source.id);
+    const media: Record<string, PageMedia> = {};
+    for (const row of own) {
+      const page = row.page as unknown as SourcePage;
+      if (row.media) media[page.id] = row.media as unknown as PageMedia;
+    }
 
-      return {
-        source: source.source as unknown as DiscoveredSource,
-        outcome: source.outcome as SourceOutcome,
-        pages: own.map((row) => row.page as unknown as SourcePage),
-        media,
-        completeness: source.completeness as unknown as CompletenessReport,
-        readAt: source.readAt ?? source.updatedAt
-      };
-    });
+    return {
+      source: source.source as unknown as DiscoveredSource,
+      outcome: source.outcome as SourceOutcome,
+      pages: own.map((row) => row.page as unknown as SourcePage),
+      media,
+      completeness: source.completeness as unknown as CompletenessReport,
+      readAt: source.readAt ?? source.updatedAt
+    };
+  });
 }
 
 function fetchedAtOf(reads: ReadSourceStage[]): string {
@@ -305,6 +380,8 @@ async function finishJob(
         status,
         stage: 'done',
         finishedAt: new Date().toISOString(),
+        reservedUsd: 0,
+        reservedUsdByHolder: {},
         ...(error ? { error: errorOf(error) } : {})
       },
       tx
@@ -520,23 +597,33 @@ async function afterSourceSettled(job: TCourseBuildJob) {
 }
 
 /**
- * A signal that aborts a read at its deadline, plus a short grace, or as soon as the build leaves RUNNING. Call
- * `release` once the read has ended.
+ * A signal that aborts as soon as the build leaves RUNNING or its gate fails, checked every `pollMs`, and, given a
+ * deadline, at `deadlineAt` plus a short grace. Call `release` once the work has ended.
  */
-function readAbortSignal(jobId: string, deadlineAt: number): { signal: AbortSignal; release: () => void } {
+function stageAbortSignal(
+  jobId: string,
+  pollMs: number,
+  deadlineAt?: number
+): { signal: AbortSignal; release: () => void } {
   const controller = new AbortController();
-  const deadline = setTimeout(
-    () => controller.abort(new Error('The read passed its deadline')),
-    deadlineAt - Date.now() + READ_ABORT_GRACE_MS
-  );
+  const deadline =
+    deadlineAt === undefined
+      ? undefined
+      : setTimeout(
+          () => controller.abort(new Error('The read passed its deadline')),
+          deadlineAt - Date.now() + READ_ABORT_GRACE_MS
+        );
   const poll = setInterval(() => {
     void runningJob(jobId)
       .then((job) => {
         if (!job) controller.abort(new Error('The build is no longer running'));
+        else if ((job.gate as { passed?: boolean } | null)?.passed === false) {
+          controller.abort(new Error("The build's material did not pass the gate"));
+        }
       })
       .catch(() => undefined);
-  }, READ_STATUS_POLL_MS);
-  deadline.unref?.();
+  }, pollMs);
+  deadline?.unref?.();
   poll.unref?.();
 
   return {
@@ -546,6 +633,28 @@ function readAbortSignal(jobId: string, deadlineAt: number): { signal: AbortSign
       clearInterval(poll);
     }
   };
+}
+
+/** Whether every source of the build was read or failed, so the material the gate judges is complete. */
+async function everySourceRead(jobId: string, tx: DbOrTxClient): Promise<boolean> {
+  const sources = await listCourseBuildSources(jobId, tx);
+
+  return sources.every((source) => source.status === 'READ' || source.status === 'FAILED' || Boolean(source.readAt));
+}
+
+/**
+ * Runs the understand stage's gate as soon as the last source is read, while earlier sources may still be carded. A
+ * failed gate is stored on the job, which stops those cards (`stageAbortSignal`), and false is returned so no more are
+ * made; the understand stage then ends the build as it would have.
+ */
+async function gatePassesOnceRead(job: TCourseBuildJob): Promise<boolean> {
+  const reads = await loadReads(job.id, (source) => source.status !== 'FAILED');
+  const prepared = prepareCorpus(reads, scopeOf(job).locale);
+  if (prepared.gate.passed) return true;
+
+  await updateRunningCourseBuildJob(job.id, { gate: prepared.gate as unknown as Record<string, unknown> });
+
+  return false;
 }
 
 /**
@@ -574,7 +683,8 @@ export async function runCourseBuildRead(jobId: string, sourceId: string, host: 
   const source = sourceRow.source as unknown as DiscoveredSource;
   const sourceMap = (job.sourceMap ?? {}) as unknown as StoredSourceMap;
   const captureImage = host.captureImage;
-  await updateCourseBuildSource(sourceId, { status: 'READING', pagesRead: 0 });
+  const captionBudget = buildReservations(job, { sourceId });
+  await updateCourseBuildSource(sourceId, { status: 'READING', pagesRead: 0, readAt: null });
 
   let pagesRead = 0;
   let lastWrite = Date.now();
@@ -588,7 +698,7 @@ export async function runCourseBuildRead(jobId: string, sourceId: string, host: 
         ? scope.productSitePages
         : Math.max(scope.productSitePages, COURSE_BUILD_PRODUCT_SITE_PAGES_WITHOUT_DOCS);
   const deadlineAt = Date.now() + Math.min(READ_MAX_BUDGET_MS, READ_BASE_BUDGET_MS + maxPages * READ_PAGE_BUDGET_MS);
-  const abort = readAbortSignal(jobId, deadlineAt);
+  const abort = stageAbortSignal(jobId, READ_STATUS_POLL_MS, deadlineAt);
   const read = await withSpend(job, `read:${sourceRow.position + 1}`, null, () =>
     readStage({
       source,
@@ -601,7 +711,13 @@ export async function runCourseBuildRead(jobId: string, sourceId: string, host: 
       signal: abort.signal,
       siblingRoots: siblingSources.map((entry) => entry.url),
       extractPdf: extractPdfText,
-      captionsFor: captionsProviderFor(job.organizationId, job.profileId, captionLanguages(jobId, scope.locale)),
+      captionsFor: captionsProviderFor(
+        {
+          reserve: async (costUsd) => (await captionBudget.reserve(costUsd)) === 'reserved',
+          settle: captionBudget.settle
+        },
+        captionLanguages(jobId, scope.locale)
+      ),
       captureImage: captureImage ? (imageUrl) => captureImage(imageUrl, job.organizationId) : undefined,
       onPage: () => {
         pagesRead += 1;
@@ -621,26 +737,25 @@ export async function runCourseBuildRead(jobId: string, sourceId: string, host: 
     page: page as unknown as Record<string, unknown>,
     media: (read.media[page.id] ?? null) as unknown as Record<string, unknown> | null
   }));
-  const stored = await withRunningCourseBuildJob(jobId, async (tx) => {
+  const lastRead = await withRunningCourseBuildJob(jobId, async (tx) => {
     await replaceCourseBuildSourcePages(sourceId, pageRows, tx);
-
-    return true;
-  });
-  if (!stored) return;
-
-  await cardReadSource(job, sourceRow, source, read, host);
-  const settled = await withRunningCourseBuildJob(jobId, async (tx) => {
     await updateCourseBuildSource(
       sourceId,
       {
-        status: 'READ',
         outcome: read.outcome,
         completeness: read.completeness as unknown as Record<string, unknown>,
-        pagesRead: read.pages.length,
         readAt: read.readAt
       },
       tx
     );
+
+    return everySourceRead(jobId, tx);
+  });
+  if (lastRead === null) return;
+
+  if (!lastRead || (await gatePassesOnceRead(job))) await cardReadSource(job, sourceRow, source, read, host);
+  const settled = await withRunningCourseBuildJob(jobId, async (tx) => {
+    await updateCourseBuildSource(sourceId, { status: 'READ', pagesRead: read.pages.length }, tx);
 
     return true;
   });
@@ -649,8 +764,9 @@ export async function runCourseBuildRead(jobId: string, sourceId: string, host: 
 
 /**
  * Makes the page cards of a source that was just read, so they overlap the reads still running. The source stays
- * `READING` until its cards are stored, so the understand stage never starts while any source is being carded. Never
- * fails the read: the understand stage makes whatever card is missing.
+ * `READING` until its cards are stored, so the understand stage never starts while any source is being carded. When the
+ * last read fails the gate, or the build stops, the cards queued or in flight are aborted, so the build spends nothing
+ * more on them. Never fails the read: the understand stage makes whatever card is missing.
  */
 async function cardReadSource(
   job: TCourseBuildJob,
@@ -659,11 +775,12 @@ async function cardReadSource(
   read: Awaited<ReturnType<typeof readStage>>,
   host: CourseBuildHost
 ): Promise<void> {
+  const abort = stageAbortSignal(job.id, CARD_STATUS_POLL_MS);
   try {
     const current = await runningJob(job.id);
     if (!current) return;
 
-    const client = stageClient(host, current);
+    const client = stageClient(host, current, { sourceId: sourceRow.id });
     const stage: ReadSourceStage = {
       source,
       outcome: read.outcome,
@@ -675,7 +792,7 @@ async function cardReadSource(
     const locale = scopeOf(job).locale;
     const corpusLocale = await settledCorpusLocale(job.id, stage, locale);
     const run = await withSpend(job, `card:${sourceRow.position + 1}`, client, () =>
-      cardSource(client, stage, locale, { concurrency: SOURCE_CARD_CONCURRENCY, corpusLocale })
+      cardSource(client, stage, locale, { concurrency: SOURCE_CARD_CONCURRENCY, corpusLocale, signal: abort.signal })
     );
 
     const rows = await listCourseBuildPages(job.id);
@@ -694,6 +811,8 @@ async function cardReadSource(
     });
   } catch (error) {
     console.error('course-build.source_cards_failed', { jobId: job.id, sourceId: sourceRow.id, error: String(error) });
+  } finally {
+    abort.release();
   }
 }
 
@@ -712,13 +831,21 @@ async function settledCorpusLocale(
   return prepareCorpus([...earlier, current], scopeLocale).corpus.locale;
 }
 
-/** A read that failed for good: the source is recorded as failed and the build goes on with the others. */
+/**
+ * A read that failed for good: the source is recorded as failed, the budget its read held is freed, and the build goes
+ * on with the others. When it was the last source left to read, the gate runs at once, as after a read.
+ */
 export async function failCourseBuildRead(jobId: string, sourceId: string, error: unknown): Promise<void> {
-  const job = await runningJob(jobId);
-  if (!job) return;
+  await releaseCourseBuildReservations(jobId, reservationHolder({ sourceId }));
+  const failed = await withRunningCourseBuildJob(jobId, async (tx, job) => {
+    await updateCourseBuildSource(sourceId, { status: 'FAILED', error: errorOf(error) }, tx);
 
-  await updateCourseBuildSource(sourceId, { status: 'FAILED', error: errorOf(error) });
-  await afterSourceSettled(job);
+    return { job, lastRead: await everySourceRead(jobId, tx) };
+  });
+  if (!failed) return;
+
+  if (failed.lastRead) await gatePassesOnceRead(failed.job);
+  await afterSourceSettled(failed.job);
 }
 
 /** Builds the corpus and runs the gate; when it passes, makes page cards and the glossary. */
@@ -734,7 +861,7 @@ export async function runCourseBuildUnderstand(jobId: string, host: CourseBuildH
     return;
   }
 
-  const client = stageClient(host, job);
+  const client = stageClient(host, job, {});
   const pages = await listCourseBuildPages(jobId);
   const cachedCards = new Map(
     pages.flatMap((row) =>
@@ -786,9 +913,7 @@ export function basisOfPlan(plan: CoursePlan, prepared: PreparedCorpus): TCourse
 /** What the budget prices one course at: its estimate, and the source characters that estimate is fitted to. */
 function estimateOfPlan(plan: CoursePlan, corpus: Corpus): { estimateUsd: number; sourceChars: number } {
   const briefs = courseBriefs(plan, corpus, []);
-  const sourceChars = briefs
-    .flatMap((brief) => sourceResults(brief))
-    .reduce((total, result) => total + result.blocks.reduce((sum, block) => sum + block.text.length, 0), 0);
+  const sourceChars = briefs.reduce((total, brief) => total + writerSourceChars(brief), 0);
 
   return { estimateUsd: courseCostEstimateUsd(plan, corpus), sourceChars };
 }
@@ -815,7 +940,7 @@ export async function runCourseBuildPlan(jobId: string, host: CourseBuildHost): 
   const scope = scopeOf(job);
   const prepared = prepareCorpus(await loadReads(jobId), scope.locale);
   const understanding = await loadUnderstanding(job);
-  const client = stageClient(host, job);
+  const client = stageClient(host, job, {});
   const planned = await withSpend(job, 'plan', client, () =>
     planStage(client, { prepared, understanding, answers: scope.answers, courseCount: scope.courseCount })
   );
@@ -909,7 +1034,7 @@ export async function runCourseBuildWrite(jobId: string, courseBuildCourseId: st
   const writing = await updateRunningCourseBuildCourse(jobId, row.id, { status: 'WRITING', sectionsWritten: 0 });
   if (!writing) return;
 
-  const client = stageClient(host, job);
+  const client = stageClient(host, job, { courseBuildCourseId: row.id });
   const written = await withSpend(job, `write:${row.position + 1}`, client, () =>
     writeStage(client, {
       plan: row.plan as unknown as CoursePlan,
@@ -918,6 +1043,7 @@ export async function runCourseBuildWrite(jobId: string, courseBuildCourseId: st
       fetchedAt: fetchedAtOf(context.reads),
       storedImages: host.captureImage ? storedImages(context.reads) : undefined,
       fetcher: host.fetcher,
+      blockCatalogue: courseBuilderBlockCatalogue(),
       onSectionDone: () => void incrementCourseBuildSectionsWritten(row.id).catch(() => undefined)
     })
   );
@@ -941,7 +1067,7 @@ export async function runCourseBuildFinish(jobId: string, courseBuildCourseId: s
   const otherCourseTitles = (await listCourseBuildCourses(jobId))
     .filter((course) => course.id !== row.id)
     .map((course) => course.title);
-  const client = stageClient(host, job);
+  const client = stageClient(host, job, { courseBuildCourseId: row.id });
   const finished = await withSpend(job, `finish:${row.position + 1}`, client, () =>
     finishStage(client, {
       plan,
@@ -978,7 +1104,7 @@ export async function runCourseBuildExport(jobId: string, courseBuildCourseId: s
 
   const { row } = context;
   const finished = row.finished as unknown as FinishedCourse;
-  const client = stageClient(host, context.job);
+  const client = stageClient(host, context.job, { courseBuildCourseId: row.id });
   const language = context.prepared.corpus.locale;
   const labels = await withSpend(context.job, `export:${row.position + 1}`, client, () =>
     packageLabels(client, language)
@@ -1080,10 +1206,12 @@ async function emailCoursesReady(job: TCourseBuildJob, courses: TCourseBuildCour
 }
 
 /**
- * A course whose write, finish or export failed for good: the build goes on with the other courses. Only an unfinished
- * course of a running build is failed, so a course that is ready, or was failed by a cancel, keeps its outcome.
+ * A course whose write, finish or export failed for good: the budget its stage held is freed and the build goes on with
+ * the other courses. Only an unfinished course of a running build is failed, so a course that is ready, or was failed
+ * by a cancel, keeps its outcome.
  */
 export async function failCourseBuildCourse(jobId: string, courseBuildCourseId: string, error: unknown) {
+  await releaseCourseBuildReservations(jobId, reservationHolder({ courseBuildCourseId }));
   const running = await withRunningCourseBuildJob(jobId, async (tx) => {
     const row = await getCourseBuildCourseById(courseBuildCourseId, tx);
     if (row?.jobId === jobId && row.status !== 'READY' && row.status !== 'FAILED') {

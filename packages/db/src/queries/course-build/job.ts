@@ -1,6 +1,6 @@
 import * as schema from '@db/schema';
 
-import { and, asc, count, desc, eq, gte, inArray, lt, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gte, inArray, lt, notInArray, or, sql } from 'drizzle-orm';
 
 import { db, type DbOrTxClient } from '@db/drizzle';
 import type { CourseBuildTokenTotals } from '@db/schema';
@@ -11,6 +11,8 @@ type CourseBuildJobPatch = Partial<Omit<TNewCourseBuildJob, 'id' | 'organization
 const ACTIVE_STATUSES = ['PENDING', 'RUNNING'] as const;
 const UNFINISHED_SOURCE_STATUSES = ['PENDING', 'READING'] as const;
 const UNFINISHED_COURSE_STATUSES = ['PLANNED', 'WRITING', 'CHECKING', 'EXPORTING'] as const;
+/** An ended build holds no budget: whatever its crashed requests left reserved is dropped with it. */
+const NO_RESERVATIONS = { reservedUsd: 0, reservedUsdByHolder: {} };
 
 /**
  * Runs `work` in a transaction holding the organisation's build-start advisory lock, so two starts for one organisation
@@ -204,16 +206,122 @@ export async function updateRunningCourseBuildJob(
   }
 }
 
+/** What `holder` reserves of the build's budget, from `reserved_usd_by_holder`. */
+function heldBy(holder: string) {
+  return sql`coalesce((${schema.courseBuildJob.reservedUsdByHolder} ->> ${holder}::text)::numeric, 0)`;
+}
+
 /**
- * Adds one stage run's spend to the job: the total, each role's cost and tokens under `<stage>:<role>`, and the
- * stage's seconds. Read and written under a row lock, so stages finishing at once (one per course) never lose each
- * other's spend.
+ * Reserves `amountUsd` of a build's budget for `holder` in one statement, so requests in flight at once, in any
+ * process, can never all pass a check that each passes alone. It succeeds while the spend so far plus every
+ * reservation and this one fits `limitUsd`, or while nothing is reserved and anything is left, so a build overshoots
+ * by one request at most. Returns `wait` while other reservations hold the rest, and `spent` once the budget is spent
+ * or the build is gone.
+ */
+export async function reserveCourseBuildBudget(
+  jobId: string,
+  holder: string,
+  amountUsd: number,
+  limitUsd: number
+): Promise<'reserved' | 'wait' | 'spent'> {
+  try {
+    const amount = sql`${amountUsd}::numeric`;
+    const { costUsd, reservedUsd, reservedUsdByHolder } = schema.courseBuildJob;
+    const [reserved] = await db
+      .update(schema.courseBuildJob)
+      .set({
+        reservedUsd: sql`${reservedUsd} + ${amount}`,
+        reservedUsdByHolder: sql`jsonb_set(${reservedUsdByHolder}, array[${holder}::text], to_jsonb(${heldBy(holder)} + ${amount}))`
+      })
+      .where(
+        and(
+          eq(schema.courseBuildJob.id, jobId),
+          lt(costUsd, limitUsd),
+          or(eq(reservedUsd, 0), sql`${costUsd} + ${reservedUsd} + ${amount} <= ${limitUsd}::double precision`)
+        )
+      )
+      .returning({ id: schema.courseBuildJob.id });
+    if (reserved) return 'reserved';
+
+    const [job] = await db.select({ costUsd }).from(schema.courseBuildJob).where(eq(schema.courseBuildJob.id, jobId));
+
+    return !job || job.costUsd >= limitUsd ? 'spent' : 'wait';
+  } catch (error) {
+    console.error('reserveCourseBuildBudget error:', error);
+    throw new Error('Failed to reserve course build budget');
+  }
+}
+
+/**
+ * Frees one reservation of `holder` and adds what its request cost to the build's spend, in one statement. It never
+ * frees more than the holder still reserves, so a request that settles after its build ended, or after its holder was
+ * cleared, only adds its cost.
+ */
+export async function settleCourseBuildBudget(
+  jobId: string,
+  holder: string,
+  reservedUsd: number,
+  costUsd: number
+): Promise<void> {
+  try {
+    const amount = sql`${reservedUsd}::numeric`;
+    const column = schema.courseBuildJob;
+    await db
+      .update(column)
+      .set({
+        costUsd: sql`${column.costUsd} + ${costUsd}::double precision`,
+        reservedUsd: sql`${column.reservedUsd} - least(${amount}, ${heldBy(holder)})`,
+        reservedUsdByHolder: sql`case when ${heldBy(holder)} > ${amount}
+          then jsonb_set(${column.reservedUsdByHolder}, array[${holder}::text], to_jsonb(${heldBy(holder)} - ${amount}))
+          else ${column.reservedUsdByHolder} - ${holder}::text end`,
+        updatedAt: new Date().toISOString()
+      })
+      .where(eq(column.id, jobId));
+  } catch (error) {
+    console.error('settleCourseBuildBudget error:', error);
+    throw new Error('Failed to settle course build budget');
+  }
+}
+
+/** Frees everything `holder` still reserves: what an attempt of its stage left behind when its worker died. */
+export async function releaseCourseBuildReservations(jobId: string, holder: string): Promise<void> {
+  try {
+    const column = schema.courseBuildJob;
+    await db
+      .update(column)
+      .set({
+        reservedUsd: sql`${column.reservedUsd} - ${heldBy(holder)}`,
+        reservedUsdByHolder: sql`${column.reservedUsdByHolder} - ${holder}::text`
+      })
+      .where(eq(column.id, jobId));
+  } catch (error) {
+    console.error('releaseCourseBuildReservations error:', error);
+    throw new Error('Failed to release course build reservations');
+  }
+}
+
+/** Marks an active build as alive without changing it, so the reaper knows a stage is still working on it. */
+export async function touchCourseBuildJob(jobId: string): Promise<void> {
+  try {
+    await db
+      .update(schema.courseBuildJob)
+      .set({ updatedAt: new Date().toISOString() })
+      .where(and(eq(schema.courseBuildJob.id, jobId), inArray(schema.courseBuildJob.status, [...ACTIVE_STATUSES])));
+  } catch (error) {
+    console.error('touchCourseBuildJob error:', error);
+    throw new Error('Failed to refresh course build job');
+  }
+}
+
+/**
+ * Adds one stage run's spend to the job: each role's cost and tokens under `<stage>:<role>`, and the stage's seconds.
+ * The total is added request by request, as each settles its reservation (`settleCourseBuildBudget`). Read and written
+ * under a row lock, so stages finishing at once (one per course) never lose each other's spend.
  */
 export async function addCourseBuildJobCost(
   jobId: string,
   stage: string,
   spend: {
-    costUsd: number;
     byRole: Record<string, number>;
     seconds: number;
     usageByRole?: Record<string, CourseBuildTokenTotals>;
@@ -223,7 +331,6 @@ export async function addCourseBuildJobCost(
     await db.transaction(async (tx) => {
       const [job] = await tx
         .select({
-          costUsd: schema.courseBuildJob.costUsd,
           costByRole: schema.courseBuildJob.costByRole,
           secondsByStage: schema.courseBuildJob.secondsByStage,
           usageByRole: schema.courseBuildJob.usageByRole
@@ -240,11 +347,10 @@ export async function addCourseBuildJobCost(
       }
       const usageByRole = addUsage(job.usageByRole, stage, spend.usageByRole ?? {});
       const secondsByStage = { ...job.secondsByStage, [stage]: (job.secondsByStage[stage] ?? 0) + spend.seconds };
-      const costUsd = job.costUsd + spend.costUsd;
 
       await tx
         .update(schema.courseBuildJob)
-        .set({ costUsd, costByRole, secondsByStage, usageByRole, updatedAt: new Date().toISOString() })
+        .set({ costByRole, secondsByStage, usageByRole, updatedAt: new Date().toISOString() })
         .where(eq(schema.courseBuildJob.id, jobId));
     });
   } catch (error) {
@@ -289,7 +395,7 @@ export async function cancelCourseBuildJob(
       const now = new Date().toISOString();
       const [job] = await client
         .update(schema.courseBuildJob)
-        .set({ status: 'CANCELED', stage: 'done', finishedAt: now, updatedAt: now })
+        .set({ status: 'CANCELED', stage: 'done', finishedAt: now, updatedAt: now, ...NO_RESERVATIONS })
         .where(and(eq(schema.courseBuildJob.id, jobId), inArray(schema.courseBuildJob.status, [...ACTIVE_STATUSES])))
         .returning();
       if (!job) return null;
@@ -336,16 +442,19 @@ async function failUnfinishedRows(
 /**
  * Fails builds that stopped making progress: a queue job that was lost leaves the row PENDING, and a worker that died
  * or a stage whose promise hung leaves it RUNNING, so the preparing screen would wait on it forever. A build counts as
- * moving while its job row, one of its sources or one of its courses was written since `staleBeforeIso`. The rest are
- * failed in one transaction, with their unfinished sources and courses, and returned so the caller can log or notify.
+ * moving while its job row, one of its sources or one of its courses was written since `staleBeforeIso`, or while one
+ * of its stages waits in a queue (`queuedJobIds`). The rest are failed in one transaction, with their unfinished
+ * sources and courses, and returned so the caller can log or notify.
  */
 export async function reapStalledCourseBuildJobs(
   staleBeforeIso: string,
+  queuedJobIds: string[] = [],
   dbClient: DbOrTxClient = db
 ): Promise<Pick<TCourseBuildJob, 'id' | 'organizationId' | 'profileId' | 'stage'>[]> {
   const isStale = and(
     inArray(schema.courseBuildJob.status, [...ACTIVE_STATUSES]),
-    lt(schema.courseBuildJob.updatedAt, staleBeforeIso)
+    lt(schema.courseBuildJob.updatedAt, staleBeforeIso),
+    queuedJobIds.length ? notInArray(schema.courseBuildJob.id, queuedJobIds) : undefined
   );
 
   const reap = async (client: DbOrTxClient) => {
@@ -383,7 +492,7 @@ export async function reapStalledCourseBuildJobs(
     const error = { code: 'STALLED', message: 'The build stopped moving and was closed' };
     const reaped = await client
       .update(schema.courseBuildJob)
-      .set({ status: 'FAILED', stage: 'done', finishedAt: now, updatedAt: now, error })
+      .set({ status: 'FAILED', stage: 'done', finishedAt: now, updatedAt: now, error, ...NO_RESERVATIONS })
       .where(
         and(
           inArray(

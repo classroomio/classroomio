@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
-import { ENGLISH_PACKAGE_LABELS, LEARNING_PACKAGE_VERSION, ZLearningPackage, ZQuizQuestion } from './schema';
+import {
+  blockInputText,
+  ENGLISH_PACKAGE_LABELS,
+  LEARNING_PACKAGE_VERSION,
+  textHtml,
+  ZLearningPackage,
+  ZLessonBlock,
+  ZQuizQuestion
+} from './schema';
 
 const CITATION = {
   pageUrl: 'https://acme.com/docs/dashboards',
@@ -97,7 +105,38 @@ describe('learning package schema', () => {
     expect(ZLearningPackage.safeParse({ ...PACKAGE, version: '2.0' }).success).toBe(false);
   });
 
-  it('rejects a lesson block outside the four kinds, and a block with no citation', () => {
+  it('accepts a catalogued block with its input and citations, and reads its text without ids and URLs', () => {
+    const block = {
+      type: 'block' as const,
+      blockType: 'tabs',
+      input: {
+        align: 'left',
+        tabs: [
+          {
+            id: 'a',
+            name: 'Admins',
+            note: 'Admins manage users & roles.',
+            image: { url: 'https://cdn.acme.com/a.png' }
+          },
+          { id: 'b', name: 'Viewers', note: 'Viewers read dashboards.' }
+        ]
+      },
+      citations: [CITATION]
+    };
+
+    expect(ZLessonBlock.safeParse(block).success).toBe(true);
+    expect(ZLessonBlock.safeParse({ ...block, citations: [] }).success).toBe(false);
+    expect(blockInputText(block.input)).toEqual([
+      'left',
+      'Admins',
+      'Admins manage users & roles.',
+      'Viewers',
+      'Viewers read dashboards.'
+    ]);
+    expect(textHtml(block)).toContain('<p>Admins manage users &amp; roles.</p>');
+  });
+
+  it('rejects a lesson block outside the known kinds, and a block with no citation', () => {
     const withUnknownBlock = structuredClone(PACKAGE) as typeof PACKAGE;
     withUnknownBlock.courses[0].sections[0].lessons[0].blocks.push({ type: 'embed' } as never);
 
@@ -185,6 +224,23 @@ describe('quiz question rules', () => {
         orderedSteps: ['Open the board', 'Pin the chart']
       }).success
     ).toBe(true);
+  });
+
+  it('keys a true/false question by its answer, the true option first, whatever language the labels are in', () => {
+    const trueFalse = (answer: boolean | undefined, firstCorrect: boolean) => ({
+      ...base,
+      type: 'true-false',
+      ...(answer === undefined ? {} : { answer }),
+      options: [
+        { label: 'Vrai', correct: firstCorrect },
+        { label: 'Faux', correct: !firstCorrect }
+      ]
+    });
+
+    expect(ZQuizQuestion.safeParse(trueFalse(true, true)).success).toBe(true);
+    expect(ZQuizQuestion.safeParse(trueFalse(false, false)).success).toBe(true);
+    expect(ZQuizQuestion.safeParse(trueFalse(true, false)).success).toBe(false);
+    expect(ZQuizQuestion.safeParse(trueFalse(undefined, true)).success).toBe(false);
   });
 
   it('lets a practice task ask for a link or a short answer with no options', () => {

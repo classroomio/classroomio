@@ -1266,4 +1266,100 @@ describe('readSource', () => {
     expect(rendered).toEqual(['https://acme.com/docs/a', 'https://acme.com/docs/b']);
     expect(result.tree.notes.some((note) => note.includes('without rendering'))).toBe(false);
   });
+
+  it('never requests a redirect hop that leaves the source, and records a hop to a sign-in page as restricted', async () => {
+    const requested: string[] = [];
+    const moved = (url: string, location: string): FetchResponse => ({
+      ...response(url, 301, '', 'text/html', []),
+      headers: { location }
+    });
+    const inner: Fetcher = {
+      async get(url) {
+        requested.push(url);
+        if (url === 'https://acme.com/sitemap.xml') {
+          return response(
+            url,
+            200,
+            urlset(['https://acme.com/docs/a', 'https://acme.com/docs/pricing', 'https://acme.com/docs/account']),
+            'application/xml',
+            []
+          );
+        }
+        if (url === 'https://acme.com/docs/a') return response(url, 200, article('Page a'), 'text/html', []);
+        if (url === 'https://acme.com/docs/pricing') return moved(url, '/pricing');
+        if (url === 'https://acme.com/docs/account') return moved(url, 'https://auth.acme.com/login');
+
+        return response(url, 404, '', 'text/html', []);
+      }
+    };
+    const polite = new PoliteFetcher(inner, { productToken: 'Test', minGapMs: 0 });
+    const fetcher: DiscoveryFetcher = {
+      get: (url, requestOptions) => polite.get(url, requestOptions),
+      robots: (origin) => polite.robots(origin)
+    };
+
+    const result = await readSource(
+      options(fetcher, source('https://acme.com/docs', { sitemapUrls: ['https://acme.com/sitemap.xml'] }))
+    );
+    const entryOf = (url: string) => result.inventory.find((entry) => entry.url === url);
+
+    expect(result.tree.pages.map((page) => page.title)).toEqual(['Page a']);
+    expect(entryOf('https://acme.com/docs/pricing')).toMatchObject({
+      status: 'out-of-scope',
+      detail: 'https://acme.com/pricing'
+    });
+    expect(entryOf('https://acme.com/docs/account')).toMatchObject({ status: 'restricted', detail: 'login' });
+    expect(requested).not.toContain('https://acme.com/pricing');
+    expect(requested.filter((url) => url.includes('auth.acme.com'))).toEqual([]);
+  });
+
+  it('counts caption pages on both sides of completeness, so a fully read source stays at a ratio of 1', async () => {
+    const fetcher = site({
+      'https://acme.com/docs': {
+        body: article('Docs home', '<iframe src="https://www.youtube.com/embed/abcdefghijk" title="Demo"></iframe>')
+      }
+    });
+
+    const result = await readSource(
+      options(fetcher, source('https://acme.com/docs'), {
+        captionsFor: async () => ({
+          url: 'https://www.youtube.com/watch?v=abcdefghijk',
+          title: 'Demo',
+          text: `Welcome to Acme. ${FILLER}`,
+          language: 'en'
+        })
+      })
+    );
+
+    expect(result.representations.captions).toBe(1);
+    expect(result.tree.completeness).toMatchObject({ read: 2, declared: 2, ratio: 1, status: 'complete' });
+  });
+
+  it('reports every script shell to onShell without spending the render failure budget', async () => {
+    const shell =
+      '<html><head><title>Loading</title><script src="/app.js"></script></head><body><div id="app"></div></body></html>';
+    const urls = ['a', 'b', 'c', 'd'].map((name) => `https://acme.com/docs/${name}`);
+    const fetcher = site({
+      'https://acme.com/sitemap.xml': { body: urlset(urls) },
+      ...Object.fromEntries(urls.map((url) => [url, { body: shell }]))
+    });
+    const discovered = source('https://acme.com/docs', { sitemapUrls: ['https://acme.com/sitemap.xml'] });
+    const renders: string[] = [];
+    const renderer: PageRenderer = {
+      async render(url) {
+        renders.push(url);
+        throw new Error('browser crashed');
+      }
+    };
+    const shells: string[] = [];
+    const measured: string[] = [];
+
+    const rendering = await readSource(options(fetcher, discovered, { renderer, onShell: (url) => shells.push(url) }));
+    await readSource(options(fetcher, discovered, { onShell: (url) => measured.push(url) }));
+
+    expect(renders).toHaveLength(3);
+    expect(rendering.tree.notes).toContain('1 pages were read without rendering: renders kept failing');
+    expect(shells.sort()).toEqual(urls);
+    expect(measured.sort()).toEqual(urls);
+  });
 });

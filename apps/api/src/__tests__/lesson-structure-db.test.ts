@@ -13,7 +13,12 @@ import {
   updateLessonBlock,
   updateLessonBlockLocale
 } from '@cio/core/services/block/block';
-import { applyLegacyLessonContent } from '@cio/core/services/block/legacy-content';
+import { applyLegacyLessonContent, blocksToLegacyContent } from '@cio/core/services/block/legacy-content';
+import {
+  getCourseImportStructureService,
+  publishCourseImportDraftToExistingCourseService
+} from '@cio/core/services/course-import/course-import';
+import { createCourseImportDraft } from '@cio/db/queries/course-import';
 import { restoreLessonToEntry, undoLessonChangeSet } from '@cio/core/services/block/lesson-structure';
 import { getLessonHistoryService } from '@cio/core/services/lesson/lesson';
 import { upsertLessonLanguageService } from '@cio/core/services/lesson-language';
@@ -82,7 +87,12 @@ describe.skipIf(!hasDatabase)('lesson structure history', () => {
       .returning();
     const [course] = await db
       .insert(schema.course)
-      .values({ title: 'Structure', description: '', groupId: group.id, slug: `structure-${organization.id}` })
+      .values({
+        title: 'Structure',
+        description: 'Lesson structure tests',
+        groupId: group.id,
+        slug: `structure-${organization.id}`
+      })
       .returning();
 
     Object.assign(ids, { org: organization.id, group: group.id, course: course.id });
@@ -431,5 +441,95 @@ describe.skipIf(!hasDatabase)('lesson structure history', () => {
       item.changes.some((change) => change.kind === 'added' && change.blockId === note.id)
     );
     expect(added).toBeTruthy();
+  });
+  async function createTextImageTextLesson(title: string) {
+    const lessonId = await createLesson(title);
+    const before = await createLessonBlock(lessonId, { type: 'note', data: {}, content: '<p>Before the image.</p>' });
+    await createLessonBlock(lessonId, {
+      type: 'image',
+      data: { url: 'https://cdn.acme.com/chart.png', alt: 'A chart', fit: 'contain' }
+    });
+    const after = await createLessonBlock(lessonId, { type: 'note', data: {}, content: '<p>After the image.</p>' });
+
+    return { lessonId, before, after };
+  }
+
+  it('reads the text of every note block, in order, as the legacy note and in the course structure snapshot', async () => {
+    const { lessonId } = await createTextImageTextLesson('text-image-text');
+
+    const { note } = blocksToLegacyContent(await getLessonBlocks(lessonId));
+    expect(note).toBe('<p>Before the image.</p>\n<p>After the image.</p>');
+
+    const { draft } = await getCourseImportStructureService(ids.org, ids.course);
+    const snapshotText = draft.lessonLanguages.find((language) => language.lessonExternalId === lessonId);
+    expect(snapshotText?.content).toBe('<p>Before the image.</p>\n<p>After the image.</p>');
+  });
+
+  it('publishes the structure snapshot back onto its course without duplicating text', async () => {
+    const { lessonId } = await createTextImageTextLesson('structure-round-trip');
+    const blocks = await getLessonBlocks(lessonId);
+    const { db } = await import('@db/drizzle');
+    const schema = await import('@db/schema');
+    const email = `structure-round-trip-${Date.now()}@structure.test`;
+    const [user] = await db.insert(schema.user).values({ name: 'Author', email, emailVerified: true }).returning();
+    await db.insert(schema.profile).values({ id: user.id, email, fullname: 'Author', username: `author-${user.id}` });
+
+    const { draft } = await getCourseImportStructureService(ids.org, ids.course);
+    const saved = await createCourseImportDraft({
+      organizationId: ids.org,
+      createdByProfileId: user.id,
+      sourceType: 'course',
+      status: 'DRAFT',
+      title: draft.course.title,
+      locale: draft.course.locale,
+      summary: {},
+      draft,
+      warnings: draft.warnings,
+      sourceArtifacts: []
+    });
+
+    try {
+      await publishCourseImportDraftToExistingCourseService(ids.org, saved.id, {
+        courseId: ids.course,
+        syncMode: 'merge'
+      });
+
+      expect(await getLessonBlocks(lessonId)).toEqual(blocks);
+    } finally {
+      await db.delete(schema.courseImportDraft).where(eq(schema.courseImportDraft.id, saved.id));
+      await db.delete(schema.profile).where(eq(schema.profile.id, user.id));
+      await db.delete(schema.user).where(eq(schema.user.id, user.id));
+    }
+  });
+
+  it('keeps every note block when a legacy client writes back the note it read', async () => {
+    const { lessonId } = await createTextImageTextLesson('legacy-note-round-trip');
+    const blocks = await getLessonBlocks(lessonId);
+
+    await applyLegacyLessonContent(lessonId, { note: blocksToLegacyContent(blocks).note ?? '' });
+
+    expect(await getLessonBlocks(lessonId)).toEqual(blocks);
+  });
+
+  it('folds the other note blocks into the first when a legacy client changes the note, keeping their translations', async () => {
+    const { lessonId, after } = await createTextImageTextLesson('legacy-note-change');
+    await updateLessonBlockLocale(lessonId, after.id, 'fr', {
+      content: '<p>Après l’image.</p>',
+      expectedVersion: after.version
+    });
+    const read = blocksToLegacyContent(await getLessonBlocks(lessonId)).note;
+
+    await applyLegacyLessonContent(lessonId, { note: `${read}\n<p>One more line.</p>` });
+
+    const blocks = await getLessonBlocks(lessonId);
+    expect(blocks.map((block) => block.type)).toEqual(['note', 'image']);
+    expect(blocks[0].contents).toEqual({
+      en: '<p>Before the image.</p>\n<p>After the image.</p>\n<p>One more line.</p>',
+      fr: '<p>Après l’image.</p>'
+    });
+
+    await applyLegacyLessonContent(lessonId, { note: null }, { locale: 'fr' });
+
+    expect((await getLessonBlocks(lessonId))[0].contents).not.toHaveProperty('fr');
   });
 });

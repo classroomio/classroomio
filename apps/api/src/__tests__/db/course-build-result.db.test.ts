@@ -303,7 +303,6 @@ describe.skipIf(!shouldRun)('course build results (database)', () => {
     const job = await build({ status: 'RUNNING', stage: 'write' });
 
     await addCourseBuildJobCost(job.id, 'write:1', {
-      costUsd: 0.4,
       byRole: { writer: 0.4 },
       seconds: 120,
       usageByRole: {
@@ -317,7 +316,6 @@ describe.skipIf(!shouldRun)('course build results (database)', () => {
       }
     });
     await addCourseBuildJobCost(job.id, 'write:1', {
-      costUsd: 0.2,
       byRole: { writer: 0.15, quiz: 0.05 },
       seconds: 30,
       usageByRole: {

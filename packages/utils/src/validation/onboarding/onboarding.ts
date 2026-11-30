@@ -148,6 +148,70 @@ export const ZOnboardingCreateOrg = z.object({
 });
 export type TOnboardingCreateOrg = z.infer<typeof ZOnboardingCreateOrg>;
 
+/**
+ * @deprecated Body of the deprecated `POST /onboarding/update-metadata` route, kept only for dashboards that predate the
+ * guided onboarding. Remove together with that route.
+ */
+export const ZOnboardingUpdateMetadata = z
+  .object({
+    fullname: fullnameValidation,
+    useCases: z.array(z.enum(ONBOARDING_USE_CASES)),
+    useCaseOther: otherText,
+    learningMethod: optionalEnum(ONBOARDING_LEARNING_METHODS),
+    learningMethodOther: otherText,
+    companySize: optionalEnum(ONBOARDING_COMPANY_SIZES),
+    jobRole: optionalEnum(ONBOARDING_JOB_ROLES),
+    jobRoleOther: otherText,
+    source: clearableOptionalEnum(ONBOARDING_SOURCES),
+    sourceOther: otherText,
+    aiProvider: clearableOptionalEnum(ONBOARDING_AI_PROVIDERS),
+    aiProviderOther: otherText,
+    locale: optionalEnum(ONBOARDING_LOCALES)
+  })
+  .superRefine((data, ctx) => {
+    if (data.useCases.length === 0) {
+      ctx.addIssue({ code: 'custom', path: ['useCases'], message: 'validations.generic.required_field' });
+    }
+
+    if (!data.learningMethod) {
+      ctx.addIssue({ code: 'custom', path: ['learningMethod'], message: 'validations.generic.required_field' });
+    }
+
+    if (!data.companySize) {
+      ctx.addIssue({ code: 'custom', path: ['companySize'], message: 'validations.generic.required_field' });
+    }
+
+    if (!data.jobRole) {
+      ctx.addIssue({ code: 'custom', path: ['jobRole'], message: 'validations.generic.required_field' });
+    }
+
+    if (data.useCases.includes(OTHER_VALUE) && !data.useCaseOther) {
+      ctx.addIssue({ code: 'custom', path: ['useCaseOther'], message: 'onboarding.other_required' });
+    }
+
+    if (data.learningMethod === OTHER_VALUE && !data.learningMethodOther) {
+      ctx.addIssue({ code: 'custom', path: ['learningMethodOther'], message: 'onboarding.other_required' });
+    }
+
+    if (data.jobRole === OTHER_VALUE && !data.jobRoleOther) {
+      ctx.addIssue({ code: 'custom', path: ['jobRoleOther'], message: 'onboarding.other_required' });
+    }
+
+    if (data.source === OTHER_VALUE && !data.sourceOther) {
+      ctx.addIssue({ code: 'custom', path: ['sourceOther'], message: 'onboarding.other_required' });
+    }
+
+    if (data.source === 'ai' && !data.aiProvider) {
+      ctx.addIssue({ code: 'custom', path: ['aiProvider'], message: 'onboarding.ai_required' });
+    }
+
+    if (data.aiProvider === OTHER_VALUE && !data.aiProviderOther) {
+      ctx.addIssue({ code: 'custom', path: ['aiProviderOther'], message: 'onboarding.other_required' });
+    }
+  });
+/** @deprecated See {@link ZOnboardingUpdateMetadata}. */
+export type TOnboardingUpdateMetadata = z.infer<typeof ZOnboardingUpdateMetadata>;
+
 const ZWebsiteUrl = z
   .string()
   .trim()

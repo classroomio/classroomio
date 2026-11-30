@@ -1,13 +1,16 @@
-import { createServer, type Server } from 'node:http';
-import type { AddressInfo } from 'node:net';
+import { createSocket, type Socket as UdpSocket } from 'node:dgram';
+import { createServer, request as httpRequest, type Server } from 'node:http';
+import { connect, createServer as createTcpServer, type AddressInfo, type Server as TcpServer } from 'node:net';
 
 import { ALLOW_ALL_ROBOTS, readSource, type DiscoveryFetcher, type FetchResponse } from '@cio/course-builder';
 import { chromium, type Browser } from 'playwright-core';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
+import { EGRESS_REFUSED_HEADER, startEgressProxy, type EgressProxy } from './egress-proxy';
 import {
   browserUserAgent,
   createRenderer,
+  PUBLIC_ONLY_POLICY,
   RenderBlockedError,
   responseAllowed,
   type ManagedRenderer,
@@ -20,6 +23,10 @@ const SHELL = `<html><head><title>Loading</title><script src="/app.js"></script>
 let server: Server;
 let origin: string;
 const received: string[] = [];
+let listener: TcpServer;
+let datagrams: UdpSocket;
+let listenerPort: number;
+const listenerHits: string[] = [];
 
 function pageFor(path: string, port: number): { type: string; body: string } | null {
   if (path === '/docs/meters') return { type: 'text/html', body: SHELL };
@@ -42,6 +49,17 @@ function pageFor(path: string, port: number): { type: string; body: string } | n
       body: `<html><body><main><h1>Probe</h1></main><img src="/logo.png"><script>fetch('http://127.0.0.1:${port}/secret').catch(() => {});</script></body></html>`
     };
   }
+  if (path === '/probe-webrtc') {
+    return {
+      type: 'text/html',
+      body: `<html><body><main><h1>WebRTC</h1></main><script>
+        const peer = new RTCPeerConnection({ iceServers: [{ urls: 'turn:127.0.0.1:${listenerPort}?transport=tcp', username: 'u', credential: 'c' }, { urls: 'stun:127.0.0.1:${listenerPort}' }] });
+        peer.createDataChannel('probe');
+        peer.createOffer().then((offer) => peer.setLocalDescription(offer)).then(() => fetch('/slow'));
+      </script></body></html>`
+    };
+  }
+  if (path === '/redirect-private') return { type: 'redirect', body: `http://127.0.0.1:${port}/secret` };
   if (path === '/secret') return { type: 'application/json', body: '{"secret":true}' };
   if (path === '/logo.png') return { type: 'image/png', body: '' };
 
@@ -57,6 +75,64 @@ const RESOLVES_PUBLIC_BUT_CONNECTS_PRIVATE: RendererPolicy = {
   allowHost: async () => true,
   allowAddress: () => false
 };
+
+function proxiedGet(proxy: EgressProxy, url: string): Promise<{ status: number; refused: unknown; body: string }> {
+  return new Promise((resolve, reject) => {
+    const request = httpRequest(
+      {
+        host: '127.0.0.1',
+        port: proxy.address.port,
+        path: url,
+        headers: { host: URL.parse(url)?.host ?? 'localhost' }
+      },
+      (response) => {
+        let body = '';
+        response.setEncoding('utf8');
+        response.on('data', (chunk: string) => (body += chunk));
+        response.on('end', () =>
+          resolve({ status: response.statusCode ?? 0, refused: response.headers[EGRESS_REFUSED_HEADER], body })
+        );
+      }
+    );
+    request.on('error', reject);
+    request.end();
+  });
+}
+
+/** Opens a CONNECT tunnel, sends `payload` once it is established, and resolves with everything read until it closes. */
+function tunnel(proxy: EgressProxy, authority: string, payload?: string): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const socket = connect(proxy.address.port, '127.0.0.1', () =>
+      socket.write(`CONNECT ${authority} HTTP/1.1\r\nhost: ${authority}\r\n\r\n`)
+    );
+    let reply = '';
+    let sent = false;
+    socket.setEncoding('utf8');
+    socket.on('data', (chunk: string) => {
+      reply += chunk;
+      if (!payload || sent || !reply.startsWith('HTTP/1.1 200') || !reply.includes('\r\n\r\n')) return;
+
+      sent = true;
+      socket.write(payload);
+    });
+    socket.on('close', () => resolve(reply));
+    socket.on('error', reject);
+  });
+}
+
+/** A resolver whose first answer is 127.0.0.1 and every later one an unreachable documentation address. */
+function resolvesOnceToLoopback() {
+  const lookups: string[] = [];
+  const resolve = async (hostname: string) => {
+    lookups.push(hostname);
+
+    return [{ address: lookups.length === 1 ? '127.0.0.1' : '192.0.2.1', family: 4 }];
+  };
+
+  return { lookups, resolve };
+}
+
+const DOCS_EXAMPLE_ONLY = (address: string, hostname: string) => hostname === 'docs.example' && address === '127.0.0.1';
 
 function localFetcher(): DiscoveryFetcher {
   return {
@@ -85,16 +161,38 @@ beforeAll(async () => {
     const path = new URL(request.url ?? '/', 'http://localhost').pathname;
     received.push(path);
     const port = (server.address() as AddressInfo).port;
+    if (path === '/slow') {
+      setTimeout(() => response.end('done'), 1_500);
+      return;
+    }
+
     const page = pageFor(path, port);
+    if (page?.type === 'redirect') {
+      response.writeHead(302, { location: page.body });
+      response.end();
+      return;
+    }
+
     response.writeHead(page ? 200 : 404, { 'content-type': page?.type ?? 'text/plain' });
     response.end(page?.body ?? 'Not found');
   });
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
   origin = `http://localhost:${(server.address() as AddressInfo).port}`;
+
+  listener = createTcpServer((socket) => {
+    listenerHits.push('tcp');
+    socket.destroy();
+  });
+  await new Promise<void>((resolve) => listener.listen(0, '127.0.0.1', resolve));
+  listenerPort = (listener.address() as AddressInfo).port;
+  datagrams = createSocket('udp4', () => listenerHits.push('udp'));
+  await new Promise<void>((resolve) => datagrams.bind(listenerPort, '127.0.0.1', resolve));
 });
 
 afterAll(async () => {
   await new Promise<void>((resolve) => server.close(() => resolve()));
+  await new Promise<void>((resolve) => listener.close(() => resolve()));
+  datagrams.close();
 });
 
 describe('browserUserAgent', () => {
@@ -111,6 +209,103 @@ describe('responseAllowed', () => {
     expect(responseAllowed(LOCALHOST_ONLY, null, 'localhost', false)).toBe(true);
     expect(responseAllowed(LOCALHOST_ONLY, { ipAddress: '127.0.0.1' }, 'localhost', true)).toBe(true);
     expect(responseAllowed(LOCALHOST_ONLY, { ipAddress: '127.0.0.1' }, 'evil.example', false)).toBe(false);
+  });
+});
+
+describe('startEgressProxy', () => {
+  const serverPort = () => (server.address() as AddressInfo).port;
+
+  it('refuses a host that resolves to a private address without opening a connection', async () => {
+    const proxy = await startEgressProxy({
+      allowAddress: PUBLIC_ONLY_POLICY.allowAddress,
+      resolve: async () => [{ address: '127.0.0.1', family: 4 }]
+    });
+    listenerHits.length = 0;
+
+    try {
+      const plain = await proxiedGet(proxy, `http://rebind.example:${listenerPort}/`);
+      const tunnelled = await tunnel(proxy, `rebind.example:${listenerPort}`, 'GET / HTTP/1.1\r\n\r\n');
+
+      expect(plain).toMatchObject({ status: 403, refused: '127.0.0.1' });
+      expect(tunnelled).toMatch(/^HTTP\/1\.1 403 /);
+      expect(tunnelled).toContain(`${EGRESS_REFUSED_HEADER}: 127.0.0.1`);
+      expect(listenerHits).toEqual([]);
+    } finally {
+      await proxy.close();
+    }
+  });
+
+  it('refuses an IP literal and a host it cannot resolve', async () => {
+    const proxy = await startEgressProxy({ allowAddress: PUBLIC_ONLY_POLICY.allowAddress, resolve: async () => [] });
+    listenerHits.length = 0;
+
+    try {
+      expect(await proxiedGet(proxy, `http://127.0.0.1:${listenerPort}/`)).toMatchObject({ status: 403 });
+      expect(await proxiedGet(proxy, `http://[::ffff:127.0.0.1]:${listenerPort}/`)).toMatchObject({ status: 403 });
+      expect(await proxiedGet(proxy, 'http://nowhere.example/')).toMatchObject({
+        status: 403,
+        refused: 'nowhere.example'
+      });
+      expect(listenerHits).toEqual([]);
+    } finally {
+      await proxy.close();
+    }
+  });
+
+  it('sends a request to the address it resolved once and checked', async () => {
+    const resolver = resolvesOnceToLoopback();
+    const proxy = await startEgressProxy({ allowAddress: DOCS_EXAMPLE_ONLY, resolve: resolver.resolve });
+    received.length = 0;
+
+    try {
+      const response = await proxiedGet(proxy, `http://docs.example:${serverPort()}/api/page`);
+
+      expect(response.status).toBe(200);
+      expect(response.body).toContain('Connect a meter');
+      expect(received).toEqual(['/api/page']);
+      expect(resolver.lookups).toEqual(['docs.example']);
+    } finally {
+      await proxy.close();
+    }
+  });
+
+  it('tunnels to the address it resolved once and checked', async () => {
+    const resolver = resolvesOnceToLoopback();
+    const proxy = await startEgressProxy({ allowAddress: DOCS_EXAMPLE_ONLY, resolve: resolver.resolve });
+    received.length = 0;
+
+    try {
+      const reply = await tunnel(
+        proxy,
+        `docs.example:${serverPort()}`,
+        'GET /api/page HTTP/1.1\r\nhost: docs.example\r\nconnection: close\r\n\r\n'
+      );
+
+      expect(reply).toMatch(/^HTTP\/1\.1 200 Connection Established\r\n\r\nHTTP\/1\.1 200 OK/);
+      expect(reply).toContain('Connect a meter');
+      expect(received).toEqual(['/api/page']);
+      expect(resolver.lookups).toEqual(['docs.example']);
+    } finally {
+      await proxy.close();
+    }
+  });
+
+  it('answers requests addressed to the proxy itself, and malformed tunnels, with a 400', async () => {
+    const resolver = resolvesOnceToLoopback();
+    const proxy = await startEgressProxy({ allowAddress: () => true, resolve: resolver.resolve });
+
+    try {
+      const ownPage = await proxiedGet(proxy, '/');
+      const withPath = await tunnel(proxy, 'docs.example:443/admin');
+      const withCredentials = await proxiedGet(proxy, 'http://user:secret@docs.example/');
+
+      expect(ownPage.status).toBe(400);
+      expect(withPath).toMatch(/^HTTP\/1\.1 400 /);
+      expect(withCredentials.status).toBe(400);
+      expect(resolver.lookups).toEqual([]);
+    } finally {
+      await proxy.close();
+    }
   });
 });
 
@@ -151,6 +346,24 @@ describe('createRenderer', () => {
     expect(received).toContain('/probe-private');
     expect(received).not.toContain('/secret');
     expect(received).not.toContain('/logo.png');
+  }, 30_000);
+
+  it('never sends a redirect hop to a private address', async () => {
+    received.length = 0;
+
+    await expect(renderer.render(`${origin}/redirect-private`, { timeoutMs: 20_000 })).rejects.toBeInstanceOf(
+      RenderBlockedError
+    );
+    expect(received).toEqual(['/redirect-private']);
+  }, 30_000);
+
+  it('keeps WebRTC from reaching private addresses outside the proxy', async () => {
+    listenerHits.length = 0;
+
+    const rendered = await renderer.render(`${origin}/probe-webrtc`, { timeoutMs: 20_000 });
+
+    expect(rendered.html).toContain('<h1>WebRTC</h1>');
+    expect(listenerHits).toEqual([]);
   }, 30_000);
 
   it('opens a new browser once the old one has served its renders and is idle', async () => {
@@ -234,11 +447,13 @@ describe('createRenderer', () => {
       userAgent: 'CourseBuilderTest/1.0',
       policy: RESOLVES_PUBLIC_BUT_CONNECTS_PRIVATE
     });
+    received.length = 0;
 
     try {
       await expect(rebound.render(`${origin}/docs/meters`, { timeoutMs: 20_000 })).rejects.toBeInstanceOf(
         RenderBlockedError
       );
+      expect(received).toEqual([]);
     } finally {
       await rebound.close();
     }

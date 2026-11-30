@@ -105,6 +105,49 @@ describe('code conformance', () => {
 
     expect(codeConformance(prose, spec({ teaches: [FACT, shortProcedure] }))).toEqual([]);
   });
+
+  it('takes a catalogued block that cites a procedure and holds its steps as the numbered list, and checks its input', () => {
+    const steps = [
+      { id: 'a', heading: 'Open', body: 'Open Settings.' },
+      { id: 'b', heading: 'Add', body: 'Choose Add meter.' },
+      { id: 'c', heading: 'Save', body: 'Save the meter.' }
+    ];
+    const withBlock = lesson([
+      GOOD.blocks[0],
+      { type: 'block', blockType: 'process', input: { steps }, citations: [citation('m-1', 'm-3', 'm-4')] }
+    ]);
+    const catalogue = [
+      {
+        type: 'process',
+        purpose: 'Numbered steps.',
+        inputSchema: {},
+        validate: (input: Record<string, unknown>) =>
+          (input.steps as unknown[]).length > 2 ? ['steps: at most 2'] : []
+      }
+    ];
+
+    expect(codeConformance(withBlock, spec()).map((failure) => failure.check)).toEqual(['block-input']);
+    expect(codeConformance(withBlock, spec(), catalogue)).toEqual([
+      { check: 'block-input', subject: 'process', problem: 'Fix the process block: steps: at most 2.' }
+    ]);
+    expect(codeConformance(withBlock, spec(), [{ ...catalogue[0], validate: () => [] }])).toEqual([]);
+  });
+
+  it('wants every step the page numbers, and allows one fewer when the card counted the cited blocks', () => {
+    const twoSteps = lesson([
+      { type: 'text', html: '<p>A meter reports every 15 minutes. Add meter.</p>', citations: [citation('m-0')] },
+      {
+        type: 'text',
+        html: '<ol><li>Open Settings.</li><li>Save the meter.</li></ol>',
+        citations: [citation('m-1', 'm-3', 'm-4')]
+      }
+    ]);
+    const failed = (procedure: TaughtItem) =>
+      codeConformance(twoSteps, spec({ teaches: [FACT, procedure] })).map((failure) => failure.check);
+
+    expect(failed({ ...PROCEDURE, stepsNumbered: true })).toEqual(['procedure']);
+    expect(failed(PROCEDURE)).toEqual([]);
+  });
 });
 
 describe('stated items', () => {

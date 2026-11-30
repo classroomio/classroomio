@@ -7,7 +7,9 @@
  *   prepare    corpus and usefulness gate, and a cost estimate for the paid steps; no requests to Claude
  *   understand page cards and glossary (paid)
  *   plan       course list and section plans (paid)
- *   write      writes one planned course, --course=<n> (1-based, default 1) (paid)
+ *   write      writes one planned course, --course=<n> (1-based, default 1) (paid); --blocks gives the writer the
+ *              lesson block catalogue the jobs worker gives it (`courseBuilderBlockCatalogue` in packages/core), which
+ *              needs the script run with tsx and @cio/utils built
  *   finish     checks and repairs that course, and merges small sections (paid)
  *   judge      groundedness of the finished course by an independent judge (Opus), each lesson against the sources
  *              its section was written from, as in check-gold.mjs (paid); --judge-lessons=<n> judges n lessons spread
@@ -348,16 +350,28 @@ function plannedCourse() {
   return { plans, chosen };
 }
 
+/** The lesson block catalogue with `--blocks`, as the jobs worker builds it; none without, so the writer writes Markdown. */
+async function blockCatalogue() {
+  if (!argv.includes('--blocks')) return [];
+
+  const module = await import('../../core/src/services/course-builder/export.ts');
+
+  return module.courseBuilderBlockCatalogue();
+}
+
 async function write() {
   const { chosen } = plannedCourse();
   const prepared = loadPrepared();
   const { glossary } = readJson('understanding.json.gz');
+  const catalogue = await blockCatalogue();
+  console.log({ blockTypes: catalogue.map((entry) => entry.type) });
   const written = await writeStage(claude(), {
     plan: chosen,
     corpus: prepared.corpus,
     glossary,
     fetchedAt: fetchedAtOf(loadRead()),
     fetcher,
+    blockCatalogue: catalogue,
     signal: deadline.signal
   });
   writeJson(`written-${courseNumber}.json`, written);
@@ -365,6 +379,10 @@ async function write() {
     course: written.course.title,
     sections: written.course.sections.length,
     lessons: written.course.sections.reduce((sum, section) => sum + section.lessons.length, 0),
+    blocks: written.course.sections
+      .flatMap((section) => section.lessons.flatMap((lesson) => lesson.blocks))
+      .filter((block) => block.type === 'block')
+      .map((block) => block.blockType),
     stats: written.stats,
     issues: written.issues,
     gaps: written.gaps.length,

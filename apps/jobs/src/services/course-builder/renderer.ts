@@ -6,6 +6,8 @@ import { chromium, type Browser, type BrowserContext, type Response } from 'play
 
 import { log } from '../../utils/logger';
 
+import { EGRESS_REFUSED_HEADER, startEgressProxy, type EgressProxy } from './egress-proxy';
+
 export interface RendererPolicy {
   /** Whether the browser may send a request to this host. Default: every address it resolves to is public. */
   allowHost(hostname: string): Promise<boolean>;
@@ -186,24 +188,38 @@ function isNavigation(response: Response): boolean {
 
 /**
  * A headless browser for pages that are empty until their scripts run. Each render gets its own context; requests to
- * hosts that resolve to private addresses are refused before they are sent, and a render fails when any response came
- * from a private address anyway (a DNS answer that changed in between), or when a frame's document came from an address
- * it cannot see. WebSockets, downloads, images, media and fonts are refused. Never fills forms or waits out anti-bot
- * pages. A render's `signal` gives up its wait for a slot, or closes its context mid-render.
+ * hosts that resolve to private addresses are refused before they are sent. A launched browser sends every connection,
+ * loopback and each redirect hop included, through an egress proxy that resolves the host once, refuses private
+ * addresses and connects to the address it checked; WebRTC may only use proxied connections. A render fails when the
+ * proxy refused a response, when any response that did not come through the proxy came from a private address, or when
+ * a frame's document came from an address it cannot see. A browser reached over `cdpEndpoint` has no egress proxy, so
+ * its host must restrict its network. WebSockets, downloads, images, media and fonts are refused. Never fills forms or
+ * waits out anti-bot pages. A render's `signal` gives up its wait for a slot, or closes its context mid-render.
  */
 export function createRenderer(options: RendererOptions): ManagedRenderer {
   const policy = options.policy ?? PUBLIC_ONLY_POLICY;
   const slots = new Slots(options.maxConcurrentPages ?? 3);
   const recycleAfter = options.recycleAfter ?? 200;
   let browser: Promise<Browser> | null = null;
+  let egress: Promise<EgressProxy> | null = null;
   let rendersOnBrowser = 0;
 
   const openBrowser = (): Promise<Browser> => {
-    const opening = (
-      options.cdpEndpoint
-        ? chromium.connectOverCDP(options.cdpEndpoint)
-        : chromium.launch({ headless: true, args: ['--disable-dev-shm-usage'] })
-    ).then((instance) => {
+    const opening = (async () => {
+      if (options.cdpEndpoint) return chromium.connectOverCDP(options.cdpEndpoint);
+
+      egress ??= startEgressProxy({ allowAddress: policy.allowAddress }).catch((error: unknown) => {
+        egress = null;
+        throw error;
+      });
+      const proxy = await egress;
+
+      return chromium.launch({
+        headless: true,
+        proxy: { server: proxy.server, bypass: '<-loopback>' },
+        args: ['--disable-dev-shm-usage', '--force-webrtc-ip-handling-policy=disable_non_proxied_udp']
+      });
+    })().then((instance) => {
       instance.on('disconnected', () => {
         if (browser === opening) browser = null;
       });
@@ -255,6 +271,7 @@ export function createRenderer(options: RendererOptions): ManagedRenderer {
       try {
         onStart?.();
         const instance = await currentBrowser();
+        const proxyAddress = egress ? (await egress).address : null;
         context = await instance.newContext({
           userAgent: browserUserAgent(options.userAgent, instance.version()),
           acceptDownloads: false,
@@ -274,8 +291,14 @@ export function createRenderer(options: RendererOptions): ManagedRenderer {
               const server = await response.serverAddr().catch(() => null);
               const hostname = new URL(response.url()).hostname;
               const navigation = isNavigation(response);
-              if (!responseAllowed(policy, server, hostname, navigation)) {
-                const address = server?.ipAddress ?? 'unknown';
+              const viaProxy =
+                server !== null &&
+                proxyAddress !== null &&
+                server.ipAddress === proxyAddress.ipAddress &&
+                server.port === proxyAddress.port;
+              const refused = viaProxy ? response.headers()[EGRESS_REFUSED_HEADER] : undefined;
+              if (refused || !(viaProxy || responseAllowed(policy, server, hostname, navigation))) {
+                const address = refused ?? server?.ipAddress ?? 'unknown';
                 violation ??= { url: response.url(), address };
                 log.warn('course builder renderer: blocked a response', {
                   resourceType: response.request().resourceType(),
@@ -320,8 +343,11 @@ export function createRenderer(options: RendererOptions): ManagedRenderer {
 
     async close() {
       const instance = browser;
+      const proxy = egress;
       browser = null;
-      if (instance) await (await instance).close().catch(() => undefined);
+      egress = null;
+      await instance?.then((opened) => opened.close()).catch(() => undefined);
+      await proxy?.then((opened) => opened.close()).catch(() => undefined);
     }
   };
 }

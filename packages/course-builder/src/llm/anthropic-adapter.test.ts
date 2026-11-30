@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { anthropicContent, attemptsOf, AnthropicAdapter } from './anthropic-adapter';
 import { UsageLedger } from './usage';
 import * as z from 'zod/v4';
-import { ModelTruncatedError } from './types';
+import { BudgetExceededError, ModelTruncatedError } from './types';
 
 function usage(input: number, output: number) {
   return {
@@ -81,20 +81,55 @@ const truncated = {
   usage: { input_tokens: 10, output_tokens: 5, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 }
 };
 
+const streams = vi.hoisted(() => ({ next: null as null | (() => unknown) }));
+
 vi.mock('@anthropic-ai/sdk', () => ({
   default: class {
     beta = {
       messages: {
-        stream: () => ({
-          currentMessage: truncated,
-          finalMessage: async () => {
-            throw new Error('Failed to parse structured output: Unexpected end of JSON input');
+        stream: () =>
+          streams.next?.() ?? {
+            currentMessage: truncated,
+            on: () => undefined,
+            finalMessage: async () => {
+              throw new Error('Failed to parse structured output: Unexpected end of JSON input');
+            }
           }
-        })
       }
     };
   }
 }));
+
+/** A stream whose requested model declines and hands over to `claude-opus-4-8`, and which stops when aborted. */
+function decliningStream() {
+  const listeners: Array<(event: unknown) => void> = [];
+  let fail: (error: Error) => void = () => undefined;
+  const stream = {
+    aborted: false,
+    currentMessage: { model: 'claude-opus-5-5', stop_reason: null, content: [], usage: usage(1_000, 40) },
+    on: (_name: string, listener: (event: unknown) => void) => {
+      listeners.push(listener);
+
+      return stream;
+    },
+    abort: () => {
+      stream.aborted = true;
+      fail(new Error('Request was aborted.'));
+    },
+    finalMessage: () =>
+      new Promise((_resolve, reject) => {
+        fail = reject;
+        const handover = {
+          type: 'content_block_start',
+          index: 0,
+          content_block: { type: 'fallback', from: { model: 'claude-opus-5-5' }, to: { model: 'claude-opus-4-8' } }
+        };
+        queueMicrotask(() => listeners.forEach((listener) => listener(handover)));
+      })
+  };
+
+  return stream;
+}
 
 describe('AnthropicAdapter', () => {
   it('records the usage of a structured answer cut off at its output limit and reports it as truncated', async () => {
@@ -106,7 +141,8 @@ describe('AnthropicAdapter', () => {
         request: { role: 'card', system: 'Card the page.', content: [] },
         roleModel: { model: 'claude-haiku-5-5', effort: 'low' },
         maxTokens: 5,
-        record
+        record,
+        reserveFallback: async () => undefined
       },
       z.object({ summary: z.string() })
     );
@@ -117,6 +153,39 @@ describe('AnthropicAdapter', () => {
       expect.objectContaining({ outputTokens: 5 }),
       expect.any(Number),
       undefined
+    );
+  });
+});
+
+describe('AnthropicAdapter refusal fallback', () => {
+  it('reserves the fallback as it starts, and stops the stream when the budget refuses it', async () => {
+    const stream = decliningStream();
+    streams.next = () => stream;
+    const record = vi.fn();
+    const reserveFallback = vi.fn(async () => {
+      throw new BudgetExceededError('checker', 1);
+    });
+
+    try {
+      const answer = new AnthropicAdapter('test').cited({
+        request: { role: 'checker', system: 'Check the lesson.', content: [] },
+        roleModel: { model: 'claude-opus-5-5', effort: 'medium' },
+        maxTokens: 1_000,
+        record,
+        reserveFallback
+      });
+
+      await expect(answer).rejects.toBeInstanceOf(BudgetExceededError);
+    } finally {
+      streams.next = null;
+    }
+
+    expect(reserveFallback).toHaveBeenCalledWith('claude-opus-4-8');
+    expect(stream.aborted).toBe(true);
+    expect(record).toHaveBeenCalledWith(
+      'claude-opus-5-5',
+      expect.objectContaining({ inputTokens: 1_000, outputTokens: 40 }),
+      expect.any(Number)
     );
   });
 });

@@ -77,6 +77,11 @@ export interface ReadSourceOptions {
   fetcher: DiscoveryFetcher;
   /** A headless browser for pages that only fill themselves in with scripts. Without one, such pages fail. */
   renderer?: PageRenderer | null;
+  /**
+   * Called with the URL of each page that only fills itself in with scripts, when the reader would render it: with or
+   * without a renderer, and apart from the render failures that stop rendering.
+   */
+  onShell?: (url: string) => void;
   source: DiscoveredSource;
   brandDomain: string;
   /** Names the organisation's product goes by, for the relevance check on other domains. */
@@ -413,8 +418,11 @@ function pause(ms: number, signal?: AbortSignal): Promise<void> {
 }
 
 async function renderShell(state: ReaderState, response: FetchResponse) {
-  const renderer = state.options.renderer;
-  if (!renderer || !isShell(response)) return null;
+  const { renderer, onShell } = state.options;
+  if ((!renderer && !onShell) || !isShell(response)) return null;
+
+  onShell?.(response.url);
+  if (!renderer) return null;
 
   const stop = renderStop(state);
   if (stop) {
@@ -760,10 +768,21 @@ async function readPage(state: ReaderState, url: string): Promise<ReadPage | Pag
     response = kept;
   } else {
     try {
-      response = await state.options.fetcher.get(url);
+      response = await state.options.fetcher.get(url, {
+        followRedirect: (target) => inScope(normalizePageUrl(target), state.scope)
+      });
     } catch (error) {
       return outcomeForFetchError(error);
     }
+  }
+
+  const location = response.status >= 300 && response.status < 400 ? response.headers.location : undefined;
+  if (location) {
+    const target = new URL(location, response.url).href;
+
+    return isLoginUrl(target)
+      ? { status: 'restricted', detail: 'login' }
+      : { status: 'out-of-scope', detail: normalizePageUrl(target) };
   }
 
   const early = outcomeForResponse(response);
@@ -1351,7 +1370,8 @@ export async function readSource(options: ReadSourceOptions): Promise<ReadSource
     ? { entries: [], disagreements: 0, placedBy: {} }
     : buildEntries(state);
   const { pages, readCount } = arrangePages(entries, state.failures);
-  const completeness = assessCompleteness(readCount, state.inventory.publicCount(), 'link-closure');
+  const captionPages = [...state.pages.values()].filter((page) => page.representation === 'captions').length;
+  const completeness = assessCompleteness(readCount, state.inventory.publicCount() + captionPages, 'link-closure');
   const notes: string[] = [];
   if (disagreements) notes.push(`${disagreements} pages had conflicting parents`);
   if (state.partlyParsed.size) notes.push(`${state.partlyParsed.size} pages could not be fully parsed`);

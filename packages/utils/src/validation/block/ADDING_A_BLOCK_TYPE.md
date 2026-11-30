@@ -71,6 +71,12 @@ Add the menu label at `course.navItem.lessons.materials.blocks.types.<type>` and
 - **Public API.** `packages/utils/src/validation/public-api/course-lesson-block.ts` lists the types API keys may create, each with a friendlier payload. Add a variant only if integrations should create the type.
 - **Asset-backed playback.** A new `media` kind needs a branch in `enrichBlocksMedia` (`packages/core/src/services/block/block-view.ts`) and a slot in `LESSON_MEDIA_SLOTS` (`block.ts`).
 
+## Course builder
+
+The website course builder (`packages/course-builder`) can write any block type that has an `agent` contract, with no course-builder change. `courseBuilderBlockCatalogue()` in `packages/core/src/services/course-builder/export.ts` turns each type in `AGENT_AUTHORED_BLOCK_TYPES` that `COURSE_BUILDER_BLOCK_TYPES` (`packages/utils/src/constants/course-build.ts`) allows into a catalogue entry: `agent.purpose`, `z.toJSONSchema(agent.inputSchema)`, and a check through `agent.inputSchema` and the data schema. The writer writes such a block from documentation as JSON with citations, its text is checked against the cited pages like any lesson text (string fields count as text; `id`, `…Id` and URL fields do not), and the export stores `agent.fromInput(input, null)` once `parseBlockData` accepts it, else drops the block with a warning.
+
+To let the course builder use a new type, add its key to `COURSE_BUILDER_BLOCK_TYPES` only after the course-builder eval (`prd/course-builder/README.md`, §10) shows it helps. Allow only types whose content documentation states: never one whose data the pages cannot give, such as a chart's numbers.
+
 ## Rendering on a new surface
 
 Blocks render anywhere through `BlockReader` (view) and `BlockEditor` (edit) from `features/block/components/`:

@@ -1,3 +1,4 @@
+import { isTextBearing } from '../package/schema';
 import type { BriefLesson, SectionBrief } from '../plan/briefs';
 import type { LessonSpec } from '../plan/lesson-spec';
 import {
@@ -38,7 +39,7 @@ interface CheckedLesson {
  * Settles the `fact-cited` failures of items the lesson states: the block that states such an item gets the plan's
  * blocks for it as citations, and the code checks are run again on the lesson with them.
  */
-function withPlannedCitations(checked: CheckedLesson, briefLesson: BriefLesson, fetchedAt: string): CheckedLesson {
+function withPlannedCitations(checked: CheckedLesson, briefLesson: BriefLesson, context: CourseContext): CheckedLesson {
   const { lesson, conformance } = checked;
   const blocks = [...lesson.blocks];
   const settled = new Set<string>();
@@ -52,9 +53,11 @@ function withPlannedCitations(checked: CheckedLesson, briefLesson: BriefLesson, 
     const planned = briefLesson.sources.flatMap((source) => {
       const blockIds = item.blockIds.filter((id) => source.blocks.some((candidate) => candidate.id === id));
 
-      return blockIds.length ? [{ pageUrl: source.url, blockIds, contentHash: source.contentHash, fetchedAt }] : [];
+      return blockIds.length
+        ? [{ pageUrl: source.url, blockIds, contentHash: source.contentHash, fetchedAt: context.fetchedAt }]
+        : [];
     });
-    if (!planned.length || (block?.type !== 'text' && block?.type !== 'callout')) continue;
+    if (!planned.length || !block || !isTextBearing(block)) continue;
 
     blocks[position] = { ...block, citations: mergeCitations(block.citations, planned) };
     settled.add(item.id);
@@ -64,16 +67,19 @@ function withPlannedCitations(checked: CheckedLesson, briefLesson: BriefLesson, 
 
   const cited = { ...lesson, blocks };
   const spec = briefLesson.spec!;
-  const failures = [...codeConformance(cited, spec), ...statedFailures(spec.teaches, conformance.stated)];
+  const failures = [
+    ...codeConformance(cited, spec, context.blockCatalogue),
+    ...statedFailures(spec.teaches, conformance.stated)
+  ];
 
   return { lesson: cited, conformance: { ...conformance, failures } };
 }
 
 async function checkedLessons(
   caller: StructuredCaller,
+  context: CourseContext,
   brief: SectionBrief,
   lessons: WrittenLesson[],
-  fetchedAt: string,
   signal?: AbortSignal
 ): Promise<Map<string, CheckedLesson>> {
   const checked = await Promise.all(
@@ -82,8 +88,8 @@ async function checkedLessons(
       const spec = briefLesson?.spec;
       if (!briefLesson || !spec?.teaches.length) return null;
 
-      return lessonConformance(caller, lesson, spec, signal).then(
-        (conformance) => withPlannedCitations({ lesson, conformance }, briefLesson, fetchedAt),
+      return lessonConformance(caller, lesson, spec, signal, context.blockCatalogue).then(
+        (conformance) => withPlannedCitations({ lesson, conformance }, briefLesson, context),
         () => null
       );
     })
@@ -155,7 +161,7 @@ export async function conformSection(
   section: WrittenSection,
   signal?: AbortSignal
 ): Promise<ConformedSection> {
-  const first = await checkedLessons(caller, brief, section.lessons, context.fetchedAt, signal);
+  const first = await checkedLessons(caller, context, brief, section.lessons, signal);
   const failing = [...first.values()].map((entry) => entry.conformance).filter(needsRewrite);
   const final = new Map(first);
   const gaps = [...section.gaps];
@@ -163,7 +169,7 @@ export async function conformSection(
 
   if (failing.length) {
     const rewrite = await rewriteFailing(caller, context, brief, failing, signal);
-    const again = await checkedLessons(caller, brief, rewrite?.lessons ?? [], context.fetchedAt, signal);
+    const again = await checkedLessons(caller, context, brief, rewrite?.lessons ?? [], signal);
 
     for (const [key, after] of again) {
       if (rewriteFailureCount(after.conformance) >= rewriteFailureCount(first.get(key)!.conformance)) continue;
