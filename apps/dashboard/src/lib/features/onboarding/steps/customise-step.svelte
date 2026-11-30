@@ -12,6 +12,7 @@
   import { currentOrg, getOrgPublicOrigin, isFreePlan } from '$lib/utils/store/org';
   import { snackbar } from '$features/ui/snackbar/store';
   import { t } from '$lib/utils/functions/translations';
+  import { uploadImage } from '$lib/utils/services/upload';
   import { orgApi } from '$features/org/api/org.svelte';
   import { onboardingFlowApi } from '$features/onboarding/api/onboarding-flow.svelte';
   import {
@@ -55,10 +56,10 @@
   let theme = $state<LandingPageThemeKey>(DEFAULT_LANDING_PAGE_THEME);
   let previewTheme = $state<LandingPageThemeKey | null>(null);
   let upgradeTheme = $state<LandingPageThemeKey | null>(null);
-  let logoFile = $state<File | null>(null);
+  let logoChoice = $state<string | null>(null);
   let logoObjectUrl = $state<string | null>(null);
-  let isUsingDetectedLogo = $state(false);
-  let isLogoCleared = $state(false);
+  let isUploadingLogo = $state(false);
+  let logoUploadId = 0;
   let pendingAction = $state<'back' | 'finish' | null>(null);
 
   const shownTheme = $derived(previewTheme ?? theme);
@@ -66,8 +67,7 @@
 
   const logoUrl = $derived.by(() => {
     if (logoObjectUrl) return logoObjectUrl;
-    if (isUsingDetectedLogo && detectedLogoUrl) return detectedLogoUrl;
-    if (isLogoCleared) return null;
+    if (logoChoice !== null) return logoChoice || null;
 
     return $currentOrg.avatarUrl || null;
   });
@@ -156,28 +156,44 @@
     if (previewTheme) trackTheme('onboarding_theme_previewed', candidate);
   }
 
-  function handleLogoFile(file: File) {
+  /** Uploads the picked logo and makes its URL the logo choice. A newer choice drops a stale upload. */
+  async function handleLogoFile(file: File) {
     if (logoObjectUrl) URL.revokeObjectURL(logoObjectUrl);
 
-    logoFile = file;
-    logoObjectUrl = URL.createObjectURL(file);
-    isUsingDetectedLogo = false;
-    isLogoCleared = false;
+    const uploadId = ++logoUploadId;
+    const previewUrl = URL.createObjectURL(file);
+    logoObjectUrl = previewUrl;
+    isUploadingLogo = true;
+
+    const uploadedUrl = await uploadImage(file).catch(() => null);
+    if (uploadId !== logoUploadId) return;
+
+    isUploadingLogo = false;
+    if (!uploadedUrl) {
+      URL.revokeObjectURL(previewUrl);
+      logoObjectUrl = null;
+      snackbar.error('snackbar.landing_page_settings.error.upload_failed');
+
+      return;
+    }
+
+    logoChoice = uploadedUrl;
   }
 
-  function handleLogoClear() {
+  /** Sets the logo to a URL, or to '' to remove it, cancelling any upload in flight. */
+  function chooseLogo(choice: string) {
     if (logoObjectUrl) URL.revokeObjectURL(logoObjectUrl);
 
-    logoFile = null;
+    logoUploadId++;
     logoObjectUrl = null;
-    isUsingDetectedLogo = false;
-    isLogoCleared = true;
+    isUploadingLogo = false;
+    logoChoice = choice;
   }
 
   function handleUseDetectedLogo() {
-    handleLogoClear();
-    isUsingDetectedLogo = true;
-    isLogoCleared = false;
+    if (!detectedLogoUrl) return;
+
+    chooseLogo(detectedLogoUrl);
   }
 
   function defaultBrandColour(): TOnboardingBrandColour {
@@ -189,27 +205,18 @@
     snackbar.success('onboarding.v2.customise.colour_reset');
   }
 
-  /** Saves the logo choice. Returns false when the upload or the update failed; an unchanged logo counts as saved. */
+  /** Saves the logo choice. Returns false when the update failed; an unchanged logo counts as saved. */
   async function saveLogo(): Promise<boolean> {
     const organizationId = $currentOrg.id;
-    if (!organizationId) return true;
+    if (!organizationId || logoChoice === null) return true;
 
-    const avatar = logoFile ?? (isUsingDetectedLogo ? detectedLogoUrl : null) ?? (isLogoCleared ? '' : null);
-    if (avatar === null) return true;
-
-    try {
-      await orgApi.update(organizationId, { avatar }, { onSuccess: () => {} });
-    } catch {
-      snackbar.error('snackbar.landing_page_settings.error.upload_failed');
-
-      return false;
-    }
+    await orgApi.update(organizationId, { avatar: logoChoice }, { onSuccess: () => {} });
 
     return orgApi.success;
   }
 
   async function handleContinue() {
-    if (nameError || pendingAction) return;
+    if (nameError || pendingAction || isUploadingLogo) return;
 
     pendingAction = 'finish';
 
@@ -271,6 +278,7 @@
     orgName = handoff.orgName;
     brandColour = handoff.brandColour;
     theme = handoff.theme;
+    logoChoice = handoff.logo;
     upgradeTheme = null;
   }
 
@@ -281,7 +289,7 @@
     void onboardingFlowApi.refreshStarter();
 
     const unregisterHandoff = onUpgradeCheckoutHandoff(() => {
-      writeCustomiseHandoff({ orgName, brandColour, theme: upgradeTheme ?? theme });
+      writeCustomiseHandoff({ orgName, brandColour, theme: upgradeTheme ?? theme, logo: logoChoice });
     });
 
     return () => {
@@ -342,7 +350,7 @@
       </Button>
       <Button
         loading={pendingAction === 'finish'}
-        disabled={pendingAction === 'back'}
+        disabled={pendingAction === 'back' || isUploadingLogo}
         onclick={handleContinue}
         testId="onboarding-customise-continue"
       >
@@ -388,7 +396,7 @@
         {detectedColour}
         colourAdjusted={Boolean(flowState?.brand.colourAdjusted)}
         onLogoFile={handleLogoFile}
-        onLogoClear={handleLogoClear}
+        onLogoClear={() => chooseLogo('')}
         onUseDetectedLogo={handleUseDetectedLogo}
         onColourChange={(colour) => (brandColour = colour)}
         onReset={resetColour}

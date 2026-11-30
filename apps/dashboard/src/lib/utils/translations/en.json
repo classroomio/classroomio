@@ -662,6 +662,11 @@
         "done": "Done",
         "skip": "Skip tour",
         "hint_click": "Click it to continue",
+        "resume": {
+          "title": "Continue the tour",
+          "body": "{count, plural, one {# step is} other {# steps are}} left. Go back to your courses to pick up where you left off.",
+          "action": "Back to courses"
+        },
         "steps": {
           "courses-list": {
             "title": "Explore your courses",

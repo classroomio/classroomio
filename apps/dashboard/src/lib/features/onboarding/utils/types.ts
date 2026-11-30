@@ -48,4 +48,6 @@ export type CustomiseHandoff = {
   orgName: string;
   brandColour: OnboardingCustomiseInput['brandColour'];
   theme: OnboardingCustomiseInput['landingTheme'];
+  /** Uploaded or detected logo URL, '' when the logo was removed, null when it was left unchanged. */
+  logo: string | null;
 };
