@@ -184,15 +184,18 @@ To run built output (`pnpm build`, then `pnpm start`) instead of the dev servers
 
 ## Enabling the AI Course Assistant
 
-The in-course AI chat is **disabled by default**. Enable it by setting at least one provider API key in `apps/api/.env`:
+The in-course AI chat is **disabled by default**. Each model in the picker needs its provider's API key in `apps/api/.env`:
 
 ```bash
-OPENAI_API_KEY=sk-...        # enables GPT-4o
-GOOGLE_API_KEY=AIza...       # enables Gemini (default model in the picker)
-ANTHROPIC_API_KEY=sk-ant-... # supported in code; not currently in the picker UI
+GOOGLE_API_KEY=AIza...        # Gemini 3.1 Flash Lite (default model)
+OPENAI_API_KEY=sk-...         # GPT-5.4 Mini
+ANTHROPIC_API_KEY=sk-ant-...  # Claude Sonnet 4.6
+MOONSHOT_API_KEY=sk-...       # Kimi K2.6
 ```
 
-The dashboard checks `GET /agent/status` before showing the AI button, and the API returns 503 `AI_NOT_CONFIGURED` if the selected model's provider key is missing. For optional Tinybird observability, set `TINYBIRD_TOKEN` (and optionally `TINYBIRD_BASE_URL`) in `apps/api/.env`.
+Set `GOOGLE_API_KEY` at least: students always use the default model. The chat turns on when a Google, OpenAI or Anthropic key is set; `MOONSHOT_API_KEY` alone does not enable it.
+
+The AI button shows unless `PUBLIC_IS_AI_ENABLED=false` is set for the dashboard. When the chat panel opens, the dashboard calls `GET /agent/status`; without a Google, OpenAI or Anthropic key, the message input is disabled. The API returns 503 `AI_NOT_CONFIGURED` if the selected model's provider key is missing. For optional Tinybird observability, set `TINYBIRD_TOKEN` (and optionally `TINYBIRD_BASE_URL`) in `apps/api/.env`.
 
 ## Troubleshooting
 
