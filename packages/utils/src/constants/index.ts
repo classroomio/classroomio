@@ -14,3 +14,4 @@ export * from './analytics';
 export * from './analytics-catalog';
 export * from './zapier';
 export * from './oauth-scopes';
+export * from './course-cohort';

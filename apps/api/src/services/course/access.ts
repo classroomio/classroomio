@@ -5,6 +5,7 @@ import { getCourseById, getCourseProgress } from '@cio/db/queries/course/course'
 import { getCourseProgramAccess, isUserCourseMemberOrOrgAdmin } from '@cio/db/queries/group';
 import { AppError, ErrorCodes } from '@api/utils/errors';
 import { getCachedCourseContentItemsForStudentAccessCheck } from '@api/utils/redis/course-content-cache';
+import { applyScheduleToContentRows, getViewerSchedule } from '@cio/core/services/course/cohort-schedule';
 
 const DEFAULT_CONTENT_GROUPING = true;
 
@@ -86,7 +87,16 @@ export async function assertEnrolledStudentContentAccess(params: {
     contentId: params.contentId,
     type: params.type,
     progressionMode,
-    contentRows: contentItems,
+    contentRows: progress.roleId === ROLE.STUDENT ? await scheduleForViewer(params, contentItems) : contentItems,
     isContentGroupingEnabled
   });
+}
+
+async function scheduleForViewer<T extends Parameters<typeof applyScheduleToContentRows>[0][number]>(
+  params: { courseId: string; profileId: string },
+  contentItems: T[]
+): Promise<T[]> {
+  const schedule = await getViewerSchedule(params.courseId, params.profileId);
+
+  return applyScheduleToContentRows(contentItems, schedule);
 }

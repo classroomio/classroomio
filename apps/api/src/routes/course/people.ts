@@ -1,5 +1,6 @@
 import {
   ZAddCourseMembers,
+  ZAddCourseMembersQuery,
   ZCourseMembersMemberParam,
   ZCourseMembersParam,
   ZCourseMembersQuery,
@@ -67,15 +68,21 @@ export const membersRouter = new Hono()
     '/',
     courseTeamMemberMiddleware,
     zValidator('param', ZCourseMembersParam),
+    zValidator('query', ZAddCourseMembersQuery),
     zValidator('json', ZAddCourseMembers),
     async (c) => {
       try {
         const { courseId } = c.req.valid('param');
+        const { cohortId } = c.req.valid('query');
         const members = c.req.valid('json');
 
-        const addedMembers = await addMembers(courseId, members, 'dashboard', {
-          actorProfileId: c.get('user')?.id ?? null
-        });
+        const addedMembers = await addMembers(
+          courseId,
+          members,
+          'dashboard',
+          { actorProfileId: c.get('user')?.id ?? null },
+          { cohortId }
+        );
 
         return c.json(
           {

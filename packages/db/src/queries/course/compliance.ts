@@ -15,6 +15,7 @@ import { and, asc, desc, eq, inArray, isNotNull, lte, or, sql } from 'drizzle-or
 
 import { db, type DbOrTxClient } from '@db/drizzle';
 import { chunk } from '@cio/utils/functions/array';
+import { courseOwnsGroupSql } from '@db/queries/cohort/cohort-course';
 
 const COMPLETION_RECORD_INSERT_CHUNK_SIZE = 500;
 
@@ -67,7 +68,7 @@ export async function getStudentCourseMembersForCompliance(
         }
       })
       .from(schema.groupmember)
-      .innerJoin(schema.course, eq(schema.course.groupId, schema.groupmember.groupId))
+      .innerJoin(schema.course, courseOwnsGroupSql(schema.groupmember.groupId))
       .leftJoin(schema.profile, eq(schema.groupmember.profileId, schema.profile.id))
       .where(and(...conditions))
       .orderBy(asc(schema.profile.fullname), asc(schema.groupmember.createdAt));
@@ -88,13 +89,12 @@ export async function getCourseCurrentComplianceRows(courseId: string): Promise<
   try {
     const latestCycles = db
       .select({
-        courseId: schema.courseCompletionRecord.courseId,
-        profileId: schema.courseCompletionRecord.profileId,
+        groupMemberId: schema.courseCompletionRecord.groupMemberId,
         latestCycleNumber: sql<number>`max(${schema.courseCompletionRecord.cycleNumber})`.as('latest_cycle_number')
       })
       .from(schema.courseCompletionRecord)
       .where(eq(schema.courseCompletionRecord.courseId, courseId))
-      .groupBy(schema.courseCompletionRecord.courseId, schema.courseCompletionRecord.profileId)
+      .groupBy(schema.courseCompletionRecord.groupMemberId)
       .as('latest_course_compliance_cycles');
 
     const result = await db
@@ -110,17 +110,13 @@ export async function getCourseCurrentComplianceRows(courseId: string): Promise<
         record: schema.courseCompletionRecord
       })
       .from(schema.groupmember)
-      .innerJoin(schema.course, eq(schema.course.groupId, schema.groupmember.groupId))
+      .innerJoin(schema.course, courseOwnsGroupSql(schema.groupmember.groupId))
       .leftJoin(schema.profile, eq(schema.groupmember.profileId, schema.profile.id))
-      .leftJoin(
-        latestCycles,
-        and(eq(latestCycles.courseId, schema.course.id), eq(latestCycles.profileId, schema.groupmember.profileId))
-      )
+      .leftJoin(latestCycles, eq(latestCycles.groupMemberId, schema.groupmember.id))
       .leftJoin(
         schema.courseCompletionRecord,
         and(
-          eq(schema.courseCompletionRecord.courseId, schema.course.id),
-          eq(schema.courseCompletionRecord.profileId, schema.groupmember.profileId),
+          eq(schema.courseCompletionRecord.groupMemberId, schema.groupmember.id),
           eq(schema.courseCompletionRecord.cycleNumber, latestCycles.latestCycleNumber)
         )
       )
@@ -168,7 +164,7 @@ export async function getCourseComplianceHistoryRows(
           }
         })
         .from(schema.groupmember)
-        .innerJoin(schema.course, eq(schema.course.groupId, schema.groupmember.groupId))
+        .innerJoin(schema.course, courseOwnsGroupSql(schema.groupmember.groupId))
         .leftJoin(schema.profile, eq(schema.groupmember.profileId, schema.profile.id))
         .where(
           and(
@@ -289,7 +285,7 @@ export async function createCourseCompletionRecord(
 }
 
 /**
- * Inserts many records in chunks. A row whose course, profile and cycle already exist is skipped, so the result
+ * Inserts many records in chunks. A row whose enrollment and cycle already exist is skipped, so the result
  * holds only the rows this call created.
  */
 export async function createCourseCompletionRecords(
@@ -304,11 +300,7 @@ export async function createCourseCompletionRecords(
         .insert(schema.courseCompletionRecord)
         .values(valuesChunk)
         .onConflictDoNothing({
-          target: [
-            schema.courseCompletionRecord.courseId,
-            schema.courseCompletionRecord.profileId,
-            schema.courseCompletionRecord.cycleNumber
-          ]
+          target: [schema.courseCompletionRecord.groupMemberId, schema.courseCompletionRecord.cycleNumber]
         })
         .returning();
 
@@ -557,12 +549,11 @@ export async function getOrgComplianceLearnerRows(orgId: string): Promise<OrgCom
   try {
     const latestCycles = db
       .select({
-        courseId: schema.courseCompletionRecord.courseId,
-        profileId: schema.courseCompletionRecord.profileId,
+        groupMemberId: schema.courseCompletionRecord.groupMemberId,
         latestCycleNumber: sql<number>`max(${schema.courseCompletionRecord.cycleNumber})`.as('latest_cycle_number')
       })
       .from(schema.courseCompletionRecord)
-      .groupBy(schema.courseCompletionRecord.courseId, schema.courseCompletionRecord.profileId)
+      .groupBy(schema.courseCompletionRecord.groupMemberId)
       .as('latest_org_compliance_cycles');
 
     const result = await db
@@ -581,17 +572,13 @@ export async function getOrgComplianceLearnerRows(orgId: string): Promise<OrgCom
       })
       .from(schema.course)
       .innerJoin(schema.group, eq(schema.group.id, schema.course.groupId))
-      .innerJoin(schema.groupmember, eq(schema.groupmember.groupId, schema.group.id))
+      .innerJoin(schema.groupmember, courseOwnsGroupSql(schema.groupmember.groupId))
       .leftJoin(schema.profile, eq(schema.profile.id, schema.groupmember.profileId))
-      .leftJoin(
-        latestCycles,
-        and(eq(latestCycles.courseId, schema.course.id), eq(latestCycles.profileId, schema.groupmember.profileId))
-      )
+      .leftJoin(latestCycles, eq(latestCycles.groupMemberId, schema.groupmember.id))
       .leftJoin(
         schema.courseCompletionRecord,
         and(
-          eq(schema.courseCompletionRecord.courseId, schema.course.id),
-          eq(schema.courseCompletionRecord.profileId, schema.groupmember.profileId),
+          eq(schema.courseCompletionRecord.groupMemberId, schema.groupmember.id),
           eq(schema.courseCompletionRecord.cycleNumber, latestCycles.latestCycleNumber)
         )
       )

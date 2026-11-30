@@ -3,6 +3,9 @@ import * as schema from '@db/schema';
 import { and, desc, eq, inArray, or, sql } from 'drizzle-orm';
 
 import { db } from '@db/drizzle';
+import { courseOwnsGroupSql } from '@db/queries/cohort/cohort-course';
+import { preferredEnrollmentOrder } from '@db/queries/group/group';
+import { progressOwnerSql } from '@db/queries/lesson/progress-owner';
 
 function toIsoTimestamp(value: string | Date | null | undefined): string | null {
   if (!value) {
@@ -155,26 +158,7 @@ export async function getUserExercisesStats(courseId: string, userId: string, op
       .from(schema.question)
       .where(inArray(schema.question.exerciseId, exerciseIds));
 
-    // Get groupmember for the user in this course's group
-    const course = await db
-      .select({
-        groupId: schema.course.groupId
-      })
-      .from(schema.course)
-      .where(eq(schema.course.id, courseId))
-      .limit(1);
-
-    if (!course[0] || !course[0].groupId) {
-      return [];
-    }
-
-    const groupMember = await db
-      .select({
-        id: schema.groupmember.id
-      })
-      .from(schema.groupmember)
-      .where(and(eq(schema.groupmember.groupId, course[0].groupId), eq(schema.groupmember.profileId, userId)))
-      .limit(1);
+    const groupMember = await selectCourseEnrollment(courseId, userId);
 
     if (!groupMember[0]) {
       return [];
@@ -309,41 +293,7 @@ export async function getProfileCourseProgress(
   options: { failOnError?: boolean } = {}
 ) {
   try {
-    // Get course group
-    const course = await db
-      .select({
-        groupId: schema.course.groupId
-      })
-      .from(schema.course)
-      .where(eq(schema.course.id, courseId))
-      .limit(1);
-
-    if (!course[0]) {
-      return {
-        lessons_count: 0,
-        lessons_completed: 0,
-        exercises_count: 0,
-        exercises_completed: 0
-      };
-    }
-
-    // Get groupmember for this user
-    if (!course[0].groupId) {
-      return {
-        lessons_count: 0,
-        lessons_completed: 0,
-        exercises_count: 0,
-        exercises_completed: 0
-      };
-    }
-
-    const groupMember = await db
-      .select({
-        id: schema.groupmember.id
-      })
-      .from(schema.groupmember)
-      .where(and(eq(schema.groupmember.groupId, course[0].groupId), eq(schema.groupmember.profileId, profileId)))
-      .limit(1);
+    const groupMember = await selectCourseEnrollment(courseId, profileId);
 
     if (!groupMember[0]) {
       return {
@@ -375,7 +325,7 @@ export async function getProfileCourseProgress(
         and(
           eq(schema.lesson.courseId, courseId),
           sql`${schema.lesson.completionPolicy} != 'none'`,
-          eq(schema.lessonCompletion.profileId, profileId),
+          progressOwnerSql(schema.lessonCompletion, { profileId, groupMemberId: groupMember[0].id }),
           eq(schema.lessonCompletion.isComplete, true)
         )
       );
@@ -434,4 +384,15 @@ export async function getProfileCourseProgress(
       exercises_completed: 0
     };
   }
+}
+
+/** The profile's preferred enrollment on the course, open or not, as a zero- or one-row result. */
+function selectCourseEnrollment(courseId: string, profileId: string) {
+  return db
+    .select({ id: schema.groupmember.id })
+    .from(schema.groupmember)
+    .innerJoin(schema.course, courseOwnsGroupSql(schema.groupmember.groupId))
+    .where(and(eq(schema.course.id, courseId), eq(schema.groupmember.profileId, profileId)))
+    .orderBy(...preferredEnrollmentOrder())
+    .limit(1);
 }

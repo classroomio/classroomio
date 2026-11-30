@@ -99,7 +99,7 @@ Production shape (2026-11-16): 59 cohorts in 44 orgs, 43 cohort-course links, 9 
 
 - Linking a course to a cohort (`POST /cohort/:cohortId/courses`) creates a `group` for that link and stores it in `cohort_course.group_id`. Cohort staff keep their cohort role (ADMIN or TUTOR), cohort students are added as STUDENT, matching `enrollCohortStaffInCourseGroups` today.
 - Adding a member to a cohort enrolls them into the group of each of the cohort's course links.
-- Removing a member removes them from those groups. Their records stay (same as removing a course member today). This is new: today removing a cohort member deletes only the `cohort_member` row and leaves their course enrollment, as the help center says (`manage-learners/assign-learners-to-a-cohort.mdx`, `troubleshooting-and-reference/cohort.mdx`). Update those articles when this ships.
+- Removing a student removes their enrollments in those groups, with each enrollment's progress, submissions, attendance and comments (the same records removing a course member deletes today), and sends `course.member.removed` with reason `cohort_member_removed`. This is new: today removing a cohort member deletes only the `cohort_member` row and leaves their course enrollment, as the help center says (`manage-learners/assign-learners-to-a-cohort.mdx`, `troubleshooting-and-reference/cohort.mdx`). Update those articles when this ships.
 - A course can still have direct enrollments in `course.group_id` (invites, free enroll, payments). Those learners form the **Direct** bucket in the cohort filter.
 - A student can belong to two cohorts on the same course. Each enrollment is its own `groupmember` with its own progress.
 
@@ -113,8 +113,8 @@ Production shape (2026-11-16): 59 cohorts in 44 orgs, 43 cohort-course links, 9 
 
 `resolveCourseEnrollment(courseId, profileId, { cohortId? })` returns the group and groupmember the request acts in.
 
-- **Students:** the one enrollment they have. With several, the most recently active link inside its window, unless `?enrollment=<groupmemberId>` selects another one of their own.
-- **Staff:** `?cohortId=` selects one cohort. No `cohortId` means **All cohorts** for list and analytics pages. Write actions that need a group (posting to the newsfeed, marking attendance) require a cohort or Direct.
+- **Students:** the one enrollment they have. With several, marks, the gradebook and exercise submissions use the most recently active link inside its window, unless `?enrollment=<groupmemberId>` selects another one of their own. Progress writes, schedule resolution and access checks use `preferredEnrollmentOrder` (staff roles first, then Direct, then the newest enrollment).
+- **Staff:** `?cohortId=` selects one cohort. No `cohortId` means **All cohorts** for list and analytics pages. A newsfeed post without a `cohortId` goes to everyone in the course; with one, it reaches that cohort or Direct.
 
 ### 4. Per-cohort schedule overrides
 
@@ -421,7 +421,7 @@ Check the journal `when` against `main` before merging (see CLAUDE.md, Database 
 | `PUT` | `/cohort/:cohortId/courses/:courseId/schedule` | Upsert overrides | Cohort team |
 | `POST` | `/cohort/:cohortId/courses/:courseId/schedule/shift` | Copy and shift from another link | Cohort team |
 
-Existing course list endpoints (people, marks, submissions, attendance, analytics, newsfeed) accept `cohortId` (or `cohortId=direct`). Each route returns one response shape.
+Existing course list endpoints (people, marks, submissions, analytics, newsfeed) accept `cohortId` (or `cohortId=direct`). Each route returns one response shape. The attendance page filters the course's students by enrollment group in the dashboard.
 
 ### Dashboard
 

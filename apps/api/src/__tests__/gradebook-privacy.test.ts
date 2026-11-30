@@ -14,15 +14,20 @@ vi.mock('@cio/db/queries/course', () => ({
 }));
 
 vi.mock('@cio/db/queries/group', () => ({
-  isCourseTeamMemberOrOrgAdmin: vi.fn(),
-  getGroupMemberIdByCourseAndProfile: vi.fn()
+  isCourseTeamMemberOrOrgAdmin: vi.fn()
+}));
+
+vi.mock('@api/services/course/enrollment-context', () => ({
+  resolveCourseEnrollment: vi.fn(),
+  resolveCourseGroupScope: vi.fn().mockResolvedValue(undefined)
 }));
 
 import { ROLE } from '@cio/utils/constants';
 import { getMarksByCourseId, type Mark } from '@cio/db/queries/mark';
 import { getCourseMember, getCourseMembers, type CourseMemberWithProfile } from '@cio/db/queries/course/people';
 import { getCourseWithRelations } from '@cio/db/queries/course';
-import { getGroupMemberIdByCourseAndProfile, isCourseTeamMemberOrOrgAdmin } from '@cio/db/queries/group';
+import { isCourseTeamMemberOrOrgAdmin } from '@cio/db/queries/group';
+import { resolveCourseEnrollment, type TCourseEnrollment } from '@api/services/course/enrollment-context';
 import { getGradebook } from '@api/services/mark/gradebook';
 import { getMarks } from '@api/services/mark';
 
@@ -110,6 +115,12 @@ const allMarks: Mark[] = [
   mark({ exerciseId: 'ex-2', groupmemberId: OTHER_STUDENT_MEMBER_ID, totalPointsGotten: 2, exerciseTitle: 'Quiz 2' })
 ];
 
+function enrollment(groupMemberId: string | null): TCourseEnrollment | null {
+  if (!groupMemberId) return null;
+
+  return { groupId: 'group-1', groupMemberId, roleId: ROLE.STUDENT, cohortId: null, cohortCourseId: null };
+}
+
 const studentOwnMarks = allMarks.filter((row) => row.groupmemberId === STUDENT_MEMBER_ID);
 
 describe('gradebook privacy', () => {
@@ -125,9 +136,9 @@ describe('gradebook privacy', () => {
 
     const gradebook = await getGradebook(COURSE_ID, INSTRUCTOR_PROFILE_ID);
 
-    expect(getGroupMemberIdByCourseAndProfile).not.toHaveBeenCalled();
+    expect(resolveCourseEnrollment).not.toHaveBeenCalled();
     expect(getCourseMember).not.toHaveBeenCalled();
-    expect(getMarksByCourseId).toHaveBeenCalledWith(COURSE_ID);
+    expect(getMarksByCourseId).toHaveBeenCalledWith(COURSE_ID, undefined, undefined);
     expect(gradebook.students.map((row) => row.id)).toEqual([STUDENT_MEMBER_ID, OTHER_STUDENT_MEMBER_ID]);
     expect(gradebook.studentMarksByExerciseId).toEqual({
       [STUDENT_MEMBER_ID]: { 'ex-1': '9', 'ex-2': '10' },
@@ -137,7 +148,7 @@ describe('gradebook privacy', () => {
 
   it('returns only the viewing student and their scores to students', async () => {
     vi.mocked(isCourseTeamMemberOrOrgAdmin).mockResolvedValue(false);
-    vi.mocked(getGroupMemberIdByCourseAndProfile).mockResolvedValue(STUDENT_MEMBER_ID);
+    vi.mocked(resolveCourseEnrollment).mockResolvedValue(enrollment(STUDENT_MEMBER_ID));
     vi.mocked(getMarksByCourseId).mockResolvedValue(studentOwnMarks);
     vi.mocked(getCourseMember).mockResolvedValue(studentOne);
 
@@ -155,7 +166,7 @@ describe('gradebook privacy', () => {
 
   it('strips other learners from a student gradebook even if marks leak from the query', async () => {
     vi.mocked(isCourseTeamMemberOrOrgAdmin).mockResolvedValue(false);
-    vi.mocked(getGroupMemberIdByCourseAndProfile).mockResolvedValue(STUDENT_MEMBER_ID);
+    vi.mocked(resolveCourseEnrollment).mockResolvedValue(enrollment(STUDENT_MEMBER_ID));
     vi.mocked(getMarksByCourseId).mockResolvedValue(allMarks);
     vi.mocked(getCourseMember).mockResolvedValue(studentOne);
 
@@ -168,7 +179,7 @@ describe('gradebook privacy', () => {
 
   it('returns an empty student gradebook when the viewer has no course membership row', async () => {
     vi.mocked(isCourseTeamMemberOrOrgAdmin).mockResolvedValue(false);
-    vi.mocked(getGroupMemberIdByCourseAndProfile).mockResolvedValue(null);
+    vi.mocked(resolveCourseEnrollment).mockResolvedValue(enrollment(null));
 
     const gradebook = await getGradebook(COURSE_ID, STUDENT_PROFILE_ID);
 
@@ -190,14 +201,14 @@ describe('getMarks privacy', () => {
 
     const marks = await getMarks(COURSE_ID, INSTRUCTOR_PROFILE_ID);
 
-    expect(getGroupMemberIdByCourseAndProfile).not.toHaveBeenCalled();
-    expect(getMarksByCourseId).toHaveBeenCalledWith(COURSE_ID);
+    expect(resolveCourseEnrollment).not.toHaveBeenCalled();
+    expect(getMarksByCourseId).toHaveBeenCalledWith(COURSE_ID, undefined, undefined);
     expect(marks).toEqual(allMarks);
   });
 
   it('requests only the viewing student marks', async () => {
     vi.mocked(isCourseTeamMemberOrOrgAdmin).mockResolvedValue(false);
-    vi.mocked(getGroupMemberIdByCourseAndProfile).mockResolvedValue(STUDENT_MEMBER_ID);
+    vi.mocked(resolveCourseEnrollment).mockResolvedValue(enrollment(STUDENT_MEMBER_ID));
     vi.mocked(getMarksByCourseId).mockResolvedValue(studentOwnMarks);
 
     const marks = await getMarks(COURSE_ID, STUDENT_PROFILE_ID);
@@ -208,7 +219,7 @@ describe('getMarks privacy', () => {
 
   it('returns no marks when a student has no course membership row', async () => {
     vi.mocked(isCourseTeamMemberOrOrgAdmin).mockResolvedValue(false);
-    vi.mocked(getGroupMemberIdByCourseAndProfile).mockResolvedValue(null);
+    vi.mocked(resolveCourseEnrollment).mockResolvedValue(enrollment(null));
 
     const marks = await getMarks(COURSE_ID, STUDENT_PROFILE_ID);
 
@@ -237,7 +248,7 @@ describe('getMarks privacy', () => {
 
   it('scopes graded points to the viewing student', async () => {
     vi.mocked(isCourseTeamMemberOrOrgAdmin).mockResolvedValue(false);
-    vi.mocked(getGroupMemberIdByCourseAndProfile).mockResolvedValue(STUDENT_MEMBER_ID);
+    vi.mocked(resolveCourseEnrollment).mockResolvedValue(enrollment(STUDENT_MEMBER_ID));
     vi.mocked(getMarksByCourseId).mockResolvedValue(allMarks);
     vi.mocked(getCourseMember).mockResolvedValue(studentOne);
 

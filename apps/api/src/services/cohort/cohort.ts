@@ -56,7 +56,15 @@ import {
   type TCohortListFilters,
   type TCohortListPage
 } from '@cio/db/queries/cohort';
-import { getCourseGroupIds } from '@cio/db/queries/course';
+import {
+  createCohortCourseGroup,
+  deleteGroupById,
+  getCohortCourseLink,
+  listCohortCourseLinks,
+  listCohortStudentEnrollments,
+  moveLinkEnrollmentsToDirect
+} from '@cio/db/queries/cohort';
+import { getCourseById } from '@cio/db/queries/course/course';
 import { insertGroupMembersOnConflictDoNothing } from '@cio/db/queries/group';
 import { getProfileByEmail, getProfileById } from '@cio/db/queries/auth';
 import {
@@ -75,6 +83,8 @@ import type { StudentMilestoneNotification } from '../organization/student-limit
 import type { TGroupmember } from '@cio/db/types';
 import type { TEventSource } from '@cio/core/services/posthog';
 import { captureLearnersEnrolled } from '@api/services/product-events';
+import { deleteMember } from '@api/services/course/people';
+import { shiftCohortCourseSchedule } from './schedule';
 
 type CohortMemberEnrollment = {
   profileId: string;
@@ -85,18 +95,40 @@ type CohortMemberEnrollment = {
 type CohortCourseGroup = {
   courseId: string;
   groupId: string;
+  directGroupId: string | null;
 };
+
+/** Cohort staff teach the course itself, so they join its Direct group as well as each cohort link group. */
+function staffGroupIds(courseGroups: CohortCourseGroup[]): string[] {
+  return courseGroups.flatMap((courseGroup) =>
+    courseGroup.directGroupId ? [courseGroup.groupId, courseGroup.directGroupId] : [courseGroup.groupId]
+  );
+}
 
 function isCohortStaffRole(roleId: number) {
   return roleId === ROLE.ADMIN || roleId === ROLE.TUTOR;
 }
 
-async function listCohortCourseGroups(cohortId: string): Promise<CohortCourseGroup[]> {
-  const cohortCourses = await getCoursesByCohort(cohortId);
-  const courseIds = cohortCourses.map((row) => row.course.id);
-  const groups = await getCourseGroupIds(courseIds);
+/**
+ * The enrollment group of each of the cohort's course links. A link made before links owned a group gets one here,
+ * so its cohort's learners stop landing in the course's Direct group.
+ */
+async function listCohortCourseGroups(cohortId: string, dbClient: DbOrTxClient = db): Promise<CohortCourseGroup[]> {
+  const cohort = await getCohortById(cohortId);
+  const links = await listCohortCourseLinks(cohortId, dbClient);
+  const groups: CohortCourseGroup[] = [];
 
-  return groups.flatMap((row) => (row.groupId ? [{ courseId: row.courseId, groupId: row.groupId }] : []));
+  for (const link of links) {
+    const groupId =
+      link.groupId ??
+      (await createCohortCourseGroup(
+        { id: link.id, organizationId: link.organizationId, name: cohort?.name ?? 'Cohort' },
+        dbClient
+      ));
+    groups.push({ courseId: link.courseId, groupId, directGroupId: link.directGroupId });
+  }
+
+  return groups;
 }
 
 async function enrollCohortStudentsInGroups(
@@ -339,9 +371,21 @@ export async function updateCohort(cohortId: string, data: TUpdateCohort) {
   }
 }
 
+/**
+ * Deletes a cohort. Students who reached its courses through it stay enrolled in those courses (moved to each course's
+ * Direct group) with their progress, as when a course is unlinked.
+ */
 export async function deleteCohort(cohortId: string) {
   try {
-    const deleted = await deleteCohortQuery(cohortId);
+    const deleted = await db.transaction(async (tx) => {
+      const links = await listCohortCourseLinks(cohortId, tx);
+      const removed = await deleteCohortQuery(cohortId, tx);
+      for (const link of links) {
+        await releaseLinkEnrollments(link.groupId, link.directGroupId, tx);
+      }
+
+      return removed;
+    });
     if (!deleted) {
       throw new AppError('Cohort not found', ErrorCodes.COHORT_NOT_FOUND, 404);
     }
@@ -427,6 +471,7 @@ export async function addCohortMembersSettled(
 
     const courseGroups = await listCohortCourseGroups(cohortId);
     const courseGroupIds = courseGroups.map((courseGroup) => courseGroup.groupId);
+    const cohortStaffGroupIds = staffGroupIds(courseGroups);
 
     return await Promise.allSettled(
       data.members.map(async ({ profileId: providedProfileId, email, roleId }) => {
@@ -511,11 +556,9 @@ export async function addCohortMembersSettled(
           }
 
           if (member?.profileId && (member.roleId === ROLE.ADMIN || member.roleId === ROLE.TUTOR)) {
-            const validCourseGroupIds = courseGroupIds.filter((groupId): groupId is string => Boolean(groupId));
-
             await enrollCohortStaffInCourseGroups(
               cohort.organizationId,
-              validCourseGroupIds,
+              cohortStaffGroupIds,
               [
                 {
                   profileId: member.profileId,
@@ -581,6 +624,17 @@ export async function removeCohortMemberService(
       throw new AppError('Cohort member not found', ErrorCodes.COHORT_MEMBER_NOT_FOUND, 404);
     }
 
+    if (deleted.profileId && deleted.roleId === ROLE.STUDENT) {
+      const enrollments = await listCohortStudentEnrollments(cohortId, deleted.profileId);
+
+      for (const enrollment of enrollments) {
+        await deleteMember(enrollment.courseId, enrollment.groupMemberId, {
+          actorProfileId,
+          reason: 'cohort_member_removed'
+        });
+      }
+    }
+
     const cohort = await getCohortById(cohortId);
     if (cohort) {
       await emitCohortMemberWebhookEvent(
@@ -643,7 +697,7 @@ export async function updateCohortMemberService(cohortId: string, memberId: stri
       if (cohort && existing.profileId && !wasStaff && willBeStaff) {
         await enrollCohortStaffInCourseGroups(
           cohort.organizationId,
-          courseGroups.map((group) => group.groupId),
+          staffGroupIds(courseGroups),
           [
             {
               profileId: existing.profileId,
@@ -741,12 +795,20 @@ export async function addCourseToCohortService(
       throw new AppError('Course is already in this cohort', ErrorCodes.COURSE_ALREADY_IN_COHORT, 409);
     }
 
-    const courseGroupIds = (await getCourseGroupIds([data.courseId]))
-      .map((courseGroup) => courseGroup.groupId)
-      .filter((groupId): groupId is string => Boolean(groupId));
+    const [course] = await getCourseById(data.courseId);
+    if (!course) {
+      throw new AppError('Course not found', ErrorCodes.COURSE_NOT_FOUND, 404);
+    }
 
-    const { result, students } = await db.transaction(async (tx) => {
-      const linked = await addCourseToCohort(cohortId, data.courseId, tx);
+    const organizationId = cohort.organizationId;
+    const { result, students, courseGroupIds } = await db.transaction(async (tx) => {
+      const linked = await addCourseToCohort(
+        cohortId,
+        data.courseId,
+        { startsAt: data.startsAt ?? null, endsAt: data.endsAt ?? null },
+        tx
+      );
+      const linkGroupId = await createCohortCourseGroup({ id: linked.id, organizationId, name: cohort.name }, tx);
       const members = await listCohortEnrollmentMembers(cohortId, tx);
       const staff = members.flatMap((member) => {
         if (!member.profileId || (member.roleId !== ROLE.ADMIN && member.roleId !== ROLE.TUTOR)) {
@@ -775,9 +837,19 @@ export async function addCourseToCohortService(
         ];
       });
 
-      await enrollCohortStaffInCourseGroups(cohort.organizationId, courseGroupIds, staff, tx);
+      const staffGroups = course.groupId ? [linkGroupId, course.groupId] : [linkGroupId];
+      await enrollCohortStaffInCourseGroups(organizationId, staffGroups, staff, tx);
 
-      return { result: linked, students: enrolledStudents };
+      if (data.copyScheduleFromCohortId) {
+        await shiftCohortCourseSchedule(
+          cohortId,
+          data.courseId,
+          { fromCohortId: data.copyScheduleFromCohortId, shiftDays: data.shiftDays },
+          tx
+        );
+      }
+
+      return { result: { ...linked, groupId: linkGroupId }, students: enrolledStudents, courseGroupIds: [linkGroupId] };
     });
 
     if (students.length > 0 && courseGroupIds.length > 0) {
@@ -795,9 +867,35 @@ export async function addCourseToCohortService(
   }
 }
 
+/**
+ * Moves a cohort link's students into the course's Direct group and deletes the link group once nothing is left in it.
+ * Call after the `cohort_course` row is gone, or in the same transaction that removes it.
+ */
+async function releaseLinkEnrollments(linkGroupId: string | null, directGroupId: string | null, tx: DbOrTxClient) {
+  if (!linkGroupId || !directGroupId) return;
+
+  const remaining = await moveLinkEnrollmentsToDirect(linkGroupId, directGroupId, tx);
+  if (remaining === 0) {
+    await deleteGroupById(linkGroupId, tx);
+  }
+}
+
+/**
+ * Unlinks a course from a cohort. The cohort's students stay enrolled in the course (moved to its Direct group) with
+ * their progress; the link's schedule overrides are removed.
+ */
 export async function removeCourseFromCohortService(cohortId: string, courseId: string) {
   try {
-    const deleted = await removeCourseFromCohort(cohortId, courseId);
+    const deleted = await db.transaction(async (tx) => {
+      const link = await getCohortCourseLink(cohortId, courseId, tx);
+      if (!link) return null;
+
+      const [course] = await getCourseById(courseId, tx);
+      const removed = await removeCourseFromCohort(cohortId, courseId, tx);
+      await releaseLinkEnrollments(link.groupId, course?.groupId ?? null, tx);
+
+      return removed;
+    });
     if (!deleted) {
       throw new AppError('Course not found in cohort', ErrorCodes.NOT_FOUND, 404);
     }

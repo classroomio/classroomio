@@ -297,7 +297,6 @@ async function cloneCourseWithClient(
   const targetOrgId = options.organizationId ?? sourceOrgId ?? undefined;
   const crossOrg = Boolean(sourceOrgId && targetOrgId && sourceOrgId !== targetOrgId);
   const syncedAt = new Date().toISOString();
-  const preserveSchedule = options.isTemplate === true || options.setSourceIds === true;
 
   const oldSections = await getCourseSectionsByCourseId(courseId, tx);
   const oldLessons = await getLessonsByCourseId(courseId, tx);
@@ -355,6 +354,7 @@ async function cloneCourseWithClient(
       isTemplate: options.isTemplate ?? false,
       publicForAll: false,
       templateId: options.templateId ?? null,
+      sourceCourseId: courseId,
       createdVia,
       slug: options.slug ?? null,
       metadata: metadataWithoutReviews(courseCopy.metadata),
@@ -392,7 +392,7 @@ async function cloneCourseWithClient(
         title: section.title,
         order: section.order,
         courseId: newCourse.id,
-        sourceId: options.setSourceIds ? section.id : null,
+        sourceId: section.id,
         sourceSyncedAt: options.setSourceIds ? syncedAt : null,
         createdVia
       })),
@@ -424,7 +424,7 @@ async function cloneCourseWithClient(
             commentsEnabled: lesson.commentsEnabled,
             sectionId: lesson.sectionId ? (sectionMap.get(lesson.sectionId) ?? null) : null,
             slug: lesson.slug,
-            sourceId: options.setSourceIds ? lesson.id : null,
+            sourceId: lesson.id,
             sourceSyncedAt: options.setSourceIds ? syncedAt : null,
             createdVia
           })),
@@ -463,7 +463,7 @@ async function cloneCourseWithClient(
           exerciseCopies.map((exercise) => ({
             title: exercise.title,
             description: exercise.description,
-            dueBy: preserveSchedule ? exercise.dueBy : new Date().toISOString(),
+            dueBy: exercise.dueBy,
             lessonId: exercise.lessonId ? (lessonMap.get(exercise.lessonId) ?? null) : null,
             courseId: newCourse.id,
             sectionId: exercise.sectionId ? (sectionMap.get(exercise.sectionId) ?? null) : null,
@@ -474,7 +474,7 @@ async function cloneCourseWithClient(
             completionPolicy: exercise.completionPolicy,
             passThreshold: exercise.passThreshold,
             slug: exercise.slug,
-            sourceId: options.setSourceIds ? exercise.id : null,
+            sourceId: exercise.id,
             sourceSyncedAt: options.setSourceIds ? syncedAt : null,
             createdVia
           })),

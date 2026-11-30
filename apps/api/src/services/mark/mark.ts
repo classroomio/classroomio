@@ -1,25 +1,35 @@
 import { AppError, ErrorCodes } from '@api/utils/errors';
 import { getMarksByCourseId } from '@cio/db/queries/mark';
-import { getGroupMemberIdByCourseAndProfile, isCourseTeamMemberOrOrgAdmin } from '@cio/db/queries/group';
+import { isCourseTeamMemberOrOrgAdmin } from '@cio/db/queries/group';
+import { resolveCourseEnrollment, resolveCourseGroupScope } from '@api/services/course/enrollment-context';
+import type { TCourseViewerQuery } from '@cio/utils/validation/course';
 
 export type MarksViewerScope = {
   canViewAllMarks: boolean;
   groupMemberId: string | null;
+  /** Enrollment groups an instructor's view is limited to; every group when undefined. */
+  groupIds?: string[];
 };
 
 /**
  * Instructors (course admin/tutor or org admin) may see every learner's scores.
  * Students are scoped to their own group membership.
  */
-export async function resolveMarksViewerScope(courseId: string, profileId: string): Promise<MarksViewerScope> {
+export async function resolveMarksViewerScope(
+  courseId: string,
+  profileId: string,
+  viewer: TCourseViewerQuery = {}
+): Promise<MarksViewerScope> {
   const canViewAllMarks = await isCourseTeamMemberOrOrgAdmin(courseId, profileId);
 
   if (canViewAllMarks) {
-    return { canViewAllMarks: true, groupMemberId: null };
+    const groupIds = await resolveCourseGroupScope(courseId, viewer.cohortId);
+
+    return { canViewAllMarks: true, groupMemberId: null, groupIds };
   }
 
-  const groupMemberId = await getGroupMemberIdByCourseAndProfile(courseId, profileId);
-  return { canViewAllMarks: false, groupMemberId };
+  const enrollment = await resolveCourseEnrollment(courseId, profileId, { enrollmentId: viewer.enrollment });
+  return { canViewAllMarks: false, groupMemberId: enrollment?.groupMemberId ?? null };
 }
 
 /**
@@ -29,12 +39,12 @@ export async function resolveMarksViewerScope(courseId: string, profileId: strin
  * @param profileId Viewing user's profile ID
  * @returns Array of mark records visible to the viewer
  */
-export async function getMarks(courseId: string, profileId: string) {
+export async function getMarks(courseId: string, profileId: string, viewer: TCourseViewerQuery = {}) {
   try {
-    const { canViewAllMarks, groupMemberId } = await resolveMarksViewerScope(courseId, profileId);
+    const { canViewAllMarks, groupMemberId, groupIds } = await resolveMarksViewerScope(courseId, profileId, viewer);
 
     if (canViewAllMarks) {
-      return await getMarksByCourseId(courseId);
+      return await getMarksByCourseId(courseId, undefined, groupIds);
     }
 
     if (!groupMemberId) {

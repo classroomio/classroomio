@@ -128,6 +128,7 @@ export async function listPublicApiAnalyticsStudentsService(
   const tableSort = TABLE_SORT_BY_PUBLIC_SORT[query.sort];
   const studentsQuery = {
     courseId: 'courseId' in query ? query.courseId : undefined,
+    cohortId: 'cohortId' in query ? query.cohortId : undefined,
     search: query.search,
     status: query.status,
     isOverdue: query.isOverdue,

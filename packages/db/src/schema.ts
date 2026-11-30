@@ -1691,7 +1691,7 @@ export const courseInvite = pgTable(
       columns: [table.cohortCourseId],
       foreignColumns: [cohortCourse.id],
       name: 'course_invite_cohort_course_id_fkey'
-    }).onDelete('cascade'),
+    }).onDelete('set null'),
     unique('course_invite_token_hash_key').on(table.tokenHash),
     index('idx_course_invite_course_id').on(table.courseId),
     index('idx_course_invite_expires_at').on(table.expiresAt),
@@ -5105,7 +5105,7 @@ export const liveSessionReminderDelivery = pgTable(
     uniqueIndex('live_session_reminder_delivery_lesson_member_offset_unique')
       .on(table.lessonId, table.groupMemberId, table.offsetMinutes)
       .where(sql`${table.groupMemberId} is not null`),
-    uniqueIndex('live_session_reminder_delivery_lesson_profile_offset_no_member_unique')
+    uniqueIndex('live_session_reminder_lesson_profile_offset_no_member_unique')
       .on(table.lessonId, table.profileId, table.offsetMinutes)
       .where(sql`${table.groupMemberId} is null`),
     index('idx_live_session_reminder_delivery_organization_id').on(table.organizationId),

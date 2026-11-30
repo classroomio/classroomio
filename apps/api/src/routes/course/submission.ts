@@ -13,15 +13,17 @@ import {
 } from '@api/services/submission';
 
 import { Hono } from '@api/utils/hono';
+import { ZCourseCohortScopeQuery } from '@cio/utils/validation/course';
 import { courseGraderMiddleware } from '@api/middlewares/course-grader';
 import { handleError } from '@api/utils/errors';
 import { zValidator } from '@hono/zod-validator';
 
 export const submissionRouter = new Hono()
-  .get('/for-grading', courseGraderMiddleware, async (c) => {
+  .get('/for-grading', courseGraderMiddleware, zValidator('query', ZCourseCohortScopeQuery), async (c) => {
     try {
       const courseId = c.req.param('courseId')!;
-      const data = await listSubmissionsForGrading(courseId);
+      const { cohortId } = c.req.valid('query');
+      const data = await listSubmissionsForGrading(courseId, cohortId);
 
       return c.json({ success: true, data }, 200);
     } catch (error) {

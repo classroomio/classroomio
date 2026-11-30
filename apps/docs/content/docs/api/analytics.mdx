@@ -116,7 +116,7 @@ curl "https://api.classroomio.com/public-api/v1/cohorts/22222222-2222-4222-8222-
   -H "Authorization: Bearer $CLASSROOMIO_API_KEY"
 ```
 
-`sort` is `status`, `name`, `progress`, `score`, or `lastLogin` (default `status`), with an optional `dir`. Without `dir` every sort uses its natural direction: at-risk students first for `status`, lowest progress or score first, names A–Z, and most recent login first. Filter with `courseId` (organization and cohort endpoints), `search` (name or email, at most 100 characters), `status`, or `isOverdue`. `limit` caps at 100 (default 20) and `page` at 4000. The starting row offset, `(page - 1) * limit`, cannot exceed 100,000. The response is the usual `{ data, pagination }` shape.
+`sort` is `status`, `name`, `progress`, `score`, or `lastLogin` (default `status`), with an optional `dir`. Without `dir` every sort uses its natural direction: at-risk students first for `status`, lowest progress or score first, names A–Z, and most recent login first. Filter with `courseId` (organization and cohort endpoints), `cohortId` (course endpoint: only students enrolled through that cohort's link to the course), `search` (name or email, at most 100 characters), `status`, or `isOverdue`. `limit` caps at 100 (default 20) and `page` at 4000. The starting row offset, `(page - 1) * limit`, cannot exceed 100,000. The response is the usual `{ data, pagination }` shape.
 
 ### The effective range and freshness
 

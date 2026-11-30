@@ -12,7 +12,7 @@ Open a cohort’s **Settings** to update its details and create **Learning Goals
 
 Organization administrators and the cohort's assigned administrators can manage its settings. Open the cohort and select **Settings**.
 
-Under **General**, edit **Name**, **Description**, or **Status**. The available statuses are **Active**, **Inactive**, and **Archived**. Select **Save changes** in the save bar, or **Discard** to abandon the edits. Set the cohort to Active when you want its reusable invitation to accept new members.
+Under **General**, edit **Name**, **Description**, or **Status**. The available statuses are **Active**, **Inactive**, and **Archived**. Select **Save changes** in the save bar, or **Discard** to abandon the edits. Only an Active cohort accepts new members through its invite link and gives its students access to its courses. Setting a cohort to Inactive or Archived blocks its students from the courses they joined through it until you set it back to Active. Their progress is kept, and courses they were added to directly are not affected.
 
 ## Create a learning goal
 
@@ -49,7 +49,7 @@ To see who is overdue against a goal, open the cohort's **Analytics** and use **
 ## Delete a cohort
 
 :::danger[Deletion cannot be undone]
-**Delete Cohort** removes the cohort and its group data, including its goals and news feed. It does not delete the underlying courses or automatically revoke existing course enrollment.
+**Delete Cohort** removes the cohort and its group data, including its goals and news feed. It does not delete the underlying courses. Students who joined those courses through the cohort stay enrolled as direct students, with their progress. If a student was also enrolled directly, they keep that direct enrollment and its progress; progress from their cohort enrollment isn't carried over.
 :::
 
 Use **Danger Zone → Delete Cohort** only after checking the cohort and retaining any records you need. Confirm the permanent deletion when prompted.

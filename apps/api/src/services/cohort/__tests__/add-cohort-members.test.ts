@@ -7,9 +7,9 @@ vi.mock('@cio/db/queries/cohort', () => ({
   getCohortById: vi.fn(),
   getCohortMemberByEmail: vi.fn(),
   findCohortMemberRowByProfileId: vi.fn(),
-  getCoursesByCohort: vi.fn()
+  listCohortCourseLinks: vi.fn(),
+  createCohortCourseGroup: vi.fn()
 }));
-vi.mock('@cio/db/queries/course', () => ({ getCourseGroupIds: vi.fn() }));
 vi.mock('@cio/db/queries/group', () => ({
   insertGroupMembersOnConflictDoNothing: vi.fn()
 }));
@@ -38,9 +38,8 @@ import {
   updateCohortMember,
   getCohortMemberByEmail,
   findCohortMemberRowByProfileId,
-  getCoursesByCohort
+  listCohortCourseLinks
 } from '@cio/db/queries/cohort';
-import { getCourseGroupIds } from '@cio/db/queries/course';
 import { insertGroupMembersOnConflictDoNothing } from '@cio/db/queries/group';
 import { getProfileByEmail, getProfileById } from '@cio/db/queries/auth';
 import {
@@ -63,8 +62,7 @@ describe('addCohortMembersSettled', () => {
     vi.mocked(getCohortById).mockResolvedValue({ id: COHORT_ID, organizationId: 'org-1' } as Awaited<
       ReturnType<typeof getCohortById>
     >);
-    vi.mocked(getCoursesByCohort).mockResolvedValue([]);
-    vi.mocked(getCourseGroupIds).mockResolvedValue([]);
+    vi.mocked(listCohortCourseLinks).mockResolvedValue([]);
     vi.mocked(insertGroupMembersOnConflictDoNothing).mockResolvedValue([]);
     vi.mocked(listActiveOrganizationRoles).mockResolvedValue([]);
     vi.mocked(getProfileByEmail).mockResolvedValue(null as never);
@@ -118,12 +116,11 @@ describe('addCohortMembersSettled', () => {
     });
   });
 
-  it('enrolls a tutor into the cohort courses that already exist', async () => {
+  it('enrolls a tutor into each cohort course link and the course itself', async () => {
     vi.mocked(findCohortMemberRowByProfileId).mockResolvedValue(null);
-    vi.mocked(getCoursesByCohort).mockResolvedValue([{ course: { id: 'course-1' } }] as Awaited<
-      ReturnType<typeof getCoursesByCohort>
-    >);
-    vi.mocked(getCourseGroupIds).mockResolvedValue([{ courseId: 'course-1', groupId: 'group-1' }]);
+    vi.mocked(listCohortCourseLinks).mockResolvedValue([
+      { id: 'link-1', courseId: 'course-1', groupId: 'group-1', directGroupId: 'direct-1', organizationId: 'org-1' }
+    ]);
     vi.mocked(addCohortMember).mockResolvedValue({
       id: 'member-1',
       profileId: 'profile-1',
@@ -137,12 +134,8 @@ describe('addCohortMembersSettled', () => {
     expect(result.status).toBe('fulfilled');
     expect(insertGroupMembersOnConflictDoNothing).toHaveBeenCalledWith(
       [
-        {
-          groupId: 'group-1',
-          roleId: ROLE.TUTOR,
-          profileId: 'profile-1',
-          email: 'tutor@example.com'
-        }
+        { groupId: 'group-1', roleId: ROLE.TUTOR, profileId: 'profile-1', email: 'tutor@example.com' },
+        { groupId: 'direct-1', roleId: ROLE.TUTOR, profileId: 'profile-1', email: 'tutor@example.com' }
       ],
       expect.anything()
     );
@@ -150,10 +143,9 @@ describe('addCohortMembersSettled', () => {
 
   it('does not enroll an organization student who is only a cohort tutor', async () => {
     vi.mocked(findCohortMemberRowByProfileId).mockResolvedValue(null);
-    vi.mocked(getCoursesByCohort).mockResolvedValue([{ course: { id: 'course-1' } }] as Awaited<
-      ReturnType<typeof getCoursesByCohort>
-    >);
-    vi.mocked(getCourseGroupIds).mockResolvedValue([{ courseId: 'course-1', groupId: 'group-1' }]);
+    vi.mocked(listCohortCourseLinks).mockResolvedValue([
+      { id: 'link-1', courseId: 'course-1', groupId: 'group-1', directGroupId: 'direct-1', organizationId: 'org-1' }
+    ]);
     vi.mocked(addCohortMember).mockResolvedValue({
       id: 'member-1',
       profileId: 'profile-1',

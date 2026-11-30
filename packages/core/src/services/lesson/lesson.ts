@@ -24,8 +24,10 @@ import {
   updateLessonComment,
   upsertLessonCompletion,
   upsertLessonVideoProgress,
-  type LessonById
+  type LessonById,
+  type TProgressOwner
 } from '@cio/db/queries/lesson';
+import { getGroupMemberIdByCourseAndProfile } from '@cio/db/queries/group';
 import type { TUpdateLessonWatchProgress } from '@cio/utils/validation/lesson';
 import { skipActiveReminderDeliveriesForLesson, touchCourseUpdatedAt } from '@cio/db/queries/course';
 import { deleteAssetUsagesByTarget } from '@cio/db/queries/assets';
@@ -412,10 +414,13 @@ export async function getLessonComments(lessonId: string) {
 /**
  * Gets paginated comments for a lesson
  * @param lessonId Lesson ID
- * @param options Pagination options (cursor, limit)
+ * @param options Pagination options (cursor, limit) and, for a student, the enrollment groups whose comments they see
  * @returns Paginated comments with metadata
  */
-export async function getLessonCommentsPaginated(lessonId: string, options: { cursor?: string; limit: number }) {
+export async function getLessonCommentsPaginated(
+  lessonId: string,
+  options: { cursor?: string; limit: number; audienceGroupIds?: string[] }
+) {
   try {
     await assertLessonCommentsEnabled(lessonId);
 
@@ -523,6 +528,13 @@ export async function deleteLessonCommentService(commentId: number) {
 
 // Lesson Completion Services
 
+/** The enrollment a profile's lesson progress is written to on this course. */
+async function resolveProgressOwner(courseId: string | null, profileId: string): Promise<TProgressOwner> {
+  const groupMemberId = courseId ? await getGroupMemberIdByCourseAndProfile(courseId, profileId) : null;
+
+  return { profileId, groupMemberId };
+}
+
 /**
  * Gets lesson completion status
  * @param lessonId Lesson ID
@@ -531,7 +543,10 @@ export async function deleteLessonCommentService(commentId: number) {
  */
 export async function getLessonCompletionService(lessonId: string, profileId: string) {
   try {
-    return await getLessonCompletion(lessonId, profileId);
+    const lesson = await getLessonById(lessonId);
+    const owner = await resolveProgressOwner(lesson?.courseId ?? null, profileId);
+
+    return await getLessonCompletion(lessonId, owner);
   } catch (error) {
     throw new AppError(
       error instanceof Error ? error.message : 'Failed to get lesson completion',
@@ -581,13 +596,15 @@ export async function upsertLessonCompletionService(
       );
     }
 
+    const owner = await resolveProgressOwner(lesson.courseId, profileId);
     const completionData: TNewLessonCompletion = {
       lessonId,
       profileId,
+      groupMemberId: owner.groupMemberId,
       isComplete
     };
 
-    const previous = isComplete ? await getLessonCompletion(lessonId, profileId) : null;
+    const previous = isComplete ? await getLessonCompletion(lessonId, owner) : null;
     const completion = await upsertLessonCompletion(completionData);
 
     await emitCourseWebhookEvent(lesson.courseId, 'lesson.completion.updated', { lessonId, profileId, isComplete });
@@ -699,7 +716,8 @@ export async function getLessonWatchProgressService(
     const requiredAssetIds = resolveWatchEnforcedAssetIds(lesson.videos, lesson.completionPolicy);
     if (requiredAssetIds.length === 0) return null;
 
-    const progressRows = await getLessonVideoProgressForLesson(lessonId, profileId);
+    const owner = await resolveProgressOwner(lesson.courseId, profileId);
+    const progressRows = await getLessonVideoProgressForLesson(lessonId, owner);
     const filteredRows = progressRows.filter((row) => requiredAssetIds.includes(row.assetId));
 
     return buildAggregateWatchProgress(filteredRows, requiredAssetIds);
@@ -736,7 +754,8 @@ export async function updateLessonWatchProgressService(
       throw new AppError('This video is not configured for watch enforcement', ErrorCodes.VALIDATION_ERROR, 400);
     }
 
-    const existing = await getLessonVideoProgress(lessonId, profileId, beat.assetId);
+    const owner = await resolveProgressOwner(lesson.courseId, profileId);
+    const existing = await getLessonVideoProgress(lessonId, owner, beat.assetId);
     const assetPlacements = (await listLessonBlockRows(lessonId)).filter(
       (row) => row.block.type === 'video' && row.block.data.assetId === beat.assetId
     );
@@ -749,7 +768,7 @@ export async function updateLessonWatchProgressService(
 
     if (existing?.isComplete) {
       const aggregate = buildAggregateWatchProgress(
-        await getLessonVideoProgressForLesson(lessonId, profileId),
+        await getLessonVideoProgressForLesson(lessonId, owner),
         requiredAssetIds
       );
 
@@ -794,13 +813,14 @@ export async function updateLessonWatchProgressService(
     const watchPercent = (watchedSeconds / beat.durationSeconds) * 100;
     const assetComplete = watchPercent >= threshold;
 
-    const rowsBeforeUpdate = await getLessonVideoProgressForLesson(lessonId, profileId);
+    const rowsBeforeUpdate = await getLessonVideoProgressForLesson(lessonId, owner);
     const priorAggregate = buildAggregateWatchProgress(rowsBeforeUpdate, requiredAssetIds);
     const wasLessonComplete = priorAggregate?.isComplete ?? false;
 
     await upsertLessonVideoProgress({
       lessonId,
       profileId,
+      groupMemberId: owner.groupMemberId,
       assetId: beat.assetId,
       durationSeconds: beat.durationSeconds,
       watchedSeconds,
@@ -810,7 +830,7 @@ export async function updateLessonWatchProgressService(
       completedAt: assetComplete ? new Date().toISOString() : null
     });
 
-    const allRows = await getLessonVideoProgressForLesson(lessonId, profileId);
+    const allRows = await getLessonVideoProgressForLesson(lessonId, owner);
     const aggregate = buildAggregateWatchProgress(allRows, requiredAssetIds);
     const didJustComplete = (aggregate?.isComplete ?? false) && !wasLessonComplete;
 
@@ -818,6 +838,7 @@ export async function updateLessonWatchProgressService(
       await upsertLessonCompletion({
         lessonId,
         profileId,
+        groupMemberId: owner.groupMemberId,
         isComplete: true
       });
       await emitCourseWebhookEvent(lesson.courseId, 'lesson.completion.updated', {

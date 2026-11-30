@@ -35,6 +35,9 @@ import { getCourseMemberProgressSummaries } from './member-progress';
 import { getWelcomeSessionIcs } from './session-invite';
 import type { TEventSource } from '@cio/core/services/posthog';
 import { captureLearnersEnrolled } from '@api/services/product-events';
+import { COURSE_DIRECT_COHORT_ID } from '@cio/utils/constants/course-cohort';
+import { getCohortCourseLink, insertCohortMemberIfAbsent } from '@cio/db/queries/cohort';
+import { resolveCourseGroupScope } from './enrollment-context';
 
 /**
  * Attaches only `stage` to a page of members.
@@ -73,9 +76,14 @@ async function addMemberStages(courseId: string, members: PaginatedCourseMember[
  * @param query Page, page size, search term, filters and sort
  * @returns One page of course members with profile, progress and stage data, plus pagination totals
  */
-export async function listPaginatedCourseMembers(courseId: string, query: PaginatedCourseMembersOptions) {
+export async function listPaginatedCourseMembers(
+  courseId: string,
+  query: Omit<PaginatedCourseMembersOptions, 'groupIds'> & { cohortId?: string }
+) {
   try {
-    const result = await getPaginatedCourseMembers(courseId, query);
+    const { cohortId, ...options } = query;
+    const groupIds = await resolveCourseGroupScope(courseId, cohortId);
+    const result = await getPaginatedCourseMembers(courseId, { ...options, groupIds });
     const items = await addMemberStages(courseId, result.items);
 
     return {
@@ -227,9 +235,9 @@ export async function addMembers(
   members: TAddCourseMembers,
   source: TEventSource = 'dashboard',
   context: TMemberWebhookContext = {},
-  options: { sendEmail?: boolean } = {}
+  options: { sendEmail?: boolean; cohortId?: string } = {}
 ) {
-  const { sendEmail = true } = options;
+  const { sendEmail = true, cohortId } = options;
 
   try {
     if (members.length === 0) {
@@ -265,8 +273,31 @@ export async function addMembers(
       .filter((member) => member.roleId === ROLE.STUDENT && member.profileId)
       .map((member) => member.profileId!);
 
+    const cohortLink =
+      cohortId && cohortId !== COURSE_DIRECT_COHORT_ID ? await getCohortCourseLink(cohortId, courseId) : null;
+    if (cohortId && cohortId !== COURSE_DIRECT_COHORT_ID && !cohortLink?.groupId) {
+      throw new AppError('This cohort is not linked to the course', ErrorCodes.COHORT_NOT_FOUND, 404);
+    }
+
     const { addedMembers, complianceRecords } = await db.transaction(async (tx) => {
-      const addedMembers = await addCourseMembers(courseId, members, tx);
+      const addedMembers = await addCourseMembers(courseId, members, tx, cohortLink?.groupId ?? undefined);
+
+      if (cohortLink) {
+        for (const member of addedMembers) {
+          if (member.roleId !== ROLE.STUDENT || !member.profileId) continue;
+
+          await insertCohortMemberIfAbsent(
+            {
+              cohortId: cohortLink.cohortId,
+              profileId: member.profileId,
+              roleId: ROLE.STUDENT,
+              email: member.email ?? undefined
+            },
+            tx
+          );
+        }
+      }
+
       const { createdRecords } =
         studentProfileIds.length > 0
           ? await ensureComplianceEnrollmentRecordsForProfiles([courseId], studentProfileIds, tx)
@@ -303,7 +334,7 @@ export async function addMembers(
 
     const addedStudents = members.filter((member) => member.roleId === ROLE.STUDENT);
     const addedTeachers = members.filter((member) => member.roleId === ROLE.ADMIN || member.roleId === ROLE.TUTOR);
-    const welcomeIcs = addedStudents.length > 0 ? await getWelcomeSessionIcs(courseId) : undefined;
+    const welcomeIcs = addedStudents.length > 0 ? await getWelcomeSessionIcs(courseId, cohortLink?.id) : undefined;
 
     await Promise.all([
       sendStudentCourseWelcomes(courseId, courseOrgData, addedStudents, { baseUrl, branding, ics: welcomeIcs }).catch(

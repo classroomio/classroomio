@@ -10,6 +10,8 @@ import {
 } from '../course/people';
 import { ROLE } from '../../constants/roles';
 import { ZPublicApiCourseParam } from './course';
+import { ZPublicApiCourseEnrollmentCohort } from './course-cohort-scope';
+import { ZPublicApiCourseCohortFilter } from './course-cohort-scope';
 import { ZPublicApiPaginationQuery } from './pagination';
 
 const ZPublicApiCourseRoleId = z
@@ -22,6 +24,7 @@ export const ZPublicApiCourseMemberParam = ZPublicApiCourseParam.extend({
 export type TPublicApiCourseMemberParam = z.infer<typeof ZPublicApiCourseMemberParam>;
 
 export const ZPublicApiCourseMembersQuery = ZPublicApiPaginationQuery.extend({
+  cohortId: ZPublicApiCourseCohortFilter,
   search: z.string().trim().max(200).optional().describe('Matches name or email.'),
   email: z.string().trim().email().optional().describe('Exact email, case-insensitive'),
   roleId: z.coerce
@@ -65,7 +68,8 @@ export const ZPublicApiAddCourseMember = z
       .default(true)
       .describe(
         'Send the course welcome email: students always get it, tutors and admins only when email and name are given. Default: true; false adds them without an email.'
-      )
+      ),
+    cohortId: ZPublicApiCourseEnrollmentCohort
   })
   .refine((data) => Boolean(data.profileId) || Boolean(data.email), {
     message: 'Either profileId or email must be provided',

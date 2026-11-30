@@ -46,11 +46,13 @@ import { courseMemberMiddleware } from '@api/middlewares/course-member';
 import { exerciseInCourseMiddleware } from '@api/middlewares/exercise-in-course';
 import { courseTeamMemberOrAutomationKeyMiddleware } from '@api/middlewares/course-team-member-or-automation-key';
 import { assertPlacementBelongsToCourse } from '@api/services/course/content-scope';
+import { ZCourseViewerQuery } from '@cio/utils/validation/course';
 import { courseMemberOrAutomationKeyMiddleware } from '@api/middlewares/course-member-or-automation-key';
 import { assertMcpAutomationUsageAllowed, recordMcpAutomationUsage } from '@api/services/organization/automation-usage';
 import { createSubmissionService, listExerciseSubmissionsOverview } from '@api/services/submission';
 import { assertEnrolledStudentContentAccess, assertEnrolledStudentCourseAccess } from '@api/services/course/access';
 import { ContentType } from '@cio/utils/constants';
+import { applyExerciseSchedule, getViewerSchedule } from '@cio/core/services/course/cohort-schedule';
 import { zValidator } from '@hono/zod-validator';
 
 // Published @classroomio/mcp clients up to 0.0.10 call these routes with a cio_mcp_ key. Key support stays for one
@@ -94,13 +96,18 @@ export const exerciseRouter = new Hono()
     authMiddleware,
     courseMemberOrGraderMiddleware,
     exerciseInCourseMiddleware,
+    zValidator('query', ZCourseViewerQuery),
     async (c) => {
       try {
         const courseId = c.req.param('courseId')!;
         const exerciseId = c.req.param('exerciseId')!;
         const user = c.get('user')!;
+        const { cohortId, enrollment } = c.req.valid('query');
 
-        const data = await listExerciseSubmissionsOverview(courseId, exerciseId, user.id);
+        const data = await listExerciseSubmissionsOverview(courseId, exerciseId, user.id, {
+          cohortId,
+          enrollmentId: enrollment
+        });
 
         return c.json({ success: true, data }, 200);
       } catch (error) {
@@ -161,7 +168,9 @@ export const exerciseRouter = new Hono()
           });
         }
 
-        const exercise = await getExercise(exerciseId, undefined, user?.id);
+        const storedExercise = await getExercise(exerciseId, undefined, user?.id);
+        const schedule = user?.id && !automationKey ? await getViewerSchedule(c.req.param('courseId')!, user.id) : null;
+        const exercise = applyExerciseSchedule(storedExercise, schedule?.exercises.get(exerciseId));
 
         if (automationKey?.type === 'mcp') {
           await recordMcpAutomationUsage(automationKey, 'get_course_exercise', {

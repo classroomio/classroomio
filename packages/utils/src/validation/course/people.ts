@@ -1,6 +1,7 @@
 import * as z from 'zod';
 
 import { ROLE } from '@cio/utils/constants';
+import { ZCourseCohortScope } from './cohort-scope';
 
 export const ZCourseRoleId = z.union([z.literal(ROLE.ADMIN), z.literal(ROLE.TUTOR), z.literal(ROLE.STUDENT)]);
 export type TCourseRoleId = z.infer<typeof ZCourseRoleId>;
@@ -50,6 +51,7 @@ export const ZCourseMembersQuery = z.object({
   membership: CoursePeopleMembership.optional(),
   enrolledWithin: CoursePeopleEnrolledWindow.optional(),
   lastLoginBefore: CoursePeopleActivityWindow.optional(),
+  cohortId: ZCourseCohortScope.optional(),
   /**
    * Parsed explicitly because `z.coerce.boolean()` turns the string `"false"`
    * into `true`, which would make "not earned" unrequestable.
@@ -84,6 +86,12 @@ export const ZAddCourseMembers = z.array(
   })
 );
 export type TAddCourseMembers = z.infer<typeof ZAddCourseMembers>;
+
+/** Where added people enroll: a linked cohort (also added to its roster) or `direct`. */
+export const ZAddCourseMembersQuery = z.object({
+  cohortId: ZCourseCohortScope.optional()
+});
+export type TAddCourseMembersQuery = z.infer<typeof ZAddCourseMembersQuery>;
 
 export const ZUpdateCourseMember = z
   .object({

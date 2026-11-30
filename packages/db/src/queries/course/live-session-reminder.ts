@@ -1,6 +1,6 @@
 import * as schema from '@db/schema';
 
-import { and, count, desc, eq, gte, inArray, lte, notInArray, sql, type SQL } from 'drizzle-orm';
+import { and, count, desc, eq, gte, inArray, isNotNull, lte, notInArray, sql, type SQL } from 'drizzle-orm';
 
 import type { TLiveSessionReminderSkipReason, TLiveSessionReminderStatus } from '@cio/utils/constants';
 import { db, type DbOrTxClient } from '@db/drizzle';
@@ -14,12 +14,13 @@ export type PendingReminderDeliveryInput = {
   courseId: string;
   lessonId: string;
   profileId: string;
+  groupMemberId: string;
   offsetMinutes: number;
   lessonAt: string;
 };
 
 /**
- * Inserts a pending row per (lesson, student, offset). An existing row is reset to pending when its lesson moved to
+ * Inserts a pending row per (lesson, enrollment, offset). An existing row is reset to pending when its lesson moved to
  * a new time, or when it was skipped because of a reschedule or a removed offset; every other row is left alone.
  */
 export async function upsertPendingReminderDeliveries(rows: PendingReminderDeliveryInput[]): Promise<void> {
@@ -37,7 +38,8 @@ export async function upsertPendingReminderDeliveries(rows: PendingReminderDeliv
         .insert(target)
         .values(chunk)
         .onConflictDoUpdate({
-          target: [target.lessonId, target.profileId, target.offsetMinutes],
+          target: [target.lessonId, target.groupMemberId, target.offsetMinutes],
+          targetWhere: isNotNull(target.groupMemberId),
           set: {
             lessonAt: sql`excluded.lesson_at`,
             status: 'pending',
@@ -71,6 +73,7 @@ export async function listPendingReminderDeliveries(lessonIds: string[]) {
         id: schema.liveSessionReminderDelivery.id,
         lessonId: schema.liveSessionReminderDelivery.lessonId,
         profileId: schema.liveSessionReminderDelivery.profileId,
+        groupMemberId: schema.liveSessionReminderDelivery.groupMemberId,
         offsetMinutes: schema.liveSessionReminderDelivery.offsetMinutes,
         lessonAt: schema.liveSessionReminderDelivery.lessonAt
       })

@@ -1,6 +1,7 @@
 import * as schema from '@db/schema';
 import { and, eq, inArray, or, sql } from 'drizzle-orm';
 import { db } from '@db/drizzle';
+import { courseOwnsGroupSql, enrollmentGrantsAccessSql } from '@db/queries/cohort/cohort-course';
 
 export interface LMSExerciseQueryResult {
   id: string;
@@ -61,8 +62,14 @@ export async function getLMSExercises(profileId: string, orgId: string): Promise
       })
       .from(schema.course)
       .innerJoin(schema.group, eq(schema.course.groupId, schema.group.id))
-      .innerJoin(schema.groupmember, eq(schema.group.id, schema.groupmember.groupId))
-      .where(and(eq(schema.group.organizationId, orgId), eq(schema.groupmember.profileId, profileId)));
+      .innerJoin(schema.groupmember, courseOwnsGroupSql(schema.groupmember.groupId))
+      .where(
+        and(
+          eq(schema.group.organizationId, orgId),
+          eq(schema.groupmember.profileId, profileId),
+          enrollmentGrantsAccessSql(schema.groupmember)
+        )
+      );
 
     if (coursesWithMembership.length === 0) {
       return [];

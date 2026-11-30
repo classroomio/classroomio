@@ -525,10 +525,10 @@ describe.skipIf(!hasDatabase)('analytics metrics against the database', () => {
     cohortIds.push(cohortC1Id, cohortC2Id, cohortCB.id);
 
     await db.insert(schema.cohortCourse).values([
-      { cohortId: cohortC1Id, courseId: courseK1.id },
-      { cohortId: cohortC1Id, courseId: courseK2.id },
-      { cohortId: cohortC2Id, courseId: courseK1.id },
-      { cohortId: cohortCB.id, courseId: courseKB.id }
+      { cohortId: cohortC1Id, courseId: courseK1.id, addedAt: isoDaysAgo(30) },
+      { cohortId: cohortC1Id, courseId: courseK2.id, addedAt: isoDaysAgo(30) },
+      { cohortId: cohortC2Id, courseId: courseK1.id, addedAt: isoDaysAgo(20) },
+      { cohortId: cohortCB.id, courseId: courseKB.id, addedAt: isoDaysAgo(30) }
     ]);
 
     const cohortMembers: Record<string, { id: string; profileId: string | null }> = {};
@@ -916,6 +916,15 @@ describe.skipIf(!hasDatabase)('analytics metrics against the database', () => {
       total: 0,
       gradingState: 'completed'
     });
+
+    const { assignCohortEnrollmentGroups } = await import('@cio/db/scripts/lib/cohort-enrollment-groups');
+    await assignCohortEnrollmentGroups(orgAId);
+    await assignCohortEnrollmentGroups(orgBId);
+    const linkGroups = await db
+      .select({ groupId: schema.cohortCourse.groupId })
+      .from(schema.cohortCourse)
+      .where(inArray(schema.cohortCourse.cohortId, cohortIds));
+    groupIds.push(...linkGroups.map((link) => link.groupId).filter((groupId): groupId is string => Boolean(groupId)));
   });
 
   afterAll(async () => {

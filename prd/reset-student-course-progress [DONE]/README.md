@@ -85,19 +85,18 @@ Out of scope (for v1):
 
 ## What Gets Deleted
 
-The reset is scoped to a single `(courseId, profileId)` pair. The
-corresponding `groupmember` row in this course is identified by joining
-`groupmember` → `course` on `course.group_id` and using the page's
-`personId` (which today is a `profile.id`).
+The reset is scoped to one enrollment: the selected `groupmember` of the
+course, in its Direct group or a cohort's group.
 
 The following rows are deleted inside a single transaction:
 
 ### Direct learner progress
 
-- `lesson_completion` where `profile_id = student.profileId` and
-  `lesson_id` belongs to a `lesson` whose `course_id = courseId`.
-- `lesson_video_progress` where `profile_id = student.profileId` and
-  `lesson_id` belongs to a `lesson` whose `course_id = courseId`.
+- `lesson_completion` for this enrollment (`group_member_id =
+  groupmember.id`, plus legacy rows with no `group_member_id` and
+  `profile_id = student.profileId`) where `lesson_id` belongs to a `lesson`
+  whose `course_id = courseId`.
+- `lesson_video_progress`, matched the same way.
 - `submission` where `course_id = courseId` and `submitted_by =
   groupmember.id` (the student's `groupmember.id` for **this** course).
   - Cascades take care of related `question_answer` rows that are linked to
@@ -121,9 +120,9 @@ The following rows are deleted inside a single transaction:
 - `course_certificate_issue` for `(course_id = courseId, profile_id =
   student.profileId)`.
 - `course_completion_notification_event` cascaded via
-  `course_completion_record` for `(course_id, profile_id)`.
-- `course_completion_record` for `(course_id = courseId, profile_id =
-  student.profileId)`.
+  `course_completion_record` for `(course_id, group_member_id)`.
+- `course_completion_record` for `(course_id = courseId, group_member_id =
+  groupmember.id)`.
 - `groupmember.certificate_earned_at` and
   `groupmember.certification_email_sent_at` are reset to `NULL` for the
   student's groupmember row in this course.

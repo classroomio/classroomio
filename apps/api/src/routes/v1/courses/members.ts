@@ -88,7 +88,7 @@ export const v1CourseMembersRouter = new Hono()
         403: forbiddenResponse,
         429: mcpRateLimitResponse,
         404: { description: 'Course not found, or the profileId or email is not in your organization' },
-        409: { description: 'Already a member of this course' }
+        409: { description: 'Already enrolled the same way (directly, or in that cohort)' }
       }
     }),
     validator('param', ZPublicApiCourseParam),

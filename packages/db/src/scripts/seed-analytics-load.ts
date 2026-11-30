@@ -33,6 +33,8 @@ import {
   user
 } from '@db/drizzle';
 
+import { assignCohortEnrollmentGroups } from './lib/cohort-enrollment-groups';
+
 const ORG_SITE_NAME = 'analytics-load';
 const ORG_NAME = 'Analytics Load';
 const ADMIN_EMAIL = 'admin@analytics-load.demo';
@@ -668,6 +670,7 @@ async function main(): Promise<void> {
     };
   });
   await insertRows(cohortGoalAssignment, goalAssignments);
+  await assignCohortEnrollmentGroups(orgId);
 
   console.log(
     JSON.stringify(

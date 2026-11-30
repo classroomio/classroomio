@@ -1,3 +1,4 @@
+import type { TCourseViewerQuery } from '@cio/utils/validation/course';
 import { flattenNavigableItems } from '@cio/utils/functions/course-progression';
 import { ContentType, ROLE } from '@cio/utils/constants';
 import { getMarksByCourseId, type Mark } from '@cio/db/queries/mark';
@@ -106,10 +107,11 @@ function scopeStudentMarksToMember<T>(
 async function loadGradebookStudents(
   courseId: string,
   canViewAllMarks: boolean,
-  groupMemberId: string | null
+  groupMemberId: string | null,
+  groupIds?: string[]
 ): Promise<CourseMemberWithProfile[]> {
   if (canViewAllMarks) {
-    const members = await getCourseMembers(courseId);
+    const members = await getCourseMembers(courseId, groupIds);
     return members.filter((member) => Number(member.roleId) === ROLE.STUDENT);
   }
 
@@ -141,16 +143,20 @@ function flattenCourseContentItems(course: Awaited<ReturnType<typeof getCourseWi
  *
  * Instructors see every learner. Students only receive their own row and scores.
  */
-export async function getGradebook(courseId: string, profileId: string): Promise<GradebookResponse> {
+export async function getGradebook(
+  courseId: string,
+  profileId: string,
+  viewer: TCourseViewerQuery = {}
+): Promise<GradebookResponse> {
   try {
-    const { canViewAllMarks, groupMemberId } = await resolveMarksViewerScope(courseId, profileId);
+    const { canViewAllMarks, groupMemberId, groupIds } = await resolveMarksViewerScope(courseId, profileId, viewer);
 
     const marksPromise = canViewAllMarks
-      ? getMarksByCourseId(courseId)
+      ? getMarksByCourseId(courseId, undefined, groupIds)
       : groupMemberId
         ? getMarksByCourseId(courseId, groupMemberId)
         : Promise.resolve([] as Mark[]);
-    const studentsPromise = loadGradebookStudents(courseId, canViewAllMarks, groupMemberId);
+    const studentsPromise = loadGradebookStudents(courseId, canViewAllMarks, groupMemberId, groupIds);
     const coursePromise = getCourseWithRelations(courseId);
 
     const [marks, students, course] = await Promise.all([marksPromise, studentsPromise, coursePromise]);

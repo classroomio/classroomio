@@ -1,11 +1,12 @@
 import * as schema from '@db/schema';
 
 import type { TLessonVideoProgress, TNewLessonVideoProgress } from '@db/types';
-import { and, db, eq } from '@db/drizzle';
+import { and, db, eq, sql } from '@db/drizzle';
+import { progressOwnerSql, type TProgressOwner } from './progress-owner';
 
 export async function getLessonVideoProgress(
   lessonId: string,
-  profileId: string,
+  owner: TProgressOwner,
   assetId: string
 ): Promise<TLessonVideoProgress | null> {
   try {
@@ -15,10 +16,11 @@ export async function getLessonVideoProgress(
       .where(
         and(
           eq(schema.lessonVideoProgress.lessonId, lessonId),
-          eq(schema.lessonVideoProgress.profileId, profileId),
+          progressOwnerSql(schema.lessonVideoProgress, owner),
           eq(schema.lessonVideoProgress.assetId, assetId)
         )
       )
+      .orderBy(sql`${schema.lessonVideoProgress.groupMemberId} is null`)
       .limit(1);
 
     return row ?? null;
@@ -32,14 +34,14 @@ export async function getLessonVideoProgress(
 
 export async function getLessonVideoProgressForLesson(
   lessonId: string,
-  profileId: string
+  owner: TProgressOwner
 ): Promise<TLessonVideoProgress[]> {
   try {
     return db
       .select()
       .from(schema.lessonVideoProgress)
       .where(
-        and(eq(schema.lessonVideoProgress.lessonId, lessonId), eq(schema.lessonVideoProgress.profileId, profileId))
+        and(eq(schema.lessonVideoProgress.lessonId, lessonId), progressOwnerSql(schema.lessonVideoProgress, owner))
       );
   } catch (error) {
     console.error('getLessonVideoProgressForLesson error:', error);
@@ -67,7 +69,8 @@ export async function upsertLessonVideoProgress(
 ): Promise<TLessonVideoProgress> {
   try {
     const normalized = normalizeLessonVideoProgressValues(data);
-    const existing = await getLessonVideoProgress(normalized.lessonId, normalized.profileId, normalized.assetId);
+    const owner = { profileId: normalized.profileId, groupMemberId: normalized.groupMemberId ?? null };
+    const existing = await getLessonVideoProgress(normalized.lessonId, owner, normalized.assetId);
     const now = new Date().toISOString();
 
     if (existing) {

@@ -5,6 +5,13 @@ import { and, eq, gt, inArray, isNotNull, lt, sql } from 'drizzle-orm';
 import { ROLE } from '@cio/utils/constants';
 import { DEFAULT_SESSION_DURATION_MINUTES } from '@cio/utils/functions/live-session';
 import { db } from '@db/drizzle';
+import { courseOwnsGroupSql, enrollmentGroupOpenSql } from '@db/queries/cohort/cohort-course';
+import {
+  enrollmentLink,
+  enrollmentOverride,
+  lessonOverrideJoinSql,
+  resolvedScheduleSql
+} from '@db/queries/cohort/schedule-resolution';
 
 export type UpcomingSessionReminderRow = {
   courseId: string;
@@ -15,6 +22,10 @@ export type UpcomingSessionReminderRow = {
   lessonAt: string;
   callUrl: string;
   profileId: string;
+  groupMemberId: string;
+  cohortCourseId: string | null;
+  /** True when the enrollment's cohort sets its own session time or call link, so it needs its own calendar event. */
+  hasCohortSession: boolean;
   email: string | null;
   organizationId: string;
   organizationName: string;
@@ -28,39 +39,44 @@ export type UpcomingSessionReminderRow = {
 export type UpcomingLiveSessionLesson = {
   lessonId: string;
   courseId: string;
+  /** The soonest upcoming time of the session across the course's base schedule and every cohort's override. */
   lessonAt: string;
   reminderOffsetsMinutes: number[] | null;
 };
 
-function upcomingLiveSessionFilters(now: Date) {
-  return [
-    eq(schema.course.type, 'LIVE_CLASS'),
-    eq(schema.course.status, 'ACTIVE'),
-    eq(schema.course.isPublished, true),
-    isNotNull(schema.lesson.callUrl),
-    isNotNull(schema.lesson.lessonAt),
-    gt(schema.lesson.lessonAt, now.toISOString())
-  ];
-}
+const liveClassCourseFilters = () => [
+  eq(schema.course.type, 'LIVE_CLASS'),
+  eq(schema.course.status, 'ACTIVE'),
+  eq(schema.course.isPublished, true)
+];
 
 /**
- * Live sessions (lessons with a `callUrl`) on published, active LIVE_CLASS courses starting before `until`, with each
- * course's configured reminder offsets (null when the course never configured any).
+ * Live sessions on published, active LIVE_CLASS courses whose base time or any cohort's time starts before `until`,
+ * with each course's configured reminder offsets (null when the course never configured any).
  */
 export async function listUpcomingLiveSessionLessons(until: Date): Promise<UpcomingLiveSessionLesson[]> {
   try {
-    const now = new Date();
+    const soonestAt = sql<string | null>`(
+      select min(session_time.at) from (
+        select ${schema.lesson.lessonAt} as at
+        union all
+        select ${schema.cohortCourseItemOverride.lessonAt} from ${schema.cohortCourseItemOverride}
+        where ${schema.cohortCourseItemOverride.lessonId} = ${schema.lesson.id}
+          and not ('lessonAt' = any(${schema.cohortCourseItemOverride.clearedFields}))
+      ) session_time
+      where session_time.at > now()
+    )`;
 
     const rows = await db
       .select({
         lessonId: schema.lesson.id,
         courseId: schema.course.id,
-        lessonAt: schema.lesson.lessonAt,
+        lessonAt: soonestAt,
         courseMetadata: schema.course.metadata
       })
       .from(schema.lesson)
       .innerJoin(schema.course, eq(schema.lesson.courseId, schema.course.id))
-      .where(and(...upcomingLiveSessionFilters(now), lt(schema.lesson.lessonAt, until.toISOString())));
+      .where(and(...liveClassCourseFilters(), sql`${soonestAt} < ${until.toISOString()}`));
 
     return rows
       .filter((row) => row.lessonAt)
@@ -79,14 +95,15 @@ export async function listUpcomingLiveSessionLessons(until: Date): Promise<Upcom
 }
 
 /**
- * The given upcoming live sessions joined to each enrolled student + org branding. One row per (session × student)
- * for the reminder scan.
+ * The given live sessions joined to each student enrollment that can open the course, with the session time and call
+ * link that enrollment's cohort sees, plus org branding. One row per (session × enrollment), upcoming only.
  */
 export async function listUpcomingSessionsForReminderScan(lessonIds: string[]): Promise<UpcomingSessionReminderRow[]> {
   try {
     if (lessonIds.length === 0) return [];
 
-    const now = new Date();
+    const resolvedLessonAt = resolvedScheduleSql<string>('lessonAt', schema.lesson.lessonAt);
+    const resolvedCallUrl = resolvedScheduleSql<string>('callUrl', schema.lesson.callUrl);
 
     const result = await db
       .select({
@@ -95,9 +112,12 @@ export async function listUpcomingSessionsForReminderScan(lessonIds: string[]): 
         courseMetadata: schema.course.metadata,
         lessonId: schema.lesson.id,
         lessonTitle: schema.lesson.title,
-        lessonAt: schema.lesson.lessonAt,
-        callUrl: schema.lesson.callUrl,
+        lessonAt: resolvedLessonAt,
+        callUrl: resolvedCallUrl,
         profileId: schema.groupmember.profileId,
+        groupMemberId: schema.groupmember.id,
+        cohortCourseId: enrollmentLink.id,
+        hasCohortSession: sql<boolean>`coalesce(${enrollmentOverride.lessonAt} is not null or ${enrollmentOverride.callUrl} is not null, false)`,
         email: schema.profile.email,
         organizationId: schema.organization.id,
         organizationName: schema.organization.name,
@@ -111,13 +131,18 @@ export async function listUpcomingSessionsForReminderScan(lessonIds: string[]): 
       .innerJoin(schema.course, eq(schema.lesson.courseId, schema.course.id))
       .innerJoin(schema.group, eq(schema.course.groupId, schema.group.id))
       .innerJoin(schema.organization, eq(schema.group.organizationId, schema.organization.id))
-      .innerJoin(schema.groupmember, eq(schema.groupmember.groupId, schema.group.id))
+      .innerJoin(schema.groupmember, courseOwnsGroupSql(schema.groupmember.groupId))
+      .leftJoin(enrollmentLink, eq(enrollmentLink.groupId, schema.groupmember.groupId))
+      .leftJoin(enrollmentOverride, lessonOverrideJoinSql(schema.lesson.id))
       .leftJoin(schema.profile, eq(schema.groupmember.profileId, schema.profile.id))
       .where(
         and(
-          ...upcomingLiveSessionFilters(now),
+          ...liveClassCourseFilters(),
           inArray(schema.lesson.id, lessonIds),
-          eq(schema.groupmember.roleId, ROLE.STUDENT)
+          eq(schema.groupmember.roleId, ROLE.STUDENT),
+          enrollmentGroupOpenSql(schema.groupmember.groupId),
+          sql`${resolvedLessonAt} > now()`,
+          sql`${resolvedCallUrl} is not null`
         )
       );
 
@@ -132,6 +157,9 @@ export async function listUpcomingSessionsForReminderScan(lessonIds: string[]): 
         lessonAt: row.lessonAt!,
         callUrl: row.callUrl!,
         profileId: row.profileId!,
+        groupMemberId: row.groupMemberId,
+        cohortCourseId: row.cohortCourseId,
+        hasCohortSession: Boolean(row.hasCohortSession),
         email: row.email,
         organizationId: row.organizationId,
         organizationName: row.organizationName,

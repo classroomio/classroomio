@@ -1,6 +1,7 @@
 import * as z from 'zod';
 
 import { ZPublicApiCourseParam } from './course';
+import { ZPublicApiCourseInviteCohort } from './course-cohort-scope';
 import { ZPublicApiPaginationQuery } from './pagination';
 
 export const ZPublicApiCourseInviteParam = ZPublicApiCourseParam;
@@ -24,6 +25,7 @@ export const ZPublicApiCreateCourseInvite = z
       .boolean()
       .default(false)
       .describe('Email the recipients; false mints invite tokens without emailing anyone. Default: false.'),
+    cohortId: ZPublicApiCourseInviteCohort,
     metadata: z.record(z.string(), z.unknown()).optional()
   })
   .refine(

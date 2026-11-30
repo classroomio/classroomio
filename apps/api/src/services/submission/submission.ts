@@ -57,6 +57,7 @@ import { evaluateCourseCertification } from '@api/services/course/completion';
 import { isExerciseCompletedForMember } from '@cio/db/queries/course/progression';
 import type { TEventSource } from '@cio/core/services/posthog';
 import { captureExerciseSubmitted } from '@api/services/product-events';
+import { resolveCourseEnrollment, resolveCourseGroupScope } from '@api/services/course/enrollment-context';
 
 type SubmissionGradingState = 'queued' | 'processing' | 'awaiting_manual' | 'completed' | 'failed';
 type SubmissionOverallStatus = 'auto_graded' | 'manual_required' | 'hybrid';
@@ -343,10 +344,11 @@ type SubmissionWithDetails = Awaited<ReturnType<typeof getSubmissionsByCourseIdW
 export async function listSubmissionsByExercise(
   courseId: string,
   exerciseId: string,
-  submittedBy?: string
+  submittedBy?: string,
+  groupIds?: string[]
 ): Promise<SubmissionWithDetails[]> {
   try {
-    const submissions = await getSubmissionsByCourseIdWithDetails(courseId, exerciseId, submittedBy);
+    const submissions = await getSubmissionsByCourseIdWithDetails(courseId, exerciseId, submittedBy, groupIds);
     const enriched = await Promise.all(
       submissions.map(async (s) =>
         s.answers?.length ? { ...s, answers: await enrichFileUploadAnswersArray(s.answers) } : s
@@ -375,13 +377,15 @@ export type ExerciseSubmissionsOverview = {
 export async function listExerciseSubmissionsOverview(
   courseId: string,
   exerciseId: string,
-  profileId: string
+  profileId: string,
+  options: { cohortId?: string; enrollmentId?: string } = {}
 ): Promise<ExerciseSubmissionsOverview> {
   try {
-    const [groupMemberId, canGrade] = await Promise.all([
-      getGroupMemberIdByCourseAndProfile(courseId, profileId),
+    const [enrollment, canGrade] = await Promise.all([
+      resolveCourseEnrollment(courseId, profileId, { enrollmentId: options.enrollmentId }),
       canAccessCourseSubmissions(courseId, profileId)
     ]);
+    const groupMemberId = enrollment?.groupMemberId ?? null;
 
     const mySubmission = groupMemberId ? await listSubmissionsByExercise(courseId, exerciseId, groupMemberId) : [];
 
@@ -389,7 +393,8 @@ export async function listExerciseSubmissionsOverview(
       return { mySubmission, allSubmissions: [], canGrade: false };
     }
 
-    const allSubmissions = await listSubmissionsByExercise(courseId, exerciseId);
+    const groupIds = await resolveCourseGroupScope(courseId, options.cohortId);
+    const allSubmissions = await listSubmissionsByExercise(courseId, exerciseId, undefined, groupIds);
 
     return { mySubmission, allSubmissions, canGrade: true };
   } catch (error) {
@@ -406,9 +411,10 @@ export async function listExerciseSubmissionsOverview(
  * @param courseId Course ID
  * @returns Processed submissions organized by status sections
  */
-export async function listSubmissionsForGrading(courseId: string) {
+export async function listSubmissionsForGrading(courseId: string, cohortId?: string) {
   try {
-    const rawSubmissions = await getSubmissionsForGrading(courseId);
+    const groupIds = await resolveCourseGroupScope(courseId, cohortId);
+    const rawSubmissions = await getSubmissionsForGrading(courseId, groupIds);
     const course = await getCourseById(courseId);
 
     type SubmissionItem = {

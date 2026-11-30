@@ -23,6 +23,7 @@ import {
 import { env } from '@cio/core/config/env';
 import { buildEmailFromName, buildEmailBranding } from '@cio/email';
 import { enqueueTransactionalEmail } from '@api/services/jobs';
+import { resolveCourseGroupScope } from '@api/services/course/enrollment-context';
 
 /**
  * Bounds pathological chains. Far beyond any real conversation — nesting is not
@@ -53,7 +54,10 @@ export async function listNewsfeed(courseId: string): Promise<TCourseNewsfeed[]>
  * @param options Pagination options (cursor, limit)
  * @returns Paginated newsfeed items with metadata and author profile
  */
-export async function listNewsfeedPaginated(courseId: string, options: { cursor?: string; limit: number }) {
+export async function listNewsfeedPaginated(
+  courseId: string,
+  options: { cursor?: string; limit: number; audienceGroupIds?: string[] }
+) {
   try {
     return getNewsfeedByCourseIdPaginated(courseId, options);
   } catch (error) {
@@ -71,9 +75,13 @@ export async function listNewsfeedPaginated(courseId: string, options: { cursor?
  * @param feedId Newsfeed ID
  * @returns Newsfeed item
  */
-export async function getNewsfeedItem(courseId: string, feedId: string): Promise<TCourseNewsfeed> {
+export async function getNewsfeedItem(
+  courseId: string,
+  feedId: string,
+  audienceGroupIds?: string[]
+): Promise<TCourseNewsfeed> {
   try {
-    const feed = await getNewsfeedById(courseId, feedId);
+    const feed = await getNewsfeedById(courseId, feedId, audienceGroupIds);
     if (!feed) {
       throw new AppError('Newsfeed item not found', ErrorCodes.INTERNAL_ERROR, 404);
     }
@@ -106,12 +114,14 @@ export async function createNewsfeedService(
 ): Promise<TCourseNewsfeed> {
   try {
     const sanitizedContent = sanitizeHtml(data.content);
+    const [groupId] = (await resolveCourseGroupScope(courseId, data.cohortId)) ?? [];
 
     const newsfeedData: TNewCourseNewsfeed = {
       courseId,
       authorId,
       content: sanitizedContent,
-      isPinned: data.isPinned || false
+      isPinned: data.isPinned || false,
+      groupId: groupId ?? null
     };
 
     const feed = await createNewsfeed(newsfeedData);
@@ -123,6 +133,10 @@ export async function createNewsfeedService(
 
     return feed;
   } catch (error) {
+    if (error instanceof AppError) {
+      throw error;
+    }
+
     throw new AppError(
       error instanceof Error ? error.message : 'Failed to create newsfeed',
       ErrorCodes.INTERNAL_ERROR,
@@ -245,10 +259,11 @@ export async function getNewsfeedCommentThreadService(
     rootLimit: number;
     childLimit: number;
     maxDepth: number;
-  }
+  },
+  audienceGroupIds?: string[]
 ) {
   try {
-    const feed = await getNewsfeedById(courseId, feedId);
+    const feed = await getNewsfeedById(courseId, feedId, audienceGroupIds);
     if (!feed) {
       throw new AppError('Newsfeed item not found', ErrorCodes.INTERNAL_ERROR, 404);
     }
@@ -292,10 +307,11 @@ export async function createNewsfeedCommentService(
   feedId: string,
   authorId: string,
   content: string,
-  parentId?: number
+  parentId?: number,
+  audienceGroupIds?: string[]
 ) {
   try {
-    const feed = await getNewsfeedById(courseId, feedId);
+    const feed = await getNewsfeedById(courseId, feedId, audienceGroupIds);
     if (!feed) {
       throw new AppError('Newsfeed item not found', ErrorCodes.INTERNAL_ERROR, 404);
     }
