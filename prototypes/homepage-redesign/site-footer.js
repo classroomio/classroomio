@@ -18,17 +18,17 @@
     [
       'Solutions',
       [
-        ['Customer Education', site + 'customer-education'],
-        ['Partner Training', site + 'partner-training'],
-        ['Cohort Training', site + 'cohort-training'],
-        ['Certification Programs', site + 'certification-programs']
+        ['Customer Onboarding', 'customer-onboarding.html'],
+        ['Customer Training', 'customer-training.html'],
+        ['Customer Education', 'customer-education.html'],
+        ['Partner Training', 'partner-training.html']
       ]
     ],
     [
       'For Devs',
       [
         ['API', site + 'developers'],
-        ['MCP server & skills', site + 'mcp-recipes'],
+        ['MCP server & skills', site + 'docs/developers/mcp'],
         ['Self-hosting docs', site + 'docs'],
         ['GitHub', site + 'github']
       ]
@@ -37,10 +37,10 @@
       'Resources',
       [
         ['Customer stories', 'customers.html'],
-        ['Blog', site + 'blog'],
-        ['Help center', site + 'help'],
-        ['Changelog', site + 'changelog'],
-        ['Roadmap', site + 'roadmap']
+        ['Blog', 'blog.html'],
+        ['Help center', 'https://classroomio.com/help'],
+        ['Changelog', 'changelog.html'],
+        ['Roadmap', 'roadmap.html']
       ]
     ],
     [
@@ -57,15 +57,15 @@
         'Kajabi',
         'Disco',
         'Trainn'
-      ].map((name) => [name, site + 'alternatives/' + name.toLowerCase().replace(/ /g, '-')])
+      ].map((name) => [name, 'alternative-' + name.toLowerCase().replace(/ /g, '-') + '.html'])
     ],
     [
       'Company',
       [
         ['About us', 'about.html'],
         ['Home', 'index.html'],
-        ['Roadmap', site + 'roadmap'],
-        ['Support', site + 'help'],
+        ['Roadmap', 'roadmap.html'],
+        ['Support', 'https://classroomio.com/help'],
         ['Privacy Policy', site + 'privacy'],
         ['Terms of Use', site + 'terms']
       ]

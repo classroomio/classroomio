@@ -93,18 +93,6 @@
       chips: ['Branded emails', 'Certificates', 'Your own web address']
     },
     {
-      name: 'Bloom Kitchen',
-      word: 'Bloom',
-      tag: 'There’s a class. And there’s a class that feels like home.',
-      use: 'Paid courses',
-      domain: 'school.bloomkitchen.com',
-      mark: 'm-bl',
-      palette: { deep: '#6a2e4b', soft: '#bfa594', acc: '#e8577e', rib: '#e6c3f5' },
-      card: { kick: 'Paid course', title: 'Sourdough at home', meta: '★ 4.9 · 12 lessons', button: 'Enrol · $49' },
-      text: 'A baker selling online classes. Her course pages show prices, reviews and lessons in her own colours, so her school feels like part of her bakery.',
-      chips: ['Course pages', 'Prices and reviews', 'Ready-made themes']
-    },
-    {
       name: 'Kora Health',
       word: 'Kora',
       tag: 'There’s onboarding. And there’s onboarding that welcomes.',
@@ -146,8 +134,7 @@
   const posterParts = {
     use: [document.getElementById('t-use'), document.getElementById('t-use2')],
     domain: [document.getElementById('t-dom'), document.getElementById('t-dom2')],
-    tag: [document.getElementById('t-tag'), document.getElementById('t-tag2')],
-    word: document.getElementById('t-word')
+    tag: [document.getElementById('t-tag'), document.getElementById('t-tag2')]
   };
   const captionParts = {
     count: document.getElementById('cap-count'),
@@ -200,7 +187,6 @@
     posterParts.use.forEach((element) => (element.textContent = brand.use));
     posterParts.domain.forEach((element) => (element.textContent = brand.domain));
     posterParts.tag.forEach((element) => (element.textContent = brand.tag));
-    posterParts.word.textContent = brand.word;
     markUses.forEach((use) => use.setAttribute('href', `#${brand.mark}`));
     heroStage.classList.remove('swap');
   }
@@ -357,366 +343,109 @@
   requestAnimationFrame(waveFrame);
   requestAnimationFrame(() => hero.classList.add('in'));
   scheduleNext(autoplayDelay + 1800);
+})();
 
-  /* ---------- guided customiser ---------- */
-  const win = document.getElementById('cz-win');
-  const cursor = document.getElementById('cz-cursor');
-  const preview = document.getElementById('pv');
-  const previewSite = preview.querySelector('.pv-site');
-  const previewUrl = document.getElementById('pv-url');
-  const previewName = document.getElementById('pv-name');
-  const orgBadge = document.getElementById('cz-org');
-  const stepButtons = [...document.querySelectorAll('.cz-step')];
-  const tabButtons = [...document.querySelectorAll('.cz-tabs [role="tab"]')];
-  const groups = [...document.querySelectorAll('.cz-group')];
-  const themeButtons = [...document.querySelectorAll('.cz-theme')];
-  const swatches = [...document.querySelectorAll('#cz-sw button')];
-  const hexLabel = document.getElementById('cz-hex');
-  const uploadButton = document.getElementById('cz-upload');
-  const domainField = document.getElementById('cz-domain-field');
-  const domainInput = document.getElementById('cz-domain-in');
-  const connectButton = document.getElementById('cz-connect');
-  const domainStatus = document.getElementById('cz-status');
-  const toggles = [...document.querySelectorAll('.cz-tg [role="switch"]')];
-  const languageButtons = [...document.querySelectorAll('#cz-lang button')];
-  const defaultDomain = 'northwind.classroomio.com';
-  const brandDomain = 'learn.northwind.io';
-  const stepDuration = 6500;
+(() => {
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  function selectTab(index) {
-    tabButtons.forEach((tab, tabIndex) => tab.setAttribute('aria-selected', String(tabIndex === index)));
-    groups.forEach((group, groupIndex) => group.classList.toggle('on', groupIndex === index));
-  }
-
-  function setTheme(theme) {
-    themeButtons.forEach((button) => button.classList.toggle('on', button.dataset.theme === theme));
-    if (preview.dataset.theme === theme) return;
-
-    preview.dataset.theme = theme;
-    previewSite.classList.remove('swap');
-    void previewSite.offsetWidth;
-    previewSite.classList.add('swap');
-  }
-
-  function setColor(color) {
-    swatches.forEach((swatch) => swatch.classList.toggle('on', swatch.dataset.color === color));
-    preview.style.setProperty('--pc', color);
-    hexLabel.textContent = color.toUpperCase();
-    if (preview.classList.contains('logo')) orgBadge.style.background = color;
-  }
-
-  function setLogo(on) {
-    preview.classList.toggle('logo', on);
-    uploadButton.classList.toggle('done', on);
-    previewName.textContent = on ? 'Northwind Academy' : 'Your academy';
-    uploadButton.querySelector('#cz-up-t').textContent = on ? 'northwind-logo.svg' : 'Upload logo';
-    uploadButton.querySelector('#cz-up-ic').innerHTML = on ? '<svg><use href="#m-nw"/></svg>' : '↑';
-    orgBadge.innerHTML = on ? '<svg><use href="#m-nw"/></svg>' : 'Y';
-    orgBadge.style.background = on ? preview.style.getPropertyValue('--pc') : '';
-  }
-
-  function setDomain(value, verified) {
-    domainInput.textContent = value;
-    previewUrl.textContent = verified ? value : defaultDomain;
-    domainStatus.className = `cz-status${verified ? ' ok' : ''}`;
-    domainStatus.querySelector('span').textContent = verified ? `Live at ${value}` : `Using ${defaultDomain}`;
-  }
-
-  async function connectDomain() {
-    const value = domainInput.textContent.trim() || brandDomain;
-    domainInput.textContent = value;
-    domainStatus.className = 'cz-status wait';
-    domainStatus.querySelector('span').textContent = 'Checking your address…';
-    await wait(900);
-    setDomain(value, true);
-    previewUrl.classList.remove('flash');
-    void previewUrl.offsetWidth;
-    previewUrl.classList.add('flash');
-  }
-
-  function setToggle(name, on) {
-    const toggle = toggles.find((item) => item.dataset.toggle === name);
-    toggle.setAttribute('aria-checked', String(on));
-    if (name === 'banner') {
-      preview.classList.toggle('banner', on);
-      return;
-    }
-
-    preview.querySelector(`[data-tabname="${name}"]`).classList.toggle('off', !on);
-  }
-
-  function setLanguage(language) {
-    languageButtons.forEach((button) => button.classList.toggle('on', button.dataset.lang === language));
-    preview.querySelectorAll('[data-en]').forEach((element) => {
-      element.textContent = element.dataset[language];
+  document.querySelectorAll('.fc-media').forEach((media) => {
+    media.addEventListener('pointermove', (event) => {
+      const box = media.getBoundingClientRect();
+      media.style.setProperty('--px', ((event.clientX - box.left) / box.width - 0.5).toFixed(3));
+      media.style.setProperty('--py', ((event.clientY - box.top) / box.height - 0.5).toFixed(3));
     });
-  }
-
-  function resetState() {
-    setTheme('classic');
-    setLogo(false);
-    setColor('#0542cc');
-    setDomain('', false);
-    setToggle('community', true);
-    setToggle('exercises', true);
-    setToggle('banner', false);
-    setLanguage('en');
-  }
-
-  const finalState = [
-    () => setTheme('editorial'),
-    () => {
-      setLogo(true);
-      setColor('#0f8f7e');
-    },
-    () => setDomain(brandDomain, true),
-    () => {
-      setToggle('exercises', false);
-      setToggle('banner', true);
-      setLanguage('fr');
-    }
-  ];
-
-  let runId = 0;
-  let autoplay = !reduceMotion;
-  let currentStep = 0;
-
-  async function pointAt(element, id) {
-    if (id !== runId) return false;
-
-    const winBox = win.getBoundingClientRect();
-    const box = element.getBoundingClientRect();
-    const x = box.left - winBox.left + Math.min(box.width * 0.5, 40);
-    const y = box.top - winBox.top + box.height * 0.55;
-    cursor.classList.add('show');
-    cursor.style.transform = `translate(${x}px, ${y}px)`;
-    await wait(800);
-    if (id !== runId) return false;
-
-    cursor.classList.remove('press');
-    void cursor.offsetWidth;
-    cursor.classList.add('press');
-    await wait(180);
-
-    return id === runId;
-  }
-
-  async function typeDomain(id) {
-    domainField.classList.add('focus');
-    domainInput.textContent = '';
-    for (const letter of brandDomain) {
-      if (id !== runId) return false;
-
-      domainInput.textContent += letter;
-      await wait(55);
-    }
-    domainField.classList.remove('focus');
-
-    return true;
-  }
-
-  const guided = [
-    async (id) => {
-      const target = themeButtons.find((button) => button.dataset.theme === 'editorial');
-      if (await pointAt(target, id)) setTheme('editorial');
-    },
-    async (id) => {
-      if (!(await pointAt(uploadButton, id))) return;
-
-      setLogo(true);
-      await wait(500);
-      const teal = swatches.find((swatch) => swatch.dataset.color === '#0f8f7e');
-      if (await pointAt(teal, id)) setColor('#0f8f7e');
-    },
-    async (id) => {
-      if (!(await pointAt(domainField, id))) return;
-
-      if (!(await typeDomain(id))) return;
-
-      if (await pointAt(connectButton, id)) await connectDomain();
-    },
-    async (id) => {
-      const exercises = toggles.find((toggle) => toggle.dataset.toggle === 'exercises');
-      if (!(await pointAt(exercises, id))) return;
-
-      setToggle('exercises', false);
-      await wait(350);
-      const banner = toggles.find((toggle) => toggle.dataset.toggle === 'banner');
-      if (!(await pointAt(banner, id))) return;
-
-      setToggle('banner', true);
-      await wait(350);
-      const french = languageButtons.find((button) => button.dataset.lang === 'fr');
-      if (await pointAt(french, id)) setLanguage('fr');
-    }
-  ];
-
-  function markStep(index) {
-    currentStep = index;
-    stepButtons.forEach((button, buttonIndex) => {
-      button.setAttribute('aria-pressed', String(buttonIndex === index));
-      const bar = button.querySelector('.cz-bar i');
-      bar.classList.remove('run');
-    });
-    if (autoplay) {
-      const bar = stepButtons[index].querySelector('.cz-bar i');
-      bar.style.setProperty('--dur', `${stepDuration}ms`);
-      void bar.offsetWidth;
-      bar.classList.add('run');
-    }
-    selectTab(index);
-  }
-
-  async function playStep(index) {
-    runId += 1;
-    const id = runId;
-    if (index === 0) resetState();
-    for (let previous = 0; previous < index; previous += 1) finalState[previous]();
-    markStep(index);
-    await wait(500);
-    await guided[index](id);
-    if (id !== runId) return;
-
-    await wait(900);
-    cursor.classList.remove('show');
-    if (!autoplay) return;
-
-    await wait(Math.max(stepDuration - 3200, 1500));
-    if (id !== runId || !autoplay) return;
-
-    playStep((index + 1) % guided.length);
-  }
-
-  function takeOver() {
-    if (!autoplay && !runId) return;
-
-    autoplay = false;
-    runId += 1;
-    cursor.classList.remove('show');
-    stepButtons.forEach((button) => button.querySelector('.cz-bar i').classList.remove('run'));
-  }
-
-  stepButtons.forEach((button, index) => {
-    button.addEventListener('click', () => {
-      autoplay = false;
-      playStep(index);
+    media.addEventListener('pointerleave', () => {
+      media.style.setProperty('--px', '0');
+      media.style.setProperty('--py', '0');
     });
   });
 
-  tabButtons.forEach((tab, index) => {
-    tab.addEventListener('click', () => {
-      takeOver();
-      selectTab(index);
-      stepButtons.forEach((button, buttonIndex) => button.setAttribute('aria-pressed', String(buttonIndex === index)));
-    });
-  });
-  themeButtons.forEach((button) =>
-    button.addEventListener('click', () => {
-      takeOver();
-      setTheme(button.dataset.theme);
-    })
-  );
-  swatches.forEach((swatch) =>
-    swatch.addEventListener('click', () => {
-      takeOver();
-      setColor(swatch.dataset.color);
-    })
-  );
-  uploadButton.addEventListener('click', () => {
-    takeOver();
-    setLogo(!preview.classList.contains('logo'));
-  });
-  domainField.addEventListener('click', () => {
-    takeOver();
-    typeDomain(runId);
-  });
-  connectButton.addEventListener('click', () => {
-    takeOver();
-    connectDomain();
-  });
-  toggles.forEach((toggle) =>
-    toggle.addEventListener('click', (event) => {
-      event.preventDefault();
-      takeOver();
-      setToggle(toggle.dataset.toggle, toggle.getAttribute('aria-checked') !== 'true');
-    })
-  );
-  languageButtons.forEach((button) =>
-    button.addEventListener('click', () => {
-      takeOver();
-      setLanguage(button.dataset.lang);
-    })
-  );
+  const brandMedia = document.getElementById('fc-brand');
+  if (brandMedia) {
+    const swatches = [...brandMedia.querySelectorAll('.fc-sw button')];
+    const hexLabel = document.getElementById('fc-hex');
+    let swatchIndex = 0;
+    let swatchTimer = null;
+    const pickSwatch = (index) => {
+      swatchIndex = (index + swatches.length) % swatches.length;
+      swatches.forEach((swatch, swatchPosition) => swatch.classList.toggle('on', swatchPosition === swatchIndex));
+      const colour = swatches[swatchIndex].dataset.c;
+      brandMedia.style.setProperty('--acc', colour);
+      hexLabel.textContent = colour.toUpperCase();
+    };
+    const startCycle = () => {
+      clearInterval(swatchTimer);
+      if (reduceMotion) return;
 
-  resetState();
-  const stage = document.querySelector('.cz-stage');
-  new IntersectionObserver(
-    (entries, observer) => {
-      if (!entries[0].isIntersecting) return;
-
-      observer.disconnect();
-      if (reduceMotion) {
-        markStep(0);
-        return;
-      }
-
-      playStep(0);
-    },
-    { threshold: 0.45 }
-  ).observe(stage);
-
-  /* ---------- brand board ---------- */
-  const section = document.getElementById('everywhere');
-  const board = document.getElementById('bv-board');
-  const word = document.getElementById('bv-word');
-  const tagline = document.getElementById('bv-tagline');
-  const boardBrands = {
-    meridian: { word: 'Meridian', tagline: 'Training the people<br>who care for others' },
-    northwind: { word: 'Northwind', tagline: 'Helping customers<br>get more done' },
-    bloom: { word: 'Bloom', tagline: 'Teaching home bakers<br>to bake with confidence' }
-  };
-
-  function splitWord(text) {
-    word.innerHTML = '';
-    [...text].forEach((letter, index) => {
-      const span = document.createElement('span');
-      span.textContent = letter;
-      span.style.setProperty('--i', index);
-      word.append(span);
-    });
+      swatchTimer = setInterval(() => pickSwatch(swatchIndex + 1), 2600);
+    };
+    swatches.forEach((swatch, index) =>
+      swatch.addEventListener('click', () => {
+        pickSwatch(index);
+        clearInterval(swatchTimer);
+      })
+    );
+    new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) startCycle();
+        else clearInterval(swatchTimer);
+      },
+      { threshold: 0.3 }
+    ).observe(brandMedia);
   }
-  splitWord('Meridian');
-  revealObserver.observe(board);
 
-  document.querySelectorAll('.bv-brands button').forEach((button) => {
-    button.addEventListener('click', () => {
-      const key = button.dataset.brand;
-      document.querySelectorAll('.bv-brands button').forEach((item) => {
-        item.classList.toggle('on', item === button);
-        item.setAttribute('aria-pressed', String(item === button));
-      });
-      section.dataset.brand = key;
-      splitWord(boardBrands[key].word);
-      tagline.innerHTML = boardBrands[key].tagline;
-      board.classList.remove('swap');
-      void board.offsetWidth;
-      board.classList.add('swap');
-    });
-  });
+  const feed = document.getElementById('gc-feed');
+  if (feed) {
+    const card = feed.closest('.fc-media');
+    const items = [...feed.querySelectorAll('.gc-n')];
+    const slots = items.length;
+    let positions = items.map((_, itemIndex) => (itemIndex + 3) % slots);
+    let tickTimer = null;
+    let hovering = false;
+    let visible = false;
 
-  const mark = board.querySelector('.bv-mark');
-  const heroTile = board.querySelector('.bv-hero');
-  if (!reduceMotion) {
-    heroTile.addEventListener('pointermove', (event) => {
-      const box = heroTile.getBoundingClientRect();
-      const x = (event.clientX - box.left) / box.width - 0.5;
-      const y = (event.clientY - box.top) / box.height - 0.5;
-      mark.style.setProperty('--mx', `${x * 18}px`);
-      mark.style.setProperty('--my', `${y * 18}px`);
+    const paint = () => items.forEach((item, itemIndex) => (item.dataset.p = String(positions[itemIndex])));
+    const advance = (steps) => {
+      positions = positions.map((position) => (position + steps) % slots);
+      paint();
+    };
+    const schedule = () => {
+      clearInterval(tickTimer);
+      if (reduceMotion || hovering || !visible) return;
+
+      tickTimer = setInterval(() => advance(1), 2600);
+    };
+
+    paint();
+    items.forEach((item, itemIndex) =>
+      item.addEventListener('click', () => {
+        const steps = (3 - positions[itemIndex] + slots) % slots;
+        if (steps) advance(steps);
+        schedule();
+      })
+    );
+    card.addEventListener('pointerenter', () => {
+      hovering = true;
+      schedule();
     });
-    heroTile.addEventListener('pointerleave', () => {
-      mark.style.setProperty('--mx', '0px');
-      mark.style.setProperty('--my', '0px');
+    card.addEventListener('pointerleave', () => {
+      hovering = false;
+      schedule();
     });
+    new IntersectionObserver(
+      ([entry]) => {
+        visible = entry.isIntersecting;
+        schedule();
+      },
+      { threshold: 0.3 }
+    ).observe(card);
   }
+})();
+
+(() => {
+  const track = document.querySelector('.marq-track');
+  if (!track || track.children.length > 1) return;
+  const copy = track.firstElementChild.cloneNode(true);
+  copy.setAttribute('aria-hidden', 'true');
+  track.appendChild(copy);
 })();
