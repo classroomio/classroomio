@@ -88,8 +88,11 @@ Environment variables are read when a process starts, so restart the affected de
 ```bash
 docker compose --env-file apps/api/.env -f docker-compose.yaml up -d postgres redis
 cp packages/db/.env.example packages/db/.env
+pnpm --workspace-concurrency=1 --filter @cio/api^... --filter @cio/dashboard^... --filter @cio/jobs-worker^... build
 pnpm --filter @cio/db db:setup:seed
 ```
+
+The build step compiles the workspace packages that the seed script and the dev servers import. It builds one package at a time to avoid the `prebuild` race described in [Troubleshooting](#troubleshooting).
 
 `--env-file apps/api/.env` is required. The compose file validates `PRIVATE_SERVER_KEY` and `BETTER_AUTH_SECRET` for every service, even when you only start `postgres` and `redis`, so finish step 3 first.
 
@@ -199,7 +202,7 @@ The dashboard checks `GET /agent/status` before showing the AI button, and the A
 | `password authentication failed for user "postgres"` | `localhost:5432` is another project's Postgres | Stop that container or free port 5432, then run `docker compose --env-file apps/api/.env -f docker-compose.yaml up -d postgres` |
 | `Failed to resolve entry for package "@cio/*"` | Shared packages aren't built (`dist/` is missing) | `pnpm build`, then re-run the dev commands |
 | `pnpm build` fails in `@cio/embeds` (or another app) with `Could not resolve "../file-upload.js" from packages/utils/dist/...`, and `@cio/db:build` shows `SIGINT` | Known issue: the `prebuild` script in `packages/db` rebuilds `@cio/question-types`, `@cio/utils`, `@cio/jobs` and `@cio/email` itself. The `@cio/utils` build starts with `rimraf dist`, so it can delete `utils/dist` while turbo is building another package that imports it | Run `pnpm build --concurrency=1`, or simply re-run `pnpm build`. Add `--force` to ignore turbo's cache |
-| `ERR_MODULE_NOT_FOUND` on a `@cio/*/dist/...` path from `db:setup:seed` | Same cause, hit before the first build | `pnpm --filter @cio/db^... build`, then re-run `db:setup:seed` |
+| `ERR_MODULE_NOT_FOUND` on a `@cio/*/dist/...` path from `db:setup:seed` | Shared packages aren't built yet (`dist/` is missing) | `pnpm --filter @cio/db^... build`, then re-run `db:setup:seed` |
 | `API upstream not configured` (502) on login | The dashboard's SSR proxy has no upstream | Set `PRIVATE_SERVER_URL=http://localhost:3002` in `apps/dashboard/.env` and restart the dashboard |
 | Dashboard renders but no data loads | `PRIVATE_SERVER_KEY` differs between the API and dashboard | Paste the same value into both files and restart both |
 | Login still fails after fixing the upstream | API auth env is empty | Fill `BETTER_AUTH_SECRET`, `TRUSTED_ORIGINS` and `PUBLIC_SERVER_URL` in `apps/api/.env` and restart the API |
