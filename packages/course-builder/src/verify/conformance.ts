@@ -1,7 +1,8 @@
 import * as z from 'zod/v4';
 
-import type { LessonBlock, PackageLesson } from '../package/schema';
+import { isTextBearing, textHtml, type PackageLesson, type TextBearingBlock } from '../package/schema';
 import type { LessonSpec, TaughtItem } from '../plan/lesson-spec';
+import type { CatalogueBlock } from '../write/section-writer';
 import type { StructuredCaller } from './types';
 
 export const CONFORMANCE_CHECKS = [
@@ -11,7 +12,8 @@ export const CONFORMANCE_CHECKS = [
   'length',
   'cited-prose',
   'overlap',
-  'stated'
+  'stated',
+  'block-input'
 ] as const;
 
 export type ConformanceCheck = (typeof CONFORMANCE_CHECKS)[number];
@@ -21,7 +23,8 @@ export const REWRITE_CHECKS: ReadonlySet<ConformanceCheck> = new Set<Conformance
   'fact-cited',
   'procedure',
   'terms',
-  'stated'
+  'stated',
+  'block-input'
 ]);
 
 export interface ConformanceFailure {
@@ -72,25 +75,62 @@ function normalised(text: string): string {
   return text.normalize('NFKC').toLowerCase();
 }
 
-type ProseBlock = Extract<LessonBlock, { type: 'text' | 'callout' }>;
-
-function proseBlocks(lesson: Pick<PackageLesson, 'blocks'>): ProseBlock[] {
-  return lesson.blocks.filter((block): block is ProseBlock => block.type === 'text' || block.type === 'callout');
-}
-
-function citedBlockIds(block: ProseBlock): Set<string> {
+function citedBlockIds(block: TextBearingBlock): Set<string> {
   return new Set(block.citations.flatMap((citation) => citation.blockIds));
 }
 
-function listItemCounts(html: string): number[] {
-  return [...html.matchAll(/<ol\b[^>]*>([\s\S]*?)<\/ol>/gi)].map((match) => (match[1].match(/<li\b/gi) ?? []).length);
+/** How many items each list of a block holds: the numbered lists of its HTML, or the arrays of a catalogued block's input. */
+function listItemCounts(block: TextBearingBlock): number[] {
+  if (block.type !== 'block') {
+    return [...block.html.matchAll(/<ol\b[^>]*>([\s\S]*?)<\/ol>/gi)].map(
+      (match) => (match[1].match(/<li\b/gi) ?? []).length
+    );
+  }
+
+  const arrays = (value: unknown): number[] => {
+    if (Array.isArray(value)) return [value.length, ...value.flatMap(arrays)];
+
+    return value && typeof value === 'object' ? Object.values(value).flatMap(arrays) : [];
+  };
+
+  return arrays(block.input);
 }
 
-/** C2–C7: what code can check of a lesson against its spec. */
-export function codeConformance(lesson: ConformanceLesson, spec: LessonSpec): ConformanceFailure[] {
-  const blocks = proseBlocks(lesson);
+/**
+ * What is wrong with each catalogued block of a lesson: a type the catalogue lacks, an input its `validate` rejects, or
+ * a URL, which the writer is told to leave out.
+ */
+function blockInputFailures(lesson: ConformanceLesson, catalogue: CatalogueBlock[]): ConformanceFailure[] {
+  return lesson.blocks.flatMap((block): ConformanceFailure[] => {
+    if (block.type !== 'block') return [];
+
+    const entry = catalogue.find((candidate) => candidate.type === block.blockType);
+    const urls = JSON.stringify(block.input).match(/https?:\/\/[^"\s]+/g) ?? [];
+    const problems = entry
+      ? [...entry.validate(block.input), ...urls.map((url) => `leave out ${url}`)]
+      : ['this block type cannot be used; write it as Markdown'];
+
+    return problems.length
+      ? [
+          {
+            check: 'block-input',
+            subject: block.blockType,
+            problem: `Fix the ${block.blockType} block: ${problems.join('; ')}.`
+          }
+        ]
+      : [];
+  });
+}
+
+/** C2–C7: what code can check of a lesson against its spec, and the input of each catalogued block. */
+export function codeConformance(
+  lesson: ConformanceLesson,
+  spec: LessonSpec,
+  catalogue: CatalogueBlock[] = []
+): ConformanceFailure[] {
+  const blocks = lesson.blocks.filter(isTextBearing);
   const cited = new Set(blocks.flatMap((block) => [...citedBlockIds(block)]));
-  const text = blocks.map((block) => plainText(block.html)).join('\n');
+  const text = blocks.map((block) => plainText(textHtml(block))).join('\n');
   const words = text.split(/\s+/).filter(Boolean).length;
   const failures: ConformanceFailure[] = [];
 
@@ -105,11 +145,11 @@ export function codeConformance(lesson: ConformanceLesson, spec: LessonSpec): Co
 
     if (item.kind !== 'procedure' || (item.stepCount ?? 0) < MIN_LISTED_STEPS) continue;
 
-    const minimum = item.stepCount! - 1;
+    const minimum = item.stepsNumbered ? item.stepCount! : item.stepCount! - 1;
     const listed = blocks.some((block) => {
       const citesProcedure = item.blockIds.some((blockId) => citedBlockIds(block).has(blockId));
 
-      return citesProcedure && listItemCounts(block.html).some((count) => count >= minimum);
+      return citesProcedure && listItemCounts(block).some((count) => count >= minimum);
     });
     if (!listed) {
       failures.push({
@@ -149,7 +189,7 @@ export function codeConformance(lesson: ConformanceLesson, spec: LessonSpec): Co
     });
   }
 
-  return failures;
+  return [...failures, ...blockInputFailures(lesson, catalogue)];
 }
 
 function describeItem(item: TaughtItem): string {
@@ -171,8 +211,9 @@ const ZConformanceVerdicts = z.object({
 });
 
 function verdictPrompt(lesson: ConformanceLesson, items: TaughtItem[]): string {
-  const paragraphs = proseBlocks(lesson)
-    .map((block, index) => `[${index + 1}] ${plainText(block.html)}`)
+  const paragraphs = lesson.blocks
+    .filter(isTextBearing)
+    .map((block, index) => `[${index + 1}] ${plainText(textHtml(block))}`)
     .join('\n');
   const listed = items.map(
     (item, index) => `[i${index + 1}] ${item.kind === 'procedure' ? `How to: ${item.text}` : item.text}`
@@ -205,9 +246,7 @@ export async function statedItems(
   });
   const byRef = new Map(answer.items.map((verdict) => [verdict.ref.trim().toLowerCase(), verdict]));
   const verdicts = items.map((item, index) => [item.id, byRef.get(`i${index + 1}`)] as const);
-  const positions = lesson.blocks.flatMap((block, index) =>
-    block.type === 'text' || block.type === 'callout' ? [index] : []
-  );
+  const positions = lesson.blocks.flatMap((block, index) => (isTextBearing(block) ? [index] : []));
 
   return {
     stated: Object.fromEntries(verdicts.map(([id, verdict]) => [id, verdict?.stated ?? 'no'])),
@@ -239,21 +278,23 @@ export function statedFailures(items: TaughtItem[], stated: Record<string, State
   });
 }
 
-/** C2–C7 and C9 for one lesson. */
+/** C2–C7 and C9 for one lesson, and the input of each catalogued block against `catalogue`. */
 export async function lessonConformance(
   caller: StructuredCaller,
   lesson: ConformanceLesson,
   spec: LessonSpec,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  catalogue: CatalogueBlock[] = []
 ): Promise<LessonConformance> {
   const { stated, statedIn } = await statedItems(caller, lesson, spec.teaches, signal);
-  const text = proseBlocks(lesson)
-    .map((block) => plainText(block.html))
+  const text = lesson.blocks
+    .filter(isTextBearing)
+    .map((block) => plainText(textHtml(block)))
     .join('\n');
 
   return {
     lessonKey: lesson.key,
-    failures: [...codeConformance(lesson, spec), ...statedFailures(spec.teaches, stated)],
+    failures: [...codeConformance(lesson, spec, catalogue), ...statedFailures(spec.teaches, stated)],
     stated,
     statedIn,
     words: text.split(/\s+/).filter(Boolean).length

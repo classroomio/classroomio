@@ -23,7 +23,15 @@ import {
   withoutRetested,
   type QuestionDraft
 } from './quizzes';
-import { MARKER_WRITER_SYSTEM, sourceResults, toWrittenSection, writeSection } from './section-writer';
+import {
+  MARKER_WRITER_SYSTEM,
+  sourceResults,
+  toWrittenSection,
+  writerSourceChars,
+  writerSystem,
+  writeSection,
+  type CatalogueBlock
+} from './section-writer';
 
 const URL_A = 'https://acme.com/docs/meters';
 
@@ -81,7 +89,98 @@ describe('writing rules for product pages', () => {
   });
 });
 
+const PROCESS_BLOCK: CatalogueBlock = {
+  type: 'process',
+  purpose: 'Numbered steps students go through one at a time.',
+  inputSchema: { type: 'object', properties: { steps: { type: 'array' } }, required: ['steps'] },
+  validate: (input) => (Array.isArray(input.steps) && input.steps.length ? [] : ['steps: at least one step'])
+};
+
+describe('block catalogue', () => {
+  it('leaves the writer prompt as it is without a catalogue, and lists each block with its schema otherwise', () => {
+    expect(writerSystem([])).toBe(MARKER_WRITER_SYSTEM);
+
+    const system = writerSystem([PROCESS_BLOCK]);
+    expect(system.startsWith(MARKER_WRITER_SYSTEM)).toBe(true);
+    expect(system).toContain('- block:process: Numbered steps students go through one at a time.');
+    expect(system).toContain('"required":["steps"]');
+  });
+
+  it('sends the catalogue in the writer request only when the course context has one', async () => {
+    const systems: string[] = [];
+    const caller = {
+      async cited(request: LlmRequest) {
+        systems.push(request.system);
+
+        return [part('## Lesson: what\n\n'), part('A meter reports every 15 minutes.', [cite(0, 1)])];
+      }
+    };
+    const context = { courseTitle: 'Meters', audience: 'Admins', outcomes: [], glossary: [], fetchedAt: 'now' };
+
+    await writeSection(caller, context, brief('add', ['what']));
+    await writeSection(caller, { ...context, blockCatalogue: [PROCESS_BLOCK] }, brief('add', ['what']));
+
+    expect(systems[0]).toBe(MARKER_WRITER_SYSTEM);
+    expect(systems[1]).toContain('block:process');
+  });
+
+  it('turns a fenced block of a catalogued type into that block, citing the blocks its text cites', () => {
+    const parts = [
+      part('## Lesson: what\n\n'),
+      part('A meter reports every 15 minutes.', [cite(0, 1)]),
+      part('\n\n```block:process\n{"steps":[{"id":"a","heading":"Open","body":"Open Settings.', [cite(1, 2)]),
+      part('"},{"id":"b","heading":"Add","body":"Choose Add meter.', [cite(2, 3)]),
+      part('"}]}\n```\n\n## Lesson: how\n\n'),
+      part('```block:process\n{"steps": [oops]}\n```\n\n'),
+      part('Save the meter.', [cite(3, 4)])
+    ];
+
+    const section = toWrittenSection(parts, brief(), sourceResults(brief()), 'now', [PROCESS_BLOCK]);
+    const [what, how] = section.lessons;
+
+    expect(what.blocks[1]).toEqual({
+      type: 'block',
+      blockType: 'process',
+      input: {
+        steps: [
+          { id: 'a', heading: 'Open', body: 'Open Settings.' },
+          { id: 'b', heading: 'Add', body: 'Choose Add meter.' }
+        ]
+      },
+      citations: [{ pageUrl: URL_A, blockIds: ['m-1', 'm-3'], contentHash: 'hash-a', fetchedAt: 'now' }]
+    });
+    expect(how.blocks.map((block) => block.type)).toEqual(['text']);
+    expect(section.issues).toEqual(['Lesson how: The process block is not one JSON object.']);
+  });
+
+  it('keeps a fenced block of a type outside the catalogue as text, as without one', () => {
+    const parts = [
+      part('## Lesson: what\n\n'),
+      part('```block:process\n{"steps":[]}\n```\nOpen Settings.', [cite(1, 2)])
+    ];
+
+    const [what] = toWrittenSection(
+      parts,
+      brief('add', ['what']),
+      sourceResults(brief('add', ['what'])),
+      'now'
+    ).lessons;
+
+    expect(what.blocks.map((block) => block.type)).toEqual(['text']);
+  });
+});
+
 describe('section writer', () => {
+  it('counts the source characters of each lesson request, a source two lessons share twice', () => {
+    const textChars = METER_BLOCKS.filter((entry) => entry.kind !== 'image' && entry.kind !== 'video').reduce(
+      (sum, entry) => sum + entry.text.length,
+      0
+    );
+
+    expect(writerSourceChars(brief('add', ['what']))).toBe(textChars);
+    expect(writerSourceChars(brief('add', ['what', 'how']))).toBe(2 * textChars);
+  });
+
   it('takes a not-in-sources marker out of the lesson, whatever language the lesson is in', () => {
     const french: CitedTextPart[] = [
       part('## Lesson: what\n\n'),
@@ -560,6 +659,7 @@ function question(overrides: Partial<QuestionDraft>): QuestionDraft {
     orderedSteps: [],
     supportBlockIds: ['m-0'],
     factRef: '',
+    answer: false,
     bloom: 'remember',
     ...overrides
   };
@@ -629,6 +729,7 @@ describe('quizzes', () => {
   it('keeps questions that meet the item rules and says why each other one was dropped', () => {
     const trueFalse = question({
       type: 'true-false',
+      answer: true,
       options: [
         { label: 'True', correct: true },
         { label: 'False', correct: false }
@@ -682,6 +783,7 @@ describe('quizzes', () => {
         requests.push(request);
         const trueFalse = numbered({
           type: 'true-false',
+          answer: true,
           options: [
             { label: 'True', correct: true },
             { label: 'False', correct: false }
@@ -749,6 +851,7 @@ describe('quizzes', () => {
   it('keeps a repaired final-quiz question to the types the final quiz allows', async () => {
     const trueFalse = question({
       type: 'true-false',
+      answer: true,
       options: [
         { label: 'True', correct: true },
         { label: 'False', correct: false }
@@ -1237,6 +1340,7 @@ function quizQuestion(overrides: Partial<QuestionDraft>): QuestionDraft {
     orderedSteps: [],
     supportBlockIds: ['1'],
     factRef: '',
+    answer: false,
     bloom: 'remember',
     ...overrides
   };
@@ -1268,6 +1372,7 @@ describe('quiz assembly', () => {
         calls += 1;
         const trueFalse = quizQuestion({
           type: 'true-false',
+          answer: true,
           options: [
             { label: 'True', correct: true },
             { label: 'False', correct: false }

@@ -23,8 +23,9 @@
  * `--offline` sends no request at all: only cached answers are read, robots.txt is not asked again (a page was only
  * cached when robots allowed it), and a page missing from the cache fails as "offline". Use it to rerun sites that
  * should not be contacted again.
- * Without `--render`, a stand-in renderer only records which pages are script shells (they stay unread), so the
- * shell share is measured without a browser. With `--render`, the jobs app's headless renderer reads them.
+ * Every page the reader finds to be a script shell is recorded through `readSource`'s `onShell`, apart from its render
+ * failures. Without `--render`, no page is rendered, so the shell share is measured without a browser. With
+ * `--render`, the jobs app's headless renderer reads them.
  * Deadline: `--deadline-minutes` (default 7). Sources still reading then are stopped and reported as unfinished; the
  * rest of the results are written as usual.
  * Progress: every 30 s (`--progress-seconds`) it prints finished sources, cache hits and network requests, and each
@@ -180,21 +181,6 @@ async function loadRenderer() {
   return createRenderer({ userAgent: 'ClassroomIO-CourseBuilder-Eval' });
 }
 
-/** Records each page the reader would render; renders it only with `--render`. */
-function shellRecorder() {
-  const shells = [];
-  const renderer = {
-    async render(url, options) {
-      shells.push(url);
-      if (!realRenderer) throw new Error('not rendering in this run');
-
-      return realRenderer.render(url, options);
-    }
-  };
-
-  return { shells, renderer };
-}
-
 function asDiscovered(source, domain) {
   const host = new URL(source.url).hostname;
   const landing = source.landingUrl ?? source.url;
@@ -217,7 +203,7 @@ function asDiscovered(source, domain) {
 async function measureSource(domain, organisation, source) {
   const startedAt = Date.now();
   const locale = source.locale ?? 'en';
-  const recorder = shellRecorder();
+  const shells = [];
   const target = source.verification?.readTarget ?? source.pageCount ?? null;
   const pageLimit = target !== null && target > maxPages ? Math.min(overCapPages, maxPages) : maxPages;
   const progress = {
@@ -237,7 +223,8 @@ async function measureSource(domain, organisation, source) {
         progress.read += 1;
       },
       fetcher,
-      renderer: recorder.renderer,
+      renderer: realRenderer,
+      onShell: (url) => shells.push(url),
       source: asDiscovered(source, domain),
       brandDomain: domain,
       productNames: [organisation.name],
@@ -297,8 +284,8 @@ async function measureSource(domain, organisation, source) {
     stoppedByTime: result.tree.notes.includes('stopped at the time limit'),
     statuses,
     representations: result.representations,
-    shells: recorder.shells.length,
-    shellSample: recorder.shells.slice(0, 10),
+    shells: shells.length,
+    shellSample: shells.slice(0, 10),
     placedBy: result.placedBy,
     seconds: Math.round((Date.now() - startedAt) / 1000),
     outline: result.tree.pages

@@ -316,7 +316,7 @@ describe('courseCostEstimateUsd', () => {
 
     const estimate = courseCostEstimateUsd(plan, { locale: 'en', pages: [page], excluded: {} } as unknown as Corpus);
 
-    expect(estimate).toBeCloseTo((0.016 + 0.008) * 1.5, 6);
+    expect(estimate).toBeCloseTo((0.015 + 0.0056) * 1.8, 6);
   });
 });
 

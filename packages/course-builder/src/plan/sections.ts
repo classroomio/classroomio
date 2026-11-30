@@ -178,7 +178,10 @@ function renderCard(page: CorpusPage, card: PageCard | undefined, ref: string): 
 export function courseGlossary(glossary: GlossaryEntry[], pageIds: ReadonlySet<string>): GlossaryEntry[] {
   return glossary
     .filter((entry) => entry.pageIds.some((pageId) => pageIds.has(pageId)))
-    .filter((entry) => entry.kind !== 'button' || entry.pageIds.length < pageIds.size / 2)
+    .filter(
+      (entry) =>
+        entry.kind !== 'button' || entry.pageIds.filter((pageId) => pageIds.has(pageId)).length < pageIds.size / 2
+    )
     .slice(0, MAX_GLOSSARY_NAMES);
 }
 
@@ -534,7 +537,10 @@ function covers(source: LessonSource, page: CorpusPage, blockId: string): boolea
   return index >= from && index <= to;
 }
 
-/** For each course, the procedures (from the page cards) it teaches that an earlier course already teaches. */
+/**
+ * For each course, the procedures (from the page cards) it teaches that an earlier course already teaches. A lesson
+ * teaches the procedures its `teaches` lists; a lesson planned without them, every procedure its sources cover.
+ */
 export function sharedProcedures(
   plans: CoursePlan[],
   pages: ReadonlyMap<string, CorpusPage>,
@@ -544,26 +550,36 @@ export function sharedProcedures(
   const shared = new Map<string, string[]>();
 
   for (const plan of plans) {
-    const sources = plan.sections.flatMap((section) => section.lessons.flatMap((lesson) => lesson.sources));
-    for (const pageId of new Set(sources.map((source) => source.pageId))) {
-      const page = pages.get(pageId);
-      const card = cards.get(pageId);
-      if (!page || !card) continue;
+    const taughtIds = plan.sections.flatMap((section) =>
+      section.lessons.flatMap((lesson) => {
+        if (lesson.teaches) return lesson.teaches;
 
-      for (const procedure of card.procedures) {
-        const taught = procedure.blockIds.some((blockId) => sources.some((source) => covers(source, page, blockId)));
-        if (!taught) continue;
+        return lesson.sources.flatMap((source) => {
+          const page = pages.get(source.pageId);
+          const card = cards.get(source.pageId);
+          if (!page || !card) return [];
 
-        const id = `${pageId}#${procedure.title}`;
-        const teacher = firstTeacher.get(id);
-        if (!teacher) {
-          firstTeacher.set(id, plan.course.key);
-        } else if (teacher !== plan.course.key) {
-          shared.set(plan.course.key, [
-            ...(shared.get(plan.course.key) ?? []),
-            `"${procedure.title}" (taught in ${teacher})`
-          ]);
-        }
+          return card.procedures.flatMap((procedure, index) =>
+            procedure.blockIds.some((blockId) => covers(source, page, blockId))
+              ? [taughtItemId(source.pageId, 'procedure', index + 1)]
+              : []
+          );
+        });
+      })
+    );
+
+    for (const id of new Set(taughtIds)) {
+      const procedure = taughtItem(id, cards);
+      if (procedure?.kind !== 'procedure') continue;
+
+      const teacher = firstTeacher.get(id);
+      if (!teacher) {
+        firstTeacher.set(id, plan.course.key);
+      } else if (teacher !== plan.course.key) {
+        shared.set(plan.course.key, [
+          ...(shared.get(plan.course.key) ?? []),
+          `"${procedure.text}" (taught in ${teacher})`
+        ]);
       }
     }
   }

@@ -617,6 +617,30 @@ describe('PoliteFetcher host policy', () => {
     expect(pageCalls).toBe(1);
   });
 
+  it('refuses a queued request when the request ahead of it got the host blocked', async () => {
+    let pageCalls = 0;
+    const clock = politeFakeClock();
+    const inner: Fetcher = {
+      get: async (url) => {
+        if (url.endsWith('/robots.txt')) return politeResponse(url, 404);
+        pageCalls += 1;
+        clock.advance(12_000);
+
+        return politeResponse(url, 429);
+      }
+    };
+    const fetcher = new PoliteFetcher(inner, { productToken: 'Test', minGapMs: 0, ...clock });
+
+    const [first, second] = await Promise.allSettled([
+      fetcher.get('https://example.com/a'),
+      fetcher.get('https://example.com/b')
+    ]);
+
+    expect(first).toMatchObject({ status: 'fulfilled', value: { slowRefusal: true } });
+    expect(second).toMatchObject({ status: 'rejected', reason: { reason: 'blocked' } });
+    expect(pageCalls).toBe(1);
+  });
+
   it('keeps the host gap between a throttled answer and its retry', async () => {
     let pageCalls = 0;
     const inner: Fetcher = {
@@ -676,12 +700,23 @@ describe('PoliteFetcher host policy', () => {
     expect(pageCalls).toBe(2);
   });
 
-  it('refuses a page that a redirect reached when robots.txt disallows it', async () => {
+  it('follows a redirect one hop at a time and never requests a hop robots.txt disallows', async () => {
+    const requested: string[] = [];
+    const robotsFollowed: boolean[] = [];
     const inner: Fetcher = {
-      get: async (url) =>
-        url.endsWith('/robots.txt')
-          ? politeResponse(url, 200, 'User-agent: *\nDisallow: /private')
-          : politeResponse('https://example.com/private/report', 200, 'secret', {}, [url])
+      get: async (url, options) => {
+        if (url.endsWith('/robots.txt')) {
+          robotsFollowed.push(options?.followRedirect === undefined);
+
+          return politeResponse(url, 200, 'User-agent: *\nDisallow: /private');
+        }
+        requested.push(url);
+        if (options?.followRedirect?.('https://example.com/next') !== false) throw new Error('inner must not follow');
+        if (url.endsWith('/old-report')) return politeResponse(url, 301, '', { location: '/report' });
+        if (url.endsWith('/report')) return politeResponse(url, 302, '', { location: '/private/report' });
+
+        return politeResponse(url, 200, 'secret');
+      }
     };
     const fetcher = new PoliteFetcher(inner, { productToken: 'Test', minGapMs: 0, ...politeFakeClock() });
 
@@ -689,6 +724,91 @@ describe('PoliteFetcher host policy', () => {
       reason: 'robots-disallowed',
       url: 'https://example.com/private/report'
     });
+    expect(requested).toEqual(['https://example.com/old-report', 'https://example.com/report']);
+    expect(robotsFollowed).toEqual([true]);
+  });
+
+  it('returns the page a redirect reached, with every hop before it', async () => {
+    const inner: Fetcher = {
+      get: async (url) => {
+        if (url.endsWith('/robots.txt')) return politeResponse(url, 404);
+        if (url === 'https://example.com/a')
+          return politeResponse(url, 301, '', { location: 'https://www.example.com/a' });
+        if (url === 'https://www.example.com/a') return politeResponse(url, 302, '', { location: '/a/' });
+
+        return politeResponse(url, 200, 'page');
+      }
+    };
+    const fetcher = new PoliteFetcher(inner, { productToken: 'Test', minGapMs: 0, ...politeFakeClock() });
+
+    await expect(fetcher.get('https://example.com/a')).resolves.toMatchObject({
+      url: 'https://www.example.com/a/',
+      status: 200,
+      body: 'page',
+      redirects: ['https://example.com/a', 'https://www.example.com/a']
+    });
+  });
+
+  it("holds a redirect hop to its own host's pause, and asks that host's robots.txt first", async () => {
+    const requested: string[] = [];
+    const inner: Fetcher = {
+      get: async (url) => {
+        requested.push(url);
+        if (url.endsWith('/robots.txt')) return politeResponse(url, 404);
+        if (url === 'https://docs.example/start')
+          return politeResponse(url, 302, '', { location: 'https://cdn.example/start' });
+
+        return politeResponse(url, 429, '', { 'retry-after': '45' });
+      }
+    };
+    const fetcher = new PoliteFetcher(inner, { productToken: 'Test', minGapMs: 0, ...politeFakeClock() });
+
+    await fetcher.get('https://cdn.example/other');
+    await expect(fetcher.get('https://docs.example/start')).rejects.toMatchObject({ reason: 'rate-limited' });
+    expect(requested).toEqual([
+      'https://cdn.example/robots.txt',
+      'https://cdn.example/other',
+      'https://docs.example/robots.txt',
+      'https://docs.example/start'
+    ]);
+  });
+
+  it("returns a redirect unfollowed when the caller's followRedirect refuses its target", async () => {
+    const requested: string[] = [];
+    const inner: Fetcher = {
+      get: async (url) => {
+        requested.push(url);
+        if (url.endsWith('/robots.txt')) return politeResponse(url, 404);
+
+        return politeResponse(url, 302, '', { location: 'https://login.example/sso' });
+      }
+    };
+    const fetcher = new PoliteFetcher(inner, { productToken: 'Test', minGapMs: 0, ...politeFakeClock() });
+
+    const answer = await fetcher.get('https://docs.example/a', {
+      followRedirect: (url) => new URL(url).host === 'docs.example'
+    });
+
+    expect(answer).toMatchObject({ url: 'https://docs.example/a', status: 302, redirects: [] });
+    expect(requested).toEqual(['https://docs.example/robots.txt', 'https://docs.example/a']);
+  });
+
+  it('gives up after five redirects and refuses a redirect to anything but http or https', async () => {
+    let hops = 0;
+    const inner: Fetcher = {
+      get: async (url) => {
+        if (url.endsWith('/robots.txt')) return politeResponse(url, 404);
+        if (url.endsWith('/script')) return politeResponse(url, 302, '', { location: 'javascript:alert(1)' });
+        hops += 1;
+
+        return politeResponse(url, 302, '', { location: `/loop/${hops}` });
+      }
+    };
+    const fetcher = new PoliteFetcher(inner, { productToken: 'Test', minGapMs: 0, ...politeFakeClock() });
+
+    await expect(fetcher.get('https://example.com/loop/0')).rejects.toMatchObject({ reason: 'too-many-redirects' });
+    expect(hops).toBe(6);
+    await expect(fetcher.get('https://example.com/script')).rejects.toMatchObject({ reason: 'invalid-url' });
   });
 
   it('asks nothing, not even robots.txt, for a request whose signal already aborted', async () => {

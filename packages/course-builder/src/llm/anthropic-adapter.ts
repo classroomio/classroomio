@@ -72,6 +72,10 @@ function textOf(message: BetaMessage): string {
  * refusal fallback where the model supports it, streams every request (outputs can be long), and records the usage of
  * each attempt at the model that ran it.
  *
+ * A fallback reserves its budget when its `fallback` block starts; when the budget refuses it, the stream is stopped and
+ * the request fails with the budget's error, unless the answer was complete first. A stream that fails or is aborted
+ * records the usage the API reported up to then, so a request cut short is charged for what it was sent.
+ *
  * The sources go in as numbered blocks, the model ends each factual sentence with the ids of the blocks that state it,
  * and the markers are read back as citations.
  */
@@ -126,12 +130,29 @@ export class AnthropicAdapter implements ModelAdapter {
       },
       { signal: request.signal }
     );
-    const message = await stream.finalMessage().catch((error: unknown) => {
-      const unparsed = format ? stream.currentMessage : undefined;
-      if (!unparsed?.stop_reason || request.signal?.aborted) throw error;
+    let fallbackRefusal: unknown = null;
+    const fallbackReservations: Array<Promise<void>> = [];
+    stream.on('streamEvent', (event) => {
+      if (event.type !== 'content_block_start' || event.content_block.type !== 'fallback') return;
 
-      return unparsed;
+      const reservation = call.reserveFallback(event.content_block.to.model).catch((error: unknown) => {
+        fallbackRefusal = error;
+        stream.abort();
+      });
+      fallbackReservations.push(reservation);
     });
+    const message = await stream.finalMessage().catch(async (error: unknown) => {
+      const unparsed = format ? stream.currentMessage : undefined;
+      if (unparsed?.stop_reason && !request.signal?.aborted && !fallbackRefusal) return unparsed;
+
+      await Promise.all(fallbackReservations);
+      const partial = stream.currentMessage;
+      for (const attempt of partial ? attemptsOf(partial, model) : []) {
+        call.record(attempt.model, attempt.usage, Date.now() - startedAt);
+      }
+      throw fallbackRefusal ?? error;
+    });
+    await Promise.all(fallbackReservations);
 
     const durationMs = Date.now() - startedAt;
     const marked = markersOf?.(message);

@@ -171,6 +171,32 @@ describe('claim checks', () => {
     ]);
   });
 
+  it('checks the text of a catalogued block like text, leaving out its ids and URLs', () => {
+    const lesson: PackageLesson = {
+      key: 'add',
+      title: 'Add a meter',
+      sourceUrls: [PAGE],
+      blocks: [
+        {
+          type: 'block',
+          blockType: 'process',
+          input: {
+            steps: [
+              { id: 'step-1', heading: 'Open', body: 'Open the Settings page.', imageUrl: 'https://acme.com/a.png' },
+              { id: 'step-2', heading: 'Add', body: 'Click Add meter to start.' }
+            ]
+          },
+          citations: [citation('s1', 's3')]
+        }
+      ]
+    };
+
+    expect(lessonClaims(lesson).map((claim) => [claim.blockIndex, claim.text, claim.blockIds])).toEqual([
+      [0, 'Open the Settings page.', ['s1', 's3']],
+      [0, 'Click Add meter to start.', ['s1', 's3']]
+    ]);
+  });
+
   it('lists each cited block once and flags every claim not called supported, including a missing verdict', async () => {
     const caller = fakeCaller(() => ({
       verdicts: [{ claimIndex: 1, verdict: 'supported', sourceBlockIds: [], reason: 'stated' }]
@@ -205,7 +231,7 @@ describe('claim checks', () => {
     }));
 
     const check = await checkLessonClaims(caller, lesson, BLOCKS, { sources });
-    const fixed = withCorrectedCitations(lesson, check.results, sources, 'later');
+    const fixed = withCorrectedCitations(lesson, check.results, sources, BLOCKS, 'later');
 
     expect(promptOf(caller.calls[0])).toContain('[s3] Click Add meter.');
     expect(check.issues).toEqual([]);
@@ -215,6 +241,31 @@ describe('claim checks', () => {
       citations: [{ pageUrl: PAGE, blockIds: ['b2'], contentHash: 'hash-m', fetchedAt: 'later' }]
     });
     expect(fixed.blocks[0]).toBe(lesson.blocks[0]);
+  });
+
+  it('without sources, accepts and corrects "supported elsewhere" naming another block the lesson cites', async () => {
+    const lesson: PackageLesson = {
+      key: 'what',
+      title: 'What a meter reports',
+      sourceUrls: [PAGE],
+      blocks: [
+        { type: 'text', html: '<p>A meter reports every 15 minutes.</p>', citations: [citation('b1', 'b2')] },
+        { type: 'text', html: '<p>Readings are kept for two years.</p>', citations: [citation('b1')] }
+      ]
+    };
+    const caller = fakeCaller(() => ({
+      verdicts: [
+        { claimIndex: 1, verdict: 'supported', sourceBlockIds: [], reason: '' },
+        { claimIndex: 2, verdict: 'supported-elsewhere', sourceBlockIds: ['b2'], reason: 'b2 states it' }
+      ]
+    }));
+
+    const check = await checkLessonClaims(caller, lesson, BLOCKS);
+    const fixed = withCorrectedCitations(lesson, check.results, [], BLOCKS, 'later');
+
+    expect(check.issues).toEqual([]);
+    expect(check.results[1].sourceBlockIds).toEqual(['b2']);
+    expect(fixed.blocks[1]).toMatchObject({ citations: [{ pageUrl: PAGE, blockIds: ['b1', 'b2'] }] });
   });
 
   it('treats "supported elsewhere" naming no block of the sources as unsupported', async () => {

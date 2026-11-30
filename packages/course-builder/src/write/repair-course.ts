@@ -1,4 +1,11 @@
-import type { LessonBlock, PackageCourse, PackageLesson, QuizQuestion } from '../package/schema';
+import {
+  isTextBearing,
+  textHtml,
+  type LessonBlock,
+  type PackageCourse,
+  type PackageLesson,
+  type QuizQuestion
+} from '../package/schema';
 import { lessonSources, type SectionBrief } from '../plan/briefs';
 import {
   checkLesson,
@@ -76,9 +83,9 @@ function flaggedPassages(lesson: PackageLesson, results: ClaimResult[]): Flagged
 
   return [...problems].flatMap(([blockIndex, reasons]) => {
     const block = lesson.blocks[blockIndex];
-    if (!block || (block.type !== 'text' && block.type !== 'callout')) return [];
+    if (!block || !isTextBearing(block)) return [];
 
-    return [{ blockIndex, html: block.html, problems: reasons }];
+    return [{ blockIndex, html: textHtml(block), problems: reasons }];
   });
 }
 
@@ -131,7 +138,7 @@ export async function repairCourse(
   const corrected = (lesson: PackageLesson, results: ClaimResult[]) => {
     correctedCitations += countCorrections(results);
 
-    return withCorrectedCitations(lesson, results, sources.get(lesson.key) ?? [], fetchedAt);
+    return withCorrectedCitations(lesson, results, sources.get(lesson.key) ?? [], checks.blocks, fetchedAt);
   };
 
   const lastChecked = new Map<string, PackageLesson>();
@@ -267,7 +274,7 @@ function removeFailing(
       (lastClaims.get(key) ?? []).filter((result) => !isGrounded(result)).map((result) => result.claim.blockIndex)
     );
     const kept = lesson.blocks.filter((_, index) => !ungrounded.has(index));
-    if (kept.some((block) => block.type === 'text' || block.type === 'callout')) {
+    if (kept.some(isTextBearing)) {
       if (ungrounded.size) {
         items.replaceLesson({ ...lesson, blocks: kept });
         removed.push({ target, what: 'blocks', reason });

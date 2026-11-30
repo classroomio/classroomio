@@ -39,7 +39,7 @@ import { mergeSmallSections, type SectionMerge } from '../verify/section-merges'
 import type { CheckIssue, StructuredCaller } from '../verify/types';
 import { writeCourse, type WrittenCourse } from '../write/course-writer';
 import { repairCourse, type RepairedCourse } from '../write/repair-course';
-import { sourceResults, type CitedCaller } from '../write/section-writer';
+import { writerSourceChars, type CatalogueBlock, type CitedCaller } from '../write/section-writer';
 
 export type BuildCaller = CitedCaller & StructuredCaller;
 
@@ -355,21 +355,19 @@ export async function planStage(caller: StructuredCaller, input: PlanStageInput)
   return { courseList, plans };
 }
 
-const COURSE_COST_PER_SECTION_USD = 0.016;
-const COURSE_COST_PER_10K_SOURCE_CHARS_USD = 0.008;
-const COURSE_COST_MARGIN = 1.5;
+const COURSE_COST_PER_SECTION_USD = 0.015;
+const COURSE_COST_PER_10K_SOURCE_CHARS_USD = 0.0056;
+const COURSE_COST_MARGIN = 1.8;
 
 /**
- * What writing, checking and repairing one planned course should cost at most: $0.016 a section plus $0.008 for every
- * 10,000 characters of source its sections send the writer, fitted to 26 measured courses (each within 0.6–1.3× of it,
- * 28 Nov), times a 1.5 margin. The source size, not the lesson count, drives the cost: five lessons over long pages
- * cost more than twenty over short ones.
+ * What writing, checking and repairing one planned course should cost at most: $0.015 a section plus $0.0056 for every
+ * 10,000 characters of source the writer is sent, one request a lesson (`writerSourceChars`), fitted to 20 measured
+ * courses (each within 0.69–1.61× of it, 30 Nov), times a 1.8 margin. The source size, not the lesson count, drives
+ * the cost: five lessons over long pages cost more than twenty over short ones.
  */
 export function courseCostEstimateUsd(plan: CoursePlan, corpus: Corpus): number {
   const briefs = courseBriefs(plan, corpus, []);
-  const sourceChars = briefs
-    .flatMap((brief) => sourceResults(brief))
-    .reduce((total, result) => total + result.blocks.reduce((sum, block) => sum + block.text.length, 0), 0);
+  const sourceChars = briefs.reduce((total, brief) => total + writerSourceChars(brief), 0);
   const estimateUsd =
     briefs.length * COURSE_COST_PER_SECTION_USD + (sourceChars / 10_000) * COURSE_COST_PER_10K_SOURCE_CHARS_USD;
 
@@ -426,6 +424,8 @@ export interface WriteStageInput extends CourseStageInput {
   /** For each embedded video's oEmbed answer; without it, embedded videos are left out. */
   fetcher?: Fetcher;
   channelVideos?: ChannelVideo[];
+  /** The host's lesson block types the writer may use besides Markdown; none when absent. */
+  blockCatalogue?: CatalogueBlock[];
   onSectionDone?: () => void;
 }
 
@@ -445,6 +445,7 @@ export async function writeStage(caller: BuildCaller, input: WriteStageInput): P
     storedImageUrl: storedImages ? (url) => storedImages[url] ?? null : undefined,
     videoInfo: signalledFetcher ? (url, signal) => oembedInfo(signalledFetcher, url, signal) : undefined,
     channelVideos: input.channelVideos,
+    blockCatalogue: input.blockCatalogue,
     onSectionDone: input.onSectionDone,
     signal: input.signal
   });

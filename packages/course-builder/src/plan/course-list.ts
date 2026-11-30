@@ -314,6 +314,7 @@ export function enforceCourseLimits(draft: CourseListDraft, limits: CourseLimits
 export function checkCourseList(
   draft: CourseListDraft,
   pages: CorpusPage[],
+  cards: ReadonlyMap<string, PageCard>,
   refs: PageRefs,
   limits: CourseLimits | number
 ): CourseList {
@@ -335,12 +336,6 @@ export function checkCourseList(
   }
   if (productMaterial && draft.courses.length && draft.courses[0].kind !== 'product') {
     issues.push('The first course must be a product course.');
-  }
-  const leftForLater = draft.excludedPages.filter((entry) => /left for later/i.test(entry.reason)).length;
-  if (leftForLater && draft.courses.length < max) {
-    issues.push(
-      `${leftForLater} pages are left for later while ${draft.courses.length} of ${max} courses are planned; add a course for them.`
-    );
   }
   for (const course of draft.courses) {
     if (course.pageIds.length <= MAX_COURSE_PAGES) continue;
@@ -366,6 +361,13 @@ export function checkCourseList(
     const pageIds = [...new Set(course.pageIds.map(resolve).filter((pageId): pageId is string => !!pageId))];
     if (!pageIds.length) issues.push(`Course "${course.title}" lists no known pages.`);
 
+    const notArticles = pageIds.filter((pageId) => cards.get(pageId)?.type !== 'article');
+    if (course.kind === 'topic' && notArticles.length) {
+      issues.push(
+        `Topic course "${course.title}" draws on ${notArticles.map((pageId) => refs.refOf(pageId)).join(', ')}, which are not articles; a topic course uses only article pages, so move them to a product course or exclude them.`
+      );
+    }
+
     return {
       key,
       title: course.title,
@@ -376,6 +378,18 @@ export function checkCourseList(
       pageIds
     };
   });
+
+  const leftForLater = draft.excludedPages.filter((entry) => /left for later/i.test(entry.reason)).length;
+  const withRoom = courses.filter((course) => course.pageIds.length < MAX_COURSE_PAGES);
+  if (leftForLater && courses.length < max) {
+    issues.push(
+      `${leftForLater} pages are left for later while ${courses.length} of ${max} courses are planned; add a course for them.`
+    );
+  } else if (leftForLater && withRoom.length) {
+    issues.push(
+      `${leftForLater} pages are left for later while ${withRoom.map((course) => `"${course.title}" has ${course.pageIds.length}`).join(', ')} of ${MAX_COURSE_PAGES} pages; add them to a course with room before leaving any for later.`
+    );
+  }
 
   const used = new Set(courses.flatMap((course) => course.pageIds));
   const excluded = new Map<string, string>();
@@ -420,10 +434,10 @@ export async function planCourseList(caller: StructuredCaller, input: PlanInput)
     });
 
   const limits = courseLimits(input.pages, input.cards, input.courseCount, input.productCourseMax);
-  const first = checkCourseList(await ask([]), input.pages, refs, limits);
+  const first = checkCourseList(await ask([]), input.pages, input.cards, refs, limits);
   if (!first.issues.length) return first;
 
   const retried = await ask(first.issues);
 
-  return checkCourseList(enforceCourseLimits(retried, limits), input.pages, refs, limits);
+  return checkCourseList(enforceCourseLimits(retried, limits), input.pages, input.cards, refs, limits);
 }
