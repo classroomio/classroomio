@@ -4,7 +4,7 @@ import { db, type DbOrTxClient } from '@db/drizzle';
 
 import * as schema from '../../schema';
 import { complianceCycleIsCompleteSql, courseIsCompleteSql } from '../course/learner-progress';
-import { isExerciseCompletedSql } from '../course/progression';
+import { isActivityCompletedSql, isExerciseCompletedSql } from '../course/progression';
 import { pathCourseIsActiveSql, pathCoursePositionSql } from './learning-path-course';
 
 export interface TCourseCompletionStats {
@@ -12,6 +12,8 @@ export interface TCourseCompletionStats {
   completedLessons: number;
   totalExercises: number;
   completedExercises: number;
+  totalActivities: number;
+  completedActivities: number;
   isComplete: boolean;
 }
 
@@ -23,8 +25,9 @@ export interface TCourseCompletionStats {
  * (`courseIsCompleteSql` over the member's `completed_at` and their current
  * compliance cycle), so the cache, the journey and the enrolled feed agree.
  * Lessons and exercises with `completionPolicy: 'none'` are excluded from every
- * count, as in course completion evaluation. A course with no counted lessons
- * and no counted exercises counts as done: the
+ * count, as in course completion evaluation. Course activities (SCORM
+ * packages) always count. A course with no counted lessons, exercises or
+ * activities counts as done: the
  * certification rule requires content, so it could never record completion
  * and would otherwise brick every path holding one.
  */
@@ -68,6 +71,16 @@ export async function getCourseCompletionStatsForProfile(
         )
       );
 
+    const [activitiesTotalRow] = await dbClient
+      .select({ count: count(schema.courseActivity.id) })
+      .from(schema.courseActivity)
+      .where(eq(schema.courseActivity.courseId, courseId));
+
+    const [activitiesCompletedRow] = await dbClient
+      .select({ count: count(schema.courseActivity.id) })
+      .from(schema.courseActivity)
+      .where(and(eq(schema.courseActivity.courseId, courseId), isActivityCompletedSql('course_activity', profileId)));
+
     const [recordedRow] = await dbClient.execute<{ is_complete: boolean }>(sql`
       SELECT ${courseIsCompleteSql({
         courseType: sql`(SELECT type::text FROM ${schema.course} WHERE id = ${courseId})`,
@@ -85,6 +98,8 @@ export async function getCourseCompletionStatsForProfile(
     const completedLessons = Number(lessonsCompletedRow?.count ?? 0);
     const totalExercises = Number(exercisesTotalRow?.count ?? 0);
     const completedExercises = Number(exercisesCompletedRow?.count ?? 0);
+    const totalActivities = Number(activitiesTotalRow?.count ?? 0);
+    const completedActivities = Number(activitiesCompletedRow?.count ?? 0);
 
     const recordedComplete = recordedRow?.is_complete ?? false;
 
@@ -93,7 +108,9 @@ export async function getCourseCompletionStatsForProfile(
       completedLessons,
       totalExercises,
       completedExercises,
-      isComplete: recordedComplete || totalLessons + totalExercises === 0
+      totalActivities,
+      completedActivities,
+      isComplete: recordedComplete || totalLessons + totalExercises + totalActivities === 0
     };
   } catch (error) {
     console.error('getCourseCompletionStatsForProfile error:', error);

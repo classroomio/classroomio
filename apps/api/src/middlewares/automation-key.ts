@@ -1,12 +1,14 @@
 import { Context, Next } from 'hono';
 
 import { MCP_CLIENT_HEADER, resolveKeyClientName } from '@api/utils/change-attribution';
+import type { ApiErrorResponse } from '@api/utils/errors';
+
 import {
   authenticateOrganizationApiKeyService,
   touchOrganizationApiKeyLastUsedService
 } from '@api/services/organization/automation-key';
 
-export const automationKeyMiddleware = async (c: Context, next: Next) => {
+export const automationKeyMiddleware = async (c: Context, next: Next): Promise<void | ApiErrorResponse> => {
   try {
     const authHeader = c.req.header('Authorization');
 

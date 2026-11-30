@@ -2881,6 +2881,7 @@
         "content_progression_locked_description_exercise": "この演習は、コース内の前の必須項目を完了するとロックが解除されます。",
         "content_progression_locked_description_named_lesson": "「{title}」を完了すると、このレッスンのロックが解除されます。",
         "content_progression_locked_description_named_exercise": "「{title}」を完了すると、この演習のロックが解除されます。",
+        "content_progression_locked_description_named_activity": "このパッケージのロックを解除するには「{title}」を完了してください。",
         "completion_policy": {
           "label": "完了ルール",
           "manual_label": "手動",

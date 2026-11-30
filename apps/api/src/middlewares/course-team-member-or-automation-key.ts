@@ -1,7 +1,7 @@
 import { Context, Next } from 'hono';
 import type { TOrganizationApiKeyScope } from '@cio/utils/validation/organization';
 
-import { ErrorCodes } from '@api/utils/errors';
+import { type ApiErrorResponse, ErrorCodes } from '@api/utils/errors';
 import { invalidIdResponse } from '@api/utils/id-validation';
 import { isValidUuid } from '@cio/utils/validation';
 import { describeMissingScopes, organizationApiKeyHasScopes } from '@api/services/organization/automation-key';

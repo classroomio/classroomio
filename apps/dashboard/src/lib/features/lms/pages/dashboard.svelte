@@ -29,6 +29,7 @@
   import { SquareCheckBig } from '@lucide/svelte';
   import { PathIcon } from '@cio/ui/custom/moving-icons';
   import { getCourseProgressCounts } from '$features/course/utils/functions';
+  import { getCourseContentSummaryLabels } from '$features/course/utils/course-format';
 
   type EnrolledCourse = (typeof coursesApi.enrolledCourses)[number];
 
@@ -185,13 +186,17 @@
   function getCourseCompletedItems(course: EnrolledCourse) {
     const exercisesCompleted =
       'exercisesCompleted' in course && typeof course.exercisesCompleted === 'number' ? course.exercisesCompleted : 0;
+    const activitiesCompleted =
+      'activitiesCompleted' in course && typeof course.activitiesCompleted === 'number'
+        ? course.activitiesCompleted
+        : 0;
 
-    return (course.progressRate || 0) + exercisesCompleted;
+    return (course.progressRate || 0) + exercisesCompleted + activitiesCompleted;
   }
 
   function getCourseTotalItems(course: EnrolledCourse) {
     const progressCounts = getCourseProgressCounts(course);
-    return progressCounts.lessons + progressCounts.exercises;
+    return progressCounts.lessons + progressCounts.exercises + progressCounts.activities;
   }
 
   function getHighlightedCourses(courses: EnrolledCourse[]) {
@@ -520,9 +525,10 @@
             <div class="min-w-0 flex-1">
               <p class="truncate text-sm font-medium">{course.title}</p>
               <p class="ui:text-muted-foreground truncate text-xs">
-                {`${$t('learningPath.badge.course')} · ${$t('dashboard.explore_lessons_count', {
-                  count: course.lessonCount
-                })}`}
+                {`${$t('learningPath.badge.course')} · ${
+                  getCourseContentSummaryLabels(course, $t).contentSummary ??
+                  $t('dashboard.explore_lessons_count', { count: course.lessonCount })
+                }`}
               </p>
             </div>
             <span class="ui:text-primary inline-flex shrink-0 items-center gap-1 text-xs font-medium">

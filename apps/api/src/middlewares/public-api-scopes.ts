@@ -1,14 +1,15 @@
 import { Context, Next } from 'hono';
 import type { TOrganizationApiKeyScope } from '@cio/utils/validation/organization';
 
-import { ErrorCodes } from '@api/utils/errors';
+import { type ApiErrorResponse, ErrorCodes } from '@api/utils/errors';
 import { ORG_ANALYTICS_PAGE } from '@cio/utils/constants/analytics-pages';
 import { organizationApiKeyHasScopes } from '@api/services/organization/automation-key';
 
 const COHORT_PATH = /^(?:\/public-api\/v1)?\/cohorts(?:\/|$)/;
 const LEARNING_PATH_PATH = /^(?:\/public-api\/v1)?\/learning-paths(?:\/|$)/;
 const COURSE_STUDENT_PATH = /^(?:\/public-api\/v1)?\/courses\/[^/]+\/members\/[^/]+\/(?:lessons|exercises)(?:\/|$)/;
-const COURSE_MEMBER_PATH = /^(?:\/public-api\/v1)?\/courses\/[^/]+\/(?:members|invites|enrollments)(?:\/|$)/;
+const COURSE_MEMBER_PATH =
+  /^(?:\/public-api\/v1)?\/courses\/[^/]+\/(?:members|invites|enrollments|activities\/[^/]+\/results)(?:\/|$)/;
 const WEBHOOK_SUBSCRIPTION_PATH = /^(?:\/public-api\/v1)?\/webhooks(?:\/|$)/;
 const IDENTITY_PATH = /^(?:\/public-api\/v1)?\/me\/?$/;
 
@@ -17,10 +18,12 @@ export function isPublicApiIdentityPath(path: string): boolean {
 }
 const CERTIFICATE_VERIFY_PATH = /^(?:\/public-api\/v1)?\/certificates\/verify(?:\/|$)/;
 const COURSE_CERTIFICATE_PATH = /^(?:\/public-api\/v1)?\/courses\/[^/]+\/certificates?(?:\/|$)/;
-const COURSE_CONTENT_PATH = /^(?:\/public-api\/v1)?\/courses\/[^/]+\/(?:sections|lessons|content|settings)(?:\/|$)/;
+const COURSE_CONTENT_PATH =
+  /^(?:\/public-api\/v1)?\/courses\/[^/]+\/(?:sections|lessons|content|settings|activities)(?:\/|$)/;
+const SCORM_PACKAGE_PATH = /^(?:\/public-api\/v1)?\/scorm-packages(?:\/|$)/;
 const COURSE_CLONE_PATH = /^(?:\/public-api\/v1)?\/courses\/[^/]+\/clone\/?$/;
 const COURSE_STRUCTURE_PATH = /^(?:\/public-api\/v1)?\/courses\/[^/]+\/structure\/?$/;
-const COURSE_PUBLISH_PATH = /^(?:\/public-api\/v1)?\/courses\/[^/]+\/(?:publish|unpublish)\/?$/;
+const COURSE_PUBLISH_PATH = /^(?:\/public-api\/v1)?\/courses\/[^/]+\/(?:publish|unpublish|convert-to-standard)\/?$/;
 const COURSE_RELATED_PATH = /^(?:\/public-api\/v1)?\/courses\/[^/]+\/related\/?$/;
 const COURSE_EXERCISE_PATH = /^(?:\/public-api\/v1)?\/(?:courses\/[^/]+\/exercises|exercise-templates)(?:\/|$)/;
 const COURSE_SUBMISSION_PATH = /^(?:\/public-api\/v1)?\/courses\/[^/]+\/(?:submissions|marks)(?:\/|$)/;
@@ -96,6 +99,10 @@ export function getPublicApiRouteScope(method: string, path: string): TOrganizat
     return method === 'GET' || method === 'HEAD' ? 'course:read' : 'course:write';
   }
 
+  if (SCORM_PACKAGE_PATH.test(path)) {
+    return isRead ? 'course:read' : 'course:write';
+  }
+
   if (COURSE_CLONE_PATH.test(path)) {
     return isRead ? null : 'course:write';
   }
@@ -147,7 +154,7 @@ export function getPublicApiRouteScope(method: string, path: string): TOrganizat
 }
 
 // public_api:* opens every route; a route-level scope opens only the routes mapped above.
-export const publicApiScopesMiddleware = async (c: Context, next: Next) => {
+export const publicApiScopesMiddleware = async (c: Context, next: Next): Promise<void | ApiErrorResponse> => {
   const automationKey = c.get('automationKey');
 
   if (!automationKey) {

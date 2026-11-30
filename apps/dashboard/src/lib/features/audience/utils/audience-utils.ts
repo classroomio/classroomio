@@ -126,3 +126,23 @@ export function isAudienceCourseComplete(course: AudienceAnalyticsCourse): boole
 
   return 'completedAt' in course && course.completedAt != null;
 }
+
+/** Whether the learner has completed any lesson, exercise or activity in the course. */
+export function hasAudienceCourseStarted(course: AudienceAnalyticsCourse): boolean {
+  return (
+    (course.lessons_completed ?? 0) > 0 ||
+    (course.exercises_completed ?? 0) > 0 ||
+    (course.activities_completed ?? 0) > 0
+  );
+}
+
+/** Completed and total activity counts for an analytics course row. */
+export function getAudienceCourseActivityCounts(course: AudienceAnalyticsCourse): {
+  completed: number;
+  total: number;
+} {
+  return {
+    completed: course.activities_completed ?? 0,
+    total: course.activities_count ?? 0
+  };
+}

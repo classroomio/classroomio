@@ -66,6 +66,8 @@ type TPathJourneyRow = {
   lessons_completed: number | null;
   exercises_total: number | null;
   exercises_completed: number | null;
+  activities_total: number | null;
+  activities_completed: number | null;
   last_progress_at: string | null;
   is_complete: boolean | null;
   is_unlocked: boolean | null;
@@ -114,13 +116,16 @@ export async function getPathJourney(
           cp.lessons_completed::int AS lessons_completed,
           cp.exercises_total::int AS exercises_total,
           cp.exercises_completed::int AS exercises_completed,
+          cp.activities_total::int AS activities_total,
+          cp.activities_completed::int AS activities_completed,
           cp.last_progress_at,
           ${courseRecordedIsCompleteSql({
             courseType: sql`c.type::text`,
             memberCompletedAt: sql`gm.completed_at`,
             complianceCycleComplete: complianceCycleIsCompleteSql(sql`lc`),
             lessonsTotal: sql`cp.lessons_total`,
-            exercisesTotal: sql`cp.exercises_total`
+            exercisesTotal: sql`cp.exercises_total`,
+            activitiesTotal: sql`cp.activities_total`
           })} AS is_complete
         FROM tracked_courses tc
         JOIN ${schema.course} c ON c.id = tc.course_id
@@ -141,6 +146,7 @@ export async function getPathJourney(
       )
       SELECT oc.course_id, oc.position::int AS position, oc.title, oc.description, oc.slug, oc.logo, oc.cover_image, oc.type,
         oc.lessons_total, oc.lessons_completed, oc.exercises_total, oc.exercises_completed,
+        oc.activities_total, oc.activities_completed,
         oc.last_progress_at, oc.is_complete,
         (NOT ${sequentialUnlock} OR oc.previous_complete) AS is_unlocked,
         MAX(oc.last_progress_at) OVER () AS path_last_progress_at
@@ -159,9 +165,13 @@ export async function getPathJourney(
       const lessonsCompleted = row.lessons_completed ?? 0;
       const exercisesTotal = row.exercises_total ?? 0;
       const exercisesCompleted = row.exercises_completed ?? 0;
+      const activitiesTotal = row.activities_total ?? 0;
+      const activitiesCompleted = row.activities_completed ?? 0;
+      const totalItems = lessonsTotal + exercisesTotal + activitiesTotal;
+      const completedItems = lessonsCompleted + exercisesCompleted + activitiesCompleted;
       const isComplete = Boolean(row.is_complete);
-      const isUnlocked = Boolean(row.is_unlocked) || (isComplete && lessonsTotal + exercisesTotal > 0);
-      const progress = toCourseProgress(lessonsCompleted + exercisesCompleted, lessonsTotal + exercisesTotal);
+      const isUnlocked = Boolean(row.is_unlocked) || (isComplete && totalItems > 0);
+      const progress = toCourseProgress(completedItems, totalItems);
 
       return [
         {
@@ -264,7 +274,8 @@ export async function getLearnerPathSummaries(
           memberCompletedAt: sql`gm.completed_at`,
           complianceCycleComplete: complianceCycleIsCompleteSql(sql`lc`),
           lessonsTotal: sql`cp.lessons_total`,
-          exercisesTotal: sql`cp.exercises_total`
+          exercisesTotal: sql`cp.exercises_total`,
+          activitiesTotal: sql`cp.activities_total`
         })}) AS is_complete
       FROM member_paths mp
       LEFT JOIN (

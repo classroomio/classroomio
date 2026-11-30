@@ -44,6 +44,8 @@ const API_SECTIONS: Array<{ label: string; tags: TagPlacement[] }> = [
       { tag: 'Course Settings', label: 'Settings' },
       { tag: 'Course Sections', label: 'Sections' },
       { tag: 'Course Lessons', label: 'Lessons' },
+      { tag: 'Course Activities', label: 'Activities' },
+      { tag: 'SCORM Packages', label: 'SCORM Packages' },
       { tag: 'Lesson Blocks', label: 'Blocks' },
       { tag: 'Lesson Translations', label: 'Translations' },
       { tag: 'Lesson Comments', label: 'Comments' },
@@ -300,7 +302,8 @@ export default defineConfig({
               '/self-hosted/configuration/csp',
               '/self-hosted/configuration/integrations',
               '/self-hosted/configuration/ai',
-              '/self-hosted/enterprise'
+              '/self-hosted/enterprise',
+              '/self-hosted/scorm'
             ]
           },
           {
@@ -339,7 +342,7 @@ export default defineConfig({
           {
             label: 'Getting started',
             display: 'flat',
-            items: [API_ROUTE, '/api/authentication', '/api/rate-limits', '/api/errors', '/api/pagination', '/api/question-types', '/api/analytics']
+            items: [API_ROUTE, '/api/authentication', '/api/rate-limits', '/api/errors', '/api/pagination', '/api/question-types', '/api/analytics', '/api/scorm']
           },
           { label: 'Reference', display: 'flat', items: [API_REFERENCE_ROUTE] },
           ...apiSidebarSections

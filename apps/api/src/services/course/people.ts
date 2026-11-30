@@ -17,6 +17,7 @@ import type { TAddCourseMembers } from '@cio/utils/validation/course/people';
 import type { TGroupmember } from '@cio/db/types';
 import type { PaginatedCourseMember, PaginatedCourseMembersOptions } from '@cio/db/queries/course/people';
 import { getDashboardBaseUrl } from '@cio/core/config/dashboard-url';
+import { resetActivityLearnerState } from '@cio/core/services/activity/providers';
 import { invalidateOrgStats } from '@cio/core/utils/redis/org-stats-cache';
 import {
   buildMemberSource,
@@ -569,7 +570,7 @@ export async function deleteMember(
       // ON DELETE CASCADE. Revoke first so a missing cascade still cannot
       // leave a live grant behind.
       await revokeGrantsForGroupmember(existing.id, tx);
-      const removed = await deleteCourseMember(courseId, memberId, tx);
+      const removed = await deleteCourseMember(courseId, memberId, tx, { resetActivityLearnerState });
 
       return removed;
     });
@@ -616,11 +617,14 @@ export async function resetMemberCourseProgress(courseId: string, memberId: stri
       throw new AppError('Only student progress can be reset', ErrorCodes.VALIDATION_ERROR, 400);
     }
 
-    const { summary, resetLessonIds, resetExerciseIds } = await resetStudentCourseProgress({
-      courseId,
-      groupMemberId: memberId,
-      profileId: member.profileId
-    });
+    const { summary, resetLessonIds, resetExerciseIds } = await resetStudentCourseProgress(
+      {
+        courseId,
+        groupMemberId: memberId,
+        profileId: member.profileId
+      },
+      { resetActivityLearnerState }
+    );
 
     console.info('resetMemberCourseProgress', {
       actorProfileId,

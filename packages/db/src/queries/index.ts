@@ -14,6 +14,8 @@ export * from './exercise';
 export * from './tracking';
 export * from './marketing';
 export * from './student-progress';
+export * from './activity';
+export * from './scorm';
 export * from './mark';
 export * from './newsfeed';
 export * from './submission';

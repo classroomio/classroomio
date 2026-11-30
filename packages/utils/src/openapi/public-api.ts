@@ -134,6 +134,27 @@ function collapseNullableUnions(value: unknown): void {
 // entry in the reference's sidebar rendered as a near-duplicate route string.
 // Keyed by "METHOD /path" (the exact template, including `{param}` braces).
 export const OPERATION_SUMMARIES: Record<string, string> = {
+  'POST /public-api/v1/courses/{courseId}/activities': 'Add a SCORM activity',
+  'GET /public-api/v1/courses/{courseId}/activities/{activityId}': 'Get an activity',
+  'PUT /public-api/v1/courses/{courseId}/activities/{activityId}': 'Update an activity',
+  'DELETE /public-api/v1/courses/{courseId}/activities/{activityId}': 'Delete an activity',
+  'PUT /public-api/v1/courses/{courseId}/activities/{activityId}/settings': 'Update activity settings',
+  'PUT /public-api/v1/courses/{courseId}/activities/{activityId}/package': 'Attach a package to an activity',
+  'DELETE /public-api/v1/courses/{courseId}/activities/{activityId}/package': "Detach an activity's package",
+  'GET /public-api/v1/courses/{courseId}/activities/{activityId}/results': 'List activity results',
+  'GET /public-api/v1/courses/{courseId}/activities/{activityId}/results/export': 'Export activity results as CSV',
+  'GET /public-api/v1/courses/{courseId}/activities/{activityId}/results/{profileId}': "Get a student's attempts",
+  'POST /public-api/v1/courses/{courseId}/activities/{activityId}/results/{profileId}/reset':
+    "Reset a student's activity progress",
+  'POST /public-api/v1/courses/{courseId}/convert-to-standard': 'Convert a course to standard',
+  'GET /public-api/v1/scorm-packages': 'List SCORM packages',
+  'POST /public-api/v1/scorm-packages': 'Upload a SCORM package',
+  'POST /public-api/v1/scorm-packages/courses': 'Create courses from packages',
+  'POST /public-api/v1/scorm-packages/{assetId}/versions': 'Upload a new package version',
+  'POST /public-api/v1/scorm-packages/{assetId}/versions/{versionId}/process': 'Process a package version',
+  'POST /public-api/v1/scorm-packages/{assetId}/versions/{versionId}/current': 'Make a package version current',
+  'GET /public-api/v1/scorm-packages/{assetId}/download': 'Get a package download link',
+  'GET /public-api/v1/scorm-packages/{assetId}': 'Get a SCORM package',
   'GET /public-api/v1/me': 'Get the current connection',
   'POST /public-api/v1/webhooks/subscriptions': 'Create a webhook subscription',
   'DELETE /public-api/v1/webhooks/subscriptions/{subscriptionId}': 'Delete a webhook subscription',
@@ -382,6 +403,11 @@ const OPERATION_TAGS = [
       'List, create, read, update and delete lessons. The note, videos, slides and documents fields are deprecated: use Lesson Blocks.'
   },
   {
+    name: 'Course Activities',
+    description:
+      'Add SCORM activities to a course, attach packages, set completion rules, and read or reset learner results. The learner player is interactive and stays in the app.'
+  },
+  {
     name: 'Lesson Blocks',
     description:
       'Read and edit the content blocks of a lesson, of every block type: add, reorder, reuse, copy and remove them.'
@@ -402,6 +428,11 @@ const OPERATION_TAGS = [
     name: 'Course Templates',
     description:
       'Browse course templates, create courses from them, and save courses as templates. Converting a course into a template in place and pulling template updates are dashboard-only for now.'
+  },
+  {
+    name: 'SCORM Packages',
+    description:
+      'Upload SCORM ZIPs to the library, process and version them, restore an older version, and create single-activity courses from packages.'
   },
   {
     name: 'Public API Assets',

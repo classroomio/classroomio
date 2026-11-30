@@ -57,6 +57,13 @@ export const ZDeadLetterCleanupPayload = z.object({
 });
 export type TDeadLetterCleanupPayload = z.infer<typeof ZDeadLetterCleanupPayload>;
 
+/** Retention windows for diagnostic events and replaced package versions. */
+export const ZScormRetentionPayload = z.object({
+  unpinnedVersionDays: z.number().int().positive().default(30),
+  eventOlderThanDays: z.number().int().positive().default(90)
+});
+export type TScormRetentionPayload = z.infer<typeof ZScormRetentionPayload>;
+
 /**
  * Sweep `media_job` rows that are still `queued` / `running` but haven't been
  * touched in `staleAfterMinutes`. Marks them `failed` so the active-job guard

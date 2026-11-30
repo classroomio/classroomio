@@ -1,6 +1,7 @@
 export * from './audience';
 export * from './learning-path';
 export * from './media';
+export * from './activity-package';
 export * from './youtube-captions';
 export * from './emails';
 export * from './maintenance';

@@ -1,6 +1,6 @@
 import 'dotenv/config';
 
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { eq, inArray } from 'drizzle-orm';
 
 import {
@@ -28,6 +28,37 @@ import {
   updateLessonBlockLocale
 } from '@cio/core/services/block/block';
 import { ErrorCodes } from '@cio/utils/errors';
+
+vi.mock('@cio/core/config/storage', async (importOriginal) => {
+  const original = await importOriginal<typeof import('@cio/core/config/storage')>();
+  const { S3Client } = await import('@aws-sdk/client-s3');
+  const client = new S3Client({
+    region: 'us-east-1',
+    endpoint: 'http://localhost:9000',
+    credentials: { accessKeyId: 'test', secretAccessKey: 'test' },
+    forcePathStyle: true
+  });
+
+  return {
+    ...original,
+    getS3Client: () => client,
+    getPresignS3Client: () => client,
+    getStorageConfig: () => ({
+      endpoint: 'http://localhost:9000',
+      region: 'us-east-1',
+      accessKeyId: 'test',
+      secretAccessKey: 'test',
+      forcePathStyle: true,
+      bucketVideos: 'videos',
+      bucketDocuments: 'documents',
+      bucketMedia: 'media',
+      bucketScorm: 'scorm',
+      mediaPublicBaseUrl: null,
+      presignUploadExpiresSeconds: 3600,
+      presignDownloadExpiresSeconds: 3600
+    })
+  };
+});
 import { undoLessonChangeSet } from '@cio/core/services/block/lesson-structure';
 import { getLessonHistoryService, getLessonTextHistoryService } from '@cio/core/services/lesson/lesson';
 

@@ -20,6 +20,11 @@ vi.mock('@cio/db/queries/course/course', () => ({
   getCourseById: mocks.getCourseById
 }));
 
+vi.mock('@cio/db/queries/activity/activity', () => ({
+  getActivitiesByCourseId: vi.fn().mockResolvedValue([]),
+  getActivityCompletionsByProfile: vi.fn().mockResolvedValue([])
+}));
+
 vi.mock('@cio/db/queries/course/certification-exercise', () => ({
   exerciseBelongsToCourse: vi.fn(),
   getExerciseTitleAndMaxPoints: vi.fn(),

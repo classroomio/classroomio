@@ -6,7 +6,7 @@ import ShieldCheckIcon from '@lucide/svelte/icons/shield-check';
 import UserIcon from '@lucide/svelte/icons/user';
 
 import { DEFAULT_COURSE_BANNER_IMAGE } from '../course-card/constants';
-import type { CourseItem, OrgLandingPageFeaturedCourse, OrgLandingPageTheme } from './types';
+import type { CourseItem, OrgLandingPageFeaturedCourse, OrgLandingPageLabels, OrgLandingPageTheme } from './types';
 
 export const themesWithFeaturedCourse = ['editorial', 'vibrant'] as const satisfies readonly OrgLandingPageTheme[];
 
@@ -29,6 +29,19 @@ export function getCourseCoverImage(course: CourseItem): string {
 
 export function getPrimaryCourseTag(course: CourseItem) {
   return course.tags?.[0];
+}
+
+/** Summary shown instead of lesson and exercise counts on single-activity courses. */
+export function getSingleActivityCourseSummary(course: CourseItem, labels?: OrgLandingPageLabels): string | undefined {
+  if (course.format !== 'single_activity') return undefined;
+
+  if (course.moduleCount != null) {
+    const fallback = `${course.moduleCount} ${course.moduleCount === 1 ? 'module' : 'modules'}`;
+
+    return labels?.singleActivityModulesLabel?.(course.moduleCount) ?? fallback;
+  }
+
+  return labels?.singleActivityCourseLabel ?? 'Course';
 }
 
 /** Label + icon for course `type` (COURSE_TYPE enum) on org landing cards. */
