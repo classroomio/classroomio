@@ -1,13 +1,13 @@
 import * as z from 'zod/v4';
 
-import type { Citation, PackageLesson } from '../package/schema';
+import { isTextBearing, textHtml, type Citation, type PackageLesson } from '../package/schema';
 import { lessonTarget, type BlockLookup, type CheckIssue, type StructuredCaller } from './types';
 
 export interface Claim {
   /** 1-based, in reading order within the lesson. */
   index: number;
   lessonKey: string;
-  /** Position of the text or callout block the claim sits in, among the lesson's blocks. */
+  /** Position of the text, callout or catalogued block the claim sits in, among the lesson's blocks. */
   blockIndex: number;
   text: string;
   /** The blocks the claim's block cites; empty for an uncited block, which is checked against all the lesson cites. */
@@ -81,15 +81,18 @@ function citedIds(citations: Citation[]): string[] {
   return [...new Set(citations.flatMap((citation) => citation.blockIds))];
 }
 
-/** Every factual sentence of a lesson's text and callout blocks, with the blocks its block cites. */
+/**
+ * Every factual sentence of a lesson's text, callout and catalogued blocks (the text of its input), with the blocks its
+ * block cites.
+ */
 export function lessonClaims(lesson: PackageLesson): Claim[] {
   const claims: Claim[] = [];
 
   lesson.blocks.forEach((block, blockIndex) => {
-    if (block.type !== 'text' && block.type !== 'callout') return;
+    if (!isTextBearing(block)) return;
 
     const blockIds = citedIds(block.citations);
-    for (const text of claimSentences(block.html)) {
+    for (const text of claimSentences(textHtml(block))) {
       claims.push({ index: claims.length + 1, lessonKey: lesson.key, blockIndex, text, blockIds });
     }
   });
@@ -105,15 +108,33 @@ export interface ClaimSource {
   blocks: Array<{ id: string; text: string }>;
 }
 
-function strayBlocks(claims: Claim[], sources: ClaimSource[], blocks: BlockLookup): ClaimSource[] {
+/**
+ * The blocks a lesson's text-bearing blocks cite outside its sources, one source per page the citations name: the
+ * checker reads them after the sources, and a claim they state can have its citation corrected to them.
+ */
+function strayBlocks(lesson: PackageLesson, sources: ClaimSource[], blocks: BlockLookup): ClaimSource[] {
   const listed = new Set(sources.flatMap((source) => source.blocks.map((block) => block.id)));
-  const strays = [...new Set(claims.flatMap((claim) => claim.blockIds))]
-    .filter((id) => !listed.has(id))
-    .map((id) => blocks.get(id))
-    .filter((block) => !!block)
-    .map((block) => ({ id: block.id, text: block.text }));
+  const strays = new Map<string, ClaimSource>();
+  const citations = lesson.blocks.flatMap((block) => (isTextBearing(block) ? block.citations : []));
 
-  return strays.length ? [{ url: '', title: 'Other cited blocks', contentHash: '', blocks: strays }] : [];
+  for (const citation of citations) {
+    for (const id of citation.blockIds) {
+      const block = blocks.get(id);
+      if (!block || listed.has(id)) continue;
+
+      listed.add(id);
+      const page = strays.get(citation.pageUrl) ?? {
+        url: citation.pageUrl,
+        title: 'Other cited blocks',
+        contentHash: citation.contentHash,
+        blocks: []
+      };
+      page.blocks.push({ id, text: block.text });
+      strays.set(citation.pageUrl, page);
+    }
+  }
+
+  return [...strays.values()];
 }
 
 function documentation(pages: ClaimSource[]): string {
@@ -158,9 +179,10 @@ export function isGrounded(result: ClaimResult): boolean {
 }
 
 /**
- * Checks every claim of a lesson in one call against the lesson's sources, or only the blocks it cites when no sources
- * are given. A claim stated by another block than its citation comes back `supported-elsewhere` with those blocks, for
- * the citation to be corrected in code; a claim no block states, or one not returned, is an issue on the lesson.
+ * Checks every claim of a lesson in one call against the lesson's sources and the blocks it cites outside them, or only
+ * the blocks it cites when no sources are given. A claim stated by another of these blocks than its citation comes back
+ * `supported-elsewhere` with those blocks, for the citation to be corrected in code; a claim no block states, or one not
+ * returned, is an issue on the lesson.
  */
 export async function checkLessonClaims(
   caller: StructuredCaller,
@@ -172,8 +194,8 @@ export async function checkLessonClaims(
   if (!claims.length) return { results: [], issues: [] };
 
   const sources = options.sources ?? [];
-  const known = new Set(sources.flatMap((source) => source.blocks.map((block) => block.id)));
-  const strays = strayBlocks(claims, sources, blocks);
+  const strays = strayBlocks(lesson, sources, blocks);
+  const known = new Set([...sources, ...strays].flatMap((source) => source.blocks.map((block) => block.id)));
   const rest = strays.length ? `${documentation(strays)}\n\n` : '';
   const answer = await caller.structured({
     role: 'checker',
@@ -222,15 +244,21 @@ export async function checkLessonClaims(
 
 /**
  * The lesson with the citation of every block holding a `supported-elsewhere` claim extended by the blocks that state
- * it, so a citation mistake is corrected without rewriting text.
+ * it, so a citation mistake is corrected without rewriting text. The blocks are looked up in what the checker read: the
+ * lesson's sources and the blocks it cites outside them.
  */
 export function withCorrectedCitations(
   lesson: PackageLesson,
   results: ClaimResult[],
   sources: ClaimSource[],
+  blocks: BlockLookup,
   fetchedAt: string
 ): PackageLesson {
-  const sourceOf = new Map(sources.flatMap((source) => source.blocks.map((block) => [block.id, source] as const)));
+  const sourceOf = new Map(
+    [...sources, ...strayBlocks(lesson, sources, blocks)].flatMap((source) =>
+      source.blocks.map((block) => [block.id, source] as const)
+    )
+  );
   const additions = new Map<number, string[]>();
   for (const result of results) {
     if (result.verdict !== 'supported-elsewhere') continue;
@@ -242,9 +270,9 @@ export function withCorrectedCitations(
   }
   if (!additions.size) return lesson;
 
-  const blocks = lesson.blocks.map((block, index) => {
+  const corrected = lesson.blocks.map((block, index) => {
     const ids = additions.get(index);
-    if (!ids || (block.type !== 'text' && block.type !== 'callout')) return block;
+    if (!ids || !isTextBearing(block)) return block;
 
     const citations = block.citations.map((citation) => ({ ...citation, blockIds: [...citation.blockIds] }));
     for (const id of ids) {
@@ -262,5 +290,5 @@ export function withCorrectedCitations(
     return { ...block, citations };
   });
 
-  return { ...lesson, blocks };
+  return { ...lesson, blocks: corrected };
 }

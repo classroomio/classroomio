@@ -18,6 +18,11 @@ export interface TaughtItem {
   blockIds: string[];
   /** Procedures only: the steps the card counted, the fewest the lesson may show. */
   stepCount?: number;
+  /**
+   * Procedures only: set when `stepCount` counts the steps the page numbers itself; otherwise the card counted every
+   * block the procedure cites, introductions included.
+   */
+  stepsNumbered?: boolean;
 }
 
 /** What a lesson must deliver, in terms code or a small model can check. */
@@ -153,15 +158,27 @@ export function lessonSpecs(
   cards: ReadonlyMap<string, PageCard>,
   glossary: GlossaryEntry[]
 ): Map<string, LessonSpec> {
+  const blocksById = new Map(
+    [...pages.values()].flatMap((page) => page.blocks.map((block) => [block.id, block] as const))
+  );
   const itemsByLesson = new Map(
     lessons.map((lesson) => [
       lesson.key,
-      (lesson.teaches ?? []).map((id) => taughtItem(id, cards)).filter((item): item is TaughtItem => !!item)
+      (lesson.teaches ?? [])
+        .map((id) => taughtItem(id, cards))
+        .filter((item): item is TaughtItem => !!item)
+        .map((item) => {
+          if (item.kind !== 'procedure') return item;
+
+          const blocks = item.blockIds.map((blockId) => blocksById.get(blockId));
+          const hasStepBlocks = blocks.some((block) => block?.kind === 'step');
+          const countedFewerThanCited = blocks.every((block) => !!block) && item.stepCount! < blocks.length;
+
+          return { ...item, stepsNumbered: hasStepBlocks || countedFewerThanCited };
+        })
     ])
   );
-  const blockText = new Map(
-    [...pages.values()].flatMap((page) => page.blocks.map((block) => [block.id, block.text] as const))
-  );
+  const blockText = new Map([...blocksById].map(([blockId, block]) => [blockId, block.text]));
 
   return new Map(
     lessons.map((lesson) => {

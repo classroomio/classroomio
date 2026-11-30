@@ -11,6 +11,9 @@ const ZQuestionDraft = z.object({
   type: z.enum(['single', 'multiple', 'true-false', 'ordering', 'link', 'text']),
   prompt: z.string(),
   options: z.array(z.object({ label: z.string(), correct: z.boolean() })).describe('Empty for ordering, link and text'),
+  answer: z
+    .boolean()
+    .describe('True/false only: whether the statement in the prompt is true; false for every other type'),
   orderedSteps: z.array(z.string()).describe('Ordering only: the steps in their correct order; otherwise empty'),
   supportBlockIds: z.array(z.string()).describe('The bracketed ids of the blocks that state the answer'),
   factRef: z.string().describe('The taught item the question tests, like t3; empty when no taught items are listed'),
@@ -26,7 +29,8 @@ const ITEM_RULES = [
   '  sources describe another real mistake. Take wrong options from real mistakes the sources warn about where you can.',
   '- Multiple choice: at least two correct options and at least one wrong one; the prompt says that more than one answer',
   '  is correct.',
-  '- True/false: options "True" and "False", one correct. At most one per quiz.',
+  '- True/false: a statement, with answer true when it is true; options are the words for "True" then "False" in the',
+  '  language of the sources, the correct one marked. At most one per quiz.',
   '- Ordering: only for steps the sources number; give the steps in orderedSteps in their source order, copied exactly.',
   '- Never "all of the above" or "none of the above". No matching questions.',
   '- When taught items are listed, each question tests one of them, named in factRef, and no two questions test the same',
@@ -239,6 +243,7 @@ export function checkQuestions(
       type: draft.type,
       prompt: draft.prompt,
       options: draft.type === 'ordering' || draft.type === 'link' || draft.type === 'text' ? [] : draft.options,
+      answer: draft.type === 'true-false' ? draft.answer : undefined,
       orderedSteps: draft.type === 'ordering' ? draft.orderedSteps : undefined,
       supportBlockIds,
       bloom: draft.bloom
@@ -356,7 +361,8 @@ export const SECTION_QUIZ_SYSTEM = [
   '  another believable mistake.',
   '- Multiple choice when the sources list several things that hold at once: at least two correct options and at least',
   '  one wrong one; the prompt says that more than one answer is correct.',
-  '- True/false: options "True" and "False", one correct; at most one in the check and none in the final, and only for a',
+  '- True/false: a statement, with answer true when it is true; options are the words for "True" then "False" in the',
+  '  language of the sources, the correct one marked. At most one in the check and none in the final, and only for a',
   '  statement most new users would get wrong.',
   '- Ordering: only for steps the sources number, and only when their order cannot be guessed from their wording; give',
   '  the steps in orderedSteps in their source order, copied exactly.',

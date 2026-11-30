@@ -20,11 +20,52 @@ import {
 import { isPriced, maxCostOfRequest, UsageLedger } from './usage';
 
 const DEFAULT_MAX_TOKENS = 32_000;
+/** How often a request held back for budget asks again, since requests in other processes settle unseen. */
+const RESERVATION_RETRY_MS = 1_000;
+
+/**
+ * The budget reservations of one build. A store shared by every client of the build, in every process, keeps all of
+ * their requests within the budget together.
+ */
+export interface BudgetReservations {
+  /**
+   * Holds `amountUsd` for one request in one atomic step. `reserved` when what the build spent plus everything held
+   * and this request still fits the budget, or when nothing is held and anything is left, so a build overshoots by one
+   * request at most; `wait` when requests in flight hold the rest; `spent` once the budget is spent.
+   */
+  reserve(amountUsd: number): Promise<'reserved' | 'wait' | 'spent'>;
+  /** Frees one reservation and adds what its request cost to the build's spend, in one step. */
+  settle(reservedUsd: number, costUsd: number): Promise<void>;
+}
 
 export interface ClientBudget {
   limitUsd: number;
   /** Spent by earlier stages of the same build, with other clients. */
   spentUsd?: number;
+  /** Shared with every other client of the build; without it, the budget counts this client's requests alone. */
+  reservations?: BudgetReservations;
+}
+
+/** Reservations only one client's requests share, against what that client counts as spent. */
+function clientReservations(limitUsd: number, spentUsd: () => number): BudgetReservations {
+  let reservedUsd = 0;
+  let held = 0;
+
+  return {
+    async reserve(amountUsd) {
+      if (spentUsd() >= limitUsd) return 'spent';
+      if (held > 0 && spentUsd() + reservedUsd + amountUsd > limitUsd) return 'wait';
+
+      reservedUsd += amountUsd;
+      held += 1;
+
+      return 'reserved';
+    },
+    async settle(reserved) {
+      reservedUsd -= reserved;
+      held -= 1;
+    }
+  };
 }
 
 export interface RoutedClientOptions {
@@ -33,7 +74,10 @@ export interface RoutedClientOptions {
   roleModels?: Partial<Record<CourseBuilderRole, Partial<RoleModel>>>;
   ledger?: UsageLedger;
   maxRetries?: number;
-  /** No request is sent once the build has spent this much; requests already running finish. */
+  /**
+   * No request is sent once the build has spent this much; requests already running finish. A request is sent only once
+   * its most possible cost is reserved, and a refusal fallback reserves its own when it starts.
+   */
   budget?: ClientBudget;
   /** Sends the requests, replacing the Anthropic adapter; for tests. */
   adapter?: ModelAdapter;
@@ -49,13 +93,15 @@ export class RoutedClient implements LlmClient {
   private readonly roleModels: Record<CourseBuilderRole, RoleModel>;
   private readonly adapter: ModelAdapter | null;
   private readonly budget: ClientBudget | null;
-  private reservedUsd = 0;
-  private inFlight = 0;
+  private readonly reservations: BudgetReservations | null;
   private settleWaiters: Array<() => void> = [];
 
   constructor(options: RoutedClientOptions) {
     this.ledger = options.ledger ?? new UsageLedger();
     this.budget = options.budget ?? null;
+    this.reservations = this.budget
+      ? (this.budget.reservations ?? clientReservations(this.budget.limitUsd, () => this.spentUsd))
+      : null;
     this.adapter =
       options.adapter ?? (options.apiKey ? new AnthropicAdapter(options.apiKey, options.maxRetries) : null);
 
@@ -96,11 +142,14 @@ export class RoutedClient implements LlmClient {
     return roleModel;
   }
 
-  /** The most a request can cost: its model's price, or a server-side fallback model's when that is higher. */
-  private reservationOf(roleModel: RoleModel, promptChars: number, maxTokens: number): number {
-    const models = [roleModel.model, ...(SERVER_FALLBACK_MODELS[roleModel.model] ?? [])];
+  /**
+   * The most a request can cost on `model`. A model the price list lacks is priced as the dearest model that may serve
+   * the role's requests.
+   */
+  private maxCostOn(model: string, roleModel: RoleModel, promptChars: number, maxTokens: number): number {
+    const models = isPriced(model) ? [model] : [roleModel.model, ...(SERVER_FALLBACK_MODELS[roleModel.model] ?? [])];
 
-    return Math.max(...models.map((model) => maxCostOfRequest(model, promptChars, maxTokens)));
+    return Math.max(...models.map((candidate) => maxCostOfRequest(candidate, promptChars, maxTokens)));
   }
 
   private async run<Result>(
@@ -111,55 +160,66 @@ export class RoutedClient implements LlmClient {
     const adapter = this.adapter!;
     const maxTokens = request.maxTokens ?? roleModel.maxTokens ?? DEFAULT_MAX_TOKENS;
     const promptChars = request.system.length + JSON.stringify(request.content).length;
-    const reservationUsd = this.budget ? this.reservationOf(roleModel, promptChars, maxTokens) : 0;
-    await this.admit(request, reservationUsd);
+    const held: number[] = [];
+    let costUsd = 0;
+    if (this.reservations) {
+      held.push(await this.admit(request, maxCostOfRequest(roleModel.model, promptChars, maxTokens)));
+    }
 
     const record: AdapterCall['record'] = (model, usage, durationMs, marked) => {
-      this.ledger.add(request.role, isPriced(model) ? model : roleModel.model, usage, durationMs, marked);
+      const entry = this.ledger.add(request.role, isPriced(model) ? model : roleModel.model, usage, durationMs, marked);
+      costUsd += entry.costUsd;
+    };
+    const reserveFallback: AdapterCall['reserveFallback'] = async (model) => {
+      if (!this.reservations) return;
+
+      const amountUsd = this.maxCostOn(model, roleModel, promptChars, maxTokens);
+      if ((await this.reservations.reserve(amountUsd)) !== 'reserved') {
+        throw new BudgetExceededError(request.role, this.budget!.limitUsd);
+      }
+      held.push(amountUsd);
     };
 
     try {
-      return await send(adapter, { request, roleModel, maxTokens, record });
+      return await send(adapter, { request, roleModel, maxTokens, record, reserveFallback });
     } finally {
-      if (this.budget) this.release(reservationUsd);
+      if (this.reservations) await this.settle(held, costUsd);
     }
   }
 
   /**
-   * Waits until the budget can cover a request's most possible cost on top of what the requests in flight may still
-   * cost, so concurrent requests cannot all pass a check that each passes alone. With nothing in flight a request goes
-   * ahead while anything is left, so a build overshoots by one request at most. Throws once the budget is spent.
+   * Reserves a request's most possible cost, waiting while requests in flight hold the budget it needs, so concurrent
+   * requests cannot all pass a check that each passes alone. Returns the amount held; throws once the budget is spent.
    */
-  private async admit(request: LlmRequest, reservationUsd: number): Promise<void> {
-    const budget = this.budget;
-    if (!budget) return;
-
+  private async admit(request: LlmRequest, amountUsd: number): Promise<number> {
     for (;;) {
       request.signal?.throwIfAborted();
-      if (this.spentUsd >= budget.limitUsd) throw new BudgetExceededError(request.role, budget.limitUsd);
-
-      const fits = this.spentUsd + this.reservedUsd + reservationUsd <= budget.limitUsd;
-      if (fits || this.inFlight === 0) {
-        this.reservedUsd += reservationUsd;
-        this.inFlight += 1;
-
-        return;
-      }
+      const verdict = await this.reservations!.reserve(amountUsd);
+      if (verdict === 'reserved') return amountUsd;
+      if (verdict === 'spent') throw new BudgetExceededError(request.role, this.budget!.limitUsd);
 
       await new Promise<void>((resolve) => {
         const wake = () => {
+          clearTimeout(retry);
           request.signal?.removeEventListener('abort', wake);
+          this.settleWaiters = this.settleWaiters.filter((waiter) => waiter !== wake);
           resolve();
         };
+        const retry = setTimeout(wake, RESERVATION_RETRY_MS);
         this.settleWaiters.push(wake);
         request.signal?.addEventListener('abort', wake, { once: true });
       });
     }
   }
 
-  private release(reservationUsd: number): void {
-    this.reservedUsd -= reservationUsd;
-    this.inFlight -= 1;
-    for (const wake of this.settleWaiters.splice(0)) wake();
+  /** Frees a request's reservations, adding what it cost with the first, and wakes the requests waiting for budget. */
+  private async settle(held: number[], costUsd: number): Promise<void> {
+    try {
+      for (const [index, reservedUsd] of held.entries()) {
+        await this.reservations!.settle(reservedUsd, index === 0 ? costUsd : 0);
+      }
+    } finally {
+      for (const wake of [...this.settleWaiters]) wake();
+    }
   }
 }

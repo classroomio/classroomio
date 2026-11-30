@@ -146,7 +146,7 @@ function decoderFor(encoding: string): Transform | null {
 function requestOnce(
   url: URL,
   userAgent: string,
-  options: Required<Omit<FetchOptions, 'signal'>>,
+  options: Required<Omit<FetchOptions, 'signal' | 'followRedirect'>>,
   signal?: AbortSignal
 ) {
   return new Promise<Hop>((settle, fail) => {
@@ -240,7 +240,8 @@ function requestOnce(
 
 /**
  * A fetcher for public web pages only. Every connection, including each redirect hop, is checked against private
- * address ranges when it connects. Follows at most 5 redirects and decompresses gzip, deflate and brotli bodies.
+ * address ranges when it connects. Follows at most 5 redirects, each only when `followRedirect` allows it, and
+ * decompresses gzip, deflate and brotli bodies.
  */
 export function createNodeFetcher(userAgent: string): Fetcher {
   return {
@@ -259,8 +260,11 @@ export function createNodeFetcher(userAgent: string): Fetcher {
         const location = response.headers.location;
 
         if (response.status >= 300 && response.status < 400 && location) {
+          const next = assertPublicHttpUrl(location, current);
+          if (options.followRedirect?.(next.href) === false) return { url: current.href, redirects, ...response };
+
           redirects.push(current.href);
-          current = assertPublicHttpUrl(location, current);
+          current = next;
           continue;
         }
 

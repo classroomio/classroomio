@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import * as z from 'zod/v4';
-import { RoutedClient } from './router';
+import { RoutedClient, type BudgetReservations } from './router';
 import {
   BudgetExceededError,
   ModelConfigError,
@@ -64,6 +64,55 @@ const request = (role: LlmRequest['role']): LlmRequest => ({
 });
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 const SONNET_WRITER = { writer: { model: 'claude-sonnet-5-5' } };
+const OPUS_CHECKER = { checker: { model: 'claude-opus-5-5', effort: 'medium' as const } };
+
+/** An adapter whose every request is declined and handed to a fallback model, held until the test finishes it. */
+function fallbackAdapter() {
+  const pending: Array<() => void> = [];
+  const fallbacks: string[] = [];
+  const adapter: ModelAdapter = {
+    structured: (call) => adapter.cited(call) as never,
+    cited: async (call) => {
+      call.record(call.roleModel.model, { ...NO_TOKENS, outputTokens: 10 }, 1);
+      await call.reserveFallback('claude-opus-4-8');
+      fallbacks.push('claude-opus-4-8');
+
+      return new Promise((resolve) => {
+        pending.push(() => {
+          call.record('claude-opus-4-8', { ...NO_TOKENS, outputTokens: 100 }, 1);
+          resolve([]);
+        });
+      });
+    }
+  };
+
+  return { adapter, pending, fallbacks };
+}
+
+/** One build's reservations shared by several clients, as the job row keeps them across workers. */
+function sharedReservations(limitUsd: number): BudgetReservations & { spentUsd: number; reservedUsd: number } {
+  let held = 0;
+  const store = {
+    spentUsd: 0,
+    reservedUsd: 0,
+    async reserve(amountUsd: number) {
+      if (store.spentUsd >= limitUsd) return 'spent' as const;
+      if (held > 0 && store.spentUsd + store.reservedUsd + amountUsd > limitUsd) return 'wait' as const;
+
+      store.reservedUsd += amountUsd;
+      held += 1;
+
+      return 'reserved' as const;
+    },
+    async settle(reservedUsd: number, costUsd: number) {
+      store.reservedUsd -= reservedUsd;
+      held -= 1;
+      store.spentUsd += costUsd;
+    }
+  };
+
+  return store;
+}
 
 describe('RoutedClient budget', () => {
   it('holds back a request the budget cannot cover on top of those in flight, and sends it once they settle', async () => {
@@ -115,22 +164,85 @@ describe('RoutedClient budget', () => {
     await expect(waiting).rejects.toThrow('stopped');
   });
 
-  it('reserves the price of the dearest model a server-side fallback may answer with', async () => {
+  it("reserves only the requested model's price up front, not a fallback model's", async () => {
     const opus55 = maxCostOfRequest('claude-opus-5-5', 100, 10_000);
-    const opus48 = maxCostOfRequest('claude-opus-4-8', 100, 10_000);
     const { adapter, pending } = heldAdapter();
-    const client = new RoutedClient({
-      adapter,
-      roleModels: { checker: { model: 'claude-opus-5-5', effort: 'medium' } },
-      budget: { limitUsd: opus55 + (opus48 + opus55) / 2 }
-    });
+    const client = new RoutedClient({ adapter, roleModels: OPUS_CHECKER, budget: { limitUsd: opus55 * 2 } });
 
     void client.cited(request('checker'));
     void client.cited(request('checker'));
     await tick();
 
-    expect(opus48).toBeGreaterThan(opus55);
+    expect(maxCostOfRequest('claude-opus-4-8', 100, 10_000)).toBeGreaterThan(opus55);
+    expect(pending).toHaveLength(2);
+  });
+
+  it("reserves a refusal fallback's price when it starts, holding back the requests the rest cannot cover", async () => {
+    const opus55 = maxCostOfRequest('claude-opus-5-5', 100, 10_000);
+    const opus48 = maxCostOfRequest('claude-opus-4-8', 100, 10_000);
+    const { adapter, pending, fallbacks } = fallbackAdapter();
+    const client = new RoutedClient({
+      adapter,
+      roleModels: OPUS_CHECKER,
+      budget: { limitUsd: opus55 + opus48 + 0.01 }
+    });
+
+    const first = client.cited(request('checker'));
+    await tick();
+    const second = client.cited(request('checker'));
+    await tick();
+    expect(fallbacks).toEqual(['claude-opus-4-8']);
     expect(pending).toHaveLength(1);
+
+    pending[0]();
+    await first;
+    await tick();
+    expect(pending).toHaveLength(2);
+
+    pending[1]();
+    await second;
+  });
+
+  it('fails a request whose fallback the budget cannot cover, and frees what it held', async () => {
+    const opus55 = maxCostOfRequest('claude-opus-5-5', 100, 10_000);
+    const { adapter, pending } = fallbackAdapter();
+    const client = new RoutedClient({ adapter, roleModels: OPUS_CHECKER, budget: { limitUsd: opus55 * 1.5 } });
+
+    await expect(client.cited(request('checker'))).rejects.toBeInstanceOf(BudgetExceededError);
+    await expect(client.cited(request('checker'))).rejects.toBeInstanceOf(BudgetExceededError);
+    expect(pending).toHaveLength(0);
+  });
+
+  it("keeps clients that share reservations within one budget, and adds each request's cost as it settles", async () => {
+    vi.useFakeTimers();
+    try {
+      const worst = maxCostOfRequest('claude-sonnet-5-5', 100, 10_000);
+      const reservations = sharedReservations(worst * 1.5);
+      const first = heldAdapter();
+      const second = heldAdapter();
+      const budget = { limitUsd: worst * 1.5, reservations };
+      const clientA = new RoutedClient({ adapter: first.adapter, roleModels: SONNET_WRITER, budget });
+      const clientB = new RoutedClient({ adapter: second.adapter, roleModels: SONNET_WRITER, budget });
+
+      const callA = clientA.cited(request('writer'));
+      await vi.advanceTimersByTimeAsync(0);
+      const callB = clientB.cited(request('writer'));
+      await vi.advanceTimersByTimeAsync(0);
+      expect(first.pending).toHaveLength(1);
+      expect(second.pending).toHaveLength(0);
+
+      first.pending[0].finish(100);
+      await callA;
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(second.pending).toHaveLength(1);
+      expect(reservations.spentUsd).toBeCloseTo(100 * 10e-6, 10);
+
+      second.pending[0].finish(100);
+      await callB;
+      expect(reservations.reservedUsd).toBeCloseTo(0, 10);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

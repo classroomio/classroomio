@@ -53,6 +53,7 @@ const SWEEP_EVERY_MS = 60_000;
  * timed out has already been waited on for minutes, so it gets no extra rounds.
  */
 const ROBOTS_PATIENCE_MS = [10_000, 20_000, 30_000];
+const MAX_REDIRECTS = 5;
 
 const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
@@ -117,6 +118,9 @@ function isPermanentFailure(error: unknown): error is FetchError {
  * disallows, retries 429 and 503 answers after their Retry-After, and retries network failures and timeouts with
  * backoff, so a passing glitch never loses a page. A robots.txt that cannot be reached at all means nothing may be read
  * (RFC 9309). What it learns about a host is forgotten after `HOST_MEMORY_MS`. A request's `signal` ends its wait.
+ * Page redirects are followed here, one hop at a time, so every hop is held to the same rules before it is sent: its
+ * own origin's robots.txt, the caller's `followRedirect`, its own host's queue, gap and pause, and the inner fetcher's
+ * address guard. robots.txt reads follow their own redirects in the inner fetcher.
  */
 export class PoliteFetcher implements Fetcher {
   private readonly hostQueues = new Map<string, Promise<unknown>>();
@@ -158,32 +162,34 @@ export class PoliteFetcher implements Fetcher {
   }
 
   async get(url: string, options?: FetchOptions): Promise<FetchResponse> {
-    const parsed = this.parse(url);
+    let current = this.parse(url);
     options?.signal?.throwIfAborted();
     this.sweep();
-    this.assertHostOpen(parsed.host, parsed.href);
+    const redirects: string[] = [];
+    const hopOptions = { ...options, followRedirect: () => false };
 
-    const rules = await untilAborted(this.robots(parsed.origin), options?.signal);
-    if (!rules.isAllowed(parsed.href)) throw new FetchError('robots-disallowed', parsed.href);
+    for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
+      const page = current;
+      this.assertHostOpen(page.host, page.href);
+      const rules = await untilAborted(this.robots(page.origin), options?.signal);
+      if (!rules.isAllowed(page.href)) throw new FetchError('robots-disallowed', page.href);
 
-    const response = await this.schedule(
-      parsed.host,
-      () => this.getWithRetries(parsed.href, options, parsed.host, rules.crawlDelayMs, false),
-      options?.signal
-    );
-    await this.assertRedirectsAllowed(response, options?.signal);
+      const response = await this.schedule(
+        page.host,
+        () => this.getWithRetries(page.href, hopOptions, page.host, rules.crawlDelayMs, false),
+        options?.signal
+      );
+      const location = response.headers.location;
+      if (response.status < 300 || response.status >= 400 || !location) return { ...response, redirects };
 
-    return response;
-  }
+      const next = this.parse(location, page);
+      if (options?.followRedirect?.(next.href) === false) return { ...response, redirects };
 
-  /** Throws `robots-disallowed` when a page reached by redirect is one its own origin's robots.txt disallows. */
-  private async assertRedirectsAllowed(response: FetchResponse, signal?: AbortSignal): Promise<void> {
-    if (response.redirects.length === 0) return;
-
-    for (const hop of [...response.redirects.slice(1), response.url]) {
-      const hopRules = await untilAborted(this.robots(new URL(hop).origin), signal);
-      if (!hopRules.isAllowed(hop)) throw new FetchError('robots-disallowed', hop);
+      redirects.push(page.href);
+      current = next;
     }
+
+    throw new FetchError('too-many-redirects', url, current.href);
   }
 
   /**
@@ -219,12 +225,17 @@ export class PoliteFetcher implements Fetcher {
     for (const host of this.throttling.keys()) this.currentPause(host);
   }
 
-  private parse(url: string): URL {
+  /** An http or https URL, resolved against `base` when it is relative. */
+  private parse(url: string, base?: URL): URL {
+    let parsed: URL;
     try {
-      return new URL(url);
+      parsed = new URL(url, base);
     } catch {
       throw new FetchError('invalid-url', url);
     }
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') throw new FetchError('invalid-url', url);
+
+    return parsed;
   }
 
   private async readRobots(origin: string): Promise<RobotsRules> {

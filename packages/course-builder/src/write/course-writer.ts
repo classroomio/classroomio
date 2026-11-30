@@ -27,7 +27,13 @@ import {
 } from './quizzes';
 import type { LessonConformance } from '../verify/conformance';
 import { conformSection, type ConformedSection } from './conform-section';
-import { writeSection, type CitedCaller, type CourseContext, type WrittenSection } from './section-writer';
+import {
+  writeSection,
+  type CatalogueBlock,
+  type CitedCaller,
+  type CourseContext,
+  type WrittenSection
+} from './section-writer';
 
 export interface WriteCourseInput extends Omit<MediaOptions, 'fetchedAt'> {
   plan: CoursePlan;
@@ -36,6 +42,8 @@ export interface WriteCourseInput extends Omit<MediaOptions, 'fetchedAt'> {
   fetchedAt: string;
   /** The organisation's own channel videos (`channelVideos`); a lesson without an embedded video gets its best match. */
   channelVideos?: ChannelVideo[];
+  /** The host's block types the writer may use besides Markdown; none when absent. */
+  blockCatalogue?: CatalogueBlock[];
   /** Sections written at once. */
   concurrency?: number;
   /** Pause between starting sections, so a burst does not hit rate limits. */
@@ -181,7 +189,8 @@ export async function writeCourse(
     audience: input.plan.course.audience,
     outcomes: input.plan.outcomes,
     glossary: input.glossary,
-    fetchedAt: input.fetchedAt
+    fetchedAt: input.fetchedAt,
+    blockCatalogue: input.blockCatalogue
   };
   const concurrency = input.concurrency ?? DEFAULT_CONCURRENCY;
   const staggerMs = input.staggerMs ?? DEFAULT_STAGGER_MS;

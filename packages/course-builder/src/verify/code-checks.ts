@@ -1,4 +1,11 @@
-import type { Citation, LessonBlock, PackageCourse, PackageLesson } from '../package/schema';
+import {
+  isTextBearing,
+  textHtml,
+  type Citation,
+  type LessonBlock,
+  type PackageCourse,
+  type PackageLesson
+} from '../package/schema';
 import { lessonTarget, type BlockLookup, type CheckIssue } from './types';
 
 export interface CodeCheckContext {
@@ -27,7 +34,7 @@ export function normalizeUrl(url: string): string {
 
 function lessonCitations(lesson: PackageLesson): Citation[] {
   return lesson.blocks.flatMap((block) => {
-    if (block.type === 'text' || block.type === 'callout') return block.citations;
+    if (isTextBearing(block)) return block.citations;
     if (block.type === 'image') return [block.citation];
 
     return block.citation ? [block.citation] : [];
@@ -35,7 +42,7 @@ function lessonCitations(lesson: PackageLesson): Citation[] {
 }
 
 function lessonHtml(lesson: PackageLesson): string {
-  return lesson.blocks.map((block) => (block.type === 'text' || block.type === 'callout' ? block.html : '')).join('\n');
+  return lesson.blocks.map((block) => (isTextBearing(block) ? textHtml(block) : '')).join('\n');
 }
 
 function linksIn(lesson: PackageLesson): string[] {
@@ -142,8 +149,8 @@ export function withoutUnverifiedVideos(lesson: PackageLesson, allowedUrls: Read
 }
 
 /**
- * The lesson with citations of blocks that are not in the corpus, or sit on excluded pages, taken out. An image left
- * with no valid citation is taken out; a video keeps its place without one.
+ * The lesson with citations of blocks that are not in the corpus, or sit on excluded pages, taken out. An image or a
+ * catalogued block left with no valid citation is taken out; a video keeps its place without one.
  */
 export function withoutBadCitations(lesson: PackageLesson, blocks: BlockLookup): PackageLesson {
   const kept = (citations: Citation[]) =>
@@ -160,6 +167,11 @@ export function withoutBadCitations(lesson: PackageLesson, blocks: BlockLookup):
 
   const cleaned = lesson.blocks.flatMap((block): LessonBlock[] => {
     if (block.type === 'text' || block.type === 'callout') return [{ ...block, citations: kept(block.citations) }];
+    if (block.type === 'block') {
+      const citations = kept(block.citations);
+
+      return citations.length ? [{ ...block, citations }] : [];
+    }
     if (block.type === 'image') {
       const [citation] = kept([block.citation]);
 
