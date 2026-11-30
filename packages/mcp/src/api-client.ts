@@ -74,6 +74,7 @@ import type {
   TPublicApiUpdateCourseSection,
   TPublicApiCreateAsset,
   TPublicApiCreateImageUpload,
+  TPublicApiCreateDocumentUpload,
   TPublicApiCreateAudience,
   TPublicApiEmailTemplateParam,
   TPublicApiEmailTemplateQuery,
@@ -673,6 +674,12 @@ export class ClassroomIoApiClient {
     return this.request(`/public-api/v1/courses/${courseId}/lessons/${lessonId}/blocks/${blockId}`, {
       method: 'PATCH',
       body: payload
+    });
+  }
+
+  async getLessonHtmlPage(courseId: string, lessonId: string, blockId: string) {
+    return this.request(`/public-api/v1/courses/${courseId}/lessons/${lessonId}/blocks/${blockId}/html`, {
+      method: 'GET'
     });
   }
 
@@ -1373,6 +1380,13 @@ export class ClassroomIoApiClient {
 
   async createAssetUpload(payload: TPublicApiCreateAsset) {
     return this.request<{ assetId: string; uploadUrl: string; expiresAt: string }>('/public-api/v1/assets', {
+      method: 'POST',
+      body: payload
+    });
+  }
+
+  async createDocumentUpload(payload: TPublicApiCreateDocumentUpload) {
+    return this.request<{ assetId: string; uploadUrl: string; expiresAt: string }>('/public-api/v1/assets/documents', {
       method: 'POST',
       body: payload
     });
