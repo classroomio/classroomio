@@ -12,7 +12,7 @@ export const POSTHOG_TIMEOUT_MS = 10_000;
 const POSTHOG_BATCH_URL = 'https://eu.i.posthog.com/batch/';
 const POSTHOG_BATCH_SIZE = 500;
 
-export type TEventSource = TCreatedVia | 'onboarding' | 'add_org' | 'workspace';
+export type TEventSource = TCreatedVia | 'add_org' | 'workspace';
 
 export type TServerEvent = {
   event: string;

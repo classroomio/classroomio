@@ -1,0 +1,1132 @@
+import { describe, expect, it } from 'vitest';
+import type * as z from 'zod/v4';
+
+import type { CorpusBlock } from '../corpus/types';
+import type { FetchResponse } from '../fetch/types';
+import type { CitedTextPart, LlmRequest, SourceSpan } from '../llm/types';
+import { oembedInfo, withLessonMedia } from '../media/lesson-media';
+import { ENGLISH_PACKAGE_LABELS, type LessonBlock } from '../package/schema';
+import { lessonSources, type SectionBrief } from '../plan/briefs';
+import type { TaughtItem } from '../plan/lesson-spec';
+import type { CoursePlan } from '../plan/sections';
+import { RoutedClient } from '../llm/router';
+import { conformSection } from './conform-section';
+import { packageLabels, writeCourse } from './course-writer';
+import {
+  briefBlocks,
+  checkQuestions,
+  courseQuizOf,
+  finalQuestionShares,
+  quizMaterial,
+  rewriteQuestion,
+  SECTION_QUIZ_SYSTEM,
+  sectionQuiz,
+  withoutRetested,
+  type QuestionDraft
+} from './quizzes';
+import { MARKER_WRITER_SYSTEM, sourceResults, toWrittenSection, writeSection } from './section-writer';
+
+const URL_A = 'https://acme.com/docs/meters';
+
+function block(id: string, kind: CorpusBlock['kind'], text: string, extra: Partial<CorpusBlock> = {}): CorpusBlock {
+  return { id, kind, text, headingPath: [], ...extra };
+}
+
+const METER_BLOCKS: CorpusBlock[] = [
+  block('m-0', 'paragraph', 'A meter reports a reading every 15 minutes.'),
+  block('m-1', 'step', 'Open Settings.', { stepNumber: 1 }),
+  block('m-2', 'image', 'Settings menu', { imageUrl: 'https://acme.com/img/settings.png' }),
+  block('m-3', 'step', 'Choose Add meter.', { stepNumber: 2 }),
+  block('m-4', 'step', 'Save the meter.', { stepNumber: 3 }),
+  block('m-5', 'image', 'Acme logo', { imageUrl: 'https://acme.com/img/brand.png' }),
+  block('m-6', 'video', 'https://videos.example/embed/42')
+];
+
+function brief(key = 'add', lessons = ['what', 'how']): SectionBrief {
+  return {
+    courseKey: 'meters',
+    courseTitle: 'Meters',
+    section: { key, title: `Section ${key}`, objectives: [{ text: 'Add a meter', bloom: 'apply' }] },
+    lessons: lessons.map((lessonKey) => ({
+      key: lessonKey,
+      title: `Lesson ${lessonKey}`,
+      sources: [{ pageId: 'meters', url: URL_A, title: 'Add a meter', contentHash: 'hash-a', blocks: METER_BLOCKS }]
+    })),
+    siblingTitles: ['Reports'],
+    glossary: []
+  };
+}
+
+function cite(start: number, end: number, index = 0): SourceSpan {
+  return { sourceIndex: index, startBlockIndex: start, endBlockIndex: end };
+}
+
+function part(text: string, citations: SourceSpan[] = []): CitedTextPart {
+  return { text, citations };
+}
+
+const WRITTEN: CitedTextPart[] = [
+  part('## Lesson: what\n\nIn this lesson you learn about meters.\n\n'),
+  part('A meter reports every 15 minutes.', [cite(0, 1)]),
+  part('\n\n> Tip: Save before you leave. <script>x</script>', [cite(3, 4)]),
+  part('\n\n[NOT IN SOURCES] Billing is not described.\n\n## Lesson: how\n\n### Add one\n\n'),
+  part('1. Open Settings.\n2. Choose Add meter.', [cite(1, 3)])
+];
+
+describe('writing rules for product pages', () => {
+  it('attributes vendor claims, bans superlatives and prices, and follows the source language', () => {
+    expect(MARKER_WRITER_SYSTEM).toContain('quality, benefits or results is attributed to the organisation');
+    expect(MARKER_WRITER_SYSTEM).toContain('Leave out superlatives, discounts, customer counts');
+    expect(MARKER_WRITER_SYSTEM).toContain('in the language the sources are written in');
+    expect(SECTION_QUIZ_SYSTEM).toContain('which button to click or what a screen looks like');
+  });
+});
+
+describe('section writer', () => {
+  it('takes a not-in-sources marker out of the lesson, whatever language the lesson is in', () => {
+    const french: CitedTextPart[] = [
+      part('## Lesson: what\n\n'),
+      part('Un compteur envoie ses relevés toutes les 15 minutes.', [cite(0, 1)]),
+      part(' [NOT IN SOURCES] La facturation.\n\n## Lesson: how\n\n'),
+      part('1. Ouvrez les paramètres.', [cite(1, 3)])
+    ];
+
+    const section = toWrittenSection(french, brief(), sourceResults(brief()), '2026-11-20T00:00:00Z');
+    const html = section.lessons.flatMap((lesson) => lesson.blocks.map((block) => ('html' in block ? block.html : '')));
+
+    expect(MARKER_WRITER_SYSTEM).toContain('[NOT IN SOURCES]');
+    expect(MARKER_WRITER_SYSTEM).not.toContain('not covered in the documentation');
+    expect(section.gaps).toEqual([{ topic: 'Lesson what', detail: 'La facturation.' }]);
+    expect(html[0]).toBe('<p>Un compteur envoie ses relevés toutes les 15 minutes.</p>');
+    expect(html.join('')).not.toContain('NOT IN SOURCES');
+  });
+
+  it('turns cited prose into lessons whose blocks cite the source block ids', () => {
+    const section = toWrittenSection(WRITTEN, brief(), sourceResults(brief()), '2026-11-20T00:00:00Z');
+
+    expect(section.issues).toEqual([]);
+    expect(section.gaps).toEqual([{ topic: 'Lesson what', detail: 'Billing is not described.' }]);
+    const [what, how] = section.lessons;
+    expect(what.blocks).toEqual([
+      {
+        type: 'text',
+        html: '<p>In this lesson you learn about meters.</p>\n<p>A meter reports every 15 minutes.</p>',
+        citations: [{ pageUrl: URL_A, blockIds: ['m-0'], contentHash: 'hash-a', fetchedAt: '2026-11-20T00:00:00Z' }]
+      },
+      {
+        type: 'callout',
+        tone: 'tip',
+        html: '<p>Save before you leave. &lt;script&gt;x&lt;/script&gt;</p>',
+        citations: [{ pageUrl: URL_A, blockIds: ['m-4'], contentHash: 'hash-a', fetchedAt: '2026-11-20T00:00:00Z' }]
+      }
+    ]);
+    expect(what.uncitedParagraphs).toBe(1);
+    expect(how.blocks[0]).toMatchObject({ type: 'text', citations: [{ blockIds: ['m-1', 'm-3'] }] });
+    expect(how.blocks[0].type === 'text' && how.blocks[0].html).toContain('<h3>Add one</h3>');
+  });
+
+  it('drops a leading heading that repeats the lesson title, keeping the citations in place', () => {
+    const section = toWrittenSection(
+      [
+        { text: '## Lesson: what\n\n### Lesson what\n\n', citations: [] },
+        { text: 'A meter reports every 15 minutes.', citations: [cite(0, 1)] }
+      ],
+      brief(),
+      sourceResults(brief()),
+      'now'
+    );
+
+    expect(section.lessons[0].blocks).toEqual([
+      {
+        type: 'text',
+        html: '<p>A meter reports every 15 minutes.</p>',
+        citations: [{ pageUrl: URL_A, blockIds: ['m-0'], contentHash: 'hash-a', fetchedAt: 'now' }]
+      }
+    ]);
+  });
+
+  it('reports a lesson the writer skipped', () => {
+    const section = toWrittenSection(
+      [part('## Lesson: what\n\nText.', [cite(0, 1)])],
+      brief(),
+      sourceResults(brief()),
+      'now'
+    );
+
+    expect(section.issues).toEqual(['Lesson how was not written.']);
+  });
+
+  it('keeps a list in one block when blank lines separate its items, and splits it at a note', () => {
+    const section = toWrittenSection(
+      [
+        part('## Lesson: how\n\n'),
+        part('1. Open Settings.\n\n2. Choose Add meter.', [cite(1, 3)]),
+        part('\n\n3. Save the meter.', [cite(3, 4)]),
+        part('\n\n> Note: Saving takes a minute.', [cite(3, 4)]),
+        part('\n\n4. Check the reading.', [cite(0, 1)])
+      ],
+      brief('add', ['how']),
+      sourceResults(brief('add', ['how'])),
+      'now'
+    );
+
+    const [steps, note, last] = section.lessons[0].blocks;
+    expect(steps.type === 'text' && steps.html.match(/<li>/g)).toHaveLength(3);
+    expect(steps.type === 'text' && steps.citations[0].blockIds).toEqual(['m-1', 'm-3', 'm-4']);
+    expect(note.type).toBe('callout');
+    expect(last.type === 'text' && last.html).toContain('<ol start="4">');
+    expect(section.lessons[0].blocks).toHaveLength(3);
+  });
+
+  it('sends a cached course prefix, one source per page without media, then the outline', async () => {
+    const requests: LlmRequest[] = [];
+    const caller = {
+      async cited(request: LlmRequest) {
+        requests.push(request);
+
+        return WRITTEN;
+      }
+    };
+
+    await writeSection(
+      caller,
+      { courseTitle: 'Meters', audience: 'Admins', outcomes: ['Add meters'], glossary: [], fetchedAt: 'now' },
+      brief()
+    );
+
+    const [prefix, sources, outline] = requests[0].content;
+    expect(requests[0].system).toBe(MARKER_WRITER_SYSTEM);
+    expect(prefix).toMatchObject({ type: 'text', cache: true });
+    expect(sources.type === 'sources' && sources.sources).toHaveLength(1);
+    expect(sources.type === 'sources' && sources.sources[0].url).toBe(URL_A);
+    expect(sources.type === 'sources' && sources.sources[0].blocks).toEqual([
+      'A meter reports a reading every 15 minutes.',
+      'Open Settings.',
+      'Choose Add meter.',
+      'Save the meter.'
+    ]);
+    expect(requests[0].content).toHaveLength(3);
+    expect(outline.type === 'text' && outline.text).toContain('- how: Lesson how');
+  });
+
+  it('writes only the lessons it is asked for, from their own sources, and names the lessons left to other requests', async () => {
+    const requests: LlmRequest[] = [];
+    const caller = {
+      async cited(request: LlmRequest) {
+        requests.push(request);
+
+        return [part('## Lesson: how\n\n'), part('1. Open Settings.\n2. Choose Add meter.', [cite(1, 3)])];
+      }
+    };
+    const twoPages = brief();
+    twoPages.lessons[0].sources = [
+      {
+        pageId: 'alerts',
+        url: 'https://acme.com/docs/alerts',
+        title: 'Alerts',
+        contentHash: 'hash-b',
+        blocks: [block('a-0', 'paragraph', 'Alerts fire on thresholds.')]
+      }
+    ];
+
+    const section = await writeSection(
+      caller,
+      { courseTitle: 'Meters', audience: 'Admins', outcomes: ['Add meters'], glossary: [], fetchedAt: 'now' },
+      twoPages,
+      { only: ['how'] }
+    );
+
+    const [, sources, outline] = requests[0].content;
+    expect(sources.type === 'sources' && sources.sources.map((source) => source.url)).toEqual([URL_A]);
+    expect(outline.type === 'text' && outline.text).toContain('Write one lesson of the section "Section add".');
+    expect(outline.type === 'text' && outline.text).not.toContain('- what:');
+    expect(outline.type === 'text' && outline.text).toContain(
+      'Other lessons of this section, written separately and not to be taught here: Lesson what'
+    );
+    expect(section.lessons.map((lesson) => lesson.key)).toEqual(['how']);
+    expect(section.issues).toEqual([]);
+  });
+
+  it('gives the writer each taught item with the ids of the blocks that state it', async () => {
+    const requests: LlmRequest[] = [];
+    const caller = {
+      async cited(request: LlmRequest) {
+        requests.push(request);
+
+        return WRITTEN;
+      }
+    };
+    const withSpec = brief();
+    withSpec.lessons[1].spec = {
+      teaches: [
+        {
+          id: 'meters#s1',
+          kind: 'procedure',
+          pageId: 'meters',
+          text: 'Add a meter',
+          blockIds: ['m-1', 'm-3'],
+          stepCount: 2
+        },
+        {
+          id: 'meters#f1',
+          kind: 'fact',
+          pageId: 'meters',
+          text: 'A meter reports every 15 minutes.',
+          blockIds: ['m-0']
+        }
+      ],
+      objectives: [1],
+      terms: ['Add meter'],
+      words: { min: 120, max: 300 },
+      mustNotCite: []
+    };
+
+    await writeSection(
+      caller,
+      { courseTitle: 'Meters', audience: 'Admins', outcomes: ['Add meters'], glossary: [], fetchedAt: 'now' },
+      withSpec
+    );
+
+    const outline = requests[0].content[2];
+    expect(requests[0].system).toBe(MARKER_WRITER_SYSTEM);
+    expect(outline.type === 'text' && outline.text).toContain(
+      [
+        '- how: Lesson how (sources: Add a meter)',
+        '  Teach what its sources say about this, every part a new user needs. At the least:',
+        '    1. Add a meter (a procedure: all 2 steps, in order) [1.2][1.3]',
+        '    2. A meter reports every 15 minutes. [1.1]',
+        '  Use these names: Add meter'
+      ].join('\n')
+    );
+  });
+});
+
+describe('empty callouts', () => {
+  it('drops a callout with nothing after its label', () => {
+    const section = toWrittenSection(
+      [part('## Lesson: what\n\n'), part('A meter reports every 15 minutes.', [cite(0, 1)]), part('\n\n> Note:\n\n')],
+      brief('add', ['what']),
+      sourceResults(brief('add', ['what'])),
+      'now'
+    );
+
+    expect(section.lessons[0].blocks.filter((block) => block.type === 'callout')).toEqual([]);
+  });
+});
+
+describe('claim checker sources', () => {
+  it('gives each lesson only its own pages, without media blocks or repeats', () => {
+    const twoPages = brief();
+    const alerts = {
+      pageId: 'alerts',
+      url: 'https://acme.com/alerts',
+      title: 'Alerts',
+      contentHash: 'hash-b',
+      blocks: [block('a-0', 'paragraph', 'Alerts fire on thresholds.')]
+    };
+    twoPages.lessons[1].sources = [alerts, alerts];
+
+    const sources = lessonSources([twoPages]);
+
+    expect(sources.get('what')!.map((source) => source.url)).toEqual([URL_A]);
+    expect(sources.get('what')![0].blocks.map((entry) => entry.id)).toEqual(['m-0', 'm-1', 'm-3', 'm-4']);
+    expect(sources.get('how')).toEqual([
+      {
+        url: 'https://acme.com/alerts',
+        title: 'Alerts',
+        contentHash: 'hash-b',
+        blocks: [{ id: 'a-0', text: 'Alerts fire on thresholds.' }]
+      }
+    ]);
+  });
+});
+
+describe('conformance after writing', () => {
+  const FACT: TaughtItem = {
+    id: 'meters#f1',
+    kind: 'fact',
+    pageId: 'meters',
+    text: 'A meter reports every 15 minutes.',
+    blockIds: ['m-0']
+  };
+  const STEPS: TaughtItem = {
+    id: 'meters#s1',
+    kind: 'procedure',
+    pageId: 'meters',
+    text: 'Add a meter',
+    blockIds: ['m-1', 'm-3', 'm-4'],
+    stepCount: 3
+  };
+  const context = {
+    courseTitle: 'Meters',
+    audience: 'Admins',
+    outcomes: ['Add meters'],
+    glossary: [],
+    fetchedAt: 'now'
+  };
+
+  function specBrief(): SectionBrief {
+    const withSpecs = brief();
+    const spec = (teaches: TaughtItem[]) => ({
+      teaches,
+      objectives: [1],
+      terms: [],
+      words: { min: 1, max: 999 },
+      mustNotCite: []
+    });
+    withSpecs.lessons[0].spec = spec([FACT]);
+    withSpecs.lessons[1].spec = spec([STEPS]);
+
+    return withSpecs;
+  }
+
+  function caller(howStated: (attempt: number) => 'yes' | 'no') {
+    const rewrites: LlmRequest[] = [];
+    let howChecks = 0;
+
+    return {
+      rewrites,
+      async cited(request: LlmRequest) {
+        rewrites.push(request);
+
+        return [
+          part('## Lesson: how\n\n'),
+          part('1. Open Settings.\n2. Choose Add meter.\n3. Save the meter.', [cite(1, 4)])
+        ];
+      },
+      async structured<Schema extends z.ZodType>(request: LlmRequest & { schema: Schema }) {
+        const prompt = request.content[0].type === 'text' ? request.content[0].text : '';
+        const stated = prompt.includes('title="Lesson how"') ? howStated(howChecks++) : 'yes';
+
+        return request.schema.parse({ items: [{ ref: 'i1', stated, paragraph: 1 }] }) as z.infer<Schema>;
+      }
+    };
+  }
+
+  async function written() {
+    return writeSection({ cited: async () => WRITTEN }, context, specBrief());
+  }
+
+  it('rewrites only the failing lesson with what it missed, and keeps the rewrite when it fails fewer checks', async () => {
+    const fake = caller((attempt) => (attempt === 0 ? 'no' : 'yes'));
+
+    const conformed = await conformSection(fake, context, specBrief(), await written());
+
+    expect(conformed.rewritten).toEqual(['how']);
+    expect(conformed.improved).toEqual(['how']);
+    const outline = fake.rewrites[0].content[2];
+    expect(outline.type === 'text' && outline.text).toContain(
+      'Lesson how: State the procedure "Add a meter"; the lesson does not.'
+    );
+    expect(outline.type === 'text' && outline.text).not.toContain('- what:');
+    expect(conformed.section.lessons.map((lesson) => lesson.key)).toEqual(['what', 'how']);
+    expect(
+      conformed.section.lessons[1].blocks.some(
+        (block) => block.type === 'text' && block.html.includes('Save the meter')
+      )
+    ).toBe(true);
+    expect(conformed.conformance.every((entry) => entry.failures.length === 0)).toBe(true);
+  });
+
+  it('keeps the lesson as written when the rewrite is no better, and reports the missing item as a gap', async () => {
+    const fake = caller(() => 'no');
+    const before = await written();
+
+    const conformed = await conformSection(fake, context, specBrief(), before);
+
+    expect(conformed.improved).toEqual([]);
+    expect(conformed.section.lessons[1]).toEqual(before.lessons[1]);
+    expect(conformed.section.gaps).toContainEqual({
+      topic: 'Lesson how',
+      detail: 'Not taught as planned: Add a meter'
+    });
+  });
+
+  it('rewrites a failing lesson in a request of its own', async () => {
+    const fake = caller((attempt) => (attempt === 0 ? 'no' : 'yes'));
+
+    const conformed = await conformSection(fake, context, specBrief(), await written());
+
+    expect(fake.rewrites).toHaveLength(1);
+    const outline = fake.rewrites[0].content[2];
+    expect(outline.type === 'text' && outline.text).toContain('Write one lesson of the section "Section add".');
+    expect(outline.type === 'text' && outline.text).toContain(
+      'Lesson how: State the procedure "Add a meter"; the lesson does not.'
+    );
+    expect(outline.type === 'text' && outline.text).toContain('not to be taught here: Lesson what');
+    expect(conformed.improved).toEqual(['how']);
+    expect(conformed.section.lessons.map((lesson) => lesson.key)).toEqual(['what', 'how']);
+  });
+
+  it('cites the plan’s blocks on the paragraph that states an item, instead of rewriting the lesson', async () => {
+    const fake = caller(() => 'yes');
+    const section = toWrittenSection(
+      [
+        part('## Lesson: what\n\n'),
+        part('A meter reports every 15 minutes.', [cite(3, 4)]),
+        part('\n\n## Lesson: how\n\n'),
+        part('1. Open Settings.\n2. Choose Add meter.\n3. Save the meter.', [cite(1, 4)])
+      ],
+      specBrief(),
+      sourceResults(specBrief()),
+      'now'
+    );
+
+    const conformed = await conformSection(fake, context, specBrief(), section);
+
+    expect(fake.rewrites).toEqual([]);
+    expect(conformed.rewritten).toEqual([]);
+    const stated = conformed.section.lessons[0].blocks[0];
+    expect(stated.type === 'text' && stated.citations).toEqual([
+      { pageUrl: URL_A, blockIds: ['m-4', 'm-0'], contentHash: 'hash-a', fetchedAt: 'now' }
+    ]);
+    expect(conformed.conformance.flatMap((entry) => entry.failures)).toEqual([]);
+    expect(conformed.section.gaps).toEqual([]);
+  });
+});
+
+describe('lesson media', () => {
+  const text = (blockIds: string[]): LessonBlock => ({
+    type: 'text',
+    html: '<p>x</p>',
+    citations: [{ pageUrl: URL_A, blockIds, contentHash: 'hash-a', fetchedAt: 'now' }]
+  });
+
+  it('places each screenshot after the text citing the step before it, and skips logos and unconfirmed videos', async () => {
+    const lesson = brief().lessons[0];
+    const result = await withLessonMedia([text(['m-0']), text(['m-1']), text(['m-3', 'm-4'])], lesson, {
+      fetchedAt: 'now'
+    });
+
+    expect(result.blocks.map((entry) => entry.type)).toEqual(['text', 'text', 'image', 'text']);
+    expect(result.blocks[2]).toMatchObject({
+      url: 'https://acme.com/img/settings.png',
+      sourceUrl: URL_A,
+      citation: { blockIds: ['m-2'] }
+    });
+    expect(result.skipped).toBe(2);
+  });
+
+  it('adds an embedded video its oEmbed answer confirms, and an image from the host’s copy', async () => {
+    const lesson = brief().lessons[0];
+    const result = await withLessonMedia([text(['m-1'])], lesson, {
+      fetchedAt: 'now',
+      storedImageUrl: (url) => url.replace('https://acme.com/img/', 'https://cdn.host/'),
+      videoInfo: async () => ({ title: 'Add a meter in 2 minutes', provider: 'ExampleVideo' })
+    });
+
+    expect(result.blocks.map((entry) => entry.type)).toEqual(['text', 'image', 'video']);
+    expect(result.blocks[1]).toMatchObject({ url: 'https://cdn.host/settings.png' });
+    expect(result.blocks[2]).toMatchObject({
+      url: 'https://videos.example/embed/42',
+      title: 'Add a meter in 2 minutes'
+    });
+  });
+
+  it('reads a video’s title from the oEmbed link its player page advertises', async () => {
+    const responses: Record<string, string> = {
+      'https://videos.example/embed/42':
+        '<html><head><link rel="alternate" type="application/json+oembed" href="/oembed?id=42"></head></html>',
+      'https://videos.example/oembed?id=42': JSON.stringify({
+        type: 'video',
+        title: 'Add a meter',
+        provider_name: 'ExampleVideo'
+      })
+    };
+    const fetcher = {
+      async get(url: string): Promise<FetchResponse> {
+        const body = responses[url];
+
+        return { url, status: body ? 200 : 404, body: body ?? '', headers: {}, redirects: [], truncated: false };
+      }
+    };
+
+    expect(await oembedInfo(fetcher, 'https://videos.example/embed/42')).toEqual({
+      title: 'Add a meter',
+      provider: 'ExampleVideo'
+    });
+    expect(await oembedInfo(fetcher, 'https://videos.example/embed/7')).toBeNull();
+  });
+});
+
+function question(overrides: Partial<QuestionDraft>): QuestionDraft {
+  return {
+    type: 'single',
+    prompt: 'How often does a meter report?',
+    options: [
+      { label: 'Every 15 minutes', correct: true },
+      { label: 'Every hour', correct: false },
+      { label: 'Once a day', correct: false }
+    ],
+    orderedSteps: [],
+    supportBlockIds: ['m-0'],
+    factRef: '',
+    bloom: 'remember',
+    ...overrides
+  };
+}
+
+/** A question as the model answers a quiz prompt: citing the first block by the number the prompt shows. */
+function numbered(overrides: Partial<QuestionDraft>): QuestionDraft {
+  return question({ supportBlockIds: ['1'], ...overrides });
+}
+
+describe('quizzes', () => {
+  const blocks = briefBlocks([brief()]);
+  const checkTypes = new Set<QuestionDraft['type']>(['single', 'multiple', 'true-false', 'ordering']);
+
+  it('drops a second question on one taught item, and a final question a section check asks while 10 are left', () => {
+    const item = (number: number): TaughtItem => ({
+      id: `meters#f${number}`,
+      kind: 'fact',
+      pageId: 'meters',
+      text: `Fact ${number}`,
+      blockIds: ['m-0']
+    });
+    const labels = new Map([['t1', item(1)]]);
+    const checked = checkQuestions(
+      [question({ factRef: 't1' }), question({ factRef: 'T1 ', prompt: 'Again?' }), question({ factRef: 't9' })],
+      blocks,
+      checkTypes,
+      labels
+    );
+
+    expect(checked.factIds).toEqual(['meters#f1', null]);
+    expect(checked.problems).toEqual(['Question 2 ("Again?"): tests T1, which an earlier question already tests.']);
+
+    const twelve = Array.from({ length: 12 }, (_, index) => item(index + 1));
+    const final = withoutRetested(
+      {
+        questions: twelve.map((fact) => ({
+          ...checkQuestions([question({})], blocks, checkTypes).questions[0],
+          prompt: fact.text
+        })),
+        factIds: twelve.map((fact) => fact.id),
+        problems: []
+      },
+      new Set(['meters#f1', 'meters#f2', 'meters#f11']),
+      10
+    );
+
+    expect(final.questions.map((question) => question.prompt)).toEqual([
+      'Fact 1',
+      'Fact 3',
+      'Fact 4',
+      'Fact 5',
+      'Fact 6',
+      'Fact 7',
+      'Fact 8',
+      'Fact 9',
+      'Fact 10',
+      'Fact 12'
+    ]);
+    expect(final.factIds).toHaveLength(10);
+    expect(final.problems).toEqual([
+      'Question "Fact 11" tests an item a section check tests.',
+      'Question "Fact 2" tests an item a section check tests.'
+    ]);
+  });
+
+  it('keeps questions that meet the item rules and says why each other one was dropped', () => {
+    const trueFalse = question({
+      type: 'true-false',
+      options: [
+        { label: 'True', correct: true },
+        { label: 'False', correct: false }
+      ]
+    });
+    const checked = checkQuestions(
+      [
+        question({}),
+        question({ supportBlockIds: ['zz-1'] }),
+        question({
+          options: [
+            { label: 'Every 15 minutes', correct: true },
+            { label: 'All of the above', correct: false },
+            { label: 'Hourly', correct: false }
+          ]
+        }),
+        question({
+          type: 'ordering',
+          options: [],
+          orderedSteps: ['Open Settings.', 'Choose Add meter.'],
+          supportBlockIds: ['m-1', 'm-3']
+        }),
+        question({
+          type: 'ordering',
+          options: [],
+          orderedSteps: ['Choose Add meter.', 'Open Settings.'],
+          supportBlockIds: ['m-1', 'm-3']
+        }),
+        trueFalse,
+        trueFalse,
+        question({ type: 'link', options: [] })
+      ],
+      blocks,
+      checkTypes
+    );
+
+    expect(checked.questions.map((entry) => entry.type)).toEqual(['single', 'ordering', 'true-false']);
+    expect(checked.problems).toEqual([
+      'Question 2 ("How often does a meter report?"): cites no block of the sources.',
+      'Question 3 ("How often does a meter report?"): Options cannot be "all of the above".',
+      'Question 5 ("How often does a meter report?"): the order given differs from the numbered source steps.',
+      'Question 7 ("How often does a meter report?"): only one true/false question is allowed.',
+      'Question 8 ("How often does a meter report?"): type link is not allowed here.'
+    ]);
+  });
+
+  it('writes a section check and its share of the final quiz in one request, asking again when too few survive', async () => {
+    const requests: LlmRequest[] = [];
+    const caller = {
+      async structured<Schema extends z.ZodType>(request: LlmRequest & { schema: Schema }) {
+        requests.push(request);
+        const trueFalse = numbered({
+          type: 'true-false',
+          options: [
+            { label: 'True', correct: true },
+            { label: 'False', correct: false }
+          ]
+        });
+
+        return request.schema.parse({
+          check: [numbered({}), numbered({}), numbered({})],
+          final: requests.length === 1 ? [trueFalse] : Array.from({ length: 5 }, () => numbered({})),
+          practiceTasks: [numbered({ type: 'link', options: [] }), numbered({ type: 'text', options: [] })]
+        }) as z.infer<Schema>;
+      }
+    };
+
+    const quiz = await sectionQuiz(caller, brief(), 4);
+
+    expect(requests.map((request) => [request.role, request.system === SECTION_QUIZ_SYSTEM])).toEqual([
+      ['quiz', true],
+      ['quiz', true]
+    ]);
+    const [first, retry] = requests.map((request) =>
+      request.content[0].type === 'text' ? request.content[0].text : ''
+    );
+    expect(first).toContain('Questions to write for the final quiz: 4.');
+    expect(retry).toContain('type true-false is not allowed here');
+    expect(quiz.check.questions).toHaveLength(3);
+    expect(quiz.final.questions).toHaveLength(4);
+    expect(quiz.practiceTasks).toHaveLength(1);
+  });
+
+  it('builds the final quiz evenly from the sections, up to 20 questions and 2 tasks with distinct prompts', () => {
+    const checked = (prompts: string[]) => ({
+      questions: prompts.map((prompt) => ({
+        ...checkQuestions([question({})], blocks, checkTypes).questions[0],
+        prompt
+      })),
+      factIds: prompts.map(() => null),
+      problems: []
+    });
+    const task = (prompt: string) => ({
+      ...checkQuestions([question({ type: 'link', options: [] })], blocks, new Set<QuestionDraft['type']>(['link']))
+        .questions[0],
+      prompt
+    });
+    const section = (name: string, finals: number, taskPrompt: string) => ({
+      check: checked([]),
+      final: checked(Array.from({ length: finals }, (_, index) => `${name}${index + 1}`)),
+      practiceTasks: [task(taskPrompt)]
+    });
+
+    const quiz = courseQuizOf([
+      section('a', 12, 'Add a meter.'),
+      null,
+      section('b', 3, 'Add a meter.'),
+      section('c', 12, 'Read a meter.')
+    ]);
+
+    expect(quiz?.finalQuiz.map((entry) => entry.prompt[0]).join('')).toBe('aaaaaaaaabbbcccccccc');
+    expect(quiz?.finalQuiz[8].prompt).toBe('a9');
+    expect(quiz?.finalFactIds).toHaveLength(20);
+    expect(quiz?.practiceTasks.map((entry) => entry.prompt)).toEqual(['Add a meter.', 'Read a meter.']);
+    expect(courseQuizOf([null])).toBeNull();
+  });
+
+  it('keeps a repaired final-quiz question to the types the final quiz allows', async () => {
+    const trueFalse = question({
+      type: 'true-false',
+      options: [
+        { label: 'True', correct: true },
+        { label: 'False', correct: false }
+      ]
+    });
+    const caller = {
+      async structured<Schema extends z.ZodType>(request: LlmRequest & { schema: Schema }) {
+        return request.schema.parse({ question: trueFalse }) as z.infer<Schema>;
+      }
+    };
+    const flagged = checkQuestions([question({})], blocks, checkTypes).questions[0];
+
+    expect(await rewriteQuestion(caller, flagged, [brief()], ['wrong key'], { finalQuiz: true })).toBeNull();
+    expect((await rewriteQuestion(caller, flagged, [brief()], ['wrong key']))?.type).toBe('true-false');
+  });
+
+  it('shares about 14 final questions by how much each section teaches, capped at its taught items', () => {
+    const teaching = (key: string, lessons: string[], items: number) => {
+      const section = brief(key, lessons);
+      section.lessons[0].spec = {
+        teaches: Array.from({ length: items }, (_, index) => ({
+          id: `${key}#f${index}`,
+          kind: 'fact' as const,
+          pageId: 'meters',
+          text: `Fact ${index}`,
+          blockIds: ['m-0']
+        })),
+        objectives: [1],
+        terms: [],
+        words: { min: 1, max: 999 },
+        mustNotCite: []
+      };
+
+      return section;
+    };
+
+    expect(
+      finalQuestionShares([teaching('one', ['what'], 20), teaching('two', ['what'], 6), teaching('three', ['what'], 2)])
+    ).toEqual([10, 3, 1]);
+    expect(finalQuestionShares([teaching('one', ['what'], 3), teaching('two', ['what'], 2)])).toEqual([3, 2]);
+    expect(finalQuestionShares([brief('one', ['what', 'how']), brief('two', ['what'])])).toEqual([9, 5]);
+  });
+
+  it('shows every block under a short number when the lessons have no spec', () => {
+    const material = quizMaterial([brief()]);
+
+    expect(material.text).toContain('[1] A meter reports a reading every 15 minutes.');
+    expect(material.text).toContain('[2] (step 1) Open Settings.');
+    expect(material.text).not.toContain('m-0');
+    expect(material.text).not.toContain('Settings menu');
+    expect(material.blockIdOf.get('3')).toBe('m-3');
+  });
+
+  it('shows only the blocks the taught items cite, the block on each side and the heading above', () => {
+    const blocks = [
+      block('g-0', 'heading', 'Groups'),
+      block('g-1', 'paragraph', 'A group holds meters.'),
+      block('g-2', 'paragraph', 'Groups can be nested.'),
+      block('g-3', 'paragraph', 'A nested group inherits its parent tariff.'),
+      block('g-4', 'paragraph', 'Archived groups stay in reports.'),
+      block('g-5', 'heading', 'Tariffs'),
+      block('g-6', 'paragraph', 'A tariff sets the price per unit.')
+    ];
+    const taught: TaughtItem = {
+      id: 'groups#f1',
+      kind: 'fact',
+      pageId: 'groups',
+      text: 'A nested group inherits its parent tariff',
+      blockIds: ['g-3']
+    };
+    const withSpec: SectionBrief = {
+      ...brief('groups', ['nesting']),
+      lessons: [
+        {
+          key: 'nesting',
+          title: 'Nesting groups',
+          sources: [{ pageId: 'groups', url: URL_A, title: 'Groups', contentHash: 'hash-g', blocks }],
+          spec: { teaches: [taught], objectives: [1], terms: [], words: { min: 120, max: 300 }, mustNotCite: [] }
+        }
+      ]
+    };
+
+    const material = quizMaterial([withSpec]);
+
+    expect(material.text).toContain('[1] (heading) Groups');
+    expect(material.text).toContain('[2] Groups can be nested.');
+    expect(material.text).toContain('[3] A nested group inherits its parent tariff.');
+    expect(material.text).toContain('[4] Archived groups stay in reports.');
+    expect(material.text).not.toContain('A group holds meters.');
+    expect(material.text).not.toContain('Tariffs');
+    expect(material.numberOf.get('g-3')).toBe('3');
+  });
+});
+
+describe('course writer', () => {
+  const plan: CoursePlan = {
+    course: {
+      key: 'meters',
+      title: 'Meters',
+      area: 'Meters',
+      audience: 'Admins',
+      why: 'Start here.',
+      pageIds: ['meters']
+    },
+    title: 'Meters',
+    description: 'All about meters.',
+    outcomes: ['Explain meters', 'Add a meter', 'Read a meter'],
+    level: 'beginner',
+    sections: [],
+    openQuestions: [],
+    issues: []
+  };
+
+  it('writes every section and assembles a valid course', async () => {
+    const events: string[] = [];
+    const caller = {
+      async cited(request: LlmRequest) {
+        const outline = request.content[request.content.length - 1];
+        const key = outline.type === 'text' ? outline.text.match(/section "Section (\w+)"/)![1] : '';
+        events.push(`start ${key}`);
+        await new Promise((resolve) => setTimeout(resolve, 5));
+        events.push(`answer ${key}`);
+
+        return [part('## Lesson: what\n\n'), part('A meter reports every 15 minutes.', [cite(0, 1)])];
+      },
+      async structured<Schema extends z.ZodType>(request: LlmRequest & { schema: Schema }) {
+        return request.schema.parse({
+          check: [numbered({}), numbered({}), numbered({})],
+          final: Array.from({ length: 10 }, () => numbered({})),
+          practiceTasks: [
+            numbered({ type: 'link', options: [], prompt: 'Add a meter in your account and paste its link.' })
+          ]
+        }) as z.infer<Schema>;
+      }
+    };
+
+    const written = await writeCourse(caller, {
+      plan,
+      briefs: [brief('one', ['what']), brief('two', ['what']), brief('three', ['what'])],
+      glossary: [],
+      fetchedAt: 'now',
+      staggerMs: 0
+    });
+
+    expect(events.filter((event) => event.startsWith('start'))).toEqual(['start one', 'start two', 'start three']);
+    expect(written.issues).toEqual([]);
+    expect(written.course.sections.map((section) => section.check.length)).toEqual([3, 3, 3]);
+    expect(written.course.finalQuiz).toHaveLength(15);
+    expect(written.course.practiceTasks).toHaveLength(1);
+    expect(written.stats.images).toBe(3);
+  });
+
+  it('keeps writing when the final quiz and the checks fail before the sections are written', async () => {
+    const caller = {
+      async cited() {
+        await new Promise((resolve) => setTimeout(resolve, 20));
+
+        return [part('## Lesson: what\n\n'), part('A meter reports every 15 minutes.', [cite(0, 1)])];
+      },
+      async structured(): Promise<never> {
+        throw new Error('the quiz hit its output limit');
+      }
+    };
+
+    const written = await writeCourse(caller, {
+      plan,
+      briefs: [brief('one', ['what'])],
+      glossary: [],
+      fetchedAt: 'now',
+      staggerMs: 0
+    });
+
+    expect(written.course.sections).toHaveLength(1);
+    expect(written.issues).toEqual([
+      'Section "Section one": its check could not be written.',
+      'The final quiz could not be written.'
+    ]);
+  });
+
+  async function quizzes<Schema extends z.ZodType>(request: LlmRequest & { schema: Schema }) {
+    return request.schema.parse({
+      check: [numbered({}), numbered({}), numbered({})],
+      final: Array.from({ length: 10 }, () => numbered({})),
+      practiceTasks: [
+        numbered({ type: 'link', options: [], prompt: 'Add a meter in your account and paste its link.' })
+      ]
+    }) as z.infer<Schema>;
+  }
+
+  function askedLesson(request: LlmRequest): { section: string; lesson: string } {
+    const outline = request.content[request.content.length - 1];
+    const text = outline.type === 'text' ? outline.text : '';
+
+    return { section: text.match(/section "Section (\w+)"/)![1], lesson: text.match(/^- (\w+): Lesson/m)![1] };
+  }
+
+  it('writes one request a lesson, without waiting for the first', async () => {
+    const events: string[] = [];
+    const caller = {
+      async cited(request: LlmRequest) {
+        const { section, lesson } = askedLesson(request);
+        events.push(`start ${section}/${lesson}`);
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        events.push(`answer ${section}/${lesson}`);
+
+        return [part(`## Lesson: ${lesson}\n\n`), part('A meter reports every 15 minutes.', [cite(0, 1)])];
+      },
+      structured: quizzes
+    };
+
+    const written = await writeCourse(caller, {
+      plan,
+      briefs: [brief('one'), brief('two', ['what'])],
+      glossary: [],
+      fetchedAt: 'now',
+      staggerMs: 0
+    });
+
+    expect(events.slice(0, 3).sort()).toEqual(['start one/how', 'start one/what', 'start two/what']);
+    expect(written.issues).toEqual([]);
+    expect(written.course.sections.map((section) => section.lessons.map((lesson) => lesson.key))).toEqual([
+      ['what', 'how'],
+      ['what']
+    ]);
+  });
+
+  it('writes the lessons of a section together when the writer works a lesson at a time', async () => {
+    const lessons = ['a', 'b', 'c', 'd', 'e', 'f'];
+    let inFlight = 0;
+    let most = 0;
+    const caller = {
+      async cited(request: LlmRequest) {
+        const { lesson } = askedLesson(request);
+        inFlight += 1;
+        most = Math.max(most, inFlight);
+        await new Promise((resolve) => setTimeout(resolve, 10));
+        inFlight -= 1;
+
+        return [part(`## Lesson: ${lesson}\n\n`), part('A meter reports every 15 minutes.', [cite(0, 1)])];
+      },
+      structured: quizzes
+    };
+
+    const written = await writeCourse(caller, {
+      plan,
+      briefs: [brief('one', lessons)],
+      glossary: [],
+      fetchedAt: 'now',
+      staggerMs: 0
+    });
+
+    expect(most).toBe(lessons.length);
+    expect(written.course.sections[0].lessons.map((lesson) => lesson.key)).toEqual(lessons);
+  });
+
+  it('checks each lesson as soon as it is written when the writer works a lesson at a time', async () => {
+    const events: string[] = [];
+    const withSpecs = brief('one');
+    for (const lesson of withSpecs.lessons) {
+      lesson.spec = {
+        teaches: [
+          {
+            id: `meters#${lesson.key}`,
+            kind: 'fact',
+            pageId: 'meters',
+            text: 'A meter reports every 15 minutes.',
+            blockIds: ['m-0']
+          }
+        ],
+        objectives: [1],
+        terms: [],
+        words: { min: 1, max: 999 },
+        mustNotCite: []
+      };
+    }
+    const caller = {
+      async cited(request: LlmRequest) {
+        const { lesson } = askedLesson(request);
+        await new Promise((resolve) => setTimeout(resolve, lesson === 'how' ? 40 : 5));
+        events.push(`written ${lesson}`);
+
+        return [part(`## Lesson: ${lesson}\n\n`), part('A meter reports every 15 minutes.', [cite(0, 1)])];
+      },
+      async structured<Schema extends z.ZodType>(request: LlmRequest & { schema: Schema }) {
+        if (request.role !== 'conformance') return quizzes(request);
+
+        const prompt = request.content[0];
+        events.push(`checked ${prompt.type === 'text' && prompt.text.match(/title="Lesson (\w+)"/)![1]}`);
+
+        return request.schema.parse({ items: [{ ref: 'i1', stated: 'yes', paragraph: 1 }] }) as z.infer<Schema>;
+      }
+    };
+
+    const written = await writeCourse(caller, {
+      plan,
+      briefs: [withSpecs],
+      glossary: [],
+      fetchedAt: 'now',
+      staggerMs: 0
+    });
+
+    expect(events).toEqual(['written what', 'checked what', 'written how', 'checked how']);
+    expect(written.conformance?.lessons.map((entry) => entry.lessonKey)).toEqual(['what', 'how']);
+    expect(written.issues).toEqual([]);
+  });
+
+  it('takes the final quiz from the sections', async () => {
+    const systems: string[] = [];
+    const caller = {
+      async cited() {
+        return [part('## Lesson: what\n\n'), part('A meter reports every 15 minutes.', [cite(0, 1)])];
+      },
+      async structured<Schema extends z.ZodType>(request: LlmRequest & { schema: Schema }) {
+        systems.push(request.system);
+        const text = request.content[0].type === 'text' ? request.content[0].text : '';
+        const wanted = Number(text.match(/final quiz: (\d+)/)![1]);
+
+        return request.schema.parse({
+          check: [numbered({}), numbered({}), numbered({})],
+          final: Array.from({ length: wanted }, () => numbered({})),
+          practiceTasks: [
+            numbered({ type: 'link', options: [], prompt: 'Add a meter in your account and paste its link.' })
+          ]
+        }) as z.infer<Schema>;
+      }
+    };
+
+    const written = await writeCourse(caller, {
+      plan,
+      briefs: [brief('one', ['what']), brief('two', ['what']), brief('three', ['what'])],
+      glossary: [],
+      fetchedAt: 'now',
+      staggerMs: 0
+    });
+
+    expect(systems).toEqual([SECTION_QUIZ_SYSTEM, SECTION_QUIZ_SYSTEM, SECTION_QUIZ_SYSTEM]);
+    expect(written.course.sections.map((section) => section.check.length)).toEqual([3, 3, 3]);
+    expect(written.course.finalQuiz).toHaveLength(15);
+    expect(written.course.practiceTasks).toHaveLength(1);
+    expect(written.issues).toEqual([]);
+  });
+
+  it('leaves out a lesson that could not be written, and reports it', async () => {
+    const caller = {
+      async cited(request: LlmRequest) {
+        const { lesson } = askedLesson(request);
+        if (lesson === 'how') throw new Error('the writer hit its output limit');
+
+        return [part(`## Lesson: ${lesson}\n\n`), part('A meter reports every 15 minutes.', [cite(0, 1)])];
+      },
+      structured: quizzes
+    };
+
+    const written = await writeCourse(caller, {
+      plan,
+      briefs: [brief('one')],
+      glossary: [],
+      fetchedAt: 'now',
+      staggerMs: 0
+    });
+
+    expect(written.course.sections[0].lessons.map((lesson) => lesson.key)).toEqual(['what']);
+    expect(written.issues).toEqual(['Section one: Lesson how was not written: the writer hit its output limit']);
+  });
+
+  it('uses the English labels as written and translates them once for another language', async () => {
+    const caller = {
+      async structured<Schema extends z.ZodType>(request: LlmRequest & { schema: Schema }) {
+        return request.schema.parse({
+          ...ENGLISH_PACKAGE_LABELS,
+          source: 'Quelle',
+          sectionCheck: 'Test: {section}'
+        }) as z.infer<Schema>;
+      }
+    };
+
+    expect(await packageLabels(caller, 'en-GB')).toBe(ENGLISH_PACKAGE_LABELS);
+    expect(await packageLabels(caller, 'de')).toMatchObject({ source: 'Quelle', sectionCheck: 'Test: {section}' });
+  });
+});
