@@ -171,6 +171,7 @@ Visit `http://localhost:5173/login` and sign in with `admin@test.com` and `12345
 To run built output (`pnpm build`, then `pnpm start`) instead of the dev servers:
 
 - **API**: run `pnpm start` from `apps/api`. It loads `apps/api/.env` itself, but only from the directory you start it in.
+- **Jobs worker**: run `pnpm start` from `apps/jobs`. It loads `apps/jobs/.env` from the directory you start it in. Without a worker, queued emails and media jobs are not processed. Bulk audience actions have their own worker: run `pnpm start:audience` from the same directory.
 - **Dashboard**: the built server (`node build/index.js`) does **not** read `apps/dashboard/.env`; only `pnpm dashboard:dev` does. Export the variables into the shell first:
 
   ```bash
