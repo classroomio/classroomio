@@ -96,9 +96,13 @@ function listItemCounts(block: TextBearingBlock): number[] {
   return arrays(block.input);
 }
 
+/** The fewest items each top-level list of a catalogued block's input holds; one step is not a process. */
+const MIN_BLOCK_ITEMS = 2;
+
 /**
- * What is wrong with each catalogued block of a lesson: a type the catalogue lacks, an input its `validate` rejects, or
- * a URL, which the writer is told to leave out.
+ * What is wrong with each catalogued block of a lesson: a type the catalogue lacks, an input its `validate` rejects, a
+ * list its schema declares at the top of the input (a process's steps, the tabs) with fewer than `MIN_BLOCK_ITEMS`
+ * items, or a URL, which the writer is told to leave out.
  */
 function blockInputFailures(lesson: ConformanceLesson, catalogue: CatalogueBlock[]): ConformanceFailure[] {
   return lesson.blocks.flatMap((block): ConformanceFailure[] => {
@@ -106,8 +110,18 @@ function blockInputFailures(lesson: ConformanceLesson, catalogue: CatalogueBlock
 
     const entry = catalogue.find((candidate) => candidate.type === block.blockType);
     const urls = JSON.stringify(block.input).match(/https?:\/\/[^"\s]+/g) ?? [];
+    const properties = (entry?.inputSchema.properties ?? {}) as Record<string, { type?: unknown }>;
+    const short = Object.entries(properties).flatMap(([name, property]) => {
+      const items = block.input[name];
+
+      return property?.type === 'array' && Array.isArray(items) && items.length < MIN_BLOCK_ITEMS ? [name] : [];
+    });
     const problems = entry
-      ? [...entry.validate(block.input), ...urls.map((url) => `leave out ${url}`)]
+      ? [
+          ...entry.validate(block.input),
+          ...short.map((name) => `${name} holds fewer than ${MIN_BLOCK_ITEMS} items, so write it as Markdown instead`),
+          ...urls.map((url) => `leave out ${url}`)
+        ]
       : ['this block type cannot be used; write it as Markdown'];
 
     return problems.length
