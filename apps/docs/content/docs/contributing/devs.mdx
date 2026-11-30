@@ -1,7 +1,7 @@
 ---
 title: Developers Guide
 description: Run the ClassroomIO monorepo locally — prerequisites, environment setup, database, dev servers, production builds, and troubleshooting.
-last_reviewed: "2026-11-29"
+last_reviewed: "2026-11-30"
 ---
 
 This page gets the ClassroomIO monorepo running on your machine. If you'd rather skip local setup
@@ -36,7 +36,7 @@ pnpm i
 
 ### 3. Configure environment variables
 
-Each app reads its **own** `.env`. In `apps/api`, `apps/jobs`, and `apps/dashboard`, duplicate `.env.example` to `.env` and fill in the values below. Generate each secret by running this and pasting the output:
+Each app reads its **own** `.env`. In `apps/api` and `apps/dashboard`, duplicate `.env.example` to `.env` and fill in the values below. Generate each secret by running this and pasting the output:
 
 ```bash
 openssl rand -hex 32
@@ -67,18 +67,19 @@ PUBLIC_IS_SELFHOSTED=false
 
 `PRIVATE_SERVER_URL` is used by the dashboard's SSR auth proxy. Without it, login fails with "API upstream not configured."
 
-`apps/jobs/.env` (for the background workers) can simply link to the API's file:
+`apps/jobs/.env` (for the background workers) links to the API's file, so don't copy `.env.example` there. Run this from the repository root:
 
 ```bash
-cd apps/jobs
-ln -s ../../apps/api/.env .env
+ln -s ../api/.env apps/jobs/.env
 ```
+
+Git Bash on Windows may copy the file instead of linking it. In that case, repeat any later `apps/api/.env` change in `apps/jobs/.env`.
 
 Optional settings:
 
 - `LICENSE_KEY` in `apps/api/.env` for self-hosted Enterprise-only features (SSO, token-auth, no-tracking).
 - Matching `UPLOAD_MAX_*_MB` values in **both** `apps/api/.env` and `apps/dashboard/.env`. Defaults are 5 MB documents, 2 MB assignment files, 1 GB videos.
-- SMTP settings (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_SENDER`, `SMTP_PASSWORD`) in `apps/api/.env` for auth emails and `apps/jobs/.env` for all other emails. Email is off by default and the app runs fine without it; a free sandbox such as Mailtrap is enough for local testing.
+- SMTP settings (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_SENDER`, `SMTP_PASSWORD`) in `apps/api/.env` for auth emails and `apps/jobs/.env` for all other emails (one edit covers both when the files are linked). Email is off by default and the app runs fine without it; a free sandbox such as Mailtrap is enough for local testing.
 
 Environment variables are read when a process starts, so restart the affected dev server after editing any `.env`.
 

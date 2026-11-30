@@ -110,7 +110,7 @@ pnpm i
 
 Then follow [Configure environment variables](https://classroomio.com/docs/contributing/devs#3-configure-environment-variables) onward in the guide. In short:
 
-1. Copy each `.env.example` to `.env` in `apps/api`, `apps/jobs` and `apps/dashboard`, and generate the secrets with `openssl rand -hex 32`.
+1. Copy `.env.example` to `.env` in `apps/api` and `apps/dashboard`, fill in the values from the guide (generate the secrets with `openssl rand -hex 32`), and link the worker's file with `ln -s ../api/.env apps/jobs/.env`.
 2. Start Postgres and Redis with `docker compose --env-file apps/api/.env -f docker-compose.yaml up -d postgres redis`, then seed with `pnpm --filter @cio/db db:setup:seed`.
 3. Run `pnpm api:dev` and `pnpm dashboard:dev` in separate terminals.
 4. Open [http://localhost:5173/login](http://localhost:5173/login) and sign in with `admin@test.com` / `123456`.
