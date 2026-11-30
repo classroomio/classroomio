@@ -15,10 +15,11 @@
   import { snackbar } from '$features/ui/snackbar/store';
   interface Props {
     lessonId?: string;
+    single?: boolean;
     onClose?: () => void;
   }
 
-  let { lessonId = '', onClose = () => {} }: Props = $props();
+  let { lessonId = '', single = false, onClose = () => {} }: Props = $props();
 
   const tabs = $derived(
     lessonId ? CONSTANTS.videoTabs : CONSTANTS.videoTabs.filter((tab) => !CONSTANTS.lessonOnlyVideoTabs.has(tab.value))
@@ -54,6 +55,11 @@
   >
     <Dialog.Header>
       <Dialog.Title>{$t('course.navItem.lessons.materials.tabs.video.add_video.title')}</Dialog.Title>
+      {#if single}
+        <Dialog.Description
+          >{$t('course.navItem.lessons.materials.tabs.video.add_video.single_description')}</Dialog.Description
+        >
+      {/if}
     </Dialog.Header>
 
     <UnderlineTabs.Root bind:value={currentTab} class="min-w-0">
@@ -74,13 +80,13 @@
         {/each}
       </UnderlineTabs.List>
       <UnderlineTabs.Content value="youtube" class="mt-3">
-        <YoutubeVideo {lessonId} onAdded={onLinkAdded} />
+        <YoutubeVideo {lessonId} {single} onAdded={onLinkAdded} />
       </UnderlineTabs.Content>
       <UnderlineTabs.Content value="vimeo" class="mt-3">
-        <VimeoVideo {lessonId} onAdded={onLinkAdded} />
+        <VimeoVideo {lessonId} {single} onAdded={onLinkAdded} />
       </UnderlineTabs.Content>
       <UnderlineTabs.Content value="embed" class="mt-3">
-        <EmbedLink {lessonId} onAdded={onLinkAdded} />
+        <EmbedLink {lessonId} {single} onAdded={onLinkAdded} />
       </UnderlineTabs.Content>
       <UnderlineTabs.Content value="upload" class="mt-3">
         <UploadVideo {lessonId} />
