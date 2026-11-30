@@ -804,6 +804,24 @@ exports[`public API cohort request contract > ZPublicApiInviteStudentsToCohort k
 }
 `;
 
+exports[`public API cohort request contract > ZPublicApiRevokeCohortInvite keeps its published shape > ZPublicApiRevokeCohortInvite 1`] = `
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "email": {
+      "description": "Email of a person who was invited to the cohort but has not joined yet. Removes only this cohort from their organization invite.",
+      "format": "email",
+      "pattern": "^(?!\\.)(?!.*\\.\\.)([A-Za-z0-9_'+\\-\\.]*)[A-Za-z0-9_+-]@([A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+      "type": "string",
+    },
+  },
+  "required": [
+    "email",
+  ],
+  "type": "object",
+}
+`;
+
 exports[`public API cohort request contract > ZPublicApiSetCohortInviteLinkRevoked keeps its published shape > ZPublicApiSetCohortInviteLinkRevoked 1`] = `
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",

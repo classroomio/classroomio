@@ -5,6 +5,8 @@ import {
   ZPublicApiCohortParam,
   ZPublicApiInviteStudentsToCohort,
   ZPublicApiInviteStudentsToCohortResponse,
+  ZPublicApiRevokeCohortInvite,
+  ZPublicApiRevokeCohortInviteResponse,
   ZPublicApiSetCohortInviteLinkRevoked
 } from '@cio/utils/validation/public-api';
 import {
@@ -12,6 +14,7 @@ import {
   createPublicApiCohortInviteLinkService,
   getPublicApiCohortInviteLinkService,
   invitePublicApiCohortStudentsService,
+  revokePublicApiCohortInviteService,
   setPublicApiCohortInviteLinkRevokedService
 } from '@api/services/v1/cohorts/invites';
 
@@ -56,6 +59,35 @@ export const v1CohortInvitesRouter = new Hono()
         return c.json({ success: true, data: result }, 201);
       } catch (error) {
         return handlePublicApiError(c, error, 'Failed to invite students to cohort');
+      }
+    }
+  )
+  .post(
+    '/invite/revoke',
+    describeRoute({
+      description: `Remove a cohort from a pending student's organization invite, keeping the invite's other courses and cohorts; the invite is revoked once nothing is left on it. Cannot be undone; ${COHORT_TEAM_RULE}.`,
+      tags: ['Cohort Invites'],
+      responses: {
+        200: jsonResponse('Cohort removed from the invitation', itemResponse(ZPublicApiRevokeCohortInviteResponse)),
+        400: errorResponses.badRequest,
+        401: errorResponses.unauthorized,
+        403: cohortForbiddenResponses.team,
+        404: { description: 'Cohort not found, or no live invitation carries this cohort for that email' }
+      }
+    }),
+    validator('param', ZPublicApiCohortParam),
+    validator('json', ZPublicApiRevokeCohortInvite),
+    async (c) => {
+      try {
+        const orgId = c.get('orgId')!;
+        const actorId = c.get('actorId');
+        const params = c.req.valid('param');
+        const payload = c.req.valid('json');
+        const result = await revokePublicApiCohortInviteService(orgId, actorId, params, payload);
+
+        return c.json({ success: true, data: result }, 200);
+      } catch (error) {
+        return handlePublicApiError(c, error, 'Failed to revoke cohort invite');
       }
     }
   )

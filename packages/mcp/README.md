@@ -122,6 +122,7 @@ Current tools:
 - `list_my_cohort_goals`
 - `list_my_enrolled_cohorts`
 - `invite_students_to_cohort`
+- `revoke_cohort_invite`
 - `assign_students_to_cohort`
 - `get_cohort_invite_link`
 - `create_cohort_invite_link`
@@ -338,7 +339,7 @@ Cohort tools act as the person who created the API key and follow the same rules
 - `get_org_goals_overview` needs the key creator to be an org admin or tutor.
 - `list_my_enrolled_cohorts` and `list_my_cohort_goals` return the key creator's own data in the key's organization.
 
-`add_cohort_members` adds tutors and joined students directly; any other student is emailed an organization invite carrying the cohort (a new email takes a seat) and is reported in `invited[]`. A student entry whose email or profile belongs to an admin or tutor fails with `STAFF_CANNOT_ENROLL`, and a `profileId` sent with someone else's `email` fails with `VALIDATION_ERROR`; both are reported in `errors[]`. `invite_students_to_cohort` is the dashboard invite flow (organization invites plus emails).
+`add_cohort_members` adds tutors and joined students directly; any other student is emailed an organization invite carrying the cohort (a new email takes a seat) and is reported in `invited[]`. A student entry whose email or profile belongs to an admin or tutor fails with `STAFF_CANNOT_ENROLL`, and a `profileId` sent with someone else's `email` fails with `VALIDATION_ERROR`; both are reported in `errors[]`. `invite_students_to_cohort` is the dashboard invite flow (organization invites plus emails); `revoke_cohort_invite` is the dashboard's **Remove from invitation** action, removing only that cohort from a pending student's organization invite and revoking the invite only when nothing else is left on it.
 
 `list_org_courses` takes `search`, `tags`, `type`, `status` (`published`, `unpublished` or `private`), `sort` and `order`; `private` returns every course with the private flag on, published or not, and `published` and `unpublished` filter only on the published state, so a private course also appears under whichever of those matches it.
 

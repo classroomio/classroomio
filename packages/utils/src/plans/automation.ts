@@ -80,6 +80,7 @@ export const MCP_TOOL_CREDIT_COST = {
   list_my_enrolled_cohorts: 0,
   list_my_cohort_goals: 0,
   invite_students_to_cohort: 1,
+  revoke_cohort_invite: 1,
   assign_students_to_cohort: 1,
   get_cohort_invite_link: 0,
   create_cohort_invite_link: 1,

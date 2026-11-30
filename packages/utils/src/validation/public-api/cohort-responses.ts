@@ -261,6 +261,19 @@ export const ZPublicApiAssignStudentsToCohortResponse = z.object({
   emailsSent: z.number()
 });
 
+export const ZPublicApiRevokeCohortInviteResponse = z.object({
+  email: z.string(),
+  revoked: z.boolean().describe('True when the cohort was removed from the invitation.'),
+  inviteRevoked: z
+    .boolean()
+    .describe('True when the organization invitation had nothing left on it and was revoked as well.'),
+  inviteId: z
+    .string()
+    .uuid()
+    .nullable()
+    .describe("The invitation that still carries the person's other courses and cohorts; null when nothing was left.")
+});
+
 export const ZPublicApiCohortInviteLinkResponse = z.object({
   id: z.string().uuid(),
   token: z.string(),
