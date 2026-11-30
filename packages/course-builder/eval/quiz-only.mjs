@@ -1,8 +1,10 @@
 /**
  * Writes only the quizzes of one planned course (section checks, final quiz, practice tasks) and puts them into a copy
  * of another variant's finished course, so quiz changes can be judged without rewriting lessons. Reads the plan and
- * corpus like build-site.mjs, and eval-data/<site>/build-<base>/finished-<course>.json for the lessons. Spends real
- * tokens: needs ANTHROPIC_API_KEY. Writes eval-data/<site>/build-<variant>/finished-<course>.json and quiz-cost.json.
+ * corpus like build-site.mjs (build-<base>, then build-spec, then build), and the lessons from
+ * eval-data/<site>/build-<base>/finished-<course>.json only. Finishing merges small sections, so each planned section's
+ * check goes on the finished section that holds its lessons. Spends real tokens: needs ANTHROPIC_API_KEY. Writes
+ * eval-data/<site>/build-<variant>/finished-<course>.json and quiz-cost.json.
  * Run: node eval/quiz-only.mjs --site=<domain> --variant=<name> [--base=sonnet] [--course=1]
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -14,7 +16,6 @@ import {
   courseBriefs,
   courseQuizOf,
   finalQuestionShares,
-  mergeSmallSections,
   RoutedClient,
   sectionQuiz,
   withoutRetested,
@@ -41,7 +42,9 @@ const read = (name) => {
 
 const plan = read('plan.json').plans[courseNumber - 1];
 const briefs = courseBriefs(plan, read('prepared.json.gz').corpus, []);
-const written = read(`written-${courseNumber}.json`);
+const finishedPath = join(ROOT, 'eval-data', site, `build-${base}`, `finished-${courseNumber}.json`);
+if (!existsSync(finishedPath)) throw new Error(`finished-${courseNumber}.json is missing in build-${base} for ${site}`);
+const finished = JSON.parse(readFileSync(finishedPath, 'utf8'));
 const client = new RoutedClient({
   apiKey: process.env.ANTHROPIC_API_KEY,
   budget: { limitUsd: 3, spentUsd: 0 }
@@ -77,14 +80,25 @@ const final = quiz
       MIN_FINAL_QUESTIONS
     )
   : null;
-const checkOf = new Map(briefs.map((brief, index) => [brief.section.key, checks[index]?.questions ?? []]));
+const sectionOfLesson = new Map(
+  finished.course.sections.flatMap((section) => section.lessons.map((lesson) => [lesson.key, section.key]))
+);
+const checkOf = new Map();
+for (const [index, brief] of briefs.entries()) {
+  const sectionKey = brief.lessons.map((lesson) => sectionOfLesson.get(lesson.key)).find(Boolean);
+  if (!sectionKey) {
+    console.log(`check of ${brief.section.key} left out: the finished course has none of its lessons`);
+    continue;
+  }
+
+  checkOf.set(sectionKey, [...(checkOf.get(sectionKey) ?? []), ...(checks[index]?.questions ?? [])]);
+}
 const course = {
-  ...written.course,
-  sections: written.course.sections.map((section) => ({ ...section, check: checkOf.get(section.key) ?? [] })),
+  ...finished.course,
+  sections: finished.course.sections.map((section) => ({ ...section, check: checkOf.get(section.key) ?? [] })),
   finalQuiz: final?.questions ?? [],
   practiceTasks: quiz?.practiceTasks ?? []
 };
-const merged = mergeSmallSections(course).course;
 const dropped = checks.reduce((sum, check) => sum + (check?.problems.length ?? 0), 0) + (final?.problems.length ?? 0);
 const tokens = client.ledger.entries.reduce(
   (sum, entry) => ({
@@ -96,9 +110,9 @@ const tokens = client.ledger.entries.reduce(
 const summary = {
   site,
   variant,
-  sectionQuestions: merged.sections.map((section) => section.check.length),
-  finalQuiz: merged.finalQuiz.length,
-  practiceTasks: merged.practiceTasks.length,
+  sectionQuestions: course.sections.map((section) => section.check.length),
+  finalQuiz: course.finalQuiz.length,
+  practiceTasks: course.practiceTasks.length,
   dropped,
   requests: client.ledger.entries.length,
   ...tokens,
@@ -107,6 +121,6 @@ const summary = {
 };
 const out = join(ROOT, 'eval-data', site, `build-${variant}`);
 mkdirSync(out, { recursive: true });
-writeFileSync(join(out, `finished-${courseNumber}.json`), `${JSON.stringify({ course: merged }, null, 2)}\n`);
+writeFileSync(join(out, `finished-${courseNumber}.json`), `${JSON.stringify({ course }, null, 2)}\n`);
 writeFileSync(join(out, 'quiz-cost.json'), `${JSON.stringify(summary, null, 2)}\n`);
 console.log(JSON.stringify(summary));

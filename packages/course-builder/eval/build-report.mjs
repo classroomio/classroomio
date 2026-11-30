@@ -9,6 +9,8 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { isTextBearing, textHtml } from '../dist/index.js';
+
 const ROOT = join(fileURLToPath(new URL('.', import.meta.url)), '..');
 const argv = process.argv.slice(2);
 const option = (name, fallback) => argv.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3) ?? fallback;
@@ -26,8 +28,8 @@ const read = (site, variant, name) => {
 
 function words(lesson) {
   return lesson.blocks
-    .filter((block) => block.type === 'text' || block.type === 'callout')
-    .map((block) => block.html.replace(/<[^>]+>/g, ' '))
+    .filter(isTextBearing)
+    .map((block) => textHtml(block).replace(/<[^>]+>/g, ' '))
     .join(' ')
     .split(/\s+/)
     .filter(Boolean).length;

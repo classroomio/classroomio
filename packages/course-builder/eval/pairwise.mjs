@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 
 import * as z from 'zod/v4';
 
-import { RoutedClient } from '../dist/index.js';
+import { RoutedClient, textHtml } from '../dist/index.js';
 
 const ROOT = join(fileURLToPath(new URL('.', import.meta.url)), '..');
 const argv = process.argv.slice(2);
@@ -45,7 +45,9 @@ function text(lesson) {
     if (block.type === 'image') return `[screenshot: ${block.alt}]`;
     if (block.type === 'video') return `[video: ${block.title}]`;
 
-    return block.html
+    const html = block.type === 'block' ? `<p>[${block.blockType}]</p>${textHtml(block)}` : block.html;
+
+    return html
       .replace(/<\/(?:p|li|h[1-6]|tr)>|<br\s*\/?>/gi, '\n')
       .replace(/<li[^>]*>/gi, '- ')
       .replace(/<[^>]+>/g, '')
@@ -55,9 +57,12 @@ function text(lesson) {
   return `# ${lesson.title}\n\n${blocks.join('\n\n')}`;
 }
 
+/** `count` items spread evenly over `items`, first and last included; all of them when `count` is 0 or covers them. */
 function evenSample(items, count) {
   if (!count || count >= items.length) return items;
-  const step = count > 1 ? (items.length - 1) / (count - 1) : 0;
+  if (count === 1) return [items[0]];
+
+  const step = (items.length - 1) / (count - 1);
 
   return Array.from({ length: count }, (_, index) => items[Math.round(index * step)]);
 }

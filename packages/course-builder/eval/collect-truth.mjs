@@ -16,7 +16,7 @@ import { gunzipSync } from 'node:zlib';
 import * as cheerio from 'cheerio';
 import { getDomain } from 'tldts';
 
-import { parseRobots } from '../dist/index.js';
+import { blocksFromHtml, MIN_PAGE_WORDS, parseRobots } from '../dist/index.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DATA_DIR = join(ROOT, 'eval-data');
@@ -564,11 +564,17 @@ async function linksFromLlmsTxt(root) {
   return { url: response.url, links };
 }
 
+/**
+ * The pages linked from the landing page within the root, fetching up to `maxFetches` of them. `readable` holds the
+ * fetched pages with content: an open page (not a sign-in or challenge page) whose main content, as the reader extracts
+ * it, has at least `MIN_PAGE_WORDS` words, so a sign-in or script-only shell is not one.
+ */
 async function crawl(root, landing, maxFetches = MAX_CRAWL_FETCHES) {
   const startedAt = Date.now();
   const queue = [normalizeUrl(landing)];
   const seen = new Set(queue);
   const pages = [];
+  const readable = new Set();
   let fetches = 0;
   let networkFailures = 0;
 
@@ -594,6 +600,14 @@ async function crawl(root, landing, maxFetches = MAX_CRAWL_FETCHES) {
     pages.push(normalizeUrl(response.url));
 
     const $ = cheerio.load(response.text);
+    const words = blocksFromHtml(response.text, response.url)
+      .map((block) => block.text)
+      .join(' ')
+      .split(/\s+/)
+      .filter(Boolean).length;
+    const title = $('title').first().text().replace(/\s+/g, ' ').trim();
+    const text = $('body').text().replace(/\s+/g, ' ').trim();
+    if (words >= MIN_PAGE_WORDS && classifyAccess(title, text) === 'open') readable.add(normalizeUrl(response.url));
     $('a[href]').each((_, element) => {
       const target = absoluteUrl($(element).attr('href'), response.url);
       if (!target) return;
@@ -610,7 +624,7 @@ async function crawl(root, landing, maxFetches = MAX_CRAWL_FETCHES) {
   if (Date.now() - startedAt > 20_000)
     console.error(`  crawl ${root} took ${((Date.now() - startedAt) / 1000).toFixed(0)}s`);
 
-  return pages;
+  return { pages, readable };
 }
 
 function classifyAccess(title, text, html) {
@@ -883,15 +897,15 @@ async function sourceInventory(root, landingUrl, htmlLang, override, blocked = f
 
     const llms = await linksFromLlmsTxt(root);
     const crawled = await crawl(root, landingUrl);
-    const allPages = pageUrls([...sitemaps.urls, ...llms.links, ...crawled], root, pageExclude);
+    const allPages = pageUrls([...sitemaps.urls, ...llms.links, ...crawled.pages], root, pageExclude);
     const chosen = chooseLocale(allPages, landingUrl, htmlLang);
-    const readable = chosen.pages.length > 1;
+    const readable = llms.links.length > 0 || chosen.pages.some((url) => crawled.readable.has(url));
 
     return {
       pages: readable ? chosen.pages : [],
       pageCountAllLocales: allPages.length,
       locale: readable ? chosen.locale : null,
-      method: readable ? (crawled.length ? 'link-crawl' : 'llms-txt') : 'none',
+      method: readable ? (crawled.pages.length ? 'link-crawl' : 'llms-txt') : 'none',
       sitemapUrls: sitemaps.sitemaps,
       llmsTxtUrl: llms.url
     };
