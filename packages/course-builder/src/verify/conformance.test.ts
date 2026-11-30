@@ -10,7 +10,7 @@ import {
   statedFailures,
   figureProblems,
   figureReading,
-  hasNumberColumn,
+  numberColumns,
   unstatedFigures,
   type ConformanceLesson
 } from './conformance';
@@ -194,6 +194,26 @@ describe('catalogued block rules', () => {
   const problems = (blocks: ConformanceLesson['blocks'], catalogue: CatalogueBlock[], sources = new Map()) =>
     codeConformance(lesson(blocks), basics, catalogue, sources).map((failure) => failure.problem);
 
+  it('sends back a block naming a ready-made block the lesson was not offered', () => {
+    const CHART: CatalogueBlock = {
+      type: 'chart',
+      purpose: 'A chart.',
+      inputSchema: {},
+      validate: () => ['title: required'],
+      by: 'writer',
+      check: 'figures',
+      fromTable: (table) => ({ title: table.measure })
+    };
+    const named: ConformanceLesson['blocks'] = [
+      GOOD.blocks[0],
+      { type: 'block', blockType: 'chart', input: { candidate: 'c9' }, citations: [] }
+    ];
+
+    expect(problems(named, [CHART])).toEqual([
+      'Fix the chart block: no chart "c9" was offered for this lesson; name an offered one or write the passage as text.'
+    ]);
+  });
+
   it('never lets the writer use a block type the quiz stage writes', () => {
     const QUESTION: CatalogueBlock = {
       type: 'multiple_choice',
@@ -292,31 +312,75 @@ describe('catalogued block rules', () => {
     ]);
   });
 
-  it('finds the source tables and lists that hold a column of numbers a chart could show', () => {
+  it('reads the columns of numbers a source table or list gives for several labelled things', () => {
     const table = (header: string[], ...rows: string[][]) => ({
       kind: 'table' as const,
+      headingPath: ['Results', 'Area A'],
       text: `<table><tr>${header.map((cell) => `<th>${cell}</th>`).join('')}</tr>${rows
         .map((row) => `<tr>${row.map((cell) => `<td>${cell}</td>`).join('')}</tr>`)
         .join('')}</table>`
     });
+    const values = (columns: ReturnType<typeof numberColumns>) =>
+      columns.map((column) => [column.measure, column.unit, column.rows.map((row) => `${row.label}=${row.value}`)]);
 
-    expect(hasNumberColumn(table(['Plan', 'Users'], ['Basic', '1,250'], ['Pro', '3,400'], ['Team', '12 000']))).toBe(
-      true
+    const results = numberColumns(
+      table(
+        ['Degree', 'Applicants', 'Places', 'Ratio', 'Lowest score'],
+        ['Medicine', '4,709', '55', '86:1', '1,469.125'],
+        ['Psychology', '1,164', '48', '25:1', '1,192.625'],
+        ['Total', '5,873', '103', '-', '-']
+      )
     );
-    expect(hasNumberColumn(table(['Channel', 'Share'], ['Email', '45%'], ['Chat', '30 %'], ['Phone', '25%']))).toBe(
-      true
-    );
-    expect(hasNumberColumn(table(['Plan', 'Users'], ['Basic', '1,250'], ['Pro', '3,400']))).toBe(false);
-    expect(hasNumberColumn(table(['Product', 'Release year'], ['A', '2019'], ['B', '2021'], ['C', '2023']))).toBe(
-      false
-    );
-    expect(hasNumberColumn(table(['Product', 'Version'], ['A', '3.2'], ['B', '4.1'], ['C', '5.0']))).toBe(false);
+    expect(results.map((column) => [column.caption, column.label])).toEqual([
+      ['Area A', 'Degree'],
+      ['Area A', 'Degree'],
+      ['Area A', 'Degree']
+    ]);
+    expect(values(results)).toEqual([
+      ['Applicants', '', ['Medicine=4709', 'Psychology=1164']],
+      ['Places', '', ['Medicine=55', 'Psychology=48']],
+      ['Lowest score', '', ['Medicine=1469.125', 'Psychology=1192.625']]
+    ]);
     expect(
-      hasNumberColumn(table(['Field', 'Meaning'], ['Name', 'The name'], ['Code', 'A code'], ['Type', 'A type']))
-    ).toBe(false);
-    expect(hasNumberColumn({ kind: 'list', text: '- North: 12 sites\n- South: 30 sites\n- East: 7 sites' })).toBe(true);
-    expect(hasNumberColumn({ kind: 'list', text: '- Open Settings.\n- Choose 2 meters.\n- Save.' })).toBe(false);
-    expect(hasNumberColumn({ kind: 'paragraph', text: 'North: 12, South: 30, East: 7.' })).toBe(false);
+      values(numberColumns(table(['Channel', 'Share'], ['Email', '45%'], ['Chat', '30 %'], ['Phone', '25%'])))
+    ).toEqual([['Share', '%', ['Email=45', 'Chat=30', 'Phone=25']]]);
+    expect(values(numberColumns(table(['Plan', 'Fee'], ['Basic', '€1,5'], ['Pro', '€12'])))).toEqual([
+      ['Fee', '€', ['Basic=1.5', 'Pro=12']]
+    ]);
+    expect(
+      values(numberColumns(table(['Rank', 'Skill', 'Adverts'], ['1', 'SQL', '56%'], ['2', 'Excel', '45%'])))
+    ).toEqual([['Adverts', '%', ['SQL=56', 'Excel=45']]]);
+    expect(
+      numberColumns(table(['Region', 'Median'], ['North', '£45,000'], ['London', '57,500'])),
+      'mixed units'
+    ).toEqual([]);
+    expect(numberColumns(table(['Product', 'Released'], ['A', '2019'], ['B', '2021'])), 'years').toEqual([]);
+    expect(numberColumns(table(['Product', 'Version'], ['A', '3.2'], ['B', '4.1'])), 'versions').toEqual([]);
+    expect(numberColumns(table(['Status', 'Meaning'], ['400', 'Bad request'], ['403', 'Forbidden'])), 'codes').toEqual(
+      []
+    );
+    expect(numberColumns(table(['Code', 'Amount'], ['MRP_DDE', '500'], ['MRP_DDE', '0'])), 'same labels').toEqual([]);
+    expect(numberColumns(table(['Metric', '2026'], ['Places', '108'], ['Schools', '82'])), 'measures').toEqual([]);
+    expect(
+      numberColumns(table(['Step', 'Count'], ['Open', '1'], ['Save', '2'], ['Close', '3'])),
+      'item numbers'
+    ).toEqual([]);
+    expect(
+      numberColumns(
+        table(['Skill', 'Adverts'], ...Array.from({ length: 13 }, (_, index) => [`Skill ${index}`, `${index + 1}%`]))
+      ),
+      'more rows than a chart shows, not cut to a selection the source did not make'
+    ).toEqual([]);
+    expect(numberColumns(table(['Plan', 'Users'], ['Basic', '1,250']))).toEqual([]);
+    expect(
+      values(
+        numberColumns({ kind: 'list', headingPath: [], text: '- North: 12 sites\n- South: 30 sites\n- East: 7 sites' })
+      )
+    ).toEqual([['', 'site', ['North=12', 'South=30', 'East=7']]]);
+    expect(
+      numberColumns({ kind: 'list', headingPath: [], text: '- Open Settings.\n- Choose 2 meters.\n- Save.' })
+    ).toEqual([]);
+    expect(numberColumns({ kind: 'paragraph', headingPath: [], text: 'North: 12, South: 30, East: 7.' })).toEqual([]);
   });
 
   it('reads the number formats a page writes, but computes nothing', () => {
