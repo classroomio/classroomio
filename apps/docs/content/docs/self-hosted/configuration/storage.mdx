@@ -112,7 +112,7 @@ the `api` and `dashboard` containers. Unset = built-in defaults. On [Railway](/s
 
 | Variable | Default | Applies to |
 |----------|---------|------------|
-| `UPLOAD_MAX_DOCUMENT_MB` | 5 | Course lesson documents and Media page document uploads |
+| `UPLOAD_MAX_DOCUMENT_MB` | 5 | Course lesson documents, Media page document uploads and public API document uploads (`POST /public-api/v1/assets/documents`, used by the MCP) |
 | `UPLOAD_MAX_IMAGE_MB` | 5 | Avatars, media library, editor images, and public API image uploads (the `content` purpose, and the ceiling for `cover` and `avatar`) |
 | `UPLOAD_MAX_VIDEO_MB` | 1024 | Lesson video uploads, Media page video uploads (never more than 1 GB per file there), and public API video uploads |
 | `UPLOAD_MAX_EXERCISE_FILE_MB` | 2 | Student assignment file-upload questions |

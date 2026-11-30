@@ -1,6 +1,5 @@
 import type { TLocale } from '@cio/db/types';
 import { AppError, ErrorCodes } from '@cio/utils/errors';
-import { getFileUploadTypeKeyForMimeType } from '@cio/utils/file-upload';
 import { parseSlideEmbed } from '@cio/utils/functions/slide-embed';
 import {
   BLOCK_DEFINITIONS,
@@ -23,6 +22,7 @@ import {
   updateLessonPlacement
 } from '../block/block';
 import { getAssetService } from '../assets/assets';
+import { toDocumentBlockData } from '../block/document-block';
 import { loadLessonBlocks, type LessonBlock } from '../block/block-view';
 
 export interface AgentLessonBlock {
@@ -61,7 +61,6 @@ const NOTE_BLOCK_TYPE = 'note';
 const SLIDES_BLOCK_TYPE = 'slides';
 const IMAGE_BLOCK_TYPE = 'image';
 const DOCUMENT_BLOCK_TYPE = 'document';
-const FALLBACK_DOCUMENT_TYPE = 'file';
 const LIBRARY_PAGE_SIZE = 20;
 
 function readBlockLabel(data: Record<string, unknown>): string | null {
@@ -453,17 +452,9 @@ export async function addAgentDocumentBlock(
   } & BlockAnchor
 ): Promise<{ blockId: string }> {
   const asset = await getAssetService(input.organizationId, input.assetId);
-  const documentType = asset.mimeType ? getFileUploadTypeKeyForMimeType(asset.mimeType) : null;
   const blocks = await loadLessonBlocks(input.lessonId);
   const anchor = resolveAnchor(blocks, input);
-  const data = {
-    type: documentType ?? FALLBACK_DOCUMENT_TYPE,
-    name: asset.title ?? input.fileName,
-    link: '',
-    key: asset.storageKey ?? '',
-    ...(asset.byteSize ? { size: asset.byteSize } : {}),
-    assetId: asset.id
-  };
+  const data = toDocumentBlockData(asset, input.fileName);
 
   const created = await createLessonBlock(
     input.lessonId,
