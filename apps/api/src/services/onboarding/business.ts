@@ -74,6 +74,7 @@ async function refreshBrandInBackground(profileId: string, websiteUrl: string) {
   try {
     const brand = await extractWebsiteBrand(websiteUrl);
     const session = await requireOnboardingSession(profileId, phasesFrom('business'));
+    if (session.business.websiteUrl !== websiteUrl) return;
 
     await updateOnboardingSession(profileId, { brand: { ...session.brand, ...brand } });
   } catch (error) {

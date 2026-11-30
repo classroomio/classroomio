@@ -75,7 +75,8 @@ export const QUEUE_DEFAULTS: Record<QueueName, JobsOptions> = {
     removeOnFail: { age: 14 * 86_400 }
   },
   [QUEUE_NAMES.onboardingBootstrap]: {
-    attempts: 1,
+    attempts: 2,
+    backoff: { type: 'fixed', delay: 5_000 },
     removeOnComplete: { age: 7 * 86_400, count: 500 },
     removeOnFail: { age: 14 * 86_400 }
   },

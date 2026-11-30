@@ -24,7 +24,7 @@ vi.mock('@api/services/course-import/course-import', async (importOriginal) => {
 });
 
 describe.skipIf(!runIntegration)('onboarding v2 flow', () => {
-  let profileId = '';
+  const ownerIds: string[] = [];
   let services: typeof import('@api/services/onboarding');
   let db: typeof import('@cio/db/drizzle').db;
   let schema: typeof import('@cio/db/schema');
@@ -33,22 +33,13 @@ describe.skipIf(!runIntegration)('onboarding v2 flow', () => {
     services = await import('@api/services/onboarding');
     ({ db } = await import('@cio/db/drizzle'));
     schema = await import('@cio/db/schema');
-
-    profileId = randomUUID();
-    const email = `onboarding-${profileId}@example.test`;
-    await db.insert(schema.user).values({ id: profileId, name: 'Test Owner', email, emailVerified: true });
-    await db.insert(schema.profile).values({
-      id: profileId,
-      fullname: 'Test Owner',
-      username: `u${profileId.slice(0, 8)}`,
-      email,
-      isEmailVerified: true
-    });
   }, 60_000);
 
   afterAll(async () => {
-    const { eq } = await import('drizzle-orm');
-    await db.delete(schema.onboardingSession).where(eq(schema.onboardingSession.profileId, profileId));
+    const { inArray } = await import('drizzle-orm');
+    if (ownerIds.length) {
+      await db.delete(schema.onboardingSession).where(inArray(schema.onboardingSession.profileId, ownerIds));
+    }
   });
 
   const business = {
@@ -59,7 +50,33 @@ describe.skipIf(!runIntegration)('onboarding v2 flow', () => {
     learningMethod: 'self-serve'
   } as never;
 
+  async function createOwner(name: string): Promise<string> {
+    const ownerId = randomUUID();
+    const email = `onboarding-${ownerId}@example.test`;
+    await db.insert(schema.user).values({ id: ownerId, name, email, emailVerified: true });
+    await db.insert(schema.profile).values({
+      id: ownerId,
+      fullname: name,
+      username: `u${ownerId.slice(0, 8)}`,
+      email,
+      isEmailVerified: true
+    });
+    ownerIds.push(ownerId);
+
+    return ownerId;
+  }
+
+  async function createOwnerAtWorkspace(name: string): Promise<string> {
+    const ownerId = await createOwner(name);
+    await services.startOnboarding(ownerId, { termsAccepted: true });
+    await services.submitBusiness(ownerId, business);
+
+    return ownerId;
+  }
+
   it('rejects steps out of order', async () => {
+    const profileId = await createOwner('Test Owner');
+
     await expect(services.submitBusiness(profileId, business)).rejects.toMatchObject({ statusCode: 404 });
 
     await services.startOnboarding(profileId, { termsAccepted: true });
@@ -74,6 +91,9 @@ describe.skipIf(!runIntegration)('onboarding v2 flow', () => {
   });
 
   it('walks business, workspace, customise and complete', async () => {
+    const profileId = await createOwner('Test Owner');
+    await services.startOnboarding(profileId, { termsAccepted: true });
+
     const afterBusiness = await services.submitBusiness(profileId, business);
     expect(afterBusiness.phase).toBe('workspace');
 
@@ -128,19 +148,7 @@ describe.skipIf(!runIntegration)('onboarding v2 flow', () => {
 
   it('discards a half-created course and creates it again on retry', async () => {
     const { and, like, ne } = await import('drizzle-orm');
-    const ownerId = randomUUID();
-    const email = `onboarding-${ownerId}@example.test`;
-    await db.insert(schema.user).values({ id: ownerId, name: 'Rollback Owner', email, emailVerified: true });
-    await db.insert(schema.profile).values({
-      id: ownerId,
-      fullname: 'Rollback Owner',
-      username: `r${ownerId.slice(0, 8)}`,
-      email,
-      isEmailVerified: true
-    });
-
-    await services.startOnboarding(ownerId, { termsAccepted: true });
-    await services.submitBusiness(ownerId, business);
+    const ownerId = await createOwnerAtWorkspace('Rollback Owner');
     const workspace = await services.submitWorkspace(ownerId, {
       fullname: 'Rollback Owner',
       orgName: 'Rollback Co',
@@ -176,19 +184,7 @@ describe.skipIf(!runIntegration)('onboarding v2 flow', () => {
   });
 
   it('keeps a single organisation when the workspace step is submitted twice at once', async () => {
-    const ownerId = randomUUID();
-    const email = `onboarding-${ownerId}@example.test`;
-    await db.insert(schema.user).values({ id: ownerId, name: 'Race Owner', email, emailVerified: true });
-    await db.insert(schema.profile).values({
-      id: ownerId,
-      fullname: 'Race Owner',
-      username: `race${ownerId.slice(0, 6)}`,
-      email,
-      isEmailVerified: true
-    });
-
-    await services.startOnboarding(ownerId, { termsAccepted: true });
-    await services.submitBusiness(ownerId, business);
+    const ownerId = await createOwnerAtWorkspace('Race Owner');
 
     const siteName = `race-${ownerId.slice(0, 6)}`;
     const payload = { fullname: 'Race Owner', orgName: 'Race Co', siteName };
@@ -220,8 +216,13 @@ describe.skipIf(!runIntegration)('onboarding v2 flow', () => {
   it('records onboarding spend without taking it from the allowance or credits', async () => {
     const { eq, and } = await import('drizzle-orm');
     const { getMonthlyTokenUsage, insertTokenUsageAndDrainCredits } = await import('@cio/db/queries/agent');
-    const state = await services.getOnboardingState(profileId);
-    const orgId = state.organization!.id;
+    const profileId = await createOwnerAtWorkspace('Spend Owner');
+    const workspace = await services.submitWorkspace(profileId, {
+      fullname: 'Spend Owner',
+      orgName: 'Spend Co',
+      siteName: `spend-${profileId.slice(0, 6)}`
+    });
+    const orgId = workspace.organization!.id;
     const since = new Date(Date.now() - 60_000);
     const before = await getMonthlyTokenUsage(orgId, since);
 

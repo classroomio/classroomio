@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 
 type Row = Record<string, any>;
 
@@ -170,6 +170,7 @@ const stages = vi.hoisted(() => ({
   siteLocale: null as string | null,
   duringRead: null as null | ((input: Record<string, any>) => Promise<void>),
   duringPlan: null as null | (() => void),
+  duringWrite: null as null | (() => void),
   duringPublish: null as null | (() => void)
 }));
 
@@ -234,7 +235,11 @@ vi.mock('@cio/course-builder', async (importOriginal) => {
         ]
       };
     }),
-    writeStage: vi.fn(async () => ({ course: { key: 'c1' }, gaps: [], issues: [], stats: {} })),
+    writeStage: vi.fn(async () => {
+      stages.duringWrite?.();
+
+      return { course: { key: 'c1' }, gaps: [], issues: [], stats: {} };
+    }),
     finishStage: vi.fn(async () => ({ course: { key: 'c1', title: 'Work orders' }, gaps: [], removedItems: [] })),
     affordablePlans: builder.affordablePlans.mockImplementation(original.affordablePlans as never),
     courseCostEstimateUsd: vi.fn((plan: { title: string }) => (plan.title === 'Assets' ? stages.assetsCostUsd : 1)),
@@ -250,9 +255,12 @@ vi.mock('@cio/core/services/course-builder/read-media', () => ({
   captionsProviderFor: vi.fn((_organizationId: string, _profileId: string, languages: unknown) => languages)
 }));
 
+import { addCourseBuildJobCost } from '@cio/db/queries/course-build';
 import { enqueueCourseBuildStage } from '@cio/jobs';
+import { publishPackageCourse } from '@cio/core/services/course-builder/publish';
 import {
   basisOfPlan,
+  failCourseBuild,
   failCourseBuildCourse,
   failCourseBuildRead,
   runCourseBuildDiscover,
@@ -312,6 +320,7 @@ beforeEach(() => {
   stages.siteLocale = null;
   stages.duringRead = null;
   stages.duringPlan = null;
+  stages.duringWrite = null;
   stages.duringPublish = null;
   deleted.courseIds = [];
   outline.fail = false;
@@ -627,8 +636,10 @@ describe('a stage finishing after the reap writes nothing', () => {
   it('a write that ends after the reap leaves the course as the reap left it', async () => {
     const job = await plannedBuild();
     const [first] = [...store.courses.values()];
-    reap(job.id);
-    store.courses.get(first.id)!.status = 'FAILED';
+    stages.duringWrite = () => {
+      reap(job.id);
+      store.courses.get(first.id)!.status = 'FAILED';
+    };
 
     await runCourseBuildWrite(job.id, first.id, host);
 
@@ -669,5 +680,148 @@ describe('basisOfPlan', () => {
 
   it('keeps topic courses as topics', () => {
     expect(basisOfPlan({ course: { kind: 'topic', pageIds: [] } } as never, corpus([]))).toBe('topic');
+  });
+});
+
+const courseBuilderModule = '@cio/course-builder';
+const { discoverSources, planStage, understandStage }: Record<string, Mock> = await import(courseBuilderModule);
+const enqueueMock = vi.mocked(enqueueCourseBuildStage);
+const enqueueToStore = enqueueMock.getMockImplementation()!;
+
+function failSecondEnqueue() {
+  enqueueMock.mockImplementationOnce(enqueueToStore).mockRejectedValueOnce(new Error('redis down'));
+}
+
+const enqueuedIds = (stage: string, key: string) =>
+  new Set(store.enqueued.filter((entry) => entry.stage === stage).map((entry) => entry.payload[key]));
+
+async function exported(jobId: string, courseId: string) {
+  await runCourseBuildWrite(jobId, courseId, host);
+  await runCourseBuildFinish(jobId, courseId, host);
+  await runCourseBuildExport(jobId, courseId, host);
+}
+
+describe('a retried stage resumes from what its failed attempt stored', () => {
+  it('discovery queues the reads its failed attempt did not, without discovering again', async () => {
+    const job = await started();
+    vi.mocked(discoverSources).mockClear();
+    failSecondEnqueue();
+
+    await expect(runCourseBuildDiscover(job.id, host)).rejects.toThrow('redis down');
+    await runCourseBuildDiscover(job.id, host);
+
+    expect(discoverSources).toHaveBeenCalledTimes(1);
+    expect(store.sources.size).toBe(2);
+    expect(enqueuedIds('read', 'sourceId')).toEqual(new Set(store.sources.keys()));
+  });
+
+  it('discovery runs again when its failed attempt stored nothing', async () => {
+    const job = await started();
+    vi.mocked(discoverSources).mockRejectedValueOnce(new Error('dns failed'));
+
+    await expect(runCourseBuildDiscover(job.id, host)).rejects.toThrow('dns failed');
+    await runCourseBuildDiscover(job.id, host);
+
+    expect(store.sources.size).toBe(2);
+    expect(enqueuedIds('read', 'sourceId').size).toBe(2);
+  });
+
+  it('discovery stores no sources for a build canceled while it ran', async () => {
+    const job = await started();
+    const discover = vi.mocked(discoverSources).getMockImplementation()!;
+    vi.mocked(discoverSources).mockImplementationOnce(async (...args: unknown[]) => {
+      store.jobs.get(job.id)!.status = 'CANCELED';
+      return discover(...args);
+    });
+
+    await runCourseBuildDiscover(job.id, host);
+
+    expect(store.sources.size).toBe(0);
+    expect(enqueuedStages()).not.toContain('read');
+  });
+
+  it('a plan queues the writes of the courses it stored instead of planning again', async () => {
+    const job = await started();
+    await runCourseBuildDiscover(job.id, host);
+    await runCourseBuildUnderstand(job.id, host);
+    vi.mocked(planStage).mockClear();
+    failSecondEnqueue();
+
+    await expect(runCourseBuildPlan(job.id, host)).rejects.toThrow('redis down');
+    await runCourseBuildPlan(job.id, host);
+
+    expect(planStage).toHaveBeenCalledTimes(1);
+    expect(store.courses.size).toBe(2);
+    expect(enqueuedIds('write', 'courseBuildCourseId')).toEqual(new Set(store.courses.keys()));
+    expect(store.jobs.get(job.id)?.stage).toBe('write');
+  });
+
+  it('an export retried after its course is ready only settles the build', async () => {
+    const job = await plannedBuild();
+    const [first, second] = [...store.courses.values()];
+    await exported(job.id, first.id);
+    vi.mocked(publishPackageCourse).mockClear();
+    stages.duringPublish = () => reap(job.id);
+
+    await runCourseBuildExport(job.id, first.id, host);
+    expect(store.jobs.get(job.id)?.status).toBe('RUNNING');
+
+    store.courses.get(second.id)!.status = 'FAILED';
+    await runCourseBuildExport(job.id, first.id, host);
+
+    expect(publishPackageCourse).not.toHaveBeenCalled();
+    expect(deleted.courseIds).toEqual([]);
+    expect(store.courses.get(first.id)).toMatchObject({ status: 'READY', courseId: 'course-1' });
+    expect(store.jobs.get(job.id)?.status).toBe('COMPLETED');
+  });
+});
+
+describe('a final failure', () => {
+  it('keeps the outcome of a course that is ready or was failed by a cancel', async () => {
+    const job = await plannedBuild();
+    const [first, second] = [...store.courses.values()];
+    await exported(job.id, first.id);
+
+    await failCourseBuildCourse(job.id, first.id, new Error('late'));
+    expect(store.courses.get(first.id)?.status).toBe('READY');
+
+    store.jobs.get(job.id)!.status = 'CANCELED';
+    Object.assign(store.courses.get(second.id)!, {
+      status: 'FAILED',
+      error: { code: 'CANCELED', message: 'canceled' }
+    });
+    await failCourseBuildCourse(job.id, second.id, new Error('late'));
+
+    expect(store.courses.get(second.id)?.error).toMatchObject({ code: 'CANCELED' });
+    expect(store.jobs.get(job.id)?.status).toBe('CANCELED');
+  });
+
+  it('ends a build whose discovery failed before claiming it', async () => {
+    const job = await started();
+
+    await failCourseBuild(job.id, new Error('ANTHROPIC_API_KEY is not set'));
+
+    expect(store.jobs.get(job.id)).toMatchObject({ status: 'FAILED', stage: 'done' });
+  });
+
+  it('deletes the created course of every row that is not ready, and keeps the ready ones', async () => {
+    const job = await plannedBuild();
+    const [first, second] = [...store.courses.values()];
+    await exported(job.id, first.id);
+    Object.assign(store.courses.get(second.id)!, { status: 'EXPORTING', courseId: 'course-2' });
+
+    await failCourseBuild(job.id, new Error('worker crashed'));
+
+    expect(store.jobs.get(job.id)?.status).toBe('FAILED');
+    expect(deleted.courseIds).toEqual(['course-2']);
+  });
+
+  it("keeps a stage's own error when its spend cannot be recorded", async () => {
+    const job = await started();
+    await runCourseBuildDiscover(job.id, host);
+    vi.mocked(understandStage).mockRejectedValueOnce(new Error('budget exceeded'));
+    vi.mocked(addCourseBuildJobCost).mockRejectedValueOnce(new Error('database down'));
+
+    await expect(runCourseBuildUnderstand(job.id, host)).rejects.toThrow('budget exceeded');
   });
 });

@@ -542,5 +542,50 @@ export const OUTLINE_COPY: Record<string, OutlineCopy> = {
         ]
       }
     ]
+  },
+  ja: {
+    marker: '下書きの構成：内容を追加してください',
+    courseTitle: '{product} を始めよう',
+    sections: [
+      {
+        title: '{product} を知る',
+        lessons: [
+          {
+            title: '{product} とは',
+            prompt: '{product} が何をするのか、どんな課題を解決するのかを自分の言葉で説明してください。'
+          },
+          {
+            title: '{product} の対象ユーザー',
+            prompt: '{product} を使うのはどんな人で、何を達成したいのかを説明してください。'
+          }
+        ]
+      },
+      {
+        title: '{product} の最初のステップ',
+        lessons: [
+          {
+            title: '{product} のセットアップ',
+            prompt: '始める前に新しい人が必要なものと、始め方を書き出してください。'
+          },
+          {
+            title: '{product} での最初のタスク',
+            prompt: '新しい人が最初に行うべきことを、手順を追って説明してください。'
+          }
+        ]
+      },
+      {
+        title: '{product} のヘルプ',
+        lessons: [
+          {
+            title: '{product} についてよくある質問',
+            prompt: '新しい人から最もよく寄せられる質問に答えてください。'
+          },
+          {
+            title: '次のステップ',
+            prompt: '学習者を次のコース、サポートチーム、またはドキュメントへ案内してください。'
+          }
+        ]
+      }
+    ]
   }
 };

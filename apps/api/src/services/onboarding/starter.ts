@@ -56,6 +56,9 @@ function hashGenerationAnswers(input: TOnboardingStarterInput): string {
     contextMode: input.contextMode,
     websiteUrl: input.websiteUrl ?? null,
     description: input.description ?? null,
+    jobRole: input.jobRole,
+    companySize: input.companySize,
+    learningMethod: input.learningMethod,
     locale: input.locale
   });
 
@@ -99,6 +102,7 @@ function readGenerationContext(business: TOnboardingSession['business']): Genera
  */
 async function dispatchWebsiteBuild(job: TOnboardingStarterJob): Promise<void> {
   const now = new Date().toISOString();
+  let buildId: string | null = null;
 
   try {
     const build = await startCourseBuild({
@@ -115,6 +119,7 @@ async function dispatchWebsiteBuild(job: TOnboardingStarterJob): Promise<void> {
         }
       }
     });
+    buildId = build.id;
     await updateStarterJob(job.id, {
       courseBuildJobId: build.id,
       status: 'COMPLETED',
@@ -124,6 +129,7 @@ async function dispatchWebsiteBuild(job: TOnboardingStarterJob): Promise<void> {
     });
   } catch (error) {
     console.error('onboarding.starter.course_build_failed', { jobId: job.id, error: String(error) });
+    if (buildId) await cancelCourseBuild(buildId).catch(() => undefined);
     await updateStarterJob(job.id, {
       status: 'FAILED',
       stage: 'done',
@@ -158,7 +164,9 @@ async function dispatchStarterJob(job: TOnboardingStarterJob): Promise<void> {
     }
   }
 
-  void runStarterJob(job.id);
+  void runStarterJob(job.id).catch((error) => {
+    console.error('onboarding.starter.run_failed', { jobId: job.id, error: String(error) });
+  });
 }
 
 function starterModeOf(generation: GenerationContext): TOnboardingStarterJob['mode'] {
@@ -296,6 +304,11 @@ export async function regenerateStarterCourses(profileId: string) {
 
   if (job.mode === 'sample' && mode === 'sample') {
     throw new AppError('Sample courses cannot be regenerated', ErrorCodes.ONBOARDING_NOT_AVAILABLE, 409);
+  }
+
+  const drafts = await listStarterDrafts(organizationId, job.id);
+  if (drafts.some((draft) => draft.status === 'PUBLISHED')) {
+    throw new AppError('Starter courses were already created', ErrorCodes.ONBOARDING_PHASE_MISMATCH, 409);
   }
 
   const jobCount = await countStarterJobs(organizationId);
@@ -440,14 +453,48 @@ async function createStarterCourse(params: {
 
 const MIN_RENAMEABLE_PRODUCT_NAME_LENGTH = 3;
 
+const PLAIN_TEXT_KEYS = new Set(['title', 'description']);
+const HTML_TEXT_KEYS = new Set(['content']);
+
 function escapeRegExp(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
+function escapeHtmlText(value: string): string {
+  return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function wholeWordReplacer(previousName: string, nextName: string): (text: string) => string {
+  const pattern = new RegExp(`(?<![\\p{L}\\p{N}])${escapeRegExp(previousName)}(?![\\p{L}\\p{N}])`, 'gu');
+
+  return (text) => text.replace(pattern, () => nextName);
+}
+
+function renameInTextFields(
+  value: unknown,
+  key: string | null,
+  rename: { plain: (text: string) => string; html: (text: string) => string }
+): unknown {
+  if (typeof value === 'string') {
+    if (key && HTML_TEXT_KEYS.has(key)) return rename.html(value);
+
+    return key && PLAIN_TEXT_KEYS.has(key) ? rename.plain(value) : value;
+  }
+  if (Array.isArray(value)) return value.map((item) => renameInTextFields(item, key, rename));
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(
+      Object.entries(value).map(([entryKey, entry]) => [entryKey, renameInTextFields(entry, entryKey, rename)])
+    );
+  }
+
+  return value;
+}
+
 /**
- * Swaps the product name a job was drafted with for the current one, as a whole word, in a draft's title and
- * payload. Returns null when nothing changes or the old name is too short to replace safely. Only used when the
- * product name is the workspace name, so renaming the workspace later carries into the starter courses.
+ * Swaps the product name a job was drafted with for the current one, as a whole word, in a draft's title and the
+ * titles, descriptions and lesson HTML of its payload. Returns null when nothing changes or the old name is too short
+ * to replace safely. Only used when the product name is the workspace name, so renaming the workspace later carries
+ * into the starter courses.
  */
 export function renameProductInDraft(
   draft: Pick<TCourseImportDraft, 'title' | 'draft'>,
@@ -456,15 +503,16 @@ export function renameProductInDraft(
 ): { title: string; draft: TCourseImportDraft['draft'] } | null {
   if (previousName === nextName || previousName.trim().length < MIN_RENAMEABLE_PRODUCT_NAME_LENGTH) return null;
 
-  const pattern = new RegExp(`(?<![\\p{L}\\p{N}])${escapeRegExp(previousName)}(?![\\p{L}\\p{N}])`, 'gu');
-  const title = draft.title.replace(pattern, () => nextName);
-  const serialized = JSON.stringify(draft.draft);
-  const replacement = JSON.stringify(nextName).slice(1, -1);
-  const renamedPayload = serialized.replace(pattern, () => replacement);
+  const rename = {
+    plain: wholeWordReplacer(previousName, nextName),
+    html: wholeWordReplacer(escapeHtmlText(previousName), escapeHtmlText(nextName))
+  };
+  const title = rename.plain(draft.title);
+  const renamedPayload = renameInTextFields(draft.draft, null, rename) as TCourseImportDraft['draft'];
 
-  if (title === draft.title && renamedPayload === serialized) return null;
+  if (title === draft.title && JSON.stringify(renamedPayload) === JSON.stringify(draft.draft)) return null;
 
-  return { title, draft: JSON.parse(renamedPayload) };
+  return { title, draft: renamedPayload };
 }
 
 async function syncProductNameInDrafts(

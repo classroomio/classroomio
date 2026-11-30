@@ -81,7 +81,7 @@ function oneLine(value: string): string {
 }
 
 function withProduct(template: string, product: string): string {
-  return template.replaceAll('{product}', product);
+  return template.replaceAll('{product}', () => product);
 }
 
 /**
@@ -157,6 +157,7 @@ export async function createLastResortCourse(input: CreateLastResortCourseInput)
   if (!row) return null;
 
   let published: Awaited<ReturnType<typeof publishImportDraft>>;
+  let createdCourseId: string | null = null;
   try {
     published = await publishImportDraft({
       organizationId: input.job.organizationId,
@@ -166,14 +167,17 @@ export async function createLastResortCourse(input: CreateLastResortCourseInput)
       idempotencyKey: `course-build:${row.id}`,
       createdVia: input.createdVia,
       onCourseCreated: async (courseId) => {
+        createdCourseId = courseId;
         await updateCourseBuildCourse(row.id, { courseId });
       }
     });
   } catch (error) {
     await updateCourseBuildCourse(row.id, {
       status: 'FAILED',
+      courseId: null,
       error: { code: 'OUTLINE_FAILED', message: 'The outline course could not be created' }
     });
+    if (createdCourseId) await deleteCourse(createdCourseId);
     throw error;
   }
 

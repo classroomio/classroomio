@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   courseBuildAvailable: true,
+  isAdmin: true,
   startCourseBuild: vi.fn(),
   runStarterJob: vi.fn(),
   updateStarterJob: vi.fn(),
@@ -45,6 +46,7 @@ vi.mock('@cio/db/queries', () => ({
     brand: { productName: 'Acme' }
   })),
   getOrganizationById: vi.fn(async () => ({ id: 'org-1', name: 'Acme' })),
+  isUserOrgAdmin: vi.fn(async () => mocks.isAdmin),
   archiveUnpublishedStarterDrafts: vi.fn(),
   cancelActiveStarterJobs: vi.fn(),
   countStarterJobs: vi.fn(),
@@ -60,12 +62,14 @@ vi.mock('@cio/db/queries', () => ({
 
 vi.mock('@cio/db/queries/auth', () => ({ getProfileById: vi.fn(async () => ({ id: 'profile-1', locale: 'en' })) }));
 
-import { deriveScreen } from '@api/services/onboarding/session';
-import { startStarterJob } from '@api/services/onboarding/starter';
+import { getOnboardingSession, isUserOrgAdmin } from '@cio/db/queries';
+import { deriveScreen, requireOnboardingSession } from '@api/services/onboarding/session';
+import { renameProductInDraft, startStarterJob } from '@api/services/onboarding/starter';
 
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.courseBuildAvailable = true;
+  mocks.isAdmin = true;
   mocks.startCourseBuild.mockResolvedValue({ id: 'build-1' });
 });
 
@@ -160,5 +164,76 @@ describe('deriveScreen with a website build', () => {
         build: { ...build('RUNNING', 'read', elevenMinutesAgo), startedAt: new Date().toISOString() }
       })
     ).toBe('preparing');
+  });
+});
+
+describe('requireOnboardingSession', () => {
+  const sessionIn = (phase: string, organizationId: string | null) =>
+    vi.mocked(getOnboardingSession).mockResolvedValueOnce({ phase, organizationId } as never);
+
+  it('returns the session of a caller who still administers its organization', async () => {
+    sessionIn('customise', 'org-1');
+
+    await expect(requireOnboardingSession('profile-1', ['customise'])).resolves.toMatchObject({
+      organizationId: 'org-1'
+    });
+    expect(isUserOrgAdmin).toHaveBeenCalledWith('org-1', 'profile-1');
+  });
+
+  it('refuses a caller who was removed or demoted from the organization', async () => {
+    sessionIn('customise', 'org-1');
+    mocks.isAdmin = false;
+
+    await expect(requireOnboardingSession('profile-1', ['customise'])).rejects.toMatchObject({
+      statusCode: 403,
+      code: 'ORG_TEAM_NOT_AUTHORIZED'
+    });
+  });
+
+  it('does not check membership before the workspace exists', async () => {
+    sessionIn('business', null);
+
+    await expect(requireOnboardingSession('profile-1', ['business'])).resolves.toMatchObject({ phase: 'business' });
+    expect(isUserOrgAdmin).not.toHaveBeenCalled();
+  });
+});
+
+function starterDraft(productName: string, htmlName: string) {
+  return {
+    title: `Getting started with ${productName}`,
+    draft: {
+      course: {
+        title: `Getting started with ${productName}`,
+        description: `Learn ${productName}.`,
+        type: 'SELF_PACED'
+      },
+      sections: [{ externalId: 's1', title: `${productName} basics`, order: 1 }],
+      lessons: [{ externalId: 's1l1', sectionExternalId: 's1', title: 'First steps', order: 1 }],
+      lessonLanguages: [{ lessonExternalId: 's1l1', locale: 'en', content: `<p>Open ${htmlName} to begin.</p>` }]
+    }
+  };
+}
+
+describe('renameProductInDraft', () => {
+  it('renames text fields and keeps payload keys when the old name is a key', () => {
+    const renamed = renameProductInDraft(starterDraft('course', 'course'), 'course', 'Acme');
+    const draft = renamed?.draft as ReturnType<typeof starterDraft>['draft'];
+
+    expect(renamed?.title).toBe('Getting started with Acme');
+    expect(draft.course.title).toBe('Getting started with Acme');
+    expect(draft.sections[0].title).toBe('Acme basics');
+    expect(draft.lessonLanguages[0].content).toBe('<p>Open Acme to begin.</p>');
+  });
+
+  it('renames an HTML-escaped name in lesson HTML and escapes the new one there', () => {
+    const renamed = renameProductInDraft(starterDraft('AT&T Labs', 'AT&amp;T Labs'), 'AT&T Labs', 'R&D <Lab>');
+    const draft = renamed?.draft as ReturnType<typeof starterDraft>['draft'];
+
+    expect(draft.course.description).toBe('Learn R&D <Lab>.');
+    expect(draft.lessonLanguages[0].content).toBe('<p>Open R&amp;D &lt;Lab&gt; to begin.</p>');
+  });
+
+  it('returns null when the name does not appear', () => {
+    expect(renameProductInDraft(starterDraft('Acme', 'Acme'), 'Globex', 'Initech')).toBeNull();
   });
 });

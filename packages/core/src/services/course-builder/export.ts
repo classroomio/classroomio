@@ -8,6 +8,7 @@ import type {
 } from '@cio/course-builder';
 import { QUESTION_TYPE } from '@cio/utils/validation/constants';
 import {
+  ZCourseImportDraftLessonLanguage,
   ZCourseImportDraftPayloadWithBlocks,
   type TBlockDraft,
   type TCourseImportDraftExercise,
@@ -20,12 +21,12 @@ import {
 export { ENGLISH_PACKAGE_LABELS } from '@cio/course-builder';
 export type { LearningPackage, PackageCourse, QuizQuestion } from '@cio/course-builder';
 
-const SUPPORTED_LOCALES = ['en', 'hi', 'fr', 'pt', 'de', 'vi', 'ru', 'es', 'pl', 'da', 'tr', 'it'];
+const SUPPORTED_LOCALES: readonly string[] = ZCourseImportDraftLessonLanguage.shape.locale.options;
 
-const VIDEO_TYPES: Record<string, 'youtube' | 'vimeo' | 'generic'> = {
-  youtube: 'youtube',
-  vimeo: 'vimeo'
-};
+const VIDEO_TYPES = new Map<string, 'youtube' | 'vimeo'>([
+  ['youtube', 'youtube'],
+  ['vimeo', 'vimeo']
+]);
 
 interface DraftWarning {
   code: string;
@@ -39,11 +40,11 @@ function escapeHtml(value: string): string {
 
 /** Lesson bodies start at h3 in a ClassroomIO lesson; a generated h1 or h2 would break the reader's outline. */
 function demoteHeadings(html: string): string {
-  return html.replace(/<(\/?)h([12])\b/g, '<$1h3');
+  return html.replace(/<(\/?)h([12])\b/gi, '<$1h3');
 }
 
 function fill(template: string, values: Record<string, string>): string {
-  return Object.entries(values).reduce((text, [key, value]) => text.replaceAll(`{${key}}`, value), template);
+  return Object.entries(values).reduce((text, [key, value]) => text.replaceAll(`{${key}}`, () => value), template);
 }
 
 function blockHtml(block: LessonBlock, labels: PackageLabels): string {
@@ -123,7 +124,7 @@ function lessonBlocks(lesson: PackageLesson, labels: PackageLabels): TBlockDraft
     if (block.type === 'video' && !seenVideos.has(block.url)) {
       seenVideos.add(block.url);
       flushNote();
-      const videoType = VIDEO_TYPES[block.provider.toLowerCase()] ?? 'generic';
+      const videoType = VIDEO_TYPES.get(block.provider.toLowerCase()) ?? 'generic';
       blocks.push({ type: 'video', data: { type: videoType, link: block.url } });
     }
   }
@@ -154,7 +155,7 @@ function lessonVideos(lesson: PackageLesson): Array<{ type: 'youtube' | 'vimeo' 
     if (block.type !== 'video' || seen.has(block.url)) continue;
 
     seen.add(block.url);
-    videos.push({ type: VIDEO_TYPES[block.provider.toLowerCase()] ?? 'generic', link: block.url });
+    videos.push({ type: VIDEO_TYPES.get(block.provider.toLowerCase()) ?? 'generic', link: block.url });
   }
 
   return videos;

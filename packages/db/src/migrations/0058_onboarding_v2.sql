@@ -125,6 +125,7 @@ ALTER TABLE "onboarding_starter_job" ADD CONSTRAINT "onboarding_starter_job_cour
 CREATE INDEX "idx_course_build_job_org_created" ON "course_build_job" USING btree ("organization_id","created_at");--> statement-breakpoint
 CREATE INDEX "idx_course_build_source_job" ON "course_build_source" USING btree ("job_id","position");--> statement-breakpoint
 CREATE INDEX "idx_course_build_page_job" ON "course_build_page" USING btree ("job_id","source_id","position");--> statement-breakpoint
+CREATE INDEX "idx_course_build_page_source" ON "course_build_page" USING btree ("source_id");--> statement-breakpoint
 CREATE INDEX "idx_course_build_course_job" ON "course_build_course" USING btree ("job_id","position");
 --> statement-breakpoint
 ALTER TABLE "course_build_job" ADD COLUMN "usage_by_role" jsonb DEFAULT '{}'::jsonb NOT NULL;--> statement-breakpoint

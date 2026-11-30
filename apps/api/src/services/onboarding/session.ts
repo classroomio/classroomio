@@ -5,7 +5,8 @@ import {
   getLatestStarterJob,
   getOnboardingSession,
   getOrganizationByProfileId,
-  getOrganizationById
+  getOrganizationById,
+  isUserOrgAdmin
 } from '@cio/db/queries';
 import { syncProfileEmailVerificationFromAuthUser } from '@cio/db/queries/auth';
 import { getCourseBuildJobById } from '@cio/db/queries/course-build';
@@ -32,8 +33,9 @@ export function phasesFrom(phase: TOnboardingPhase): TOnboardingPhase[] {
 }
 
 /**
- * Returns the caller's onboarding session. Throws ONBOARDING_SESSION_NOT_FOUND (404) when there is none, and
- * ONBOARDING_PHASE_MISMATCH (409) when the session is not in one of `allowed`.
+ * Returns the caller's onboarding session. Throws ONBOARDING_SESSION_NOT_FOUND (404) when there is none,
+ * ONBOARDING_PHASE_MISMATCH (409) when the session is not in one of `allowed`, and ORG_TEAM_NOT_AUTHORIZED (403) when
+ * the caller no longer administers the session's organization.
  */
 export async function requireOnboardingSession(
   profileId: string,
@@ -46,6 +48,13 @@ export async function requireOnboardingSession(
 
   if (!allowed.includes(session.phase)) {
     throw new AppError('This onboarding step is not available', ErrorCodes.ONBOARDING_PHASE_MISMATCH, 409);
+  }
+
+  if (session.organizationId) {
+    const administersOrganization = await isUserOrgAdmin(session.organizationId, profileId);
+    if (!administersOrganization) {
+      throw new AppError('You no longer manage this workspace', ErrorCodes.ORG_TEAM_NOT_AUTHORIZED, 403);
+    }
   }
 
   return session;

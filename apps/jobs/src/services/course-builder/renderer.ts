@@ -92,12 +92,13 @@ class Slots {
       signal?.addEventListener('abort', onAbort, { once: true });
       this.waiting.push(granted);
     });
-    this.active += 1;
   }
 
+  /** Hands the slot to the next waiter, or frees it when nobody waits. */
   release(): void {
-    this.active -= 1;
-    this.waiting.shift()?.();
+    const next = this.waiting.shift();
+    if (next) next();
+    else this.active -= 1;
   }
 
   get idle(): boolean {
@@ -197,17 +198,31 @@ export function createRenderer(options: RendererOptions): ManagedRenderer {
   let browser: Promise<Browser> | null = null;
   let rendersOnBrowser = 0;
 
-  const openBrowser = () =>
-    options.cdpEndpoint
-      ? chromium.connectOverCDP(options.cdpEndpoint)
-      : chromium.launch({ headless: true, args: ['--disable-dev-shm-usage'] });
+  const openBrowser = (): Promise<Browser> => {
+    const opening = (
+      options.cdpEndpoint
+        ? chromium.connectOverCDP(options.cdpEndpoint)
+        : chromium.launch({ headless: true, args: ['--disable-dev-shm-usage'] })
+    ).then((instance) => {
+      instance.on('disconnected', () => {
+        if (browser === opening) browser = null;
+      });
+
+      return instance;
+    });
+
+    return opening;
+  };
+
+  const recycleWhenIdle = async () => {
+    if (!browser || rendersOnBrowser < recycleAfter || !slots.idle) return;
+
+    const old = browser;
+    browser = null;
+    await old.then((instance) => instance.close()).catch(() => undefined);
+  };
 
   const currentBrowser = async (): Promise<Browser> => {
-    if (browser && rendersOnBrowser >= recycleAfter && slots.idle) {
-      const old = browser;
-      browser = null;
-      await (await old).close().catch(() => undefined);
-    }
     if (!browser) {
       browser = openBrowser();
       rendersOnBrowser = 0;
@@ -299,6 +314,7 @@ export function createRenderer(options: RendererOptions): ManagedRenderer {
         signal?.removeEventListener('abort', closeOnAbort);
         await context?.close().catch(() => undefined);
         slots.release();
+        await recycleWhenIdle();
       }
     },
 

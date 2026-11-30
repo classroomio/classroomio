@@ -87,6 +87,7 @@ describe('ZOnboardingBusiness', () => {
     });
 
     expect(result.success).toBe(true);
+    expect(result.data?.aiProvider).toBeNull();
   });
 });
 
@@ -151,7 +152,8 @@ describe('normalizeWebsiteUrl', () => {
     ['single label', 'localhost'],
     ['reserved tld', 'acme.test'],
     ['numeric tld', 'acme.123'],
-    ['whitespace', 'acme .com']
+    ['whitespace', 'acme .com'],
+    ['url too long once encoded', `https://acme.com/${'é'.repeat(400)}`]
   ])('rejects %s', (_label, input) => {
     expect(normalizeWebsiteUrl(input)).toBeNull();
   });
