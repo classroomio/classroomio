@@ -54,6 +54,7 @@ export * from './plan/briefs';
 export * from './plan/lesson-spec';
 export * from './write/section-writer';
 export * from './write/quizzes';
+export * from './write/reinforcement';
 export * from './write/course-writer';
 export * from './write/repair-course';
 export * from './write/conform-section';

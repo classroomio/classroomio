@@ -4,7 +4,7 @@ import type { CorpusBlock } from '../corpus/types';
 import type { Fetcher } from '../fetch/types';
 import type { Citation, LessonBlock } from '../package/schema';
 import type { BriefLesson } from '../plan/briefs';
-import type { CatalogueBlock } from '../write/section-writer';
+import { writerEntries, type CatalogueBlock, type WriterCatalogueBlock } from '../write/section-writer';
 
 export interface VideoInfo {
   title: string;
@@ -17,7 +17,7 @@ export interface MediaOptions {
   storedImageUrl?: (sourceUrl: string) => string | null;
   /** The video's title and provider, from its oEmbed answer; null keeps the video out. */
   videoInfo?: (url: string, signal?: AbortSignal) => Promise<VideoInfo | null>;
-  /** The host's block catalogue: a catalogued block that teaches, rather than reinforces, can hold a step's screenshot. */
+  /** The host's block catalogue: a catalogued block the writer wrote can hold a step's screenshot. */
   blockCatalogue?: CatalogueBlock[];
   signal?: AbortSignal;
 }
@@ -97,7 +97,7 @@ function withItemImage(
   block: LessonBlock,
   image: LessonBlock,
   sourceBlockId: string,
-  entries: ReadonlyMap<string, CatalogueBlock>
+  entries: ReadonlyMap<string, WriterCatalogueBlock>
 ): LessonBlock | null {
   const entry = block.type === 'block' ? entries.get(block.blockType) : undefined;
   if (block.type !== 'block' || image.type !== 'image' || !entry?.withItemImage) return null;
@@ -115,9 +115,9 @@ function withItemImage(
 
 /**
  * Adds the screenshots and embedded videos of a lesson's cited block ranges, each right after the lesson block that
- * cites the source block before it (the step it illustrates): text, a callout, or a catalogued block that teaches; never
- * one that reinforces teaching. A screenshot after a teaching block whose entry can show images on its items is shown on
- * the first item citing that source block instead, one an item. Else at the end. Never makes or alters an image.
+ * cites the source block before it (the step it illustrates): text, a callout, or a catalogued block the writer wrote.
+ * A screenshot after a catalogued block whose entry can show images on its items is shown on the first item citing
+ * that source block instead, one an item. Else at the end. Never makes or alters an image.
  */
 export async function withLessonMedia(
   blocks: LessonBlock[],
@@ -126,11 +126,7 @@ export async function withLessonMedia(
 ): Promise<{ blocks: LessonBlock[]; skipped: number }> {
   const placed = [...blocks];
   const seen = new Set<string>();
-  const teachingEntries = new Map(
-    (options.blockCatalogue ?? [])
-      .filter((entry) => !entry.reinforces && entry.check !== 'question')
-      .map((entry) => [entry.type, entry])
-  );
+  const teachingEntries = new Map(writerEntries(options.blockCatalogue ?? []).map((entry) => [entry.type, entry]));
   const teaching = new Set(teachingEntries.keys());
   let skipped = 0;
 

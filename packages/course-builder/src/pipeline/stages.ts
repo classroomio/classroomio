@@ -13,6 +13,7 @@ import {
   LEARNING_PACKAGE_VERSION,
   ZPackageCourse,
   type BuildReport,
+  type Citation,
   type LearningPackage,
   type PackageCourse,
   type PackageLabels
@@ -38,6 +39,7 @@ import { corpusBlockLookup } from '../verify/lookup';
 import { mergeSmallSections, type SectionMerge } from '../verify/section-merges';
 import type { CheckIssue, StructuredCaller } from '../verify/types';
 import { writeCourse, type WrittenCourse } from '../write/course-writer';
+import { checkReinforcement, placeReinforcement } from '../write/reinforcement';
 import { repairCourse, type RepairedCourse } from '../write/repair-course';
 import { writerSourceChars, type CatalogueBlock, type CitedCaller } from '../write/section-writer';
 
@@ -486,6 +488,8 @@ export interface FinishedCourse {
   repair: Omit<RepairedCourse, 'course'>;
   /** Sections with fewer than 2 lessons merged into a neighbour, in code. */
   merges: SectionMerge[];
+  /** The in-lesson questions and term decks placed in lessons; absent when none was written. */
+  reinforcement?: { questions: number; decks: number };
   /** For the build report: what writing and repair left out, and the gaps writing found. */
   removedItems: BuildReport['removedItems'];
   gaps: BuildReport['gaps'];
@@ -522,12 +526,7 @@ export async function finishStage(caller: BuildCaller, input: FinishStageInput):
     fetchedAt: input.fetchedAt
   };
 
-  const { course: writtenCourse, removed: removedBlocks } = await withCheckedCatalogueBlocks(
-    caller,
-    input.written.course,
-    checks,
-    { concurrency: input.concurrency, signal: input.signal }
-  );
+  const { course: writtenCourse, removed: removedBlocks } = withCheckedCatalogueBlocks(input.written.course, checks);
   const checked = await checkCourse(caller, writtenCourse, checks, {
     concurrency: input.concurrency,
     signal: input.signal
@@ -542,10 +541,23 @@ export async function finishStage(caller: BuildCaller, input: FinishStageInput):
     claims: checked.claims,
     signal: input.signal
   });
-  const { course, merges } = mergeSmallSections(repaired.course);
+  const { course: merged, merges } = mergeSmallSections(repaired.course);
   const { course: _repairedCourse, ...repair } = repaired;
+  const citationsOf = briefCitations(briefs, input.fetchedAt);
+  const checkedReinforcement = input.written.reinforcement
+    ? await checkReinforcement(caller, input.written.reinforcement, blocks, citationsOf, {
+        concurrency: input.concurrency,
+        signal: input.signal
+      })
+    : null;
+  const reinforced = checkedReinforcement
+    ? placeReinforcement(merged, checkedReinforcement, input.blockCatalogue ?? [], citationsOf)
+    : null;
+  const course = reinforced?.course ?? merged;
   const removedItems: BuildReport['removedItems'] = [
     ...removedBlocks.map((entry) => ({ kind: 'lesson' as const, ...entry })),
+    ...(checkedReinforcement?.removed ?? []),
+    ...(reinforced?.removed ?? []),
     ...repaired.removed.map((entry) => ({
       kind: entry.what === 'blocks' ? ('lesson' as const) : entry.what,
       target: entry.target,
@@ -560,8 +572,39 @@ export async function finishStage(caller: BuildCaller, input: FinishStageInput):
     check: { claims, issuesByKind, unchecked: checked.unchecked.length },
     repair,
     merges,
+    ...(reinforced && { reinforcement: reinforced.placed }),
     removedItems,
     gaps: input.written.gaps
+  };
+}
+
+/** The citations of source blocks by id, read from the briefs' sources; blocks of one page share a citation. */
+export function briefCitations(briefs: SectionBrief[], fetchedAt: string): (blockIds: string[]) => Citation[] {
+  const sourceOf = new Map(
+    briefs.flatMap((brief) =>
+      brief.lessons.flatMap((lesson) =>
+        lesson.sources.flatMap((source) => source.blocks.map((block) => [block.id, source] as const))
+      )
+    )
+  );
+
+  return (blockIds) => {
+    const byPage = new Map<string, Citation>();
+    for (const blockId of blockIds) {
+      const source = sourceOf.get(blockId);
+      if (!source) continue;
+
+      const citation = byPage.get(source.url) ?? {
+        pageUrl: source.url,
+        blockIds: [],
+        contentHash: source.contentHash,
+        fetchedAt
+      };
+      if (!citation.blockIds.includes(blockId)) citation.blockIds.push(blockId);
+      byPage.set(source.url, citation);
+    }
+
+    return [...byPage.values()];
   };
 }
 

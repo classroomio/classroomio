@@ -6,16 +6,23 @@ import type { Citation, LessonBlock, PackageLesson } from '../package/schema';
 import type { SectionBrief } from '../plan/briefs';
 import type { LessonSpec } from '../plan/lesson-spec';
 import type { GlossaryEntry } from '../understand/glossary';
+import { hasNumberColumn } from '../verify/conformance';
 
 /** The one model call the writer needs. Every `LlmClient` satisfies it; tests pass a fake. */
 export interface CitedCaller {
   cited(request: LlmRequest): Promise<CitedTextPart[]>;
 }
 
-/** A catalogued block's input as one single-answer question. */
+/** A single-answer question the quiz stage wrote for one lesson, which a quiz-authored entry turns into its input. */
 export interface CatalogueQuestion {
   prompt: string;
   options: Array<{ label: string; correct: boolean }>;
+}
+
+/** A term a lesson introduces and its meaning as the sources state it, which a quiz-authored entry turns into its input. */
+export interface CataloguePair {
+  term: string;
+  meaning: string;
 }
 
 interface CatalogueBlockFields {
@@ -26,12 +33,11 @@ interface CatalogueBlockFields {
   inputSchema: Record<string, unknown>;
   /** What is wrong with an input, one line each; empty when the host accepts it. */
   validate: (input: Record<string, unknown>) => string[];
-  /**
-   * Set for a block that reinforces teaching instead of teaching (recall cards, a question): it comes after the teaching
-   * it covers and repeats it rather than replacing Markdown. `prompts` gives what each of its items asks (a card's
-   * front, a question), null when the input is not valid; no prompt may repeat another of the lesson.
-   */
-  reinforces?: { prompts: (input: Record<string, unknown>) => string[] | null };
+}
+
+/** A block type the lesson writer writes, and how the checks verify it. */
+export type WriterCatalogueBlock = CatalogueBlockFields & {
+  by: 'writer';
   /**
    * For a block that teaches: the input with a screenshot shown on one item of the first array at the top of the input.
    * A screenshot is attached only when `validate` accepts the result; otherwise it stays an image block.
@@ -41,28 +47,39 @@ interface CatalogueBlockFields {
     index: number,
     image: { url: string; alt: string }
   ) => Record<string, unknown>;
-}
-
-/**
- * A block type of the host the writer may use, described by the host's own block registry, and how the checks verify
- * it: `claims` checks its text against the blocks it cites like lesson text; `figures` also requires every number of
- * its input to be written in the text it cites; `question` checks its key through `asQuestion` like a quiz question
- * instead, and its text is not checked as claims.
- */
-export type CatalogueBlock = CatalogueBlockFields &
-  (
-    | { check: 'claims' | 'figures' }
+} & (
+    | { check: 'claims' }
     | {
-        check: 'question';
-        /** The question an input asks; null when the input is not valid. */
-        asQuestion: (input: Record<string, unknown>) => CatalogueQuestion | null;
+        check: 'figures';
+        /**
+         * What else is wrong with an input given the one unit form its numbers share in the text it cites (`%`, a
+         * currency sign, a unit word, or '' when bare) and that text; empty when nothing is.
+         */
+        figures?: (input: Record<string, unknown>, cited: { unit: string; text: string }) => string[];
       }
   );
 
-const REINFORCING_BLOCK = [
-  'It reinforces what the lesson has already taught: it comes after that teaching and cites only blocks the lesson',
-  'cites before it, it may repeat those points, and it replaces no Markdown.'
-].join(' ');
+/**
+ * A block type the section quiz request writes for a lesson, from one verified single-answer question or from verified
+ * term pairs; the lesson writer is never offered it.
+ */
+export type QuizCatalogueBlock = CatalogueBlockFields & { by: 'quiz' } & (
+    | { from: 'question'; fromQuestion: (question: CatalogueQuestion) => Record<string, unknown> }
+    | { from: 'pairs'; fromPairs: (pairs: CataloguePair[]) => Record<string, unknown> }
+  );
+
+/**
+ * A block type of the host the course may hold, described by the host's own block registry. The writer writes the
+ * `writer` entries: `claims` checks its text against the blocks it cites like lesson text; `figures` also requires every
+ * number of its input to be written, as a quantity in one unit form, in the text it cites. The quiz stage writes the
+ * `quiz` entries, checked like quiz questions and placed by code.
+ */
+export type CatalogueBlock = WriterCatalogueBlock | QuizCatalogueBlock;
+
+/** The entries of a catalogue the lesson writer may write. */
+export function writerEntries(catalogue: readonly CatalogueBlock[]): WriterCatalogueBlock[] {
+  return catalogue.filter((entry): entry is WriterCatalogueBlock => entry.by === 'writer');
+}
 
 export interface CourseContext {
   courseTitle: string;
@@ -166,11 +183,11 @@ export const MARKER_WRITER_SYSTEM = [
  * rule for writing a catalogued block and each block's purpose and input schema.
  */
 export function writerSystem(catalogue: CatalogueBlock[]): string {
-  if (!catalogue.length) return MARKER_WRITER_SYSTEM;
+  const written = writerEntries(catalogue);
+  if (!written.length) return MARKER_WRITER_SYSTEM;
 
-  const entries = catalogue.map(
-    (entry) =>
-      `- block:${entry.type}: ${entry.purpose}${entry.reinforces ? ` ${REINFORCING_BLOCK}` : ''}\n  Input, as JSON Schema: ${JSON.stringify(entry.inputSchema)}`
+  const entries = written.map(
+    (entry) => `- block:${entry.type}: ${entry.purpose}\n  Input, as JSON Schema: ${JSON.stringify(entry.inputSchema)}`
   );
 
   return [
@@ -186,7 +203,7 @@ export function writerSystem(catalogue: CatalogueBlock[]): string {
     '- Every text in a block follows the rules above: what the sources state, in their language, and each sentence that',
     '  states a fact ends with the ids of the blocks that state it, inside the JSON string.',
     '- Leave out every image, link and URL field. A block replaces the Markdown it stands for: never say the same thing',
-    '  in both, unless it reinforces the lesson.',
+    '  in both.',
     ...entries
   ].join('\n');
 }
@@ -308,7 +325,8 @@ function outlineText(
   brief: SectionBrief,
   problems: string[],
   only: ReadonlySet<string> | undefined,
-  markers: ReadonlyMap<string, string>
+  markers: ReadonlyMap<string, string>,
+  charted: string[] = []
 ): string {
   const objectives = brief.section.objectives.map((objective) => `- ${objective.text} (${objective.bloom})`).join('\n');
   const toWrite = only ? brief.lessons.filter((lesson) => only.has(lesson.key)) : brief.lessons;
@@ -330,7 +348,8 @@ function outlineText(
           `Other lessons of this section, written separately and not to be taught here: ${others.map((lesson) => lesson.title).join('; ')}`
         ]
       : []),
-    `Other sections of this course, not to be taught here: ${brief.siblingTitles.join('; ')}`
+    `Other sections of this course, not to be taught here: ${brief.siblingTitles.join('; ')}`,
+    ...(charted.length ? [`Source blocks with a column of numbers a chart can show: ${charted.join(' ')}`] : [])
   ];
   if (problems.length)
     lines.push(`Fix these problems from your last attempt:\n${problems.map((problem) => `- ${problem}`).join('\n')}`);
@@ -664,7 +683,7 @@ export function toWrittenSection(
   fetchedAt: string,
   catalogue: CatalogueBlock[] = []
 ): WrittenSection {
-  const blockTypes = new Set(catalogue.map((entry) => entry.type));
+  const blockTypes = new Set(writerEntries(catalogue).map((entry) => entry.type));
   const { spans, pieces: written } = piecesByMarker(parts, LESSON_MARKER);
 
   const issues: string[] = [];
@@ -735,13 +754,17 @@ export async function writeSection(
     asked.lessons.flatMap((lesson) => lesson.sources.map((source) => [source.pageId, source.title] as const))
   );
   const catalogue = context.blockCatalogue ?? [];
+  const markers = markerIds(results);
+  const charted = writerEntries(catalogue).some((entry) => entry.check === 'figures')
+    ? results.flatMap((result) => result.blocks.filter(hasNumberColumn).map((block) => markers.get(block.id)!))
+    : [];
   const parts = await caller.cited({
     role,
     system: writerSystem(catalogue),
     content: [
       { type: 'text', text: sharedPrefix(context), cache: true },
       sourcesPart(results, titles),
-      { type: 'text', text: outlineText(brief, options.problems ?? [], only, markerIds(results)) }
+      { type: 'text', text: outlineText(brief, options.problems ?? [], only, markers, charted) }
     ],
     maxTokens: WRITER_MAX_TOKENS,
     signal: options.signal

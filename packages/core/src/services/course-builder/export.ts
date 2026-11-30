@@ -66,9 +66,10 @@ function fill(template: string, values: Record<string, string>): string {
 const BLOCK_POLICIES: Readonly<Record<TBlockType, TCourseBuilderBlockPolicy>> = COURSE_BUILDER_BLOCKS;
 
 /**
- * The block types the course builder's writer may use: those `COURSE_BUILDER_BLOCKS` writes through the catalogue, each
- * with its purpose and the builder's rule for it, its input as JSON Schema, a check of an input against the assistant's
- * input schema and the stored data schema, and how the course checks verify it.
+ * The block types the course builder may make beyond its own lesson blocks: those `COURSE_BUILDER_BLOCKS` writes through
+ * the catalogue, each with its purpose and, for the writer, the builder's rule for it, its input as JSON Schema, a check
+ * of an input against the assistant's input schema and the stored data schema, and who writes it: the writer, checked
+ * by `check`, or the quiz stage, which builds the input from a verified question or term pairs.
  */
 export function courseBuilderBlockCatalogue(): CatalogueBlock[] {
   return BLOCK_TYPES.flatMap((type): CatalogueBlock[] => {
@@ -85,35 +86,46 @@ export function courseBuilderBlockCatalogue(): CatalogueBlock[] {
     };
     const fields = {
       type,
-      purpose: [agent.purpose, policy.rule].filter(Boolean).join(' '),
       inputSchema: z.toJSONSchema(agent.inputSchema, { unrepresentable: 'any' }) as Record<string, unknown>,
-      validate,
+      validate
+    };
+    if (policy.by === 'quiz') {
+      const entry = { ...fields, purpose: agent.purpose, by: 'quiz' as const };
+
+      return policy.from === 'question'
+        ? [{ ...entry, from: 'question', fromQuestion: (question) => policy.fromQuestion(question) }]
+        : [{ ...entry, from: 'pairs', fromPairs: (pairs) => policy.fromPairs(pairs) }];
+    }
+
+    const writerFields = {
+      ...fields,
+      purpose: [agent.purpose, policy.rule].filter(Boolean).join(' '),
+      by: 'writer' as const,
       ...(policy.withItemImage && {
         withItemImage: (input: Record<string, unknown>, index: number, image: { url: string; alt: string }) => {
           const parsed = agent.inputSchema.safeParse(input);
 
           return parsed.success ? policy.withItemImage!(parsed.data, index, image) : input;
         }
-      }),
-      ...(policy.reinforces && {
-        reinforces: {
-          prompts: (input: Record<string, unknown>) => {
-            const data = catalogueBlockData(type, input);
-
-            return data ? policy.reinforces!.prompts(data) : null;
-          }
-        }
       })
     };
-    if (policy.check !== 'question') return [{ ...fields, check: policy.check }];
+    if (policy.check === 'claims') return [{ ...writerFields, check: 'claims' }];
 
-    const asQuestion = (input: Record<string, unknown>) => {
-      const data = catalogueBlockData(type, input);
+    const figures = policy.figures;
 
-      return data ? policy.asQuestion(data) : null;
-    };
+    return [
+      {
+        ...writerFields,
+        check: 'figures',
+        ...(figures && {
+          figures: (input: Record<string, unknown>, cited: { unit: string; text: string }) => {
+            const parsed = agent.inputSchema.safeParse(input);
 
-    return [{ ...fields, check: 'question', asQuestion }];
+            return parsed.success ? figures(parsed.data, cited) : [];
+          }
+        })
+      }
+    ];
   });
 }
 
@@ -135,12 +147,12 @@ function catalogueBlockData(blockType: string, input: Record<string, unknown>): 
  */
 function catalogueBlockDataWithImages(block: Extract<LessonBlock, { type: 'block' }>): Record<string, unknown> | null {
   const policy = isBlockType(block.blockType) ? BLOCK_POLICIES[block.blockType] : null;
+  const withItemImage = policy?.via === 'catalogue' && policy.by === 'writer' ? policy.withItemImage : undefined;
   const images = (block.images ?? []).filter((image) => isAgentImageUrl(image.url));
-  if (policy?.via !== 'catalogue' || !policy.withItemImage || !images.length)
-    return catalogueBlockData(block.blockType, block.input);
+  if (!withItemImage || !images.length) return catalogueBlockData(block.blockType, block.input);
 
   const input = images.reduce(
-    (shown, image) => policy.withItemImage!(shown, image.item, { url: image.url, alt: image.alt }),
+    (shown, image) => withItemImage(shown, image.item, { url: image.url, alt: image.alt }),
     block.input
   );
 

@@ -173,3 +173,62 @@ export async function checkAnswerKey(
       reason: `"${option.label}" is also correct: ${option.reason}`
     }));
 }
+
+export const ZMatchAnswer = z.object({
+  matches: z.array(z.object({ term: z.number().int(), meaning: z.number().int(), reason: z.string() }))
+});
+
+export const MATCHING_SOLVER_SYSTEM = [
+  'You match terms to their meanings using only the source text given, as a careful learner would.',
+  'Give each numbered term the number of the one meaning the source text gives it; use each meaning once.'
+].join(' ');
+
+/**
+ * Checks term pairs as a matching question: the terms and their meanings, shuffled, are matched blind against the
+ * blocks the pairs cite, three times in parallel. Returns, for each pair in order, why it fails (a solve matched its
+ * term to another meaning, or to none), or null when every solve matched it.
+ */
+export async function checkTermPairs(
+  caller: StructuredCaller,
+  pairs: Array<{ term: string; meaning: string; supportBlockIds: string[] }>,
+  blocks: BlockLookup,
+  signal?: AbortSignal
+): Promise<Array<string | null>> {
+  const cited = [...new Set(pairs.flatMap((pair) => pair.supportBlockIds))];
+  const source = cited
+    .map((id) => blocks.get(id)?.text)
+    .filter(Boolean)
+    .map((text) => `- ${text}`)
+    .join('\n');
+  const shown = pairs
+    .map((_, index) => index)
+    .sort((left, right) => pairs[left].meaning.localeCompare(pairs[right].meaning));
+  const prompt = [
+    `SOURCE:\n${source}`,
+    `TERMS:\n${pairs.map((pair, index) => `${index + 1}. ${pair.term}`).join('\n')}`,
+    `MEANINGS:\n${shown.map((pair, at) => `${at + 1}. ${pairs[pair].meaning}`).join('\n')}`
+  ].join('\n\n');
+  const solves = await Promise.all(
+    Array.from({ length: BLIND_SOLVES }, () =>
+      caller.structured({
+        role: 'checker',
+        system: MATCHING_SOLVER_SYSTEM,
+        content: [{ type: 'text', text: prompt }],
+        schema: ZMatchAnswer,
+        signal
+      })
+    )
+  );
+
+  return pairs.map((_, index) => {
+    const misses = solves.filter((solve) => {
+      const match = solve.matches.find((entry) => entry.term === index + 1);
+
+      return !match || shown[match.meaning - 1] !== index;
+    });
+
+    return misses.length
+      ? `${misses.length} of ${BLIND_SOLVES} blind matches gave the term another meaning or none`
+      : null;
+  });
+}
