@@ -5,6 +5,7 @@
  * eval-data/<site>/build-<variant>/finished-<course>.json. Spends real tokens: needs ANTHROPIC_API_KEY.
  * Writes eval-data/<site>/pairwise-<control>-<candidate>-<course>.json. Progress every 30 s.
  * Run: node eval/pairwise.mjs --site=<domain> --control=sonnet --candidate=haiku [--course=1] [--lessons=6]
+ *   [--only=<lesson keys>], which judges those lessons instead of an even sample
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -69,7 +70,8 @@ function evenSample(items, count) {
 
 const controlLessons = new Map(lessonsOf(control).map((lesson) => [lesson.key, lesson]));
 const shared = lessonsOf(candidate).filter((lesson) => controlLessons.has(lesson.key));
-const sample = evenSample(shared, lessonCount);
+const only = option('only', null)?.split(',');
+const sample = only ? shared.filter((lesson) => only.includes(lesson.key)) : evenSample(shared, lessonCount);
 const client = new RoutedClient({
   apiKey: process.env.ANTHROPIC_API_KEY,
   roleModels: { checker: JUDGE }

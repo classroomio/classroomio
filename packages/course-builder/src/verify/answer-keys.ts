@@ -28,6 +28,30 @@ export const OPTION_AUDIT_SYSTEM = [
 
 const KEYED_TYPES = new Set<QuizQuestion['type']>(['single', 'multiple', 'true-false']);
 
+/**
+ * How much longer than its longest wrong option the correct option of a single-choice question may be before its
+ * length gives it away: 1.3 times and 10 characters, so short names (`Podio`, `monday.com`) are not flagged.
+ */
+const MAX_CORRECT_LENGTH_RATIO = 1.3;
+const MIN_CORRECT_LENGTH_LEAD = 10;
+const MAX_SINGLE_ANSWER_OPTIONS = 4;
+
+/**
+ * What breaks the option rules of a single-answer question beyond its schema: more than 3 wrong options, or a correct
+ * option so much longer than the wrong ones that its length gives it away. Null when it meets them.
+ */
+export function singleAnswerProblem(options: QuizQuestion['options']): string | null {
+  if (options.length > MAX_SINGLE_ANSWER_OPTIONS) return 'a single-choice question has at most 3 wrong options';
+
+  const correct = Math.max(...options.filter((option) => option.correct).map((option) => option.label.length));
+  const longestWrong = Math.max(...options.filter((option) => !option.correct).map((option) => option.label.length));
+  if (correct > longestWrong * MAX_CORRECT_LENGTH_RATIO && correct - longestWrong >= MIN_CORRECT_LENGTH_LEAD) {
+    return 'its correct option is far longer than the wrong ones, which gives it away; write options of equal length';
+  }
+
+  return null;
+}
+
 function normalize(text: string): string {
   return text.toLowerCase().replace(/\s+/g, ' ').trim();
 }

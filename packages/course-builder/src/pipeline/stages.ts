@@ -33,7 +33,7 @@ import {
 } from '../understand/glossary';
 import { sourceCardLimiter, type ConcurrencyLimiter } from '../understand/card-limiter';
 import { isPromotionalType, pageCards, type CardFailure, type CardRun, type PageCard } from '../understand/page-card';
-import { checkCourse, type CheckContext } from '../verify/check-course';
+import { checkCourse, withCheckedCatalogueBlocks, type CheckContext } from '../verify/check-course';
 import { corpusBlockLookup } from '../verify/lookup';
 import { mergeSmallSections, type SectionMerge } from '../verify/section-merges';
 import type { CheckIssue, StructuredCaller } from '../verify/types';
@@ -472,6 +472,8 @@ export interface FinishStageInput extends CourseStageInput {
   written: WrittenCourse;
   /** Titles of the build's other courses; a lesson never refers to another course. */
   otherCourseTitles: string[];
+  /** The host's block catalogue the course was written with; without it every catalogued block is checked as claims. */
+  blockCatalogue?: CatalogueBlock[];
   concurrency?: number;
 }
 
@@ -490,13 +492,13 @@ export interface FinishedCourse {
 }
 
 /**
- * Checks a written course, repairs what failed, then merges sections left with fewer than 2 lessons. A course with
- * lessons or questions left unchecked is not valid; a spent budget or an unusable model rejects the stage.
+ * Checks a written course, repairs what failed, then merges sections left with fewer than 2 lessons. Catalogued blocks
+ * checked as a question or by their figures are checked first and taken out when they fail. A course with lessons or
+ * questions left unchecked is not valid; a spent budget or an unusable model rejects the stage.
  */
 export async function finishStage(caller: BuildCaller, input: FinishStageInput): Promise<FinishedCourse> {
   const briefs = courseBriefs(input.plan, input.corpus, input.glossary);
-  const writtenCourse = input.written.course;
-  const videoUrls = writtenCourse.sections.flatMap((section) =>
+  const videoUrls = input.written.course.sections.flatMap((section) =>
     section.lessons.flatMap((lesson) => lesson.blocks.flatMap((block) => (block.type === 'video' ? [block.url] : [])))
   );
   const blocks = corpusBlockLookup(input.corpus.pages);
@@ -509,7 +511,8 @@ export async function finishStage(caller: BuildCaller, input: FinishStageInput):
     allowedUrls,
     glossary: glossaryNames,
     otherCourseTitles: input.otherCourseTitles,
-    lessonSources: lessonSources(briefs)
+    lessonSources: lessonSources(briefs),
+    blockCatalogue: input.blockCatalogue
   };
   const context = {
     courseTitle: input.plan.title,
@@ -519,6 +522,12 @@ export async function finishStage(caller: BuildCaller, input: FinishStageInput):
     fetchedAt: input.fetchedAt
   };
 
+  const { course: writtenCourse, removed: removedBlocks } = await withCheckedCatalogueBlocks(
+    caller,
+    input.written.course,
+    checks,
+    { concurrency: input.concurrency, signal: input.signal }
+  );
   const checked = await checkCourse(caller, writtenCourse, checks, {
     concurrency: input.concurrency,
     signal: input.signal
@@ -536,6 +545,7 @@ export async function finishStage(caller: BuildCaller, input: FinishStageInput):
   const { course, merges } = mergeSmallSections(repaired.course);
   const { course: _repairedCourse, ...repair } = repaired;
   const removedItems: BuildReport['removedItems'] = [
+    ...removedBlocks.map((entry) => ({ kind: 'lesson' as const, ...entry })),
     ...repaired.removed.map((entry) => ({
       kind: entry.what === 'blocks' ? ('lesson' as const) : entry.what,
       target: entry.target,

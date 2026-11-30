@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type * as z from 'zod/v4';
 import { BudgetExceededError, type LlmRequest } from '../llm/types';
-import type { PackageCourse, QuizQuestion, PackageLesson } from '../package/schema';
+import type { LessonBlock, PackageCourse, QuizQuestion, PackageLesson } from '../package/schema';
+import type { CatalogueBlock } from '../write/section-writer';
 import { BLIND_SOLVER_SYSTEM, BLIND_SOLVES, checkAnswerKey, checkOrdering, OPTION_AUDIT_SYSTEM } from './answer-keys';
-import { checkCourse } from './check-course';
+import { checkCourse, withCheckedCatalogueBlocks } from './check-course';
 import { checkLessonClaims, claimSentences, lessonClaims, withCorrectedCitations } from './claims';
 import { codeChecks, withoutUnreadLinks, lessonCodeChecks, withoutBadCitations } from './code-checks';
 import { repairLoop } from './repair';
@@ -517,6 +518,34 @@ describe('withoutBadCitations', () => {
     };
     expect(lessonCodeChecks(cleaned, context)).toEqual([]);
   });
+
+  it('takes out a screenshot shown on an item when its citation goes, keeping the block', () => {
+    const shown = (url: string, blockId: string) => ({
+      item: 0,
+      url,
+      sourceUrl: METERS_URL,
+      alt: '',
+      citation: cite(blockId)
+    });
+    const lesson: PackageLesson = {
+      key: 'what',
+      title: 'What',
+      sourceUrls: [METERS_URL],
+      blocks: [
+        {
+          type: 'block',
+          blockType: 'process',
+          input: { steps: [] },
+          citations: [cite('ok')],
+          images: [shown('https://cdn.acme.com/a.png', 'gone'), shown('https://cdn.acme.com/b.png', 'ok')]
+        }
+      ]
+    };
+
+    const [kept] = withoutBadCitations(lesson, codeChecksBlocks).blocks;
+
+    expect(kept.type === 'block' && kept.images?.map((image) => image.url)).toEqual(['https://cdn.acme.com/b.png']);
+  });
 });
 
 describe('course checks', () => {
@@ -555,5 +584,159 @@ describe('course checks', () => {
       BudgetExceededError
     );
     expect(caller.calls).toHaveLength(BLIND_SOLVES);
+  });
+});
+
+describe('catalogued block checks', () => {
+  const QUESTION: CatalogueBlock = {
+    type: 'multiple_choice',
+    purpose: 'One question.',
+    inputSchema: {},
+    validate: () => [],
+    check: 'question',
+    asQuestion: (input) => ({
+      prompt: String(input.question),
+      options: (input.options as Array<{ id: string; text: string }>).map((option) => ({
+        label: option.text,
+        correct: option.id === input.correctOptionId
+      }))
+    })
+  };
+  const CHART: CatalogueBlock = {
+    type: 'chart',
+    purpose: 'A chart.',
+    inputSchema: {},
+    validate: () => [],
+    check: 'figures'
+  };
+  const context = {
+    blocks: BLOCKS,
+    allowedUrls: new Set<string>(),
+    otherCourseTitles: [],
+    blockCatalogue: [QUESTION, CHART]
+  };
+  const asked = (question: string): LessonBlock => ({
+    type: 'block',
+    blockType: 'multiple_choice',
+    input: {
+      question,
+      options: [
+        { id: 'a', text: 'Every 15 minutes' },
+        { id: 'b', text: 'Every hour' },
+        { id: 'c', text: 'Once a day' }
+      ],
+      correctOptionId: 'a'
+    },
+    citations: [citation('b1')]
+  });
+  const chart = (value: number): LessonBlock => ({
+    type: 'block',
+    blockType: 'chart',
+    input: { title: 'Reading interval', type: 'bar', points: [{ id: 'a', label: 'Minutes', value }] },
+    citations: [citation('b1')]
+  });
+  const withBlocks = (...blocks: LessonBlock[]): PackageCourse => {
+    const built = course();
+    built.sections[0].lessons[0].blocks.push(...blocks);
+
+    return built;
+  };
+  const solves = (wrongKeyIn: string) => (request: LlmRequest) => {
+    if (request.system !== BLIND_SOLVER_SYSTEM)
+      return { options: [{ label: 'Every hour', alsoCorrect: false, reason: '' }] };
+
+    return {
+      chosen: [promptOf(request).includes(wrongKeyIn) ? 'Every hour' : 'Every 15 minutes'],
+      reason: 'the source'
+    };
+  };
+
+  it('solves a question block blind like a quiz question, and takes out one whose key fails, keeping its lesson', async () => {
+    const caller = fakeCaller(solves('Which is wrong?'));
+    const written = withBlocks(asked('How often is a reading taken?'), asked('Which is wrong?'));
+
+    const checked = await withCheckedCatalogueBlocks(caller, written, context);
+
+    const lesson = checked.course.sections[0].lessons[0];
+    expect(lesson.blocks.map((entry) => entry.type)).toEqual(['text', 'callout', 'block']);
+    expect(lesson.blocks[2]).toEqual(asked('How often is a reading taken?'));
+    expect(checked.removed).toHaveLength(1);
+    expect(checked.removed[0].target).toBe('lesson:what');
+    expect(checked.removed[0].reason).toMatch(/^multiple_choice block 4 removed: 3 of 3 blind solves disagree/);
+    expect(promptOf(caller.calls[0])).toContain('- A meter reports a reading every 15 minutes.');
+    expect(checked.course.sections[0].check).toEqual(written.sections[0].check);
+    expect(checked.course.finalQuiz).toEqual(written.finalQuiz);
+    expect(caller.calls.every((call) => !promptOf(call).includes(written.sections[0].check[0].prompt))).toBe(true);
+  });
+
+  it('takes out a question block whose check keeps failing, and stops at a spent budget', async () => {
+    const failing = fakeCaller(() => {
+      throw new Error('overloaded');
+    });
+    const checked = await withCheckedCatalogueBlocks(failing, withBlocks(asked('How often?')), context);
+
+    expect(checked.removed.map((entry) => entry.reason)).toEqual([
+      'multiple_choice block 3 removed: it could not be checked: overloaded'
+    ]);
+    expect(failing.calls).toHaveLength(3 * BLIND_SOLVES);
+
+    const broke = fakeCaller(() => {
+      throw new BudgetExceededError('checker', 1);
+    });
+    await expect(withCheckedCatalogueBlocks(broke, withBlocks(asked('How often?')), context)).rejects.toBeInstanceOf(
+      BudgetExceededError
+    );
+  });
+
+  it('takes out a question block that still breaks the quiz option rules, without a model', async () => {
+    const caller = fakeCaller(() => ({}));
+    const giveaway: LessonBlock = {
+      ...asked('How often is a reading taken?'),
+      input: {
+        question: 'How often is a reading taken?',
+        options: [
+          { id: 'a', text: 'Every 15 minutes, for as long as the meter stays online' },
+          { id: 'b', text: 'Hourly' },
+          { id: 'c', text: 'Daily' }
+        ],
+        correctOptionId: 'a'
+      }
+    };
+
+    const checked = await withCheckedCatalogueBlocks(caller, withBlocks(giveaway), context);
+
+    expect(caller.calls).toEqual([]);
+    expect(checked.removed.map((entry) => entry.reason)).toEqual([
+      'multiple_choice block 3 removed: its correct option is far longer than the wrong ones, which gives it away; write options of equal length'
+    ]);
+  });
+
+  it('takes out a figures block with a number its cited text does not write, without a model', async () => {
+    const caller = fakeCaller(() => ({}));
+
+    const checked = await withCheckedCatalogueBlocks(caller, withBlocks(chart(15), chart(20)), context);
+
+    expect(caller.calls).toEqual([]);
+    expect(checked.course.sections[0].lessons[0].blocks.slice(2)).toEqual([chart(15)]);
+    expect(checked.removed.map((entry) => entry.reason)).toEqual([
+      'chart block 4 removed: 20 not written in the text it cites'
+    ]);
+  });
+
+  it('leaves a question block out of the claim check only when the catalogue checks it as a question', async () => {
+    const claimPrompts = async (blockCatalogue?: CatalogueBlock[]) => {
+      const caller = fakeCaller((request) =>
+        request.system === BLIND_SOLVER_SYSTEM || request.system === OPTION_AUDIT_SYSTEM
+          ? solves('none')(request)
+          : { verdicts: [] }
+      );
+      const written: PackageCourse = { ...withBlocks(asked('How often does a meter take a reading?')), finalQuiz: [] };
+      await checkCourse(caller, written, { ...context, blockCatalogue });
+
+      return caller.calls.map(promptOf).filter((prompt) => prompt.includes('CLAIM 1'));
+    };
+
+    expect((await claimPrompts([QUESTION])).join('\n')).not.toContain('How often does a meter take a reading?');
+    expect((await claimPrompts()).join('\n')).toContain('How often does a meter take a reading?');
   });
 });

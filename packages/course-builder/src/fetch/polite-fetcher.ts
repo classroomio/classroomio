@@ -33,8 +33,9 @@ const TRANSIENT_FAILURES = new Set<FetchFailure>(['unreachable', 'timeout']);
 const NETWORK_RETRY_MS = 2_000;
 /**
  * A 429 is answered by waiting it out only when the site asks for a short wait. A site that asks for a long one, or that
- * throttles twice in a row, is paused for its cooldown instead: the rest of its pages then fail in microseconds rather
- * than cost the build a minute each, and the site is left alone. A source that was throttled reads what it already had.
+ * throttles twice in a row, is paused for its cooldown instead: its requests fail at once as `rate-limited`, carrying
+ * the pause, so none holds the host's queue for the wait and the site is left alone. The reader waits the pause out and
+ * queues those pages again; a source throttled too many separate times keeps what it read and reports the rest.
  */
 const MAX_STATUS_WAIT_MS = 5_000;
 const THROTTLE_AFTER = 2;
