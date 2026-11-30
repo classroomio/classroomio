@@ -83,13 +83,13 @@ function citedIds(citations: Citation[]): string[] {
 
 /**
  * Every factual sentence of a lesson's text, callout and catalogued blocks (the text of its input), with the blocks its
- * block cites. Catalogued blocks of the `unclaimed` types, checked another way, are left out.
+ * block cites.
  */
-export function lessonClaims(lesson: PackageLesson, unclaimed: ReadonlySet<string> = new Set()): Claim[] {
+export function lessonClaims(lesson: PackageLesson): Claim[] {
   const claims: Claim[] = [];
 
   lesson.blocks.forEach((block, blockIndex) => {
-    if (!isTextBearing(block) || (block.type === 'block' && unclaimed.has(block.blockType))) return;
+    if (!isTextBearing(block)) return;
 
     const blockIds = citedIds(block.citations);
     for (const text of claimSentences(textHtml(block))) {
@@ -182,15 +182,15 @@ export function isGrounded(result: ClaimResult): boolean {
  * Checks every claim of a lesson in one call against the lesson's sources and the blocks it cites outside them, or only
  * the blocks it cites when no sources are given. A claim stated by another of these blocks than its citation comes back
  * `supported-elsewhere` with those blocks, for the citation to be corrected in code; a claim no block states, or one not
- * returned, is an issue on the lesson. Catalogued blocks of the `unclaimed` types are not checked here.
+ * returned, is an issue on the lesson.
  */
 export async function checkLessonClaims(
   caller: StructuredCaller,
   lesson: PackageLesson,
   blocks: BlockLookup,
-  options: { sources?: ClaimSource[]; unclaimed?: ReadonlySet<string>; signal?: AbortSignal } = {}
+  options: { sources?: ClaimSource[]; signal?: AbortSignal } = {}
 ): Promise<LessonClaimCheck> {
-  const claims = lessonClaims(lesson, options.unclaimed);
+  const claims = lessonClaims(lesson);
   if (!claims.length) return { results: [], issues: [] };
 
   const sources = options.sources ?? [];

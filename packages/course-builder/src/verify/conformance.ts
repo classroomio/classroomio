@@ -1,9 +1,9 @@
 import * as z from 'zod/v4';
 
-import { isTextBearing, textHtml, ZQuizQuestion, type PackageLesson, type TextBearingBlock } from '../package/schema';
+import type { CorpusBlock } from '../corpus/types';
+import { isTextBearing, textHtml, type PackageLesson, type TextBearingBlock } from '../package/schema';
 import type { LessonSpec, TaughtItem } from '../plan/lesson-spec';
-import type { CatalogueBlock, CatalogueQuestion } from '../write/section-writer';
-import { singleAnswerProblem } from './answer-keys';
+import { writerEntries, type CatalogueBlock, type WriterCatalogueBlock } from '../write/section-writer';
 import type { StructuredCaller } from './types';
 
 export const CONFORMANCE_CHECKS = [
@@ -97,9 +97,6 @@ function listItemCounts(block: TextBearingBlock): number[] {
   return arrays(block.input);
 }
 
-/** The support a quiz question must cite, which a catalogued block's question carries in its citations instead. */
-const BLOCK_QUESTION_SUPPORT = ['cited'];
-
 const NUMBER = /\d+(?:[.,\u00a0\u202f' ]\d+)*/g;
 const NUMBER_SEPARATOR = /[.,\u00a0\u202f' ]/g;
 const NUMBER_SCALE = /^\s?(k|K|M|bn|million|millions|billion|billions)\b/;
@@ -115,24 +112,27 @@ const SCALES: Record<string, number> = {
 };
 
 /**
- * Every value the numbers written in a text can stand for: separators read as thousands separators when every group
+ * Every value one number written in a text can stand for: separators read as thousands separators when every group
  * after the first has three digits, the last `.` or `,` read as a decimal mark, and a k, M or billion after the
- * number applied as well as left off. Units and `%` are not part of a number, so they are ignored.
+ * number applied as well as left off. `readings` is empty when no separator reading fits, as in a phone number.
  */
-function writtenValues(text: string): number[] {
-  return [...text.matchAll(NUMBER)].flatMap((match) => {
-    const groups = match[0].split(NUMBER_SEPARATOR);
-    const separators = match[0].match(NUMBER_SEPARATOR) ?? [];
-    const lastSeparator = separators[separators.length - 1] ?? '';
-    const readings = [
-      ...(groups.slice(1).every((group) => group.length === 3) ? [Number(groups.join(''))] : []),
-      ...(/[.,]/.test(lastSeparator) ? [Number(`${groups.slice(0, -1).join('')}.${groups[groups.length - 1]}`)] : [])
-    ];
-    const values = readings.length ? readings : groups.map(Number);
-    const scale = SCALES[text.slice(match.index + match[0].length).match(NUMBER_SCALE)?.[1] ?? ''];
+function numberValues(match: RegExpMatchArray, text: string): { values: number[]; readings: number } {
+  const groups = match[0].split(NUMBER_SEPARATOR);
+  const separators = match[0].match(NUMBER_SEPARATOR) ?? [];
+  const lastSeparator = separators[separators.length - 1] ?? '';
+  const readings = [
+    ...(groups.slice(1).every((group) => group.length === 3) ? [Number(groups.join(''))] : []),
+    ...(/[.,]/.test(lastSeparator) ? [Number(`${groups.slice(0, -1).join('')}.${groups[groups.length - 1]}`)] : [])
+  ];
+  const values = readings.length ? readings : groups.map(Number);
+  const scale = SCALES[text.slice(match.index! + match[0].length).match(NUMBER_SCALE)?.[1] ?? ''];
 
-    return scale ? [...values, ...values.map((value) => value * scale)] : values;
-  });
+  return { values: scale ? [...values, ...values.map((value) => value * scale)] : values, readings: readings.length };
+}
+
+/** Every value the numbers written in a text can stand for. Units and `%` are not part of a number, so they are ignored. */
+function writtenValues(text: string): number[] {
+  return [...text.matchAll(NUMBER)].flatMap((match) => numberValues(match, text).values);
 }
 
 function numberLeaves(value: unknown): number[] {
@@ -140,6 +140,10 @@ function numberLeaves(value: unknown): number[] {
   if (Array.isArray(value)) return value.flatMap(numberLeaves);
 
   return value && typeof value === 'object' ? Object.values(value).flatMap(numberLeaves) : [];
+}
+
+function sameValue(left: number, right: number): boolean {
+  return Math.abs(left - right) <= 1e-9 * Math.max(1, Math.abs(right));
 }
 
 /**
@@ -150,9 +154,170 @@ function numberLeaves(value: unknown): number[] {
 export function unstatedFigures(input: Record<string, unknown>, citedText: string): number[] {
   const written = writtenValues(citedText);
 
-  return numberLeaves(input).filter(
-    (value) => !written.some((candidate) => Math.abs(candidate - value) <= 1e-9 * Math.max(1, Math.abs(value)))
+  return numberLeaves(input).filter((value) => !written.some((candidate) => sameValue(candidate, value)));
+}
+
+const CURRENCY_BEFORE = /([$€£¥₹])\s?$/;
+const CURRENCY_AFTER = /^\s?(?:([$€£¥₹])|(EUR|USD|GBP|JPY|INR)\b)/;
+const CURRENCY_CODES: Record<string, string> = { EUR: '€', USD: '$', GBP: '£', JPY: '¥', INR: '₹' };
+const UNIT_WORD = /^\s?(?:(?:k|K|M|bn|million|millions|billion|billions)\s)?([\p{L}]{1,15})\b/u;
+const NOT_A_QUANTITY_BEFORE =
+  /(?:\bversion|\brelease|\bbuild|\bid|\bno\.|#|\btel\.?|\bport|\bzip|\bpostal code|\bcode|\bext\.?)\s*[:#]?\s*$/i;
+const MIN_PHONE_DIGITS = 7;
+/** Words that can follow a bare number without being its unit, in the languages the eval sites use. */
+const NOT_A_UNIT = new Set(
+  'and or to of in on at for with the a an is are was et ou de du des la le les à und oder der die das y o en el los las e di da para por'.split(
+    ' '
+  )
+);
+const UNIT_PRIORITY = (unit: string) => (unit === '%' ? 0 : /^[$€£¥₹]$/.test(unit) ? 1 : unit ? 2 : 3);
+
+/**
+ * Each number a text writes, with the values it can stand for, the unit form it is written in (`%`, a currency sign,
+ * the unit word after it, singular and lowercase, or '' when bare), and whether it reads as a quantity rather than a
+ * year, a version, an id, a code, a port or a phone number.
+ */
+function writtenFigures(text: string): Array<{ values: number[]; unit: string; quantity: boolean }> {
+  return [...text.matchAll(NUMBER)].map((match) => {
+    const { values, readings } = numberValues(match, text);
+    const before = text.slice(Math.max(0, match.index! - 24), match.index!);
+    const after = text.slice(match.index! + match[0].length);
+    const currency = before.match(CURRENCY_BEFORE)?.[1] ?? after.match(CURRENCY_AFTER)?.[1];
+    const code = after.match(CURRENCY_AFTER)?.[2];
+    const word = after
+      .match(UNIT_WORD)?.[1]
+      ?.toLowerCase()
+      .replace(/(?<=\p{L}{3})s$/u, '');
+    const unit = /^\s?%/.test(after)
+      ? '%'
+      : (currency ?? (code ? CURRENCY_CODES[code] : word && !NOT_A_UNIT.has(word) ? word : ''));
+    const digits = match[0].replace(/\D/g, '').length;
+    const quantity = !(
+      (match[0].match(/\./g) ?? []).length >= 2 ||
+      NOT_A_QUANTITY_BEFORE.test(before) ||
+      /(?:^|[^\w])[vV]$/.test(before) ||
+      (digits >= MIN_PHONE_DIGITS && (!readings || /^\d+$/.test(match[0]))) ||
+      /\+\s?$/.test(before) ||
+      (unit === '' && values.length === 1 && Number.isInteger(values[0]) && values[0] >= 1900 && values[0] <= 2100)
+    );
+
+    return { values, unit, quantity };
+  });
+}
+
+/**
+ * What the text a figures block cites shows of its numbers, besides the numbers it does not write at all: each number
+ * must be written there as a quantity, not a year, version, id or phone number, and all of them in one unit form (all
+ * `%`, one currency, one unit word, or all bare). `unit` is that form when `problems` is empty.
+ */
+export function figureReading(input: Record<string, unknown>, citedText: string): { unit: string; problems: string[] } {
+  const figures = writtenFigures(citedText);
+  const values = [...new Set(numberLeaves(input))];
+  const units: Array<Set<string>> = [];
+  const problems: string[] = [];
+
+  for (const value of values) {
+    const written = figures.filter((figure) => figure.values.some((candidate) => sameValue(candidate, value)));
+    if (!written.length) continue;
+
+    const quantities = written.filter((figure) => figure.quantity);
+    if (!quantities.length) {
+      problems.push(`${value} is a year, version, id or phone number in the text it cites, not a quantity`);
+      continue;
+    }
+
+    units.push(new Set(quantities.map((figure) => figure.unit)));
+  }
+  if (problems.length || !units.length) return { unit: '', problems };
+
+  const shared = [...units[0]].filter((unit) => units.every((forms) => forms.has(unit)));
+  if (!shared.length) {
+    const seen = [...new Set(units.flatMap((forms) => [...forms]))].map((unit) => unit || 'bare');
+
+    return {
+      unit: '',
+      problems: [`its numbers are written in different units in the text it cites (${seen.join(', ')})`]
+    };
+  }
+
+  return { unit: shared.sort((left, right) => UNIT_PRIORITY(left) - UNIT_PRIORITY(right))[0], problems: [] };
+}
+
+/**
+ * Everything wrong with the figures of a writer block checked by `figures` against the text it cites: numbers the text
+ * does not write, numbers that are not quantities or not in one unit form, then what its entry's `figures` rules out.
+ */
+export function figureProblems(
+  entry: WriterCatalogueBlock,
+  input: Record<string, unknown>,
+  citedText: string
+): string[] {
+  if (entry.check !== 'figures') return [];
+
+  const unstated = unstatedFigures(input, citedText);
+  if (unstated.length)
+    return [`${unstated.join(', ')} ${unstated.length === 1 ? 'is' : 'are'} not written in the text it cites`];
+
+  const reading = figureReading(input, citedText);
+  if (reading.problems.length) return reading.problems;
+
+  return entry.figures?.(input, { unit: reading.unit, text: citedText }) ?? [];
+}
+
+const NUMBER_CELL = /^[$€£¥₹]?\s?\d[\d.,\u00a0\u202f ]*\s?(?:%|[$€£¥₹]|\p{L}{1,12})?$/u;
+const NOT_A_QUANTITY_HEADER = /\b(?:year|years|version|release|id|phone|port|code|date|zip)\b/i;
+const NUMBER_ITEM =
+  /^(?:[-*•]|\d+[.)])\s+(.*\p{L}.*?)\s*[:=–—-]\s*[$€£¥₹]?\s?\d[\d.,\u00a0\u202f ]*\s?(?:%|[$€£¥₹]|\p{L}{1,12})?\.?$/u;
+const MIN_CHARTED_VALUES = 3;
+/** A cell that makes its row a record (a date, an id or a code) rather than a labelled value. */
+const RECORD_CELL = /^\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}$|^[\p{Lu}]{2,}[-_]?\d|\d[-_][\p{Lu}\d]/u;
+
+function cellText(html: string): string {
+  return html
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function isYear(text: string): boolean {
+  return /^(?:19|20)\d{2}$/.test(text);
+}
+
+/**
+ * Whether a source block holds a column of numbers a chart could show: a table with at least 3 rows that give a number
+ * in one column beside a label, under a header that does not name years, versions, ids or codes, rows holding a date
+ * or an id being records rather than values, or a list of at least 3 items written "label: number". Done in code, so
+ * the writer is told where a chart is possible.
+ */
+export function hasNumberColumn(block: Pick<CorpusBlock, 'kind' | 'text'>): boolean {
+  if (block.kind === 'list') {
+    const items = block.text.split('\n').map((line) => line.trim());
+
+    return items.filter((item) => NUMBER_ITEM.test(item)).length >= MIN_CHARTED_VALUES;
+  }
+  if (block.kind !== 'table') return false;
+
+  const rows = [...block.text.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)].map((row) => ({
+    header: /<th\b/i.test(row[1]),
+    cells: [...row[1].matchAll(/<t[hd]\b[^>]*>([\s\S]*?)<\/t[hd]>/gi)].map((cell) => cellText(cell[1]))
+  }));
+  const header = rows[0]?.header ? rows[0].cells : [];
+  const data = rows.filter(
+    (row) => !row.header && row.cells.length >= 2 && !row.cells.some((cell) => RECORD_CELL.test(cell))
   );
+  const columns = Math.max(0, ...data.map((row) => row.cells.length));
+
+  return Array.from({ length: columns }, (_, column) => column).some((column) => {
+    if (NOT_A_QUANTITY_HEADER.test(header[column] ?? '')) return false;
+
+    const numbers = data.filter((row) => {
+      const cell = row.cells[column] ?? '';
+
+      return NUMBER_CELL.test(cell) && !isYear(cell);
+    });
+
+    return numbers.length >= MIN_CHARTED_VALUES && numbers.length * 2 >= data.length;
+  });
 }
 
 /** The text of the source blocks a lesson block cites, from `sources` by block id. */
@@ -160,49 +325,26 @@ export function citedSourceText(block: TextBearingBlock, sources: ReadonlyMap<st
   return [...citedBlockIds(block)].map((blockId) => sources.get(blockId)?.text ?? '').join('\n');
 }
 
-/** What breaks the quiz option rules in the question a catalogued block asks. */
-export function questionProblems(question: CatalogueQuestion | null): string[] {
-  if (!question) return [];
-
-  const parsed = ZQuizQuestion.safeParse({
-    type: 'single',
-    prompt: question.prompt,
-    options: question.options,
-    supportBlockIds: BLOCK_QUESTION_SUPPORT,
-    bloom: 'understand'
-  });
-  if (!parsed.success) return parsed.error.issues.map((issue) => issue.message);
-
-  const problem = singleAnswerProblem(question.options);
-
-  return problem ? [problem] : [];
-}
-
 /** The fewest items each list at the top of a catalogued block's input holds; one step is not a process. */
 const MIN_BLOCK_ITEMS = 2;
 
-function samePrompt(text: string): string {
-  return text.trim().replace(/\s+/g, ' ').toLowerCase();
-}
-
 /**
- * What is wrong with each catalogued block of a lesson: a type the catalogue lacks, an input its `validate` rejects, a
- * list at the top of the input (such as a list of steps) with fewer than `MIN_BLOCK_ITEMS` items, a URL, which the
- * writer is told to leave out, a question that breaks the quiz option rules, or a number the text it cites does not
- * write. A block that reinforces teaching must also follow some text, cite only blocks the lesson cites before it, and
- * ask nothing another of its items or of the lesson's already asks.
+ * What is wrong with each catalogued block of a lesson: a type the writer may not use, an input its `validate` rejects,
+ * a list at the top of the input (such as a list of steps) with fewer than `MIN_BLOCK_ITEMS` items, a URL, which the
+ * writer is told to leave out, or for a block checked by `figures`, figures the text it cites does not write as one
+ * quantity in one unit form, or rules out.
  */
 function blockInputFailures(
   lesson: ConformanceLesson,
   catalogue: CatalogueBlock[],
   sources: ReadonlyMap<string, { text: string }>
 ): ConformanceFailure[] {
-  const asked = new Set<string>();
+  const written = writerEntries(catalogue);
 
-  return lesson.blocks.flatMap((block, index): ConformanceFailure[] => {
+  return lesson.blocks.flatMap((block): ConformanceFailure[] => {
     if (block.type !== 'block') return [];
 
-    const entry = catalogue.find((candidate) => candidate.type === block.blockType);
+    const entry = written.find((candidate) => candidate.type === block.blockType);
     if (!entry) return [blockFailure(block.blockType, ['this block type cannot be used; write it as Markdown'])];
 
     const urls = JSON.stringify(block.input).match(/https?:\/\/[^"\s]+/g) ?? [];
@@ -212,32 +354,13 @@ function blockInputFailures(
 
       return property?.type === 'array' && Array.isArray(items) && items.length < MIN_BLOCK_ITEMS ? [name] : [];
     });
-    const figures = entry.check === 'figures' ? unstatedFigures(block.input, citedSourceText(block, sources)) : [];
+    const figures = figureProblems(entry, block.input, citedSourceText(block, sources));
     const problems = [
       ...entry.validate(block.input),
       ...short.map((name) => `${name} holds fewer than ${MIN_BLOCK_ITEMS} items, so write it as Markdown instead`),
       ...urls.map((url) => `leave out ${url}`),
-      ...(entry.check === 'question' ? questionProblems(entry.asQuestion(block.input)) : []),
-      ...(figures.length
-        ? [
-            `${figures.join(', ')} ${figures.length === 1 ? 'is' : 'are'} not written in the text it cites, so write that passage as text instead`
-          ]
-        : [])
+      ...(figures.length ? [`${figures.join('; ')}, so write that passage as text instead`] : [])
     ];
-
-    if (entry.reinforces) {
-      const before = lesson.blocks.slice(0, index).filter(isTextBearing);
-      const taught = new Set(before.flatMap((earlier) => [...citedBlockIds(earlier)]));
-      const untaught = [...citedBlockIds(block)].filter((blockId) => !taught.has(blockId));
-      if (!before.length) problems.push('it reinforces teaching, so put it after the text it covers');
-      else if (untaught.length) problems.push('it cites blocks no text before it cites, so put it after that teaching');
-
-      for (const prompt of entry.reinforces.prompts(block.input) ?? []) {
-        const key = samePrompt(prompt);
-        if (asked.has(key)) problems.push(`"${prompt}" is already asked in this lesson, so leave it out`);
-        asked.add(key);
-      }
-    }
 
     return problems.length ? [blockFailure(block.blockType, problems)] : [];
   });

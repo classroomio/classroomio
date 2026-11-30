@@ -17,6 +17,7 @@
  *              evenly over the course instead of all of them; --judge-only=<lesson keys> judges those lessons again and
  *              keeps the saved verdicts of the others
  *   package    the learning package of every finished course, for an import; no requests to Claude
+ * `--sections=<keys>` writes, finishes and judges only those sections of the planned course.
  * Paid steps need ANTHROPIC_API_KEY and stop sending requests once --budget (default 15) dollars are spent across steps.
  * `--variant=<name>` writes to eval-data/<site>/build-<name>/ and reads what it lacks from build-<base> (`--base=<name>`),
  * then build/, so candidates can share one plan without overwriting each other.
@@ -345,10 +346,15 @@ async function plan() {
 
 function plannedCourse() {
   const { plans } = readJson('plan.json');
-  const chosen = plans[courseNumber - 1];
-  if (!chosen) throw new Error(`The plan has ${plans.length} courses; --course=${courseNumber} is not one`);
+  const planned = plans[courseNumber - 1];
+  if (!planned) throw new Error(`The plan has ${plans.length} courses; --course=${courseNumber} is not one`);
 
-  return { plans, chosen };
+  const only = option('sections', null)?.split(',');
+  const chosen = only
+    ? { ...planned, sections: planned.sections.filter((section) => only.includes(section.key)) }
+    : planned;
+
+  return { plans: plans.map((entry) => (entry === planned ? chosen : entry)), chosen };
 }
 
 /** The lesson block catalogue with `--blocks`, as the jobs worker builds it; none without, so the writer writes Markdown. */

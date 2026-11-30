@@ -8,6 +8,9 @@ import {
   lessonConformance,
   needsRewrite,
   statedFailures,
+  figureProblems,
+  figureReading,
+  hasNumberColumn,
   unstatedFigures,
   type ConformanceLesson
 } from './conformance';
@@ -125,6 +128,7 @@ describe('code conformance', () => {
         inputSchema: {},
         validate: (input: Record<string, unknown>) =>
           (input.steps as unknown[]).length > 2 ? ['steps: at most 2'] : [],
+        by: 'writer' as const,
         check: 'claims' as const
       }
     ];
@@ -147,6 +151,7 @@ describe('code conformance', () => {
         properties: { align: { type: 'string' }, tabs: { type: 'array', items: { type: 'object' } } }
       },
       validate: () => [],
+      by: 'writer' as const,
       check: 'claims' as const
     };
     const one = [{ id: 'a', name: 'Web', note: 'Open the web app.' }];
@@ -186,69 +191,26 @@ describe('code conformance', () => {
 
 describe('catalogued block rules', () => {
   const basics = spec({ teaches: [FACT], terms: [] });
-  const RECALL: CatalogueBlock = {
-    type: 'flashcards',
-    purpose: 'Cards.',
-    inputSchema: {},
-    validate: () => [],
-    check: 'claims',
-    reinforces: { prompts: (input) => (input.cards as Array<{ question: string }>).map((card) => card.question) }
-  };
-  const cards = (blockIds: string[], ...questions: string[]): ConformanceLesson['blocks'][number] => ({
-    type: 'block',
-    blockType: 'flashcards',
-    input: { cards: questions.map((question, index) => ({ id: `c${index}`, question, answer: 'An answer.' })) },
-    citations: [citation(...blockIds)]
-  });
   const problems = (blocks: ConformanceLesson['blocks'], catalogue: CatalogueBlock[], sources = new Map()) =>
     codeConformance(lesson(blocks), basics, catalogue, sources).map((failure) => failure.problem);
 
-  it('wants a reinforcing block after the text it covers, citing what that text cites, asking nothing twice', () => {
-    const teaching = GOOD.blocks[0];
-
-    expect(problems([cards(['m-0'], 'What is a meter?'), teaching], [RECALL])).toEqual([
-      'Fix the flashcards block: it reinforces teaching, so put it after the text it covers.'
-    ]);
-    expect(problems([teaching, cards(['m-0', 'm-1'], 'What is a meter?')], [RECALL])).toEqual([
-      'Fix the flashcards block: it cites blocks no text before it cites, so put it after that teaching.'
-    ]);
-    expect(
-      problems(
-        [teaching, cards(['m-0'], 'What is a meter?'), teaching, cards(['m-0'], 'How often?', 'what is  a METER?')],
-        [RECALL]
-      )
-    ).toEqual(['Fix the flashcards block: "what is  a METER?" is already asked in this lesson, so leave it out.']);
-    expect(
-      problems([teaching, cards(['m-0'], 'What is a meter?'), teaching, cards(['m-0'], 'How often?')], [RECALL])
-    ).toEqual([]);
-  });
-
-  it('holds a question block to the quiz option rules', () => {
+  it('never lets the writer use a block type the quiz stage writes', () => {
     const QUESTION: CatalogueBlock = {
       type: 'multiple_choice',
       purpose: 'One question.',
       inputSchema: {},
       validate: () => [],
-      check: 'question',
-      asQuestion: (input) => ({
-        prompt: String(input.question),
-        options: (input.options as string[]).map((label, index) => ({ label, correct: index === 0 }))
-      })
+      by: 'quiz',
+      from: 'question',
+      fromQuestion: (question) => ({ question: question.prompt })
     };
-    const asked = (...options: string[]): ConformanceLesson['blocks'] => [
+    const asked: ConformanceLesson['blocks'] = [
       GOOD.blocks[0],
-      { type: 'block', blockType: 'multiple_choice', input: { question: 'How often?', options }, citations: [] }
+      { type: 'block', blockType: 'multiple_choice', input: { question: 'How often?' }, citations: [citation('m-0')] }
     ];
 
-    expect(problems(asked('Every 15 minutes', 'Every hour', 'Once a day'), [QUESTION])).toEqual([]);
-    expect(problems(asked('Every 15 minutes', 'Every hour', 'All of the above'), [QUESTION])).toEqual([
-      'Fix the multiple_choice block: Options cannot be "all of the above".'
-    ]);
-    expect(problems(asked('Every 15 minutes', 'Every hour'), [QUESTION])).toEqual([
-      'Fix the multiple_choice block: A single-answer question needs 2–3 plausible wrong options.'
-    ]);
-    expect(problems(asked('Every 15 minutes, as long as the meter is online', 'Hourly', 'Daily'), [QUESTION])).toEqual([
-      'Fix the multiple_choice block: its correct option is far longer than the wrong ones, which gives it away; write options of equal length.'
+    expect(problems(asked, [QUESTION])).toEqual([
+      'Fix the multiple_choice block: this block type cannot be used; write it as Markdown.'
     ]);
   });
 
@@ -258,9 +220,10 @@ describe('catalogued block rules', () => {
       purpose: 'A chart.',
       inputSchema: {},
       validate: () => [],
+      by: 'writer',
       check: 'figures'
     };
-    const sources = new Map([['m-0', { text: 'Basic has 1,250 users and Pro 3.4k; 12.5% pay yearly.' }]]);
+    const sources = new Map([['m-0', { text: 'Basic has 1,250 users and Pro 3.4k users; 12.5% pay yearly.' }]]);
     const chart = (...values: number[]): ConformanceLesson['blocks'] => [
       GOOD.blocks[0],
       {
@@ -275,13 +238,85 @@ describe('catalogued block rules', () => {
       }
     ];
 
-    expect(problems(chart(1250, 3400, 12.5), [CHART], sources)).toEqual([]);
+    expect(problems(chart(1250, 3400), [CHART], sources)).toEqual([]);
     expect(problems(chart(1250, 4650), [CHART], sources)).toEqual([
       'Fix the chart block: 4650 is not written in the text it cites, so write that passage as text instead.'
     ]);
     expect(problems(chart(1250, 3400), [CHART])).toEqual([
       'Fix the chart block: 1250, 3400 are not written in the text it cites, so write that passage as text instead.'
     ]);
+  });
+
+  it('wants the numbers of a figures block written as quantities in one unit form, then asks its entry', () => {
+    const reading = (text: string, ...values: number[]) =>
+      figureReading({ points: values.map((value) => ({ value })) }, text);
+
+    expect(reading('Basic has 1,250 users and Pro 3.4k users; 12.5% pay yearly.', 1250, 3400, 12.5)).toEqual({
+      unit: '',
+      problems: ['its numbers are written in different units in the text it cites (user, %)']
+    });
+    expect(reading('Email 45%, chat 30% and phone 25%.', 45, 30, 25)).toEqual({ unit: '%', problems: [] });
+    expect(reading('Starter costs $29 and Team $99.', 29, 99)).toEqual({ unit: '$', problems: [] });
+    expect(reading('North 12, South 30, East 7.', 12, 30, 7)).toEqual({ unit: '', problems: [] });
+    expect(reading('Released in 2019, then in 2021.', 2019, 2021).problems).toEqual([
+      '2019 is a year, version, id or phone number in the text it cites, not a quantity',
+      '2021 is a year, version, id or phone number in the text it cites, not a quantity'
+    ]);
+    expect(reading('Use version 3.22 or v4.1.', 3.22, 4.1).problems).toHaveLength(2);
+    expect(reading('Open port 8080 and port 443.', 8080, 443).problems).toHaveLength(2);
+    expect(reading('Call +33 612345678 or ID: 4512.', 612345678, 4512).problems).toHaveLength(2);
+
+    const asked: Array<{ unit: string; text: string }> = [];
+    const CHECKED: CatalogueBlock = {
+      type: 'chart',
+      purpose: 'A chart.',
+      inputSchema: {},
+      validate: () => [],
+      by: 'writer',
+      check: 'figures',
+      figures: (_, cited) => {
+        asked.push(cited);
+
+        return cited.unit === '%' ? [] : ['use a bar chart'];
+      }
+    };
+    const pie = (text: string, ...values: number[]) =>
+      figureProblems(CHECKED, { points: values.map((value) => ({ value })) }, text);
+
+    expect(pie('Email 45%, chat 30% and phone 25%.', 45, 30, 25)).toEqual([]);
+    expect(pie('Email 45, chat 30 and phone 25.', 45, 30, 25)).toEqual(['use a bar chart']);
+    expect(pie('Email 45%, chat 30 and phone 25.', 45, 30, 26)).toEqual(['26 is not written in the text it cites']);
+    expect(asked).toEqual([
+      { unit: '%', text: 'Email 45%, chat 30% and phone 25%.' },
+      { unit: '', text: 'Email 45, chat 30 and phone 25.' }
+    ]);
+  });
+
+  it('finds the source tables and lists that hold a column of numbers a chart could show', () => {
+    const table = (header: string[], ...rows: string[][]) => ({
+      kind: 'table' as const,
+      text: `<table><tr>${header.map((cell) => `<th>${cell}</th>`).join('')}</tr>${rows
+        .map((row) => `<tr>${row.map((cell) => `<td>${cell}</td>`).join('')}</tr>`)
+        .join('')}</table>`
+    });
+
+    expect(hasNumberColumn(table(['Plan', 'Users'], ['Basic', '1,250'], ['Pro', '3,400'], ['Team', '12 000']))).toBe(
+      true
+    );
+    expect(hasNumberColumn(table(['Channel', 'Share'], ['Email', '45%'], ['Chat', '30 %'], ['Phone', '25%']))).toBe(
+      true
+    );
+    expect(hasNumberColumn(table(['Plan', 'Users'], ['Basic', '1,250'], ['Pro', '3,400']))).toBe(false);
+    expect(hasNumberColumn(table(['Product', 'Release year'], ['A', '2019'], ['B', '2021'], ['C', '2023']))).toBe(
+      false
+    );
+    expect(hasNumberColumn(table(['Product', 'Version'], ['A', '3.2'], ['B', '4.1'], ['C', '5.0']))).toBe(false);
+    expect(
+      hasNumberColumn(table(['Field', 'Meaning'], ['Name', 'The name'], ['Code', 'A code'], ['Type', 'A type']))
+    ).toBe(false);
+    expect(hasNumberColumn({ kind: 'list', text: '- North: 12 sites\n- South: 30 sites\n- East: 7 sites' })).toBe(true);
+    expect(hasNumberColumn({ kind: 'list', text: '- Open Settings.\n- Choose 2 meters.\n- Save.' })).toBe(false);
+    expect(hasNumberColumn({ kind: 'paragraph', text: 'North: 12, South: 30, East: 7.' })).toBe(false);
   });
 
   it('reads the number formats a page writes, but computes nothing', () => {
