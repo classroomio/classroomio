@@ -24,7 +24,7 @@ import {
 } from 'drizzle-orm/pg-core';
 
 import type { AnswerData } from '@cio/question-types';
-import type { TCourseMergeStatus } from '@cio/utils/constants/course-merge';
+import type { TCourseMergeProgress, TCourseMergeStatus } from '@cio/utils/constants/course-merge';
 import { COURSE_TYPE_VALUES } from '@cio/utils/constants/course-type';
 import type { TAutomationChannel, TCreatedVia } from '@cio/utils/constants/created-via';
 import type { CourseProgressionMode } from '@cio/utils/functions/course-progression';
@@ -1062,6 +1062,8 @@ export const courseMerge = pgTable(
     /** Match map and per-item actions confirmed in the wizard. */
     plan: jsonb().notNull().$type<Record<string, unknown>>(),
     status: varchar().default('PENDING').notNull().$type<TCourseMergeStatus>(),
+    /** Steps the running job has finished, with counts, for the progress checklist. */
+    progress: jsonb().$type<TCourseMergeProgress>(),
     lastError: text('last_error'),
     createdByProfileId: uuid('created_by_profile_id').notNull(),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),

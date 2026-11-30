@@ -44,6 +44,7 @@ import {
   courseTemplateRouter,
   courseTemplateUpdatesRouter
 } from '@api/routes/course/course-template';
+import { courseMergeRouter } from './merge';
 import { sanitizeHtml } from '@cio/core/utils/sanitize-html';
 import { complianceRouter } from '@api/routes/course/compliance';
 import { contentRouter } from '@api/routes/course/content';
@@ -116,6 +117,7 @@ const enrollRateLimit = createRateLimiter({
 });
 
 export const courseRouter = new Hono()
+  .route('/merge', courseMergeRouter)
   .route('/template', courseTemplateRouter)
   .route('/:courseId/template', courseTemplateActionsRouter)
   .route('/:courseId/template-updates', courseTemplateUpdatesRouter)

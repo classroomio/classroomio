@@ -220,29 +220,32 @@ When a copy's schedule field is empty and the primary's is not (no recording, no
 
 For each copy merged into primary course P as cohort K:
 
-1. **Enrollment moves as a whole group.** The copy's group becomes the group of link (K, P). No `groupmember` row changes, so `submission.submitted_by`, `question_answer.group_member_id`, attendance and comments keep their IDs.
+1. **Enrollment moves by group.** A copy's cohort link groups move to P as they are, and a copy with no link has its whole group become the group of link (K, P). Direct students of a copy with links move by `groupmember.group_id` updates (step 5). No `groupmember` row is recreated, so `submission.submitted_by`, `question_answer.group_member_id`, attendance and comments keep their IDs.
 2. **Remap content references** from copy IDs to primary IDs:
    - `submission.exercise_id`, `submission.course_id`, `question_answer.question_id`
    - `lesson_completion.lesson_id`, `lesson_video_progress.lesson_id`, `lesson_comment.lesson_id`
-   - `group_attendance.course_id` / `lesson_id`, `course_newsfeed.course_id` (+ `group_id` = the moved group)
+   - `group_attendance.course_id` / `lesson_id`, `course_newsfeed.course_id` (+ `group_id` = the moved group; see 10.6.1 for posts to everyone)
    - `course_completion_record.course_id`, `course_certificate_issue.course_id`
    - `course_invite.course_id` (+ `cohort_course_id`), tag assignments
 3. **Answers to questions that do not match** stay attached to the archived copy's question rows. Submission totals, grades and feedback are kept as they were. Grading shows "3 answers belong to questions removed in the merge" with a link to view them.
 4. **Schedule differences** become rows in `cohort_course_item_override`.
 5. **Cohort links:** every link on the copy moves to P, keeping its ID and its group, so no cohort is left linked to the archived course. A copy with no link gets one: the admin picks or creates a cohort in the wizard.
-   - The copy's Direct group (`course.group_id`): if the copy has exactly one cohort link, its Direct students move into that link's group (how per-batch copies are used today). Otherwise they move into P's Direct group. Both are `groupmember.group_id` updates, so IDs are kept.
+   - The copy's Direct group (`course.group_id`): if the copy has exactly one cohort link, its Direct students move into that link's group (how per-batch copies are used today). With two or more links they move into P's Direct group. Both are `groupmember.group_id` updates, so IDs are kept. A copy with no link has no Direct students to move: its whole group, staff included, becomes the new link's group.
 6. **Roster sync (optional, on by default):** add course students missing from the cohort roster (A1: 33). Never removes roster members.
 7. **The copy is archived:** `course.status = 'MERGED'`, `merged_into_course_id = P`, unpublished, hidden from course lists and catalogs. Its slug redirects to P.
 8. Cache invalidation, webhooks (`course.merged`), analytics events and emails run after the transaction commits.
 
-**Plan validation (before the merge can start).** `POST /course/merge/plan` rejects the selection, and the wizard's Cohorts step shows why and blocks **Merge courses**, when:
+**Plan validation (before the merge can start).** `POST /course/merge/plan` returns these as `conflicts`, the wizard's Cohorts step shows why and blocks **Merge courses**, and `POST /course/merge` rejects the merge with `409 COURSE_MERGE_BLOCKED`, when:
 
 - a cohort is already linked to the primary course and to a selected copy, or to two selected copies (`cohort_course` allows one row per cohort and course);
-- a student would be moved into a group where they already have a `groupmember` row (`unique_group_profile`).
+- a student would be moved into a group where they already have a `groupmember` row (`unique_group_profile`), including when two copies would move the same student into P's Direct group;
+- a selected course is not found, is a template, or is not active.
+
+`POST /course/merge` also returns `409 COURSE_MERGE_BLOCKED` when a cohort picked for a copy is already linked to a selected course, is picked for two copies, or is not in the org, and `409 COURSE_MERGE_BUSY` when a selected course is in another queued, running or undoing merge.
 
 The admin resolves it by unlinking the cohort from one of the courses (the cohort page's existing remove-course action) or by deselecting a copy, then re-runs the plan. Combining two enrollment groups into one is out of scope for v1. Because conflicts are caught in the plan, an accepted plan cannot fail on these constraints partway through the job.
 
-Each copy merges in its own transaction inside a background job (BullMQ). The job reports progress per step. While it runs, all involved courses are read-only and show "Merge in progress".
+Each copy merges in its own transaction inside a background job (BullMQ). The job saves its progress per step. While it runs, writes to the involved courses are blocked (see 10.6.1, Locks).
 
 #### 10.6 Undo merge
 
@@ -256,6 +259,21 @@ Each copy merges in its own transaction inside a background job (BullMQ). The jo
 - After 30 days the merge is finalized: a scheduled job purges the change log and the archived copies' unreferenced content. Finalizing early is an admin action.
   - `question_answer.question_id` cascades on delete, so the purge never deletes a question that has answers. Those questions, their options and their exercise stay as read-only rows on the archived copy, which grading links to ("3 answers belong to questions removed in the merge").
   - The archived course row itself is kept for the redirect and for those references; only unreferenced sections, lessons, blocks, exercises and questions are purged.
+
+#### 10.6.1 What v1 ships
+
+- **Org admins only**, through `/course/merge/*`, except the public `GET /course/merge/redirect/:slug`, which only returns where a merged copy's slug now points. There is no feature flag: the repo has no flag mechanism.
+- **Newsfeed posts for everyone on a copy** (no `group_id`) move with the copy and get the moved group when the copy has one cohort link (or none, so its group becomes the link group). With two or more links they stay on the archived copy, because no single cohort owns them.
+- **Invite links** move to P. A copy's Direct invite links point at the copy's only cohort link when it has one, and enroll into P's Direct group otherwise.
+- **Tag assignments** move to P when P does not already have the tag.
+- **Lesson comments** on matched lessons move to P, including staff replies, so threads stay whole.
+- **Activity of staff** in a copy's Direct group stays on the archived copy when the copy has a cohort link; only its students and its link groups move. A copy with no link moves its whole group, staff included (see 10.5).
+- **Defaults**: an "Only in copy" item with learner activity starts as **Add to merged course** in the wizard. The API keeps the admin's `addToPrimary` list as sent.
+- **Choice answers** (radio and checkbox) are rewritten to the primary question's options, matched by position and label.
+- **A cohort's own schedule** on a copy's link moves to the primary items. Where the copy's base schedule also differs, the cohort's own values win and the copy's values fill the rest.
+- **Undo** also returns activity of students who joined a moved cohort group after the merge.
+- **Finalizing** marks a completed or failed merge `FINALIZED` and deletes its change log. Purging the archived copies' unreferenced content, finalizing early, cache invalidation, the `course.merged` webhook, analytics events, emails and the optional newsfeed post are not in v1.
+- **Locks**: while a merge is queued, running or being undone, course routes behind `courseTeamMemberMiddleware` and `courseTeamMemberOrAutomationKeyMiddleware` answer writes with `423 COURSE_MERGE_IN_PROGRESS`.
 
 #### 10.7 Merge wizard (UI)
 
@@ -351,6 +369,7 @@ export const courseMerge = pgTable('course_merge', {
   copyCourseIds: uuid('copy_course_ids').array().notNull(),
   plan: jsonb().notNull(), // match map and actions confirmed in the wizard
   status: varchar().default('PENDING').notNull(), // PENDING | RUNNING | COMPLETED | FAILED | REVERTING | REVERTED | FINALIZED
+  progress: jsonb(), // steps the job has finished, with counts, for the progress checklist
   lastError: text('last_error'),
   createdByProfileId: uuid('created_by_profile_id').notNull(),
   createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
@@ -393,7 +412,7 @@ Check the journal `when` against `main` before merging (see CLAUDE.md, Database 
 ### Query layer (`packages/db/src/queries/`)
 
 - `cohort/cohort-course.ts`: `getCourseEnrollmentGroups(courseId, tx?)`, `getCohortCourseByGroupId`, `createCohortCourseGroup`, overrides CRUD, `getResolvedLessonSchedule(lessonId, cohortCourseId)`.
-- `course/merge.ts`: `findCopyGroupCandidates(orgId)`, `loadCourseGraph(courseId)` (export and reuse the private `loadGraph` in `template-sync.ts`), `insertMergeChanges`, `remapRows(table, column, idMap, tx)` returning the changes, `listMergeChanges(mergeId)`.
+- `course/merge.ts`: `listMergeableOrgCourses(orgId)`, content and membership listings for the plan, `remapMergeColumn` and `updateMergeRows` (which return the change-log rows), `insertMergeChanges`, `listMergeChanges(mergeId)`, `restoreMergeChange`, and the undo clones.
 - Existing queries in the 28 files take a `groupIds: string[]` filter instead of reading `course.group_id`.
 
 ### Services (`apps/api/src/services/`)
@@ -401,9 +420,7 @@ Check the journal `when` against `main` before merging (see CLAUDE.md, Database 
 - `course/enrollment-context.ts`: `resolveCourseEnrollment`.
 - `cohort/cohort.ts`: link creation makes a group; enroll and remove target link groups.
 - `cohort/schedule.ts`: overrides, shift schedule.
-- `course/merge/plan.ts`: suggestions, matching, classification, plan preview (no writes).
-- `course/merge/run.ts`: job handler, per-copy transaction, progress events.
-- `course/merge/revert.ts`: undo preview and undo job.
+- `course/merge/plan.ts`, `run.ts`, `revert.ts` (in `packages/core/src/services/`): suggestions, matching and plan preview (no writes); the job handler with one transaction per copy, saving progress to `course_merge.progress`; undo preview, the undo job and finalizing. `apps/api/src/services/course/merge.ts` maps their errors to HTTP codes and queues the jobs.
 - `course/clone.ts`: always set lineage, keep `due_by`.
 
 ### Routes
@@ -416,7 +433,8 @@ Check the journal `when` against `main` before merging (see CLAUDE.md, Database 
 | `GET` | `/course/merge/:mergeId` | Status and progress | Org admin |
 | `GET` | `/course/merge/:mergeId/revert-preview` | What undo will do | Org admin |
 | `POST` | `/course/merge/:mergeId/revert` | Start undo | Org admin |
-| `GET` | `/course/:courseId/merges` | Merge history for a course | Org admin |
+| `GET` | `/course/merge/course/:courseId` | Merge history for a course | Org admin |
+| `GET` | `/course/merge/redirect/:slug` | Where a merged copy's slug now points, or null | Public |
 | `GET` | `/cohort/:cohortId/courses/:courseId/schedule` | Overrides for a link | Cohort team |
 | `PUT` | `/cohort/:cohortId/courses/:courseId/schedule` | Upsert overrides | Cohort team |
 | `POST` | `/cohort/:cohortId/courses/:courseId/schedule/shift` | Copy and shift from another link | Cohort team |
