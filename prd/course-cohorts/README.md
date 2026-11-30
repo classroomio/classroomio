@@ -395,17 +395,38 @@ export const courseMergeChange = pgTable('course_merge_change', {
 
 1. Add the columns and tables above. Use `'MERGED'` as a new `course.status` value (a free `text` column today with ACTIVE and DELETED, so no DDL).
 2. Give every existing cohort link its own group, including courses with a single link, so cohort learners are no longer Direct learners:
-   - Create a group per `cohort_course` row and store it in `cohort_course.group_id`.
+   - Create a group per `cohort_course` row and store it in `cohort_course.group_id`. A link on a course with no group (none expected) is skipped and keeps a null `group_id`.
    - **Move** each student `groupmember` in `course.group_id` whose profile is on that link's cohort roster into the link's group by updating `groupmember.group_id`. The row keeps its ID, so submissions, answers, attendance, comments and completion records stay attached.
    - A student on the rosters of two cohorts linked to the same course (the one production course with two links) keeps their existing row in the earliest link's group and gets a new, empty enrollment in the other.
    - Students not on any linked roster stay in `course.group_id` and show as **Direct**. Students missing from their cohort's roster (roster drift) therefore show as Direct until an admin adds them to the cohort, or until a merge's roster sync does.
    - Staff (ADMIN, TUTOR) stay in `course.group_id` and are also inserted into each link group with their cohort role (on conflict do nothing).
    - The cohort filter labels each link group with its cohort's name and `course.group_id` as "Direct".
    - Course access, cohort status and the cohort window then apply to cohort learners as FR2 describes, because they no longer hold a Direct enrollment.
-3. Backfill `lesson_completion.group_member_id` and `lesson_video_progress.group_member_id` from the profile's groupmember for that course, whether it is in `course.group_id` or a `cohort_course.group_id`. For a student enrolled in two link groups, use the row moved in step 2 (the earliest link's). Rows with no groupmember (6 completions in production, from removed students) stay null. Backfill pending `live_session_reminder_delivery` rows the same way, so a reminder queued before the cutover is not sent twice.
+3. Backfill `lesson_completion.group_member_id` and `lesson_video_progress.group_member_id` from the profile's groupmember for that course, whether it is in `course.group_id` or a `cohort_course.group_id`. Prefer the Direct groupmember when there is one (staff keep theirs there). Otherwise use the earliest link's student row, which is the row moved in step 2, even when the person is also staff on an earlier linked cohort. Rows with no groupmember (6 completions in production, from removed students) stay null. Backfill `live_session_reminder_delivery` rows (all statuses) the same way, so a reminder queued before the cutover is not sent twice.
 4. Replace unique `(lesson_id, profile_id)` on `lesson_completion` with unique `(lesson_id, group_member_id)` where `group_member_id is not null`, keeping `(lesson_id, profile_id)` unique where it is null. Same for video progress with `asset_id`.
 5. Same for `live_session_reminder_delivery` with `offset_minutes`: unique `(lesson_id, group_member_id, offset_minutes)` where `group_member_id is not null`, keeping `(lesson_id, profile_id, offset_minutes)` unique where it is null.
 6. Replace `course_completion_record_course_profile_cycle_key` with unique `(group_member_id, cycle_number)`.
+
+Before deploying, run this read-only report against production. It shows, per course with a cohort link, how many students Backfill 2 moves into each cohort and how many stay Direct:
+
+```sql
+SELECT c."title" AS course, target."cohort_id", coalesce(ch."name", 'Direct') AS enrollment, count(*) AS students
+FROM "course" c
+JOIN "groupmember" gm ON gm."group_id" = c."group_id" AND gm."role_id" = 3
+LEFT JOIN LATERAL (
+  SELECT cc."cohort_id" FROM "cohort_course" cc
+  JOIN "cohort_member" cm ON cm."cohort_id" = cc."cohort_id" AND cm."profile_id" = gm."profile_id" AND cm."role_id" = 3
+  WHERE cc."course_id" = c."id"
+  ORDER BY cc."added_at", cc."id"
+  LIMIT 1
+) target ON true
+LEFT JOIN "cohort" ch ON ch."id" = target."cohort_id"
+WHERE EXISTS (SELECT 1 FROM "cohort_course" cc WHERE cc."course_id" = c."id")
+GROUP BY c."id", c."title", target."cohort_id", ch."name"
+ORDER BY c."title", enrollment;
+```
+
+`apps/api/src/__tests__/db/cohort-backfill-migration.db.test.ts` runs the backfill statements from the migration file inside a rolled-back transaction and checks one fixture course with two linked cohorts: a Direct student, a student on both rosters, a tutor, a student on the later roster only, and a person who tutors the earlier cohort and studies in the later one.
 
 Check the journal `when` against `main` before merging (see CLAUDE.md, Database migrations).
 
@@ -451,7 +472,7 @@ Existing course list endpoints (people, marks, submissions, analytics, newsfeed)
 
 ## Implementation Order
 
-1. **Schema and backfill.** Migration, backfills, unique-key changes, and the lesson-completion and live-session-reminder upserts moved to the new keys. No behavior change.
+1. **Schema and backfill.** Migration, backfills, unique-key changes, and the lesson-completion and live-session-reminder upserts moved to the new keys. Cohort learners leave Direct, so course access, cohort status and the cohort window start to apply to them (Migration, step 2).
 2. **Enrollment groups.** Link groups, cohort enroll and remove, access check, `resolveCourseEnrollment`.
 3. **Read paths.** Group filters across the 28 files, API v1 and MCP `cohortId` params.
 4. **Cohort filter UI** on course pages.
@@ -484,7 +505,7 @@ Existing course list endpoints (people, marks, submissions, analytics, newsfeed)
 - **Merge corrupts data.** Per-copy transactions, a change log written in the same transaction, a dry-run plan the admin reviews, read-only lock during the job, and a rollback-sensitive integration test (fail on the last copy, assert earlier copies are intact or fully applied).
 - **Fuzzy matching pairs the wrong items.** Fuzzy matches are never applied silently; they appear as "Matched by similar title" in the review step for the admin to confirm.
 - **Undo after heavy post-merge activity.** The undo preview lists the gained items that will be cloned into each restored copy and the activity that moves onto them, before the admin confirms.
-- **Backfill moves the wrong students.** The backfill only moves students whose profile is on the link's cohort roster; everyone else stays Direct. Run it first as a dry run that reports per course how many students move to each cohort and how many stay Direct, and add a migration test with one course, two linked cohorts, a Direct student and a student on both rosters.
+- **Backfill moves the wrong students.** The backfill only moves students whose profile is on the link's cohort roster; everyone else stays Direct. Run the read-only report under Migration first to see, per course, how many students move to each cohort and how many stay Direct. `cohort-backfill-migration.db.test.ts` covers one course with two linked cohorts, a Direct student and a student on both rosters.
 
 ## Customer follow-ups (from the audit)
 
