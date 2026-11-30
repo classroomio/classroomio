@@ -59,6 +59,7 @@ describe('createMcpServer', () => {
     const names = tools.map((tool) => tool.name);
 
     expect(names).toContain('upload_video');
+    expect(names).toContain('upload_document');
     expect(names).toContain('list_team_members');
   });
 
@@ -68,24 +69,101 @@ describe('createMcpServer', () => {
     const names = tools.map((tool) => tool.name);
 
     expect(names).not.toContain('upload_video');
+    expect(names).not.toContain('upload_document');
     expect(names).toContain('list_team_members');
+  });
+
+  it('serves create_image_upload remotely and posts the request to the image upload endpoint', async () => {
+    const requests: { url: string; body: unknown }[] = [];
+    const reserve = async (input: RequestInfo | URL, init?: RequestInit) => {
+      requests.push({ url: String(input), body: JSON.parse(String(init?.body)) });
+      const data = {
+        url: 'https://media.example.com/a.png',
+        uploadUrl: 'https://s/x',
+        expiresAt: '2026-11-26T00:00:00Z'
+      };
+
+      return new Response(JSON.stringify({ success: true, data }), { status: 201 });
+    };
+    const client = await connect({ includeLocalFileTools: false }, reserve as typeof fetch);
+    const args = { purpose: 'cover', fileName: 'banner.png', mimeType: 'image/png', byteSize: 1024 };
+
+    const result = await client.callTool({ name: 'create_image_upload', arguments: args });
+
+    expect(result.isError).toBeFalsy();
+    expect(requests).toEqual([{ url: 'https://api.example.com/public-api/v1/assets/images', body: args }]);
+    expect(JSON.parse((result.content as { text: string }[])[0]!.text)).toMatchObject({
+      url: 'https://media.example.com/a.png'
+    });
   });
 
   it('exposes the same tools apart from the local file tools', async () => {
     const local = (await (await connect({ includeLocalFileTools: true })).listTools()).tools.map((tool) => tool.name);
     const remote = (await (await connect({ includeLocalFileTools: false })).listTools()).tools.map((tool) => tool.name);
 
-    expect(local.filter((name) => !remote.includes(name))).toEqual(['upload_video']);
+    expect(local.filter((name) => !remote.includes(name))).toEqual(['upload_video', 'upload_document']);
+  });
+
+  it('sends the course access instructions when a client connects', async () => {
+    const client = await connect({ includeLocalFileTools: false });
+    const instructions = client.getInstructions() ?? '';
+
+    expect(instructions).toContain('update_course_settings');
+    expect(instructions).toContain('set_course_content_released');
+    expect(instructions).toContain('sequential');
+  });
+
+  it('registers the release tool under its new name only', async () => {
+    const { tools } = await (await connect({ includeLocalFileTools: false })).listTools();
+    const names = tools.map((tool) => tool.name);
+
+    expect(names).toContain('set_course_content_released');
+    expect(names).not.toContain('set_course_content_unlocked');
+  });
+
+  it('sends update_course_settings as a PATCH of only the given settings', async () => {
+    const requests: { url: string; method?: string; body: unknown }[] = [];
+    const respond = async (input: RequestInfo | URL, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body));
+      requests.push({ url: String(input), method: init?.method, body });
+      const data = {
+        progressionMode: 'sequential',
+        allowSelfEnrollment: true,
+        allowMarkdownExport: false,
+        commentsEnabled: true
+      };
+
+      return new Response(JSON.stringify({ success: true, data }), { status: 200 });
+    };
+    const client = await connect({ includeLocalFileTools: false }, respond as typeof fetch);
+    const courseId = '3f0d8a3e-6f43-4f5b-9a2a-0d7a0c3b1e11';
+
+    const result = await client.callTool({
+      name: 'update_course_settings',
+      arguments: { courseId, progressionMode: 'sequential' }
+    });
+
+    expect(result.isError).toBeFalsy();
+    expect(requests).toEqual([
+      {
+        url: `https://api.example.com/public-api/v1/courses/${courseId}/settings`,
+        method: 'PATCH',
+        body: { progressionMode: 'sequential' }
+      }
+    ]);
   });
 
   it.each([
     ['list_org_courses', true, false],
     ['get_course_structure', true, false],
+    ['get_course_settings', true, false],
+    ['update_course_settings', false, false],
     ['update_course_landing_page', false, false],
     ['update_lesson', false, true],
     ['create_course', false, false],
     ['publish_course', false, false],
     ['unpublish_course', false, true],
+    ['set_course_private', false, false],
     ['tag_courses', false, true]
   ])('annotates %s as readOnly=%s, destructive=%s', async (name, readOnlyHint, destructiveHint) => {
     const { tools } = await (await connect({ includeLocalFileTools: false })).listTools();

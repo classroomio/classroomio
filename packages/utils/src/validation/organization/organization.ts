@@ -48,7 +48,7 @@ export const ZGetOrganizationCoursesQuery = z.object({
   search: z.string().trim().max(200).optional(),
   tags: z.string().max(2000).optional(),
   type: ZCourseType.optional(),
-  status: z.enum(['published', 'unpublished']).optional(),
+  status: z.enum(['published', 'unpublished', 'private']).optional(),
   sort: ZOrganizationCourseSort.optional(),
   order: z.enum(['asc', 'desc']).optional()
 });
@@ -199,7 +199,7 @@ export const ZUpdateOrganization = z.object({
       internalEnrollmentOnly: z.boolean().optional(),
       language: z
         .object({
-          locale: z.enum(['en', 'hi', 'fr', 'pt', 'de', 'vi', 'ru', 'es', 'pl', 'da', 'tr', 'it']).optional(),
+          locale: z.enum(['en', 'hi', 'fr', 'pt', 'de', 'vi', 'ru', 'es', 'pl', 'da', 'tr', 'it', 'ja']).optional(),
           enforced: z.boolean().optional()
         })
         .optional(),

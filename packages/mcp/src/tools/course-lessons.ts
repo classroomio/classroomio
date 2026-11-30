@@ -64,6 +64,7 @@ export const ZDeleteCourseLessonCommentToolInput = ZPublicApiCourseLessonComment
 export const ZCreateLessonBlockToolInput = ZPublicApiCourseLessonParam.extend({
   block: ZPublicApiCreateLessonBlock.describe('The block to add')
 });
+export const ZLessonHtmlPageToolInput = ZPublicApiLessonBlockParam;
 export const ZAttachLessonBlockToolInput = ZPublicApiAttachLessonBlock.extend(ZPublicApiCourseLessonParam.shape);
 export const ZUpdateLessonBlockToolInput = ZPublicApiUpdateLessonBlock.extend(ZPublicApiLessonBlockParam.shape);
 export const ZSetLessonBlockLocaleToolInput = ZPublicApiSetLessonBlockLocale.extend(
@@ -103,7 +104,7 @@ export function registerCourseLessonTools(server: McpServer, apiClient: Classroo
 
   server.tool(
     'list_lesson_blocks',
-    `List a lesson's content blocks (notes, videos, slides, documents) in display order, with each block's version and where it is reused; ${COURSE_TEAM_RULE}. Prefer this over get_course_lesson for lesson content.`,
+    `List a lesson's content blocks of every type in display order, with each block's data, version and where it is reused. An HTML block's data holds a reference to its page, not the source: read the source with get_lesson_html_page; ${COURSE_TEAM_RULE}. Prefer this over get_course_lesson for lesson content.`,
     shape(ZCourseLessonToolInput),
     READ_ONLY,
     async (args) => {
@@ -114,12 +115,23 @@ export function registerCourseLessonTools(server: McpServer, apiClient: Classroo
 
   server.tool(
     'add_lesson_block',
-    `Add a note, video or slides block to a lesson, at the end unless beforePlacementId or afterPlacementId is set. A note takes HTML content in one locale; a video takes the same input as create_lesson videos; ${COURSE_TEAM_RULE}.`,
+    `Add a block to a lesson, at the end unless beforePlacementId or afterPlacementId is set. Set type and put the content under the key with the same name, except a note, which takes HTML content in one locale. A video takes the same input as create_lesson videos; an image takes an http(s) url, such as one from create_image_upload; a document takes an assetId from upload_document; an html block takes a file name and one complete self-contained HTML document with inline scripts and styles only, which runs sandboxed with no network, storage or forms; chart, flashcards, tabs, multiple_choice and process take their content as described in the schema; ${COURSE_TEAM_RULE}.`,
     shape(ZCreateLessonBlockToolInput),
     CREATE,
     async (args) => {
       const { courseId, lessonId, block } = ZCreateLessonBlockToolInput.parse(args);
       return jsonContent(await apiClient.createLessonBlock(courseId, lessonId, block));
+    }
+  );
+
+  server.tool(
+    'get_lesson_html_page',
+    `Read the file name and full source of an HTML block's page, to show it or rewrite it with update_lesson_block; ${COURSE_TEAM_RULE}.`,
+    shape(ZLessonHtmlPageToolInput),
+    READ_ONLY,
+    async (args) => {
+      const { courseId, lessonId, blockId } = ZLessonHtmlPageToolInput.parse(args);
+      return jsonContent(await apiClient.getLessonHtmlPage(courseId, lessonId, blockId));
     }
   );
 
@@ -136,7 +148,7 @@ export function registerCourseLessonTools(server: McpServer, apiClient: Classroo
 
   server.tool(
     'update_lesson_block',
-    `Replace a video or slides block's source. Send the version you last read as expectedVersion; a stale version fails with 409. The change shows in every lesson that uses the block; ${COURSE_TEAM_RULE}.`,
+    `Replace a block's source or content: send exactly one key, named after the block's type, in the same shape as add_lesson_block. To edit an HTML page, read it with get_lesson_html_page and send the whole rewritten document. Note text is set with set_lesson_block_content instead. Send the version you last read as expectedVersion; a stale version fails with 409. The change shows in every lesson that uses the block; ${COURSE_TEAM_RULE}.`,
     shape(ZUpdateLessonBlockToolInput),
     UPDATE,
     async (args) => {

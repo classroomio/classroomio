@@ -24,7 +24,9 @@ import { registerLandingPageTools } from './tools/landing-page';
 import { registerOrganizationTools } from './tools/organization';
 import { registerTagTools } from './tools/tags';
 import { registerTeamTools } from './tools/team';
+import { registerImageUploadTools } from './tools/image-upload';
 import { registerMediaUploadTools } from './tools/media-upload';
+import { COURSE_ACCESS_INSTRUCTIONS } from './instructions';
 import { MCP_VERSION } from './version';
 
 export { ClassroomIoApiClient } from './api-client';
@@ -32,6 +34,8 @@ export { ClassroomIoApiClient } from './api-client';
 export type CreateMcpServerOptions = {
   /** Registers tools that read files from the machine running the server; only safe for a local stdio process. */
   includeLocalFileTools: boolean;
+  /** Registers only the tools this returns true for; every tool when omitted. The API still enforces scopes on each call. */
+  isToolAllowed?: (toolName: string) => boolean;
 };
 
 /**
@@ -39,11 +43,15 @@ export type CreateMcpServerOptions = {
  * Callers decide where the client's requests go, so one factory serves stdio and remote transports.
  */
 export function createMcpServer(apiClient: ClassroomIoApiClient, options: CreateMcpServerOptions): McpServer {
-  const server = new McpServer({
-    name: 'classroomio-course-authoring',
-    version: MCP_VERSION
-  });
+  const server = new McpServer(
+    {
+      name: 'classroomio-course-authoring',
+      version: MCP_VERSION
+    },
+    { instructions: COURSE_ACCESS_INSTRUCTIONS }
+  );
   returnApiErrorsAsToolResults(server);
+  if (options.isToolAllowed) registerOnlyAllowedTools(server, options.isToolAllowed);
   server.server.oninitialized = () => {
     const clientName = server.server.getClientVersion()?.name;
 
@@ -73,12 +81,23 @@ export function createMcpServer(apiClient: ClassroomIoApiClient, options: Create
   registerLandingPageTools(server, apiClient);
   registerTagTools(server, apiClient);
   registerDomainTools(server, apiClient);
+  registerImageUploadTools(server, apiClient);
 
   if (options.includeLocalFileTools) {
     registerMediaUploadTools(server, apiClient);
   }
 
   return server;
+}
+
+function registerOnlyAllowedTools(server: McpServer, isToolAllowed: (toolName: string) => boolean) {
+  const register = server.tool.bind(server) as (...args: unknown[]) => unknown;
+
+  server.tool = ((...args: unknown[]) => {
+    if (!isToolAllowed(args[0] as string)) return undefined;
+
+    return register(...args);
+  }) as McpServer['tool'];
 }
 
 /** The SDK keeps only a thrown error's message, so API failures are returned with their code and status. */

@@ -1,6 +1,6 @@
 # @classroomio/mcp
 
-> **Deprecated.** Running this package through `npx` with `CLASSROOMIO_API_KEY` is deprecated. Connect to the hosted server at `https://mcp.classroomio.com` instead: your client signs in with your ClassroomIO account and no key or Node.js install is needed. This package keeps working for now and is still the only way to use `upload_video`, which reads a file from your own computer. See [Connect an MCP client](https://classroomio.com/docs/developers/mcp/setup).
+> **Deprecated.** Running this package through `npx` with `CLASSROOMIO_API_KEY` is deprecated. Connect to the hosted server at `https://mcp.classroomio.com` instead: your client signs in with your ClassroomIO account and no key or Node.js install is needed. This package keeps working for now and is still the only way to use `upload_video` and `upload_document`, which read a file from your own computer. See [Connect an MCP client](https://classroomio.com/docs/developers/mcp/setup).
 
 Thin MCP server for ClassroomIO course authoring. It runs over stdio for local clients, and ClassroomIO's API also serves it over HTTP for remote clients.
 
@@ -35,7 +35,7 @@ ClassroomIO DB
 
 ### stdio (this package)
 
-`npx -y @classroomio/mcp` starts a local process for clients that can spawn one (Cursor, Claude Code, Codex, OpenCode). It authenticates with `CLASSROOMIO_API_KEY` and pins one organization for the life of the process. It is the only transport that registers `upload_video`, because that tool reads a file from the machine running the server.
+`npx -y @classroomio/mcp` starts a local process for clients that can spawn one (Cursor, Claude Code, Codex, OpenCode). It authenticates with `CLASSROOMIO_API_KEY` and pins one organization for the life of the process. It is the only transport that registers `upload_video` and `upload_document`, because those tools read a file from the machine running the server.
 
 ### Streamable HTTP (hosted by the API)
 
@@ -43,7 +43,7 @@ Remote clients such as Claude and ChatGPT connect to `POST /mcp` on the Classroo
 
 - **Authentication.** A request carries `Authorization: Bearer <credential>`, either an OAuth access token issued for the MCP resource or a `cio_mcp_...` automation key. A missing or invalid credential gets `401` with a `WWW-Authenticate` header that points at `/.well-known/oauth-protected-resource`, which starts the OAuth flow in the client. A credential that was not issued for MCP gets `403`.
 - **Per-request identity.** Tool calls run in-process against the real `/public-api/v1` routes with the caller's own credential, so scopes, rate limits, plan limits and usage metering apply exactly as for a direct API call. There is no shared client.
-- **Tools.** The same tools as stdio, without `upload_video`.
+- **Tools.** The same tools as stdio, without `upload_video` and `upload_document`.
 - **Accept header.** A missing or partial `Accept` header is treated as `application/json, text/event-stream`. Rejected requests (status 400 or above) are logged on the server.
 - **Methods.** Only `POST` is accepted. `GET` and `DELETE` return `405` because the server never opens a stream or session.
 
@@ -63,10 +63,12 @@ Current tools:
 
 - `list_org_courses`
 - `get_course_structure`
+- `get_course_settings`, `update_course_settings`
 - `update_course_landing_page`
 - `create_course`
 - `publish_course`
 - `unpublish_course`
+- `set_course_private`
 - `tag_courses`
 - `clone_course`
 - `list_related_courses`
@@ -198,24 +200,38 @@ What the tools cover compared with the dashboard:
 - Not covered yet: compliance certificate history. For compliance courses, the dashboard also shows each learner's cycle-by-cycle completion and recertification history. That belongs to a separate compliance API and is not part of these tools.
 - Not covered because the dashboard does not have it: manual issuance. Certificates are issued automatically when a student meets the course's completion rules.
 
+Course settings and what students can open:
+
+- `get_course_settings` and `update_course_settings` read and change the settings on the course Settings page: Student progression (`progressionMode`, `free` or `sequential`), self-enrollment, Markdown export and lesson comments. They call `GET` and `PATCH /public-api/v1/courses/:id/settings` with the key's `course:read` and `course:write` scopes, and the key creator must be a course tutor/admin or an org admin. A private course cannot turn self-enrollment on. Plan-limited and structural settings (lesson download, content grouping, privacy, welcome email, live session reminders) are not covered; `set_course_private` changes privacy.
+- When a client connects, the server sends instructions explaining the three controls that decide what a student can open: Student progression, each item's completion rule (`completionPolicy` on `update_lesson` and `update_course_exercise`) and release (`isUnlocked`, a manual hold that `set_course_content_released` sets for many items at once). To make students finish one item before the next, use a sequential course with a required completion rule, never a release hold.
+- `update_lesson` takes `completionPolicy` (`manual`, `video_watch` or `none`) and `videoWatchThreshold` (1 to 100, 95 when unset; a video block can set its own threshold, and the highest applicable one counts).
+
 Course section, lesson and content tools:
 
 - `list_course_sections`, `create_course_section`, `update_course_section`, `delete_course_section`
 - `list_course_lessons`, `get_course_lesson`, `delete_course_lesson`, `notify_course_lesson_session_update`
-- `list_lesson_blocks`, `add_lesson_block`, `attach_lesson_block`, `update_lesson_block`, `set_lesson_block_content`, `update_lesson_block_placement`, `move_lesson_block`, `remove_lesson_block`, `duplicate_lesson_block`
+- `list_lesson_blocks`, `add_lesson_block`, `attach_lesson_block`, `update_lesson_block`, `get_lesson_html_page`, `set_lesson_block_content`, `update_lesson_block_placement`, `move_lesson_block`, `remove_lesson_block`, `duplicate_lesson_block`
 - `list_course_lesson_translations`, `set_course_lesson_translation` (these read and write the lesson's first note block)
 - `list_course_lesson_history` (the text versions of every text block in one language, newest first, with `blockId` naming the block and `source` and `clientName` naming who made each change, such as Claude or ChatGPT; it does not include blocks being added, moved or removed, and there is no MCP restore or undo)
 - `list_course_lesson_comments`, `create_course_lesson_comment`, `update_course_lesson_comment`, `delete_course_lesson_comment`
-- `reorder_course_content`, `set_course_content_unlocked`, `delete_course_content`
+- `reorder_course_content`, `set_course_content_released`, `delete_course_content`
 
 They call `/public-api/v1/courses/:id/{sections,lessons,content}` with the key's `course:read` (reads) and `course:write` (everything else) scopes, which MCP keys have by default. Every tool, reads included, needs the key creator to be a course tutor/admin or an org admin.
 
 - `create_course_section` with `moveUngrouped: true` moves every lesson and exercise without a section into the new section.
 - `delete_course_section`, `delete_course_lesson` and `delete_course_content` are hard deletes. Deleting a section also deletes its lessons and exercises. If students have submissions or lesson completions in what you delete, they fail with 409 unless `force` is true, which deletes that work too.
-- `reorder_course_content`, `set_course_content_unlocked` and `delete_course_content` are all or nothing: one id outside the course fails the whole call with 404.
+- `reorder_course_content`, `set_course_content_released` and `delete_course_content` are all or nothing: one id outside the course fails the whole call with 404.
 - Comments are posted as the key creator. Only the author can edit a comment; the author or the course team can delete it.
-- Lesson content is a list of blocks (notes, videos, slides, documents). A block can be reused in several lessons and editing it changes all of them; send the `version` you last read as `expectedVersion` so concurrent edits fail with 409 instead of overwriting each other. `required` and the watch threshold belong to a lesson's use of a block, not to the block.
+- Lesson content is a list of blocks: note, video, slides, image, document, html, chart, flashcards, tabs, multiple_choice and process. A block can be reused in several lessons and editing it changes all of them; send the `version` you last read as `expectedVersion` so concurrent edits fail with 409 instead of overwriting each other. `required` and the watch threshold belong to a lesson's use of a block, not to the block.
 - Creating and editing lessons and uploading videos use `create_lesson`, `update_lesson` and `upload_video`; the `videos` they take are video blocks. Restoring a lesson version is not covered.
+- `add_lesson_block` and `update_lesson_block` also take image blocks: `image` is `{ url, alt?, fit? }`, where `url` is an http(s) URL and `fit` is `cover` or `contain`.
+- Every block type except note puts its content under a key named after its type, the same on `add_lesson_block` and `update_lesson_block`: `{ "block": { "type": "chart", "chart": {...} } }` to add, `{ "expectedVersion": 2, "chart": {...} }` to update. An update sends exactly one such key, and it must match the block's type. Note text is set per language with `set_lesson_block_content`.
+- `document` is `{ assetId }` for a document reserved with `create_document_upload` (or uploaded with `upload_document` on the local server) whose file has been uploaded; adding it before the upload finishes fails with 409.
+- `html` is `{ name, html, width?, height? }`: one complete, self-contained HTML document of up to 2 MB with inline scripts and styles only. It is stored as a separate page and shown in a sandboxed frame with no network, storage or form access. `get_lesson_html_page` returns its `name` and `html` so a client can rewrite it and send the whole new document to `update_lesson_block`, which keeps the block's size unless the update sets one.
+- `chart`, `flashcards`, `tabs`, `multiple_choice` and `process` take the same content the in-app assistant writes; the tool schema lists each one's fields and limits.
+- `create_document_upload` reserves a document (pdf, docx, doc, csv, ipynb, xlsx, xls or py) through `POST /public-api/v1/assets/documents`, from the hosted server or the local one. Send `fileName`, `mimeType` and `byteSize`; it returns `assetId`, `uploadUrl` and `expiresAt`. PUT the file to `uploadUrl` with `Content-Type` equal to `mimeType` and no authorization header. A `byteSize` over the document limit (5 MB by default, `UPLOAD_MAX_DOCUMENT_MB` on self-hosted servers) fails with 413. It needs the `media:write` scope.
+- `create_image_upload` puts an image (jpg, jpeg, png, gif or webp) into ClassroomIO from the hosted server or the local one. Send `purpose`, `fileName`, `mimeType` and `byteSize`; it returns `uploadUrl`, `url` and `expiresAt`. PUT the file to `uploadUrl` with `Content-Type` equal to `mimeType` and no authorization header, then use `url` in an image block, an exercise option's `settings.imageUrl`, a course banner, the organization logo or any other image field. The client has to be able to make that HTTP request itself.
+- Image size limits match the dashboard for each `purpose`: `content` 5 MB (lesson and exercise images), `cover` 0.5 MB (course and dashboard banners, login background, favicon) and `avatar` 2 MB (logos, profile and instructor photos, certificate images). Self-hosted servers change the first two with `UPLOAD_MAX_IMAGE_MB` and `UPLOAD_MAX_LANDING_IMAGE_MB`, and `UPLOAD_MAX_IMAGE_MB` is also the ceiling for `cover` and `avatar`. A larger `byteSize` fails with 413, and the tool needs the `media:write` scope, which MCP keys have by default. Each call costs 1 credit.
 - `update_lesson` also accepts `lessonAt`, the live-session start time as an ISO 8601 timestamp with a UTC offset (`null` clears it). Lessons created with `create_lesson` start with no date, and there is no field for the join link, so set that in the dashboard. Students see a live session, and get reminders, only when the lesson has both a date and a join link; reminders also need a published Live class course.
 
 Course copy, related courses and landing page tools:
@@ -274,7 +290,7 @@ What the tools cover compared with the dashboard:
 
 - Covered: creating, editing, deleting, and notifying about exercises (including exercise sections and templates), reviewing and grading submissions, and the gradebook.
 - Not covered, on purpose: student actions (submitting an exercise, recording video answers). A key acts as its creator, an admin or tutor, and must not submit on a student's behalf.
-- Covered by other tools: moving or reordering exercises (`reorder_course_content`) and unlocking one (`isUnlocked` on `update_course_exercise`).
+- Covered by other tools: moving or reordering exercises (`reorder_course_content`) and releasing or holding one back (`isUnlocked` on `update_course_exercise`).
 
 Course template tools:
 
@@ -312,11 +328,11 @@ ClassroomIO API:
 
 The MCP package never decides permissions.
 
-Course member and invite tools call the public API (`/public-api/v1/courses/:id/members`, `/public-api/v1/courses/:id/enrollments` and `/public-api/v1/courses/:id/invites`) and need the key's `course:member:read` / `course:member:write` scopes. The course tools call the public API too: `list_org_courses` and `get_course_structure` need `course:read`, and `create_course`, `publish_course` and `unpublish_course` need `course:write`, which MCP keys have by default. `update_course_landing_page` calls an internal endpoint with its own scopes. Both kinds count toward the same MCP rate limits. `list_course_members` takes the dashboard People page's filters and sort (`progress`, `membership`, `enrolledWithin`, `lastLoginBefore`, `certificateEarned`, `sortBy`, `sortOrder`).
+Course member and invite tools call the public API (`/public-api/v1/courses/:id/members`, `/public-api/v1/courses/:id/enrollments` and `/public-api/v1/courses/:id/invites`) and need the key's `course:member:read` / `course:member:write` scopes. The course tools call the public API too: `list_org_courses`, `get_course_structure` and `get_course_settings` need `course:read`, and `create_course`, `publish_course`, `unpublish_course`, `update_course_settings` and `set_course_private` need `course:write`; `set_course_private` sends just `isPrivate` to `PUT /public-api/v1/courses/:id`, so it also needs `course:tag:write` and is metered with `set_course_tags` (1 credit). MCP keys have both scopes by default. `update_course_landing_page` calls an internal endpoint with its own scopes. Both kinds count toward the same MCP rate limits. `list_course_members` takes the dashboard People page's filters and sort (`progress`, `membership`, `enrolledWithin`, `lastLoginBefore`, `certificateEarned`, `sortBy`, `sortOrder`).
 
 Course member and invite tools act as the person who created the API key, with the same rule as the dashboard's People and Invites pages: the key creator must be a tutor/admin of the course or an org admin. Adding a member by `profileId` or email requires that person to already be in the organization; adding someone already in the course fails with 409. Adding a member by email, or enrolling one with `enroll_course_student`, fails with 409 `ORG_MEMBER_ARCHIVED` when that email belongs to an archived organization member; restore them in the dashboard first. `enroll_course_student` takes an email instead: it adds an existing organization student, invites someone new with a single-use invite, and changes nothing when the student is already enrolled or invited. It refuses admin and tutor emails with 409. Each new invite it creates counts toward the same 60-per-hour budget as `create_course_invite`.
 
-Cohort tools call the public API (`/public-api/v1/cohorts/...`) and need the key's `cohort:read` (reads) and `cohort:write` (everything else) scopes, which MCP keys have by default. Analytics tools call `/public-api/v1/analytics/...`, `/public-api/v1/courses/{courseId}/analytics/...`, `/public-api/v1/cohorts/{cohortId}/analytics/...`, `/public-api/v1/organization/overview` and `/public-api/v1/audience/{profileId}/analytics`, and need `analytics:read`, also on by default. Audience and team tools call `/public-api/v1/audience/...` and `/public-api/v1/team/...` and need `audience:read` / `audience:write` and `team:read` / `team:write`, also on by default. Email template tools call `/public-api/v1/organization/email-templates/...` and need `organization:read` / `organization:write`, also on by default. Domain tools call `/public-api/v1/organization/domain/...` and need `organization:read` (reads) and `organization:domain:write` (everything else), also on by default. MCP keys don't get `public_api:*`, so the only public API routes they can reach are the course list and course create (`GET` and `POST /public-api/v1/courses`, with `course:read` and `course:write`), a course's structure (`GET /public-api/v1/courses/:id/structure`), a single course and its related courses (`GET /public-api/v1/courses/:id` and `/related`, with `course:read`), the identity route (`GET /public-api/v1/me`, no scope needed), publish and unpublish (`POST /public-api/v1/courses/:id/publish` and `/unpublish`, with `course:write`), the cohort, course member and invite, course certificate, course section, lesson and content, course clone, course template, course exercise and exercise template, course submission and marks, student activity, asset upload, analytics, audience, team, organization customization, email template, landing page and domain, and tag routes, plus a course update that sends only `tagIds` or `addTagIds`. `update_course_landing_page` calls an internal endpoint and uses its own scopes.
+Cohort tools call the public API (`/public-api/v1/cohorts/...`) and need the key's `cohort:read` (reads) and `cohort:write` (everything else) scopes, which MCP keys have by default. Analytics tools call `/public-api/v1/analytics/...`, `/public-api/v1/courses/{courseId}/analytics/...`, `/public-api/v1/cohorts/{cohortId}/analytics/...`, `/public-api/v1/organization/overview` and `/public-api/v1/audience/{profileId}/analytics`, and need `analytics:read`, also on by default. Audience and team tools call `/public-api/v1/audience/...` and `/public-api/v1/team/...` and need `audience:read` / `audience:write` and `team:read` / `team:write`, also on by default. Email template tools call `/public-api/v1/organization/email-templates/...` and need `organization:read` / `organization:write`, also on by default. Domain tools call `/public-api/v1/organization/domain/...` and need `organization:read` (reads) and `organization:domain:write` (everything else), also on by default. MCP keys don't get `public_api:*`, so the only public API routes they can reach are the course list and course create (`GET` and `POST /public-api/v1/courses`, with `course:read` and `course:write`), a course's structure (`GET /public-api/v1/courses/:id/structure`), a single course and its related courses (`GET /public-api/v1/courses/:id` and `/related`, with `course:read`), the identity route (`GET /public-api/v1/me`, no scope needed), publish and unpublish (`POST /public-api/v1/courses/:id/publish` and `/unpublish`, with `course:write`), the cohort, course member and invite, course certificate, course settings (`GET` and `PATCH /public-api/v1/courses/:id/settings`, with `course:read` and `course:write`), course section, lesson and content, course clone, course template, course exercise and exercise template, course submission and marks, student activity, asset and image upload, analytics, audience, team, organization customization, email template, landing page and domain, and tag routes, plus a course update that sends only `tagIds` or `addTagIds`, or only `isPrivate` (`set_course_private`, which needs `course:write` and `course:tag:write`). `update_course_landing_page` calls an internal endpoint and uses its own scopes.
 
 Cohort tools act as the person who created the API key and follow the same rules as the dashboard:
 
@@ -328,6 +344,8 @@ Cohort tools act as the person who created the API key and follow the same rules
 - `list_my_enrolled_cohorts` and `list_my_cohort_goals` return the key creator's own data in the key's organization.
 
 `add_cohort_members` creates memberships directly and sends no email. A student added by `email` who has an account but is not in the organization yet is added to it and uses a plan seat, so that entry fails with `UPGRADE_REQUIRED` when the organization can't take another student. An email with no account is stored on its own and uses no seat. `invite_students_to_cohort` is the dashboard invite flow (organization invites plus emails).
+
+`list_org_courses` takes `search`, `tags`, `type`, `status` (`published`, `unpublished` or `private`), `sort` and `order`; `private` returns every course with the private flag on, published or not, and `published` and `unpublished` filter only on the published state, so a private course also appears under whichever of those matches it.
 
 List tools (`list_org_cohorts`, `list_cohort_members`, `list_cohort_courses`, `list_cohort_goals`, `list_cohort_newsfeed_comments`, `list_my_enrolled_cohorts`, `list_my_cohort_goals`, `get_org_goals_overview`) take `page` and `limit` (default 20, max 100) and return `{ data, pagination }`. `list_cohort_newsfeed` is cursor-based: pass the returned `nextCursor` back as `cursor`. `list_org_cohorts` also takes `search`, `status`, `sortBy` and `sortOrder`; `list_cohort_members` takes `search`, `roleId`, `membership`, `lastLoginBefore`, `sortBy` and `sortOrder`, the same filters as the dashboard.
 
@@ -503,18 +521,18 @@ Lesson authoring rule:
 
 ### Links to give the user
 
-`create_course`, `publish_course` and `unpublish_course` each return two links:
+`create_course`, `publish_course` and `unpublish_course` each return two links (`set_course_private` returns the updated course and its tags, without links):
 
 - `appUrl`: the dashboard page where the team edits the course. Hand this one to the user while the course is unpublished.
-- `landingPageUrl`: the public landing page. It is `null` until the course is published; hand it to the user only once it is not null.
+- `landingPageUrl`: the public landing page. It is `null` until the course is published, and always `null` for a private course; hand it to the user only once it is not null.
 
 ### Course banner
 
-`create_course` adds a banner by default, picked from an Unsplash search on the course title (it needs `UNSPLASH_API_KEY` on the server). Pass `bannerImageUrl` to use your own image (any public image URL works, including Unsplash photo URLs), `bannerImageQuery` to change the search text, or `generateBannerImage: false` for no banner. The `banner` field in the result says whether one was applied (`applied`, `imageUrl`, `source`) and, when not, why (`reason`: `not_requested`, `unsplash_not_configured`, `no_image_found` or `lookup_failed`). A lookup failure never blocks course creation. `update_course_landing_page` takes the same choices as `imageUrl`, `generateImage` and `imageQuery`. There is no image upload tool; `upload_video` handles video only.
+`create_course` adds a banner by default, picked from an Unsplash search on the course title (it needs `UNSPLASH_API_KEY` on the server). Pass `bannerImageUrl` to use your own image (any public image URL works, including Unsplash photo URLs), `bannerImageQuery` to change the search text, or `generateBannerImage: false` for no banner. The `banner` field in the result says whether one was applied (`applied`, `imageUrl`, `source`) and, when not, why (`reason`: `not_requested`, `unsplash_not_configured`, `no_image_found` or `lookup_failed`). A lookup failure never blocks course creation. `update_course_landing_page` takes the same choices as `imageUrl`, `generateImage` and `imageQuery`. To use an image of your own, upload it with `create_image_upload` (purpose `cover`) and pass the returned `url`.
 
 ### Publishing
 
-`publish_course` and `unpublish_course` act as the key creator, who must be a course tutor/admin or an org admin; `create_course` needs an org admin or tutor. `publish_course` runs the go-live readiness check first. A course needs a title, description, landing page overview, description, goals and requirements, a banner, at least one lesson or exercise, content in every lesson, and questions in every exercise (plus a completion deadline for compliance courses). When something is missing the course stays unpublished and the result lists `blockers`, which `update_course_landing_page` and the lesson tools can fix. `published` in the result is the outcome, and `unpublish_course` hides the course again.
+`publish_course`, `unpublish_course` and `set_course_private` act as the key creator, who must be a course tutor/admin or an org admin; `create_course` needs an org admin or tutor. `publish_course` runs the go-live readiness check first. A course needs a title, description, landing page overview, description, goals and requirements, a banner, at least one lesson or exercise, content in every lesson, and questions in every exercise (plus a completion deadline for compliance courses). When something is missing the course stays unpublished and the result lists `blockers`, which `update_course_landing_page` and the lesson tools can fix. `published` in the result is the outcome, and `unpublish_course` hides the course again.
 
 ## User Flows
 

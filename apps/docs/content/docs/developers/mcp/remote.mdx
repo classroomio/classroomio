@@ -46,7 +46,7 @@ OpenAI's documentation calls these plugins. Your account and workspace policies 
 
 ## What the app can do
 
-The app can use every ClassroomIO MCP tool except `upload_video`, which needs a file on your own computer. Every action passes the same checks as the API: the permissions you approved, your role in the workspace, and your plan's limits.
+The app sees only the ClassroomIO MCP tools your approved permissions cover. If you turn off **Allow changes** on the approval screen, it sees only the tools that read data. Of those, `upload_video` and `upload_document` are never available, because they need a file on your own computer. To add an image, the app calls `create_image_upload`, and to add a document it calls `create_document_upload`. It then sends the file to the upload URL it gets back, so those steps only work in an app that can make web requests. Every action passes the same checks as the API: the permissions you approved, your role in the workspace, and your plan's limits.
 
 Approval is tied to one workspace. To use another workspace, connect again and choose it.
 

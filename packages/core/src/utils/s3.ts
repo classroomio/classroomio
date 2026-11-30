@@ -172,6 +172,27 @@ export async function headVideoObject(key: string): Promise<{ exists: boolean; b
   }
 }
 
+/**
+ * Whether a document upload landed, with its size, so a document asset is only used once its file exists.
+ */
+export async function headDocumentObject(key: string): Promise<{ exists: boolean; byteSize: number }> {
+  const config = getStorageConfig();
+  const client = getS3Client();
+
+  try {
+    const head = await client.send(new HeadObjectCommand({ Bucket: config.bucketDocuments, Key: key }));
+
+    return { exists: true, byteSize: head.ContentLength ?? 0 };
+  } catch (error) {
+    if (isObjectNotFoundError(error)) {
+      return { exists: false, byteSize: 0 };
+    }
+
+    console.error('headDocumentObject error:', error);
+    throw error;
+  }
+}
+
 export async function generateUploadPresignedUrl(
   fileKey: string,
   bucketName: string,
@@ -196,6 +217,52 @@ export async function generateUploadPresignedUrl(
   });
 
   return presignedUrl;
+}
+
+/**
+ * Presigned PUT for an object in the public media bucket. The URL only accepts this exact content type and size.
+ */
+export async function generateMediaUploadPresignedUrl(
+  fileKey: string,
+  contentType: string,
+  contentLength: number
+): Promise<string> {
+  return signTypedUpload(getStorageConfig().bucketMedia, fileKey, contentType, contentLength);
+}
+
+/**
+ * Presigned PUT for a document, with content-type and content-length signed so the stored object cannot be served
+ * as a different type than the one checked, such as HTML under a PDF key.
+ */
+export async function generateTypedDocumentUploadPresignedUrl(
+  fileKey: string,
+  contentType: string,
+  contentLength: number
+): Promise<string> {
+  return signTypedUpload(getStorageConfig().bucketDocuments, fileKey, contentType, contentLength);
+}
+
+async function signTypedUpload(
+  bucketName: string,
+  fileKey: string,
+  contentType: string,
+  contentLength: number
+): Promise<string> {
+  const config = getStorageConfig();
+  const client = getPresignS3Client();
+
+  const command = new PutObjectCommand({
+    Bucket: bucketName,
+    Key: fileKey,
+    ContentType: contentType,
+    ContentLength: contentLength
+  }) as GetSignedUrlParameters[1];
+
+  return getSignedUrl(client as GetSignedUrlParameters[0], command, {
+    expiresIn: config.presignUploadExpiresSeconds,
+    // The S3 presigner leaves content-type unsigned by default, which would let a caller store HTML or SVG under an image key.
+    signableHeaders: new Set(['content-type', 'content-length'])
+  });
 }
 
 /** 6h presigned GET for private transcript VTT objects (not Redis-cached). */

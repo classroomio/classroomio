@@ -285,10 +285,10 @@
         <Field.Label for="lesson-unlocked" class="gap-1.5">
           {#if isUnlocked}
             <UnlockIcon size={14} />
-            {$t('generic.unlocked')}
+            {$t('course.navItem.lessons.settings.access.released')}
           {:else}
             <LockIcon size={14} />
-            {$t('generic.locked')}
+            {$t('course.navItem.lessons.settings.access.not_released')}
           {/if}
         </Field.Label>
       </Field.Field>
@@ -432,7 +432,7 @@
               {policyTriggerLabel(completionPolicy)}
             </Select.Trigger>
             <Select.Content class="max-w-sm">
-              <Select.Item value="manual">
+              <Select.Item value="manual" data-testid="lesson-completion-manual">
                 <div class="flex flex-col items-start gap-0.5">
                   <span>{$t('course.navItem.lessons.completion_policy.manual_label')}</span>
                   <span class="ui:text-muted-foreground text-xs">
@@ -448,7 +448,7 @@
                   </span>
                 </div>
               </Select.Item>
-              <Select.Item value="none">
+              <Select.Item value="none" data-testid="lesson-completion-none">
                 <div class="flex flex-col items-start gap-0.5">
                   <span>{$t('course.navItem.lessons.completion_policy.none_label')}</span>
                   <span class="ui:text-muted-foreground text-xs">

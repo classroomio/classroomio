@@ -69,9 +69,12 @@ import type {
   TPublicApiConnectCustomDomain,
   TPublicApiSetCourseLessonTranslation,
   TPublicApiUpdateCourseContentLock,
+  TPublicApiUpdateCourseSettings,
   TPublicApiUpdateCourseLessonComment,
   TPublicApiUpdateCourseSection,
   TPublicApiCreateAsset,
+  TPublicApiCreateImageUpload,
+  TPublicApiCreateDocumentUpload,
   TPublicApiCreateAudience,
   TPublicApiEmailTemplateParam,
   TPublicApiEmailTemplateQuery,
@@ -237,6 +240,10 @@ export class ClassroomIoApiClient {
     return this.request(`/public-api/v1/courses/${courseId}/unpublish`, { method: 'POST' });
   }
 
+  async setCoursePrivacy(courseId: string, isPrivate: boolean) {
+    return this.request(`/public-api/v1/courses/${courseId}`, { method: 'PUT', body: { isPrivate } });
+  }
+
   async getCourseStructure(courseId: string) {
     const { draft, ...rest } = await this.request<{ courseId: string; draft: unknown }>(
       `/public-api/v1/courses/${courseId}/structure`,
@@ -244,6 +251,14 @@ export class ClassroomIoApiClient {
     );
 
     return { ...rest, structure: draft };
+  }
+
+  async getCourseSettings(courseId: string) {
+    return this.request(`/public-api/v1/courses/${courseId}/settings`, { method: 'GET' });
+  }
+
+  async updateCourseSettings(courseId: string, payload: TPublicApiUpdateCourseSettings) {
+    return this.request(`/public-api/v1/courses/${courseId}/settings`, { method: 'PATCH', body: payload });
   }
 
   async updateCourseLandingPage(courseId: string, payload: TCourseLandingPageUpdate) {
@@ -662,6 +677,12 @@ export class ClassroomIoApiClient {
     });
   }
 
+  async getLessonHtmlPage(courseId: string, lessonId: string, blockId: string) {
+    return this.request(`/public-api/v1/courses/${courseId}/lessons/${lessonId}/blocks/${blockId}/html`, {
+      method: 'GET'
+    });
+  }
+
   async setLessonBlockLocale(
     courseId: string,
     lessonId: string,
@@ -833,7 +854,7 @@ export class ClassroomIoApiClient {
     return this.request(`/public-api/v1/courses/${courseId}/content/reorder`, { method: 'PUT', body: payload });
   }
 
-  async setCourseContentUnlocked(courseId: string, payload: TPublicApiUpdateCourseContentLock) {
+  async setCourseContentReleased(courseId: string, payload: TPublicApiUpdateCourseContentLock) {
     return this.request(`/public-api/v1/courses/${courseId}/content`, { method: 'PATCH', body: payload });
   }
 
@@ -1359,6 +1380,20 @@ export class ClassroomIoApiClient {
 
   async createAssetUpload(payload: TPublicApiCreateAsset) {
     return this.request<{ assetId: string; uploadUrl: string; expiresAt: string }>('/public-api/v1/assets', {
+      method: 'POST',
+      body: payload
+    });
+  }
+
+  async createDocumentUpload(payload: TPublicApiCreateDocumentUpload) {
+    return this.request<{ assetId: string; uploadUrl: string; expiresAt: string }>('/public-api/v1/assets/documents', {
+      method: 'POST',
+      body: payload
+    });
+  }
+
+  async createImageUpload(payload: TPublicApiCreateImageUpload) {
+    return this.request<{ url: string; uploadUrl: string; expiresAt: string }>('/public-api/v1/assets/images', {
       method: 'POST',
       body: payload
     });

@@ -3,7 +3,8 @@ import {
   ZPublicApiCourseParam,
   ZPublicApiCoursesQuery,
   ZPublicApiCreateCourse,
-  ZPublicApiRelatedCoursesQuery
+  ZPublicApiRelatedCoursesQuery,
+  ZPublicApiUpdateCourseSettings
 } from '@cio/utils/validation/public-api';
 import { ZAutomationCourseTagAssignment } from '@cio/utils/validation/tag';
 import { ZCourseLandingPageUpdate } from '@cio/utils/validation/course';
@@ -20,7 +21,9 @@ const UPDATE: ToolAnnotations = { readOnlyHint: false, destructiveHint: false, i
 const DESTRUCTIVE: ToolAnnotations = { readOnlyHint: false, destructiveHint: true, idempotentHint: false };
 
 const LINKS_RULE =
-  'The result has appUrl, the dashboard page where the team edits the course and the link to give the user while the course is unpublished, and landingPageUrl, the public page that is null until the course is published; give the user landingPageUrl only when it is not null.';
+  'The result has appUrl, the dashboard page where the team edits the course and the link to give the user while the course is unpublished, and landingPageUrl, the public page that is null until the course is published and always null for a private course; give the user landingPageUrl only when it is not null.';
+
+const COURSE_TEAM_RULE = 'the API key creator must be a course tutor/admin or an org admin';
 
 const courseId = ZPublicApiCourseParam.shape.courseId;
 
@@ -34,6 +37,14 @@ export const ZCreateCourseToolInput = ZPublicApiCreateCourse.safeExtend({
 });
 export const ZGetCourseStructureToolInput = z.object({ courseId });
 export const ZPublishCourseToolInput = z.object({ courseId });
+export const ZSetCoursePrivateToolInput = z.object({
+  courseId,
+  isPrivate: z
+    .boolean()
+    .describe('true hides the course from every listing and blocks self-enrollment; false makes it public again')
+});
+export const ZGetCourseSettingsToolInput = z.object({ courseId });
+export const ZUpdateCourseSettingsToolInput = ZPublicApiUpdateCourseSettings.safeExtend({ courseId });
 export const ZUpdateCourseLandingPageToolInput = ZCourseLandingPageUpdate.extend({ courseId });
 export const ZCloneCourseToolInput = ZPublicApiCloneCourse.safeExtend({ courseId });
 export const ZListRelatedCoursesToolInput = ZPublicApiRelatedCoursesQuery.safeExtend({ courseId });
@@ -88,6 +99,17 @@ export function registerCourseTools(server: McpServer, apiClient: ClassroomIoApi
   );
 
   server.tool(
+    'set_course_private',
+    'Make a course private (isPrivate true) or public again (false; this does not turn self-enrollment back on); the API key creator must be a course tutor/admin or an org admin. A private course stays published but is hidden from the landing page, explore, search, related courses and widgets, it has no public landing page, and students cannot enroll themselves: they get in only when staff enroll them, for example with enroll_course_student or add_course_member. A PUBLIC-type course cannot be private.',
+    shape(ZSetCoursePrivateToolInput),
+    { title: 'Set course private', ...UPDATE },
+    async (args) => {
+      const { courseId, isPrivate } = ZSetCoursePrivateToolInput.parse(args);
+      return jsonContent(await apiClient.setCoursePrivacy(courseId, isPrivate));
+    }
+  );
+
+  server.tool(
     'unpublish_course',
     'Unpublish a course so students can no longer open it; the API key creator must be a course tutor/admin or an org admin. Existing progress is kept. The result has the same appUrl and landingPageUrl fields, with landingPageUrl null.',
     shape(ZPublishCourseToolInput),
@@ -99,8 +121,30 @@ export function registerCourseTools(server: McpServer, apiClient: ClassroomIoApi
   );
 
   server.tool(
+    'get_course_settings',
+    "Get a course's settings from its dashboard Settings page: student progression (free or sequential), self-enrollment, Markdown export and lesson comments.",
+    shape(ZGetCourseSettingsToolInput),
+    READ_ONLY,
+    async (args) => {
+      const { courseId } = ZGetCourseSettingsToolInput.parse(args);
+      return jsonContent(await apiClient.getCourseSettings(courseId));
+    }
+  );
+
+  server.tool(
+    'update_course_settings',
+    `Change a course's settings from its dashboard Settings page; omitted settings stay as they are, and ${COURSE_TEAM_RULE}. progressionMode sequential is how students are made to finish each required item, such as passing a quiz, before the next one opens.`,
+    shape(ZUpdateCourseSettingsToolInput),
+    { title: 'Update course settings', ...UPDATE },
+    async (args) => {
+      const { courseId, ...payload } = ZUpdateCourseSettingsToolInput.parse(args);
+      return jsonContent(await apiClient.updateCourseSettings(courseId, payload));
+    }
+  );
+
+  server.tool(
     'update_course_landing_page',
-    "Update a course's landing page fields: title, description, overview, price and metadata. For the banner pass imageUrl (any public image URL, including Unsplash photo URLs), or generateImage/imageQuery to pick one from Unsplash. The result's courseUrl only opens for students once the course is published; until then give the user the appUrl from create_course.",
+    "Update a course's landing page fields: title, description, overview, price and metadata. For the banner pass imageUrl (any public image URL, such as one from create_image_upload with purpose cover, or an Unsplash photo URL), or generateImage/imageQuery to pick one from Unsplash. The result's courseUrl only opens for students once the course is published; until then give the user the appUrl from create_course.",
     shape(ZUpdateCourseLandingPageToolInput),
     { ...UPDATE, idempotentHint: false },
     async (args) => {

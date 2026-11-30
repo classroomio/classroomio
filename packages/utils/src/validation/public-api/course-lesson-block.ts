@@ -1,6 +1,21 @@
 import * as z from 'zod';
 
-import { ZBlockLocale, ZBlockType, ZSlidesBlockData } from '../block';
+import {
+  HTML_BLOCK_MAX_HEIGHT,
+  HTML_BLOCK_MAX_WIDTH,
+  HTML_BLOCK_MIN_HEIGHT,
+  HTML_BLOCK_MIN_WIDTH,
+  HTML_BLOCK_NAME_MAX_LENGTH,
+  ZBlockLocale,
+  ZBlockType,
+  ZChartBlockData,
+  ZFlashcardsBlockData,
+  ZImageBlockData,
+  ZMultipleChoiceAgentInput,
+  ZProcessAgentInput,
+  ZSlidesBlockData,
+  ZTabsAgentInput
+} from '../block';
 import { ZPublicApiCourseLessonParam } from './course-lesson';
 import { ZPublicApiLessonVideo } from './lesson';
 
@@ -47,6 +62,56 @@ const placementSettings = {
     .describe('Percent of the video that counts as watched in this lesson; null uses the lesson default.')
 };
 
+const ZPublicApiImageBlockData = ZImageBlockData.extend({
+  url: z.url({ protocol: /^https?$/ }).describe('Public http(s) URL of the image.')
+});
+
+const ZPublicApiDocumentBlockSource = z.object({
+  assetId: z.string().uuid().describe('A document reserved with POST /assets/documents, after its file was uploaded.')
+});
+
+const ZPublicApiHtmlPage = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(1)
+    .max(HTML_BLOCK_NAME_MAX_LENGTH)
+    .describe('File name shown above the page, such as quiz.html.'),
+  html: z
+    .string()
+    .min(1)
+    .describe(
+      'A complete self-contained HTML document of up to 2 MB. Inline scripts and styles only; it runs sandboxed with no network.'
+    ),
+  width: z
+    .number()
+    .int()
+    .min(HTML_BLOCK_MIN_WIDTH)
+    .max(HTML_BLOCK_MAX_WIDTH)
+    .optional()
+    .describe('Width as a percent of the lesson column; full width when unset.'),
+  height: z
+    .number()
+    .int()
+    .min(HTML_BLOCK_MIN_HEIGHT)
+    .max(HTML_BLOCK_MAX_HEIGHT)
+    .optional()
+    .describe('Height in pixels; a default height when unset.')
+});
+export type TPublicApiHtmlPage = z.infer<typeof ZPublicApiHtmlPage>;
+
+const authoredBlockSource = {
+  chart: ZChartBlockData.describe('The chart title, chart type and data points.'),
+  flashcards: ZFlashcardsBlockData.describe('The cards.'),
+  tabs: ZTabsAgentInput.describe('How the tab row is aligned, and the tabs with their names, notes and images.'),
+  multiple_choice: ZMultipleChoiceAgentInput.describe('The question, its options and the id of the correct one.'),
+  process: ZProcessAgentInput.describe('The ordered steps of the process.')
+};
+
+/** Block types whose whole content the caller writes, under a key named after the type. */
+export const PUBLIC_API_AUTHORED_BLOCK_TYPES = ['chart', 'flashcards', 'tabs', 'multiple_choice', 'process'] as const;
+export type TPublicApiAuthoredBlockType = (typeof PUBLIC_API_AUTHORED_BLOCK_TYPES)[number];
+
 export const ZPublicApiCreateLessonBlock = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('note'),
@@ -64,7 +129,31 @@ export const ZPublicApiCreateLessonBlock = z.discriminatedUnion('type', [
     type: z.literal('slides'),
     slides: ZSlidesBlockData.describe('A supported slide embed URL and its platform.'),
     ...placementAnchor
-  })
+  }),
+  z.object({
+    type: z.literal('image'),
+    image: ZPublicApiImageBlockData.describe('The image URL, optional alt text and how it fits the frame.'),
+    ...placementAnchor
+  }),
+  z.object({
+    type: z.literal('document'),
+    document: ZPublicApiDocumentBlockSource,
+    ...placementAnchor
+  }),
+  z.object({
+    type: z.literal('html'),
+    html: ZPublicApiHtmlPage.describe('The page to embed.'),
+    ...placementAnchor
+  }),
+  z.object({ type: z.literal('chart'), chart: authoredBlockSource.chart, ...placementAnchor }),
+  z.object({ type: z.literal('flashcards'), flashcards: authoredBlockSource.flashcards, ...placementAnchor }),
+  z.object({ type: z.literal('tabs'), tabs: authoredBlockSource.tabs, ...placementAnchor }),
+  z.object({
+    type: z.literal('multiple_choice'),
+    multiple_choice: authoredBlockSource.multiple_choice,
+    ...placementAnchor
+  }),
+  z.object({ type: z.literal('process'), process: authoredBlockSource.process, ...placementAnchor })
 ]);
 export type TPublicApiCreateLessonBlock = z.infer<typeof ZPublicApiCreateLessonBlock>;
 
@@ -79,7 +168,17 @@ export const ZPublicApiUpdateLessonBlock = z
   .object({
     expectedVersion: z.number().int().min(1).describe('The block version you last read; a stale value returns 409.'),
     video: ZPublicApiLessonVideo.optional().describe('New video source, for a video block.'),
-    slides: ZSlidesBlockData.optional().describe('New slide embed, for a slides block.')
+    slides: ZSlidesBlockData.optional().describe('New slide embed, for a slides block.'),
+    image: ZPublicApiImageBlockData.optional().describe('New image, for an image block.'),
+    document: ZPublicApiDocumentBlockSource.optional().describe('New document, for a document block.'),
+    html: ZPublicApiHtmlPage.optional().describe('New page, for an HTML block; replaces the page and its size.'),
+    chart: authoredBlockSource.chart.optional().describe('New content, for a chart block.'),
+    flashcards: authoredBlockSource.flashcards.optional().describe('New cards, for a flashcards block.'),
+    tabs: authoredBlockSource.tabs.optional().describe('New tabs, for a tabs block.'),
+    multiple_choice: authoredBlockSource.multiple_choice
+      .optional()
+      .describe('New question, for a multiple_choice block.'),
+    process: authoredBlockSource.process.optional().describe('New steps, for a process block.')
   })
   .describe('Updates a block everywhere it is used. Notes are saved per language with the locale endpoint.');
 export type TPublicApiUpdateLessonBlock = z.infer<typeof ZPublicApiUpdateLessonBlock>;
@@ -122,6 +221,11 @@ export const ZPublicApiLessonBlockResponse = z.object({
   usageCount: z.number().describe('How many lessons use this block'),
   createdAt: z.string(),
   updatedAt: z.string()
+});
+
+export const ZPublicApiHtmlPageResponse = z.object({
+  name: z.string().describe('File name shown above the page'),
+  html: z.string().describe('The page source')
 });
 
 export const ZPublicApiLessonBlockRemovedResponse = z.object({

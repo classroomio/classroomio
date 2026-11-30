@@ -276,6 +276,10 @@
     },
     "outline": {
       "label": "Bu sayfada"
+    },
+    "not_released": {
+      "title": "Henüz erişime açılmadı",
+      "description": "İçerik sahibi bunu henüz erişime açmadı. Daha sonra tekrar kontrol edin."
     }
   },
   "onboarding": {
@@ -440,7 +444,9 @@
   "common": {
     "unsaved_changes": {
       "message": "Kaydedilmemiş değişiklikleriniz var. Ayrılmak istediğinizden emin misiniz?",
-      "label": "Kaydedilmemiş değişiklikler"
+      "label": "Kaydedilmemiş değişiklikler",
+      "stay": "Kal",
+      "leave": "Kaydetmeden çık"
     },
     "app_update": {
       "title": "Yeni bir sürüm mevcut.",
@@ -1614,6 +1620,7 @@
       "slot_type": {
         "lesson_video": "Lders videosu",
         "lesson_document": "Lders belgesi",
+        "lesson_html": "Ders HTML sayfası",
         "unknown": "Attachment"
       },
       "table": {
@@ -2672,12 +2679,14 @@
         },
         "drag": "yeniden sıralamak için bir kartı sürükleyin",
         "no_lesson": "Henüz ders yok",
-        "content_locked_title": "Bu içerik kilitli",
-        "content_locked_description": "Eğitmeniniz henüz bu içeriğin kilidini açmadı. Önceki içeriği tamamlayın veya daha sonra tekrar kontrol edin.",
+        "content_locked_title": "Henüz erişime açılmadı",
+        "content_locked_description": "Eğitmeniniz bunu henüz erişime açmadı. Daha sonra tekrar kontrol edin.",
         "content_progression_locked_title": "Önce önceki içeriği tamamlayın",
         "content_progression_locked_description": "Bu içeriğin kilidi, kurstaki önceki gerekli öğeyi bitirdikten sonra açılır.",
         "content_progression_locked_description_lesson": "Bu dersin kilidi, kurstaki önceki gerekli öğeyi bitirdikten sonra açılır.",
         "content_progression_locked_description_exercise": "Bu alıştırmanın kilidi, kurstaki önceki gerekli öğeyi tamamladıktan sonra açılır.",
+        "content_progression_locked_description_named_lesson": "Bu dersin kilidini açmak için “{title}” öğesini tamamlayın.",
+        "content_progression_locked_description_named_exercise": "Bu alıştırmanın kilidini açmak için “{title}” öğesini tamamlayın.",
         "completion_policy": {
           "label": "Tamamlama kural",
           "manual_label": "Manual",
@@ -2711,7 +2720,9 @@
           },
           "access": {
             "title": "Erişim",
-            "description": "Siz kilidi açana kadar öğrenciler kilitli bir dersi açamazlar."
+            "description": "Öğrenciler bu dersi kurs ana hatlarında görür, ancak siz erişime açana kadar açamaz.",
+            "released": "Erişime açık",
+            "not_released": "Henüz erişime açılmadı"
           }
         },
         "watch_progress": {
@@ -2782,9 +2793,11 @@
           "lesson_title": "LDers Başlığı",
           "course_section_title": "Bölüm Başlığı",
           "click_to": "Tıklayın",
-          "lock": "LKilit",
-          "unlock": "Unlock",
+          "lock": "Beklet",
+          "unlock": "Erişime aç",
           "all": "All",
+          "hold_back_all": "Tümünü beklet",
+          "release_all": "Tümünü erişime aç",
           "fullname": "fullname",
           "save": "Save",
           "edit": "Edit",
@@ -2829,7 +2842,7 @@
         "add_content_lesson_title_placeholder": "örn., Değişkenlere Başlarken",
         "content_menu": {
           "label": "İçerik seçenekleri",
-          "unlock_all": "Tüm içeriğin kilidini açın",
+          "unlock_all": "Tüm içeriği erişime aç",
           "enable_grouping": "İçerik gruplamayı etkinleştirin",
           "disable_grouping": "İçerik gruplamayı devre dışı bırak"
         },
@@ -2956,6 +2969,8 @@
               "remove_video": "Videoyu kaldır",
               "add_video": {
                 "title": "Video Ekle",
+                "single_description": "Bu video, düzenlediğiniz sekmeyi doldurur. Bir video ekleyin.",
+                "single_link_only": "Tek bir bağlantı yapıştırın. Bir sekmede yalnızca bir video olur.",
                 "add_by": "Bunu Ekle",
                 "youtube_link": "Youtube Bağlantısı",
                 "vimeo_link": "Vimeo Bağlantısı",
@@ -3092,6 +3107,7 @@
           "button_done": "Done",
           "blocks": {
             "add_content": "İçerik ekle",
+            "ask_ai_instead": "Bunun yerine yapay zekâya sor",
             "example": "Örnek",
             "change_type": "{type} türünü değiştir",
             "edit_type": "{type} düzenle",
@@ -3102,8 +3118,8 @@
             "drag": "Sırayı değiştirmek için sürükleyin",
             "drag_hint": "Bir bloğun üzerindeki tutamacı sürükleyerek bloğun sırasını değiştirebilirsiniz. Ayrıca menüsünden Yukarı Taşı ve Aşağı Taşı seçeneklerini de kullanabilirsiniz.",
             "dismiss_hint": "Yeniden sipariş ipucunu göz ardı et",
-            "empty_title": "Bu dersi oluşturmaya başlayın.",
-            "empty_description": "Not, video, slayt, belge veya resim ekleyin. İstediğiniz kadar blok ekleyebilir ve istediğiniz sırayla düzenleyebilirsiniz.",
+            "empty_title": "Bu derste neler olacak?",
+            "empty_description": "Başlamak için bir blok seçin. İstediğiniz zaman daha fazlasını ekleyebilirsiniz.",
             "empty_note": "Bu not boş.",
             "scroll_rail": "Ders blokları",
             "save_failed": "Bu değişiklik kaydedilemedi, bu yüzden blok geri yüklendi. {reason}",
@@ -3119,6 +3135,76 @@
               "fit_cover": "Doldurmak",
               "fit_contain": "Yerleştirmek"
             },
+            "html": {
+              "dialog_title": "HTML ekle",
+              "add_tab": "Ekle",
+              "code_tab": "Kod yapıştır",
+              "upload": "HTML dosyası yükle",
+              "upload_hint": "Veya buraya sürükleyip bırak",
+              "create_with_ai": "Yapay zekâ ile oluştur",
+              "describe_placeholder": "Veya fikrini anlat...",
+              "beta": "Beta",
+              "generate": "Oluştur",
+              "generating": "Sayfan oluşturuluyor. Bu bir dakika sürebilir…",
+              "remove_template": "Şablonu kaldır",
+              "insert": "Ekle",
+              "tip_label": "Beklerken bir ipucu",
+              "tip_position": "İpucu {current} / {total}",
+              "tips": {
+                "sidebar_drag": "Sıralarını değiştirmek için kurs kenar çubuğundaki bölümleri ve dersleri sürükleyin.",
+                "block_preview": "Nasıl çalıştığını görmek için Tüm bloklar içindeki bir bloğun üzerine gelin.",
+                "more_blocks": "Dersler nottan fazlasını içerebilir. Sekmeler, bilgi kartları, grafikler, slaytlar ve daha fazlası için Tüm bloklar'ı açın.",
+                "ask_ai": "Yapay zekâdan içerik yazmasını veya değiştirmesini istemek için bir derste {modifier}+I tuşlarına basın.",
+                "mode_toggle": "Bir dersi Düzenle ve Önizleme arasında değiştirmek için {modifier}+/ tuşlarına basın.",
+                "search": "Her yerden aramayı açmak için {modifier}+K tuşlarına basın.",
+                "add_content": "Bir kursa yeni içerik eklemek için kurs içindeyken {modifier}+Shift+N tuşlarına basın.",
+                "arrow_keys": "Önceki veya sonraki derse geçmek için sol ve sağ ok tuşlarını kullanın.",
+                "block_drag": "Bir bloğu ders içinde taşımak için tutamacından sürükleyin.",
+                "version_history": "Önceki sürümleri görmek ve geri yüklemek için ders başlığındaki sürüm geçmişini açın.",
+                "submissions_board": "Gönderimler sayfasında bir gönderimi başka bir sütuna sürükleyerek durumunu değiştirin."
+              },
+              "frame_title": "Gömülü HTML sayfası",
+              "interact": "Etkileşim kur",
+              "full_screen": "Tam ekran",
+              "more": "Diğer işlemler",
+              "change": "HTML'i değiştir",
+              "download": "HTML'i indir",
+              "resize_width": "Genişliği değiştirmek için sürükle",
+              "resize_height": "Yüksekliği değiştirmek için sürükle",
+              "edit_with_ai": "Yapay zekâ ile düzenle",
+              "ai_edit_placeholder": "Neyin değişeceğini anlat, ör. Koyu tema kullan ve sıfırlama düğmesi ekle",
+              "ai_edit_submit": "Uygula",
+              "generate_error": "Sayfa oluşturulamadı. Lütfen tekrar dene.",
+              "save_error": "Sayfa kaydedilemedi. Lütfen tekrar dene.",
+              "too_large": "Bu sayfa 2 MB'tan büyük. Lütfen daha küçük bir sayfa kullan.",
+              "empty_file": "Bu dosya boş.",
+              "templates": {
+                "slides": {
+                  "label": "Slaytlar",
+                  "prompt": "Bu dersin konusu hakkında bir başlık slaytı, 5 ila 7 içerik slaytı, klavye ve düğmeyle gezinme ve slayt sayacı içeren özenli bir slayt sunumu oluştur."
+                },
+                "dashboard": {
+                  "label": "Pano",
+                  "prompt": "Bu dersin konusu için örnek verilerle, temel rakamlar, SVG ile çizilmiş iki grafik ve bunları güncelleyen filtreler içeren etkileşimli bir pano oluştur."
+                },
+                "report": {
+                  "label": "Rapor",
+                  "prompt": "Bu dersin konusu hakkında özet, temel bulgular, karşılaştırma tablosu ve kısa bir sonuç içeren, açık ve iyi yapılandırılmış tek sayfalık bir rapor oluştur."
+                },
+                "explainer": {
+                  "label": "Açıklama",
+                  "prompt": "Bu dersin konusunu adım adım öğreten, öğrencilerin keşfedebileceği bir diyagram ve kısa bir anlama testi içeren etkileşimli bir açıklama oluştur."
+                },
+                "prototype": {
+                  "label": "Prototip",
+                  "prompt": "Bu dersin konusuyla ilgili, iki veya üç ekran, gerçekçi örnek içerik ve ekranlar arasında çalışan gezinme içeren tıklanabilir bir uygulama prototipi oluştur."
+                },
+                "game": {
+                  "label": "Oyun",
+                  "prompt": "Öğrencilerin bu dersin konusunu pekiştirmesine yardımcı olan özenli, oynanabilir bir oyun oluştur. Açık talimatlar, sezgisel kontroller, eksiksiz bir oyun döngüsü, skor ve yeniden başlatma yolu ekle."
+                }
+              }
+            },
             "settings": {
               "title": "Ders ayarları",
               "description": "Bu dersi içerik tuvalinden ayrılmadan yönetin."
@@ -3131,7 +3217,7 @@
               "spacious": "Ferah"
             },
             "ai": {
-              "title": "Yapay zekâ ile bir not taslağı oluşturun.",
+              "title": "Yapay zekâdan bu derse içerik eklemesini isteyin",
               "prompt_label": "Çabuk",
               "prompt_placeholder": "Örneğin, yeni başlayanlar için su döngüsüne kısa bir giriş."
             },
@@ -3140,10 +3226,14 @@
               "video": "Video",
               "slides": "Slaytlar",
               "document": "Belge",
-              "image": "Görüntü"
+              "image": "Görüntü",
+              "chart": "Grafik",
+              "flashcards": "Bilgi kartları",
+              "tabs": "Sekmeler",
+              "multiple_choice": "Çoktan seçmeli",
+              "process": "Süreç",
+              "html": "HTML"
             },
-            "empty_preview_title": "Henüz önizlenecek bir şey yok",
-            "empty_preview_description": "Bu derste öğrencilerin görebileceği içerik bulunmamaktadır. Not, video, slayt, belge veya resim eklemek için {editLabel}'a geçin.",
             "empty_learner_title": "Bu ders henüz hazır değil",
             "empty_learner_description": "Eğitmeniniz bu derse herhangi bir içerik eklemedi. Yakında tekrar kontrol edin.",
             "document": {
@@ -3155,6 +3245,188 @@
             },
             "slides": {
               "add_slide": "Slayt ekle"
+            },
+            "chart": {
+              "title": "Grafik başlığı",
+              "title_placeholder": "Grafik başlığı",
+              "chart_type": "Grafik türü",
+              "types": {
+                "bar": "Sütun grafik",
+                "line": "Çizgi grafik",
+                "pie": "Pasta grafik",
+                "donut": "Halka grafik"
+              },
+              "point_count": "{count, plural, one {# veri noktası} other {# veri noktası}}",
+              "highest": "En yüksek",
+              "total": "Toplam",
+              "edit_data": "Verileri düzenle",
+              "live_hint": "Değişiklikler grafiği anında günceller.",
+              "label": "Etiket",
+              "value": "Değer",
+              "label_placeholder": "Etiket",
+              "add_point": "Veri noktası ekle",
+              "remove_point": "Veri noktasını kaldır",
+              "new_point": "Yeni",
+              "example": {
+                "title": "Çeyreklik gelir",
+                "label_1": "Ç1",
+                "label_2": "Ç2",
+                "label_3": "Ç3",
+                "label_4": "Ç4"
+              }
+            },
+            "flashcards": {
+              "edit_hint": "Düzenlemek için karttaki herhangi bir metne tıklayın · cevapları düzenlemek için çevirme düğmesini kullanın",
+              "flip_hint": "Çevirmek için karta tıklayın",
+              "question": "Soru",
+              "answer": "Cevap",
+              "question_placeholder": "Soruyu yazın",
+              "answer_placeholder": "Cevabı yazın",
+              "flip": "Kartı çevir",
+              "show_question": "Kart cevabı gösteriyor. Soruyu görmek için Boşluk tuşuna basın.",
+              "show_answer": "Kart soruyu gösteriyor. Cevabı görmek için Boşluk tuşuna basın.",
+              "previous": "Önceki kart",
+              "next": "Sonraki kart",
+              "progress": "Deste ilerlemesi",
+              "cards": "Kartlar",
+              "add_card": "Kart ekle",
+              "remove_card": "Kartı kaldır",
+              "example": {
+                "question_1": "Müşteri elde tutma nedir?",
+                "answer_1": "Bir işletmenin müşterilerini zaman içinde koruyabilme yeteneği.",
+                "question_2": "Elde tutma neden yeni müşteri kazanmaktan daha önemlidir?",
+                "answer_2": "Mevcut bir müşteriyi tutmak, yeni bir müşteri kazanmaktan genellikle 5–7 kat daha ucuzdur.",
+                "question_3": "Bunu ölçmenin basit bir yolu nedir?",
+                "answer_3": "Bir dönemin başındaki müşteri sayınızı dönem sonunda kalanlarla karşılaştırın."
+              }
+            },
+            "tabs": {
+              "tab_list": "Sekmeler",
+              "position": "Sekme konumu",
+              "align_left": "Sekmeleri sola hizala",
+              "align_center": "Sekmeleri ortala",
+              "align_right": "Sekmeleri sağa hizala",
+              "tab_name": "Sekme adı",
+              "untitled_tab": "Adsız sekme",
+              "note_placeholder": "Bu sekme için bir not yazın…",
+              "add_tab": "Sekme ekle",
+              "remove_tab": "Sekmeyi kaldır",
+              "new_tab": "Yeni sekme",
+              "add_image": "Görsel ekle",
+              "add_video": "Video ekle",
+              "remove_image": "Görseli kaldır",
+              "remove_video": "Videoyu kaldır",
+              "example": {
+                "name_1": "Genel bakış",
+                "note_1": "Bu bölümün neleri kapsadığına hızlı bir bakış.",
+                "name_2": "Hazırlık",
+                "note_2": "Öğrencilerin başlamadan önce hazır etmesi gerekenler.",
+                "name_3": "İleri düzey",
+                "note_3": "Temeller oturduğunda daha derine inin."
+              }
+            },
+            "multiple_choice": {
+              "edit_hint": "Doğru cevabı işaretlemek için bir harfe tıklayın.",
+              "learner_hint": "Bir cevap seçin.",
+              "question_placeholder": "Sorunuzu yazın",
+              "option_placeholder": "Bir cevap yazın",
+              "mark_correct": "Doğru cevap olarak işaretle",
+              "correct_badge": "Doğru cevap",
+              "add_option": "Seçenek ekle",
+              "new_option": "Yeni seçenek",
+              "remove_option": "Seçeneği kaldır",
+              "add_media": "Medya ekle",
+              "remove_image": "Görseli kaldır",
+              "check": "Cevabı kontrol et",
+              "try_again": "Tekrar dene",
+              "correct_feedback": "Doğru, tebrikler!",
+              "wrong_feedback": "Tam değil. Doğru cevap vurgulandı.",
+              "example": {
+                "question": "İtalya'nın başkenti neresidir?",
+                "correct_option": "Roma",
+                "other_option_1": "Atina",
+                "other_option_2": "Lizbon"
+              }
+            },
+            "process": {
+              "stepper": "Adımlar",
+              "go_to_step": "{step}. adıma git",
+              "untitled_step": "Başlıksız adım",
+              "heading_placeholder": "Adım başlığı",
+              "body_placeholder": "Bu adımı açıklayın",
+              "add_media": "Medya ekle",
+              "image_option": "Görsel",
+              "remove_image": "Görseli kaldır",
+              "delete_step": "Bu adımı sil",
+              "add_step": "Adım ekle",
+              "back": "Geri",
+              "next": "İleri",
+              "start_over": "Baştan başla",
+              "progress": "Süreç ilerlemesi",
+              "new_step_heading": "Yeni adım",
+              "new_step_body": "Bu adımı açıklayın.",
+              "example": {
+                "heading_1": "Giriş",
+                "body_1": "Yapay zekâ ya da YZ, teknolojinin en dönüştürücü ve en hızlı gelişen alanlarından biri hâline geldi. Öğrenme, problem çözme ve karar verme gibi genellikle insan zekâsıyla ilişkilendirilen görevleri yerine getirebilen akıllı makineler oluşturmayı kapsar.",
+                "heading_2": "Nasıl çalışır",
+                "body_2": "Sürecin bu adımında neler olduğunu açıklayın.",
+                "heading_3": "Uygulamaya geçirmek",
+                "body_3": "Öğrencilerin az önce gördüklerini nasıl uyguladığını gösterin."
+              }
+            },
+            "all_blocks": "Tüm bloklar",
+            "search_blocks": "Blok ara",
+            "no_blocks_found": "Eşleşen blok yok",
+            "new_badge": "Yeni",
+            "coming_soon": "Yakında",
+            "upcoming": {
+              "audio": "Ses",
+              "poll": "Anket",
+              "timeline": "Zaman çizelgesi",
+              "code": "Kod",
+              "embed": "Yerleştirme"
+            },
+            "groups": {
+              "text": "Metin",
+              "media": "Medya",
+              "interactive": "Etkileşimli",
+              "advanced": "Gelişmiş"
+            },
+            "descriptions": {
+              "note": "Biçimli metin, başlıklar ve listeler",
+              "video": "Video yükleyin veya bağlayın",
+              "slides": "Bir sunum yerleştirin",
+              "document": "Görüntülenebilir veya indirilebilir dosya",
+              "image": "Görsel yükleyin veya seçin",
+              "chart": "Verilerinizden bir grafik",
+              "flashcards": "Hatırlama için çevirmeli kartlar",
+              "tabs": "İçeriği sekmelere ayırın",
+              "multiple_choice": "Kısa bir bilgi kontrolü",
+              "process": "Adım adım anlatım",
+              "html": "Kendi etkileşimli web sayfanız",
+              "audio": "Podcast veya sesli not",
+              "poll": "Sınıfa sorun, sonuçları gösterin",
+              "timeline": "Zaman ekseninde olaylar",
+              "code": "Söz dizimi vurgulu kod parçası",
+              "embed": "Yerleştirilebilir herhangi bir bağlantı"
+            },
+            "captions": {
+              "note": "Öğrenciler ders akışında biçimli metin, başlıklar ve listeler okur.",
+              "tabs": "Öğrenciler her bölümü kaydırmak yerine sekmeler arasında geçiş yapar.",
+              "process": "Öğrenciler numaralı adımları tek tek ilerler.",
+              "video": "Öğrenciler videoyu doğrudan derste oynatır.",
+              "slides": "Öğrenciler dersten ayrılmadan sunumda gezinir.",
+              "document": "Öğrenciler sayfaları önizler veya dosyayı indirir.",
+              "image": "Öğrenciler görseli derste tam genişlikte görür.",
+              "audio": "Öğrenciler derste bir podcast veya sesli not dinler.",
+              "chart": "Öğrenciler verilerinizi grafik olarak görür.",
+              "flashcards": "Öğrenciler cevabı görmek için her kartı çevirir ve destede ilerler.",
+              "multiple_choice": "Öğrenciler bir cevap seçer, Kontrol Et'e basar ve doğru olup olmadığını hemen görür.",
+              "poll": "Öğrenciler oy verir, sonra sınıfın nasıl cevapladığını görür.",
+              "timeline": "Öğrenciler olayları bir zaman ekseni boyunca sırayla izler.",
+              "html": "HTML’iniz ders içinde canlı, etkileşimli bir sayfa olarak çalışır.",
+              "code": "Öğrenciler vurgulanmış kodu okur ve tek tıkla kopyalar.",
+              "embed": "Bir bağlantı yapıştırın, öğrenciler yerleştirilmiş sayfayı görsün."
             }
           }
         },
@@ -3805,7 +4077,13 @@
             "video": "video",
             "slides": "slaytlar",
             "document": "belge",
-            "image": "resim"
+            "image": "resim",
+            "chart": "grafik",
+            "flashcards": "bilgi kartları",
+            "tabs": "sekmeler",
+            "multiple_choice": "çoktan seçmeli soru",
+            "process": "süreç",
+            "html": "HTML sayfası"
           },
           "change_kind": {
             "added": "Eklendi",
@@ -3828,6 +4106,18 @@
           "mode_edit": "Düzenlemek",
           "mode_preview": "Önizleme",
           "mode_shortcut": "Modu değiştir"
+        },
+        "requirement": {
+          "required": "Zorunlu",
+          "optional": "İsteğe bağlı",
+          "make_required": "Zorunlu yap",
+          "make_optional": "İsteğe bağlı yap",
+          "make_all_required": "Her şeyi zorunlu yap",
+          "make_all_optional": "Her şeyi isteğe bağlı yap",
+          "make_section_required": "Bölümü zorunlu yap",
+          "make_section_optional": "Bölümü isteğe bağlı yap",
+          "progress_summary": "{total} zorunlu öğeden {done} tamamlandı",
+          "teacher_summary": "{required} zorunlu · {optional} isteğe bağlı"
         }
       },
       "attendance": {
@@ -4473,9 +4763,9 @@
         "content_grouping_title": "İçerik gruplandırma",
         "content_grouping_description": "İçerikteki bölümlere göre grup dersleri ve alıştırmalar list.",
         "progression_mode_title": "Öğrenci ilerlemesi",
-        "progression_mode_description": "Öğrencilerin kilidi açılmış tüm içeriğe erişip erişemeyeceklerini veya öğeleri sırayla tamamlamaları gerekip gerekmediğini kontrol edin. Video izleme tamamlama yalnızca yüklenen videoları izler.",
-        "progression_mode_free": "Ücretsiz — kilidi açılmış içeriğe erişilebilir",
-        "progression_mode_sequential": "Sıralı — sonraki kilidi açmak için önceki öğeleri tamamlayın",
+        "progression_mode_description": "Öğrencilerin erişime açılmış herhangi bir öğeyi açıp açamayacağını veya öğeleri sırayla tamamlamaları gerekip gerekmediğini belirleyin. Video izleme tamamlaması yalnızca yüklenen videoları izler.",
+        "progression_mode_free": "Serbest — öğrenciler erişime açılmış herhangi bir öğeyi açabilir",
+        "progression_mode_sequential": "Sıralı — öğrenciler bir sonraki öğe açılmadan önce her zorunlu öğeyi tamamlar",
         "comments": {
           "title": "Lders yorumları",
           "description": "Öğrencilerin bu kurstaki derslere yorum eklemesine ve görüntülemesine izin verin. Bireysel dersler hâlâ yorumları devre dışı bırakabilir.",
@@ -4485,7 +4775,7 @@
         "lesson_download": "Lders indirme",
         "available": "LKayıtlı öğrencilerin dersleri PDF olarak indirmesine izin verin.",
         "allow_markdown_export": "Öğrencilerin ders sayfalarını Markdown olarak kopyalamasına izin verin",
-        "allow_markdown_export_description": "Etkinleştirildiğinde, genel ders sayfalarında ders içeriğini (videolar hariç) Markdown olarak dışa aktaran bir Sayfayı Kopyala düğmesi görüntülenir. Bu aynı zamanda kilidi açılmış her ders için genel bir Markdown URL'si yayınlar.",
+        "allow_markdown_export_description": "Etkinleştirildiğinde, genel ders sayfalarında ders içeriğini (videolar hariç) Markdown olarak dışa aktaran bir Sayfayı Kopyala düğmesi görüntülenir. Bu aynı zamanda erişime açılmış her ders için genel bir Markdown URL'si yayınlar.",
         "course_download": "Kurs indirme",
         "course_avail": "Bu kursun bir kopyasını indirin.",
         "download": "İndir",
@@ -4494,6 +4784,12 @@
         "access_people": "People",
         "publish": "Kursu Yayınla",
         "determines": "Bu, kursunuzun açılış sayfanızda görüntülenip görüntülenmeyeceğini belirler",
+        "private": {
+          "label": "Özel kurs",
+          "description": "Açılış sayfanızda, keşfet bölümünde ve aramada gizlenir. Öğrenciler bu kursa yalnızca siz onları kaydettiğinizde erişebilir.",
+          "public_type_blocked": "Herkese açık kurs türü bağlantıya sahip herkese açıktır, bu yüzden özel olamaz.",
+          "badge": "Özel"
+        },
         "published": "Published",
         "unpublished": "Unpublished",
         "certificate_deadline_required": "Önce Sertifika Son Tarihini Ayarla",
@@ -4502,10 +4798,10 @@
         "completion_deadline_label": "Ders Tamamlama Son Tarihi",
         "completion_deadline_helper": "Öğrenciler kursu bu tarih ve saatten (yerel saat) önce tamamlamalıdır. Son tarih olmaması için boş bırakın.",
         "locked_content": {
-          "title": "{count} kurs öğesi/öğeleri kilitlidir",
-          "description": "Kayıtlı öğrenciler, siz bunların kilidini açana kadar kilitli dersler veya alıştırmalar alamayacaktır.",
-          "description_live": "Lilitli dersler ve alıştırmalar, siz bunların kilidini açana kadar öğrencilerden gizli kalır; içeriği hafta hafta yayınlarsanız kullanışlıdır.",
-          "unlock_all": "Tümünün kilidini açın"
+          "title": "{count} kurs öğesi henüz erişime açılmadı",
+          "description": "Kayıtlı öğrenciler, siz erişime açana kadar bu dersleri veya alıştırmaları açamaz.",
+          "description_live": "Öğrenciler, siz erişime açana kadar erişime açılmamış dersleri ve alıştırmaları açamaz — içeriği haftadan haftaya açıyorsanız kullanışlıdır.",
+          "unlock_all": "Tümünü erişime aç"
         },
         "type": "Kurs türü",
         "course_type_desc": "Daha kişiselleştirilmiş bir deneyim için kurs türünü güncelleyin.",
@@ -4555,7 +4851,7 @@
         },
         "callout": {
           "legend": "Genel kurs açıklaması",
-          "description": "Her dersin altında ve kilitli öğelerin yerinde gösterilir. Öğrencileri sitenize veya ücretli bir kursa yönlendirmek için kullanın.",
+          "description": "Her dersin altında ve henüz erişime açmadığınız öğelerin yerinde gösterilir. Öğrencileri sitenize veya ücretli bir kursa yönlendirmek için kullanın.",
           "title_label": "Başlık",
           "title_placeholder": "Bu konuda daha derinlere inmek mi istiyorsunuz?",
           "description_label": "Açıklama",
@@ -6001,8 +6297,8 @@
     },
     "course_settings": {
       "success": {
-        "unlocked_all_content": "Tüm kurs öğelerinin kilidi açıldı",
-        "all_content_already_unlocked": "Tüm içeriğin kilidi zaten açıldı",
+        "unlocked_all_content": "Tüm kurs öğeleri erişime açıldı",
+        "all_content_already_unlocked": "Tüm içerik zaten erişime açık",
         "content_grouping_enabled": "İçerik gruplama etkin",
         "content_grouping_disabled": "İçerik gruplama devre dışı",
         "download": "İndirme Tamamlandı",
@@ -6011,7 +6307,9 @@
         "successful_deletion": "Entegrasyon silindi",
         "update_successful": "Güncelleme başarılı",
         "link_generated": "Ders bağlantısı başarıyla güncellendi",
-        "converted_to_public": "Ders başarıyla Herkese Açık hale dönüştürüldü"
+        "converted_to_public": "Ders başarıyla Herkese Açık hale dönüştürüldü",
+        "all_content_required": "Tüm içerik zorunlu olarak işaretlendi",
+        "all_content_optional": "Tüm içerik isteğe bağlı olarak işaretlendi"
       },
       "error": {
         "not_right": "Bir sorun var - Lütfen daha sonra deneyin",
@@ -6588,6 +6886,11 @@
         "move_lesson_block": "Bir bloğu taşıma",
         "add_lesson_slides_block": "Slayt ekleme",
         "add_lesson_image_block": "Resim ekleme",
+        "write_lesson_chart_block": "Grafik kaydediliyor",
+        "write_lesson_flashcards_block": "Bilgi kartları kaydediliyor",
+        "write_lesson_tabs_block": "Sekmeler kaydediliyor",
+        "write_lesson_multiple_choice_block": "Çoktan seçmeli soru kaydediliyor",
+        "write_lesson_process_block": "Süreç kaydediliyor",
         "update_lesson_block_settings": "Blok ayarları güncelleniyor",
         "update_lesson_block_requirements": "Tamamlama kuralları güncelleniyor",
         "detach_lesson_block": "Paylaşılan bir bloğu ayırma",
@@ -6642,6 +6945,11 @@
         "move_lesson_block": "{title} içinde bir blok taşındı",
         "add_lesson_slides_block": "{title} dosyasına slaytlar eklendi",
         "add_lesson_image_block": "{title}'a bir resim eklendi",
+        "write_lesson_chart_block": "{title} içine bir grafik kaydedildi",
+        "write_lesson_flashcards_block": "{title} içine bilgi kartları kaydedildi",
+        "write_lesson_tabs_block": "{title} içine sekmeler kaydedildi",
+        "write_lesson_multiple_choice_block": "{title} içine çoktan seçmeli bir soru kaydedildi",
+        "write_lesson_process_block": "{title} içine bir süreç kaydedildi",
         "update_lesson_block_settings": "{title} içindeki bir blok güncellendi",
         "update_lesson_block_requirements": "{title} içindeki tamamlama kuralları güncellendi",
         "detach_lesson_block": "{title} adlı kullanıcıya paylaşılan bloğun kendi kopyasını verdi",
@@ -7312,7 +7620,7 @@
     "lesson_blocks": {
       "title": "Ders bloklarıyla tanışın",
       "description": "Dersler artık bloklardan oluşturuluyor. 5 dakikada nasıl çalıştığını görün.",
-      "coach_description": "Her dersi not, video, slayt, belge ve resim bloklarından istediğiniz sırayla oluşturun. Denemek için Düzenle'yi seçin.",
+      "coach_description": "Her dersi not, video, grafik, bilgi kartı ve çoktan seçmeli soru gibi bloklardan istediğiniz sırayla oluşturun. Denemek için Düzenle'yi seçin.",
       "coach_title": "🎉 Yeni! Dersler artık esnek."
     },
     "close": "Kapat",
@@ -7824,7 +8132,7 @@
       },
       "failed": "Öğrenciler yüklenemedi",
       "cells_failed": "Alıştırma puanları yüklenemedi",
-      "attempts_unavailable": "Hangi alıştırmalarda deneme olduğu kontrol edilemedi, bu yüzden bazı kilitli alıştırmalar gizli olabilir."
+      "attempts_unavailable": "Hangi alıştırmalarda deneme olduğu kontrol edilemedi, bu yüzden erişime açılmamış bazı alıştırmalar gizli olabilir."
     },
     "empty": {
       "failed": "Bu grafik yüklenemedi",

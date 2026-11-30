@@ -19,7 +19,10 @@ export const MCP_TOOL_CREDIT_COST = {
   create_course: 1,
   publish_course: 1,
   unpublish_course: 1,
+  set_course_private: 1,
   get_course_structure: 0,
+  get_course_settings: 0,
+  update_course_settings: 1,
   list_course_exercises: 0,
   get_course_exercise: 0,
   reorder_course_content: 1,
@@ -112,7 +115,10 @@ export const MCP_TOOL_CREDIT_COST = {
   update_course_lesson_comment: 1,
   delete_course_lesson_comment: 1,
   list_lesson_blocks: 0,
+  get_lesson_html_page: 0,
   add_lesson_block: 1,
+  create_image_upload: 1,
+  create_document_upload: 1,
   attach_lesson_block: 1,
   update_lesson_block: 1,
   set_lesson_block_content: 1,
@@ -120,7 +126,7 @@ export const MCP_TOOL_CREDIT_COST = {
   move_lesson_block: 1,
   remove_lesson_block: 1,
   duplicate_lesson_block: 1,
-  set_course_content_unlocked: 1,
+  set_course_content_released: 1,
   delete_course_content: 1,
   list_course_submissions: 0,
   get_course_submission: 0,
@@ -249,6 +255,7 @@ export const MCP_AUTOMATION_LIMITS_BY_PLAN: Record<string, McpAutomationLimits> 
 export function getMcpAutomationCategory(toolName: TMcpToolName): TAutomationUsageCategory {
   if (
     toolName === 'get_course_structure' ||
+    toolName === 'get_course_settings' ||
     toolName === 'list_org_courses' ||
     toolName === 'list_related_courses' ||
     toolName === 'list_course_exercises' ||
@@ -279,6 +286,7 @@ export function getMcpAutomationCategory(toolName: TMcpToolName): TAutomationUsa
     toolName === 'list_course_lesson_history' ||
     toolName === 'list_course_lesson_comments' ||
     toolName === 'list_lesson_blocks' ||
+    toolName === 'get_lesson_html_page' ||
     toolName === 'get_course_exercise_notify_status' ||
     toolName === 'list_exercise_templates' ||
     toolName === 'get_exercise_template' ||
