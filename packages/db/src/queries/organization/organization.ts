@@ -1646,14 +1646,15 @@ export type TOrganizationMemberByEmail = {
  */
 export async function getOrganizationMembersByNormalizedEmails(
   orgId: string,
-  emails: string[]
+  emails: string[],
+  dbClient: DbOrTxClient = db
 ): Promise<TOrganizationMemberByEmail[]> {
   try {
     if (emails.length === 0) return [];
 
     const normalized = [...new Set(emails.map((e) => e.toLowerCase().trim()).filter(Boolean))];
 
-    const rows = await db
+    const rows = await dbClient
       .select({
         roleId: schema.organizationmember.roleId,
         profileId: schema.organizationmember.profileId,

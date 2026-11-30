@@ -209,7 +209,7 @@
     resendingEmails.add(email);
     try {
       const resent = await peopleApi.resendCourseInvite(courseId, email);
-      if (resent) {
+      if (resent && page.params.id === courseId) {
         await loadMembers(courseId, query);
       }
     } finally {
@@ -230,14 +230,17 @@
     if (!revoked) return;
 
     try {
+      const contextUnchanged =
+        page.params.id === originCourseId && JSON.stringify(query) === JSON.stringify(originQuery);
       const emptiedLastPage = originRowCount === 1 && originQuery.page > 1;
-      const isStillCurrent = courseApi.course?.id === originCourseId && query.page === originQuery.page;
-      if (emptiedLastPage && isStillCurrent) {
+      if (emptiedLastPage && contextUnchanged) {
         await navigatePeople({ ...originQuery, page: originQuery.page - 1, search: search.takePending() || undefined });
         return;
       }
 
-      await loadMembers(originCourseId, isStillCurrent ? query : originQuery);
+      if (contextUnchanged) {
+        await loadMembers(originCourseId, query);
+      }
     } catch (error) {
       console.error('Failed to refresh after revoking invitation:', error);
     }

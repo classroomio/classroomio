@@ -22,10 +22,12 @@ vi.mock('@cio/db/queries/organization', () => ({
   getLatestOrganizationInviteRowByOrgAndEmail: vi.fn(),
   getOrgMembersByProfileIds: vi.fn().mockResolvedValue([]),
   getOrganizationById: vi.fn(),
-  getOrganizationMembersByNormalizedEmails: vi.fn(),
+  getOrganizationMembersByNormalizedEmails: vi.fn().mockResolvedValue([]),
   getStudentOrganizationMemberByOrgAndEmail: vi.fn(),
   hasActiveOrganizationInviteForEmail: vi.fn().mockResolvedValue(false),
   hasLapsedStudentInvite: vi.fn().mockResolvedValue(false),
+  lockOrganizationForUpdate: vi.fn().mockResolvedValue(undefined),
+  lockOrganizationMemberEmail: vi.fn().mockResolvedValue(undefined),
   revokeActiveOrganizationInvitesByEmails: vi.fn().mockResolvedValue([]),
   updateOrganizationAudienceMember: vi.fn()
 }));

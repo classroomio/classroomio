@@ -58,6 +58,8 @@ import {
   hasActiveOrganizationInviteForEmail,
   hasLapsedStudentInvite,
   listLiveStudentOrgInvitesForEmail,
+  lockOrganizationForUpdate,
+  lockOrganizationMemberEmail,
   revokeActiveOrganizationInvitesByEmails
 } from '@cio/db/queries/organization';
 import { recordOrganizationInviteAudits } from './invite';
@@ -485,6 +487,41 @@ function classifyRacedMember(member: {
 }
 
 /**
+ * Re-reads membership for pending recipients inside the import transaction while the organization and email
+ * locks are held. A recipient that joined after the snapshot is enrolled after commit instead of receiving
+ * another invite; everyone else stays on the invite path.
+ */
+async function recheckPendingRecipients(
+  tx: DbOrTxClient,
+  orgId: string,
+  pendingStudentEmails: string[],
+  joinedBeforeInvite: { email: string; profileId: string }[]
+): Promise<string[]> {
+  if (pendingStudentEmails.length === 0) return [];
+
+  await lockOrganizationForUpdate(orgId, tx);
+  for (const email of [...pendingStudentEmails].sort()) {
+    await lockOrganizationMemberEmail(tx, orgId, email);
+  }
+
+  const refreshedMembers = await getOrganizationMembersByNormalizedEmails(orgId, pendingStudentEmails, tx);
+  const refreshedByEmail = new Map(refreshedMembers.map((member) => [member.normalizedEmail, member]));
+  const stillPendingEmails: string[] = [];
+  for (const email of pendingStudentEmails) {
+    const refreshed = refreshedByEmail.get(email);
+    const joinedProfileId =
+      refreshed !== undefined && classifyRacedMember(refreshed) === 'already_member' ? refreshed.profileId : null;
+    if (joinedProfileId !== null) {
+      joinedBeforeInvite.push({ email, profileId: joinedProfileId });
+    } else {
+      stillPendingEmails.push(email);
+    }
+  }
+
+  return stillPendingEmails;
+}
+
+/**
  * Emits `course.invite.created` / `course.invite.revoked` for courses added to or removed from a person's
  * organization invite. `inviteId` is the invite that now carries an added course, and for a removed course the
  * replaced invite that carried it (preferred over other invites retired in the same call, such as expired ones).
@@ -791,6 +828,8 @@ export async function importAudienceMembers(
   let studentMilestoneNotification: StudentMilestoneNotification | null = null;
   let insertedMembers: Awaited<ReturnType<typeof createOrganizationMembers>> = [];
   let renewedInvites: TStudentOrgInvites | null = null;
+  let stillPendingStudentEmails: string[] = pendingStudentEmails;
+  const joinedBeforeInvite: { email: string; profileId: string }[] = [];
   const inviteInput = {
     orgId,
     organization,
@@ -822,7 +861,8 @@ export async function importAudienceMembers(
           );
         }
 
-        renewedInvites = await createStudentOrgInvites({ ...inviteInput, emails: pendingStudentEmails }, tx);
+        stillPendingStudentEmails = await recheckPendingRecipients(tx, orgId, pendingStudentEmails, joinedBeforeInvite);
+        renewedInvites = await createStudentOrgInvites({ ...inviteInput, emails: stillPendingStudentEmails }, tx);
       });
     } catch (error) {
       const conflict = membershipConflictError(error);
@@ -883,6 +923,44 @@ export async function importAudienceMembers(
       .map((outcome) => outcome.profileId)
   );
 
+  const joinedBeforeInviteProfileIds = joinedBeforeInvite.map((entry) => entry.profileId);
+  const joinedBeforeInviteEnrolledCourses =
+    joinedBeforeInviteProfileIds.length > 0 && courseIds.length > 0
+      ? await enrollAudienceStudentProfilesInCourses(
+          orgId,
+          organization,
+          joinedBeforeInviteProfileIds,
+          courseIds,
+          data.sendEmail,
+          source
+        )
+      : { assigned: 0, alreadyEnrolled: 0, emailsSent: 0, outcomes: [] as TAudienceEnrollmentOutcome[] };
+  const joinedBeforeInviteEnrolledCohorts =
+    joinedBeforeInviteProfileIds.length > 0 && cohortIds.length > 0
+      ? await enrollAudienceStudentProfilesInCohorts(
+          organization,
+          orgId,
+          joinedBeforeInviteProfileIds,
+          cohortIds,
+          data.sendEmail,
+          source,
+          invitedByProfileId
+        )
+      : { assigned: 0, alreadyEnrolled: 0, emailsSent: 0, outcomes: [] as TAudienceEnrollmentOutcome[] };
+
+  const joinedBeforeInviteEnrolledProfileIds = new Set(
+    [...joinedBeforeInviteEnrolledCourses.outcomes, ...joinedBeforeInviteEnrolledCohorts.outcomes]
+      .filter((outcome) => outcome.status === 'enrolled')
+      .map((outcome) => outcome.profileId)
+  );
+  for (const row of rows) {
+    const joined = joinedBeforeInvite.find((entry) => entry.email === row.email);
+    if (!joined || row.status !== 'invite_resent') continue;
+
+    row.status = 'already_member';
+    row.enrollment = joinedBeforeInviteEnrolledProfileIds.has(joined.profileId) ? 'enrolled' : 'already_enrolled';
+  }
+
   const imported = await createStudentOrgInvitesAndSendEmails({
     ...inviteInput,
     emails: [...addedEmails, ...racedPendingEmails]
@@ -921,7 +999,7 @@ export async function importAudienceMembers(
     orgId,
     target: cohortIds.length > 0 ? 'cohort' : 'org',
     inviteType: 'email',
-    count: addedEmails.length + pendingStudentEmails.length,
+    count: addedEmails.length + stillPendingStudentEmails.length,
     cohortId: cohortIds.length === 1 ? cohortIds[0] : undefined,
     source
   });
@@ -930,12 +1008,19 @@ export async function importAudienceMembers(
     ...buildImportResult(rows, {
       imported: addedEmails.length,
       enrolled:
-        assignedToCourses.assigned + assignedToCohorts.assigned + racedEnrolledCourses.assigned + racedEnrolledCohorts.assigned,
+        assignedToCourses.assigned +
+        assignedToCohorts.assigned +
+        racedEnrolledCourses.assigned +
+        racedEnrolledCohorts.assigned +
+        joinedBeforeInviteEnrolledCourses.assigned +
+        joinedBeforeInviteEnrolledCohorts.assigned,
       emailsSent:
         assignedToCourses.emailsSent +
         assignedToCohorts.emailsSent +
         racedEnrolledCourses.emailsSent +
         racedEnrolledCohorts.emailsSent +
+        joinedBeforeInviteEnrolledCourses.emailsSent +
+        joinedBeforeInviteEnrolledCohorts.emailsSent +
         imported.emailsSent +
         renewed.emailsSent,
       emailsFailed: imported.emailsFailed + renewed.emailsFailed
@@ -944,9 +1029,17 @@ export async function importAudienceMembers(
       assignedToCourses.assigned +
       assignedToCohorts.assigned +
       racedEnrolledCourses.assigned +
-      racedEnrolledCohorts.assigned,
-    alreadyEnrolledInCourses: assignedToCourses.alreadyEnrolled + racedEnrolledCourses.alreadyEnrolled,
-    alreadyEnrolledInCohorts: assignedToCohorts.alreadyEnrolled + racedEnrolledCohorts.alreadyEnrolled,
+      racedEnrolledCohorts.assigned +
+      joinedBeforeInviteEnrolledCourses.assigned +
+      joinedBeforeInviteEnrolledCohorts.assigned,
+    alreadyEnrolledInCourses:
+      assignedToCourses.alreadyEnrolled +
+      racedEnrolledCourses.alreadyEnrolled +
+      joinedBeforeInviteEnrolledCourses.alreadyEnrolled,
+    alreadyEnrolledInCohorts:
+      assignedToCohorts.alreadyEnrolled +
+      racedEnrolledCohorts.alreadyEnrolled +
+      joinedBeforeInviteEnrolledCohorts.alreadyEnrolled,
     pendingInvitesRenewed: renewedInvites ? (renewedInvites as TStudentOrgInvites).created.length : 0,
     emailFailures: [...imported.emailFailures, ...renewed.emailFailures],
     truncated: parsed.truncated

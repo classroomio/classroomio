@@ -43,7 +43,7 @@ export const ZPublicApiAddCohortMembers = z.object({
           .email()
           .optional()
           .describe(
-            'Joined students are added directly; others get an org invite. Staff emails fail for student requests but are added for admin or tutor requests.'
+            'Joined students are added directly; others get an org invite. Staff emails fail for student requests but are added for tutor requests.'
           ),
         name: z.string().optional(),
         roleId: ZPublicApiCohortMemberRole
