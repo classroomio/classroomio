@@ -1,8 +1,9 @@
 import * as z from 'zod/v4';
 
-import { isTextBearing, textHtml, type PackageLesson, type TextBearingBlock } from '../package/schema';
+import { isTextBearing, textHtml, ZQuizQuestion, type PackageLesson, type TextBearingBlock } from '../package/schema';
 import type { LessonSpec, TaughtItem } from '../plan/lesson-spec';
-import type { CatalogueBlock } from '../write/section-writer';
+import type { CatalogueBlock, CatalogueQuestion } from '../write/section-writer';
+import { singleAnswerProblem } from './answer-keys';
 import type { StructuredCaller } from './types';
 
 export const CONFORMANCE_CHECKS = [
@@ -96,51 +97,165 @@ function listItemCounts(block: TextBearingBlock): number[] {
   return arrays(block.input);
 }
 
-/** The fewest items each top-level list of a catalogued block's input holds; one step is not a process. */
+/** The support a quiz question must cite, which a catalogued block's question carries in its citations instead. */
+const BLOCK_QUESTION_SUPPORT = ['cited'];
+
+const NUMBER = /\d+(?:[.,\u00a0\u202f' ]\d+)*/g;
+const NUMBER_SEPARATOR = /[.,\u00a0\u202f' ]/g;
+const NUMBER_SCALE = /^\s?(k|K|M|bn|million|millions|billion|billions)\b/;
+const SCALES: Record<string, number> = {
+  k: 1e3,
+  K: 1e3,
+  M: 1e6,
+  million: 1e6,
+  millions: 1e6,
+  bn: 1e9,
+  billion: 1e9,
+  billions: 1e9
+};
+
+/**
+ * Every value the numbers written in a text can stand for: separators read as thousands separators when every group
+ * after the first has three digits, the last `.` or `,` read as a decimal mark, and a k, M or billion after the
+ * number applied as well as left off. Units and `%` are not part of a number, so they are ignored.
+ */
+function writtenValues(text: string): number[] {
+  return [...text.matchAll(NUMBER)].flatMap((match) => {
+    const groups = match[0].split(NUMBER_SEPARATOR);
+    const separators = match[0].match(NUMBER_SEPARATOR) ?? [];
+    const lastSeparator = separators[separators.length - 1] ?? '';
+    const readings = [
+      ...(groups.slice(1).every((group) => group.length === 3) ? [Number(groups.join(''))] : []),
+      ...(/[.,]/.test(lastSeparator) ? [Number(`${groups.slice(0, -1).join('')}.${groups[groups.length - 1]}`)] : [])
+    ];
+    const values = readings.length ? readings : groups.map(Number);
+    const scale = SCALES[text.slice(match.index + match[0].length).match(NUMBER_SCALE)?.[1] ?? ''];
+
+    return scale ? [...values, ...values.map((value) => value * scale)] : values;
+  });
+}
+
+function numberLeaves(value: unknown): number[] {
+  if (typeof value === 'number') return [value];
+  if (Array.isArray(value)) return value.flatMap(numberLeaves);
+
+  return value && typeof value === 'object' ? Object.values(value).flatMap(numberLeaves) : [];
+}
+
+/**
+ * The numbers of a catalogued block's input that `citedText` does not write. Formats are normalised (thousands
+ * separators, decimal commas, `%`, units, k and M), but nothing is computed: a sum or a share the text does not
+ * write is not stated.
+ */
+export function unstatedFigures(input: Record<string, unknown>, citedText: string): number[] {
+  const written = writtenValues(citedText);
+
+  return numberLeaves(input).filter(
+    (value) => !written.some((candidate) => Math.abs(candidate - value) <= 1e-9 * Math.max(1, Math.abs(value)))
+  );
+}
+
+/** The text of the source blocks a lesson block cites, from `sources` by block id. */
+export function citedSourceText(block: TextBearingBlock, sources: ReadonlyMap<string, { text: string }>): string {
+  return [...citedBlockIds(block)].map((blockId) => sources.get(blockId)?.text ?? '').join('\n');
+}
+
+/** What breaks the quiz option rules in the question a catalogued block asks. */
+export function questionProblems(question: CatalogueQuestion | null): string[] {
+  if (!question) return [];
+
+  const parsed = ZQuizQuestion.safeParse({
+    type: 'single',
+    prompt: question.prompt,
+    options: question.options,
+    supportBlockIds: BLOCK_QUESTION_SUPPORT,
+    bloom: 'understand'
+  });
+  if (!parsed.success) return parsed.error.issues.map((issue) => issue.message);
+
+  const problem = singleAnswerProblem(question.options);
+
+  return problem ? [problem] : [];
+}
+
+/** The fewest items each list at the top of a catalogued block's input holds; one step is not a process. */
 const MIN_BLOCK_ITEMS = 2;
+
+function samePrompt(text: string): string {
+  return text.trim().replace(/\s+/g, ' ').toLowerCase();
+}
 
 /**
  * What is wrong with each catalogued block of a lesson: a type the catalogue lacks, an input its `validate` rejects, a
- * list its schema declares at the top of the input (a process's steps, the tabs) with fewer than `MIN_BLOCK_ITEMS`
- * items, or a URL, which the writer is told to leave out.
+ * list at the top of the input (such as a list of steps) with fewer than `MIN_BLOCK_ITEMS` items, a URL, which the
+ * writer is told to leave out, a question that breaks the quiz option rules, or a number the text it cites does not
+ * write. A block that reinforces teaching must also follow some text, cite only blocks the lesson cites before it, and
+ * ask nothing another of its items or of the lesson's already asks.
  */
-function blockInputFailures(lesson: ConformanceLesson, catalogue: CatalogueBlock[]): ConformanceFailure[] {
-  return lesson.blocks.flatMap((block): ConformanceFailure[] => {
+function blockInputFailures(
+  lesson: ConformanceLesson,
+  catalogue: CatalogueBlock[],
+  sources: ReadonlyMap<string, { text: string }>
+): ConformanceFailure[] {
+  const asked = new Set<string>();
+
+  return lesson.blocks.flatMap((block, index): ConformanceFailure[] => {
     if (block.type !== 'block') return [];
 
     const entry = catalogue.find((candidate) => candidate.type === block.blockType);
+    if (!entry) return [blockFailure(block.blockType, ['this block type cannot be used; write it as Markdown'])];
+
     const urls = JSON.stringify(block.input).match(/https?:\/\/[^"\s]+/g) ?? [];
-    const properties = (entry?.inputSchema.properties ?? {}) as Record<string, { type?: unknown }>;
+    const properties = (entry.inputSchema.properties ?? {}) as Record<string, { type?: unknown }>;
     const short = Object.entries(properties).flatMap(([name, property]) => {
       const items = block.input[name];
 
       return property?.type === 'array' && Array.isArray(items) && items.length < MIN_BLOCK_ITEMS ? [name] : [];
     });
-    const problems = entry
-      ? [
-          ...entry.validate(block.input),
-          ...short.map((name) => `${name} holds fewer than ${MIN_BLOCK_ITEMS} items, so write it as Markdown instead`),
-          ...urls.map((url) => `leave out ${url}`)
-        ]
-      : ['this block type cannot be used; write it as Markdown'];
+    const figures = entry.check === 'figures' ? unstatedFigures(block.input, citedSourceText(block, sources)) : [];
+    const problems = [
+      ...entry.validate(block.input),
+      ...short.map((name) => `${name} holds fewer than ${MIN_BLOCK_ITEMS} items, so write it as Markdown instead`),
+      ...urls.map((url) => `leave out ${url}`),
+      ...(entry.check === 'question' ? questionProblems(entry.asQuestion(block.input)) : []),
+      ...(figures.length
+        ? [
+            `${figures.join(', ')} ${figures.length === 1 ? 'is' : 'are'} not written in the text it cites, so write that passage as text instead`
+          ]
+        : [])
+    ];
 
-    return problems.length
-      ? [
-          {
-            check: 'block-input',
-            subject: block.blockType,
-            problem: `Fix the ${block.blockType} block: ${problems.join('; ')}.`
-          }
-        ]
-      : [];
+    if (entry.reinforces) {
+      const before = lesson.blocks.slice(0, index).filter(isTextBearing);
+      const taught = new Set(before.flatMap((earlier) => [...citedBlockIds(earlier)]));
+      const untaught = [...citedBlockIds(block)].filter((blockId) => !taught.has(blockId));
+      if (!before.length) problems.push('it reinforces teaching, so put it after the text it covers');
+      else if (untaught.length) problems.push('it cites blocks no text before it cites, so put it after that teaching');
+
+      for (const prompt of entry.reinforces.prompts(block.input) ?? []) {
+        const key = samePrompt(prompt);
+        if (asked.has(key)) problems.push(`"${prompt}" is already asked in this lesson, so leave it out`);
+        asked.add(key);
+      }
+    }
+
+    return problems.length ? [blockFailure(block.blockType, problems)] : [];
   });
 }
 
-/** C2–C7: what code can check of a lesson against its spec, and the input of each catalogued block. */
+function blockFailure(blockType: string, problems: string[]): ConformanceFailure {
+  return { check: 'block-input', subject: blockType, problem: `Fix the ${blockType} block: ${problems.join('; ')}.` };
+}
+
+/**
+ * C2–C7: what code can check of a lesson against its spec, and the input of each catalogued block against `catalogue`
+ * and the text of the source blocks it cites, from `sources`.
+ */
 export function codeConformance(
   lesson: ConformanceLesson,
   spec: LessonSpec,
-  catalogue: CatalogueBlock[] = []
+  catalogue: CatalogueBlock[] = [],
+  sources: ReadonlyMap<string, { text: string }> = new Map()
 ): ConformanceFailure[] {
   const blocks = lesson.blocks.filter(isTextBearing);
   const cited = new Set(blocks.flatMap((block) => [...citedBlockIds(block)]));
@@ -203,7 +318,7 @@ export function codeConformance(
     });
   }
 
-  return [...failures, ...blockInputFailures(lesson, catalogue)];
+  return [...failures, ...blockInputFailures(lesson, catalogue, sources)];
 }
 
 function describeItem(item: TaughtItem): string {
@@ -292,13 +407,17 @@ export function statedFailures(items: TaughtItem[], stated: Record<string, State
   });
 }
 
-/** C2–C7 and C9 for one lesson, and the input of each catalogued block against `catalogue`. */
+/**
+ * C2–C7 and C9 for one lesson, and the input of each catalogued block against `catalogue` and the text of the source
+ * blocks it cites, from `sources`.
+ */
 export async function lessonConformance(
   caller: StructuredCaller,
   lesson: ConformanceLesson,
   spec: LessonSpec,
   signal?: AbortSignal,
-  catalogue: CatalogueBlock[] = []
+  catalogue: CatalogueBlock[] = [],
+  sources: ReadonlyMap<string, { text: string }> = new Map()
 ): Promise<LessonConformance> {
   const { stated, statedIn } = await statedItems(caller, lesson, spec.teaches, signal);
   const text = lesson.blocks
@@ -308,7 +427,7 @@ export async function lessonConformance(
 
   return {
     lessonKey: lesson.key,
-    failures: [...codeConformance(lesson, spec, catalogue), ...statedFailures(spec.teaches, stated)],
+    failures: [...codeConformance(lesson, spec, catalogue, sources), ...statedFailures(spec.teaches, stated)],
     stated,
     statedIn,
     words: text.split(/\s+/).filter(Boolean).length

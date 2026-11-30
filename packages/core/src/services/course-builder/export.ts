@@ -8,12 +8,17 @@ import {
   type PackageLesson,
   type QuizQuestion
 } from '@cio/course-builder';
-import { COURSE_BUILDER_BLOCK_TYPES } from '@cio/utils/constants/course-build';
 import {
-  AGENT_AUTHORED_BLOCK_TYPES,
+  BLOCK_TYPES,
+  COURSE_BUILDER_BLOCKS,
   getBlockAgentAuthoring,
+  isAgentImageUrl,
+  isBlockType,
   parseBlockData,
-  type TBlockType
+  type TBlockDataByType,
+  type TBlockType,
+  type TCourseBuilderBlockPolicy,
+  type TCourseBuilderNativeBlockType
 } from '@cio/utils/validation/block';
 import { QUESTION_TYPE } from '@cio/utils/validation/constants';
 import { z } from 'zod';
@@ -57,17 +62,19 @@ function fill(template: string, values: Record<string, string>): string {
   return Object.entries(values).reduce((text, [key, value]) => text.replaceAll(`{${key}}`, () => value), template);
 }
 
+/** `COURSE_BUILDER_BLOCKS` read through the policy type, so the code handles every check a policy can name. */
+const BLOCK_POLICIES: Readonly<Record<TBlockType, TCourseBuilderBlockPolicy>> = COURSE_BUILDER_BLOCKS;
+
 /**
- * The block types the course builder's writer may use: those the AI assistant authors that
- * `COURSE_BUILDER_BLOCK_TYPES` allows, each with its purpose, its input as JSON Schema, and a check of an input against
- * the assistant's input schema and the stored data schema.
+ * The block types the course builder's writer may use: those `COURSE_BUILDER_BLOCKS` writes through the catalogue, each
+ * with its purpose and the builder's rule for it, its input as JSON Schema, a check of an input against the assistant's
+ * input schema and the stored data schema, and how the course checks verify it.
  */
 export function courseBuilderBlockCatalogue(): CatalogueBlock[] {
-  const allowed = new Set<string>(COURSE_BUILDER_BLOCK_TYPES);
-
-  return AGENT_AUTHORED_BLOCK_TYPES.filter((type) => allowed.has(type)).flatMap((type) => {
+  return BLOCK_TYPES.flatMap((type): CatalogueBlock[] => {
+    const policy = BLOCK_POLICIES[type];
     const agent = getBlockAgentAuthoring(type);
-    if (!agent) return [];
+    if (policy.via !== 'catalogue' || !agent) return [];
 
     const validate = (input: Record<string, unknown>) => {
       const parsed = agent.inputSchema.safeParse(input);
@@ -76,35 +83,94 @@ export function courseBuilderBlockCatalogue(): CatalogueBlock[] {
 
       return catalogueBlockData(type, input) ? [] : ['the block data is not valid'];
     };
+    const fields = {
+      type,
+      purpose: [agent.purpose, policy.rule].filter(Boolean).join(' '),
+      inputSchema: z.toJSONSchema(agent.inputSchema, { unrepresentable: 'any' }) as Record<string, unknown>,
+      validate,
+      ...(policy.withItemImage && {
+        withItemImage: (input: Record<string, unknown>, index: number, image: { url: string; alt: string }) => {
+          const parsed = agent.inputSchema.safeParse(input);
 
-    return [
-      {
-        type,
-        purpose: agent.purpose,
-        inputSchema: z.toJSONSchema(agent.inputSchema, { unrepresentable: 'any' }) as Record<string, unknown>,
-        validate
-      }
-    ];
+          return parsed.success ? policy.withItemImage!(parsed.data, index, image) : input;
+        }
+      }),
+      ...(policy.reinforces && {
+        reinforces: {
+          prompts: (input: Record<string, unknown>) => {
+            const data = catalogueBlockData(type, input);
+
+            return data ? policy.reinforces!.prompts(data) : null;
+          }
+        }
+      })
+    };
+    if (policy.check !== 'question') return [{ ...fields, check: policy.check }];
+
+    const asQuestion = (input: Record<string, unknown>) => {
+      const data = catalogueBlockData(type, input);
+
+      return data ? policy.asQuestion(data) : null;
+    };
+
+    return [{ ...fields, check: 'question', asQuestion }];
   });
 }
 
-/** The stored data of a catalogued lesson block, or null when its type is not allowed or its input is not valid. */
+/** The stored data of a catalogued lesson block, or null when its type is not catalogued or its input is not valid. */
 function catalogueBlockData(blockType: string, input: Record<string, unknown>): Record<string, unknown> | null {
-  if (!(COURSE_BUILDER_BLOCK_TYPES as readonly string[]).includes(blockType)) return null;
+  if (!isBlockType(blockType) || COURSE_BUILDER_BLOCKS[blockType].via !== 'catalogue') return null;
 
   const agent = getBlockAgentAuthoring(blockType);
   const parsed = agent?.inputSchema.safeParse(input);
   if (!agent || !parsed?.success) return null;
 
-  return parseBlockData(blockType as TBlockType, agent.fromInput(parsed.data, null));
+  return parseBlockData(blockType, agent.fromInput(parsed.data, null));
+}
+
+/**
+ * The stored data of a catalogued lesson block with the screenshots shown on its items, through its policy's
+ * `withItemImage`. A screenshot that is not https is left out, and the block without its screenshots is used when
+ * they make its data invalid; null when the block itself is not valid.
+ */
+function catalogueBlockDataWithImages(block: Extract<LessonBlock, { type: 'block' }>): Record<string, unknown> | null {
+  const policy = isBlockType(block.blockType) ? BLOCK_POLICIES[block.blockType] : null;
+  const images = (block.images ?? []).filter((image) => isAgentImageUrl(image.url));
+  if (policy?.via !== 'catalogue' || !policy.withItemImage || !images.length)
+    return catalogueBlockData(block.blockType, block.input);
+
+  const input = images.reduce(
+    (shown, image) => policy.withItemImage!(shown, image.item, { url: image.url, alt: image.alt }),
+    block.input
+  );
+
+  return catalogueBlockData(block.blockType, input) ?? catalogueBlockData(block.blockType, block.input);
+}
+
+/** The draft of a block the course builder's own lesson blocks become, or null when its data is not valid. */
+function nativeDraft<T extends TCourseBuilderNativeBlockType>(
+  type: T,
+  data: TBlockDataByType[T],
+  content?: string
+): TBlockDraft | null {
+  const parsed = parseBlockData(type, data);
+
+  return parsed ? ({ type, data: parsed, ...(content === undefined ? {} : { content }) } as TBlockDraft) : null;
 }
 
 function blockHtml(block: LessonBlock, labels: PackageLabels): string {
   switch (block.type) {
     case 'text':
       return demoteHeadings(block.html);
-    case 'block':
-      return catalogueBlockData(block.blockType, block.input) ? textHtml(block) : '';
+    case 'block': {
+      if (!catalogueBlockData(block.blockType, block.input)) return '';
+
+      const images = (block.images ?? [])
+        .filter((image) => isAgentImageUrl(image.url))
+        .map((image) => `<figure><img src="${escapeHtml(image.url)}" alt="${escapeHtml(image.alt)}"></figure>`);
+
+      return [textHtml(block), ...images].join('');
+    }
     case 'callout': {
       const label = escapeHtml(labels[block.tone]);
 
@@ -144,20 +210,40 @@ function isSecureImageUrl(value: string): boolean {
   }
 }
 
+/** The block type each of the course builder's own lesson blocks becomes, each one `COURSE_BUILDER_BLOCKS` keeps native. */
+const NATIVE_BLOCK_TYPES = {
+  text: 'note',
+  callout: 'note',
+  image: 'image',
+  video: 'video'
+} as const satisfies Record<Exclude<LessonBlock['type'], 'block'>, TCourseBuilderNativeBlockType>;
+
 /**
  * A lesson as ordered import blocks: runs of text and callouts become note blocks, an image or a video is a block of
  * its own where the text puts it, a catalogued block becomes a block of its type through its assistant contract, and
  * the lesson's sources close it as a note of their own, so the list can later be rendered from the stored references
- * and the block dropped. An image the dashboard could not load over https is left out, and so is a catalogued block
- * whose input is not valid, with a warning.
+ * and the block dropped. Every block's data passes `parseBlockData` first. An image the dashboard could not load over
+ * https is left out, and so is a block whose data is not valid, with a warning.
  */
 function lessonBlocks(lesson: PackageLesson, labels: PackageLabels, warnings: DraftWarning[]): TBlockDraft[] {
   const blocks: TBlockDraft[] = [];
   const seenVideos = new Set<string>();
   let noteHtml: string[] = [];
 
+  const push = (draft: TBlockDraft | null, blockType: string) => {
+    if (draft) {
+      blocks.push(draft);
+      return;
+    }
+
+    warnings.push({
+      code: 'lesson-block-dropped',
+      message: `Dropped a ${blockType} block of lesson "${lesson.title}", because its content is not valid for that block type`,
+      severity: 'warning'
+    });
+  };
   const flushNote = () => {
-    if (noteHtml.length) blocks.push({ type: 'note', data: {}, content: noteHtml.join('\n') });
+    if (noteHtml.length) push(nativeDraft(NATIVE_BLOCK_TYPES.text, {}, noteHtml.join('\n')), NATIVE_BLOCK_TYPES.text);
     noteHtml = [];
   };
 
@@ -168,18 +254,9 @@ function lessonBlocks(lesson: PackageLesson, labels: PackageLabels, warnings: Dr
     }
 
     if (block.type === 'block') {
-      const data = catalogueBlockData(block.blockType, block.input);
-      if (!data) {
-        warnings.push({
-          code: 'lesson-block-dropped',
-          message: `Dropped a ${block.blockType} block of lesson "${lesson.title}", because its content is not valid for that block type`,
-          severity: 'warning'
-        });
-        continue;
-      }
-
-      flushNote();
-      blocks.push({ type: block.blockType, data } as TBlockDraft);
+      const data = catalogueBlockDataWithImages(block);
+      if (data) flushNote();
+      push(data && ({ type: block.blockType, data } as TBlockDraft), block.blockType);
       continue;
     }
 
@@ -188,7 +265,8 @@ function lessonBlocks(lesson: PackageLesson, labels: PackageLabels, warnings: Dr
 
       flushNote();
       const alt = block.alt ? { alt: block.alt.slice(0, 300) } : {};
-      blocks.push({ type: 'image', data: { url: block.url, ...alt, fit: 'contain' } });
+      const type = NATIVE_BLOCK_TYPES.image;
+      push(nativeDraft(type, { url: block.url, ...alt, fit: 'contain' }), type);
       continue;
     }
 
@@ -196,13 +274,15 @@ function lessonBlocks(lesson: PackageLesson, labels: PackageLabels, warnings: Dr
       seenVideos.add(block.url);
       flushNote();
       const videoType = VIDEO_TYPES.get(block.provider.toLowerCase()) ?? 'generic';
-      blocks.push({ type: 'video', data: { type: videoType, link: block.url } });
+      const type = NATIVE_BLOCK_TYPES.video;
+      push(nativeDraft(type, { type: videoType, link: block.url }), type);
     }
   }
 
   flushNote();
   if (lesson.sourceUrls.length) {
-    blocks.push({ type: 'note', data: {}, content: sourceParagraph(lesson.sourceUrls, labels) });
+    const type = NATIVE_BLOCK_TYPES.text;
+    push(nativeDraft(type, {}, sourceParagraph(lesson.sourceUrls, labels)), type);
   }
 
   return blocks;

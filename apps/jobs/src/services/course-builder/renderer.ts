@@ -1,8 +1,9 @@
 import dns from 'node:dns/promises';
 import { isIP } from 'node:net';
+import { setTimeout as delay } from 'node:timers/promises';
 
 import { isPrivateAddress, type PageRenderer } from '@cio/course-builder';
-import { chromium, type Browser, type BrowserContext, type Response } from 'playwright-core';
+import { chromium, type Browser, type BrowserContext, type Request, type Response } from 'playwright-core';
 
 import { log } from '../../utils/logger';
 
@@ -46,7 +47,11 @@ export class RenderBlockedError extends Error {
 const BLOCKED_RESOURCE_TYPES = new Set(['image', 'media', 'font']);
 const MAX_OBSERVED_JSON = 50;
 const MAX_OBSERVED_JSON_BYTES = 2 * 1024 * 1024;
-const NETWORK_IDLE_MS = 10_000;
+const SETTLE_CEILING_MS = 10_000;
+const SETTLE_CHECK_MS = 250;
+const SETTLE_QUIET_MS = 750;
+const LONG_LIVED_REQUEST_MS = 2_500;
+const NON_CONTENT_RESOURCE_TYPES = new Set(['eventsource', 'websocket', 'ping']);
 
 async function resolvesToPublicAddresses(hostname: string): Promise<boolean> {
   const bare = hostname.replace(/^\[|\]$/g, '');
@@ -163,24 +168,24 @@ export function browserUserAgent(identity: string, chromeVersion: string): strin
 }
 
 /**
- * Whether a response may be kept, given the address it came from. A frame's document (`navigation`) whose address the
- * browser does not report fails closed; a subresource without one is allowed, because its host was checked when it was
- * requested.
+ * Whether a response may be kept, given the address it came from. The main frame's document (`mainDocument`) whose
+ * address the browser does not report fails closed; a subresource without one is allowed, because its host was checked
+ * when it was requested.
  */
 export function responseAllowed(
   policy: RendererPolicy,
   server: { ipAddress: string } | null,
   hostname: string,
-  navigation: boolean
+  mainDocument: boolean
 ): boolean {
-  if (!server) return !navigation;
+  if (!server) return !mainDocument;
 
   return policy.allowAddress(server.ipAddress, hostname);
 }
 
-function isNavigation(response: Response): boolean {
+function isMainDocument(request: Request): boolean {
   try {
-    return response.request().isNavigationRequest();
+    return request.isNavigationRequest() && request.frame().parentFrame() === null;
   } catch {
     return false;
   }
@@ -190,11 +195,16 @@ function isNavigation(response: Response): boolean {
  * A headless browser for pages that are empty until their scripts run. Each render gets its own context; requests to
  * hosts that resolve to private addresses are refused before they are sent. A launched browser sends every connection,
  * loopback and each redirect hop included, through an egress proxy that resolves the host once, refuses private
- * addresses and connects to the address it checked; WebRTC may only use proxied connections. A render fails when the
- * proxy refused a response, when any response that did not come through the proxy came from a private address, or when
- * a frame's document came from an address it cannot see. A browser reached over `cdpEndpoint` has no egress proxy, so
- * its host must restrict its network. WebSockets, downloads, images, media and fonts are refused. Never fills forms or
- * waits out anti-bot pages. A render's `signal` gives up its wait for a slot, or closes its context mid-render.
+ * addresses and connects to the address it checked; WebRTC may only use proxied connections. A render fails with
+ * `RenderBlockedError` when the main frame's document, on any redirect hop, was refused by the proxy or came from an
+ * address the browser does not report, and when any response, subresources included, came from a private address
+ * without passing through the proxy, because its content may already be in the page. A subresource the proxy refused
+ * never connected, so it is dropped and logged. A browser reached over `cdpEndpoint` has no egress proxy: its host must
+ * enforce its own egress policy and report each response's real remote address, and a render there fails on any
+ * response from a private address. WebSockets, downloads, images, media and fonts are refused. After the document's content has
+ * loaded, a render finishes once the network is idle, or once the page's text and network have been quiet for a moment
+ * with no recent request still open, and after 10 seconds at most. Never fills forms or waits out anti-bot pages. A
+ * render's `signal` gives up its wait for a slot, or closes its context mid-render.
  */
 export function createRenderer(options: RendererOptions): ManagedRenderer {
   const policy = options.policy ?? PUBLIC_ONLY_POLICY;
@@ -265,13 +275,16 @@ export function createRenderer(options: RendererOptions): ManagedRenderer {
     async render(url, { timeoutMs, signal, onStart }) {
       await slots.acquire(signal);
       let context: BrowserContext | null = null;
+      let stopRefusals: (() => void) | undefined;
       const closeOnAbort = () => void context?.close().catch(() => undefined);
       signal?.addEventListener('abort', closeOnAbort, { once: true });
 
       try {
         onStart?.();
         const instance = await currentBrowser();
-        const proxyAddress = egress ? (await egress).address : null;
+        const proxy = egress ? await egress : null;
+        const refusals = new Map<string, string>();
+        stopRefusals = proxy?.onRefused(({ hostname, port, address }) => refusals.set(`${hostname}:${port}`, address));
         context = await instance.newContext({
           userAgent: browserUserAgent(options.userAgent, instance.version()),
           acceptDownloads: false,
@@ -290,21 +303,21 @@ export function createRenderer(options: RendererOptions): ManagedRenderer {
             (async () => {
               const server = await response.serverAddr().catch(() => null);
               const hostname = new URL(response.url()).hostname;
-              const navigation = isNavigation(response);
+              const mainDocument = isMainDocument(response.request());
               const viaProxy =
                 server !== null &&
-                proxyAddress !== null &&
-                server.ipAddress === proxyAddress.ipAddress &&
-                server.port === proxyAddress.port;
+                proxy !== null &&
+                server.ipAddress === proxy.address.ipAddress &&
+                server.port === proxy.address.port;
               const refused = viaProxy ? response.headers()[EGRESS_REFUSED_HEADER] : undefined;
-              if (refused || !(viaProxy || responseAllowed(policy, server, hostname, navigation))) {
+              if (refused || !(viaProxy || responseAllowed(policy, server, hostname, mainDocument))) {
                 const address = refused ?? server?.ipAddress ?? 'unknown';
-                violation ??= { url: response.url(), address };
+                if (mainDocument || !refused) violation ??= { url: response.url(), address };
                 log.warn('course builder renderer: blocked a response', {
                   resourceType: response.request().resourceType(),
                   address,
                   hostname,
-                  navigation
+                  mainDocument
                 });
 
                 return;
@@ -318,11 +331,58 @@ export function createRenderer(options: RendererOptions): ManagedRenderer {
           );
         });
 
+        context.on('requestfailed', (request) => {
+          if (!isMainDocument(request)) return;
+
+          const target = new URL(request.url());
+          const port = Number(target.port) || (target.protocol === 'https:' ? 443 : 80);
+          const address = refusals.get(`${target.hostname.replace(/^\[|\]$/g, '')}:${port}`);
+          if (address) violation ??= { url: request.url(), address };
+        });
+
         const page = await context.newPage();
-        const response = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: timeoutMs });
-        await page
-          .waitForLoadState('networkidle', { timeout: Math.min(NETWORK_IDLE_MS, timeoutMs) })
-          .catch(() => undefined);
+        const openRequests = new Map<Request, number>();
+        let lastActivityAt = Date.now();
+        const settleRequest = (request: Request) => {
+          if (openRequests.delete(request)) lastActivityAt = Date.now();
+        };
+        page.on('request', (request) => {
+          if (NON_CONTENT_RESOURCE_TYPES.has(request.resourceType())) return;
+
+          openRequests.set(request, Date.now());
+          lastActivityAt = Date.now();
+        });
+        page.on('requestfinished', settleRequest);
+        page.on('requestfailed', settleRequest);
+
+        const response = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: timeoutMs }).catch((error) => {
+          const blocked = violation as { url: string; address: string } | null;
+          throw blocked ? new RenderBlockedError(blocked.url, blocked.address) : error;
+        });
+        const settleBy = Date.now() + Math.min(SETTLE_CEILING_MS, timeoutMs);
+        const networkIdle = page
+          .waitForLoadState('networkidle', { timeout: Math.min(SETTLE_CEILING_MS, timeoutMs) })
+          .then(
+            () => true,
+            () => false
+          );
+        let lastText: string | null = null;
+        while (Date.now() < settleBy) {
+          if (await Promise.race([networkIdle, delay(SETTLE_CHECK_MS, false)])) break;
+
+          const text = await page.evaluate(() => document.body?.innerText ?? '').catch(() => null);
+          const now = Date.now();
+          if (text !== lastText) {
+            lastText = text;
+            lastActivityAt = now;
+            continue;
+          }
+
+          const recentRequestOpen = [...openRequests.values()].some(
+            (openedAt) => now - openedAt < LONG_LIVED_REQUEST_MS
+          );
+          if (now - lastActivityAt >= SETTLE_QUIET_MS && !recentRequestOpen) break;
+        }
         const html = await page.content();
         const finalUrl = page.url();
         await Promise.all(pending);
@@ -335,6 +395,7 @@ export function createRenderer(options: RendererOptions): ManagedRenderer {
         return { finalUrl, status: response?.status() ?? 0, html, observedJson };
       } finally {
         signal?.removeEventListener('abort', closeOnAbort);
+        stopRefusals?.();
         await context?.close().catch(() => undefined);
         slots.release();
         await recycleWhenIdle();

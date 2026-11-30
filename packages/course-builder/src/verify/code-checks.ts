@@ -34,6 +34,7 @@ export function normalizeUrl(url: string): string {
 
 function lessonCitations(lesson: PackageLesson): Citation[] {
   return lesson.blocks.flatMap((block) => {
+    if (block.type === 'block') return [...block.citations, ...(block.images ?? []).map((image) => image.citation)];
     if (isTextBearing(block)) return block.citations;
     if (block.type === 'image') return [block.citation];
 
@@ -149,8 +150,9 @@ export function withoutUnverifiedVideos(lesson: PackageLesson, allowedUrls: Read
 }
 
 /**
- * The lesson with citations of blocks that are not in the corpus, or sit on excluded pages, taken out. An image or a
- * catalogued block left with no valid citation is taken out; a video keeps its place without one.
+ * The lesson with citations of blocks that are not in the corpus, or sit on excluded pages, taken out. An image, an
+ * image shown on a catalogued block's item, or a catalogued block left with no valid citation is taken out; a video
+ * keeps its place without one.
  */
 export function withoutBadCitations(lesson: PackageLesson, blocks: BlockLookup): PackageLesson {
   const kept = (citations: Citation[]) =>
@@ -169,8 +171,14 @@ export function withoutBadCitations(lesson: PackageLesson, blocks: BlockLookup):
     if (block.type === 'text' || block.type === 'callout') return [{ ...block, citations: kept(block.citations) }];
     if (block.type === 'block') {
       const citations = kept(block.citations);
+      const images = (block.images ?? []).flatMap((image) => {
+        const [citation] = kept([image.citation]);
 
-      return citations.length ? [{ ...block, citations }] : [];
+        return citation ? [{ ...image, citation }] : [];
+      });
+      if (!citations.length) return [];
+
+      return [{ ...block, citations, ...(block.images && { images }) }];
     }
     if (block.type === 'image') {
       const [citation] = kept([block.citation]);

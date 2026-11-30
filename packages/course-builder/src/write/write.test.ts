@@ -93,7 +93,17 @@ const PROCESS_BLOCK: CatalogueBlock = {
   type: 'process',
   purpose: 'Numbered steps students go through one at a time.',
   inputSchema: { type: 'object', properties: { steps: { type: 'array' } }, required: ['steps'] },
-  validate: (input) => (Array.isArray(input.steps) && input.steps.length ? [] : ['steps: at least one step'])
+  validate: (input) => (Array.isArray(input.steps) && input.steps.length ? [] : ['steps: at least one step']),
+  check: 'claims'
+};
+
+const RECALL_BLOCK: CatalogueBlock = {
+  type: 'flashcards',
+  purpose: 'Flip cards for recall practice.',
+  inputSchema: { type: 'object', properties: { cards: { type: 'array' } } },
+  validate: () => [],
+  check: 'claims',
+  reinforces: { prompts: (input) => (input.cards as Array<{ question: string }>).map((card) => card.question) }
 };
 
 describe('block catalogue', () => {
@@ -104,6 +114,16 @@ describe('block catalogue', () => {
     expect(system.startsWith(MARKER_WRITER_SYSTEM)).toBe(true);
     expect(system).toContain('- block:process: Numbered steps students go through one at a time.');
     expect(system).toContain('"required":["steps"]');
+  });
+
+  it('tells the writer that a reinforcing block follows its teaching and may repeat it, and no other block', () => {
+    const system = writerSystem([PROCESS_BLOCK, RECALL_BLOCK]);
+
+    expect(system).toContain(
+      '- block:flashcards: Flip cards for recall practice. It reinforces what the lesson has already taught: it comes after'
+    );
+    expect(system).toContain('- block:process: Numbered steps students go through one at a time.\n');
+    expect(system).toContain('never say the same thing\n  in both, unless it reinforces the lesson.');
   });
 
   it('sends the catalogue in the writer request only when the course context has one', async () => {
@@ -147,7 +167,11 @@ describe('block catalogue', () => {
           { id: 'b', heading: 'Add', body: 'Choose Add meter.' }
         ]
       },
-      citations: [{ pageUrl: URL_A, blockIds: ['m-1', 'm-3'], contentHash: 'hash-a', fetchedAt: 'now' }]
+      citations: [{ pageUrl: URL_A, blockIds: ['m-1', 'm-3'], contentHash: 'hash-a', fetchedAt: 'now' }],
+      itemCitations: [
+        [{ pageUrl: URL_A, blockIds: ['m-1'], contentHash: 'hash-a', fetchedAt: 'now' }],
+        [{ pageUrl: URL_A, blockIds: ['m-3'], contentHash: 'hash-a', fetchedAt: 'now' }]
+      ]
     });
     expect(how.blocks.map((block) => block.type)).toEqual(['text']);
     expect(section.issues).toEqual(['Lesson how: The process block is not one JSON object.']);
@@ -603,6 +627,118 @@ describe('lesson media', () => {
       citation: { blockIds: ['m-2'] }
     });
     expect(result.skipped).toBe(2);
+  });
+
+  it('places a screenshot after a catalogued block that teaches its step, never after one that reinforces it', async () => {
+    const lesson = brief().lessons[0];
+    const catalogued = (blockType: string): LessonBlock => ({
+      type: 'block',
+      blockType,
+      input: {},
+      citations: [{ pageUrl: URL_A, blockIds: ['m-1'], contentHash: 'hash-a', fetchedAt: 'now' }]
+    });
+    const blocks = [text(['m-0']), catalogued('process'), catalogued('flashcards')];
+
+    const placed = await withLessonMedia(blocks, lesson, {
+      fetchedAt: 'now',
+      blockCatalogue: [PROCESS_BLOCK, RECALL_BLOCK]
+    });
+    const unknown = await withLessonMedia(blocks, lesson, { fetchedAt: 'now' });
+
+    expect(placed.blocks.map((entry) => (entry.type === 'block' ? entry.blockType : entry.type))).toEqual([
+      'text',
+      'process',
+      'image',
+      'flashcards'
+    ]);
+    expect(unknown.blocks.map((entry) => entry.type)).toEqual(['text', 'block', 'block', 'image']);
+  });
+
+  describe('screenshots on a block’s items', () => {
+    const shot = (id: string, name: string) =>
+      block(id, 'image', name, { imageUrl: `https://acme.com/img/${name}.png` });
+    const lesson = {
+      ...brief().lessons[0],
+      sources: [
+        {
+          pageId: 'meters',
+          url: URL_A,
+          title: 'Add a meter',
+          contentHash: 'hash-a',
+          blocks: [
+            block('m-1', 'step', 'Open Settings.', { stepNumber: 1 }),
+            shot('i-1', 'settings'),
+            block('m-3', 'step', 'Choose Add meter.', { stepNumber: 2 }),
+            block('m-4', 'step', 'Save the meter.', { stepNumber: 3 }),
+            shot('i-2', 'saved'),
+            shot('i-3', 'saved-again')
+          ]
+        }
+      ]
+    };
+    const cited = (...blockIds: string[]) => [{ pageUrl: URL_A, blockIds, contentHash: 'hash-a', fetchedAt: 'now' }];
+    const steps: LessonBlock = {
+      type: 'block',
+      blockType: 'process',
+      input: { steps: ['Open', 'Add', 'Save'].map((heading, index) => ({ id: `s${index}`, heading, body: heading })) },
+      citations: cited('m-1', 'm-3', 'm-4'),
+      itemCitations: [cited('m-1'), cited('m-3'), cited('m-4')]
+    };
+    const IMAGED: CatalogueBlock = {
+      ...PROCESS_BLOCK,
+      validate: (input) =>
+        (input.steps as Array<{ imageUrl?: string }>).every(
+          (step) => !step.imageUrl || step.imageUrl.startsWith('https:')
+        )
+          ? []
+          : ['steps: an image must be https'],
+      withItemImage: (input, index, image) => ({
+        steps: (input.steps as object[]).map((step, position) =>
+          position === index ? { ...step, imageUrl: image.url } : step
+        )
+      })
+    };
+    const kinds = (blocks: LessonBlock[]) =>
+      blocks.map((entry) => (entry.type === 'block' ? entry.blockType : entry.type));
+
+    it('shows each screenshot on the first step citing the text before it, one a step, the rest as image blocks', async () => {
+      const result = await withLessonMedia([text(['m-0']), steps], lesson, {
+        fetchedAt: 'now',
+        blockCatalogue: [IMAGED]
+      });
+
+      expect(kinds(result.blocks)).toEqual(['text', 'process', 'image']);
+      expect(result.blocks[1]).toMatchObject({
+        images: [
+          { item: 0, url: 'https://acme.com/img/settings.png', sourceUrl: URL_A, citation: { blockIds: ['i-1'] } },
+          { item: 2, url: 'https://acme.com/img/saved.png', citation: { blockIds: ['i-2'] } }
+        ]
+      });
+      expect(result.blocks[1]).toMatchObject({ input: steps.type === 'block' ? steps.input : {} });
+      expect(result.blocks[2]).toMatchObject({ url: 'https://acme.com/img/saved-again.png' });
+    });
+
+    it('keeps a screenshot the entry rejects, or one for an entry without an adapter, as an image block', async () => {
+      const insecure = await withLessonMedia([text(['m-0']), steps], lesson, {
+        fetchedAt: 'now',
+        blockCatalogue: [IMAGED],
+        storedImageUrl: (url) => url.replace('https://', 'http://')
+      });
+      const plain = await withLessonMedia([text(['m-0']), steps], lesson, {
+        fetchedAt: 'now',
+        blockCatalogue: [PROCESS_BLOCK]
+      });
+      const recall = await withLessonMedia([text(['m-0']), { ...steps, blockType: 'flashcards' }], lesson, {
+        fetchedAt: 'now',
+        blockCatalogue: [{ ...IMAGED, type: 'flashcards', reinforces: { prompts: () => [] } }]
+      });
+
+      expect(kinds(insecure.blocks)).toEqual(['text', 'process', 'image', 'image', 'image']);
+      expect(insecure.blocks[1]).not.toHaveProperty('images');
+      expect(kinds(plain.blocks)).toEqual(['text', 'process', 'image', 'image', 'image']);
+      expect(kinds(recall.blocks)).toEqual(['text', 'flashcards', 'image', 'image', 'image']);
+      expect(recall.blocks[1]).not.toHaveProperty('images');
+    });
   });
 
   it('adds an embedded video its oEmbed answer confirms, and an image from the host’s copy', async () => {

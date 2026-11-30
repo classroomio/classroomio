@@ -530,6 +530,62 @@ describe('readSource', () => {
     expect(result.tree.completeness).toMatchObject({ read: 12, declared: 12, status: 'complete' });
   });
 
+  describe('language choice', () => {
+    const inLanguage = (locale: string, title: string, head = '') =>
+      article(title).replace('lang="en"', `lang="${locale}"`).replace('</head>', `${head}</head>`);
+    const read = (pages: Array<[string, string]>, extra: Record<string, Route> = {}) => {
+      const urls = pages.map(([name]) => `https://acme.com/docs/${name}`);
+      const fetcher = site({
+        ...Object.fromEntries(pages.map(([name, body], index) => [urls[index], { body }])),
+        ...extra,
+        'https://acme.com/sitemap.xml': { body: urlset(urls) }
+      });
+
+      return readSource(
+        options(fetcher, source('https://acme.com/docs', { sitemapUrls: ['https://acme.com/sitemap.xml'] }))
+      );
+    };
+    const statusOf = (result: Awaited<ReturnType<typeof readSource>>, name: string) =>
+      result.inventory.find((entry) => entry.url === `https://acme.com/docs/${name}`)?.status;
+
+    it('reads a French site in French when only one of its first ten pages is in the preferred English', async () => {
+      const result = await read([
+        ['guide', inLanguage('en', 'Guide')],
+        ...[...Array(11).keys()].map((index): [string, string] => [`p${index}`, inLanguage('fr', `Page ${index}`)])
+      ]);
+
+      expect(result.tree.pages.filter((page) => page.kind === 'page')).toHaveLength(11);
+      expect(result.tree.pages.every((page) => page.locale === 'fr')).toBe(true);
+      expect(statusOf(result, 'guide')).toBe('other-locale');
+    });
+
+    it('reads in the preferred English when three of the first ten pages are in it', async () => {
+      const result = await read(
+        [...Array(12).keys()].map((index): [string, string] => [
+          `p${index}`,
+          inLanguage(index % 3 === 0 && index < 9 ? 'en' : 'fr', `Page ${index}`)
+        ])
+      );
+
+      expect(result.tree.pages.map((page) => page.locale)).toEqual(['en', 'en', 'en']);
+      expect(statusOf(result, 'p1')).toBe('other-locale');
+    });
+
+    it('queues the alternate in the chosen language that a page in another language lists', async () => {
+      const result = await read(
+        [
+          ...[...Array(10).keys()].map((index): [string, string] => [`p${index}`, inLanguage('fr', `Page ${index}`)]),
+          ['en/setup', inLanguage('en', 'Setup', '<link rel="alternate" hreflang="fr" href="/docs/fr/installation">')]
+        ],
+        { 'https://acme.com/docs/fr/installation': { body: inLanguage('fr', 'Installation') } }
+      );
+
+      expect(statusOf(result, 'en/setup')).toBe('other-locale');
+      expect(statusOf(result, 'fr/installation')).toBe('read');
+      expect(result.tree.pages.map((page) => page.title)).toContain('Installation');
+    });
+  });
+
   it('reads a section robots.txt allows on a host the organisation owns, though its pages never name it', async () => {
     const urls = [...Array(8).keys()].map((index) => `https://acmeco.atlassian.net/wiki/p${index}`);
     const routes = Object.fromEntries(

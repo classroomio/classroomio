@@ -424,6 +424,21 @@ describe('locale, relevance and media', () => {
     expect(chooseLocale(tenPages('de-de'), 'fr')).toBe('de');
   });
 
+  it('keeps the organisation language only when it holds a real share of the sampled pages', () => {
+    const pages = (counts: Record<string, number>) =>
+      Object.entries(counts).flatMap(([locale, count]) =>
+        Array<string | null>(count).fill(locale === 'none' ? null : locale)
+      );
+
+    expect(chooseLocale(pages({ en: 1, fr: 9 }), 'en')).toBe('fr');
+    expect(chooseLocale(pages({ en: 2, fr: 8 }), 'en')).toBe('fr');
+    expect(chooseLocale(pages({ en: 3, fr: 7 }), 'en')).toBe('en');
+    expect(chooseLocale(pages({ en: 2, fr: 1, none: 7 }), 'en')).toBe('en');
+    expect(chooseLocale(pages({ en: 1, fr: 2, none: 7 }), 'en')).toBe('fr');
+    expect(chooseLocale(pages({ en: 2, fr: 2, none: 6 }), 'en')).toBe('en');
+    expect(chooseLocale(pages({ de: 2, fr: 2, none: 6 }), 'en')).toBe('de');
+  });
+
   it('needs most sampled pages to mention the organisation', () => {
     const about = 'Set up your Acme Cloud dashboard';
 

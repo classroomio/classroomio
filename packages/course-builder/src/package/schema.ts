@@ -53,7 +53,25 @@ export const ZLessonBlock = z.discriminatedUnion('type', [
     type: z.literal('block'),
     blockType: z.string().min(1).describe('A block type of the catalogue the host gave the writer'),
     input: z.record(z.string(), z.unknown()).describe('The input that catalogue entry validates'),
-    citations: z.array(ZCitation).min(1)
+    citations: z.array(ZCitation).min(1),
+    itemCitations: z
+      .array(z.array(ZCitation))
+      .optional()
+      .describe('For each item of the first array at the top of the input, the citations made inside it'),
+    images: z
+      .array(
+        z.object({
+          item: z.number().int().min(0).describe('The position of the item in the first array at the top of the input'),
+          url: ZSourceUrl.describe('Where the image is stored'),
+          sourceUrl: ZSourceUrl.describe('The page the image was published on'),
+          alt: z.string(),
+          citation: ZCitation
+        })
+      )
+      .optional()
+      .describe(
+        'Screenshots shown on items of the block, which the host puts into the input through its catalogue entry'
+      )
   })
 ]);
 
@@ -82,6 +100,19 @@ function escapeHtml(value: string): string {
 
 export function isTextBearing(block: LessonBlock): block is TextBearingBlock {
   return block.type === 'text' || block.type === 'callout' || block.type === 'block';
+}
+
+/** The screenshots shown on a catalogued block's items, as image blocks of their own, for when the block is taken out. */
+export function itemImageBlocks(block: LessonBlock): LessonBlock[] {
+  if (block.type !== 'block') return [];
+
+  return (block.images ?? []).map(({ url, sourceUrl, alt, citation }) => ({
+    type: 'image',
+    url,
+    sourceUrl,
+    alt,
+    citation
+  }));
 }
 
 /** A text-bearing block's text as HTML: text and callouts as written, a catalogued block's text leaves as paragraphs. */

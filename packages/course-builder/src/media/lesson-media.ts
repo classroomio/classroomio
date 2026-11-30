@@ -4,6 +4,7 @@ import type { CorpusBlock } from '../corpus/types';
 import type { Fetcher } from '../fetch/types';
 import type { Citation, LessonBlock } from '../package/schema';
 import type { BriefLesson } from '../plan/briefs';
+import type { CatalogueBlock } from '../write/section-writer';
 
 export interface VideoInfo {
   title: string;
@@ -16,6 +17,8 @@ export interface MediaOptions {
   storedImageUrl?: (sourceUrl: string) => string | null;
   /** The video's title and provider, from its oEmbed answer; null keeps the video out. */
   videoInfo?: (url: string, signal?: AbortSignal) => Promise<VideoInfo | null>;
+  /** The host's block catalogue: a catalogued block that teaches, rather than reinforces, can hold a step's screenshot. */
+  blockCatalogue?: CatalogueBlock[];
   signal?: AbortSignal;
 }
 
@@ -70,23 +73,51 @@ async function mediaBlock(
   };
 }
 
-function citesBlock(block: LessonBlock, blockId: string): boolean {
-  if (block.type === 'text' || block.type === 'callout') {
+function citesBlock(block: LessonBlock, blockId: string, teaching: ReadonlySet<string>): boolean {
+  if (block.type === 'text' || block.type === 'callout' || (block.type === 'block' && teaching.has(block.blockType))) {
     return block.citations.some((citation) => citation.blockIds.includes(blockId));
   }
 
   return false;
 }
 
-function lastIndexCiting(blocks: LessonBlock[], blockId: string): number {
-  for (let index = blocks.length - 1; index >= 0; index--) if (citesBlock(blocks[index], blockId)) return index;
+function lastIndexCiting(blocks: LessonBlock[], blockId: string, teaching: ReadonlySet<string>): number {
+  for (let index = blocks.length - 1; index >= 0; index--)
+    if (citesBlock(blocks[index], blockId, teaching)) return index;
 
   return -1;
 }
 
 /**
+ * The catalogued block with a screenshot shown on the first of its items that cites `sourceBlockId`, through its
+ * entry's `withItemImage`; null when no item cites it specifically, that item already shows one, or the entry rejects
+ * the result (an image that is not https), so the screenshot stays an image block.
+ */
+function withItemImage(
+  block: LessonBlock,
+  image: LessonBlock,
+  sourceBlockId: string,
+  entries: ReadonlyMap<string, CatalogueBlock>
+): LessonBlock | null {
+  const entry = block.type === 'block' ? entries.get(block.blockType) : undefined;
+  if (block.type !== 'block' || image.type !== 'image' || !entry?.withItemImage) return null;
+
+  const item = (block.itemCitations ?? []).findIndex((citations) =>
+    citations.some((citation) => citation.blockIds.includes(sourceBlockId))
+  );
+  if (item < 0 || block.images?.some((shown) => shown.item === item)) return null;
+  if (entry.validate(entry.withItemImage(block.input, item, { url: image.url, alt: image.alt })).length) return null;
+
+  const { url, sourceUrl, alt, citation } = image;
+
+  return { ...block, images: [...(block.images ?? []), { item, url, sourceUrl, alt, citation }] };
+}
+
+/**
  * Adds the screenshots and embedded videos of a lesson's cited block ranges, each right after the lesson block that
- * cites the source block before it (the step it illustrates), else at the end. Never makes or alters an image.
+ * cites the source block before it (the step it illustrates): text, a callout, or a catalogued block that teaches; never
+ * one that reinforces teaching. A screenshot after a teaching block whose entry can show images on its items is shown on
+ * the first item citing that source block instead, one an item. Else at the end. Never makes or alters an image.
  */
 export async function withLessonMedia(
   blocks: LessonBlock[],
@@ -95,6 +126,12 @@ export async function withLessonMedia(
 ): Promise<{ blocks: LessonBlock[]; skipped: number }> {
   const placed = [...blocks];
   const seen = new Set<string>();
+  const teachingEntries = new Map(
+    (options.blockCatalogue ?? [])
+      .filter((entry) => !entry.reinforces && entry.check !== 'question')
+      .map((entry) => [entry.type, entry])
+  );
+  const teaching = new Set(teachingEntries.keys());
   let skipped = 0;
 
   for (const source of lesson.sources) {
@@ -116,7 +153,13 @@ export async function withLessonMedia(
       }
       seen.add(key);
 
-      const anchor = previousTextId ? lastIndexCiting(placed, previousTextId) : -1;
+      const anchor = previousTextId ? lastIndexCiting(placed, previousTextId, teaching) : -1;
+      const shown = anchor >= 0 ? withItemImage(placed[anchor], media, previousTextId!, teachingEntries) : null;
+      if (shown) {
+        placed[anchor] = shown;
+        continue;
+      }
+
       let at = anchor < 0 ? placed.length : anchor + 1;
       while (anchor >= 0 && at < placed.length && (placed[at].type === 'image' || placed[at].type === 'video')) at += 1;
       placed.splice(at, 0, media);

@@ -129,8 +129,12 @@ const READ_STATUS_POLL_MS = 15_000;
 const CARD_STATUS_POLL_MS = 2_000;
 /** How often a running stage marks its build alive; the reaper closes a build only after many beats were missed. */
 const COURSE_BUILD_HEARTBEAT_MS = 60_000;
-/** A stage still running after this long has hung: it stops marking its build alive, so the reaper can close it. */
-const COURSE_BUILD_HEARTBEAT_LIMIT_MS = 2 * 60 * 60_000;
+/**
+ * A stage still running after this long has hung: it stops marking its build alive, so the reaper can close it and the
+ * organisation can start another build. The longest legitimate stage is a read, capped at `READ_MAX_BUDGET_MS` plus
+ * its grace, so 45 minutes leaves twice that.
+ */
+const COURSE_BUILD_HEARTBEAT_LIMIT_MS = 45 * 60_000;
 /** Cards in flight at once for one source; several sources are carded at the same time. */
 const SOURCE_CARD_CONCURRENCY = 48;
 
@@ -1092,7 +1096,8 @@ export async function runCourseBuildFinish(jobId: string, courseBuildCourseId: s
       glossary: context.understanding.glossary,
       fetchedAt: fetchedAtOf(context.reads),
       written: row.written as unknown as WrittenCourse,
-      otherCourseTitles
+      otherCourseTitles,
+      blockCatalogue: courseBuilderBlockCatalogue()
     })
   );
   const unchecked = uncheckedError(finished);
