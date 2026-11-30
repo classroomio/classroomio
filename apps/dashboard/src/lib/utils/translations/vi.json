@@ -3503,6 +3503,149 @@
         "status_upcoming": "Chưa bắt đầu",
         "status_closed": "Đóng cửa cho sinh viên"
       }
+    },
+    "merge": {
+      "title": "Hợp nhất các khóa học",
+      "subtitle": "Biến các bản sao của một khóa học thành một khóa học, với một nhóm cho mỗi bản sao.",
+      "back": "Khóa học",
+      "step_count": "Bước {current} trong tổng số {total}",
+      "review": {
+        "needs_decision": "Cần một quyết định",
+        "all_clear": "Không có gì cần một quyết định. Mỗi mục đều phù hợp với khóa học chính hoặc chỉ có lịch trình của nó là khác nhau.",
+        "only_in_copy": "Chỉ trong {course}",
+        "has_activity": "Có hoạt động của người học",
+        "keep_in_copy": "Để lại trong bản lưu trữ",
+        "add_to_primary": "Thêm vào khóa học đã hợp nhất",
+        "similar_title": "Phù hợp với tiêu đề tương tự trong {course}",
+        "similar_keep": "Cùng một mặt hàng",
+        "similar_reject": "Các mặt hàng khác nhau",
+        "missing_for": "{course} chưa bao giờ có cái này",
+        "missing_gain": "Nhóm thuần tập hiểu được nó",
+        "missing_lock": "Đã khóa đối với nhóm thuần tập này",
+        "differs_hint": "Phiên bản chính được giữ lại. Phiên bản của bản sao vẫn nằm trong bản lưu trữ.",
+        "stamped": "Ngày đến hạn được thiết lập bằng cách trùng lặp",
+        "stamped_hint": "Những ngày đến hạn này khớp với thời điểm khóa học được sao chép nên việc hợp nhất sẽ xóa chúng. Đặt ngày thực cho mỗi nhóm sau đó.",
+        "outline": "Đề cương khóa học",
+        "no_section": "Không có phần",
+        "class_hints": {
+          "same": "Nội dung giống hệt nhau. Hoạt động của người học chuyển sang mục chính.",
+          "schedule": "Chỉ có ngày, liên kết hoặc quyền truy cập khác nhau. Nhóm thuần tập giữ lịch trình riêng của mình.",
+          "differs": "Nội dung khác nhau. Phiên bản chính được giữ lại.",
+          "missing": "Bản sao không bao giờ có mục này. Nhóm thuần tập của nó đạt được nó.",
+          "only_in_copy": "Chỉ có bản sao mới có mục này."
+        },
+        "classes": {
+          "same": "giống nhau",
+          "schedule": "lịch trình",
+          "differs": "Khác biệt",
+          "missing": "Thiếu",
+          "only_in_copy": "Chỉ ở đây"
+        }
+      },
+      "choose": {
+        "suggestions_title": "Các khóa học trông giống như bản sao",
+        "suggestions_empty": "Không tìm thấy bản sao nào. Thêm các khóa học để hợp nhất bên dưới.",
+        "use_suggestion": "chọn",
+        "suggestion_count": "{count} khóa học",
+        "selected_title": "Các khóa học để hợp nhất",
+        "add_label": "Thêm một khóa học",
+        "primary": "Chính",
+        "primary_hint": "Khóa học chính giữ liên kết, cài đặt và nội dung của nó. Các khóa học khác trở thành đoàn hệ của nó.",
+        "recommended": "Được đề xuất",
+        "remove": "Xóa",
+        "no_cohort": "Không có nhóm thuần tập",
+        "need_two": "Chọn ít nhất hai khóa học.",
+        "recommended_reason": "Đầy đủ nhất: {lessons} bài học, {exercises} bài tập",
+        "stats": "{students} học viên · {lessons} bài học · {exercises} bài tập"
+      },
+      "actions": {
+        "back": "Quay lại",
+        "cancel": "Hủy bỏ",
+        "next": "Tiếp tục",
+        "submit": "Hợp nhất các khóa học"
+      },
+      "steps": {
+        "choose": "Chọn khóa học",
+        "review": "Xem lại nội dung",
+        "cohorts": "Nhóm thuần tập",
+        "confirm": "Xác nhận"
+      },
+      "cohorts": {
+        "becomes": "Trở thành {cohort}",
+        "becomes_many": "Trở thành nhóm thuần tập {count}",
+        "pick_label": "đoàn hệ",
+        "new_cohort": "Nhóm thuần tập mới",
+        "new_cohort_name": "Tên nhóm",
+        "roster_sync": "Thêm sinh viên vào danh sách nhóm",
+        "direct_to_link": "Học sinh được thêm trực tiếp tham gia vào {cohort}.",
+        "direct_to_primary": "Sinh viên được thêm trực tiếp tham gia khóa học đã hợp nhất trực tiếp.",
+        "students_moving": "{count} học viên được chuyển",
+        "roster_missing": "{count} học viên chưa có trong danh sách"
+      },
+      "result": {
+        "title": "Các khóa học được hợp nhất",
+        "open": "Khóa học mở",
+        "undo_note": "Bạn có thể hoàn tác việc hợp nhất này cho đến {date} từ Cài đặt → Lịch sử hợp nhất.",
+        "summary": "{cohorts} nhóm · {students} học viên"
+      },
+      "progress": {
+        "title": "Hợp nhất các khóa học",
+        "copies": "{done} trong số {total} khóa học đã được hợp nhất",
+        "failed": "Việc hợp nhất đã dừng",
+        "failed_hint": "Các khóa học được hợp nhất trước khi lỗi vẫn được hợp nhất. Hoàn tác chúng khỏi lịch sử Hợp nhất trong cài đặt khóa học, sau đó thử lại.",
+        "steps": {
+          "matching": "Nội dung phù hợp",
+          "enrollments": "Di chuyển tuyển sinh",
+          "activity": "Di chuyển bài nộp và câu trả lời",
+          "schedules": "Đang lưu lịch trình nhóm thuần tập",
+          "archive": "Lưu trữ bản sao"
+        }
+      },
+      "confirm": {
+        "name_label": "Tên khóa học sau khi hợp nhất",
+        "summary_courses": "{count} khóa học trở thành một: {course}.",
+        "summary_archived": "Các bản sao được lưu trữ và các liên kết của chúng sẽ mở ra khóa học đã hợp nhất.",
+        "summary_undo": "Bạn có thể hoàn tác việc hợp nhất này trong 30 ngày.",
+        "checkbox": "Tôi hiểu rằng học sinh sẽ giữ lại tiến độ của mình và các bản sao sẽ được lưu trữ.",
+        "summary_students": "{count} học viên được chuyển, cùng {submissions} bài nộp và {completions} bài học đã hoàn thành.",
+        "summary_gains": "Các nhóm nhận thêm {count} mục mà khóa học của họ chưa từng có."
+      },
+      "conflicts": {
+        "title": "Hãy khắc phục điều này trước khi hợp nhất",
+        "cohort_linked_twice": "{cohort} được liên kết với nhiều khóa học trong số này. Xóa nó khỏi một khóa học trên trang đoàn hệ.",
+        "course_not_mergeable": "Không thể hợp nhất {course}. Các mẫu và khóa học được lưu trữ vẫn giữ nguyên như cũ.",
+        "student_already_enrolled": "{count} học viên của {course} đã đăng ký ở nơi họ sẽ được chuyển đến. Hãy xóa họ khỏi một khóa học trước."
+      },
+      "toolbar": "Hợp nhất các khóa học",
+      "history": {
+        "title": "Hợp nhất lịch sử",
+        "description": "Các khóa học được sáp nhập vào khóa học này. Bạn có thể hoàn tác việc hợp nhất trong 30 ngày.",
+        "row": "{count} khóa học được hợp nhất bởi {name}",
+        "undo": "Hoàn tác hợp nhất",
+        "undo_title": "Hoàn tác việc hợp nhất này?",
+        "undo_confirm": "Hoàn tác hợp nhất",
+        "undoing": "Đang hoàn tác hợp nhất…",
+        "undone": "Hợp nhất hoàn tác",
+        "status": {
+          "PENDING": "Đã xếp hàng",
+          "RUNNING": "Sáp nhập",
+          "COMPLETED": "Đã hợp nhất",
+          "FAILED": "Đã dừng",
+          "REVERTING": "Đang hoàn tác",
+          "REVERTED": "Hoàn tác",
+          "FINALIZED": "Chung kết"
+        },
+        "days_left": "Còn {count} ngày để hoàn tác",
+        "undo_description": "{count} khóa học quay lại cùng học viên, nhóm và lịch học. Các chỉnh sửa trên khóa học này kể từ khi hợp nhất vẫn giữ ở đây.",
+        "undo_restored_items": "{count} mục có hoạt động học tập sau khi hợp nhất được sao chép vào các khóa học được khôi phục.",
+        "undo_failed": "Việc hợp nhất không thể hoàn tác được. Không có gì được thay đổi."
+      },
+      "banner": {
+        "title": "{count} khóa học trông giống như bản sao của {course}",
+        "description": "Hợp nhất chúng thành một khóa học, với một nhóm cho mỗi bản sao.",
+        "action": "Đánh giá hợp nhất",
+        "dismiss": "Ẩn đề xuất này"
+      }
     }
   },
   "courses": {

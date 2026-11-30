@@ -3503,6 +3503,149 @@
         "status_upcoming": "Ikke startet endnu",
         "status_closed": "Lukket for studerende"
       }
+    },
+    "merge": {
+      "title": "Slå kurser sammen",
+      "subtitle": "Gør kopier af et kursus til ét kursus, med en kohorte for hver kopi.",
+      "back": "Kurser",
+      "step_count": "Trin {current} af {total}",
+      "review": {
+        "needs_decision": "Trænger til en beslutning",
+        "all_clear": "Intet behøver en beslutning. Hvert emne matcher det primære kursus, eller kun dets tidsplan er forskellig.",
+        "only_in_copy": "Kun i {course}",
+        "has_activity": "Har elevaktivitet",
+        "keep_in_copy": "Efterlad i arkiveret kopi",
+        "add_to_primary": "Tilføj til sammenlagt kursus",
+        "similar_title": "Matchet af en lignende titel i {course}",
+        "similar_keep": "Samme vare",
+        "similar_reject": "Forskellige varer",
+        "missing_for": "{course} har aldrig haft dette",
+        "missing_gain": "Kohorte får det",
+        "missing_lock": "Låst for denne kohorte",
+        "differs_hint": "Den primære version bevares. Kopiens version forbliver i den arkiverede kopi.",
+        "stamped": "Forfaldsdatoer fastsat ved duplikering",
+        "stamped_hint": "Disse forfaldsdatoer stemmer overens med det øjeblik, kurset blev kopieret, så sammenfletningen rydder dem. Indstil rigtige datoer for hver kohorte bagefter.",
+        "outline": "Kursusoversigt",
+        "no_section": "Ingen sektion",
+        "class_hints": {
+          "same": "Identisk indhold. Elevaktivitet flyttes til det primære element.",
+          "schedule": "Kun datoer, links eller adgang er forskellige. Årgangen holder sit eget skema.",
+          "differs": "Indholdet er forskelligt. Den primære version bevares.",
+          "missing": "Kopien har aldrig haft denne vare. Dens kohorte vinder det.",
+          "only_in_copy": "Kun kopien har denne vare."
+        },
+        "classes": {
+          "same": "Samme",
+          "schedule": "Tidsplan",
+          "differs": "Afviger",
+          "missing": "Mangler",
+          "only_in_copy": "Kun her"
+        }
+      },
+      "choose": {
+        "suggestions_title": "Kurser, der ligner kopier",
+        "suggestions_empty": "Ingen kopier fundet. Tilføj kurserne for at flette nedenfor.",
+        "use_suggestion": "Vælg",
+        "suggestion_count": "{count} kurser",
+        "selected_title": "Kurser til at fusionere",
+        "add_label": "Tilføj et kursus",
+        "primary": "Primær",
+        "primary_hint": "Det primære kursus beholder sit link, indstillinger og indhold. De andre kurser bliver årgange af det.",
+        "recommended": "Anbefales",
+        "remove": "Fjern",
+        "no_cohort": "Ingen kohorte",
+        "need_two": "Vælg mindst to kurser.",
+        "recommended_reason": "Mest komplet: {lessons, plural, one {# lektion} other {# lektioner}}, {exercises, plural, one {# øvelse} other {# øvelser}}",
+        "stats": "{students, plural, one {# elev} other {# elever}} · {lessons, plural, one {# lektion} other {# lektioner}} · {exercises, plural, one {# øvelse} other {# øvelser}}"
+      },
+      "actions": {
+        "back": "Tilbage",
+        "cancel": "Annuller",
+        "next": "Fortsæt",
+        "submit": "Slå kurser sammen"
+      },
+      "steps": {
+        "choose": "Vælg kurser",
+        "review": "Gennemgå indhold",
+        "cohorts": "Kohorter",
+        "confirm": "Bekræft"
+      },
+      "cohorts": {
+        "becomes": "Bliver {cohort}",
+        "becomes_many": "Bliver {count} kohorter",
+        "pick_label": "Kohorte",
+        "new_cohort": "Ny kohorte",
+        "new_cohort_name": "Kohortenavn",
+        "roster_sync": "Tilføj elever til kohortelisten",
+        "direct_to_link": "Studerende, der er tilføjet direkte, slutter sig til {cohort}.",
+        "direct_to_primary": "Studerende, der er tilføjet direkte, deltager direkte i det flettede kursus.",
+        "students_moving": "{count, plural, one {# elev flyttes} other {# elever flyttes}}",
+        "roster_missing": "{count, plural, one {# elev er endnu ikke på holdlisten} other {# elever er endnu ikke på holdlisten}}"
+      },
+      "result": {
+        "title": "Kurser slået sammen",
+        "open": "Åben bane",
+        "undo_note": "Du kan fortryde denne fletning indtil {date} fra Indstillinger → Flethistorik.",
+        "summary": "{cohorts, plural, one {# kohorte} other {# kohorter}} · {students, plural, one {# elev} other {# elever}}"
+      },
+      "progress": {
+        "title": "Sammenlægning af kurser",
+        "copies": "{done} af {total} kurser slået sammen",
+        "failed": "Sammenlægningen stoppede",
+        "failed_hint": "Kurser slået sammen før fejlen forbliver slået sammen. Fortryd dem fra Flet historie i kursusindstillingerne, og prøv derefter igen.",
+        "steps": {
+          "matching": "Matchende indhold",
+          "enrollments": "Flytning af tilmeldinger",
+          "activity": "Flytning af indlæg og svar",
+          "schedules": "Gemmer kohorteskemaer",
+          "archive": "Arkivering af kopier"
+        }
+      },
+      "confirm": {
+        "name_label": "Kursusnavn efter sammenlægningen",
+        "summary_courses": "{count} kurser bliver til ét: {course}.",
+        "summary_archived": "Kopierne arkiveres, og deres links åbner det flettede kursus.",
+        "summary_undo": "Du kan fortryde denne fletning i 30 dage.",
+        "checkbox": "Jeg forstår, at eleverne holder deres fremskridt, og kopierne arkiveres.",
+        "summary_students": "{count, plural, one {# elev flyttes} other {# elever flyttes}} med {submissions, plural, one {# aflevering} other {# afleveringer}} og {completions, plural, one {# gennemført lektion} other {# gennemførte lektioner}}.",
+        "summary_gains": "Kohorter får {count, plural, one {# element} other {# elementer}}, som deres kursus aldrig havde."
+      },
+      "conflicts": {
+        "title": "Ret dette før sammenlægning",
+        "cohort_linked_twice": "{cohort} er knyttet til mere end ét af disse kurser. Fjern det fra ét kursus på kohortesiden.",
+        "course_not_mergeable": "{course} kan ikke flettes. Skabeloner og arkiverede kurser forbliver, som de er.",
+        "student_already_enrolled": "{count, plural, one {# elev fra {course} er allerede tilmeldt der, hvor eleven ville blive flyttet hen} other {# elever fra {course} er allerede tilmeldt der, hvor de ville blive flyttet hen}}. Fjern dem først fra et af kurserne."
+      },
+      "toolbar": "Slå kurser sammen",
+      "history": {
+        "title": "Flet historie",
+        "description": "Kurser slået sammen til dette kursus. Du kan fortryde en fletning i 30 dage.",
+        "row": "{count} kurser slået sammen af {name}",
+        "undo": "Fortryd fletning",
+        "undo_title": "Vil du fortryde denne fletning?",
+        "undo_confirm": "Fortryd fletning",
+        "undoing": "Fortryder fletning...",
+        "undone": "Flet fortrydet",
+        "status": {
+          "PENDING": "I kø",
+          "RUNNING": "Sammenlægning",
+          "COMPLETED": "Sammenlagt",
+          "FAILED": "Stoppet",
+          "REVERTING": "Fortryder",
+          "REVERTED": "Fortryd",
+          "FINALIZED": "Finale"
+        },
+        "days_left": "{count, plural, one {# dag tilbage til at fortryde} other {# dage tilbage til at fortryde}}",
+        "undo_description": "{count, plural, one {# kursus vender tilbage med sine elever, kohorter og tidsplaner} other {# kurser vender tilbage med deres elever, kohorter og tidsplaner}}. Ændringer i dette kursus siden sammenlægningen bliver her.",
+        "undo_restored_items": "{count, plural, one {# element med elevaktivitet siden sammenlægningen kopieres til de gendannede kurser} other {# elementer med elevaktivitet siden sammenlægningen kopieres til de gendannede kurser}}.",
+        "undo_failed": "Sammenfletningen kunne ikke fortrydes. Intet blev ændret."
+      },
+      "banner": {
+        "title": "{count} kurser ligner kopier af {course}",
+        "description": "Slå dem sammen til ét kursus med en kohorte for hver kopi.",
+        "action": "Gennemgå fletning",
+        "dismiss": "Skjul dette forslag"
+      }
     }
   },
   "courses": {

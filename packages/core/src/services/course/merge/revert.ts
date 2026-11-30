@@ -30,6 +30,7 @@ export type TCourseMergeRevertPreview = {
 };
 
 const UNDOABLE_STATUSES = ['COMPLETED', 'FAILED'] as const;
+export type TCourseMergeUndoableStatus = (typeof UNDOABLE_STATUSES)[number];
 
 function inIds(table: TMergeTable, column: string, ids: string[]): SQL {
   return sql`${sql.identifier(table)}.${sql.identifier(column)} in (${sql.join(
@@ -222,13 +223,48 @@ async function returnPostMergeActivity(copy: TMergeCopyResult, primaryCourseId: 
 }
 
 /**
- * Undoes a completed or failed merge in one transaction: replays the change log newest first, then returns
- * activity created since the merge to the restored copies.
+ * Validates an undo and marks the merge REVERTING, so its courses lock before the job runs.
+ * Returns the status to restore if the undo cannot finish.
  */
-export async function revertCourseMerge(organizationId: string, mergeId: string, profileId: string): Promise<void> {
+export async function claimCourseMergeRevert(
+  organizationId: string,
+  mergeId: string
+): Promise<TCourseMergeUndoableStatus> {
   const merge = await loadUndoableMerge(mergeId, organizationId);
-  const claimed = await transitionCourseMerge(mergeId, [...UNDOABLE_STATUSES], { status: 'REVERTING' });
+  const previousStatus = merge.status as TCourseMergeUndoableStatus;
+  const claimed = await transitionCourseMerge(mergeId, [previousStatus], { status: 'REVERTING' });
   if (!claimed) throw new CourseMergeError('MERGE_NOT_UNDOABLE', 'This merge is already being undone');
+
+  return previousStatus;
+}
+
+/** Returns a claimed merge to the status it had before, recording why the undo did not run. */
+export async function releaseCourseMergeRevert(
+  mergeId: string,
+  previousStatus: TCourseMergeUndoableStatus,
+  lastError: string
+): Promise<void> {
+  await transitionCourseMerge(mergeId, ['REVERTING'], { status: previousStatus, lastError });
+}
+
+/**
+ * Undoes a merge claimed with `claimCourseMergeRevert` in one transaction: replays the change log newest first,
+ * then returns activity created since the merge to the restored copies. On failure the merge goes back to
+ * `previousStatus`.
+ */
+export async function revertCourseMerge(
+  organizationId: string,
+  mergeId: string,
+  profileId: string,
+  previousStatus: TCourseMergeUndoableStatus
+): Promise<void> {
+  const merge = await getCourseMerge(mergeId);
+  if (!merge || merge.organizationId !== organizationId) {
+    throw new CourseMergeError('MERGE_NOT_FOUND', 'Merge not found');
+  }
+  if (merge.status !== 'REVERTING') {
+    throw new CourseMergeError('MERGE_NOT_UNDOABLE', 'This merge was not claimed for undo', { status: merge.status });
+  }
 
   const record = merge.plan as unknown as TCourseMergeRecord;
   try {
@@ -249,10 +285,7 @@ export async function revertCourseMerge(organizationId: string, mergeId: string,
     });
   } catch (error) {
     console.error('revertCourseMerge error:', error);
-    await transitionCourseMerge(mergeId, ['REVERTING'], {
-      status: merge.status,
-      lastError: error instanceof Error ? error.message : 'Undo failed'
-    });
+    await releaseCourseMergeRevert(mergeId, previousStatus, error instanceof Error ? error.message : 'Undo failed');
     throw error;
   }
 }

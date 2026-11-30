@@ -5012,6 +5012,149 @@
           "opens_on_value": "Opens {date}"
         }
       }
+    },
+    "merge": {
+      "title": "Merge courses",
+      "subtitle": "Turn copies of a course into one course, with a cohort for each copy.",
+      "back": "Courses",
+      "step_count": "Step {current} of {total}",
+      "steps": {
+        "choose": "Choose courses",
+        "review": "Review content",
+        "cohorts": "Cohorts",
+        "confirm": "Confirm"
+      },
+      "actions": {
+        "back": "Back",
+        "cancel": "Cancel",
+        "next": "Continue",
+        "submit": "Merge courses"
+      },
+      "choose": {
+        "suggestions_title": "Courses that look like copies",
+        "suggestions_empty": "No copies found. Add the courses to merge below.",
+        "use_suggestion": "Select",
+        "suggestion_count": "{count} courses",
+        "selected_title": "Courses to merge",
+        "add_label": "Add a course",
+        "primary": "Primary",
+        "primary_hint": "The primary course keeps its link, settings and content. The other courses become cohorts of it.",
+        "recommended": "Recommended",
+        "recommended_reason": "Most complete: {lessons, plural, one {# lesson} other {# lessons}}, {exercises, plural, one {# exercise} other {# exercises}}",
+        "remove": "Remove",
+        "stats": "{students, plural, one {# student} other {# students}} · {lessons, plural, one {# lesson} other {# lessons}} · {exercises, plural, one {# exercise} other {# exercises}}",
+        "no_cohort": "No cohort",
+        "need_two": "Choose at least two courses."
+      },
+      "review": {
+        "needs_decision": "Needs a decision",
+        "all_clear": "Nothing needs a decision. Every item matches the primary course, or only its schedule differs.",
+        "only_in_copy": "Only in {course}",
+        "has_activity": "Has learner activity",
+        "keep_in_copy": "Leave in archived copy",
+        "add_to_primary": "Add to merged course",
+        "similar_title": "Matched by a similar title in {course}",
+        "similar_keep": "Same item",
+        "similar_reject": "Different items",
+        "missing_for": "{course} never had this",
+        "missing_gain": "Cohort gets it",
+        "missing_lock": "Locked for this cohort",
+        "differs_hint": "The primary version is kept. The copy's version stays in the archived copy.",
+        "stamped": "Due dates set by duplication",
+        "stamped_hint": "These due dates match the moment the course was copied, so the merge clears them. Set real dates for each cohort afterwards.",
+        "outline": "Course outline",
+        "no_section": "No section",
+        "classes": {
+          "same": "Same",
+          "schedule": "Schedule",
+          "differs": "Differs",
+          "missing": "Missing",
+          "only_in_copy": "Only here"
+        },
+        "class_hints": {
+          "same": "Identical content. Learner activity moves to the primary item.",
+          "schedule": "Only dates, links or access differ. The cohort keeps its own schedule.",
+          "differs": "Content differs. The primary version is kept.",
+          "missing": "The copy never had this item. Its cohort gains it.",
+          "only_in_copy": "Only the copy has this item."
+        }
+      },
+      "cohorts": {
+        "becomes": "Becomes {cohort}",
+        "becomes_many": "Becomes {count} cohorts",
+        "pick_label": "Cohort",
+        "new_cohort": "New cohort",
+        "new_cohort_name": "Cohort name",
+        "students_moving": "{count, plural, one {# student moves} other {# students move}}",
+        "roster_sync": "Add students to the cohort roster",
+        "roster_missing": "{count, plural, one {# student is not on the roster yet} other {# students are not on the roster yet}}",
+        "direct_to_link": "Students added directly join {cohort}.",
+        "direct_to_primary": "Students added directly join the merged course directly."
+      },
+      "conflicts": {
+        "title": "Fix this before merging",
+        "cohort_linked_twice": "{cohort} is linked to more than one of these courses. Remove it from one course on the cohort page.",
+        "student_already_enrolled": "{count, plural, one {# student of {course} is already enrolled where they would move} other {# students of {course} are already enrolled where they would move}}. Remove them from one course first.",
+        "course_not_mergeable": "{course} can't be merged. Templates and archived courses stay as they are."
+      },
+      "confirm": {
+        "name_label": "Course name after the merge",
+        "summary_courses": "{count} courses become one: {course}.",
+        "summary_students": "{count, plural, one {# student moves} other {# students move}}, with {submissions, plural, one {# submission} other {# submissions}} and {completions, plural, one {# lesson completion} other {# lesson completions}}.",
+        "summary_gains": "Cohorts gain {count, plural, one {# item} other {# items}} their course never had.",
+        "summary_archived": "The copies are archived, and their links open the merged course.",
+        "summary_undo": "You can undo this merge for 30 days.",
+        "checkbox": "I understand that students keep their progress and the copies are archived."
+      },
+      "progress": {
+        "title": "Merging courses",
+        "copies": "{done} of {total} courses merged",
+        "steps": {
+          "matching": "Matching content",
+          "enrollments": "Moving enrollments",
+          "activity": "Moving submissions and answers",
+          "schedules": "Saving cohort schedules",
+          "archive": "Archiving copies"
+        },
+        "failed": "The merge stopped",
+        "failed_hint": "Courses merged before the error stay merged. Undo them from Merge history in the course settings, then try again."
+      },
+      "result": {
+        "title": "Courses merged",
+        "summary": "{cohorts, plural, one {# cohort} other {# cohorts}} · {students, plural, one {# student} other {# students}}",
+        "open": "Open course",
+        "undo_note": "You can undo this merge until {date} from Settings → Merge history."
+      },
+      "banner": {
+        "title": "{count} courses look like copies of {course}",
+        "description": "Merge them into one course, with a cohort for each copy.",
+        "action": "Review merge",
+        "dismiss": "Hide this suggestion"
+      },
+      "toolbar": "Merge courses",
+      "history": {
+        "title": "Merge history",
+        "description": "Courses merged into this course. You can undo a merge for 30 days.",
+        "row": "{count} courses merged by {name}",
+        "days_left": "{count, plural, one {# day left to undo} other {# days left to undo}}",
+        "status": {
+          "PENDING": "Queued",
+          "RUNNING": "Merging",
+          "COMPLETED": "Merged",
+          "FAILED": "Stopped",
+          "REVERTING": "Undoing",
+          "REVERTED": "Undone",
+          "FINALIZED": "Final"
+        },
+        "undo": "Undo merge",
+        "undo_title": "Undo this merge?",
+        "undo_description": "{count, plural, one {# course comes back with its students, cohorts and schedules} other {# courses come back with their students, cohorts and schedules}}. Edits made to this course since the merge stay here.",
+        "undo_restored_items": "{count, plural, one {# item that got learner activity since the merge is copied into the restored courses} other {# items that got learner activity since the merge are copied into the restored courses}}.",
+        "undo_confirm": "Undo merge",
+        "undoing": "Undoing merge…",
+        "undone": "Merge undone",
+        "undo_failed": "The merge could not be undone. Nothing was changed."
+      }
     }
   },
   "community": {

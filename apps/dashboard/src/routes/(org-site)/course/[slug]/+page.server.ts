@@ -11,6 +11,8 @@ type GetCourseBySlugSuccess = Extract<InferResponseType<GetCourseBySlugRequest>,
 type GetOrganizationSuccess = Extract<InferResponseType<GetOrganizationRequest>, { success: true }>;
 
 type GetPublicCourseRequest = (typeof classroomio)['org-site']['course'][':courseSlug']['$get'];
+type GetMergedCourseRedirectRequest = (typeof classroomio)['course']['merge']['redirect'][':slug']['$get'];
+type GetMergedCourseRedirectSuccess = Extract<InferResponseType<GetMergedCourseRedirectRequest>, { success: true }>;
 type GetPublicCourseSuccess = Extract<InferResponseType<GetPublicCourseRequest>, { success: true }>;
 
 export const load = async ({ params = { slug: '' }, parent, url }) => {
@@ -39,6 +41,12 @@ export const load = async ({ params = { slug: '' }, parent, url }) => {
   const courseResult = await courseRequest;
 
   if (!courseResult.ok || !courseResult.body.data) {
+    const mergedResult = await safeServerApi<GetMergedCourseRedirectSuccess>(() =>
+      classroomio.course.merge.redirect[':slug'].$get({ param: { slug: params.slug } }, getApiKeyHeaders())
+    );
+    const mergedSlug = mergedResult.ok ? mergedResult.body.data?.slug : null;
+    if (mergedSlug) throw redirect(301, `/course/${mergedSlug}`);
+
     console.error('Failed to fetch course:', courseResult);
 
     throw error(404, 'Course not found');

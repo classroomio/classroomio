@@ -3503,6 +3503,149 @@
         "status_upcoming": "Noch nicht begonnen",
         "status_closed": "Für Studenten geschlossen"
       }
+    },
+    "merge": {
+      "title": "Kurse zusammenführen",
+      "subtitle": "Verwandeln Sie Kopien eines Kurses in einen einzigen Kurs mit einer Kohorte für jede Kopie.",
+      "back": "Kurse",
+      "step_count": "Schritt {current} von {total}",
+      "review": {
+        "needs_decision": "Braucht eine Entscheidung",
+        "all_clear": "Nichts braucht eine Entscheidung. Jedes Element passt zum Hauptkurs, oder nur der Zeitplan unterscheidet sich.",
+        "only_in_copy": "Nur in {course}",
+        "has_activity": "Hat Lernaktivität",
+        "keep_in_copy": "In archivierter Kopie belassen",
+        "add_to_primary": "Zum zusammengeführten Kurs hinzufügen",
+        "similar_title": "Passend zu einem ähnlichen Titel in {course}",
+        "similar_keep": "Gleicher Artikel",
+        "similar_reject": "Verschiedene Artikel",
+        "missing_for": "{course} hatte das noch nie",
+        "missing_gain": "Kohorte versteht es",
+        "missing_lock": "Für diese Kohorte gesperrt",
+        "differs_hint": "Die Primärversion bleibt erhalten. Die Version der Kopie verbleibt in der archivierten Kopie.",
+        "stamped": "Durch Duplizierung festgelegte Fälligkeitstermine",
+        "stamped_hint": "Diese Fälligkeitstermine stimmen mit dem Zeitpunkt des Kopierens des Kurses überein und werden daher durch die Zusammenführung gelöscht. Legen Sie anschließend für jede Kohorte echte Daten fest.",
+        "outline": "Kursübersicht",
+        "no_section": "Kein Abschnitt",
+        "class_hints": {
+          "same": "Identischer Inhalt. Die Aktivität des Lernenden wird zum primären Element verschoben.",
+          "schedule": "Lediglich Termine, Links oder Zugang unterscheiden sich. Die Kohorte hält ihren eigenen Zeitplan.",
+          "differs": "Der Inhalt ist unterschiedlich. Die Primärversion bleibt erhalten.",
+          "missing": "Das Exemplar hatte diesen Artikel nie. Seine Kohorte gewinnt es.",
+          "only_in_copy": "Nur die Kopie hat diesen Artikel."
+        },
+        "classes": {
+          "same": "Das Gleiche",
+          "schedule": "Zeitplan",
+          "differs": "Unterscheidet sich",
+          "missing": "Fehlt",
+          "only_in_copy": "Nur hier"
+        }
+      },
+      "choose": {
+        "suggestions_title": "Kurse, die wie Kopien aussehen",
+        "suggestions_empty": "Keine Kopien gefunden. Fügen Sie unten die zusammenzuführenden Kurse hinzu.",
+        "use_suggestion": "Auswählen",
+        "suggestion_count": "{count} Kurse",
+        "selected_title": "Kurse zum Zusammenführen",
+        "add_label": "Fügen Sie einen Kurs hinzu",
+        "primary": "Primär",
+        "primary_hint": "Der Hauptkurs behält seinen Link, seine Einstellungen und seinen Inhalt. Die anderen Kurse werden zu Kohorten davon.",
+        "recommended": "Empfohlen",
+        "remove": "Entfernen",
+        "no_cohort": "Keine Kohorte",
+        "need_two": "Wählen Sie mindestens zwei Kurse.",
+        "recommended_reason": "Am vollständigsten: {lessons, plural, one {# Lektion} other {# Lektionen}}, {exercises, plural, one {# Übung} other {# Übungen}}",
+        "stats": "{students, plural, one {# Lernender} other {# Lernende}} · {lessons, plural, one {# Lektion} other {# Lektionen}} · {exercises, plural, one {# Übung} other {# Übungen}}"
+      },
+      "actions": {
+        "back": "Zurück",
+        "cancel": "Abbrechen",
+        "next": "Weiter",
+        "submit": "Kurse zusammenführen"
+      },
+      "steps": {
+        "choose": "Wählen Sie Kurse",
+        "review": "Überprüfen Sie den Inhalt",
+        "cohorts": "Kohorten",
+        "confirm": "Bestätigen"
+      },
+      "cohorts": {
+        "becomes": "Wird {cohort}",
+        "becomes_many": "Wird zu {count} Kohorten",
+        "pick_label": "Kohorte",
+        "new_cohort": "Neue Kohorte",
+        "new_cohort_name": "Kohortenname",
+        "roster_sync": "Fügen Sie Studenten zur Kohortenliste hinzu",
+        "direct_to_link": "Die hinzugefügten Schüler treten direkt der {cohort} bei.",
+        "direct_to_primary": "Direkt hinzugefügte Studierende treten dem zusammengeführten Kurs direkt bei.",
+        "students_moving": "{count, plural, one {# Lernender wechselt} other {# Lernende wechseln}}",
+        "roster_missing": "{count, plural, one {# Lernender steht noch nicht auf der Teilnehmerliste} other {# Lernende stehen noch nicht auf der Teilnehmerliste}}"
+      },
+      "result": {
+        "title": "Kurse zusammengelegt",
+        "open": "Offener Kurs",
+        "undo_note": "Sie können diese Zusammenführung bis zum {date} über Einstellungen → Zusammenführungsverlauf rückgängig machen.",
+        "summary": "{cohorts, plural, one {# Kohorte} other {# Kohorten}} · {students, plural, one {# Lernender} other {# Lernende}}"
+      },
+      "progress": {
+        "title": "Kurse zusammenführen",
+        "copies": "{done} von {total} Kursen zusammengeführt",
+        "failed": "Die Zusammenführung wurde gestoppt",
+        "failed_hint": "Kurse, die vor dem Fehler zusammengeführt wurden, bleiben zusammengeführt. Machen Sie sie in den Kurseinstellungen aus dem Zusammenführungsverlauf rückgängig und versuchen Sie es dann erneut.",
+        "steps": {
+          "matching": "Passende Inhalte",
+          "enrollments": "Anmeldungen verschieben",
+          "activity": "Bewegliche Einsendungen und Antworten",
+          "schedules": "Kohortenpläne speichern",
+          "archive": "Archivierung von Kopien"
+        }
+      },
+      "confirm": {
+        "name_label": "Kursname nach der Zusammenführung",
+        "summary_courses": "Aus {count} Kursen wird eins: {course}.",
+        "summary_archived": "Die Kopien werden archiviert und ihre Links öffnen den zusammengeführten Kurs.",
+        "summary_undo": "Sie können diese Zusammenführung 30 Tage lang rückgängig machen.",
+        "checkbox": "Ich verstehe, dass die Schüler ihre Fortschritte behalten und die Kopien archiviert werden.",
+        "summary_students": "{count, plural, one {# Lernender wechselt} other {# Lernende wechseln}}, mit {submissions, plural, one {# Abgabe} other {# Abgaben}} und {completions, plural, one {# abgeschlossenen Lektion} other {# abgeschlossenen Lektionen}}.",
+        "summary_gains": "Kohorten erhalten {count, plural, one {# Element} other {# Elemente}}, die ihr Kurs nie hatte."
+      },
+      "conflicts": {
+        "title": "Beheben Sie dieses Problem vor dem Zusammenführen",
+        "cohort_linked_twice": "{cohort} ist mit mehr als einem dieser Kurse verknüpft. Entfernen Sie es aus einem Kurs auf der Kohortenseite.",
+        "course_not_mergeable": "{course} kann nicht zusammengeführt werden. Vorlagen und archivierte Kurse bleiben unverändert.",
+        "student_already_enrolled": "{count, plural, one {# Lernender aus {course} ist bereits dort eingeschrieben, wohin er wechseln würde} other {# Lernende aus {course} sind bereits dort eingeschrieben, wohin sie wechseln würden}}. Entfernen Sie sie zuerst aus einem der Kurse."
+      },
+      "toolbar": "Kurse zusammenführen",
+      "history": {
+        "title": "Geschichte zusammenführen",
+        "description": "In diesem Kurs zusammengefasste Kurse. Sie können eine Zusammenführung 30 Tage lang rückgängig machen.",
+        "row": "{count} Kurse zusammengeführt von {name}",
+        "undo": "Zusammenführung rückgängig machen",
+        "undo_title": "Diese Zusammenführung rückgängig machen?",
+        "undo_confirm": "Zusammenführung rückgängig machen",
+        "undoing": "Zusammenführung wird rückgängig gemacht…",
+        "undone": "Zusammenführung rückgängig gemacht",
+        "status": {
+          "PENDING": "In der Warteschlange",
+          "RUNNING": "Zusammenführen",
+          "COMPLETED": "Zusammengeführt",
+          "FAILED": "Angehalten",
+          "REVERTING": "Rückgängig machen",
+          "REVERTED": "Rückgängig gemacht",
+          "FINALIZED": "Endgültig"
+        },
+        "days_left": "{count, plural, one {Noch # Tag zum Rückgängigmachen} other {Noch # Tage zum Rückgängigmachen}}",
+        "undo_description": "{count, plural, one {# Kurs kehrt mit seinen Lernenden, Kohorten und Zeitplänen zurück} other {# Kurse kehren mit ihren Lernenden, Kohorten und Zeitplänen zurück}}. Änderungen an diesem Kurs seit der Zusammenführung bleiben hier.",
+        "undo_restored_items": "{count, plural, one {# Element, das seit der Zusammenführung Lernaktivität erhalten hat, wird in die wiederhergestellten Kurse kopiert} other {# Elemente, die seit der Zusammenführung Lernaktivität erhalten haben, werden in die wiederhergestellten Kurse kopiert}}.",
+        "undo_failed": "Die Zusammenführung konnte nicht rückgängig gemacht werden. Es wurde nichts geändert."
+      },
+      "banner": {
+        "title": "{count} Kurse sehen aus wie Kopien von {course}",
+        "description": "Führen Sie sie in einem Kurs zusammen, mit einer Kohorte für jedes Exemplar.",
+        "action": "Überprüfen Sie die Zusammenführung",
+        "dismiss": "Verstecken Sie diesen Vorschlag"
+      }
     }
   },
   "courses": {

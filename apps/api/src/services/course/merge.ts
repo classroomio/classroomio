@@ -2,7 +2,9 @@ import {
   CourseMergeError,
   buildCourseMergePlan,
   createCourseMergeRequest,
+  claimCourseMergeRevert,
   previewCourseMergeRevert,
+  releaseCourseMergeRevert,
   suggestCourseMergeGroups
 } from '@cio/core/services/course/merge';
 import {
@@ -90,13 +92,18 @@ export async function getCourseMergeRevertPreview(organizationId: string, mergeI
   }
 }
 
-/** Checks the merge can be undone, then queues the undo. */
+/** Marks the merge as being undone, which locks its courses, then queues the undo. Restores its status if queueing fails. */
 export async function startCourseMergeRevert(organizationId: string, mergeId: string, profileId: string) {
   try {
-    await previewCourseMergeRevert(organizationId, mergeId);
-    await enqueueCourseMergeRevert({ mergeId, organizationId, profileId });
+    const previousStatus = await claimCourseMergeRevert(organizationId, mergeId);
+    try {
+      await enqueueCourseMergeRevert({ mergeId, organizationId, profileId, previousStatus });
+    } catch (error) {
+      await releaseCourseMergeRevert(mergeId, previousStatus, 'Could not queue the undo');
+      throw error;
+    }
 
-    return getCourseMergeStatus(organizationId, mergeId);
+    return await getCourseMergeStatus(organizationId, mergeId);
   } catch (error) {
     throw toAppError(error);
   }
@@ -111,8 +118,9 @@ export async function getCourseMergeHistory(organizationId: string, courseId: st
 
   return rows.map((row) => {
     const copyCourses = row.merge.copyCourseIds.map((id) => ({ id, title: titleById.get(id) ?? '' }));
+    const primaryCourse = { id: row.merge.primaryCourseId, title: titleById.get(row.merge.primaryCourseId) ?? '' };
 
-    return { ...toMergeStatus(row.merge), createdByName: row.createdByName, copyCourses };
+    return { ...toMergeStatus(row.merge), createdByName: row.createdByName, primaryCourse, copyCourses };
   });
 }
 

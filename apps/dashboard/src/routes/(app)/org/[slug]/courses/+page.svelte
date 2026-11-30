@@ -29,6 +29,10 @@
   import { onMount } from 'svelte';
   import * as Page from '@cio/ui/base/page';
   import { coursesApi } from '$features/course/api/courses.svelte';
+  import { Button } from '@cio/ui/base/button';
+  import { MergeSuggestionBanner } from '$features/course-merge/components';
+  import { mergeWizardHref } from '$features/course-merge/utils/merge-utils';
+  import { isOrgAdmin, currentOrgPath } from '$lib/utils/store/org';
 
   let { data } = $props();
 
@@ -240,6 +244,9 @@
   <div class="mx-auto w-full max-w-6xl px-4 pt-3">
     <Page.Body>
       {#snippet child()}
+        {#if !$isStudentExperience}
+          <MergeSuggestionBanner />
+        {/if}
         <CoursesPage
           courses={data.courses}
           bind:searchValue
@@ -268,6 +275,11 @@
               onToggleTag={toggleTag}
               onClearFilters={clearFilters}
             />
+            {#if $isOrgAdmin && !$isStudentExperience}
+              <Button variant="outline" size="sm" href={mergeWizardHref($currentOrgPath)} testId="course-merge-start">
+                {$t('course.merge.toolbar')}
+              </Button>
+            {/if}
           {/snippet}
         </CoursesPage>
       {/snippet}

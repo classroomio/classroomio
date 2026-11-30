@@ -10,6 +10,8 @@ export type TCourseMergeRunPayload = z.infer<typeof ZCourseMergeRunPayload>;
 export const ZCourseMergeRevertPayload = z.object({
   mergeId: z.string().uuid(),
   organizationId: z.string().uuid(),
-  profileId: z.string().uuid()
+  profileId: z.string().uuid(),
+  /** The status the merge returns to if the undo fails. */
+  previousStatus: z.enum(['COMPLETED', 'FAILED'])
 });
 export type TCourseMergeRevertPayload = z.infer<typeof ZCourseMergeRevertPayload>;

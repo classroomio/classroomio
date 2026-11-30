@@ -10,6 +10,7 @@ import { createOrganization } from '@cio/db/queries/organization';
 import {
   buildCourseMergePlan,
   createCourseMergeRequest,
+  claimCourseMergeRevert,
   previewCourseMergeRevert,
   revertCourseMerge,
   runCourseMerge,
@@ -385,7 +386,9 @@ describe.skipIf(!shouldRun)('course merge run and undo (database)', () => {
       { copyCourseId: ids.copyId, itemType: 'lesson', itemId: ids.primaryGainedId }
     ]);
 
-    await revertCourseMerge(organizationId, merge!.id, adminId);
+    const previousStatus = await claimCourseMergeRevert(organizationId, merge!.id);
+    expect(previousStatus).toBe('COMPLETED');
+    await revertCourseMerge(organizationId, merge!.id, adminId, previousStatus);
 
     const reverted = await getCourseMerge(merge!.id);
     expect(reverted?.status).toBe('REVERTED');

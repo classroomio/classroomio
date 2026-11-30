@@ -3503,6 +3503,149 @@
         "status_upcoming": "Aún no iniciado",
         "status_closed": "Cerrado a los estudiantes"
       }
+    },
+    "merge": {
+      "title": "Fusionar cursos",
+      "subtitle": "Convierta copias de un curso en un solo curso, con una cohorte para cada copia.",
+      "back": "Cursos",
+      "step_count": "Paso {current} de {total}",
+      "review": {
+        "needs_decision": "Necesita una decisión",
+        "all_clear": "Nada necesita una decisión. Cada elemento coincide con el curso principal, o solo difiere su horario.",
+        "only_in_copy": "Sólo en {course}",
+        "has_activity": "Tiene actividad de aprendizaje.",
+        "keep_in_copy": "Dejar en copia archivada",
+        "add_to_primary": "Agregar al curso combinado",
+        "similar_title": "Coincidente con un título similar en {course}",
+        "similar_keep": "Mismo artículo",
+        "similar_reject": "Diferentes artículos",
+        "missing_for": "{course} nunca tuvo esto",
+        "missing_gain": "La cohorte lo entiende",
+        "missing_lock": "Bloqueado para esta cohorte",
+        "differs_hint": "Se conserva la versión primaria. La versión de la copia permanece en la copia archivada.",
+        "stamped": "Fechas de vencimiento establecidas por duplicación",
+        "stamped_hint": "Estas fechas de vencimiento coinciden con el momento en que se copió el curso, por lo que la combinación las borra. Establezca fechas reales para cada cohorte después.",
+        "outline": "Esquema del curso",
+        "no_section": "Sin sección",
+        "class_hints": {
+          "same": "Contenido idéntico. La actividad del alumno pasa al elemento principal.",
+          "schedule": "Sólo difieren las fechas, los enlaces o el acceso. La cohorte mantiene su propio horario.",
+          "differs": "El contenido difiere. Se conserva la versión primaria.",
+          "missing": "La copia nunca tuvo este artículo. Su cohorte lo gana.",
+          "only_in_copy": "Sólo la copia tiene este artículo."
+        },
+        "classes": {
+          "same": "Lo mismo",
+          "schedule": "Horario",
+          "differs": "difiere",
+          "missing": "desaparecido",
+          "only_in_copy": "Sólo aquí"
+        }
+      },
+      "choose": {
+        "suggestions_title": "Cursos que parecen copias",
+        "suggestions_empty": "No se encontraron copias. Agregue los cursos para fusionar a continuación.",
+        "use_suggestion": "Seleccionar",
+        "suggestion_count": "{count} cursos",
+        "selected_title": "Cursos para fusionar",
+        "add_label": "Agregar un curso",
+        "primary": "Primaria",
+        "primary_hint": "El curso primario mantiene su enlace, configuración y contenido. Los otros cursos se convierten en cohortes de él.",
+        "recommended": "Recomendado",
+        "remove": "Quitar",
+        "no_cohort": "Sin cohorte",
+        "need_two": "Elija al menos dos cursos.",
+        "recommended_reason": "Más completo: {lessons, plural, one {# lección} other {# lecciones}}, {exercises, plural, one {# ejercicio} other {# ejercicios}}",
+        "stats": "{students, plural, one {# estudiante} other {# estudiantes}} · {lessons, plural, one {# lección} other {# lecciones}} · {exercises, plural, one {# ejercicio} other {# ejercicios}}"
+      },
+      "actions": {
+        "back": "Atrás",
+        "cancel": "Cancelar",
+        "next": "Continuar",
+        "submit": "Fusionar cursos"
+      },
+      "steps": {
+        "choose": "Elige cursos",
+        "review": "Revisar contenido",
+        "cohorts": "Cohortes",
+        "confirm": "Confirmar"
+      },
+      "cohorts": {
+        "becomes": "Se convierte en {cohort}",
+        "becomes_many": "Se convierte en {count} cohortes",
+        "pick_label": "cohorte",
+        "new_cohort": "Nueva cohorte",
+        "new_cohort_name": "Nombre de la cohorte",
+        "roster_sync": "Agregar estudiantes a la lista de cohortes",
+        "direct_to_link": "Los estudiantes agregados se unen directamente a {cohort}.",
+        "direct_to_primary": "Los estudiantes agregados directamente se unen directamente al curso combinado.",
+        "students_moving": "{count, plural, one {# estudiante se traslada} other {# estudiantes se trasladan}}",
+        "roster_missing": "{count, plural, one {# estudiante aún no está en la lista} other {# estudiantes aún no están en la lista}}"
+      },
+      "result": {
+        "title": "Cursos fusionados",
+        "open": "Curso abierto",
+        "undo_note": "Puede deshacer esta combinación hasta el {date} desde Configuración → Historial de combinación.",
+        "summary": "{cohorts, plural, one {# cohorte} other {# cohortes}} · {students, plural, one {# estudiante} other {# estudiantes}}"
+      },
+      "progress": {
+        "title": "Fusión de cursos",
+        "copies": "{done} de {total} cursos combinados",
+        "failed": "La fusión se detuvo",
+        "failed_hint": "Los cursos fusionados antes del error permanecen fusionados. Deshazlos desde el historial de fusión en la configuración del curso y vuelve a intentarlo.",
+        "steps": {
+          "matching": "Contenido coincidente",
+          "enrollments": "Mover inscripciones",
+          "activity": "Mover envíos y respuestas",
+          "schedules": "Guardar horarios de cohortes",
+          "archive": "Archivar copias"
+        }
+      },
+      "confirm": {
+        "name_label": "Nombre del curso después de la fusión",
+        "summary_courses": "{count} cursos se convierten en uno: {course}.",
+        "summary_archived": "Las copias se archivan y sus enlaces abren el curso fusionado.",
+        "summary_undo": "Puede deshacer esta combinación durante 30 días.",
+        "checkbox": "Entiendo que los estudiantes conservan su progreso y las copias se archivan.",
+        "summary_students": "{count, plural, one {# estudiante se traslada} other {# estudiantes se trasladan}}, con {submissions, plural, one {# entrega} other {# entregas}} y {completions, plural, one {# lección completada} other {# lecciones completadas}}.",
+        "summary_gains": "Las cohortes reciben {count, plural, one {# elemento} other {# elementos}} que su curso nunca tuvo."
+      },
+      "conflicts": {
+        "title": "Arreglar esto antes de fusionar",
+        "cohort_linked_twice": "{cohort} está vinculado a más de uno de estos cursos. Elimínelo de un curso en la página de cohorte.",
+        "course_not_mergeable": "{course} no se puede fusionar. Las plantillas y los cursos archivados permanecen como están.",
+        "student_already_enrolled": "{count, plural, one {# estudiante de {course} ya está inscrito donde se trasladaría} other {# estudiantes de {course} ya están inscritos donde se trasladarían}}. Quítalos primero de uno de los cursos."
+      },
+      "toolbar": "Fusionar cursos",
+      "history": {
+        "title": "Fusionar historial",
+        "description": "Los cursos se fusionaron en este curso. Puede deshacer una combinación durante 30 días.",
+        "row": "{count} cursos fusionados por {name}",
+        "undo": "Deshacer fusión",
+        "undo_title": "¿Deshacer esta fusión?",
+        "undo_confirm": "Deshacer fusión",
+        "undoing": "Deshacer fusión…",
+        "undone": "Fusionar deshecho",
+        "status": {
+          "PENDING": "En cola",
+          "RUNNING": "Fusionando",
+          "COMPLETED": "Fusionado",
+          "FAILED": "Detenido",
+          "REVERTING": "Deshacer",
+          "REVERTED": "Deshecho",
+          "FINALIZED": "finales"
+        },
+        "days_left": "{count, plural, one {Queda # día para deshacer} other {Quedan # días para deshacer}}",
+        "undo_description": "{count, plural, one {# curso vuelve con sus estudiantes, cohortes y horarios} other {# cursos vuelven con sus estudiantes, cohortes y horarios}}. Los cambios hechos en este curso desde la fusión se quedan aquí.",
+        "undo_restored_items": "{count, plural, one {# elemento con actividad de estudiantes desde la fusión se copia en los cursos restaurados} other {# elementos con actividad de estudiantes desde la fusión se copian en los cursos restaurados}}.",
+        "undo_failed": "La fusión no se pudo deshacer. No se cambió nada."
+      },
+      "banner": {
+        "title": "{count} cursos parecen copias de {course}",
+        "description": "Combínelos en un solo curso, con una cohorte para cada copia.",
+        "action": "Revisar fusión",
+        "dismiss": "Ocultar esta sugerencia"
+      }
     }
   },
   "courses": {

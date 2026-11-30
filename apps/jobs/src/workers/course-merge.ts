@@ -30,7 +30,7 @@ const worker = new Worker(
     if (job.name === JOB_NAMES.courseMerge.revert) {
       const data = ZCourseMergeRevertPayload.parse(job.data ?? {});
       log.info('course-merge-revert-start', { bullmqJobId: job.id, mergeId: data.mergeId });
-      await revertCourseMerge(data.organizationId, data.mergeId, data.profileId);
+      await revertCourseMerge(data.organizationId, data.mergeId, data.profileId, data.previousStatus);
       log.info('course-merge-revert-done', { bullmqJobId: job.id, mergeId: data.mergeId });
       return { mergeId: data.mergeId };
     }

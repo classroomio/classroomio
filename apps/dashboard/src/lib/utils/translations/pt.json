@@ -3503,6 +3503,149 @@
         "status_upcoming": "Ainda não começou",
         "status_closed": "Fechado para estudantes"
       }
+    },
+    "merge": {
+      "title": "Mesclar cursos",
+      "subtitle": "Transforme cópias de um curso em um curso, com um grupo para cada cópia.",
+      "back": "Cursos",
+      "step_count": "Etapa {current} de {total}",
+      "review": {
+        "needs_decision": "Precisa de uma decisão",
+        "all_clear": "Nada precisa de uma decisão. Cada item corresponde ao curso primário ou apenas sua programação é diferente.",
+        "only_in_copy": "Somente em {course}",
+        "has_activity": "Tem atividade de aprendizagem",
+        "keep_in_copy": "Deixe em cópia arquivada",
+        "add_to_primary": "Adicionar ao curso mesclado",
+        "similar_title": "Correspondente a um título semelhante em {course}",
+        "similar_keep": "Mesmo item",
+        "similar_reject": "Itens diferentes",
+        "missing_for": "{course} nunca tive isso",
+        "missing_gain": "Coorte entende",
+        "missing_lock": "Bloqueado para este coorte",
+        "differs_hint": "A versão primária é mantida. A versão da cópia permanece na cópia arquivada.",
+        "stamped": "Datas de vencimento definidas por duplicação",
+        "stamped_hint": "Essas datas de vencimento correspondem ao momento em que o curso foi copiado, portanto a mesclagem as apaga. Posteriormente, defina datas reais para cada coorte.",
+        "outline": "Esboço do curso",
+        "no_section": "Nenhuma seção",
+        "class_hints": {
+          "same": "Conteúdo idêntico. A atividade do aluno passa para o item principal.",
+          "schedule": "Apenas datas, links ou acesso diferem. A coorte mantém seu próprio cronograma.",
+          "differs": "O conteúdo é diferente. A versão primária é mantida.",
+          "missing": "A cópia nunca teve esse item. Sua coorte ganha isso.",
+          "only_in_copy": "Somente a cópia possui este item."
+        },
+        "classes": {
+          "same": "Igual",
+          "schedule": "Cronograma",
+          "differs": "Diferente",
+          "missing": "Desaparecido",
+          "only_in_copy": "Só aqui"
+        }
+      },
+      "choose": {
+        "suggestions_title": "Cursos que parecem cópias",
+        "suggestions_empty": "Nenhuma cópia encontrada. Adicione os cursos a serem mesclados abaixo.",
+        "use_suggestion": "Selecione",
+        "suggestion_count": "{count} cursos",
+        "selected_title": "Cursos para mesclar",
+        "add_label": "Adicionar um curso",
+        "primary": "Primário",
+        "primary_hint": "O curso principal mantém seu link, configurações e conteúdo. Os outros cursos tornam-se coortes dele.",
+        "recommended": "Recomendado",
+        "remove": "Remover",
+        "no_cohort": "Sem coorte",
+        "need_two": "Escolha pelo menos dois cursos.",
+        "recommended_reason": "Mais completo: {lessons, plural, one {# lição} other {# lições}}, {exercises, plural, one {# exercício} other {# exercícios}}",
+        "stats": "{students, plural, one {# aluno} other {# alunos}} · {lessons, plural, one {# lição} other {# lições}} · {exercises, plural, one {# exercício} other {# exercícios}}"
+      },
+      "actions": {
+        "back": "Voltar",
+        "cancel": "Cancelar",
+        "next": "Continuar",
+        "submit": "Mesclar cursos"
+      },
+      "steps": {
+        "choose": "Escolha cursos",
+        "review": "Revise o conteúdo",
+        "cohorts": "Coortes",
+        "confirm": "Confirmar"
+      },
+      "cohorts": {
+        "becomes": "Torna-se {cohort}",
+        "becomes_many": "Torna-se {count} coortes",
+        "pick_label": "Coorte",
+        "new_cohort": "Nova coorte",
+        "new_cohort_name": "Nome da coorte",
+        "roster_sync": "Adicionar alunos à lista do grupo",
+        "direct_to_link": "Os alunos adicionados ingressam diretamente em {cohort}.",
+        "direct_to_primary": "Os alunos adicionados diretamente ingressam diretamente no curso mesclado.",
+        "students_moving": "{count, plural, one {# aluno é movido} other {# alunos são movidos}}",
+        "roster_missing": "{count, plural, one {# aluno ainda não está na lista} other {# alunos ainda não estão na lista}}"
+      },
+      "result": {
+        "title": "Cursos mesclados",
+        "open": "Curso aberto",
+        "undo_note": "Você pode desfazer essa mesclagem até {date} em Configurações → Histórico de mesclagens.",
+        "summary": "{cohorts, plural, one {# coorte} other {# coortes}} · {students, plural, one {# aluno} other {# alunos}}"
+      },
+      "progress": {
+        "title": "Mesclando cursos",
+        "copies": "{done} de {total} cursos mesclados",
+        "failed": "A fusão parou",
+        "failed_hint": "Os cursos mesclados antes do erro permanecem mesclados. Desfaça-os do histórico de mesclagem nas configurações do curso e tente novamente.",
+        "steps": {
+          "matching": "Conteúdo correspondente",
+          "enrollments": "Mudança de matrículas",
+          "activity": "Movendo envios e respostas",
+          "schedules": "Salvando programações de coorte",
+          "archive": "Arquivando cópias"
+        }
+      },
+      "confirm": {
+        "name_label": "Nome do curso após a fusão",
+        "summary_courses": "{count} cursos tornam-se um: {course}.",
+        "summary_archived": "As cópias são arquivadas e seus links abrem o curso mesclado.",
+        "summary_undo": "Você pode desfazer essa mesclagem por 30 dias.",
+        "checkbox": "Entendo que os alunos mantêm seu progresso e as cópias são arquivadas.",
+        "summary_students": "{count, plural, one {# aluno é movido} other {# alunos são movidos}}, com {submissions, plural, one {# envio} other {# envios}} e {completions, plural, one {# lição concluída} other {# lições concluídas}}.",
+        "summary_gains": "As coortes recebem {count, plural, one {# item} other {# itens}} que seu curso nunca teve."
+      },
+      "conflicts": {
+        "title": "Corrija isso antes de mesclar",
+        "cohort_linked_twice": "{cohort} está vinculado a mais de um desses cursos. Remova-o de um curso na página do grupo.",
+        "course_not_mergeable": "{course} não pode ser mesclado. Os modelos e cursos arquivados permanecem como estão.",
+        "student_already_enrolled": "{count, plural, one {# aluno de {course} já está matriculado onde seria movido} other {# alunos de {course} já estão matriculados onde seriam movidos}}. Remova-os primeiro de um dos cursos."
+      },
+      "toolbar": "Mesclar cursos",
+      "history": {
+        "title": "Mesclar histórico",
+        "description": "Cursos mesclados neste curso. Você pode desfazer uma mesclagem por 30 dias.",
+        "row": "{count} cursos mesclados por {name}",
+        "undo": "Desfazer mesclagem",
+        "undo_title": "Desfazer esta mesclagem?",
+        "undo_confirm": "Desfazer mesclagem",
+        "undoing": "Desfazendo mesclagem…",
+        "undone": "Mesclar desfeito",
+        "status": {
+          "PENDING": "Na fila",
+          "RUNNING": "Mesclando",
+          "COMPLETED": "Mesclado",
+          "FAILED": "Parado",
+          "REVERTING": "Desfazendo",
+          "REVERTED": "Desfeito",
+          "FINALIZED": "Final"
+        },
+        "days_left": "{count, plural, one {Resta # dia para desfazer} other {Restam # dias para desfazer}}",
+        "undo_description": "{count, plural, one {# curso volta com seus alunos, coortes e cronogramas} other {# cursos voltam com seus alunos, coortes e cronogramas}}. As edições feitas neste curso desde a mesclagem permanecem aqui.",
+        "undo_restored_items": "{count, plural, one {# item com atividade de alunos desde a mesclagem é copiado para os cursos restaurados} other {# itens com atividade de alunos desde a mesclagem são copiados para os cursos restaurados}}.",
+        "undo_failed": "A mesclagem não pôde ser desfeita. Nada foi alterado."
+      },
+      "banner": {
+        "title": "{count} cursos parecem cópias de {course}",
+        "description": "Mescle-os em um curso, com um grupo para cada cópia.",
+        "action": "Revise a mesclagem",
+        "dismiss": "Ocultar esta sugestão"
+      }
     }
   },
   "courses": {

@@ -174,7 +174,7 @@ Every query that lists learner data through `course.group_id` or `course_id` fil
 - Entry points:
   - A suggestion banner on the Courses page when copies are detected: "7 courses look like copies of Data Analysis".
   - A **Merge courses** button in the Courses page toolbar.
-  - "Merge with other copies…" in a course's ⋯ menu.
+  - Not in v1: "Merge with other copies…" in a course's ⋯ menu.
 
 #### 10.2 Detecting copies
 
@@ -227,13 +227,13 @@ For each copy merged into primary course P as cohort K:
    - `group_attendance.course_id` / `lesson_id`, `course_newsfeed.course_id` (+ `group_id` = the moved group; see 10.6.1 for posts to everyone)
    - `course_completion_record.course_id`, `course_certificate_issue.course_id`
    - `course_invite.course_id` (+ `cohort_course_id`), tag assignments
-3. **Answers to questions that do not match** stay attached to the archived copy's question rows. Submission totals, grades and feedback are kept as they were. Grading shows "3 answers belong to questions removed in the merge" with a link to view them.
+3. **Answers to questions that do not match** stay attached to the archived copy's question rows. Submission totals, grades and feedback are kept as they were. Not in v1: grading showing "3 answers belong to questions removed in the merge" with a link to view them.
 4. **Schedule differences** become rows in `cohort_course_item_override`.
 5. **Cohort links:** every link on the copy moves to P, keeping its ID and its group, so no cohort is left linked to the archived course. A copy with no link gets one: the admin picks or creates a cohort in the wizard.
    - The copy's Direct group (`course.group_id`): if the copy has exactly one cohort link, its Direct students move into that link's group (how per-batch copies are used today). With two or more links they move into P's Direct group. Both are `groupmember.group_id` updates, so IDs are kept. A copy with no link has no Direct students to move: its whole group, staff included, becomes the new link's group.
 6. **Roster sync (optional, on by default):** add course students missing from the cohort roster (A1: 33). Never removes roster members.
 7. **The copy is archived:** `course.status = 'MERGED'`, `merged_into_course_id = P`, unpublished, hidden from course lists and catalogs. Its slug redirects to P.
-8. Cache invalidation, webhooks (`course.merged`), analytics events and emails run after the transaction commits.
+8. Not in v1 (see 10.6.1): cache invalidation, webhooks (`course.merged`), analytics events and emails after the transaction commits.
 
 **Plan validation (before the merge can start).** `POST /course/merge/plan` returns these as `conflicts`, the wizard's Cohorts step shows why and blocks **Merge courses**, and `POST /course/merge` rejects the merge with `409 COURSE_MERGE_BLOCKED`, when:
 
@@ -245,16 +245,16 @@ For each copy merged into primary course P as cohort K:
 
 The admin resolves it by unlinking the cohort from one of the courses (the cohort page's existing remove-course action) or by deselecting a copy, then re-runs the plan. Combining two enrollment groups into one is out of scope for v1. Because conflicts are caught in the plan, an accepted plan cannot fail on these constraints partway through the job.
 
-Each copy merges in its own transaction inside a background job (BullMQ). The job saves its progress per step. While it runs, writes to the involved courses are blocked (see 10.6.1, Locks).
+Each copy merges in its own transaction inside a background job (BullMQ). The job saves its progress after each copy. While it runs, writes to the involved courses are blocked (see 10.6.1, Locks).
 
 #### 10.6 Undo merge
 
 - Every changed row is recorded in `course_merge_change(merge_id, table_name, row_id, column_name, old_value, new_value)`.
-- **Undo merge** is available in the primary course's Settings → Merge history, and on the merge result screen, for 30 days.
+- **Undo merge** is available in the primary course's Settings → Merge history for 30 days. The result screen shows the undo date.
 - Undo replays the change log in reverse: restores the copies (`status`, slug, publish state), moves cohort links and groups back, restores remapped references, deletes the created overrides and synced roster rows.
 - Activity created after the merge:
   - on items the copy had: moved back to the copy's item through the match map;
-  - on items the copy never had (gained in the merge): undo clones those items into the restored copy (with `source_id` lineage) and moves the activity onto the clones, so the student still sees it in the course they are enrolled in. The undo preview lists them ("Week 4: 10 lessons and 1 project will be added to the restored course, with 12 lesson completions").
+  - on items the copy never had (gained in the merge): undo clones those items into the restored copy (with `source_id` lineage) and moves the activity onto the clones, so the student still sees it in the course they are enrolled in. The undo dialog shows how many such items will be copied into the restored courses.
 - Content edits made to the primary course after the merge stay on the primary course. Copies come back as they were at merge time, plus any gained items that carry post-merge activity.
 - After 30 days the merge is finalized: a scheduled job purges the change log and the archived copies' unreferenced content. Finalizing early is an admin action.
   - `question_answer.question_id` cascades on delete, so the purge never deletes a question that has answers. Those questions, their options and their exercise stay as read-only rows on the archived copy, which grading links to ("3 answers belong to questions removed in the merge").
@@ -279,27 +279,27 @@ Each copy merges in its own transaction inside a background job (BullMQ). The jo
 
 Full-page flow at `/org/[slug]/courses/merge`, built only from existing app components:
 
-- Page shell: `@cio/ui/base/page` (`Page.Root`, `Page.Header`, `Page.Body`), the shell the Courses page builds on (`Page.Root` and `Page.Body`).
-- Step indicator: the onboarding `Stepper` (`$features/onboarding/components/stepper.svelte`: "Step 1 of 4" label, step name, segmented bars). Move it to `@cio/ui/custom/stepper` so both flows share it, with a Storybook story.
+- Page shell: `@cio/ui/base/page` (`Page.Root`, `Page.Header`, `Page.Body`), the shell the Courses page builds on.
+- Step indicator: the shared `Stepper` (`@cio/ui/custom/stepper`, with a Storybook story), also used by onboarding.
 - Footer actions follow the dialog button hierarchy: Back `variant="secondary"`, Cancel `variant="outline"`, primary CTA on the right, all `size="sm"`.
-- Lists use `Item` and `Table`, states use `Badge`, notices use `Alert`, side-by-side diffs open in a `Sheet`, empty states use `Empty`.
-- No custom shadows, gradients or one-off cards. Courses render with the existing `CourseCard`.
+- Lists and progress rows use `Item`, states use `Badge`, notices use `Alert`, extra detail sits in tooltips.
+- No custom shadows, gradients or one-off cards.
 - All copy in `en.json` under `course.merge.*`; Playwright hooks via `testId` (`course-merge-start`, `course-merge-submit`, `course-merge-undo`).
 
 Four steps and a result screen:
 
-1. **Choose courses.** Detected copy group preselected. Each row shows title, students, lessons, exercises, created date, linked cohort, and a radio for **Primary** with a "Recommended" badge and its reason. Admins can add or remove courses.
-2. **Review content.** One tree of the primary course (sections → lessons and exercises) with a column per copy. Each cell is a chip: Same, Schedule, Differs, Missing, Only here. A summary bar counts each class. Clicking a cell opens a side-by-side diff (blocks, or questions and options) and the action choices from 10.4.
-3. **Cohorts.** One row per copy: linked cohort (or a picker to choose or create one), students moving, cohort start date, roster sync toggle with the number of students it adds.
-4. **Confirm.** Course name after the merge (default: the primary's title without its batch suffix, e.g. "Data Analysis"). Plain-language summary: courses becoming one, enrollments, submissions and completions moving, items added per cohort, copies archived, undo date. A checkbox to confirm, then **Merge courses**.
+1. **Choose courses.** The first detected copy group is preselected (also when the wizard opens from the toolbar button). Each row shows title, students, lessons, exercises and linked cohorts, and a radio for **Primary** with a "Recommended" badge whose tooltip gives its reason. Admins can add or remove courses. A course that cannot be merged is flagged here.
+2. **Review content.** A summary bar counts each class (Same, Schedule, Differs, Missing, Only here). **Needs a decision** lists only-in-copy items, similar-title matches and missing items with the action choices from 10.4. The outline of the primary course shows a chip per copy; each chip's tooltip explains the class. Not in v1: a side-by-side diff.
+3. **Cohorts.** One row per copy: students moving, the linked cohort (or a picker to choose or create one), where direct students go, and the roster sync toggle with the number of students it adds. Conflicts are listed here and block the merge; the plan is checked again when the page regains focus.
+4. **Confirm.** Course name after the merge (default: the primary's title without its batch suffix, e.g. "Data Analysis"). Plain-language summary: courses becoming one, students, submissions and completions moving, items cohorts gain in total, copies archived, the 30-day undo. A checkbox to confirm, then **Merge courses**.
 
-**Merging animation.** The selected `CourseCard`s slide into the primary card and stack, using Svelte's `animate:flip` and `fly` transitions, as the dashboard already does elsewhere. A checklist shows the job's real steps (matching content, moving enrollments, moving submissions and answers, saving cohort schedules, archiving copies) with live counts. Respects `prefers-reduced-motion` (no movement, checklist only).
+**Merging progress.** The copies' rows leave the list one by one as they merge into the primary row, using Svelte's `animate:flip` and `fly` transitions. A checklist shows the job's steps (matching content, moving enrollments, moving submissions and answers, saving cohort schedules, archiving copies) with counts, updated after each copy. Respects `prefers-reduced-motion` (no movement).
 
-**Result.** One course card ("Data Analysis · 7 cohorts · 126 students"), **Open course**, and a callout: "You can undo this merge until 16 Dec 2026 from Settings → Merge history."
+**Result.** The merged course ("Data Analysis · 7 cohorts · 126 students"), **Open course**, and a callout: "You can undo this merge until 16 Dec 2026 from Settings → Merge history."
 
 #### 10.8 Undo UI
 
-Settings → Merge history lists merges with date, admin, courses and days left. **Undo merge** opens a preview: courses that come back, enrollments that move back, post-merge activity and where it goes. Confirm runs a reverse animation (the card splits back into the copies) and ends on the restored course list.
+Settings → Merge history lists merges with date, admin, the other courses and days left. **Undo merge** opens a dialog with the number of courses that come back and how many post-merge items are copied into them. Confirming marks the merge **Undoing** right away, which locks its courses. A toast reports when the undo finishes, and the history and course reload in place.
 
 #### 10.9 Student experience during and after a merge
 
@@ -445,8 +445,7 @@ Existing course list endpoints (people, marks, submissions, analytics, newsfeed)
 
 - `features/course/components/cohort-filter.svelte`: header filter, state in `?cohortId=`.
 - `features/course/components/schedule-by-cohort.svelte`: lesson and exercise editor panel.
-- `features/course/pages/merge/`: wizard steps, animation, result.
-- `features/course/components/merge-history.svelte`: settings section and undo dialog.
+- `features/course-merge/components/`: the wizard (`merge-wizard.svelte`, `step-*.svelte`), `merge-progress.svelte`, `merge-result.svelte`, `merge-suggestion-banner.svelte`, and `merge-history-section.svelte` (settings section and undo dialog). Route: `routes/(app)/org/[slug]/courses/merge/+page.svelte`.
 - Courses page: suggestion banner and toolbar button.
 - All copy in `en.json` under `course.cohorts.*` and `course.merge.*`; run `pnpm translate`.
 
