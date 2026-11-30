@@ -302,6 +302,95 @@ describe('course builder export', () => {
     expect(process.validate({ steps: [] })).not.toEqual([]);
   });
 
+  it('builds a valid chart from a column of numbers: a pie for shares of 100, a line for times in order, else a bar', () => {
+    const chart = courseBuilderBlockCatalogue().find((entry) => entry.type === 'chart')!;
+    const fromTable = chart.by === 'writer' ? chart.fromTable! : () => null;
+    const table = (unit: string, rows: Array<[string, number]>, caption = 'Support') => ({
+      caption,
+      label: 'Channel',
+      measure: 'Tickets',
+      unit,
+      rows: rows.map(([label, value]) => ({ label, value }))
+    });
+    const shape = (input: Record<string, unknown> | null) =>
+      input && [input.title, input.type, (input.points as Array<{ label: string }>).map((point) => point.label)];
+
+    expect(
+      shape(
+        fromTable(
+          table('%', [
+            ['Email', 45],
+            ['Chat', 30],
+            ['Phone', 25]
+          ])
+        )
+      )
+    ).toEqual(['Support: Tickets', 'pie', ['Email', 'Chat', 'Phone']]);
+    expect(
+      shape(
+        fromTable(
+          table('%', [
+            ['Email', 45],
+            ['Chat', 30]
+          ])
+        )
+      )?.[1]
+    ).toBe('bar');
+    expect(
+      shape(
+        fromTable(
+          table('', [
+            ['Jan 2026', 4],
+            ['Feb 2026', 9],
+            ['Mar 2026', 7]
+          ])
+        )
+      )?.[1]
+    ).toBe('line');
+    expect(
+      shape(
+        fromTable(
+          table('', [
+            ['Mar 2026', 4],
+            ['Jan 2026', 9]
+          ])
+        )
+      )?.[1]
+    ).toBe('bar');
+    expect(
+      shape(
+        fromTable(
+          table(
+            '',
+            [
+              ['Email', 4],
+              ['Chat', 9]
+            ],
+            'A heading that is a whole sentence of the page. '.repeat(3)
+          )
+        )
+      )?.[0]
+    ).toBe('Tickets');
+    expect(
+      fromTable(
+        table('', [
+          ['E'.repeat(61), 4],
+          ['Chat', 9]
+        ])
+      )
+    ).toBeNull();
+    expect(
+      chart.validate(
+        fromTable(
+          table('', [
+            ['Email', 4],
+            ['Chat', 9]
+          ])
+        )!
+      )
+    ).toEqual([]);
+  });
+
   it('imports a catalogued block through its assistant contract, renders its text in the lesson body, and drops an invalid one', () => {
     const pkg = learningPackage();
     const steps = [
