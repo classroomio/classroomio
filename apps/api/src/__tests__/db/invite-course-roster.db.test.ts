@@ -274,6 +274,7 @@ describe.skipIf(!shouldRun)('invited course roster (database)', () => {
     expect(page2.items.map((row) => row.email)).not.toEqual(page1.items.map((row) => row.email));
 
     const searched = await getPaginatedInvitedCourseMembers(courseId, { page: 1, limit: 50, search: 'page-b' });
-    expect(searched.items.every((row) => (row.email ?? '').toLowerCase().includes('page-b'))).toBe(true);
+    expect(searched.items.map((row) => row.email?.toLowerCase())).toEqual([`page-b-${suffix}@roster.test`]);
+    expect(searched.total).toBe(1);
   });
 });
