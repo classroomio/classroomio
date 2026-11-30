@@ -80,13 +80,16 @@ async function resolveDocumentBlockData(orgId: string, assetId: string) {
 }
 
 /**
- * Runs a block write that uses a newly stored HTML page, and deletes the page when the write fails, such as on a
- * stale version, so failed requests do not pile up unused pages.
+ * Runs a block write that uses a newly stored HTML page, and deletes the page when the write is rejected, such as on
+ * a stale version, so failed requests do not pile up unused pages. Only an AppError counts as a rejection: those are
+ * thrown before the write commits, while another error may come after it, when the block already uses the page.
  */
 async function withHtmlPageCleanup<T>(orgId: string, assetId: string, write: () => Promise<T>): Promise<T> {
   try {
     return await write();
   } catch (error) {
+    if (!(error instanceof AppError)) throw error;
+
     await discardHtmlPage(assetId, orgId).catch((cleanupError) => {
       console.error('Failed to discard an unused HTML page', { assetId, cleanupError });
     });
