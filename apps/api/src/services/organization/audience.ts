@@ -488,16 +488,28 @@ function classifyRacedMember(member: {
 
 /**
  * Re-reads membership for pending recipients inside the import transaction while the organization and email
- * locks are held. A recipient that joined after the snapshot is enrolled after commit instead of receiving
- * another invite; everyone else stays on the invite path.
+ * locks are held. Anyone who joined after the snapshot is enrolled after commit instead of receiving another
+ * invite; anyone who became archived or staff is reported without an invite; everyone else stays on the invite
+ * path. Also counts the still-pending emails whose refreshed invite holds no seat, so renewals caused by an
+ * invite that lapsed after the snapshot are covered by the seat check.
  */
 async function recheckPendingRecipients(
   tx: DbOrTxClient,
   orgId: string,
-  pendingStudentEmails: string[],
-  joinedBeforeInvite: { email: string; profileId: string }[]
-): Promise<string[]> {
-  if (pendingStudentEmails.length === 0) return [];
+  pendingStudentEmails: string[]
+): Promise<{
+  stillPending: string[];
+  seatsNeeded: number;
+  joined: { email: string; profileId: string }[];
+  blocked: { email: string; status: 'archived' | 'is_staff' }[];
+}> {
+  const rechecked = {
+    stillPending: [] as string[],
+    seatsNeeded: 0,
+    joined: [] as { email: string; profileId: string }[],
+    blocked: [] as { email: string; status: 'archived' | 'is_staff' }[]
+  };
+  if (pendingStudentEmails.length === 0) return rechecked;
 
   await lockOrganizationForUpdate(orgId, tx);
   for (const email of [...pendingStudentEmails].sort()) {
@@ -506,19 +518,25 @@ async function recheckPendingRecipients(
 
   const refreshedMembers = await getOrganizationMembersByNormalizedEmails(orgId, pendingStudentEmails, tx);
   const refreshedByEmail = new Map(refreshedMembers.map((member) => [member.normalizedEmail, member]));
-  const stillPendingEmails: string[] = [];
   for (const email of pendingStudentEmails) {
     const refreshed = refreshedByEmail.get(email);
-    const joinedProfileId =
-      refreshed !== undefined && classifyRacedMember(refreshed) === 'already_member' ? refreshed.profileId : null;
-    if (joinedProfileId !== null) {
-      joinedBeforeInvite.push({ email, profileId: joinedProfileId });
+    if (refreshed === undefined) {
+      rechecked.stillPending.push(email);
+      rechecked.seatsNeeded += 1;
+      continue;
+    }
+    const classification = classifyRacedMember(refreshed);
+    if (classification === 'already_member' && refreshed.profileId !== null) {
+      rechecked.joined.push({ email, profileId: refreshed.profileId });
+    } else if (classification === 'archived' || classification === 'is_staff') {
+      rechecked.blocked.push({ email, status: classification });
     } else {
-      stillPendingEmails.push(email);
+      rechecked.stillPending.push(email);
+      if (refreshed.hasLapsedInvite) rechecked.seatsNeeded += 1;
     }
   }
 
-  return stillPendingEmails;
+  return rechecked;
 }
 
 /**
@@ -733,7 +751,6 @@ export async function importAudienceMembers(
   const pendingStudentEmails: string[] = [];
 
   let seatsLeft = await getRemainingStudentSeats(orgId);
-  let renewedSeats = 0;
   const takeSeat = () => {
     if (seatsLeft <= 0) return false;
 
@@ -771,8 +788,6 @@ export async function importAudienceMembers(
           row.status = 'over_seat_limit';
           continue;
         }
-
-        renewedSeats += 1;
       }
 
       pendingStudentEmails.push(row.email);
@@ -830,6 +845,7 @@ export async function importAudienceMembers(
   let renewedInvites: TStudentOrgInvites | null = null;
   let stillPendingStudentEmails: string[] = pendingStudentEmails;
   const joinedBeforeInvite: { email: string; profileId: string }[] = [];
+  const blockedBeforeInvite: { email: string; status: 'archived' | 'is_staff' }[] = [];
   const inviteInput = {
     orgId,
     organization,
@@ -845,13 +861,16 @@ export async function importAudienceMembers(
   if (newEmails.length > 0 || pendingStudentEmails.length > 0) {
     try {
       await db.transaction(async (tx) => {
-        if (newEmails.length + renewedSeats > 0) {
-          studentMilestoneNotification = await assertStudentCapacityOrThrow(
-            orgId,
-            newEmails.length + renewedSeats,
-            tx,
-            { deferNotification: true }
-          );
+        const rechecked = await recheckPendingRecipients(tx, orgId, pendingStudentEmails);
+        joinedBeforeInvite.push(...rechecked.joined);
+        blockedBeforeInvite.push(...rechecked.blocked);
+        stillPendingStudentEmails = rechecked.stillPending;
+
+        const seatsNeeded = newEmails.length + rechecked.seatsNeeded;
+        if (seatsNeeded > 0) {
+          studentMilestoneNotification = await assertStudentCapacityOrThrow(orgId, seatsNeeded, tx, {
+            deferNotification: true
+          });
         }
 
         if (newEmails.length > 0) {
@@ -861,7 +880,6 @@ export async function importAudienceMembers(
           );
         }
 
-        stillPendingStudentEmails = await recheckPendingRecipients(tx, orgId, pendingStudentEmails, joinedBeforeInvite);
         renewedInvites = await createStudentOrgInvites({ ...inviteInput, emails: stillPendingStudentEmails }, tx);
       });
     } catch (error) {
@@ -954,8 +972,16 @@ export async function importAudienceMembers(
       .map((outcome) => outcome.profileId)
   );
   for (const row of rows) {
+    if (row.status !== 'invite_resent') continue;
+
+    const blocked = blockedBeforeInvite.find((entry) => entry.email === row.email);
+    if (blocked) {
+      row.status = blocked.status;
+      continue;
+    }
+
     const joined = joinedBeforeInvite.find((entry) => entry.email === row.email);
-    if (!joined || row.status !== 'invite_resent') continue;
+    if (!joined) continue;
 
     row.status = 'already_member';
     row.enrollment = joinedBeforeInviteEnrolledProfileIds.has(joined.profileId) ? 'enrolled' : 'already_enrolled';
