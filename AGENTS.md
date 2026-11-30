@@ -134,6 +134,29 @@ await createComment(text, parentId, target.commentId);
 
 The tell that this went wrong: an edit form shows raw markup, because the markup *is* the content.
 
+## Dashboard, public API and MCP parity
+
+**Anything an admin or teacher can do in the dashboard must also be possible through the public API (`/public-api/v1`) and the MCP server (`packages/mcp`) in the same PR.** A feature is not finished when only the dashboard can reach it. This covers reads (new fields, statuses, details), state changes (create, update, delete, revoke, reinstate, publish), settings, lookups, exports and downloads.
+
+- Add the `/public-api/v1` route, its public schema and OpenAPI docs, the matching MCP tool, the `apps/api/src/middlewares/v1-mcp-usage.ts` mapping, and tests for all three surfaces.
+- When an existing public response, settings schema or MCP tool already covers the resource, extend it with the new fields instead of leaving them dashboard-only. A setting the dashboard schema accepts but the public schema strips is a parity bug.
+- Update the API reference (`apps/docs/content/docs/api/`), the MCP docs and any affected webhook payloads in the same PR.
+- Only previews and interactive rendering stay UI-only (see [`skills/public-api-review/SKILL.md`](skills/public-api-review/SKILL.md)). Any other exception needs an explicit decision from a maintainer, recorded in the PR description and the API docs. A PRD listing it as a non-goal is not enough on its own.
+
+**Reviewers, human or agent, must flag every missing API or MCP equivalent as a blocking finding**, naming the dashboard action and the endpoint or tool that is missing.
+
+## Private courses stay out of discovery
+
+`course.isPrivate` marks a course that is published but hidden from everyone who is not enrolled. Students reach it only when an admin enrolls them (invite, direct add, cohort, program, audience assignment). It is separate from `course.type = PUBLIC`, which means anonymous readers can open the lessons by slug; a course cannot be both.
+
+Any new surface that lists, searches, recommends, counts, previews or self-enrolls into courses for a student, anonymous visitor, widget, sitemap, feed, API response or LLM tool **must exclude private courses** (`AND NOT is_private`). Do this in the query, not in the UI, and add a test that a private course is absent.
+
+- Applies to: org landing page and catalog, explore/recommended, search, related courses, featured courses, tag counts, widgets, public course routes, student-home pickers, and `GET /course/slug/:slug` for non-enrolled callers.
+- Self-enrollment (`enrollInCourse` without an invite token) must reject private courses, and `allowSelfEnrollment` is forced off while a course is private.
+- Admin-driven enrollment includes private courses, including an audience import with "all courses": "all" means all.
+- Does not apply to: admin and team listings (`GET /organization/courses`, MCP `list_org_courses`), which show private courses with a badge, or to membership-scoped views such as a student's own enrolled courses, where access checks are unchanged.
+- Cloning a course does not copy the flag: the copy starts public. Keep it that way, or change it on purpose.
+
 ## Creating a New Route
 
 ### Step 1: Validation Schema
@@ -864,6 +887,8 @@ Do not annotate every control — add hooks only for high-impact flows (auth, na
 ## Checklist for New Routes
 
 For public API design, security, contracts, MCP/API-key behavior, and dashboard parity, read [`skills/public-api-review/SKILL.md`](skills/public-api-review/SKILL.md) before implementation and review.
+
+- [ ] **Parity**: A dashboard capability ships with its `/public-api/v1` endpoint and MCP tool (see [Dashboard, public API and MCP parity](#dashboard-public-api-and-mcp-parity))
 
 - [ ] **Validation**: Schema in `packages/utils/src/validation/{entity}/`
 - [ ] **Query**: Pure functions in `packages/db/src/queries/{domain}/`

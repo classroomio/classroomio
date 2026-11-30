@@ -32,6 +32,7 @@ import {
 import { PLAN } from '@cio/utils/plans';
 import { ROLE } from '@cio/utils/constants';
 import { db, type DbOrTxClient } from '@db/drizzle';
+import type { OrganizationMemberStatus } from './member-lifecycle';
 import type { TAudienceSortBy, TAudienceSortOrder } from '@cio/utils/validation/organization';
 
 export function getOrgIdBySiteName(siteName: string) {
@@ -648,10 +649,7 @@ export const deleteGroupMembershipsForOrgProfiles = async (
   }
 };
 
-/**
- * Hard-deletes cohort memberships for profiles in the org's cohorts.
- * Scoped through `cohort.organization_id`, so other orgs are left alone.
- */
+/** Scoped through `cohort.organization_id`, so other orgs are left alone. */
 export const deleteCohortMembershipsForOrgProfiles = async (
   orgId: string,
   profileIds: string[],
@@ -1805,6 +1803,7 @@ export type TOrganizationMemberByEmail = {
   normalizedEmail: string;
   profileId: string | null;
   roleId: number;
+  status: OrganizationMemberStatus;
   /** See `hasLapsedStudentInvite`. */
   hasLapsedInvite: boolean;
 };
@@ -1825,10 +1824,10 @@ export async function getOrganizationMembersByNormalizedEmails(
       .select({
         roleId: schema.organizationmember.roleId,
         profileId: schema.organizationmember.profileId,
+        status: schema.organizationmember.status,
         matchEmail: sql<string>`lower(trim(coalesce(${schema.profile.email}, ${schema.organizationmember.email})))`.as(
           'matchEmail'
         ),
-        status: schema.organizationmember.status,
         inviteHoldsSeat: inviteHoldsSeatSql.as('inviteHoldsSeat')
       })
       .from(schema.organizationmember)
@@ -1844,6 +1843,7 @@ export async function getOrganizationMembersByNormalizedEmails(
       normalizedEmail: row.matchEmail,
       profileId: row.profileId,
       roleId: row.roleId,
+      status: row.status,
       hasLapsedInvite: row.roleId === ROLE.STUDENT && row.status !== 'ARCHIVED' && !row.inviteHoldsSeat
     }));
   } catch (error) {

@@ -3,7 +3,9 @@
     "refresh": "Actualiser",
     "unsaved_changes": {
       "message": "Vous avez des modifications non enregistrées. Êtes-vous sûr de vouloir partir ?",
-      "label": "Modifications non enregistrées"
+      "label": "Modifications non enregistrées",
+      "stay": "Rester",
+      "leave": "Quitter sans enregistrer"
     },
     "app_update": {
       "title": "Une nouvelle version est disponible.",
@@ -68,7 +70,8 @@
       "reward_help": "Offrez aux apprenants une incitation à la fin du parcours",
       "reward_description": "Description de la récompense",
       "placeholder_reward": "p. ex. séance de mentorat individuelle, goodies ou accès exclusif à la communauté"
-    }
+    },
+    "dismiss": "Fermer"
   },
   "validations": {
     "generic": {
@@ -122,7 +125,8 @@
     },
     "auth": {
       "password": {
-        "min_char": "Doit contenir au moins 8 caractères"
+        "min_char": "Doit contenir au moins 8 caractères",
+        "max_bytes": "Ne doit pas dépasser 72 octets"
       },
       "email": {
         "invalid_email": "Adresse e-mail invalide"
@@ -381,12 +385,14 @@
         "successful_integration": "Intégration réussie",
         "successful_deletion": "Intégration supprimée",
         "update_successful": "Mise à jour réussie",
-        "unlocked_all_content": "Tous les éléments de cours débloqués",
-        "all_content_already_unlocked": "Tout le contenu est déjà déverrouillé",
+        "unlocked_all_content": "Plus aucun élément du cours n'est retenu",
+        "all_content_already_unlocked": "Aucun contenu n'est retenu",
         "content_grouping_enabled": "Regroupement de contenu activé",
         "content_grouping_disabled": "Regroupement de contenu désactivé",
         "link_generated": "Lien du cours mis à jour avec succès",
-        "converted_to_public": "Cours converti avec succès en public"
+        "converted_to_public": "Cours converti avec succès en public",
+        "all_content_required": "Tout le contenu est marqué comme obligatoire",
+        "all_content_optional": "Tout le contenu est marqué comme facultatif"
       },
       "info": {
         "conversion_blocked": "Corrigez les questions ci-dessous pour terminer la conversion en public."
@@ -574,6 +580,12 @@
     },
     "org_switcher": {
       "open_academy_failed": "Impossible d'ouvrir cette académie. Veuillez réessayer."
+    },
+    "zapier": {
+      "removed": "Accès Zapier supprimé",
+      "remove_failed": "Impossible de retirer l'accès Zapier. Réessayez.",
+      "redelivered": "{count} d'événements ayant échoué mis en file d'attente pour une nouvelle livraison",
+      "redeliver_failed": "Impossible de restituer les événements ayant échoué"
     }
   },
   "explore": {
@@ -635,7 +647,12 @@
     "any_progress": "Tout cours que vous commencez sera affiché ici",
     "not_completed": "Aucun cours terminé",
     "any_course": "Tout cours que vous terminez sera affiché ici",
-    "find_courses": "Trouver des cours"
+    "find_courses": "Trouver des cours",
+    "pending_invites": {
+      "title": "Vous avez des invitations à des cours en attente",
+      "description": "Acceptez-les pour commencer à apprendre.",
+      "review": "Consulter les invitations"
+    }
   },
   "certificates": {
     "heading": "Certificats",
@@ -677,7 +694,8 @@
     "enterprise_required": "Cette fonctionnalité nécessite un forfait Entreprise.",
     "public_api_required": "Passez à Early Adopter ou Enterprise pour accéder à l'API publique.",
     "unlock_field": "Mettez à niveau pour déverrouiller ce paramètre",
-    "webhooks_required": "Passez à Early Adopter ou Enterprise pour utiliser les webhooks."
+    "webhooks_required": "Passez à Early Adopter ou Enterprise pour utiliser les webhooks.",
+    "zapier_required": "Zapier nécessite le forfait Early Adopter ou Enterprise."
   },
   "student_progress": {
     "courses": "Cours",
@@ -886,7 +904,7 @@
       "confirm_body": {
         "archive": "Ils perdent l'accès et libèrent une place dans votre forfait. Vous pouvez les désarchiver à tout moment.",
         "unarchive": "Ils reprennent accès et reprennent place dans votre plan.",
-        "delete": "Cette décision les exclut définitivement de l'organisation. Leur compte, leurs contributions et leurs résultats sont conservés."
+        "delete": "Cette action les retire de l'organisation, de ses cours et de ses cohortes, et ne peut pas être annulée. Leur compte et leurs contributions sont conservés ; les achèvements de cours et la progression vers les objectifs de cohorte sont supprimés."
       },
       "confirm_title": {
         "archive": "Archiver {count} étudiants ?",
@@ -1018,8 +1036,8 @@
         "content_grouping_title": "Regroupement de contenu",
         "content_grouping_description": "Cours collectifs et exercices par section dans la liste des contenus.",
         "progression_mode_title": "Progression des étudiants",
-        "progression_mode_free": "Libre — le contenu débloqué est accessible",
-        "progression_mode_sequential": "Séquentiel — terminer les éléments précédents pour débloquer le suivant",
+        "progression_mode_free": "Libre — les élèves peuvent ouvrir n'importe quel élément disponible",
+        "progression_mode_sequential": "Séquentiel — les élèves terminent chaque élément obligatoire avant que le suivant ne s'ouvre",
         "comments": {
           "title": "Commentaires des leçons",
           "description": "Autorisez les étudiants à consulter et ajouter des commentaires dans les leçons de ce cours. Les commentaires peuvent toujours être désactivés pour chaque leçon.",
@@ -1036,6 +1054,12 @@
         "access_people": "Personnes",
         "publish": "Publier un cours",
         "determines": "Cela détermine si votre cours s'affiche sur votre page de destination",
+        "private": {
+          "label": "Cours privé",
+          "description": "Masqué sur votre page d'accueil, dans l'exploration et dans la recherche. Les apprenants n'accèdent à ce cours que lorsque vous les inscrivez.",
+          "public_type_blocked": "Un type de cours public est ouvert à toute personne disposant du lien, il ne peut donc pas être privé.",
+          "badge": "Privé"
+        },
         "published": "Publié",
         "unpublished": "Inédit",
         "type": "Type de cours",
@@ -1068,7 +1092,7 @@
         },
         "callout": {
           "legend": "Appel du cours public",
-          "description": "Affiché au bas de chaque leçon et à la place des éléments verrouillés. Utilisez-le pour diriger les étudiants vers votre site ou vers un cours payant.",
+          "description": "Affiché au bas de chaque leçon et à la place des éléments que vous n'avez pas encore rendus disponibles. Utilisez-le pour diriger les étudiants vers votre site ou vers un cours payant.",
           "title_label": "Titre",
           "title_placeholder": "Vous voulez approfondir ce sujet ?",
           "description_label": "Descriptif",
@@ -1098,10 +1122,10 @@
         "content_card_title": "Contenu",
         "access_card_title": "Accès",
         "locked_content": {
-          "title": "{count} éléments de cours sont verrouillés",
-          "description": "Les étudiants inscrits ne pourront pas suivre de leçons ou d'exercices verrouillés tant que vous ne les aurez pas déverrouillés.",
-          "description_live": "Les leçons et les exercices verrouillés restent cachés aux étudiants jusqu'à ce que vous les déverrouilliez, ce qui est utile si vous publiez du contenu semaine après semaine.",
-          "unlock_all": "Débloquez tout"
+          "title": "{count} éléments de cours ne sont pas encore disponibles",
+          "description": "Les élèves inscrits ne peuvent pas ouvrir ces leçons ou exercices tant que vous ne les avez pas rendus disponibles.",
+          "description_live": "Les élèves ne peuvent pas ouvrir les leçons et exercices non disponibles tant que vous ne les avez pas rendus disponibles — pratique si vous diffusez le contenu semaine après semaine.",
+          "unlock_all": "Tout rendre disponible"
         },
         "certificate_deadline_required": "Définir d'abord la date limite du certificat",
         "completion_deadline_label": "Date limite de fin de cours",
@@ -1146,9 +1170,9 @@
         "fix": "Corriger",
         "save_changes_to_fix_questions": "Enregistrez vos modifications non enregistrées avant de corriger les questions.",
         "certificate_deadline_required_description": "Les cours de mise en conformité exigent une date limite d'obtention de certificat avant l'inscription des étudiants. Veuillez définir une date limite dans les paramètres du cours avant publication.",
-        "progression_mode_description": "Contrôlez si les élèves peuvent accéder à tout le contenu déverrouillé ou doivent terminer les éléments dans l'ordre. La fin du visionnage de vidéos ne suit que les vidéos téléversées.",
+        "progression_mode_description": "Choisissez si les élèves peuvent ouvrir n'importe quel élément disponible ou doivent terminer les éléments dans l'ordre. La complétion par visionnage ne suit que les vidéos téléversées.",
         "allow_markdown_export": "Autoriser les apprenants à copier les pages de leçon en Markdown",
-        "allow_markdown_export_description": "Lorsque cette option est activée, les pages de leçon publiques affichent un bouton Copier la page qui exporte le contenu de la leçon (hors vidéos) en Markdown. Cela publie également une URL Markdown publique pour chaque leçon déverrouillée.",
+        "allow_markdown_export_description": "Lorsque cette option est activée, les pages de leçon publiques affichent un bouton Copier la page qui exporte le contenu de la leçon (hors vidéos) en Markdown. Cela publie également une URL Markdown publique pour chaque leçon disponible.",
         "live_session_reminders": {
           "legend": "Rappels de session par e-mail",
           "description": "Choisissez quand les étudiants inscrits reçoivent un e-mail avec le lien de participation avant chaque session en direct.",
@@ -1781,7 +1805,7 @@
         "add_content_lesson_title_placeholder": "par exemple, Premiers pas avec les variables",
         "content_menu": {
           "label": "Options de contenu",
-          "unlock_all": "Déverrouiller tout le contenu",
+          "unlock_all": "Rendre tout le contenu disponible",
           "enable_grouping": "Activer le regroupement de contenu",
           "disable_grouping": "Désactiver le regroupement de contenu"
         },
@@ -1835,7 +1859,13 @@
             "video": "vidéo",
             "slides": "diapositives",
             "document": "documents",
-            "image": "photo"
+            "image": "photo",
+            "chart": "graphique",
+            "flashcards": "cartes mémoire",
+            "tabs": "onglets",
+            "multiple_choice": "question à choix multiple",
+            "process": "processus",
+            "html": "page HTML"
           },
           "change_kind": {
             "added": "Ajouté",
@@ -2503,6 +2533,8 @@
               "remove_video": "Supprimer la vidéo",
               "add_video": {
                 "title": "Ajouter une vidéo",
+                "single_description": "Cette vidéo remplit l'onglet que vous modifiez. Ajoutez une seule vidéo.",
+                "single_link_only": "Collez un seul lien. Un onglet ne contient qu'une vidéo.",
                 "add_by": "Ajouter par",
                 "youtube_link": "Lien Youtube",
                 "videos_added": "Vidéos ajoutées",
@@ -2699,6 +2731,7 @@
           },
           "blocks": {
             "add_content": "Ajouter du contenu",
+            "ask_ai_instead": "Demander plutôt à l’IA",
             "example": "Exemple",
             "change_type": "Modifier {type}",
             "edit_type": "Modifier {type}",
@@ -2709,8 +2742,8 @@
             "drag": "Faites glisser pour réorganiser",
             "drag_hint": "Faites glisser la poignée d'un bloc pour le réorganiser. Vous pouvez également utiliser les options « Monter » et « Descendre » de son menu.",
             "dismiss_hint": "Ignorer l'indice de réorganisation",
-            "empty_title": "Commencez à élaborer cette leçon",
-            "empty_description": "Ajoutez une note, une vidéo, des diapositives, un document ou une image. Vous pouvez ajouter autant de blocs que nécessaire, dans l'ordre de votre choix.",
+            "empty_title": "Que contient cette leçon ?",
+            "empty_description": "Choisissez un bloc pour commencer. Vous pourrez en ajouter d'autres à tout moment.",
             "empty_note": "Cette note est vide.",
             "scroll_rail": "Blocs de leçon",
             "save_failed": "Ce changement n'a pas pu être enregistré, le bloc a donc été restauré. {reason}",
@@ -2726,6 +2759,76 @@
               "fit_cover": "Remplir",
               "fit_contain": "Ajuster"
             },
+            "html": {
+              "dialog_title": "Ajouter du HTML",
+              "add_tab": "Ajouter",
+              "code_tab": "Coller du code",
+              "upload": "Importer un fichier HTML",
+              "upload_hint": "Ou glissez-déposez-le ici",
+              "create_with_ai": "Créer avec l'IA",
+              "describe_placeholder": "Ou décrivez votre idée...",
+              "beta": "Bêta",
+              "generate": "Générer",
+              "generating": "Génération de votre page. Cela peut prendre une minute…",
+              "remove_template": "Retirer le modèle",
+              "insert": "Insérer",
+              "tip_label": "Astuce en attendant",
+              "tip_position": "Astuce {current} sur {total}",
+              "tips": {
+                "sidebar_drag": "Faites glisser les sections et les leçons dans la barre latérale du cours pour les réorganiser.",
+                "block_preview": "Survolez un bloc dans Tous les blocs pour voir un aperçu de son fonctionnement.",
+                "more_blocks": "Les leçons peuvent contenir plus que des notes. Ouvrez Tous les blocs pour les onglets, cartes mémoire, graphiques, diapositives et plus.",
+                "ask_ai": "Appuyez sur {modifier}+I dans une leçon pour demander à l'IA d'écrire ou de modifier du contenu.",
+                "mode_toggle": "Appuyez sur {modifier}+/ pour passer une leçon entre Modifier et Aperçu.",
+                "search": "Appuyez sur {modifier}+K pour ouvrir la recherche depuis n'importe où.",
+                "add_content": "Appuyez sur {modifier}+Maj+N dans un cours pour ajouter du contenu.",
+                "arrow_keys": "Utilisez les flèches gauche et droite pour passer à la leçon précédente ou suivante.",
+                "block_drag": "Faites glisser un bloc par sa poignée pour le déplacer dans la leçon.",
+                "version_history": "Ouvrez l'historique des versions dans l'en-tête de la leçon pour voir et restaurer d'anciennes versions.",
+                "submissions_board": "Sur la page Soumissions, faites glisser une soumission vers une autre colonne pour changer son statut."
+              },
+              "frame_title": "Page HTML intégrée",
+              "interact": "Interagir",
+              "full_screen": "Plein écran",
+              "more": "Plus d'actions",
+              "change": "Remplacer le HTML",
+              "download": "Télécharger le HTML",
+              "resize_width": "Faites glisser pour modifier la largeur",
+              "resize_height": "Faites glisser pour modifier la hauteur",
+              "edit_with_ai": "Modifier avec l'IA",
+              "ai_edit_placeholder": "Décrivez la modification, par ex. Utilise un thème sombre et ajoute un bouton de réinitialisation",
+              "ai_edit_submit": "Appliquer",
+              "generate_error": "Impossible de générer la page. Veuillez réessayer.",
+              "save_error": "Impossible d'enregistrer la page. Veuillez réessayer.",
+              "too_large": "Cette page dépasse 2 Mo. Veuillez utiliser une page plus petite.",
+              "empty_file": "Ce fichier est vide.",
+              "templates": {
+                "slides": {
+                  "label": "Diapositives",
+                  "prompt": "Crée une présentation soignée sur le sujet de cette leçon, avec une diapositive de titre, 5 à 7 diapositives de contenu, une navigation au clavier et par boutons, et un compteur de diapositives."
+                },
+                "dashboard": {
+                  "label": "Tableau de bord",
+                  "prompt": "Crée un tableau de bord interactif avec des données d'exemple sur le sujet de cette leçon, avec des chiffres clés, deux graphiques dessinés en SVG et des filtres qui les mettent à jour."
+                },
+                "report": {
+                  "label": "Rapport",
+                  "prompt": "Crée un rapport d'une page clair et bien structuré sur le sujet de cette leçon, avec un résumé, les principaux résultats, un tableau comparatif et une courte conclusion."
+                },
+                "explainer": {
+                  "label": "Explication",
+                  "prompt": "Crée une explication interactive qui enseigne le sujet de cette leçon étape par étape, avec un schéma à explorer et un court quiz de compréhension."
+                },
+                "prototype": {
+                  "label": "Prototype",
+                  "prompt": "Crée un prototype d'application cliquable lié au sujet de cette leçon, avec deux ou trois écrans, un contenu d'exemple réaliste et une navigation fonctionnelle entre eux."
+                },
+                "game": {
+                  "label": "Jeu",
+                  "prompt": "Crée un jeu soigné et jouable qui aide les apprenants à s'exercer sur le sujet de cette leçon. Inclus des instructions claires, des commandes intuitives, une boucle de jeu complète, un score et un moyen de recommencer."
+                }
+              }
+            },
             "settings": {
               "title": "Paramètres de la leçon",
               "description": "Gérez cette leçon sans quitter la zone de contenu."
@@ -2738,7 +2841,7 @@
               "spacious": "Spacieux"
             },
             "ai": {
-              "title": "Rédigez une note avec l'IA",
+              "title": "Demander à l’IA d’ajouter du contenu à cette leçon",
               "prompt_label": "Rapide",
               "prompt_placeholder": "Par exemple, une brève introduction au cycle de l'eau pour les débutants."
             },
@@ -2747,10 +2850,14 @@
               "video": "Vidéo",
               "slides": "Diapositives",
               "document": "Document",
-              "image": "Image"
+              "image": "Image",
+              "chart": "Graphique",
+              "flashcards": "Cartes mémoire",
+              "tabs": "Onglets",
+              "multiple_choice": "Choix multiple",
+              "process": "Processus",
+              "html": "HTML"
             },
-            "empty_preview_title": "Rien à prévisualiser pour l'instant",
-            "empty_preview_description": "Cette leçon n'a aucun contenu visible pour les élèves. Basculez vers {editLabel} pour ajouter une note, une vidéo, des diapositives, un document ou une image.",
             "empty_learner_title": "Cette leçon n'est pas encore prête",
             "empty_learner_description": "Votre instructeur n'a ajouté aucun contenu à cette leçon. Revenez bientôt.",
             "document": {
@@ -2762,6 +2869,188 @@
             },
             "slides": {
               "add_slide": "Ajouter une diapositive"
+            },
+            "chart": {
+              "title": "Titre du graphique",
+              "title_placeholder": "Titre du graphique",
+              "chart_type": "Type de graphique",
+              "types": {
+                "bar": "Graphique à barres",
+                "line": "Graphique linéaire",
+                "pie": "Graphique circulaire",
+                "donut": "Graphique en anneau"
+              },
+              "point_count": "{count, plural, one {# point de données} other {# points de données}}",
+              "highest": "Maximum",
+              "total": "Total",
+              "edit_data": "Modifier les données",
+              "live_hint": "Les modifications mettent à jour le graphique en direct.",
+              "label": "Libellé",
+              "value": "Valeur",
+              "label_placeholder": "Libellé",
+              "add_point": "Ajouter un point de données",
+              "remove_point": "Supprimer le point de données",
+              "new_point": "Nouveau",
+              "example": {
+                "title": "Chiffre d’affaires trimestriel",
+                "label_1": "T1",
+                "label_2": "T2",
+                "label_3": "T3",
+                "label_4": "T4"
+              }
+            },
+            "flashcards": {
+              "edit_hint": "Cliquez sur un texte de la carte pour le modifier · utilisez le bouton de retournement pour modifier les réponses",
+              "flip_hint": "Cliquez sur la carte pour la retourner",
+              "question": "Question",
+              "answer": "Réponse",
+              "question_placeholder": "Saisissez la question",
+              "answer_placeholder": "Saisissez la réponse",
+              "flip": "Retourner la carte",
+              "show_question": "Carte affichant la réponse. Appuyez sur Espace pour voir la question.",
+              "show_answer": "Carte affichant la question. Appuyez sur Espace pour voir la réponse.",
+              "previous": "Carte précédente",
+              "next": "Carte suivante",
+              "progress": "Progression du paquet",
+              "cards": "Cartes",
+              "add_card": "Ajouter une carte",
+              "remove_card": "Supprimer la carte",
+              "example": {
+                "question_1": "Qu'est-ce que la fidélisation client ?",
+                "answer_1": "La capacité d'une entreprise à garder ses clients dans le temps.",
+                "question_2": "Pourquoi la fidélisation compte-t-elle plus que l'acquisition ?",
+                "answer_2": "Garder un client existant coûte en général 5 à 7 fois moins cher que d'en gagner un nouveau.",
+                "question_3": "Comment la mesurer simplement ?",
+                "answer_3": "Comparez le nombre de clients en début de période avec celui qui reste à la fin."
+              }
+            },
+            "tabs": {
+              "tab_list": "Onglets",
+              "position": "Position des onglets",
+              "align_left": "Aligner les onglets à gauche",
+              "align_center": "Centrer les onglets",
+              "align_right": "Aligner les onglets à droite",
+              "tab_name": "Nom de l’onglet",
+              "untitled_tab": "Onglet sans titre",
+              "note_placeholder": "Écrivez une note pour cet onglet…",
+              "add_tab": "Ajouter un onglet",
+              "remove_tab": "Supprimer l’onglet",
+              "new_tab": "Nouvel onglet",
+              "add_image": "Ajouter une image",
+              "add_video": "Ajouter une vidéo",
+              "remove_image": "Supprimer l’image",
+              "remove_video": "Supprimer la vidéo",
+              "example": {
+                "name_1": "Aperçu",
+                "note_1": "Un bref aperçu de ce que couvre cette section.",
+                "name_2": "Préparation",
+                "note_2": "Ce dont les apprenants ont besoin avant de commencer.",
+                "name_3": "Avancé",
+                "note_3": "Approfondissez une fois les bases maîtrisées."
+              }
+            },
+            "multiple_choice": {
+              "edit_hint": "Cliquez sur une lettre pour marquer la bonne réponse.",
+              "learner_hint": "Choisissez une réponse.",
+              "question_placeholder": "Saisissez votre question",
+              "option_placeholder": "Saisissez une réponse",
+              "mark_correct": "Marquer comme bonne réponse",
+              "correct_badge": "Bonne réponse",
+              "add_option": "Ajouter une option",
+              "new_option": "Nouvelle option",
+              "remove_option": "Supprimer l'option",
+              "add_media": "Ajouter un média",
+              "remove_image": "Supprimer l'image",
+              "check": "Vérifier la réponse",
+              "try_again": "Réessayer",
+              "correct_feedback": "Correct, bravo !",
+              "wrong_feedback": "Pas tout à fait. La bonne réponse est mise en évidence.",
+              "example": {
+                "question": "Quelle est la capitale de l'Italie ?",
+                "correct_option": "Rome",
+                "other_option_1": "Athènes",
+                "other_option_2": "Lisbonne"
+              }
+            },
+            "process": {
+              "stepper": "Étapes",
+              "go_to_step": "Aller à l’étape {step}",
+              "untitled_step": "Étape sans titre",
+              "heading_placeholder": "Titre de l’étape",
+              "body_placeholder": "Décrivez cette étape",
+              "add_media": "Ajouter un média",
+              "image_option": "Image",
+              "remove_image": "Supprimer l’image",
+              "delete_step": "Supprimer cette étape",
+              "add_step": "Ajouter une étape",
+              "back": "Retour",
+              "next": "Suivant",
+              "start_over": "Recommencer",
+              "progress": "Progression du processus",
+              "new_step_heading": "Nouvelle étape",
+              "new_step_body": "Décrivez cette étape.",
+              "example": {
+                "heading_1": "Introduction",
+                "body_1": "L’intelligence artificielle, ou IA, est devenue l’un des domaines technologiques les plus transformateurs et qui évoluent le plus vite. Elle consiste à créer des machines intelligentes capables d’accomplir des tâches généralement associées à l’intelligence humaine, comme apprendre, résoudre des problèmes et prendre des décisions.",
+                "heading_2": "Comment ça marche",
+                "body_2": "Décrivez ce qui se passe à cette étape du processus.",
+                "heading_3": "Mise en pratique",
+                "body_3": "Montrez comment les apprenants appliquent ce qu’ils viennent de voir."
+              }
+            },
+            "all_blocks": "Tous les blocs",
+            "search_blocks": "Rechercher des blocs",
+            "no_blocks_found": "Aucun bloc ne correspond",
+            "new_badge": "Nouveau",
+            "coming_soon": "Bientôt disponible",
+            "upcoming": {
+              "audio": "Audio",
+              "poll": "Sondage",
+              "timeline": "Chronologie",
+              "code": "Code",
+              "embed": "Intégration"
+            },
+            "groups": {
+              "text": "Texte",
+              "media": "Médias",
+              "interactive": "Interactif",
+              "advanced": "Avancé"
+            },
+            "descriptions": {
+              "note": "Texte enrichi, titres et listes",
+              "video": "Importer ou lier une vidéo",
+              "slides": "Intégrer une présentation",
+              "document": "Un fichier à consulter ou télécharger",
+              "image": "Importer ou choisir une image",
+              "chart": "Un graphique à partir de vos données",
+              "flashcards": "Cartes à retourner pour réviser",
+              "tabs": "Répartir le contenu en onglets",
+              "multiple_choice": "Une vérification rapide des acquis",
+              "process": "Un parcours étape par étape",
+              "html": "Votre propre page web interactive",
+              "audio": "Podcast ou note vocale",
+              "poll": "Interroger la classe, afficher les résultats",
+              "timeline": "Des événements sur un axe du temps",
+              "code": "Un extrait de code coloré",
+              "embed": "Tout lien intégrable"
+            },
+            "captions": {
+              "note": "Les apprenants lisent du texte mis en forme, des titres et des listes dans la leçon.",
+              "tabs": "Les apprenants passent d’un onglet à l’autre au lieu de faire défiler chaque section.",
+              "process": "Les apprenants avancent étape par étape, une à la fois.",
+              "video": "Les apprenants lisent la vidéo directement dans la leçon.",
+              "slides": "Les apprenants feuillettent la présentation sans quitter la leçon.",
+              "document": "Les apprenants consultent les pages ou téléchargent le fichier.",
+              "image": "Les apprenants voient l’image en pleine largeur dans la leçon.",
+              "audio": "Les apprenants écoutent un podcast ou une note vocale dans la leçon.",
+              "chart": "Les apprenants voient vos données sous forme de graphique.",
+              "flashcards": "Les apprenants retournent chaque carte pour voir la réponse et parcourent le paquet.",
+              "multiple_choice": "Les apprenants choisissent une réponse, cliquent sur Vérifier et voient aussitôt si elle est juste.",
+              "poll": "Les apprenants votent, puis voient les réponses de la classe.",
+              "timeline": "Les apprenants suivent les événements dans l’ordre sur un axe du temps.",
+              "html": "Votre HTML s’exécute comme une page interactive dans la leçon.",
+              "code": "Les apprenants lisent du code coloré et le copient en un clic.",
+              "embed": "Collez un lien et les apprenants voient la page intégrée."
             }
           }
         },
@@ -2786,9 +3075,11 @@
           "lesson_title": "Titre de la leçon",
           "course_section_title": "Titre de la section",
           "click_to": "Cliquez pour",
-          "lock": "Verrouiller",
-          "unlock": "Déverrouiller",
+          "lock": "Retenir",
+          "unlock": "Rendre disponible",
           "all": "Tout",
+          "hold_back_all": "Tout retenir",
+          "release_all": "Tout rendre disponible",
           "fullname": "nom complet",
           "save": "Enregistrer",
           "edit": "Modifier",
@@ -2804,12 +3095,14 @@
           "activate": "Activer",
           "cancel": "Annuler"
         },
-        "content_locked_title": "Ce contenu est verrouillé",
-        "content_locked_description": "Votre instructeur n'a pas encore débloqué ce contenu. Complétez le contenu précédent ou revenez plus tard.",
+        "content_locked_title": "Pas encore disponible",
+        "content_locked_description": "Votre formateur n'a pas encore rendu ce contenu disponible. Revenez plus tard.",
         "content_progression_locked_title": "Terminez d'abord le contenu précédent",
         "content_progression_locked_description": "Ce contenu se débloque après avoir terminé l'élément requis précédent du cours.",
         "content_progression_locked_description_lesson": "Cette leçon se débloque après avoir terminé l'élément requis précédent du cours.",
         "content_progression_locked_description_exercise": "Cet exercice se débloque après avoir terminé l'élément requis précédent du cours.",
+        "content_progression_locked_description_named_lesson": "Terminez « {title} » pour déverrouiller cette leçon.",
+        "content_progression_locked_description_named_exercise": "Terminez « {title} » pour déverrouiller cet exercice.",
         "completion_policy": {
           "label": "Règle d'achèvement",
           "manual_label": "Manuel",
@@ -2843,7 +3136,9 @@
           },
           "access": {
             "title": "Accès",
-            "description": "Les élèves ne peuvent pas ouvrir une leçon verrouillée tant que vous ne l'avez pas déverrouillée."
+            "description": "Les élèves voient cette leçon dans le plan du cours, mais ne peuvent pas l'ouvrir tant que vous ne l'avez pas rendue disponible.",
+            "released": "Disponible",
+            "not_released": "Pas encore disponible"
           }
         },
         "watch_progress": {
@@ -2921,6 +3216,18 @@
           "mode_edit": "Modifier",
           "mode_preview": "Aperçu",
           "mode_shortcut": "Changer de mode"
+        },
+        "requirement": {
+          "required": "Obligatoire",
+          "optional": "Facultatif",
+          "make_required": "Rendre obligatoire",
+          "make_optional": "Rendre facultatif",
+          "make_all_required": "Tout rendre obligatoire",
+          "make_all_optional": "Tout rendre facultatif",
+          "make_section_required": "Rendre la section obligatoire",
+          "make_section_optional": "Rendre la section facultative",
+          "progress_summary": "{done} sur {total} obligatoires terminés",
+          "teacher_summary": "{required} obligatoires · {optional} facultatifs"
         }
       },
       "news_feed": {
@@ -3762,6 +4069,7 @@
       "slot_type": {
         "lesson_video": "Vidéo de cours",
         "lesson_document": "Document de cours",
+        "lesson_html": "Page HTML de la leçon",
         "unknown": "Pièce jointe"
       },
       "refresh": "Actualiser l'utilisation"
@@ -5145,6 +5453,18 @@
       "disabled": "Ce lien d'invitation a été désactivé par l'organisation.",
       "join_failed": "Impossible de rejoindre l'organisation",
       "joined": "Organisation rejointe"
+    },
+    "course": {
+      "modal": {
+        "title": "Vous avez été invité à un cours",
+        "description": "Acceptez une invitation pour ajouter le cours à votre apprentissage.",
+        "accept": "Accepter",
+        "later": "Plus tard"
+      },
+      "messages": {
+        "joined": "Vous avez rejoint le cours.",
+        "join_failed": "Impossible d'accepter l'invitation. Veuillez réessayer."
+      }
     }
   },
   "automation": {
@@ -5230,7 +5550,636 @@
       "disabled_description": "Seuls les administrateurs de l'organisation peuvent gérer l'automatisation, y compris les applications connectées et les clés."
     },
     "zapier": {
-      "page_subtitle": "Automatisez ClassroomIO avec des milliers d'applications via Zapier. Bientôt disponible."
+      "page_subtitle": "Automatisez ClassroomIO avec des milliers d'applications via Zapier.",
+      "permissions_description": "Seuls les administrateurs de l'organisation peuvent connecter Zapier et gérer ses connexions.",
+      "create_zap": "Créer un Zap",
+      "upgrade": {
+        "title": "Mettez à niveau votre forfait pour connecter Zapier",
+        "description": "La connexion de ClassroomIO à Zapier nécessite le forfait Early Adopter ou Enterprise.",
+        "cta": "Mettre à niveau le forfait"
+      },
+      "error": {
+        "title": "Impossible de charger les connexions Zapier",
+        "description": "Nous n'avons pas pu joindre le serveur. Vérifiez votre connexion et réessayez.",
+        "retry": "Réessayer"
+      },
+      "paused": {
+        "title": "Zapier est en pause",
+        "description": "Votre forfait n'inclut plus Zapier. Les Zaps échoueront jusqu'à ce que vous mettiez à niveau ; vos connexions restent en place."
+      },
+      "selfhosted": {
+        "title": "Zapier est disponible sur ClassroomIO Cloud",
+        "description": "Sur une installation auto-hébergée, utilisez les Webhooks avec le déclencheur Webhooks by Zapier et des clés API pour les actions."
+      },
+      "catalog": {
+        "categories": {
+          "all": "Toutes",
+          "crm": "CRM",
+          "marketing": "Marketing",
+          "communication": "Communication",
+          "customer-support": "Support client",
+          "sales": "Ventes",
+          "productivity": "Productivité",
+          "forms": "Formulaires et enquêtes",
+          "analytics": "Analytique",
+          "community": "Communauté"
+        }
+      },
+      "app_sheet": {
+        "title": "ClassroomIO + {app}",
+        "create_zap": "Créer un Zap {app}"
+      },
+      "catalog_triggers": {
+        "new_course_enrollment": {
+          "label": "Nouvelle inscription à un cours"
+        },
+        "course_member_removed": {
+          "label": "Étudiant retiré du cours"
+        },
+        "course_completed": {
+          "label": "Cours terminé"
+        },
+        "new_certificate": {
+          "label": "Nouveau certificat"
+        },
+        "new_submission": {
+          "label": "Nouvelle soumission d'exercice"
+        },
+        "submission_status_changed": {
+          "label": "Statut de la soumission modifié"
+        },
+        "lesson_completed": {
+          "label": "Leçon terminée"
+        },
+        "course_invite_accepted": {
+          "label": "Invitation au cours acceptée"
+        },
+        "new_payment_request": {
+          "label": "Nouvelle demande de paiement"
+        },
+        "new_organization_member": {
+          "label": "Nouveau membre de l'organisation"
+        },
+        "compliance_status_changed": {
+          "label": "Statut de conformité modifié"
+        },
+        "course_published": {
+          "label": "Cours publié"
+        },
+        "live_session_scheduled": {
+          "label": "Session en direct planifiée"
+        },
+        "new_cohort_member": {
+          "label": "Nouveau membre de la cohorte"
+        }
+      },
+      "catalog_actions": {
+        "enroll_student": {
+          "label": "Inscrire un étudiant au cours"
+        },
+        "add_student": {
+          "label": "Ajouter un étudiant à l'organisation"
+        },
+        "update_student": {
+          "label": "Mettre à jour l'étudiant"
+        },
+        "remove_student": {
+          "label": "Retirer l'étudiant de l'organisation"
+        },
+        "remove_course_member": {
+          "label": "Retirer l'étudiant du cours"
+        },
+        "send_course_invite": {
+          "label": "Envoyer une invitation au cours"
+        },
+        "revoke_course_invite": {
+          "label": "Révoquer l'invitation au cours"
+        },
+        "reset_course_progress": {
+          "label": "Réinitialiser la progression du cours de l'étudiant"
+        },
+        "mark_lesson_complete": {
+          "label": "Marquer la leçon comme terminée"
+        },
+        "add_cohort_member": {
+          "label": "Ajouter un étudiant à la cohorte"
+        },
+        "post_cohort_announcement": {
+          "label": "Publier dans le fil de la cohorte"
+        }
+      },
+      "apps": {
+        "hubspot": {
+          "description": "Plateforme CRM et client"
+        },
+        "salesforce": {
+          "description": "CRM pour les équipes commerciales et de service"
+        },
+        "mailchimp": {
+          "description": "Marketing par e-mail et audiences"
+        },
+        "customerio": {
+          "description": "Campagnes de messagerie et de cycle de vie"
+        },
+        "slack": {
+          "description": "Communication et collaboration d'équipe"
+        },
+        "teams": {
+          "description": "Chat et canaux pour votre organisation"
+        },
+        "google_meet": {
+          "description": "Visioconférences dans Google Workspace"
+        },
+        "zoom": {
+          "description": "Visioconférences et webinaires"
+        },
+        "zendesk": {
+          "description": "Support client et gestion des tickets"
+        },
+        "intercom": {
+          "description": "Plateforme de messagerie client"
+        },
+        "calendly": {
+          "description": "Liens de planification et de réservation"
+        },
+        "calcom": {
+          "description": "Liens de planification et de réservation open source"
+        },
+        "sheets": {
+          "description": "Feuilles de calcul et gestion des données"
+        },
+        "notion": {
+          "description": "Documents, wikis et notes de projet"
+        },
+        "confluence": {
+          "description": "Documents et wikis pour équipes techniques"
+        },
+        "typeform": {
+          "description": "Formulaires et enquêtes"
+        },
+        "jotform": {
+          "description": "Formulaires et enquêtes"
+        },
+        "pendo": {
+          "description": "Adoption numérique et utilisation du produit"
+        },
+        "mixpanel": {
+          "description": "Analytique produit et entonnoirs"
+        },
+        "circle": {
+          "description": "Espaces communautaires et discussions"
+        }
+      },
+      "directory": {
+        "title": "Répertoire des applications",
+        "subtitle": "Parcourez les applications que vous pouvez connecter à ClassroomIO via Zapier.",
+        "create_zap": "Créer un Zap dans Zapier",
+        "back": "Retour à Zaps",
+        "search_placeholder": "Rechercher des applications…",
+        "filters_title": "Filtres",
+        "categories": "Catégories",
+        "all_apps": "Toutes les applications",
+        "count": {
+          "all": "{count} applications",
+          "one": "1 application",
+          "all_matching": "{count} applications correspondant à \"{query}\"",
+          "one_matching": "1 application correspondant à « {query} »"
+        },
+        "empty": {
+          "title": "Aucune application ne correspond à votre recherche",
+          "description": "Essayez un nom différent ou parcourez toutes les applications auxquelles Zapier connecte ClassroomIO.",
+          "search_zapier": "Rechercher dans Zapier"
+        },
+        "end": {
+          "title": "C'est toutes les applications que nous avons sélectionnées",
+          "description": "Zapier connecte ClassroomIO à des milliers d'autres.",
+          "cta": "Continuer dans Zapier"
+        }
+      },
+      "page_title": "Zaps",
+      "zaps_empty": {
+        "title": "Zapier n'est pas encore connecté"
+      },
+      "invite": {
+        "title": "Connecter ClassroomIO à Zapier",
+        "description": "Zapier a besoin que vous acceptiez l'invitation ClassroomIO une fois avant de pouvoir créer des Zaps.",
+        "step_1_title": "Acceptez l'invitation ClassroomIO sur Zapier",
+        "step_1_description": "Zapier vous demande d'accepter une fois. Après cela, ClassroomIO apparaît dans votre compte Zapier.",
+        "step_1_button": "Ouvrez l'invitation sur Zapier",
+        "step_2_title": "Continuez vers votre Zap",
+        "step_2_description": "Votre Zap s'ouvre dans un nouvel onglet. Rien ne fonctionne jusqu'à ce que vous l'allumiez.",
+        "step_2_button": "Continuer vers Zapier",
+        "already_accepted": "j'ai déjà accepté",
+        "note": "ClassroomIO est pour le moment sur invitation uniquement sur Zapier. Acceptez l'invitation une fois avant de créer votre premier Zap.",
+        "step_done": "Terminé"
+      },
+      "recipes": {
+        "tabs_out": "Depuis ClassroomIO",
+        "tabs_in": "En ClassroomIO",
+        "sentence_out": "Lorsque {trigger} dans ClassroomIO, {action} dans {app}.",
+        "sentence_in": "Lorsque {trigger} dans {app}, {action} dans ClassroomIO.",
+        "hubspot_deal_stage_enroll": {
+          "title": "Inscrivez de nouveaux clients à l'intégration lorsqu'une transaction atteint un stade"
+        },
+        "hubspot_list_enroll": {
+          "title": "Inscrire des contacts lorsqu'ils rejoignent une liste HubSpot"
+        },
+        "hubspot_form_invite": {
+          "title": "Inviter des formulaires d'inscription à un cours"
+        },
+        "hubspot_completed_contact": {
+          "title": "Mettre à jour le contact lorsqu'il termine un cours"
+        },
+        "hubspot_certificate_list": {
+          "title": "Ajouter des apprenants certifiés à une liste HubSpot"
+        },
+        "hubspot_compliance_task": {
+          "title": "Créez une tâche de suivi lorsque la formation est en retard"
+        },
+        "salesforce_certificate_record": {
+          "title": "Enregistrez chaque certificat dans Salesforce"
+        },
+        "salesforce_completed_contact": {
+          "title": "Mettre à jour le contact lorsqu'il termine un cours"
+        },
+        "salesforce_payment_lead": {
+          "title": "Créer un lead pour chaque demande de paiement"
+        },
+        "salesforce_contact_enroll": {
+          "title": "Inscrire de nouveaux contacts à l'intégration"
+        },
+        "salesforce_opportunity_enroll": {
+          "title": "Inscrire des clients lorsqu'une opportunité se ferme"
+        },
+        "mailchimp_enrollment_subscriber": {
+          "title": "Ajouter de nouvelles inscriptions à une audience"
+        },
+        "mailchimp_completed_tag": {
+          "title": "Tagguer les abonnés qui terminent un cours"
+        },
+        "mailchimp_removed_untag": {
+          "title": "Supprimer la balise de cours lorsqu'un étudiant quitte"
+        },
+        "mailchimp_subscriber_student": {
+          "title": "Ajouter de nouveaux abonnés en tant qu'étudiants"
+        },
+        "mailchimp_tag_enroll": {
+          "title": "Inscrivez les abonnés lorsqu'ils reçoivent un tag"
+        },
+        "customerio_completed_event": {
+          "title": "Envoyer les cours terminés sous forme d'événements"
+        },
+        "customerio_enrollment_person": {
+          "title": "Créer ou mettre à jour la personne lors de son inscription"
+        },
+        "customerio_certificate_event": {
+          "title": "Envoyer des certificats sous forme d'événements"
+        },
+        "customerio_compliance_event": {
+          "title": "Lancer des campagnes de rappel lorsque la formation est en retard"
+        },
+        "customerio_lesson_event": {
+          "title": "Envoyer la progression de la leçon sous forme d'événements"
+        },
+        "slack_completed_channel": {
+          "title": "Publier sur une chaîne lorsqu'un cours est terminé"
+        },
+        "slack_submission_dm": {
+          "title": "Envoyez un message au tuteur lorsqu'un élève soumet un exercice"
+        },
+        "slack_payment_channel": {
+          "title": "Alerter l'équipe des demandes de paiement"
+        },
+        "slack_compliance_channel": {
+          "title": "Signaler une formation en retard dans un canal"
+        },
+        "slack_certificate_channel": {
+          "title": "Célébrez les nouveaux certificats"
+        },
+        "slack_member_enroll": {
+          "title": "Inscrire les nouveaux membres de l'espace de travail à l'intégration"
+        },
+        "teams_completed_channel": {
+          "title": "Publier sur une chaîne lorsqu'un cours est terminé"
+        },
+        "teams_submission_chat": {
+          "title": "Envoyez un message au tuteur lorsqu'un élève soumet un exercice"
+        },
+        "teams_compliance_channel": {
+          "title": "Signaler une formation en retard dans un canal"
+        },
+        "teams_session_channel": {
+          "title": "Annoncer des sessions en direct dans une chaîne"
+        },
+        "teams_member_enroll": {
+          "title": "Inscrire les nouveaux membres de l'équipe à l'intégration"
+        },
+        "meet_session_meeting": {
+          "title": "Créez un Meet pour chaque session en direct"
+        },
+        "meet_completed_meeting": {
+          "title": "Réservez un appel de révision lorsqu'un cours est terminé"
+        },
+        "zoom_enrollment_registrant": {
+          "title": "Inscrivez de nouveaux étudiants à un webinaire"
+        },
+        "zoom_cohort_registrant": {
+          "title": "Inscrivez les membres de la cohorte à la réunion de lancement"
+        },
+        "zoom_session_meeting": {
+          "title": "Créez une réunion Zoom pour chaque session en direct"
+        },
+        "zoom_registrant_enroll": {
+          "title": "Inscrire les participants au webinaire dans le matériel de préparation"
+        },
+        "zoom_joiner_lesson": {
+          "title": "Marquer la leçon en direct comme terminée lorsqu'un apprenant la rejoint"
+        },
+        "zendesk_tag_enroll": {
+          "title": "Inscrire un client lorsqu'un agent étiquette son ticket"
+        },
+        "zendesk_compliance_ticket": {
+          "title": "Ouvrir un ticket lorsque la formation est en retard"
+        },
+        "zendesk_payment_ticket": {
+          "title": "Ouvrir un ticket pour chaque demande de paiement"
+        },
+        "zendesk_completed_user": {
+          "title": "Enregistrer la formation terminée sur l'utilisateur Zendesk"
+        },
+        "zendesk_user_enroll": {
+          "title": "Inscrivez les nouveaux utilisateurs Zendesk à un cours de démarrage"
+        },
+        "intercom_completed_message": {
+          "title": "Envoyez un message aux utilisateurs lorsqu'ils terminent un cours"
+        },
+        "intercom_completed_tag": {
+          "title": "Marquer les utilisateurs qui terminent leur intégration"
+        },
+        "intercom_lesson_event": {
+          "title": "Envoyer la progression de la leçon sous forme d'événements"
+        },
+        "intercom_user_enroll": {
+          "title": "Inscrire les nouveaux utilisateurs à l'intégration"
+        },
+        "intercom_tag_enroll": {
+          "title": "Inscrire les utilisateurs lorsqu'ils sont identifiés"
+        },
+        "calendly_booking_enroll": {
+          "title": "Inscrivez les invités dans le matériel de préparation lorsqu'ils réservent"
+        },
+        "calendly_noshow_invite": {
+          "title": "Envoyez un cours à votre rythme aux personnes qui ne se présentent pas"
+        },
+        "calendly_form_student": {
+          "title": "Ajouter des prospects du formulaire de routage en tant qu'étudiants"
+        },
+        "calendly_cancel_remove": {
+          "title": "Supprimer le cours préparatoire lorsqu'une réservation est annulée"
+        },
+        "calcom_booking_enroll": {
+          "title": "Inscrivez les participants dans le matériel de préparation lors de leur réservation"
+        },
+        "calcom_cancel_remove": {
+          "title": "Supprimer le cours préparatoire lorsqu'une réservation est annulée"
+        },
+        "calcom_meeting_invite": {
+          "title": "Envoyer le cours de suivi après l'appel"
+        },
+        "sheets_completed_row": {
+          "title": "Enregistrer les achèvements dans une feuille"
+        },
+        "sheets_certificate_row": {
+          "title": "Tenir un registre de certificats"
+        },
+        "sheets_compliance_row": {
+          "title": "Consigner les modifications de conformité"
+        },
+        "sheets_payment_row": {
+          "title": "Suivre les demandes de paiement"
+        },
+        "sheets_row_enroll": {
+          "title": "Inscrire toutes les personnes ajoutées à une feuille"
+        },
+        "sheets_row_cohort": {
+          "title": "Ajouter tout le monde dans une feuille à une cohorte"
+        },
+        "notion_completed_item": {
+          "title": "Suivre les achèvements dans une base de données"
+        },
+        "notion_submission_item": {
+          "title": "Mettre les soumissions en file d'attente pour examen"
+        },
+        "notion_course_page": {
+          "title": "Ajouter une page pour chaque nouveau cours"
+        },
+        "notion_item_enroll": {
+          "title": "Inscrire les personnes ajoutées à une base de données"
+        },
+        "confluence_course_page": {
+          "title": "Créer une page lorsqu'un cours est publié"
+        },
+        "confluence_session_page": {
+          "title": "Créer une page d'agenda pour chaque session en direct"
+        },
+        "confluence_page_announce": {
+          "title": "Annoncer de nouveaux documents à une cohorte"
+        },
+        "typeform_entry_enroll": {
+          "title": "Inscrire les répondants à un cours"
+        },
+        "typeform_entry_cohort": {
+          "title": "Ajouter des candidats à une cohorte"
+        },
+        "typeform_entry_student": {
+          "title": "Ajouter des répondants en tant qu'étudiants"
+        },
+        "jotform_submission_enroll": {
+          "title": "Inscrire les personnes qui soumettent un formulaire"
+        },
+        "jotform_completed_form": {
+          "title": "Envoyer un formulaire de commentaires lorsqu'un cours est terminé"
+        },
+        "jotform_submission_student": {
+          "title": "Ajouter des personnes qui soumettent un formulaire en tant qu'étudiants"
+        },
+        "pendo_status_enroll": {
+          "title": "Inscrire les demandeurs à un cours lorsque leur demande est expédiée"
+        },
+        "pendo_status_announce": {
+          "title": "Annoncer les demandes expédiées à une cohorte"
+        },
+        "mixpanel_completed_event": {
+          "title": "Suivre les cours terminés"
+        },
+        "mixpanel_enrollment_event": {
+          "title": "Suivre les inscriptions"
+        },
+        "mixpanel_lesson_event": {
+          "title": "Suivre la progression de la leçon"
+        },
+        "mixpanel_certificate_profile": {
+          "title": "Marquer les utilisateurs certifiés sur leur profil"
+        },
+        "circle_member_enroll": {
+          "title": "Inscrivez les nouveaux membres de la communauté à un cours de bienvenue"
+        },
+        "circle_certificate_space": {
+          "title": "Débloquez une place lorsqu'un apprenant obtient un certificat"
+        },
+        "circle_completed_tag": {
+          "title": "Tagguer les membres qui terminent un cours"
+        },
+        "circle_cohort_group": {
+          "title": "Donner aux membres de la cohorte l'accès à un groupe spatial"
+        },
+        "circle_removed_student": {
+          "title": "Supprimer les étudiants qui quittent la communauté"
+        },
+        "use_zap": "Utiliser Zap",
+        "ways_to_use": "{count} façons d'utiliser"
+      },
+      "partner_steps": {
+        "hubspot": {
+          "add_to_list_v3": "Ajouter un contact à la liste",
+          "create_engagement": "Créer de l'engagement",
+          "form_submission_resthook_v3": "Soumission d’un nouveau formulaire",
+          "new_contact_in_list_resthook_v3": "Nouveau contact dans la liste",
+          "updated_deal_stage": "Étape de transaction mise à jour",
+          "upsert_contact": "Créer ou mettre à jour un contact"
+        },
+        "salesforce": {
+          "create_lead": "Créer un prospect",
+          "create_record": "Créer un enregistrement",
+          "new_contact": "Nouveau contact",
+          "update_contact": "Contact de mise à jour",
+          "updated_field_on_record": "Champ mis à jour dans l'enregistrement"
+        },
+        "mailchimp": {
+          "memberCreate": "Ajouter/mettre à jour un abonné",
+          "new_member": "Nouvel abonné",
+          "remove_tag": "Supprimer l'abonné de la balise",
+          "subscriber_segment": "Ajouter un abonné au tag",
+          "subscriber_tag": "Nouvel abonné dans un segment ou une balise"
+        },
+        "customerio": {
+          "create_customer": "Créer ou mettre à jour une personne",
+          "track_event": "Créer un événement"
+        },
+        "slack": {
+          "channel_message": "Envoyer un message de chaîne",
+          "direct_message": "Envoyer un message direct",
+          "team_join": "Nouvel utilisateur"
+        },
+        "teams": {
+          "member": "Nouveau membre de l'équipe",
+          "send_channel_message_from_user": "Envoyer un message de chaîne",
+          "send_chat_message": "Envoyer un message de discussion"
+        },
+        "google_meet": {
+          "schedule_meeting": "Planifier une réunion"
+        },
+        "zoom": {
+          "create_meeting": "Créer une réunion",
+          "create_meeting_registrant": "Créer un inscrit à la réunion",
+          "create_registrant": "Créer un inscrit au webinaire",
+          "new_joiner": "Un nouveau participant a rejoint un webinaire ou une réunion",
+          "new_registrant": "Nouveau inscrit au webinaire"
+        },
+        "zendesk": {
+          "new_tag_ticket": "Nouvelle balise ajoutée au ticket",
+          "ticket": "Créer un ticket",
+          "update_user": "Mettre à jour l'utilisateur",
+          "user_v2": "Nouvel utilisateur"
+        },
+        "intercom": {
+          "add_tag_to_contact": "Ajouter une balise au contact",
+          "create_data_event": "Créer un événement de données",
+          "new_user_created": "Nouvel utilisateur",
+          "send_message_to_contact": "Envoyer un message au contact",
+          "user_tag": "Balise ajoutée à l'utilisateur"
+        },
+        "calendly": {
+          "invitee_canceled": "Invité annulé",
+          "invitee_created": "Invité créé ou reprogrammé",
+          "invitee_no_show_created": "Invité non présenté créé",
+          "routing_form_submission": "Soumission d’un nouveau formulaire d’acheminement"
+        },
+        "calcom": {
+          "booking_cancelled": "Réservation annulée",
+          "booking_created": "Réservation créée",
+          "meeting_ended": "Réunion terminée"
+        },
+        "sheets": {
+          "add_row": "Créer une ligne de feuille de calcul",
+          "new_row_notify_hook": "Nouvelle ligne de feuille de calcul"
+        },
+        "notion": {
+          "create_database_item": "Créer un élément de source de données",
+          "create_page": "Créer une page",
+          "new_data_source_item": "Nouvel élément de source de données"
+        },
+        "confluence": {
+          "pageCreate": "Créer une page ou un article de blog",
+          "pageList": "Nouvelle page ou article de blog"
+        },
+        "typeform": {
+          "entries_resthook_v2": "Nouvelle entrée"
+        },
+        "jotform": {
+          "assign_prefilled_form": "Attribuer un formulaire prérempli",
+          "new_submission": "Nouvelle soumission"
+        },
+        "pendo": {
+          "feature_status_changed": "Statut de la demande modifié"
+        },
+        "mixpanel": {
+          "engage": "Créer ou mettre à jour un profil",
+          "track": "Suivre l'événement"
+        },
+        "circle": {
+          "add_space_group_member": "Ajouter un membre au groupe spatial",
+          "add_space_member": "Ajouter un membre à l'espace",
+          "community_member_removed": "Membre supprimé",
+          "new_member": "Nouveau membre ajouté",
+          "tag_members": "Marquer le membre"
+        }
+      },
+      "explore_apps": "Explorer les applications",
+      "my_zaps": "Mes Zaps",
+      "see_all_apps": "Voir toutes les applications",
+      "popular_zaps": "Zaps populaires",
+      "view_all": "Tout afficher",
+      "app_page": {
+        "connected": "{organization} est connecté à Zapier · {access}.",
+        "manage": "Gérer",
+        "related_apps": "Applications associées"
+      },
+      "connection": {
+        "title": "Connexion",
+        "name": "Zapier",
+        "connected_by": "Connecté par {name} le {date}",
+        "unknown_admin": "un ancien administrateur",
+        "disconnect": "Déconnecter",
+        "access_read_write": "Lire et écrire",
+        "access_read_only": "Lecture seule"
+      },
+      "failed_events": {
+        "title": "Certains événements ne sont pas parvenus à Zapier",
+        "description": "Zapier a raté les événements des dernières 24 heures. Renvoyez-les pour exécuter les Zaps qui auraient dû démarrer.",
+        "resend": "Renvoyer les événements ayant échoué"
+      },
+      "disabled_triggers": {
+        "title": "Certains déclencheurs sont désactivés",
+        "description": "Ces déclencheurs ont été désactivés après des échecs répétés. Corrigez la destination dans Zapier, puis réactivez le Zap pour vous réabonner."
+      },
+      "remove": {
+        "title": "Déconnecter Zapier ?",
+        "description": "Les Zaps qui utilisent cette connexion s'arrêtent immédiatement et ses {count} déclencheurs actifs sont supprimés. Reconnectez-vous de Zapier pour les utiliser à nouveau.",
+        "confirm": "Déconnecter",
+        "zapier_side": "ClassroomIO ne peut pas supprimer la connexion de votre compte Zapier, alors supprimez-la également.",
+        "open_zapier_connections": "Ouvrir les connexions Zapier"
+      }
     },
     "webhooks": {
       "page_subtitle": "Envoyez les événements ClassroomIO en temps réel vers Slack, votre CRM ou votre propre backend.",
@@ -5441,6 +6390,11 @@
         "move_lesson_block": "Déplacer un bloc",
         "add_lesson_slides_block": "Ajout de diapositives",
         "add_lesson_image_block": "Ajouter une image",
+        "write_lesson_chart_block": "Enregistrement d’un graphique",
+        "write_lesson_flashcards_block": "Enregistrement de cartes mémoire",
+        "write_lesson_tabs_block": "Enregistrement d’onglets",
+        "write_lesson_multiple_choice_block": "Enregistrement d’une question à choix multiple",
+        "write_lesson_process_block": "Enregistrement d’un processus",
         "update_lesson_block_settings": "Mettre à jour les paramètres de blocage",
         "update_lesson_block_requirements": "Mise à jour des règles de complétion",
         "detach_lesson_block": "Détacher un bloc partagé",
@@ -5495,6 +6449,11 @@
         "move_lesson_block": "Déplacement d'un bloc dans {title}",
         "add_lesson_slides_block": "Diapositives ajoutées à {title}",
         "add_lesson_image_block": "Ajout d'une image à {title}",
+        "write_lesson_chart_block": "Graphique enregistré dans {title}",
+        "write_lesson_flashcards_block": "Cartes mémoire enregistrées dans {title}",
+        "write_lesson_tabs_block": "Onglets enregistrés dans {title}",
+        "write_lesson_multiple_choice_block": "Question à choix multiple enregistrée dans {title}",
+        "write_lesson_process_block": "Processus enregistré dans {title}",
         "update_lesson_block_settings": "Mise à jour d'un bloc dans {title}",
         "update_lesson_block_requirements": "Règles d'achèvement mises à jour dans {title}",
         "detach_lesson_block": "A donné à {title} sa propre copie d'un bloc partagé",
@@ -5959,6 +6918,10 @@
       "x": "X",
       "instagram": "Instagram",
       "instagram_copied": "Lien copié. Collez-le dans Instagram."
+    },
+    "not_released": {
+      "title": "Pas encore disponible",
+      "description": "Le créateur n'a pas encore rendu ce contenu disponible. Revenez plus tard."
     }
   },
   "account": {
@@ -6141,6 +7104,8 @@
     "course_removed": "Cours supprimé",
     "empty_title": "Aucun cohorte pour l'instant",
     "empty_description": "Créez votre première cohorte de certification ou de conformité.",
+    "no_access_title": "Vous n'avez pas accès à cette cohorte",
+    "no_access_description": "Vous n'êtes peut-être pas membre de cette cohorte, ou votre accès a peut-être été archivé. Contactez l'administrateur de votre organisation si vous pensez qu'il s'agit d'une erreur.",
     "settings": {
       "general": "Général",
       "name_label": "Nom",
@@ -6406,6 +7371,10 @@
     "tabs": {
       "direct": "Direct",
       "watching": "En cours de visionnage"
+    },
+    "pending_course_invite": {
+      "heading": "Invitation à un cours",
+      "body": "{orgName} vous a invité au cours {courseTitle}."
     }
   },
   "export": {
@@ -7195,7 +8164,7 @@
       },
       "failed": "Impossible de charger les étudiants",
       "cells_failed": "Impossible de charger les scores des exercices",
-      "attempts_unavailable": "Impossible de vérifier quels exercices ont des tentatives ; certains exercices verrouillés peuvent donc être masqués."
+      "attempts_unavailable": "Impossible de vérifier quels exercices ont des tentatives ; certains exercices non disponibles peuvent donc être masqués."
     },
     "empty": {
       "failed": "Ce graphique n'a pas pu être chargé.",
@@ -7419,7 +8388,15 @@
       "deny": "Refuser",
       "unknown_client": "Cette application",
       "error_title": "Cette demande de connexion n'est pas valide",
-      "error_description": "Retournez à l'application que vous vouliez connecter et recommencez."
+      "error_description": "Retournez à l'application que vous vouliez connecter et recommencez.",
+      "verified": "Vérifié",
+      "allow_changes": {
+        "label": "Autoriser {client} à apporter des modifications",
+        "description": "Désactivez cette option pour un accès en lecture seule. {client} peut toujours lire les données et exécuter des déclencheurs, mais ne peut rien ajouter, modifier ou supprimer."
+      },
+      "plan_required": "Passez au forfait Early Adopter pour connecter cette application",
+      "no_eligible_title": "Aucun espace de travail éligible",
+      "no_eligible_description": "Aucun de vos espaces de travail n'a de forfait incluant cette application. Passez à Early Adopter ou Enterprise, puis réessayez."
     },
     "error": {
       "generic": "Une erreur s'est produite. Veuillez réessayer.",
@@ -7469,6 +8446,10 @@
       "media": {
         "read": "Téléverser des médias",
         "write": "Téléverser des médias"
+      },
+      "webhooks": {
+        "read": "Consulter les événements récents dans votre espace de travail",
+        "write": "Recevoir des événements en temps réel dans votre espace de travail"
       }
     },
     "connect": {
@@ -7499,7 +8480,7 @@
     "lesson_blocks": {
       "title": "Présentation des blocs de cours",
       "description": "Les leçons sont désormais construites à partir de blocs. Voyez comment cela fonctionne en 5 minutes.",
-      "coach_description": "Construisez chaque leçon à partir de blocs de notes, de vidéos, de diapositives, de documents et d'images, dans n'importe quel ordre. Sélectionnez Modifier pour l'essayer.",
+      "coach_description": "Construisez chaque leçon à partir de blocs comme des notes, des vidéos, des graphiques, des cartes mémoire et des questions à choix multiple, dans n’importe quel ordre. Sélectionnez Modifier pour l’essayer.",
       "coach_title": "🎉 Nouveau ! Les cours sont désormais flexibles."
     },
     "close": "Fermer",

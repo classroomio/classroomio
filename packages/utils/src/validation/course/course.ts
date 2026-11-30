@@ -5,6 +5,7 @@ import { CERTIFICATE_TEMPLATE_IDS } from '@cio/certificates';
 import { COURSE_PROGRESSION_MODES } from '../../functions/course-progression';
 import { toFiniteNumber } from '../../functions/number';
 import { ALLOWED_CONTENT_TYPES } from '../constants';
+import { ZUuid } from '../shared/id';
 import { ZCourseCalloutInput } from './callout';
 import { ZCourseType } from './course-type';
 import { ZLiveSessionReminderOffsets } from './live-session-reminder';
@@ -27,7 +28,7 @@ export const ZCourseClone = z.object({
 export type TCourseClone = z.infer<typeof ZCourseClone>;
 
 export const ZCourseCloneParam = z.object({
-  courseId: z.string().min(1)
+  courseId: ZUuid
 });
 export type TCourseCloneParam = z.infer<typeof ZCourseCloneParam>;
 
@@ -47,7 +48,7 @@ export const ZCourseGetBySlugParam = z.object({
 export type TCourseGetBySlugParam = z.infer<typeof ZCourseGetBySlugParam>;
 
 export const ZCourseEnrollParam = z.object({
-  courseId: z.string().min(1)
+  courseId: ZUuid
 });
 export type TCourseEnrollParam = z.infer<typeof ZCourseEnrollParam>;
 
@@ -531,6 +532,7 @@ export const ZCourseUpdateBase = z.object({
   logo: z.string().optional(),
   slug: z.string().optional(),
   isPublished: z.boolean().optional(),
+  isPrivate: z.boolean().optional(),
   orgOnly: z.boolean().optional(),
   overview: z.string().optional(),
   metadata: ZCourseMetadata.optional(),

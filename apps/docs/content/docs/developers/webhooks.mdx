@@ -1,6 +1,7 @@
 ---
 title: Webhooks
 description: Receive signed, real-time ClassroomIO events in Slack, your CRM, or your own backend.
+last_reviewed: '2026-10-31'
 ---
 
 Webhooks let ClassroomIO send an HTTP `POST` to a URL you control whenever something happens in your organization, such as a student finishing a course or a submission being graded. Use them to keep a CRM in sync, alert tutors in Slack, or trigger your own workflows.
@@ -27,7 +28,7 @@ Leave the secret blank to have ClassroomIO generate one. Every delivery is signe
 | `organization.invite.accepted` | A team or student invite is accepted |
 | `organization.invite.revoked` | A team or student invite is revoked, or a team invite is replaced |
 | `course.invite.created` | A student invite is created |
-| `course.invite.accepted` | A student accepts an invite and enrolls |
+| `course.invite.accepted` | A student accepts a course invite or joins through a course invite link |
 | `course.invite.revoked` | A student invite is revoked |
 | `course.member.added` | A member is added to a course |
 | `course.member.removed` | A member is removed from a course |
@@ -91,7 +92,7 @@ Every event uses the same envelope. The shape of `data` depends on the event typ
 
 ## Event reference
 
-Every event uses the envelope shown above. This section lists the `data` object for each event. Fields are always present; a field that does not apply is `null`. Alongside each ID, events carry readable details: `student` and `actor` (`id`, `name`, `email`, `externalId`), `course` (`id`, `title`, `slug`, `type`, `isPublished`, `cost`, `currency`, `tags`), a `status` label next to `statusId` (and `previousStatus` next to `previousStatusId`), `exercise` and `lesson` (`id`, `title`), and a `role` label next to `roleId`, and `links` with a staff `dashboard` URL and a `student` URL where the event has a page. `externalId` is the person's id in your identity provider when they signed in through your organization's SSO, otherwise `null`. These details are a snapshot read when the event is recorded, moments after it happens, so a later rename does not change an event you already received. A detail is `null` when the record no longer exists, for example after a course is deleted. IDs are UUIDs and timestamps are ISO 8601 in UTC.
+Every event uses the envelope shown above. This section lists the `data` object for each event. Fields are always present; a field that does not apply is `null`. Alongside each ID, events carry readable details: `student` and `actor` (`id`, `name`, `email`, `externalId`), `course` (`id`, `title`, `slug`, `type`, `isPublished`, `cost`, `currency`, `tags`), a `status` label next to `statusId` (and `previousStatus` next to `previousStatusId`), `exercise` and `lesson` (`id`, `title`), and a `role` label next to `roleId`, and `links` with a staff `dashboard` URL, a `student` URL, and a public course `landing` URL, filled when the course is published and has a slug and `null` otherwise. `externalId` is the person's id in your identity provider when they signed in through your organization's SSO, otherwise `null`. These details are a snapshot read when the event is recorded, moments after it happens, so a later rename does not change an event you already received. A detail is `null` when the record no longer exists, for example after a course is deleted. IDs are UUIDs and timestamps are ISO 8601 in UTC.
 
 ### Organization invites
 
@@ -117,7 +118,8 @@ A team or student invite is created. It doesn't confirm that an email was sent. 
   "acceptedBy": null,
   "links": {
     "dashboard": "https://app.classroomio.com/org/acme/settings/teams",
-    "student": null
+    "student": null,
+    "landing": null
   }
 }
 ```
@@ -151,7 +153,8 @@ A team or student invite is accepted.
   },
   "links": {
     "dashboard": "https://app.classroomio.com/org/acme/settings/teams",
-    "student": null
+    "student": null,
+    "landing": null
   }
 }
 ```
@@ -178,7 +181,8 @@ A team or student invite is revoked, or a team invite is replaced.
   "acceptedBy": null,
   "links": {
     "dashboard": "https://app.classroomio.com/org/acme/settings/teams",
-    "student": null
+    "student": null,
+    "landing": null
   }
 }
 ```
@@ -193,6 +197,7 @@ A student invite is created.
 {
   "courseId": "000000c1-0000-4000-8000-0000000000c1",
   "inviteId": "000000e1-0000-4000-8000-0000000000e1",
+  "inviteLinkId": null,
   "email": "student@example.com",
   "actorProfileId": "000000b1-0000-4000-8000-0000000000b1",
   "course": {
@@ -223,21 +228,25 @@ A student invite is created.
   ],
   "links": {
     "dashboard": "https://app.classroomio.com/courses/000000c1-0000-4000-8000-0000000000c1",
-    "student": "https://acme.myclassroomio.com/courses/000000c1-0000-4000-8000-0000000000c1"
+    "student": "https://acme.myclassroomio.com/courses/000000c1-0000-4000-8000-0000000000c1",
+    "landing": "https://acme.myclassroomio.com/course/intro-to-data-science"
   }
 }
 ```
 
-`email` is `null` for shareable invite links that are not tied to an address.
+`inviteId` identifies the email invite. `inviteLinkId` is always `null` for this event.
 
 #### `course.invite.accepted`
 
-A student accepts an invite and enrolls.
+A student accepts an email invite or joins through a course invite link, and enrolls.
+
+`inviteId` is set when an email invite is accepted, and `inviteLinkId` is set when someone joins through a course invite link. Exactly one of them is non-null.
 
 ```json
 {
   "courseId": "000000c1-0000-4000-8000-0000000000c1",
   "inviteId": "000000e1-0000-4000-8000-0000000000e1",
+  "inviteLinkId": null,
   "email": "student@example.com",
   "actorProfileId": "000000b1-0000-4000-8000-0000000000b1",
   "course": {
@@ -268,7 +277,8 @@ A student accepts an invite and enrolls.
   ],
   "links": {
     "dashboard": "https://app.classroomio.com/courses/000000c1-0000-4000-8000-0000000000c1",
-    "student": "https://acme.myclassroomio.com/courses/000000c1-0000-4000-8000-0000000000c1"
+    "student": "https://acme.myclassroomio.com/courses/000000c1-0000-4000-8000-0000000000c1",
+    "landing": "https://acme.myclassroomio.com/course/intro-to-data-science"
   }
 }
 ```
@@ -283,6 +293,7 @@ A student invite is revoked.
 {
   "courseId": "000000c1-0000-4000-8000-0000000000c1",
   "inviteId": "000000e1-0000-4000-8000-0000000000e1",
+  "inviteLinkId": null,
   "email": "student@example.com",
   "actorProfileId": "000000b1-0000-4000-8000-0000000000b1",
   "course": {
@@ -313,7 +324,8 @@ A student invite is revoked.
   ],
   "links": {
     "dashboard": "https://app.classroomio.com/courses/000000c1-0000-4000-8000-0000000000c1",
-    "student": "https://acme.myclassroomio.com/courses/000000c1-0000-4000-8000-0000000000c1"
+    "student": "https://acme.myclassroomio.com/courses/000000c1-0000-4000-8000-0000000000c1",
+    "landing": "https://acme.myclassroomio.com/course/intro-to-data-science"
   }
 }
 ```
@@ -357,22 +369,24 @@ A member is added to a course, by an admin or by accepting an invite.
     "inviteLinkId": null,
     "cohortId": null,
     "programId": null,
-    "apiKeyId": null
+    "apiKeyId": null,
+    "oauthClientId": null
   },
   "actorProfileId": null,
   "actor": null,
   "links": {
     "dashboard": "https://app.classroomio.com/courses/000000c1-0000-4000-8000-0000000000c1/people",
-    "student": "https://acme.myclassroomio.com/courses/000000c1-0000-4000-8000-0000000000c1"
+    "student": "https://acme.myclassroomio.com/courses/000000c1-0000-4000-8000-0000000000c1",
+    "landing": "https://acme.myclassroomio.com/course/intro-to-data-science"
   }
 }
 ```
 
-`memberId` is the course membership id. `profileId` is `null` until a pending member signs up. `enrolledAt` is when the membership was created. `source.method` is `invite`, `invite_link`, `self_enroll`, `import`, `api`, `sso`, `payment`, `admin` or `cohort`, and the other `source` fields hold the matching id or `null`. `actor` is the admin or tutor who added the member, or `null` when the student joined by themselves. `roleId` is `1` for admin, `2` for tutor, `3` for student.
+`memberId` is the course membership id. `profileId` is `null` until a pending member signs up. `enrolledAt` is when the membership was created. `source.method` is `invite`, `invite_link`, `self_enroll`, `import`, `api`, `sso`, `payment`, `admin` or `cohort`, and the other `source` fields hold the matching id or `null`. `source.oauthClientId` holds the OAuth client ID when the enrollment was created by a connected application (such as Zapier), or `null` otherwise. `actor` is the admin or tutor who added the member, or `null` when the student joined by themselves. `roleId` is `1` for admin, `2` for tutor, `3` for student.
 
 #### `course.member.removed`
 
-A member is removed from a course. `progressAtRemoval` is the student's progress at that moment, so you can keep a record without calling back. It is `null` for staff. `reason` is `null` unless one was given.
+A member is removed from a course. Not sent when the membership goes because the person was deleted from the organization's audience; listen for `organization.member.removed` instead. `progressAtRemoval` is the student's progress at that moment, so you can keep a record without calling back. It is `null` for staff. `reason` is `null` unless one was given.
 
 ```json
 {
@@ -416,7 +430,8 @@ A member is removed from a course. `progressAtRemoval` is the student's progress
   },
   "links": {
     "dashboard": "https://app.classroomio.com/courses/000000c1-0000-4000-8000-0000000000c1/people",
-    "student": "https://acme.myclassroomio.com/courses/000000c1-0000-4000-8000-0000000000c1"
+    "student": "https://acme.myclassroomio.com/courses/000000c1-0000-4000-8000-0000000000c1",
+    "landing": "https://acme.myclassroomio.com/course/intro-to-data-science"
   }
 }
 ```
@@ -466,7 +481,8 @@ A student completes a course, including after any certificate deadline has passe
   "compliance": null,
   "links": {
     "dashboard": "https://app.classroomio.com/courses/000000c1-0000-4000-8000-0000000000c1/people",
-    "student": "https://acme.myclassroomio.com/courses/000000c1-0000-4000-8000-0000000000c1"
+    "student": "https://acme.myclassroomio.com/courses/000000c1-0000-4000-8000-0000000000c1",
+    "landing": "https://acme.myclassroomio.com/course/intro-to-data-science"
   }
 }
 ```
@@ -525,7 +541,8 @@ A certificate is earned. Sent right after `course.completed`, and only when cert
   },
   "links": {
     "dashboard": "https://app.classroomio.com/courses/000000c1-0000-4000-8000-0000000000c1/people",
-    "student": "https://acme.myclassroomio.com/courses/000000c1-0000-4000-8000-0000000000c1"
+    "student": "https://acme.myclassroomio.com/courses/000000c1-0000-4000-8000-0000000000c1",
+    "landing": "https://acme.myclassroomio.com/course/intro-to-data-science"
   }
 }
 ```
@@ -584,7 +601,8 @@ An exercise submission is created.
   "isLate": false,
   "links": {
     "dashboard": "https://app.classroomio.com/courses/000000c1-0000-4000-8000-0000000000c1/submissions?id=000000f1-0000-4000-8000-0000000000f1",
-    "student": "https://acme.myclassroomio.com/courses/000000c1-0000-4000-8000-0000000000c1"
+    "student": "https://acme.myclassroomio.com/courses/000000c1-0000-4000-8000-0000000000c1",
+    "landing": "https://acme.myclassroomio.com/course/intro-to-data-science"
   },
   "reviewer": null
 }
@@ -645,7 +663,8 @@ A submission status or grading state changes, for example when it is graded.
   "isLate": false,
   "links": {
     "dashboard": "https://app.classroomio.com/courses/000000c1-0000-4000-8000-0000000000c1/submissions?id=000000f1-0000-4000-8000-0000000000f1",
-    "student": "https://acme.myclassroomio.com/courses/000000c1-0000-4000-8000-0000000000c1"
+    "student": "https://acme.myclassroomio.com/courses/000000c1-0000-4000-8000-0000000000c1",
+    "landing": "https://acme.myclassroomio.com/course/intro-to-data-science"
   },
   "actorProfileId": "000000b2-0000-4000-8000-0000000000b2",
   "actor": {
@@ -713,7 +732,8 @@ A lesson is marked complete, or reset when an admin resets a student's progress.
   },
   "links": {
     "dashboard": "https://app.classroomio.com/courses/000000c1-0000-4000-8000-0000000000c1",
-    "student": "https://acme.myclassroomio.com/courses/000000c1-0000-4000-8000-0000000000c1"
+    "student": "https://acme.myclassroomio.com/courses/000000c1-0000-4000-8000-0000000000c1",
+    "landing": "https://acme.myclassroomio.com/course/intro-to-data-science"
   }
 }
 ```
@@ -766,7 +786,8 @@ An exercise is completed, meeting any passing grade it requires, or reset by an 
   },
   "links": {
     "dashboard": "https://app.classroomio.com/courses/000000c1-0000-4000-8000-0000000000c1",
-    "student": "https://acme.myclassroomio.com/courses/000000c1-0000-4000-8000-0000000000c1"
+    "student": "https://acme.myclassroomio.com/courses/000000c1-0000-4000-8000-0000000000c1",
+    "landing": "https://acme.myclassroomio.com/course/intro-to-data-science"
   }
 }
 ```
@@ -813,7 +834,8 @@ A student's compliance status for a course cycle changes. States are `not_starte
   "actor": null,
   "links": {
     "dashboard": "https://app.classroomio.com/courses/000000c1-0000-4000-8000-0000000000c1/compliance",
-    "student": "https://acme.myclassroomio.com/courses/000000c1-0000-4000-8000-0000000000c1"
+    "student": "https://acme.myclassroomio.com/courses/000000c1-0000-4000-8000-0000000000c1",
+    "landing": "https://acme.myclassroomio.com/course/intro-to-data-science"
   }
 }
 ```
@@ -861,7 +883,8 @@ A compliance requirement is waived for a student.
   },
   "links": {
     "dashboard": "https://app.classroomio.com/courses/000000c1-0000-4000-8000-0000000000c1/compliance",
-    "student": "https://acme.myclassroomio.com/courses/000000c1-0000-4000-8000-0000000000c1"
+    "student": "https://acme.myclassroomio.com/courses/000000c1-0000-4000-8000-0000000000c1",
+    "landing": "https://acme.myclassroomio.com/course/intro-to-data-science"
   }
 }
 ```
@@ -870,7 +893,7 @@ A compliance requirement is waived for a student.
 
 #### `organization.member.added`
 
-A person joins the organization, by accepting an invite, signing up to an open academy, or being imported.
+A person joins the organization, by accepting an invite, signing up to an open academy, being imported, being added to a cohort directly, or being changed from cohort tutor or admin to student when they aren't yet in the organization.
 
 ```json
 {
@@ -895,7 +918,8 @@ A person joins the organization, by accepting an invite, signing up to an open a
   },
   "links": {
     "dashboard": "https://app.classroomio.com/org/acme/settings/teams",
-    "student": null
+    "student": null,
+    "landing": null
   }
 }
 ```
@@ -930,7 +954,8 @@ A person is removed from the organization.
   },
   "links": {
     "dashboard": "https://app.classroomio.com/org/acme/settings/teams",
-    "student": null
+    "student": null,
+    "landing": null
   }
 }
 ```
@@ -968,7 +993,8 @@ A person's role or status changes.
   },
   "links": {
     "dashboard": "https://app.classroomio.com/org/acme/settings/teams",
-    "student": null
+    "student": null,
+    "landing": null
   }
 }
 ```
@@ -1010,7 +1036,8 @@ A course is published.
   },
   "links": {
     "dashboard": "https://app.classroomio.com/courses/000000c1-0000-4000-8000-0000000000c1",
-    "student": "https://acme.myclassroomio.com/courses/000000c1-0000-4000-8000-0000000000c1"
+    "student": "https://acme.myclassroomio.com/courses/000000c1-0000-4000-8000-0000000000c1",
+    "landing": "https://acme.myclassroomio.com/course/intro-to-data-science"
   }
 }
 ```
@@ -1043,7 +1070,8 @@ A course is unpublished.
   },
   "links": {
     "dashboard": "https://app.classroomio.com/courses/000000c1-0000-4000-8000-0000000000c1",
-    "student": "https://acme.myclassroomio.com/courses/000000c1-0000-4000-8000-0000000000c1"
+    "student": "https://acme.myclassroomio.com/courses/000000c1-0000-4000-8000-0000000000c1",
+    "landing": null
   }
 }
 ```
@@ -1078,7 +1106,8 @@ A student asks to pay for a paid course. `student.id` is set only when the reque
   },
   "links": {
     "dashboard": "https://app.classroomio.com/courses/000000c1-0000-4000-8000-0000000000c1/people",
-    "student": "https://acme.myclassroomio.com/courses/000000c1-0000-4000-8000-0000000000c1"
+    "student": "https://acme.myclassroomio.com/courses/000000c1-0000-4000-8000-0000000000c1",
+    "landing": "https://acme.myclassroomio.com/course/intro-to-data-science"
   }
 }
 ```
@@ -1116,7 +1145,8 @@ A person is added to a cohort.
   },
   "links": {
     "dashboard": "https://app.classroomio.com/cohorts/000000a5-0000-4000-8000-0000000000a5",
-    "student": "https://acme.myclassroomio.com/cohorts/000000a5-0000-4000-8000-0000000000a5"
+    "student": "https://acme.myclassroomio.com/cohorts/000000a5-0000-4000-8000-0000000000a5",
+    "landing": null
   }
 }
 ```
@@ -1126,7 +1156,7 @@ A person is added to a cohort.
 
 #### `cohort.member.removed`
 
-A person is removed from a cohort.
+A person is removed from a cohort. Not sent when the membership goes because the person was deleted from the organization's audience; listen for `organization.member.removed` instead.
 
 ```json
 {
@@ -1155,7 +1185,8 @@ A person is removed from a cohort.
   },
   "links": {
     "dashboard": "https://app.classroomio.com/cohorts/000000a5-0000-4000-8000-0000000000a5",
-    "student": "https://acme.myclassroomio.com/cohorts/000000a5-0000-4000-8000-0000000000a5"
+    "student": "https://acme.myclassroomio.com/cohorts/000000a5-0000-4000-8000-0000000000a5",
+    "landing": null
   }
 }
 ```
@@ -1198,7 +1229,8 @@ A live session is scheduled or moved, or its call link changes.
   },
   "links": {
     "dashboard": "https://app.classroomio.com/courses/000000c1-0000-4000-8000-0000000000c1",
-    "student": "https://acme.myclassroomio.com/courses/000000c1-0000-4000-8000-0000000000c1"
+    "student": "https://acme.myclassroomio.com/courses/000000c1-0000-4000-8000-0000000000c1",
+    "landing": "https://acme.myclassroomio.com/course/intro-to-data-science"
   }
 }
 ```
@@ -1238,10 +1270,10 @@ If a Standard Webhooks receiver rejects the signature for a webhook created befo
 ## Delivery and retries
 
 - Your endpoint must respond with any `2xx` status within **10 seconds**. Redirects are not followed and count as failures.
-- Failed deliveries are retried automatically, up to **3 attempts** in total: immediately, then after 10 seconds, and again after 1 minute. After the last attempt the delivery is marked as failed.
+- Failed deliveries are retried automatically, up to **6 attempts** in total: immediately, then after 10 seconds, 1 minute, 5 minutes, 30 minutes and 2 hours (about 2.6 hours in all). After the last attempt the delivery is marked as failed.
 - Deliveries are **at least once**. Use `X-Cio-Event-Id` (or `id` in the body) as an idempotency key so a retry never processes the same event twice.
 - Only one delivery to a given endpoint is in flight at a time, and the oldest due delivery is sent first. A delivery that is waiting to retry does not block newer events, so do not rely on strict ordering across retries. Use `createdAt` when order matters.
-- An endpoint shows as **Failing** after 20 consecutive failed deliveries and is **auto-disabled** after 100. Re-enable it from the dashboard once it is fixed. ClassroomIO emails your organization admins at both points, and the **Error rate (24h)** column shows how many recent deliveries failed. A webhook that is still retrying its first failed deliveries shows as **Retrying**.
+- An endpoint shows as **Failing** after 20 consecutive failed deliveries and is **auto-disabled** after 100. Re-enable it from the dashboard once it is fixed. ClassroomIO emails your organization admins at both points, except for OAuth-managed trigger subscriptions (such as Zapier's), which never send these admin emails. The **Error rate (24h)** column shows how many recent deliveries failed. A webhook that is still retrying its first failed deliveries shows as **Retrying**.
 - You can pause a webhook at any time with its toggle in the **Destination** list. While paused, no new events are queued for it, and any retry that comes due is marked as failed and is not resumed when you re-enable the webhook. Use **Redeliver** to resend retained events.
 - Event and delivery history is kept for **30 days**. Open **View deliveries** to inspect headers, payloads, responses, and errors, and to **Redeliver** any retained event. A redelivery keeps the original event id.
 
@@ -1253,6 +1285,11 @@ If a Standard Webhooks receiver rejects the signature for a webhook created befo
 - Self-hosted installs can allow private-network and plain `http` destinations by setting `WEBHOOK_ALLOW_PRIVATE_NETWORKS=true` on the API and jobs services.
 
 ## Changelog
+
+### 2026-10-31
+
+- `course.member.added`: Added `oauthClientId` (string or `null`) to the `source` object. Integration platforms like Zapier can inspect this field to identify which client performed an enrollment action and filter out self-triggered events to avoid loops.
+- Introduced managed webhook subscriptions (REST hooks) for OAuth-connected integrations under `/public-api/v1/webhooks/subscriptions`.
 
 ### 2026-10-21
 
@@ -1270,3 +1307,15 @@ If a Standard Webhooks receiver rejects the signature for a webhook created befo
 ## Management API
 
 Organization admins can also manage webhooks over the dashboard API under `/organization/webhooks` (list, create, update, delete, regenerate secret, send a test event, and list or redeliver deliveries). These routes use your dashboard session and are not part of the public API-key surface.
+
+## Managed subscriptions (REST hooks)
+
+The ClassroomIO Zapier app creates and manages webhook subscriptions programmatically via the public API (`/public-api/v1/webhooks/subscriptions`) using the `webhook:subscription:write` scope. Other OAuth apps can't create subscriptions yet: their target URLs are refused.
+
+These managed subscriptions:
+
+- Are registered directly by the connected app and do not count toward your organization's limit of 20 manual webhook destinations.
+- Are lifecycle-bound to the authorizing OAuth grant. Revoking the connection immediately deletes all subscriptions registered by that app.
+- Are delivered with per-subscription signing secrets using the same Standard Webhooks and HMAC-SHA256 headers as manual webhooks.
+
+See the [OAuth REST hooks guide](/developers/oauth#receive-events-rest-hooks) for endpoint details and payload examples.

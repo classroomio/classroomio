@@ -63,6 +63,7 @@ vi.mock('@cio/db/queries/course', () => ({
 
 vi.mock('@cio/db/queries/cohort', () => ({
   addCohortMember: vi.fn(async (data: Record<string, unknown>) => ({ id: 'cm-new', ...data })),
+  addCohortMembers: vi.fn(async (rows: Record<string, unknown>[]) => rows.map((row) => ({ id: 'cm-new', ...row }))),
   getCohortMemberByProfileId: vi.fn().mockResolvedValue({ id: 'cm-1', roleId: 3 }),
   getCohortsByOrg: vi.fn().mockResolvedValue([]),
   getCourseIdsByCohortIds: vi.fn().mockResolvedValue([]),
@@ -90,7 +91,8 @@ vi.mock('@api/services/learning-path/member-management', () => ({
 }));
 
 vi.mock('@api/services/course/compliance', () => ({
-  ensureComplianceEnrollmentRecordsForProfiles: vi.fn().mockResolvedValue({ createdCount: 0 })
+  emitComplianceEnrollmentEvents: vi.fn().mockResolvedValue(undefined),
+  ensureComplianceEnrollmentRecordsForProfiles: vi.fn().mockResolvedValue({ createdCount: 0, createdRecords: [] })
 }));
 
 vi.mock('@api/services/course/enrollment-grants', () => ({
@@ -107,7 +109,10 @@ vi.mock('@cio/core/utils/redis/org-stats-cache', () => ({
 }));
 
 vi.mock('@api/services/jobs', () => ({
-  enqueueTransactionalEmail: vi.fn().mockResolvedValue(undefined)
+  enqueueTransactionalEmail: vi.fn().mockResolvedValue(undefined),
+  enqueueTransactionalEmails: vi.fn(async (_emailId: string, inputs: unknown[]) =>
+    inputs.map(() => ({ ok: true, jobIds: [] }))
+  )
 }));
 
 vi.mock('@api/services/course/path-gate', () => ({
@@ -132,7 +137,8 @@ vi.mock('@cio/db/drizzle', async (importOriginal) => ({
 
 import { db } from '@cio/db/drizzle';
 import { getProfilesByEmails } from '@cio/db/queries/auth';
-import { addCohortMember } from '@cio/db/queries/cohort';
+import { addCohortMembers } from '@cio/db/queries/cohort';
+import { emitCohortMemberWebhookEvent } from '@cio/core/services/webhook/emit';
 import { supersedeStudentOrgInvites } from '@cio/core/services/organization/supersede-invites';
 import {
   createOrganizationInviteAudits,
@@ -161,7 +167,7 @@ import { getCourseGroupIds } from '@cio/db/queries/course';
 import { getGroupMemberByGroupAndProfile } from '@cio/db/queries/group';
 import { getOrgCourses, getOrgCourseGroups, getEnrollOnlyInLearningPathCourses } from '@cio/db/queries/course';
 import { getCohortsByOrg } from '@cio/db/queries/cohort';
-import { enqueueTransactionalEmail } from '@api/services/jobs';
+import { enqueueTransactionalEmails } from '@api/services/jobs';
 import { recordDirectCourseGrantsBulk } from '@api/services/course/enrollment-grants';
 import { addGroupMembers, getExistingGroupMembers } from '@cio/db/queries/group';
 import { ensureComplianceEnrollmentRecordsForProfiles } from '@api/services/course/compliance';
@@ -412,7 +418,10 @@ describe('importAudienceMembers — seat limit', () => {
     await importAudienceMembers(ORG, csv('email', 'lapsed@test.dev'), ACTOR);
 
     expect(assertStudentCapacityOrThrow).toHaveBeenCalledWith(ORG, 1, TX, { deferNotification: true });
-    expect(supersedeStudentOrgInvites).toHaveBeenCalledWith(TX, expect.objectContaining({ emails: ['lapsed@test.dev'] }));
+    expect(supersedeStudentOrgInvites).toHaveBeenCalledWith(
+      TX,
+      expect.objectContaining({ emails: ['lapsed@test.dev'] })
+    );
   });
 });
 
@@ -453,7 +462,7 @@ describe('resendAudienceInvite — seat limit', () => {
       'UPGRADE_REQUIRED'
     );
     expect(supersedeStudentOrgInvites).not.toHaveBeenCalled();
-    expect(enqueueTransactionalEmail).not.toHaveBeenCalled();
+    expect(enqueueTransactionalEmails).not.toHaveBeenCalled();
   });
 });
 
@@ -483,10 +492,9 @@ describe('importAudienceMembers — cohort invites', () => {
         add: expect.objectContaining({ cohortIds: ['cohort-1'] })
       })
     );
-    expect(enqueueTransactionalEmail).toHaveBeenCalledWith(
-      'studentOrgInvite',
+    expect(enqueueTransactionalEmails).toHaveBeenCalledWith('studentOrgInvite', [
       expect.objectContaining({ to: 'new@test.dev' })
-    );
+    ]);
     expect(result.emailsSent).toBe(1);
   });
 
@@ -494,7 +502,7 @@ describe('importAudienceMembers — cohort invites', () => {
     const result = await importAudienceMembers(ORG, cohortInvite(false, 'new@test.dev'), ACTOR);
 
     expect(supersedeStudentOrgInvites).toHaveBeenCalled();
-    expect(enqueueTransactionalEmail).not.toHaveBeenCalled();
+    expect(enqueueTransactionalEmails).not.toHaveBeenCalled();
     expect(result.emailsSent).toBe(0);
   });
 
@@ -545,6 +553,56 @@ describe('importAudienceMembers — structured recipients', () => {
     );
 
     expect(result.rows.map((row) => row.status)).toEqual(['ready', 'duplicate_in_file']);
+  });
+});
+
+describe('importAudienceMembers — cohort enrolment of existing students', () => {
+  beforeEach(() => {
+    vi.mocked(getOrganizationMembersByNormalizedEmails).mockResolvedValue([
+      { normalizedEmail: 'ada@test.dev', profileId: 'p-1', roleId: ROLE.STUDENT }
+    ] as never);
+    vi.mocked(getOrgMembersByProfileIds).mockResolvedValue([
+      { profileId: 'p-1', email: 'ada@test.dev', roleId: ROLE.STUDENT }
+    ] as never);
+    vi.mocked(getCohortsByOrg).mockResolvedValue([{ id: 'cohort-1', name: 'Cohort A' }] as never);
+    vi.mocked(getExistingCohortMembers).mockResolvedValue(new Set());
+  });
+
+  function importIntoCohort() {
+    return importAudienceMembers(
+      ORG,
+      {
+        recipientCsv: 'email\nada@test.dev',
+        cohortIds: ['cohort-1'],
+        allCourses: false,
+        allCohorts: false,
+        sendEmail: true
+      } as never,
+      ACTOR
+    );
+  }
+
+  it('counts and welcomes a student the insert added', async () => {
+    const added = { cohortId: 'cohort-1', profileId: 'p-1' };
+    vi.mocked(addCohortMembers).mockResolvedValueOnce([added] as never);
+
+    const result = await importIntoCohort();
+
+    expect(result.assigned).toBe(1);
+    expect(emitCohortMemberWebhookEvent).toHaveBeenCalledWith('cohort.member.added', ORG, 'cohort-1', added, ACTOR);
+    expect(enqueueTransactionalEmails).toHaveBeenCalledWith('studentCohortWelcome', [
+      expect.objectContaining({ to: 'ada@test.dev' })
+    ]);
+  });
+
+  it('neither counts nor welcomes a student another request added first', async () => {
+    vi.mocked(addCohortMembers).mockResolvedValueOnce([]);
+
+    const result = await importIntoCohort();
+
+    expect(result.assigned).toBe(0);
+    expect(result.alreadyEnrolledInCohorts).toBe(1);
+    expect(enqueueTransactionalEmails).not.toHaveBeenCalledWith('studentCohortWelcome', expect.anything());
   });
 });
 
@@ -808,7 +866,11 @@ describe('importAudienceMembers — path-only courses', () => {
       [expect.objectContaining({ groupId: 'g-direct', profileId: 'p-1', roleId: ROLE.STUDENT })],
       expect.anything()
     );
-    expect(vi.mocked(ensureComplianceEnrollmentRecordsForProfiles)).toHaveBeenCalledWith(['c-direct'], ['p-1']);
+    expect(vi.mocked(ensureComplianceEnrollmentRecordsForProfiles)).toHaveBeenCalledWith(
+      ['c-direct'],
+      ['p-1'],
+      expect.anything()
+    );
     expect(vi.mocked(recordDirectCourseGrantsBulk)).toHaveBeenCalledWith(
       expect.objectContaining({
         groupIds: ['g-direct'],
@@ -896,8 +958,8 @@ describe('importAudienceMembers — new emails that already have a profile', () 
       ACTOR
     );
 
-    expect(vi.mocked(addCohortMember)).toHaveBeenCalledWith(
-      expect.objectContaining({ cohortId: 'cohort-1', profileId: 'p-new', roleId: ROLE.STUDENT }),
+    expect(vi.mocked(addCohortMembers)).toHaveBeenCalledWith(
+      [expect.objectContaining({ cohortId: 'cohort-1', profileId: 'p-new', roleId: ROLE.STUDENT })],
       expect.anything()
     );
     expect(result.imported).toBe(1);
@@ -919,7 +981,7 @@ describe('importAudienceMembers — new emails that already have a profile', () 
     // nothing after it (cohorts, paths, emails) runs.
     expect(insideTransaction).toHaveBeenCalledOnce();
     expect(vi.mocked(createOrganizationMembers)).toHaveBeenCalledOnce();
-    expect(vi.mocked(addCohortMember)).not.toHaveBeenCalled();
+    expect(vi.mocked(addCohortMembers)).not.toHaveBeenCalled();
   });
 });
 
@@ -1127,5 +1189,24 @@ describe('updatePendingAudienceMemberEmail — seat limit', () => {
     expect(assertStudentCapacityOrThrow).toHaveBeenCalledWith(ORG, 1, TX, { deferNotification: true });
     expect(revokeActiveOrganizationInvitesByEmails).not.toHaveBeenCalled();
     expect(updateOrganizationAudienceMember).not.toHaveBeenCalled();
+  });
+
+  it('creates the replacement invite in the same transaction as the email change', async () => {
+    vi.mocked(hasLapsedStudentInvite).mockResolvedValue(false);
+
+    await updatePendingAudienceMemberEmail(ORG, 7, { email: 'new@test.dev', sendEmail: false }, ACTOR);
+
+    expect(updateOrganizationAudienceMember).toHaveBeenCalledWith(ORG, 7, expect.anything(), TX);
+    expect(supersedeStudentOrgInvites).toHaveBeenCalledWith(TX, expect.objectContaining({ emails: ['new@test.dev'] }));
+  });
+
+  it('fails the whole change and sends nothing when the replacement invite cannot be created', async () => {
+    vi.mocked(hasLapsedStudentInvite).mockResolvedValue(false);
+    vi.mocked(supersedeStudentOrgInvites).mockRejectedValueOnce(new Error('invite insert failed'));
+
+    await expect(
+      updatePendingAudienceMemberEmail(ORG, 7, { email: 'new@test.dev', sendEmail: true }, ACTOR)
+    ).rejects.toThrow('invite insert failed');
+    expect(enqueueTransactionalEmails).not.toHaveBeenCalled();
   });
 });

@@ -22,7 +22,17 @@ import {
   updateLessonBlockLocale,
   updateLessonPlacement
 } from '@cio/core/services/block/block';
+import { getAssetById, updateAsset } from '@cio/db/queries/assets';
+import { createHtmlPage, discardHtmlPage, readHtmlPage } from '@cio/core/services/block/html-page';
+import { toDocumentBlockData } from '@cio/core/services/block/document-block';
+import { headDocumentObject } from '@cio/core/utils/s3';
 import type { TBlockChangeAttribution } from '@cio/utils/constants/lesson-version';
+import { getBlockAgentAuthoring, type TBlockCreate, type TBlockType } from '@cio/utils/validation/block';
+import {
+  PUBLIC_API_AUTHORED_BLOCK_TYPES,
+  type TPublicApiAuthoredBlockType,
+  type TPublicApiHtmlPage
+} from '@cio/utils/validation/public-api';
 import type { LessonBlock } from '@cio/core/services/block/block-view';
 import { AppError, ErrorCodes } from '@api/utils/errors';
 import { assertAutomationActor, assertCourseTeamAccess, assertLessonInCourse } from '../shared';
@@ -41,6 +51,84 @@ function assertSingleAnchor(anchor: { beforePlacementId?: string; afterPlacement
       ErrorCodes.VALIDATION_ERROR,
       400
     );
+  }
+}
+
+const HTML_PAGE_MIME_TYPE = 'text/html';
+
+/**
+ * A document block's data for an organization document asset. A document reserved through the upload
+ * endpoint is activated here once its file is found in storage.
+ * @throws AppError 404 when the asset is not a document of this organization, 409 when its file was never uploaded.
+ */
+async function resolveDocumentBlockData(orgId: string, assetId: string) {
+  const asset = await getAssetById(assetId, orgId);
+  if (!asset || asset.kind !== 'document' || asset.mimeType === HTML_PAGE_MIME_TYPE || asset.status === 'archived') {
+    throw new AppError('Document not found', ErrorCodes.ASSET_NOT_FOUND, 404);
+  }
+
+  if (asset.status !== 'processing') return toDocumentBlockData(asset, 'document');
+
+  const upload = asset.storageKey ? await headDocumentObject(asset.storageKey) : { exists: false, byteSize: 0 };
+  if (!upload.exists || upload.byteSize === 0) {
+    throw new AppError('The document file has not been uploaded yet', ErrorCodes.BLOCK_INVALID_DATA, 409);
+  }
+
+  const activated = await updateAsset(asset.id, orgId, { status: 'active', byteSize: upload.byteSize });
+
+  return toDocumentBlockData(activated ?? asset, 'document');
+}
+
+/**
+ * Runs a block write that uses a newly stored HTML page, and deletes the page when the write is rejected, such as on
+ * a stale version, so failed requests do not pile up unused pages. Only an AppError counts as a rejection: those are
+ * thrown before the write commits, while another error may come after it, when the block already uses the page.
+ */
+async function withHtmlPageCleanup<T>(orgId: string, assetId: string, write: () => Promise<T>): Promise<T> {
+  try {
+    return await write();
+  } catch (error) {
+    if (!(error instanceof AppError)) throw error;
+
+    await discardHtmlPage(assetId, orgId).catch((cleanupError) => {
+      console.error('Failed to discard an unused HTML page', { assetId, cleanupError });
+    });
+
+    throw error;
+  }
+}
+
+async function storeHtmlBlockData(orgId: string, actorId: string, page: TPublicApiHtmlPage) {
+  const stored = await createHtmlPage({ organizationId: orgId, profileId: actorId, name: page.name, html: page.html });
+  const width = page.width === undefined ? {} : { width: page.width };
+  const height = page.height === undefined ? {} : { height: page.height };
+
+  return { ...stored, ...width, ...height };
+}
+
+type TAuthoredBlockInputs = Partial<Record<TPublicApiAuthoredBlockType, Record<string, unknown>>>;
+
+function requireAuthoring(type: TBlockType) {
+  const authoring = getBlockAgentAuthoring(type);
+  if (!authoring) {
+    throw new AppError(`A ${type} block's content cannot be set with data`, ErrorCodes.BLOCK_INVALID_DATA, 400);
+  }
+
+  return authoring;
+}
+
+async function findLessonBlock(lessonId: string, blockId: string) {
+  const block = (await getLessonBlocks(lessonId)).find((candidate) => candidate.id === blockId);
+  if (!block) {
+    throw new AppError('Block not found in this lesson', ErrorCodes.BLOCK_NOT_FOUND, 404);
+  }
+
+  return block;
+}
+
+function assertBlockType(block: LessonBlock, type: TBlockType) {
+  if (block.type !== type) {
+    throw new AppError(`Block ${block.id} is a ${block.type} block, not ${type}`, ErrorCodes.BLOCK_INVALID_DATA, 400);
   }
 }
 
@@ -96,6 +184,37 @@ export async function createPublicApiLessonBlockService(
     return toPublicLessonBlock(block);
   }
 
+  if (payload.type === 'image') {
+    const block = await createLessonBlock(params.lessonId, { type: 'image', data: payload.image, ...anchor }, options);
+
+    return toPublicLessonBlock(block);
+  }
+
+  if (payload.type === 'document') {
+    const data = await resolveDocumentBlockData(orgId, payload.document.assetId);
+    const block = await createLessonBlock(params.lessonId, { type: 'document', data, ...anchor }, options);
+
+    return toPublicLessonBlock(block);
+  }
+
+  if (payload.type === 'html') {
+    const data = await storeHtmlBlockData(orgId, actor, payload.html);
+    const block = await withHtmlPageCleanup(orgId, data.assetId, () =>
+      createLessonBlock(params.lessonId, { type: 'html', data, ...anchor }, options)
+    );
+
+    return toPublicLessonBlock(block);
+  }
+
+  if (payload.type !== 'video') {
+    const input = (payload as TAuthoredBlockInputs)[payload.type]!;
+    const data = requireAuthoring(payload.type).fromInput(input, null);
+    const blockInput = { type: payload.type, data, ...anchor } as TBlockCreate;
+    const block = await createLessonBlock(params.lessonId, blockInput, options);
+
+    return toPublicLessonBlock(block);
+  }
+
   const [video] = await resolveLessonVideos(orgId, actor, [payload.video]);
   const block = await createLessonBlock(
     params.lessonId,
@@ -135,19 +254,77 @@ export async function updatePublicApiLessonBlockService(
   attribution: TBlockChangeAttribution = {}
 ) {
   const actor = await authorize(orgId, actorId, params);
-  if (Boolean(payload.video) === Boolean(payload.slides)) {
-    throw new AppError('Provide exactly one of video or slides', ErrorCodes.VALIDATION_ERROR, 400);
+  const sourceKeys = ['video', 'slides', 'image', 'document', 'html', ...PUBLIC_API_AUTHORED_BLOCK_TYPES] as const;
+  if (sourceKeys.filter((key) => payload[key] !== undefined).length !== 1) {
+    throw new AppError(`Provide exactly one of ${sourceKeys.join(', ')}`, ErrorCodes.VALIDATION_ERROR, 400);
   }
 
-  const data = payload.slides ?? (await resolveLessonVideos(orgId, actor, [payload.video!]))[0];
-  const block = await updateLessonBlock(
-    params.lessonId,
-    params.blockId,
-    { data: data as Record<string, unknown>, expectedVersion: payload.expectedVersion },
-    { actorProfileId: actor, ...attribution }
-  );
+  const data = (await resolveUpdatedBlockData(orgId, actor, params, payload)) as Record<string, unknown>;
+  const write = () =>
+    updateLessonBlock(
+      params.lessonId,
+      params.blockId,
+      { data, expectedVersion: payload.expectedVersion },
+      { actorProfileId: actor, ...attribution }
+    );
+  const block = payload.html ? await withHtmlPageCleanup(orgId, data.assetId as string, write) : await write();
 
   return toPublicLessonBlock(block);
+}
+
+async function resolveUpdatedBlockData(
+  orgId: string,
+  actor: string,
+  params: TPublicApiLessonBlockParam,
+  payload: TPublicApiUpdateLessonBlock
+): Promise<unknown> {
+  if (payload.slides) return payload.slides;
+  if (payload.image) return payload.image;
+  if (payload.video) return (await resolveLessonVideos(orgId, actor, [payload.video]))[0];
+
+  const target = await findLessonBlock(params.lessonId, params.blockId);
+
+  if (payload.document) {
+    assertBlockType(target, 'document');
+
+    return resolveDocumentBlockData(orgId, payload.document.assetId);
+  }
+
+  if (payload.html) {
+    assertBlockType(target, 'html');
+    const data = await storeHtmlBlockData(orgId, actor, payload.html);
+
+    return { width: target.data.width, height: target.data.height, ...data };
+  }
+
+  const authoredType = PUBLIC_API_AUTHORED_BLOCK_TYPES.find((type) => payload[type] !== undefined)!;
+  assertBlockType(target, authoredType);
+  const input = (payload as TAuthoredBlockInputs)[authoredType]!;
+
+  return requireAuthoring(authoredType).fromInput(input, target.data);
+}
+
+/**
+ * The source of an HTML block's page, for a caller that wants to read or rewrite it.
+ */
+export async function getPublicApiLessonHtmlPageService(
+  orgId: string,
+  actorId: string | null,
+  params: TPublicApiLessonBlockParam
+) {
+  await assertCourseTeamAccess(orgId, actorId, params.courseId);
+  await assertLessonInCourse(params.courseId, params.lessonId);
+
+  const block = await findLessonBlock(params.lessonId, params.blockId);
+  assertBlockType(block, 'html');
+
+  const assetId = typeof block.data.assetId === 'string' ? block.data.assetId : '';
+  const html = assetId ? await readHtmlPage(assetId, orgId) : null;
+  if (html === null) {
+    throw new AppError('HTML page not found', ErrorCodes.HTML_PAGE_NOT_FOUND, 404);
+  }
+
+  return { name: typeof block.data.name === 'string' ? block.data.name : '', html };
 }
 
 export async function setPublicApiLessonBlockLocaleService(

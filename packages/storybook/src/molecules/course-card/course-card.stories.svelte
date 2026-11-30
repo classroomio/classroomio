@@ -28,6 +28,7 @@
     manage: 'Manage',
     published: 'Published',
     unpublished: 'Unpublished',
+    private: 'Private',
     students: 'students'
   };
 
@@ -104,6 +105,26 @@
         exerciseCount={12}
         isPublished
         totalStudents={128}
+        isAdmin
+        {labels}
+      />
+    </div>
+  {/snippet}
+</Story>
+
+<Story name="Admin published private">
+  {#snippet template()}
+    <div class="w-80">
+      <CourseCard
+        href="/courses/modern-web-development"
+        title="Modern Web Development with React"
+        description="Build fast, interactive user interfaces with React, hooks, and modern JavaScript tooling."
+        coverGradient={COVER_GRADIENT}
+        lessonCount={24}
+        exerciseCount={12}
+        totalStudents={8}
+        isPublished
+        isPrivate
         isAdmin
         {labels}
       />

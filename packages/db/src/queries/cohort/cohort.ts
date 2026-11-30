@@ -11,7 +11,11 @@ import {
   type TCohortPeopleSortBy,
   type TCohortPeopleSortOrder
 } from '@cio/utils/validation/cohort';
+import { chunk } from '@cio/utils/functions/array';
 import { db, type DbOrTxClient } from '@db/drizzle';
+import { activeInCohortOrgSql } from './access';
+
+const COHORT_MEMBER_INSERT_CHUNK_SIZE = 500;
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -127,6 +131,22 @@ export async function createCohortWithCreatorMembership(
   }
 }
 
+export async function getCohortTitlesByIds(cohortIds: string[]): Promise<Map<string, string | null>> {
+  if (cohortIds.length === 0) return new Map();
+
+  try {
+    const rows = await db
+      .select({ id: schema.cohort.id, name: schema.cohort.name })
+      .from(schema.cohort)
+      .where(inArray(schema.cohort.id, cohortIds));
+
+    return new Map(rows.map((row) => [row.id, row.name]));
+  } catch (error) {
+    console.error('getCohortTitlesByIds error:', error);
+    throw new Error('Failed to load cohort names');
+  }
+}
+
 export async function getCohortById(cohortId: string): Promise<TCohort | null> {
   try {
     const [cohort] = await db.select().from(schema.cohort).where(eq(schema.cohort.id, cohortId)).limit(1);
@@ -216,7 +236,13 @@ export async function getCohortsByOrgForProfile(
       .select({ cohortId: schema.cohortMember.cohortId })
       .from(schema.cohortMember)
       .innerJoin(schema.cohort, eq(schema.cohortMember.cohortId, schema.cohort.id))
-      .where(and(eq(schema.cohortMember.profileId, profileId), eq(schema.cohort.organizationId, organizationId)));
+      .where(
+        and(
+          eq(schema.cohortMember.profileId, profileId),
+          eq(schema.cohort.organizationId, organizationId),
+          activeInCohortOrgSql
+        )
+      );
 
     const cohortIds = memberRows.map((r) => r.cohortId);
     if (cohortIds.length === 0) return [];
@@ -258,7 +284,7 @@ export async function countCohortsByOrgForProfile(
           .select({ count: count(schema.cohort.id) })
           .from(schema.cohort)
           .innerJoin(schema.cohortMember, eq(schema.cohortMember.cohortId, schema.cohort.id))
-          .where(and(conditions, eq(schema.cohortMember.profileId, profileId)));
+          .where(and(conditions, eq(schema.cohortMember.profileId, profileId), activeInCohortOrgSql));
 
     return Number(countRow?.count ?? 0);
   } catch (error) {
@@ -329,6 +355,7 @@ export async function searchLmsCohorts(
           eq(schema.cohortMember.profileId, profileId),
           eq(schema.cohort.organizationId, orgId),
           eq(schema.cohort.status, 'ACTIVE'),
+          activeInCohortOrgSql,
           or(ilike(schema.cohort.name, searchValue), ilike(schema.cohort.description, searchValue))
         )
       )
@@ -418,8 +445,34 @@ export async function getCohortMemberById(
   }
 }
 
-/** Returns a profile's membership row in a cohort, or null. */
+/** Access lookup: null for anyone archived in the cohort's organization, or a student without an ACTIVE membership there. */
 export async function getCohortMemberByProfileId(
+  cohortId: string,
+  profileId: string,
+  dbClient: DbOrTxClient = db
+): Promise<TCohortMember | null> {
+  try {
+    const [row] = await dbClient
+      .select({ member: schema.cohortMember })
+      .from(schema.cohortMember)
+      .innerJoin(schema.cohort, eq(schema.cohort.id, schema.cohortMember.cohortId))
+      .where(
+        and(
+          eq(schema.cohortMember.cohortId, cohortId),
+          eq(schema.cohortMember.profileId, profileId),
+          activeInCohortOrgSql
+        )
+      )
+      .limit(1);
+    return row?.member ?? null;
+  } catch (error) {
+    console.error('getCohortMemberByProfileId error:', error);
+    throw new Error(`Failed to get cohort member: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
+}
+
+/** Any cohort row for this profile, archived or not. Use for duplicate checks, never for access. */
+export async function findCohortMemberRowByProfileId(
   cohortId: string,
   profileId: string,
   dbClient: DbOrTxClient = db
@@ -432,7 +485,7 @@ export async function getCohortMemberByProfileId(
       .limit(1);
     return member || null;
   } catch (error) {
-    console.error('getCohortMemberByProfileId error:', error);
+    console.error('findCohortMemberRowByProfileId error:', error);
     throw new Error(`Failed to get cohort member: ${error instanceof Error ? error.message : 'Unknown error'}`);
   }
 }
@@ -510,6 +563,33 @@ export async function addCohortMember(data: TNewCohortMember, dbClient: DbOrTxCl
   } catch (error) {
     console.error('addCohortMember error:', error);
     throw new Error(`Failed to add cohort member: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
+}
+
+/**
+ * Multi-row form of `insertCohortMemberIfAbsent`, inserted in chunks. Returns only the rows this call created.
+ */
+export async function addCohortMembers(
+  values: TNewCohortMember[],
+  dbClient: DbOrTxClient = db
+): Promise<TCohortMember[]> {
+  const added: TCohortMember[] = [];
+
+  try {
+    for (const valuesChunk of chunk(values, COHORT_MEMBER_INSERT_CHUNK_SIZE)) {
+      const rows = await dbClient
+        .insert(schema.cohortMember)
+        .values(valuesChunk)
+        .onConflictDoNothing({ target: [schema.cohortMember.cohortId, schema.cohortMember.profileId] })
+        .returning();
+
+      added.push(...rows);
+    }
+
+    return added;
+  } catch (error) {
+    console.error('addCohortMembers error:', error);
+    throw new Error(`Failed to add cohort members: ${error instanceof Error ? error.message : 'Unknown error'}`);
   }
 }
 
@@ -856,7 +936,7 @@ export async function getEnrolledCohortsByProfile(
       })
       .from(schema.cohortMember)
       .innerJoin(schema.cohort, eq(schema.cohortMember.cohortId, schema.cohort.id))
-      .where(eq(schema.cohortMember.profileId, profileId))
+      .where(and(eq(schema.cohortMember.profileId, profileId), activeInCohortOrgSql))
       .orderBy(desc(schema.cohort.createdAt));
 
     return result.map((row) => ({

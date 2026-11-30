@@ -1209,6 +1209,26 @@ exports[`public API audience and course response contract > ZPublicApiCourseDeta
         },
       ],
     },
+    "createdVia": {
+      "anyOf": [
+        {
+          "enum": [
+            "dashboard",
+            "public_api",
+            "mcp",
+            "agent",
+            "import",
+            "clone",
+            "template",
+          ],
+          "type": "string",
+        },
+        {
+          "type": "null",
+        },
+      ],
+      "description": "Channel the course was created through; null when it was not recorded",
+    },
     "currency": {
       "type": "string",
     },
@@ -1479,6 +1499,10 @@ exports[`public API audience and course response contract > ZPublicApiCourseDeta
       "format": "uuid",
       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
       "type": "string",
+    },
+    "isPrivate": {
+      "description": "Published but hidden from every listing; students join only when enrolled by staff",
+      "type": "boolean",
     },
     "isPublished": {
       "anyOf": [
@@ -1871,6 +1895,7 @@ exports[`public API audience and course response contract > ZPublicApiCourseDeta
     "templateId",
     "publicForAll",
     "seedKey",
+    "createdVia",
     "logo",
     "slug",
     "metadata",
@@ -1878,6 +1903,7 @@ exports[`public API audience and course response contract > ZPublicApiCourseDeta
     "currency",
     "bannerImage",
     "isPublished",
+    "isPrivate",
     "displayOrder",
     "certificate",
     "compliance",
@@ -2127,6 +2153,26 @@ exports[`public API audience and course response contract > ZPublicApiCourseList
         },
       ],
     },
+    "createdVia": {
+      "anyOf": [
+        {
+          "enum": [
+            "dashboard",
+            "public_api",
+            "mcp",
+            "agent",
+            "import",
+            "clone",
+            "template",
+          ],
+          "type": "string",
+        },
+        {
+          "type": "null",
+        },
+      ],
+      "description": "Channel the course was created through; null when it was not recorded",
+    },
     "currency": {
       "type": "string",
     },
@@ -2166,6 +2212,10 @@ exports[`public API audience and course response contract > ZPublicApiCourseList
       "format": "uuid",
       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
       "type": "string",
+    },
+    "isPrivate": {
+      "description": "Published but hidden from every listing; students join only when enrolled by staff",
+      "type": "boolean",
     },
     "isPublished": {
       "anyOf": [
@@ -2536,6 +2586,7 @@ exports[`public API audience and course response contract > ZPublicApiCourseList
     "templateId",
     "publicForAll",
     "seedKey",
+    "createdVia",
     "logo",
     "slug",
     "metadata",
@@ -2543,6 +2594,7 @@ exports[`public API audience and course response contract > ZPublicApiCourseList
     "currency",
     "bannerImage",
     "isPublished",
+    "isPrivate",
     "displayOrder",
     "certificate",
     "compliance",
@@ -2791,6 +2843,26 @@ exports[`public API audience and course response contract > ZPublicApiCourseResp
         },
       ],
     },
+    "createdVia": {
+      "anyOf": [
+        {
+          "enum": [
+            "dashboard",
+            "public_api",
+            "mcp",
+            "agent",
+            "import",
+            "clone",
+            "template",
+          ],
+          "type": "string",
+        },
+        {
+          "type": "null",
+        },
+      ],
+      "description": "Channel the course was created through; null when it was not recorded",
+    },
     "currency": {
       "type": "string",
     },
@@ -2827,6 +2899,10 @@ exports[`public API audience and course response contract > ZPublicApiCourseResp
       "format": "uuid",
       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
       "type": "string",
+    },
+    "isPrivate": {
+      "description": "Published but hidden from every listing; students join only when enrolled by staff",
+      "type": "boolean",
     },
     "isPublished": {
       "anyOf": [
@@ -3162,6 +3238,7 @@ exports[`public API audience and course response contract > ZPublicApiCourseResp
     "templateId",
     "publicForAll",
     "seedKey",
+    "createdVia",
     "logo",
     "slug",
     "metadata",
@@ -3169,6 +3246,7 @@ exports[`public API audience and course response contract > ZPublicApiCourseResp
     "currency",
     "bannerImage",
     "isPublished",
+    "isPrivate",
     "displayOrder",
     "certificate",
     "compliance",
@@ -3289,6 +3367,7 @@ exports[`public API audience and course response contract > ZPublicApiCourseStru
                 "da",
                 "tr",
                 "it",
+                "ja",
               ],
               "type": "string",
             },
@@ -3757,6 +3836,7 @@ exports[`public API audience and course response contract > ZPublicApiCourseStru
                   "da",
                   "tr",
                   "it",
+                  "ja",
                 ],
                 "type": "string",
               },
@@ -4388,6 +4468,26 @@ exports[`public API audience and course response contract > ZPublicApiCreateCour
             },
           ],
         },
+        "createdVia": {
+          "anyOf": [
+            {
+              "enum": [
+                "dashboard",
+                "public_api",
+                "mcp",
+                "agent",
+                "import",
+                "clone",
+                "template",
+              ],
+              "type": "string",
+            },
+            {
+              "type": "null",
+            },
+          ],
+          "description": "Channel the course was created through; null when it was not recorded",
+        },
         "currency": {
           "type": "string",
         },
@@ -4424,6 +4524,10 @@ exports[`public API audience and course response contract > ZPublicApiCreateCour
           "format": "uuid",
           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
           "type": "string",
+        },
+        "isPrivate": {
+          "description": "Published but hidden from every listing; students join only when enrolled by staff",
+          "type": "boolean",
         },
         "isPublished": {
           "anyOf": [
@@ -4759,6 +4863,7 @@ exports[`public API audience and course response contract > ZPublicApiCreateCour
         "templateId",
         "publicForAll",
         "seedKey",
+        "createdVia",
         "logo",
         "slug",
         "metadata",
@@ -4766,6 +4871,7 @@ exports[`public API audience and course response contract > ZPublicApiCreateCour
         "currency",
         "bannerImage",
         "isPublished",
+        "isPrivate",
         "displayOrder",
         "certificate",
         "compliance",

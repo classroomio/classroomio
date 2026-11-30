@@ -37,7 +37,6 @@ import {
 } from '@db/queries';
 import { env } from '@cio/core/config/env';
 import { pullLessonBlocksFromSource } from '@cio/core/services/block/copy';
-import { withDerivedLessonContent } from '@cio/db/queries/block/legacy';
 import { withAssetStorageRollback } from '@cio/core/services/assets/asset-transfer';
 import {
   applySettingChanges,
@@ -59,7 +58,7 @@ import {
 import { invalidateOrgStats } from '@cio/core/utils/redis/org-stats-cache';
 import { invalidateAnalyticsCourseStructure } from '@cio/core/utils/redis/analytics-cache';
 import { AppError, ErrorCodes } from '@api/utils/errors';
-import { syncLessonAssetUsages, remapContentAssets } from '@api/services/course/clone';
+import { listLessonAssetRefs, syncLessonAssetUsages, remapContentAssets } from '@api/services/course/clone';
 
 type SyncGraph = {
   sections: TCourseSection[];
@@ -379,7 +378,8 @@ async function copyExerciseBody(
             order: section.order,
             colorTheme: section.colorTheme,
             afterBehavior: section.afterBehavior,
-            exerciseId: courseExerciseId
+            exerciseId: courseExerciseId,
+            createdVia: 'template'
           })),
           client
         )
@@ -509,7 +509,16 @@ export async function pullCourseTemplateUpdates(
 
         const order = await claimRootOrder(templateGraph, courseGraph, section.id, course.id, tx);
         const createdSections = await createCourseSections(
-          [{ title: section.title, order, courseId: course.id, sourceId: section.id, sourceSyncedAt: syncedAt }],
+          [
+            {
+              title: section.title,
+              order,
+              courseId: course.id,
+              sourceId: section.id,
+              sourceSyncedAt: syncedAt,
+              createdVia: 'template'
+            }
+          ],
           tx
         );
         const created = createdSections[0];
@@ -587,7 +596,8 @@ export async function pullCourseTemplateUpdates(
               sectionId: parentId,
               slug: remapped.slug,
               sourceId: lesson.id,
-              sourceSyncedAt: syncedAt
+              sourceSyncedAt: syncedAt,
+              createdVia: 'template'
             }
           ],
           tx
@@ -614,8 +624,8 @@ export async function pullCourseTemplateUpdates(
           transform: (value) => remapContentAssets(value, templateOrgId, courseOrgId, userId, tx),
           dbClient: tx
         });
-        const pulledWithContent = await withDerivedLessonContent([...pulledLessons.values()], tx);
-        await syncLessonAssetUsages(pulledWithContent, courseOrgId, userId, tx);
+        const courseLessonAssets = await listLessonAssetRefs(courseLessonIds, tx);
+        await syncLessonAssetUsages(courseLessonAssets, courseOrgId, userId, tx);
       }
 
       const templateExercises = templateGraph.exercises.slice().sort((left, right) => left.order - right.order);
@@ -684,7 +694,8 @@ export async function pullCourseTemplateUpdates(
               passThreshold: remapped.passThreshold,
               slug: remapped.slug,
               sourceId: exercise.id,
-              sourceSyncedAt: syncedAt
+              sourceSyncedAt: syncedAt,
+              createdVia: 'template'
             }
           ],
           tx

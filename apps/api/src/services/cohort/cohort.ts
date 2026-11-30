@@ -1,5 +1,6 @@
 import { emitCohortMemberWebhookEvent, emitOrganizationMemberWebhookEvent } from '@cio/core/services/webhook/emit';
 import type { TOrganizationmember } from '@cio/db/types';
+import type { TCohortMember } from '@cio/db/queries/cohort';
 import { AppError, ErrorCodes } from '@api/utils/errors';
 import { isUniqueConstraintViolation } from '@cio/utils/errors';
 import {
@@ -27,10 +28,10 @@ import {
   deleteCohortNewsfeedComment as deleteCohortNewsfeedCommentQuery,
   getEnrolledCohortsByProfile,
   getCohortById,
-  isOrgAdminByCohortId,
   getCohortCoursePairsByCohortIds,
   getCohortMemberByEmail,
   getCohortMemberById,
+  findCohortMemberRowByProfileId,
   getCohortMemberByProfileId,
   getCohortMembers,
   getCohortNewsfeed,
@@ -41,8 +42,10 @@ import {
   getCohortsByOrgForProfile,
   getCoursesByCohort,
   getCohortMemberRole,
+  insertCohortMemberIfAbsent,
   isCohortCourse,
   isCohortMember,
+  isOrgAdminByCohortId,
   listCohortEnrollmentMembers,
   removeCourseFromCohort,
   removeCohortMember,
@@ -59,12 +62,15 @@ import { getAddableOrgCourses, getCourseGroupIds, getCourseOrgInfo } from '@cio/
 import { getGroupMemberByGroupAndProfile, insertGroupMembersOnConflictDoNothing } from '@cio/db/queries/group';
 import { grantCourseAccess, revokeCohortGrants } from '@cio/db/queries/learning-path';
 import { recordDirectCourseGrantsBulk } from '@api/services/course/enrollment-grants';
-import { getProfileByEmail } from '@cio/db/queries/auth';
+import { getProfileByEmail, getProfileById } from '@cio/db/queries/auth';
 import {
   getOrgMembersByProfileIds,
   getOrganizationMemberIdByOrgAndProfile,
+  hasLapsedStudentInvite,
   insertOrganizationMembersOnConflictDoNothing,
-  listActiveOrganizationRoles
+  listActiveOrganizationRoles,
+  selectOrganizationMemberByOrgAndNormalizedEmail,
+  updateOrganizationMemberById
 } from '@cio/db/queries/organization';
 import { ROLE } from '@cio/utils/constants';
 import type { TAddableCoursesQuery } from '@cio/utils/validation/course';
@@ -228,6 +234,57 @@ async function enrollCohortStudentsInGroups(
   await announceCohortStudentEnrollment(organizationId, source, enrollment);
 
   return { ...enrollment, milestone: null };
+}
+
+/**
+ * Gives a cohort student the org membership their access needs. A pending student row for their email is linked
+ * to their account, as accepting its invite would. A pending team invite is refused: linking it would make them staff.
+ */
+async function ensureCohortStudentOrgMembership(
+  organizationId: string,
+  student: { profileId: string; email: string | null },
+  tx: DbOrTxClient
+): Promise<{
+  studentMilestoneNotification: StudentMilestoneNotification | null;
+  createdOrgMember: TOrganizationmember | null;
+}> {
+  if (await getOrganizationMemberIdByOrgAndProfile(organizationId, student.profileId, tx)) {
+    return { studentMilestoneNotification: null, createdOrgMember: null };
+  }
+
+  const email =
+    student.email?.toLowerCase().trim() || (await getProfileById(student.profileId, tx))?.email?.toLowerCase().trim();
+  const rowForEmail = email ? await selectOrganizationMemberByOrgAndNormalizedEmail(tx, organizationId, email) : null;
+
+  if (rowForEmail) {
+    if (rowForEmail.profileId) {
+      throw new AppError(`${email} belongs to another account in this organization`, ErrorCodes.CONFLICT, 409);
+    }
+    if (rowForEmail.roleId !== ROLE.STUDENT) {
+      throw new AppError(
+        `${email} has a pending team invite. Cancel it, or wait until it is accepted, before adding them as a student`,
+        ErrorCodes.CONFLICT,
+        409
+      );
+    }
+
+    const studentMilestoneNotification = (await hasLapsedStudentInvite(organizationId, rowForEmail.id, tx))
+      ? await assertStudentCapacityOrThrow(organizationId, 1, tx, { deferNotification: true })
+      : null;
+    await updateOrganizationMemberById(tx, rowForEmail.id, { profileId: student.profileId, verified: true });
+
+    return { studentMilestoneNotification, createdOrgMember: null };
+  }
+
+  const studentMilestoneNotification = await assertStudentCapacityOrThrow(organizationId, 1, tx, {
+    deferNotification: true
+  });
+  const [createdOrgMember] = await insertOrganizationMembersOnConflictDoNothing(
+    [{ organizationId, roleId: ROLE.STUDENT, profileId: student.profileId, email, verified: true }],
+    tx
+  );
+
+  return { studentMilestoneNotification, createdOrgMember: createdOrgMember ?? null };
 }
 
 async function enrollCohortStaffInCourseGroups(
@@ -531,16 +588,30 @@ async function addCohortMembersWithCourseGate(
         const profileId = providedProfileId ?? profile?.id ?? null;
         const normalizedEmail = email?.toLowerCase().trim() ?? profile?.email ?? null;
 
+        // A student already in the cohort with no org membership (added before every add created one) is
+        // repaired instead of refused: re-adding them creates the missing membership.
+        let studentToRepair: TCohortMember | null = null;
+
         if (profileId || normalizedEmail) {
           const existing = profileId
-            ? await getCohortMemberByProfileId(cohortId, profileId)
+            ? await findCohortMemberRowByProfileId(cohortId, profileId)
             : await getCohortMemberByEmail(cohortId, normalizedEmail!);
           if (existing) {
-            throw new AppError(
-              `${email ?? profileId} is already a member of this cohort`,
-              ErrorCodes.MEMBER_ALREADY_IN_COHORT,
-              409
-            );
+            const isRepairable =
+              existing.roleId === ROLE.STUDENT &&
+              roleId === ROLE.STUDENT &&
+              existing.profileId &&
+              !(await getOrganizationMemberIdByOrgAndProfile(cohort.organizationId, existing.profileId));
+
+            if (!isRepairable) {
+              throw new AppError(
+                `${email ?? profileId} is already a member of this cohort`,
+                ErrorCodes.MEMBER_ALREADY_IN_COHORT,
+                409
+              );
+            }
+
+            studentToRepair = existing;
           }
         }
 
@@ -556,60 +627,49 @@ async function addCohortMembersWithCourseGate(
           let studentMilestoneNotification: StudentMilestoneNotification | null = null;
           let enrolledMembers: TGroupmember[] = [];
           let createdOrgMembers: TOrganizationmember[] = [];
-          const member = await addCohortMember(
-            {
-              cohortId,
-              profileId,
-              roleId,
-              email: normalizedEmail ?? undefined
-            },
-            tx
-          );
+          const member =
+            studentToRepair ??
+            (await addCohortMember(
+              {
+                cohortId,
+                profileId,
+                roleId,
+                email: normalizedEmail ?? undefined
+              },
+              tx
+            ));
 
-          if (member && member.roleId === ROLE.STUDENT && member.profileId && studentCourseGroupIds.length > 0) {
+          // The org membership is what grants cohort access, so it is created even when the cohort has no courses.
+          if (member && member.roleId === ROLE.STUDENT && member.profileId) {
             const validCourseGroupIds = studentCourseGroupIds;
 
-            const existingOrgMemberId = await getOrganizationMemberIdByOrgAndProfile(
+            const orgMembership = await ensureCohortStudentOrgMembership(
               cohort.organizationId,
-              member.profileId,
+              { profileId: member.profileId, email: normalizedEmail },
               tx
             );
-            if (!existingOrgMemberId) {
-              studentMilestoneNotification = await assertStudentCapacityOrThrow(cohort.organizationId, 1, tx, {
-                deferNotification: true
-              });
-            }
+            studentMilestoneNotification = orgMembership.studentMilestoneNotification;
+            createdOrgMembers = orgMembership.createdOrgMember ? [orgMembership.createdOrgMember] : [];
 
-            createdOrgMembers = await insertOrganizationMembersOnConflictDoNothing(
-              [
-                {
-                  organizationId: cohort.organizationId,
+            if (validCourseGroupIds.length > 0) {
+              enrolledMembers = await insertGroupMembersOnConflictDoNothing(
+                validCourseGroupIds.map((groupId) => ({
+                  groupId,
                   roleId: ROLE.STUDENT,
                   profileId: member.profileId,
-                  email: normalizedEmail ?? undefined,
-                  verified: true
-                }
-              ],
-              tx
-            );
+                  email: normalizedEmail ?? undefined
+                })),
+                tx
+              );
 
-            enrolledMembers = await insertGroupMembersOnConflictDoNothing(
-              validCourseGroupIds.map((groupId) => ({
-                groupId,
-                roleId: ROLE.STUDENT,
-                profileId: member.profileId,
-                email: normalizedEmail ?? undefined
-              })),
-              tx
-            );
-
-            await ensureCohortCourseGrants(
-              cohortId,
-              member.profileId,
-              actorProfileId ?? undefined,
-              tx,
-              allowedCourseIds
-            );
+              await ensureCohortCourseGrants(
+                cohortId,
+                member.profileId,
+                actorProfileId ?? undefined,
+                tx,
+                allowedCourseIds
+              );
+            }
           }
 
           if (member?.profileId && (member.roleId === ROLE.ADMIN || member.roleId === ROLE.TUTOR)) {
@@ -649,7 +709,7 @@ async function addCohortMembersWithCourseGate(
           );
         }
 
-        if (transactionResult.member) {
+        if (transactionResult.member && !studentToRepair) {
           await emitCohortMemberWebhookEvent(
             'cohort.member.added',
             cohort.organizationId,
@@ -747,11 +807,9 @@ export async function updateCohortMemberService(cohortId: string, memberId: stri
       }
 
       if (member.roleId === data.roleId) {
-        return { updated: member, enrollment: null };
+        return { updated: member, enrollment: null, orgMembership: null };
       }
 
-      // Only applies while the role is still the one read above, so grants
-      // are never written from a stale role.
       const updated = await updateCohortMemberQuery(cohortId, memberId, { roleId: data.roleId }, tx, member.roleId);
 
       if (!updated) {
@@ -763,7 +821,7 @@ export async function updateCohortMemberService(cohortId: string, memberId: stri
       }
 
       if (!updated.profileId) {
-        return { updated, enrollment: null };
+        return { updated, enrollment: null, orgMembership: null };
       }
 
       if (!isCohortStaffRole(member.roleId) && isCohortStaffRole(updated.roleId)) {
@@ -778,12 +836,18 @@ export async function updateCohortMemberService(cohortId: string, memberId: stri
       if (member.roleId === ROLE.STUDENT) {
         await revokeCohortGrants(cohortId, updated.profileId, tx);
 
-        return { updated, enrollment: null };
+        return { updated, enrollment: null, orgMembership: null };
       }
 
       if (data.roleId !== ROLE.STUDENT) {
-        return { updated, enrollment: null };
+        return { updated, enrollment: null, orgMembership: null };
       }
+
+      const orgMembership = await ensureCohortStudentOrgMembership(
+        cohort.organizationId,
+        { profileId: updated.profileId, email: updated.email ?? null },
+        tx
+      );
 
       const coursePairs = await getCohortCoursePairsByCohortIds([cohortId], tx);
       const courseIds = coursePairs.map((pair) => pair.courseId);
@@ -804,8 +868,22 @@ export async function updateCohortMemberService(cohortId: string, memberId: stri
         tx
       );
 
-      return { updated, enrollment };
+      return { updated, enrollment, orgMembership };
     });
+
+    if (result.orgMembership?.studentMilestoneNotification) {
+      notifyStudentMilestone(result.orgMembership.studentMilestoneNotification).catch((error) => {
+        console.error('notifyStudentMilestone error:', error);
+      });
+    }
+
+    if (result.orgMembership?.createdOrgMember) {
+      await emitOrganizationMemberWebhookEvent(
+        'organization.member.added',
+        cohort.organizationId,
+        result.orgMembership.createdOrgMember
+      );
+    }
 
     if (result.enrollment) {
       await announceCohortStudentEnrollment(cohort.organizationId, 'dashboard', result.enrollment);
@@ -1014,16 +1092,38 @@ export async function listCohortNewsfeed(cohortId: string, options: { cursor?: s
   }
 }
 
+/**
+ * The cohort member row that authors content for `profileId`. An org admin who has not
+ * joined the cohort yet is added to it as an admin, mirroring how course feeds treat them.
+ */
+async function ensureCohortAuthorMemberId(cohortId: string, profileId: string): Promise<string> {
+  const existingMember = await getCohortMemberByProfileId(cohortId, profileId);
+  if (existingMember) {
+    return existingMember.id;
+  }
+
+  const isOrgAdmin = await isOrgAdminByCohortId(cohortId, profileId);
+  if (!isOrgAdmin) {
+    throw new AppError('User is not a member of this cohort', ErrorCodes.COHORT_FORBIDDEN, 403);
+  }
+
+  await insertCohortMemberIfAbsent({ cohortId, profileId, roleId: ROLE.ADMIN });
+
+  const addedMember = await getCohortMemberByProfileId(cohortId, profileId);
+  if (!addedMember) {
+    throw new AppError('Failed to add you to this cohort', ErrorCodes.INTERNAL_ERROR, 500);
+  }
+
+  return addedMember.id;
+}
+
 export async function createCohortNewsfeedService(cohortId: string, profileId: string, data: TCreateCohortNewsfeed) {
   try {
-    const member = await getCohortMemberByProfileId(cohortId, profileId);
-    if (!member) {
-      throw new AppError('User is not a member of this cohort', ErrorCodes.COHORT_FORBIDDEN, 403);
-    }
+    const authorMemberId = await ensureCohortAuthorMemberId(cohortId, profileId);
 
     return createCohortNewsfeedQuery({
       cohortId,
-      authorId: member.id,
+      authorId: authorMemberId,
       content: data.content,
       isPinned: data.isPinned ?? false
     });

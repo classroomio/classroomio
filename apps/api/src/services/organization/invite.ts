@@ -270,7 +270,7 @@ export async function recordOrganizationInviteAudits(rows: TNewOrganizationInvit
   await emitOrganizationInviteAuditWebhooks(rows);
 }
 
-/** Emits the invite webhooks for audit rows already saved, such as those written inside a transaction. */
+/** Sends the webhooks for audit rows already written, e.g. inside a transaction that has since committed. */
 export async function emitOrganizationInviteAuditWebhooks(rows: TNewOrganizationInviteAudit[]) {
   for (const row of rows) {
     const webhookEventType = ORGANIZATION_INVITE_WEBHOOK_EVENTS[row.eventType];

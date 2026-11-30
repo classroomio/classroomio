@@ -8,6 +8,7 @@ import { v1CourseExerciseQuestionsRouter } from './exercise-questions';
 import { v1CourseExerciseSectionsRouter } from './exercise-sections';
 import { v1CourseExercisesRouter } from './exercises';
 import { v1CourseInvitesRouter } from './invites';
+import { v1CourseEnrollmentsRouter } from './enrollments';
 import { v1CourseLessonBlocksRouter } from './lesson-blocks';
 import { v1CourseLessonCommentsRouter } from './lesson-comments';
 import { v1CourseLessonHistoryRouter, v1CourseLessonTranslationsRouter } from './lesson-translations';
@@ -15,6 +16,7 @@ import { v1CourseLessonsRouter } from './lessons';
 import { v1CourseMarksRouter } from './marks';
 import { v1CourseMembersRouter } from './members';
 import { v1CourseSectionsRouter } from './sections';
+import { v1CourseSettingsRouter } from './settings';
 import { v1CourseStudentRouter } from './student';
 import { v1CourseSubmissionsRouter } from './submissions';
 
@@ -23,10 +25,12 @@ export const v1CoursesRouter = new Hono()
   .route('/', v1CourseRouter)
   .route('/:courseId/members/:memberId', v1CourseStudentRouter)
   .route('/:courseId/members', v1CourseMembersRouter)
+  .route('/:courseId/enrollments', v1CourseEnrollmentsRouter)
   .route('/:courseId/invites', v1CourseInvitesRouter)
   .route('/:courseId/certificate', v1CourseCertificateRouter)
   .route('/:courseId/certificates', v1CourseCertificatesRouter)
   .route('/:courseId/sections', v1CourseSectionsRouter)
+  .route('/:courseId/settings', v1CourseSettingsRouter)
   .route('/:courseId/lessons/:lessonId/blocks', v1CourseLessonBlocksRouter)
   .route('/:courseId/lessons/:lessonId/translations', v1CourseLessonTranslationsRouter)
   .route('/:courseId/lessons/:lessonId/history', v1CourseLessonHistoryRouter)

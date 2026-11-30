@@ -79,7 +79,7 @@ vi.mock('@api/services/v1/courses/course', () => ({
   exportCourseService: vi.fn().mockResolvedValue({ courseId: 'course-id', draft: {} }),
   publishPublicApiCourseService: vi.fn().mockResolvedValue({ published: true, course: {}, blockers: [] }),
   unpublishPublicApiCourseService: vi.fn().mockResolvedValue({ course: {} }),
-  getCourseService: vi.fn(),
+  getCourseService: vi.fn().mockResolvedValue({}),
   listCoursesService: vi.fn().mockResolvedValue({ items: [], pagination: {}, query: {} }),
   listCourseStudentsService: vi.fn(),
   updatePublicApiCourseService: vi.fn().mockResolvedValue({ course: { tags: [] }, conversionOffenders: null }),
@@ -146,6 +146,7 @@ describe('default MCP key across the cohort, course member, certificate, exercis
 
   it.each([
     ['/courses', 'list_org_courses'],
+    [`/courses/${COURSE_ID}`, 'GET /public-api/v1/courses/:courseId'],
     ['/cohorts', 'list_org_cohorts'],
     [`/courses/${COURSE_ID}/members`, 'list_course_members'],
     [`/courses/${COURSE_ID}/certificate`, 'get_course_certificate'],
@@ -164,10 +165,11 @@ describe('default MCP key across the cohort, course member, certificate, exercis
   });
 
   it.each([
-    ['GET', `/courses/${COURSE_ID}`],
     ['DELETE', `/courses/${COURSE_ID}`],
     ['PUT', `/courses/${COURSE_ID}/structure`],
-    ['GET', `/courses/${COURSE_ID}/publish`]
+    ['GET', `/courses/${COURSE_ID}/publish`],
+    ['GET', `/courses/${COURSE_ID}/students`],
+    ['GET', `/courses/${COURSE_ID}/export`]
   ])('is kept out of %s %s', async (method, path) => {
     const response = await request(path, method);
 
@@ -186,7 +188,8 @@ describe('default MCP key across the cohort, course member, certificate, exercis
     ['POST', '/courses', 'create_course', 1, 201, { title: 'New course', description: 'About it', type: 'SELF_PACED' }],
     ['GET', `/courses/${COURSE_ID}/structure`, 'get_course_structure', 0, 200, undefined],
     ['POST', `/courses/${COURSE_ID}/publish`, 'publish_course', 1, 200, undefined],
-    ['POST', `/courses/${COURSE_ID}/unpublish`, 'unpublish_course', 1, 200, undefined]
+    ['POST', `/courses/${COURSE_ID}/unpublish`, 'unpublish_course', 1, 200, undefined],
+    ['PUT', `/courses/${COURSE_ID}`, 'set_course_tags', 1, 200, { isPrivate: true }]
   ])('reaches %s %s and meters it as %s (%i credits)', async (method, path, toolName, credits, status, body) => {
     const response = await request(path, method, body);
 

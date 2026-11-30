@@ -19,9 +19,11 @@ import { v1EnrolledRouter } from './enrolled';
 import { v1LearningPathsRouter } from './learning-paths';
 import { v1MediaRouter } from './media';
 import { v1ExerciseTemplatesRouter } from './exercise-templates';
+import { v1MeRouter } from './me';
 import { v1OrganizationRouter } from './organization';
 import { v1TeamRouter } from './team';
 import { v1TagsRouter } from './tags';
+import { v1WebhooksRouter } from './webhooks';
 
 export const v1Router = new Hono()
   .use('*', publicApiCors)
@@ -55,4 +57,6 @@ export const v1Router = new Hono()
   .route('/exercise-templates', v1ExerciseTemplatesRouter)
   .route('/tags', v1TagsRouter)
   .route('/enrolled', v1EnrolledRouter)
-  .route('/learning-paths', v1LearningPathsRouter);
+  .route('/learning-paths', v1LearningPathsRouter)
+  .route('/me', v1MeRouter)
+  .route('/webhooks', v1WebhooksRouter);

@@ -3,7 +3,7 @@ import { ROLE } from '@cio/utils/constants';
 import { ErrorCodes } from '@api/utils/errors';
 
 const mocks = vi.hoisted(() => ({
-  addCourseMember: vi.fn(),
+  addCourseMembers: vi.fn(),
   getCourseGroupId: vi.fn(),
   getCourseTeachers: vi.fn().mockResolvedValue([]),
   getCourseMember: vi.fn(),
@@ -14,7 +14,7 @@ const mocks = vi.hoisted(() => ({
   getProfileById: vi.fn(),
   invalidateOrgStats: vi.fn().mockResolvedValue(undefined),
   enqueueTransactionalEmail: vi.fn().mockResolvedValue(undefined),
-  ensureComplianceEnrollmentRecordsForProfiles: vi.fn().mockResolvedValue({ createdCount: 0 }),
+  ensureComplianceEnrollmentRecordsForProfiles: vi.fn().mockResolvedValue({ createdCount: 0, createdRecords: [] }),
   getWelcomeSessionIcs: vi.fn().mockResolvedValue(undefined),
   transaction: vi.fn((callback: (tx: object) => unknown) => callback({}))
 }));
@@ -24,7 +24,7 @@ vi.mock('@cio/db/drizzle', () => ({
 }));
 
 vi.mock('@cio/db/queries/course/people', () => ({
-  addCourseMember: mocks.addCourseMember,
+  addCourseMembers: mocks.addCourseMembers,
   deleteCourseMember: vi.fn(),
   getCourseGroupId: mocks.getCourseGroupId,
   getCourseMember: mocks.getCourseMember,
@@ -57,7 +57,8 @@ vi.mock('@cio/db/queries/course', () => ({
 }));
 
 vi.mock('@cio/db/queries/auth', () => ({
-  getProfileById: mocks.getProfileById
+  getProfileById: mocks.getProfileById,
+  getProfilesByIds: vi.fn().mockResolvedValue([{ id: 'p-1', email: 's@test.dev' }])
 }));
 
 vi.mock('@cio/email', () => ({
@@ -66,7 +67,10 @@ vi.mock('@cio/email', () => ({
 }));
 
 vi.mock('@api/services/jobs', () => ({
-  enqueueTransactionalEmail: mocks.enqueueTransactionalEmail
+  enqueueTransactionalEmail: mocks.enqueueTransactionalEmail,
+  enqueueTransactionalEmails: vi.fn(async (_template: string, inputs: unknown[]) =>
+    inputs.map(() => ({ ok: true, jobIds: [] }))
+  )
 }));
 
 vi.mock('@api/services/learning-path', () => ({
@@ -74,6 +78,7 @@ vi.mock('@api/services/learning-path', () => ({
 }));
 
 vi.mock('../compliance', () => ({
+  emitComplianceEnrollmentEvents: vi.fn().mockResolvedValue(undefined),
   ensureComplianceEnrollmentRecordsForProfiles: mocks.ensureComplianceEnrollmentRecordsForProfiles
 }));
 
@@ -109,7 +114,7 @@ describe('enrollOnlyInLearningPath enforcement in course people', () => {
       welcomeEmailMessage: null
     });
     mocks.getProfileById.mockResolvedValue({ id: 'p-1', email: 's@test.dev', fullname: 'S' });
-    mocks.addCourseMember.mockResolvedValue({ id: 'gm-1', profileId: 'p-1' });
+    mocks.addCourseMembers.mockResolvedValue([{ id: 'gm-1', profileId: 'p-1' }]);
   });
 
   it('rejects adding a student to a path-only course via addMembers', async () => {
@@ -119,7 +124,7 @@ describe('enrollOnlyInLearningPath enforcement in course people', () => {
       addMembers('c-1', [{ profileId: 'p-1', roleId: ROLE.STUDENT, email: 's@test.dev' }])
     ).rejects.toMatchObject({ code: ErrorCodes.VALIDATION_ERROR, statusCode: 400 });
 
-    expect(mocks.addCourseMember).not.toHaveBeenCalled();
+    expect(mocks.addCourseMembers).not.toHaveBeenCalled();
   });
 
   it('allows adding a tutor to a path-only course via addMembers', async () => {
@@ -127,7 +132,7 @@ describe('enrollOnlyInLearningPath enforcement in course people', () => {
 
     await addMembers('c-1', [{ profileId: 'p-1', roleId: ROLE.TUTOR, email: 't@test.dev' }]);
 
-    expect(mocks.addCourseMember).toHaveBeenCalled();
+    expect(mocks.addCourseMembers).toHaveBeenCalled();
   });
 
   it('allows adding a student to a regular course via addMembers', async () => {
@@ -135,7 +140,7 @@ describe('enrollOnlyInLearningPath enforcement in course people', () => {
 
     await addMembers('c-1', [{ profileId: 'p-1', roleId: ROLE.STUDENT, email: 's@test.dev' }]);
 
-    expect(mocks.addCourseMember).toHaveBeenCalled();
+    expect(mocks.addCourseMembers).toHaveBeenCalled();
     expect(vi.mocked(recordDirectCourseGrant)).toHaveBeenCalledWith(
       { groupmemberId: 'gm-1', courseId: 'c-1', profileId: 'p-1' },
       { source: 'ADMIN_ADD' },
@@ -158,7 +163,7 @@ describe('enrollOnlyInLearningPath enforcement in course people', () => {
     const result = await addMembers('c-1', [{ profileId: 'p-1', roleId: ROLE.TUTOR, email: 't@test.dev' }]);
 
     expect(result).toEqual([]);
-    expect(mocks.addCourseMember).not.toHaveBeenCalled();
+    expect(mocks.addCourseMembers).not.toHaveBeenCalled();
     expect(vi.mocked(recordDirectCourseGrant)).not.toHaveBeenCalled();
   });
 
@@ -177,7 +182,7 @@ describe('enrollOnlyInLearningPath enforcement in course people', () => {
     const result = await addMembers('c-1', [{ profileId: 'p-1', roleId: ROLE.STUDENT, email: 's@test.dev' }]);
 
     expect(result).toEqual([]);
-    expect(mocks.addCourseMember).not.toHaveBeenCalled();
+    expect(mocks.addCourseMembers).not.toHaveBeenCalled();
     expect(vi.mocked(recordDirectCourseGrant)).toHaveBeenCalledWith(
       { groupmemberId: 'gm-existing', courseId: 'c-1', profileId: 'p-1' },
       { source: 'ADMIN_ADD' },
@@ -192,6 +197,6 @@ describe('enrollOnlyInLearningPath enforcement in course people', () => {
       addMembers('c-1', [{ profileId: 'p-1', roleId: ROLE.STUDENT, email: 's@test.dev' }])
     ).rejects.toMatchObject({ code: ErrorCodes.VALIDATION_ERROR, statusCode: 400 });
 
-    expect(mocks.addCourseMember).not.toHaveBeenCalled();
+    expect(mocks.addCourseMembers).not.toHaveBeenCalled();
   });
 });

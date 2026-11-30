@@ -32,6 +32,7 @@ import { getStudentCourseProgressImpactCounts } from '@cio/db/queries/course/res
 import { getCourseGroupId } from '@cio/db/queries/course/people';
 
 import { ContentType, ROLE, resolveLiveSessionReminderOffsets } from '@cio/utils/constants';
+import type { TCreatedVia } from '@cio/utils/constants/created-via';
 import { isPublishedComplianceMissingDeadline, resolveCourseCertificateDeadline } from '@cio/utils/functions';
 import type { TCourse } from '@cio/db/types';
 import type { DbOrTxClient } from '@cio/db/drizzle';
@@ -321,7 +322,7 @@ export async function getCourse(courseId?: string, slug?: string, profileId?: st
 export async function createCourse(
   profileId: string,
   data: TCourseCreate & { bannerImage?: string },
-  source: TEventSource = 'dashboard'
+  source: TCreatedVia = 'dashboard'
 ): Promise<{ course: TCourse; groupId: string; memberId: string }> {
   try {
     const description = sanitizeHtml(data.description);
@@ -346,6 +347,7 @@ export async function createCourse(
           description,
           type: data.type,
           groupId: newGroup.id,
+          createdVia: source,
           ...(data.bannerImage ? { bannerImage: data.bannerImage, logo: data.bannerImage } : {}),
           compliance: data.compliance ? sanitizeUnknownStrings(data.compliance) : undefined
         },
@@ -504,6 +506,23 @@ export async function updateCourse(
         400,
         'certificate.deadline'
       );
+    }
+
+    const nextIsPrivate = data.isPrivate ?? currentCourse.isPrivate;
+    if (nextIsPrivate && nextType === 'PUBLIC') {
+      throw new AppError(
+        'A course open to anonymous readers cannot be private',
+        ErrorCodes.VALIDATION_ERROR,
+        400,
+        'isPrivate'
+      );
+    }
+
+    if (nextIsPrivate) {
+      sanitizedData.metadata = {
+        ...(sanitizedData.metadata ?? currentCourse.metadata),
+        allowSelfEnrollment: false
+      };
     }
 
     const courseValues = sanitizeUnknownStrings(sanitizedData);

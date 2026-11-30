@@ -9,6 +9,10 @@ export const ZPublicApiAudienceQuery = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
   search: z.string().trim().optional(),
+  email: z
+    .email()
+    .optional()
+    .describe('Exact email, case-insensitive. Use it to look someone up; search matches parts of names and emails'),
   sortBy: z.enum(['createdAt', 'name', 'email', 'lastLoginAt', 'lastActiveAt']).default('createdAt'),
   sortOrder: z.enum(['asc', 'desc']).default('desc'),
   status: z.enum(['ACTIVE', 'ARCHIVED']).default('ACTIVE'),
@@ -67,7 +71,7 @@ export const ZPublicApiMemberProfileFields = {
     .optional()
     .describe(`Joined members only: an http or https image URL. ${SHARED_PROFILE_NOTE}`),
   locale: z
-    .enum(['en', 'hi', 'fr', 'pt', 'de', 'vi', 'ru', 'es', 'pl', 'da', 'tr', 'it'])
+    .enum(['en', 'hi', 'fr', 'pt', 'de', 'vi', 'ru', 'es', 'pl', 'da', 'tr', 'it', 'ja'])
     .optional()
     .describe(`Joined members only: the language ClassroomIO is shown in. ${SHARED_PROFILE_NOTE}`)
 };

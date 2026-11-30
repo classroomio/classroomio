@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   getCohortById: vi.fn(),
   getCoursesByCohort: vi.fn(),
   getCohortMemberByProfileId: vi.fn(),
+  findCohortMemberRowByProfileId: vi.fn(async () => null),
   addCohortMember: vi.fn(),
   getCourseGroupIds: vi.fn(),
   getGroupMemberByGroupAndProfile: vi.fn(),
@@ -52,6 +53,7 @@ vi.mock('@cio/db/queries/cohort', () => ({
   addCohortMember: mocks.addCohortMember,
   getCohortById: mocks.getCohortById,
   getCohortMemberByProfileId: mocks.getCohortMemberByProfileId,
+  findCohortMemberRowByProfileId: mocks.findCohortMemberRowByProfileId,
   getCoursesByCohort: mocks.getCoursesByCohort,
   getCohortMembers: mocks.getCohortMembers,
   listCohortEnrollmentMembers: mocks.listCohortEnrollmentMembers,
@@ -248,7 +250,13 @@ describe('addCohortMembers course grants', () => {
       allowedCourseIds: ['c-open'],
       skippedPathOnlyCourseIds: ['c-path-only']
     });
-    mocks.getCourseGroupIds.mockResolvedValue([{ courseId: 'c-open', groupId: 'g-open' }]);
+    const cohortCourseGroups = [
+      { courseId: 'c-open', groupId: 'g-open' },
+      { courseId: 'c-path-only', groupId: 'g-path-only' }
+    ];
+    mocks.getCourseGroupIds.mockImplementation(async (courseIds: string[]) =>
+      cohortCourseGroups.filter((courseGroup) => courseIds.includes(courseGroup.courseId))
+    );
 
     const result = await addCohortMembers(
       'cohort-1',
@@ -257,7 +265,10 @@ describe('addCohortMembers course grants', () => {
     );
 
     expect(result.skippedPathOnlyCourseIds).toEqual(['c-path-only']);
-    expect(mocks.getCourseGroupIds).toHaveBeenCalledWith(['c-open'], expect.anything());
+    expect(mocks.insertGroupMembersOnConflictDoNothing).toHaveBeenCalledWith(
+      [expect.objectContaining({ groupId: 'g-open', profileId: 'p-1' })],
+      transactionClient
+    );
     expect(mocks.grantCourseAccess).toHaveBeenCalledWith(
       expect.objectContaining({ courseId: 'c-open', source: 'COHORT' }),
       transactionClient

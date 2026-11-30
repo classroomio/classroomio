@@ -42,6 +42,7 @@
     title = '',
     description = '',
     isPublished = false,
+    isPrivate = false,
     totalLessons = 0,
     totalExercises = 0,
     totalStudents = 0,
@@ -55,6 +56,7 @@
     type: course.type,
     description: course.description,
     isPublished: !!course.isPublished,
+    isPrivate: !!course.isPrivate,
     totalLessons: course.lessonCount,
     totalExercises: (() => {
       const c = course as { exerciseCount?: number };
@@ -184,6 +186,7 @@
     manage: $t('learningPath.admin.manage'),
     published: $t('courses.course_card.published'),
     unpublished: $t('courses.course_card.unpublished'),
+    private: $t('course.navItem.settings.private.badge'),
     students: $t('courses.course_card.students')
   });
 
@@ -216,6 +219,7 @@
   {status}
   totalStudents={'totalStudents' in course ? course.totalStudents : undefined}
   {isPublished}
+  {isPrivate}
   {certificateEarnedAt}
   {compliance}
   isLMS={!!isLMS}

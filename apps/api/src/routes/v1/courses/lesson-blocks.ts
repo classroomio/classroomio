@@ -5,6 +5,7 @@ import {
   ZPublicApiCourseLessonParam,
   ZPublicApiCreateLessonBlock,
   ZPublicApiDuplicateLessonBlock,
+  ZPublicApiHtmlPageResponse,
   ZPublicApiLessonBlockLocaleParam,
   ZPublicApiLessonBlockParam,
   ZPublicApiLessonBlockRemovedResponse,
@@ -19,6 +20,7 @@ import {
   attachPublicApiLessonBlockService,
   createPublicApiLessonBlockService,
   duplicatePublicApiLessonBlockService,
+  getPublicApiLessonHtmlPageService,
   listPublicApiLessonBlocksService,
   movePublicApiLessonPlacementService,
   removePublicApiLessonPlacementService,
@@ -68,7 +70,7 @@ export const v1CourseLessonBlocksRouter = new Hono()
   .post(
     '/',
     describeRoute({
-      description: `Add a note, video or slides block to a lesson, at the end unless beforePlacementId or afterPlacementId is given; ${COURSE_TEAM_RULE}.`,
+      description: `Add a block of any type to a lesson, at the end unless beforePlacementId or afterPlacementId is given; ${COURSE_TEAM_RULE}.`,
       tags: [TAG],
       responses: {
         201: jsonResponse('Block created', BlockResponse),
@@ -76,6 +78,8 @@ export const v1CourseLessonBlocksRouter = new Hono()
         401: errorResponses.unauthorized,
         403: contentForbiddenResponses.write,
         404: notFound,
+        409: { description: 'The document file has not been uploaded yet' },
+        413: { description: 'The HTML page is larger than 2 MB' },
         429: mcpRateLimitResponse
       }
     }),
@@ -227,7 +231,7 @@ export const v1CourseLessonBlocksRouter = new Hono()
   .patch(
     '/:blockId',
     describeRoute({
-      description: `Replace a block's video or slides. The change shows up in every lesson that uses the block; ${COURSE_TEAM_RULE}.`,
+      description: `Replace a block's content, sent under the key named after its type. Every lesson using the block changes; ${COURSE_TEAM_RULE}.`,
       tags: [TAG],
       responses: {
         200: jsonResponse('Block updated', BlockResponse),
@@ -236,6 +240,7 @@ export const v1CourseLessonBlocksRouter = new Hono()
         403: contentForbiddenResponses.write,
         404: notFound,
         409: versionConflict,
+        413: { description: 'The HTML page is larger than 2 MB' },
         429: mcpRateLimitResponse
       }
     }),
@@ -254,6 +259,31 @@ export const v1CourseLessonBlocksRouter = new Hono()
         return c.json({ success: true, data: block }, 200);
       } catch (error) {
         return handlePublicApiError(c, error, 'Failed to update lesson block');
+      }
+    }
+  )
+  .get(
+    '/:blockId/html',
+    describeRoute({
+      description: `Read the source of an HTML block's page, to show or rewrite it; ${COURSE_TEAM_RULE}.`,
+      tags: [TAG],
+      responses: {
+        200: jsonResponse('Page returned', itemResponse(ZPublicApiHtmlPageResponse)),
+        400: errorResponses.badRequest,
+        401: errorResponses.unauthorized,
+        403: contentForbiddenResponses.read,
+        404: { description: 'Course, lesson, block or page not found' },
+        429: mcpRateLimitResponse
+      }
+    }),
+    validator('param', ZPublicApiLessonBlockParam),
+    async (c) => {
+      try {
+        const page = await getPublicApiLessonHtmlPageService(c.get('orgId')!, c.get('actorId'), c.req.valid('param'));
+
+        return c.json({ success: true, data: page }, 200);
+      } catch (error) {
+        return handlePublicApiError(c, error, 'Failed to read HTML page');
       }
     }
   )

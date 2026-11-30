@@ -6,12 +6,17 @@
 
   interface Props {
     lessonId?: string;
+    single?: boolean;
     onAdded?: () => void;
   }
 
-  let { lessonId = '', onAdded = () => {} }: Props = $props();
+  let { lessonId = '', single = false, onAdded = () => {} }: Props = $props();
 
   async function addVideo(validLinks: string[]) {
+    if (single && validLinks.length > 1) {
+      throw new Error($t('course.navItem.lessons.materials.tabs.video.add_video.single_link_only'));
+    }
+
     const addedCount = await addExternalVideosToLesson({
       links: validLinks,
       type: 'vimeo',
@@ -33,4 +38,6 @@
   onSubmit={addVideo}
 />
 
-<AddedVideoList type="vimeo" {lessonId} />
+{#if !single}
+  <AddedVideoList type="vimeo" {lessonId} />
+{/if}

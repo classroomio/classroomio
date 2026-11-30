@@ -6,6 +6,7 @@ import {
   isMcpPath,
   isPublicCorsPath,
   isPublicOAuthPath,
+  isUserContentPath,
   mcpCors,
   publicApiCors,
   sessionCors
@@ -51,7 +52,9 @@ import { jobsRouter } from '@api/routes/jobs';
 import { licenseRouter } from '@api/routes/license';
 import { logger } from 'hono/logger';
 // ROUTES
+import { isDedicatedHtmlContentHost } from '@cio/core/utils/html-content';
 import { hlsRouter } from '@api/routes/hls';
+import { userContentRouter } from '@api/routes/usercontent';
 import { mailRouter } from '@api/routes/mail';
 import { mediaRouter } from '@api/routes/media';
 import { transcriptsRouter } from '@api/routes/transcripts';
@@ -75,25 +78,25 @@ import { publicCourseRouter, orgSiteOgRouter } from '@api/routes/org-site';
 import { publicWidgetsRouter } from '@api/routes/widgets';
 import { reportRouter } from '@api/routes/report';
 import rateLimiter from '@api/middlewares/rate-limiter';
-import { secureHeaders } from 'hono/secure-headers';
+import { apiSecureHeadersMiddleware } from '@api/middlewares/secure-headers';
 import { signupGuard } from '@api/middlewares/signup-guard';
 import { ssoDiscoveryRouter } from '@api/routes/sso/discovery';
 import { upgradeRequiredEvent } from '@api/middlewares/upgrade-required-event';
+import { automationChangeLogMiddleware } from '@api/middlewares/automation-change-log';
 import { unsplashRouter } from '@api/routes/unsplash/unsplash';
 import { v1Router } from '@api/routes/v1';
 
 // Create Hono app with chaining for RPC support
 export const app = new Hono()
   // Middleware
+  .use('*', async (c, next) => {
+    if (isDedicatedHtmlContentHost(c.req.header('host')) && !isUserContentPath(c.req.path)) return c.notFound();
+
+    await next();
+  })
   .use('*', logger())
   .use('*', prettyJSON())
-  // `Cross-Origin-Resource-Policy: same-origin` (Hono's default) blocks the
-  // dashboard from embedding api-served media (e.g. HLS segments via
-  // `<video>`) when the dashboard and api live on different origins in
-  // local dev / self-hosted. We're an API server — every response is
-  // designed for cross-origin consumption, so the right value is
-  // `cross-origin`. CORS still gates which origins can read the bytes.
-  .use('*', secureHeaders({ crossOriginResourcePolicy: 'cross-origin' }))
+  .use('*', (c, next) => (isUserContentPath(c.req.path) ? next() : apiSecureHeadersMiddleware(c, next)))
   .use('*', async (c, next) => {
     if (isPublicOAuthPath(c.req.path)) return publicApiCors(c, next);
 
@@ -143,6 +146,7 @@ export const app = new Hono()
   })
   .use('*', rateLimiter)
   .use('*', upgradeRequiredEvent)
+  .use('*', automationChangeLogMiddleware)
 
   // Routes
   .get('/', (c) =>
@@ -280,6 +284,7 @@ export const app = new Hono()
   .route('/course', courseRouter)
   .route('/domain', domainRouter)
   .route('/hls', hlsRouter)
+  .route('/usercontent', userContentRouter)
   .route('/transcripts', transcriptsRouter)
   .route('/mail', mailRouter)
   .route('/media', mediaRouter)

@@ -29,3 +29,4 @@ export * from './invite-link';
 export * from './webhook';
 export * from './analytics';
 export * from './learning-path';
+export * from './automation';

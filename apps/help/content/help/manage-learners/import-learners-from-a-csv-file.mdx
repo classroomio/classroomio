@@ -1,10 +1,10 @@
 ---
 title: 'Import students from a CSV file'
-description: 'Validate a student list, assign course or cohort access, and review import results.'
+description: 'Validate a student list, assign course, cohort or learning path access, and review import results.'
 last_reviewed: '2026-11-12'
 ---
 
-Open **Audience → Import Users**, upload a CSV, and review each row before importing. You can assign courses or cohorts before importing.
+Open **Audience → Import Users**, upload a CSV, and review each row before importing. You can assign courses, cohorts or learning paths before importing.
 
 ![Import preview table with editable email and name fields and a status for each row](./images/import-learners-from-a-csv-file/overview.webp)
 
@@ -32,7 +32,9 @@ Fix a row without leaving the page: edit its **Email** or **Name** directly in t
 
 ### 2. Choose access
 
-Under **Course Access**, choose no assignment, all courses, or specific courses. Set **Cohort Access** separately if needed. Assigning a cohort also grants access to the courses linked to it.
+Under **Course Access**, choose no assignment, all courses, or specific courses. Set **Cohort Access** and **Learning Path Access** separately if needed. Assigning a cohort also grants access to the courses linked to it, and assigning a learning path enrolls students in the path and its courses.
+
+Courses marked **Path-only** (**Enroll only in Learning Path** is on in their settings) cannot be assigned directly or through a cohort. The import skips them and lists them under **Skipped … path-only courses** in the result. To give access, assign the learning path that contains them, which also grants its other courses, or turn off **Enroll only in Learning Path** on the course.
 
 :::warning[Review the access you are granting]
 Course and cohort assignments can grant access to paid courses without collecting payment. Confirm the selected courses before importing.
@@ -42,13 +44,13 @@ The CSV import page sends invitation emails during the import and currently has 
 
 ### 3. Import and check the result
 
-Select **Import … students**, using the count shown on the button. Each row in the result shows **Ready** (imported), **Already in audience**, **Invite resent**, **Staff, not a student**, or **No seats left**. Re-importing someone whose invitation expired or was revoked needs a free seat; a still-pending invitation is renewed without one. Check the result for email failures too.
+Select **Import … students**, using the count shown on the button. Each row in the result shows **Ready** (imported), **Already in audience**, **Invite resent**, **Staff, not a student**, or **No seats left**. Re-importing someone whose invitation expired or was revoked needs a free seat; a still-pending invitation is renewed without one. A renewed invitation keeps the courses, cohorts and learning paths from the person's earlier pending invitations and adds the ones you selected, so importing someone again never removes access they were already invited to. Check the result for email failures too.
 
 If rows fail, select **Download the rows that failed**, correct them, and retry that smaller list. Do not assume every uploaded row was imported.
 
 ## Confirm access
 
-New students accept their invitation and create an account if needed. Existing organization students can receive access directly. Check [pending invitations](/manage-learners/manage-pending-invitations) and the relevant course or cohort **People** page.
+New students accept their invitation and create an account if needed. An imported address that already has a ClassroomIO account, for example from another academy, is linked to that account and enrolled in the selected courses, cohorts and learning paths right away; the person still receives the invitation email. Existing organization students receive the selected access directly, including learning paths. Check [pending invitations](/manage-learners/manage-pending-invitations) and the relevant course or cohort **People** page.
 
 ## Related guides
 

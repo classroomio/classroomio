@@ -62,7 +62,7 @@ const SCOPE_BACKFILLS = [
     added: ['organization:domain:write']
   },
   {
-    tag: '0053_learning_paths',
+    tag: '0059_learning_paths',
     added: ['learning_path:read', 'learning_path:write']
   }
 ];

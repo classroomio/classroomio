@@ -7,6 +7,7 @@ export const FIELDS = [
   'status',
   'totalStudents',
   'isPublished',
+  'isPrivate',
   'isLMS',
   'isExplore',
   'isAdmin',

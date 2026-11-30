@@ -33,6 +33,7 @@
     manage: string;
     published: string;
     unpublished: string;
+    private?: string;
     /** e.g. "students" */
     students: string;
   }
@@ -70,6 +71,7 @@
     status?: string;
     totalStudents?: number;
     isPublished?: boolean;
+    isPrivate?: boolean;
     certificateEarnedAt?: string | null;
     /** Certificate surface: a certificate can be viewed. The CTA shows only when true. */
     certificateAvailable?: boolean;
@@ -104,6 +106,7 @@
     status,
     totalStudents,
     isPublished = false,
+    isPrivate = false,
     certificateEarnedAt,
     certificateAvailable = false,
     partOfPath = null,
@@ -342,6 +345,9 @@
         <Badge variant={isPublished ? 'default' : 'outline'}>
           {isPublished ? labels.published : labels.unpublished}
         </Badge>
+        {#if isPrivate && labels.private}
+          <Badge variant="secondary">{labels.private}</Badge>
+        {/if}
         {#if (totalStudents ?? 0) > 0}
           <span class="ui:text-muted-foreground">
             {totalStudents}
