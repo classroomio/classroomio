@@ -6,7 +6,6 @@ import {
   HTML_BLOCK_MIN_HEIGHT,
   HTML_BLOCK_MIN_WIDTH,
   HTML_BLOCK_NAME_MAX_LENGTH,
-  HTML_PAGE_MAX_BYTES,
   ZBlockLocale,
   ZBlockType,
   ZChartBlockData,
@@ -68,10 +67,7 @@ const ZPublicApiImageBlockData = ZImageBlockData.extend({
 });
 
 const ZPublicApiDocumentBlockSource = z.object({
-  assetId: z
-    .string()
-    .uuid()
-    .describe('A document asset from POST /media/assets with kind document, after its file was uploaded.')
+  assetId: z.string().uuid().describe('A document reserved with POST /assets/documents, after its file was uploaded.')
 });
 
 const ZPublicApiHtmlPage = z.object({
@@ -84,9 +80,8 @@ const ZPublicApiHtmlPage = z.object({
   html: z
     .string()
     .min(1)
-    .max(HTML_PAGE_MAX_BYTES)
     .describe(
-      'A complete self-contained HTML document. Inline scripts and styles only; it runs sandboxed with no network.'
+      'A complete self-contained HTML document of up to 2 MB. Inline scripts and styles only; it runs sandboxed with no network.'
     ),
   width: z
     .number()

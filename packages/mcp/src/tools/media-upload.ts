@@ -5,22 +5,17 @@ import { extname } from 'node:path';
 import type { ClassroomIoApiClient } from '../api-client';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { ZodRawShapeCompat } from '@modelcontextprotocol/sdk/server/zod-compat.js';
-import type { TPublicApiCreateAsset } from '@cio/utils/validation/public-api';
-
-type TMimeTypeOf<TKind extends TPublicApiCreateAsset['kind']> = Extract<
-  TPublicApiCreateAsset,
-  { kind: TKind }
->['mimeType'];
+import type { TPublicApiCreateAsset, TPublicApiCreateDocumentUpload } from '@cio/utils/validation/public-api';
 import * as z from 'zod';
 
-const VIDEO_MIME_TYPES: Record<string, TMimeTypeOf<'video'>> = {
+const VIDEO_MIME_TYPES: Record<string, TPublicApiCreateAsset['mimeType']> = {
   '.mp4': 'video/mp4',
   '.mov': 'video/quicktime',
   '.avi': 'video/x-msvideo',
   '.mkv': 'video/x-matroska'
 };
 
-const DOCUMENT_MIME_TYPES: Record<string, TMimeTypeOf<'document'>> = {
+const DOCUMENT_MIME_TYPES: Record<string, TPublicApiCreateDocumentUpload['mimeType']> = {
   '.pdf': 'application/pdf',
   '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   '.doc': 'application/msword',
@@ -96,12 +91,7 @@ export function registerMediaUploadTools(server: McpServer, apiClient: Classroom
       const mimeType = resolveMimeType(filePath, DOCUMENT_MIME_TYPES, 'document');
       const fileName = fileNameFromPath(filePath);
       const byteSize = (await stat(filePath)).size;
-      const { assetId, uploadUrl } = await apiClient.createAssetUpload({
-        kind: 'document',
-        fileName,
-        mimeType,
-        byteSize
-      });
+      const { assetId, uploadUrl } = await apiClient.createDocumentUpload({ fileName, mimeType, byteSize });
 
       await apiClient.putToPresignedUrl(uploadUrl, createReadStream(filePath), mimeType, byteSize);
 

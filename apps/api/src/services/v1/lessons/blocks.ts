@@ -23,7 +23,7 @@ import {
   updateLessonPlacement
 } from '@cio/core/services/block/block';
 import { getAssetById, updateAsset } from '@cio/db/queries/assets';
-import { createHtmlPage, readHtmlPage } from '@cio/core/services/block/html-page';
+import { createHtmlPage, discardHtmlPage, readHtmlPage } from '@cio/core/services/block/html-page';
 import { toDocumentBlockData } from '@cio/core/services/block/document-block';
 import { headDocumentObject } from '@cio/core/utils/s3';
 import type { TBlockChangeAttribution } from '@cio/utils/constants/lesson-version';
@@ -77,6 +77,22 @@ async function resolveDocumentBlockData(orgId: string, assetId: string) {
   const activated = await updateAsset(asset.id, orgId, { status: 'active', byteSize: upload.byteSize });
 
   return toDocumentBlockData(activated ?? asset, 'document');
+}
+
+/**
+ * Runs a block write that uses a newly stored HTML page, and deletes the page when the write fails, such as on a
+ * stale version, so failed requests do not pile up unused pages.
+ */
+async function withHtmlPageCleanup<T>(orgId: string, assetId: string, write: () => Promise<T>): Promise<T> {
+  try {
+    return await write();
+  } catch (error) {
+    await discardHtmlPage(assetId, orgId).catch((cleanupError) => {
+      console.error('Failed to discard an unused HTML page', { assetId, cleanupError });
+    });
+
+    throw error;
+  }
 }
 
 async function storeHtmlBlockData(orgId: string, actorId: string, page: TPublicApiHtmlPage) {
@@ -180,7 +196,9 @@ export async function createPublicApiLessonBlockService(
 
   if (payload.type === 'html') {
     const data = await storeHtmlBlockData(orgId, actor, payload.html);
-    const block = await createLessonBlock(params.lessonId, { type: 'html', data, ...anchor }, options);
+    const block = await withHtmlPageCleanup(orgId, data.assetId, () =>
+      createLessonBlock(params.lessonId, { type: 'html', data, ...anchor }, options)
+    );
 
     return toPublicLessonBlock(block);
   }
@@ -238,13 +256,15 @@ export async function updatePublicApiLessonBlockService(
     throw new AppError(`Provide exactly one of ${sourceKeys.join(', ')}`, ErrorCodes.VALIDATION_ERROR, 400);
   }
 
-  const data = await resolveUpdatedBlockData(orgId, actor, params, payload);
-  const block = await updateLessonBlock(
-    params.lessonId,
-    params.blockId,
-    { data: data as Record<string, unknown>, expectedVersion: payload.expectedVersion },
-    { actorProfileId: actor, ...attribution }
-  );
+  const data = (await resolveUpdatedBlockData(orgId, actor, params, payload)) as Record<string, unknown>;
+  const write = () =>
+    updateLessonBlock(
+      params.lessonId,
+      params.blockId,
+      { data, expectedVersion: payload.expectedVersion },
+      { actorProfileId: actor, ...attribution }
+    );
+  const block = payload.html ? await withHtmlPageCleanup(orgId, data.assetId as string, write) : await write();
 
   return toPublicLessonBlock(block);
 }

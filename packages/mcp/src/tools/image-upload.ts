@@ -1,4 +1,4 @@
-import { ZPublicApiCreateDocumentAsset, ZPublicApiCreateImageUpload } from '@cio/utils/validation/public-api';
+import { ZPublicApiCreateDocumentUpload, ZPublicApiCreateImageUpload } from '@cio/utils/validation/public-api';
 
 import type { ClassroomIoApiClient } from '../api-client';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
@@ -17,7 +17,7 @@ export const ZCreateImageUploadToolInput = ZPublicApiCreateImageUpload.extend({
   ])
 });
 
-export const ZCreateDocumentUploadToolInput = ZPublicApiCreateDocumentAsset.omit({ kind: true });
+export const ZCreateDocumentUploadToolInput = ZPublicApiCreateDocumentUpload;
 
 export function registerImageUploadTools(server: McpServer, apiClient: ClassroomIoApiClient) {
   server.tool(
@@ -38,7 +38,7 @@ export function registerImageUploadTools(server: McpServer, apiClient: Classroom
     CREATE,
     async (args) => {
       const payload = ZCreateDocumentUploadToolInput.parse(args);
-      return jsonContent(await apiClient.createAssetUpload({ kind: 'document', ...payload }));
+      return jsonContent(await apiClient.createDocumentUpload(payload));
     }
   );
 }

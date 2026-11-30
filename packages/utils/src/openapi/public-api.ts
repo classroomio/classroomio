@@ -264,6 +264,7 @@ export const OPERATION_SUMMARIES: Record<string, string> = {
   'PUT /public-api/v1/courses/{courseId}/lessons/{lessonId}': 'Update a course lesson',
   'POST /public-api/v1/assets': 'Reserve an asset upload',
   'POST /public-api/v1/assets/images': 'Reserve an image upload',
+  'POST /public-api/v1/assets/documents': 'Reserve a document upload',
   'GET /public-api/v1/cohorts': 'List cohorts',
   'POST /public-api/v1/cohorts': 'Create a cohort',
   'GET /public-api/v1/cohorts/{cohortId}': 'Get a cohort',

@@ -227,11 +227,32 @@ export async function generateMediaUploadPresignedUrl(
   contentType: string,
   contentLength: number
 ): Promise<string> {
+  return signTypedUpload(getStorageConfig().bucketMedia, fileKey, contentType, contentLength);
+}
+
+/**
+ * Presigned PUT for a document, with content-type and content-length signed so the stored object cannot be served
+ * as a different type than the one checked, such as HTML under a PDF key.
+ */
+export async function generateTypedDocumentUploadPresignedUrl(
+  fileKey: string,
+  contentType: string,
+  contentLength: number
+): Promise<string> {
+  return signTypedUpload(getStorageConfig().bucketDocuments, fileKey, contentType, contentLength);
+}
+
+async function signTypedUpload(
+  bucketName: string,
+  fileKey: string,
+  contentType: string,
+  contentLength: number
+): Promise<string> {
   const config = getStorageConfig();
   const client = getPresignS3Client();
 
   const command = new PutObjectCommand({
-    Bucket: config.bucketMedia,
+    Bucket: bucketName,
     Key: fileKey,
     ContentType: contentType,
     ContentLength: contentLength

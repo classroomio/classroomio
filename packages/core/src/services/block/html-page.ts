@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
-import { createAsset, getAssetById } from '@cio/db/queries/assets';
+import { createAsset, deleteAsset, getAssetById } from '@cio/db/queries/assets';
 import type { TAsset } from '@cio/db/types';
 import { AppError, ErrorCodes } from '@cio/utils/errors';
 import { HTML_BLOCK_NAME_MAX_LENGTH, HTML_PAGE_MAX_BYTES, type THtmlPage } from '@cio/utils/validation/block';
@@ -98,4 +98,14 @@ export async function readHtmlPage(assetId: string, organizationId?: string): Pr
   if (!result.success || !result.data?.Body) return null;
 
   return (await result.data.Body.transformToString('utf-8')) as string;
+}
+
+/**
+ * Deletes an HTML page that no block ended up using, with its stored file, so a failed block write leaves nothing behind.
+ */
+export async function discardHtmlPage(assetId: string, organizationId: string): Promise<void> {
+  const asset = await deleteAsset(assetId, organizationId);
+  if (!asset?.storageKey) return;
+
+  await deleteFromS3({ Bucket: getStorageConfig().bucketDocuments, Key: asset.storageKey });
 }

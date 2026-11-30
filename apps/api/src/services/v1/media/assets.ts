@@ -1,19 +1,20 @@
-import type { TPublicApiAssetUploadResponse, TPublicApiCreateAsset } from '@cio/utils/validation/public-api';
+import type {
+  TPublicApiAssetUploadResponse,
+  TPublicApiCreateAsset,
+  TPublicApiCreateDocumentUpload
+} from '@cio/utils/validation/public-api';
 
 import { randomUUID } from 'node:crypto';
 
 import { createAsset, createHlsAssetPlaceholder, deleteAsset } from '@cio/db/queries/assets';
 import { getStorageConfig } from '@cio/core/config/storage';
-import { generateUploadPresignedUrl, generateVideoUploadPresignedUrl } from '@cio/core/utils/s3';
+import { generateTypedDocumentUploadPresignedUrl, generateVideoUploadPresignedUrl } from '@cio/core/utils/s3';
 import { getFileUploadTypeKeyForMimeType } from '@cio/utils/file-upload';
 import { MAX_DOCUMENT_SIZE, MAX_FILE_SIZE } from '@api/constants/upload';
 import { assertAutomationActor } from '@api/services/v1/shared';
 import { AppError, ErrorCodes } from '@api/utils/errors';
 
-type TVideoAssetRequest = Extract<TPublicApiCreateAsset, { kind: 'video' }>;
-type TDocumentAssetRequest = Extract<TPublicApiCreateAsset, { kind: 'document' }>;
-
-const EXTENSION_BY_MIME_TYPE: Record<TVideoAssetRequest['mimeType'], string> = {
+const EXTENSION_BY_MIME_TYPE: Record<TPublicApiCreateAsset['mimeType'], string> = {
   'video/mp4': 'mp4',
   'video/quicktime': 'mov',
   'video/x-msvideo': 'avi',
@@ -35,10 +36,6 @@ export async function createPublicApiAssetUploadService(
   payload: TPublicApiCreateAsset
 ): Promise<TPublicApiAssetUploadResponse> {
   assertAutomationActor(actorId);
-
-  if (payload.kind === 'document') {
-    return createDocumentUpload(orgId, actorId, payload);
-  }
 
   if (payload.byteSize > MAX_FILE_SIZE) {
     throw new AppError(
@@ -64,14 +61,42 @@ export async function createPublicApiAssetUploadService(
 }
 
 /**
- * Reserves a document asset under a fresh storage key and signs an upload bound to the declared size.
- * The asset stays `processing` until a document block uses it and the file is found in storage.
+ * Sign the upload, dropping the reserved row if signing fails. Without this the
+ * caller keeps an asset it was never given a URL for, and nothing else cleans it
+ * up: the abort endpoint is caller-triggered and the caller has no id yet.
+ *
+ * `byteSize` is signed into the URL, so the bytes uploaded must match the size
+ * checked against the limit above.
  */
-async function createDocumentUpload(
+async function presignOrDiscardPlaceholder(
+  assetId: string,
   orgId: string,
-  actorId: string,
-  payload: TDocumentAssetRequest
+  storageKey: string,
+  payload: TPublicApiCreateAsset
+): Promise<string> {
+  try {
+    return await generateVideoUploadPresignedUrl(storageKey, payload.mimeType, payload.byteSize);
+  } catch (error) {
+    await deleteAsset(assetId, orgId).catch((cleanupError) => {
+      console.error('Failed to discard asset placeholder after signing failure', { assetId, cleanupError });
+    });
+
+    throw error;
+  }
+}
+
+/**
+ * Reserves a document asset under a fresh storage key and signs an upload bound to the declared size and content
+ * type. The asset stays `processing` until a document block uses it and the file is found in storage.
+ * @throws AppError 413 when byteSize is over the organization document limit.
+ */
+export async function createPublicApiDocumentUploadService(
+  orgId: string,
+  actorId: string | null,
+  payload: TPublicApiCreateDocumentUpload
 ): Promise<TPublicApiAssetUploadResponse> {
+  assertAutomationActor(actorId);
+
   if (payload.byteSize > MAX_DOCUMENT_SIZE) {
     throw new AppError(
       `File size exceeds the maximum of ${Math.round(MAX_DOCUMENT_SIZE / 1024 / 1024)}MB`,
@@ -96,15 +121,9 @@ async function createDocumentUpload(
     createdByProfileId: actorId
   });
 
-  const config = getStorageConfig();
   let uploadUrl: string;
   try {
-    uploadUrl = await generateUploadPresignedUrl(
-      storageKey,
-      config.bucketDocuments,
-      payload.mimeType,
-      payload.byteSize
-    );
+    uploadUrl = await generateTypedDocumentUploadPresignedUrl(storageKey, payload.mimeType, payload.byteSize);
   } catch (error) {
     await deleteAsset(asset.id, orgId).catch((cleanupError) => {
       console.error('Failed to discard document asset after signing failure', { assetId: asset.id, cleanupError });
@@ -113,32 +132,7 @@ async function createDocumentUpload(
     throw error;
   }
 
-  const expiresAt = new Date(Date.now() + config.presignUploadExpiresSeconds * 1000).toISOString();
+  const expiresAt = new Date(Date.now() + getStorageConfig().presignUploadExpiresSeconds * 1000).toISOString();
 
   return { assetId: asset.id, uploadUrl, expiresAt };
-}
-
-/**
- * Sign the upload, dropping the reserved row if signing fails. Without this the
- * caller keeps an asset it was never given a URL for, and nothing else cleans it
- * up: the abort endpoint is caller-triggered and the caller has no id yet.
- *
- * `byteSize` is signed into the URL, so the bytes uploaded must match the size
- * checked against the limit above.
- */
-async function presignOrDiscardPlaceholder(
-  assetId: string,
-  orgId: string,
-  storageKey: string,
-  payload: TVideoAssetRequest
-): Promise<string> {
-  try {
-    return await generateVideoUploadPresignedUrl(storageKey, payload.mimeType, payload.byteSize);
-  } catch (error) {
-    await deleteAsset(assetId, orgId).catch((cleanupError) => {
-      console.error('Failed to discard asset placeholder after signing failure', { assetId, cleanupError });
-    });
-
-    throw error;
-  }
 }

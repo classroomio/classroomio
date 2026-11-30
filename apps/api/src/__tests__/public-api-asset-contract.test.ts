@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { ZPublicApiAssetUploadResponse, ZPublicApiCreateAsset } from '@cio/utils/validation/public-api';
+import {
+  ZPublicApiAssetUploadResponse,
+  ZPublicApiCreateAsset,
+  ZPublicApiCreateDocumentUpload
+} from '@cio/utils/validation/public-api';
 
 /**
  * Contract tests for the asset upload resource. These exist so a change to an
@@ -25,17 +29,9 @@ describe('ZPublicApiCreateAsset', () => {
   });
 
   it('rejects a kind that has no upload path yet', () => {
-    for (const kind of ['image', 'audio']) {
+    for (const kind of ['image', 'document', 'audio']) {
       expect(ZPublicApiCreateAsset.safeParse({ ...valid, kind }).success, kind).toBe(false);
     }
-  });
-
-  it('accepts a document only with a document content type', () => {
-    const document = { kind: 'document', fileName: 'syllabus.pdf', mimeType: 'application/pdf', byteSize: 1024 };
-
-    expect(ZPublicApiCreateAsset.safeParse(document).success).toBe(true);
-    expect(ZPublicApiCreateAsset.safeParse({ ...document, mimeType: 'video/mp4' }).success).toBe(false);
-    expect(ZPublicApiCreateAsset.safeParse({ ...document, mimeType: 'text/html' }).success).toBe(false);
   });
 
   it.each([
@@ -64,6 +60,20 @@ describe('ZPublicApiCreateAsset', () => {
     expect(result.success).toBe(true);
     expect(result.success && 'fileKey' in result.data).toBe(false);
     expect(result.success && 'assetId' in result.data).toBe(false);
+  });
+});
+
+describe('ZPublicApiCreateDocumentUpload', () => {
+  const document = { fileName: 'syllabus.pdf', mimeType: 'application/pdf', byteSize: 1024 };
+
+  it('accepts a supported document type', () => {
+    expect(ZPublicApiCreateDocumentUpload.safeParse(document).success).toBe(true);
+  });
+
+  it('rejects content types a browser would render, and video', () => {
+    for (const mimeType of ['text/html', 'image/svg+xml', 'video/mp4']) {
+      expect(ZPublicApiCreateDocumentUpload.safeParse({ ...document, mimeType }).success, mimeType).toBe(false);
+    }
   });
 });
 
