@@ -606,7 +606,7 @@ When not configured (self-hosted, or dev environments), events are silently skip
 ## Self-Hosted vs Cloud
 
 - **Cloud**: AI assistant enabled by default. ClassroomIO provides the LLM API key server-side. Usage metered per plan tier.
-- **Self-hosted**: AI assistant **disabled by default**. To enable, admin sets at least one of `OPENAI_API_KEY`, `GOOGLE_API_KEY`, or `ANTHROPIC_API_KEY`. The dashboard model picker exposes Gemini 3.1 Flash Lite (Google, the default), GPT-5.4 Mini (OpenAI), Claude Sonnet 4.6 (Anthropic), and Kimi K2.6 (Moonshot); each option requires its own provider key. `MOONSHOT_API_KEY` alone does not enable the assistant. Without a Google, OpenAI, or Anthropic key, the assistant button still shows but the message input is disabled. No token metering for self-hosted (user's own API key, their cost).
+- **Self-hosted**: AI assistant **disabled by default**. To enable, admin sets at least one of `OPENAI_API_KEY`, `GOOGLE_API_KEY`, or `ANTHROPIC_API_KEY`. The dashboard model picker exposes Gemini 3.1 Flash Lite (Google, the default), GPT-5.4 Mini (OpenAI), Claude Sonnet 4.6 (Anthropic), and Kimi K2.6 (Moonshot); each option requires its own provider key. `MOONSHOT_API_KEY` alone does not enable the assistant. Without a Google, OpenAI, or Anthropic key, the assistant button still shows but the message input is disabled. Student chat requests always use the default model, so without `GOOGLE_API_KEY` they fail with 503 `AI_NOT_CONFIGURED` even when the input is enabled. No token metering for self-hosted (user's own API key, their cost).
 
 ---
 
@@ -805,7 +805,7 @@ Per-provider API keys configure which models are available:
 - `TINYBIRD_TOKEN` — Tinybird API token for event ingestion (optional; events silently skipped when not set)
 - `TINYBIRD_BASE_URL` — Tinybird API base URL (default: `https://api.tinybird.co`)
 
-The dashboard model picker (above the chat input) is persisted per browser in `localStorage` under `classroomio-ai-chat-model`. Each chat request sends a `model` field; `apps/api/src/routes/agent/agent.ts` looks it up in `AGENT_MODELS` (`packages/utils/src/agent-models`) to resolve provider + backend model id, then 503s with `AI_NOT_CONFIGURED` if that provider's key is missing. The picker lists the models in `UI_PICKER_MODEL_IDS`.
+The dashboard model picker (above the chat input) is persisted per browser in `localStorage` under `classroomio-ai-chat-model`. Each chat request sends a `model` field; `apps/api/src/routes/agent/agent.ts` looks it up in `AGENT_MODELS` (`packages/utils/src/agent-models`) to resolve provider + backend model id, then 503s with `AI_NOT_CONFIGURED` if that provider's key is missing. The field is ignored for students, who always get the default model. The picker lists the models in `UI_PICKER_MODEL_IDS`.
 
 Provider factory in `packages/ai-assistant` normalizes into a single `LanguageModel` instance for `streamText()`.
 
