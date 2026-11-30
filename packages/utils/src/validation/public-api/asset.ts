@@ -19,6 +19,28 @@ export const ZPublicApiCreateAsset = z.object({
 });
 export type TPublicApiCreateAsset = z.infer<typeof ZPublicApiCreateAsset>;
 
+export const PUBLIC_API_DOCUMENT_MIME_TYPES = [
+  'application/pdf',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'application/msword',
+  'text/csv',
+  'application/x-ipynb+json',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'application/vnd.ms-excel',
+  'text/x-python'
+] as const;
+
+export const ZPublicApiCreateDocumentUpload = z.object({
+  fileName: z.string().min(1).max(255).describe('Original file name, shown to learners on the document block.'),
+  mimeType: z.enum(PUBLIC_API_DOCUMENT_MIME_TYPES).describe('Content type the upload will be sent with.'),
+  byteSize: z
+    .number()
+    .int()
+    .positive()
+    .describe('Size of the file in bytes. Checked against the organization document limit.')
+});
+export type TPublicApiCreateDocumentUpload = z.infer<typeof ZPublicApiCreateDocumentUpload>;
+
 export const ZPublicApiAssetUploadResponse = z.object({
   assetId: z.string().uuid().describe('Reference this when attaching the asset to a lesson.'),
   uploadUrl: z

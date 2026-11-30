@@ -1,4 +1,4 @@
-import { ZPublicApiCreateImageUpload } from '@cio/utils/validation/public-api';
+import { ZPublicApiCreateDocumentUpload, ZPublicApiCreateImageUpload } from '@cio/utils/validation/public-api';
 
 import type { ClassroomIoApiClient } from '../api-client';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
@@ -17,6 +17,8 @@ export const ZCreateImageUploadToolInput = ZPublicApiCreateImageUpload.extend({
   ])
 });
 
+export const ZCreateDocumentUploadToolInput = ZPublicApiCreateDocumentUpload;
+
 export function registerImageUploadTools(server: McpServer, apiClient: ClassroomIoApiClient) {
   server.tool(
     'create_image_upload',
@@ -26,6 +28,17 @@ export function registerImageUploadTools(server: McpServer, apiClient: Classroom
     async (args) => {
       const payload = ZCreateImageUploadToolInput.parse(args);
       return jsonContent(await apiClient.createImageUpload(payload));
+    }
+  );
+
+  server.tool(
+    'create_document_upload',
+    'Reserve a document (pdf, docx, doc, csv, ipynb, xlsx, xls or py) and get an upload URL for it. PUT the file to uploadUrl with Content-Type equal to mimeType and no authorization header, then add it to a lesson with add_lesson_block as { "type": "document", "document": { "assetId": "..." } }.',
+    ZCreateDocumentUploadToolInput.shape as unknown as ZodRawShapeCompat,
+    CREATE,
+    async (args) => {
+      const payload = ZCreateDocumentUploadToolInput.parse(args);
+      return jsonContent(await apiClient.createDocumentUpload(payload));
     }
   );
 }
