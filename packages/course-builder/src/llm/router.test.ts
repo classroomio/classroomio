@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import * as z from 'zod/v4';
-
 import { RoutedClient } from './router';
 import {
   BudgetExceededError,
@@ -197,5 +196,63 @@ describe('RoutedClient routing', () => {
     await client.cited(request('writer'));
 
     expect(client.ledger.entries[0]).toMatchObject({ model: 'claude-sonnet-5-5', costUsd: 0.01 });
+  });
+});
+
+function budgetHeldAdapter() {
+  const pending: Array<() => void> = [];
+  const cited = (call: AdapterCall) =>
+    new Promise<[]>((resolve) => {
+      pending.push(() => {
+        call.record(call.roleModel.model, { ...NO_TOKENS, outputTokens: 100 }, 1);
+        resolve([]);
+      });
+    });
+  const adapter: ModelAdapter = { structured: (call) => cited(call) as never, cited };
+
+  return { adapter, pending };
+}
+
+describe('RoutedClient budget waits', () => {
+  it('removes its abort listener from the shared signal once a wait for budget ends', async () => {
+    const worst = maxCostOfRequest('claude-haiku-5-5', 100, 10_000);
+    const { adapter, pending } = budgetHeldAdapter();
+    const client = new RoutedClient({
+      adapter,
+      roleModels: { writer: { model: 'claude-haiku-5-5' } },
+      budget: { limitUsd: worst * 100 }
+    });
+    const controller = new AbortController();
+    let listeners = 0;
+    const { addEventListener, removeEventListener } = controller.signal;
+    controller.signal.addEventListener = (...args: Parameters<AbortSignal['addEventListener']>) => {
+      listeners += 1;
+      addEventListener.apply(controller.signal, args);
+    };
+    controller.signal.removeEventListener = (...args: Parameters<AbortSignal['removeEventListener']>) => {
+      listeners -= 1;
+      removeEventListener.apply(controller.signal, args);
+    };
+    const request: LlmRequest = {
+      role: 'writer',
+      system: 'system',
+      content: [{ type: 'text', text: 'page' }],
+      maxTokens: 10_000,
+      signal: controller.signal
+    };
+
+    const first = client.cited(request);
+    const second = client.cited({ ...request, maxTokens: 1_000_000 });
+    await tick();
+    expect(pending).toHaveLength(1);
+    expect(listeners).toBe(1);
+
+    pending[0]();
+    await first;
+    await tick();
+    pending[1]();
+    await second;
+
+    expect(listeners).toBe(0);
   });
 });

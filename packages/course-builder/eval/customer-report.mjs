@@ -10,13 +10,14 @@
  *     with the stored cards when the understand step ran), against the courses in the stored plan
  *   - cost and seconds from cost.json
  *   - groundedness, when `build-site.mjs --step=judge --course=<n>` was run for the site (paid, about $0.10 a lesson,
- *     needs approval first), over all judged lessons and over the lessons built from product pages (rung 2 or 3)
+ *     needs approval first), over all judged lessons and over the lessons built from product pages (rung 2 or 3); a
+ *     judgment saved before the current plan.json is left out and its course listed in `staleJudgments`
  * Targets: every site that does not refuse us builds at least one course; groundedness at or above 98% on
  * product-page lessons; no site builds more courses than its material supports (a person checks the list).
  * Run: node eval/customer-report.mjs [--only=domain,domain]
  * Writes eval-data/customer-report.json.
  */
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
@@ -32,8 +33,12 @@ const { courseCapacity, groundednessScore, MAX_COURSES, planningPages, rungOf, t
   '../dist/index.js'
 );
 
+function buildFile(domain, name) {
+  return join(ROOT, 'eval-data', domain, 'build', name);
+}
+
 function load(domain, name) {
-  const path = join(ROOT, 'eval-data', domain, 'build', name);
+  const path = buildFile(domain, name);
   if (!existsSync(path)) return null;
 
   const raw = readFileSync(path);
@@ -93,10 +98,15 @@ function report(domain) {
   const plan = load(domain, 'plan.json');
   const costs = load(domain, 'cost.json');
   const understanding = load(domain, 'understanding.json.gz');
-  const judged = Array.from({ length: MAX_COURSES }, (_, courseIndex) => ({
+  const planSavedAt = plan ? statSync(buildFile(domain, 'plan.json')).mtimeMs : 0;
+  const allJudged = Array.from({ length: MAX_COURSES }, (_, courseIndex) => ({
     courseIndex,
-    result: load(domain, `judged-${courseIndex + 1}.json`)
+    result: load(domain, `judged-${courseIndex + 1}.json`),
+    stale: existsSync(buildFile(domain, `judged-${courseIndex + 1}.json`))
+      ? statSync(buildFile(domain, `judged-${courseIndex + 1}.json`)).mtimeMs < planSavedAt
+      : false
   })).filter((entry) => entry.result);
+  const judged = allJudged.filter((entry) => !entry.stale);
   const row = {
     domain,
     stage: map ? (reads ? (prepared ? (plan ? 'planned' : 'prepared') : 'read') : 'discovered') : 'not run'
@@ -130,6 +140,7 @@ function report(domain) {
     : null;
   row.seconds = costs ? Object.values(costs.seconds).reduce((sum, value) => sum + value, 0) : null;
   row.groundedness = judged.length ? groundedness(judged, plan, corpus) : null;
+  row.staleJudgments = allJudged.filter((entry) => entry.stale).map((entry) => entry.courseIndex + 1);
 
   return row;
 }
@@ -143,5 +154,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   );
   console.log(lines.join('\n'));
   console.log(`\n${reached}/${rows.length} sites have material for at least one course`);
+  mkdirSync(join(ROOT, 'eval-data'), { recursive: true });
   writeFileSync(join(ROOT, 'eval-data', 'customer-report.json'), `${JSON.stringify({ rows }, null, 2)}\n`);
 }

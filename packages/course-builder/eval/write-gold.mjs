@@ -4,7 +4,8 @@
  * cards.json from `plan-gold.mjs`, so only writing is paid for. Spends real tokens: needs ANTHROPIC_API_KEY.
  * Writes eval-data/energis/written-course.json (the package course and the report) and written-course.html, a
  * preview to read. Progress every 30 s.
- * `--section=<title part>` rewrites only the matching sections and merges them into the course saved by an earlier run.
+ * `--section=<title part>` rewrites only the matching sections and merges them into the course an earlier run saved
+ * under the same `--out` name.
  * `--data=<folder in eval-data>` reads and writes a copy of the gold snapshot; `--writer-effort` writes at another effort.
  * `--plan=<file>` writes from another plan file than plan-result.json; `--out=<name>` writes <name>.json and <name>.html
  * instead of written-course. The summary lists how the lessons measured against their specs, when the plan has them.
@@ -96,7 +97,7 @@ const written = onlySection
  * into the course saved by an earlier run, in planned order, so the other sections are not paid for again.
  */
 async function rewriteSections(part) {
-  const saved = JSON.parse(readFileSync(join(DATA, 'written-course.json'), 'utf8')).written;
+  const saved = JSON.parse(readFileSync(join(DATA, `${outName}.json`), 'utf8')).written;
   const targets = briefs.filter((brief) => brief.section.title.toLowerCase().includes(part));
   if (!targets.length) throw new Error(`No planned section matches "${part}"`);
 
@@ -114,7 +115,17 @@ async function rewriteSections(part) {
     ...rewritten.course.sections
   ].sort((left, right) => order(left.key) - order(right.key));
 
-  return { ...saved, issues };
+  const targetLessonKeys = new Set(targets.flatMap((brief) => brief.lessons.map((lesson) => lesson.key)));
+  const untouched = (lessonKey) => !targetLessonKeys.has(lessonKey);
+  const before = saved.conformance ?? { lessons: [], rewritten: [], improved: [] };
+  const after = rewritten.conformance ?? { lessons: [], rewritten: [], improved: [] };
+  const conformance = {
+    lessons: [...before.lessons.filter((entry) => untouched(entry.lessonKey)), ...after.lessons],
+    rewritten: [...before.rewritten.filter(untouched), ...after.rewritten],
+    improved: [...before.improved.filter(untouched), ...after.improved]
+  };
+
+  return { ...saved, issues, conformance };
 }
 clearInterval(timer);
 

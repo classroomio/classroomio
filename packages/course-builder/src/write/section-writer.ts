@@ -120,7 +120,8 @@ function escapeHtml(value: string): string {
 const markdown = new Marked({
   async: false,
   renderer: {
-    html: (token) => escapeHtml(token.text)
+    html: (token) => escapeHtml(token.text),
+    image: (token) => escapeHtml(token.text)
   }
 });
 
@@ -344,9 +345,11 @@ function chunksOf(text: string, offset: number, spans: Span[], results: SourceRe
       if (HEADING_ONLY.test(trimmed)) {
         pendingHeading += `${trimmed}\n\n`;
       } else {
+        const gapAt = text.slice(start, end).search(NOT_COVERED);
+        const citedEnd = gapAt >= 0 ? start + gapAt : end;
         chunks.push({
           text: `${pendingHeading}${trimmed}`,
-          citations: citationsIn(spans, offset + start, offset + end, results, fetchedAt)
+          citations: citationsIn(spans, offset + start, offset + citedEnd, results, fetchedAt)
         });
         pendingHeading = '';
       }
@@ -377,6 +380,16 @@ function gapDetail(text: string): string {
   return text.replace(NOT_COVERED, '').replace(/\s+/g, ' ').trim();
 }
 
+/** Appends uncited prose to the last text block; false when there is none. */
+function appendToLastText(blocks: LessonBlock[], text: string): boolean {
+  const last = [...blocks].reverse().find((block) => block.type === 'text');
+  if (!last || last.type !== 'text') return false;
+
+  last.html = `${last.html}\n${toHtml(text)}`;
+
+  return true;
+}
+
 /** The lesson's blocks from its chunks; text from a not-in-sources marker to the end of its chunk becomes a gap. */
 function lessonBlocks(chunks: Chunk[]): { blocks: LessonBlock[]; uncited: number; gaps: string[] } {
   const blocks: LessonBlock[] = [];
@@ -395,6 +408,7 @@ function lessonBlocks(chunks: Chunk[]): { blocks: LessonBlock[]; uncited: number
     if (callout) {
       const body = chunk.text.replace(CALLOUT, '').replace(/^>\s?/gm, '');
       const tone = callout[1].toLowerCase() as 'note' | 'tip' | 'warning';
+      if (waiting && appendToLastText(blocks, waiting.text)) waiting = null;
       if (body.trim()) blocks.push({ type: 'callout', tone, html: toHtml(body), citations: chunk.citations });
       continue;
     }
@@ -410,10 +424,7 @@ function lessonBlocks(chunks: Chunk[]): { blocks: LessonBlock[]; uncited: number
     waiting = null;
   }
 
-  if (waiting) {
-    const last = [...blocks].reverse().find((block) => block.type === 'text');
-    if (last && last.type === 'text') last.html = `${last.html}\n${toHtml(waiting.text)}`;
-  }
+  if (waiting) appendToLastText(blocks, waiting.text);
 
   return { blocks, uncited, gaps };
 }

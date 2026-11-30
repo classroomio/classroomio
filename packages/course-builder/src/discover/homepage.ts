@@ -98,20 +98,22 @@ function youtubeChannel(url: string): string | null {
 export function readHomepage(html: string, baseUrl: string): HomepageSignals {
   const $ = cheerio.load(html);
   const links = new Map<string, PageLink>();
+  const documentBase = absolute($('base[href]').first().attr('href'), baseUrl) ?? baseUrl;
 
   $('a[href]').each((_, element) => {
-    const url = absolute($(element).attr('href'), baseUrl);
+    const url = absolute($(element).attr('href'), documentBase);
     if (!url) return;
 
-    const text = ($(element).text() || $(element).attr('aria-label') || $(element).attr('title') || '')
-      .replace(/\s+/g, ' ')
-      .trim();
+    const text =
+      [$(element).text(), $(element).attr('aria-label'), $(element).attr('title')]
+        .map((label) => (label ?? '').replace(/\s+/g, ' ').trim())
+        .find(Boolean) ?? '';
     const existing = links.get(url);
     if (!existing || (!existing.text && text)) links.set(url, { url, text });
   });
 
   const markdownAlternates = $('link[rel="alternate"][type="text/markdown"]')
-    .map((_, element) => absolute($(element).attr('href'), baseUrl))
+    .map((_, element) => absolute($(element).attr('href'), documentBase))
     .get()
     .filter((url): url is string => Boolean(url));
 

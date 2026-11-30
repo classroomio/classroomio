@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-
 import { blocksFromContent } from './blocks';
+import { withoutChromeHtml } from './chrome';
 
 const PAGE = 'https://help.acme.example/articles/12-export-data';
 const BODY =
@@ -42,5 +42,17 @@ describe('page chrome', () => {
 
     expect(texts('html', steps)).toHaveLength(2);
     expect(texts('html', elsewhere)).toHaveLength(2);
+  });
+});
+
+describe('widget removal', () => {
+  it('removes a feedback widget from a short article without removing the article', () => {
+    const html = withoutChromeHtml(
+      '<main><p>Open Settings and select Export.</p><button>Helpful?</button></main>',
+      'https://acme.com/docs/export'
+    );
+
+    expect(html).toContain('Open Settings and select Export.');
+    expect(html).not.toContain('Helpful?');
   });
 });

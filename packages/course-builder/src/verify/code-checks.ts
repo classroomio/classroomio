@@ -1,4 +1,4 @@
-import type { Citation, PackageCourse, PackageLesson } from '../package/schema';
+import type { Citation, LessonBlock, PackageCourse, PackageLesson } from '../package/schema';
 import { lessonTarget, type BlockLookup, type CheckIssue } from './types';
 
 export interface CodeCheckContext {
@@ -141,7 +141,10 @@ export function withoutUnverifiedVideos(lesson: PackageLesson, allowedUrls: Read
   };
 }
 
-/** The lesson with citations of blocks that are not in the corpus, or sit on excluded pages, taken out. */
+/**
+ * The lesson with citations of blocks that are not in the corpus, or sit on excluded pages, taken out. An image left
+ * with no valid citation is taken out; a video keeps its place without one.
+ */
 export function withoutBadCitations(lesson: PackageLesson, blocks: BlockLookup): PackageLesson {
   const kept = (citations: Citation[]) =>
     citations
@@ -155,10 +158,16 @@ export function withoutBadCitations(lesson: PackageLesson, blocks: BlockLookup):
       }))
       .filter((citation) => citation.blockIds.length);
 
-  return {
-    ...lesson,
-    blocks: lesson.blocks.map((block) =>
-      block.type === 'text' || block.type === 'callout' ? { ...block, citations: kept(block.citations) } : block
-    )
-  };
+  const cleaned = lesson.blocks.flatMap((block): LessonBlock[] => {
+    if (block.type === 'text' || block.type === 'callout') return [{ ...block, citations: kept(block.citations) }];
+    if (block.type === 'image') {
+      const [citation] = kept([block.citation]);
+
+      return citation ? [{ ...block, citation }] : [];
+    }
+
+    return [{ ...block, citation: block.citation ? (kept([block.citation])[0] ?? null) : null }];
+  });
+
+  return { ...lesson, blocks: cleaned };
 }

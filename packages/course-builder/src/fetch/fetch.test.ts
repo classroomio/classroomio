@@ -1,10 +1,10 @@
-import { describe, expect, it } from 'vitest';
-
+import { describe, expect, it, vi } from 'vitest';
 import { createGuardedLookup } from './node-fetcher';
 import { HOST_MEMORY_MS, PoliteFetcher } from './polite-fetcher';
 import { isPrivateAddress } from './private-address';
 import { parseAllowPaths, parseContentSignals, parseRobots } from './robots';
 import { FetchError, type FetchResponse, type Fetcher } from './types';
+import { untilAborted } from './abort';
 
 function response(url: string, status: number, body = '', headers: Record<string, string> = {}): FetchResponse {
   return { url, status, body, headers, redirects: [], truncated: false };
@@ -57,6 +57,26 @@ describe('robots', () => {
     expect(parseAllowPaths(text, 'ClassroomIO-CourseBuilder')).toEqual(['/wiki/']);
     expect(parseContentSignals(text, 'ClassroomIO-CourseBuilder')).toEqual({});
     expect(parseAllowPaths(text, 'OtherBot')).toEqual(['/admin/']);
+  });
+
+  it('keeps the * group for a group that names only a prefix of our product token', () => {
+    const text = ['User-agent: *', 'Content-Signal: ai-input=no', '', 'User-agent: ClassroomIO', 'Allow: /wiki/'].join(
+      '\n'
+    );
+
+    expect(parseContentSignals(text, 'ClassroomIO-CourseBuilder')).toEqual({ 'ai-input': 'no' });
+    expect(parseContentSignals(text, 'classroomio')).toEqual({});
+  });
+
+  it('keeps a group together across a Sitemap line between its user-agent lines', () => {
+    const text = [
+      'User-agent: TestBot',
+      'Sitemap: https://example.com/sitemap.xml',
+      'User-agent: OtherBot',
+      'Content-Signal: ai-input=no'
+    ].join('\n');
+
+    expect(parseContentSignals(text, 'TestBot')).toEqual({ 'ai-input': 'no' });
   });
 
   it('reads a content signal that applies to every agent', () => {
@@ -163,15 +183,17 @@ describe('PoliteFetcher', () => {
 
   it('reads a host that answered 429 more slowly for the rest of the run', async () => {
     let calls = 0;
+    const clock = fakeClock();
+    const starts: Array<[string, number]> = [];
     const inner: Fetcher = {
       get: async (url) => {
         if (url.endsWith('/robots.txt')) return response(url, 404);
         calls += 1;
+        starts.push([new URL(url).pathname, clock.now()]);
 
         return calls === 1 ? response(url, 429, '', { 'retry-after': '0' }) : response(url, 200, 'ok');
       }
     };
-    const clock = fakeClock();
     const fetcher = new PoliteFetcher(inner, { productToken: 'Test', minGapMs: 100, ...clock });
 
     await fetcher.get('https://example.com/a');
@@ -179,7 +201,11 @@ describe('PoliteFetcher', () => {
     await fetcher.get('https://other.example/c');
     await fetcher.get('https://other.example/d');
 
-    expect(clock.waits).toEqual([100, 0, 1000, 100, 100]);
+    const [throttled, retry, next, other, otherNext] = starts.map(([, at]) => at);
+    expect(starts.map(([path]) => path)).toEqual(['/a', '/a', '/b', '/c', '/d']);
+    expect(retry - throttled).toBeGreaterThanOrEqual(100);
+    expect(next - retry).toBeGreaterThanOrEqual(1000);
+    expect(otherNext - other).toBe(100);
   });
 
   it('counts the crawl delay from each request start, so a slow page is not followed by the full delay again', async () => {
@@ -503,5 +529,194 @@ describe('guarded DNS lookup', () => {
     expect((await lookup(guarded, 'internal.acme.com')).error?.code).toBe('EBLOCKED');
     expect((await lookup(guarded, 'missing.acme.com')).error?.code).toBe('ENOTFOUND');
     expect(resolutions).toBe(4);
+  });
+});
+
+describe('untilAborted', () => {
+  it('handles the rejection of work started after the signal aborted', async () => {
+    const controller = new AbortController();
+    controller.abort(new Error('stopped'));
+    const unhandled = vi.fn();
+    process.on('unhandledRejection', unhandled);
+
+    await expect(untilAborted(Promise.reject(new Error('late')), controller.signal)).rejects.toThrow('stopped');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    process.off('unhandledRejection', unhandled);
+
+    expect(unhandled).not.toHaveBeenCalled();
+  });
+});
+
+function politeResponse(
+  url: string,
+  status: number,
+  body = '',
+  headers: Record<string, string> = {},
+  redirects: string[] = []
+): FetchResponse {
+  return { url, status, body, headers, redirects, truncated: false };
+}
+
+function politeFakeClock() {
+  let now = 0;
+  const waits: number[] = [];
+
+  return {
+    waits,
+    now: () => now,
+    sleep: async (ms: number) => {
+      waits.push(ms);
+      now += ms;
+    },
+    advance: (ms: number) => {
+      now += ms;
+    }
+  };
+}
+
+describe('PoliteFetcher host policy', () => {
+  it('does not take a throttled robots.txt as allowing everything, and asks again once the pause ends', async () => {
+    let robotsThrottled = true;
+    const inner: Fetcher = {
+      get: async (url) => {
+        if (!url.endsWith('/robots.txt')) return politeResponse(url, 200, 'ok');
+        if (robotsThrottled) return politeResponse(url, 429, '', { 'retry-after': '45' });
+
+        return politeResponse(url, 200, 'User-agent: *\nDisallow: /admin');
+      }
+    };
+    const clock = politeFakeClock();
+    const fetcher = new PoliteFetcher(inner, { productToken: 'Test', minGapMs: 0, ...clock });
+
+    await expect(fetcher.get('https://example.com/admin')).rejects.toMatchObject({ reason: 'rate-limited' });
+
+    robotsThrottled = false;
+    clock.advance(45_000);
+    await expect(fetcher.get('https://example.com/admin')).rejects.toMatchObject({ reason: 'robots-disallowed' });
+  });
+
+  it('refuses a queued request when the request ahead of it paused the host', async () => {
+    let pageCalls = 0;
+    const inner: Fetcher = {
+      get: async (url) => {
+        if (url.endsWith('/robots.txt')) return politeResponse(url, 404);
+        pageCalls += 1;
+
+        return politeResponse(url, 429, '', { 'retry-after': '45' });
+      }
+    };
+    const fetcher = new PoliteFetcher(inner, { productToken: 'Test', minGapMs: 0, ...politeFakeClock() });
+
+    const [first, second] = await Promise.allSettled([
+      fetcher.get('https://example.com/a'),
+      fetcher.get('https://example.com/b')
+    ]);
+
+    expect(first).toMatchObject({ status: 'fulfilled', value: { status: 429 } });
+    expect(second).toMatchObject({ status: 'rejected', reason: { reason: 'rate-limited' } });
+    expect(pageCalls).toBe(1);
+  });
+
+  it('keeps the host gap between a throttled answer and its retry', async () => {
+    let pageCalls = 0;
+    const inner: Fetcher = {
+      get: async (url) => {
+        if (url.endsWith('/robots.txt')) return politeResponse(url, 200, 'User-agent: *\nCrawl-delay: 3');
+        pageCalls += 1;
+
+        return pageCalls === 1 ? politeResponse(url, 429, '', { 'retry-after': '0' }) : politeResponse(url, 200, 'ok');
+      }
+    };
+    const clock = politeFakeClock();
+    const fetcher = new PoliteFetcher(inner, { productToken: 'Test', minGapMs: 0, ...clock });
+
+    await fetcher.get('https://example.com/a');
+
+    expect(clock.waits).toEqual([3000, 0, 3000]);
+  });
+
+  it('reads a Retry-After given as an HTTP date', async () => {
+    const inner: Fetcher = {
+      get: async (url) =>
+        url.endsWith('/robots.txt')
+          ? politeResponse(url, 404)
+          : politeResponse(url, 429, '', { 'retry-after': new Date(45_000).toUTCString() })
+    };
+    const clock = politeFakeClock();
+    const fetcher = new PoliteFetcher(inner, { productToken: 'Test', minGapMs: 0, ...clock });
+
+    const answer = await fetcher.get('https://example.com/a');
+
+    expect(answer.hostPause).toEqual({ untilMs: 45_000, remainingMs: 45_000 });
+    expect(clock.waits).toEqual([]);
+  });
+
+  it('counts throttled answers on separate pages toward a pause when retries are off', async () => {
+    let pageCalls = 0;
+    const inner: Fetcher = {
+      get: async (url) => {
+        if (url.endsWith('/robots.txt')) return politeResponse(url, 404);
+        pageCalls += 1;
+
+        return politeResponse(url, 503, '', { 'retry-after': '1' });
+      }
+    };
+    const fetcher = new PoliteFetcher(inner, {
+      productToken: 'Test',
+      minGapMs: 0,
+      maxRetries: 0,
+      ...politeFakeClock()
+    });
+
+    await fetcher.get('https://example.com/a');
+    const second = await fetcher.get('https://example.com/b');
+
+    expect(second.hostPause).toBeDefined();
+    await expect(fetcher.get('https://example.com/c')).rejects.toMatchObject({ reason: 'rate-limited' });
+    expect(pageCalls).toBe(2);
+  });
+
+  it('refuses a page that a redirect reached when robots.txt disallows it', async () => {
+    const inner: Fetcher = {
+      get: async (url) =>
+        url.endsWith('/robots.txt')
+          ? politeResponse(url, 200, 'User-agent: *\nDisallow: /private')
+          : politeResponse('https://example.com/private/report', 200, 'secret', {}, [url])
+    };
+    const fetcher = new PoliteFetcher(inner, { productToken: 'Test', minGapMs: 0, ...politeFakeClock() });
+
+    await expect(fetcher.get('https://example.com/old-report')).rejects.toMatchObject({
+      reason: 'robots-disallowed',
+      url: 'https://example.com/private/report'
+    });
+  });
+
+  it('asks nothing, not even robots.txt, for a request whose signal already aborted', async () => {
+    let calls = 0;
+    const inner: Fetcher = {
+      get: async (url) => {
+        calls += 1;
+
+        return politeResponse(url, 200);
+      }
+    };
+    const fetcher = new PoliteFetcher(inner, { productToken: 'Test', ...politeFakeClock() });
+
+    await expect(fetcher.get('https://example.com/a', { signal: AbortSignal.abort() })).rejects.toThrow();
+    expect(calls).toBe(0);
+  });
+});
+
+describe('isPrivateAddress special-purpose ranges', () => {
+  it('refuses documentation addresses', () => {
+    for (const address of ['192.0.2.1', '198.51.100.7', '203.0.113.200', '2001:db8::1']) {
+      expect(isPrivateAddress(address), address).toBe(true);
+    }
+  });
+
+  it('allows ordinary public addresses next to them', () => {
+    for (const address of ['192.0.3.1', '198.51.101.7', '203.0.114.1', '2001:4860:4860::8888', '8.8.8.8']) {
+      expect(isPrivateAddress(address), address).toBe(false);
+    }
   });
 });

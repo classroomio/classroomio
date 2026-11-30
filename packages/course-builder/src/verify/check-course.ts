@@ -84,22 +84,27 @@ export async function checkCourse(
   const questions = courseQuestions(course);
   const unchecked: CourseCheck['unchecked'] = [];
 
-  const [lessonChecks, questionIssues] = await Promise.all([
-    mapLimit(lessons, concurrency, (lesson) =>
-      checkLesson(caller, lesson, context, options.signal).catch((error): LessonCheck => {
+  const lessonChecks = new Array<LessonCheck>(lessons.length);
+  const questionIssues = new Array<CheckIssue[]>(questions.length);
+  const checkJobs = [
+    ...lessons.map((lesson, index) => async () => {
+      lessonChecks[index] = await checkLesson(caller, lesson, context, options.signal).catch((error): LessonCheck => {
         unchecked.push({ target: `lesson:${lesson.key}`, reason: reasonOf(error) });
 
         return { results: [], issues: lessonCodeChecks(lesson, context) };
-      })
-    ),
-    mapLimit(questions, concurrency, (ref) =>
-      checkQuestion(caller, ref, context.blocks, options.signal).catch((error): CheckIssue[] => {
-        unchecked.push({ target: questionTarget(ref.group, ref.index), reason: reasonOf(error) });
+      });
+    }),
+    ...questions.map((ref, index) => async () => {
+      questionIssues[index] = await checkQuestion(caller, ref, context.blocks, options.signal).catch(
+        (error): CheckIssue[] => {
+          unchecked.push({ target: questionTarget(ref.group, ref.index), reason: reasonOf(error) });
 
-        return [];
-      })
-    )
-  ]);
+          return [];
+        }
+      );
+    })
+  ];
+  await mapLimit(checkJobs, concurrency, (job) => job());
 
   return {
     issues: [...lessonChecks.flatMap((check) => check.issues), ...questionIssues.flat()],

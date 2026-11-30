@@ -143,6 +143,7 @@ export const SECTION_PLAN_SYSTEM = [
 
 const MAX_GLOSSARY_NAMES = 120;
 export const MAX_THIN_MATERIAL_LESSONS = 5;
+const MIN_THIN_MATERIAL_LESSONS = 3;
 const PRODUCT_KNOWLEDGE_TYPES = new Set(['overview', 'concept']);
 const TROUBLESHOOTING_TYPES = new Set(['troubleshooting']);
 
@@ -388,6 +389,19 @@ function sectionTypes(section: PlannedSection, cards: ReadonlyMap<string, PageCa
   return section.lessons.flatMap((lesson) => lesson.sources.map((source) => cards.get(source.pageId)?.type ?? ''));
 }
 
+/** Returns each key as given, or with a `-2`, `-3`… suffix when an earlier call or `reserved` already holds it. */
+function keyDeduper(reserved: string[] = []): (key: string) => string {
+  const used = new Set<string>(reserved);
+
+  return (key) => {
+    let unique = key;
+    for (let suffix = 2; used.has(unique); suffix += 1) unique = `${key}-${suffix}`;
+    used.add(unique);
+
+    return unique;
+  };
+}
+
 /** Maps the model's references back to ids and lists every rule the plan breaks. */
 export function checkCoursePlan(
   draft: SectionPlanDraft,
@@ -398,9 +412,11 @@ export function checkCoursePlan(
 ): CoursePlan {
   const issues: string[] = [];
   const coursePages = new Set(course.pageIds);
+  const sectionKey = keyDeduper(['final', 'practice']);
+  const lessonKey = keyDeduper();
 
   const sections: PlannedSection[] = draft.sections.map((section) => ({
-    key: section.key,
+    key: sectionKey(section.key),
     title: section.title,
     objectives: section.objectives,
     lessons: section.lessons.map((lesson) => {
@@ -420,7 +436,7 @@ export function checkCoursePlan(
       );
 
       return {
-        key: lesson.key,
+        key: lessonKey(lesson.key),
         title: lesson.title,
         sources: widenSources(resolved, items, refs.pagesById),
         teaches: items.map((item) => item.id),
@@ -436,9 +452,10 @@ export function checkCoursePlan(
   if (!sections.length) issues.push('The course has no sections.');
 
   const lessonCount = sections.reduce((total, section) => total + section.lessons.length, 0);
-  if (hasThinMaterialShape(course, material) && lessonCount > MAX_THIN_MATERIAL_LESSONS) {
+  const outsideThinShape = lessonCount < MIN_THIN_MATERIAL_LESSONS || lessonCount > MAX_THIN_MATERIAL_LESSONS;
+  if (hasThinMaterialShape(course, material) && outsideThinShape) {
     issues.push(
-      `The course has ${lessonCount} lessons; one built from product pages has 3 to ${MAX_THIN_MATERIAL_LESSONS}.`
+      `The course has ${lessonCount} lessons; one built from product pages has ${MIN_THIN_MATERIAL_LESSONS} to ${MAX_THIN_MATERIAL_LESSONS}.`
     );
   } else if (lessonCount > MAX_COURSE_LESSONS) {
     issues.push(

@@ -307,7 +307,14 @@ function pageDrafts(pages: SourcePage[], context: CorpusContext): PageDraft[] {
  */
 export function buildCorpus(pages: SourcePage[], preferredLocale: string, context: CorpusContext = {}): Corpus {
   const drafts = pageDrafts(pages, context);
-  const material = drafts.flatMap((draft) => teachableMaterial(draft) ?? []);
+  const hashes = new Set<string>();
+  const distinctDrafts = drafts.filter((draft) => {
+    if (hashes.has(draft.corpusPage.contentHash)) return false;
+
+    hashes.add(draft.corpusPage.contentHash);
+    return true;
+  });
+  const material = distinctDrafts.flatMap((draft) => teachableMaterial(draft) ?? []);
   const locale = context.locale ?? corpusLocale(material, preferredLocale);
   const language = baseLanguage(locale);
   const excluded = Object.fromEntries(EXCLUSION_REASONS.map((reason) => [reason, 0])) as Record<

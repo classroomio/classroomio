@@ -235,12 +235,43 @@ async function cardDraft(
   });
 }
 
-/** One page's card: one request per part of the page, merged and checked against the page. */
-export async function pageCard(caller: StructuredCaller, page: CorpusPage, signal?: AbortSignal): Promise<PageCard> {
+async function draftWithRetry(
+  caller: StructuredCaller,
+  page: CorpusPage,
+  blocks: CorpusBlock[],
+  part: { index: number; count: number },
+  signal?: AbortSignal
+): Promise<CardDraft> {
+  try {
+    return await cardDraft(caller, page, blocks, part, signal);
+  } catch (error) {
+    if (error instanceof ModelRefusalError || signal?.aborted) throw error;
+
+    return cardDraft(caller, page, blocks, part, signal);
+  }
+}
+
+/**
+ * One page's card: one request per part of the page, each retried once unless refused, merged and checked against the
+ * page. `limiter`, when given, holds a slot for each part's requests.
+ */
+export async function pageCard(
+  caller: StructuredCaller,
+  page: CorpusPage,
+  signal?: AbortSignal,
+  limiter?: ConcurrencyLimiter
+): Promise<PageCard> {
   const parts = splitPage(page.blocks);
-  const drafts = await Promise.all(
-    parts.map((blocks, index) => cardDraft(caller, page, blocks, { index, count: parts.length }, signal))
-  );
+  const draftPart = (blocks: CorpusBlock[], index: number) => {
+    const request = async () => {
+      signal?.throwIfAborted();
+
+      return draftWithRetry(caller, page, blocks, { index, count: parts.length }, signal);
+    };
+
+    return limiter ? limiter.run(request, signal) : request();
+  };
+  const drafts = await Promise.all(parts.map(draftPart));
 
   return checkedCard(page, drafts);
 }
@@ -258,7 +289,7 @@ export interface CardRun {
 export interface CardRunOptions {
   /** Requests in flight at once. */
   concurrency?: number;
-  /** Shared with other runs, it bounds the pages carded at once across all of them. */
+  /** Shared with other runs, it bounds the card requests in flight across all of them. */
   limiter?: ConcurrencyLimiter;
   signal?: AbortSignal;
   onCard?: (card: PageCard) => void;
@@ -266,18 +297,8 @@ export interface CardRunOptions {
 
 const DEFAULT_CARD_CONCURRENCY = 96;
 
-async function cardWithRetry(caller: StructuredCaller, page: CorpusPage, signal?: AbortSignal): Promise<PageCard> {
-  try {
-    return await pageCard(caller, page, signal);
-  } catch (error) {
-    if (error instanceof ModelRefusalError || signal?.aborted) throw error;
-
-    return pageCard(caller, page, signal);
-  }
-}
-
 /**
- * Cards for every page, `concurrency` at a time. A page whose card fails twice (or is refused) is recorded in
+ * Cards for every page, `concurrency` at a time. A page whose card request fails twice (or is refused) is recorded in
  * `failures`; the other pages still get their cards.
  */
 export async function pageCards(
@@ -294,10 +315,7 @@ export async function pageCards(
       if (options.signal?.aborted) return;
 
       try {
-        const target = page;
-        const card = options.limiter
-          ? await options.limiter.run(() => cardWithRetry(caller, target, options.signal))
-          : await cardWithRetry(caller, target, options.signal);
+        const card = await pageCard(caller, page, options.signal, options.limiter);
         cards.set(page.pageId, card);
         options.onCard?.(card);
       } catch (error) {

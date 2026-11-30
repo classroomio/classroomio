@@ -22,7 +22,8 @@ import {
   sectionQuiz,
   withoutRetested,
   type CheckedQuestions,
-  type CourseQuiz
+  type CourseQuiz,
+  type SectionQuiz
 } from './quizzes';
 import type { LessonConformance } from '../verify/conformance';
 import { conformSection, type ConformedSection } from './conform-section';
@@ -168,7 +169,7 @@ function withoutSectionFacts(quiz: CourseQuiz, checks: Array<CheckedQuestions | 
  * Writes every section of one planned course from its briefs, with its checks, final quiz, practice tasks and media.
  * Sections are written `concurrency` at a time, `staggerMs` apart, each one lesson a request, `LESSON_CONCURRENCY` at
  * a time; a lesson that fails is written once more, then left out and reported. One quiz request per section writes
- * its check, its share of the final quiz and its practice task. Each lesson's conformance check starts as soon as that
+ * its check, its share of the final quiz and its practice task; a section that could not be written adds none of them. Each lesson's conformance check starts as soon as that
  * lesson is written.
  */
 export async function writeCourse(
@@ -189,14 +190,12 @@ export async function writeCourse(
   const sectionQuizzes = input.briefs.map((brief, index) =>
     sectionQuiz(caller, brief, finalShares[index], input.signal).catch(() => null)
   );
-  const quiz = Promise.all(sectionQuizzes).then(courseQuizOf);
-  const checks = sectionQuizzes.map((pending) => pending.then((written) => written?.check ?? null));
 
   const written: Array<WrittenSection | null> = new Array(input.briefs.length).fill(null);
   const conforming: Array<Promise<ConformedSection> | null> = new Array(input.briefs.length).fill(null);
   const queue = input.briefs.map((_, index) => index);
   const work = async () => {
-    for (let index = queue.shift(); index !== undefined; index = queue.shift()) {
+    for (let index = queue.shift(); index !== undefined && !input.signal?.aborted; index = queue.shift()) {
       const lessons = await writeByLesson(caller, context, input.briefs[index], input);
       written[index] = lessons.section;
       conforming[index] = lessons.conforming;
@@ -217,7 +216,8 @@ export async function writeCourse(
   const stats = { uncitedParagraphs: 0, skippedMedia: 0, images: 0, videos: 0, droppedQuestions: 0 };
   const sections: PackageSection[] = [];
   const usedVideos = new Set<string>();
-  const checkResults = await Promise.all(checks);
+  const quizzes = await Promise.all(sectionQuizzes);
+  const keptQuizzes: Array<SectionQuiz | null> = new Array(input.briefs.length).fill(null);
 
   for (const [index, brief] of input.briefs.entries()) {
     const section = conformed[index]?.section ?? written[index];
@@ -259,15 +259,21 @@ export async function writeCourse(
       lessons.push({ ...packageLesson, blocks: media.blocks });
     }
 
-    const check = checkResults[index];
+    keptQuizzes[index] = quizzes[index];
+    const check = quizzes[index]?.check;
     if (!check) issues.push(`Section "${brief.section.title}": its check could not be written.`);
     stats.droppedQuestions += check?.problems.length ?? 0;
     sections.push({ key: section.key, title: section.title, lessons, check: check?.questions ?? [] });
   }
 
-  const writtenQuiz = await quiz;
+  const writtenQuiz = courseQuizOf(keptQuizzes);
   if (!writtenQuiz) issues.push('The final quiz could not be written.');
-  const finalQuiz = writtenQuiz && withoutSectionFacts(writtenQuiz, checkResults);
+  const finalQuiz =
+    writtenQuiz &&
+    withoutSectionFacts(
+      writtenQuiz,
+      keptQuizzes.map((kept) => kept?.check ?? null)
+    );
   stats.droppedQuestions += finalQuiz?.problems.length ?? 0;
 
   const course: PackageCourse = {

@@ -1,15 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type * as z from 'zod/v4';
-
 import type { CorpusBlock } from '../corpus/types';
 import { GROUNDEDNESS_JUDGE_SYSTEM, groundednessScore, judgeLessonGroundedness } from '../eval/groundedness';
 import type { CitedTextPart, LlmRequest, SourceSpan } from '../llm/types';
 import type { PackageCourse, QuizQuestion } from '../package/schema';
-import type { SectionBrief } from '../plan/briefs';
+import { type SectionBrief, lessonSources } from '../plan/briefs';
 import { BLIND_SOLVER_SYSTEM, OPTION_AUDIT_SYSTEM } from '../verify/answer-keys';
-import { lessonSources } from '../plan/briefs';
 import { checkCourse } from '../verify/check-course';
-import { CLAIM_CHECKER_SYSTEM } from '../verify/claims';
+import { CLAIM_CHECKER_SYSTEM, type ClaimResult } from '../verify/claims';
 import { briefBlocks, QUESTION_REPAIR_SYSTEM, rewriteQuestion } from './quizzes';
 import { repairCourse } from './repair-course';
 
@@ -300,5 +298,187 @@ describe('groundedness judge', () => {
       groundedness: 2 / 3,
       citationAccuracy: 1 / 3
     });
+  });
+});
+
+function fullBlock(id: string, kind: CorpusBlock['kind'], text: string): CorpusBlock {
+  return { id, kind, text, headingPath: [] };
+}
+
+const FULL_BLOCKS: CorpusBlock[] = [
+  fullBlock('m-0', 'paragraph', 'A meter reports a reading every 15 minutes.'),
+  fullBlock('m-1', 'paragraph', 'Readings are kept for two years.')
+];
+
+const FULL_BRIEF: SectionBrief = {
+  courseKey: 'meters',
+  courseTitle: 'Meters',
+  section: { key: 'add', title: 'Add meters', objectives: [{ text: 'Add a meter', bloom: 'apply' }] },
+  lessons: [
+    {
+      key: 'what',
+      title: 'Lesson what',
+      sources: [{ pageId: 'meters', url: URL_A, title: 'Meters', contentHash: 'hash-a', blocks: FULL_BLOCKS }]
+    }
+  ],
+  siblingTitles: [],
+  glossary: []
+};
+
+const FULL_CHECKS = {
+  blocks: briefBlocks([FULL_BRIEF]),
+  allowedUrls: new Set([URL_A]),
+  otherCourseTitles: [],
+  lessonSources: lessonSources([FULL_BRIEF])
+};
+const CONTEXT = { courseTitle: 'Meters', audience: 'Admins', outcomes: [], glossary: [], fetchedAt: 'now' };
+
+function single(prompt: string, type: QuizQuestion['type'] = 'single'): QuizQuestion {
+  return type === 'true-false'
+    ? {
+        type,
+        prompt,
+        points: 1,
+        options: [
+          { label: 'True', correct: true },
+          { label: 'False', correct: false }
+        ],
+        supportBlockIds: ['m-0'],
+        bloom: 'remember'
+      }
+    : {
+        type,
+        prompt,
+        points: 1,
+        options: [
+          { label: 'Every 15 minutes', correct: true },
+          { label: 'Every hour', correct: false },
+          { label: 'Once a day', correct: false }
+        ],
+        supportBlockIds: ['m-0'],
+        bloom: 'remember'
+      };
+}
+
+function fullCourse(
+  lessonBlocks: PackageCourse['sections'][number]['lessons'][number]['blocks'],
+  check: QuizQuestion[] = []
+) {
+  return {
+    key: 'meters',
+    title: 'Meters',
+    description: 'Meters.',
+    audience: 'Admins',
+    outcomes: ['Add a meter'],
+    sections: [
+      {
+        key: 'add',
+        title: 'Add meters',
+        lessons: [{ key: 'what', title: 'Lesson what', sourceUrls: [URL_A], blocks: lessonBlocks }],
+        check
+      }
+    ],
+    finalQuiz: [],
+    practiceTasks: []
+  } satisfies PackageCourse;
+}
+
+function fullClaim(blockIndex: number, text: string, verdict: ClaimResult['verdict']): ClaimResult {
+  return {
+    claim: { index: 0, blockIndex, text, blockIds: ['m-0'] },
+    verdict,
+    sourceBlockIds: [],
+    reason: 'compared with the source'
+  } as unknown as ClaimResult;
+}
+
+describe('course repair when a check cannot run', () => {
+  it('undoes a lesson rewrite it could not check again, so removal uses the checked block positions', async () => {
+    const model = {
+      async structured<Schema extends z.ZodType>(request: LlmRequest & { schema: Schema }): Promise<z.infer<Schema>> {
+        if (request.system === CLAIM_CHECKER_SYSTEM) throw new Error('overloaded');
+
+        throw new Error('unexpected request');
+      },
+      async cited(): Promise<CitedTextPart[]> {
+        return [
+          { text: '## Passage: 1\n\n', citations: [] },
+          { text: 'First unchecked sentence.', citations: [{ sourceIndex: 0, startBlockIndex: 0, endBlockIndex: 1 }] },
+          { text: '\n\n', citations: [] },
+          { text: 'Second unchecked sentence.', citations: [{ sourceIndex: 0, startBlockIndex: 0, endBlockIndex: 1 }] }
+        ];
+      }
+    };
+    const subject = fullCourse([
+      { type: 'text', html: '<p>Meters cost nothing.</p>', citations: [citation('m-0')] },
+      { type: 'text', html: '<p>Readings are kept for two years.</p>', citations: [citation('m-1')] }
+    ]);
+
+    const repaired = await repairCourse(model, {
+      course: subject,
+      briefs: [FULL_BRIEF],
+      context: CONTEXT,
+      checks: FULL_CHECKS,
+      issues: [{ target: 'lesson:what', kind: 'unsupported-claim', reason: 'not in the source' }],
+      claims: new Map([
+        [
+          'what',
+          [
+            fullClaim(0, 'Meters cost nothing.', 'unsupported'),
+            fullClaim(1, 'Readings are kept for two years.', 'supported')
+          ]
+        ]
+      ])
+    });
+
+    const html = repaired.course.sections[0].lessons[0].blocks.map((entry) =>
+      entry.type === 'text' ? entry.html : ''
+    );
+    expect(html).toEqual(['<p>Readings are kept for two years.</p>']);
+  });
+
+  it('does not apply a question rewrite that would make a second true/false question', async () => {
+    const model = {
+      async structured<Schema extends z.ZodType>(request: LlmRequest & { schema: Schema }): Promise<z.infer<Schema>> {
+        if (request.system === QUESTION_REPAIR_SYSTEM) {
+          return request.schema.parse({
+            question: {
+              type: 'true-false',
+              prompt: 'A meter reports every 15 minutes.',
+              options: [
+                { label: 'True', correct: true },
+                { label: 'False', correct: false }
+              ],
+              orderedSteps: [],
+              supportBlockIds: ['m-0'],
+              factRef: '',
+              bloom: 'remember'
+            }
+          });
+        }
+        if (request.system === BLIND_SOLVER_SYSTEM) return request.schema.parse({ chosen: ['True'], reason: 'source' });
+        if (request.system === OPTION_AUDIT_SYSTEM) return request.schema.parse({ options: [] });
+
+        throw new Error('unexpected request');
+      },
+      async cited(): Promise<CitedTextPart[]> {
+        throw new Error('unexpected request');
+      }
+    };
+    const subject = fullCourse(
+      [{ type: 'text', html: '<p>Readings are kept for two years.</p>', citations: [citation('m-1')] }],
+      [single('Readings are kept for two years.', 'true-false'), single('How often does a meter report?')]
+    );
+
+    const repaired = await repairCourse(model, {
+      course: subject,
+      briefs: [FULL_BRIEF],
+      context: CONTEXT,
+      checks: FULL_CHECKS,
+      issues: [{ target: 'question:add#2', kind: 'wrong-key', reason: 'two answers fit' }],
+      claims: new Map()
+    });
+
+    expect(repaired.course.sections[0].check.filter((question) => question.type === 'true-false')).toHaveLength(1);
   });
 });

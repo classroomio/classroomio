@@ -3,6 +3,7 @@ import { rungOf, rungOfPage, rungOfSourceKind } from '../corpus/rung';
 import { EXCLUDED_PATH_SEGMENTS, pathSegmentGlobs } from '../corpus/exclude';
 import type { Corpus, CorpusPage, Rung } from '../corpus/types';
 import type { DiscoveredSource, DiscoveryFetcher, SourceMap } from '../discover/discover';
+import { withSignal } from '../fetch/abort';
 import type { Fetcher } from '../fetch/types';
 import { courseCapacity, DOCUMENTATION_SUFFICIENT_WORDS } from '../gate/capacity';
 import { usefulnessGate, type GateResult } from '../gate/gate';
@@ -431,6 +432,9 @@ export interface WriteStageInput extends CourseStageInput {
 /** Writes one planned course: sections with citations, checks, final quiz, practice tasks and media. */
 export async function writeStage(caller: BuildCaller, input: WriteStageInput): Promise<WrittenCourse> {
   const fetcher = input.fetcher;
+  const signalledFetcher: Fetcher | undefined = fetcher && {
+    get: (url, options) => fetcher.get(url, withSignal(options, input.signal))
+  };
   const storedImages = input.storedImages;
 
   return writeCourse(caller, {
@@ -439,7 +443,7 @@ export async function writeStage(caller: BuildCaller, input: WriteStageInput): P
     glossary: courseGlossary(input.glossary, new Set(input.plan.course.pageIds)),
     fetchedAt: input.fetchedAt,
     storedImageUrl: storedImages ? (url) => storedImages[url] ?? null : undefined,
-    videoInfo: fetcher ? (url) => oembedInfo(fetcher, url) : undefined,
+    videoInfo: signalledFetcher ? (url, signal) => oembedInfo(signalledFetcher, url, signal) : undefined,
     channelVideos: input.channelVideos,
     onSectionDone: input.onSectionDone,
     signal: input.signal
@@ -489,10 +493,15 @@ export async function finishStage(caller: BuildCaller, input: FinishStageInput):
   const videoUrls = writtenCourse.sections.flatMap((section) =>
     section.lessons.flatMap((lesson) => lesson.blocks.flatMap((block) => (block.type === 'video' ? [block.url] : [])))
   );
+  const blocks = corpusBlockLookup(input.corpus.pages);
+  const allowedUrls = new Set([...input.corpus.pages.map((page) => page.url), ...videoUrls]);
+  const glossaryNames = new Set(
+    input.glossary.flatMap((entry) => [entry.name, ...entry.aliases.map((alias) => alias.name)])
+  );
   const checks: CheckContext = {
-    blocks: corpusBlockLookup(input.corpus.pages),
-    allowedUrls: new Set([...input.corpus.pages.map((page) => page.url), ...videoUrls]),
-    glossary: new Set(input.glossary.flatMap((entry) => [entry.name, ...entry.aliases.map((alias) => alias.name)])),
+    blocks,
+    allowedUrls,
+    glossary: glossaryNames,
     otherCourseTitles: input.otherCourseTitles,
     lessonSources: lessonSources(briefs)
   };

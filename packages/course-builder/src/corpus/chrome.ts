@@ -5,6 +5,7 @@ import { marked, type Token, type Tokens } from 'marked';
 const CONTROLS = 'button, input, select, textarea';
 const WIDGET_MAX_WORDS = 60;
 const WIDGET_KEEPS = 'img, picture, video, iframe, table, pre, code';
+const CONTENT_ROOTS = 'main, article, [role="main"]';
 const HEADINGS = new Set(['h1', 'h2', 'h3', 'h4', 'h5', 'h6']);
 const MARKDOWN_LINK_ITEM = /^\s*\[([^\]]+)\]\(\s*<?([^)\s>]+)>?[^)]*\)\s*$/;
 
@@ -26,13 +27,14 @@ function sameSite(href: string | undefined, pageUrl: string): boolean {
 
 /**
  * Removes interactive widgets: each form control together with the largest element around it that stays short
- * (at most 60 words) and holds no image, table or code. A copy button inside a code sample removes only the button.
+ * (at most 60 words), holds no image, table or code, and is not the page's main or article element. A copy button
+ * inside a code sample removes only the button.
  */
 function removeWidgets($: cheerio.CheerioAPI): void {
   for (const control of $(CONTROLS).toArray()) {
     let widget: Element = control;
     for (const ancestor of $(control).parents().toArray()) {
-      if (ancestor.tagName === 'body' || ancestor.tagName === 'html') break;
+      if (ancestor.tagName === 'body' || ancestor.tagName === 'html' || $(ancestor).is(CONTENT_ROOTS)) break;
       if ($(ancestor).is(WIDGET_KEEPS) || $(ancestor).find(WIDGET_KEEPS).length) break;
       if (countWords($(ancestor).text()) > WIDGET_MAX_WORDS) break;
 

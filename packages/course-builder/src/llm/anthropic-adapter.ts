@@ -126,7 +126,12 @@ export class AnthropicAdapter implements ModelAdapter {
       },
       { signal: request.signal }
     );
-    const message = await stream.finalMessage();
+    const message = await stream.finalMessage().catch((error: unknown) => {
+      const unparsed = format ? stream.currentMessage : undefined;
+      if (!unparsed?.stop_reason || request.signal?.aborted) throw error;
+
+      return unparsed;
+    });
 
     const durationMs = Date.now() - startedAt;
     const marked = markersOf?.(message);

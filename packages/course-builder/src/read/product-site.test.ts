@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-
 import { articleVerdict, productPageRank, productSiteExclusions, singlePageKind } from './product-site';
 
 function page(title: string, head = '', body = '<p>Text</p>'): string {
@@ -22,7 +21,7 @@ describe('productPageRank', () => {
       productPageRank('https://acme.com/blog/hello')
     ];
 
-    expect([...ranks].sort((left, right) => left - right)).toEqual(ranks);
+    for (const [index, rank] of ranks.slice(1).entries()) expect(ranks[index]).toBeLessThan(rank);
   });
 
   it('uses the text of the link that led to the page when the path says nothing', () => {
@@ -65,6 +64,15 @@ describe('productSiteExclusions', () => {
     expect(matches('https://acme.com/pricing')).toBe(false);
     expect(matches('https://help.acme.com/anything')).toBe(false);
   });
+
+  it('skips a same-host sibling root reached with a query string', () => {
+    const patterns = productSiteExclusions(['https://acme.com/docs'], 'https://acme.com/');
+    const matches = (url: string) =>
+      patterns.some((pattern) => new RegExp(`^${pattern.replace(/[.?]/g, '\\$&').replace(/\*/g, '.*')}$`).test(url));
+
+    expect(matches('https://acme.com/docs?ref=nav')).toBe(true);
+    expect(matches('https://acme.com/docsite?ref=nav')).toBe(false);
+  });
 });
 
 describe('articleVerdict', () => {
@@ -99,5 +107,22 @@ describe('articleVerdict', () => {
     expect(
       articleVerdict(page('Introducing dashboards'), 'Introducing dashboards', 'https://acme.com/dashboards')
     ).toBe('not-article');
+  });
+});
+
+describe('singlePageKind', () => {
+  it('names pricing, about and contact pages by their whole name', () => {
+    expect(singlePageKind('https://acme.com/pricing')).toBe('pricing');
+    expect(singlePageKind('https://acme.com/plans-and-pricing')).toBe('pricing');
+    expect(singlePageKind('https://acme.com/about-us')).toBe('about');
+    expect(singlePageKind('https://acme.com/contact-us')).toBe('contact');
+    expect(singlePageKind('https://acme.com/get-in-touch', 'Contact us')).toBe('contact');
+  });
+
+  it('leaves product pages whose names only contain such a word', () => {
+    expect(singlePageKind('https://acme.com/features/contact-management')).toBeNull();
+    expect(singlePageKind('https://acme.com/features/team-collaboration')).toBeNull();
+    expect(singlePageKind('https://acme.com/docs/lesson-plans')).toBeNull();
+    expect(singlePageKind('https://acme.com/solutions/company-intranet')).toBeNull();
   });
 });

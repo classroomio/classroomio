@@ -3,7 +3,7 @@
  * reads them from disk instead of fetching them again. A cached page is only served while robots.txt still allows it.
  */
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync, gzipSync } from 'node:zlib';
@@ -27,10 +27,11 @@ export function withDiskCache(inner, { offline = false, fresh = false } = {}) {
   mkdirSync(CACHE_DIR, { recursive: true });
   const stats = { hits: 0, misses: 0 };
   const cached = async (path) => {
-    stats.hits += 1;
     await new Promise((resolve) => setImmediate(resolve));
+    const response = JSON.parse(gunzipSync(readFileSync(path)).toString('utf8'));
+    stats.hits += 1;
 
-    return JSON.parse(gunzipSync(readFileSync(path)).toString('utf8'));
+    return response.bytes ? { ...response, bytes: Buffer.from(response.bytes.data) } : response;
   };
 
   return {
@@ -45,13 +46,17 @@ export function withDiskCache(inner, { offline = false, fresh = false } = {}) {
       }
       if (!fresh && existsSync(path)) {
         const rules = await inner.robots(new URL(url).origin);
-        if (rules.isAllowed(url)) return cached(path);
+        if (rules.isAllowed(url)) {
+          const hit = await cached(path).catch(() => null);
+          if (hit) return hit;
+        }
       }
 
       stats.misses += 1;
       const response = await inner.get(url, options);
       if (CACHEABLE_STATUSES.has(response.status) && !response.truncated && !isBotChallenge(response)) {
-        writeFileSync(path, gzipSync(JSON.stringify(response)));
+        writeFileSync(`${path}.${process.pid}.tmp`, gzipSync(JSON.stringify(response)));
+        renameSync(`${path}.${process.pid}.tmp`, path);
       }
 
       return response;

@@ -65,7 +65,7 @@ for (const file of corpusFiles) {
     requests: client.ledger.entries.length,
     seconds: Math.round(seconds),
     costUsd: Number(total.toFixed(4)),
-    costPer110Pages: Number(((total / Math.max(cards.length, 1)) * 110).toFixed(4)),
+    costPer110Pages: Number(((total / Math.max(pages.length, 1)) * 110).toFixed(4)),
     outputTokensPerCard: Math.round(outputTokens / Math.max(cards.length, 1)),
     splitPages: cards.filter((card) => card.parts > 1).length,
     types: count(cards.map((card) => card.type)),

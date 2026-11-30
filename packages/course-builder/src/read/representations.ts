@@ -99,7 +99,8 @@ function markdownCandidateForms(url: string, html: string | null): Array<{ form:
   const advertised =
     html?.match(/<link[^>]+type=["']text\/markdown["'][^>]*href=["']([^"']+)/i)?.[1] ??
     html?.match(/<link[^>]+href=["']([^"']+)["'][^>]*type=["']text\/markdown["']/i)?.[1];
-  if (advertised) candidates.push({ form: 'advertised', url: new URL(advertised, url).href });
+  if (advertised && URL.canParse(advertised, url))
+    candidates.push({ form: 'advertised', url: new URL(advertised, url).href });
   candidates.push({ form: 'self', url });
 
   const parsed = new URL(url);
@@ -119,14 +120,15 @@ export function markdownCandidates(url: string, html: string | null): string[] {
 }
 
 /**
- * Markdown the site itself offers for a page, verified by its content type. The form that worked on an earlier page of
- * the same source is tried first; the others are still tried when it fails.
+ * Markdown the site itself offers for a page, verified by its content type and by `accepts`. The form that worked on an
+ * earlier page of the same source is tried first; the others are still tried when it fails.
  */
 export async function markdownVersion(
   fetcher: Fetcher,
   url: string,
   html: string | null,
-  preferred: MarkdownForm | null = null
+  preferred: MarkdownForm | null = null,
+  accepts: (content: PageContent) => boolean = () => true
 ): Promise<{ content: PageContent; form: MarkdownForm } | null> {
   const candidates = markdownCandidateForms(url, html).sort(
     (left, right) => Number(right.form === preferred) - Number(left.form === preferred)
@@ -137,8 +139,9 @@ export async function markdownVersion(
       const response = await fetcher.get(candidate.url, { accept: 'text/markdown' });
       const isMarkdown = (response.headers['content-type'] ?? '').includes('markdown');
       const text = stripAgentPreamble(response.body.trim());
-      if (response.status === 200 && isMarkdown && text.length >= MIN_CONTENT_CHARS) {
-        return { content: { format: 'markdown', text }, form: candidate.form };
+      const content: PageContent = { format: 'markdown', text };
+      if (response.status === 200 && isMarkdown && text.length >= MIN_CONTENT_CHARS && accepts(content)) {
+        return { content, form: candidate.form };
       }
     } catch {
       continue;
@@ -321,7 +324,14 @@ export function mainContent(html: string, pageUrl?: string): PageContent | null 
 
   const named = namedSection($, pageUrl);
   const explicit = named ? [named.element] : nodes(MARKED_CONTENT);
-  const heading = nodes('h1')[0];
+  const ownTitle = ownTitleOf(html)?.toLowerCase();
+  const titleHeading =
+    nodes('h1').length > 1
+      ? nodes('h1, h2, h3, h4, h5, h6').find(
+          (element) => collapsedText($(element as never).text()).toLowerCase() === ownTitle
+        )
+      : undefined;
+  const heading = titleHeading ?? nodes('h1')[0];
   const holdsHeading = (element: DomNode) => !!heading && $(element as never).find(heading as never).length > 0;
   const innermostWithHeading = explicit.filter(
     (element) =>
@@ -339,7 +349,11 @@ export function mainContent(html: string, pageUrl?: string): PageContent | null 
     const blocks = nodes('div, section, td');
     const best = blocks.reduce((highest, block) => Math.max(highest, score(block)), 0);
     const close = blocks.filter((block) => score(block) >= best * 0.8);
-    chosen = close.sort((left, right) => (weights.get(left)?.text ?? 0) - (weights.get(right)?.text ?? 0))[0] ?? body;
+    const usable = close.filter((block) => score(block) >= MIN_CONTENT_CHARS);
+    chosen =
+      (usable.length ? usable : close).sort(
+        (left, right) => (weights.get(left)?.text ?? 0) - (weights.get(right)?.text ?? 0)
+      )[0] ?? body;
   }
 
   const isMarked = !!chosen && explicit.includes(chosen);
@@ -402,13 +416,19 @@ export function verifyContent(response: FetchResponse, content: PageContent, exp
  * heading), the heading that repeats its `<title>`; else its `h1`, else the first heading of its marked content, else
  * its `<title>` without the site name.
  */
+/** The page's `<title>` without the site name after a separator. */
+function ownTitleOf(html: string): string | null {
+  const title = pageTitle(html);
+
+  return title ? title.split(/\s+[|·–—-]\s+/)[0].trim() || title : null;
+}
+
 export function pageHeading(html: string, pageUrl?: string): string | null {
   const $ = cheerio.load(html);
   const named = namedSection($, pageUrl);
   if (named) return named.heading;
 
-  const title = pageTitle(html);
-  const ownTitle = title ? title.split(/\s+[|·–—-]\s+/)[0].trim() || title : null;
+  const ownTitle = ownTitleOf(html);
   const headingTexts = $('h1, h2, h3, h4, h5, h6')
     .toArray()
     .map((element) => collapsedText($(element).text()));

@@ -569,16 +569,18 @@ async function crawl(root, landing, maxFetches = MAX_CRAWL_FETCHES) {
   const queue = [normalizeUrl(landing)];
   const seen = new Set(queue);
   const pages = [];
+  let fetches = 0;
   let networkFailures = 0;
 
   while (queue.length && pages.length < MAX_CRAWL_URLS && seen.size <= MAX_CRAWL_URLS + maxFetches) {
     const url = queue.shift();
     if (ASSET_FILE.test(new URL(url).pathname)) continue;
-    if (pages.length >= maxFetches) {
+    if (fetches >= maxFetches) {
       pages.push(url);
       continue;
     }
 
+    fetches += 1;
     const response = await request(url);
     if (response.status === 0) {
       networkFailures += 1;
@@ -934,10 +936,13 @@ async function previousSourcesOf(domain, reuseHours) {
 
   try {
     const previous = JSON.parse(await readFile(join(DATA_DIR, domain, 'truth.json'), 'utf8'));
-    const ageHours = (Date.now() - Date.parse(previous.checkedAt)) / 3_600_000;
-    if (!(ageHours < reuseHours)) return new Map();
+    const isFresh = (collectedAt) => (Date.now() - Date.parse(collectedAt)) / 3_600_000 < reuseHours;
 
-    return new Map(previous.sources.map((source) => [source.url, { ...source, checkedAt: previous.checkedAt }]));
+    return new Map(
+      previous.sources
+        .filter((source) => isFresh(source.reusedFrom ?? previous.checkedAt))
+        .map((source) => [source.url, { ...source, checkedAt: previous.checkedAt }])
+    );
   } catch {
     return new Map();
   }

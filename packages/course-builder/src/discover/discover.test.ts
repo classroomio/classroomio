@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-
 import { ALLOW_ALL_ROBOTS, type RobotsRules } from '../fetch/robots';
 import { FetchError, type FetchResponse } from '../fetch/types';
-import { hostOwnership, identifiesAsBrand, mentionsBrand } from './brand';
+import { hostOwnership, identifiesAsBrand, mentionsBrand, registrableDomain } from './brand';
 import { discoverSources, type DiscoveryFetcher } from './discover';
-import { clientRedirectTarget, isBotChallenge, isLoginWall } from './page-signals';
+import { readHomepage } from './homepage';
+import { clientRedirectTarget, isBotChallenge, isLoginWall, isLoginUrl } from './page-signals';
 
 interface Route {
   status?: number;
@@ -51,6 +51,22 @@ function fakeFetcher(
   };
 }
 
+function recording(fetcher: DiscoveryFetcher): { fetcher: DiscoveryFetcher; requested: string[] } {
+  const requested: string[] = [];
+
+  return {
+    requested,
+    fetcher: {
+      robots: fetcher.robots,
+      get(url, options) {
+        requested.push(url);
+
+        return fetcher.get(url, options);
+      }
+    }
+  };
+}
+
 function html(title: string, body = LONG_TEXT): string {
   return `<html><head><title>${title}</title></head><body>${body}</body></html>`;
 }
@@ -73,6 +89,23 @@ describe('brand checks', () => {
     expect(identifiesAsBrand(html('KB', 'Powered by Acme'), 'acme.com')).toBe(false);
     expect(mentionsBrand(html('Log in', '<script>{"tenant":"acmecloud"}</script>'), 'acme.cloud')).toBe(true);
     expect(mentionsBrand(html('Remote support software'), 'acme.com')).toBe(false);
+    expect(mentionsBrand(html('Acme-Tools help'), 'acme-tools.com')).toBe(true);
+  });
+
+  it('keeps tenants of a shared hosting domain apart', () => {
+    expect(registrableDomain('acme.github.io')).toBe('acme.github.io');
+    expect(hostOwnership('other.github.io', 'acme.github.io')).toBe('foreign');
+  });
+});
+
+describe('readHomepage', () => {
+  it('labels icon links by their accessible name and resolves links against the document base', () => {
+    const signals = readHomepage(
+      '<head><base href="/product/"></head><a href="docs/" aria-label="Documentation"> <svg></svg> </a>',
+      'https://acme.com/site/index.html'
+    );
+
+    expect(signals.links).toEqual([{ url: 'https://acme.com/product/docs/', text: 'Documentation' }]);
   });
 });
 
@@ -341,26 +374,29 @@ describe('discoverSources', () => {
   });
 
   it('does not enter allowed paths when the login host refuses AI input', async () => {
-    const fetcher = fakeFetcher(
-      {
-        'https://acme.com/': { body: html('Acme', `<a href="https://support.acme.com/">Support</a>${LONG_TEXT}`) },
-        'https://support.acme.com/': {
-          body: '<html><head><title>Acme service desk</title></head><body><input type="password"></body></html>'
+    const { fetcher, requested } = recording(
+      fakeFetcher(
+        {
+          'https://acme.com/': { body: html('Acme', `<a href="https://support.acme.com/">Support</a>${LONG_TEXT}`) },
+          'https://support.acme.com/': {
+            body: '<html><head><title>Acme service desk</title></head><body><input type="password"></body></html>'
+          },
+          'https://support.acme.com/wiki/': { body: html('Acme wiki', `${LONG_TEXT} Acme`) }
         },
-        'https://support.acme.com/wiki/': { body: html('Acme wiki', `${LONG_TEXT} Acme`) }
-      },
-      {
-        'https://support.acme.com': {
-          allowPaths: ['/wiki/'],
-          contentSignals: { 'ai-input': 'no' }
+        {
+          'https://support.acme.com': {
+            allowPaths: ['/wiki/'],
+            contentSignals: { 'ai-input': 'no' }
+          }
         }
-      }
+      )
     );
 
     const map = await discoverSources('https://acme.com/', { fetcher, probeLabels: [], wildcardLabel: 'random-x' });
 
     expect(map.sources.map((source) => source.url)).toEqual(['https://acme.com/']);
     expect(map.sources.some((source) => source.url.includes('/wiki/'))).toBe(false);
+    expect(requested).not.toContain('https://support.acme.com/wiki/');
     expect(map.skipped).toContainEqual(
       expect.objectContaining({ url: 'https://support.acme.com/', reason: 'ai-input-disallowed' })
     );
@@ -384,15 +420,17 @@ describe('discoverSources', () => {
   });
 
   it('does not enter allowed paths on a login host found only by guessing', async () => {
-    const fetcher = fakeFetcher(
-      {
-        'https://acme.com/': { body: html('Acme') },
-        'https://support.acme.com/': {
-          body: '<html><head><title>Service desk</title></head><body><input type="password"></body></html>'
+    const { fetcher, requested } = recording(
+      fakeFetcher(
+        {
+          'https://acme.com/': { body: html('Acme') },
+          'https://support.acme.com/': {
+            body: '<html><head><title>Service desk</title></head><body><input type="password"></body></html>'
+          },
+          'https://support.acme.com/wiki/': { body: html('Wiki', `${LONG_TEXT}`) }
         },
-        'https://support.acme.com/wiki/': { body: html('Wiki', `${LONG_TEXT}`) }
-      },
-      { 'https://support.acme.com': { allowPaths: ['/wiki/'] } }
+        { 'https://support.acme.com': { allowPaths: ['/wiki/'] } }
+      )
     );
 
     const map = await discoverSources('https://acme.com/', {
@@ -404,6 +442,7 @@ describe('discoverSources', () => {
     expect(map.sources.map((source) => source.url)).toEqual(['https://acme.com/']);
     expect(map.needsConfirmation.map((source) => source.url)).toEqual(['https://support.acme.com/']);
     expect([...map.sources, ...map.needsConfirmation].some((source) => source.url.includes('/wiki/'))).toBe(false);
+    expect(requested).not.toContain('https://support.acme.com/wiki/');
   });
 
   it('stops when the site opts out of AI input', async () => {
@@ -523,5 +562,138 @@ describe('discoverSources', () => {
       'https://support.acme.com/guides/',
       'https://support.acme.com/status'
     ]);
+  });
+
+  it('keeps a guessed source that a confirmed link also leads to as confirmed', async () => {
+    const fetcher = fakeFetcher({
+      'https://acme.com/': { body: html('Acme', `<a href="https://docs.acme.com/">Docs</a>${LONG_TEXT}`) },
+      'https://docs.acme.com/': { body: html('Acme Docs', `<a href="https://support.acme.com/">Help</a>${LONG_TEXT}`) },
+      'https://support.acme.com/': { redirectTo: 'https://help.acme.com/' },
+      'https://help.acme.com/': { body: html('Help Center') }
+    });
+
+    const map = await discoverSources('https://acme.com/', {
+      fetcher,
+      probeLabels: ['help'],
+      wildcardLabel: 'random-x'
+    });
+
+    expect(map.sources.map((source) => [source.url, source.evidence])).toContainEqual([
+      'https://help.acme.com/',
+      'linked-from-site'
+    ]);
+    expect(map.needsConfirmation).toEqual([]);
+  });
+
+  it('does not take an input that answers with an error page as the product site', async () => {
+    const fetcher = fakeFetcher({ 'https://acme.com/': { status: 404, body: html('Not found') } });
+
+    const map = await discoverSources('https://acme.com/', { fetcher, probeLabels: [], wildcardLabel: 'random-x' });
+
+    expect(map.sources).toEqual([]);
+    expect(map.skipped).toContainEqual(expect.objectContaining({ url: 'https://acme.com/', reason: 'not-found' }));
+  });
+
+  it('skips llms.txt links that are not valid URLs', async () => {
+    const fetcher = fakeFetcher({
+      'https://acme.com/': { body: html('Acme') },
+      'https://acme.com/llms.txt': {
+        body: '# Acme\n- [Broken](https://?)\n- [Docs](https://docs.acme.com/)',
+        headers: { 'content-type': 'text/plain' }
+      },
+      'https://docs.acme.com/': { body: html('Acme Docs') }
+    });
+
+    const map = await discoverSources('https://acme.com/', { fetcher, probeLabels: [], wildcardLabel: 'random-x' });
+
+    expect(map.sources.map((source) => source.url)).toContain('https://docs.acme.com/');
+  });
+
+  it('records a candidate whose robots.txt refuses us as blocked, not as a time-out', async () => {
+    const inner = fakeFetcher({
+      'https://acme.com/': { body: html('Acme', `<a href="https://docs.acme.com/">Docs</a>${LONG_TEXT}`) },
+      'https://docs.acme.com/': { body: html('Acme Docs') }
+    });
+    const fetcher: DiscoveryFetcher = {
+      get: inner.get,
+      robots: async (origin) => {
+        if (origin === 'https://docs.acme.com') throw new FetchError('blocked', `${origin}/robots.txt`);
+
+        return inner.robots(origin);
+      }
+    };
+
+    const map = await discoverSources('https://acme.com/', { fetcher, probeLabels: [], wildcardLabel: 'random-x' });
+
+    expect(map.skipped).toContainEqual(expect.objectContaining({ url: 'https://docs.acme.com/', reason: 'blocked' }));
+  });
+
+  it('keeps a guessed source whose sitemap lookup outlasts the probe time limit', async () => {
+    const inner = fakeFetcher({
+      'https://acme.com/': { body: html('Acme') },
+      'https://help.acme.com/': { body: html('Acme Help Center') }
+    });
+    const fetcher: DiscoveryFetcher = {
+      robots: inner.robots,
+      get(url, options) {
+        if (url.startsWith('https://help.acme.com/') && url !== 'https://help.acme.com/') {
+          return new Promise<FetchResponse>(() => undefined);
+        }
+
+        return inner.get(url, options);
+      }
+    };
+
+    const map = await discoverSources('acme.com', {
+      fetcher,
+      probeLabels: ['help'],
+      wildcardLabel: 'random-x',
+      probeTimeoutMs: 50,
+      deadlineMs: 300
+    });
+
+    expect(map.sources).toContainEqual(
+      expect.objectContaining({ url: 'https://help.acme.com/', llmsTxtUrl: null, sitemapUrls: [] })
+    );
+  });
+
+  it('records every hop when the last client redirect lands on an HTTP redirect', async () => {
+    const refresh = (to: string) => ({ body: `<meta http-equiv="refresh" content="0; url=${to}" />` });
+    const fetcher = fakeFetcher({
+      'https://acme.com/': refresh('https://acme.com/a'),
+      'https://acme.com/a': refresh('https://acme.com/b'),
+      'https://acme.com/b': refresh('https://acme.com/c'),
+      'https://acme.com/c': { redirectTo: 'https://acme.com/d' },
+      'https://acme.com/d': { body: html('Acme') }
+    });
+
+    const map = await discoverSources('https://acme.com/', { fetcher, probeLabels: [], wildcardLabel: 'random-x' });
+
+    expect(map.sources[0].redirectChain).toEqual([
+      'https://acme.com/',
+      'https://acme.com/a',
+      'https://acme.com/b',
+      'https://acme.com/c',
+      'https://acme.com/d'
+    ]);
+  });
+});
+
+function signalsPage(url: string, body: string, status = 200): FetchResponse {
+  return { url, status, headers: { 'content-type': 'text/html' }, body, redirects: [], truncated: false };
+}
+
+describe('page signals', () => {
+  it('follows a meta refresh written with spaces around its attributes', () => {
+    const stub = signalsPage('https://acme.com/', '<meta http-equiv = "refresh" content = "0; url=/portal">');
+
+    expect(clientRedirectTarget(stub)).toBe('https://acme.com/portal');
+  });
+
+  it('reads documentation about authentication as a page, and an auth endpoint as a sign-in page', () => {
+    expect(isLoginWall(signalsPage('https://acme.com/docs/auth/overview', '<p>How sign-in works.</p>'))).toBe(false);
+    expect(isLoginUrl('https://acme.com/auth')).toBe(true);
+    expect(isLoginUrl('https://acme.com/auth/login')).toBe(true);
+    expect(isLoginUrl('https://acme.com/user/sign-in')).toBe(true);
   });
 });
