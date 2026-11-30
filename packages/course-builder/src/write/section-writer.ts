@@ -135,12 +135,16 @@ export function writerSystem(catalogue: CatalogueBlock[]): string {
     MARKER_WRITER_SYSTEM,
     '',
     'Blocks:',
-    '- Where the sources have the shape of one of the blocks below, a lesson may teach that part as the block instead of',
-    '  Markdown: a fenced code block whose first line is ```block:<type> and whose body is the input as one JSON object',
-    '  matching its schema, closed by ``` on its own line.',
+    '- The blocks below are part of how a lesson teaches. Where part of a lesson has the shape a block is for, as its',
+    '  purpose says, teach that part as the block instead of Markdown: this comes before the rules above on steps and',
+    '  lists, and a block is not a quiz. Keep the rest of the lesson Markdown, and use a block only where its sources',
+    '  give every text it holds.',
+    '- Write a block as a fenced code block whose first line is ```block:<type>, then its input as one JSON object that',
+    '  matches its schema, then ``` on its own line.',
     '- Every text in a block follows the rules above: what the sources state, in their language, and each sentence that',
     '  states a fact ends with the ids of the blocks that state it, inside the JSON string.',
-    '- Leave out every image, link and URL field. Never say the same thing in a block and in the Markdown around it.',
+    '- Leave out every image, link and URL field. A block replaces the Markdown it stands for: never say the same thing',
+    '  in both.',
     ...entries
   ].join('\n');
 }

@@ -133,6 +133,36 @@ describe('code conformance', () => {
     expect(codeConformance(withBlock, spec(), [{ ...catalogue[0], validate: () => [] }])).toEqual([]);
   });
 
+  it('wants at least two items in every list the block schema declares at the top of its input', () => {
+    const block = (input: Record<string, unknown>) =>
+      lesson([GOOD.blocks[0], { type: 'block', blockType: 'tabs', input, citations: [citation('m-1')] }]);
+    const tabs = {
+      type: 'tabs',
+      purpose: 'Tabs.',
+      inputSchema: {
+        type: 'object',
+        properties: { align: { type: 'string' }, tabs: { type: 'array', items: { type: 'object' } } }
+      },
+      validate: () => []
+    };
+    const one = [{ id: 'a', name: 'Web', note: 'Open the web app.' }];
+
+    expect(codeConformance(block({ align: 'left', tabs: one }), spec({ teaches: [FACT], terms: [] }), [tabs])).toEqual([
+      {
+        check: 'block-input',
+        subject: 'tabs',
+        problem: 'Fix the tabs block: tabs holds fewer than 2 items, so write it as Markdown instead.'
+      }
+    ]);
+    expect(
+      codeConformance(
+        block({ align: 'left', tabs: [...one, { id: 'b', name: 'Mobile', note: 'Open the app.' }] }),
+        spec({ teaches: [FACT], terms: [] }),
+        [tabs]
+      )
+    ).toEqual([]);
+  });
+
   it('wants every step the page numbers, and allows one fewer when the card counted the cited blocks', () => {
     const twoSteps = lesson([
       { type: 'text', html: '<p>A meter reports every 15 minutes. Add meter.</p>', citations: [citation('m-0')] },

@@ -243,7 +243,7 @@ describe('course builder export', () => {
     const catalogue = courseBuilderBlockCatalogue();
     const process = catalogue.find((entry) => entry.type === 'process')!;
 
-    expect(catalogue.map((entry) => entry.type).sort()).toEqual(['flashcards', 'process', 'tabs']);
+    expect(catalogue.map((entry) => entry.type).sort()).toEqual(['process', 'tabs']);
     expect(process.purpose).toContain('Numbered steps');
     expect(process.inputSchema).toMatchObject({ type: 'object', required: ['steps'] });
     expect(process.validate({ steps: [{ id: 'a', heading: 'Open', body: 'Open Settings.' }] })).toEqual([]);

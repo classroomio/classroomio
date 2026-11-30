@@ -674,6 +674,32 @@ describe('quizzes', () => {
   const blocks = briefBlocks([brief()]);
   const checkTypes = new Set<QuestionDraft['type']>(['single', 'multiple', 'true-false', 'ordering']);
 
+  it('drops a single-choice question whose correct option gives itself away by its length', () => {
+    const giveaway = question({
+      prompt: 'Why does a meter miss a reading?',
+      options: [
+        { label: 'Its gateway lost power, so the reading waits until the gateway is back online', correct: true },
+        { label: 'The meter was renamed', correct: false },
+        { label: 'The reading was exported', correct: false }
+      ]
+    });
+    const shortNames = question({
+      prompt: 'Which tool connects to meters?',
+      options: [
+        { label: 'Red Cliff Labs', correct: true },
+        { label: 'Podio', correct: false },
+        { label: 'monday.com', correct: false }
+      ]
+    });
+
+    const checked = checkQuestions([giveaway, shortNames], blocks, checkTypes);
+
+    expect(checked.questions.map((kept) => kept.prompt)).toEqual(['Which tool connects to meters?']);
+    expect(checked.problems).toEqual([
+      'Question 1 ("Why does a meter miss a reading?"): its correct option is far longer than the wrong ones, which gives it away; write options of equal length.'
+    ]);
+  });
+
   it('drops a second question on one taught item, and a final question a section check asks while 10 are left', () => {
     const item = (number: number): TaughtItem => ({
       id: `meters#f${number}`,
