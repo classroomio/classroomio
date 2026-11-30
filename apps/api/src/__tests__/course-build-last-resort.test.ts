@@ -40,6 +40,21 @@ describe('course build last resort', () => {
     for (const language of draft.lessonLanguages) expect(language.content).not.toContain(OUTLINE_MARKER);
   });
 
+  it('writes a Japanese outline in Japanese', () => {
+    const draft = buildOutlineDraft({ productName: 'Acme', locale: 'ja' });
+
+    expect(draft.course.locale).toBe('ja');
+    expect(draft.course.title).toBe('Acme を始めよう');
+    expect(draft.lessonLanguages.every((language) => language.locale === 'ja')).toBe(true);
+  });
+
+  it('keeps a product name with replacement patterns as written', () => {
+    const draft = buildOutlineDraft({ productName: 'Studio $&', locale: 'en' });
+
+    expect(draft.course.title).toContain('Studio $&');
+    expect(draft.course.title).not.toContain('{product}');
+  });
+
   it('has the same outline shape in every course language', () => {
     for (const locale of ['en', 'hi', 'fr', 'pt', 'de', 'vi', 'ru', 'es', 'pl', 'da', 'tr', 'it']) {
       const draft = buildOutlineDraft({ productName: 'Acme', locale });

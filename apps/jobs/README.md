@@ -53,6 +53,8 @@ through this worker.
 | `media-transcribe` | `transcribe-audio`                                      | Same flow; only enqueued when `OPENAI_API_KEY` is set on the API                               |
 | `maintenance`      | `retention-compact`, `dead-letter-cleanup`              | Repeatable scheduled jobs                                                                     |
 | `audience`         | `bulk-action`                                           | `enqueueAudienceBulkAction` when a bulk lifecycle action exceeds the synchronous ceiling      |
+| `onboarding-bootstrap` | `run-starter`                                       | `enqueueOnboardingStarterJob` when onboarding drafts the starter courses                      |
+| `course-build-*`   | `run` (one queue per stage: discover, read, understand, plan, write, finish, export) | `enqueueCourseBuildStage` for a website course build; needs `ANTHROPIC_API_KEY` on the worker |
 
 ### Persisted state (Postgres)
 
@@ -113,6 +115,8 @@ cd apps/jobs
 pnpm dev:emails        # just the emails queue
 pnpm dev:media         # just the media queue
 pnpm dev:maintenance   # just retention / dead-letter cleanup
+pnpm dev:onboarding-starter # just the onboarding starter-course drafts
+pnpm dev:course-build  # just the website course build stages
 ```
 
 The worker prints `email-worker-ready`, `media-worker-ready`, etc. once it

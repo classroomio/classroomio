@@ -114,8 +114,10 @@ class CourseItems {
  * Repairs a checked course without losing supported text. In code: unread links, unverified videos, citations of excluded
  * or missing blocks are taken out, and a citation is extended wherever the checker found another block stating the
  * claim. Then only the flagged passages of a lesson are rewritten (role `repair`) from its section's sources, and each flagged
- * question from the sources it cites, then checked again, at most twice. A passage that still fails is taken out; a
- * lesson goes only when no text is left; a question that still fails goes. Report-only issues pass through untouched.
+ * question from the sources it cites, then checked again, at most twice. A lesson rewrite that cannot be checked again
+ * is undone, and a question rewrite that would add a second true/false question is not applied. A passage that still
+ * fails is taken out; a lesson goes only when no text is left; a question that still fails goes. Report-only issues
+ * pass through untouched.
  */
 export async function repairCourse(
   caller: CitedCaller & StructuredCaller,
@@ -132,9 +134,12 @@ export async function repairCourse(
     return withCorrectedCitations(lesson, results, sources.get(lesson.key) ?? [], fetchedAt);
   };
 
+  const lastChecked = new Map<string, PackageLesson>();
   for (const lesson of items.lessons()) {
     const cleaned = withoutBadCitations(withoutUnreadLinks(lesson, checks.allowedUrls), checks.blocks);
-    items.replaceLesson(corrected(cleaned, input.claims.get(lesson.key) ?? []));
+    const correctedLesson = corrected(cleaned, input.claims.get(lesson.key) ?? []);
+    items.replaceLesson(correctedLesson);
+    lastChecked.set(lesson.key, correctedLesson);
   }
 
   const issues = [...input.issues.filter((issue) => !CODE_KINDS.has(issue.kind)), ...codeChecks(items.course, checks)];
@@ -190,7 +195,11 @@ export async function repairCourse(
           finalQuiz: ref.group === 'final',
           signal: input.signal
         });
-        if (rewritten) items.questionList(ref.group)![ref.index - 1] = rewritten;
+        const list = items.questionList(ref.group)!;
+        const secondTrueFalse =
+          rewritten?.type === 'true-false' &&
+          list.some((question, position) => position !== ref.index - 1 && question.type === 'true-false');
+        if (rewritten && !secondTrueFalse) list[ref.index - 1] = rewritten;
       } catch (error) {
         failures.push({ target, reason: reasonOf(error) });
       }
@@ -200,8 +209,10 @@ export async function repairCourse(
         if (target.startsWith('lesson:')) {
           const lesson = items.lesson(target.slice('lesson:'.length))!;
           const check = await checkLesson(caller, lesson, checks, input.signal);
+          const checkedLesson = corrected(lesson, check.results);
           lastClaims.set(lesson.key, check.results);
-          items.replaceLesson(corrected(lesson, check.results));
+          lastChecked.set(lesson.key, checkedLesson);
+          items.replaceLesson(checkedLesson);
 
           return check.issues.filter((issue) => !REPORT_ONLY_KINDS.has(issue.kind));
         }
@@ -211,6 +222,8 @@ export async function repairCourse(
         return ref ? await checkQuestion(caller, ref, checks.blocks, input.signal) : [];
       } catch (error) {
         failures.push({ target, reason: reasonOf(error) });
+        const checkedLesson = target.startsWith('lesson:') ? lastChecked.get(target.slice('lesson:'.length)) : null;
+        if (checkedLesson) items.replaceLesson(checkedLesson);
 
         return [{ target, kind: 'unsupported-claim', reason: 'could not be checked again' }];
       }

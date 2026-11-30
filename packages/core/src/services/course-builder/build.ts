@@ -66,7 +66,7 @@ import {
 import type { DbOrTxClient } from '@cio/db/drizzle';
 import { getProfileById } from '@cio/db/queries/auth';
 import { getOrganizationById } from '@cio/db/queries/organization';
-import type { TCourseBuildCourse, TCourseBuildJob } from '@cio/db/types';
+import type { TCourseBuildCourse, TCourseBuildJob, TCourseBuildSource } from '@cio/db/types';
 import { enqueueCourseBuildStage, enqueueEmailSend, type TCourseBuildQueueStage } from '@cio/jobs';
 import {
   ZCourseBuildScope,
@@ -218,7 +218,10 @@ async function recordSpend(job: TCourseBuildJob, stage: string, startedAt: numbe
   }
 }
 
-/** Runs one stage's work and records its spend and time, whether it finished or threw. */
+/**
+ * Runs one stage's work and records its spend and time, whether it finished or threw. When the work threw, a failure to
+ * record its spend is logged and the work's error is the one thrown, so the worker still sees why the stage failed.
+ */
 async function withSpend<Result>(
   job: TCourseBuildJob,
   stage: string,
@@ -226,11 +229,18 @@ async function withSpend<Result>(
   run: () => Promise<Result>
 ): Promise<Result> {
   const startedAt = Date.now();
+  let result: Result;
   try {
-    return await run();
-  } finally {
-    await recordSpend(job, stage, startedAt, client);
+    result = await run();
+  } catch (error) {
+    await recordSpend(job, stage, startedAt, client).catch((spendError: unknown) =>
+      console.error('course-build.spend_record_failed', { jobId: job.id, stage, error: String(spendError) })
+    );
+    throw error;
   }
+  await recordSpend(job, stage, startedAt, client);
+
+  return result;
 }
 
 async function loadReads(jobId: string): Promise<ReadSourceStage[]> {
@@ -274,27 +284,45 @@ async function loadUnderstanding(job: TCourseBuildJob): Promise<Understanding> {
   };
 }
 
-/** Ends a running build. Returns the job only for the call that ended it, so its follow-ups run once. */
 /** Courses of a build started from onboarding record `onboarding`; every other build was started from the dashboard. */
 async function createdViaOf(jobId: string): Promise<TCreatedVia> {
   return (await getCourseBuildStarterMode(jobId)) ? 'onboarding' : 'dashboard';
 }
 
+/**
+ * Ends a running build, reading the stage it ended in under the same row lock. Returns the job only for the call that
+ * ended it, so its follow-ups run once.
+ */
 async function finishJob(
   jobId: string,
   status: 'COMPLETED' | 'NOTHING_TO_BUILD' | 'FAILED',
   error?: unknown
 ): Promise<TCourseBuildJob | null> {
-  const endedStage = await stageBeforeEnding(jobId);
-  const ended = await updateRunningCourseBuildJob(jobId, {
-    status,
-    stage: 'done',
-    finishedAt: new Date().toISOString(),
-    ...(error ? { error: errorOf(error) } : {})
-  });
-  if (ended) await recordCourseBuildResult(jobId, endedStage ?? 'done');
+  const ending = await withRunningCourseBuildJob(jobId, async (tx, running) => {
+    const ended = await updateRunningCourseBuildJob(
+      jobId,
+      {
+        status,
+        stage: 'done',
+        finishedAt: new Date().toISOString(),
+        ...(error ? { error: errorOf(error) } : {})
+      },
+      tx
+    );
 
-  return ended;
+    return { ended, endedStage: running.stage };
+  });
+  if (!ending?.ended) return null;
+
+  if (status === 'FAILED') {
+    const courses = await listCourseBuildCourses(jobId);
+    const unfinished = courses.filter((course) => course.courseId && course.status !== 'READY');
+    await Promise.all(unfinished.map((course) => discardOrphanCourse(jobId, course.courseId!)));
+  }
+
+  await recordCourseBuildResult(jobId, ending.endedStage);
+
+  return ending.ended;
 }
 
 /** The stage a build is in just before it ends: ending it moves the job to `done`. Returns null when it cannot be read. */
@@ -345,12 +373,13 @@ async function endWithOutline(jobId: string, request: LastResortRequest): Promis
       request.homepageDescription ?? homepageLineOf(sourceMap.siteTitle, productName, request);
     await updateRunningCourseBuildJob(jobId, { stage: 'export' });
     const outlineRequest = { ...request, homepageDescription };
+    const createdVia = await createdViaOf(jobId);
     const created = await createLastResortCourse({
       job,
       productName,
       locale: scope.locale,
       request: outlineRequest,
-      createdVia: await createdViaOf(jobId)
+      createdVia
     });
     if (!created) return;
 
@@ -424,30 +453,46 @@ export async function startCourseBuild(
   return job;
 }
 
-/** Finds the product site and documentation sources, stores them, and enqueues one read per source. */
+/**
+ * Finds the product site and documentation sources, stores them, and enqueues one read per source. A retry of a
+ * discovery that already stored its sources only queues the reads of sources still pending.
+ */
 export async function runCourseBuildDiscover(jobId: string, host: CourseBuildHost): Promise<void> {
-  const job = await claimCourseBuildJob(jobId);
-  if (!job) return;
+  const job = (await claimCourseBuildJob(jobId)) ?? (await runningJob(jobId));
+  if (!job || (job.stage !== 'discover' && job.stage !== 'read')) return;
+
+  const stored = await listCourseBuildSources(jobId);
+  if (stored.length) {
+    await enqueueReads(
+      job,
+      stored.filter((row) => row.status === 'PENDING')
+    );
+    return;
+  }
 
   const scope = scopeOf(job);
   const map = await withSpend(job, 'discover', null, () =>
     discoverSources(scope.websiteUrl, { fetcher: host.fetcher })
   );
   const { sources, ...sourceMap } = map;
-  await updateRunningCourseBuildJob(jobId, {
-    sourceMap: sourceMap as unknown as Record<string, unknown>,
-    stage: 'read'
-  });
-
-  const rows = await createCourseBuildSources(
-    sources.map((source, position) => ({
+  const sourceRows = sources.map((source, position) => ({
+    jobId,
+    position,
+    kind: source.kind,
+    url: source.url,
+    source: source as unknown as Record<string, unknown>
+  }));
+  const rows = await withRunningCourseBuildJob(jobId, async (tx) => {
+    await updateRunningCourseBuildJob(
       jobId,
-      position,
-      kind: source.kind,
-      url: source.url,
-      source: source as unknown as Record<string, unknown>
-    }))
-  );
+      { sourceMap: sourceMap as unknown as Record<string, unknown>, stage: 'read' },
+      tx
+    );
+
+    return createCourseBuildSources(sourceRows, tx);
+  });
+  if (!rows) return;
+
   if (!rows.length) {
     const reason = discoveryStopReason(map.skipped);
     await updateRunningCourseBuildJob(jobId, {
@@ -457,6 +502,11 @@ export async function runCourseBuildDiscover(jobId: string, host: CourseBuildHos
     return;
   }
 
+  await enqueueReads(job, rows);
+}
+
+/** Enqueues one read per source, documentation before the product site. */
+async function enqueueReads(job: TCourseBuildJob, rows: TCourseBuildSource[]) {
   const documentationFirst = [...rows].sort(
     (left, right) => Number(left.kind === 'product-site') - Number(right.kind === 'product-site')
   );
@@ -743,8 +793,22 @@ function estimateOfPlan(plan: CoursePlan, corpus: Corpus): { estimateUsd: number
   return { estimateUsd: courseCostEstimateUsd(plan, corpus), sourceChars };
 }
 
-/** Plans the course list and each course's sections, then enqueues one write per course. */
+/**
+ * Plans the course list and each course's sections, then enqueues one write per course. A retry of a plan that already
+ * stored its courses only queues the writes of courses still planned.
+ */
 export async function runCourseBuildPlan(jobId: string, host: CourseBuildHost): Promise<void> {
+  const plannedCourses = await listCourseBuildCourses(jobId);
+  if (plannedCourses.length) {
+    const running = await runningJob(jobId);
+    if (!running) return;
+
+    for (const row of plannedCourses.filter((course) => course.status === 'PLANNED')) {
+      await enqueue('write', running, { courseBuildCourseId: row.id });
+    }
+    return;
+  }
+
   const job = await updateRunningCourseBuildJob(jobId, { stage: 'plan' });
   if (!job) return;
 
@@ -830,15 +894,10 @@ async function courseContext(jobId: string, courseBuildCourseId: string): Promis
 
   const scope = scopeOf(job);
   const reads = await loadReads(jobId);
+  const prepared = prepareCorpus(reads, scope.locale);
+  const understanding = await loadUnderstanding(job);
 
-  return {
-    job,
-    row,
-    scope,
-    reads,
-    prepared: prepareCorpus(reads, scope.locale),
-    understanding: await loadUnderstanding(job)
-  };
+  return { job, row, scope, reads, prepared, understanding };
 }
 
 /** Writes one planned course. */
@@ -903,17 +962,28 @@ export async function runCourseBuildFinish(jobId: string, courseBuildCourseId: s
   await enqueue('export', job, { courseBuildCourseId: row.id });
 }
 
-/** Creates one finished course in the organisation, unpublished, from its learning package. */
+/**
+ * Creates one finished course in the organisation, unpublished, from its learning package. A retry of an export whose
+ * course is already ready only settles the build.
+ */
 export async function runCourseBuildExport(jobId: string, courseBuildCourseId: string, host: CourseBuildHost) {
   const context = await courseContext(jobId, courseBuildCourseId);
-  if (!context?.row.finished) return;
+  if (!context) return;
 
-  const { row, scope } = context;
-  const job = (await getCourseBuildJobById(jobId)) ?? context.job;
+  if (context.row.status === 'READY') {
+    await settleCourses(jobId);
+    return;
+  }
+  if (!context.row.finished) return;
+
+  const { row } = context;
   const finished = row.finished as unknown as FinishedCourse;
-  const client = stageClient(host, job);
+  const client = stageClient(host, context.job);
   const language = context.prepared.corpus.locale;
-  const labels = await withSpend(job, `export:${row.position + 1}`, client, () => packageLabels(client, language));
+  const labels = await withSpend(context.job, `export:${row.position + 1}`, client, () =>
+    packageLabels(client, language)
+  );
+  const job = (await getCourseBuildJobById(jobId)) ?? context.job;
   const report = buildReport({
     sourceMap: (job.sourceMap ?? { needsConfirmation: [], skipped: [] }) as unknown as StoredSourceMap,
     sources: context.reads,
@@ -928,13 +998,14 @@ export async function runCourseBuildExport(jobId: string, courseBuildCourseId: s
   if (!(await runningJob(jobId))) return;
 
   const pkg = coursePackage(finished.course, report, language, labels);
+  const createdVia = await createdViaOf(jobId);
   const published = await publishPackageCourse({
     organizationId: job.organizationId,
     profileId: job.profileId,
     pkg,
     courseKey: finished.course.key,
     idempotencyKey: `course-build:${row.id}`,
-    createdVia: await createdViaOf(jobId),
+    createdVia,
     existingCourseId: row.courseId,
     onCourseCreated: async (courseId) => {
       await updateCourseBuildCourse(row.id, { courseId });
@@ -1008,10 +1079,20 @@ async function emailCoursesReady(job: TCourseBuildJob, courses: TCourseBuildCour
   }
 }
 
-/** A course whose write, finish or export failed for good: the build goes on with the other courses. */
+/**
+ * A course whose write, finish or export failed for good: the build goes on with the other courses. Only an unfinished
+ * course of a running build is failed, so a course that is ready, or was failed by a cancel, keeps its outcome.
+ */
 export async function failCourseBuildCourse(jobId: string, courseBuildCourseId: string, error: unknown) {
-  await updateCourseBuildCourse(courseBuildCourseId, { status: 'FAILED', error: errorOf(error) });
-  await settleCourses(jobId);
+  const running = await withRunningCourseBuildJob(jobId, async (tx) => {
+    const row = await getCourseBuildCourseById(courseBuildCourseId, tx);
+    if (row?.jobId === jobId && row.status !== 'READY' && row.status !== 'FAILED') {
+      await updateCourseBuildCourse(courseBuildCourseId, { status: 'FAILED', error: errorOf(error) }, tx);
+    }
+
+    return true;
+  });
+  if (running) await settleCourses(jobId);
 }
 
 /** Stops a build at its next stage. Courses already created stay; unfinished ones are failed as canceled. */
@@ -1021,8 +1102,12 @@ export async function cancelCourseBuild(jobId: string): Promise<void> {
   if (canceled) await recordCourseBuildResult(jobId, endedStage ?? 'done');
 }
 
-/** A discover, understand or plan stage that failed for good ends the build. */
+/**
+ * A discover, understand or plan stage that failed for good ends the build. A build still pending, whose discovery
+ * failed before claiming it, is claimed first so it can be ended.
+ */
 export async function failCourseBuild(jobId: string, error: unknown) {
+  await claimCourseBuildJob(jobId);
   await finishJob(jobId, 'FAILED', error);
 }
 

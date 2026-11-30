@@ -33,6 +33,8 @@ const checked = written.conformance.lessons.filter(
   (entry) => lessons.has(entry.lessonKey) && specs.get(entry.lessonKey)
 );
 const keys = checked.map((entry) => entry.lessonKey);
+if (shifted && new Set(keys).size < 2)
+  throw new Error('--shifted needs at least two lessons with a saved verdict and a spec');
 const itemsFor = (lessonKey) =>
   specs.get(shifted ? keys[(keys.indexOf(lessonKey) + 1) % keys.length] : lessonKey).teaches;
 const cheap = checked;

@@ -63,7 +63,9 @@ const storedCourseList = option('course-list', null);
 const variant = [
   plannerModel,
   plannerEffort,
-  ...(sectionsModel || sectionsEffort ? ['sections', sectionsModel, sectionsEffort] : [])
+  ...(sectionsModel || sectionsEffort || sectionsMaxTokens
+    ? ['sections', sectionsModel, sectionsEffort, sectionsMaxTokens && `${sectionsMaxTokens}tokens`]
+    : [])
 ]
   .filter(Boolean)
   .join('-');

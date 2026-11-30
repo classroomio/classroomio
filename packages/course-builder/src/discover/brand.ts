@@ -8,13 +8,19 @@ function normalize(text: string): string {
   return text.toLowerCase().replace(/[^a-z0-9]/g, '');
 }
 
+const PRIVATE_SUFFIXES = { allowPrivateDomains: true };
+
 export function registrableDomain(host: string): string {
-  return getDomain(host) ?? host.toLowerCase();
+  return getDomain(host, PRIVATE_SUFFIXES) ?? host.toLowerCase();
+}
+
+function brandLabel(domain: string): string {
+  return (getDomainWithoutSuffix(domain, PRIVATE_SUFFIXES) ?? domain).toLowerCase();
 }
 
 /** The brand's name as it appears in its domain, e.g. `acme` for `acme.cloud`. */
 export function brandSlug(domain: string): string {
-  return normalize(getDomainWithoutSuffix(domain) ?? domain);
+  return normalize(brandLabel(domain));
 }
 
 export function hostOwnership(host: string, brandDomain: string): HostOwnership {
@@ -26,7 +32,9 @@ export function mentionsBrand(html: string, brandDomain: string): boolean {
   const slug = brandSlug(brandDomain);
   if (slug.length < MIN_BRAND_LENGTH) return normalize(html).includes(normalize(brandDomain));
 
-  return html.toLowerCase().includes(slug);
+  const lower = html.toLowerCase();
+
+  return lower.includes(slug) || lower.includes(brandLabel(brandDomain));
 }
 
 /**

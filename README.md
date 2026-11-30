@@ -176,7 +176,7 @@ The repository also contains shared packages under `packages/` (for example `pac
      PUBLIC_IS_SELFHOSTED=false
      ```
 
-   - Guided onboarding (business questions, preparing, customise) is the default for new workspaces. AI starter courses need one provider key on the API (for example `GOOGLE_API_KEY`); building courses from a website also needs `ANTHROPIC_API_KEY` on the API and the jobs worker, plus Redis. Without a key, onboarding creates built-in sample courses.
+   - Guided onboarding (business questions, preparing, customise) is the default for new workspaces. AI starter courses need one provider key (for example `GOOGLE_API_KEY`) on the API, and on the jobs worker too when Redis is configured, because the worker then writes them; building courses from a website also needs `ANTHROPIC_API_KEY` on the API and the jobs worker, plus Redis. Without a key, onboarding creates built-in sample courses.
 
    - Running the background workers? Also create `apps/jobs/.env` (e.g. `cp apps/api/.env apps/jobs/.env`); it needs `REDIS_URL`. The `packages/db/.env` used by the DB scripts is set up in step 6.
    - Optional for self-hosted Enterprise-only features (SSO, token-auth, no-tracking): set `LICENSE_KEY` in `apps/api/.env`.

@@ -2,7 +2,8 @@ import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
 import { ALLOW_ALL_ROBOTS, readSource, type DiscoveryFetcher, type FetchResponse } from '@cio/course-builder';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { chromium, type Browser } from 'playwright-core';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import {
   browserUserAgent,
@@ -152,12 +153,40 @@ describe('createRenderer', () => {
     expect(received).not.toContain('/logo.png');
   }, 30_000);
 
-  it('keeps working across a browser restart', async () => {
-    const first = await renderer.render(`${origin}/docs/meters`, { timeoutMs: 20_000 });
-    const second = await renderer.render(`${origin}/docs/meters`, { timeoutMs: 20_000 });
+  it('opens a new browser once the old one has served its renders and is idle', async () => {
+    const launch = vi.spyOn(chromium, 'launch');
+    const recycling = createRenderer({ userAgent: 'CourseBuilderTest/1.0', policy: LOCALHOST_ONLY, recycleAfter: 2 });
 
-    expect(first.html).toContain('Connect a meter');
-    expect(second.html).toContain('Connect a meter');
+    try {
+      for (let render = 0; render < 3; render += 1) {
+        const rendered = await recycling.render(`${origin}/docs/meters`, { timeoutMs: 20_000 });
+        expect(rendered.html).toContain('Connect a meter');
+      }
+
+      expect(launch).toHaveBeenCalledTimes(2);
+    } finally {
+      launch.mockRestore();
+      await recycling.close();
+    }
+  }, 60_000);
+
+  it('opens a new browser after the old one disconnects', async () => {
+    const launch = vi.spyOn(chromium, 'launch');
+    const reconnecting = createRenderer({ userAgent: 'CourseBuilderTest/1.0', policy: LOCALHOST_ONLY });
+
+    try {
+      await reconnecting.render(`${origin}/docs/meters`, { timeoutMs: 20_000 });
+      const first = (await launch.mock.results[0].value) as Browser;
+      await first.close();
+
+      const rendered = await reconnecting.render(`${origin}/docs/meters`, { timeoutMs: 20_000 });
+
+      expect(rendered.html).toContain('Connect a meter');
+      expect(launch).toHaveBeenCalledTimes(2);
+    } finally {
+      launch.mockRestore();
+      await reconnecting.close();
+    }
   }, 60_000);
 
   it('reports when it gets a slot, and gives up its wait for one when the signal aborts', async () => {

@@ -118,10 +118,10 @@ async function feedVideos(fetcher: Fetcher, channelId: string, fetchedAt: string
   const videos: ChannelVideo[] = [];
   for (const entry of entries) {
     const url = `https://www.youtube.com/watch?v=${entry.id}`;
-    const embeddable = await fetcher.get(`https://www.youtube.com/oembed?url=${encodeURIComponent(url)}&format=json`, {
-      accept: 'application/json'
-    });
-    if (embeddable.status === 200) videos.push({ ...entry, url, fetchedAt });
+    const embeddable = await fetcher
+      .get(`https://www.youtube.com/oembed?url=${encodeURIComponent(url)}&format=json`, { accept: 'application/json' })
+      .catch(() => null);
+    if (embeddable?.status === 200) videos.push({ ...entry, url, fetchedAt });
   }
 
   return videos;

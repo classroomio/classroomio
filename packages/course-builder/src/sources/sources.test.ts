@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-
 import type { FetchResponse, Fetcher } from '../fetch/types';
 import { parseSitemap, readSitemapUrls } from './sitemap';
 import { arrangePages, assessCompleteness, layoutTree, type PageFailure, type TreeEntry } from './types';
@@ -103,5 +102,50 @@ describe('page trees', () => {
     expect(assessCompleteness(98, 100, 'sitemap').status).toBe('complete');
     expect(assessCompleteness(97, 100, 'sitemap').status).toBe('partial');
     expect(assessCompleteness(10, null, null).status).toBe('unverified');
+  });
+});
+
+describe('parseSitemap', () => {
+  it('decodes character references once and keeps CDATA as written', () => {
+    const xml = [
+      '<urlset>',
+      '<url><loc>https://x.com/a?b=1&#38;c=2&amp;d=&#x33;</loc></url>',
+      '<url><loc>https://x.com/e?q=&amp;lt;</loc></url>',
+      '<url><loc><![CDATA[https://x.com/f?g=1&amp;h=2]]></loc></url>',
+      '</urlset>'
+    ].join('');
+
+    expect(parseSitemap(xml).locations).toEqual([
+      'https://x.com/a?b=1&c=2&d=3',
+      'https://x.com/e?q=&lt;',
+      'https://x.com/f?g=1&amp;h=2'
+    ]);
+  });
+
+  it('ignores locations inside comments', () => {
+    const xml =
+      '<urlset><!-- example: <url><loc>https://x.com/example</loc></url> --><url><loc>https://x.com/real</loc></url></urlset>';
+
+    expect(parseSitemap(xml).locations).toEqual(['https://x.com/real']);
+  });
+});
+
+describe('readSitemapUrls', () => {
+  it('reports a sitemap cut off at the byte limit, and keeps the locations read before the cut', async () => {
+    const fetcher: Fetcher = {
+      get: async (url): Promise<FetchResponse> => ({
+        url,
+        status: 200,
+        headers: {},
+        body: '<urlset><url><loc>https://x.com/a</loc></url><url><loc>https://x.c',
+        redirects: [],
+        truncated: true
+      })
+    };
+
+    const result = await readSitemapUrls('https://x.com/sitemap.xml', { fetcher });
+
+    expect(result.urls).toEqual(['https://x.com/a']);
+    expect(result.failures).toEqual([{ url: 'https://x.com/sitemap.xml', reason: 'truncated-sitemap' }]);
   });
 });

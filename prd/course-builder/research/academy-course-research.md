@@ -204,7 +204,7 @@ Applied in the [course builder plan](../README.md) §4:
 - **Admin course:** make one course an admin or team track when the material shows team, roles or permissions features.
 - **Descriptions:** every description says who the course is for, and lists 3 "you'll be able to…" outcomes.
 - **Section openings:** open each section with the concept, then the walkthrough.
-- **Course endings:** close each course with a short "next steps" lesson pointing to the next course.
+- **Course endings:** close each course with a short "next steps" lesson on what to do next in the product. The research pointed it at the next course; that is superseded, because a generated course never refers to another (README §1).
 - **Checks:** a short check after each section, plus one hands-on task per course done in the learner's own account (the importer's LINK or TEXTAREA question types). Example: "Create your first form and paste its share link."
 - **Plan notes:** say so when the material ties a feature to a plan.
 

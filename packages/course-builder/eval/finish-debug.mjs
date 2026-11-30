@@ -1,7 +1,8 @@
 /**
  * Replays the finish stage of a saved written course and logs every repair request with its answer, to see what the
  * repair model does with flagged passages. Spends real tokens: needs ANTHROPIC_API_KEY. Writes nothing to eval-data.
- * Run: node eval/finish-debug.mjs --site=<domain> --variant=<name> [--course=1] [--out=<file>]
+ * Reads what the variant lacks from build-<base> (`--base=<name>`, default `spec`), then build, as build-site.mjs does.
+ * Run: node eval/finish-debug.mjs --site=<domain> --variant=<name> [--base=spec] [--course=1] [--out=<file>]
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -15,8 +16,9 @@ const argv = process.argv.slice(2);
 const option = (name, fallback) => argv.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3) ?? fallback;
 const site = option('site', null);
 const variant = option('variant', null);
+const base = option('base', 'spec');
 const courseNumber = Number(option('course', 1));
-const dirs = [`build-${variant}`, 'build-spec', 'build'].map((name) => join(ROOT, 'eval-data', site, name));
+const dirs = [`build-${variant}`, `build-${base}`, 'build'].map((name) => join(ROOT, 'eval-data', site, name));
 const read = (name) => {
   const path = dirs.map((dir) => join(dir, name)).find((candidate) => existsSync(candidate));
   if (!path) throw new Error(`${name} is missing for ${site}`);

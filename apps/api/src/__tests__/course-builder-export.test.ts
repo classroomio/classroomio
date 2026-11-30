@@ -390,7 +390,7 @@ describe('course builder export', () => {
   });
 
   it('imports a package in a locale ClassroomIO does not speak as English, and says so', () => {
-    const draft = toCourseImportDraft(learningPackage({ locale: 'ja' }), 'dashboards');
+    const draft = toCourseImportDraft(learningPackage({ locale: 'zh' }), 'dashboards');
 
     expect(draft.course.locale).toBe('en');
     expect(draft.warnings.map((warning) => warning.code)).toContain('locale-not-supported');
@@ -427,5 +427,87 @@ describe('course builder export', () => {
     expect(draft.course.description).toContain('Vous saurez :');
     expect(draft.lessonLanguages[0].content).toContain('<strong>Astuce</strong>');
     expect(JSON.stringify(draft)).not.toMatch(/You'll be able to|final quiz|Check: /);
+  });
+});
+
+function packageWith(courseTitle: string, provider: string): LearningPackage {
+  return {
+    version: '1.0',
+    labels: ENGLISH_PACKAGE_LABELS,
+    locale: 'en',
+    courses: [
+      {
+        key: 'course',
+        title: courseTitle,
+        description: 'What the course covers.',
+        audience: 'Operations managers',
+        outcomes: [],
+        sections: [
+          {
+            key: 'section',
+            title: 'Section',
+            lessons: [
+              {
+                key: 'lesson',
+                title: 'Lesson',
+                sourceUrls: ['https://acme.com/docs/dashboards'],
+                blocks: [
+                  {
+                    type: 'text',
+                    html: '<H2>Overview</H2><p>Dashboards group the numbers.</p>',
+                    citations: [CITATION]
+                  },
+                  {
+                    type: 'video',
+                    provider,
+                    url: 'https://videos.acme.com/intro.mp4',
+                    title: 'Intro',
+                    citation: CITATION
+                  }
+                ]
+              }
+            ],
+            check: []
+          }
+        ],
+        finalQuiz: [
+          {
+            type: 'single',
+            prompt: 'What does a dashboard group?',
+            points: 1,
+            options: [
+              { label: 'Numbers', correct: true },
+              { label: 'Users', correct: false },
+              { label: 'Invoices', correct: false }
+            ],
+            supportBlockIds: ['abcd1234-0-ef567890'],
+            bloom: 'apply'
+          }
+        ],
+        practiceTasks: []
+      }
+    ],
+    report: { sources: [] }
+  } as unknown as LearningPackage;
+}
+
+describe('course builder export text handling', () => {
+  it('demotes headings whatever their case', () => {
+    const draft = toCourseImportDraft(packageWith('Dashboards', 'YouTube'), 'course');
+
+    expect(draft.lessonLanguages[0].content).toContain('<h3>Overview</h3>');
+    expect(draft.lessonLanguages[0].content).not.toMatch(/<h2/i);
+  });
+
+  it('keeps a course title with replacement patterns as written', () => {
+    const draft = toCourseImportDraft(packageWith('R$&D', 'YouTube'), 'course');
+
+    expect(draft.exercises?.[0].title).toContain('R$&D');
+  });
+
+  it('treats a provider named like an object property as generic', () => {
+    const draft = toCourseImportDraft(packageWith('Dashboards', 'Constructor'), 'course');
+
+    expect(draft.lessons[0].videos).toEqual([{ type: 'generic', link: 'https://videos.acme.com/intro.mp4' }]);
   });
 });

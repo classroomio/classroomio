@@ -57,7 +57,7 @@ function text(lesson) {
 
 function evenSample(items, count) {
   if (!count || count >= items.length) return items;
-  const step = (items.length - 1) / (count - 1);
+  const step = count > 1 ? (items.length - 1) / (count - 1) : 0;
 
   return Array.from({ length: count }, (_, index) => items[Math.round(index * step)]);
 }

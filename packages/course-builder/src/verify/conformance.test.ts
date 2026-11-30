@@ -1,8 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type * as z from 'zod/v4';
-
 import type { LlmRequest } from '../llm/types';
-import type { PackageCourse } from '../package/schema';
+import type { PackageCourse, QuizQuestion } from '../package/schema';
 import type { LessonSpec, TaughtItem } from '../plan/lesson-spec';
 import {
   codeConformance,
@@ -12,6 +11,7 @@ import {
   type ConformanceLesson
 } from './conformance';
 import { mergeSmallSections } from './section-merges';
+import { checkCourse } from './check-course';
 
 const FACT: TaughtItem = {
   id: 'meters#f1',
@@ -202,5 +202,44 @@ describe('small sections', () => {
     expect(original.sections).toHaveLength(4);
     expect(mergeSmallSections(course([1])).merges).toEqual([]);
     expect(mergeSmallSections(course([2, 2])).merges).toEqual([]);
+  });
+});
+
+let inFlight = 0;
+let most = 0;
+async function busy<T>(value: T): Promise<T> {
+  inFlight += 1;
+  most = Math.max(most, inFlight);
+  await new Promise((resolve) => setTimeout(resolve, 2));
+  inFlight -= 1;
+
+  return value;
+}
+
+vi.mock('./claims', () => ({ checkLessonClaims: () => busy({ results: [], issues: [] }) }));
+vi.mock('./answer-keys', () => ({ checkAnswerKey: () => busy([]) }));
+
+describe('checkCourse', () => {
+  it('runs lesson and question checks together at most `concurrency` at a time', async () => {
+    const question = { type: 'single', prompt: 'Q?' } as unknown as QuizQuestion;
+    const lesson = (key: string) => ({ key, title: key, blocks: [] });
+    const course = {
+      key: 'c',
+      title: 'C',
+      sections: [{ key: 's', title: 'S', lessons: [lesson('a'), lesson('b')], check: [question, question] }],
+      finalQuiz: [question],
+      practiceTasks: []
+    } as unknown as PackageCourse;
+
+    const checked = await checkCourse(
+      { structured: () => Promise.reject(new Error('unused')) },
+      course,
+      { blocks: new Map(), allowedUrls: new Set(), otherCourseTitles: [] },
+      { concurrency: 1 }
+    );
+
+    expect(most).toBe(1);
+    expect([...checked.claims.keys()]).toEqual(['a', 'b']);
+    expect(checked.unchecked).toEqual([]);
   });
 });

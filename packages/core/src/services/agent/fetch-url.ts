@@ -258,7 +258,12 @@ async function fetchMarkdownFromJina(url: string, signal?: AbortSignal): Promise
     throw new AppError(`Documentation fetch failed with status ${status}`, 'DOCUMENTATION_FETCH_FAILED', 502);
   }
 
-  const markdown = await response.text();
+  let markdown: string;
+  try {
+    markdown = await response.text();
+  } catch {
+    throw new AppError('Failed to read documentation reader response', 'DOCUMENTATION_FETCH_FAILED', 502);
+  }
 
   console.info('[fetch_documentation_url]', { url, status, bytes: String(markdown.length) });
 

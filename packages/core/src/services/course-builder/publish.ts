@@ -3,7 +3,7 @@ import type { TCreatedVia } from '@cio/utils/constants/created-via';
 import type { TCourseImportDraftPayload } from '@cio/utils/validation';
 
 import { reorderCourseContent } from '../course/content';
-import { createCourse } from '../course/course';
+import { createCourse, deleteCourse } from '../course/course';
 import {
   createCourseImportDraftService,
   publishCourseImportDraftToExistingCourseService
@@ -21,9 +21,12 @@ export interface PublishPackageCourseInput {
   idempotencyKey: string;
   /** The channel the course records as `created_via`. */
   createdVia: TCreatedVia;
-  /** A course an earlier attempt already created; it is filled again instead of creating another. */
+  /** A course an earlier attempt already created; its content is replaced instead of creating another course. */
   existingCourseId?: string | null;
-  /** Called once the course exists, before it is filled, so a retry can pass it back as `existingCourseId`. */
+  /**
+   * Called once the course exists, before it is filled, so a retry can pass it back as `existingCourseId`. When it
+   * throws, the new course is deleted.
+   */
   onCourseCreated?: (courseId: string) => Promise<void>;
 }
 
@@ -79,7 +82,8 @@ export interface PublishImportDraftInput {
 
 /**
  * Saves a course import draft (`sourceType: 'website'`), creates the course unless `existingCourseId` is given, and
- * fills it from the draft. The course stays unpublished.
+ * fills it from the draft. An existing course's content is replaced by the draft's, so a retry after a partial import
+ * leaves no duplicates. The course stays unpublished.
  */
 export async function publishImportDraft(input: PublishImportDraftInput) {
   const saved = await createCourseImportDraftService(input.organizationId, input.profileId, {
@@ -102,12 +106,17 @@ export async function publishImportDraft(input: PublishImportDraftInput) {
       input.createdVia
     );
     courseId = course.id;
-    await input.onCourseCreated?.(courseId);
+    try {
+      await input.onCourseCreated?.(courseId);
+    } catch (error) {
+      await deleteCourse(courseId);
+      throw error;
+    }
   }
 
   await publishCourseImportDraftToExistingCourseService(input.organizationId, saved.id, {
     courseId,
-    syncMode: 'merge'
+    syncMode: input.existingCourseId ? 'replace' : 'merge'
   });
 
   return { courseId, courseImportDraftId: saved.id };

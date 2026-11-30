@@ -3756,7 +3756,10 @@ export const courseBuildPage = pgTable(
     card: jsonb().$type<Record<string, unknown>>(),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
   },
-  (table) => [index('idx_course_build_page_job').on(table.jobId, table.sourceId, table.position)]
+  (table) => [
+    index('idx_course_build_page_job').on(table.jobId, table.sourceId, table.position),
+    index('idx_course_build_page_source').on(table.sourceId)
+  ]
 );
 
 export const courseBuildCourse = pgTable(

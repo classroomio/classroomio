@@ -3,10 +3,13 @@ export class ConcurrencyLimiter {
   private active = 0;
   private readonly waiting: Array<() => void> = [];
 
-  constructor(readonly limit: number) {}
+  constructor(readonly limit: number) {
+    if (!Number.isInteger(limit) || limit < 1)
+      throw new RangeError(`A concurrency limit must be a positive integer, not ${limit}`);
+  }
 
-  async run<Result>(task: () => Promise<Result>): Promise<Result> {
-    await this.acquire();
+  async run<Result>(task: () => Promise<Result>, signal?: AbortSignal): Promise<Result> {
+    await this.acquire(signal);
     try {
       return await task();
     } finally {
@@ -14,13 +17,26 @@ export class ConcurrencyLimiter {
     }
   }
 
-  private acquire(): Promise<void> {
+  private acquire(signal?: AbortSignal): Promise<void> {
+    signal?.throwIfAborted();
     if (this.active < this.limit) {
       this.active += 1;
       return Promise.resolve();
     }
 
-    return new Promise((resolve) => this.waiting.push(resolve));
+    return new Promise((resolve, reject) => {
+      const onAbort = () => {
+        const index = this.waiting.indexOf(grant);
+        if (index !== -1) this.waiting.splice(index, 1);
+        reject(signal?.reason);
+      };
+      const grant = () => {
+        signal?.removeEventListener('abort', onAbort);
+        resolve();
+      };
+      this.waiting.push(grant);
+      signal?.addEventListener('abort', onAbort, { once: true });
+    });
   }
 
   private release(): void {

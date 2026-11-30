@@ -109,6 +109,33 @@ function isFinalAttempt(job: Job, error: Error): boolean {
 }
 
 const connection = createRedisConnection();
+const pendingSettlements = new Set<Promise<void>>();
+
+/** Settles a stage that will not run again, then records it as a dead letter; never rejects. */
+async function settleFinalFailure(stage: TCourseBuildQueueStage, queue: string, job: Job, err: Error) {
+  const payload = ZCourseBuildStagePayload.safeParse(job.data);
+  if (payload.success) {
+    await settleFailure(stage, payload.data, err).catch((error: unknown) =>
+      log.error('course-build-settle-failed', { stage, bullmqJobId: job.id, error: errorMessage(error) })
+    );
+  }
+
+  try {
+    await recordDeadLetterJob({
+      organizationId: payload.success ? payload.data.organizationId : null,
+      domain: 'course-build',
+      runId: payload.success ? payload.data.jobId : null,
+      queueName: queue,
+      jobName: job.name,
+      bullmqJobId: job.id ?? null,
+      payload: job.data as Record<string, unknown>,
+      error: { code: 'WORKER_EXHAUSTED_RETRIES', message: errorMessage(err), stack: err.stack },
+      attempts: job.attemptsMade
+    });
+  } catch (error) {
+    log.error('course-build-dead-letter-failed', { stage, bullmqJobId: job.id, error: errorMessage(error) });
+  }
+}
 
 const workers = COURSE_BUILD_QUEUE_STAGES.map((stage) => {
   const queue = COURSE_BUILD_QUEUES[stage];
@@ -132,25 +159,15 @@ const workers = COURSE_BUILD_QUEUE_STAGES.map((stage) => {
     { connection, concurrency }
   );
 
-  worker.on('failed', async (job, err) => {
+  worker.on('failed', (job, err) => {
     if (!job) return;
 
     log.error('course-build-stage-failed', { stage, bullmqJobId: job.id, error: errorMessage(err) });
     if (!isFinalAttempt(job, err)) return;
 
-    const payload = ZCourseBuildStagePayload.safeParse(job.data);
-    if (payload.success) await settleFailure(stage, payload.data, err).catch(() => undefined);
-    await recordDeadLetterJob({
-      organizationId: payload.success ? payload.data.organizationId : null,
-      domain: 'course-build',
-      runId: payload.success ? payload.data.jobId : null,
-      queueName: queue,
-      jobName: job.name,
-      bullmqJobId: job.id ?? null,
-      payload: job.data as Record<string, unknown>,
-      error: { code: 'WORKER_EXHAUSTED_RETRIES', message: errorMessage(err), stack: err.stack },
-      attempts: job.attemptsMade
-    });
+    const settlement = settleFinalFailure(stage, queue, job, err);
+    pendingSettlements.add(settlement);
+    void settlement.finally(() => pendingSettlements.delete(settlement));
   });
   worker.on('ready', () => log.info('course-build-worker-ready', { stage, concurrency, queue }));
   worker.on('error', (err) => log.error('course-build-worker-error', { stage, error: errorMessage(err) }));
@@ -161,6 +178,7 @@ const workers = COURSE_BUILD_QUEUE_STAGES.map((stage) => {
 const shutdown = async (signal: string) => {
   log.info('course-build-worker-shutdown', { signal });
   await Promise.all(workers.map((worker) => worker.close()));
+  await Promise.all(pendingSettlements);
   await closeRenderer();
   await connection.quit();
   process.exit(0);

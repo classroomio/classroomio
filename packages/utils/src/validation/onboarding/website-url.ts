@@ -41,7 +41,7 @@ export function normalizeWebsiteUrl(input: string): string | null {
 
   parsed.hash = '';
 
-  return parsed.href;
+  return parsed.href.length > MAX_WEBSITE_URL_LENGTH ? null : parsed.href;
 }
 
 /** Hostname without a leading `www.`, for display. Returns null when the value is not a usable website. */

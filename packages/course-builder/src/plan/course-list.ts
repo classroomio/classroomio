@@ -290,14 +290,17 @@ export function enforceCourseLimits(draft: CourseListDraft, limits: CourseLimits
   const leadIndex = limits.productMaterial ? inOrder.findIndex((course) => course.kind === 'product') : -1;
   const courses = leadIndex > 0 ? [inOrder[leadIndex], ...inOrder.filter((_, index) => index !== leadIndex)] : inOrder;
 
-  const capped = courses.map((course) => ({ ...course, pageIds: course.pageIds.slice(0, MAX_COURSE_PAGES) }));
-  const keptRefs = new Set(capped.flatMap((course) => course.pageIds.map((ref) => ref.trim())));
+  const distinctRefs = (course: CourseListDraft['courses'][number]) => [
+    ...new Set(course.pageIds.map((ref) => ref.trim()))
+  ];
+  const capped = courses.map((course) => ({ ...course, pageIds: distinctRefs(course).slice(0, MAX_COURSE_PAGES) }));
+  const keptRefs = new Set(capped.flatMap((course) => course.pageIds));
   const droppedRefs = draft.courses
     .filter((course) => !kept.has(course))
     .flatMap((course) => course.pageIds.map((ref) => ref.trim()))
     .filter((ref) => !keptRefs.has(ref));
   const leftRefs = courses
-    .flatMap((course) => course.pageIds.slice(MAX_COURSE_PAGES).map((ref) => ref.trim()))
+    .flatMap((course) => distinctRefs(course).slice(MAX_COURSE_PAGES))
     .filter((ref) => !keptRefs.has(ref));
   const dropped = [...new Set(droppedRefs)].map((pageId) => ({ pageId, reason: 'Its course was over the limit.' }));
   const leftForLater = [...new Set(leftRefs)]

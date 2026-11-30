@@ -22,7 +22,10 @@ export const extractPdfText: PdfTextExtractor = async (bytes, options) => {
 
 /** Settles as `work` does, or rejects with the signal's reason as soon as it aborts. */
 function untilAborted<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {
-  if (signal.aborted) return Promise.reject(signal.reason);
+  if (signal.aborted) {
+    work.catch(() => undefined);
+    return Promise.reject(signal.reason);
+  }
 
   return new Promise<T>((resolve, reject) => {
     const onAbort = () => reject(signal.reason);
@@ -60,6 +63,7 @@ export function captionsProviderFor(
 
     const canonicalUrl = `https://www.youtube.com/watch?v=${youtubeVideoId}`;
     const preferredLanguages = await languages();
+    options?.signal?.throwIfAborted();
     const fetching = fetchAndCacheYoutubeCaptions({
       youtubeVideoId,
       canonicalUrl,

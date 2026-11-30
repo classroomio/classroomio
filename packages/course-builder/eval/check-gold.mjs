@@ -18,7 +18,7 @@
  * Run: node eval/check-gold.mjs --step=<step> [--course=<course key or title part>] [--data=energis]
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import {
@@ -98,7 +98,13 @@ if (!plan) throw new Error(`No planned course matches "${wanted}"`);
 
 const briefs = sectionBriefs(plan, pagesById, glossary);
 const fetchedAt = JSON.parse(readFileSync(join(DATA, 'meta.json'), 'utf8')).capturedAt;
-const writtenCourse = JSON.parse(readFileSync(join(DATA, 'written-course.json'), 'utf8')).written.course;
+const writtenFile = JSON.parse(readFileSync(join(DATA, 'written-course.json'), 'utf8'));
+if (writtenFile.plan && (writtenFile.plan.course.key !== plan.course.key || writtenFile.plan.title !== plan.title)) {
+  throw new Error(
+    `written-course.json was written for "${writtenFile.plan.title}", not "${plan.title}": rerun write-gold.mjs with --course=${wanted}`
+  );
+}
+const writtenCourse = writtenFile.written.course;
 const lessonsOf = (course) => course.sections.flatMap((section) => section.lessons);
 const videoUrls = lessonsOf(writtenCourse).flatMap((lesson) =>
   lesson.blocks.filter((block) => block.type === 'video').map((block) => block.url)
@@ -506,7 +512,8 @@ function report() {
     writtenCourse: before.score,
     checkedCourse: after.score,
     target: 0.98,
-    meetsTarget: after.score.groundedness >= 0.98,
+    judgeFailures: { writtenCourse: before.failed?.length ?? 0, checkedCourse: after.failed?.length ?? 0 },
+    meetsTarget: after.failed?.length ? null : after.score.groundedness >= 0.98,
     checker: {
       claims: checkResult.claims,
       supported: checkResult.checkerSupported,
@@ -535,7 +542,7 @@ function report() {
     notGroundedAfter: flaggedAfter
       .filter((claim) => claim.verdict !== 'supported-elsewhere')
       .map((claim) => `${claim.lesson} #${claim.index} [${claim.verdict}] ${claim.text} — ${claim.reason}`),
-    labelSheet: 'eval-data/energis/check/labels.csv'
+    labelSheet: relative(ROOT, join(OUT, 'labels.csv'))
   };
   writeJson('report.json', summary);
   console.log(JSON.stringify(summary, null, 2));

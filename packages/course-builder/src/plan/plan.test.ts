@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import type * as z from 'zod/v4';
-
 import type { CorpusBlock, CorpusPage } from '../corpus/types';
 import type { LlmRequest } from '../llm/types';
 import type { GlossaryEntry } from '../understand/glossary';
@@ -14,7 +13,9 @@ import {
   enforceCourseLimits,
   PageRefs,
   planCourseList,
-  type PlanInput
+  type PlanInput,
+  type CourseListDraft,
+  type ListedCourse
 } from './course-list';
 import {
   checkCoursePlan,
@@ -711,5 +712,157 @@ describe('briefs and glossary', () => {
     const names = courseGlossary(glossary, new Set([OVERVIEW.pageId, METERS.pageId, ALERTS.pageId]));
 
     expect(names.map((entry) => entry.name)).toEqual(['Meters', 'Alerts']);
+  });
+});
+
+function courseListProduct(key: string, pageIds: string[]): CourseListDraft['courses'][number] {
+  return { key, title: key, area: key, audience: 'Admins', why: 'Customers start here.', kind: 'product', pageIds };
+}
+
+describe('enforceCourseLimits', () => {
+  it('counts a page listed several times once toward the page cap', () => {
+    const repeated = [...Array.from({ length: 30 }, () => 'p1'), 'p2'];
+
+    const enforced = enforceCourseLimits(
+      { courses: [courseListProduct('big', repeated)], excludedPages: [] },
+      { max: 1, topicMax: 0, productMax: 1, productMaterial: true }
+    );
+
+    expect(enforced.courses[0].pageIds).toEqual(['p1', 'p2']);
+    expect(enforced.excludedPages).toEqual([]);
+  });
+});
+
+function sectionsPage(id: string): CorpusPage {
+  return {
+    pageId: `https://acme.com/docs/${id}`,
+    url: `https://acme.com/docs/${id}`,
+    title: id,
+    path: ['Docs'],
+    order: 0,
+    contentHash: id,
+    blocks: [{ id: `${id}-0`, kind: 'paragraph', text: `About ${id}.`, headingPath: [] }],
+    wordCount: 100,
+    excluded: null,
+    referenceOnly: false
+  };
+}
+
+function overviewCard(target: CorpusPage): PageCard {
+  return {
+    pageId: target.pageId,
+    type: 'overview',
+    audience: [],
+    level: 'beginner',
+    summary: `About ${target.title}.`,
+    keyFacts: [],
+    procedures: [],
+    names: [],
+    prerequisites: [],
+    freshness: { looksObsolete: false, clues: [] },
+    media: { screenshots: 0, videos: 0 },
+    parts: 1,
+    dropped: { facts: 0, procedures: 0, names: 0 }
+  };
+}
+
+const SECTIONS_PAGES = [sectionsPage('one'), sectionsPage('two'), sectionsPage('three')];
+const SECTIONS_CARDS = new Map(SECTIONS_PAGES.map((entry) => [entry.pageId, overviewCard(entry)]));
+const REFS = new PageRefs(SECTIONS_PAGES);
+const COURSE: ListedCourse = {
+  key: 'acme',
+  title: 'Acme',
+  area: 'Acme',
+  audience: 'Admins',
+  why: 'Customers start here.',
+  kind: 'product',
+  pageIds: SECTIONS_PAGES.map((entry) => entry.pageId)
+};
+
+function sectionsDraft(
+  sections: Array<{ key: string; lessons: Array<{ key: string; pageRef: string }> }>
+): SectionPlanDraft {
+  return {
+    title: 'Acme',
+    description: 'Acme from start to finish.',
+    outcomes: ['Explain Acme', 'Use Acme', 'Fix Acme'],
+    level: 'beginner',
+    sections: sections.map((section) => ({
+      key: section.key,
+      title: `Section ${section.key}`,
+      objectives: [],
+      lessons: section.lessons.map((lesson) => ({
+        key: lesson.key,
+        title: `Lesson ${lesson.key}`,
+        sources: [{ pageId: lesson.pageRef }],
+        teaches: [],
+        objectives: []
+      }))
+    })),
+    openQuestions: []
+  };
+}
+
+describe('checkCoursePlan', () => {
+  it('makes repeated section and lesson keys unique, so each lesson keeps its own spec', () => {
+    const checked = checkCoursePlan(
+      sectionsDraft([
+        { key: 'same', lessons: [{ key: 'intro', pageRef: 'p1' }] },
+        {
+          key: 'same',
+          lessons: [
+            { key: 'intro', pageRef: 'p2' },
+            { key: 'intro', pageRef: 'p3' }
+          ]
+        }
+      ]),
+      COURSE,
+      SECTIONS_CARDS,
+      REFS
+    );
+
+    expect(checked.sections.map((section) => section.key)).toEqual(['same', 'same-2']);
+    expect(checked.sections.flatMap((section) => section.lessons.map((lesson) => lesson.key))).toEqual([
+      'intro',
+      'intro-2',
+      'intro-3'
+    ]);
+  });
+
+  it('sends back a product course from product pages with fewer than three lessons', () => {
+    const twoLessons = sectionsDraft([
+      {
+        key: 'basics',
+        lessons: [
+          { key: 'a', pageRef: 'p1' },
+          { key: 'b', pageRef: 'p2' }
+        ]
+      }
+    ]);
+
+    const checked = checkCoursePlan(
+      twoLessons,
+      { ...COURSE, pageIds: COURSE.pageIds.slice(0, 2) },
+      SECTIONS_CARDS,
+      REFS,
+      'product-pages'
+    );
+
+    expect(checked.issues).toContain('The course has 2 lessons; one built from product pages has 3 to 5.');
+  });
+
+  it('renames sections keyed final or practice, so they never collide with the final quiz or practice tasks', () => {
+    const checked = checkCoursePlan(
+      sectionsDraft([
+        { key: 'final', lessons: [{ key: 'a', pageRef: 'p1' }] },
+        { key: 'practice', lessons: [{ key: 'b', pageRef: 'p2' }] },
+        { key: 'basics', lessons: [{ key: 'c', pageRef: 'p3' }] }
+      ]),
+      COURSE,
+      SECTIONS_CARDS,
+      REFS
+    );
+
+    expect(checked.sections.map((section) => section.key)).toEqual(['final-2', 'practice-2', 'basics']);
   });
 });

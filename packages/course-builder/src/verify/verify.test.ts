@@ -1,13 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type * as z from 'zod/v4';
-
 import type { LlmRequest } from '../llm/types';
-import type { PackageCourse, QuizQuestion } from '../package/schema';
+import type { PackageCourse, QuizQuestion, PackageLesson } from '../package/schema';
 import { BLIND_SOLVER_SYSTEM, checkAnswerKey, checkOrdering, OPTION_AUDIT_SYSTEM } from './answer-keys';
 import { checkLessonClaims, claimSentences, lessonClaims, withCorrectedCitations } from './claims';
-import { codeChecks, withoutUnreadLinks } from './code-checks';
+import { codeChecks, withoutUnreadLinks, lessonCodeChecks, withoutBadCitations } from './code-checks';
 import { repairLoop } from './repair';
-import type { CheckIssue, SourceBlock, StructuredCaller } from './types';
+import type { CheckIssue, SourceBlock, StructuredCaller, BlockLookup } from './types';
 
 const PAGE = 'https://acme.com/docs/meters';
 
@@ -131,15 +130,23 @@ describe('claim checks', () => {
       }
     ];
 
-    await checkLessonClaims(caller, course().sections[0].lessons[0], BLOCKS, { sources });
+    const lesson = course().sections[0].lessons[0];
+    const strayCitation = {
+      type: 'text' as const,
+      html: '<p>Readings are kept for two years.</p>',
+      citations: [citation('b2')]
+    };
+
+    await checkLessonClaims(caller, { ...lesson, blocks: [...lesson.blocks, strayCitation] }, BLOCKS, { sources });
 
     const [prefix, rest] = caller.calls[0].content;
     expect(prefix).toEqual({
       type: 'text',
       text: expect.stringContaining('[b1] Readings every 15 minutes.')
     });
-    expect(rest.type === 'text' && rest.text).toMatch(/^LESSON CLAIMS:/);
     expect(prefix.type === 'text' && prefix.text).not.toContain('CLAIM');
+    expect(prefix.type === 'text' && prefix.text).not.toContain('[b2]');
+    expect(rest.type === 'text' && rest.text).toMatch(/\[b2\] Readings are kept for two years\.[\s\S]*LESSON CLAIMS:/);
   });
 
   it('cuts block HTML into factual sentences: headings dropped, list items apart, prose split by sentence', () => {
@@ -285,6 +292,16 @@ describe('answer-key checks', () => {
     expect(checkOrdering(ordering(['Open Settings', 'Choose Meters', 'Click Add meter']), BLOCKS)).toBeNull();
     expect(checkOrdering(ordering(['Choose Meters', 'Open Settings']), BLOCKS)).toMatch(/differs/);
     expect(checkOrdering(ordering(['Open Settings', 'Restart the gateway']), BLOCKS)).toMatch(/not one of/);
+    const containedStep = new Map([
+      block('c1', 'Open settings and select Save.', { kind: 'step', stepNumber: 1 }),
+      block('c2', 'Select Save.', { kind: 'step', stepNumber: 2 })
+    ]);
+    expect(
+      checkOrdering(
+        { ...ordering(['Open settings and select Save.', 'Select Save.']), supportBlockIds: ['c1', 'c2'] },
+        containedStep
+      )
+    ).toBeNull();
     expect(
       await checkAnswerKey(caller, ordering(['Choose Meters', 'Open Settings']), { group: 'setup', index: 1 }, BLOCKS)
     ).toMatchObject([{ kind: 'wrong-order' }]);
@@ -398,5 +415,54 @@ describe('repair loop', () => {
     expect(outcome.repaired).toEqual(['lesson:a', 'lesson:b']);
     expect(outcome.removed).toEqual([{ target: 'lesson:c', reason: 'unsupported-claim: still wrong 4' }]);
     expect(rounds.sort()).toEqual(['lesson:a:1:1', 'lesson:b:1:1', 'lesson:b:2:1', 'lesson:c:1:2', 'lesson:c:2:1']);
+  });
+});
+
+const METERS_URL = 'https://acme.com/docs/meters';
+const cite = (...blockIds: string[]) => ({ pageUrl: METERS_URL, blockIds, contentHash: 'hash', fetchedAt: 'now' });
+const codeChecksBlocks: BlockLookup = new Map([
+  [
+    'ok',
+    { id: 'ok', text: 'A meter reports every 15 minutes.', pageUrl: METERS_URL, kind: 'paragraph', excluded: null }
+  ],
+  ['gone', { id: 'gone', text: 'Old page.', pageUrl: METERS_URL, kind: 'paragraph', excluded: 'obsolete' }]
+]);
+
+describe('withoutBadCitations', () => {
+  it('takes out an image left without support, keeps a supported one, and clears a video citation', () => {
+    const lesson: PackageLesson = {
+      key: 'what',
+      title: 'What',
+      blocks: [
+        { type: 'text', html: '<p>A meter reports every 15 minutes.</p>', citations: [cite('ok')] },
+        {
+          type: 'image',
+          url: 'https://cdn.acme.com/a.png',
+          sourceUrl: METERS_URL,
+          alt: 'Settings',
+          citation: cite('gone')
+        },
+        {
+          type: 'image',
+          url: 'https://cdn.acme.com/b.png',
+          sourceUrl: METERS_URL,
+          alt: 'Meter',
+          citation: cite('ok', 'missing')
+        },
+        { type: 'video', provider: 'YouTube', url: 'https://youtu.be/x', title: 'Demo', citation: cite('missing') }
+      ]
+    };
+
+    const cleaned = withoutBadCitations(lesson, codeChecksBlocks);
+
+    expect(cleaned.blocks.map((block) => block.type)).toEqual(['text', 'image', 'video']);
+    expect(cleaned.blocks[1]).toMatchObject({ alt: 'Meter', citation: { blockIds: ['ok'] } });
+    expect(cleaned.blocks[2]).toMatchObject({ citation: null });
+    const context = {
+      blocks: codeChecksBlocks,
+      allowedUrls: new Set([METERS_URL, 'https://youtu.be/x']),
+      otherCourseTitles: []
+    };
+    expect(lessonCodeChecks(cleaned, context)).toEqual([]);
   });
 });

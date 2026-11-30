@@ -98,7 +98,11 @@ const writeJson = (name, value) =>
     name.endsWith('.gz') ? gzipSync(JSON.stringify(value)) : `${JSON.stringify(value, null, 2)}\n`
   );
 const ledger = () => (has('cost.json') ? readJson('cost.json') : { byStep: {}, byRole: {}, seconds: {} });
-const spentSoFar = () => Object.values(ledger().byStep).reduce((sum, cost) => sum + cost, 0);
+const spentSoFar = () => {
+  const costs = ledger();
+
+  return Object.values(costs.spentByStep ?? costs.byStep).reduce((sum, cost) => sum + cost, 0);
+};
 
 const startedAt = Date.now();
 const seconds = () => Math.round((Date.now() - startedAt) / 1000);
@@ -129,7 +133,9 @@ function recordCost(name) {
     const ofThisStep = (key) => key.startsWith(`${name}:`);
     for (const key of Object.keys(costs.byRole).filter(ofThisStep)) delete costs.byRole[key];
     for (const key of Object.keys(costs.tokens).filter(ofThisStep)) delete costs.tokens[key];
+    costs.spentByStep ??= { ...costs.byStep };
     costs.byStep[name] = Number(client.ledger.totalCostUsd.toFixed(4));
+    costs.spentByStep[name] = Number(((costs.spentByStep[name] ?? 0) + client.ledger.totalCostUsd).toFixed(4));
     for (const [role, row] of Object.entries(client.ledger.byRole()))
       costs.byRole[`${name}:${role}`] = Number(row.costUsd.toFixed(4));
     for (const entry of client.ledger.entries) {
@@ -416,7 +422,9 @@ async function judge() {
 
   const only = option('judge-only', null)?.split(',');
   const earlier = only ? readJson(`judged-${courseNumber}.json`) : null;
-  const byLesson = only ? { ...earlier.byLesson } : {};
+  const byLesson = only
+    ? Object.fromEntries(Object.entries(earlier.byLesson).filter(([key]) => !only.includes(key)))
+    : {};
   const failed = [];
   const allLessons = finished.course.sections.flatMap((section) => section.lessons);
   const lessons = only

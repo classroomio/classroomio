@@ -26,10 +26,11 @@ export const DISALLOW_ALL_ROBOTS: RobotsRules = {
   allowPaths: []
 };
 
+/** Whether a user-agent line names our product token: case-insensitive and whole, ignoring a `/version`, as robots-parser matches it. */
 function namesUs(agent: string, productToken: string): boolean {
-  const normalized = agent.trim().toLowerCase();
+  const normalized = agent.trim().toLowerCase().split('/')[0];
 
-  return normalized !== '*' && normalized !== '' && productToken.toLowerCase().startsWith(normalized);
+  return normalized !== '*' && normalized !== '' && productToken.toLowerCase().split('/')[0] === normalized;
 }
 
 /**
@@ -60,7 +61,7 @@ function fieldValues(robotsText: string, productToken: string, wantedField: stri
       continue;
     }
 
-    groupHasRules = true;
+    if (field !== 'sitemap') groupHasRules = true;
     if (field !== wantedField || !value) continue;
 
     if (groupAgents.length === 0) ungrouped.push(value);

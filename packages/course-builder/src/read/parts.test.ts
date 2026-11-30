@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-
 import { parseAllowPaths } from '../fetch/robots';
 import { Inventory, normalizePageUrl, pageOfMarkdownCopy, parseLlmsTxt } from './inventory';
 import { alternateFor, chooseLocale, pageLocale, textLanguage } from './locale';
@@ -14,9 +13,11 @@ import {
   markdownCandidates,
   pageHeading,
   plainText,
-  stripAgentPreamble
+  stripAgentPreamble,
+  markdownVersion
 } from './representations';
 import { breadcrumbEdges, indexPageChildren, mergeStructure, navigationTree, pageDataTree } from './structure';
+import type { FetchResponse, Fetcher } from '../fetch/types';
 
 const FILLER = 'This guide explains every step in detail so that a new administrator can follow along. '.repeat(4);
 const inAcmeDocs = (url: string) => url.startsWith('https://acme.com/docs');
@@ -452,5 +453,108 @@ describe('locale, relevance and media', () => {
       url: 'https://acme.com/i/m.png',
       nearestHeading: 'Step'
     });
+  });
+});
+
+describe('pageLocale', () => {
+  it('takes a first path segment as the language only when it is a real language code', () => {
+    expect(pageLocale('<html><body></body></html>', 'https://acme.com/de/install')).toBe('de');
+    expect(pageLocale('<html><body></body></html>', 'https://acme.com/fr-ca/install')).toBe('fr-ca');
+    expect(pageLocale('<html><body></body></html>', 'https://acme.com/hc/en-us/articles/1')).toBeNull();
+    expect(pageLocale('<html><body></body></html>', 'https://acme.com/ui/buttons')).toBeNull();
+  });
+});
+
+describe('pageMedia lazy-loaded images', () => {
+  it('reads data-src when src is a data: placeholder', () => {
+    const media = pageMedia(
+      { format: 'html', text: '<img src="data:image/gif;base64,R0lGOD" data-src="/i/real.png" alt="Real">' },
+      '',
+      'https://acme.com/docs/a'
+    );
+
+    expect(media.images.map((image) => image.url)).toEqual(['https://acme.com/i/real.png']);
+  });
+});
+
+describe('isRelevant', () => {
+  it('does not count every page as a mention when a product name has no ASCII letters', () => {
+    const samples = ['An unrelated page.', 'Another unrelated page.', 'A third unrelated page.'];
+
+    expect(isRelevant(samples, 'example.jp', ['株式会社'])).toBe(false);
+  });
+
+  it('still finds such a name where the pages write it', () => {
+    const samples = ['株式会社 のガイド', '株式会社 の設定', '株式会社 の請求'];
+
+    expect(isRelevant(samples, 'example.jp', ['株式会社'])).toBe(true);
+  });
+});
+
+const LONG = 'Each step is described so that a new administrator can follow it without help. '.repeat(4);
+
+function answers(routes: Record<string, string>): Fetcher {
+  return {
+    async get(url): Promise<FetchResponse> {
+      const body = routes[url];
+      const headers = { 'content-type': body === undefined ? 'text/html' : 'text/markdown' };
+
+      return {
+        url,
+        status: body === undefined ? 404 : 200,
+        headers,
+        body: body ?? '',
+        redirects: [],
+        truncated: false
+      };
+    }
+  };
+}
+
+describe('markdownVersion', () => {
+  it('skips an advertised alternate whose URL cannot be parsed', async () => {
+    const html = '<link rel="alternate" type="text/markdown" href="http://[broken">';
+    const fetcher = answers({ 'https://acme.com/docs/page': `# Page\n\n${LONG}` });
+
+    const found = await markdownVersion(fetcher, 'https://acme.com/docs/page', html);
+
+    expect(found?.form).toBe('self');
+  });
+
+  it('tries the next candidate when the preferred one is Markdown of another page', async () => {
+    const html = '<link rel="alternate" type="text/markdown" href="/docs/other.md">';
+    const fetcher = answers({
+      'https://acme.com/docs/other.md': `# Other page\n\n${LONG}`,
+      'https://acme.com/docs/page.md': `# Right page\n\n${LONG}`
+    });
+
+    const found = await markdownVersion(fetcher, 'https://acme.com/docs/page', html, 'advertised', (content) =>
+      content.text.includes('Right page')
+    );
+
+    expect(found?.form).toBe('sibling');
+  });
+});
+
+describe('mainContent', () => {
+  it('picks the smallest block that holds enough text when the site marks no content', () => {
+    const short = 'Alpha '.repeat(32).trim();
+    const long = 'Bravo '.repeat(37).trim();
+
+    const content = mainContent(`<html><body><div>${short}</div><div>${long}</div></body></html>`);
+
+    expect(plainText(content!)).toBe(long);
+  });
+
+  it('chooses the article whose heading is the page title when a page holds several', () => {
+    const html =
+      '<html><head><title>Billing | Acme</title></head><body>' +
+      `<article><h1>Overview</h1><p>Overview: ${LONG}</p></article>` +
+      `<article><h1>Billing</h1><p>Billing: ${LONG}</p></article></body></html>`;
+
+    const text = plainText(mainContent(html, 'https://acme.com/docs/billing')!);
+
+    expect(text).toContain('Billing:');
+    expect(text).not.toContain('Overview:');
   });
 });

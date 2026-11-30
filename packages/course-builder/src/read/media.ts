@@ -47,7 +47,7 @@ function htmlMedia(html: string, pageUrl: string): Pick<PageMedia, 'images' | 'v
     const height = Number(image.attr('height') ?? 0);
     if ((width && width < MIN_IMAGE_SIZE) || (height && height < MIN_IMAGE_SIZE)) return;
 
-    const url = absolute(image.attr('src') ?? image.attr('data-src'), pageUrl);
+    const url = absolute(image.attr('src'), pageUrl) ?? absolute(image.attr('data-src'), pageUrl);
     if (!url) return;
 
     const heading = image.closest('section, article, div').find('h1, h2, h3, h4').first().text().trim();

@@ -52,6 +52,8 @@ function measure(site, variant) {
     groundedness: judged?.score.groundedness ?? null,
     citationAccuracy: judged?.score.citationAccuracy ?? null,
     judgedClaims: judged?.score.claims ?? null,
+    judgedLessons: judged?.lessons ?? null,
+    judgeFailures: judged?.failed?.length ?? null,
     conformingLessons: conformance.length
       ? conformance.filter((entry) => !entry.failures.some((failure) => REWRITE_CHECKS.has(failure.check))).length /
         conformance.length
@@ -110,6 +112,7 @@ console.table(
     variant: row.variant,
     grounded: row.groundedness,
     citations: row.citationAccuracy,
+    judged: row.judgeFailures ? `${row.judgedLessons} (${row.judgeFailures} failed)` : row.judgedLessons,
     conforming: row.conformingLessons,
     stated: row.itemsStated,
     words: row.wordsPerLesson,

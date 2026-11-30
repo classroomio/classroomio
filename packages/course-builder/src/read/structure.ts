@@ -71,7 +71,7 @@ function emptyResult(): StructureResult {
 }
 
 function resolve(href: string | undefined, baseUrl: string): string | null {
-  if (!href || /^(javascript|mailto|tel|data):/i.test(href)) return null;
+  if (!href || href.startsWith('#') || /^(javascript|mailto|tel|data):/i.test(href)) return null;
 
   try {
     const url = new URL(href, baseUrl);
@@ -123,9 +123,8 @@ export function navigationTree(html: string, pageUrl: string, isInScope: InScope
     .toArray()
     .filter((list) => $(list).parentsUntil(menu, 'ul, ol').length === 0);
 
+  const positions = new Map<string | null, number>();
   const walk = (list: Parameters<typeof $>[0], parentId: string | null) => {
-    let position = 0;
-
     $(list)
       .children('li')
       .each((_, item) => {
@@ -146,7 +145,11 @@ export function navigationTree(html: string, pageUrl: string, isInScope: InScope
           result.groups.push({ id: nodeId, title: label, url: null });
         }
 
-        if (nodeId) result.edges.push({ childId: nodeId, parentId, position: position++, signal: 'navigation' });
+        if (nodeId) {
+          const position = positions.get(parentId) ?? 0;
+          positions.set(parentId, position + 1);
+          result.edges.push({ childId: nodeId, parentId, position, signal: 'navigation' });
+        }
 
         $(item)
           .children('ul, ol')
@@ -176,18 +179,18 @@ export function indexPageChildren(
   const text = cleanText($.root().text());
   const linkText = cleanText($('a[href]').text());
   const self = normalizePageUrl(pageUrl);
-  const links = $('a[href]')
+  const resolved = $('a[href]')
     .toArray()
     .map((link) => resolve($(link).attr('href'), pageUrl))
-    .filter(
-      (url, index, all): url is string => url !== null && url !== self && isInScope(url) && all.indexOf(url) === index
-    );
+    .filter((url): url is string => url !== null && url !== self && isInScope(url));
+  const links = [...new Set(resolved)];
 
   const pagePath = new URL(self).pathname.replace(/\/$/, '');
   const isAncestor = (url: string) => {
-    const path = new URL(url).pathname.replace(/\/$/, '');
+    const parsed = new URL(url);
+    const path = parsed.pathname.replace(/\/$/, '');
 
-    return pagePath === path || pagePath.startsWith(`${path}/`);
+    return pagePath.startsWith(`${path}/`) || (pagePath === path && parsed.search === new URL(self).search);
   };
   const isIndex = withoutContent
     ? links.some((url) => !isAncestor(url))
@@ -203,6 +206,8 @@ const LISTING_LINKED_SHARE = 0.7;
 const SHORT_LISTING_LINKED_SHARE = 0.5;
 const SHORT_LISTING_OWN_WORDS = 40;
 const MARKDOWN_LINK = /(!?)\[([^\]]*)\]\(\s*<?([^)\s>]+)>?[^)]*\)/g;
+const BLOCK_ELEMENTS =
+  'address, article, aside, blockquote, br, dd, div, dl, dt, figcaption, figure, footer, h1, h2, h3, h4, h5, h6, header, hr, li, main, nav, ol, p, pre, section, table, td, th, tr, ul';
 
 function countWords(text: string): number {
   return text.split(/\s+/).filter((word) => /[\p{L}\p{N}]/u.test(word)).length;
@@ -230,6 +235,7 @@ function linkedWords(content: PageContent, pageUrl: string, isInScope: InScope):
   }
 
   const $ = cheerio.load(content.text);
+  $(BLOCK_ELEMENTS).before(' ').after(' ');
   const linked = $('a[href]')
     .toArray()
     .filter((link) => linksAway($(link).attr('href')))
@@ -527,9 +533,18 @@ export function mergeStructure(results: StructureResult[]): MergedStructure {
 
   const edges = new Map<string, StructureEdge>();
   const disagreements: string[] = [];
+  const leadsTo = (from: string | null, nodeId: string) => {
+    const seen = new Set<string>();
+    for (let current = from; current && !seen.has(current); current = edges.get(current)?.parentId ?? null) {
+      if (current === nodeId) return true;
+      seen.add(current);
+    }
+
+    return false;
+  };
   for (const [nodeId, candidates] of candidatesByNode) {
     const ranked = [...candidates].sort(byParentRank);
-    const chosen = ranked[0];
+    const chosen = ranked.find((edge) => !leadsTo(edge.parentId, nodeId)) ?? { ...ranked[0], parentId: null };
     const placing = candidates
       .filter((edge) => edge.parentId === chosen.parentId && edge.position !== UNKNOWN_POSITION)
       .sort((left, right) => POSITION_RANK[left.signal] - POSITION_RANK[right.signal])[0];

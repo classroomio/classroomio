@@ -26,7 +26,7 @@ const files = readdirSync(DATA)
 const startedAt = Date.now();
 const timer = setInterval(() => console.log(`[progress ${Math.round((Date.now() - startedAt) / 1000)}s]`), 30_000);
 
-const rows = await Promise.all(
+const settled = await Promise.allSettled(
   files.map(async (name) => {
     const { candidate, summary } = JSON.parse(readFileSync(join(DATA, name), 'utf8'));
     const { result, costUsd } = await judgeCoveragePinned(process.env.ANTHROPIC_API_KEY, gold, candidate);
@@ -45,7 +45,14 @@ const rows = await Promise.all(
   })
 );
 clearInterval(timer);
+const rows = settled.flatMap((outcome) => (outcome.status === 'fulfilled' ? [outcome.value] : []));
+const failed = settled.flatMap((outcome, index) =>
+  outcome.status === 'rejected'
+    ? [{ file: files[index], reason: String(outcome.reason?.message ?? outcome.reason) }]
+    : []
+);
 
-writeFileSync(join(DATA, 'rejudged.json'), `${JSON.stringify({ judge: COVERAGE_JUDGE, rows }, null, 2)}\n`);
+writeFileSync(join(DATA, 'rejudged.json'), `${JSON.stringify({ judge: COVERAGE_JUDGE, rows, failed }, null, 2)}\n`);
 for (const row of rows) console.log(`${row.file}: ${row.before} -> ${row.after} ${JSON.stringify(row.verdicts)}`);
+if (failed.length) console.log(`Failed, rerun with --only=${failed.map((entry) => entry.file).join(',')}`);
 console.log(`$${rows.reduce((sum, row) => sum + row.costUsd, 0).toFixed(3)} spent`);

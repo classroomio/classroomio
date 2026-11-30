@@ -22,7 +22,11 @@ export function isRelevant(samples: string[], brandDomain: string, productNames:
     const haystack = text.toLowerCase();
     const squashed = haystack.replace(/[^a-z0-9]/g, '');
 
-    return needles.some((needle) => haystack.includes(needle) || squashed.includes(needle.replace(/[^a-z0-9]/g, '')));
+    return needles.some((needle) => {
+      const squashedNeedle = needle.replace(/[^a-z0-9]/g, '');
+
+      return haystack.includes(needle) || (!!squashedNeedle && squashed.includes(squashedNeedle));
+    });
   }).length;
 
   return mentions >= Math.min(REQUIRED_MENTIONS, sampled.length);

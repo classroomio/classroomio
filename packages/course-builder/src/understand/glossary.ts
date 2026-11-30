@@ -93,10 +93,17 @@ export const ALIAS_SYSTEM = [
 const MAX_GLOSSARY_IN_PROMPT = 300;
 const MAX_PRODUCT_PAGE_CHARS = 2_000;
 
-function aliasPrompt(glossary: GlossaryEntry[], productPages: ProductPage[]): string {
+function aliasPrompt(
+  glossary: GlossaryEntry[],
+  productPages: ProductPage[],
+  isDocumentationPage: (pageId: string) => boolean
+): string {
   const names = glossary
     .slice(0, MAX_GLOSSARY_IN_PROMPT)
-    .map((entry) => `- ${entry.name} (${entry.kind}) pages: ${entry.pageIds.slice(0, 3).join(', ')}`)
+    .map(
+      (entry) =>
+        `- ${entry.name} (${entry.kind}) pages: ${entry.pageIds.filter(isDocumentationPage).slice(0, 3).join(', ')}`
+    )
     .join('\n');
   const pages = productPages
     .map(
@@ -106,6 +113,16 @@ function aliasPrompt(glossary: GlossaryEntry[], productPages: ProductPage[]): st
     .join('\n');
 
   return `<glossary>\n${names}\n</glossary>\n${pages}`;
+}
+
+/** The name as the text spells it where it stands as a whole name, not inside a longer word; null when it does not. */
+function wholeNameOnPage(name: string, text: string): string | null {
+  const trimmed = name.trim();
+  if (!trimmed) return null;
+
+  const escaped = trimmed.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+  return text.match(new RegExp(`(?<![\\p{L}\\p{N}])${escaped}(?![\\p{L}\\p{N}])`, 'iu'))?.[0] ?? null;
 }
 
 /**
@@ -129,7 +146,7 @@ export async function addAliases(
     proposals = await caller.structured({
       role: 'card',
       system: ALIAS_SYSTEM,
-      content: [{ type: 'text', text: aliasPrompt(aliasable, productPages) }],
+      content: [{ type: 'text', text: aliasPrompt(aliasable, productPages, isDocumentationPage) }],
       schema: ZAliasProposals,
       maxTokens: 8_000,
       signal
@@ -143,23 +160,21 @@ export async function addAliases(
   const entries = new Map(
     glossary.map((entry) => [entry.name.toLowerCase(), { ...entry, aliases: [...entry.aliases] }])
   );
-  const productTexts = new Map(productPages.map((page) => [page.pageId, `${page.title}\n${page.text}`.toLowerCase()]));
+  const productTexts = new Map(productPages.map((page) => [page.pageId, `${page.title}\n${page.text}`]));
   const confirmed: Array<{ entryKey: string; alias: GlossaryAlias }> = [];
   let rejected = 0;
 
   for (const proposal of proposals.aliases.slice(0, MAX_ALIAS_PROPOSALS)) {
     const entryKey = proposal.docName.trim().toLowerCase();
-    const productName = proposal.productName.trim();
     const entry = entries.get(entryKey);
     const productText = productTexts.get(proposal.productPageId);
+    const productName = productText ? wholeNameOnPage(proposal.productName, productText) : null;
     const valid =
       !!entry &&
       entry.pageIds.includes(proposal.docPageId) &&
       isDocumentationPage(proposal.docPageId) &&
-      !!productText &&
       !!productName &&
-      productName.toLowerCase() !== entryKey &&
-      productText.includes(productName.toLowerCase());
+      productName.toLowerCase() !== entryKey;
     if (!valid) {
       rejected += 1;
       continue;

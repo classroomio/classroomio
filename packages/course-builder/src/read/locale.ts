@@ -5,11 +5,7 @@ export function baseLanguage(locale: string): string {
   return locale.toLowerCase().split(/[-_]/)[0];
 }
 
-/**
- * Common words that belong to one language only among these, so a count of them names a text's language. Words shared
- * by two of them (`de`, `en`, `la`, `die`) are left out.
- */
-const FUNCTION_WORDS: Record<string, ReadonlySet<string>> = {
+const UNSHARED_FUNCTION_WORDS: Record<string, ReadonlySet<string>> = {
   en: new Set(['the', 'and', 'of', 'to', 'is', 'that', 'for', 'you', 'with', 'this', 'are', 'your', 'can', 'from']),
   fr: new Set([
     'les',
@@ -50,19 +46,20 @@ const FUNCTION_WORDS: Record<string, ReadonlySet<string>> = {
   it: new Set(['il', 'di', 'che', 'è', 'per', 'non', 'della', 'sono', 'gli', 'nel', 'questo', 'puoi', 'anche']),
   pt: new Set(['os', 'da', 'do', 'das', 'dos', 'não', 'em', 'uma', 'você', 'pode', 'também', 'são'])
 };
-/** Words a text needs before its language is named, and how far the first language must lead the second. */
-const MIN_FUNCTION_WORDS = 20;
-const LEAD_RATIO = 2;
+const MIN_FUNCTION_WORDS_TO_NAME_LANGUAGE = 20;
+const MIN_LEAD_OVER_RUNNER_UP_LANGUAGE = 2;
 
 /** The language a text is written in, by its function words; null when it is short or mixed. */
 export function textLanguage(text: string): string | null {
-  const counts = Object.fromEntries(Object.keys(FUNCTION_WORDS).map((language) => [language, 0]));
+  const counts = Object.fromEntries(Object.keys(UNSHARED_FUNCTION_WORDS).map((language) => [language, 0]));
   for (const word of text.toLowerCase().match(/\p{L}+/gu) ?? []) {
-    for (const [language, words] of Object.entries(FUNCTION_WORDS)) if (words.has(word)) counts[language] += 1;
+    for (const [language, words] of Object.entries(UNSHARED_FUNCTION_WORDS)) if (words.has(word)) counts[language] += 1;
   }
 
   const [first, second] = Object.entries(counts).sort((left, right) => right[1] - left[1]);
-  if (first[1] < MIN_FUNCTION_WORDS || first[1] < second[1] * LEAD_RATIO) return null;
+  if (first[1] < MIN_FUNCTION_WORDS_TO_NAME_LANGUAGE || first[1] < second[1] * MIN_LEAD_OVER_RUNNER_UP_LANGUAGE) {
+    return null;
+  }
 
   return first[0];
 }
@@ -83,7 +80,7 @@ export function pageLocale(html: string, url: string): string | null {
   if (lang) return lang.toLowerCase();
 
   const firstSegment = new URL(url).pathname.split('/').filter(Boolean)[0];
-  if (firstSegment && LOCALE_CODE.test(firstSegment)) return firstSegment.toLowerCase();
+  if (firstSegment && isLanguageCode(firstSegment)) return firstSegment.toLowerCase();
 
   return textLanguage(visibleText(html));
 }

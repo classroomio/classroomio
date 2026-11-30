@@ -80,6 +80,21 @@ function absoluteUrl(value: string | undefined, pageUrl: string): string | null 
   }
 }
 
+interface OpenHeading {
+  level: number;
+  text: string;
+}
+
+/** Closes the open headings at `level` or deeper, opens this one, and returns the heading path above it. */
+function enterHeading(openHeadings: OpenHeading[], level: number, text: string): string[] {
+  while (openHeadings.length && openHeadings[openHeadings.length - 1].level >= level) openHeadings.pop();
+
+  const above = openHeadings.map((heading) => heading.text);
+  openHeadings.push({ level, text });
+
+  return above;
+}
+
 function isElement(node: AnyNode): node is Element {
   return node.type === 'tag' || node.type === 'script' || node.type === 'style';
 }
@@ -129,20 +144,20 @@ function tableHtml($: cheerio.CheerioAPI, element: Element): string {
 export function blocksFromHtml(html: string, pageUrl: string): BlockDraft[] {
   const $ = cheerio.load(html);
   const blocks: BlockDraft[] = [];
-  const headings: string[] = [];
+  const headings: OpenHeading[] = [];
 
   const push = (draft: Omit<BlockDraft, 'headingPath'>) => {
     const text = blockText(draft.kind, draft.text);
     if (!text && !draft.imageUrl && draft.kind !== 'video') return;
 
-    blocks.push({ ...draft, text, headingPath: [...headings] });
+    blocks.push({ ...draft, text, headingPath: headings.map((heading) => heading.text) });
   };
 
   const pushImages = (element: Element) => {
     $(element)
       .find('img')
       .each((_, image) => {
-        const imageUrl = absoluteUrl($(image).attr('src') ?? $(image).attr('data-src'), pageUrl);
+        const imageUrl = absoluteUrl($(image).attr('src'), pageUrl) ?? absoluteUrl($(image).attr('data-src'), pageUrl);
         if (imageUrl) push({ kind: 'image', text: $(image).attr('alt') ?? '', imageUrl });
       });
   };
@@ -195,9 +210,7 @@ export function blocksFromHtml(html: string, pageUrl: string): BlockDraft[] {
       const text = normalize(spacedText(element));
       if (!text) return;
 
-      headings.splice(Number(tag.slice(1)) - 1);
-      blocks.push({ kind: 'heading', text, headingPath: [...headings] });
-      headings.push(text);
+      blocks.push({ kind: 'heading', text, headingPath: enterHeading(headings, Number(tag.slice(1)), text) });
       return;
     }
 
@@ -242,7 +255,8 @@ export function blocksFromHtml(html: string, pageUrl: string): BlockDraft[] {
     }
 
     if (tag === 'img') {
-      const imageUrl = absoluteUrl($(element).attr('src') ?? $(element).attr('data-src'), pageUrl);
+      const imageUrl =
+        absoluteUrl($(element).attr('src'), pageUrl) ?? absoluteUrl($(element).attr('data-src'), pageUrl);
       if (imageUrl) push({ kind: 'image', text: $(element).attr('alt') ?? '', imageUrl });
       return;
     }
@@ -284,7 +298,7 @@ function imagesIn(tokens: Token[], pageUrl: string): Array<{ url: string; alt: s
     if (token.type === 'html') {
       for (const match of (token as Tokens.HTML).text.matchAll(/<img\b[^>]*>/gi)) {
         const tag = cheerio.load(match[0])('img');
-        const url = absoluteUrl(tag.attr('src') ?? tag.attr('data-src'), pageUrl);
+        const url = absoluteUrl(tag.attr('src'), pageUrl) ?? absoluteUrl(tag.attr('data-src'), pageUrl);
         if (url) images.push({ url, alt: tag.attr('alt') ?? '' });
       }
       continue;
@@ -345,13 +359,13 @@ function listItemText(item: Tokens.ListItem): string {
  */
 export function blocksFromMarkdown(markdown: string, pageUrl: string): BlockDraft[] {
   const blocks: BlockDraft[] = [];
-  const headings: string[] = [];
+  const headings: OpenHeading[] = [];
 
   const push = (draft: Omit<BlockDraft, 'headingPath'>) => {
     const text = blockText(draft.kind, draft.text);
     if (!text && !draft.imageUrl && draft.kind !== 'video') return;
 
-    blocks.push({ ...draft, text, headingPath: [...headings] });
+    blocks.push({ ...draft, text, headingPath: headings.map((heading) => heading.text) });
   };
 
   const pushImages = (tokens: Token[]) => {
@@ -364,9 +378,7 @@ export function blocksFromMarkdown(markdown: string, pageUrl: string): BlockDraf
         const text = normalize(inlineText(token.tokens ?? []) || token.text);
         if (!text) return;
 
-        headings.splice(token.depth - 1);
-        blocks.push({ kind: 'heading', text, headingPath: [...headings] });
-        headings.push(text);
+        blocks.push({ kind: 'heading', text, headingPath: enterHeading(headings, token.depth, text) });
         return;
       }
       case 'paragraph':
@@ -412,7 +424,7 @@ export function blocksFromMarkdown(markdown: string, pageUrl: string): BlockDraf
         pushImages(token.tokens ?? []);
         return;
       case 'html': {
-        const parent = [...headings];
+        const parent = headings.map((heading) => heading.text);
         for (const block of blocksFromHtml(`<body>${token.text}</body>`, pageUrl)) {
           blocks.push({ ...block, headingPath: [...parent, ...block.headingPath] });
         }
