@@ -110,6 +110,31 @@ export async function createOrganizationWithOwner(
   }
 }
 
+/**
+ * @deprecated Serves the deprecated `POST /onboarding/update-metadata` route for dashboards that predate the guided
+ * onboarding. Remove together with that route.
+ */
+export async function updateUserOnboarding(userId: string, data: Partial<TProfile>) {
+  try {
+    const updatedProfile = await updateProfile(userId, data);
+
+    if (!updatedProfile) {
+      throw new AppError('Failed to update profile - profile not found', ErrorCodes.PROFILE_NOT_FOUND, 404);
+    }
+
+    return updatedProfile;
+  } catch (error) {
+    if (error instanceof AppError) {
+      throw error;
+    }
+    throw new AppError(
+      error instanceof Error ? error : new Error('Unknown error'),
+      ErrorCodes.PROFILE_UPDATE_FAILED,
+      500
+    );
+  }
+}
+
 export async function markOnboardingWelcomeEmailPending(userId: string) {
   const organizations = await getOrganizationByProfileId(userId);
   if (organizations.length > 0) {

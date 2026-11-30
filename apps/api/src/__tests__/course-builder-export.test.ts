@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  courseBuilderBlockCatalogue,
   ENGLISH_PACKAGE_LABELS,
   toCourseImportDraft,
   toCourseImportDrafts,
@@ -238,6 +239,42 @@ describe('course builder export', () => {
     expect(blocks[1]).toEqual({ type: 'image', data: { url: 'https://cdn.acme.com/chart.png', fit: 'contain' } });
   });
 
+  it('offers the writer the allowed assistant-authored block types, each with its JSON Schema and a check', () => {
+    const catalogue = courseBuilderBlockCatalogue();
+    const process = catalogue.find((entry) => entry.type === 'process')!;
+
+    expect(catalogue.map((entry) => entry.type).sort()).toEqual(['flashcards', 'process', 'tabs']);
+    expect(process.purpose).toContain('Numbered steps');
+    expect(process.inputSchema).toMatchObject({ type: 'object', required: ['steps'] });
+    expect(process.validate({ steps: [{ id: 'a', heading: 'Open', body: 'Open Settings.' }] })).toEqual([]);
+    expect(process.validate({ steps: [] })).not.toEqual([]);
+  });
+
+  it('imports a catalogued block through its assistant contract, renders its text in the lesson body, and drops an invalid one', () => {
+    const pkg = learningPackage();
+    const steps = [
+      { id: 'a', heading: 'Open', body: 'Open the board.' },
+      { id: 'b', heading: 'Add', body: 'Choose New chart.' }
+    ];
+    pkg.courses[0].sections[1].lessons[0].blocks = [
+      { type: 'text', html: '<p>Before.</p>', citations: [CITATION] },
+      { type: 'block', blockType: 'process', input: { steps }, citations: [CITATION] },
+      { type: 'block', blockType: 'process', input: { steps: 'none' }, citations: [CITATION] },
+      { type: 'block', blockType: 'chart', input: { kind: 'bar' }, citations: [CITATION] }
+    ];
+
+    const draft = toCourseImportDraft(pkg, 'dashboards');
+    const blocks = draft.lessons[1].blocks ?? [];
+
+    expect(blocks.map((block) => block.type)).toEqual(['note', 'process', 'note']);
+    expect(blocks[1]).toEqual({ type: 'process', data: { steps } });
+    expect(draft.lessonLanguages[1].content).toContain(
+      '<p>Open</p><p>Open the board.</p><p>Add</p><p>Choose New chart.</p>'
+    );
+    expect(draft.lessonLanguages[1].content).not.toContain('<p>bar</p>');
+    expect(draft.warnings.filter((warning) => warning.code === 'lesson-block-dropped')).toHaveLength(2);
+  });
+
   it('leaves out plain-http images, which an https dashboard would block as mixed content', () => {
     const pkg = learningPackage();
     pkg.courses[0].sections[1].lessons[0].blocks = [
@@ -327,6 +364,7 @@ describe('course builder export', () => {
         type: 'true-false',
         prompt: 'A dashboard refreshes every minute.',
         points: 1,
+        answer: true,
         options: [
           { label: 'True', correct: true },
           { label: 'False', correct: false }
@@ -377,6 +415,33 @@ describe('course builder export', () => {
     expect(quiz?.questions?.[1].settings).toEqual({ correctValue: true });
     expect(quiz?.questions?.[2].settings).toEqual({ items: ['Open the board', 'Choose New chart'] });
     expect(draft.warnings.map((warning) => warning.code)).toContain('matching-question-dropped');
+  });
+
+  it('keys a true/false question by its answer, whatever language its labels are in', () => {
+    const pkg = learningPackage({ locale: 'fr' });
+    const statement = (answer: boolean): QuizQuestion => ({
+      type: 'true-false',
+      prompt: 'Un tableau de bord se met à jour chaque minute.',
+      points: 1,
+      answer,
+      options: [
+        { label: 'Vrai', correct: answer },
+        { label: 'Faux', correct: !answer }
+      ],
+      supportBlockIds: ['abcd1234-1-ef567890'],
+      bloom: 'understand'
+    });
+    pkg.courses[0].finalQuiz = [statement(true), statement(false)];
+
+    const quiz = (toCourseImportDraft(pkg, 'dashboards').exercises ?? []).find(
+      (exercise) => exercise.externalId === 'final-quiz'
+    );
+
+    expect(quiz?.questions?.map((question) => question.settings)).toEqual([
+      { correctValue: true },
+      { correctValue: false }
+    ]);
+    expect(quiz?.questions?.[0].options?.map((option) => option.isCorrect)).toEqual([true, false]);
   });
 
   it('answers the exercise rules the product applies when it saves a question', () => {

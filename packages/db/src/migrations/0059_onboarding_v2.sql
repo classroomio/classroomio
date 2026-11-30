@@ -60,6 +60,8 @@ CREATE TABLE "course_build_job" (
 	"understanding" jsonb,
 	"course_list" jsonb,
 	"cost_usd" double precision DEFAULT 0 NOT NULL,
+	"reserved_usd" numeric DEFAULT '0' NOT NULL,
+	"reserved_usd_by_holder" jsonb DEFAULT '{}'::jsonb NOT NULL,
 	"cost_by_role" jsonb DEFAULT '{}'::jsonb NOT NULL,
 	"seconds_by_stage" jsonb DEFAULT '{}'::jsonb NOT NULL,
 	"error" jsonb,

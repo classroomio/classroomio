@@ -17,12 +17,10 @@ import {
   updateCourseSectionService
 } from '@cio/core/services/course/section';
 import { createLessonBlock } from '../block/block';
+import { loadBlocksForLessons } from '../block/block-view';
+import { applyLegacyLessonContent, noteContentByLocale } from '../block/legacy-content';
 import { createLesson, listLessons, updateLessonService, deleteLessonService } from '../lesson/lesson';
-import {
-  deleteLessonLanguageService,
-  upsertLessonLanguageService,
-  updateLessonLanguageService
-} from '@cio/core/services/lesson-language';
+import { upsertLessonLanguageService } from '@cio/core/services/lesson-language';
 import {
   createCourseImportDraft,
   getCourseImportDraftById,
@@ -31,10 +29,9 @@ import {
 } from '@cio/db/queries/course-import';
 import { ZLessonVideoItem } from '@cio/utils/validation/lesson';
 import { getCourseById, isCourseSlugTaken, updateCourseSlug } from '@cio/db/queries/course';
-import { getLessonLanguagesByLessonIds } from '@cio/db/queries/lesson';
 import { getOrganizationById } from '@cio/db/queries/organization';
 import { getCourseTagsForOrganization } from '@cio/db/queries/tag';
-import type { TCourse, TCourseImportDraft, TLessonLanguage, TLocale, TOrganization } from '@cio/db/types';
+import type { TCourse, TCourseImportDraft, TLocale, TOrganization } from '@cio/db/types';
 import {
   type TCourseImportDraftCreate,
   type TCourseImportDraftPayload,
@@ -254,7 +251,7 @@ function isRootDraftExercise(exercise: TCourseImportDraftExercise) {
   return !exercise.sectionExternalId && !exercise.lessonExternalId;
 }
 
-function inferDraftLocale(languages: TLessonLanguage[]): TLocale {
+function inferDraftLocale(languages: { locale: TLocale }[]): TLocale {
   const locale = languages[0]?.locale;
   return (locale ?? 'en') as TLocale;
 }
@@ -369,6 +366,21 @@ function buildDraftExercisesSnapshot(
   });
 }
 
+/**
+ * Each lesson's text per locale, read the way the legacy note fields read it: every note block in display order.
+ */
+async function listLessonNoteLanguages(lessonIds: string[]) {
+  const blocksByLesson = await loadBlocksForLessons(lessonIds);
+
+  return lessonIds.flatMap((lessonId) =>
+    Object.entries(noteContentByLocale(blocksByLesson.get(lessonId) ?? [])).map(([locale, content]) => ({
+      lessonId,
+      locale: locale as TLocale,
+      content
+    }))
+  );
+}
+
 async function buildCourseStructureSnapshot(orgId: string, courseId: string): Promise<CourseStructureSnapshot> {
   const course = await getCourseRecord(orgId, courseId);
   const [sections, lessons, tags] = await Promise.all([
@@ -386,7 +398,7 @@ async function buildCourseStructureSnapshot(orgId: string, courseId: string): Pr
   }
 
   const lessonIds = lessons.map((lesson) => lesson.id);
-  const lessonLanguages = await getLessonLanguagesByLessonIds(lessonIds);
+  const lessonLanguages = await listLessonNoteLanguages(lessonIds);
   const fallbackLocale = inferDraftLocale(lessonLanguages);
   const warnings: TCourseImportDraftPayload['warnings'] = [];
   const isContentGroupingEnabled = course.metadata?.isContentGroupingEnabled ?? DEFAULT_CONTENT_GROUPING;
@@ -630,7 +642,7 @@ export async function publishCourseImportDraftToExistingCourseService(
     const existingSectionIds = new Set(existingSections.map((section) => section.id));
     const existingLessonIds = new Set(existingLessons.map((lesson) => lesson.id));
     const existingExerciseIds = new Set(existingExercises.map((exercise) => exercise.id));
-    const existingLessonLanguages = await getLessonLanguagesByLessonIds(existingLessons.map((lesson) => lesson.id));
+    const existingLessonLanguages = await listLessonNoteLanguages(existingLessons.map((lesson) => lesson.id));
 
     const isMerge = syncMode === 'merge';
     const rootOrders = getDraftRootOrders(draft);
@@ -789,11 +801,10 @@ export async function publishCourseImportDraftToExistingCourseService(
 
       const languageKey = `${lessonId}:${lessonLanguage.locale}`;
       if (existingLessonLanguageMap.has(languageKey)) {
-        await updateLessonLanguageService(
+        await applyLegacyLessonContent(
           lessonId,
-          lessonLanguage.locale as TLocale,
-          { content: lessonLanguage.content },
-          { versionIntent: 'manual' }
+          { note: lessonLanguage.content },
+          { locale: lessonLanguage.locale as TLocale, versionIntent: 'manual' }
         );
         updatedLessonLanguages += 1;
         continue;
@@ -933,7 +944,7 @@ export async function publishCourseImportDraftToExistingCourseService(
           continue;
         }
 
-        await deleteLessonLanguageService(lessonId, lessonLanguage.locale as TLocale);
+        await applyLegacyLessonContent(lessonId, { note: null }, { locale: lessonLanguage.locale });
         deletedLessonLanguages += 1;
       }
 

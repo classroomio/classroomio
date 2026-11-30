@@ -23,6 +23,7 @@ import {
   runCourseBuildRead,
   runCourseBuildUnderstand,
   runCourseBuildWrite,
+  withCourseBuildStage,
   type CourseBuildHost
 } from '@cio/core/services/course-builder/build';
 
@@ -146,7 +147,7 @@ const workers = COURSE_BUILD_QUEUE_STAGES.map((stage) => {
       const payload = ZCourseBuildStagePayload.parse(job.data);
       log.info('course-build-stage-start', { stage, bullmqJobId: job.id, jobId: payload.jobId });
       try {
-        await runStage(stage, payload);
+        await withCourseBuildStage(payload, () => runStage(stage, payload));
       } catch (error) {
         if (error instanceof BudgetExceededError || error instanceof ModelConfigError) {
           throw new UnrecoverableError(error.message);

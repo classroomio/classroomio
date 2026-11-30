@@ -32,6 +32,19 @@ export interface YoutubeCaptionBillingContext {
 }
 
 /**
+ * A caller's own budget for caption fetches, in place of the organisation's AI balance and plan gate: a course build
+ * pays for its captions from its build budget. `reserve` holds one provider call's cost and resolves false when the
+ * budget cannot cover it; `settle` frees what it held and records what the call cost.
+ */
+export interface YoutubeCaptionBudget {
+  reserve: (costUsd: number) => Promise<boolean>;
+  settle: (reservedUsd: number, costUsd: number) => Promise<void>;
+}
+
+/** Who pays for a caption fetch: the organisation's AI balance, or a caller's own budget. */
+export type YoutubeCaptionBilling = YoutubeCaptionBillingContext | { budget: YoutubeCaptionBudget };
+
+/**
  * `providerCalls` is how many billed provider requests this call made — `0` on
  * any cache hit or refusal. Preferred over a `cached` boolean because it stays
  * correct if a multi-attempt path is ever reintroduced.

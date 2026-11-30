@@ -194,9 +194,9 @@ routes/organization/course-build.ts (latest, retry)
 
 ## 4. Data model and migration
 
-**One migration file for the whole epic** (`CLAUDE.md` § Database migrations): `packages/db/src/migrations/0058_onboarding_v2.sql`, with the journal entry `when = 1795899202176`.
+**One migration file for the whole epic** (`CLAUDE.md` § Database migrations): `packages/db/src/migrations/0059_onboarding_v2.sql`, with the journal entry `when = 1796036400000`.
 
-**Renumbered and restamped for `main`.** The branch first added the file as `0054_onboarding_v2.sql` with `when = 1795728002536`. `origin/main` already has `0054_organization_invite_lower_email_index`, `0055_api_change_tracking`, `0056_course_is_private` and `0057_add_japanese_locale`, and its newest `when` is `1795776340440`, so the index collided and drizzle's high-water mark meant the migration would never have run: the onboarding tables would not have existed on any database that already ran main's. The file is now `0058_onboarding_v2.sql` with a `when` later than main's, still one file (§1.5). If `main` gains another migration before this merges, restamp again.
+**Renumbered and restamped for `main`.** The branch first added the file as `0054_onboarding_v2.sql` with `when = 1795728002536`. `origin/main` already has `0054_organization_invite_lower_email_index`, `0055_api_change_tracking`, `0056_course_is_private` and `0057_add_japanese_locale`, and its newest `when` is `1795776340440`, so the index collided and drizzle's high-water mark meant the migration would never have run: the onboarding tables would not have existed on any database that already ran main's. The file then became `0059_onboarding_v2.sql`; when main added `0058_cohort_newsfeed_author_set_null` (`when = 1796019442686`) it was renumbered again to `0059_onboarding_v2.sql` with a `when` later than main's, still one file (§1.5). If `main` gains another migration before this merges, restamp again.
 
 ### 4.1 `onboarding_session`
 
@@ -301,7 +301,7 @@ ALTER TYPE "COURSE_IMPORT_SOURCE_TYPE" ADD VALUE IF NOT EXISTS 'sample';
 
 ### 4.4 Migration file
 
-`packages/db/src/migrations/0058_onboarding_v2.sql` (§4), generated with drizzle-kit from the schema changes, then reviewed by hand. It creates:
+`packages/db/src/migrations/0059_onboarding_v2.sql` (§4), generated with drizzle-kit from the schema changes, then reviewed by hand. It creates:
 
 - `ONBOARDING_PHASE` = `business, workspace, customise, complete`.
 - `ONBOARDING_STARTER_JOB_STATUS`, `ONBOARDING_STARTER_JOB_STAGE`, `ONBOARDING_STARTER_JOB_MODE` = `ai, sample, website` and `ONBOARDING_COMPLETION_ROUTE` = `publish, skip_to_courses, skip_to_academy`.
@@ -1576,7 +1576,7 @@ Each package was planned as one PR, with the repo's one-migration-per-PR rule ho
 
 | WP | Title | Implements | State |
 | --- | --- | --- | --- |
-| WP-1 | Data model and contracts | §4, §5 | Built: schema, `0058_onboarding_v2.sql` (§4), `queries/onboarding/*`, `queries/course-build/*`, `constants/onboarding.ts`, `constants/course-build.ts`, `validation/onboarding/*`, error codes. No flag. |
+| WP-1 | Data model and contracts | §4, §5 | Built: schema, `0059_onboarding_v2.sql` (§4), `queries/onboarding/*`, `queries/course-build/*`, `constants/onboarding.ts`, `constants/course-build.ts`, `validation/onboarding/*`, error codes. No flag. |
 | WP-2 | Session API, business and workspace | §6.1–6.5, §6.7–6.8 | Built: `routes/onboarding/*`, `services/onboarding/*`, site-name check, completion and tour. |
 | WP-3 | Onboarding shell | §8 | Built: the three screens, the layout guard, `OnboardingFlowApi`, `highlight-text`, `block-stack`, `product-tour`, `owner-edit-bar`, Card `notch`, `step-progress` (unwired). |
 | WP-4 | Account and verify | §9.1, §9.2 | **Not built.** |

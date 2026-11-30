@@ -54,9 +54,11 @@ vi.mock('@cio/db/queries/course-build', () => ({
     if (job?.status !== 'RUNNING') return null;
     return Object.assign(job, patch);
   }),
-  addCourseBuildJobCost: vi.fn(async (jobId: string, _stage: string, spend: Row) => {
-    store.jobs.get(jobId)!.costUsd += spend.costUsd;
-  }),
+  addCourseBuildJobCost: vi.fn(async () => undefined),
+  reserveCourseBuildBudget: vi.fn(async () => 'reserved'),
+  settleCourseBuildBudget: vi.fn(async () => undefined),
+  releaseCourseBuildReservations: vi.fn(async () => undefined),
+  touchCourseBuildJob: vi.fn(async () => undefined),
   createCourseBuildSources: vi.fn(async (rows: Row[]) =>
     rows.map((row) => {
       const source = { id: id(), status: 'PENDING', pagesRead: 0, ...row };
@@ -121,7 +123,30 @@ vi.mock('@cio/db/queries/organization', () => ({
   getOrganizationById: vi.fn(async () => ({ id: 'org-1', name: 'Acme' }))
 }));
 
-vi.mock('@cio/core/services/agent/usage', () => ({ recordTokenUsage: vi.fn(async () => undefined) }));
+vi.mock('@cio/core/services/agent/usage', () => ({
+  recordTokenUsage: vi.fn(async () => undefined),
+  getTokenBalance: vi.fn(async () => ({ remaining: 1_000_000 })),
+  recordFlatCostUnits: vi.fn(async () => undefined)
+}));
+
+const supadata = vi.hoisted(() => ({ fetchNativeCaptions: vi.fn() }));
+
+vi.mock('@cio/db/queries/youtube-caption', () => ({
+  getYoutubeCaption: vi.fn(async () => null),
+  getActiveNegativeYoutubeCaption: vi.fn(async () => null),
+  upsertYoutubeCaption: vi.fn(async () => undefined)
+}));
+vi.mock('@cio/core/services/youtube-captions/policy', () => ({
+  CAPTION_FETCH_COST_UNITS: 6_000,
+  CAPTION_FETCH_MODEL_LABEL: 'supadata-youtube-captions',
+  canOrgFetchYoutubeCaptions: vi.fn(async () => true),
+  isSelfHostedInstance: () => false
+}));
+vi.mock('@cio/core/services/youtube-captions/supadata-adapter', () => ({
+  SupadataAdapter: class {
+    fetchNativeCaptions = supadata.fetchNativeCaptions;
+  }
+}));
 
 const deleted = vi.hoisted(() => ({ courseIds: [] as string[] }));
 
@@ -252,10 +277,16 @@ vi.mock('@cio/course-builder', async (importOriginal) => {
 
 vi.mock('@cio/core/services/course-builder/read-media', () => ({
   extractPdfText: vi.fn(),
-  captionsProviderFor: vi.fn((_organizationId: string, _profileId: string, languages: unknown) => languages)
+  captionsProviderFor: vi.fn((_budget: unknown, languages: unknown) => languages)
 }));
 
-import { addCourseBuildJobCost } from '@cio/db/queries/course-build';
+import {
+  addCourseBuildJobCost,
+  releaseCourseBuildReservations,
+  reserveCourseBuildBudget,
+  settleCourseBuildBudget,
+  touchCourseBuildJob
+} from '@cio/db/queries/course-build';
 import { enqueueCourseBuildStage } from '@cio/jobs';
 import { publishPackageCourse } from '@cio/core/services/course-builder/publish';
 import {
@@ -271,8 +302,14 @@ import {
   runCourseBuildUnderstand,
   runCourseBuildWrite,
   startCourseBuild,
+  withCourseBuildStage,
   type CourseBuildHost
 } from '@cio/core/services/course-builder/build';
+import { captionsProviderFor } from '@cio/core/services/course-builder/read-media';
+import { getTokenBalance, recordFlatCostUnits } from '@cio/core/services/agent/usage';
+import { upsertYoutubeCaption } from '@cio/db/queries/youtube-caption';
+import { fetchAndCacheYoutubeCaptions } from '@cio/core/services/youtube-captions/index';
+import { canOrgFetchYoutubeCaptions } from '@cio/core/services/youtube-captions/policy';
 
 const host = { apiKey: 'unused', fetcher: {} } as unknown as CourseBuildHost;
 const ORG = '00000000-0000-4000-8000-0000000000aa';
@@ -569,6 +606,57 @@ describe('course build orchestration', () => {
     expect(options.at(-1)).toMatchObject({ corpusLocale: 'en' });
   });
 
+  it("pays for a source's video captions from the build's budget, held by that source", async () => {
+    const job = await started();
+    await runCourseBuildDiscover(job.id, host);
+    const sourceId = store.enqueued[1].payload.sourceId;
+
+    await runCourseBuildRead(job.id, sourceId, host);
+    const budget = vi.mocked(captionsProviderFor).mock.calls.at(-1)![0];
+    vi.mocked(reserveCourseBuildBudget).mockResolvedValueOnce('reserved').mockResolvedValueOnce('wait');
+
+    await expect(budget.reserve(0.01)).resolves.toBe(true);
+    await expect(budget.reserve(0.01)).resolves.toBe(false);
+    await budget.settle(0.01, 0.01);
+
+    expect(reserveCourseBuildBudget).toHaveBeenCalledWith(job.id, `source:${sourceId}`, 0.01, 2.5);
+    expect(settleCourseBuildBudget).toHaveBeenCalledWith(job.id, `source:${sourceId}`, 0.01, 0.01);
+  });
+
+  it('aborts the cards of a source still carding once the last read fails the gate, and cards no more', async () => {
+    vi.useFakeTimers();
+    try {
+      const job = await started();
+      await runCourseBuildDiscover(job.id, host);
+      const [first, second] = store.enqueued.filter((entry) => entry.stage === 'read');
+      let cardSignal: AbortSignal | undefined;
+      let finishCards: () => void = () => undefined;
+      builder.cardSource.mockImplementationOnce(async (...args: unknown[]) => {
+        cardSignal = (args[3] as { signal: AbortSignal }).signal;
+        await new Promise<void>((resolve) => (finishCards = resolve));
+
+        return { cards: new Map() };
+      });
+      const firstRead = runCourseBuildRead(job.id, first.payload.sourceId, host);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(cardSignal?.aborted).toBe(false);
+      const cardRuns = builder.cardSource.mock.calls.length;
+      stages.gatePassed = false;
+
+      await runCourseBuildRead(job.id, second.payload.sourceId, host);
+      await vi.advanceTimersByTimeAsync(2_000);
+
+      expect(store.jobs.get(job.id)?.gate).toMatchObject({ passed: false });
+      expect(cardSignal?.aborted).toBe(true);
+      expect(builder.cardSource.mock.calls).toHaveLength(cardRuns);
+      finishCards();
+      await firstRead;
+      expect(enqueuedStages()).toContain('understand');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('aborts a read once its build leaves RUNNING', async () => {
     vi.useFakeTimers();
     try {
@@ -588,6 +676,61 @@ describe('course build orchestration', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe('a queued stage', () => {
+  it('first frees what a crashed attempt of the stage left reserved, then marks the build alive each minute while it runs', async () => {
+    vi.useFakeTimers();
+    try {
+      let finish: () => void = () => undefined;
+      const running = withCourseBuildStage(
+        { jobId: 'job-1', courseBuildCourseId: 'course-1' },
+        () => new Promise<void>((resolve) => (finish = resolve))
+      );
+      await vi.advanceTimersByTimeAsync(0);
+      expect(releaseCourseBuildReservations).toHaveBeenCalledWith('job-1', 'course:course-1');
+      vi.mocked(touchCourseBuildJob).mockClear();
+
+      await vi.advanceTimersByTimeAsync(3 * 60_000);
+      expect(touchCourseBuildJob).toHaveBeenCalledTimes(3);
+      expect(touchCourseBuildJob).toHaveBeenCalledWith('job-1');
+
+      finish();
+      await running;
+      await vi.advanceTimersByTimeAsync(5 * 60_000);
+      expect(touchCourseBuildJob).toHaveBeenCalledTimes(3);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('stops marking the build alive once its stage has hung for two hours', async () => {
+    vi.useFakeTimers();
+    try {
+      void withCourseBuildStage({ jobId: 'job-1' }, () => new Promise<void>(() => undefined));
+      await vi.advanceTimersByTimeAsync(0);
+      vi.mocked(touchCourseBuildJob).mockClear();
+
+      await vi.advanceTimersByTimeAsync(3 * 60 * 60_000);
+
+      expect(touchCourseBuildJob).toHaveBeenCalledTimes(119);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('frees what a read or a course held once it failed for good', async () => {
+    const job = await plannedBuild();
+    const [row] = [...store.courses.values()];
+    const sourceId = store.enqueued.find((entry) => entry.stage === 'read')!.payload.sourceId;
+    vi.mocked(releaseCourseBuildReservations).mockClear();
+
+    await failCourseBuildRead(job.id, sourceId, new Error('blocked'));
+    await failCourseBuildCourse(job.id, row.id, new Error('refused'));
+
+    expect(releaseCourseBuildReservations).toHaveBeenCalledWith(job.id, `source:${sourceId}`);
+    expect(releaseCourseBuildReservations).toHaveBeenCalledWith(job.id, `course:${row.id}`);
   });
 });
 
@@ -823,5 +966,67 @@ describe('a final failure', () => {
     vi.mocked(addCourseBuildJobCost).mockRejectedValueOnce(new Error('database down'));
 
     await expect(runCourseBuildUnderstand(job.id, host)).rejects.toThrow('budget exceeded');
+  });
+});
+
+describe('fetchAndCacheYoutubeCaptions', () => {
+  const video = { youtubeVideoId: 'abc123', canonicalUrl: 'https://www.youtube.com/watch?v=abc123', apiKey: 'key' };
+
+  beforeEach(() => {
+    for (const mock of [getTokenBalance, recordFlatCostUnits, upsertYoutubeCaption, canOrgFetchYoutubeCaptions]) {
+      vi.mocked(mock).mockClear();
+    }
+    vi.mocked(canOrgFetchYoutubeCaptions).mockResolvedValue(true);
+    supadata.fetchNativeCaptions.mockReset();
+    supadata.fetchNativeCaptions.mockResolvedValue({
+      youtubeVideoId: 'abc123',
+      language: 'en',
+      isGenerated: false,
+      text: 'Open Settings.',
+      segments: [],
+      provider: 'supadata',
+      sourceTrackKind: 'manual'
+    });
+  });
+
+  it("pays a build's captions from its budget, without the plan gate, the balance check or a debit to the org", async () => {
+    vi.mocked(canOrgFetchYoutubeCaptions).mockResolvedValue(false);
+    const budget = { reserve: vi.fn(async () => true), settle: vi.fn(async () => undefined) };
+
+    const outcome = await fetchAndCacheYoutubeCaptions({ ...video, billing: { budget } });
+
+    expect(outcome).toMatchObject({ text: 'Open Settings.', providerCalls: 1 });
+    expect(budget.reserve).toHaveBeenCalledWith(0.01);
+    expect(budget.settle).toHaveBeenCalledWith(0.01, 0.01);
+    expect(canOrgFetchYoutubeCaptions).not.toHaveBeenCalled();
+    expect(getTokenBalance).not.toHaveBeenCalled();
+    expect(recordFlatCostUnits).not.toHaveBeenCalled();
+  });
+
+  it('calls no provider and caches nothing when the budget cannot cover the fetch', async () => {
+    const budget = { reserve: vi.fn(async () => false), settle: vi.fn(async () => undefined) };
+
+    const outcome = await fetchAndCacheYoutubeCaptions({ ...video, billing: { budget } });
+
+    expect(outcome).toEqual({ unavailable: true, reason: 'budget_exhausted', providerCalls: 0 });
+    expect(supadata.fetchNativeCaptions).not.toHaveBeenCalled();
+    expect(budget.settle).not.toHaveBeenCalled();
+    expect(upsertYoutubeCaption).not.toHaveBeenCalled();
+  });
+
+  it("still gates and debits the organisation's own caption fetches", async () => {
+    const billing = { organizationId: 'org-1', userId: 'user-1', courseId: null };
+    vi.mocked(canOrgFetchYoutubeCaptions).mockResolvedValueOnce(false);
+
+    expect(await fetchAndCacheYoutubeCaptions({ ...video, billing })).toMatchObject({ reason: 'plan_gated' });
+
+    await fetchAndCacheYoutubeCaptions({ ...video, billing });
+    expect(recordFlatCostUnits).toHaveBeenCalledWith(
+      'org-1',
+      'user-1',
+      '00000000-0000-0000-0000-000000000000',
+      6_000,
+      'supadata-youtube-captions'
+    );
   });
 });

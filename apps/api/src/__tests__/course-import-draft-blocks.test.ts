@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { noteContentByLocale } from '@cio/core/services/block/legacy-content';
 import { ZBlockCreate } from '@cio/utils/validation/block';
 import { ZCourseImportDraftLesson, ZCourseImportDraftLessonWithBlocks } from '@cio/utils/validation/course-import';
 
@@ -32,5 +33,21 @@ describe('draft lesson blocks', () => {
     const lesson = ZCourseImportDraftLesson.parse({ ...LESSON, blocks: BLOCKS });
 
     expect(lesson).not.toHaveProperty('blocks');
+  });
+});
+
+describe('lesson text read from note blocks', () => {
+  it('joins every note block per locale in display order, skipping other blocks and empty text', () => {
+    const contents = noteContentByLocale([
+      { type: 'note', contents: { en: '<p>Before the image.</p>', fr: '<p>Avant l’image.</p>' } },
+      { type: 'image', contents: {} },
+      { type: 'note', contents: { en: '<p>After the image.</p>', fr: '' } },
+      { type: 'note', contents: { de: null } }
+    ]);
+
+    expect(contents).toEqual({
+      en: '<p>Before the image.</p>\n<p>After the image.</p>',
+      fr: '<p>Avant l’image.</p>'
+    });
   });
 });

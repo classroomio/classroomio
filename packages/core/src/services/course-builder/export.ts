@@ -1,12 +1,22 @@
-import type {
-  LearningPackage,
-  LessonBlock,
-  PackageCourse,
-  PackageLabels,
-  PackageLesson,
-  QuizQuestion
+import {
+  textHtml,
+  type CatalogueBlock,
+  type LearningPackage,
+  type LessonBlock,
+  type PackageCourse,
+  type PackageLabels,
+  type PackageLesson,
+  type QuizQuestion
 } from '@cio/course-builder';
+import { COURSE_BUILDER_BLOCK_TYPES } from '@cio/utils/constants/course-build';
+import {
+  AGENT_AUTHORED_BLOCK_TYPES,
+  getBlockAgentAuthoring,
+  parseBlockData,
+  type TBlockType
+} from '@cio/utils/validation/block';
 import { QUESTION_TYPE } from '@cio/utils/validation/constants';
+import { z } from 'zod';
 import {
   ZCourseImportDraftLessonLanguage,
   ZCourseImportDraftPayloadWithBlocks,
@@ -47,10 +57,54 @@ function fill(template: string, values: Record<string, string>): string {
   return Object.entries(values).reduce((text, [key, value]) => text.replaceAll(`{${key}}`, () => value), template);
 }
 
+/**
+ * The block types the course builder's writer may use: those the AI assistant authors that
+ * `COURSE_BUILDER_BLOCK_TYPES` allows, each with its purpose, its input as JSON Schema, and a check of an input against
+ * the assistant's input schema and the stored data schema.
+ */
+export function courseBuilderBlockCatalogue(): CatalogueBlock[] {
+  const allowed = new Set<string>(COURSE_BUILDER_BLOCK_TYPES);
+
+  return AGENT_AUTHORED_BLOCK_TYPES.filter((type) => allowed.has(type)).flatMap((type) => {
+    const agent = getBlockAgentAuthoring(type);
+    if (!agent) return [];
+
+    const validate = (input: Record<string, unknown>) => {
+      const parsed = agent.inputSchema.safeParse(input);
+      if (!parsed.success)
+        return parsed.error.issues.map((issue) => `${issue.path.join('.') || 'input'}: ${issue.message}`);
+
+      return catalogueBlockData(type, input) ? [] : ['the block data is not valid'];
+    };
+
+    return [
+      {
+        type,
+        purpose: agent.purpose,
+        inputSchema: z.toJSONSchema(agent.inputSchema, { unrepresentable: 'any' }) as Record<string, unknown>,
+        validate
+      }
+    ];
+  });
+}
+
+/** The stored data of a catalogued lesson block, or null when its type is not allowed or its input is not valid. */
+function catalogueBlockData(blockType: string, input: Record<string, unknown>): Record<string, unknown> | null {
+  if (!(COURSE_BUILDER_BLOCK_TYPES as readonly string[]).includes(blockType)) return null;
+
+  const agent = getBlockAgentAuthoring(blockType);
+  const parsed = agent?.inputSchema.safeParse(input);
+  if (!agent || !parsed?.success) return null;
+
+  return parseBlockData(blockType as TBlockType, agent.fromInput(parsed.data, null));
+}
+
 function blockHtml(block: LessonBlock, labels: PackageLabels): string {
   switch (block.type) {
     case 'text':
       return demoteHeadings(block.html);
+    case 'block':
+      return catalogueBlockData(block.blockType, block.input) ? textHtml(block) : '';
     case 'callout': {
       const label = escapeHtml(labels[block.tone]);
 
@@ -92,11 +146,12 @@ function isSecureImageUrl(value: string): boolean {
 
 /**
  * A lesson as ordered import blocks: runs of text and callouts become note blocks, an image or a video is a block of
- * its own where the text puts it, and the lesson's sources close it as a note of their own, so the list can later be
- * rendered from the stored references and the block dropped. An image the dashboard could not load over https is
- * left out.
+ * its own where the text puts it, a catalogued block becomes a block of its type through its assistant contract, and
+ * the lesson's sources close it as a note of their own, so the list can later be rendered from the stored references
+ * and the block dropped. An image the dashboard could not load over https is left out, and so is a catalogued block
+ * whose input is not valid, with a warning.
  */
-function lessonBlocks(lesson: PackageLesson, labels: PackageLabels): TBlockDraft[] {
+function lessonBlocks(lesson: PackageLesson, labels: PackageLabels, warnings: DraftWarning[]): TBlockDraft[] {
   const blocks: TBlockDraft[] = [];
   const seenVideos = new Set<string>();
   let noteHtml: string[] = [];
@@ -109,6 +164,22 @@ function lessonBlocks(lesson: PackageLesson, labels: PackageLabels): TBlockDraft
   for (const block of lesson.blocks) {
     if (block.type === 'text' || block.type === 'callout') {
       noteHtml.push(blockHtml(block, labels));
+      continue;
+    }
+
+    if (block.type === 'block') {
+      const data = catalogueBlockData(block.blockType, block.input);
+      if (!data) {
+        warnings.push({
+          code: 'lesson-block-dropped',
+          message: `Dropped a ${block.blockType} block of lesson "${lesson.title}", because its content is not valid for that block type`,
+          severity: 'warning'
+        });
+        continue;
+      }
+
+      flushNote();
+      blocks.push({ type: block.blockType, data } as TBlockDraft);
       continue;
     }
 
@@ -182,15 +253,15 @@ function questionDraft(question: QuizQuestion, order: number, warnings: DraftWar
         options: question.options.map((option) => ({ label: option.label, isCorrect: option.correct }))
       };
     case 'true-false': {
-      const correct = question.options.find((option) => option.correct)?.label ?? '';
+      const answer = question.answer === true;
 
       return {
         ...base,
         questionTypeId: QUESTION_TYPE.TRUE_FALSE,
-        settings: { correctValue: /^true$/i.test(correct) },
+        settings: { correctValue: answer },
         options: [
-          { label: 'True', isCorrect: /^true$/i.test(correct) },
-          { label: 'False', isCorrect: !/^true$/i.test(correct) }
+          { label: 'True', isCorrect: answer },
+          { label: 'False', isCorrect: !answer }
         ]
       };
     }
@@ -297,7 +368,7 @@ export function toCourseImportDraft(pkg: LearningPackage, courseKey: string): TC
   const lessons: TCourseImportDraftLessonWithBlocks[] = course.sections.flatMap((section, sectionIndex) =>
     section.lessons.map((lesson, lessonIndex) => {
       const videos = lessonVideos(lesson);
-      const blocks = lessonBlocks(lesson, pkg.labels);
+      const blocks = lessonBlocks(lesson, pkg.labels, warnings);
 
       return {
         externalId: `s${sectionIndex + 1}l${lessonIndex + 1}`,

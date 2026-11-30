@@ -4,6 +4,7 @@ import { getYoutubeVideoId } from '@cio/utils/functions/youtube';
 import { env } from '../../config/env';
 import { fetchAndCacheYoutubeCaptions } from '../youtube-captions';
 import { isCaptionProviderConfigured } from '../youtube-captions/policy';
+import type { YoutubeCaptionBudget } from '../youtube-captions/types';
 
 const PDF_EXTRACT_TIMEOUT_MS = 20_000;
 
@@ -45,13 +46,13 @@ function untilAborted<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {
 
 /**
  * The captions of a YouTube video found on a page, through the platform's captions provider and cache, asked in the
- * first of `languages()`. Undefined when no provider key is configured, so videos are then only embedded. A video the
- * plan, balance or provider refuses has no captions and is skipped. An aborted `signal` ends the wait; a provider call
- * already sent still completes and is cached.
+ * first of `languages()`. A build pays for them from its own `budget`, not the organisation's AI balance, so neither
+ * the plan nor the balance gates them. Undefined when no provider key is configured, so videos are then only embedded.
+ * A video the budget cannot cover, or the provider refuses, has no captions and is skipped. An aborted `signal` ends
+ * the wait; a provider call already sent still completes and is cached.
  */
 export function captionsProviderFor(
-  organizationId: string,
-  profileId: string,
+  budget: YoutubeCaptionBudget,
   languages: () => Promise<string[]>
 ): CaptionsProvider | undefined {
   const apiKey = env.SUPADATA_API_KEY;
@@ -69,7 +70,7 @@ export function captionsProviderFor(
       canonicalUrl,
       preferredLanguages,
       apiKey,
-      billing: { organizationId, userId: profileId, courseId: null }
+      billing: { budget }
     });
     const outcome = options?.signal ? await untilAborted(fetching, options.signal) : await fetching;
     if ('unavailable' in outcome) return null;
