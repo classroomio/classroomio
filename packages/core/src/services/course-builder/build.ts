@@ -1057,7 +1057,24 @@ export async function runCourseBuildWrite(jobId: string, courseBuildCourseId: st
   await enqueue('finish', job, { courseBuildCourseId: row.id });
 }
 
-/** Checks and repairs one written course, then merges sections left with fewer than 2 lessons. */
+/**
+ * Why a finished course is not exported when some of its lessons or questions could not be checked, so their claims
+ * and answer keys were never verified or repaired; null when every one was checked.
+ */
+function uncheckedError(finished: FinishedCourse): Error | null {
+  const count = finished.check.unchecked;
+  if (!count) return null;
+
+  return new Error(
+    `The checks of ${count} lessons or questions of "${finished.course.title}" failed, so the course is not exported`
+  );
+}
+
+/**
+ * Checks and repairs one written course, then merges sections left with fewer than 2 lessons. A course left with
+ * lessons or questions unchecked fails the stage, so the queue tries it again and fails the course after its last
+ * attempt.
+ */
 export async function runCourseBuildFinish(jobId: string, courseBuildCourseId: string, host: CourseBuildHost) {
   const context = await courseContext(jobId, courseBuildCourseId);
   if (!context?.row.written) return;
@@ -1078,6 +1095,8 @@ export async function runCourseBuildFinish(jobId: string, courseBuildCourseId: s
       otherCourseTitles
     })
   );
+  const unchecked = uncheckedError(finished);
+  if (unchecked) throw unchecked;
 
   const exporting = await updateRunningCourseBuildCourse(jobId, row.id, {
     finished: finished as unknown as Record<string, unknown>,
@@ -1104,6 +1123,12 @@ export async function runCourseBuildExport(jobId: string, courseBuildCourseId: s
 
   const { row } = context;
   const finished = row.finished as unknown as FinishedCourse;
+  const unchecked = uncheckedError(finished);
+  if (unchecked) {
+    await failCourseBuildCourse(jobId, row.id, unchecked);
+    return;
+  }
+
   const client = stageClient(host, context.job, { courseBuildCourseId: row.id });
   const language = context.prepared.corpus.locale;
   const labels = await withSpend(context.job, `export:${row.position + 1}`, client, () =>

@@ -9,6 +9,7 @@ import { UsageLedger } from '../llm/usage';
 import { ENGLISH_PACKAGE_LABELS, ZLearningPackage, type PackageCourse } from '../package/schema';
 import type { CoursePlan } from '../plan/sections';
 import type { PageCard } from '../understand/page-card';
+import { BLIND_SOLVER_SYSTEM } from '../verify/answer-keys';
 import type { StructuredCaller } from '../verify/types';
 import type { SourcePage } from '../sources/types';
 import { inScope, sourceScope } from '../scope/scope';
@@ -354,6 +355,91 @@ describe('finishStage', () => {
 
     expect(roles).toEqual([]);
     expect(finished.merges).toEqual([]);
+  });
+
+  describe('with a question to check', () => {
+    const video = 'https://www.youtube.com/watch?v=abc';
+    const course = {
+      key: 'c1',
+      title: 'Course',
+      description: 'About the course.',
+      audience: 'Administrator',
+      outcomes: ['Use it'],
+      sections: [
+        {
+          key: 's1',
+          title: 'Basics',
+          lessons: [
+            {
+              key: 'l1',
+              title: 'Watch it',
+              sourceUrls: ['https://help.acme.com/work-orders'],
+              blocks: [{ type: 'video', provider: 'youtube', url: video, title: 'Work orders', citation: null }]
+            }
+          ],
+          check: []
+        }
+      ],
+      finalQuiz: [
+        {
+          type: 'single',
+          prompt: 'What does a work order record?',
+          points: 1,
+          options: [
+            { label: 'The job', correct: true },
+            { label: 'The weather', correct: false },
+            { label: 'The price', correct: false }
+          ],
+          supportBlockIds: ['b1'],
+          bloom: 'remember'
+        }
+      ],
+      practiceTasks: []
+    } as unknown as PackageCourse;
+    const finish = (structured: (request: LlmRequest) => unknown) =>
+      finishStage(
+        { structured: async (request: LlmRequest) => structured(request) } as unknown as BuildCaller,
+        {
+          plan: {
+            title: 'Course',
+            course: { pageIds: [], audience: 'Administrator' },
+            outcomes: ['Use it'],
+            sections: []
+          },
+          corpus: { locale: 'en', pages: [], excluded: {} },
+          glossary: [],
+          fetchedAt: '2026-11-24T00:00:00.000Z',
+          written: { course, gaps: [], issues: [], stats: {} },
+          otherCourseTitles: []
+        } as unknown as Parameters<typeof finishStage>[1]
+      );
+
+    it('is valid once every question is checked, and not valid while one could not be', async () => {
+      const checked = await finish((request) =>
+        request.system === BLIND_SOLVER_SYSTEM
+          ? { chosen: ['The job'], reason: 'stated' }
+          : {
+              options: [
+                { label: 'The weather', alsoCorrect: false, reason: '' },
+                { label: 'The price', alsoCorrect: false, reason: '' }
+              ]
+            }
+      );
+      const unchecked = await finish(() => {
+        throw new Error('overloaded');
+      });
+
+      expect(checked).toMatchObject({ valid: true, check: { unchecked: 0 } });
+      expect(unchecked).toMatchObject({ valid: false, check: { unchecked: 1 } });
+    });
+
+    it('fails once the budget is spent', async () => {
+      await expect(
+        finish(() => {
+          throw new BudgetExceededError('checker', 1);
+        })
+      ).rejects.toBeInstanceOf(BudgetExceededError);
+    });
   });
 });
 

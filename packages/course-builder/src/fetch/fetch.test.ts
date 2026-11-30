@@ -1,10 +1,26 @@
-import { describe, expect, it, vi } from 'vitest';
-import { createGuardedLookup } from './node-fetcher';
-import { HOST_MEMORY_MS, PoliteFetcher } from './polite-fetcher';
+import http from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { gzipSync } from 'node:zlib';
+
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { createGuardedLookup, createNodeFetcher } from './node-fetcher';
+import { createFetcher, HOST_MEMORY_MS, PoliteFetcher } from './polite-fetcher';
 import { isPrivateAddress } from './private-address';
 import { parseAllowPaths, parseContentSignals, parseRobots } from './robots';
 import { FetchError, type FetchResponse, type Fetcher } from './types';
 import { untilAborted } from './abort';
+
+const loopback = vi.hoisted(() => ({ allowed: false }));
+
+vi.mock('./private-address', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('./private-address')>();
+
+  return {
+    ...actual,
+    isPrivateAddress: (address: string) =>
+      !(loopback.allowed && ['127.0.0.1', '::1'].includes(address)) && actual.isPrivateAddress(address)
+  };
+});
 
 function response(url: string, status: number, body = '', headers: Record<string, string> = {}): FetchResponse {
   return { url, status, body, headers, redirects: [], truncated: false };
@@ -838,5 +854,84 @@ describe('isPrivateAddress special-purpose ranges', () => {
     for (const address of ['192.0.3.1', '198.51.101.7', '203.0.114.1', '2001:4860:4860::8888', '8.8.8.8']) {
       expect(isPrivateAddress(address), address).toBe(false);
     }
+  });
+});
+
+describe('node fetcher bodies', () => {
+  const page = Buffer.from(Array.from({ length: 4_000 }, (_, index) => `<p>Paragraph ${index}</p>`).join(''));
+  let handle: http.RequestListener = () => undefined;
+  let origin = '';
+  const server = http.createServer((request, reply) => handle(request, reply));
+
+  beforeAll(async () => {
+    loopback.allowed = true;
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    origin = `http://localhost:${(server.address() as AddressInfo).port}`;
+  });
+
+  afterAll(async () => {
+    loopback.allowed = false;
+    server.closeAllConnections();
+    await new Promise((resolve) => server.close(resolve));
+  });
+
+  it('rejects a gzip body the server closes half way, as a network failure, without waiting for the timeout', async () => {
+    const zipped = gzipSync(page);
+    handle = (_request, reply) => {
+      reply.writeHead(200, { 'content-type': 'text/html', 'content-encoding': 'gzip' });
+      reply.write(zipped.subarray(0, zipped.length / 2), () => reply.socket?.destroy());
+    };
+
+    const started = Date.now();
+    await expect(createNodeFetcher('Test').get(`${origin}/half`, { timeoutMs: 30_000 })).rejects.toMatchObject({
+      reason: 'unreachable'
+    });
+    expect(Date.now() - started).toBeLessThan(2_000);
+  });
+
+  it('rejects a plain body shorter than its content-length', async () => {
+    handle = (_request, reply) => {
+      reply.writeHead(200, { 'content-type': 'text/html', 'content-length': String(page.length) });
+      reply.write(page.subarray(0, 100), () => reply.socket?.destroy());
+    };
+
+    await expect(createNodeFetcher('Test').get(`${origin}/short`, { timeoutMs: 30_000 })).rejects.toMatchObject({
+      reason: 'unreachable'
+    });
+  });
+
+  it('keeps the timeout armed while a body is still arriving', async () => {
+    handle = (_request, reply) => {
+      reply.writeHead(200, { 'content-type': 'text/html' });
+      reply.write(page.subarray(0, 100));
+    };
+
+    await expect(createNodeFetcher('Test').get(`${origin}/stalled`, { timeoutMs: 300 })).rejects.toMatchObject({
+      reason: 'timeout'
+    });
+  });
+
+  it('retries a download that was dropped, and reads the whole page the second time', async () => {
+    const zipped = gzipSync(page);
+    let pageRequests = 0;
+    handle = (request, reply) => {
+      if (request.url === '/robots.txt') {
+        reply.writeHead(404).end();
+        return;
+      }
+      pageRequests += 1;
+      reply.writeHead(200, { 'content-type': 'text/html', 'content-encoding': 'gzip' });
+      if (pageRequests > 1) {
+        reply.end(zipped);
+        return;
+      }
+      reply.write(zipped.subarray(0, zipped.length / 2), () => reply.socket?.destroy());
+    };
+    const fetcher = createFetcher({ minGapMs: 0, sleep: async () => undefined });
+
+    const answer = await fetcher.get(`${origin}/dropped`);
+
+    expect(pageRequests).toBe(2);
+    expect(answer.body).toBe(page.toString('utf8'));
   });
 });
