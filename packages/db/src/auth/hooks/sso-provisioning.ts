@@ -212,8 +212,7 @@ export function getSsoProviderIdFromContext(
 /**
  * Handle JIT provisioning for users whose email domain has an active organization SSO config. The email counts as
  * proven when it is verified or when the sign-up came through that organization's own SSO provider; a password
- * sign-up on the same domain with an unverified email creates no organization membership. The person joins later
- * through an emailed invitation link or, once verified, through the invite accept paths.
+ * sign-up on the same domain with an unverified email gets no pending access.
  */
 export const ssoProvisioningHook = async (
   user: User,
@@ -252,9 +251,5 @@ export const ssoProvisioningHook = async (
   const orgId = ssoConfig.config.organizationId;
   const signedInWithOrgProvider = proof.ssoProviderId === ssoConfig.config.betterAuthProviderId;
   const identityProven = proof.emailVerified || signedInWithOrgProvider;
-  if (!identityProven) {
-    console.debug('Skipping SSO provisioning for unproven identity:', user.id);
-    return;
-  }
   await ensureOrgMembership(user.id, user.email, orgId, undefined, 'sso', identityProven);
 };
