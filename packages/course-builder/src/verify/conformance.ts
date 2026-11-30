@@ -3,7 +3,12 @@ import * as z from 'zod/v4';
 import type { CorpusBlock } from '../corpus/types';
 import { isTextBearing, textHtml, type PackageLesson, type TextBearingBlock } from '../package/schema';
 import type { LessonSpec, TaughtItem } from '../plan/lesson-spec';
-import { writerEntries, type CatalogueBlock, type WriterCatalogueBlock } from '../write/section-writer';
+import {
+  writerEntries,
+  type CatalogueBlock,
+  type CatalogueTable,
+  type WriterCatalogueBlock
+} from '../write/section-writer';
 import type { StructuredCaller } from './types';
 
 export const CONFORMANCE_CHECKS = [
@@ -264,11 +269,15 @@ export function figureProblems(
   return entry.figures?.(input, { unit: reading.unit, text: citedText }) ?? [];
 }
 
-const NUMBER_CELL = /^[$€£¥₹]?\s?\d[\d.,\u00a0\u202f ]*\s?(?:%|[$€£¥₹]|\p{L}{1,12})?$/u;
-const NOT_A_QUANTITY_HEADER = /\b(?:year|years|version|release|id|phone|port|code|date|zip)\b/i;
-const NUMBER_ITEM =
-  /^(?:[-*•]|\d+[.)])\s+(.*\p{L}.*?)\s*[:=–—-]\s*[$€£¥₹]?\s?\d[\d.,\u00a0\u202f ]*\s?(?:%|[$€£¥₹]|\p{L}{1,12})?\.?$/u;
-const MIN_CHARTED_VALUES = 3;
+const NOT_A_QUANTITY_HEADER = /\b(?:year|years|version|release|id|phone|port|code|date|zip|status)\b/i;
+/** A label column naming different measures, one a row, which share no unit of comparison. */
+const MEASURES_HEADER = /\b(?:metric|métrica|metrica|métrique|kennzahl|indicator|indicador|indicateur|measure|kpi)\b/i;
+const TOTAL_LABEL = /^(?:total|totale|gesamt|insgesamt|summe|somme|sum)\b/i;
+const VALUE_CELL = /^([$€£¥₹])?\s?(\d[\d.,\u00a0\u202f ]*?)\s?(%|[$€£¥₹]|\p{L}{1,12})?$/u;
+const VALUE_ITEM =
+  /^(?:[-*•]|\d+[.)])\s+(.*\p{L}.*?)\s*[:=–—-]\s*([$€£¥₹]?\s?\d[\d.,\u00a0\u202f ]*\s?(?:%|[$€£¥₹]|\p{L}{1,12})?)\.?$/u;
+const MIN_CHARTED_VALUES = 2;
+const MAX_CHARTED_VALUES = 12;
 /** A cell that makes its row a record (a date, an id or a code) rather than a labelled value. */
 const RECORD_CELL = /^\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}$|^[\p{Lu}]{2,}[-_]?\d|\d[-_][\p{Lu}\d]/u;
 
@@ -284,18 +293,59 @@ function isYear(text: string): boolean {
 }
 
 /**
- * Whether a source block holds a column of numbers a chart could show: a table with at least 3 rows that give a number
- * in one column beside a label, under a header that does not name years, versions, ids or codes, rows holding a date
- * or an id being records rather than values, or a list of at least 3 items written "label: number". Done in code, so
- * the writer is told where a chart is possible.
+ * The values and unit form of a column of cells that each hold one number and nothing else, in one unit form, with
+ * the column's own decimal mark: the last of `.` and `,` in a number that has both, else one followed by other than
+ * three digits; with neither, both are thousands separators. Null when a cell is not such a number, a year, or in
+ * another unit form, or when the numbers count 1, 2, 3 … as ranks and item numbers do.
  */
-export function hasNumberColumn(block: Pick<CorpusBlock, 'kind' | 'text'>): boolean {
-  if (block.kind === 'list') {
-    const items = block.text.split('\n').map((line) => line.trim());
+function columnValues(cells: string[]): { values: number[]; unit: string } | null {
+  const read = cells.map((cell) => cell.match(VALUE_CELL));
+  if (read.some((match) => !match || isYear(match[2]))) return null;
 
-    return items.filter((item) => NUMBER_ITEM.test(item)).length >= MIN_CHARTED_VALUES;
+  const digits = read.map((match) => match![2].replace(/[\s\u00a0\u202f]/g, ''));
+  const both = digits.find((number) => /[.,].*[.,]/.test(number) && number.includes('.') && number.includes(','));
+  const decimal = both
+    ? both.match(/[.,](?=\d*$)/)![0]
+    : (digits.map((number) => number.match(/([.,])(\d+)$/)).find((match) => match && match[2].length !== 3)?.[1] ?? '');
+  const values = digits.map((number) =>
+    Number(
+      number
+        .split('')
+        .filter((char) => /\d/.test(char) || char === decimal)
+        .join('')
+        .replace(decimal || '\u0000', '.')
+    )
+  );
+  const units = read.map((match) => (match![1] ?? match![3] ?? '').toLowerCase().replace(/(?<=\p{L}{3})s$/u, ''));
+  if (values.some((value) => !Number.isFinite(value)) || new Set(units).size !== 1) return null;
+  if (values.every((value, index) => value === index + 1)) return null;
+
+  return { values, unit: units[0] };
+}
+
+/**
+ * The columns of numbers a source table or list gives for several labelled things, read by code, each one a table a
+ * catalogue entry with `fromTable` can turn into its input: in a table, each column right of the first column of text
+ * whose every cell is one number in one unit form, under a header that does not name years, versions, ids, codes or
+ * statuses, from rows that are not records (a date or an id) or totals and whose labels differ, under a label header
+ * that does not name metrics (rows of different measures); in a list, items written "label: number".
+ * Between `MIN_CHARTED_VALUES` and `MAX_CHARTED_VALUES` rows, so a longer table is not cut to a selection the source
+ * did not make. `caption` is the heading the block sits under.
+ */
+export function numberColumns(block: Pick<CorpusBlock, 'kind' | 'text' | 'headingPath'>): CatalogueTable[] {
+  const caption = block.headingPath?.[block.headingPath.length - 1] ?? '';
+  const sized = (count: number) => count >= MIN_CHARTED_VALUES && count <= MAX_CHARTED_VALUES;
+  if (block.kind === 'list') {
+    const items = block.text
+      .split('\n')
+      .map((line) => line.trim().match(VALUE_ITEM))
+      .filter((match): match is RegExpMatchArray => !!match && !TOTAL_LABEL.test(match[1]));
+    const read = columnValues(items.map((item) => item[2].trim()));
+    const rows = read ? items.map((item, index) => ({ label: item[1].trim(), value: read.values[index] })) : [];
+
+    return read && sized(rows.length) ? [{ caption, label: '', measure: '', unit: read.unit, rows }] : [];
   }
-  if (block.kind !== 'table') return false;
+  if (block.kind !== 'table') return [];
 
   const rows = [...block.text.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)].map((row) => ({
     header: /<th\b/i.test(row[1]),
@@ -303,21 +353,43 @@ export function hasNumberColumn(block: Pick<CorpusBlock, 'kind' | 'text'>): bool
   }));
   const header = rows[0]?.header ? rows[0].cells : [];
   const data = rows.filter(
-    (row) => !row.header && row.cells.length >= 2 && !row.cells.some((cell) => RECORD_CELL.test(cell))
+    (row) =>
+      !row.header &&
+      row.cells.length >= 2 &&
+      !row.cells.some((cell) => RECORD_CELL.test(cell)) &&
+      !TOTAL_LABEL.test(row.cells[0])
   );
   const columns = Math.max(0, ...data.map((row) => row.cells.length));
+  const labelColumn = Array.from({ length: columns }, (_, column) => column).find((column) =>
+    data.every((row) => row.cells[column] && !VALUE_CELL.test(row.cells[column]))
+  );
+  if (
+    labelColumn === undefined ||
+    !sized(data.length) ||
+    MEASURES_HEADER.test(header[labelColumn] ?? '') ||
+    new Set(data.map((row) => row.cells[labelColumn].toLowerCase())).size < data.length
+  )
+    return [];
 
-  return Array.from({ length: columns }, (_, column) => column).some((column) => {
-    if (NOT_A_QUANTITY_HEADER.test(header[column] ?? '')) return false;
+  return Array.from({ length: columns - labelColumn - 1 }, (_, offset) => labelColumn + 1 + offset).flatMap(
+    (column): CatalogueTable[] => {
+      if (NOT_A_QUANTITY_HEADER.test(header[column] ?? '')) return [];
 
-    const numbers = data.filter((row) => {
-      const cell = row.cells[column] ?? '';
+      const read = columnValues(data.map((row) => row.cells[column] ?? ''));
 
-      return NUMBER_CELL.test(cell) && !isYear(cell);
-    });
-
-    return numbers.length >= MIN_CHARTED_VALUES && numbers.length * 2 >= data.length;
-  });
+      return read
+        ? [
+            {
+              caption,
+              label: header[labelColumn] ?? '',
+              measure: header[column] ?? '',
+              unit: read.unit,
+              rows: data.map((row, index) => ({ label: row.cells[labelColumn], value: read.values[index] }))
+            }
+          ]
+        : [];
+    }
+  );
 }
 
 /** The text of the source blocks a lesson block cites, from `sources` by block id. */
@@ -346,6 +418,12 @@ function blockInputFailures(
 
     const entry = written.find((candidate) => candidate.type === block.blockType);
     if (!entry) return [blockFailure(block.blockType, ['this block type cannot be used; write it as Markdown'])];
+    if (typeof block.input.candidate === 'string')
+      return [
+        blockFailure(block.blockType, [
+          `no ${block.blockType} "${block.input.candidate}" was offered for this lesson; name an offered one or write the passage as text`
+        ])
+      ];
 
     const urls = JSON.stringify(block.input).match(/https?:\/\/[^"\s]+/g) ?? [];
     const properties = (entry.inputSchema.properties ?? {}) as Record<string, { type?: unknown }>;

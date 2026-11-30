@@ -6,7 +6,7 @@ import type { Citation, LessonBlock, PackageLesson } from '../package/schema';
 import type { SectionBrief } from '../plan/briefs';
 import type { LessonSpec } from '../plan/lesson-spec';
 import type { GlossaryEntry } from '../understand/glossary';
-import { hasNumberColumn } from '../verify/conformance';
+import { numberColumns } from '../verify/conformance';
 
 /** The one model call the writer needs. Every `LlmClient` satisfies it; tests pass a fake. */
 export interface CitedCaller {
@@ -35,9 +35,27 @@ interface CatalogueBlockFields {
   validate: (input: Record<string, unknown>) => string[];
 }
 
+/**
+ * A column of numbers a source table or list gives for several labelled things, read by code: the heading it sits
+ * under, the headers of its label and value columns (empty for a list), the one unit form of its values (`%`, a
+ * currency sign, a unit word, or '' when bare) and its rows in source order.
+ */
+export interface CatalogueTable {
+  caption: string;
+  label: string;
+  measure: string;
+  unit: string;
+  rows: Array<{ label: string; value: number }>;
+}
+
 /** A block type the lesson writer writes, and how the checks verify it. */
 export type WriterCatalogueBlock = CatalogueBlockFields & {
   by: 'writer';
+  /**
+   * For a block that shows numbers: its input built from a column of numbers of a source block, or null when the
+   * column does not suit it. The writer is offered each such block ready made and only decides where it helps.
+   */
+  fromTable?: (table: CatalogueTable) => Record<string, unknown> | null;
   /**
    * For a block that teaches: the input with a screenshot shown on one item of the first array at the top of the input.
    * A screenshot is attached only when `validate` accepts the result; otherwise it stays an image block.
@@ -321,12 +339,82 @@ function specLines(spec: LessonSpec | undefined, markers: ReadonlyMap<string, st
   return `\n  Teach what its sources say about this, every part a new user needs. At the least:${listed.join('')}${terms}`;
 }
 
+/** A block offered ready made to the writer, which it shows by naming `id`: built by code from one source block. */
+interface TableCandidate {
+  id: string;
+  type: string;
+  table: CatalogueTable;
+  input: Record<string, unknown>;
+  citation: Citation;
+}
+
+/**
+ * The blocks the writer is offered ready made: for each column of numbers of the request's source blocks
+ * (`numberColumns`), what each catalogue entry with `fromTable` builds from it, numbered in source order; a column a
+ * page repeats under another heading is offered once.
+ */
+function tableCandidates(results: SourceResult[], catalogue: CatalogueBlock[], fetchedAt: string): TableCandidate[] {
+  const entries = writerEntries(catalogue).filter((entry) => entry.fromTable);
+  if (!entries.length) return [];
+
+  const seen = new Set<string>();
+  const candidates: TableCandidate[] = [];
+  for (const result of results)
+    for (const block of result.blocks)
+      for (const table of numberColumns(block))
+        for (const entry of entries) {
+          const input = entry.fromTable!(table);
+          const key = `${entry.type}:${JSON.stringify([table.measure, table.unit, table.rows])}`;
+          if (!input || seen.has(key)) continue;
+
+          seen.add(key);
+          candidates.push({
+            id: `c${candidates.length + 1}`,
+            type: entry.type,
+            table,
+            input,
+            citation: { pageUrl: result.pageUrl, blockIds: [block.id], contentHash: result.contentHash, fetchedAt }
+          });
+        }
+
+  return candidates;
+}
+
+function shownValue(value: number, unit: string): string {
+  if (unit === '%') return `${value}%`;
+
+  return /^[$€£¥₹]$/.test(unit) ? `${unit}${value}` : `${value}${unit ? ` ${unit}` : ''}`;
+}
+
+/** The ready-made blocks as the outline offers them, with when and how to show one; none when there are none. */
+function candidatesText(candidates: TableCandidate[], markers: ReadonlyMap<string, string>): string[] {
+  if (!candidates.length) return [];
+
+  const lines = candidates.map(({ id, type, table, citation }) => {
+    const title = [table.caption, table.measure].filter(Boolean).join(' — ');
+    const values = table.rows.map((row) => `${row.label} ${shownValue(row.value, table.unit)}`).join('; ');
+
+    return `- ${id}: block:${type} from ${markers.get(citation.blockIds[0]) ?? ''}, ${title ? `"${title}": ` : ''}${values}`;
+  });
+
+  return [
+    [
+      'Blocks built from the numbers of these source blocks, ready to show:',
+      ...lines,
+      'Where a lesson teaches or compares these numbers, show its block right after that passage: write ```block:<type>,',
+      'then {"candidate": "<id>"}, then ```. Add a "title" only when a clearer one in the language of the lesson helps,',
+      'ending with the ids of the blocks that state it. The text still says what the numbers mean; the block shows them,',
+      'so never type its numbers yourself.'
+    ].join('\n')
+  ];
+}
+
 function outlineText(
   brief: SectionBrief,
   problems: string[],
   only: ReadonlySet<string> | undefined,
   markers: ReadonlyMap<string, string>,
-  charted: string[] = []
+  offered: string[] = []
 ): string {
   const objectives = brief.section.objectives.map((objective) => `- ${objective.text} (${objective.bloom})`).join('\n');
   const toWrite = only ? brief.lessons.filter((lesson) => only.has(lesson.key)) : brief.lessons;
@@ -349,7 +437,7 @@ function outlineText(
         ]
       : []),
     `Other sections of this course, not to be taught here: ${brief.siblingTitles.join('; ')}`,
-    ...(charted.length ? [`Source blocks with a column of numbers a chart can show: ${charted.join(' ')}`] : [])
+    ...offered
   ];
   if (problems.length)
     lines.push(`Fix these problems from your last attempt:\n${problems.map((problem) => `- ${problem}`).join('\n')}`);
@@ -556,11 +644,14 @@ function appendToLastText(blocks: LessonBlock[], text: string): boolean {
 /**
  * The lesson's blocks from its chunks; text from a not-in-sources marker to the end of its chunk becomes a gap. A fenced
  * `block:<type>` chunk of a catalogued type becomes that block, with the citations made inside it; one that is not a
- * JSON object, or cites nothing, is left out and named in `problems`.
+ * JSON object, or cites nothing, is left out and named in `problems`. One that names an offered candidate of its type
+ * becomes the candidate's input, with the writer's title if it gives one, citing the candidate's source block too; one
+ * that names no offered candidate is kept as written, for the block-input check to send back.
  */
 function lessonBlocks(
   chunks: Chunk[],
-  blockTypes: ReadonlySet<string> = new Set()
+  blockTypes: ReadonlySet<string> = new Set(),
+  candidates: ReadonlyMap<string, TableCandidate> = new Map()
 ): { blocks: LessonBlock[]; uncited: number; gaps: string[]; problems: string[] } {
   const blocks: LessonBlock[] = [];
   const gaps: string[] = [];
@@ -578,8 +669,13 @@ function lessonBlocks(
     const fence = chunk.text.match(BLOCK_FENCE);
     if (fence && blockTypes.has(fence[2])) {
       const [, before, blockType, body, after = ''] = fence;
-      const input = parsedObject(body);
-      if (!input || !chunk.citations.length) {
+      const parsed = parsedObject(body);
+      const named = typeof parsed?.candidate === 'string' ? parsed.candidate : null;
+      const candidate = named && candidates.get(named)?.type === blockType ? candidates.get(named) : undefined;
+      const title = typeof parsed?.title === 'string' ? parsed.title.trim() : '';
+      const input = candidate ? { ...candidate.input, ...(title && { title }) } : parsed;
+      const citations = candidate ? mergeCitations(chunk.citations, [candidate.citation]) : chunk.citations;
+      if (!input || (!citations.length && !named)) {
         problems.push(
           `The ${blockType} block ${input ? 'cites nothing: end each sentence in it with the ids of the blocks that state it' : 'is not one JSON object'}.`
         );
@@ -587,16 +683,17 @@ function lessonBlocks(
       }
 
       const bodyAt = chunk.text.indexOf('\n', before.length) + 1;
-      const itemCitations = chunk.citedBetween
-        ? firstArrayItems(body).map(([from, to]) => chunk.citedBetween!(bodyAt + from, bodyAt + to))
-        : [];
+      const itemCitations =
+        chunk.citedBetween && !candidate
+          ? firstArrayItems(body).map(([from, to]) => chunk.citedBetween!(bodyAt + from, bodyAt + to))
+          : [];
       if (waiting && appendToLastText(blocks, waiting.text)) waiting = null;
       if (before.trim()) blocks.push({ type: 'text', html: toHtml(before), citations: chunk.citations });
       blocks.push({
         type: 'block',
         blockType,
         input,
-        citations: chunk.citations,
+        citations,
         ...(itemCitations.length && { itemCitations })
       });
       if (after.trim()) blocks.push({ type: 'text', html: toHtml(after), citations: chunk.citations });
@@ -684,6 +781,9 @@ export function toWrittenSection(
   catalogue: CatalogueBlock[] = []
 ): WrittenSection {
   const blockTypes = new Set(writerEntries(catalogue).map((entry) => entry.type));
+  const candidates = new Map(
+    tableCandidates(results, catalogue, fetchedAt).map((candidate) => [candidate.id, candidate] as const)
+  );
   const { spans, pieces: written } = piecesByMarker(parts, LESSON_MARKER);
 
   const issues: string[] = [];
@@ -703,7 +803,8 @@ export function toWrittenSection(
       problems
     } = lessonBlocks(
       chunksOf(withoutTitleHeading(piece.text, lesson.title), piece.offset, spans, results, fetchedAt),
-      blockTypes
+      blockTypes,
+      candidates
     );
     for (const detail of lessonGaps) gaps.push({ topic: lesson.title, detail });
     issues.push(...problems.map((problem) => `Lesson ${lesson.key}: ${problem}`));
@@ -755,16 +856,14 @@ export async function writeSection(
   );
   const catalogue = context.blockCatalogue ?? [];
   const markers = markerIds(results);
-  const charted = writerEntries(catalogue).some((entry) => entry.check === 'figures')
-    ? results.flatMap((result) => result.blocks.filter(hasNumberColumn).map((block) => markers.get(block.id)!))
-    : [];
+  const offered = candidatesText(tableCandidates(results, catalogue, context.fetchedAt), markers);
   const parts = await caller.cited({
     role,
     system: writerSystem(catalogue),
     content: [
       { type: 'text', text: sharedPrefix(context), cache: true },
       sourcesPart(results, titles),
-      { type: 'text', text: outlineText(brief, options.problems ?? [], only, markers, charted) }
+      { type: 'text', text: outlineText(brief, options.problems ?? [], only, markers, offered) }
     ],
     maxTokens: WRITER_MAX_TOKENS,
     signal: options.signal

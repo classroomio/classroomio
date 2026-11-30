@@ -155,6 +155,72 @@ describe('block catalogue', () => {
     expect(systems[1]).toContain('block:process');
   });
 
+  it('offers ready-made blocks built from a source table and turns a named one into its input', async () => {
+    const CHART: CatalogueBlock = {
+      type: 'chart',
+      purpose: 'A chart.',
+      inputSchema: {},
+      validate: () => [],
+      by: 'writer',
+      check: 'figures',
+      fromTable: (table) => ({ title: table.measure, points: table.rows })
+    };
+    const plans = block(
+      't-1',
+      'table',
+      '<table><tr><th>Plan</th><th>Users</th></tr><tr><td>Basic</td><td>1,250</td></tr><tr><td>Pro</td><td>3,400</td></tr></table>',
+      { headingPath: ['Plans'] }
+    );
+    const withTable = (blocks: CorpusBlock[]): SectionBrief => ({
+      ...brief('add', ['what']),
+      lessons: [{ ...brief('add', ['what']).lessons[0], sources: [{ ...brief().lessons[0].sources[0], blocks }] }]
+    });
+    const outlines: string[] = [];
+    const caller = {
+      async cited(request: LlmRequest) {
+        outlines.push(request.content[2].type === 'text' ? request.content[2].text : '');
+
+        return [
+          part('## Lesson: what\n\n'),
+          part('Pro has the most users.', [cite(1, 2)]),
+          part('\n\n```block:chart\n{"candidate":"c1","title":"Users by plan"}\n```\n\n'),
+          part('```block:chart\n{"candidate":"c9"}\n```')
+        ];
+      }
+    };
+    const context = { courseTitle: 'Meters', audience: 'Admins', outcomes: [], glossary: [], fetchedAt: 'now' };
+    const tabled = withTable([METER_BLOCKS[0], plans]);
+
+    const section = await writeSection(caller, { ...context, blockCatalogue: [CHART] }, tabled);
+    await writeSection(caller, context, tabled);
+    await writeSection(caller, { ...context, blockCatalogue: [{ ...CHART, fromTable: undefined }] }, tabled);
+    await writeSection(caller, { ...context, blockCatalogue: [CHART] }, withTable([METER_BLOCKS[0]]));
+    await writeSection(caller, context, withTable([METER_BLOCKS[0]]));
+
+    expect(outlines[0]).toContain(
+      '\n\nBlocks built from the numbers of these source blocks, ready to show:\n- c1: block:chart from [1.2], "Plans — Users": Basic 1250; Pro 3400\n'
+    );
+    expect(outlines[0]).toContain('then {"candidate": "<id>"}, then ```.');
+    expect(outlines[2]).toBe(outlines[1]);
+    expect(outlines[3]).toBe(outlines[4]);
+    expect(outlines[1]).not.toContain('ready to show');
+
+    const [chart, unknown] = section.lessons[0].blocks.filter((entry) => entry.type === 'block');
+    expect(chart).toEqual({
+      type: 'block',
+      blockType: 'chart',
+      input: {
+        title: 'Users by plan',
+        points: [
+          { label: 'Basic', value: 1250 },
+          { label: 'Pro', value: 3400 }
+        ]
+      },
+      citations: [{ pageUrl: URL_A, blockIds: ['t-1'], contentHash: 'hash-a', fetchedAt: 'now' }]
+    });
+    expect(unknown).toEqual({ type: 'block', blockType: 'chart', input: { candidate: 'c9' }, citations: [] });
+  });
+
   it('turns a fenced block of a catalogued type into that block, citing the blocks its text cites', () => {
     const parts = [
       part('## Lesson: what\n\n'),

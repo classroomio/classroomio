@@ -1,6 +1,7 @@
 import {
   textHtml,
   type CatalogueBlock,
+  type CatalogueTable,
   type LearningPackage,
   type LessonBlock,
   type PackageCourse,
@@ -97,10 +98,18 @@ export function courseBuilderBlockCatalogue(): CatalogueBlock[] {
         : [{ ...entry, from: 'pairs', fromPairs: (pairs) => policy.fromPairs(pairs) }];
     }
 
+    const fromTable = policy.fromTable;
     const writerFields = {
       ...fields,
       purpose: [agent.purpose, policy.rule].filter(Boolean).join(' '),
       by: 'writer' as const,
+      ...(fromTable && {
+        fromTable: (table: CatalogueTable) => {
+          const input = fromTable(table) as Record<string, unknown> | null;
+
+          return input && !validate(input).length ? input : null;
+        }
+      }),
       ...(policy.withItemImage && {
         withItemImage: (input: Record<string, unknown>, index: number, image: { url: string; alt: string }) => {
           const parsed = agent.inputSchema.safeParse(input);

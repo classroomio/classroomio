@@ -75,6 +75,19 @@ export interface TBlockFigures {
   text: string;
 }
 
+/**
+ * A column of numbers a source table or list gives for several labelled things, as the course builder reads it: the
+ * heading it sits under, the headers of its label and value columns (empty for a list), the one unit form of its values
+ * (`%`, a currency sign, a unit word, or '' when bare) and its rows in source order.
+ */
+export interface TBlockTable {
+  caption: string;
+  label: string;
+  measure: string;
+  unit: string;
+  rows: Array<{ label: string; value: number }>;
+}
+
 /** The agent input of a block type the AI assistant authors. */
 type TAgentInputOf<K extends TBlockType> = (typeof BLOCK_DEFINITIONS)[K] extends {
   agent: { inputSchema: infer TSchema extends z.ZodType };
@@ -93,6 +106,12 @@ type TWriterAuthoredPolicy<TInput> = {
    * follows, and keeps it a separate image block when the result is not valid (an image that is not https).
    */
   withItemImage?(input: TInput, index: number, image: { url: string; alt: string }): TInput;
+  /**
+   * For a block that shows numbers: its input built from a column of numbers of a source block, or null when the
+   * column does not suit it. The course builder then offers it to the writer ready made, so the writer only decides
+   * where it helps and never types the numbers.
+   */
+  fromTable?(table: TBlockTable): TInput | null;
 } & (
   | { check: 'claims' }
   | {
@@ -180,6 +199,41 @@ export function chartFigureProblems(
   return [];
 }
 
+const MAX_CHART_LABEL = 60;
+/** Longer, the heading is a sentence of the page rather than a name for the table, and the title is the header alone. */
+const MAX_CHART_TITLE = 120;
+
+/**
+ * A chart of one column of numbers, titled by the heading it sits under and its column header in the source's words: a
+ * pie for percentages that sum to about 100, a line for labels that are points in time in order, else a bar. Null when
+ * a label is too long for the chart or nothing short names it.
+ */
+export function chartFromTable(table: TBlockTable): {
+  title: string;
+  type: 'bar' | 'line' | 'pie';
+  points: Array<{ id: string; label: string; value: number }>;
+} | null {
+  const named = [table.caption, table.measure].filter(Boolean).join(': ');
+  const title = named.length <= MAX_CHART_TITLE ? named : table.measure;
+  if (!title || title.length > MAX_CHART_TITLE || table.rows.some((row) => row.label.length > MAX_CHART_LABEL))
+    return null;
+
+  const total = table.rows.reduce((sum, row) => sum + row.value, 0);
+  const times = table.rows.map((row) => chartTimeKey(row.label));
+  const type =
+    table.unit === '%' && Math.abs(total - 100) <= 1
+      ? 'pie'
+      : times.every((time, index) => time !== null && (index === 0 || time > (times[index - 1] ?? Infinity)))
+        ? 'line'
+        : 'bar';
+
+  return {
+    title,
+    type,
+    points: table.rows.map((row, index) => ({ id: `p${index + 1}`, label: row.label, value: row.value }))
+  };
+}
+
 /**
  * The course builder's policy for every block type. Adding a type to `BLOCK_DEFINITIONS` fails the typecheck until it
  * is classified here, and only a type with an `agent` contract can be `catalogue`.
@@ -234,11 +288,12 @@ export const COURSE_BUILDER_BLOCKS = {
     by: 'writer',
     check: 'figures',
     rule: [
-      'A chart only where a source gives several values of one quantity in one unit, such as a table or list with a',
-      'column of numbers: one point a value, labelled as the source labels it. A bar chart, unless the values are',
-      'percentages of one total (pie) or points in time in order (line). Never chart years, versions, ids or phone numbers.'
+      'A chart shows how several things a source gives numbers for compare, such as counts, shares or scores in one',
+      'unit: one point a value, labelled as the source labels it. A bar chart, unless the values are percentages of one',
+      'total (pie) or points in time in order (line). Not for years, versions, ids or phone numbers.'
     ].join(' '),
-    figures: chartFigureProblems
+    figures: chartFigureProblems,
+    fromTable: chartFromTable
   },
   slides: { via: 'none', reason: 'It embeds a third-party deck the customer must own.' },
   document: {
