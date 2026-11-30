@@ -40,6 +40,28 @@ const CATALOGUE_SAMPLES: Partial<Record<TBlockType, Record<string, unknown>>> = 
       { id: 'web', name: 'Web', note: 'Open the board in the web app.' },
       { id: 'mobile', name: 'Mobile', note: 'Open the board in the mobile app.' }
     ]
+  },
+  chart: {
+    title: 'Boards by team',
+    type: 'bar',
+    points: [
+      { id: 'sales', label: 'Sales', value: 12 },
+      { id: 'support', label: 'Support', value: 30 }
+    ]
+  },
+  flashcards: {
+    cards: [
+      { id: 'card-1', question: 'Board', answer: 'A page of charts.' },
+      { id: 'card-2', question: 'Widget', answer: 'One chart on a board.' }
+    ]
+  },
+  multiple_choice: {
+    question: 'Where do you add a chart?',
+    options: [
+      { id: 'option-1', text: 'On a board' },
+      { id: 'option-2', text: 'In settings' }
+    ],
+    correctOptionId: 'option-1'
   }
 };
 
@@ -263,13 +285,16 @@ describe('course builder export', () => {
     expect(blocks[1]).toEqual({ type: 'image', data: { url: 'https://cdn.acme.com/chart.png', fit: 'contain' } });
   });
 
-  it('offers the writer the allowed assistant-authored block types, each with its JSON Schema and a check', () => {
+  it('catalogues the allowed assistant-authored block types, each with its JSON Schema and who writes it', () => {
     const catalogue = courseBuilderBlockCatalogue();
     const process = catalogue.find((entry) => entry.type === 'process')!;
 
-    expect(catalogue.map((entry) => [entry.type, entry.check, !!entry.reinforces])).toEqual([
-      ['tabs', 'claims', false],
-      ['process', 'claims', false]
+    expect(catalogue.map((entry) => [entry.type, entry.by, entry.by === 'writer' ? entry.check : entry.from])).toEqual([
+      ['chart', 'writer', 'figures'],
+      ['flashcards', 'quiz', 'pairs'],
+      ['tabs', 'writer', 'claims'],
+      ['multiple_choice', 'quiz', 'question'],
+      ['process', 'writer', 'claims']
     ]);
     expect(process.purpose).toContain('Numbered steps');
     expect(process.inputSchema).toMatchObject({ type: 'object', required: ['steps'] });
@@ -330,6 +355,87 @@ describe('course builder export', () => {
     expect(draft.warnings.filter((warning) => warning.code === 'lesson-block-dropped')).toEqual([]);
   });
 
+  it('builds valid quiz-authored blocks from a verified question and term pairs, keyed to the right option', () => {
+    const catalogue = courseBuilderBlockCatalogue();
+    const question = catalogue.find((entry) => entry.type === 'multiple_choice')!;
+    const cards = catalogue.find((entry) => entry.type === 'flashcards')!;
+    if (question.by !== 'quiz' || question.from !== 'question' || cards.by !== 'quiz' || cards.from !== 'pairs')
+      throw new Error('multiple_choice and flashcards are written by the quiz stage');
+
+    const input = question.fromQuestion({
+      prompt: 'Where do you add a chart?',
+      options: [
+        { label: 'In settings', correct: false },
+        { label: 'On a board', correct: true },
+        { label: 'In the inbox', correct: false }
+      ]
+    });
+    const deck = cards.fromPairs([
+      { term: 'Board', meaning: 'A page of charts.' },
+      { term: 'Widget', meaning: 'One chart on a board.' }
+    ]);
+
+    expect(question.validate(input)).toEqual([]);
+    expect(cards.validate(deck)).toEqual([]);
+    expect(cards.validate(cards.fromPairs([]))).not.toEqual([]);
+
+    const pkg = learningPackage();
+    pkg.courses[0].sections[1].lessons[0].blocks = [
+      { type: 'text', html: '<p>Before.</p>', citations: [CITATION] },
+      { type: 'block', blockType: 'multiple_choice', input, citations: [CITATION] },
+      { type: 'block', blockType: 'flashcards', input: deck, citations: [CITATION] }
+    ];
+    const blocks = toCourseImportDraft(pkg, 'dashboards').lessons[1].blocks ?? [];
+
+    expect(blocks.map((block) => block.type)).toEqual(['note', 'multiple_choice', 'flashcards', 'note']);
+    expect(blocks[1].data).toMatchObject({
+      question: 'Where do you add a chart?',
+      correctOptionId: 'option-2',
+      options: [
+        { id: 'option-1', text: 'In settings' },
+        { id: 'option-2', text: 'On a board' },
+        { id: 'option-3', text: 'In the inbox' }
+      ]
+    });
+    expect(blocks[2].data).toEqual({
+      cards: [
+        { id: 'card-1', question: 'Board', answer: 'A page of charts.' },
+        { id: 'card-2', question: 'Widget', answer: 'One chart on a board.' }
+      ]
+    });
+  });
+
+  it('allows a pie chart only for shares of one total and a line chart only for points in time', () => {
+    const chart = courseBuilderBlockCatalogue().find((entry) => entry.type === 'chart')!;
+    if (chart.by !== 'writer' || chart.check !== 'figures' || !chart.figures)
+      throw new Error('chart is checked by its figures');
+    const input = (type: string, ...points: Array<[string, number]>) => ({
+      title: 'Tickets',
+      type,
+      points: points.map(([label, value], index) => ({ id: `p${index}`, label, value }))
+    });
+
+    expect(chart.figures(input('pie', ['Email', 45], ['Chat', 30], ['Phone', 25]), { unit: '%', text: '' })).toEqual(
+      []
+    );
+    expect(chart.figures(input('pie', ['Email', 45], ['Chat', 30]), { unit: '%', text: '' })[0]).toMatch(
+      /use a bar chart$/
+    );
+    expect(
+      chart.figures(input('donut', ['Email', 450], ['Chat', 300]), { unit: '', text: 'Of the total of 750 tickets' })
+    ).toEqual([]);
+    expect(
+      chart.figures(input('line', ['Q1 2025', 4], ['Q2 2025', 6], ['Q3 2025', 9]), { unit: '', text: '' })
+    ).toEqual([]);
+    expect(chart.figures(input('line', ['Q2 2025', 4], ['Q1 2025', 6]), { unit: '', text: '' })[0]).toMatch(
+      /bar chart$/
+    );
+    expect(chart.figures(input('line', ['Email', 4], ['Chat', 6]), { unit: '', text: '' })[0]).toMatch(/bar chart$/);
+    expect(chart.figures(input('bar', ['Email', 4]), { unit: '', text: '' })).toEqual([
+      'a chart needs at least 2 values'
+    ]);
+  });
+
   it('stores the https screenshots shown on a step or a tab in the block, and leaves out one that is not https', () => {
     const catalogue = courseBuilderBlockCatalogue();
     const image = (item: number, url: string) => ({
@@ -362,7 +468,9 @@ describe('course builder export', () => {
     const blocks = draft.lessons[1].blocks ?? [];
     const [process, tabs] = blocks.filter((block) => block.type !== 'note').map((block) => block.data);
 
-    expect(catalogue.filter((entry) => entry.withItemImage).map((entry) => entry.type)).toEqual(['tabs', 'process']);
+    expect(
+      catalogue.filter((entry) => entry.by === 'writer' && entry.withItemImage).map((entry) => entry.type)
+    ).toEqual(['tabs', 'process']);
     expect(blocks.map((block) => block.type)).toEqual(['note', 'process', 'tabs', 'note']);
     expect(process).toMatchObject({
       steps: [{ id: 'a' }, { id: 'b', imageUrl: 'https://cdn.acme.com/new-chart.png' }]
