@@ -265,7 +265,12 @@ vi.mock('@cio/course-builder', async (importOriginal) => {
 
       return { course: { key: 'c1' }, gaps: [], issues: [], stats: {} };
     }),
-    finishStage: vi.fn(async () => ({ course: { key: 'c1', title: 'Work orders' }, gaps: [], removedItems: [] })),
+    finishStage: vi.fn(async () => ({
+      course: { key: 'c1', title: 'Work orders' },
+      check: { claims: 0, issuesByKind: {}, unchecked: 0 },
+      gaps: [],
+      removedItems: []
+    })),
     affordablePlans: builder.affordablePlans.mockImplementation(original.affordablePlans as never),
     courseCostEstimateUsd: vi.fn((plan: { title: string }) => (plan.title === 'Assets' ? stages.assetsCostUsd : 1)),
     cardSource: builder.cardSource,
@@ -827,7 +832,9 @@ describe('basisOfPlan', () => {
 });
 
 const courseBuilderModule = '@cio/course-builder';
-const { discoverSources, planStage, understandStage }: Record<string, Mock> = await import(courseBuilderModule);
+const { discoverSources, finishStage, planStage, understandStage }: Record<string, Mock> = await import(
+  courseBuilderModule
+);
 const enqueueMock = vi.mocked(enqueueCourseBuildStage);
 const enqueueToStore = enqueueMock.getMockImplementation()!;
 
@@ -916,6 +923,48 @@ describe('a retried stage resumes from what its failed attempt stored', () => {
     expect(deleted.courseIds).toEqual([]);
     expect(store.courses.get(first.id)).toMatchObject({ status: 'READY', courseId: 'course-1' });
     expect(store.jobs.get(job.id)?.status).toBe('COMPLETED');
+  });
+});
+
+describe('a course left with unchecked lessons or questions', () => {
+  const unchecked = {
+    course: { key: 'c1', title: 'Work orders' },
+    check: { claims: 0, issuesByKind: {}, unchecked: 2 },
+    gaps: [],
+    removedItems: []
+  };
+
+  it('fails its finish so the stage is tried again, storing nothing and queueing no export', async () => {
+    const job = await plannedBuild();
+    const [first] = [...store.courses.values()];
+    await runCourseBuildWrite(job.id, first.id, host);
+    vi.mocked(finishStage).mockResolvedValueOnce(unchecked);
+
+    await expect(runCourseBuildFinish(job.id, first.id, host)).rejects.toThrow(
+      'The checks of 2 lessons or questions of "Work orders" failed'
+    );
+    expect(store.courses.get(first.id)).toMatchObject({ status: 'CHECKING' });
+    expect(store.courses.get(first.id)?.finished).toBeFalsy();
+    expect(enqueuedStages()).not.toContain('export');
+
+    await runCourseBuildFinish(job.id, first.id, host);
+    expect(store.courses.get(first.id)).toMatchObject({ status: 'EXPORTING' });
+  });
+
+  it('is failed instead of exported when it was stored finished', async () => {
+    const job = await plannedBuild();
+    const [first] = [...store.courses.values()];
+    await runCourseBuildWrite(job.id, first.id, host);
+    Object.assign(store.courses.get(first.id)!, { status: 'EXPORTING', finished: unchecked });
+    vi.mocked(publishPackageCourse).mockClear();
+
+    await runCourseBuildExport(job.id, first.id, host);
+
+    expect(publishPackageCourse).not.toHaveBeenCalled();
+    expect(store.courses.get(first.id)).toMatchObject({
+      status: 'FAILED',
+      error: { message: expect.stringContaining('so the course is not exported') }
+    });
   });
 });
 
