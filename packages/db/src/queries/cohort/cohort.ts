@@ -755,10 +755,26 @@ export async function isOrgAdminByCohortId(cohortId: string, profileId: string):
   }
 }
 
-export async function addCohortMember(data: TNewCohortMember, dbClient: DbOrTxClient = db): Promise<TCohortMember> {
+export async function addCohortMember(
+  data: TNewCohortMember,
+  dbClient: DbOrTxClient = db,
+  options: { claimEmailOnlyRows?: boolean } = {}
+): Promise<TCohortMember> {
   try {
     if (data.profileId) {
-      if (hasCohortEmail(data.email)) {
+      if (options.claimEmailOnlyRows === false && hasCohortEmail(data.email)) {
+        const [existing] = await dbClient
+          .select({ id: schema.cohortMember.id })
+          .from(schema.cohortMember)
+          .where(
+            and(eq(schema.cohortMember.cohortId, data.cohortId), eq(schema.cohortMember.profileId, data.profileId))
+          )
+          .limit(1);
+
+        if (!existing) {
+          await assertNoUnclaimedCohortEmailOnlyRow(data.cohortId, data.email, dbClient);
+        }
+      } else if (hasCohortEmail(data.email)) {
         await claimEmailOnlyCohortMembersForCohorts(
           [data.cohortId],
           [{ profileId: data.profileId, email: data.email }],
@@ -781,6 +797,8 @@ export async function addCohortMember(data: TNewCohortMember, dbClient: DbOrTxCl
     if (!member) throw new Error('Failed to add cohort member');
     return member;
   } catch (error) {
+    if (error instanceof AppError) throw error;
+
     console.error('addCohortMember error:', error);
     throw new Error(`Failed to add cohort member: ${error instanceof Error ? error.message : 'Unknown error'}`);
   }

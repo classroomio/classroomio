@@ -261,11 +261,11 @@ async function claimEmailOnlyGroupRows(
 }
 
 function mergeClaimResults(results: TEmailOnlyClaimResult[]): TEmailOnlyClaimResult {
-  return {
-    claimed: results.reduce((sum, result) => sum + result.claimed, 0),
-    removedDuplicates: results.reduce((sum, result) => sum + result.removedDuplicates, 0),
-    claimedGroupIds: [...new Set(results.flatMap((result) => result.claimedGroupIds))]
-  };
+  const claimed = results.reduce((sum, result) => sum + result.claimed, 0);
+  const removedDuplicates = results.reduce((sum, result) => sum + result.removedDuplicates, 0);
+  const claimedGroupIds = [...new Set(results.flatMap((result) => result.claimedGroupIds))];
+
+  return { claimed, removedDuplicates, claimedGroupIds };
 }
 
 /**

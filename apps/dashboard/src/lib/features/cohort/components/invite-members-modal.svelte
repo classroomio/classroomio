@@ -179,7 +179,13 @@
     const result = await cohortApi.inviteStudentsToCohort(cohortId, { recipientCsv, sendEmail });
     if (!result) return false;
 
-    inviteOutcomes = result.rows.map((row) => ({ email: row.email, labelKey: getImportOutcomeLabelKey(row) }));
+    const failedEmails = new Set((result.emailFailures ?? []).map((failure) => failure.email.toLowerCase()));
+    inviteOutcomes = result.rows.map((row) => ({
+      email: row.email,
+      labelKey: failedEmails.has(row.email.toLowerCase())
+        ? 'course.navItem.people.invite_modal.email_failed'
+        : getImportOutcomeLabelKey(row)
+    }));
     onMembersChanged?.();
 
     return true;

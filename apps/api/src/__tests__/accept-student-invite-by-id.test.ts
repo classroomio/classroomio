@@ -195,7 +195,7 @@ describe('acceptStudentInviteById', () => {
     expect(markUserAndProfileEmailVerified).toHaveBeenCalledWith('u1', expect.anything());
     expect(enrollOrganizationInviteUserCore).toHaveBeenCalledWith(
       expect.anything(),
-      expect.objectContaining({ courseIds: ['course-1'], profileId: 'u1', roleId: 3 })
+      expect.objectContaining({ courseIds: ['course-1'], profileId: 'u1', roleId: 3, identityProven: true })
     );
     expect(optimisticIncrementCourseInviteUsedCount).toHaveBeenCalledTimes(1);
     expect(optimisticIncrementCourseInviteUsedCount).toHaveBeenCalledWith(expect.anything(), INVITE_ID, 0);

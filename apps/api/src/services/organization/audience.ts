@@ -1636,7 +1636,23 @@ export async function updatePendingAudienceMemberEmail(
 
   let studentMilestoneNotification: StudentMilestoneNotification | null = null;
 
+  const fullnamesByEmail = new Map<string, string>();
+  const previousFullname = parseFullnameFromInviteMetadata(previousInvite?.metadata);
+  if (previousFullname) fullnamesByEmail.set(normalizedEmail, previousFullname);
+
+  const inviteInput: StudentOrgInviteInput = {
+    orgId,
+    organization,
+    emails: [normalizedEmail],
+    courseIds: parseCourseIdsFromInviteMetadata(carriedInvite?.metadata),
+    cohortIds: parseCohortIdsFromInviteMetadata(carriedInvite?.metadata),
+    invitedByProfileId,
+    shouldSendEmail: data.sendEmail,
+    fullnamesByEmail
+  };
+
   let updatedMember;
+  let createdInvites: TStudentOrgInvites | null = null;
   try {
     updatedMember = await db.transaction(async (tx) => {
       if (await hasLapsedStudentInvite(orgId, memberId, tx)) {
@@ -1656,6 +1672,8 @@ export async function updatePendingAudienceMemberEmail(
         throw new AppError('Audience member not found', ErrorCodes.NOT_FOUND, 404);
       }
 
+      createdInvites = await createStudentOrgInvites(inviteInput, tx);
+
       return updated;
     });
   } catch (error) {
@@ -1664,20 +1682,7 @@ export async function updatePendingAudienceMemberEmail(
     throw error;
   }
 
-  const fullnamesByEmail = new Map<string, string>();
-  const previousFullname = parseFullnameFromInviteMetadata(previousInvite?.metadata);
-  if (previousFullname) fullnamesByEmail.set(normalizedEmail, previousFullname);
-
-  await createStudentOrgInvitesAndSendEmails({
-    orgId,
-    organization,
-    emails: [normalizedEmail],
-    courseIds: parseCourseIdsFromInviteMetadata(carriedInvite?.metadata),
-    cohortIds: parseCohortIdsFromInviteMetadata(carriedInvite?.metadata),
-    invitedByProfileId,
-    shouldSendEmail: data.sendEmail,
-    fullnamesByEmail
-  });
+  await sendStudentOrgInvites(inviteInput, createdInvites);
 
   if (studentMilestoneNotification) {
     notifyStudentMilestone(studentMilestoneNotification).catch((error) => {

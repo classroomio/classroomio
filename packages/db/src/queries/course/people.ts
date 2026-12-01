@@ -691,10 +691,11 @@ export async function getCourseTeachers(options: {
  */
 export async function addCourseMember(
   courseId: string,
-  memberData: { profileId?: string; roleId: number; email?: string }
+  memberData: { profileId?: string; roleId: number; email?: string },
+  dbClient: DbOrTxClient = db
 ): Promise<{ member: TGroupmember; created: boolean }> {
   try {
-    const groupId = await getCourseGroupId(courseId);
+    const groupId = await getCourseGroupId(courseId, dbClient);
     if (!groupId) {
       throw new Error('Course group not found');
     }
@@ -702,7 +703,7 @@ export async function addCourseMember(
     if (memberData.profileId) {
       const profileId = memberData.profileId;
       const findLinkedRow = async () => {
-        const [row] = await db
+        const [row] = await dbClient
           .select()
           .from(schema.groupmember)
           .where(and(eq(schema.groupmember.groupId, groupId), eq(schema.groupmember.profileId, profileId)))
@@ -717,7 +718,7 @@ export async function addCourseMember(
       }
 
       if (memberData.email) {
-        await claimEmailOnlyGroupMembersForGroups([groupId], [{ profileId, email: memberData.email }], db);
+        await claimEmailOnlyGroupMembersForGroups([groupId], [{ profileId, email: memberData.email }], dbClient);
 
         const claimed = await findLinkedRow();
         if (claimed && Number(claimed.roleId) === Number(memberData.roleId)) {
@@ -725,7 +726,7 @@ export async function addCourseMember(
         }
 
         if (claimed) {
-          const [withRequestedRole] = await db
+          const [withRequestedRole] = await dbClient
             .update(schema.groupmember)
             .set({ roleId: memberData.roleId })
             .where(eq(schema.groupmember.id, claimed.id))
@@ -736,7 +737,7 @@ export async function addCourseMember(
       }
     }
 
-    const [newMember] = await db
+    const [newMember] = await dbClient
       .insert(schema.groupmember)
       .values({
         groupId,

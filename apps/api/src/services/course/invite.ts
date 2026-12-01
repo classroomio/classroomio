@@ -65,7 +65,7 @@ import { buildEmailFromName, buildEmailBranding, type EmailBranding } from '@cio
 import { enqueueTransactionalEmail, enqueueTransactionalEmails } from '@api/services/jobs';
 import { getProfileByEmail, markUserAndProfileEmailVerified } from '@cio/db/queries/auth';
 import { generateSlug } from '@cio/utils/functions';
-import { emitComplianceEnrollmentEvents, ensureComplianceEnrollmentRecordsForProfiles } from './compliance';
+import { ensureComplianceEnrollmentRecordsForProfiles } from './compliance';
 import { getWelcomeSessionIcs } from './session-invite';
 import { db, type DbOrTxClient } from '@cio/db/drizzle';
 import { trackServerEvent, SERVER_EVENTS } from '@cio/tracking';
@@ -1016,8 +1016,7 @@ export async function enrollInCourse(
 
   await invalidateOrgStats(org.id);
 
-  const { createdRecords } = await ensureComplianceEnrollmentRecordsForProfiles([courseId], [user.id]);
-  await emitComplianceEnrollmentEvents(createdRecords);
+  await ensureComplianceEnrollmentRecordsForProfiles([courseId], [user.id]);
 
   const fulfilled = await buildFulfilledSummary(org.id, bindResult, [courseId]);
 
@@ -1472,7 +1471,8 @@ async function acceptStudentInviteWith(options: InviteAcceptOptions, user: TAuth
       cohortIds: [],
       profileId: user.id,
       email: normalizedEmail,
-      roleId: ROLE.STUDENT
+      roleId: ROLE.STUDENT,
+      identityProven
     });
     const [enrolledMember] = enrollment.enrolledMembers;
 
@@ -1533,8 +1533,7 @@ async function acceptStudentInviteWith(options: InviteAcceptOptions, user: TAuth
     await invalidateOrgStats(result.organizationId);
   }
 
-  const { createdRecords } = await ensureComplianceEnrollmentRecordsForProfiles([result.courseId], [user.id]);
-  await emitComplianceEnrollmentEvents(createdRecords);
+  await ensureComplianceEnrollmentRecordsForProfiles([result.courseId], [user.id]);
 
   if (!result.alreadyJoined) {
     await sendStudentJoinEmails({

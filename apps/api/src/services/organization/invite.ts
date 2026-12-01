@@ -197,6 +197,7 @@ async function enrollOrganizationInviteUser(
     profileId: string;
     email: string;
     roleId: number;
+    identityProven: boolean;
   }
 ): Promise<TInviteEnrollment> {
   return enrollOrganizationInviteUserCore(tx, params, {
@@ -285,7 +286,8 @@ async function acceptOrganizationInviteWith(
       cohortIds,
       profileId: user.id,
       email: normalizedEmail,
-      roleId: row.invite.roleId
+      roleId: row.invite.roleId,
+      identityProven
     });
 
     return {

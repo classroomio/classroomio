@@ -18,6 +18,11 @@ vi.mock('@cio/db/queries/course', () => ({
   getOrgIdByCourseId: vi.fn().mockResolvedValue('org-1')
 }));
 
+const TX = { tx: true };
+vi.mock('@cio/db/drizzle', () => ({
+  db: { transaction: vi.fn((run: (tx: unknown) => unknown) => run(TX)) }
+}));
+
 vi.mock('@cio/core/utils/redis/org-stats-cache', () => ({
   invalidateOrgStats: vi.fn()
 }));
@@ -134,7 +139,7 @@ describe('adding a course member who is already in the course with the same role
     expect(addedMembers).toEqual([]);
     expect(emitCourseMemberAddedWebhookEvent).not.toHaveBeenCalled();
     expect(enqueueTransactionalEmails).not.toHaveBeenCalled();
-    expect(ensureComplianceEnrollmentRecordsForProfiles).toHaveBeenCalledWith(['course-1'], ['profile-1']);
+    expect(ensureComplianceEnrollmentRecordsForProfiles).toHaveBeenCalledWith(['course-1'], ['profile-1'], TX);
   });
 
   it('addMembers with rejectExisting returns 409 COURSE_MEMBER_EXISTS', async () => {

@@ -9,7 +9,13 @@ import { sortNewestFirst } from '../utils/notification-utils';
  * (The legacy per-type invite apis stay for the org chooser and onboarding redirect.)
  */
 class NotificationsApi {
-  items = $derived(sortNewestFirst(toPendingInvitationNotifications(pendingInvitationsApi.groups)));
+  items = $derived(
+    sortNewestFirst(
+      toPendingInvitationNotifications(
+        pendingInvitationsApi.groups.filter((group) => !pendingInvitationsApi.joinedByOrg.has(group.organization.id))
+      )
+    )
+  );
   unreadCount = $derived(this.items.filter((item) => item.unread).length);
 
   get isLoading() {

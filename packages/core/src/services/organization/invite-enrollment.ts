@@ -4,6 +4,7 @@ import { addCohortMember, getCourseIdsByCohortIds, getExistingCohortMembers } fr
 import { getCourseGroupIds } from '@cio/db/queries/course';
 import { enrollUsersInCourseGroups } from '@cio/db/queries/group';
 import type { TCourseCompletionRecord, TGroupmember } from '@cio/db/types';
+import { AppError } from '@cio/utils/errors';
 
 export type TInviteEnrollment = {
   enrolledMembers: TGroupmember[];
@@ -17,6 +18,11 @@ export type TInviteEnrollmentParams = {
   profileId: string;
   email: string;
   roleId: number;
+  /**
+   * Whether the caller proved the profile owns the email (verified account or single-email token). Unproven joins
+   * must pass false so email-only rows cannot be claimed with someone else's role.
+   */
+  identityProven?: boolean;
 };
 
 export type TInviteEnrollmentDeps = {
@@ -41,6 +47,8 @@ export async function enrollOrganizationInviteUserCore(
   const cohortMembers: TCohortMember[] = [];
 
   try {
+    const claimEmailOnlyRows = params.identityProven === true;
+
     if (params.courseIds.length > 0) {
       const courseGroupMappings = await getCourseGroupIds(params.courseIds, dbClient);
       const courseGroupIds = courseGroupMappings.map((mapping) => mapping.groupId).filter(Boolean) as string[];
@@ -49,7 +57,8 @@ export async function enrollOrganizationInviteUserCore(
         courseGroupIds,
         [{ profileId: params.profileId, email: params.email }],
         params.roleId,
-        dbClient
+        dbClient,
+        { claimEmailOnlyRows }
       );
       enrolledMembers.push(...courseMembers);
       if (deps.ensureComplianceEnrollmentRecords) {
@@ -75,7 +84,8 @@ export async function enrollOrganizationInviteUserCore(
             profileId: params.profileId,
             email: params.email
           },
-          dbClient
+          dbClient,
+          { claimEmailOnlyRows }
         );
         cohortMembers.push(cohortMember);
       }
@@ -91,7 +101,8 @@ export async function enrollOrganizationInviteUserCore(
           cohortGroupIds,
           [{ profileId: params.profileId, email: params.email }],
           params.roleId,
-          dbClient
+          dbClient,
+          { claimEmailOnlyRows }
         );
         enrolledMembers.push(...cohortCourseMembers);
         if (deps.ensureComplianceEnrollmentRecords) {
@@ -107,6 +118,8 @@ export async function enrollOrganizationInviteUserCore(
 
     return { enrolledMembers, complianceRecords, cohortMembers };
   } catch (error) {
+    if (error instanceof AppError) throw error;
+
     console.error('enrollOrganizationInviteUserCore error:', error);
     throw new Error(`Failed to enroll invite user: ${error instanceof Error ? error.message : 'Unknown error'}`);
   }

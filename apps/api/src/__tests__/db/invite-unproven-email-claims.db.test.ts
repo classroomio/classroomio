@@ -329,4 +329,52 @@ describe.skipIf(!shouldRun)('email-only claims without proven ownership (databas
     expect(rows[0].id).toBe(created?.id);
     expect(rows[0].profileId).toBe(learnerId);
   });
+
+  it('refuses invite enrollment through an unproven email instead of claiming an invited tutor row', async () => {
+    const { enrollOrganizationInviteUserCore } = await import('@cio/core/services/organization/invite-enrollment');
+    const { db } = await import('@db/drizzle');
+    const { groupId, courseId } = await createCourseGroup(organizationId, 'invite-unproven');
+    const email = memberEmail('invite-tutor');
+
+    const tutorRow = await insertEmailOnlyGroupMember(groupId, email, ROLE.TUTOR);
+
+    await expect(
+      enrollOrganizationInviteUserCore(db, {
+        courseIds: [courseId],
+        cohortIds: [],
+        profileId: learnerId,
+        email,
+        roleId: ROLE.STUDENT,
+        identityProven: false
+      })
+    ).rejects.toMatchObject({ statusCode: 403, code: 'EMAIL_NOT_VERIFIED' });
+
+    const rows = await groupMemberRows(groupId, email);
+
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ id: tutorRow.id, profileId: null, roleId: ROLE.TUTOR });
+  });
+
+  it('claims the invited tutor row for invite enrollment once the email is proven', async () => {
+    const { enrollOrganizationInviteUserCore } = await import('@cio/core/services/organization/invite-enrollment');
+    const { db } = await import('@db/drizzle');
+    const { groupId, courseId } = await createCourseGroup(organizationId, 'invite-proven');
+    const email = memberEmail('invite-tutor-proven');
+
+    const tutorRow = await insertEmailOnlyGroupMember(groupId, email, ROLE.TUTOR);
+
+    await enrollOrganizationInviteUserCore(db, {
+      courseIds: [courseId],
+      cohortIds: [],
+      profileId: learnerId,
+      email,
+      roleId: ROLE.STUDENT,
+      identityProven: true
+    });
+
+    const rows = await groupMemberRows(groupId, email);
+
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ id: tutorRow.id, profileId: learnerId, roleId: ROLE.TUTOR });
+  });
 });

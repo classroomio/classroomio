@@ -270,7 +270,8 @@ export async function claimEmailOnlyMemberships(
           cohortIds: claimed.cohortIds,
           profileId: params.profileId,
           email,
-          roleId: ROLE.STUDENT
+          roleId: ROLE.STUDENT,
+          identityProven: true
         },
         deps
       )
@@ -312,7 +313,7 @@ async function fulfilSameOrgStudentInvites(
     const cohortIds = parseCohortIdsFromInviteMetadata(invite.metadata);
     const inviteEnrollment = await enrollOrganizationInviteUserCore(
       tx,
-      { courseIds, cohortIds, profileId, email, roleId: ROLE.STUDENT },
+      { courseIds, cohortIds, profileId, email, roleId: ROLE.STUDENT, identityProven: true },
       deps
     );
 
@@ -334,7 +335,7 @@ async function fulfilSameOrgStudentInvites(
 
     const inviteEnrollment = await enrollOrganizationInviteUserCore(
       tx,
-      { courseIds: [invite.courseId], cohortIds: [], profileId, email, roleId: ROLE.STUDENT },
+      { courseIds: [invite.courseId], cohortIds: [], profileId, email, roleId: ROLE.STUDENT, identityProven: true },
       deps
     );
 

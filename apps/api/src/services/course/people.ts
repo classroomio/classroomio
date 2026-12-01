@@ -34,6 +34,7 @@ import { getCourseWithOrgData, getOrgIdByCourseId } from '@cio/db/queries/course
 import { getProfilesByIds } from '@cio/db/queries/auth';
 import { buildEmailFromName, buildEmailBranding } from '@cio/email';
 import { enqueueTransactionalEmails } from '@api/services/jobs';
+import { db } from '@cio/db/drizzle';
 import { ensureComplianceEnrollmentRecordsForProfiles } from './compliance';
 import { getCourseMemberProgressSummaries } from './member-progress';
 import { getWelcomeSessionIcs } from './session-invite';
@@ -381,15 +382,15 @@ export async function addMembers(
       theme: courseOrgData.orgTheme
     });
 
-    // Add members sequentially so partial failures still invalidate stats for successful inserts.
+    // One transaction for every membership write and compliance record, so a later duplicate rolls back the
+    // earlier inserts instead of leaving them without compliance records or welcome emails.
     const addedMembers: TGroupmember[] = [];
     const addedInputs: TAddCourseMembers = [];
     const existingStudentProfileIds: string[] = [];
-    let addedStudentMember = false;
 
-    try {
+    await db.transaction(async (tx) => {
       for (const member of members) {
-        const { member: addedMember, created } = await addCourseMember(courseId, member);
+        const { member: addedMember, created } = await addCourseMember(courseId, member, tx);
 
         if (!created) {
           if (rejectExisting || Number(addedMember.roleId) !== Number(member.roleId)) {
@@ -404,31 +405,31 @@ export async function addMembers(
 
         addedMembers.push(addedMember);
         addedInputs.push(member);
-        await emitCourseMemberAddedWebhookEvent(courseId, addedMember, {
-          source: context.source ?? buildMemberSource('admin'),
-          actorProfileId: context.actorProfileId
-        });
-
-        if (member.roleId === ROLE.STUDENT) {
-          addedStudentMember = true;
-        }
-      }
-    } finally {
-      if (addedStudentMember) {
-        await invalidateOrgStats(courseOrgData.orgId);
       }
 
-      captureLearnersEnrolled(addedMembers, 'admin', source);
+      const createdStudentProfileIds = addedInputs
+        .filter((member) => member.roleId === ROLE.STUDENT && member.profileId)
+        .map((member) => member.profileId!);
+      const studentProfileIds = [...new Set([...createdStudentProfileIds, ...existingStudentProfileIds])];
+
+      if (studentProfileIds.length > 0) {
+        await ensureComplianceEnrollmentRecordsForProfiles([courseId], studentProfileIds, tx);
+      }
+    });
+
+    const hasCreatedStudent = addedInputs.some((member) => member.roleId === ROLE.STUDENT);
+    if (hasCreatedStudent) {
+      await invalidateOrgStats(courseOrgData.orgId);
     }
 
-    const addedStudentProfileIds = addedInputs
-      .filter((member) => member.roleId === ROLE.STUDENT && member.profileId)
-      .map((member) => member.profileId!);
-    const studentProfileIds = [...new Set([...addedStudentProfileIds, ...existingStudentProfileIds])];
-
-    if (studentProfileIds.length > 0) {
-      await ensureComplianceEnrollmentRecordsForProfiles([courseId], studentProfileIds);
+    for (const addedMember of addedMembers) {
+      await emitCourseMemberAddedWebhookEvent(courseId, addedMember, {
+        source: context.source ?? buildMemberSource('admin'),
+        actorProfileId: context.actorProfileId
+      });
     }
+
+    captureLearnersEnrolled(addedMembers, 'admin', source);
 
     if (!sendEmail) {
       return addedMembers;
