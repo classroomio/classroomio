@@ -74,7 +74,9 @@ export const ZPublicApiAddCohortMembersResponse = z.object({
         inviteId: z.string().uuid().nullable().describe('The organization invite that carries the cohort')
       })
     )
-    .describe('Students who have not joined your organization yet; they join the cohort when they accept'),
+    .describe(
+      'One entry per requested email. Invited entries join the cohort when they accept; enrolled entries were already in your organization and were added directly.'
+    ),
   errors: z
     .array(
       z.object({
