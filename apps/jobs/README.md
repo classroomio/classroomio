@@ -1,8 +1,9 @@
 # @cio/jobs-worker
 
 BullMQ worker process for ClassroomIO. Runs every background job the
-`@cio/api` enqueues — emails, lesson video post-processing (probe / thumbnail /
-extract-audio / transcribe), and maintenance tasks.
+`@cio/api` enqueues — emails, notifications, webhooks, lesson video post-processing
+(probe / thumbnail / extract-audio / transcribe), YouTube captions, AI course generation,
+large audience bulk actions, and maintenance tasks.
 
 The worker is a separate Node process from the API. They communicate **only**
 through Redis. Stop the worker, restart the worker, redeploy the worker — the
@@ -60,7 +61,7 @@ The worker writes to three tables:
 
 - `media_job` — user-visible processing state. Without transcription, it completes after probing and thumbnailing; with transcription, audio extraction and transcription follow. Surfaces as the upload progress bar in the dashboard.
 - `job_step` — per-step idempotency ledger so retries skip already-finished work (e.g. don't re-upload a thumbnail).
-- `dead_letter_job` — terminal failures after BullMQ exhausts retries. Used for operator triage.
+- `dead_letter_job` — terminal failures after BullMQ exhausts retries (not `audience` or `maintenance` jobs). Used for operator triage.
 
 Email jobs intentionally don't have a parallel DB ledger - BullMQ's own job
 state (visible via bull-board, see below) is the source of truth for "did this
@@ -167,10 +168,10 @@ in `apps/api` at `/admin/queues`.
 
 | Scenario                 | API behaviour                                                                                         | Job state                                                                           |
 | ------------------------ | ----------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| Worker stopped, Redis up | API enqueues normally, returns success                                                                | Sits in `waiting`. Drains as soon as the worker starts.                             |
+| Worker stopped, Redis up | API enqueues normally, returns success                                                                | Sits in `waiting`. Drains as soon as the worker starts, except `audience` actions older than 24 hours, which fail. |
 | Worker + Redis both down | Email helper logs once, returns empty result; media falls back to a `media_job` row with no BullMQ id | Domain action still succeeds; work is dropped (email) or stuck in `queued` (media). |
 | Worker crashes mid-job   | Other workers / next worker boot picks up retry                                                       | BullMQ moves the job back to `waiting` after the visibility timeout.                |
-| Job exhausts all retries | API unaffected                                                                                        | Row in `dead_letter_job` for triage.                                                |
+| Job exhausts all retries | API unaffected                                                                                        | Row in `dead_letter_job` for triage, except `audience` and `maintenance` jobs, which stay in BullMQ's `failed` set for 7 days.                                                |
 
 ## Production
 

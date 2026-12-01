@@ -5,6 +5,7 @@ import { Worker } from 'bullmq';
 import { JOB_NAMES, QUEUE_NAMES, ZAudienceBulkActionPayload, createRedisConnection } from '@cio/jobs';
 import { runQueuedAudienceBulkAction } from '@cio/core/services/organization/audience-bulk';
 
+import { isAudienceJobExpired } from '../utils/audience-job-age';
 import { errorMessage } from '../utils/cancel';
 import { log } from '../utils/logger';
 
@@ -15,6 +16,10 @@ const worker = new Worker(
   async (job) => {
     if (job.name !== JOB_NAMES.audience.bulkAction) {
       throw new Error(`Unknown audience job: ${job.name}`);
+    }
+
+    if (isAudienceJobExpired(job.timestamp)) {
+      throw new Error('Audience bulk action is more than 24 hours old; nothing further was applied');
     }
 
     const data = ZAudienceBulkActionPayload.parse(job.data ?? {});
