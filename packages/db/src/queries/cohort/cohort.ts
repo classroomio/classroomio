@@ -17,6 +17,7 @@ import {
 } from 'drizzle-orm';
 
 import { ROLE } from '@cio/utils/constants';
+import { AppError, ErrorCodes } from '@cio/utils/errors';
 import {
   COHORT_PEOPLE_WINDOW_DAYS,
   type TCohortPeopleActivityWindow,
@@ -406,6 +407,35 @@ function hasCohortEmail(email: string | null | undefined): email is string {
   return Boolean(email && email.trim());
 }
 
+/** Refuses a cohort join for an email that still has an unclaimed row, exactly like the organization binding does. */
+async function assertNoUnclaimedCohortEmailOnlyRow(
+  cohortId: string,
+  email: string,
+  dbClient: DbOrTxClient
+): Promise<void> {
+  const normalizedEmail = normalizeCohortEmail(email);
+  const [pendingRow] = await dbClient
+    .select({ id: schema.cohortMember.id })
+    .from(schema.cohortMember)
+    .where(
+      and(
+        eq(schema.cohortMember.cohortId, cohortId),
+        isNull(schema.cohortMember.profileId),
+        eq(sql`lower(trim(${schema.cohortMember.email}))`, normalizedEmail)
+      )
+    )
+    .limit(1);
+
+  if (pendingRow) {
+    throw new AppError(
+      'Verify your email address to accept the access waiting for it',
+      ErrorCodes.EMAIL_NOT_VERIFIED,
+      403,
+      'email'
+    );
+  }
+}
+
 export type TCohortEmailClaimResult = {
   claimed: number;
   removedDuplicates: number;
@@ -722,7 +752,8 @@ export async function addCohortMember(data: TNewCohortMember, dbClient: DbOrTxCl
 /**
  * Inserts a cohort member if absent, relying on the unique constraint rather than a
  * read-then-write. An email-only row for the same email is linked instead, given the requested role, and returned as
- * the new membership. Pass `claimEmailOnlyRows: false` when the caller has not proven the profile owns the email.
+ * the new membership. Pass `claimEmailOnlyRows: false` when the caller has not proven the profile owns the email;
+ * the join is then refused when the email still has an unclaimed row.
  * Returns null only when the membership already existed before this call.
  */
 export async function insertCohortMemberIfAbsent(
@@ -731,6 +762,10 @@ export async function insertCohortMemberIfAbsent(
   options: { claimEmailOnlyRows?: boolean } = {}
 ): Promise<TCohortMember | null> {
   try {
+    if (options.claimEmailOnlyRows === false && data.profileId && hasCohortEmail(data.email)) {
+      await assertNoUnclaimedCohortEmailOnlyRow(data.cohortId, data.email, dbClient);
+    }
+
     const claim =
       options.claimEmailOnlyRows === false || !data.profileId || !hasCohortEmail(data.email)
         ? null
@@ -768,6 +803,8 @@ export async function insertCohortMemberIfAbsent(
 
     return member ?? null;
   } catch (error) {
+    if (error instanceof AppError) throw error;
+
     console.error('insertCohortMemberIfAbsent error:', error);
     throw new Error(`Failed to add cohort member: ${error instanceof Error ? error.message : 'Unknown error'}`);
   }

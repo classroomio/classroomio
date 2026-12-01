@@ -5,6 +5,7 @@ import { and, asc, eq, inArray, isNotNull, isNull, ne, or, sql, type SQL } from 
 import { alias } from 'drizzle-orm/pg-core';
 
 import { ROLE } from '@cio/utils/constants';
+import { AppError, ErrorCodes } from '@cio/utils/errors';
 import { db, type DbOrTxClient } from '@db/drizzle';
 
 function normalizeEmail(email: string): string {
@@ -13,6 +14,10 @@ function normalizeEmail(email: string): string {
 
 function isMissingEmail(email: string | null | undefined): boolean {
   return !email || !normalizeEmail(email);
+}
+
+function hasUsableEmail(email: string | null | undefined): email is string {
+  return !isMissingEmail(email);
 }
 
 export async function createGroup(values: TNewGroup, dbClient: DbOrTxClient = db) {
@@ -26,13 +31,38 @@ export async function createGroup(values: TNewGroup, dbClient: DbOrTxClient = db
 
 export type TClaimEmailOnlyRowsOptions = {
   /**
-   * Whether matching email-only rows may be linked by email. Only a caller that has proven the profile owns the
-   * email (a verified account, or an admin acting for it) may claim them; a join on behalf of an unproven identity,
-   * such as self-enrollment with an unverified account, must pass false so an email-only staff row cannot be
-   * claimed with someone else's role.
+   * What to do with an unclaimed email-only row for the same email: `true` (the default) links it to the profile,
+   * so only callers that have proven the profile owns the email — a verified account, or an admin acting for it —
+   * may pass it. `false` refuses the join with the same verified-email error the organization binding raises, so an
+   * unproven join can neither claim the row nor create a second row for the same email.
    */
   claimEmailOnlyRows?: boolean;
 };
+
+/** Refuses a join for an email that still has an unclaimed row in the scope, exactly like the binding does. */
+async function assertNoUnclaimedEmailOnlyRow(groupId: string, email: string, dbClient: DbOrTxClient): Promise<void> {
+  const normalizedEmail = normalizeEmail(email);
+  const [pendingRow] = await dbClient
+    .select({ id: schema.groupmember.id })
+    .from(schema.groupmember)
+    .where(
+      and(
+        eq(schema.groupmember.groupId, groupId),
+        isNull(schema.groupmember.profileId),
+        eq(sql`lower(trim(${schema.groupmember.email}))`, normalizedEmail)
+      )
+    )
+    .limit(1);
+
+  if (pendingRow) {
+    throw new AppError(
+      'Verify your email address to accept the access waiting for it',
+      ErrorCodes.EMAIL_NOT_VERIFIED,
+      403,
+      'email'
+    );
+  }
+}
 
 /**
  * Adds one group member. A profile that already has a row keeps it; an email-only row for the same email is linked
@@ -46,20 +76,29 @@ export async function addGroupMember(
 ) {
   try {
     if (values.profileId) {
-      const claim =
-        options.claimEmailOnlyRows === false || isMissingEmail(values.email)
-          ? null
-          : await claimEmailOnlyGroupMembersForGroups(
-              [values.groupId],
-              [{ profileId: values.profileId, email: values.email }],
-              dbClient
-            );
+      const profileId = values.profileId;
+      const selectExisting = () =>
+        dbClient
+          .select()
+          .from(schema.groupmember)
+          .where(and(eq(schema.groupmember.groupId, values.groupId), eq(schema.groupmember.profileId, profileId)))
+          .limit(1);
 
-      const [existing] = await dbClient
-        .select()
-        .from(schema.groupmember)
-        .where(and(eq(schema.groupmember.groupId, values.groupId), eq(schema.groupmember.profileId, values.profileId)))
-        .limit(1);
+      let claim: TEmailOnlyClaimResult | null = null;
+      if (options.claimEmailOnlyRows === false) {
+        const [current] = await selectExisting();
+        if (!current && hasUsableEmail(values.email)) {
+          await assertNoUnclaimedEmailOnlyRow(values.groupId, values.email, dbClient);
+        }
+      } else if (hasUsableEmail(values.email)) {
+        claim = await claimEmailOnlyGroupMembersForGroups(
+          [values.groupId],
+          [{ profileId, email: values.email }],
+          dbClient
+        );
+      }
+
+      const [existing] = await selectExisting();
 
       const linkedNow = Boolean(claim && claim.claimed > 0);
       const demotesStaff = values.roleId === ROLE.STUDENT && Number(existing?.roleId) !== ROLE.STUDENT;
@@ -79,6 +118,8 @@ export async function addGroupMember(
 
     return dbClient.insert(schema.groupmember).values(values).returning();
   } catch (error) {
+    if (error instanceof AppError) throw error;
+
     console.error('addGroupMember error:', error);
     throw new Error(`Failed to add group member: ${error instanceof Error ? error.message : 'Unknown error'}`);
   }
@@ -88,14 +129,23 @@ type TGroupMemberPair = Pick<TNewGroupmember, 'groupId' | 'profileId' | 'email'>
 
 /**
  * Links email-only rows for exactly the requested (group, profile) pairs, never a user's rows in another group of
- * the batch.
+ * the batch. With `claimEmailOnlyRows: false` it instead refuses any pair whose email still has an unclaimed row.
  */
 async function claimEmailOnlyRowsForPairs(
   values: TGroupMemberPair[],
   dbClient: DbOrTxClient,
   options: TClaimEmailOnlyRowsOptions = {}
 ): Promise<void> {
-  if (options.claimEmailOnlyRows === false) return;
+  const pairs = values.filter((value) => value.profileId && !isMissingEmail(value.email));
+  if (pairs.length === 0) return;
+
+  if (options.claimEmailOnlyRows === false) {
+    for (const pair of pairs) {
+      await assertNoUnclaimedEmailOnlyRow(pair.groupId, pair.email!, dbClient);
+    }
+
+    return;
+  }
 
   const usersByGroup = new Map<string, Array<{ profileId: string; email?: string | null }>>();
   for (const value of values) {
