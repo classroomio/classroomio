@@ -4917,7 +4917,7 @@
         "newsfeedPost": "Postagem no feed de notícias do curso"
       },
       "descriptions": {
-        "studentCourseInvite": "Enviado quando você convida alguém para um curso.",
+        "studentCourseInvite": "Não é mais enviado; convites por e-mail usam o Convite da organização.",
         "studentOrgInvite": "Enviado quando você convida alguém para sua organização.",
         "studentCourseWelcome": "Enviado quando um aluno recebe acesso a um curso.",
         "studentCohortWelcome": "Enviado quando um aluno recebe acesso a um coorte.",

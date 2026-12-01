@@ -4917,7 +4917,7 @@
         "newsfeedPost": "Kursus nyhedsfeed indlæg"
       },
       "descriptions": {
-        "studentCourseInvite": "Sendes, når du inviterer nogen til et kursus.",
+        "studentCourseInvite": "Sendes ikke længere; e-mailinvitationer bruger Organisation invitation.",
         "studentOrgInvite": "Sendes, når du inviterer nogen til din organisation.",
         "studentCourseWelcome": "Sendes når en elev får adgang til et kursus.",
         "studentCohortWelcome": "Sendes når en elev får adgang til en kohorte.",

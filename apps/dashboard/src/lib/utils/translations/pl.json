@@ -4917,7 +4917,7 @@
         "newsfeedPost": "Post w aktualnościach kursu"
       },
       "descriptions": {
-        "studentCourseInvite": "Wysyłane, gdy zapraszasz kogoś na kurs.",
+        "studentCourseInvite": "Nie jest już wysyłana; zaproszenia e-mail używają Zaproszenia organizacji.",
         "studentOrgInvite": "Wysyłane, gdy zapraszasz kogoś do swojej organizacji.",
         "studentCourseWelcome": "Wysyłane, gdy student uzyska dostęp do kursu.",
         "studentCohortWelcome": "Wysyłane, gdy uczeń uzyska dostęp do kohorty.",

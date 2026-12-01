@@ -1373,7 +1373,7 @@
         "newsfeedPost": "Kurs haber akışı gönderisi"
       },
       "descriptions": {
-        "studentCourseInvite": "Birini kursa davet ettiğinizde gönderilir.",
+        "studentCourseInvite": "Artık gönderilmiyor; e-posta davetleri Organizasyon davetiyesi kullanıyor.",
         "studentOrgInvite": "Birini kuruluşunuza davet ettiğinizde gönderilir.",
         "studentCourseWelcome": "Öğrenci bir kursa erişim sağladığında gönderilir.",
         "studentCohortWelcome": "Bir öğrenci bir gruba erişim aldığında gönderilir.",

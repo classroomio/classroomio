@@ -677,7 +677,7 @@
         "updates_billing": "アップデートと請求"
       },
       "descriptions": {
-        "studentCourseInvite": "誰かをコースに招待すると送信されます。",
+        "studentCourseInvite": "送信されなくなりました。メールでの招待では組織への招待が使われます。",
         "studentOrgInvite": "組織に誰かを招待すると送信されます。",
         "studentCourseWelcome": "学生がコースへのアクセスを受け取ったときに送信されます。",
         "studentCohortWelcome": "学生がコホートへのアクセスを受け取ったときに送信されます。",

@@ -679,7 +679,7 @@
         "updates_billing": "Aggiornamenti e fatturazione"
       },
       "descriptions": {
-        "studentCourseInvite": "Inviato quando inviti qualcuno a un corso.",
+        "studentCourseInvite": "Non viene più inviato; gli inviti via e-mail usano Invito organizzativo.",
         "studentOrgInvite": "Inviato quando inviti qualcuno nella tua organizzazione.",
         "studentCourseWelcome": "Inviato quando uno studente riceve l'accesso a un corso.",
         "studentCohortWelcome": "Inviato quando uno studente riceve l'accesso a una coorte.",

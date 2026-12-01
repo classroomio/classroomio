@@ -679,7 +679,7 @@
         "updates_billing": "Updates & billing"
       },
       "descriptions": {
-        "studentCourseInvite": "Sent when you invite someone to a course.",
+        "studentCourseInvite": "No longer sent; email invitations use the Organization invitation.",
         "studentOrgInvite": "Sent when you invite someone to your organization.",
         "studentCourseWelcome": "Sent when a student receives access to a course.",
         "studentCohortWelcome": "Sent when a student receives access to a cohort.",

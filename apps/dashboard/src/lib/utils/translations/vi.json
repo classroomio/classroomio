@@ -4917,7 +4917,7 @@
         "newsfeedPost": "Bài đăng trên nguồn cấp tin tức của khóa học"
       },
       "descriptions": {
-        "studentCourseInvite": "Được gửi khi bạn mời ai đó tham gia một khóa học.",
+        "studentCourseInvite": "Không còn gửi nữa; lời mời qua email dùng Lời mời tổ chức.",
         "studentOrgInvite": "Được gửi khi bạn mời ai đó vào tổ chức của mình.",
         "studentCourseWelcome": "Được gửi khi một sinh viên nhận được quyền truy cập vào một khóa học.",
         "studentCohortWelcome": "Được gửi khi một học sinh nhận được quyền truy cập vào một nhóm.",

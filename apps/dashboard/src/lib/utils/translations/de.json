@@ -4917,7 +4917,7 @@
         "newsfeedPost": "Kurs-Newsfeed-Beitrag"
       },
       "descriptions": {
-        "studentCourseInvite": "Wird gesendet, wenn Sie jemanden zu einem Kurs einladen.",
+        "studentCourseInvite": "Wird nicht mehr gesendet; E-Mail-Einladungen verwenden die Einladung der Organisation.",
         "studentOrgInvite": "Wird gesendet, wenn Sie jemanden in Ihre Organisation einladen.",
         "studentCourseWelcome": "Wird gesendet, wenn ein Student Zugang zu einem Kurs erhält.",
         "studentCohortWelcome": "Wird gesendet, wenn ein Student Zugang zu einer Kohorte erhält.",

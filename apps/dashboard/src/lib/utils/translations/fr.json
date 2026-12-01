@@ -4917,7 +4917,7 @@
         "newsfeedPost": "Publication du fil d'actualité du cours"
       },
       "descriptions": {
-        "studentCourseInvite": "Envoyé lorsque vous invitez quelqu'un à un cours.",
+        "studentCourseInvite": "N’est plus envoyé ; les invitations par e-mail utilisent l’invitation à l’organisation.",
         "studentOrgInvite": "Envoyé lorsque vous invitez quelqu'un dans votre organisation.",
         "studentCourseWelcome": "Envoyé lorsqu'un étudiant a accès à un cours.",
         "studentCohortWelcome": "Envoyé lorsqu’un étudiant a accès à une cohorte.",
