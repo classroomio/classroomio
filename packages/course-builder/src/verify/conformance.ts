@@ -4,9 +4,10 @@ import type { CorpusBlock } from '../corpus/types';
 import { isTextBearing, textHtml, type PackageLesson, type TextBearingBlock } from '../package/schema';
 import type { LessonSpec, TaughtItem } from '../plan/lesson-spec';
 import {
-  writerEntries,
+  lessonBlockEntries,
   type CatalogueBlock,
   type CatalogueTable,
+  type PageCatalogueBlock,
   type WriterCatalogueBlock
 } from '../write/section-writer';
 import type { StructuredCaller } from './types';
@@ -249,11 +250,12 @@ export function figureReading(input: Record<string, unknown>, citedText: string)
 }
 
 /**
- * Everything wrong with the figures of a writer block checked by `figures` against the text it cites: numbers the text
- * does not write, numbers that are not quantities or not in one unit form, then what its entry's `figures` rules out.
+ * Everything wrong with the figures of a writer block, or a page entry's dashboard, checked by `figures` against the
+ * text it cites: numbers the text does not write, numbers that are not quantities or not in one unit form, then what its
+ * entry's `figures` rules out.
  */
 export function figureProblems(
-  entry: WriterCatalogueBlock,
+  entry: WriterCatalogueBlock | PageCatalogueBlock,
   input: Record<string, unknown>,
   citedText: string
 ): string[] {
@@ -266,7 +268,7 @@ export function figureProblems(
   const reading = figureReading(input, citedText);
   if (reading.problems.length) return reading.problems;
 
-  return entry.figures?.(input, { unit: reading.unit, text: citedText }) ?? [];
+  return ('figures' in entry && entry.figures?.(input, { unit: reading.unit, text: citedText })) || [];
 }
 
 const NOT_A_QUANTITY_HEADER = /\b(?:year|years|version|release|id|phone|port|code|date|zip|status)\b/i;
@@ -411,7 +413,7 @@ function blockInputFailures(
   catalogue: CatalogueBlock[],
   sources: ReadonlyMap<string, { text: string }>
 ): ConformanceFailure[] {
-  const written = writerEntries(catalogue);
+  const written = lessonBlockEntries(catalogue);
 
   return lesson.blocks.flatMap((block): ConformanceFailure[] => {
     if (block.type !== 'block') return [];

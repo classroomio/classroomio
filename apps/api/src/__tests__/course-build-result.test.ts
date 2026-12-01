@@ -559,6 +559,159 @@ describe('courseBuildResultRow', () => {
     expect(workOrders).not.toHaveProperty('courseId');
   });
 
+  it("counts each course's blocks by type and page kind, its reinforcement, its removals and its export warnings", () => {
+    const lesson = course.sections[0].lessons[0];
+    const withPages = {
+      ...course,
+      sections: [
+        {
+          ...course.sections[0],
+          lessons: [
+            {
+              ...lesson,
+              blocks: [
+                { type: 'block', blockType: 'html', input: { kind: 'map' }, citations: [] },
+                ...lesson.blocks,
+                { type: 'block', blockType: 'flashcards', input: {}, citations: [] },
+                { type: 'block', blockType: 'html', input: { kind: 'practice' }, citations: [] }
+              ]
+            }
+          ]
+        },
+        course.sections[1]
+      ]
+    };
+    const placed = { questions: 3, decks: 1, pages: 1, map: 1, recap: 0, reference: 0 };
+    const [workOrders, assets] = row({
+      courses: [
+        {
+          ...courses[0],
+          written: {
+            ...written,
+            reinforcement: { questions: [{}, {}, {}, {}], terms: [{}, {}, {}], problems: [] }
+          },
+          finished: {
+            ...finished,
+            course: withPages,
+            reinforcement: placed,
+            removedItems: [
+              ...finished.removedItems,
+              { kind: 'section', target: 'section:assign', reason: 'in-lesson questions and key terms not written' }
+            ]
+          }
+        },
+        courses[1]
+      ],
+      draftWarnings: {
+        'draft-1': [
+          { code: 'lesson-block-dropped', message: 'x', severity: 'warning' },
+          { code: 'page-default-theme', message: 'y', severity: 'warning' },
+          { code: 'lesson-block-dropped', message: 'z', severity: 'warning' }
+        ]
+      }
+    }).courses!;
+
+    expect(workOrders).toMatchObject({
+      blocksByType: { 'html:map': 1, text: 2, flashcards: 1, 'html:practice': 1 },
+      reinforcement: { written: { questions: 4, terms: 3 }, placed },
+      removedItems: 3,
+      removedByKind: { question: 1, lesson: 1, section: 1 },
+      exportWarnings: { 'lesson-block-dropped': 2, 'page-default-theme': 1 }
+    });
+    expect(assets).toMatchObject({ blocksByType: null, reinforcement: null, removedByKind: {}, exportWarnings: null });
+  });
+
+  it('counts only the blocks and pages the export kept, and the entries each fitted page left out', () => {
+    const lesson = course.sections[0].lessons[0];
+    const withPages = {
+      ...course,
+      sections: [
+        {
+          ...course.sections[0],
+          lessons: [
+            {
+              ...lesson,
+              blocks: [
+                { type: 'block', blockType: 'html', input: { kind: 'map' }, citations: [] },
+                ...lesson.blocks,
+                { type: 'block', blockType: 'flashcards', input: {}, citations: [] },
+                { type: 'block', blockType: 'html', input: { kind: 'reference' }, citations: [] },
+                { type: 'block', blockType: 'html', input: { kind: 'recap' }, citations: [] }
+              ]
+            }
+          ]
+        },
+        course.sections[1]
+      ]
+    };
+    const [workOrders] = row({
+      courses: [{ ...courses[0], finished: { ...finished, course: withPages } }, courses[1]],
+      draftWarnings: {
+        'draft-1': [
+          { code: 'page-dropped', message: 'x', severity: 'warning', blockType: 'html:recap' },
+          { code: 'lesson-block-dropped', message: 'y', severity: 'warning', blockType: 'flashcards' },
+          { code: 'lesson-block-dropped', message: 'z', severity: 'warning', blockType: 'note' },
+          {
+            code: 'page-entries-left-out',
+            message: 'w',
+            severity: 'info',
+            blockType: 'html:reference',
+            entriesLeftOut: 4
+          }
+        ]
+      }
+    }).courses!;
+
+    expect(workOrders.blocksByType).toEqual({ 'html:map': 1, text: 2, 'html:reference': 1 });
+    expect(workOrders.pageEntriesLeftOut).toEqual([{ blockType: 'html:reference', left: 4 }]);
+    expect(workOrders.exportWarnings).toEqual({
+      'page-dropped': 1,
+      'lesson-block-dropped': 2,
+      'page-entries-left-out': 1
+    });
+  });
+
+  it("records where the build's page theme came from, never its CSS, and the language its material was read as", () => {
+    const theme = {
+      contractVersion: 4,
+      tokensHash: 'abc',
+      css: '.cio-page{color:#111}',
+      heights: {},
+      model: 'm',
+      attempts: 2,
+      direction: 3
+    };
+
+    expect(row({ job: { ...job, pageTheme: { state: 'ready', theme } } }).pageTheme).toEqual({
+      source: 'generated',
+      reason: null,
+      attempts: 2,
+      contractVersion: 4,
+      cssBytes: 21,
+      model: 'm',
+      direction: 3
+    });
+    expect(row({ job: { ...job, pageTheme: { state: 'ready', theme, reusedFrom: 'job-0' } } }).pageTheme).toMatchObject(
+      {
+        source: 'reused',
+        attempts: null
+      }
+    );
+    expect(row({ job: { ...job, pageTheme: { state: 'default', reason: 'failed', attempts: 3 } } }).pageTheme).toEqual({
+      source: 'default',
+      reason: 'failed',
+      attempts: 3,
+      contractVersion: null,
+      cssBytes: null,
+      model: null,
+      direction: null
+    });
+    expect(row({ job: { ...job, pageTheme: { state: 'designing', since: job.startedAt } } }).pageTheme).toBeNull();
+    expect(row().pageTheme).toBeNull();
+    expect(row().corpusLocale).toBe('en');
+    expect(row({ pages: [] }).corpusLocale).toBeNull();
+  });
+
   it('records the model and effort each role ran on', () => {
     const models = row().models!;
 
@@ -570,7 +723,8 @@ describe('courseBuildResultRow', () => {
       'quiz',
       'conformance',
       'checker',
-      'repair'
+      'repair',
+      'pageTheme'
     ]);
     expect(models.planner).toEqual({ model: 'claude-sonnet-5-5', effort: 'high' });
   });

@@ -1,3 +1,4 @@
+import type { ConcurrencyLimiter } from '../understand/card-limiter';
 import { mapLimit } from '../util/map-limit';
 import type { CheckIssue } from './types';
 
@@ -12,6 +13,9 @@ export interface RepairOptions {
   maxRounds?: number;
   /** Items repaired at once; all of them when unset. */
   concurrency?: number;
+  /** A limit shared with work running alongside: each item holds one of its slots while it is repaired. */
+  limiter?: ConcurrencyLimiter;
+  signal?: AbortSignal;
 }
 
 export interface RepairOutcome {
@@ -34,7 +38,7 @@ function byTarget(issues: CheckIssue[]): Map<string, CheckIssue[]> {
 export async function repairLoop(options: RepairOptions): Promise<RepairOutcome> {
   const maxRounds = options.maxRounds ?? MAX_REPAIR_ROUNDS;
   const flagged = [...byTarget(options.issues)];
-  const outcomes = await mapLimit(flagged, options.concurrency ?? flagged.length, async ([target, initial]) => {
+  const repairItem = async ([target, initial]: (typeof flagged)[number]) => {
     let open = initial;
 
     for (let round = 1; round <= maxRounds && open.length; round += 1) {
@@ -43,7 +47,10 @@ export async function repairLoop(options: RepairOptions): Promise<RepairOutcome>
     }
 
     return { target, open };
-  });
+  };
+  const outcomes = await mapLimit(flagged, options.concurrency ?? flagged.length, (item) =>
+    options.limiter ? options.limiter.run(() => repairItem(item), options.signal) : repairItem(item)
+  );
 
   return {
     repaired: outcomes.filter((outcome) => !outcome.open.length).map((outcome) => outcome.target),

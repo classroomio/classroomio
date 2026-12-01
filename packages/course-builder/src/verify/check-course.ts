@@ -1,6 +1,12 @@
 import { BudgetExceededError, ModelConfigError } from '../llm/types';
 import type { PackageCourse, PackageLesson, QuizQuestion } from '../package/schema';
-import { writerEntries, type CatalogueBlock, type WriterCatalogueBlock } from '../write/section-writer';
+import {
+  lessonBlockEntries,
+  type CatalogueBlock,
+  type PageCatalogueBlock,
+  type WriterCatalogueBlock
+} from '../write/section-writer';
+import type { ConcurrencyLimiter } from '../understand/card-limiter';
 import { mapLimit } from '../util/map-limit';
 import { checkAnswerKey } from './answer-keys';
 import { checkLessonClaims, type ClaimResult, type ClaimSource } from './claims';
@@ -74,7 +80,7 @@ export interface CourseCheck {
   unchecked: Array<{ target: string; reason: string }>;
 }
 
-const DEFAULT_CHECK_CONCURRENCY = 24;
+export const DEFAULT_CHECK_CONCURRENCY = 24;
 const CHECK_ATTEMPTS = 3;
 
 function reasonOf(error: unknown): string {
@@ -98,15 +104,15 @@ export async function withRetries<Result>(check: () => Promise<Result>, signal?:
 }
 
 /**
- * Runs every check of a course: claims and code checks per lesson, the key of every question, `concurrency` at a time.
- * A failed check is tried again; one that still fails is listed as unchecked, and a spent budget or an unusable model
+ * Runs every check of a course: claims and code checks per lesson, the key of every question, `concurrency` at a time,
+ * each also holding a slot of `limiter` when given. A failed check is tried again; one that still fails is listed as unchecked, and a spent budget or an unusable model
  * rejects the whole check.
  */
 export async function checkCourse(
   caller: StructuredCaller,
   course: PackageCourse,
   context: CheckContext,
-  options: { concurrency?: number; signal?: AbortSignal } = {}
+  options: { concurrency?: number; limiter?: ConcurrencyLimiter; signal?: AbortSignal } = {}
 ): Promise<CourseCheck> {
   const concurrency = options.concurrency ?? DEFAULT_CHECK_CONCURRENCY;
   const lessons = course.sections.flatMap((section) => section.lessons);
@@ -139,7 +145,7 @@ export async function checkCourse(
       });
     })
   ];
-  await mapLimit(checkJobs, concurrency, (job) => job());
+  await mapLimit(checkJobs, concurrency, (job) => (options.limiter ? options.limiter.run(job, options.signal) : job()));
 
   return {
     issues: [...lessonChecks.flatMap((check) => check.issues), ...questionIssues.flat()],
@@ -149,7 +155,7 @@ export async function checkCourse(
 }
 
 /**
- * Takes out the writer's catalogued blocks checked by their figures whose numbers the text they cite does not write as
+ * Takes out the writer's catalogued blocks, a page entry's dashboards among them, checked by their figures whose numbers the text they cite does not write as
  * quantities in one unit form, or whose entry's `figures` rules them out, and keeps their lessons, so no unverified
  * number is exported. The text of every catalogued block is then checked as claims with the lesson.
  */
@@ -157,8 +163,8 @@ export function withCheckedCatalogueBlocks(
   course: PackageCourse,
   context: CheckContext
 ): { course: PackageCourse; removed: Array<{ target: string; reason: string }> } {
-  const catalogue = new Map<string, WriterCatalogueBlock>(
-    writerEntries(context.blockCatalogue ?? []).map((entry) => [entry.type, entry])
+  const catalogue = new Map<string, WriterCatalogueBlock | PageCatalogueBlock>(
+    lessonBlockEntries(context.blockCatalogue ?? []).map((entry) => [entry.type, entry])
   );
   const removed: Array<{ target: string; reason: string }> = [];
   const sections = course.sections.map((section) => ({

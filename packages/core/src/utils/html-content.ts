@@ -5,6 +5,27 @@ const URL_ROUNDING_SECONDS = 60 * 60;
 
 export const HTML_CONTENT_PATH_PREFIX = '/usercontent/html/';
 
+/** The iframe `sandbox` of an HTML page, also the CSP sandbox it is served with: scripts run, the page gets no origin. */
+export const HTML_PAGE_SANDBOX = 'allow-scripts allow-modals allow-popups';
+
+/**
+ * The CSP an HTML page is served with: sandboxed, inline scripts and styles only, images and fonts from data, blob and
+ * https, no script network requests, form posts or framing outside https pages.
+ */
+export const HTML_PAGE_CONTENT_SECURITY_POLICY = [
+  `sandbox ${HTML_PAGE_SANDBOX}`,
+  "default-src 'none'",
+  "script-src 'unsafe-inline' 'unsafe-eval'",
+  "style-src 'unsafe-inline'",
+  'img-src data: blob: https:',
+  'font-src data: https:',
+  'media-src data: blob: https:',
+  "connect-src 'none'",
+  "form-action 'none'",
+  "base-uri 'none'",
+  'frame-ancestors https: http://localhost:* http://*.localhost:*'
+].join('; ');
+
 const DEVELOPMENT_SECRET = 'classroomio-local-html-content';
 
 function getSigningSecret(): string | null {

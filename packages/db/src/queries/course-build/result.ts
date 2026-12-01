@@ -1,9 +1,10 @@
 import * as schema from '@db/schema';
 
-import { eq } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 
 import { db, type DbOrTxClient } from '@db/drizzle';
 import type { TCourseBuildResult, TNewCourseBuildResult } from '@db/types';
+import type { TCourseImportDraftWarning } from '@cio/utils/validation/course-import';
 
 /** Stores a build's result, replacing the one an earlier call recorded for the same job. */
 export async function upsertCourseBuildResult(
@@ -39,6 +40,26 @@ export async function getCourseBuildResultByJobId(
   } catch (error) {
     console.error('getCourseBuildResultByJobId error:', error);
     throw new Error('Failed to fetch course build result');
+  }
+}
+
+/** The warnings of the course import drafts a build's courses were published from, by draft id. */
+export async function listCourseImportDraftWarnings(
+  draftIds: string[],
+  dbClient: DbOrTxClient = db
+): Promise<Record<string, TCourseImportDraftWarning[]>> {
+  if (!draftIds.length) return {};
+
+  try {
+    const rows = await dbClient
+      .select({ id: schema.courseImportDraft.id, warnings: schema.courseImportDraft.warnings })
+      .from(schema.courseImportDraft)
+      .where(inArray(schema.courseImportDraft.id, draftIds));
+
+    return Object.fromEntries(rows.map((row) => [row.id, row.warnings]));
+  } catch (error) {
+    console.error('listCourseImportDraftWarnings error:', error);
+    throw new Error('Failed to fetch course import draft warnings');
   }
 }
 

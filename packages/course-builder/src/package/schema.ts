@@ -282,6 +282,46 @@ export const ZBuildReport = z.object({
 
 export type BuildReport = z.infer<typeof ZBuildReport>;
 
+const word = z.string().min(1);
+
+/** The words of the pages code builds, by kind: their titles, instructions, buttons and counters. */
+export const ZPageLabels = z.object({
+  practice: z.object({
+    matchInstruction: word,
+    orderInstruction: word,
+    check: word,
+    retry: word,
+    next: word,
+    restart: word,
+    moveUp: word,
+    moveDown: word,
+    result: z.string().includes('{correct}').includes('{total}'),
+    round: z.string().includes('{n}').includes('{total}')
+  }),
+  recap: z.object({
+    title: word,
+    previous: word,
+    next: word,
+    slide: z.string().includes('{n}').includes('{total}'),
+    youCanNow: word,
+    keyTerms: word,
+    outcomes: word
+  }),
+  reference: z.object({
+    title: word,
+    filter: word,
+    terms: word,
+    procedures: word,
+    figures: word,
+    taughtIn: z.string().includes('{lesson}'),
+    noMatches: word,
+    showAll: z.string().includes('{n}')
+  }),
+  map: z.object({ title: word, hint: word, objectives: word, keyTerms: word, lessons: z.string().includes('{n}') }),
+  dashboard: z.object({ measure: word })
+});
+export type PageLabels = z.infer<typeof ZPageLabels>;
+
 /**
  * The few fixed words a host adds around generated content, written in the package's language by the writing stage.
  * They end up inside course content, so they must be in the course's language, never in the host's interface language.
@@ -294,7 +334,9 @@ export const ZPackageLabels = z.object({
   sectionCheck: z.string().includes('{section}'),
   finalQuiz: z.string().includes('{course}'),
   practice: z.string().includes('{course}'),
-  outcomes: z.string().min(1)
+  outcomes: z.string().min(1),
+  /** Absent in packages built before pages; the host then uses the English ones. */
+  pages: ZPageLabels.optional()
 });
 
 export type PackageLabels = z.infer<typeof ZPackageLabels>;
@@ -307,7 +349,48 @@ export const ENGLISH_PACKAGE_LABELS: PackageLabels = {
   sectionCheck: 'Check: {section}',
   finalQuiz: '{course}: final quiz',
   practice: '{course}: practise in your account',
-  outcomes: "You'll be able to:"
+  outcomes: "You'll be able to:",
+  pages: {
+    practice: {
+      matchInstruction: 'Match each term to its meaning.',
+      orderInstruction: 'Put the steps in order.',
+      check: 'Check',
+      retry: 'Try again',
+      next: 'Next',
+      restart: 'Start over',
+      moveUp: 'Move up',
+      moveDown: 'Move down',
+      result: '{correct} of {total} correct',
+      round: '{n} / {total}'
+    },
+    recap: {
+      title: 'Course recap',
+      previous: 'Previous',
+      next: 'Next',
+      slide: '{n} / {total}',
+      youCanNow: 'You can now:',
+      keyTerms: 'Key terms',
+      outcomes: 'What you can do now'
+    },
+    reference: {
+      title: 'Quick reference',
+      filter: 'Filter',
+      terms: 'Key terms',
+      procedures: 'Procedures',
+      figures: 'Figures',
+      taughtIn: 'Lesson: {lesson}',
+      noMatches: 'No matches',
+      showAll: 'Show all ({n})'
+    },
+    map: {
+      title: 'Course map',
+      hint: 'Select a lesson to see what it covers.',
+      objectives: 'In this lesson',
+      keyTerms: 'Key terms',
+      lessons: 'Lessons: {n}'
+    },
+    dashboard: { measure: 'Show' }
+  }
 };
 
 /** The neutral output every host consumes: versioned courses with citations and the report that explains them. */

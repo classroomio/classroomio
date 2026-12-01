@@ -1,6 +1,8 @@
 import 'dotenv/config';
 
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { randomUUID } from 'node:crypto';
+
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { eq, inArray } from 'drizzle-orm';
 
 import {
@@ -18,11 +20,55 @@ import {
   getCourseImportStructureService,
   publishCourseImportDraftToExistingCourseService
 } from '@cio/core/services/course-import/course-import';
+import { discardBuiltCourse, publishImportDraft } from '@cio/core/services/course-builder/publish';
 import { createCourseImportDraft } from '@cio/db/queries/course-import';
 import { restoreLessonToEntry, undoLessonChangeSet } from '@cio/core/services/block/lesson-structure';
 import { getLessonHistoryService } from '@cio/core/services/lesson/lesson';
 import { upsertLessonLanguageService } from '@cio/core/services/lesson-language';
 import { ErrorCodes } from '@cio/utils/errors';
+import type { TCourseImportDraftPayloadWithBlocks } from '@cio/utils/validation';
+
+const storage = vi.hoisted(() => ({
+  uploaded: [] as string[],
+  deleted: [] as string[],
+  inFlight: 0,
+  peak: 0,
+  failUpload: 0
+}));
+const blockWrites = vi.hoisted(() => ({ failHtml: false }));
+
+vi.mock('@cio/core/utils/s3', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@cio/core/utils/s3')>()),
+  uploadToS3: vi.fn(async (params: { Key?: string }) => {
+    storage.inFlight += 1;
+    storage.peak = Math.max(storage.peak, storage.inFlight);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    storage.inFlight -= 1;
+    if (storage.failUpload && storage.uploaded.length + 1 === storage.failUpload) {
+      storage.failUpload = 0;
+      return { success: false };
+    }
+    storage.uploaded.push(params.Key!);
+    return { success: true };
+  }),
+  deleteFromS3: vi.fn(async (params: { Key?: string }) => {
+    storage.deleted.push(params.Key!);
+    return { success: true };
+  })
+}));
+
+vi.mock('@cio/core/services/block/block', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@cio/core/services/block/block')>();
+
+  return {
+    ...actual,
+    createLessonBlock: vi.fn((...args: Parameters<typeof actual.createLessonBlock>) =>
+      blockWrites.failHtml && args[1].type === 'html'
+        ? Promise.reject(new Error('html block write failed'))
+        : actual.createLessonBlock(...args)
+    )
+  };
+});
 
 const hasDatabase = Boolean(
   process.env.DATABASE_URL || process.env.PRIVATE_DATABASE_URL || process.env.PGBOUNCER_DATABASE_URL
@@ -32,6 +78,7 @@ const youtube = (link: string) => ({ type: 'youtube' as const, link });
 
 describe.skipIf(!hasDatabase)('lesson structure history', () => {
   const ids = { org: '', group: '', course: '', lessons: [] as string[] };
+  const built = { author: '', courses: [] as string[] };
 
   async function createLesson(title: string): Promise<string> {
     const { db } = await import('@db/drizzle');
@@ -102,6 +149,20 @@ describe.skipIf(!hasDatabase)('lesson structure history', () => {
     const { db } = await import('@db/drizzle');
     const schema = await import('@db/schema');
 
+    if (built.courses.length > 0) {
+      const courses = await db.select().from(schema.course).where(inArray(schema.course.id, built.courses));
+      const groupIds = courses.flatMap((course) => (course.groupId ? [course.groupId] : []));
+      await db.delete(schema.lesson).where(inArray(schema.lesson.courseId, built.courses));
+      await db.delete(schema.courseNewsfeed).where(inArray(schema.courseNewsfeed.courseId, built.courses));
+      await db.delete(schema.course).where(inArray(schema.course.id, built.courses));
+      await db.delete(schema.groupmember).where(inArray(schema.groupmember.groupId, groupIds));
+      await db.delete(schema.group).where(inArray(schema.group.id, groupIds));
+    }
+    if (built.author) {
+      await db.delete(schema.courseImportDraft).where(eq(schema.courseImportDraft.createdByProfileId, built.author));
+      await db.delete(schema.profile).where(eq(schema.profile.id, built.author));
+      await db.delete(schema.user).where(eq(schema.user.id, built.author));
+    }
     if (ids.lessons.length > 0) {
       await db.delete(schema.lesson).where(inArray(schema.lesson.id, ids.lessons));
     }
@@ -500,6 +561,231 @@ describe.skipIf(!hasDatabase)('lesson structure history', () => {
       await db.delete(schema.profile).where(eq(schema.profile.id, user.id));
       await db.delete(schema.user).where(eq(schema.user.id, user.id));
     }
+  });
+
+  async function publishWithPages(fail: () => void) {
+    const { db } = await import('@db/drizzle');
+    const schema = await import('@db/schema');
+    const email = `structure-html-page-${Date.now()}@structure.test`;
+    const [user] = await db.insert(schema.user).values({ name: 'Author', email, emailVerified: true }).returning();
+    await db.insert(schema.profile).values({ id: user.id, email, fullname: 'Author', username: `author-${user.id}` });
+
+    const { draft } = await getCourseImportStructureService(ids.org, ids.course);
+    const page = { name: 'practice.html', html: '<!doctype html><p>Practice</p>', height: 600 };
+    const saved = await createCourseImportDraft({
+      organizationId: ids.org,
+      createdByProfileId: user.id,
+      sourceType: 'website',
+      status: 'DRAFT',
+      title: draft.course.title,
+      locale: draft.course.locale,
+      summary: {},
+      draft: {
+        ...draft,
+        lessons: [
+          ...draft.lessons,
+          {
+            externalId: 'practice',
+            title: 'Practice',
+            order: draft.lessons.length + 1,
+            blocks: [
+              { type: 'html', page },
+              { type: 'html', page: { ...page, name: 'recap.html' } }
+            ]
+          },
+          {
+            externalId: 'reference',
+            title: 'Reference',
+            order: draft.lessons.length + 2,
+            blocks: [{ type: 'html', page: { ...page, name: 'reference.html' } }]
+          }
+        ]
+      },
+      warnings: draft.warnings,
+      sourceArtifacts: []
+    });
+    storage.uploaded = [];
+    storage.deleted = [];
+    storage.peak = 0;
+    fail();
+
+    try {
+      const publish = publishCourseImportDraftToExistingCourseService(ids.org, saved.id, {
+        courseId: ids.course,
+        syncMode: 'merge'
+      });
+      const error = await publish.then(
+        () => null,
+        (reason: unknown) => reason
+      );
+      const pages = await db.select().from(schema.asset).where(eq(schema.asset.organizationId, ids.org));
+
+      return { error, pages: pages.filter((asset) => storage.uploaded.includes(asset.storageKey ?? '')) };
+    } finally {
+      blockWrites.failHtml = false;
+      storage.failUpload = 0;
+      const lessons = await db.select().from(schema.lesson).where(eq(schema.lesson.courseId, ids.course));
+      ids.lessons.push(...lessons.map((lesson) => lesson.id).filter((id) => !ids.lessons.includes(id)));
+      await db.delete(schema.courseImportDraft).where(eq(schema.courseImportDraft.id, saved.id));
+      await db.delete(schema.profile).where(eq(schema.profile.id, user.id));
+      await db.delete(schema.user).where(eq(schema.user.id, user.id));
+    }
+  }
+
+  it('stores the HTML pages of a publish a few at a time, and deletes them all when a block cannot be written', async () => {
+    const { error, pages } = await publishWithPages(() => {
+      blockWrites.failHtml = true;
+    });
+
+    expect(String(error)).toContain('html block write failed');
+    expect(storage.uploaded).toHaveLength(3);
+    expect(storage.peak).toBeGreaterThan(1);
+    expect([...storage.deleted].sort()).toEqual([...storage.uploaded].sort());
+    expect(pages).toEqual([]);
+  });
+
+  it('deletes the HTML pages a publish stored when another cannot be stored, before writing any block', async () => {
+    const { error, pages } = await publishWithPages(() => {
+      storage.failUpload = 2;
+    });
+
+    expect(String(error)).toContain('Failed to store the HTML page');
+    expect(storage.uploaded).toHaveLength(2);
+    expect([...storage.deleted].sort()).toEqual([...storage.uploaded].sort());
+    expect(pages).toEqual([]);
+  });
+
+  async function publishBuiltPages(pages: string[], existingCourseId?: string): Promise<string> {
+    const { db } = await import('@db/drizzle');
+    const schema = await import('@db/schema');
+    if (!built.author) {
+      const email = `structure-built-${Date.now()}@structure.test`;
+      const [user] = await db.insert(schema.user).values({ name: 'Builder', email, emailVerified: true }).returning();
+      await db
+        .insert(schema.profile)
+        .values({ id: user.id, email, fullname: 'Builder', username: `builder-${user.id}` });
+      built.author = user.id;
+    }
+
+    const lessons = pages.map((name, index) => ({ externalId: `s1l${index + 1}`, title: name, order: index + 1 }));
+    const draft: TCourseImportDraftPayloadWithBlocks = {
+      course: { title: 'Built', description: 'A built course', type: 'SELF_PACED', locale: 'en' },
+      tags: [],
+      sections: [{ externalId: 's1', title: 'Section', order: 1 }],
+      lessons: lessons.map((lesson) => ({
+        ...lesson,
+        sectionExternalId: 's1',
+        blocks: [{ type: 'html', page: { name: lesson.title, html: `<p>${lesson.title}</p>`, height: 600 } }]
+      })),
+      lessonLanguages: lessons.map((lesson) => ({
+        lessonExternalId: lesson.externalId,
+        locale: 'en',
+        content: `<p>${lesson.title}</p>`
+      })),
+      warnings: []
+    };
+    const { courseId } = await publishImportDraft({
+      organizationId: ids.org,
+      profileId: built.author,
+      draft,
+      sourceArtifacts: [],
+      idempotencyKey: `structure-built-${randomUUID()}`,
+      createdVia: 'onboarding',
+      existingCourseId
+    });
+    if (!built.courses.includes(courseId)) built.courses.push(courseId);
+
+    return courseId;
+  }
+
+  /** The HTML blocks of a course's lessons in lesson order, with each page's stored file. */
+  async function builtPagesOf(courseId: string) {
+    const { db } = await import('@db/drizzle');
+    const schema = await import('@db/schema');
+    const lessons = await db
+      .select()
+      .from(schema.lesson)
+      .where(eq(schema.lesson.courseId, courseId))
+      .orderBy(schema.lesson.order);
+    const blocks = (await Promise.all(lessons.map((lesson) => getLessonBlocks(lesson.id))))
+      .flat()
+      .filter((block) => block.type === 'html');
+    const assets = blocks.length
+      ? await db
+          .select()
+          .from(schema.asset)
+          .where(
+            inArray(
+              schema.asset.id,
+              blocks.map((block) => block.data.assetId as string)
+            )
+          )
+      : [];
+
+    return blocks.map((block) => ({
+      blockId: block.id,
+      assetId: block.data.assetId as string,
+      storageKey: assets.find((asset) => asset.id === block.data.assetId)?.storageKey ?? null
+    }));
+  }
+
+  async function storedAssets(assetIds: string[]): Promise<string[]> {
+    const { db } = await import('@db/drizzle');
+    const schema = await import('@db/schema');
+    const assets = await db.select().from(schema.asset).where(inArray(schema.asset.id, assetIds));
+
+    return assetIds.filter((assetId) => assets.some((asset) => asset.id === assetId));
+  }
+
+  it('keeps a page another course shows when a built course is discarded', async () => {
+    const courseId = await publishBuiltPages(['shared.html', 'own.html']);
+    const [shared, own] = await builtPagesOf(courseId);
+    await attachLessonBlock(await createLesson('built-page-elsewhere'), { blockId: shared.blockId });
+    storage.deleted = [];
+
+    await discardBuiltCourse(ids.org, courseId);
+
+    expect(await storedAssets([shared.assetId, own.assetId])).toEqual([shared.assetId]);
+    expect(storage.deleted).toEqual([own.storageKey]);
+  });
+
+  it('keeps a page another course shows when a retry replaces a built course', async () => {
+    const courseId = await publishBuiltPages(['shared.html', 'own.html']);
+    const [shared, own] = await builtPagesOf(courseId);
+    await attachLessonBlock(await createLesson('replaced-page-elsewhere'), { blockId: shared.blockId });
+    storage.deleted = [];
+
+    await publishBuiltPages(['retry.html'], courseId);
+
+    const pages = await builtPagesOf(courseId);
+    expect(pages).toHaveLength(1);
+    expect(await storedAssets([shared.assetId, own.assetId, pages[0].assetId])).toEqual([
+      shared.assetId,
+      pages[0].assetId
+    ]);
+    expect(storage.deleted).toEqual([own.storageKey]);
+  });
+
+  it('keeps the pages of the lessons a failed replace leaves in the course', async () => {
+    const courseId = await publishBuiltPages(['before.html']);
+    const before = await builtPagesOf(courseId);
+    storage.uploaded = [];
+    storage.deleted = [];
+    blockWrites.failHtml = true;
+
+    const error = await publishBuiltPages(['after.html'], courseId)
+      .then(
+        () => null,
+        (reason: unknown) => reason
+      )
+      .finally(() => {
+        blockWrites.failHtml = false;
+      });
+
+    expect(String(error)).toContain('html block write failed');
+    expect(await builtPagesOf(courseId)).toEqual(before);
+    expect(await storedAssets([before[0].assetId])).toEqual([before[0].assetId]);
+    expect(storage.deleted).toEqual(storage.uploaded);
   });
 
   it('keeps every note block when a legacy client writes back the note it read', async () => {

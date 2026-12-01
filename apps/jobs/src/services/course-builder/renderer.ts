@@ -31,6 +31,14 @@ export interface RendererOptions {
 export interface ManagedRenderer extends PageRenderer {
   /** Opens the browser now and keeps it for the renders that follow; false when no browser can be launched or reached. */
   available(): Promise<boolean>;
+  /**
+   * Runs `run` in a fresh context of the renderer's browser, one at a time, outside the slots renders take. For pages
+   * the caller serves itself through `context.route`, such as the page theme harness; nothing is fetched for it.
+   * Every action in the context times out after 10 seconds, and the context is closed, rejecting the run, when
+   * `signal` aborts or after `CONTEXT_DEADLINE_MS`. Service workers are not blocked there: Playwright blocks them by
+   * patching `navigator`, which throws inside a sandboxed frame.
+   */
+  withContext<T>(run: (context: BrowserContext) => Promise<T>, options?: { signal?: AbortSignal }): Promise<T>;
   close(): Promise<void>;
 }
 
@@ -52,6 +60,9 @@ const SETTLE_CHECK_MS = 250;
 const SETTLE_QUIET_MS = 750;
 const LONG_LIVED_REQUEST_MS = 2_500;
 const NON_CONTENT_RESOURCE_TYPES = new Set(['eventsource', 'websocket', 'ping']);
+const CONTEXT_ACTION_TIMEOUT_MS = 10_000;
+/** The longest a `withContext` run may take: the theme harness takes about 10 seconds a theme. */
+export const CONTEXT_DEADLINE_MS = 180_000;
 
 async function resolvesToPublicAddresses(hostname: string): Promise<boolean> {
   const bare = hostname.replace(/^\[|\]$/g, '');
@@ -209,6 +220,7 @@ function isMainDocument(request: Request): boolean {
 export function createRenderer(options: RendererOptions): ManagedRenderer {
   const policy = options.policy ?? PUBLIC_ONLY_POLICY;
   const slots = new Slots(options.maxConcurrentPages ?? 3);
+  const contextSlots = new Slots(1);
   const recycleAfter = options.recycleAfter ?? 200;
   let browser: Promise<Browser> | null = null;
   let egress: Promise<EgressProxy> | null = null;
@@ -241,7 +253,7 @@ export function createRenderer(options: RendererOptions): ManagedRenderer {
   };
 
   const recycleWhenIdle = async () => {
-    if (!browser || rendersOnBrowser < recycleAfter || !slots.idle) return;
+    if (!browser || rendersOnBrowser < recycleAfter || !slots.idle || !contextSlots.idle) return;
 
     const old = browser;
     browser = null;
@@ -269,6 +281,56 @@ export function createRenderer(options: RendererOptions): ManagedRenderer {
         browser = null;
 
         return false;
+      }
+    },
+
+    async withContext(run, { signal } = {}) {
+      await contextSlots.acquire(signal);
+      const stop = new AbortController();
+      const deadline = setTimeout(
+        () => stop.abort(new Error(`The browser context passed its ${CONTEXT_DEADLINE_MS / 1000}-second deadline`)),
+        CONTEXT_DEADLINE_MS
+      );
+      const onAbort = () => stop.abort(signal?.reason);
+      signal?.addEventListener('abort', onAbort, { once: true });
+      let context: BrowserContext | null = null;
+
+      try {
+        const closed = new Promise<never>((_, reject) => {
+          stop.signal.addEventListener(
+            'abort',
+            () => {
+              reject(stop.signal.reason);
+              void context?.close().catch(() => undefined);
+            },
+            { once: true }
+          );
+        });
+        closed.catch(() => undefined);
+
+        const opening = (async () => {
+          const instance = await currentBrowser();
+          stop.signal.throwIfAborted();
+          const created = await instance.newContext({ acceptDownloads: false });
+          context = created;
+          created.setDefaultTimeout(CONTEXT_ACTION_TIMEOUT_MS);
+          stop.signal.throwIfAborted();
+
+          return created;
+        })();
+        opening.catch(() => undefined);
+        const opened = await Promise.race([opening, closed]);
+
+        const running = run(opened);
+        running.catch(() => undefined);
+
+        return await Promise.race([running, closed]);
+      } finally {
+        clearTimeout(deadline);
+        signal?.removeEventListener('abort', onAbort);
+        await context?.close().catch(() => undefined);
+        contextSlots.release();
+        await recycleWhenIdle();
       }
     },
 

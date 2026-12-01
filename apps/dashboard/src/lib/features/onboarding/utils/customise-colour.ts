@@ -1,5 +1,9 @@
 import { getContrast, readableColor } from 'color2k';
-import { ONBOARDING_BRAND_PRESETS, type TOnboardingBrandPreset } from '@cio/utils/constants/onboarding';
+import {
+  ONBOARDING_BRAND_PRESET_HEX,
+  ONBOARDING_BRAND_PRESETS,
+  type TOnboardingBrandPreset
+} from '@cio/utils/constants/onboarding';
 import type { TOnboardingBrandColour } from '@cio/utils/validation/onboarding';
 import type { ColourFormat, RgbColour } from './types';
 
@@ -15,14 +19,6 @@ export const PRESET_PRIMARY: Record<TOnboardingBrandPreset, string> = {
   green: 'var(--color-lime-600)',
   orange: 'var(--color-orange-600)',
   purple: 'var(--color-purple-600)'
-};
-
-const PRESET_HEX: Record<TOnboardingBrandPreset, string> = {
-  blue: '#1447e6',
-  rose: '#ec003f',
-  green: '#5ea500',
-  orange: '#f54900',
-  purple: '#9810fa'
 };
 
 const PRESET_FOREGROUND: Record<TOnboardingBrandPreset, string> = {
@@ -90,5 +86,5 @@ export function brandPrimaryForeground(colour: TOnboardingBrandColour): string {
 
 /** The sRGB hex of a brand colour, for text fields and the native picker that cannot read a CSS variable. */
 export function brandHex(colour: TOnboardingBrandColour): string {
-  return isBrandPreset(colour) ? PRESET_HEX[colour] : colour;
+  return isBrandPreset(colour) ? ONBOARDING_BRAND_PRESET_HEX[colour] : colour;
 }

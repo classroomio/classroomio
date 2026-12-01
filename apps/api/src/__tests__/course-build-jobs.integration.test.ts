@@ -205,6 +205,54 @@ describe.skipIf(!runIntegration)('course build jobs against the database', () =>
     expect(await queries.countCourseBuildJobsSince(organizationId, since)).toBeGreaterThanOrEqual(1);
   });
 
+  it('lets one export claim the page theme, takes over a stale claim, and finds a theme only for the same contract and brand', async () => {
+    const build = await job({ status: 'RUNNING' });
+    const now = new Date().toISOString();
+    const later = new Date(Date.now() + 60_000).toISOString();
+
+    const claims = await Promise.all([
+      queries.claimCourseBuildPageTheme(build.id, now),
+      queries.claimCourseBuildPageTheme(build.id, now)
+    ]);
+    expect(claims.filter(Boolean)).toHaveLength(1);
+    expect(await queries.claimCourseBuildPageTheme(build.id, later)).toBe(true);
+
+    const theme = { contractVersion: 4, tokensHash: 'abc12345', css: '', heights: {}, model: 'm', attempts: 1 };
+    await queries.setCourseBuildPageTheme(build.id, { state: 'ready', theme });
+    expect(await queries.claimCourseBuildPageTheme(build.id, later)).toBe(false);
+
+    expect(await queries.findOrganizationPageTheme(organizationId, 4, 'abc12345')).toEqual({
+      jobId: build.id,
+      pageTheme: { state: 'ready', theme }
+    });
+    expect(await queries.findOrganizationPageTheme(organizationId, 3, 'abc12345')).toBeNull();
+    expect(await queries.findOrganizationPageTheme(organizationId, 4, 'other')).toBeNull();
+  });
+
+  it("adds each stage's spend under <stage>:<role>, with the requests a refusal fallback served", async () => {
+    const build = await job({ status: 'RUNNING' });
+    const usage = { requests: 2, inputTokens: 10, cacheReadTokens: 0, cacheWriteTokens: 0, outputTokens: 5 };
+
+    await queries.addCourseBuildJobCost(build.id, 'theme', {
+      byRole: { pageTheme: 0.01 },
+      seconds: 30,
+      usageByRole: { pageTheme: { ...usage, fallbackRequests: 1 } }
+    });
+    await queries.addCourseBuildJobCost(build.id, 'theme', {
+      byRole: { pageTheme: 0.005 },
+      seconds: 10,
+      usageByRole: { pageTheme: usage }
+    });
+    await queries.addCourseBuildJobCost(build.id, 'read:1', { byRole: { captions: 0.002 }, seconds: 0 });
+
+    const stored = await queries.getCourseBuildJobById(build.id);
+    expect(stored?.costByRole).toEqual({ 'theme:pageTheme': 0.015, 'read:1:captions': 0.002 });
+    expect(stored?.usageByRole).toEqual({
+      'theme:pageTheme': { ...usage, requests: 4, inputTokens: 20, outputTokens: 10, fallbackRequests: 1 }
+    });
+    expect(stored?.secondsByStage).toEqual({ theme: 40, 'read:1': 0 });
+  });
+
   it("names the language most of a build's pages are in", async () => {
     const build = await job({ status: 'RUNNING' });
     const [source] = await queries.createCourseBuildSources([

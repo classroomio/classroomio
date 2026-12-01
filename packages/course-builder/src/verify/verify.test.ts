@@ -2,7 +2,15 @@ import { describe, expect, it } from 'vitest';
 import type * as z from 'zod/v4';
 import { BudgetExceededError, type LlmRequest } from '../llm/types';
 import type { LessonBlock, PackageCourse, QuizQuestion, PackageLesson } from '../package/schema';
-import { checkReinforcement, placeReinforcement, reinforcementPosition } from '../write/reinforcement';
+import {
+  checkReinforcement,
+  coursePages,
+  namesTerm,
+  placeReinforcement,
+  reinforcementAsk,
+  reinforcementPosition,
+  type CourseOutline
+} from '../write/reinforcement';
 import type { CatalogueBlock } from '../write/section-writer';
 import {
   BLIND_SOLVER_SYSTEM,
@@ -368,6 +376,67 @@ describe('answer-key checks', () => {
     ).toMatchObject([{ kind: 'wrong-order' }]);
   });
 
+  it('takes only whole steps or steps cut at a sentence or lead-in, from one procedure, each once', () => {
+    const steps = new Map([
+      block('a1', 'Open the billing page.', { kind: 'step', stepNumber: 1, headingPath: ['Billing', 'Change plan'] }),
+      block('a2', 'Choose a plan: Basic or Pro.', {
+        kind: 'step',
+        stepNumber: 2,
+        headingPath: ['Billing', 'Change plan']
+      }),
+      block('a3', 'Do not delete the workspace before you export it.', {
+        kind: 'step',
+        stepNumber: 3,
+        headingPath: ['Billing', 'Change plan']
+      }),
+      block('b1', 'Open the team page.', { kind: 'step', stepNumber: 1, headingPath: ['Team', 'Invite'] }),
+      block('b2', 'Invite a member.', { kind: 'step', stepNumber: 2, headingPath: ['Team', 'Invite'] }),
+      block('b3', 'Remove the old admin.', { kind: 'step', stepNumber: 3, headingPath: ['Team', 'Invite'] }),
+      block('c1', 'Open the team page.', { kind: 'step', stepNumber: 1, headingPath: ['Billing', 'Change plan'] })
+    ]);
+    const order = (orderedSteps: string[], supportBlockIds: string[]) => ({ orderedSteps, supportBlockIds });
+
+    expect(
+      checkOrdering(
+        order(
+          ['Open the billing page.', 'Invite a member.', 'Remove the old admin.'],
+          ['a1', 'a2', 'a3', 'b1', 'b2', 'b3']
+        ),
+        steps
+      )
+    ).toMatch(/more than one procedure/);
+    expect(
+      checkOrdering(
+        order(['Open the billing page.', 'Choose a plan.', 'delete the workspace'], ['a1', 'a2', 'a3']),
+        steps
+      )
+    ).toMatch(/not one of/);
+    expect(
+      checkOrdering(
+        order(['Open the billing page', 'Choose a plan', 'Do not delete the workspace'], ['a1', 'a2', 'a3']),
+        steps
+      )
+    ).toMatch(/not one of/);
+    expect(checkOrdering(order(['Open the billing page.', 'Choose a plan.'], ['a1', 'a2', 'c1']), steps)).toMatch(
+      /same number/
+    );
+    expect(checkOrdering(order(['Choose a plan', 'Choose a plan: Basic or Pro.'], ['a1', 'a2']), steps)).toMatch(
+      /twice/
+    );
+    expect(
+      checkOrdering(
+        order(
+          ['Open the billing page', 'Choose a plan', 'Do not delete the workspace before you export it.'],
+          ['a1', 'a2', 'a3']
+        ),
+        steps
+      )
+    ).toBeNull();
+    expect(checkOrdering(order(['Open the billing page.', 'Remove the old admin.'], ['a1', 'b3']), steps)).toMatch(
+      /more than one procedure/
+    );
+  });
+
   it('spends nothing on questions that carry no key', async () => {
     const caller = fakeCaller(() => ({}));
     const link: QuizQuestion = {
@@ -632,6 +701,40 @@ describe('catalogued block checks', () => {
     ]);
   });
 
+  it("takes out a page entry's dashboard with a number its cited text does not write, like a chart", () => {
+    const page: CatalogueBlock = {
+      type: 'html',
+      purpose: 'A page.',
+      inputSchema: {},
+      validate: () => [],
+      by: 'page',
+      check: 'figures',
+      pages: { dashboard: (figures) => ({ figures }) }
+    };
+    const dashboard = (value: number): LessonBlock => ({
+      type: 'block',
+      blockType: 'html',
+      input: {
+        figures: {
+          caption: 'Reading interval',
+          label: '',
+          columns: [{ measure: 'Interval', unit: 'minute' }],
+          rows: [{ label: 'Meter', values: [value] }]
+        }
+      },
+      citations: [citation('b1')]
+    });
+    const checked = withCheckedCatalogueBlocks(withBlocks(dashboard(15), dashboard(20)), {
+      ...context,
+      blockCatalogue: [page]
+    });
+
+    expect(checked.course.sections[0].lessons[0].blocks.slice(2)).toEqual([dashboard(15)]);
+    expect(checked.removed.map((entry) => entry.reason)).toEqual([
+      'html block 4 removed: 20 is not written in the text it cites'
+    ]);
+  });
+
   it('takes out a figures block its entry rules out given the unit its cited text writes', () => {
     const percent = (unit: string) => ({
       ...CHART,
@@ -791,6 +894,120 @@ describe('in-lesson questions and key terms', () => {
     );
   });
 
+  it('builds one practice page a section at the end of its last lesson, leaving out meanings that give a match away', () => {
+    const practice: CatalogueBlock = {
+      type: 'html',
+      purpose: 'Practice.',
+      inputSchema: {},
+      validate: () => [],
+      by: 'page',
+      check: 'figures',
+      pages: { practice: (rounds) => ({ rounds }) }
+    };
+    const deck = {
+      lessonKey: 'what',
+      terms: [
+        term('what', 'Reading', 'A value reported every 15 minutes.'),
+        term('what', 'Interval', 'The time between two values.'),
+        term('what', 'Retention', 'How long the values are kept.'),
+        term('what', 'Meter', 'Where each reading comes from.'),
+        term('what', 'Café', 'A cafe is somewhere to sit.')
+      ]
+    };
+    const steps = {
+      sectionKey: 'basics',
+      lessonKeys: ['what', 'history'],
+      prompt: 'Add a meter',
+      steps: ['Open Settings.', 'Choose Meters.', 'Click Add meter.'],
+      supportBlockIds: ['s1', 's2', 's3']
+    };
+    const placed = placeReinforcement(
+      course(),
+      { questions: [], decks: [deck], steps: [steps] },
+      [practice],
+      citationsOf
+    );
+    const [basics, setup] = placed.course.sections;
+
+    expect(reinforcementAsk([practice])).toEqual({ questions: false, terms: true, steps: true });
+    expect(placed.placed).toEqual({ questions: 0, decks: 0, pages: 1, map: 0, recap: 0, reference: 0 });
+    expect(basics.lessons[0]).toEqual(course().sections[0].lessons[0]);
+    expect(setup).toEqual(course().sections[1]);
+    expect(basics.lessons[1].blocks.at(-1)).toEqual({
+      type: 'block',
+      blockType: 'html',
+      input: {
+        rounds: [
+          {
+            type: 'match',
+            pairs: [
+              { term: 'Reading', meaning: 'A value reported every 15 minutes.' },
+              { term: 'Interval', meaning: 'The time between two values.' },
+              { term: 'Retention', meaning: 'How long the values are kept.' }
+            ]
+          },
+          { type: 'order', prompt: 'Add a meter', steps: ['Open Settings.', 'Choose Meters.', 'Click Add meter.'] }
+        ]
+      },
+      citations: [citation('b1', 's1', 's2', 's3')]
+    });
+    expect(placed.removed.map((entry) => entry.reason)).toEqual([
+      'key term "Meter" left off the practice page: its meaning names "Reading", which gives the match away',
+      'key term "Café" left off the practice page: its meaning names "Café", which gives the match away'
+    ]);
+
+    const fewer = placeReinforcement(
+      course(),
+      { questions: [], decks: [{ lessonKey: 'what', terms: deck.terms.slice(0, 2) }], steps: [] },
+      [practice],
+      citationsOf
+    );
+    expect(fewer.placed.pages).toBe(0);
+    expect(namesTerm('Metering data', 'Meter')).toBe(false);
+    expect(namesTerm('Le MÉTRÉ du site', 'métré')).toBe(true);
+  });
+
+  it('keeps an order round for each planned section a merged section holds, up to the round limit, listing the rest', () => {
+    const practice: CatalogueBlock = {
+      type: 'html',
+      purpose: 'Practice.',
+      inputSchema: {},
+      validate: () => [],
+      by: 'page',
+      check: 'figures',
+      pages: { practice: (rounds) => ({ rounds }) }
+    };
+    const procedure = (sectionKey: string, lessonKey: string, prompt: string) => ({
+      sectionKey,
+      lessonKeys: [lessonKey],
+      prompt,
+      steps: ['Open Settings.', 'Choose Meters.', 'Click Add meter.'],
+      supportBlockIds: ['s1', 's2', 's3']
+    });
+    const merged = course();
+    merged.sections = [
+      { ...merged.sections[0], lessons: [...merged.sections[0].lessons, ...merged.sections[1].lessons] }
+    ];
+    const roundsOf = (steps: ReturnType<typeof procedure>[]) => {
+      const placed = placeReinforcement(merged, { questions: [], decks: [], steps }, [practice], citationsOf);
+      const page = placed.course.sections[0].lessons.at(-1)!.blocks.at(-1)!;
+      const rounds = page.type === 'block' ? (page.input.rounds as Array<{ prompt: string }>) : [];
+
+      return { prompts: rounds.map((round) => round.prompt), removed: placed.removed.map((entry) => entry.reason) };
+    };
+
+    expect(roundsOf([procedure('basics', 'what', 'Add a meter'), procedure('setup', 'add', 'Name a meter')])).toEqual({
+      prompts: ['Add a meter', 'Name a meter'],
+      removed: []
+    });
+    expect(
+      roundsOf(['One', 'Two', 'Three', 'Four', 'Five'].map((prompt) => procedure(prompt.toLowerCase(), 'what', prompt)))
+    ).toEqual({
+      prompts: ['One', 'Two', 'Three', 'Four'],
+      removed: ['procedure "Five" left off the practice page: it holds at most 4 rounds']
+    });
+  });
+
   it('places each item after the last text citing its support, past its screenshots, else after the last teaching', () => {
     const built = course();
     const shot: LessonBlock = {
@@ -849,7 +1066,7 @@ describe('in-lesson questions and key terms', () => {
       }
     });
     expect(kinds(history)).toEqual(['text']);
-    expect(placed.placed).toEqual({ questions: 1, decks: 1 });
+    expect(placed.placed).toEqual({ questions: 1, decks: 1, pages: 0, map: 0, recap: 0, reference: 0 });
     expect(placed.removed.map((entry) => entry.reason)).toEqual([
       'in-lesson question not placed: it cites no block of the sources',
       'in-lesson question not placed: its lesson is not in the course'
@@ -899,6 +1116,348 @@ describe('in-lesson questions and key terms', () => {
     ]);
   });
 
+  describe('course pages', () => {
+    const PAGES: CatalogueBlock = {
+      type: 'html',
+      purpose: 'Pages.',
+      inputSchema: {},
+      validate: () => [],
+      by: 'page',
+      check: 'figures',
+      pages: {
+        practice: (rounds) => ({ page: 'practice', rounds }),
+        map: (map) => ({ page: 'map', ...map }),
+        recap: (recap) => ({ page: 'recap', ...recap }),
+        reference: (reference) => ({ page: 'reference', ...reference })
+      }
+    };
+    const PROCESS: CatalogueBlock = {
+      type: 'process',
+      purpose: 'Steps.',
+      inputSchema: {},
+      validate: () => [],
+      by: 'writer',
+      check: 'claims',
+      procedure: (input) => input.steps as Array<{ heading: string; body: string }>
+    };
+    const TABLE =
+      '<table><tr><th>Plan</th><th>Users</th><th>Price</th></tr><tr><td>Basic</td><td>1,250</td><td>$10</td></tr><tr><td>Pro</td><td>3,400</td><td>$30</td></tr></table>';
+    const outline = (withTable = true): CourseOutline => ({
+      outcomes: ['Monitor meters', 'A meter reports every 15 minutes.'],
+      sections: [
+        {
+          objectives: ['Explain what a meter reports', 'readings are KEPT for two years'],
+          lessons: [
+            { key: 'what', objectives: [1] },
+            { key: 'history', objectives: [2] }
+          ]
+        },
+        { objectives: ['Add a meter'], lessons: [{ key: 'add', objectives: [1] }] }
+      ],
+      blocks: new Map(withTable ? [['t1', { kind: 'table' as const, text: TABLE, headingPath: ['Plans'] }]] : [])
+    });
+    const decks = [
+      {
+        lessonKey: 'what',
+        terms: [
+          term('what', 'Reading', 'A value a meter reports'),
+          term('what', 'Interval', 'The time between two readings')
+        ]
+      },
+      {
+        lessonKey: 'add',
+        terms: [
+          term('add', 'Meter', 'A meter reports every 15 minutes', ['s1']),
+          term('add', 'Settings', 'Where meters are added', ['s1'])
+        ]
+      }
+    ];
+    const steps = {
+      sectionKey: 'setup',
+      lessonKeys: ['add'],
+      prompt: 'Add a meter',
+      steps: ['Open Settings.', 'Choose Meters.', 'Click Add meter.'],
+      supportBlockIds: ['s1', 's2', 's3']
+    };
+    const built = () => {
+      const meters = course();
+      meters.sections[1].lessons[0].blocks.push(
+        {
+          type: 'block',
+          blockType: 'process',
+          input: {
+            steps: [
+              { heading: 'Open', body: 'Open Settings, choose Meters, then Add meter.' },
+              { heading: 'Save', body: 'Save the new meter.' }
+            ]
+          },
+          citations: [citation('s1', 's2', 's3')]
+        },
+        { type: 'text', html: '<p>Basic has 1,250 users.</p>', citations: [citation('t1')] }
+      );
+
+      return meters;
+    };
+    const inputOf = (block: LessonBlock | undefined) => (block?.type === 'block' ? block.input : null);
+
+    it('places a map first, then a recap and a quick reference after the practice page, none copying a lesson sentence', () => {
+      const placed = placeReinforcement(
+        built(),
+        { questions: [], decks, steps: [steps] },
+        [PAGES, PROCESS],
+        citationsOf,
+        outline()
+      );
+      const [what] = placed.course.sections[0].lessons;
+      const add = placed.course.sections[1].lessons[0];
+
+      expect(placed.placed).toEqual({ questions: 0, decks: 0, pages: 1, map: 1, recap: 1, reference: 1 });
+      expect(placed.removed.map((entry) => entry.reason)).toEqual([
+        'key term "Meter" left off the practice page: its meaning names "Meter", which gives the match away'
+      ]);
+      expect(inputOf(what.blocks[0])).toEqual({
+        page: 'map',
+        title: 'Monitor your meters',
+        sections: [
+          {
+            title: 'Meter basics',
+            lessons: [
+              {
+                title: 'What a meter reports',
+                points: ['Explain what a meter reports'],
+                terms: ['Reading', 'Interval']
+              },
+              { title: 'Reading history', points: [], terms: [] }
+            ]
+          },
+          {
+            title: 'Add a meter',
+            lessons: [{ title: 'Add your first meter', points: ['Add a meter'], terms: ['Meter', 'Settings'] }]
+          }
+        ]
+      });
+      expect(add.blocks.slice(3).map((block) => inputOf(block)?.page)).toEqual(['practice', 'recap', 'reference']);
+      expect(inputOf(add.blocks[4])).toEqual({
+        page: 'recap',
+        title: 'Monitor your meters',
+        sections: [
+          { title: 'Meter basics', points: ['Explain what a meter reports'], terms: ['Reading', 'Interval'] },
+          { title: 'Add a meter', points: ['Add a meter'], terms: ['Meter', 'Settings'] }
+        ],
+        outcomes: ['Monitor meters']
+      });
+      expect(add.blocks[5]).toEqual({
+        type: 'block',
+        blockType: 'html',
+        input: {
+          page: 'reference',
+          terms: [
+            { term: 'Reading', meaning: 'A value a meter reports', lesson: 'What a meter reports' },
+            { term: 'Interval', meaning: 'The time between two readings', lesson: 'What a meter reports' },
+            { term: 'Settings', meaning: 'Where meters are added', lesson: 'Add your first meter' }
+          ],
+          procedures: [
+            {
+              title: 'Add your first meter',
+              lesson: 'Add your first meter',
+              steps: [
+                { heading: 'Open', body: '' },
+                { heading: 'Save', body: 'Save the new meter.' }
+              ]
+            }
+          ],
+          tables: [
+            {
+              caption: 'Plans',
+              label: 'Plan',
+              columns: [
+                { measure: 'Users', unit: '' },
+                { measure: 'Price', unit: '$' }
+              ],
+              rows: [
+                { label: 'Basic', values: [1250, 10] },
+                { label: 'Pro', values: [3400, 30] }
+              ]
+            }
+          ]
+        },
+        citations: [citation('b1', 's1', 's2', 's3', 't1')]
+      });
+    });
+
+    it('builds no map or recap for a one-section course and no quick reference under five entries', () => {
+      const single = { ...built(), sections: built().sections.slice(1) };
+      const one = coursePages(single, decks, [PAGES, PROCESS], citationsOf, outline());
+
+      expect(Object.keys(one.blocks)).toEqual([]);
+      expect(one.skipped).toEqual({
+        map: 'the course has 1 section, fewer than 2',
+        recap: '1 section has objectives, fewer than 2',
+        reference: 'it holds 4 entries (terms, procedures and tables), fewer than 5'
+      });
+
+      const short = coursePages(built(), decks, [PAGES, PROCESS], citationsOf, outline(false));
+      expect(Object.keys(short.blocks)).toEqual(['map', 'recap']);
+      expect(short.skipped).toEqual({
+        reference: 'it holds 4 entries (terms, procedures and tables), fewer than 5'
+      });
+      expect(coursePages(built(), decks, [PROCESS], citationsOf, outline())).toEqual({
+        blocks: {},
+        skipped: {},
+        removed: []
+      });
+    });
+
+    it('names each procedure by the heading it sits under, tells same-named ones apart and drops a repeat', () => {
+      const meters = built();
+      const alerts = (first: string) => ({
+        type: 'block' as const,
+        blockType: 'process',
+        input: {
+          steps: [
+            { heading: first, body: '' },
+            { heading: 'Pick a meter', body: '' }
+          ]
+        },
+        citations: [citation('s1')]
+      });
+      meters.sections[1].lessons[0].blocks.push(
+        {
+          type: 'text',
+          html: '<h3>Set up <em>alerts</em></h3><p>Alerts watch a meter.</p>',
+          citations: [citation('t1')]
+        },
+        alerts('Choose Alerts'),
+        alerts('Choose Alerts'),
+        alerts('Open Alerts')
+      );
+      const pages = coursePages(meters, decks, [PAGES, PROCESS], citationsOf, outline());
+      const reference = pages.blocks.reference?.type === 'block' ? pages.blocks.reference.input : null;
+
+      expect(
+        (reference?.procedures as Array<{ title: string; lesson: string }>).map(({ title, lesson }) => [title, lesson])
+      ).toEqual([
+        ['Add your first meter', 'Add your first meter'],
+        ['Set up alerts', 'Add your first meter'],
+        ['Set up alerts: Open Alerts', 'Add your first meter']
+      ]);
+    });
+
+    it('builds no map when fewer than half its lessons have objectives or key terms', () => {
+      const sparse = outline();
+      sparse.sections[0].lessons = sparse.sections[0].lessons.map((lesson) => ({ ...lesson, objectives: [] }));
+      const pages = coursePages(built(), [], [PAGES, PROCESS], citationsOf, sparse);
+
+      expect(pages.blocks.map).toBeUndefined();
+      expect(pages.skipped.map).toBe('1 of 3 lessons have objectives or key terms, fewer than half');
+    });
+
+    it('leaves out a page whose building throws and places the rest', () => {
+      const throwing: CatalogueBlock = {
+        ...PAGES,
+        pages: {
+          ...(PAGES.by === 'page' ? PAGES.pages : {}),
+          practice: () => {
+            throw new Error('bad round');
+          },
+          map: () => {
+            throw new Error('bad map');
+          }
+        }
+      } as CatalogueBlock;
+      const placed = placeReinforcement(
+        built(),
+        { questions: [], decks, steps: [steps] },
+        [throwing, PROCESS],
+        citationsOf,
+        outline()
+      );
+
+      expect(placed.placed).toMatchObject({ pages: 0, map: 0, recap: 1 });
+      expect(placed.removed.map((entry) => entry.reason)).toEqual([
+        'key term "Meter" left off the practice page: its meaning names "Meter", which gives the match away',
+        'practice page not placed: building it failed: bad round',
+        'map page not placed: building it failed: bad map'
+      ]);
+    });
+
+    it('recaps only the objectives of the lessons left in the course, as the map does', () => {
+      const lesson = (key: string): PackageLesson => ({
+        key,
+        title: `Lesson ${key}`,
+        sourceUrls: [],
+        blocks: [{ type: 'text', html: '<p>Body text.</p>', citations: [citation('b1')] }]
+      });
+      const repaired: PackageCourse = {
+        ...course(),
+        sections: [
+          { key: 's1', title: 'S1', lessons: [lesson('l1')], check: [] },
+          { key: 's2', title: 'S2', lessons: [lesson('l3'), lesson('l4')], check: [] }
+        ]
+      };
+      const planned: CourseOutline = {
+        outcomes: ['Do things'],
+        blocks: new Map(),
+        sections: [
+          {
+            objectives: ['Explain A', 'Configure B'],
+            lessons: [
+              { key: 'l1', objectives: [1] },
+              { key: 'l2', objectives: [2] }
+            ]
+          },
+          {
+            objectives: ['Use C'],
+            lessons: [
+              { key: 'l3', objectives: [1] },
+              { key: 'l4', objectives: [1] }
+            ]
+          }
+        ]
+      };
+      const pages = coursePages(repaired, [], [PAGES], citationsOf, planned);
+
+      expect(inputOf(pages.blocks.recap)).toMatchObject({
+        sections: [{ points: ['Explain A'] }, { points: ['Use C'] }]
+      });
+      expect(inputOf(pages.blocks.map)).toMatchObject({
+        sections: [
+          { lessons: [{ points: ['Explain A'] }] },
+          { lessons: [{ points: ['Use C'] }, { points: ['Use C'] }] }
+        ]
+      });
+    });
+
+    it('builds course pages without reinforcement and leaves out one the entry rejects', () => {
+      const strict = {
+        ...PAGES,
+        validate: (input: Record<string, unknown>) => (input.page === 'map' ? ['too big'] : [])
+      };
+      const placed = placeReinforcement(built(), { questions: [], decks: [] }, [strict], citationsOf, outline());
+
+      expect(placed.placed).toEqual({ questions: 0, decks: 0, pages: 0, map: 0, recap: 1, reference: 0 });
+      expect(placed.removed).toEqual([
+        { kind: 'section', target: 'course:meters', reason: 'map page not placed: too big' }
+      ]);
+    });
+  });
+
+  it('leaves out an item whose building throws, keeping the course', () => {
+    const throwing: CatalogueBlock = {
+      ...QUESTION_ENTRY,
+      fromQuestion: () => {
+        throw new Error('no options');
+      }
+    };
+    const question = { lessonKey: 'what', question: single('How often?'), factId: null };
+    const placed = placeReinforcement(course(), { questions: [question], decks: [] }, [throwing], citationsOf);
+
+    expect(placed.course).toEqual(course());
+    expect(placed.removed.map((entry) => entry.reason)).toEqual([
+      'in-lesson question not placed: building it failed: no options'
+    ]);
+  });
+
   it('leaves out an item the catalogue cannot hold or whose input the entry rejects', () => {
     const long = { lessonKey: 'what', question: single('x'.repeat(201)), factId: null };
     const deck = {
@@ -908,7 +1467,7 @@ describe('in-lesson questions and key terms', () => {
 
     const placed = placeReinforcement(course(), { questions: [long], decks: [deck] }, [QUESTION_ENTRY], citationsOf);
 
-    expect(placed.placed).toEqual({ questions: 0, decks: 0 });
+    expect(placed.placed).toEqual({ questions: 0, decks: 0, pages: 0, map: 0, recap: 0, reference: 0 });
     expect(placed.course).toEqual(course());
     expect(placed.removed.map((entry) => entry.reason)).toEqual([
       'in-lesson question not placed: question: too long',

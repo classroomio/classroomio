@@ -25,6 +25,76 @@ export interface CataloguePair {
   meaning: string;
 }
 
+/**
+ * One round of a section's practice page, from verified quiz-stage items: terms to match to their meanings, or a
+ * procedure's steps in their source order.
+ */
+export type CataloguePracticeRound =
+  | { type: 'match'; pairs: CataloguePair[] }
+  | { type: 'order'; prompt: string; steps: string[] };
+
+/**
+ * A course's recap deck: a slide per section with the objectives the plan set for it and its verified key terms, then
+ * the course outcomes.
+ */
+export interface CatalogueRecap {
+  title: string;
+  sections: Array<{ title: string; points: string[]; terms: string[] }>;
+  outcomes: string[];
+}
+
+/** A step of a procedure as a teaching block states it: a short heading and the text under it. */
+export interface CatalogueStep {
+  heading: string;
+  body: string;
+}
+
+/**
+ * Columns of numbers of one source block that share their row labels: the table's caption and label header, each
+ * column's measure and unit, and the values of each row in column order.
+ */
+export interface CatalogueFigures {
+  caption: string;
+  label: string;
+  columns: Array<{ measure: string; unit: string }>;
+  rows: Array<{ label: string; values: number[] }>;
+}
+
+/**
+ * A course's quick reference: every verified key term with its meaning and the title of the lesson that teaches it,
+ * the procedures its teaching blocks state, and the number tables of the source blocks it cites.
+ */
+export interface CatalogueReference {
+  terms: Array<{ term: string; meaning: string; lesson: string }>;
+  /** Each named by the heading it sits under in its lesson (else the lesson's title), with the lesson's title. */
+  procedures: Array<{ title: string; lesson: string; steps: CatalogueStep[] }>;
+  tables: CatalogueFigures[];
+}
+
+/** A course's map: its sections and lessons, each lesson with the objectives it serves and its verified key terms. */
+export interface CatalogueMap {
+  title: string;
+  sections: Array<{ title: string; lessons: Array<{ title: string; points: string[]; terms: string[] }> }>;
+}
+
+/** How a page entry builds the input of each kind of page it makes; a kind it does not make is absent. */
+export interface CataloguePages {
+  /** One a section, at the end of its last lesson. */
+  practice?: (rounds: CataloguePracticeRound[]) => Record<string, unknown>;
+  /** One a course, at the end of its last lesson. */
+  recap?: (recap: CatalogueRecap) => Record<string, unknown>;
+  /** One a course, after the recap. */
+  reference?: (reference: CatalogueReference) => Record<string, unknown>;
+  /** One a course, at the start of its first lesson. */
+  map?: (map: CatalogueMap) => Record<string, unknown>;
+  /**
+   * Offered to the writer in place of the chart candidates of its columns: one or more groups of a source page's
+   * figures that share their measures (`pageDashboards`), one table a group, switched by its caption; null when they do
+   * not suit it.
+   */
+  dashboard?: (groups: CatalogueFigures[]) => Record<string, unknown> | null;
+}
+
 interface CatalogueBlockFields {
   type: string;
   /** When to pick the block, in the host's words. */
@@ -65,6 +135,8 @@ export type WriterCatalogueBlock = CatalogueBlockFields & {
     index: number,
     image: { url: string; alt: string }
   ) => Record<string, unknown>;
+  /** For a block that states a procedure: its steps, or null when the input holds none. */
+  procedure?: (input: Record<string, unknown>) => CatalogueStep[] | null;
 } & (
     | { check: 'claims' }
     | {
@@ -87,16 +159,101 @@ export type QuizCatalogueBlock = CatalogueBlockFields & { by: 'quiz' } & (
   );
 
 /**
+ * A block type that holds a whole page code assembles from verified items (practice pages, a recap, a quick reference
+ * and a course map, placed by code), and a dashboard the writer is offered ready made in place of chart candidates,
+ * checked by its figures like a writer block.
+ */
+export type PageCatalogueBlock = CatalogueBlockFields & {
+  by: 'page';
+  check: 'figures';
+  pages: CataloguePages;
+};
+
+/**
  * A block type of the host the course may hold, described by the host's own block registry. The writer writes the
  * `writer` entries: `claims` checks its text against the blocks it cites like lesson text; `figures` also requires every
  * number of its input to be written, as a quantity in one unit form, in the text it cites. The quiz stage writes the
  * `quiz` entries, checked like quiz questions and placed by code.
  */
-export type CatalogueBlock = WriterCatalogueBlock | QuizCatalogueBlock;
+export type CatalogueBlock = WriterCatalogueBlock | QuizCatalogueBlock | PageCatalogueBlock;
 
 /** The entries of a catalogue the lesson writer may write. */
 export function writerEntries(catalogue: readonly CatalogueBlock[]): WriterCatalogueBlock[] {
   return catalogue.filter((entry): entry is WriterCatalogueBlock => entry.by === 'writer');
+}
+
+/**
+ * The entries a block of a written lesson may be, and the checks check it against: the writer entries and the page
+ * entries, whose dashboards the writer is offered ready made.
+ */
+export function lessonBlockEntries(
+  catalogue: readonly CatalogueBlock[]
+): Array<WriterCatalogueBlock | PageCatalogueBlock> {
+  return catalogue.filter((entry): entry is WriterCatalogueBlock | PageCatalogueBlock => entry.by !== 'quiz');
+}
+
+/**
+ * Columns of numbers of one source block (`numberColumns`) grouped as figures, in source order: columns that share their
+ * row labels in the same order and, with `sameUnit`, their unit.
+ */
+export function figureGroups(
+  columns: CatalogueTable[],
+  sameUnit: boolean
+): Array<{ columns: CatalogueTable[]; figures: CatalogueFigures }> {
+  const labelsOf = (table: CatalogueTable) => JSON.stringify(table.rows.map((row) => row.label));
+  const groups: CatalogueTable[][] = [];
+  for (const column of columns) {
+    const group = groups.find(
+      ([first]) => labelsOf(first) === labelsOf(column) && (!sameUnit || first.unit === column.unit)
+    );
+    if (group) group.push(column);
+    else groups.push([column]);
+  }
+
+  return groups.map((group) => ({
+    columns: group,
+    figures: {
+      caption: group[0].caption,
+      label: group[0].label,
+      columns: group.map(({ measure, unit }) => ({ measure, unit })),
+      rows: group[0].rows.map((row, index) => ({
+        label: row.label,
+        values: group.map((column) => column.rows[index].value)
+      }))
+    }
+  }));
+}
+
+/** The fewest rows of a dashboard's table, unless another table of its page shares its measures and has them. */
+export const MIN_DASHBOARD_ROWS = 3;
+
+/**
+ * The dashboards of one source page: its figure groups of two or more same-unit columns (`figureGroups`), merged
+ * across its blocks when they share their measures, so tables a page splits by group (one an area, a plan, a region)
+ * make one dashboard. A merged dashboard needs one table of `MIN_DASHBOARD_ROWS` rows; a smaller table stays in it but
+ * never makes a dashboard alone.
+ */
+export function pageDashboards(
+  blocks: Array<{ id: string; columns: CatalogueTable[] }>
+): Array<{ blockIds: string[]; columns: CatalogueTable[]; groups: CatalogueFigures[] }> {
+  const merged = new Map<string, { blockIds: string[]; columns: CatalogueTable[]; groups: CatalogueFigures[] }>();
+  for (const block of blocks)
+    for (const group of figureGroups(block.columns, true)) {
+      if (group.columns.length < 2) continue;
+
+      const key = JSON.stringify(group.figures.columns);
+      const dashboard = merged.get(key) ?? { blockIds: [], columns: [], groups: [] };
+      if (dashboard.groups.some((known) => JSON.stringify(known.rows) === JSON.stringify(group.figures.rows))) continue;
+
+      if (!dashboard.blockIds.includes(block.id)) dashboard.blockIds.push(block.id);
+      dashboard.columns.push(...group.columns);
+      dashboard.groups.push(group.figures);
+      merged.set(key, dashboard);
+    }
+
+  return [...merged.values()].filter((dashboard) =>
+    dashboard.groups.some((group) => group.rows.length >= MIN_DASHBOARD_ROWS)
+  );
 }
 
 export interface CourseContext {
@@ -343,41 +500,10 @@ function specLines(spec: LessonSpec | undefined, markers: ReadonlyMap<string, st
 interface TableCandidate {
   id: string;
   type: string;
-  table: CatalogueTable;
+  /** What it shows, as the outline names it. */
+  shows: string;
   input: Record<string, unknown>;
   citation: Citation;
-}
-
-/**
- * The blocks the writer is offered ready made: for each column of numbers of the request's source blocks
- * (`numberColumns`), what each catalogue entry with `fromTable` builds from it, numbered in source order; a column a
- * page repeats under another heading is offered once.
- */
-function tableCandidates(results: SourceResult[], catalogue: CatalogueBlock[], fetchedAt: string): TableCandidate[] {
-  const entries = writerEntries(catalogue).filter((entry) => entry.fromTable);
-  if (!entries.length) return [];
-
-  const seen = new Set<string>();
-  const candidates: TableCandidate[] = [];
-  for (const result of results)
-    for (const block of result.blocks)
-      for (const table of numberColumns(block))
-        for (const entry of entries) {
-          const input = entry.fromTable!(table);
-          const key = `${entry.type}:${JSON.stringify([table.measure, table.unit, table.rows])}`;
-          if (!input || seen.has(key)) continue;
-
-          seen.add(key);
-          candidates.push({
-            id: `c${candidates.length + 1}`,
-            type: entry.type,
-            table,
-            input,
-            citation: { pageUrl: result.pageUrl, blockIds: [block.id], contentHash: result.contentHash, fetchedAt }
-          });
-        }
-
-  return candidates;
 }
 
 function shownValue(value: number, unit: string): string {
@@ -386,16 +512,103 @@ function shownValue(value: number, unit: string): string {
   return /^[$€£¥₹]$/.test(unit) ? `${unit}${value}` : `${value}${unit ? ` ${unit}` : ''}`;
 }
 
+function tableShows(table: CatalogueTable): string {
+  const title = [table.caption, table.measure].filter(Boolean).join(' — ');
+  const values = table.rows.map((row) => `${row.label} ${shownValue(row.value, table.unit)}`).join('; ');
+
+  return `${title ? `"${title}": ` : ''}${values}`;
+}
+
+function figuresShows(groups: CatalogueFigures[]): string {
+  const measures = groups[0].columns
+    .map((column) => (column.unit ? `${column.measure} (${column.unit})` : column.measure))
+    .join(', ');
+  const tables = groups.map((figures) => {
+    const values = figures.rows
+      .map(
+        (row) =>
+          `${row.label} ${row.values.map((value, index) => shownValue(value, figures.columns[index].unit)).join(', ')}`
+      )
+      .join('; ');
+
+    return `${figures.caption ? `"${figures.caption}" ` : ''}${values}`;
+  });
+
+  return `measures ${measures}: ${tables.join(' | ')}`;
+}
+
+/**
+ * The blocks the writer is offered ready made, numbered in source order: for each of a source page's dashboards
+ * (`pageDashboards`), the dashboard of a page entry that builds one, before the page's other candidates; for each other
+ * column of numbers (`numberColumns`), what each catalogue entry with `fromTable` builds from it. A column a page
+ * repeats under another heading is offered once.
+ */
+function tableCandidates(results: SourceResult[], catalogue: CatalogueBlock[], fetchedAt: string): TableCandidate[] {
+  const entries = writerEntries(catalogue).filter((entry) => entry.fromTable);
+  const dashboard = catalogue.find(
+    (entry): entry is PageCatalogueBlock => entry.by === 'page' && !!entry.pages.dashboard
+  );
+  if (!entries.length && !dashboard) return [];
+
+  const seen = new Set<string>();
+  const candidates: TableCandidate[] = [];
+  const offer = (
+    type: string,
+    input: Record<string, unknown> | null,
+    key: string,
+    shows: string,
+    citation: Citation
+  ) => {
+    if (!input || seen.has(`${type}:${key}`)) return;
+
+    seen.add(`${type}:${key}`);
+    candidates.push({ id: `c${candidates.length + 1}`, type, shows, input, citation });
+  };
+  for (const result of results) {
+    const blocks = result.blocks.map((block) => ({ id: block.id, columns: numberColumns(block) }));
+    const shown = new Set<CatalogueTable>();
+    for (const found of dashboard ? pageDashboards(blocks) : []) {
+      const input = dashboard!.pages.dashboard!(found.groups);
+      if (!input) continue;
+
+      found.columns.forEach((column) => shown.add(column));
+      offer(
+        dashboard!.type,
+        input,
+        JSON.stringify(found.groups.map((group) => [group.columns, group.rows])),
+        figuresShows(found.groups),
+        { pageUrl: result.pageUrl, blockIds: found.blockIds, contentHash: result.contentHash, fetchedAt }
+      );
+    }
+
+    for (const block of blocks) {
+      const citation = { pageUrl: result.pageUrl, blockIds: [block.id], contentHash: result.contentHash, fetchedAt };
+      for (const table of block.columns) {
+        if (shown.has(table)) continue;
+
+        for (const entry of entries)
+          offer(
+            entry.type,
+            entry.fromTable!(table),
+            JSON.stringify([table.measure, table.unit, table.rows]),
+            tableShows(table),
+            citation
+          );
+      }
+    }
+  }
+
+  return candidates;
+}
+
 /** The ready-made blocks as the outline offers them, with when and how to show one; none when there are none. */
 function candidatesText(candidates: TableCandidate[], markers: ReadonlyMap<string, string>): string[] {
   if (!candidates.length) return [];
 
-  const lines = candidates.map(({ id, type, table, citation }) => {
-    const title = [table.caption, table.measure].filter(Boolean).join(' — ');
-    const values = table.rows.map((row) => `${row.label} ${shownValue(row.value, table.unit)}`).join('; ');
-
-    return `- ${id}: block:${type} from ${markers.get(citation.blockIds[0]) ?? ''}, ${title ? `"${title}": ` : ''}${values}`;
-  });
+  const lines = candidates.map(
+    ({ id, type, shows, citation }) =>
+      `- ${id}: block:${type} from ${markers.get(citation.blockIds[0]) ?? ''}, ${shows}`
+  );
 
   return [
     [
@@ -646,12 +859,15 @@ function appendToLastText(blocks: LessonBlock[], text: string): boolean {
  * `block:<type>` chunk of a catalogued type becomes that block, with the citations made inside it; one that is not a
  * JSON object, or cites nothing, is left out and named in `problems`. One that names an offered candidate of its type
  * becomes the candidate's input, with the writer's title if it gives one, citing the candidate's source block too; one
- * that names no offered candidate is kept as written, for the block-input check to send back.
+ * that names no offered candidate is kept as written, for the block-input check to send back. A block of a type offered
+ * only as a candidate (a page entry's dashboard) takes no title and must name an offered candidate, else it is left out
+ * and named in `problems`.
  */
 function lessonBlocks(
   chunks: Chunk[],
   blockTypes: ReadonlySet<string> = new Set(),
-  candidates: ReadonlyMap<string, TableCandidate> = new Map()
+  candidates: ReadonlyMap<string, TableCandidate> = new Map(),
+  candidateOnly: ReadonlySet<string> = new Set()
 ): { blocks: LessonBlock[]; uncited: number; gaps: string[]; problems: string[] } {
   const blocks: LessonBlock[] = [];
   const gaps: string[] = [];
@@ -673,8 +889,14 @@ function lessonBlocks(
       const named = typeof parsed?.candidate === 'string' ? parsed.candidate : null;
       const candidate = named && candidates.get(named)?.type === blockType ? candidates.get(named) : undefined;
       const title = typeof parsed?.title === 'string' ? parsed.title.trim() : '';
-      const input = candidate ? { ...candidate.input, ...(title && { title }) } : parsed;
+      const input = candidate
+        ? { ...candidate.input, ...(title && !candidateOnly.has(blockType) && { title }) }
+        : parsed;
       const citations = candidate ? mergeCitations(chunk.citations, [candidate.citation]) : chunk.citations;
+      if (!candidate && candidateOnly.has(blockType)) {
+        problems.push(`The ${blockType} block names no offered candidate: show it only by naming an offered one.`);
+        continue;
+      }
       if (!input || (!citations.length && !named)) {
         problems.push(
           `The ${blockType} block ${input ? 'cites nothing: end each sentence in it with the ids of the blocks that state it' : 'is not one JSON object'}.`
@@ -780,7 +1002,9 @@ export function toWrittenSection(
   fetchedAt: string,
   catalogue: CatalogueBlock[] = []
 ): WrittenSection {
-  const blockTypes = new Set(writerEntries(catalogue).map((entry) => entry.type));
+  const writerTypes = new Set(writerEntries(catalogue).map((entry) => entry.type));
+  const blockTypes = new Set(lessonBlockEntries(catalogue).map((entry) => entry.type));
+  const candidateOnly = new Set([...blockTypes].filter((type) => !writerTypes.has(type)));
   const candidates = new Map(
     tableCandidates(results, catalogue, fetchedAt).map((candidate) => [candidate.id, candidate] as const)
   );
@@ -804,7 +1028,8 @@ export function toWrittenSection(
     } = lessonBlocks(
       chunksOf(withoutTitleHeading(piece.text, lesson.title), piece.offset, spans, results, fetchedAt),
       blockTypes,
-      candidates
+      candidates,
+      candidateOnly
     );
     for (const detail of lessonGaps) gaps.push({ topic: lesson.title, detail });
     issues.push(...problems.map((problem) => `Lesson ${lesson.key}: ${problem}`));

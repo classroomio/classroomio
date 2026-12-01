@@ -226,6 +226,148 @@ export type TCourseBuildCourse = typeof schema.courseBuildCourse.$inferSelect;
 export type TNewCourseBuildCourse = typeof schema.courseBuildCourse.$inferInsert;
 export type TCourseBuildResult = typeof schema.courseBuildResult.$inferSelect;
 export type TNewCourseBuildResult = typeof schema.courseBuildResult.$inferInsert;
+
+// Shapes of the course builder's jsonb columns that the db and core own. The blobs the course-builder package owns
+// (source map, understanding, pages, cards, written and finished courses) stay `Record<string, unknown>`.
+
+export interface TStoredError {
+  code: string;
+  message: string;
+}
+
+/** `course_build_job.gate`; the course builder adds its rungs. */
+export interface TCourseBuildStoredGate {
+  passed: boolean;
+  reason: string;
+  teachablePages?: number;
+  words?: number;
+  lastResort?: string | null;
+}
+
+/** `course_build_job.course_list`: the planner's list and what the budget set aside. */
+export interface TCourseBuildStoredCourseList {
+  plannedCount?: number;
+  setAside?: CourseBuildResultSetAside[];
+  /** Titles only; builds before `setAside` stored just these. */
+  droppedForBudget?: string[];
+  coverage?: { used?: string[]; excluded?: unknown[]; unplaced?: string[] } | null;
+  [key: string]: unknown;
+}
+
+/** `course_build_course.plan`: the course builder's plan and what core adds to it. */
+export interface TCourseBuildStoredPlan {
+  basis?: string;
+  estimateUsd?: number;
+  sourceChars?: number;
+  [key: string]: unknown;
+}
+
+export interface TStoredPageThemeStyle {
+  contractVersion: number;
+  tokensHash: string;
+  css: string;
+  heights: Record<string, Record<string, number>>;
+  model: string;
+  attempts: number;
+  direction?: number;
+}
+
+/** `course_build_job.page_theme`: claimed while designed, the theme its pages use, or why they use the default. */
+export type TCourseBuildStoredPageTheme =
+  | { state: 'designing'; since: string }
+  | { state: 'ready'; theme: TStoredPageThemeStyle; reusedFrom?: string }
+  | { state: 'default'; reason: string; attempts?: number };
+
+export interface CourseBuildTokenTotals {
+  requests: number;
+  inputTokens: number;
+  cacheReadTokens: number;
+  cacheWriteTokens: number;
+  outputTokens: number;
+  /** Answered by Anthropic's refusal fallback on another model; absent when none was. */
+  fallbackRequests?: number;
+}
+
+export interface CourseBuildResultSource {
+  kind: string;
+  host: string | null;
+  outcome: string | null;
+  pagesRead: number;
+  pagesDeclared: number | null;
+  completeness: string | null;
+}
+
+export interface CourseBuildResultSetAside {
+  title: string;
+  sections: number;
+  estimateUsd: number | null;
+}
+
+/** One page a build read; its body stays in `course_build_page`. */
+export interface CourseBuildResultPage {
+  kind: string;
+  host: string | null;
+  /** The URL's path and query. */
+  path: string;
+  title: string;
+  words: number;
+  blocks: number;
+  rung: number;
+  representation: string | null;
+  teachable: boolean;
+  /** Used to name things (release notes, pricing), never taught from. */
+  referenceOnly: boolean;
+  excluded: string | null;
+}
+
+export interface CourseBuildResultCourse {
+  position: number;
+  title: string;
+  status: string;
+  basis: string | null;
+  valid: boolean | null;
+  sections: number;
+  lessons: number;
+  exercises: number;
+  questions: number;
+  sourcePages: number | null;
+  sourceCharacters: number | null;
+  estimateUsd: number | null;
+  costUsd: number;
+  secondsByStage: Record<string, number>;
+  conformance: { rewritten: number; offSpec: number } | null;
+  claims: { total: number; unchecked: number; flaggedByKind: Record<string, number> } | null;
+  removedItems: number;
+  removedByKind: Record<string, number>;
+  gaps: number;
+  /** Lesson blocks the export kept (the finished course's until exported), pages as `<block type>:<page kind>`. */
+  blocksByType: Record<string, number> | null;
+  /** Entries each fitted page left out to stay within the page byte limit. */
+  pageEntriesLeftOut: Array<{ blockType: string; left: number }>;
+  /** Questions and terms the quiz requests wrote, and the questions, decks and pages placed. */
+  reinforcement: { written: { questions: number; terms: number } | null; placed: Record<string, number> | null } | null;
+  /** The import draft's warnings by code. */
+  exportWarnings: Record<string, number> | null;
+  errorCode: string | null;
+}
+
+/** Where a build's page theme came from, never its CSS. */
+export interface CourseBuildResultPageTheme {
+  source: 'generated' | 'reused' | 'default';
+  reason: string | null;
+  /** The first request and its repairs. */
+  attempts: number | null;
+  contractVersion: number | null;
+  cssBytes: number | null;
+  model: string | null;
+  /** Index in `PAGE_THEME_DIRECTIONS`. */
+  direction: number | null;
+}
+
+export interface CourseBuildRoleModel {
+  model: string;
+  effort: string;
+}
 export type TCourseImportDraft = typeof schema.courseImportDraft.$inferSelect;
 export type TNewCourseImportDraft = typeof schema.courseImportDraft.$inferInsert;
 

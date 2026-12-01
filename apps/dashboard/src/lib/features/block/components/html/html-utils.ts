@@ -5,23 +5,25 @@ import LightbulbIcon from '@lucide/svelte/icons/lightbulb';
 import PresentationIcon from '@lucide/svelte/icons/presentation';
 import SmartphoneIcon from '@lucide/svelte/icons/smartphone';
 import type { HtmlTemplate, HtmlTemplateTone } from '@cio/ui/custom/block';
-import type { THtmlBlockData } from '@cio/utils/validation/block';
+import { HTML_TEMPLATE_IDS, type THtmlBlockData, type THtmlTemplateId } from '@cio/utils/validation/block';
 import { t } from '$lib/utils/functions/translations';
 
-const TEMPLATES: { id: string; tone: HtmlTemplateTone; icon: HtmlTemplate['icon'] }[] = [
-  { id: 'slides', tone: 'orange', icon: PresentationIcon },
-  { id: 'dashboard', tone: 'pink', icon: LayoutDashboardIcon },
-  { id: 'report', tone: 'red', icon: FileTextIcon },
-  { id: 'explainer', tone: 'yellow', icon: LightbulbIcon },
-  { id: 'prototype', tone: 'blue', icon: SmartphoneIcon },
-  { id: 'game', tone: 'green', icon: Gamepad2Icon }
-];
+/** One entry for each id of `HTML_TEMPLATE_IDS`, so a template the shared list lacks cannot be offered here. */
+const TEMPLATES: Record<THtmlTemplateId, { tone: HtmlTemplateTone; icon: HtmlTemplate['icon'] }> = {
+  slides: { tone: 'orange', icon: PresentationIcon },
+  dashboard: { tone: 'pink', icon: LayoutDashboardIcon },
+  report: { tone: 'red', icon: FileTextIcon },
+  explainer: { tone: 'yellow', icon: LightbulbIcon },
+  prototype: { tone: 'blue', icon: SmartphoneIcon },
+  game: { tone: 'green', icon: Gamepad2Icon }
+};
 
 export function getHtmlTemplates(): HtmlTemplate[] {
-  return TEMPLATES.map((template) => ({
-    ...template,
-    label: t.get(`course.navItem.lessons.materials.blocks.html.templates.${template.id}.label`),
-    prompt: t.get(`course.navItem.lessons.materials.blocks.html.templates.${template.id}.prompt`)
+  return HTML_TEMPLATE_IDS.map((id) => ({
+    id,
+    ...TEMPLATES[id],
+    label: t.get(`course.navItem.lessons.materials.blocks.html.templates.${id}.label`),
+    prompt: t.get(`course.navItem.lessons.materials.blocks.html.templates.${id}.prompt`)
   }));
 }
 

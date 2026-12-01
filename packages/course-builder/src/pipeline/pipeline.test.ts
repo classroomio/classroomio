@@ -414,6 +414,59 @@ describe('finishStage', () => {
         } as unknown as Parameters<typeof finishStage>[1]
       );
 
+    it('checks the in-lesson questions while it checks the course, not after', async () => {
+      const events: string[] = [];
+      const lessonQuestion = {
+        ...course.finalQuiz[0],
+        prompt: 'Which record holds the job?'
+      };
+      await finishStage(
+        {
+          structured: async (request: LlmRequest) => {
+            const which = JSON.stringify(request).includes('Which record holds the job?') ? 'lesson' : 'course';
+            events.push(`${which}:start`);
+            await new Promise((resolve) => setTimeout(resolve, 30));
+            events.push(`${which}:end`);
+
+            return request.system === BLIND_SOLVER_SYSTEM
+              ? { chosen: ['The job'], reason: 'stated' }
+              : {
+                  options: [
+                    { label: 'The weather', alsoCorrect: false, reason: '' },
+                    { label: 'The price', alsoCorrect: false, reason: '' }
+                  ]
+                };
+          }
+        } as unknown as BuildCaller,
+        {
+          plan: {
+            title: 'Course',
+            course: { pageIds: [], audience: 'Administrator' },
+            outcomes: ['Use it'],
+            sections: []
+          },
+          corpus: { locale: 'en', pages: [], excluded: {} },
+          glossary: [],
+          fetchedAt: '2026-11-24T00:00:00.000Z',
+          written: {
+            course,
+            gaps: [],
+            issues: [],
+            stats: {},
+            reinforcement: {
+              questions: [{ lessonKey: 'l1', question: lessonQuestion, factId: null }],
+              terms: [],
+              problems: []
+            }
+          },
+          otherCourseTitles: []
+        } as unknown as Parameters<typeof finishStage>[1]
+      );
+
+      expect(events).toContain('lesson:start');
+      expect(events.indexOf('lesson:start')).toBeLessThan(events.indexOf('course:end'));
+    });
+
     it('is valid once every question is checked, and not valid while one could not be', async () => {
       const checked = await finish((request) =>
         request.system === BLIND_SOLVER_SYSTEM
@@ -439,6 +492,152 @@ describe('finishStage', () => {
           throw new BudgetExceededError('checker', 1);
         })
       ).rejects.toBeInstanceOf(BudgetExceededError);
+    });
+
+    const withLessonQuestion = (
+      structured: (request: LlmRequest, which: 'lesson' | 'course') => Promise<unknown>,
+      concurrency?: number
+    ) =>
+      finishStage(
+        {
+          structured: (request: LlmRequest) =>
+            structured(request, JSON.stringify(request).includes('Which record holds the job?') ? 'lesson' : 'course')
+        } as unknown as BuildCaller,
+        {
+          plan: {
+            title: 'Course',
+            course: { pageIds: [], audience: 'Administrator' },
+            outcomes: ['Use it'],
+            sections: []
+          },
+          corpus: { locale: 'en', pages: [], excluded: {} },
+          glossary: [],
+          fetchedAt: '2026-11-24T00:00:00.000Z',
+          written: {
+            course,
+            gaps: [],
+            issues: [],
+            stats: {},
+            reinforcement: {
+              questions: [
+                {
+                  lessonKey: 'l1',
+                  question: { ...course.finalQuiz[0], prompt: 'Which record holds the job?' },
+                  factId: null
+                }
+              ],
+              terms: [],
+              problems: []
+            }
+          },
+          otherCourseTitles: [],
+          concurrency
+        } as unknown as Parameters<typeof finishStage>[1]
+      );
+    const answer = (request: LlmRequest) =>
+      request.system === BLIND_SOLVER_SYSTEM
+        ? { chosen: ['The job'], reason: 'stated' }
+        : {
+            options: [
+              { label: 'The weather', alsoCorrect: false, reason: '' },
+              { label: 'The price', alsoCorrect: false, reason: '' }
+            ]
+          };
+
+    it('stops the course check when the in-lesson check fails, and rejects only once it has stopped', async () => {
+      const events: string[] = [];
+      const stage = withLessonQuestion(async (request, which) => {
+        if (which === 'lesson') {
+          await new Promise((resolve) => setTimeout(resolve, 10));
+          throw new BudgetExceededError('checker', 1);
+        }
+
+        await new Promise<void>((_, reject) =>
+          request.signal?.addEventListener('abort', () => {
+            setTimeout(() => {
+              events.push('course stopped');
+              reject(request.signal?.reason);
+            }, 20);
+          })
+        );
+      });
+
+      await expect(stage).rejects.toBeInstanceOf(BudgetExceededError);
+      expect(events.length).toBeGreaterThan(0);
+    });
+
+    it('shares one limit between the course check and the in-lesson check', async () => {
+      const inFlight = new Set<string>();
+      let overlapped = false;
+      const finished = await withLessonQuestion(async (request, which) => {
+        inFlight.add(which);
+        overlapped ||= inFlight.size > 1;
+        await new Promise((resolve) => setTimeout(resolve, 5));
+        inFlight.delete(which);
+
+        return answer(request);
+      }, 1);
+
+      expect(finished.check.unchecked).toBe(0);
+      expect(overlapped).toBe(false);
+    });
+
+    it('leaves out a practice page whose building throws, and finishes the course', async () => {
+      const practice = {
+        type: 'html',
+        purpose: 'Practice.',
+        inputSchema: {},
+        validate: () => [],
+        by: 'page',
+        check: 'figures',
+        pages: {
+          practice: () => {
+            throw new Error('bad round');
+          }
+        }
+      };
+      const finished = await finishStage(
+        { structured: async (request: LlmRequest) => answer(request) } as unknown as BuildCaller,
+        {
+          plan: {
+            title: 'Course',
+            course: { pageIds: [], audience: 'Administrator' },
+            outcomes: ['Use it'],
+            sections: []
+          },
+          corpus: { locale: 'en', pages: [], excluded: {} },
+          glossary: [],
+          fetchedAt: '2026-11-24T00:00:00.000Z',
+          written: {
+            course,
+            gaps: [],
+            issues: [],
+            stats: {},
+            reinforcement: {
+              questions: [],
+              terms: [],
+              problems: [],
+              steps: [
+                {
+                  sectionKey: 's1',
+                  lessonKeys: ['l1'],
+                  prompt: 'Record a job',
+                  steps: ['A.', 'B.', 'C.'],
+                  supportBlockIds: ['b1']
+                }
+              ]
+            }
+          },
+          blockCatalogue: [practice],
+          otherCourseTitles: []
+        } as unknown as Parameters<typeof finishStage>[1]
+      );
+
+      expect(finished.removedItems).toContainEqual({
+        kind: 'section',
+        target: 'section:s1',
+        reason: 'practice page not placed: building it failed: bad round'
+      });
     });
   });
 });

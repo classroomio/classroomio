@@ -131,6 +131,7 @@ CREATE INDEX "idx_course_build_page_source" ON "course_build_page" USING btree (
 CREATE INDEX "idx_course_build_course_job" ON "course_build_course" USING btree ("job_id","position");
 --> statement-breakpoint
 ALTER TABLE "course_build_job" ADD COLUMN "usage_by_role" jsonb DEFAULT '{}'::jsonb NOT NULL;--> statement-breakpoint
+ALTER TABLE "course_build_job" ADD COLUMN "page_theme" jsonb;--> statement-breakpoint
 CREATE TABLE "course_build_result" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"organization_id" uuid NOT NULL,
@@ -176,6 +177,8 @@ CREATE TABLE "course_build_result" (
 	"seconds_by_stage" jsonb DEFAULT '{}'::jsonb NOT NULL,
 	"usage_by_role" jsonb DEFAULT '{}'::jsonb NOT NULL,
 	"models" jsonb DEFAULT '{}'::jsonb NOT NULL,
+	"page_theme" jsonb,
+	"corpus_locale" varchar,
 	"learning_package_version" varchar,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "course_build_result_job_id_unique" UNIQUE("job_id")

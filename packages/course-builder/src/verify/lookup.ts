@@ -17,6 +17,7 @@ export function corpusBlockLookup(pages: CorpusPage[]): BlockLookup {
         pageUrl: page.url,
         kind: block.kind,
         stepNumber: block.stepNumber,
+        headingPath: block.headingPath,
         excluded: page.excluded
       });
     }

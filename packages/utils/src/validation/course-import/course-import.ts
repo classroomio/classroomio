@@ -5,6 +5,7 @@ import { ZComplianceSettings, ZCourseMetadata } from '../course/course';
 import { ZCourseType } from '../course/course-type';
 import { ZExerciseQuestionTypeId } from '../exercise/exercise';
 import { ZBlockDraft } from '../block/block';
+import { HTML_BLOCK_MAX_HEIGHT, HTML_BLOCK_MIN_HEIGHT, ZHtmlPageCreate } from '../block/definitions/html';
 import { ZLessonVideoItem } from '../lesson/lesson';
 
 const ZSupportedLocale = z.enum(['en', 'hi', 'fr', 'pt', 'de', 'vi', 'ru', 'es', 'pl', 'da', 'tr', 'it', 'ja']);
@@ -19,6 +20,17 @@ export const ZCourseImportWarning = z.object({
   severity: z.enum(['info', 'warning', 'error'])
 });
 export type TCourseImportWarning = z.infer<typeof ZCourseImportWarning>;
+
+/**
+ * A warning of a draft the course builder writes, which also names the block it is about. Never part of the public API:
+ * a draft parsed with `ZCourseImportDraftPayload` keeps only the fields of `ZCourseImportWarning`.
+ */
+export const ZCourseImportDraftWarning = ZCourseImportWarning.extend({
+  /** The block a warning is about, as `<block type>` or `<block type>:<page kind>`. */
+  blockType: z.string().min(1).optional(),
+  entriesLeftOut: z.number().int().min(1).optional()
+});
+export type TCourseImportDraftWarning = z.infer<typeof ZCourseImportDraftWarning>;
 
 export const ZCourseImportSourceReference = z.object({
   type: z.enum(COURSE_IMPORT_REFERENCE_TYPES),
@@ -77,13 +89,26 @@ export const ZCourseImportDraftLesson = z.object({
 export type TCourseImportDraftLesson = z.infer<typeof ZCourseImportDraftLesson>;
 
 /**
+ * An HTML page the draft carries as markup, such as a course builder practice page: publishing stores it as an
+ * organisation asset and creates an HTML block for it, never required.
+ */
+export const ZCourseImportDraftHtmlPage = z.object({
+  type: z.literal('html'),
+  page: ZHtmlPageCreate.extend({ height: z.number().int().min(HTML_BLOCK_MIN_HEIGHT).max(HTML_BLOCK_MAX_HEIGHT) })
+});
+export type TCourseImportDraftHtmlPage = z.infer<typeof ZCourseImportDraftHtmlPage>;
+
+export const ZCourseImportDraftBlock = z.union([ZCourseImportDraftHtmlPage, ZBlockDraft]);
+export type TCourseImportDraftBlock = z.infer<typeof ZCourseImportDraftBlock>;
+
+/**
  * A draft lesson that also lists its content as ordered blocks. Only drafts the platform writes itself (the course
  * builder) carry blocks: on a new lesson they are created in order and replace its lesson language body and videos,
  * and a lesson that already exists ignores them. The public API's draft schema leaves them out, because a course's
  * structure is read back without its blocks.
  */
 export const ZCourseImportDraftLessonWithBlocks = ZCourseImportDraftLesson.extend({
-  blocks: z.array(ZBlockDraft).optional()
+  blocks: z.array(ZCourseImportDraftBlock).optional()
 });
 export type TCourseImportDraftLessonWithBlocks = z.infer<typeof ZCourseImportDraftLessonWithBlocks>;
 
@@ -339,7 +364,8 @@ export type TCourseImportDraftPayload = z.infer<typeof ZCourseImportDraftPayload
 
 /** A draft whose lessons may list blocks; see `ZCourseImportDraftLessonWithBlocks`. Never part of the public API. */
 export const ZCourseImportDraftPayloadWithBlocks = ZCourseImportDraftPayloadBase.extend({
-  lessons: z.array(ZCourseImportDraftLessonWithBlocks).min(1)
+  lessons: z.array(ZCourseImportDraftLessonWithBlocks).min(1),
+  warnings: z.array(ZCourseImportDraftWarning).default([])
 }).superRefine(refineDraftPayload);
 export type TCourseImportDraftPayloadWithBlocks = z.infer<typeof ZCourseImportDraftPayloadWithBlocks>;
 

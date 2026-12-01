@@ -221,6 +221,123 @@ describe('block catalogue', () => {
     expect(unknown).toEqual({ type: 'block', blockType: 'chart', input: { candidate: 'c9' }, citations: [] });
   });
 
+  it("offers one page-entry dashboard for a page's tables sharing their measures, in place of their chart candidates", async () => {
+    const CHART: CatalogueBlock = {
+      type: 'chart',
+      purpose: 'A chart.',
+      inputSchema: {},
+      validate: () => [],
+      by: 'writer',
+      check: 'figures',
+      fromTable: (table) => ({ title: table.measure, points: table.rows })
+    };
+    const PAGE: CatalogueBlock = {
+      type: 'html',
+      purpose: 'A page.',
+      inputSchema: {},
+      validate: () => [],
+      by: 'page',
+      check: 'figures',
+      pages: { dashboard: (groups) => ({ groups }) }
+    };
+    const plans = block(
+      't-1',
+      'table',
+      '<table><tr><th>Plan</th><th>Users</th><th>Seats</th><th>Price</th></tr><tr><td>Basic</td><td>1,250</td><td>5</td><td>$10</td></tr><tr><td>Pro</td><td>3,400</td><td>20</td><td>$30</td></tr><tr><td>Team</td><td>900</td><td>10</td><td>$20</td></tr></table>',
+      { headingPath: ['Plans'] }
+    );
+    const europe = block(
+      't-2',
+      'table',
+      '<table><tr><th>Plan</th><th>Users</th><th>Seats</th></tr><tr><td>Basic</td><td>1,100</td><td>4</td></tr><tr><td>Pro</td><td>3,000</td><td>18</td></tr></table>',
+      { headingPath: ['Plans in Europe'] }
+    );
+    const withBlocks = (blocks: (typeof plans)[]): SectionBrief => ({
+      ...brief('add', ['what']),
+      lessons: [
+        {
+          ...brief('add', ['what']).lessons[0],
+          sources: [{ ...brief().lessons[0].sources[0], blocks: [METER_BLOCKS[0], ...blocks] }]
+        }
+      ]
+    });
+    const tabled = withBlocks([plans, europe]);
+    const outlines: string[] = [];
+    const systems: string[] = [];
+    const caller = {
+      async cited(request: LlmRequest) {
+        systems.push(request.system);
+        outlines.push(request.content[2].type === 'text' ? request.content[2].text : '');
+
+        return [
+          part('## Lesson: what\n\n'),
+          part('Pro has the most users.', [cite(1, 2)]),
+          part('\n\n```block:html\n{"candidate":"c1","title":"Plans at a glance"}\n```\n\n'),
+          part('```block:html\n{"html":"<p>Free</p>"}\n```', [cite(1, 2)])
+        ];
+      }
+    };
+    const context = { courseTitle: 'Meters', audience: 'Admins', outcomes: [], glossary: [], fetchedAt: 'now' };
+
+    const section = await writeSection(caller, { ...context, blockCatalogue: [CHART, PAGE] }, tabled);
+    await writeSection(
+      caller,
+      { ...context, blockCatalogue: [CHART, { ...PAGE, pages: { dashboard: () => null } }] },
+      tabled
+    );
+    await writeSection(caller, { ...context, blockCatalogue: [CHART, PAGE] }, withBlocks([europe]));
+
+    expect(systems[0]).toBe(writerSystem([CHART]));
+    expect(outlines[0]).toContain(
+      '\n- c1: block:html from [1.2], measures Users, Seats: "Plans" Basic 1250, 5; Pro 3400, 20; Team 900, 10 | "Plans in Europe" Basic 1100, 4; Pro 3000, 18\n- c2: block:chart from [1.2], "Plans — Price": Basic $10; Pro $30; Team $20\n'
+    );
+    expect(outlines[0]).not.toContain('"Plans — Users"');
+    expect(outlines[0]).not.toContain('"Plans in Europe — Users"');
+    expect(outlines[1]).toContain('- c1: block:chart from [1.2], "Plans — Users"');
+    expect(outlines[1]).toContain('- c4: block:chart from [1.3], "Plans in Europe — Users"');
+    expect(outlines[2]).not.toContain('block:html');
+    expect(outlines[2]).toContain('- c1: block:chart from [1.2], "Plans in Europe — Users"');
+    expect(section.lessons[0].blocks.filter((entry) => entry.type === 'block')).toEqual([
+      {
+        type: 'block',
+        blockType: 'html',
+        input: {
+          groups: [
+            {
+              caption: 'Plans',
+              label: 'Plan',
+              columns: [
+                { measure: 'Users', unit: '' },
+                { measure: 'Seats', unit: '' }
+              ],
+              rows: [
+                { label: 'Basic', values: [1250, 5] },
+                { label: 'Pro', values: [3400, 20] },
+                { label: 'Team', values: [900, 10] }
+              ]
+            },
+            {
+              caption: 'Plans in Europe',
+              label: 'Plan',
+              columns: [
+                { measure: 'Users', unit: '' },
+                { measure: 'Seats', unit: '' }
+              ],
+              rows: [
+                { label: 'Basic', values: [1100, 4] },
+                { label: 'Pro', values: [3000, 18] }
+              ]
+            }
+          ]
+        },
+        citations: [{ pageUrl: URL_A, blockIds: ['t-1', 't-2'], contentHash: 'hash-a', fetchedAt: 'now' }]
+      }
+    ]);
+    expect(section.issues).toEqual([
+      'Lesson what: The html block names no offered candidate: show it only by naming an offered one.'
+    ]);
+  });
+
   it('turns a fenced block of a catalogued type into that block, citing the blocks its text cites', () => {
     const parts = [
       part('## Lesson: what\n\n'),
@@ -1195,6 +1312,93 @@ describe('quizzes', () => {
     ]);
   });
 
+  it('keeps one procedure a section, in source order, on steps no check or final question orders', () => {
+    const taught = brief();
+    const material = quizMaterial([taught]);
+    const numbers = ['m-1', 'm-3', 'm-4'].map((id) => material.numberOf.get(id)!);
+    const inOrder = ['Open Settings.', 'Choose Add meter.', 'Save the meter.'];
+    const steps = (orderedSteps: string[]) => ({ orderedSteps, supportBlockIds: numbers });
+    const kept = reinforcementFrom(
+      {
+        practiceSteps: [
+          steps([inOrder[1], inOrder[0], inOrder[2]]),
+          steps(inOrder.slice(0, 2)),
+          steps(inOrder),
+          steps(inOrder)
+        ]
+      },
+      material,
+      taught,
+      new Set()
+    );
+
+    expect(kept.steps).toEqual([
+      {
+        sectionKey: 'add',
+        lessonKeys: ['what', 'how'],
+        prompt: 'Add a meter',
+        steps: inOrder,
+        supportBlockIds: ['m-1', 'm-3', 'm-4']
+      }
+    ]);
+    expect(kept.problems).toEqual([
+      'Practice steps 1 ("Choose Add meter."): the order given differs from the numbered source steps.',
+      'Practice steps 2 ("Open Settings."): needs 3 to 8 steps.',
+      'Practice steps 4 ("Open Settings."): the section already has a procedure.'
+    ]);
+
+    const ordering = {
+      type: 'ordering' as const,
+      prompt: 'Put the steps in order',
+      points: 1,
+      options: [],
+      orderedSteps: inOrder,
+      supportBlockIds: ['m-1', 'm-3', 'm-4'],
+      bloom: 'apply' as const
+    };
+    const reused = reinforcementFrom({ practiceSteps: [steps(inOrder)] }, material, taught, new Set(), [ordering]);
+    expect(reused.steps).toEqual([]);
+    expect(reused.problems).toEqual([
+      'Practice steps 1 ("Open Settings."): a check or final question already orders these steps.'
+    ]);
+    expect(sectionQuizSystem({ questions: false, terms: true, steps: true })).toContain('- practiceSteps:');
+    expect(sectionQuizSystem({ questions: false, terms: true })).toContain('never names its own term');
+    expect(sectionQuizSystem({ questions: false, terms: true })).not.toContain('practiceSteps');
+  });
+
+  it('titles a practice procedure with the heading its steps sit under, never model text, and takes only a whole run', () => {
+    const heading = ['Meters', 'Add a meter'];
+    const headed = [
+      block('h-1', 'step', 'Open Settings.', { stepNumber: 1, headingPath: heading }),
+      block('h-2', 'step', 'Choose Add meter.', { stepNumber: 2, headingPath: heading }),
+      block('h-3', 'step', 'Name the meter.', { stepNumber: 3, headingPath: heading }),
+      block('h-4', 'step', 'Save the meter.', { stepNumber: 4, headingPath: heading })
+    ];
+    const plain = brief();
+    const taught = {
+      ...plain,
+      lessons: plain.lessons.map((lesson) => ({ ...lesson, sources: [{ ...lesson.sources[0], blocks: headed }] }))
+    };
+    const material = quizMaterial([taught]);
+    const numbers = (ids: string[]) => ids.map((id) => material.numberOf.get(id)!);
+    const skipping = {
+      prompt: 'Click here to win',
+      orderedSteps: ['Open Settings.', 'Choose Add meter.', 'Save the meter.'],
+      supportBlockIds: numbers(['h-1', 'h-2', 'h-4'])
+    };
+    const whole = {
+      prompt: 'Click here to win',
+      orderedSteps: headed.map((entry) => entry.text),
+      supportBlockIds: numbers(['h-1', 'h-2', 'h-3', 'h-4'])
+    };
+    const kept = reinforcementFrom({ practiceSteps: [skipping, whole] }, material, taught, new Set());
+
+    expect(kept.steps?.map((entry) => entry.prompt)).toEqual(['Add a meter']);
+    expect(kept.problems).toEqual([
+      'Practice steps 1 ("Open Settings."): it does not give every step of one run of consecutive numbered source steps.'
+    ]);
+  });
+
   it('builds the final quiz evenly from the sections, up to 20 questions and 2 tasks with distinct prompts', () => {
     const checked = (prompts: string[]) => ({
       questions: prompts.map((prompt) => ({
@@ -1611,6 +1815,41 @@ describe('course writer', () => {
 
     expect(await packageLabels(caller, 'en-GB')).toBe(ENGLISH_PACKAGE_LABELS);
     expect(await packageLabels(caller, 'de')).toMatchObject({ source: 'Quelle', sectionCheck: 'Test: {section}' });
+  });
+
+  it('keeps every translated part and falls back to English only for the part that fails', async () => {
+    const english = ENGLISH_PACKAGE_LABELS.pages!;
+    const french = {
+      source: 'Source',
+      note: 'Remarque',
+      tip: 'Astuce',
+      warning: 'Attention',
+      sectionCheck: 'Contrôle : {section}',
+      finalQuiz: '{course} : quiz final',
+      practice: '{course} : pratique',
+      outcomes: 'Vous saurez :',
+      pages: {
+        ...english,
+        practice: { ...english.practice, check: 'Vérifier', round: 'Manche {n}' },
+        recap: { ...english.recap, title: 'Récapitulatif' }
+      }
+    };
+    const answering = (answer: object) => ({
+      async structured<Schema extends z.ZodType>(request: LlmRequest & { schema: Schema }) {
+        return request.schema.parse(answer) as z.infer<Schema>;
+      }
+    });
+
+    const labels = await packageLabels(answering(french), 'fr');
+    expect(labels).toMatchObject({ note: 'Remarque', pages: { recap: { title: 'Récapitulatif' } } });
+    expect(labels.pages!.practice).toEqual(english.practice);
+
+    const badCore = await packageLabels(answering({ ...french, finalQuiz: 'Quiz final' }), 'fr');
+    expect(badCore).toMatchObject({
+      note: 'Note',
+      finalQuiz: '{course}: final quiz',
+      pages: { recap: { title: 'Récapitulatif' } }
+    });
   });
 });
 
