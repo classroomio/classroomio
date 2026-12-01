@@ -39,28 +39,36 @@ export type TClaimEmailOnlyRowsOptions = {
   claimEmailOnlyRows?: boolean;
 };
 
-/** Refuses a join for an email that still has an unclaimed row in the scope, exactly like the binding does. */
-async function assertNoUnclaimedEmailOnlyRow(groupId: string, email: string, dbClient: DbOrTxClient): Promise<void> {
-  const normalizedEmail = normalizeEmail(email);
-  const [pendingRow] = await dbClient
-    .select({ id: schema.groupmember.id })
-    .from(schema.groupmember)
-    .where(
-      and(
-        eq(schema.groupmember.groupId, groupId),
-        isNull(schema.groupmember.profileId),
-        eq(sql`lower(trim(${schema.groupmember.email}))`, normalizedEmail)
-      )
-    )
-    .limit(1);
+/** Refuses joins for emails that still have an unclaimed row in the scope, exactly like the binding does. */
+async function assertNoUnclaimedEmailOnlyRows(
+  groupIds: string[],
+  users: Array<{ profileId?: string | null; email?: string | null }>,
+  dbClient: DbOrTxClient
+): Promise<void> {
+  const uniqueGroupIds = [...new Set(groupIds)];
+  for (const user of users) {
+    if (!user.profileId || !hasUsableEmail(user.email)) continue;
 
-  if (pendingRow) {
-    throw new AppError(
-      'Verify your email address to accept the access waiting for it',
-      ErrorCodes.EMAIL_NOT_VERIFIED,
-      403,
-      'email'
-    );
+    const [pendingRow] = await dbClient
+      .select({ id: schema.groupmember.id })
+      .from(schema.groupmember)
+      .where(
+        and(
+          inArray(schema.groupmember.groupId, uniqueGroupIds),
+          isNull(schema.groupmember.profileId),
+          eq(sql`lower(trim(${schema.groupmember.email}))`, normalizeEmail(user.email))
+        )
+      )
+      .limit(1);
+
+    if (pendingRow) {
+      throw new AppError(
+        'Verify your email address to accept the access waiting for it',
+        ErrorCodes.EMAIL_NOT_VERIFIED,
+        403,
+        'email'
+      );
+    }
   }
 }
 
@@ -88,7 +96,7 @@ export async function addGroupMember(
       if (options.claimEmailOnlyRows === false) {
         const [current] = await selectExisting();
         if (!current && hasUsableEmail(values.email)) {
-          await assertNoUnclaimedEmailOnlyRow(values.groupId, values.email, dbClient);
+          await assertNoUnclaimedEmailOnlyRows([values.groupId], [values], dbClient);
         }
       } else if (hasUsableEmail(values.email)) {
         claim = await claimEmailOnlyGroupMembersForGroups(
@@ -140,9 +148,11 @@ async function claimEmailOnlyRowsForPairs(
   if (pairs.length === 0) return;
 
   if (options.claimEmailOnlyRows === false) {
-    for (const pair of pairs) {
-      await assertNoUnclaimedEmailOnlyRow(pair.groupId, pair.email!, dbClient);
-    }
+    await assertNoUnclaimedEmailOnlyRows(
+      [...new Set(pairs.map((pair) => pair.groupId))],
+      pairs.map((pair) => ({ profileId: pair.profileId, email: pair.email })),
+      dbClient
+    );
 
     return;
   }
@@ -363,11 +373,11 @@ export async function enrollUsersInCourseGroups(
 ): Promise<TGroupmember[]> {
   if (groupIds.length === 0 || users.length === 0) return [];
 
-  await claimEmailOnlyRowsForPairs(
-    users.flatMap((user) => groupIds.map((groupId) => ({ groupId, ...user }))),
-    dbClient,
-    options
-  );
+  if (options.claimEmailOnlyRows === false) {
+    await assertNoUnclaimedEmailOnlyRows(groupIds, users, dbClient);
+  } else {
+    await claimEmailOnlyGroupMembersForGroups(groupIds, users, dbClient);
+  }
 
   const pairs = users.flatMap((u) => groupIds.map((groupId) => ({ groupId, profileId: u.profileId })));
   const existingSet = await getExistingGroupMembers(pairs, dbClient);
