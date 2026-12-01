@@ -162,8 +162,9 @@ export interface PublishImportDraftInput {
  * Saves a course import draft (`sourceType: 'website'`), creates the course unless `existingCourseId` is given, and
  * fills it from the draft. An existing course's content is replaced by the draft's, so a retry after a partial import
  * leaves no duplicates, and the HTML pages it showed that no lesson still shows are deleted with it. When filling
- * fails, the HTML pages this attempt added are deleted, since a retry replaces them and a build that gives up deletes
- * the course, while the pages of lessons the replace has not removed yet are kept. The course stays unpublished.
+ * fails, a new course's pages are deleted, since the caller deletes that course; an existing course keeps every page
+ * a lesson of its still shows, old or new, because the replace is not one transaction and a retry replaces them. The
+ * course stays unpublished.
  */
 export async function publishImportDraft(input: PublishImportDraftInput) {
   const saved = await createCourseImportDraftService(input.organizationId, input.profileId, {

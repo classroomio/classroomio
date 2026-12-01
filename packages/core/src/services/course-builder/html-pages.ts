@@ -1000,13 +1000,22 @@ function themeContract(): { classes: Set<string>; attributes: Set<string> } {
   return contractNames;
 }
 
-/** The only characters a theme may show through `content`: punctuation and symbols, never a letter or digit in any script. */
-const THEME_CONTENT_SYMBOLS = new Set([...'✓✔✕✖✗✘★☆•·–—→←↑↓▲▼◀▶○●■□◆◇§¶#@+~']);
+/** The only characters a theme may show through `content`: a space and these marks, never a letter or digit of any script. */
+const THEME_CONTENT_SYMBOLS = new Set([...' ✓✔✕✖✗✘★☆•·–—−+→←↑↓▲▼◀▶▸▾›‹○●■□◆◇']);
+/** Marks that say "right" and marks that say "wrong": neither may sit on the other's state. */
+const THEME_RIGHT_MARKS = new Set([...'✓✔★☆']);
+const THEME_WRONG_MARKS = new Set([...'✕✖✗✘']);
 
-/** Attributes that name one pair, step or pairing state: a theme selecting them could mark an answer. */
-const THEME_PAIR_ATTRIBUTES = new Set(['data-term', 'data-meaning', 'data-step', 'data-paired']);
+/**
+ * Attributes whose value is a pair's or a step's id. Ids are the same on every page (p1, s1, …), so a theme that
+ * matched a value could mark a term and its meaning alike; it may select them by presence only.
+ */
+const THEME_ID_ATTRIBUTES = new Set(['data-term', 'data-meaning', 'data-step', 'data-paired']);
 
-/** The most a length may be on a property whose huge value could paint over the page. */
+/**
+ * The most a length may be, in px, on a property whose large value paints over its neighbours. A length carried in
+ * through `var()` or arithmetic is not seen here; the harness catches what that hides (text that is not painted).
+ */
 const THEME_LENGTH_CAPS = new Map([
   ['outline', 8],
   ['outline-width', 8],
@@ -1040,9 +1049,9 @@ function selectorProblems(selector: CssNode, problems: Set<string>): void {
         break;
       case 'AttributeSelector': {
         const name = String((node.name as CssNode | undefined)?.name);
-        if (THEME_PAIR_ATTRIBUTES.has(name))
+        if (THEME_ID_ATTRIBUTES.has(name) && node.matcher)
           problems.add(
-            `Forbidden: the attribute selector [${name}]; style a pair's term or meaning only through its class.`
+            `Forbidden: the attribute selector [${name}${node.matcher}…]; select ${name} by presence only, never one pair or step by its id.`
           );
         else if (!attributes.has(name) || (node.matcher && node.matcher !== '='))
           problems.add(
@@ -1084,10 +1093,14 @@ function valueProblems(property: string, value: CssNode, problems: Set<string>, 
       }
       case 'Number':
       case 'Percentage':
+        break;
       case 'Dimension': {
         const cap = THEME_LENGTH_CAPS.get(property);
-        if (cap !== undefined && String(node.unit).toLowerCase() === 'px' && Number(node.value) > cap)
-          problems.add(`Forbidden: ${property}: ${node.value}${node.unit}; at most ${cap}px.`);
+        const unit = String(node.unit).toLowerCase();
+        const px =
+          unit === 'px' ? Number(node.value) : unit === 'em' || unit === 'rem' ? Number(node.value) * 16 : null;
+        if (cap !== undefined && (px === null || Math.abs(px) > cap))
+          problems.add(`Forbidden: ${property}: ${node.value}${node.unit}; at most ${cap}px, in px, em or rem.`);
         break;
       }
       case 'Hash':
@@ -1140,8 +1153,25 @@ function declarationProblems(declaration: CssNode, problems: Set<string>): void 
   valueProblems(custom ? '--custom' : property, value, problems);
 }
 
-/** Elements whose own mark would tell a learner which term or step is which. */
-const THEME_UNMARKABLE_CLASSES = new Set(['cio-item', 'cio-step']);
+/** A mark that says the opposite of the state its rule selects: a tick on a wrong answer, a cross on a right one. */
+function markProblems(selector: string, declaration: CssNode, problems: Set<string>): void {
+  if (String(declaration.property).toLowerCase() !== 'content' || !selector.includes('data-correct')) return;
+  if (/:not\([^)]*data-correct/.test(selector)) {
+    problems.add('Forbidden: content under :not([data-correct…]); mark a checked answer by its own state.');
+    return;
+  }
+  const either = /\[data-correct\]/.test(selector);
+  const right = either || /\[data-correct=["']?true["']?\]/.test(selector);
+  const wrong = either || /\[data-correct=["']?false["']?\]/.test(selector);
+  const marks = csstree.generate(declaration.value as CssNode);
+  const lie = [...marks].find(
+    (character) => (wrong && THEME_RIGHT_MARKS.has(character)) || (right && THEME_WRONG_MARKS.has(character))
+  );
+  if (lie)
+    problems.add(
+      `Forbidden: the mark "${lie}" on ${selector.slice(0, 60)}; ${[...THEME_RIGHT_MARKS].join('')} only on [data-correct=true] and ${[...THEME_WRONG_MARKS].join('')} only on [data-correct=false].`
+    );
+}
 
 function ruleProblems(rule: CssNode, problems: Set<string>): number {
   const prelude = rule.prelude as CssNode;
@@ -1149,15 +1179,12 @@ function ruleProblems(rule: CssNode, problems: Set<string>): number {
   else for (const selector of nodesOf(prelude)) selectorProblems(selector, problems);
   const declarations = nodesOf(rule.block);
   const selectorText = csstree.generate(prelude);
-  const unmarkable = [...THEME_UNMARKABLE_CLASSES].some((name) => selectorText.includes(`.${name}`));
   for (const node of declarations) {
-    if (node.type === 'Declaration') {
-      if (unmarkable && String(node.property).toLowerCase() === 'content')
-        problems.add(
-          `Forbidden: content on ${selectorText.slice(0, 60)}; a mark on a term, meaning or step would give the answer away.`
-        );
-      else declarationProblems(node, problems);
-    } else problems.add('Forbidden: a rule nested inside another rule.');
+    if (node.type !== 'Declaration') problems.add('Forbidden: a rule nested inside another rule.');
+    else {
+      declarationProblems(node, problems);
+      markProblems(selectorText, node, problems);
+    }
   }
 
   return declarations.length;
@@ -1291,13 +1318,15 @@ Its custom properties (--cio-accent, --cio-on-accent, --cio-ink, --cio-muted, --
 - The filter field and every unselected switch button (.cio-measure, .cio-set) need a border or fill of at least 3:1 against the colour around them, so their edges show.
 - Nothing scrolls sideways at 320 px; no fixed widths or heights on text; long words wrap; text is never clipped. Below 560 px, keep one column.
 - Right-to-left pages must mirror: use logical properties (margin-inline-start, padding-inline, inset-inline, text-align: start).
-- No text of your own: content: may only be "" or one of these symbols: ${[...THEME_CONTENT_SYMBOLS].join('')}. Nothing else, in any script or glyph.
+- No text of your own: content: may only be "" or a space and these marks: ${[...THEME_CONTENT_SYMBOLS].join('').trim()}. Nothing else, in any script or glyph.
+- Feedback keeps its meaning: after a check a right answer is green and a wrong one red (the base --cio-ok and --cio-bad families). Restyle their shade, border and shape; never swap them or move them to another hue. ${[...THEME_RIGHT_MARKS].join('')} only on [data-correct=true], ${[...THEME_WRONG_MARKS].join('')} only on [data-correct=false].
+- Every text stays painted: nothing of another element (a wide outline, a spread shadow, an overlay) may cover it.
 
 ## What a theme may contain (anything else is refused before the test)
 - Style rules, and @media rules that test only (min-width: Npx) or (max-width: Npx), at most ${THEME_MAX_BREAKPOINTS} widths, or (prefers-reduced-motion: reduce). No other at-rules, no nesting, no "<" or backslash escapes. At most ${PAGE_THEME_MAX_BYTES} bytes.
-- Selectors: the pages' classes above, their elements, their data-* and aria-* attributes (present, or = a value), except data-term, data-meaning, data-step and data-paired, *, :hover, :focus, :focus-visible, :focus-within, :active, :disabled, :root, :empty, :first-child, :last-child, :only-child, :first-of-type, :last-of-type, :nth-child(), :nth-of-type(), :not(), :is(), :where(), ::before, ::after, ::marker, ::placeholder. No ids.
+- Selectors: the pages' classes above, their elements, their data-* and aria-* attributes (present, or = a value; data-term, data-meaning, data-step and data-paired by presence only), *, :hover, :focus, :focus-visible, :focus-within, :active, :disabled, :root, :empty, :first-child, :last-child, :only-child, :first-of-type, :last-of-type, :nth-child(), :nth-of-type(), :not(), :is(), :where(), ::before, ::after, ::marker, ::placeholder. No ids.
 - Properties: ${[...THEME_PROPERTIES.keys()].join(', ')}, and custom properties (--name). display may only be block, inline, inline-block, flex, inline-flex, grid, inline-grid or flow-root; flex-direction row or column; flex-wrap nowrap or wrap; list-style-type none, disc, circle or square. No position, transform, order, filter, clip-path, mask, direction or animation.
-- Values: keywords, numbers, lengths, percentages, #colours and the functions ${[...THEME_FUNCTIONS].join(', ')}. Quoted strings only in font-family and in content (the symbols above). Never content on .cio-item or .cio-step, or on a selector naming a pair, step or pairing state like [data-correct=false]: a mark there would give an answer away. outline-width and outline-offset at most 8px, text-shadow 24px, box-shadow 64px. System font stacks only; no url() or images.
+- Values: keywords, numbers, lengths, percentages, #colours and the functions ${[...THEME_FUNCTIONS].join(', ')}. Quoted strings only in font-family and in content (the marks above). outline, outline-width, outline-offset, letter-spacing and word-spacing at most 8px, text-shadow 24px, box-shadow 64px, in px, em or rem. System font stacks only; no url() or images.
 
 ## Design
 Make the look distinctive for the product you are given and consistent across all five page kinds: colour, shapes, borders, spacing, type scale, shadows and the style of feedback are yours, built around its accent colour (darker or lighter shades where contrast needs them). Calm and readable; no animation longer than 200 ms.

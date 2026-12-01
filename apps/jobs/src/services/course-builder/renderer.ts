@@ -293,34 +293,28 @@ export function createRenderer(options: RendererOptions): ManagedRenderer {
       );
       const onAbort = () => stop.abort(signal?.reason);
       signal?.addEventListener('abort', onAbort, { once: true });
-      let context: BrowserContext | null = null;
+      const closed = new Promise<never>((_, reject) => {
+        stop.signal.addEventListener('abort', () => reject(stop.signal.reason), { once: true });
+      });
+      closed.catch(() => undefined);
+      // The browser may still be starting when the run is stopped: whenever its context opens, it is closed.
+      const opening = (async () => {
+        const instance = await currentBrowser();
+        stop.signal.throwIfAborted();
+        const context = await instance.newContext({ acceptDownloads: false });
+        context.setDefaultTimeout(CONTEXT_ACTION_TIMEOUT_MS);
+        stop.signal.addEventListener('abort', () => void context.close().catch(() => undefined), { once: true });
+        if (stop.signal.aborted) await context.close().catch(() => undefined);
+        stop.signal.throwIfAborted();
+
+        return context;
+      })();
+      opening.catch(() => undefined);
+
+      let opened: BrowserContext | null = null;
 
       try {
-        const closed = new Promise<never>((_, reject) => {
-          stop.signal.addEventListener(
-            'abort',
-            () => {
-              reject(stop.signal.reason);
-              void context?.close().catch(() => undefined);
-            },
-            { once: true }
-          );
-        });
-        closed.catch(() => undefined);
-
-        const opening = (async () => {
-          const instance = await currentBrowser();
-          stop.signal.throwIfAborted();
-          const created = await instance.newContext({ acceptDownloads: false });
-          context = created;
-          created.setDefaultTimeout(CONTEXT_ACTION_TIMEOUT_MS);
-          stop.signal.throwIfAborted();
-
-          return created;
-        })();
-        opening.catch(() => undefined);
-        const opened = await Promise.race([opening, closed]);
-
+        opened = await Promise.race([opening, closed]);
         const running = run(opened);
         running.catch(() => undefined);
 
@@ -328,7 +322,8 @@ export function createRenderer(options: RendererOptions): ManagedRenderer {
       } finally {
         clearTimeout(deadline);
         signal?.removeEventListener('abort', onAbort);
-        await context?.close().catch(() => undefined);
+        stop.abort(new Error('The browser context is closed'));
+        await opened?.close().catch(() => undefined);
         contextSlots.release();
         await recycleWhenIdle();
       }

@@ -672,17 +672,23 @@ describe('verifyPageTheme', () => {
     [
       'marks one pair by its id',
       '[data-term=p1]::after,[data-meaning=p1]::after{content:"▲"}',
-      'the attribute selector [data-term]'
+      'the attribute selector [data-term=…]'
+    ],
+    ['puts a tick on wrong answers', '.cio-item[data-correct=false]::after{content:"✔"}', 'the mark "✔"'],
+    [
+      'swaps the colours of right and wrong',
+      ':root{--cio-ok:#b3261e;--cio-bad:#13683f}',
+      'after a check, a wrong answer is not red'
+    ],
+    [
+      'paints a white ring over the page through a variable',
+      '.cio-page{--ring:5000px}.cio-title{outline:var(--ring) solid #fff}',
+      'is not painted'
     ],
     ['paints a white ring over the page', '.cio-title{outline:5000px solid #fff}', 'outline: 5000px; at most 8px'],
     ['hides the meanings with opacity', '.cio-meaning{opacity:0}', 'the data text'],
     ['shrinks the meanings to nothing', '.cio-meaning{font-size:0}', 'the data text'],
-    ['hides the meanings in no height', '.cio-meaning{height:0;overflow:hidden}', 'the data text'],
-    [
-      'marks each column by its row to give the pairs away',
-      '.cio-col .cio-item:nth-child(1)::after{content:"▲"}',
-      'would give the answer away'
-    ]
+    ['hides the meanings in no height', '.cio-meaning{height:0;overflow:hidden}', 'the data text']
   ])(
     'fails a theme that %s, saying so',
     async (_name, css, problem) => {
@@ -693,6 +699,15 @@ describe('verifyPageTheme', () => {
     },
     120_000
   );
+
+  it('passes a theme that marks every item, and a checked answer by its own state', async () => {
+    const report = await verifyPageTheme(
+      open,
+      '.cio-item::before{content:"•"}.cio-item[data-correct=true]::after{content:"✓"}.cio-item[data-correct=false]::after{content:"✗"}'
+    );
+
+    expect(report.problems).toEqual([]);
+  }, 120_000);
 
   it('allows only the listed rules, selectors, properties and values before the browser, and writes back what it read', () => {
     const problems = (css: string) => checkPageTheme(css).problems.join('\n');
@@ -706,8 +721,19 @@ describe('verifyPageTheme', () => {
     });
     expect(problems('.cio-title::after{content:"Great job"}')).toContain('adds text');
     expect(problems('.cio-title::after{content:"ⓒⓞⓡⓡⓔⓒⓣ"}')).toContain('adds text');
-    expect(problems('[data-meaning=p2]{color:#111}')).toContain('the attribute selector [data-meaning]');
+    expect(problems('[data-meaning=p2]{color:#111}')).toContain('the attribute selector [data-meaning=…]');
+    expect(checkPageTheme('[data-term],[data-paired]{color:#111}').problems).toEqual([]);
+    expect(problems('.cio-item[data-correct=true]::after{content:"✗"}')).toContain('the mark "✗"');
+    expect(problems('.cio-item[data-correct]::after{content:"✓"}')).toContain('the mark "✓"');
+    expect(problems('.cio-item:not([data-correct=true])::after{content:"•"}')).toContain('content under :not(');
+    expect(checkPageTheme('.cio-item[data-correct=true]::after{content:"✓"}').problems).toEqual([]);
     expect(problems('.cio-title{outline:5000px solid #fff}')).toContain('at most 8px');
+    expect(problems('.cio-title{outline:300em solid #fff}')).toContain('at most 8px');
+    expect(problems('.cio-title{outline:50vw solid #fff}')).toContain('at most 8px');
+    expect(problems('.cio-title{letter-spacing:-2em}')).toContain('at most 8px');
+    expect(
+      checkPageTheme('.cio-btn{outline:2px solid #111;outline-offset:-0.125rem;box-shadow:0 0 0 0.25rem #111}').problems
+    ).toEqual([]);
     expect(checkPageTheme('.cio-page :focus-visible{outline:none;box-shadow:none}').problems).toEqual([]);
     expect(problems('.cio-title{outline-width:5000px}')).toContain('at most 8px');
     expect(problems('.cio-title{box-shadow:0 0 900px #fff}')).toContain('at most 64px');

@@ -69,12 +69,15 @@ const FOCUS_HOOKS: Record<TPageKind, string[]> = {
   dashboard: ['[data-measure]', '[data-group]']
 };
 
+/** The hues, 0 to 360, of an element's border and fill where they are coloured; grey, white and clear ones are left out. */
+type Tone = number[];
+
 interface Look {
   state: string | null;
   round: string | null;
-  terms: Array<{ id: string; paired: string | null; correct: string | null; text: string }>;
-  meanings: Array<{ id: string; text: string }>;
-  steps: Array<{ id: string; correct: string | null; moves: number }>;
+  terms: Array<{ id: string; paired: string | null; correct: string | null; text: string; mark: string; tone: Tone }>;
+  meanings: Array<{ id: string; text: string; mark: string }>;
+  steps: Array<{ id: string; correct: string | null; moves: number; tone: Tone }>;
   actions: Record<string, boolean>;
   result: { correct: string | null; total: string | null; live: string | null } | null;
   slide: string | null;
@@ -120,6 +123,20 @@ const LOOK = String.raw`(opts) => {
       .map((part) => getComputedStyle(el, part).content.replace(/^["']|["']$/g, ''))
       .filter((content) => content && content !== 'none' && content !== 'normal')
       .join(' ');
+  const toneOf = (el) => {
+    const style = getComputedStyle(el);
+    const hues = [];
+    for (const value of [style.borderTopColor, style.backgroundColor]) {
+      const m = value.match(/rgba?\(([^)]+)\)/);
+      const p = m ? m[1].split(/[\s,\/]+/).filter(Boolean).map(Number) : null;
+      if (!p || (p.length > 3 && p[3] < 0.1)) continue;
+      const max = Math.max(p[0], p[1], p[2]), min = Math.min(p[0], p[1], p[2]);
+      if (max - min < 24) continue;
+      const hue = max === p[0] ? ((p[1] - p[2]) / (max - min)) % 6 : max === p[1] ? (p[2] - p[0]) / (max - min) + 2 : (p[0] - p[1]) / (max - min) + 4;
+      hues.push((hue * 60 + 360) % 360);
+    }
+    return hues;
+  };
   /** The page's text as a reader sees it: text nodes of visible elements only, never hidden ones. */
   const shownText = (root) => {
     const parts = [];
@@ -282,11 +299,12 @@ const LOOK = String.raw`(opts) => {
   return {
     state: root && attr(root, 'data-state'),
     round: root && attr(root, 'data-round'),
-    terms: [...document.querySelectorAll('[data-term]')].filter(visible).map((el) => ({ id: attr(el, 'data-term'), paired: attr(el, 'data-paired'), correct: attr(el, 'data-correct'), text: el.innerText, mark: markOf(el) })),
+    terms: [...document.querySelectorAll('[data-term]')].filter(visible).map((el) => ({ id: attr(el, 'data-term'), paired: attr(el, 'data-paired'), correct: attr(el, 'data-correct'), text: el.innerText, mark: markOf(el), tone: toneOf(el) })),
     meanings: [...document.querySelectorAll('[data-meaning]')].filter(visible).map((el) => ({ id: attr(el, 'data-meaning'), text: el.innerText, mark: markOf(el) })),
     steps: [...document.querySelectorAll('[data-step]')].filter(visible).map((el) => ({
       id: attr(el, 'data-step'),
       correct: attr(el, 'data-correct'),
+      tone: toneOf(el),
       moves: [...el.querySelectorAll('[data-move="up"],[data-move="down"]')].filter(visible).length
     })),
     actions: Object.fromEntries(['check', 'retry', 'next', 'restart', 'prev', 'more'].map((name) => [name, [...document.querySelectorAll('[data-action="' + name + '"]')].some(visible)])),
@@ -372,6 +390,24 @@ const ERROR_RECORDER = `window.__pageErrors = [];
 window.addEventListener('error', (event) => window.__pageErrors.push(String(event.message || event.error)));
 window.addEventListener('unhandledrejection', (event) => window.__pageErrors.push(String(event.reason)));`;
 
+/** Tags one visible element of each class that holds text of its own, for the paint check; returns how many. */
+const INK_TARGETS = String.raw`(limit) => {
+  const seen = new Set();
+  let count = 0;
+  for (const el of document.body.querySelectorAll('*')) {
+    if (count >= limit) break;
+    if (!(el instanceof HTMLElement) || ![...el.childNodes].some((node) => node.nodeType === 3 && node.textContent.trim())) continue;
+    const rect = el.getBoundingClientRect();
+    if (rect.width < 8 || rect.height < 8 || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+    const key = el.tagName + '.' + el.className;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    el.setAttribute('data-harness-ink', String(count++));
+  }
+  return count;
+}`;
+const INK_LIMIT = 16;
+
 class Stop extends Error {}
 
 const words = (text: string) => (text.toLowerCase().match(/\p{L}[\p{L}\p{M}]*/gu) ?? []) as string[];
@@ -392,6 +428,7 @@ function dataStrings(value: unknown): string[] {
 class HarnessPage {
   readonly problems: string[] = [];
   private frame!: Frame;
+  private inked = false;
 
   constructor(
     private readonly page: Page,
@@ -460,6 +497,45 @@ class HarnessPage {
       .catch(() => this.fail(`${selector} cannot be typed into (missing, hidden, or covered by another element)`));
   }
 
+  /**
+   * Texts that are not painted, checked once a page: for one element of each class that holds text, making its glyphs
+   * clear must change the picture of its box. Text under another element's outline, shadow or overlay changes
+   * nothing, and neither does text the colour of what is behind it.
+   */
+  async unpaintedTexts(): Promise<string[]> {
+    if (this.inked) return [];
+    this.inked = true;
+
+    const count = await this.frame.evaluate<number>(`(${INK_TARGETS})(${INK_LIMIT})`);
+    const unpainted: string[] = [];
+    for (let index = 0; index < count; index += 1) {
+      const target = this.frame.locator(`[data-harness-ink="${index}"]`);
+      const picture = () => target.screenshot({ animations: 'disabled', caret: 'hide', timeout: STEP_MS });
+      const glyphs = (clear: boolean) =>
+        target.evaluate((el: HTMLElement, hide: boolean) => {
+          for (const property of ['color', '-webkit-text-fill-color', 'text-shadow']) {
+            if (hide) el.style.setProperty(property, property === 'text-shadow' ? 'none' : 'transparent', 'important');
+            else el.style.removeProperty(property);
+          }
+        }, clear);
+      try {
+        const before = await picture();
+        await glyphs(true);
+        const after = await picture();
+        await glyphs(false);
+        if (before.equals(after))
+          unpainted.push(await target.evaluate((el: HTMLElement) => (el.textContent ?? '').trim().slice(0, 40)));
+      } catch {
+        // an element the page redrew between the two pictures proves nothing either way
+      }
+    }
+    await this.frame.evaluate(() => {
+      for (const el of document.querySelectorAll('[data-harness-ink]')) el.removeAttribute('data-harness-ink');
+    });
+
+    return unpainted;
+  }
+
   /** The style rules the browser parsed from the theme's own stylesheet, the second one, inside @media rules too. */
   themeRules(): Promise<number> {
     return this.frame.evaluate(() => {
@@ -495,6 +571,10 @@ async function checkView(page: HarnessPage, data: TPageData, shown: string[], ru
   for (const value of [...look.layout, ...look.contrast, ...look.order])
     page.problem(`${run.width} px${when}: ${value}`);
   if (run.name === 'hostile') for (const value of look.injected) page.problem(value);
+  if (run.contrast) {
+    for (const value of await page.unpaintedTexts())
+      page.problem(`${run.width} px${when}: the text "${value}" is not painted; nothing may cover it`);
+  }
 
   return look;
 }
@@ -547,6 +627,22 @@ async function checkAndRead(page: HarnessPage, run: Run): Promise<Look> {
   return checked;
 }
 
+const GREEN = (hue: number) => hue >= 70 && hue <= 185;
+const RED = (hue: number) => hue >= 335 || hue <= 30;
+
+/** After a check, a right answer must look green and a wrong one red: a theme may restyle feedback, never swap it. */
+function feedbackTones(page: HarnessPage, entries: Array<{ correct: string | null; tone: Tone }>): void {
+  for (const entry of entries) {
+    const right = entry.correct === 'true';
+    if (entry.correct !== 'true' && entry.correct !== 'false') continue;
+    if (entry.tone.some(right ? GREEN : RED) && !entry.tone.some(right ? RED : GREEN)) continue;
+    page.problem(
+      `after a check, a ${right ? 'right' : 'wrong'} answer is not ${right ? 'green' : 'red'} (its border and fill have the hues ${entry.tone.map(Math.round).join(', ') || 'none'}); keep --cio-ok green and --cio-bad red`
+    );
+    return;
+  }
+}
+
 function score(page: HarnessPage, look: Look, expected: number, total: number): void {
   if (look.result?.total !== String(total)) {
     page.fail(`[data-result] data-total is "${look.result?.total}" after a check; it must be ${total}`);
@@ -579,13 +675,14 @@ async function playMatch(
     const meaningEntry = first.meanings.find((entry) => entry.id === pair.id);
     const term = extra(termEntry?.text ?? '', pair.term);
     const meaning = extra(meaningEntry?.text ?? '', pair.meaning);
-    const marked = termEntry?.mark && termEntry.mark === meaningEntry?.mark;
+    const mark = termEntry?.mark ?? '';
+    const carriers = [...first.terms, ...first.meanings].filter((entry) => entry.mark === mark).length;
 
-    return (term !== '' && term === meaning) || marked;
+    return (term !== '' && term === meaning) || (mark !== '' && mark === meaningEntry?.mark && carriers === 2);
   });
   if (giveaways.length >= 2) {
     page.fail(
-      'before anything is paired, terms and their meanings show the same number or mark, which gives the answer away'
+      'before anything is paired, a term and its meaning alone show the same number or mark, which gives the answer away'
     );
   }
 
@@ -607,6 +704,7 @@ async function playMatch(
     if (term.correct !== right)
       page.fail(`after a check, [data-term="${term.id}"] has data-correct="${term.correct}"; it must be "${right}"`);
   }
+  feedbackTones(page, missed.terms);
   if (!missed.actions.retry) page.fail('[data-action="retry"] is not visible after a check with mistakes');
 
   await page.activate('[data-action="retry"]', run.mode);
@@ -639,6 +737,7 @@ async function playOrder(
     if (step.correct !== expected)
       page.fail(`after a check, [data-step="${step.id}"] has data-correct="${step.correct}"; it must be "${expected}"`);
   }
+  feedbackTones(page, missed.steps);
   if (!missed.actions.retry) page.fail('[data-action="retry"] is not visible after a check with mistakes');
   await page.activate('[data-action="retry"]', run.mode);
   let look = await page.until(
