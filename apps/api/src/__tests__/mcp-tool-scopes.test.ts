@@ -75,6 +75,13 @@ describe('MCP tool scopes', () => {
     expect(isMcpToolAllowedForScopes('tag_courses', tagScopes.slice(1))).toBe(false);
   });
 
+  it('needs both scopes the course update handler checks before set_course_private can change privacy', () => {
+    expect([...MCP_TOOL_SCOPES.get('set_course_private')!].sort()).toEqual(['course:tag:write', 'course:write']);
+    expect(isMcpToolAllowedForScopes('set_course_private', ['course:write', 'course:tag:write'])).toBe(true);
+    expect(isMcpToolAllowedForScopes('set_course_private', ['course:tag:write'])).toBe(false);
+    expect(isMcpToolAllowedForScopes('set_course_private', ['course:write'])).toBe(false);
+  });
+
   it('hides every tool from a grant with no scopes, and an unknown tool unless the key has public_api:*', () => {
     expect(remoteToolNames((name) => isMcpToolAllowedForScopes(name, []))).toEqual([]);
     expect(isMcpToolAllowedForScopes('not_a_tool', ['public_api:*'])).toBe(true);
