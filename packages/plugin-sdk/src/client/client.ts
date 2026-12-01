@@ -8,6 +8,8 @@ import {
   type PluginContext,
   type PluginThemeV1,
   type BridgeSetDirtyPayload,
+  type BridgeOpenModalPayload,
+  type BridgeOpenDrawerPayload,
   type BridgePreferenceDeletePayload,
   type BridgePreferenceGetPayload,
   type BridgePreferenceSetPayload,
@@ -111,6 +113,8 @@ export class ClassroomIOClient {
   private port: MessagePort | null = null;
   private contextPromise: Promise<PluginContext>;
   private resolveContext!: (ctx: PluginContext) => void;
+  private currentContext: PluginContext | null = null;
+  private contextListeners = new Set<(context: PluginContext) => void>();
   private currentTheme: PluginThemeV1 = DEFAULT_LIGHT_THEME_V1;
   private themeListeners = new Set<(theme: PluginThemeV1) => void>();
   private readyTimer: ReturnType<typeof setInterval> | null = null;
@@ -156,6 +160,7 @@ export class ClassroomIOClient {
       this.currentTheme = theme;
       applyThemeTokensToRoot(theme);
     }
+    this.currentContext = context;
     this.resolveContext(context);
   }
 
@@ -231,6 +236,7 @@ export class ClassroomIOClient {
 
     if (data?.type === 'CIO_BRIDGE_CONTEXT_INIT') {
       if (data.context) {
+        this.currentContext = data.context;
         this.resolveContext(data.context);
       }
       if (data.theme) {
@@ -239,6 +245,14 @@ export class ClassroomIOClient {
         for (const listener of this.themeListeners) {
           listener(data.theme);
         }
+      }
+      return;
+    }
+
+    if (data?.type === 'CIO_CONTEXT_CHANGE' && data.context) {
+      this.currentContext = data.context;
+      for (const listener of this.contextListeners) {
+        listener(data.context);
       }
       return;
     }
@@ -316,7 +330,16 @@ export class ClassroomIOClient {
 
   public context = {
     get: async (): Promise<PluginContext> => {
+      if (this.currentContext) return this.currentContext;
+
       return this.contextPromise;
+    },
+    current: (): PluginContext | null => this.currentContext,
+    onChange: (callback: (context: PluginContext) => void): (() => void) => {
+      this.contextListeners.add(callback);
+      return () => {
+        this.contextListeners.delete(callback);
+      };
     }
   };
 
@@ -356,6 +379,15 @@ export class ClassroomIOClient {
     },
     togglePopover: async (): Promise<void> => {
       return this.rpc<void, Record<string, never>>('ui:popover:toggle', {});
+    },
+    openModal: async (options: BridgeOpenModalPayload): Promise<void> => {
+      return this.rpc<void, BridgeOpenModalPayload>('ui:modal:open', options);
+    },
+    openDrawer: async (options: BridgeOpenDrawerPayload): Promise<void> => {
+      return this.rpc<void, BridgeOpenDrawerPayload>('ui:drawer:open', options);
+    },
+    closeOverlay: async (): Promise<void> => {
+      return this.rpc<void, Record<string, never>>('ui:overlay:close', {});
     },
     setDirty: async (dirty: boolean): Promise<void> => {
       return this.rpc<void, BridgeSetDirtyPayload>('ui:setDirty', { dirty });

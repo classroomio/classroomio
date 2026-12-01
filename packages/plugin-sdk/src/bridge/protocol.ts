@@ -35,6 +35,7 @@ export interface PluginContext {
       currentAnswer?: unknown;
       readOnly?: boolean;
       points?: number;
+      overlayParams?: Record<string, string | number | boolean>;
       [key: string]: unknown;
     };
   };
@@ -108,6 +109,20 @@ export interface BridgeNavigationOpenPayload {
 
 export interface BridgeSetDirtyPayload {
   dirty: boolean;
+}
+
+export interface BridgeOpenModalPayload {
+  entrypoint: string;
+  title?: string;
+  size?: 'sm' | 'md' | 'lg' | 'xl';
+  params?: Record<string, string | number | boolean>;
+}
+
+export interface BridgeOpenDrawerPayload {
+  entrypoint: string;
+  title?: string;
+  side?: 'left' | 'right';
+  params?: Record<string, string | number | boolean>;
 }
 
 export interface BridgeStorageGetPayload {
@@ -283,6 +298,22 @@ function hasValidCursorPage(payload: Record<string, unknown>): boolean {
   );
 }
 
+function isValidOverlayParams(value: unknown): boolean {
+  if (value === undefined) return true;
+
+  if (!isRecord(value)) return false;
+
+  const entries = Object.entries(value);
+  if (entries.length > 20) return false;
+
+  return entries.every(
+    ([key, item]) =>
+      key.length > 0 &&
+      key.length <= 64 &&
+      (typeof item === 'string' || typeof item === 'boolean' || (typeof item === 'number' && Number.isFinite(item)))
+  );
+}
+
 export function isValidBridgeRpcPayload(action: string, payload: unknown): boolean {
   if (!isRecord(payload)) return false;
 
@@ -302,7 +333,24 @@ export function isValidBridgeRpcPayload(action: string, payload: unknown): boole
     case 'ui:popover:open':
     case 'ui:popover:close':
     case 'ui:popover:toggle':
+    case 'ui:overlay:close':
       return isEmptyRecord(payload);
+    case 'ui:modal:open':
+      return (
+        typeof payload.entrypoint === 'string' &&
+        payload.entrypoint.trim().length > 0 &&
+        (payload.title === undefined || (typeof payload.title === 'string' && payload.title.length <= 120)) &&
+        (payload.size === undefined || ['sm', 'md', 'lg', 'xl'].includes(String(payload.size))) &&
+        isValidOverlayParams(payload.params)
+      );
+    case 'ui:drawer:open':
+      return (
+        typeof payload.entrypoint === 'string' &&
+        payload.entrypoint.trim().length > 0 &&
+        (payload.title === undefined || (typeof payload.title === 'string' && payload.title.length <= 120)) &&
+        (payload.side === undefined || ['left', 'right'].includes(String(payload.side))) &&
+        isValidOverlayParams(payload.params)
+      );
     case 'navigation:open':
       return typeof payload.href === 'string' && payload.href.length > 0;
     case 'ui:setDirty':
@@ -474,6 +522,11 @@ export interface BridgeContextInit {
 export interface BridgeThemeChangeMessage {
   type: 'CIO_THEME_CHANGE';
   theme: PluginThemeV1;
+}
+
+export interface BridgeContextChangeMessage {
+  type: 'CIO_CONTEXT_CHANGE';
+  context: PluginContext;
 }
 
 export const DEFAULT_LIGHT_THEME_V1: PluginThemeV1 = {

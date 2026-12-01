@@ -35,9 +35,12 @@ ClassroomIO plugin storage.
   declared UI entrypoints, data policy, exact network origins, settings schema, and storage
   documents.
 - Supported targets are `lms.banner`, `course.sidebar`, `course.newsfeed.aside`, `lesson.before`,
-  `lesson.after`, `certificate.actions`, `certificate.templates`, `landing.templates`,
-  `course.navigation`, `lms.navigation`, `organization.navigation`, `plugin.page`,
-  `exercise.question`, and `topbar.actions`.
+  `lesson.after`, `certificate.actions`, `course.actions`, `lesson.actions`, `submission.actions`,
+  `certificate.templates`, `landing.templates`, `org.dashboard.widgets`, `course.settings`,
+  `submission.review.aside`, `course.navigation`, `lms.navigation`, `organization.navigation`,
+  `plugin.page`, `exercise.question`, and `topbar.actions` (`org.dashboard.widgets`,
+  `course.settings`, `submission.review.aside`, `course.actions`, `lesson.actions`, and
+  `submission.actions` are validated by the manifest, CLI, and API with dashboard mounts pending).
 - Unsupported backend runtime, webhook, event subscription, generic command, target, render-mode,
   and action declarations are rejected rather than accepted as inert configuration.
 - Landing templates declare a picker, public renderer, public view-model version, templates, and
@@ -58,13 +61,17 @@ a standalone `plugin.v1.json` JSON Schema.
   mobile compatibility.
 - Organization, course, and learner navigation resolve declared plugin pages with the matching
   resource context.
-- Certificate actions are limited to host-rendered HTTPS URL actions whose origins are allowlisted.
+- Host actions support `openUrl` (HTTPS with allowlisted origin), `openModal`, and `openDrawer`
+  (declared `runtime.ui.entrypoints` key) in the manifest, CLI, and API installation resolver; the
+  dashboard currently renders `certificate.actions` `openUrl` with the remaining targets and overlay
+  handlers pending.
 - Certificate and landing template surfaces use typed application, preview, and selection handoffs.
 - The public landing renderer uses its own nonce-bound `MessagePort` contract and minimized
   version-1 view model.
 
-The host bridge does not expose native modals, dialogs, generic commands, or arbitrary action
-strings to plugin code.
+The host bridge exposes `ui:modal:open`, `ui:drawer:open`, `ui:overlay:close`, and `setContext` in
+`@classroomio/plugin-sdk` (restricted to declared entrypoints; dashboard host wiring pending) and
+still rejects generic commands and arbitrary action strings.
 
 ### Active typed data capabilities
 

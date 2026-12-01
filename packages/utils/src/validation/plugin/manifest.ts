@@ -69,19 +69,33 @@ export type TPluginIcon = z.infer<typeof ZPluginIcon>;
 
 export const PLUGIN_NAVIGATION_LOCATIONS = ['organization.navigation', 'course.navigation', 'lms.navigation'] as const;
 
-export const STABLE_CONTRIBUTION_TARGETS = [
+export const PLUGIN_SLOT_TARGETS = [
   'lms.banner',
   'course.sidebar',
   'course.newsfeed.aside',
   'lesson.before',
   'lesson.after',
-  'certificate.actions',
   'certificate.templates',
   'landing.templates',
+  'topbar.actions',
+  'org.dashboard.widgets',
+  'course.settings',
+  'submission.review.aside'
+] as const;
+
+export const PLUGIN_ACTION_TARGETS = [
+  'certificate.actions',
+  'course.actions',
+  'lesson.actions',
+  'submission.actions'
+] as const;
+
+export const STABLE_CONTRIBUTION_TARGETS = [
+  ...PLUGIN_SLOT_TARGETS,
+  ...PLUGIN_ACTION_TARGETS,
   ...PLUGIN_NAVIGATION_LOCATIONS,
   'plugin.page',
-  'exercise.question',
-  'topbar.actions'
+  'exercise.question'
 ] as const;
 export type StableContributionTarget = (typeof STABLE_CONTRIBUTION_TARGETS)[number];
 
@@ -131,7 +145,13 @@ export const PLUGIN_SURFACE_CONTRACTS = {
     popoverMaxHeight: 600,
     mobile: true,
     resource: null
-  }
+  },
+  'org.dashboard.widgets': { version: 1, minHeight: 160, maxHeight: 800, mobile: true, resource: 'organization' },
+  'course.settings': { version: 1, minHeight: 120, maxHeight: 1600, mobile: true, resource: 'course' },
+  'submission.review.aside': { version: 1, minHeight: 120, maxHeight: 1200, mobile: true, resource: 'submission' },
+  'course.actions': { version: 1, minHeight: 0, maxHeight: 0, mobile: true, resource: 'course' },
+  'lesson.actions': { version: 1, minHeight: 0, maxHeight: 0, mobile: true, resource: 'lesson' },
+  'submission.actions': { version: 1, minHeight: 0, maxHeight: 0, mobile: true, resource: 'submission' }
 } as const;
 
 export const ZPluginNavigationContribution = z
@@ -159,14 +179,23 @@ export type TPluginPageContribution = z.infer<typeof ZPluginPageContribution>;
 export const ZPluginActionContribution = z
   .object({
     id: z.string().trim().min(1).max(64),
-    target: z.literal('certificate.actions'),
+    target: z.enum(PLUGIN_ACTION_TARGETS),
     renderMode: z.literal('host').default('host'),
     label: z.string().trim().max(100).optional(),
     icon: ZPluginIcon.optional(),
-    actionType: z.literal('openUrl').default('openUrl'),
-    urlTemplate: z.string().trim().min(1).refine(isHttpsUrlTemplate, {
-      message: 'Action URL templates must use a valid HTTPS URL'
-    }),
+    actionType: z.enum(['openUrl', 'openModal', 'openDrawer']).default('openUrl'),
+    urlTemplate: z
+      .string()
+      .trim()
+      .min(1)
+      .refine(isHttpsUrlTemplate, {
+        message: 'Action URL templates must use a valid HTTPS URL'
+      })
+      .optional(),
+    entrypoint: z.string().trim().min(1).max(64).optional(),
+    modalTitle: z.string().trim().min(1).max(120).optional(),
+    modalSize: z.enum(['sm', 'md', 'lg', 'xl']).optional(),
+    drawerSide: z.enum(['left', 'right']).optional(),
     ...contributionPresentation
   })
   .strict();
@@ -185,16 +214,7 @@ export type TPluginDeclaredTemplate = z.infer<typeof ZPluginDeclaredTemplate>;
 export const ZPluginSlotContribution = z
   .object({
     id: z.string().trim().min(1).max(64),
-    target: z.enum([
-      'lms.banner',
-      'course.sidebar',
-      'course.newsfeed.aside',
-      'lesson.before',
-      'lesson.after',
-      'certificate.templates',
-      'landing.templates',
-      'topbar.actions'
-    ]),
+    target: z.enum(PLUGIN_SLOT_TARGETS),
     renderMode: z.literal('custom').default('custom'),
     entrypoint: z.string().trim().min(1).max(64).optional(),
     popoverEntrypoint: z.string().trim().min(1).max(64).optional(),
@@ -685,15 +705,49 @@ export const ZPluginManifest = z
     }
 
     for (const [idx, action] of data.contributes.actions.entries()) {
-      const actionOrigin = getUrlTemplateOrigin(action.urlTemplate);
-      const allowedOrigins = data.networkAccess.allowedDomains.map((domain) => new URL(domain).origin);
+      if (action.actionType === 'openUrl') {
+        if (!action.urlTemplate) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: `Action "${action.id}" requires urlTemplate for openUrl`,
+            path: ['contributes', 'actions', idx, 'urlTemplate']
+          });
+        } else {
+          const actionOrigin = getUrlTemplateOrigin(action.urlTemplate);
+          const allowedOrigins = data.networkAccess.allowedDomains.map((domain) => new URL(domain).origin);
 
-      if (!actionOrigin || !allowedOrigins.includes(actionOrigin)) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: `Action "${action.id}" URL origin must be declared in networkAccess.allowedDomains`,
-          path: ['contributes', 'actions', idx, 'urlTemplate']
-        });
+          if (!actionOrigin || !allowedOrigins.includes(actionOrigin)) {
+            ctx.addIssue({
+              code: z.ZodIssueCode.custom,
+              message: `Action "${action.id}" URL origin must be declared in networkAccess.allowedDomains`,
+              path: ['contributes', 'actions', idx, 'urlTemplate']
+            });
+          }
+        }
+
+        if (action.entrypoint) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: `Action "${action.id}" cannot declare entrypoint for openUrl`,
+            path: ['contributes', 'actions', idx, 'entrypoint']
+          });
+        }
+      } else {
+        if (!action.entrypoint || !declaredEntrypoints[action.entrypoint]) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: `Action "${action.id}" references undeclared ui.entrypoint "${action.entrypoint ?? ''}"`,
+            path: ['contributes', 'actions', idx, 'entrypoint']
+          });
+        }
+
+        if (action.urlTemplate) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: `Action "${action.id}" cannot declare urlTemplate for ${action.actionType}`,
+            path: ['contributes', 'actions', idx, 'urlTemplate']
+          });
+        }
       }
     }
 

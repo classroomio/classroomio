@@ -8,6 +8,8 @@ import {
   type PluginContext,
   type PluginThemeV1,
   type BridgeSetDirtyPayload,
+  type BridgeOpenModalPayload,
+  type BridgeOpenDrawerPayload,
   type BridgeStorageGetPayload,
   type BridgeStorageSetPayload,
   type BridgeStorageDeletePayload,
@@ -32,6 +34,9 @@ export interface PluginBridgeHostHandlers {
   onPopoverOpen?: () => Promise<void>;
   onPopoverClose?: () => Promise<void>;
   onPopoverToggle?: () => Promise<void>;
+  onModalOpen?: (payload: BridgeOpenModalPayload) => Promise<void>;
+  onDrawerOpen?: (payload: BridgeOpenDrawerPayload) => Promise<void>;
+  onOverlayClose?: () => Promise<void>;
   onNavigate?: (payload: BridgeNavigationOpenPayload) => Promise<void>;
   onSetDirty?: (payload: BridgeSetDirtyPayload) => Promise<void>;
   onPreferenceGet?: (payload: { key: string; namespace?: string }) => Promise<unknown>;
@@ -227,6 +232,27 @@ export class PluginBridgeHost {
             throw { code: 'NOT_SUPPORTED', message: 'Popover control is unavailable in this surface' };
           }
           await this.options.handlers.onPopoverToggle();
+          break;
+        }
+        case 'ui:modal:open': {
+          if (!this.options.handlers.onModalOpen) {
+            throw { code: 'NOT_SUPPORTED', message: 'Host modals are unavailable in this surface' };
+          }
+          await this.options.handlers.onModalOpen(request.payload as BridgeOpenModalPayload);
+          break;
+        }
+        case 'ui:drawer:open': {
+          if (!this.options.handlers.onDrawerOpen) {
+            throw { code: 'NOT_SUPPORTED', message: 'Host drawers are unavailable in this surface' };
+          }
+          await this.options.handlers.onDrawerOpen(request.payload as BridgeOpenDrawerPayload);
+          break;
+        }
+        case 'ui:overlay:close': {
+          if (!this.options.handlers.onOverlayClose) {
+            throw { code: 'NOT_SUPPORTED', message: 'Overlay close is unavailable in this surface' };
+          }
+          await this.options.handlers.onOverlayClose();
           break;
         }
         case 'navigation:open': {
@@ -478,6 +504,17 @@ export class PluginBridgeHost {
       };
 
       this.port.postMessage(errorResponse);
+    }
+  }
+
+  public setContext(context: PluginContext): void {
+    const serialized = serializePluginContext(context);
+    this.options.context = serialized;
+    if (this.port) {
+      this.port.postMessage({
+        type: 'CIO_CONTEXT_CHANGE',
+        context: serialized
+      });
     }
   }
 

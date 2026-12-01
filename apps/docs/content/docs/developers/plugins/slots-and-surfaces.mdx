@@ -19,9 +19,15 @@ contribution ID.
 | `course.newsfeed.aside` | Custom slot | Course | 120–1200px | Course newsfeed sticky aside column |
 | `lesson.before` | Custom slot | Lesson | 32–400px | Widget above lesson content |
 | `lesson.after` | Custom slot | Lesson | 80–1600px | Widget below lesson content |
-| `certificate.actions` | Host action | Certificate | Host rendered | Opens one declared HTTPS URL |
+| `certificate.actions` | Host action | Certificate | Host rendered | Opens a declared HTTPS URL (`openModal`/`openDrawer` validated in manifest/API; overlay UI pending in dashboard) |
+| `course.actions` | Host action | Course | Host rendered | Validated in manifest/CLI/API for `openUrl`, `openModal`, and `openDrawer` (dashboard mount pending) |
+| `lesson.actions` | Host action | Lesson | Host rendered | Validated in manifest/CLI/API for `openUrl`, `openModal`, and `openDrawer` (dashboard mount pending) |
+| `submission.actions` | Host action | Submission | Host rendered | Validated in manifest/CLI/API for `openUrl`, `openModal`, and `openDrawer` (dashboard mount pending) |
 | `certificate.templates` | Custom slot | Course | 320–1600px | Template picker with typed apply handoff |
 | `landing.templates` | Custom slot | Organization | 320–1600px | Editor picker with typed preview/select handoff |
+| `org.dashboard.widgets` | Custom slot | Organization | 160–800px | Organization dashboard widget contract (dashboard mount pending) |
+| `course.settings` | Custom slot | Course | 120–1600px | Course settings widget contract (dashboard mount pending) |
+| `submission.review.aside` | Custom slot | Submission | 120–1200px | Submission review sidebar contract (dashboard mount pending) |
 | `course.navigation` | Host navigation | Course | Host rendered | Opens a declared plugin page in the current course |
 | `lms.navigation` | Host navigation | Organization | Host rendered | Opens a declared plugin page in the learner dashboard |
 | `organization.navigation` | Host navigation | Organization | Host rendered | Opens a declared plugin page |
@@ -49,8 +55,10 @@ Typed data methods additionally require their declared and granted scopes.
 
 ## Inline slots
 
-Declare `lms.banner`, `course.sidebar`, `course.newsfeed.aside`, `lesson.before`, or `lesson.after` in `contributes.slots` and reference a
-packaged UI entrypoint.
+Declare `lms.banner`, `course.sidebar`, `course.newsfeed.aside`, `lesson.before`, `lesson.after`,
+`org.dashboard.widgets`, `course.settings`, or `submission.review.aside` in `contributes.slots`
+and reference a packaged UI entrypoint (the last three targets are validated by the manifest, CLI,
+and API with dashboard host mounts pending).
 
 ```json
 {
@@ -90,8 +98,10 @@ const observer = new ResizeObserver(() => {
 observer.observe(document.body);
 ```
 
-The `lms.banner` surface has no resource object. `course.sidebar` and `course.newsfeed.aside` receive a course resource, and
-`lesson.before` and `lesson.after` receive a lesson resource through `context.surface.resource`.
+The `lms.banner` surface has no resource object. `org.dashboard.widgets` receives an organization
+resource, `course.sidebar`, `course.newsfeed.aside`, and `course.settings` receive a course
+resource, `lesson.before` and `lesson.after` receive a lesson resource, and
+`submission.review.aside` receives a submission resource through `context.surface.resource`.
 
 ## Full plugin pages and navigation
 
@@ -134,9 +144,11 @@ receive the current organization resource. All route shapes include the plugin I
 Navigation should be the normal entry point; plugins should not construct a route from an assumed
 URL shape.
 
-## Certificate actions
+## Host actions
 
-Version 1 supports only host-rendered `openUrl` actions on `certificate.actions`.
+`certificate.actions` (`openUrl`) is mounted in the dashboard. `course.actions`, `lesson.actions`,
+and `submission.actions`, along with `openModal` and `openDrawer` action rendering, are validated in
+the manifest, CLI, and API installation resolver with dashboard host integration pending.
 
 ```json
 {
@@ -157,8 +169,9 @@ Version 1 supports only host-rendered `openUrl` actions on `certificate.actions`
 }
 ```
 
-The URL must be HTTPS and its exact origin must be in `networkAccess.allowedDomains`. Custom action
-iframes, commands, and dialog handoffs are not supported.
+For `openUrl`, the URL must be HTTPS and its exact origin must be in `networkAccess.allowedDomains`.
+For `openModal` and `openDrawer`, declare an entrypoint in `runtime.ui.entrypoints` instead of
+`urlTemplate`. Arbitrary commands and custom inline action frames are not supported.
 
 Supported `urlTemplate` placeholders for `certificate.actions`:
 

@@ -722,4 +722,91 @@ describe('Plugin Manifest Schema (plugin.json v1)', () => {
     const result = ZPluginManifest.safeParse(redosManifest);
     expect(result.success).toBe(false);
   });
+
+  it('validates Tier 2 slot targets and generalized openModal/openDrawer/openUrl actions', () => {
+    const extendedManifest = {
+      ...validManifest,
+      runtime: {
+        ui: {
+          entrypoints: {
+            widget: 'dist/widget.html',
+            modalView: 'dist/modal.html',
+            drawerView: 'dist/drawer.html'
+          }
+        }
+      },
+      networkAccess: {
+        allowedDomains: ['https://tools.example.com']
+      },
+      contributes: {
+        slots: [
+          { id: 'org-dash', target: 'org.dashboard.widgets', entrypoint: 'widget' },
+          { id: 'course-cfg', target: 'course.settings', entrypoint: 'widget' },
+          { id: 'sub-aside', target: 'submission.review.aside', entrypoint: 'widget' }
+        ],
+        actions: [
+          {
+            id: 'course-modal',
+            target: 'course.actions',
+            label: 'Inspect Course',
+            actionType: 'openModal',
+            entrypoint: 'modalView',
+            modalTitle: 'Course Inspector',
+            modalSize: 'lg'
+          },
+          {
+            id: 'lesson-drawer',
+            target: 'lesson.actions',
+            label: 'Lesson Notes',
+            actionType: 'openDrawer',
+            entrypoint: 'drawerView',
+            modalTitle: 'Notes',
+            drawerSide: 'right'
+          },
+          {
+            id: 'submission-url',
+            target: 'submission.actions',
+            label: 'External Check',
+            actionType: 'openUrl',
+            urlTemplate: 'https://tools.example.com/check?id={submissionId}'
+          }
+        ]
+      }
+    };
+
+    expect(ZPluginManifest.safeParse(extendedManifest).success).toBe(true);
+
+    const missingModalEntrypoint = {
+      ...extendedManifest,
+      contributes: {
+        actions: [
+          {
+            id: 'bad-modal',
+            target: 'course.actions',
+            label: 'Broken Modal',
+            actionType: 'openModal',
+            entrypoint: 'undeclared'
+          }
+        ]
+      }
+    };
+    expect(ZPluginManifest.safeParse(missingModalEntrypoint).success).toBe(false);
+
+    const mixedUrlModal = {
+      ...extendedManifest,
+      contributes: {
+        actions: [
+          {
+            id: 'mixed-modal',
+            target: 'course.actions',
+            label: 'Mixed',
+            actionType: 'openModal',
+            entrypoint: 'modalView',
+            urlTemplate: 'https://tools.example.com/ignored'
+          }
+        ]
+      }
+    };
+    expect(ZPluginManifest.safeParse(mixedUrlModal).success).toBe(false);
+  });
 });

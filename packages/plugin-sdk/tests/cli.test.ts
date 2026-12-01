@@ -519,4 +519,70 @@ describe('Plugin CLI (cio-plugin)', () => {
     expect(styleCss).not.toContain('--cio-card');
     expect(styleCss).not.toContain('--cio-muted-foreground');
   });
+
+  it('validates generalized actions and verifies openModal/openDrawer action entrypoints', () => {
+    const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cio-cli-actions-'));
+    const pluginDir = path.join(tempDir, 'action-plugin');
+    fs.mkdirSync(path.join(pluginDir, 'dist'), { recursive: true });
+    fs.writeFileSync(path.join(pluginDir, 'dist', 'modal.html'), '<h1>Modal</h1>');
+    const actionManifest = {
+      ...validManifest,
+      networkAccess: { allowedDomains: ['https://tools.example.com'] },
+      runtime: {
+        ui: {
+          entrypoints: {
+            modalView: 'dist/modal.html'
+          }
+        }
+      },
+      contributes: {
+        actions: [
+          {
+            id: 'course-modal',
+            target: 'course.actions',
+            renderMode: 'host',
+            label: 'Open Modal',
+            actionType: 'openModal',
+            entrypoint: 'modalView',
+            modalSize: 'md'
+          },
+          {
+            id: 'lesson-link',
+            target: 'lesson.actions',
+            renderMode: 'host',
+            label: 'Open Tool',
+            actionType: 'openUrl',
+            urlTemplate: 'https://tools.example.com/tool?id={lessonId}'
+          }
+        ]
+      }
+    };
+    fs.writeFileSync(path.join(pluginDir, 'plugin.json'), JSON.stringify(actionManifest));
+
+    expect(validateManifest(actionManifest).valid).toBe(true);
+    expect(
+      validateManifest({
+        ...actionManifest,
+        contributes: {
+          actions: [
+            {
+              id: 'bad-drawer',
+              target: 'submission.actions',
+              actionType: 'openDrawer',
+              entrypoint: 'missingEntrypoint'
+            }
+          ]
+        }
+      }).valid
+    ).toBe(false);
+
+    const buildResult = buildAllPlugins(tempDir);
+    expect(verifyArtifacts(tempDir).valid).toBe(true);
+
+    const releaseDir = path.join(tempDir, buildResult.releases[0].artifactDirectory);
+    fs.rmSync(path.join(releaseDir, 'modal.html'), { force: true });
+    const missingArtifactResult = verifyArtifacts(tempDir);
+    expect(missingArtifactResult.valid).toBe(false);
+    expect(missingArtifactResult.errors.join(' ')).toContain('dist/modal.html');
+  });
 });

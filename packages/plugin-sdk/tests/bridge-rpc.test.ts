@@ -648,5 +648,111 @@ describe('MessageChannel UI host bridge', () => {
       channel.port2.close();
       host.destroy();
     });
+
+    it('supports host modals, drawers, overlay close, and live context updates', async () => {
+      const channel = new MessageChannel();
+      const events: unknown[] = [];
+
+      const host = new PluginBridgeHost({
+        iframe: {} as HTMLIFrameElement,
+        targetOrigin: 'https://plugin.example.com',
+        context: mockContext,
+        handlers: {
+          onModalOpen: async (payload) => {
+            events.push({ kind: 'modal', payload });
+          },
+          onDrawerOpen: async (payload) => {
+            events.push({ kind: 'drawer', payload });
+          },
+          onOverlayClose: async () => {
+            events.push({ kind: 'close' });
+          }
+        }
+      });
+      const client = new ClassroomIOClient();
+      host.attachPort(channel.port1);
+      client.attachPort(channel.port2, mockContext);
+
+      const contextChanges: PluginContext[] = [];
+      const unsubscribe = client.context.onChange((ctx) => {
+        contextChanges.push(ctx);
+      });
+
+      await client.ui.openModal({
+        entrypoint: 'modalView',
+        title: 'Inspect',
+        size: 'lg',
+        params: { tab: 'overview', count: 2 }
+      });
+      await client.ui.openDrawer({
+        entrypoint: 'drawerView',
+        title: 'Notes',
+        side: 'right',
+        params: { filter: 'all' }
+      });
+      await client.ui.closeOverlay();
+
+      const updatedContext: PluginContext = {
+        ...mockContext,
+        surface: {
+          target: 'course.settings',
+          resource: { type: 'course', id: 'course-2', overlayParams: { tab: 'overview' } }
+        }
+      };
+      host.setContext(updatedContext);
+
+      await vi.waitFor(() => expect(contextChanges).toHaveLength(1));
+      expect(client.context.current()).toEqual(updatedContext);
+      await expect(client.context.get()).resolves.toEqual(updatedContext);
+      expect(events).toEqual([
+        {
+          kind: 'modal',
+          payload: {
+            entrypoint: 'modalView',
+            title: 'Inspect',
+            size: 'lg',
+            params: { tab: 'overview', count: 2 }
+          }
+        },
+        {
+          kind: 'drawer',
+          payload: {
+            entrypoint: 'drawerView',
+            title: 'Notes',
+            side: 'right',
+            params: { filter: 'all' }
+          }
+        },
+        { kind: 'close' }
+      ]);
+
+      unsubscribe();
+      client.destroy();
+      host.destroy();
+    });
+
+    it('rejects unsupported overlay calls and oversized overlay params', async () => {
+      const channel = new MessageChannel();
+      const host = new PluginBridgeHost({
+        iframe: {} as HTMLIFrameElement,
+        targetOrigin: 'https://plugin.example.com',
+        context: mockContext,
+        handlers: {}
+      });
+      const client = new ClassroomIOClient();
+      host.attachPort(channel.port1);
+      client.attachPort(channel.port2, mockContext);
+
+      await expect(client.ui.openModal({ entrypoint: 'modalView' })).rejects.toMatchObject({ code: 'NOT_SUPPORTED' });
+      await expect(
+        client.ui.openDrawer({
+          entrypoint: 'drawerView',
+          params: Object.fromEntries(Array.from({ length: 21 }, (_, idx) => [`k${idx}`, idx]))
+        })
+      ).rejects.toMatchObject({ code: 'INVALID_PARAMS' });
+
+      client.destroy();
+      host.destroy();
+    });
   });
 });

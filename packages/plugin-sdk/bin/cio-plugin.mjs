@@ -43,8 +43,14 @@ export const ALLOWED_TARGETS = new Set([
   'lesson.before',
   'lesson.after',
   'certificate.actions',
+  'course.actions',
+  'lesson.actions',
+  'submission.actions',
   'certificate.templates',
   'landing.templates',
+  'org.dashboard.widgets',
+  'course.settings',
+  'submission.review.aside',
   'course.navigation',
   'lms.navigation',
   'organization.navigation',
@@ -54,6 +60,12 @@ export const ALLOWED_TARGETS = new Set([
 ]);
 
 export const ALLOWED_NAVIGATION_LOCATIONS = new Set(['organization.navigation', 'course.navigation', 'lms.navigation']);
+export const ALLOWED_ACTION_TARGETS = new Set([
+  'certificate.actions',
+  'course.actions',
+  'lesson.actions',
+  'submission.actions'
+]);
 
 function isSafeRelativePath(p) {
   if (typeof p !== 'string' || !p.trim()) return false;
@@ -239,27 +251,49 @@ export function validateManifest(manifest) {
     const allowedOrigins = new Set((manifest.networkAccess?.allowedDomains ?? []).filter((d) => isValidHttpOrigin(d)));
     for (const action of manifest.contributes.actions) {
       if (!action.id) errors.push('Each action in contributes.actions must have an id');
-      if (
-        action.target !== 'certificate.actions' ||
-        action.renderMode === 'custom' ||
-        action.actionType !== 'openUrl'
-      ) {
-        errors.push(`Action "${action.id}" must be a host-rendered certificate.actions openUrl action`);
+      if (!ALLOWED_ACTION_TARGETS.has(action.target)) {
+        errors.push(`Action "${action.id}" uses unsupported target "${action.target}"`);
       }
-      if (!action.urlTemplate || typeof action.urlTemplate !== 'string') {
-        errors.push(`Action "${action.id}" must declare a valid HTTPS urlTemplate`);
-      } else {
-        const origin = getUrlTemplateOrigin(action.urlTemplate);
-        if (!origin) {
-          errors.push(`Action "${action.id}" urlTemplate must use HTTPS`);
-        } else if (!allowedOrigins.has(origin)) {
-          errors.push(
-            `Action "${action.id}" urlTemplate origin "${origin}" must be listed in networkAccess.allowedDomains`
-          );
+      if (action.renderMode === 'custom') {
+        errors.push(`Action "${action.id}" must use host renderMode`);
+      }
+
+      const actionType = action.actionType ?? 'openUrl';
+      if (!['openUrl', 'openModal', 'openDrawer'].includes(actionType)) {
+        errors.push(`Action "${action.id}" uses unsupported actionType "${actionType}"`);
+        continue;
+      }
+
+      if (action.modalSize !== undefined && !['sm', 'md', 'lg', 'xl'].includes(action.modalSize)) {
+        errors.push(`Action "${action.id}" uses invalid modalSize "${action.modalSize}"`);
+      }
+      if (action.drawerSide !== undefined && !['left', 'right'].includes(action.drawerSide)) {
+        errors.push(`Action "${action.id}" uses invalid drawerSide "${action.drawerSide}"`);
+      }
+
+      if (actionType === 'openUrl') {
+        if (!action.urlTemplate || typeof action.urlTemplate !== 'string') {
+          errors.push(`Action "${action.id}" must declare a valid HTTPS urlTemplate`);
+        } else {
+          const origin = getUrlTemplateOrigin(action.urlTemplate);
+          if (!origin) {
+            errors.push(`Action "${action.id}" urlTemplate must use HTTPS`);
+          } else if (!allowedOrigins.has(origin)) {
+            errors.push(
+              `Action "${action.id}" urlTemplate origin "${origin}" must be listed in networkAccess.allowedDomains`
+            );
+          }
         }
-      }
-      if (action.entrypoint && !declaredEntrypoints[action.entrypoint]) {
-        errors.push(`Action "${action.id}" references undeclared ui.entrypoint "${action.entrypoint}"`);
+        if (action.entrypoint) {
+          errors.push(`Action "${action.id}" cannot declare entrypoint for openUrl`);
+        }
+      } else {
+        if (!action.entrypoint || !declaredEntrypoints[action.entrypoint]) {
+          errors.push(`Action "${action.id}" references undeclared ui.entrypoint "${action.entrypoint}"`);
+        }
+        if (action.urlTemplate) {
+          errors.push(`Action "${action.id}" cannot declare urlTemplate for ${actionType}`);
+        }
       }
     }
   }
@@ -786,7 +820,11 @@ export function verifyArtifacts(targetDir = '.') {
     }
 
     for (const action of manifest.contributes?.actions ?? []) {
-      if (action.renderMode === 'custom') {
+      const actionType = action.actionType ?? 'openUrl';
+      if (
+        (action.renderMode === 'custom' || actionType === 'openModal' || actionType === 'openDrawer') &&
+        action.entrypoint
+      ) {
         checkResource(release, resolveEntrypoint(manifest, action.entrypoint), `action ${action.id}`);
       }
       if (action.icon?.resource) {

@@ -546,9 +546,13 @@ export interface ResolvedPluginContribution {
   title: string;
   label?: string;
   iconUrl?: string;
-  actionType?: 'openUrl' | 'command' | 'dialog';
+  actionType?: 'openUrl' | 'openModal' | 'openDrawer' | 'command' | 'dialog';
   urlTemplate?: string;
   allowedDomains?: string[];
+  modalTitle?: string;
+  modalSize?: 'sm' | 'md' | 'lg' | 'xl';
+  drawerSide?: 'left' | 'right';
+  availableEntrypoints?: Record<string, string>;
   grantedScopes: string[];
   page?: string;
   order: number;
@@ -631,8 +635,12 @@ export async function resolveOrgContributions(
           renderMode?: 'host';
           label?: string;
           icon?: { resource?: string };
-          actionType?: 'openUrl';
+          actionType?: 'openUrl' | 'openModal' | 'openDrawer';
           urlTemplate?: string;
+          entrypoint?: string;
+          modalTitle?: string;
+          modalSize?: 'sm' | 'md' | 'lg' | 'xl';
+          drawerSide?: 'left' | 'right';
           order?: number;
           visibility?: 'all' | 'admin' | 'tutor' | 'learner';
           pageModes?: Array<'view' | 'edit'>;
@@ -681,6 +689,18 @@ export async function resolveOrgContributions(
         ? getPluginArtifactBaseUrl(inst.pluginId, versionRecord.version, versionRecord.artifactDigest)
         : null;
 
+    const availableEntrypoints: Record<string, string> = {};
+    if (artifactBaseUrl && manifest.runtime?.ui?.entrypoints) {
+      for (const [entrypointKey, rawEntry] of Object.entries(manifest.runtime.ui.entrypoints)) {
+        const entrypointPath = typeof rawEntry === 'string' ? rawEntry : rawEntry?.resource;
+        if (entrypointPath) {
+          availableEntrypoints[entrypointKey] = `${artifactBaseUrl}/${normalizePluginEntrypointPath(entrypointPath)}`;
+        }
+      }
+    }
+
+    const sharedEntrypoints = Object.keys(availableEntrypoints).length > 0 ? { availableEntrypoints } : {};
+
     if (manifest.contributes.slots) {
       for (const slot of manifest.contributes.slots) {
         if (target && slot.target !== target) continue;
@@ -690,20 +710,12 @@ export async function resolveOrgContributions(
         let popoverArtifactUrl: string | undefined = undefined;
 
         const entrypointName = slot.target === 'landing.templates' ? slot.pickerEntrypoint : slot.entrypoint;
-        if (renderMode === 'custom' && artifactBaseUrl && entrypointName && manifest.runtime?.ui?.entrypoints) {
-          const rawEntry = manifest.runtime.ui.entrypoints[entrypointName];
-          const entrypointPath = typeof rawEntry === 'string' ? rawEntry : rawEntry?.resource;
-          if (entrypointPath) {
-            artifactUrl = `${artifactBaseUrl}/${normalizePluginEntrypointPath(entrypointPath)}`;
-          }
+        if (renderMode === 'custom' && entrypointName) {
+          artifactUrl = availableEntrypoints[entrypointName];
         }
 
-        if (renderMode === 'custom' && artifactBaseUrl && slot.popoverEntrypoint && manifest.runtime?.ui?.entrypoints) {
-          const rawPopoverEntry = manifest.runtime.ui.entrypoints[slot.popoverEntrypoint];
-          const popoverPath = typeof rawPopoverEntry === 'string' ? rawPopoverEntry : rawPopoverEntry?.resource;
-          if (popoverPath) {
-            popoverArtifactUrl = `${artifactBaseUrl}/${normalizePluginEntrypointPath(popoverPath)}`;
-          }
+        if (renderMode === 'custom' && slot.popoverEntrypoint) {
+          popoverArtifactUrl = availableEntrypoints[slot.popoverEntrypoint];
         }
 
         resolved.push({
@@ -716,6 +728,7 @@ export async function resolveOrgContributions(
           renderMode,
           artifactUrl,
           ...(popoverArtifactUrl ? { popoverArtifactUrl } : {}),
+          ...sharedEntrypoints,
           grantedScopes,
           title: slot.title ?? slot.id,
           order: slot.order ?? 0,
@@ -730,6 +743,12 @@ export async function resolveOrgContributions(
         if (target && action.target !== target) continue;
 
         const renderMode = action.renderMode ?? 'host';
+        const actionType = action.actionType ?? 'openUrl';
+        let actionArtifactUrl: string | undefined = undefined;
+        if (actionType === 'openModal' || actionType === 'openDrawer') {
+          actionArtifactUrl = action.entrypoint ? availableEntrypoints[action.entrypoint] : undefined;
+          if (!actionArtifactUrl) continue;
+        }
 
         resolved.push({
           installationId: inst.id,
@@ -739,11 +758,15 @@ export async function resolveOrgContributions(
           contributionId: action.id,
           target: action.target,
           renderMode,
+          ...(actionArtifactUrl ? { artifactUrl: actionArtifactUrl } : {}),
           title: action.label ?? action.id,
           label: action.label,
           iconUrl: resolvePluginIconAssetUrl(artifactBaseUrl, action.icon?.resource),
-          actionType: action.actionType,
+          actionType,
           urlTemplate: action.urlTemplate,
+          ...(action.modalTitle ? { modalTitle: action.modalTitle } : {}),
+          ...(action.modalSize ? { modalSize: action.modalSize } : {}),
+          ...(action.drawerSide ? { drawerSide: action.drawerSide } : {}),
           allowedDomains: manifest.networkAccess?.allowedDomains ?? [],
           grantedScopes,
           order: action.order ?? 0,
@@ -780,9 +803,8 @@ export async function resolveOrgContributions(
       if (!artifactBaseUrl) continue;
 
       for (const page of manifest.contributes.pages) {
-        const rawEntry = manifest.runtime?.ui?.entrypoints?.[page.entrypoint];
-        const entrypointPath = typeof rawEntry === 'string' ? rawEntry : rawEntry?.resource;
-        if (!entrypointPath) continue;
+        const pageArtifactUrl = availableEntrypoints[page.entrypoint];
+        if (!pageArtifactUrl) continue;
 
         resolved.push({
           installationId: inst.id,
@@ -792,7 +814,8 @@ export async function resolveOrgContributions(
           contributionId: page.id,
           target: 'plugin.page',
           renderMode: 'custom',
-          artifactUrl: `${artifactBaseUrl}/${normalizePluginEntrypointPath(entrypointPath)}`,
+          artifactUrl: pageArtifactUrl,
+          ...sharedEntrypoints,
           grantedScopes,
           title: page.title ?? page.id,
           order: page.order ?? 0,

@@ -431,6 +431,90 @@ describe('Plugin Installation Service', () => {
     ]);
   });
 
+  it('resolves availableEntrypoints on slots/pages and artifactUrl for openModal/openDrawer actions', async () => {
+    const overlayManifest: TPluginManifest = {
+      ...announcementManifest,
+      runtime: {
+        allowUnsafeEval: false,
+        ui: {
+          entrypoints: {
+            banner: 'dist/banner.html',
+            settings: 'dist/settings.html',
+            modalView: 'dist/modal.html',
+            drawerView: 'dist/drawer.html'
+          }
+        }
+      },
+      contributes: {
+        ...announcementManifest.contributes,
+        actions: [
+          {
+            id: 'course-modal',
+            target: 'course.actions',
+            renderMode: 'host',
+            label: 'Course Inspector',
+            actionType: 'openModal',
+            entrypoint: 'modalView',
+            modalTitle: 'Course Inspector',
+            modalSize: 'lg',
+            order: 0,
+            visibility: 'all',
+            pageModes: ['view']
+          },
+          {
+            id: 'submission-drawer',
+            target: 'submission.actions',
+            renderMode: 'host',
+            label: 'Rubric Helper',
+            actionType: 'openDrawer',
+            entrypoint: 'drawerView',
+            modalTitle: 'Rubric Helper',
+            drawerSide: 'right',
+            order: 1,
+            visibility: 'all',
+            pageModes: ['view']
+          }
+        ]
+      }
+    };
+    const installedPlugin = {
+      id: 'installation-5',
+      pluginId: overlayManifest.id,
+      status: 'active',
+      orgApprovalStatus: 'approved',
+      manifest: overlayManifest,
+      versionRecord: {
+        version: overlayManifest.version,
+        reviewStatus: 'approved',
+        artifactDigest: 'sha256-test-overlay-digest'
+      }
+    };
+
+    dbMocks.listOrganizationInstallations.mockResolvedValueOnce([installedPlugin]);
+
+    const actions = await resolveOrgContributions('organization-1', 'course.actions');
+    expect(actions).toEqual([
+      expect.objectContaining({
+        contributionId: 'course-modal',
+        actionType: 'openModal',
+        modalTitle: 'Course Inspector',
+        modalSize: 'lg',
+        artifactUrl: expect.stringContaining(
+          '/plugins/assets/com.classroomio.announcement-banner/1.0.0/sha256-test-overlay-digest/modal.html'
+        )
+      })
+    ]);
+
+    dbMocks.listOrganizationInstallations.mockResolvedValueOnce([installedPlugin]);
+
+    const pages = await resolveOrgContributions('organization-1', 'plugin.page');
+    expect(pages[0]?.availableEntrypoints).toMatchObject({
+      banner: expect.stringContaining('/banner.html'),
+      modalView: expect.stringContaining('/modal.html'),
+      drawerView: expect.stringContaining('/drawer.html')
+    });
+  });
+
   it('rejects installation of revoked plugins', async () => {
     dbMocks.getPluginById.mockResolvedValueOnce({ id: linkedinManifest.id, status: 'revoked' });
     dbMocks.getPluginVersion.mockResolvedValueOnce({

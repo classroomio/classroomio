@@ -180,10 +180,10 @@ A key-value dictionary mapping entrypoint names to relative file paths:
 }
 ```
 
-Each entrypoint key is a name referenced by `contributes.pages`, `contributes.slots`, or
-`contributes.questionTypes`. Its value is either a relative asset path or an object with `resource` and
-`renderMode: "custom"`. Paths must resolve to a valid packaged file; never use absolute paths or
-`..` traversal segments.
+Each entrypoint key is a name referenced by `contributes.pages`, `contributes.slots`,
+`contributes.questionTypes`, or `openModal`/`openDrawer` items in `contributes.actions`. Its value
+is either a relative asset path or an object with `resource` and `renderMode: "custom"`. Paths must
+resolve to a valid packaged file; never use absolute paths or `..` traversal segments.
 
 ### `runtime.allowUnsafeEval` (First-Party Only)
 
@@ -225,8 +225,11 @@ Inline widgets embedded directly into specific dashboard surfaces:
 ```
 
 - `id`: Unique identifier for the contribution slot.
-- `target`: Supported mounting slot: `lms.banner`, `course.sidebar`,
-  `course.newsfeed.aside`, `lesson.before`, `lesson.after`, `certificate.templates`, `landing.templates`, or `topbar.actions`.
+- `target`: Supported mounting slot: `lms.banner`, `course.sidebar`, `course.newsfeed.aside`,
+  `lesson.before`, `lesson.after`, `certificate.templates`, `landing.templates`, `topbar.actions`,
+  `org.dashboard.widgets`, `course.settings`, or `submission.review.aside` (`org.dashboard.widgets`,
+  `course.settings`, and `submission.review.aside` are validated by the manifest, CLI, and API and
+  are pending dashboard host mounts).
 - `entrypoint`: Name matching a key in `runtime.ui.entrypoints`.
 - `popoverEntrypoint`: Optional secondary entrypoint in `runtime.ui.entrypoints` mounted inside a host popover for `topbar.actions` slots.
 - `title`: Label used for accessibility and framing.
@@ -285,14 +288,23 @@ Contextual action buttons and menu items:
 ]
 ```
 
-Only host-rendered `certificate.actions` URL actions are supported in v1.
-`urlTemplate` must be HTTPS and its origin must be listed in
-`networkAccess.allowedDomains`. Arbitrary commands, dialogs, and custom action
-frames are not part of the hosted plugin contract.
+The manifest validator, CLI, and API installation resolver support `certificate.actions`,
+`course.actions`, `lesson.actions`, and `submission.actions` with `actionType` set to `"openUrl"`,
+`"openModal"`, or `"openDrawer"` (`certificate.actions` `openUrl` is mounted in the dashboard;
+dashboard mounts for the new targets and `openModal`/`openDrawer` overlay rendering are pending).
 
-Every custom slot and page must reference a declared UI entrypoint. Every navigation item must
-reference a declared page. These checks prevent a manifest from advertising a contribution that
-cannot render.
+- For `openUrl`, `urlTemplate` is required, must be HTTPS with its exact origin listed in
+  `networkAccess.allowedDomains`, and must not set `entrypoint`.
+- For `openModal` and `openDrawer`, `entrypoint` is required and must reference a key in
+  `runtime.ui.entrypoints`, and `urlTemplate` must not be set. `modalTitle`, `modalSize` (`sm`,
+  `md`, `lg`, `xl`, used by `openModal`), and `drawerSide` (`left`, `right`, used by
+  `openDrawer`) are optional.
+
+Arbitrary commands and custom inline action frames are not part of the hosted plugin contract.
+
+Every custom slot, page, and `openModal`/`openDrawer` action must reference a declared UI
+entrypoint. Every navigation item must reference a declared page. These checks prevent a manifest
+from advertising a contribution that cannot render.
 
 An organization navigation item opens its page with an organization resource. A course navigation
 item appears in each accessible course sidebar and opens the same declared page with the current
