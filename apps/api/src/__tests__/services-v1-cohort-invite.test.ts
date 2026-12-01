@@ -80,14 +80,19 @@ describe('v1 cohort invite service', () => {
   });
 
   it('removes only this cohort from the pending invite as the automation actor', async () => {
-    vi.mocked(revokeCohortInvite).mockResolvedValue({ revoked: true, inviteRevoked: false, inviteId: null });
+    vi.mocked(revokeCohortInvite).mockResolvedValue({
+      email: 'pending@test.dev',
+      revoked: true,
+      inviteRevoked: false,
+      inviteId: null
+    });
 
     const result = await revokePublicApiCohortInviteService(ORG_ID, ACTOR_ID, cohortParams, {
       email: 'Pending@test.dev'
     });
 
     expect(revokeCohortInvite).toHaveBeenCalledWith(COHORT_ID, 'Pending@test.dev', ACTOR_ID);
-    expect(result).toEqual({ revoked: true, inviteRevoked: false, inviteId: null });
+    expect(result).toEqual({ email: 'pending@test.dev', revoked: true, inviteRevoked: false, inviteId: null });
   });
 
   it('assigns existing students; profiles outside the org are left to the audience service to skip', async () => {

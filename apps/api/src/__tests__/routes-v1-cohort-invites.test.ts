@@ -146,6 +146,7 @@ describe('v1CohortsRouter invite, learner, and goal-evaluation routes', () => {
 
   it('removes a cohort from a pending invite and rejects a malformed email', async () => {
     vi.mocked(revokePublicApiCohortInviteService).mockResolvedValue({
+      email: 'pending@test.dev',
       revoked: true,
       inviteRevoked: false,
       inviteId: null

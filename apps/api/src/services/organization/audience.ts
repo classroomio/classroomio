@@ -1156,7 +1156,7 @@ export async function revokeAudienceInviteAccess(
   orgId: string,
   data: TRevokeInviteAccessInput,
   revokedByProfileId: string
-): Promise<{ revoked: boolean; inviteRevoked: boolean; inviteId: string | null }> {
+): Promise<{ email: string; revoked: boolean; inviteRevoked: boolean; inviteId: string | null }> {
   const organization = await getOrganizationById(orgId);
   if (!organization) {
     throw new AppError('Organization not found', ErrorCodes.ORGANIZATION_NOT_FOUND, 404);
@@ -1224,6 +1224,7 @@ export async function revokeAudienceInviteAccess(
   );
 
   return {
+    email: emailToUse,
     revoked: superseded.revoked.length > 0,
     inviteRevoked: !successor,
     inviteId: successor?.id ?? null
