@@ -19,9 +19,10 @@ const ROUTES_OF_UNMAPPED_TOOLS: Record<string, readonly TToolRoute[]> = {
   ]
 };
 
-/** Tools that call a dashboard route, listed with the scope that route checks. */
-const SCOPES_OF_DASHBOARD_ROUTE_TOOLS: Record<string, readonly TOrganizationApiKeyScope[]> = {
-  update_course_landing_page: ['course:write']
+/** Tools whose scopes the route rules can't derive, listed with the scopes their endpoint checks. */
+const EXPLICIT_TOOL_SCOPES: Record<string, readonly TOrganizationApiKeyScope[]> = {
+  update_course_landing_page: ['course:write'],
+  set_course_private: ['course:write', 'course:tag:write']
 };
 
 function addRouteScope(scopesByTool: Map<string, Set<TOrganizationApiKeyScope>>, tool: string, route: TToolRoute) {
@@ -44,7 +45,7 @@ function buildMcpToolScopes(): ReadonlyMap<string, ReadonlySet<TOrganizationApiK
     for (const route of routes) addRouteScope(scopesByTool, tool, route);
   }
 
-  for (const [tool, scopes] of Object.entries(SCOPES_OF_DASHBOARD_ROUTE_TOOLS)) {
+  for (const [tool, scopes] of Object.entries(EXPLICIT_TOOL_SCOPES)) {
     scopesByTool.set(tool, new Set(scopes));
   }
 
