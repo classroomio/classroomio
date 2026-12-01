@@ -79,10 +79,6 @@ const baseApp = new Hono()
   .use('*', logger())
   .use('*', prettyJSON())
   .use('*', apiSecureHeadersMiddleware)
-  .use('/plugins/assets/*', async (c, next) => {
-    await next();
-    c.res.headers.delete('X-Frame-Options');
-  })
   .use('*', async (c, next) => {
     if (isPublicOAuthPath(c.req.path)) return publicApiCors(c, next);
 

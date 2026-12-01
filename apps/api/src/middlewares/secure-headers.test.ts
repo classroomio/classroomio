@@ -8,6 +8,7 @@ function buildApp() {
     .use('*', apiSecureHeadersMiddleware)
     .get('/api/auth/oauth2/authorize', (c) => c.redirect('/oauth/consent'))
     .get('/api/authors', (c) => c.json({ success: true }))
+    .get('/plugins/assets/:path{.+}', (c) => c.html('<p>plugin</p>'))
     .get('/docs', (c) => c.html('<p>docs</p>'));
 }
 
@@ -29,6 +30,15 @@ describe('apiSecureHeadersMiddleware', () => {
 
       expect(response.headers.get('cross-origin-opener-policy')).toBe('same-origin');
       expect(response.headers.get('cross-origin-resource-policy')).toBe('cross-origin');
+      expect(response.headers.get('x-frame-options')).toBe('SAMEORIGIN');
     }
+  });
+
+  it('allows plugin assets to be embedded by the dashboard origin', async () => {
+    const response = await buildApp().request('/plugins/assets/plugin-id/version/digest/index.html');
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get('x-frame-options')).toBeNull();
+    expect(response.headers.get('cross-origin-resource-policy')).toBe('cross-origin');
   });
 });
