@@ -3,6 +3,7 @@
   import * as Page from '@cio/ui/base/page';
   import { t } from '$lib/utils/functions/translations';
   import { courseApi } from '$features/course/api';
+  import { PluginSlotRenderer } from '$features/plugins/components';
   import { profile } from '$lib/utils/store/user';
   import { RefreshPageData } from '$features/ui';
 
@@ -40,6 +41,12 @@
   <Page.Body class="-mx-2 px-2">
     {#snippet child()}
       <CourseSettingsPage bind:this={settingsComponent} bind:hasUnsavedChanges />
+      <PluginSlotRenderer
+        target="course.settings"
+        pageMode="edit"
+        resource={{ type: 'course', id: data.courseId }}
+        className="mt-6"
+      />
     {/snippet}
   </Page.Body>
   <Page.SettingsActions

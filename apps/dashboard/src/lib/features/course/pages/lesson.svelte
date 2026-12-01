@@ -51,7 +51,7 @@
     Comments
     // LessonMaterialActions
   } from '$features/course/components/lesson';
-  import { PluginSlotRenderer } from '$features/plugins/components';
+  import { PluginActionRenderer, PluginSlotRenderer } from '$features/plugins/components';
 
   import { getOrderedNavigableContent } from '$features/course/utils/content';
   import StudentContentLockedNotice from '$features/course/components/student-content-locked-notice.svelte';
@@ -478,6 +478,21 @@
             />
           </div>
         </RoleBasedSecurity>
+
+        {#if lessonId}
+          <PluginActionRenderer
+            target="lesson.actions"
+            size="sm"
+            context={{
+              lessonId,
+              lessonTitle: lessonApi.lesson?.title ?? '',
+              courseId,
+              courseTitle: courseApi.course?.title ?? '',
+              organizationName: $currentOrg.name ?? ''
+            }}
+            resource={{ type: 'lesson', id: lessonId, courseId }}
+          />
+        {/if}
       </div>
     </Page.Action>
   </div>

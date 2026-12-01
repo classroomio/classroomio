@@ -23,14 +23,17 @@ iframe, but ClassroomIO data access and persistent plugin data flow through the 
 
 The current platform supports:
 
-- inline widgets in `lms.banner`, `course.sidebar`, `course.newsfeed.aside`, `lesson.before`, and `lesson.after` (with `org.dashboard.widgets`, `course.settings`, and `submission.review.aside` declared in the manifest/CLI/API contract, pending dashboard host mounts);
-- certificate template pickers and host-rendered actions (`openUrl`, `openModal`, and `openDrawer` across `certificate.actions`, `course.actions`, `lesson.actions`, and `submission.actions` in the manifest/CLI/API contract, with dashboard mounts and overlay rendering pending for the non-certificate targets and `openModal`/`openDrawer`);
+- inline widgets in `lms.banner`, `course.sidebar`, `course.newsfeed.aside`, `lesson.before`,
+  `lesson.after`, `org.dashboard.widgets`, `course.settings`, and `submission.review.aside`;
+- certificate template pickers and host-rendered actions (`openUrl`, `openModal`, and `openDrawer`)
+  in `certificate.actions`, `course.actions`, `lesson.actions`, and `submission.actions`;
 - landing-page template pickers with a separate public renderer;
 - full organization-, course-, and learner-facing plugin pages linked from the corresponding navigation;
 - typed read APIs for identity, organization members, courses, enrollments, lessons, exercises,
   submissions, grades, cohorts, progress, analytics, certificates, and certificate templates;
 - learner progress completion updates and certificate template application;
-- host overlay bridge primitives (`client.ui.openModal`, `client.ui.openDrawer`, `client.ui.closeOverlay`) and `client.context.onChange` in the SDK protocol/host (pending dashboard host wiring);
+- host overlay bridge methods (`client.ui.openModal`, `client.ui.openDrawer`,
+  `client.ui.closeOverlay`) and live `client.context.onChange` updates;
 - browser-local preferences and host-managed, schema-declared plugin storage.
 
 It does not currently support arbitrary DOM injection, background jobs, webhooks, custom server

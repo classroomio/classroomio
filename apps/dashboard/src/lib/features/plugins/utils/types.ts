@@ -63,6 +63,7 @@ export interface PluginResourceContext {
   readOnly?: boolean;
   points?: number;
   contributionId?: string;
+  overlayParams?: Record<string, string | number | boolean>;
   [key: string]: unknown;
 }
 

@@ -15,6 +15,8 @@
   import { profile } from '$lib/utils/store/user';
   import { classroomio, getRequestBaseUrl } from '$lib/utils/services/api';
   import { resolvePluginFrameSecurity } from '../utils/frame-security';
+  import PluginHostFrame from './plugin-host-frame.svelte';
+  import PluginOverlay from './plugin-overlay.svelte';
   import type { PluginActionEvent, PluginResourceContext, PluginStorageScope } from '../utils/types';
 
   interface Props {
@@ -23,6 +25,7 @@
     version: string;
     contributionId?: string;
     grantedScopes?: string[];
+    availableEntrypoints?: Record<string, string>;
     organizationId?: string | null;
     srcDoc?: string;
     srcUrl?: string;
@@ -31,10 +34,12 @@
     target: string;
     resource?: PluginResourceContext;
     isPopoverContent?: boolean;
+    isOverlayContent?: boolean;
     onAction?: (event: PluginActionEvent) => Promise<unknown> | unknown;
     onPopoverOpen?: () => void;
     onPopoverClose?: () => void;
     onPopoverToggle?: () => void;
+    onCloseOverlay?: () => void;
     onAfterNavigate?: () => void;
     onDirtyChange?: (dirty: boolean) => void;
   }
@@ -45,6 +50,7 @@
     version,
     contributionId,
     grantedScopes = [],
+    availableEntrypoints,
     organizationId = null,
     srcDoc,
     srcUrl,
@@ -53,10 +59,12 @@
     target,
     resource,
     isPopoverContent = false,
+    isOverlayContent = false,
     onAction,
     onPopoverOpen,
     onPopoverClose,
     onPopoverToggle,
+    onCloseOverlay,
     onAfterNavigate,
     onDirtyChange
   }: Props = $props();
@@ -82,8 +90,18 @@
   let frameHeight = $state<number | null>(null);
   let frameWidth = $state<number | null>(null);
   let isDirty = false;
+  let lastPushedContextJson = '';
   let isFrameLoading = $state(true);
   let hasFrameError = $state(false);
+  let activeOverlay = $state<{
+    kind: 'modal' | 'drawer';
+    entrypoint: string;
+    srcUrl: string;
+    title: string;
+    size?: 'sm' | 'md' | 'lg' | 'xl';
+    side?: 'left' | 'right';
+    params?: Record<string, string | number | boolean>;
+  } | null>(null);
 
   const surfaceContract = $derived(
     target in PLUGIN_SURFACE_CONTRACTS
@@ -91,13 +109,70 @@
       : PLUGIN_SURFACE_CONTRACTS['plugin.page']
   );
 
-  const isInlineTrigger = $derived(!isPopoverContent && 'minWidth' in surfaceContract);
+  const isInlineTrigger = $derived(!isPopoverContent && !isOverlayContent && 'minWidth' in surfaceContract);
+
+  const overlayResource = $derived.by((): PluginResourceContext | undefined => {
+    if (!activeOverlay) return undefined;
+
+    if (resource) {
+      return activeOverlay.params ? { ...resource, overlayParams: activeOverlay.params } : resource;
+    }
+
+    if (activeOverlay.params && organizationId) {
+      return {
+        type: 'organization',
+        id: organizationId,
+        overlayParams: activeOverlay.params
+      };
+    }
+
+    return undefined;
+  });
 
   const heightBounds = $derived.by(() => {
+    if (isOverlayContent) {
+      return { min: 160, max: 1600 };
+    }
+
     if (isPopoverContent && 'popoverMinHeight' in surfaceContract && 'popoverMaxHeight' in surfaceContract) {
       return { min: surfaceContract.popoverMinHeight, max: surfaceContract.popoverMaxHeight };
     }
     return { min: surfaceContract.minHeight, max: surfaceContract.maxHeight };
+  });
+
+  function buildBridgeContext() {
+    const locale = browser ? document.documentElement.lang || navigator.language || 'en' : 'en';
+    const role: 'admin' | 'tutor' | 'learner' =
+      $currentOrg.roleId === 1 ? 'admin' : $currentOrg.roleId === 2 ? 'tutor' : 'learner';
+    const organization = $currentOrg?.id
+      ? {
+          id: $currentOrg.id,
+          name: $currentOrg.name ?? '',
+          avatarUrl: $currentOrg.avatarUrl ?? null
+        }
+      : undefined;
+
+    return {
+      installationId,
+      pluginId,
+      version,
+      capabilities: grantedScopes,
+      locale,
+      actor: { role },
+      organization,
+      surface: { target, resource }
+    };
+  }
+
+  $effect(() => {
+    const nextContext = buildBridgeContext();
+    if (!bridgeHost) return;
+
+    const serialized = JSON.stringify(nextContext);
+    if (serialized === lastPushedContextJson) return;
+
+    lastPushedContextJson = serialized;
+    bridgeHost.setContext(nextContext);
   });
 
   $effect(() => {
@@ -208,27 +283,14 @@
     if (!iframeElement) return;
 
     const currentTheme = resolveCurrentHostTheme();
+    const initialContext = buildBridgeContext();
+    lastPushedContextJson = JSON.stringify(initialContext);
     window.addEventListener('beforeunload', handleBeforeUnload);
     bridgeHost = new PluginBridgeHost({
       iframe: iframeElement,
       targetOrigin: frameSecurity.targetOrigin,
       theme: currentTheme,
-      context: {
-        installationId,
-        pluginId,
-        version,
-        capabilities: grantedScopes,
-        locale: document.documentElement.lang || navigator.language || 'en',
-        actor: { role: $currentOrg.roleId === 1 ? 'admin' : $currentOrg.roleId === 2 ? 'tutor' : 'learner' },
-        organization: $currentOrg?.id
-          ? {
-              id: $currentOrg.id,
-              name: $currentOrg.name ?? '',
-              avatarUrl: $currentOrg.avatarUrl ?? null
-            }
-          : undefined,
-        surface: { target, resource }
-      },
+      context: initialContext,
       handlers: {
         onToast: async (payload) => {
           const variant = payload.variant ?? 'info';
@@ -246,6 +308,7 @@
           frameHeight = Math.min(heightBounds.max, Math.max(heightBounds.min, Math.ceil(height)));
           if (
             !isPopoverContent &&
+            !isOverlayContent &&
             width !== undefined &&
             Number.isFinite(width) &&
             'minWidth' in surfaceContract &&
@@ -257,6 +320,52 @@
         onPopoverOpen: onPopoverOpen ? async () => onPopoverOpen() : undefined,
         onPopoverClose: onPopoverClose ? async () => onPopoverClose() : undefined,
         onPopoverToggle: onPopoverToggle ? async () => onPopoverToggle() : undefined,
+        onModalOpen: async ({ entrypoint, title: modalTitle, size, params }) => {
+          if (isOverlayContent) {
+            throw { code: 'FORBIDDEN', message: 'Nested plugin overlays are not supported' };
+          }
+
+          const resolvedUrl = availableEntrypoints?.[entrypoint];
+          if (!resolvedUrl) {
+            throw { code: 'INVALID_PARAMS', message: 'Undeclared plugin modal entrypoint' };
+          }
+
+          activeOverlay = {
+            kind: 'modal',
+            entrypoint,
+            srcUrl: resolvedUrl,
+            title: modalTitle ?? title,
+            size: size ?? 'md',
+            params
+          };
+        },
+        onDrawerOpen: async ({ entrypoint, title: drawerTitle, side, params }) => {
+          if (isOverlayContent) {
+            throw { code: 'FORBIDDEN', message: 'Nested plugin overlays are not supported' };
+          }
+
+          const resolvedUrl = availableEntrypoints?.[entrypoint];
+          if (!resolvedUrl) {
+            throw { code: 'INVALID_PARAMS', message: 'Undeclared plugin drawer entrypoint' };
+          }
+
+          activeOverlay = {
+            kind: 'drawer',
+            entrypoint,
+            srcUrl: resolvedUrl,
+            title: drawerTitle ?? title,
+            side: side ?? 'right',
+            params
+          };
+        },
+        onOverlayClose: async () => {
+          if (onCloseOverlay) {
+            onCloseOverlay();
+            return;
+          }
+
+          activeOverlay = null;
+        },
         onNavigate: async ({ href }) => {
           if (!href.startsWith('/') || href.startsWith('//')) {
             throw { code: 'INVALID_PARAMS', message: 'Plugins may only navigate to a host-relative path' };
@@ -480,12 +589,8 @@
             'settings:get': { path: 'settings' },
             'identity:getCurrent': { path: 'identity' },
             'organization:getProfile': { path: 'organization' },
-            'organization:listMembers': { path: 'organization/members' },
             'courses:get': { path: `courses/${encodeURIComponent(id)}` },
             'courses:getStructure': { path: `courses/${encodeURIComponent(id)}/structure` },
-            'courses:listEnrollments': {
-              path: `courses/${encodeURIComponent(String(payload.courseId ?? ''))}/enrollments`
-            },
             'lessons:get': { path: `lessons/${encodeURIComponent(id)}` },
             'lessons:getContent': { path: `lessons/${encodeURIComponent(id)}/content` },
             'exercises:get': { path: `exercises/${encodeURIComponent(id)}` },
@@ -500,10 +605,6 @@
             'submissions:get': { path: `submissions/${encodeURIComponent(id)}` },
             'grades:get': { path: `grades/${encodeURIComponent(id)}` },
             'cohorts:get': { path: `cohorts/${encodeURIComponent(id)}` },
-            'cohorts:listMembers': {
-              path: `cohorts/${encodeURIComponent(String(payload.cohortId ?? ''))}/members`
-            },
-            'analytics:getSummary': { path: 'analytics/summary' },
             'certificateTemplates:list': { path: 'certificate-templates' },
             'certificateTemplates:getApplied': {
               path: `certificate-templates/applied/${encodeURIComponent(id)}`
@@ -519,14 +620,16 @@
               query.set('publishedOnly', String(payload.publishedOnly));
             }
             const resourceName = action.slice(0, action.indexOf(':'));
-            routeByAction[action] = { path: `${resourceName}?${query.toString()}` };
+            const queryString = query.toString();
+            routeByAction[action] = { path: queryString ? `${resourceName}?${queryString}` : resourceName };
           }
           if (action === 'certificates:list') {
             const query = new SvelteURLSearchParams();
             if (typeof payload.cursor === 'string') query.set('cursor', payload.cursor);
             if (typeof payload.limit === 'number') query.set('limit', String(payload.limit));
             if (typeof payload.courseId === 'string') query.set('courseId', payload.courseId);
-            routeByAction[action] = { path: `certificates?${query.toString()}` };
+            const queryString = query.toString();
+            routeByAction[action] = { path: queryString ? `certificates?${queryString}` : 'certificates' };
           }
           if (
             action === 'organization:listMembers' ||
@@ -555,7 +658,9 @@
               'cohorts:listMembers': `cohorts/${encodeURIComponent(String(payload.cohortId ?? ''))}/members`,
               'analytics:getSummary': 'analytics/summary'
             };
-            routeByAction[action] = { path: `${requestPathByAction[action]}?${query.toString()}` };
+            const basePath = requestPathByAction[action];
+            const queryString = query.toString();
+            routeByAction[action] = { path: queryString ? `${basePath}?${queryString}` : basePath };
           }
           const request = routeByAction[action];
           if (!request) throw { code: 'NOT_SUPPORTED', message: `Unsupported hosted data action: ${action}` };
@@ -651,3 +756,38 @@
     ></iframe>
   {/if}
 </div>
+
+{#if !isOverlayContent && activeOverlay}
+  <PluginOverlay
+    open={true}
+    kind={activeOverlay.kind}
+    title={activeOverlay.title}
+    modalSize={activeOverlay.size}
+    drawerSide={activeOverlay.side}
+    onOpenChange={(open) => {
+      if (!open) activeOverlay = null;
+    }}
+  >
+    {#key `${activeOverlay.kind}:${activeOverlay.entrypoint}:${activeOverlay.srcUrl}`}
+      <PluginHostFrame
+        {installationId}
+        {pluginId}
+        {version}
+        {contributionId}
+        {grantedScopes}
+        {organizationId}
+        srcUrl={activeOverlay.srcUrl}
+        title={activeOverlay.title}
+        {target}
+        resource={overlayResource}
+        isOverlayContent={true}
+        onCloseOverlay={() => {
+          activeOverlay = null;
+        }}
+        className={activeOverlay.kind === 'drawer'
+          ? 'block h-full w-full border-0'
+          : 'block min-h-[240px] w-full border-0'}
+      />
+    {/key}
+  </PluginOverlay>
+{/if}

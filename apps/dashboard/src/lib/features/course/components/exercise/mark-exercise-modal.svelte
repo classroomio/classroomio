@@ -7,6 +7,7 @@
 
   import { STATUS } from './constants';
   import { t } from '$lib/utils/functions/translations';
+  import { currentOrg } from '$lib/utils/store/org';
   import type { SubmissionIdData } from '$features/course/utils/types';
   import type { AnswerData } from '@cio/question-types';
 
@@ -15,6 +16,7 @@
   import { TextareaField } from '@cio/ui/custom/textarea-field';
   import { Button } from '@cio/ui/base/button';
   import { UserAvatar } from '@cio/ui/custom/user-avatar';
+  import { PluginActionRenderer, PluginSlotRenderer } from '$features/plugins/components';
 
   // import { useCompletion } from 'ai/svelte';
   // import { QUESTION_TYPE } from '$features/ui/question/constants';
@@ -25,6 +27,8 @@
     handleSave?: any;
     isGradeWithAI?: boolean;
     data: SubmissionIdData;
+    courseId?: string;
+    exerciseId?: string;
     deleteSubmission?: any;
     isSaving?: boolean;
   }
@@ -35,9 +39,34 @@
     handleSave = (_d: SubmissionIdData) => {},
     isGradeWithAI = $bindable(false),
     data = $bindable(),
+    courseId,
+    exerciseId,
     deleteSubmission = async (_id: string, _statusId: number) => {},
     isSaving = false
   }: Props = $props();
+
+  const submissionResource = $derived(
+    data?.id
+      ? {
+          type: 'submission' as const,
+          id: data.id,
+          ...(courseId ? { courseId } : {}),
+          ...(exerciseId ? { exerciseId } : {})
+        }
+      : undefined
+  );
+  const submissionActionContext = $derived(
+    data?.id
+      ? {
+          submissionId: data.id,
+          courseId,
+          exerciseId,
+          studentName: data.student?.fullname ?? '',
+          exerciseTitle: data.title ?? '',
+          organizationName: $currentOrg.name ?? ''
+        }
+      : {}
+  );
 
   const SELECTABLE_STATUS = [
     {
@@ -409,6 +438,17 @@
         <p class="dark:text-white">rotimi-best</p>
       </div> -->
         </div>
+        {#if submissionResource}
+          <div class="mt-4 space-y-3">
+            <PluginActionRenderer
+              target="submission.actions"
+              context={submissionActionContext}
+              resource={submissionResource}
+              size="sm"
+            />
+            <PluginSlotRenderer target="submission.review.aside" resource={submissionResource} />
+          </div>
+        {/if}
       </div>
     </div>
   </Dialog.Content>

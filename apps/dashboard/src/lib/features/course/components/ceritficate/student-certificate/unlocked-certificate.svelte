@@ -177,7 +177,11 @@
           {$t('course.navItem.certificates.download_image')}
         </Button>
         {#if isCourseComplete}
-          <PluginActionRenderer target="certificate.actions" context={certificateActionContext} />
+          <PluginActionRenderer
+            target="certificate.actions"
+            context={certificateActionContext}
+            resource={courseId ? { type: 'certificate', id: courseId } : undefined}
+          />
         {/if}
       </div>
     {/if}

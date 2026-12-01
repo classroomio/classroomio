@@ -24,6 +24,7 @@
     version={slot.version}
     contributionId={slot.contributionId}
     grantedScopes={slot.grantedScopes}
+    availableEntrypoints={slot.availableEntrypoints}
     {organizationId}
     srcUrl={slot.artifactUrl}
     title={slot.title}
@@ -50,6 +51,7 @@
       version={slot.version}
       contributionId={slot.contributionId}
       grantedScopes={slot.grantedScopes}
+      availableEntrypoints={slot.availableEntrypoints}
       {organizationId}
       srcUrl={slot.popoverArtifactUrl}
       title={slot.title}

@@ -11,7 +11,7 @@
   import BlocksIcon from '@lucide/svelte/icons/blocks';
   import Loader2Icon from '@lucide/svelte/icons/loader-2';
 
-  let listedOrganizationId = $state('');
+  let listedOrganizationId = '';
   let navigationContributions = $state<ResolvedContributionItem[] | null>(null);
   let pageContributions = $state<ResolvedContributionItem[] | null>(null);
 
@@ -82,19 +82,22 @@
     </div>
   {:else if contribution.artifactUrl}
     <div class="flex h-[calc(100vh-6.5rem)] w-full flex-col overflow-hidden">
-      <PluginHostFrame
-        installationId={contribution.installationId}
-        pluginId={contribution.pluginId}
-        version={contribution.version}
-        contributionId={contribution.contributionId}
-        grantedScopes={contribution.grantedScopes}
-        organizationId={$currentOrg.id}
-        srcUrl={contribution.artifactUrl}
-        title={contribution.title}
-        target="plugin.page"
-        resource={{ type: 'organization', id: $currentOrg.id }}
-        className="h-full w-full border-0"
-      />
+      {#key `${contribution.installationId}:${contribution.contributionId}:${$currentOrg.id}`}
+        <PluginHostFrame
+          installationId={contribution.installationId}
+          pluginId={contribution.pluginId}
+          version={contribution.version}
+          contributionId={contribution.contributionId}
+          grantedScopes={contribution.grantedScopes}
+          availableEntrypoints={contribution.availableEntrypoints}
+          organizationId={$currentOrg.id}
+          srcUrl={contribution.artifactUrl}
+          title={contribution.title}
+          target="plugin.page"
+          resource={{ type: 'organization', id: $currentOrg.id }}
+          className="h-full w-full border-0"
+        />
+      {/key}
     </div>
   {/if}
 </div>

@@ -54,6 +54,16 @@
   };
 
   const submissionId = $derived(new URLSearchParams(page.url.search).get('submissionId') ?? '');
+  const selectedSubmissionExerciseId = $derived.by(() => {
+    if (!submissionId) return undefined;
+
+    for (const section of sections) {
+      const matched = section.items.find((item) => item.id === submissionId);
+      if (matched?.exercise?.id) return String(matched.exercise.id);
+    }
+
+    return undefined;
+  });
   let openExercise = $state(false);
 
   $effect(() => {
@@ -353,6 +363,8 @@
 <MarkExerciseModal
   bind:open={openExercise}
   onClose={handleModalClose}
+  {courseId}
+  exerciseId={selectedSubmissionExerciseId}
   data={submissionIdData[submissionId] || {}}
   {handleSave}
   deleteSubmission={handleDeleteSubmission}

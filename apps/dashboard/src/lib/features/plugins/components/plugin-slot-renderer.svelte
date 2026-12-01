@@ -71,6 +71,7 @@
           version={slot.version}
           contributionId={slot.contributionId}
           grantedScopes={slot.grantedScopes}
+          availableEntrypoints={slot.availableEntrypoints}
           organizationId={$currentOrg.id}
           srcUrl={slot.artifactUrl}
           title={slot.title}

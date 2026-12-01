@@ -63,8 +63,15 @@
 
   let contentTreeCollapsed = $state(false);
   let trackedContentKey = $state('');
-  let loadedPluginNavigationKey = $state('');
+  let loadedPluginNavigationKey = '';
   let pluginNavigationContributions = $state<ResolvedContributionItem[]>([]);
+  const activeInstallationIds = $derived(
+    pluginsApi.installations
+      .filter((inst) => inst.status === 'active')
+      .map((inst) => inst.id)
+      .sort()
+      .join(',')
+  );
 
   const contentData = $derived(getCourseContent(courseApi.course));
   const sidebar = useSidebar();
@@ -90,7 +97,14 @@
   const courseOrganizationId = $derived(courseApi.course?.group?.organizationId ?? '');
   const pluginNavigationItems = $derived(
     pluginNavigationContributions
-      .filter((item) => item.target === 'course.navigation' && item.page)
+      .filter((item) => {
+        if (item.target !== 'course.navigation' || !item.page) return false;
+
+        const installation = pluginsApi.installations.find((inst) => inst.id === item.installationId);
+        if (installation && installation.status !== 'active') return false;
+
+        return true;
+      })
       .map((item) => {
         const routeKey = item.pluginSlug ?? item.pluginId;
         const url = `/courses/${id}/plugins/${routeKey}/${item.page}`;
@@ -265,11 +279,15 @@
       return;
     }
 
-    const key = `${organizationId}:${id}`;
+    const key = `${organizationId}:${id}:${activeInstallationIds}`;
     if (key === loadedPluginNavigationKey) return;
 
+    const scopePrefix = `${organizationId}:${id}:`;
+    if (!loadedPluginNavigationKey.startsWith(scopePrefix)) {
+      pluginNavigationContributions = [];
+    }
+
     loadedPluginNavigationKey = key;
-    pluginNavigationContributions = [];
     void pluginsApi.listOrgContributions(organizationId, 'course.navigation').then((items) => {
       if (key === loadedPluginNavigationKey && $currentOrg.id === organizationId) {
         pluginNavigationContributions = items;

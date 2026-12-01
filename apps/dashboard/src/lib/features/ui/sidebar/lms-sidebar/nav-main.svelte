@@ -14,12 +14,26 @@
   const items = $derived(getLmsNavigationItems($currentOrg, $t, page.url.pathname));
 
   const pathWithQuery = $derived(page.url.pathname + page.url.search);
-  let listedPluginNavigationOrgId = $state('');
+  let listedPluginNavigationKey = '';
   let pluginNavigationContributions = $state<ResolvedContributionItem[]>([]);
+  const activeInstallationIds = $derived(
+    pluginsApi.installations
+      .filter((inst) => inst.status === 'active')
+      .map((inst) => inst.id)
+      .sort()
+      .join(',')
+  );
 
   const pluginNavigationItems = $derived(
     pluginNavigationContributions
-      .filter((item) => item.target === 'lms.navigation' && item.page)
+      .filter((item) => {
+        if (item.target !== 'lms.navigation' || !item.page) return false;
+
+        const installation = pluginsApi.installations.find((inst) => inst.id === item.installationId);
+        if (installation && installation.status !== 'active') return false;
+
+        return true;
+      })
       .map((item) => {
         const routeKey = item.pluginSlug ?? item.pluginId;
         const url = `/lms/plugins/${routeKey}/${item.page}`;
@@ -37,17 +51,21 @@
   $effect(() => {
     const organizationId = $currentOrg.id;
     if (!organizationId) {
-      listedPluginNavigationOrgId = '';
+      listedPluginNavigationKey = '';
       pluginNavigationContributions = [];
       return;
     }
 
-    if (listedPluginNavigationOrgId === organizationId) return;
+    const key = `${organizationId}:${activeInstallationIds}`;
+    if (key === listedPluginNavigationKey) return;
 
-    listedPluginNavigationOrgId = organizationId;
-    pluginNavigationContributions = [];
+    if (!listedPluginNavigationKey.startsWith(`${organizationId}:`)) {
+      pluginNavigationContributions = [];
+    }
+
+    listedPluginNavigationKey = key;
     void pluginsApi.listOrgContributions(organizationId, 'lms.navigation').then((contributions) => {
-      if ($currentOrg.id === organizationId && listedPluginNavigationOrgId === organizationId) {
+      if ($currentOrg.id === organizationId && listedPluginNavigationKey === key) {
         pluginNavigationContributions = contributions;
       }
     });

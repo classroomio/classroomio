@@ -29,10 +29,9 @@ Rejected calls throw `PluginBridgeError` with one of these codes: `UNAUTHORIZED`
 
 `client.context.get()` resolves after the host handshake, `client.context.current()` returns the
 last received context synchronously (`null` before handshake), and `client.context.onChange(cb)`
-subscribes to subsequent context updates emitted through `PluginBridgeHost.setContext` (dashboard
-host push on prop updates is pending). The result identifies the installed plugin, actor,
-organization, active surface, and optional surface resource (including optional `overlayParams` for
-host overlays).
+subscribes to subsequent context updates pushed when host surface props or organization state
+change. The result identifies the installed plugin, actor, organization, active surface, and
+optional surface resource (including optional `overlayParams` for host overlays).
 
 ```typescript
 const context = await client.context.get();
@@ -70,14 +69,15 @@ await client.navigation.open('/courses');
 | `client.ui.openPopover()` | Opens the host-anchored popover declared via `popoverEntrypoint`. |
 | `client.ui.closePopover()` | Closes the active host-anchored popover. |
 | `client.ui.togglePopover()` | Toggles the host-anchored popover declared via `popoverEntrypoint`. |
-| `client.ui.openModal(options)` | Requests a host-rendered modal for a declared `runtime.ui.entrypoints` key (SDK/bridge ready; dashboard host handler pending). |
-| `client.ui.openDrawer(options)` | Requests a host-rendered drawer for a declared `runtime.ui.entrypoints` key (SDK/bridge ready; dashboard host handler pending). |
-| `client.ui.closeOverlay()` | Closes the active host-rendered modal or drawer (SDK/bridge ready; dashboard host handler pending). |
+| `client.ui.openModal(options)` | Opens a host-rendered modal (`size`: `sm`, `md`, `lg`, or `xl`) for a declared `runtime.ui.entrypoints` key. |
+| `client.ui.openDrawer(options)` | Opens a host-rendered drawer (`side`: `left` or `right`) for a declared `runtime.ui.entrypoints` key. |
+| `client.ui.closeOverlay()` | Closes the active host-rendered modal or drawer from inside the overlay frame. |
 | `client.ui.setDirty(dirty)` | Enables or clears the browser unload warning for unsaved changes. |
 | `client.navigation.open(href)` | Navigates to a host-relative path. External and protocol-relative URLs are rejected. |
 
-Overlay entrypoints (`openModal` and `openDrawer`) are restricted to declared plugin UI entrypoints;
-arbitrary host-DOM modals are not exposed.
+Overlay entrypoints (`openModal` and `openDrawer`) are restricted to declared plugin UI
+entrypoints; nested overlays from inside an overlay frame are rejected, and arbitrary host-DOM
+modals are not exposed.
 
 For content whose height changes, observe the document and send the new height:
 

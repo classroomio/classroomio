@@ -9,9 +9,10 @@
 
   import { t } from '$lib/utils/functions/translations';
   import { calDateDiff } from '$lib/utils/functions/date';
-  import { currentOrgPath, isOrgAdmin } from '$lib/utils/store/org';
+  import { currentOrg, currentOrgPath, isOrgAdmin } from '$lib/utils/store/org';
 
   import { CreateCourseButton } from '$features/course/components';
+  import { PluginSlotRenderer } from '$features/plugins/components';
   import { UserAvatar } from '@cio/ui/custom/user-avatar';
   import { Progress } from '@cio/ui/base/progress';
   import { Button } from '@cio/ui/base/button';
@@ -232,6 +233,14 @@
       <div class="mt-4">
         <LoginActivityChart data={loginActivity} />
       </div>
+
+      {#if $currentOrg.id}
+        <PluginSlotRenderer
+          target="org.dashboard.widgets"
+          resource={{ type: 'organization', id: $currentOrg.id }}
+          className="mt-4"
+        />
+      {/if}
     {/snippet}
   </Page.Body>
 </Page.Root>

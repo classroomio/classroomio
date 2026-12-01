@@ -227,9 +227,7 @@ Inline widgets embedded directly into specific dashboard surfaces:
 - `id`: Unique identifier for the contribution slot.
 - `target`: Supported mounting slot: `lms.banner`, `course.sidebar`, `course.newsfeed.aside`,
   `lesson.before`, `lesson.after`, `certificate.templates`, `landing.templates`, `topbar.actions`,
-  `org.dashboard.widgets`, `course.settings`, or `submission.review.aside` (`org.dashboard.widgets`,
-  `course.settings`, and `submission.review.aside` are validated by the manifest, CLI, and API and
-  are pending dashboard host mounts).
+  `org.dashboard.widgets`, `course.settings`, or `submission.review.aside`.
 - `entrypoint`: Name matching a key in `runtime.ui.entrypoints`.
 - `popoverEntrypoint`: Optional secondary entrypoint in `runtime.ui.entrypoints` mounted inside a host popover for `topbar.actions` slots.
 - `title`: Label used for accessibility and framing.
@@ -288,10 +286,8 @@ Contextual action buttons and menu items:
 ]
 ```
 
-The manifest validator, CLI, and API installation resolver support `certificate.actions`,
-`course.actions`, `lesson.actions`, and `submission.actions` with `actionType` set to `"openUrl"`,
-`"openModal"`, or `"openDrawer"` (`certificate.actions` `openUrl` is mounted in the dashboard;
-dashboard mounts for the new targets and `openModal`/`openDrawer` overlay rendering are pending).
+ClassroomIO supports host-rendered `certificate.actions`, `course.actions`, `lesson.actions`, and
+`submission.actions` with `actionType` set to `"openUrl"`, `"openModal"`, or `"openDrawer"`.
 
 - For `openUrl`, `urlTemplate` is required, must be HTTPS with its exact origin listed in
   `networkAccess.allowedDomains`, and must not set `entrypoint`.

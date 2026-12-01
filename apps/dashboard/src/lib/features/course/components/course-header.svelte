@@ -32,7 +32,7 @@
   import XIcon from '@lucide/svelte/icons/x';
   import PictureInPictureIcon from '@lucide/svelte/icons/picture-in-picture';
   import CourseProgressPopover from './course-progress-popover.svelte';
-  import { PluginSlotRenderer } from '$features/plugins/components';
+  import { PluginActionRenderer, PluginSlotRenderer } from '$features/plugins/components';
   import { Badge } from '@cio/ui/base/badge';
   import CoursePublishBadge from './course-publish-badge.svelte';
   import CoursePublicBadge from './course-public-badge.svelte';
@@ -164,6 +164,19 @@
       target="topbar.actions"
       resource={courseApi.course?.id ? { type: 'course', id: courseApi.course.id } : undefined}
     />
+
+    {#if courseApi.course?.id}
+      <PluginActionRenderer
+        target="course.actions"
+        size="sm"
+        context={{
+          courseId: courseApi.course.id,
+          courseTitle: courseApi.course.title ?? '',
+          organizationName: $currentOrg.name ?? ''
+        }}
+        resource={{ type: 'course', id: courseApi.course.id }}
+      />
+    {/if}
 
     {#if IS_AI_ENABLED}
       <div class="relative inline-flex">

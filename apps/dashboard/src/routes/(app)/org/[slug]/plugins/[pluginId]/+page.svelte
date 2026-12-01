@@ -146,19 +146,22 @@
     </div>
   {:else if contribution?.artifactUrl && !showSettingsTab}
     <div class="flex h-[calc(100vh-3.5rem)] w-full flex-col overflow-hidden">
-      <PluginHostFrame
-        installationId={contribution.installationId}
-        pluginId={contribution.pluginId}
-        version={contribution.version}
-        contributionId={contribution.contributionId}
-        grantedScopes={contribution.grantedScopes}
-        organizationId={$currentOrg.id}
-        srcUrl={contribution.artifactUrl}
-        title={contribution.title}
-        target="plugin.page"
-        resource={{ type: 'organization', id: $currentOrg.id }}
-        className="h-full w-full border-0"
-      />
+      {#key `${contribution.installationId}:${contribution.contributionId}:${$currentOrg.id}`}
+        <PluginHostFrame
+          installationId={contribution.installationId}
+          pluginId={contribution.pluginId}
+          version={contribution.version}
+          contributionId={contribution.contributionId}
+          grantedScopes={contribution.grantedScopes}
+          availableEntrypoints={contribution.availableEntrypoints}
+          organizationId={$currentOrg.id}
+          srcUrl={contribution.artifactUrl}
+          title={contribution.title}
+          target="plugin.page"
+          resource={{ type: 'organization', id: $currentOrg.id }}
+          className="h-full w-full border-0"
+        />
+      {/key}
     </div>
   {:else}
     {@const manifest = installation.manifest as {

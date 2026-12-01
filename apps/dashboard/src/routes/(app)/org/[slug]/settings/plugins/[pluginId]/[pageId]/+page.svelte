@@ -48,17 +48,20 @@
 </script>
 
 {#if contribution?.artifactUrl}
-  <PluginHostFrame
-    installationId={contribution.installationId}
-    pluginId={contribution.pluginId}
-    version={contribution.version}
-    contributionId={contribution.contributionId}
-    grantedScopes={contribution.grantedScopes}
-    organizationId={$currentOrg.id}
-    srcUrl={contribution.artifactUrl}
-    title={contribution.title}
-    target="plugin.page"
-    resource={{ type: 'organization', id: $currentOrg.id }}
-    className="min-h-[70vh] w-full border-0"
-  />
+  {#key `${contribution.installationId}:${contribution.contributionId}:${$currentOrg.id}`}
+    <PluginHostFrame
+      installationId={contribution.installationId}
+      pluginId={contribution.pluginId}
+      version={contribution.version}
+      contributionId={contribution.contributionId}
+      grantedScopes={contribution.grantedScopes}
+      availableEntrypoints={contribution.availableEntrypoints}
+      organizationId={$currentOrg.id}
+      srcUrl={contribution.artifactUrl}
+      title={contribution.title}
+      target="plugin.page"
+      resource={{ type: 'organization', id: $currentOrg.id }}
+      className="min-h-[70vh] w-full border-0"
+    />
+  {/key}
 {/if}
