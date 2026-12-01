@@ -26,11 +26,15 @@
     const search = document.querySelector('[data-blog-search]');
     const empty = document.querySelector('[data-blog-empty]');
     const featured = new Set(cards.filter((card) => card.classList.contains('feat')));
+    const more = document.querySelector('[data-blog-more]');
+    const pageSize = 9;
+    let expanded = false;
     let category = 'all';
     const apply = () => {
       const query = search.value.trim().toLowerCase();
       const browsingAll = category === 'all' && !query;
       let shown = 0;
+      const limit = pageSize - (browsingAll ? featured.size : 0);
       cards.forEach((card) => {
         const match =
           (category === 'all' || card.dataset.cat.split(' ').includes(category)) &&
@@ -38,6 +42,7 @@
           !(browsingAll && featured.has(card));
         card.classList.toggle('feat', browsingAll && featured.has(card));
         card.classList.toggle('hide', !match);
+        card.classList.toggle('more', match && !expanded && shown >= limit);
         card.classList.remove('pop');
         if (match) {
           card.style.setProperty('--n', String(shown));
@@ -47,7 +52,14 @@
         }
       });
       empty.hidden = shown > 0;
+      if (more) more.hidden = expanded || shown <= limit;
     };
+    if (more) {
+      more.querySelector('button').addEventListener('click', () => {
+        expanded = true;
+        apply();
+      });
+    }
     chips.forEach((chip) =>
       chip.addEventListener('click', () => {
         category = chip.dataset.filter;
@@ -56,6 +68,7 @@
       })
     );
     search.addEventListener('input', apply);
+    apply();
   }
 
   const progress = document.querySelector('.a-progress i');
@@ -355,4 +368,32 @@
       if (match) choose(match);
     });
   }
+})();
+
+(() => {
+  document.querySelectorAll('[data-newsletter]').forEach((form) => {
+    const input = form.querySelector('input');
+    const note = (form.closest('.nlb') || form).querySelector('[data-nl-note]');
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      if (!input.checkValidity() || !input.value.trim()) {
+        form.classList.add('bad');
+        form.closest('.nlb') && form.closest('.nlb').classList.add('bad');
+        note.textContent = 'Enter a valid email address.';
+        return;
+      }
+
+      form.classList.remove('bad');
+      form.classList.add('done');
+      if (form.closest('.nlb')) {
+        form.closest('.nlb').classList.remove('bad');
+        form.closest('.nlb').classList.add('done');
+      }
+      note.textContent = 'You’re subscribed. Thanks for signing up.';
+    });
+    input.addEventListener('input', () => {
+      form.classList.remove('bad');
+      if (form.closest('.nlb')) form.closest('.nlb').classList.remove('bad');
+    });
+  });
 })();
