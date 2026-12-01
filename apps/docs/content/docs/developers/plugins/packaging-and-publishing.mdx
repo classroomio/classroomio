@@ -96,7 +96,25 @@ All public and catalog plugins are source-maintained in the `classroomio/plugins
 
 ### Versioning and immutability
 
-Every published `(pluginId, version)` is immutable. If code or manifest settings change, bump the SemVer version in `plugin.json` and submit a new pull request. The release pipeline will reject any attempt to overwrite an existing version with a different artifact digest.
+Every published `(pluginId, version)` is immutable. If code or manifest settings change, bump the SemVer version in both `plugin.json` and `package.json` and submit a new pull request. The release pipeline checks that `plugin.json` and `package.json` declare the same version, verifies exact dependency pins (`"1.0.0"`, not `"^1.0.0"`), and rejects any attempt to overwrite an existing version with a different artifact digest.
+
+## Release lifecycle and strategy
+
+### Launch cutover (linked SDK to npm)
+
+Until `@classroomio/plugin-sdk` is published to npm, the `classroomio/plugins` workspace links the SDK from a sibling `classroomio` checkout:
+
+1. **Deploy ClassroomIO core (`main`) first:** Production API, dashboard, and tenant-router worker must support every manifest target, scope, and bridge method before plugins declare them.
+2. **Publish `@classroomio/plugin-sdk@1.0.0` to npm:** Release `packages/plugin-sdk` from `classroomio` `main`.
+3. **Switch `classroomio/plugins` to npm:** Remove the `@classroomio/plugin-sdk` `link:` override from `pnpm-workspace.yaml` and the core checkout/build steps from `.github/workflows/*.yml`, then regenerate `pnpm-lock.yaml` against the published package.
+4. **Run the initial catalog release:** Trigger `release-plugins.yml` on `main` to upload the initial `1.0.0` bundles to R2 and register them via `POST /internal/plugin-releases`.
+
+### Ongoing release cycles
+
+- **Core platform & SDK updates:** Deploy backward-compatible core host/API changes first, then publish a SemVer release of `@classroomio/plugin-sdk` (`1.0.x` patch, `1.1.0` additive capability, `2.0.0` breaking). Untouched plugins continue serving from their immutable R2 digests with no rebuild required.
+- **Adding a new plugin:** Add the plugin directory at `version: "1.0.0"` with exact-pinned dependencies (e.g. `"1.1.0"`), register it in `registry/plugins.json`, and merge to `main`. Release CI compares against the base commit and submits only the newly added or changed plugin.
+- **Updating an existing plugin:** Bump the SemVer version in both `plugin.json` and `package.json` (`1.0.0` → `1.0.1` / `1.1.0` / `2.0.0`). Previous versions remain untouched in R2 at their original `{pluginId}/{version}/{digest}/` paths.
+- **Shared tooling or lockfile updates:** Root workflow or devDependency updates do not re-submit unchanged plugins. On push, only plugins whose directory or registry entry changed are registered; manual `workflow_dispatch` registers either the comma-separated plugin IDs in its `plugins` input or, when left blank, all release-enabled plugins.
 
 ## Release registration API (Internal)
 

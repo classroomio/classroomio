@@ -47,6 +47,12 @@ ClassroomIO uses a PR-first, source-controlled release pipeline:
 
 There is no developer-uploaded quarantine bucket, contributor-facing publish endpoint, or `plugin:publish` token.
 
+### Release order & versioning
+
+- Deploy ClassroomIO core changes before publishing new SDK versions or registering plugins that use new capabilities.
+- Publish `@classroomio/plugin-sdk` using SemVer before updating plugin `package.json` dependencies to consume new SDK releases.
+- Never reuse an already-published `(pluginId, version)` — bump the version in both `plugin.json` and `package.json` together, and pin exact dependency versions in each plugin's `package.json`.
+
 ## Environment variables
 
 | Variable | Scope | Meaning |
