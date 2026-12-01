@@ -34,9 +34,9 @@ import {
 import type { TOrganizationInvite } from '@cio/db/types';
 import { invalidateOrgStats } from '@cio/core/utils/redis/org-stats-cache';
 import { buildEmailFromName, buildEmailBranding } from '@cio/email';
-import { enqueueTransactionalEmail } from '@api/services/jobs';
+import { enqueueTransactionalEmail, enqueueTransactionalEmails, type EnqueueOutcome } from '@api/services/jobs';
 import {
-  addCohortMember,
+  addCohortMembers,
   claimEmailOnlyCohortMembersForCohorts,
   getCohortsByOrg,
   getCourseIdsByCohortIds,
@@ -82,6 +82,21 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const ORG_INVITE_EXPIRY_MS = 7 * 24 * 60 * 60 * 1000;
 /** Parallel outbound invite emails; avoids sequential SMTP/API latency per recipient. */
 const EMAIL_SEND_CONCURRENCY = 5;
+
+function countEnqueuedEmails(outcomes: EnqueueOutcome[], recipients: string[], caller: string): number {
+  let sent = 0;
+
+  outcomes.forEach((outcome, index) => {
+    if (outcome.ok) {
+      sent++;
+      return;
+    }
+
+    console.error(`${caller} enqueue error for ${recipients[index]}:`, outcome.error);
+  });
+
+  return sent;
+}
 
 async function mapWithConcurrency<T, R>(items: T[], concurrency: number, fn: (item: T) => Promise<R>): Promise<R[]> {
   if (items.length === 0) {
@@ -227,32 +242,30 @@ async function enrollAudienceStudentProfilesInCourses(
       await Promise.all(courseGroups.map(async (cg) => [cg.groupId, await getWelcomeSessionIcs(cg.courseId)] as const))
     );
 
-    const emailPromises = toInsert
-      .filter((p) => profileEmailMap.get(p.profileId))
-      .map(async (p) => {
-        const email = profileEmailMap.get(p.profileId)!;
-        try {
-          await enqueueTransactionalEmail('studentCourseWelcome', {
-            to: email,
-            fields: {
-              orgName: organization.name,
-              courseName: courseTitleByGroupId.get(p.groupId) || 'Course',
-              loginUrl,
-              customMessage: welcomeMessageByGroupId.get(p.groupId) ?? undefined,
-              branding: buildEmailBranding(organization)
-            },
-            from: buildEmailFromName(`${organization.name} (via ClassroomIO.com)`),
-            idempotencyKey: `audience-course-welcome:${p.groupId}:${p.profileId}`,
-            ics: icsByGroupId.get(p.groupId),
-            preference: { organizationId: orgId, recipientProfileId: p.profileId }
-          });
-          emailsSent++;
-        } catch (emailError) {
-          console.error(`enrollAudienceStudentProfilesInCourses enqueue error for ${email}:`, emailError);
-        }
-      });
+    const welcomePairs = toInsert.filter((p) => profileEmailMap.get(p.profileId));
+    const outcomes = await enqueueTransactionalEmails(
+      'studentCourseWelcome',
+      welcomePairs.map((p) => ({
+        to: profileEmailMap.get(p.profileId)!,
+        fields: {
+          orgName: organization.name,
+          courseName: courseTitleByGroupId.get(p.groupId) || 'Course',
+          loginUrl,
+          customMessage: welcomeMessageByGroupId.get(p.groupId) ?? undefined,
+          branding: buildEmailBranding(organization)
+        },
+        from: buildEmailFromName(`${organization.name} (via ClassroomIO.com)`),
+        idempotencyKey: `audience-course-welcome:${p.groupId}:${p.profileId}`,
+        ics: icsByGroupId.get(p.groupId),
+        preference: { organizationId: orgId, recipientProfileId: p.profileId }
+      }))
+    );
 
-    await Promise.all(emailPromises);
+    emailsSent = countEnqueuedEmails(
+      outcomes,
+      welcomePairs.map((p) => profileEmailMap.get(p.profileId)!),
+      'enrollAudienceStudentProfilesInCourses'
+    );
   }
 
   const insertedProfileIds = new Set(toInsert.map((pair) => pair.profileId));
@@ -307,15 +320,13 @@ async function enrollAudienceStudentProfilesInCohorts(
   const alreadyEnrolled = pairs.length - toInsert.length;
 
   if (toInsert.length > 0) {
-    const addedCohortMembers = await Promise.all(
-      toInsert.map((pair) =>
-        addCohortMember({
-          cohortId: pair.cohortId,
-          roleId: ROLE.STUDENT,
-          profileId: pair.profileId,
-          email: profileEmailMap.get(pair.profileId) || undefined
-        })
-      )
+    const addedCohortMembers = await addCohortMembers(
+      toInsert.map((pair) => ({
+        cohortId: pair.cohortId,
+        roleId: ROLE.STUDENT,
+        profileId: pair.profileId,
+        email: profileEmailMap.get(pair.profileId) || undefined
+      }))
     );
 
     for (const cohortMember of addedCohortMembers) {
@@ -349,30 +360,27 @@ async function enrollAudienceStudentProfilesInCohorts(
   let emailsSent = 0;
 
   if (shouldSendEmail && toInsert.length > 0) {
-    await Promise.all(
-      toInsert
-        .filter((pair) => profileEmailMap.get(pair.profileId))
-        .map(async (pair) => {
-          const email = profileEmailMap.get(pair.profileId)!;
+    const welcomePairs = toInsert.filter((pair) => profileEmailMap.get(pair.profileId));
+    const outcomes = await enqueueTransactionalEmails(
+      'studentCohortWelcome',
+      welcomePairs.map((pair) => ({
+        to: profileEmailMap.get(pair.profileId)!,
+        fields: {
+          orgName: organization.name,
+          cohortName: cohortNameById.get(pair.cohortId) || 'Cohort',
+          loginUrl,
+          branding: buildEmailBranding(organization)
+        },
+        from: buildEmailFromName(`${organization.name} (via ClassroomIO.com)`),
+        idempotencyKey: `audience-cohort-welcome:${pair.cohortId}:${pair.profileId}`,
+        preference: { organizationId: orgId, recipientProfileId: pair.profileId }
+      }))
+    );
 
-          try {
-            await enqueueTransactionalEmail('studentCohortWelcome', {
-              to: email,
-              fields: {
-                orgName: organization.name,
-                cohortName: cohortNameById.get(pair.cohortId) || 'Cohort',
-                loginUrl,
-                branding: buildEmailBranding(organization)
-              },
-              from: buildEmailFromName(`${organization.name} (via ClassroomIO.com)`),
-              idempotencyKey: `audience-cohort-welcome:${pair.cohortId}:${pair.profileId}`,
-              preference: { organizationId: orgId, recipientProfileId: pair.profileId }
-            });
-            emailsSent++;
-          } catch (emailError) {
-            console.error(`enrollAudienceStudentProfilesInCohorts enqueue error for ${email}:`, emailError);
-          }
-        })
+    emailsSent = countEnqueuedEmails(
+      outcomes,
+      welcomePairs.map((pair) => profileEmailMap.get(pair.profileId)!),
+      'enrollAudienceStudentProfilesInCohorts'
     );
   }
 

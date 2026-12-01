@@ -9,10 +9,11 @@
 
   interface Props {
     lessonId?: string;
+    single?: boolean;
     onAdded?: () => void;
   }
 
-  let { lessonId = '', onAdded = () => {} }: Props = $props();
+  let { lessonId = '', single = false, onAdded = () => {} }: Props = $props();
 
   let genericLinks = $state('');
   let error = $state('');
@@ -41,6 +42,12 @@
 
     if (dedupedValidLinks.length === 0) {
       error = $t('course.navItem.lessons.materials.tabs.video.add_video.invalid_link');
+
+      return;
+    }
+
+    if (single && dedupedValidLinks.length > 1) {
+      error = $t('course.navItem.lessons.materials.tabs.video.add_video.single_link_only');
 
       return;
     }
@@ -92,4 +99,6 @@
   </Button>
 </form>
 
-<AddedVideoList type="generic" {lessonId} />
+{#if !single}
+  <AddedVideoList type="generic" {lessonId} />
+{/if}

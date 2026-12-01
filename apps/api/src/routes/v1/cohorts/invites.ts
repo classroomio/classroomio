@@ -65,7 +65,7 @@ export const v1CohortInvitesRouter = new Hono()
   .post(
     '/invite/revoke',
     describeRoute({
-      description: `Remove a cohort from a pending student's organization invite, keeping the invite's other courses and cohorts; the invite is revoked once nothing is left on it. Cannot be undone; ${COHORT_TEAM_RULE}.`,
+      description: `Remove a cohort from a pending student's organization invite, keeping its other courses and cohorts. Cannot be undone; ${COHORT_TEAM_RULE}.`,
       tags: ['Cohort Invites'],
       responses: {
         200: jsonResponse('Cohort removed from the invitation', itemResponse(ZPublicApiRevokeCohortInviteResponse)),

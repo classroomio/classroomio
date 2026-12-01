@@ -39,7 +39,7 @@ vi.mock('@cio/db/queries/course', () => ({
 }));
 
 vi.mock('@cio/db/queries/cohort', () => ({
-  addCohortMember: vi.fn(),
+  addCohortMembers: vi.fn().mockResolvedValue([]),
   claimEmailOnlyCohortMembersForCohorts: vi.fn().mockResolvedValue({ claimed: 0, removedDuplicates: 0 }),
   getCohortsByOrg: vi.fn().mockResolvedValue([]),
   getCourseIdsByCohortIds: vi.fn().mockResolvedValue([]),
@@ -62,7 +62,10 @@ vi.mock('@cio/core/utils/redis/org-stats-cache', () => ({
 }));
 
 vi.mock('@api/services/jobs', () => ({
-  enqueueTransactionalEmail: vi.fn().mockResolvedValue({ jobIds: ['job-1'] })
+  enqueueTransactionalEmail: vi.fn().mockResolvedValue({ jobIds: ['job-1'] }),
+  enqueueTransactionalEmails: vi.fn(async (_emailId: string, inputs: unknown[]) =>
+    inputs.map(() => ({ ok: true, jobIds: [] }))
+  )
 }));
 
 vi.mock('@api/services/organization/student-limit', () => ({
@@ -182,7 +185,7 @@ import {
   revokeActiveOrganizationInvitesByEmails,
   updateOrganizationAudienceMember
 } from '@cio/db/queries/organization';
-import { addCohortMember, getCohortsByOrg } from '@cio/db/queries/cohort';
+import { addCohortMembers, getCohortsByOrg } from '@cio/db/queries/cohort';
 import { getOrgCourseGroups, getOrgCourses } from '@cio/db/queries/course';
 import { addGroupMembers, enrollUsersInCourseGroups, getExistingGroupMembers } from '@cio/db/queries/group';
 import { getOrgMembersByProfileIds } from '@cio/db/queries/organization';
@@ -799,7 +802,7 @@ describe('importAudienceMembers — row outcomes for course invites', () => {
     );
     expect(addGroupMembers).not.toHaveBeenCalled();
     expect(enrollUsersInCourseGroups).not.toHaveBeenCalled();
-    expect(addCohortMember).not.toHaveBeenCalled();
+    expect(addCohortMembers).not.toHaveBeenCalled();
     expect(result.rows[0].enrollment).toBeUndefined();
     expect(result.enrolled).toBe(0);
   });

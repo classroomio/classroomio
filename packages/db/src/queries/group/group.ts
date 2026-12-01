@@ -6,7 +6,10 @@ import { alias } from 'drizzle-orm/pg-core';
 
 import { ROLE } from '@cio/utils/constants';
 import { AppError, ErrorCodes } from '@cio/utils/errors';
+import { chunk } from '@cio/utils/functions/array';
 import { db, type DbOrTxClient } from '@db/drizzle';
+
+const GROUP_MEMBER_INSERT_CHUNK_SIZE = 500;
 
 function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
@@ -133,6 +136,46 @@ export async function addGroupMember(
   }
 }
 
+/** Inserts in chunks to stay under Postgres's bind-parameter limit; a row that already exists keeps the first one. */
+function insertGroupMemberRows(values: TNewGroupmember[], dbClient: DbOrTxClient): Promise<TGroupmember[]> {
+  return (async () => {
+    const added: TGroupmember[] = [];
+
+    for (const valuesChunk of chunk(values, GROUP_MEMBER_INSERT_CHUNK_SIZE)) {
+      added.push(...(await dbClient.insert(schema.groupmember).values(valuesChunk).onConflictDoNothing().returning()));
+    }
+
+    return added;
+  })();
+}
+
+export async function addGroupMembers(
+  values: TNewGroupmember[],
+  dbClient: DbOrTxClient = db,
+  options: TClaimEmailOnlyRowsOptions = {}
+) {
+  if (values.length === 0) return [];
+  try {
+    await claimEmailOnlyRowsForPairs(values, dbClient, options);
+
+    // Callers pre-filter existing pairs, so a duplicate still fails the whole call and batch writers stay
+    // all-or-nothing inside their transaction.
+    const added: TGroupmember[] = [];
+
+    for (const valuesChunk of chunk(values, GROUP_MEMBER_INSERT_CHUNK_SIZE)) {
+      added.push(...(await dbClient.insert(schema.groupmember).values(valuesChunk).returning()));
+    }
+
+    return added;
+  } catch (error) {
+    if (error instanceof AppError) throw error;
+
+    console.error('addGroupMembers error:', error);
+    const message = `Failed to bulk add group members: ${error instanceof Error ? error.message : 'Unknown error'}`;
+    throw Object.assign(new Error(message), { cause: error });
+  }
+}
+
 type TGroupMemberPair = Pick<TNewGroupmember, 'groupId' | 'profileId' | 'email'>;
 
 /**
@@ -168,26 +211,6 @@ async function claimEmailOnlyRowsForPairs(
 
   for (const [groupId, users] of usersByGroup) {
     await claimEmailOnlyGroupMembersForGroups([groupId], users, dbClient);
-  }
-}
-
-function insertGroupMemberRows(values: TNewGroupmember[], dbClient: DbOrTxClient) {
-  return dbClient.insert(schema.groupmember).values(values).onConflictDoNothing().returning();
-}
-
-export async function addGroupMembers(
-  values: TNewGroupmember[],
-  dbClient: DbOrTxClient = db,
-  options: TClaimEmailOnlyRowsOptions = {}
-) {
-  if (values.length === 0) return [];
-  try {
-    await claimEmailOnlyRowsForPairs(values, dbClient, options);
-
-    return insertGroupMemberRows(values, dbClient);
-  } catch (error) {
-    console.error('addGroupMembers error:', error);
-    throw new Error(`Failed to bulk add group members: ${error instanceof Error ? error.message : 'Unknown error'}`);
   }
 }
 

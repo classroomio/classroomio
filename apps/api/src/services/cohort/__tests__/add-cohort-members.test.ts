@@ -15,8 +15,12 @@ vi.mock('@cio/db/queries/auth', () => ({ getProfileById: vi.fn() }));
 vi.mock('@cio/db/queries/organization', () => ({
   getOrgMembersByProfileIds: vi.fn(),
   getOrganizationMembersByNormalizedEmails: vi.fn(),
+  getOrganizationMemberIdByOrgAndProfile: vi.fn(),
+  hasLapsedStudentInvite: vi.fn(),
   insertOrganizationMembersOnConflictDoNothing: vi.fn(),
-  listActiveOrganizationRoles: vi.fn()
+  listActiveOrganizationRoles: vi.fn(),
+  selectOrganizationMemberByOrgAndNormalizedEmail: vi.fn(),
+  updateOrganizationMemberById: vi.fn()
 }));
 vi.mock('@cio/db/drizzle', () => ({
   db: { transaction: vi.fn((callback: (tx: unknown) => unknown) => callback({})) }
@@ -44,7 +48,14 @@ import {
 import { getCourseGroupIds } from '@cio/db/queries/course';
 import { insertGroupMembersOnConflictDoNothing } from '@cio/db/queries/group';
 import { getProfileById } from '@cio/db/queries/auth';
-import { getOrganizationMembersByNormalizedEmails, listActiveOrganizationRoles } from '@cio/db/queries/organization';
+import {
+  getOrganizationMemberIdByOrgAndProfile,
+  getOrganizationMembersByNormalizedEmails,
+  hasLapsedStudentInvite,
+  insertOrganizationMembersOnConflictDoNothing,
+  listActiveOrganizationRoles,
+  selectOrganizationMemberByOrgAndNormalizedEmail
+} from '@cio/db/queries/organization';
 import { emitCohortMemberWebhookEvent } from '@cio/core/services/webhook/emit';
 import { ROLE } from '@cio/utils/constants';
 import { importAudienceMembers } from '@api/services/organization/audience';
@@ -74,6 +85,10 @@ describe('addCohortMembersSettled', () => {
     vi.mocked(getCohortMemberByProfileId).mockResolvedValue(null);
     vi.mocked(addCohortMember).mockResolvedValue({ id: 'new-member' } as Awaited<ReturnType<typeof addCohortMember>>);
     vi.mocked(importAudienceMembers).mockResolvedValue(importRows([]));
+    vi.mocked(getOrganizationMemberIdByOrgAndProfile).mockResolvedValue(null as never);
+    vi.mocked(hasLapsedStudentInvite).mockResolvedValue(false);
+    vi.mocked(selectOrganizationMemberByOrgAndNormalizedEmail).mockResolvedValue(null as never);
+    vi.mocked(insertOrganizationMembersOnConflictDoNothing).mockResolvedValue([]);
   });
 
   it('refuses an email that is already in the cohort, so retries do not duplicate', async () => {
@@ -243,6 +258,60 @@ describe('addCohortMembersSettled', () => {
     );
     expect(importAudienceMembers).not.toHaveBeenCalled();
     expect(result).toMatchObject({ status: 'fulfilled', value: { kind: 'added' } });
+  });
+
+  it('makes a student added to a cohort with no courses an org member, since that grants cohort access', async () => {
+    vi.mocked(getOrganizationMembersByNormalizedEmails).mockResolvedValue([
+      { normalizedEmail: 'ada@example.com', profileId: 'profile-1', roleId: ROLE.STUDENT, status: 'ACTIVE' }
+    ] as never);
+    vi.mocked(addCohortMember).mockResolvedValue({
+      id: 'member-1',
+      profileId: 'profile-1',
+      roleId: ROLE.STUDENT
+    } as Awaited<ReturnType<typeof addCohortMember>>);
+
+    await addCohortMembersSettled(COHORT_ID, { members: [{ email: 'Ada@example.com', roleId: ROLE.STUDENT }] });
+
+    expect(insertOrganizationMembersOnConflictDoNothing).toHaveBeenCalledWith(
+      [expect.objectContaining({ organizationId: ORG_ID, roleId: ROLE.STUDENT, profileId: 'profile-1' })],
+      expect.anything()
+    );
+  });
+
+  it('repairs a student already in the cohort with no org membership instead of refusing them', async () => {
+    const existing = { id: 'member-1', profileId: 'profile-1', roleId: ROLE.STUDENT };
+    vi.mocked(getCohortMemberByProfileId).mockResolvedValue(
+      existing as Awaited<ReturnType<typeof getCohortMemberByProfileId>>
+    );
+    vi.mocked(getOrganizationMemberIdByOrgAndProfile).mockResolvedValue(null as never);
+
+    const [result] = await addCohortMembersSettled(COHORT_ID, {
+      members: [{ profileId: 'profile-1', roleId: ROLE.STUDENT }]
+    });
+
+    expect(result).toEqual({ status: 'fulfilled', value: { kind: 'added', member: existing } });
+    expect(addCohortMember).not.toHaveBeenCalled();
+    expect(insertOrganizationMembersOnConflictDoNothing).toHaveBeenCalledWith(
+      [expect.objectContaining({ organizationId: ORG_ID, roleId: ROLE.STUDENT, profileId: 'profile-1' })],
+      expect.anything()
+    );
+    expect(emitCohortMemberWebhookEvent).not.toHaveBeenCalled();
+  });
+
+  it('still refuses a student already in the cohort who has an org membership', async () => {
+    vi.mocked(getCohortMemberByProfileId).mockResolvedValue({
+      id: 'member-1',
+      profileId: 'profile-1',
+      roleId: ROLE.STUDENT
+    } as Awaited<ReturnType<typeof getCohortMemberByProfileId>>);
+    vi.mocked(getOrganizationMemberIdByOrgAndProfile).mockResolvedValue(42 as never);
+
+    const [result] = await addCohortMembersSettled(COHORT_ID, {
+      members: [{ profileId: 'profile-1', roleId: ROLE.STUDENT }]
+    });
+
+    expect(result).toMatchObject({ status: 'rejected', reason: { code: 'MEMBER_ALREADY_IN_COHORT' } });
+    expect(insertOrganizationMembersOnConflictDoNothing).not.toHaveBeenCalled();
   });
 
   it('refuses a profileId and email that belong to different people', async () => {
