@@ -6,7 +6,7 @@ date: '2026-11-26'
 author: Ellena Okpani
 avatar: /blog/ellena.jpg
 role: Product Manager
-tags: ['Customer Education', 'Guides']
+tags: ['Customer Education', 'SaaS', 'Customer Onboarding', 'Customer Success', 'Customer Retention', 'Product Adoption', 'Customer Training', 'Customer Academy', 'Guides', 'Learning Management']
 published: true
 ---
 
