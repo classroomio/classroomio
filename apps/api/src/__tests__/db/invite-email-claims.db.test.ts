@@ -484,10 +484,18 @@ describe.skipIf(!shouldRun)('email-only membership claims (database)', () => {
     await db.insert(schema.programMember).values({ programId, roleId: ROLE.STUDENT, email });
 
     const result = await claimEmailOnlyProgramMembers(organizationId, email, learnerId);
-    const remaining = await emailOnlyProgramRows(organizationId, email);
+    const [claimed] = await db
+      .select()
+      .from(schema.programMember)
+      .where(
+        and(
+          eq(schema.programMember.programId, programId),
+          eq(sql`lower(${schema.programMember.email})`, email.toLowerCase())
+        )
+      );
 
     expect(result).toEqual({ claimed: 1, removedDuplicates: 0 });
-    expect(remaining).toHaveLength(0);
+    expect(claimed.profileId).toBe(learnerId);
   });
 
   it('drops the email-only cohort duplicate when the profile row already exists', async () => {

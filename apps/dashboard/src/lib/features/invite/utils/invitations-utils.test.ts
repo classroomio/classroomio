@@ -107,6 +107,31 @@ describe('buildJoinedCourseLinks', () => {
 
     expect(links).toEqual([{ id: 'course-9', title: 'Data' }]);
   });
+
+  it('keeps the accepted course even when it is missing from the fulfilled courses', () => {
+    const links = buildJoinedCourseLinks(
+      groupWith({
+        courses: [
+          {
+            inviteId: 'course-invite-2',
+            courseId: 'course-2',
+            title: 'Advanced',
+            description: null,
+            slug: null,
+            createdAt: '2026-01-01T00:00:00.000Z',
+            expiresAt: '2026-02-01T00:00:00.000Z'
+          }
+        ]
+      }),
+      'course-invite-2',
+      { courses: [{ id: 'course-1', title: 'Intro' }], cohorts: [] }
+    );
+
+    expect(links).toEqual([
+      { id: 'course-2', title: 'Advanced' },
+      { id: 'course-1', title: 'Intro' }
+    ]);
+  });
 });
 
 describe('courseLessonsHref', () => {

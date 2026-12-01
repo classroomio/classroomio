@@ -140,6 +140,33 @@ describe('resendCourseInvitation', () => {
     expect(revokeLiveEmailBoundCourseInvitesForCourse).not.toHaveBeenCalled();
   });
 
+  it('renews an invitation that already carries the course without re-adding it', async () => {
+    vi.mocked(listLiveStudentOrgInvitesForEmail).mockResolvedValue([
+      { id: 'org-invite-1', metadata: { courseIds: [COURSE_ID, 'course-2'] } }
+    ] as never);
+    vi.mocked(importAudienceMembers).mockResolvedValue(
+      importRows([{ email: EMAIL, status: 'invite_resent', inviteId: 'org-invite-2' }])
+    );
+
+    const result = await resendCourseInvitation(COURSE_ID, ACTOR_ID, EMAIL, true);
+
+    expect(importAudienceMembers).toHaveBeenCalledWith(
+      ORG_ID,
+      expect.objectContaining({ recipients: [{ email: EMAIL }], courseIds: [], sendEmail: true }),
+      ACTOR_ID,
+      'dashboard',
+      { reissue: 'always', inviteSource: 'COURSE_RESEND' }
+    );
+    expect(revokeLiveEmailBoundCourseInvitesForCourse).toHaveBeenCalledWith(COURSE_ID, EMAIL, ACTOR_ID, 'org-invite-2');
+    expect(result).toEqual({
+      email: EMAIL,
+      status: 'invited',
+      inviteId: 'org-invite-2',
+      inviteKind: 'organization',
+      inviteLink: null
+    });
+  });
+
   it.each([
     ['already_member', { enrollment: 'already_enrolled' }, 409, 'COURSE_MEMBER_EXISTS'],
     ['is_staff', {}, 409, 'STAFF_CANNOT_ENROLL'],
