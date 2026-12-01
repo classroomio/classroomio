@@ -195,7 +195,7 @@
           {#if item && draft && editingCohortId === cohort.id}
             <div class="ui:bg-muted/40 space-y-3 px-3 pt-1 pb-3">
               {#each fields as field (field)}
-                <div class="grid gap-2 sm:grid-cols-[120px_200px_1fr] sm:items-center">
+                <div class="grid gap-2 sm:grid-cols-[110px_minmax(0,1fr)] sm:items-center">
                   <span class="text-sm">{fieldLabel(field)}</span>
                   <Select.Root type="single" bind:value={draft.fields[field].mode}>
                     <Select.Trigger size="sm" class="w-full" aria-label={fieldLabel(field)}>
@@ -208,16 +208,18 @@
                     </Select.Content>
                   </Select.Root>
                   {#if draft.fields[field].mode === 'set'}
-                    <InputField
-                      type={isDateField(field) ? 'datetime-local' : 'url'}
-                      placeholder={isDateField(field) ? '' : 'https://'}
-                      bind:value={draft.fields[field].value}
-                    />
+                    <div class="sm:col-start-2">
+                      <InputField
+                        type={isDateField(field) ? 'datetime-local' : 'url'}
+                        placeholder={isDateField(field) ? '' : 'https://'}
+                        bind:value={draft.fields[field].value}
+                      />
+                    </div>
                   {/if}
                 </div>
               {/each}
 
-              <div class="grid gap-2 sm:grid-cols-[120px_200px_1fr] sm:items-center">
+              <div class="grid gap-2 sm:grid-cols-[110px_minmax(0,1fr)] sm:items-center">
                 <span class="text-sm">{$t('course.cohorts.schedule.field.access')}</span>
                 <Select.Root type="single" bind:value={draft.access.mode}>
                   <Select.Trigger size="sm" class="w-full" aria-label={$t('course.cohorts.schedule.field.access')}>
@@ -230,7 +232,9 @@
                   </Select.Content>
                 </Select.Root>
                 {#if draft.access.mode === 'opens_on'}
-                  <InputField type="datetime-local" bind:value={draft.access.unlockAt} />
+                  <div class="sm:col-start-2">
+                    <InputField type="datetime-local" bind:value={draft.access.unlockAt} />
+                  </div>
                 {/if}
               </div>
 

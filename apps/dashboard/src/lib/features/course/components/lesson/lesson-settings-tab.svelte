@@ -47,6 +47,7 @@
 
   // ── Live session (Zoom link + scheduled time + timezone) ──────────────────
   const isLiveClass = $derived(courseApi.course?.type === 'LIVE_CLASS');
+  const hasLiveSession = $derived(isLiveClass || Boolean(lessonApi.lesson?.lessonAt || lessonApi.lesson?.callUrl));
   const timezoneOptions = (() => {
     try {
       return (Intl as unknown as { supportedValuesOf?: (k: string) => string[] }).supportedValuesOf?.('timeZone') ?? [];
@@ -389,7 +390,12 @@
       <Field.Separator />
     {/if}
 
-    <ScheduleByCohort itemType="lesson" itemId={lessonApi.lesson?.id ?? ''} isLiveSession={isLiveClass} withSeparator />
+    <ScheduleByCohort
+      itemType="lesson"
+      itemId={lessonApi.lesson?.id ?? ''}
+      isLiveSession={hasLiveSession}
+      withSeparator
+    />
 
     <Field.Set>
       <Field.Legend>{$t('course.navItem.lessons.settings.progression.heading')}</Field.Legend>
