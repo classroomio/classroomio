@@ -24,20 +24,36 @@ export async function createGroup(values: TNewGroup, dbClient: DbOrTxClient = db
   }
 }
 
+export type TClaimEmailOnlyRowsOptions = {
+  /**
+   * Whether matching email-only rows may be linked by email. Only a caller that has proven the profile owns the
+   * email (a verified account, or an admin acting for it) may claim them; a join on behalf of an unproven identity,
+   * such as self-enrollment with an unverified account, must pass false so an email-only staff row cannot be
+   * claimed with someone else's role.
+   */
+  claimEmailOnlyRows?: boolean;
+};
+
 /**
  * Adds one group member. A profile that already has a row keeps it; an email-only row for the same email is linked
- * to the profile and given the requested role, except that a student request never demotes a staff row.
+ * to the profile and given the requested role, except that a student request never demotes a staff row. Pass
+ * `claimEmailOnlyRows: false` when the caller has not proven the profile owns the email.
  */
-export async function addGroupMember(values: TNewGroupmember, dbClient: DbOrTxClient = db) {
+export async function addGroupMember(
+  values: TNewGroupmember,
+  dbClient: DbOrTxClient = db,
+  options: TClaimEmailOnlyRowsOptions = {}
+) {
   try {
     if (values.profileId) {
-      const claim = isMissingEmail(values.email)
-        ? null
-        : await claimEmailOnlyGroupMembersForGroups(
-            [values.groupId],
-            [{ profileId: values.profileId, email: values.email }],
-            dbClient
-          );
+      const claim =
+        options.claimEmailOnlyRows === false || isMissingEmail(values.email)
+          ? null
+          : await claimEmailOnlyGroupMembersForGroups(
+              [values.groupId],
+              [{ profileId: values.profileId, email: values.email }],
+              dbClient
+            );
 
       const [existing] = await dbClient
         .select()
@@ -68,11 +84,19 @@ export async function addGroupMember(values: TNewGroupmember, dbClient: DbOrTxCl
   }
 }
 
+type TGroupMemberPair = Pick<TNewGroupmember, 'groupId' | 'profileId' | 'email'>;
+
 /**
  * Links email-only rows for exactly the requested (group, profile) pairs, never a user's rows in another group of
  * the batch.
  */
-async function claimEmailOnlyRowsForPairs(values: TNewGroupmember[], dbClient: DbOrTxClient): Promise<void> {
+async function claimEmailOnlyRowsForPairs(
+  values: TGroupMemberPair[],
+  dbClient: DbOrTxClient,
+  options: TClaimEmailOnlyRowsOptions = {}
+): Promise<void> {
+  if (options.claimEmailOnlyRows === false) return;
+
   const usersByGroup = new Map<string, Array<{ profileId: string; email?: string | null }>>();
   for (const value of values) {
     if (!value.profileId || isMissingEmail(value.email)) continue;
@@ -91,10 +115,14 @@ function insertGroupMemberRows(values: TNewGroupmember[], dbClient: DbOrTxClient
   return dbClient.insert(schema.groupmember).values(values).onConflictDoNothing().returning();
 }
 
-export async function addGroupMembers(values: TNewGroupmember[], dbClient: DbOrTxClient = db) {
+export async function addGroupMembers(
+  values: TNewGroupmember[],
+  dbClient: DbOrTxClient = db,
+  options: TClaimEmailOnlyRowsOptions = {}
+) {
   if (values.length === 0) return [];
   try {
-    await claimEmailOnlyRowsForPairs(values, dbClient);
+    await claimEmailOnlyRowsForPairs(values, dbClient, options);
 
     return insertGroupMemberRows(values, dbClient);
   } catch (error) {
@@ -273,17 +301,23 @@ export async function getExistingGroupMembers(
 
 /**
  * Enroll users in course groups, skipping any existing memberships.
- * Returns the newly inserted memberships.
+ * Returns the newly inserted memberships. Pass `claimEmailOnlyRows: false` when the caller has not proven the
+ * profiles own their emails.
  */
 export async function enrollUsersInCourseGroups(
   groupIds: string[],
   users: Array<{ profileId: string; email?: string }>,
   roleId: number,
-  dbClient: DbOrTxClient = db
+  dbClient: DbOrTxClient = db,
+  options: TClaimEmailOnlyRowsOptions = {}
 ): Promise<TGroupmember[]> {
   if (groupIds.length === 0 || users.length === 0) return [];
 
-  await claimEmailOnlyGroupMembersForGroups(groupIds, users, dbClient);
+  await claimEmailOnlyRowsForPairs(
+    users.flatMap((user) => groupIds.map((groupId) => ({ groupId, ...user }))),
+    dbClient,
+    options
+  );
 
   const pairs = users.flatMap((u) => groupIds.map((groupId) => ({ groupId, profileId: u.profileId })));
   const existingSet = await getExistingGroupMembers(pairs, dbClient);

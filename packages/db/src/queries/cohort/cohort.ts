@@ -722,22 +722,23 @@ export async function addCohortMember(data: TNewCohortMember, dbClient: DbOrTxCl
 /**
  * Inserts a cohort member if absent, relying on the unique constraint rather than a
  * read-then-write. An email-only row for the same email is linked instead, given the requested role, and returned as
- * the new membership.
+ * the new membership. Pass `claimEmailOnlyRows: false` when the caller has not proven the profile owns the email.
  * Returns null only when the membership already existed before this call.
  */
 export async function insertCohortMemberIfAbsent(
   data: TNewCohortMember,
-  dbClient: DbOrTxClient = db
+  dbClient: DbOrTxClient = db,
+  options: { claimEmailOnlyRows?: boolean } = {}
 ): Promise<TCohortMember | null> {
   try {
     const claim =
-      data.profileId && hasCohortEmail(data.email)
-        ? await claimEmailOnlyCohortMembersForCohorts(
+      options.claimEmailOnlyRows === false || !data.profileId || !hasCohortEmail(data.email)
+        ? null
+        : await claimEmailOnlyCohortMembersForCohorts(
             [data.cohortId],
             [{ profileId: data.profileId, email: data.email }],
             dbClient
-          )
-        : null;
+          );
 
     if (claim && claim.claimed > 0 && data.profileId) {
       const [linked] = await dbClient

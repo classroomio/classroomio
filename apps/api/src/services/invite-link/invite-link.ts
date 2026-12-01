@@ -256,7 +256,7 @@ export async function acceptInviteLink(token: string, user: TAuthUser, context: 
       roleForNewMember: inviteContext.invite.roleId
     });
 
-    const enrollResult = await handler.enrollMembership(tx, inviteContext, user.id, normalizedEmail);
+    const enrollResult = await handler.enrollMembership(tx, inviteContext, user.id, normalizedEmail, identityProven);
 
     await incrementInviteLinkJoinCount(tx, inviteId);
 

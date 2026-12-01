@@ -22,7 +22,10 @@ import {
   selectOrganizationInviteWithOrgByInviteId
 } from '@cio/db/queries/organization';
 import { getCourseIdsByCohortIds } from '@cio/db/queries/cohort/cohort';
-import { parseCohortIdsFromInviteMetadata, parseCourseIdsFromInviteMetadata } from '@cio/utils/functions/invite-metadata';
+import {
+  parseCohortIdsFromInviteMetadata,
+  parseCourseIdsFromInviteMetadata
+} from '@cio/utils/functions/invite-metadata';
 import { addGroupMember, getGroupMemberIdByGroupAndProfile } from '@cio/db/queries/group';
 import {
   getCourseById,
@@ -813,44 +816,46 @@ export async function resendCourseInvitation(
 
   const orgId = await getOrgIdByCourseId(courseId);
   const liveInvites = (orgId ? await listLiveStudentOrgInvitesForEmail(orgId, normalizedEmail) : []) ?? [];
-  const cohortIdsInInvites = [...new Set(liveInvites.flatMap((invite) => parseCohortIdsFromInviteMetadata(invite.metadata)))];
+  const cohortIdsInInvites = [
+    ...new Set(liveInvites.flatMap((invite) => parseCohortIdsFromInviteMetadata(invite.metadata)))
+  ];
   const courseIdsViaCohorts = cohortIdsInInvites.length > 0 ? await getCourseIdsByCohortIds(cohortIdsInInvites) : [];
   const alreadyCarriesCourse = liveInvites.some(
     (invite) =>
-      parseCourseIdsFromInviteMetadata(invite.metadata).includes(courseId) ||
-      courseIdsViaCohorts.includes(courseId)
+      parseCourseIdsFromInviteMetadata(invite.metadata).includes(courseId) || courseIdsViaCohorts.includes(courseId)
   );
 
-  const { recipients, emailsFailed } = alreadyCarriesCourse && orgId
-    ? await (async () => {
-        const result = await importAudienceMembers(
-          orgId,
-          {
-            recipients: [{ email: normalizedEmail }],
-            courseIds: [],
-            allCourses: false,
-            allCohorts: false,
-            sendEmail
-          },
-          createdByProfileId,
-          'dashboard',
-          { reissue: 'always', inviteSource: 'COURSE_RESEND' }
-        );
-        const mapped = result.rows.map((row) => ({
-          email: row.email,
-          status: toCourseEmailInviteStatus(row),
-          inviteId: row.inviteId ?? null,
-          inviteKind: row.inviteId ? ('organization' as const) : null,
-          inviteLink: row.inviteLink ?? null
-        }));
+  const { recipients, emailsFailed } =
+    alreadyCarriesCourse && orgId
+      ? await (async () => {
+          const result = await importAudienceMembers(
+            orgId,
+            {
+              recipients: [{ email: normalizedEmail }],
+              courseIds: [],
+              allCourses: false,
+              allCohorts: false,
+              sendEmail
+            },
+            createdByProfileId,
+            'dashboard',
+            { reissue: 'always', inviteSource: 'COURSE_RESEND' }
+          );
+          const mapped = result.rows.map((row) => ({
+            email: row.email,
+            status: toCourseEmailInviteStatus(row),
+            inviteId: row.inviteId ?? null,
+            inviteKind: row.inviteId ? ('organization' as const) : null,
+            inviteLink: row.inviteLink ?? null
+          }));
 
-        return { recipients: mapped, emailsFailed: result.emailsFailed };
-      })()
-    : await inviteStudentsToCourseByEmail(courseId, createdByProfileId, [normalizedEmail], {
-        sendEmail,
-        reissue: 'always',
-        inviteSource: 'COURSE_RESEND'
-      });
+          return { recipients: mapped, emailsFailed: result.emailsFailed };
+        })()
+      : await inviteStudentsToCourseByEmail(courseId, createdByProfileId, [normalizedEmail], {
+          sendEmail,
+          reissue: 'always',
+          inviteSource: 'COURSE_RESEND'
+        });
   const [recipient] = recipients;
   const refusal = recipient ? RESEND_REFUSALS[recipient.status] : RESEND_REFUSALS.invalid_email;
   if (refusal) throw refusal();
@@ -950,6 +955,7 @@ export async function enrollInCourse(
   }
 
   const normalizedEmail = user.email.toLowerCase().trim();
+  const identityProven = user.emailVerified === true;
 
   const existingMemberId = await getGroupMemberIdByGroupAndProfile(groupId, user.id);
 
@@ -970,7 +976,7 @@ export async function enrollInCourse(
       profileId: user.id,
       email: normalizedEmail,
       trigger: 'self-enroll',
-      identityProven: user.emailVerified === true,
+      identityProven,
       roleForNewMember: ROLE.STUDENT
     });
 
@@ -986,7 +992,8 @@ export async function enrollInCourse(
         profileId: user.id,
         email: normalizedEmail
       },
-      tx
+      tx,
+      { claimEmailOnlyRows: identityProven }
     );
 
     return { bindResult, selfEnrolledMember: member ?? null };
