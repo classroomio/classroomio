@@ -1,4 +1,4 @@
-import { ErrorCodes, handleError } from '@api/utils/errors';
+import { handleError } from '@api/utils/errors';
 import { getEventSource } from '@api/utils/event-source';
 import {
   ZExerciseCreate,
@@ -22,7 +22,7 @@ import {
   updateExerciseService
 } from '@cio/core/services/exercise/exercise';
 import { fetchAllTemplatesMetadata, fetchTemplateById, fetchTemplatesByTag } from '@api/services/exercise/template';
-import { getGroupMemberIdByCourseAndProfile, isCourseTeamMemberOrOrgAdmin } from '@cio/db/queries/group';
+import { getGroupMemberIdByCourseAndProfile } from '@cio/db/queries/group';
 import {
   completeVideoRecordingUpload,
   getVideoRecordingPlaybackUrl,
@@ -43,6 +43,9 @@ import {
   courseMemberOrGraderMiddleware
 } from '@api/middlewares/course-grader';
 import { courseMemberMiddleware } from '@api/middlewares/course-member';
+import { exerciseInCourseMiddleware } from '@api/middlewares/exercise-in-course';
+import { courseTeamMemberOrAutomationKeyMiddleware } from '@api/middlewares/course-team-member-or-automation-key';
+import { assertPlacementBelongsToCourse } from '@api/services/course/content-scope';
 import { courseMemberOrAutomationKeyMiddleware } from '@api/middlewares/course-member-or-automation-key';
 import { assertMcpAutomationUsageAllowed, recordMcpAutomationUsage } from '@api/services/organization/automation-usage';
 import { createSubmissionService, listExerciseSubmissionsOverview } from '@api/services/submission';
@@ -86,20 +89,26 @@ export const exerciseRouter = new Hono()
       }
     }
   )
-  .get('/:exerciseId/submissions', authMiddleware, courseMemberOrGraderMiddleware, async (c) => {
-    try {
-      const courseId = c.req.param('courseId')!;
-      const exerciseId = c.req.param('exerciseId')!;
-      const user = c.get('user')!;
+  .get(
+    '/:exerciseId/submissions',
+    authMiddleware,
+    courseMemberOrGraderMiddleware,
+    exerciseInCourseMiddleware,
+    async (c) => {
+      try {
+        const courseId = c.req.param('courseId')!;
+        const exerciseId = c.req.param('exerciseId')!;
+        const user = c.get('user')!;
 
-      const data = await listExerciseSubmissionsOverview(courseId, exerciseId, user.id);
+        const data = await listExerciseSubmissionsOverview(courseId, exerciseId, user.id);
 
-      return c.json({ success: true, data }, 200);
-    } catch (error) {
-      return handleError(c, error, 'Failed to fetch exercise submissions overview');
+        return c.json({ success: true, data }, 200);
+      } catch (error) {
+        return handleError(c, error, 'Failed to fetch exercise submissions overview');
+      }
     }
-  })
-  .post('/:exerciseId/notify', authMiddleware, courseTeamMemberMiddleware, async (c) => {
+  )
+  .post('/:exerciseId/notify', authMiddleware, courseTeamMemberMiddleware, exerciseInCourseMiddleware, async (c) => {
     try {
       const courseId = c.req.param('courseId')!;
       const exerciseId = c.req.param('exerciseId')!;
@@ -110,21 +119,28 @@ export const exerciseRouter = new Hono()
       return handleError(c, error, 'Failed to notify students');
     }
   })
-  .get('/:exerciseId/notify/:jobId', authMiddleware, courseTeamMemberMiddleware, async (c) => {
-    try {
-      const jobId = c.req.param('jobId')!;
-      const pollCount = Number.parseInt(c.req.query('pollCount') ?? '0', 10) || 0;
+  .get(
+    '/:exerciseId/notify/:jobId',
+    authMiddleware,
+    courseTeamMemberMiddleware,
+    exerciseInCourseMiddleware,
+    async (c) => {
+      try {
+        const jobId = c.req.param('jobId')!;
+        const pollCount = Number.parseInt(c.req.query('pollCount') ?? '0', 10) || 0;
 
-      const envelope = await getNotifyCourseExerciseStatusService(jobId, pollCount);
-      return c.json({ success: true, data: envelope }, 200);
-    } catch (error) {
-      return handleError(c, error, 'Failed to fetch notification status');
+        const envelope = await getNotifyCourseExerciseStatusService(jobId, pollCount);
+        return c.json({ success: true, data: envelope }, 200);
+      } catch (error) {
+        return handleError(c, error, 'Failed to fetch notification status');
+      }
     }
-  })
+  )
   .get(
     '/:exerciseId',
     authOrAutomationKeyMiddleware,
     courseMemberGraderOrAutomationKeyMiddleware(['course:exercise:read']),
+    exerciseInCourseMiddleware,
     zValidator('param', ZExerciseGetParam),
     async (c) => {
       try {
@@ -163,10 +179,11 @@ export const exerciseRouter = new Hono()
   .post(
     '/',
     authOrAutomationKeyMiddleware,
-    courseMemberOrAutomationKeyMiddleware(['course:exercise:write']),
+    courseTeamMemberOrAutomationKeyMiddleware(['course:exercise:write']),
     zValidator('json', ZExerciseCreate),
     async (c) => {
       try {
+        const courseId = c.req.param('courseId')!;
         const data = c.req.valid('json');
         const automationKey = c.get('automationKey');
 
@@ -174,11 +191,12 @@ export const exerciseRouter = new Hono()
           await assertMcpAutomationUsageAllowed(automationKey, 'create_course_exercise');
         }
 
-        const exercise = await createExercise(data, getEventSource(c));
+        await assertPlacementBelongsToCourse(courseId, data);
+        const exercise = await createExercise({ ...data, courseId }, getEventSource(c));
 
         if (automationKey?.type === 'mcp') {
           await recordMcpAutomationUsage(automationKey, 'create_course_exercise', {
-            courseId: c.req.param('courseId')!,
+            courseId,
             exerciseId: exercise.id
           });
         }
@@ -197,7 +215,7 @@ export const exerciseRouter = new Hono()
   .post(
     '/from-template',
     authOrAutomationKeyMiddleware,
-    courseMemberOrAutomationKeyMiddleware(['course:exercise:write']),
+    courseTeamMemberOrAutomationKeyMiddleware(['course:exercise:write']),
     zValidator('json', ZExerciseFromTemplate),
     async (c) => {
       try {
@@ -208,6 +226,8 @@ export const exerciseRouter = new Hono()
         if (automationKey?.type === 'mcp') {
           await assertMcpAutomationUsageAllowed(automationKey, 'create_course_exercise_from_template');
         }
+
+        await assertPlacementBelongsToCourse(courseId, { lessonId, sectionId });
 
         // Fetch template from database
         const template = await fetchTemplateById(templateId);
@@ -245,7 +265,8 @@ export const exerciseRouter = new Hono()
   .put(
     '/:exerciseId',
     authOrAutomationKeyMiddleware,
-    courseMemberOrAutomationKeyMiddleware(['course:exercise:write']),
+    courseTeamMemberOrAutomationKeyMiddleware(['course:exercise:write']),
+    exerciseInCourseMiddleware,
     zValidator('param', ZExerciseGetParam),
     zValidator('json', ZExerciseUpdate),
     async (c) => {
@@ -253,27 +274,13 @@ export const exerciseRouter = new Hono()
         const { exerciseId } = c.req.valid('param');
         const data = c.req.valid('json');
         const courseId = c.req.param('courseId')!;
-        const user = c.get('user');
         const automationKey = c.get('automationKey');
 
         if (automationKey?.type === 'mcp') {
           await assertMcpAutomationUsageAllowed(automationKey, 'update_course_exercise');
         }
 
-        if (!automationKey && user && data.isUnlocked !== undefined) {
-          const isAuthorized = await isCourseTeamMemberOrOrgAdmin(courseId, user.id);
-
-          if (!isAuthorized) {
-            return c.json(
-              {
-                success: false,
-                error: 'Unauthorized',
-                code: ErrorCodes.UNAUTHORIZED
-              },
-              403
-            );
-          }
-        }
+        await assertPlacementBelongsToCourse(courseId, data);
 
         const exercise = await updateExerciseService(exerciseId, data, getEventSource(c));
 
@@ -287,22 +294,29 @@ export const exerciseRouter = new Hono()
       }
     }
   )
-  .delete('/:exerciseId', authMiddleware, courseMemberMiddleware, zValidator('param', ZExerciseGetParam), async (c) => {
-    try {
-      const courseId = c.req.param('courseId')!;
-      const { exerciseId } = c.req.valid('param');
-      const exercise = await deleteExerciseForCourseService(courseId, exerciseId);
+  .delete(
+    '/:exerciseId',
+    authMiddleware,
+    courseTeamMemberMiddleware,
+    zValidator('param', ZExerciseGetParam),
+    async (c) => {
+      try {
+        const courseId = c.req.param('courseId')!;
+        const { exerciseId } = c.req.valid('param');
+        const exercise = await deleteExerciseForCourseService(courseId, exerciseId);
 
-      return c.json({ success: true, data: exercise }, 200);
-    } catch (error) {
-      return handleError(c, error, 'Failed to delete exercise');
+        return c.json({ success: true, data: exercise }, 200);
+      } catch (error) {
+        return handleError(c, error, 'Failed to delete exercise');
+      }
     }
-  })
+  )
   // Exercise Submission routes
   .post(
     '/:exerciseId/submission',
     authMiddleware,
     courseMemberMiddleware,
+    exerciseInCourseMiddleware,
     zValidator('param', ZExerciseGetParam),
     zValidator('json', ZExerciseSubmissionCreate),
     async (c) => {
@@ -336,6 +350,7 @@ export const exerciseRouter = new Hono()
     '/:exerciseId/question/:questionId/video-recording/upload/init',
     authMiddleware,
     courseMemberMiddleware,
+    exerciseInCourseMiddleware,
     zValidator('param', ZExerciseVideoRecordingParam),
     zValidator('json', ZExerciseVideoRecordingUploadInit),
     async (c) => {
@@ -357,6 +372,7 @@ export const exerciseRouter = new Hono()
     '/:exerciseId/question/:questionId/video-recording/upload/complete',
     authMiddleware,
     courseMemberMiddleware,
+    exerciseInCourseMiddleware,
     zValidator('param', ZExerciseVideoRecordingParam),
     zValidator('json', ZExerciseVideoRecordingUploadComplete),
     async (c) => {
@@ -378,6 +394,7 @@ export const exerciseRouter = new Hono()
     '/:exerciseId/submission/:submissionId/question/:questionId/video-recording/playback',
     authMiddleware,
     courseMemberOrGraderMiddleware,
+    exerciseInCourseMiddleware,
     zValidator('param', ZExerciseVideoRecordingPlaybackParam),
     async (c) => {
       try {

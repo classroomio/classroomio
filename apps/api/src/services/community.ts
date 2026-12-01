@@ -8,6 +8,7 @@ import {
   editCommunityQuestion,
   getCommunityQuestion,
   getCommunityQuestions,
+  getQuestionAuthorAndCourse,
   submitComment,
   upvoteAnswer,
   upvoteQuestion,
@@ -228,8 +229,17 @@ export async function deleteComment({ id }: { id: string }) {
   }
 }
 
-export async function deleteCommentsByQuestionId({ questionId }: { questionId: number }) {
+/**
+ * Deletes every answer on a question of the given organization
+ * @throws 404 when the question does not exist or belongs to another organization
+ */
+export async function deleteCommentsByQuestionId({ orgId, questionId }: { orgId: string; questionId: number }) {
   try {
+    const question = await getQuestionAuthorAndCourse(questionId);
+    if (question?.organizationId !== orgId) {
+      throw new AppError('Question not found', ErrorCodes.COMMUNITY_QUESTION_NOT_FOUND, 404);
+    }
+
     const result = await deleteCommentByQuestionId(questionId);
 
     return result;

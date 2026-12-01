@@ -35,6 +35,7 @@ import {
 } from '@api/services/lesson';
 import { assertEnrolledStudentContentAccess, assertEnrolledStudentCourseAccess } from '@api/services/course/access';
 import { evaluateCourseCertification } from '@api/services/course/completion';
+import { assertPlacementBelongsToCourse } from '@api/services/course/content-scope';
 import { ContentType } from '@cio/utils/constants';
 
 import { Hono } from '@api/utils/hono';
@@ -43,6 +44,7 @@ import { authMiddleware } from '@api/middlewares/auth';
 import { courseMemberMiddleware } from '@api/middlewares/course-member';
 import { courseTeamMemberMiddleware } from '@api/middlewares/course-team-member';
 import { lessonInCourseMiddleware } from '@api/middlewares/lesson-in-course';
+import { lessonCommentAuthorOrTeamMiddleware } from '@api/middlewares/lesson-comment-author-or-team';
 import { restoreLessonToEntry, undoLessonChangeSet } from '@cio/core/services/block/lesson-structure';
 import { restoreLessonBlockVersion } from '@cio/core/services/block/block';
 import { ZBlockVersionRestore } from '@cio/utils/validation/block';
@@ -72,34 +74,42 @@ export const lessonRouter = new Hono()
       return handleError(c, error, 'Failed to list lessons');
     }
   })
-  .get('/:lessonId', authMiddleware, courseMemberMiddleware, zValidator('param', ZLessonGetParam), async (c) => {
-    try {
-      const user = c.get('user')!;
-      const courseId = c.req.param('courseId')!;
-      const { lessonId } = c.req.valid('param');
+  .get(
+    '/:lessonId',
+    authMiddleware,
+    courseMemberMiddleware,
+    lessonInCourseMiddleware,
+    zValidator('param', ZLessonGetParam),
+    async (c) => {
+      try {
+        const user = c.get('user')!;
+        const courseId = c.req.param('courseId')!;
+        const { lessonId } = c.req.valid('param');
 
-      await assertEnrolledStudentContentAccess({
-        courseId,
-        profileId: user.id,
-        contentId: lessonId,
-        type: ContentType.Lesson
-      });
+        await assertEnrolledStudentContentAccess({
+          courseId,
+          profileId: user.id,
+          contentId: lessonId,
+          type: ContentType.Lesson
+        });
 
-      const [storedLesson, watchProgress] = await Promise.all([
-        getLesson(lessonId),
-        getLessonWatchProgressService(lessonId, user.id)
-      ]);
-      const [lesson] = await releaseLessonRecordingsForViewer(courseId, user.id, [storedLesson]);
+        const [storedLesson, watchProgress] = await Promise.all([
+          getLesson(lessonId),
+          getLessonWatchProgressService(lessonId, user.id)
+        ]);
+        const [lesson] = await releaseLessonRecordingsForViewer(courseId, user.id, [storedLesson]);
 
-      return c.json({ success: true, data: { ...lesson, watchProgress } }, 200);
-    } catch (error) {
-      return handleError(c, error, 'Failed to fetch lesson');
+        return c.json({ success: true, data: { ...lesson, watchProgress } }, 200);
+      } catch (error) {
+        return handleError(c, error, 'Failed to fetch lesson');
+      }
     }
-  })
+  )
   .get(
     '/:lessonId/video-status',
     authMiddleware,
     courseMemberMiddleware,
+    lessonInCourseMiddleware,
     zValidator('param', ZLessonGetParam),
     async (c) => {
       try {
@@ -112,11 +122,12 @@ export const lessonRouter = new Hono()
       }
     }
   )
-  .post('/', authMiddleware, courseMemberMiddleware, zValidator('json', ZLessonCreate), async (c) => {
+  .post('/', authMiddleware, courseTeamMemberMiddleware, zValidator('json', ZLessonCreate), async (c) => {
     try {
       const user = c.get('user')!;
       const courseId = c.req.param('courseId')!;
       const data = c.req.valid('json');
+      await assertPlacementBelongsToCourse(courseId, { sectionId: data.sectionId });
 
       const createdLesson = await createLesson(
         courseId,
@@ -133,7 +144,8 @@ export const lessonRouter = new Hono()
   .put(
     '/:lessonId',
     authMiddleware,
-    courseMemberMiddleware,
+    courseTeamMemberMiddleware,
+    lessonInCourseMiddleware,
     zValidator('param', ZLessonGetParam),
     zValidator('json', ZLessonUpdate),
     async (c) => {
@@ -142,6 +154,7 @@ export const lessonRouter = new Hono()
         const courseId = c.req.param('courseId')!;
         const { lessonId } = c.req.valid('param');
         const data = c.req.valid('json');
+        await assertPlacementBelongsToCourse(courseId, { sectionId: data.sectionId });
 
         const updatedLesson = await updateLessonService(lessonId, data, { actorProfileId: c.get('user')?.id ?? null });
         const [lesson] = await hideLessonRecordingsFromLearners(courseId, user.id, [updatedLesson]);
@@ -156,6 +169,7 @@ export const lessonRouter = new Hono()
     '/:lessonId/notify-session-update',
     authMiddleware,
     courseTeamMemberMiddleware,
+    lessonInCourseMiddleware,
     zValidator('param', ZLessonGetParam),
     async (c) => {
       try {
@@ -169,21 +183,29 @@ export const lessonRouter = new Hono()
       }
     }
   )
-  .delete('/:lessonId', authMiddleware, courseMemberMiddleware, zValidator('param', ZLessonGetParam), async (c) => {
-    try {
-      const { lessonId } = c.req.valid('param');
-      const lesson = await deleteLessonService(lessonId);
+  .delete(
+    '/:lessonId',
+    authMiddleware,
+    courseTeamMemberMiddleware,
+    lessonInCourseMiddleware,
+    zValidator('param', ZLessonGetParam),
+    async (c) => {
+      try {
+        const { lessonId } = c.req.valid('param');
+        const lesson = await deleteLessonService(lessonId);
 
-      return c.json({ success: true, data: lesson }, 200);
-    } catch (error) {
-      return handleError(c, error, 'Failed to delete lesson');
+        return c.json({ success: true, data: lesson }, 200);
+      } catch (error) {
+        return handleError(c, error, 'Failed to delete lesson');
+      }
     }
-  })
+  )
   // Lesson Comment routes
   .get(
     '/:lessonId/comment',
     authMiddleware,
     courseMemberMiddleware,
+    lessonInCourseMiddleware,
     zValidator('param', ZLessonGetParam),
     zValidator('query', ZLessonCommentsQuery),
     async (c) => {
@@ -203,6 +225,7 @@ export const lessonRouter = new Hono()
     '/:lessonId/comment',
     authMiddleware,
     courseMemberMiddleware,
+    lessonInCourseMiddleware,
     zValidator('param', ZLessonGetParam),
     zValidator('json', ZLessonCommentCreate),
     async (c) => {
@@ -229,6 +252,7 @@ export const lessonRouter = new Hono()
     '/comment/:commentId',
     authMiddleware,
     courseMemberMiddleware,
+    lessonCommentAuthorOrTeamMiddleware('edit'),
     zValidator('param', ZLessonCommentGetParam),
     zValidator('json', ZLessonCommentUpdate),
     async (c) => {
@@ -247,6 +271,7 @@ export const lessonRouter = new Hono()
     '/comment/:commentId',
     authMiddleware,
     courseMemberMiddleware,
+    lessonCommentAuthorOrTeamMiddleware('delete'),
     zValidator('param', ZLessonCommentGetParam),
     async (c) => {
       try {
@@ -264,6 +289,7 @@ export const lessonRouter = new Hono()
     '/:lessonId/completion',
     authMiddleware,
     courseMemberMiddleware,
+    lessonInCourseMiddleware,
     zValidator('param', ZLessonGetParam),
     async (c) => {
       try {
@@ -282,6 +308,7 @@ export const lessonRouter = new Hono()
     '/:lessonId/completion',
     authMiddleware,
     courseMemberMiddleware,
+    lessonInCourseMiddleware,
     zValidator('param', ZLessonGetParam),
     zValidator('json', ZLessonCompletionUpdate),
     async (c) => {
@@ -316,6 +343,7 @@ export const lessonRouter = new Hono()
     '/:lessonId/watch-progress',
     authMiddleware,
     courseMemberMiddleware,
+    lessonInCourseMiddleware,
     zValidator('param', ZLessonGetParam),
     async (c) => {
       try {
@@ -342,6 +370,7 @@ export const lessonRouter = new Hono()
     '/:lessonId/watch-progress',
     authMiddleware,
     courseMemberMiddleware,
+    lessonInCourseMiddleware,
     zValidator('param', ZLessonGetParam),
     zValidator('json', ZUpdateLessonWatchProgress),
     async (c) => {

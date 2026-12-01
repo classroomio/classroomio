@@ -181,8 +181,14 @@ export const communityRouter = new Hono()
     orgTeamMemberMiddleware,
     zValidator('param', ZGetCommunityCommentQuestionId),
     async (c) => {
-      const { questionId } = c.req.valid('param');
-      const result = await deleteCommentsByQuestionId({ questionId });
-      return c.json({ success: true, data: result }, 200);
+      try {
+        const orgId = c.req.header('cio-org-id')!;
+        const { questionId } = c.req.valid('param');
+        const result = await deleteCommentsByQuestionId({ orgId, questionId });
+
+        return c.json({ success: true, data: result }, 200);
+      } catch (error) {
+        return handleError(c, error, 'Failed to delete comments');
+      }
     }
   );
