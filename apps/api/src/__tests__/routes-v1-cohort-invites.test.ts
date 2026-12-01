@@ -31,6 +31,7 @@ vi.mock('@api/services/v1/cohorts/members', () => ({
 
 vi.mock('@api/services/v1/cohorts/invites', () => ({
   invitePublicApiCohortStudentsService: vi.fn(),
+  revokePublicApiCohortInviteService: vi.fn(),
   assignPublicApiCohortStudentsService: vi.fn(),
   getPublicApiCohortInviteLinkService: vi.fn(),
   createPublicApiCohortInviteLinkService: vi.fn(),
@@ -51,6 +52,7 @@ import {
   createPublicApiCohortInviteLinkService,
   getPublicApiCohortInviteLinkService,
   invitePublicApiCohortStudentsService,
+  revokePublicApiCohortInviteService,
   setPublicApiCohortInviteLinkRevokedService
 } from '@api/services/v1/cohorts/invites';
 import { addPublicApiCohortMembersService } from '@api/services/v1/cohorts/members';
@@ -142,6 +144,31 @@ describe('v1CohortsRouter invite, learner, and goal-evaluation routes', () => {
     );
   });
 
+  it('removes a cohort from a pending invite and rejects a malformed email', async () => {
+    vi.mocked(revokePublicApiCohortInviteService).mockResolvedValue({
+      email: 'pending@test.dev',
+      revoked: true,
+      inviteRevoked: false,
+      inviteId: null
+    });
+
+    const revoked = await app.request(
+      `/${COHORT_ID}/invite/revoke`,
+      jsonRequest('POST', { email: 'Pending@test.dev' })
+    );
+    const invalid = await app.request(`/${COHORT_ID}/invite/revoke`, jsonRequest('POST', { email: 'nope' }));
+
+    expect(revoked.status).toBe(200);
+    expect(revokePublicApiCohortInviteService).toHaveBeenCalledWith(
+      'org-1',
+      'actor-1',
+      { cohortId: COHORT_ID },
+      { email: 'Pending@test.dev' }
+    );
+    expect(invalid.status).toBe(400);
+    expect(revokePublicApiCohortInviteService).toHaveBeenCalledTimes(1);
+  });
+
   it('rejects an invite with an empty CSV and an assign with a non-uuid profileId', async () => {
     const invite = await app.request(`/${COHORT_ID}/invite`, jsonRequest('POST', { recipientCsv: '' }));
     const assign = await app.request(`/${COHORT_ID}/invite/assign`, jsonRequest('POST', { profileIds: ['nope'] }));
@@ -156,7 +183,9 @@ describe('v1CohortsRouter invite, learner, and goal-evaluation routes', () => {
     vi.mocked(assignPublicApiCohortStudentsService).mockResolvedValue({
       assigned: 1,
       alreadyEnrolled: 0,
-      emailsSent: 0
+      invited: 0,
+      emailsSent: 0,
+      details: []
     });
 
     const response = await app.request(

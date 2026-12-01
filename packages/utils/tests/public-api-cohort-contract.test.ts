@@ -15,6 +15,7 @@ import {
   ZPublicApiCreateCohortNewsfeed,
   ZPublicApiCreateCohortNewsfeedComment,
   ZPublicApiInviteStudentsToCohort,
+  ZPublicApiRevokeCohortInvite,
   ZPublicApiSetCohortInviteLinkRevoked,
   ZPublicApiSetCohortReaction,
   ZPublicApiUpdateCohort,
@@ -40,6 +41,7 @@ const requestSchemas = {
   ZPublicApiCreateCohortGoal,
   ZPublicApiUpdateCohortGoal,
   ZPublicApiInviteStudentsToCohort,
+  ZPublicApiRevokeCohortInvite,
   ZPublicApiAssignStudentsToCohort,
   ZPublicApiSetCohortInviteLinkRevoked
 };

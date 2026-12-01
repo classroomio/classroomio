@@ -161,6 +161,7 @@ export const MCP_V1_ROUTE_TOOL_MAP: Record<string, Partial<Record<TRouteMethod, 
   '/public-api/v1/cohorts/my/goals': { GET: 'list_my_cohort_goals' },
   '/public-api/v1/cohorts/goals/overview': { GET: 'get_org_goals_overview' },
   '/public-api/v1/cohorts/:cohortId/invite': { POST: 'invite_students_to_cohort' },
+  '/public-api/v1/cohorts/:cohortId/invite/revoke': { POST: 'revoke_cohort_invite' },
   '/public-api/v1/cohorts/:cohortId/invite/assign': { POST: 'assign_students_to_cohort' },
   '/public-api/v1/cohorts/:cohortId/invite-link': {
     GET: 'get_cohort_invite_link',

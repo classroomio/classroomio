@@ -1,5 +1,7 @@
 import * as z from 'zod';
 
+import { invitationFields, peopleListItemId, peopleListMembership } from './invited-person-responses';
+
 // Response shapes for OpenAPI docs only; handlers don't validate against them. Timestamps are Postgres text, not strict ISO.
 const timestamp = z.string();
 const nullableTimestamp = z.string().nullable();
@@ -39,6 +41,12 @@ export const ZPublicApiCohortMemberResponse = z.object({
 });
 
 export const ZPublicApiCohortMemberListItemResponse = ZPublicApiCohortMemberResponse.extend({
+  id: peopleListItemId,
+  membership: peopleListMembership,
+  invitation: z
+    .object({ ...invitationFields, cohortMemberId: z.string().uuid().nullable() })
+    .nullable()
+    .describe('Null for joined members'),
   profile: z
     .object({
       id: z.string().uuid(),
@@ -52,7 +60,23 @@ export const ZPublicApiCohortMemberListItemResponse = ZPublicApiCohortMemberResp
 });
 
 export const ZPublicApiAddCohortMembersResponse = z.object({
-  added: z.array(ZPublicApiCohortMemberResponse).describe('Memberships created or restored by this request'),
+  added: z.array(ZPublicApiCohortMemberResponse).describe('Memberships created by this request'),
+  invited: z
+    .array(
+      z.object({
+        index: z.number().describe('Position of the entry in the request members array'),
+        email: z.string(),
+        status: z
+          .enum(['invited', 'already_invited', 'enrolled', 'already_enrolled'])
+          .describe(
+            'invited: added to their org invite (new emails use a seat); already_invited: already there; enrolled: joined and added; already_enrolled: already in it'
+          ),
+        inviteId: z.string().uuid().nullable().describe('The organization invite that carries the cohort')
+      })
+    )
+    .describe(
+      'One entry per requested email. Invited entries join the cohort when they accept; enrolled entries were already in your organization and were added directly.'
+    ),
   errors: z
     .array(
       z.object({
@@ -233,6 +257,19 @@ export const ZPublicApiAssignStudentsToCohortResponse = z.object({
   assigned: z.number(),
   alreadyEnrolled: z.number(),
   emailsSent: z.number()
+});
+
+export const ZPublicApiRevokeCohortInviteResponse = z.object({
+  email: z.string(),
+  revoked: z.boolean().describe('True when the cohort was removed from the invitation.'),
+  inviteRevoked: z
+    .boolean()
+    .describe('True when the organization invitation had nothing left on it and was revoked as well.'),
+  inviteId: z
+    .string()
+    .uuid()
+    .nullable()
+    .describe("The invitation that still carries the person's other courses and cohorts; null when nothing was left.")
 });
 
 export const ZPublicApiCohortInviteLinkResponse = z.object({

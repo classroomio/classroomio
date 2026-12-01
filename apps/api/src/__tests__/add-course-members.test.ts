@@ -1,14 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@api/services/course/compliance', () => ({
-  emitComplianceEnrollmentEvents: vi.fn(),
-  ensureComplianceEnrollmentRecordsForProfiles: vi.fn().mockResolvedValue({ createdCount: 0, createdRecords: [] })
+  ensureComplianceEnrollmentRecordsForProfiles: vi.fn()
 }));
 
 vi.mock('@cio/db/queries/course/people', () => ({
   getCourseMember: vi.fn(),
   getCourseMembers: vi.fn(),
-  addCourseMembers: vi.fn(),
+  addCourseMember: vi.fn(),
   deleteCourseMember: vi.fn(),
   updateCourseMember: vi.fn(),
   getCourseTeachers: vi.fn()
@@ -41,10 +40,11 @@ vi.mock('@cio/core/services/webhook/emit', () => ({
 }));
 
 import { ROLE } from '@cio/utils/constants';
-import { addCourseMembers, getCourseMember, updateCourseMember } from '@cio/db/queries/course/people';
+import { addCourseMember, getCourseMember, updateCourseMember } from '@cio/db/queries/course/people';
 import { getCourseWithOrgData } from '@cio/db/queries/course';
 import { getProfilesByIds } from '@cio/db/queries/auth';
 import { enqueueTransactionalEmails } from '@api/services/jobs';
+import { emitCourseMemberAddedWebhookEvent } from '@cio/core/services/webhook/emit';
 import { ensureComplianceEnrollmentRecordsForProfiles } from '@api/services/course/compliance';
 import { addMembers, updateMember } from '@api/services/course/people';
 
@@ -65,7 +65,7 @@ const mockCourseOrgData = () =>
 const sentEmails = () =>
   vi
     .mocked(enqueueTransactionalEmails)
-    .mock.calls.flatMap(([emailId, inputs]) => inputs.map((input) => ({ emailId, ...input })));
+    .mock.calls.flatMap(([emailId, inputs]) => inputs.map((payload) => ({ emailId, ...payload })));
 
 describe('changing a member email to one already in the course', () => {
   it('updateMember returns 409 instead of a 500', async () => {
@@ -76,7 +76,7 @@ describe('changing a member email to one already in the course', () => {
 
     await expect(updateMember('course-1', 'member-1', { email: 'taken@example.com' })).rejects.toMatchObject({
       statusCode: 409,
-      code: 'CONFLICT'
+      code: 'COURSE_MEMBER_EXISTS'
     });
   });
 });
@@ -85,25 +85,92 @@ describe('adding a course member who is already in the course', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockCourseOrgData();
-    vi.mocked(addCourseMembers).mockRejectedValue(uniqueViolation);
+    vi.mocked(addCourseMember).mockRejectedValue(uniqueViolation);
   });
 
   it('addMembers returns 409 instead of a 500', async () => {
     await expect(
-      addMembers('course-1', [{ roleId: ROLE.STUDENT, email: 'student@example.com' }])
-    ).rejects.toMatchObject({ statusCode: 409, code: 'CONFLICT' });
+      addMembers('course-1', [{ roleId: ROLE.TUTOR, email: 'tutor@example.com', name: 'Tutor' }])
+    ).rejects.toMatchObject({ statusCode: 409, code: 'COURSE_MEMBER_EXISTS' });
   });
 
-  it('sends no welcome email and creates no compliance record when one member in the list is a duplicate', async () => {
+  it('addMembers rejects a student without a profileId instead of writing an email-only row', async () => {
     await expect(
-      addMembers('course-1', [
-        { roleId: ROLE.STUDENT, profileId: 'profile-1' },
-        { roleId: ROLE.STUDENT, email: 'student@example.com' }
-      ])
-    ).rejects.toMatchObject({ statusCode: 409 });
+      addMembers('course-1', [{ roleId: ROLE.STUDENT, email: 'student@example.com' }])
+    ).rejects.toMatchObject({ statusCode: 400, code: 'VALIDATION_ERROR' });
+    expect(addCourseMember).not.toHaveBeenCalled();
+  });
+});
 
+describe('adding a course member who already has a different role', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockCourseOrgData();
+    vi.mocked(addCourseMember).mockResolvedValue({
+      member: { id: 'member-1', groupId: 'group-1', roleId: ROLE.TUTOR },
+      created: false
+    } as never);
+  });
+
+  it('addMembers returns 409 instead of keeping the old role silently', async () => {
+    await expect(
+      addMembers('course-1', [{ roleId: ROLE.STUDENT, profileId: 'profile-1', email: 'student@example.com' }])
+    ).rejects.toMatchObject({ statusCode: 409, code: 'COURSE_MEMBER_EXISTS' });
+    expect(emitCourseMemberAddedWebhookEvent).not.toHaveBeenCalled();
+  });
+});
+
+describe('adding a course member who is already in the course with the same role', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockCourseOrgData();
+    vi.mocked(addCourseMember).mockImplementation(
+      async (_courseId, member) =>
+        ({ member: { id: 'member-1', groupId: 'group-1', ...member }, created: false }) as never
+    );
+    vi.mocked(enqueueTransactionalEmails).mockResolvedValue([] as never);
+  });
+
+  it('addMembers skips the existing membership without a webhook or welcome email but still ensures compliance', async () => {
+    const addedMembers = await addMembers('course-1', [
+      { roleId: ROLE.STUDENT, profileId: 'profile-1', email: 'student@example.com' }
+    ]);
+
+    expect(addedMembers).toEqual([]);
+    expect(emitCourseMemberAddedWebhookEvent).not.toHaveBeenCalled();
     expect(enqueueTransactionalEmails).not.toHaveBeenCalled();
-    expect(ensureComplianceEnrollmentRecordsForProfiles).not.toHaveBeenCalled();
+    expect(ensureComplianceEnrollmentRecordsForProfiles).toHaveBeenCalledWith(['course-1'], ['profile-1'], TX);
+  });
+
+  it('addMembers with rejectExisting returns 409 COURSE_MEMBER_EXISTS', async () => {
+    await expect(
+      addMembers(
+        'course-1',
+        [{ roleId: ROLE.STUDENT, profileId: 'profile-1', email: 'student@example.com' }],
+        'public_api',
+        {},
+        { rejectExisting: true }
+      )
+    ).rejects.toMatchObject({ statusCode: 409, code: 'COURSE_MEMBER_EXISTS' });
+    expect(emitCourseMemberAddedWebhookEvent).not.toHaveBeenCalled();
+  });
+
+  it('addMembers with rejectExisting still adds a new member', async () => {
+    vi.mocked(addCourseMember).mockImplementation(
+      async (_courseId, member) =>
+        ({ member: { id: 'member-2', groupId: 'group-1', ...member }, created: true }) as never
+    );
+
+    const addedMembers = await addMembers(
+      'course-1',
+      [{ roleId: ROLE.STUDENT, profileId: 'profile-2' }],
+      'public_api',
+      {},
+      { rejectExisting: true, sendEmail: false }
+    );
+
+    expect(addedMembers.map((member) => member.id)).toEqual(['member-2']);
+    expect(emitCourseMemberAddedWebhookEvent).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -111,25 +178,12 @@ describe('welcome emails when adding course members', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockCourseOrgData();
-    vi.mocked(addCourseMembers).mockImplementation(
-      async (_courseId, members) =>
-        members.map((member, index) => ({ id: `member-${index + 1}`, groupId: 'group-1', ...member })) as never
+    vi.mocked(addCourseMember).mockImplementation(
+      async (_courseId, member) =>
+        ({ member: { id: 'member-1', groupId: 'group-1', ...member }, created: true }) as never
     );
-    vi.mocked(enqueueTransactionalEmails).mockImplementation(async (_emailId, inputs) =>
-      inputs.map(() => ({ ok: true as const, jobIds: [] }))
-    );
-    vi.mocked(getProfilesByIds).mockResolvedValue([
-      { id: 'profile-1', email: 'ada@example.com', fullname: 'Ada' }
-    ] as never);
-  });
-
-  it('adds the members and their compliance records in one transaction', async () => {
-    const members = [{ roleId: ROLE.STUDENT, profileId: 'profile-1' }];
-
-    await addMembers('course-1', members);
-
-    expect(addCourseMembers).toHaveBeenCalledWith('course-1', members, TX);
-    expect(ensureComplianceEnrollmentRecordsForProfiles).toHaveBeenCalledWith(['course-1'], ['profile-1'], TX);
+    vi.mocked(enqueueTransactionalEmails).mockResolvedValue([] as never);
+    vi.mocked(getProfilesByIds).mockResolvedValue([{ id: 'profile-1', email: 'ada@example.com' }] as never);
   });
 
   it('sends a student the course welcome with the same key as Audience → Assign courses', async () => {
@@ -152,16 +206,16 @@ describe('welcome emails when adding course members', () => {
     expect(sentEmails()).toEqual([expect.objectContaining({ to: 'ada@example.com' })]);
   });
 
-  it('sends to the given email when there is no profile yet', async () => {
-    await addMembers('course-1', [{ roleId: ROLE.STUDENT, email: 'pending@example.com' }]);
+  it('rejects the whole batch before inserting anything when a student has no profile', async () => {
+    await expect(
+      addMembers('course-1', [
+        { roleId: ROLE.STUDENT, profileId: 'profile-1' },
+        { roleId: ROLE.STUDENT, email: 'pending@example.com' }
+      ])
+    ).rejects.toMatchObject({ statusCode: 400, code: 'VALIDATION_ERROR' });
 
-    expect(getProfilesByIds).not.toHaveBeenCalled();
-    expect(sentEmails()).toEqual([
-      expect.objectContaining({
-        to: 'pending@example.com',
-        idempotencyKey: 'course-people-student-welcome:course-1:pending@example.com'
-      })
-    ]);
+    expect(addCourseMember).not.toHaveBeenCalled();
+    expect(enqueueTransactionalEmails).not.toHaveBeenCalled();
   });
 
   it('sends no email when sendEmail is false', async () => {
@@ -188,7 +242,7 @@ describe('welcome emails when adding course members', () => {
   });
 
   it('keeps the member added when the email fails to queue', async () => {
-    vi.mocked(enqueueTransactionalEmails).mockRejectedValue(new Error('queue down'));
+    vi.mocked(enqueueTransactionalEmails).mockResolvedValue([{ ok: false, error: new Error('queue down') }] as never);
 
     await expect(addMembers('course-1', [{ roleId: ROLE.STUDENT, profileId: 'profile-1' }])).resolves.toHaveLength(1);
   });

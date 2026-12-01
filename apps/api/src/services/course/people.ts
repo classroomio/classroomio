@@ -1,12 +1,16 @@
 import { ROLE } from '@cio/utils/constants';
-import { AppError, ErrorCodes } from '@api/utils/errors';
+import { getInvitedPersonStatus } from '@cio/utils/functions/invite-metadata';
+import { AppError, ErrorCodes, membershipConflictError } from '@api/utils/errors';
 import { isUniqueConstraintViolation } from '@cio/utils/errors';
 import {
-  addCourseMembers,
+  addCourseMember,
   deleteCourseMember,
+  getCourseGroupId,
   getCourseMember,
   getPaginatedCourseMembers,
-  updateCourseMember
+  getPaginatedInvitedCourseMembers,
+  updateCourseMember,
+  type TInvitedCourseMemberRow
 } from '@cio/db/queries/course/people';
 import { resetStudentCourseProgress } from '@cio/db/queries/course/reset-progress';
 
@@ -25,12 +29,13 @@ import {
 import { getCourseProgress } from '@cio/db/queries/course/course';
 import { getWebhookLastActiveAt } from '@cio/db/queries/webhook';
 import { calcCourseProgressPercent } from '@api/utils/course-completion';
+import { pageJoinedThenInvited } from '@api/utils/joined-then-invited-page';
 import { getCourseWithOrgData, getOrgIdByCourseId } from '@cio/db/queries/course';
 import { getProfilesByIds } from '@cio/db/queries/auth';
 import { buildEmailFromName, buildEmailBranding } from '@cio/email';
 import { enqueueTransactionalEmails } from '@api/services/jobs';
 import { db } from '@cio/db/drizzle';
-import { emitComplianceEnrollmentEvents, ensureComplianceEnrollmentRecordsForProfiles } from './compliance';
+import { ensureComplianceEnrollmentRecordsForProfiles } from './compliance';
 import { getCourseMemberProgressSummaries } from './member-progress';
 import { getWelcomeSessionIcs } from './session-invite';
 import type { TEventSource } from '@cio/core/services/posthog';
@@ -70,12 +75,22 @@ async function addMemberStages(courseId: string, members: PaginatedCourseMember[
 /**
  * Gets one filtered, sorted page of course members for a course.
  * @param courseId Course ID
- * @param query Page, page size, search term, filters and sort
+ * @param query Page, page size, search term, filters and sort. With no membership filter, invited people follow the
+ * joined members, unless a filter only joined members can match is set, which lists joined members only.
  * @returns One page of course members with profile, progress and stage data, plus pagination totals
  */
 export async function listPaginatedCourseMembers(courseId: string, query: PaginatedCourseMembersOptions) {
   try {
-    const result = await getPaginatedCourseMembers(courseId, query);
+    if (query.membership === 'invited') {
+      return listInvitedCourseMembers(courseId, query);
+    }
+
+    if (!query.membership && !hasJoinedOnlyFilter(query)) {
+      return listJoinedThenInvitedCourseMembers(courseId, query);
+    }
+
+    const joinedQuery = { ...query, membership: query.membership ?? ('joined' as const) };
+    const result = await getPaginatedCourseMembers(courseId, joinedQuery);
     const items = await addMemberStages(courseId, result.items);
 
     return {
@@ -93,6 +108,104 @@ export async function listPaginatedCourseMembers(courseId: string, query: Pagina
       500
     );
   }
+}
+
+function hasJoinedOnlyFilter(query: PaginatedCourseMembersOptions): boolean {
+  return Boolean(
+    query.progress ||
+      query.enrolledWithin ||
+      query.lastLoginBefore ||
+      query.email ||
+      query.certificateEarned !== undefined
+  );
+}
+
+async function listJoinedThenInvitedCourseMembers(courseId: string, query: PaginatedCourseMembersOptions) {
+  const groupId = await getCourseGroupId(courseId);
+  const page = await pageJoinedThenInvited({
+    page: query.page,
+    limit: query.limit,
+    fetchJoined: (offset, limit) =>
+      getPaginatedCourseMembers(courseId, { ...query, membership: 'joined', offset, limit }),
+    fetchInvited: (offset, limit) =>
+      getPaginatedInvitedCourseMembers(courseId, {
+        page: 1,
+        limit,
+        offset,
+        search: query.search,
+        roleId: query.roleId
+      })
+  });
+  const invitedMembers = page.invited.map((row) => toInvitedCourseMember(row, groupId));
+  const items = await addMemberStages(courseId, [...page.joined, ...invitedMembers]);
+
+  return {
+    items,
+    page: query.page,
+    limit: query.limit,
+    total: page.total,
+    totalPages: page.total === 0 ? 0 : Math.ceil(page.total / query.limit)
+  };
+}
+
+/**
+ * Maps an invited union row onto the roster item shape so the People table can
+ * render it with the same cells: no profile, no progress, and an `invitation`
+ * payload that tells the row actions which invite to resend or revoke.
+ */
+function toInvitedCourseMember(row: TInvitedCourseMemberRow, groupId: string | null): PaginatedCourseMember {
+  const createdAt = row.memberCreatedAt ?? row.inviteCreatedAt;
+  const status = getInvitedPersonStatus(row.inviteExpiresAt);
+
+  return {
+    id: row.groupMemberId ?? `invited:${row.kind}:${(row.email ?? '').toLowerCase()}`,
+    groupId: groupId ?? '',
+    profileId: null,
+    roleId: row.roleId ?? ROLE.STUDENT,
+    email: row.email,
+    createdAt,
+    assignedStudentId: null,
+    completedAt: null,
+    certificateEarnedAt: null,
+    certificationEmailSentAt: null,
+    profile: null,
+    progressPercent: 0,
+    progressBucket: null,
+    lastLoginAt: null,
+    enrolledAt: createdAt,
+    membership: 'invited',
+    invitation: {
+      kind: row.kind,
+      status,
+      groupMemberId: row.groupMemberId,
+      orgInviteId: row.orgInviteId,
+      courseInviteId: row.courseInviteId,
+      expiresAt: row.inviteExpiresAt,
+      courseIds: row.courseIds,
+      cohortIds: row.cohortIds
+    }
+  };
+}
+
+async function listInvitedCourseMembers(courseId: string, query: PaginatedCourseMembersOptions) {
+  const [groupId, result] = await Promise.all([
+    getCourseGroupId(courseId),
+    getPaginatedInvitedCourseMembers(courseId, {
+      page: query.page,
+      limit: query.limit,
+      search: query.search,
+      roleId: query.roleId
+    })
+  ]);
+  const items = await addMemberStages(
+    courseId,
+    result.items.map((row) => toInvitedCourseMember(row, groupId))
+  );
+
+  return {
+    ...result,
+    items
+  };
 }
 
 export type TMemberWebhookContext = { source?: TWebhookMemberSource; actorProfileId?: string | null };
@@ -227,9 +340,9 @@ export async function addMembers(
   members: TAddCourseMembers,
   source: TEventSource = 'dashboard',
   context: TMemberWebhookContext = {},
-  options: { sendEmail?: boolean } = {}
+  options: { sendEmail?: boolean; rejectExisting?: boolean } = {}
 ) {
-  const { sendEmail = true } = options;
+  const { sendEmail = true, rejectExisting = false } = options;
 
   try {
     if (members.length === 0) {
@@ -243,6 +356,14 @@ export async function addMembers(
           'Either profileId or email must be provided for each member',
           ErrorCodes.VALIDATION_ERROR,
           400
+        );
+      }
+      if (member.roleId === ROLE.STUDENT && !member.profileId) {
+        throw new AppError(
+          'Students must be added with a profileId. Invite them by email so they join first',
+          ErrorCodes.VALIDATION_ERROR,
+          400,
+          'profileId'
         );
       }
     }
@@ -261,25 +382,45 @@ export async function addMembers(
       theme: courseOrgData.orgTheme
     });
 
-    const studentProfileIds = members
-      .filter((member) => member.roleId === ROLE.STUDENT && member.profileId)
-      .map((member) => member.profileId!);
+    // One transaction for every membership write and compliance record, so a later duplicate rolls back the
+    // earlier inserts instead of leaving them without compliance records or welcome emails.
+    const addedMembers: TGroupmember[] = [];
+    const addedInputs: TAddCourseMembers = [];
+    const existingStudentProfileIds: string[] = [];
 
-    const { addedMembers, complianceRecords } = await db.transaction(async (tx) => {
-      const addedMembers = await addCourseMembers(courseId, members, tx);
-      const { createdRecords } =
-        studentProfileIds.length > 0
-          ? await ensureComplianceEnrollmentRecordsForProfiles([courseId], studentProfileIds, tx)
-          : { createdRecords: [] };
+    await db.transaction(async (tx) => {
+      for (const member of members) {
+        const { member: addedMember, created } = await addCourseMember(courseId, member, tx);
 
-      return { addedMembers, complianceRecords: createdRecords };
+        if (!created) {
+          if (rejectExisting || Number(addedMember.roleId) !== Number(member.roleId)) {
+            throw new AppError('Already a member of this course', ErrorCodes.COURSE_MEMBER_EXISTS, 409);
+          }
+
+          if (member.roleId === ROLE.STUDENT && addedMember.profileId) {
+            existingStudentProfileIds.push(addedMember.profileId);
+          }
+          continue;
+        }
+
+        addedMembers.push(addedMember);
+        addedInputs.push(member);
+      }
+
+      const createdStudentProfileIds = addedInputs
+        .filter((member) => member.roleId === ROLE.STUDENT && member.profileId)
+        .map((member) => member.profileId!);
+      const studentProfileIds = [...new Set([...createdStudentProfileIds, ...existingStudentProfileIds])];
+
+      if (studentProfileIds.length > 0) {
+        await ensureComplianceEnrollmentRecordsForProfiles([courseId], studentProfileIds, tx);
+      }
     });
 
-    if (addedMembers.some((member) => member.roleId === ROLE.STUDENT)) {
+    const hasCreatedStudent = addedInputs.some((member) => member.roleId === ROLE.STUDENT);
+    if (hasCreatedStudent) {
       await invalidateOrgStats(courseOrgData.orgId);
     }
-
-    captureLearnersEnrolled(addedMembers, 'admin', source);
 
     for (const addedMember of addedMembers) {
       await emitCourseMemberAddedWebhookEvent(courseId, addedMember, {
@@ -288,7 +429,7 @@ export async function addMembers(
       });
     }
 
-    await emitComplianceEnrollmentEvents(complianceRecords);
+    captureLearnersEnrolled(addedMembers, 'admin', source);
 
     if (!sendEmail) {
       return addedMembers;
@@ -301,8 +442,8 @@ export async function addMembers(
     });
     const inviteLink = `${baseUrl}/org/${orgSiteName}/courses`;
 
-    const addedStudents = members.filter((member) => member.roleId === ROLE.STUDENT);
-    const addedTeachers = members.filter((member) => member.roleId === ROLE.ADMIN || member.roleId === ROLE.TUTOR);
+    const addedStudents = addedInputs.filter((member) => member.roleId === ROLE.STUDENT);
+    const addedTeachers = addedInputs.filter((member) => member.roleId === ROLE.ADMIN || member.roleId === ROLE.TUTOR);
     const welcomeIcs = addedStudents.length > 0 ? await getWelcomeSessionIcs(courseId) : undefined;
 
     await Promise.all([
@@ -318,6 +459,10 @@ export async function addMembers(
   } catch (error) {
     if (error instanceof AppError) {
       throw error;
+    }
+    const conflict = membershipConflictError(error);
+    if (conflict) {
+      throw conflict;
     }
     if (isUniqueConstraintViolation(error)) {
       throw new AppError('Already a member of this course', ErrorCodes.CONFLICT, 409);
@@ -363,6 +508,10 @@ export async function updateMember(courseId: string, memberId: string, data: Par
   } catch (error) {
     if (error instanceof AppError) {
       throw error;
+    }
+    const conflict = membershipConflictError(error);
+    if (conflict) {
+      throw conflict;
     }
     if (isUniqueConstraintViolation(error)) {
       throw new AppError('Another member of this course already uses that email', ErrorCodes.CONFLICT, 409);
