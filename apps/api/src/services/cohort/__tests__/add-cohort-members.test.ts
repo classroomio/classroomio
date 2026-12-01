@@ -5,6 +5,7 @@ vi.mock('@cio/db/queries/cohort', () => ({
   getCohortById: vi.fn(),
   getCohortMemberByEmail: vi.fn(),
   getCohortMemberByProfileId: vi.fn(),
+  findCohortMemberRowByProfileId: vi.fn(),
   getCoursesByCohort: vi.fn()
 }));
 vi.mock('@cio/db/queries/course', () => ({ getCourseGroupIds: vi.fn() }));
@@ -43,6 +44,7 @@ import {
   getCohortById,
   getCohortMemberByEmail,
   getCohortMemberByProfileId,
+  findCohortMemberRowByProfileId,
   getCoursesByCohort
 } from '@cio/db/queries/cohort';
 import { getCourseGroupIds } from '@cio/db/queries/course';
@@ -83,6 +85,7 @@ describe('addCohortMembersSettled', () => {
     vi.mocked(getOrganizationMembersByNormalizedEmails).mockResolvedValue([]);
     vi.mocked(getCohortMemberByEmail).mockResolvedValue(null);
     vi.mocked(getCohortMemberByProfileId).mockResolvedValue(null);
+    vi.mocked(findCohortMemberRowByProfileId).mockResolvedValue(null);
     vi.mocked(addCohortMember).mockResolvedValue({ id: 'new-member' } as Awaited<ReturnType<typeof addCohortMember>>);
     vi.mocked(importAudienceMembers).mockResolvedValue(importRows([]));
     vi.mocked(getOrganizationMemberIdByOrgAndProfile).mockResolvedValue(null as never);
@@ -194,6 +197,7 @@ describe('addCohortMembersSettled', () => {
       { normalizedEmail: 'gone@example.com', profileId: 'profile-9', roleId: ROLE.STUDENT, status: 'ARCHIVED' }
     ] as never);
     vi.mocked(getCohortMemberByProfileId).mockResolvedValue(null);
+    vi.mocked(findCohortMemberRowByProfileId).mockResolvedValue(null);
 
     const [result] = await addCohortMembersSettled(
       COHORT_ID,
@@ -240,7 +244,7 @@ describe('addCohortMembersSettled', () => {
       ACTOR_ID
     );
 
-    expect(getCohortMemberByProfileId).toHaveBeenCalledWith(COHORT_ID, 'profile-1');
+    expect(findCohortMemberRowByProfileId).toHaveBeenCalledWith(COHORT_ID, 'profile-1');
     expect(addCohortMember).toHaveBeenCalledWith(
       expect.objectContaining({ cohortId: COHORT_ID, profileId: 'profile-1', email: 'ada@example.com' }),
       expect.anything()
@@ -280,8 +284,8 @@ describe('addCohortMembersSettled', () => {
 
   it('repairs a student already in the cohort with no org membership instead of refusing them', async () => {
     const existing = { id: 'member-1', profileId: 'profile-1', roleId: ROLE.STUDENT };
-    vi.mocked(getCohortMemberByProfileId).mockResolvedValue(
-      existing as Awaited<ReturnType<typeof getCohortMemberByProfileId>>
+    vi.mocked(findCohortMemberRowByProfileId).mockResolvedValue(
+      existing as Awaited<ReturnType<typeof findCohortMemberRowByProfileId>>
     );
     vi.mocked(getOrganizationMemberIdByOrgAndProfile).mockResolvedValue(null as never);
 
@@ -299,11 +303,11 @@ describe('addCohortMembersSettled', () => {
   });
 
   it('still refuses a student already in the cohort who has an org membership', async () => {
-    vi.mocked(getCohortMemberByProfileId).mockResolvedValue({
+    vi.mocked(findCohortMemberRowByProfileId).mockResolvedValue({
       id: 'member-1',
       profileId: 'profile-1',
       roleId: ROLE.STUDENT
-    } as Awaited<ReturnType<typeof getCohortMemberByProfileId>>);
+    } as Awaited<ReturnType<typeof findCohortMemberRowByProfileId>>);
     vi.mocked(getOrganizationMemberIdByOrgAndProfile).mockResolvedValue(42 as never);
 
     const [result] = await addCohortMembersSettled(COHORT_ID, {
@@ -347,8 +351,8 @@ describe('addCohortMembersSettled', () => {
 
   it('checks by profileId, not email, when the entry names a profile', async () => {
     vi.mocked(getProfileById).mockResolvedValue({ id: 'profile-1', email: 'p1@example.com' } as never);
-    vi.mocked(getCohortMemberByProfileId).mockResolvedValue({ id: 'existing' } as Awaited<
-      ReturnType<typeof getCohortMemberByProfileId>
+    vi.mocked(findCohortMemberRowByProfileId).mockResolvedValue({ id: 'existing' } as Awaited<
+      ReturnType<typeof findCohortMemberRowByProfileId>
     >);
 
     const [result] = await addCohortMembersSettled(
@@ -358,7 +362,7 @@ describe('addCohortMembersSettled', () => {
       ACTOR_ID
     );
 
-    expect(getCohortMemberByProfileId).toHaveBeenCalledWith(COHORT_ID, 'profile-1');
+    expect(findCohortMemberRowByProfileId).toHaveBeenCalledWith(COHORT_ID, 'profile-1');
     expect(getCohortMemberByEmail).not.toHaveBeenCalled();
     expect(result).toMatchObject({
       status: 'rejected',
@@ -421,6 +425,7 @@ describe('addCohortMembers', () => {
     vi.mocked(getProfileById).mockResolvedValue(null as never);
     vi.mocked(getCohortMemberByEmail).mockResolvedValue(null);
     vi.mocked(getCohortMemberByProfileId).mockResolvedValue(null);
+    vi.mocked(findCohortMemberRowByProfileId).mockResolvedValue(null);
   });
 
   it('splits outcomes into added, invited and errors', async () => {

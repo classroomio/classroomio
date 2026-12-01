@@ -33,6 +33,7 @@ import {
   getCohortMemberByEmail,
   getCohortMemberById,
   getCohortMemberByProfileId,
+  findCohortMemberRowByProfileId,
   getCohortMembers,
   getCohortNewsfeed,
   getCohortNewsfeedById,
@@ -546,7 +547,7 @@ async function planCohortMember(
     : [];
   const profileId = member.profileId ?? organizationMember?.profileId ?? null;
   const existing = profileId
-    ? await getCohortMemberByProfileId(cohortId, profileId)
+    ? await findCohortMemberRowByProfileId(cohortId, profileId)
     : await getCohortMemberByEmail(cohortId, normalizedEmail!);
   if (existing) {
     // A student already in the cohort with no org membership (added before every add created one) is

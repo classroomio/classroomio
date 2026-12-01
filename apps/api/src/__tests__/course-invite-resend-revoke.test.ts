@@ -152,7 +152,13 @@ describe('resendCourseInvitation', () => {
 
     expect(importAudienceMembers).toHaveBeenCalledWith(
       ORG_ID,
-      expect.objectContaining({ recipients: [{ email: EMAIL }], courseIds: [], sendEmail: true }),
+      expect.objectContaining({
+        recipients: [{ email: EMAIL }],
+        courseIds: [],
+        allCourses: false,
+        allCohorts: false,
+        sendEmail: true
+      }),
       ACTOR_ID,
       'dashboard',
       { reissue: 'always', inviteSource: 'COURSE_RESEND' }

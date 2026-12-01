@@ -3,10 +3,11 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { ROLE } from '@cio/utils/constants';
 
-vi.mock('@cio/tracking', async (importOriginal) => ({
-  ...(await importOriginal<Record<string, unknown>>()),
-  trackServerEvent: vi.fn()
-}));
+vi.mock('@cio/tracking', async (importOriginal) => {
+  const original = await importOriginal<Record<string, unknown>>();
+
+  return { ...original, trackServerEvent: vi.fn() };
+});
 
 const shouldRun = Boolean(process.env.TEST_DATABASE_URL);
 
