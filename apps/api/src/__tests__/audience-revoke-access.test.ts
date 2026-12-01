@@ -144,7 +144,7 @@ describe('revokeAudienceInviteAccess for a course', () => {
       expect.objectContaining({ inviteId: 'invite-1', email: EMAIL })
     );
     expect(enqueueTransactionalEmail).not.toHaveBeenCalled();
-    expect(result).toEqual({ revoked: true, inviteRevoked: false, inviteId: 'invite-2' });
+    expect(result).toEqual({ email: EMAIL, revoked: true, inviteRevoked: false, inviteId: 'invite-2' });
   });
 
   it('revokes the invite outright when no courses or cohorts remain', async () => {
@@ -169,7 +169,7 @@ describe('revokeAudienceInviteAccess for a course', () => {
       'course.invite.revoked',
       expect.objectContaining({ inviteId: 'invite-1' })
     );
-    expect(result).toEqual({ revoked: true, inviteRevoked: true, inviteId: null });
+    expect(result).toEqual({ email: EMAIL, revoked: true, inviteRevoked: true, inviteId: null });
   });
 
   it('404s when no live invite covers the course', async () => {
@@ -224,7 +224,7 @@ describe('revokeAudienceInviteAccess for a cohort', () => {
         metadata: { reason: 'superseded', supersededBy: 'invite-2', revokedCohortId: COHORT_ID }
       })
     ]);
-    expect(result).toEqual({ revoked: true, inviteRevoked: false, inviteId: 'invite-2' });
+    expect(result).toEqual({ email: EMAIL, revoked: true, inviteRevoked: false, inviteId: 'invite-2' });
   });
 
   it('404s when no live invite covers the cohort', async () => {

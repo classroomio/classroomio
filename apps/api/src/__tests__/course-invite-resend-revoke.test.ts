@@ -174,6 +174,7 @@ describe('revokeStudentInvite with an organization invite id', () => {
   beforeEach(() => {
     vi.mocked(getCourseInviteById).mockResolvedValue(null as never);
     vi.mocked(revokeAudienceInviteAccess).mockResolvedValue({
+      email: EMAIL,
       revoked: true,
       inviteRevoked: false,
       inviteId: 'org-invite-2'
