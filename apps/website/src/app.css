@@ -230,6 +230,10 @@ body {
   border-radius: var(--radius-xl);
 }
 
+.prose pre {
+  margin-block: 2.5rem;
+}
+
 .hero-bg {
   background-image: url('https://assets.cdn.clsrio.com/www/hero-bg.svg');
 }
