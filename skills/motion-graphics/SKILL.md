@@ -17,6 +17,7 @@ These come straight from the person this skill was built with. Treat them as the
 - **Leave the source alone unless asked.** By default, graphics go on top of the untouched picture and audio. Picture edits (cuts, grade, punch-ins) happen only when the user asks for them.
 - **Ask before touching the audio.** Before any audio work, ask whether the user wants the audio edited at all: noise removal, cutting off-camera voices, a quiet or humming first second. Make no audio change without a yes. Even then, the voice is never ducked, compressed, EQ'd or loudness-normalised. Sound effects and music are separate stems mixed at unity gain under it.
 - **Graphics may replace the picture.** A full-frame graphic can cover the speaker while their audio keeps playing. Roughly half the film as graphics was welcome.
+- **Light is the default for product shorts.** For vertical customer and product clips, use the light editorial look in `references/light-shorts.md`: warm-white paper, ink type, brand blue, white cards, the blue wipe. Dark navy panels, glow and gradients were rejected as "AI slop". Use the dark cinematic look only when the user asks for it.
 - **Extraordinary, not basic.** A first pass of flat cards on brand colours was rejected as "nothing wow, not magical". What landed:
   - dark cinematic panels with grain, vignette and ink reveals;
   - real photos of real-looking people (Unsplash);
@@ -28,12 +29,16 @@ These come straight from the person this skill was built with. Treat them as the
   Brand colour is an accent, not the whole palette.
 - **Explore widely, then propose.** For every moment, sketch several graphic ideas yourself before showing anything. Discard the weak ones and show the user only the strongest two or three per cue, each with what happens on screen. Ask which ones they want, and wait for a go-ahead before rendering. Taste calls belong to the user.
 - **Keep every version.** Never overwrite earlier renders.
-  - Deliverables go in the project folder: `Original.MOV`, `1080p.mp4`, `1080p (no sound effects).mp4`, `4K.mov`.
-  - Alternatives for the user to compare go in the same folder with clear names, like `1080p (caption band).mp4`. Don't put them in a subfolder.
-  - Once the user picks one, move the old main files into `previous/<n> <what it was>/` and rename the pick to `1080p.mp4`.
+  - Deliverables go in the project folder: `Original.MOV`, `<Video name> - 1080p.mp4`, `<Video name> - 1080p (no sound effects).mp4`, and `<Video name> - 4K.mov` only when the user asks for 4K. `<Video name>` is the source file's name without its extension, and the project folder carries the same name.
+  - Alternatives for the user to compare go in the same folder with clear names, like `<Video name> - 1080p (caption band).mp4`. Don't put them in a subfolder.
+  - Before replacing a main file for any reason, move the old main files into `previous/<n> <what it was>/`, keeping their names. Once the user picks an alternative, rename it to the main name.
+  - Apply the naming to every version, including the ones in `previous/`.
 - **Ask before deleting anything.** When the work is done, list the intermediate files with their sizes and ask which ones to delete. Delete only what the user picks, and delete it permanently with `rm`, not `trash`: the session can't empty the macOS Trash afterwards.
 - **No third-party brands.** A logo on the speaker's clothing or in the room that belongs to another company has to go. Spot it during the first look, raise it before building, and offer the fixes in `references/raw-footage.md`.
 - **Work around burned-in captions.** Behind-the-speaker graphics must leave both the speaker and the captions in front.
+- **Fictional people use American names and the team's faces.** Names on screen are made up, in an American style. Avatars are cropped from the team photo the user supplies, not stock images and not initials. See `references/light-shorts.md` and `references/assets.md`.
+- **Append the ClassroomIO sign-off** (`~/Videos/ClassroomIO Video Outro/classroomio-sign-off-9x16.mp4` or `-16x9`) to finished product videos, after our own call-to-action card. See `references/pipeline.md`.
+- **No 4K unless asked.** Short clips ship at 1080p. Never start a 4K render the user has not asked for.
 - **Never drop the sign-off.** If the speaker says a URL or call to action at the end, it gets a hero moment that hands off cleanly to the end card.
 
 ## Requirements
@@ -119,7 +124,7 @@ Edit `sfx.py` in the project and place sounds from `scripts/sfxlib.py` on the fr
 
 Then run `$MG sfx <project>`. `references/sound.md` covers levels and taste.
 
-For music, compose an original score timed to the words; `references/sound.md` covers how. Never use a track from the user's Downloads or any licensed music without asking.
+For music, follow `references/sound.md`: find a royalty-free track online when the user asks for one (or rejects synthesised music), and compose an original score otherwise. Never use a track from the user's Downloads, or a track whose licence you have not read, without asking.
 
 ### 6. Preview and get feedback
 
@@ -134,17 +139,17 @@ For one changed cue, re-render only its range: `$MG render <project> --from 100.
 
 ### 7. Deliver
 
-Run these only after the user approves the preview. A 4K render takes 1–2 hours for a 2-minute film, so say so before you start.
+Run these only after the user approves the preview. A 4K render takes 1–2 hours for a 2-minute film, so say so before you start. Skip 4K entirely unless the user asked for it.
 
 ```bash
 $MG render <project> --scale 2                          # 3840×2160 graphics
-$MG final <project> "<source folder>/<Name>/4K.mov"      # source + graphics + effects, HEVC, bt709
+$MG final <project> "<source folder>/<Name>/<Name> - 4K.mov"   # source + graphics + effects, HEVC, bt709
 $MG layers <project> <dir>                              # optional: per-scene ProRes 4444 alpha clips
 ```
 
 Organise the deliverables:
 - Move the source into `<Name>/Original.<ext>`. If a render is still reading the source, leave a temporary symlink at the old path and remove it afterwards.
-- Copy the previews in as `1080p.mp4` and `1080p (no sound effects).mp4`.
+- Copy the previews in as `<Name> - 1080p.mp4` and `<Name> - 1080p (no sound effects).mp4`.
 - Report what changed, where everything is, and what was done to the audio: nothing, or only what the user approved.
 
 ### 8. Clean up
@@ -160,6 +165,7 @@ Say what deleting each group costs, for example "any further change means re-ren
 
 | Need | File |
 |---|---|
+| The light editorial look for vertical product shorts: palette, scene pattern, fictional names and team faces, end screen, file names | `references/light-shorts.md` |
 | Creative direction: what makes it feel cinematic, cue planning, timing to words, type, colour, pacing | `references/craft.md` |
 | Recipe → working code in the launch-film and teach-once examples | `references/recipes.md` |
 | Raw footage: audio question, cuts, grade, punch-ins, hiding third-party logos | `references/raw-footage.md` |
