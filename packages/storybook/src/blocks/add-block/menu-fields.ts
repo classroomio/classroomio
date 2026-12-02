@@ -1,1 +1,1 @@
-export const FIELDS = ['open', 'choices', 'addLabel', 'testId'];
+export const FIELDS = ['open', 'choices', 'moreChoices', 'addLabel', 'moreLabel', 'aiLabel', 'aiShortcut', 'testId'];

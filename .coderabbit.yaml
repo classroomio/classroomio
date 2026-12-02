@@ -3,3 +3,12 @@ reviews:
   path_filters:
     # Design/exploration HTML mocks — not shipped application code
     - '!prototypes/**'
+  path_instructions:
+    - path: 'apps/{dashboard,api}/**'
+      instructions: >-
+        Dashboard, public API and MCP parity (see AGENTS.md): every admin or teacher capability this PR adds or
+        changes in the dashboard or internal API routes must also ship as a /public-api/v1 endpoint and an MCP tool
+        in packages/mcp, including new fields on existing responses and new settings. Flag each missing equivalent
+        as a blocking issue, naming the dashboard action and the missing endpoint or tool. Only previews and
+        interactive rendering are exempt, unless a maintainer recorded an exception in both the PR description and
+        the API docs.
