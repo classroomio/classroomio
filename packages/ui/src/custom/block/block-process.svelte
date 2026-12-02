@@ -120,8 +120,8 @@
 </script>
 
 <div class="ui:@container ui:flex ui:flex-col ui:gap-6" data-testid={testId}>
-  <div class="ui:flex ui:min-h-[30px] ui:items-center ui:justify-between ui:gap-2.5">
-    {#if editable && currentStep}
+  {#if editable && currentStep}
+    <div class="ui:flex ui:min-h-[30px] ui:items-center ui:justify-between ui:gap-2.5">
       <div class="ui:bg-muted ui:flex ui:items-center ui:gap-0.5 ui:rounded-full ui:p-[3px] ui:ml-auto">
         <DropdownMenu.Root>
           <DropdownMenu.Trigger
@@ -152,8 +152,8 @@
           <Trash2Icon size={13} />
         </button>
       </div>
-    {/if}
-  </div>
+    </div>
+  {/if}
 
   <div class="ui:-m-1.5 ui:flex ui:flex-col ui:gap-[9px] ui:p-1.5">
     <ol class="ui:flex ui:list-none ui:items-center" aria-label={labels.stepper}>
