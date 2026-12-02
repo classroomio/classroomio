@@ -181,7 +181,8 @@ export async function createQuestion(question: TCreateCommunityQuestionInput, vi
 }
 
 /**
- * Updates a question; its new course must be one the editor can open in the question's organization.
+ * Updates a question; the editor must be able to open both its current course and its new one, in the question's
+ * organization.
  * @throws 404 when the question or the target course is out of reach
  */
 export async function editQuestion({ id, title, body, courseId }: TEditCommunityQuestionInput, profileId: string) {
@@ -191,7 +192,9 @@ export async function editQuestion({ id, title, body, courseId }: TEditCommunity
       throw new AppError('Community question not found', ErrorCodes.COMMUNITY_QUESTION_NOT_FOUND, 404);
     }
 
-    await assertCourseOpenToViewer(courseId, { orgId: question.organizationId, profileId });
+    const editor = { orgId: question.organizationId, profileId };
+    await requireVisibleQuestion(question, editor);
+    await assertCourseOpenToViewer(courseId, editor);
 
     return await editCommunityQuestion({ id, title, body, courseId });
   } catch (error) {
