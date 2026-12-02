@@ -8,7 +8,7 @@ import type {
   PolarWebhookPayload,
   SubscriptionData
 } from '$lib/utils/types/polar';
-import { verifyPolarWebhook } from '$lib/utils/functions/polar-webhook.server';
+import { readMetadataText, verifyPolarWebhook } from '$lib/utils/functions/polar-webhook.server';
 import { env } from '$env/dynamic/private';
 import type { RequestHandler } from './$types';
 
@@ -96,7 +96,7 @@ async function recordEarlyAdopterPurchase(type: string, data: SubscriptionData) 
 
 function getOrgPlanData(data: SubscriptionData): TCreateOrgPlan | null {
   const metadata = data.metadata;
-  const triggeredByRaw = metadata?.triggeredBy?.trim();
+  const triggeredByRaw = readMetadataText(metadata?.triggeredBy);
   const triggeredBy = triggeredByRaw ? Number.parseInt(triggeredByRaw, 10) : Number.NaN;
 
   if (
@@ -169,7 +169,7 @@ async function onPayload(payload: PolarWebhookPayload) {
     const totalCents = order.totalAmount ?? order.amount ?? 0;
     const unitPriceCents = quantity > 0 ? Math.round(totalCents / quantity) : totalCents;
 
-    const triggeredByRaw = md.triggeredBy?.trim();
+    const triggeredByRaw = readMetadataText(md.triggeredBy);
     let triggeredBy: string | undefined;
 
     if (

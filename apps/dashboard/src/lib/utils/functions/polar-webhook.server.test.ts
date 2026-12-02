@@ -1,6 +1,6 @@
 import { createHmac } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { verifyPolarWebhook } from './polar-webhook.server';
+import { readMetadataText, verifyPolarWebhook } from './polar-webhook.server';
 
 const body = JSON.stringify({ type: 'order.paid', data: { id: 'order_1' } });
 const messageId = 'msg_1';
@@ -51,5 +51,22 @@ describe('verifyPolarWebhook', () => {
 
     expect(verifyPolarWebhook(body, headers, standardSecret)).toBeNull();
     expect(verifyPolarWebhook(body, headers, legacySecret)).toBeNull();
+  });
+});
+
+describe('readMetadataText', () => {
+  it('trims strings', () => {
+    expect(readMetadataText('  2519 ')).toBe('2519');
+  });
+
+  it('reads a numeric value stored as a number', () => {
+    expect(readMetadataText(2519)).toBe('2519');
+  });
+
+  it('reads missing and unsupported values as empty text', () => {
+    expect(readMetadataText(undefined)).toBe('');
+    expect(readMetadataText(null)).toBe('');
+    expect(readMetadataText(Number.NaN)).toBe('');
+    expect(readMetadataText({})).toBe('');
   });
 });

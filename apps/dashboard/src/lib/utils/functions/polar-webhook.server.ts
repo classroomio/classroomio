@@ -47,3 +47,14 @@ export function verifyPolarWebhook(
 
   return null;
 }
+
+/**
+ * Reads a Polar metadata value as trimmed text. Polar returns metadata exactly as it was stored, so a
+ * value saved as a number comes back as a number. Anything that is not a string or a finite number reads as ''.
+ */
+export function readMetadataText(value: unknown): string {
+  if (typeof value === 'string') return value.trim();
+  if (typeof value === 'number' && Number.isFinite(value)) return String(value);
+
+  return '';
+}
