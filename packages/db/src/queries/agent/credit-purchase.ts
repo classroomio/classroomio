@@ -1,6 +1,7 @@
 import { desc, eq, sql } from 'drizzle-orm';
 
 import * as schema from '@db/schema';
+import { toLogSafeError } from '@cio/utils/errors';
 import { db } from '@db/drizzle';
 
 export interface CreditPurchaseInput {
@@ -25,7 +26,7 @@ export async function findCreditPurchaseByOrderId(providerOrderId: string) {
 
     return row ?? null;
   } catch (error) {
-    console.error('findCreditPurchaseByOrderId error:', error);
+    console.error('findCreditPurchaseByOrderId error:', toLogSafeError(error));
     throw new Error('Failed to find credit purchase');
   }
 }
@@ -49,7 +50,7 @@ export async function createCreditPurchase(input: CreditPurchaseInput) {
 
     return row;
   } catch (error) {
-    console.error('createCreditPurchase error:', error);
+    console.error('createCreditPurchase error:', toLogSafeError(error));
     throw new Error('Failed to create credit purchase');
   }
 }
@@ -71,7 +72,7 @@ export async function summarizePurchases(orgId: string) {
       lastPurchaseAt: row?.lastPurchaseAt ?? null
     };
   } catch (error) {
-    console.error('summarizePurchases error:', error);
+    console.error('summarizePurchases error:', toLogSafeError(error));
     throw new Error('Failed to summarize purchases');
   }
 }
@@ -85,7 +86,7 @@ export async function listCreditPurchases(orgId: string, limit = 50) {
       .orderBy(desc(schema.aiCreditPurchase.createdAt))
       .limit(limit);
   } catch (error) {
-    console.error('listCreditPurchases error:', error);
+    console.error('listCreditPurchases error:', toLogSafeError(error));
     throw new Error('Failed to list credit purchases');
   }
 }
@@ -130,7 +131,7 @@ export async function insertCreditPurchaseAndApplyBalance(input: CreditPurchaseI
       return purchase;
     });
   } catch (error) {
-    console.error('insertCreditPurchaseAndApplyBalance error:', error);
+    console.error('insertCreditPurchaseAndApplyBalance error:', toLogSafeError(error));
     throw new Error('Failed to record credit purchase');
   }
 }
