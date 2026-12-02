@@ -92,6 +92,20 @@
     requestedIndex = Math.max(removedIndex - 1, 0);
   }
 
+  function labelPosition(index: number, count: number) {
+    const spacing = 100 / Math.max(count - 1, 1);
+    const edgeWidth = count === 2 ? 'calc(50% - 4px)' : `calc(${spacing * 0.6}% - 4px)`;
+    const middleWidth = `calc(${spacing * 0.8}% - 8px)`;
+    if (index === 0) return { left: '0', right: 'auto', transform: 'none', textAlign: 'left', maxWidth: edgeWidth };
+    if (index === count - 1) {
+      return { left: 'auto', right: '0', transform: 'none', textAlign: 'right', maxWidth: edgeWidth };
+    }
+
+    const left = `calc(16px + ${index} * (100% - 32px) / ${count - 1})`;
+
+    return { left, right: 'auto', transform: 'translateX(-50%)', textAlign: 'center', maxWidth: middleWidth };
+  }
+
   function nodeClass(index: number): string {
     if (index < currentIndex) return 'ui:border-primary ui:bg-primary ui:text-primary-foreground';
     if (index === currentIndex) {
@@ -141,18 +155,18 @@
     {/if}
   </div>
 
-  <ol class="ui:-m-1.5 ui:flex ui:list-none ui:items-start ui:p-1.5" aria-label={labels.stepper}>
-    {#each steps as step, index (step.id)}
-      {@const isLastStep = index === steps.length - 1}
-      <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
-      <li
-        class={cn(
-          'ui:group/step ui:flex ui:min-w-11 ui:cursor-pointer ui:flex-col ui:gap-[9px]',
-          isLastStep ? 'ui:max-w-[40%] ui:flex-[0_1_auto] ui:@max-[560px]:max-w-none' : 'ui:flex-[1_1_0]'
-        )}
-        onclick={() => showStep(index)}
-      >
-        <div class="ui:flex ui:items-center">
+  <div class="ui:-m-1.5 ui:flex ui:flex-col ui:gap-[9px] ui:p-1.5">
+    <ol class="ui:flex ui:list-none ui:items-center" aria-label={labels.stepper}>
+      {#each steps as step, index (step.id)}
+        {@const isLastStep = index === steps.length - 1}
+        <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
+        <li
+          class={cn(
+            'ui:group/step ui:flex ui:cursor-pointer ui:items-center',
+            isLastStep ? 'ui:flex-none' : 'ui:flex-1'
+          )}
+          onclick={() => showStep(index)}
+        >
           <button
             type="button"
             class={cn(
@@ -177,20 +191,29 @@
               )}
             ></span>
           {/if}
-        </div>
-        <div class="ui:flex ui:w-8 ui:justify-center ui:@max-[560px]:hidden">
-          <span
-            class={cn(
-              'ui:w-max ui:max-w-28 ui:shrink-0 ui:truncate ui:text-center ui:text-[12.5px] ui:leading-[1.3] ui:transition-colors',
-              index === currentIndex ? 'ui:text-foreground ui:font-[650]' : 'ui:text-muted-foreground ui:font-medium'
-            )}
-          >
-            {step.heading || labels.untitledStep}
-          </span>
-        </div>
-      </li>
-    {/each}
-  </ol>
+        </li>
+      {/each}
+    </ol>
+    <div class="ui:relative ui:h-4 ui:@max-[560px]:hidden" aria-hidden="true">
+      {#each steps as step, index (step.id)}
+        <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+        <span
+          class={cn(
+            'ui:absolute ui:cursor-pointer ui:truncate ui:text-[12.5px] ui:leading-[1.3] ui:transition-colors',
+            index === currentIndex ? 'ui:text-foreground ui:font-[650]' : 'ui:text-muted-foreground ui:font-medium'
+          )}
+          style:left={labelPosition(index, steps.length).left}
+          style:right={labelPosition(index, steps.length).right}
+          style:transform={labelPosition(index, steps.length).transform}
+          style:text-align={labelPosition(index, steps.length).textAlign}
+          style:max-width={labelPosition(index, steps.length).maxWidth}
+          onclick={() => showStep(index)}
+        >
+          {step.heading || labels.untitledStep}
+        </span>
+      {/each}
+    </div>
+  </div>
 
   {#if currentStep}
     <div
