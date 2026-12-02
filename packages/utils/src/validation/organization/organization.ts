@@ -20,12 +20,15 @@ export const ZGetOrganizations = z.object({
 
 export type TGetOrganizations = z.infer<typeof ZGetOrganizations>;
 
+export const ZOrganizationCoursePricing = z.enum(['free', 'paid']);
+export type TOrganizationCoursePricing = z.infer<typeof ZOrganizationCoursePricing>;
+
 export const ZGetCoursesBySiteName = z.object({
   siteName: z.string().min(1),
   tags: z.string().optional(),
   types: z.string().optional(),
   search: z.string().trim().optional(),
-  pricing: z.enum(['free', 'paid']).optional(),
+  pricing: ZOrganizationCoursePricing.optional(),
   page: z.coerce.number().int().min(1).optional(),
   limit: z.coerce.number().int().min(1).max(100).optional()
 });
@@ -49,7 +52,7 @@ export const ZGetOrganizationCoursesQuery = z.object({
   tags: z.string().max(2000).optional(),
   type: ZCourseType.optional(),
   status: z.enum(['published', 'unpublished', 'private']).optional(),
-  pricing: z.enum(['free', 'paid']).optional(),
+  pricing: ZOrganizationCoursePricing.optional(),
   sort: ZOrganizationCourseSort.optional(),
   order: z.enum(['asc', 'desc']).optional()
 });
