@@ -33,6 +33,17 @@ jobs:
           echo "next=v${major}.${minor}.$((patch + 1))" >> "$GITHUB_OUTPUT"
           echo "commits=$(git rev-list --count "${last_tag}..HEAD")" >> "$GITHUB_OUTPUT"
 
+      - name: Credit security reporters
+        id: credits
+        if: steps.version.outputs.commits != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LAST_TAG: ${{ steps.version.outputs.last }}
+        run: |
+          credits_file="$RUNNER_TEMP/security-credits.md"
+          .github/scripts/release-security-credits.sh "$LAST_TAG" HEAD > "$credits_file"
+          echo "file=${credits_file}" >> "$GITHUB_OUTPUT"
+
       - name: Create the GitHub release
         id: create
         if: steps.version.outputs.commits != '0'
@@ -40,29 +51,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           NEXT_TAG: ${{ steps.version.outputs.next }}
           LAST_TAG: ${{ steps.version.outputs.last }}
+          CREDITS_FILE: ${{ steps.credits.outputs.file }}
         run: |
           gh release create "$NEXT_TAG" \
             --target "$(git rev-parse HEAD)" \
             --generate-notes \
-            --notes-start-tag "$LAST_TAG"
+            --notes-start-tag "$LAST_TAG" \
+            --notes "$(cat "$CREDITS_FILE")"
           echo "tag=${NEXT_TAG}" >> "$GITHUB_OUTPUT"
-
-      - name: Credit security reporters
-        if: steps.create.outputs.tag != ''
-        env:
-          GH_TOKEN: ${{ github.token }}
-          NEXT_TAG: ${{ steps.version.outputs.next }}
-          LAST_TAG: ${{ steps.version.outputs.last }}
-        run: |
-          credits="$(.github/scripts/release-security-credits.sh "$LAST_TAG" HEAD)"
-          if [ -z "$credits" ]; then
-            exit 0
-          fi
-
-          notes_file="$RUNNER_TEMP/release-notes.md"
-          gh release view "$NEXT_TAG" --json body --jq .body > "$notes_file"
-          printf '\n%s' "$credits" >> "$notes_file"
-          gh release edit "$NEXT_TAG" --notes-file "$notes_file"
 
   publish-images:
     needs: release

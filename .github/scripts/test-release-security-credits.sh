@@ -30,8 +30,13 @@ case "$number" in
   103)
     jq -n '{labels: [{name: "security"}], html_url: "https://github.com/acme/app/pull/103", body: null}'
     ;;
+  500)
+    echo 'gh: Server Error (HTTP 502)' >&2
+    exit 1
+    ;;
   *)
     echo '{"message": "Not Found"}'
+    echo 'gh: Not Found (HTTP 404)' >&2
     exit 1
     ;;
 esac
@@ -76,3 +81,11 @@ assert_equals '' "$(security_credits v1.0.0 v1.0.0)" 'prints nothing for an empt
 
 git tag v1.0.2 "$(git rev-parse HEAD~3)"
 assert_equals '' "$(security_credits v1.0.2 v1.0.1)" 'prints nothing when the security pull request has no reporter'
+
+git commit -q --allow-empty -m 'fix(api): a pull request GitHub fails to return (#500)'
+git tag v1.0.3
+if security_credits v1.0.1 v1.0.3 >/dev/null 2>&1; then
+  echo 'FAIL fails when a pull request lookup errors for a reason other than 404' >&2
+  exit 1
+fi
+printf 'ok %s\n' 'fails when a pull request lookup errors for a reason other than 404'

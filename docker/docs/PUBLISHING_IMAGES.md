@@ -128,8 +128,8 @@ from the Actions tab.
 Security fixes get their own section in the notes. Before merging a security fix, add the
 `security` label to its pull request and put one `Reported-by:` line per reporter in its
 description, for example `Reported-by: Jane Doe @janedoe`. The release lists labelled pull requests
-under **Security** (configured in `.github/release.yml`) and adds a **Security credits** section that
-thanks each reporter. Leave out `Reported-by:` for a reporter who asked to stay anonymous.
+under **Security** (configured in `.github/release.yml`) and opens with a **Security credits** section
+that thanks each reporter. Leave out `Reported-by:` for a reporter who asked to stay anonymous.
 The pull request must be squash-merged so its commit title ends in `(#123)`; other merge methods
 are skipped. Hand-pushed minor and major tags get no automatic notes, so credit reporters on those
 releases yourself.

@@ -2,6 +2,7 @@
 # Usage: release-security-credits.sh <from-ref> <to-ref>
 # Prints a "Security credits" Markdown section crediting every `Reported-by:` line in the descriptions of
 # pull requests labelled `security` that were squash-merged between the two refs. Prints nothing when there are none.
+# Exits non-zero when a pull request lookup fails for any reason other than the number not being a pull request.
 set -euo pipefail
 
 readonly SECURITY_LABEL='security'
@@ -22,11 +23,18 @@ security_credits() {
   local from_ref="$1"
   local to_ref="$2"
   local credits=''
-  local number pull_request pull_request_url reporter
+  local lookup_errors number pull_request pull_request_url reporter
 
+  lookup_errors="$(mktemp)"
   for number in $(merged_pr_numbers "$from_ref" "$to_ref"); do
-    if ! pull_request="$(gh api "repos/{owner}/{repo}/pulls/${number}" 2>/dev/null)"; then
-      continue
+    if ! pull_request="$(gh api "repos/{owner}/{repo}/pulls/${number}" 2>"$lookup_errors")"; then
+      if grep -q 'HTTP 404' "$lookup_errors"; then
+        continue
+      fi
+
+      cat "$lookup_errors" >&2
+      rm -f "$lookup_errors"
+      return 1
     fi
 
     if ! jq -e --arg label "$SECURITY_LABEL" '.labels | any(.name == $label)' <<<"$pull_request" >/dev/null; then
@@ -40,6 +48,7 @@ security_credits() {
       fi
     done < <(jq -r '.body // ""' <<<"$pull_request" | reporter_names)
   done
+  rm -f "$lookup_errors"
 
   if [ -n "$credits" ]; then
     printf '## Security credits\n\n%s' "$credits"
