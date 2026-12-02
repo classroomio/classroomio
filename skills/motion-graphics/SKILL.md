@@ -124,7 +124,7 @@ Edit `sfx.py` in the project and place sounds from `scripts/sfxlib.py` on the fr
 
 Then run `$MG sfx <project>`. `references/sound.md` covers levels and taste.
 
-For music, follow `references/sound.md`: find a royalty-free track online when the user asks for one (or rejects synthesised music), and compose an original score otherwise. Never use a track from the user's Downloads, or a track whose licence you have not read, without asking.
+For music, follow `references/sound.md`. Product and customer shorts default to a royalty-free track found online. For other films, ask whether the user wants a royalty-free track or an original score. Never use a track from the user's Downloads, or a track whose licence you have not read, without asking.
 
 ### 6. Preview and get feedback
 
@@ -149,7 +149,7 @@ $MG layers <project> <dir>                              # optional: per-scene Pr
 
 Organise the deliverables:
 - Move the source into `<Name>/Original.<ext>`. If a render is still reading the source, leave a temporary symlink at the old path and remove it afterwards.
-- Copy the previews in as `<Name> - 1080p.mp4` and `<Name> - 1080p (no sound effects).mp4`.
+- Copy the previews in as `<Name> - 1080p.mp4` and `<Name> - 1080p (no sound effects).mp4`. For a product video that ends with the ClassroomIO sign-off, deliver the joined files from `references/pipeline.md` section 8 under these names, not the pre-join previews.
 - Report what changed, where everything is, and what was done to the audio: nothing, or only what the user approved.
 
 ### 8. Clean up

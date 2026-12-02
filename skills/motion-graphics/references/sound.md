@@ -37,9 +37,9 @@ Sound is half of why the graphics felt "magical". Every effect is synthesised in
 
 ## Music
 
-Two routes. Ask which the user wants if they have not said.
+Two routes. **Default:** for the vertical product and customer shorts in `light-shorts.md`, use royalty-free music. For any other film, ask which route the user wants if they have not said.
 
-- **Royalty-free from the internet.** The user asked for this on the customer shorts after calling a synthesised score "weird". Use it whenever they ask, and offer it when a synthesised track is rejected.
+- **Royalty-free from the internet.** The user asked for this on the customer shorts after calling a synthesised score "weird". Use it whenever they ask, offer it when a synthesised track is rejected, and use it by default for the light shorts.
 - **Composed.** An original score, below. A track from the user's Downloads (an afrobeat loop) was rejected outright with "come up with yours. something that fits". Never use a track from there without asking.
 
 ### Finding royalty-free music
@@ -49,7 +49,14 @@ Two routes. Ask which the user wants if they have not said.
 3. Get each file through the download route Pixabay gives a visitor: open the track page in the user's Chrome (`claude-in-chrome`) and use the page's own download control, or the download link the page itself offers. Pixabay blocks plain command-line requests with HTTP 403. Do not work around that block with spoofed headers or a faked referrer: its terms forbid bypassing access controls. If the file cannot be fetched the way a normal visitor would, ask the user to download it from the track page and tell you where it is.
 4. Download five candidates with different moods into `<project folder>/music-candidates/` and give the user the list with lengths and listing notes. You cannot hear them, so recommend the quietest, cleanest ones and let the user pick. Say that you cannot hear them.
 5. Trim to the film's length, fade in 1.2 s and out 2.4 s, then mix under the voice at unity gain with `amix=normalize=0`. Measure both with `ffmpeg -af ebur128`. For a −12 LUFS track under a −28 LUFS voice, `volume=-29dB` put it about 12 dB under the voice and the user accepted that level.
-6. Keep the music in `renders/music-stem.wav`. Keep a copy of the effects-only stem as `renders/sfx-only-stem.wav` the first time, and always mix `sfx-only-stem.wav` with the music into `renders/sfx-stem.wav`, so changing the track later never stacks two tracks. `mg preview --sfx` then carries both.
+6. Keep the music in `renders/music-stem.wav` and mix it in from a fresh effects stem every time. Run `mg sfx <project>` first: it rebuilds `renders/sfx-stem.wav` as effects only from the current `sfx.py`. Then write the mix to a new file and move it over the stem:
+
+   ```bash
+   ffmpeg -y -i renders/sfx-stem.wav -i renders/music-stem.wav -filter_complex "[0:a]aformat=sample_rates=48000:channel_layouts=stereo[a];[a][1:a]amix=inputs=2:normalize=0:duration=longest" renders/sfx-music-stem.wav
+   mv renders/sfx-music-stem.wav renders/sfx-stem.wav
+   ```
+
+   Never mix into a stem that already holds music. Changing the track or a sound cue later means re-running `mg sfx` and this mix, so the preview never carries two tracks or an old sound timing. `mg preview --sfx` then carries both.
 
 ### Composing it
 
