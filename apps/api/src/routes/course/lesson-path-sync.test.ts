@@ -18,6 +18,10 @@ vi.mock('@api/middlewares/course-member', () => ({
   courseMemberMiddleware: async (_c: unknown, next: () => Promise<void>) => next()
 }));
 
+vi.mock('@api/middlewares/lesson-in-course', () => ({
+  lessonInCourseMiddleware: async (_c: unknown, next: () => Promise<void>) => next()
+}));
+
 vi.mock('@api/middlewares/course-team-member', () => ({
   courseTeamMemberMiddleware: async (_c: unknown, next: () => Promise<void>) => next()
 }));

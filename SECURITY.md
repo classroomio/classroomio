@@ -128,7 +128,8 @@ disclose a report before a fix is available without discussing it with the
 reporter first, except where legal or safety obligations require otherwise.
 
 We may publish a security advisory after remediation. With the reporter's
-permission, we will credit them by their preferred name or handle. Reporters
+permission, we will credit them by their preferred name or handle in the
+release notes of the version that ships the fix. Reporters
 who prefer to remain anonymous will not be identified.
 
 Thank you for helping keep ClassroomIO and its community secure.

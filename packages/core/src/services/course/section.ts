@@ -244,34 +244,37 @@ export async function listCourseSections(courseId: string): Promise<TCourseSecti
 }
 
 /**
- * Reorders course sections
+ * Reorders sections of one course
+ * @param courseId Course the sections must belong to
  * @param sections Array of section IDs and orders
  * @returns Updated sections
+ * @throws 404 when any section belongs to another course
  */
-export async function reorderCourseSections(sections: TCourseSectionReorder['sections']): Promise<TCourseSection[]> {
+export async function reorderCourseSections(
+  courseId: string,
+  sections: TCourseSectionReorder['sections']
+): Promise<TCourseSection[]> {
   try {
-    const updatePromises = sections.map(({ id, order }) => updateCourseSection(id, { order }));
+    const courseSections = await getCourseSectionsByCourseId(courseId);
+    const courseSectionIds = new Set(courseSections.map((section) => section.id));
+    const hasForeignSection = sections.some(({ id }) => !courseSectionIds.has(id));
+    if (hasForeignSection) {
+      throw new AppError('Course section not found', ErrorCodes.COURSE_SECTION_NOT_FOUND, 404);
+    }
 
-    const updated = await Promise.all(updatePromises);
-    await invalidateReorderedSectionAnalytics(sections.map(({ id }) => id));
+    const updated = await Promise.all(sections.map(({ id, order }) => updateCourseSection(id, { order })));
+    void invalidateAnalyticsCourseStructure(courseId);
 
     return updated.filter((section): section is TCourseSection => section !== null);
   } catch (error) {
+    if (error instanceof AppError) {
+      throw error;
+    }
+
     throw new AppError(
       error instanceof Error ? error.message : 'Failed to reorder course sections',
       ErrorCodes.INTERNAL_ERROR,
       500
     );
-  }
-}
-
-async function invalidateReorderedSectionAnalytics(sectionIds: string[]): Promise<void> {
-  if (sectionIds.length === 0) return;
-
-  const sections = await Promise.all(sectionIds.map((sectionId) => getCourseSectionById(sectionId)));
-  const courseIds = new Set(sections.flatMap((section) => (section?.courseId ? [section.courseId] : [])));
-
-  for (const courseId of courseIds) {
-    void invalidateAnalyticsCourseStructure(courseId);
   }
 }

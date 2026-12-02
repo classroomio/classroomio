@@ -1,4 +1,5 @@
 import * as schema from '@db/schema';
+import { toLogSafeError } from '@cio/utils/errors';
 
 import { and, asc, eq, isNull, lt, sql } from 'drizzle-orm';
 import { db, type DbOrTxClient } from '@db/drizzle';
@@ -22,7 +23,7 @@ export const createEarlyAdopterClaim = async (
 
     return claim ?? null;
   } catch (error) {
-    console.error('createEarlyAdopterClaim error:', error);
+    console.error('createEarlyAdopterClaim error:', toLogSafeError(error));
     throw new Error('Failed to create early adopter claim');
   }
 };
@@ -40,7 +41,7 @@ export const getEarlyAdopterClaimByTokenHash = async (
 
     return claim ?? null;
   } catch (error) {
-    console.error('getEarlyAdopterClaimByTokenHash error:', error);
+    console.error('getEarlyAdopterClaimByTokenHash error:', toLogSafeError(error));
     throw new Error('Failed to fetch early adopter claim');
   }
 };
@@ -58,7 +59,7 @@ export const getEarlyAdopterClaimBySubscriptionId = async (
 
     return claim ?? null;
   } catch (error) {
-    console.error('getEarlyAdopterClaimBySubscriptionId error:', error);
+    console.error('getEarlyAdopterClaimBySubscriptionId error:', toLogSafeError(error));
     throw new Error('Failed to fetch early adopter claim');
   }
 };
@@ -80,7 +81,7 @@ export const lockEarlyAdopterClaimByTokenHash = async (
 
     return claim ?? null;
   } catch (error) {
-    console.error('lockEarlyAdopterClaimByTokenHash error:', error);
+    console.error('lockEarlyAdopterClaimByTokenHash error:', toLogSafeError(error));
     throw new Error('Failed to lock early adopter claim');
   }
 };
@@ -102,7 +103,7 @@ export const lockEarlyAdopterClaimBySubscriptionId = async (
 
     return claim ?? null;
   } catch (error) {
-    console.error('lockEarlyAdopterClaimBySubscriptionId error:', error);
+    console.error('lockEarlyAdopterClaimBySubscriptionId error:', toLogSafeError(error));
     throw new Error('Failed to lock early adopter claim');
   }
 };
@@ -119,7 +120,7 @@ export const lockOrganizationForPlanClaim = async (organizationId: string, dbCli
       .limit(1)
       .for('update');
   } catch (error) {
-    console.error('lockOrganizationForPlanClaim error:', error);
+    console.error('lockOrganizationForPlanClaim error:', toLogSafeError(error));
     throw new Error('Failed to lock organization for plan claim');
   }
 };
@@ -144,7 +145,7 @@ export const markEarlyAdopterClaimClaimed = async (
 
     return claim ?? null;
   } catch (error) {
-    console.error('markEarlyAdopterClaimClaimed error:', error);
+    console.error('markEarlyAdopterClaimClaimed error:', toLogSafeError(error));
     throw new Error('Failed to mark early adopter claim as claimed');
   }
 };
@@ -171,7 +172,7 @@ export const updateUnclaimedEarlyAdopterClaim = async (
 
     return claim ?? null;
   } catch (error) {
-    console.error('updateUnclaimedEarlyAdopterClaim error:', error);
+    console.error('updateUnclaimedEarlyAdopterClaim error:', toLogSafeError(error));
     throw new Error('Failed to update early adopter claim');
   }
 };
@@ -199,7 +200,7 @@ export const listEarlyAdopterClaimsDueForReminder = async (
       .orderBy(asc(schema.earlyAdopterClaim.createdAt))
       .limit(limit);
   } catch (error) {
-    console.error('listEarlyAdopterClaimsDueForReminder error:', error);
+    console.error('listEarlyAdopterClaimsDueForReminder error:', toLogSafeError(error));
     throw new Error('Failed to list early adopter claims due for reminder');
   }
 };
@@ -211,7 +212,7 @@ export const markEarlyAdopterClaimReminded = async (id: number, dbClient: DbOrTx
       .set({ reminderSentAt: sql`now()`, updatedAt: sql`now()` })
       .where(eq(schema.earlyAdopterClaim.id, id));
   } catch (error) {
-    console.error('markEarlyAdopterClaimReminded error:', error);
+    console.error('markEarlyAdopterClaimReminded error:', toLogSafeError(error));
     throw new Error('Failed to mark early adopter claim as reminded');
   }
 };
