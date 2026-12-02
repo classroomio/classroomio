@@ -32,6 +32,8 @@ The API is a layered monolith: one server, where every request goes through a ro
 
 ## A request's journey
 
+<img src="/blog/how-a-request-travels-request-checkpoint-line.svg" alt="A request passes the CORS, key, scope, limit and org checks before it reaches your data. A request without the right scope is stopped with a 403." loading="lazy" style="display:block;width:100%;height:auto;margin:2.5rem 0" />
+
 Take `GET /public-api/v1/courses` with an `Authorization: Bearer cio_…` header. Before any course code runs, it passes a chain of checks, and any of them can stop it:
 
 1. **Mount.** The server sends anything under `/public-api/v1` to the public API router.
@@ -44,8 +46,6 @@ Take `GET /public-api/v1/courses` with an `Authorization: Bearer cio_…` header
 8. **Route.** The input is checked against a schema; bad input gets a 400.
 9. **Service.** The same code the dashboard uses. It also checks the course belongs to your organization, so nobody can read another company's course by guessing its id.
 10. **Response.** The same `{ success, data }` shape on every endpoint.
-
-<img src="/blog/how-a-request-travels-request-checkpoint-line.svg" alt="A request passes the CORS, key, scope, limit and org checks before it reaches your data. A request without the right scope is stopped with a 403." loading="lazy" style="display:block;width:100%;height:auto;margin:2.5rem 0" />
 
 Step 5 in code. Each path maps to one scope, and a key passes with that scope or with the all-access `public_api:*`:
 
@@ -63,9 +63,9 @@ That `routeScope !== null` is the default deny: a route nobody mapped needs the 
 
 ## What surprised me
 
-All of this lives in one file, `routes/v1/index.ts`: a simple chain of middleware. I expected a separate system for the public API. There isn't one. It's the same server and the same services as the dashboard. What changes is the path, and what each path trusts.
-
 <img src="/blog/how-a-request-travels-three-doors-one-press.svg" alt="Requests from the dashboard, the public API and MCP come in through their own doors and reach the same services and the same data." loading="lazy" style="display:block;width:100%;height:auto;margin:2.5rem 0" />
+
+All of this lives in one file, `routes/v1/index.ts`: a simple chain of middleware. I expected a separate system for the public API. There isn't one. It's the same server and the same services as the dashboard. What changes is the path, and what each path trusts.
 
 ```ts
 export const v1Router = new Hono()
