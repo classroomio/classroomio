@@ -51,9 +51,9 @@ function faceDot(parent, file, size) {
 }
 
 const LEARNERS = [
-  { name: 'Emily Carter', face: 'f2' },
-  { name: 'Jake Morrison', face: 'm1' },
-  { name: 'Olivia Bennett', face: 'f4' },
-  { name: 'Ryan Foster', face: 'm3' },
-  { name: 'Megan Sullivan', face: 'f6' }
+  { name: 'Emily Carter', face: 'elena' },
+  { name: 'Jake Morrison', face: 'best' },
+  { name: 'Olivia Bennett', face: 'faith' },
+  { name: 'Ryan Foster', face: 'richard' },
+  { name: 'Megan Sullivan', face: 'winner' }
 ];
