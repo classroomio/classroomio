@@ -1,4 +1,5 @@
 import { AppError, ErrorCodes } from '@api/utils/errors';
+import { canProfileReachCourse } from '@api/services/course/access';
 import type { TNewCommunityQuestion } from '@db/types';
 import {
   createCommunityQuestion,
@@ -16,7 +17,6 @@ import {
   type CommunityQuestionQueryResult
 } from '@cio/db/queries/community';
 import { getEnrolledCourses, getOrgCourses } from '@cio/db/queries/course';
-import { isUserCourseMemberOrOrgAdmin } from '@cio/db/queries/group';
 import { getCourseOrganizationId } from '@cio/db/queries/tag';
 import { isValidNumericId, isValidUuid } from '@cio/utils/validation';
 
@@ -37,7 +37,7 @@ async function canViewerOpenCourse(viewer: TCommunityViewer, courseId: string | 
     return false;
   }
 
-  return isUserCourseMemberOrOrgAdmin(courseId, viewer.profileId);
+  return canProfileReachCourse(courseId, viewer.profileId);
 }
 
 /**

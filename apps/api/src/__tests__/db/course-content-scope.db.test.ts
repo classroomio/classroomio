@@ -53,6 +53,7 @@ describe.skipIf(!shouldRun)('course sub-resources are bound to the course and ro
   let tutorId = '';
   let studentId = '';
   let classmateId = '';
+  let programStudentId = '';
   let classmateMemberId = '';
   let victimStudentMemberId = '';
   let classmateCommentId = 0;
@@ -135,6 +136,15 @@ describe.skipIf(!shouldRun)('course sub-resources are bound to the course and ro
     return comment.id;
   };
 
+  const enrollThroughProgram = async (fixture: TFixtureCourse, profileId: string) => {
+    const [program] = await db
+      .insert(schema.program)
+      .values({ organizationId: fixture.organizationId, name: `content-scope-program-${suffix}` })
+      .returning();
+    await db.insert(schema.programCourse).values({ programId: program.id, courseId: fixture.courseId });
+    await db.insert(schema.programMember).values({ programId: program.id, profileId, roleId: ROLE.STUDENT });
+  };
+
   const questionSlug = (label: string) => `${label}-question-${suffix}`;
 
   const createQuestionWithAnswer = async (fixture: TFixtureCourse, label: string, authorProfileId: string) => {
@@ -171,11 +181,14 @@ describe.skipIf(!shouldRun)('course sub-resources are bound to the course and ro
     tutorId = await createProfile('tutor');
     studentId = await createProfile('student');
     classmateId = await createProfile('classmate');
+    programStudentId = await createProfile('program-student');
     const victimStudentId = await createProfile('victim-student');
 
-    await addOrgMember(attacker.organizationId, tutorId, ROLE.ADMIN);
+    await addOrgMember(attacker.organizationId, tutorId, ROLE.TUTOR);
     await addOrgMember(attacker.organizationId, studentId, ROLE.STUDENT);
     await addOrgMember(attacker.organizationId, classmateId, ROLE.STUDENT);
+    await addOrgMember(attacker.organizationId, programStudentId, ROLE.STUDENT);
+    await enrollThroughProgram(attacker, programStudentId);
     await addOrgMember(victim.organizationId, victimStudentId, ROLE.STUDENT);
 
     await addCourseMember(attacker.groupId, tutorId, ROLE.TUTOR);
@@ -200,6 +213,18 @@ describe.skipIf(!shouldRun)('course sub-resources are bound to the course and ro
       if (questionIds.length > 0) {
         await db.delete(schema.communityAnswer).where(inArray(schema.communityAnswer.questionId, questionIds));
         await db.delete(schema.communityQuestion).where(inArray(schema.communityQuestion.id, questionIds));
+      }
+    }
+    if (organizationIds.length > 0) {
+      const programs = await db
+        .select({ id: schema.program.id })
+        .from(schema.program)
+        .where(inArray(schema.program.organizationId, organizationIds));
+      const programIds = programs.map((program) => program.id);
+      if (programIds.length > 0) {
+        await db.delete(schema.programMember).where(inArray(schema.programMember.programId, programIds));
+        await db.delete(schema.programCourse).where(inArray(schema.programCourse.programId, programIds));
+        await db.delete(schema.program).where(inArray(schema.program.id, programIds));
       }
     }
     if (courseIds.length > 0) {
@@ -423,8 +448,25 @@ describe.skipIf(!shouldRun)('course sub-resources are bound to the course and ro
     expect(moveAcrossOrgs.status).toBe(404);
   });
 
+  it('opens community threads to a student who reaches the course through a program', async () => {
+    const app = appAs(programStudentId, { [attacker.organizationId]: ROLE.STUDENT });
+    const orgId = attacker.organizationId;
+
+    const read = await sendJson(app, 'GET', `/community/${questionSlug('attacker')}`, undefined, orgId);
+    const answer = await sendJson(
+      app,
+      'POST',
+      `/community/${attackerQuestionId}/comment`,
+      { body: 'Via program' },
+      orgId
+    );
+    const crossOrgRead = await sendJson(app, 'GET', `/community/${questionSlug('victim')}`, undefined, orgId);
+
+    expect([read.status, answer.status, crossOrgRead.status]).toEqual([200, 201, 404]);
+  });
+
   it('only deletes community answers on a question of the organization the caller authorized', async () => {
-    const app = appAs(tutorId, { [attacker.organizationId]: ROLE.ADMIN });
+    const app = appAs(tutorId, { [attacker.organizationId]: ROLE.TUTOR });
 
     const crossOrg = await sendJson(
       app,
