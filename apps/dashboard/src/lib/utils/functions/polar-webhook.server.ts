@@ -15,6 +15,14 @@ function getSigningKeys(secret: string): string[] {
   return [secret, legacyKey];
 }
 
+function createWebhook(signingKey: string): Webhook | null {
+  try {
+    return new Webhook(signingKey);
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Verifies a Polar webhook signature and returns the raw event JSON, or null when no signing key matches.
  * The Polar SDK's `validateEvent` also schema-validates the body and rejects events
@@ -26,8 +34,12 @@ export function verifyPolarWebhook(
   secret: string
 ): PolarWebhookPayload | null {
   for (const signingKey of getSigningKeys(secret)) {
+    const webhook = createWebhook(signingKey);
+
+    if (!webhook) continue;
+
     try {
-      return new Webhook(signingKey).verify(body, headers) as PolarWebhookPayload;
+      return webhook.verify(body, headers) as PolarWebhookPayload;
     } catch (error) {
       if (!(error instanceof WebhookVerificationError)) throw error;
     }

@@ -39,6 +39,13 @@ describe('verifyPolarWebhook', () => {
     expect(payload?.type).toBe('order.paid');
   });
 
+  it('falls back to the legacy key when a whsec_ secret is not valid base64', () => {
+    const nonBase64Secret = 'whsec_legacy_secret-with.symbols';
+    const payload = verifyPolarWebhook(body, signedHeaders(Buffer.from(nonBase64Secret, 'utf-8')), nonBase64Secret);
+
+    expect(payload?.type).toBe('order.paid');
+  });
+
   it('returns null when the signature does not match', () => {
     const headers = signedHeaders(Buffer.from('another-key-entirely'));
 
