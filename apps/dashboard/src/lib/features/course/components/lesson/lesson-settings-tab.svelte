@@ -29,6 +29,7 @@
   import { slugifyTitle } from '@cio/utils/validation';
   import { getVideoDisplayTitle, type LessonVideo } from './video/video-card-utils';
   import { libraryAssetCache } from '$features/media/api/library-asset-cache.svelte';
+  import ScheduleByCohort from '../schedule-by-cohort.svelte';
 
   interface Props {
     hasUnsavedSessionChanges?: boolean;
@@ -46,6 +47,7 @@
 
   // ── Live session (Zoom link + scheduled time + timezone) ──────────────────
   const isLiveClass = $derived(courseApi.course?.type === 'LIVE_CLASS');
+  const hasLiveSession = $derived(isLiveClass || Boolean(lessonApi.lesson?.lessonAt || lessonApi.lesson?.callUrl));
   const timezoneOptions = (() => {
     try {
       return (Intl as unknown as { supportedValuesOf?: (k: string) => string[] }).supportedValuesOf?.('timeZone') ?? [];
@@ -387,6 +389,13 @@
 
       <Field.Separator />
     {/if}
+
+    <ScheduleByCohort
+      itemType="lesson"
+      itemId={lessonApi.lesson?.id ?? ''}
+      isLiveSession={hasLiveSession}
+      withSeparator
+    />
 
     <Field.Set>
       <Field.Legend>{$t('course.navItem.lessons.settings.progression.heading')}</Field.Legend>

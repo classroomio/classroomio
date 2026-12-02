@@ -49,7 +49,7 @@ Content comparison, matched by section and lesson title and fingerprinted by not
 4. **Per-cohort schedule is in scope.** Live-session date, call link, recording, lock state and exercise due date can differ per cohort through overrides. Content cannot.
 5. **Merge existing copies is in scope for v1**, including a reversible merge with a 30-day undo window.
 6. **Students keep today's experience.** They already see the cohorts they belong to (`/lms/cohorts`). Inside a course they see their own cohort's schedule and activity, with no cohort picker. A student in two cohorts of one course (retake) sees a "Previous enrollment" switch.
-7. **URLs are stable.** A course keeps its slug. A merged copy's slug redirects to the course it was merged into.
+7. **URLs are stable.** A course keeps its slug. A merged copy's slug redirects to the course it was merged into, unless that course is private.
 
 ## Current-State Audit
 
@@ -66,7 +66,7 @@ Content comparison, matched by section and lesson title and fingerprinted by not
 | Lesson completion | Unique `(lesson_id, profile_id)` | Add `group_member_id`, unique `(lesson_id, group_member_id)` |
 | Video progress | Unique `(lesson_id, profile_id, asset_id)` | Add `group_member_id`, unique per group member and asset |
 | Completion records / certificates | Unique `(course_id, profile_id, cycle_number)` | Unique `(group_member_id, cycle_number)` |
-| Course newsfeed | `course_id` only | Add `group_id` (null = all cohorts) |
+| Course newsfeed | `course_id` only | Add `group_id` (null = every learner on the course) |
 | Course invites | `course_invite.course_id` | Add `cohort_course_id` |
 | Live lesson schedule | Columns on `lesson` | Per-cohort override table |
 | Exercise due date / lock | Columns on `exercise` | Per-cohort override table |
@@ -99,7 +99,7 @@ Production shape (2026-11-16): 59 cohorts in 44 orgs, 43 cohort-course links, 9 
 
 - Linking a course to a cohort (`POST /cohort/:cohortId/courses`) creates a `group` for that link and stores it in `cohort_course.group_id`. Cohort staff keep their cohort role (ADMIN or TUTOR), cohort students are added as STUDENT, matching `enrollCohortStaffInCourseGroups` today.
 - Adding a member to a cohort enrolls them into the group of each of the cohort's course links.
-- Removing a member removes them from those groups. Their records stay (same as removing a course member today). This is new: today removing a cohort member deletes only the `cohort_member` row and leaves their course enrollment, as the help center says (`manage-learners/assign-learners-to-a-cohort.mdx`, `troubleshooting-and-reference/cohort.mdx`). Update those articles when this ships.
+- Removing a student removes their enrollments in those groups, with each enrollment's progress, submissions, attendance and comments (the same records removing a course member deletes today), and sends `course.member.removed` with reason `cohort_member_removed`. This is new: today removing a cohort member deletes only the `cohort_member` row and leaves their course enrollment, as the help center says (`manage-learners/assign-learners-to-a-cohort.mdx`, `troubleshooting-and-reference/cohort.mdx`). Update those articles when this ships.
 - A course can still have direct enrollments in `course.group_id` (invites, free enroll, payments). Those learners form the **Direct** bucket in the cohort filter.
 - A student can belong to two cohorts on the same course. Each enrollment is its own `groupmember` with its own progress.
 
@@ -113,8 +113,8 @@ Production shape (2026-11-16): 59 cohorts in 44 orgs, 43 cohort-course links, 9 
 
 `resolveCourseEnrollment(courseId, profileId, { cohortId? })` returns the group and groupmember the request acts in.
 
-- **Students:** the one enrollment they have. With several, the most recently active link inside its window, unless `?enrollment=<groupmemberId>` selects another one of their own.
-- **Staff:** `?cohortId=` selects one cohort. No `cohortId` means **All cohorts** for list and analytics pages. Write actions that need a group (posting to the newsfeed, marking attendance) require a cohort or Direct.
+- **Students:** the one enrollment they have. With several, marks, the gradebook and exercise submissions use the most recently active link inside its window, unless `?enrollment=<groupmemberId>` selects another one of their own. Progress writes, schedule resolution and access checks use `preferredEnrollmentOrder` (staff roles first, then Direct, then the newest enrollment).
+- **Staff:** `?cohortId=` selects one cohort. No `cohortId` means **All cohorts** for list and analytics pages. A newsfeed post without a `cohortId` goes to everyone in the course; with one, it reaches that cohort or Direct.
 
 ### 4. Per-cohort schedule overrides
 
@@ -131,8 +131,8 @@ Shared content keeps its base values. A cohort link can override:
   - **Cleared**: the cohort has no value (no due date, no recording) even when the base has one.
 - Stored as a nullable column per field plus `cleared_fields text[]` on the override row. Resolution: the field is in `cleared_fields` → null; else the override value if it is not null; else the base value. A plain `override ?? base` is not enough because it cannot express Cleared.
 - Applied in the read path for students and in the cohort-filtered staff view.
-- **Shift schedule:** when linking a course to a new cohort, staff can copy another cohort's overrides and shift every date by N days (default: the difference between the two links' `starts_at`).
-- Live-session reminders (`live_session_reminder_delivery`) are sent per cohort link, using the resolved `lesson_at`. Its unique key `(lesson, profile, offset)` gains the group member, so a student in two cohorts of one course gets both reminders.
+- **Shift schedule:** when linking a course to a new cohort, staff can copy another cohort's overrides and shift every date by N days (default: the difference between the two links' `starts_at`, or 0 when either link has no `starts_at`).
+- Live-session reminders (`live_session_reminder_delivery`) are sent per cohort link, using the resolved `lesson_at`. Its unique key becomes `(lesson, group member, offset)`, with `(lesson, profile, offset)` kept for rows without a group member, so a student in two cohorts of one course gets both reminders.
 
 ### 5. Read paths that must filter by group
 
@@ -157,14 +157,14 @@ Every query that lists learner data through `course.group_id` or `course_id` fil
 
 ### 8. Cohort filter in the course UI
 
-- A cohort filter sits in the course header on People, Submissions, Marks, Attendance, Analytics and Newsfeed: **All cohorts · Direct · each linked cohort**, each with a student count and a status dot.
+- A cohort filter sits in the course header on People, Submissions, Marks, Attendance and Newsfeed: **All cohorts · Direct · each linked cohort**, each with a student count and a status dot. Course Analytics keeps its own cohort picker.
 - Choosing a cohort is kept in `?cohortId=` and survives page changes within the course.
 - Lesson and exercise editors get a **Schedule by cohort** panel listing each linked cohort's date, link, lock and due date, with "Same as course" as the empty state.
 
 ### 9. Duplicate course
 
 - `cloneCourse` always records lineage (`source_id` on sections, lessons, exercises, plus `course.source_course_id`), and keeps `due_by` instead of stamping `now()`.
-- "Duplicate" on a course that is linked to a cohort opens a choice: **Run a new cohort** (link this course to a new or existing cohort) or **Duplicate anyway**.
+- **Clone** (the course actions menu item) on a course that is linked to a cohort opens a choice: **Run a new cohort** (link this course to a new or existing cohort) or **Duplicate anyway**.
 
 ### 10. Merge courses
 
@@ -174,7 +174,7 @@ Every query that lists learner data through `course.group_id` or `course_id` fil
 - Entry points:
   - A suggestion banner on the Courses page when copies are detected: "7 courses look like copies of Data Analysis".
   - A **Merge courses** button in the Courses page toolbar.
-  - "Merge with other copies…" in a course's ⋯ menu.
+  - Not in v1: "Merge with other copies…" in a course's ⋯ menu.
 
 #### 10.2 Detecting copies
 
@@ -220,68 +220,86 @@ When a copy's schedule field is empty and the primary's is not (no recording, no
 
 For each copy merged into primary course P as cohort K:
 
-1. **Enrollment moves as a whole group.** The copy's group becomes the group of link (K, P). No `groupmember` row changes, so `submission.submitted_by`, `question_answer.group_member_id`, attendance and comments keep their IDs.
+1. **Enrollment moves by group.** A copy's cohort link groups move to P as they are, and a copy with no link has its whole group become the group of link (K, P). Direct students of a copy with links move by `groupmember.group_id` updates (step 5). No `groupmember` row is recreated, so `submission.submitted_by`, `question_answer.group_member_id`, attendance and comments keep their IDs.
 2. **Remap content references** from copy IDs to primary IDs:
    - `submission.exercise_id`, `submission.course_id`, `question_answer.question_id`
    - `lesson_completion.lesson_id`, `lesson_video_progress.lesson_id`, `lesson_comment.lesson_id`
-   - `group_attendance.course_id` / `lesson_id`, `course_newsfeed.course_id` (+ `group_id` = the moved group)
+   - `group_attendance.course_id` / `lesson_id`, `course_newsfeed.course_id` (+ `group_id` = the moved group; see 10.6.1 for posts to everyone)
    - `course_completion_record.course_id`, `course_certificate_issue.course_id`
    - `course_invite.course_id` (+ `cohort_course_id`), tag assignments
-3. **Answers to questions that do not match** stay attached to the archived copy's question rows. Submission totals, grades and feedback are kept as they were. Grading shows "3 answers belong to questions removed in the merge" with a link to view them.
+3. **Answers to questions that do not match** stay attached to the archived copy's question rows. Submission totals, grades and feedback are kept as they were. Not in v1: grading showing "3 answers belong to questions removed in the merge" with a link to view them.
 4. **Schedule differences** become rows in `cohort_course_item_override`.
 5. **Cohort links:** every link on the copy moves to P, keeping its ID and its group, so no cohort is left linked to the archived course. A copy with no link gets one: the admin picks or creates a cohort in the wizard.
-   - The copy's Direct group (`course.group_id`): if the copy has exactly one cohort link, its Direct students move into that link's group (how per-batch copies are used today). Otherwise they move into P's Direct group. Both are `groupmember.group_id` updates, so IDs are kept.
+   - The copy's Direct group (`course.group_id`): if the copy has exactly one cohort link, its Direct students move into that link's group (how per-batch copies are used today). With two or more links they move into P's Direct group. Both are `groupmember.group_id` updates, so IDs are kept. A copy with no link has no Direct students to move: its whole group, staff included, becomes the new link's group.
 6. **Roster sync (optional, on by default):** add course students missing from the cohort roster (A1: 33). Never removes roster members.
-7. **The copy is archived:** `course.status = 'MERGED'`, `merged_into_course_id = P`, unpublished, hidden from course lists and catalogs. Its slug redirects to P.
-8. Cache invalidation, webhooks (`course.merged`), analytics events and emails run after the transaction commits.
+7. **The copy is archived:** `course.status = 'MERGED'`, `merged_into_course_id = P`, unpublished, hidden from course lists and catalogs. Its slug redirects to P, unless P is private.
+8. Not in v1 (see 10.6.1): cache invalidation, webhooks (`course.merged`), analytics events and emails after the transaction commits.
 
-**Plan validation (before the merge can start).** `POST /course/merge/plan` rejects the selection, and the wizard's Cohorts step shows why and blocks **Merge courses**, when:
+**Plan validation (before the merge can start).** `POST /course/merge/plan` returns these as `conflicts`, the wizard's Cohorts step shows why and blocks **Merge courses**, and `POST /course/merge` rejects the merge with `409 COURSE_MERGE_BLOCKED`, when:
 
 - a cohort is already linked to the primary course and to a selected copy, or to two selected copies (`cohort_course` allows one row per cohort and course);
-- a student would be moved into a group where they already have a `groupmember` row (`unique_group_profile`).
+- a student would be moved into a group where they already have a `groupmember` row (`unique_group_profile`), including when two copies would move the same student into P's Direct group;
+- a selected course is not found, is a template, or is not active.
+
+`POST /course/merge` also returns `409 COURSE_MERGE_BLOCKED` when a cohort picked for a copy is already linked to a selected course, is picked for two copies, or is not in the org, and `409 COURSE_MERGE_BUSY` when a selected course is in another queued, running or undoing merge.
 
 The admin resolves it by unlinking the cohort from one of the courses (the cohort page's existing remove-course action) or by deselecting a copy, then re-runs the plan. Combining two enrollment groups into one is out of scope for v1. Because conflicts are caught in the plan, an accepted plan cannot fail on these constraints partway through the job.
 
-Each copy merges in its own transaction inside a background job (BullMQ). The job reports progress per step. While it runs, all involved courses are read-only and show "Merge in progress".
+Each copy merges in its own transaction inside a background job (BullMQ). The job saves its progress after each copy. While it runs, writes to the involved courses are blocked (see 10.6.1, Locks).
 
 #### 10.6 Undo merge
 
 - Every changed row is recorded in `course_merge_change(merge_id, table_name, row_id, column_name, old_value, new_value)`.
-- **Undo merge** is available in the primary course's Settings → Merge history, and on the merge result screen, for 30 days.
+- **Undo merge** is available in the primary course's Settings → Merge history for 30 days. The result screen shows the undo date.
 - Undo replays the change log in reverse: restores the copies (`status`, slug, publish state), moves cohort links and groups back, restores remapped references, deletes the created overrides and synced roster rows.
 - Activity created after the merge:
   - on items the copy had: moved back to the copy's item through the match map;
-  - on items the copy never had (gained in the merge): undo clones those items into the restored copy (with `source_id` lineage) and moves the activity onto the clones, so the student still sees it in the course they are enrolled in. The undo preview lists them ("Week 4: 10 lessons and 1 project will be added to the restored course, with 12 lesson completions").
+  - on items the copy never had (gained in the merge): undo clones those items into the restored copy (with `source_id` lineage) and moves the activity onto the clones, so the student still sees it in the course they are enrolled in. The undo dialog shows how many such items will be copied into the restored courses.
 - Content edits made to the primary course after the merge stay on the primary course. Copies come back as they were at merge time, plus any gained items that carry post-merge activity.
 - After 30 days the merge is finalized: a scheduled job purges the change log and the archived copies' unreferenced content. Finalizing early is an admin action.
   - `question_answer.question_id` cascades on delete, so the purge never deletes a question that has answers. Those questions, their options and their exercise stay as read-only rows on the archived copy, which grading links to ("3 answers belong to questions removed in the merge").
   - The archived course row itself is kept for the redirect and for those references; only unreferenced sections, lessons, blocks, exercises and questions are purged.
 
+#### 10.6.1 What v1 ships
+
+- **Org admins only**, through `/course/merge/*`, except the public `GET /course/merge/redirect/:slug`, which only returns where a merged copy's slug now points. There is no feature flag: the repo has no flag mechanism.
+- **Newsfeed posts for everyone on a copy** (no `group_id`) move with the copy and get the moved group when the copy has one cohort link (or none, so its group becomes the link group). With two or more links they stay on the archived copy, because no single cohort owns them.
+- **Invite links** move to P. A copy's Direct invite links point at the copy's only cohort link when it has one, and enroll into P's Direct group otherwise.
+- **Tag assignments** move to P when P does not already have the tag.
+- **Lesson comments** on matched lessons move to P, including staff replies, so threads stay whole.
+- **Activity of staff** in a copy's Direct group stays on the archived copy when the copy has a cohort link; only its students and its link groups move. A copy with no link moves its whole group, staff included (see 10.5).
+- **Defaults**: an "Only in copy" item with learner activity starts as **Add to merged course** in the wizard. The API keeps the admin's `addToPrimary` list as sent.
+- **Choice answers** (radio and checkbox) are rewritten to the primary question's options, matched by position and label.
+- **A cohort's own schedule** on a copy's link moves to the primary items. Where the copy's base schedule also differs, the cohort's own values win and the copy's values fill the rest.
+- **Undo** also returns activity of students who joined a moved cohort group after the merge.
+- **Finalizing** marks a completed or failed merge `FINALIZED` and deletes its change log. Purging the archived copies' unreferenced content, finalizing early, cache invalidation, the `course.merged` webhook, analytics events, emails and the optional newsfeed post are not in v1.
+- **Locks**: while a merge is queued, running or being undone, course routes behind `courseTeamMemberMiddleware` and `courseTeamMemberOrAutomationKeyMiddleware` answer writes with `423 COURSE_MERGE_IN_PROGRESS`.
+
 #### 10.7 Merge wizard (UI)
 
 Full-page flow at `/org/[slug]/courses/merge`, built only from existing app components:
 
-- Page shell: `@cio/ui/base/page` (`Page.Root`, `Page.Header`, `Page.Body`), the shell the Courses page builds on (`Page.Root` and `Page.Body`).
-- Step indicator: the onboarding `Stepper` (`$features/onboarding/components/stepper.svelte`: "Step 1 of 4" label, step name, segmented bars). Move it to `@cio/ui/custom/stepper` so both flows share it, with a Storybook story.
+- Page shell: `@cio/ui/base/page` (`Page.Root`, `Page.Header`, `Page.Body`), the shell the Courses page builds on.
+- Step indicator: the shared `Stepper` (`@cio/ui/custom/stepper`, with a Storybook story), also used by onboarding.
 - Footer actions follow the dialog button hierarchy: Back `variant="secondary"`, Cancel `variant="outline"`, primary CTA on the right, all `size="sm"`.
-- Lists use `Item` and `Table`, states use `Badge`, notices use `Alert`, side-by-side diffs open in a `Sheet`, empty states use `Empty`.
-- No custom shadows, gradients or one-off cards. Courses render with the existing `CourseCard`.
+- Lists and progress rows use `Item`, states use `Badge`, notices use `Alert`, extra detail sits in tooltips.
+- No custom shadows, gradients or one-off cards.
 - All copy in `en.json` under `course.merge.*`; Playwright hooks via `testId` (`course-merge-start`, `course-merge-submit`, `course-merge-undo`).
 
 Four steps and a result screen:
 
-1. **Choose courses.** Detected copy group preselected. Each row shows title, students, lessons, exercises, created date, linked cohort, and a radio for **Primary** with a "Recommended" badge and its reason. Admins can add or remove courses.
-2. **Review content.** One tree of the primary course (sections → lessons and exercises) with a column per copy. Each cell is a chip: Same, Schedule, Differs, Missing, Only here. A summary bar counts each class. Clicking a cell opens a side-by-side diff (blocks, or questions and options) and the action choices from 10.4.
-3. **Cohorts.** One row per copy: linked cohort (or a picker to choose or create one), students moving, cohort start date, roster sync toggle with the number of students it adds.
-4. **Confirm.** Course name after the merge (default: the primary's title without its batch suffix, e.g. "Data Analysis"). Plain-language summary: courses becoming one, enrollments, submissions and completions moving, items added per cohort, copies archived, undo date. A checkbox to confirm, then **Merge courses**.
+1. **Choose courses.** The first detected copy group is preselected (also when the wizard opens from the toolbar button). Each row shows title, students, lessons, exercises and linked cohorts, and a radio for **Primary** with a "Recommended" badge whose tooltip gives its reason. Admins can add or remove courses. A course that cannot be merged is flagged here.
+2. **Review content.** A summary bar counts each class (Same, Schedule, Differs, Missing, Only here). **Needs a decision** lists only-in-copy items, similar-title matches and missing items with the action choices from 10.4. The outline of the primary course shows a chip per copy; each chip's tooltip explains the class. Not in v1: a side-by-side diff.
+3. **Cohorts.** One row per copy: students moving, the linked cohort (or a picker to choose or create one), where direct students go, and the roster sync toggle with the number of students it adds. Conflicts are listed here and block the merge; the plan is checked again when the page regains focus.
+4. **Confirm.** Course name after the merge (default: the primary's title without its batch suffix, e.g. "Data Analysis"). Plain-language summary: courses becoming one, students, submissions and completions moving, items cohorts gain in total, copies archived, the 30-day undo. A checkbox to confirm, then **Merge courses**.
 
-**Merging animation.** The selected `CourseCard`s slide into the primary card and stack, using Svelte's `animate:flip` and `fly` transitions, as the dashboard already does elsewhere. A checklist shows the job's real steps (matching content, moving enrollments, moving submissions and answers, saving cohort schedules, archiving copies) with live counts. Respects `prefers-reduced-motion` (no movement, checklist only).
+**Merging progress.** The copies' rows leave the list one by one as they merge into the primary row, using Svelte's `animate:flip` and `fly` transitions. A checklist shows the job's steps (matching content, moving enrollments, moving submissions and answers, saving cohort schedules, archiving copies) with counts, updated after each copy. Respects `prefers-reduced-motion` (no movement).
 
-**Result.** One course card ("Data Analysis · 7 cohorts · 126 students"), **Open course**, and a callout: "You can undo this merge until 16 Dec 2026 from Settings → Merge history."
+**Result.** The merged course ("Data Analysis · 7 cohorts · 126 students"), **Open course**, and a callout: "You can undo this merge until 16 Dec 2026 from Settings → Merge history."
 
 #### 10.8 Undo UI
 
-Settings → Merge history lists merges with date, admin, courses and days left. **Undo merge** opens a preview: courses that come back, enrollments that move back, post-merge activity and where it goes. Confirm runs a reverse animation (the card splits back into the copies) and ends on the restored course list.
+Settings → Merge history lists merges with date, admin, the other courses and days left. **Undo merge** opens a dialog with the number of courses that come back and how many post-merge items are copied into them. Confirming marks the merge **Undoing** right away, which locks its courses. A toast reports when the undo finishes, and the history and course reload in place.
 
 #### 10.9 Student experience during and after a merge
 
@@ -317,12 +335,13 @@ export const cohortCourseItemOverride = pgTable(
     isUnlocked: boolean('is_unlocked'),
     unlockAt: timestamp('unlock_at', { withTimezone: true, mode: 'string' }), // no base column on lesson/exercise
     clearedFields: text('cleared_fields').array().notNull().default(sql`'{}'`), // fields resolved to null instead of the base value
-    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' }).defaultNow()
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
   },
   (table) => [
-    check('override_one_target', sql`(lesson_id is null) <> (exercise_id is null)`),
-    uniqueIndex('override_link_lesson').on(table.cohortCourseId, table.lessonId).where(sql`lesson_id is not null`),
-    uniqueIndex('override_link_exercise').on(table.cohortCourseId, table.exerciseId).where(sql`exercise_id is not null`)
+    check('cohort_course_item_override_one_target', sql`(lesson_id is null) <> (exercise_id is null)`),
+    uniqueIndex('cohort_course_item_override_link_lesson_unique').on(table.cohortCourseId, table.lessonId).where(sql`lesson_id is not null`),
+    uniqueIndex('cohort_course_item_override_link_exercise_unique').on(table.cohortCourseId, table.exerciseId).where(sql`exercise_id is not null`)
   ]
 );
 
@@ -331,6 +350,9 @@ groupMemberId: uuid('group_member_id'), // FK groupmember.id, cascade
 
 // course_newsfeed: add
 groupId: uuid('group_id'), // null = every learner on the course
+
+// live_session_reminder_delivery: add
+groupMemberId: uuid('group_member_id'), // FK groupmember.id, cascade
 
 // course_invite: add
 cohortCourseId: uuid('cohort_course_id'),
@@ -346,22 +368,26 @@ export const courseMerge = pgTable('course_merge', {
   primaryCourseId: uuid('primary_course_id').notNull(),
   copyCourseIds: uuid('copy_course_ids').array().notNull(),
   plan: jsonb().notNull(), // match map and actions confirmed in the wizard
-  status: varchar().notNull(), // PENDING | RUNNING | COMPLETED | FAILED | REVERTING | REVERTED | FINALIZED
+  status: varchar().default('PENDING').notNull(), // PENDING | RUNNING | COMPLETED | FAILED | REVERTING | REVERTED | FINALIZED
+  progress: jsonb(), // steps the job has finished, with counts, for the progress checklist
+  lastError: text('last_error'),
   createdByProfileId: uuid('created_by_profile_id').notNull(),
   createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
   completedAt: timestamp('completed_at', { withTimezone: true, mode: 'string' }),
   undoUntil: timestamp('undo_until', { withTimezone: true, mode: 'string' }),
-  revertedAt: timestamp('reverted_at', { withTimezone: true, mode: 'string' })
+  revertedAt: timestamp('reverted_at', { withTimezone: true, mode: 'string' }),
+  revertedByProfileId: uuid('reverted_by_profile_id')
 });
 
 export const courseMergeChange = pgTable('course_merge_change', {
-  id: bigserial({ mode: 'number' }).primaryKey(),
+  id: bigint({ mode: 'number' }).primaryKey().generatedByDefaultAsIdentity(),
   mergeId: uuid('merge_id').notNull(), // FK course_merge.id, cascade
   tableName: varchar('table_name').notNull(),
   rowId: text('row_id').notNull(),
   columnName: varchar('column_name').notNull(),
   oldValue: jsonb('old_value'),
-  newValue: jsonb('new_value')
+  newValue: jsonb('new_value'),
+  createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
 });
 ```
 
@@ -369,23 +395,45 @@ export const courseMergeChange = pgTable('course_merge_change', {
 
 1. Add the columns and tables above. Use `'MERGED'` as a new `course.status` value (a free `text` column today with ACTIVE and DELETED, so no DDL).
 2. Give every existing cohort link its own group, including courses with a single link, so cohort learners are no longer Direct learners:
-   - Create a group per `cohort_course` row and store it in `cohort_course.group_id`.
+   - Create a group per `cohort_course` row and store it in `cohort_course.group_id`. A link on a course with no group (none expected) is skipped and keeps a null `group_id`.
    - **Move** each student `groupmember` in `course.group_id` whose profile is on that link's cohort roster into the link's group by updating `groupmember.group_id`. The row keeps its ID, so submissions, answers, attendance, comments and completion records stay attached.
    - A student on the rosters of two cohorts linked to the same course (the one production course with two links) keeps their existing row in the earliest link's group and gets a new, empty enrollment in the other.
    - Students not on any linked roster stay in `course.group_id` and show as **Direct**. Students missing from their cohort's roster (roster drift) therefore show as Direct until an admin adds them to the cohort, or until a merge's roster sync does.
    - Staff (ADMIN, TUTOR) stay in `course.group_id` and are also inserted into each link group with their cohort role (on conflict do nothing).
    - The cohort filter labels each link group with its cohort's name and `course.group_id` as "Direct".
    - Course access, cohort status and the cohort window then apply to cohort learners as FR2 describes, because they no longer hold a Direct enrollment.
-3. Backfill `lesson_completion.group_member_id` and `lesson_video_progress.group_member_id` from the profile's groupmember for that course, whether it is in `course.group_id` or a `cohort_course.group_id`. For a student enrolled in two link groups, use the row moved in step 2 (the earliest link's). Rows with no groupmember (6 completions in production, from removed students) stay null.
+3. Backfill `lesson_completion.group_member_id` and `lesson_video_progress.group_member_id` from the profile's groupmember for that course, whether it is in `course.group_id` or a `cohort_course.group_id`. Prefer the Direct groupmember when there is one (staff keep theirs there). Otherwise use the earliest link's student row, which is the row moved in step 2, even when the person is also staff on an earlier linked cohort. Rows with no groupmember (6 completions in production, from removed students) stay null. Backfill `live_session_reminder_delivery` rows (all statuses) the same way, so a reminder queued before the cutover is not sent twice.
 4. Replace unique `(lesson_id, profile_id)` on `lesson_completion` with unique `(lesson_id, group_member_id)` where `group_member_id is not null`, keeping `(lesson_id, profile_id)` unique where it is null. Same for video progress with `asset_id`.
-5. Replace `course_completion_record_course_profile_cycle_key` with unique `(group_member_id, cycle_number)`.
+5. Same for `live_session_reminder_delivery` with `offset_minutes`: unique `(lesson_id, group_member_id, offset_minutes)` where `group_member_id is not null`, keeping `(lesson_id, profile_id, offset_minutes)` unique where it is null.
+6. Replace `course_completion_record_course_profile_cycle_key` with unique `(group_member_id, cycle_number)`.
+
+Before deploying, run this read-only report against production. It shows, per course with a cohort link, how many students Backfill 2 moves into each cohort and how many stay Direct:
+
+```sql
+SELECT c."title" AS course, target."cohort_id", coalesce(ch."name", 'Direct') AS enrollment, count(*) AS students
+FROM "course" c
+JOIN "groupmember" gm ON gm."group_id" = c."group_id" AND gm."role_id" = 3
+LEFT JOIN LATERAL (
+  SELECT cc."cohort_id" FROM "cohort_course" cc
+  JOIN "cohort_member" cm ON cm."cohort_id" = cc."cohort_id" AND cm."profile_id" = gm."profile_id" AND cm."role_id" = 3
+  WHERE cc."course_id" = c."id"
+  ORDER BY cc."added_at", cc."id"
+  LIMIT 1
+) target ON true
+LEFT JOIN "cohort" ch ON ch."id" = target."cohort_id"
+WHERE EXISTS (SELECT 1 FROM "cohort_course" cc WHERE cc."course_id" = c."id")
+GROUP BY c."id", c."title", target."cohort_id", ch."name"
+ORDER BY c."title", enrollment;
+```
+
+`apps/api/src/__tests__/db/cohort-backfill-migration.db.test.ts` runs the backfill statements from the migration file inside a rolled-back transaction and checks one fixture course with two linked cohorts: a Direct student, a student on both rosters, a tutor, a student on the later roster only, and a person who tutors the earlier cohort and studies in the later one.
 
 Check the journal `when` against `main` before merging (see CLAUDE.md, Database migrations).
 
 ### Query layer (`packages/db/src/queries/`)
 
 - `cohort/cohort-course.ts`: `getCourseEnrollmentGroups(courseId, tx?)`, `getCohortCourseByGroupId`, `createCohortCourseGroup`, overrides CRUD, `getResolvedLessonSchedule(lessonId, cohortCourseId)`.
-- `course/merge.ts`: `findCopyGroupCandidates(orgId)`, `loadCourseGraph(courseId)` (export and reuse the private `loadGraph` in `template-sync.ts`), `insertMergeChanges`, `remapRows(table, column, idMap, tx)` returning the changes, `listMergeChanges(mergeId)`.
+- `course/merge.ts`: `listMergeableOrgCourses(orgId)`, content and membership listings for the plan, `remapMergeColumn` and `updateMergeRows` (which return the change-log rows), `insertMergeChanges`, `listMergeChanges(mergeId)`, `restoreMergeChange`, and the undo clones.
 - Existing queries in the 28 files take a `groupIds: string[]` filter instead of reading `course.group_id`.
 
 ### Services (`apps/api/src/services/`)
@@ -393,9 +441,7 @@ Check the journal `when` against `main` before merging (see CLAUDE.md, Database 
 - `course/enrollment-context.ts`: `resolveCourseEnrollment`.
 - `cohort/cohort.ts`: link creation makes a group; enroll and remove target link groups.
 - `cohort/schedule.ts`: overrides, shift schedule.
-- `course/merge/plan.ts`: suggestions, matching, classification, plan preview (no writes).
-- `course/merge/run.ts`: job handler, per-copy transaction, progress events.
-- `course/merge/revert.ts`: undo preview and undo job.
+- `course/merge/plan.ts`, `run.ts`, `revert.ts` (in `packages/core/src/services/`): suggestions, matching and plan preview (no writes); the job handler with one transaction per copy, saving progress to `course_merge.progress`; undo preview, the undo job and finalizing. `apps/api/src/services/course/merge.ts` maps their errors to HTTP codes and queues the jobs.
 - `course/clone.ts`: always set lineage, keep `due_by`.
 
 ### Routes
@@ -408,25 +454,25 @@ Check the journal `when` against `main` before merging (see CLAUDE.md, Database 
 | `GET` | `/course/merge/:mergeId` | Status and progress | Org admin |
 | `GET` | `/course/merge/:mergeId/revert-preview` | What undo will do | Org admin |
 | `POST` | `/course/merge/:mergeId/revert` | Start undo | Org admin |
-| `GET` | `/course/:courseId/merges` | Merge history for a course | Org admin |
+| `GET` | `/course/merge/course/:courseId` | Merge history for a course | Org admin |
+| `GET` | `/course/merge/redirect/:slug` | Where a merged copy's slug now points, or null | Public |
 | `GET` | `/cohort/:cohortId/courses/:courseId/schedule` | Overrides for a link | Cohort team |
 | `PUT` | `/cohort/:cohortId/courses/:courseId/schedule` | Upsert overrides | Cohort team |
 | `POST` | `/cohort/:cohortId/courses/:courseId/schedule/shift` | Copy and shift from another link | Cohort team |
 
-Existing course list endpoints (people, marks, submissions, attendance, analytics, newsfeed) accept `cohortId` (or `cohortId=direct`). Each route returns one response shape.
+Existing course list endpoints (people, marks, submissions, analytics, newsfeed) accept `cohortId` (or `cohortId=direct`). Each route returns one response shape. The attendance page filters the course's students by enrollment group in the dashboard.
 
 ### Dashboard
 
 - `features/course/components/cohort-filter.svelte`: header filter, state in `?cohortId=`.
 - `features/course/components/schedule-by-cohort.svelte`: lesson and exercise editor panel.
-- `features/course/pages/merge/`: wizard steps, animation, result.
-- `features/course/components/merge-history.svelte`: settings section and undo dialog.
+- `features/course-merge/components/`: the wizard (`merge-wizard.svelte`, `step-*.svelte`), `merge-progress.svelte`, `merge-result.svelte`, `merge-suggestion-banner.svelte`, and `merge-history-section.svelte` (settings section and undo dialog). Route: `routes/(app)/org/[slug]/courses/merge/+page.svelte`.
 - Courses page: suggestion banner and toolbar button.
 - All copy in `en.json` under `course.cohorts.*` and `course.merge.*`; run `pnpm translate`.
 
 ## Implementation Order
 
-1. **Schema and backfill.** Migration, backfills, unique-key changes. No behavior change.
+1. **Schema and backfill.** Migration, backfills, unique-key changes, and the lesson-completion and live-session-reminder upserts moved to the new keys. Cohort learners leave Direct, so course access, cohort status and the cohort window start to apply to them (Migration, step 2).
 2. **Enrollment groups.** Link groups, cohort enroll and remove, access check, `resolveCourseEnrollment`.
 3. **Read paths.** Group filters across the 28 files, API v1 and MCP `cohortId` params.
 4. **Cohort filter UI** on course pages.
@@ -450,7 +496,7 @@ Existing course list endpoints (people, marks, submissions, attendance, analytic
 10. The two Academy A cohorts missing Week 4 gain it after the merge, locked if the admin chose that.
 11. Answers to questions that did not match remain viewable, before and after finalization, and submission totals are unchanged.
 12. Undo within 30 days restores every copy, its enrollments and its activity. Post-merge activity on gained items moves to clones of those items in the restored copy, and stays visible to the student.
-13. Old copy URLs redirect to the merged course.
+13. Old copy URLs redirect to the merged course, unless it is private.
 14. All new UI strings use translation keys. API and dashboard builds pass.
 
 ## Risks and Mitigations
@@ -459,7 +505,7 @@ Existing course list endpoints (people, marks, submissions, attendance, analytic
 - **Merge corrupts data.** Per-copy transactions, a change log written in the same transaction, a dry-run plan the admin reviews, read-only lock during the job, and a rollback-sensitive integration test (fail on the last copy, assert earlier copies are intact or fully applied).
 - **Fuzzy matching pairs the wrong items.** Fuzzy matches are never applied silently; they appear as "Matched by similar title" in the review step for the admin to confirm.
 - **Undo after heavy post-merge activity.** The undo preview lists the gained items that will be cloned into each restored copy and the activity that moves onto them, before the admin confirms.
-- **Backfill moves the wrong students.** The backfill only moves students whose profile is on the link's cohort roster; everyone else stays Direct. Run it first as a dry run that reports per course how many students move to each cohort and how many stay Direct, and add a migration test with one course, two linked cohorts, a Direct student and a student on both rosters.
+- **Backfill moves the wrong students.** The backfill only moves students whose profile is on the link's cohort roster; everyone else stays Direct. Run the read-only report under Migration first to see, per course, how many students move to each cohort and how many stay Direct. `cohort-backfill-migration.db.test.ts` covers one course with two linked cohorts, a Direct student and a student on both rosters.
 
 ## Customer follow-ups (from the audit)
 

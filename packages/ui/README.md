@@ -616,6 +616,18 @@ Read-only `InputGroup` that shows a value with an inline Copy button. Focusing t
 />
 ```
 
+### Stepper (`src/custom/stepper/`)
+
+Progress for a multi-step flow: a "Step 1 of 4" label, the current step's name, and one bar per step, filled up to `current`. Onboarding and the course merge wizard use it. The host passes translated labels.
+
+```svelte
+<script lang="ts">
+  import { Stepper } from '@cio/ui/custom/stepper';
+</script>
+
+<Stepper current={2} total={4} stepText={$t('course.merge.step_count', { current: 2, total: 4 })} label={stepLabel} />
+```
+
 ### AI client badge (`src/custom/ai-client-badge/`)
 
 `AiClientBadge` shows which AI client or integration made a change. Pass the stored `clientName`; matching is case-insensitive and loose, and covers the names clients send as MCP `clientInfo.name` or register as an OAuth client name (`claude-ai`, `claude-code`, `codex-mcp-client`, `cursor-vscode`, `Visual Studio Code`, `gemini-cli-mcp-client`, `goose-cli`, `openai-mcp`, and so on). `resolveAiClient(name)` returns `{ kind, label, iconPath }` for logic outside the badge.

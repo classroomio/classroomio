@@ -52,7 +52,7 @@ describe('course newsfeed services only reach announcements of the course in the
     await updateNewsfeedReactionService(COURSE_ID, FEED_ID, {} as never).catch(() => undefined);
     await deleteNewsfeedService(COURSE_ID, FEED_ID).catch(() => undefined);
 
-    expect(getNewsfeedById).toHaveBeenCalledWith(COURSE_ID, FEED_ID);
+    expect(getNewsfeedById).toHaveBeenCalledWith(COURSE_ID, FEED_ID, undefined);
     expect(updateNewsfeed).toHaveBeenNthCalledWith(1, COURSE_ID, FEED_ID, expect.objectContaining({ content: 'x' }));
     expect(updateNewsfeed).toHaveBeenNthCalledWith(2, COURSE_ID, FEED_ID, { reaction: {} });
     expect(deleteNewsfeed).toHaveBeenCalledWith(COURSE_ID, FEED_ID);
@@ -82,6 +82,6 @@ describe('course newsfeed services only reach announcements of the course in the
     vi.mocked(createNewsfeedComment).mockResolvedValue({ id: 1 } as never);
 
     await expect(createNewsfeedCommentService(COURSE_ID, FEED_ID, 'member-1', 'Hi')).resolves.toEqual({ id: 1 });
-    expect(getNewsfeedById).toHaveBeenCalledWith(COURSE_ID, FEED_ID);
+    expect(getNewsfeedById).toHaveBeenCalledWith(COURSE_ID, FEED_ID, undefined);
   });
 });

@@ -31,14 +31,17 @@ import { handleError } from '@api/utils/errors';
 import { newsfeedCommentAuthorOnlyMiddleware } from '@api/middlewares/newsfeed-comment-author-only';
 import { newsfeedCommentAuthorOrTeamMiddleware } from '@api/middlewares/newsfeed-comment-author-or-team';
 import { zValidator } from '@hono/zod-validator';
+import { resolveViewerGroupIds } from '@api/services/course/enrollment-context';
 
 export const newsfeedRouter = new Hono()
   // Newsfeed CRUD routes
   .get('/', authMiddleware, courseMemberMiddleware, zValidator('query', ZNewsfeedListQuery), async (c) => {
     try {
+      const user = c.get('user')!;
       const courseId = c.req.param('courseId')!;
-      const { cursor, limit = 10 } = c.req.valid('query');
-      const result = await listNewsfeedPaginated(courseId, { cursor, limit });
+      const { cursor, limit = 10, cohortId } = c.req.valid('query');
+      const audienceGroupIds = await resolveViewerGroupIds(courseId, user.id, { cohortId });
+      const result = await listNewsfeedPaginated(courseId, { cursor, limit, audienceGroupIds });
 
       return c.json({ success: true, data: result }, 200);
     } catch (error) {
@@ -47,9 +50,11 @@ export const newsfeedRouter = new Hono()
   })
   .get('/:feedId', authMiddleware, courseMemberMiddleware, zValidator('param', ZNewsfeedGetParam), async (c) => {
     try {
+      const user = c.get('user')!;
       const courseId = c.req.param('courseId')!;
       const { feedId } = c.req.valid('param');
-      const feed = await getNewsfeedItem(courseId, feedId);
+      const audienceGroupIds = await resolveViewerGroupIds(courseId, user.id);
+      const feed = await getNewsfeedItem(courseId, feedId, audienceGroupIds);
 
       return c.json({ success: true, data: feed }, 200);
     } catch (error) {
@@ -134,18 +139,18 @@ export const newsfeedRouter = new Hono()
     zValidator('query', ZNewsfeedCommentThreadQuery),
     async (c) => {
       try {
+        const user = c.get('user')!;
         const courseId = c.req.param('courseId')!;
         const { feedId } = c.req.valid('param');
         const { rootId, cursor, childCursor, limit = 5, childLimit = 3, maxDepth = 3 } = c.req.valid('query');
+        const audienceGroupIds = await resolveViewerGroupIds(courseId, user.id);
 
-        const result = await getNewsfeedCommentThreadService(courseId, feedId, {
-          rootId,
-          cursor,
-          childCursor,
-          rootLimit: limit,
-          childLimit,
-          maxDepth
-        });
+        const result = await getNewsfeedCommentThreadService(
+          courseId,
+          feedId,
+          { rootId, cursor, childCursor, rootLimit: limit, childLimit, maxDepth },
+          audienceGroupIds
+        );
 
         return c.json({ success: true, data: result }, 200);
       } catch (error) {
@@ -171,7 +176,15 @@ export const newsfeedRouter = new Hono()
           return c.json({ success: false, error: 'User is not a member of this course' }, 403);
         }
 
-        const comment = await createNewsfeedCommentService(courseId, feedId, groupMemberId, content, parentId);
+        const audienceGroupIds = await resolveViewerGroupIds(courseId, user.id);
+        const comment = await createNewsfeedCommentService(
+          courseId,
+          feedId,
+          groupMemberId,
+          content,
+          parentId,
+          audienceGroupIds
+        );
 
         return c.json({ success: true, data: comment }, 201);
       } catch (error) {

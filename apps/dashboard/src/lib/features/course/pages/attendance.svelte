@@ -16,6 +16,8 @@
   import { getCourseContent } from '$features/course/utils/content';
   import { ContentType } from '@cio/utils/constants/content';
   import { flattenNavigableItems } from '@cio/utils/functions/course-progression';
+  import { page } from '$app/state';
+  import { getCohortFilter, getCohortFilterGroupId } from '$features/course/utils/cohort-filter';
 
   interface Props {
     courseId: string;
@@ -23,10 +25,18 @@
 
   let { courseId }: Props = $props();
 
+  const cohortGroupId = $derived(
+    getCohortFilterGroupId(getCohortFilter(page.url), courseApi.course?.enrollmentGroups ?? [])
+  );
   const students: CourseMembers = $derived(
     $isOrgStudent
       ? courseApi.group.people.filter((person) => !!person.profile && person.profile.id === $profile.id)
-      : courseApi.group.people.filter((person) => !!person.profile && Number(person.roleId) === ROLE.STUDENT)
+      : courseApi.group.people.filter(
+          (person) =>
+            !!person.profile &&
+            Number(person.roleId) === ROLE.STUDENT &&
+            (!cohortGroupId || person.groupId === cohortGroupId)
+        )
   );
 
   const canManageAttendance = $derived($isOrgStudent === false);

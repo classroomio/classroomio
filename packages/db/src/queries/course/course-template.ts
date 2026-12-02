@@ -1,9 +1,10 @@
 import * as schema from '@db/schema';
 
-import { and, asc, count, desc, eq, inArray, ne, sql } from 'drizzle-orm';
+import { and, asc, count, countDistinct, desc, eq, inArray, ne, sql } from 'drizzle-orm';
 import { db, type DbOrTxClient } from '@db/drizzle';
 
 import { ROLE } from '@cio/utils/constants';
+import { courseOwnsGroupSql } from '@db/queries/cohort/cohort-course';
 
 export async function countOrgTemplates(orgId: string, dbClient: DbOrTxClient = db) {
   try {
@@ -50,9 +51,9 @@ export async function retireSeededTemplates(orgId: string, dbClient: DbOrTxClien
 export async function countCourseStudents(courseId: string, dbClient: DbOrTxClient = db) {
   try {
     const [row] = await dbClient
-      .select({ count: count() })
+      .select({ count: countDistinct(schema.groupmember.profileId) })
       .from(schema.groupmember)
-      .innerJoin(schema.course, eq(schema.course.groupId, schema.groupmember.groupId))
+      .innerJoin(schema.course, courseOwnsGroupSql(schema.groupmember.groupId))
       .where(and(eq(schema.course.id, courseId), eq(schema.groupmember.roleId, ROLE.STUDENT)));
 
     return Number(row?.count ?? 0);

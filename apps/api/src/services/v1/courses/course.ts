@@ -65,9 +65,10 @@ export async function getCourseService(orgId: string, actorId: string | null, pa
     getCourse(params.courseId),
     getCourseTagsForOrganization(orgId, params.courseId)
   ]);
+  const { enrollmentGroups: _enrollmentGroups, ...publicCourse } = course;
   const outline = buildCourseOutline(course.content);
 
-  return { ...course, tags: tags.map(toTagPreview), content: { ...course.content, outline } };
+  return { ...publicCourse, tags: tags.map(toTagPreview), content: { ...course.content, outline } };
 }
 
 export async function listRelatedCoursesService(

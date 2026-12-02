@@ -128,7 +128,7 @@ describe('welcome emails when adding course members', () => {
 
     await addMembers('course-1', members);
 
-    expect(addCourseMembers).toHaveBeenCalledWith('course-1', members, TX);
+    expect(addCourseMembers).toHaveBeenCalledWith('course-1', members, TX, undefined);
     expect(ensureComplianceEnrollmentRecordsForProfiles).toHaveBeenCalledWith(['course-1'], ['profile-1'], TX);
   });
 

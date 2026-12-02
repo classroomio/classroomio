@@ -14,6 +14,7 @@
   import CertificateDeadlineRequiredDialog from '$features/course/components/certificate-deadline-required-dialog.svelte';
   import { CourseTagPicker, PublicConversionSettingsCard } from '$features/course/components';
   import TemplateSettingsSection from '$features/course/components/template-settings-section.svelte';
+  import { MergeHistorySection } from '$features/course-merge/components';
   import ReminderPicker from '$features/course/components/live-session-reminders/reminder-picker.svelte';
   import DeliveryLogSheet from '$features/course/components/live-session-reminders/delivery-log-sheet.svelte';
   import {
@@ -1278,6 +1279,10 @@
   </SettingsCard>
 
   <TemplateSettingsSection />
+
+  {#if courseApi.course?.id}
+    <MergeHistorySection courseId={courseApi.course.id} />
+  {/if}
 
   <SettingsCard
     id="delete"

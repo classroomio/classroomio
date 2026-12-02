@@ -80,6 +80,12 @@ export const QUEUE_DEFAULTS: Record<QueueName, JobsOptions> = {
     removeOnComplete: { age: 24 * 3_600, count: 500 },
     removeOnFail: { age: 7 * 86_400 }
   },
+  [QUEUE_NAMES.courseMerge]: {
+    // One attempt: a merge logs its own progress and a failed run is undone, not retried.
+    attempts: 1,
+    removeOnComplete: { age: 7 * 86_400, count: 500 },
+    removeOnFail: { age: 14 * 86_400 }
+  },
   [QUEUE_NAMES.maintenance]: {
     attempts: 2,
     backoff: { type: 'exponential', delay: 60_000 },

@@ -39,7 +39,15 @@ always see when the session starts in the zone you intend, regardless of where y
 ### 5. Save the session
 
 Click **Save session** at the end of the **Live session** section. The rest of **Lesson settings** saves automatically, but
-the session fields only save with this button.
+the session fields only save with this button, and each cohort in **Schedule by cohort** saves with its own **Save**.
+
+### Give a cohort its own session
+
+When the course runs in cohorts, **Lesson settings** also shows **Schedule by cohort**. Select **Edit** on a cohort and
+set **Session time**, **Join link**, or **Recording** to **Custom** to give that cohort its own value, then select
+**Save**. That cohort's students see their own time and link on the lesson, and get them in reminders and calendar
+invites. Saving doesn't notify anyone, so tell the cohort yourself if the session was already announced. See
+[Give a cohort its own schedule](/build-courses/create-and-edit-a-lesson#give-a-cohort-its-own-schedule).
 
 ## What students get
 
@@ -62,7 +70,9 @@ it at a glance.
 :::info
 Reminders are sent to enrolled students only. The times shown in emails and the calendar invite use the **Timezone** you
 set on the session. The welcome email, reminders, and updates all reference the same calendar event, so students never
-get a duplicate on their calendar.
+get a duplicate on their calendar. When a cohort has its own time or join link for the session, its students get that
+time and link on a calendar event of their own. Students who received the course's calendar invite before their cohort
+set its own time keep that earlier event, so ask them to remove it.
 :::
 
 ## Change the session time
@@ -70,7 +80,9 @@ get a duplicate on their calendar.
 If you change the **Date and time**, **Join link**, or **Timezone** of a session that was already scheduled, saving asks
 you to confirm with **Notify students of the change?**. Choosing **Save and notify** emails every enrolled
 student about the update with a fresh calendar invite that updates the existing event on their calendar instead of
-creating a duplicate.
+creating a duplicate. Students in a cohort that has its own time or join link get the update with the time and link
+their cohort sees. Students whose cohort sets both its own time and join link aren't emailed, because the course's
+change doesn't reach them.
 
 ![Notify students of the change confirmation over the Lesson settings panel](/help/live-class-change-time.webp)
 

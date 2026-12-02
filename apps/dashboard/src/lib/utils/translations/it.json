@@ -2432,6 +2432,27 @@
       },
       "error": {
         "failed_to_clone": "Impossibile clonare il corso"
+      },
+      "run_cohort": {
+        "title": "Gestisci una nuova coorte",
+        "description": "Gli studenti del nuovo gruppo frequentano {course} secondo il proprio programma e le proprie date di accesso.",
+        "cohort_label": "Coorte",
+        "new_cohort": "Nuova coorte",
+        "name_label": "Nome della coorte",
+        "starts_label": "Inizia",
+        "starts_hint": "Facoltativo. A partire da questa data gli studenti potranno aprire il corso.",
+        "schedule_label": "Programma",
+        "schedule_course": "Programma del corso",
+        "schedule_from": "Copia da {cohort}",
+        "back": "Indietro",
+        "submit": "Inizia coorte",
+        "schedule_hint": "Le date si spostano in base all'intervallo tra le due date di inizio o rimangono invariate se una delle coorti non ha una data di inizio."
+      },
+      "cohort_choice": {
+        "title": "Eseguire di nuovo questo corso?",
+        "description": "{course} è già in corso in {cohorts}. Avvia una nuova coorte per conservare una copia del contenuto e vedere ogni coorte negli stessi rapporti.",
+        "duplicate": "Duplica comunque",
+        "run_cohort": "Gestisci una nuova coorte"
       }
     }
   },
@@ -4004,7 +4025,17 @@
               }
             },
             "settings_completion_none": "Nessuno: facoltativo",
-            "settings_completion_none_helper": "Questo esercizio non blocca la progressione del corso e non è richiesto per il completamento del corso o per i certificati."
+            "settings_completion_none_helper": "Questo esercizio non blocca la progressione del corso e non è richiesto per il completamento del corso o per i certificati.",
+            "draft_recovery": "Per questo esercizio è stata trovata una bozza non salvata. Vorresti ripristinarlo?",
+            "remote_update": {
+              "merged_title": "Modifiche dell'assistente unite",
+              "merged_description": "Le modifiche non salvate sono state conservate mentre venivano aggiunte le modifiche dell'assistente.",
+              "conflict_title": "Esamina le modifiche dell'Assistente",
+              "conflict_description": "L'assistente ha modificato {count} elementi modificati anche da te. La tua versione è attualmente conservata.",
+              "keep_mine": "Mantieni le mie modifiche",
+              "use_assistant": "Utilizza le modifiche dell'assistente",
+              "dismiss": "Ignora"
+            }
           }
         },
         "disabled": "La funzionalità è disabilitata",
@@ -4934,6 +4965,196 @@
       "header": "Nessuna autorizzazione",
       "body": "Sfortunatamente non hai accesso a questo corso.",
       "button": "Vai a casa"
+    },
+    "cohorts": {
+      "schedule": {
+        "heading": "Programma per coorte",
+        "hint": "Una coorte può mantenere le proprie date, collegamenti e accessi per questo elemento. Le coorti sullo stesso corso seguono il corso.",
+        "same_as_course": "Lo stesso del corso",
+        "same_as_course_value": "Uguale al corso · {value}",
+        "custom": "Personalizzato",
+        "none": "Nessuno",
+        "edit": "Modifica",
+        "reset": "Utilizza il programma del corso",
+        "cancel": "Annulla",
+        "save": "Salva",
+        "saved": "Programma della coorte salvato",
+        "save_failed": "Impossibile salvare la pianificazione della coorte",
+        "access": {
+          "inherit": "Lo stesso del corso",
+          "open": "Aperto",
+          "locked": "Bloccato",
+          "opens_on": "Apre il...",
+          "opens_on_value": "Apre il giorno {date}"
+        },
+        "field": {
+          "lessonAt": "Orario della sessione",
+          "callUrl": "Collegamento di partecipazione",
+          "recordingUrl": "Registrazione",
+          "dueBy": "Data di scadenza",
+          "access": "Accesso"
+        }
+      },
+      "join": {
+        "label": "Partecipa",
+        "cohort_hint": "Si uniscono a {cohort} e a tutti i corsi al suo interno, con il relativo programma e le date di accesso."
+      },
+      "audience": {
+        "label": "Visibile a",
+        "everyone": "Tutti"
+      },
+      "filter": {
+        "label": "Coorte",
+        "all": "Tutte le coorti",
+        "direct": "Diretto",
+        "direct_hint": "Persone aggiunte al corso al di fuori di qualsiasi gruppo",
+        "status_open": "Aperto",
+        "status_upcoming": "Non ancora iniziato",
+        "status_closed": "Chiuso agli studenti"
+      }
+    },
+    "merge": {
+      "title": "Unisci corsi",
+      "subtitle": "Trasforma le copie di un corso in un corso, con una coorte per ciascuna copia.",
+      "back": "Corsi",
+      "step_count": "Passaggio {current} di {total}",
+      "review": {
+        "needs_decision": "Serve una decisione",
+        "all_clear": "Niente ha bisogno di una decisione. Ogni elemento corrisponde al corso principale o differisce solo il suo programma.",
+        "only_in_copy": "Solo in {course}",
+        "has_activity": "Ha attività dello studente",
+        "keep_in_copy": "Lasciare una copia archiviata",
+        "add_to_primary": "Aggiungi al corso unito",
+        "similar_title": "Corrisponde a un titolo simile in {course}",
+        "similar_keep": "Stesso articolo",
+        "similar_reject": "Articoli diversi",
+        "missing_for": "{course} non l'ha mai avuto",
+        "missing_gain": "La coorte lo capisce",
+        "missing_lock": "Bloccato per questa coorte",
+        "differs_hint": "La versione principale viene mantenuta. La versione della copia rimane nella copia archiviata.",
+        "stamped": "Date di scadenza fissate dalla duplicazione",
+        "stamped_hint": "Queste date di scadenza corrispondono al momento in cui il corso è stato copiato, quindi l'unione le cancella. Successivamente imposta le date reali per ciascuna coorte.",
+        "outline": "Schema del corso",
+        "no_section": "Nessuna sezione",
+        "class_hints": {
+          "same": "Contenuto identico. L'attività dello studente si sposta sull'elemento principale.",
+          "schedule": "Differiscono solo le date, i collegamenti o l'accesso. La coorte mantiene il proprio programma.",
+          "differs": "Il contenuto è diverso. La versione principale viene mantenuta.",
+          "missing": "La copia non ha mai avuto questo oggetto. La sua coorte lo guadagna.",
+          "only_in_copy": "Solo la copia ha questo oggetto."
+        },
+        "classes": {
+          "same": "Lo stesso",
+          "schedule": "Programma",
+          "differs": "Differisce",
+          "missing": "Mancante",
+          "only_in_copy": "Solo qui"
+        }
+      },
+      "choose": {
+        "suggestions_title": "Corsi che sembrano copie",
+        "suggestions_empty": "Nessuna copia trovata. Aggiungi i corsi da unire di seguito.",
+        "use_suggestion": "Seleziona",
+        "suggestion_count": "{count} corsi",
+        "selected_title": "Corsi da unire",
+        "add_label": "Aggiungi un corso",
+        "primary": "Primario",
+        "primary_hint": "Il corso principale mantiene il collegamento, le impostazioni e i contenuti. Gli altri corsi ne diventano coorti.",
+        "recommended": "Consigliato",
+        "remove": "Rimuovi",
+        "no_cohort": "Nessuna coorte",
+        "need_two": "Scegli almeno due corsi.",
+        "recommended_reason": "Il più completo: {lessons, plural, one {# lezione} other {# lezioni}}, {exercises, plural, one {# esercizio} other {# esercizi}}",
+        "stats": "{students, plural, one {# studente} other {# studenti}} · {lessons, plural, one {# lezione} other {# lezioni}} · {exercises, plural, one {# esercizio} other {# esercizi}}"
+      },
+      "actions": {
+        "back": "Indietro",
+        "cancel": "Annulla",
+        "next": "Continua",
+        "submit": "Unisci corsi"
+      },
+      "steps": {
+        "choose": "Scegli i corsi",
+        "review": "Esamina il contenuto",
+        "cohorts": "Coorti",
+        "confirm": "Conferma"
+      },
+      "cohorts": {
+        "becomes": "Diventa {cohort}",
+        "becomes_many": "Diventa {count} coorti",
+        "pick_label": "Coorte",
+        "new_cohort": "Nuova coorte",
+        "new_cohort_name": "Nome della coorte",
+        "roster_sync": "Aggiungi studenti all'elenco dei gruppi",
+        "direct_to_link": "Gli studenti aggiunti direttamente si uniscono a {cohort}.",
+        "direct_to_primary": "Gli studenti aggiunti direttamente si iscrivono direttamente al corso unito.",
+        "students_moving": "{count, plural, one {# studente viene spostato} other {# studenti vengono spostati}}",
+        "roster_missing": "{count, plural, one {# studente non è ancora nell'elenco} other {# studenti non sono ancora nell'elenco}}"
+      },
+      "result": {
+        "title": "Corsi accorpati",
+        "open": "Corso aperto",
+        "undo_note": "Puoi annullare questa unione fino al giorno {date} da Impostazioni → Unisci cronologia.",
+        "summary": "{cohorts, plural, one {# coorte} other {# coorti}} · {students, plural, one {# studente} other {# studenti}}"
+      },
+      "progress": {
+        "title": "Unire i corsi",
+        "copies": "{done} di {total} corsi uniti",
+        "failed": "La fusione si è interrotta",
+        "failed_hint": "I corsi uniti prima dell'errore rimangono uniti. Annullali da Unisci cronologia nelle impostazioni del corso, quindi riprova.",
+        "steps": {
+          "matching": "Contenuti corrispondenti",
+          "enrollments": "Spostamento iscrizioni",
+          "activity": "Commoventi contributi e risposte",
+          "schedules": "Salvataggio dei programmi di coorte",
+          "archive": "Archiviazione di copie"
+        }
+      },
+      "confirm": {
+        "name_label": "Nome del corso dopo la fusione",
+        "summary_courses": "{count} corsi diventano uno: {course}.",
+        "summary_archived": "Le copie vengono archiviate e i relativi collegamenti aprono il corso unito.",
+        "summary_undo": "Puoi annullare questa unione per 30 giorni.",
+        "checkbox": "Capisco che gli studenti mantengano i loro progressi e le copie vengano archiviate.",
+        "summary_students": "{count, plural, one {# studente viene spostato} other {# studenti vengono spostati}}, con {submissions, plural, one {# consegna} other {# consegne}} e {completions, plural, one {# lezione completata} other {# lezioni completate}}.",
+        "summary_gains": "Le coorti ricevono {count, plural, one {# elemento} other {# elementi}} che il loro corso non aveva mai avuto."
+      },
+      "conflicts": {
+        "title": "Risolvilo prima della fusione",
+        "cohort_linked_twice": "{cohort} è collegato a più di uno di questi corsi. Rimuovilo da un corso nella pagina della coorte.",
+        "course_not_mergeable": "{course} non può essere unito. I modelli e i corsi archiviati rimangono così come sono.",
+        "student_already_enrolled": "{count, plural, one {# studente di {course} è già iscritto dove verrebbe spostato} other {# studenti di {course} sono già iscritti dove verrebbero spostati}}. Rimuovili prima da uno dei corsi."
+      },
+      "toolbar": "Unisci corsi",
+      "history": {
+        "title": "Unisci la cronologia",
+        "description": "I corsi sono confluiti in questo corso. Puoi annullare un'unione per 30 giorni.",
+        "row": "{count} corsi uniti da {name}",
+        "undo": "Annulla l'unione",
+        "undo_title": "Annullare questa unione?",
+        "undo_confirm": "Annulla l'unione",
+        "undoing": "Annullamento dell'unione…",
+        "undone": "Unione annullata",
+        "status": {
+          "PENDING": "In coda",
+          "RUNNING": "Fusione",
+          "COMPLETED": "Uniti",
+          "FAILED": "Fermato",
+          "REVERTING": "Annullamento",
+          "REVERTED": "Annullato",
+          "FINALIZED": "Finale"
+        },
+        "days_left": "{count, plural, one {Resta # giorno per annullare} other {Restano # giorni per annullare}}",
+        "undo_description": "{count, plural, one {# corso torna con i suoi studenti, coorti e calendari} other {# corsi tornano con i loro studenti, coorti e calendari}}. Le modifiche apportate a questo corso dopo l'unione restano qui.",
+        "undo_restored_items": "{count, plural, one {# elemento con attività degli studenti dopo l'unione viene copiato nei corsi ripristinati} other {# elementi con attività degli studenti dopo l'unione vengono copiati nei corsi ripristinati}}.",
+        "undo_failed": "Impossibile annullare l'unione. Niente è stato cambiato."
+      },
+      "banner": {
+        "title": "{count} corsi sembrano copie di {course}",
+        "description": "Uniscili in un unico corso, con una coorte per ogni copia.",
+        "action": "Rivedi l'unione",
+        "dismiss": "Nascondi questo suggerimento"
+      }
     }
   },
   "community": {
@@ -6723,6 +6944,9 @@
       "event_types": {
         "required": "Seleziona almeno un evento"
       }
+    },
+    "cohort": {
+      "window_order": "La data di fine deve essere successiva alla data di inizio"
     }
   },
   "ai_assistant": {

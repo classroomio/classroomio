@@ -1,6 +1,7 @@
 import * as z from 'zod';
 
 import { ZPublicApiCourseParam } from './course';
+import { ZPublicApiCourseCohortFilter } from './course-cohort-scope';
 import { ZPublicApiPaginationQuery } from './pagination';
 
 export const ZPublicApiSubmissionGradingState = z.enum([
@@ -19,7 +20,8 @@ export type TPublicApiCourseSubmissionParam = z.infer<typeof ZPublicApiCourseSub
 export const ZPublicApiCourseSubmissionsQuery = ZPublicApiPaginationQuery.extend({
   exerciseId: z.string().uuid().optional().describe('Only submissions for this exercise'),
   memberId: z.string().uuid().optional().describe('Only submissions by this course member'),
-  gradingState: ZPublicApiSubmissionGradingState.optional().describe('Only submissions in this grading state')
+  gradingState: ZPublicApiSubmissionGradingState.optional().describe('Only submissions in this grading state'),
+  cohortId: ZPublicApiCourseCohortFilter
 });
 export type TPublicApiCourseSubmissionsQuery = z.infer<typeof ZPublicApiCourseSubmissionsQuery>;
 
@@ -54,5 +56,7 @@ export const ZPublicApiUpdateCourseSubmission = z
   });
 export type TPublicApiUpdateCourseSubmission = z.infer<typeof ZPublicApiUpdateCourseSubmission>;
 
-export const ZPublicApiCourseMarksQuery = ZPublicApiPaginationQuery;
+export const ZPublicApiCourseMarksQuery = ZPublicApiPaginationQuery.extend({
+  cohortId: ZPublicApiCourseCohortFilter
+});
 export type TPublicApiCourseMarksQuery = z.infer<typeof ZPublicApiCourseMarksQuery>;

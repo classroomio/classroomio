@@ -1,6 +1,7 @@
 /**
- * Enrols existing cohort members into their cohort's courses, for members added
- * before joining a cohort granted course access. Idempotent.
+ * Enrols existing cohort members into their cohort's courses, through each
+ * cohort link's enrollment group, for members added before joining a cohort
+ * granted course access. Idempotent.
  *
  * Usage:
  *   pnpm db:backfill-cohort-course-enrollment                      # dry run (default)
@@ -35,7 +36,7 @@ const AFFECTED_SQL = `
     cm.profile_id,
     cm.role_id,
     cm.email,
-    c.group_id,
+    cc.group_id,
     c.id AS course_id,
     co.id AS cohort_id,
     co.organization_id
@@ -43,9 +44,9 @@ const AFFECTED_SQL = `
   INNER JOIN cohort co ON co.id = cm.cohort_id
   INNER JOIN cohort_course cc ON cc.cohort_id = co.id
   INNER JOIN course c ON c.id = cc.course_id
-  LEFT JOIN groupmember gm ON gm.group_id = c.group_id AND gm.profile_id = cm.profile_id
+  LEFT JOIN groupmember gm ON gm.group_id = cc.group_id AND gm.profile_id = cm.profile_id
   WHERE cm.profile_id IS NOT NULL
-    AND c.group_id IS NOT NULL
+    AND cc.group_id IS NOT NULL
     AND c.status = 'ACTIVE'
     AND gm.id IS NULL
     ${ORG_FILTER}
@@ -58,8 +59,8 @@ const AFFECTED_SQL = `
  */
 const INSERT_SQL = `
   INSERT INTO groupmember (group_id, role_id, profile_id, email)
-  SELECT DISTINCT ON (c.group_id, cm.profile_id)
-    c.group_id,
+  SELECT DISTINCT ON (cc.group_id, cm.profile_id)
+    cc.group_id,
     cm.role_id,
     cm.profile_id,
     cm.email
@@ -67,13 +68,13 @@ const INSERT_SQL = `
   INNER JOIN cohort co ON co.id = cm.cohort_id
   INNER JOIN cohort_course cc ON cc.cohort_id = co.id
   INNER JOIN course c ON c.id = cc.course_id
-  LEFT JOIN groupmember gm ON gm.group_id = c.group_id AND gm.profile_id = cm.profile_id
+  LEFT JOIN groupmember gm ON gm.group_id = cc.group_id AND gm.profile_id = cm.profile_id
   WHERE cm.profile_id IS NOT NULL
-    AND c.group_id IS NOT NULL
+    AND cc.group_id IS NOT NULL
     AND c.status = 'ACTIVE'
     AND gm.id IS NULL
     ${ORG_FILTER}
-  ORDER BY c.group_id, cm.profile_id, cm.role_id ASC
+  ORDER BY cc.group_id, cm.profile_id, cm.role_id ASC
   ON CONFLICT DO NOTHING
   RETURNING id
 `;

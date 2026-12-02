@@ -17,6 +17,7 @@ import { db, type DbOrTxClient } from '@db/drizzle';
 import { addGroupMembers } from '@db/queries/group/group';
 import { isExerciseCompletedSql } from '@db/queries/course/progression';
 import { deleteStudentCourseProgress } from '@db/queries/course/reset-progress';
+import { courseMembershipSql, courseOwnsGroupSql, progressOfEnrollmentSql } from '@db/queries/cohort/cohort-course';
 
 export type CourseMemberWithProfile = TGroupmember & {
   profile: {
@@ -41,6 +42,8 @@ export interface PaginatedCourseMembersOptions {
   membership?: TCoursePeopleMembership;
   enrolledWithin?: TCoursePeopleEnrolledWindow;
   lastLoginBefore?: TCoursePeopleActivityWindow;
+  /** Enrollment groups to list; all of the course's groups when omitted. */
+  groupIds?: string[];
 }
 
 export type PaginatedCourseMember = CourseMemberWithProfile & {
@@ -76,7 +79,7 @@ function mapCourseMemberRows(
  * @param courseId Course ID
  * @returns Array of course members with profile data
  */
-export async function getCourseMembers(courseId: string): Promise<CourseMemberWithProfile[]> {
+export async function getCourseMembers(courseId: string, groupIds?: string[]): Promise<CourseMemberWithProfile[]> {
   try {
     const result = await db
       .select({
@@ -90,7 +93,7 @@ export async function getCourseMembers(courseId: string): Promise<CourseMemberWi
         }
       })
       .from(schema.groupmember)
-      .innerJoin(schema.course, eq(schema.course.groupId, schema.groupmember.groupId))
+      .innerJoin(schema.course, courseMembershipSql(schema.groupmember, groupIds))
       .leftJoin(schema.profile, eq(schema.groupmember.profileId, schema.profile.id))
       .where(eq(schema.course.id, courseId));
 
@@ -124,7 +127,7 @@ function progressSummaryLateral(courseId: string): SQL {
       FROM lesson l
       JOIN lesson_completion lc
         ON lc.lesson_id = l.id
-       AND lc.profile_id = ${schema.groupmember.profileId}
+       AND ${progressOfEnrollmentSql('lc', schema.groupmember)}
        AND lc.is_complete = true
       WHERE l.course_id = ${courseId} AND l.completion_policy != 'none'
     ) +
@@ -295,7 +298,7 @@ export async function getPaginatedCourseMembers(
     const countQuery = db
       .select({ count: count(schema.groupmember.id) })
       .from(schema.groupmember)
-      .innerJoin(schema.course, eq(schema.course.groupId, schema.groupmember.groupId))
+      .innerJoin(schema.course, courseMembershipSql(schema.groupmember, options.groupIds))
       .leftJoin(schema.profile, eq(schema.groupmember.profileId, schema.profile.id))
       .$dynamic();
 
@@ -322,7 +325,7 @@ export async function getPaginatedCourseMembers(
         enrolledAt: schema.groupmember.createdAt
       })
       .from(schema.groupmember)
-      .innerJoin(schema.course, eq(schema.course.groupId, schema.groupmember.groupId))
+      .innerJoin(schema.course, courseMembershipSql(schema.groupmember, options.groupIds))
       .leftJoin(schema.profile, eq(schema.groupmember.profileId, schema.profile.id))
       .leftJoinLateral(lateral, sql`true`)
       .where(whereClause)
@@ -386,7 +389,7 @@ export async function getCourseMember(
         }
       })
       .from(schema.groupmember)
-      .innerJoin(schema.course, eq(schema.course.groupId, schema.groupmember.groupId))
+      .innerJoin(schema.course, courseOwnsGroupSql(schema.groupmember.groupId))
       .leftJoin(schema.profile, eq(schema.groupmember.profileId, schema.profile.id))
       .where(and(eq(schema.course.id, courseId), eq(schema.groupmember.id, memberId)))
       .limit(1);
@@ -462,13 +465,13 @@ export async function getCourseTeachers(options: {
   const isTeacherRole = or(eq(schema.groupmember.roleId, ROLE.ADMIN), eq(schema.groupmember.roleId, ROLE.TUTOR));
 
   const baseQuery = db
-    .select(profileSelect)
+    .selectDistinct(profileSelect)
     .from(schema.groupmember)
     .innerJoin(schema.profile, eq(schema.groupmember.profileId, schema.profile.id));
 
   const query = courseId
     ? baseQuery
-        .innerJoin(schema.course, eq(schema.course.groupId, schema.groupmember.groupId))
+        .innerJoin(schema.course, courseOwnsGroupSql(schema.groupmember.groupId))
         .where(and(eq(schema.course.id, courseId), isTeacherRole))
     : baseQuery.where(and(eq(schema.groupmember.groupId, groupId!), isTeacherRole));
 
@@ -478,16 +481,17 @@ export async function getCourseTeachers(options: {
 }
 
 /**
- * Adds many members to a course's group, all or none: one duplicate fails the whole call with the unique
- * violation as its cause.
+ * Adds many members to one of the course's enrollment groups (the Direct group unless `targetGroupId` names a cohort
+ * link's group), all or none: one duplicate fails the whole call with the unique violation as its cause.
  */
 export async function addCourseMembers(
   courseId: string,
   members: Array<{ profileId?: string; roleId: number; email?: string }>,
-  dbClient: DbOrTxClient = db
+  dbClient: DbOrTxClient = db,
+  targetGroupId?: string
 ): Promise<TGroupmember[]> {
   try {
-    const groupId = await getCourseGroupId(courseId, dbClient);
+    const groupId = targetGroupId ?? (await getCourseGroupId(courseId, dbClient));
     if (!groupId) {
       throw new Error('Course group not found');
     }
@@ -696,7 +700,7 @@ export async function getCourseMemberIdByEmail(courseId: string, email: string):
     const [row] = await db
       .select({ id: schema.groupmember.id })
       .from(schema.groupmember)
-      .innerJoin(schema.course, eq(schema.course.groupId, schema.groupmember.groupId))
+      .innerJoin(schema.course, courseOwnsGroupSql(schema.groupmember.groupId))
       .leftJoin(schema.profile, eq(schema.profile.id, schema.groupmember.profileId))
       .where(
         and(

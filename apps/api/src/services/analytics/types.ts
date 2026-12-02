@@ -115,6 +115,7 @@ export type AnalyticsStudentRow = {
 
 export type AnalyticsStudentsQuery = {
   courseId?: string | null;
+  cohortId?: string | null;
   search?: string;
   status?: TAnalyticsStatus | null;
   isOverdue?: boolean | null;

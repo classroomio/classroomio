@@ -12,7 +12,8 @@
   import { profile } from '$lib/utils/store/user';
   import type { Feed } from '$features/course/utils/types';
 
-  import { onMount } from 'svelte';
+  import { untrack } from 'svelte';
+  import { getCohortFilter } from '$features/course/utils/cohort-filter';
   import type { AccountOrg } from '$features/app/types';
   import Empty from '@cio/ui/custom/empty/empty.svelte';
   import { BookIcon } from '@lucide/svelte';
@@ -124,13 +125,26 @@
     return roles;
   }
 
-  onMount(async () => {
+  let listedKey = '';
+
+  $effect(() => {
+    const activeCohortId = getCohortFilter(page.url);
+    const key = `${courseId}:${activeCohortId ?? ''}`;
+    if (!courseId || key === listedKey) return;
+
+    listedKey = key;
+    untrack(() => void listFeeds(activeCohortId));
+  });
+
+  async function listFeeds(activeCohortId: string | undefined) {
+    isListing = true;
+
     try {
-      await newsfeedApi.list(courseId);
+      await newsfeedApi.list(courseId, activeCohortId);
     } finally {
       isListing = false;
     }
-  });
+  }
 </script>
 
 <RoleBasedSecurity

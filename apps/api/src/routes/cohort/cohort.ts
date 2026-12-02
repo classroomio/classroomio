@@ -17,7 +17,9 @@ import {
   ZUpdateCohortNewsfeed,
   ZUpdateCohortReaction,
   ZCohortPeopleParam,
-  ZCohortPeopleQuery
+  ZCohortPeopleQuery,
+  ZShiftCohortSchedule,
+  ZUpdateCohortSchedule
 } from '@cio/utils/validation/cohort';
 import {
   addCourseToCohortService,
@@ -44,6 +46,11 @@ import {
   updateCohortNewsfeedService
 } from '@api/services/cohort/cohort';
 import { assignExistingStudentsToCohort, inviteStudentsToCohort } from '@api/services/cohort/invite';
+import {
+  getCohortCourseSchedule,
+  shiftCohortCourseSchedule,
+  updateCohortCourseSchedule
+} from '@api/services/cohort/schedule';
 import {
   fetchInviteLinkForResource,
   getOrCreateInviteLinkForResource,
@@ -473,6 +480,71 @@ export const cohortRouter = new Hono()
         return c.json({ success: true, data: result }, 200);
       } catch (error) {
         return handleError(c, error, 'Failed to remove course from cohort');
+      }
+    }
+  )
+
+  /**
+   * GET /cohort/:cohortId/courses/:courseId/schedule
+   * The cohort's schedule for every lesson and exercise of a course
+   */
+  .get(
+    '/:cohortId/courses/:courseId/schedule',
+    authMiddleware,
+    cohortTeamMemberMiddleware,
+    zValidator('param', ZCourseParam),
+    async (c) => {
+      try {
+        const { cohortId, courseId } = c.req.valid('param');
+        const schedule = await getCohortCourseSchedule(cohortId, courseId);
+        return c.json({ success: true, data: schedule }, 200);
+      } catch (error) {
+        return handleError(c, error, 'Failed to load cohort schedule');
+      }
+    }
+  )
+
+  /**
+   * PUT /cohort/:cohortId/courses/:courseId/schedule
+   * Save the cohort's schedule for some lessons and exercises
+   */
+  .put(
+    '/:cohortId/courses/:courseId/schedule',
+    authMiddleware,
+    cohortTeamMemberMiddleware,
+    zValidator('param', ZCourseParam),
+    zValidator('json', ZUpdateCohortSchedule),
+    async (c) => {
+      try {
+        const { cohortId, courseId } = c.req.valid('param');
+        const { items } = c.req.valid('json');
+        const schedule = await updateCohortCourseSchedule(cohortId, courseId, items);
+        return c.json({ success: true, data: schedule }, 200);
+      } catch (error) {
+        return handleError(c, error, 'Failed to save cohort schedule');
+      }
+    }
+  )
+
+  /**
+   * POST /cohort/:cohortId/courses/:courseId/schedule/shift
+   * Replace the cohort's schedule with another cohort's, moved by N days
+   */
+  .post(
+    '/:cohortId/courses/:courseId/schedule/shift',
+    authMiddleware,
+    cohortTeamMemberMiddleware,
+    zValidator('param', ZCourseParam),
+    zValidator('json', ZShiftCohortSchedule),
+    async (c) => {
+      try {
+        const { cohortId, courseId } = c.req.valid('param');
+        const data = c.req.valid('json');
+        await shiftCohortCourseSchedule(cohortId, courseId, data);
+        const schedule = await getCohortCourseSchedule(cohortId, courseId);
+        return c.json({ success: true, data: schedule }, 200);
+      } catch (error) {
+        return handleError(c, error, 'Failed to copy cohort schedule');
       }
     }
   )

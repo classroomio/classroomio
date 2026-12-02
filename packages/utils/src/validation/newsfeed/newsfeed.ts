@@ -1,9 +1,12 @@
 import * as z from 'zod';
+import { ZCourseCohortScope } from '../course/cohort-scope';
 
 export const ZNewsfeedCreate = z.object({
   courseId: z.string().min(1),
   content: z.string().min(1),
-  isPinned: z.boolean().optional()
+  isPinned: z.boolean().optional(),
+  /** Audience: one linked cohort or `direct`. Omitted posts to every learner on the course. */
+  cohortId: ZCourseCohortScope.optional()
 });
 export type TNewsfeedCreate = z.infer<typeof ZNewsfeedCreate>;
 
@@ -25,7 +28,8 @@ export type TNewsfeedGetParam = z.infer<typeof ZNewsfeedGetParam>;
 
 export const ZNewsfeedListQuery = z.object({
   cursor: z.string().optional(),
-  limit: z.coerce.number().int().min(1).max(50).optional().default(10)
+  limit: z.coerce.number().int().min(1).max(50).optional().default(10),
+  cohortId: ZCourseCohortScope.optional()
 });
 export type TNewsfeedListQuery = z.infer<typeof ZNewsfeedListQuery>;
 

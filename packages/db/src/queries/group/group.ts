@@ -1,12 +1,13 @@
 import * as schema from '@db/schema';
 
 import { TGroupmember, TNewGroup, TNewGroupmember } from '@db/types';
-import { and, asc, eq, inArray, isNotNull, isNull, ne, or } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNotNull, isNull, ne, or, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
 import { ROLE } from '@cio/utils/constants';
 import { chunk } from '@cio/utils/functions/array';
 import { db, type DbOrTxClient } from '@db/drizzle';
+import { courseOwnsGroupSql, enrollmentGrantsAccessSql } from '@db/queries/cohort/cohort-course';
 
 const GROUP_MEMBER_INSERT_CHUNK_SIZE = 500;
 
@@ -133,9 +134,15 @@ export const isUserCourseMember = async (
   const result = await db
     .select({ organizationId: schema.group.organizationId, roleId: schema.groupmember.roleId })
     .from(schema.groupmember)
-    .innerJoin(schema.course, eq(schema.course.groupId, schema.groupmember.groupId))
+    .innerJoin(schema.course, courseOwnsGroupSql(schema.groupmember.groupId))
     .innerJoin(schema.group, eq(schema.course.groupId, schema.group.id))
-    .where(and(eq(schema.course.id, courseId), eq(schema.groupmember.profileId, profileId)))
+    .where(
+      and(
+        eq(schema.course.id, courseId),
+        eq(schema.groupmember.profileId, profileId),
+        enrollmentGrantsAccessSql(schema.groupmember)
+      )
+    )
     .limit(1);
 
   return {
@@ -163,7 +170,11 @@ export const isUserCourseMemberOrOrgAdmin = async (courseId: string, profileId: 
     .innerJoin(schema.group, eq(schema.course.groupId, schema.group.id))
     .leftJoin(
       schema.groupmember,
-      and(eq(schema.groupmember.groupId, schema.group.id), eq(schema.groupmember.profileId, profileId))
+      and(
+        courseOwnsGroupSql(schema.groupmember.groupId),
+        eq(schema.groupmember.profileId, profileId),
+        enrollmentGrantsAccessSql(schema.groupmember)
+      )
     )
     .leftJoin(
       schema.organizationmember,
@@ -204,8 +215,9 @@ export const getUserCourseRole = async (courseId: string, profileId: string): Pr
   const result = await db
     .select({ roleId: schema.groupmember.roleId })
     .from(schema.groupmember)
-    .innerJoin(schema.course, eq(schema.course.groupId, schema.groupmember.groupId))
+    .innerJoin(schema.course, courseOwnsGroupSql(schema.groupmember.groupId))
     .where(and(eq(schema.course.id, courseId), eq(schema.groupmember.profileId, profileId)))
+    .orderBy(asc(schema.groupmember.roleId))
     .limit(1);
 
   return result.length > 0 ? Number(result[0].roleId) : null;
@@ -233,7 +245,7 @@ export const isCourseTeamMemberOrOrgAdmin = async (courseId: string, profileId: 
     .leftJoin(
       schema.groupmember,
       and(
-        eq(schema.groupmember.groupId, schema.group.id),
+        courseOwnsGroupSql(schema.groupmember.groupId),
         eq(schema.groupmember.profileId, profileId),
         or(eq(schema.groupmember.roleId, ROLE.ADMIN), eq(schema.groupmember.roleId, ROLE.TUTOR))
       )
@@ -449,10 +461,8 @@ export async function getCourseOrgAdminAccess(
 }
 
 /**
- * Gets the group member ID for a user in a course
- * @param courseId Course ID
- * @param profileId Profile ID
- * @returns Group member ID or null if not found
+ * The enrollment a profile acts in on a course when nothing selects one: the most privileged role, then the Direct
+ * group, then the most recent enrollment. Students only match enrollments they can open right now.
  */
 export const getGroupMemberIdByCourseAndProfile = async (
   courseId: string,
@@ -461,12 +471,28 @@ export const getGroupMemberIdByCourseAndProfile = async (
   const result = await db
     .select({ id: schema.groupmember.id })
     .from(schema.groupmember)
-    .innerJoin(schema.course, eq(schema.course.groupId, schema.groupmember.groupId))
-    .where(and(eq(schema.course.id, courseId), eq(schema.groupmember.profileId, profileId)))
+    .innerJoin(schema.course, courseOwnsGroupSql(schema.groupmember.groupId))
+    .where(
+      and(
+        eq(schema.course.id, courseId),
+        eq(schema.groupmember.profileId, profileId),
+        enrollmentGrantsAccessSql(schema.groupmember)
+      )
+    )
+    .orderBy(...preferredEnrollmentOrder())
     .limit(1);
 
   return result.length > 0 ? result[0].id : null;
 };
+
+/** Order for picking one enrollment: staff before students, Direct before cohort links, newest first. */
+export function preferredEnrollmentOrder(): SQL[] {
+  return [
+    asc(schema.groupmember.roleId),
+    desc(sql`${schema.groupmember.groupId} = ${schema.course.groupId}`),
+    desc(schema.groupmember.createdAt)
+  ];
+}
 
 export async function getGroupMemberIdByGroupAndProfile(
   groupId: string,

@@ -928,10 +928,14 @@ export async function getEnrolledCohortsByProfile(
 export async function addCourseToCohort(
   cohortId: string,
   courseId: string,
+  window: { startsAt: string | null; endsAt: string | null } = { startsAt: null, endsAt: null },
   dbClient: DbOrTxClient = db
 ): Promise<TCohortCourse> {
   try {
-    const [row] = await dbClient.insert(schema.cohortCourse).values({ cohortId, courseId }).returning();
+    const [row] = await dbClient
+      .insert(schema.cohortCourse)
+      .values({ cohortId, courseId, startsAt: window.startsAt, endsAt: window.endsAt })
+      .returning();
     if (!row) throw new Error('Failed to add course to cohort');
     return row;
   } catch (error) {

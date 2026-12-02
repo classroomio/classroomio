@@ -44,6 +44,7 @@ export const SELF_LOADING_WIDGET_IDS: ReadonlySet<string> = new Set(['students']
 
 export type AnalyticsStudentsTableQuery = {
   courseId?: string | null;
+  cohortId?: string | null;
   search?: string;
   status?: TAnalyticsStatus | null;
   isOverdue?: boolean | null;
@@ -251,6 +252,8 @@ export function studentsTableSpec(query: AnalyticsStudentsTableQuery): TAnalytic
   if (query.isOverdue === false) filters.push({ field: 'is_overdue', op: 'is_false' });
 
   if (query.courseId) filters.push({ field: 'course', op: 'eq', value: query.courseId });
+
+  if (query.cohortId) filters.push({ field: 'cohort', op: 'eq', value: query.cohortId });
 
   return {
     source: 'student',

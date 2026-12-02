@@ -135,22 +135,27 @@ class CohortApi extends BaseApiWithErrors {
     }
   }
 
-  async createCohort(data: TCreateCohort) {
+  /** Creates a cohort and returns its id, or null when it failed. */
+  async createCohort(data: TCreateCohort): Promise<string | null> {
     const org = get(currentOrg);
-    if (!org.id) return;
+    if (!org.id) return null;
 
+    let createdId: string | null = null;
     await this.execute<typeof classroomio.cohort.$post>({
       requestFn: () =>
         classroomio.cohort.$post({
           json: { ...data, organizationId: org.id }
         }),
       onSuccess: (res) => {
+        createdId = res.data.id;
         this.cohorts = [res.data, ...this.cohorts];
         orgNavCountsApi.adjustCount('cohorts', 1);
         snackbar.success(t.get('cohorts.create_success'));
       },
       logContext: 'createCohort'
     });
+
+    return createdId;
   }
 
   async updateCohort(cohortId: string, data: TUpdateCohort) {
@@ -280,16 +285,21 @@ class CohortApi extends BaseApiWithErrors {
     });
   }
 
-  async addCourse(cohortId: string, data: TAddCourseToCohort) {
+  /** Links a course to the cohort. Returns true when the link was created. */
+  async addCourse(cohortId: string, data: TAddCourseToCohort): Promise<boolean> {
+    let added = false;
     await this.execute<(typeof classroomio.cohort)[':cohortId']['courses']['$post']>({
       requestFn: () => classroomio.cohort[':cohortId'].courses.$post({ param: { cohortId }, json: data }),
       onSuccess: async () => {
+        added = true;
         await this.listCourses(cohortId, true);
         this.syncCohortCourseCount(cohortId, this.courses.length);
         snackbar.success(t.get('cohorts.course_added') || 'Course added');
       },
       logContext: 'addCourseToCohort'
     });
+
+    return added;
   }
 
   async addCourses(cohortId: string, courseIds: string[]) {

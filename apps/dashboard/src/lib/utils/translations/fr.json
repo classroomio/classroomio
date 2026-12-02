@@ -183,6 +183,9 @@
       "event_types": {
         "required": "Sélectionnez au moins un événement"
       }
+    },
+    "cohort": {
+      "window_order": "La date de fin doit être postérieure à la date de début"
     }
   },
   "generic": {
@@ -3453,6 +3456,196 @@
       "description": "Vous êtes sur le point de voir ce qu'un étudiant verra lorsqu'il s'inscrira à ce cours",
       "copy_link": "Copier le lien",
       "go_to_lms": "Aller au LMS"
+    },
+    "cohorts": {
+      "schedule": {
+        "heading": "Calendrier par cohorte",
+        "hint": "Une cohorte peut conserver ses propres dates, liens et accès pour cet élément. Les cohortes du même cours suivent le cours.",
+        "same_as_course": "Identique au cours",
+        "same_as_course_value": "Identique au cours · {value}",
+        "custom": "Personnalisé",
+        "none": "Aucun",
+        "edit": "Modifier",
+        "reset": "Utiliser le planning des cours",
+        "cancel": "Annuler",
+        "save": "Enregistrer",
+        "saved": "Calendrier de cohorte enregistré",
+        "save_failed": "Impossible d'enregistrer le planning de la cohorte",
+        "access": {
+          "inherit": "Identique au cours",
+          "open": "Ouvert",
+          "locked": "Verrouillé",
+          "opens_on": "Ouvre le…",
+          "opens_on_value": "Ouvre le {date}"
+        },
+        "field": {
+          "lessonAt": "Durée de la séance",
+          "callUrl": "Rejoindre le lien",
+          "recordingUrl": "Enregistrement",
+          "dueBy": "Date d'échéance",
+          "access": "Accès"
+        }
+      },
+      "join": {
+        "label": "Rejoindre",
+        "cohort_hint": "Ils rejoignent la {cohort} et chaque cours qui la compose, avec son horaire et ses dates d'accès."
+      },
+      "audience": {
+        "label": "Visible à",
+        "everyone": "Tout le monde"
+      },
+      "filter": {
+        "label": "Cohorte",
+        "all": "Toutes les cohortes",
+        "direct": "Direct",
+        "direct_hint": "Personnes ajoutées au cours en dehors de toute cohorte",
+        "status_open": "Ouvert",
+        "status_upcoming": "Pas encore commencé",
+        "status_closed": "Fermé aux étudiants"
+      }
+    },
+    "merge": {
+      "title": "Fusionner les cours",
+      "subtitle": "Transformez les copies d'un cours en un seul cours, avec une cohorte pour chaque copie.",
+      "back": "Cours",
+      "step_count": "Étape {current} sur {total}",
+      "review": {
+        "needs_decision": "A besoin d'une décision",
+        "all_clear": "Rien n'a besoin d'une décision. Chaque élément correspond au cours principal, ou seul son horaire diffère.",
+        "only_in_copy": "Uniquement dans {course}",
+        "has_activity": "A une activité d’apprenant",
+        "keep_in_copy": "Laisser en copie archivée",
+        "add_to_primary": "Ajouter au cours fusionné",
+        "similar_title": "Correspondant à un titre similaire dans {course}",
+        "similar_keep": "Même article",
+        "similar_reject": "Différents articles",
+        "missing_for": "{course} n'a jamais eu ça",
+        "missing_gain": "La cohorte comprend",
+        "missing_lock": "Verrouillé pour cette cohorte",
+        "differs_hint": "La version principale est conservée. La version de la copie reste dans la copie archivée.",
+        "stamped": "Échéances fixées par duplication",
+        "stamped_hint": "Ces dates d'échéance correspondent au moment où le cours a été copié, la fusion les efface donc. Fixez ensuite des dates réelles pour chaque cohorte.",
+        "outline": "Plan du cours",
+        "no_section": "Aucune rubrique",
+        "class_hints": {
+          "same": "Contenu identique. L'activité de l'apprenant se déplace vers l'élément principal.",
+          "schedule": "Seuls les dates, les liens ou les accès diffèrent. La cohorte garde son propre horaire.",
+          "differs": "Le contenu diffère. La version principale est conservée.",
+          "missing": "La copie n'a jamais eu cet article. Sa cohorte le gagne.",
+          "only_in_copy": "Seule la copie possède cet élément."
+        },
+        "classes": {
+          "same": "Idem",
+          "schedule": "Calendrier",
+          "differs": "Diffère",
+          "missing": "Manquant",
+          "only_in_copy": "Seulement ici"
+        }
+      },
+      "choose": {
+        "suggestions_title": "Des cours qui ressemblent à des copies",
+        "suggestions_empty": "Aucune copie trouvée. Ajoutez les cours à fusionner ci-dessous.",
+        "use_suggestion": "Sélectionnez",
+        "suggestion_count": "{count} cours",
+        "selected_title": "Cours à fusionner",
+        "add_label": "Ajouter un cours",
+        "primary": "Primaire",
+        "primary_hint": "Le cours primaire conserve son lien, ses paramètres et son contenu. Les autres formations en deviennent des cohortes.",
+        "recommended": "Recommandé",
+        "remove": "Supprimer",
+        "no_cohort": "Aucune cohorte",
+        "need_two": "Choisissez au moins deux cours.",
+        "recommended_reason": "Le plus complet : {lessons, plural, one {# leçon} other {# leçons}}, {exercises, plural, one {# exercice} other {# exercices}}",
+        "stats": "{students, plural, one {# étudiant} other {# étudiants}} · {lessons, plural, one {# leçon} other {# leçons}} · {exercises, plural, one {# exercice} other {# exercices}}"
+      },
+      "actions": {
+        "back": "Retour",
+        "cancel": "Annuler",
+        "next": "Continuer",
+        "submit": "Fusionner les cours"
+      },
+      "steps": {
+        "choose": "Choisissez des cours",
+        "review": "Vérifier le contenu",
+        "cohorts": "Cohortes",
+        "confirm": "Confirmer"
+      },
+      "cohorts": {
+        "becomes": "Devient {cohort}",
+        "becomes_many": "Devient {count} cohortes",
+        "pick_label": "Cohorte",
+        "new_cohort": "Nouvelle cohorte",
+        "new_cohort_name": "Nom de la cohorte",
+        "roster_sync": "Ajouter des étudiants à la liste de la cohorte",
+        "direct_to_link": "Les étudiants ajoutés rejoignent directement la {cohort}.",
+        "direct_to_primary": "Les étudiants ajoutés rejoignent directement le cours fusionné.",
+        "students_moving": "{count, plural, one {# étudiant est déplacé} other {# étudiants sont déplacés}}",
+        "roster_missing": "{count, plural, one {# étudiant n'est pas encore dans la liste} other {# étudiants ne sont pas encore dans la liste}}"
+      },
+      "result": {
+        "title": "Cours fusionnés",
+        "open": "Cours ouvert",
+        "undo_note": "Vous pouvez annuler cette fusion jusqu'au {date} dans Paramètres → Historique de fusion.",
+        "summary": "{cohorts, plural, one {# cohorte} other {# cohortes}} · {students, plural, one {# étudiant} other {# étudiants}}"
+      },
+      "progress": {
+        "title": "Fusionner des cours",
+        "copies": "{done} cours sur {total} fusionnés",
+        "failed": "La fusion s'est arrêtée",
+        "failed_hint": "Les cours fusionnés avant l'erreur restent fusionnés. Annulez-les de Fusionner l'historique dans les paramètres du cours, puis réessayez.",
+        "steps": {
+          "matching": "Contenu correspondant",
+          "enrollments": "Déplacement des inscriptions",
+          "activity": "Déplacement des soumissions et des réponses",
+          "schedules": "Sauvegarde des horaires des cohortes",
+          "archive": "Archivage des copies"
+        }
+      },
+      "confirm": {
+        "name_label": "Nom du cours après la fusion",
+        "summary_courses": "{count} cours ne font plus qu'un : {course}.",
+        "summary_archived": "Les copies sont archivées et leurs liens ouvrent le cours fusionné.",
+        "summary_undo": "Vous pouvez annuler cette fusion pendant 30 jours.",
+        "checkbox": "Je comprends que les élèves conservent leurs progrès et que les copies sont archivées.",
+        "summary_students": "{count, plural, one {# étudiant est déplacé} other {# étudiants sont déplacés}}, avec {submissions, plural, one {# soumission} other {# soumissions}} et {completions, plural, one {# leçon terminée} other {# leçons terminées}}.",
+        "summary_gains": "Les cohortes reçoivent {count, plural, one {# élément} other {# éléments}} que leur cours n'avait jamais eus."
+      },
+      "conflicts": {
+        "title": "Corrigez ceci avant de fusionner",
+        "cohort_linked_twice": "La {cohort} est liée à plusieurs de ces cours. Supprimez-le d'un cours sur la page de la cohorte.",
+        "course_not_mergeable": "{course} ne peut pas être fusionné. Les modèles et les cours archivés restent tels quels.",
+        "student_already_enrolled": "{count, plural, one {# étudiant de {course} est déjà inscrit là où il serait déplacé} other {# étudiants de {course} sont déjà inscrits là où ils seraient déplacés}}. Retirez-les d'abord de l'un des cours."
+      },
+      "toolbar": "Fusionner les cours",
+      "history": {
+        "title": "Fusionner l'historique",
+        "description": "Cours fusionnés dans ce cours. Vous pouvez annuler une fusion pendant 30 jours.",
+        "row": "{count} cours fusionnés par {name}",
+        "undo": "Annuler la fusion",
+        "undo_title": "Annuler cette fusion ?",
+        "undo_confirm": "Annuler la fusion",
+        "undoing": "Annulation de la fusion…",
+        "undone": "Fusion annulée",
+        "status": {
+          "PENDING": "En file d'attente",
+          "RUNNING": "Fusion",
+          "COMPLETED": "Fusionné",
+          "FAILED": "Arrêté",
+          "REVERTING": "Annuler",
+          "REVERTED": "Annulé",
+          "FINALIZED": "Finale"
+        },
+        "days_left": "{count, plural, one {Encore # jour pour annuler} other {Encore # jours pour annuler}}",
+        "undo_description": "{count, plural, one {# cours revient avec ses étudiants, cohortes et calendriers} other {# cours reviennent avec leurs étudiants, cohortes et calendriers}}. Les modifications apportées à ce cours depuis la fusion restent ici.",
+        "undo_restored_items": "{count, plural, one {# élément ayant reçu une activité d'apprenant depuis la fusion est copié dans les cours restaurés} other {# éléments ayant reçu une activité d'apprenant depuis la fusion sont copiés dans les cours restaurés}}.",
+        "undo_failed": "La fusion ne pouvait pas être annulée. Rien n'a été changé."
+      },
+      "banner": {
+        "title": "{count} cours ressemblent à des copies de {course}",
+        "description": "Fusionnez-les en un seul cours, avec une cohorte pour chaque exemplaire.",
+        "action": "Fusionner les avis",
+        "dismiss": "Masquer cette suggestion"
+      }
     }
   },
   "courses": {
@@ -3471,6 +3664,27 @@
       },
       "success": {
         "course_cloned": "Cours cloné avec succès"
+      },
+      "run_cohort": {
+        "title": "Exécutez une nouvelle cohorte",
+        "description": "Les étudiants de la nouvelle cohorte suivent {course} selon leur propre horaire et leurs propres dates d'accès.",
+        "cohort_label": "Cohorte",
+        "new_cohort": "Nouvelle cohorte",
+        "name_label": "Nom de la cohorte",
+        "starts_label": "Commence",
+        "starts_hint": "Facultatif. Les étudiants peuvent ouvrir le cours à partir de cette date.",
+        "schedule_label": "Calendrier",
+        "schedule_course": "Calendrier des cours",
+        "schedule_from": "Copier de {cohort}",
+        "back": "Retour",
+        "submit": "Commencer la cohorte",
+        "schedule_hint": "Les dates évoluent en fonction de l’écart entre les deux dates de début ou restent telles quelles si l’une ou l’autre des cohortes n’a pas de date de début."
+      },
+      "cohort_choice": {
+        "title": "Refaire ce cours ?",
+        "description": "{course} est déjà en cours dans {cohorts}. Démarrez une nouvelle cohorte dessus pour conserver une copie du contenu et voir chaque cohorte dans les mêmes rapports.",
+        "duplicate": "Dupliquer quand même",
+        "run_cohort": "Exécutez une nouvelle cohorte"
       }
     },
     "new_course_modal": {

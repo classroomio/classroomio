@@ -103,32 +103,37 @@ function cohortScopeEnrollmentSql(): SQL {
       gm.certificate_earned_at,
       sl.cohort_id
     FROM scope_course sc
-    JOIN groupmember gm ON gm.group_id = sc.group_id AND gm.role_id = ${ROLE.STUDENT}
-    JOIN scope_student sl ON sl.profile_id = gm.profile_id`;
+    JOIN scope_student sl ON true
+    JOIN cohort_course cc ON cc.course_id = sc.course_id AND cc.cohort_id = sl.cohort_id
+    JOIN groupmember gm ON gm.group_id = cc.group_id AND gm.role_id = ${ROLE.STUDENT} AND gm.profile_id = sl.profile_id`;
 }
 
 /**
- * Joins an enrollment to the cohorts containing its course. Empty unless the query groups by cohort.
+ * Joins an enrollment to the cohort whose link group it is in. Empty unless the query groups by cohort.
  */
 function cohortBridgeJoin(context: AnalyticsCompileContext): SQL {
   if (!context.byCohort) return sql``;
 
   return sql`
     LEFT JOIN LATERAL (
-      SELECT cm.cohort_id
-      FROM cohort_member cm
-      JOIN cohort ch ON ch.id = cm.cohort_id AND ch.organization_id = ${context.scope.orgId} AND ch.status <> 'ARCHIVED'
-      JOIN cohort_course cc ON cc.cohort_id = cm.cohort_id AND cc.course_id = sc.course_id
-      WHERE cm.profile_id = gm.profile_id AND cm.role_id = ${ROLE.STUDENT}
+      SELECT cc.cohort_id
+      FROM cohort_course cc
+      JOIN cohort ch ON ch.id = cc.cohort_id AND ch.organization_id = ${context.scope.orgId} AND ch.status <> 'ARCHIVED'
+      WHERE cc.group_id = gm.group_id
     ) bridge ON true`;
 }
 
 /**
- * Enrollments for course and org scopes, carrying each learner's cohort when the query groups by one.
+ * Enrollments for course and org scopes, carrying each learner's cohort when the query groups by one. Without a
+ * cohort breakdown a learner counts once per course: their Direct enrollment, else their newest cohort enrollment.
  */
 function wideScopeEnrollmentSql(context: AnalyticsCompileContext): SQL {
   const { scope, pushdown, byCohort } = context;
   const cohortColumn = byCohort ? sql`bridge.cohort_id` : sql`NULL::uuid`;
+  const onePerCourse = byCohort ? sql`` : sql`DISTINCT ON (gm.profile_id, sc.course_id)`;
+  const preferredEnrollment = byCohort
+    ? sql``
+    : sql`ORDER BY gm.profile_id, sc.course_id, (gm.group_id = sc.group_id) DESC, gm.created_at DESC`;
   const studentFilter = pushdown.studentIds?.length
     ? sql`AND gm.profile_id IN (${uuidList(pushdown.studentIds)})`
     : sql``;
@@ -136,7 +141,7 @@ function wideScopeEnrollmentSql(context: AnalyticsCompileContext): SQL {
     byCohort && pushdown.cohortIds?.length ? sql`AND bridge.cohort_id IN (${uuidList(pushdown.cohortIds)})` : sql``;
 
   return sql`
-    SELECT
+    SELECT ${onePerCourse}
       gm.id AS group_member_id,
       gm.profile_id,
       sc.course_id,
@@ -147,11 +152,15 @@ function wideScopeEnrollmentSql(context: AnalyticsCompileContext): SQL {
       gm.certificate_earned_at,
       ${cohortColumn} AS cohort_id
     FROM scope_course sc
-    JOIN groupmember gm ON gm.group_id = sc.group_id AND gm.role_id = ${ROLE.STUDENT} AND gm.profile_id IS NOT NULL
+    JOIN groupmember gm ON gm.role_id = ${ROLE.STUDENT} AND gm.profile_id IS NOT NULL AND (
+      gm.group_id = sc.group_id
+      OR gm.group_id IN (SELECT cc.group_id FROM cohort_course cc WHERE cc.course_id = sc.course_id)
+    )
     ${cohortBridgeJoin(context)}
     WHERE ${inactiveOrgMemberFilter(sql`gm.profile_id`, scope.orgId)}
       ${studentFilter}
-      ${cohortFilter}`;
+      ${cohortFilter}
+    ${preferredEnrollment}`;
 }
 
 /**

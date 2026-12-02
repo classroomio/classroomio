@@ -2,6 +2,12 @@ import * as schema from '@db/schema';
 
 import type { TNewQuestionAnswer, TNewSubmission, TQuestionAnswer, TSubmission } from '@db/types';
 import { and, count, db, desc, eq, inArray, sql, type DbOrTxClient } from '@db/drizzle';
+import {
+  enrollmentLink,
+  enrollmentOverride,
+  exerciseOverrideJoinSql,
+  resolvedScheduleSql
+} from '@db/queries/cohort/schedule-resolution';
 
 /**
  * Gets a submission by ID
@@ -52,10 +58,19 @@ export async function hasSubmission(
  * @param submittedBy Optional group member ID filter
  * @returns Array of submissions with exercise, groupmember, profile, and answers
  */
-export async function getSubmissionsByCourseIdWithDetails(courseId: string, exerciseId?: string, submittedBy?: string) {
+export async function getSubmissionsByCourseIdWithDetails(
+  courseId: string,
+  exerciseId?: string,
+  submittedBy?: string,
+  groupIds?: string[]
+) {
   try {
     // Build conditions
     const conditions = [eq(schema.submission.courseId, courseId)];
+
+    if (groupIds) {
+      conditions.push(inArray(schema.groupmember.groupId, groupIds));
+    }
 
     if (exerciseId) {
       conditions.push(eq(schema.submission.exerciseId, exerciseId));
@@ -121,6 +136,8 @@ export type CourseSubmissionsPageFilters = {
   exerciseId?: string;
   memberId?: string;
   gradingState?: string;
+  /** Enrollment groups of the submitters; every group when omitted. */
+  groupIds?: string[];
 };
 
 /** Returns one page of a course's submissions, newest first and without answers, plus the total matching the filters. */
@@ -134,7 +151,8 @@ export async function getCourseSubmissionsPage(
       eq(schema.submission.courseId, courseId),
       filters.exerciseId ? eq(schema.submission.exerciseId, filters.exerciseId) : undefined,
       filters.memberId ? eq(schema.submission.submittedBy, filters.memberId) : undefined,
-      filters.gradingState ? eq(schema.submission.gradingState, filters.gradingState) : undefined
+      filters.gradingState ? eq(schema.submission.gradingState, filters.gradingState) : undefined,
+      filters.groupIds ? inArray(schema.groupmember.groupId, filters.groupIds) : undefined
     );
 
     const [items, [totalRow]] = await Promise.all([
@@ -162,6 +180,7 @@ export async function getCourseSubmissionsPage(
         .select({ total: count() })
         .from(schema.submission)
         .innerJoin(schema.exercise, eq(schema.submission.exerciseId, schema.exercise.id))
+        .leftJoin(schema.groupmember, eq(schema.submission.submittedBy, schema.groupmember.id))
         .where(where)
     ]);
 
@@ -174,7 +193,7 @@ export async function getCourseSubmissionsPage(
   }
 }
 
-export async function getSubmissionsForGrading(courseId: string) {
+export async function getSubmissionsForGrading(courseId: string, groupIds?: string[]) {
   try {
     // First, get all submissions with basic relations
     const submissions = await db
@@ -183,14 +202,22 @@ export async function getSubmissionsForGrading(courseId: string) {
         exercise: schema.exercise,
         lesson: schema.lesson,
         groupmember: schema.groupmember,
-        profile: schema.profile
+        profile: schema.profile,
+        dueBy: resolvedScheduleSql<string>('dueBy', schema.exercise.dueBy)
       })
       .from(schema.submission)
       .innerJoin(schema.exercise, eq(schema.submission.exerciseId, schema.exercise.id))
       .leftJoin(schema.lesson, eq(schema.exercise.lessonId, schema.lesson.id))
       .leftJoin(schema.groupmember, eq(schema.submission.submittedBy, schema.groupmember.id))
       .leftJoin(schema.profile, eq(schema.groupmember.profileId, schema.profile.id))
-      .where(eq(schema.submission.courseId, courseId));
+      .leftJoin(enrollmentLink, eq(enrollmentLink.groupId, schema.groupmember.groupId))
+      .leftJoin(enrollmentOverride, exerciseOverrideJoinSql(schema.exercise.id))
+      .where(
+        and(
+          eq(schema.submission.courseId, courseId),
+          groupIds ? inArray(schema.groupmember.groupId, groupIds) : undefined
+        )
+      );
 
     // Get all question answers for these submissions
     const submissionIds = submissions.map((s) => s.submission.id);
@@ -229,6 +256,7 @@ export async function getSubmissionsForGrading(courseId: string) {
         ...row.submission,
         exercise: {
           ...row.exercise,
+          dueBy: row.dueBy,
           questions: questionsWithOptions
         },
         lesson: row.lesson,

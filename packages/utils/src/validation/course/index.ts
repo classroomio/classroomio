@@ -16,3 +16,5 @@ export * from './section';
 export * from './invite';
 export * from './people';
 export * from './live-session-reminder';
+export * from './cohort-scope';
+export * from './merge';

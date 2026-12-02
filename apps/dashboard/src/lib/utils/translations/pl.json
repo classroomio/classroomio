@@ -183,6 +183,9 @@
       "event_types": {
         "required": "Wybierz co najmniej jedno zdarzenie"
       }
+    },
+    "cohort": {
+      "window_order": "Data zakończenia musi być późniejsza od daty rozpoczęcia"
     }
   },
   "generic": {
@@ -3453,6 +3456,196 @@
       "description": "Zaraz zobaczysz, co zobaczy student, który zapisze się na ten kurs",
       "copy_link": "Skopiuj link",
       "go_to_lms": "Przejdź do LMS-a"
+    },
+    "cohorts": {
+      "schedule": {
+        "heading": "Zaplanuj według kohorty",
+        "hint": "Kohorta może zachować własne daty, linki i dostęp do tego elementu. Kohorty na tym samym kursie, podążają kursem.",
+        "same_as_course": "Tak samo jak kurs",
+        "same_as_course_value": "Taki sam jak kurs · {value}",
+        "custom": "Niestandardowe",
+        "none": "Żadne",
+        "edit": "Edytuj",
+        "reset": "Skorzystaj z planu zajęć",
+        "cancel": "Anuluj",
+        "save": "Zapisz",
+        "saved": "Harmonogram kohorty został zapisany",
+        "save_failed": "Nie udało się zapisać harmonogramu kohorty",
+        "access": {
+          "inherit": "Tak samo jak kurs",
+          "open": "Otwórz",
+          "locked": "Zablokowane",
+          "opens_on": "Otwiera się…",
+          "opens_on_value": "Otwarcie {date}"
+        },
+        "field": {
+          "lessonAt": "Czas sesji",
+          "callUrl": "Dołącz do linku",
+          "recordingUrl": "Nagrywanie",
+          "dueBy": "Termin",
+          "access": "Dostęp"
+        }
+      },
+      "join": {
+        "label": "Dołącz",
+        "cohort_hint": "Dołączają do grupy {cohort} i każdego zawartego w niej kursu, wraz z harmonogramem i datami dostępu."
+      },
+      "audience": {
+        "label": "Widoczne dla",
+        "everyone": "Wszyscy"
+      },
+      "filter": {
+        "label": "Kohorta",
+        "all": "Wszystkie kohorty",
+        "direct": "Bezpośrednie",
+        "direct_hint": "Osoby dodane do kursu spoza jakiejkolwiek kohorty",
+        "status_open": "Otwórz",
+        "status_upcoming": "Jeszcze nie rozpoczęte",
+        "status_closed": "Zamknięte dla studentów"
+      }
+    },
+    "merge": {
+      "title": "Połącz kursy",
+      "subtitle": "Zamień kopie kursu w jeden kurs, z kohortą dla każdej kopii.",
+      "back": "Kursy",
+      "step_count": "Krok {current} z {total}",
+      "review": {
+        "needs_decision": "Potrzebuje decyzji",
+        "all_clear": "Nic nie wymaga decyzji. Każdy przedmiot odpowiada kursowi podstawowemu lub różni się jedynie jego harmonogramem.",
+        "only_in_copy": "Tylko w {course}",
+        "has_activity": "Ma aktywność ucznia",
+        "keep_in_copy": "Pozostaw w zarchiwizowanej kopii",
+        "add_to_primary": "Dodaj do połączonego kursu",
+        "similar_title": "Dopasowany do podobnego tytułu w {course}",
+        "similar_keep": "Ten sam przedmiot",
+        "similar_reject": "Różne przedmioty",
+        "missing_for": "{course} nigdy tego nie miał",
+        "missing_gain": "Kohorta to rozumie",
+        "missing_lock": "Zablokowane dla tej kohorty",
+        "differs_hint": "Wersja podstawowa zostaje zachowana. Wersja kopii pozostaje w kopii archiwalnej.",
+        "stamped": "Terminy płatności ustalane poprzez duplikację",
+        "stamped_hint": "Te terminy odpowiadają chwili skopiowania kursu, więc połączenie je usuwa. Następnie ustal rzeczywiste daty dla każdej kohorty.",
+        "outline": "Zarys kursu",
+        "no_section": "Brak sekcji",
+        "class_hints": {
+          "same": "Identyczna treść. Aktywność ucznia zostaje przeniesiona do elementu głównego.",
+          "schedule": "Różnią się tylko daty, linki lub dostęp. Kohorta ma swój własny harmonogram.",
+          "differs": "Treść jest inna. Wersja podstawowa zostaje zachowana.",
+          "missing": "W egzemplarzu nigdy nie było tego elementu. Zyskuje to jego kohorta.",
+          "only_in_copy": "Tylko kopia zawiera ten element."
+        },
+        "classes": {
+          "same": "To samo",
+          "schedule": "Harmonogram",
+          "differs": "Różni się",
+          "missing": "Brak",
+          "only_in_copy": "Tylko tutaj"
+        }
+      },
+      "choose": {
+        "suggestions_title": "Kursy wyglądające jak kopie",
+        "suggestions_empty": "Nie znaleziono żadnych kopii. Dodaj kursy do połączenia poniżej.",
+        "use_suggestion": "Wybierz",
+        "suggestion_count": "{count} kursów",
+        "selected_title": "Kursy do połączenia",
+        "add_label": "Dodaj kurs",
+        "primary": "Podstawowy",
+        "primary_hint": "Kurs podstawowy zachowuje swoje łącze, ustawienia i treść. Pozostałe kursy stają się jego kohortami.",
+        "recommended": "Zalecane",
+        "remove": "Usuń",
+        "no_cohort": "Brak kohorty",
+        "need_two": "Wybierz co najmniej dwa kursy.",
+        "recommended_reason": "Najbardziej kompletny: {lessons, plural, one {# lekcja} few {# lekcje} many {# lekcji} other {# lekcji}}, {exercises, plural, one {# ćwiczenie} few {# ćwiczenia} many {# ćwiczeń} other {# ćwiczenia}}",
+        "stats": "{students, plural, one {# uczestnik} few {# uczestników} many {# uczestników} other {# uczestnika}} · {lessons, plural, one {# lekcja} few {# lekcje} many {# lekcji} other {# lekcji}} · {exercises, plural, one {# ćwiczenie} few {# ćwiczenia} many {# ćwiczeń} other {# ćwiczenia}}"
+      },
+      "actions": {
+        "back": "Powrót",
+        "cancel": "Anuluj",
+        "next": "Kontynuuj",
+        "submit": "Połącz kursy"
+      },
+      "steps": {
+        "choose": "Wybierz kursy",
+        "review": "Przejrzyj treść",
+        "cohorts": "Kohorty",
+        "confirm": "Potwierdź"
+      },
+      "cohorts": {
+        "becomes": "Staje się {cohort}",
+        "becomes_many": "Staje się kohortami: {count}",
+        "pick_label": "Kohorta",
+        "new_cohort": "Nowa kohorta",
+        "new_cohort_name": "Nazwa kohorty",
+        "roster_sync": "Dodaj uczniów do listy kohort",
+        "direct_to_link": "Uczniowie dodani bezpośrednio dołączają do grupy {cohort}.",
+        "direct_to_primary": "Studenci dodani bezpośrednio dołączają bezpośrednio do połączonego kursu.",
+        "students_moving": "{count, plural, one {# uczestnik zostanie przeniesiony} few {# uczestników zostanie przeniesionych} many {# uczestników zostanie przeniesionych} other {# uczestnika zostanie przeniesione}}",
+        "roster_missing": "{count, plural, one {# uczestnika nie ma jeszcze na liście} few {# uczestników nie ma jeszcze na liście} many {# uczestników nie ma jeszcze na liście} other {# uczestnika nie ma jeszcze na liście}}"
+      },
+      "result": {
+        "title": "Kursy zostały połączone",
+        "open": "Kurs otwarty",
+        "undo_note": "Możesz cofnąć to połączenie do {date} w Ustawieniach → Historia scalania.",
+        "summary": "{cohorts, plural, one {# kohorta} few {# kohorty} many {# kohort} other {# kohorty}} · {students, plural, one {# uczestnik} few {# uczestników} many {# uczestników} other {# uczestnika}}"
+      },
+      "progress": {
+        "title": "Łączenie kursów",
+        "copies": "Połączono {done} z {total} kursów",
+        "failed": "Łączenie zostało zatrzymane",
+        "failed_hint": "Kursy zostały połączone, zanim błąd pozostał scalony. Cofnij je w opcji Historia scalania w ustawieniach kursu, a następnie spróbuj ponownie.",
+        "steps": {
+          "matching": "Dopasowana treść",
+          "enrollments": "Przenoszenie zapisów",
+          "activity": "Poruszające zgłoszenia i odpowiedzi",
+          "schedules": "Zapisywanie harmonogramów kohort",
+          "archive": "Archiwizacja kopii"
+        }
+      },
+      "confirm": {
+        "name_label": "Nazwa kursu po połączeniu",
+        "summary_courses": "{count} kursów staje się jednym: {course}.",
+        "summary_archived": "Kopie zostaną zarchiwizowane, a ich linki otwierają połączony kurs.",
+        "summary_undo": "Możesz cofnąć to połączenie w ciągu 30 dni.",
+        "checkbox": "Rozumiem, że uczniowie zachowują swoje postępy, a kopie są archiwizowane.",
+        "summary_students": "{count, plural, one {# uczestnik zostanie przeniesiony} few {# uczestników zostanie przeniesionych} many {# uczestników zostanie przeniesionych} other {# uczestnika zostanie przeniesione}} razem ze zgłoszeniami ({submissions}) i ukończonymi lekcjami ({completions}).",
+        "summary_gains": "Kohorty otrzymują elementy, których ich kurs nigdy nie miał: {count}."
+      },
+      "conflicts": {
+        "title": "Napraw to przed połączeniem",
+        "cohort_linked_twice": "{cohort} jest powiązany z więcej niż jednym z tych kursów. Usuń go z jednego kursu na stronie kohorty.",
+        "course_not_mergeable": "Nie można połączyć kursów {course}. Szablony i zarchiwizowane kursy pozostają bez zmian.",
+        "student_already_enrolled": "{count, plural, one {# uczestnik kursu {course} jest już zapisany tam, dokąd zostałby przeniesiony} few {# uczestników kursu {course} jest już zapisanych tam, dokąd zostaliby przeniesieni} many {# uczestników kursu {course} jest już zapisanych tam, dokąd zostaliby przeniesieni} other {# uczestnika kursu {course} jest już zapisane tam, dokąd zostałyby przeniesione}}. Najpierw usuń ich z jednego z kursów."
+      },
+      "toolbar": "Połącz kursy",
+      "history": {
+        "title": "Połącz historię",
+        "description": "Kursy zostały połączone w ten kurs. Możesz cofnąć połączenie w ciągu 30 dni.",
+        "row": "Kursy ({count}) połączone przez: {name}",
+        "undo": "Cofnij scalanie",
+        "undo_title": "Cofnąć to połączenie?",
+        "undo_confirm": "Cofnij scalanie",
+        "undoing": "Cofam scalanie…",
+        "undone": "Scalanie cofnięte",
+        "status": {
+          "PENDING": "W kolejce",
+          "RUNNING": "Łączenie",
+          "COMPLETED": "Połączone",
+          "FAILED": "Zatrzymany",
+          "REVERTING": "Cofanie",
+          "REVERTED": "Cofnięto",
+          "FINALIZED": "Finał"
+        },
+        "days_left": "{count, plural, one {Został # dzień na cofnięcie} few {Zostały # dni na cofnięcie} many {Zostało # dni na cofnięcie} other {Zostało # dnia na cofnięcie}}",
+        "undo_description": "{count, plural, one {# kurs wraca} few {# kursy wracają} many {# kursów wraca} other {# kursu wraca}} wraz z uczestnikami, kohortami i harmonogramami. Zmiany wprowadzone w tym kursie od połączenia pozostają tutaj.",
+        "undo_restored_items": "Elementy z aktywnością uczestników od połączenia zostaną skopiowane do przywróconych kursów: {count}.",
+        "undo_failed": "Nie można cofnąć scalania. Nic nie zostało zmienione."
+      },
+      "banner": {
+        "title": "Kursy {count} wyglądają jak kopie {course}",
+        "description": "Połącz je w jeden kurs, z kohortą dla każdej kopii.",
+        "action": "Przejrzyj połączenie",
+        "dismiss": "Ukryj tę sugestię"
+      }
     }
   },
   "courses": {
@@ -3471,6 +3664,27 @@
       },
       "success": {
         "course_cloned": "Kurs został pomyślnie sklonowany"
+      },
+      "run_cohort": {
+        "title": "Uruchom nową kohortę",
+        "description": "Studenci w nowej kohorcie biorą udział w {course} według własnego harmonogramu i terminów dostępu.",
+        "cohort_label": "Kohorta",
+        "new_cohort": "Nowa kohorta",
+        "name_label": "Nazwa kohorty",
+        "starts_label": "Rozpoczyna się",
+        "starts_hint": "Opcjonalne. Od tego dnia studenci mogą otwierać kurs.",
+        "schedule_label": "Harmonogram",
+        "schedule_course": "Harmonogram kursu",
+        "schedule_from": "Kopiuj z {cohort}",
+        "back": "Powrót",
+        "submit": "Rozpocznij kohortę",
+        "schedule_hint": "Daty przesuwają się o różnicę między dwiema datami początkowymi lub pozostają bez zmian, jeśli którakolwiek z kohort nie ma daty początkowej."
+      },
+      "cohort_choice": {
+        "title": "Uruchomić ten kurs ponownie?",
+        "description": "{course} jest już uruchomiony w {cohorts}. Utwórz w nim nową kohortę, aby zachować jedną kopię treści i widzieć każdą kohortę w tych samych raportach.",
+        "duplicate": "W każdym razie duplikat",
+        "run_cohort": "Uruchom nową kohortę"
       }
     },
     "new_course_modal": {

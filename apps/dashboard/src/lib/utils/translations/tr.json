@@ -2442,6 +2442,27 @@
       },
       "error": {
         "failed_to_clone": "Kurs kopyalanamadı"
+      },
+      "run_cohort": {
+        "title": "Yeni bir grup çalıştırın",
+        "description": "Yeni gruptaki öğrenciler {course} dersini kendi programlarına ve erişim tarihlerine göre alırlar.",
+        "cohort_label": "Grup",
+        "new_cohort": "Yeni grup",
+        "name_label": "Kohort adı",
+        "starts_label": "Başlangıçlar",
+        "starts_hint": "İsteğe bağlı. Öğrenciler bu tarihten itibaren dersi açabilirler.",
+        "schedule_label": "Program",
+        "schedule_course": "Ders programı",
+        "schedule_from": "{cohort} grubundan kopyala",
+        "back": "Geri",
+        "submit": "Grubu başlat",
+        "schedule_hint": "Tarihler, iki başlangıç ​​tarihi arasındaki boşluğa göre hareket eder veya iki gruptan birinin başlangıç ​​tarihi yoksa olduğu gibi kalır."
+      },
+      "cohort_choice": {
+        "title": "Bu kurs tekrar yürütülsün mü?",
+        "description": "{course} zaten {cohorts}'ta çalışıyor. İçeriğin bir kopyasını saklamak ve her grubu aynı raporlarda görmek için yeni bir grup başlatın.",
+        "duplicate": "Yine de kopyala",
+        "run_cohort": "Yeni bir grup çalıştırın"
       }
     }
   },
@@ -4954,6 +4975,196 @@
       "header": "İzin Yok",
       "body": "Maalesef bu kursa erişiminiz yok.",
       "button": "Eve gidin"
+    },
+    "cohorts": {
+      "schedule": {
+        "heading": "Gruba göre planlama",
+        "hint": "Bir grup bu öğeye ilişkin kendi tarihlerini, bağlantılarını ve erişimini koruyabilir. Aynı kurstaki kohortlar kursu takip eder.",
+        "same_as_course": "Ders ile aynı",
+        "same_as_course_value": "Kursla aynı · {value}",
+        "custom": "Özel",
+        "none": "Yok",
+        "edit": "Düzenle",
+        "reset": "Ders programını kullan",
+        "cancel": "İptal",
+        "save": "Kaydet",
+        "saved": "Grup programı kaydedildi",
+        "save_failed": "Grup programı kaydedilemedi",
+        "access": {
+          "inherit": "Ders ile aynı",
+          "open": "Açık",
+          "locked": "Kilitli",
+          "opens_on": "Şu tarihte açılıyor:",
+          "opens_on_value": "{date} açılıyor"
+        },
+        "field": {
+          "lessonAt": "Oturum süresi",
+          "callUrl": "Bağlantıya katıl",
+          "recordingUrl": "Kayıt",
+          "dueBy": "Son tarih",
+          "access": "Erişim"
+        }
+      },
+      "join": {
+        "label": "Katıl",
+        "cohort_hint": "{cohort}'a ve içindeki her kursa programı ve erişim tarihleriyle katılırlar."
+      },
+      "audience": {
+        "label": "Şuna görünür:",
+        "everyone": "Herkes"
+      },
+      "filter": {
+        "label": "Grup",
+        "all": "Tüm kohortlar",
+        "direct": "Doğrudan",
+        "direct_hint": "Herhangi bir grubun dışından kursa eklenen kullanıcılar",
+        "status_open": "Açık",
+        "status_upcoming": "Henüz başlamadı",
+        "status_closed": "Öğrencilere kapalı"
+      }
+    },
+    "merge": {
+      "title": "Kursları birleştir",
+      "subtitle": "Bir kursun kopyalarını, her kopya için bir kohort olacak şekilde tek bir kursa dönüştürün.",
+      "back": "Kurslar",
+      "step_count": "{total} adımının {current}. adımı",
+      "review": {
+        "needs_decision": "Bir karara ihtiyacı var",
+        "all_clear": "Hiçbir şeyin karara ihtiyacı yoktur. Her öğe birincil kursla eşleşir veya yalnızca programı farklıdır.",
+        "only_in_copy": "Yalnızca {course} içinde",
+        "has_activity": "Öğrenci etkinliği var",
+        "keep_in_copy": "Arşivlenmiş kopyada bırak",
+        "add_to_primary": "Birleştirilmiş kursa ekle",
+        "similar_title": "{course}'da benzer bir başlıkla eşleştirildi",
+        "similar_keep": "Aynı öğe",
+        "similar_reject": "Farklı öğeler",
+        "missing_for": "{course} buna hiç sahip olmadı",
+        "missing_gain": "Kohort anladı",
+        "missing_lock": "Bu grup için kilitli",
+        "differs_hint": "Birincil sürüm korunur. Kopyanın sürümü arşivlenen kopyada kalır.",
+        "stamped": "Çoğaltmayla belirlenen son tarihler",
+        "stamped_hint": "Bu son tarihler kursun kopyalandığı anla eşleştiğinden birleştirme işlemi bunları temizler. Daha sonra her grup için gerçek tarihleri ​​belirleyin.",
+        "outline": "Kurs taslağı",
+        "no_section": "Bölüm yok",
+        "class_hints": {
+          "same": "Aynı içerik. Öğrenci etkinliği birincil öğeye taşınır.",
+          "schedule": "Yalnızca tarihler, bağlantılar veya erişim farklıdır. Kohort kendi programını korur.",
+          "differs": "İçerik farklıdır. Birincil sürüm korunur.",
+          "missing": "Kopyada bu öğe hiçbir zaman yoktu. Kendi kohortu bunu kazanıyor.",
+          "only_in_copy": "Bu öğe yalnızca kopyada bulunur."
+        },
+        "classes": {
+          "same": "Aynı",
+          "schedule": "Program",
+          "differs": "Farklılıklar",
+          "missing": "Eksik",
+          "only_in_copy": "Sadece burada"
+        }
+      },
+      "choose": {
+        "suggestions_title": "Kopyaya benzeyen kurslar",
+        "suggestions_empty": "Hiçbir kopya bulunamadı. Birleştirilecek kursları aşağıya ekleyin.",
+        "use_suggestion": "Seç",
+        "suggestion_count": "{count} kurs",
+        "selected_title": "Birleştirilecek dersler",
+        "add_label": "Kurs ekle",
+        "primary": "Birincil",
+        "primary_hint": "Birincil kurs bağlantısını, ayarlarını ve içeriğini korur. Diğer dersler onun kohortları haline gelir.",
+        "recommended": "Önerilen",
+        "remove": "Kaldır",
+        "no_cohort": "Grup yok",
+        "need_two": "En az iki ders seçin.",
+        "recommended_reason": "En eksiksiz: {lessons} ders, {exercises} alıştırma",
+        "stats": "{students} öğrenci · {lessons} ders · {exercises} alıştırma"
+      },
+      "actions": {
+        "back": "Geri",
+        "cancel": "İptal",
+        "next": "Devam et",
+        "submit": "Kursları birleştir"
+      },
+      "steps": {
+        "choose": "Kurs seçin",
+        "review": "İçeriği inceleyin",
+        "cohorts": "Kohortlar",
+        "confirm": "Onayla"
+      },
+      "cohorts": {
+        "becomes": "{cohort} olur",
+        "becomes_many": "{count} grup olur",
+        "pick_label": "Grup",
+        "new_cohort": "Yeni grup",
+        "new_cohort_name": "Kohort adı",
+        "roster_sync": "Öğrencileri grup listesine ekleyin",
+        "direct_to_link": "Doğrudan eklenen öğrenciler {cohort} grubuna katılıyor.",
+        "direct_to_primary": "Doğrudan eklenen öğrenciler birleştirilmiş kursa doğrudan katılırlar.",
+        "students_moving": "{count} öğrenci taşınıyor",
+        "roster_missing": "{count} öğrenci henüz listede değil"
+      },
+      "result": {
+        "title": "Kurslar birleştirildi",
+        "open": "Kurs aç",
+        "undo_note": "Bu birleştirme işlemini {date} tarihine kadar Ayarlar → Birleştirme geçmişi bölümünden geri alabilirsiniz.",
+        "summary": "{cohorts} grup · {students} öğrenci"
+      },
+      "progress": {
+        "title": "Kursları birleştirme",
+        "copies": "{total} dersten {done} tanesi birleştirildi",
+        "failed": "Birleştirme durduruldu",
+        "failed_hint": "Birleştirilmiş halde kalma hatasından önce kurslar birleştirildi. Kurs ayarlarında Geçmişi birleştir seçeneğinden bunları geri alın ve tekrar deneyin.",
+        "steps": {
+          "matching": "Eşleşen içerik",
+          "enrollments": "Kayıtları taşıma",
+          "activity": "Gönderimleri ve yanıtları taşıma",
+          "schedules": "Grup programlarını kaydetme",
+          "archive": "Kopyaların arşivlenmesi"
+        }
+      },
+      "confirm": {
+        "name_label": "Birleştirmeden sonraki kurs adı",
+        "summary_courses": "{count} ders bir olur: {course}.",
+        "summary_archived": "Kopyalar arşivlenir ve bağlantıları birleştirilmiş kursu açar.",
+        "summary_undo": "Bu birleştirmeyi 30 gün boyunca geri alabilirsiniz.",
+        "checkbox": "Öğrencilerin ilerlemelerini sürdürdüğünü ve kopyaların arşivlendiğini anlıyorum.",
+        "summary_students": "{count} öğrenci; {submissions} gönderim ve {completions} tamamlanan dersle birlikte taşınıyor.",
+        "summary_gains": "Gruplar, kurslarında hiç olmayan {count} öğe kazanır."
+      },
+      "conflicts": {
+        "title": "Birleştirmeden önce bunu düzeltin",
+        "cohort_linked_twice": "{cohort} bu kurslardan birden fazlasına bağlı. Grup sayfasındaki bir kurstan kaldırın.",
+        "course_not_mergeable": "{course} birleştirilemez. Şablonlar ve arşivlenen kurslar oldukları gibi kalır.",
+        "student_already_enrolled": "{course} kursundan {count} öğrenci, taşınacakları yere zaten kayıtlı. Önce onları kurslardan birinden çıkarın."
+      },
+      "toolbar": "Kursları birleştir",
+      "history": {
+        "title": "Geçmişi birleştir",
+        "description": "Dersler bu dersle birleştirildi. Birleştirme işlemini 30 gün boyunca geri alabilirsiniz.",
+        "row": "{name} tarafından birleştirilen {count} ders",
+        "undo": "Birleştirmeyi geri al",
+        "undo_title": "Bu birleştirme geri alınsın mı?",
+        "undo_confirm": "Birleştirmeyi geri al",
+        "undoing": "Birleştirme geri alınıyor…",
+        "undone": "Birleştirme geri alındı",
+        "status": {
+          "PENDING": "Sıraya alındı",
+          "RUNNING": "Birleştirme",
+          "COMPLETED": "Birleştirilmiş",
+          "FAILED": "Durduruldu",
+          "REVERTING": "Geri alma",
+          "REVERTED": "Geri alındı",
+          "FINALIZED": "Final"
+        },
+        "days_left": "Geri almak için {count} gün kaldı",
+        "undo_description": "{count} kurs öğrencileri, grupları ve programlarıyla geri döner. Birleştirmeden sonra bu kursta yapılan değişiklikler burada kalır.",
+        "undo_restored_items": "Birleştirmeden sonra öğrenci etkinliği alan {count} öğe, geri yüklenen kurslara kopyalanır.",
+        "undo_failed": "Birleştirme geri alınamadı. Hiçbir şey değişmedi."
+      },
+      "banner": {
+        "title": "{count} kurs, {course} kursunun kopyalarına benziyor",
+        "description": "Her kopya için bir kohort olacak şekilde bunları tek bir kursta birleştirin.",
+        "action": "Birleştirmeyi inceleyin",
+        "dismiss": "Bu öneriyi gizle"
+      }
     }
   },
   "community": {
@@ -6743,6 +6954,9 @@
       "event_types": {
         "required": "En az bir olay seçin"
       }
+    },
+    "cohort": {
+      "window_order": "Bitiş tarihi başlangıç tarihinden sonra olmalıdır"
     }
   },
   "ai_assistant": {

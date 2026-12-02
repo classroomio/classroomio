@@ -48,6 +48,8 @@ import {
   user
 } from '@db/drizzle';
 
+import { assignCohortEnrollmentGroups } from './lib/cohort-enrollment-groups';
+
 const ORG_SITE_NAME = 'analytics-states';
 const ORG_NAME = 'Analytics States';
 const EMAIL_DOMAIN = 'analytics-states.demo';
@@ -2889,6 +2891,7 @@ async function main(): Promise<void> {
   await seedCohorts();
   await seedGoals();
   await seedEnrollment();
+  await assignCohortEnrollmentGroups(ORG_ID);
 
   console.log('Inserting learning activity');
   await seedLearningActivity();

@@ -34,6 +34,7 @@ vi.mock('@cio/db/queries/course/people', () => ({
   claimMemberCompleted: mocks.claimMemberCompleted
 }));
 vi.mock('@cio/db/queries/organization', () => ({ getActiveOrganizationPlan: mocks.getActiveOrganizationPlan }));
+vi.mock('@cio/db/queries/group', () => ({ getGroupMemberIdByCourseAndProfile: vi.fn().mockResolvedValue('member-1') }));
 vi.mock('@cio/db/queries/lesson', () => ({
   getLessonById: mocks.getLessonById,
   getLessonCompletion: mocks.getLessonCompletion,

@@ -1,6 +1,7 @@
 import * as schema from '@db/schema';
-import { and, count, desc, eq, lte, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, lte, sql } from 'drizzle-orm';
 import { db, type DbOrTxClient } from '@db/drizzle';
+import { courseOwnsGroupSql } from '@db/queries/cohort/cohort-course';
 
 export type TWebhookMemberDetails = {
   memberId: string;
@@ -91,8 +92,9 @@ export async function getWebhookMemberIdForProfile(
     const [row] = await client
       .select({ id: schema.groupmember.id })
       .from(schema.groupmember)
-      .innerJoin(schema.course, eq(schema.course.groupId, schema.groupmember.groupId))
+      .innerJoin(schema.course, courseOwnsGroupSql(schema.groupmember.groupId))
       .where(and(eq(schema.course.id, courseId), eq(schema.groupmember.profileId, profileId)))
+      .orderBy(asc(schema.groupmember.roleId), desc(schema.groupmember.createdAt))
       .limit(1);
 
     return row?.id ?? null;

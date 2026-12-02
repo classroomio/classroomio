@@ -64,8 +64,8 @@ function formatWhenLabel(offsetMinutes: number, locale: EmailLocale): string {
   return relativeTime.format(offsetMinutes, 'minute');
 }
 
-function deliveryKey(lessonId: string, profileId: string): string {
-  return `${lessonId}:${profileId}`;
+function deliveryKey(lessonId: string, groupMemberId: string | null): string {
+  return `${lessonId}:${groupMemberId}`;
 }
 
 function lessonsWithinReminderHorizon(lessons: UpcomingLiveSessionLesson[], now: number) {
@@ -95,6 +95,7 @@ function buildPendingInputs(
       courseId: recipient.courseId,
       lessonId: recipient.lessonId,
       profileId: recipient.profileId,
+      groupMemberId: recipient.groupMemberId,
       offsetMinutes,
       lessonAt: recipient.lessonAt
     }))
@@ -136,7 +137,7 @@ function isDue(delivery: PendingDelivery, now: number): boolean {
 }
 
 /**
- * Scan upcoming live sessions, record one ledger row per (session × student × course reminder offset), and enqueue
+ * Scan upcoming live sessions, record one ledger row per (session × enrollment × course reminder offset), and enqueue
  * the reminder emails that are due. The earliest reminder of each session also carries an .ics invite.
  */
 export async function processSessionReminderScan(): Promise<ScanResult> {
@@ -153,7 +154,7 @@ export async function processSessionReminderScan(): Promise<ScanResult> {
   await upsertPendingReminderDeliveries(buildPendingInputs(recipients, offsetsByLesson));
 
   const recipientByKey = new Map(
-    recipients.map((recipient) => [deliveryKey(recipient.lessonId, recipient.profileId), recipient])
+    recipients.map((recipient) => [deliveryKey(recipient.lessonId, recipient.groupMemberId), recipient])
   );
   const pendingDeliveries = await listPendingReminderDeliveries(lessonIds);
   const dueDeliveries = pendingDeliveries.filter((delivery) => isDue(delivery, now));
@@ -170,7 +171,7 @@ export async function processSessionReminderScan(): Promise<ScanResult> {
   for (const delivery of dueDeliveries) {
     const dueDelivery = resolveDueDelivery({
       delivery,
-      recipient: recipientByKey.get(deliveryKey(delivery.lessonId, delivery.profileId)),
+      recipient: recipientByKey.get(deliveryKey(delivery.lessonId, delivery.groupMemberId)),
       offsets: offsetsByLesson.get(delivery.lessonId),
       now
     });
@@ -249,7 +250,10 @@ async function enqueueReminder(params: SendableDelivery & { locale: EmailLocale;
   const isEarliestReminder = delivery.offsetMinutes === Math.max(...offsets);
   const ics = isEarliestReminder
     ? buildSessionIcs({
-        uid: `session-${recipient.lessonId}@classroomio`,
+        uid:
+          recipient.cohortCourseId && recipient.hasCohortSession
+            ? `session-${recipient.lessonId}-${recipient.cohortCourseId}@classroomio`
+            : `session-${recipient.lessonId}@classroomio`,
         sequence: 0,
         method: 'PUBLISH',
         start: recipient.lessonAt,

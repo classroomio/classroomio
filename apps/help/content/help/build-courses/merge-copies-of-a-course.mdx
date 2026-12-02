@@ -1,0 +1,134 @@
+---
+title: Merge copies of a course
+description: Combine copies of one course, such as one per intake, into a single course with a cohort for each copy, and undo it within 30 days.
+last_reviewed: '2026-11-30'
+---
+
+If you made a copy of a course for every batch or intake, **Merge courses** turns those copies into one course. Each copy becomes a cohort of that course, and its students move with their progress. Organization administrators can undo a merge for 30 days.
+
+![Merge courses page on the Choose courses step with two courses selected and the primary marked Recommended](./images/merge-copies-of-a-course/overview.webp)
+
+## Before you start
+
+- Only organization administrators can merge courses.
+- Every selected course must be active. Templates and archived courses can't be merged.
+- Merges run in the background. While a merge is queued, running, or being undone, nobody can edit the courses in it. Plan the merge for a quiet time.
+- Check the [conflicts](#fix-conflicts) below if a cohort is already linked to more than one of the selected courses (for example, to the primary course and a copy).
+
+## Merge the copies
+
+### 1. Open Merge courses
+
+From the organization sidebar, open **Courses**. Start the merge in one of two ways:
+
+- When ClassroomIO finds courses that look like copies, a banner reads "_N_ courses look like copies of _course_". Select **Review merge** to open the wizard with those courses selected. To dismiss a suggestion, close the banner (**Hide this suggestion**).
+- Select **Merge courses** in the toolbar above your course list. If ClassroomIO found copies, the wizard opens with the first group selected; otherwise, add the courses yourself.
+
+### 2. Choose courses
+
+Under **Courses to merge**, check the list. Use **Add a course** to add another copy, or **Remove** (the X button) to take one out. You need at least two courses. If ClassroomIO found other groups of copies, they appear under **Courses that look like copies**; select **Select** on a group to use it instead.
+
+Each row shows the course's students, lessons, exercises, and linked cohorts. Pick the **Primary** course with its radio button. The primary course keeps its link, settings, and content, and the other courses become its cohorts. The **Recommended** badge marks the most complete course, the one with the most lessons and exercises.
+
+Select **Continue**.
+
+### 3. Review content
+
+ClassroomIO matches every lesson and exercise in each copy to the primary course and counts the results at the top:
+
+| Label         | Meaning                                                                                          |
+| ------------- | ------------------------------------------------------------------------------------------------ |
+| **Same**      | Identical content. Student activity moves to the primary item.                                   |
+| **Schedule**  | Only dates, links, or access differ. The cohort keeps its own schedule.                          |
+| **Differs**   | The content differs. The primary version is kept; the copy's version stays in the archived copy. |
+| **Missing**   | The copy never had this item. Its cohort gains it.                                               |
+| **Only here** | Only the copy has this item.                                                                     |
+
+![Review content step with the label counts, Needs a decision, and the course outline](./images/merge-copies-of-a-course/review-content.webp)
+
+Under **Needs a decision**, choose what happens to each item:
+
+- **Only in _copy_**: **Leave in archived copy**, or **Add to merged course**. Items with **Has learner activity** start as **Add to merged course** so students keep that work in the merged course.
+- **Matched by a similar title in _copy_**: keep **Same item**, or choose **Different items** if the titles only look alike.
+- **_Copy_ never had this**: **Cohort gets it**, or **Locked for this cohort**.
+
+If the step shows **Due dates set by duplication**, those exercise due dates were stamped when the course was copied, not set by a person. The merge clears them; set real dates for each cohort afterwards.
+
+**Course outline** shows the primary course with a label for each copy. Select **Continue**.
+
+### 4. Set up cohorts
+
+Each copy is listed with the number of students who move.
+
+- A copy that is already linked to a cohort shows **Becomes _cohort_** (or **Becomes _N_ cohorts** when it has several). Its students stay in those cohorts.
+- A copy with no cohort needs one, and all its students move into it. Under **Cohort**, keep **New cohort** and edit the **Cohort name**, which defaults to the copy's title, or pick an existing cohort that isn't archived and isn't linked to any of the selected courses.
+- In a copy that already has cohorts, students added to the course directly join its cohort when it has exactly one. When it has several, they join the merged course directly.
+
+**Add students to the cohort roster** is on by default. It adds the copy's students who aren't on the cohort's roster yet; it never removes anyone.
+
+If **Fix this before merging** appears, resolve each item before you continue. See [Fix conflicts](#fix-conflicts).
+
+### 5. Confirm and merge
+
+Enter the **Course name after the merge**. It defaults to the primary course's title without a date or batch suffix. Read the summary of how many courses become one, how many students, submissions, and lesson completions move, and how many items cohorts gain.
+
+Select **I understand that students keep their progress and the copies are archived**, then **Merge courses**.
+
+The **Merging courses** screen shows how many courses are merged so far and a checklist of the merge stages with counts. When it finishes, **Courses merged** shows the merged course, its cohorts and students, and the date until which you can undo it. Select **Open course** to open the merged course.
+
+## What changes after a merge
+
+- **Students** of each copy are enrolled in the merged course through that copy's cohort (or directly, when the copy had several cohorts; see step 4). Their lesson completions, submissions, grades, comments, attendance, and certificates move with them.
+- **Schedules** that differed in a copy are saved as that cohort's own schedule. See [Give a cohort its own schedule](/build-courses/create-and-edit-a-lesson#give-a-cohort-its-own-schedule).
+- **Copies** are archived and unpublished, and they no longer appear in your course list. Their public course page links redirect to the merged course, unless the merged course is [private](/build-courses/publish-a-course-and-allow-self-enrollment#make-a-course-private).
+- **Invite links** of a copy now enroll students in the merged course.
+- **Notifications:** ClassroomIO doesn't email students about the merge.
+
+## Fix conflicts [#fix-conflicts]
+
+ClassroomIO checks the selection before it merges. A course that can't be merged is flagged on the **Choose courses** step. Other problems are listed under **Fix this before merging** on the **Cohorts** step, and you can't continue or merge until they are resolved.
+
+| Message                                                             | What to do                                                                                                                                                                                 |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| _Cohort_ is linked to more than one of these courses                | Open the cohort and [remove the course](/manage-learners/add-courses-to-a-cohort#remove-a-linked-course) from it for all but one of the selected courses, or remove a copy from the merge. |
+| _N_ students of _course_ are already enrolled where they would move | Remove those students from one of the two courses, or remove that copy from the merge.                                                                                                     |
+| _Course_ can't be merged                                            | Remove the course from the selection. Templates and archived courses can't be merged.                                                                                                      |
+
+After you fix a conflict on another page, switch back to **Merge courses**. The selection is checked again when the page regains focus.
+
+A merge can't start while one of the selected courses is already in another merge or undo. Wait for that one to finish.
+
+## Undo a merge
+
+You can undo a merge for 30 days after it finishes. After that, the merge is final.
+
+### 1. Open Merge history
+
+Open the merged course and select **Settings**. Scroll to **Merge history**, which lists each merge with its date, status and the days left to undo.
+
+![Course Settings with Merge history showing a merged entry, its days left to undo, and Undo merge](./images/merge-copies-of-a-course/merge-history.webp)
+
+### 2. Undo the merge
+
+Select **Undo merge** on the merge, review **Undo this merge?**, and select **Undo merge** again. The merge shows **Undoing** right away and its courses are locked while the undo runs in the background. If you stay on **Settings**, **Merge undone** appears when it finishes.
+
+Undo restores:
+
+- each copy, with its title, publish state, students, cohorts, and schedules as they were at the time of the merge;
+- the merged course's original title.
+
+It removes the cohorts, cohort links, and roster entries the merge created.
+
+Undo keeps:
+
+- edits made to the merged course since the merge, which stay on that course;
+- student work done since the merge. Work on items the copy already had moves back to the copy. Work on items the copy gained in the merge is kept by copying those items into the restored copy; the dialog lists how many.
+
+If a merge stops partway, its status is **Stopped**. Copies merged before the error stay merged; undo the merge from **Merge history**, then try again.
+
+## Related guides
+
+- [Duplicate or import a course](/build-courses/duplicate-or-import-a-course) — run a new cohort instead of making another copy
+- [Understand cohorts](/reference/cohorts) — how a cohort shares one course with several groups
+- [Add courses to a cohort](/manage-learners/add-courses-to-a-cohort) — link or remove courses on a cohort
+- [Assign learners to a cohort](/manage-learners/assign-learners-to-a-cohort) — add students to a cohort's roster

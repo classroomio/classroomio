@@ -88,7 +88,7 @@ export function registerCourseMemberTools(server: McpServer, apiClient: Classroo
 
   server.tool(
     'add_course_member',
-    `Give someone already in the organization access to a course, by profileId or email; ${COURSE_TEAM_RULE}. Fails with 409 if they are already a member; to onboard someone new, use enroll_course_student or create_course_invite.`,
+    `Give someone already in the organization access to a course, by profileId or email; ${COURSE_TEAM_RULE}. Fails with 409 if they are already enrolled the same way (directly, or in that cohort); to onboard someone new, use enroll_course_student or create_course_invite.`,
     addCourseMemberShape,
     WRITE,
     async (args) => {

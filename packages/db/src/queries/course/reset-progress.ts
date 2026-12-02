@@ -1,6 +1,6 @@
 import * as schema from '@db/schema';
 
-import { and, count, eq, inArray, sql } from '@db/drizzle';
+import { and, count, eq, inArray, isNull, or, sql } from '@db/drizzle';
 import type { DbOrTxClient } from '@db/drizzle';
 import { db } from '@db/drizzle';
 
@@ -27,6 +27,15 @@ export type ResetStudentCourseProgressSummary = {
   courseCompletionRecords: number;
   aiChatConversations: number;
 };
+
+/** Progress row of this enrollment, or a legacy row of the profile that predates enrollment ids. */
+function ownProgressRow(
+  table: typeof schema.lessonCompletion | typeof schema.lessonVideoProgress,
+  groupMemberId: string,
+  profileId: string
+) {
+  return or(eq(table.groupMemberId, groupMemberId), and(isNull(table.groupMemberId), eq(table.profileId, profileId)));
+}
 
 async function getCourseLessonIds(tx: DbOrTxClient, courseId: string): Promise<string[]> {
   const lessons = await tx
@@ -242,7 +251,10 @@ export async function deleteStudentCourseProgress(
       ? await tx
           .delete(schema.lessonCompletion)
           .where(
-            and(eq(schema.lessonCompletion.profileId, profileId), inArray(schema.lessonCompletion.lessonId, lessonIds))
+            and(
+              ownProgressRow(schema.lessonCompletion, groupMemberId, profileId),
+              inArray(schema.lessonCompletion.lessonId, lessonIds)
+            )
           )
           .returning({ id: schema.lessonCompletion.id, lessonId: schema.lessonCompletion.lessonId })
       : [];
@@ -253,7 +265,7 @@ export async function deleteStudentCourseProgress(
           .delete(schema.lessonVideoProgress)
           .where(
             and(
-              eq(schema.lessonVideoProgress.profileId, profileId),
+              ownProgressRow(schema.lessonVideoProgress, groupMemberId, profileId),
               inArray(schema.lessonVideoProgress.lessonId, lessonIds)
             )
           )
@@ -281,7 +293,10 @@ export async function deleteStudentCourseProgress(
   const deletedCompletionRecords = await tx
     .delete(schema.courseCompletionRecord)
     .where(
-      and(eq(schema.courseCompletionRecord.courseId, courseId), eq(schema.courseCompletionRecord.profileId, profileId))
+      and(
+        eq(schema.courseCompletionRecord.courseId, courseId),
+        eq(schema.courseCompletionRecord.groupMemberId, groupMemberId)
+      )
     )
     .returning({ id: schema.courseCompletionRecord.id });
 

@@ -24,6 +24,10 @@
     InviteLinkSection
   } from '$features/people/components';
   import { UpgradeBanner } from '$features/ui';
+  import * as Select from '@cio/ui/base/select';
+  import * as Field from '@cio/ui/base/field';
+  import { COURSE_DIRECT_COHORT_ID } from '@cio/utils/constants/course-cohort';
+  import { buildCohortFilterOptions, getCohortFilter } from '$features/course/utils/cohort-filter';
 
   interface Props {
     /** Called after the course roster changes so the caller can refresh its list. */
@@ -45,6 +49,27 @@
   let activeTab = $state<'tutors' | 'students' | 'link'>('students');
   const availableStudents = $derived.by(() => getAvailableStudents(orgApi.audience, courseApi.group.people));
   const inviteLink = $derived(buildResourceInviteLink(peopleApi.inviteLink?.token, $currentOrg));
+
+  let joinTarget = $state<string>(COURSE_DIRECT_COHORT_ID);
+  const cohortOptions = $derived(
+    buildCohortFilterOptions(courseApi.course?.enrollmentGroups ?? [], courseApi.course?.group?.members ?? []).filter(
+      (option) => option.cohortId
+    )
+  );
+  const joinCohortName = $derived(cohortOptions.find((option) => option.value === joinTarget)?.name ?? null);
+
+  function enrollmentTarget(): { courseIds?: string[]; cohortIds?: string[] } {
+    if (joinTarget === COURSE_DIRECT_COHORT_ID) return { courseIds: [courseId] };
+
+    return { cohortIds: [joinTarget] };
+  }
+
+  function defaultJoinTarget(): string {
+    const filtered = getCohortFilter(page.url);
+    const isLinkedCohort = cohortOptions.some((option) => option.value === filtered);
+
+    return filtered && isLinkedCohort ? filtered : COURSE_DIRECT_COHORT_ID;
+  }
 
   function getTutors(team: OrgTeamMember[]) {
     const existingTutors = courseApi?.group?.tutors || [];
@@ -123,11 +148,8 @@
   }
 
   async function assignExistingStudents(profileIds: string[], sendEmail: boolean) {
-    const result = await orgApi.assignAudienceToCourses({
-      profileIds,
-      courseIds: [courseId],
-      sendEmail
-    });
+    const target = enrollmentTarget();
+    const result = await orgApi.assignAudienceToCourses({ profileIds, ...target, sendEmail });
 
     if (!result) {
       return;
@@ -138,9 +160,12 @@
   }
 
   async function inviteNewStudents(recipientCsv: string, sendEmail: boolean) {
+    const target = enrollmentTarget();
     const response = await orgApi.importAudienceMembers({
       recipientCsv,
-      courseIds: [courseId],
+      ...target,
+      allCourses: false,
+      allCohorts: false,
       sendEmail
     });
 
@@ -190,6 +215,7 @@
     if (!isOpen || !courseId) return;
     untrack(() => {
       activeTab = 'students';
+      joinTarget = defaultJoinTarget();
       void loadStudents($currentOrg.id);
       void peopleApi.getInviteLink(courseId);
     });
@@ -243,6 +269,29 @@
 
       <UnderlineTabs.Content value="students">
         <div class="space-y-6">
+          {#if cohortOptions.length > 0}
+            <Field.Field>
+              <Field.Label for="invite-join-target">{$t('course.cohorts.join.label')}</Field.Label>
+              <Select.Root type="single" bind:value={joinTarget}>
+                <Select.Trigger id="invite-join-target" class="w-full sm:w-72" data-testid="invite-join-target">
+                  {joinCohortName ?? $t('course.cohorts.filter.direct')}
+                </Select.Trigger>
+                <Select.Content>
+                  <Select.Item value={COURSE_DIRECT_COHORT_ID} label={$t('course.cohorts.filter.direct')} />
+                  <Select.Separator />
+                  {#each cohortOptions as option (option.value)}
+                    <Select.Item value={option.value} label={option.name ?? ''} />
+                  {/each}
+                </Select.Content>
+              </Select.Root>
+              <Field.Description>
+                {joinCohortName
+                  ? $t('course.cohorts.join.cohort_hint', { cohort: joinCohortName })
+                  : $t('course.cohorts.filter.direct_hint')}
+              </Field.Description>
+            </Field.Field>
+          {/if}
+
           {#if $isOrgAdmin}
             <ExistingStudentsSection
               students={availableStudents}

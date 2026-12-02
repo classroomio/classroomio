@@ -51,12 +51,13 @@ through this worker.
 | `emails`           | `send`                                                  | `enqueueTransactionalEmail` / `enqueueRawEmail` in `apps/api/src/services/jobs/email-jobs.ts` |
 | `media`            | `probe-metadata`, `generate-thumbnail`, `extract-audio` | `startMediaJob` after a video asset upload                                                    |
 | `media-transcribe` | `transcribe-audio`                                      | Same flow; only enqueued when `OPENAI_API_KEY` is set on the API                               |
-| `maintenance`      | `retention-compact`, `dead-letter-cleanup`              | Repeatable scheduled jobs                                                                     |
+| `maintenance`      | `retention-compact`, `dead-letter-cleanup`, `course-merge-finalize` (daily) | Repeatable scheduled jobs                                                                     |
 | `audience`         | `bulk-action`                                           | `enqueueAudienceBulkAction` when a bulk lifecycle action exceeds the synchronous ceiling      |
+| `course-merge`     | `run`, `revert`                                         | `enqueueCourseMergeRun` / `enqueueCourseMergeRevert` from the `/course/merge` routes          |
 
 ### Persisted state (Postgres)
 
-The worker writes to three tables:
+The media and maintenance workers write to three tables:
 
 - `media_job` — user-visible processing state. Without transcription, it completes after probing and thumbnailing; with transcription, audio extraction and transcription follow. Surfaces as the upload progress bar in the dashboard.
 - `job_step` — per-step idempotency ledger so retries skip already-finished work (e.g. don't re-upload a thumbnail).
@@ -102,7 +103,7 @@ From the repo root:
 # In one terminal — API
 pnpm api:dev
 
-# In another terminal — worker (runs media + emails + maintenance in parallel)
+# In another terminal — worker (runs media + emails + maintenance + course-merge in parallel)
 pnpm jobs:dev
 ```
 
@@ -112,7 +113,8 @@ Or run a single worker directly:
 cd apps/jobs
 pnpm dev:emails        # just the emails queue
 pnpm dev:media         # just the media queue
-pnpm dev:maintenance   # just retention / dead-letter cleanup
+pnpm dev:maintenance   # just retention / dead-letter cleanup / merge finalizing
+pnpm dev:course-merge  # just the course-merge queue (writes course_merge and course_merge_change)
 ```
 
 The worker prints `email-worker-ready`, `media-worker-ready`, etc. once it

@@ -38,11 +38,13 @@ import { getEventSource } from '@api/utils/event-source';
 import { authOrAutomationKeyMiddleware } from '@api/middlewares/auth-or-automation-key';
 import { cloneCourse } from '@api/services/course/clone';
 import { getCourseLandingPage } from '@api/services/course/landing-page';
+import { listCourseCohortLinks } from '@api/services/course/enrollment-context';
 import {
   courseTemplateActionsRouter,
   courseTemplateRouter,
   courseTemplateUpdatesRouter
 } from '@api/routes/course/course-template';
+import { courseMergeRouter } from './merge';
 import { sanitizeHtml } from '@cio/core/utils/sanitize-html';
 import { complianceRouter } from '@api/routes/course/compliance';
 import { contentRouter } from '@api/routes/course/content';
@@ -115,6 +117,7 @@ const enrollRateLimit = createRateLimiter({
 });
 
 export const courseRouter = new Hono()
+  .route('/merge', courseMergeRouter)
   .route('/template', courseTemplateRouter)
   .route('/:courseId/template', courseTemplateActionsRouter)
   .route('/:courseId/template-updates', courseTemplateUpdatesRouter)
@@ -325,6 +328,26 @@ export const courseRouter = new Hono()
         );
       } catch (error) {
         return handleError(c, error, 'Failed to update course landing page');
+      }
+    }
+  )
+  /**
+   * GET /course/:courseId/cohorts
+   * Lists the cohorts the course is linked to. Requires a course team member.
+   */
+  .get(
+    '/:courseId/cohorts',
+    authMiddleware,
+    courseTeamMemberMiddleware,
+    zValidator('param', ZCourseUpdateParam),
+    async (c) => {
+      try {
+        const { courseId } = c.req.valid('param');
+        const data = await listCourseCohortLinks(courseId);
+
+        return c.json({ success: true, data }, 200);
+      } catch (error) {
+        return handleError(c, error, 'Failed to list course cohorts');
       }
     }
   )

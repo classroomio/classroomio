@@ -17,6 +17,7 @@ import {
 } from 'drizzle-orm';
 
 import * as schema from '@db/schema';
+import { courseOwnsGroupSql } from '@db/queries/cohort/cohort-course';
 import { db, type DbOrTxClient } from '@db/drizzle';
 import { slugifyTagValue } from '@cio/utils/validation/tag';
 
@@ -497,7 +498,7 @@ export async function getRelatedCourses(
             .from(schema.groupmember)
             .where(
               and(
-                eq(schema.groupmember.groupId, schema.course.groupId),
+                courseOwnsGroupSql(schema.groupmember.groupId),
                 eq(schema.groupmember.profileId, options.excludeProfileId)
               )
             )

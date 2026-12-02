@@ -742,3 +742,26 @@ export type RemoveLessonPlacementRequest = LessonBlocksRoute['placements'][':pla
 export type UpdateLessonBlockRequest = LessonBlocksRoute[':blockId']['$patch'];
 export type UpdateLessonBlockLocaleRequest = LessonBlocksRoute[':blockId']['locale'][':locale']['$put'];
 export type DuplicateLessonBlockRequest = LessonBlocksRoute[':blockId']['duplicate']['$post'];
+
+export type GetCohortScheduleRequest =
+  (typeof classroomio.cohort)[':cohortId']['courses'][':courseId']['schedule']['$get'];
+export type UpdateCohortScheduleRequest =
+  (typeof classroomio.cohort)[':cohortId']['courses'][':courseId']['schedule']['$put'];
+export type GetCohortScheduleSuccess = Extract<InferResponseType<GetCohortScheduleRequest>, { success: true }>;
+export type CohortSchedule = GetCohortScheduleSuccess['data'];
+export type CohortScheduleItem = CohortSchedule['items'][number];
+export type CohortScheduleValues = CohortScheduleItem['base'];
+export type CohortScheduleField = keyof CohortScheduleValues;
+
+export type GetCourseCohortsRequest = (typeof classroomio.course)[':courseId']['cohorts']['$get'];
+export type GetCourseCohortsSuccess = Extract<InferResponseType<GetCourseCohortsRequest>, { success: true }>;
+export type CourseCohortLink = GetCourseCohortsSuccess['data'][number];
+
+export type RunCourseCohortInput = {
+  courseId: string;
+  /** An existing cohort to link, or null to create one named `name`. */
+  cohortId: string | null;
+  name: string;
+  startsAt: string | null;
+  copyScheduleFromCohortId: string | null;
+};

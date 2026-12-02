@@ -368,7 +368,7 @@ describe('getCourseMarksService', () => {
 
     const result = await getCourseMarksService(ORG_ID, ACTOR_ID, params, { page: 1, limit: 20 });
 
-    expect(getGradebook).toHaveBeenCalledWith(COURSE_ID, ACTOR_ID);
+    expect(getGradebook).toHaveBeenCalledWith(COURSE_ID, ACTOR_ID, { cohortId: undefined });
     expect(result.items.map((row) => row.fullname)).toEqual(['Ada', 'Zed']);
     expect(result.items[0].marks).toEqual([
       { exerciseId: 'exercise-1', exerciseTitle: 'Quiz', maxPoints: 5, points: 4 },
