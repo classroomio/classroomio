@@ -8,11 +8,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="styles.css?v=55">
+<link rel="stylesheet" href="styles.css?v=56">
 <link rel="stylesheet" href="mobile-menu.css?v=5">
 <link rel="stylesheet" href="site-footer.css?v=5">
 <link rel="stylesheet" href="sections.css?v=3">
-<link rel="stylesheet" href="branded-academies.css?v=24">
+<link rel="stylesheet" href="branded-academies.css?v=34">
 <script>document.documentElement.classList.add("js")</script>
 </head>
 <body>
@@ -98,48 +98,58 @@
 <section class="ba-hero" id="hero" aria-labelledby="ba-title">
   <div class="ba-panel">
     <div class="ba-top">
-      <div class="ba-lead">
-        <h1 class="ba-title" id="ba-title">
-          <span class="ln"><span>An academy that</span></span>
-          <span class="ln"><span>looks like <em class="ba-you">you</em>,</span></span>
-          <span class="ln"><span>not like us <span class="ba-badge" aria-hidden="true" hidden><svg viewBox="0 0 24 24"><use href="#m-nw"/></svg></span></span></span>
-        </h1>
-      </div>
+      <p class="ba-kicker"><span aria-hidden="true">→</span> Your brand · Your academy <span aria-hidden="true">←</span></p>
+      <h1 class="ba-title" id="ba-title">
+        <span class="ln"><span>An academy that looks like you,</span></span>
+        <span class="ln"><span class="tone">not like us.</span><span class="ba-badge" aria-hidden="true" hidden><svg viewBox="0 0 24 24"><use href="#m-nw"/></svg></span></span>
+      </h1>
       <div class="ba-side">
         <p>Every ClassroomIO academy wears your brand: your logo, colours, web address and sign-in. Learners only ever see your name.</p>
+        <span class="ba-tag">Free to start</span>
         <div class="ba-ctas">
           <a class="btn btn-blue" href="https://classroomio.com/signup">Start for free</a>
           <a class="btn btn-line" href="#customise">See how it works <span aria-hidden="true">↓</span></a>
         </div>
+        <p class="ba-note">Your own domain and branding come with the paid plans.</p>
       </div>
     </div>
 
     <div class="ba-stage" id="stage">
       <div class="tri">
-        <article class="tc tc-a">
-          <div class="tc-top"><span id="t-use">Customer education</span><span id="t-dom">learn.northwind.io</span></div>
-          <h2 class="tc-tag" id="t-tag">There’s learning. And there’s learning inside your product.</h2>
-          <figure class="tc-ph"><img src="images/ba-hero-man.jpg" alt="A smiling learner" draggable="false"><span class="tc-mk"><svg aria-hidden="true"><use class="t-mark" href="#m-nw"/></svg></span></figure>
-        </article>
-
-        <article class="tc tc-b">
-          <div class="tc-marq" aria-label="ClassroomIO"><div class="tc-marq-track" aria-hidden="true"><span>ClassroomIO</span><span>ClassroomIO</span><span>ClassroomIO</span><span>ClassroomIO</span></div></div>
-          <i class="tk tk-1"></i><i class="tk tk-2"></i><i class="tk tk-3"></i><i class="tk tk-4"></i><i class="tk tk-5"></i><i class="tk tk-6"></i>
-          <canvas class="tc-wave" id="wave" aria-hidden="true"></canvas>
-        </article>
-
-        <article class="tc tc-c">
-          <div class="tc-top"><span id="t-use2">Customer education</span><span id="t-dom2">learn.northwind.io</span></div>
-          <h2 class="tc-tag" id="t-tag2">There’s learning. And there’s learning inside your product.</h2>
-          <figure class="tc-ph"><img src="images/ba-hero-woman.jpg" alt="A smiling learner" draggable="false"><span class="tc-mk"><svg aria-hidden="true"><use class="t-mark" href="#m-nw"/></svg></span></figure>
-        </article>
+        <figure class="tc tc-a tc-photo"><img src="https://images.unsplash.com/photo-1758685848208-e108b6af94cc?auto=format&fit=crop&w=1400&q=75" alt="A woman working on a laptop in front of a chalkboard" draggable="false"></figure>
+        <figure class="tc tc-b tc-photo"><img src="https://images.unsplash.com/photo-1758691737124-05c5bffe46f0?auto=format&fit=crop&w=1400&q=75" alt="A team working around a laptop in an office" draggable="false"></figure>
+        <figure class="tc tc-c tc-photo"><img src="https://images.unsplash.com/photo-1603201667141-5a2d4c673378?auto=format&fit=crop&w=1400&q=75" alt="People sitting in front of laptop computers" draggable="false"></figure>
+      </div>
+      <div class="ba-legacy" hidden aria-hidden="true">
+        <span id="t-use"></span><span id="t-dom"></span><span id="t-tag"></span>
+        <span id="t-use2"></span><span id="t-dom2"></span><span id="t-tag2"></span>
+        <svg><use class="t-mark" href="#m-nw"/></svg>
+        <canvas id="wave"></canvas>
       </div>
 
-      <div class="st-picks" id="st-picks" role="group" aria-label="Try another brand">
+      <div class="st-picks" id="st-picks" hidden role="group" aria-label="Try another brand">
         <span class="st-picks-k">Try a brand</span>
         <div class="st-picks-row" id="st-picks-row"></div>
       </div>
     </div>
+
+<section class="logos" aria-label="Teams and tools that work with ClassroomIO">
+  <p class="logos-h">Customers and tools that work with ClassroomIO</p>
+  <div class="marq" id="marq">
+    <div class="marq-track">
+      <ul class="marq-list">
+        <li><img src="https://energis.cloud/wp-content/uploads/Energis-logo-new-color.svg" alt="Energis"></li>
+        <li><img class="mono" src="https://classroomio.com/customer-stories/sensorhubb/logo.png" alt="SensorHubb"></li>
+        <li><img src="https://okayo.fr/logo-sombre.png" alt="Okayo"></li>
+        <li><img src="https://quickeasy.business/wp-content/uploads/elementor/thumbs/QEBS-Logo-scaled-rpo4xlet0k5vfquff4ut3hpo08ojhrufsyof1wjofc.png" alt="QuickEasy Business Systems"></li>
+        <li><img src="https://assets.cdn.clsrio.com/www/home/cursor-logo.png" alt="Cursor"><span>Cursor</span></li>
+        <li><img src="https://assets.cdn.clsrio.com/www/home/claude-logo.svg" alt="Claude Code"><span>Claude Code</span></li>
+        <li><img src="https://assets.cdn.clsrio.com/www/home/codex-logo.png" alt="Codex"><span>Codex</span></li>
+        <li><img src="https://assets.cdn.clsrio.com/www/home/opencode-logo.svg" alt="OpenCode"><span>OpenCode</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
   </div>
 
   <div class="ba-cap" id="ba-cap">
@@ -155,25 +165,6 @@
     <div class="ba-cap-r">
       <button class="ba-arrow" type="button" id="reel-prev" aria-label="Previous academy"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
       <button class="ba-arrow" type="button" id="reel-next" aria-label="Next academy"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
-    </div>
-  </div>
-</section>
-
-<!-- LOGOS -->
-<section class="logos" aria-label="Teams and tools that work with ClassroomIO">
-  <p class="logos-h">Customers and tools that work with ClassroomIO</p>
-  <div class="marq" id="marq">
-    <div class="marq-track">
-      <ul class="marq-list">
-        <li><img src="https://energis.cloud/wp-content/uploads/Energis-logo-new-color.svg" alt="Energis"></li>
-        <li><img class="mono" src="https://classroomio.com/customer-stories/sensorhubb/logo.png" alt="SensorHubb"></li>
-        <li><img src="https://okayo.fr/logo-sombre.png" alt="Okayo"></li>
-        <li><img src="https://quickeasy.business/wp-content/uploads/elementor/thumbs/QEBS-Logo-scaled-rpo4xlet0k5vfquff4ut3hpo08ojhrufsyof1wjofc.png" alt="QuickEasy Business Systems"></li>
-        <li><img src="https://assets.cdn.clsrio.com/www/home/cursor-logo.png" alt="Cursor"><span>Cursor</span></li>
-        <li><img src="https://assets.cdn.clsrio.com/www/home/claude-logo.svg" alt="Claude Code"><span>Claude Code</span></li>
-        <li><img src="https://assets.cdn.clsrio.com/www/home/codex-logo.png" alt="Codex"><span>Codex</span></li>
-        <li><img src="https://assets.cdn.clsrio.com/www/home/opencode-logo.svg" alt="OpenCode"><span>OpenCode</span></li>
-      </ul>
     </div>
   </div>
 </section>

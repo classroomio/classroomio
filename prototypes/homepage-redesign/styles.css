@@ -8185,3 +8185,10 @@ figure {
     transition: none !important;
   }
 }
+
+/* section headings below the hero stay solid */
+h2 .tone,
+h2 .tone-blue,
+h3 .tone {
+  color: inherit !important;
+}

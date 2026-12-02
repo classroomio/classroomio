@@ -1059,7 +1059,7 @@
   color: #fff;
 }
 .ag-steps .ag-h2 .tone {
-  color: var(--sky);
+  color: var(--tone);
 }
 .ag-steps .ag-sub {
   color: rgba(255, 255, 255, 0.62);
@@ -1655,7 +1655,7 @@
   text-align: center;
 }
 .hub-copy .ag-h2 .tone {
-  color: var(--blue);
+  color: var(--tone);
 }
 .hub-copy .ag-h2 {
   font-size: clamp(26px, 7.2vw, 76px);
@@ -3044,4 +3044,12 @@
   color: var(--tone);
   font-variant-numeric: tabular-nums;
   margin-right: 4px;
+}
+
+.ag-h2,
+.hw-h2 {
+  color: var(--ink);
+}
+.ag-steps .ag-h2 {
+  color: #fff;
 }
