@@ -49,7 +49,7 @@ Content comparison, matched by section and lesson title and fingerprinted by not
 4. **Per-cohort schedule is in scope.** Live-session date, call link, recording, lock state and exercise due date can differ per cohort through overrides. Content cannot.
 5. **Merge existing copies is in scope for v1**, including a reversible merge with a 30-day undo window.
 6. **Students keep today's experience.** They already see the cohorts they belong to (`/lms/cohorts`). Inside a course they see their own cohort's schedule and activity, with no cohort picker. A student in two cohorts of one course (retake) sees a "Previous enrollment" switch.
-7. **URLs are stable.** A course keeps its slug. A merged copy's slug redirects to the course it was merged into.
+7. **URLs are stable.** A course keeps its slug. A merged copy's slug redirects to the course it was merged into, unless that course is private.
 
 ## Current-State Audit
 
@@ -232,7 +232,7 @@ For each copy merged into primary course P as cohort K:
 5. **Cohort links:** every link on the copy moves to P, keeping its ID and its group, so no cohort is left linked to the archived course. A copy with no link gets one: the admin picks or creates a cohort in the wizard.
    - The copy's Direct group (`course.group_id`): if the copy has exactly one cohort link, its Direct students move into that link's group (how per-batch copies are used today). With two or more links they move into P's Direct group. Both are `groupmember.group_id` updates, so IDs are kept. A copy with no link has no Direct students to move: its whole group, staff included, becomes the new link's group.
 6. **Roster sync (optional, on by default):** add course students missing from the cohort roster (A1: 33). Never removes roster members.
-7. **The copy is archived:** `course.status = 'MERGED'`, `merged_into_course_id = P`, unpublished, hidden from course lists and catalogs. Its slug redirects to P.
+7. **The copy is archived:** `course.status = 'MERGED'`, `merged_into_course_id = P`, unpublished, hidden from course lists and catalogs. Its slug redirects to P, unless P is private.
 8. Not in v1 (see 10.6.1): cache invalidation, webhooks (`course.merged`), analytics events and emails after the transaction commits.
 
 **Plan validation (before the merge can start).** `POST /course/merge/plan` returns these as `conflicts`, the wizard's Cohorts step shows why and blocks **Merge courses**, and `POST /course/merge` rejects the merge with `409 COURSE_MERGE_BLOCKED`, when:
@@ -496,7 +496,7 @@ Existing course list endpoints (people, marks, submissions, analytics, newsfeed)
 10. The two Academy A cohorts missing Week 4 gain it after the merge, locked if the admin chose that.
 11. Answers to questions that did not match remain viewable, before and after finalization, and submission totals are unchanged.
 12. Undo within 30 days restores every copy, its enrollments and its activity. Post-merge activity on gained items moves to clones of those items in the restored copy, and stays visible to the student.
-13. Old copy URLs redirect to the merged course.
+13. Old copy URLs redirect to the merged course, unless it is private.
 14. All new UI strings use translation keys. API and dashboard builds pass.
 
 ## Risks and Mitigations

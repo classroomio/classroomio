@@ -665,7 +665,7 @@ export async function insertMergeOverrides(
   }
 }
 
-/** The course a merged copy now lives in, looked up by the copy's slug. */
+/** The course a merged copy now lives in, looked up by the copy's slug. Private courses never resolve. */
 export async function getMergedCourseRedirectBySlug(slug: string, dbClient: DbOrTxClient = db) {
   try {
     const target = schema.course;
@@ -679,7 +679,7 @@ export async function getMergedCourseRedirectBySlug(slug: string, dbClient: DbOr
     const [primary] = await dbClient
       .select({ id: target.id, slug: target.slug })
       .from(target)
-      .where(and(eq(target.id, row.mergedIntoCourseId), ne(target.status, 'DELETED')))
+      .where(and(eq(target.id, row.mergedIntoCourseId), ne(target.status, 'DELETED'), eq(target.isPrivate, false)))
       .limit(1);
 
     return primary ?? null;
