@@ -9,7 +9,8 @@
 5. Behind-the-speaker mattes
 6. Live footage inside graphics
 7. Encoding and colour
-8. Performance and disk
+8. Appending an end screen
+9. Performance and disk
 
 ## 1. Project layout
 
@@ -128,7 +129,27 @@ When the tile fills the frame exactly (scale = canvasWidth / tileWidth), the cut
   - The original-audio preview's audio matches the source (`cmp` on extracted streams).
   - A frame with no graphics is visually identical to the source (mean difference under 1).
 
-## 8. Performance and disk
+## 8. Appending an end screen
+
+Product videos end with the ClassroomIO sign-off: `~/Videos/ClassroomIO Video Outro/classroomio-sign-off-9x16.mp4` (1080×1920) or `-16x9`. It is 5 s, 30 fps, silent and SDR on paper white, so it follows a paper-coloured CTA card with a straight cut.
+
+Re-encode the preview and the outro into one file:
+
+```bash
+ffmpeg -y -i "$PREVIEW" -i "$OUTRO" -filter_complex \
+"[0:v]setpts=PTS-STARTPTS,fps=30,format=yuv420p[v0];[1:v]setpts=PTS-STARTPTS,fps=30,format=yuv420p[v1];\
+[0:a]aresample=48000,aformat=channel_layouts=stereo[a0];[1:a]aresample=48000,aformat=channel_layouts=stereo[a1];\
+[v0][a0][v1][a1]concat=n=2:v=1:a=1[v][a]" -map "[v]" -map "[a]" \
+-c:v libx264 -crf 17 -preset slow -pix_fmt yuv420p \
+-colorspace bt709 -color_primaries bt2020 -color_trc arib-std-b67 \
+-c:a aac -b:a 256k -movflags +faststart "$OUT"
+```
+
+The colour tags match what `mg preview` writes for HLG iPhone sources. Verify that the frame count is the preview's plus 150 and the duration is the preview's plus 5 s. Do this for both the with-effects and the no-effects preview. Re-run it after every re-render.
+
+Write the preview to a scratch path, not over the deliverable, and move the previous deliverable into `previous/<n> <what it was>/` first.
+
+## 9. Performance and disk
 
 These are measured on an Apple-silicon laptop.
 

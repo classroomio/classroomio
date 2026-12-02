@@ -26,4 +26,10 @@ Each of these cost a re-render at least once.
 | The whole page fails with `Identifier 'FPS' has already been declared` | Every scene file shares one global scope, and two of them declared the same `const` | Give each file's constants distinctive names (`CUT_FPS`), or wrap the file in a block. |
 | PIL `box offset can't be negative` when scaling about an anchor | A crop-box resize fails when the zoom is below 1 | Use an `Image.AFFINE` transform about the anchor instead. |
 | Graphics pinned to the body drift off in punch-in shots | The footage was reframed after the graphics were placed | Scale those positions about the same anchor with the same `zoom_at(frame)` as the reframe. |
+| A label ghosts for one frame when a button changes its text ("Copy" → "Copied ✓") | The swap lands inside the 180° shutter, and the width changed too | Fix the button's width and cross two stacked labels, one fading out and then the other fading in, over about 0.15 s. |
+| A `logoMark` pokes out of its tile | `logoMark` is `height × 1.375` wide, so a fixed `left` offset is wrong | Centre it with `left = (tileWidth − height × 1.375) / 2`. |
+| A face avatar is missing on the first frames of a scene | The image was not registered with `window.assetsReady` | Call `preload('img/faces/<id>.png')` in `build`. |
+| `sed -i` fails in a script on macOS | BSD `sed` needs a backup suffix argument | Use `sed -i '' …`, or edit with Python. |
+| `curl` to Pixabay returns 403 | Cloudflare blocks it | Read the CDN URL from the track page in Chrome, then `curl -L -e https://pixabay.com/ <cdn url>`. |
+| The last scene stops before the final frame, or wipes out over the speaker | `full` scenes wipe out by default | Set `hardOut: true` on the last scene. |
 | Trashed files can't be removed for good | macOS blocks the session from `~/.Trash` ("Operation not permitted") | Delete with `rm` once the user has approved the list; never `trash`. |
