@@ -58,9 +58,10 @@ export const communityRouter = new Hono()
   })
   .get('/:slug', authMiddleware, orgMemberMiddleware, zValidator('param', ZCommunityQuestion), async (c) => {
     try {
+      const viewer = { orgId: c.get('orgId')!, profileId: c.get('user')!.id };
       const { slug } = c.req.valid('param');
 
-      const result = await fetchCommunityQuestion({ slug });
+      const result = await fetchCommunityQuestion(slug, viewer);
 
       return c.json({ success: true, data: result }, 200);
     } catch (error) {
@@ -69,17 +70,10 @@ export const communityRouter = new Hono()
   })
   .post('/', authMiddleware, orgMemberMiddleware, zValidator('json', ZNewCommunityQuestion), async (c) => {
     try {
-      const { title, body, courseId, organizationId, authorProfileId, votes, slug } = c.req.valid('json');
+      const viewer = { orgId: c.get('orgId')!, profileId: c.get('user')!.id };
+      const question = c.req.valid('json');
 
-      const result = await createQuestion({
-        title,
-        body,
-        courseId,
-        organizationId,
-        authorProfileId,
-        votes,
-        slug
-      });
+      const result = await createQuestion(question, viewer);
 
       return c.json({ success: true, data: result }, 201);
     } catch (error) {
@@ -94,10 +88,11 @@ export const communityRouter = new Hono()
     zValidator('json', ZCommunityQuestionUpdate),
     async (c) => {
       try {
+        const user = c.get('user')!;
         const { id } = c.req.valid('param');
         const { title, body, courseId } = c.req.valid('json');
 
-        const result = await editQuestion({ id, title, body, courseId });
+        const result = await editQuestion({ id, title, body, courseId }, user.id);
 
         return c.json({ success: true, data: result }, 200);
       } catch (error) {
@@ -125,16 +120,11 @@ export const communityRouter = new Hono()
     zValidator('json', ZCommunityComment),
     async (c) => {
       try {
+        const viewer = { orgId: c.get('orgId')!, profileId: c.get('user')!.id };
         const { id } = c.req.valid('param');
-        console.log('question id', id);
-        const { body, authorProfileId, votes } = c.req.valid('json');
+        const { body } = c.req.valid('json');
 
-        const result = await createComment({
-          body,
-          questionId: id,
-          authorProfileId,
-          votes
-        });
+        const result = await createComment(id, body, viewer);
 
         return c.json({ success: true, data: result }, 201);
       } catch (error) {
@@ -150,13 +140,11 @@ export const communityRouter = new Hono()
     zValidator('json', ZUpvotePost),
     async (c) => {
       try {
+        const viewer = { orgId: c.get('orgId')!, profileId: c.get('user')!.id };
         const { id } = c.req.valid('param');
         const { isQuestion } = c.req.valid('json');
 
-        const result = await upvote({
-          id,
-          isQuestion
-        });
+        const result = await upvote({ id, isQuestion }, viewer);
 
         return c.json({ success: true, data: result }, 200);
       } catch (error) {

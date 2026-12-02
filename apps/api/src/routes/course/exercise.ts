@@ -298,6 +298,7 @@ export const exerciseRouter = new Hono()
     '/:exerciseId',
     authMiddleware,
     courseTeamMemberMiddleware,
+    exerciseInCourseMiddleware,
     zValidator('param', ZExerciseGetParam),
     async (c) => {
       try {

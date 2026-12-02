@@ -34,34 +34,35 @@ async function canActOnComment(
  * and the caller is its author. Deleting is also open to the course team and org admins.
  * Apply after authMiddleware and courseMemberMiddleware.
  */
-export const lessonCommentAuthorOrTeamMiddleware = (action: TLessonCommentAction) => async (c: Context, next: Next) => {
-  try {
-    const user = c.get('user')!;
-    const courseId = c.req.param('courseId')!;
-    const commentId = c.req.param('commentId');
+export const lessonCommentAuthorOrTeamMiddleware = (action: TLessonCommentAction) =>
+  async function lessonCommentAuthorOrTeam(c: Context, next: Next) {
+    try {
+      const user = c.get('user')!;
+      const courseId = c.req.param('courseId')!;
+      const commentId = c.req.param('commentId');
 
-    if (!isValidNumericId(commentId)) {
-      return invalidIdResponse(c, 'comment');
+      if (!isValidNumericId(commentId)) {
+        return invalidIdResponse(c, 'comment');
+      }
+
+      const comment = await findCommentInCourse(courseId, commentId);
+      if (!comment) {
+        return c.json({ success: false, error: 'Comment not found', code: ErrorCodes.COMMENT_NOT_FOUND }, 404);
+      }
+
+      const isAllowed = await canActOnComment(courseId, user.id, comment.groupmemberId, action);
+      if (isAllowed) {
+        return next();
+      }
+
+      const message =
+        action === 'edit'
+          ? 'Only the comment author can edit this comment'
+          : 'Only the comment author or a course team member can delete this comment';
+
+      return c.json({ success: false, error: message, code: ErrorCodes.FORBIDDEN }, 403);
+    } catch (error) {
+      console.error('Error in lessonCommentAuthorOrTeamMiddleware:', error);
+      return c.json({ success: false, error: 'Failed to verify comment', code: ErrorCodes.INTERNAL_ERROR }, 500);
     }
-
-    const comment = await findCommentInCourse(courseId, commentId);
-    if (!comment) {
-      return c.json({ success: false, error: 'Comment not found', code: ErrorCodes.COMMENT_NOT_FOUND }, 404);
-    }
-
-    const isAllowed = await canActOnComment(courseId, user.id, comment.groupmemberId, action);
-    if (isAllowed) {
-      return next();
-    }
-
-    const message =
-      action === 'edit'
-        ? 'Only the comment author can edit this comment'
-        : 'Only the comment author or a course team member can delete this comment';
-
-    return c.json({ success: false, error: message, code: ErrorCodes.FORBIDDEN }, 403);
-  } catch (error) {
-    console.error('Error in lessonCommentAuthorOrTeamMiddleware:', error);
-    return c.json({ success: false, error: 'Failed to verify comment', code: ErrorCodes.INTERNAL_ERROR }, 500);
-  }
-};
+  };

@@ -135,10 +135,20 @@ describe.skipIf(!shouldRun)('course sub-resources are bound to the course and ro
     return comment.id;
   };
 
-  const createQuestionWithAnswer = async (organizationId: string, courseId: string, authorProfileId: string) => {
+  const questionSlug = (label: string) => `${label}-question-${suffix}`;
+
+  const createQuestionWithAnswer = async (fixture: TFixtureCourse, label: string, authorProfileId: string) => {
     const [question] = await db
       .insert(schema.communityQuestion)
-      .values({ title: 'Question', body: 'Body', organizationId, courseId, authorProfileId, slug: `q-${suffix}` })
+      .values({
+        title: 'Question',
+        body: 'Body',
+        organizationId: fixture.organizationId,
+        courseId: fixture.courseId,
+        authorProfileId,
+        votes: 0,
+        slug: questionSlug(label)
+      })
       .returning();
     await db.insert(schema.communityAnswer).values({ questionId: question.id, body: 'Answer', authorProfileId });
 
@@ -167,15 +177,21 @@ describe.skipIf(!shouldRun)('course sub-resources are bound to the course and ro
     classmateCommentId = await createComment(attacker.lessonId, classmateMemberId);
     victimCommentId = await createComment(victim.lessonId, victimStudentMemberId);
 
-    attackerQuestionId = await createQuestionWithAnswer(attacker.organizationId, attacker.courseId, classmateId);
-    victimQuestionId = await createQuestionWithAnswer(victim.organizationId, victim.courseId, victimStudentId);
+    attackerQuestionId = await createQuestionWithAnswer(attacker, 'attacker', classmateId);
+    victimQuestionId = await createQuestionWithAnswer(victim, 'victim', victimStudentId);
   });
 
   afterAll(async () => {
-    const questionIds = [attackerQuestionId, victimQuestionId].filter(Boolean);
-    if (questionIds.length > 0) {
-      await db.delete(schema.communityAnswer).where(inArray(schema.communityAnswer.questionId, questionIds));
-      await db.delete(schema.communityQuestion).where(inArray(schema.communityQuestion.id, questionIds));
+    if (organizationIds.length > 0) {
+      const questions = await db
+        .select({ id: schema.communityQuestion.id })
+        .from(schema.communityQuestion)
+        .where(inArray(schema.communityQuestion.organizationId, organizationIds));
+      const questionIds = questions.map((question) => question.id);
+      if (questionIds.length > 0) {
+        await db.delete(schema.communityAnswer).where(inArray(schema.communityAnswer.questionId, questionIds));
+        await db.delete(schema.communityQuestion).where(inArray(schema.communityQuestion.id, questionIds));
+      }
     }
     if (courseIds.length > 0) {
       await db.delete(schema.groupAttendance).where(inArray(schema.groupAttendance.courseId, courseIds));
@@ -319,6 +335,83 @@ describe.skipIf(!shouldRun)('course sub-resources are bound to the course and ro
 
     const teamDelete = await sendJson(tutorApp, 'DELETE', `${course}/lesson/comment/${classmateCommentId}`);
     expect(teamDelete.status).toBe(200);
+  });
+
+  it('keeps community questions, answers and votes inside the caller’s organization and courses', async () => {
+    const app = appAs(studentId, { [attacker.organizationId]: ROLE.STUDENT });
+    const orgId = attacker.organizationId;
+    const countAnswers = async (questionId: number) =>
+      (await db.select().from(schema.communityAnswer).where(eq(schema.communityAnswer.questionId, questionId))).length;
+
+    const crossOrgRead = await sendJson(app, 'GET', `/community/${questionSlug('victim')}`, undefined, orgId);
+    const crossOrgAnswer = await sendJson(app, 'POST', `/community/${victimQuestionId}/comment`, { body: 'Hi' }, orgId);
+    const crossOrgUpvote = await sendJson(
+      app,
+      'POST',
+      `/community/${victimQuestionId}/upvote`,
+      { isQuestion: true },
+      orgId
+    );
+    const crossOrgQuestion = await sendJson(
+      app,
+      'POST',
+      '/community',
+      { title: 'Planted', body: 'Body', courseId: victim.courseId, slug: `planted-${suffix}` },
+      orgId
+    );
+
+    expect([crossOrgRead.status, crossOrgAnswer.status, crossOrgUpvote.status, crossOrgQuestion.status]).toEqual([
+      404, 404, 404, 404
+    ]);
+    expect(await countAnswers(victimQuestionId)).toBe(1);
+    const [victimQuestion] = await db
+      .select()
+      .from(schema.communityQuestion)
+      .where(eq(schema.communityQuestion.id, victimQuestionId));
+    expect(victimQuestion.votes).toBe(0);
+
+    const ownRead = await sendJson(app, 'GET', `/community/${questionSlug('attacker')}`, undefined, orgId);
+    expect(ownRead.status).toBe(200);
+
+    const ownAnswer = await sendJson(
+      app,
+      'POST',
+      `/community/${attackerQuestionId}/comment`,
+      { body: 'Answer', authorProfileId: classmateId },
+      orgId
+    );
+    expect(ownAnswer.status).toBe(201);
+    expect((await ownAnswer.json()).data.authorId).toBe(studentId);
+
+    const ownQuestion = await sendJson(
+      app,
+      'POST',
+      '/community',
+      {
+        title: 'Mine',
+        body: 'Body',
+        courseId: attacker.courseId,
+        slug: `mine-${suffix}`,
+        organizationId: victim.organizationId,
+        authorProfileId: classmateId
+      },
+      orgId
+    );
+    expect(ownQuestion.status).toBe(201);
+    const [storedQuestion] = await db
+      .select()
+      .from(schema.communityQuestion)
+      .where(eq(schema.communityQuestion.slug, `mine-${suffix}`));
+    expect(storedQuestion).toMatchObject({ organizationId: orgId, authorProfileId: studentId });
+
+    const moveAcrossOrgs = await sendJson(
+      appAs(classmateId, { [orgId]: ROLE.STUDENT }),
+      'PUT',
+      `/community/${attackerQuestionId}`,
+      { title: 'Moved', body: 'Body', courseId: victim.courseId },
+      orgId
+    );
+    expect(moveAcrossOrgs.status).toBe(404);
   });
 
   it('only deletes community answers on a question of the organization the caller authorized', async () => {
