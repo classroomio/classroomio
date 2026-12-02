@@ -19,7 +19,6 @@ import { generateSlug } from '@cio/utils/functions';
 import { get } from 'svelte/store';
 import { goto } from '$app/navigation';
 import { mapZodErrorsToTranslations } from '$lib/utils/validation';
-import { profile as profileStore } from '$lib/utils/store/user';
 import { resolve } from '$app/paths';
 import { snackbar } from '$features/ui/snackbar/store';
 
@@ -123,9 +122,8 @@ class CommunityApi extends BaseApiWithErrors {
 
     const slug = generateSlug(fields.title, { appendTimestamp: true });
     const currentOrg = get(currentOrgStore);
-    const profile = get(profileStore);
 
-    if (!currentOrg?.id || !profile?.id) {
+    if (!currentOrg?.id) {
       snackbar.error('snackbar.community.error.missing_context');
       return;
     }
@@ -137,9 +135,6 @@ class CommunityApi extends BaseApiWithErrors {
             title: result.data.title,
             body: result.data.body,
             courseId: result.data.courseId || '',
-            organizationId: currentOrg.id,
-            authorProfileId: profile.id,
-            votes: 0,
             slug
           }
         }),
@@ -175,17 +170,7 @@ class CommunityApi extends BaseApiWithErrors {
    * @param onSuccess Optional callback to execute on successful comment creation
    */
   async createComment(questionId: number, onSuccess?: () => void) {
-    const profile = get(profileStore);
-    if (!profile?.id) {
-      snackbar.error('snackbar.community.error.missing_context');
-      return;
-    }
-
-    const result = ZCommunityComment.safeParse({
-      body: this.comment,
-      authorProfileId: profile.id,
-      votes: 0
-    });
+    const result = ZCommunityComment.safeParse({ body: this.comment });
 
     if (!result.success) {
       this.errors = mapZodErrorsToTranslations(result.error, 'community');
@@ -197,11 +182,7 @@ class CommunityApi extends BaseApiWithErrors {
       requestFn: () =>
         classroomio.community[':id'].comment.$post({
           param: { id: String(questionId) },
-          json: {
-            body: result.data.body,
-            authorProfileId: result.data.authorProfileId,
-            votes: result.data.votes
-          }
+          json: { body: result.data.body }
         }),
       logContext: 'submitting comment',
       onSuccess: (response) => {
