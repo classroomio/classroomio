@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@api/services/course/compliance', () => ({
-  ensureComplianceEnrollmentRecordsForProfiles: vi.fn()
+  ensureComplianceEnrollmentRecordsForProfiles: vi.fn().mockResolvedValue({ createdCount: 0, createdRecords: [] })
 }));
 
 vi.mock('@cio/db/queries/course/people', () => ({

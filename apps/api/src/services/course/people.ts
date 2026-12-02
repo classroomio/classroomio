@@ -15,7 +15,7 @@ import {
 import { resetStudentCourseProgress } from '@cio/db/queries/course/reset-progress';
 
 import type { TAddCourseMembers } from '@cio/utils/validation/course/people';
-import type { TGroupmember } from '@cio/db/types';
+import type { TCourseCompletionRecord, TGroupmember } from '@cio/db/types';
 import type { PaginatedCourseMember, PaginatedCourseMembersOptions } from '@cio/db/queries/course/people';
 import { getDashboardBaseUrl } from '@cio/core/config/dashboard-url';
 import { invalidateOrgStats } from '@cio/core/utils/redis/org-stats-cache';
@@ -35,7 +35,7 @@ import { getProfilesByIds } from '@cio/db/queries/auth';
 import { buildEmailFromName, buildEmailBranding } from '@cio/email';
 import { enqueueTransactionalEmails } from '@api/services/jobs';
 import { db } from '@cio/db/drizzle';
-import { ensureComplianceEnrollmentRecordsForProfiles } from './compliance';
+import { emitComplianceEnrollmentEvents, ensureComplianceEnrollmentRecordsForProfiles } from './compliance';
 import { getCourseMemberProgressSummaries } from './member-progress';
 import { getWelcomeSessionIcs } from './session-invite';
 import type { TEventSource } from '@cio/core/services/posthog';
@@ -387,6 +387,7 @@ export async function addMembers(
     const addedMembers: TGroupmember[] = [];
     const addedInputs: TAddCourseMembers = [];
     const existingStudentProfileIds: string[] = [];
+    const txComplianceRecords: TCourseCompletionRecord[] = [];
 
     await db.transaction(async (tx) => {
       for (const member of members) {
@@ -413,7 +414,12 @@ export async function addMembers(
       const studentProfileIds = [...new Set([...createdStudentProfileIds, ...existingStudentProfileIds])];
 
       if (studentProfileIds.length > 0) {
-        await ensureComplianceEnrollmentRecordsForProfiles([courseId], studentProfileIds, tx);
+        const { createdRecords } = await ensureComplianceEnrollmentRecordsForProfiles(
+          [courseId],
+          studentProfileIds,
+          tx
+        );
+        txComplianceRecords.push(...createdRecords);
       }
     });
 
@@ -430,6 +436,10 @@ export async function addMembers(
     }
 
     captureLearnersEnrolled(addedMembers, 'admin', source);
+
+    if (txComplianceRecords.length > 0) {
+      await emitComplianceEnrollmentEvents(txComplianceRecords);
+    }
 
     if (!sendEmail) {
       return addedMembers;

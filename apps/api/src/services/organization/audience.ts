@@ -1655,6 +1655,11 @@ export async function updatePendingAudienceMemberEmail(
   let createdInvites: TStudentOrgInvites | null = null;
   try {
     updatedMember = await db.transaction(async (tx) => {
+      await lockOrganizationForUpdate(orgId, tx);
+      for (const email of [currentEmail, normalizedEmail].sort()) {
+        await lockOrganizationMemberEmail(tx, orgId, email);
+      }
+
       if (await hasLapsedStudentInvite(orgId, memberId, tx)) {
         studentMilestoneNotification = await assertStudentCapacityOrThrow(orgId, 1, tx, { deferNotification: true });
       }
