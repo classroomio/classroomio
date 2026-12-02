@@ -4,7 +4,7 @@ description: 'We are excited to announce that we have built 5 free tools for edu
 imageUrl: 'https://assets.cdn.clsrio.com/blog/free-tools.png'
 date: '2024-10-10'
 author: Rotimi Best
-avatar: /blog/best.jpg
+avatar: https://assets.cdn.clsrio.com/www/team/best/best-192x192.png
 role: Founder
 tags: ['Launch Week', 'Free tools']
 published: true

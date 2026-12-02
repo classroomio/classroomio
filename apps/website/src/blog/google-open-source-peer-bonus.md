@@ -4,7 +4,7 @@ description: 'I am happy to announce that we were selected for the 2024 Google P
 imageUrl: 'https://assets.cdn.clsrio.com/blog/google-os-peer-bonus-classroomio.png'
 date: '2024-05-25'
 author: Rotimi Best
-avatar: /blog/best.jpg
+avatar: https://assets.cdn.clsrio.com/www/team/best/best-192x192.png
 role: Founder
 tags: ['Sponsorship', 'Google']
 published: true

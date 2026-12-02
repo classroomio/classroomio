@@ -4,7 +4,7 @@ description: 'A technical guide for developers who want to add training videos t
 imageUrl: '/blog/how-to-upload-videos-to-classroomio.png'
 date: '2026-11-13'
 author: Hamzat Abdul-muizz
-avatar: /blog/hamza.jpg
+avatar: https://assets.cdn.clsrio.com/www/team/hamzat/hamzat-192x192.png
 role: QA/Developer Relations Engineer
 tags: ['API', 'Developers']
 published: true

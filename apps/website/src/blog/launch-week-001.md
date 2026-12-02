@@ -4,7 +4,7 @@ description: 'We are excited to announce our first launch week for ClassroomIO.c
 imageUrl: 'https://assets.cdn.clsrio.com/blog/launch-week-001.png'
 date: '2024-10-07'
 author: Rotimi Best
-avatar: /blog/best.jpg
+avatar: https://assets.cdn.clsrio.com/www/team/best/best-192x192.png
 role: Founder
 tags: ['Launch Week', 'Company Update']
 published: true

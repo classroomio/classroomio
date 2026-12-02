@@ -4,7 +4,7 @@ description: 'We created the Early Adopter plan to reward our earliest customers
 imageUrl: 'https://assets.cdn.clsrio.com/blog/early-adopter.png'
 date: '2026-06-15'
 author: Rotimi Best
-avatar: /blog/best.jpg
+avatar: https://assets.cdn.clsrio.com/www/team/best/best-192x192.png
 role: Founder
 tags: ['Pricing', 'Company Update']
 published: true

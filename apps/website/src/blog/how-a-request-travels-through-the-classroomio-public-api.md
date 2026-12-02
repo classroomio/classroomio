@@ -4,7 +4,7 @@ description: 'A walk-through of the checks every public API request passes befor
 imageUrl: '/blog/how-a-request-travels-through-the-classroomio-public-api.png'
 date: '2026-12-02'
 author: Hamzat Abdul-muizz
-avatar: /blog/hamza.jpg
+avatar: https://assets.cdn.clsrio.com/www/team/hamzat/hamzat-192x192.png
 role: QA/Developer Relations Engineer
 tags: ['API', 'Developers']
 published: true
