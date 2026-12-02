@@ -877,3 +877,7 @@
     animation: none;
   }
 }
+
+.cu-hero h1 .tone {
+  color: var(--tone);
+}
