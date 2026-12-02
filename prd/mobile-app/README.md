@@ -27,6 +27,18 @@ The prototypes are built on the real design tokens from `packages/ui/src/index.c
 | Learner — platform | `downloads.html`, `profile.html` |
 | Tutor companion | `tutor-grading.html`, `tutor-attendance.html`, `tutor-course.html` |
 
+### Role-based prototype (v2)
+
+A second, single-file clickable prototype covers all three roles end to end: [`prototypes/mobile-app-v2/index.html`](../../prototypes/mobile-app-v2/index.html). Open it in a browser and use the side controls to switch role (Student, Tutor, Admin), network (online or offline) and theme. It is built from the approved Mobile App Product Specification and is the reference for role-based navigation, the Profile layout, the tutor Learning and Students tabs, attendance, and the admin People and Learning tabs.
+
+Where v2 and the screens above disagree on navigation, Profile, attendance, or admin scope, v2 wins. The v2 prototype leaves out the Compliance tab, the Community tab and the certificate wallet from the first set of screens, so those are not part of the role-based app until the spec adds them.
+
+| Role | Bottom navigation in v2 |
+| --- | --- |
+| Student | Home · My Learning · Explore · Goals · Profile |
+| Tutor | Home · Learning · Students · Submission · Profile |
+| Admin | Home · People · Learning · Profile |
+
 ## Purpose
 
 Ship a native iOS and Android app that makes ClassroomIO usable by the people companies actually train — frontline staff, field technicians, distributed employees, partners, and customers — who often have no work laptop and unreliable connectivity. The app is a **learner-first companion**, not a port of the dashboard: it optimizes for "open the app → see what needs my attention → finish it," with a small tutor mode for grading and attendance on the go. Reference experiences: TalentLMS (offline company training), Canvas Student (learner productivity), Teachable (polished consumption).
@@ -44,9 +56,9 @@ Ship a native iOS and Android app that makes ClassroomIO usable by the people co
 
 These were locked from the mobile brainstorm that preceded this PRD. Items marked **(product call)** were decided without an explicit answer and are the ones to veto first.
 
-1. **One role-aware app, not two.** A single binary serves learners and tutors; the tab bar and course screens change by role. Canvas ships separate Student/Teacher apps, but ClassroomIO's tutor surface is far smaller (grade, attend, announce, moderate) and its orgs are smaller, so two store listings would be overhead without benefit. **(product call)**
+1. **One role-aware app, not two.** A single binary serves learners, tutors and admins; the tab bar and course screens change by role. Canvas ships separate Student/Teacher apps, but ClassroomIO's tutor surface is far smaller (grade, attend, announce, moderate) and its orgs are smaller, so two store listings would be overhead without benefit. **(product call)**
 2. **Learner scope ships first.** Tutor mode is a later release behind the same binary, not a v1 requirement.
-3. **Authoring stays on the web.** No course/lesson/exercise creation, media manager, AI course builder, analytics configuration, billing, SSO setup, domains, or API keys on mobile. Admin-only surfaces are intentionally absent.
+3. **Authoring stays on the web.** No course/lesson/exercise creation, media manager, AI course builder, analytics configuration, billing, SSO setup, domains, or API keys on mobile. Admin setup surfaces are intentionally absent; admins get a light companion for People and Learning (see 12a).
 4. **Expo + React Native**, as a new `apps/mobile` workspace package. It shares `@cio/utils` validation and the Hono RPC types from `@cio/api/rpc-types`, so request/response shapes stay type-checked against the real API.
 5. **No new BFF.** Mobile calls the existing API. Where mobile needs something the web does not (a home digest, a device token, a token-authenticated HLS URL), we add narrow endpoints to the existing routers rather than forking business logic.
 6. **Auth is Better Auth via `@better-auth/expo`.** The repo already runs `better-auth@^1.4.18` (`packages/db/package.json`). The Expo client plugin stores the session cookie in `expo-secure-store` and handles OAuth deep links; the server adds the matching `expo()` plugin and the `classroomio://` scheme to `trustedOrigins` (`packages/db/src/auth.ts`). Email/password, Google, and enterprise SSO all work through it.
@@ -55,7 +67,7 @@ These were locked from the mobile brainstorm that preceded this PRD. Items marke
 9. **No purchasing in the app, in any storefront.** No course checkout, no plan upgrade, no AI token packs. Selling digital content in-app would trigger Apple's Guideline 3.1.1 in-app-purchase requirement outside the US storefront; ClassroomIO's B2B model (training is assigned, not bought by the learner) means we can sidestep IAP entirely. Paid self-serve enrollment stays on the web.
 10. **Push notifications are a hard dependency on `prd/notification-system`.** That PRD builds the `notification` table and the `notify()` service; mobile adds a **push transport** (device token registry + Expo Push delivery) and a per-category preference screen on top of it. Mobile must not build a parallel notification system.
 11. **Offline v1 is read-only content plus a queued write for completion.** Download lessons, video, audio, PDFs, and transcripts; mark-complete events queue locally and sync on reconnect. **Offline exercises and submissions are v2** — quiz integrity, grading, and conflict resolution need their own design (this is where Canvas and Blackboard also draw the line).
-12. **Compliance is the differentiating home surface.** The app opens on what is due, overdue, expiring, or awaiting a retake, and the certificate wallet is a first-class tab-reachable screen — not a page buried under settings.
+12. **Compliance is the differentiating home surface (first prototype screens only; the role-based v2 navigation does not include it).** The app opens on what is due, overdue, expiring, or awaiting a retake, and the certificate wallet is a first-class tab-reachable screen — not a page buried under settings.
 13. **Branding is dynamic, white-label is later.** v1 themes the app with the org's name, logo, and primary color at runtime (multi-org accounts re-theme on switch). Dedicated per-customer App Store listings are an enterprise follow-up, as Thinkific and TalentLMS both sell them.
 14. **The app is cloud-first but self-host compatible.** The sign-in screen accepts a custom server URL so self-hosted deployments can point the same binary at their own API; single-org self-hosted installs skip the org picker.
 
@@ -90,7 +102,7 @@ These were locked from the mobile brainstorm that preceded this PRD. Items marke
 2. A learner completes a full course on a phone: read lessons, watch video, take exercises, and get a certificate — without touching a browser.
 3. A learner receives a push notification for an assignment, a deadline, a renewal, a grade, or a reply, and taps straight into the relevant screen.
 4. A learner downloads a course, completes the lesson content on a plane, and sees their progress sync automatically on reconnect.
-5. A learner can always answer "am I compliant, what expires next, where is my certificate" in two taps.
+5. (First prototype screens only; not in the role-based v2 navigation.) A learner can always answer "am I compliant, what expires next, where is my certificate" in two taps.
 6. A tutor clears a grading queue, takes attendance, posts an announcement, and moderates a thread from a phone.
 7. The web dashboard, self-hosted deployments, and existing API behavior are unchanged (zero regression).
 
@@ -110,7 +122,7 @@ These were locked from the mobile brainstorm that preceded this PRD. Items marke
 
 ## Functional Requirements
 
-**Information architecture.** Five tabs, role-aware: learners get **Home · Learn · Compliance · Community · Profile**; ADMIN and TUTOR get **Teach** in place of Compliance. Notifications live behind the bell in the nav bar, and Certificates and Downloads are reached from Compliance and Profile.
+**Information architecture.** Each role gets its own bottom tab bar (see the role-based prototype v2): students get **Home · My Learning · Explore · Goals · Profile**; tutors get **Home · Learning · Students · Submission · Profile**; admins get **Home · People · Learning · Profile**. Notifications live behind the bell on Home, and Downloads is reached from the student Profile.
 
 ### 1. Onboarding and authentication — `auth.html`
 
@@ -125,7 +137,7 @@ These were locked from the mobile brainstorm that preceded this PRD. Items marke
 
 The attention surface. Ordered by urgency, not by recency:
 
-1. **Compliance alert band** — only when something is overdue or inside its grace period; red for overdue, amber for due soon; tapping opens Compliance.
+1. **Compliance alert band** — only when something is overdue or inside its grace period; red for overdue, amber for due soon; tapping opens Compliance (first prototype screens only; the v2 navigation has no Compliance tab).
 2. **Continue learning** — the single most recent in-progress lesson with a thumbnail, course name, position ("Lesson 4 of 12"), and a progress bar.
 3. **Due soon** — deadline-ordered list of exercises and required courses with relative dates ("Due in 2 days").
 4. **Newly assigned** — courses assigned since the last open, with an enroll/start affordance.
@@ -200,19 +212,30 @@ States: fully-caught-up empty state ("Nothing due — you're all caught up"), fi
 
 ### 11. Profile and settings — `profile.html`
 
-- Profile summary, learning stats, and organization switcher (re-themes the app).
-- Links to Certificates, Downloads, Notification preferences.
-- App settings: language, theme (system/light/dark), video quality, biometric lock toggle.
+- **Layout (all roles):** an initials avatar over a banner, with the name, email, organization, joined date and an Edit name button. A gear button opens Settings.
+- **Rows by role:** students get Notifications, Downloads and Settings; tutors get Notifications and Settings; admins get Notifications and Settings. Notifications are push, in-app and email for students, plus quiet hours for tutors, and billing, limits and webhook alerts for admins.
+- **Settings screen:** name, language, app lock (biometric) toggle and dark theme, plus the organization switcher (re-themes the app) for people who belong to more than one organization.
+- Learning stats and the streak live on the student Goals tab, not on Profile.
 - Account: change password (web link), sign out, delete account (web link).
 
 ### 12. Tutor mode — `tutor-grading.html`, `tutor-attendance.html`, `tutor-course.html`
 
-Visible only when `orgRoles[activeOrg]` is ADMIN or TUTOR. Staff get **Teach** in place of the learner Compliance tab; their own compliance stays reachable from the Home alert band and Profile.
+Visible only when `orgRoles[activeOrg]` is ADMIN or TUTOR. Tutors get **Home · Learning · Students · Submission · Profile** (the Submission tab holds upcoming submissions, the review queue, grading and history).
 
 - **Grading queue**: submissions awaiting grading across courses, oldest first, with course/exercise/learner and waiting time. Review shows the learner's answers (including video/file submissions), the rubric, score entry, written or recorded feedback, and approve / request-resubmission.
-- **Attendance**: roster for a live-class session with present/absent/late toggles, bulk actions, and a code or QR check-in.
+- **Attendance**: opens with the live class photo, date, host and registered count, then a roster where each learner is marked Present, Late or Absent with labelled buttons. Mark all present and Clear are the bulk actions, and the totals and a progress bar update as you mark. Save stays disabled until everyone is marked, and a confirmation then shows the totals and points to the course Attendance tab in the web dashboard, where the Present or Absent record per student and lesson is kept. A code or QR check-in is not in the v2 prototype. **Backend gap:** attendance is stored today as a Present or Absent boolean per student per lesson (`group_attendance.is_present`, `POST /course/:courseId/attendance`, one row per call), and the web tab exists only for live-class courses. Late, a session-level roster, and a bulk save need a schema and API change (for example a status column and a bulk endpoint); until then Late would have to be stored as Present. The calendar icon and date on a live class card open the full Schedule.
+- **Learning and Students tabs**: Learning lists every course and learning path you teach, each marked Course or Learning Path with a Published or Draft tag, with search and an All, Learning Paths or Courses filter; opening a learning path shows its courses in order. Students lists each student's progress with a needs-a-nudge filter.
 - **Course snapshot**: enrollment, completion rate, overdue count; post an announcement; moderate community/newsfeed posts (hide, delete, mark answered).
-- Explicitly absent: authoring, settings, people management beyond invite, analytics configuration.
+- Explicitly absent: authoring, settings, people management beyond invite, analytics configuration. Admins use the admin tabs in 12a.
+
+### 12a. Admin mode — role-based prototype v2
+
+Visible only when `orgRoles[activeOrg]` is ADMIN. Admins get **Home · People · Learning · Profile**.
+
+- **Home**: organization health (active learners, completion rate, recent activity) and draft courses waiting.
+- **People**: search, an Add people sheet to invite by email as a Student, Tutor or Admin, and the member list grouped under Admins, Tutors and Students with a count on each filter chip. Roles and billing stay on the web. **Backend gap:** the team-invite endpoint accepts only Admin and Tutor (an email that is already a student asks for confirmation), and students join through course invites, invite links or sign-up. Inviting a new student by email from this sheet needs a narrow org-level student-invite endpoint, which the API does not have today. The member list also needs two calls, because team members and the student audience are separate endpoints.
+- **Learning**: every course and learning path (learning paths are specified in `prd/learning-paths`), each marked Course or Learning Path with a Published or Draft tag, with search, an All, Learning Paths or Courses filter, and learner count and average completion. A course opens the same management view tutors get (enrolled, completed and to-grade numbers, people, settings, view as a student, grade submissions), with no learner actions such as Download.
+- **Profile**: the shared layout in section 11, with Notifications and Settings.
 
 ### 13. Cross-cutting requirements
 
@@ -377,7 +400,7 @@ Releases: 3–6 = Release 1 (learner core), 7–9 = Release 2 (push, offline, en
 7. A learner downloads a course, airplane-mode completes its lesson content, and every completion appears on the web dashboard after reconnect, with no duplicates on retry.
 8. Exercises, AI tutor, and community compose show explicit "connection required" states offline rather than failing silently.
 9. Compliance status, renewal dates, grace periods, and waivers match the web compliance view for the same learner.
-10. A tutor sees the Teach tab only with ADMIN or TUTOR in the active org, and can grade a submission, take attendance, post an announcement, and moderate a post.
+10. A tutor sees the tutor tabs (Learning, Students, Submission) only with ADMIN or TUTOR in the active org, and can grade a submission, take attendance, post an announcement, and moderate a post.
 11. A student-role user has no path to authoring, org settings, billing, or admin data anywhere in the app; the API rejects such calls independently of the UI.
 12. No purchase, upgrade, or checkout affordance exists anywhere in the app on any storefront.
 13. Accessibility: screen-reader labels on all interactive elements, Dynamic Type honored, 44 pt minimum targets, no color-only status.
