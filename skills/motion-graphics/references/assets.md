@@ -16,9 +16,12 @@ Put each kind of image in its own `img/<folder>/` and run `mg manifest <project>
 
 ## Team faces
 
-For customer and product shorts, avatars are the team's own faces, not stock photos and not initials. Ask the user for a team photo and use it.
+For customer and product shorts, avatars are the team's own faces, not stock photos and not initials.
 
-- Crop a contact sheet of every face before wiring any in. Estimate each face centre from the first sheet and recrop until faces sit in the middle.
+- **Where they live:** the ClassroomIO Design System artifact (https://claude.ai/artifact/A4oxEsWm7Ye41vBu9vNtiD, shared with the organization, not public) holds ready crops at `project/assets/images/team-faces/`: `f2`, `f4`, `f6` (women), `m1`, `m3`, `m5`, `m7`, `m8` (men) and `student-hero`. They are deliberately not in this repository, which is public. Fetch each with the Artifact tool (`action: "read"`, that `url`, `path: "project/assets/images/team-faces/<id>.png"`) and copy it into the project's `img/faces/`. Never commit them here.
+- If the design system is unreachable, or the user supplies a new photo, crop faces as below and add the new crops to the design system's `team-faces/` folder (list its files first, re-read it, then publish with `files`).
+
+- When cropping new faces, build a contact sheet of every face before wiring any in. Estimate each face centre from the first sheet and recrop until faces sit in the middle.
 - Crop a square about 150 px around each face, resize to 256 px with Lanczos, save as `img/faces/<id>.png` and draw it with `faceDot` (`examples/light-shorts/helpers.js`). Call `preload()` for each file.
 - Spread the faces across cues: rows, chat bubbles, calendar chips, a hero avatar. Match gender between face and name.
 - Names beside the faces are fictional and American (Emily Carter, Jake Morrison…). The faces are never captioned with the real people's names.

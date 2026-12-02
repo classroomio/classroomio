@@ -41,7 +41,7 @@ scene({
 ## 3. Fictional people: names and faces
 
 - **American names** for fictional students, learners and customers (Emily Carter, Jake Morrison, Olivia Bennett, Ryan Foster, Megan Sullivan). Not names from the speaker's own region, and no placeholder names that point there.
-- **Avatars are the team's own faces**, cropped from the team photo the user supplies, not stock photos and not initials. Ask for the photo if none was given. See `assets.md`.
+- **Avatars are the team's own faces**, not stock photos and not initials. Ready crops are in the ClassroomIO Design System under `project/assets/images/team-faces/`; fetch them as `assets.md` says. Do not commit faces to this public repository. Ask for a team photo only if the design system has no suitable face.
 - Match gender between face and name.
 - One recurring "student" face (the user may supply one) can hop between icons as a hero avatar. Use a 112 px circle with a 5 px white border.
 - Use a fictional company domain in demo URLs (`academy.yourcompany.com/join`), not the product's own domain, when the line is about the customer's own academy.
