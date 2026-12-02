@@ -156,6 +156,15 @@ describe.skipIf(!shouldRun)('course sub-resources are bound to the course and ro
   };
 
   beforeAll(async () => {
+    await db
+      .insert(schema.role)
+      .values([
+        { id: ROLE.ADMIN, type: 'admin' },
+        { id: ROLE.TUTOR, type: 'tutor' },
+        { id: ROLE.STUDENT, type: 'student' }
+      ])
+      .onConflictDoNothing();
+
     attacker = await createCourse('attacker');
     victim = await createCourse('victim');
 
