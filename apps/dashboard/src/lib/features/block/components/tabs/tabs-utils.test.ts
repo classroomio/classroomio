@@ -16,10 +16,10 @@ const EXAMPLES = [
 ];
 
 describe('tabs utils', () => {
-  it('creates valid centred example tabs with one tab per example', () => {
+  it('creates valid left-aligned example tabs with one tab per example', () => {
     const tabs = createExampleTabs(EXAMPLES);
 
-    expect(tabs.align).toBe('center');
+    expect(tabs.align).toBe('left');
     expect(tabs.tabs.map((tab) => tab.name)).toEqual(['Overview', 'Setup']);
     expect(ZTabsBlockData.safeParse(tabs).success).toBe(true);
   });

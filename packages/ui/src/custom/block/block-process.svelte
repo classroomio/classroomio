@@ -141,7 +141,7 @@
     {/if}
   </div>
 
-  <ol class="ui:-m-1.5 ui:flex ui:list-none ui:items-start ui:overflow-x-auto ui:p-1.5" aria-label={labels.stepper}>
+  <ol class="ui:-m-1.5 ui:flex ui:list-none ui:items-start ui:p-1.5" aria-label={labels.stepper}>
     {#each steps as step, index (step.id)}
       {@const isLastStep = index === steps.length - 1}
       <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
@@ -178,14 +178,16 @@
             ></span>
           {/if}
         </div>
-        <span
-          class={cn(
-            'ui:truncate ui:pr-3 ui:text-[12.5px] ui:leading-[1.3] ui:transition-colors ui:@max-[560px]:hidden',
-            index === currentIndex ? 'ui:text-foreground ui:font-[650]' : 'ui:text-muted-foreground ui:font-medium'
-          )}
-        >
-          {step.heading || labels.untitledStep}
-        </span>
+        <div class="ui:flex ui:w-8 ui:justify-center ui:@max-[560px]:hidden">
+          <span
+            class={cn(
+              'ui:w-max ui:max-w-28 ui:shrink-0 ui:truncate ui:text-center ui:text-[12.5px] ui:leading-[1.3] ui:transition-colors',
+              index === currentIndex ? 'ui:text-foreground ui:font-[650]' : 'ui:text-muted-foreground ui:font-medium'
+            )}
+          >
+            {step.heading || labels.untitledStep}
+          </span>
+        </div>
       </li>
     {/each}
   </ol>
