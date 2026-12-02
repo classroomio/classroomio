@@ -170,7 +170,7 @@ in `apps/api` at `/admin/queues`.
 | ------------------------ | ----------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
 | Worker stopped, Redis up | API enqueues normally, returns success                                                                | Sits in `waiting`. Drains as soon as the worker starts, except `audience` actions older than 24 hours, which fail. |
 | Worker + Redis both down | Email helper logs once, returns empty result; media falls back to a `media_job` row with no BullMQ id | Domain action still succeeds; work is dropped (email) or stuck in `queued` (media). |
-| Worker crashes mid-job   | Other workers / next worker boot picks up retry                                                       | BullMQ moves the job back to `waiting` after the visibility timeout.                |
+| Worker crashes or is killed mid-job | Another worker, or the next worker to start, runs the job again (not counted as a retry) | Once the job's lock expires (about 30s), BullMQ moves it back to `waiting`. A job that stalls twice is marked failed. A normal stop (SIGTERM or SIGINT) waits for every running job to finish; Docker kills the container after its stop grace period (10s by default). |
 | Job exhausts all retries | API unaffected                                                                                        | Row in `dead_letter_job` for triage, except `audience` and `maintenance` jobs, which stay in BullMQ's `failed` set for 7 days.                                                |
 
 ## Production

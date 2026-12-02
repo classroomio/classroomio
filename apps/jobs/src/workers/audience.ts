@@ -8,6 +8,7 @@ import { runQueuedAudienceBulkAction } from '@cio/core/services/organization/aud
 import { isAudienceJobExpired } from '../utils/audience-job-age';
 import { errorMessage } from '../utils/cancel';
 import { log } from '../utils/logger';
+import { registerWorkerShutdown } from '../utils/shutdown';
 
 const connection = createRedisConnection();
 
@@ -56,12 +57,8 @@ worker.on('failed', (job, err) =>
 );
 worker.on('error', (err) => log.error('audience-worker-error', { error: errorMessage(err) }));
 
-const shutdown = async (signal: string) => {
-  log.info('audience-worker-shutdown', { signal });
+registerWorkerShutdown('audience', async () => {
+  log.info('audience-worker-shutdown');
   await worker.close();
   await connection.quit();
-  process.exit(0);
-};
-
-process.on('SIGTERM', () => void shutdown('SIGTERM'));
-process.on('SIGINT', () => void shutdown('SIGINT'));
+});

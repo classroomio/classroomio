@@ -8,6 +8,7 @@ import { JOB_NAMES, QUEUE_NAMES, createRedisConnection } from '@cio/jobs';
 import { errorMessage } from '../utils/cancel';
 import { env } from '../config/env';
 import { log } from '../utils/logger';
+import { registerWorkerShutdown } from '../utils/shutdown';
 import {
   processNotifyCourseExercise,
   processNotifyCourseSessionUpdate,
@@ -89,14 +90,10 @@ worker.on('failed', async (job, err) => {
 worker.on('ready', () => log.info('notifications-worker-ready'));
 worker.on('error', (err) => log.error('notifications-worker-error', { error: errorMessage(err) }));
 
-const shutdown = async (signal: string) => {
-  log.info('notifications-worker-shutdown', { signal });
+registerWorkerShutdown('notifications', async () => {
+  log.info('notifications-worker-shutdown');
   await worker.close();
   await notificationsQueue.close();
   await schedulerConnection.quit();
   await connection.quit();
-  process.exit(0);
-};
-
-process.on('SIGTERM', () => void shutdown('SIGTERM'));
-process.on('SIGINT', () => void shutdown('SIGINT'));
+});
