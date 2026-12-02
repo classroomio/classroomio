@@ -448,6 +448,53 @@ describe.skipIf(!shouldRun)('course sub-resources are bound to the course and ro
     expect(moveAcrossOrgs.status).toBe(404);
   });
 
+  it('hides community threads in a course of the same organization that the caller is not in', async () => {
+    const orgId = attacker.organizationId;
+    const [group] = await db
+      .insert(schema.group)
+      .values({ name: `content-scope-sibling-${suffix}`, organizationId: orgId })
+      .returning();
+    groupIds.push(group.id);
+    const [siblingCourse] = await db
+      .insert(schema.course)
+      .values({ title: 'Sibling course', description: 'Content scope fixture', groupId: group.id })
+      .returning();
+    courseIds.push(siblingCourse.id);
+    const [siblingQuestion] = await db
+      .insert(schema.communityQuestion)
+      .values({
+        title: 'Sibling question',
+        body: 'Body',
+        organizationId: orgId,
+        courseId: siblingCourse.id,
+        authorProfileId: classmateId,
+        votes: 0,
+        slug: questionSlug('sibling')
+      })
+      .returning();
+
+    const app = appAs(studentId, { [orgId]: ROLE.STUDENT });
+    const read = await sendJson(app, 'GET', `/community/${questionSlug('sibling')}`, undefined, orgId);
+    const answer = await sendJson(app, 'POST', `/community/${siblingQuestion.id}/comment`, { body: 'Hi' }, orgId);
+    const upvote = await sendJson(app, 'POST', `/community/${siblingQuestion.id}/upvote`, { isQuestion: true }, orgId);
+    const ask = await sendJson(
+      app,
+      'POST',
+      '/community',
+      { title: 'Planted', body: 'Body', courseId: siblingCourse.id, slug: `sibling-planted-${suffix}` },
+      orgId
+    );
+    const move = await sendJson(
+      appAs(classmateId, { [orgId]: ROLE.STUDENT }),
+      'PUT',
+      `/community/${attackerQuestionId}`,
+      { title: 'Moved', body: 'Body', courseId: siblingCourse.id },
+      orgId
+    );
+
+    expect([read.status, answer.status, upvote.status, ask.status, move.status]).toEqual([404, 404, 404, 404, 404]);
+  });
+
   it('opens community threads to a student who reaches the course through a program', async () => {
     const app = appAs(programStudentId, { [attacker.organizationId]: ROLE.STUDENT });
     const orgId = attacker.organizationId;
