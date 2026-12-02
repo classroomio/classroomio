@@ -179,9 +179,9 @@ export interface CourseAccessContext {
   isTeamMemberOrAdmin: boolean;
   /**
    * Whether the user holds any unrevoked enrollment grant for the course, of any
-   * source. This is the grant-ledger counterpart to `isMember`: rows and grants
-   * converge once the backfill has run, but during the transition either may
-   * exist without the other.
+   * source, or is a course member with no grant history at all. Enrollments made
+   * before the grant ledger only have a `groupmember` row until the backfill runs,
+   * so they keep access; once any grant exists, only an unrevoked one counts.
    */
   hasLiveGrant: boolean;
 }
@@ -210,6 +210,12 @@ export const getCourseMemberAccess = async (
         WHERE ceg.course_id = ${courseId}
           AND ceg.profile_id = ${profileId}
           AND ceg.revoked_at IS NULL
+      ) OR (
+        ${schema.groupmember.id} IS NOT NULL AND NOT EXISTS (
+          SELECT 1 FROM ${schema.courseEnrollmentGrant} ceg
+          WHERE ceg.course_id = ${courseId}
+            AND ceg.profile_id = ${profileId}
+        )
       )`.as('hasLiveGrant')
     })
     .from(schema.course)
