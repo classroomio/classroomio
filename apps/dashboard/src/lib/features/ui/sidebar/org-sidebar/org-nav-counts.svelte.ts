@@ -8,11 +8,13 @@ class OrgNavCountsApi extends BaseApi {
   counts = $state<OrgNavCounts | null>(null);
   loadedOrgId = $state<string | null>(null);
   private inFlightOrgId: string | null = null;
+  private latestRequestId = 0;
 
   reset() {
     this.counts = null;
     this.loadedOrgId = null;
     this.inFlightOrgId = null;
+    this.latestRequestId += 1;
   }
 
   async ensureCounts(orgId: string) {
@@ -42,12 +44,14 @@ class OrgNavCountsApi extends BaseApi {
 
   private async fetchCounts(orgId: string) {
     this.inFlightOrgId = orgId;
+    this.latestRequestId += 1;
+    const requestId = this.latestRequestId;
 
     await this.execute<(typeof classroomio.organization)['nav-counts']['$get']>({
       requestFn: () => classroomio.organization['nav-counts'].$get(),
       logContext: 'fetching organization nav counts',
       onSuccess: (response) => {
-        if (this.inFlightOrgId !== orgId) {
+        if (requestId !== this.latestRequestId) {
           return;
         }
 
@@ -56,7 +60,7 @@ class OrgNavCountsApi extends BaseApi {
       }
     });
 
-    if (this.inFlightOrgId === orgId) {
+    if (requestId === this.latestRequestId) {
       this.inFlightOrgId = null;
     }
   }
