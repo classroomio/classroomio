@@ -70,8 +70,9 @@ Use the **192×192** file for `avatar:`. The blog list and the post page render 
 For someone who is not in the table, ask the user for their full name and role, and ask them to upload the three files under `www/team/<name>/`. Then check each URL before using it:
 
 ```bash
-for s in 32x32 192x192 512x512; do
-  curl -s -o /dev/null -w "$s %{http_code}\n" https://assets.cdn.clsrio.com/www/team/<name>/<name>-$s.png
+name=elena   # the person's lowercase first name
+for size in 32x32 192x192 512x512; do
+  curl -s -o /dev/null -w "$size %{http_code}\n" "https://assets.cdn.clsrio.com/www/team/$name/$name-$size.png"
 done
 ```
 
@@ -87,4 +88,4 @@ Every line must say `200`. Add the person to the table above in the same change.
 1. The frontmatter has every field above, with the avatar on the CDN at `-192x192.png`.
 2. All image URLs return `200`.
 3. Run the website and open the post: `pnpm --filter @cio/website dev` serves it at `http://localhost:5174/blog/<slug>`. Check the list page at `/blog` too, and look at the avatar next to the author name on both.
-4. Run `pnpm format:check` from the repository root.
+4. Run `node scripts/format-changed.mjs --check` from the repository root. It checks every changed file, staged or not. `pnpm format:check` only looks at staged files.
