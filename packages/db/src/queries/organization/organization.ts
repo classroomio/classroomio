@@ -1385,16 +1385,24 @@ export const updateOrganizationPlan = async (
   return plan ?? null;
 };
 
-function getEventModifiedAt(payload: TOrganizationPlan['payload']): string | null {
-  const modifiedAt = (payload as { modifiedAt?: unknown } | null)?.modifiedAt;
+const EVENT_MODIFIED_AT_KEYS = ['modifiedAt', 'modified_at'] as const;
 
-  if (typeof modifiedAt !== 'string') {
-    return null;
+/**
+ * Reads the subscription's modified timestamp from a Polar payload, whether it is camelCase (SDK-parsed) or
+ * snake_case (raw). Returns the original string so sub-millisecond precision survives, or null when absent or invalid.
+ */
+function getEventModifiedAt(payload: TOrganizationPlan['payload']): string | null {
+  const record = payload as Record<string, unknown> | null;
+
+  for (const key of EVENT_MODIFIED_AT_KEYS) {
+    const value = record?.[key];
+
+    if (typeof value === 'string' && !Number.isNaN(new Date(value).getTime())) {
+      return value;
+    }
   }
 
-  const parsed = new Date(modifiedAt);
-
-  return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString();
+  return null;
 }
 
 function isNotNewerThanEvent(payload: TOrganizationPlan['payload']) {
@@ -1404,7 +1412,9 @@ function isNotNewerThanEvent(payload: TOrganizationPlan['payload']) {
     return sql`true`;
   }
 
-  return sql`(${schema.organizationPlan.payload}->>'modifiedAt' is null or (${schema.organizationPlan.payload}->>'modifiedAt')::timestamptz <= ${eventModifiedAt}::timestamptz)`;
+  const storedModifiedAt = sql`coalesce(${schema.organizationPlan.payload}->>'modifiedAt', ${schema.organizationPlan.payload}->>'modified_at')`;
+
+  return sql`(${storedModifiedAt} is null or (${storedModifiedAt})::timestamptz <= ${eventModifiedAt}::timestamptz)`;
 }
 
 /**
