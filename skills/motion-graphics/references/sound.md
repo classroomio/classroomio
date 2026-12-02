@@ -45,11 +45,11 @@ Two routes. Ask which the user wants if they have not said.
 ### Finding royalty-free music
 
 1. Search for a licence you can read. Pixabay music is free for commercial use and social media without credit. It forbids reselling the file and implying the artist endorses the product. Read the live licence page and say what you read.
-2. List tracks with `WebFetch` on `https://pixabay.com/music/search/<query>/`, such as `tech explainer`, and take the track page URLs. `curl` is blocked (HTTP 403).
-3. Open each track page in Chrome (`claude-in-chrome`) and read the page HTML for `https://cdn.pixabay.com/download/audio/…mp3?filename=…`. Then `curl -L -e https://pixabay.com/ <url> -o track.mp3` works.
+2. List tracks with `WebFetch` on `https://pixabay.com/music/search/<query>/`, such as `tech explainer`, and take the track page URLs.
+3. Get each file through the download route Pixabay gives a visitor: open the track page in the user's Chrome (`claude-in-chrome`) and use the page's own download control, or the download link the page itself offers. Pixabay blocks plain command-line requests with HTTP 403. Do not work around that block with spoofed headers or a faked referrer: its terms forbid bypassing access controls. If the file cannot be fetched the way a normal visitor would, ask the user to download it from the track page and tell you where it is.
 4. Download five candidates with different moods into `<project folder>/music-candidates/` and give the user the list with lengths and listing notes. You cannot hear them, so recommend the quietest, cleanest ones and let the user pick. Say that you cannot hear them.
 5. Trim to the film's length, fade in 1.2 s and out 2.4 s, then mix under the voice at unity gain with `amix=normalize=0`. Measure both with `ffmpeg -af ebur128`. For a −12 LUFS track under a −28 LUFS voice, `volume=-29dB` put it about 12 dB under the voice and the user accepted that level.
-6. Keep the music in `renders/music-stem.wav` and mix it into `renders/sfx-stem.wav` so `mg preview --sfx` carries both.
+6. Keep the music in `renders/music-stem.wav`. Keep a copy of the effects-only stem as `renders/sfx-only-stem.wav` the first time, and always mix `sfx-only-stem.wav` with the music into `renders/sfx-stem.wav`, so changing the track later never stacks two tracks. `mg preview --sfx` then carries both.
 
 ### Composing it
 

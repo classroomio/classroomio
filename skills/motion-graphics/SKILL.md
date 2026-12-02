@@ -143,13 +143,13 @@ Run these only after the user approves the preview. A 4K render takes 1–2 hour
 
 ```bash
 $MG render <project> --scale 2                          # 3840×2160 graphics
-$MG final <project> "<source folder>/<Name>/4K.mov"      # source + graphics + effects, HEVC, bt709
+$MG final <project> "<source folder>/<Name>/<Name> - 4K.mov"   # source + graphics + effects, HEVC, bt709
 $MG layers <project> <dir>                              # optional: per-scene ProRes 4444 alpha clips
 ```
 
 Organise the deliverables:
 - Move the source into `<Name>/Original.<ext>`. If a render is still reading the source, leave a temporary symlink at the old path and remove it afterwards.
-- Copy the previews in as `1080p.mp4` and `1080p (no sound effects).mp4`.
+- Copy the previews in as `<Name> - 1080p.mp4` and `<Name> - 1080p (no sound effects).mp4`.
 - Report what changed, where everything is, and what was done to the audio: nothing, or only what the user approved.
 
 ### 8. Clean up
