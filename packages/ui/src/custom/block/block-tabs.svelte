@@ -8,6 +8,7 @@
   import * as Tabs from '../../base/tabs';
   import * as ToggleGroup from '../../base/toggle-group';
   import { cn } from '../../tools';
+  import { blockFrameClass } from './block-frame';
   import InlineText from './block-inline-text.svelte';
   import type { TabsBlockAlignment, TabsBlockLabels, TabsBlockTab } from './types';
 
@@ -98,11 +99,12 @@
   }
 
   const triggerClass =
-    'ui:text-muted-foreground ui:hover:text-foreground ui:data-[state=active]:bg-primary ui:data-[state=active]:text-primary-foreground ui:dark:data-[state=active]:bg-primary ui:dark:data-[state=active]:text-primary-foreground ui:dark:data-[state=active]:border-transparent ui:h-auto ui:max-w-[260px] ui:flex-none ui:rounded-full ui:border-0 ui:py-[9px] ui:text-[13.5px] ui:font-semibold ui:data-[state=active]:shadow-none ui:max-[560px]:py-2 ui:max-[560px]:text-[13px]';
+    'ui:text-muted-foreground ui:hover:text-foreground ui:data-[state=active]:bg-primary ui:data-[state=active]:text-primary-foreground ui:dark:data-[state=active]:bg-primary ui:dark:data-[state=active]:text-primary-foreground ui:dark:data-[state=active]:border-transparent ui:h-auto ui:max-w-[260px] ui:flex-none ui:rounded-full ui:border-0 ui:py-1.5 ui:text-[13px] ui:font-semibold ui:data-[state=active]:shadow-none ui:max-[560px]:py-1 ui:max-[560px]:text-[12.5px]';
 </script>
 
 <div
   class={cn(
+    blockFrameClass,
     'ui:flex ui:flex-col ui:gap-5',
     align === 'left' && 'ui:text-left',
     align === 'center' && 'ui:text-center',
@@ -144,7 +146,7 @@
     <Tabs.Root value={activeTab.id} onValueChange={(value) => (requestedTabId = value)} class="ui:gap-0">
       <div
         class={cn(
-          'ui:border-border ui:bg-card ui:flex ui:max-w-full ui:items-center ui:overflow-x-auto ui:rounded-full ui:border ui:p-1 ui:shadow-xs ui:[scrollbar-width:none] ui:max-[560px]:self-stretch',
+          'ui:border-border ui:bg-card ui:flex ui:max-w-full ui:items-center ui:overflow-x-auto ui:rounded-full ui:border ui:p-0.5 ui:shadow-xs ui:[scrollbar-width:none] ui:max-[560px]:self-stretch',
           align === 'left' && 'ui:self-start',
           align === 'center' && 'ui:self-center',
           align === 'right' && 'ui:self-end'
@@ -159,7 +161,7 @@
             {#if editable}
               <Tabs.Trigger
                 value={tab.id}
-                class={cn(triggerClass, 'ui:gap-0 ui:pr-0 ui:pl-5')}
+                class={cn(triggerClass, 'ui:gap-0 ui:pr-0 ui:pl-3.5')}
                 data-testid={testId ? `${testId}-tab-${tab.id}` : undefined}
               >
                 {#snippet child({ props })}
@@ -185,7 +187,7 @@
                     {#if isActive && canRemoveTab}
                       <button
                         type="button"
-                        class="ui:text-primary-foreground/85 ui:hover:text-primary-foreground ui:mr-2 ui:ml-1 ui:grid ui:size-6 ui:shrink-0 ui:place-items-center ui:rounded-full ui:transition-colors ui:hover:bg-white/20"
+                        class="ui:text-primary-foreground/85 ui:hover:text-primary-foreground ui:mr-1.5 ui:ml-1 ui:grid ui:size-5 ui:shrink-0 ui:place-items-center ui:rounded-full ui:transition-colors ui:hover:bg-white/20"
                         aria-label={labels.removeTab}
                         title={labels.removeTab}
                         data-testid={testId ? `${testId}-remove` : undefined}
@@ -198,7 +200,7 @@
                         <XIcon size={12} strokeWidth={2.4} class="custom" />
                       </button>
                     {:else}
-                      <span class="ui:mr-2 ui:ml-1 ui:size-6 ui:shrink-0" aria-hidden="true"></span>
+                      <span class="ui:mr-1.5 ui:ml-1 ui:size-5 ui:shrink-0" aria-hidden="true"></span>
                     {/if}
                   </div>
                 {/snippet}
@@ -206,7 +208,7 @@
             {:else}
               <Tabs.Trigger
                 value={tab.id}
-                class={cn(triggerClass, 'ui:px-5 ui:max-[560px]:px-3.5')}
+                class={cn(triggerClass, 'ui:px-3.5 ui:max-[560px]:px-3')}
                 data-testid={testId ? `${testId}-tab-${tab.id}` : undefined}
               >
                 <span class="ui:truncate">{tab.name || labels.untitledTab}</span>
@@ -218,7 +220,7 @@
         {#if editable && canAddTab}
           <button
             type="button"
-            class="ui:text-muted-foreground ui:hover:text-primary ui:hover:bg-muted/70 ui:ml-2 ui:inline-flex ui:h-9 ui:shrink-0 ui:items-center ui:gap-1.5 ui:rounded-full ui:px-3 ui:text-[13px] ui:font-medium ui:whitespace-nowrap ui:transition-colors ui:max-[560px]:w-9 ui:max-[560px]:justify-center ui:max-[560px]:px-0"
+            class="ui:text-muted-foreground ui:hover:text-primary ui:hover:bg-muted/70 ui:ml-1 ui:inline-flex ui:h-7 ui:shrink-0 ui:items-center ui:gap-1.5 ui:rounded-full ui:px-3 ui:text-[13px] ui:font-medium ui:whitespace-nowrap ui:transition-colors ui:max-[560px]:w-7 ui:max-[560px]:justify-center ui:max-[560px]:px-0"
             aria-label={labels.addTab}
             data-testid={testId ? `${testId}-add` : undefined}
             onclick={addTab}

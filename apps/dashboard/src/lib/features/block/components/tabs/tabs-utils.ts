@@ -21,7 +21,7 @@ export function createTabId(): string {
 export function createExampleTabs(copy: TabExampleCopy[]): TTabsBlockData {
   const tabs = copy.map((example) => ({ id: createTabId(), name: example.name, note: example.note }));
 
-  return { align: 'center', tabs };
+  return { align: 'left', tabs };
 }
 
 export function setTabName(data: TTabsBlockData, tabId: string, name: string): TTabsBlockData {

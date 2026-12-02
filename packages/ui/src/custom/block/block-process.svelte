@@ -92,6 +92,22 @@
     requestedIndex = Math.max(removedIndex - 1, 0);
   }
 
+  const STEP_MIN_WIDTH = 56;
+
+  function labelPosition(index: number, count: number) {
+    const spacing = 100 / Math.max(count - 1, 1);
+    const edgeWidth = count === 2 ? 'calc(50% - 4px)' : `calc(${spacing * 0.6}% - 4px)`;
+    const middleWidth = `calc(${spacing * 0.8}% - 8px)`;
+    if (index === 0) return { left: '0', right: 'auto', transform: 'none', textAlign: 'left', maxWidth: edgeWidth };
+    if (index === count - 1) {
+      return { left: 'auto', right: '0', transform: 'none', textAlign: 'right', maxWidth: edgeWidth };
+    }
+
+    const left = `calc(16px + ${index} * (100% - 32px) / ${count - 1})`;
+
+    return { left, right: 'auto', transform: 'translateX(-50%)', textAlign: 'center', maxWidth: middleWidth };
+  }
+
   function nodeClass(index: number): string {
     if (index < currentIndex) return 'ui:border-primary ui:bg-primary ui:text-primary-foreground';
     if (index === currentIndex) {
@@ -106,8 +122,8 @@
 </script>
 
 <div class="ui:@container ui:flex ui:flex-col ui:gap-6" data-testid={testId}>
-  <div class="ui:flex ui:min-h-[30px] ui:items-center ui:justify-between ui:gap-2.5">
-    {#if editable && currentStep}
+  {#if editable && currentStep}
+    <div class="ui:flex ui:min-h-[30px] ui:items-center ui:justify-between ui:gap-2.5">
       <div class="ui:bg-muted ui:flex ui:items-center ui:gap-0.5 ui:rounded-full ui:p-[3px] ui:ml-auto">
         <DropdownMenu.Root>
           <DropdownMenu.Trigger
@@ -138,57 +154,70 @@
           <Trash2Icon size={13} />
         </button>
       </div>
-    {/if}
-  </div>
+    </div>
+  {/if}
 
-  <ol class="ui:-m-1.5 ui:flex ui:list-none ui:items-start ui:overflow-x-auto ui:p-1.5" aria-label={labels.stepper}>
-    {#each steps as step, index (step.id)}
-      {@const isLastStep = index === steps.length - 1}
-      <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
-      <li
-        class={cn(
-          'ui:group/step ui:flex ui:min-w-11 ui:cursor-pointer ui:flex-col ui:gap-[9px]',
-          isLastStep ? 'ui:max-w-[40%] ui:flex-[0_1_auto] ui:@max-[560px]:max-w-none' : 'ui:flex-[1_1_0]'
-        )}
-        onclick={() => showStep(index)}
-      >
-        <div class="ui:flex ui:items-center">
-          <button
-            type="button"
+  <div class="ui:-m-1.5 ui:overflow-x-auto ui:p-1.5">
+    <div class="ui:flex ui:flex-col ui:gap-[9px]" style:min-width={`${steps.length * STEP_MIN_WIDTH}px`}>
+      <ol class="ui:flex ui:list-none ui:items-center" aria-label={labels.stepper}>
+        {#each steps as step, index (step.id)}
+          {@const isLastStep = index === steps.length - 1}
+          <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
+          <li
             class={cn(
-              'ui:grid ui:size-8 ui:shrink-0 ui:place-items-center ui:rounded-full ui:border-2 ui:p-0 ui:text-[13px] ui:font-bold ui:transition-[background-color,border-color,color,box-shadow]',
-              nodeClass(index)
+              'ui:group/step ui:flex ui:cursor-pointer ui:items-center',
+              isLastStep ? 'ui:flex-none' : 'ui:flex-1'
             )}
-            aria-label={labels.goToStep(index + 1)}
-            aria-current={index === currentIndex ? 'step' : undefined}
-            data-testid={testId ? `${testId}-node-${index + 1}` : undefined}
+            onclick={() => showStep(index)}
           >
-            {#if index < currentIndex}
-              <CheckIcon size={15} strokeWidth={3} class="custom" />
-            {:else}
-              {index + 1}
-            {/if}
-          </button>
-          {#if !isLastStep}
-            <span
+            <button
+              type="button"
               class={cn(
-                'ui:mx-2.5 ui:h-[3px] ui:min-w-2 ui:flex-1 ui:rounded-[3px] ui:transition-colors',
-                index < currentIndex ? 'ui:bg-primary' : 'ui:bg-border'
+                'ui:grid ui:size-8 ui:shrink-0 ui:place-items-center ui:rounded-full ui:border-2 ui:p-0 ui:text-[13px] ui:font-bold ui:transition-[background-color,border-color,color,box-shadow]',
+                nodeClass(index)
               )}
-            ></span>
-          {/if}
-        </div>
-        <span
-          class={cn(
-            'ui:truncate ui:pr-3 ui:text-[12.5px] ui:leading-[1.3] ui:transition-colors ui:@max-[560px]:hidden',
-            index === currentIndex ? 'ui:text-foreground ui:font-[650]' : 'ui:text-muted-foreground ui:font-medium'
-          )}
-        >
-          {step.heading || labels.untitledStep}
-        </span>
-      </li>
-    {/each}
-  </ol>
+              aria-label={`${labels.goToStep(index + 1)}: ${step.heading || labels.untitledStep}`}
+              aria-current={index === currentIndex ? 'step' : undefined}
+              data-testid={testId ? `${testId}-node-${index + 1}` : undefined}
+            >
+              {#if index < currentIndex}
+                <CheckIcon size={15} strokeWidth={3} class="custom" />
+              {:else}
+                {index + 1}
+              {/if}
+            </button>
+            {#if !isLastStep}
+              <span
+                class={cn(
+                  'ui:mx-2.5 ui:h-[3px] ui:min-w-2 ui:flex-1 ui:rounded-[3px] ui:transition-colors',
+                  index < currentIndex ? 'ui:bg-primary' : 'ui:bg-border'
+                )}
+              ></span>
+            {/if}
+          </li>
+        {/each}
+      </ol>
+      <div class="ui:relative ui:h-4 ui:@max-[560px]:hidden" aria-hidden="true">
+        {#each steps as step, index (step.id)}
+          <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+          <span
+            class={cn(
+              'ui:absolute ui:cursor-pointer ui:truncate ui:text-[12.5px] ui:leading-[1.3] ui:transition-colors',
+              index === currentIndex ? 'ui:text-foreground ui:font-[650]' : 'ui:text-muted-foreground ui:font-medium'
+            )}
+            style:left={labelPosition(index, steps.length).left}
+            style:right={labelPosition(index, steps.length).right}
+            style:transform={labelPosition(index, steps.length).transform}
+            style:text-align={labelPosition(index, steps.length).textAlign}
+            style:max-width={labelPosition(index, steps.length).maxWidth}
+            onclick={() => showStep(index)}
+          >
+            {step.heading || labels.untitledStep}
+          </span>
+        {/each}
+      </div>
+    </div>
+  </div>
 
   {#if currentStep}
     <div
