@@ -18,7 +18,7 @@ By the end you will have touched every core surface of the product.
 - The app should be running locally (dashboard on `http://localhost:5173`, API on `http://localhost:3002`).
 - You should be logged in as `admin@test.com` (password `123456`).
 - Use the **normal browser profile** for the admin dashboard (no `?org=` query param).
-- See `README.md` and `DEV_SETUP_NOTES.md` for environment setup.
+- See `apps/docs/content/docs/contributing/devs.mdx` (the Developers Guide) for environment setup.
 
 ---
 
