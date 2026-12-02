@@ -1,6 +1,6 @@
 import { BaseApi, classroomio } from '$lib/utils/services/api';
 
-export type OrgNavCountKey = 'courses' | 'cohorts' | 'media' | 'tags';
+export type OrgNavCountKey = 'courses' | 'cohorts' | 'media' | 'tags' | 'audience';
 
 export type OrgNavCounts = Record<OrgNavCountKey, number>;
 
@@ -31,6 +31,16 @@ class OrgNavCountsApi extends BaseApi {
       this.loadedOrgId = null;
     }
 
+    await this.fetchCounts(orgId);
+  }
+
+  async refresh() {
+    if (!this.loadedOrgId) return;
+
+    await this.fetchCounts(this.loadedOrgId);
+  }
+
+  private async fetchCounts(orgId: string) {
     this.inFlightOrgId = orgId;
 
     await this.execute<(typeof classroomio.organization)['nav-counts']['$get']>({
