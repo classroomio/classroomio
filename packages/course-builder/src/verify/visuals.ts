@@ -750,11 +750,16 @@ function partsProblems(visual: TPartsVisual, lesson: TLessonText): string[] {
           const at = unit.indexOf(role);
           if (at < 0) return [];
           const span: Span = [at, at + role.length];
-          const reach = (name: string) =>
-            Math.min(Infinity, ...standalone(unit, name, names, lesson).map((found) => distance(found, span)));
+          const reach = (name: string, outside = false) =>
+            Math.min(
+              Infinity,
+              ...standalone(unit, name, names, lesson)
+                .filter((found) => !outside || !overlaps(found, span))
+                .map((found) => distance(found, span))
+            );
           const own = reach(part.name);
           if (own === Infinity) return ['absent'];
-          const rival = names.find((name) => name !== part.name && reach(name) < own);
+          const rival = names.find((name) => name !== part.name && reach(name, true) < own);
 
           return [own === 0 || !rival ? 'ok' : rival];
         });

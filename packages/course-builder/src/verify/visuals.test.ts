@@ -9,7 +9,8 @@ import {
   numbersIn,
   numberStyle,
   runProgram,
-  type TFormulaVisual
+  type TFormulaVisual,
+  type TVisual
 } from './visuals';
 
 const lessonOf = (id: string) => VISUAL_LESSONS.find((entry) => entry.id === id)!;
@@ -147,5 +148,80 @@ describe('formula programs and goals', () => {
       { inputs: { aciertos: 75, errores: 20 }, changed: ['errores'], total: 1477.5 },
       { inputs: { aciertos: 80, errores: 20 }, changed: ['aciertos', 'errores'], total: 1577.5 }
     ]);
+  });
+});
+
+describe("a part's role naming another part", () => {
+  const tabs = [
+    '## Explore by goal',
+    '',
+    "The library's content is organized into four areas: Learn, Build, Optimize, and Grow.",
+    '',
+    '[tabs]',
+    "- Learn: Start with the Foundations. Get familiar with Tape, explore what's possible, and build a strong foundation with our free resources. This area includes the Free Playbook (email opt-in), introductory tutorials, Foundations lessons, and practical tips and best practices.",
+    '- Build: Create practical workflows, systems, and automations in Tape. This area includes workflow design, database structure, automations, and templates and more.',
+    '- Optimize: Improve existing systems, reduce manual work, and get more value from Tape. This area includes advanced automations, dashboards and reporting, process improvement, and integrations and more.',
+    '- Grow: Expand Tape across your business and develop the expertise to lead and scale. This area includes team enablement, advanced strategies, Internal Champion training, and certifications.'
+  ].join('\n');
+  const navigation = [
+    '## The left side navigation',
+    '',
+    '- Dashboard: your home screen, with a live summary of project activity across your account, including recent daily reports, time card status and items that need your attention.',
+    '- Messages: send and receive messages with your team directly within Raken, from both web and mobile.',
+    "- Schedule: view and manage your team's schedule across projects.",
+    '- Time: your central hub for all time tracking activity.'
+  ].join('\n');
+  const menu: TVisual = {
+    kind: 'parts',
+    whole: 'left side navigation',
+    parts: [
+      {
+        name: 'Dashboard',
+        role: 'your home screen, with a live summary of project activity across your account, including recent daily reports, time card status and items that need your attention.'
+      },
+      {
+        name: 'Messages',
+        role: 'send and receive messages with your team directly within Raken, from both web and mobile.'
+      },
+      { name: 'Schedule', role: "view and manage your team's schedule across projects." },
+      { name: 'Time', role: 'your central hub for all time tracking activity.' }
+    ]
+  };
+
+  it('keeps a role that names another part inside it, as a tab or a list item', () => {
+    const areas: TVisual = {
+      kind: 'parts',
+      whole: "The library's content",
+      parts: [
+        {
+          name: 'Learn',
+          role: "Start with the Foundations. Get familiar with Tape, explore what's possible, and build a strong foundation with our free resources."
+        },
+        { name: 'Build', role: 'Create practical workflows, systems, and automations in Tape.' },
+        { name: 'Optimize', role: 'Improve existing systems, reduce manual work, and get more value from Tape.' },
+        { name: 'Grow', role: 'Expand Tape across your business and develop the expertise to lead and scale.' }
+      ]
+    };
+
+    expect(checkVisual(areas, { text: tabs, locale: 'en' })).toEqual([]);
+    expect(checkVisual(menu, { text: navigation, locale: 'en' })).toEqual([]);
+  });
+
+  it("still rejects a role swapped into another part's list item, and one another part stands nearer to", () => {
+    const swapped = structuredClone(menu) as Extract<TVisual, { kind: 'parts' }>;
+    [swapped.parts[1].role, swapped.parts[2].role] = [swapped.parts[2].role, swapped.parts[1].role];
+    const nearer = structuredClone(menu) as Extract<TVisual, { kind: 'parts' }>;
+    nearer.parts[0].role = 'you track hours';
+
+    expect(checkVisual(swapped, { text: navigation, locale: 'en' })).toEqual([
+      '"Messages" and its role are not together in one sentence or list item of the lesson',
+      '"Schedule" and its role are not together in one sentence or list item of the lesson'
+    ]);
+    expect(
+      checkVisual(nearer, {
+        text: `${navigation}\n\nOn the Dashboard you see reports, and in Time you track hours.`,
+        locale: 'en'
+      })
+    ).toEqual(['the role of "Dashboard" belongs to "Time" in its sentence']);
   });
 });
