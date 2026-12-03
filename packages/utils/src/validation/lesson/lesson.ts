@@ -129,7 +129,7 @@ export type TLessonGetParam = z.infer<typeof ZLessonGetParam>;
 
 export const ZLessonListQuery = z.object({
   sectionId: z.string().optional(),
-  courseId: z.string().min(1)
+  courseId: ZUuid
 });
 
 export const ZLessonHistoryParam = z.object({
@@ -159,7 +159,7 @@ export type TLessonChangeSetUndo = z.infer<typeof ZLessonChangeSetUndo>;
 export type TLessonListQuery = z.infer<typeof ZLessonListQuery>;
 
 export const ZLessonCommentCreate = z.object({
-  lessonId: z.string().min(1),
+  lessonId: ZUuid,
   comment: z.string().min(1)
 });
 export type TLessonCommentCreate = z.infer<typeof ZLessonCommentCreate>;

@@ -1,22 +1,41 @@
 import { describe, expect, it } from 'vitest';
 
 import { ZAssetGetParam, ZAssetUsageParams } from '../src/validation/assets/assets';
+import { ZAttendanceListQuery, ZAttendanceUpsert } from '../src/validation/attendance/attendance';
+import { ZCommunityQuestions, ZNewCommunityQuestion } from '../src/validation/community/community';
 import {
   ZCourseDeleteParam,
   ZCourseDownloadParam,
+  ZCourseClone,
   ZCourseGetParam,
   ZCourseProgressParam,
   ZCourseUpdateParam,
   ZCourseUserAnalyticsParam
 } from '../src/validation/course/course';
-import { ZTemplatePreviewParam } from '../src/validation/course/course-template';
+import {
+  ZCreateCourseFromTemplate,
+  ZTemplateListQuery,
+  ZTemplatePreviewParam,
+  ZTemplatePreviewQuery
+} from '../src/validation/course/course-template';
 import { ZCourseInviteAuditParam, ZCourseInviteParam, ZCourseInviteRevokeParam } from '../src/validation/course/invite';
 import { ZCourseMembersMemberParam, ZCourseMembersParam } from '../src/validation/course/people';
-import { ZCourseSectionGetParam } from '../src/validation/course/section';
-import { ZExerciseGetParam } from '../src/validation/exercise/exercise';
+import { ZCourseSectionCreate, ZCourseSectionGetParam } from '../src/validation/course/section';
+import { ZExerciseCreate, ZExerciseGetParam, ZExerciseSubmissionCreate } from '../src/validation/exercise/exercise';
 import { ZExerciseVideoRecordingParam } from '../src/validation/exercise/video-recording';
-import { ZLessonCommentGetParam, ZLessonGetParam, ZLessonHistoryParam } from '../src/validation/lesson/lesson';
-import { ZNewsfeedCommentGetParam, ZNewsfeedGetParam } from '../src/validation/newsfeed/newsfeed';
+import {
+  ZLessonCommentCreate,
+  ZLessonCommentGetParam,
+  ZLessonGetParam,
+  ZLessonHistoryParam,
+  ZLessonListQuery
+} from '../src/validation/lesson/lesson';
+import {
+  ZNewsfeedCommentCreate,
+  ZNewsfeedCommentGetParam,
+  ZNewsfeedCreate,
+  ZNewsfeedGetParam
+} from '../src/validation/newsfeed/newsfeed';
 import { ZSubmissionGetParam } from '../src/validation/submission/submission';
 import { ZNumericId } from '../src/validation/shared/id';
 
@@ -77,5 +96,44 @@ describe('ZNumericId', () => {
   it('matches isValidNumericId', () => {
     expect(ZNumericId.safeParse('7').success).toBe(true);
     expect(ZNumericId.safeParse('seven').success).toBe(false);
+  });
+});
+
+const bodyAndQueryIdSchemas = [
+  ['ZAttendanceUpsert', ZAttendanceUpsert, { courseId: ID, lessonId: ID, studentId: ID, isPresent: true }],
+  ['ZAttendanceListQuery', ZAttendanceListQuery, { courseId: ID }],
+  ['ZNewCommunityQuestion', ZNewCommunityQuestion, { slug: 'a-question', title: 'Title', body: 'Body', courseId: ID }],
+  ['ZCommunityQuestions', ZCommunityQuestions, { orgId: ID }],
+  ['ZCourseSectionCreate', ZCourseSectionCreate, { courseId: ID, title: 'Section' }],
+  ['ZNewsfeedCreate', ZNewsfeedCreate, { courseId: ID, content: 'Hello' }],
+  ['ZNewsfeedCommentCreate', ZNewsfeedCommentCreate, { courseNewsfeedId: ID, content: 'Hello' }],
+  ['ZExerciseSubmissionCreate', ZExerciseSubmissionCreate, { exerciseId: ID }],
+  ['ZLessonCommentCreate', ZLessonCommentCreate, { lessonId: ID, content: 'Hello' }],
+  ['ZLessonListQuery', ZLessonListQuery, { courseId: ID }],
+  ['ZTemplateListQuery', ZTemplateListQuery, { organizationId: ID }],
+  ['ZTemplatePreviewQuery', ZTemplatePreviewQuery, { organizationId: ID }]
+] as const;
+
+describe('body and query schemas that require a uuid', () => {
+  it.each(bodyAndQueryIdSchemas)('%s rejects a malformed id and names the field', (_name, schema, valid) => {
+    const idKeys = Object.keys(valid).filter((key) => valid[key as keyof typeof valid] === ID);
+
+    for (const key of idKeys) {
+      const result = schema.safeParse({ ...valid, [key]: 'not-a-uuid' });
+
+      expect(result.success).toBe(false);
+      expect(result.error?.issues[0]?.path).toEqual([key]);
+    }
+  });
+
+  it.each([
+    ['ZExerciseCreate', ZExerciseCreate, 'courseId'],
+    ['ZCourseClone', ZCourseClone, 'organizationId'],
+    ['ZCreateCourseFromTemplate', ZCreateCourseFromTemplate, 'organizationId']
+  ] as const)('%s flags a malformed id', (_name, schema, key) => {
+    const result = schema.safeParse({ [key]: 'not-a-uuid' });
+
+    expect(result.success).toBe(false);
+    expect(result.error?.issues.some((issue) => issue.path[0] === key)).toBe(true);
   });
 });

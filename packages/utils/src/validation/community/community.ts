@@ -1,7 +1,7 @@
 import * as z from 'zod';
 
 export const ZCommunityQuestions = z.object({
-  orgId: z.string().min(1, 'orgId is required')
+  orgId: z.guid('orgId is required')
 });
 
 export const ZCommunityQuestion = z.object({
@@ -12,7 +12,7 @@ export const ZNewCommunityQuestion = z.object({
   slug: z.string().min(1, 'slug is required'),
   body: z.string().min(1, 'body is required'),
   title: z.string().min(1, 'title is required'),
-  courseId: z.string().min(1, 'courseId is required')
+  courseId: z.guid('courseId is required')
 });
 
 export const ZCreateCommunityQuestion = z.object({
@@ -28,7 +28,7 @@ export const ZGetCommunity = z.object({
 export const ZCommunityQuestionUpdate = z.object({
   title: z.string().min(1, 'title is required'),
   body: z.string().min(1, 'body is required'),
-  courseId: z.string().min(1, 'courseId is required')
+  courseId: z.guid('courseId is required')
 });
 
 // --- comment

@@ -3,7 +3,7 @@ import * as z from 'zod';
 import { ZNumericId, ZUuid } from '../shared/id';
 
 export const ZNewsfeedCreate = z.object({
-  courseId: z.string().min(1),
+  courseId: ZUuid,
   content: z.string().min(1),
   isPinned: z.boolean().optional()
 });
@@ -33,7 +33,7 @@ export type TNewsfeedListQuery = z.infer<typeof ZNewsfeedListQuery>;
 
 // Newsfeed Comment Schemas
 export const ZNewsfeedCommentCreate = z.object({
-  courseNewsfeedId: z.string().min(1),
+  courseNewsfeedId: ZUuid,
   content: z.string().min(1),
   parentId: z.number().int().positive().optional()
 });

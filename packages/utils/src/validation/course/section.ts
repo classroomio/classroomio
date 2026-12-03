@@ -5,7 +5,7 @@ import { ZUuid } from '../shared/id';
 // Course Section Schemas
 export const ZCourseSectionCreate = z.object({
   title: z.string().min(1),
-  courseId: z.string().min(1),
+  courseId: ZUuid,
   order: z.number().int().min(1)
 });
 export type TCourseSectionCreate = z.infer<typeof ZCourseSectionCreate>;

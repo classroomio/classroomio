@@ -21,7 +21,7 @@ export const ZCourseClone = z.object({
   title: z.string().min(1),
   description: z.string().optional(),
   slug: z.string().min(1),
-  organizationId: z.string().min(1)
+  organizationId: ZUuid
 });
 export type TCourseClone = z.infer<typeof ZCourseClone>;
 
