@@ -1,6 +1,7 @@
 import { untilAborted, withSignal } from '../fetch/abort';
 import type { RobotsRules } from '../fetch/robots';
 import { isShell } from '../read/representations';
+import { parseSitemap } from '../sources/sitemap';
 import { FetchError, type FetchResponse, type Fetcher } from '../fetch/types';
 import {
   brandSlug,
@@ -17,6 +18,7 @@ import {
   isLoginWall,
   isParkedDomain,
   pageTitle,
+  visibleText,
   visibleTextLength
 } from './page-signals';
 
@@ -58,7 +60,9 @@ export const SKIP_REASONS = [
   'ai-input-disallowed',
   'duplicate',
   'community',
-  'hub-page'
+  'hub-page',
+  /** A path robots.txt allows that redirects to another host, where reading it would leave the source's scope. */
+  'redirected-off-host'
 ] as const;
 
 export type SkipReason = (typeof SKIP_REASONS)[number];
@@ -137,6 +141,8 @@ const MIN_VISIBLE_TEXT = 200;
 const MAX_HUB_PAGES = 8;
 /** Child pages under its path that make a product-site page a section of its own rather than a page of links. */
 const MIN_SECTION_PAGES = 10;
+/** Links to the same source tried in turn as its entry point, so one broken link does not lose the source. */
+const MAX_ENTRY_POINTS = 3;
 /** Paths a login-protected host's robots.txt explicitly allows, tried as entry points. */
 const MAX_ALLOWED_PATHS = 3;
 /** Longer link text is a headline or a sentence, not a navigation label naming a documentation site. */
@@ -241,10 +247,21 @@ function candidatesFromLinks(links: PageLink[], siteHost: string, brandDomain: s
   return candidates;
 }
 
+/** The source a candidate would be read as: its root on a branded host or the product site, else its directory. */
 function candidateKey(candidate: Candidate, siteHost: string, brandDomain: string): string {
-  const parsed = new URL(candidate.url);
+  return sourceRoot(candidate.url, 'site-link', siteHost, brandDomain);
+}
 
-  return parsed.host === siteHost ? sourceRoot(candidate.url, 'site-link', siteHost, brandDomain) : parsed.host;
+/** Adds a candidate to the group of its source, as a fallback entry point when the group already has one. */
+function addCandidate(groups: Map<string, Candidate[]>, candidate: Candidate, siteHost: string, brandDomain: string) {
+  const key = candidateKey(candidate, siteHost, brandDomain);
+  const group = groups.get(key);
+  if (!group) {
+    groups.set(key, [candidate]);
+    return;
+  }
+
+  if (!group.some((entry) => entry.url === candidate.url)) group.push(candidate);
 }
 
 function skipReasonFor(error: unknown): SkipReason {
@@ -273,10 +290,13 @@ function signalledFetcher(fetcher: DiscoveryFetcher, signal: AbortSignal): Disco
   };
 }
 
+/** The sitemaps robots.txt declares, wherever they are hosted, else the first conventional one on the origin. */
 async function firstSitemap(fetcher: Fetcher, origin: string, fromRobots: string[]): Promise<string[]> {
   const declared = fromRobots.filter((url) => {
     try {
-      return new URL(url).origin === origin;
+      const protocol = new URL(url).protocol;
+
+      return protocol === 'http:' || protocol === 'https:';
     } catch {
       return false;
     }
@@ -286,7 +306,7 @@ async function firstSitemap(fetcher: Fetcher, origin: string, fromRobots: string
   for (const path of SITEMAP_PATHS) {
     try {
       const response = await fetcher.get(`${origin}${path}`, { accept: 'application/xml,text/xml' });
-      if (response.status === 200 && /<(urlset|sitemapindex)\b/i.test(response.body.slice(0, 4096))) {
+      if (response.status === 200 && parseSitemap(response.body).kind !== 'unknown') {
         return [response.url];
       }
     } catch {
@@ -355,12 +375,12 @@ async function allowedPathCandidates(fetcher: DiscoveryFetcher, sourceUrl: strin
     .map((path) => ({ url: `${origin}${path}`, foundVia: 'robots-allow' as const, kindHint: null }));
 }
 
-/** Whether an already accepted, open source already reads this path, so an allowed entry point would repeat it. */
+/** Whether a confirmed, open source already reads this path, so an allowed entry point would repeat it. */
 function coveredByOpenSource(candidate: Candidate, sources: DiscoveredSource[]): boolean {
   const target = new URL(candidate.url);
 
   return sources.some((source) => {
-    if (source.access !== 'open') return false;
+    if (source.access !== 'open' || source.evidence === 'probe-only') return false;
 
     const root = new URL(source.url);
     const prefix = root.pathname === '/' ? '/' : `${root.pathname.replace(/\/$/, '')}/`;
@@ -456,10 +476,9 @@ export async function discoverSources(inputUrl: string, options: DiscoverOptions
 
   const siteHost = homeUrl.host;
   const siteLinks = [...homepage.links, ...(llmsTxt?.links ?? [])];
-  const candidates = new Map<string, Candidate>();
+  const candidates = new Map<string, Candidate[]>();
   for (const candidate of candidatesFromLinks(siteLinks, siteHost, brandDomain)) {
-    const key = candidateKey(candidate, siteHost, brandDomain);
-    if (!candidates.has(key)) candidates.set(key, candidate);
+    addCandidate(candidates, candidate, siteHost, brandDomain);
   }
   for (const label of probeLabels) {
     const candidate: Candidate = {
@@ -468,18 +487,19 @@ export async function discoverSources(inputUrl: string, options: DiscoverOptions
       kindHint: null
     };
     const key = candidateKey(candidate, siteHost, brandDomain);
-    if (!candidates.has(key)) candidates.set(key, candidate);
+    if (!candidates.has(key)) candidates.set(key, [candidate]);
   }
 
   const hubCandidates = [...candidates.values()]
+    .flat()
     .filter((candidate) => new URL(candidate.url).host === siteHost)
     .slice(0, MAX_HUB_PAGES);
+  const wildcardFetcher = signalledFetcher(
+    fetcher,
+    AbortSignal.timeout(Math.max(0, Math.min(probeTimeoutMs, remainingMs())))
+  );
   const [wildcard, hubs] = await Promise.all([
-    withinTime(
-      landOn(fetcher, `https://${wildcardLabel}.${brandDomain}/`),
-      Math.min(probeTimeoutMs, remainingMs()),
-      null
-    ),
+    withinTime(landOn(wildcardFetcher, `https://${wildcardLabel}.${brandDomain}/`), remainingMs(), null),
     Promise.all(
       hubCandidates.map((candidate) =>
         withinTime(readHub(fetcher, candidate, siteHost, brandDomain), remainingMs(), null)
@@ -493,11 +513,12 @@ export async function discoverSources(inputUrl: string, options: DiscoverOptions
     landings.set(hub.candidate.url, hub.landing);
     for (const linked of hub.linked) {
       const key = candidateKey(linked, siteHost, brandDomain);
-      if (!candidates.has(key)) candidates.set(key, linked);
+      if (!candidates.has(key)) candidates.set(key, [linked]);
     }
   }
 
-  const wildcardSignature = wildcard && wildcard.response.status < 400 ? signature(wildcard.response) : null;
+  const wildcardSignature =
+    wildcard && wildcard.response.status < 400 ? signature(wildcard.response, wildcardLabel) : null;
   const context: ResolveContext = {
     fetcher,
     brandDomain,
@@ -508,24 +529,32 @@ export async function discoverSources(inputUrl: string, options: DiscoverOptions
     landings
   };
 
-  const resolveWithin = async (candidate: Candidate) => {
-    const result = await withinTime(
-      resolveCandidate(candidate, context),
-      candidate.foundVia === 'subdomain-probe' ? Math.min(probeTimeoutMs, remainingMs()) : remainingMs(),
-      timedOut(candidate)
-    );
-    if ('reason' in result) return result;
+  const metadata = new Map<DiscoveredSource, Promise<DiscoveredSource>>();
+  const resolveWithin = async (group: Candidate[]) => {
+    const isProbe = group[0].foundVia === 'subdomain-probe';
+    const limitMs = isProbe ? Math.max(0, Math.min(probeTimeoutMs, remainingMs())) : remainingMs();
+    const groupContext = isProbe
+      ? { ...context, fetcher: signalledFetcher(fetcher, AbortSignal.timeout(limitMs)) }
+      : context;
+    const result = await withinTime(resolveGroup(group, groupContext), limitMs, timedOut(group[0]));
+    if (!('reason' in result)) metadata.set(result, withinTime(withMetadata(result, fetcher), remainingMs(), result));
 
-    return withinTime(withMetadata(result, fetcher), remainingMs(), result);
+    return result;
   };
-  const resolved = await Promise.all([...candidates.values()].map(resolveWithin));
-  const linkedFromSources = new Map<string, Candidate>();
+  const firstGroups = [...candidates.entries()];
+  const resolved = await Promise.all(firstGroups.map(([, group]) => resolveWithin(group)));
+  const firstResults = new Map(firstGroups.map(([key], index) => [key, resolved[index]]));
+  const linkedFromSources = new Map<string, Candidate[]>();
   for (const result of resolved) {
     if ('reason' in result) continue;
 
     for (const linked of linkedDocumentation(result, context)) {
       const key = candidateKey(linked, siteHost, brandDomain);
-      if (!candidates.has(key) && !linkedFromSources.has(key)) linkedFromSources.set(key, linked);
+      const earlier = firstResults.get(key);
+      const confirmedEarlier = earlier !== undefined && !('reason' in earlier) && earlier.evidence !== 'probe-only';
+      if (confirmedEarlier) continue;
+
+      addCandidate(linkedFromSources, linked, siteHost, brandDomain);
     }
   }
   const secondHop = await Promise.all([...linkedFromSources.values()].map(resolveWithin));
@@ -547,11 +576,14 @@ export async function discoverSources(inputUrl: string, options: DiscoverOptions
 
     allowedCandidates.set(candidate.url, candidate);
   }
-  const allowedResolved = await Promise.all([...allowedCandidates.values()].map(resolveWithin));
+  const allowedResolved = await Promise.all(
+    [...allowedCandidates.values()].map((candidate) => resolveWithin([candidate]))
+  );
 
   const probeOnlyLast = (result: DiscoveredSource | SkippedCandidate) =>
     'reason' in result || result.evidence !== 'probe-only' ? 0 : 1;
   const seenRoots = new Map<string, DiscoveredSource>();
+  const found: DiscoveredSource[] = [];
   const results = [...resolved, ...secondHop, ...allowedResolved].sort((a, b) => probeOnlyLast(a) - probeOnlyLast(b));
   for (const result of results) {
     if ('reason' in result) {
@@ -567,11 +599,29 @@ export async function discoverSources(inputUrl: string, options: DiscoverOptions
     }
 
     seenRoots.set(rootKey, result);
-    if (result.evidence === 'probe-only') map.needsConfirmation.push(result);
-    else map.sources.push(result);
+    found.push(result);
+  }
+
+  const withSitemaps = await Promise.all(found.map((source) => metadata.get(source) ?? source));
+  for (const source of withSitemaps) {
+    if (source.evidence === 'probe-only') map.needsConfirmation.push(source);
+    else map.sources.push(source);
   }
 
   return map;
+}
+
+/** Tries a source's entry points in turn: the first one that is accepted, else why the first one was skipped. */
+async function resolveGroup(group: Candidate[], context: ResolveContext): Promise<DiscoveredSource | SkippedCandidate> {
+  const skips: SkippedCandidate[] = [];
+  for (const candidate of group.slice(0, MAX_ENTRY_POINTS)) {
+    const result = await resolveCandidate(candidate, context);
+    if (!('reason' in result)) return result;
+
+    skips.push(result);
+  }
+
+  return skips[0];
 }
 
 function timedOut(candidate: Candidate): SkippedCandidate {
@@ -628,7 +678,7 @@ async function readHub(
  */
 function linkedDocumentation(source: DiscoveredSource, context: ResolveContext): Candidate[] {
   const landing = context.landings.get(source.foundAt);
-  if (!landing || source.access !== 'open') return [];
+  if (!landing || source.access !== 'open' || source.evidence === 'probe-only') return [];
 
   const sourceHost = new URL(landing.response.url).hostname;
   const sourceDomain = registrableDomain(sourceHost);
@@ -672,8 +722,16 @@ function childPageCount(response: FetchResponse, root: string): number {
   return children.size;
 }
 
-function signature(response: FetchResponse): string {
-  return `${new URL(response.url).pathname}|${pageTitle(response.body) ?? ''}|${Math.round(response.body.length / 1000)}`;
+/**
+ * What a guessed host answered, with the guessed label masked so a catch-all page that echoes the host it was asked for
+ * still matches. Two answers match only when their path, title and visible text are the same.
+ */
+function signature(response: FetchResponse, probedLabel: string): string {
+  const masked = (text: string) => text.toLowerCase().split(probedLabel.toLowerCase()).join('*');
+  const title = masked(pageTitle(response.body) ?? '');
+  const text = masked(visibleText(response.body));
+
+  return `${new URL(response.url).pathname}|${title}|${text}`;
 }
 
 function accessOf(response: FetchResponse): Access {
@@ -719,9 +777,12 @@ async function resolveCandidate(
   const access = accessOf(response);
 
   if (response.status === 404 || response.status === 410) return skip('not-found');
-  if (candidate.foundVia === 'subdomain-probe' && context.wildcardSignature === signature(response)) {
+  const probedLabel = new URL(candidate.url).hostname.split('.')[0];
+  if (candidate.foundVia === 'subdomain-probe' && context.wildcardSignature === signature(response, probedLabel)) {
     return skip('wildcard-dns');
   }
+  const isAllowedPath = candidate.foundVia === 'robots-allow';
+  if (isAllowedPath && finalUrl.host !== new URL(candidate.url).host) return skip('redirected-off-host', response.url);
   if (response.url === context.homeUrl) return skip('same-as-homepage');
   const copiesSite =
     (context.homeTitle !== null && pageTitle(response.body) === context.homeTitle) ||
@@ -731,11 +792,9 @@ async function resolveCandidate(
     if (response.status >= 400) return skip('unreachable', `${response.status}`);
     if (isParkedDomain(response)) return skip('parked', response.url);
     if (visibleTextLength(response.body) < MIN_VISIBLE_TEXT && !isShell(response)) return skip('empty', response.url);
-    const inheritsOwnership = candidate.foundVia === 'robots-allow' && finalUrl.host === new URL(candidate.url).host;
-    if (ownership === 'foreign' && !inheritsOwnership && !mentionsBrand(response.body, context.brandDomain)) {
-      return skip('off-brand', response.url);
-    }
   }
+  const tiedToBrand = mentionsBrand(`${response.url}\n${response.body}`, context.brandDomain);
+  if (ownership === 'foreign' && !isAllowedPath && !tiedToBrand) return skip('off-brand', response.url);
 
   const kind =
     candidate.kindHint ??

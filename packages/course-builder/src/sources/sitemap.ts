@@ -12,6 +12,8 @@ export interface SitemapReadOptions {
 export interface SitemapRead {
   urls: string[];
   failures: PageFailure[];
+  /** A file or URL limit left listed sitemaps or pages unread, so `urls` is not the whole inventory. */
+  capped: boolean;
 }
 
 const LOC = /<loc>\s*(?:<!\[CDATA\[\s*([^\]]*?)\s*\]\]>|([^<]+?))\s*<\/loc>/gi;
@@ -29,10 +31,13 @@ function decodeXml(text: string): string {
   });
 }
 
+const ROOT_ELEMENT = /<(?:[\w.-]+:)?(sitemapindex|urlset)\b/i;
+
 export function parseSitemap(xml: string): { kind: 'index' | 'urlset' | 'unknown'; locations: string[] } {
-  const head = xml.slice(0, 4096);
-  const kind = /<sitemapindex\b/i.test(head) ? 'index' : /<urlset\b/i.test(head) ? 'urlset' : 'unknown';
-  const locations = [...xml.replace(XML_COMMENT, '').matchAll(LOC)].map(([, cdata, text]) => cdata ?? decodeXml(text));
+  const uncommented = xml.replace(XML_COMMENT, '');
+  const root = uncommented.slice(0, 4096).match(ROOT_ELEMENT)?.[1]?.toLowerCase();
+  const kind = root === 'sitemapindex' ? 'index' : root === 'urlset' ? 'urlset' : 'unknown';
+  const locations = [...uncommented.matchAll(LOC)].map(([, cdata, text]) => cdata ?? decodeXml(text));
 
   return { kind, locations };
 }
@@ -45,6 +50,7 @@ export async function readSitemapUrls(sitemapUrl: string, options: SitemapReadOp
   const failures: PageFailure[] = [];
   const queue = [sitemapUrl];
   const seen = new Set<string>();
+  let droppedUrls = false;
 
   while (queue.length && seen.size < maxFiles && urls.size < maxUrls) {
     const current = queue.shift()!;
@@ -74,7 +80,11 @@ export async function readSitemapUrls(sitemapUrl: string, options: SitemapReadOp
       }
 
       for (const location of sitemap.locations) {
-        if (urls.size >= maxUrls) break;
+        if (urls.size >= maxUrls && !urls.has(location)) {
+          droppedUrls = true;
+          break;
+        }
+
         urls.add(location);
       }
     } catch (error) {
@@ -82,5 +92,7 @@ export async function readSitemapUrls(sitemapUrl: string, options: SitemapReadOp
     }
   }
 
-  return { urls: [...urls], failures };
+  const unreadFiles = queue.some((url) => !seen.has(url));
+
+  return { urls: [...urls], failures, capped: droppedUrls || unreadFiles };
 }
