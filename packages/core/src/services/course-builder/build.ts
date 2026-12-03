@@ -1093,6 +1093,7 @@ export async function runCourseBuildWrite(jobId: string, courseBuildCourseId: st
       storedImages: host.captureImage ? storedImages(context.reads) : undefined,
       fetcher: host.fetcher,
       blockCatalogue: courseBuilderBlockCatalogue(),
+      holdVisuals: visualsHold(jobId),
       onSectionDone: () => void incrementCourseBuildSectionsWritten(row.id).catch(() => undefined)
     })
   );
@@ -1161,17 +1162,14 @@ export async function runCourseBuildFinish(jobId: string, courseBuildCourseId: s
 }
 
 /**
- * Whether the build's budget can pay for a page theme without taking from any course: what is left after what it spent
- * covers the most a theme may cost, once each course still to be written or checked keeps the rest of its estimate (or
- * what its requests in flight hold, when more) and every other holder keeps what it holds. The lowest-priority use of
- * the budget, so it never sets a course aside.
+ * What the build's budget has left over once what it spent is taken, each course still to be written or checked keeps
+ * the rest of its estimate (or what its requests in flight hold, when more) and every other holder keeps what it holds:
+ * all the lowest-priority uses of the budget, the page theme and lesson visuals, may spend, so they never set a course
+ * aside.
  */
-async function pageThemeAffordable(jobId: string): Promise<boolean> {
-  const job = await getCourseBuildJobById(jobId);
-  if (!job) return false;
-
+async function budgetLeftOverUsd(job: TCourseBuildJob): Promise<number> {
   const held = job.reservedUsdByHolder;
-  const courses = (await listCourseBuildCourses(jobId)).filter((course) =>
+  const courses = (await listCourseBuildCourses(job.id)).filter((course) =>
     UNWRITTEN_COURSE_STATUSES.includes(course.status)
   );
   const owedToCourses = courses.reduce((total, course) => {
@@ -1186,7 +1184,46 @@ async function pageThemeAffordable(jobId: string): Promise<boolean> {
     0
   );
 
-  return scopeOf(job).budgetUsd - job.costUsd - owedToCourses - heldElsewhere >= PAGE_THEME_MAX_USD;
+  return scopeOf(job).budgetUsd - job.costUsd - owedToCourses - heldElsewhere;
+}
+
+/** Whether the build's budget can pay for a page theme without taking from any course (`budgetLeftOverUsd`). */
+async function pageThemeAffordable(jobId: string): Promise<boolean> {
+  const job = await getCourseBuildJobById(jobId);
+
+  return !!job && (await budgetLeftOverUsd(job)) >= PAGE_THEME_MAX_USD;
+}
+
+/**
+ * Whether the build's budget can pay for visuals requests of at most `costUsd` together from what it has left over
+ * (`budgetLeftOverUsd`) while `PAGE_THEME_MAX_USD` stays kept for a page theme not yet settled: visuals are the first
+ * use of the budget to go, before the theme and long before any course.
+ */
+async function visualsAffordable(jobId: string, costUsd: number): Promise<boolean> {
+  const job = await getCourseBuildJobById(jobId);
+  if (!job) return false;
+
+  const theme = ZStoredPageTheme.safeParse(job.pageTheme);
+  const themeSettled = theme.success && theme.data.state !== 'designing';
+
+  return (await budgetLeftOverUsd(job)) >= costUsd + (themeSettled ? 0 : PAGE_THEME_MAX_USD);
+}
+
+/**
+ * Holds one write stage's visuals requests (`WriteCourseInput.holdVisuals`): a request is held only while what the
+ * budget has left over pays for it and for every request of the stage still in flight (`visualsAffordable`), whose cost
+ * the job row does not show until it settles; its release, once it has settled, lets the next one count it as spent.
+ */
+function visualsHold(jobId: string): (costUsd: number) => Promise<(() => void) | null> {
+  let heldUsd = 0;
+
+  return async (costUsd) => {
+    heldUsd += costUsd;
+    if (await visualsAffordable(jobId, heldUsd).catch(() => false)) return () => void (heldUsd -= costUsd);
+
+    heldUsd -= costUsd;
+    return null;
+  };
 }
 
 /**

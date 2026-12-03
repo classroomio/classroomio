@@ -273,7 +273,10 @@ export const ZPageInput = z.union([
   ZPageContent.recap,
   ZPageContent.reference,
   ZPageContent.map,
-  ZPageContent.dashboard
+  ZPageContent.dashboard,
+  ZPageContent.tryit,
+  ZPageContent.challenge,
+  ZPageContent.parts
 ]);
 export type TPageInput = z.infer<typeof ZPageInput>;
 

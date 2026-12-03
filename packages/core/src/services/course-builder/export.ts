@@ -1,5 +1,6 @@
 import {
   textHtml,
+  visualPageKind,
   type CatalogueBlock,
   type CataloguePages,
   type CatalogueTable,
@@ -43,14 +44,17 @@ import {
   DEFAULT_PAGE_LABELS,
   DEFAULT_PAGE_THEME,
   fitHtmlPage,
+  PageTooTallError,
   PAGE_CONTRACT_VERSION,
   PAGE_MAX_BYTES,
   ZPageContent,
   ZPageData,
   ZPageInput,
   type TPageInput,
+  type TPageKind,
   type TPageThemeStyle
 } from './html-pages';
+import { KIT_PAGE_KINDS, visualPageContent, type TKitPageKind } from './html-page-kit';
 
 export { ENGLISH_PACKAGE_LABELS } from '@cio/course-builder';
 export type { LearningPackage, PackageCourse, QuizQuestion } from '@cio/course-builder';
@@ -95,7 +99,7 @@ function shownFigure(value: number, unit: string): string {
 
 /** The input builders of the page kinds the html policy lists. */
 function pageBuilders(kinds: readonly TCourseBuilderPageKind[]): CataloguePages {
-  const builders: Required<CataloguePages> = {
+  const builders: Required<Omit<CataloguePages, 'visual'>> = {
     practice: (rounds) => {
       let pair = 0;
 
@@ -151,10 +155,22 @@ function pageBuilders(kinds: readonly TCourseBuilderPageKind[]): CataloguePages 
       return ZPageContent.dashboard.safeParse(input).success ? input : null;
     }
   };
+  const visualKinds = kinds.filter(isKitPage);
 
-  return Object.fromEntries(
-    kinds.flatMap((kind) => (kind in builders ? [[kind, builders[kind as keyof CataloguePages]]] : []))
-  );
+  return {
+    ...Object.fromEntries(
+      kinds.flatMap((kind) => (kind in builders ? [[kind, builders[kind as keyof typeof builders]]] : []))
+    ),
+    ...(visualKinds.length && {
+      visual: (visual, lesson) =>
+        visualKinds.includes(visualPageKind(visual)) ? visualPageContent(visual, lesson) : null
+    })
+  };
+}
+
+/** Whether a page kind is one of the visual kit's, each built from one lesson's checked visual. */
+function isKitPage(kind: TPageKind): kind is TKitPageKind {
+  return KIT_PAGE_KINDS.some((kit) => kit === kind);
 }
 
 export function isPage(blockType: string): boolean {
@@ -317,11 +333,12 @@ interface PageContext {
 
 /**
  * The title a page shows: its label's for the matching game, its table's short caption (else its lesson's) for a
- * dashboard, else the course's.
+ * dashboard, its lesson's for a visual, else the course's.
  */
 function pageTitle(input: TPageInput, page: PageContext): string {
   if (input.kind === 'practice') return page.labels.practice.title;
   if (input.kind === 'dashboard') return input.title ?? page.lessonTitle;
+  if (isKitPage(input.kind)) return page.lessonTitle;
 
   return page.courseTitle;
 }
@@ -364,7 +381,8 @@ function pageDraft(
   });
   if (!data.success) return dropped(kind, 'its data is not valid for a page');
 
-  const name = kind === 'dashboard' ? title : page.labels[kind].title;
+  const name = kind === 'dashboard' || isKitPage(kind) ? title : page.labels[kind].title;
+  let failure: unknown = null;
   for (const theme of new Set([page.theme, DEFAULT_PAGE_THEME])) {
     try {
       const compiled = fitHtmlPage(data.data, theme, page.lessonOrder);
@@ -386,12 +404,18 @@ function pageDraft(
       }
 
       return { type: 'html', page: { name, html: compiled.html, height: compiled.height } };
-    } catch {
+    } catch (error) {
+      failure = error;
       continue;
     }
   }
 
-  return dropped(kind, `it does not compile within ${PAGE_MAX_BYTES} bytes`);
+  return dropped(
+    kind,
+    failure instanceof PageTooTallError
+      ? `it is taller than its frame, which a ${kind} page cannot fold`
+      : `it does not compile within ${PAGE_MAX_BYTES} bytes`
+  );
 }
 
 /** The draft of a block the course builder's own lesson blocks become, or null when its data is not valid. */

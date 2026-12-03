@@ -346,6 +346,11 @@ export interface CourseBuildResultCourse {
   pageEntriesLeftOut: Array<{ blockType: string; left: number }>;
   /** Questions and terms the quiz requests wrote, and the questions, decks and pages placed. */
   reinforcement: { written: { questions: number; terms: number } | null; placed: Record<string, number> | null } | null;
+  /**
+   * Lesson visuals: those that passed the write stage's checks, those dropped, the sections that got no visuals request,
+   * and the pages placed by kind.
+   */
+  visuals: { written: number; dropped: number; skippedSections: number; placed: Record<string, number> } | null;
   /** The import draft's warnings by code. */
   exportWarnings: Record<string, number> | null;
   errorCode: string | null;

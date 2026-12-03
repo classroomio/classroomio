@@ -168,6 +168,7 @@ function courseResult(
   const check = finished?.check;
   const { exercises, questions } = exercisesOf(built);
   const writtenReinforcement = written?.reinforcement;
+  const writtenVisuals = written?.visuals;
   const warnings = course.courseImportDraftId ? draftWarnings[course.courseImportDraftId] : undefined;
 
   return {
@@ -210,6 +211,14 @@ function courseResult(
             placed: finished?.reinforcement ?? null
           }
         : null,
+    visuals: writtenVisuals
+      ? {
+          written: writtenVisuals.visuals.length,
+          dropped: writtenVisuals.dropped.length,
+          skippedSections: writtenVisuals.skippedSections.length,
+          placed: finished?.visuals ?? { tryit: 0, challenge: 0, parts: 0 }
+        }
+      : null,
     exportWarnings: warnings ? countOf(warnings.map((warning) => String(warning.code))) : null,
     errorCode: course.error?.code ?? null
   };

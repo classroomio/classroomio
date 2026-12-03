@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
+import { visualPageKind } from '@cio/course-builder';
+import { VISUAL_LESSONS } from '@cio/course-builder/visual-lessons';
+import {
+  courseBuilderBlockCatalogue,
+  ENGLISH_PACKAGE_LABELS,
+  toCourseImportDraft,
+  type LearningPackage
+} from '@cio/core/services/course-builder/export';
 import { KIT_PAGE_FIXTURES } from '@cio/core/services/course-builder/html-page-kit-fixtures';
 import { kitLessonPages } from '@cio/core/services/course-builder/html-page-kit-lessons';
 import {
@@ -14,6 +22,76 @@ import {
 const refused = (data: unknown) => !ZPageData.safeParse(data).success;
 
 describe('the visual kit pages', () => {
+  it('is exported as a page named by its lesson, one of each kind', () => {
+    const page = courseBuilderBlockCatalogue().find((entry) => entry.type === 'html')!;
+    if (page.by !== 'page' || !page.pages.visual) throw new Error('html builds the visual kit');
+    const build = page.pages.visual;
+    const citation = {
+      pageUrl: 'https://acme.com/docs/pricing',
+      blockIds: ['b1'],
+      contentHash: 'hash',
+      fetchedAt: '2026-12-01T00:00:00.000Z'
+    };
+    const visuals = ['L154', 'L114', 'L020'].map((id) => {
+      const entry = VISUAL_LESSONS.find((lesson) => lesson.id === id)!;
+      return { type: 'block' as const, blockType: 'html', input: build(entry.visual!, entry)!, citations: [citation] };
+    });
+    const pkg: LearningPackage = {
+      version: '1.0',
+      labels: ENGLISH_PACKAGE_LABELS,
+      locale: 'en',
+      courses: [
+        {
+          key: 'kit',
+          title: 'The kit',
+          description: 'Rules, prices and parts.',
+          audience: 'Admins',
+          outcomes: ['Use the kit'],
+          sections: [
+            {
+              key: 's1',
+              title: 'Visuals',
+              lessons: [
+                {
+                  key: 'l1',
+                  title: 'Rules, prices and parts',
+                  sourceUrls: [citation.pageUrl],
+                  blocks: [{ type: 'text', html: '<p>Before.</p>', citations: [citation] }, ...visuals]
+                }
+              ],
+              check: []
+            }
+          ],
+          finalQuiz: [],
+          practiceTasks: []
+        }
+      ]
+    };
+
+    const draft = toCourseImportDraft(pkg, 'kit');
+    const pages = draft.lessons.flatMap((lesson) => lesson.blocks ?? []).filter((block) => 'page' in block);
+
+    expect(draft.warnings).toEqual([]);
+    expect(pages.map((block) => ('page' in block ? block.page.name : null))).toEqual([
+      'Rules, prices and parts',
+      'Rules, prices and parts',
+      'Rules, prices and parts'
+    ]);
+  });
+
+  it('is built by the html catalogue entry from each passing visual of the test set, as its kind', () => {
+    const page = courseBuilderBlockCatalogue().find((entry) => entry.type === 'html')!;
+    if (page.by !== 'page' || !page.pages.visual) throw new Error('html builds the visual kit');
+    const build = page.pages.visual;
+
+    for (const entry of VISUAL_LESSONS.filter((lesson) => !lesson.excluded)) {
+      const input = build(entry.visual!, { text: entry.text, locale: entry.locale });
+
+      expect([entry.id, input?.kind]).toEqual([entry.id, visualPageKind(entry.visual!)]);
+      expect([entry.id, page.validate(input!)]).toEqual([entry.id, []]);
+    }
+  });
+
   it('builds each passing lesson as its kind, every word from the lesson or the labels, within the size and the frame', () => {
     for (const { lesson, data } of kitLessonPages()) {
       const compiled = compileHtmlPage(data, DEFAULT_PAGE_THEME);

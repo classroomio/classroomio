@@ -224,7 +224,7 @@ const stages = vi.hoisted(() => ({
   siteLocale: null as string | null,
   duringRead: null as null | ((input: Record<string, any>) => Promise<void>),
   duringPlan: null as null | (() => void),
-  duringWrite: null as null | (() => void),
+  duringWrite: null as null | ((input: Record<string, any>) => Promise<void> | void),
   duringPublish: null as null | (() => void),
   withPage: false
 }));
@@ -299,8 +299,8 @@ vi.mock('@cio/course-builder', async (importOriginal) => {
         ]
       };
     }),
-    writeStage: vi.fn(async () => {
-      stages.duringWrite?.();
+    writeStage: vi.fn(async (_caller: unknown, input: Record<string, any>) => {
+      await stages.duringWrite?.(input);
 
       return { course: { key: 'c1' }, gaps: [], issues: [], stats: {} };
     }),
@@ -996,6 +996,51 @@ describe('a retried stage resumes from what its failed attempt stored', () => {
     expect(deleted.courseIds).toEqual([]);
     expect(store.courses.get(first.id)).toMatchObject({ status: 'READY', courseId: 'course-1' });
     expect(store.jobs.get(job.id)?.status).toBe('COMPLETED');
+  });
+});
+
+describe('lesson visuals', () => {
+  it('get no request when the build is at its cap, and the course still finishes', async () => {
+    const held: Array<(() => void) | null> = [];
+    stages.duringWrite = async (input) => {
+      held.push(await input.holdVisuals(0.01));
+    };
+    const job = await plannedBuild();
+    const first = [...store.courses.values()].find((course) => course.jobId === job.id)!;
+    const row = store.jobs.get(job.id)!;
+    row.costUsd = row.scope.budgetUsd - 0.005;
+
+    await exported(job.id, first.id);
+
+    expect(held).toEqual([null]);
+    expect(store.courses.get(first.id)?.status).toBe('READY');
+  });
+
+  it('are held together while in flight, so two never spend what only one may', async () => {
+    let hold: (costUsd: number) => Promise<(() => void) | null> = async () => null;
+    stages.duringWrite = (input) => {
+      hold = input.holdVisuals;
+    };
+    const job = await plannedBuild();
+    const first = [...store.courses.values()].find((course) => course.jobId === job.id)!;
+    await runCourseBuildWrite(job.id, first.id, host);
+    const row = store.jobs.get(job.id)!;
+    for (const course of store.courses.values()) {
+      if (course.jobId === job.id) course.plan = { ...course.plan, estimateUsd: 0 };
+    }
+    row.costByRole = {};
+    row.reservedUsdByHolder = {};
+    row.pageTheme = { state: 'default', reason: 'no-browser' };
+    row.costUsd = row.scope.budgetUsd - 0.015;
+
+    const one = await hold(0.01);
+    const two = await hold(0.01);
+    one?.();
+    const three = await hold(0.01);
+
+    expect(one).toBeTypeOf('function');
+    expect(two).toBeNull();
+    expect(three).toBeTypeOf('function');
   });
 });
 
