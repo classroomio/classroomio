@@ -341,7 +341,7 @@ interface TLessonText {
   units: string[];
   /** Each paragraph, list item and heading whole. */
   paragraphs: string[];
-  /** Each list item whole. */
+  /** Each list item and table row whole: the lines that already lay out one entry each. */
   items: string[];
   /** A line ending in ":" with the list items and short label lines right after it. */
   leadIns: string[];
@@ -390,7 +390,7 @@ function readLesson(text: string, locale?: string): TLessonText {
     flat: flat(text),
     units,
     paragraphs: blocks.map((block) => block.text),
-    items: blocks.filter((block) => block.item).map((block) => block.text),
+    items: blocks.filter((block) => block.item || block.text.startsWith('|')).map((block) => block.text),
     leadIns,
     style: numberStyle(text, locale),
     properWords
@@ -748,7 +748,7 @@ function partsProblems(visual: TPartsVisual, lesson: TLessonText): string[] {
         )
     )
   )
-    problems.push('the parts are already a list in the lesson, one item each: a page would only repeat it');
+    problems.push('the parts are already a list or table in the lesson, one entry each: a page would only repeat it');
   if (all.length < 2) problems.push('a whole needs two or more parts');
   if (all.length > VISUAL_LIMITS.allParts) problems.push(`at most ${VISUAL_LIMITS.allParts} parts`);
   if (all.some(({ depth }) => depth > VISUAL_LIMITS.depth))

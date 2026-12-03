@@ -61,7 +61,7 @@ describe('checkVisual on the test set', () => {
     );
   });
 
-  it('rejects flat parts the lesson already lists one item each, and keeps them when nested or written in sentences', () => {
+  it('rejects flat parts the lesson already lists or tabulates one entry each, and keeps them when nested or in sentences', () => {
     const visual: TVisual = {
       kind: 'parts',
       whole: 'Raken',
@@ -78,9 +78,14 @@ describe('checkVisual on the test set', () => {
       'Raken has four areas. In Daily reports, crews log their day. In Time tracking, hours are captured on time cards. In Safety, toolbox talks are delivered. In Documents, files are shared from the web.';
 
     expect(checkVisual(visual, { text: list })).toContain(
-      'the parts are already a list in the lesson, one item each: a page would only repeat it'
+      'the parts are already a list or table in the lesson, one entry each: a page would only repeat it'
     );
     expect(checkVisual(visual, { text: prose })).toEqual([]);
+    expect(
+      checkVisual(visual, {
+        text: 'Raken has four areas.\n\n| Area | What happens |\n|---|---|\n| Daily reports | crews log their day |\n| Time tracking | hours are captured on time cards |\n| Safety | toolbox talks are delivered |\n| Documents | files are shared from the web |'
+      })
+    ).toContain('the parts are already a list or table in the lesson, one entry each: a page would only repeat it');
     expect(checkVisual(lessonOf('L020').visual, lessonOf('L020'))).toEqual([]);
   });
 
@@ -236,10 +241,10 @@ describe("a part's role naming another part", () => {
     };
 
     expect(checkVisual(areas, { text: tabs, locale: 'en' })).toEqual([
-      'the parts are already a list in the lesson, one item each: a page would only repeat it'
+      'the parts are already a list or table in the lesson, one entry each: a page would only repeat it'
     ]);
     expect(checkVisual(menu, { text: navigation, locale: 'en' })).toEqual([
-      'the parts are already a list in the lesson, one item each: a page would only repeat it'
+      'the parts are already a list or table in the lesson, one entry each: a page would only repeat it'
     ]);
   });
 
