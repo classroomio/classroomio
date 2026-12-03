@@ -1,12 +1,17 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
-import type { BetaContentBlockParam, BetaMessage } from '@anthropic-ai/sdk/resources/beta/messages/messages';
+import type {
+  BetaContentBlockParam,
+  BetaFallbackBlock,
+  BetaMessage
+} from '@anthropic-ai/sdk/resources/beta/messages/messages';
 import type * as z from 'zod/v4';
 
 import { MARKER_INSTRUCTION, parseMarkers, renderParts, sourcesOf } from './markers';
 import { MODELS_WITH_SERVER_FALLBACK } from './models';
 import {
   ModelRefusalError,
+  ModelSchemaError,
   ModelTruncatedError,
   type AdapterCall,
   type CitedTextPart,
@@ -25,6 +30,10 @@ type UsageFields = {
   cache_creation?: { ephemeral_5m_input_tokens?: number; ephemeral_1h_input_tokens?: number } | null;
 };
 
+const BILLED_PRE_OUTPUT_REFUSALS = new Set(['bio', 'frontier_llm', 'reasoning_extraction']);
+
+type Refusal = { category: string | null };
+
 function tokenUsage(usage: UsageFields): TokenUsage {
   return {
     inputTokens: usage.input_tokens,
@@ -36,19 +45,63 @@ function tokenUsage(usage: UsageFields): TokenUsage {
 }
 
 /**
- * The usage of every attempt behind one message, with the model that ran it. When Anthropic's refusal fallback served the
- * message, `usage.iterations` lists the declined attempts (on the requested model) and the serving one (on the fallback
- * model), and the top-level usage covers only the last; otherwise the top-level usage is the whole request.
+ * Whether Anthropic bills an attempt: every attempt is billed except one that declined before writing any output in a
+ * refusal category Anthropic does not bill.
  */
-export function attemptsOf(message: BetaMessage, requestedModel: string): Array<{ model: string; usage: TokenUsage }> {
+function isBilled(usage: TokenUsage, refusal: Refusal | null): boolean {
+  if (!refusal || usage.outputTokens > 0) return true;
+
+  return refusal.category !== null && BILLED_PRE_OUTPUT_REFUSALS.has(refusal.category);
+}
+
+function refusalOf(message: BetaMessage): Refusal | null {
+  if (message.stop_reason !== 'refusal') return null;
+
+  const details = (message as BetaMessage & { stop_details?: { category?: string | null } | null }).stop_details;
+
+  return { category: details?.category ?? null };
+}
+
+function handoverRefusal(handover: BetaFallbackBlock | undefined): Refusal | null {
+  return handover ? { category: handover.trigger.category } : null;
+}
+
+export interface Attempt {
+  model: string;
+  usage: TokenUsage;
+  billed: boolean;
+}
+
+/**
+ * The usage of every attempt behind one message, with the model that ran it and whether Anthropic bills it. When
+ * Anthropic's refusal fallback served the message, `usage.iterations` lists the declined attempts (each matched to the
+ * `fallback` block that records its refusal) and the serving one, and the top-level usage covers only the last;
+ * otherwise the top-level usage is the whole request, run on `countersModel`: the model the message started on, which a
+ * mid-output handover relabels in the message before the usage of the handover arrives.
+ */
+export function attemptsOf(
+  message: BetaMessage,
+  requestedModel: string,
+  countersModel: string = message.model || requestedModel
+): Attempt[] {
   const iterations = message.usage.iterations ?? [];
   const servedByFallback = iterations.some((entry) => entry.type === 'fallback_message');
-  if (!servedByFallback) return [{ model: message.model || requestedModel, usage: tokenUsage(message.usage) }];
+  if (!servedByFallback) {
+    const usage = tokenUsage(message.usage);
+
+    return [{ model: countersModel, usage, billed: isBilled(usage, refusalOf(message)) }];
+  }
+
+  const handovers = message.content.flatMap((block) => (block.type === 'fallback' ? [block] : []));
+  let declined = 0;
 
   return iterations.flatMap((entry) => {
     if (entry.type !== 'message' && entry.type !== 'fallback_message') return [];
 
-    return [{ model: entry.model ?? requestedModel, usage: tokenUsage(entry) }];
+    const usage = tokenUsage(entry);
+    const refusal = entry.type === 'message' ? handoverRefusal(handovers[declined++]) : refusalOf(message);
+
+    return [{ model: entry.model ?? requestedModel, usage, billed: isBilled(usage, refusal) }];
   });
 }
 
@@ -63,6 +116,16 @@ export function anthropicContent(content: ContentPart[]): BetaContentBlockParam[
     );
 }
 
+type JsonSchemaFormat = { type: 'json_schema'; schema: Record<string, unknown> };
+
+function jsonOf(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+}
+
 function textOf(message: BetaMessage): string {
   return message.content.flatMap((block) => (block.type === 'text' ? [block.text] : [])).join('');
 }
@@ -73,8 +136,12 @@ function textOf(message: BetaMessage): string {
  * each attempt at the model that ran it.
  *
  * A fallback reserves its budget when its `fallback` block starts; when the budget refuses it, the stream is stopped and
- * the request fails with the budget's error, unless the answer was complete first. A stream that fails or is aborted
- * records the usage the API reported up to then, so a request cut short is charged for what it was sent.
+ * the request fails with the budget's error, unless a usable answer was complete first. A stream that fails or is
+ * aborted records the usage the API reported up to then, so a request cut short is charged for what it was sent, and
+ * fails with its own error. An attempt Anthropic does not bill is recorded at no cost.
+ *
+ * A structured answer is read from all its text blocks together, since a mid-output fallback continues the JSON in a
+ * new block, and checked against the schema here rather than by the SDK.
  *
  * The sources go in as numbered blocks, the model ends each factual sentence with the ids of the blocks that state it,
  * and the markers are read back as citations.
@@ -87,13 +154,12 @@ export class AnthropicAdapter implements ModelAdapter {
   }
 
   async structured<Schema extends z.ZodType>(call: AdapterCall, schema: Schema): Promise<z.infer<Schema>> {
-    const message = await this.send(call, betaZodOutputFormat(schema));
-    const parsed = (message as BetaMessage & { parsed_output?: z.infer<Schema> | null }).parsed_output;
-    if (parsed === null || parsed === undefined) {
-      throw new Error(`Claude's ${call.request.role} response did not match the schema`);
-    }
+    const { type, schema: jsonSchema } = betaZodOutputFormat(schema);
+    const message = await this.send(call, { type, schema: jsonSchema });
+    const parsed = schema.safeParse(jsonOf(textOf(message)));
+    if (!parsed.success) throw new ModelSchemaError(call.request.role);
 
-    return parsed;
+    return parsed.data;
   }
 
   async cited(call: AdapterCall): Promise<CitedTextPart[]> {
@@ -109,7 +175,7 @@ export class AnthropicAdapter implements ModelAdapter {
 
   private async send(
     call: AdapterCall,
-    format?: ReturnType<typeof betaZodOutputFormat>,
+    format?: JsonSchemaFormat,
     markersOf?: (message: BetaMessage) => MarkerCounts
   ): Promise<BetaMessage> {
     const { request, roleModel, maxTokens } = call;
@@ -130,9 +196,11 @@ export class AnthropicAdapter implements ModelAdapter {
       },
       { signal: request.signal }
     );
+    let startedModel = model;
     let fallbackRefusal: unknown = null;
     const fallbackReservations: Array<Promise<void>> = [];
     stream.on('streamEvent', (event) => {
+      if (event.type === 'message_start') startedModel = event.message.model || model;
       if (event.type !== 'content_block_start' || event.content_block.type !== 'fallback') return;
 
       const reservation = call.reserveFallback(event.content_block.to.model).catch((error: unknown) => {
@@ -142,13 +210,10 @@ export class AnthropicAdapter implements ModelAdapter {
       fallbackReservations.push(reservation);
     });
     const message = await stream.finalMessage().catch(async (error: unknown) => {
-      const unparsed = format ? stream.currentMessage : undefined;
-      if (unparsed?.stop_reason && !request.signal?.aborted && !fallbackRefusal) return unparsed;
-
       await Promise.all(fallbackReservations);
       const partial = stream.currentMessage;
-      for (const attempt of partial ? attemptsOf(partial, model) : []) {
-        call.record(attempt.model, attempt.usage, Date.now() - startedAt);
+      for (const attempt of partial ? attemptsOf(partial, model, startedModel) : []) {
+        call.record(attempt.model, attempt.usage, Date.now() - startedAt, undefined, attempt.billed);
       }
       throw fallbackRefusal ?? error;
     });
@@ -156,14 +221,13 @@ export class AnthropicAdapter implements ModelAdapter {
 
     const durationMs = Date.now() - startedAt;
     const marked = markersOf?.(message);
-    for (const attempt of attemptsOf(message, model)) call.record(attempt.model, attempt.usage, durationMs, marked);
-
-    if (message.stop_reason === 'refusal') {
-      const details = (message as BetaMessage & { stop_details?: { category?: string | null } | null }).stop_details;
-      throw new ModelRefusalError(request.role, details?.category ?? null);
+    for (const attempt of attemptsOf(message, model)) {
+      call.record(attempt.model, attempt.usage, durationMs, marked, attempt.billed);
     }
 
-    if (message.stop_reason === 'max_tokens') throw new ModelTruncatedError(request.role);
+    const refusal = refusalOf(message);
+    if (refusal) throw fallbackRefusal ?? new ModelRefusalError(request.role, refusal.category);
+    if (message.stop_reason === 'max_tokens') throw fallbackRefusal ?? new ModelTruncatedError(request.role);
 
     return message;
   }

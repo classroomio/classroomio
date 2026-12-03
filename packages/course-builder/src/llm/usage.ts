@@ -13,6 +13,8 @@ export interface UsageEntry extends TokenUsage {
   /** The model that answered, which a refusal fallback can make another than the role's. */
   model: string;
   costUsd: number;
+  /** False for an attempt Anthropic does not bill, such as an unbilled refusal before any output; it costs nothing. */
+  billed: boolean;
   durationMs: number;
   /** When the response finished, in epoch milliseconds. */
   endedAt: number;
@@ -85,10 +87,12 @@ export class UsageLedger {
     model: string,
     usage: TokenUsage,
     durationMs: number,
-    marked: MarkerCounts = { markers: 0, markerErrors: 0 }
+    marked: MarkerCounts = { markers: 0, markerErrors: 0 },
+    billed = true
   ): UsageEntry {
-    const costUsd = costOfUsage(model, usage);
-    const entry: UsageEntry = { role, model, ...usage, costUsd, durationMs, endedAt: Date.now(), ...marked };
+    const costUsd = billed ? costOfUsage(model, usage) : 0;
+    const endedAt = Date.now();
+    const entry: UsageEntry = { role, model, ...usage, costUsd, billed, durationMs, endedAt, ...marked };
     this.entries.push(entry);
 
     return entry;

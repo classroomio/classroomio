@@ -227,7 +227,8 @@ export async function cardSource(
 
 /**
  * Page cards for every teachable page that has none yet, then the glossary with the aliases the product site confirms.
- * `cachedCards` are the cards made while the sources were read.
+ * `cachedCards` are the cards made while the sources were read; one is reused only when it was made from the same page
+ * text.
  */
 export async function understandStage(
   caller: StructuredCaller,
@@ -239,8 +240,12 @@ export async function understandStage(
     cachedCards?: ReadonlyMap<string, PageCard>;
   } = {}
 ): Promise<Understanding> {
-  const cached = options.cachedCards ?? new Map<string, PageCard>();
   const teachable = teachablePages(prepared.corpus);
+  const cached = new Map<string, PageCard>();
+  for (const page of teachable) {
+    const card = options.cachedCards?.get(page.pageId);
+    if (card?.contentHash === page.contentHash) cached.set(page.pageId, card);
+  }
   const run = await pageCards(
     caller,
     teachable.filter((page) => !cached.has(page.pageId)),
@@ -297,15 +302,18 @@ export interface PlanningPages {
   material: 'documentation' | 'product-pages';
 }
 
+/** Whether a lesson may teach from the page: it has a card, and the card does not call it promotional. */
+function isLessonSource(card: PageCard | undefined): card is PageCard {
+  return !!card && !isPromotionalType(card.type);
+}
+
 /**
- * Chooses the pages the plan may teach from. Promotional pages never are. Documentation teaches first; product pages
- * and files join it only when documentation is too thin to carry a course alone, and a product site's articles always
- * can, as topic courses.
+ * Chooses the pages the plan may teach from. Promotional pages never are, nor pages without a card, whose type is
+ * unknown. Documentation teaches first; product pages and files join it only when documentation is too thin to carry a
+ * course alone, and a product site's articles always can, as topic courses.
  */
 export function planningPages(prepared: PreparedCorpus, cards: ReadonlyMap<string, PageCard>): PlanningPages {
-  const teachable = teachablePages(prepared.corpus).filter(
-    (page) => !isPromotionalType(cards.get(page.pageId)?.type ?? '')
-  );
+  const teachable = teachablePages(prepared.corpus).filter((page) => isLessonSource(cards.get(page.pageId)));
   const documentationWords = teachable
     .filter((page) => rungOf(page) === 1)
     .reduce((total, page) => total + page.wordCount, 0);
@@ -314,8 +322,9 @@ export function planningPages(prepared: PreparedCorpus, cards: ReadonlyMap<strin
   const reference: ProductPage[] = [];
 
   for (const page of teachablePages(prepared.corpus)) {
-    const type = cards.get(page.pageId)?.type ?? '';
-    const demoted = isPromotionalType(type) || (rungOf(page) === 2 && documentationSufficient && type !== 'article');
+    const card = cards.get(page.pageId);
+    const supersededByDocs = rungOf(page) === 2 && documentationSufficient && card?.type !== 'article';
+    const demoted = !isLessonSource(card) || supersededByDocs;
     if (demoted) {
       reference.push({ pageId: page.url, title: page.title, text: pageText(page) });
       continue;
@@ -551,7 +560,7 @@ export async function finishStage(caller: BuildCaller, input: FinishStageInput):
       })
     : null;
   const reinforced = checkedReinforcement
-    ? placeReinforcement(merged, checkedReinforcement, input.blockCatalogue ?? [], citationsOf)
+    ? placeReinforcement(merged, checkedReinforcement, input.blockCatalogue ?? [], citationsOf, writtenCourse)
     : null;
   const course = reinforced?.course ?? merged;
   const removedItems: BuildReport['removedItems'] = [

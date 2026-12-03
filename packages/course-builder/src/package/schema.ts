@@ -153,6 +153,9 @@ const ZQuizPair = z.object({
  * of the above", and a citation for the key. A true/false question carries its key as `answer`, whatever language its
  * option labels are in: its options are the words for true and false, in that order.
  */
+const MIN_SINGLE_WRONG = 2;
+const MAX_SINGLE_WRONG = 3;
+
 export const ZQuizQuestion = z
   .object({
     type: z.enum(QUIZ_QUESTION_TYPES),
@@ -177,7 +180,9 @@ export const ZQuizQuestion = z
     switch (question.type) {
       case 'single':
         if (correct !== 1) fail(['options'], 'A single-answer question needs exactly one correct option');
-        if (wrong < 2) fail(['options'], 'A single-answer question needs 2–3 plausible wrong options');
+        if (wrong < MIN_SINGLE_WRONG || wrong > MAX_SINGLE_WRONG) {
+          fail(['options'], 'A single-answer question needs 2–3 plausible wrong options');
+        }
         return;
       case 'multiple':
         if (correct < 2) fail(['options'], 'A multiple-answer question needs at least two correct options');

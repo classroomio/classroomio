@@ -78,6 +78,18 @@ beforeEach(() => {
   sent.length = 0;
 });
 
+const CARD = {
+  type: 'how-to',
+  audience: [],
+  level: 'beginner',
+  summary: 'Adding a meter.',
+  keyFacts: [],
+  procedures: [],
+  names: [],
+  prerequisites: [],
+  freshness: { looksObsolete: false, clues: [] }
+};
+
 const CONTEXT = {
   courseTitle: 'Meters',
   audience: 'Admins',
@@ -107,18 +119,7 @@ describe('the Anthropic request body', () => {
       model: 'claude-haiku-5-5',
       stop_reason: 'end_turn',
       usage: USAGE,
-      content: [],
-      parsed_output: {
-        type: 'how-to',
-        audience: [],
-        level: 'beginner',
-        summary: 'Adding a meter.',
-        keyFacts: [],
-        procedures: [],
-        names: [],
-        prerequisites: [],
-        freshness: { looksObsolete: false, clues: [] }
-      }
+      content: [{ type: 'text', text: JSON.stringify(CARD) }]
     };
     const client = new RoutedClient({ apiKey: 'test' });
 
