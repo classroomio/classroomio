@@ -12,10 +12,7 @@ export const ZNewCommunityQuestion = z.object({
   slug: z.string().min(1, 'slug is required'),
   body: z.string().min(1, 'body is required'),
   title: z.string().min(1, 'title is required'),
-  courseId: z.string().min(1, 'courseId is required'),
-  organizationId: z.string().min(1, 'organizationId is required'),
-  authorProfileId: z.string().min(1, 'authorProfileId is required'),
-  votes: z.number().optional()
+  courseId: z.string().min(1, 'courseId is required')
 });
 
 export const ZCreateCommunityQuestion = z.object({
@@ -44,9 +41,7 @@ export const ZGetCommunityCommentQuestionId = z.object({
 });
 
 export const ZCommunityComment = z.object({
-  body: z.string().min(1, 'body is required'),
-  authorProfileId: z.string().min(1, 'authorProfileId is required'),
-  votes: z.number().optional()
+  body: z.string().min(1, 'body is required')
 });
 
 export const ZUpvotePost = z.object({

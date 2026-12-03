@@ -2,7 +2,7 @@ import type { Context } from 'hono';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
 import { ZodError } from 'zod';
 
-import { AppError, ErrorCodes, type ErrorCode, isUniqueConstraintViolation } from '@cio/utils/errors';
+import { AppError, ErrorCodes, type ErrorCode, isUniqueConstraintViolation, toLogSafeError } from '@cio/utils/errors';
 
 // AppError moved to `@cio/utils/errors` so it can be thrown from
 // non-api workspace packages (notably `@cio/core`). Re-exported
@@ -63,7 +63,7 @@ export const handleError = (
   fallbackMessage: string = 'An unexpected error occurred',
   fallbackCode?: string
 ) => {
-  console.error('Error in route:', error);
+  console.error('Error in route:', toLogSafeError(error));
 
   if (error instanceof AppError) {
     const isServerError = error.statusCode >= 500;
@@ -113,7 +113,7 @@ export const handlePublicApiError = (
   fallbackCode?: string
 ) => {
   if (error instanceof ZodError) {
-    console.error('Error in route:', error);
+    console.error('Error in route:', toLogSafeError(error));
 
     return c.json<ErrorResponse>(
       {

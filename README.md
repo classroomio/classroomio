@@ -97,191 +97,23 @@ The repository also contains shared packages under `packages/` (for example `pac
 
 ## Development
 
-### Local Setup
+The full local setup guide lives in the **[Developers Guide](https://classroomio.com/docs/contributing/devs)** (source: [`apps/docs/content/docs/contributing/devs.mdx`](apps/docs/content/docs/contributing/devs.mdx)). It covers environment files, Postgres + Redis, object storage, the production build, the AI assistant and troubleshooting. Prefer a ready-made cloud workspace? See [Gitpod Setup](https://classroomio.com/docs/contributing/gitpod).
 
-> **Before you start:** make sure **pnpm** and **Docker** are installed (see
-> [Prerequisites](#prerequisites)). New to the project? Read
-> [`DEV_SETUP_NOTES.md`](DEV_SETUP_NOTES.md) first — it's a full step-by-step
-> walkthrough with a troubleshooting reference for the errors you're likely to hit.
-
-1. Fork the repo, then clone it:
-
-   ```bash
-   git clone https://github.com/classroomio/classroomio.git
-   ```
-
-2. Go to project folder:
-
-   ```bash
-   cd classroomio
-   ```
-
-3. Set up Node (using `nvm`):
-
-   ```bash
-   nvm use
-   ```
-
-   You first might need to install the specific version and then use it:
-
-   ```bash
-   nvm install && nvm use
-   ```
-
-   You can install nvm from [here](https://github.com/nvm-sh/nvm).
-
-4. Install dependencies:
-
-   ```bash
-   pnpm i
-   ```
-
-5. Set up your `.env` files:
-
-   Each app reads its **own** `.env`. In `apps/api`, `apps/jobs` and `apps/dashboard`, duplicate
-   `.env.example` to `.env` and fill the values below (host ports). The secret values are
-   placeholders — **generate each one** with `openssl rand -hex 32` rather than copying
-   the example text. The two `PRIVATE_SERVER_KEY` values **must match** — they
-   authenticate the dashboard's server-to-server calls to the API, so generate it once
-   and paste the same value into both files.
-
-   - `apps/api/.env`:
-
-     ```bash
-     DATABASE_URL="postgresql://postgres:postgres@localhost:5432/classroomio"
-     REDIS_URL="redis://localhost:6379"
-     PUBLIC_SERVER_URL="http://localhost:3002"
-     TRUSTED_ORIGINS="http://localhost:5173"        # the dashboard dev origin
-     BETTER_AUTH_SECRET="<generate-with-openssl-rand-hex-32>"
-     PRIVATE_SERVER_KEY="<generate-with-openssl-rand-hex-32>"   # generate once; use the SAME value in the dashboard
-     DASHBOARD_ORIGIN="http://localhost:5173"        # optional; used for invite/email links back to the dashboard
-     ```
-
-   - `apps/jobs/.env`:
-      The jobs service handles background tasks (emails, media processing, analytics rollups, etc.).
-
-      **Recommended setup** (simplest):
-
-      ```bash
-      cd apps/jobs
-      ln -s ../../apps/api/.env .env  
-     ```
-
-   - `apps/dashboard/.env`:
-
-     ```bash
-     PUBLIC_SERVER_URL="http://localhost:3002"
-     PRIVATE_SERVER_URL="http://localhost:3002"      # used by the SSR auth proxy — required, or login returns "API upstream not configured"
-     PRIVATE_SERVER_KEY="<generate-with-openssl-rand-hex-32>"   # must match the API (paste the value generated above)
-     PUBLIC_IS_SELFHOSTED=false
-     ```
-
-   - Running the background workers? Also create `apps/jobs/.env` (e.g. `cp apps/api/.env apps/jobs/.env`); it needs `REDIS_URL`. The `packages/db/.env` used by the DB scripts is set up in step 6.
-   - Optional for self-hosted Enterprise-only features (SSO, token-auth, no-tracking): set `LICENSE_KEY` in `apps/api/.env`.
-   - Optional upload size limits: set matching `UPLOAD_MAX_*_MB` values in **both** `apps/api/.env` and `apps/dashboard/.env` (see `apps/api/.env.example`). Defaults are 5 MB documents, 2 MB assignment files, 1 GB videos.
-
-6. Start local infrastructure for API (Postgres + Redis) and seed the DB:
-
-   ```bash
-   docker compose -f docker-compose.yaml up -d postgres redis
-   cp packages/db/.env.example packages/db/.env   # one-time (Windows: Copy-Item)
-   pnpm --filter @cio/db db:setup:seed
-   ```
-
-   - Connect with `DATABASE_URL=postgresql://postgres:postgres@localhost:5432/classroomio`
-   - Connect with `REDIS_URL=redis://localhost:6379`
-   - `db:setup:seed` creates the schema and seeds demo data once Postgres is up. The db scripts run with their own working directory, so they read `DATABASE_URL` from `packages/db/.env` (not `apps/api/.env`).
-
-7. (Optional) Start the bundled S3-compatible storage (SeaweedFS) locally for media/documents:
-
-   ```bash
-   docker compose -f docker-compose.yaml --profile storage up -d storage storage-init
-   ```
-
-   - S3 endpoint: http://localhost:9000 (there is no web console; browse buckets with any S3 client such as `rclone` or the AWS CLI)
-   - Buckets created by `storage-init`: `videos`, `documents`, `media` (`media` is public-read)
-   - Browser presigned uploads work out of the box: the store allows all CORS origins.
-   - Add to `apps/api/.env` when using it locally:
-     - `OBJECT_STORAGE_ENDPOINT=http://localhost:9000`
-     - `OBJECT_STORAGE_PUBLIC_ENDPOINT=http://localhost:9000`
-     - `OBJECT_STORAGE_ACCESS_KEY_ID=classroomio`
-     - `OBJECT_STORAGE_SECRET_ACCESS_KEY=classroomio-local-dev-secret`
-     - `OBJECT_STORAGE_FORCE_PATH_STYLE=true`
-     - `OBJECT_STORAGE_MEDIA_PUBLIC_BASE_URL=http://localhost:9000/media`
-
-8. Run the local app services in separate terminals:
-
-   ```bash
-   pnpm api:dev
-   ```
-
-   ```bash
-   pnpm dashboard:dev
-   ```
-
-   - If you see `Failed to resolve entry for package "@cio/..."`, the shared workspace packages haven't been built yet (their `dist/` is missing). Build them once with `pnpm build`, then re-run the dev commands.
-   - To test over HTTPS (e.g. from a mobile device on your local network), run `pnpm dashboard:dev:https` (or `pnpm dashboard:dev:https:fresh`). This provisions local certificates and automatically binds to `0.0.0.0` (on seperate mobile or LAN devices, bypass the browser's certificate warning if you have the option).
-
-9. Default local URLs:
-
-   - `api`: [http://localhost:3002](http://localhost:3002)
-   - `dashboard`: [http://localhost:5173](http://localhost:5173)
-
-10. Optional: run other apps:
-
-   - **website**: `pnpm website:dev`
-   - **docs**: `CHOKIDAR_USEPOLLING=true pnpm dev --filter=@cio/docs`
-     (Requires Node 24: `nvm use 24.22.1` first, per `.nvmrc`. The polling flag prevents
-     an `EMFILE` error on macOS when other dev servers are already consuming
-     file descriptors.)
-
-     On Windows, `nvm` (nvm-windows) switches the Node version globally
-     rather than per-shell, so run this from a separate terminal window than
-     the one running `api`/`dashboard` — switching versions there won't
-     affect processes already started in other terminals.
-
-     The docs' API reference is built from a static OpenAPI spec fetched at
-     dev-server startup from the deployed production API
-     (`apps/docs/scripts/fetch-openapi.mjs`), not from your local `api`. If
-     you're working on public API routes and want to preview unmerged
-     changes in the docs before they're deployed, generate the spec from
-     your local code instead:
-
-     ```bash
-     # from apps/api, with local Redis running (same as normal api dev setup)
-     OPENAPI_SKIP_CDN_PURGE=1 npx tsx scripts/upload-openapi-spec.ts
-     cp dist/openapi/public-api/openapi.json ../docs/openapi/public-api.json
-     ```
-
-     Then start the docs server with `pnpm exec blume dev` from `apps/docs`
-     instead of `pnpm dev --filter=@cio/docs` — the latter re-runs
-     `fetch-openapi.mjs` as a prestep on every start and will overwrite your
-     local copy with the stale remote spec again.
-
-11. Login into `dashboard`:
-
-    - Visit [http://localhost:5173/login](http://localhost:5173/login)
-    - Enter email: `admin@test.com`
-    - Enter password: `123456`
-
-    To learn more about how to login with a dummy account, [go here.](https://classroomio.com/docs/contributor-guides/demo-accounts)
-
-### Enabling the AI Course Assistant
-
-The in-course AI chat (course authoring, plan generation, lesson edits) is **disabled by default**. Enable it by setting at least one provider API key in `apps/api/.env` (or the root `.env` for the Docker stack):
+### Quickstart
 
 ```bash
-# Pick one or more — the dashboard model picker exposes Gemini 2.5 Flash and GPT-4o.
-OPENAI_API_KEY=sk-...        # enables GPT-4o
-GOOGLE_API_KEY=AIza...       # enables Gemini 2.5 Flash (default model in the picker)
-ANTHROPIC_API_KEY=sk-ant-... # supported in code; not currently in the picker UI
+git clone https://github.com/classroomio/classroomio.git
+cd classroomio
+nvm install && nvm use
+pnpm i
 ```
 
-Notes:
-- The `GET /agent/status` endpoint flips to `enabled: true` as soon as any of those keys is set, which is what the dashboard checks before showing the AI button on a course.
-- Each chat request sends the user-selected `model` (persisted in `localStorage` as `classroomio-ai-chat-model`). The API resolves the provider for that model (`packages/utils/src/agent-models`) and returns 503 `AI_NOT_CONFIGURED` if that provider's key is missing.
-- Optional Tinybird observability: set `TINYBIRD_TOKEN` (and optionally `TINYBIRD_BASE_URL`) in `apps/api/.env`. Events are silently skipped when the token is absent.
-- More detail on architecture, tools, and routes lives in [`prd/ai-course-assistant [DONE]/README.md`](prd/ai-course-assistant%20[DONE]/README.md).
+Then follow [Configure environment variables](https://classroomio.com/docs/contributing/devs#3-configure-environment-variables) onward in the guide. In short:
+
+1. Copy `.env.example` to `.env` in `apps/api` and `apps/dashboard`, fill in the values from the guide (generate the secrets with `openssl rand -hex 32`), and link the worker's file with `ln -s ../api/.env apps/jobs/.env`.
+2. Start Postgres and Redis with `docker compose --env-file apps/api/.env -f docker-compose.yaml up -d postgres redis`. Then run `cp packages/db/.env.example packages/db/.env`, build the workspace packages with `pnpm --workspace-concurrency=1 --filter @cio/api^... --filter @cio/dashboard^... --filter @cio/jobs-worker^... build`, and seed with `pnpm --filter @cio/db db:setup:seed`.
+3. Run `pnpm api:dev` and `pnpm dashboard:dev` in separate terminals.
+4. Open [http://localhost:5173/login](http://localhost:5173/login) and sign in with `admin@test.com` / `123456`.
 
 ### Docker Compose (Full Stack)
 

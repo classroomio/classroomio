@@ -4,7 +4,7 @@ description: 'A week-by-week template for launching a customer academy in 30 day
 imageUrl: 'https://classroomio.com/blog/customer-academy-launch-plan.png'
 date: '2026-11-25'
 author: Rotimi Best
-avatar: /blog/best.jpg
+avatar: https://assets.cdn.clsrio.com/www/team/best/best-192x192.png
 role: Founder
 tags: ['Customer Education', 'Guides']
 published: true

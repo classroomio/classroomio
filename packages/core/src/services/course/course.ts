@@ -640,6 +640,11 @@ export async function getUserCourseAnalytics(
   options: { includeProgressImpact?: boolean } = {}
 ) {
   try {
+    const memberId = await getGroupMemberIdByCourseAndProfile(courseId, userId);
+    if (!memberId) {
+      throw new AppError('Learner not found in this course', ErrorCodes.NOT_FOUND, 404);
+    }
+
     // Get user profile
     const profile = await getProfileById(userId);
     if (!profile) {

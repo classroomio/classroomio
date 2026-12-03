@@ -4,7 +4,7 @@ description: 'By the end of this article, you should be able to migrate from Min
 imageUrl: '/blog/migrating-from-minio-to-seaweedfs.png'
 date: '2026-10-08'
 author: Hamzat Abdul-muizz
-avatar: /blog/hamza.jpg
+avatar: https://assets.cdn.clsrio.com/www/team/hamzat/hamzat-192x192.png
 role: QA/Developer Relations Engineer
 tags: ['Self-host', 'Company Update']
 published: true
