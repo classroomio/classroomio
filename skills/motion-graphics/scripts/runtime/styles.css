@@ -1,11 +1,11 @@
 @font-face {
   font-family: 'Geist';
-  src: url('fonts/Geist-Variable-latin.woff2') format('woff2');
+  src: url('../fonts/Geist-Variable-latin.woff2') format('woff2');
   font-weight: 100 900;
 }
 @font-face {
   font-family: 'Geist Mono';
-  src: url('fonts/GeistMono-latin.woff2') format('woff2');
+  src: url('../fonts/GeistMono-latin.woff2') format('woff2');
   font-weight: 100 900;
 }
 
@@ -168,12 +168,12 @@ body.preview-bg { background: #6b7a6b; }
 
 @font-face {
   font-family: 'Instrument Serif';
-  src: url('fonts/InstrumentSerif-Regular.ttf') format('truetype');
+  src: url('../fonts/InstrumentSerif-Regular.ttf') format('truetype');
   font-style: normal;
 }
 @font-face {
   font-family: 'Instrument Serif';
-  src: url('fonts/InstrumentSerif-Italic.ttf') format('truetype');
+  src: url('../fonts/InstrumentSerif-Italic.ttf') format('truetype');
   font-style: italic;
 }
 

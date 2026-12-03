@@ -19,6 +19,7 @@ import {
   activateOrganizationPlan,
   cancelOrganizationPlan,
   checkSiteNameExists,
+  countOrgAudience,
   countOrganizationAdmins,
   createOrganizationPlan,
   deleteOrganizationAudienceMember,
@@ -604,15 +605,16 @@ export async function getOrganizationCourses(
 export async function getOrganizationNavCounts(orgId: string, userId: string, userRole: number) {
   try {
     const courseProfileId = userRole === ROLE.ADMIN ? undefined : userId;
-    const [courses, cohorts, media, tags, learningPaths] = await Promise.all([
+    const [courses, cohorts, media, tags, audience, learningPaths] = await Promise.all([
       countOrgCourses({ orgId, profileId: courseProfileId }),
       countCohortsByOrgForProfile(orgId, userId),
       countAssetsByOrg(orgId),
       countTagsByOrg(orgId),
+      countOrgAudience(orgId),
       countLearningPathsByOrg(orgId, { tutorProfileId: courseProfileId })
     ]);
 
-    return { courses, cohorts, media, tags, learningPaths };
+    return { courses, cohorts, media, tags, audience, learningPaths };
   } catch (error) {
     if (error instanceof AppError) throw error;
     throw new AppError(

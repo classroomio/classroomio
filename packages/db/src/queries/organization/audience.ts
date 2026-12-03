@@ -362,6 +362,25 @@ export function buildAudienceWhereClause(
 }
 
 /**
+ * Unfiltered audience total: the students the Audience page lists by default.
+ */
+export async function countOrgAudience(orgId: string, dbClient: DbOrTxClient = db): Promise<number> {
+  try {
+    const { whereClause } = buildAudienceWhereClause(orgId);
+
+    const [row] = await dbClient
+      .select({ count: count(schema.organizationmember.id) })
+      .from(schema.organizationmember)
+      .where(whereClause);
+
+    return Number(row?.count ?? 0);
+  } catch (error) {
+    console.error('countOrgAudience error:', error);
+    throw new Error('Failed to count organization audience');
+  }
+}
+
+/**
  * Non-archived count for the delete gate. Derived from the filter, not from an
  * id list, which would build an unbounded `IN` predicate.
  */

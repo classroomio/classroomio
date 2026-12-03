@@ -204,6 +204,7 @@ export const baseNavConfig: NavItemConfig[] = [
     path: '/audience',
     icon: PeopleIcon,
     upgradeResource: 'students',
+    countKey: 'audience',
     matchPattern: '^/org/[^/]+/audience(/.*)?$' // Matches nested routes
   },
   {

@@ -67,6 +67,7 @@ import { goto } from '$app/navigation';
 import { mapZodErrorsToTranslations } from '$lib/utils/validation';
 import { resolve } from '$app/paths';
 import { snackbar } from '$features/ui/snackbar/store';
+import { orgNavCountsApi } from '$features/ui/sidebar/org-sidebar/org-nav-counts.svelte';
 import { t } from '$lib/utils/functions/translations';
 import { uploadImage } from '$lib/utils/services/upload';
 import { authClient } from '$lib/utils/services/auth/client';
@@ -855,6 +856,7 @@ class OrgApi extends BaseApiWithErrors {
           })
         );
         this.success = true;
+        void orgNavCountsApi.refresh();
       },
       onError: (result) => {
         if (result.field) {
@@ -986,6 +988,11 @@ class OrgApi extends BaseApiWithErrors {
     return this.execute<BulkAudienceActionRequest>({
       requestFn: () => classroomio.organization.audience['bulk-action'].$post({ json: parsed.data }),
       logContext: 'applying bulk audience action',
+      onSuccess: (response) => {
+        if (response.data.mode === 'completed') {
+          void orgNavCountsApi.refresh();
+        }
+      },
       onError: (result) => {
         snackbar.error(result.message);
       }
@@ -1004,6 +1011,11 @@ class OrgApi extends BaseApiWithErrors {
           query: { pollCount: String(pollCount) }
         }),
       logContext: 'reading bulk audience action status',
+      onSuccess: (response) => {
+        if (response.data.job.status === 'completed') {
+          void orgNavCountsApi.refresh();
+        }
+      },
       onError: (result) => {
         snackbar.error(result.message);
       }
@@ -1016,6 +1028,7 @@ class OrgApi extends BaseApiWithErrors {
       logContext: 'undoing bulk audience action',
       onSuccess: () => {
         snackbar.success('audience.bulk.undo_success');
+        void orgNavCountsApi.refresh();
       },
       onError: (result) => {
         snackbar.error(result.message);
@@ -1032,6 +1045,7 @@ class OrgApi extends BaseApiWithErrors {
       logContext: 'removing audience member',
       onSuccess: () => {
         snackbar.success('audience.delete.snackbar_success');
+        void orgNavCountsApi.refresh();
       },
       onError: (result) => {
         snackbar.error(result.message);
