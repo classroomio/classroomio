@@ -4,11 +4,13 @@ import { PLANTED_VISUAL_ERRORS, VISUAL_LESSONS } from './visual-lessons';
 import {
   checkVisual,
   compileExpression,
+  decimalsOf,
   formulaFormat,
   formulaGoals,
   numbersIn,
   numberStyle,
   runProgram,
+  sameTotal,
   type TFormulaVisual,
   type TVisual
 } from './visuals';
@@ -162,6 +164,23 @@ describe("numbers written the lesson's way", () => {
     expect(numbersIn(french, numberStyle(french, 'fr')).map((number) => number.value)).toEqual([1234.5, 2.5]);
   });
 
+  it('counts a decimal followed by punctuation as evidence of its mark', () => {
+    expect(numberStyle('The multiplier is 1.25, and the base is 4.', 'fr').decimal).toBe('.');
+    expect(numberStyle('Le coefficient est 1,25. La base est 4.', 'en').decimal).toBe(',');
+  });
+
+  it('reads the sign written before a number, but not the dash of a span', () => {
+    const style = numberStyle('', 'en');
+
+    expect(numbersIn('A loss of −5, a gain of +3, x=-2 and pages 1-10.', style).map((number) => number.signed)).toEqual(
+      [-5, 3, -2, 1, 10]
+    );
+  });
+
+  it('counts the decimal places of a number written with an exponent', () => {
+    expect([decimalsOf(3), decimalsOf(0.25), decimalsOf(1e-7), decimalsOf(1.5e-7)]).toEqual([0, 2, 7, 8]);
+  });
+
   it('writes a formula with the marks, decimals and unit place of its lesson', () => {
     expect(formulaFormat(lessonOf('L002').visual as TFormulaVisual, lessonOf('L002'))).toEqual({
       decimal: '.',
@@ -179,6 +198,39 @@ describe("numbers written the lesson's way", () => {
 });
 
 describe('formula programs and goals', () => {
+  it('never takes a total that is not finite for another total', () => {
+    expect(sameTotal(Infinity, 3)).toBe(false);
+    expect(sameTotal(-Infinity, -Infinity)).toBe(false);
+    expect(sameTotal(NaN, 3)).toBe(false);
+    expect(sameTotal(0.1 + 0.2, 0.3)).toBe(true);
+  });
+
+  it('rejects a worked example whose result has the other sign from the lesson', () => {
+    const negated = structuredClone(lessonOf('L010').visual as TFormulaVisual);
+    negated.terms[0].expr = '-(aciertos * 20)';
+    negated.terms[1].expr = 'errores * 1.125';
+    negated.example!.result = -1488.75;
+
+    expect(checkVisual(negated, lessonOf('L010'))).toContain(
+      'the worked example: the result -1488.75 is not in its quote'
+    );
+  });
+
+  it('makes a second goal from the same input when a calculator has only one', () => {
+    const single: TFormulaVisual = {
+      kind: 'formula',
+      result: { label: 'price' },
+      inputs: [{ id: 'quantity', label: 'quantity' }],
+      terms: [{ label: 'price', expr: '2 * quantity', quote: 'Each item costs 2.' }],
+      example: { inputs: { quantity: 10 }, result: 20, quote: 'A quantity of 10 costs 20.' }
+    };
+
+    expect(formulaGoals(single, 0)).toEqual([
+      { inputs: { quantity: 15 }, changed: ['quantity'], total: 30 },
+      { inputs: { quantity: 5 }, changed: ['quantity'], total: 10 }
+    ]);
+  });
+
   it('compiles an expression to a program that runs, and refuses anything else', () => {
     const { program, inputs } = compileExpression('max(0, 18 - t) * 2');
 

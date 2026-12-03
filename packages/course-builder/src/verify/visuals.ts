@@ -158,8 +158,8 @@ const COMMA_DECIMAL_LANGUAGES = new Set([
  */
 export function numberStyle(text: string, locale = 'en'): TNumberStyle {
   const count = (pattern: RegExp) => [...text.matchAll(pattern)].length;
-  const dot = count(/\d,\d{3}\.\d/g) + count(/(?<![\d.,])\d+\.\d{1,2}(?![\d.,])/g);
-  const comma = count(/\d\.\d{3},\d/g) + count(/(?<![\d.,])\d+,\d{1,2}(?![\d.,])/g);
+  const dot = count(/\d,\d{3}\.\d/g) + count(/(?<![\d.,])\d+\.\d{1,2}(?!\d|[.,]\d)/g);
+  const comma = count(/\d\.\d{3},\d/g) + count(/(?<![\d.,])\d+,\d{1,2}(?!\d|[.,]\d)/g);
   const decimal =
     dot === comma
       ? COMMA_DECIMAL_LANGUAGES.has(locale.slice(0, 2).toLowerCase())
@@ -189,17 +189,23 @@ function readNumber(token: string, style: TNumberStyle): number | null {
   return Number(plain.replace(style.decimal, '.'));
 }
 
-/** Every number written in a text, read in the style, with the decimals each is written with. */
+/**
+ * Every number written in a text, read in the style, with the decimals each is written with. `signed` is the value
+ * with its sign: negative when a minus sits right before the digits and does not follow a letter or digit ("−5", but
+ * not the dash of "1-10").
+ */
 export function numbersIn(
   text: string,
   style: TNumberStyle
-): Array<{ value: number; decimals: number; at: number; length: number }> {
+): Array<{ value: number; signed: number; decimals: number; at: number; length: number }> {
   return [...text.matchAll(NUMBER)].flatMap((match) => {
     const value = readNumber(match[0], style);
     if (value === null) return [];
+    const at = match.index ?? 0;
     const fraction = match[0].split(style.decimal)[1] ?? '';
+    const negative = /(?:^|[^\p{L}\p{N}])[-\u2212]$/u.test(text.slice(0, at));
 
-    return [{ value, decimals: fraction.length, at: match.index ?? 0, length: match[0].length }];
+    return [{ value, signed: negative ? -value : value, decimals: fraction.length, at, length: match[0].length }];
   });
 }
 
@@ -317,9 +323,13 @@ export function runProgram(program: TFormulaProgram, inputs: Record<string, numb
   return stack[0] ?? 0;
 }
 
-/** Whether two totals are the same number, allowing only floating-point error. */
+/** Whether two totals are the same finite number, allowing only floating-point error. */
 export function sameTotal(left: number, right: number): boolean {
-  return Math.abs(left - right) <= 1e-9 * Math.max(1, Math.abs(left), Math.abs(right));
+  return (
+    Number.isFinite(left) &&
+    Number.isFinite(right) &&
+    Math.abs(left - right) <= 1e-9 * Math.max(1, Math.abs(left), Math.abs(right))
+  );
 }
 
 const flat = (value: string) =>
@@ -589,9 +599,14 @@ function ruleProblems(rule: TRuleVisual, lesson: TLessonText): string[] {
   return problems;
 }
 
-/** The written number of a value in a text, if the text states it. */
-function stated(value: number, text: string, style: TNumberStyle) {
-  return numbersIn(text, style).find((written) => sameTotal(written.value, Math.abs(value)));
+/**
+ * The written number of a value in a text, if the text states it with the value's sign; by its size alone for a
+ * constant of an expression, whose sign the expression writes.
+ */
+function stated(value: number, text: string, style: TNumberStyle, signed = true) {
+  return numbersIn(text, style).find((written) =>
+    signed ? sameTotal(written.signed, value) : sameTotal(written.value, Math.abs(value))
+  );
 }
 
 function formulaProblems(formula: TFormulaVisual, lesson: TLessonText): string[] {
@@ -647,7 +662,7 @@ function formulaProblems(formula: TFormulaVisual, lesson: TLessonText): string[]
     }
     programs.push(compiled.program);
     for (const constant of compiled.constants)
-      if (constant !== 0 && !stated(constant, term.quote, style))
+      if (constant !== 0 && !stated(constant, term.quote, style, false))
         problems.push(`${label}: the number ${constant} is not in the sentence it cites`);
     for (const id of compiled.inputs) {
       if (!ids.includes(id)) problems.push(`${label}: it uses the unknown input ${id}`);
@@ -846,7 +861,13 @@ export interface TFormulaGoal {
 export const FORMULA_MAX_GOALS = 3;
 export const FORMULA_MIN_GOALS = 2;
 
-const decimalsOf = (value: number) => (Number.isInteger(value) ? 0 : (String(value).split('.')[1] ?? '').length);
+/** How many decimal places a number needs, an exponent counted (1e-7 needs 7). */
+export function decimalsOf(value: number): number {
+  if (Number.isInteger(value)) return 0;
+  const [digits, exponent] = String(value).split('e');
+
+  return Math.max(0, (digits.split('.')[1] ?? '').length - Number(exponent ?? 0));
+}
 
 /** The values worth trying for one input, nearest to the worked example first. */
 function candidates(input: TFormulaVisual['inputs'][number], value: number): number[] {
@@ -865,8 +886,9 @@ function candidates(input: TFormulaVisual['inputs'][number], value: number): num
 
 /**
  * Two or three goals made from a checked formula: totals the learner reaches from the worked example by changing one
- * input, or two when one-input goals run short, inside every range and limit and written exactly in `decimals`
- * places, each total different from the example and from each other. Empty when the formula has no worked example.
+ * input, or two when one-input goals run short, or another value of one input when those run short too, inside every
+ * range and limit and written exactly in `decimals` places, each total different from the example and from each
+ * other. Empty when the formula has no worked example.
  */
 export function formulaGoals(formula: TFormulaVisual, decimals: number): TFormulaGoal[] {
   const example = formula.example;
@@ -905,6 +927,11 @@ export function formulaGoals(formula: TFormulaVisual, decimals: number): TFormul
       candidates(second, example.inputs[second.id]).some((two) => add({ [first.id]: one, [second.id]: two }))
     );
   }
+  for (const input of formula.inputs)
+    for (const value of candidates(input, example.inputs[input.id])) {
+      if (goals.length >= FORMULA_MIN_GOALS) break;
+      add({ [input.id]: value });
+    }
 
   return goals.length >= FORMULA_MIN_GOALS ? goals : [];
 }
