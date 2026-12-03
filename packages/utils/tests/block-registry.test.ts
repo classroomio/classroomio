@@ -5,6 +5,8 @@ import {
   BLOCK_DEFINITIONS,
   BLOCK_TYPES,
   ZBlockCreate,
+  chartFigureProblems,
+  chartTimeKey,
   getBlockAgentAuthoring,
   getBlockAssetId,
   listBlockMedia,
@@ -383,5 +385,27 @@ describe('block registry', () => {
         { id: 'b', heading: 'Next', body: '', imageUrl: 'https://x.test/b.png' }
       ]
     });
+  });
+});
+
+describe('chartTimeKey', () => {
+  it('reads abbreviated and full month names as points in time', () => {
+    expect(chartTimeKey('Mar')).toBe(3);
+    expect(chartTimeKey('March 2026')).toBe(202603);
+    expect(chartTimeKey('Sept')).toBe(9);
+  });
+
+  it('does not read words that only start like a month as one', () => {
+    expect(chartTimeKey('Marketing')).toBeNull();
+    expect(chartTimeKey('Junior support')).toBeNull();
+  });
+
+  it('keeps a line chart of category labels out', () => {
+    const points = [
+      { label: 'Marketing', value: 3 },
+      { label: 'Junior support', value: 5 }
+    ];
+
+    expect(chartFigureProblems({ type: 'line', points }, { text: '', unit: null } as never)).toHaveLength(1);
   });
 });

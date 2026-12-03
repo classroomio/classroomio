@@ -144,7 +144,20 @@ export type TCourseBuilderBlockPolicy<TInput = Record<string, unknown>> =
   | TWriterAuthoredPolicy<TInput>
   | TQuizAuthoredPolicy<TInput>;
 
-const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+const MONTH_PATTERNS = [
+  'jan(?:uary)?',
+  'feb(?:ruary)?',
+  'mar(?:ch)?',
+  'apr(?:il)?',
+  'may',
+  'june?',
+  'july?',
+  'aug(?:ust)?',
+  'sep(?:t(?:ember)?)?',
+  'oct(?:ober)?',
+  'nov(?:ember)?',
+  'dec(?:ember)?'
+].map((name) => new RegExp(`\\b${name}\\b`));
 
 /** Where a chart label sits in time, for ordering: a year, a quarter or month of one, a month, or "Week 3"; else null. */
 export function chartTimeKey(label: string): number | null {
@@ -155,7 +168,7 @@ export function chartTimeKey(label: string): number | null {
   const year = text.match(/\b((?:19|20)\d{2})\b/)?.[1];
   const numericMonth = text.match(/\b(?:19|20)\d{2}[-/.](\d{1,2})\b/)?.[1];
   const quarter = text.match(/\bq([1-4])\b/)?.[1];
-  const month = MONTHS.findIndex((name) => new RegExp(`\\b${name}`).test(text));
+  const month = MONTH_PATTERNS.findIndex((pattern) => pattern.test(text));
   if (!year && !quarter && month < 0) return null;
 
   const within = numericMonth ? Number(numericMonth) : quarter ? Number(quarter) * 3 : month + 1;
