@@ -238,7 +238,9 @@ describe("a part's role naming another part", () => {
     expect(checkVisual(areas, { text: tabs, locale: 'en' })).toEqual([
       'the parts are already a list in the lesson, one item each: a page would only repeat it'
     ]);
-    expect(checkVisual(menu, { text: navigation, locale: 'en' })).toEqual([]);
+    expect(checkVisual(menu, { text: navigation, locale: 'en' })).toEqual([
+      'the parts are already a list in the lesson, one item each: a page would only repeat it'
+    ]);
   });
 
   it("still rejects a role swapped into another part's list item, and one another part stands nearer to", () => {
