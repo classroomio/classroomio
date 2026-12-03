@@ -1267,17 +1267,23 @@ async function settlePageTheme(
   return { state: 'default', reason: designed.error ? 'error' : 'failed', attempts: designed.attempts.length };
 }
 
-/** Settles the page theme a caller has claimed on the job row and stores it; any failure stores the default theme. */
+/**
+ * Settles the page theme a caller has claimed on the job row and stores it; any failure stores the default theme. It
+ * first frees what the theme still reserves, left by an export that died designing it and whose stale claim this one
+ * took over, since no restarted stage holds the theme's reservations.
+ */
 async function designClaimedPageTheme(
   job: TCourseBuildJob,
   verifyPageTheme: TVerifyPageTheme,
   host: CourseBuildHost
 ): Promise<TStoredPageTheme> {
-  const settled = await settlePageTheme(job, verifyPageTheme, host).catch((error: unknown): TStoredPageTheme => {
-    console.error('course-build.page_theme_failed', { jobId: job.id, error: String(error) });
+  const settled = await releaseCourseBuildReservations(job.id, reservationHolder({ pageTheme: true }))
+    .then(() => settlePageTheme(job, verifyPageTheme, host))
+    .catch((error: unknown): TStoredPageTheme => {
+      console.error('course-build.page_theme_failed', { jobId: job.id, error: String(error) });
 
-    return { state: 'default', reason: 'error' };
-  });
+      return { state: 'default', reason: 'error' };
+    });
   await setCourseBuildPageTheme(job.id, settled);
 
   return settled;

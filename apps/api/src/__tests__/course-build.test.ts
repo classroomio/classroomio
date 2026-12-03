@@ -1191,6 +1191,22 @@ describe("the organisation's page theme", () => {
     expect(themeOf()).toBe(DEFAULT_PAGE_THEME);
   });
 
+  it('takes over a claim left by an export that died, first freeing what the theme still reserves', async () => {
+    vi.mocked(releaseCourseBuildReservations).mockClear();
+    const { job } = await exportedWith(browserHost, (jobId) => {
+      const row = store.jobs.get(jobId)!;
+      row.pageTheme = { state: 'designing', since: new Date(Date.now() - 11 * 60_000).toISOString() };
+      row.reservedUsdByHolder = { theme: 0.03 };
+    });
+    const released = vi.mocked(releaseCourseBuildReservations).mock.calls.findIndex(([, holder]) => holder === 'theme');
+
+    expect(job.pageTheme).toMatchObject({ state: 'ready' });
+    expect(released).toBeGreaterThanOrEqual(0);
+    expect(vi.mocked(releaseCourseBuildReservations).mock.invocationCallOrder[released]).toBeLessThan(
+      themes.design.mock.invocationCallOrder[0]
+    );
+  });
+
   it("waits for another export's theme instead of designing a second one", async () => {
     vi.useFakeTimers({ toFake: ['setTimeout'] });
     try {
