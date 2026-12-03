@@ -83,6 +83,7 @@
 
 <Story
   name="NarrowWraps"
+  parameters={{ viewport: { defaultViewport: 'mobile1' } }}
   args={{
     ...baseArgs,
     links: [

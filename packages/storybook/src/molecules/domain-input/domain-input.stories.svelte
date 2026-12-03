@@ -16,42 +16,48 @@
   });
 </script>
 
-<Story name="Default">
-  {#snippet template()}
+<Story name="Default" args={{ placeholder: 'example' }}>
+  {#snippet template(args)}
     <div class="w-[400px]">
-      <DomainInput placeholder="example" />
+      <DomainInput {...args} />
     </div>
   {/snippet}
 </Story>
 
-<Story name="SuffixOnly">
-  {#snippet template()}
+<Story name="SuffixOnly" args={{ prefix: '', suffix: '.classroomio.com', placeholder: 'myschool' }}>
+  {#snippet template(args)}
     <div class="w-[400px]">
-      <DomainInput prefix="" suffix=".classroomio.com" placeholder="myschool" />
+      <DomainInput {...args} />
     </div>
   {/snippet}
 </Story>
 
-<Story name="Tray">
-  {#snippet template()}
+<Story name="Tray" args={{ variant: 'tray', prefix: '', suffix: '.classroomio.com', value: 'northbeam-academy' }}>
+  {#snippet template(args)}
     <div class="w-[400px]">
-      <DomainInput variant="tray" prefix="" suffix=".classroomio.com" value="northbeam-academy" />
+      <DomainInput {...args} />
     </div>
   {/snippet}
 </Story>
 
-<Story name="TrayWithPrefix">
-  {#snippet template()}
+<Story
+  name="TrayWithPrefix"
+  args={{ variant: 'tray', prefix: 'https://', suffix: '.classroomio.com', placeholder: 'myschool' }}
+>
+  {#snippet template(args)}
     <div class="w-[400px]">
-      <DomainInput variant="tray" prefix="https://" suffix=".classroomio.com" placeholder="myschool" />
+      <DomainInput {...args} />
     </div>
   {/snippet}
 </Story>
 
-<Story name="Disabled">
-  {#snippet template()}
+<Story
+  name="Disabled"
+  args={{ variant: 'tray', prefix: '', suffix: '.classroomio.com', value: 'northbeam', disabled: true }}
+>
+  {#snippet template(args)}
     <div class="w-[400px]">
-      <DomainInput variant="tray" prefix="" suffix=".classroomio.com" value="northbeam" disabled />
+      <DomainInput {...args} />
     </div>
   {/snippet}
 </Story>

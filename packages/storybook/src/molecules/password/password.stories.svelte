@@ -96,16 +96,11 @@
   {/snippet}
 </Story>
 
-<Story name="With Strength Meter">
-  {#snippet template()}
+<Story name="With Strength Meter" args={{ showStrength: true, strengthLabel: 'Password strength' }}>
+  {#snippet template(args)}
     <div class="flex w-96 flex-col gap-4">
-      <Password
-        bind:value={strengthPassword}
-        placeholder="Enter password"
-        showStrength
-        strengthLabel="Password strength"
-      />
-      <p class="ui:text-muted-foreground text-sm">Try 8 characters, then a number, then 12 characters.</p>
+      <Password bind:value={strengthPassword} placeholder="Enter password" {...args} />
+      <p class="ui:text-muted-foreground text-sm">Try a short repeated password, then a longer passphrase.</p>
     </div>
   {/snippet}
 </Story>
