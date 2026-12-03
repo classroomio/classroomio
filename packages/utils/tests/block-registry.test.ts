@@ -21,9 +21,9 @@ const ASSET_ID = '7f3c6c2e-3a7b-4d5e-9f10-1a2b3c4d5e6f';
 describe('block registry', () => {
   it('names every page kind the course builder compiles by exactly one HTML template', () => {
     const kinds = HTML_TEMPLATE_IDS.flatMap((id) => {
-      const template: { via: string; kind?: string } = COURSE_BUILDER_HTML_TEMPLATES[id];
+      const template: { via: string; kinds?: readonly string[] } = COURSE_BUILDER_HTML_TEMPLATES[id];
 
-      return template.via === 'page' ? [template.kind] : [];
+      return template.via === 'page' ? [...(template.kinds ?? [])] : [];
     });
 
     expect(new Set(kinds).size).toBe(kinds.length);

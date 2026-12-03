@@ -12,6 +12,7 @@ import {
   type TPracticeRound,
   pageSizes
 } from './html-pages';
+import { KIT_PAGE_FIXTURES, kitHeightFixtures } from './html-page-kit-fixtures';
 
 /**
  * The data the harness drives every page kind with, in four shapes: small, large (long texts at their length limits),
@@ -437,7 +438,8 @@ export const PAGE_FIXTURES: { [K in TPageKind]: Record<TFixtureName, TPageDataOf
         }
       ]
     })
-  }
+  },
+  ...KIT_PAGE_FIXTURES
 };
 
 const MEDIUM_POINT = 'Create a work order for a planned inspection and assign it to the right technician.';
@@ -557,6 +559,7 @@ export function pageHeightFixtures(): Array<{ key: string; size: number; data: T
           ]
         })
       )
-    )
+    ),
+    ...kitHeightFixtures()
   ];
 }

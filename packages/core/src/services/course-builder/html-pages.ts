@@ -5,16 +5,18 @@ import * as csstree from 'css-tree';
 import { z } from 'zod';
 
 import { HTML_PAGE_SANDBOX } from '../../utils/html-content';
+import { KIT_MARKUP, KIT_PAGE_KINDS, kitPageSizes, ZKitContent, ZKitKindLabels } from './html-page-kit';
 import { ALL_BASE_CSS, pageBaseCss, pageScript } from './html-page-templates';
 
 /**
- * Pages code builds as HTML blocks, one kind each: a practice page per section, and a course's recap deck, quick
- * reference, course map and data dashboards. Code owns every page's markup and script and fills it from verified data; a
+ * Pages code builds as HTML blocks, one kind each: a practice page per section, a course's recap deck, quick
+ * reference, course map and data dashboards, and the visual kit's try-it, challenge and parts pages drawn from one
+ * lesson's checked visual (`html-page-kit.ts`). Code owns every page's markup and script and fills it from verified data; a
  * model writes only a theme stylesheet per organisation, loaded after the base stylesheet, and a browser harness drives
  * every kind with a theme before it is used. With no verified theme the base stylesheet is the look. Bump the version
  * when the data, the markup or the class names change, so stored themes of the old contract are not reused.
  */
-export const PAGE_CONTRACT_VERSION = 5;
+export const PAGE_CONTRACT_VERSION = 6;
 
 /** One kind for each HTML template the course builder realises (`COURSE_BUILDER_HTML_TEMPLATES`). */
 export const PAGE_KINDS = COURSE_BUILDER_PAGE_KINDS;
@@ -96,7 +98,8 @@ export const ZPageKindLabels = {
     keyTerms: label,
     lessons: label.refine((value) => value.includes('{n}'))
   }),
-  dashboard: z.object({ measure: label })
+  dashboard: z.object({ measure: label }),
+  ...ZKitKindLabels
 } satisfies Record<TPageKind, z.ZodTypeAny>;
 
 export const ZPracticeMatchRound = z
@@ -282,7 +285,8 @@ export const ZPageContent = {
         message:
           'groups need distinct ids, named apart when there are several, the same measures, distinct rows and one value a row'
       }
-    )
+    ),
+  ...ZKitContent
 } satisfies Record<TPageKind, z.ZodTypeAny>;
 
 export const ZPageInput = z.union([
@@ -310,7 +314,10 @@ export const ZPageData = z.union([
   pageData('recap'),
   pageData('reference'),
   pageData('map'),
-  pageData('dashboard')
+  pageData('dashboard'),
+  pageData('tryit'),
+  pageData('challenge'),
+  pageData('parts')
 ]);
 export type TPageData = z.infer<typeof ZPageData>;
 export type TPageDataOf<K extends TPageKind> = Extract<TPageData, { kind: K }>;
@@ -418,6 +425,10 @@ export function pageSizes(data: TPageData): Array<[string, number]> {
             Math.max(...data.groups.map((group) => sum(group.rows.map((row) => 2 + lines(row)))))
         ]
       ];
+    case 'tryit':
+    case 'challenge':
+    case 'parts':
+      return kitPageSizes(data);
   }
 }
 
@@ -528,12 +539,20 @@ export function compileHtmlPage(data: TPageData, theme: TPageThemeStyle): { html
   const bytes = new TextEncoder().encode(html).length;
   if (bytes > PAGE_MAX_BYTES)
     throw new PageTooLargeError(`The ${parsed.kind} page is ${bytes} bytes, over ${PAGE_MAX_BYTES}`);
+  const needed = theme.heights[parsed.kind] ? contentHeight(parsed, theme.heights) : 0;
+  if (KIT_PAGE_KINDS.some((kind) => kind === parsed.kind) && needed > PAGE_MAX_HEIGHT)
+    throw new PageTooTallError(`The ${parsed.kind} page needs ${needed} px, over the ${PAGE_MAX_HEIGHT} px frame`);
 
   return { html, height: pageHeight(parsed, theme.heights) };
 }
 
 export class PageTooLargeError extends Error {
   override name = 'PageTooLargeError';
+}
+
+/** A kit page taller than its frame: it has no fold, so it is not built rather than cut. */
+export class PageTooTallError extends Error {
+  override name = 'PageTooTallError';
 }
 
 export class PageThemeRefusedError extends Error {
@@ -646,7 +665,10 @@ export const DEFAULT_PAGE_THEME: TPageThemeStyle = {
     reference: { 41: 1287, 101: 2809, 201: 5346, 301: 7884 },
     map: { 32: 790, 52: 1108, 68: 1398, 89: 1734 },
     'map:accordion': { 36: 916, 48: 1112, 56: 1257, 67: 1425 },
-    dashboard: { 8: 282, 20: 601, 32: 921, 50: 1400, 62: 1720 }
+    dashboard: { 8: 282, 20: 601, 32: 921, 50: 1400, 62: 1720 },
+    tryit: { 42: 1131, 70: 1795, 98: 2460, 140: 3457 },
+    challenge: { 30: 803, 39: 982, 57: 1340, 66: 1519 },
+    parts: { 19: 522, 25: 742, 33: 956, 43: 1204 }
   }
 };
 
@@ -1296,7 +1318,9 @@ map (sections and lessons; selecting a lesson shows what it covers; the first is
 
 dashboard (figures of one table, one measure at a time; several tables with the same measures switch by group)
   h1.cio-title; div.cio-switch > button.cio-set[aria-pressed] (groups, when several); div.cio-switch > p + button.cio-measure[aria-pressed]
-  div.cio-figures > div.cio-figure > p.cio-figure-label + p.cio-figure-value + svg.cio-track > rect.cio-track-bg + rect.cio-fill`;
+  div.cio-figures > div.cio-figure > p.cio-figure-label + p.cio-figure-value + svg.cio-track > rect.cio-track-bg + rect.cio-fill
+
+${KIT_MARKUP}`;
 
 /** The stable instructions of a theme request: the same for every organisation, so every build reads them from cache. */
 export const PAGE_THEME_SYSTEM = `You design the look of the interactive pages of one company's online course by writing ONE CSS stylesheet (a theme). Code builds every page's HTML and script; your theme loads after the base stylesheet below and restyles it. You never see or write any page text.
@@ -1315,7 +1339,7 @@ Its custom properties (--cio-accent, --cio-on-accent, --cio-ink, --cio-muted, --
 - Never hide, cover or disable anything: no display:none, visibility:hidden, opacity:0, pointer-events:none or overlays on page content or controls. Every button stays visible, clickable and at least 24 x 24 px (aim for 44 px high); nothing overlaps.
 - Every button and input keeps a clear :focus-visible style (an outline or ring) unlike its normal look.
 - Text contrast at least 4.5:1 against the solid colour behind it, in every state (selected, pressed, correct, wrong, buttons). No text on gradients, images or translucent colours.
-- The filter field and every unselected switch button (.cio-measure, .cio-set) need a border or fill of at least 3:1 against the colour around them, so their edges show.
+- The filter field, every number field (.cio-num) and every unselected switch or choice button (.cio-measure, .cio-set, .cio-choice) need a border or fill of at least 3:1 against the colour around them, so their edges show.
 - Nothing scrolls sideways at 320 px; no fixed widths or heights on text; long words wrap; text is never clipped. Below 560 px, keep one column.
 - Right-to-left pages must mirror: use logical properties (margin-inline-start, padding-inline, inset-inline, text-align: start).
 - No text of your own: content: may only be "" or a space and these marks: ${[...THEME_CONTENT_SYMBOLS].join('').trim()}. Nothing else, in any script or glyph.
@@ -1329,7 +1353,7 @@ Its custom properties (--cio-accent, --cio-on-accent, --cio-ink, --cio-muted, --
 - Values: keywords, numbers, lengths, percentages, #colours and the functions ${[...THEME_FUNCTIONS].join(', ')}. Quoted strings only in font-family and in content (the marks above). outline, outline-width, outline-offset, letter-spacing and word-spacing at most 8px, text-shadow 24px, box-shadow 64px, in px, em or rem. System font stacks only; no url() or images.
 
 ## Design
-Make the look distinctive for the product you are given and consistent across all five page kinds: colour, shapes, borders, spacing, type scale, shadows and the style of feedback are yours, built around its accent colour (darker or lighter shades where contrast needs them). Calm and readable; no animation longer than 200 ms.
+Make the look distinctive for the product you are given and consistent across every page kind: colour, shapes, borders, spacing, type scale, shadows and the style of feedback are yours, built around its accent colour (darker or lighter shades where contrast needs them). Calm and readable; no animation longer than 200 ms.
 
 Return the stylesheet in the css field. Keep it compact.`;
 

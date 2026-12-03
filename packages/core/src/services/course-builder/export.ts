@@ -158,7 +158,9 @@ function pageBuilders(kinds: readonly TCourseBuilderPageKind[]): CataloguePages 
     }
   };
 
-  return Object.fromEntries(kinds.map((kind) => [kind, builders[kind]]));
+  return Object.fromEntries(
+    kinds.flatMap((kind) => (kind in builders ? [[kind, builders[kind as keyof CataloguePages]]] : []))
+  );
 }
 
 export function isPage(blockType: string): boolean {
@@ -202,7 +204,7 @@ export function courseBuilderBlockCatalogue(): CatalogueBlock[] {
           by: 'page',
           check: 'figures',
           pages: pageBuilders(
-            Object.values(policy.templates).flatMap((template) => (template.via === 'page' ? [template.kind] : []))
+            Object.values(policy.templates).flatMap((template) => (template.via === 'page' ? template.kinds : []))
           )
         }
       ];

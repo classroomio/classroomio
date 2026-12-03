@@ -129,36 +129,36 @@ type TQuizAuthoredPolicy<TInput> = { via: 'catalogue'; by: 'quiz' } & (
 );
 
 /**
- * What the course builder makes of each template the lesson editor offers for an HTML page: the kind of page it
+ * What the course builder makes of each template the lesson editor offers for an HTML page: the kinds of page it
  * assembles in code from verified items to realise it (`page`), or why it never builds one (`none`). Total over the
- * templates, so a template added or renamed in `HTML_TEMPLATE_IDS` fails the typecheck until it is mapped here.
+ * templates, so a template added or renamed in `HTML_TEMPLATE_IDS` fails the typecheck until it is mapped here. A
+ * prototype is a try-it page: a working model of a rule the lesson states, never screens of the product.
  */
 export const COURSE_BUILDER_HTML_TEMPLATES = {
-  game: { via: 'page', kind: 'practice' },
-  slides: { via: 'page', kind: 'recap' },
-  report: { via: 'page', kind: 'reference' },
-  explainer: { via: 'page', kind: 'map' },
-  dashboard: { via: 'page', kind: 'dashboard' },
-  prototype: {
-    via: 'none',
-    reason:
-      "A prototype shows screens of the product, which the builder would have to invent; that misrepresents the customer's product."
-  }
-} as const satisfies Record<THtmlTemplateId, { via: 'page'; kind: string } | { via: 'none'; reason: string }>;
+  game: { via: 'page', kinds: ['practice', 'challenge'] },
+  slides: { via: 'page', kinds: ['recap'] },
+  report: { via: 'page', kinds: ['reference'] },
+  explainer: { via: 'page', kinds: ['map', 'parts'] },
+  dashboard: { via: 'page', kinds: ['dashboard'] },
+  prototype: { via: 'page', kinds: ['tryit'] }
+} as const satisfies Record<
+  THtmlTemplateId,
+  { via: 'page'; kinds: readonly [string, ...string[]] } | { via: 'none'; reason: string }
+>;
 
 type TBuiltTemplate = {
   [K in THtmlTemplateId]: (typeof COURSE_BUILDER_HTML_TEMPLATES)[K] extends { via: 'page' } ? K : never;
 }[THtmlTemplateId];
 
-/** The kinds of HTML page the course builder assembles in code, one for each template it realises, in the map's order. */
-export type TCourseBuilderPageKind = (typeof COURSE_BUILDER_HTML_TEMPLATES)[TBuiltTemplate]['kind'];
+/** The kinds of HTML page the course builder assembles in code, each realising one template, in the map's order. */
+export type TCourseBuilderPageKind = (typeof COURSE_BUILDER_HTML_TEMPLATES)[TBuiltTemplate]['kinds'][number];
 
 export const COURSE_BUILDER_PAGE_KINDS: readonly TCourseBuilderPageKind[] = Object.values(
   COURSE_BUILDER_HTML_TEMPLATES as Record<
     THtmlTemplateId,
-    { via: 'page'; kind: TCourseBuilderPageKind } | { via: 'none' }
+    { via: 'page'; kinds: readonly TCourseBuilderPageKind[] } | { via: 'none' }
   >
-).flatMap((template) => (template.via === 'page' ? [template.kind] : []));
+).flatMap((template) => (template.via === 'page' ? template.kinds : []));
 
 /**
  * Whole pages the course builder assembles in code from verified items, one block each: a practice page a section
