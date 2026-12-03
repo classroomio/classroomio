@@ -8062,5 +8062,10 @@
     },
     "close": "Zamknij",
     "dismiss": "Rozumiem"
+  },
+  "logout": {
+    "loading": "Trwa wylogowywanie...",
+    "error": "Nie udało się Cię wylogować. Spróbuj ponownie lub odśwież stronę.",
+    "retry": "Spróbuj ponownie"
   }
 }

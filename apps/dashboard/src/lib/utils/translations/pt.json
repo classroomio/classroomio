@@ -8062,5 +8062,10 @@
     },
     "close": "Fechar",
     "dismiss": "Entendi"
+  },
+  "logout": {
+    "loading": "Saindo da sua conta...",
+    "error": "Não foi possível sair da sua conta. Tente novamente ou atualize a página.",
+    "retry": "Tentar novamente"
   }
 }

@@ -8062,5 +8062,10 @@
     },
     "close": "Đóng",
     "dismiss": "Hiểu rồi"
+  },
+  "logout": {
+    "loading": "Đang đăng xuất...",
+    "error": "Chúng tôi không thể đăng xuất cho bạn. Vui lòng thử lại hoặc tải lại trang.",
+    "retry": "Thử lại"
   }
 }

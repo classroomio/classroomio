@@ -8062,5 +8062,10 @@
     },
     "close": "Fermer",
     "dismiss": "Compris"
+  },
+  "logout": {
+    "loading": "Déconnexion en cours...",
+    "error": "Nous n'avons pas pu vous déconnecter. Veuillez réessayer ou actualiser la page.",
+    "retry": "Réessayer"
   }
 }

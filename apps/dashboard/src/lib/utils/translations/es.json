@@ -8062,5 +8062,10 @@
     },
     "close": "Cerrar",
     "dismiss": "Entendido"
+  },
+  "logout": {
+    "loading": "Cerrando sesión...",
+    "error": "No pudimos cerrar tu sesión. Inténtalo de nuevo o actualiza la página.",
+    "retry": "Intentar de nuevo"
   }
 }
