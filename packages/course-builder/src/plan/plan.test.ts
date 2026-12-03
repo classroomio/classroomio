@@ -387,15 +387,16 @@ describe('section plans', () => {
     expect(checked.issues).toEqual([
       'On p2, block meters-2 comes after meters-1.',
       'Block x-9 is not on p2.',
-      'Lesson "Add" teaches p9.f1, which is not an item of a page card.',
+      'Lesson "Add" cites no page of this course; it was left out.',
       "p5 is not one of this course's pages.",
       'Lesson "Fix" teaches p2.s1, but p2 is not one of its pages.',
       'Unknown page reference p7.',
+      'Section "Add meters" has no lessons.',
       'Objective 1 of "Add meters" ("Add a meter") is served by no lesson.',
       'The course has 1 outcomes; it needs 3 to 5.',
       'The first section must be product knowledge, drawing on an overview or concept page.',
       '2 sections are mostly troubleshooting ("Fix 1", "Fix 2"); at most one may be.',
-      'No lesson uses these pages: p1, p3.'
+      'No lesson uses these pages: p1, p2, p3.'
     ]);
   });
 
@@ -590,7 +591,7 @@ describe('section plans', () => {
       issues: []
     });
     const procedure = `${METERS.pageId}#s1`;
-    const shared = [{ title: 'Add a meter', teacher: 'a' }];
+    const shared = [{ id: procedure, title: 'Add a meter', teacher: 'a' }];
 
     expect(
       sharedProcedures([coursePlan('a', [procedure]), coursePlan('b', [`${METERS.pageId}#f1`])], pages, cards)
@@ -599,6 +600,90 @@ describe('section plans', () => {
       sharedProcedures([coursePlan('a', [procedure]), coursePlan('b', [procedure])], pages, cards).get('b')
     ).toEqual(shared);
     expect(sharedProcedures([coursePlan('a', [procedure]), coursePlan('b')], pages, cards).get('b')).toEqual(shared);
+  });
+
+  it('does not credit a legacy lesson whose sources cover only part of a procedure', () => {
+    const cards = new Map(CARDS).set(
+      METERS.pageId,
+      card(
+        METERS,
+        'how-to',
+        [{ title: 'Add a meter', stepCount: 2, blockIds: ['meters-1', 'meters-2'] }],
+        [{ fact: 'Meters report hourly.', blockIds: ['meters-1'] }]
+      )
+    );
+    const pages = new Map(PAGES.map((entry) => [entry.pageId, entry]));
+    const legacy = (sources: Array<{ pageId: string; fromBlockId?: string; toBlockId?: string }>): CoursePlan => ({
+      course: { ...COURSE_A, key: 'a', pageIds: [METERS.pageId] },
+      title: 'a',
+      description: '',
+      outcomes: [],
+      level: 'beginner',
+      sections: [
+        {
+          key: 's',
+          title: 'Meters',
+          objectives: [],
+          lessons: [{ key: 'l', title: 'Meters', sources, objectives: [] }]
+        }
+      ],
+      openQuestions: [],
+      issues: []
+    });
+    const explicit = (key: string): CoursePlan => ({
+      ...legacy([{ pageId: METERS.pageId }]),
+      course: { ...COURSE_A, key, pageIds: [METERS.pageId] },
+      title: key
+    });
+
+    const partial = legacy([{ pageId: METERS.pageId, fromBlockId: 'meters-1', toBlockId: 'meters-1' }]);
+    const whole = legacy([{ pageId: METERS.pageId }]);
+
+    expect(sharedProcedures([partial, explicit('b')], pages, cards).get('b')).toBeUndefined();
+    expect(sharedProcedures([whole, explicit('b')], pages, cards).get('b')).toEqual([
+      { id: `${METERS.pageId}#s1`, title: 'Add a meter', teacher: 'a' }
+    ]);
+  });
+
+  it('reports a procedure no course still teaches after the retry leaves it out', async () => {
+    const cards = new Map([
+      [METERS.pageId, card(METERS, 'how-to', [{ title: 'Calibrate', stepCount: 1, blockIds: ['meters-1'] }])],
+      [ALERTS.pageId, card(ALERTS, 'how-to', [{ title: 'Silence', stepCount: 1, blockIds: ['alerts-1'] }])]
+    ]);
+    const lessons = (sources: string[], teaches: string[]) => [
+      { key: 'l', title: 'Teach', sources: sources.map((pageId) => ({ pageId })), teaches, objectives: [] }
+    ];
+    const draft = (courseLessons: ReturnType<typeof lessons>) =>
+      plan({
+        title: 'T',
+        sections: [{ key: 's', title: 'S', objectives: [], lessons: courseLessons }]
+      });
+    const list = {
+      courses: [
+        { ...COURSE_A, key: 'a', title: 'A', pageIds: [METERS.pageId] },
+        { ...COURSE_A, key: 'b', title: 'B', pageIds: [METERS.pageId, ALERTS.pageId] },
+        { ...COURSE_A, key: 'c', title: 'C', pageIds: [ALERTS.pageId] }
+      ],
+      coverage: { used: [], excluded: [], unplaced: [] },
+      issues: []
+    };
+    const caller = fakeCaller((request, index) => {
+      if (index === 0) return draft(lessons(['p2'], ['p2.s1']));
+      if (index === 1) return draft(lessons(['p2', 'p3'], ['p2.s1', 'p3.s1']));
+      if (index === 2) return draft(lessons(['p3'], ['p3.s1']));
+
+      return draft(lessons(index === 3 ? ['p2', 'p3'] : ['p3'], []));
+    });
+
+    const plans = await planCourses(caller, { ...input(3), cards }, list, []);
+
+    expect(caller.calls).toHaveLength(5);
+    expect(plans[2].issues).toContain(
+      'No course still teaches "Silence" (taught in b) after the retry; teach it in one course.'
+    );
+    expect(plans.flatMap((coursePlan) => coursePlan.issues).join('\n')).not.toContain(
+      'No course still teaches "Calibrate"'
+    );
   });
 });
 
@@ -754,16 +839,58 @@ describe('course limits after the retry', () => {
   });
 
   it('keeps a course to its first 30 pages and leaves the rest for later', () => {
-    const refsOf = (count: number) => Array.from({ length: count }, (_, index) => `x${index + 1}`);
+    const many = Array.from({ length: 40 }, (_, index) => page(`m${index}`, `Page ${index}`));
+    const refs = new PageRefs(many);
+    const ids = many.map((_, index) => `p${index + 1}`);
     const enforced = enforceCourseLimits(
-      { courses: [product('big', refsOf(35)), product('small', ['x3', 'x40'])], excludedPages: [] },
+      {
+        courses: [product('big', ['p999', ...ids]), product('small', ['p1', 'p2'])],
+        excludedPages: []
+      },
+      courseLimits(many, CARDS, 2),
+      refs
+    );
+
+    expect(enforced.courses[0].pageIds).toEqual(ids.slice(0, 30));
+    expect(enforced.excludedPages).toEqual([
+      ...ids.slice(30).map((pageId) => ({ pageId, reason: 'Left for later: its course was full.' })),
+      { pageId: 'p999', reason: 'Unknown page reference.' }
+    ]);
+  });
+
+  it('takes non-article pages back out of a topic course the retry keeps', async () => {
+    const cards = new Map(CARDS).set(FIX.pageId, card(FIX, 'article'));
+    const draft = {
+      courses: [
+        { ...COURSE_A, pageIds: ['p1', 'p2', 'p3'] },
+        { ...COURSE_B, key: 'topic', title: 'Readings', kind: 'topic' as const, pageIds: ['p2', 'p4'] }
+      ],
+      excludedPages: []
+    };
+    const caller = fakeCaller(() => draft);
+
+    const list = await planCourseList(caller, { ...input(3), cards });
+    const topic = list.courses.find((course) => course.key === 'topic')!;
+
+    expect(caller.calls).toHaveLength(2);
+    expect(topic.pageIds).toEqual([FIX.pageId]);
+    expect(list.issues).toContainEqual(expect.stringContaining('still draws on p2'));
+    expect(list.coverage.unplaced).not.toContain(METERS.pageId);
+  });
+
+  it('ignores a left-for-later entry for a page a course uses', () => {
+    const list = checkCourseList(
+      {
+        courses: [{ ...COURSE_A, pageIds: ['p1', 'p2'] }],
+        excludedPages: [{ pageId: 'p1', reason: 'Left for later' }]
+      },
+      PAGES,
+      CARDS,
+      new PageRefs(PAGES),
       courseLimits(PAGES, CARDS, 2)
     );
 
-    expect(enforced.courses[0].pageIds).toEqual(refsOf(30));
-    expect(enforced.excludedPages).toEqual(
-      ['x31', 'x32', 'x33', 'x34', 'x35'].map((pageId) => ({ pageId, reason: 'Left for later: its course was full.' }))
-    );
+    expect(list.issues.filter((issue) => /left for later/i.test(issue))).toEqual([]);
   });
 
   it('asks for another course before leaving pages for later', () => {
@@ -828,7 +955,8 @@ describe('course limits after the retry', () => {
     const limits = courseLimits(PAGES, CARDS, 2);
     const enforced = enforceCourseLimits(
       { courses: [topic('t1'), topic('t2'), topic('t3')], excludedPages: [] },
-      limits
+      limits,
+      new PageRefs(PAGES)
     );
     const list = checkCourseList(enforced, PAGES, CARDS, new PageRefs(PAGES), limits);
 
@@ -911,7 +1039,8 @@ describe('enforceCourseLimits', () => {
 
     const enforced = enforceCourseLimits(
       { courses: [courseListProduct('big', repeated)], excludedPages: [] },
-      { max: 1, topicMax: 0, productMax: 1, productMaterial: true }
+      { max: 1, topicMax: 0, productMax: 1, productMaterial: true },
+      new PageRefs(PAGES)
     );
 
     expect(enforced.courses[0].pageIds).toEqual(['p1', 'p2']);

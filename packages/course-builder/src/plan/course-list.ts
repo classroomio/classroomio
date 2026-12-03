@@ -277,10 +277,11 @@ function countRule(limits: CourseLimits): string {
 /**
  * Brings a draft course list within its limits: the first product course moves to the front when product material
  * exists, then product courses are kept first, up to their cap, and topic courses fill what is left. Each course keeps
- * its first `MAX_COURSE_PAGES` pages. The pages only a dropped course used, and those past a course's page cap, are
- * listed as excluded, so the coverage stays complete.
+ * its first `MAX_COURSE_PAGES` pages, counted after references are resolved and deduplicated, so a made-up reference
+ * takes no page's slot. The pages only a dropped course used, and those past a course's page cap, are listed as
+ * excluded, so the coverage stays complete; references no page answers are listed as unknown, for the check to report.
  */
-export function enforceCourseLimits(draft: CourseListDraft, limits: CourseLimits): CourseListDraft {
+export function enforceCourseLimits(draft: CourseListDraft, limits: CourseLimits, refs: PageRefs): CourseListDraft {
   const productMax = limits.productMax ?? limits.max;
   const products = draft.courses.filter((course) => course.kind === 'product').slice(0, productMax);
   const topics = draft.courses.filter((course) => course.kind === 'topic').slice(0, limits.topicMax);
@@ -290,11 +291,23 @@ export function enforceCourseLimits(draft: CourseListDraft, limits: CourseLimits
   const leadIndex = limits.productMaterial ? inOrder.findIndex((course) => course.kind === 'product') : -1;
   const courses = leadIndex > 0 ? [inOrder[leadIndex], ...inOrder.filter((_, index) => index !== leadIndex)] : inOrder;
 
-  const distinctRefs = (course: CourseListDraft['courses'][number]) => [
-    ...new Set(course.pageIds.map((ref) => ref.trim()))
-  ];
+  const distinctRefs = (course: CourseListDraft['courses'][number]) => {
+    const seen = new Set<string>();
+
+    return [...new Set(course.pageIds.map((ref) => ref.trim()))].filter((ref) => {
+      const pageId = refs.pageOf(ref)?.pageId;
+      if (!pageId || seen.has(pageId)) return false;
+
+      seen.add(pageId);
+
+      return true;
+    });
+  };
   const capped = courses.map((course) => ({ ...course, pageIds: distinctRefs(course).slice(0, MAX_COURSE_PAGES) }));
   const keptRefs = new Set(capped.flatMap((course) => course.pageIds));
+  const unknownRefs = [...new Set(courses.flatMap((course) => course.pageIds.map((ref) => ref.trim())))].filter(
+    (ref) => !refs.pageOf(ref)
+  );
   const droppedRefs = draft.courses
     .filter((course) => !kept.has(course))
     .flatMap((course) => course.pageIds.map((ref) => ref.trim()))
@@ -306,8 +319,62 @@ export function enforceCourseLimits(draft: CourseListDraft, limits: CourseLimits
   const leftForLater = [...new Set(leftRefs)]
     .filter((pageId) => !droppedRefs.includes(pageId))
     .map((pageId) => ({ pageId, reason: 'Left for later: its course was full.' }));
+  const unknown = [...new Set(unknownRefs.filter((ref) => !droppedRefs.includes(ref)))].map((pageId) => ({
+    pageId,
+    reason: 'Unknown page reference.'
+  }));
 
-  return { courses: capped, excludedPages: [...draft.excludedPages, ...dropped, ...leftForLater] };
+  return { courses: capped, excludedPages: [...draft.excludedPages, ...dropped, ...leftForLater, ...unknown] };
+}
+
+/**
+ * Takes non-article pages back out of topic courses: the check reports them, but the retry may keep them, and the
+ * section planner must not receive them as sources. A topic course left with no articles is left out, with its pages
+ * excluded, so no course is planned from pages it cannot teach from.
+ */
+function withoutNonArticleTopicPages(
+  list: CourseList,
+  pages: CorpusPage[],
+  cards: ReadonlyMap<string, PageCard>,
+  refs: PageRefs
+): CourseList {
+  const issues = [...list.issues];
+  const courses = list.courses.flatMap((course) => {
+    if (course.kind !== 'topic') return [course];
+
+    const pageIds = course.pageIds.filter((pageId) => cards.get(pageId)?.type === 'article');
+    if (pageIds.length === course.pageIds.length) return [course];
+
+    const dropped = course.pageIds.filter((pageId) => !pageIds.includes(pageId));
+    issues.push(
+      `Topic course "${course.title}" still draws on ${dropped.map((pageId) => refs.refOf(pageId)).join(', ')}, which are not articles; they were taken out.`
+    );
+    if (!pageIds.length) {
+      issues.push(`Topic course "${course.title}" draws on no articles; it was left out.`);
+
+      return [];
+    }
+
+    return [{ ...course, pageIds }];
+  });
+  if (courses.length === list.courses.length && courses.every((course, index) => course === list.courses[index])) {
+    return issues.length === list.issues.length ? list : { ...list, issues };
+  }
+
+  const used = new Set(courses.flatMap((course) => course.pageIds));
+  const excludedIds = new Set(list.coverage.excluded.map((entry) => entry.pageId));
+  const excluded = [...list.coverage.excluded];
+  for (const pageId of list.courses.flatMap((course) =>
+    course.kind === 'topic' ? course.pageIds.filter((id) => !used.has(id)) : []
+  )) {
+    if (excludedIds.has(pageId)) continue;
+
+    excludedIds.add(pageId);
+    excluded.push({ pageId, reason: 'Not an article: a topic course uses only article pages.' });
+  }
+  const unplaced = pages.map((page) => page.pageId).filter((id) => !used.has(id) && !excludedIds.has(id));
+
+  return { courses, coverage: { used: [...used], excluded, unplaced }, issues };
 }
 
 /** Maps the model's references back to page ids and lists what breaks the rules. */
@@ -391,7 +458,13 @@ export function checkCourseList(
     };
   });
 
-  const leftForLater = draft.excludedPages.filter((entry) => /left for later/i.test(entry.reason)).length;
+  const used = new Set(courses.flatMap((course) => course.pageIds));
+  const leftForLater = new Set(
+    draft.excludedPages
+      .filter((entry) => /left for later/i.test(entry.reason))
+      .map((entry) => resolve(entry.pageId))
+      .filter((pageId): pageId is string => !!pageId && !used.has(pageId))
+  ).size;
   const withRoom = courses.filter((course) => course.pageIds.length < MAX_COURSE_PAGES);
   if (leftForLater && courses.length < max) {
     issues.push(
@@ -403,7 +476,6 @@ export function checkCourseList(
     );
   }
 
-  const used = new Set(courses.flatMap((course) => course.pageIds));
   const excluded = new Map<string, string>();
   for (const entry of draft.excludedPages) {
     const pageId = resolve(entry.pageId);
@@ -447,9 +519,14 @@ export async function planCourseList(caller: StructuredCaller, input: PlanInput)
 
   const limits = courseLimits(input.pages, input.cards, input.courseCount, input.productCourseMax);
   const first = checkCourseList(await ask([]), input.pages, input.cards, refs, limits);
-  if (!first.issues.length) return first;
+  if (!first.issues.length) return withoutNonArticleTopicPages(first, input.pages, input.cards, refs);
 
   const retried = await ask(first.issues);
 
-  return checkCourseList(enforceCourseLimits(retried, limits), input.pages, input.cards, refs, limits);
+  return withoutNonArticleTopicPages(
+    checkCourseList(enforceCourseLimits(retried, limits, refs), input.pages, input.cards, refs, limits),
+    input.pages,
+    input.cards,
+    refs
+  );
 }
