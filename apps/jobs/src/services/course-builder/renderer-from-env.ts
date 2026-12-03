@@ -6,8 +6,11 @@ import { createRenderer, type ManagedRenderer } from './renderer';
 /** Same identity as the course-builder fetcher, so sites see one crawler and one robots group. */
 export const COURSE_BUILDER_USER_AGENT = 'ClassroomIO-CourseBuilder/0.1 (+https://classroomio.com)';
 const DEFAULT_CONCURRENT_PAGES = 3;
+/** How long a failed browser probe stands before the next build probes again. */
+export const RENDERER_PROBE_RETRY_MS = 5 * 60_000;
 
 let shared: Promise<ManagedRenderer | null> | null = null;
+let probeAgainAt = Number.POSITIVE_INFINITY;
 
 async function openRenderer(): Promise<ManagedRenderer | null> {
   const maxConcurrentPages =
@@ -29,17 +32,29 @@ async function openRenderer(): Promise<ManagedRenderer | null> {
 
 /**
  * The worker's one renderer: the hosted browser at `COURSE_BUILDER_RENDERER_CDP_URL`, else a local headless Chromium.
- * Checked once, on the first build; `null` when neither is there, and the reader then skips pages that need scripts.
+ * A renderer that opened is kept; `null` when neither is there, and the reader then skips pages that need scripts. A
+ * failed probe stands for `RENDERER_PROBE_RETRY_MS`, then the next build probes again.
  */
 export function rendererFromEnv(): Promise<ManagedRenderer | null> {
-  shared ??= openRenderer();
+  if (shared && Date.now() < probeAgainAt) return shared;
 
-  return shared;
+  probeAgainAt = Number.POSITIVE_INFINITY;
+  const probing = openRenderer()
+    .catch(() => null)
+    .then((renderer) => {
+      if (!renderer) probeAgainAt = Date.now() + RENDERER_PROBE_RETRY_MS;
+
+      return renderer;
+    });
+  shared = probing;
+
+  return probing;
 }
 
 export async function closeRenderer(): Promise<void> {
   const pending = shared;
   shared = null;
+  probeAgainAt = Number.POSITIVE_INFINITY;
   const instance = await pending;
   await instance?.close();
 }

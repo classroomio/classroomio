@@ -1,9 +1,28 @@
 import { randomUUID } from 'node:crypto';
 
 import { eq } from 'drizzle-orm';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
-import { recordCourseBuildResult } from '@cio/core/services/course-builder/result';
+const resultWrites = vi.hoisted(() => ({ fail: false }));
+
+vi.mock('@cio/db/queries/course-build', async (importOriginal) => {
+  const original = await importOriginal<typeof import('@cio/db/queries/course-build')>();
+
+  return {
+    ...original,
+    upsertCourseBuildResult: async (...args: Parameters<typeof original.upsertCourseBuildResult>) => {
+      if (resultWrites.fail) throw new Error('Failed to record course build result');
+
+      return original.upsertCourseBuildResult(...args);
+    }
+  };
+});
+
+import {
+  reapStalledCourseBuilds,
+  recordCourseBuildResult,
+  refreshEndedCourseBuildResult
+} from '@cio/core/services/course-builder/result';
 import { db } from '@cio/db/drizzle';
 import {
   addCourseBuildJobCost,
@@ -11,7 +30,9 @@ import {
   createCourseBuildCourses,
   createCourseBuildJob,
   createCourseBuildSources,
+  getCourseBuildJobById,
   getCourseBuildResultByJobId,
+  settleCourseBuildBudget,
   replaceCourseBuildSourcePages
 } from '@cio/db/queries/course-build';
 import * as schema from '@cio/db/schema';
@@ -293,10 +314,12 @@ describe.skipIf(!shouldRun)('course build results (database)', () => {
     });
     expect(stored?.models?.planner).toMatchObject({ model: 'claude-sonnet-5-5', effort: 'high' });
 
+    await db.update(schema.courseBuildJob).set({ costUsd: 0.9 }).where(eq(schema.courseBuildJob.id, job.id));
     await recordCourseBuildResult(job.id, 'export');
 
     const rows = await db.select().from(schema.courseBuildResult).where(eq(schema.courseBuildResult.jobId, job.id));
     expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ id: stored?.id, costUsd: 0.9 });
   }, 30_000);
 
   it('accumulates each stage role tokens under `<stage>:<role>`, beside its cost', async () => {
@@ -403,6 +426,42 @@ describe.skipIf(!shouldRun)('course build results (database)', () => {
     expect(stored?.errorCode).toBeNull();
 
     await db.delete(schema.onboardingStarterJob).where(eq(schema.onboardingStarterJob.id, starter.id));
+  }, 30_000);
+
+  it('reaps a stalled build and records its result, with the stage it stalled in, in one transaction', async () => {
+    const longAgo = new Date(Date.now() - 60 * 60_000).toISOString();
+    const staleBefore = new Date(Date.now() - 20 * 60_000).toISOString();
+    const stalled = await build({ status: 'RUNNING', stage: 'write', updatedAt: longAgo });
+    resultWrites.fail = true;
+
+    await expect(reapStalledCourseBuilds(staleBefore, [])).rejects.toThrow();
+    resultWrites.fail = false;
+    expect(await getCourseBuildJobById(stalled.id)).toMatchObject({ status: 'RUNNING', stage: 'write' });
+    expect(await getCourseBuildResultByJobId(stalled.id)).toBeNull();
+
+    const reaped = await reapStalledCourseBuilds(staleBefore, []);
+
+    expect(reaped).toEqual(expect.arrayContaining([expect.objectContaining({ id: stalled.id, stage: 'write' })]));
+    expect(await getCourseBuildResultByJobId(stalled.id)).toMatchObject({
+      status: 'FAILED',
+      endedStage: 'write',
+      errorCode: 'STALLED'
+    });
+  }, 30_000);
+
+  it('brings spend that settles after a build ended into its result, keeping the stage it ended in', async () => {
+    const job = await build({ status: 'RUNNING', stage: 'read' });
+    await cancelCourseBuildJob(job.id);
+    await recordCourseBuildResult(job.id, 'read');
+
+    await settleCourseBuildBudget(job.id, 'source:late', 0, 0.01);
+    await refreshEndedCourseBuildResult(job.id);
+
+    expect(await getCourseBuildResultByJobId(job.id)).toMatchObject({
+      status: 'CANCELED',
+      endedStage: 'read',
+      costUsd: 0.01
+    });
   }, 30_000);
 
   it('writes nothing, and throws nothing, for a build that does not exist', async () => {

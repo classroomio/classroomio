@@ -6,13 +6,8 @@ import { runTrackingRollupDaily, runTrackingRollupRecent } from '@cio/tracking';
 import { purgeAssetStorage } from '@cio/core/services/assets/assets';
 import { sendInstanceTelemetry } from '@cio/core/services/instance-telemetry';
 import { reconcileCourseRolesToOrgRole } from '@cio/core/services/organization/course-roles';
-import { recordCourseBuildResult } from '@cio/core/services/course-builder/result';
-import {
-  pruneDeadLetterJobsOlderThan,
-  reapStalledCourseBuildJobs,
-  reapStuckHlsEncodes,
-  reapStuckMediaJobs
-} from '@cio/db/queries';
+import { reapStalledCourseBuilds } from '@cio/core/services/course-builder/result';
+import { pruneDeadLetterJobsOlderThan, reapStuckHlsEncodes, reapStuckMediaJobs } from '@cio/db/queries';
 import { deleteExpiredWebhookEvents, listWebhookIdsWithDueDeliveries } from '@cio/db/queries/webhook';
 import {
   listEarlyAdopterClaimsDueForReminder,
@@ -130,9 +125,7 @@ const worker = new Worker(
       const queuedJobIds = [
         ...new Set(queuedStages.flat().flatMap((stage) => (stage?.data?.jobId ? [String(stage.data.jobId)] : [])))
       ];
-      const stalled = await reapStalledCourseBuildJobs(cutoffIso, queuedJobIds);
-
-      for (const row of stalled) await recordCourseBuildResult(row.id, row.stage);
+      const stalled = await reapStalledCourseBuilds(cutoffIso, queuedJobIds);
 
       if (stalled.length > 0) {
         log.warn('course-build-reap-done', {

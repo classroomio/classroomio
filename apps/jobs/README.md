@@ -108,6 +108,16 @@ pnpm api:dev
 pnpm jobs:dev
 ```
 
+Course builds render pages that are empty until their scripts run with a headless
+browser. Install the Chromium build that `playwright-core` uses once, or set
+`COURSE_BUILDER_RENDERER_CDP_URL` to a hosted browser's DevTools URL; with neither,
+the course-build worker logs a warning, skips those pages, and looks for a browser
+again on the first build after five minutes:
+
+```bash
+pnpm --filter @cio/jobs-worker exec playwright-core install chromium-headless-shell
+```
+
 Or run a single worker directly:
 
 ```bash

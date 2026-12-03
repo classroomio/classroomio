@@ -112,7 +112,7 @@ Stage entry points: `startCourseBuild`, `runCourseBuildDiscover`, `runCourseBuil
 
 `apps/jobs` runs one BullMQ queue per stage: `course-build.discover`, `.read`, `.understand`, `.plan`, `.write`, `.finish`, `.export`. Jobs per stage at once in one worker process default to 4 / 6 / 4 / 4 / 8 / 8 / 4 (`COURSE_BUILD_CONCURRENCY` overrides). Model stages mostly wait on the API, so a build runs every course at once; reads are paced per host by the shared fetcher, so read concurrency is per source.
 
-A stalled build cannot hang forever: a maintenance job closes any build no stage has advanced for 20 minutes as `FAILED` with `STALLED`, and fails its unfinished sources and courses with it.
+A stalled build cannot hang forever: a maintenance job closes any build no stage has advanced for 20 minutes as `FAILED` with `STALLED`, fails its unfinished sources and courses with it, and records the build's result in the same transaction; when the result cannot be written, nothing is reaped and the next sweep tries again.
 
 There are also hard limits per day: an organisation gets `COURSE_BUILD_STARTS_PER_DAY = 4` builds — its first and three retries.
 
@@ -137,7 +137,7 @@ Behind small interfaces, `CourseBuildHost`:
 - **Image capture:** copies each page image into the organisation's media bucket during the read, because some sites sign image URLs that expire. Without object storage, images link to the source.
 - **The Anthropic key.** The role→model map is fixed in code (§5).
 
-The renderer is optional: without it, script-only pages are recorded as unreadable and the rest of the site is still read, so a self-hosted ClassroomIO works without a browser.
+The renderer is optional: without it, script-only pages are recorded as unreadable and the rest of the site is still read, so a self-hosted ClassroomIO works without a browser. A worker that found no browser checks again on the first build after five minutes, and a browser that failed to launch is launched again on the next render.
 
 ### 3.6 The learning package
 
@@ -194,7 +194,7 @@ One reader for every site. It looks for the same few mechanisms sites everywhere
 1. **Markdown the site offers:** a `<link rel="alternate" type="text/markdown">`, an answer to `Accept: text/markdown`, a `.md` version of the URL, or the page's part of llms-full.txt. Pages that only list other pages have none: once three such pages of a source had no Markdown, the rest are read from HTML without asking.
 2. **Structured data in the page:** JSON-LD (`articleBody`, `FAQPage`, `HowTo`) and page-state JSON in script tags, taking the body field whose sibling title matches the page.
 3. **The main content of the HTML:** `main`, `article` or `[role=main]`, else the densest block of text, with navigation, header, footer, sidebars, cookie banners and comments removed.
-4. **The rendered page from a headless browser,** used only when the HTML is an empty shell. JSON responses the page's own scripts load from the same site are kept and read as in step 2.
+4. **The rendered page from a headless browser,** used only when the HTML is an empty shell. JSON responses the page's own scripts load from the same site are kept and read as in step 2: data requests ask for an uncompressed body, and a body is kept when it fits the size limit and has arrived by the end of the render or within a short grace after it.
 
 Verification: the title agrees with the page's heading, the text is long enough, the page is not a login or anti-bot page, and any preamble addressed to AI agents at the top of Markdown or llms files is removed.
 
@@ -665,7 +665,7 @@ After deleting `dist`, also delete `tsconfig.tsbuildinfo`, or `tsc` skips unchan
 - SSRF-safe fetching: private networks blocked on every connection and every redirect, limited redirects, size and time caps.
 - Only sources accepted by discovery, and the hosts their pages redirect to, are read.
 - The headless browser runs in an isolated worker, blocks private networks on every request, never submits forms and never solves challenges. A render is judged by its own navigation response, not by the assets it loads.
-- A launched Chromium sends every connection through the pinned egress proxy, which resolves each host once, refuses private addresses and connects to the address it checked.
+- A launched Chromium sends every connection of a render through that render's own egress proxy, which resolves each host once, refuses private addresses and connects to the address it checked, so a refusal is always pinned to the render that caused it. A refusal header the site itself sends is ignored.
 - An anti-bot page never counts as content.
 
 **Untrusted content:**
@@ -722,7 +722,8 @@ After deleting `dist`, also delete `tsconfig.tsbuildinfo`, or `tsc` skips unchan
 Every build that ends — done, failed, cancelled, or closed by the stalled-build reaper — writes one row to
 `course_build_result` (`packages/db/src/schema.ts`; queries in `packages/db/src/queries/course-build/result.ts`; the row
 built by `packages/core/src/services/course-builder/result.ts`). The upsert keys on `job_id`, so a build that ends twice
-still has one row, and `course_build_job.usage_by_role` accumulates the per-role token totals while the build runs.
+still has one row. A model request already sent when a build was cancelled records the row again when it settles, so its
+cost reaches `cost_usd`. `course_build_job.usage_by_role` accumulates the per-role token totals while the build runs.
 
 Flat columns answer what people filter on: `status`, the stage the build ended in (`ended_stage`), `gate_passed` and
 `gate_reason`, `error_code`, `started_via`, `site_host` (host only, never the URL), `locale`, courses asked, planned,

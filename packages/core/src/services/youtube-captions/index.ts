@@ -33,6 +33,8 @@ export interface FetchAndCacheYoutubeCaptionsInput {
   preferredLanguages?: string[];
   apiKey: string;
   billing: YoutubeCaptionBilling;
+  /** Stops the fetch before the provider is called; a call already sent completes and is charged. */
+  signal?: AbortSignal;
 }
 
 /**
@@ -50,11 +52,14 @@ export interface FetchAndCacheYoutubeCaptionsInput {
  * plan gate and the balance check and debits nothing from the org: it reserves
  * the provider call against that budget instead, and is unavailable with
  * `budget_exhausted` when the budget cannot cover it.
+ *
+ * An aborted `signal` rejects with its reason before the provider is called, freeing a reservation already made.
  */
 export async function fetchAndCacheYoutubeCaptions(
   input: FetchAndCacheYoutubeCaptionsInput
 ): Promise<YoutubeCaptionOutcome> {
-  const { youtubeVideoId, canonicalUrl, preferredLanguages, apiKey, billing } = input;
+  const { youtubeVideoId, canonicalUrl, preferredLanguages, apiKey, billing, signal } = input;
+  signal?.throwIfAborted();
   const language = resolveRequestLanguage(preferredLanguages);
 
   if (!('budget' in billing) && !(await canOrgFetchYoutubeCaptions(billing.organizationId))) {
@@ -89,6 +94,10 @@ export async function fetchAndCacheYoutubeCaptions(
     if (!(await billing.budget.reserve(PROVIDER_COST_USD_PER_CALL))) {
       return { unavailable: true, reason: 'budget_exhausted', providerCalls: 0 };
     }
+    if (signal?.aborted) {
+      await billing.budget.settle(PROVIDER_COST_USD_PER_CALL, 0);
+      throw signal.reason;
+    }
   } else if (!selfHosted) {
     const balance = await getTokenBalance(billing.organizationId);
     if (balance.remaining < CAPTION_FETCH_COST_UNITS) {
@@ -96,6 +105,7 @@ export async function fetchAndCacheYoutubeCaptions(
     }
   }
 
+  signal?.throwIfAborted();
   const providerCalls = 1;
   const result = await callProviderAndBill({
     apiKey,

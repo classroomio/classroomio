@@ -216,7 +216,8 @@ function heldBy(holder: string) {
  * process, can never all pass a check that each passes alone. It succeeds while the spend so far plus every
  * reservation and this one fits `limitUsd`, or while nothing is reserved and anything is left, so a build overshoots
  * by one request at most. Returns `wait` while other reservations hold the rest, and `spent` once the budget is spent
- * or the build is gone.
+ * or the build is no longer RUNNING. Settling stays open after the build ends, so a request admitted before still
+ * records its cost.
  */
 export async function reserveCourseBuildBudget(
   jobId: string,
@@ -236,6 +237,7 @@ export async function reserveCourseBuildBudget(
       .where(
         and(
           eq(schema.courseBuildJob.id, jobId),
+          eq(schema.courseBuildJob.status, 'RUNNING'),
           lt(costUsd, limitUsd),
           or(eq(reservedUsd, 0), sql`${costUsd} + ${reservedUsd} + ${amount} <= ${limitUsd}::double precision`)
         )
@@ -243,9 +245,13 @@ export async function reserveCourseBuildBudget(
       .returning({ id: schema.courseBuildJob.id });
     if (reserved) return 'reserved';
 
-    const [job] = await db.select({ costUsd }).from(schema.courseBuildJob).where(eq(schema.courseBuildJob.id, jobId));
+    const [job] = await db
+      .select({ costUsd, status: schema.courseBuildJob.status })
+      .from(schema.courseBuildJob)
+      .where(eq(schema.courseBuildJob.id, jobId));
+    const isOpen = job?.status === 'RUNNING' && job.costUsd < limitUsd;
 
-    return !job || job.costUsd >= limitUsd ? 'spent' : 'wait';
+    return isOpen ? 'wait' : 'spent';
   } catch (error) {
     console.error('reserveCourseBuildBudget error:', error);
     throw new Error('Failed to reserve course build budget');
@@ -471,21 +477,29 @@ export async function reapStalledCourseBuildJobs(
       .for('update');
     if (!candidates.length) return [];
 
-    const stalled: typeof candidates = [];
-    for (const job of candidates) {
-      const [movedSource] = await client
-        .select({ id: schema.courseBuildSource.id })
+    const candidateIds = candidates.map((job) => job.id);
+    const [movedSources, movedCourses] = await Promise.all([
+      client
+        .selectDistinct({ jobId: schema.courseBuildSource.jobId })
         .from(schema.courseBuildSource)
-        .where(and(eq(schema.courseBuildSource.jobId, job.id), gte(schema.courseBuildSource.updatedAt, staleBeforeIso)))
-        .limit(1);
-      const [movedCourse] = await client
-        .select({ id: schema.courseBuildCourse.id })
+        .where(
+          and(
+            inArray(schema.courseBuildSource.jobId, candidateIds),
+            gte(schema.courseBuildSource.updatedAt, staleBeforeIso)
+          )
+        ),
+      client
+        .selectDistinct({ jobId: schema.courseBuildCourse.jobId })
         .from(schema.courseBuildCourse)
-        .where(and(eq(schema.courseBuildCourse.jobId, job.id), gte(schema.courseBuildCourse.updatedAt, staleBeforeIso)))
-        .limit(1);
-
-      if (!movedSource && !movedCourse) stalled.push(job);
-    }
+        .where(
+          and(
+            inArray(schema.courseBuildCourse.jobId, candidateIds),
+            gte(schema.courseBuildCourse.updatedAt, staleBeforeIso)
+          )
+        )
+    ]);
+    const movedIds = new Set([...movedSources, ...movedCourses].map((row) => row.jobId));
+    const stalled = candidates.filter((job) => !movedIds.has(job.id));
     if (!stalled.length) return [];
 
     const now = new Date().toISOString();

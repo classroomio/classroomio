@@ -1,6 +1,7 @@
 import dns from 'node:dns/promises';
 import http from 'node:http';
 import net, { isIP, type AddressInfo, type LookupFunction } from 'node:net';
+import { pipeline } from 'node:stream';
 
 import { log } from '../../utils/logger';
 
@@ -45,6 +46,23 @@ export interface EgressProxy {
 }
 
 /**
+ * The headers a proxy passes on to the next connection: without the hop-by-hop fields, every field `Connection` names
+ * (RFC 9110 §7.6.1), and the names in `omit`.
+ */
+export function forwardableHeaders(
+  headers: http.IncomingHttpHeaders,
+  omit: ReadonlyArray<string> = []
+): http.OutgoingHttpHeaders {
+  const connectionNamed = String(headers.connection ?? '')
+    .split(',')
+    .map((name) => name.trim().toLowerCase())
+    .filter(Boolean);
+  const dropped = new Set([...HOP_BY_HOP_HEADERS, ...connectionNamed, ...omit]);
+
+  return Object.fromEntries(Object.entries(headers).filter(([name]) => !dropped.has(name)));
+}
+
+/**
  * Resolves a hostname once and checks every address it has. Returns a lookup that hands out exactly those addresses, so
  * the connection goes to an address that was checked; or the address (or unresolvable hostname) it refused.
  */
@@ -75,7 +93,9 @@ async function pinnedLookup(
  * CONNECT tunnel it resolves the destination once, refuses it with a 403 when any address fails `allowAddress`, and
  * otherwise connects to the checked address, so a DNS answer that changes in between cannot redirect the connection.
  * TLS inside a tunnel stays end to end between the browser and the site. Requests addressed to the proxy itself, and
- * anything but `http:` URLs and host:port tunnels, get a 400.
+ * anything but `http:` URLs and host:port tunnels, get a 400. A plain-HTTP response never carries `EGRESS_REFUSED_HEADER`
+ * from the origin, a body the origin cuts short closes the browser's response too, and a client that leaves while its
+ * destination is resolved gets no upstream connection.
  */
 export async function startEgressProxy(options: EgressProxyOptions): Promise<EgressProxy> {
   const sockets = new Set<net.Socket>();
@@ -95,15 +115,15 @@ export async function startEgressProxy(options: EgressProxyOptions): Promise<Egr
     const hostname = target.hostname.replace(/^\[|\]$/g, '');
     const port = Number(target.port) || 80;
     const pinned = await pinnedLookup(hostname, options);
+    if (request.socket.destroyed) return;
+
     if (!pinned.lookup) {
       announceRefusal({ hostname, port, address: pinned.refused });
       response.writeHead(403, { [EGRESS_REFUSED_HEADER]: pinned.refused }).end();
       return;
     }
 
-    const headers = Object.fromEntries(
-      Object.entries(request.headers).filter(([name]) => !HOP_BY_HOP_HEADERS.has(name))
-    );
+    const headers = forwardableHeaders(request.headers);
     const upstream = http.request(
       {
         host: hostname,
@@ -115,11 +135,9 @@ export async function startEgressProxy(options: EgressProxyOptions): Promise<Egr
         agent: false
       },
       (upstreamResponse) => {
-        const responseHeaders = Object.fromEntries(
-          Object.entries(upstreamResponse.headers).filter(([name]) => !HOP_BY_HOP_HEADERS.has(name))
-        );
+        const responseHeaders = forwardableHeaders(upstreamResponse.headers, [EGRESS_REFUSED_HEADER]);
         response.writeHead(upstreamResponse.statusCode ?? 502, responseHeaders);
-        upstreamResponse.pipe(response);
+        pipeline(upstreamResponse, response, () => undefined);
       }
     );
     upstream.setTimeout(IDLE_TIMEOUT_MS, () => upstream.destroy());
@@ -142,6 +160,8 @@ export async function startEgressProxy(options: EgressProxyOptions): Promise<Egr
     const hostname = target.hostname.replace(/^\[|\]$/g, '');
     const port = Number(target.port) || 80;
     const pinned = await pinnedLookup(hostname, options);
+    if (socket.destroyed || socket.readableEnded) return;
+
     if (!pinned.lookup) {
       announceRefusal({ hostname, port, address: pinned.refused });
       socket.end(`HTTP/1.1 403 Forbidden\r\n${EGRESS_REFUSED_HEADER}: ${pinned.refused}\r\n\r\n`);
