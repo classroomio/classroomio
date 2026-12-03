@@ -1,6 +1,7 @@
 import type { CorpusPage } from '../corpus/types';
 import type { GlossaryEntry } from '../understand/glossary';
 import type { PageCard } from '../understand/page-card';
+import { wholeNameOnPage } from '../understand/page-card';
 
 export const MAX_TAUGHT_ITEMS = 8;
 const MAX_SPEC_TERMS = 6;
@@ -190,7 +191,7 @@ export function lessonSpecs(
       const taughtPages = new Set(items.map((item) => item.pageId));
       const terms = glossary
         .filter((entry) => entry.pageIds.some((pageId) => taughtPages.has(pageId)))
-        .filter((entry) => searchable.includes(normalised(entry.name)))
+        .filter((entry) => wholeNameOnPage(normalised(entry.name), searchable) !== null)
         .slice(0, MAX_SPEC_TERMS)
         .map((entry) => entry.name);
       const sourceWords = citedText.split(/\s+/).filter(Boolean).length;

@@ -141,7 +141,8 @@ const SCALES: Record<string, number> = {
  * number applied as well as left off. `readings` is empty when no separator reading fits, as in a phone number.
  */
 function numberValues(match: RegExpMatchArray, text: string): { values: number[]; readings: number } {
-  const sign = /^[-\u2212]/.test(match[0]) ? -1 : 1;
+  const bridged = /[-\u2212]\s?[$€£¥₹]\s?$/.test(text.slice(0, match.index));
+  const sign = /^[-\u2212]/.test(match[0]) || bridged ? -1 : 1;
   const unsigned = unsignedNumber(match[0]);
   const groups = unsigned.split(NUMBER_SEPARATOR);
   const separators = unsigned.match(NUMBER_SEPARATOR) ?? [];
@@ -153,7 +154,7 @@ function numberValues(match: RegExpMatchArray, text: string): { values: number[]
   const values = (readings.length ? readings : groups.map(Number)).map((value) => sign * value);
   const scale = SCALES[text.slice(match.index! + match[0].length).match(NUMBER_SCALE)?.[1] ?? ''];
 
-  return { values: scale ? [...values, ...values.map((value) => value * scale)] : values, readings: readings.length };
+  return { values: scale ? values.map((value) => value * scale) : values, readings: readings.length };
 }
 
 function unsignedNumber(written: string): string {
@@ -386,9 +387,12 @@ export function numberColumns(block: Pick<CorpusBlock, 'kind' | 'text' | 'headin
   if (block.kind !== 'table') return [];
 
   const rows = [...block.text.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)].map((row) => ({
+    html: row[1],
     header: /<th\b/i.test(row[1]),
     cells: [...row[1].matchAll(/<t[hd]\b[^>]*>([\s\S]*?)<\/t[hd]>/gi)].map((cell) => cellText(cell[1]))
   }));
+  const headerRows = rows.filter((row) => row.header);
+  if (headerRows.length > 1 || headerRows.some((row) => /colspan|rowspan/i.test(row.html))) return [];
   const header = rows[0]?.header ? rows[0].cells : [];
   const data = rows.filter(
     (row) =>
@@ -615,10 +619,19 @@ export async function statedItems(
   const byRef = new Map(answer.items.map((verdict) => [verdict.ref.trim().toLowerCase(), verdict]));
   const verdicts = items.map((item, index) => [item.id, byRef.get(`i${index + 1}`)] as const);
   const positions = lesson.blocks.flatMap((block, index) => (isTextBearing(block) ? [index] : []));
+  const statedIn = Object.fromEntries(
+    verdicts.map(([id, verdict]) => [id, positions[(verdict?.paragraph ?? 0) - 1] ?? -1])
+  );
 
   return {
-    stated: Object.fromEntries(verdicts.map(([id, verdict]) => [id, verdict?.stated ?? 'no'])),
-    statedIn: Object.fromEntries(verdicts.map(([id, verdict]) => [id, positions[(verdict?.paragraph ?? 0) - 1] ?? -1]))
+    stated: Object.fromEntries(
+      verdicts.map(([id, verdict]) => {
+        const value = verdict?.stated ?? 'no';
+
+        return [id, (value === 'yes' || value === 'partly') && statedIn[id] === -1 ? 'no' : value];
+      })
+    ),
+    statedIn
   };
 }
 

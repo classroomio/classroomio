@@ -303,6 +303,23 @@ describe('block catalogue', () => {
     expect(section.issues).toEqual(['Lesson how: The process block is not one JSON object.']);
   });
 
+  it('does not let a fenced block inherit the citations of the prose around it', () => {
+    const parts = [
+      part('## Lesson: what\n\n'),
+      part('A meter reports every 15 minutes.\n```block:process\n{"steps": []}\n```', [cite(0, 1)])
+    ];
+
+    const section = toWrittenSection(parts, brief('add', ['what']), sourceResults(brief('add', ['what'])), 'now', [
+      PROCESS_BLOCK
+    ]);
+    const [what] = section.lessons;
+
+    expect(what.blocks.map((block) => block.type)).toEqual(['text']);
+    expect(section.issues).toContain(
+      'Lesson what: The process block cites nothing: end each sentence in it with the ids of the blocks that state it.'
+    );
+  });
+
   it('keeps a fenced block of a type outside the catalogue as text, as without one', () => {
     const parts = [
       part('## Lesson: what\n\n'),
@@ -2287,6 +2304,28 @@ describe('toWrittenSection', () => {
     expect(section.lessons).toHaveLength(1);
     expect(section.lessons[0].blocks.map((block) => ('html' in block ? block.html : '')).join('')).toContain(
       'A meter reports every 15 minutes.'
+    );
+  });
+
+  it('closes a four-backtick example before looking for the next lesson marker', () => {
+    const section = toWrittenSection(
+      [
+        part('## Lesson: how\n\n'),
+        part(
+          'Copy this config:\n\n````\n## Lesson: what\n```\nnot a closer\n````\n\nA meter reports every 15 minutes.',
+          [writerCite(0, 1)]
+        ),
+        part('\n## Lesson: what\n\n'),
+        part('Another lesson.', [writerCite(1, 2)])
+      ],
+      brief('add', ['how', 'what']),
+      sourceResults(brief('add', ['how', 'what'])),
+      'now'
+    );
+
+    expect(section.lessons.map((lesson) => lesson.key)).toEqual(['how', 'what']);
+    expect(section.lessons[1].blocks.map((block) => ('html' in block ? block.html : '')).join('')).toContain(
+      'Another lesson.'
     );
   });
 
