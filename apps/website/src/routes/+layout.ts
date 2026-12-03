@@ -1,4 +1,5 @@
 import { browser } from '$app/environment';
+import { SITE_ORIGIN } from '$lib/data/site-origin';
 import type { MetaTagsProps } from 'svelte-meta-tags';
 
 export const prerender = true;
@@ -34,7 +35,7 @@ const DEFAULT_OG_IMAGE_URL = 'https://brand.cdn.clsrio.com/og/classroomio-opengr
 const DEFAULT_OG_IMAGE_ALT = 'ClassroomIO platform for customer, partner, and employee education';
 
 function getBaseMetaTags(url: URL) {
-  const canonicalUrl = new URL(url.pathname, url.origin).href;
+  const canonicalUrl = new URL(url.pathname, SITE_ORIGIN).href;
 
   const metatags = Object.freeze({
     title: DEFAULT_META_TITLE,
