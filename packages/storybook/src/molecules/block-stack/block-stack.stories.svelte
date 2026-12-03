@@ -79,10 +79,10 @@
 
   const placeholderBlocks = [
     { kind: 'WORKSPACE', label: 'Your academy', width: 'lg' as const },
-    { kind: 'FIRST OUTCOME', label: 'Choose a first outcome', width: 'full' as const },
-    { kind: 'TEAM', label: 'Choose a size', width: 'md' as const },
-    { kind: 'ROLE', label: 'Choose a role', width: 'lg' as const },
-    { kind: 'TODAY', label: 'Choose one', width: 'sm' as const }
+    { kind: 'FIRST OUTCOME', label: 'Choose a first outcome', width: 'full' as const, placeholder: true },
+    { kind: 'TEAM', label: 'Choose a size', width: 'md' as const, placeholder: true },
+    { kind: 'ROLE', label: 'Choose a role', width: 'lg' as const, placeholder: true },
+    { kind: 'TODAY', label: 'Choose one', width: 'sm' as const, placeholder: true }
   ];
 
   const notchPending = [0, 1, 2, 3].map((index) => ({

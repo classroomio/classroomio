@@ -179,17 +179,17 @@ Cuts the brand notch (a trapezoid with flared top corners and rounded bottom cor
 
 ### Step progress (`src/custom/step-progress/`)
 
-Segmented progress bar with a "Step N of M" counter and a step name, exposed as a `progressbar`. Props: `current`, `total`, `stepText`, `label`, `ariaLabel`, `hideLabelOnMobile`. The host supplies every string. Used by the guided onboarding.
+Segmented progress bar with a "Step N of M" counter and a step name, exposed as a `progressbar`. Props: `current`, `total`, `stepText`, `label`, `ariaLabel`, `hideLabelOnMobile`. The host supplies every string.
 
 ### Product tour (`src/custom/product-tour/`)
 
 Dependency-free guided tour. Each step anchors to an element by selector (for example `[data-testid="courses-list"]`), dims the page with a spotlight cutout and shows a popover (bottom sheet at 640px or narrower) with a step counter, Back, Next/Done and Skip. Steps whose target is missing or has no box are skipped, and the counter counts only available steps. Props: `steps` (`{ id, target, title, body, hint?, advanceOnTargetClick? }[]`), `completedStepIds`, `open`, `labels` (`counter(position, total)`, `next`, `back`, `done`, `skip`, `region`), `onStepComplete(stepId)`, `onFinish('done' | 'skipped')`. The host supplies every string and persists progress.
 
-Keyboard: Left/Right/Enter move between steps, Escape skips, Tab stays inside the popover and focus returns to the previous element on finish. The page behind stays clickable; a step with `advanceOnTargetClick` completes when its target is clicked. The spotlight sits on `ui:z-modal` and the popover on `ui:z-menu-elevated`; the spotlight transition is disabled under reduced motion.
+Keyboard: Left/Right/Enter move between steps, Escape skips, Tab cycles through the popover's controls and the step's target (a button, link, input, select, textarea or tabbable element), and focus returns to the previous element on finish. The tour re-measures when the page's DOM changes, including `hidden`, `class`, `style`, `open` and `aria-hidden` changes on elements outside the tour, so a step whose target appears later joins the tour. The page behind stays clickable; a step with `advanceOnTargetClick` completes when its target is clicked. The spotlight sits on `ui:z-modal` and the popover on `ui:z-menu-elevated`; the spotlight transition is disabled under reduced motion.
 
 ### Domain input (`src/custom/domain-input/`)
 
-Text input with optional `prefix` and `suffix` addons (for example `.classroomio.com`). `variant="tray"` renders the addons as shaded monospace trays on a 44px field, as on the onboarding workspace step.
+Text input with optional `prefix` and `suffix` addons (for example `.classroomio.com`). `variant="tray"` renders the addons as shaded monospace trays on a 44px field. The onboarding academy address field uses the default variant.
 
 ### Password (`src/custom/password/`)
 
@@ -201,11 +201,11 @@ Password input with a show/hide toggle. `showStrength` adds a three-bar meter (l
 
 ### Highlight text (`src/custom/highlight-text/`)
 
-Renders `text` with the words in `highlight` marked. `variant="mark"` (default) fills the words with a primary tint; `variant="swipe"` draws the brand's low primary band behind them, as in the onboarding panel headlines. When `highlight` is not a substring of `text`, the text renders unmarked.
+Renders `text` with the words in `highlight` marked. `variant="mark"` (default) fills the words with a primary tint; `variant="swipe"` draws the brand's low primary band behind them, as in the onboarding panel headlines. When `highlight` is omitted the whole `text` is marked; when it is not a substring of `text`, the text renders unmarked.
 
 ### Block stack (`src/custom/block-stack/`)
 
-Stack of blocks (`blocks: { id?, kind, kindLabel?, label, status?, tone, width, placeholder? }[]`). `kind` names what the block stands for and is set as `data-block`; the host passes the visible, translated name as `kindLabel` (the component falls back to `kind`, so never rely on that for user-facing copy). `status` is an optional short, translated state shown beside the kind, such as "Writing" or "Ready". The default `list` variant is a top-down list that fades in while `animate` is set. `variant="notch"` renders the brand's notched blocks stacked bottom-up (the first block sits at the bottom), with tones `sand`, `tint`, `soft`, `blue`, `ink` and a dashed `empty` placeholder; `width` takes a named width or a pixel number, and `size` is `md` (64px) or `lg` (72px). `placeholder` draws the label as a pulsing bar instead of text, for a block whose content is not known yet: pair it with the dashed `empty` tone and the widths the real blocks will take, so they can replace it in place. `animate` is `drop` (blocks fall in, staggered) or `settle` (a block fades and scales in when it mounts; change its `id` to replay). Reduced motion shows the still frame. Used by the onboarding business preview, the preparing screen and the loaders.
+Stack of blocks (`blocks: { id?, kind, kindLabel?, label, status?, tone, width, placeholder? }[]`). `kind` names what the block stands for and is set as `data-block`; the host passes the visible, translated name as `kindLabel` (the component falls back to `kind`, so never rely on that for user-facing copy). `status` is an optional short, translated state shown beside the kind, such as "Writing" or "Ready". The default `list` variant is a top-down list that fades in while `animate` is set. `variant="notch"` renders the brand's notched blocks stacked bottom-up (the first block sits at the bottom), with tones `sand`, `tint`, `soft`, `blue`, `ink` and a dashed `empty` placeholder; `width` takes a named width or a pixel number, and `size` is `md` (64px) or `lg` (72px). `placeholder` draws the label as a pulsing bar instead of text, for a block whose content is not known yet: pair it with the dashed `empty` tone and the widths the real blocks will take, so they can replace it in place. `animate` is `drop` (blocks fall in, staggered) or `settle` (a block fades and scales in when it mounts; change its `id` to replay). Reduced motion shows the still frame. `ariaLabel` exposes the stack as one `img` with that summary; without it the stack is decorative and `aria-hidden`. Used by the onboarding preparing screen.
 
 ### Exercise question (`src/custom/exercise-question/`)
 

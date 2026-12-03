@@ -13,7 +13,7 @@
     blocks: BlockStackBlock[];
     /** `true` plays the variant's default entrance; the `notch` variant also accepts `drop` or `settle`. */
     animate?: boolean | BlockStackAnimation;
-    /** Accessible summary of the stack. The stack itself is decorative. */
+    /** Accessible summary of the stack. Without one the stack is decorative and hidden from assistive technology. */
     ariaLabel?: string;
     /** `notch` renders the brand's notched blocks, stacked bottom-up with the first block at the bottom. */
     variant?: BlockStackVariant;
@@ -83,6 +83,8 @@
     empty: ''
   };
 
+  const summary = $derived(ariaLabel?.trim() || undefined);
+
   const notchAnimation = $derived<BlockStackAnimation | null>(
     animate === true ? 'drop' : animate === false ? null : animate
   );
@@ -98,8 +100,9 @@
 
 {#if variant === 'notch'}
   <div
-    role="img"
-    aria-label={ariaLabel}
+    role={summary ? 'img' : undefined}
+    aria-label={summary}
+    aria-hidden={summary ? undefined : 'true'}
     class={cn('ui:flex ui:flex-col-reverse ui:items-start ui:gap-0.5', className)}
     data-variant="notch"
   >
@@ -165,7 +168,12 @@
     {/each}
   </div>
 {:else}
-  <div role="img" aria-label={ariaLabel} class={cn('ui:flex ui:flex-col ui:items-start ui:gap-2', className)}>
+  <div
+    role={summary ? 'img' : undefined}
+    aria-label={summary}
+    aria-hidden={summary ? undefined : 'true'}
+    class={cn('ui:flex ui:flex-col ui:items-start ui:gap-2', className)}
+  >
     {#each blocks as block, index (block.id ?? `${block.kind}-${index}`)}
       <div
         class={cn(

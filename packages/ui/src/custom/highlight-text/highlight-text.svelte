@@ -21,6 +21,7 @@
   };
 
   const parts = $derived.by(() => {
+    if (highlight === undefined) return { before: '', highlighted: text ?? '', after: '' };
     if (!highlight) return { before: text ?? '', highlighted: '', after: '' };
 
     const index = (text ?? '').indexOf(highlight);
