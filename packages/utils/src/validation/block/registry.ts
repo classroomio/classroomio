@@ -49,6 +49,273 @@ export type TAgentBlockAuthoring = BlockAgentAuthoring<Record<string, unknown>, 
 /** The block types the AI assistant can create and rewrite whole, in registry order. */
 export const AGENT_AUTHORED_BLOCK_TYPES = BLOCK_TYPES.filter((type) => 'agent' in BLOCK_DEFINITIONS[type]);
 
+/** The block types whose definition has an `agent` contract, so the AI assistant authors them. */
+export type TAgentAuthoredBlockType = {
+  [K in TBlockType]: (typeof BLOCK_DEFINITIONS)[K] extends { agent: object } ? K : never;
+}[TBlockType];
+
+/** A single-answer question the course builder's quiz stage wrote for one lesson, with a verified key. */
+export interface TBlockQuestion {
+  prompt: string;
+  options: Array<{ label: string; correct: boolean }>;
+}
+
+/** A term a lesson introduces and its meaning as its sources state it, which the course builder's quiz stage verified. */
+export interface TBlockTermPair {
+  term: string;
+  meaning: string;
+}
+
+/**
+ * What the text a figures block cites shows of its numbers: the one unit form they share there (`%`, a currency sign, a
+ * unit word, or '' when every number is bare), and the text itself.
+ */
+export interface TBlockFigures {
+  unit: string;
+  text: string;
+}
+
+/**
+ * A column of numbers a source table or list gives for several labelled things, as the course builder reads it: the
+ * heading it sits under, the headers of its label and value columns (empty for a list), the one unit form of its values
+ * (`%`, a currency sign, a unit word, or '' when bare) and its rows in source order.
+ */
+export interface TBlockTable {
+  caption: string;
+  label: string;
+  measure: string;
+  unit: string;
+  rows: Array<{ label: string; value: number }>;
+}
+
+/** The agent input of a block type the AI assistant authors. */
+type TAgentInputOf<K extends TBlockType> = (typeof BLOCK_DEFINITIONS)[K] extends {
+  agent: { inputSchema: infer TSchema extends z.ZodType };
+}
+  ? z.infer<TSchema>
+  : never;
+
+type TWriterAuthoredPolicy<TInput> = {
+  via: 'catalogue';
+  by: 'writer';
+  /** When the block helps a learner, as guidance for the course builder's writer, added to its `agent.purpose`. */
+  rule?: string;
+  /**
+   * For a block that teaches: the input with a screenshot shown on one item of the first array at the top of the
+   * input (a step, a tab). The course builder attaches a source page's screenshot to the item that cites the text it
+   * follows, and keeps it a separate image block when the result is not valid (an image that is not https).
+   */
+  withItemImage?(input: TInput, index: number, image: { url: string; alt: string }): TInput;
+  /**
+   * For a block that shows numbers: its input built from a column of numbers of a source block, or null when the
+   * column does not suit it. The course builder then offers it to the writer ready made, so the writer only decides
+   * where it helps and never types the numbers.
+   */
+  fromTable?(table: TBlockTable): TInput | null;
+} & (
+  | { check: 'claims' }
+  | {
+      check: 'figures';
+      /** What else is wrong with the input given what its cited text shows of its numbers; empty when nothing is. */
+      figures?(input: TInput, cited: TBlockFigures): string[];
+    }
+);
+
+type TQuizAuthoredPolicy<TInput> = { via: 'catalogue'; by: 'quiz' } & (
+  | { from: 'question'; fromQuestion(question: TBlockQuestion): TInput }
+  | { from: 'pairs'; fromPairs(pairs: TBlockTermPair[]): TInput }
+);
+
+/**
+ * How the course builder may use one block type:
+ * - `native`: its own lesson blocks become this type at export (text and callouts a note, an image, a video).
+ * - `catalogue` `by: 'writer'`: the lesson writer writes it through its `agent` contract, and the course is checked by
+ *   `check`. `claims` checks its text against the pages it cites like lesson text. `figures` also requires every number
+ *   of its input to be written in the text it cites, in one unit form and as a quantity (not a year, version, id or
+ *   phone number), then asks `figures` what else that text rules out.
+ * - `catalogue` `by: 'quiz'`: the section quiz request writes it for a lesson `from` a single-answer `question` or
+ *   from term `pairs`, checked like quiz questions; code places it after the teaching it covers through
+ *   `fromQuestion` or `fromPairs`. The lesson writer is never offered it.
+ * - `none`: the builder never makes it, for `reason`.
+ */
+export type TCourseBuilderBlockPolicy<TInput = Record<string, unknown>> =
+  | { via: 'native' }
+  | { via: 'none'; reason: string }
+  | TWriterAuthoredPolicy<TInput>
+  | TQuizAuthoredPolicy<TInput>;
+
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+
+/** Where a chart label sits in time, for ordering: a year, a quarter or month of one, a month, or "Week 3"; else null. */
+export function chartTimeKey(label: string): number | null {
+  const text = label.trim().toLowerCase();
+  const counted = text.match(/^(?:week|day|month|year)\s*(\d+)$/)?.[1];
+  if (counted) return Number(counted);
+
+  const year = text.match(/\b((?:19|20)\d{2})\b/)?.[1];
+  const numericMonth = text.match(/\b(?:19|20)\d{2}[-/.](\d{1,2})\b/)?.[1];
+  const quarter = text.match(/\bq([1-4])\b/)?.[1];
+  const month = MONTHS.findIndex((name) => new RegExp(`\\b${name}`).test(text));
+  if (!year && !quarter && month < 0) return null;
+
+  const within = numericMonth ? Number(numericMonth) : quarter ? Number(quarter) * 3 : month + 1;
+
+  return Number(year ?? 0) * 100 + within;
+}
+
+const PARTS_OF_A_TOTAL =
+  /\b(?:of (?:the |all |a )?total|in total|share of|breakdown|distribution|make up|accounts? for)\b/i;
+
+/**
+ * The chart rules code can check against what the cited text shows: at least 2 points; a pie or donut only for
+ * percentages that sum to about 100 or values the text calls parts of one total; a line only for labels that are
+ * points in time, in order.
+ */
+export function chartFigureProblems(
+  input: { type: string; points: Array<{ label: string; value: number }> },
+  cited: TBlockFigures
+): string[] {
+  if (input.points.length < 2) return ['a chart needs at least 2 values'];
+
+  const total = input.points.reduce((sum, point) => sum + point.value, 0);
+  if (
+    (input.type === 'pie' || input.type === 'donut') &&
+    !(cited.unit === '%' && Math.abs(total - 100) <= 1) &&
+    !PARTS_OF_A_TOTAL.test(cited.text)
+  ) {
+    return [
+      `a ${input.type} chart needs percentages that sum to 100 or parts of one total the text names; use a bar chart`
+    ];
+  }
+
+  const times = input.points.map((point) => chartTimeKey(point.label));
+  if (
+    input.type === 'line' &&
+    times.some((time, index) => time === null || (index > 0 && time <= (times[index - 1] ?? Infinity)))
+  ) {
+    return ['a line chart needs labels that are points in time, in order; use a bar chart'];
+  }
+
+  return [];
+}
+
+const MAX_CHART_LABEL = 60;
+/** Longer, the heading is a sentence of the page rather than a name for the table, and the title is the header alone. */
+const MAX_CHART_TITLE = 120;
+
+/**
+ * A chart of one column of numbers, titled by the heading it sits under and its column header in the source's words: a
+ * pie for percentages that sum to about 100, a line for labels that are points in time in order, else a bar. Null when
+ * a label is too long for the chart or nothing short names it.
+ */
+export function chartFromTable(table: TBlockTable): {
+  title: string;
+  type: 'bar' | 'line' | 'pie';
+  points: Array<{ id: string; label: string; value: number }>;
+} | null {
+  const named = [table.caption, table.measure].filter(Boolean).join(': ');
+  const title = named.length <= MAX_CHART_TITLE ? named : table.measure;
+  if (!title || title.length > MAX_CHART_TITLE || table.rows.some((row) => row.label.length > MAX_CHART_LABEL))
+    return null;
+
+  const total = table.rows.reduce((sum, row) => sum + row.value, 0);
+  const times = table.rows.map((row) => chartTimeKey(row.label));
+  const type =
+    table.unit === '%' && Math.abs(total - 100) <= 1
+      ? 'pie'
+      : times.every((time, index) => time !== null && (index === 0 || time > (times[index - 1] ?? Infinity)))
+        ? 'line'
+        : 'bar';
+
+  return {
+    title,
+    type,
+    points: table.rows.map((row, index) => ({ id: `p${index + 1}`, label: row.label, value: row.value }))
+  };
+}
+
+/**
+ * The course builder's policy for every block type. Adding a type to `BLOCK_DEFINITIONS` fails the typecheck until it
+ * is classified here, and only a type with an `agent` contract can be `catalogue`.
+ */
+export const COURSE_BUILDER_BLOCKS = {
+  note: { via: 'native' },
+  image: { via: 'native' },
+  video: { via: 'native' },
+  process: {
+    via: 'catalogue',
+    by: 'writer',
+    check: 'claims',
+    withItemImage: (input, index, image) => ({
+      ...input,
+      steps: input.steps.map((step, position) => (position === index ? { ...step, imageUrl: image.url } : step))
+    })
+  },
+  tabs: {
+    via: 'catalogue',
+    by: 'writer',
+    check: 'claims',
+    rule: 'Tabs help where a source sets parallel variants side by side, such as plans, platforms or roles: one tab each.',
+    withItemImage: (input, index, image) => ({
+      ...input,
+      tabs: input.tabs.map((tab, position) =>
+        position === index
+          ? { ...tab, image: { url: image.url, ...(image.alt && { alt: image.alt.slice(0, 300) }) } }
+          : tab
+      )
+    })
+  },
+  flashcards: {
+    via: 'catalogue',
+    by: 'quiz',
+    from: 'pairs',
+    fromPairs: (pairs) => ({
+      cards: pairs.map((pair, index) => ({ id: `card-${index + 1}`, question: pair.term, answer: pair.meaning }))
+    })
+  },
+  multiple_choice: {
+    via: 'catalogue',
+    by: 'quiz',
+    from: 'question',
+    fromQuestion: (question) => ({
+      question: question.prompt,
+      options: question.options.map((option, index) => ({ id: `option-${index + 1}`, text: option.label })),
+      correctOptionId: `option-${question.options.findIndex((option) => option.correct) + 1}`
+    })
+  },
+  chart: {
+    via: 'catalogue',
+    by: 'writer',
+    check: 'figures',
+    rule: [
+      'A chart shows how several things a source gives numbers for compare, such as counts, shares or scores in one',
+      'unit: one point a value, labelled as the source labels it. A bar chart, unless the values are percentages of one',
+      'total (pie) or points in time in order (line). Not for years, versions, ids or phone numbers.'
+    ].join(' '),
+    figures: chartFigureProblems,
+    fromTable: chartFromTable
+  },
+  slides: { via: 'none', reason: 'It embeds a third-party deck the customer must own.' },
+  document: {
+    via: 'none',
+    reason: "It needs a file uploaded into the organisation's storage; the builder cites the source file instead."
+  },
+  html: {
+    via: 'none',
+    reason:
+      'It is a free-form page whose behaviour cannot be checked against sources, and the registry gives it no assistant contract.'
+  }
+} satisfies {
+  [K in TBlockType]: K extends TAgentAuthoredBlockType
+    ? TCourseBuilderBlockPolicy<TAgentInputOf<K>>
+    : Extract<TCourseBuilderBlockPolicy, { via: 'native' | 'none' }>;
+};
+
+/** The block types the course builder's own lesson blocks become at export. */
+export type TCourseBuilderNativeBlockType = {
+  [K in TBlockType]: (typeof COURSE_BUILDER_BLOCKS)[K] extends { via: 'native' } ? K : never;
+}[TBlockType];
+
 /**
  * How the AI assistant writes and reads blocks of `type`.
  * @returns null when the assistant cannot author that type.

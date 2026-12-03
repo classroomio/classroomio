@@ -11,6 +11,10 @@ import { handleError } from '@api/utils/errors';
 import { zValidator } from '@hono/zod-validator';
 
 export const onboardingRouter = new Hono()
+  /**
+   * @deprecated Dashboards that predate the guided onboarding create their organization here. Kept so those
+   * dashboards keep working while the API deploys ahead of them; new clients use `POST /onboarding/workspace`.
+   */
   .post('/create-org', authMiddleware, zValidator('json', ZOnboardingCreateOrg), async (c) => {
     try {
       const user = c.get('user')!;
@@ -23,6 +27,10 @@ export const onboardingRouter = new Hono()
       return handleError(c, error, 'Failed to create organization');
     }
   })
+  /**
+   * @deprecated Dashboards that predate the guided onboarding save their questionnaire here. Kept so those
+   * dashboards keep working while the API deploys ahead of them; new clients use `POST /onboarding/business`.
+   */
   .post('/update-metadata', authMiddleware, zValidator('json', ZOnboardingUpdateMetadata), async (c) => {
     try {
       const user = c.get('user')!;

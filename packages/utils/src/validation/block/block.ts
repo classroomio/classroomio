@@ -40,6 +40,13 @@ const blockCreateVariants = BLOCK_TYPES.map((type) => blockCreateVariant(type)) 
   ...BlockCreateVariant[]
 ];
 
+/**
+ * A new block as a draft lists it: its type, its data and, for a type with localized content, its content. Where it is
+ * placed and in which locale its content is saved are decided by whoever creates it.
+ */
+export const ZBlockDraft = z.discriminatedUnion('type', blockCreateVariants);
+export type TBlockDraft = z.infer<typeof ZBlockDraft>;
+
 export const ZBlockCreate = z
   .discriminatedUnion('type', blockCreateVariants)
   .and(ZPlacementAnchor)

@@ -640,6 +640,7 @@ exports[`public tag contract > ZPublicApiUpdateCourseResponse 1`] = `
             "import",
             "clone",
             "template",
+            "onboarding",
           ],
           "type": "string",
         },

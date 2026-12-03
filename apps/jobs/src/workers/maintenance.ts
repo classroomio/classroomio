@@ -6,7 +6,13 @@ import { runTrackingRollupDaily, runTrackingRollupRecent } from '@cio/tracking';
 import { purgeAssetStorage } from '@cio/core/services/assets/assets';
 import { sendInstanceTelemetry } from '@cio/core/services/instance-telemetry';
 import { reconcileCourseRolesToOrgRole } from '@cio/core/services/organization/course-roles';
-import { pruneDeadLetterJobsOlderThan, reapStuckHlsEncodes, reapStuckMediaJobs } from '@cio/db/queries';
+import { recordCourseBuildResult } from '@cio/core/services/course-builder/result';
+import {
+  pruneDeadLetterJobsOlderThan,
+  reapStalledCourseBuildJobs,
+  reapStuckHlsEncodes,
+  reapStuckMediaJobs
+} from '@cio/db/queries';
 import { deleteExpiredWebhookEvents, listWebhookIdsWithDueDeliveries } from '@cio/db/queries/webhook';
 import {
   listEarlyAdopterClaimsDueForReminder,
@@ -17,6 +23,7 @@ import { buildEarlyAdopterClaimUrl, deriveEarlyAdopterClaimToken } from '@cio/co
 import { capAutoBlockVersionsPerLocale, pruneAutoBlockVersions } from '@cio/db/queries/block/version';
 import { purgeExpiredDeletedBlocks, pruneLessonRevisions } from '@cio/db/queries/block';
 import {
+  COURSE_BUILD_QUEUES,
   JOB_NAMES,
   QUEUE_NAMES,
   ZAnalyticsDailyRollupPayload,
@@ -113,6 +120,29 @@ const worker = new Worker(
       }
 
       return { reaped: reaped.length, strandedEncodes: strandedEncodes.length };
+    }
+
+    if (job.name === JOB_NAMES.maintenance.courseBuildReap) {
+      const cutoffIso = new Date(Date.now() - COURSE_BUILD_STALE_MINUTES * 60 * 1_000).toISOString();
+      const queuedStages = await Promise.all(
+        courseBuildQueues.map((queue) => queue.getJobs(['waiting', 'prioritized', 'delayed', 'paused']))
+      );
+      const queuedJobIds = [
+        ...new Set(queuedStages.flat().flatMap((stage) => (stage?.data?.jobId ? [String(stage.data.jobId)] : [])))
+      ];
+      const stalled = await reapStalledCourseBuildJobs(cutoffIso, queuedJobIds);
+
+      for (const row of stalled) await recordCourseBuildResult(row.id, row.stage);
+
+      if (stalled.length > 0) {
+        log.warn('course-build-reap-done', {
+          reaped: stalled.length,
+          cutoffIso,
+          jobs: stalled.map((row) => ({ id: row.id, stage: row.stage }))
+        });
+      }
+
+      return { reaped: stalled.length };
     }
 
     if (job.name === JOB_NAMES.maintenance.assetStorageCleanup) {
@@ -219,12 +249,21 @@ const worker = new Worker(
  * boot. Without this, stuck `media_job` rows would never get cleaned up.
  */
 const MEDIA_JOB_REAP_INTERVAL_MS = 5 * 60 * 1_000;
+/**
+ * A running stage marks its build alive every minute (`withCourseBuildStage`), and a build whose stage waits in a queue
+ * is never reaped, so a build is closed only after twenty missed beats: never one that is merely slow, but one a dead
+ * worker or a hung stage left behind.
+ */
+const COURSE_BUILD_STALE_MINUTES = 20;
 const INSTANCE_TELEMETRY_INTERVAL_MS = 7 * 86_400_000;
 const ANALYTICS_ROLLUP_CRON_PATTERN = '0 */2 * * *';
 // BullMQ requires a dedicated connection per Worker; give the Queue its own
 // so the scheduler upsert doesn't piggyback on the worker's blocking client.
 const schedulerConnection = createRedisConnection();
 const maintenanceQueue = new Queue(QUEUE_NAMES.maintenance, { connection: schedulerConnection });
+const courseBuildQueues = Object.values(COURSE_BUILD_QUEUES).map(
+  (name) => new Queue(name, { connection: schedulerConnection })
+);
 
 async function registerSchedulers(): Promise<void> {
   try {
@@ -235,6 +274,16 @@ async function registerSchedulers(): Promise<void> {
     );
     log.info('maintenance-scheduler-registered', {
       name: JOB_NAMES.maintenance.mediaJobReap,
+      everyMs: MEDIA_JOB_REAP_INTERVAL_MS
+    });
+
+    await maintenanceQueue.upsertJobScheduler(
+      'course-build-reap-scheduler',
+      { every: MEDIA_JOB_REAP_INTERVAL_MS },
+      { name: JOB_NAMES.maintenance.courseBuildReap, data: {} }
+    );
+    log.info('maintenance-scheduler-registered', {
+      name: JOB_NAMES.maintenance.courseBuildReap,
       everyMs: MEDIA_JOB_REAP_INTERVAL_MS
     });
 
@@ -331,6 +380,7 @@ const shutdown = async (signal: string) => {
   log.info('maintenance-worker-shutdown', { signal });
   await worker.close();
   await maintenanceQueue.close();
+  await Promise.all(courseBuildQueues.map((queue) => queue.close()));
   await schedulerConnection.quit();
   await connection.quit();
   process.exit(0);

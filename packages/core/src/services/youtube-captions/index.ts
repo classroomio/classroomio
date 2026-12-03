@@ -14,7 +14,7 @@ import {
 } from './policy';
 import { SupadataAdapter } from './supadata-adapter';
 import type {
-  YoutubeCaptionBillingContext,
+  YoutubeCaptionBilling,
   YoutubeCaptionFetchResult,
   YoutubeCaptionOutcome,
   YoutubeCaptionUnavailable
@@ -25,13 +25,14 @@ const ASYNC_PENDING_CACHE_TTL_MINUTES = 15;
 /** `ai_token_usage.course_id` is NOT NULL but carries no FK, so unattributed spend uses the nil UUID. */
 const UNATTRIBUTED_COURSE_ID = '00000000-0000-0000-0000-000000000000';
 const PROVIDER_COST_CENTS_PER_CALL = 1;
+const PROVIDER_COST_USD_PER_CALL = PROVIDER_COST_CENTS_PER_CALL / 100;
 
 export interface FetchAndCacheYoutubeCaptionsInput {
   youtubeVideoId: string;
   canonicalUrl: string;
   preferredLanguages?: string[];
   apiKey: string;
-  billing: YoutubeCaptionBillingContext;
+  billing: YoutubeCaptionBilling;
 }
 
 /**
@@ -44,6 +45,11 @@ export interface FetchAndCacheYoutubeCaptionsInput {
  *
  * Transient provider errors rethrow so the job retries; the charge is still
  * recorded, because Supadata bills on request rather than on success.
+ *
+ * Billed to a caller's own `budget` (a course build's), the fetch skips the
+ * plan gate and the balance check and debits nothing from the org: it reserves
+ * the provider call against that budget instead, and is unavailable with
+ * `budget_exhausted` when the budget cannot cover it.
  */
 export async function fetchAndCacheYoutubeCaptions(
   input: FetchAndCacheYoutubeCaptionsInput
@@ -51,8 +57,7 @@ export async function fetchAndCacheYoutubeCaptions(
   const { youtubeVideoId, canonicalUrl, preferredLanguages, apiKey, billing } = input;
   const language = resolveRequestLanguage(preferredLanguages);
 
-  const allowed = await canOrgFetchYoutubeCaptions(billing.organizationId);
-  if (!allowed) {
+  if (!('budget' in billing) && !(await canOrgFetchYoutubeCaptions(billing.organizationId))) {
     return { unavailable: true, reason: 'plan_gated', providerCalls: 0 };
   }
 
@@ -80,7 +85,11 @@ export async function fetchAndCacheYoutubeCaptions(
   }
 
   const selfHosted = isSelfHostedInstance();
-  if (!selfHosted) {
+  if ('budget' in billing) {
+    if (!(await billing.budget.reserve(PROVIDER_COST_USD_PER_CALL))) {
+      return { unavailable: true, reason: 'budget_exhausted', providerCalls: 0 };
+    }
+  } else if (!selfHosted) {
     const balance = await getTokenBalance(billing.organizationId);
     if (balance.remaining < CAPTION_FETCH_COST_UNITS) {
       return { unavailable: true, reason: 'token_limit_reached', providerCalls: 0 };
@@ -123,13 +132,13 @@ export async function fetchAndCacheYoutubeCaptions(
   return { ...result, providerCalls };
 }
 
-/** Charges the org even when the call throws — Supadata bills on request. */
+/** Charges the org, or the caller's budget, even when the call throws — Supadata bills on request. */
 async function callProviderAndBill(input: {
   apiKey: string;
   youtubeVideoId: string;
   canonicalUrl: string;
   language: string;
-  billing: YoutubeCaptionBillingContext;
+  billing: YoutubeCaptionBilling;
   providerCalls: number;
   selfHosted: boolean;
 }): Promise<YoutubeCaptionFetchResult | YoutubeCaptionUnavailable> {
@@ -143,20 +152,26 @@ async function callProviderAndBill(input: {
   }
 }
 
-/** Wrapped so a metering failure can never lose a transcript we already paid for. */
+/**
+ * Wrapped so a metering failure can never lose a transcript we already paid for. A caller's budget settles the
+ * reservation the fetch made; the org is debited only when it pays.
+ */
 async function debitCaptionFetch(
-  billing: YoutubeCaptionBillingContext,
+  billing: YoutubeCaptionBilling,
   providerCalls: number,
   selfHosted: boolean
 ): Promise<void> {
-  if (providerCalls <= 0 || selfHosted) {
-    return;
-  }
-
-  const costUnits = CAPTION_FETCH_COST_UNITS * providerCalls;
-  const courseId = billing.courseId ?? UNATTRIBUTED_COURSE_ID;
-
   try {
+    if ('budget' in billing) {
+      await billing.budget.settle(PROVIDER_COST_USD_PER_CALL, PROVIDER_COST_USD_PER_CALL * providerCalls);
+      return;
+    }
+    if (providerCalls <= 0 || selfHosted) {
+      return;
+    }
+
+    const costUnits = CAPTION_FETCH_COST_UNITS * providerCalls;
+    const courseId = billing.courseId ?? UNATTRIBUTED_COURSE_ID;
     await recordFlatCostUnits(billing.organizationId, billing.userId, courseId, costUnits, CAPTION_FETCH_MODEL_LABEL);
   } catch (error) {
     console.error('debitCaptionFetch failed to record caption spend:', error);

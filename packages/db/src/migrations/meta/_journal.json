@@ -414,6 +414,13 @@
       "when": 1796019442686,
       "tag": "0058_cohort_newsfeed_author_set_null",
       "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1796036400000,
+      "tag": "0059_onboarding_v2",
+      "breakpoints": true
     }
   ]
 }

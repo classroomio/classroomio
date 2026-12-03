@@ -71,6 +71,27 @@ Add the menu label at `course.navItem.lessons.materials.blocks.types.<type>` and
 - **Public API.** `packages/utils/src/validation/public-api/course-lesson-block.ts` lists the types API keys may create, each with a friendlier payload. Add a variant only if integrations should create the type.
 - **Asset-backed playback.** A new `media` kind needs a branch in `enrichBlocksMedia` (`packages/core/src/services/block/block-view.ts`) and a slot in `LESSON_MEDIA_SLOTS` (`block.ts`).
 
+## Course builder
+
+Adding a type to `BLOCK_DEFINITIONS` fails the utils typecheck until it has one line in `COURSE_BUILDER_BLOCKS` (`registry.ts`), the website course builder's policy for every type. Pick its `via`:
+
+- `native`: the builder's own lesson blocks become this type at export: text and callouts a `note`, an image an `image`, a video a `video`. `export.ts` in `packages/core/src/services/course-builder` maps them, typed against this list.
+- `catalogue`: the builder writes the block from documentation through its `agent` contract, so only a type whose definition has `agent` type-checks here. `courseBuilderBlockCatalogue()` in `export.ts` turns each such line into a catalogue entry with `z.toJSONSchema(agent.inputSchema)` and a check through `agent.inputSchema` and the data schema. The export stores `agent.fromInput(input, null)` once `parseBlockData` accepts it, else drops the block with a warning. Add a sample input for it to the contract test in `apps/api/src/__tests__/course-builder-export.test.ts`, and add the type only after the course-builder eval (`prd/course-builder/README.md`, §10) shows it helps.
+- `none`: the builder never makes it; `reason` says why.
+
+A `catalogue` line also says who writes the block, `by`:
+
+- `writer`: the lesson writer writes it, given `agent.purpose` followed by the line's `rule` (guidance on when the block helps a learner, never a fixed position or count). `check` picks how the built course checks it:
+  - `claims`: the block's text (its string fields, without ids and URLs) is checked against the pages it cites like any lesson text.
+  - `figures`: every number of the input must be written in the text of the blocks it cites, in one unit form shared by all of them and as a quantity, not a year, version, id or phone number (formats normalised, nothing computed). `figures(input, cited)` then says what else that text rules out (Chart: a pie only for percentages that sum to 100 or parts of a total the text names, a line only for points in time in order). A failure asks the writer for text instead, and a block still failing at the check is taken out. Its text is then checked as claims.
+  - Set `fromTable(table)` for a block that shows numbers: it builds the input from one column of numbers code read in a source block (`{ caption, label, measure, unit, rows: [{ label, value }] }`, already one unit form, quantities only, 2 to 12 rows), or returns null when the column does not suit the block. The writer is then offered that block ready made and only decides where it helps, naming it instead of typing its numbers (Chart: a pie for percentages that sum to about 100, a line for points in time in order, else a bar, titled by the heading and column header).
+  - Set `withItemImage(input, index, image)` for a teaching block whose items can show an image (a step, a tab): the builder then shows a source screenshot on the item of the first array at the top of the input that cites the text the screenshot follows, when `validate` accepts the result, and the export applies it for https images only.
+- `quiz`: the section quiz request writes the content for a lesson, checked like quiz questions, and code builds the block and places it after the last text of its lesson that cites what it covers. The lesson writer is never offered it.
+  - `from: 'question'` with `fromQuestion(question)`: at most one single-answer question a lesson, on a fact the section check and final quiz do not test. It must meet the quiz option rules and pass the blind key check, else it is dropped and reported.
+  - `from: 'pairs'` with `fromPairs(pairs)`: the key terms a lesson's sources define, each with its meaning. They are matched blind to their shuffled meanings and each meaning is checked as a claim; a lesson keeps a deck only with at least two verified terms.
+
+Every catalogued block needs at least two items in each list at the top of its input.
+
 ## Rendering on a new surface
 
 Blocks render anywhere through `BlockReader` (view) and `BlockEditor` (edit) from `features/block/components/`:

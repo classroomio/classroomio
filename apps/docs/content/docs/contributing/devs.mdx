@@ -199,6 +199,10 @@ Set `GOOGLE_API_KEY` at least: students always use the default model. The chat t
 
 The AI button shows unless `PUBLIC_IS_AI_ENABLED=false` is set for the dashboard. When the chat panel opens, the dashboard calls `GET /agent/status`; without a Google, OpenAI or Anthropic key, a notice that the AI tutor isn't enabled replaces the message input. The API returns 503 `AI_NOT_CONFIGURED` if the selected model's provider key is missing. For optional Tinybird observability, set `TINYBIRD_TOKEN` (and optionally `TINYBIRD_BASE_URL`) in `apps/api/.env`.
 
+## Guided onboarding and AI starter courses
+
+Guided onboarding (business questions, preparing, customise) is the default for new workspaces. AI starter courses need one provider key (for example `GOOGLE_API_KEY`) on the API, and on the jobs worker too when Redis is configured, because the worker then writes them. Building courses from a website also needs `ANTHROPIC_API_KEY` on the API and the jobs worker, plus Redis. Without a key, onboarding creates built-in sample courses.
+
 ## Troubleshooting
 
 | Symptom | Cause | Fix |

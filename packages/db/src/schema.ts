@@ -9,6 +9,7 @@ import {
   integer,
   json,
   jsonb,
+  numeric,
   pgEnum,
   pgTable,
   pgView,
@@ -24,8 +25,31 @@ import {
 } from 'drizzle-orm/pg-core';
 
 import type { AnswerData } from '@cio/question-types';
+import { COURSE_IMPORT_SOURCE_TYPES } from '@cio/utils/constants/course-import';
 import { COURSE_TYPE_VALUES } from '@cio/utils/constants/course-type';
 import type { TAutomationChannel, TCreatedVia } from '@cio/utils/constants/created-via';
+import {
+  COURSE_BUILD_COURSE_STATUSES,
+  COURSE_BUILD_SOURCE_STATUSES,
+  COURSE_BUILD_STAGES,
+  COURSE_BUILD_STATUSES
+} from '@cio/utils/constants/course-build';
+import {
+  ONBOARDING_COMPLETION_ROUTES,
+  ONBOARDING_PHASES,
+  STARTER_JOB_MODES,
+  STARTER_JOB_STAGES,
+  STARTER_JOB_STATUSES,
+  type TOnboardingCompletionRoute,
+  type TStarterJobMode
+} from '@cio/utils/constants/onboarding';
+import type {
+  TOnboardingBrand,
+  TOnboardingBusinessDraft,
+  TOnboardingStarterInput,
+  TOnboardingTour,
+  TOnboardingWebsiteExtraction
+} from '@cio/utils/validation/onboarding';
 import type { CourseProgressionMode } from '@cio/utils/functions/course-progression';
 import { EMAIL_LOCALES } from '@cio/utils/email';
 import { LESSON_VERSION_KIND_VALUES, type TBlockChangeSource } from '@cio/utils/constants/lesson-version';
@@ -40,7 +64,16 @@ export const locale = pgEnum('LOCALE', [...EMAIL_LOCALES]);
 export const lessonVersionKind = pgEnum('LESSON_VERSION_KIND', [...LESSON_VERSION_KIND_VALUES]);
 export const plan = pgEnum('PLAN', ['EARLY_ADOPTER', 'ENTERPRISE', 'BASIC']);
 export const earlyAdopterClaimStatus = pgEnum('EARLY_ADOPTER_CLAIM_STATUS', ['pending', 'claimed', 'canceled']);
-export const courseImportSourceType = pgEnum('COURSE_IMPORT_SOURCE_TYPE', ['prompt', 'pdf', 'course']);
+export const courseImportSourceType = pgEnum('COURSE_IMPORT_SOURCE_TYPE', COURSE_IMPORT_SOURCE_TYPES);
+export const onboardingPhase = pgEnum('ONBOARDING_PHASE', [...ONBOARDING_PHASES]);
+export const onboardingStarterJobStatus = pgEnum('ONBOARDING_STARTER_JOB_STATUS', [...STARTER_JOB_STATUSES]);
+export const onboardingStarterJobStage = pgEnum('ONBOARDING_STARTER_JOB_STAGE', [...STARTER_JOB_STAGES]);
+export const onboardingStarterJobMode = pgEnum('ONBOARDING_STARTER_JOB_MODE', [...STARTER_JOB_MODES]);
+export const onboardingCompletionRoute = pgEnum('ONBOARDING_COMPLETION_ROUTE', [...ONBOARDING_COMPLETION_ROUTES]);
+export const courseBuildStatus = pgEnum('COURSE_BUILD_STATUS', [...COURSE_BUILD_STATUSES]);
+export const courseBuildStage = pgEnum('COURSE_BUILD_STAGE', [...COURSE_BUILD_STAGES]);
+export const courseBuildSourceStatus = pgEnum('COURSE_BUILD_SOURCE_STATUS', [...COURSE_BUILD_SOURCE_STATUSES]);
+export const courseBuildCourseStatus = pgEnum('COURSE_BUILD_COURSE_STATUS', [...COURSE_BUILD_COURSE_STATUSES]);
 export const courseImportDraftStatus = pgEnum('COURSE_IMPORT_DRAFT_STATUS', ['DRAFT', 'PUBLISHED', 'ARCHIVED']);
 export const organizationApiKeyType = pgEnum('ORGANIZATION_API_KEY_TYPE', ['mcp', 'api', 'zapier']);
 export const automationUsageCategory = pgEnum('AUTOMATION_USAGE_CATEGORY', ['read', 'write', 'publish']);
@@ -3512,6 +3545,322 @@ export const courseImportDraft = pgTable(
   ]
 );
 
+export const onboardingSession = pgTable(
+  'onboarding_session',
+  {
+    profileId: uuid('profile_id')
+      .primaryKey()
+      .notNull()
+      .references(() => profile.id, { onDelete: 'cascade' }),
+    organizationId: uuid('organization_id').references(() => organization.id, { onDelete: 'set null' }),
+    phase: onboardingPhase().default('business').notNull(),
+    business: jsonb().default({}).notNull().$type<TOnboardingBusinessDraft>(),
+    brand: jsonb().default({}).notNull().$type<TOnboardingBrand>(),
+    tour: jsonb().default({}).notNull().$type<TOnboardingTour>(),
+    termsAcceptedAt: timestamp('terms_accepted_at', { withTimezone: true, mode: 'string' }),
+    completedAt: timestamp('completed_at', { withTimezone: true, mode: 'string' }),
+    completedVia: onboardingCompletionRoute('completed_via').$type<TOnboardingCompletionRoute>(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
+  },
+  (table) => [index('idx_onboarding_session_org_id').on(table.organizationId)]
+);
+
+export const onboardingStarterJob = pgTable(
+  'onboarding_starter_job',
+  {
+    id: uuid()
+      .default(sql`gen_random_uuid()`)
+      .primaryKey()
+      .notNull(),
+    organizationId: uuid('organization_id')
+      .notNull()
+      .references(() => organization.id, { onDelete: 'cascade' }),
+    profileId: uuid('profile_id')
+      .notNull()
+      .references(() => profile.id, { onDelete: 'cascade' }),
+    status: onboardingStarterJobStatus().default('PENDING').notNull(),
+    stage: onboardingStarterJobStage().default('queued').notNull(),
+    mode: onboardingStarterJobMode().$type<TStarterJobMode>().notNull(),
+    inputHash: varchar('input_hash').notNull(),
+    input: jsonb().notNull().$type<TOnboardingStarterInput>(),
+    extraction: jsonb().$type<TOnboardingWebsiteExtraction>(),
+    error: jsonb().$type<{ code: string; message: string }>(),
+    modelId: varchar('model_id'),
+    /** The website build behind this starter job, when the organisation gave a website. */
+    courseBuildJobId: uuid('course_build_job_id').references(() => courseBuildJob.id, { onDelete: 'set null' }),
+    startedAt: timestamp('started_at', { withTimezone: true, mode: 'string' }),
+    finishedAt: timestamp('finished_at', { withTimezone: true, mode: 'string' }),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
+  },
+  (table) => [
+    index('idx_onboarding_starter_job_org_created').on(table.organizationId, table.createdAt),
+    uniqueIndex('onboarding_starter_job_org_input_active')
+      .on(table.organizationId, table.inputHash)
+      .where(sql`${table.status} in ('PENDING', 'RUNNING')`)
+  ]
+);
+
+/** The model requests and tokens one `<stage>:<role>` key of a build used. */
+export interface CourseBuildTokenTotals {
+  requests: number;
+  inputTokens: number;
+  cacheReadTokens: number;
+  cacheWriteTokens: number;
+  outputTokens: number;
+}
+
+export interface CourseBuildResultSource {
+  kind: string;
+  host: string | null;
+  outcome: string | null;
+  pagesRead: number;
+  pagesDeclared: number | null;
+  completeness: string | null;
+}
+
+export interface CourseBuildResultSetAside {
+  title: string;
+  sections: number;
+  estimateUsd: number | null;
+}
+
+/** One page a build read, in read order: its body stays in `course_build_page`. */
+export interface CourseBuildResultPage {
+  kind: string;
+  host: string | null;
+  /** Path and query of the page's URL; the host is `host`. */
+  path: string;
+  title: string;
+  words: number;
+  blocks: number;
+  rung: number;
+  representation: string | null;
+  teachable: boolean;
+  /** Kept for naming checks (release notes, pricing) but never taught from. */
+  referenceOnly: boolean;
+  excluded: string | null;
+}
+
+export interface CourseBuildResultCourse {
+  position: number;
+  title: string;
+  status: string;
+  basis: string | null;
+  valid: boolean | null;
+  sections: number;
+  lessons: number;
+  exercises: number;
+  questions: number;
+  sourcePages: number | null;
+  sourceCharacters: number | null;
+  estimateUsd: number | null;
+  costUsd: number;
+  secondsByStage: Record<string, number>;
+  conformance: { rewritten: number; offSpec: number } | null;
+  claims: { total: number; unchecked: number; flaggedByKind: Record<string, number> } | null;
+  removedItems: number;
+  gaps: number;
+  errorCode: string | null;
+}
+
+export interface CourseBuildRoleModel {
+  model: string;
+  effort: string;
+}
+
+export const courseBuildJob = pgTable(
+  'course_build_job',
+  {
+    id: uuid()
+      .default(sql`gen_random_uuid()`)
+      .primaryKey()
+      .notNull(),
+    organizationId: uuid('organization_id')
+      .notNull()
+      .references(() => organization.id, { onDelete: 'cascade' }),
+    profileId: uuid('profile_id')
+      .notNull()
+      .references(() => profile.id, { onDelete: 'cascade' }),
+    status: courseBuildStatus().default('PENDING').notNull(),
+    stage: courseBuildStage().default('queued').notNull(),
+    /** The website, locale, onboarding answers, course count, page limits and budget. */
+    scope: jsonb().notNull().$type<Record<string, unknown>>(),
+    /** Discovery's source map without the accepted sources, which are rows of `course_build_source`. */
+    sourceMap: jsonb('source_map').$type<Record<string, unknown>>(),
+    gate: jsonb().$type<Record<string, unknown>>(),
+    /** Page cards' failures, the glossary, product pages and alias conflicts. */
+    understanding: jsonb().$type<Record<string, unknown>>(),
+    courseList: jsonb('course_list').$type<Record<string, unknown>>(),
+    costUsd: doublePrecision('cost_usd').default(0).notNull(),
+    /** Budget held by the build's model requests and caption fetches in flight, in every worker. */
+    reservedUsd: numeric('reserved_usd', { mode: 'number' }).default(0).notNull(),
+    /** `reservedUsd` by holder (a source, a course or the build), so a restarted stage frees only what it held. */
+    reservedUsdByHolder: jsonb('reserved_usd_by_holder').default({}).notNull().$type<Record<string, number>>(),
+    costByRole: jsonb('cost_by_role').default({}).notNull().$type<Record<string, number>>(),
+    secondsByStage: jsonb('seconds_by_stage').default({}).notNull().$type<Record<string, number>>(),
+    /** The tokens each `<stage>:<role>` used, from the stage's ledger. */
+    usageByRole: jsonb('usage_by_role').default({}).notNull().$type<Record<string, CourseBuildTokenTotals>>(),
+    error: jsonb().$type<{ code: string; message: string }>(),
+    startedAt: timestamp('started_at', { withTimezone: true, mode: 'string' }),
+    finishedAt: timestamp('finished_at', { withTimezone: true, mode: 'string' }),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
+  },
+  (table) => [index('idx_course_build_job_org_created').on(table.organizationId, table.createdAt)]
+);
+
+export const courseBuildSource = pgTable(
+  'course_build_source',
+  {
+    id: uuid()
+      .default(sql`gen_random_uuid()`)
+      .primaryKey()
+      .notNull(),
+    jobId: uuid('job_id')
+      .notNull()
+      .references(() => courseBuildJob.id, { onDelete: 'cascade' }),
+    position: integer().notNull(),
+    kind: varchar().notNull(),
+    url: varchar().notNull(),
+    /** The discovered source: evidence, access, redirects, sitemaps. */
+    source: jsonb().notNull().$type<Record<string, unknown>>(),
+    status: courseBuildSourceStatus().default('PENDING').notNull(),
+    outcome: varchar(),
+    completeness: jsonb().$type<Record<string, unknown>>(),
+    pagesRead: integer('pages_read').default(0).notNull(),
+    readAt: timestamp('read_at', { withTimezone: true, mode: 'string' }),
+    error: jsonb().$type<{ code: string; message: string }>(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
+  },
+  (table) => [index('idx_course_build_source_job').on(table.jobId, table.position)]
+);
+
+export const courseBuildPage = pgTable(
+  'course_build_page',
+  {
+    id: uuid()
+      .default(sql`gen_random_uuid()`)
+      .primaryKey()
+      .notNull(),
+    jobId: uuid('job_id')
+      .notNull()
+      .references(() => courseBuildJob.id, { onDelete: 'cascade' }),
+    sourceId: uuid('source_id')
+      .notNull()
+      .references(() => courseBuildSource.id, { onDelete: 'cascade' }),
+    url: varchar().notNull(),
+    position: integer().notNull(),
+    /** The page as read: title, place in the site's tree, locale, updated date and main content. */
+    page: jsonb().notNull().$type<Record<string, unknown>>(),
+    /** Its images (with the stored copy) and videos. */
+    media: jsonb().$type<Record<string, unknown>>(),
+    /** The page card, set by the understand stage. The cleaned corpus is rebuilt from `page` by each stage that needs it. */
+    card: jsonb().$type<Record<string, unknown>>(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
+  },
+  (table) => [
+    index('idx_course_build_page_job').on(table.jobId, table.sourceId, table.position),
+    index('idx_course_build_page_source').on(table.sourceId)
+  ]
+);
+
+export const courseBuildCourse = pgTable(
+  'course_build_course',
+  {
+    id: uuid()
+      .default(sql`gen_random_uuid()`)
+      .primaryKey()
+      .notNull(),
+    jobId: uuid('job_id')
+      .notNull()
+      .references(() => courseBuildJob.id, { onDelete: 'cascade' }),
+    position: integer().notNull(),
+    title: varchar().notNull(),
+    status: courseBuildCourseStatus().default('PLANNED').notNull(),
+    plan: jsonb().notNull().$type<Record<string, unknown>>(),
+    sectionsTotal: integer('sections_total').default(0).notNull(),
+    sectionsWritten: integer('sections_written').default(0).notNull(),
+    written: jsonb().$type<Record<string, unknown>>(),
+    finished: jsonb().$type<Record<string, unknown>>(),
+    courseImportDraftId: uuid('course_import_draft_id').references(() => courseImportDraft.id, {
+      onDelete: 'set null'
+    }),
+    courseId: uuid('course_id').references(() => course.id, { onDelete: 'set null' }),
+    error: jsonb().$type<{ code: string; message: string }>(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
+  },
+  (table) => [index('idx_course_build_course_job').on(table.jobId, table.position)]
+);
+
+export const courseBuildResult = pgTable(
+  'course_build_result',
+  {
+    id: uuid()
+      .default(sql`gen_random_uuid()`)
+      .primaryKey()
+      .notNull(),
+    organizationId: uuid('organization_id')
+      .notNull()
+      .references(() => organization.id, { onDelete: 'cascade' }),
+    /** Unique, and set null when the job is deleted, so the result outlives it. */
+    jobId: uuid('job_id')
+      .unique()
+      .references(() => courseBuildJob.id, { onDelete: 'set null' }),
+    status: courseBuildStatus().notNull(),
+    /** `course_build_job.stage` is `done` once a build ends, so the stage it ended in is recorded here. */
+    endedStage: courseBuildStage('ended_stage').notNull(),
+    gatePassed: boolean('gate_passed'),
+    gateReason: varchar('gate_reason'),
+    errorCode: varchar('error_code'),
+    /** `onboarding` when an onboarding starter job started the build; null when it came from somewhere else. */
+    startedVia: varchar('started_via'),
+    siteHost: varchar('site_host'),
+    locale: varchar(),
+    coursesAsked: integer('courses_asked'),
+    budgetUsd: doublePrecision('budget_usd'),
+    startedAt: timestamp('started_at', { withTimezone: true, mode: 'string' }),
+    finishedAt: timestamp('finished_at', { withTimezone: true, mode: 'string' }),
+    durationSeconds: integer('duration_seconds'),
+    sourcesFound: integer('sources_found').default(0).notNull(),
+    sourcesRead: integer('sources_read').default(0).notNull(),
+    sourcesFailed: integer('sources_failed').default(0).notNull(),
+    sourcesHeld: integer('sources_held').default(0).notNull(),
+    pagesRead: integer('pages_read').default(0).notNull(),
+    teachablePages: integer('teachable_pages'),
+    teachableWords: integer('teachable_words'),
+    coursesPlanned: integer('courses_planned').default(0).notNull(),
+    coursesSetAside: integer('courses_set_aside').default(0).notNull(),
+    planPagesUsed: integer('plan_pages_used'),
+    planPagesExcluded: integer('plan_pages_excluded'),
+    planPagesUnplaced: integer('plan_pages_unplaced'),
+    coursesReady: integer('courses_ready').default(0).notNull(),
+    coursesFailed: integer('courses_failed').default(0).notNull(),
+    sections: integer().default(0).notNull(),
+    lessons: integer().default(0).notNull(),
+    exercises: integer().default(0).notNull(),
+    questions: integer().default(0).notNull(),
+    costUsd: doublePrecision('cost_usd').default(0).notNull(),
+    sources: jsonb().$type<CourseBuildResultSource[]>(),
+    /** The pages the build read, at most 300 in read order; their text stays in `course_build_page`. */
+    pages: jsonb().$type<CourseBuildResultPage[]>(),
+    pagesTruncated: integer('pages_truncated').default(0).notNull(),
+    setAside: jsonb('set_aside').$type<CourseBuildResultSetAside[]>(),
+    courses: jsonb().$type<CourseBuildResultCourse[]>(),
+    costByRole: jsonb('cost_by_role').default({}).notNull().$type<Record<string, number>>(),
+    secondsByStage: jsonb('seconds_by_stage').default({}).notNull().$type<Record<string, number>>(),
+    usageByRole: jsonb('usage_by_role').default({}).notNull().$type<Record<string, CourseBuildTokenTotals>>(),
+    /** The model and effort each pipeline role ran on, so results compare across configuration changes. */
+    models: jsonb().default({}).notNull().$type<Record<string, CourseBuildRoleModel>>(),
+    learningPackageVersion: varchar('learning_package_version'),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
+  },
+  (table) => [index('idx_course_build_result_org_created').on(table.organizationId, table.createdAt)]
+);
+
 // ─── Programs ────────────────────────────────────────────────────────────────
 
 export const programStatus = pgEnum('PROGRAM_STATUS', ['ACTIVE', 'INACTIVE', 'ARCHIVED']);
@@ -4129,6 +4478,7 @@ export const aiTokenUsage = pgTable(
     promptTokens: integer('prompt_tokens').notNull(),
     completionTokens: integer('completion_tokens').notNull(),
     costUnits: integer('cost_units'),
+    countsTowardBalance: boolean('counts_toward_balance').default(true).notNull(),
     model: text().notNull(),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
   },

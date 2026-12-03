@@ -1,5 +1,5 @@
 import { AppError, ErrorCodes } from '@api/utils/errors';
-import type { TProfile } from '@cio/db/types';
+import type { TOrganization, TProfile } from '@cio/db/types';
 import {
   checkSiteNameExists,
   createOrganization,
@@ -12,8 +12,9 @@ import { markWelcomeEmailPending, updateProfile } from '@cio/db/queries/auth';
 
 import { env } from '@cio/core/config/env';
 import { ROLE } from '@cio/utils/constants';
+import { isUniqueConstraintViolation } from '@cio/utils/errors';
 import { PLAN } from '@cio/utils/plans';
-import { db } from '@cio/db/drizzle';
+import { db, type TxClient } from '@cio/db/drizzle';
 import { captureOrganizationCreated } from '@api/services/product-events';
 
 export async function createOrganizationWithOwner(
@@ -23,7 +24,8 @@ export async function createOrganizationWithOwner(
     orgName: string;
     siteName: string;
   },
-  source: 'onboarding' | 'add_org' = 'onboarding'
+  source: 'onboarding' | 'add_org' = 'onboarding',
+  withinTransaction?: (tx: TxClient, organization: TOrganization) => Promise<void>
 ) {
   // Self-hosted: block org creation when an org already exists
   if (env.PUBLIC_IS_SELFHOSTED === 'true') {
@@ -81,6 +83,10 @@ export async function createOrganizationWithOwner(
         await updateProfile(profileId, { fullname: input.fullname }, tx);
       }
 
+      if (withinTransaction) {
+        await withinTransaction(tx, organization);
+      }
+
       const organizations = await getOrganizationByProfileId(profileId, tx);
 
       return { organization, member, organizations };
@@ -95,14 +101,19 @@ export async function createOrganizationWithOwner(
     };
   } catch (error) {
     console.error('Error creating organization:', error);
-    // Handle database constraint violations
-    if (error && typeof error === 'object' && 'code' in error && error.code === '23505') {
+    if (error instanceof AppError) throw error;
+
+    if (isUniqueConstraintViolation(error)) {
       throw new AppError(`Site name '${input.siteName}' already exists`, ErrorCodes.SITENAME_EXISTS, 409);
     }
     throw new AppError(error instanceof Error ? error : new Error('Unknown error'), ErrorCodes.ORG_CREATE_FAILED, 500);
   }
 }
 
+/**
+ * @deprecated Serves the deprecated `POST /onboarding/update-metadata` route for dashboards that predate the guided
+ * onboarding. Remove together with that route.
+ */
 export async function updateUserOnboarding(userId: string, data: Partial<TProfile>) {
   try {
     const updatedProfile = await updateProfile(userId, data);
