@@ -579,6 +579,7 @@ export const deleteOrganizationAudienceMember = async (orgId: string, memberId: 
 
       if (deleted.profileId) {
         await deleteGroupMembershipsForOrgProfiles(orgId, [deleted.profileId], tx);
+        await deleteCohortMembershipsForOrgProfiles(orgId, [deleted.profileId], tx);
       }
 
       return deleted;
@@ -614,6 +615,36 @@ export const deleteGroupMembershipsForOrgProfiles = async (
   } catch (error) {
     console.error('deleteGroupMembershipsForOrgProfiles error:', error);
     throw new Error('Failed to delete group memberships for organization profiles');
+  }
+};
+
+/** Scoped through `cohort.organization_id`, so other orgs are left alone. */
+export const deleteCohortMembershipsForOrgProfiles = async (
+  orgId: string,
+  profileIds: string[],
+  dbClient: DbOrTxClient = db
+): Promise<number> => {
+  if (profileIds.length === 0) {
+    return 0;
+  }
+
+  try {
+    const orgCohortIds = dbClient
+      .select({ id: schema.cohort.id })
+      .from(schema.cohort)
+      .where(eq(schema.cohort.organizationId, orgId));
+
+    const removed = await dbClient
+      .delete(schema.cohortMember)
+      .where(
+        and(inArray(schema.cohortMember.profileId, profileIds), inArray(schema.cohortMember.cohortId, orgCohortIds))
+      )
+      .returning({ id: schema.cohortMember.id });
+
+    return removed.length;
+  } catch (error) {
+    console.error('deleteCohortMembershipsForOrgProfiles error:', error);
+    throw new Error('Failed to delete cohort memberships for organization profiles');
   }
 };
 
@@ -1354,16 +1385,24 @@ export const updateOrganizationPlan = async (
   return plan ?? null;
 };
 
-function getEventModifiedAt(payload: TOrganizationPlan['payload']): string | null {
-  const modifiedAt = (payload as { modifiedAt?: unknown } | null)?.modifiedAt;
+const EVENT_MODIFIED_AT_KEYS = ['modifiedAt', 'modified_at'] as const;
 
-  if (typeof modifiedAt !== 'string') {
-    return null;
+/**
+ * Reads the subscription's modified timestamp from a Polar payload, whether it is camelCase (SDK-parsed) or
+ * snake_case (raw). Returns the original string so sub-millisecond precision survives, or null when absent or invalid.
+ */
+function getEventModifiedAt(payload: TOrganizationPlan['payload']): string | null {
+  const record = payload as Record<string, unknown> | null;
+
+  for (const key of EVENT_MODIFIED_AT_KEYS) {
+    const value = record?.[key];
+
+    if (typeof value === 'string' && !Number.isNaN(new Date(value).getTime())) {
+      return value;
+    }
   }
 
-  const parsed = new Date(modifiedAt);
-
-  return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString();
+  return null;
 }
 
 function isNotNewerThanEvent(payload: TOrganizationPlan['payload']) {
@@ -1373,7 +1412,9 @@ function isNotNewerThanEvent(payload: TOrganizationPlan['payload']) {
     return sql`true`;
   }
 
-  return sql`(${schema.organizationPlan.payload}->>'modifiedAt' is null or (${schema.organizationPlan.payload}->>'modifiedAt')::timestamptz <= ${eventModifiedAt}::timestamptz)`;
+  const storedModifiedAt = sql`coalesce(${schema.organizationPlan.payload}->>'modifiedAt', ${schema.organizationPlan.payload}->>'modified_at')`;
+
+  return sql`(${storedModifiedAt} is null or (${storedModifiedAt})::timestamptz <= ${eventModifiedAt}::timestamptz)`;
 }
 
 /**
@@ -1602,11 +1643,11 @@ export const getActiveOrganizationPlan = async (orgId: string, dbClient: DbOrTxC
  * @param profileIds Array of profile IDs to look up
  * @returns Array of { profileId, email } for matching members
  */
-export async function getOrgMembersByProfileIds(orgId: string, profileIds: string[]) {
+export async function getOrgMembersByProfileIds(orgId: string, profileIds: string[], dbClient: DbOrTxClient = db) {
   try {
     if (profileIds.length === 0) return [];
 
-    return db
+    return dbClient
       .select({
         profileId: schema.organizationmember.profileId,
         email: schema.organizationmember.email,

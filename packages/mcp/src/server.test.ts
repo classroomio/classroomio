@@ -59,6 +59,7 @@ describe('createMcpServer', () => {
     const names = tools.map((tool) => tool.name);
 
     expect(names).toContain('upload_video');
+    expect(names).toContain('upload_document');
     expect(names).toContain('list_team_members');
   });
 
@@ -68,6 +69,7 @@ describe('createMcpServer', () => {
     const names = tools.map((tool) => tool.name);
 
     expect(names).not.toContain('upload_video');
+    expect(names).not.toContain('upload_document');
     expect(names).toContain('list_team_members');
   });
 
@@ -99,7 +101,7 @@ describe('createMcpServer', () => {
     const local = (await (await connect({ includeLocalFileTools: true })).listTools()).tools.map((tool) => tool.name);
     const remote = (await (await connect({ includeLocalFileTools: false })).listTools()).tools.map((tool) => tool.name);
 
-    expect(local.filter((name) => !remote.includes(name))).toEqual(['upload_video']);
+    expect(local.filter((name) => !remote.includes(name))).toEqual(['upload_video', 'upload_document']);
   });
 
   it('sends the course access instructions when a client connects', async () => {
@@ -344,10 +346,11 @@ describe('ClassroomIoApiClient transport', () => {
       }
     );
 
-    const result = await apiClient.listOrganizationCourses({ page: 2, search: 'safety' });
+    const result = await apiClient.listOrganizationCourses({ page: 2, search: 'safety', pricing: 'paid' });
 
     expect(new URL(requests[0]!.url).pathname).toBe('/public-api/v1/courses');
     expect(new URL(requests[0]!.url).searchParams.get('search')).toBe('safety');
+    expect(new URL(requests[0]!.url).searchParams.get('pricing')).toBe('paid');
     expect(result).toEqual({ data: [{ id: 'course-1' }], pagination });
   });
 });

@@ -27,6 +27,7 @@ export const MCP_V1_ROUTE_TOOL_MAP: Record<string, Partial<Record<TRouteMethod, 
     DELETE: 'remove_audience_member'
   },
   '/public-api/v1/assets/images': { POST: 'create_image_upload' },
+  '/public-api/v1/assets/documents': { POST: 'create_document_upload' },
   '/public-api/v1/team': { GET: 'list_team_members' },
   '/public-api/v1/team/invites': { POST: 'invite_team_members' },
   '/public-api/v1/team/invite-link': {
@@ -109,6 +110,7 @@ export const MCP_V1_ROUTE_TOOL_MAP: Record<string, Partial<Record<TRouteMethod, 
     PUT: 'set_lesson_block_content'
   },
   '/public-api/v1/courses/:courseId/lessons/:lessonId/blocks/:blockId/duplicate': { POST: 'duplicate_lesson_block' },
+  '/public-api/v1/courses/:courseId/lessons/:lessonId/blocks/:blockId/html': { GET: 'get_lesson_html_page' },
   '/public-api/v1/courses/:courseId/lessons/:lessonId/comments': {
     GET: 'list_course_lesson_comments',
     POST: 'create_course_lesson_comment'

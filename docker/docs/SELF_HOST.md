@@ -19,7 +19,7 @@ The script pulls and starts: **postgres**, **redis**, **storage** (SeaweedFS obj
 
 It auto-generates secure values for `PRIVATE_SERVER_KEY` and `BETTER_AUTH_SECRET` when they are missing or left at placeholders, and randomizes the object-storage credentials on first provision.
 
-> **The jobs worker is required, not optional.** Without it, video processing, captions/transcription, AI course generation, and most emails are enqueued in Redis but never run: uploads stay stuck "processing" with no error. See [Background Jobs Worker](#background-jobs-worker) below.
+> **The jobs worker is required, not optional.** Without it, video processing, captions/transcription, AI course generation, audience bulk actions on more than 1,000 students, and most emails are enqueued in Redis but never run: uploads stay stuck "processing" with no error. See [Background Jobs Worker](#background-jobs-worker) below.
 
 ## Run from Pre-built Images (no build)
 
@@ -89,7 +89,11 @@ Routing and auth are handled for you. Browser dashboard calls go to the dashboar
 proxied to `PRIVATE_SERVER_URL` (default `http://api:3081`), so normal dashboard auth needs no
 cookie-domain matching between the API and dashboard: the proxy makes it first-party, and Better
 Auth sets host-only cookies. Only set `PUBLIC_SERVER_URL` and `TRUSTED_ORIGINS` if a browser or
-third-party client needs to call the API directly. CSP is read at container startup rather than
+third-party client needs to call the API directly. HTML lesson blocks are the exception: their
+pages load straight from the API in the browser at `/usercontent/html`, so point `HTML_CONTENT_ORIGIN`
+(or `PUBLIC_SERVER_URL`) at a public URL of the API, ideally a separate registrable domain, served
+over https. Compose passes the same `HTML_CONTENT_ORIGIN` to the dashboard, which adds it (or
+`PUBLIC_SERVER_URL`) to its `frame-src`, so you don't add it to `CSP_FRAME_SRC_DOMAINS`. CSP is read at container startup rather than
 baked into the image, so `ALLOWED_EXTERNAL_DOMAINS` (or the per-directive `CSP_SCRIPT_SRC_DOMAINS`,
 `CSP_STYLE_SRC_DOMAINS`, `CSP_CONNECT_SRC_DOMAINS`, `CSP_FRAME_SRC_DOMAINS`, `CSP_FONT_SRC_DOMAINS`,
 `CSP_MEDIA_SRC_DOMAINS` vars) take effect after `./classroomio.sh restart` (no image rebuild
@@ -195,10 +199,11 @@ asynchronously:
 - **Transcription / captions:** via OpenAI Whisper (needs `OPENAI_API_KEY`)
 - **AI course generation:** the "generate a course with AI" agent
 - **Emails:** invites, notifications, and other non-auth emails
+- **Audience bulk actions:** archive, unarchive or delete of more than 1,000 students
 - **Maintenance:** periodic cleanup
 
 It shares Redis and the database with the API. It is started automatically by the full-stack
-script. If it is not running, jobs accumulate in Redis and silently never complete.
+script. If it is not running, jobs accumulate in Redis and silently never complete. Audience bulk actions that wait more than 24 hours fail instead of running when the worker starts.
 
 ```bash
 docker compose --env-file .env -p classroomio -f docker-compose.yaml logs -f jobs

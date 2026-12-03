@@ -120,6 +120,15 @@ describe.skipIf(!shouldRun)('cohort newsfeed authorship (database)', () => {
   });
 
   it("keeps an existing student's cohort role when they author a post", async () => {
+    await db.insert(schema.organizationmember).values({
+      organizationId: fixture.orgId,
+      roleId: ROLE.STUDENT,
+      profileId: fixture.studentId,
+      email: `cohort-feed-student-${fixture.studentId}@example.com`,
+      status: 'ACTIVE',
+      verified: true
+    });
+
     const [studentMember] = await db
       .insert(schema.cohortMember)
       .values({ cohortId: fixture.cohortId, profileId: fixture.studentId, roleId: ROLE.STUDENT })
