@@ -341,6 +341,8 @@ interface TLessonText {
   units: string[];
   /** Each paragraph, list item and heading whole. */
   paragraphs: string[];
+  /** Each list item whole. */
+  items: string[];
   /** A line ending in ":" with the list items and short label lines right after it. */
   leadIns: string[];
   style: TNumberStyle;
@@ -388,6 +390,7 @@ function readLesson(text: string, locale?: string): TLessonText {
     flat: flat(text),
     units,
     paragraphs: blocks.map((block) => block.text),
+    items: blocks.filter((block) => block.item).map((block) => block.text),
     leadIns,
     style: numberStyle(text, locale),
     properWords
@@ -735,6 +738,17 @@ function partsProblems(visual: TPartsVisual, lesson: TLessonText): string[] {
   const nested = all.some(({ part }) => part.parts?.length);
   if (!nested && (all.length < 4 || all.some(({ part }) => !part.role)))
     problems.push('parts need nesting, or four or more parts that each have a role');
+  if (
+    !nested &&
+    all.every(
+      ({ part }) =>
+        part.role &&
+        lesson.items.some(
+          (item) => item.includes(flat(part.role!)) && standalone(item, part.name, names, lesson).length
+        )
+    )
+  )
+    problems.push('the parts are already a list in the lesson, one item each: a page would only repeat it');
   if (all.length < 2) problems.push('a whole needs two or more parts');
   if (all.length > VISUAL_LIMITS.allParts) problems.push(`at most ${VISUAL_LIMITS.allParts} parts`);
   if (all.some(({ depth }) => depth > VISUAL_LIMITS.depth))

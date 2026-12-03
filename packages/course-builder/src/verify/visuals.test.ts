@@ -61,6 +61,29 @@ describe('checkVisual on the test set', () => {
     );
   });
 
+  it('rejects flat parts the lesson already lists one item each, and keeps them when nested or written in sentences', () => {
+    const visual: TVisual = {
+      kind: 'parts',
+      whole: 'Raken',
+      parts: [
+        { name: 'Daily reports', role: 'crews log their day' },
+        { name: 'Time tracking', role: 'hours are captured on time cards' },
+        { name: 'Safety', role: 'toolbox talks are delivered' },
+        { name: 'Documents', role: 'files are shared from the web' }
+      ]
+    };
+    const list =
+      'Raken has four areas.\n\n- Daily reports: crews log their day.\n- Time tracking: hours are captured on time cards.\n- Safety: toolbox talks are delivered.\n- Documents: files are shared from the web.';
+    const prose =
+      'Raken has four areas. In Daily reports, crews log their day. In Time tracking, hours are captured on time cards. In Safety, toolbox talks are delivered. In Documents, files are shared from the web.';
+
+    expect(checkVisual(visual, { text: list })).toContain(
+      'the parts are already a list in the lesson, one item each: a page would only repeat it'
+    );
+    expect(checkVisual(visual, { text: prose })).toEqual([]);
+    expect(checkVisual(lessonOf('L020').visual, lessonOf('L020'))).toEqual([]);
+  });
+
   it('rejects a rule with a choice no case names, which the page would call silent', () => {
     const L163 = lessonOf('L163').visual as Extract<TVisual, { kind: 'rule' }>;
     const unused = { ...L163, cases: L163.cases.filter((entry) => !entry.when.includes(L163.cases[0].when[0])) };
@@ -212,7 +235,9 @@ describe("a part's role naming another part", () => {
       ]
     };
 
-    expect(checkVisual(areas, { text: tabs, locale: 'en' })).toEqual([]);
+    expect(checkVisual(areas, { text: tabs, locale: 'en' })).toEqual([
+      'the parts are already a list in the lesson, one item each: a page would only repeat it'
+    ]);
     expect(checkVisual(menu, { text: navigation, locale: 'en' })).toEqual([]);
   });
 
