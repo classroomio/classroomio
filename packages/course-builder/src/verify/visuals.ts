@@ -498,6 +498,13 @@ function ruleProblems(rule: TRuleVisual, lesson: TLessonText): string[] {
     if (condition.label) problems.push(...nameProblems('the condition', condition.label, names, lesson));
     for (const choice of condition.choices) problems.push(...nameProblems('the choice', choice, names, lesson));
   }
+  rule.conditions.forEach((condition, index) => {
+    for (const choice of condition.choices)
+      if (!rule.cases.some((entry) => entry.when[index] === choice))
+        problems.push(
+          `the choice "${choice}" is named by no case, so the page would say the lesson is silent where it may not be`
+        );
+  });
 
   rule.cases.forEach((entry, index) => {
     const label = `case ${index + 1}`;

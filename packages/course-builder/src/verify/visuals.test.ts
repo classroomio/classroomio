@@ -61,6 +61,15 @@ describe('checkVisual on the test set', () => {
     );
   });
 
+  it('rejects a rule with a choice no case names, which the page would call silent', () => {
+    const L163 = lessonOf('L163').visual as Extract<TVisual, { kind: 'rule' }>;
+    const unused = { ...L163, cases: L163.cases.filter((entry) => !entry.when.includes(L163.cases[0].when[0])) };
+
+    expect(checkVisual(unused, lessonOf('L163'))).toContain(
+      `the choice "${L163.cases[0].when[0]}" is named by no case, so the page would say the lesson is silent where it may not be`
+    );
+  });
+
   it.each(PLANTED_VISUAL_ERRORS.map((planted) => [planted.lesson, planted.error, planted] as const))(
     'rejects %s with %s',
     (_lesson, _error, planted) => {
