@@ -163,7 +163,7 @@
     }
   }
 
-  function goToInviteAuth() {
+  function buildInviteAuthPath(): string {
     const redirectPath = page.url?.pathname ?? `/course/${data.course?.slug ?? ''}/enroll`;
     const redirectSearch = data.token ? `?invite_token=${encodeURIComponent(data.token)}` : '';
     const redirectUrl = `${redirectPath}${redirectSearch}`;
@@ -173,14 +173,20 @@
     const params = new URLSearchParams({ redirect: redirectUrl });
     if (inviteEmail) params.set('email', inviteEmail);
 
-    goto(resolve(`${target}?${params.toString()}`, {}));
+    return resolve(`${target}?${params.toString()}`, {});
+  }
+
+  function goToInviteAuth() {
+    goto(resolve(buildInviteAuthPath()));
   }
 
   async function switchAccount() {
     loading = true;
-    await logout(false);
-    goToInviteAuth();
-    loading = false;
+    const isLoggedOut = await logout(buildInviteAuthPath());
+
+    if (!isLoggedOut) {
+      loading = false;
+    }
   }
 
   async function handleSubmit() {

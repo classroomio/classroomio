@@ -8032,5 +8032,10 @@
       "revoke": "Remove access",
       "revoke_confirm": "Remove this app's access? It will stop working immediately."
     }
+  },
+  "logout": {
+    "loading": "Logging you out...",
+    "error": "We couldn't log you out. Please try again or refresh the page.",
+    "retry": "Try again"
   }
 }

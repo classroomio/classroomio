@@ -91,12 +91,7 @@
 
   async function useDifferentAccount() {
     invalidatePendingHandoff();
-
-    try {
-      await logout();
-    } catch (error) {
-      console.error('logout error:', error);
-    }
+    await logout();
   }
 </script>
 
