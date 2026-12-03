@@ -140,6 +140,8 @@ Discord, Slack, iMessage, etc. cache **embed metadata** and **images** independe
 
 The root `+layout.svelte` adds the canonical URL and `og:url` from the current page URL, so the root server load does not re-run on every navigation. A page's own `pageMetaTags` override both.
 
+Array fields such as `openGraph.images` are replaced only when the page supplies a non-empty array; an empty array keeps the org default.
+
 **OG image URL priority** (`resolveOrgSiteOgImageUrl`):
 
 1. `PUBLIC_OG_IMAGE_URL` — global override (self-hosted branding)
