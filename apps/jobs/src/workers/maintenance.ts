@@ -42,6 +42,7 @@ import {
 
 import { errorMessage } from '../utils/cancel';
 import { log } from '../utils/logger';
+import { registerWorkerShutdown } from '../utils/shutdown';
 
 const connection = createRedisConnection();
 
@@ -357,14 +358,10 @@ worker.on('failed', (job, err) =>
 );
 worker.on('error', (err) => log.error('maintenance-worker-error', { error: errorMessage(err) }));
 
-const shutdown = async (signal: string) => {
-  log.info('maintenance-worker-shutdown', { signal });
+registerWorkerShutdown('maintenance', async () => {
+  log.info('maintenance-worker-shutdown');
   await worker.close();
   await maintenanceQueue.close();
   await schedulerConnection.quit();
   await connection.quit();
-  process.exit(0);
-};
-
-process.on('SIGTERM', () => void shutdown('SIGTERM'));
-process.on('SIGINT', () => void shutdown('SIGINT'));
+});

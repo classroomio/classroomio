@@ -14,7 +14,7 @@
   import { setTheme } from '$lib/utils/functions/theme';
   import { activateLocale, ensureTranslations } from '$lib/utils/functions/translations';
   import { authClient } from '$lib/utils/services/auth/client';
-  import merge from 'lodash/merge';
+  import mergeWith from 'lodash/mergeWith';
   import { MetaTags } from 'svelte-meta-tags';
   import AppModeWatcher from '$features/app/app-mode-watcher.svelte';
   import AppVersionNotifier from '$features/app/app-version-notifier.svelte';
@@ -30,7 +30,14 @@
 
   const canonicalUrl = $derived(new URL(page.url.pathname, page.url.origin).href);
   const metaTags = $derived(
-    merge({}, data.baseMetaTags, { canonical: canonicalUrl, openGraph: { url: canonicalUrl } }, page.data.pageMetaTags)
+    mergeWith(
+      {},
+      data.baseMetaTags,
+      { canonical: canonicalUrl, openGraph: { url: canonicalUrl } },
+      page.data.pageMetaTags,
+      (baseValue: unknown, pageValue: unknown) =>
+        Array.isArray(pageValue) ? (pageValue.length ? pageValue : baseValue) : undefined
+    )
   );
 
   onMount(() => {

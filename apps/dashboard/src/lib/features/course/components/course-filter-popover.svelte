@@ -48,6 +48,7 @@
     isFiltering?: boolean;
     hasActiveFilters?: boolean;
     publishedStatus?: 'all' | 'published' | 'unpublished' | 'private';
+    pricing?: 'all' | 'free' | 'paid';
     courseType?: string;
     courseTypeOptions?: { value: string; label: string }[];
     groups?: FilterGroup[];
@@ -68,6 +69,7 @@
     isFiltering = false,
     hasActiveFilters: hasActiveFiltersOverride = undefined,
     publishedStatus = $bindable('all'),
+    pricing = $bindable('all'),
     courseType = $bindable('all'),
     courseTypeOptions = [],
     groups = [],
@@ -92,6 +94,7 @@
           selectedOrder !== DEFAULT_SORT_ORDER ||
           selectedTags.length > 0 ||
           publishedStatus !== 'all' ||
+          pricing !== 'all' ||
           courseType !== 'all' ||
           hasGroupFilters
   );
@@ -154,6 +157,30 @@
           </div>
         </div>
       {/if}
+
+      <div class="space-y-2">
+        <p class="ui:text-muted-foreground text-xs font-semibold uppercase">{$t('widgets.filter.pricing')}</p>
+        <div class="flex flex-wrap gap-2">
+          <Button
+            type="button"
+            size="sm"
+            variant={pricing === 'all' ? 'secondary' : 'outline'}
+            onclick={() => (pricing = 'all')}>{$t('widgets.filter.all')}</Button
+          >
+          <Button
+            type="button"
+            size="sm"
+            variant={pricing === 'free' ? 'secondary' : 'outline'}
+            onclick={() => (pricing = 'free')}>{$t('widgets.filter.free')}</Button
+          >
+          <Button
+            type="button"
+            size="sm"
+            variant={pricing === 'paid' ? 'secondary' : 'outline'}
+            onclick={() => (pricing = 'paid')}>{$t('widgets.filter.paid')}</Button
+          >
+        </div>
+      </div>
 
       {#if courseTypeOptions.length > 0}
         <div class="space-y-2">

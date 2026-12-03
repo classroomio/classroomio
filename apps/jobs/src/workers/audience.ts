@@ -13,8 +13,10 @@ import { runQueuedAudienceBulkAction } from '@cio/core/services/organization/aud
 import { runQueuedPathBulkEnroll } from '@cio/core/services/learning-path/bulk-enroll';
 import { invalidateOrgStats } from '@cio/core/utils/redis/org-stats-cache';
 
+import { isAudienceJobExpired } from '../utils/audience-job-age';
 import { errorMessage } from '../utils/cancel';
 import { log } from '../utils/logger';
+import { registerWorkerShutdown } from '../utils/shutdown';
 
 const connection = createRedisConnection();
 
@@ -49,6 +51,10 @@ const worker = new Worker(
 
     if (job.name !== JOB_NAMES.audience.bulkAction) {
       throw new Error(`Unknown audience job: ${job.name}`);
+    }
+
+    if (isAudienceJobExpired(job.timestamp)) {
+      throw new Error('Audience bulk action is more than 24 hours old; nothing further was applied');
     }
 
     const data = ZAudienceBulkActionPayload.parse(job.data ?? {});
@@ -89,12 +95,8 @@ worker.on('failed', (job, err) =>
 );
 worker.on('error', (err) => log.error('audience-worker-error', { error: errorMessage(err) }));
 
-const shutdown = async (signal: string) => {
-  log.info('audience-worker-shutdown', { signal });
+registerWorkerShutdown('audience', async () => {
+  log.info('audience-worker-shutdown');
   await worker.close();
   await connection.quit();
-  process.exit(0);
-};
-
-process.on('SIGTERM', () => void shutdown('SIGTERM'));
-process.on('SIGINT', () => void shutdown('SIGINT'));
+});
