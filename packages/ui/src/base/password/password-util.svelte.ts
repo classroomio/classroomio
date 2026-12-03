@@ -15,6 +15,10 @@ const passwordOptions = {
 
 zxcvbnOptions.setOptions(passwordOptions);
 
+export function passwordStrengthScore(value: string): number {
+  return zxcvbn(value).score;
+}
+
 type PasswordRootStateProps = WritableBoxedValues<{
   hidden: boolean;
 }> &

@@ -45,7 +45,7 @@
     {placeholder}
     bind:value
     {disabled}
-    class={isTray ? 'ui:px-3 ui:text-[15px]' : '!ps-0.5'}
+    class={isTray ? 'ui:px-3 ui:text-[15px]' : 'ui:ps-0.5!'}
   />
   {#if suffix}
     <InputGroup.Addon align="inline-end" class={isTray ? cn(trayAddonClass, 'ui:border-l') : undefined}>

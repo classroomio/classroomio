@@ -121,6 +121,7 @@ export type {
   BlockStackWidth
 } from './custom/block-stack';
 export { HighlightText } from './custom/highlight-text';
+export { StepProgress } from './custom/step-progress';
 export { ProductTour } from './custom/product-tour';
 export type { ProductTourFinishReason, ProductTourLabels, ProductTourStep } from './custom/product-tour';
 export { CircularProgress } from './custom/circular-progress';
