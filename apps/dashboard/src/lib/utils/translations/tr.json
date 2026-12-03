@@ -505,7 +505,7 @@
           "small": "2-9 kişi",
           "medium": "10-50 kişi",
           "large": "51-200 kişi",
-          "enterprise": "200+ kişi"
+          "enterprise": "200'den fazla kişi"
         }
       },
       "workspace": {

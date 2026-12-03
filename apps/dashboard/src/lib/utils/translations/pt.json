@@ -6681,7 +6681,7 @@
         "restore_lesson_version": "Restaurou uma versão anterior da lição",
         "undo_lesson_change": "Desfez uma alteração",
         "get_workspace_context": "Espaço de trabalho lido · {count} itens",
-        "update_course_certificate": "Certificados transferíveis ativados"
+        "update_course_certificate": "Certificados para download ativados"
       }
     },
     "student_empty_state": "Pergunte-me qualquer coisa sobre este curso - obtenha explicações, faça testes ou resuma o que está lendo.",
