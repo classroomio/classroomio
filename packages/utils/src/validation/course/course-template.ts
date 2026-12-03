@@ -8,7 +8,7 @@ export const ZTemplateListQuery = z.object({
 export type TTemplateListQuery = z.infer<typeof ZTemplateListQuery>;
 
 export const ZTemplatePreviewParam = z.object({
-  templateId: z.string().min(1)
+  templateId: ZUuid
 });
 export type TTemplatePreviewParam = z.infer<typeof ZTemplatePreviewParam>;
 

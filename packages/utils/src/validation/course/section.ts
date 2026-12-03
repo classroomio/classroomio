@@ -1,5 +1,7 @@
 import * as z from 'zod';
 
+import { ZUuid } from '../shared/id';
+
 // Course Section Schemas
 export const ZCourseSectionCreate = z.object({
   title: z.string().min(1),
@@ -20,7 +22,7 @@ export const ZCourseSectionPromoteUngrouped = z.object({
 export type TCourseSectionPromoteUngrouped = z.infer<typeof ZCourseSectionPromoteUngrouped>;
 
 export const ZCourseSectionGetParam = z.object({
-  sectionId: z.string().min(1)
+  sectionId: ZUuid
 });
 export type TCourseSectionGetParam = z.infer<typeof ZCourseSectionGetParam>;
 

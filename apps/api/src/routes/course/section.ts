@@ -4,6 +4,7 @@ import { courseTeamMemberMiddleware } from '@api/middlewares/course-team-member'
 import { sectionInCourseMiddleware } from '@api/middlewares/section-in-course';
 import { handleError } from '@api/utils/errors';
 import { getEventSource } from '@api/utils/event-source';
+import { invalidIdParamHook } from '@api/utils/id-validation';
 import {
   createCourseSection,
   deleteCourseSectionService,
@@ -56,7 +57,7 @@ export const sectionRouter = new Hono()
     authMiddleware,
     courseTeamMemberMiddleware,
     sectionInCourseMiddleware,
-    zValidator('param', ZCourseSectionGetParam),
+    zValidator('param', ZCourseSectionGetParam, invalidIdParamHook),
     zValidator('json', ZCourseSectionUpdate),
     async (c) => {
       try {
@@ -76,7 +77,7 @@ export const sectionRouter = new Hono()
     authMiddleware,
     courseTeamMemberMiddleware,
     sectionInCourseMiddleware,
-    zValidator('param', ZCourseSectionGetParam),
+    zValidator('param', ZCourseSectionGetParam, invalidIdParamHook),
     async (c) => {
       try {
         const { sectionId } = c.req.valid('param');

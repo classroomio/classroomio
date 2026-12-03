@@ -1,5 +1,7 @@
 import * as z from 'zod';
 
+import { ZNumericId, ZUuid } from '../shared/id';
+
 import { ALLOWED_CONTENT_TYPES } from '../constants';
 import { getSlidePlatformByHost, isAllowedSlideEmbedSrc, SLIDE_PLATFORM_IDS } from '../../functions/slide-embed';
 import { LESSON_COMPLETION_POLICIES } from '../../functions/course-progression';
@@ -121,7 +123,7 @@ export const ZLessonUpdate = z.object({
 export type TLessonUpdate = z.infer<typeof ZLessonUpdate>;
 
 export const ZLessonGetParam = z.object({
-  lessonId: z.string().min(1)
+  lessonId: ZUuid
 });
 export type TLessonGetParam = z.infer<typeof ZLessonGetParam>;
 
@@ -131,8 +133,8 @@ export const ZLessonListQuery = z.object({
 });
 
 export const ZLessonHistoryParam = z.object({
-  courseId: z.string().min(1),
-  lessonId: z.string().min(1)
+  courseId: ZUuid,
+  lessonId: ZUuid
 });
 export type TLessonHistoryParam = z.infer<typeof ZLessonHistoryParam>;
 
@@ -163,7 +165,7 @@ export const ZLessonCommentCreate = z.object({
 export type TLessonCommentCreate = z.infer<typeof ZLessonCommentCreate>;
 
 export const ZLessonCommentGetParam = z.object({
-  commentId: z.string().min(1)
+  commentId: ZNumericId
 });
 export type TLessonCommentGetParam = z.infer<typeof ZLessonCommentGetParam>;
 

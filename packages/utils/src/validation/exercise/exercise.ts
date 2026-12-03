@@ -1,5 +1,7 @@
 import * as z from 'zod';
 
+import { ZUuid } from '../shared/id';
+
 import {
   VIDEO_RECORDING_PLATFORM_MAX_DURATION_SECONDS,
   getStarRatingMaxFromSettings,
@@ -249,7 +251,7 @@ export const ZExerciseUpdate = z.object({
 export type TExerciseUpdate = z.infer<typeof ZExerciseUpdate>;
 
 export const ZExerciseGetParam = z.object({
-  exerciseId: z.string().min(1)
+  exerciseId: ZUuid
 });
 export type TExerciseGetParam = z.infer<typeof ZExerciseGetParam>;
 

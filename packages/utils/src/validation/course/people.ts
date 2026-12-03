@@ -1,12 +1,14 @@
 import * as z from 'zod';
 
+import { ZUuid } from '../shared/id';
+
 import { ROLE } from '@cio/utils/constants';
 
 export const ZCourseRoleId = z.union([z.literal(ROLE.ADMIN), z.literal(ROLE.TUTOR), z.literal(ROLE.STUDENT)]);
 export type TCourseRoleId = z.infer<typeof ZCourseRoleId>;
 
 export const ZCourseMembersParam = z.object({
-  courseId: z.string().min(1)
+  courseId: ZUuid
 });
 export type TCourseMembersParam = z.infer<typeof ZCourseMembersParam>;
 
@@ -70,8 +72,8 @@ export const COURSE_PEOPLE_WINDOW_DAYS: Record<'7d' | '30d' | '90d' | '180d', nu
 };
 
 export const ZCourseMembersMemberParam = z.object({
-  courseId: z.string().min(1),
-  memberId: z.string().min(1)
+  courseId: ZUuid,
+  memberId: ZUuid
 });
 export type TCourseMembersMemberParam = z.infer<typeof ZCourseMembersMemberParam>;
 

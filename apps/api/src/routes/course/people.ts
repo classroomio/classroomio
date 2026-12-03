@@ -19,6 +19,7 @@ import { ZCourseUserAnalyticsParam, ZCourseUserAnalyticsQuery } from '@cio/utils
 import { courseTeamMemberMiddleware } from '@api/middlewares/course-team-member';
 import { getUserCourseAnalytics } from '@cio/core/services/course/course';
 import { handleError } from '@api/utils/errors';
+import { invalidIdParamHook } from '@api/utils/id-validation';
 import { zValidator } from '@hono/zod-validator';
 
 export const membersRouter = new Hono()
@@ -30,7 +31,7 @@ export const membersRouter = new Hono()
   .get(
     '/',
     courseTeamMemberMiddleware,
-    zValidator('param', ZCourseMembersParam),
+    zValidator('param', ZCourseMembersParam, invalidIdParamHook),
     zValidator('query', ZCourseMembersQuery),
     async (c) => {
       try {
@@ -66,7 +67,7 @@ export const membersRouter = new Hono()
   .post(
     '/',
     courseTeamMemberMiddleware,
-    zValidator('param', ZCourseMembersParam),
+    zValidator('param', ZCourseMembersParam, invalidIdParamHook),
     zValidator('json', ZAddCourseMembers),
     async (c) => {
       try {
@@ -97,7 +98,7 @@ export const membersRouter = new Hono()
   .put(
     '/:memberId',
     courseTeamMemberMiddleware,
-    zValidator('param', ZCourseMembersMemberParam),
+    zValidator('param', ZCourseMembersMemberParam, invalidIdParamHook),
     zValidator('json', ZUpdateCourseMember),
     async (c) => {
       try {
@@ -123,22 +124,27 @@ export const membersRouter = new Hono()
    * Deletes a course member
    * Requires authentication and course team membership (admin/tutor role)
    */
-  .delete('/:memberId', courseTeamMemberMiddleware, zValidator('param', ZCourseMembersMemberParam), async (c) => {
-    try {
-      const { courseId, memberId } = c.req.valid('param');
-      const member = await deleteMember(courseId, memberId, { actorProfileId: c.get('user')?.id ?? null });
+  .delete(
+    '/:memberId',
+    courseTeamMemberMiddleware,
+    zValidator('param', ZCourseMembersMemberParam, invalidIdParamHook),
+    async (c) => {
+      try {
+        const { courseId, memberId } = c.req.valid('param');
+        const member = await deleteMember(courseId, memberId, { actorProfileId: c.get('user')?.id ?? null });
 
-      return c.json(
-        {
-          success: true,
-          data: member
-        },
-        200
-      );
-    } catch (error) {
-      return handleError(c, error, 'Failed to delete course member');
+        return c.json(
+          {
+            success: true,
+            data: member
+          },
+          200
+        );
+      } catch (error) {
+        return handleError(c, error, 'Failed to delete course member');
+      }
     }
-  })
+  )
   /**
    * POST /course/:courseId/members/:memberId/reset-progress
    * Clears all learner progress for a course member while keeping them enrolled.
@@ -174,7 +180,7 @@ export const membersRouter = new Hono()
   .get(
     '/:userId/analytics',
     courseTeamMemberMiddleware,
-    zValidator('param', ZCourseUserAnalyticsParam),
+    zValidator('param', ZCourseUserAnalyticsParam, invalidIdParamHook),
     zValidator('query', ZCourseUserAnalyticsQuery),
     async (c) => {
       try {
