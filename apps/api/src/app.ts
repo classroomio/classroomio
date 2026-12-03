@@ -23,10 +23,11 @@ import {
 } from '@api/utils/oauth-proxy-redirect';
 import { Hono } from '@api/utils/hono';
 import { setInternalDispatch } from '@api/utils/internal-dispatch';
-import { ErrorCodes, handlePublicApiError } from '@api/utils/errors';
+import { ErrorCodes, handlePublicApiError, invalidInputResponse } from '@api/utils/errors';
 import { accountRouter } from '@api/routes/account';
 import { agentRouter } from '@api/routes/agent';
 import { auth } from '@cio/db/auth';
+import { isInvalidTextRepresentation } from '@cio/utils/errors';
 import { communityRouter } from '@api/routes/community';
 import { courseRouter } from '@api/routes/course';
 import { dashRouter } from '@api/routes/dash';
@@ -298,6 +299,10 @@ export const app = new Hono()
 
   // Error handling
   .onError((err, c) => {
+    if (isInvalidTextRepresentation(err)) {
+      return invalidInputResponse(c);
+    }
+
     Sentry.captureException(err);
     console.error('Error:', err);
 

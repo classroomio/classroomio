@@ -2,7 +2,14 @@ import type { Context } from 'hono';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
 import { ZodError } from 'zod';
 
-import { AppError, ErrorCodes, type ErrorCode, isUniqueConstraintViolation, toLogSafeError } from '@cio/utils/errors';
+import {
+  AppError,
+  ErrorCodes,
+  type ErrorCode,
+  isInvalidTextRepresentation,
+  isUniqueConstraintViolation,
+  toLogSafeError
+} from '@cio/utils/errors';
 
 // AppError moved to `@cio/utils/errors` so it can be thrown from
 // non-api workspace packages (notably `@cio/core`). Re-exported
@@ -19,6 +26,19 @@ export interface ErrorResponse {
   code: string;
   field?: string;
 }
+
+/**
+ * Answers 400 VALIDATION_ERROR for a value Postgres refused to parse, such as a malformed uuid.
+ */
+export const invalidInputResponse = (c: Context) =>
+  c.json<ErrorResponse>(
+    {
+      success: false,
+      error: 'Request contains a malformed id or value',
+      code: ErrorCodes.VALIDATION_ERROR
+    },
+    400
+  );
 
 function getZodErrorField(error: ZodError): string | undefined {
   const firstIssue = error.issues[0];
@@ -79,6 +99,10 @@ export const handleError = (
       },
       error.statusCode as ContentfulStatusCode
     );
+  }
+
+  if (isInvalidTextRepresentation(error)) {
+    return invalidInputResponse(c);
   }
 
   if (isUniqueConstraintViolation(error)) {

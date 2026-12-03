@@ -93,4 +93,28 @@ describe('handleError', () => {
       code: ErrorCodes.CONFLICT
     });
   });
+
+  it('maps postgres invalid input syntax to 400 VALIDATION_ERROR', async () => {
+    const app = new Hono().get('/test', async (c) => {
+      try {
+        throw {
+          name: 'DrizzleQueryError',
+          message: 'Failed query',
+          cause: { code: '22P02', message: 'invalid input syntax for type uuid: "not-a-uuid"' }
+        };
+      } catch (error) {
+        return handleError(c, error, 'Failed to fetch asset');
+      }
+    });
+
+    const response = await app.request('/test');
+    const body = await response.json();
+
+    expect(response.status).toBe(400);
+    expect(body).toEqual({
+      success: false,
+      error: 'Request contains a malformed id or value',
+      code: ErrorCodes.VALIDATION_ERROR
+    });
+  });
 });
