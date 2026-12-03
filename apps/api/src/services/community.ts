@@ -1,5 +1,6 @@
 import { AppError, ErrorCodes } from '@api/utils/errors';
-import type { TCommunityAnswer, TCommunityQuestion, TNewCommunityQuestion } from '@db/types';
+import { canProfileReachCourse } from '@api/services/course/access';
+import type { TNewCommunityQuestion } from '@db/types';
 import {
   createCommunityQuestion,
   deleteCommentById,
@@ -7,15 +8,63 @@ import {
   deleteQuestionByQuestionId,
   editCommunityQuestion,
   getCommunityQuestion,
+  getCommentAuthorAndCourse,
   getCommunityQuestions,
+  getQuestionAuthorAndCourse,
   submitComment,
   upvoteAnswer,
   upvoteQuestion,
   type CommunityQuestionQueryResult
 } from '@cio/db/queries/community';
 import { getEnrolledCourses, getOrgCourses } from '@cio/db/queries/course';
+import { getCourseOrganizationId } from '@cio/db/queries/tag';
+import { isValidNumericId, isValidUuid } from '@cio/utils/validation';
 
 import { ROLE } from '@cio/utils/constants';
+
+type TCommunityViewer = { orgId: string; profileId: string };
+type TCreateCommunityQuestionInput = Pick<TNewCommunityQuestion, 'title' | 'body' | 'slug'> & { courseId: string };
+type TEditCommunityQuestionInput = { id: number; title: string; body: string; courseId: string };
+type TQuestionScope = { courseId: string | null; organizationId: string | null };
+
+async function canViewerOpenCourse(viewer: TCommunityViewer, courseId: string | null | undefined) {
+  if (!courseId || !isValidUuid(courseId)) {
+    return false;
+  }
+
+  const courseOrgId = await getCourseOrganizationId(courseId);
+  if (courseOrgId !== viewer.orgId) {
+    return false;
+  }
+
+  return canProfileReachCourse(courseId, viewer.profileId);
+}
+
+/**
+ * Returns the question when it is in the viewer's organization and in a course they can open, as the question list
+ * shows it; throws 404 otherwise.
+ */
+async function requireVisibleQuestion<TQuestion extends TQuestionScope>(
+  question: TQuestion | null,
+  viewer: TCommunityViewer
+): Promise<TQuestion> {
+  const isVisible =
+    question !== null &&
+    question.organizationId === viewer.orgId &&
+    (await canViewerOpenCourse(viewer, question.courseId));
+  if (!isVisible) {
+    throw new AppError('Community question not found', ErrorCodes.COMMUNITY_QUESTION_NOT_FOUND, 404);
+  }
+
+  return question;
+}
+
+async function assertCourseOpenToViewer(courseId: string, viewer: TCommunityViewer) {
+  const canOpen = await canViewerOpenCourse(viewer, courseId);
+  if (!canOpen) {
+    throw new AppError('Course not found', ErrorCodes.COURSE_NOT_FOUND, 404);
+  }
+}
 
 export async function fetchCommunityQuestions(
   orgId: string,
@@ -66,16 +115,13 @@ export async function fetchCommunityQuestions(
   }
 }
 
-export async function fetchCommunityQuestion({ slug }: Partial<TCommunityQuestion>) {
+export async function fetchCommunityQuestion(slug: string, viewer: TCommunityViewer) {
   try {
     if (!slug) {
       throw new AppError('Slug is required', ErrorCodes.COMMUNITY_QUESTION_NOT_FOUND, 400);
     }
-    const result = await getCommunityQuestion(slug);
-
-    if (!result) {
-      throw new AppError('Community question not found', ErrorCodes.COMMUNITY_QUESTION_NOT_FOUND, 404);
-    }
+    const storedQuestion = await getCommunityQuestion(slug);
+    const result = await requireVisibleQuestion(storedQuestion, viewer);
 
     return {
       id: result.id,
@@ -99,27 +145,17 @@ export async function fetchCommunityQuestion({ slug }: Partial<TCommunityQuestio
   }
 }
 
-export async function createQuestion({
-  title,
-  body,
-  courseId,
-  organizationId,
-  authorProfileId,
-  votes,
-  slug
-}: Partial<TCommunityQuestion>) {
+export async function createQuestion(question: TCreateCommunityQuestionInput, viewer: TCommunityViewer) {
   try {
-    if (!courseId || !organizationId || !authorProfileId) {
-      throw new AppError('Missing required fields', ErrorCodes.ADD_COMMUNITY_QUESTION_FAILED, 400);
-    }
+    await assertCourseOpenToViewer(question.courseId, viewer);
+
     const result = await createCommunityQuestion({
-      title,
-      body,
-      courseId,
-      organizationId,
-      authorProfileId,
-      votes,
-      slug
+      title: question.title,
+      body: question.body,
+      courseId: question.courseId,
+      slug: question.slug,
+      organizationId: viewer.orgId,
+      authorProfileId: viewer.profileId
     });
 
     if (!result) {
@@ -144,14 +180,23 @@ export async function createQuestion({
   }
 }
 
-export async function editQuestion({ id, title, body, courseId }: Partial<TCommunityQuestion>) {
+/**
+ * Updates a question; the editor must be able to open both its current course and its new one, in the question's
+ * organization.
+ * @throws 404 when the question or the target course is out of reach
+ */
+export async function editQuestion({ id, title, body, courseId }: TEditCommunityQuestionInput, profileId: string) {
   try {
-    if (!id || !courseId) {
-      throw new AppError('Question ID and Course ID are required', ErrorCodes.UPDATE_COMMUNITY_QUESTION_FAILED, 400);
+    const question = await getQuestionAuthorAndCourse(id);
+    if (!question?.organizationId) {
+      throw new AppError('Community question not found', ErrorCodes.COMMUNITY_QUESTION_NOT_FOUND, 404);
     }
-    const result = await editCommunityQuestion({ id, title, body, courseId });
 
-    return result;
+    const editor = { orgId: question.organizationId, profileId };
+    await requireVisibleQuestion(question, editor);
+    await assertCourseOpenToViewer(courseId, editor);
+
+    return await editCommunityQuestion({ id, title, body, courseId });
   } catch (error) {
     console.error('Failed to update community question:', error);
     if (error instanceof AppError) throw error;
@@ -159,12 +204,16 @@ export async function editQuestion({ id, title, body, courseId }: Partial<TCommu
   }
 }
 
-export async function createComment({ body, questionId, authorProfileId, votes }: Partial<TCommunityAnswer>) {
+/**
+ * Posts an answer as the viewer on a question they can see.
+ * @throws 404 when the question is not visible to the viewer
+ */
+export async function createComment(questionId: number, body: string, viewer: TCommunityViewer) {
   try {
-    if (!body || !questionId || !authorProfileId) {
-      throw new AppError('Missing required fields', ErrorCodes.COMMENT_SUBMISSION_FAILED, 400);
-    }
-    const result = await submitComment({ body, questionId, authorProfileId, votes: votes ?? 0 });
+    const question = await getQuestionAuthorAndCourse(questionId);
+    await requireVisibleQuestion(question, viewer);
+
+    const result = await submitComment({ body, questionId, authorProfileId: viewer.profileId, votes: 0 });
 
     if (!result) {
       throw new AppError('Comment submission failed', ErrorCodes.COMMENT_SUBMISSION_FAILED, 404);
@@ -184,17 +233,32 @@ export async function createComment({ body, questionId, authorProfileId, votes }
   }
 }
 
-export async function upvote({ id, isQuestion }: { id: string | number; isQuestion: boolean }) {
+async function findUpvoteTarget(id: string | number, isQuestion: boolean) {
+  const targetId = String(id);
+  if (isQuestion) {
+    return isValidNumericId(targetId) ? getQuestionAuthorAndCourse(targetId) : null;
+  }
+
+  return isValidUuid(targetId) ? getCommentAuthorAndCourse(targetId) : null;
+}
+
+/**
+ * Upvotes a question or answer the viewer can see.
+ * @throws 404 when the question, or the answer's question, is not visible to the viewer
+ */
+export async function upvote(
+  { id, isQuestion }: { id: string | number; isQuestion: boolean },
+  viewer: TCommunityViewer
+) {
   try {
-    let result;
+    const target = await findUpvoteTarget(id, isQuestion);
+    await requireVisibleQuestion(target, viewer);
 
     if (isQuestion) {
-      result = await upvoteQuestion({ id: Number(id) });
-    } else {
-      result = await upvoteAnswer({ id: String(id) });
+      return await upvoteQuestion({ id: Number(id) });
     }
 
-    return result;
+    return await upvoteAnswer({ id: String(id) });
   } catch (error) {
     console.error('Failed to upvote:', error);
     if (error instanceof AppError) throw error;
@@ -228,8 +292,17 @@ export async function deleteComment({ id }: { id: string }) {
   }
 }
 
-export async function deleteCommentsByQuestionId({ questionId }: { questionId: number }) {
+/**
+ * Deletes every answer on a question of the given organization
+ * @throws 404 when the question does not exist or belongs to another organization
+ */
+export async function deleteCommentsByQuestionId({ orgId, questionId }: { orgId: string; questionId: number }) {
   try {
+    const question = await getQuestionAuthorAndCourse(questionId);
+    if (question?.organizationId !== orgId) {
+      throw new AppError('Question not found', ErrorCodes.COMMUNITY_QUESTION_NOT_FOUND, 404);
+    }
+
     const result = await deleteCommentByQuestionId(questionId);
 
     return result;

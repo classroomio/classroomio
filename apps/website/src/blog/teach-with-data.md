@@ -4,7 +4,7 @@ description: 'Insights to how students are picking up the concepts you teach are
 imageUrl: 'https://classroomio.com/blog/analytics-classroom-by-dalle3-classroomio.jpeg'
 date: '2024-01-02'
 author: Rotimi Best
-avatar: /blog/best.jpg
+avatar: https://assets.cdn.clsrio.com/www/team/best/best-192x192.png
 role: Founder
 tags: ['Analytics', 'Educators']
 published: true

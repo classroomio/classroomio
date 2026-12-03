@@ -4,7 +4,7 @@ description: 'On Day 3 of our launch week, we are excited to announce that you c
 imageUrl: 'https://assets.cdn.clsrio.com/blog/self-host.png'
 date: '2024-10-09'
 author: Rotimi Best
-avatar: /blog/best.jpg
+avatar: https://assets.cdn.clsrio.com/www/team/best/best-192x192.png
 role: Founder
 tags: ['Launch Week', 'Self-host', 'Company Update']
 published: true
