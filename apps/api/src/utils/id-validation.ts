@@ -10,6 +10,10 @@ export const invalidIdResponse = (c: Context, label: string) =>
 export const invalidCourseIdHook = (result: { success: boolean }, c: Context) =>
   result.success ? undefined : invalidIdResponse(c, 'course');
 
+/** zValidator hook for an `orgId`-only param schema: answers 400 "Invalid organization ID" on failure. */
+export const invalidOrganizationIdHook = (result: { success: boolean }, c: Context) =>
+  result.success ? undefined : invalidIdResponse(c, 'organization');
+
 type ParamValidationResult = {
   success: boolean;
   error?: { issues: ReadonlyArray<{ path: ReadonlyArray<PropertyKey> }> };
@@ -22,7 +26,10 @@ export const invalidIdParamHook = (result: ParamValidationResult, c: Context) =>
   if (result.success) return undefined;
 
   const failingKey = String(result.error?.issues[0]?.path[0] ?? '');
-  const label = failingKey.endsWith('Id') ? failingKey.slice(0, -2) : 'request';
 
-  return invalidIdResponse(c, label);
+  if (!failingKey.endsWith('Id')) {
+    return c.json({ success: false, error: 'Invalid path parameter', code: ErrorCodes.VALIDATION_ERROR }, 400);
+  }
+
+  return invalidIdResponse(c, failingKey.slice(0, -2));
 };

@@ -96,7 +96,7 @@ export const ZUpdateCourseMember = z
 export type TUpdateCourseMember = z.infer<typeof ZUpdateCourseMember>;
 
 export const ZResetCourseMemberProgressParam = z.object({
-  courseId: z.string().uuid(),
-  memberId: z.string().uuid()
+  courseId: ZUuid,
+  memberId: ZUuid
 });
 export type TResetCourseMemberProgressParam = z.infer<typeof ZResetCourseMemberProgressParam>;

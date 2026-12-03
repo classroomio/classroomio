@@ -153,7 +153,7 @@ export const membersRouter = new Hono()
   .post(
     '/:memberId/reset-progress',
     courseTeamMemberMiddleware,
-    zValidator('param', ZResetCourseMemberProgressParam),
+    zValidator('param', ZResetCourseMemberProgressParam, invalidIdParamHook),
     async (c) => {
       try {
         const user = c.get('user')!;

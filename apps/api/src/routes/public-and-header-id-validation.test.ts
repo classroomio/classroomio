@@ -77,7 +77,7 @@ describe('public routes that take an id in the path', () => {
   it('GET /sso/org/:orgId answers 400 for a malformed org id without reading SSO config', async () => {
     const app = new Hono().route('/sso', ssoDiscoveryRouter);
 
-    await expectInvalidId(await app.request('/sso/org/not-a-uuid'), 'org');
+    await expectInvalidId(await app.request('/sso/org/not-a-uuid'), 'organization');
     expect(mocks.getOrgSsoInfo).not.toHaveBeenCalled();
   });
 

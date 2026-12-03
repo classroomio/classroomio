@@ -309,7 +309,7 @@ export const ZCourseCreateBase = z.object({
   title: z.string().min(1),
   description: z.string().min(1),
   type: ZCourseType,
-  organizationId: z.string().min(1),
+  organizationId: ZUuid,
   compliance: ZComplianceSettings.optional()
 });
 

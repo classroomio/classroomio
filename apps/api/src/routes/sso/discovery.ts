@@ -3,7 +3,7 @@ import { discoverSso, getOrgSsoInfo } from '@api/services/auth/sso';
 
 import { Hono } from '@api/utils/hono';
 import { handleError } from '@api/utils/errors';
-import { invalidIdParamHook } from '@api/utils/id-validation';
+import { invalidOrganizationIdHook } from '@api/utils/id-validation';
 import { ZUuid } from '@cio/utils/validation';
 import { zValidator } from '@hono/zod-validator';
 import * as z from 'zod';
@@ -34,7 +34,7 @@ export const ssoDiscoveryRouter = new Hono()
    * Get SSO info for a specific organization
    * Used when org context is known (e.g., custom domain login)
    */
-  .get('/org/:orgId', zValidator('param', ZSsoOrgParam, invalidIdParamHook), async (c) => {
+  .get('/org/:orgId', zValidator('param', ZSsoOrgParam, invalidOrganizationIdHook), async (c) => {
     try {
       const { orgId } = c.req.valid('param');
       const result = await getOrgSsoInfo(orgId);

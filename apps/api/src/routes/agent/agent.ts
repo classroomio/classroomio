@@ -6,6 +6,8 @@ import { orgAdminMiddleware } from '@api/middlewares/org-admin';
 import { authOrApiKeyMiddleware } from '@api/middlewares/auth-or-api-key';
 import { b64EnvelopeRewrite } from '@api/middlewares/b64-envelope';
 import { handleError, AppError } from '@api/utils/errors';
+import { invalidIdResponse } from '@api/utils/id-validation';
+import { isValidUuid } from '@cio/utils/validation';
 import { MAX_AGENT_DOCUMENT_SIZE } from '@api/constants/upload';
 import { zValidator } from '@hono/zod-validator';
 import { streamText, stepCountIs, convertToModelMessages } from 'ai';
@@ -139,6 +141,10 @@ const agentCoreRouter = new Hono()
       if (!conversationId) {
         throw new AppError('Conversation ID is required', 'CONVERSATION_ID_REQUIRED', 400);
       }
+
+      if (!isValidUuid(courseId)) return invalidIdResponse(c, 'course');
+
+      if (!isValidUuid(conversationId)) return invalidIdResponse(c, 'conversation');
 
       const isTeamMember = await isCourseTeamMemberOrOrgAdmin(courseId, user.id);
       if (!isTeamMember) {

@@ -19,7 +19,7 @@ When a request fails, the API returns an HTTP error status and a JSON body that 
 
 - `error` is meant for people. Don't match on it, since the wording can change.
 - `code` is stable. Use it in your code to decide what to do.
-- `field` names the input that failed. It is present on validation errors and on conflicts that name a field (e.g. `SITENAME_EXISTS` with `field: 'siteName'`).
+- `field` names the input that failed. It is present on most validation errors (a malformed ID in the path or a header can be reported without it) and on conflicts that name a field (e.g. `SITENAME_EXISTS` with `field: 'siteName'`).
 
 ## HTTP status codes
 

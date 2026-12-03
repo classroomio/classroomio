@@ -7,6 +7,7 @@ import {
   ZCourseDeleteParam,
   ZCourseDownloadParam,
   ZCourseClone,
+  ZCourseCreateBase,
   ZCourseGetParam,
   ZCourseProgressParam,
   ZCourseUpdateParam,
@@ -19,7 +20,11 @@ import {
   ZTemplatePreviewQuery
 } from '../src/validation/course/course-template';
 import { ZCourseInviteAuditParam, ZCourseInviteParam, ZCourseInviteRevokeParam } from '../src/validation/course/invite';
-import { ZCourseMembersMemberParam, ZCourseMembersParam } from '../src/validation/course/people';
+import {
+  ZCourseMembersMemberParam,
+  ZCourseMembersParam,
+  ZResetCourseMemberProgressParam
+} from '../src/validation/course/people';
 import { ZCourseSectionCreate, ZCourseSectionGetParam } from '../src/validation/course/section';
 import { ZExerciseCreate, ZExerciseGetParam, ZExerciseSubmissionCreate } from '../src/validation/exercise/exercise';
 import { ZExerciseVideoRecordingParam } from '../src/validation/exercise/video-recording';
@@ -56,6 +61,7 @@ const uuidParamSchemas = [
   ['ZCourseInviteAuditParam', ZCourseInviteAuditParam, { courseId: ID, inviteId: ID }],
   ['ZCourseMembersParam', ZCourseMembersParam, { courseId: ID }],
   ['ZCourseMembersMemberParam', ZCourseMembersMemberParam, { courseId: ID, memberId: ID }],
+  ['ZResetCourseMemberProgressParam', ZResetCourseMemberProgressParam, { courseId: ID, memberId: ID }],
   ['ZCourseSectionGetParam', ZCourseSectionGetParam, { sectionId: ID }],
   ['ZExerciseGetParam', ZExerciseGetParam, { exerciseId: ID }],
   ['ZExerciseVideoRecordingParam', ZExerciseVideoRecordingParam, { exerciseId: ID, questionId: '7' }],
@@ -104,17 +110,25 @@ const bodyAndQueryIdSchemas = [
   ['ZAttendanceListQuery', ZAttendanceListQuery, { courseId: ID }],
   ['ZNewCommunityQuestion', ZNewCommunityQuestion, { slug: 'a-question', title: 'Title', body: 'Body', courseId: ID }],
   ['ZCommunityQuestions', ZCommunityQuestions, { orgId: ID }],
-  ['ZCourseSectionCreate', ZCourseSectionCreate, { courseId: ID, title: 'Section' }],
+  ['ZCourseSectionCreate', ZCourseSectionCreate, { courseId: ID, title: 'Section', order: 1 }],
   ['ZNewsfeedCreate', ZNewsfeedCreate, { courseId: ID, content: 'Hello' }],
   ['ZNewsfeedCommentCreate', ZNewsfeedCommentCreate, { courseNewsfeedId: ID, content: 'Hello' }],
-  ['ZExerciseSubmissionCreate', ZExerciseSubmissionCreate, { exerciseId: ID }],
-  ['ZLessonCommentCreate', ZLessonCommentCreate, { lessonId: ID, content: 'Hello' }],
+  [
+    'ZExerciseSubmissionCreate',
+    ZExerciseSubmissionCreate,
+    { exerciseId: ID, answers: [{ questionId: 1, answer: 'a' }] }
+  ],
+  ['ZLessonCommentCreate', ZLessonCommentCreate, { lessonId: ID, comment: 'Hello' }],
   ['ZLessonListQuery', ZLessonListQuery, { courseId: ID }],
   ['ZTemplateListQuery', ZTemplateListQuery, { organizationId: ID }],
   ['ZTemplatePreviewQuery', ZTemplatePreviewQuery, { organizationId: ID }]
 ] as const;
 
 describe('body and query schemas that require a uuid', () => {
+  it.each(bodyAndQueryIdSchemas)('%s accepts its base payload', (_name, schema, valid) => {
+    expect(schema.safeParse(valid).success).toBe(true);
+  });
+
   it.each(bodyAndQueryIdSchemas)('%s rejects a malformed id and names the field', (_name, schema, valid) => {
     const idKeys = Object.keys(valid).filter((key) => valid[key as keyof typeof valid] === ID);
 
@@ -129,6 +143,7 @@ describe('body and query schemas that require a uuid', () => {
   it.each([
     ['ZExerciseCreate', ZExerciseCreate, 'courseId'],
     ['ZCourseClone', ZCourseClone, 'organizationId'],
+    ['ZCourseCreateBase', ZCourseCreateBase, 'organizationId'],
     ['ZCreateCourseFromTemplate', ZCreateCourseFromTemplate, 'organizationId']
   ] as const)('%s flags a malformed id', (_name, schema, key) => {
     const result = schema.safeParse({ [key]: 'not-a-uuid' });
