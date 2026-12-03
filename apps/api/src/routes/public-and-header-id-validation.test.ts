@@ -14,10 +14,11 @@ const mocks = vi.hoisted(() => ({
   isUserOrgAdmin: vi.fn()
 }));
 
-vi.mock('@cio/db/queries/organization', async (importOriginal) => ({
-  ...(await importOriginal<object>()),
-  isUserOrgAdmin: mocks.isUserOrgAdmin
-}));
+vi.mock('@cio/db/queries/organization', async (importOriginal) => {
+  const original = await importOriginal<typeof import('@cio/db/queries/organization')>();
+
+  return { ...original, isUserOrgAdmin: mocks.isUserOrgAdmin };
+});
 
 vi.mock('@api/middlewares/auth', () => ({
   authMiddleware: async (context: Context, next: Next) => {
@@ -38,15 +39,17 @@ vi.mock('@api/services/auth/sso', () => ({
 vi.mock('@cio/db/queries/assets', () => ({ getAssetById: mocks.getAssetById }));
 vi.mock('@cio/db/queries', () => ({ getMediaTranscriptByAsset: mocks.getMediaTranscriptByAsset }));
 
-vi.mock('@api/services/account', async (importOriginal) => ({
-  ...(await importOriginal<object>()),
-  updateUser: mocks.updateUser
-}));
+vi.mock('@api/services/account', async (importOriginal) => {
+  const original = await importOriginal<typeof import('@api/services/account')>();
 
-vi.mock('@api/services/organization/invite', async (importOriginal) => ({
-  ...(await importOriginal<object>()),
-  getPendingOrgInviteForUser: mocks.getPendingOrgInviteForUser
-}));
+  return { ...original, updateUser: mocks.updateUser };
+});
+
+vi.mock('@api/services/organization/invite', async (importOriginal) => {
+  const original = await importOriginal<typeof import('@api/services/organization/invite')>();
+
+  return { ...original, getPendingOrgInviteForUser: mocks.getPendingOrgInviteForUser };
+});
 
 import { accountRouter } from './account/account';
 import { hlsRouter } from './hls/hls';
