@@ -1,9 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 
-const { starterGet, regeneratePost, tourPut, goto } = vi.hoisted(() => ({
+const { starterGet, regeneratePost, tourPut, stateGet, goto } = vi.hoisted(() => ({
   starterGet: vi.fn(),
   regeneratePost: vi.fn(),
   tourPut: vi.fn(),
+  stateGet: vi.fn(),
   goto: vi.fn()
 }));
 
@@ -40,6 +41,7 @@ vi.mock('$lib/utils/services/api', () => ({
   },
   classroomio: {
     onboarding: {
+      state: { $get: stateGet },
       starter: { $get: starterGet, regenerate: { $post: regeneratePost } },
       tour: { $put: tourPut }
     }
@@ -89,6 +91,47 @@ describe('OnboardingFlowApi starter', () => {
 
     expect(api.starter?.status).toBe('RUNNING');
   });
+
+  it('drops a refresh that a newer refresh already replaced', async () => {
+    const api = new OnboardingFlowApi();
+    const firstRefresh = respondLater();
+    const secondRefresh = respondLater();
+    starterGet.mockReturnValueOnce(firstRefresh.response).mockReturnValueOnce(secondRefresh.response);
+
+    const refreshingFirst = api.refreshStarter();
+    const refreshingSecond = api.refreshStarter();
+    secondRefresh.respond(starter('new-job', 'RUNNING'));
+    await refreshingSecond;
+    firstRefresh.respond(starter('old-job', 'COMPLETED'));
+    await refreshingFirst;
+
+    expect(api.starter?.id).toBe('new-job');
+  });
+});
+
+describe('OnboardingFlowApi load', () => {
+  it('drops a load that a newer load already replaced', async () => {
+    vi.stubGlobal('window', { location: { pathname: '/onboarding/business' } });
+    try {
+      const api = new OnboardingFlowApi();
+      const firstLoad = respondLater();
+      const secondLoad = respondLater();
+      stateGet.mockReturnValueOnce(firstLoad.response).mockReturnValueOnce(secondLoad.response);
+
+      const loadingFirst = api.load();
+      const loadingSecond = api.load();
+      secondLoad.respond({ success: true, data: { screen: 'business' } });
+      const latest = await loadingSecond;
+      firstLoad.respond({ success: true, data: { screen: 'customise' } });
+      const superseded = await loadingFirst;
+
+      expect(superseded).toBeNull();
+      expect(latest?.screen).toBe('business');
+      expect(api.state?.screen).toBe('business');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });
 
 describe('OnboardingFlowApi tour', () => {
@@ -113,6 +156,7 @@ describe('OnboardingFlowApi tour', () => {
     await Promise.all([takingTour, dismissing]);
 
     expect(sentStatuses).toEqual(['active', 'dismissed']);
+    expect(await api.updateTour({ status: 'completed' })).toBe(true);
   });
 });
 

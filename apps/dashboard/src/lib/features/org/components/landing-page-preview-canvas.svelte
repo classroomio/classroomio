@@ -25,6 +25,7 @@
   <div
     class="pointer-events-none absolute top-0 left-0 origin-top-left"
     style="width: {canvasWidth}px; height: {canvasWidth * aspectRatio}px; transform: scale({scale});"
+    inert
   >
     {@render children()}
   </div>

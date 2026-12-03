@@ -374,7 +374,12 @@ class AppInitApi extends BaseApi {
     const onboardingPhase = this.data.onboarding?.phase ?? null;
     const hasJoinedAnotherOrg =
       userHasOrganizations && (onboardingPhase === 'business' || onboardingPhase === 'workspace');
-    const needsOnboarding = onboardingPhase !== null && onboardingPhase !== 'complete' && !hasJoinedAnotherOrg;
+    const userManagesAnOrg = this.data.organizations.some((org) => isOrgManagerRole(org.roleId));
+    const needsOnboarding =
+      onboardingPhase !== null &&
+      onboardingPhase !== 'complete' &&
+      !hasJoinedAnotherOrg &&
+      (!userHasOrganizations || userManagesAnOrg);
 
     // CLOUD: when user has no orgs and isOrgSite is false, route to /onboarding
     // isOrgSite - means the user is on a multi tenant organization site, we don't want to redirect to /onboarding in this case

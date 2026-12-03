@@ -694,6 +694,7 @@
     testId="onboarding-business-fullname"
     className="gap-1.5"
     bind:value={answers.fullname}
+    isDisabled={isSubmitting}
     onInput={(event) => handleFullnameInput(event.currentTarget.value)}
     onKeyDown={finishAcademyOnEnter}
     errorMessage={academyErrors.fullname ? $t(academyErrors.fullname) : undefined}
@@ -708,6 +709,7 @@
     autoComplete={false}
     className="gap-1.5"
     bind:value={answers.orgName}
+    isDisabled={isSubmitting}
     onInput={(event) => handleOrgNameInput(event.currentTarget.value)}
     onKeyDown={finishAcademyOnEnter}
     errorMessage={academyErrors.orgName ? $t(academyErrors.orgName) : undefined}
@@ -722,6 +724,7 @@
       suffix={domainSuffix}
       placeholder={$t('onboarding.v2.workspace.site_name_placeholder')}
       data-testid="onboarding-business-siteName"
+      disabled={isSubmitting}
       oninput={(event) => handleSiteNameInput((event.currentTarget as HTMLInputElement).value)}
       onkeydown={finishAcademyOnEnter}
     />
@@ -736,7 +739,7 @@
   <div data-testid="onboarding-business-outcome">
     <RadioOptionCardGroup
       bind:value={answers.firstOutcome}
-      options={outcomeOptions}
+      options={outcomeOptions.map((option) => ({ ...option, disabled: isSubmitting }))}
       variant="tile"
       onChange={(value) => choose('outcome', 'firstOutcome', value)}
     />
@@ -753,6 +756,7 @@
       options={contextOptions}
       label={$t('onboarding.v2.business.items.business')}
       onChange={chooseContextMode}
+      disabled={isSubmitting}
       testId="onboarding-business-context-mode"
     />
   </div>
@@ -764,6 +768,7 @@
         placeholder={$t('onboarding.v2.business.website_placeholder')}
         name="onboarding-business-website"
         value={answers.websiteUrl}
+        isDisabled={isSubmitting}
         onInput={(event) => handleWebsiteInput(event.currentTarget.value)}
         onBlur={checkWebsite}
         onKeyDown={(event) => {
@@ -775,7 +780,13 @@
         errorMessage={websiteError}
       />
       {#if websiteError}
-        <Button variant="ghost" size="sm" class="w-fit" onclick={() => chooseContextMode('description')}>
+        <Button
+          variant="ghost"
+          size="sm"
+          class="w-fit"
+          disabled={isSubmitting}
+          onclick={() => chooseContextMode('description')}
+        >
           {$t('onboarding.v2.business.describe_instead')}
         </Button>
       {/if}
@@ -786,6 +797,7 @@
       placeholder={$t('onboarding.v2.business.description_placeholder')}
       name="onboarding-business-description"
       bind:value={answers.description}
+      disabled={isSubmitting}
       maxlength={BUSINESS_DESCRIPTION_LIMIT}
       rows={3}
       oninput={handleDescriptionInput}
@@ -800,8 +812,10 @@
   {/if}
 
   <div class="flex flex-wrap justify-end gap-2">
-    <Button variant="ghost" size="sm" onclick={skipWebsite}>{$t('onboarding.v2.business.skip_analysis')}</Button>
-    <Button size="sm" onclick={submitWebsite}>{$t('onboarding.v2.business.next')}</Button>
+    <Button variant="ghost" size="sm" disabled={isSubmitting} onclick={skipWebsite}
+      >{$t('onboarding.v2.business.skip_analysis')}</Button
+    >
+    <Button size="sm" disabled={isSubmitting} onclick={submitWebsite}>{$t('onboarding.v2.business.next')}</Button>
   </div>
 {/snippet}
 
@@ -812,6 +826,7 @@
       <ToggleGroup
         type="single"
         value={answers.jobRole}
+        disabled={isSubmitting}
         onValueChange={(value) => choose('team', 'jobRole', value)}
         aria-labelledby="onboarding-business-role-label"
         class="contents"
@@ -822,6 +837,7 @@
       </ToggleGroup>
       <DropdownMenu.DropdownMenu>
         <DropdownMenu.Trigger
+          disabled={isSubmitting}
           aria-pressed={Boolean(moreRoleSelected)}
           data-pressed={moreRoleSelected ? 'true' : 'false'}
           class="ui:border-border ui:bg-card ui:text-foreground inline-flex items-center gap-[7px] rounded-full border py-2 pr-[14px] pl-[11px] text-[13.5px] whitespace-nowrap transition-colors hover:border-[color-mix(in_oklab,var(--primary)_45%,var(--border))] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ring) data-[pressed=true]:border-(--primary) data-[pressed=true]:bg-[color-mix(in_oklab,var(--primary)_8%,var(--card))]"
@@ -853,6 +869,7 @@
       <ToggleGroup
         type="single"
         value={answers.companySize}
+        disabled={isSubmitting}
         onValueChange={(value) => choose('team', 'companySize', value)}
         aria-labelledby="onboarding-business-size-label"
         class={CHIP_GROUP_CLASS}
@@ -870,6 +887,7 @@
     <ToggleGroup
       type="single"
       value={answers.learningMethod}
+      disabled={isSubmitting}
       onValueChange={(value) => choose('learning', 'learningMethod', value)}
       aria-label={$t('onboarding.v2.business.items.learning')}
       class={CHIP_GROUP_CLASS}
@@ -887,6 +905,7 @@
     <ToggleGroup
       type="single"
       value={answers.source}
+      disabled={isSubmitting}
       onValueChange={chooseSource}
       aria-label={$t('onboarding.v2.business.items.source')}
       class={CHIP_GROUP_CLASS}
@@ -904,6 +923,7 @@
         placeholder={$t('onboarding.v2.business.other_placeholder')}
         name="onboarding-business-source-other"
         bind:value={answers.sourceOther}
+        isDisabled={isSubmitting}
         onInput={changed}
         onKeyDown={finishSourceOnEnter}
       />
@@ -915,6 +935,7 @@
       <ToggleGroup
         type="single"
         value={answers.aiProvider}
+        disabled={isSubmitting}
         onValueChange={chooseProvider}
         aria-labelledby="onboarding-business-provider-label"
         class={CHIP_GROUP_CLASS}
@@ -929,6 +950,7 @@
           placeholder={$t('onboarding.v2.business.other_placeholder')}
           name="onboarding-business-ai-other"
           bind:value={answers.aiProviderOther}
+          isDisabled={isSubmitting}
           onInput={changed}
           onKeyDown={finishSourceOnEnter}
         />
@@ -937,7 +959,9 @@
   {/if}
 
   <div class="flex justify-end">
-    <Button variant="ghost" size="sm" onclick={skipSource}>{$t('onboarding.v2.business.skip')}</Button>
+    <Button variant="ghost" size="sm" disabled={isSubmitting} onclick={skipSource}
+      >{$t('onboarding.v2.business.skip')}</Button
+    >
   </div>
 {/snippet}
 
@@ -989,6 +1013,7 @@
         bind:ref={continueButton}
         onclick={handleContinue}
         loading={isSubmitting}
+        disabled={isSubmitting}
         testId="onboarding-business-continue"
       >
         {$t('onboarding.v2.common.continue')}

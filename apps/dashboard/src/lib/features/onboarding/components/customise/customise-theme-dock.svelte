@@ -59,15 +59,14 @@
   }
 
   onMount(() => {
-    dock?.querySelector('[aria-selected="true"]')?.scrollIntoView({ inline: 'center', block: 'nearest' });
+    dock?.querySelector('[aria-pressed="true"]')?.scrollIntoView({ inline: 'center', block: 'nearest' });
   });
 </script>
 
 <div
   bind:this={dock}
   class="flex snap-x snap-proximity gap-3 overflow-x-auto px-6 py-3.5 pb-[18px]"
-  role="listbox"
-  tabindex="-1"
+  role="group"
   aria-label={$t('onboarding.v2.customise.themes_label')}
   data-testid="onboarding-customise-themes"
   onkeydown={handleKeydown}
@@ -77,8 +76,6 @@
     {@const isPreviewing = theme === previewing}
     {@const locked = isLocked(theme)}
     <div
-      role="option"
-      aria-selected={isSelected}
       class={cn(
         'dock-tile ui:bg-background w-[156px] flex-none snap-center overflow-hidden rounded-[14px] border transition-colors max-md:w-[124px]',
         isSelected
@@ -93,6 +90,7 @@
         type="button"
         class="block w-full cursor-pointer text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--ring)]"
         aria-label={pickLabel(theme)}
+        aria-pressed={isSelected || isPreviewing}
         data-theme-pick={theme}
         onclick={() => onPreview(theme)}
       >
