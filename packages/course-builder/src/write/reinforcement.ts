@@ -135,6 +135,14 @@ export async function checkReinforcement(
 
   const questionJobs = reinforcement.questions.map((entry, index) => async () => {
     const target = questionTarget(`lesson-${entry.lessonKey}`, 1);
+    if (typeof entry.why !== 'string') {
+      removed.push({
+        kind: 'question',
+        target,
+        reason: 'in-lesson question removed: it has no reason its answer is right'
+      });
+      return;
+    }
     const reason = claimsLesson(
       entry.lessonKey,
       [{ text: entry.why, supportBlockIds: entry.question.supportBlockIds }],

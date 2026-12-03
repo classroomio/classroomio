@@ -402,6 +402,13 @@ const lower = (value: string) => value.toLocaleLowerCase();
 const overlaps = (left: Span, right: Span) => left[0] < right[1] && right[0] < left[1];
 const distance = (left: Span, right: Span) =>
   overlaps(left, right) ? 0 : Math.max(right[0] - left[1], left[0] - right[1]);
+/** How far apart two spans of a text read: first by the clause breaks between them (",", ";" or ":" before a space), then by characters. */
+const reach = (text: string, left: Span, right: Span) =>
+  (overlaps(left, right)
+    ? 0
+    : (text.slice(Math.min(left[1], right[1]), Math.max(left[0], right[0])).match(/[,;:](?=\s)/g)?.length ?? 0)) *
+    text.length +
+  distance(left, right);
 
 /** Where `needle` sits in `hay` as a whole word or name: not touching a letter or digit on either side. */
 function spansOf(hay: string, needle: string, caseSensitive: boolean): Span[] {
@@ -524,29 +531,28 @@ function ruleProblems(rule: TRuleVisual, lesson: TLessonText): string[] {
       );
       return;
     }
-    if (choices.some((choice) => lower(choice).includes(lower(entry.then))))
+    if (/\p{L}/u.test(entry.then) && choices.some((choice) => spansOf(choice, entry.then, false).length))
       problems.push(`${label}: its outcome is only a choice's name`);
     if (!lesson.flat.includes(flat(entry.then))) {
       problems.push(`${label}: the outcome ${quoted(entry.then)} is not word for word in the lesson`);
       return;
     }
 
-    const verdicts = lesson.units.flatMap((unit) => {
-      const then = unit.indexOf(flat(entry.then));
-      if (then < 0) return [];
-      const outcome: Span = [then, then + flat(entry.then).length];
-      const nearer: string[] = [];
-      for (const { choice, condition } of named) {
-        const reach = (name: string) =>
-          Math.min(Infinity, ...standalone(unit, name, names, lesson).map((span) => distance(span, outcome)));
-        const own = reach(choice);
-        if (own === Infinity) return [null];
-        const rival = rule.conditions[condition].choices.find((other) => other !== choice && reach(other) <= own);
-        if (rival) nearer.push(`the outcome sits nearer to "${rival}" than to "${choice}"`);
-      }
+    const verdicts = lesson.units.flatMap((unit) =>
+      spansOf(unit, entry.then, true).map((outcome) => {
+        const nearer: string[] = [];
+        for (const { choice, condition } of named) {
+          const nearest = (name: string) =>
+            Math.min(Infinity, ...standalone(unit, name, names, lesson).map((span) => reach(unit, span, outcome)));
+          const own = nearest(choice);
+          if (own === Infinity) return null;
+          const rival = rule.conditions[condition].choices.find((other) => other !== choice && nearest(other) <= own);
+          if (rival) nearer.push(`the outcome sits nearer to "${rival}" than to "${choice}"`);
+        }
 
-      return [nearer];
-    });
+        return nearer;
+      })
+    );
     if (verdicts.some((verdict) => verdict?.length === 0)) return;
     const near = verdicts.find((verdict) => verdict?.length);
     problems.push(

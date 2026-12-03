@@ -98,6 +98,37 @@ describe('checkVisual on the test set', () => {
     );
   });
 
+  it('keeps a rule whose outcomes come before their choices, and a number outcome inside other numbers', () => {
+    const lesson = {
+      locale: 'es',
+      text: [
+        '- Preguntas 1 a 10 (actitudinales): hasta 20 puntos cada una, sin puntaje negativo.',
+        '- Preguntas 11 a 100 (habilidades y conocimientos): +20 por respuesta correcta, −1.125 por incorrecta y 0 en blanco.'
+      ].join('\n')
+    };
+    const rule = {
+      kind: 'rule',
+      conditions: [
+        { choices: ['Preguntas 1 a 10', 'Preguntas 11 a 100'] },
+        { choices: ['correcta', 'incorrecta', 'en blanco'] }
+      ],
+      cases: [
+        { when: ['Preguntas 1 a 10', null], then: 'hasta 20 puntos cada una, sin puntaje negativo' },
+        { when: ['Preguntas 11 a 100', 'correcta'], then: '+20' },
+        { when: ['Preguntas 11 a 100', 'incorrecta'], then: '−1.125' },
+        { when: ['Preguntas 11 a 100', 'en blanco'], then: '0' }
+      ]
+    };
+
+    expect(checkVisual(rule, lesson)).toEqual([]);
+    expect(
+      checkVisual(
+        { ...rule, cases: rule.cases.map((entry, index) => (index === 2 ? { ...entry, then: '+20' } : entry)) },
+        lesson
+      )
+    ).toContain('case 3: in its sentence the outcome sits nearer to "correcta" than to "incorrecta"');
+  });
+
   it.each(PLANTED_VISUAL_ERRORS.map((planted) => [planted.lesson, planted.error, planted] as const))(
     'rejects %s with %s',
     (_lesson, _error, planted) => {
