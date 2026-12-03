@@ -105,7 +105,7 @@ export interface SubscriptionData {
   metadata: {
     orgId?: string;
     orgSlug?: string;
-    triggeredBy?: string;
+    triggeredBy?: string | number;
     kind?: string;
   };
   customFieldData: Record<string, any>;
