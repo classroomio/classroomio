@@ -1166,7 +1166,9 @@ export async function runCourseBuildFinish(jobId: string, courseBuildCourseId: s
  * the rest of its estimate and every other holder keeps what it holds: all the lowest-priority uses of the budget, the
  * page theme and lesson visuals, may spend, so they never set a course aside. A course's requests in flight are paid
  * from its estimate, which already carries `COURSE_COST_MARGIN`; counting their most possible cost instead would leave
- * nothing over while any course is being written, the only time visuals are asked for.
+ * nothing over while any course is being written, the only time visuals are asked for. For the same reason what a
+ * stage still running has spent (in the job's total, not yet in `costByRole`) comes out of the courses' estimates, and
+ * counts on its own only where it is more.
  */
 async function budgetLeftOverUsd(job: TCourseBuildJob): Promise<number> {
   const held = job.reservedUsdByHolder;
@@ -1184,7 +1186,9 @@ async function budgetLeftOverUsd(job: TCourseBuildJob): Promise<number> {
     0
   );
 
-  return scopeOf(job).budgetUsd - job.costUsd - owedToCourses - heldElsewhere;
+  const recordedUsd = Object.values(job.costByRole).reduce((total, cost) => total + cost, 0);
+
+  return scopeOf(job).budgetUsd - recordedUsd - Math.max(owedToCourses, job.costUsd - recordedUsd) - heldElsewhere;
 }
 
 /** Whether the build's budget can pay for a page theme without taking from any course (`budgetLeftOverUsd`). */

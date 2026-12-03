@@ -1136,6 +1136,7 @@ describe("the organisation's page theme", () => {
     const { job, course } = await exportedWith(browserHost, (jobId) => {
       const row = store.jobs.get(jobId)!;
       row.costUsd = row.scope.budgetUsd - 1.02;
+      row.costByRole = { ...row.costByRole, 'plan:planner': row.costUsd };
     });
 
     expect(themes.design).not.toHaveBeenCalled();
