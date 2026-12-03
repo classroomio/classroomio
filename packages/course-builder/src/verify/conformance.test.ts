@@ -11,6 +11,7 @@ import {
   figureProblems,
   figureReading,
   numberColumns,
+  numberedListCounts,
   unstatedFigures,
   type ConformanceLesson
 } from './conformance';
@@ -393,6 +394,77 @@ describe('catalogued block rules', () => {
     expect(figures('12kg, then 12 kg', 12, 12000)).toEqual([12000]);
     expect(figures('Basic 40, Pro 60', 40, 60, 100, 0.4)).toEqual([100, 0.4]);
     expect(figures('Step 1 2024', 1, 2024)).toEqual([]);
+  });
+
+  it('keeps the sign of a number, and never takes a range or a product code for one', () => {
+    const figures = (text: string, ...values: number[]) =>
+      unstatedFigures({ points: values.map((value) => ({ value })) }, text);
+
+    expect(figures('The balance is -12 dollars.', -12)).toEqual([]);
+    expect(figures('The balance is -12 dollars.', 12)).toEqual([12]);
+    expect(figures('A loss of \u22121.5 million.', -1500000)).toEqual([]);
+    expect(figures('Pages 10-12 and COVID-19.', 12, 19)).toEqual([]);
+    expect(figures('Pages 10-12.', -12)).toEqual([-12]);
+  });
+
+  it('never reads a whole count as its neighbour, however large', () => {
+    const figures = (text: string, ...values: number[]) =>
+      unstatedFigures({ points: values.map((value) => ({ value })) }, text);
+
+    expect(figures('1,000,000,000 users', 1000000001)).toEqual([1000000001]);
+    expect(figures('1,000,000,000 users', 1000000000)).toEqual([]);
+    expect(figures('2.3 million users and 1.7bn rows', 2300000, 1700000000)).toEqual([]);
+  });
+
+  it('reads a dot-grouped number with a unit as a quantity, and a dotted version as none', () => {
+    const reading = (text: string, ...values: number[]) =>
+      figureReading({ points: values.map((value) => ({ value })) }, text);
+
+    expect(reading('2.500.000 users in Europe and 1.200.000 users in Asia.', 2500000, 1200000)).toEqual({
+      unit: 'user',
+      problems: []
+    });
+    expect(reading('Upgrade to version 2.500.000 now.', 2500000).problems).toHaveLength(1);
+    expect(reading('It reached 2.500.000.', 2500000).problems).toHaveLength(1);
+  });
+
+  it('offers no chart of a list that leaves a row it cannot read', () => {
+    expect(
+      numberColumns({
+        kind: 'list',
+        headingPath: [],
+        text: '- North: 12 sites\n- South: unavailable\n- East: 7 sites'
+      })
+    ).toEqual([]);
+    expect(
+      numberColumns({
+        kind: 'list',
+        headingPath: [],
+        text: '- North: 12 sites\n- East: 7 sites\n- Total: 19 sites'
+      }).map((table) => table.rows.length)
+    ).toEqual([2]);
+  });
+});
+
+describe('numbered lists', () => {
+  it('counts the items of each numbered list itself, not those of lists nested in them', () => {
+    expect(numberedListCounts('<ol><li>One<ul><li>a</li><li>b</li></ul></li></ol>')).toEqual([1]);
+    expect(numberedListCounts('<ol><li>One</li><li>Two</li><li>Three</li></ol>')).toEqual([3]);
+    expect(numberedListCounts('<ol><li>One<ol><li>a</li><li>b</li></ol></li><li>Two</li></ol>')).toEqual([2, 2]);
+  });
+
+  it('does not take one step with sub-items for a three-step procedure', () => {
+    const nested = lesson([
+      {
+        type: 'text',
+        html: '<ol><li>Open Settings<ul><li>Choose Meters</li><li>Click Add meter</li></ul></li></ol>',
+        citations: [citation('m-1', 'm-3', 'm-4')]
+      }
+    ]);
+    const numbered = spec({ teaches: [{ ...PROCEDURE, stepsNumbered: true }] });
+
+    expect(codeConformance(nested, numbered).map((failure) => failure.check)).toContain('procedure');
+    expect(codeConformance(GOOD, numbered).map((failure) => failure.check)).not.toContain('procedure');
   });
 });
 

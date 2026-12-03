@@ -6,6 +6,7 @@ import { ZQuizQuestion, type QuizQuestion } from '../package/schema';
 import type { BriefLesson, SectionBrief } from '../plan/briefs';
 import type { TaughtItem } from '../plan/lesson-spec';
 import { checkOrdering, singleAnswerProblem } from '../verify/answer-keys';
+import { stopsChecking } from '../verify/check-course';
 import type { BlockLookup, StructuredCaller } from '../verify/types';
 
 const ZQuestionDraft = z.object({
@@ -76,7 +77,7 @@ function allSources(briefs: SectionBrief[]): BriefSource[] {
   return briefs
     .flatMap((brief) => brief.lessons.flatMap((lesson) => lesson.sources))
     .filter((source) => {
-      const key = `${source.pageId}#${source.fromBlockId ?? ''}#${source.toBlockId ?? ''}`;
+      const key = sourceKey(source);
       if (seen.has(key)) return false;
 
       seen.add(key);
@@ -146,23 +147,27 @@ function shownBlocks(source: BriefSource, taught: ReadonlySet<string> | null): C
   return blocks.filter((_, index) => shown.has(index));
 }
 
+function sourceKey(source: BriefSource): string {
+  return `${source.pageId}#${source.fromBlockId ?? ''}#${source.toBlockId ?? ''}`;
+}
+
 /**
- * The sources a quiz is written from. When the lessons carry a spec, a source shows only the blocks its taught items
- * cite, the block on each side and the heading above; otherwise every block. Blocks are numbered from 1 across the
- * sources, so the prompt does not carry their ids.
+ * The sources a quiz is written from. A source only lessons with a spec are written from shows only the blocks their
+ * taught items cite, the block on each side and the heading above; a source a lesson without a spec is written from
+ * shows every block. Blocks are numbered from 1 across the sources, so the prompt does not carry their ids.
  */
 export function quizMaterial(briefs: SectionBrief[]): QuizMaterial {
-  const cited = new Set(
-    briefs.flatMap((brief) =>
-      brief.lessons.flatMap((lesson) => (lesson.spec?.teaches ?? []).flatMap((item) => item.blockIds))
-    )
+  const lessons = briefs.flatMap((brief) => brief.lessons);
+  const cited = new Set(lessons.flatMap((lesson) => (lesson.spec?.teaches ?? []).flatMap((item) => item.blockIds)));
+  const readInFull = new Set(
+    lessons.filter((lesson) => !lesson.spec?.teaches.length).flatMap((lesson) => lesson.sources.map(sourceKey))
   );
-  const taught = cited.size ? cited : null;
   const blockIdOf = new Map<string, string>();
   const numberOf = new Map<string, string>();
   const sources: string[] = [];
 
   for (const source of allSources(briefs)) {
+    const taught = cited.size && !readInFull.has(sourceKey(source)) ? cited : null;
     const lines = shownBlocks(source, taught).map((block) => {
       const number = numberOf.get(block.id) ?? String(numberOf.size + 1);
       numberOf.set(block.id, number);
@@ -180,11 +185,18 @@ export function quizMaterial(briefs: SectionBrief[]): QuizMaterial {
   return { text: sources.join('\n'), blockIdOf, numberOf };
 }
 
+/** The block id a reference names: one block number, bare or in brackets; undefined for any other form, as in `1–2`. */
+function referencedBlockId(reference: string, material: QuizMaterial): string | undefined {
+  const number = reference.match(/^\s*\[?\s*(\d+)\s*\]?\s*$/)?.[1];
+
+  return number === undefined ? undefined : material.blockIdOf.get(String(Number(number)));
+}
+
 function withBlockIds(drafts: QuestionDraft[], material: QuizMaterial): QuestionDraft[] {
   return drafts.map((draft) => ({
     ...draft,
     supportBlockIds: draft.supportBlockIds
-      .map((number) => material.blockIdOf.get(number.replace(/[^0-9]/g, '')))
+      .map((reference) => referencedBlockId(reference, material))
       .filter((id): id is string => !!id)
   }));
 }
@@ -216,7 +228,10 @@ function taughtText(labels: ReadonlyMap<string, TaughtItem>, material: QuizMater
   return `\nTaught items:\n${lines.join('\n')}`;
 }
 
-/** Keeps the questions that meet the item rules and cite blocks of these sources; says why each other one was dropped. */
+/**
+ * Keeps the questions that meet the item rules and cite blocks of these sources, and, when taught items are listed in
+ * `labels`, name one of them in `factRef`; says why each other one was dropped.
+ */
 export function checkQuestions(
   drafts: QuestionDraft[],
   blocks: BlockLookup,
@@ -271,7 +286,14 @@ export function checkQuestions(
       }
     }
 
-    const factId = labels.get(draft.factRef?.trim().toLowerCase() ?? '')?.id ?? null;
+    const factRef = draft.factRef?.trim() ?? '';
+    const factId = labels.get(factRef.toLowerCase())?.id ?? null;
+    if (labels.size && !factId) {
+      problems.push(
+        `${label}: names ${factRef ? `"${factRef}"` : 'no taught item'}, not one of the taught items listed.`
+      );
+      return;
+    }
     if (factId && tested.has(factId)) {
       problems.push(`${label}: tests ${draft.factRef.trim()}, which an earlier question already tests.`);
       return;
@@ -492,9 +514,10 @@ const MAX_MEANING_LENGTH = 400;
 
 /**
  * The in-lesson questions and key terms of a section quiz answer that pass the code checks: a question meets the check
- * question rules, is single choice, belongs to a lesson of the section, is the first for its lesson, and tests an item
- * that neither `testedElsewhere` (the kept check and final questions) nor another lesson question tests; a term belongs
- * to a lesson of the section, cites a block of the sources, is not repeated, and is short enough for a card.
+ * question rules, is single choice, belongs to a lesson of the section, tests a taught item of that lesson and cites
+ * that lesson's sources, is the first for its lesson, and tests an item that neither `testedElsewhere` (the kept check
+ * and final questions) nor another lesson question tests; a term belongs to a lesson of the section, cites a block of
+ * the sources, is not repeated, and is short enough for a card.
  */
 export function reinforcementFrom(
   draft: Pick<SectionQuizDraft, 'lessonQuestions' | 'keyTerms'>,
@@ -521,7 +544,11 @@ export function reinforcementFrom(
       continue;
     }
 
-    const checked = checkQuestions(withBlockIds([entry], material), blocks, LESSON_QUESTION_TYPES, labels);
+    const lesson = brief.lessons.find((candidate) => candidate.key === entry.lesson)!;
+    const lessonItems = new Set((lesson.spec?.teaches ?? []).map((item) => item.id));
+    const lessonLabels = new Map([...labels].filter(([, item]) => lessonItems.has(item.id)));
+    const lessonBlocks = sourceBlocks(lesson.sources);
+    const checked = checkQuestions(withBlockIds([entry], material), lessonBlocks, LESSON_QUESTION_TYPES, lessonLabels);
     if (!checked.questions.length) {
       const asked = `Question 1 ("${entry.prompt.slice(0, 60)}")`;
       problems.push(...checked.problems.map((problem) => label + problem.slice(asked.length)));
@@ -546,7 +573,7 @@ export function reinforcementFrom(
     const supportBlockIds = [
       ...new Set(
         entry.supportBlockIds
-          .map((number) => material.blockIdOf.get(number.replace(/[^0-9]/g, '')))
+          .map((reference) => referencedBlockId(reference, material))
           .filter((id): id is string => !!id && blocks.has(id))
       )
     ];
@@ -610,7 +637,8 @@ const NOTHING_ASKED: ReinforcementAsk = { questions: false, terms: false };
 /**
  * One section's check, its share of the final quiz and at most one practice task in a single request, which suits a
  * small model, and with `ask` its in-lesson questions and key terms in the same request. Asked once more when fewer
- * than 3 check questions or under half the final questions survive the checks. When an answer with `ask` reaches its
+ * than 3 check questions or under half the final questions survive the checks; a retry that fails keeps the first
+ * answer, unless the signal is aborted, the budget is spent or the model cannot be used. When an answer with `ask` reaches its
  * output limit, the section's quiz is written again without it, so the section keeps its check and final share and
  * has no in-lesson questions or key terms.
  */
@@ -678,7 +706,13 @@ async function writeSectionQuiz(
 
   let checked = checkedFrom(await request([]));
   if (checked.check.questions.length < MIN_SECTION_QUESTIONS || checked.final.questions.length * 2 < finalQuestions) {
-    const retried = checkedFrom(await request([...checked.check.problems, ...checked.final.problems]));
+    const retryProblems = [...checked.check.problems, ...checked.final.problems];
+    const retryDraft = await request(retryProblems).catch((error: unknown) => {
+      if (signal?.aborted || stopsChecking(error)) throw error;
+
+      return null;
+    });
+    const retried = retryDraft ? checkedFrom(retryDraft) : checked;
     const longer = (first: CheckedQuestions, second: CheckedQuestions) =>
       second.questions.length >= first.questions.length ? second : first;
     checked = {
@@ -747,9 +781,9 @@ export const QUESTION_REPAIR_SYSTEM = [
 const ZQuestionRepair = z.object({ question: ZQuestionDraft });
 
 /**
- * Rewrites one flagged question from the brief sources that hold the blocks it cites, or the section's sources when it
- * cites none of them, keeping a type its list allows (`finalQuiz` for a final-quiz question). Returns null when no
- * source is left to ask about or the rewrite breaks the item rules.
+ * Rewrites one flagged question from the brief sources that hold the blocks it cites, keeping a type its list allows
+ * (`finalQuiz` for a final-quiz question). Returns null when no brief source holds a block it cites, or the rewrite
+ * breaks the item rules.
  */
 export async function rewriteQuestion(
   caller: StructuredCaller,

@@ -9,12 +9,29 @@ import {
   BLIND_SOLVES,
   checkAnswerKey,
   checkOrdering,
+  checkTermPairs,
   MATCHING_SOLVER_SYSTEM,
-  OPTION_AUDIT_SYSTEM
+  OPTION_AUDIT_SYSTEM,
+  settledAll
 } from './answer-keys';
 import { checkCourse, withCheckedCatalogueBlocks } from './check-course';
-import { checkLessonClaims, claimSentences, lessonClaims, withCorrectedCitations } from './claims';
-import { codeChecks, withoutUnreadLinks, lessonCodeChecks, withoutBadCitations } from './code-checks';
+import {
+  checkLessonClaims,
+  CLAIM_CHECKER_SYSTEM,
+  claimSentences,
+  lessonClaims,
+  withCorrectedCitations,
+  withKeptBlocks,
+  type ClaimResult
+} from './claims';
+import {
+  cleanCitations,
+  codeChecks,
+  normalizeUrl,
+  withoutUnreadLinks,
+  lessonCodeChecks,
+  withoutBadCitations
+} from './code-checks';
 import { repairLoop } from './repair';
 import type { CheckIssue, SourceBlock, StructuredCaller, BlockLookup } from './types';
 
@@ -324,7 +341,12 @@ describe('answer-key checks', () => {
     const ambiguous = fakeCaller((request) =>
       request.system === BLIND_SOLVER_SYSTEM
         ? { chosen: ['Every 15 minutes'], reason: '' }
-        : { options: [{ label: 'Every hour', alsoCorrect: true, reason: 'hourly rollups exist' }] }
+        : {
+            options: [
+              { label: 'Every hour', alsoCorrect: true, reason: 'hourly rollups exist' },
+              { label: 'Once a day', alsoCorrect: false, reason: '' }
+            ]
+          }
     );
 
     const wrongKey = await checkAnswerKey(disagreeing, single('How often?'), { group: 'basics', index: 1 }, BLOCKS);
@@ -562,7 +584,12 @@ describe('course checks', () => {
   const answers = (request: LlmRequest) =>
     request.system === BLIND_SOLVER_SYSTEM
       ? { chosen: ['Every 15 minutes'], reason: 'the source says so' }
-      : { options: [{ label: 'Every hour', alsoCorrect: false, reason: '' }] };
+      : {
+          options: [
+            { label: 'Every hour', alsoCorrect: false, reason: '' },
+            { label: 'Once a day', alsoCorrect: false, reason: '' }
+          ]
+        };
 
   it('tries a failed check again, and lists one that keeps failing as unchecked', async () => {
     let failedOnce = false;
@@ -696,7 +723,12 @@ describe('in-lesson questions and key terms', () => {
         reason: 'the source'
       };
     if (request.system === OPTION_AUDIT_SYSTEM)
-      return { options: [{ label: 'Every hour', alsoCorrect: false, reason: '' }] };
+      return {
+        options: [
+          { label: 'Every hour', alsoCorrect: false, reason: '' },
+          { label: 'Once a day', alsoCorrect: false, reason: '' }
+        ]
+      };
     if (request.system === MATCHING_SOLVER_SYSTEM) {
       const terms = promptOf(request).split('TERMS:\n')[1].split('\n\nMEANINGS:\n');
       const meanings = terms[1].split('\n').map((line) => line.replace(/^\d+\. /, ''));
@@ -757,6 +789,53 @@ describe('in-lesson questions and key terms', () => {
       ])
     );
     expect(checked.removed).toHaveLength(3);
+  });
+
+  it('retries only the deck check that failed, after both have settled', async () => {
+    let matchFailures = 1;
+    const caller = fakeCaller((request) => {
+      if (request.system === MATCHING_SOLVER_SYSTEM && matchFailures > 0) {
+        matchFailures -= 1;
+        throw new Error('overloaded');
+      }
+
+      return answers('none', 'none')(request);
+    });
+    const terms = [
+      term('what', 'Reading', 'A reading is a value a meter reports'),
+      term('what', 'Interval', 'The interval is the 15 minutes between readings')
+    ];
+
+    const checked = await checkReinforcement(caller, reinforcement([], terms), BLOCKS, citationsOf);
+
+    expect(checked.decks).toHaveLength(1);
+    expect(caller.calls.filter((call) => call.system === CLAIM_CHECKER_SYSTEM)).toHaveLength(1);
+    expect(caller.calls.filter((call) => call.system === MATCHING_SOLVER_SYSTEM)).toHaveLength(2 * BLIND_SOLVES);
+  });
+
+  it('leaves out an item whose lesson repair took the teaching out of, but places one never cited', () => {
+    const written = course();
+    const repaired = course();
+    repaired.sections[0].lessons[0].blocks = repaired.sections[0].lessons[0].blocks.slice(1);
+    repaired.sections[0].lessons[0].blocks.unshift({
+      type: 'text',
+      html: '<p>Readings are kept for two years.</p>',
+      citations: [citation('b2')]
+    });
+    const checked = {
+      questions: [
+        { lessonKey: 'what', question: single('How often is a reading taken?'), factId: null },
+        { lessonKey: 'what', question: single('How long are readings kept?', ['s1']), factId: null }
+      ],
+      decks: []
+    };
+
+    const placed = placeReinforcement(repaired, checked, [QUESTION_ENTRY], citationsOf, written);
+
+    expect(placed.placed).toEqual({ questions: 1, decks: 0 });
+    expect(placed.removed.map((entry) => entry.reason)).toEqual([
+      'in-lesson question not placed: repair took out the text of its lesson that taught it'
+    ]);
   });
 
   it('drops a term the blind matches give another meaning, and stops at a spent budget', async () => {
@@ -915,5 +994,291 @@ describe('in-lesson questions and key terms', () => {
       'key terms deck not placed: the catalogue has no block type for it'
     ]);
     expect(reinforcementPosition([], ['b1'])).toBe(0);
+  });
+});
+
+describe('review fixes', () => {
+  const auditAll = (request: LlmRequest) => ({
+    options: (promptOf(request).split('WRONG OPTIONS TO AUDIT:\n')[1] ?? '')
+      .split('\n')
+      .filter((line) => line.startsWith('- '))
+      .map((line) => ({ label: line.slice(2), alsoCorrect: false, reason: '' }))
+  });
+
+  it('tells apart options that differ only in case when comparing a blind solve with the key', async () => {
+    const cased: QuizQuestion = {
+      ...single('Which permission lets you view?'),
+      options: [
+        { label: 'Read', correct: true },
+        { label: 'read', correct: false },
+        { label: 'Write', correct: false }
+      ]
+    };
+    const picksDistractor = fakeCaller((request) =>
+      request.system === BLIND_SOLVER_SYSTEM ? { chosen: ['read'], reason: '' } : auditAll(request)
+    );
+    const picksKey = fakeCaller((request) =>
+      request.system === BLIND_SOLVER_SYSTEM ? { chosen: ['Read'], reason: '' } : auditAll(request)
+    );
+    const target = { group: 'basics', index: 1 };
+
+    expect(await checkAnswerKey(picksDistractor, cased, target, BLOCKS)).toMatchObject([{ kind: 'wrong-key' }]);
+    expect(await checkAnswerKey(picksKey, cased, target, BLOCKS)).toEqual([]);
+  });
+
+  it('rejects an audit that leaves a wrong option out, so the question goes unchecked rather than passed', async () => {
+    const caller = fakeCaller((request) =>
+      request.system === BLIND_SOLVER_SYSTEM
+        ? { chosen: ['Every 15 minutes'], reason: '' }
+        : { options: [{ label: 'Every hour', alsoCorrect: false, reason: '' }] }
+    );
+
+    await expect(checkAnswerKey(caller, single('How often?'), { group: 'basics', index: 1 }, BLOCKS)).rejects.toThrow(
+      /left a wrong option unaudited/
+    );
+    const empty = fakeCaller((request) =>
+      request.system === BLIND_SOLVER_SYSTEM ? { chosen: ['Every 15 minutes'], reason: '' } : { options: [] }
+    );
+    const checked = await checkCourse(
+      empty,
+      { ...course(), sections: [], finalQuiz: [single('How often?')] },
+      { blocks: BLOCKS, allowedUrls: new Set<string>(), otherCourseTitles: [] }
+    );
+    expect(checked.unchecked).toHaveLength(1);
+  });
+
+  it('matches an ordering step as a whole step, setting only its closing punctuation aside', () => {
+    const steps = new Map([
+      block('n1', 'Do not select Save.', { kind: 'step', stepNumber: 1 }),
+      block('n2', 'Open Settings.', { kind: 'step', stepNumber: 2 })
+    ]);
+    const ordering = (orderedSteps: string[]): QuizQuestion => ({
+      type: 'ordering',
+      prompt: 'Order',
+      points: 1,
+      options: [],
+      orderedSteps,
+      supportBlockIds: ['n1', 'n2'],
+      bloom: 'apply'
+    });
+
+    expect(checkOrdering(ordering(['Select Save', 'Open Settings']), steps)).toMatch(/not one of/);
+    expect(checkOrdering(ordering(['Do not select Save', 'Open Settings']), steps)).toBeNull();
+  });
+
+  it('fails a term a blind match gives two meanings', async () => {
+    const pairs = [
+      { term: 'Meter', meaning: 'A device', supportBlockIds: ['b1'] },
+      { term: 'Reading', meaning: 'B value', supportBlockIds: ['b1'] }
+    ];
+    const caller = fakeCaller(() => ({
+      matches: [
+        { term: 1, meaning: 1, reason: '' },
+        { term: 1, meaning: 2, reason: '' },
+        { term: 2, meaning: 2, reason: '' }
+      ]
+    }));
+    const clean = fakeCaller(() => ({
+      matches: [
+        { term: 1, meaning: 1, reason: '' },
+        { term: 2, meaning: 2, reason: '' }
+      ]
+    }));
+
+    expect((await checkTermPairs(caller, pairs, BLOCKS)).map((problem) => !!problem)).toEqual([true, false]);
+    expect(await checkTermPairs(clean, pairs, BLOCKS)).toEqual([null, null]);
+  });
+
+  it('lets every call of a batch finish before rethrowing its first failure', async () => {
+    let finished = false;
+    const slow = new Promise<number>((resolve) =>
+      setTimeout(() => {
+        finished = true;
+        resolve(1);
+      }, 5)
+    );
+
+    await expect(settledAll([Promise.reject(new Error('first')), slow])).rejects.toThrow('first');
+    expect(finished).toBe(true);
+  });
+
+  it('checks a two-word factual sentence, but not a lone word without a number', () => {
+    expect(claimSentences('<p>TLS required.</p><p>Ok.</p><p>99.9%.</p>')).toEqual(['TLS required.', '99.9%.']);
+  });
+
+  it('accepts as evidence only the blocks the checker was shown', async () => {
+    const caller = fakeCaller(() => ({
+      verdicts: [
+        { claimIndex: 1, verdict: 'supported', sourceBlockIds: [], reason: '' },
+        { claimIndex: 2, verdict: 'supported-elsewhere', sourceBlockIds: ['blank'], reason: 'there' }
+      ]
+    }));
+    const sources = [
+      {
+        url: PAGE,
+        title: 'Meters',
+        contentHash: 'h',
+        blocks: [
+          { id: 'b1', text: 'A meter reports a reading every 15 minutes.' },
+          { id: 'blank', text: '   ' }
+        ]
+      }
+    ];
+
+    const check = await checkLessonClaims(caller, course().sections[0].lessons[0], BLOCKS, { sources });
+
+    expect(check.results[1].verdict).toBe('unsupported');
+  });
+
+  it('moves claim results to the positions their blocks keep, leaving out blocks taken out', () => {
+    const result = (blockIndex: number): ClaimResult => ({
+      claim: { index: blockIndex + 1, lessonKey: 'what', blockIndex, text: `Claim ${blockIndex}`, blockIds: [] },
+      verdict: 'unsupported',
+      sourceBlockIds: [],
+      reason: ''
+    });
+
+    expect(
+      withKeptBlocks([result(0), result(1), result(3)], [0, 2, 3]).map((entry) => [
+        entry.claim.text,
+        entry.claim.blockIndex
+      ])
+    ).toEqual([
+      ['Claim 0', 0],
+      ['Claim 3', 2]
+    ]);
+  });
+
+  it('keeps the query of a URL as written while setting a trailing slash on its path aside', () => {
+    expect(normalizeUrl('https://acme.com/docs/?path=docs/')).toBe('https://acme.com/docs?path=docs/');
+    expect(normalizeUrl('https://acme.com/docs?path=docs')).not.toBe(normalizeUrl('https://acme.com/docs?path=docs/'));
+    expect(normalizeUrl('https://acme.com/docs/#top')).toBe('https://acme.com/docs');
+  });
+
+  it('reads an href with spaces around its equals sign, when checking and when unlinking', () => {
+    const lesson: PackageLesson = {
+      key: 'x',
+      title: 'X',
+      sourceUrls: [PAGE],
+      blocks: [
+        {
+          type: 'text',
+          html: '<p>See <a href = "https://elsewhere.com/x">this</a> and <a href = "#steps">below</a>.</p>',
+          citations: [citation('b1')]
+        }
+      ]
+    };
+    const context = { blocks: BLOCKS, allowedUrls: new Set([PAGE]), otherCourseTitles: [] };
+
+    expect(lessonCodeChecks(lesson, context).map((issue) => issue.kind)).toEqual(['unknown-link']);
+    expect(withoutUnreadLinks(lesson, new Set([PAGE])).blocks[0]).toMatchObject({
+      html: '<p>See this and <a href = "#steps">below</a>.</p>'
+    });
+  });
+
+  it('checks and cleans the citations of each item of a catalogued block, keeping item positions', () => {
+    const lesson: PackageLesson = {
+      key: 'what',
+      title: 'What',
+      sourceUrls: [METERS_URL],
+      blocks: [
+        {
+          type: 'block',
+          blockType: 'process',
+          input: { steps: ['a', 'b'] },
+          citations: [cite('ok')],
+          itemCitations: [[cite('gone')], [cite('ok')]]
+        }
+      ]
+    };
+    const context = { blocks: codeChecksBlocks, allowedUrls: new Set([METERS_URL]), otherCourseTitles: [] };
+
+    expect(lessonCodeChecks(lesson, context).map((issue) => issue.kind)).toEqual(['excluded-citation']);
+    const [cleaned] = withoutBadCitations(lesson, codeChecksBlocks).blocks;
+    expect(cleaned.type === 'block' && cleaned.itemCitations).toEqual([[], [cite('ok')]]);
+  });
+
+  it('flags and drops a citation naming a page that does not hold the block, unless pages share it', () => {
+    const shared: BlockLookup = new Map([
+      [
+        'ok',
+        {
+          id: 'ok',
+          text: 'A meter reports every 15 minutes.',
+          pageUrl: METERS_URL,
+          pageUrls: [METERS_URL, 'https://acme.com/docs/copy'],
+          kind: 'paragraph',
+          excluded: null
+        }
+      ]
+    ]);
+    const onPage = (pageUrl: string): PackageLesson => ({
+      key: 'what',
+      title: 'What',
+      blocks: [
+        { type: 'text', html: '<p>A meter reports every 15 minutes.</p>', citations: [{ ...cite('ok'), pageUrl }] },
+        { type: 'callout', tone: 'note', html: '<p>Note.</p>', citations: [{ ...cite('ok'), pageUrl }] }
+      ]
+    });
+    const context = { blocks: shared, allowedUrls: new Set<string>(), otherCourseTitles: [] };
+
+    expect(lessonCodeChecks(onPage('https://acme.com/docs/other'), context).map((issue) => issue.kind)).toEqual([
+      'missing-block'
+    ]);
+    expect(lessonCodeChecks(onPage('https://acme.com/docs/copy/'), context)).toEqual([]);
+    const cleaned = cleanCitations(onPage('https://acme.com/docs/other'), shared);
+    expect(cleaned.lesson.blocks).toEqual([{ type: 'callout', tone: 'note', html: '<p>Note.</p>', citations: [] }]);
+    expect(cleaned.keptFrom).toEqual([1]);
+  });
+
+  it('stops checking a course once its signal is aborted, instead of listing checks as unchecked', async () => {
+    const controller = new AbortController();
+    const caller = fakeCaller(() => {
+      controller.abort();
+      throw new Error('aborted');
+    });
+
+    await expect(
+      checkCourse(
+        caller,
+        { ...course(), sections: [], finalQuiz: [single('How often?'), single('How long?')] },
+        { blocks: BLOCKS, allowedUrls: new Set<string>(), otherCourseTitles: [] },
+        { signal: controller.signal, concurrency: 1 }
+      )
+    ).rejects.toThrow();
+    expect(caller.calls.length).toBeLessThanOrEqual(BLIND_SOLVES);
+  });
+
+  it('takes out a lesson whose only teaching was a rejected chart, and lists it', () => {
+    const CHART: CatalogueBlock = {
+      type: 'chart',
+      purpose: 'A chart.',
+      inputSchema: {},
+      validate: () => [],
+      by: 'writer',
+      check: 'figures'
+    };
+    const built = course();
+    built.sections[0].lessons[0].blocks = [
+      {
+        type: 'block',
+        blockType: 'chart',
+        input: { points: [{ id: 'a', label: 'Minutes', value: 20 }] },
+        citations: [citation('b1')]
+      }
+    ];
+
+    const checked = withCheckedCatalogueBlocks(built, {
+      blocks: BLOCKS,
+      allowedUrls: new Set<string>(),
+      otherCourseTitles: [],
+      blockCatalogue: [CHART]
+    });
+
+    expect(checked.course.sections[0].lessons.map((lesson) => lesson.key)).not.toContain('what');
+    expect(checked.removed.map((entry) => entry.reason)).toEqual([
+      'chart block 1 removed: 20 is not written in the text it cites',
+      'lesson removed: no text was left'
+    ]);
   });
 });
