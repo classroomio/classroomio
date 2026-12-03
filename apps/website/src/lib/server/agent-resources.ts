@@ -2,8 +2,8 @@ import { PLANS } from '@cio/utils/plans';
 import { STATIC_SITE_PAGES, type SitePage } from '$lib/data/site-pages';
 import { UI_FEATURE_AREAS } from '$lib/data/ui-feature-map';
 import { faqs } from '$lib/utils/faqs';
+import { SITE_ORIGIN } from '$lib/data/site-origin';
 import type { ChangelogEntry } from '$lib/utils/types';
-import { SITE_ORIGIN } from './upstreams';
 
 type ResourceLink = { title: string; path: string; description: string };
 type ResourceSection = { heading: string; intro?: string; links: ResourceLink[] };
