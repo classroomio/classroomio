@@ -199,6 +199,20 @@ describe('lesson text for visuals', () => {
     );
   });
 
+  it('writes each table row on one line, whatever the line breaks inside its cells', () => {
+    const blocks: LessonBlock[] = [
+      {
+        type: 'text',
+        html: '<table>\n<tr>\n<td>\nAccount Admin\n</td>\n<td>\nFull access to every project\nand setting.\n</td>\n</tr>\n<tr><td>View Only</td><td>Reads reports.</td></tr>\n</table>',
+        citations: [CITATION]
+      }
+    ];
+
+    expect(visualLessonText({ blocks })).toBe(
+      '| Account Admin | Full access to every project and setting. |\n| View Only | Reads reports. |'
+    );
+  });
+
   it('reads each lesson of the test set back as the test set wrote it', () => {
     for (const entry of VISUAL_LESSONS) expect(visualLessonText(testSetLesson(entry.id))).toBe(entry.text);
   });
