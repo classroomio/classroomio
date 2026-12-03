@@ -61,6 +61,11 @@ vi.mock('@api/services/v1/organization/domain', () => ({
   getDomainService: vi.fn().mockResolvedValue({})
 }));
 
+vi.mock('@api/services/v1/organization/course-build', () => ({
+  getPublicApiCourseBuildService: vi.fn().mockResolvedValue(null),
+  retryPublicApiCourseBuildService: vi.fn().mockResolvedValue({ id: '33333333-3333-4333-8333-333333333333' })
+}));
+
 vi.mock('@api/services/v1/courses/members', () => ({
   listCourseMembersService: vi.fn().mockResolvedValue({ items: [], page: 1, limit: 20, total: 0, totalPages: 0 })
 }));
@@ -156,7 +161,8 @@ describe('default MCP key across the cohort, course member, certificate, exercis
     ['/audience', 'list_audience_members'],
     ['/team', 'list_team_members'],
     ['/organization/email-templates', 'list_email_templates'],
-    ['/organization/domain', 'get_domain']
+    ['/organization/domain', 'get_domain'],
+    ['/organization/course-build', 'get_course_build_status']
   ])('reaches %s and meters it as %s', async (path, toolName) => {
     const response = await request(path);
 
@@ -189,7 +195,8 @@ describe('default MCP key across the cohort, course member, certificate, exercis
     ['GET', `/courses/${COURSE_ID}/structure`, 'get_course_structure', 0, 200, undefined],
     ['POST', `/courses/${COURSE_ID}/publish`, 'publish_course', 1, 200, undefined],
     ['POST', `/courses/${COURSE_ID}/unpublish`, 'unpublish_course', 1, 200, undefined],
-    ['PUT', `/courses/${COURSE_ID}`, 'set_course_tags', 1, 200, { isPrivate: true }]
+    ['PUT', `/courses/${COURSE_ID}`, 'set_course_tags', 1, 200, { isPrivate: true }],
+    ['POST', '/organization/course-build/retry', 'retry_course_build', 1, 201, undefined]
   ])('reaches %s %s and meters it as %s (%i credits)', async (method, path, toolName, credits, status, body) => {
     const response = await request(path, method, body);
 

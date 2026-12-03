@@ -7,6 +7,7 @@ import { registerCohortGoalTools } from './tools/cohort-goals';
 import { registerCohortNewsfeedTools } from './tools/cohort-newsfeed';
 import { registerLessonTools } from './tools/lessons';
 import { registerCohortTools } from './tools/cohorts';
+import { registerCourseBuildTools } from './tools/course-build';
 import { registerCourseCertificateTools } from './tools/course-certificates';
 import { registerCourseContentTools } from './tools/course-content';
 import { registerCourseLessonTools } from './tools/course-lessons';
@@ -59,6 +60,7 @@ export function createMcpServer(apiClient: ClassroomIoApiClient, options: Create
   };
 
   registerCourseTools(server, apiClient);
+  registerCourseBuildTools(server, apiClient);
   registerCohortTools(server, apiClient);
   registerCohortNewsfeedTools(server, apiClient);
   registerCohortGoalTools(server, apiClient);

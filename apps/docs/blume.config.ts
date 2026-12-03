@@ -29,7 +29,8 @@ const API_SECTIONS: Array<{ label: string; tags: TagPlacement[] }> = [
       { tag: 'Organization Landing Page', label: 'Landing Page' },
       { tag: 'Tags' },
       { tag: 'Organization Domain', label: 'Domain' },
-      { tag: 'Organization Customization', label: 'Customization' }
+      { tag: 'Organization Customization', label: 'Customization' },
+      { tag: 'Course Builds', label: 'Course Builds' }
     ]
   },
   {
