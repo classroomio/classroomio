@@ -88,7 +88,14 @@ function allSources(briefs: SectionBrief[]): BriefSource[] {
 function sourceBlocks(sources: BriefSource[]): BlockLookup {
   const lookup = new Map<
     string,
-    { id: string; text: string; pageUrl: string; kind: string; stepNumber?: number; excluded: null }
+    {
+      id: string;
+      text: string;
+      pageUrl: string;
+      kind: string;
+      stepNumber?: number;
+      excludedByUrl: Record<string, string>;
+    }
   >();
   for (const source of sources)
     for (const block of source.blocks) {
@@ -98,7 +105,7 @@ function sourceBlocks(sources: BriefSource[]): BlockLookup {
         pageUrl: source.url,
         kind: block.kind,
         stepNumber: block.stepNumber,
-        excluded: null
+        excludedByUrl: {}
       });
     }
 

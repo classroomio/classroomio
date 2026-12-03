@@ -14,10 +14,10 @@ export interface SourceBlock {
   pageUrl: string;
   /** Every page the block sits on, when pages with identical content share it; `pageUrl` alone when unset. */
   pageUrls?: string[];
+  /** Exclusion of every page holding the block, by page URL; a page not named here teaches it. */
+  excludedByUrl: Record<string, string>;
   kind: string;
   stepNumber?: number;
-  /** Set when the page the block sits on is excluded from teaching. */
-  excluded: string | null;
 }
 
 export type BlockLookup = ReadonlyMap<string, SourceBlock>;

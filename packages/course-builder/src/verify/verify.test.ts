@@ -38,7 +38,7 @@ import type { CheckIssue, SourceBlock, StructuredCaller, BlockLookup } from './t
 const PAGE = 'https://acme.com/docs/meters';
 
 function block(id: string, text: string, extra: Partial<SourceBlock> = {}): [string, SourceBlock] {
-  return [id, { id, text, pageUrl: PAGE, kind: 'paragraph', excluded: null, ...extra }];
+  return [id, { id, text, pageUrl: PAGE, kind: 'paragraph', excludedByUrl: {}, ...extra }];
 }
 
 const BLOCKS = new Map<string, SourceBlock>([
@@ -47,7 +47,10 @@ const BLOCKS = new Map<string, SourceBlock>([
   block('s1', 'Open Settings.', { kind: 'step', stepNumber: 1 }),
   block('s2', 'Choose Meters.', { kind: 'step', stepNumber: 2 }),
   block('s3', 'Click Add meter.', { kind: 'step', stepNumber: 3 }),
-  block('old', 'Use the classic importer.', { excluded: 'obsolete', pageUrl: 'https://acme.com/docs/classic' })
+  block('old', 'Use the classic importer.', {
+    excludedByUrl: { 'https://acme.com/docs/classic': 'obsolete' },
+    pageUrl: 'https://acme.com/docs/classic'
+  })
 ]);
 
 function citation(...blockIds: string[]) {
@@ -246,7 +249,9 @@ describe('claim checks', () => {
         url: PAGE,
         title: 'Meters',
         contentHash: 'hash-m',
-        blocks: [...BLOCKS.values()].filter((entry) => !entry.excluded).map(({ id, text }) => ({ id, text }))
+        blocks: [...BLOCKS.values()]
+          .filter((entry) => !entry.excludedByUrl[entry.pageUrl])
+          .map(({ id, text }) => ({ id, text }))
       }
     ];
     const lesson = course().sections[0].lessons[0];
@@ -434,7 +439,7 @@ describe('code checks', () => {
     expect(issues.map((issue) => [issue.target, issue.kind])).toEqual([
       ['lesson:what', 'unknown-link'],
       ['lesson:what', 'unknown-link'],
-      ['lesson:what', 'excluded-citation'],
+      ['lesson:what', 'missing-block'],
       ['lesson:what', 'missing-block'],
       ['lesson:what', 'unknown-name'],
       ['lesson:what', 'other-course']
@@ -506,9 +511,18 @@ const cite = (...blockIds: string[]) => ({ pageUrl: METERS_URL, blockIds, conten
 const codeChecksBlocks: BlockLookup = new Map([
   [
     'ok',
-    { id: 'ok', text: 'A meter reports every 15 minutes.', pageUrl: METERS_URL, kind: 'paragraph', excluded: null }
+    { id: 'ok', text: 'A meter reports every 15 minutes.', pageUrl: METERS_URL, kind: 'paragraph', excludedByUrl: {} }
   ],
-  ['gone', { id: 'gone', text: 'Old page.', pageUrl: METERS_URL, kind: 'paragraph', excluded: 'obsolete' }]
+  [
+    'gone',
+    {
+      id: 'gone',
+      text: 'Old page.',
+      pageUrl: METERS_URL,
+      kind: 'paragraph',
+      excludedByUrl: { [METERS_URL]: 'obsolete' }
+    }
+  ]
 ]);
 
 describe('withoutBadCitations', () => {
@@ -1106,6 +1120,106 @@ describe('review fixes', () => {
     expect(claimSentences('<p>TLS required.</p><p>Ok.</p><p>99.9%.</p>')).toEqual(['TLS required.', '99.9%.']);
   });
 
+  it('keeps sentences written without spaces and factual headings as claim candidates', () => {
+    expect(claimSentences('<p>保存すると設定が反映されます。</p>')).toEqual(['保存すると設定が反映されます。']);
+    expect(claimSentences('<h2>Backups expire after 7 days</h2><p>Some intro.</p>')).toEqual([
+      'Backups expire after 7 days',
+      'Some intro.'
+    ]);
+  });
+
+  it('treats two verdicts for one claim as no check rather than letting one win', async () => {
+    const caller = fakeCaller(() => ({
+      verdicts: [
+        { claimIndex: 1, verdict: 'unsupported', sourceBlockIds: [], reason: 'not stated' },
+        { claimIndex: 1, verdict: 'supported', sourceBlockIds: [], reason: 'stated' },
+        { claimIndex: 2, verdict: 'supported', sourceBlockIds: [], reason: '' }
+      ]
+    }));
+
+    const check = await checkLessonClaims(caller, course().sections[0].lessons[0], BLOCKS);
+
+    expect(check.results[0].verdict).toBe('missing');
+    expect(check.results[0].reason).toContain('more than one verdict');
+    expect(check.results[1].verdict).toBe('supported');
+    expect(check.issues).toHaveLength(1);
+  });
+
+  it('shows the checker a stray block only under a page that holds it', async () => {
+    const blocks: BlockLookup = new Map([
+      [
+        'y',
+        {
+          id: 'y',
+          text: 'Retention is 90 days.',
+          pageUrl: 'https://acme.com/docs/other',
+          kind: 'paragraph',
+          excludedByUrl: {}
+        }
+      ]
+    ]);
+    const lesson = course().sections[0].lessons[0];
+    const caller = fakeCaller(() => ({ verdicts: [] }));
+
+    await checkLessonClaims(caller, lesson, blocks);
+
+    expect(promptOf(caller.calls[0])).not.toContain('Retention is 90 days.');
+  });
+
+  it('judges a shared block by the page the citation names', () => {
+    const shared: BlockLookup = new Map([
+      [
+        'x',
+        {
+          id: 'x',
+          text: 'Shared text.',
+          pageUrl: PAGE,
+          pageUrls: [PAGE, 'https://acme.com/docs/old'],
+          kind: 'paragraph',
+          excludedByUrl: { 'https://acme.com/docs/old': 'obsolete' }
+        }
+      ]
+    ]);
+    const context = { blocks: shared, allowedUrls: new Set([PAGE]), otherCourseTitles: [] };
+    const lessonOn = (pageUrl: string): PackageLesson => ({
+      key: 'what',
+      title: 'What',
+      sourceUrls: [PAGE],
+      blocks: [
+        {
+          type: 'text',
+          html: '<p>Shared text.</p>',
+          citations: [{ pageUrl, blockIds: ['x'], contentHash: 'hash', fetchedAt: 'now' }]
+        }
+      ]
+    });
+
+    expect(lessonCodeChecks(lessonOn(PAGE), context)).toEqual([]);
+    expect(lessonCodeChecks(lessonOn('https://acme.com/docs/old'), context).map((issue) => issue.kind)).toEqual([
+      'excluded-citation'
+    ]);
+  });
+
+  it('checks protocol-relative and non-http links against the allowlist', () => {
+    const lesson: PackageLesson = {
+      key: 'what',
+      title: 'What',
+      sourceUrls: [PAGE],
+      blocks: [
+        {
+          type: 'text',
+          html: '<p>See <a href="//elsewhere.example/x">this</a> and <a href="javascript:alert(1)">that</a>.</p>',
+          citations: [citation('b1')]
+        }
+      ]
+    };
+    const context = { blocks: BLOCKS, allowedUrls: new Set([PAGE]), otherCourseTitles: [] };
+
+    expect(lessonCodeChecks(lesson, context).map((issue) => issue.kind)).toEqual(['unknown-link', 'unknown-link']);
+    const [cleaned] = withoutUnreadLinks(lesson, new Set([PAGE])).blocks;
+    expect(cleaned.type === 'text' && cleaned.html).toBe('<p>See this and that.</p>');
+  });
+
   it('accepts as evidence only the blocks the checker was shown', async () => {
     const caller = fakeCaller(() => ({
       verdicts: [
@@ -1208,7 +1322,7 @@ describe('review fixes', () => {
           pageUrl: METERS_URL,
           pageUrls: [METERS_URL, 'https://acme.com/docs/copy'],
           kind: 'paragraph',
-          excluded: null
+          excludedByUrl: {}
         }
       ]
     ]);

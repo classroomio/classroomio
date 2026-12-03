@@ -41,6 +41,16 @@ export function sitsOnPage(block: SourceBlock, pageUrl: string): boolean {
   return (block.pageUrls ?? [block.pageUrl]).some((url) => normalizeUrl(url) === page);
 }
 
+/** Why the page a citation names cannot teach the block, when that page excludes it. */
+function excludedAs(block: SourceBlock, pageUrl: string): string | null {
+  const page = normalizeUrl(pageUrl);
+  for (const [url, reason] of Object.entries(block.excludedByUrl)) {
+    if (normalizeUrl(url) === page) return reason;
+  }
+
+  return null;
+}
+
 function lessonCitations(lesson: PackageLesson): Citation[] {
   return lesson.blocks.flatMap((block) => {
     if (block.type === 'block')
@@ -71,10 +81,15 @@ function hrefOf(attributes: string): string | null {
 }
 
 function linksIn(lesson: PackageLesson): string[] {
-  const hrefs = [...lessonHtml(lesson).matchAll(ANCHOR)].flatMap((match) => hrefOf(match[1]) ?? []);
+  const hrefs = [...lessonHtml(lesson).matchAll(ANCHOR)].flatMap((match) => {
+    const href = hrefOf(match[1]);
+    if (!href || href.startsWith('#')) return [];
+
+    return [href.startsWith('//') ? `https:${href}` : href];
+  });
   const videos = lesson.blocks.flatMap((block) => (block.type === 'video' ? [block.url] : []));
 
-  return [...hrefs.filter((href) => /^https?:/i.test(href)), ...videos];
+  return [...hrefs, ...videos];
 }
 
 function emphasisedNames(lesson: PackageLesson): string[] {
@@ -111,13 +126,14 @@ export function lessonCodeChecks(lesson: PackageLesson, context: CodeCheckContex
   for (const citation of lessonCitations(lesson)) {
     for (const id of citation.blockIds) {
       const block = context.blocks.get(id);
+      const excluded = block ? excludedAs(block, citation.pageUrl) : null;
       if (!block)
         issues.push({ target, kind: 'missing-block', reason: `cites block ${id}, which is not in the corpus` });
-      else if (block.excluded)
+      else if (excluded)
         issues.push({
           target,
           kind: 'excluded-citation',
-          reason: `cites ${block.pageUrl}, excluded as ${block.excluded}`
+          reason: `cites ${citation.pageUrl}, excluded as ${excluded}`
         });
       else if (!sitsOnPage(block, citation.pageUrl))
         issues.push({
@@ -159,8 +175,9 @@ export function withoutUnreadLinks(lesson: PackageLesson, allowedUrls: ReadonlyS
   const unlink = (html: string) =>
     html.replace(ANCHOR, (anchor, attributes: string, text: string) => {
       const href = hrefOf(attributes);
+      if (!href || href.startsWith('#')) return anchor;
 
-      return href && /^https?:/i.test(href) && !allowed.has(normalizeUrl(href)) ? text : anchor;
+      return !allowed.has(normalizeUrl(href.startsWith('//') ? `https:${href}` : href)) ? text : anchor;
     });
 
   return {
@@ -201,7 +218,7 @@ export function cleanCitations(lesson: PackageLesson, blocks: BlockLookup): Clea
         blockIds: citation.blockIds.filter((id) => {
           const block = blocks.get(id);
 
-          return !!block && !block.excluded && sitsOnPage(block, citation.pageUrl);
+          return !!block && !excludedAs(block, citation.pageUrl) && sitsOnPage(block, citation.pageUrl);
         })
       }))
       .filter((citation) => citation.blockIds.length);

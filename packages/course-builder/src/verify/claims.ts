@@ -1,6 +1,7 @@
 import * as z from 'zod/v4';
 
 import { isTextBearing, textHtml, type Citation, type PackageLesson } from '../package/schema';
+import { sitsOnPage } from './code-checks';
 import { lessonTarget, type BlockLookup, type CheckIssue, type StructuredCaller } from './types';
 
 export interface Claim {
@@ -35,7 +36,8 @@ export const CLAIM_CHECKER_SYSTEM = [
   'Verdicts:',
   '- "supported": the cited blocks state the claim, or state something it follows from directly. Linking sentences that',
   '  state no fact ("Here is how to do it:") and sentences about the lesson itself rather than the product ("In this',
-  '  lesson you add a site.", "A later lesson covers this.") are supported.',
+  '  lesson you add a site.", "A later lesson covers this.") are supported. So are headings that name no fact about',
+  '  the product ("Overview", "Getting started").',
   '- "supported-elsewhere": the cited blocks do not state it but other blocks of the documentation do; list those block',
   '  ids in sourceBlockIds.',
   '- "unsupported": no block states it. This includes a step, number, name, default, limit, cause or consequence the',
@@ -51,6 +53,27 @@ const ENTITIES: Record<string, string> = { '&nbsp;': ' ', '&amp;': '&', '&lt;': 
 /** The fewest words of a sentence that can state a fact without a number, as "TLS required." does and "Ok." does not. */
 const MIN_CLAIM_WORDS = 2;
 
+const UNSPACED_SCRIPT =
+  /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]/u;
+const wordSegmenter = new Intl.Segmenter(undefined, { granularity: 'word' });
+
+/** Words of one sentence: one per space-separated token, or one per word segment where spaces are not written. */
+function claimWords(sentence: string): number {
+  let words = 0;
+  for (const token of sentence.match(/\S+/g) ?? []) {
+    if (!UNSPACED_SCRIPT.test(token)) {
+      words += 1;
+      continue;
+    }
+
+    for (const segment of wordSegmenter.segment(token)) {
+      if (segment.isWordLike) words += 1;
+    }
+  }
+
+  return words;
+}
+
 function decoded(text: string): string {
   return text.replace(/&(?:nbsp|amp|lt|gt|quot);|&#(\d+);/g, (entity, code?: string) =>
     code ? String.fromCharCode(Number(code)) : ENTITIES[entity]
@@ -58,12 +81,12 @@ function decoded(text: string): string {
 }
 
 /**
- * The factual sentences of a block's HTML: headings dropped, list items and table rows apart, prose split by sentence,
- * and a lone word left out unless it holds a number.
+ * The factual sentences of a block's HTML: its headings as their own candidates, list items and table rows apart,
+ * prose split by sentence, and a lone word left out unless it holds a number.
  */
 export function claimSentences(html: string): string[] {
   const lines = html
-    .replace(/<h[1-6][^>]*>[\s\S]*?<\/h[1-6]>/gi, '\n')
+    .replace(/<\/?h[1-6][^>]*>/gi, '\n')
     .replace(/<\/(?:p|li|tr|div|blockquote|pre)>|<br\s*\/?>/gi, '\n')
     .replace(/<[^>]+>/g, ' ')
     .split('\n')
@@ -78,7 +101,7 @@ export function claimSentences(html: string): string[] {
   return lines
     .flatMap((line) => line.split(/(?<=[.!?])\s+(?=[A-Z0-9“"(])/))
     .map((sentence) => sentence.trim())
-    .filter((sentence) => sentence.split(' ').length >= MIN_CLAIM_WORDS || /\p{N}/u.test(sentence));
+    .filter((sentence) => claimWords(sentence) >= MIN_CLAIM_WORDS || /\p{N}/u.test(sentence));
 }
 
 function citedIds(citations: Citation[]): string[] {
@@ -124,7 +147,7 @@ function strayBlocks(lesson: PackageLesson, sources: ClaimSource[], blocks: Bloc
   for (const citation of citations) {
     for (const id of citation.blockIds) {
       const block = blocks.get(id);
-      if (!block || listed.has(id)) continue;
+      if (!block || listed.has(id) || !sitsOnPage(block, citation.pageUrl)) continue;
 
       listed.add(id);
       const page = strays.get(citation.pageUrl) ?? {
@@ -215,10 +238,20 @@ export async function checkLessonClaims(
     maxTokens: CHECKER_MAX_TOKENS,
     signal: options.signal
   });
-  const verdicts = new Map(answer.verdicts.map((verdict) => [verdict.claimIndex, verdict]));
+  const verdicts = new Map<number, (typeof answer.verdicts)[number][]>();
+  for (const verdict of answer.verdicts) {
+    verdicts.set(verdict.claimIndex, [...(verdicts.get(verdict.claimIndex) ?? []), verdict]);
+  }
   const results = claims.map((claim): ClaimResult => {
-    const verdict = verdicts.get(claim.index);
-    if (!verdict) return { claim, verdict: 'missing', sourceBlockIds: [], reason: 'the checker returned no verdict' };
+    const listed = verdicts.get(claim.index) ?? [];
+    const verdict = listed.length === 1 ? listed[0] : undefined;
+    if (!verdict)
+      return {
+        claim,
+        verdict: 'missing',
+        sourceBlockIds: [],
+        reason: listed.length ? 'the checker returned more than one verdict' : 'the checker returned no verdict'
+      };
 
     const sourceBlockIds = [...new Set(verdict.sourceBlockIds.filter((id) => known.has(id)))];
     if (verdict.verdict === 'supported-elsewhere' && !sourceBlockIds.length)
