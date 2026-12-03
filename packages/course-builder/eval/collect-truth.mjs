@@ -2,7 +2,11 @@
  * Establishes the site sample's ground truth: the organisations' real help, docs and academy sources and the
  * number of public pages each publishes, read from the sites' own sitemaps, llms.txt files and link indexes.
  * Evaluation tooling only; it never ships.
- * Sites run in parallel (`--concurrency`, default 6); requests to one host stay one at a time, 300 ms apart.
+ * Sites run in parallel (`--concurrency`, default 6); requests to one host, sitemaps included, stay one at a time,
+ * 300 ms apart. Requests only reach public addresses: every DNS answer and every redirect hop is checked, and bodies
+ * are cut at a byte limit while they stream, before and after gzip decoding. A sitemap tree that a server error, a cut
+ * body or a traversal limit left incomplete gives no page count. A failed site makes the run exit non-zero and
+ * cancels `--write`.
  * Each host's robots.txt crawl delay is honoured (capped at 10 s). `--reuse-hours=N` keeps the inventory of a source
  * whose root is unchanged and was collected less than N hours ago, so a re-run after a review only fetches what changed.
  * Run: node eval/collect-truth.mjs [--sites=sites-icp.json] [--only=domain,...] [--concurrency=6] [--reuse-hours=N] [--write]
@@ -11,12 +15,19 @@ import dns from 'node:dns';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { gunzipSync } from 'node:zlib';
 
 import * as cheerio from 'cheerio';
 import { getDomain } from 'tldts';
 
 import { blocksFromHtml, MIN_PAGE_WORDS, parseRobots } from '../dist/index.js';
+import {
+  gunzipBounded,
+  isGzip,
+  MAX_REDIRECTS,
+  privateAnswerError,
+  publicHttpUrl,
+  readBounded
+} from './truth-fetch.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DATA_DIR = join(ROOT, 'eval-data');
@@ -65,8 +76,9 @@ function lookupWithRetry(hostname, options, attempt = 0) {
 }
 
 /**
- * Resolves each host once per run, retrying transient failures, so parallel sites don't flood the resolver.
- * Node's built-in fetch resolves through `dns.lookup`, so replacing it covers every request.
+ * Resolves each host once per run, retrying transient failures, so parallel sites don't flood the resolver, and refuses
+ * any answer with a private address. Node's built-in fetch resolves through `dns.lookup`, so replacing it covers every
+ * connection, redirect hops included.
  */
 function cachedLookup(hostname, options, callback) {
   const done = typeof options === 'function' ? options : callback;
@@ -80,7 +92,12 @@ function cachedLookup(hostname, options, callback) {
   }
 
   pending.then(
-    (result) => (settings.all ? done(null, result.address) : done(null, result.address, result.family)),
+    (result) => {
+      const blocked = privateAnswerError(hostname, result.address);
+      if (blocked) return done(blocked);
+
+      return settings.all ? done(null, result.address) : done(null, result.address, result.family);
+    },
     (error) => done(error)
   );
 }
@@ -156,7 +173,7 @@ async function rawRequest(url, accept, maxBytes = MAX_BODY_BYTES) {
 
   for (let attempt = 0; attempt < 2; attempt += 1) {
     last = await fetchOnce(url, accept, maxBytes);
-    if (last.status !== 0 && last.status !== 429 && last.status < 500) return last;
+    if (last.blocked || (last.status !== 0 && last.status !== 429 && last.status < 500)) return last;
     if (attempt === 0) await delay(2_000);
   }
 
@@ -168,49 +185,47 @@ async function fetchOnce(url, accept, maxBytes) {
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
   try {
-    const response = await fetch(url, {
-      headers: { 'user-agent': USER_AGENT, accept, 'accept-language': 'en' },
-      redirect: 'follow',
-      signal: controller.signal
-    });
-    const buffer = Buffer.from(await response.arrayBuffer());
-    let text = buffer.subarray(0, maxBytes).toString('utf8');
-    const contentType = response.headers.get('content-type') ?? '';
+    let current = publicHttpUrl(url);
 
-    if (/\.gz($|\?)/i.test(url) || contentType.includes('gzip')) {
-      try {
-        text = gunzipSync(buffer).toString('utf8').slice(0, maxBytes);
-      } catch {
-        text = '';
+    for (let hop = 0; ; hop += 1) {
+      const response = await fetch(current, {
+        headers: { 'user-agent': USER_AGENT, accept, 'accept-language': 'en' },
+        redirect: 'manual',
+        signal: controller.signal
+      });
+      const location = response.headers.get('location');
+
+      if (response.status >= 300 && response.status < 400 && location) {
+        await response.body?.cancel();
+        if (hop >= MAX_REDIRECTS) throw new Error(`more than ${MAX_REDIRECTS} redirects`);
+
+        current = publicHttpUrl(location, current);
+        continue;
       }
-    }
 
-    return { url: response.url || url, status: response.status, contentType, text };
+      const contentType = response.headers.get('content-type') ?? '';
+      const body = await readBounded(response.body, maxBytes);
+      const decoded = isGzip(body.bytes) ? await gunzipBounded(body.bytes, maxBytes) : body;
+
+      return {
+        url: current.href,
+        status: response.status,
+        contentType,
+        text: decoded.bytes.toString('utf8'),
+        truncated: body.truncated || decoded.truncated
+      };
+    }
   } catch (error) {
-    return { url, status: 0, contentType: '', text: '', error: String(error) };
+    const blocked = error?.code === 'EBLOCKED' || error?.cause?.code === 'EBLOCKED';
+
+    return { url, status: 0, contentType: '', text: '', blocked, error: String(error?.cause ?? error) };
   } finally {
     clearTimeout(timer);
   }
 }
 
-const MAX_SITEMAP_REQUESTS_PER_HOST = 4;
-const activeSitemapRequests = new Map();
-
 async function sitemapRequest(url) {
-  const origin = new URL(url).origin;
-  if ((await crawlGapMs(origin)) > MIN_GAP_MS) {
-    return request(url, 'application/xml,text/xml,*/*', { maxBytes: MAX_SITEMAP_BYTES });
-  }
-
-  const host = new URL(url).host;
-  while ((activeSitemapRequests.get(host) ?? 0) >= MAX_SITEMAP_REQUESTS_PER_HOST) await delay(50);
-  activeSitemapRequests.set(host, (activeSitemapRequests.get(host) ?? 0) + 1);
-
-  try {
-    return await rawRequest(url, 'application/xml,text/xml,*/*', MAX_SITEMAP_BYTES);
-  } finally {
-    activeSitemapRequests.set(host, activeSitemapRequests.get(host) - 1);
-  }
+  return request(url, 'application/xml,text/xml,*/*', { maxBytes: MAX_SITEMAP_BYTES });
 }
 
 function normalize(text) {
@@ -461,14 +476,23 @@ async function readRobotsSitemaps(origin) {
   return { sitemaps: [...new Set(sitemaps)] };
 }
 
+function isTransientFailure(response) {
+  return response.status === 0 || response.status === 429 || response.status >= 500;
+}
+
 async function readSitemapTree(startUrl, state) {
-  if (!startUrl || state.files >= MAX_SITEMAP_FILES || state.urls.size >= MAX_SITEMAP_URLS) return;
-  if (state.visited.has(startUrl)) return;
+  if (!startUrl || state.visited.has(startUrl)) return;
+  if (state.files >= MAX_SITEMAP_FILES || state.urls.size >= MAX_SITEMAP_URLS) {
+    state.gaps.add('a sitemap limit stopped the traversal');
+    return;
+  }
 
   state.visited.add(startUrl);
   state.files += 1;
 
   const response = await sitemapRequest(startUrl);
+  if (isTransientFailure(response)) state.gaps.add(`${startUrl} failed (${response.status || response.error})`);
+  if (response.truncated) state.gaps.add(`${startUrl} was cut at the byte limit`);
   if (response.status !== 200 || !response.text) return;
 
   const text = response.text;
@@ -477,7 +501,10 @@ async function readSitemapTree(startUrl, state) {
 
   if (!isIndex) {
     for (const location of locations) {
-      if (state.urls.size >= MAX_SITEMAP_URLS) break;
+      if (state.urls.size >= MAX_SITEMAP_URLS) {
+        state.gaps.add('a sitemap limit stopped the traversal');
+        break;
+      }
       state.urls.add(location);
     }
 
@@ -514,10 +541,10 @@ async function inventoryFromSitemaps(root) {
     }
   }
 
-  const state = { urls: new Set(), visited: new Set(), files: 0 };
+  const state = { urls: new Set(), visited: new Set(), files: 0, gaps: new Set() };
   for (const sitemap of sitemaps) await readSitemapTree(sitemap, state);
 
-  return { sitemaps, urls: [...state.urls] };
+  return { sitemaps, urls: [...state.urls], gaps: [...state.gaps] };
 }
 
 function isTextFile(value) {
@@ -899,7 +926,8 @@ async function sourceInventory(root, landingUrl, htmlLang, override, blocked = f
     const crawled = await crawl(root, landingUrl);
     const allPages = pageUrls([...sitemaps.urls, ...llms.links, ...crawled.pages], root, pageExclude);
     const chosen = chooseLocale(allPages, landingUrl, htmlLang);
-    const readable = llms.links.length > 0 || chosen.pages.some((url) => crawled.readable.has(url));
+    const llmsPages = new Set(pageUrls(llms.links, root, pageExclude));
+    const readable = chosen.pages.some((url) => llmsPages.has(url) || crawled.readable.has(url));
 
     return {
       pages: readable ? chosen.pages : [],
@@ -919,7 +947,8 @@ async function sourceInventory(root, landingUrl, htmlLang, override, blocked = f
     locale: chosen.locale,
     method: 'sitemap',
     sitemapUrls: sitemaps.sitemaps,
-    llmsTxtUrl: null
+    llmsTxtUrl: null,
+    gaps: sitemaps.gaps
   };
 }
 
@@ -1126,7 +1155,8 @@ async function collectSite(domain, organisation, stats, curation = {}, previousS
 
   for (const [index, { source, rootUrl, nullReason }] of planned.entries()) {
     const inventory = inventories[index];
-    const pageCount = nullReason || inventory.method === 'none' ? null : inventory.pages.length;
+    const gaps = inventory.gaps ?? [];
+    const pageCount = nullReason || inventory.method === 'none' || gaps.length > 0 ? null : inventory.pages.length;
 
     truth.sources.push({
       url: rootUrl,
@@ -1143,11 +1173,13 @@ async function collectSite(domain, organisation, stats, curation = {}, previousS
       sitemapUrls: inventory.sitemapUrls,
       llmsTxtUrl: inventory.llmsTxtUrl,
       ...(inventory.reusedFrom ? { reusedFrom: inventory.reusedFrom } : {}),
+      ...(gaps.length > 0 ? { inventoryGaps: gaps } : {}),
       pages: pageCount === null ? [] : inventory.pages
     });
 
     if (source.access !== 'open') truth.notes.push(`${rootUrl} asks for ${source.access}`);
     if (nullReason) truth.notes.push(curation.nullReasons?.[nullReason] ?? `${rootUrl} has no usable page inventory`);
+    else if (gaps.length > 0) truth.notes.push(`${rootUrl} has an incomplete sitemap inventory: ${gaps.join('; ')}`);
     else if (pageCount === null) {
       truth.notes.push(
         inventory.sitemapUrls.length > 0
@@ -1177,7 +1209,7 @@ async function mapLimit(items, limit, worker) {
         results[index] = await worker(items[index], index);
       } catch (error) {
         console.error(`${items[index]} failed: ${error instanceof Error ? error.stack : String(error)}`);
-        results[index] = { error: String(error) };
+        results[index] = { item: items[index], error: String(error) };
       }
     }
   });
@@ -1215,7 +1247,14 @@ async function main() {
     return { domain, truth };
   });
 
-  if (options.write) {
+  const failures = truths.filter((entry) => entry?.error);
+  if (failures.length > 0) {
+    process.exitCode = 1;
+    console.error(`\n${failures.length} site(s) failed: ${failures.map((entry) => entry.item).join(', ')}`);
+    if (options.write) console.error(`not writing ${options.sitesPath}: rerun the failed sites first`);
+  }
+
+  if (options.write && failures.length === 0) {
     const development = new Set(sites.split.development);
 
     for (const entry of truths) {

@@ -133,7 +133,7 @@ function report(domain) {
   row.overPlanned = row.coursesPlanned !== null && row.coursesPlanned > row.coursesSupported;
   row.costUsd = costs
     ? Number(
-        Object.values(costs.byStep)
+        Object.values(costs.spentByStep ?? costs.byStep)
           .reduce((sum, cost) => sum + cost, 0)
           .toFixed(2)
       )

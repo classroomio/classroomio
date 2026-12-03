@@ -1,10 +1,12 @@
 /**
  * Writes only the quizzes of one planned course (section checks, final quiz, practice tasks) and puts them into a copy
  * of another variant's finished course, so quiz changes can be judged without rewriting lessons. Reads the plan and
- * corpus like build-site.mjs (build-<base>, then build-spec, then build), and the lessons from
+ * corpus together from the first build directory that has a plan (build-<plan-base>, build-<base>, build-spec, then
+ * build), and fails when that directory has no corpus. Reads the lessons from
  * eval-data/<site>/build-<base>/finished-<course>.json only. Finishing merges small sections, so each planned section's
  * check goes on the finished section that holds its lessons. Spends real tokens: needs ANTHROPIC_API_KEY. Writes
- * eval-data/<site>/build-<variant>/finished-<course>.json and quiz-cost.json.
+ * eval-data/<site>/build-<variant>/finished-<course>.json and quiz-cost.json, which must not be the base's directory, and
+ * writes nothing when any section's quiz request fails.
  * `--reinforce` gives the quiz requests the lesson block catalogue the jobs worker gives them (`courseBuilderBlockCatalogue`
  * in packages/core, so run it with tsx), so they also write in-lesson questions and key terms; these are checked and
  * placed in the base lessons as the finish stage does, and counted in quiz-cost.json. `--plan-base=<name>` reads the
@@ -39,21 +41,22 @@ const variant = option('variant', null);
 const base = option('base', 'sonnet');
 const courseNumber = Number(option('course', 1));
 if (!site || !variant) throw new Error('--site and --variant are required');
+if (variant === base)
+  throw new Error(`--variant=${variant} would overwrite the base's finished course: pick another name`);
 if (!process.env.ANTHROPIC_API_KEY) throw new Error('ANTHROPIC_API_KEY is not set');
 
 const planBase = option('plan-base', base);
 const dirs = [`build-${planBase}`, `build-${base}`, 'build-spec', 'build'].map((name) =>
   join(ROOT, 'eval-data', site, name)
 );
-const read = (name) => {
-  const path = dirs.map((dir) => join(dir, name)).find((candidate) => existsSync(candidate));
-  if (!path) throw new Error(`${name} is missing for ${site}`);
+const buildDir = dirs.find((dir) => existsSync(join(dir, 'plan.json')));
+if (!buildDir) throw new Error(`plan.json is missing for ${site}`);
+if (!existsSync(join(buildDir, 'prepared.json.gz'))) {
+  throw new Error(`${buildDir} has a plan but no prepared.json.gz: the plan and corpus must come from the same build`);
+}
 
-  return JSON.parse(name.endsWith('.gz') ? gunzipSync(readFileSync(path)) : readFileSync(path, 'utf8'));
-};
-
-const plan = read('plan.json').plans[courseNumber - 1];
-const corpus = read('prepared.json.gz').corpus;
+const plan = JSON.parse(readFileSync(join(buildDir, 'plan.json'), 'utf8')).plans[courseNumber - 1];
+const corpus = JSON.parse(gunzipSync(readFileSync(join(buildDir, 'prepared.json.gz')))).corpus;
 const briefs = courseBriefs(plan, corpus, []);
 const catalogue = argv.includes('--reinforce')
   ? (await import('../../core/src/services/course-builder/export.ts')).courseBuilderBlockCatalogue()
@@ -85,22 +88,20 @@ const sectionQuizzes = await Promise.all(
     sectionQuiz(client, brief, finalShares[index], undefined, ask).catch(failed(`quiz of ${brief.section.key}`))
   )
 );
-const quiz = courseQuizOf(sectionQuizzes);
-const checks = sectionQuizzes.map((written) => written?.check ?? null);
 clearInterval(timer);
+const failedSections = briefs.filter((_, index) => !sectionQuizzes[index]).map((brief) => brief.section.key);
+if (failedSections.length) {
+  const spent = client.ledger.totalCostUsd.toFixed(3);
+  throw new Error(`quiz requests failed for ${failedSections.join(', ')} ($${spent} spent): nothing written`);
+}
 
-const sectionFacts = new Set(checks.flatMap((check) => check?.factIds ?? []).filter(Boolean));
-const final = quiz
-  ? withoutRetested(
-      { questions: quiz.finalQuiz, factIds: quiz.finalFactIds, problems: quiz.problems },
-      sectionFacts,
-      MIN_FINAL_QUESTIONS
-    )
-  : null;
+const quiz = courseQuizOf(sectionQuizzes);
+const checks = sectionQuizzes.map((written) => written.check);
 const sectionOfLesson = new Map(
   finished.course.sections.flatMap((section) => section.lessons.map((lesson) => [lesson.key, section.key]))
 );
 const checkOf = new Map();
+const sectionFacts = new Set();
 for (const [index, brief] of briefs.entries()) {
   const sectionKey = brief.lessons.map((lesson) => sectionOfLesson.get(lesson.key)).find(Boolean);
   if (!sectionKey) {
@@ -108,8 +109,16 @@ for (const [index, brief] of briefs.entries()) {
     continue;
   }
 
-  checkOf.set(sectionKey, [...(checkOf.get(sectionKey) ?? []), ...(checks[index]?.questions ?? [])]);
+  checkOf.set(sectionKey, [...(checkOf.get(sectionKey) ?? []), ...checks[index].questions]);
+  for (const factId of checks[index].factIds ?? []) if (factId) sectionFacts.add(factId);
 }
+const final = quiz
+  ? withoutRetested(
+      { questions: quiz.finalQuiz, factIds: quiz.finalFactIds, problems: quiz.problems },
+      sectionFacts,
+      MIN_FINAL_QUESTIONS
+    )
+  : null;
 const quizzed = {
   ...finished.course,
   sections: finished.course.sections.map((section) => ({ ...section, check: checkOf.get(section.key) ?? [] })),
@@ -134,7 +143,7 @@ const checkedReinforcement = written.length
   : null;
 const placed = checkedReinforcement ? placeReinforcement(quizzed, checkedReinforcement, catalogue, citationsOf) : null;
 const course = placed?.course ?? quizzed;
-const dropped = checks.reduce((sum, check) => sum + (check?.problems.length ?? 0), 0) + (final?.problems.length ?? 0);
+const dropped = checks.reduce((sum, check) => sum + check.problems.length, 0) + (final?.problems.length ?? 0);
 const tokens = client.ledger.entries.reduce(
   (sum, entry) => ({
     input: sum.input + entry.inputTokens + entry.cacheReadTokens + entry.cacheWrite5mTokens + entry.cacheWrite1hTokens,

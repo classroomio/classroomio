@@ -15,8 +15,10 @@
  *   judge      groundedness of the finished course by an independent judge (Opus), each lesson against the sources
  *              its section was written from, as in check-gold.mjs (paid); --judge-lessons=<n> judges n lessons spread
  *              evenly over the course instead of all of them; --judge-only=<lesson keys> judges those lessons again and
- *              keeps the saved verdicts of the others
- *   package    the learning package of every finished course, for an import; no requests to Claude
+ *              keeps the saved verdicts of the others whose lesson and sources are unchanged (a changed one is
+ *              reported as failed until judged again)
+ *   package    the learning package of every finished course that passed its checks, for an import; fails when the
+ *              package does not match its schema; no requests to Claude
  * `--sections=<keys>` writes, finishes and judges only those sections of the planned course.
  * Paid steps need ANTHROPIC_API_KEY and stop sending requests once --budget (default 15) dollars are spent across steps.
  * `--variant=<name>` writes to eval-data/<site>/build-<name>/ and reads what it lacks from build-<base> (`--base=<name>`),
@@ -57,6 +59,7 @@ import {
 } from '../dist/index.js';
 
 import { withDiskCache } from './http-cache.mjs';
+import { fingerprintOf, retainedJudgments } from './judgments.mjs';
 
 const ROOT = join(fileURLToPath(new URL('.', import.meta.url)), '..');
 const argv = process.argv.slice(2);
@@ -447,23 +450,22 @@ async function judge() {
   progress = () => `${client.ledger.entries.length} requests, $${client.ledger.totalCostUsd.toFixed(3)} this step`;
 
   const only = option('judge-only', null)?.split(',');
-  const earlier = only ? readJson(`judged-${courseNumber}.json`) : null;
-  const byLesson = only
-    ? Object.fromEntries(Object.entries(earlier.byLesson).filter(([key]) => !only.includes(key)))
-    : {};
-  const failed = [];
   const allLessons = finished.course.sections.flatMap((section) => section.lessons);
+  const sourcePagesOf = (lesson) =>
+    (sources.get(lesson.key) ?? []).map((source) => ({ url: source.url, title: source.title, blocks: source.blocks }));
+  const fingerprints = Object.fromEntries(
+    allLessons.map((lesson) => [lesson.key, fingerprintOf({ lesson, sources: sourcePagesOf(lesson) })])
+  );
+  const earlier = only ? readJson(`judged-${courseNumber}.json`) : null;
+  const retained = only ? retainedJudgments(earlier, new Set(only), fingerprints) : { byLesson: {}, failed: [] };
+  const byLesson = retained.byLesson;
+  const failed = retained.failed;
   const lessons = only
     ? allLessons.filter((lesson) => only.includes(lesson.key))
     : evenSample(allLessons, judgeLessons);
   await mapLimit(lessons, JUDGE_CONCURRENCY, async (lesson) => {
-    const lessonSourcePages = (sources.get(lesson.key) ?? []).map((source) => ({
-      url: source.url,
-      title: source.title,
-      blocks: source.blocks
-    }));
     try {
-      const judged = await judgeLessonGroundedness(client, lesson, lessonSourcePages, deadline.signal);
+      const judged = await judgeLessonGroundedness(client, lesson, sourcePagesOf(lesson), deadline.signal);
       byLesson[lesson.key] = judged.map((entry) => ({
         text: entry.claim.text,
         blockIds: entry.claim.blockIds,
@@ -486,18 +488,22 @@ async function judge() {
     verdicts,
     failed,
     costUsd: Number(((earlier?.costUsd ?? 0) + client.ledger.totalCostUsd).toFixed(4)),
+    fingerprints: Object.fromEntries(Object.keys(byLesson).map((key) => [key, fingerprints[key]])),
     byLesson
   };
   writeJson(`judged-${courseNumber}.json`, result);
-  console.log({ ...result, byLesson: undefined });
+  console.log({ ...result, byLesson: undefined, fingerprints: undefined });
 }
 
 function learningPackage() {
   const reads = loadRead();
-  const finished = readJson('plan.json').plans.flatMap((_, index) =>
-    has(`finished-${index + 1}.json`) ? [readJson(`finished-${index + 1}.json`)] : []
+  const finishedFiles = readJson('plan.json').plans.flatMap((_, index) =>
+    has(`finished-${index + 1}.json`) ? [{ number: index + 1, ...readJson(`finished-${index + 1}.json`) }] : []
   );
-  if (!finished.length) throw new Error('No course is finished yet');
+  const invalid = finishedFiles.filter((entry) => !entry.valid).map((entry) => entry.number);
+  if (invalid.length) console.log(`left out of the package, failed their checks: course ${invalid.join(', ')}`);
+  const finished = finishedFiles.filter((entry) => entry.valid);
+  if (!finished.length) throw new Error('No valid course is finished yet');
 
   const costs = ledger();
   const report = buildReport({
@@ -514,8 +520,12 @@ function learningPackage() {
   const pkg = { ...coursePackage(finished[0].course, report, LOCALE, ENGLISH_PACKAGE_LABELS) };
   pkg.courses = finished.map((entry) => entry.course);
   const valid = ZLearningPackage.safeParse(pkg);
+  if (!valid.success) {
+    throw new Error(`The learning package fails its schema: ${JSON.stringify(valid.error.issues.slice(0, 5))}`);
+  }
+
   writeJson('learning-package.json', pkg);
-  console.log({ courses: pkg.courses.length, valid: valid.success, issues: valid.error?.issues.slice(0, 5) });
+  console.log({ courses: pkg.courses.length, valid: valid.success });
 }
 
 const steps = { discover, read, prepare, understand, plan, write, finish, judge, package: learningPackage };
@@ -525,7 +535,7 @@ try {
   await steps[step]();
 } finally {
   clearInterval(timer);
-  if (client) recordCost(costName);
+  recordCost(costName);
 }
 console.log(`${step} done in ${seconds()}s; $${spentSoFar().toFixed(3)} spent across steps`);
 process.exit(0);
