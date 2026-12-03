@@ -1,10 +1,13 @@
 import type * as z from 'zod/v4';
 
+import type { CourseBuilderRole, RoleModel } from '../llm/models';
 import type { LlmRequest } from '../llm/types';
 
 /** The one model call the checks need. Every `LlmClient` satisfies it; tests pass a fake. */
 export interface StructuredCaller {
   structured<Schema extends z.ZodType>(request: LlmRequest & { schema: Schema }): Promise<z.infer<Schema>>;
+  /** The model a role's requests run on, when the caller routes them; a request is priced at it. */
+  modelFor?(role: CourseBuilderRole): RoleModel;
 }
 
 /** One block of the corpus as the checks see it. */

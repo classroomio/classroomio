@@ -42,9 +42,14 @@ import {
 } from '../verify/check-course';
 import { corpusBlockLookup } from '../verify/lookup';
 import { mergeSmallSections, type SectionMerge } from '../verify/section-merges';
-import type { CheckIssue, StructuredCaller } from '../verify/types';
-import { writeCourse, type WrittenCourse } from '../write/course-writer';
-import { checkReinforcement, placeReinforcement, type PlacedReinforcement } from '../write/reinforcement';
+import { lessonTarget, type CheckIssue, type StructuredCaller } from '../verify/types';
+import { writeCourse, type WriteCourseInput, type WrittenCourse } from '../write/course-writer';
+import {
+  checkReinforcement,
+  placeReinforcement,
+  type PlacedReinforcement,
+  type PlacedVisuals
+} from '../write/reinforcement';
 import { repairCourse, type RepairedCourse } from '../write/repair-course';
 import { writerSourceChars, type CatalogueBlock, type CitedCaller } from '../write/section-writer';
 
@@ -434,6 +439,8 @@ export interface WriteStageInput extends CourseStageInput {
   /** The host's lesson block types the writer may use besides Markdown; none when absent. */
   blockCatalogue?: CatalogueBlock[];
   onSectionDone?: () => void;
+  /** Holds what one section's visuals request may cost (`WriteCourseInput.holdVisuals`). */
+  holdVisuals?: WriteCourseInput['holdVisuals'];
 }
 
 /** Writes one planned course: sections with citations, checks, final quiz, practice tasks and media. */
@@ -453,6 +460,8 @@ export async function writeStage(caller: BuildCaller, input: WriteStageInput): P
     videoInfo: signalledFetcher ? (url, signal) => oembedInfo(signalledFetcher, url, signal) : undefined,
     channelVideos: input.channelVideos,
     blockCatalogue: input.blockCatalogue,
+    locale: input.corpus.locale,
+    holdVisuals: input.holdVisuals,
     onSectionDone: input.onSectionDone,
     signal: input.signal
   });
@@ -498,6 +507,8 @@ export interface FinishedCourse {
    * placed in lessons; absent when no reinforcement was written and no page was placed.
    */
   reinforcement?: PlacedReinforcement;
+  /** The pages of the lesson visuals placed in lessons, by kind; absent when the write stage wrote no visuals. */
+  visuals?: PlacedVisuals;
   /** For the build report: what writing and repair left out, and the gaps writing found. */
   removedItems: BuildReport['removedItems'];
   gaps: BuildReport['gaps'];
@@ -509,7 +520,9 @@ export interface FinishedCourse {
  * at once. Catalogued blocks checked as a question or by their figures are checked first and taken out when they fail.
  * A course with lessons or questions left unchecked is not valid; a spent budget or an unusable model rejects the
  * stage, once the part still running has stopped. A reinforcement block or page whose building throws is left out and
- * listed, never failing the course.
+ * listed, never failing the course. The lesson visuals the write stage checked are checked again against the repaired
+ * and merged lessons and placed (`placeReinforcement`); the visuals it dropped, and the sections it asked for none, are
+ * listed.
  */
 export async function finishStage(caller: BuildCaller, input: FinishStageInput): Promise<FinishedCourse> {
   const briefs = courseBriefs(input.plan, input.corpus, input.glossary);
@@ -590,7 +603,7 @@ export async function finishStage(caller: BuildCaller, input: FinishStageInput):
   const { course: _repairedCourse, ...repair } = repaired;
   const reinforced = placeReinforcement(
     merged,
-    checkedReinforcement ?? { questions: [], decks: [] },
+    { ...(checkedReinforcement ?? { questions: [], decks: [] }), visuals: input.written.visuals?.visuals },
     input.blockCatalogue ?? [],
     citationsOf,
     {
@@ -606,7 +619,8 @@ export async function finishStage(caller: BuildCaller, input: FinishStageInput):
           )
         )
       )
-    }
+    },
+    { locale: input.corpus.locale }
   );
   const course = reinforced.course;
   const placedAny = Object.values(reinforced.placed).some((count) => count > 0);
@@ -614,6 +628,16 @@ export async function finishStage(caller: BuildCaller, input: FinishStageInput):
     ...removedBlocks.map((entry) => ({ kind: 'lesson' as const, ...entry })),
     ...(checkedReinforcement?.removed ?? []),
     ...reinforced.removed,
+    ...(input.written.visuals?.dropped ?? []).map((entry) => ({
+      kind: entry.lessonKey ? ('lesson' as const) : ('section' as const),
+      target: entry.lessonKey ? lessonTarget(entry.lessonKey) : `section:${entry.sectionKey}`,
+      reason: `${entry.kind} visual dropped: ${entry.problems.join('; ')}`
+    })),
+    ...(input.written.visuals?.skippedSections ?? []).map((entry) => ({
+      kind: 'section' as const,
+      target: `section:${entry.sectionKey}`,
+      reason: `visuals not written: ${entry.reason}`
+    })),
     ...repaired.removed.map((entry) => ({
       kind: entry.what === 'blocks' ? ('lesson' as const) : entry.what,
       target: entry.target,
@@ -629,6 +653,7 @@ export async function finishStage(caller: BuildCaller, input: FinishStageInput):
     repair,
     merges,
     ...((checkedReinforcement || placedAny) && { reinforcement: reinforced.placed }),
+    ...(input.written.visuals && { visuals: reinforced.visuals }),
     removedItems,
     gaps: input.written.gaps
   };

@@ -16,7 +16,7 @@ import type { TaughtItem } from '../plan/lesson-spec';
 import type { CoursePlan } from '../plan/sections';
 import { RoutedClient } from '../llm/router';
 import { conformSection } from './conform-section';
-import { packageLabels, writeCourse } from './course-writer';
+import { packageLabels, writeCourse, type WriteCourseInput } from './course-writer';
 import {
   briefBlocks,
   checkQuestions,
@@ -32,6 +32,8 @@ import {
   ZSectionQuizDraft,
   type QuestionDraft
 } from './quizzes';
+import { reinforcementAsk } from './reinforcement';
+import { VISUALS_SYSTEM } from './visuals';
 import {
   MARKER_WRITER_SYSTEM,
   sourceResults,
@@ -1604,6 +1606,122 @@ describe('course writer', () => {
 
     return { section: text.match(/section "Section (\w+)"/)![1], lesson: text.match(/^- (\w+): Lesson/m)![1] };
   }
+
+  const VISUAL_PAGE: CatalogueBlock = {
+    type: 'html',
+    purpose: 'A page.',
+    inputSchema: {},
+    validate: () => [],
+    by: 'page',
+    check: 'figures',
+    pages: { visual: () => ({}) }
+  };
+  const textOf = (request: LlmRequest) => (request.content[0].type === 'text' ? request.content[0].text : '');
+
+  async function writtenWithVisuals(
+    blockCatalogue: CatalogueBlock[],
+    answer: (request: LlmRequest) => unknown,
+    holdVisuals?: WriteCourseInput['holdVisuals']
+  ) {
+    const requests: LlmRequest[] = [];
+    const caller = {
+      async cited(request: LlmRequest) {
+        const { lesson } = askedLesson(request);
+
+        return [part(`## Lesson: ${lesson}\n\n`), part('A meter reports every 15 minutes.', [cite(0, 1)])];
+      },
+      async structured<Schema extends z.ZodType>(request: LlmRequest & { schema: Schema }) {
+        requests.push(request);
+        if (request.system !== VISUALS_SYSTEM) return quizzes(request);
+
+        return request.schema.parse(answer(request)) as z.infer<Schema>;
+      }
+    };
+    const written = await writeCourse(caller, {
+      plan,
+      briefs: [brief('one'), brief('two', ['what'])],
+      glossary: [],
+      fetchedAt: 'now',
+      staggerMs: 0,
+      blockCatalogue,
+      holdVisuals
+    });
+
+    return { requests, written };
+  }
+
+  it("asks for each section's visuals once its lessons are final, leaving the quiz and lesson-items requests as they were", async () => {
+    const others = (requests: LlmRequest[]) =>
+      requests
+        .filter((request) => request.system !== VISUALS_SYSTEM)
+        .map(({ role, system, content, maxTokens }) => ({ role, system, content, maxTokens }))
+        .sort((left, right) =>
+          JSON.stringify([left.system, left.content]).localeCompare(JSON.stringify([right.system, right.content]))
+        );
+    const none = () => ({ visuals: [] });
+
+    const without = await writtenWithVisuals([QUESTION_BLOCK], none);
+    const asked = await writtenWithVisuals([QUESTION_BLOCK, VISUAL_PAGE], none);
+    const visuals = asked.requests.filter((request) => request.system === VISUALS_SYSTEM);
+
+    expect(others(without.requests).map((request) => request.system)).toEqual(
+      expect.arrayContaining([SECTION_QUIZ_SYSTEM, lessonItemsSystem(reinforcementAsk([QUESTION_BLOCK]))])
+    );
+    expect(others(asked.requests)).toEqual(others(without.requests));
+    expect(without.requests.some((request) => request.system === VISUALS_SYSTEM)).toBe(false);
+    expect(without.written).not.toHaveProperty('visuals');
+    expect(visuals.map((request) => request.role)).toEqual(['quiz', 'quiz']);
+    expect(visuals.map(textOf).sort()).toEqual([
+      expect.stringMatching(
+        /^<section title="Section one">\n<lesson key="what" title="Lesson what">\n[^<]*A meter reports every 15 minutes\.[^<]*\n<\/lesson>\n<lesson key="how" title="Lesson how">\n[^<]*\n<\/lesson>\n<\/section>$/
+      ),
+      expect.stringMatching(
+        /^<section title="Section two">\n<lesson key="what" title="Lesson what">\n[^<]*\n<\/lesson>\n<\/section>$/
+      )
+    ]);
+    expect(asked.written.visuals).toEqual({ visuals: [], dropped: [], skippedSections: [] });
+    expect(asked.written.course).toEqual(without.written.course);
+  });
+
+  it('keeps the lessons and lists the section when its visuals request fails or is cut off', async () => {
+    const { written } = await writtenWithVisuals([VISUAL_PAGE], (request) => {
+      if (textOf(request).startsWith('<section title="Section one">')) throw new Error('overloaded');
+      throw new ModelTruncatedError('quiz');
+    });
+
+    expect(written.issues).toEqual([]);
+    expect(written.course.sections.map((section) => section.lessons.map((lesson) => lesson.key))).toEqual([
+      ['what', 'how'],
+      ['what']
+    ]);
+    expect(written.visuals?.visuals).toEqual([]);
+    expect(written.visuals?.skippedSections).toHaveLength(2);
+    expect(written.visuals?.skippedSections).toEqual(
+      expect.arrayContaining([
+        { sectionKey: 'one', reason: 'the request for them failed: overloaded' },
+        { sectionKey: 'two', reason: 'their answer reached its output limit' }
+      ])
+    );
+  });
+
+  it('sends no visuals request when the build cannot pay for one, and still writes the course', async () => {
+    const costs: number[] = [];
+    const { requests, written } = await writtenWithVisuals(
+      [VISUAL_PAGE],
+      () => ({ visuals: [] }),
+      async (costUsd) => {
+        costs.push(costUsd);
+        return null;
+      }
+    );
+
+    expect(requests.some((request) => request.system === VISUALS_SYSTEM)).toBe(false);
+    expect(costs).toHaveLength(2);
+    expect(written.issues).toEqual([]);
+    expect(written.course.sections).toHaveLength(2);
+    expect(written.visuals?.skippedSections.map((entry) => entry.sectionKey).sort()).toEqual(['one', 'two']);
+    expect(written.visuals?.skippedSections[0].reason).toMatch(/^the build's budget has too little left over/);
+  });
 
   it('writes one request a lesson, without waiting for the first', async () => {
     const events: string[] = [];

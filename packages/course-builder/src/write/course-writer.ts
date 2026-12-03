@@ -29,6 +29,7 @@ import {
   type SectionQuiz
 } from './quizzes';
 import { reinforcementAsk } from './reinforcement';
+import { sectionVisuals, type SectionVisualsOptions, type Visuals } from './visuals';
 import type { LessonConformance } from '../verify/conformance';
 import { conformSection, type ConformedSection } from './conform-section';
 import {
@@ -54,6 +55,13 @@ export interface WriteCourseInput extends Omit<MediaOptions, 'fetchedAt'> {
   staggerMs?: number;
   /** Called as each section's writing ends, written or not, for progress. */
   onSectionDone?: () => void;
+  /** The course's language, as the visual checks read its numbers. */
+  locale?: string;
+  /**
+   * Holds what one section's visuals request may cost out of what the build can spend without taking from anything
+   * else (`SectionVisualsOptions.hold`); every request is paid for when absent.
+   */
+  holdVisuals?: SectionVisualsOptions['hold'];
   signal?: AbortSignal;
 }
 
@@ -70,6 +78,12 @@ export interface WrittenCourse {
    * quiz-authored types; the finish stage checks them and places what passes.
    */
   reinforcement?: Reinforcement;
+  /**
+   * The visuals written for the written lessons and checked against their final text, the visuals dropped with their
+   * problems, and the sections that got no request, when the catalogue builds visual pages; the finish stage checks
+   * the visuals again and places what passes.
+   */
+  visuals?: Visuals;
 }
 
 const DEFAULT_CONCURRENCY = 12;
@@ -170,6 +184,30 @@ async function writeByLesson(
   return { section, conforming };
 }
 
+/**
+ * The visuals of a section's lessons once they are final, requested beside the other sections' writing and the quiz
+ * requests. Any failure leaves the section without visuals, listed with the reason: a visual never fails a course.
+ */
+async function finalVisuals(
+  caller: StructuredCaller,
+  brief: SectionBrief,
+  conforming: Promise<ConformedSection>,
+  input: WriteCourseInput
+): Promise<Visuals> {
+  const { section } = await conforming;
+  if (!section.lessons.length) return { visuals: [], dropped: [], skippedSections: [] };
+
+  return sectionVisuals(caller, brief.section, section.lessons, {
+    locale: input.locale,
+    signal: input.signal,
+    hold: input.holdVisuals
+  }).catch((error: unknown) => ({
+    visuals: [],
+    dropped: [],
+    skippedSections: [{ sectionKey: brief.section.key, reason: `the request for them failed: ${reasonOf(error)}` }]
+  }));
+}
+
 /** What the quiz stage wrote for the kept sections' lessons, for the lessons that were written. */
 function writtenReinforcement(quizzes: Array<SectionQuiz | null>, sections: PackageSection[]): Reinforcement {
   const written = new Set(sections.flatMap((section) => section.lessons.map((lesson) => lesson.key)));
@@ -229,18 +267,21 @@ export async function writeCourse(
 
   const finalShares = finalQuestionShares(input.briefs);
   const ask = reinforcementAsk(input.blockCatalogue ?? []);
+  const visualsAsked = (input.blockCatalogue ?? []).some((entry) => entry.by === 'page' && !!entry.pages.visual);
   const sectionQuizzes = input.briefs.map((brief, index) =>
     sectionQuiz(caller, brief, finalShares[index], input.signal, ask).catch(() => null)
   );
 
   const written: Array<WrittenSection | null> = new Array(input.briefs.length).fill(null);
   const conforming: Array<Promise<ConformedSection> | null> = new Array(input.briefs.length).fill(null);
+  const visuals: Array<Promise<Visuals>> = [];
   const queue = input.briefs.map((_, index) => index);
   const work = async () => {
     for (let index = queue.shift(); index !== undefined && !input.signal?.aborted; index = queue.shift()) {
       const lessons = await writeByLesson(caller, context, input.briefs[index], input);
       written[index] = lessons.section;
       conforming[index] = lessons.conforming;
+      if (visualsAsked) visuals.push(finalVisuals(caller, input.briefs[index], lessons.conforming, input));
       input.onSectionDone?.();
     }
   };
@@ -338,8 +379,23 @@ export async function writeCourse(
     improved: conformed.flatMap((entry) => entry?.improved ?? [])
   };
   const reinforcement = ask.questions || ask.terms ? writtenReinforcement(keptQuizzes, sections) : undefined;
+  const drawn = visualsAsked ? await Promise.all(visuals) : null;
 
-  return { course, gaps, issues, stats, conformance, ...(reinforcement && { reinforcement }) };
+  return {
+    course,
+    gaps,
+    issues,
+    stats,
+    conformance,
+    ...(reinforcement && { reinforcement }),
+    ...(drawn && {
+      visuals: {
+        visuals: drawn.flatMap((entry) => entry.visuals),
+        dropped: drawn.flatMap((entry) => entry.dropped),
+        skippedSections: drawn.flatMap((entry) => entry.skippedSections)
+      }
+    })
+  };
 }
 
 export const LABELS_SYSTEM = [

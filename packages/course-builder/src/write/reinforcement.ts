@@ -15,6 +15,8 @@ import { lessonTarget, questionTarget, type BlockLookup, type StructuredCaller }
 import type { ConcurrencyLimiter } from '../understand/card-limiter';
 import { mapLimit } from '../util/map-limit';
 import type { LessonQuestion, LessonTerm, Reinforcement, ReinforcementAsk } from './quizzes';
+import { checkVisual } from '../verify/visuals';
+import { visualLessonText, visualPageKind, visualPosition, type LessonVisual, type VisualPageKind } from './visuals';
 import {
   figureGroups,
   mergeCitations,
@@ -669,25 +671,34 @@ export function reinforcementPosition(blocks: LessonBlock[], supportBlockIds: st
  */
 export type PlacedReinforcement = { questions: number; decks: number; pages: number } & Record<CoursePageKind, number>;
 
+/** The lesson visuals placed in a course, by the kind of page that draws them. */
+export type PlacedVisuals = Record<VisualPageKind, number>;
+
 /**
  * Puts the verified in-lesson questions and term decks into their lessons as blocks of the catalogue's quiz-authored
  * types, each at `reinforcementPosition`, a question before a deck at the same place, and the course's matching game
  * at the end of its last lesson: the rounds of `game` that still hold at least `MIN_PRACTICE_ITEMS` terms of lessons
  * in the course. With an `outline`, the course's pages (`coursePages`) go in too: its map at the start of its
- * first lesson, its recap then its quick reference at the end of its last lesson, after the game. An item whose lesson
- * is not in the course, whose type the catalogue lacks, whose input the entry's `validate` rejects, that cites no
- * block of the sources, or whose building throws is left out and listed.
+ * first lesson, its recap then its quick reference at the end of its last lesson, after the game. Each of `visuals` is
+ * checked again against its lesson as it now reads (`checkVisual` on `visualLessonText` in `options.locale`), since
+ * repair and merging may have changed it, then built by the page entry's `visual` and placed right after the last block
+ * holding a passage it cites (`visualPosition`), citing those blocks, before an in-lesson question at the same place. An
+ * item whose lesson is not in the course, whose type the catalogue lacks, whose input the entry's `validate` rejects,
+ * that fails its checks, that cites no block of the sources, or whose building throws is left out and listed.
  */
 export function placeReinforcement(
   course: PackageCourse,
-  checked: Pick<CheckedReinforcement, 'questions' | 'decks'> & Partial<Pick<CheckedReinforcement, 'game'>>,
+  checked: Pick<CheckedReinforcement, 'questions' | 'decks'> &
+    Partial<Pick<CheckedReinforcement, 'game'>> & { visuals?: LessonVisual[] },
   catalogue: readonly CatalogueBlock[],
   citationsOf: (blockIds: string[]) => Citation[],
-  outline?: CourseOutline
+  outline?: CourseOutline,
+  options: { locale?: string } = {}
 ): {
   course: PackageCourse;
   removed: RemovedReinforcement[];
   placed: PlacedReinforcement;
+  visuals: PlacedVisuals;
 } {
   const questionEntry = catalogue.find(
     (entry): entry is Extract<QuizCatalogueBlock, { from: 'question' }> =>
@@ -699,14 +710,18 @@ export function placeReinforcement(
   const practiceEntry = catalogue.find(
     (entry): entry is PageCatalogueBlock => entry.by === 'page' && !!entry.pages.practice
   );
+  const visualEntry = catalogue.find(
+    (entry): entry is PageCatalogueBlock => entry.by === 'page' && !!entry.pages.visual
+  );
   const lessonKeys = new Set(course.sections.flatMap((section) => section.lessons.map((lesson) => lesson.key)));
   const removed: RemovedReinforcement[] = [];
   const placed: PlacedReinforcement = { questions: 0, decks: 0, pages: 0, map: 0, recap: 0, reference: 0 };
+  const visuals: PlacedVisuals = { tryit: 0, challenge: 0, parts: 0 };
   const items: Array<{
     lessonKey: string;
-    supportBlockIds: string[];
     block: LessonBlock;
-    kind: 'questions' | 'decks';
+    counted: 'questions' | 'decks' | VisualPageKind;
+    position: (blocks: LessonBlock[]) => number;
   }> = [];
   const add = (
     kind: 'questions' | 'decks',
@@ -738,11 +753,57 @@ export function placeReinforcement(
 
     items.push({
       lessonKey,
-      supportBlockIds,
-      kind,
+      counted: kind,
+      position: (blocks) => reinforcementPosition(blocks, supportBlockIds),
       block: { type: 'block', blockType: entry!.type, input: built!, citations }
     });
   };
+
+  const lessonOf = new Map(
+    course.sections.flatMap((section) => section.lessons.map((lesson) => [lesson.key, lesson] as const))
+  );
+  for (const { lessonKey, visual } of checked.visuals ?? []) {
+    const lesson = lessonOf.get(lessonKey);
+    const text = lesson ? visualLessonText(lesson) : '';
+    const found = lesson ? visualPosition(lesson.blocks, visual) : null;
+    const citations = (found?.holding ?? []).reduce<Citation[]>(
+      (merged, block) => (isTextBearing(block) ? mergeCitations(merged, block.citations) : merged),
+      []
+    );
+    let input: Record<string, unknown> | null = null;
+    let problems: string[];
+    try {
+      problems = lesson ? checkVisual(visual, { text, locale: options.locale }) : ['its lesson is not in the course'];
+      if (!problems.length) {
+        input = visualEntry?.pages.visual?.(visual, { text, locale: options.locale }) ?? null;
+        problems =
+          !visualEntry || !input
+            ? ['the catalogue has no page for it']
+            : !found
+              ? ['no block of its lesson holds a passage it cites']
+              : !citations.length
+                ? ['it cites no block of the sources']
+                : visualEntry.validate(input);
+      }
+    } catch (error) {
+      problems = [`building it failed: ${reasonOf(error)}`];
+    }
+    if (problems.length) {
+      removed.push({
+        kind: 'lesson',
+        target: lessonTarget(lessonKey),
+        reason: `${visual.kind} visual not placed: ${problems.join('; ')}`
+      });
+      continue;
+    }
+
+    items.push({
+      lessonKey,
+      counted: visualPageKind(visual),
+      position: () => found!.position,
+      block: { type: 'block', blockType: visualEntry!.type, input: input!, citations }
+    });
+  }
 
   for (const entry of checked.questions) {
     const { prompt, options } = entry.question;
@@ -806,7 +867,7 @@ export function placeReinforcement(
 
       return block ? [{ kind, block }] : [];
     });
-  if (!items.length && !game && !Object.keys(whole.blocks).length) return { course, removed, placed };
+  if (!items.length && !game && !Object.keys(whole.blocks).length) return { course, removed, placed, visuals };
 
   const sections = course.sections.map((section) => ({
     ...section,
@@ -817,11 +878,12 @@ export function placeReinforcement(
       const closing = lesson.key === last ? courseBlocks(['recap', 'reference']) : [];
       if (!own.length && !page && !opening.length && !closing.length) return lesson;
 
-      const at = own.map((item) => ({ item, position: reinforcementPosition(lesson.blocks, item.supportBlockIds) }));
+      const at = own.map((item) => ({ item, position: item.position(lesson.blocks) }));
       const blocks = [...lesson.blocks];
       for (const { item, position } of [...at].reverse().sort((left, right) => right.position - left.position)) {
         blocks.splice(position, 0, item.block);
-        placed[item.kind] += 1;
+        if (item.counted === 'questions' || item.counted === 'decks') placed[item.counted] += 1;
+        else visuals[item.counted] += 1;
       }
       if (page) {
         blocks.push(page);
@@ -840,5 +902,5 @@ export function placeReinforcement(
     })
   }));
 
-  return { course: { ...course, sections }, removed, placed };
+  return { course: { ...course, sections }, removed, placed, visuals };
 }

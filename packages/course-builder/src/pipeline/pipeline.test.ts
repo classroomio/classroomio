@@ -11,7 +11,7 @@ import type { CoursePlan } from '../plan/sections';
 import type { PageCard } from '../understand/page-card';
 import { BLIND_SOLVER_SYSTEM, MATCHING_SOLVER_SYSTEM } from '../verify/answer-keys';
 import { CLAIM_CHECKER_SYSTEM } from '../verify/claims';
-import type { StructuredCaller } from '../verify/types';
+import { lessonTarget, type StructuredCaller } from '../verify/types';
 import type { SourcePage } from '../sources/types';
 import { inScope, sourceScope } from '../scope/scope';
 import { ConcurrencyLimiter } from '../understand/card-limiter';
@@ -356,6 +356,112 @@ describe('finishStage', () => {
 
     expect(roles).toEqual([]);
     expect(finished.merges).toEqual([]);
+  });
+
+  it('lists the visuals the write stage dropped, the sections it wrote none for, and those that fail again', async () => {
+    const caller = {
+      structured: async () => {
+        throw new Error('unexpected request');
+      },
+      cited: async () => {
+        throw new Error('unexpected request');
+      }
+    } as unknown as BuildCaller;
+    const course = {
+      key: 'c1',
+      title: 'Course',
+      description: 'About the course.',
+      audience: 'Administrator',
+      outcomes: ['Use it'],
+      sections: [
+        {
+          key: 's1',
+          title: 'Basics',
+          lessons: [
+            {
+              key: 'l1',
+              title: 'Watch it',
+              sourceUrls: ['https://help.acme.com/work-orders'],
+              blocks: [
+                {
+                  type: 'video',
+                  provider: 'youtube',
+                  url: 'https://www.youtube.com/watch?v=abc',
+                  title: 'Work orders',
+                  citation: null
+                }
+              ]
+            }
+          ],
+          check: []
+        }
+      ],
+      finalQuiz: [],
+      practiceTasks: []
+    } as unknown as PackageCourse;
+    const kit = {
+      type: 'html',
+      purpose: 'A page.',
+      inputSchema: {},
+      validate: () => [],
+      by: 'page',
+      check: 'figures',
+      pages: { visual: () => ({}) }
+    };
+
+    const finished = await finishStage(caller, {
+      plan: { title: 'Course', course: { pageIds: [], audience: 'Administrator' }, outcomes: ['Use it'], sections: [] },
+      corpus: { locale: 'en', pages: [], excluded: {} },
+      glossary: [],
+      fetchedAt: '2026-11-24T00:00:00.000Z',
+      written: {
+        course,
+        gaps: [],
+        issues: [],
+        stats: {},
+        visuals: {
+          visuals: [
+            {
+              lessonKey: 'l1',
+              visual: { kind: 'parts', whole: 'Work order', parts: [{ name: 'Asset', role: 'what is fixed' }] }
+            }
+          ],
+          dropped: [
+            {
+              sectionKey: 's1',
+              lessonKey: 'l1',
+              kind: 'rule',
+              problems: ['case 1: its outcome is not in the lesson'],
+              visual: {}
+            },
+            {
+              sectionKey: 's1',
+              lessonKey: null,
+              kind: 'parts',
+              problems: ['it names no lesson of the section'],
+              visual: {}
+            }
+          ],
+          skippedSections: [{ sectionKey: 's2', reason: 'their answer reached its output limit' }]
+        }
+      },
+      blockCatalogue: [kit],
+      otherCourseTitles: []
+    } as unknown as Parameters<typeof finishStage>[1]);
+
+    expect(finished.course.sections[0].lessons[0].blocks).toHaveLength(1);
+    expect(finished.removedItems).toEqual(
+      expect.arrayContaining([
+        { kind: 'lesson', target: lessonTarget('l1'), reason: expect.stringMatching(/^parts visual not placed: /) },
+        {
+          kind: 'lesson',
+          target: lessonTarget('l1'),
+          reason: 'rule visual dropped: case 1: its outcome is not in the lesson'
+        },
+        { kind: 'section', target: 'section:s1', reason: 'parts visual dropped: it names no lesson of the section' },
+        { kind: 'section', target: 'section:s2', reason: 'visuals not written: their answer reached its output limit' }
+      ])
+    );
   });
 
   describe('with a question to check', () => {

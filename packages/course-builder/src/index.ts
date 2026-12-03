@@ -59,6 +59,7 @@ export * from './write/reinforcement';
 export * from './write/course-writer';
 export * from './write/repair-course';
 export * from './write/conform-section';
+export * from './write/visuals';
 export * from './media/lesson-media';
 export * from './media/youtube';
 export * from './util/map-limit';

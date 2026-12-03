@@ -7,6 +7,7 @@ import type { SectionBrief } from '../plan/briefs';
 import type { LessonSpec } from '../plan/lesson-spec';
 import type { GlossaryEntry } from '../understand/glossary';
 import { numberColumns } from '../verify/conformance';
+import type { TVisual } from '../verify/visuals';
 
 /** The one model call the writer needs. Every `LlmClient` satisfies it; tests pass a fake. */
 export interface CitedCaller {
@@ -87,6 +88,11 @@ export interface CataloguePages {
    * not suit it.
    */
   dashboard?: (groups: CatalogueFigures[]) => Record<string, unknown> | null;
+  /**
+   * One a lesson: the visual kit's page for a checked visual, from the lesson's final text; null when the entry builds
+   * no page of that visual's kind. Its presence is what asks the write stage for visuals.
+   */
+  visual?: (visual: TVisual, lesson: { text: string; locale?: string }) => Record<string, unknown> | null;
 }
 
 interface CatalogueBlockFields {
