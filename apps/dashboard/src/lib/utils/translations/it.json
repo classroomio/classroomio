@@ -8305,5 +8305,10 @@
     },
     "close": "Chiudi",
     "dismiss": "Capito"
+  },
+  "logout": {
+    "loading": "Disconnessione in corso...",
+    "error": "Non è stato possibile disconnetterti. Riprova o ricarica la pagina.",
+    "retry": "Riprova"
   }
 }

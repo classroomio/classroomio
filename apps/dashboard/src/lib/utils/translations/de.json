@@ -8345,5 +8345,10 @@
     },
     "close": "Schließen",
     "dismiss": "Verstanden"
+  },
+  "logout": {
+    "loading": "Du wirst abgemeldet...",
+    "error": "Wir konnten dich nicht abmelden. Bitte versuche es erneut oder lade die Seite neu.",
+    "retry": "Erneut versuchen"
   }
 }

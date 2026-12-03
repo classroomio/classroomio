@@ -76,19 +76,41 @@
   // Hide Google Auth if disabled for org
   const hideGoogleAuth = $derived(!!($globalStore.isOrgSite && org.disableGoogleAuth));
 
-  // Check if signup is disabled
+  async function hasCurrentSession(): Promise<boolean> {
+    try {
+      const { data: currentSession } = await authClient.getSession({ query: { disableCookieCache: true } });
+
+      return !!currentSession?.user;
+    } catch (error) {
+      console.error('signup session check error:', error);
+
+      return false;
+    }
+  }
+
   onMount(() => {
     if ($globalStore.isOrgSite && org.disableSignup) {
       goto(resolve('/login?error=signup_disabled', {}));
       return;
     }
 
-    const isSignedInOnAdminHost =
-      !!data.locals?.user &&
-      isOrgChooserAvailable({ isCloud: PUBLIC_IS_SELFHOSTED !== 'true', isOrgSite: !!data.isOrgSite });
-    if (isSignedInOnAdminHost && !hasInviteContext && !redirectUrl) {
-      goto(resolve(ORG_CHOOSER_PATH, {}));
-    }
+    const isAdminHost = isOrgChooserAvailable({
+      isCloud: PUBLIC_IS_SELFHOSTED !== 'true',
+      isOrgSite: !!data.isOrgSite
+    });
+    if (!isAdminHost || hasInviteContext || redirectUrl) return;
+
+    let isOnPage = true;
+
+    void hasCurrentSession().then((isSignedIn) => {
+      if (isSignedIn && isOnPage) {
+        goto(resolve(ORG_CHOOSER_PATH, {}));
+      }
+    });
+
+    return () => {
+      isOnPage = false;
+    };
   });
 
   $effect(() => {

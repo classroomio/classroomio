@@ -111,6 +111,8 @@
     }
 
     if (!appInitApi.isInitializedAndReady) {
+      if (appInitApi.error !== null) return;
+
       appInitApi.setupApp($session.data as App.Locals, appOrgParams);
       return;
     }

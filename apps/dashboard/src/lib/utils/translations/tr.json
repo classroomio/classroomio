@@ -8325,5 +8325,10 @@
       "kpi_label": "Öğrencileri görüntüle: {title}",
       "segment_label": "Segment"
     }
+  },
+  "logout": {
+    "loading": "Oturumunuz kapatılıyor...",
+    "error": "Oturumunuz kapatılamadı. Lütfen tekrar deneyin veya sayfayı yenileyin.",
+    "retry": "Tekrar dene"
   }
 }

@@ -8345,5 +8345,10 @@
     },
     "close": "Luk",
     "dismiss": "Forstået"
+  },
+  "logout": {
+    "loading": "Logger dig ud...",
+    "error": "Vi kunne ikke logge dig ud. Prøv igen, eller opdater siden.",
+    "retry": "Prøv igen"
   }
 }

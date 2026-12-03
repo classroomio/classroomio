@@ -7,7 +7,7 @@ import {
   mergeAccountOrgFromServer,
   orgs
 } from '$lib/utils/store/org';
-import { defaultProfileState, defaultUserState, profile, user } from '$lib/utils/store/user';
+import { profile, user } from '$lib/utils/store/user';
 
 import type { AccountResponse, AccountSuccess } from './types';
 import { type AppOrgParams } from './resolve-app-org-params';
@@ -516,18 +516,6 @@ class AppInitApi extends BaseApi {
     }
 
     window.location.reload();
-  }
-
-  reset() {
-    super.reset();
-    this.data = null;
-    this.syncedTenantKey = null;
-    this.pendingOrgInvite = null;
-    this.showPendingInviteModal = false;
-    licenseApi.reset();
-
-    user.set(defaultUserState);
-    profile.set(defaultProfileState);
   }
 
   get isInitializedAndReady() {
