@@ -11,6 +11,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./visual-lessons": {
+      "types": "./dist/verify/visual-lessons.d.ts",
+      "default": "./dist/verify/visual-lessons.js"
     }
   },
   "scripts": {

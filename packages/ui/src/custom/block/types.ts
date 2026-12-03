@@ -142,6 +142,8 @@ export interface MultipleChoiceBlockLabels {
   tryAgain: string;
   correctFeedback: string;
   wrongFeedback: string;
+  explanationLabel: string;
+  explanationPlaceholder: string;
 }
 
 export interface HtmlBlockSize {

@@ -3,7 +3,7 @@ import * as schema from '@db/schema';
 import { and, asc, count, desc, eq, gte, inArray, lt, notInArray, or, sql } from 'drizzle-orm';
 
 import { db, type DbOrTxClient } from '@db/drizzle';
-import type { CourseBuildTokenTotals } from '@db/schema';
+import type { CourseBuildTokenTotals, TCourseBuildStoredPageTheme } from '@db/types';
 import type { TCourseBuildJob, TNewCourseBuildJob } from '@db/types';
 
 type CourseBuildJobPatch = Partial<Omit<TNewCourseBuildJob, 'id' | 'organizationId' | 'profileId' | 'createdAt'>>;
@@ -314,6 +314,79 @@ export async function touchCourseBuildJob(jobId: string): Promise<void> {
 }
 
 /**
+ * Claims the design of the build's page theme for one export while the build runs: when no export has claimed it, or
+ * the claim was made before `staleBefore` by an export that died. Returns whether this export holds the claim.
+ */
+export async function claimCourseBuildPageTheme(jobId: string, staleBefore: string): Promise<boolean> {
+  try {
+    const now = new Date().toISOString();
+    const claimed = await db
+      .update(schema.courseBuildJob)
+      .set({ pageTheme: { state: 'designing', since: now }, updatedAt: now })
+      .where(
+        and(
+          eq(schema.courseBuildJob.id, jobId),
+          eq(schema.courseBuildJob.status, 'RUNNING'),
+          or(
+            sql`${schema.courseBuildJob.pageTheme} is null`,
+            and(
+              sql`${schema.courseBuildJob.pageTheme}->>'state' = 'designing'`,
+              sql`${schema.courseBuildJob.pageTheme}->>'since' < ${staleBefore}`
+            )
+          )
+        )
+      )
+      .returning({ id: schema.courseBuildJob.id });
+
+    return claimed.length > 0;
+  } catch (error) {
+    console.error('claimCourseBuildPageTheme error:', error);
+    throw new Error('Failed to claim the course build page theme');
+  }
+}
+
+/** Stores the build's page theme, or why it uses the default theme. */
+export async function setCourseBuildPageTheme(jobId: string, pageTheme: TCourseBuildStoredPageTheme): Promise<void> {
+  try {
+    await db.update(schema.courseBuildJob).set({ pageTheme }).where(eq(schema.courseBuildJob.id, jobId));
+  } catch (error) {
+    console.error('setCourseBuildPageTheme error:', error);
+    throw new Error('Failed to store the course build page theme');
+  }
+}
+
+/**
+ * The newest page theme an earlier build of the organisation designed for the same page contract and brand tokens, so
+ * a later build reuses it instead of designing another; null when there is none.
+ */
+export async function findOrganizationPageTheme(
+  organizationId: string,
+  contractVersion: number,
+  tokensHash: string
+): Promise<{ jobId: string; pageTheme: TCourseBuildStoredPageTheme } | null> {
+  try {
+    const [row] = await db
+      .select({ jobId: schema.courseBuildJob.id, pageTheme: schema.courseBuildJob.pageTheme })
+      .from(schema.courseBuildJob)
+      .where(
+        and(
+          eq(schema.courseBuildJob.organizationId, organizationId),
+          sql`${schema.courseBuildJob.pageTheme}->>'state' = 'ready'`,
+          sql`${schema.courseBuildJob.pageTheme}->'theme'->>'tokensHash' = ${tokensHash}`,
+          sql`(${schema.courseBuildJob.pageTheme}->'theme'->>'contractVersion')::int = ${contractVersion}`
+        )
+      )
+      .orderBy(desc(schema.courseBuildJob.createdAt))
+      .limit(1);
+
+    return row?.pageTheme ? { jobId: row.jobId, pageTheme: row.pageTheme } : null;
+  } catch (error) {
+    console.error('findOrganizationPageTheme error:', error);
+    throw new Error('Failed to find an organisation page theme');
+  }
+}
+
+/**
  * Adds one stage run's spend to the job: each role's cost and tokens under `<stage>:<role>`, and the stage's seconds.
  * The total is added request by request, as each settles its reservation (`settleCourseBuildBudget`). Read and written
  * under a row lock, so stages finishing at once (one per course) never lose each other's spend.
@@ -374,7 +447,10 @@ function addUsage(
           inputTokens: known.inputTokens + row.inputTokens,
           cacheReadTokens: known.cacheReadTokens + row.cacheReadTokens,
           cacheWriteTokens: known.cacheWriteTokens + row.cacheWriteTokens,
-          outputTokens: known.outputTokens + row.outputTokens
+          outputTokens: known.outputTokens + row.outputTokens,
+          ...((known.fallbackRequests || row.fallbackRequests) && {
+            fallbackRequests: (known.fallbackRequests ?? 0) + (row.fallbackRequests ?? 0)
+          })
         }
       : row;
   }

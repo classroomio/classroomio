@@ -1,12 +1,14 @@
 import {
   textHtml,
   type CatalogueBlock,
+  type CataloguePages,
   type CatalogueTable,
   type LearningPackage,
   type LessonBlock,
   type PackageCourse,
   type PackageLabels,
   type PackageLesson,
+  type PageLabels,
   type QuizQuestion
 } from '@cio/course-builder';
 import {
@@ -19,7 +21,8 @@ import {
   type TBlockDataByType,
   type TBlockType,
   type TCourseBuilderBlockPolicy,
-  type TCourseBuilderNativeBlockType
+  type TCourseBuilderNativeBlockType,
+  type TCourseBuilderPageKind
 } from '@cio/utils/validation/block';
 import { QUESTION_TYPE } from '@cio/utils/validation/constants';
 import { z } from 'zod';
@@ -27,12 +30,27 @@ import {
   ZCourseImportDraftLessonLanguage,
   ZCourseImportDraftPayloadWithBlocks,
   type TBlockDraft,
+  type TCourseImportDraftBlock,
+  type TCourseImportDraftWarning,
   type TCourseImportDraftExercise,
   type TCourseImportDraftExerciseQuestion,
   type TCourseImportDraftPayloadWithBlocks,
   type TCourseImportDraftSection,
   type TCourseImportDraftLessonWithBlocks
 } from '@cio/utils/validation';
+
+import {
+  DEFAULT_PAGE_LABELS,
+  DEFAULT_PAGE_THEME,
+  fitHtmlPage,
+  PAGE_CONTRACT_VERSION,
+  PAGE_MAX_BYTES,
+  ZPageContent,
+  ZPageData,
+  ZPageInput,
+  type TPageInput,
+  type TPageThemeStyle
+} from './html-pages';
 
 export { ENGLISH_PACKAGE_LABELS } from '@cio/course-builder';
 export type { LearningPackage, PackageCourse, QuizQuestion } from '@cio/course-builder';
@@ -43,12 +61,6 @@ const VIDEO_TYPES = new Map<string, 'youtube' | 'vimeo'>([
   ['youtube', 'youtube'],
   ['vimeo', 'vimeo']
 ]);
-
-interface DraftWarning {
-  code: string;
-  message: string;
-  severity: 'info' | 'warning' | 'error';
-}
 
 function escapeHtml(value: string): string {
   return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -63,6 +75,101 @@ function fill(template: string, values: Record<string, string>): string {
   return Object.entries(values).reduce((text, [key, value]) => text.replaceAll(`{${key}}`, () => value), template);
 }
 
+const PAGE_PURPOSE = [
+  'A whole page code assembles from verified items: a matching game, a recap deck, a quick reference and a',
+  "map a course, placed by code; and a dashboard of one source table's figures, offered ready made in place of charts."
+].join(' ');
+
+const RIGHT_TO_LEFT_LANGUAGES = new Set(['ar', 'fa', 'he', 'ur']);
+
+/** The longest table caption a dashboard takes as its title; a longer one is prose, so the lesson's title is used. */
+const DASHBOARD_TITLE_MAX = 60;
+
+/** A figure as the page shows it: the number in its unit form, a currency sign before it and other units after it. */
+function shownFigure(value: number, unit: string): string {
+  const number = String(value);
+  if (!unit) return number;
+
+  return /^\p{Sc}+$/u.test(unit) ? `${unit}${number}` : unit === '%' ? `${number}%` : `${number} ${unit}`;
+}
+
+/** The input builders of the page kinds the html policy lists. */
+function pageBuilders(kinds: readonly TCourseBuilderPageKind[]): CataloguePages {
+  const builders: Required<CataloguePages> = {
+    practice: (rounds) => {
+      let pair = 0;
+
+      return {
+        kind: 'practice',
+        rounds: rounds.map((round) => ({ pairs: round.map((entry) => ({ id: `p${(pair += 1)}`, ...entry })) }))
+      };
+    },
+    recap: (recap) => ({ kind: 'recap', sections: recap.sections, outcomes: recap.outcomes }),
+    reference: (reference) => ({
+      kind: 'reference',
+      terms: reference.terms,
+      procedures: reference.procedures.map((procedure, index) => ({ id: `r${index + 1}`, ...procedure })),
+      tables: reference.tables.map((table) => ({
+        caption: table.caption,
+        label: table.label,
+        columns: table.columns.map((column) => column.measure),
+        rows: table.rows.map((row) => ({
+          label: row.label,
+          values: row.values.map((value, index) => shownFigure(value, table.columns[index]?.unit ?? ''))
+        }))
+      }))
+    }),
+    map: (map) => ({
+      kind: 'map',
+      sections: map.sections.map((section, sectionIndex) => ({
+        title: section.title,
+        lessons: section.lessons.map((lesson, lessonIndex) => ({
+          id: `s${sectionIndex + 1}l${lessonIndex + 1}`,
+          ...lesson
+        }))
+      }))
+    }),
+    dashboard: (groups) => {
+      const [first] = groups;
+      const caption = first?.caption.trim() ?? '';
+      const input = {
+        kind: 'dashboard',
+        ...(groups.length === 1 && caption && caption.length <= DASHBOARD_TITLE_MAX && { title: caption }),
+        groups: groups.map((group, index) => ({
+          id: `g${index + 1}`,
+          ...(groups.length > 1 && { name: group.caption.trim() }),
+          rows: group.rows.map((row) => row.label),
+          measures: group.columns.map((column, measure) => ({
+            id: `m${measure + 1}`,
+            name: column.measure,
+            values: group.rows.map((row) => row.values[measure]),
+            shown: group.rows.map((row) => shownFigure(row.values[measure], column.unit))
+          }))
+        }))
+      };
+
+      return ZPageContent.dashboard.safeParse(input).success ? input : null;
+    }
+  };
+
+  return Object.fromEntries(
+    kinds.flatMap((kind) => (kind in builders ? [[kind, builders[kind as keyof CataloguePages]]] : []))
+  );
+}
+
+export function isPage(blockType: string): boolean {
+  return isBlockType(blockType) && COURSE_BUILDER_BLOCKS[blockType].via === 'page';
+}
+
+/** Whether a course of the package shows a page, so its export needs the organisation's page theme. */
+export function packageCourseHasPages(pkg: LearningPackage, courseKey: string): boolean {
+  return !!pkg.courses
+    .find((course) => course.key === courseKey)
+    ?.sections.some((section) =>
+      section.lessons.some((lesson) => lesson.blocks.some((block) => block.type === 'block' && isPage(block.blockType)))
+    );
+}
+
 /** `COURSE_BUILDER_BLOCKS` read through the policy type, so the code handles every check a policy can name. */
 const BLOCK_POLICIES: Readonly<Record<TBlockType, TCourseBuilderBlockPolicy>> = COURSE_BUILDER_BLOCKS;
 
@@ -75,6 +182,28 @@ const BLOCK_POLICIES: Readonly<Record<TBlockType, TCourseBuilderBlockPolicy>> = 
 export function courseBuilderBlockCatalogue(): CatalogueBlock[] {
   return BLOCK_TYPES.flatMap((type): CatalogueBlock[] => {
     const policy = BLOCK_POLICIES[type];
+    if (policy.via === 'page') {
+      return [
+        {
+          type,
+          purpose: PAGE_PURPOSE,
+          inputSchema: z.toJSONSchema(ZPageInput, { unrepresentable: 'any' }) as Record<string, unknown>,
+          validate: (input) => {
+            const parsed = ZPageInput.safeParse(input);
+
+            return parsed.success
+              ? []
+              : parsed.error.issues.map((issue) => `${issue.path.join('.') || 'input'}: ${issue.message}`);
+          },
+          by: 'page',
+          check: 'figures',
+          pages: pageBuilders(
+            Object.values(policy.templates).flatMap((template) => (template.via === 'page' ? template.kinds : []))
+          )
+        }
+      ];
+    }
+
     const agent = getBlockAgentAuthoring(type);
     if (policy.via !== 'catalogue' || !agent) return [];
 
@@ -115,6 +244,13 @@ export function courseBuilderBlockCatalogue(): CatalogueBlock[] {
           const parsed = agent.inputSchema.safeParse(input);
 
           return parsed.success ? policy.withItemImage!(parsed.data, index, image) : input;
+        }
+      }),
+      ...(policy.procedure && {
+        procedure: (input: Record<string, unknown>) => {
+          const parsed = agent.inputSchema.safeParse(input);
+
+          return parsed.success ? policy.procedure!(parsed.data) : null;
         }
       })
     };
@@ -166,6 +302,96 @@ function catalogueBlockDataWithImages(block: Extract<LessonBlock, { type: 'block
   );
 
   return catalogueBlockData(block.blockType, input) ?? catalogueBlockData(block.blockType, block.input);
+}
+
+interface PageContext {
+  sectionTitle: string;
+  lessonTitle: string;
+  courseTitle: string;
+  lang: string;
+  labels: PageLabels;
+  theme: TPageThemeStyle;
+  /** The course's lesson titles in course order. */
+  lessonOrder: readonly string[];
+}
+
+/**
+ * The title a page shows: its label's for the matching game, its table's short caption (else its lesson's) for a
+ * dashboard, else the course's.
+ */
+function pageTitle(input: TPageInput, page: PageContext): string {
+  if (input.kind === 'practice') return page.labels.practice.title;
+  if (input.kind === 'dashboard') return input.title ?? page.lessonTitle;
+
+  return page.courseTitle;
+}
+
+/**
+ * The draft of a page: its input with its title, in the package's language with its kind's labels, compiled with the
+ * theme (`fitHtmlPage`, which leaves out the last entries of a page that grows with its course, with a warning), or
+ * with the default theme, with a warning, when the theme makes it too large; null, with a `page-dropped` warning,
+ * when it is not valid page data or is too large even so.
+ */
+function pageDraft(
+  block: Extract<LessonBlock, { type: 'block' }>,
+  page: PageContext,
+  warnings: TCourseImportDraftWarning[]
+): TCourseImportDraftBlock | null {
+  const dropped = (kind: string, reason: string) => {
+    warnings.push({
+      code: 'page-dropped',
+      message: `Dropped the ${kind} page of lesson "${page.lessonTitle}", because ${reason}`,
+      severity: 'warning',
+      blockType: `${block.blockType}:${kind}`
+    });
+    return null;
+  };
+  const input = ZPageInput.safeParse(block.input);
+  if (!input.success) {
+    const kind = (block.input as { kind?: unknown }).kind;
+    return dropped(typeof kind === 'string' ? kind : 'unknown', 'its data is not valid for a page');
+  }
+
+  const kind = input.data.kind;
+  const title = pageTitle(input.data, page).slice(0, 200);
+  const data = ZPageData.safeParse({
+    ...input.data,
+    version: PAGE_CONTRACT_VERSION,
+    lang: page.lang,
+    dir: RIGHT_TO_LEFT_LANGUAGES.has(page.lang.split('-')[0].toLowerCase()) ? 'rtl' : 'ltr',
+    title,
+    labels: page.labels[kind]
+  });
+  if (!data.success) return dropped(kind, 'its data is not valid for a page');
+
+  const name = kind === 'dashboard' ? title : page.labels[kind].title;
+  for (const theme of new Set([page.theme, DEFAULT_PAGE_THEME])) {
+    try {
+      const compiled = fitHtmlPage(data.data, theme, page.lessonOrder);
+      if (compiled.left) {
+        warnings.push({
+          code: 'page-entries-left-out',
+          message: `Left out the last ${compiled.left} of ${compiled.total} entries of the ${kind} page of lesson "${page.lessonTitle}", so it stays within ${PAGE_MAX_BYTES} bytes`,
+          severity: 'info',
+          blockType: `${block.blockType}:${kind}`,
+          entriesLeftOut: compiled.left
+        });
+      }
+      if (theme !== page.theme) {
+        warnings.push({
+          code: 'page-default-theme',
+          message: `Showed the ${kind} page of section "${page.sectionTitle}" with the default theme, because the organisation's theme made it too large or failed its checks`,
+          severity: 'warning'
+        });
+      }
+
+      return { type: 'html', page: { name, html: compiled.html, height: compiled.height } };
+    } catch {
+      continue;
+    }
+  }
+
+  return dropped(kind, `it does not compile within ${PAGE_MAX_BYTES} bytes`);
 }
 
 /** The draft of a block the course builder's own lesson blocks become, or null when its data is not valid. */
@@ -246,12 +472,17 @@ const NATIVE_BLOCK_TYPES = {
  * and the block dropped. Every block's data passes `parseBlockData` first. An image the dashboard could not load over
  * https is left out, and so is a block whose data is not valid, with a warning.
  */
-function lessonBlocks(lesson: PackageLesson, labels: PackageLabels, warnings: DraftWarning[]): TBlockDraft[] {
-  const blocks: TBlockDraft[] = [];
+function lessonBlocks(
+  lesson: PackageLesson,
+  labels: PackageLabels,
+  warnings: TCourseImportDraftWarning[],
+  page: PageContext
+): TCourseImportDraftBlock[] {
+  const blocks: TCourseImportDraftBlock[] = [];
   const seenVideos = new Set<string>();
   let noteHtml: string[] = [];
 
-  const push = (draft: TBlockDraft | null, blockType: string) => {
+  const push = (draft: TCourseImportDraftBlock | null, blockType: string) => {
     if (draft) {
       blocks.push(draft);
       return;
@@ -260,7 +491,8 @@ function lessonBlocks(lesson: PackageLesson, labels: PackageLabels, warnings: Dr
     warnings.push({
       code: 'lesson-block-dropped',
       message: `Dropped a ${blockType} block of lesson "${lesson.title}", because its content is not valid for that block type`,
-      severity: 'warning'
+      severity: 'warning',
+      blockType
     });
   };
   const flushNote = () => {
@@ -271,6 +503,15 @@ function lessonBlocks(lesson: PackageLesson, labels: PackageLabels, warnings: Dr
   for (const block of lesson.blocks) {
     if (block.type === 'text' || block.type === 'callout') {
       noteHtml.push(blockHtml(block, labels));
+      continue;
+    }
+
+    if (block.type === 'block' && isPage(block.blockType)) {
+      const draft = pageDraft(block, page, warnings);
+      if (draft) {
+        flushNote();
+        blocks.push(draft);
+      }
       continue;
     }
 
@@ -333,7 +574,7 @@ function lessonVideos(lesson: PackageLesson): Array<{ type: 'youtube' | 'vimeo' 
   return videos;
 }
 
-function questionDraft(question: QuizQuestion, order: number, warnings: DraftWarning[]) {
+function questionDraft(question: QuizQuestion, order: number, warnings: TCourseImportDraftWarning[]) {
   const base = {
     question: question.prompt,
     points: question.points,
@@ -387,7 +628,10 @@ function questionDraft(question: QuizQuestion, order: number, warnings: DraftWar
   }
 }
 
-function draftQuestions(questions: QuizQuestion[], warnings: DraftWarning[]): TCourseImportDraftExerciseQuestion[] {
+function draftQuestions(
+  questions: QuizQuestion[],
+  warnings: TCourseImportDraftWarning[]
+): TCourseImportDraftExerciseQuestion[] {
   const drafts: TCourseImportDraftExerciseQuestion[] = [];
 
   for (const question of questions) {
@@ -402,7 +646,7 @@ function courseExercises(
   course: PackageCourse,
   labels: PackageLabels,
   topLevelStart: number,
-  warnings: DraftWarning[]
+  warnings: TCourseImportDraftWarning[]
 ): TCourseImportDraftExercise[] {
   const exercises: TCourseImportDraftExercise[] = [];
 
@@ -445,12 +689,18 @@ function courseExercises(
 /**
  * Converts one course of a learning package into the payload the ClassroomIO course importer accepts. The result is
  * validated by the importer's own schema, so a mapping mistake throws here rather than halfway through a publish.
+ * Practice pages are compiled with `theme`: the organisation's verified page theme, else the default theme.
  */
-export function toCourseImportDraft(pkg: LearningPackage, courseKey: string): TCourseImportDraftPayloadWithBlocks {
+export function toCourseImportDraft(
+  pkg: LearningPackage,
+  courseKey: string,
+  theme: TPageThemeStyle = DEFAULT_PAGE_THEME
+): TCourseImportDraftPayloadWithBlocks {
   const course = pkg.courses.find((entry) => entry.key === courseKey);
   if (!course) throw new Error(`The learning package has no course "${courseKey}"`);
 
-  const warnings: DraftWarning[] = [];
+  const warnings: TCourseImportDraftWarning[] = [];
+  const lessonOrder = course.sections.flatMap((section) => section.lessons.map((lesson) => lesson.title));
   const locale = SUPPORTED_LOCALES.includes(pkg.locale) ? pkg.locale : 'en';
   if (locale !== pkg.locale) {
     warnings.push({
@@ -469,7 +719,15 @@ export function toCourseImportDraft(pkg: LearningPackage, courseKey: string): TC
   const lessons: TCourseImportDraftLessonWithBlocks[] = course.sections.flatMap((section, sectionIndex) =>
     section.lessons.map((lesson, lessonIndex) => {
       const videos = lessonVideos(lesson);
-      const blocks = lessonBlocks(lesson, pkg.labels, warnings);
+      const blocks = lessonBlocks(lesson, pkg.labels, warnings, {
+        sectionTitle: section.title,
+        lessonTitle: lesson.title,
+        courseTitle: course.title,
+        lang: pkg.locale,
+        labels: pkg.labels.pages ?? DEFAULT_PAGE_LABELS,
+        theme,
+        lessonOrder
+      });
 
       return {
         externalId: `s${sectionIndex + 1}l${lessonIndex + 1}`,
@@ -515,6 +773,9 @@ export function toCourseImportDraft(pkg: LearningPackage, courseKey: string): TC
 }
 
 /** Converts every course in a package, one import draft each. */
-export function toCourseImportDrafts(pkg: LearningPackage): TCourseImportDraftPayloadWithBlocks[] {
-  return pkg.courses.map((course) => toCourseImportDraft(pkg, course.key));
+export function toCourseImportDrafts(
+  pkg: LearningPackage,
+  theme: TPageThemeStyle = DEFAULT_PAGE_THEME
+): TCourseImportDraftPayloadWithBlocks[] {
+  return pkg.courses.map((course) => toCourseImportDraft(pkg, course.key, theme));
 }

@@ -29,6 +29,7 @@ import {
 
 import { env } from '../config/env';
 import { imageCapturerFromEnv } from '../services/course-builder/capture-image';
+import { verifyPageTheme } from '../services/course-builder/page-harness';
 import { closeRenderer, rendererFromEnv } from '../services/course-builder/renderer-from-env';
 import { errorMessage } from '../utils/cancel';
 import { log } from '../utils/logger';
@@ -67,7 +68,10 @@ async function host(): Promise<CourseBuildHost> {
     apiKey: env.ANTHROPIC_API_KEY,
     fetcher,
     renderer,
-    captureImage: captureImage ?? undefined
+    captureImage: captureImage ?? undefined,
+    verifyPageTheme: renderer
+      ? (css, signal) => verifyPageTheme((run, options) => renderer.withContext(run, options), css, signal)
+      : undefined
   };
 }
 

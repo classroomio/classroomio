@@ -8,6 +8,16 @@ import {
   type LearningPackage,
   type QuizQuestion
 } from '@cio/core/services/course-builder/export';
+import { PAGE_FIXTURES } from '@cio/core/services/course-builder/html-page-fixtures';
+import {
+  compileHtmlPage,
+  DEFAULT_PAGE_THEME,
+  fitHtmlPage,
+  PAGE_KINDS,
+  PAGE_MAX_BYTES,
+  PAGE_THEME_MAX_BYTES,
+  type TPageData
+} from '@cio/core/services/course-builder/html-pages';
 import {
   BLOCK_TYPES,
   COURSE_BUILDER_BLOCKS,
@@ -16,7 +26,12 @@ import {
   type TBlockType
 } from '@cio/utils/validation/block';
 import { QUESTION_TYPE } from '@cio/utils/validation/constants';
-import { ZCourseImportDraftPayload } from '@cio/utils/validation';
+import {
+  ZCourseImportDraftPayload,
+  ZCourseImportDraftPayloadWithBlocks,
+  ZPublicApiCourseStructureResponse
+} from '@cio/utils/validation';
+import type { TCourseImportDraftBlock } from '@cio/utils/validation/course-import';
 import { getQuestionOptionIssues } from '@cio/utils/validation/exercise';
 
 const CITATION = {
@@ -64,6 +79,18 @@ const CATALOGUE_SAMPLES: Partial<Record<TBlockType, Record<string, unknown>>> = 
     correctOptionId: 'option-1'
   }
 };
+
+/** The data a compiled page carries in its data element. */
+function pageData(html: string): unknown {
+  const json = /<script type="application\/json" id="page-data">(.*?)<\/script>/s.exec(html)?.[1];
+
+  return JSON.parse(json ?? 'null');
+}
+
+/** A draft block's stored data; an HTML page draft carries its markup instead. */
+function dataOf(block: TCourseImportDraftBlock | undefined) {
+  return block && 'data' in block ? block.data : undefined;
+}
 
 function singleAnswerQuestion(prompt: string): QuizQuestion {
   return {
@@ -289,12 +316,13 @@ describe('course builder export', () => {
     const catalogue = courseBuilderBlockCatalogue();
     const process = catalogue.find((entry) => entry.type === 'process')!;
 
-    expect(catalogue.map((entry) => [entry.type, entry.by, entry.by === 'writer' ? entry.check : entry.from])).toEqual([
+    expect(catalogue.map((entry) => [entry.type, entry.by, entry.by === 'quiz' ? entry.from : entry.check])).toEqual([
       ['chart', 'writer', 'figures'],
       ['flashcards', 'quiz', 'pairs'],
       ['tabs', 'writer', 'claims'],
       ['multiple_choice', 'quiz', 'question'],
-      ['process', 'writer', 'claims']
+      ['process', 'writer', 'claims'],
+      ['html', 'page', 'figures']
     ]);
     expect(process.purpose).toContain('Numbered steps');
     expect(process.inputSchema).toMatchObject({ type: 'object', required: ['steps'] });
@@ -416,6 +444,27 @@ describe('course builder export', () => {
     expect(draft.warnings.filter((warning) => warning.code === 'lesson-block-dropped')).toHaveLength(2);
   });
 
+  it('keeps the block a warning names in the stored draft, and only the public warning fields in a public response', () => {
+    const pkg = learningPackage();
+    pkg.courses[0].sections[1].lessons[0].blocks = [
+      { type: 'text', html: '<p>Before.</p>', citations: [CITATION] },
+      { type: 'block', blockType: 'process', input: { steps: 'none' }, citations: [CITATION] }
+    ];
+
+    const stored = ZCourseImportDraftPayloadWithBlocks.parse(toCourseImportDraft(pkg, 'dashboards'));
+    const [warning] = stored.warnings;
+    const response = ZPublicApiCourseStructureResponse.parse({
+      courseId: '00000000-0000-4000-8000-000000000000',
+      draft: stored
+    });
+
+    expect(warning).toMatchObject({ code: 'lesson-block-dropped', blockType: 'process' });
+    expect(response.draft.warnings).toEqual([
+      { code: warning.code, message: warning.message, severity: warning.severity }
+    ]);
+    expect(JSON.stringify(response)).not.toMatch(/blockType|entriesLeftOut/);
+  });
+
   it('carries every type the policy catalogues from its JSON Schema through validation to the stored data', () => {
     const catalogued = BLOCK_TYPES.filter((type) => COURSE_BUILDER_BLOCKS[type].via === 'catalogue');
     const catalogue = courseBuilderBlockCatalogue();
@@ -428,7 +477,11 @@ describe('course builder export', () => {
     const draft = toCourseImportDraft(pkg, 'dashboards');
     const stored = (draft.lessons[1].blocks ?? []).filter((block) => block.type !== 'note');
 
-    expect(catalogue.map((entry) => entry.type).sort()).toEqual([...catalogued].sort());
+    expect(catalogue.map((entry) => entry.type).sort()).toEqual(
+      BLOCK_TYPES.filter(
+        (type) => COURSE_BUILDER_BLOCKS[type].via !== 'none' && COURSE_BUILDER_BLOCKS[type].via !== 'native'
+      ).sort()
+    );
     for (const type of catalogued) {
       const sample = CATALOGUE_SAMPLES[type];
       const entry = catalogue.find((candidate) => candidate.type === type)!;
@@ -437,7 +490,7 @@ describe('course builder export', () => {
       expect(sample, `a sample input for ${type}`).toBeDefined();
       expect(entry.inputSchema).toMatchObject({ type: 'object' });
       expect(entry.validate(sample!), type).toEqual([]);
-      expect(stored.find((block) => block.type === type)?.data, type).toEqual(
+      expect(dataOf(stored.find((block) => block.type === type)), type).toEqual(
         parseBlockData(type, agent.fromInput(agent.inputSchema.parse(sample), null))
       );
     }
@@ -457,7 +510,8 @@ describe('course builder export', () => {
         { label: 'In settings', correct: false },
         { label: 'On a board', correct: true },
         { label: 'In the inbox', correct: false }
-      ]
+      ],
+      why: 'Charts are added on a board.'
     });
     const deck = cards.fromPairs([
       { term: 'Board', meaning: 'A page of charts.' },
@@ -477,21 +531,480 @@ describe('course builder export', () => {
     const blocks = toCourseImportDraft(pkg, 'dashboards').lessons[1].blocks ?? [];
 
     expect(blocks.map((block) => block.type)).toEqual(['note', 'multiple_choice', 'flashcards', 'note']);
-    expect(blocks[1].data).toMatchObject({
+    expect(dataOf(blocks[1])).toMatchObject({
       question: 'Where do you add a chart?',
       correctOptionId: 'option-2',
       options: [
         { id: 'option-1', text: 'In settings' },
         { id: 'option-2', text: 'On a board' },
         { id: 'option-3', text: 'In the inbox' }
-      ]
+      ],
+      explanation: 'Charts are added on a board.'
     });
-    expect(blocks[2].data).toEqual({
+    expect(dataOf(blocks[2])).toEqual({
       cards: [
         { id: 'card-1', question: 'Board', answer: 'A page of charts.' },
         { id: 'card-2', question: 'Widget', answer: 'One chart on a board.' }
       ]
     });
+  });
+
+  it("compiles a course's matching game into an HTML page in the package language, and drops invalid rounds", () => {
+    const page = courseBuilderBlockCatalogue().find((entry) => entry.type === 'html')!;
+    if (page.by !== 'page' || !page.pages.practice)
+      throw new Error('html is a page entry that builds the matching game');
+
+    const input = page.pages.practice([
+      [
+        { term: 'Board', meaning: 'A page of charts.' },
+        { term: 'Widget', meaning: 'One chart on a page.' },
+        { term: 'Filter', meaning: 'Narrows what every chart shows.' }
+      ],
+      [
+        { term: 'Metric', meaning: 'A number that is tracked.' },
+        { term: 'Share link', meaning: 'An address that opens a board.' },
+        { term: 'Owner', meaning: 'Who may edit a board.' }
+      ]
+    ]);
+    expect(page.validate(input)).toEqual([]);
+    expect(page.validate(page.pages.practice([[{ term: 'Board', meaning: 'A page of charts.' }]]))).not.toEqual([]);
+
+    const pkg = learningPackage({ locale: 'ar' });
+    pkg.courses[0].sections[1].lessons[0].blocks = [
+      { type: 'text', html: '<p>Before.</p>', citations: [CITATION] },
+      { type: 'block', blockType: 'html', input, citations: [] },
+      { type: 'block', blockType: 'html', input: { kind: 'practice', rounds: [] }, citations: [] }
+    ];
+    const draft = toCourseImportDraft(pkg, 'dashboards');
+    const blocks = draft.lessons[1].blocks ?? [];
+    const html = blocks.find((block) => 'page' in block);
+    if (!html || !('page' in html)) throw new Error('the matching game is an HTML page draft');
+
+    expect(blocks.map((block) => block.type)).toEqual(['note', 'html', 'note']);
+    expect(html.page).toMatchObject({ name: 'Key terms game', height: expect.any(Number) });
+    expect(pageData(html.page.html)).toMatchObject({
+      kind: 'practice',
+      lang: 'ar',
+      dir: 'rtl',
+      title: 'Key terms game',
+      labels: ENGLISH_PACKAGE_LABELS.pages!.practice,
+      rounds: [
+        { pairs: [{ id: 'p1', term: 'Board', meaning: 'A page of charts.' }, { id: 'p2' }, { id: 'p3' }] },
+        { pairs: [{ id: 'p4', term: 'Metric' }, { id: 'p5' }, { id: 'p6' }] }
+      ]
+    });
+    expect(draft.lessonLanguages[1].content).not.toContain('Narrows what every chart shows.');
+    expect(draft.warnings.filter((warning) => warning.code === 'lesson-block-dropped')).toEqual([]);
+    expect(draft.warnings.filter((warning) => warning.code === 'page-dropped')).toMatchObject([
+      { blockType: 'html:practice' }
+    ]);
+  });
+
+  it("builds a course's recap, quick reference and map, titled by the course and named by their labels", () => {
+    const page = courseBuilderBlockCatalogue().find((entry) => entry.type === 'html')!;
+    if (page.by !== 'page' || !page.pages.recap || !page.pages.reference || !page.pages.map)
+      throw new Error('html builds every course page');
+
+    const recap = page.pages.recap({
+      title: 'Dashboards',
+      sections: [
+        { title: 'Boards', points: ['Build a board.'], terms: ['Board'] },
+        { title: 'Widgets', points: ['Add a widget.'], terms: [] }
+      ],
+      outcomes: ['Share a board.']
+    });
+    const reference = page.pages.reference({
+      terms: [{ term: 'Board', meaning: 'A page of charts.', lesson: 'Boards' }],
+      procedures: [{ title: 'Add a widget', lesson: 'Widgets', steps: [{ heading: 'Open the board', body: '' }] }],
+      tables: [
+        {
+          caption: 'Plans',
+          label: 'Plan',
+          columns: [
+            { measure: 'Price', unit: '$' },
+            { measure: 'Uptime', unit: '%' }
+          ],
+          rows: [{ label: 'Pro', values: [20, 99.9] }]
+        }
+      ]
+    });
+    const map = page.pages.map({
+      title: 'Dashboards',
+      sections: [
+        { title: 'Boards', lessons: [{ title: 'Build a board', points: ['Build a board.'], terms: ['Board'] }] },
+        { title: 'Widgets', lessons: [{ title: 'Add widgets', points: [], terms: [] }] }
+      ]
+    });
+    for (const input of [recap, reference, map]) expect(page.validate(input)).toEqual([]);
+    expect(reference).toMatchObject({
+      procedures: [{ id: 'r1', title: 'Add a widget', lesson: 'Widgets' }],
+      tables: [{ columns: ['Price', 'Uptime'], rows: [{ values: ['$20', '99.9%'] }] }]
+    });
+    expect(map).toMatchObject({ sections: [{ lessons: [{ id: 's1l1' }] }, { lessons: [{ id: 's2l1' }] }] });
+
+    const pkg = learningPackage();
+    pkg.courses[0].sections[0].lessons[0].blocks = [{ type: 'block', blockType: 'html', input: map, citations: [] }];
+    pkg.courses[0].sections[1].lessons[0].blocks = [
+      { type: 'block', blockType: 'html', input: recap, citations: [] },
+      { type: 'block', blockType: 'html', input: reference, citations: [] }
+    ];
+    const draft = toCourseImportDraft(pkg, 'dashboards');
+    const pages = draft.lessons.flatMap((lesson) => lesson.blocks ?? []).filter((block) => 'page' in block);
+    const labels = ENGLISH_PACKAGE_LABELS.pages!;
+
+    expect(pages.map((block) => ('page' in block ? block.page.name : null))).toEqual([
+      labels.map.title,
+      labels.recap.title,
+      labels.reference.title
+    ]);
+    for (const block of pages) {
+      if (!('page' in block)) continue;
+      expect(pageData(block.page.html)).toMatchObject({ title: pkg.courses[0].title, dir: 'ltr' });
+      expect(block.page.height).toBeGreaterThanOrEqual(160);
+    }
+  });
+
+  it('folds each long list of a quick reference taller than its frame behind its own "show all" button', () => {
+    const procedures = (count: number) =>
+      Array.from({ length: count }, (_, index) => ({
+        id: `r${index + 1}`,
+        title: `Set up the ${index + 1}th integration of the account`,
+        lesson: 'Connect your tools to the workspace',
+        steps: [{ heading: 'Open Settings', body: '' }]
+      }));
+    const terms = (count: number) =>
+      Array.from({ length: count }, (_, index) => ({
+        term: `Workspace setting ${index + 1}`,
+        meaning: 'A choice that applies to every member of the workspace and every board in it.',
+        lesson: 'Configure the workspace'
+      }));
+    const reference = (termCount: number, count: number) =>
+      ({ ...PAGE_FIXTURES.reference.small, terms: terms(termCount), procedures: procedures(count) }) as TPageData;
+    type Fold = { terms?: number; procedures?: number };
+    const foldOf = (html: string) => (pageData(html) as { fold?: Fold }).fold;
+
+    const long = compileHtmlPage(reference(2, 40), DEFAULT_PAGE_THEME);
+    const fold = foldOf(long.html);
+    expect(fold).not.toHaveProperty('terms');
+    expect(fold?.procedures).toBeGreaterThanOrEqual(3);
+    expect(fold?.procedures).toBeLessThanOrEqual(38);
+    expect(long.height).toBeLessThanOrEqual(2000);
+    expect(compileHtmlPage({ ...reference(2, 40), fold } as TPageData, DEFAULT_PAGE_THEME).height).toBe(long.height);
+
+    const both = compileHtmlPage(reference(40, 40), DEFAULT_PAGE_THEME);
+    const shared = foldOf(both.html)!;
+    expect(shared.terms).toBeGreaterThanOrEqual(3);
+    expect(shared.procedures).toBeGreaterThanOrEqual(3);
+    expect(Math.abs(shared.terms! - shared.procedures!)).toBeLessThanOrEqual(1);
+    expect(both.height).toBeLessThanOrEqual(2000);
+
+    for (const termCount of [4, 20, 30]) {
+      const page = foldOf(compileHtmlPage(reference(termCount, 1), DEFAULT_PAGE_THEME).html);
+      if (page?.terms !== undefined) expect(page.terms).toBeLessThanOrEqual(termCount - 2);
+      expect(page?.procedures).toBeUndefined();
+    }
+    expect(() =>
+      compileHtmlPage({ ...reference(2, 4), fold: { procedures: 3 } } as TPageData, DEFAULT_PAGE_THEME)
+    ).toThrow();
+    expect(pageData(compileHtmlPage(reference(2, 3), DEFAULT_PAGE_THEME).html)).not.toHaveProperty('fold');
+    expect(pageData(compileHtmlPage(reference(2, 40), { css: '', heights: {} }).html)).not.toHaveProperty('fold');
+  });
+
+  it('makes a course map taller than its frame an accordion and sizes the frame for it', () => {
+    const map = (count: number) =>
+      ({
+        ...PAGE_FIXTURES.map.small,
+        sections: Array.from({ length: 6 }, (_, section) => ({
+          title: `Part ${section + 1} of the course`,
+          lessons: Array.from({ length: count }, (_, index) => ({
+            id: `l${section}-${index}`,
+            title: `Lesson ${index + 1} on the workspace and its boards`,
+            points: ['Explain what the workspace holds.'],
+            terms: ['Board']
+          }))
+        }))
+      }) as TPageData;
+
+    const tall = compileHtmlPage(map(5), DEFAULT_PAGE_THEME);
+    expect(pageData(tall.html)).toMatchObject({ accordion: true });
+    expect(tall.height).toBeLessThan(2000);
+    expect(pageData(compileHtmlPage(map(1), DEFAULT_PAGE_THEME).html)).not.toHaveProperty('accordion');
+    expect(pageData(compileHtmlPage(map(5), { css: '', heights: {} }).html)).not.toHaveProperty('accordion');
+  });
+
+  it('builds a dashboard of one or more tables sharing their measures, titled by a short caption, else its lesson', () => {
+    const page = courseBuilderBlockCatalogue().find((entry) => entry.type === 'html')!;
+    if (page.by !== 'page' || !page.pages.dashboard) throw new Error('html builds dashboards');
+    const columns = [
+      { measure: 'Users', unit: '' },
+      { measure: 'Price', unit: '€' }
+    ];
+    const plans = {
+      caption: 'Plans',
+      label: 'Plan',
+      columns,
+      rows: [
+        { label: 'Basic', values: [1250, 5] },
+        { label: 'Pro', values: [3400, 20] },
+        { label: 'Team', values: [900, 12] }
+      ]
+    };
+    const europe = { ...plans, caption: 'Plans in Europe', rows: plans.rows.slice(0, 2) };
+
+    const one = page.pages.dashboard([plans]);
+    expect(one).toEqual({
+      kind: 'dashboard',
+      title: 'Plans',
+      groups: [
+        {
+          id: 'g1',
+          rows: ['Basic', 'Pro', 'Team'],
+          measures: [
+            { id: 'm1', name: 'Users', values: [1250, 3400, 900], shown: ['1250', '3400', '900'] },
+            { id: 'm2', name: 'Price', values: [5, 20, 12], shown: ['€5', '€20', '€12'] }
+          ]
+        }
+      ]
+    });
+    expect(page.validate(one!)).toEqual([]);
+
+    const merged = page.pages.dashboard([plans, europe]);
+    expect(merged).toMatchObject({
+      groups: [
+        { id: 'g1', name: 'Plans' },
+        { id: 'g2', name: 'Plans in Europe' }
+      ]
+    });
+    expect(merged).not.toHaveProperty('title');
+    expect(page.validate(merged!)).toEqual([]);
+    expect(page.pages.dashboard([{ ...plans, caption: 'x'.repeat(61) }])).not.toHaveProperty('title');
+    expect(
+      page.pages.dashboard([
+        { ...plans, columns: [columns[0]], rows: plans.rows.map((row) => ({ ...row, values: [row.values[0]] })) }
+      ])
+    ).toBeNull();
+
+    const pkg = learningPackage();
+    pkg.courses[0].sections[1].lessons[0].blocks = [
+      { type: 'block', blockType: 'html', input: one!, citations: [CITATION] },
+      { type: 'block', blockType: 'html', input: merged!, citations: [CITATION] }
+    ];
+    const pages = toCourseImportDraft(pkg, 'dashboards').lessons[1].blocks ?? [];
+    expect(pages.flatMap((block) => ('page' in block ? [block.page.name] : []))).toEqual([
+      'Plans',
+      pkg.courses[0].sections[1].lessons[0].title
+    ]);
+  });
+
+  it("compiles a page with the default theme when the organisation's theme would make it too large", () => {
+    const page = courseBuilderBlockCatalogue().find((entry) => entry.type === 'html')!;
+    if (page.by !== 'page' || !page.pages.map) throw new Error('html builds course maps');
+    const map = page.pages.map({
+      title: 'Dashboards',
+      sections: [
+        { title: 'Boards', lessons: [{ title: 'Build a board', points: ['Build a board.'], terms: ['Board'] }] },
+        { title: 'Widgets', lessons: [{ title: 'Add widgets', points: [], terms: [] }] }
+      ]
+    });
+    const pkg = learningPackage();
+    pkg.courses[0].sections[0].lessons[0].blocks = [{ type: 'block', blockType: 'html', input: map, citations: [] }];
+    const htmlOf = (theme: { css: string; heights: Record<string, Record<string, number>> }) =>
+      toCourseImportDraft(pkg, 'dashboards', theme)
+        .lessons.flatMap((lesson) => lesson.blocks ?? [])
+        .flatMap((block) => ('page' in block ? [block.page.html] : []));
+
+    const [themed] = htmlOf({ css: '.cio-page{color:#123456}', heights: {} });
+    const [tooLarge] = htmlOf({ css: `.cio-page{color:#123456}/*${'x'.repeat(47_000)}*/`, heights: {} });
+
+    expect(themed).toContain('#123456');
+    expect(tooLarge).not.toContain('#123456');
+    expect(tooLarge).toBe(htmlOf(DEFAULT_PAGE_THEME)[0]);
+
+    const codesOf = (css: string) =>
+      toCourseImportDraft(pkg, 'dashboards', { css, heights: {} }).warnings.map((warning) => warning.code);
+    expect(codesOf('.cio-page{color:#123456}')).not.toContain('page-default-theme');
+    expect(codesOf(`.cio-page{color:#123456}/*${'x'.repeat(47_000)}*/`)).toContain('page-default-theme');
+  });
+
+  it('checks a stored theme every time it is inlined, and shows the page with the default theme when it fails', () => {
+    const [data] = Object.values(PAGE_FIXTURES.practice) as TPageData[];
+    const refused = { css: '.cio-meaning{clip-path:inset(50%)}', heights: DEFAULT_PAGE_THEME.heights };
+
+    expect(() => compileHtmlPage(data, refused)).toThrow('the property "clip-path"');
+    expect(compileHtmlPage(data, { css: '.cio-page {\n  color: #123456;\n}', heights: {} }).html).toContain(
+      '<style>.cio-page{color:#123456}</style>'
+    );
+
+    const page = courseBuilderBlockCatalogue().find((entry) => entry.type === 'html')!;
+    if (page.by !== 'page' || !page.pages.practice) throw new Error('html builds the matching game');
+    const pkg = learningPackage();
+    pkg.courses[0].sections[1].lessons[0].blocks = [
+      {
+        type: 'block',
+        blockType: 'html',
+        input: page.pages.practice([
+          [
+            { term: 'Board', meaning: 'A page of charts.' },
+            { term: 'Widget', meaning: 'One chart on a page.' },
+            { term: 'Filter', meaning: 'Narrows what every chart shows.' }
+          ]
+        ]),
+        citations: []
+      }
+    ];
+    const draft = toCourseImportDraft(pkg, 'dashboards', refused);
+    const [html] = draft.lessons
+      .flatMap((lesson) => lesson.blocks ?? [])
+      .flatMap((block) => ('page' in block ? [block.page.html] : []));
+
+    expect(html).not.toContain('clip-path');
+    expect(draft.warnings.map((warning) => warning.code)).toContain('page-default-theme');
+  });
+
+  it('leaves whole entries out of a quick reference from the end of the course order until it fits, and says how many', () => {
+    const page = courseBuilderBlockCatalogue().find((entry) => entry.type === 'html')!;
+    if (page.by !== 'page' || !page.pages.reference) throw new Error('html builds quick references');
+    const pkg = learningPackage();
+    const [first, last] = pkg.courses[0].sections.map((section) => section.lessons[0].title);
+    const steps = Array.from({ length: 20 }, (_, index) => ({ heading: `Step ${index + 1}`, body: 'x'.repeat(700) }));
+    const reference = page.pages.reference({
+      terms: [{ term: 'Board', meaning: 'A page of charts.', lesson: last }],
+      procedures: [last, last, first, first].map((lesson, index) => ({
+        title: `Procedure ${index + 1}`,
+        lesson,
+        steps
+      })),
+      tables: []
+    });
+    pkg.courses[0].sections[1].lessons[0].blocks = [
+      { type: 'block', blockType: 'html', input: reference, citations: [] }
+    ];
+
+    const draft = toCourseImportDraft(pkg, 'dashboards');
+    const [html] = draft.lessons
+      .flatMap((lesson) => lesson.blocks ?? [])
+      .flatMap((block) => ('page' in block ? [block.page.html] : []));
+
+    expect(new TextEncoder().encode(html).length).toBeLessThanOrEqual(PAGE_MAX_BYTES);
+    expect(pageData(html)).toMatchObject({
+      terms: [{ term: 'Board' }],
+      procedures: [{ title: 'Procedure 3' }, { title: 'Procedure 4' }]
+    });
+    expect(draft.warnings.filter((warning) => warning.code === 'page-entries-left-out')).toMatchObject([
+      { blockType: 'html:reference', entriesLeftOut: 2 }
+    ]);
+    expect(draft.warnings.map((warning) => warning.code)).not.toContain('page-dropped');
+  });
+
+  it('compiles quick references the size of the two rakenapp.com ones it used to drop whole, even with the largest theme', () => {
+    const [base] = Object.values(PAGE_FIXTURES.reference) as Array<Extract<TPageData, { kind: 'reference' }>>;
+    const theme = {
+      css: `.cio-page{color:#123456}/*${'x'.repeat(PAGE_THEME_MAX_BYTES - 40)}*/`,
+      heights: DEFAULT_PAGE_THEME.heights
+    };
+    const bytes = (html: string) => new TextEncoder().encode(html).length;
+
+    for (const size of [30_475, 35_128]) {
+      const data = { ...base, terms: [], tables: [], procedures: [] as typeof base.procedures };
+      do {
+        const id = `r${data.procedures.length + 1}`;
+        data.procedures.push({ id, title: id, lesson: 'Lesson', steps: [{ heading: 'Open', body: 'x'.repeat(700) }] });
+      } while (bytes(compileHtmlPage(data, DEFAULT_PAGE_THEME).html) < size);
+      const fitted = fitHtmlPage(data, theme);
+
+      expect(fitted.left).toBe(0);
+      expect(bytes(fitted.html)).toBeLessThanOrEqual(PAGE_MAX_BYTES);
+    }
+  });
+
+  it('fits a course map and a recap the same way, keeping their first lessons and sections', () => {
+    const [map] = Object.values(PAGE_FIXTURES.map) as Array<Extract<TPageData, { kind: 'map' }>>;
+    const [recap] = Object.values(PAGE_FIXTURES.recap) as Array<Extract<TPageData, { kind: 'recap' }>>;
+    const theme = {
+      css: `.cio-page{color:#123456}/*${'x'.repeat(PAGE_THEME_MAX_BYTES - 40)}*/`,
+      heights: DEFAULT_PAGE_THEME.heights
+    };
+    const points = Array.from({ length: 8 }, (_, index) => `${index} ${'x'.repeat(290)}`);
+    const terms = Array.from({ length: 12 }, (_, index) => `${index} ${'x'.repeat(70)}`);
+    const sections = Array.from({ length: 12 }, (_, section) => ({
+      title: `Section ${section + 1}`,
+      lessons: Array.from({ length: 8 }, (_, lesson) => ({
+        id: `s${section + 1}l${lesson + 1}`,
+        title: `Lesson ${lesson + 1}`,
+        points: points.slice(0, 3),
+        terms: terms.slice(0, 6)
+      }))
+    }));
+
+    const fittedMap = fitHtmlPage({ ...map, sections }, theme);
+    const fittedRecap = fitHtmlPage(
+      { ...recap, sections: sections.map(({ title }) => ({ title, points, terms })), outcomes: points },
+      theme
+    );
+
+    for (const fitted of [fittedMap, fittedRecap]) {
+      expect(fitted.left).toBeGreaterThan(0);
+      expect(new TextEncoder().encode(fitted.html).length).toBeLessThanOrEqual(PAGE_MAX_BYTES);
+    }
+    const mapShown = pageData(fittedMap.html) as Extract<TPageData, { kind: 'map' }>;
+    const recapShown = pageData(fittedRecap.html) as Extract<TPageData, { kind: 'recap' }>;
+    expect(fittedMap.total).toBe(96);
+    expect(mapShown.sections.flatMap((section) => section.lessons).map((lesson) => lesson.id)).toEqual(
+      sections.flatMap((section) => section.lessons.map((lesson) => lesson.id)).slice(0, 96 - fittedMap.left)
+    );
+    expect(fittedRecap.total).toBe(12);
+    expect(recapShown.sections.map((section) => section.title)).toEqual(
+      sections.slice(0, 12 - fittedRecap.left).map((section) => section.title)
+    );
+  });
+
+  it('drops a page that cannot be compiled within the limit with its own warning', () => {
+    const cell = (index: number) => `${'x'.repeat(76)}${String(index).padStart(4, '0')}`;
+    const dashboard = {
+      kind: 'dashboard',
+      groups: Array.from({ length: 8 }, (_, group) => ({
+        id: `g${group + 1}`,
+        name: cell(group),
+        rows: Array.from({ length: 20 }, (_, row) => cell(row)),
+        measures: Array.from({ length: 6 }, (_, measure) => ({
+          id: `m${measure + 1}`,
+          name: cell(measure),
+          values: Array.from({ length: 20 }, () => 123456.78),
+          shown: Array.from({ length: 20 }, () => '$123456.78')
+        }))
+      }))
+    };
+    const pkg = learningPackage();
+    pkg.courses[0].sections[1].lessons[0].blocks = [
+      { type: 'text', html: '<p>Before.</p>', citations: [CITATION] },
+      { type: 'block', blockType: 'html', input: dashboard, citations: [] }
+    ];
+
+    const draft = toCourseImportDraft(pkg, 'dashboards');
+
+    expect((draft.lessons[1].blocks ?? []).map((block) => block.type)).toEqual(['note', 'note']);
+    expect(draft.warnings).toMatchObject([{ code: 'page-dropped', blockType: 'html:dashboard', severity: 'warning' }]);
+  });
+
+  it("compiles every page kind with its data in one escaped element, the kind's script after it, within the size limit", () => {
+    for (const kind of PAGE_KINDS) {
+      for (const data of Object.values(PAGE_FIXTURES[kind]) as TPageData[]) {
+        const compiled = compileHtmlPage(data, DEFAULT_PAGE_THEME);
+        const at = compiled.html.indexOf('<script type="application/json" id="page-data">');
+
+        expect(new TextEncoder().encode(compiled.html).length + PAGE_THEME_MAX_BYTES).toBeLessThanOrEqual(
+          PAGE_MAX_BYTES
+        );
+        expect(compiled.html.match(/id="page-data"/g)).toHaveLength(1);
+        expect(at).toBe(compiled.html.search(/<script\b/i));
+        expect(pageData(compiled.html)).toEqual(data);
+        expect(compiled.html.match(/<\/script>/gi)).toHaveLength(2);
+        expect(compiled.height).toBeGreaterThanOrEqual(160);
+      }
+    }
+    expect(() =>
+      compileHtmlPage({ ...PAGE_FIXTURES.dashboard.small, groups: [] } as TPageData, DEFAULT_PAGE_THEME)
+    ).toThrow();
   });
 
   it('allows a pie chart only for shares of one total and a line chart only for points in time', () => {
@@ -555,7 +1068,7 @@ describe('course builder export', () => {
 
     const draft = toCourseImportDraft(pkg, 'dashboards');
     const blocks = draft.lessons[1].blocks ?? [];
-    const [process, tabs] = blocks.filter((block) => block.type !== 'note').map((block) => block.data);
+    const [process, tabs] = blocks.filter((block) => block.type !== 'note').map(dataOf);
 
     expect(
       catalogue.filter((entry) => entry.by === 'writer' && entry.withItemImage).map((entry) => entry.type)

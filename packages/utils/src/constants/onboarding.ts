@@ -73,6 +73,15 @@ export const SITE_NAME_CHECKS_PER_MINUTE = 30;
 
 export const ONBOARDING_BRAND_PRESETS = ['blue', 'rose', 'green', 'orange', 'purple'] as const;
 export type TOnboardingBrandPreset = (typeof ONBOARDING_BRAND_PRESETS)[number];
+
+/** The colour of each brand preset, as an organisation's `theme` names it. */
+export const ONBOARDING_BRAND_PRESET_HEX: Record<TOnboardingBrandPreset, string> = {
+  blue: '#1447e6',
+  rose: '#ec003f',
+  green: '#5ea500',
+  orange: '#f54900',
+  purple: '#9810fa'
+};
 export const ONBOARDING_DEFAULT_BRAND_PRESET: TOnboardingBrandPreset = 'blue';
 
 export const ONBOARDING_TOUR_STEP_IDS = [

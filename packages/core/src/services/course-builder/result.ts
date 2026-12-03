@@ -6,6 +6,7 @@ import {
   rungOf,
   type Corpus,
   type CorpusPage,
+  type CoursePlan,
   type DiscoveredSource,
   type FinishedCourse,
   type PackageCourse,
@@ -21,22 +22,26 @@ import {
   listCourseBuildCourses,
   listCourseBuildPages,
   listCourseBuildSources,
+  listCourseImportDraftWarnings,
   upsertCourseBuildResult
 } from '@cio/db/queries/course-build';
 import type {
   CourseBuildResultCourse,
   CourseBuildResultPage,
-  CourseBuildResultSetAside,
+  CourseBuildResultPageTheme,
   CourseBuildResultSource,
-  CourseBuildRoleModel
-} from '@cio/db/schema';
-import type {
+  CourseBuildRoleModel,
   TCourseBuildCourse,
   TCourseBuildJob,
   TCourseBuildPage,
   TCourseBuildSource,
+  TCourseBuildStoredPlan,
   TNewCourseBuildResult
 } from '@cio/db/types';
+import type { TCourseImportDraftWarning } from '@cio/utils/validation';
+
+import { isPage } from './export';
+import { ZStoredPageTheme } from './html-pages';
 
 /** The most pages one result row lists; a build that read more records how many it left out. */
 const RESULT_PAGES = 300;
@@ -50,39 +55,12 @@ export interface CourseBuildResultInput {
   endedStage: TCourseBuildJob['stage'];
   /** Where the build was started from, when that is known. */
   startedVia: string | null;
-}
-
-interface StoredScope {
-  websiteUrl?: string;
-  locale?: string;
-  courseCount?: number;
-  budgetUsd?: number;
-}
-
-interface StoredGate {
-  passed?: boolean;
-  reason?: string;
-  teachablePages?: number;
-  words?: number;
+  /** The warnings of the course import drafts its ready courses were published from, by draft id. */
+  draftWarnings?: Record<string, TCourseImportDraftWarning[]>;
 }
 
 interface StoredSourceMap {
   needsConfirmation?: unknown[];
-}
-
-interface StoredCourseList {
-  plannedCount?: number;
-  setAside?: CourseBuildResultSetAside[];
-  droppedForBudget?: string[];
-  coverage?: { used?: string[]; excluded?: unknown[]; unplaced?: string[] };
-}
-
-interface StoredPlan {
-  basis?: string;
-  estimateUsd?: number;
-  sourceChars?: number;
-  course?: { pageIds?: string[] };
-  sections?: Array<{ lessons: unknown[] }>;
 }
 
 const COURSE_STAGES = ['write', 'finish', 'export'] as const;
@@ -104,7 +82,7 @@ function secondsBetween(start: string | null, end: string | null): number | null
 }
 
 /** The cost of one course's own stages, under its `<stage>:<position>:<role>` keys. */
-function courseCostUsd(costByRole: Record<string, number>, position: number): number {
+export function courseCostUsd(costByRole: Record<string, number>, position: number): number {
   const prefixes = COURSE_STAGES.map((stage) => `${stage}:${position + 1}:`);
 
   return Object.entries(costByRole).reduce(
@@ -137,12 +115,50 @@ function exercisesOf(course: PackageCourse | null): { exercises: number; questio
   return { exercises, questions };
 }
 
+function countOf(keys: string[]): Record<string, number> {
+  const counts: Record<string, number> = {};
+  for (const key of keys) counts[key] = (counts[key] ?? 0) + 1;
+
+  return counts;
+}
+
+/**
+ * A course's lesson blocks by type, with each page under `<block type>:<page kind>`, less the blocks and pages its
+ * import draft's warnings say the export dropped.
+ */
+function blocksByType(course: PackageCourse, warnings: TCourseImportDraftWarning[]): Record<string, number> {
+  const counts = countOf(
+    course.sections.flatMap((section) =>
+      section.lessons.flatMap((lesson) =>
+        lesson.blocks.map((block) => {
+          if (block.type !== 'block') return block.type;
+
+          const kind = isPage(block.blockType) ? (block.input as { kind?: unknown }).kind : undefined;
+
+          return typeof kind === 'string' ? `${block.blockType}:${kind}` : block.blockType;
+        })
+      )
+    )
+  );
+  for (const warning of warnings) {
+    const { code, blockType } = warning;
+    if (code !== 'lesson-block-dropped' && code !== 'page-dropped') continue;
+    if (typeof blockType !== 'string' || !counts[blockType]) continue;
+
+    counts[blockType] -= 1;
+    if (!counts[blockType]) delete counts[blockType];
+  }
+
+  return counts;
+}
+
 function courseResult(
   course: TCourseBuildCourse,
   costByRole: Record<string, number>,
-  secondsByStage: Record<string, number>
+  secondsByStage: Record<string, number>,
+  draftWarnings: Record<string, TCourseImportDraftWarning[]>
 ): CourseBuildResultCourse {
-  const plan = (course.plan ?? {}) as StoredPlan;
+  const plan: TCourseBuildStoredPlan & Partial<Pick<CoursePlan, 'course' | 'sections'>> = course.plan;
   const written = (course.written ?? null) as WrittenCourse | null;
   const finished = (course.finished ?? null) as FinishedCourse | null;
   const built = finished?.course ?? written?.course ?? null;
@@ -151,6 +167,8 @@ function courseResult(
   const conformance = written?.conformance;
   const check = finished?.check;
   const { exercises, questions } = exercisesOf(built);
+  const writtenReinforcement = written?.reinforcement;
+  const warnings = course.courseImportDraftId ? draftWarnings[course.courseImportDraftId] : undefined;
 
   return {
     position: course.position,
@@ -175,7 +193,24 @@ function courseResult(
       : null,
     claims: check ? { total: check.claims, unchecked: check.unchecked, flaggedByKind: check.issuesByKind ?? {} } : null,
     removedItems: finished?.removedItems?.length ?? 0,
+    removedByKind: countOf((finished?.removedItems ?? []).map((item) => item.kind)),
     gaps: finished?.gaps?.length ?? 0,
+    blocksByType: finished ? blocksByType(finished.course, warnings ?? []) : null,
+    pageEntriesLeftOut: (warnings ?? []).flatMap(({ code, blockType, entriesLeftOut }) =>
+      code === 'page-entries-left-out' && typeof blockType === 'string' && typeof entriesLeftOut === 'number'
+        ? [{ blockType, left: entriesLeftOut }]
+        : []
+    ),
+    reinforcement:
+      writtenReinforcement || finished?.reinforcement
+        ? {
+            written: writtenReinforcement
+              ? { questions: writtenReinforcement.questions.length, terms: writtenReinforcement.terms.length }
+              : null,
+            placed: finished?.reinforcement ?? null
+          }
+        : null,
+    exportWarnings: warnings ? countOf(warnings.map((warning) => String(warning.code))) : null,
     errorCode: course.error?.code ?? null
   };
 }
@@ -245,11 +280,11 @@ function pageResult(
 function pagesOf(
   sources: TCourseBuildSource[],
   pages: TCourseBuildPage[],
-  preferredLocale: string
+  corpus: Corpus | null
 ): CourseBuildResultPage[] {
-  if (!pages.length) return [];
+  if (!corpus) return [];
 
-  const corpusPages = new Map(corpusOf(sources, pages, preferredLocale).pages.map((page) => [page.pageId, page]));
+  const corpusPages = new Map(corpus.pages.map((page) => [page.pageId, page]));
   const sourcesById = new Map(sources.map((source) => [source.id, source]));
 
   return pages
@@ -257,6 +292,38 @@ function pagesOf(
     .map((row) =>
       pageResult(row, sourcesById.get(row.sourceId), corpusPages.get((row.page as unknown as SourcePage).id))
     );
+}
+
+/** Where the build's page theme came from; null when none was needed or started, or a design was cut short. */
+function pageThemeResult(stored: unknown): CourseBuildResultPageTheme | null {
+  const parsed = ZStoredPageTheme.safeParse(stored);
+  if (!parsed.success || parsed.data.state === 'designing') return null;
+
+  if (parsed.data.state === 'default') {
+    const { reason, attempts } = parsed.data;
+
+    return {
+      source: 'default',
+      reason,
+      attempts: attempts ?? null,
+      contractVersion: null,
+      cssBytes: null,
+      model: null,
+      direction: null
+    };
+  }
+
+  const { theme, reusedFrom } = parsed.data;
+
+  return {
+    source: reusedFrom ? 'reused' : 'generated',
+    reason: null,
+    attempts: reusedFrom ? null : theme.attempts,
+    contractVersion: theme.contractVersion,
+    cssBytes: new TextEncoder().encode(theme.css).length,
+    model: theme.model,
+    direction: theme.direction ?? null
+  };
 }
 
 function modelsByRole(): Record<string, CourseBuildRoleModel> {
@@ -276,13 +343,15 @@ function modelsByRole(): Record<string, CourseBuildRoleModel> {
  * what they read inside a row. Carries no page bodies, prompts or profile ids.
  */
 export function courseBuildResultRow(input: CourseBuildResultInput): TNewCourseBuildResult {
-  const { job, sources, courses, pages, endedStage, startedVia } = input;
-  const scope = (job.scope ?? {}) as StoredScope;
-  const gate = (job.gate ?? {}) as StoredGate;
+  const { job, sources, courses, pages, endedStage, startedVia, draftWarnings = {} } = input;
+  const { scope, gate } = job;
   const sourceMap = (job.sourceMap ?? {}) as StoredSourceMap;
-  const courseList = (job.courseList ?? {}) as StoredCourseList;
+  const courseList = job.courseList ?? {};
   const coverage = courseList.coverage ?? {};
-  const courseResults = courses.map((course) => courseResult(course, job.costByRole, job.secondsByStage));
+  const courseResults = courses.map((course) =>
+    courseResult(course, job.costByRole, job.secondsByStage, draftWarnings)
+  );
+  const corpus = pages.length ? corpusOf(sources, pages, scope.locale) : null;
   const ready = courseResults.filter((course) => course.status === 'READY');
   const setAside =
     courseList.setAside ??
@@ -295,14 +364,14 @@ export function courseBuildResultRow(input: CourseBuildResultInput): TNewCourseB
     jobId: job.id,
     status: job.status,
     endedStage,
-    gatePassed: gate.passed ?? null,
-    gateReason: gate.reason ?? null,
+    gatePassed: gate?.passed ?? null,
+    gateReason: gate?.reason ?? null,
     errorCode: job.error?.code ?? null,
     startedVia,
     siteHost: hostOfUrl(scope.websiteUrl),
-    locale: scope.locale ?? null,
-    coursesAsked: scope.courseCount ?? null,
-    budgetUsd: scope.budgetUsd ?? null,
+    locale: scope.locale,
+    coursesAsked: scope.courseCount,
+    budgetUsd: scope.budgetUsd,
     startedAt: job.startedAt,
     finishedAt: job.finishedAt,
     durationSeconds: secondsBetween(job.startedAt, job.finishedAt),
@@ -311,8 +380,8 @@ export function courseBuildResultRow(input: CourseBuildResultInput): TNewCourseB
     sourcesFailed: sources.filter((source) => source.status === 'FAILED').length,
     sourcesHeld: sourceMap.needsConfirmation?.length ?? 0,
     pagesRead: sources.reduce((sum, source) => sum + source.pagesRead, 0),
-    teachablePages: gate.teachablePages ?? null,
-    teachableWords: gate.words ?? null,
+    teachablePages: gate?.teachablePages ?? null,
+    teachableWords: gate?.words ?? null,
     coursesPlanned: courseList.plannedCount ?? courses.length,
     coursesSetAside: setAside.length,
     planPagesUsed: coverage.used?.length ?? null,
@@ -326,7 +395,7 @@ export function courseBuildResultRow(input: CourseBuildResultInput): TNewCourseB
     questions: total((course) => course.questions),
     costUsd: job.costUsd,
     sources: sources.map(sourceResult),
-    pages: pagesOf(sources, pages, scope.locale ?? 'en'),
+    pages: pagesOf(sources, pages, corpus),
     pagesTruncated: Math.max(0, pages.length - RESULT_PAGES),
     setAside,
     courses: courseResults,
@@ -334,6 +403,8 @@ export function courseBuildResultRow(input: CourseBuildResultInput): TNewCourseB
     secondsByStage: job.secondsByStage,
     usageByRole: job.usageByRole,
     models: modelsByRole(),
+    pageTheme: pageThemeResult(job.pageTheme),
+    corpusLocale: corpus?.locale ?? null,
     learningPackageVersion: LEARNING_PACKAGE_VERSION
   };
 }
@@ -354,9 +425,20 @@ export async function recordCourseBuildResult(jobId: string, endedStage?: TCours
       getCourseBuildStarterMode(jobId)
     ]);
     const startedVia = starterMode ? 'onboarding' : null;
+    const draftWarnings = await listCourseImportDraftWarnings(
+      courses.flatMap((course) => (course.courseImportDraftId ? [course.courseImportDraftId] : []))
+    );
 
     await upsertCourseBuildResult(
-      courseBuildResultRow({ job, sources, courses, pages, endedStage: endedStage ?? job.stage, startedVia })
+      courseBuildResultRow({
+        job,
+        sources,
+        courses,
+        pages,
+        endedStage: endedStage ?? job.stage,
+        startedVia,
+        draftWarnings
+      })
     );
   } catch (error) {
     console.error('course-build.result_record_failed', { jobId, error: String(error) });

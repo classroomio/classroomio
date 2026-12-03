@@ -1,0 +1,151 @@
+import { describe, expect, it } from 'vitest';
+
+import { PLANTED_VISUAL_ERRORS, VISUAL_LESSONS } from './visual-lessons';
+import {
+  checkVisual,
+  compileExpression,
+  formulaFormat,
+  formulaGoals,
+  numbersIn,
+  numberStyle,
+  runProgram,
+  type TFormulaVisual
+} from './visuals';
+
+const lessonOf = (id: string) => VISUAL_LESSONS.find((entry) => entry.id === id)!;
+
+describe('checkVisual on the test set', () => {
+  it('passes every visual written from a lesson, and leaves out each other lesson with its reason', () => {
+    const passing = VISUAL_LESSONS.filter((entry) => !entry.excluded);
+
+    expect(VISUAL_LESSONS).toHaveLength(20);
+    expect(passing.map((entry) => `${entry.id} ${entry.visual?.kind}`)).toEqual([
+      'L002 formula',
+      'L010 formula',
+      'L114 formula',
+      'L154 rule',
+      'L163 rule',
+      'L020 parts',
+      'L091 parts',
+      'L093 parts',
+      'L115 parts',
+      'L135 parts'
+    ]);
+    for (const entry of passing) expect([entry.id, checkVisual(entry.visual, entry)]).toEqual([entry.id, []]);
+  });
+
+  it('rejects the visual written for an excluded lesson for the reason recorded', () => {
+    const excluded = VISUAL_LESSONS.filter((entry) => entry.excluded);
+
+    expect(excluded.map((entry) => entry.id)).toEqual([
+      'L009',
+      'L030',
+      'L084',
+      'L098',
+      'L099',
+      'L109',
+      'L138',
+      'L167',
+      'L173',
+      'L178'
+    ]);
+    expect(checkVisual(lessonOf('L084').visual, lessonOf('L084'))).toEqual([
+      "a rule needs two or more conditions, each with its own choices; with one condition the lesson's own list already says it"
+    ]);
+    expect(checkVisual(lessonOf('L099').visual, lessonOf('L099'))).toContain(
+      'there is no worked example from the lesson: a calculator is never built without one'
+    );
+    expect(checkVisual(lessonOf('L173').visual, lessonOf('L173'))).toContain(
+      'cases 1 and 3 give different outcomes for the same situation (Classic Course Builder + posts made on that lesson)'
+    );
+  });
+
+  it.each(PLANTED_VISUAL_ERRORS.map((planted) => [planted.lesson, planted.error, planted] as const))(
+    'rejects %s with %s',
+    (_lesson, _error, planted) => {
+      const problems = checkVisual(planted.visual, lessonOf(planted.lesson));
+
+      expect(problems.some((problem) => problem.includes(planted.problem))).toBe(true);
+    }
+  );
+
+  it('plants every kind of error the checks must catch', () => {
+    const errors = PLANTED_VISUAL_ERRORS.map((planted) => planted.error).join('\n');
+
+    for (const kind of [
+      'a changed number',
+      'swapped outcomes',
+      'a role moved to another part',
+      'a choice that is not in the lesson',
+      'a name that appears only inside a longer name',
+      'a worked example the formula does not reproduce'
+    ])
+      expect(errors).toContain(kind);
+  });
+});
+
+describe("numbers written the lesson's way", () => {
+  it('reads the decimal and group marks of a text, French or English', () => {
+    const french = 'Le total est de 1 234,50 € et 2,5 m².';
+
+    expect(numberStyle(french, 'fr')).toEqual({ decimal: ',', group: ' ' });
+    expect(numberStyle('It costs 1,234.50 and 2.5 more.', 'en')).toEqual({ decimal: '.', group: ',' });
+    expect(numbersIn(french, numberStyle(french, 'fr')).map((number) => number.value)).toEqual([1234.5, 2.5]);
+  });
+
+  it('writes a formula with the marks, decimals and unit place of its lesson', () => {
+    expect(formulaFormat(lessonOf('L002').visual as TFormulaVisual, lessonOf('L002'))).toEqual({
+      decimal: '.',
+      group: ',',
+      decimals: 2,
+      unitBefore: false
+    });
+    expect(formulaFormat(lessonOf('L114').visual as TFormulaVisual, lessonOf('L114'))).toEqual({
+      decimal: ',',
+      group: ' ',
+      decimals: 2,
+      unitBefore: false
+    });
+  });
+});
+
+describe('formula programs and goals', () => {
+  it('compiles an expression to a program that runs, and refuses anything else', () => {
+    const { program, inputs } = compileExpression('max(0, 18 - t) * 2');
+
+    expect(inputs).toEqual(['t']);
+    expect(runProgram(program, { t: 10 })).toBe(16);
+    expect(runProgram(program, { t: 30 })).toBe(0);
+    expect(() => compileExpression('alert(1)')).toThrow();
+    expect(() => compileExpression('a +')).toThrow();
+  });
+
+  it('reports a name that is a built-in property, as an input or in an expression, and never throws', () => {
+    const formula = lessonOf('L114').visual as TFormulaVisual;
+    const { program } = compileExpression('constructor + __proto__ + 2');
+
+    expect(runProgram(program, {})).toBe(2);
+    for (const name of ['constructor', '__proto__', 'toString']) {
+      const inExpression = { ...formula, terms: [{ ...formula.terms[0], expr: name }, ...formula.terms.slice(1)] };
+      const asInput = { ...formula, inputs: [{ ...formula.inputs[0], id: name }, ...formula.inputs.slice(1)] };
+
+      expect(checkVisual(inExpression, lessonOf('L114'))).toContain(
+        `the term "${formula.terms[0].label}": it uses the unknown input ${name}`
+      );
+      expect(checkVisual(asInput, lessonOf('L114')).length).toBeGreaterThan(0);
+    }
+  });
+
+  it('makes two or three goals from the worked example by changing one or two inputs within their limits', () => {
+    expect(formulaGoals(lessonOf('L002').visual as TFormulaVisual, 2)).toEqual([
+      { inputs: { actitudinal: 210, correctas: 60, incorrectas: 18 }, changed: ['actitudinal'], total: 1389.75 },
+      { inputs: { actitudinal: 160, correctas: 65, incorrectas: 18 }, changed: ['correctas'], total: 1439.75 },
+      { inputs: { actitudinal: 160, correctas: 60, incorrectas: 28 }, changed: ['incorrectas'], total: 1328.5 }
+    ]);
+    expect(formulaGoals(lessonOf('L010').visual as TFormulaVisual, 2)).toEqual([
+      { inputs: { aciertos: 80, errores: 10 }, changed: ['aciertos'], total: 1588.75 },
+      { inputs: { aciertos: 75, errores: 20 }, changed: ['errores'], total: 1477.5 },
+      { inputs: { aciertos: 80, errores: 20 }, changed: ['aciertos', 'errores'], total: 1577.5 }
+    ]);
+  });
+});

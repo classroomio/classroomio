@@ -4,6 +4,9 @@ import {
   AGENT_AUTHORED_BLOCK_TYPES,
   BLOCK_DEFINITIONS,
   BLOCK_TYPES,
+  COURSE_BUILDER_HTML_TEMPLATES,
+  COURSE_BUILDER_PAGE_KINDS,
+  HTML_TEMPLATE_IDS,
   ZBlockCreate,
   getBlockAgentAuthoring,
   getBlockAssetId,
@@ -16,6 +19,18 @@ import {
 const ASSET_ID = '7f3c6c2e-3a7b-4d5e-9f10-1a2b3c4d5e6f';
 
 describe('block registry', () => {
+  it('names every page kind the course builder compiles by exactly one HTML template', () => {
+    const kinds = HTML_TEMPLATE_IDS.flatMap((id) => {
+      const template: { via: string; kinds?: readonly string[] } = COURSE_BUILDER_HTML_TEMPLATES[id];
+
+      return template.via === 'page' ? [...(template.kinds ?? [])] : [];
+    });
+
+    expect(new Set(kinds).size).toBe(kinds.length);
+    expect([...COURSE_BUILDER_PAGE_KINDS].sort()).toEqual([...kinds].sort());
+    expect(Object.keys(COURSE_BUILDER_HTML_TEMPLATES).sort()).toEqual([...HTML_TEMPLATE_IDS].sort());
+  });
+
   it('keys every definition by its own type', () => {
     for (const [key, definition] of Object.entries(BLOCK_DEFINITIONS)) {
       expect(definition.key).toBe(key);

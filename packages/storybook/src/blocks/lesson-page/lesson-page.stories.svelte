@@ -102,7 +102,9 @@
     check: 'Check answer',
     tryAgain: 'Try again',
     correctFeedback: 'Correct — well done!',
-    wrongFeedback: 'Not quite. The correct answer is highlighted.'
+    wrongFeedback: 'Not quite. The correct answer is highlighted.',
+    explanationLabel: 'Why:',
+    explanationPlaceholder: 'Say why the correct answer is right (optional)'
   };
 
   const OPTIONS = [

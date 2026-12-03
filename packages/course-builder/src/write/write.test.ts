@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest';
 import type * as z from 'zod/v4';
 import type { CorpusBlock } from '../corpus/types';
 import type { FetchResponse } from '../fetch/types';
-import { ModelTruncatedError, type CitedTextPart, type LlmRequest, type SourceSpan } from '../llm/types';
+import {
+  BudgetExceededError,
+  ModelTruncatedError,
+  type CitedTextPart,
+  type LlmRequest,
+  type SourceSpan
+} from '../llm/types';
 import { oembedInfo, withLessonMedia } from '../media/lesson-media';
 import { ENGLISH_PACKAGE_LABELS, type LessonBlock } from '../package/schema';
 import { lessonSources, type SectionBrief } from '../plan/briefs';
@@ -21,7 +27,7 @@ import {
   rewriteQuestion,
   SECTION_QUIZ_SYSTEM,
   sectionQuiz,
-  sectionQuizSystem,
+  lessonItemsSystem,
   withoutRetested,
   ZSectionQuizDraft,
   type QuestionDraft
@@ -219,6 +225,123 @@ describe('block catalogue', () => {
       citations: [{ pageUrl: URL_A, blockIds: ['t-1'], contentHash: 'hash-a', fetchedAt: 'now' }]
     });
     expect(unknown).toEqual({ type: 'block', blockType: 'chart', input: { candidate: 'c9' }, citations: [] });
+  });
+
+  it("offers one page-entry dashboard for a page's tables sharing their measures, in place of their chart candidates", async () => {
+    const CHART: CatalogueBlock = {
+      type: 'chart',
+      purpose: 'A chart.',
+      inputSchema: {},
+      validate: () => [],
+      by: 'writer',
+      check: 'figures',
+      fromTable: (table) => ({ title: table.measure, points: table.rows })
+    };
+    const PAGE: CatalogueBlock = {
+      type: 'html',
+      purpose: 'A page.',
+      inputSchema: {},
+      validate: () => [],
+      by: 'page',
+      check: 'figures',
+      pages: { dashboard: (groups) => ({ groups }) }
+    };
+    const plans = block(
+      't-1',
+      'table',
+      '<table><tr><th>Plan</th><th>Users</th><th>Seats</th><th>Price</th></tr><tr><td>Basic</td><td>1,250</td><td>5</td><td>$10</td></tr><tr><td>Pro</td><td>3,400</td><td>20</td><td>$30</td></tr><tr><td>Team</td><td>900</td><td>10</td><td>$20</td></tr></table>',
+      { headingPath: ['Plans'] }
+    );
+    const europe = block(
+      't-2',
+      'table',
+      '<table><tr><th>Plan</th><th>Users</th><th>Seats</th></tr><tr><td>Basic</td><td>1,100</td><td>4</td></tr><tr><td>Pro</td><td>3,000</td><td>18</td></tr></table>',
+      { headingPath: ['Plans in Europe'] }
+    );
+    const withBlocks = (blocks: (typeof plans)[]): SectionBrief => ({
+      ...brief('add', ['what']),
+      lessons: [
+        {
+          ...brief('add', ['what']).lessons[0],
+          sources: [{ ...brief().lessons[0].sources[0], blocks: [METER_BLOCKS[0], ...blocks] }]
+        }
+      ]
+    });
+    const tabled = withBlocks([plans, europe]);
+    const outlines: string[] = [];
+    const systems: string[] = [];
+    const caller = {
+      async cited(request: LlmRequest) {
+        systems.push(request.system);
+        outlines.push(request.content[2].type === 'text' ? request.content[2].text : '');
+
+        return [
+          part('## Lesson: what\n\n'),
+          part('Pro has the most users.', [cite(1, 2)]),
+          part('\n\n```block:html\n{"candidate":"c1","title":"Plans at a glance"}\n```\n\n'),
+          part('```block:html\n{"html":"<p>Free</p>"}\n```', [cite(1, 2)])
+        ];
+      }
+    };
+    const context = { courseTitle: 'Meters', audience: 'Admins', outcomes: [], glossary: [], fetchedAt: 'now' };
+
+    const section = await writeSection(caller, { ...context, blockCatalogue: [CHART, PAGE] }, tabled);
+    await writeSection(
+      caller,
+      { ...context, blockCatalogue: [CHART, { ...PAGE, pages: { dashboard: () => null } }] },
+      tabled
+    );
+    await writeSection(caller, { ...context, blockCatalogue: [CHART, PAGE] }, withBlocks([europe]));
+
+    expect(systems[0]).toBe(writerSystem([CHART]));
+    expect(outlines[0]).toContain(
+      '\n- c1: block:html from [1.2], measures Users, Seats: "Plans" Basic 1250, 5; Pro 3400, 20; Team 900, 10 | "Plans in Europe" Basic 1100, 4; Pro 3000, 18\n- c2: block:chart from [1.2], "Plans — Price": Basic $10; Pro $30; Team $20\n'
+    );
+    expect(outlines[0]).not.toContain('"Plans — Users"');
+    expect(outlines[0]).not.toContain('"Plans in Europe — Users"');
+    expect(outlines[1]).toContain('- c1: block:chart from [1.2], "Plans — Users"');
+    expect(outlines[1]).toContain('- c4: block:chart from [1.3], "Plans in Europe — Users"');
+    expect(outlines[2]).not.toContain('block:html');
+    expect(outlines[2]).toContain('- c1: block:chart from [1.2], "Plans in Europe — Users"');
+    expect(section.lessons[0].blocks.filter((entry) => entry.type === 'block')).toEqual([
+      {
+        type: 'block',
+        blockType: 'html',
+        input: {
+          groups: [
+            {
+              caption: 'Plans',
+              label: 'Plan',
+              columns: [
+                { measure: 'Users', unit: '' },
+                { measure: 'Seats', unit: '' }
+              ],
+              rows: [
+                { label: 'Basic', values: [1250, 5] },
+                { label: 'Pro', values: [3400, 20] },
+                { label: 'Team', values: [900, 10] }
+              ]
+            },
+            {
+              caption: 'Plans in Europe',
+              label: 'Plan',
+              columns: [
+                { measure: 'Users', unit: '' },
+                { measure: 'Seats', unit: '' }
+              ],
+              rows: [
+                { label: 'Basic', values: [1100, 4] },
+                { label: 'Pro', values: [3000, 18] }
+              ]
+            }
+          ]
+        },
+        citations: [{ pageUrl: URL_A, blockIds: ['t-1', 't-2'], contentHash: 'hash-a', fetchedAt: 'now' }]
+      }
+    ]);
+    expect(section.issues).toEqual([
+      'Lesson what: The html block names no offered candidate: show it only by naming an offered one.'
+    ]);
   });
 
   it('turns a fenced block of a catalogued type into that block, citing the blocks its text cites', () => {
@@ -1055,21 +1178,39 @@ describe('quizzes', () => {
     expect(quiz.practiceTasks).toHaveLength(1);
   });
 
-  it('asks for in-lesson questions and key terms in the same request only when asked, else sends the same request', async () => {
+  it('writes in-lesson questions and key terms in a request of their own, after a quiz request that never changes', async () => {
     const requests: LlmRequest[] = [];
     const caller = {
       async structured<Schema extends z.ZodType>(request: LlmRequest & { schema: Schema }) {
         requests.push(request);
 
-        return request.schema.parse({
-          check: [numbered({}), numbered({}), numbered({})],
-          final: Array.from({ length: 4 }, () => numbered({})),
-          practiceTasks: [],
-          lessonQuestions: [{ ...numbered({ prompt: 'Where is a meter added?' }), lesson: 'how' }],
-          keyTerms: [
-            { lesson: 'what', term: 'Meter', meaning: 'A device that reports a reading.', supportBlockIds: ['1'] }
-          ]
-        }) as z.infer<Schema>;
+        return request.schema.parse(
+          request.system === SECTION_QUIZ_SYSTEM
+            ? {
+                check: [numbered({}), numbered({}), numbered({})],
+                final: Array.from({ length: 4 }, () => numbered({})),
+                practiceTasks: []
+              }
+            : {
+                lessonQuestions: [
+                  {
+                    ...numbered({
+                      prompt: 'Where is a meter added?',
+                      options: [
+                        { label: 'In Settings', correct: true },
+                        { label: 'In Reports', correct: false },
+                        { label: 'In Billing', correct: false }
+                      ]
+                    }),
+                    lesson: 'how',
+                    why: 'A meter is added in Settings.'
+                  }
+                ],
+                keyTerms: [
+                  { lesson: 'what', term: 'Meter', meaning: 'A device that reports a reading.', supportBlockIds: ['1'] }
+                ]
+              }
+        ) as z.infer<Schema>;
       }
     };
     const textOf = (request: LlmRequest) => (request.content[0].type === 'text' ? request.content[0].text : '');
@@ -1077,24 +1218,36 @@ describe('quizzes', () => {
     const plain = await sectionQuiz(caller, brief(), 4);
     const unasked = await sectionQuiz(caller, brief(), 4, undefined, { questions: false, terms: false });
     const asked = await sectionQuiz(caller, brief(), 4, undefined, { questions: true, terms: true });
-    const [first, second, third] = requests;
+    const [first, second, third, fourth] = requests;
 
-    expect(sectionQuizSystem({ questions: false, terms: false })).toBe(SECTION_QUIZ_SYSTEM);
-    expect([second.system, textOf(second), second.schema]).toEqual([first.system, textOf(first), first.schema]);
-    expect(first.schema).toBe(ZSectionQuizDraft);
+    expect(requests).toHaveLength(4);
+    expect([first.system, first.schema]).toEqual([SECTION_QUIZ_SYSTEM, ZSectionQuizDraft]);
+    for (const request of [second, third])
+      expect([request.system, textOf(request), request.schema]).toEqual([first.system, textOf(first), first.schema]);
     expect(plain).not.toHaveProperty('reinforcement');
     expect(unasked).not.toHaveProperty('reinforcement');
 
-    const closing = SECTION_QUIZ_SYSTEM.split('\n').at(-1)!;
-    expect(third.system.startsWith(SECTION_QUIZ_SYSTEM.slice(0, -closing.length))).toBe(true);
-    expect(third.system).toContain('- lessonQuestions: for each lesson listed, at most one single-choice question');
-    expect(third.system).toContain('- keyTerms: the named terms or concepts the lessons introduce');
-    expect(third.system.endsWith(closing)).toBe(true);
-    expect(textOf(third)).toBe(`${textOf(first)}\n\nLessons:\n- what: Lesson what\n- how: Lesson how`);
-    expect(sectionQuizSystem({ questions: true, terms: false })).not.toContain('keyTerms');
+    const [section] = textOf(first).split('\n\nQuestions to write for the final quiz');
+    const exercise = '- How often does a meter report? Answer: Every 15 minutes';
+    expect(fourth.system).toBe(lessonItemsSystem({ questions: true, terms: true }));
+    expect(fourth.system).toContain('- lessonQuestions: for each lesson listed, at most one single-choice question');
+    expect(fourth.system).toContain('- keyTerms: the named terms or concepts the lessons introduce');
+    expect(fourth.system).toContain('How to write a question:');
+    expect(fourth.system).not.toContain('- check: 3 to 5 questions');
+    expect(fourth.system.endsWith(SECTION_QUIZ_SYSTEM.split('\n').at(-1)!)).toBe(true);
+    expect(textOf(fourth)).toBe(
+      `${section}\n\nLessons:\n- what: Lesson what\n- how: Lesson how\n\nAlready asked by the section check and the final quiz:\n${Array(7).fill(exercise).join('\n')}`
+    );
+    expect(lessonItemsSystem({ questions: true, terms: false })).not.toContain('keyTerms');
     expect(asked.check.questions).toHaveLength(3);
     expect(asked.reinforcement).toMatchObject({
-      questions: [{ lessonKey: 'how', question: { prompt: 'Where is a meter added?', supportBlockIds: ['m-0'] } }],
+      questions: [
+        {
+          lessonKey: 'how',
+          question: { prompt: 'Where is a meter added?', supportBlockIds: ['m-0'] },
+          why: 'A meter is added in Settings.'
+        }
+      ],
       terms: [
         { lessonKey: 'what', term: 'Meter', meaning: 'A device that reports a reading.', supportBlockIds: ['m-0'] }
       ],
@@ -1102,7 +1255,7 @@ describe('quizzes', () => {
     });
   });
 
-  it('writes the section quiz again without the ask when the answer with it reaches the output limit', async () => {
+  it('keeps the section quiz when the request for its lessons fails or reaches its output limit, and lists the section', async () => {
     const requests: LlmRequest[] = [];
     const answering = (failure: Error) => ({
       async structured<Schema extends z.ZodType>(request: LlmRequest & { schema: Schema }) {
@@ -1117,30 +1270,30 @@ describe('quizzes', () => {
       }
     });
     const asked = { questions: true, terms: true };
-
-    const quiz = await sectionQuiz(answering(new ModelTruncatedError('quiz')), brief(), 4, undefined, asked);
-
-    expect(requests.map((request) => request.system === SECTION_QUIZ_SYSTEM)).toEqual([false, true]);
-    expect(quiz.check.questions).toHaveLength(3);
-    expect(quiz.final.questions).toHaveLength(4);
-    expect(quiz.reinforcement).toEqual({
+    const skipped = (reason: string) => ({
       questions: [],
       terms: [],
       problems: [],
-      skippedSections: [
-        {
-          sectionKey: brief().section.key,
-          reason: 'the quiz answer with them reached its output limit, so the section quiz was written without them'
-        }
-      ]
+      skippedSections: [{ sectionKey: brief().section.key, reason }]
     });
 
-    requests.length = 0;
-    await expect(sectionQuiz(answering(new Error('down')), brief(), 4, undefined, asked)).rejects.toThrow('down');
-    expect(requests).toHaveLength(1);
+    const quiz = await sectionQuiz(answering(new ModelTruncatedError('quiz')), brief(), 4, undefined, asked);
+
+    expect(requests.map((request) => request.system === SECTION_QUIZ_SYSTEM)).toEqual([true, false]);
+    expect(quiz.check.questions).toHaveLength(3);
+    expect(quiz.final.questions).toHaveLength(4);
+    expect(quiz.reinforcement).toEqual(skipped('their answer reached its output limit'));
+
+    const down = await sectionQuiz(answering(new Error('down')), brief(), 4, undefined, asked);
+    expect(down.final.questions).toHaveLength(4);
+    expect(down.reinforcement).toEqual(skipped('the request for them failed: down'));
+
+    await expect(
+      sectionQuiz(answering(new BudgetExceededError('quiz', 1)), brief(), 4, undefined, asked)
+    ).rejects.toBeInstanceOf(BudgetExceededError);
   });
 
-  it('keeps one single-answer question a lesson on an item no other question tests, and terms citing the sources', () => {
+  it('keeps one single-answer question a lesson that says why, on an item an exercise may test too but never as a copy', () => {
     const item = (number: number): TaughtItem => ({
       id: `meters#f${number}`,
       kind: 'fact',
@@ -1159,15 +1312,34 @@ describe('quizzes', () => {
     taught.lessons[0].spec = spec(item(1), item(2));
     taught.lessons[1].spec = spec(item(3));
     const material = quizMaterial([taught]);
-    const asked = (lesson: string, overrides: Partial<QuestionDraft>) => ({ ...numbered(overrides), lesson });
+    const asked = (lesson: string, overrides: Partial<QuestionDraft>, why = 'The sources say so.') => ({
+      ...numbered(overrides),
+      lesson,
+      why
+    });
+    const exercise = {
+      type: 'single' as const,
+      prompt: 'Asked by the check?',
+      points: 1,
+      options: question({}).options,
+      supportBlockIds: ['m-0'],
+      bloom: 'remember' as const
+    };
+    const otherAnswer = [
+      { label: 'Another right answer', correct: true },
+      { label: 'A wrong answer here', correct: false },
+      { label: 'A second wrong one', correct: false }
+    ];
 
     const kept = reinforcementFrom(
       {
         lessonQuestions: [
-          asked('what', { factRef: 't1', prompt: 'Tested by the check?' }),
-          asked('what', { factRef: 't2', prompt: 'Main point of what?' }),
-          asked('what', { factRef: 't3', prompt: 'A second one?' }),
+          asked('what', { factRef: 't1', prompt: 'The check, in other words?' }),
+          asked('what', { factRef: 't1', prompt: 'Another situation?', options: otherAnswer }),
+          asked('what', { factRef: 't2', prompt: 'A second one?', options: otherAnswer }),
           asked('how', { factRef: 't3', type: 'multiple', prompt: 'Several?' }),
+          asked('how', { factRef: 't1', prompt: 'Same item again?', options: otherAnswer }),
+          asked('how', { factRef: 't3', prompt: 'No reason?', options: otherAnswer }, ' '),
           asked('elsewhere', { factRef: 't3', prompt: 'Which lesson?' })
         ],
         keyTerms: [
@@ -1178,21 +1350,25 @@ describe('quizzes', () => {
       },
       material,
       taught,
-      new Set(['meters#f1'])
+      [exercise]
     );
 
-    expect(kept.questions.map((entry) => [entry.lessonKey, entry.question.prompt, entry.factId])).toEqual([
-      ['what', 'Main point of what?', 'meters#f2']
+    expect(kept.questions.map((entry) => [entry.lessonKey, entry.question.prompt, entry.factId, entry.why])).toEqual([
+      ['what', 'Another situation?', 'meters#f1', 'The sources say so.']
     ]);
     expect(kept.terms.map((entry) => entry.term)).toEqual(['Meter']);
     expect(kept.problems).toEqual([
-      'Lesson question 1 ("Tested by the check?"): tests t1, which the check, the final or another lesson tests.',
+      'Lesson question 1 ("The check, in other words?"): copies a check or final question; ask about its item in another situation.',
       'Lesson question 3 ("A second one?"): lesson what already has a question.',
       'Lesson question 4 ("Several?"): type multiple is not allowed here.',
-      'Lesson question 5 ("Which lesson?"): names no lesson of the section.',
+      'Lesson question 5 ("Same item again?"): tests t1, which another lesson question tests.',
+      'Lesson question 6 ("No reason?"): needs a reason of at most 300 characters in why.',
+      'Lesson question 7 ("Which lesson?"): names no lesson of the section.',
       'Key term 2 ("meter"): repeats a term already listed.',
       'Key term 3 ("Gateway"): cites no block of the sources.'
     ]);
+    expect(lessonItemsSystem({ questions: false, terms: true })).toContain('never names its own term');
+    expect(lessonItemsSystem({ questions: false, terms: true })).not.toContain('lessonQuestions');
   });
 
   it('builds the final quiz evenly from the sections, up to 20 questions and 2 tasks with distinct prompts', () => {
@@ -1611,6 +1787,41 @@ describe('course writer', () => {
 
     expect(await packageLabels(caller, 'en-GB')).toBe(ENGLISH_PACKAGE_LABELS);
     expect(await packageLabels(caller, 'de')).toMatchObject({ source: 'Quelle', sectionCheck: 'Test: {section}' });
+  });
+
+  it('keeps every translated part and falls back to English only for the part that fails', async () => {
+    const english = ENGLISH_PACKAGE_LABELS.pages!;
+    const french = {
+      source: 'Source',
+      note: 'Remarque',
+      tip: 'Astuce',
+      warning: 'Attention',
+      sectionCheck: 'Contrôle : {section}',
+      finalQuiz: '{course} : quiz final',
+      practice: '{course} : pratique',
+      outcomes: 'Vous saurez :',
+      pages: {
+        ...english,
+        practice: { ...english.practice, check: 'Vérifier', round: 'Manche {n}' },
+        recap: { ...english.recap, title: 'Récapitulatif' }
+      }
+    };
+    const answering = (answer: object) => ({
+      async structured<Schema extends z.ZodType>(request: LlmRequest & { schema: Schema }) {
+        return request.schema.parse(answer) as z.infer<Schema>;
+      }
+    });
+
+    const labels = await packageLabels(answering(french), 'fr');
+    expect(labels).toMatchObject({ note: 'Remarque', pages: { recap: { title: 'Récapitulatif' } } });
+    expect(labels.pages!.practice).toEqual(english.practice);
+
+    const badCore = await packageLabels(answering({ ...french, finalQuiz: 'Quiz final' }), 'fr');
+    expect(badCore).toMatchObject({
+      note: 'Note',
+      finalQuiz: '{course}: final quiz',
+      pages: { recap: { title: 'Récapitulatif' } }
+    });
   });
 });
 

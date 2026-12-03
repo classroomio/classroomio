@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@cio/core/services/block/html-page', () => ({
@@ -5,6 +7,7 @@ vi.mock('@cio/core/services/block/html-page', () => ({
 }));
 
 import {
+  HTML_PAGE_SANDBOX,
   isDedicatedHtmlContentHost,
   signHtmlContentUrl,
   verifyHtmlContentSignature
@@ -73,6 +76,15 @@ describe('html content urls', () => {
     expect(policy).not.toContain('allow-same-origin');
     expect(policy).toContain("connect-src 'none'");
     expect(policy).toContain("form-action 'none'");
+  });
+
+  it('frames a page in the dashboard with the same sandbox it is served with', () => {
+    const frame = readFileSync(
+      new URL('../../../../packages/ui/src/custom/block/block-html-frame.svelte', import.meta.url),
+      'utf8'
+    );
+
+    expect(frame.match(/sandbox="([^"]*)"/g)).toEqual([`sandbox="${HTML_PAGE_SANDBOX}"`]);
   });
 
   it('refuses a tampered signature and any host other than the content origin', async () => {

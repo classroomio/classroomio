@@ -32,6 +32,13 @@ export function setQuestion(data: TMultipleChoiceBlockData, question: string): T
   return { ...data, question };
 }
 
+/** Sets why the correct option is right; an empty explanation removes it. */
+export function setExplanation(data: TMultipleChoiceBlockData, explanation: string): TMultipleChoiceBlockData {
+  const { explanation: _previous, ...rest } = data;
+
+  return explanation.trim() ? { ...rest, explanation } : rest;
+}
+
 export function setOptionText(
   data: TMultipleChoiceBlockData,
   optionId: string,

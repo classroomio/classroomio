@@ -53,6 +53,7 @@
     "@supadata/js": "^1.4.0",
     "ai": "^6.0.158",
     "axios": "^1.4.0",
+    "css-tree": "^3.2.1",
     "drizzle-orm": "^0.44.7",
     "fractional-indexing": "^4.0.0",
     "ioredis": "^5.4.1",

@@ -17,6 +17,8 @@ import {
   updateCourseSectionService
 } from '@cio/core/services/course/section';
 import { createLessonBlock } from '../block/block';
+import { createHtmlPage, discardHtmlPage } from '../block/html-page';
+import type { THtmlPage } from '@cio/utils/validation/block';
 import { loadBlocksForLessons } from '../block/block-view';
 import { applyLegacyLessonContent, noteContentByLocale } from '../block/legacy-content';
 import { createLesson, listLessons, updateLessonService, deleteLessonService } from '../lesson/lesson';
@@ -38,6 +40,7 @@ import {
   type TCourseImportDraftPayloadWithBlocks,
   type TCourseImportDraftPublishToCourse,
   type TCourseImportDraftExercise,
+  type TCourseImportDraftHtmlPage,
   getDraftRootEntries,
   ZCourseImportDraftPayload,
   ZCourseImportDraftPayloadWithBlocks,
@@ -597,6 +600,56 @@ export async function getCourseImportStructureService(orgId: string, courseId: s
   }
 }
 
+type TDraftHtmlPage = TCourseImportDraftHtmlPage['page'];
+
+const HTML_PAGE_STORE_CONCURRENCY = 4;
+
+async function discardUnusedHtmlPages(pages: Iterable<THtmlPage>, orgId: string): Promise<void> {
+  await Promise.all(
+    [...pages].map((stored) =>
+      discardHtmlPage(stored.assetId, orgId).catch((cleanupError) =>
+        console.error('Failed to discard an unused HTML page', { assetId: stored.assetId, cleanupError })
+      )
+    )
+  );
+}
+
+/**
+ * Stores a draft's HTML pages as organisation assets, a few at a time, before their lessons' blocks are written. When
+ * one cannot be stored, the ones that were are discarded.
+ */
+async function storeHtmlPages(
+  pages: TDraftHtmlPage[],
+  orgId: string,
+  profileId: string
+): Promise<Map<TDraftHtmlPage, THtmlPage>> {
+  const stored = new Map<TDraftHtmlPage, THtmlPage>();
+  const queue = [...pages];
+  let failed = false;
+  const workers = await Promise.allSettled(
+    Array.from({ length: Math.min(HTML_PAGE_STORE_CONCURRENCY, queue.length) }, async () => {
+      for (let page = queue.shift(); page && !failed; page = queue.shift()) {
+        try {
+          stored.set(
+            page,
+            await createHtmlPage({ organizationId: orgId, profileId, name: page.name, html: page.html })
+          );
+        } catch (error) {
+          failed = true;
+          throw error;
+        }
+      }
+    })
+  );
+  const failure = workers.find((worker): worker is PromiseRejectedResult => worker.status === 'rejected');
+  if (failure) {
+    await discardUnusedHtmlPages(stored.values(), orgId);
+    throw failure.reason;
+  }
+
+  return stored;
+}
+
 async function getCourseImportDraftService(orgId: string, draftId: string) {
   const draft = await getCourseImportDraftById(orgId, draftId);
   if (!draft) {
@@ -717,68 +770,95 @@ export async function publishCourseImportDraftToExistingCourseService(
     };
 
     const blockLessonIds = new Set<string>();
-    for (const lesson of [...draft.lessons].sort((a, b) => a.order - b.order)) {
-      const sectionId = lesson.sectionExternalId ? sectionIdMap.get(lesson.sectionExternalId) : undefined;
-      if (lesson.sectionExternalId && !sectionId) {
-        throw new AppError(`Lesson "${lesson.title}" references an unknown section`, ErrorCodes.VALIDATION_ERROR, 400);
-      }
+    const unusedPages = await storeHtmlPages(
+      draft.lessons
+        .filter((lesson) => !existingLessonIds.has(lesson.externalId))
+        .flatMap((lesson) => (lesson.blocks ?? []).flatMap((block) => ('page' in block ? [block.page] : []))),
+      orgId,
+      existingDraft.createdByProfileId
+    );
+    try {
+      for (const lesson of [...draft.lessons].sort((a, b) => a.order - b.order)) {
+        const sectionId = lesson.sectionExternalId ? sectionIdMap.get(lesson.sectionExternalId) : undefined;
+        if (lesson.sectionExternalId && !sectionId) {
+          throw new AppError(
+            `Lesson "${lesson.title}" references an unknown section`,
+            ErrorCodes.VALIDATION_ERROR,
+            400
+          );
+        }
 
-      const draftOrder = sectionId ? lesson.order : rootOrders.get(`lesson:${lesson.externalId}`)!;
+        const draftOrder = sectionId ? lesson.order : rootOrders.get(`lesson:${lesson.externalId}`)!;
 
-      if (existingLessonIds.has(lesson.externalId)) {
-        const originalLesson = existingLessons.find((el) => el.id === lesson.externalId);
-        const sectionChanged = Boolean(originalLesson && (originalLesson.sectionId ?? undefined) !== sectionId);
+        if (existingLessonIds.has(lesson.externalId)) {
+          const originalLesson = existingLessons.find((el) => el.id === lesson.externalId);
+          const sectionChanged = Boolean(originalLesson && (originalLesson.sectionId ?? undefined) !== sectionId);
 
-        let mergedOrder: number | undefined;
-        if (isMerge) {
-          if (sectionChanged) {
-            mergedOrder = claimNextLessonOrder(sectionId, lesson.externalId);
+          let mergedOrder: number | undefined;
+          if (isMerge) {
+            if (sectionChanged) {
+              mergedOrder = claimNextLessonOrder(sectionId, lesson.externalId);
+            }
+          } else {
+            mergedOrder = draftOrder;
           }
-        } else {
-          mergedOrder = draftOrder;
+
+          const updatedLesson = await updateLessonService(lesson.externalId, {
+            title: lesson.title,
+            ...(sectionId ? { sectionId } : {}),
+            ...(sectionId && mergedOrder !== undefined ? { order: mergedOrder } : {}),
+            isUnlocked: lesson.isUnlocked,
+            public: lesson.public,
+            videos: lesson.videos
+          });
+          if (!sectionId && (sectionChanged || mergedOrder !== undefined)) {
+            await updateCourseContent(course.id, [
+              { id: lesson.externalId, type: 'LESSON', sectionId: null, order: mergedOrder }
+            ]);
+          }
+          lessonIdMap.set(lesson.externalId, updatedLesson.id);
+          updatedLessons += 1;
+          continue;
         }
 
-        const updatedLesson = await updateLessonService(lesson.externalId, {
-          title: lesson.title,
-          ...(sectionId ? { sectionId } : {}),
-          ...(sectionId && mergedOrder !== undefined ? { order: mergedOrder } : {}),
-          isUnlocked: lesson.isUnlocked,
-          public: lesson.public,
-          videos: lesson.videos
-        });
-        if (!sectionId && (sectionChanged || mergedOrder !== undefined)) {
-          await updateCourseContent(course.id, [
-            { id: lesson.externalId, type: 'LESSON', sectionId: null, order: mergedOrder }
-          ]);
-        }
-        lessonIdMap.set(lesson.externalId, updatedLesson.id);
-        updatedLessons += 1;
-        continue;
-      }
+        const nextLessonOrder = claimNextLessonOrder(sectionId, lesson.externalId);
+        const hasBlocks = Boolean(lesson.blocks?.length);
+        const createdLesson = await createLesson(
+          course.id,
+          {
+            courseId: course.id,
+            title: lesson.title,
+            sectionId,
+            order: isMerge ? nextLessonOrder : draftOrder,
+            isUnlocked: lesson.isUnlocked,
+            public: lesson.public,
+            ...(hasBlocks ? {} : { videos: lesson.videos })
+          },
+          { createdVia: 'import' }
+        );
+        lessonIdMap.set(lesson.externalId, createdLesson.id);
+        if (hasBlocks) {
+          for (const block of lesson.blocks ?? []) {
+            if ('page' in block) {
+              await createLessonBlock(createdLesson.id, {
+                type: 'html',
+                data: { ...unusedPages.get(block.page)!, height: block.page.height },
+                required: false,
+                locale: preferredLocale
+              });
+              unusedPages.delete(block.page);
+              continue;
+            }
 
-      const nextLessonOrder = claimNextLessonOrder(sectionId, lesson.externalId);
-      const hasBlocks = Boolean(lesson.blocks?.length);
-      const createdLesson = await createLesson(
-        course.id,
-        {
-          courseId: course.id,
-          title: lesson.title,
-          sectionId,
-          order: isMerge ? nextLessonOrder : draftOrder,
-          isUnlocked: lesson.isUnlocked,
-          public: lesson.public,
-          ...(hasBlocks ? {} : { videos: lesson.videos })
-        },
-        { createdVia: 'import' }
-      );
-      lessonIdMap.set(lesson.externalId, createdLesson.id);
-      if (hasBlocks) {
-        for (const block of lesson.blocks ?? []) {
-          await createLessonBlock(createdLesson.id, { ...block, locale: draft.course.locale });
+            await createLessonBlock(createdLesson.id, { ...block, locale: draft.course.locale });
+          }
+          blockLessonIds.add(lesson.externalId);
         }
-        blockLessonIds.add(lesson.externalId);
+        createdLessons += 1;
       }
-      createdLessons += 1;
+    } catch (error) {
+      await discardUnusedHtmlPages(unusedPages.values(), orgId);
+      throw error;
     }
 
     const existingLessonLanguageMap = new Map(

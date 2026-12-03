@@ -32,14 +32,19 @@ import {
   type GlossaryEntry,
   type ProductPage
 } from '../understand/glossary';
-import { sourceCardLimiter, type ConcurrencyLimiter } from '../understand/card-limiter';
+import { ConcurrencyLimiter, sourceCardLimiter } from '../understand/card-limiter';
 import { isPromotionalType, pageCards, type CardFailure, type CardRun, type PageCard } from '../understand/page-card';
-import { checkCourse, withCheckedCatalogueBlocks, type CheckContext } from '../verify/check-course';
+import {
+  checkCourse,
+  DEFAULT_CHECK_CONCURRENCY,
+  withCheckedCatalogueBlocks,
+  type CheckContext
+} from '../verify/check-course';
 import { corpusBlockLookup } from '../verify/lookup';
 import { mergeSmallSections, type SectionMerge } from '../verify/section-merges';
 import type { CheckIssue, StructuredCaller } from '../verify/types';
 import { writeCourse, type WrittenCourse } from '../write/course-writer';
-import { checkReinforcement, placeReinforcement } from '../write/reinforcement';
+import { checkReinforcement, placeReinforcement, type PlacedReinforcement } from '../write/reinforcement';
 import { repairCourse, type RepairedCourse } from '../write/repair-course';
 import { writerSourceChars, type CatalogueBlock, type CitedCaller } from '../write/section-writer';
 
@@ -488,17 +493,23 @@ export interface FinishedCourse {
   repair: Omit<RepairedCourse, 'course'>;
   /** Sections with fewer than 2 lessons merged into a neighbour, in code. */
   merges: SectionMerge[];
-  /** The in-lesson questions and term decks placed in lessons; absent when none was written. */
-  reinforcement?: { questions: number; decks: number };
+  /**
+   * The in-lesson questions, term decks, matching game (`pages`) and course map, recap and quick reference
+   * placed in lessons; absent when no reinforcement was written and no page was placed.
+   */
+  reinforcement?: PlacedReinforcement;
   /** For the build report: what writing and repair left out, and the gaps writing found. */
   removedItems: BuildReport['removedItems'];
   gaps: BuildReport['gaps'];
 }
 
 /**
- * Checks a written course, repairs what failed, then merges sections left with fewer than 2 lessons. Catalogued blocks
- * checked as a question or by their figures are checked first and taken out when they fail. A course with lessons or
- * questions left unchecked is not valid; a spent budget or an unusable model rejects the stage.
+ * Checks a written course, repairs what failed, then merges sections left with fewer than 2 lessons; the in-lesson
+ * questions and term decks are checked at the same time, the two sharing one limit of `concurrency` checks or repairs
+ * at once. Catalogued blocks checked as a question or by their figures are checked first and taken out when they fail.
+ * A course with lessons or questions left unchecked is not valid; a spent budget or an unusable model rejects the
+ * stage, once the part still running has stopped. A reinforcement block or page whose building throws is left out and
+ * listed, never failing the course.
  */
 export async function finishStage(caller: BuildCaller, input: FinishStageInput): Promise<FinishedCourse> {
   const briefs = courseBriefs(input.plan, input.corpus, input.glossary);
@@ -527,37 +538,82 @@ export async function finishStage(caller: BuildCaller, input: FinishStageInput):
   };
 
   const { course: writtenCourse, removed: removedBlocks } = withCheckedCatalogueBlocks(input.written.course, checks);
-  const checked = await checkCourse(caller, writtenCourse, checks, {
-    concurrency: input.concurrency,
-    signal: input.signal
-  });
+  const citationsOf = briefCitations(briefs, input.fetchedAt);
+  const controller = new AbortController();
+  const stop = () => controller.abort(input.signal?.reason);
+  if (input.signal?.aborted) stop();
+  else input.signal?.addEventListener('abort', stop, { once: true });
+  const signal = controller.signal;
+  const limiter = new ConcurrencyLimiter(input.concurrency ?? DEFAULT_CHECK_CONCURRENCY);
+  const checkAndRepair = async () => {
+    const checked = await checkCourse(caller, writtenCourse, checks, {
+      concurrency: input.concurrency,
+      limiter,
+      signal
+    });
+    const repaired = await repairCourse(caller, {
+      course: writtenCourse,
+      briefs,
+      context,
+      checks,
+      issues: checked.issues,
+      claims: checked.claims,
+      limiter,
+      signal
+    });
+
+    return { checked, repaired };
+  };
+  const failures: unknown[] = [];
+  const stopOthers = (error: unknown): never => {
+    failures.push(error);
+    controller.abort(error);
+    throw error;
+  };
+  const [checkedAndRepaired, reinforcementChecked] = await Promise.allSettled([
+    checkAndRepair().catch(stopOthers),
+    input.written.reinforcement
+      ? checkReinforcement(caller, input.written.reinforcement, blocks, citationsOf, {
+          concurrency: input.concurrency,
+          limiter,
+          signal,
+          game: (input.blockCatalogue ?? []).some((entry) => entry.by === 'page' && !!entry.pages.practice)
+        }).catch(stopOthers)
+      : null
+  ]).finally(() => input.signal?.removeEventListener('abort', stop));
+  if (checkedAndRepaired.status === 'rejected' || reinforcementChecked.status === 'rejected') throw failures[0];
+
+  const { checked, repaired } = checkedAndRepaired.value;
+  const checkedReinforcement = reinforcementChecked.value;
   const issuesByKind = countByKind(checked.issues);
-  const repaired = await repairCourse(caller, {
-    course: writtenCourse,
-    briefs,
-    context,
-    checks,
-    issues: checked.issues,
-    claims: checked.claims,
-    signal: input.signal
-  });
   const { course: merged, merges } = mergeSmallSections(repaired.course);
   const { course: _repairedCourse, ...repair } = repaired;
-  const citationsOf = briefCitations(briefs, input.fetchedAt);
-  const checkedReinforcement = input.written.reinforcement
-    ? await checkReinforcement(caller, input.written.reinforcement, blocks, citationsOf, {
-        concurrency: input.concurrency,
-        signal: input.signal
-      })
-    : null;
-  const reinforced = checkedReinforcement
-    ? placeReinforcement(merged, checkedReinforcement, input.blockCatalogue ?? [], citationsOf)
-    : null;
-  const course = reinforced?.course ?? merged;
+  const reinforced = placeReinforcement(
+    merged,
+    checkedReinforcement ?? { questions: [], decks: [] },
+    input.blockCatalogue ?? [],
+    citationsOf,
+    {
+      outcomes: input.plan.outcomes,
+      sections: input.plan.sections.map((section) => ({
+        objectives: section.objectives.map((objective) => objective.text),
+        lessons: section.lessons.map((lesson) => ({ key: lesson.key, objectives: lesson.objectives ?? [] }))
+      })),
+      blocks: new Map(
+        briefs.flatMap((brief) =>
+          brief.lessons.flatMap((lesson) =>
+            lesson.sources.flatMap((source) => source.blocks.map((block) => [block.id, block] as const))
+          )
+        )
+      )
+    }
+  );
+  const course = reinforced.course;
+  const placedAny = Object.values(reinforced.placed).some((count) => count > 0);
   const removedItems: BuildReport['removedItems'] = [
     ...removedBlocks.map((entry) => ({ kind: 'lesson' as const, ...entry })),
     ...(checkedReinforcement?.removed ?? []),
-    ...(reinforced?.removed ?? []),
+    ...reinforced.removed,
     ...repaired.removed.map((entry) => ({
       kind: entry.what === 'blocks' ? ('lesson' as const) : entry.what,
       target: entry.target,
@@ -572,7 +628,7 @@ export async function finishStage(caller: BuildCaller, input: FinishStageInput):
     check: { claims, issuesByKind, unchecked: checked.unchecked.length },
     repair,
     merges,
-    ...(reinforced && { reinforcement: reinforced.placed }),
+    ...((checkedReinforcement || placedAny) && { reinforcement: reinforced.placed }),
     removedItems,
     gaps: input.written.gaps
   };

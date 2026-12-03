@@ -35,11 +35,13 @@ import {
   type BudgetReservations
 } from '@cio/course-builder';
 import type { CompletenessReport } from '@cio/course-builder';
-import type { CourseBuildTokenTotals } from '@cio/db/schema';
+import type { CourseBuildTokenTotals } from '@cio/db/types';
 import {
   addCourseBuildJobCost,
   cancelCourseBuildJob,
   claimCourseBuildJob,
+  claimCourseBuildPageTheme,
+  findOrganizationPageTheme,
   countUnfinishedCourseBuildSources,
   createCourseBuildCourses,
   createCourseBuildJob,
@@ -59,6 +61,7 @@ import {
   replaceCourseBuildSourcePages,
   reserveCourseBuildBudget,
   setCourseBuildPageCards,
+  setCourseBuildPageTheme,
   settleCourseBuildBudget,
   touchCourseBuildJob,
   updateCourseBuildCourse,
@@ -87,8 +90,19 @@ import type { TCreatedVia } from '@cio/utils/constants/created-via';
 import { AppError, ErrorCodes } from '@cio/utils/errors';
 import { getAppBaseUrl } from '../../config/dashboard-url';
 import { recordTokenUsage } from '../agent/usage';
-import { deleteCourse } from '../course/course';
-import { courseBuilderBlockCatalogue } from './export';
+import { courseBuilderBlockCatalogue, packageCourseHasPages } from './export';
+import {
+  DEFAULT_PAGE_THEME,
+  designPageTheme,
+  PAGE_CONTRACT_VERSION,
+  PAGE_THEME_MAX_USD,
+  pageBrandTokens,
+  pageTokensHash,
+  ZStoredPageTheme,
+  type TPageThemeStyle,
+  type TStoredPageTheme,
+  type TVerifyPageTheme
+} from './html-pages';
 import { captionsProviderFor, extractPdfText } from './read-media';
 import {
   createLastResortCourse,
@@ -97,8 +111,8 @@ import {
   lastResortReasonOf,
   type LastResortRequest
 } from './last-resort';
-import { publishPackageCourse } from './publish';
-import { recordCourseBuildResult } from './result';
+import { discardBuiltCourse, publishPackageCourse } from './publish';
+import { courseCostUsd, recordCourseBuildResult } from './result';
 
 /** What the host gives a build: network access, an optional browser, image storage and the Claude key. */
 export interface CourseBuildHost {
@@ -110,6 +124,11 @@ export interface CourseBuildHost {
    * could not be copied is left out of the course; without it, images link to the source site.
    */
   captureImage?: (imageUrl: string, organizationId: string) => Promise<string | null>;
+  /**
+   * Runs the page harness on a theme in the host's browser. Absent when there is no browser; every page then uses the
+   * default theme, and the job records `no-browser`.
+   */
+  verifyPageTheme?: TVerifyPageTheme;
 }
 
 /** `ai_token_usage.course_id` is NOT NULL but carries no FK; build stages have no course yet. */
@@ -137,6 +156,15 @@ const COURSE_BUILD_HEARTBEAT_MS = 60_000;
 const COURSE_BUILD_HEARTBEAT_LIMIT_MS = 45 * 60_000;
 /** Cards in flight at once for one source; several sources are carded at the same time. */
 const SOURCE_CARD_CONCURRENCY = 48;
+/**
+ * A page theme claim older than this was left by an export that died, and another export takes it over. Designing
+ * takes about a minute and at most three requests and harness runs, so a live claim never gets this old; an export
+ * waiting on another's claim waits at most this long, far inside `COURSE_BUILD_HEARTBEAT_LIMIT_MS`.
+ */
+const PAGE_THEME_CLAIM_STALE_MS = 10 * 60_000;
+const PAGE_THEME_POLL_MS = 3_000;
+/** Courses still to be written or checked: their estimates are spent before a page theme may use the budget. */
+const UNWRITTEN_COURSE_STATUSES: readonly string[] = ['PLANNED', 'WRITING', 'CHECKING'];
 
 type StoredSourceMap = Omit<SourceMap, 'sources'>;
 
@@ -176,16 +204,18 @@ async function enqueue(
 interface StageItem {
   sourceId?: string;
   courseBuildCourseId?: string;
+  pageTheme?: boolean;
 }
 
 /**
- * Who holds a stage's share of the build's reserved budget: its source, its course, or the build itself for discover,
- * understand and plan. A holder's stages never run at once, so a restarted stage frees exactly what its last attempt
- * left reserved.
+ * Who holds a stage's share of the build's reserved budget: its source, its course, the page theme, or the build itself
+ * for discover, understand and plan. A holder's stages never run at once, so a restarted stage frees exactly what its
+ * last attempt left reserved.
  */
 function reservationHolder(item: StageItem): string {
   if (item.sourceId) return `source:${item.sourceId}`;
   if (item.courseBuildCourseId) return `course:${item.courseBuildCourseId}`;
+  if (item.pageTheme) return 'theme';
 
   return 'build';
 }
@@ -242,7 +272,7 @@ export async function withCourseBuildStage<Result>(
 }
 
 /** The tokens a stage's requests used, per role, as the job accumulates them under `<stage>:<role>`. */
-function usageOf(entries: UsageEntry[]): Record<string, CourseBuildTokenTotals> {
+function usageOf(entries: UsageEntry[], client: RoutedClient | null): Record<string, CourseBuildTokenTotals> {
   const usage: Record<string, CourseBuildTokenTotals> = {};
   for (const entry of entries) {
     const row = (usage[entry.role] ??= {
@@ -257,6 +287,9 @@ function usageOf(entries: UsageEntry[]): Record<string, CourseBuildTokenTotals> 
     row.cacheReadTokens += entry.cacheReadTokens;
     row.cacheWriteTokens += entry.cacheWrite5mTokens + entry.cacheWrite1hTokens;
     row.outputTokens += entry.outputTokens;
+    if (client && entry.model !== client.modelFor(entry.role).model) {
+      row.fallbackRequests = (row.fallbackRequests ?? 0) + 1;
+    }
   }
 
   return usage;
@@ -272,7 +305,7 @@ async function recordSpend(job: TCourseBuildJob, stage: string, startedAt: numbe
   const byRole = Object.fromEntries(
     Object.entries(client?.ledger.byRole() ?? {}).map(([role, row]) => [role, row.costUsd])
   );
-  const usageByRole = usageOf(entries);
+  const usageByRole = usageOf(entries, client);
   const seconds = Math.round((Date.now() - startedAt) / 1000);
   await addCourseBuildJobCost(job.id, stage, { byRole, seconds, usageByRole });
 
@@ -398,7 +431,8 @@ async function finishJob(
   if (status === 'FAILED') {
     const courses = await listCourseBuildCourses(jobId);
     const unfinished = courses.filter((course) => course.courseId && course.status !== 'READY');
-    await Promise.all(unfinished.map((course) => discardOrphanCourse(jobId, course.courseId!)));
+    const { organizationId } = ending.ended;
+    await Promise.all(unfinished.map((course) => discardOrphanCourse(jobId, organizationId, course.courseId!)));
   }
 
   await recordCourseBuildResult(jobId, ending.endedStage);
@@ -621,7 +655,7 @@ function stageAbortSignal(
     void runningJob(jobId)
       .then((job) => {
         if (!job) controller.abort(new Error('The build is no longer running'));
-        else if ((job.gate as { passed?: boolean } | null)?.passed === false) {
+        else if (job.gate?.passed === false) {
           controller.abort(new Error("The build's material did not pass the gate"));
         }
       })
@@ -656,7 +690,7 @@ async function gatePassesOnceRead(job: TCourseBuildJob): Promise<boolean> {
   const prepared = prepareCorpus(reads, scopeOf(job).locale);
   if (prepared.gate.passed) return true;
 
-  await updateRunningCourseBuildJob(job.id, { gate: prepared.gate as unknown as Record<string, unknown> });
+  await updateRunningCourseBuildJob(job.id, { gate: prepared.gate });
 
   return false;
 }
@@ -688,6 +722,7 @@ export async function runCourseBuildRead(jobId: string, sourceId: string, host: 
   const sourceMap = (job.sourceMap ?? {}) as unknown as StoredSourceMap;
   const captureImage = host.captureImage;
   const captionBudget = buildReservations(job, { sourceId });
+  let captionsUsd = 0;
   await updateCourseBuildSource(sourceId, { status: 'READING', pagesRead: 0, readAt: null });
 
   let pagesRead = 0;
@@ -718,7 +753,10 @@ export async function runCourseBuildRead(jobId: string, sourceId: string, host: 
       captionsFor: captionsProviderFor(
         {
           reserve: async (costUsd) => (await captionBudget.reserve(costUsd)) === 'reserved',
-          settle: captionBudget.settle
+          settle: async (reservedUsd, costUsd) => {
+            captionsUsd += costUsd;
+            await captionBudget.settle(reservedUsd, costUsd);
+          }
         },
         captionLanguages(jobId, scope.locale)
       ),
@@ -731,7 +769,17 @@ export async function runCourseBuildRead(jobId: string, sourceId: string, host: 
         void updateCourseBuildSource(sourceId, { pagesRead }).catch(() => undefined);
       }
     })
-  ).finally(abort.release);
+  ).finally(async () => {
+    abort.release();
+    if (!captionsUsd) return;
+
+    await addCourseBuildJobCost(jobId, `read:${sourceRow.position + 1}`, {
+      byRole: { captions: captionsUsd },
+      seconds: 0
+    }).catch((error: unknown) =>
+      console.error('course-build.spend_record_failed', { jobId, stage: 'read', error: String(error) })
+    );
+  });
 
   const pageRows = read.pages.map((page, position) => ({
     jobId,
@@ -859,7 +907,7 @@ export async function runCourseBuildUnderstand(jobId: string, host: CourseBuildH
 
   const scope = scopeOf(job);
   const prepared = prepareCorpus(await loadReads(jobId), scope.locale);
-  await updateRunningCourseBuildJob(jobId, { gate: prepared.gate as unknown as Record<string, unknown> });
+  await updateRunningCourseBuildJob(jobId, { gate: prepared.gate });
   if (!prepared.gate.passed) {
     await endWithOutline(jobId, { reason: lastResortReasonOf(prepared.gate.reason) });
     return;
@@ -961,7 +1009,7 @@ export async function runCourseBuildPlan(jobId: string, host: CourseBuildHost): 
   const courseList = { ...planned.courseList, droppedForBudget, setAside, plannedCount: planned.plans.length };
 
   if (!kept.length && dropped.length) {
-    await updateRunningCourseBuildJob(jobId, { courseList: courseList as unknown as Record<string, unknown> });
+    await updateRunningCourseBuildJob(jobId, { courseList });
     await finishJob(
       jobId,
       'FAILED',
@@ -983,16 +1031,12 @@ export async function runCourseBuildPlan(jobId: string, host: CourseBuildHost): 
       jobId,
       position,
       title: plan.title,
-      plan: storedPlan as unknown as Record<string, unknown>,
+      plan: storedPlan,
       sectionsTotal: plan.sections.length
     };
   });
   const rows = await withRunningCourseBuildJob(jobId, async (tx) => {
-    await updateRunningCourseBuildJob(
-      jobId,
-      { courseList: courseList as unknown as Record<string, unknown>, stage: 'write' },
-      tx
-    );
+    await updateRunningCourseBuildJob(jobId, { courseList, stage: 'write' }, tx);
 
     return createCourseBuildCourses(courseRows, tx);
   });
@@ -1037,6 +1081,7 @@ export async function runCourseBuildWrite(jobId: string, courseBuildCourseId: st
   const { job, row } = context;
   const writing = await updateRunningCourseBuildCourse(jobId, row.id, { status: 'WRITING', sectionsWritten: 0 });
   if (!writing) return;
+  if ((row.plan as unknown as CoursePlan).sections.length >= 2) void startPageTheme(job, host);
 
   const client = stageClient(host, job, { courseBuildCourseId: row.id });
   const written = await withSpend(job, `write:${row.position + 1}`, client, () =>
@@ -1069,9 +1114,12 @@ function uncheckedError(finished: FinishedCourse): Error | null {
   const count = finished.check.unchecked;
   if (!count) return null;
 
-  return new Error(
+  const error = new Error(
     `The checks of ${count} lessons or questions of "${finished.course.title}" failed, so the course is not exported`
   );
+  error.name = 'UNCHECKED_ITEMS';
+
+  return error;
 }
 
 /**
@@ -1110,6 +1158,147 @@ export async function runCourseBuildFinish(jobId: string, courseBuildCourseId: s
   if (!exporting) return;
 
   await enqueue('export', job, { courseBuildCourseId: row.id });
+}
+
+/**
+ * Whether the build's budget can pay for a page theme without taking from any course: what is left after what it spent
+ * covers the most a theme may cost, once each course still to be written or checked keeps the rest of its estimate (or
+ * what its requests in flight hold, when more) and every other holder keeps what it holds. The lowest-priority use of
+ * the budget, so it never sets a course aside.
+ */
+async function pageThemeAffordable(jobId: string): Promise<boolean> {
+  const job = await getCourseBuildJobById(jobId);
+  if (!job) return false;
+
+  const held = job.reservedUsdByHolder;
+  const courses = (await listCourseBuildCourses(jobId)).filter((course) =>
+    UNWRITTEN_COURSE_STATUSES.includes(course.status)
+  );
+  const owedToCourses = courses.reduce((total, course) => {
+    const estimate = course.plan.estimateUsd ?? 0;
+    const left = Math.max(0, estimate - courseCostUsd(job.costByRole, course.position));
+
+    return total + Math.max(left, held[reservationHolder({ courseBuildCourseId: course.id })] ?? 0);
+  }, 0);
+  const courseHolders = new Set(courses.map((course) => reservationHolder({ courseBuildCourseId: course.id })));
+  const heldElsewhere = Object.entries(held).reduce(
+    (total, [holder, amount]) => (courseHolders.has(holder) ? total : total + amount),
+    0
+  );
+
+  return scopeOf(job).budgetUsd - job.costUsd - owedToCourses - heldElsewhere >= PAGE_THEME_MAX_USD;
+}
+
+/**
+ * Designs the organisation's page theme, or reuses the one an earlier build designed for the same page contract and
+ * brand: none when the budget has too little left over, and none when no theme passed the harness.
+ */
+async function settlePageTheme(
+  job: TCourseBuildJob,
+  verifyPageTheme: TVerifyPageTheme,
+  host: CourseBuildHost
+): Promise<TStoredPageTheme> {
+  const organization = await getOrganizationById(job.organizationId);
+  const sourceMap = (job.sourceMap ?? {}) as unknown as Partial<StoredSourceMap>;
+  const tokens = pageBrandTokens({
+    colour: organization?.theme ?? null,
+    productName: organization?.name || sourceMap.siteTitle || new URL(scopeOf(job).websiteUrl).hostname,
+    siteTitle: sourceMap.siteTitle ?? null
+  });
+
+  const earlier = await findOrganizationPageTheme(job.organizationId, PAGE_CONTRACT_VERSION, pageTokensHash(tokens));
+  const reused = ZStoredPageTheme.safeParse(earlier?.pageTheme);
+  if (earlier && reused.success && reused.data.state === 'ready') {
+    return { state: 'ready', theme: reused.data.theme, reusedFrom: earlier.jobId };
+  }
+  if (!(await pageThemeAffordable(job.id))) return { state: 'default', reason: 'budget' };
+
+  const client = stageClient(host, job, { pageTheme: true });
+  const abort = stageAbortSignal(job.id, PAGE_THEME_POLL_MS);
+  const designed = await withSpend(job, 'theme', client, () =>
+    designPageTheme(client, tokens, verifyPageTheme, abort.signal)
+  ).finally(abort.release);
+  if (designed.theme) return { state: 'ready', theme: designed.theme };
+  if (designed.error) {
+    console.error('course-build.page_theme_failed', { jobId: job.id, error: designed.error });
+  }
+
+  return { state: 'default', reason: designed.error ? 'error' : 'failed', attempts: designed.attempts.length };
+}
+
+/** Settles the page theme a caller has claimed on the job row and stores it; any failure stores the default theme. */
+async function designClaimedPageTheme(
+  job: TCourseBuildJob,
+  verifyPageTheme: TVerifyPageTheme,
+  host: CourseBuildHost
+): Promise<TStoredPageTheme> {
+  const settled = await settlePageTheme(job, verifyPageTheme, host).catch((error: unknown): TStoredPageTheme => {
+    console.error('course-build.page_theme_failed', { jobId: job.id, error: String(error) });
+
+    return { state: 'default', reason: 'error' };
+  });
+  await setCourseBuildPageTheme(job.id, settled);
+
+  return settled;
+}
+
+/**
+ * Starts the build's page theme when a course with two or more sections starts writing, since such a course nearly
+ * always gets a page, so the theme is ready long before the first export. Never blocks or fails the write: it only
+ * claims the theme when no one has, and an export that needs the theme waits for this design.
+ */
+async function startPageTheme(job: TCourseBuildJob, host: CourseBuildHost): Promise<void> {
+  const { verifyPageTheme } = host;
+  if (!verifyPageTheme || job.pageTheme) return;
+
+  try {
+    const staleBefore = new Date(Date.now() - PAGE_THEME_CLAIM_STALE_MS).toISOString();
+    if (await claimCourseBuildPageTheme(job.id, staleBefore)) await designClaimedPageTheme(job, verifyPageTheme, host);
+  } catch (error) {
+    console.error('course-build.page_theme_failed', { jobId: job.id, error: String(error) });
+  }
+}
+
+/**
+ * The look of a course's pages: the build's page theme, stored on the job, so every course of the build shares it. An
+ * export waits for a design in flight, started early by the write stage; it claims and designs the theme itself when
+ * none was started or the claim went stale. The default theme with no browser, when the build ended, and on any
+ * failure.
+ */
+async function pageThemeFor(job: TCourseBuildJob, host: CourseBuildHost): Promise<TPageThemeStyle> {
+  const { verifyPageTheme } = host;
+  if (!verifyPageTheme) {
+    if (!job.pageTheme) {
+      await setCourseBuildPageTheme(job.id, { state: 'default', reason: 'no-browser' }).catch((error: unknown) =>
+        console.error('course-build.page_theme_failed', { jobId: job.id, error: String(error) })
+      );
+    }
+
+    return DEFAULT_PAGE_THEME;
+  }
+
+  try {
+    for (;;) {
+      const current = await getCourseBuildJobById(job.id);
+      if (current?.status !== 'RUNNING') return DEFAULT_PAGE_THEME;
+
+      const stored = ZStoredPageTheme.safeParse(current.pageTheme);
+      if (stored.success && stored.data.state === 'ready') return stored.data.theme;
+      if (current.pageTheme && !(stored.success && stored.data.state === 'designing')) return DEFAULT_PAGE_THEME;
+
+      const staleBefore = new Date(Date.now() - PAGE_THEME_CLAIM_STALE_MS).toISOString();
+      if (await claimCourseBuildPageTheme(job.id, staleBefore)) break;
+      await new Promise((resolve) => setTimeout(resolve, PAGE_THEME_POLL_MS));
+    }
+
+    const settled = await designClaimedPageTheme(job, verifyPageTheme, host);
+
+    return settled.state === 'ready' ? settled.theme : DEFAULT_PAGE_THEME;
+  } catch (error) {
+    console.error('course-build.page_theme_failed', { jobId: job.id, error: String(error) });
+
+    return DEFAULT_PAGE_THEME;
+  }
 }
 
 /**
@@ -1154,6 +1343,7 @@ export async function runCourseBuildExport(jobId: string, courseBuildCourseId: s
   if (!(await runningJob(jobId))) return;
 
   const pkg = coursePackage(finished.course, report, language, labels);
+  const theme = packageCourseHasPages(pkg, finished.course.key) ? await pageThemeFor(job, host) : DEFAULT_PAGE_THEME;
   const createdVia = await createdViaOf(jobId);
   const published = await publishPackageCourse({
     organizationId: job.organizationId,
@@ -1165,7 +1355,8 @@ export async function runCourseBuildExport(jobId: string, courseBuildCourseId: s
     existingCourseId: row.courseId,
     onCourseCreated: async (courseId) => {
       await updateCourseBuildCourse(row.id, { courseId });
-    }
+    },
+    theme
   });
 
   const ready = await updateRunningCourseBuildCourse(jobId, row.id, {
@@ -1174,7 +1365,7 @@ export async function runCourseBuildExport(jobId: string, courseBuildCourseId: s
     courseImportDraftId: published.courseImportDraftId
   });
   if (!ready) {
-    await discardOrphanCourse(jobId, published.courseId);
+    await discardOrphanCourse(jobId, job.organizationId, published.courseId);
     return;
   }
 
@@ -1193,10 +1384,13 @@ async function updateRunningCourseBuildCourse(
   return withRunningCourseBuildJob(jobId, (tx) => updateCourseBuildCourse(courseBuildCourseId, patch, tx));
 }
 
-/** Soft-deletes a course created by a build that was canceled or reaped while the course was being published. */
-async function discardOrphanCourse(jobId: string, courseId: string): Promise<void> {
+/**
+ * Soft-deletes a course created by a build that was canceled or reaped while the course was being published, and
+ * deletes the practice pages stored for it.
+ */
+async function discardOrphanCourse(jobId: string, organizationId: string, courseId: string): Promise<void> {
   try {
-    await deleteCourse(courseId);
+    await discardBuiltCourse(organizationId, courseId);
   } catch (error) {
     console.error('course-build.orphan_course_delete_failed', { jobId, courseId, error: String(error) });
   }
@@ -1293,14 +1487,14 @@ export interface CourseBuildSummary {
 
 /** The basis a course's plan names; a plan that names none was taught from documentation. */
 function courseBasisOf(course: TCourseBuildCourse): TCourseBuildCourseBasis {
-  const basis = (course.plan as { basis?: unknown } | null)?.basis;
+  const { basis } = course.plan;
 
   return isCourseBasis(basis) ? basis : 'documentation';
 }
 
 async function summaryOf(job: TCourseBuildJob): Promise<CourseBuildSummary> {
   const [sources, courses] = await Promise.all([listCourseBuildSources(job.id), listCourseBuildCourses(job.id)]);
-  const gate = job.gate as { passed?: boolean; reason?: string } | null;
+  const { gate } = job;
 
   return {
     id: job.id,

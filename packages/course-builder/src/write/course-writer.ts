@@ -6,9 +6,11 @@ import {
   ENGLISH_PACKAGE_LABELS,
   ZPackageCourse,
   ZPackageLabels,
+  ZPageLabels,
   type PackageCourse,
   type PackageLabels,
-  type PackageSection
+  type PackageSection,
+  type PageLabels
 } from '../package/schema';
 import type { SectionBrief } from '../plan/briefs';
 import type { CoursePlan } from '../plan/sections';
@@ -64,7 +66,7 @@ export interface WrittenCourse {
   /** How the lessons measured against their specs; absent for courses written before lesson specs. */
   conformance?: { lessons: LessonConformance[]; rewritten: string[]; improved: string[] };
   /**
-   * The in-lesson questions and key terms the quiz requests wrote for written lessons, when the catalogue holds
+   * The in-lesson questions and key terms the quiz stage wrote for written lessons, when the catalogue holds
    * quiz-authored types; the finish stage checks them and places what passes.
    */
   reinforcement?: Reinforcement;
@@ -168,7 +170,7 @@ async function writeByLesson(
   return { section, conforming };
 }
 
-/** What the kept sections' quiz requests wrote for their lessons, for the lessons that were written. */
+/** What the quiz stage wrote for the kept sections' lessons, for the lessons that were written. */
 function writtenReinforcement(quizzes: Array<SectionQuiz | null>, sections: PackageSection[]): Reinforcement {
   const written = new Set(sections.flatMap((section) => section.lessons.map((lesson) => lesson.key)));
   const all = quizzes.flatMap((quiz) => (quiz?.reinforcement ? [quiz.reinforcement] : []));
@@ -342,10 +344,15 @@ export async function writeCourse(
 
 export const LABELS_SYSTEM = [
   'Translate the fixed labels of a training course into the language given.',
-  'Keep {section} and {course} exactly as they are. Short, natural wording a course in that language would use.'
+  'Keep {section}, {course}, {correct}, {total}, {n} and {lesson} exactly as they are. Short, natural wording a course in that',
+  'language would use.'
 ].join('\n');
 
-/** The labels a host adds around generated content, in the course's language: English as written, any other translated once. */
+/**
+ * The labels a host adds around generated content, in the course's language: English as written, any other translated
+ * once. The core words and each kind of page's words are checked apart: a part the translation gets wrong stays English,
+ * the rest stays translated.
+ */
 export async function packageLabels(
   caller: StructuredCaller,
   locale: string,
@@ -353,15 +360,10 @@ export async function packageLabels(
 ): Promise<PackageLabels> {
   if (/^en\b/i.test(locale)) return ENGLISH_PACKAGE_LABELS;
 
-  const ZLabelsDraft = z.object({
-    source: z.string(),
-    note: z.string(),
-    tip: z.string(),
-    warning: z.string(),
-    sectionCheck: z.string(),
-    finalQuiz: z.string(),
-    practice: z.string(),
-    outcomes: z.string()
+  const { pages, ...words } = ENGLISH_PACKAGE_LABELS;
+  const strings = (labels: object) => z.object(Object.fromEntries(Object.keys(labels).map((key) => [key, z.string()])));
+  const ZLabelsDraft = strings(words).extend({
+    pages: z.object(Object.fromEntries(Object.entries(pages ?? {}).map(([kind, labels]) => [kind, strings(labels)])))
   });
   const draft = await caller.structured({
     role: 'writer',
@@ -370,10 +372,18 @@ export async function packageLabels(
       { type: 'text', text: `Language: ${locale}\nLabels:\n${JSON.stringify(ENGLISH_PACKAGE_LABELS, null, 2)}` }
     ],
     schema: ZLabelsDraft,
-    maxTokens: 2_000,
+    maxTokens: 4_000,
     signal
   });
-  const labels = ZPackageLabels.safeParse(draft);
+  const { pages: draftPages, ...draftWords } = draft as { pages?: Record<string, unknown> };
+  const core = ZPackageLabels.omit({ pages: true }).safeParse(draftWords);
+  const pageLabels = Object.fromEntries(
+    Object.entries(ZPageLabels.shape).map(([kind, schema]) => {
+      const translated = schema.safeParse(draftPages?.[kind]);
 
-  return labels.success ? labels.data : ENGLISH_PACKAGE_LABELS;
+      return [kind, translated.success ? translated.data : pages![kind as keyof PageLabels]];
+    })
+  ) as PageLabels;
+
+  return { ...(core.success ? core.data : words), pages: pageLabels };
 }

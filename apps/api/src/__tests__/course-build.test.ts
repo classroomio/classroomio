@@ -21,6 +21,8 @@ vi.mock('@cio/db/queries/course-build', () => ({
       status: 'PENDING',
       stage: 'queued',
       costUsd: 0,
+      reservedUsd: 0,
+      reservedUsdByHolder: {},
       costByRole: {},
       secondsByStage: {},
       ...values
@@ -103,7 +105,30 @@ vi.mock('@cio/db/queries/course-build', () => ({
   ),
   incrementCourseBuildSectionsWritten: vi.fn(async () => undefined),
   upsertCourseBuildResult: vi.fn(async () => null),
-  getCourseBuildStarterMode: vi.fn(async () => null)
+  getCourseBuildStarterMode: vi.fn(async () => null),
+  listCourseImportDraftWarnings: vi.fn(async () => ({})),
+  claimCourseBuildPageTheme: vi.fn(async (jobId: string, staleBefore: string) => {
+    const job = store.jobs.get(jobId);
+    const free = !job?.pageTheme || (job.pageTheme.state === 'designing' && job.pageTheme.since < staleBefore);
+    if (job?.status !== 'RUNNING' || !free) return false;
+    job.pageTheme = { state: 'designing', since: new Date().toISOString() };
+    return true;
+  }),
+  setCourseBuildPageTheme: vi.fn(async (jobId: string, pageTheme: Row) => {
+    store.jobs.get(jobId)!.pageTheme = pageTheme;
+  }),
+  findOrganizationPageTheme: vi.fn(async (organizationId: string, contractVersion: number, tokensHash: string) => {
+    const job = [...store.jobs.values()]
+      .reverse()
+      .find(
+        (row) =>
+          row.organizationId === organizationId &&
+          row.pageTheme?.state === 'ready' &&
+          row.pageTheme.theme.tokensHash === tokensHash &&
+          row.pageTheme.theme.contractVersion === contractVersion
+      );
+    return job ? { jobId: job.id, pageTheme: job.pageTheme } : null;
+  })
 }));
 
 vi.mock('@cio/jobs', () => ({
@@ -148,7 +173,7 @@ vi.mock('@cio/core/services/youtube-captions/supadata-adapter', () => ({
   }
 }));
 
-const deleted = vi.hoisted(() => ({ courseIds: [] as string[] }));
+const deleted = vi.hoisted(() => ({ courseIds: [] as string[], organizationIds: [] as string[] }));
 
 vi.mock('@cio/core/services/course/course', () => ({
   deleteCourse: vi.fn(async (courseId: string) => {
@@ -159,6 +184,10 @@ vi.mock('@cio/core/services/course/course', () => ({
 const outline = vi.hoisted(() => ({ fail: false, drafts: [] as Array<Record<string, any>> }));
 
 vi.mock('@cio/core/services/course-builder/publish', () => ({
+  discardBuiltCourse: vi.fn(async (organizationId: string, courseId: string) => {
+    deleted.organizationIds.push(organizationId);
+    deleted.courseIds.push(courseId);
+  }),
   publishImportDraft: vi.fn(async (input: Record<string, any>) => {
     if (outline.fail) throw new Error('publish failed');
 
@@ -196,7 +225,17 @@ const stages = vi.hoisted(() => ({
   duringRead: null as null | ((input: Record<string, any>) => Promise<void>),
   duringPlan: null as null | (() => void),
   duringWrite: null as null | (() => void),
-  duringPublish: null as null | (() => void)
+  duringPublish: null as null | (() => void),
+  withPage: false
+}));
+
+const themes = vi.hoisted(() => ({
+  design: vi.fn()
+}));
+
+vi.mock('@cio/core/services/course-builder/html-pages', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  designPageTheme: themes.design
 }));
 
 vi.mock('@cio/course-builder', async (importOriginal) => {
@@ -276,7 +315,20 @@ vi.mock('@cio/course-builder', async (importOriginal) => {
     cardSource: builder.cardSource,
     packageLabels: vi.fn(async () => original.ENGLISH_PACKAGE_LABELS),
     buildReport: vi.fn(() => ({ sources: [] })),
-    coursePackage: vi.fn(() => ({ courses: [] }))
+    coursePackage: vi.fn(() => ({
+      courses: stages.withPage
+        ? [
+            {
+              key: 'c1',
+              sections: [
+                {
+                  lessons: [{ blocks: [{ type: 'block', blockType: 'html', input: { kind: 'recap' }, citations: [] }] }]
+                }
+              ]
+            }
+          ]
+        : []
+    }))
   };
 });
 
@@ -311,6 +363,11 @@ import {
   type CourseBuildHost
 } from '@cio/core/services/course-builder/build';
 import { captionsProviderFor } from '@cio/core/services/course-builder/read-media';
+import {
+  DEFAULT_PAGE_THEME,
+  PAGE_CONTRACT_VERSION,
+  pageTokensHash
+} from '@cio/core/services/course-builder/html-pages';
 import { getTokenBalance, recordFlatCostUnits } from '@cio/core/services/agent/usage';
 import { upsertYoutubeCaption } from '@cio/db/queries/youtube-caption';
 import { fetchAndCacheYoutubeCaptions } from '@cio/core/services/youtube-captions/index';
@@ -364,7 +421,22 @@ beforeEach(() => {
   stages.duringPlan = null;
   stages.duringWrite = null;
   stages.duringPublish = null;
+  stages.withPage = false;
+  themes.design.mockReset();
+  themes.design.mockImplementation(async (_client: unknown, tokens: Row) => ({
+    theme: {
+      contractVersion: PAGE_CONTRACT_VERSION,
+      tokensHash: pageTokensHash(tokens as never),
+      css: '.cio-page{color:#111}',
+      heights: {},
+      model: 'claude-haiku-5-5',
+      attempts: 1
+    },
+    attempts: [{ problems: [], harnessed: true }],
+    last: '.cio-page{color:#111}'
+  }));
   deleted.courseIds = [];
+  deleted.organizationIds = [];
   outline.fail = false;
   outline.drafts = [];
 });
@@ -766,7 +838,7 @@ describe('a stage finishing after the reap writes nothing', () => {
     expect(enqueuedStages()).not.toContain('write');
   });
 
-  it('an export deletes the course it just created and leaves the row unready', async () => {
+  it('an export deletes the course it just created, with its practice pages, and leaves the row unready', async () => {
     const job = await plannedBuild();
     const [first] = [...store.courses.values()];
     await runCourseBuildWrite(job.id, first.id, host);
@@ -777,6 +849,7 @@ describe('a stage finishing after the reap writes nothing', () => {
 
     expect(store.courses.get(first.id)?.status).toBe('EXPORTING');
     expect(deleted.courseIds).toEqual(['course-1']);
+    expect(deleted.organizationIds).toEqual([ORG]);
     expect(store.jobs.get(job.id)?.status).toBe('FAILED');
     expect(store.emails).toEqual([]);
   });
@@ -926,6 +999,182 @@ describe('a retried stage resumes from what its failed attempt stored', () => {
   });
 });
 
+describe("the organisation's page theme", () => {
+  const verifyPageTheme = vi.fn(async () => ({ ok: true, problems: [], heights: {} }));
+  const browserHost = { ...host, verifyPageTheme } as CourseBuildHost;
+  const themeOf = () => vi.mocked(publishPackageCourse).mock.calls.at(-1)?.[0].theme;
+
+  async function exportedWith(buildHost: CourseBuildHost, before?: (jobId: string) => void) {
+    stages.withPage = true;
+    const job = await plannedBuild();
+    const first = [...store.courses.values()].find((course) => course.jobId === job.id)!;
+    before?.(job.id);
+    await runCourseBuildWrite(job.id, first.id, buildHost);
+    await runCourseBuildFinish(job.id, first.id, buildHost);
+    await runCourseBuildExport(job.id, first.id, buildHost);
+
+    return { job: store.jobs.get(job.id)!, course: store.courses.get(first.id)! };
+  }
+
+  beforeEach(() => {
+    vi.mocked(publishPackageCourse).mockClear();
+  });
+
+  it('is designed once a build has a page, stored on the build and compiled into its pages, with its spend recorded', async () => {
+    const { job, course } = await exportedWith(browserHost);
+
+    expect(themes.design).toHaveBeenCalledTimes(1);
+    expect(themes.design.mock.calls[0][1]).toEqual({ accent: '#1447e6', productName: 'Acme', summary: 'Acme' });
+    expect(job.pageTheme).toMatchObject({ state: 'ready', theme: { css: '.cio-page{color:#111}' } });
+    expect(themeOf()).toMatchObject({ css: '.cio-page{color:#111}' });
+    expect(course.status).toBe('READY');
+    expect(addCourseBuildJobCost).toHaveBeenCalledWith(job.id, 'theme', expect.anything());
+  });
+
+  it('starts designing when a course of two or more sections starts writing, so its export only uses it', async () => {
+    stages.withPage = true;
+    const job = await plannedBuild();
+    const [first, second] = [...store.courses.values()].filter((course) => course.jobId === job.id);
+    const designs = themes.design.mock.calls.length;
+
+    await runCourseBuildWrite(job.id, second.id, browserHost);
+    expect(store.jobs.get(job.id)?.pageTheme).toBeUndefined();
+
+    await runCourseBuildWrite(job.id, first.id, browserHost);
+    await vi.waitFor(() => expect(store.jobs.get(job.id)?.pageTheme).toMatchObject({ state: 'ready' }));
+    expect(themes.design.mock.calls.length).toBe(designs + 1);
+
+    await runCourseBuildFinish(job.id, first.id, browserHost);
+    await runCourseBuildExport(job.id, first.id, browserHost);
+
+    expect(themes.design.mock.calls.length).toBe(designs + 1);
+    expect(themeOf()).toMatchObject({ css: '.cio-page{color:#111}' });
+    expect(addCourseBuildJobCost).toHaveBeenCalledWith(job.id, 'theme', expect.anything());
+  });
+
+  it('designs only with what courses still to be written leave of their estimates, never what they spent', async () => {
+    const { job } = await exportedWith(browserHost, (jobId) => {
+      const row = store.jobs.get(jobId)!;
+      for (const course of store.courses.values()) {
+        if (course.jobId === jobId) course.plan = { ...course.plan, estimateUsd: 0.6 };
+      }
+      row.costUsd = row.scope.budgetUsd - 0.62;
+      row.costByRole = { 'write:1:writer': 0.6, 'write:2:writer': 0.6 };
+      row.reservedUsdByHolder = {};
+    });
+
+    expect(job.pageTheme).toMatchObject({ state: 'ready' });
+  });
+
+  it('is reused from an earlier build of the organisation with the same contract and brand, at no cost', async () => {
+    const first = await exportedWith(browserHost);
+    first.job.status = 'COMPLETED';
+    themes.design.mockClear();
+
+    const { job } = await exportedWith(browserHost);
+
+    expect(themes.design).not.toHaveBeenCalled();
+    expect(job.pageTheme).toMatchObject({ state: 'ready', reusedFrom: first.job.id });
+    expect(themeOf()).toMatchObject({ css: '.cio-page{color:#111}' });
+  });
+
+  it('is not designed for a build without pages', async () => {
+    const job = await plannedBuild();
+    const [first] = [...store.courses.values()];
+    await exported(job.id, first.id);
+
+    expect(themes.design).not.toHaveBeenCalled();
+    expect(store.jobs.get(job.id)?.pageTheme).toBeUndefined();
+  });
+
+  it('is left to the default theme when the budget has too little left over, never setting a course aside', async () => {
+    const { job, course } = await exportedWith(browserHost, (jobId) => {
+      const row = store.jobs.get(jobId)!;
+      row.costUsd = row.scope.budgetUsd - 1.02;
+    });
+
+    expect(themes.design).not.toHaveBeenCalled();
+    expect(job.pageTheme).toEqual({ state: 'default', reason: 'budget' });
+    expect(themeOf()).toBe(DEFAULT_PAGE_THEME);
+    expect(course.status).toBe('READY');
+  });
+
+  it('uses the default theme with no browser, recording why', async () => {
+    const { job, course } = await exportedWith(host);
+
+    expect(themes.design).not.toHaveBeenCalled();
+    expect(job.pageTheme).toEqual({ state: 'default', reason: 'no-browser' });
+    expect(themeOf()).toBe(DEFAULT_PAGE_THEME);
+    expect(course.status).toBe('READY');
+  });
+
+  it('stops a design when its build stops running, and stores the default theme', async () => {
+    let stopped: AbortSignal | undefined;
+    themes.design.mockImplementationOnce(
+      async (_client: unknown, _tokens: unknown, _verify: unknown, signal?: AbortSignal) => {
+        stopped = signal;
+        const job = [...store.jobs.values()].at(-1)!;
+        job.status = 'CANCELLED';
+        await new Promise((resolve) => signal?.addEventListener('abort', resolve, { once: true }));
+
+        return { theme: null, attempts: [], last: null, error: String(signal?.reason) };
+      }
+    );
+    const { job } = await exportedWith(browserHost);
+
+    await vi.waitFor(
+      () => expect(store.jobs.get(job.id)?.pageTheme).toMatchObject({ state: 'default', reason: 'error' }),
+      {
+        timeout: 8_000
+      }
+    );
+    expect(stopped?.aborted).toBe(true);
+  }, 15_000);
+
+  it('uses the default theme when no theme passes the harness or designing throws', async () => {
+    themes.design.mockResolvedValueOnce({ theme: null, attempts: [{ problems: ['x'], harnessed: true }], last: 'x' });
+    const failed = await exportedWith(browserHost);
+    failed.job.status = 'COMPLETED';
+    expect(failed.job.pageTheme).toEqual({ state: 'default', reason: 'failed', attempts: 1 });
+    expect(themeOf()).toBe(DEFAULT_PAGE_THEME);
+    expect(failed.course.status).toBe('READY');
+
+    themes.design.mockRejectedValueOnce(new Error('browser gone'));
+    const thrown = await exportedWith(browserHost);
+    expect(thrown.job.pageTheme).toEqual({ state: 'default', reason: 'error' });
+    expect(themeOf()).toBe(DEFAULT_PAGE_THEME);
+  });
+
+  it("waits for another export's theme instead of designing a second one", async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout'] });
+    try {
+      const run = exportedWith(browserHost, (jobId) => {
+        store.jobs.get(jobId)!.pageTheme = { state: 'designing', since: new Date().toISOString() };
+        setTimeout(() => {
+          store.jobs.get(jobId)!.pageTheme = {
+            state: 'ready',
+            theme: {
+              ...DEFAULT_PAGE_THEME,
+              css: '.cio-page{color:#222}',
+              contractVersion: 4,
+              tokensHash: 'x',
+              model: 'm',
+              attempts: 1
+            }
+          };
+        }, 4_000);
+      });
+      await vi.advanceTimersByTimeAsync(10_000);
+      await run;
+    } finally {
+      vi.useRealTimers();
+    }
+
+    expect(themes.design).not.toHaveBeenCalled();
+    expect(themeOf()).toMatchObject({ css: '.cio-page{color:#222}' });
+  });
+});
+
 describe('a course left with unchecked lessons or questions', () => {
   const unchecked = {
     course: { key: 'c1', title: 'Work orders' },
@@ -963,7 +1212,7 @@ describe('a course left with unchecked lessons or questions', () => {
     expect(publishPackageCourse).not.toHaveBeenCalled();
     expect(store.courses.get(first.id)).toMatchObject({
       status: 'FAILED',
-      error: { message: expect.stringContaining('so the course is not exported') }
+      error: { code: 'UNCHECKED_ITEMS', message: expect.stringContaining('so the course is not exported') }
     });
   });
 });
@@ -996,7 +1245,7 @@ describe('a final failure', () => {
     expect(store.jobs.get(job.id)).toMatchObject({ status: 'FAILED', stage: 'done' });
   });
 
-  it('deletes the created course of every row that is not ready, and keeps the ready ones', async () => {
+  it('deletes the created course of every row that is not ready, with its practice pages, and keeps the ready ones', async () => {
     const job = await plannedBuild();
     const [first, second] = [...store.courses.values()];
     await exported(job.id, first.id);
@@ -1006,6 +1255,7 @@ describe('a final failure', () => {
 
     expect(store.jobs.get(job.id)?.status).toBe('FAILED');
     expect(deleted.courseIds).toEqual(['course-2']);
+    expect(deleted.organizationIds).toEqual([ORG]);
   });
 
   it("keeps a stage's own error when its spend cannot be recorded", async () => {

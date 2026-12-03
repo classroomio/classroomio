@@ -5,7 +5,7 @@ import type { BlockAgentAuthoring, TBlockMediaItem, TBlockMediaKind } from './de
 import { chartBlock } from './definitions/chart';
 import { documentBlock } from './definitions/document';
 import { flashcardsBlock } from './definitions/flashcards';
-import { htmlBlock } from './definitions/html';
+import { htmlBlock, type THtmlTemplateId } from './definitions/html';
 import { imageBlock } from './definitions/image';
 import { multipleChoiceBlock } from './definitions/multiple-choice';
 import { noteBlock } from './definitions/note';
@@ -58,6 +58,8 @@ export type TAgentAuthoredBlockType = {
 export interface TBlockQuestion {
   prompt: string;
   options: Array<{ label: string; correct: boolean }>;
+  /** Why the correct option is right, verified against the question's sources. */
+  why: string;
 }
 
 /** A term a lesson introduces and its meaning as its sources state it, which the course builder's quiz stage verified. */
@@ -112,6 +114,8 @@ type TWriterAuthoredPolicy<TInput> = {
    * where it helps and never types the numbers.
    */
   fromTable?(table: TBlockTable): TInput | null;
+  /** For a block that states a procedure: its steps, which the course builder lists in a course's quick reference. */
+  procedure?(input: TInput): Array<{ heading: string; body: string }>;
 } & (
   | { check: 'claims' }
   | {
@@ -127,20 +131,69 @@ type TQuizAuthoredPolicy<TInput> = { via: 'catalogue'; by: 'quiz' } & (
 );
 
 /**
+ * What the course builder makes of each template the lesson editor offers for an HTML page: the kinds of page it
+ * assembles in code from verified items to realise it (`page`), or why it never builds one (`none`). Total over the
+ * templates, so a template added or renamed in `HTML_TEMPLATE_IDS` fails the typecheck until it is mapped here. A
+ * prototype is a try-it page: a working model of a rule the lesson states, never screens of the product.
+ */
+export const COURSE_BUILDER_HTML_TEMPLATES = {
+  game: { via: 'page', kinds: ['practice', 'challenge'] },
+  slides: { via: 'page', kinds: ['recap'] },
+  report: { via: 'page', kinds: ['reference'] },
+  explainer: { via: 'page', kinds: ['map', 'parts'] },
+  dashboard: { via: 'page', kinds: ['dashboard'] },
+  prototype: { via: 'page', kinds: ['tryit'] }
+} as const satisfies Record<
+  THtmlTemplateId,
+  { via: 'page'; kinds: readonly [string, ...string[]] } | { via: 'none'; reason: string }
+>;
+
+type TBuiltTemplate = {
+  [K in THtmlTemplateId]: (typeof COURSE_BUILDER_HTML_TEMPLATES)[K] extends { via: 'page' } ? K : never;
+}[THtmlTemplateId];
+
+/** The kinds of HTML page the course builder assembles in code, each realising one template, in the map's order. */
+export type TCourseBuilderPageKind = (typeof COURSE_BUILDER_HTML_TEMPLATES)[TBuiltTemplate]['kinds'][number];
+
+export const COURSE_BUILDER_PAGE_KINDS: readonly TCourseBuilderPageKind[] = Object.values(
+  COURSE_BUILDER_HTML_TEMPLATES as Record<
+    THtmlTemplateId,
+    { via: 'page'; kinds: readonly TCourseBuilderPageKind[] } | { via: 'none' }
+  >
+).flatMap((template) => (template.via === 'page' ? template.kinds : []));
+
+/**
+ * Whole pages the course builder assembles in code from verified items, one block each: a course's matching game of
+ * its key terms, its recap deck, quick reference and map, and a dashboard the writer may show in place of chart
+ * candidates that share their rows. The host compiles each into a sandboxed page with fixed
+ * markup and script, styled by a theme a model wrote and a browser harness verified, or by the default theme.
+ * `templates` maps each template the lesson editor offers to its page kind or to why it is never built. Only an HTML
+ * page type without an assistant contract may use it.
+ */
+type TPagePolicy = {
+  via: 'page';
+  templates: typeof COURSE_BUILDER_HTML_TEMPLATES;
+};
+
+/**
  * How the course builder may use one block type:
  * - `native`: its own lesson blocks become this type at export (text and callouts a note, an image, a video).
  * - `catalogue` `by: 'writer'`: the lesson writer writes it through its `agent` contract, and the course is checked by
  *   `check`. `claims` checks its text against the pages it cites like lesson text. `figures` also requires every number
  *   of its input to be written in the text it cites, in one unit form and as a quantity (not a year, version, id or
  *   phone number), then asks `figures` what else that text rules out.
- * - `catalogue` `by: 'quiz'`: the section quiz request writes it for a lesson `from` a single-answer `question` or
+ * - `catalogue` `by: 'quiz'`: the quiz stage writes it for a lesson `from` a single-answer `question` or
  *   from term `pairs`, checked like quiz questions; code places it after the teaching it covers through
  *   `fromQuestion` or `fromPairs`. The lesson writer is never offered it.
+ * - `page`: code assembles verified items (a course's key terms for its matching game, its objectives, procedures and
+ *   tables for the other pages) and the host compiles them into one sandboxed HTML page; only the HTML page type,
+ *   which has no `agent` contract, can be `page`.
  * - `none`: the builder never makes it, for `reason`.
  */
 export type TCourseBuilderBlockPolicy<TInput = Record<string, unknown>> =
   | { via: 'native' }
   | { via: 'none'; reason: string }
+  | TPagePolicy
   | TWriterAuthoredPolicy<TInput>
   | TQuizAuthoredPolicy<TInput>;
 
@@ -236,7 +289,8 @@ export function chartFromTable(table: TBlockTable): {
 
 /**
  * The course builder's policy for every block type. Adding a type to `BLOCK_DEFINITIONS` fails the typecheck until it
- * is classified here, and only a type with an `agent` contract can be `catalogue`.
+ * is classified here; only a type with an `agent` contract can be `catalogue`, and only an HTML page type without one
+ * can be `page`.
  */
 export const COURSE_BUILDER_BLOCKS = {
   note: { via: 'native' },
@@ -249,7 +303,8 @@ export const COURSE_BUILDER_BLOCKS = {
     withItemImage: (input, index, image) => ({
       ...input,
       steps: input.steps.map((step, position) => (position === index ? { ...step, imageUrl: image.url } : step))
-    })
+    }),
+    procedure: (input) => input.steps.map(({ heading, body }) => ({ heading, body }))
   },
   tabs: {
     via: 'catalogue',
@@ -280,7 +335,8 @@ export const COURSE_BUILDER_BLOCKS = {
     fromQuestion: (question) => ({
       question: question.prompt,
       options: question.options.map((option, index) => ({ id: `option-${index + 1}`, text: option.label })),
-      correctOptionId: `option-${question.options.findIndex((option) => option.correct) + 1}`
+      correctOptionId: `option-${question.options.findIndex((option) => option.correct) + 1}`,
+      explanation: question.why
     })
   },
   chart: {
@@ -300,16 +356,19 @@ export const COURSE_BUILDER_BLOCKS = {
     via: 'none',
     reason: "It needs a file uploaded into the organisation's storage; the builder cites the source file instead."
   },
-  html: {
-    via: 'none',
-    reason:
-      'It is a free-form page whose behaviour cannot be checked against sources, and the registry gives it no assistant contract.'
-  }
+  html: { via: 'page', templates: COURSE_BUILDER_HTML_TEMPLATES }
 } satisfies {
   [K in TBlockType]: K extends TAgentAuthoredBlockType
     ? TCourseBuilderBlockPolicy<TAgentInputOf<K>>
-    : Extract<TCourseBuilderBlockPolicy, { via: 'native' | 'none' }>;
+    :
+        | Extract<TCourseBuilderBlockPolicy, { via: 'native' | 'none' }>
+        | (K extends typeof htmlBlock.key ? TPagePolicy : never);
 };
+
+/** The block type the course builder's pages become, the one `COURSE_BUILDER_BLOCKS` marks `page`. */
+export type TCourseBuilderPageBlockType = {
+  [K in TBlockType]: (typeof COURSE_BUILDER_BLOCKS)[K] extends { via: 'page' } ? K : never;
+}[TBlockType];
 
 /** The block types the course builder's own lesson blocks become at export. */
 export type TCourseBuilderNativeBlockType = {

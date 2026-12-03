@@ -1089,6 +1089,9 @@ importers:
       axios:
         specifier: ^1.4.0
         version: 1.13.2
+      css-tree:
+        specifier: ^3.2.1
+        version: 3.2.1
       drizzle-orm:
         specifier: ^0.44.7
         version: 0.44.7(@cloudflare/workers-types@4.20260511.1)(@opentelemetry/api@1.9.1)(@types/pg@8.16.0)(kysely@0.29.7)(pg@8.18.0)(postgres@3.4.7)

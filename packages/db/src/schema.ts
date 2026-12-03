@@ -43,6 +43,22 @@ import {
   type TOnboardingCompletionRoute,
   type TStarterJobMode
 } from '@cio/utils/constants/onboarding';
+import type { TCourseBuildScope } from '@cio/utils/validation/course-build';
+import type { TCourseImportDraftWarning } from '@cio/utils/validation/course-import';
+import type {
+  CourseBuildResultCourse,
+  CourseBuildResultPage,
+  CourseBuildResultPageTheme,
+  CourseBuildResultSetAside,
+  CourseBuildResultSource,
+  CourseBuildRoleModel,
+  CourseBuildTokenTotals,
+  TCourseBuildStoredCourseList,
+  TCourseBuildStoredGate,
+  TCourseBuildStoredPageTheme,
+  TCourseBuildStoredPlan,
+  TStoredError
+} from './types';
 import type {
   TOnboardingBrand,
   TOnboardingBusinessDraft,
@@ -3526,7 +3542,7 @@ export const courseImportDraft = pgTable(
     idempotencyKey: varchar('idempotency_key'),
     summary: jsonb().default({}).notNull().$type<Record<string, unknown>>(),
     draft: jsonb().notNull().$type<Record<string, unknown>>(),
-    warnings: jsonb().default([]).notNull().$type<Array<Record<string, unknown>>>(),
+    warnings: jsonb().default([]).notNull().$type<TCourseImportDraftWarning[]>(),
     sourceArtifacts: jsonb().default([]).notNull().$type<Array<Record<string, unknown>>>(),
     publishedCourseId: uuid('published_course_id').references(() => course.id, { onDelete: 'set null' }),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
@@ -3585,9 +3601,8 @@ export const onboardingStarterJob = pgTable(
     inputHash: varchar('input_hash').notNull(),
     input: jsonb().notNull().$type<TOnboardingStarterInput>(),
     extraction: jsonb().$type<TOnboardingWebsiteExtraction>(),
-    error: jsonb().$type<{ code: string; message: string }>(),
+    error: jsonb().$type<TStoredError>(),
     modelId: varchar('model_id'),
-    /** The website build behind this starter job, when the organisation gave a website. */
     courseBuildJobId: uuid('course_build_job_id').references(() => courseBuildJob.id, { onDelete: 'set null' }),
     startedAt: timestamp('started_at', { withTimezone: true, mode: 'string' }),
     finishedAt: timestamp('finished_at', { withTimezone: true, mode: 'string' }),
@@ -3601,74 +3616,6 @@ export const onboardingStarterJob = pgTable(
       .where(sql`${table.status} in ('PENDING', 'RUNNING')`)
   ]
 );
-
-/** The model requests and tokens one `<stage>:<role>` key of a build used. */
-export interface CourseBuildTokenTotals {
-  requests: number;
-  inputTokens: number;
-  cacheReadTokens: number;
-  cacheWriteTokens: number;
-  outputTokens: number;
-}
-
-export interface CourseBuildResultSource {
-  kind: string;
-  host: string | null;
-  outcome: string | null;
-  pagesRead: number;
-  pagesDeclared: number | null;
-  completeness: string | null;
-}
-
-export interface CourseBuildResultSetAside {
-  title: string;
-  sections: number;
-  estimateUsd: number | null;
-}
-
-/** One page a build read, in read order: its body stays in `course_build_page`. */
-export interface CourseBuildResultPage {
-  kind: string;
-  host: string | null;
-  /** Path and query of the page's URL; the host is `host`. */
-  path: string;
-  title: string;
-  words: number;
-  blocks: number;
-  rung: number;
-  representation: string | null;
-  teachable: boolean;
-  /** Kept for naming checks (release notes, pricing) but never taught from. */
-  referenceOnly: boolean;
-  excluded: string | null;
-}
-
-export interface CourseBuildResultCourse {
-  position: number;
-  title: string;
-  status: string;
-  basis: string | null;
-  valid: boolean | null;
-  sections: number;
-  lessons: number;
-  exercises: number;
-  questions: number;
-  sourcePages: number | null;
-  sourceCharacters: number | null;
-  estimateUsd: number | null;
-  costUsd: number;
-  secondsByStage: Record<string, number>;
-  conformance: { rewritten: number; offSpec: number } | null;
-  claims: { total: number; unchecked: number; flaggedByKind: Record<string, number> } | null;
-  removedItems: number;
-  gaps: number;
-  errorCode: string | null;
-}
-
-export interface CourseBuildRoleModel {
-  model: string;
-  effort: string;
-}
 
 export const courseBuildJob = pgTable(
   'course_build_job',
@@ -3685,24 +3632,22 @@ export const courseBuildJob = pgTable(
       .references(() => profile.id, { onDelete: 'cascade' }),
     status: courseBuildStatus().default('PENDING').notNull(),
     stage: courseBuildStage().default('queued').notNull(),
-    /** The website, locale, onboarding answers, course count, page limits and budget. */
-    scope: jsonb().notNull().$type<Record<string, unknown>>(),
-    /** Discovery's source map without the accepted sources, which are rows of `course_build_source`. */
+    scope: jsonb().notNull().$type<TCourseBuildScope>(),
+    /** Without the accepted sources, which are rows of `course_build_source`. */
     sourceMap: jsonb('source_map').$type<Record<string, unknown>>(),
-    gate: jsonb().$type<Record<string, unknown>>(),
-    /** Page cards' failures, the glossary, product pages and alias conflicts. */
+    gate: jsonb().$type<TCourseBuildStoredGate>(),
     understanding: jsonb().$type<Record<string, unknown>>(),
-    courseList: jsonb('course_list').$type<Record<string, unknown>>(),
+    courseList: jsonb('course_list').$type<TCourseBuildStoredCourseList>(),
     costUsd: doublePrecision('cost_usd').default(0).notNull(),
-    /** Budget held by the build's model requests and caption fetches in flight, in every worker. */
+    /** Held by requests in flight in every worker, so all of a build's stages spend within one budget. */
     reservedUsd: numeric('reserved_usd', { mode: 'number' }).default(0).notNull(),
-    /** `reservedUsd` by holder (a source, a course or the build), so a restarted stage frees only what it held. */
+    /** So a restarted stage frees only what its holder held. */
     reservedUsdByHolder: jsonb('reserved_usd_by_holder').default({}).notNull().$type<Record<string, number>>(),
     costByRole: jsonb('cost_by_role').default({}).notNull().$type<Record<string, number>>(),
     secondsByStage: jsonb('seconds_by_stage').default({}).notNull().$type<Record<string, number>>(),
-    /** The tokens each `<stage>:<role>` used, from the stage's ledger. */
     usageByRole: jsonb('usage_by_role').default({}).notNull().$type<Record<string, CourseBuildTokenTotals>>(),
-    error: jsonb().$type<{ code: string; message: string }>(),
+    pageTheme: jsonb('page_theme').$type<TCourseBuildStoredPageTheme>(),
+    error: jsonb().$type<TStoredError>(),
     startedAt: timestamp('started_at', { withTimezone: true, mode: 'string' }),
     finishedAt: timestamp('finished_at', { withTimezone: true, mode: 'string' }),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
@@ -3724,14 +3669,13 @@ export const courseBuildSource = pgTable(
     position: integer().notNull(),
     kind: varchar().notNull(),
     url: varchar().notNull(),
-    /** The discovered source: evidence, access, redirects, sitemaps. */
     source: jsonb().notNull().$type<Record<string, unknown>>(),
     status: courseBuildSourceStatus().default('PENDING').notNull(),
     outcome: varchar(),
     completeness: jsonb().$type<Record<string, unknown>>(),
     pagesRead: integer('pages_read').default(0).notNull(),
     readAt: timestamp('read_at', { withTimezone: true, mode: 'string' }),
-    error: jsonb().$type<{ code: string; message: string }>(),
+    error: jsonb().$type<TStoredError>(),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
   },
@@ -3753,11 +3697,9 @@ export const courseBuildPage = pgTable(
       .references(() => courseBuildSource.id, { onDelete: 'cascade' }),
     url: varchar().notNull(),
     position: integer().notNull(),
-    /** The page as read: title, place in the site's tree, locale, updated date and main content. */
     page: jsonb().notNull().$type<Record<string, unknown>>(),
-    /** Its images (with the stored copy) and videos. */
     media: jsonb().$type<Record<string, unknown>>(),
-    /** The page card, set by the understand stage. The cleaned corpus is rebuilt from `page` by each stage that needs it. */
+    /** The cleaned corpus is never stored: each stage that needs it rebuilds it from `page`. */
     card: jsonb().$type<Record<string, unknown>>(),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
   },
@@ -3780,7 +3722,7 @@ export const courseBuildCourse = pgTable(
     position: integer().notNull(),
     title: varchar().notNull(),
     status: courseBuildCourseStatus().default('PLANNED').notNull(),
-    plan: jsonb().notNull().$type<Record<string, unknown>>(),
+    plan: jsonb().notNull().$type<TCourseBuildStoredPlan>(),
     sectionsTotal: integer('sections_total').default(0).notNull(),
     sectionsWritten: integer('sections_written').default(0).notNull(),
     written: jsonb().$type<Record<string, unknown>>(),
@@ -3789,7 +3731,7 @@ export const courseBuildCourse = pgTable(
       onDelete: 'set null'
     }),
     courseId: uuid('course_id').references(() => course.id, { onDelete: 'set null' }),
-    error: jsonb().$type<{ code: string; message: string }>(),
+    error: jsonb().$type<TStoredError>(),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
   },
@@ -3806,17 +3748,17 @@ export const courseBuildResult = pgTable(
     organizationId: uuid('organization_id')
       .notNull()
       .references(() => organization.id, { onDelete: 'cascade' }),
-    /** Unique, and set null when the job is deleted, so the result outlives it. */
+    /** Set null when the job is deleted, so the result outlives it. */
     jobId: uuid('job_id')
       .unique()
       .references(() => courseBuildJob.id, { onDelete: 'set null' }),
     status: courseBuildStatus().notNull(),
-    /** `course_build_job.stage` is `done` once a build ends, so the stage it ended in is recorded here. */
+    /** `course_build_job.stage` is `done` once a build ends. */
     endedStage: courseBuildStage('ended_stage').notNull(),
     gatePassed: boolean('gate_passed'),
     gateReason: varchar('gate_reason'),
     errorCode: varchar('error_code'),
-    /** `onboarding` when an onboarding starter job started the build; null when it came from somewhere else. */
+    /** `onboarding`, or null when the build was started elsewhere. */
     startedVia: varchar('started_via'),
     siteHost: varchar('site_host'),
     locale: varchar(),
@@ -3845,7 +3787,7 @@ export const courseBuildResult = pgTable(
     questions: integer().default(0).notNull(),
     costUsd: doublePrecision('cost_usd').default(0).notNull(),
     sources: jsonb().$type<CourseBuildResultSource[]>(),
-    /** The pages the build read, at most 300 in read order; their text stays in `course_build_page`. */
+    /** At most 300, in read order. */
     pages: jsonb().$type<CourseBuildResultPage[]>(),
     pagesTruncated: integer('pages_truncated').default(0).notNull(),
     setAside: jsonb('set_aside').$type<CourseBuildResultSetAside[]>(),
@@ -3853,8 +3795,10 @@ export const courseBuildResult = pgTable(
     costByRole: jsonb('cost_by_role').default({}).notNull().$type<Record<string, number>>(),
     secondsByStage: jsonb('seconds_by_stage').default({}).notNull().$type<Record<string, number>>(),
     usageByRole: jsonb('usage_by_role').default({}).notNull().$type<Record<string, CourseBuildTokenTotals>>(),
-    /** The model and effort each pipeline role ran on, so results compare across configuration changes. */
     models: jsonb().default({}).notNull().$type<Record<string, CourseBuildRoleModel>>(),
+    pageTheme: jsonb('page_theme').$type<CourseBuildResultPageTheme>(),
+    /** The language the material was read as, which can differ from the `locale` asked for. */
+    corpusLocale: varchar('corpus_locale'),
     learningPackageVersion: varchar('learning_package_version'),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
   },

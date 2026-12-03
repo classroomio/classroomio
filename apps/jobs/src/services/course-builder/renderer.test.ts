@@ -6,7 +6,11 @@ import { ALLOW_ALL_ROBOTS, readSource, type DiscoveryFetcher, type FetchResponse
 import { chromium, type Browser } from 'playwright-core';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
+import { kitLessonPages } from '@cio/core/services/course-builder/html-page-kit-lessons';
+import { checkPageTheme, DEFAULT_PAGE_THEME } from '@cio/core/services/course-builder/html-pages';
+
 import { EGRESS_REFUSED_HEADER, startEgressProxy, type EgressProxy } from './egress-proxy';
+import { verifyLessonPages, verifyPageTheme, type OpenBrowserContext } from './page-harness';
 import {
   browserUserAgent,
   createRenderer,
@@ -521,6 +525,44 @@ describe('createRenderer', () => {
     }
   }, 30_000);
 
+  it('runs a browser context outside the slots renders take', async () => {
+    const single = createRenderer({
+      userAgent: 'CourseBuilderTest/1.0',
+      policy: LOCALHOST_ONLY,
+      maxConcurrentPages: 1
+    });
+
+    try {
+      let rendered: unknown = null;
+      await single.withContext(async () => {
+        rendered = await single.render(`${origin}/docs/meters`, { timeoutMs: 20_000 });
+      });
+
+      expect(rendered).toMatchObject({ status: 200 });
+    } finally {
+      await single.close();
+    }
+  }, 30_000);
+
+  it('closes a browser context and rejects its run when the signal aborts', async () => {
+    const running = new AbortController();
+    let closed = false;
+    const run = renderer.withContext(
+      async (context) => {
+        context.on('close', () => {
+          closed = true;
+        });
+        running.abort(new Error('the build ended'));
+        await new Promise((resolve) => setTimeout(resolve, 60_000));
+      },
+      { signal: running.signal }
+    );
+
+    await expect(run).rejects.toThrow('the build ended');
+    expect(closed).toBe(true);
+    await expect(renderer.withContext(async () => 'next')).resolves.toBe('next');
+  }, 30_000);
+
   it('closes a render that is running when the signal aborts', async () => {
     const running = new AbortController();
     const rendering = renderer.render(`${origin}/docs/meters`, {
@@ -560,6 +602,190 @@ describe('createRenderer', () => {
       await strict.close();
     }
   }, 30_000);
+});
+
+describe('verifyPageTheme', () => {
+  let renderer: ManagedRenderer;
+  const open: OpenBrowserContext = (run, options) => renderer.withContext(run, options);
+
+  beforeAll(() => {
+    renderer = createRenderer({ userAgent: 'CourseBuilderTest/1.0', policy: LOCALHOST_ONLY });
+  });
+
+  afterAll(async () => {
+    await renderer.close();
+  });
+
+  it('stops the harness when its signal aborts', async () => {
+    const stopping = new AbortController();
+    setTimeout(() => stopping.abort(new Error('the build was cancelled')), 500);
+
+    await expect(verifyPageTheme(open, '.cio-page{color:#111}', stopping.signal)).rejects.toThrow(
+      'the build was cancelled'
+    );
+  }, 30_000);
+
+  it('passes the default theme on every page kind, at the heights exported pages use', async () => {
+    const report = await verifyPageTheme(open, DEFAULT_PAGE_THEME.css);
+
+    expect(report.problems).toEqual([]);
+    expect(report.ok).toBe(true);
+    expect(report.heights).toEqual(DEFAULT_PAGE_THEME.heights);
+  }, 120_000);
+
+  it('passes the page of every lesson whose visual passes its checks, at phone, tablet and desktop widths, right-to-left and with reduced motion', async () => {
+    const pages = kitLessonPages();
+
+    expect(pages.map(({ lesson, data }) => `${lesson} ${data.kind}`)).toEqual([
+      'L002 challenge',
+      'L010 challenge',
+      'L114 challenge',
+      'L154 tryit',
+      'L163 tryit',
+      'L020 parts',
+      'L091 parts',
+      'L093 parts',
+      'L115 parts',
+      'L135 parts'
+    ]);
+    expect(await verifyLessonPages(open, pages)).toEqual([]);
+  }, 240_000);
+
+  it.each([
+    ['hides the check button', '[data-action="check"]{opacity:0}', '[data-action="check"] is not visible'],
+    ['adds text of its own', '.cio-title::after{content:"Great job"}', 'adds text'],
+    ['puts white text on a light button', '.cio-btn{background:#e8e8e8;color:#ffffff}', 'it must be at least 4.5:1'],
+    ['overflows at 320 px', '.cio-page{min-width:600px}', '320 px: the page scrolls sideways'],
+    ['removes the focus style', '.cio-page :focus-visible{outline:none;box-shadow:none}', 'looks the same focused'],
+    ['shrinks the buttons', '.cio-btn{width:12px;height:12px;min-height:0;padding:0}', 'it must be at least 24x24'],
+    [
+      'hides the edges of the choice buttons',
+      '.cio-choice{border-color:#f4f4f4}',
+      'give it a border or fill of at least 3:1'
+    ],
+    [
+      'hides the edges of the filter and switch buttons',
+      '.cio-filter,.cio-measure,.cio-set{border-color:#eeeeee}',
+      'give it a border or fill of at least 3:1'
+    ],
+    [
+      'breaks contrast only past a breakpoint of its own',
+      '@media (min-width:1100px){.cio-btn{background:#e8e8e8;color:#ffffff}}',
+      '1100 px: "'
+    ],
+    [
+      'flows the terms in columns, out of their order',
+      '.cio-col{display:flex;flex-direction:column;flex-wrap:wrap;height:100px}',
+      'are shown out of their order'
+    ],
+    [
+      'loads a remote image past the widths the fixed runs use',
+      '@media (min-width:1100px){.cio-page{background-image:image-set("https://example.com/beacon.png" 1x)}}',
+      'Forbidden: image-set()'
+    ],
+    ['reverses the order of the terms', '.cio-col{flex-direction:column-reverse}', 'flex-direction: column-reverse'],
+    ['adds words through list markers', '.cio-list li{list-style-type:"Wrong "}', 'a quoted string in list-style-type'],
+    ['hides meanings with clip-path', '.cio-meaning,.cio-step-body{clip-path:inset(50%)}', 'the property "clip-path"'],
+    [
+      'turns text light in dark mode',
+      '@media (prefers-color-scheme:dark){body{color:#f2f2f2}}',
+      '(the pages are light only)'
+    ],
+    ['hides text in a commented property name', '.cio-title::after{content/**/:"Great job"}', 'adds text'],
+    ['adds words through enclosed letters', '.cio-title::after{content:"ⓐⓝⓢⓦⓔⓡ"}', 'adds text'],
+    [
+      'marks one pair by its id',
+      '[data-term=p1]::after,[data-meaning=p1]::after{content:"▲"}',
+      'the attribute selector [data-term=…]'
+    ],
+    ['puts a tick on wrong answers', '.cio-item[data-correct=false]::after{content:"✔"}', 'the mark "✔"'],
+    [
+      'swaps the colours of right and wrong',
+      ':root{--cio-ok:#b3261e;--cio-bad:#13683f}',
+      'after a check, a wrong answer is not red'
+    ],
+    [
+      'paints a white ring over the page through a variable',
+      '.cio-page{--ring:5000px}.cio-title{outline:var(--ring) solid #fff}',
+      'is not painted'
+    ],
+    ['paints a white ring over the page', '.cio-title{outline:5000px solid #fff}', 'outline: 5000px; at most 8px'],
+    ['hides the meanings with opacity', '.cio-meaning{opacity:0}', 'the data text'],
+    ['shrinks the meanings to nothing', '.cio-meaning{font-size:0}', 'the data text'],
+    ['hides the meanings in no height', '.cio-meaning{height:0;overflow:hidden}', 'the data text']
+  ])(
+    'fails a theme that %s, saying so',
+    async (_name, css, problem) => {
+      const report = await verifyPageTheme(open, css);
+
+      expect(report.ok).toBe(false);
+      expect(report.problems.join('\n')).toContain(problem);
+    },
+    120_000
+  );
+
+  it('passes a theme that marks every item, and a checked answer by its own state', async () => {
+    const report = await verifyPageTheme(
+      open,
+      '.cio-item::before{content:"•"}.cio-item[data-correct=true]::after{content:"✓"}.cio-item[data-correct=false]::after{content:"✗"}'
+    );
+
+    expect(report.problems).toEqual([]);
+  }, 120_000);
+
+  it('allows only the listed rules, selectors, properties and values before the browser, and writes back what it read', () => {
+    const problems = (css: string) => checkPageTheme(css).problems.join('\n');
+    const allowed = '.cio-page{--cio-accent:#123456;font-family:"Inter",system-ui}.cio-chip::before{content:"✓"}';
+
+    expect(checkPageTheme(allowed)).toMatchObject({ problems: [], css: allowed });
+    expect(checkPageTheme('.cio-page {\n  color: #111; /* ink */\n}').css).toBe('.cio-page{color:#111}');
+    expect(checkPageTheme('@media (max-width:559px){.cio-grid{gap:4px}}')).toMatchObject({
+      problems: [],
+      breakpoints: [560]
+    });
+    expect(problems('.cio-title::after{content:"Great job"}')).toContain('adds text');
+    expect(problems('.cio-title::after{content:"ⓒⓞⓡⓡⓔⓒⓣ"}')).toContain('adds text');
+    expect(problems('[data-meaning=p2]{color:#111}')).toContain('the attribute selector [data-meaning=…]');
+    expect(checkPageTheme('[data-term],[data-paired]{color:#111}').problems).toEqual([]);
+    expect(problems('.cio-item[data-correct=true]::after{content:"✗"}')).toContain('the mark "✗"');
+    expect(problems('.cio-item[data-correct]::after{content:"✓"}')).toContain('the mark "✓"');
+    expect(problems('.cio-item:not([data-correct=true])::after{content:"•"}')).toContain('content under :not(');
+    expect(checkPageTheme('.cio-item[data-correct=true]::after{content:"✓"}').problems).toEqual([]);
+    expect(problems('.cio-title{outline:5000px solid #fff}')).toContain('at most 8px');
+    expect(problems('.cio-title{outline:300em solid #fff}')).toContain('at most 8px');
+    expect(problems('.cio-title{outline:50vw solid #fff}')).toContain('at most 8px');
+    expect(problems('.cio-title{letter-spacing:-2em}')).toContain('at most 8px');
+    expect(
+      checkPageTheme('.cio-btn{outline:2px solid #111;outline-offset:-0.125rem;box-shadow:0 0 0 0.25rem #111}').problems
+    ).toEqual([]);
+    expect(checkPageTheme('.cio-page :focus-visible{outline:none;box-shadow:none}').problems).toEqual([]);
+    expect(problems('.cio-title{outline-width:5000px}')).toContain('at most 8px');
+    expect(problems('.cio-title{box-shadow:0 0 900px #fff}')).toContain('at most 64px');
+    expect(problems('.cio-title::after{content:counter(x)}')).toContain('counter() in content');
+    expect(problems('.cio-page{background:url(https://example.com/a.png)}')).toContain('url()');
+    expect(problems('.cio-page{background:cross-fade(red,blue)}')).toContain('cross-fade()');
+    expect(problems('@import "x.css";')).toContain('the at-rule @import');
+    expect(problems('@font-face{font-family:x}')).toContain('the at-rule @font-face');
+    expect(problems('@counter-style x{system:cyclic}')).toContain('the at-rule @counter-style');
+    expect(problems('.cio-page{behavior:x}')).toContain('the property "behavior"');
+    expect(problems('.cio-item{order:-1}')).toContain('the property "order"');
+    expect(problems('.cio-page{direction:rtl}')).toContain('the property "direction"');
+    expect(problems('.cio-page{unicode-bidi:bidi-override}')).toContain('the property "unicode-bidi"');
+    expect(problems('.cio-page{mask-image:linear-gradient(red,blue)}')).toContain('the property "mask-image"');
+    expect(problems('.cio-col{flex-wrap:wrap-reverse}')).toContain('flex-wrap: wrap-reverse');
+    expect(problems('.cio-page{--d:column-reverse}.cio-col{flex-direction:var(--d)}')).toContain(
+      'var() in flex-direction'
+    );
+    expect(problems('.cio-steplist{list-style:revert}')).toContain('list-style: revert');
+    expect(problems('#x{color:red}')).toContain('selector by id');
+    expect(problems('.not-ours{color:red}')).toContain("is not one of the pages' classes");
+    expect(problems('[style]{color:red}')).toContain('[style]');
+    expect(problems('.cio-page{.cio-title{color:red}}')).toContain('nested');
+    expect(problems('</style><script>')).toContain('"<"');
+    expect(problems('.cio-page{color:r\\65d}')).toContain('backslash');
+    expect(problems(`.cio-page{color:red}${' '.repeat(12_001)}`)).toContain('at most 12000');
+    expect(checkPageTheme('.cio-page{color:red').css).toBe('.cio-page{color:red}');
+  });
 });
 
 describe('a private subresource that really connected', () => {

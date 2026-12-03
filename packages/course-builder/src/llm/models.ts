@@ -6,7 +6,8 @@ export type CourseBuilderRole =
   | 'quiz'
   | 'conformance'
   | 'checker'
-  | 'repair';
+  | 'repair'
+  | 'pageTheme';
 
 export const COURSE_BUILDER_ROLES: readonly CourseBuilderRole[] = [
   'card',
@@ -16,7 +17,8 @@ export const COURSE_BUILDER_ROLES: readonly CourseBuilderRole[] = [
   'quiz',
   'conformance',
   'checker',
-  'repair'
+  'repair',
+  'pageTheme'
 ];
 
 export const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'] as const;
@@ -39,7 +41,8 @@ export const DEFAULT_ROLE_MODELS: Record<CourseBuilderRole, RoleModel> = {
   quiz: { model: 'claude-haiku-5-5', effort: 'high' },
   conformance: { model: 'claude-haiku-5-5', effort: 'low' },
   checker: { model: 'claude-haiku-5-5', effort: 'medium' },
-  repair: { model: 'claude-haiku-5-5', effort: 'medium' }
+  repair: { model: 'claude-haiku-5-5', effort: 'medium' },
+  pageTheme: { model: 'claude-haiku-5-5', effort: 'low', maxTokens: 16_000 }
 };
 
 /** USD per million tokens. */

@@ -14,6 +14,8 @@ export interface SourceBlock {
   pageUrl: string;
   kind: string;
   stepNumber?: number;
+  /** The headings the block sits under, outermost first. */
+  headingPath?: string[];
   /** Set when the page the block sits on is excluded from teaching. */
   excluded: string | null;
 }

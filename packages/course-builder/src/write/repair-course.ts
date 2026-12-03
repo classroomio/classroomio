@@ -8,6 +8,7 @@ import {
   type QuizQuestion
 } from '../package/schema';
 import { lessonSources, type SectionBrief } from '../plan/briefs';
+import type { ConcurrencyLimiter } from '../understand/card-limiter';
 import {
   checkLesson,
   checkQuestion,
@@ -33,6 +34,8 @@ export interface RepairCourseInput {
   /** The checker's verdicts from `checkCourse`, by lesson key. */
   claims: ReadonlyMap<string, ClaimResult[]>;
   concurrency?: number;
+  /** A limit shared with work running alongside; each item repaired holds one of its slots. */
+  limiter?: ConcurrencyLimiter;
   signal?: AbortSignal;
 }
 
@@ -192,6 +195,8 @@ export async function repairCourse(
   const outcome = await repairLoop({
     issues: issues.filter((issue) => !REPORT_ONLY_KINDS.has(issue.kind)),
     concurrency: input.concurrency ?? DEFAULT_REPAIR_CONCURRENCY,
+    limiter: input.limiter,
+    signal: input.signal,
     repair: async (target, open) => {
       try {
         if (target.startsWith('lesson:')) {

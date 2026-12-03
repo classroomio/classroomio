@@ -1,7 +1,7 @@
 import * as z from 'zod/v4';
 
 import type { QuizQuestion } from '../package/schema';
-import { questionTarget, type BlockLookup, type CheckIssue, type StructuredCaller } from './types';
+import { questionTarget, type BlockLookup, type CheckIssue, type SourceBlock, type StructuredCaller } from './types';
 
 export const BLIND_SOLVES = 3;
 
@@ -79,26 +79,50 @@ function sameChoice(chosen: string[], key: string[]): boolean {
 }
 
 /**
- * Checks the source steps a question cites against the order the question gives. Done in code: the source numbers its
- * steps, so no model is needed.
+ * Whether `step` is the whole of `text` or its start up to the end of a sentence or of a lead-in (`Title: …`,
+ * `Title – …`), both normalized.
  */
-export function checkOrdering(question: QuizQuestion, blocks: BlockLookup): string | null {
+function isStepOrStart(step: string, text: string): boolean {
+  if (step === text) return true;
+  if (!step || !text.startsWith(step)) return false;
+
+  const rest = text.slice(step.length);
+
+  return /[.!?…:]$/u.test(step) ? /^\s/u.test(rest) : /^(?:[.!?…:](?:\s|$)|\s[–—]\s)/u.test(rest);
+}
+
+/**
+ * Checks the source steps a question cites against the order the question gives. Done in code: the source numbers its
+ * steps, so no model is needed. The numbered steps it cites must come from one procedure (one page, one heading path,
+ * no number twice), and each step given must be one of them, whole or cut at the end of a sentence or lead-in, and
+ * given once.
+ */
+export function checkOrdering(
+  question: Pick<QuizQuestion, 'orderedSteps' | 'supportBlockIds'>,
+  blocks: BlockLookup
+): string | null {
   const steps = question.supportBlockIds
     .map((id) => blocks.get(id))
-    .filter((block) => block?.kind === 'step' && block.stepNumber !== undefined)
-    .sort((left, right) => left!.stepNumber! - right!.stepNumber!);
-  const ordered = question.orderedSteps ?? [];
-  const stepTexts = steps.map((block) => normalize(block!.text));
-  const positions = ordered.map((step) => {
+    .filter((block): block is SourceBlock => block?.kind === 'step' && block.stepNumber !== undefined)
+    .sort((left, right) => left.stepNumber! - right.stepNumber!);
+  const procedure = (block: SourceBlock) => JSON.stringify([block.pageUrl, block.headingPath ?? []]);
+  if (steps.some((block) => procedure(block) !== procedure(steps[0])))
+    return 'the numbered source steps it cites come from more than one procedure';
+  if (steps.some((block, index) => index > 0 && block.stepNumber === steps[index - 1].stepNumber))
+    return 'it cites two numbered source steps with the same number';
+
+  const stepTexts = steps.map((block) => normalize(block.text));
+  const positions = (question.orderedSteps ?? []).map((step) => {
     const wanted = normalize(step);
     const exact = stepTexts.indexOf(wanted);
 
-    return exact === -1 ? stepTexts.findIndex((text) => text.includes(wanted)) : exact;
+    return exact === -1 ? stepTexts.findIndex((text) => isStepOrStart(wanted, text)) : exact;
   });
 
   if (positions.some((position) => position === -1))
-    return 'a step to order is not one of the numbered source steps it cites';
-  if (positions.some((position, index) => index > 0 && position <= positions[index - 1])) {
+    return 'a step to order is not one of the numbered source steps it cites, whole or cut at the end of a sentence or lead-in';
+  if (new Set(positions).size !== positions.length) return 'it gives one numbered source step twice';
+  if (positions.some((position, index) => index > 0 && position < positions[index - 1])) {
     return 'the order given differs from the numbered source steps';
   }
 
