@@ -9,6 +9,7 @@
   import { HtmlBlock, HtmlBlockSourceDialog } from '@cio/ui/custom/block';
   import type { HtmlBlockLabels, HtmlSourceDialogLabels, HtmlTemplate } from '@cio/ui/custom/block';
   import { FIELDS } from './fields';
+  import { KIT_PAGES } from './kit-pages';
 
   const LABELS: HtmlBlockLabels = {
     frameTitle: 'Embedded HTML page',
@@ -69,6 +70,7 @@
   </body></html>`;
 
   const SRC = `data:text/html;charset=utf-8,${encodeURIComponent(HTML)}`;
+  const pageSrc = (html: string) => `data:text/html;charset=utf-8,${encodeURIComponent(html)}`;
 
   const { Story } = defineMeta({
     title: 'Blocks/HtmlBlock',
@@ -125,6 +127,21 @@
 </Story>
 
 <Story name="Narrow" args={{ width: 50, height: 300 }} />
+
+<Story
+  name="Try it page"
+  args={{ src: pageSrc(KIT_PAGES.tryit.html), name: 'tryit-L163.html', height: KIT_PAGES.tryit.height }}
+/>
+
+<Story
+  name="Challenge page"
+  args={{ src: pageSrc(KIT_PAGES.challenge.html), name: 'challenge-L002.html', height: KIT_PAGES.challenge.height }}
+/>
+
+<Story
+  name="Parts page"
+  args={{ src: pageSrc(KIT_PAGES.parts.html), name: 'parts-L020.html', height: KIT_PAGES.parts.height }}
+/>
 
 <Story name="Source dialog">
   {#snippet template()}
