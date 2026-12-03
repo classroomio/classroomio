@@ -151,11 +151,17 @@
     },
     "site_name": {
       "min_char": "Academy-underdomænet skal indeholde 5 eller flere tegn",
-      "hyphen_rule": "Academy-underdomænet kan ikke starte eller slutte med en bindestreg"
+      "hyphen_rule": "Academy-underdomænet kan ikke starte eller slutte med en bindestreg",
+      "characters": "Akademiets subdomæne må kun indeholde bogstaver, tal og bindestreger",
+      "max_char": "Akademiets underdomæne må højst have 63 tegn",
+      "taken": "Dette underdomæne er allerede taget. Prøv et andet.",
+      "reserved": "Dette underdomæne er reserveret. Prøv et andet.",
+      "invalid": "Indtast et gyldigt underdomæne til akademiet"
     },
     "organization_name": {
       "min_char": "Organisationen skal indeholde 5 eller flere tegn",
-      "hyphen_rule": "Organisationsnavnet kan ikke starte eller slutte med en bindestreg"
+      "hyphen_rule": "Organisationsnavnet kan ikke starte eller slutte med en bindestreg",
+      "max_char": "Organisationens navn må højst have 120 tegn"
     },
     "user_profile": {
       "email": "Ugyldig e-mailadresse",
@@ -183,6 +189,9 @@
       "event_types": {
         "required": "Vælg mindst én hændelse"
       }
+    },
+    "organization": {
+      "theme_color": "Indtast en farve som hex, fx #1d4ed8"
     }
   },
   "generic": {
@@ -437,7 +446,6 @@
       "transcript_saved": "Udskrift opdateret",
       "transcript_save_failed": "Kunne ikke gemme transskription",
       "transcription_already_running": "Et transskriptionsjob er allerede i gang for denne video",
-      "video_added_to_lesson": "Video tilføjet til lektion",
       "delete_success": "Video slettet",
       "delete_in_use": "Denne video er stadig knyttet til en lektion. Fjern det der først.",
       "delete_failed": "Videoen kunne ikke slettes",
@@ -476,10 +484,6 @@
       "url_copied": "Kursus-URL kopieret",
       "url_copy_failed": "Kunne ikke kopiere URL"
     },
-    "transcription_started": "Transcription started",
-    "transcription_start_failed": "Could not start transcription",
-    "transcription_completed": "Transcription finished",
-    "transcript_fetch_failed": "Could not load transcript",
     "account": {
       "workspaceCreated": "Arbejdsrum oprettet",
       "workspaceDeleted": "Arbejdsområdet er slettet",
@@ -635,7 +639,10 @@
     "public_api_required": "Opgrader til Early Adopter eller Enterprise for at få adgang til det offentlige API.",
     "unlock_field": "Opgrader for at låse denne indstilling op",
     "webhooks_required": "Opgrader til Early Adopter eller Enterprise for at bruge webhooks.",
-    "zapier_required": "Zapier kræver Early Adopter- eller Enterprise-abonnementet."
+    "zapier_required": "Zapier kræver Early Adopter- eller Enterprise-abonnementet.",
+    "context": {
+      "model": "{model} er tilgængelig i betalte planer."
+    }
   },
   "student_progress": {
     "courses": "Kurser",
@@ -1058,7 +1065,6 @@
           "unlock_all": "Frigiv alle"
         },
         "certificate_deadline_required": "Indstil certifikatfrist først",
-        "go_to_certificate_settings": "Gå til Certifikatindstillinger",
         "completion_deadline_label": "Deadline for kursusafslutning",
         "completion_deadline_helper": "Elever skal gennemføre kurset før denne dato og tid (lokal tid). Lad feltet være tomt for ingen frist.",
         "go_to_completion_deadline": "Gå til fuldførelsesfristen",
@@ -1608,9 +1614,6 @@
           "progress": "Fremskridt",
           "in_progress": "I gang",
           "completed": "Afsluttet",
-          "membership": "Medlemskab",
-          "joined": "Tiltrådte",
-          "invited": "Inviteret, ingen konto endnu",
           "certificate": "Certifikat",
           "earned": "Optjent",
           "not_earned": "Ikke tjent",
@@ -2501,8 +2504,6 @@
                 "vimeo_privacy_hint_prefix": "For domænebegrænsede videoer skal du tilføje",
                 "vimeo_privacy_hint_suffix": "til Vimeos privatlivsindstillinger.",
                 "vimeo_privacy_error_title": "Indlejring begrænset af Vimeos privatlivsindstillinger",
-                "vimeo_privacy_error_prefix": "Denne video har privatlivsbegrænsninger på domæneniveau. For at tillade afspilning skal du tilføje",
-                "vimeo_privacy_error_suffix": "til videoens tilladte domæner i dine Vimeo-videoindstillinger.",
                 "vimeo_retry_label": "Prøv at afspille igen",
                 "vimeo_learner_error_title": "Video utilgængelig",
                 "vimeo_learner_error_description": "Denne video er midlertidigt utilgængelig. Giv venligst din instruktør besked.",
@@ -2567,8 +2568,6 @@
             },
             "slide": {
               "title": "Dias",
-              "slide_link": "Diaslink",
-              "helper_message": "Du kan integrere Google Slides eller Canva Presentation",
               "add_slide": {
                 "title": "Tilføj en dias",
                 "search": "Søg platforme",
@@ -3429,7 +3428,9 @@
           "documentation_url": {
             "label": "Dokumentations-URL (valgfrit)",
             "hint": "Vi læser dette websted for at basere kurset på dit rigtige produkt."
-          }
+          },
+          "feature_name": "Hvilken funktion skal kunderne tage i brug?",
+          "certification_topic": "Hvad skal folk certificeres i?"
         },
         "expert_on_x": {
           "title": "Bliv ekspert på X",
@@ -3445,6 +3446,21 @@
           "title": "Produkt 101 Kursus",
           "description": "Et grundlæggende kursus, der lærer kunderne at bruge dit produkt.",
           "form_title": "Fortæl os om dit produkt"
+        },
+        "support_product_training": {
+          "title": "Produkttræning for support",
+          "description": "Produkttræning, der hjælper dit supportteam med at løse kundespørgsmål uden at eskalere.",
+          "form_title": "Fortæl os om dit supportteam"
+        },
+        "feature_adoption": {
+          "title": "Mini-kursus i ibrugtagning af funktioner",
+          "description": "Et kort kursus, der får eksisterende kunder fra at have hørt om en funktion til at bruge den.",
+          "form_title": "Fortæl os om funktionen"
+        },
+        "compliance_certification": {
+          "title": "Compliance-certificering",
+          "description": "Et certificeringskursus med en beståelig vurdering og et downloadbart certifikat.",
+          "form_title": "Fortæl os om certificeringen"
         }
       }
     },
@@ -4129,7 +4145,6 @@
       "workspace": "Arbejdsområde",
       "personal": "Personlig",
       "product": "Produkt",
-      "connections": "Forbindelser",
       "security": "Sikkerhed",
       "billing": "Fakturering",
       "branding": "Branding",
@@ -4152,10 +4167,7 @@
         "blocked": "Din seneste betaling mislykkedes, så nye elever kan ikke tilmelde sig. Opdater din betalingsmetode for at genoptage tilmeldingen.",
         "action": "Opdater betalingsmetode"
       },
-      "page_subtitle": "Din plan, faktureringsportal og hvordan du betaler for ClassroomIO.",
-      "ai_credits": "AI credits",
-      "ai_tokens_used": "AI credits brugt denne måned",
-      "ai_bonus_credits": "bonus AI credits tilgængelige"
+      "page_subtitle": "Din plan, faktureringsportal og hvordan du betaler for ClassroomIO."
     },
     "integrations": {
       "heading": "Telegram",
@@ -4239,7 +4251,6 @@
       "about": {
         "heading": "Om",
         "title": "Titel",
-        "content": "Indhold",
         "upload_an_image": "Upload et billede",
         "select_image": "Vælg Billede",
         "create": "Opret"
@@ -4962,7 +4973,6 @@
     "tic_tac": "Tictac tå",
     "see_more": "Se mere",
     "whats_new": "Hvad er nyt",
-    "launch_week": "Lanceringsuge",
     "feedback": "Feedback",
     "documentation": "Dokumentation",
     "need_help": "Har du brug for hjælp?"
@@ -5051,12 +5061,6 @@
     "deeply_appreciate": "vi sætter stor pris på det og står til din tjeneste."
   },
   "onboarding": {
-    "expanding": "På en anden platform, udvides her",
-    "employees": "Træn mine medarbejdere",
-    "customers": "Opret kurser for mine kunder",
-    "explore": "Bare her for at udforske",
-    "articles": "Artikler",
-    "ai": "AI",
     "ai_select": "Vælg en AI-assistent",
     "ai_required": "Vælg en AI-assistent",
     "ai_providers": {
@@ -5066,14 +5070,9 @@
       "grok": "Grok",
       "perplexity": "Perplexity"
     },
-    "search": "Søgemaskine",
-    "social": "Sociale medier",
-    "friends": "Venner og familie",
     "fullname": "Fuldt navn",
     "name": "Organisationens navn",
     "organisation_sitename": "Akademiets underdomæne",
-    "what_brings": "Hvad bringer dig til",
-    "how": "Hvordan hørte du om os?",
     "back": "Tilbage",
     "continue": "Fortsæt",
     "other": "Andet (fortæl os)",
@@ -5168,7 +5167,311 @@
       "footer": "Open source · Selvvært eller sky",
       "headline": "Stop med at træne hver kunde {highlight}.",
       "headline_highlight": "manuelt",
-      "subtitle": "Konfigurer det én gang, massetilmeld dine kunder gennem API'en. Følg derefter deres fremskridt med analyser."
+      "subtitle": "Konfigurer det én gang, massetilmeld dine kunder gennem API'en. Følg derefter deres fremskridt med analyser.",
+      "machine_label": "En træningslinje, der flytter lektioner, quizzer og opgaver",
+      "carousel_label": "Det siger kunderne",
+      "dot_label": "Udtalelse {number}",
+      "quotes": {
+        "quickeasy": {
+          "quote": "Vi elsker det, fordi det hjælper os med at sende træningsmateriale ud til kunder, mens kunderne kan følge deres medarbejderes fremgang.",
+          "role": "Administrerende direktør"
+        },
+        "dr_ozzy": {
+          "quote": "ClassroomIO hjælper mig med at fokusere på læringsoplevelsen i stedet for at hænge fast i en kompliceret platform.",
+          "role": "Koordinator for akademiske programmer"
+        },
+        "oss_capital": {
+          "quote": "Superfed open source-platform til at afholde tech-bootcamps.",
+          "role": "Grundlægger og managing partner"
+        }
+      }
+    },
+    "v2": {
+      "common": {
+        "back": "Tilbage",
+        "continue": "Fortsæt"
+      },
+      "steps": {
+        "business": "Din virksomhed",
+        "customise": "Tilpas"
+      },
+      "business": {
+        "eyebrow": "Om din virksomhed",
+        "heading": "Fortæl os om dit team",
+        "heading_highlight": "dit team",
+        "subtitle": "Hvert svar tilføjer en blok til dit arbejdsområde. Vi bruger dem til at udkaste dine startkurser.",
+        "foothold": "Du kan ændre alt dette senere.",
+        "answered": "Besvaret",
+        "locked": "Svar på kortene ovenfor for at åbne dette. Låst.",
+        "optional": "Valgfrit",
+        "skip": "Spring over",
+        "items": {
+          "outcome": "Første mål",
+          "business": "Din virksomhed",
+          "team": "Dit team",
+          "learning": "Hvordan kunder lærer i dag",
+          "source": "Hvordan hørte du om os?",
+          "academy": "Dit akademi"
+        },
+        "missing": {
+          "outcome": "Vælg et første mål.",
+          "business": "Tilføj dit website, eller beskriv hvad du tilbyder.",
+          "team": "Vælg din rolle og virksomhedens størrelse.",
+          "learning": "Vælg, hvordan kunder lærer i dag."
+        },
+        "outcomes": {
+          "onboard_customers": {
+            "label": "Onboard nye kunder",
+            "hint": "Et onboardingforløb til nye kunder"
+          },
+          "explain_product": {
+            "label": "Forklar vores produkt",
+            "hint": "Grundlæggende how-to-kurser"
+          },
+          "increase_adoption": {
+            "label": "Øg anvendelsen",
+            "hint": "Et forløb ud over go-live"
+          },
+          "cut_tickets": {
+            "label": "Skær ned på gentagne tickets",
+            "hint": "Et kursus med de oftest stillede spørgsmål"
+          }
+        },
+        "context": {
+          "website": "Website-URL",
+          "description": "Beskriv din virksomhed"
+        },
+        "website_label": "Hjemmeside",
+        "website_placeholder": "dinvirksomhed.dk",
+        "description_label": "Beskriv din virksomhed",
+        "description_placeholder": "Hvad tilbyder du, og hvem bruger det?",
+        "description_helper": "Tilføj en eller to sætninger, så vi kan udkaste relevante kurser.",
+        "no_ai_hint": "Vi starter dig med eksempelkurser, som du kan redigere.",
+        "skip_analysis": "Spring websiteanalyse over",
+        "errors": {
+          "website_invalid": "Det link ser ikke rigtigt ud. Tjek stavningen, eller beskriv din virksomhed i stedet.",
+          "website_required": "Tilføj dit website, eller beskriv din virksomhed i stedet.",
+          "description_required": "Fortæl os lidt mere: mindst 20 tegn."
+        },
+        "role_label": "Du er",
+        "size_label": "Virksomhedsstørrelse",
+        "roles": {
+          "founder": "Grundlægger eller CEO",
+          "customer_success": "Kundesucces",
+          "customer_education": "Kundeuddannelse",
+          "product": "Produkt",
+          "marketing": "Marketing eller vækst",
+          "support": "Support",
+          "operations": "Drift",
+          "other": "Noget andet"
+        },
+        "source_label": "Hvor fandt du os?",
+        "ai_provider_label": "Hvem anbefalede os?",
+        "ai_provider_other_label": "Hvilken assistent?",
+        "skipped": "Sprunget over",
+        "save_retrying": "Kunne ikke gemme. Prøver igen.",
+        "next": "Næste",
+        "context_hint": "Bruges til at vælge og udarbejde dine startkurser.",
+        "describe_instead": "Beskriv det i stedet",
+        "source_hint": "Det hjælper et lille team med at se, hvad der virker.",
+        "other_placeholder": "Fortæl os mere",
+        "more_roles": "Mere",
+        "greeting": "Hej,",
+        "greeting_placeholder": "user.name",
+        "sizes": {
+          "solo": "Kun mig",
+          "small": "2-9 personer",
+          "medium": "10-50 personer",
+          "large": "51-200 personer",
+          "enterprise": "Over 200 personer"
+        }
+      },
+      "workspace": {
+        "fullname_label": "Hvad er dit fulde navn?",
+        "fullname_hint": "Sådan vil teammedlemmer og elever se dig.",
+        "org_name_label": "Hvad hedder din organisation?",
+        "site_name_label": "Akademiets subdomæne",
+        "site_name_placeholder": "minskole",
+        "checking": "Tjekker tilgængelighed",
+        "available": "Subdomæne ledigt",
+        "errors": {
+          "fullname": "Indtast dit fulde navn (mindst 5 tegn)."
+        },
+        "fullname_placeholder": "Joke Silva",
+        "org_name_placeholder": "fx Navnet på min skole"
+      },
+      "preparing": {
+        "title": "Forbereder dit arbejdsområde",
+        "counter": "Trin {current} af {total}",
+        "subtitle": "Bygger det første udkast til {orgName}.",
+        "subtitle_sample": "Opsætter eksempelkurser, som du kan redigere.",
+        "headings": {
+          "understanding": "Læser din virksomhed",
+          "drafting": "Udkaster dine kurser",
+          "organising": "Organiserer dine kurser",
+          "finishing": "Opsætter dit arbejdsområde"
+        },
+        "rows": {
+          "understanding": "Forstår dit produkt",
+          "drafting": "Forbereder dit kundeuddannelsesindhold",
+          "organising": "Organiserer dine startkurser",
+          "finishing": "Opsætter dit arbejdsområde"
+        },
+        "states": {
+          "done": "Færdig",
+          "now": "I gang"
+        },
+        "checklist_label": "Fremdrift for opsætning af arbejdsområde",
+        "warning": {
+          "title": "Vi kunne ikke læse dit website",
+          "body": "Vi brugte eksempelkurser i stedet. Du kan redigere dem eller generere dem igen, når du er færdig."
+        },
+        "failed_partial": {
+          "title": "Vi kunne ikke færdiggøre udkastet til dine kurser",
+          "body": "Vi brugte eksempelkurser i stedet. Du kan redigere dem eller generere dem igen, når du er færdig."
+        },
+        "failed": {
+          "title": "Vi kunne ikke forberede dine kurser",
+          "body": "Dit arbejdsområde er sikkert. Kun startkurserne fejlede."
+        },
+        "try_again": "Prøv igen",
+        "continue_without": "Fortsæt uden dem",
+        "headings_highlight": {
+          "understanding": "virksomhed",
+          "drafting": "kurser",
+          "organising": "kurser",
+          "finishing": "arbejdsområde"
+        },
+        "blocks_label": "Dine kurser stables, efterhånden som de planlægges",
+        "waiting_block": "Planlægger dine kurser",
+        "workspace_block": "Dit akademi",
+        "continue_background": "Fortsæt – vi bygger videre i baggrunden",
+        "background_note": "Dine kurser vises på siden Kurser, så snart de er klar, og vi sender dig en e-mail, når alle er færdige.",
+        "subtitle_from_site": "Med udgangspunkt i {site}.",
+        "subtitle_from_description": "Med udgangspunkt i din beskrivelse.",
+        "failed_body": "Noget stoppede oprettelsen, før dine kurser var klar. Dit arbejdsområde er uændret. Prøv igen, eller fortsæt og opret kurserne selv.",
+        "failed_body_final": "Noget stoppede oprettelsen, før dine kurser var klar. Dit arbejdsområde er uændret, så fortsæt og opret kurserne selv.",
+        "canceled": {
+          "heading": "Denne kursusoprettelse blev stoppet",
+          "heading_highlight": "stoppet",
+          "body": "En nyere oprettelse erstattede det, eller det stoppede, før et kursus var klar. Fortsæt for at gøre dit arbejdsområde færdigt."
+        },
+        "try_again_limit": "Du har brugt alle forsøg. Fortsæt, og opret dine kurser fra din kursusside.",
+        "background_note_ai": "Vi fortsætter med at skrive, mens du tilpasser. Ethvert kursus, der ikke er klar, når du er færdig, erstattes af et eksempelkursus, du kan redigere.",
+        "block_kind": {
+          "course": "Kursus",
+          "workspace": "Arbejdsområde"
+        },
+        "block_status": {
+          "planned": "Planlagt",
+          "writing": "Skriver",
+          "ready": "Klar",
+          "failed": "Kunne ikke oprette"
+        },
+        "status_step": "Trin {current} af {total}: {row}",
+        "status_courses": "{ready} af {total} kurser klar",
+        "status_ready": "Dit arbejdsområde er klar. Fortsæt, når du vil."
+      },
+      "customise": {
+        "title": "Tilpas dit akademi",
+        "name_label": "Akademiets navn",
+        "colour_label": "Brandfarve",
+        "colours": {
+          "blue": "Blå",
+          "rose": "Rosa",
+          "green": "Grøn",
+          "orange": "Orange",
+          "purple": "Lilla"
+        },
+        "colour_custom": "Brugerdefineret",
+        "colour_hint": "Styrer knapper og links på dit akademi.",
+        "colour_invalid": "Brug en HEX-værdi som #5B5FEF eller RGB som rgb(91, 95, 239).",
+        "colour_reset": "Brandfarve nulstillet.",
+        "reset": "Nulstil",
+        "themes_label": "Temaer",
+        "theme_free": "Gratis",
+        "theme_included": "Inkluderet",
+        "theme_premium": "Premium",
+        "preview_label": "Forhåndsvisning",
+        "previewing_label": "Forhåndsvisning",
+        "preview_frame_label": "Dit akademi, som besøgende ser det",
+        "use_theme": "Brug dette tema",
+        "apply_theme": "Anvend tema",
+        "edit_name": "Rediger akademiets navn og logo",
+        "logo_drop": "Slip dit logo her",
+        "logo_choose": "eller klik for at vælge · PNG, JPG eller SVG",
+        "logo_not_image": "Filen er ikke et billede.",
+        "logo_added": "Logo tilføjet",
+        "logo_shown": "Vises på din portal",
+        "logo_remove": "Fjern",
+        "logo_use_detected": "Brug logoet fra dit website",
+        "colour_presets_label": "Forudindstillede brandfarver",
+        "colour_from_website": "Fra dit website",
+        "colour_custom_title": "Egen farve",
+        "colour_format_label": "Farveformat",
+        "colour_format_hex": "HEX",
+        "colour_format_rgb": "RGB",
+        "colour_picker_label": "Vælg en egen farve",
+        "colour_contrast_title": "Lav kontrast.",
+        "colour_contrast_body": "Links på dit akademi bliver svære at læse.",
+        "colour_adjusted": "Vi gjorde farven fra dit website lidt mørkere, så teksten forbliver læsbar.",
+        "theme_select": "Vælg {theme}",
+        "theme_selected": "{theme} valgt",
+        "theme_upgrade": "Opgrader for at bruge {theme}",
+        "theme_preview": "Forhåndsvis {theme}"
+      },
+      "welcome": {
+        "title": "Velkommen til dit arbejdsområde",
+        "body_samples": "Vi har tilføjet et par eksempelkurser for at komme i gang. Du kan frit redigere, udgive eller slette dem.",
+        "body_empty": "Dit arbejdsområde er klar. Opret et kursus, når du vil.",
+        "later": "Senere",
+        "take_tour": "Tag rundvisningen"
+      },
+      "load_error": {
+        "title": "Vi kunne ikke indlæse din opsætning",
+        "body": "Tjek din forbindelse, og prøv igen. Dine svar er gemt.",
+        "retry": "Prøv igen"
+      },
+      "tour": {
+        "region": "Produkttur",
+        "counter": "{position} af {total}",
+        "next": "Næste",
+        "back": "Tilbage",
+        "done": "Færdig",
+        "skip": "Spring turen over",
+        "hint_click": "Klik for at fortsætte",
+        "resume": {
+          "title": "Fortsæt rundvisningen",
+          "body": "{count, plural, one {# trin er} other {# trin er}} tilbage. Gå tilbage til dine kurser for at fortsætte, hvor du slap.",
+          "action": "Tilbage til kurser"
+        },
+        "steps": {
+          "courses-list": {
+            "title": "Udforsk dine kurser",
+            "body": "Her ligger dine startkurser. De forbliver kladder, indtil du udgiver dem."
+          },
+          "open-course": {
+            "title": "Åbn et kursus",
+            "body": "Åbn det første kursus for at se lektionerne og redigere dem."
+          },
+          "templates": {
+            "title": "Opret endnu et kursus",
+            "body": "Start med et tomt kursus, eller vælg en skabelon i galleriet."
+          },
+          "landing-page": {
+            "title": "Design din landingsside",
+            "body": "Vælg et tema, rediger sektionerne, og se forhåndsvisningen ændre sig, mens du skriver."
+          },
+          "audience": {
+            "title": "Inviter dine elever",
+            "body": "Tilføj elever og undervisere, og se hvem der er kommet med."
+          },
+          "academy": {
+            "title": "Se dit akademi",
+            "body": "Åbn dit akademi for at se, hvad eleverne ser."
+          }
+        }
+      }
     }
   },
   "new_course_modal": {
@@ -6315,7 +6618,9 @@
         "attach_document_to_lesson": "Tilføjelse af et dokument",
         "get_lesson_history": "Læse lektionshistorie",
         "restore_lesson_version": "Gendannelse af en tidligere version",
-        "undo_lesson_change": "Fortryder en ændring"
+        "undo_lesson_change": "Fortryder en ændring",
+        "get_workspace_context": "Læser dine brandindstillinger",
+        "update_course_certificate": "Slår certifikater til"
       },
       "meta": {
         "lesson_char_count": "({count, plural, one {# tegn} other {# tegn}})",
@@ -6374,7 +6679,9 @@
         "attach_document_to_lesson": "Tilføjet dokument: {title}",
         "get_lesson_history": "Lektionshistorik er indlæst",
         "restore_lesson_version": "Gendannet en tidligere version af lektionen",
-        "undo_lesson_change": "Fortrydde en ændring"
+        "undo_lesson_change": "Fortrydde en ændring",
+        "get_workspace_context": "Arbejdsområde læst · {count} elementer",
+        "update_course_certificate": "Downloadbare certifikater slået til"
       }
     },
     "student_empty_state": "Spørg mig om noget om dette kursus - få forklaringer, quiz dig selv, eller opsummer det, du læser.",
@@ -8342,5 +8649,88 @@
     },
     "close": "Luk",
     "dismiss": "Forstået"
+  },
+  "owner_edit_bar": {
+    "label": "Vist som ejer",
+    "region_label": "Værktøjer til akademiejeren",
+    "catalog": {
+      "edit_courses": "Rediger kurser",
+      "edit_page_design": "Rediger sidedesign"
+    },
+    "course": {
+      "edit_landing_page": "Rediger landingsside",
+      "edit_lessons": "Rediger lektioner",
+      "settings": "Indstillinger"
+    }
+  },
+  "course_build": {
+    "heading": {
+      "reading": "Læser dit websted",
+      "reading_highlight": "websted",
+      "planning": "Planlægger dine kurser",
+      "planning_highlight": "kurser",
+      "writing": "Skriver dine kurser",
+      "writing_highlight": "kurser",
+      "done": "Dine kurser er klar",
+      "done_highlight": "klar",
+      "nothing": "Ikke nok at bygge kurser ud fra",
+      "nothing_highlight": "kurser",
+      "outline": "Vi lavede et udkast til en dispositionsplan",
+      "outline_highlight": "udkast til en dispositionsplan",
+      "failed": "Vi kunne ikke oprette dine kurser",
+      "failed_highlight": "kurser"
+    },
+    "sources_label": "Det fandt vi",
+    "courses_label": "Dine kurser",
+    "source_kind": {
+      "product_site": "Produktside",
+      "help_center": "Hjælpecenter",
+      "docs": "Dokumentation",
+      "academy": "Akademi",
+      "community": "Fællesskab",
+      "other": "Hjemmeside"
+    },
+    "source_pages": "{count, plural, one {# side} other {# sider}}",
+    "source_status": {
+      "failed": "Kunne ikke læse"
+    },
+    "course_status": {
+      "planned": "Venter",
+      "writing": "Skriver afsnit {current} af {total}",
+      "checking": "Tjekker",
+      "ready": "Klar",
+      "failed": "Kunne ikke oprette"
+    },
+    "planning_step": {
+      "understand": "Lærer dit produkt at kende ud fra {count} sider",
+      "plan": "Vælger dine kurser og deres afsnit",
+      "hint": "Det tager et par minutter. Dine kurser vises her bagefter."
+    },
+    "nothing_body": "Dit websted har ikke nok produktdokumentation til at bygge kurser ud fra. Du kan oprette kurserne selv.",
+    "card_body": "Fra {site}. Hvert kursus tilføjes her, upubliceret, så snart det er klar.",
+    "gate": {
+      "no_sources": "Vi kunne ikke finde dokumentation at bygge kurser ud fra. Dette websted holder hjælpecentret bag et login eller har intet, så tilføj dokumentation eller opret kurserne selv.",
+      "blocked": "Dit websted tillader ikke automatisk læsning af sine sider, så vi havde intet at bygge kurserne ud fra. Opret kurserne selv, eller tilføj et offentligt hjælpecenter.",
+      "refuses_ai_input": "Dit websted beder om ikke at blive læst af AI-værktøjer, så vi lod det være. Opret kurserne selv, eller tilføj et offentligt hjælpecenter.",
+      "login": "Din dokumentation ligger bag et login, så vi kunne ikke læse den. Opret kurserne selv, eller peg os på et offentligt hjælpecenter.",
+      "too_few_pages": "Vi fandt kun en side eller to med dokumentation, og det er ikke nok til at bygge kurser ud fra. Opret kurserne selv, eller tilføj mere dokumentation.",
+      "too_few_words": "Din dokumentation har for lidt skrevet detalje til at bygge kurser ud fra. Opret kurserne selv, eller tilføj flere detaljer til dit hjælpecenter."
+    },
+    "outline": {
+      "refuses_ai_input": "Dit websted beder om ikke at blive læst af AI-værktøjer, så vi lod det være. Vi lavede et udkast til en dispositionsplan ud fra det, du fortalte os. Tilføj dit eget indhold.",
+      "blocked": "Dit websted tillader ikke automatisk læsning af sine sider, så vi lavede et udkast til en dispositionsplan ud fra det, du fortalte os. Tilføj dit eget indhold.",
+      "login": "Din dokumentation ligger bag et login, så vi kunne ikke læse den. Vi lavede et udkast til en dispositionsplan ud fra det, du fortalte os. Tilføj dit eget indhold.",
+      "no_sources": "Vi kunne ikke finde nogen sider at bygge kurser ud fra, så vi lavede et udkast til en dispositionsplan ud fra det, du fortalte os. Tilføj dit eget indhold.",
+      "empty": "Dit websted har for lidt skrevet materiale til at bygge kurser ud fra, så vi lavede et udkast til en dispositionsplan ud fra det, du fortalte os. Tilføj dit eget indhold."
+    },
+    "basis": {
+      "documentation": "Bygget ud fra din dokumentation",
+      "product": "Bygget ud fra produktsiderne på dit websted",
+      "topic": "Emnekursus, bygget ud fra artikler på dit websted",
+      "outline": "Udkast til dispositionsplan: tilføj dit indhold"
+    },
+    "failed_body": "Noget stoppede oprettelsen, før dine kurser var klar. Dit arbejdsområde er uændret, og du kan prøve igen fra din kursusside.",
+    "try_again": "Prøv igen",
+    "try_again_failed": "Vi kunne ikke starte en ny oprettelse. Prøv igen om lidt."
   }
 }

@@ -389,7 +389,311 @@
       "headline": "すべての顧客 {highlight} のトレーニングをやめてください。",
       "headline_highlight": "手で",
       "subtitle": "一度設定すれば、API を通じて顧客を一括登録できます。次に、分析を使用して進捗状況を追跡します。",
-      "footer": "オープンソース · セルフホストまたはクラウド"
+      "footer": "オープンソース · セルフホストまたはクラウド",
+      "machine_label": "レッスン、クイズ、課題を進めるトレーニングの流れ",
+      "carousel_label": "お客様の声",
+      "dot_label": "お客様の声 {number}",
+      "quotes": {
+        "quickeasy": {
+          "quote": "研修資料を顧客に届けられるうえ、顧客側でスタッフの進捗も確認できるので気に入っています。",
+          "role": "マネージングディレクター"
+        },
+        "dr_ozzy": {
+          "quote": "ClassroomIO のおかげで、複雑なプラットフォームに振り回されず、学習体験そのものに集中できます。",
+          "role": "アカデミックプログラムコーディネーター"
+        },
+        "oss_capital": {
+          "quote": "テック系ブートキャンプを運営するための、とてもクールなオープンソースプラットフォームです。",
+          "role": "創業者兼ゼネラルパートナー"
+        }
+      }
+    },
+    "v2": {
+      "load_error": {
+        "title": "セットアップを読み込めませんでした",
+        "body": "接続を確認してもう一度お試しください。回答は保存されています。",
+        "retry": "もう一度試してください"
+      },
+      "common": {
+        "back": "戻る",
+        "continue": "続ける"
+      },
+      "steps": {
+        "business": "あなたのビジネス",
+        "customise": "カスタマイズ"
+      },
+      "business": {
+        "eyebrow": "ビジネスについて",
+        "heading": "チームについて教えてください",
+        "heading_highlight": "チーム",
+        "subtitle": "回答をもとに、スターターコースの下書きを作成します。",
+        "foothold": "これらはすべて後から変更できます。",
+        "answered": "回答済み",
+        "locked": "このカードを開くには、上のカードに回答してください。ロックされています。",
+        "optional": "任意",
+        "skip": "スキップ",
+        "skipped": "スキップ済み",
+        "save_retrying": "保存できませんでした。再試行しています。",
+        "next": "次へ",
+        "context_hint": "スターターコースの選択と下書きに使用します。",
+        "describe_instead": "代わりに説明する",
+        "source_hint": "小さなチームでも、何がうまくいっているかを知る助けになります。",
+        "other_placeholder": "詳しく教えてください",
+        "more_roles": "その他",
+        "items": {
+          "academy": "あなたのアカデミー",
+          "outcome": "最初の成果",
+          "business": "あなたのビジネス",
+          "team": "あなたのチーム",
+          "learning": "現在の顧客の学習方法",
+          "source": "どこで私たちを知りましたか？"
+        },
+        "missing": {
+          "outcome": "最初の成果を選んでください。",
+          "business": "ウェブサイトを追加するか、提供内容を説明してください。",
+          "team": "役割と会社規模を選択してください。",
+          "learning": "現在の顧客の学習方法を選択してください。"
+        },
+        "outcomes": {
+          "onboard_customers": {
+            "label": "新規顧客をオンボーディング",
+            "hint": "新しい顧客向けのオンボーディングパス"
+          },
+          "explain_product": {
+            "label": "製品を説明する",
+            "hint": "基本のハウツーコース"
+          },
+          "increase_adoption": {
+            "label": "活用を促進する",
+            "hint": "導入後のステップを進めるパス"
+          },
+          "cut_tickets": {
+            "label": "繰り返しの問い合わせを減らす",
+            "hint": "よくある質問のコース"
+          }
+        },
+        "context": {
+          "website": "ウェブサイトの URL",
+          "description": "ビジネスを説明する"
+        },
+        "website_label": "ウェブサイト",
+        "website_placeholder": "yourcompany.jp",
+        "description_label": "ビジネスを説明する",
+        "description_placeholder": "何を提供し、誰が使っていますか？",
+        "description_helper": "関連するコースを下書きできるよう、1〜2 文追加してください。",
+        "no_ai_hint": "編集できるサンプルコースから始めます。",
+        "skip_analysis": "ウェブサイト分析をスキップ",
+        "greeting": "こんにちは、",
+        "greeting_placeholder": "user.name",
+        "errors": {
+          "website_invalid": "このリンクは正しくないようです。スペルを確認するか、ビジネスを説明してください。",
+          "website_required": "ウェブサイトを追加するか、ビジネスを説明してください。",
+          "description_required": "もう少し詳しく教えてください：20 文字以上必要です。"
+        },
+        "role_label": "あなたの役割",
+        "size_label": "会社規模",
+        "sizes": {
+          "solo": "自分のみ",
+          "small": "2〜9 人",
+          "medium": "10〜50 人",
+          "large": "51〜200 人",
+          "enterprise": "200 人以上"
+        },
+        "roles": {
+          "founder": "創業者または CEO",
+          "customer_success": "カスタマーサクセス",
+          "customer_education": "カスタマーエデュケーション",
+          "product": "プロダクト",
+          "marketing": "マーケティングまたはグロース",
+          "support": "サポート",
+          "operations": "オペレーション",
+          "other": "その他"
+        },
+        "source_label": "きっかけはどこでしたか？",
+        "ai_provider_label": "どのサービスがおすすめしましたか？",
+        "ai_provider_other_label": "どのアシスタントですか？"
+      },
+      "workspace": {
+        "fullname_label": "フルネームを教えてください",
+        "fullname_hint": "チームメンバーと学習者にはこの名前が表示されます。",
+        "fullname_placeholder": "山田 太郎",
+        "org_name_label": "組織の名前は何ですか？",
+        "org_name_placeholder": "例：私の学校名",
+        "site_name_label": "アカデミーのサブドメイン",
+        "site_name_placeholder": "myschool",
+        "checking": "空き状況を確認しています",
+        "available": "サブドメインは使用可能です",
+        "errors": {
+          "fullname": "フルネームを入力してください（5 文字以上）。"
+        }
+      },
+      "preparing": {
+        "title": "ワークスペースを準備しています",
+        "counter": "ステップ {current}/{total}",
+        "subtitle": "{orgName} の最初の下書きを作成しています。",
+        "subtitle_sample": "編集できるサンプルコースを設定しています。",
+        "headings": {
+          "understanding": "ビジネスを読み取っています",
+          "drafting": "コースを下書きしています",
+          "organising": "コースを整理しています",
+          "finishing": "ワークスペースを準備しています"
+        },
+        "headings_highlight": {
+          "understanding": "ビジネス",
+          "drafting": "コース",
+          "organising": "コース",
+          "finishing": "ワークスペース"
+        },
+        "rows": {
+          "understanding": "製品を理解しています",
+          "drafting": "顧客教育のコンテンツを準備しています",
+          "organising": "スターターコースを整理しています",
+          "finishing": "ワークスペースを準備しています"
+        },
+        "states": {
+          "done": "完了",
+          "now": "作業中"
+        },
+        "checklist_label": "ワークスペース設定の進捗",
+        "warning": {
+          "title": "ウェブサイトを読み取れませんでした",
+          "body": "代わりにサンプルコースを使用しました。編集することも、完了後に再生成することもできます。"
+        },
+        "failed_partial": {
+          "title": "コースの下書きを完了できませんでした",
+          "body": "代わりにサンプルコースを使用しました。編集することも、完了後に再生成することもできます。"
+        },
+        "failed": {
+          "title": "コースを準備できませんでした",
+          "body": "ワークスペースは問題ありません。失敗したのはスターターコースだけです。"
+        },
+        "try_again": "もう一度試してください",
+        "continue_without": "コースなしで続ける",
+        "blocks_label": "計画に沿ってコースが積み上がっていきます",
+        "waiting_block": "コースを計画しています",
+        "workspace_block": "あなたのアカデミー",
+        "continue_background": "続ける — バックグラウンドで作成を続けます",
+        "background_note": "コースは準備ができ次第コースページに表示され、すべて完了したらメールでお知らせします。",
+        "subtitle_from_site": "{site} をもとに開始します。",
+        "subtitle_from_description": "あなたの説明をもとに開始します。",
+        "failed_body": "コースの準備ができる前に処理が停止しました。ワークスペースは変更されていません。もう一度試すか、続けてコースをご自身で作成してください。",
+        "failed_body_final": "コースの準備ができる前に処理が停止しました。ワークスペースは変更されていません。続けてコースをご自身で作成してください。",
+        "canceled": {
+          "heading": "このコース作成は停止されました",
+          "heading_highlight": "停止",
+          "body": "新しい作成に置き換えられたか、コースが準備できる前に停止しました。続けてワークスペースの設定を完了してください。"
+        },
+        "try_again_limit": "試行回数の上限に達しました。続けて、コースページからコースを作成してください。",
+        "background_note_ai": "カスタマイズ中も下書きを続けます。完了時に準備ができていないコースは、編集できるサンプルコースに置き換わります。",
+        "block_kind": {
+          "course": "コース",
+          "workspace": "ワークスペース"
+        },
+        "block_status": {
+          "planned": "計画済み",
+          "writing": "作成中",
+          "ready": "準備完了",
+          "failed": "作成できませんでした"
+        },
+        "status_step": "ステップ {current}/{total}：{row}",
+        "status_courses": "全 {total} コース中 {ready} 件が準備完了",
+        "status_ready": "ワークスペースの準備ができました。いつでも続けてください。"
+      },
+      "customise": {
+        "title": "アカデミーをカスタマイズ",
+        "preview_label": "プレビュー",
+        "previewing_label": "プレビュー中",
+        "preview_frame_label": "訪問者に見えるあなたのアカデミー",
+        "use_theme": "このテーマを使う",
+        "apply_theme": "テーマを適用",
+        "name_label": "アカデミー名",
+        "edit_name": "アカデミー名とロゴを編集",
+        "logo_drop": "ここにロゴをドロップ",
+        "logo_choose": "またはクリックして選択 · PNG、JPG、SVG",
+        "logo_not_image": "このファイルは画像ではありません。",
+        "logo_added": "ロゴを追加しました",
+        "logo_shown": "ポータルに表示されます",
+        "logo_remove": "削除",
+        "logo_use_detected": "ウェブサイトのロゴを使用",
+        "colour_label": "ブランドカラー",
+        "colour_presets_label": "ブランドカラーのプリセット",
+        "colours": {
+          "blue": "ブルー",
+          "rose": "ローズ",
+          "green": "グリーン",
+          "orange": "オレンジ",
+          "purple": "パープル"
+        },
+        "colour_from_website": "ウェブサイトから",
+        "colour_custom": "カスタム",
+        "colour_custom_title": "カスタムカラー",
+        "colour_format_label": "カラー形式",
+        "colour_format_hex": "HEX",
+        "colour_format_rgb": "RGB",
+        "colour_picker_label": "カスタムカラーを選択",
+        "colour_hint": "アカデミーのボタンとリンクに適用されます。",
+        "colour_invalid": "#5B5FEF のような HEX 値、または rgb(91, 95, 239) のような RGB 値を使用してください。",
+        "colour_contrast_title": "コントラストが低すぎます。",
+        "colour_contrast_body": "アカデミーのリンクが読みにくくなります。",
+        "colour_adjusted": "文字が読みやすいように、ウェブサイトの色を少し暗くしました。",
+        "colour_reset": "ブランドカラーをリセットしました。",
+        "reset": "リセット",
+        "themes_label": "テーマ",
+        "theme_free": "無料",
+        "theme_included": "含まれています",
+        "theme_premium": "プレミアム",
+        "theme_select": "{theme} を選択",
+        "theme_selected": "{theme} を選択中",
+        "theme_upgrade": "{theme} を使うにはアップグレード",
+        "theme_preview": "{theme} をプレビュー"
+      },
+      "welcome": {
+        "title": "ワークスペースへようこそ",
+        "body_samples": "すぐに始められるよう、サンプルコースをいくつか追加しました。自由に編集、公開、削除してください。",
+        "body_empty": "ワークスペースの準備ができました。いつでもコースを作成できます。",
+        "later": "あとで",
+        "take_tour": "ツアーを始める"
+      },
+      "tour": {
+        "region": "製品ツアー",
+        "counter": "{position} / {total}",
+        "next": "次へ",
+        "back": "戻る",
+        "done": "完了",
+        "skip": "ツアーをスキップ",
+        "hint_click": "クリックして続行",
+        "resume": {
+          "title": "ツアーの続き",
+          "body": "残りは {count, plural, other {# ステップ}} です。コースに戻って、続きから再開してください。",
+          "action": "コースに戻る"
+        },
+        "steps": {
+          "courses-list": {
+            "title": "コースを見てみましょう",
+            "body": "スターターコースはここにあります。公開するまで下書きのままです。"
+          },
+          "open-course": {
+            "title": "コースを開く",
+            "body": "最初のコースを開いて、レッスンを確認・編集しましょう。"
+          },
+          "templates": {
+            "title": "別のコースを作成",
+            "body": "空のコースから始めるか、ギャラリーからテンプレートを選びます。"
+          },
+          "landing-page": {
+            "title": "ランディングページをデザイン",
+            "body": "テーマを選び、セクションを編集すると、入力に合わせてプレビューが変わります。"
+          },
+          "audience": {
+            "title": "学習者を招待",
+            "body": "学生とチューターを追加し、誰が参加したかを確認できます。"
+          },
+          "academy": {
+            "title": "アカデミーをプレビュー",
+            "body": "アカデミーを開いて、学習者に見える画面を確認しましょう。"
+          }
+        }
+      }
     }
   },
   "welcome_modal": {
@@ -445,7 +749,9 @@
     },
     "unsaved_changes": {
       "message": "未保存の変更があります。本当に退会してもよろしいですか?",
-      "label": "未保存の変更"
+      "label": "未保存の変更",
+      "stay": "このまま",
+      "leave": "保存せずに移動"
     },
     "app_update": {
       "title": "新しいバージョンが利用可能です。",
@@ -1608,7 +1914,8 @@
       "slot_type": {
         "lesson_video": "レッスン動画",
         "lesson_document": "レッスンドキュメント",
-        "unknown": "アタッチメント"
+        "unknown": "アタッチメント",
+        "lesson_html": "レッスン HTML ページ"
       },
       "table": {
         "target_type": "ターゲットの種類",
@@ -2486,7 +2793,24 @@
           "documentation_url": {
             "label": "ドキュメントの URL (オプション)",
             "hint": "このサイトを読んで、実際の製品の基礎を固めていきます。"
-          }
+          },
+          "feature_name": "どの機能を顧客に使ってもらいたいですか？",
+          "certification_topic": "何について認定する必要がありますか？"
+        },
+        "support_product_training": {
+          "title": "サポート製品トレーニング",
+          "description": "サポートチームがエスカレーションせずに顧客の質問を解決できるようにする製品トレーニング。",
+          "form_title": "サポートチームについて教えてください"
+        },
+        "feature_adoption": {
+          "title": "機能活用ミニコース",
+          "description": "既存の顧客が機能の存在を知るだけでなく、実際に使い始めるまでの短いコース。",
+          "form_title": "機能について教えてください"
+        },
+        "compliance_certification": {
+          "title": "コンプライアンス認定",
+          "description": "合格できる評価とダウンロード可能な修了証を備えた認定コース。",
+          "form_title": "認定について教えてください"
         }
       }
     },
@@ -3024,7 +3348,9 @@
                   "completed": "処理が完了しました",
                   "failed": "処理に失敗しました",
                   "canceled": "処理がキャンセルされました"
-                }
+                },
+                "single_description": "この動画は編集中のタブに設定されます。動画は 1 本までです。",
+                "single_link_only": "リンクを 1 つ貼り付けてください。タブに置ける動画は 1 本までです。"
               },
               "generate_transcript": "文字起こしを生成する",
               "transcript_in_progress": "トランスクリプトを取得中…",
@@ -3105,7 +3431,13 @@
               "video": "ビデオ",
               "slides": "スライド",
               "document": "文書",
-              "image": "画像"
+              "image": "画像",
+              "chart": "グラフ",
+              "flashcards": "フラッシュカード",
+              "tabs": "タブ",
+              "multiple_choice": "複数選択",
+              "process": "プロセス",
+              "html": "HTML"
             },
             "ai": {
               "title": "AI でメモの下書きを作成する",
@@ -3124,8 +3456,6 @@
             "dismiss_hint": "再注文のヒントを閉じる",
             "empty_title": "このレッスンの作成を開始します",
             "empty_description": "メモ、ビデオ、スライド、ドキュメント、または画像を追加します。ブロックは必要なだけ、任意の順序で追加できます。",
-            "empty_preview_title": "まだプレビューするものはありません",
-            "empty_preview_description": "このレッスンには生徒が閲覧できるコンテンツはありません。 {editLabel} に切り替えて、メモ、ビデオ、スライド、ドキュメント、または画像を追加します。",
             "empty_learner_title": "このレッスンはまだ準備ができていません",
             "empty_learner_description": "講師はこのレッスンにコンテンツを追加していません。すぐにもう一度確認してください。",
             "empty_note": "このメモは空です。",
@@ -3163,6 +3493,259 @@
             },
             "slides": {
               "add_slide": "スライドを追加"
+            },
+            "ask_ai_instead": "代わりに AI に依頼",
+            "html": {
+              "dialog_title": "HTML を追加",
+              "add_tab": "追加",
+              "code_tab": "コードを貼り付け",
+              "upload": "HTML ファイルをアップロード",
+              "upload_hint": "またはここにドラッグ＆ドロップ",
+              "create_with_ai": "AI で作成",
+              "describe_placeholder": "またはアイデアを説明してください…",
+              "beta": "ベータ",
+              "generate": "生成",
+              "generating": "ページを生成しています。1 分ほどかかる場合があります…",
+              "remove_template": "テンプレートを削除",
+              "insert": "挿入",
+              "tip_label": "待ち時間のヒント",
+              "tip_position": "ヒント {current}/{total}",
+              "tips": {
+                "sidebar_drag": "コースのサイドバーでセクションやレッスンをドラッグすると並べ替えられます。",
+                "block_preview": "「すべてのブロック」でブロックにカーソルを合わせると、動作のプレビューが表示されます。",
+                "more_blocks": "レッスンにはノート以外も入れられます。「すべてのブロック」を開くと、タブ、フラッシュカード、グラフ、スライドなどが使えます。",
+                "ask_ai": "レッスン内で {modifier}+I を押すと、AI に内容の作成や修正を依頼できます。",
+                "mode_toggle": "{modifier}+/ を押すと、レッスンを編集とプレビューで切り替えられます。",
+                "search": "どの画面からでも {modifier}+K で検索を開けます。",
+                "add_content": "コース内で {modifier}+Shift+N を押すと、新しいコンテンツを追加できます。",
+                "arrow_keys": "左右の矢印キーで前後のレッスンに移動できます。",
+                "block_drag": "ブロックのハンドルをドラッグすると、レッスン内で移動できます。",
+                "version_history": "レッスンのヘッダーでバージョン履歴を開くと、以前のバージョンを確認・復元できます。",
+                "submissions_board": "提出物ページでは、提出物を別の列にドラッグするとステータスを変更できます。"
+              },
+              "frame_title": "埋め込み HTML ページ",
+              "interact": "操作する",
+              "full_screen": "全画面",
+              "more": "その他の操作",
+              "change": "HTML を差し替える",
+              "download": "HTML をダウンロード",
+              "resize_width": "ドラッグして幅を変更",
+              "resize_height": "ドラッグして高さを変更",
+              "edit_with_ai": "AI で編集",
+              "ai_edit_placeholder": "変更内容を説明してください（例：ダークテーマにしてリセットボタンを追加）",
+              "ai_edit_submit": "適用",
+              "generate_error": "ページを生成できませんでした。もう一度お試しください。",
+              "save_error": "ページを保存できませんでした。もう一度お試しください。",
+              "too_large": "このページは 2 MB を超えています。より小さいページを使用してください。",
+              "empty_file": "このファイルは空です。",
+              "templates": {
+                "slides": {
+                  "label": "スライド",
+                  "prompt": "このレッスンのテーマについて、洗練されたスライド資料を作成してください。タイトルスライド、5〜7 枚のコンテンツスライド、キーボードとボタンでの操作、スライド番号の表示を含めます。"
+                },
+                "dashboard": {
+                  "label": "ダッシュボード",
+                  "prompt": "このレッスンのテーマについて、サンプルデータを使ったインタラクティブなダッシュボードを作成してください。主要な数値、SVG で描いた 2 つのグラフ、それらを更新するフィルターを含めます。"
+                },
+                "report": {
+                  "label": "レポート",
+                  "prompt": "このレッスンのテーマについて、明快で構成の整った 1 ページのレポートを作成してください。要約、主な発見、比較表、短い結論を含めます。"
+                },
+                "explainer": {
+                  "label": "解説",
+                  "prompt": "このレッスンのテーマを順を追って教えるインタラクティブな解説を作成してください。学習者が操作できる図と、理解度を確認する短いクイズを含めます。"
+                },
+                "prototype": {
+                  "label": "プロトタイプ",
+                  "prompt": "このレッスンのテーマに関連する、クリック可能なアプリのプロトタイプを作成してください。2〜3 画面の実際に近いサンプル内容と、画面間を移動できるナビゲーションを含めます。"
+                },
+                "game": {
+                  "label": "ゲーム",
+                  "prompt": "このレッスンのテーマを学習者が練習できる、遊べる完成度の高いゲームを作成してください。分かりやすい説明、直感的な操作、一連のゲームの流れ、スコア、リスタート機能を含めます。"
+                }
+              }
+            },
+            "chart": {
+              "title": "グラフのタイトル",
+              "title_placeholder": "グラフのタイトル",
+              "chart_type": "グラフの種類",
+              "types": {
+                "bar": "棒グラフ",
+                "line": "折れ線グラフ",
+                "pie": "円グラフ",
+                "donut": "ドーナツグラフ"
+              },
+              "point_count": "{count, plural, other {# 件のデータ}}",
+              "highest": "最大",
+              "total": "合計",
+              "edit_data": "データを編集",
+              "live_hint": "変更はグラフにすぐ反映されます。",
+              "label": "ラベル",
+              "value": "値",
+              "label_placeholder": "ラベル",
+              "add_point": "データを追加",
+              "remove_point": "データを削除",
+              "new_point": "新規",
+              "example": {
+                "title": "四半期売上",
+                "label_1": "Q1",
+                "label_2": "Q2",
+                "label_3": "Q3",
+                "label_4": "Q4"
+              }
+            },
+            "flashcards": {
+              "edit_hint": "カード上のテキストをクリックすると編集できます · 裏返しボタンで答えを編集します",
+              "flip_hint": "カードをクリックすると裏返ります",
+              "question": "質問",
+              "answer": "答え",
+              "question_placeholder": "質問を入力",
+              "answer_placeholder": "答えを入力",
+              "flip": "カードを裏返す",
+              "show_question": "答えが表示されているカードです。Space キーで質問を表示します。",
+              "show_answer": "質問が表示されているカードです。Space キーで答えを表示します。",
+              "previous": "前のカード",
+              "next": "次のカード",
+              "progress": "デッキの進捗",
+              "cards": "カード",
+              "add_card": "カードを追加",
+              "remove_card": "カードを削除",
+              "example": {
+                "question_1": "顧客維持率とは何ですか？",
+                "answer_1": "企業が長期間にわたって顧客を維持できる力のことです。",
+                "question_2": "なぜ獲得よりも維持が重要なのですか？",
+                "answer_2": "既存顧客を維持する方が、新規顧客を獲得するよりも通常 5〜7 倍安く済むからです。",
+                "question_3": "簡単に測る方法はありますか？",
+                "answer_3": "期間の開始時の顧客数と、終了時に残っている顧客数を比較します。"
+              }
+            },
+            "tabs": {
+              "tab_list": "タブ",
+              "position": "タブの位置",
+              "align_left": "タブを左揃え",
+              "align_center": "タブを中央揃え",
+              "align_right": "タブを右揃え",
+              "tab_name": "タブ名",
+              "untitled_tab": "名称未設定のタブ",
+              "note_placeholder": "このタブのノートを書く…",
+              "add_tab": "タブを追加",
+              "remove_tab": "タブを削除",
+              "new_tab": "新しいタブ",
+              "add_image": "画像を追加",
+              "add_video": "動画を追加",
+              "remove_image": "画像を削除",
+              "remove_video": "動画を削除",
+              "example": {
+                "name_1": "概要",
+                "note_1": "このセクションで扱う内容の簡単な概要です。",
+                "name_2": "準備",
+                "note_2": "学習を始める前に用意しておくものです。",
+                "name_3": "応用",
+                "note_3": "基本が身についたら、さらに深く学びましょう。"
+              }
+            },
+            "multiple_choice": {
+              "edit_hint": "文字をクリックして正解を指定します。",
+              "learner_hint": "答えを 1 つ選んでください。",
+              "question_placeholder": "質問を入力",
+              "option_placeholder": "選択肢を入力",
+              "mark_correct": "正解として指定",
+              "correct_badge": "正解",
+              "add_option": "選択肢を追加",
+              "new_option": "新しい選択肢",
+              "remove_option": "選択肢を削除",
+              "add_media": "メディアを追加",
+              "remove_image": "画像を削除",
+              "check": "答え合わせ",
+              "try_again": "もう一度試してください",
+              "correct_feedback": "正解です。お見事！",
+              "wrong_feedback": "残念ながら不正解です。正解がハイライトされています。",
+              "example": {
+                "question": "イタリアの首都はどこですか？",
+                "correct_option": "ローマ",
+                "other_option_1": "アテネ",
+                "other_option_2": "リスボン"
+              }
+            },
+            "process": {
+              "stepper": "ステップ",
+              "go_to_step": "ステップ {step} へ移動",
+              "untitled_step": "名称未設定のステップ",
+              "heading_placeholder": "ステップの見出し",
+              "body_placeholder": "このステップを説明する",
+              "add_media": "メディアを追加",
+              "image_option": "画像",
+              "remove_image": "画像を削除",
+              "delete_step": "このステップを削除",
+              "add_step": "ステップを追加",
+              "back": "戻る",
+              "next": "次へ",
+              "start_over": "最初からやり直す",
+              "progress": "プロセスの進捗",
+              "new_step_heading": "新しいステップ",
+              "new_step_body": "このステップを説明してください。",
+              "example": {
+                "heading_1": "はじめに",
+                "body_1": "人工知能（AI）は、テクノロジーの中でも最も大きな変革をもたらし、急速に進化している分野のひとつです。学習、問題解決、意思決定など、これまで人間の知能に結びつけて考えられてきたタスクを実行できる知的な機械の構築を指します。",
+                "heading_2": "仕組み",
+                "body_2": "このステップで何が起こるかを説明しましょう。",
+                "heading_3": "活用する",
+                "body_3": "学習者が今見た内容をどう活かすかを示しましょう。"
+              }
+            },
+            "all_blocks": "すべてのブロック",
+            "search_blocks": "ブロックを検索",
+            "no_blocks_found": "一致するブロックはありません",
+            "new_badge": "新着",
+            "coming_soon": "近日公開",
+            "upcoming": {
+              "audio": "音声",
+              "poll": "投票",
+              "timeline": "タイムライン",
+              "code": "コード",
+              "embed": "埋め込み"
+            },
+            "groups": {
+              "text": "テキスト",
+              "media": "メディア",
+              "interactive": "インタラクティブ",
+              "advanced": "高度な設定"
+            },
+            "descriptions": {
+              "note": "リッチテキスト、見出し、リスト",
+              "video": "動画をアップロードまたはリンク",
+              "slides": "スライド資料を埋め込む",
+              "document": "学生が閲覧・ダウンロードできるファイル",
+              "image": "画像をアップロードまたは選択",
+              "chart": "データから作成するグラフ",
+              "flashcards": "記憶の練習用カード",
+              "tabs": "コンテンツを切り替え可能なタブに分割",
+              "multiple_choice": "手軽な理解度チェック",
+              "process": "順を追って説明するガイド",
+              "html": "独自のインタラクティブなウェブページ",
+              "audio": "ポッドキャストやボイスメモ",
+              "poll": "クラスに質問して結果を表示",
+              "timeline": "時間軸に沿った出来事",
+              "code": "シンタックスハイライト付きのコード",
+              "embed": "埋め込み可能な任意のリンク"
+            },
+            "captions": {
+              "note": "学生はレッスンの流れの中で、整形されたテキストや見出し、リストを読みます。",
+              "tabs": "学生はすべてのセクションをスクロールする代わりに、タブを切り替えます。",
+              "process": "学生は番号付きのステップを 1 つずつ進めます。",
+              "video": "学生はレッスンを離れずに動画を再生します。",
+              "slides": "学生はレッスンを離れずにスライドをめくります。",
+              "document": "学生はページをプレビューするか、ファイルをダウンロードします。",
+              "image": "学生にはレッスン内で画像が横幅いっぱいに表示されます。",
+              "audio": "学生はレッスン内でポッドキャストやボイスメモを聴きます。",
+              "chart": "学生にはデータがグラフとして表示されます。",
+              "flashcards": "学生はカードを裏返して答えを確認しながら、デッキを進めます。",
+              "multiple_choice": "学生は答えを選び、「答え合わせ」を押すと、正解かどうかがすぐに分かります。",
+              "poll": "学生が投票すると、クラスの回答結果が見られます。",
+              "timeline": "学生は時間軸に沿って出来事を順に追います。",
+              "html": "作成した HTML は、レッスン内で動くインタラクティブなページとして表示されます。",
+              "code": "学生はハイライトされたコードを読み、ワンクリックでコピーできます。",
+              "embed": "リンクを貼り付けると、学生には埋め込まれたページが表示されます。"
             }
           }
         },
@@ -3825,7 +4408,13 @@
             "video": "ビデオ",
             "slides": "スライド",
             "document": "文書",
-            "image": "画像"
+            "image": "画像",
+            "chart": "グラフ",
+            "flashcards": "フラッシュカード",
+            "tabs": "タブ",
+            "multiple_choice": "複数選択の質問",
+            "process": "プロセス",
+            "html": "HTML ページ"
           }
         },
         "no_section": "セクションなし",
@@ -5055,7 +5644,10 @@
     "public_api_required": "パブリック API にアクセスするには、Early Adopter または Enterprise にアップグレードしてください。",
     "webhooks_required": "Webhook を使用するには、Early Adopter または Enterprise にアップグレードしてください。",
     "unlock_field": "この設定のロックを解除するにはアップグレードしてください",
-    "zapier_required": "Zapier には、Early Adopter プランまたは Enterprise プランが必要です。"
+    "zapier_required": "Zapier には、Early Adopter プランまたは Enterprise プランが必要です。",
+    "context": {
+      "model": "{model} は有料プランで利用できます。"
+    }
   },
   "automation": {
     "title": "自動化",
@@ -6413,11 +7005,17 @@
     },
     "organization_name": {
       "min_char": "組織には 5 文字以上の文字が含まれている必要があります",
-      "hyphen_rule": "組織名の先頭または末尾にハイフンを使用することはできません"
+      "hyphen_rule": "組織名の先頭または末尾にハイフンを使用することはできません",
+      "max_char": "組織名は 120 文字以内で入力してください"
     },
     "site_name": {
       "min_char": "Academy サブドメインには 5 文字以上を含める必要があります",
-      "hyphen_rule": "Academy サブドメインはハイフンで開始または終了することはできません"
+      "hyphen_rule": "Academy サブドメインはハイフンで開始または終了することはできません",
+      "max_char": "アカデミーのサブドメインは 63 文字以内で入力してください",
+      "characters": "アカデミーのサブドメインには英数字とハイフンのみ使用できます",
+      "taken": "このサブドメインはすでに使用されています。別のものをお試しください。",
+      "reserved": "このサブドメインは予約されています。別のものをお試しください。",
+      "invalid": "有効なアカデミーのサブドメインを入力してください"
     },
     "news_feed": {
       "min_char": "フィールドには 5 文字以上を含める必要があります"
@@ -6530,6 +7128,9 @@
       "custom": "{message}",
       "required_field": "このフィールドは必須です",
       "invalid_field": "無効な値"
+    },
+    "organization": {
+      "theme_color": "色は #1d4ed8 のような 16 進数値で入力してください"
     }
   },
   "ai_assistant": {
@@ -6687,7 +7288,14 @@
         "add_youtube_video_to_lesson": "YouTubeビデオの埋め込み",
         "get_lesson_history": "レッスン履歴を読む",
         "restore_lesson_version": "以前のバージョンの復元",
-        "undo_lesson_change": "変更を元に戻す"
+        "undo_lesson_change": "変更を元に戻す",
+        "get_workspace_context": "ブランド設定を読み取っています",
+        "update_course_certificate": "修了証をオンにしています",
+        "write_lesson_chart_block": "グラフを保存しています",
+        "write_lesson_flashcards_block": "フラッシュカードを保存しています",
+        "write_lesson_tabs_block": "タブを保存しています",
+        "write_lesson_multiple_choice_block": "複数選択の質問を保存しています",
+        "write_lesson_process_block": "プロセスを保存しています"
       },
       "meta": {
         "lesson_char_count": "({count, plural, other {# 文字}})",
@@ -6741,7 +7349,14 @@
         "add_youtube_video_to_lesson": "埋め込みビデオ: {title}",
         "get_lesson_history": "レッスン履歴を読み込みました",
         "restore_lesson_version": "レッスンの以前のバージョンを復元しました",
-        "undo_lesson_change": "変更を元に戻しました"
+        "undo_lesson_change": "変更を元に戻しました",
+        "get_workspace_context": "ワークスペースを読み取り · {count} 件",
+        "update_course_certificate": "ダウンロード可能な修了証をオンにしました",
+        "write_lesson_chart_block": "{title} にグラフを保存しました",
+        "write_lesson_flashcards_block": "{title} にフラッシュカードを保存しました",
+        "write_lesson_tabs_block": "{title} にタブを保存しました",
+        "write_lesson_multiple_choice_block": "{title} に複数選択の質問を保存しました",
+        "write_lesson_process_block": "{title} にプロセスを保存しました"
       }
     },
     "mention_lesson": "レッスン",
@@ -8033,6 +8648,89 @@
       "permissions_count": "{count} エリア",
       "revoke": "アクセス権の削除",
       "revoke_confirm": "このアプリのアクセスを削除しますか?すぐに動作を停止します。"
+    }
+  },
+  "course_build": {
+    "heading": {
+      "reading": "ウェブサイトを読み取っています",
+      "reading_highlight": "ウェブサイト",
+      "planning": "コースを計画しています",
+      "planning_highlight": "コース",
+      "writing": "コースを作成しています",
+      "writing_highlight": "コース",
+      "done": "コースの準備ができました",
+      "done_highlight": "準備",
+      "nothing": "コースを作成するための情報が足りません",
+      "nothing_highlight": "コース",
+      "outline": "下書きの構成を作成しました",
+      "outline_highlight": "下書きの構成",
+      "failed": "コースを作成できませんでした",
+      "failed_highlight": "コース"
+    },
+    "sources_label": "見つかったもの",
+    "courses_label": "あなたのコース",
+    "source_kind": {
+      "product_site": "製品サイト",
+      "help_center": "ヘルプセンター",
+      "docs": "ドキュメント",
+      "academy": "アカデミー",
+      "community": "コミュニティ",
+      "other": "ウェブサイト"
+    },
+    "source_pages": "{count, plural, other {# ページ}}",
+    "source_status": {
+      "failed": "読み取れませんでした"
+    },
+    "course_status": {
+      "planned": "待機中",
+      "writing": "セクション {current}/{total} を作成中",
+      "checking": "確認中",
+      "ready": "準備完了",
+      "failed": "作成できませんでした"
+    },
+    "planning_step": {
+      "understand": "{count} ページから製品を学習しています",
+      "plan": "コースとそのセクションを選んでいます",
+      "hint": "数分かかります。完了するとコースがここに表示されます。"
+    },
+    "nothing_body": "ウェブサイトにコースを作成できるだけの製品ドキュメントがありません。コースはご自身で作成できます。",
+    "card_body": "{site} から。各コースは準備ができ次第、未公開のままここに追加されます。",
+    "gate": {
+      "no_sources": "コースを作成できるドキュメントが見つかりませんでした。このサイトのヘルプセンターはログインの内側にあるか、存在しません。ドキュメントを追加するか、コースをご自身で作成してください。",
+      "blocked": "このサイトはページの自動読み取りを許可していないため、作成の元になる情報がありませんでした。コースをご自身で作成するか、公開ヘルプセンターを追加してください。",
+      "refuses_ai_input": "このウェブサイトは AI ツールによる読み取りを望んでいないため、そのままにしました。コースをご自身で作成するか、公開ヘルプセンターを追加してください。",
+      "login": "ドキュメントがログインの内側にあるため、読み取れませんでした。コースをご自身で作成するか、公開ヘルプセンターを指定してください。",
+      "too_few_pages": "ドキュメントが 1〜2 ページしか見つからず、コースを作成するには足りません。コースをご自身で作成するか、ドキュメントを追加してください。",
+      "too_few_words": "ドキュメントの記述が少なすぎてコースを作成できません。コースをご自身で作成するか、ヘルプセンターの内容を充実させてください。"
+    },
+    "outline": {
+      "refuses_ai_input": "このウェブサイトは AI ツールによる読み取りを望んでいないため、そのままにしました。いただいた内容をもとに下書きの構成を作成しました。内容を追加してください。",
+      "blocked": "このウェブサイトはページの自動読み取りを許可していないため、いただいた内容をもとに下書きの構成を作成しました。内容を追加してください。",
+      "login": "ドキュメントがログインの内側にあるため、読み取れませんでした。いただいた内容をもとに下書きの構成を作成しました。内容を追加してください。",
+      "no_sources": "コースを作成できるページが見つからなかったため、いただいた内容をもとに下書きの構成を作成しました。内容を追加してください。",
+      "empty": "ウェブサイトにコースを作成できるだけの記述がないため、いただいた内容をもとに下書きの構成を作成しました。内容を追加してください。"
+    },
+    "basis": {
+      "documentation": "ドキュメントをもとに作成",
+      "product": "ウェブサイトの製品ページをもとに作成",
+      "topic": "トピックコース（ウェブサイトの記事をもとに作成）",
+      "outline": "下書きの構成：内容を追加してください"
+    },
+    "failed_body": "コースの準備ができる前に処理が停止しました。ワークスペースは変更されていません。コースページからもう一度お試しください。",
+    "try_again": "もう一度試してください",
+    "try_again_failed": "新しい作成を開始できませんでした。しばらくしてからもう一度お試しください。"
+  },
+  "owner_edit_bar": {
+    "label": "オーナーとして表示中",
+    "region_label": "アカデミーオーナー用ツール",
+    "catalog": {
+      "edit_courses": "コースを編集",
+      "edit_page_design": "ページデザインを編集"
+    },
+    "course": {
+      "edit_landing_page": "ランディングページを編集",
+      "edit_lessons": "レッスンを編集",
+      "settings": "設定"
     }
   }
 }

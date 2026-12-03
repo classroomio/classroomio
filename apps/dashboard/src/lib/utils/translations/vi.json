@@ -151,11 +151,17 @@
     },
     "site_name": {
       "min_char": "Tên miền phụ của Học viện phải chứa 5 ký tự trở lên",
-      "hyphen_rule": "Tên miền phụ của Học viện không thể bắt đầu hoặc kết thúc bằng dấu gạch nối"
+      "hyphen_rule": "Tên miền phụ của Học viện không thể bắt đầu hoặc kết thúc bằng dấu gạch nối",
+      "characters": "Tên miền phụ của học viện chỉ có thể chứa chữ cái, số và dấu gạch nối",
+      "max_char": "Tên miền phụ của học viện không được vượt quá 63 ký tự",
+      "taken": "Tên miền phụ này đã được dùng. Hãy thử tên khác.",
+      "reserved": "Tên miền phụ này được bảo lưu. Hãy thử tên khác.",
+      "invalid": "Nhập tên miền phụ học viện hợp lệ"
     },
     "organization_name": {
       "min_char": "Tổ chức phải chứa 5 ký tự trở lên",
-      "hyphen_rule": "Tên tổ chức không thể bắt đầu hoặc kết thúc bằng dấu gạch nối"
+      "hyphen_rule": "Tên tổ chức không thể bắt đầu hoặc kết thúc bằng dấu gạch nối",
+      "max_char": "Tên tổ chức không được vượt quá 120 ký tự"
     },
     "user_profile": {
       "email": "Địa chỉ email không hợp lệ",
@@ -183,6 +189,9 @@
       "event_types": {
         "required": "Chọn ít nhất một sự kiện"
       }
+    },
+    "organization": {
+      "theme_color": "Nhập màu dạng hex, ví dụ #1d4ed8"
     }
   },
   "generic": {
@@ -437,7 +446,6 @@
       "transcript_saved": "Đã cập nhật bản ghi",
       "transcript_save_failed": "Không thể lưu bản ghi",
       "transcription_already_running": "Công việc chép lời đang được thực hiện cho video này",
-      "video_added_to_lesson": "Video đã được thêm vào bài học",
       "delete_success": "Đã xóa video",
       "delete_in_use": "Video này vẫn được đính kèm với một bài học. Loại bỏ nó ở đó đầu tiên.",
       "delete_failed": "Không thể xóa video",
@@ -476,10 +484,6 @@
       "url_copied": "Đã sao chép URL khóa học",
       "url_copy_failed": "Không thể sao chép URL"
     },
-    "transcription_started": "Transcription started",
-    "transcription_start_failed": "Could not start transcription",
-    "transcription_completed": "Transcription finished",
-    "transcript_fetch_failed": "Could not load transcript",
     "account": {
       "workspaceCreated": "Đã tạo không gian làm việc",
       "workspaceDeleted": "Đã xóa không gian làm việc",
@@ -635,7 +639,10 @@
     "public_api_required": "Nâng cấp lên Early Adopter hoặc Enterprise để truy cập API công khai.",
     "unlock_field": "Nâng cấp để mở khóa cài đặt này",
     "webhooks_required": "Nâng cấp lên Early Adopter hoặc Enterprise để sử dụng webhook.",
-    "zapier_required": "Zapier yêu cầu gói Early Adopter hoặc Enterprise."
+    "zapier_required": "Zapier yêu cầu gói Early Adopter hoặc Enterprise.",
+    "context": {
+      "model": "{model} có trong các gói trả phí."
+    }
   },
   "student_progress": {
     "courses": "Khóa học",
@@ -1058,7 +1065,6 @@
           "unlock_all": "Phát hành tất cả"
         },
         "certificate_deadline_required": "Đặt thời hạn chứng chỉ đầu tiên",
-        "go_to_certificate_settings": "Đi tới Cài đặt chứng chỉ",
         "completion_deadline_label": "Thời hạn hoàn thành khóa học",
         "completion_deadline_helper": "Học viên phải hoàn thành khóa học trước ngày và giờ này (giờ địa phương). Để trống nếu không có hạn chót.",
         "go_to_completion_deadline": "Đi tới thời hạn hoàn thành",
@@ -1608,9 +1614,6 @@
           "progress": "Tiến độ",
           "in_progress": "Đang tiến hành",
           "completed": "Đã hoàn thành",
-          "membership": "Tư cách thành viên",
-          "joined": "Đã tham gia",
-          "invited": "Đã được mời, chưa có tài khoản",
           "certificate": "Giấy chứng nhận",
           "earned": "kiếm được",
           "not_earned": "Không kiếm được",
@@ -2501,8 +2504,6 @@
                 "vimeo_privacy_hint_prefix": "Đối với video bị hạn chế theo tên miền, hãy thêm",
                 "vimeo_privacy_hint_suffix": "vào cài đặt quyền riêng tư của Vimeo.",
                 "vimeo_privacy_error_title": "Việc nhúng video bị hạn chế bởi cài đặt quyền riêng tư của Vimeo",
-                "vimeo_privacy_error_prefix": "Video này có các hạn chế về quyền riêng tư ở cấp độ tên miền. Để cho phép phát lại, hãy thêm",
-                "vimeo_privacy_error_suffix": "vào các tên miền được phép của video trong cài đặt video Vimeo của bạn.",
                 "vimeo_retry_label": "Thử phát lại",
                 "vimeo_learner_error_title": "Video không khả dụng",
                 "vimeo_learner_error_description": "Video này tạm thời không khả dụng. Vui lòng thông báo cho giảng viên của bạn.",
@@ -2567,8 +2568,6 @@
             },
             "slide": {
               "title": "Slide",
-              "slide_link": "Liên kết slide",
-              "helper_message": "Bạn có thể nhúng Google Trang trình bày hoặc Bản trình bày Canva",
               "add_slide": {
                 "title": "Thêm slide",
                 "search": "Tìm nền tảng",
@@ -3429,7 +3428,9 @@
           "documentation_url": {
             "label": "URL tài liệu (tùy chọn)",
             "hint": "Chúng tôi sẽ đọc trang web này để xây dựng khóa học về sản phẩm thực của bạn."
-          }
+          },
+          "feature_name": "Khách hàng nên áp dụng tính năng nào?",
+          "certification_topic": "Mọi người phải được chứng nhận về nội dung gì?"
         },
         "expert_on_x": {
           "title": "Trở thành chuyên gia về X",
@@ -3445,6 +3446,21 @@
           "title": "Khóa học sản phẩm 101",
           "description": "Một khóa học cơ bản hướng dẫn khách hàng cách sử dụng sản phẩm của bạn.",
           "form_title": "Hãy cho chúng tôi biết về sản phẩm của bạn"
+        },
+        "support_product_training": {
+          "title": "Đào tạo sản phẩm cho hỗ trợ",
+          "description": "Một khóa đào tạo sản phẩm giúp đội ngũ hỗ trợ giải đáp câu hỏi của khách hàng mà không cần chuyển tuyến.",
+          "form_title": "Hãy cho chúng tôi biết về đội ngũ hỗ trợ của bạn"
+        },
+        "feature_adoption": {
+          "title": "Khóa học ngắn về áp dụng tính năng",
+          "description": "Một khóa học ngắn đưa khách hàng hiện có từ việc biết đến một tính năng sang sử dụng nó.",
+          "form_title": "Hãy cho chúng tôi biết về tính năng"
+        },
+        "compliance_certification": {
+          "title": "Chứng nhận tuân thủ",
+          "description": "Một khóa học chứng nhận với bài đánh giá cần đạt và chứng chỉ có thể tải xuống.",
+          "form_title": "Hãy cho chúng tôi biết về chứng nhận"
         }
       }
     },
@@ -4129,7 +4145,6 @@
       "workspace": "Không gian làm việc",
       "personal": "Cá nhân",
       "product": "Sản phẩm",
-      "connections": "Kết nối",
       "security": "Bảo mật",
       "billing": "Thanh toán",
       "branding": "Thương hiệu",
@@ -4152,10 +4167,7 @@
         "blocked": "Thanh toán gần nhất của bạn đã thất bại nên học viên mới không thể ghi danh. Hãy cập nhật phương thức thanh toán để tiếp tục ghi danh.",
         "action": "Cập nhật phương thức thanh toán"
       },
-      "page_subtitle": "Gói của bạn, cổng thanh toán và cách bạn thanh toán cho ClassroomIO.",
-      "ai_credits": "AI credits",
-      "ai_tokens_used": "AI credits đã dùng trong tháng này",
-      "ai_bonus_credits": "AI credits thưởng có sẵn"
+      "page_subtitle": "Gói của bạn, cổng thanh toán và cách bạn thanh toán cho ClassroomIO."
     },
     "integrations": {
       "heading": "Telegram",
@@ -4239,7 +4251,6 @@
       "about": {
         "heading": "Giới thiệu",
         "title": "Tiêu đề",
-        "content": "Nội dung",
         "upload_an_image": "Tải lên một hình ảnh",
         "select_image": "Chọn hình ảnh",
         "create": "Tạo"
@@ -4962,7 +4973,6 @@
     "tic_tac": "ngón chân tictac",
     "see_more": "Xem thêm",
     "whats_new": "Có gì mới",
-    "launch_week": "Tuần ra mắt",
     "feedback": "Phản hồi",
     "documentation": "Tài liệu",
     "need_help": "Cần giúp đỡ?"
@@ -5051,12 +5061,6 @@
     "deeply_appreciate": "chúng tôi đánh giá cao điều đó và sẵn sàng phục vụ bạn."
   },
   "onboarding": {
-    "expanding": "Trên nền tảng khác, mở rộng ở đây",
-    "employees": "Đào tạo nhân viên của tôi",
-    "customers": "Tạo khóa học cho khách hàng của tôi",
-    "explore": "Chỉ ở đây để khám phá",
-    "articles": "Bài viết",
-    "ai": "AI",
     "ai_select": "Chọn một trợ lý AI",
     "ai_required": "Vui lòng chọn một trợ lý AI",
     "ai_providers": {
@@ -5066,14 +5070,9 @@
       "grok": "Grok",
       "perplexity": "Perplexity"
     },
-    "search": "Công cụ tìm kiếm",
-    "social": "Phương tiện truyền thông xã hội",
-    "friends": "Bạn bè và gia đình",
     "fullname": "Tên đầy đủ",
     "name": "Tên tổ chức",
     "organisation_sitename": "Tên miền phụ của học viện",
-    "what_brings": "Điều gì đưa bạn đến",
-    "how": "Bạn biết đến chúng tôi bằng cách nào?",
     "back": "Quay lại",
     "continue": "Tiếp tục",
     "other": "Khác (cho chúng tôi biết)",
@@ -5168,7 +5167,311 @@
       "footer": "Nguồn mở · Tự lưu trữ hoặc đám mây",
       "headline": "Hãy ngừng đào tạo mọi khách hàng {highlight}.",
       "headline_highlight": "bằng tay",
-      "subtitle": "Thiết lập một lần, đăng ký hàng loạt khách hàng của bạn thông qua API. Sau đó theo dõi tiến trình của họ bằng phân tích."
+      "subtitle": "Thiết lập một lần, đăng ký hàng loạt khách hàng của bạn thông qua API. Sau đó theo dõi tiến trình của họ bằng phân tích.",
+      "machine_label": "Một dây chuyền đào tạo di chuyển bài học, bài kiểm tra và bài tập",
+      "carousel_label": "Khách hàng nói gì",
+      "dot_label": "Lời chứng thực {number}",
+      "quotes": {
+        "quickeasy": {
+          "quote": "Chúng tôi thích nó vì nó giúp gửi tài liệu đào tạo đến khách hàng, đồng thời khách hàng có thể theo dõi tiến độ của nhân viên.",
+          "role": "Giám đốc điều hành"
+        },
+        "dr_ozzy": {
+          "quote": "ClassroomIO giúp tôi tập trung vào trải nghiệm học tập thay vì bị cuốn vào một nền tảng phức tạp.",
+          "role": "Điều phối viên chương trình học thuật"
+        },
+        "oss_capital": {
+          "quote": "Nền tảng mã nguồn mở tuyệt vời để tổ chức các bootcamp công nghệ.",
+          "role": "Nhà sáng lập và Thành viên điều hành"
+        }
+      }
+    },
+    "v2": {
+      "common": {
+        "back": "Quay lại",
+        "continue": "Tiếp tục"
+      },
+      "steps": {
+        "business": "Doanh nghiệp của bạn",
+        "customise": "Tùy chỉnh"
+      },
+      "business": {
+        "eyebrow": "Về doanh nghiệp của bạn",
+        "heading": "Cho chúng tôi biết về nhóm của bạn",
+        "heading_highlight": "nhóm của bạn",
+        "subtitle": "Mỗi câu trả lời thêm một khối vào không gian làm việc của bạn. Chúng tôi dùng chúng để soạn các khóa học khởi đầu.",
+        "foothold": "Bạn có thể thay đổi tất cả những điều này sau.",
+        "answered": "Đã trả lời",
+        "locked": "Trả lời các thẻ ở trên để mở thẻ này. Đã khóa.",
+        "optional": "Tùy chọn",
+        "skip": "Bỏ qua",
+        "items": {
+          "outcome": "Mục tiêu đầu tiên",
+          "business": "Doanh nghiệp của bạn",
+          "team": "Nhóm của bạn",
+          "learning": "Khách hàng học như thế nào hiện nay",
+          "source": "Bạn biết đến chúng tôi từ đâu?",
+          "academy": "Học viện của bạn"
+        },
+        "missing": {
+          "outcome": "Chọn một mục tiêu đầu tiên.",
+          "business": "Thêm trang web của bạn hoặc mô tả những gì bạn cung cấp.",
+          "team": "Chọn vai trò và quy mô công ty của bạn.",
+          "learning": "Chọn cách khách hàng học hiện nay."
+        },
+        "outcomes": {
+          "onboard_customers": {
+            "label": "Tiếp nhận khách hàng mới",
+            "hint": "Lộ trình tiếp nhận khách hàng mới"
+          },
+          "explain_product": {
+            "label": "Giải thích sản phẩm của chúng tôi",
+            "hint": "Các khóa học hướng dẫn cơ bản"
+          },
+          "increase_adoption": {
+            "label": "Tăng mức độ sử dụng",
+            "hint": "Lộ trình sau khi ra mắt"
+          },
+          "cut_tickets": {
+            "label": "Giảm yêu cầu lặp lại",
+            "hint": "Khóa học với các câu hỏi thường gặp"
+          }
+        },
+        "context": {
+          "website": "URL trang web",
+          "description": "Mô tả doanh nghiệp của bạn"
+        },
+        "website_label": "Trang web",
+        "website_placeholder": "congtycuaban.vn",
+        "description_label": "Mô tả doanh nghiệp của bạn",
+        "description_placeholder": "Bạn cung cấp gì và ai sử dụng?",
+        "description_helper": "Thêm một hoặc hai câu để chúng tôi có thể soạn các khóa học phù hợp.",
+        "no_ai_hint": "Chúng tôi sẽ bắt đầu với các khóa học mẫu mà bạn có thể chỉnh sửa.",
+        "skip_analysis": "Bỏ qua phân tích trang web",
+        "errors": {
+          "website_invalid": "Liên kết đó có vẻ không đúng. Kiểm tra chính tả, hoặc mô tả doanh nghiệp của bạn.",
+          "website_required": "Thêm trang web của bạn hoặc mô tả doanh nghiệp của bạn.",
+          "description_required": "Cho chúng tôi biết thêm một chút: ít nhất 20 ký tự."
+        },
+        "role_label": "Bạn là",
+        "size_label": "Quy mô công ty",
+        "roles": {
+          "founder": "Nhà sáng lập hoặc CEO",
+          "customer_success": "Thành công khách hàng",
+          "customer_education": "Giáo dục khách hàng",
+          "product": "Sản phẩm",
+          "marketing": "Marketing hoặc Tăng trưởng",
+          "support": "Hỗ trợ",
+          "operations": "Vận hành",
+          "other": "Điều khác"
+        },
+        "source_label": "Bạn tìm thấy chúng tôi ở đâu?",
+        "ai_provider_label": "Ai đã giới thiệu chúng tôi?",
+        "ai_provider_other_label": "Trợ lý nào?",
+        "skipped": "Đã bỏ qua",
+        "save_retrying": "Không thể lưu. Đang thử lại.",
+        "next": "Tiếp",
+        "context_hint": "Được dùng để chọn và soạn các khóa học khởi đầu của bạn.",
+        "describe_instead": "Mô tả thay thế",
+        "source_hint": "Giúp một nhóm nhỏ biết điều gì hiệu quả.",
+        "other_placeholder": "Cho chúng tôi biết thêm",
+        "more_roles": "Thêm",
+        "greeting": "Xin chào,",
+        "greeting_placeholder": "user.name",
+        "sizes": {
+          "solo": "Chỉ mình tôi",
+          "small": "2-9 người",
+          "medium": "10-50 người",
+          "large": "51-200 người",
+          "enterprise": "Trên 200 người"
+        }
+      },
+      "workspace": {
+        "fullname_label": "Họ và tên của bạn là gì?",
+        "fullname_hint": "Đây là cách đồng nghiệp và học viên sẽ thấy bạn.",
+        "org_name_label": "Tên tổ chức của bạn là gì?",
+        "site_name_label": "Tên miền phụ của học viện",
+        "site_name_placeholder": "truongcuatoi",
+        "checking": "Đang kiểm tra tính khả dụng",
+        "available": "Tên miền phụ khả dụng",
+        "errors": {
+          "fullname": "Nhập họ và tên của bạn (ít nhất 5 ký tự)."
+        },
+        "fullname_placeholder": "Joke Silva",
+        "org_name_placeholder": "ví dụ: Tên trường của tôi"
+      },
+      "preparing": {
+        "title": "Đang chuẩn bị không gian làm việc của bạn",
+        "counter": "Bước {current} / {total}",
+        "subtitle": "Đang tạo bản nháp đầu tiên của {orgName}.",
+        "subtitle_sample": "Đang thiết lập các khóa học mẫu mà bạn có thể chỉnh sửa.",
+        "headings": {
+          "understanding": "Đang đọc hiểu doanh nghiệp của bạn",
+          "drafting": "Đang soạn các khóa học của bạn",
+          "organising": "Đang sắp xếp các khóa học của bạn",
+          "finishing": "Đang thiết lập không gian làm việc của bạn"
+        },
+        "rows": {
+          "understanding": "Hiểu sản phẩm của bạn",
+          "drafting": "Chuẩn bị nội dung giáo dục khách hàng của bạn",
+          "organising": "Sắp xếp các khóa học khởi đầu của bạn",
+          "finishing": "Thiết lập không gian làm việc của bạn"
+        },
+        "states": {
+          "done": "Xong",
+          "now": "Đang chạy"
+        },
+        "checklist_label": "Tiến độ thiết lập không gian làm việc",
+        "warning": {
+          "title": "Chúng tôi không thể đọc trang web của bạn",
+          "body": "Chúng tôi đã dùng các khóa học mẫu thay thế. Bạn có thể chỉnh sửa hoặc tạo lại sau khi hoàn tất."
+        },
+        "failed_partial": {
+          "title": "Chúng tôi không thể hoàn tất việc soạn khóa học của bạn",
+          "body": "Chúng tôi đã dùng các khóa học mẫu thay thế. Bạn có thể chỉnh sửa hoặc tạo lại sau khi hoàn tất."
+        },
+        "failed": {
+          "title": "Chúng tôi không thể chuẩn bị khóa học của bạn",
+          "body": "Không gian làm việc của bạn vẫn an toàn. Chỉ các khóa học khởi đầu bị lỗi."
+        },
+        "try_again": "Thử lại",
+        "continue_without": "Tiếp tục mà không có chúng",
+        "headings_highlight": {
+          "understanding": "doanh nghiệp",
+          "drafting": "khóa học",
+          "organising": "khóa học",
+          "finishing": "không gian làm việc"
+        },
+        "blocks_label": "Các khóa học của bạn xếp chồng lên khi được lên kế hoạch",
+        "waiting_block": "Đang lên kế hoạch cho khóa học",
+        "workspace_block": "Học viện của bạn",
+        "continue_background": "Tiếp tục – chúng tôi sẽ tiếp tục xây dựng ở nền",
+        "background_note": "Các khóa học xuất hiện trong trang Khóa học ngay khi sẵn sàng và chúng tôi sẽ gửi email khi tất cả hoàn tất.",
+        "subtitle_from_site": "Bắt đầu từ {site}.",
+        "subtitle_from_description": "Bắt đầu từ mô tả của bạn.",
+        "failed_body": "Có gì đó đã dừng quá trình tạo trước khi khóa học của bạn sẵn sàng. Không gian làm việc của bạn không thay đổi. Hãy thử lại, hoặc tiếp tục và tự tạo khóa học.",
+        "failed_body_final": "Có gì đó đã dừng quá trình tạo trước khi khóa học của bạn sẵn sàng. Không gian làm việc của bạn không thay đổi, nên hãy tiếp tục và tự tạo khóa học.",
+        "canceled": {
+          "heading": "Lần tạo khóa học này đã bị dừng",
+          "heading_highlight": "bị dừng",
+          "body": "Một lần tạo mới hơn đã thay thế, hoặc nó dừng lại trước khi khóa học nào sẵn sàng. Tiếp tục để hoàn tất việc thiết lập không gian làm việc của bạn."
+        },
+        "try_again_limit": "Bạn đã dùng hết số lần thử. Hãy tiếp tục và tạo khóa học từ trang Khóa học.",
+        "background_note_ai": "Chúng tôi sẽ tiếp tục viết trong khi bạn tùy chỉnh. Khóa học nào chưa sẵn sàng khi bạn hoàn tất sẽ được thay bằng một khóa học mẫu mà bạn có thể chỉnh sửa.",
+        "block_kind": {
+          "course": "Khóa học",
+          "workspace": "Không gian làm việc"
+        },
+        "block_status": {
+          "planned": "Đã lên kế hoạch",
+          "writing": "Đang viết",
+          "ready": "Sẵn sàng",
+          "failed": "Không thể tạo"
+        },
+        "status_step": "Bước {current}/{total}: {row}",
+        "status_courses": "{ready} trên {total} khóa học sẵn sàng",
+        "status_ready": "Không gian làm việc của bạn đã sẵn sàng. Tiếp tục khi bạn muốn."
+      },
+      "customise": {
+        "title": "Tùy chỉnh học viện của bạn",
+        "name_label": "Tên học viện",
+        "colour_label": "Màu thương hiệu",
+        "colours": {
+          "blue": "Xanh dương",
+          "rose": "Hồng",
+          "green": "Xanh lá",
+          "orange": "Cam",
+          "purple": "Tím"
+        },
+        "colour_custom": "Tùy chỉnh",
+        "colour_hint": "Điều khiển nút và liên kết trên học viện của bạn.",
+        "colour_invalid": "Dùng giá trị HEX như #5B5FEF hoặc RGB như rgb(91, 95, 239).",
+        "colour_reset": "Đã đặt lại màu thương hiệu.",
+        "reset": "Đặt lại",
+        "themes_label": "Chủ đề",
+        "theme_free": "Miễn phí",
+        "theme_included": "Đã bao gồm",
+        "theme_premium": "Cao cấp",
+        "preview_label": "Xem trước",
+        "previewing_label": "Xem trước",
+        "preview_frame_label": "Học viện của bạn, như khách truy cập sẽ thấy",
+        "use_theme": "Dùng chủ đề này",
+        "apply_theme": "Áp dụng chủ đề",
+        "edit_name": "Sửa tên và logo học viện",
+        "logo_drop": "Thả logo của bạn vào đây",
+        "logo_choose": "hoặc nhấp để chọn · PNG, JPG hoặc SVG",
+        "logo_not_image": "Tệp đó không phải là hình ảnh.",
+        "logo_added": "Đã thêm logo",
+        "logo_shown": "Hiển thị trên cổng thông tin của bạn",
+        "logo_remove": "Xóa",
+        "logo_use_detected": "Dùng logo từ trang web của bạn",
+        "colour_presets_label": "Màu thương hiệu có sẵn",
+        "colour_from_website": "Từ trang web của bạn",
+        "colour_custom_title": "Màu tùy chỉnh",
+        "colour_format_label": "Định dạng màu",
+        "colour_format_hex": "HEX",
+        "colour_format_rgb": "RGB",
+        "colour_picker_label": "Chọn màu tùy chỉnh",
+        "colour_contrast_title": "Độ tương phản thấp.",
+        "colour_contrast_body": "Các liên kết trong học viện của bạn sẽ khó đọc.",
+        "colour_adjusted": "Chúng tôi đã làm màu từ trang web của bạn tối đi một chút để chữ vẫn dễ đọc.",
+        "theme_select": "Chọn {theme}",
+        "theme_selected": "Đã chọn {theme}",
+        "theme_upgrade": "Nâng cấp để dùng {theme}",
+        "theme_preview": "Xem trước {theme}"
+      },
+      "welcome": {
+        "title": "Chào mừng đến không gian làm việc của bạn",
+        "body_samples": "Chúng tôi đã thêm vài khóa học mẫu để bạn bắt đầu. Bạn có thể thoải mái chỉnh sửa, xuất bản hoặc xóa chúng.",
+        "body_empty": "Không gian làm việc của bạn đã sẵn sàng. Tạo khóa học bất cứ khi nào bạn muốn.",
+        "later": "Để sau",
+        "take_tour": "Tham quan"
+      },
+      "load_error": {
+        "title": "Không thể tải thiết lập của bạn",
+        "body": "Kiểm tra kết nối và thử lại. Câu trả lời của bạn đã được lưu.",
+        "retry": "Thử lại"
+      },
+      "tour": {
+        "region": "Hướng dẫn sản phẩm",
+        "counter": "{position} trên {total}",
+        "next": "Tiếp",
+        "back": "Quay lại",
+        "done": "Xong",
+        "skip": "Bỏ qua hướng dẫn",
+        "hint_click": "Nhấp để tiếp tục",
+        "resume": {
+          "title": "Tiếp tục chuyến tham quan",
+          "body": "Còn lại {count, plural, other {# bước}}. Hãy quay lại khóa học của bạn để tiếp tục từ nơi bạn đã dừng.",
+          "action": "Quay lại khóa học"
+        },
+        "steps": {
+          "courses-list": {
+            "title": "Khám phá các khóa học của bạn",
+            "body": "Các khóa học khởi đầu của bạn ở đây. Chúng vẫn là bản nháp cho đến khi bạn xuất bản."
+          },
+          "open-course": {
+            "title": "Mở một khóa học",
+            "body": "Mở khóa học đầu tiên để xem và sửa các bài học."
+          },
+          "templates": {
+            "title": "Tạo khóa học khác",
+            "body": "Bắt đầu với khóa học trống hoặc chọn mẫu từ thư viện."
+          },
+          "landing-page": {
+            "title": "Thiết kế trang đích của bạn",
+            "body": "Chọn chủ đề, sửa các phần và xem bản xem trước thay đổi khi bạn nhập."
+          },
+          "audience": {
+            "title": "Mời học viên của bạn",
+            "body": "Thêm học viên và giảng viên, và xem ai đã tham gia."
+          },
+          "academy": {
+            "title": "Xem trước học viện của bạn",
+            "body": "Mở học viện của bạn để xem những gì học viên thấy."
+          }
+        }
+      }
     }
   },
   "new_course_modal": {
@@ -6315,7 +6618,9 @@
         "attach_document_to_lesson": "Thêm tài liệu",
         "get_lesson_history": "Đọc lịch sử bài học",
         "restore_lesson_version": "Khôi phục phiên bản cũ hơn",
-        "undo_lesson_change": "Hoàn tác một thay đổi"
+        "undo_lesson_change": "Hoàn tác một thay đổi",
+        "get_workspace_context": "Đang đọc cài đặt thương hiệu của bạn",
+        "update_course_certificate": "Đang bật chứng chỉ"
       },
       "meta": {
         "lesson_char_count": "({count, plural, one {# ký tự} other {# ký tự}})",
@@ -6374,7 +6679,9 @@
         "attach_document_to_lesson": "Tài liệu đã thêm: {title}",
         "get_lesson_history": "Đã tải lịch sử bài học",
         "restore_lesson_version": "Đã khôi phục phiên bản trước của bài học",
-        "undo_lesson_change": "Đã hoàn tác thay đổi"
+        "undo_lesson_change": "Đã hoàn tác thay đổi",
+        "get_workspace_context": "Đã đọc không gian làm việc · {count} mục",
+        "update_course_certificate": "Đã bật chứng chỉ có thể tải xuống"
       }
     },
     "student_empty_state": "Hãy hỏi tôi bất cứ điều gì về khóa học này - nhận lời giải thích, tự kiểm tra hoặc tóm tắt những gì bạn đang đọc.",
@@ -8342,5 +8649,88 @@
     },
     "close": "Đóng",
     "dismiss": "Hiểu rồi"
+  },
+  "owner_edit_bar": {
+    "label": "Đang xem với tư cách chủ sở hữu",
+    "region_label": "Công cụ chủ sở hữu học viện",
+    "catalog": {
+      "edit_courses": "Sửa khóa học",
+      "edit_page_design": "Sửa thiết kế trang"
+    },
+    "course": {
+      "edit_landing_page": "Sửa trang đích",
+      "edit_lessons": "Sửa bài học",
+      "settings": "Cài đặt"
+    }
+  },
+  "course_build": {
+    "heading": {
+      "reading": "Đang đọc trang web của bạn",
+      "reading_highlight": "trang web",
+      "planning": "Đang lập kế hoạch khóa học của bạn",
+      "planning_highlight": "khóa học",
+      "writing": "Đang viết khóa học của bạn",
+      "writing_highlight": "khóa học",
+      "done": "Khóa học của bạn đã sẵn sàng",
+      "done_highlight": "sẵn sàng",
+      "nothing": "Không đủ nội dung để tạo khóa học",
+      "nothing_highlight": "khóa học",
+      "outline": "Chúng tôi đã tạo một dàn ý nháp",
+      "outline_highlight": "dàn ý nháp",
+      "failed": "Chúng tôi không thể tạo khóa học của bạn",
+      "failed_highlight": "khóa học"
+    },
+    "sources_label": "Những gì chúng tôi tìm thấy",
+    "courses_label": "Khóa học của bạn",
+    "source_kind": {
+      "product_site": "Trang sản phẩm",
+      "help_center": "Trung tâm trợ giúp",
+      "docs": "Tài liệu",
+      "academy": "Học viện",
+      "community": "Cộng đồng",
+      "other": "Trang web"
+    },
+    "source_pages": "{count, plural, other {# trang}}",
+    "source_status": {
+      "failed": "Không thể đọc"
+    },
+    "course_status": {
+      "planned": "Đang chờ",
+      "writing": "Đang viết phần {current}/{total}",
+      "checking": "Đang kiểm tra",
+      "ready": "Sẵn sàng",
+      "failed": "Không thể tạo"
+    },
+    "planning_step": {
+      "understand": "Tìm hiểu sản phẩm của bạn từ {count} trang",
+      "plan": "Chọn khóa học của bạn và các phần của chúng",
+      "hint": "Việc này mất vài phút. Khóa học của bạn sẽ xuất hiện ở đây sau đó."
+    },
+    "nothing_body": "Trang web của bạn không có đủ tài liệu sản phẩm để tạo khóa học. Bạn có thể tự tạo khóa học.",
+    "card_body": "Từ {site}. Mỗi khóa học được thêm vào đây, chưa xuất bản, ngay khi sẵn sàng.",
+    "gate": {
+      "no_sources": "Chúng tôi không tìm thấy tài liệu nào để tạo khóa học. Trang này để trung tâm trợ giúp sau trang đăng nhập, hoặc không có, nên hãy thêm tài liệu hoặc tự tạo khóa học.",
+      "blocked": "Trang web của bạn không cho phép đọc tự động các trang của nó, nên chúng tôi không có gì để tạo khóa học. Hãy tự tạo khóa học hoặc thêm một trung tâm trợ giúp công khai.",
+      "refuses_ai_input": "Trang web của bạn yêu cầu không cho công cụ AI đọc, nên chúng tôi để nguyên. Hãy tự tạo khóa học hoặc thêm một trung tâm trợ giúp công khai.",
+      "login": "Tài liệu của bạn nằm sau trang đăng nhập nên chúng tôi không thể đọc. Hãy tự tạo khóa học hoặc chỉ cho chúng tôi một trung tâm trợ giúp công khai.",
+      "too_few_pages": "Chúng tôi chỉ tìm thấy một hai trang tài liệu, không đủ để tạo khóa học. Hãy tự tạo khóa học hoặc thêm tài liệu.",
+      "too_few_words": "Tài liệu của bạn có quá ít chi tiết bằng văn bản để tạo khóa học. Hãy tự tạo khóa học hoặc bổ sung chi tiết cho trung tâm trợ giúp."
+    },
+    "outline": {
+      "refuses_ai_input": "Trang web của bạn yêu cầu không cho công cụ AI đọc, nên chúng tôi để nguyên. Chúng tôi đã tạo dàn ý nháp từ những gì bạn cho chúng tôi biết. Hãy thêm nội dung của bạn vào đó.",
+      "blocked": "Trang web của bạn không cho phép đọc tự động các trang, nên chúng tôi đã tạo dàn ý nháp từ những gì bạn cho chúng tôi biết. Hãy thêm nội dung của bạn vào đó.",
+      "login": "Tài liệu của bạn nằm sau trang đăng nhập nên chúng tôi không thể đọc. Chúng tôi đã tạo dàn ý nháp từ những gì bạn cho chúng tôi biết. Hãy thêm nội dung của bạn vào đó.",
+      "no_sources": "Chúng tôi không tìm thấy trang nào để tạo khóa học, nên đã tạo dàn ý nháp từ những gì bạn cho chúng tôi biết. Hãy thêm nội dung của bạn vào đó.",
+      "empty": "Trang web của bạn có quá ít nội dung bằng văn bản để tạo khóa học, nên chúng tôi đã tạo dàn ý nháp từ những gì bạn cho chúng tôi biết. Hãy thêm nội dung của bạn vào đó."
+    },
+    "basis": {
+      "documentation": "Được tạo từ tài liệu của bạn",
+      "product": "Được tạo từ các trang sản phẩm trên trang web của bạn",
+      "topic": "Khóa học theo chủ đề, được tạo từ các bài viết trên trang web của bạn",
+      "outline": "Dàn ý nháp: thêm nội dung của bạn"
+    },
+    "failed_body": "Có gì đó đã dừng quá trình tạo trước khi khóa học của bạn sẵn sàng. Không gian làm việc của bạn không thay đổi, và bạn có thể thử lại từ trang Khóa học.",
+    "try_again": "Thử lại",
+    "try_again_failed": "Chúng tôi không thể bắt đầu một lần tạo mới. Vui lòng thử lại sau giây lát."
   }
 }

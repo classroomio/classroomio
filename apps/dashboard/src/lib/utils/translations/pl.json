@@ -151,11 +151,17 @@
     },
     "site_name": {
       "min_char": "Subdomena Academy musi zawierać 5 lub więcej znaków",
-      "hyphen_rule": "Subdomena Academy nie może zaczynać się ani kończyć łącznikiem"
+      "hyphen_rule": "Subdomena Academy nie może zaczynać się ani kończyć łącznikiem",
+      "characters": "Subdomena akademii może zawierać tylko litery, cyfry i myślniki",
+      "max_char": "Subdomena akademii może mieć maksymalnie 63 znaki",
+      "taken": "Ta subdomena jest już zajęta. Spróbuj innej.",
+      "reserved": "Ta subdomena jest zarezerwowana. Spróbuj innej.",
+      "invalid": "Podaj prawidłową subdomenę akademii"
     },
     "organization_name": {
       "min_char": "Organizacja musi zawierać co najmniej 5 znaków",
-      "hyphen_rule": "Nazwa organizacji nie może zaczynać się ani kończyć łącznikiem"
+      "hyphen_rule": "Nazwa organizacji nie może zaczynać się ani kończyć łącznikiem",
+      "max_char": "Nazwa organizacji może mieć maksymalnie 120 znaków"
     },
     "user_profile": {
       "email": "Nieprawidłowy adres e-mail",
@@ -183,6 +189,9 @@
       "event_types": {
         "required": "Wybierz co najmniej jedno zdarzenie"
       }
+    },
+    "organization": {
+      "theme_color": "Podaj kolor w formacie szesnastkowym, np. #1d4ed8"
     }
   },
   "generic": {
@@ -437,7 +446,6 @@
       "transcript_saved": "Transkrypcja zaktualizowana",
       "transcript_save_failed": "Nie udało się zapisać transkrypcji",
       "transcription_already_running": "Zadanie transkrypcji tego filmu wideo jest już w toku",
-      "video_added_to_lesson": "Film dodany do lekcji",
       "delete_success": "Film usunięty",
       "delete_in_use": "Ten film jest nadal dołączony do lekcji. Najpierw usuń go tam.",
       "delete_failed": "Nie udało się usunąć filmu",
@@ -476,10 +484,6 @@
       "url_copied": "Skopiowano adres URL kursu",
       "url_copy_failed": "Nie można skopiować adresu URL"
     },
-    "transcription_started": "Transcription started",
-    "transcription_start_failed": "Could not start transcription",
-    "transcription_completed": "Transcription finished",
-    "transcript_fetch_failed": "Could not load transcript",
     "account": {
       "workspaceCreated": "Utworzono obszar roboczy",
       "workspaceDeleted": "Obszar roboczy został usunięty",
@@ -635,7 +639,10 @@
     "public_api_required": "Uaktualnij do Early Adopter lub Enterprise, aby uzyskać dostęp do publicznego API.",
     "unlock_field": "Uaktualnij, aby odblokować to ustawienie",
     "webhooks_required": "Przejdź na plan Early Adopter lub Enterprise, aby korzystać z webhooków.",
-    "zapier_required": "Zapier wymaga planu Early Adopter lub Enterprise."
+    "zapier_required": "Zapier wymaga planu Early Adopter lub Enterprise.",
+    "context": {
+      "model": "{model} jest dostępny w płatnych planach."
+    }
   },
   "student_progress": {
     "courses": "Kursy",
@@ -1058,7 +1065,6 @@
           "unlock_all": "Udostępnij wszystkie"
         },
         "certificate_deadline_required": "Najpierw ustal termin wydania certyfikatu",
-        "go_to_certificate_settings": "Przejdź do Ustawień certyfikatu",
         "completion_deadline_label": "Termin zakończenia kursu",
         "completion_deadline_helper": "Uczniowie muszą ukończyć kurs przed tą datą i godziną (czas lokalny). Pozostaw puste, jeśli nie ma terminu.",
         "go_to_completion_deadline": "Przejdź do terminu ukończenia",
@@ -1608,9 +1614,6 @@
           "progress": "Postęp",
           "in_progress": "W toku",
           "completed": "Ukończono",
-          "membership": "Członkostwo",
-          "joined": "Dołączył",
-          "invited": "Zaproszono, nie masz jeszcze konta",
           "certificate": "Certyfikat",
           "earned": "Zdobyte",
           "not_earned": "Nie zarobione",
@@ -2501,8 +2504,6 @@
                 "vimeo_privacy_hint_prefix": "W przypadku filmów z ograniczeniami domeny dodaj",
                 "vimeo_privacy_hint_suffix": "do ustawień prywatności Vimeo.",
                 "vimeo_privacy_error_title": "Osadzanie ograniczone przez ustawienia prywatności Vimeo",
-                "vimeo_privacy_error_prefix": "Ten film ma ograniczenia prywatności na poziomie domeny. Aby zezwolić na odtwarzanie, dodaj",
-                "vimeo_privacy_error_suffix": "do dozwolonych domen filmu w ustawieniach wideo Vimeo.",
                 "vimeo_retry_label": "Spróbuj ponownie odtworzyć",
                 "vimeo_learner_error_title": "Film niedostępny",
                 "vimeo_learner_error_description": "Ten film jest tymczasowo niedostępny. Poinformuj o tym swojego instruktora.",
@@ -2567,8 +2568,6 @@
             },
             "slide": {
               "title": "Slajd",
-              "slide_link": "Link do slajdu",
-              "helper_message": "Możesz osadzić Prezentacje Google lub Prezentację Canva",
               "add_slide": {
                 "title": "Dodaj slajd",
                 "search": "Szukaj platform",
@@ -3429,7 +3428,9 @@
           "documentation_url": {
             "label": "Adres URL dokumentacji (opcjonalnie)",
             "hint": "Przeczytamy tę witrynę, aby oprzeć kurs na Twoim prawdziwym produkcie."
-          }
+          },
+          "feature_name": "Którą funkcję powinni wdrożyć klienci?",
+          "certification_topic": "Z czego osoby muszą być certyfikowane?"
         },
         "expert_on_x": {
           "title": "Zostań ekspertem w dziedzinie X",
@@ -3445,6 +3446,21 @@
           "title": "Kurs Produktu 101",
           "description": "Kurs podstawowy, który uczy klientów, jak korzystać z Twojego produktu.",
           "form_title": "Opowiedz nam o swoim produkcie"
+        },
+        "support_product_training": {
+          "title": "Szkolenie produktowe dla wsparcia",
+          "description": "Szkolenie produktowe, które pomaga zespołowi wsparcia rozwiązywać pytania klientów bez eskalacji.",
+          "form_title": "Opowiedz nam o swoim zespole wsparcia"
+        },
+        "feature_adoption": {
+          "title": "Mini-kurs wdrażania funkcji",
+          "description": "Krótki kurs, który prowadzi obecnych klientów od wiedzy o funkcji do jej realnego używania.",
+          "form_title": "Opowiedz nam o funkcji"
+        },
+        "compliance_certification": {
+          "title": "Certyfikacja zgodności",
+          "description": "Kurs certyfikacyjny z oceną do zaliczenia i certyfikatem do pobrania.",
+          "form_title": "Opowiedz nam o certyfikacji"
         }
       }
     },
@@ -4129,7 +4145,6 @@
       "workspace": "Obszar roboczy",
       "personal": "Osobiste",
       "product": "Produkt",
-      "connections": "Połączenia",
       "security": "Bezpieczeństwo",
       "billing": "Rozliczenia",
       "branding": "Marka",
@@ -4152,10 +4167,7 @@
         "blocked": "Ostatnia płatność nie powiodła się, więc nowi uczniowie nie mogą się zapisać. Zaktualizuj metodę płatności, aby wznowić zapisy.",
         "action": "Zaktualizuj metodę płatności"
       },
-      "page_subtitle": "Twój plan, portal rozliczeniowy i sposób płatności za ClassroomIO.",
-      "ai_credits": "AI credits",
-      "ai_tokens_used": "AI credits wykorzystane w tym miesiącu",
-      "ai_bonus_credits": "dostępne bonusowe AI credits"
+      "page_subtitle": "Twój plan, portal rozliczeniowy i sposób płatności za ClassroomIO."
     },
     "integrations": {
       "heading": "Telegram",
@@ -4239,7 +4251,6 @@
       "about": {
         "heading": "O",
         "title": "Tytuł",
-        "content": "Treść",
         "upload_an_image": "Prześlij obraz",
         "select_image": "Wybierz Obraz",
         "create": "Utwórz"
@@ -4962,7 +4973,6 @@
     "tic_tac": "Palec kleszczowy",
     "see_more": "Zobacz więcej",
     "whats_new": "Co nowego",
-    "launch_week": "Tydzień uruchomienia",
     "feedback": "Opinie",
     "documentation": "Dokumentacja",
     "need_help": "Potrzebujesz pomocy?"
@@ -5051,12 +5061,6 @@
     "deeply_appreciate": "bardzo to doceniamy i jesteśmy do Twojej dyspozycji."
   },
   "onboarding": {
-    "expanding": "Na innej platformie, rozwijamy się tutaj",
-    "employees": "Szkoluj moich pracowników",
-    "customers": "Twórz kursy dla moich klientów",
-    "explore": "Właśnie tu, żeby zwiedzać",
-    "articles": "Artykuły",
-    "ai": "AI",
     "ai_select": "Wybierz asystenta AI",
     "ai_required": "Wybierz asystenta AI",
     "ai_providers": {
@@ -5066,14 +5070,9 @@
       "grok": "Grok",
       "perplexity": "Perplexity"
     },
-    "search": "Wyszukiwarka",
-    "social": "Media społecznościowe",
-    "friends": "Przyjaciele i rodzina",
     "fullname": "Pełne imię i nazwisko",
     "name": "Nazwa organizacji",
     "organisation_sitename": "Subdomena Akademii",
-    "what_brings": "Do czego cię sprowadza",
-    "how": "Jak się o nas dowiedziałeś?",
     "back": "Powrót",
     "continue": "Kontynuuj",
     "other": "Inne (powiedz nam)",
@@ -5168,7 +5167,311 @@
       "footer": "Open source · Self-host lub chmura",
       "headline": "Przestań szkolić każdego klienta {highlight}.",
       "headline_highlight": "ręcznie",
-      "subtitle": "Skonfiguruj raz i zbiorczo rejestruj klientów za pośrednictwem interfejsu API. Następnie śledź ich postępy za pomocą analiz."
+      "subtitle": "Skonfiguruj raz i zbiorczo rejestruj klientów za pośrednictwem interfejsu API. Następnie śledź ich postępy za pomocą analiz.",
+      "machine_label": "Linia szkoleniowa, która przesuwa lekcje, quizy i zadania",
+      "carousel_label": "Co mówią klienci",
+      "dot_label": "Opinia {number}",
+      "quotes": {
+        "quickeasy": {
+          "quote": "Uwielbiamy go, bo pomaga nam dostarczać materiały szkoleniowe klientom, a klienci mogą śledzić postępy swoich pracowników.",
+          "role": "Dyrektor zarządzający"
+        },
+        "dr_ozzy": {
+          "quote": "ClassroomIO pomaga mi skupić się na doświadczeniu uczenia się, zamiast gubić się w skomplikowanej platformie.",
+          "role": "Koordynator programów akademickich"
+        },
+        "oss_capital": {
+          "quote": "Świetna platforma open source do prowadzenia bootcampów technologicznych.",
+          "role": "Założyciel i partner zarządzający"
+        }
+      }
+    },
+    "v2": {
+      "common": {
+        "back": "Wstecz",
+        "continue": "Kontynuuj"
+      },
+      "steps": {
+        "business": "Twoja firma",
+        "customise": "Dostosuj"
+      },
+      "business": {
+        "eyebrow": "O Twojej firmie",
+        "heading": "Opowiedz nam o swoim zespole",
+        "heading_highlight": "swoim zespole",
+        "subtitle": "Każda odpowiedź dodaje blok do Twojej przestrzeni roboczej. Używamy ich do tworzenia projektów Twoich kursów początkowych.",
+        "foothold": "Wszystko to możesz zmienić później.",
+        "answered": "Odpowiedziano",
+        "locked": "Odpowiedz na karty powyżej, aby otworzyć tę. Zablokowana.",
+        "optional": "Opcjonalne",
+        "skip": "Pomiń",
+        "items": {
+          "outcome": "Pierwszy cel",
+          "business": "Twoja firma",
+          "team": "Twój zespół",
+          "learning": "Jak klienci uczą się dziś",
+          "source": "Skąd o nas wiesz?",
+          "academy": "Twoja akademia"
+        },
+        "missing": {
+          "outcome": "Wybierz pierwszy cel.",
+          "business": "Dodaj swoją stronę internetową lub opisz, co oferujesz.",
+          "team": "Wybierz swoją rolę i wielkość firmy.",
+          "learning": "Wybierz, jak klienci uczą się dziś."
+        },
+        "outcomes": {
+          "onboard_customers": {
+            "label": "Wdrażanie nowych klientów",
+            "hint": "Ścieżka wdrożenia nowych klientów"
+          },
+          "explain_product": {
+            "label": "Wyjaśnij nasz produkt",
+            "hint": "Podstawowe kursy instruktażowe"
+          },
+          "increase_adoption": {
+            "label": "Zwiększ adopcję",
+            "hint": "Ścieżka wykraczająca poza uruchomienie"
+          },
+          "cut_tickets": {
+            "label": "Ogranicz powtarzające się zgłoszenia",
+            "hint": "Kurs z najczęściej zadawanymi pytaniami"
+          }
+        },
+        "context": {
+          "website": "Adres URL strony",
+          "description": "Opisz swoją firmę"
+        },
+        "website_label": "Strona internetowa",
+        "website_placeholder": "twojafirma.pl",
+        "description_label": "Opisz swoją firmę",
+        "description_placeholder": "Co oferujesz i kto tego używa?",
+        "description_helper": "Dodaj jedno lub dwa zdania, abyśmy mogli utworzyć odpowiednie kursy.",
+        "no_ai_hint": "Zaczniemy od przykładowych kursów, które możesz edytować.",
+        "skip_analysis": "Pomiń analizę strony",
+        "errors": {
+          "website_invalid": "Ten link nie wygląda dobrze. Sprawdź pisownię lub opisz swoją firmę.",
+          "website_required": "Dodaj swoją stronę lub opisz swoją działalność.",
+          "description_required": "Powiedz nam trochę więcej: co najmniej 20 znaków."
+        },
+        "role_label": "Jesteś",
+        "size_label": "Wielkość firmy",
+        "roles": {
+          "founder": "Założyciel lub CEO",
+          "customer_success": "Sukces klienta",
+          "customer_education": "Edukacja klientów",
+          "product": "Produkt",
+          "marketing": "Marketing lub wzrost",
+          "support": "Wsparcie",
+          "operations": "Operacje",
+          "other": "Coś innego"
+        },
+        "source_label": "Gdzie nas znalazłeś?",
+        "ai_provider_label": "Kto nas polecił?",
+        "ai_provider_other_label": "Który asystent?",
+        "skipped": "Pominięto",
+        "save_retrying": "Nie udało się zapisać. Ponawiam.",
+        "next": "Dalej",
+        "context_hint": "Służy do wyboru i tworzenia Twoich kursów startowych.",
+        "describe_instead": "Opisz zamiast tego",
+        "source_hint": "Pomaga małemu zespołowi wiedzieć, co działa.",
+        "other_placeholder": "Powiedz nam więcej",
+        "more_roles": "Więcej",
+        "greeting": "Cześć,",
+        "greeting_placeholder": "user.name",
+        "sizes": {
+          "solo": "Tylko ja",
+          "small": "2-9 osób",
+          "medium": "10-50 osób",
+          "large": "51-200 osób",
+          "enterprise": "Ponad 200 osób"
+        }
+      },
+      "workspace": {
+        "fullname_label": "Jak masz na imię i nazwisko?",
+        "fullname_hint": "Tak zobaczą Cię współpracownicy i uczniowie.",
+        "org_name_label": "Jak nazywa się Twoja organizacja?",
+        "site_name_label": "Subdomena akademii",
+        "site_name_placeholder": "mojaszkola",
+        "checking": "Sprawdzanie dostępności",
+        "available": "Subdomena jest dostępna",
+        "errors": {
+          "fullname": "Podaj swoje imię i nazwisko (co najmniej 5 znaków)."
+        },
+        "fullname_placeholder": "Joke Silva",
+        "org_name_placeholder": "np. Nazwa mojej szkoły"
+      },
+      "preparing": {
+        "title": "Przygotowywanie Twojej przestrzeni roboczej",
+        "counter": "Krok {current} z {total}",
+        "subtitle": "Tworzenie pierwszego szkicu {orgName}.",
+        "subtitle_sample": "Konfigurowanie przykładowych kursów, które możesz edytować.",
+        "headings": {
+          "understanding": "Analizowanie Twojej firmy",
+          "drafting": "Tworzenie projektów Twoich kursów",
+          "organising": "Organizowanie Twoich kursów",
+          "finishing": "Konfigurowanie Twojej przestrzeni roboczej"
+        },
+        "rows": {
+          "understanding": "Zrozumienie Twojego produktu",
+          "drafting": "Przygotowywanie treści edukacyjnych dla klientów",
+          "organising": "Organizowanie kursów początkowych",
+          "finishing": "Konfigurowanie przestrzeni roboczej"
+        },
+        "states": {
+          "done": "Gotowe",
+          "now": "W toku"
+        },
+        "checklist_label": "Postęp konfiguracji przestrzeni roboczej",
+        "warning": {
+          "title": "Nie udało się odczytać Twojej strony",
+          "body": "Użyliśmy zamiast tego przykładowych kursów. Możesz je edytować lub wygenerować ponownie po zakończeniu."
+        },
+        "failed_partial": {
+          "title": "Nie udało się dokończyć tworzenia projektów kursów",
+          "body": "Użyliśmy zamiast tego przykładowych kursów. Możesz je edytować lub wygenerować ponownie po zakończeniu."
+        },
+        "failed": {
+          "title": "Nie udało się przygotować Twoich kursów",
+          "body": "Twoja przestrzeń robocza jest bezpieczna. Nie powiodły się tylko kursy początkowe."
+        },
+        "try_again": "Spróbuj ponownie",
+        "continue_without": "Kontynuuj bez nich",
+        "headings_highlight": {
+          "understanding": "firmy",
+          "drafting": "kursy",
+          "organising": "kursy",
+          "finishing": "przestrzeń roboczą"
+        },
+        "blocks_label": "Twoje kursy układają się w stos w miarę planowania",
+        "waiting_block": "Planowanie Twoich kursów",
+        "workspace_block": "Twoja akademia",
+        "continue_background": "Kontynuuj – będziemy budować w tle",
+        "background_note": "Twoje kursy pojawiają się na stronie Kursy, gdy tylko będą gotowe, a gdy wszystkie się zakończą, wyślemy Ci e-mail.",
+        "subtitle_from_site": "Na podstawie {site}.",
+        "subtitle_from_description": "Na podstawie Twojego opisu.",
+        "failed_body": "Coś przerwało tworzenie, zanim Twoje kursy były gotowe. Twój obszar roboczy jest bez zmian. Spróbuj ponownie lub kontynuuj i utwórz kursy samodzielnie.",
+        "failed_body_final": "Coś przerwało tworzenie, zanim Twoje kursy były gotowe. Twój obszar roboczy jest bez zmian, więc kontynuuj i utwórz kursy samodzielnie.",
+        "canceled": {
+          "heading": "To tworzenie kursów zostało zatrzymane",
+          "heading_highlight": "zatrzymane",
+          "body": "Zastąpiło go nowsze tworzenie albo zatrzymało się, zanim którykolwiek kurs był gotowy. Kontynuuj, aby dokończyć konfigurację obszaru roboczego."
+        },
+        "try_again_limit": "Wykorzystałeś wszystkie próby. Kontynuuj i utwórz kursy na stronie Kursy.",
+        "background_note_ai": "Będziemy dalej pisać, gdy będziesz personalizować. Każdy kurs, który nie będzie gotowy na koniec, zastąpimy kursem przykładowym, który możesz edytować.",
+        "block_kind": {
+          "course": "Kurs",
+          "workspace": "Obszar roboczy"
+        },
+        "block_status": {
+          "planned": "Zaplanowany",
+          "writing": "Pisanie",
+          "ready": "Gotowe",
+          "failed": "Niepowodzenie"
+        },
+        "status_step": "Krok {current} z {total}: {row}",
+        "status_courses": "{ready} z {total} kursów gotowych",
+        "status_ready": "Twój obszar roboczy jest gotowy. Kontynuuj, kiedy chcesz."
+      },
+      "customise": {
+        "title": "Dostosuj swoją akademię",
+        "name_label": "Nazwa akademii",
+        "colour_label": "Kolor marki",
+        "colours": {
+          "blue": "Niebieski",
+          "rose": "Różowy",
+          "green": "Zielony",
+          "orange": "Pomarańczowy",
+          "purple": "Fioletowy"
+        },
+        "colour_custom": "Niestandardowy",
+        "colour_hint": "Steruje przyciskami i linkami w Twojej akademii.",
+        "colour_invalid": "Użyj wartości HEX, np. #5B5FEF, lub RGB, np. rgb(91, 95, 239).",
+        "colour_reset": "Kolor marki został przywrócony.",
+        "reset": "Przywróć",
+        "themes_label": "Motywy",
+        "theme_free": "Bezpłatny",
+        "theme_included": "W zestawie",
+        "theme_premium": "Premium",
+        "preview_label": "Podgląd",
+        "previewing_label": "Podgląd",
+        "preview_frame_label": "Twoja akademia, tak jak zobaczą ją odwiedzający",
+        "use_theme": "Użyj tego motywu",
+        "apply_theme": "Zastosuj motyw",
+        "edit_name": "Edytuj nazwę i logo akademii",
+        "logo_drop": "Przeciągnij tutaj swoje logo",
+        "logo_choose": "lub kliknij, aby wybrać · PNG, JPG lub SVG",
+        "logo_not_image": "Ten plik nie jest obrazem.",
+        "logo_added": "Logo dodane",
+        "logo_shown": "Wyświetlane w Twoim portalu",
+        "logo_remove": "Usuń",
+        "logo_use_detected": "Użyj logo ze swojej strony",
+        "colour_presets_label": "Gotowe kolory marki",
+        "colour_from_website": "Z Twojej strony",
+        "colour_custom_title": "Własny kolor",
+        "colour_format_label": "Format koloru",
+        "colour_format_hex": "HEX",
+        "colour_format_rgb": "RGB",
+        "colour_picker_label": "Wybierz własny kolor",
+        "colour_contrast_title": "Niski kontrast.",
+        "colour_contrast_body": "Linki w Twojej akademii będą trudne do odczytania.",
+        "colour_adjusted": "Nieco przyciemniliśmy kolor z Twojej strony, aby tekst pozostał czytelny.",
+        "theme_select": "Wybierz {theme}",
+        "theme_selected": "Wybrano {theme}",
+        "theme_upgrade": "Ulepsz plan, aby użyć {theme}",
+        "theme_preview": "Podgląd {theme}"
+      },
+      "welcome": {
+        "title": "Witamy w Twojej przestrzeni roboczej",
+        "body_samples": "Dodaliśmy kilka przykładowych kursów na start. Możesz je edytować, publikować lub usuwać.",
+        "body_empty": "Twoja przestrzeń robocza jest gotowa. Utwórz kurs, kiedy chcesz.",
+        "later": "Później",
+        "take_tour": "Rozpocznij samouczek"
+      },
+      "load_error": {
+        "title": "Nie udało się wczytać konfiguracji",
+        "body": "Sprawdź połączenie i spróbuj ponownie. Twoje odpowiedzi są zapisane.",
+        "retry": "Spróbuj ponownie"
+      },
+      "tour": {
+        "region": "Samouczek produktu",
+        "counter": "{position} z {total}",
+        "next": "Dalej",
+        "back": "Wstecz",
+        "done": "Gotowe",
+        "skip": "Pomiń samouczek",
+        "hint_click": "Kliknij, aby kontynuować",
+        "resume": {
+          "title": "Kontynuuj samouczek",
+          "body": "{count, plural, one {Został # krok} few {Zostały # kroki} many {Zostało # kroków} other {Zostało # kroku}} do końca. Wróć do swoich kursów, aby kontynuować od miejsca, w którym przerwałeś.",
+          "action": "Wróć do kursów"
+        },
+        "steps": {
+          "courses-list": {
+            "title": "Poznaj swoje kursy",
+            "body": "Tutaj są Twoje kursy startowe. Pozostają szkicami, dopóki ich nie opublikujesz."
+          },
+          "open-course": {
+            "title": "Otwórz kurs",
+            "body": "Otwórz pierwszy kurs, aby zobaczyć i edytować jego lekcje."
+          },
+          "templates": {
+            "title": "Utwórz kolejny kurs",
+            "body": "Zacznij od pustego kursu lub wybierz szablon z galerii."
+          },
+          "landing-page": {
+            "title": "Zaprojektuj stronę startową",
+            "body": "Wybierz motyw, edytuj sekcje i patrz, jak podgląd zmienia się podczas pisania."
+          },
+          "audience": {
+            "title": "Zaproś swoich uczniów",
+            "body": "Dodaj uczniów i tutorów oraz zobacz, kto dołączył."
+          },
+          "academy": {
+            "title": "Zobacz swoją akademię",
+            "body": "Otwórz swoją akademię, aby zobaczyć, co widzą uczniowie."
+          }
+        }
+      }
     }
   },
   "new_course_modal": {
@@ -6315,7 +6618,9 @@
         "attach_document_to_lesson": "Dodanie dokumentu",
         "get_lesson_history": "Czytanie historii lekcji",
         "restore_lesson_version": "Przywracanie wcześniejszej wersji",
-        "undo_lesson_change": "Cofanie zmiany"
+        "undo_lesson_change": "Cofanie zmiany",
+        "get_workspace_context": "Odczytuję ustawienia Twojej marki",
+        "update_course_certificate": "Włączam certyfikaty"
       },
       "meta": {
         "lesson_char_count": "({count, plural, one {# znak} other {# znaków}})",
@@ -6374,7 +6679,9 @@
         "attach_document_to_lesson": "Dodany dokument: {title}",
         "get_lesson_history": "Załadowano historię lekcji",
         "restore_lesson_version": "Przywrócono wcześniejszą wersję lekcji",
-        "undo_lesson_change": "Cofnij zmianę"
+        "undo_lesson_change": "Cofnij zmianę",
+        "get_workspace_context": "Odczytano przestrzeń roboczą · {count} elementów",
+        "update_course_certificate": "Włączono certyfikaty do pobrania"
       }
     },
     "student_empty_state": "Zapytaj mnie o cokolwiek na temat tego kursu — uzyskaj wyjaśnienia, przeprowadź quiz lub podsumuj to, co czytasz.",
@@ -8342,5 +8649,88 @@
     },
     "close": "Zamknij",
     "dismiss": "Rozumiem"
+  },
+  "owner_edit_bar": {
+    "label": "Widok właściciela",
+    "region_label": "Narzędzia właściciela akademii",
+    "catalog": {
+      "edit_courses": "Edytuj kursy",
+      "edit_page_design": "Edytuj projekt strony"
+    },
+    "course": {
+      "edit_landing_page": "Edytuj stronę startową",
+      "edit_lessons": "Edytuj lekcje",
+      "settings": "Ustawienia"
+    }
+  },
+  "course_build": {
+    "heading": {
+      "reading": "Odczytywanie Twojej witryny",
+      "reading_highlight": "witryny",
+      "planning": "Planowanie Twoich kursów",
+      "planning_highlight": "kursów",
+      "writing": "Pisanie Twoich kursów",
+      "writing_highlight": "kursów",
+      "done": "Twoje kursy są gotowe",
+      "done_highlight": "gotowe",
+      "nothing": "Za mało materiału, by tworzyć kursy",
+      "nothing_highlight": "kursy",
+      "outline": "Utworzyliśmy szkic konspektu",
+      "outline_highlight": "szkic konspektu",
+      "failed": "Nie udało się utworzyć Twoich kursów",
+      "failed_highlight": "kursów"
+    },
+    "sources_label": "Co znaleźliśmy",
+    "courses_label": "Twoje kursy",
+    "source_kind": {
+      "product_site": "Strona produktu",
+      "help_center": "Centrum pomocy",
+      "docs": "Dokumentacja",
+      "academy": "Akademia",
+      "community": "Społeczność",
+      "other": "Strona internetowa"
+    },
+    "source_pages": "{count, plural, one {# strona} few {# strony} many {# stron} other {# strony}}",
+    "source_status": {
+      "failed": "Nie udało się odczytać"
+    },
+    "course_status": {
+      "planned": "Oczekuje",
+      "writing": "Pisanie sekcji {current} z {total}",
+      "checking": "Sprawdzanie",
+      "ready": "Gotowe",
+      "failed": "Niepowodzenie"
+    },
+    "planning_step": {
+      "understand": "Poznawanie Twojego produktu z {count} stron",
+      "plan": "Wybór Twoich kursów i ich sekcji",
+      "hint": "To zajmuje kilka minut. Twoje kursy pojawią się tutaj zaraz potem."
+    },
+    "nothing_body": "Twoja witryna nie ma wystarczająco dużo dokumentacji produktu, by tworzyć z niej kursy. Możesz utworzyć kursy samodzielnie.",
+    "card_body": "Z {site}. Każdy kurs pojawia się tutaj, nieopublikowany, gdy tylko będzie gotowy.",
+    "gate": {
+      "no_sources": "Nie znaleźliśmy dokumentacji, z której można utworzyć kursy. Ta witryna trzyma centrum pomocy za logowaniem lub go nie ma, więc dodaj dokumentację albo utwórz kursy samodzielnie.",
+      "blocked": "Twoja witryna nie pozwala na automatyczne odczytywanie swoich stron, więc nie mieliśmy z czego tworzyć kursów. Utwórz kursy samodzielnie lub dodaj publiczne centrum pomocy.",
+      "refuses_ai_input": "Twoja witryna prosi, by nie czytały jej narzędzia AI, więc ją zostawiliśmy. Utwórz kursy samodzielnie lub dodaj publiczne centrum pomocy.",
+      "login": "Twoja dokumentacja jest za logowaniem, więc nie mogliśmy jej odczytać. Utwórz kursy samodzielnie lub wskaż nam publiczne centrum pomocy.",
+      "too_few_pages": "Znaleźliśmy tylko jedną lub dwie strony dokumentacji, to za mało, by tworzyć z nich kursy. Utwórz kursy samodzielnie lub dodaj więcej dokumentacji.",
+      "too_few_words": "Twoja dokumentacja ma zbyt mało szczegółów, by tworzyć z niej kursy. Utwórz kursy samodzielnie lub dodaj szczegóły do centrum pomocy."
+    },
+    "outline": {
+      "refuses_ai_input": "Twoja witryna prosi, by nie czytały jej narzędzia AI, więc ją zostawiliśmy. Utworzyliśmy szkic konspektu z tego, co nam powiedziałeś. Dodaj do niego własne treści.",
+      "blocked": "Twoja witryna nie pozwala na automatyczne odczytywanie swoich stron, więc utworzyliśmy szkic konspektu z tego, co nam powiedziałeś. Dodaj do niego własne treści.",
+      "login": "Twoja dokumentacja jest za logowaniem, więc nie mogliśmy jej odczytać. Utworzyliśmy szkic konspektu z tego, co nam powiedziałeś. Dodaj do niego własne treści.",
+      "no_sources": "Nie znaleźliśmy stron, z których można tworzyć kursy, więc utworzyliśmy szkic konspektu z tego, co nam powiedziałeś. Dodaj do niego własne treści.",
+      "empty": "Twoja witryna ma zbyt mało treści, by tworzyć z niej kursy, więc utworzyliśmy szkic konspektu z tego, co nam powiedziałeś. Dodaj do niego własne treści."
+    },
+    "basis": {
+      "documentation": "Utworzone na podstawie Twojej dokumentacji",
+      "product": "Utworzone na podstawie stron produktu w Twojej witrynie",
+      "topic": "Kurs tematyczny, utworzony na podstawie artykułów z Twojej witryny",
+      "outline": "Szkic konspektu: dodaj własne treści"
+    },
+    "failed_body": "Coś przerwało tworzenie, zanim Twoje kursy były gotowe. Twój obszar roboczy jest bez zmian, a Ty możesz spróbować ponownie na stronie Kursy.",
+    "try_again": "Spróbuj ponownie",
+    "try_again_failed": "Nie udało się rozpocząć nowego tworzenia. Spróbuj ponownie za chwilę."
   }
 }
