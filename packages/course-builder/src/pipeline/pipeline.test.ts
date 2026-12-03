@@ -9,7 +9,8 @@ import { UsageLedger } from '../llm/usage';
 import { ENGLISH_PACKAGE_LABELS, ZLearningPackage, type PackageCourse } from '../package/schema';
 import type { CoursePlan } from '../plan/sections';
 import type { PageCard } from '../understand/page-card';
-import { BLIND_SOLVER_SYSTEM } from '../verify/answer-keys';
+import { BLIND_SOLVER_SYSTEM, MATCHING_SOLVER_SYSTEM } from '../verify/answer-keys';
+import { CLAIM_CHECKER_SYSTEM } from '../verify/claims';
 import type { StructuredCaller } from '../verify/types';
 import type { SourcePage } from '../sources/types';
 import { inScope, sourceScope } from '../scope/scope';
@@ -454,7 +455,9 @@ describe('finishStage', () => {
             issues: [],
             stats: {},
             reinforcement: {
-              questions: [{ lessonKey: 'l1', question: lessonQuestion, factId: null }],
+              questions: [
+                { lessonKey: 'l1', question: lessonQuestion, why: 'A work order records the job.', factId: null }
+              ],
               terms: [],
               problems: []
             }
@@ -501,7 +504,12 @@ describe('finishStage', () => {
       finishStage(
         {
           structured: (request: LlmRequest) =>
-            structured(request, JSON.stringify(request).includes('Which record holds the job?') ? 'lesson' : 'course')
+            structured(
+              request,
+              /Which record holds the job\?|A work order records the job\./.test(JSON.stringify(request))
+                ? 'lesson'
+                : 'course'
+            )
         } as unknown as BuildCaller,
         {
           plan: {
@@ -523,6 +531,7 @@ describe('finishStage', () => {
                 {
                   lessonKey: 'l1',
                   question: { ...course.finalQuiz[0], prompt: 'Which record holds the job?' },
+                  why: 'A work order records the job.',
                   factId: null
                 }
               ],
@@ -534,15 +543,30 @@ describe('finishStage', () => {
           concurrency
         } as unknown as Parameters<typeof finishStage>[1]
       );
-    const answer = (request: LlmRequest) =>
-      request.system === BLIND_SOLVER_SYSTEM
-        ? { chosen: ['The job'], reason: 'stated' }
-        : {
-            options: [
-              { label: 'The weather', alsoCorrect: false, reason: '' },
-              { label: 'The price', alsoCorrect: false, reason: '' }
-            ]
-          };
+    const answer = (request: LlmRequest) => {
+      const numbered = (heading: string) => JSON.stringify(request).split(heading)[1].split('\\n\\n')[0].split('\\n');
+      if (request.system === BLIND_SOLVER_SYSTEM) return { chosen: ['The job'], reason: 'stated' };
+      if (request.system === CLAIM_CHECKER_SYSTEM)
+        return {
+          verdicts: numbered('LESSON CLAIMS:\\n').map((_, index) => ({
+            claimIndex: index + 1,
+            verdict: 'supported',
+            sourceBlockIds: [],
+            reason: ''
+          }))
+        };
+      if (request.system === MATCHING_SOLVER_SYSTEM)
+        return {
+          matches: numbered('TERMS:\\n').map((_, index) => ({ term: index + 1, meaning: index + 1, reason: '' }))
+        };
+
+      return {
+        options: [
+          { label: 'The weather', alsoCorrect: false, reason: '' },
+          { label: 'The price', alsoCorrect: false, reason: '' }
+        ]
+      };
+    };
 
     it('stops the course check when the in-lesson check fails, and rejects only once it has stopped', async () => {
       const events: string[] = [];
@@ -582,7 +606,7 @@ describe('finishStage', () => {
       expect(overlapped).toBe(false);
     });
 
-    it('leaves out a practice page whose building throws, and finishes the course', async () => {
+    it('leaves out a matching game whose building throws, and finishes the course', async () => {
       const practice = {
         type: 'html',
         purpose: 'Practice.',
@@ -615,17 +639,12 @@ describe('finishStage', () => {
             stats: {},
             reinforcement: {
               questions: [],
-              terms: [],
-              problems: [],
-              steps: [
-                {
-                  sectionKey: 's1',
-                  lessonKeys: ['l1'],
-                  prompt: 'Record a job',
-                  steps: ['A.', 'B.', 'C.'],
-                  supportBlockIds: ['b1']
-                }
-              ]
+              terms: [
+                ['Asset', 'A machine that is maintained.'],
+                ['Checklist', 'The tasks of one job.'],
+                ['Technician', 'Who does the job.']
+              ].map(([term, meaning]) => ({ lessonKey: 'l1', term, meaning, supportBlockIds: ['b1'] })),
+              problems: []
             }
           },
           blockCatalogue: [practice],
@@ -635,8 +654,8 @@ describe('finishStage', () => {
 
       expect(finished.removedItems).toContainEqual({
         kind: 'section',
-        target: 'section:s1',
-        reason: 'practice page not placed: building it failed: bad round'
+        target: 'course:c1',
+        reason: 'matching game not placed: building it failed: bad round'
       });
     });
   });

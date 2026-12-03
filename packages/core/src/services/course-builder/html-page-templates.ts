@@ -27,8 +27,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible,[tabindex]:focus-
 
 const KIND_CSS = {
   practice: `.cio-bar{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;color:var(--cio-muted);margin:0 0 14px}
-.cio-bar p,.cio-prompt{margin:0}
-.cio-prompt{margin:0 0 10px;font-weight:600}
+.cio-bar p{margin:0}
 .cio-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px}
 @media (max-width:560px){.cio-grid{grid-template-columns:1fr}}
 .cio-col{display:flex;flex-direction:column;gap:8px;min-width:0}
@@ -37,11 +36,6 @@ const KIND_CSS = {
 .cio-item[aria-pressed=true]{border-color:var(--cio-accent);background:var(--cio-soft)}
 .cio-tag{flex:none;min-width:24px;height:24px;padding:0 6px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;font-size:.8rem;font-style:normal;font-weight:700;color:var(--cio-on-accent);background:var(--cio-accent)}
 .cio-tag:empty{background:transparent;border:2px dashed var(--cio-line)}
-.cio-steps{display:flex;flex-direction:column;gap:8px}
-.cio-step{display:flex;align-items:center;gap:8px;padding-block:6px;padding-inline:12px 6px;border:2px solid var(--cio-line);border-radius:var(--cio-radius);background:var(--cio-surface)}
-.cio-step span{flex:1;min-width:0}
-.cio-move{flex:none;width:40px;height:40px;display:inline-flex;align-items:center;justify-content:center;background:var(--cio-surface);color:var(--cio-accent);border:2px solid var(--cio-line);border-radius:8px;cursor:pointer}
-.cio-move svg{width:18px;height:18px}
 .cio-practice [data-correct=true]{border-color:var(--cio-ok);background:var(--cio-ok-bg)}
 .cio-practice [data-correct=false]{border-color:var(--cio-bad);background:var(--cio-bad-bg)}
 .cio-foot{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:16px}
@@ -152,7 +146,7 @@ function chips(parent, items) {
 `;
 
 const KIND_SCRIPT = {
-  practice: String.raw`var round = 0, state = 'playing', pairs = {}, selected = null, order = [], meanings = [], scores = [];
+  practice: String.raw`var round = 0, state = 'playing', pairs = {}, selected = null, meanings = [], scores = [];
 function shuffled(ids) {
   var copy = ids.slice();
   for (var i = copy.length - 1; i > 0; i--) {
@@ -163,11 +157,6 @@ function shuffled(ids) {
   if (copy.join() === ids.join()) copy.push(copy.shift());
   return copy;
 }
-function arrow(up) {
-  var icon = svg('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' });
-  icon.appendChild(svg('path', { d: up ? 'M12 5l-7 7h4.5v7h5v-7H19z' : 'M12 19l7-7h-4.5V5h-5v7H5z', fill: 'currentColor' }));
-  return icon;
-}
 function current() { return data.rounds[round]; }
 function find(items, id) { return items.filter(function (x) { return x.id === id; })[0]; }
 function begin(index) {
@@ -175,15 +164,13 @@ function begin(index) {
   state = 'playing';
   pairs = {};
   selected = null;
-  var r = current();
-  if (r.type === 'match') meanings = shuffled(r.pairs.map(function (p) { return p.id; }));
-  else order = shuffled(r.steps.map(function (s) { return s.id; }));
+  meanings = shuffled(current().pairs.map(function (p) { return p.id; }));
   render();
 }
 function score() {
-  var r = current(), right = 0, items = r.type === 'match' ? r.pairs : r.steps;
-  items.forEach(function (item, index) {
-    if (r.type === 'match' ? pairs[item.id] === item.id : order[index] === item.id) right++;
+  var items = current().pairs, right = 0;
+  items.forEach(function (item) {
+    if (pairs[item.id] === item.id) right++;
   });
   return { correct: right, total: items.length };
 }
@@ -206,10 +193,10 @@ function render(focus) {
   clear(root);
   root.appendChild(el('h1', { class: 'cio-title' }, data.title));
   var bar = el('div', { class: 'cio-bar' });
-  if (playing) bar.appendChild(el('p', {}, r.type === 'match' ? L.matchInstruction : L.orderInstruction));
+  if (playing) bar.appendChild(el('p', {}, L.matchInstruction));
   if (playing && data.rounds.length > 1) bar.appendChild(el('p', {}, fill(L.round, { n: round + 1, total: data.rounds.length })));
   root.appendChild(bar);
-  if (playing && r.type === 'match') {
+  if (playing) {
     var grid = el('div', { class: 'cio-grid' }), terms = el('div', { class: 'cio-col' }), defs = el('div', { class: 'cio-col' });
     r.pairs.forEach(function (p) {
       var b = el('button', { type: 'button', class: 'cio-item', 'data-term': p.id, 'aria-pressed': String(selected === p.id) });
@@ -243,29 +230,6 @@ function render(focus) {
     grid.appendChild(defs);
     root.appendChild(grid);
   }
-  if (playing && r.type === 'order') {
-    root.appendChild(el('p', { class: 'cio-prompt' }, r.prompt));
-    var steps = el('div', { class: 'cio-steps' });
-    order.forEach(function (stepId, index) {
-      var row = el('div', { class: 'cio-step', 'data-step': stepId });
-      if (checked) row.setAttribute('data-correct', String(r.steps[index].id === stepId));
-      row.appendChild(el('span', {}, find(r.steps, stepId).text));
-      [['up', L.moveUp, -1], ['down', L.moveDown, 1]].forEach(function (m) {
-        var b = el('button', { type: 'button', class: 'cio-move', 'data-move': m[0], 'aria-label': m[1] });
-        b.appendChild(arrow(m[0] === 'up'));
-        b.addEventListener('click', function () {
-          var from = order.indexOf(stepId), to = from + m[2];
-          if (state !== 'playing' || to < 0 || to >= order.length) return;
-          order[from] = order[to];
-          order[to] = stepId;
-          render('[data-step="' + stepId + '"] [data-move="' + m[0] + '"]');
-        });
-        row.appendChild(b);
-      });
-      steps.appendChild(row);
-    });
-    root.appendChild(steps);
-  }
   var foot = el('div', { class: 'cio-foot' });
   var result = el('p', { class: 'cio-result', 'data-result': '', 'aria-live': 'polite' });
   var shown = checked ? score() : null;
@@ -288,7 +252,7 @@ function render(focus) {
     render('[data-action="next"]');
   });
   if (checked && shown.correct < shown.total) action('retry', L.retry, true, function () {
-    if (current().type === 'match') for (var key in pairs) if (pairs[key] !== key) delete pairs[key];
+    for (var key in pairs) if (pairs[key] !== key) delete pairs[key];
     state = 'playing';
     render('[data-action="check"]');
   });

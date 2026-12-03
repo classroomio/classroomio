@@ -8,13 +8,13 @@ import { HTML_PAGE_SANDBOX } from '../../utils/html-content';
 import { ALL_BASE_CSS, pageBaseCss, pageScript } from './html-page-templates';
 
 /**
- * Pages code builds as HTML blocks, one kind each: a practice page per section, and a course's recap deck, quick
- * reference, course map and data dashboards. Code owns every page's markup and script and fills it from verified data; a
+ * Pages code builds as HTML blocks, one kind each: a course's matching game, recap deck, quick reference and map, and
+ * its data dashboards. Code owns every page's markup and script and fills it from verified data; a
  * model writes only a theme stylesheet per organisation, loaded after the base stylesheet, and a browser harness drives
  * every kind with a theme before it is used. With no verified theme the base stylesheet is the look. Bump the version
  * when the data, the markup or the class names change, so stored themes of the old contract are not reused.
  */
-export const PAGE_CONTRACT_VERSION = 5;
+export const PAGE_CONTRACT_VERSION = 6;
 
 /** One kind for each HTML template the course builder realises (`COURSE_BUILDER_HTML_TEMPLATES`). */
 export const PAGE_KINDS = COURSE_BUILDER_PAGE_KINDS;
@@ -29,14 +29,12 @@ export const PAGE_MAX_BYTES = 48_000;
 export const PAGE_THEME_MAX_BYTES = 12_000;
 export const PRACTICE_MIN_ITEMS = 3;
 export const PRACTICE_MAX_ITEMS = 8;
-export const PRACTICE_MAX_ROUNDS = 4;
+export const PRACTICE_MAX_ROUNDS = 2;
 export const PAGE_TEXT_LIMITS = {
   title: 200,
   term: 80,
   meaning: 300,
   practiceMeaning: 200,
-  step: 160,
-  prompt: 200,
   label: 80,
   point: 300,
   heading: 200,
@@ -59,14 +57,12 @@ const distinct = (values: string[]) =>
 
 export const ZPageKindLabels = {
   practice: z.object({
+    title: label,
     matchInstruction: label,
-    orderInstruction: label,
     check: label,
     retry: label,
     next: label,
     restart: label,
-    moveUp: label,
-    moveDown: label,
     result: label.refine((value) => value.includes('{correct}') && value.includes('{total}')),
     round: label.refine((value) => value.includes('{n}') && value.includes('{total}'))
   }),
@@ -99,9 +95,9 @@ export const ZPageKindLabels = {
   dashboard: z.object({ measure: label })
 } satisfies Record<TPageKind, z.ZodTypeAny>;
 
-export const ZPracticeMatchRound = z
+/** Terms and their meanings; the page shuffles the meanings. */
+export const ZPracticeRound = z
   .object({
-    type: z.literal('match'),
     pairs: z
       .array(z.object({ id, term: text(PAGE_TEXT_LIMITS.term), meaning: text(PAGE_TEXT_LIMITS.practiceMeaning) }))
       .min(PRACTICE_MIN_ITEMS)
@@ -115,20 +111,6 @@ export const ZPracticeMatchRound = z
     { message: 'pairs need distinct ids, terms and meanings' }
   );
 
-/** Steps in their correct order; the page shuffles them. */
-export const ZPracticeOrderRound = z
-  .object({
-    type: z.literal('order'),
-    prompt: text(PAGE_TEXT_LIMITS.prompt),
-    steps: z
-      .array(z.object({ id, text: text(PAGE_TEXT_LIMITS.step) }))
-      .min(PRACTICE_MIN_ITEMS)
-      .max(PRACTICE_MAX_ITEMS)
-  })
-  .refine((round) => distinct(round.steps.map((step) => step.id)) && distinct(round.steps.map((step) => step.text)), {
-    message: 'steps need distinct ids and texts'
-  });
-
 const points = (max: number) => z.array(text(PAGE_TEXT_LIMITS.point)).max(max);
 const terms = (max: number) => z.array(text(PAGE_TEXT_LIMITS.term)).max(max);
 
@@ -136,10 +118,7 @@ const terms = (max: number) => z.array(text(PAGE_TEXT_LIMITS.term)).max(max);
 export const ZPageContent = {
   practice: z.object({
     kind: z.literal('practice'),
-    rounds: z
-      .array(z.union([ZPracticeMatchRound, ZPracticeOrderRound]))
-      .min(1)
-      .max(PRACTICE_MAX_ROUNDS)
+    rounds: z.array(ZPracticeRound).min(1).max(PRACTICE_MAX_ROUNDS)
   }),
   recap: z.object({
     kind: z.literal('recap'),
@@ -318,7 +297,7 @@ export type TPracticeData = TPageDataOf<'practice'>;
 export type TPracticeRound = TPracticeData['rounds'][number];
 
 /**
- * Measured page heights in px at 360 px wide: for each measure of a page's size (a practice round type, or a kind), the
+ * Measured page heights in px at 360 px wide: for each measure of a page's size (a kind, or a layout of one), the
  * height at each size the harness measured.
  */
 export type TPageHeights = Record<string, Record<string, number>>;
@@ -333,17 +312,14 @@ const lines = (text: string) => Math.max(1, Math.ceil(text.length / LINE_CHARS))
 const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
 
 /**
- * What a page's height grows with, in lines at 360 px (an item's padding counts as one): each round of a practice page
- * (by its items), and the fullest slide, the entries, the sections and lessons with the fullest lesson, or the rows of
+ * What a page's height grows with, in lines at 360 px (an item's padding counts as one): each round of a matching game
+ * (by its pairs), and the fullest slide, the entries, the sections and lessons with the fullest lesson, or the rows of
  * the largest group of the other kinds.
  */
 export function pageSizes(data: TPageData): Array<[string, number]> {
   switch (data.kind) {
     case 'practice':
-      return data.rounds.map((round) => [
-        `practice:${round.type}`,
-        round.type === 'match' ? round.pairs.length : round.steps.length
-      ]);
+      return data.rounds.map((round) => ['practice', round.pairs.length]);
     case 'recap':
       return [
         [
@@ -544,7 +520,7 @@ export class PageThemeRefusedError extends Error {
  * The entries of a page that grows with its course, in course order, and the page keeping only the first `count`:
  * a quick reference's terms, procedures and tables, ordered by the lesson that teaches each (`lessonOrder` holds the
  * course's lesson titles; a table names no lesson, so it comes after them all), a course map's lessons and a recap's
- * sections. Null for a practice page and a dashboard, whose size is set by one section or one table.
+ * sections. Null for a matching game and a dashboard, whose size is set by its rounds or one table.
  */
 function courseEntries(
   data: TPageData,
@@ -640,8 +616,7 @@ export function fitHtmlPage(
 export const DEFAULT_PAGE_THEME: TPageThemeStyle = {
   css: '',
   heights: {
-    'practice:match': { 3: 629, 4: 783, 5: 936, 6: 1090, 7: 1243, 8: 1397 },
-    'practice:order': { 3: 527, 4: 620, 5: 714, 6: 807, 7: 901, 8: 994 },
+    practice: { 3: 629, 4: 783, 5: 936, 6: 1090, 7: 1243, 8: 1397 },
     recap: { 8: 359, 15: 572, 22: 785, 32: 1104 },
     reference: { 41: 1287, 101: 2809, 201: 5346, 301: 7884 },
     map: { 32: 790, 52: 1108, 68: 1398, 89: 1734 },
@@ -1010,7 +985,7 @@ const THEME_WRONG_MARKS = new Set([...'✕✖✗✘']);
  * Attributes whose value is a pair's or a step's id. Ids are the same on every page (p1, s1, …), so a theme that
  * matched a value could mark a term and its meaning alike; it may select them by presence only.
  */
-const THEME_ID_ATTRIBUTES = new Set(['data-term', 'data-meaning', 'data-step', 'data-paired']);
+const THEME_ID_ATTRIBUTES = new Set(['data-term', 'data-meaning', 'data-paired']);
 
 /**
  * The most a length may be, in px, on a property whose large value paints over its neighbours. A length carried in
@@ -1269,11 +1244,10 @@ export function checkPageTheme(input: string): TCheckedPageTheme {
 const MARKUP = `Every page: <main class="cio-page cio-<kind>" data-page="<kind>">, white page, 320 to 1100 px wide.
 Shared: h1.cio-title, p.cio-subtitle, h2.cio-heading, p.cio-label (a small heading), button.cio-btn (main) and button.cio-btn.cio-btn-alt (secondary), ul.cio-chips > li.cio-chip (key terms), ul.cio-list > li, div.cio-card.
 
-practice (a game: match terms to meanings, then order steps)
+practice (a game: match terms to meanings)
   h1.cio-title; div.cio-bar > p (instruction) + p (round counter)
-  match: div.cio-grid > div.cio-col (terms) + div.cio-col (meanings); each item button.cio-item[data-term] or button.cio-item[data-meaning] > span (text) + i.cio-tag (pair number, empty until paired); the selected term has [aria-pressed=true]
-  order: p.cio-prompt; div.cio-steps > div.cio-step[data-step] > span + button.cio-move[data-move=up|down] > svg
-  after a check: .cio-item and .cio-step get [data-correct=true|false]
+  div.cio-grid > div.cio-col (terms) + div.cio-col (meanings); each item button.cio-item[data-term] or button.cio-item[data-meaning] > span (text) + i.cio-tag (pair number, empty until paired); the selected term has [aria-pressed=true]
+  after a check: each term's .cio-item gets [data-correct=true|false]
   div.cio-foot > button.cio-btn[data-action=check|next|restart], button.cio-btn.cio-btn-alt[data-action=retry], p.cio-result
 
 recap (slides, one at a time)
@@ -1324,7 +1298,7 @@ Its custom properties (--cio-accent, --cio-on-accent, --cio-ink, --cio-muted, --
 
 ## What a theme may contain (anything else is refused before the test)
 - Style rules, and @media rules that test only (min-width: Npx) or (max-width: Npx), at most ${THEME_MAX_BREAKPOINTS} widths, or (prefers-reduced-motion: reduce). No other at-rules, no nesting, no "<" or backslash escapes. At most ${PAGE_THEME_MAX_BYTES} bytes.
-- Selectors: the pages' classes above, their elements, their data-* and aria-* attributes (present, or = a value; data-term, data-meaning, data-step and data-paired by presence only), *, :hover, :focus, :focus-visible, :focus-within, :active, :disabled, :root, :empty, :first-child, :last-child, :only-child, :first-of-type, :last-of-type, :nth-child(), :nth-of-type(), :not(), :is(), :where(), ::before, ::after, ::marker, ::placeholder. No ids.
+- Selectors: the pages' classes above, their elements, their data-* and aria-* attributes (present, or = a value; data-term, data-meaning and data-paired by presence only), *, :hover, :focus, :focus-visible, :focus-within, :active, :disabled, :root, :empty, :first-child, :last-child, :only-child, :first-of-type, :last-of-type, :nth-child(), :nth-of-type(), :not(), :is(), :where(), ::before, ::after, ::marker, ::placeholder. No ids.
 - Properties: ${[...THEME_PROPERTIES.keys()].join(', ')}, and custom properties (--name). display may only be block, inline, inline-block, flex, inline-flex, grid, inline-grid or flow-root; flex-direction row or column; flex-wrap nowrap or wrap; list-style-type none, disc, circle or square. No position, transform, order, filter, clip-path, mask, direction or animation.
 - Values: keywords, numbers, lengths, percentages, #colours and the functions ${[...THEME_FUNCTIONS].join(', ')}. Quoted strings only in font-family and in content (the marks above). outline, outline-width, outline-offset, letter-spacing and word-spacing at most 8px, text-shadow 24px, box-shadow 64px, in px, em or rem. System font stacks only; no url() or images.
 

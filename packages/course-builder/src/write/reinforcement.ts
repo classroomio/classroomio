@@ -14,7 +14,7 @@ import { numberColumns } from '../verify/conformance';
 import { lessonTarget, questionTarget, type BlockLookup, type StructuredCaller } from '../verify/types';
 import type { ConcurrencyLimiter } from '../understand/card-limiter';
 import { mapLimit } from '../util/map-limit';
-import type { LessonQuestion, LessonTerm, Reinforcement, ReinforcementAsk, SectionSteps } from './quizzes';
+import type { LessonQuestion, LessonTerm, Reinforcement, ReinforcementAsk } from './quizzes';
 import {
   figureGroups,
   mergeCitations,
@@ -23,7 +23,6 @@ import {
   type CatalogueFigures,
   type CatalogueMap,
   type CataloguePages,
-  type CataloguePracticeRound,
   type CatalogueRecap,
   type CatalogueReference,
   type PageCatalogueBlock,
@@ -32,17 +31,15 @@ import {
 
 /**
  * What the section quiz requests are asked to write, from the quiz-authored entries of a catalogue: a practice page
- * entry asks for key terms (its match round) and a procedure (its order round).
+ * entry asks for key terms, which its matching game holds.
  */
 export function reinforcementAsk(catalogue: readonly CatalogueBlock[]): ReinforcementAsk {
   const from = (kind: QuizCatalogueBlock['from']) =>
     catalogue.some((entry) => entry.by === 'quiz' && entry.from === kind);
-  const practice = catalogue.some((entry) => entry.by === 'page' && !!entry.pages.practice);
 
   return {
     questions: from('question'),
-    terms: from('pairs') || practice,
-    ...(practice && { steps: true })
+    terms: from('pairs') || catalogue.some((entry) => entry.by === 'page' && !!entry.pages.practice)
   };
 }
 
@@ -59,8 +56,8 @@ export interface CheckedReinforcement {
   questions: LessonQuestion[];
   /** Each lesson's verified terms, two or more. */
   decks: Array<{ lessonKey: string; terms: LessonTerm[] }>;
-  /** Procedures for practice pages, checked in code when written. */
-  steps: SectionSteps[];
+  /** The rounds of the course's matching game, from every verified term of the course; none unless asked for. */
+  game: LessonTerm[][];
   removed: RemovedReinforcement[];
 }
 
@@ -70,41 +67,51 @@ function reasonOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-/** The terms of a lesson as a lesson of one text block each, `term: meaning`, citing the blocks it cites. */
-function termClaims(lessonKey: string, terms: LessonTerm[], citationsOf: (blockIds: string[]) => Citation[]) {
+function escapeHtml(value: string): string {
+  return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+/** Sentences as a lesson of one text block each, citing the blocks each is said to rest on, for the claims check. */
+function claimsLesson(
+  lessonKey: string,
+  sentences: Array<{ text: string; supportBlockIds: string[] }>,
+  citationsOf: (blockIds: string[]) => Citation[]
+) {
   return {
     key: lessonKey,
     title: lessonKey,
     sourceUrls: [],
-    blocks: terms.map(
-      (term): LessonBlock => ({
+    blocks: sentences.map(
+      (sentence): LessonBlock => ({
         type: 'text',
-        html: `<p>${escapeHtml(term.term)}: ${escapeHtml(term.meaning)}</p>`,
-        citations: citationsOf(term.supportBlockIds)
+        html: `<p>${escapeHtml(sentence.text)}</p>`,
+        citations: citationsOf(sentence.supportBlockIds)
       })
     )
   };
 }
 
-function escapeHtml(value: string): string {
-  return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-}
-
 /**
  * Checks what the quiz stage wrote for the lessons, as quiz questions are checked: each in-lesson question is solved
- * blind against the blocks it cites and its wrong options audited (`checkAnswerKey`); each lesson's terms, when it has
- * at least `MIN_DECK_TERMS`, are matched blind to their shuffled meanings (`checkTermPairs`) and each meaning is
- * checked as a claim against the blocks it cites. What fails, or cannot be checked after retries, is dropped and
- * listed; a lesson left with fewer than `MIN_DECK_TERMS` terms gets no deck, and a section whose quiz was written
- * without the ask is listed too. Checks run `concurrency` at a time, each also holding a slot of `limiter` when given. A
- * spent budget or an unusable model rejects the check.
+ * blind against the blocks it cites and its wrong options audited (`checkAnswerKey`), and the reason it gives for its
+ * answer is checked as a claim against those blocks; each lesson's terms are checked as claims against the blocks they
+ * cite and, when the lesson has at least `MIN_DECK_TERMS`, matched blind to their shuffled meanings
+ * (`checkTermPairs`). What fails, or cannot be checked after retries, is dropped and listed; a lesson left with fewer
+ * than `MIN_DECK_TERMS` terms gets no deck, and a section whose quiz was written without the ask is listed too.
+ *
+ * With `game`, every verified term of the course, a lesson's only term too, is offered to the course's matching game
+ * (`practiceRounds`); a round that mixes lessons is matched blind once more, and keeps the terms that pass when at
+ * least `MIN_PRACTICE_ITEMS` do. Without it a lesson's only term is not checked.
+ *
+ * Checks run `concurrency` at a time, each also holding a slot of `limiter` when given. A spent budget or an
+ * unusable model rejects the check.
  */
 export async function checkReinforcement(
   caller: StructuredCaller,
   reinforcement: Reinforcement,
   blocks: BlockLookup,
   citationsOf: (blockIds: string[]) => Citation[],
-  options: { concurrency?: number; limiter?: ConcurrencyLimiter; signal?: AbortSignal } = {}
+  options: { concurrency?: number; limiter?: ConcurrencyLimiter; signal?: AbortSignal; game?: boolean } = {}
 ): Promise<CheckedReinforcement> {
   const removed: RemovedReinforcement[] = (reinforcement.skippedSections ?? []).map((section) => ({
     kind: 'section',
@@ -116,25 +123,45 @@ export async function checkReinforcement(
   for (const term of reinforcement.terms)
     termsByLesson.set(term.lessonKey, [...(termsByLesson.get(term.lessonKey) ?? []), term]);
   const decks: CheckedReinforcement['decks'] = [];
+  const verified = new Map<string, LessonTerm[]>();
   const failed = (error: unknown) => {
     if (stopsChecking(error)) throw error;
 
     return `it could not be checked: ${reasonOf(error)}`;
   };
+  const run = <T>(job: () => Promise<T>) => (options.limiter ? options.limiter.run(job, options.signal) : job());
 
   const questionJobs = reinforcement.questions.map((entry, index) => async () => {
     const target = questionTarget(`lesson-${entry.lessonKey}`, 1);
+    const reason = claimsLesson(
+      entry.lessonKey,
+      [{ text: entry.why, supportBlockIds: entry.question.supportBlockIds }],
+      citationsOf
+    );
     const problem = await withRetries(
       () =>
-        checkAnswerKey(
-          caller,
-          entry.question,
-          { group: `lesson-${entry.lessonKey}`, index: 1 },
-          blocks,
-          options.signal
-        ),
+        Promise.all([
+          checkAnswerKey(
+            caller,
+            entry.question,
+            { group: `lesson-${entry.lessonKey}`, index: 1 },
+            blocks,
+            options.signal
+          ),
+          checkLessonClaims(caller, reason, blocks, { signal: options.signal })
+        ]),
       options.signal
-    ).then((issues) => (issues.length ? issues.map((issue) => issue.reason).join('; ') : null), failed);
+    ).then(
+      ([issues, claims]) =>
+        issues.length
+          ? issues.map((issue) => issue.reason).join('; ')
+          : !claims.results.length
+            ? 'its reason is too short to check'
+            : claims.results.every(isGrounded)
+              ? null
+              : `its reason is not stated by the blocks it cites: ${claims.results.find((result) => !isGrounded(result))!.reason}`,
+      failed
+    );
     if (problem) {
       removed.push({ kind: 'question', target, reason: `in-lesson question removed: ${problem}` });
       return;
@@ -144,16 +171,21 @@ export async function checkReinforcement(
   });
   const deckJobs = [...termsByLesson].map(([lessonKey, terms]) => async () => {
     const target = lessonTarget(lessonKey);
-    if (terms.length < MIN_DECK_TERMS) {
+    const paired = terms.length >= MIN_DECK_TERMS;
+    if (!paired && !options.game) {
       removed.push({ kind: 'lesson', target, reason: `key terms not made a deck: only ${terms.length} written` });
       return;
     }
 
-    const lesson = termClaims(lessonKey, terms, citationsOf);
+    const lesson = claimsLesson(
+      lessonKey,
+      terms.map((term) => ({ text: `${term.term}: ${term.meaning}`, supportBlockIds: term.supportBlockIds })),
+      citationsOf
+    );
     const checks = await withRetries(
       () =>
         Promise.all([
-          checkTermPairs(caller, terms, blocks, options.signal),
+          paired ? checkTermPairs(caller, terms, blocks, options.signal) : terms.map(() => null),
           checkLessonClaims(caller, lesson, blocks, { signal: options.signal })
         ]),
       options.signal
@@ -177,30 +209,71 @@ export async function checkReinforcement(
 
       return !problem;
     });
+    verified.set(lessonKey, kept);
     if (kept.length < MIN_DECK_TERMS) {
-      removed.push({ kind: 'lesson', target, reason: `key terms not made a deck: ${kept.length} verified` });
+      removed.push({
+        kind: 'lesson',
+        target,
+        reason: paired
+          ? `key terms not made a deck: ${kept.length} verified`
+          : `key terms not made a deck: only ${terms.length} written`
+      });
       return;
     }
 
     decks.push({ lessonKey, terms: kept });
   });
-  await mapLimit([...questionJobs, ...deckJobs], options.concurrency ?? DEFAULT_CONCURRENCY, (job) =>
-    options.limiter ? options.limiter.run(job, options.signal) : job()
+  await mapLimit([...questionJobs, ...deckJobs], options.concurrency ?? DEFAULT_CONCURRENCY, run);
+
+  const offered = practiceRounds(
+    options.game ? [...termsByLesson.keys()].flatMap((key) => verified.get(key) ?? []) : []
+  );
+  for (const { term, reason } of offered.left) {
+    removed.push({
+      kind: 'lesson',
+      target: lessonTarget(term.lessonKey),
+      reason: `key term "${term.term}" left out of the matching game: ${reason}`
+    });
+  }
+  const game = await Promise.all(
+    offered.rounds.map((round) =>
+      run(async () => {
+        if (new Set(round.map((term) => term.lessonKey)).size === 1) return round;
+
+        const matched = await withRetries(
+          () => checkTermPairs(caller, round, blocks, options.signal),
+          options.signal
+        ).catch((error: unknown) => failed(error));
+        const kept = typeof matched === 'string' ? [] : round.filter((_, index) => !matched[index]);
+        for (const [index, term] of round.entries()) {
+          const problem = typeof matched === 'string' ? matched : matched[index];
+          if (problem) {
+            removed.push({
+              kind: 'lesson',
+              target: lessonTarget(term.lessonKey),
+              reason: `key term "${term.term}" left out of the matching game: ${problem}`
+            });
+          }
+        }
+
+        return kept;
+      })
+    )
   );
 
   return {
     questions: questions.filter((entry): entry is LessonQuestion => !!entry),
     decks: [...termsByLesson.keys()].flatMap((key) => decks.filter((deck) => deck.lessonKey === key)),
-    steps: reinforcement.steps ?? [],
+    game: game.filter((round) => round.length >= MIN_PRACTICE_ITEMS),
     removed
   };
 }
 
-/** The fewest items of a practice round: with fewer, matching or ordering is a guess. */
+/** The fewest terms of a matching round: with fewer, matching is a guess. */
 export const MIN_PRACTICE_ITEMS = 3;
 const MAX_PRACTICE_ITEMS = 8;
-/** The most rounds a practice page holds, the host's limit (`PRACTICE_MAX_ROUNDS` in core). */
-export const MAX_PRACTICE_ROUNDS = 4;
+/** The most rounds a matching game holds, the host's limit (`PRACTICE_MAX_ROUNDS` in core). */
+export const MAX_PRACTICE_ROUNDS = 2;
 const MAX_PRACTICE_TERM = 80;
 const MAX_PRACTICE_MEANING = 200;
 
@@ -220,31 +293,46 @@ export function namesTerm(text: string, term: string): boolean {
 }
 
 /**
- * The pairs of a practice match round from a section's verified terms: each term once, short enough for the page, and
- * none whose meaning names its own term or another term of the section, which would give the match away; the first
- * eight. The rest are listed.
+ * The rounds of a course's matching game from its verified terms in course order: each term once, short enough for
+ * the page, and none whose meaning names its own term or another of these terms, which would give the match away. It
+ * holds at most `MAX_PRACTICE_ROUNDS` rounds of `MAX_PRACTICE_ITEMS` terms, taken a term a lesson in turn, so every
+ * lesson with terms is in the game before any lesson has two: one round up to eight terms, else two of equal size, and
+ * none with fewer than `MIN_PRACTICE_ITEMS`. The terms left out are listed with the reason.
  */
-export function practicePairs(terms: LessonTerm[]): {
-  pairs: LessonTerm[];
-  left: Array<{ term: string; reason: string }>;
+export function practiceRounds(terms: LessonTerm[]): {
+  rounds: LessonTerm[][];
+  left: Array<{ term: LessonTerm; reason: string }>;
 } {
-  const left: Array<{ term: string; reason: string }> = [];
-  const pairs = terms.filter((entry, index) => {
+  const left: Array<{ term: LessonTerm; reason: string }> = [];
+  const fit = terms.filter((entry, index) => {
     const named = terms.find((other) => namesTerm(entry.meaning, other.term));
     const reason =
       terms.findIndex((other) => folded(other.term) === folded(entry.term)) !== index
-        ? 'it repeats a term of the section'
+        ? 'it repeats a term of the course'
         : entry.term.length > MAX_PRACTICE_TERM || entry.meaning.length > MAX_PRACTICE_MEANING
           ? 'it is too long for the page'
           : named
             ? `its meaning names "${named.term}", which gives the match away`
             : null;
-    if (reason) left.push({ term: entry.term, reason });
+    if (reason) left.push({ term: entry, reason });
 
     return !reason;
   });
+  const byLesson = new Map<string, LessonTerm[]>();
+  for (const term of fit) byLesson.set(term.lessonKey, [...(byLesson.get(term.lessonKey) ?? []), term]);
+  const most = MAX_PRACTICE_ROUNDS * MAX_PRACTICE_ITEMS;
+  const taken = new Set<LessonTerm>();
+  for (let turn = 0; taken.size < most && [...byLesson.values()].some((own) => own.length > turn); turn += 1)
+    for (const own of byLesson.values()) if (own[turn] && taken.size < most) taken.add(own[turn]);
+  const chosen = fit.filter((term) => taken.has(term));
+  for (const term of fit) {
+    if (!taken.has(term)) left.push({ term, reason: `the game holds at most ${most} terms` });
+  }
+  if (chosen.length < MIN_PRACTICE_ITEMS) return { rounds: [], left };
 
-  return { pairs: pairs.slice(0, MAX_PRACTICE_ITEMS), left };
+  const first = chosen.length > MAX_PRACTICE_ITEMS ? Math.ceil(chosen.length / 2) : chosen.length;
+
+  return { rounds: [chosen.slice(0, first), chosen.slice(first)].filter((round) => round.length), left };
 }
 
 /** What code builds a course's map, recap and quick reference from besides the course itself. */
@@ -576,24 +664,23 @@ export function reinforcementPosition(blocks: LessonBlock[], supportBlockIds: st
 }
 
 /**
- * What was placed in a course: in-lesson questions, term decks, section practice pages (`pages`) and the course's map,
+ * What was placed in a course: in-lesson questions, term decks, the matching game (`pages`) and the course's map,
  * recap and quick reference.
  */
 export type PlacedReinforcement = { questions: number; decks: number; pages: number } & Record<CoursePageKind, number>;
 
 /**
  * Puts the verified in-lesson questions and term decks into their lessons as blocks of the catalogue's quiz-authored
- * types, each at `reinforcementPosition`, a question before a deck at the same place, and a practice page at the end of
- * each section's last lesson: a match round, then an order round for each planned section the section holds, up to
- * `MAX_PRACTICE_ROUNDS`. With an `outline`, the course's pages (`coursePages`) go in too: its map at the start of its
- * first lesson, its recap then its quick reference at the end of its last lesson, after that section's practice page.
- * An item whose lesson is not in the course, whose type the catalogue lacks, whose input the entry's `validate`
- * rejects, that cites no block of the sources, or whose building throws is left out and listed, as is a procedure past
- * the round limit.
+ * types, each at `reinforcementPosition`, a question before a deck at the same place, and the course's matching game
+ * at the end of its last lesson: the rounds of `game` that still hold at least `MIN_PRACTICE_ITEMS` terms of lessons
+ * in the course. With an `outline`, the course's pages (`coursePages`) go in too: its map at the start of its
+ * first lesson, its recap then its quick reference at the end of its last lesson, after the game. An item whose lesson
+ * is not in the course, whose type the catalogue lacks, whose input the entry's `validate` rejects, that cites no
+ * block of the sources, or whose building throws is left out and listed.
  */
 export function placeReinforcement(
   course: PackageCourse,
-  checked: Pick<CheckedReinforcement, 'questions' | 'decks'> & Partial<Pick<CheckedReinforcement, 'steps'>>,
+  checked: Pick<CheckedReinforcement, 'questions' | 'decks'> & Partial<Pick<CheckedReinforcement, 'game'>>,
   catalogue: readonly CatalogueBlock[],
   citationsOf: (blockIds: string[]) => Citation[],
   outline?: CourseOutline
@@ -663,7 +750,7 @@ export function placeReinforcement(
       'questions',
       entry.lessonKey,
       questionEntry,
-      questionEntry ? () => questionEntry.fromQuestion({ prompt, options }) : null,
+      questionEntry ? () => questionEntry.fromQuestion({ prompt, options, why: entry.why }) : null,
       entry.question.supportBlockIds,
       {
         kind: 'question',
@@ -682,68 +769,29 @@ export function placeReinforcement(
       { kind: 'lesson', target: lessonTarget(deck.lessonKey), reason: 'key terms deck not placed' }
     );
   }
-  const pages = new Map<string, LessonBlock>();
-  const usedSteps = new Set<SectionSteps>();
-  for (const section of practiceEntry ? course.sections : []) {
-    const keys = new Set(section.lessons.map((lesson) => lesson.key));
-    const target = `section:${section.key}`;
-    const { pairs, left } = practicePairs(
-      checked.decks.filter((deck) => keys.has(deck.lessonKey)).flatMap((deck) => deck.terms)
-    );
-    for (const entry of left) {
-      removed.push({
-        kind: 'section',
-        target,
-        reason: `key term "${entry.term}" left off the practice page: ${entry.reason}`
-      });
-    }
-    const procedures = (checked.steps ?? []).filter(
-      (entry) => !usedSteps.has(entry) && entry.lessonKeys.some((key) => keys.has(key))
-    );
-    procedures.forEach((entry) => usedSteps.add(entry));
-    const match: CataloguePracticeRound[] =
-      pairs.length >= MIN_PRACTICE_ITEMS
-        ? [{ type: 'match', pairs: pairs.map(({ term, meaning }) => ({ term, meaning })) }]
-        : [];
-    const ordered = procedures.slice(0, MAX_PRACTICE_ROUNDS - match.length);
-    for (const entry of procedures.slice(ordered.length)) {
-      removed.push({
-        kind: 'section',
-        target,
-        reason: `procedure "${entry.prompt}" left off the practice page: it holds at most ${MAX_PRACTICE_ROUNDS} rounds`
-      });
-    }
-    const rounds: CataloguePracticeRound[] = [
-      ...match,
-      ...ordered.map((entry) => ({ type: 'order' as const, prompt: entry.prompt, steps: entry.steps }))
-    ];
-    if (!rounds.length) continue;
-
-    const citations = citationsOf([
-      ...new Set([
-        ...pairs.flatMap((pair) => pair.supportBlockIds),
-        ...ordered.flatMap((entry) => entry.supportBlockIds)
-      ])
-    ]);
+  const rounds = (practiceEntry ? (checked.game ?? []) : [])
+    .map((round) => round.filter((term) => lessonKeys.has(term.lessonKey)))
+    .filter((round) => round.length >= MIN_PRACTICE_ITEMS);
+  let game: LessonBlock | undefined;
+  if (rounds.length) {
+    const citations = citationsOf([...new Set(rounds.flat().flatMap((term) => term.supportBlockIds))]);
     let input: Record<string, unknown> | undefined;
     let problems: string[];
     try {
-      input = practiceEntry!.pages.practice!(rounds);
+      input = practiceEntry!.pages.practice!(
+        rounds.map((round) => round.map(({ term, meaning }) => ({ term, meaning })))
+      );
       problems = citations.length ? practiceEntry!.validate(input) : ['it cites no block of the sources'];
     } catch (error) {
       problems = [`building it failed: ${reasonOf(error)}`];
     }
     if (problems.length) {
-      removed.push({ kind: 'section', target, reason: `practice page not placed: ${problems.join('; ')}` });
-      continue;
-    }
-
-    pages.set(section.lessons[section.lessons.length - 1].key, {
-      type: 'block',
-      blockType: practiceEntry!.type,
-      input: input!,
-      citations
-    });
+      removed.push({
+        kind: 'section',
+        target: `course:${course.key}`,
+        reason: `matching game not placed: ${problems.join('; ')}`
+      });
+    } else game = { type: 'block', blockType: practiceEntry!.type, input: input!, citations };
   }
   const whole: CoursePages = outline
     ? coursePages(course, checked.decks, catalogue, citationsOf, outline)
@@ -758,13 +806,13 @@ export function placeReinforcement(
 
       return block ? [{ kind, block }] : [];
     });
-  if (!items.length && !pages.size && !Object.keys(whole.blocks).length) return { course, removed, placed };
+  if (!items.length && !game && !Object.keys(whole.blocks).length) return { course, removed, placed };
 
   const sections = course.sections.map((section) => ({
     ...section,
     lessons: section.lessons.map((lesson) => {
       const own = items.filter((item) => item.lessonKey === lesson.key);
-      const page = pages.get(lesson.key);
+      const page = lesson.key === last ? game : undefined;
       const opening = lesson.key === first ? courseBlocks(['map']) : [];
       const closing = lesson.key === last ? courseBlocks(['recap', 'reference']) : [];
       if (!own.length && !page && !opening.length && !closing.length) return lesson;

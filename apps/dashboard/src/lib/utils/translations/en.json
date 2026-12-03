@@ -3543,7 +3543,7 @@
                 },
                 "explainer": {
                   "label": "Explainer",
-                  "prompt": "Create an interactive explainer that teaches this lesson's topic step by step, with a diagram learners can explore and a short check-your-understanding quiz."
+                  "prompt": "Create an interactive explainer that teaches this lesson's topic step by step, with a diagram learners can explore."
                 },
                 "prototype": {
                   "label": "Prototype",
@@ -3660,6 +3660,8 @@
               "try_again": "Try again",
               "correct_feedback": "Correct — well done!",
               "wrong_feedback": "Not quite. The correct answer is highlighted.",
+              "explanation_label": "Why:",
+              "explanation_placeholder": "Say why the correct answer is right (optional)",
               "example": {
                 "question": "What is the capital city of Italy?",
                 "correct_option": "Rome",

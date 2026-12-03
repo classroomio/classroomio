@@ -17,6 +17,8 @@ export interface CitedCaller {
 export interface CatalogueQuestion {
   prompt: string;
   options: Array<{ label: string; correct: boolean }>;
+  /** Why the correct option is right, in the words of the sources. */
+  why: string;
 }
 
 /** A term a lesson introduces and its meaning as the sources state it, which a quiz-authored entry turns into its input. */
@@ -24,14 +26,6 @@ export interface CataloguePair {
   term: string;
   meaning: string;
 }
-
-/**
- * One round of a section's practice page, from verified quiz-stage items: terms to match to their meanings, or a
- * procedure's steps in their source order.
- */
-export type CataloguePracticeRound =
-  | { type: 'match'; pairs: CataloguePair[] }
-  | { type: 'order'; prompt: string; steps: string[] };
 
 /**
  * A course's recap deck: a slide per section with the objectives the plan set for it and its verified key terms, then
@@ -79,8 +73,8 @@ export interface CatalogueMap {
 
 /** How a page entry builds the input of each kind of page it makes; a kind it does not make is absent. */
 export interface CataloguePages {
-  /** One a section, at the end of its last lesson. */
-  practice?: (rounds: CataloguePracticeRound[]) => Record<string, unknown>;
+  /** One a course, at the end of its last lesson before the recap: each round's terms to match to their meanings. */
+  practice?: (rounds: CataloguePair[][]) => Record<string, unknown>;
   /** One a course, at the end of its last lesson. */
   recap?: (recap: CatalogueRecap) => Record<string, unknown>;
   /** One a course, after the recap. */
@@ -159,7 +153,7 @@ export type QuizCatalogueBlock = CatalogueBlockFields & { by: 'quiz' } & (
   );
 
 /**
- * A block type that holds a whole page code assembles from verified items (practice pages, a recap, a quick reference
+ * A block type that holds a whole page code assembles from verified items (a matching game, a recap, a quick reference
  * and a course map, placed by code), and a dashboard the writer is offered ready made in place of chart candidates,
  * checked by its figures like a writer block.
  */

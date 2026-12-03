@@ -287,14 +287,12 @@ const word = z.string().min(1);
 /** The words of the pages code builds, by kind: their titles, instructions, buttons and counters. */
 export const ZPageLabels = z.object({
   practice: z.object({
+    title: word,
     matchInstruction: word,
-    orderInstruction: word,
     check: word,
     retry: word,
     next: word,
     restart: word,
-    moveUp: word,
-    moveDown: word,
     result: z.string().includes('{correct}').includes('{total}'),
     round: z.string().includes('{n}').includes('{total}')
   }),
@@ -352,14 +350,12 @@ export const ENGLISH_PACKAGE_LABELS: PackageLabels = {
   outcomes: "You'll be able to:",
   pages: {
     practice: {
+      title: 'Key terms game',
       matchInstruction: 'Match each term to its meaning.',
-      orderInstruction: 'Put the steps in order.',
       check: 'Check',
       retry: 'Try again',
       next: 'Next',
       restart: 'Start over',
-      moveUp: 'Move up',
-      moveDown: 'Move down',
       result: '{correct} of {total} correct',
       round: '{n} / {total}'
     },

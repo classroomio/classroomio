@@ -58,6 +58,8 @@ export type TAgentAuthoredBlockType = {
 export interface TBlockQuestion {
   prompt: string;
   options: Array<{ label: string; correct: boolean }>;
+  /** Why the correct option is right, verified against the question's sources. */
+  why: string;
 }
 
 /** A term a lesson introduces and its meaning as its sources state it, which the course builder's quiz stage verified. */
@@ -161,9 +163,9 @@ export const COURSE_BUILDER_PAGE_KINDS: readonly TCourseBuilderPageKind[] = Obje
 ).flatMap((template) => (template.via === 'page' ? [template.kind] : []));
 
 /**
- * Whole pages the course builder assembles in code from verified items, one block each: a practice page a section
- * (match key terms, order a procedure), a course's recap deck, quick reference and map, and a dashboard the writer may
- * show in place of chart candidates that share their rows. The host compiles each into a sandboxed page with fixed
+ * Whole pages the course builder assembles in code from verified items, one block each: a course's matching game of
+ * its key terms, its recap deck, quick reference and map, and a dashboard the writer may show in place of chart
+ * candidates that share their rows. The host compiles each into a sandboxed page with fixed
  * markup and script, styled by a theme a model wrote and a browser harness verified, or by the default theme.
  * `templates` maps each template the lesson editor offers to its page kind or to why it is never built. Only an HTML
  * page type without an assistant contract may use it.
@@ -183,9 +185,9 @@ type TPagePolicy = {
  * - `catalogue` `by: 'quiz'`: the section quiz request writes it for a lesson `from` a single-answer `question` or
  *   from term `pairs`, checked like quiz questions; code places it after the teaching it covers through
  *   `fromQuestion` or `fromPairs`. The lesson writer is never offered it.
- * - `page`: the quiz stage writes practice items for a section (verified term pairs, a procedure's steps in source
- *   order) and the host compiles them into one sandboxed HTML page at the end of the section; only the HTML page
- *   type, which has no `agent` contract, can be `page`.
+ * - `page`: code assembles verified items (a course's key terms for its matching game, its objectives, procedures and
+ *   tables for the other pages) and the host compiles them into one sandboxed HTML page; only the HTML page type,
+ *   which has no `agent` contract, can be `page`.
  * - `none`: the builder never makes it, for `reason`.
  */
 export type TCourseBuilderBlockPolicy<TInput = Record<string, unknown>> =
@@ -333,7 +335,8 @@ export const COURSE_BUILDER_BLOCKS = {
     fromQuestion: (question) => ({
       question: question.prompt,
       options: question.options.map((option, index) => ({ id: `option-${index + 1}`, text: option.label })),
-      correctOptionId: `option-${question.options.findIndex((option) => option.correct) + 1}`
+      correctOptionId: `option-${question.options.findIndex((option) => option.correct) + 1}`,
+      explanation: question.why
     })
   },
   chart: {

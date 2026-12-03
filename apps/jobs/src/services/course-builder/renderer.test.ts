@@ -650,8 +650,8 @@ describe('verifyPageTheme', () => {
       '1100 px: "'
     ],
     [
-      'flows the steps in columns, out of their order',
-      '.cio-steps{display:flex;flex-direction:column;flex-wrap:wrap;height:150px}',
+      'flows the terms in columns, out of their order',
+      '.cio-col{display:flex;flex-direction:column;flex-wrap:wrap;height:100px}',
       'are shown out of their order'
     ],
     [
@@ -659,7 +659,7 @@ describe('verifyPageTheme', () => {
       '@media (min-width:1100px){.cio-page{background-image:image-set("https://example.com/beacon.png" 1x)}}',
       'Forbidden: image-set()'
     ],
-    ['reverses the order of the steps', '.cio-steps{flex-direction:column-reverse}', 'flex-direction: column-reverse'],
+    ['reverses the order of the terms', '.cio-col{flex-direction:column-reverse}', 'flex-direction: column-reverse'],
     ['adds words through list markers', '.cio-list li{list-style-type:"Wrong "}', 'a quoted string in list-style-type'],
     ['hides meanings with clip-path', '.cio-meaning,.cio-step-body{clip-path:inset(50%)}', 'the property "clip-path"'],
     [
@@ -744,12 +744,12 @@ describe('verifyPageTheme', () => {
     expect(problems('@font-face{font-family:x}')).toContain('the at-rule @font-face');
     expect(problems('@counter-style x{system:cyclic}')).toContain('the at-rule @counter-style');
     expect(problems('.cio-page{behavior:x}')).toContain('the property "behavior"');
-    expect(problems('.cio-step{order:-1}')).toContain('the property "order"');
+    expect(problems('.cio-item{order:-1}')).toContain('the property "order"');
     expect(problems('.cio-page{direction:rtl}')).toContain('the property "direction"');
     expect(problems('.cio-page{unicode-bidi:bidi-override}')).toContain('the property "unicode-bidi"');
     expect(problems('.cio-page{mask-image:linear-gradient(red,blue)}')).toContain('the property "mask-image"');
-    expect(problems('.cio-steps{flex-wrap:wrap-reverse}')).toContain('flex-wrap: wrap-reverse');
-    expect(problems('.cio-page{--d:column-reverse}.cio-steps{flex-direction:var(--d)}')).toContain(
+    expect(problems('.cio-col{flex-wrap:wrap-reverse}')).toContain('flex-wrap: wrap-reverse');
+    expect(problems('.cio-page{--d:column-reverse}.cio-col{flex-direction:var(--d)}')).toContain(
       'var() in flex-direction'
     );
     expect(problems('.cio-steplist{list-style:revert}')).toContain('list-style: revert');

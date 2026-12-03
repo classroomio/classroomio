@@ -2,7 +2,6 @@ import {
   textHtml,
   type CatalogueBlock,
   type CataloguePages,
-  type CataloguePracticeRound,
   type CatalogueTable,
   type LearningPackage,
   type LessonBlock,
@@ -50,8 +49,7 @@ import {
   ZPageData,
   ZPageInput,
   type TPageInput,
-  type TPageThemeStyle,
-  type TPracticeRound
+  type TPageThemeStyle
 } from './html-pages';
 
 export { ENGLISH_PACKAGE_LABELS } from '@cio/course-builder';
@@ -78,22 +76,11 @@ function fill(template: string, values: Record<string, string>): string {
 }
 
 const PAGE_PURPOSE = [
-  'A whole page code assembles from verified items: a practice game a section, and a recap deck, quick reference and',
+  'A whole page code assembles from verified items: a matching game, a recap deck, a quick reference and a',
   "map a course, placed by code; and a dashboard of one source table's figures, offered ready made in place of charts."
 ].join(' ');
 
 const RIGHT_TO_LEFT_LANGUAGES = new Set(['ar', 'fa', 'he', 'ur']);
-
-/** A practice round with the ids the page's hooks use. */
-function practiceRound(round: CataloguePracticeRound): TPracticeRound {
-  return round.type === 'match'
-    ? { type: 'match', pairs: round.pairs.map((pair, index) => ({ id: `p${index + 1}`, ...pair })) }
-    : {
-        type: 'order',
-        prompt: round.prompt,
-        steps: round.steps.map((text, index) => ({ id: `s${index + 1}`, text }))
-      };
-}
 
 /** The longest table caption a dashboard takes as its title; a longer one is prose, so the lesson's title is used. */
 const DASHBOARD_TITLE_MAX = 60;
@@ -109,7 +96,14 @@ function shownFigure(value: number, unit: string): string {
 /** The input builders of the page kinds the html policy lists. */
 function pageBuilders(kinds: readonly TCourseBuilderPageKind[]): CataloguePages {
   const builders: Required<CataloguePages> = {
-    practice: (rounds) => ({ kind: 'practice', rounds: rounds.map(practiceRound) }),
+    practice: (rounds) => {
+      let pair = 0;
+
+      return {
+        kind: 'practice',
+        rounds: rounds.map((round) => ({ pairs: round.map((entry) => ({ id: `p${(pair += 1)}`, ...entry })) }))
+      };
+    },
     recap: (recap) => ({ kind: 'recap', sections: recap.sections, outcomes: recap.outcomes }),
     reference: (reference) => ({
       kind: 'reference',
@@ -320,11 +314,11 @@ interface PageContext {
 }
 
 /**
- * The title a page shows: its section's for a practice page, its table's short caption (else its lesson's) for a
+ * The title a page shows: its label's for the matching game, its table's short caption (else its lesson's) for a
  * dashboard, else the course's.
  */
 function pageTitle(input: TPageInput, page: PageContext): string {
-  if (input.kind === 'practice') return page.sectionTitle;
+  if (input.kind === 'practice') return page.labels.practice.title;
   if (input.kind === 'dashboard') return input.title ?? page.lessonTitle;
 
   return page.courseTitle;
@@ -368,7 +362,7 @@ function pageDraft(
   });
   if (!data.success) return dropped(kind, 'its data is not valid for a page');
 
-  const name = kind === 'practice' || kind === 'dashboard' ? title : page.labels[kind].title;
+  const name = kind === 'dashboard' ? title : page.labels[kind].title;
   for (const theme of new Set([page.theme, DEFAULT_PAGE_THEME])) {
     try {
       const compiled = fitHtmlPage(data.data, theme, page.lessonOrder);

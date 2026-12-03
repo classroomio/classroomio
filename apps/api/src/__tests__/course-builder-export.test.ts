@@ -510,7 +510,8 @@ describe('course builder export', () => {
         { label: 'In settings', correct: false },
         { label: 'On a board', correct: true },
         { label: 'In the inbox', correct: false }
-      ]
+      ],
+      why: 'Charts are added on a board.'
     });
     const deck = cards.fromPairs([
       { term: 'Board', meaning: 'A page of charts.' },
@@ -537,7 +538,8 @@ describe('course builder export', () => {
         { id: 'option-1', text: 'In settings' },
         { id: 'option-2', text: 'On a board' },
         { id: 'option-3', text: 'In the inbox' }
-      ]
+      ],
+      explanation: 'Charts are added on a board.'
     });
     expect(dataOf(blocks[2])).toEqual({
       cards: [
@@ -547,25 +549,25 @@ describe('course builder export', () => {
     });
   });
 
-  it("compiles a section's practice rounds into an HTML page in the package language, and drops invalid rounds", () => {
+  it("compiles a course's matching game into an HTML page in the package language, and drops invalid rounds", () => {
     const page = courseBuilderBlockCatalogue().find((entry) => entry.type === 'html')!;
-    if (page.by !== 'page' || !page.pages.practice) throw new Error('html is a page entry that builds practice pages');
+    if (page.by !== 'page' || !page.pages.practice)
+      throw new Error('html is a page entry that builds the matching game');
 
     const input = page.pages.practice([
-      {
-        type: 'match',
-        pairs: [
-          { term: 'Board', meaning: 'A page of charts.' },
-          { term: 'Widget', meaning: 'One chart on a page.' },
-          { term: 'Filter', meaning: 'Narrows what every chart shows.' }
-        ]
-      },
-      { type: 'order', prompt: 'Add a chart', steps: ['Open the board.', 'Choose New chart.', 'Pick a metric.'] }
+      [
+        { term: 'Board', meaning: 'A page of charts.' },
+        { term: 'Widget', meaning: 'One chart on a page.' },
+        { term: 'Filter', meaning: 'Narrows what every chart shows.' }
+      ],
+      [
+        { term: 'Metric', meaning: 'A number that is tracked.' },
+        { term: 'Share link', meaning: 'An address that opens a board.' },
+        { term: 'Owner', meaning: 'Who may edit a board.' }
+      ]
     ]);
     expect(page.validate(input)).toEqual([]);
-    expect(page.validate(page.pages.practice([{ type: 'order', prompt: 'Too short', steps: ['One.'] }]))).not.toEqual(
-      []
-    );
+    expect(page.validate(page.pages.practice([[{ term: 'Board', meaning: 'A page of charts.' }]]))).not.toEqual([]);
 
     const pkg = learningPackage({ locale: 'ar' });
     pkg.courses[0].sections[1].lessons[0].blocks = [
@@ -576,29 +578,22 @@ describe('course builder export', () => {
     const draft = toCourseImportDraft(pkg, 'dashboards');
     const blocks = draft.lessons[1].blocks ?? [];
     const html = blocks.find((block) => 'page' in block);
-    if (!html || !('page' in html)) throw new Error('the practice page is an HTML page draft');
+    if (!html || !('page' in html)) throw new Error('the matching game is an HTML page draft');
 
     expect(blocks.map((block) => block.type)).toEqual(['note', 'html', 'note']);
-    expect(html.page).toMatchObject({ name: pkg.courses[0].sections[1].title, height: expect.any(Number) });
+    expect(html.page).toMatchObject({ name: 'Key terms game', height: expect.any(Number) });
     expect(pageData(html.page.html)).toMatchObject({
       kind: 'practice',
       lang: 'ar',
       dir: 'rtl',
-      title: pkg.courses[0].sections[1].title,
+      title: 'Key terms game',
       labels: ENGLISH_PACKAGE_LABELS.pages!.practice,
       rounds: [
-        {
-          type: 'match',
-          pairs: [{ id: 'p1', term: 'Board', meaning: 'A page of charts.' }, { id: 'p2' }, { id: 'p3' }]
-        },
-        {
-          type: 'order',
-          prompt: 'Add a chart',
-          steps: [{ id: 's1', text: 'Open the board.' }, { id: 's2' }, { id: 's3' }]
-        }
+        { pairs: [{ id: 'p1', term: 'Board', meaning: 'A page of charts.' }, { id: 'p2' }, { id: 'p3' }] },
+        { pairs: [{ id: 'p4', term: 'Metric' }, { id: 'p5' }, { id: 'p6' }] }
       ]
     });
-    expect(draft.lessonLanguages[1].content).not.toContain('Open the board.');
+    expect(draft.lessonLanguages[1].content).not.toContain('Narrows what every chart shows.');
     expect(draft.warnings.filter((warning) => warning.code === 'lesson-block-dropped')).toEqual([]);
     expect(draft.warnings.filter((warning) => warning.code === 'page-dropped')).toMatchObject([
       { blockType: 'html:practice' }
@@ -841,14 +836,18 @@ describe('course builder export', () => {
     );
 
     const page = courseBuilderBlockCatalogue().find((entry) => entry.type === 'html')!;
-    if (page.by !== 'page' || !page.pages.practice) throw new Error('html builds practice pages');
+    if (page.by !== 'page' || !page.pages.practice) throw new Error('html builds the matching game');
     const pkg = learningPackage();
     pkg.courses[0].sections[1].lessons[0].blocks = [
       {
         type: 'block',
         blockType: 'html',
         input: page.pages.practice([
-          { type: 'order', prompt: 'Add a chart', steps: ['Open the board.', 'Choose New chart.', 'Pick a metric.'] }
+          [
+            { term: 'Board', meaning: 'A page of charts.' },
+            { term: 'Widget', meaning: 'One chart on a page.' },
+            { term: 'Filter', meaning: 'Narrows what every chart shows.' }
+          ]
         ]),
         citations: []
       }

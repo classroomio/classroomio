@@ -19,7 +19,9 @@ export function getMultipleChoiceLabels(): MultipleChoiceBlockLabels {
     check: t.get(`${KEY}.check`),
     tryAgain: t.get(`${KEY}.try_again`),
     correctFeedback: t.get(`${KEY}.correct_feedback`),
-    wrongFeedback: t.get(`${KEY}.wrong_feedback`)
+    wrongFeedback: t.get(`${KEY}.wrong_feedback`),
+    explanationLabel: t.get(`${KEY}.explanation_label`),
+    explanationPlaceholder: t.get(`${KEY}.explanation_placeholder`)
   };
 }
 

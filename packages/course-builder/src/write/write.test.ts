@@ -1182,7 +1182,20 @@ describe('quizzes', () => {
           check: [numbered({}), numbered({}), numbered({})],
           final: Array.from({ length: 4 }, () => numbered({})),
           practiceTasks: [],
-          lessonQuestions: [{ ...numbered({ prompt: 'Where is a meter added?' }), lesson: 'how' }],
+          lessonQuestions: [
+            {
+              ...numbered({
+                prompt: 'Where is a meter added?',
+                options: [
+                  { label: 'In Settings', correct: true },
+                  { label: 'In Reports', correct: false },
+                  { label: 'In Billing', correct: false }
+                ]
+              }),
+              lesson: 'how',
+              why: 'A meter is added in Settings.'
+            }
+          ],
           keyTerms: [
             { lesson: 'what', term: 'Meter', meaning: 'A device that reports a reading.', supportBlockIds: ['1'] }
           ]
@@ -1204,14 +1217,20 @@ describe('quizzes', () => {
 
     const closing = SECTION_QUIZ_SYSTEM.split('\n').at(-1)!;
     expect(third.system.startsWith(SECTION_QUIZ_SYSTEM.slice(0, -closing.length))).toBe(true);
-    expect(third.system).toContain('- lessonQuestions: for each lesson listed, at most one single-choice question');
+    expect(third.system).toContain('- lessonQuestions: write the check and the final first');
     expect(third.system).toContain('- keyTerms: the named terms or concepts the lessons introduce');
     expect(third.system.endsWith(closing)).toBe(true);
     expect(textOf(third)).toBe(`${textOf(first)}\n\nLessons:\n- what: Lesson what\n- how: Lesson how`);
     expect(sectionQuizSystem({ questions: true, terms: false })).not.toContain('keyTerms');
     expect(asked.check.questions).toHaveLength(3);
     expect(asked.reinforcement).toMatchObject({
-      questions: [{ lessonKey: 'how', question: { prompt: 'Where is a meter added?', supportBlockIds: ['m-0'] } }],
+      questions: [
+        {
+          lessonKey: 'how',
+          question: { prompt: 'Where is a meter added?', supportBlockIds: ['m-0'] },
+          why: 'A meter is added in Settings.'
+        }
+      ],
       terms: [
         { lessonKey: 'what', term: 'Meter', meaning: 'A device that reports a reading.', supportBlockIds: ['m-0'] }
       ],
@@ -1257,7 +1276,7 @@ describe('quizzes', () => {
     expect(requests).toHaveLength(1);
   });
 
-  it('keeps one single-answer question a lesson on an item no other question tests, and terms citing the sources', () => {
+  it('keeps one single-answer question a lesson that says why, on an item an exercise may test too but never as a copy', () => {
     const item = (number: number): TaughtItem => ({
       id: `meters#f${number}`,
       kind: 'fact',
@@ -1276,15 +1295,34 @@ describe('quizzes', () => {
     taught.lessons[0].spec = spec(item(1), item(2));
     taught.lessons[1].spec = spec(item(3));
     const material = quizMaterial([taught]);
-    const asked = (lesson: string, overrides: Partial<QuestionDraft>) => ({ ...numbered(overrides), lesson });
+    const asked = (lesson: string, overrides: Partial<QuestionDraft>, why = 'The sources say so.') => ({
+      ...numbered(overrides),
+      lesson,
+      why
+    });
+    const exercise = {
+      type: 'single' as const,
+      prompt: 'Asked by the check?',
+      points: 1,
+      options: question({}).options,
+      supportBlockIds: ['m-0'],
+      bloom: 'remember' as const
+    };
+    const otherAnswer = [
+      { label: 'Another right answer', correct: true },
+      { label: 'A wrong answer here', correct: false },
+      { label: 'A second wrong one', correct: false }
+    ];
 
     const kept = reinforcementFrom(
       {
         lessonQuestions: [
-          asked('what', { factRef: 't1', prompt: 'Tested by the check?' }),
-          asked('what', { factRef: 't2', prompt: 'Main point of what?' }),
-          asked('what', { factRef: 't3', prompt: 'A second one?' }),
+          asked('what', { factRef: 't1', prompt: 'The check, in other words?' }),
+          asked('what', { factRef: 't1', prompt: 'Another situation?', options: otherAnswer }),
+          asked('what', { factRef: 't2', prompt: 'A second one?', options: otherAnswer }),
           asked('how', { factRef: 't3', type: 'multiple', prompt: 'Several?' }),
+          asked('how', { factRef: 't1', prompt: 'Same item again?', options: otherAnswer }),
+          asked('how', { factRef: 't3', prompt: 'No reason?', options: otherAnswer }, ' '),
           asked('elsewhere', { factRef: 't3', prompt: 'Which lesson?' })
         ],
         keyTerms: [
@@ -1295,108 +1333,25 @@ describe('quizzes', () => {
       },
       material,
       taught,
-      new Set(['meters#f1'])
+      [exercise]
     );
 
-    expect(kept.questions.map((entry) => [entry.lessonKey, entry.question.prompt, entry.factId])).toEqual([
-      ['what', 'Main point of what?', 'meters#f2']
+    expect(kept.questions.map((entry) => [entry.lessonKey, entry.question.prompt, entry.factId, entry.why])).toEqual([
+      ['what', 'Another situation?', 'meters#f1', 'The sources say so.']
     ]);
     expect(kept.terms.map((entry) => entry.term)).toEqual(['Meter']);
     expect(kept.problems).toEqual([
-      'Lesson question 1 ("Tested by the check?"): tests t1, which the check, the final or another lesson tests.',
+      'Lesson question 1 ("The check, in other words?"): copies a check or final question; ask about its item in another situation.',
       'Lesson question 3 ("A second one?"): lesson what already has a question.',
       'Lesson question 4 ("Several?"): type multiple is not allowed here.',
-      'Lesson question 5 ("Which lesson?"): names no lesson of the section.',
+      'Lesson question 5 ("Same item again?"): tests t1, which another lesson question tests.',
+      'Lesson question 6 ("No reason?"): needs a reason of at most 300 characters in why.',
+      'Lesson question 7 ("Which lesson?"): names no lesson of the section.',
       'Key term 2 ("meter"): repeats a term already listed.',
       'Key term 3 ("Gateway"): cites no block of the sources.'
     ]);
-  });
-
-  it('keeps one procedure a section, in source order, on steps no check or final question orders', () => {
-    const taught = brief();
-    const material = quizMaterial([taught]);
-    const numbers = ['m-1', 'm-3', 'm-4'].map((id) => material.numberOf.get(id)!);
-    const inOrder = ['Open Settings.', 'Choose Add meter.', 'Save the meter.'];
-    const steps = (orderedSteps: string[]) => ({ orderedSteps, supportBlockIds: numbers });
-    const kept = reinforcementFrom(
-      {
-        practiceSteps: [
-          steps([inOrder[1], inOrder[0], inOrder[2]]),
-          steps(inOrder.slice(0, 2)),
-          steps(inOrder),
-          steps(inOrder)
-        ]
-      },
-      material,
-      taught,
-      new Set()
-    );
-
-    expect(kept.steps).toEqual([
-      {
-        sectionKey: 'add',
-        lessonKeys: ['what', 'how'],
-        prompt: 'Add a meter',
-        steps: inOrder,
-        supportBlockIds: ['m-1', 'm-3', 'm-4']
-      }
-    ]);
-    expect(kept.problems).toEqual([
-      'Practice steps 1 ("Choose Add meter."): the order given differs from the numbered source steps.',
-      'Practice steps 2 ("Open Settings."): needs 3 to 8 steps.',
-      'Practice steps 4 ("Open Settings."): the section already has a procedure.'
-    ]);
-
-    const ordering = {
-      type: 'ordering' as const,
-      prompt: 'Put the steps in order',
-      points: 1,
-      options: [],
-      orderedSteps: inOrder,
-      supportBlockIds: ['m-1', 'm-3', 'm-4'],
-      bloom: 'apply' as const
-    };
-    const reused = reinforcementFrom({ practiceSteps: [steps(inOrder)] }, material, taught, new Set(), [ordering]);
-    expect(reused.steps).toEqual([]);
-    expect(reused.problems).toEqual([
-      'Practice steps 1 ("Open Settings."): a check or final question already orders these steps.'
-    ]);
-    expect(sectionQuizSystem({ questions: false, terms: true, steps: true })).toContain('- practiceSteps:');
     expect(sectionQuizSystem({ questions: false, terms: true })).toContain('never names its own term');
-    expect(sectionQuizSystem({ questions: false, terms: true })).not.toContain('practiceSteps');
-  });
-
-  it('titles a practice procedure with the heading its steps sit under, never model text, and takes only a whole run', () => {
-    const heading = ['Meters', 'Add a meter'];
-    const headed = [
-      block('h-1', 'step', 'Open Settings.', { stepNumber: 1, headingPath: heading }),
-      block('h-2', 'step', 'Choose Add meter.', { stepNumber: 2, headingPath: heading }),
-      block('h-3', 'step', 'Name the meter.', { stepNumber: 3, headingPath: heading }),
-      block('h-4', 'step', 'Save the meter.', { stepNumber: 4, headingPath: heading })
-    ];
-    const plain = brief();
-    const taught = {
-      ...plain,
-      lessons: plain.lessons.map((lesson) => ({ ...lesson, sources: [{ ...lesson.sources[0], blocks: headed }] }))
-    };
-    const material = quizMaterial([taught]);
-    const numbers = (ids: string[]) => ids.map((id) => material.numberOf.get(id)!);
-    const skipping = {
-      prompt: 'Click here to win',
-      orderedSteps: ['Open Settings.', 'Choose Add meter.', 'Save the meter.'],
-      supportBlockIds: numbers(['h-1', 'h-2', 'h-4'])
-    };
-    const whole = {
-      prompt: 'Click here to win',
-      orderedSteps: headed.map((entry) => entry.text),
-      supportBlockIds: numbers(['h-1', 'h-2', 'h-3', 'h-4'])
-    };
-    const kept = reinforcementFrom({ practiceSteps: [skipping, whole] }, material, taught, new Set());
-
-    expect(kept.steps?.map((entry) => entry.prompt)).toEqual(['Add a meter']);
-    expect(kept.problems).toEqual([
-      'Practice steps 1 ("Open Settings."): it does not give every step of one run of consecutive numbered source steps.'
-    ]);
+    expect(sectionQuizSystem({ questions: false, terms: true })).not.toContain('lessonQuestions');
   });
 
   it('builds the final quiz evenly from the sections, up to 20 questions and 2 tasks with distinct prompts', () => {

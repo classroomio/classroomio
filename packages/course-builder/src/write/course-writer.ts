@@ -176,14 +176,10 @@ function writtenReinforcement(quizzes: Array<SectionQuiz | null>, sections: Pack
   const all = quizzes.flatMap((quiz) => (quiz?.reinforcement ? [quiz.reinforcement] : []));
   const questions = all.flatMap((entry) => entry.questions);
   const terms = all.flatMap((entry) => entry.terms);
-  const steps = all.flatMap((entry) => entry.steps ?? []);
 
   return {
     questions: questions.filter((entry) => written.has(entry.lessonKey)),
     terms: terms.filter((entry) => written.has(entry.lessonKey)),
-    ...(all.some((entry) => entry.steps) && {
-      steps: steps.filter((entry) => entry.lessonKeys.some((key) => written.has(key)))
-    }),
     problems: [
       ...all.flatMap((entry) => entry.problems),
       ...questions
@@ -341,8 +337,7 @@ export async function writeCourse(
     rewritten: conformed.flatMap((entry) => entry?.rewritten ?? []),
     improved: conformed.flatMap((entry) => entry?.improved ?? [])
   };
-  const reinforcement =
-    ask.questions || ask.terms || ask.steps ? writtenReinforcement(keptQuizzes, sections) : undefined;
+  const reinforcement = ask.questions || ask.terms ? writtenReinforcement(keptQuizzes, sections) : undefined;
 
   return { course, gaps, issues, stats, conformance, ...(reinforcement && { reinforcement }) };
 }

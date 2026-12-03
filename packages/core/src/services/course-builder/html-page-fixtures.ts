@@ -9,7 +9,6 @@ import {
   type TPageData,
   type TPageDataOf,
   type TPageKind,
-  type TPracticeRound,
   pageSizes
 } from './html-pages';
 
@@ -20,14 +19,12 @@ import {
 
 const ARABIC_LABELS: PageLabels = {
   practice: {
+    title: 'لعبة المصطلحات',
     matchInstruction: 'طابق كل مصطلح مع معناه.',
-    orderInstruction: 'رتّب الخطوات.',
     check: 'تحقق',
     retry: 'حاول مرة أخرى',
     next: 'التالي',
     restart: 'ابدأ من جديد',
-    moveUp: 'إلى الأعلى',
-    moveDown: 'إلى الأسفل',
     result: '{correct} من {total} صحيحة',
     round: '{n} / {total}'
   },
@@ -88,28 +85,22 @@ const sized = (index: number, value: string, length: number) =>
 const LONG_WORD = 'Configurationmanagementdatabaseidentifier record ';
 const LONG_POINT = 'Plan the quarterly inspection of a fleet of vehicles across several depots and regions. ';
 
-function practice(lang: string, title: string, pairs: Array<[string, string]>, prompt: string, steps: string[]) {
-  return page('practice', lang, title, {
-    rounds: [
-      { type: 'match', pairs: pairs.map(([term, meaning], index) => ({ id: `p${index + 1}`, term, meaning })) },
-      { type: 'order', prompt, steps: steps.map((text, index) => ({ id: `s${index + 1}`, text })) }
-    ]
+/** A game of two rounds: the pairs, then the same pairs in reverse. */
+function practice(lang: string, title: string, pairs: Array<[string, string]>) {
+  const round = (shown: Array<[string, string]>, from: number) => ({
+    pairs: shown.map(([term, meaning], index) => ({ id: `p${from + index + 1}`, term, meaning }))
   });
+
+  return page('practice', lang, title, { rounds: [round(pairs, 0), round([...pairs].reverse(), pairs.length)] });
 }
 
 export const PAGE_FIXTURES: { [K in TPageKind]: Record<TFixtureName, TPageDataOf<K>> } = {
   practice: {
-    small: practice(
-      'en',
-      'Work orders',
-      [
-        ['Work order', 'A request to carry out a maintenance task on an asset.'],
-        ['Asset', 'A piece of equipment the team maintains.'],
-        ['Technician', 'The person who carries out the work.']
-      ],
-      'Create a work order.',
-      ['Open the asset.', 'Choose the work order type.', 'Save the work order.']
-    ),
+    small: practice('en', 'Work orders', [
+      ['Work order', 'A request to carry out a maintenance task on an asset.'],
+      ['Asset', 'A piece of equipment the team maintains.'],
+      ['Technician', 'The person who carries out the work.']
+    ]),
     large: practice(
       'en',
       sized(0, 'Preventive maintenance planning and the configuration management database in practice. ', 200),
@@ -120,39 +111,21 @@ export const PAGE_FIXTURES: { [K in TPageKind]: Record<TFixtureName, TPageDataOf
           'The record that lists every asset, its location, its owner and the history of the work done on it. ',
           PAGE_TEXT_LIMITS.practiceMeaning
         )
-      ]),
-      sized(0, LONG_POINT, 200),
-      Array.from({ length: PRACTICE_MAX_ITEMS }, (_, index) =>
-        sized(
-          index,
-          'Open the vehicle record, confirm the odometer reading, attach the inspection checklist and assign the depot lead. ',
-          PAGE_TEXT_LIMITS.step
-        )
-      )
+      ])
     ),
-    rtl: practice(
-      'ar',
-      'أوامر العمل',
-      [
-        ['أمر العمل', 'طلب لتنفيذ مهمة صيانة على أصل.'],
-        ['الأصل', 'قطعة من المعدات يصونها الفريق.'],
-        ['الفني', 'الشخص الذي ينفذ العمل.'],
-        ['الموقع', 'المكان الذي يوجد فيه الأصل.']
-      ],
-      'أنشئ أمر عمل.',
-      ['افتح الأصل.', 'اختر نوع أمر العمل.', 'عيّن الفني.', 'احفظ أمر العمل.']
-    ),
-    hostile: practice(
-      'en',
-      '</script><script>alert(1)</script>',
-      [
-        ['<img src=x onerror=alert(2)>', 'A "quoted" meaning with \'apostrophes\' & ampersands.'],
-        ['{correct} & {total}', 'Text with a line\u2028separator and <b>tags</b>.'],
-        ['__PRACTICE_DATA__', '<!-- comment --> and ]]> and $& and $1.']
-      ],
-      '<svg onload=alert(3)>',
-      ['<script>alert(4)</script>', 'javascript:alert(5)', '<a href="https://example.com">link</a>']
-    )
+    rtl: practice('ar', 'أوامر العمل', [
+      ['أمر العمل', 'طلب لتنفيذ مهمة صيانة على أصل.'],
+      ['الأصل', 'قطعة من المعدات يصونها الفريق.'],
+      ['الفني', 'الشخص الذي ينفذ العمل.'],
+      ['الموقع', 'المكان الذي يوجد فيه الأصل.']
+    ]),
+    hostile: practice('en', '</script><script>alert(1)</script>', [
+      ['<img src=x onerror=alert(2)>', 'A "quoted" meaning with \'apostrophes\' & ampersands.'],
+      ['{correct} & {total}', 'Text with a line\u2028separator and <b>tags</b>.'],
+      ['__PRACTICE_DATA__', '<!-- comment --> and ]]> and $& and $1.'],
+      ['<svg onload=alert(3)>', '<script>alert(4)</script>'],
+      ['javascript:alert(5)', '<a href="https://example.com">link</a>']
+    ])
   },
   recap: {
     small: page('recap', 'en', 'Work orders basics', {
@@ -444,26 +417,6 @@ const MEDIUM_POINT = 'Create a work order for a planned inspection and assign it
 const MEDIUM_TERM = 'Maintenance window';
 const MEDIUM_MEANING = 'A recurring period, agreed in advance, when planned work may interrupt the service.';
 
-function practiceRound(type: TPracticeRound['type'], count: number): TPracticeRound {
-  return type === 'match'
-    ? {
-        type,
-        pairs: Array.from({ length: count }, (_, index) => ({
-          id: `p${index + 1}`,
-          term: `${MEDIUM_TERM} ${index + 1}`,
-          meaning: `${index + 1}: ${MEDIUM_MEANING}`
-        }))
-      }
-    : {
-        type,
-        prompt: MEDIUM_POINT,
-        steps: Array.from({ length: count }, (_, index) => ({
-          id: `s${index + 1}`,
-          text: `${index + 1}: open the asset record, choose the work order type and confirm the technician.`
-        }))
-      };
-}
-
 /**
  * Data the harness measures a theme's heights on at 360 px, medium-length text: each key `pageSizes` reports, at
  * several sizes.
@@ -482,16 +435,20 @@ export function pageHeightFixtures(): Array<{ key: string; size: number; data: T
   };
 
   return [
-    ...practiceCounts.flatMap((count) =>
-      (['match', 'order'] as const).map((type) => ({
-        key: `practice:${type}`,
-        size: count,
-        data: {
-          ...PAGE_FIXTURES.practice.small,
-          title: 'Planned maintenance basics',
-          rounds: [practiceRound(type, count)]
-        }
-      }))
+    ...practiceCounts.map((count) =>
+      measured({
+        ...PAGE_FIXTURES.practice.small,
+        title: 'Planned maintenance basics',
+        rounds: [
+          {
+            pairs: Array.from({ length: count }, (_, index) => ({
+              id: `p${index + 1}`,
+              term: `${MEDIUM_TERM} ${index + 1}`,
+              meaning: `${index + 1}: ${MEDIUM_MEANING}`
+            }))
+          }
+        ]
+      })
     ),
     ...[1, 3, 5, 8].map((count) =>
       measured(

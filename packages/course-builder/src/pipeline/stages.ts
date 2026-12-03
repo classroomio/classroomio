@@ -494,7 +494,7 @@ export interface FinishedCourse {
   /** Sections with fewer than 2 lessons merged into a neighbour, in code. */
   merges: SectionMerge[];
   /**
-   * The in-lesson questions, term decks, section practice pages (`pages`) and course map, recap and quick reference
+   * The in-lesson questions, term decks, matching game (`pages`) and course map, recap and quick reference
    * placed in lessons; absent when no reinforcement was written and no page was placed.
    */
   reinforcement?: PlacedReinforcement;
@@ -576,7 +576,8 @@ export async function finishStage(caller: BuildCaller, input: FinishStageInput):
       ? checkReinforcement(caller, input.written.reinforcement, blocks, citationsOf, {
           concurrency: input.concurrency,
           limiter,
-          signal
+          signal,
+          game: (input.blockCatalogue ?? []).some((entry) => entry.by === 'page' && !!entry.pages.practice)
         }).catch(stopOthers)
       : null
   ]).finally(() => input.signal?.removeEventListener('abort', stop));

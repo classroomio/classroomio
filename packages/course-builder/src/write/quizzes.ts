@@ -393,21 +393,22 @@ const SECTION_QUIZ_LINES = [
 
 export const SECTION_QUIZ_SYSTEM = SECTION_QUIZ_LINES.join('\n');
 
-/** What a section quiz request also writes: in-lesson questions, key terms, a procedure for the practice page. */
+/** What a section quiz request also writes for the lessons: in-lesson questions and key terms. */
 export interface ReinforcementAsk {
   questions: boolean;
   terms: boolean;
-  /** At most one procedure of the section's sources, its steps in order, for the section's practice page. */
-  steps?: boolean;
 }
 
-const asksAnything = (ask: ReinforcementAsk) => ask.questions || ask.terms || !!ask.steps;
+const asksAnything = (ask: ReinforcementAsk) => ask.questions || ask.terms;
 
 const LESSON_QUESTION_RULES = [
-  '- lessonQuestions: for each lesson listed, at most one single-choice question on its main point, asked inside the',
-  '  lesson right after it is taught. It tests a taught item of that lesson that neither the check nor the final tests,',
-  '  named in factRef, and gives the lesson key in lesson. Leave a lesson out when every one of its items is tested',
-  '  already or none makes a fair question. It follows every rule for a check question.'
+  '- lessonQuestions: write the check and the final first, exactly as if this list were not asked for. Then, for each',
+  '  lesson listed, at most one single-choice question on its main point, asked inside the lesson right after it is',
+  '  taught, so the learner recalls what the lesson just said. It names its taught item in factRef and gives the lesson',
+  '  key in lesson. Its item may be one the check or the final tests too: then it asks about it in another situation,',
+  '  with other options, never a copy of that question. In why, say in one sentence, in the words of the sources, why',
+  '  the correct option is right. Leave a lesson out when none of its items makes a fair question. It follows every',
+  '  rule for a check question.'
 ];
 
 const KEY_TERM_RULES = [
@@ -416,13 +417,6 @@ const KEY_TERM_RULES = [
   '  of the blocks that state the meaning, and in lesson the key of the lesson that introduces it. Only terms the',
   '  sources define, never a button, a screen or a step, each term once; an empty list is a valid answer. The meaning',
   '  never names its own term or another listed term, so it cannot be matched by its words alone.'
-];
-
-const PRACTICE_STEP_RULES = [
-  '- practiceSteps: at most one procedure the sources number, of 3 to 8 steps, that no check or final question orders:',
-  '  in orderedSteps every step of one run of it in the source order, each copied exactly from its step (the whole',
-  '  step, or its first sentence when longer than 160 characters), and in supportBlockIds the bracketed ids of those',
-  '  numbered step blocks. An empty list is a valid answer.'
 ];
 
 /**
@@ -438,7 +432,6 @@ export function sectionQuizSystem(ask: ReinforcementAsk): string {
     'Also write, for the lessons listed:',
     ...(ask.questions ? LESSON_QUESTION_RULES : []),
     ...(ask.terms ? KEY_TERM_RULES : []),
-    ...(ask.steps ? PRACTICE_STEP_RULES : []),
     ...SECTION_QUIZ_LINES.slice(-1)
   ].join('\n');
 }
@@ -450,7 +443,8 @@ export const ZSectionQuizDraft = z.object({
 });
 
 const ZLessonQuestionDraft = ZQuestionDraft.extend({
-  lesson: z.string().describe('The key of the lesson the question is asked in')
+  lesson: z.string().describe('The key of the lesson the question is asked in'),
+  why: z.string().describe('One sentence, in the words of the sources, on why the correct option is right')
 });
 
 const ZKeyTermDraft = z.object({
@@ -460,15 +454,9 @@ const ZKeyTermDraft = z.object({
   supportBlockIds: z.array(z.string()).describe('The bracketed ids of the blocks that state the meaning')
 });
 
-const ZPracticeStepsDraft = z.object({
-  orderedSteps: z.array(z.string()).describe('The steps in their source order, each copied exactly from its step'),
-  supportBlockIds: z.array(z.string()).describe('The bracketed ids of the numbered step blocks')
-});
-
 type SectionQuizDraft = z.infer<typeof ZSectionQuizDraft> & {
   lessonQuestions?: Array<z.infer<typeof ZLessonQuestionDraft>>;
   keyTerms?: Array<z.infer<typeof ZKeyTermDraft>>;
-  practiceSteps?: Array<z.infer<typeof ZPracticeStepsDraft>>;
 };
 
 function sectionQuizSchema(ask: ReinforcementAsk) {
@@ -476,15 +464,16 @@ function sectionQuizSchema(ask: ReinforcementAsk) {
 
   return ZSectionQuizDraft.extend({
     ...(ask.questions && { lessonQuestions: z.array(ZLessonQuestionDraft) }),
-    ...(ask.terms && { keyTerms: z.array(ZKeyTermDraft) }),
-    ...(ask.steps && { practiceSteps: z.array(ZPracticeStepsDraft) })
+    ...(ask.terms && { keyTerms: z.array(ZKeyTermDraft) })
   });
 }
 
-/** A single-answer question asked inside one lesson, after the teaching it tests. */
+/** A single-answer question asked inside one lesson, after the teaching it recalls. */
 export interface LessonQuestion {
   lessonKey: string;
   question: QuizQuestion;
+  /** Why its correct option is right, in the words of the blocks the question cites. */
+  why: string;
   /** The taught item it tests; null when the lesson lists none. */
   factId: string | null;
 }
@@ -497,23 +486,10 @@ export interface LessonTerm {
   supportBlockIds: string[];
 }
 
-/** A procedure of a section's sources for its practice page: its steps in the source order, checked in code. */
-export interface SectionSteps {
-  sectionKey: string;
-  /** The lessons of the section as planned, which code finds the finished section by. */
-  lessonKeys: string[];
-  /** The heading the steps sit under in their source, or the source's title when they sit under none; never model text. */
-  prompt: string;
-  steps: string[];
-  supportBlockIds: string[];
-}
-
 /** What a section quiz request wrote for its lessons and passed the code checks, and why each other item was dropped. */
 export interface Reinforcement {
   questions: LessonQuestion[];
   terms: LessonTerm[];
-  /** Absent when the request was not asked for a procedure. */
-  steps?: SectionSteps[];
   problems: string[];
   /** Sections whose quiz was written again without the ask, and why. */
   skippedSections?: Array<{ sectionKey: string; reason: string }>;
@@ -531,27 +507,24 @@ export interface SectionQuiz {
 const LESSON_QUESTION_TYPES = new Set<QuestionDraft['type']>(['single']);
 const MAX_TERM_LENGTH = 80;
 const MAX_MEANING_LENGTH = 400;
-const MIN_PRACTICE_STEPS = 3;
-const MAX_PRACTICE_STEPS = 8;
-const MAX_PRACTICE_STEP_LENGTH = 160;
-const MAX_PRACTICE_PROMPT_LENGTH = 200;
+/** The longest reason a lesson question gives for its answer, the limit of the block that shows it. */
+export const MAX_WHY_LENGTH = 300;
+
+const sameWords = (text: string) => text.normalize('NFKC').toLowerCase().replace(/\s+/g, ' ').trim();
 
 /**
  * The in-lesson questions and key terms of a section quiz answer that pass the code checks: a question meets the check
- * question rules, is single choice, belongs to a lesson of the section, is the first for its lesson, and tests an item
- * that neither `testedElsewhere` (the kept check and final questions) nor another lesson question tests; a term belongs
- * to a lesson of the section, cites a block of the sources, is not repeated, and is short enough for a card. A
- * procedure is kept when it is the section's first, has 3 to 8 distinct steps short enough for a page, cites numbered
- * steps that none of `kept` (the check and final questions) orders, gives them in the source order (`checkOrdering`),
- * and gives every step of one run of consecutive numbers. Its prompt is the heading its steps sit under, or their
- * source's title.
+ * question rules, is single choice, belongs to a lesson of the section, is the first for its lesson, says why its
+ * answer is right in at most `MAX_WHY_LENGTH` characters, tests an item no other lesson question tests, and is no copy
+ * of one of `exercises` (the kept check and final questions): it may test an item they test, but never with their
+ * prompt, or with their correct answer on a block they cite. A term belongs to a lesson of the section, cites a block
+ * of the sources, is not repeated, and is short enough for a card.
  */
 export function reinforcementFrom(
-  draft: Pick<SectionQuizDraft, 'lessonQuestions' | 'keyTerms' | 'practiceSteps'>,
+  draft: Pick<SectionQuizDraft, 'lessonQuestions' | 'keyTerms'>,
   material: QuizMaterial,
   brief: SectionBrief,
-  testedElsewhere: ReadonlySet<string>,
-  kept: QuizQuestion[] = []
+  exercises: QuizQuestion[] = []
 ): Reinforcement {
   const blocks = briefBlocks([brief]);
   const labels = taughtLabels([brief]);
@@ -559,7 +532,17 @@ export function reinforcementFrom(
   const questions: LessonQuestion[] = [];
   const terms: LessonTerm[] = [];
   const problems: string[] = [];
-  const tested = new Set(testedElsewhere);
+  const tested = new Set<string>();
+  const copied = (question: QuizQuestion) => {
+    const answer = sameWords(question.options.find((option) => option.correct)?.label ?? '');
+
+    return exercises.some(
+      (exercise) =>
+        sameWords(exercise.prompt) === sameWords(question.prompt) ||
+        (exercise.supportBlockIds.some((id) => question.supportBlockIds.includes(id)) &&
+          exercise.options.some((option) => option.correct && sameWords(option.label) === answer))
+    );
+  };
 
   for (const [index, entry] of (draft.lessonQuestions ?? []).entries()) {
     const label = `Lesson question ${index + 1} ("${entry.prompt.slice(0, 60)}")`;
@@ -580,13 +563,22 @@ export function reinforcementFrom(
     }
 
     const factId = checked.factIds[0];
-    if (factId && tested.has(factId)) {
-      problems.push(`${label}: tests ${entry.factRef.trim()}, which the check, the final or another lesson tests.`);
+    const why = entry.why.trim();
+    const problem =
+      factId && tested.has(factId)
+        ? `tests ${entry.factRef.trim()}, which another lesson question tests`
+        : copied(checked.questions[0])
+          ? 'copies a check or final question; ask about its item in another situation'
+          : !why || why.length > MAX_WHY_LENGTH
+            ? `needs a reason of at most ${MAX_WHY_LENGTH} characters in why`
+            : null;
+    if (problem) {
+      problems.push(`${label}: ${problem}.`);
       continue;
     }
 
     if (factId) tested.add(factId);
-    questions.push({ lessonKey: entry.lesson, question: checked.questions[0], factId });
+    questions.push({ lessonKey: entry.lesson, question: checked.questions[0], why, factId });
   }
 
   const seenTerms = new Set<string>();
@@ -621,62 +613,7 @@ export function reinforcementFrom(
     terms.push({ lessonKey: entry.lesson, term, meaning, supportBlockIds });
   }
 
-  if (!draft.practiceSteps) return { questions, terms, problems };
-
-  const ordered = new Set(kept.flatMap((question) => (question.type === 'ordering' ? question.supportBlockIds : [])));
-  const sources = allSources([brief]);
-  const steps: SectionSteps[] = [];
-  for (const [index, entry] of draft.practiceSteps.entries()) {
-    const orderedSteps = entry.orderedSteps.map((step) => step.trim());
-    const supportBlockIds = [
-      ...new Set(
-        entry.supportBlockIds
-          .map((number) => material.blockIdOf.get(number.replace(/[^0-9]/g, '')))
-          .filter((id): id is string => !!id && blocks.has(id))
-      )
-    ];
-    const cited = supportBlockIds
-      .map((id) => blocks.get(id)!)
-      .filter((block) => block.kind === 'step' && block.stepNumber !== undefined)
-      .sort((left, right) => left.stepNumber! - right.stepNumber!);
-    const headings = cited[0]?.headingPath ?? [];
-    const prompt = (
-      headings[headings.length - 1] ??
-      sources.find((source) => source.blocks.some((block) => block.id === cited[0]?.id))?.title ??
-      ''
-    ).trim();
-    const problem = steps.length
-      ? 'the section already has a procedure'
-      : orderedSteps.length < MIN_PRACTICE_STEPS || orderedSteps.length > MAX_PRACTICE_STEPS
-        ? `needs ${MIN_PRACTICE_STEPS} to ${MAX_PRACTICE_STEPS} steps`
-        : orderedSteps.some((step) => !step || step.length > MAX_PRACTICE_STEP_LENGTH)
-          ? 'has an empty or too long step'
-          : new Set(orderedSteps.map((step) => step.toLowerCase())).size !== orderedSteps.length
-            ? 'repeats a step'
-            : supportBlockIds.some((id) => ordered.has(id))
-              ? 'a check or final question already orders these steps'
-              : (checkOrdering({ orderedSteps, supportBlockIds }, blocks) ??
-                (orderedSteps.length !== cited.length ||
-                cited.some((block, at) => at > 0 && block.stepNumber !== cited[at - 1].stepNumber! + 1)
-                  ? 'it does not give every step of one run of consecutive numbered source steps'
-                  : !prompt || prompt.length > MAX_PRACTICE_PROMPT_LENGTH
-                    ? 'its steps sit under no heading short enough for the page'
-                    : null));
-    if (problem) {
-      problems.push(`Practice steps ${index + 1} ("${(orderedSteps[0] ?? '').slice(0, 60)}"): ${problem}.`);
-      continue;
-    }
-
-    steps.push({
-      sectionKey: brief.section.key,
-      lessonKeys: brief.lessons.map((lesson) => lesson.key),
-      prompt,
-      steps: orderedSteps,
-      supportBlockIds
-    });
-  }
-
-  return { questions, terms, problems, steps };
+  return { questions, terms, problems };
 }
 
 /** The lessons of a brief as the reinforcement part of a quiz prompt lists them, with the taught items of each. */
@@ -805,14 +742,12 @@ async function writeSectionQuiz(
     factIds: checked.final.factIds.slice(0, finalQuestions),
     problems: checked.final.problems
   };
-  const tested = new Set([...check.factIds, ...final.factIds].filter((id): id is string => !!id));
-
   return {
     check,
     final,
     practiceTasks: checked.tasks.questions.slice(0, 1),
     ...(reinforced && {
-      reinforcement: reinforcementFrom(checked.draft, material, brief, tested, [...check.questions, ...final.questions])
+      reinforcement: reinforcementFrom(checked.draft, material, brief, [...check.questions, ...final.questions])
     })
   };
 }

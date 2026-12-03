@@ -7,6 +7,7 @@ import {
   coursePages,
   namesTerm,
   placeReinforcement,
+  practiceRounds,
   reinforcementAsk,
   reinforcementPosition,
   type CourseOutline
@@ -785,10 +786,10 @@ describe('in-lesson questions and key terms', () => {
     supportBlockIds
   });
   const reinforcement = (
-    questions: Array<{ lessonKey: string; question: QuizQuestion }>,
+    questions: Array<{ lessonKey: string; question: QuizQuestion; why?: string }>,
     terms: ReturnType<typeof term>[]
   ) => ({
-    questions: questions.map((entry) => ({ ...entry, factId: null })),
+    questions: questions.map((entry) => ({ why: 'A meter reports every 15 minutes.', ...entry, factId: null })),
     terms,
     problems: []
   });
@@ -835,7 +836,12 @@ describe('in-lesson questions and key terms', () => {
       reinforcement(
         [
           { lessonKey: 'what', question: single('How often is a reading taken?') },
-          { lessonKey: 'history', question: single('Which is wrong?', ['b2']) }
+          { lessonKey: 'history', question: single('Which is wrong?', ['b2']) },
+          {
+            lessonKey: 'add',
+            question: single('How often does a new meter report?', ['s1']),
+            why: 'A new meter reports to the cloud.'
+          }
         ],
         [
           term('what', 'Reading', 'A reading is a value a meter reports'),
@@ -855,11 +861,16 @@ describe('in-lesson questions and key terms', () => {
     expect(checked.removed.map((entry) => [entry.kind, entry.target, entry.reason.split(':')[0]])).toEqual(
       expect.arrayContaining([
         ['question', 'question:lesson-history#1', 'in-lesson question removed'],
+        ['question', 'question:lesson-add#1', 'in-lesson question removed'],
         ['lesson', 'lesson:what', 'key term "Meter" removed'],
         ['lesson', 'lesson:history', 'key terms not made a deck']
       ])
     );
-    expect(checked.removed).toHaveLength(3);
+    expect(checked.removed.map((entry) => entry.reason)).toContain(
+      'in-lesson question removed: its reason is not stated by the blocks it cites: no block says so'
+    );
+    expect(checked.removed).toHaveLength(4);
+    expect(checked.game).toEqual([]);
   });
 
   it('drops a term the blind matches give another meaning, and stops at a spent budget', async () => {
@@ -894,80 +905,130 @@ describe('in-lesson questions and key terms', () => {
     );
   });
 
-  it('builds one practice page a section at the end of its last lesson, leaving out meanings that give a match away', () => {
-    const practice: CatalogueBlock = {
-      type: 'html',
-      purpose: 'Practice.',
-      inputSchema: {},
-      validate: () => [],
-      by: 'page',
-      check: 'figures',
-      pages: { practice: (rounds) => ({ rounds }) }
+  it('offers every verified term to the matching game, a lesson with one term too, and matches a round of several lessons blind', async () => {
+    const meanings: Record<string, string> = {
+      Reading: 'A value reported every 15 minutes.',
+      Interval: 'The time between two values.',
+      Retention: 'How long the values are kept.',
+      Meter: 'Where each reading comes from.'
     };
-    const deck = {
-      lessonKey: 'what',
-      terms: [
-        term('what', 'Reading', 'A value reported every 15 minutes.'),
-        term('what', 'Interval', 'The time between two values.'),
-        term('what', 'Retention', 'How long the values are kept.'),
-        term('what', 'Meter', 'Where each reading comes from.'),
-        term('what', 'Café', 'A cafe is somewhere to sit.')
-      ]
-    };
-    const steps = {
-      sectionKey: 'basics',
-      lessonKeys: ['what', 'history'],
-      prompt: 'Add a meter',
-      steps: ['Open Settings.', 'Choose Meters.', 'Click Add meter.'],
-      supportBlockIds: ['s1', 's2', 's3']
-    };
-    const placed = placeReinforcement(
-      course(),
-      { questions: [], decks: [deck], steps: [steps] },
-      [practice],
-      citationsOf
-    );
-    const [basics, setup] = placed.course.sections;
+    const terms = [
+      term('what', 'Reading', meanings.Reading),
+      term('what', 'Interval', meanings.Interval),
+      term('history', 'Retention', meanings.Retention, ['b2']),
+      term('add', 'Meter', meanings.Meter, ['s1'])
+    ];
+    const matching = (given: Record<string, string>) =>
+      fakeCaller((request) => {
+        if (request.system !== MATCHING_SOLVER_SYSTEM) return answers('none', 'none')(request);
 
-    expect(reinforcementAsk([practice])).toEqual({ questions: false, terms: true, steps: true });
-    expect(placed.placed).toEqual({ questions: 0, decks: 0, pages: 1, map: 0, recap: 0, reference: 0 });
-    expect(basics.lessons[0]).toEqual(course().sections[0].lessons[0]);
-    expect(setup).toEqual(course().sections[1]);
-    expect(basics.lessons[1].blocks.at(-1)).toEqual({
-      type: 'block',
-      blockType: 'html',
-      input: {
-        rounds: [
-          {
-            type: 'match',
-            pairs: [
-              { term: 'Reading', meaning: 'A value reported every 15 minutes.' },
-              { term: 'Interval', meaning: 'The time between two values.' },
-              { term: 'Retention', meaning: 'How long the values are kept.' }
-            ]
-          },
-          { type: 'order', prompt: 'Add a meter', steps: ['Open Settings.', 'Choose Meters.', 'Click Add meter.'] }
+        const [asked, shown] = promptOf(request).split('TERMS:\n')[1].split('\n\nMEANINGS:\n');
+        const listed = shown.split('\n').map((line) => line.replace(/^\d+\. /, ''));
+
+        return {
+          matches: asked.split('\n').map((line, index) => ({
+            term: index + 1,
+            meaning: listed.indexOf(given[line.replace(/^\d+\. /, '')]) + 1,
+            reason: ''
+          }))
+        };
+      });
+    const matches = (caller: ReturnType<typeof fakeCaller>) =>
+      caller.calls.filter((request) => request.system === MATCHING_SOLVER_SYSTEM).length;
+    const names = (rounds: Array<Array<{ term: string }>>) => rounds.map((round) => round.map((entry) => entry.term));
+
+    const mixed = matching(meanings);
+    const checked = await checkReinforcement(mixed, reinforcement([], terms), BLOCKS, citationsOf, { game: true });
+
+    expect(checked.decks.map((deck) => [deck.lessonKey, deck.terms.map((entry) => entry.term)])).toEqual([
+      ['what', ['Reading', 'Interval']]
+    ]);
+    expect(names(checked.game)).toEqual([['Reading', 'Interval', 'Retention']]);
+    expect(checked.removed.map((entry) => [entry.target, entry.reason])).toEqual(
+      expect.arrayContaining([
+        ['lesson:history', 'key terms not made a deck: only 1 written'],
+        ['lesson:add', 'key terms not made a deck: only 1 written'],
+        [
+          'lesson:add',
+          'key term "Meter" left out of the matching game: its meaning names "Reading", which gives the match away'
         ]
-      },
-      citations: [citation('b1', 's1', 's2', 's3')]
-    });
-    expect(placed.removed.map((entry) => entry.reason)).toEqual([
-      'key term "Meter" left off the practice page: its meaning names "Reading", which gives the match away',
-      'key term "Café" left off the practice page: its meaning names "Café", which gives the match away'
+      ])
+    );
+    expect(checked.removed).toHaveLength(3);
+
+    const own = matching(meanings);
+    const oneLesson = await checkReinforcement(
+      own,
+      reinforcement(
+        [],
+        terms.slice(0, 3).map((entry) => ({ ...entry, lessonKey: 'what', supportBlockIds: ['b1'] }))
+      ),
+      BLOCKS,
+      citationsOf,
+      { game: true }
+    );
+    expect(names(oneLesson.game)).toEqual([['Reading', 'Interval', 'Retention']]);
+    expect(matches(mixed)).toBe(2 * matches(own));
+
+    const confused = await checkReinforcement(
+      matching({ ...meanings, Retention: meanings.Interval }),
+      reinforcement([], terms.slice(0, 3)),
+      BLOCKS,
+      citationsOf,
+      { game: true }
+    );
+    expect(confused.game).toEqual([]);
+    expect(confused.decks).toHaveLength(1);
+    expect(confused.removed.map((entry) => entry.reason)).toContainEqual(
+      expect.stringMatching(
+        /^key term "Retention" left out of the matching game: \d of \d blind matches gave the term another meaning or none$/
+      )
+    );
+
+    const unasked = await checkReinforcement(matching(meanings), reinforcement([], terms), BLOCKS, citationsOf);
+    expect(unasked.game).toEqual([]);
+  });
+
+  it('takes a term a lesson in turn for the matching game: one round up to eight terms, else two, without what gives a match away', () => {
+    const numbered = (lessonKey: string, count: number) =>
+      Array.from({ length: count }, (_, index) =>
+        term(lessonKey, `T-${lessonKey}-${index + 1}`, `Explained for ${lessonKey}, number ${index + 1}.`)
+      );
+    const sizes = (terms: ReturnType<typeof term>[]) => practiceRounds(terms).rounds.map((round) => round.length);
+    const offered = practiceRounds([
+      term('what', 'Reading', 'A value reported every 15 minutes.'),
+      term('what', 'Interval', 'The time between two values.'),
+      term('history', 'Retention', 'How long the values are kept.'),
+      term('add', 'Meter', 'Where each reading comes from.'),
+      term('add', 'Café', 'A cafe is somewhere to sit.'),
+      term('add', 'READING', 'Another value.'),
+      term('add', 'X'.repeat(81), 'A long name.')
     ]);
 
-    const fewer = placeReinforcement(
-      course(),
-      { questions: [], decks: [{ lessonKey: 'what', terms: deck.terms.slice(0, 2) }], steps: [] },
-      [practice],
-      citationsOf
-    );
-    expect(fewer.placed.pages).toBe(0);
+    expect(offered.rounds.map((round) => round.map((entry) => entry.term))).toEqual([
+      ['Reading', 'Interval', 'Retention']
+    ]);
+    expect(offered.left.map((entry) => entry.reason)).toEqual([
+      'its meaning names "Reading", which gives the match away',
+      'its meaning names "Café", which gives the match away',
+      'it repeats a term of the course',
+      'it is too long for the page'
+    ]);
+    expect(sizes(numbered('what', 2))).toEqual([]);
+    expect(sizes(numbered('what', 8))).toEqual([8]);
+    expect(sizes(numbered('what', 9))).toEqual([5, 4]);
+
+    const many = practiceRounds([...numbered('what', 10), ...numbered('history', 10), ...numbered('add', 1)]);
+    const taken = many.rounds.flat().map((entry) => entry.lessonKey);
+
+    expect(many.rounds.map((round) => round.length)).toEqual([8, 8]);
+    expect(['what', 'history', 'add'].map((key) => taken.filter((lesson) => lesson === key).length)).toEqual([8, 7, 1]);
+    expect(many.left.map((entry) => entry.reason)).toEqual(Array(5).fill('the game holds at most 16 terms'));
     expect(namesTerm('Metering data', 'Meter')).toBe(false);
     expect(namesTerm('Le MÉTRÉ du site', 'métré')).toBe(true);
   });
 
-  it('keeps an order round for each planned section a merged section holds, up to the round limit, listing the rest', () => {
+  it('places the matching game once a course, at the end of its last lesson, with the rounds whose lessons are in it', () => {
     const practice: CatalogueBlock = {
       type: 'html',
       purpose: 'Practice.',
@@ -977,35 +1038,50 @@ describe('in-lesson questions and key terms', () => {
       check: 'figures',
       pages: { practice: (rounds) => ({ rounds }) }
     };
-    const procedure = (sectionKey: string, lessonKey: string, prompt: string) => ({
-      sectionKey,
-      lessonKeys: [lessonKey],
-      prompt,
-      steps: ['Open Settings.', 'Choose Meters.', 'Click Add meter.'],
-      supportBlockIds: ['s1', 's2', 's3']
-    });
-    const merged = course();
-    merged.sections = [
-      { ...merged.sections[0], lessons: [...merged.sections[0].lessons, ...merged.sections[1].lessons] }
+    const game = [
+      [
+        term('what', 'Reading', 'A value reported every 15 minutes.'),
+        term('what', 'Interval', 'The time between two values.'),
+        term('history', 'Retention', 'How long the values are kept.', ['b2'])
+      ],
+      [
+        term('gone', 'Alarm', 'A warning sent by email.'),
+        term('gone', 'Export', 'A file of values.'),
+        term('add', 'Gateway', 'What a meter connects through.', ['s1'])
+      ]
     ];
-    const roundsOf = (steps: ReturnType<typeof procedure>[]) => {
-      const placed = placeReinforcement(merged, { questions: [], decks: [], steps }, [practice], citationsOf);
-      const page = placed.course.sections[0].lessons.at(-1)!.blocks.at(-1)!;
-      const rounds = page.type === 'block' ? (page.input.rounds as Array<{ prompt: string }>) : [];
+    const placed = placeReinforcement(course(), { questions: [], decks: [], game }, [practice], citationsOf);
+    const [basics, setup] = placed.course.sections;
 
-      return { prompts: rounds.map((round) => round.prompt), removed: placed.removed.map((entry) => entry.reason) };
-    };
+    expect(reinforcementAsk([practice])).toEqual({ questions: false, terms: true });
+    expect(placed.placed).toEqual({ questions: 0, decks: 0, pages: 1, map: 0, recap: 0, reference: 0 });
+    expect(basics).toEqual(course().sections[0]);
+    expect(setup.lessons[0].blocks.slice(0, -1)).toEqual(course().sections[1].lessons[0].blocks);
+    expect(setup.lessons[0].blocks.at(-1)).toEqual({
+      type: 'block',
+      blockType: 'html',
+      input: {
+        rounds: [
+          [
+            { term: 'Reading', meaning: 'A value reported every 15 minutes.' },
+            { term: 'Interval', meaning: 'The time between two values.' },
+            { term: 'Retention', meaning: 'How long the values are kept.' }
+          ]
+        ]
+      },
+      citations: [citation('b1', 'b2')]
+    });
+    expect(placed.removed).toEqual([]);
 
-    expect(roundsOf([procedure('basics', 'what', 'Add a meter'), procedure('setup', 'add', 'Name a meter')])).toEqual({
-      prompts: ['Add a meter', 'Name a meter'],
-      removed: []
-    });
-    expect(
-      roundsOf(['One', 'Two', 'Three', 'Four', 'Five'].map((prompt) => procedure(prompt.toLowerCase(), 'what', prompt)))
-    ).toEqual({
-      prompts: ['One', 'Two', 'Three', 'Four'],
-      removed: ['procedure "Five" left off the practice page: it holds at most 4 rounds']
-    });
+    const short = placeReinforcement(
+      course(),
+      { questions: [], decks: [], game: [game[0].slice(0, 2)] },
+      [practice],
+      citationsOf
+    );
+    const unlisted = placeReinforcement(course(), { questions: [], decks: [], game }, [], citationsOf);
+    expect([short.placed.pages, unlisted.placed.pages]).toEqual([0, 0]);
+    expect(short.course).toEqual(course());
   });
 
   it('places each item after the last text citing its support, past its screenshots, else after the last teaching', () => {
@@ -1172,13 +1248,7 @@ describe('in-lesson questions and key terms', () => {
         ]
       }
     ];
-    const steps = {
-      sectionKey: 'setup',
-      lessonKeys: ['add'],
-      prompt: 'Add a meter',
-      steps: ['Open Settings.', 'Choose Meters.', 'Click Add meter.'],
-      supportBlockIds: ['s1', 's2', 's3']
-    };
+    const game = [[decks[0].terms[0], decks[0].terms[1], decks[1].terms[1]]];
     const built = () => {
       const meters = course();
       meters.sections[1].lessons[0].blocks.push(
@@ -1200,10 +1270,10 @@ describe('in-lesson questions and key terms', () => {
     };
     const inputOf = (block: LessonBlock | undefined) => (block?.type === 'block' ? block.input : null);
 
-    it('places a map first, then a recap and a quick reference after the practice page, none copying a lesson sentence', () => {
+    it('places a map first, then a recap and a quick reference after the matching game, none copying a lesson sentence', () => {
       const placed = placeReinforcement(
         built(),
-        { questions: [], decks, steps: [steps] },
+        { questions: [], decks, game },
         [PAGES, PROCESS],
         citationsOf,
         outline()
@@ -1212,9 +1282,7 @@ describe('in-lesson questions and key terms', () => {
       const add = placed.course.sections[1].lessons[0];
 
       expect(placed.placed).toEqual({ questions: 0, decks: 0, pages: 1, map: 1, recap: 1, reference: 1 });
-      expect(placed.removed.map((entry) => entry.reason)).toEqual([
-        'key term "Meter" left off the practice page: its meaning names "Meter", which gives the match away'
-      ]);
+      expect(placed.removed).toEqual([]);
       expect(inputOf(what.blocks[0])).toEqual({
         page: 'map',
         title: 'Monitor your meters',
@@ -1367,7 +1435,7 @@ describe('in-lesson questions and key terms', () => {
       } as CatalogueBlock;
       const placed = placeReinforcement(
         built(),
-        { questions: [], decks, steps: [steps] },
+        { questions: [], decks, game },
         [throwing, PROCESS],
         citationsOf,
         outline()
@@ -1375,8 +1443,7 @@ describe('in-lesson questions and key terms', () => {
 
       expect(placed.placed).toMatchObject({ pages: 0, map: 0, recap: 1 });
       expect(placed.removed.map((entry) => entry.reason)).toEqual([
-        'key term "Meter" left off the practice page: its meaning names "Meter", which gives the match away',
-        'practice page not placed: building it failed: bad round',
+        'matching game not placed: building it failed: bad round',
         'map page not placed: building it failed: bad map'
       ]);
     });

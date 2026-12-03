@@ -62,7 +62,7 @@ const RUNS: Run[] = [
 
 /** The hooks of each kind a keyboard user reaches, each needing a visible focus style. */
 const FOCUS_HOOKS: Record<TPageKind, string[]> = {
-  practice: ['[data-term]', '[data-meaning]', '[data-move]', '[data-action]'],
+  practice: ['[data-term]', '[data-meaning]', '[data-action]'],
   recap: ['[data-action="next"]'],
   reference: ['[data-filter]', '[data-procedure] > summary'],
   map: ['button[data-node]'],
@@ -77,7 +77,6 @@ interface Look {
   round: string | null;
   terms: Array<{ id: string; paired: string | null; correct: string | null; text: string; mark: string; tone: Tone }>;
   meanings: Array<{ id: string; text: string; mark: string }>;
-  steps: Array<{ id: string; correct: string | null; moves: number; tone: Tone }>;
   actions: Record<string, boolean>;
   result: { correct: string | null; total: string | null; live: string | null } | null;
   slide: string | null;
@@ -150,7 +149,7 @@ const LOOK = String.raw`(opts) => {
     return parts.join(' ');
   };
   const root = document.querySelector('[data-page]');
-  const hooks = '[data-term],[data-meaning],[data-move],[data-action],button[data-node],[data-measure],[data-group],[data-filter],[data-procedure] > summary';
+  const hooks = '[data-term],[data-meaning],[data-action],button[data-node],[data-measure],[data-group],[data-filter],[data-procedure] > summary';
   const textOf = (el) => (el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 40);
   const withText = [...document.body.querySelectorAll('*')].filter(
     (el) => visible(el) && [...el.childNodes].some((node) => node.nodeType === 3 && node.textContent.trim())
@@ -278,7 +277,7 @@ const LOOK = String.raw`(opts) => {
   }
   const order = [];
   const rtl = document.documentElement.getAttribute('dir') === 'rtl';
-  for (const list of document.querySelectorAll('.cio-steps, .cio-col, .cio-list, .cio-steplist, .cio-entries, .cio-nodes, .cio-figures, .cio-chips, .cio-switch, .cio-sections')) {
+  for (const list of document.querySelectorAll('.cio-col, .cio-list, .cio-steplist, .cio-entries, .cio-nodes, .cio-figures, .cio-chips, .cio-switch, .cio-sections')) {
     const items = [...list.children].filter(visible);
     for (let k = 1; k < items.length; k++) {
       const a = items[k - 1].getBoundingClientRect();
@@ -301,12 +300,6 @@ const LOOK = String.raw`(opts) => {
     round: root && attr(root, 'data-round'),
     terms: [...document.querySelectorAll('[data-term]')].filter(visible).map((el) => ({ id: attr(el, 'data-term'), paired: attr(el, 'data-paired'), correct: attr(el, 'data-correct'), text: el.innerText, mark: markOf(el), tone: toneOf(el) })),
     meanings: [...document.querySelectorAll('[data-meaning]')].filter(visible).map((el) => ({ id: attr(el, 'data-meaning'), text: el.innerText, mark: markOf(el) })),
-    steps: [...document.querySelectorAll('[data-step]')].filter(visible).map((el) => ({
-      id: attr(el, 'data-step'),
-      correct: attr(el, 'data-correct'),
-      tone: toneOf(el),
-      moves: [...el.querySelectorAll('[data-move="up"],[data-move="down"]')].filter(visible).length
-    })),
     actions: Object.fromEntries(['check', 'retry', 'next', 'restart', 'prev', 'more'].map((name) => [name, [...document.querySelectorAll('[data-action="' + name + '"]')].some(visible)])),
     result: (() => {
       const el = document.querySelector('[data-result]');
@@ -579,25 +572,22 @@ async function checkView(page: HarnessPage, data: TPageData, shown: string[], ru
   return look;
 }
 
-/** The strings a learner must see in the current view of a practice round. */
-function practiceShown(data: TPageDataOf<'practice'>, round: TPracticeRound): string[] {
-  return round.type === 'match'
-    ? [data.title, data.labels.matchInstruction, ...round.pairs.flatMap((pair) => [pair.term, pair.meaning])]
-    : [data.title, data.labels.orderInstruction, round.prompt, ...round.steps.map((step) => step.text)];
-}
-
 async function playPractice(page: HarnessPage, data: TPageDataOf<'practice'>, run: Run): Promise<void> {
   for (const [index, round] of data.rounds.entries()) {
     await page.until(
       `round ${index} does not show in state "playing" with data-round="${index}"`,
       (current) => current.state === 'playing' && current.round === String(index)
     );
-    const look = await checkView(page, data, practiceShown(data, round), run);
+    const look = await checkView(
+      page,
+      data,
+      [data.title, data.labels.matchInstruction, ...round.pairs.flatMap((pair) => [pair.term, pair.meaning])],
+      run
+    );
     if (!look.actions.check) page.fail('[data-action="check"] is not visible while playing');
     if (look.result?.live !== 'polite') page.problem('[data-result] needs aria-live="polite"');
 
-    if (round.type === 'match') await playMatch(page, round, run, look);
-    else await playOrder(page, round, run, look);
+    await playMatch(page, round, run, look);
 
     await page.activate('[data-action="next"]', run.mode);
   }
@@ -654,12 +644,7 @@ function score(page: HarnessPage, look: Look, expected: number, total: number): 
   }
 }
 
-async function playMatch(
-  page: HarnessPage,
-  round: Extract<TPracticeRound, { type: 'match' }>,
-  run: Run,
-  first: Look
-): Promise<void> {
+async function playMatch(page: HarnessPage, round: TPracticeRound, run: Run, first: Look): Promise<void> {
   const ids = round.pairs.map((pair) => pair.id);
   const seen = new Set(first.terms.map((term) => term.id));
   const seenMeanings = new Set(first.meanings.map((meaning) => meaning.id));
@@ -710,53 +695,6 @@ async function playMatch(
   await page.activate('[data-action="retry"]', run.mode);
   await page.until('retry does not return to state "playing" on the same round', (look) => look.state === 'playing');
   for (const id of ids) await pair(id, id);
-  score(page, await checkAndRead(page, run), ids.length, ids.length);
-}
-
-async function playOrder(
-  page: HarnessPage,
-  round: Extract<TPracticeRound, { type: 'order' }>,
-  run: Run,
-  first: Look
-): Promise<void> {
-  const ids = round.steps.map((step) => step.id);
-  const order = (look: Look) => look.steps.map((step) => step.id);
-  if (first.steps.length !== ids.length || ids.some((id) => !order(first).includes(id))) {
-    page.fail('every step needs a visible [data-step="<step id>"]');
-  }
-  if (first.steps.some((step) => step.moves < 2))
-    page.fail('every step needs a visible [data-move="up"] and [data-move="down"] button');
-  if (order(first).join() === ids.join())
-    page.fail('the steps start in the correct order; shuffle them so they never do');
-
-  const right = order(first).filter((id, index) => ids[index] === id).length;
-  const missed = await checkAndRead(page, run);
-  score(page, missed, right, ids.length);
-  for (const [index, step] of missed.steps.entries()) {
-    const expected = String(ids[index] === step.id);
-    if (step.correct !== expected)
-      page.fail(`after a check, [data-step="${step.id}"] has data-correct="${step.correct}"; it must be "${expected}"`);
-  }
-  feedbackTones(page, missed.steps);
-  if (!missed.actions.retry) page.fail('[data-action="retry"] is not visible after a check with mistakes');
-  await page.activate('[data-action="retry"]', run.mode);
-  let look = await page.until(
-    'retry does not return to state "playing" on the same round',
-    (current) => current.state === 'playing'
-  );
-
-  for (let moves = 0; order(look).join() !== ids.join(); moves += 1) {
-    if (moves > ids.length * ids.length) page.fail('the move buttons do not reorder the steps');
-    const current = order(look);
-    const at = current.findIndex((id, index) => ids[index] !== id);
-    const id = ids[at];
-    const from = current.indexOf(id);
-    await page.activate(`[data-step="${id}"] [data-move="up"]`, run.mode, ' ');
-    look = await page.until(
-      `[data-move="up"] of [data-step="${id}"] does not move it up one place`,
-      (next) => order(next).indexOf(id) === from - 1
-    );
-  }
   score(page, await checkAndRead(page, run), ids.length, ids.length);
 }
 
