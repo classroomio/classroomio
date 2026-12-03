@@ -4,7 +4,7 @@ description: 'Paranv Singhal, a Web3 instructor, is the first customer to hit 10
 imageUrl: 'https://assets.cdn.clsrio.com/blog/pranav-web3-bootcamp-hit-100students.png'
 date: '2024-08-25'
 author: Rotimi Best
-avatar: /blog/best.jpg
+avatar: https://assets.cdn.clsrio.com/www/team/best/best-192x192.png
 role: Founder
 tags: ['Customers', 'Testimonials']
 published: true

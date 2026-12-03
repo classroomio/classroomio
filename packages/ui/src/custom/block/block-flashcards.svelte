@@ -116,7 +116,7 @@
   }
 
   const cardClass =
-    'ui:group/card ui:relative ui:z-[1] ui:aspect-[16/10] ui:min-h-[232px] ui:outline-none ui:perspective-[1500px] ui:max-[560px]:aspect-auto ui:max-[560px]:min-h-[250px]';
+    'ui:group/card ui:relative ui:z-[1] ui:aspect-[5/2] ui:min-h-[232px] ui:outline-none ui:perspective-[1500px] ui:max-[560px]:aspect-auto ui:max-[560px]:min-h-[250px]';
 
   const faceClass =
     'ui:absolute ui:inset-0 ui:box-border ui:flex ui:flex-col ui:items-center ui:justify-center ui:gap-3.5 ui:rounded-xl ui:px-12 ui:pt-10 ui:pb-11 ui:text-center ui:shadow-lg ui:backface-hidden ui:max-[560px]:px-[22px] ui:max-[560px]:pt-[30px] ui:max-[560px]:pb-[34px]';
@@ -247,7 +247,11 @@
 {/snippet}
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<div class="ui:flex ui:flex-col ui:items-center ui:gap-[22px]" data-testid={testId} onkeydown={handleBlockKeydown}>
+<div
+  class={cn('ui:flex ui:flex-col ui:items-stretch ui:gap-[22px]')}
+  data-testid={testId}
+  onkeydown={handleBlockKeydown}
+>
   {#if editable}
     <Badge
       variant="outline"
@@ -259,7 +263,7 @@
   {/if}
 
   {#if currentCard}
-    <div class="ui:relative ui:mb-3.5 ui:w-full ui:max-w-[580px]">
+    <div class="ui:relative ui:mb-3.5 ui:w-full">
       <div
         aria-hidden="true"
         class="ui:bg-card ui:border-border ui:absolute ui:inset-0 ui:translate-y-[14px] ui:scale-[.93] ui:rounded-xl ui:border ui:opacity-55 ui:shadow-sm"
@@ -293,7 +297,7 @@
       {/if}
     </div>
 
-    <div class="ui:flex ui:w-full ui:max-w-[580px] ui:items-center ui:gap-4">
+    <div class="ui:flex ui:w-full ui:items-center ui:gap-4">
       <IconButton
         class="ui:size-[38px] ui:shrink-0 ui:rounded-full ui:[&_svg]:size-[17px] ui:border-border ui:border"
         tooltip={labels.previous}
