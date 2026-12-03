@@ -5,7 +5,8 @@
  * Writes eval-data/energis/written-course.json (the package course and the report) and written-course.html, a
  * preview to read. Progress every 30 s.
  * `--section=<title part>` rewrites only the matching sections and merges them into the course an earlier run saved
- * under the same `--out` name.
+ * under the same `--out` name. The merged report recounts images and videos and leaves the counters it cannot split by
+ * section null.
  * `--data=<folder in eval-data>` reads and writes a copy of the gold snapshot; `--writer-effort` writes at another effort.
  * `--plan=<file>` writes from another plan file than plan-result.json; `--out=<name>` writes <name>.json and <name>.html
  * instead of written-course. The summary lists how the lessons measured against their specs, when the plan has them.
@@ -28,6 +29,7 @@ import {
   ZPackageCourse
 } from '../dist/index.js';
 
+import { mergedReport } from './merge-sections.mjs';
 import { courseHtml } from './preview.mjs';
 
 const ROOT = join(fileURLToPath(new URL('.', import.meta.url)), '..');
@@ -104,16 +106,15 @@ async function rewriteSections(part) {
   const rewritten = await writeCourse(client, { plan, briefs: targets, glossary: courseNames, fetchedAt });
   const ofTargets = (issue) => targets.some((brief) => issue.includes(brief.section.title));
   const issues = [...saved.issues.filter((issue) => !ofTargets(issue)), ...rewritten.issues.filter(ofTargets)];
-  saved.gaps.push(...rewritten.gaps);
-  saved.stats.uncitedParagraphs += rewritten.stats.uncitedParagraphs;
-  saved.stats.images += rewritten.stats.images;
 
   const replaced = new Set(rewritten.course.sections.map((section) => section.key));
   const order = (key) => briefs.findIndex((candidate) => candidate.section.key === key);
-  saved.course.sections = [
+  const sections = [
     ...saved.course.sections.filter((existing) => !replaced.has(existing.key)),
     ...rewritten.course.sections
   ].sort((left, right) => order(left.key) - order(right.key));
+  const course = { ...saved.course, sections };
+  const { gaps, stats } = mergedReport(saved, rewritten, course, replaced);
 
   const targetLessonKeys = new Set(targets.flatMap((brief) => brief.lessons.map((lesson) => lesson.key)));
   const untouched = (lessonKey) => !targetLessonKeys.has(lessonKey);
@@ -125,7 +126,7 @@ async function rewriteSections(part) {
     improved: [...before.improved.filter(untouched), ...after.improved]
   };
 
-  return { ...saved, issues, conformance };
+  return { ...saved, course, gaps, stats, issues, conformance };
 }
 clearInterval(timer);
 

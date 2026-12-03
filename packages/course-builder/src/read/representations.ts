@@ -119,25 +119,43 @@ export function markdownCandidates(url: string, html: string | null): string[] {
   return markdownCandidateForms(url, html).map((candidate) => candidate.url);
 }
 
+const MARKDOWN_MEDIA_TYPES = new Set(['text/markdown', 'text/x-markdown']);
+
+function isMarkdownMediaType(contentType: string | undefined): boolean {
+  const mediaType = (contentType ?? '').split(';')[0].trim().toLowerCase();
+
+  return MARKDOWN_MEDIA_TYPES.has(mediaType);
+}
+
+export interface MarkdownChecks {
+  /** Whether the Markdown is the page's own content. */
+  accepts?: (content: PageContent) => boolean;
+  /** Whether a URL belongs to the source: asked of each candidate, each redirect target and the URL that answered. */
+  admits?: (url: string) => boolean;
+}
+
 /**
- * Markdown the site itself offers for a page, verified by its content type and by `accepts`. The form that worked on an
- * earlier page of the same source is tried first; the others are still tried when it fails.
+ * Markdown the site itself offers for a page, verified by its media type and by `accepts`, from URLs the source
+ * `admits`. The form that worked on an earlier page of the same source is tried first; the others are still tried
+ * when it fails.
  */
 export async function markdownVersion(
   fetcher: Fetcher,
   url: string,
   html: string | null,
   preferred: MarkdownForm | null = null,
-  accepts: (content: PageContent) => boolean = () => true
+  { accepts = () => true, admits = () => true }: MarkdownChecks = {}
 ): Promise<{ content: PageContent; form: MarkdownForm } | null> {
-  const candidates = markdownCandidateForms(url, html).sort(
-    (left, right) => Number(right.form === preferred) - Number(left.form === preferred)
-  );
+  const candidates = markdownCandidateForms(url, html)
+    .filter((candidate) => admits(candidate.url))
+    .sort((left, right) => Number(right.form === preferred) - Number(left.form === preferred));
 
   for (const candidate of candidates) {
     try {
-      const response = await fetcher.get(candidate.url, { accept: 'text/markdown' });
-      const isMarkdown = (response.headers['content-type'] ?? '').includes('markdown');
+      const response = await fetcher.get(candidate.url, { accept: 'text/markdown', followRedirect: admits });
+      if (!admits(response.url)) continue;
+
+      const isMarkdown = isMarkdownMediaType(response.headers['content-type']);
       const text = stripAgentPreamble(response.body.trim());
       const content: PageContent = { format: 'markdown', text };
       if (response.status === 200 && isMarkdown && text.length >= MIN_CONTENT_CHARS && accepts(content)) {
@@ -437,7 +455,8 @@ export function pageHeading(html: string, pageUrl?: string): string | null {
 
   const firstMarkedHeading = $(MARKED_CONTENT).first().find('h1, h2, h3, h4, h5, h6').first();
   const heading =
-    collapsedText($('main h1, article h1, [role=main] h1, h1').first().text()) ||
+    collapsedText($('main h1, article h1, [role=main] h1').first().text()) ||
+    collapsedText($('h1').first().text()) ||
     collapsedText(firstMarkedHeading.text());
 
   return heading || ownTitle;
@@ -482,17 +501,23 @@ export function pageLinks(html: string, pageUrl: string): PageLink[] {
   return [...links.values()];
 }
 
-/** The modification date a page declares in its metadata, or the server's `Last-Modified`. */
-export function updatedAtOf(html: string, headers: Record<string, string>): string | null {
-  const meta =
-    html.match(/<meta[^>]+property=["']article:modified_time["'][^>]*content=["']([^"']+)/i)?.[1] ??
-    html.match(/"dateModified"\s*:\s*"([^"]+)"/)?.[1];
-  const value = meta ?? headers['last-modified'] ?? null;
+function isoDate(value: string | null | undefined): string | null {
   if (!value) return null;
 
   const date = new Date(value);
 
   return Number.isNaN(date.getTime()) ? null : date.toISOString();
+}
+
+/** The first valid modification date of: the page's metadata, then the server's `Last-Modified`. */
+export function updatedAtOf(html: string, headers: Record<string, string>): string | null {
+  const candidates = [
+    html.match(/<meta[^>]+property=["']article:modified_time["'][^>]*content=["']([^"']+)/i)?.[1],
+    html.match(/"dateModified"\s*:\s*"([^"]+)"/)?.[1],
+    headers['last-modified']
+  ];
+
+  return candidates.map(isoDate).find((date) => date !== null) ?? null;
 }
 
 const BADGE = '[class*=badge], [class*=label], [class*=tag], [class*=status]';

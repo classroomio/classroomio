@@ -148,6 +148,42 @@ describe('reading a product site', () => {
     expect(read(result).filter((url) => /pricing|plans/.test(url))).toHaveLength(1);
   });
 
+  it('reserves the pricing page by its URL, so a link labelled Pricing never stands in for it', async () => {
+    const home = article(
+      'Home',
+      [],
+      '',
+      '<a href="https://acme.com/calculator">Pricing</a> <a href="https://acme.com/pricing">Pricing</a>'
+    );
+    const fetcher = fixture({
+      'https://acme.com/': { body: home },
+      'https://acme.com/calculator': { body: article('Savings calculator') },
+      'https://acme.com/pricing': { body: article('Pricing') }
+    });
+
+    const result = await readSource(options(fetcher));
+
+    expect(read(result)).toContain('https://acme.com/pricing');
+  });
+
+  it('reads the pricing page in the language the site is read in, even after one in another language', async () => {
+    const frenchPage = (title: string, links: string[] = []) => article(title, links).replace('lang="en"', 'lang="fr"');
+    const features = Array.from({ length: 10 }, (_, index) => `https://acme.com/fr/fonctionnalites/f${index}`);
+    const fetcher = fixture({
+      'https://acme.com/': {
+        body: frenchPage('Accueil', ['https://acme.com/pricing', 'https://acme.com/fr/tarifs', ...features])
+      },
+      'https://acme.com/pricing': { body: article('Pricing') },
+      'https://acme.com/fr/tarifs': { body: frenchPage('Tarifs') },
+      ...Object.fromEntries(features.map((url, index) => [url, { body: frenchPage(`Fonction ${index}`) }]))
+    });
+
+    const result = await readSource(options(fetcher));
+
+    expect(read(result)).toContain('https://acme.com/fr/tarifs');
+    expect(read(result)).not.toContain('https://acme.com/pricing');
+  });
+
   it('reads sitemap-listed pages under the useful paths first, not only pages the home page links to', async () => {
     const urls = ['https://acme.com/misc-a', 'https://acme.com/misc-b', 'https://acme.com/solutions/clinics'];
     const sitemap = `<?xml version="1.0"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls

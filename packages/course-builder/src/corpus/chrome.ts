@@ -6,8 +6,10 @@ const CONTROLS = 'button, input, select, textarea';
 const WIDGET_MAX_WORDS = 60;
 const WIDGET_KEEPS = 'img, picture, video, iframe, table, pre, code';
 const CONTENT_ROOTS = 'main, article, [role="main"]';
+const MEDIA = 'img, picture, video, iframe';
 const HEADINGS = new Set(['h1', 'h2', 'h3', 'h4', 'h5', 'h6']);
-const MARKDOWN_LINK_ITEM = /^\s*\[([^\]]+)\]\(\s*<?([^)\s>]+)>?[^)]*\)\s*$/;
+const WIDGET_NAME =
+  /(?:^|[\s_-])(?:feedback|rating|ratings|helpful|vote|votes|voting|survey|poll|newsletter|subscribe|subscription|share|sharing|social|cookie|cookies|consent|widget)(?:$|[\s_-])/i;
 
 function countWords(text: string): number {
   return text.split(/\s+/).filter((word) => /[\p{L}\p{N}]/u.test(word)).length;
@@ -25,9 +27,32 @@ function sameSite(href: string | undefined, pageUrl: string): boolean {
   }
 }
 
+/** An element that names itself a widget (feedback, rating, sharing, a newsletter form), or a form. */
+function isNamedWidget($: cheerio.CheerioAPI, element: Element): boolean {
+  if (element.tagName === 'form' || $(element).attr('role') === 'form') return true;
+
+  const names = [
+    $(element).attr('class'),
+    $(element).attr('id'),
+    $(element).attr('aria-label'),
+    $(element).attr('data-testid')
+  ];
+
+  return names.some((name) => !!name && WIDGET_NAME.test(name));
+}
+
+/** An element whose only words are those of its form controls. */
+function holdsOnlyControls($: cheerio.CheerioAPI, element: Element): boolean {
+  const copy = $(element).clone();
+  copy.find(CONTROLS).remove();
+
+  return !countWords(copy.text());
+}
+
 /**
- * Removes interactive widgets: each form control together with the largest element around it that stays short
- * (at most 60 words), holds no image, table or code, and is not the page's main or article element. A copy button
+ * Removes interactive widgets: each form control together with the largest element around it that is a widget, by
+ * its name or because it holds nothing but controls. A widget stays short (at most 60 words), holds no image, table
+ * or code, and is not the page's main or article element. Article text beside a control stays, and a copy button
  * inside a code sample removes only the button.
  */
 function removeWidgets($: cheerio.CheerioAPI): void {
@@ -38,20 +63,20 @@ function removeWidgets($: cheerio.CheerioAPI): void {
       if ($(ancestor).is(WIDGET_KEEPS) || $(ancestor).find(WIDGET_KEEPS).length) break;
       if (countWords($(ancestor).text()) > WIDGET_MAX_WORDS) break;
 
-      widget = ancestor;
+      if (isNamedWidget($, ancestor) || holdsOnlyControls($, ancestor)) widget = ancestor;
     }
     $(widget).remove();
   }
 }
 
-function followedByText($: cheerio.CheerioAPI, node: AnyNode): boolean {
+function followedByContent($: cheerio.CheerioAPI, node: AnyNode): boolean {
   for (
     let current: AnyNode | null = node;
     current && (current as Element).tagName !== 'body';
     current = current.parent
   ) {
     for (let next = current.nextSibling; next; next = next.nextSibling) {
-      if ($(next).text().trim()) return true;
+      if ($(next).text().trim() || $(next).is(MEDIA) || $(next).find(MEDIA).length) return true;
     }
   }
 
@@ -75,13 +100,16 @@ function isLinkList($: cheerio.CheerioAPI, list: Element, pageUrl: string): bool
   );
 }
 
-/** Removes a list of links to other pages of the site that ends the content, with the heading that introduces it. */
+/**
+ * Removes a bulleted list of links to other pages of the site that ends the content, with the heading that introduces
+ * it. A numbered list is a procedure, so it stays.
+ */
 function removeTrailingLinkList($: cheerio.CheerioAPI, pageUrl: string): void {
   const lists = $('ul, ol')
     .toArray()
     .filter((candidate) => !$(candidate).parents('ul, ol').length);
   const list = lists[lists.length - 1];
-  if (!list || !isLinkList($, list, pageUrl) || followedByText($, list)) return;
+  if (!list || list.tagName !== 'ul' || !isLinkList($, list, pageUrl) || followedByContent($, list)) return;
 
   const heading = $(list).prevAll().first();
   if (heading.length && HEADINGS.has(heading.prop('tagName')?.toLowerCase() ?? '')) heading.remove();
@@ -97,22 +125,34 @@ export function withoutChromeHtml(html: string, pageUrl: string): string {
   return $('body').html() ?? '';
 }
 
+/** The one link a list item consists of, or null when the item holds anything else. */
+function soleLink(item: Tokens.ListItem): Tokens.Link | null {
+  const [block, ...rest] = item.tokens.filter((token) => token.type !== 'space');
+  if (!block || rest.length || (block.type !== 'text' && block.type !== 'paragraph')) return null;
+
+  const inline = ((block as Tokens.Text).tokens ?? []).filter((token) => token.type !== 'text' || token.text.trim());
+  const [link] = inline;
+
+  return inline.length === 1 && link.type === 'link' ? (link as Tokens.Link) : null;
+}
+
 function isLinkListToken(token: Token, pageUrl: string): boolean {
   if (token.type !== 'list') return false;
 
-  const items = (token as Tokens.List).items;
+  const list = token as Tokens.List;
+  if (list.ordered) return false;
 
   return (
-    items.length > 0 &&
-    items.every((item) => {
-      const match = MARKDOWN_LINK_ITEM.exec(item.text);
+    list.items.length > 0 &&
+    list.items.every((item) => {
+      const link = soleLink(item);
 
-      return !!match && sameSite(match[2], pageUrl);
+      return !!link && sameSite(link.href, pageUrl);
     })
   );
 }
 
-/** The Markdown content without a trailing list of links to other pages of the site, and the heading before it. */
+/** The Markdown content without a trailing bulleted list of links to other pages of the site, and the heading before it. */
 export function withoutChromeMarkdown(markdown: string, pageUrl: string): string {
   const tokens = marked.lexer(markdown);
   const meaningful = tokens.filter((token) => token.type !== 'space');

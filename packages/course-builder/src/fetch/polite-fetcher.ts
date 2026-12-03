@@ -33,9 +33,10 @@ const TRANSIENT_FAILURES = new Set<FetchFailure>(['unreachable', 'timeout']);
 const NETWORK_RETRY_MS = 2_000;
 /**
  * A 429 is answered by waiting it out only when the site asks for a short wait. A site that asks for a long one, or that
- * throttles twice in a row, is paused for its cooldown instead: its requests fail at once as `rate-limited`, carrying
- * the pause, so none holds the host's queue for the wait and the site is left alone. The reader waits the pause out and
- * queues those pages again; a source throttled too many separate times keeps what it read and reports the rest.
+ * throttles twice in a row, is paused instead: for as long as its `Retry-After` asks, up to `HOST_MEMORY_MS`, else for
+ * at most its cooldown. Its requests fail at once as `rate-limited`, carrying the pause, so none holds the host's queue
+ * for the wait and the site is left alone. The reader waits the pause out and queues those pages again; a source
+ * throttled too many separate times keeps what it read and reports the rest.
  */
 const MAX_STATUS_WAIT_MS = 5_000;
 const THROTTLE_AFTER = 2;
@@ -121,7 +122,8 @@ function isPermanentFailure(error: unknown): error is FetchError {
  * (RFC 9309). What it learns about a host is forgotten after `HOST_MEMORY_MS`. A request's `signal` ends its wait.
  * Page redirects are followed here, one hop at a time, so every hop is held to the same rules before it is sent: its
  * own origin's robots.txt, the caller's `followRedirect`, its own host's queue, gap and pause, and the inner fetcher's
- * address guard. robots.txt reads follow their own redirects in the inner fetcher.
+ * address guard. robots.txt redirects are followed the same way, hop by hop in each host's queue, and the rules they
+ * reach apply to the origin that was asked.
  */
 export class PoliteFetcher implements Fetcher {
   private readonly hostQueues = new Map<string, Promise<unknown>>();
@@ -132,8 +134,8 @@ export class PoliteFetcher implements Fetcher {
   private readonly unresolvedHosts: HostMemory<true>;
   private readonly slowedGapMs: HostMemory<number>;
   private readonly robotsByOrigin: HostMemory<Promise<RobotsRules>>;
-  /** Per host: how many 429/503 answers came in a row, and until when the host is paused. */
-  private readonly throttling = new Map<string, { strikes: number; pausedUntil: number }>();
+  /** Per host: how many 429/503 answers came in a row, when the last came, and until when the host is paused. */
+  private readonly throttling = new Map<string, { strikes: number; struckAt: number; pausedUntil: number }>();
   private readonly settings: Required<PoliteFetcherOptions>;
   private lastSweepAt = 0;
 
@@ -223,7 +225,7 @@ export class PoliteFetcher implements Fetcher {
     ]) {
       memory.sweep();
     }
-    for (const host of this.throttling.keys()) this.currentPause(host);
+    for (const host of this.throttling.keys()) this.throttleState(host);
   }
 
   /** An http or https URL, resolved against `base` when it is relative. */
@@ -244,9 +246,7 @@ export class PoliteFetcher implements Fetcher {
     const host = new URL(origin).host;
 
     for (let round = 0; ; round += 1) {
-      const response = await this.schedule(host, () =>
-        this.getWithRetries(robotsUrl, { accept: 'text/plain', maxBytes: 512 * 1024 }, host, 0, true)
-      ).catch((error: unknown) => {
+      const response = await this.fetchRobotsFile(robotsUrl).catch((error: unknown) => {
         const silent = error instanceof FetchError && error.reason === 'timeout';
         const hostClosed =
           error instanceof FetchError && (error.reason === 'rate-limited' || error.reason === 'blocked');
@@ -259,10 +259,36 @@ export class PoliteFetcher implements Fetcher {
           ? parseRobots(robotsUrl, response.body, this.settings.productToken)
           : ALLOW_ALL_ROBOTS;
       }
+      const pause = response?.hostPause;
+      if (pause && pause.remainingMs > this.settings.throttleCooldownMs) {
+        throw new FetchError('rate-limited', robotsUrl, `paused ${Math.ceil(pause.remainingMs / 1000)}s`, pause);
+      }
       if (round >= ROBOTS_PATIENCE_MS.length) return DISALLOW_ALL_ROBOTS;
 
-      await this.settings.sleep(ROBOTS_PATIENCE_MS[round]);
+      await this.settings.sleep(Math.max(ROBOTS_PATIENCE_MS[round], pause?.remainingMs ?? 0));
     }
+  }
+
+  /**
+   * Reads a robots.txt, following its redirects one hop at a time so each hop waits in its own host's queue and keeps
+   * that host's gap and pause. The rules read at the end apply to the origin that was asked.
+   */
+  private async fetchRobotsFile(robotsUrl: string): Promise<FetchResponse> {
+    const hopOptions = { accept: 'text/plain', maxBytes: 512 * 1024, followRedirect: () => false };
+    let current = this.parse(robotsUrl);
+
+    for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
+      const target = current;
+      const response = await this.schedule(target.host, () =>
+        this.getWithRetries(target.href, hopOptions, target.host, 0, true)
+      );
+      const location = response.headers.location;
+      if (response.status < 300 || response.status >= 400 || !location) return response;
+
+      current = this.parse(location, target);
+    }
+
+    throw new FetchError('too-many-redirects', robotsUrl, current.href);
   }
 
   /**
@@ -315,8 +341,9 @@ export class PoliteFetcher implements Fetcher {
       }
 
       this.slowDown(host);
-      const waitMs = this.retryWaitMs(response, attempt);
-      const pause = this.strike(host, waitMs);
+      const requestedMs = this.retryAfterMs(response.headers['retry-after']);
+      const waitMs = Math.min(requestedMs ?? 5000 * 2 ** attempt, this.settings.maxRetryWaitMs);
+      const pause = this.strike(host, waitMs, requestedMs);
       if (pause) return { ...response, hostPause: pause };
       if (attempt >= this.settings.maxRetries) return response;
 
@@ -337,37 +364,49 @@ export class PoliteFetcher implements Fetcher {
     );
   }
 
+  /** The host's throttling, forgotten once its pause has ended or, unpaused, `HOST_MEMORY_MS` after its last strike. */
+  private throttleState(host: string) {
+    const state = this.throttling.get(host);
+    if (!state) return undefined;
+
+    const now = this.settings.now();
+    const expired = state.pausedUntil === 0 ? now - state.struckAt >= HOST_MEMORY_MS : state.pausedUntil <= now;
+    if (!expired) return state;
+
+    this.throttling.delete(host);
+
+    return undefined;
+  }
+
   /** The host's pause, or null when it may be read. */
   private currentPause(host: string): HostPause | null {
-    const state = this.throttling.get(host);
+    const state = this.throttleState(host);
     if (!state || state.pausedUntil === 0) return null;
 
-    const remainingMs = state.pausedUntil - this.settings.now();
-    if (remainingMs <= 0) {
-      this.throttling.delete(host);
-
-      return null;
-    }
-
-    return { untilMs: state.pausedUntil, remainingMs };
+    return { untilMs: state.pausedUntil, remainingMs: state.pausedUntil - this.settings.now() };
   }
 
   /**
-   * Records a 429/503: a short wait is retried, a long one or a second strike in a row pauses the host for its cooldown.
-   * Returns that pause, and then the caller must not retry; null means it may.
+   * Records a 429/503: a short wait is retried, a long one or a second strike in a row pauses the host, for the
+   * `Retry-After` it asked (at most `HOST_MEMORY_MS`), else for `waitMs` within its cooldown. Returns that pause, and then
+   * the caller must not retry; null means it may.
    */
-  private strike(host: string, waitMs: number): HostPause | null {
-    const strikes = (this.throttling.get(host)?.strikes ?? 0) + 1;
-    const pause = waitMs > this.settings.maxStatusWaitMs || strikes >= this.settings.throttleAfter;
+  private strike(host: string, waitMs: number, requestedMs: number | null): HostPause | null {
+    const now = this.settings.now();
+    const strikes = (this.throttleState(host)?.strikes ?? 0) + 1;
+    const pause = (requestedMs ?? waitMs) > this.settings.maxStatusWaitMs || strikes >= this.settings.throttleAfter;
     if (!pause) {
-      this.throttling.set(host, { strikes, pausedUntil: 0 });
+      this.throttling.set(host, { strikes, struckAt: now, pausedUntil: 0 });
 
       return null;
     }
 
-    const remainingMs = Math.min(Math.max(waitMs, 1_000), this.settings.throttleCooldownMs);
-    const untilMs = this.settings.now() + remainingMs;
-    this.throttling.set(host, { strikes, pausedUntil: untilMs });
+    const remainingMs =
+      requestedMs === null
+        ? Math.min(Math.max(waitMs, 1_000), this.settings.throttleCooldownMs)
+        : Math.min(Math.max(requestedMs, 1_000), HOST_MEMORY_MS);
+    const untilMs = now + remainingMs;
+    this.throttling.set(host, { strikes, struckAt: now, pausedUntil: untilMs });
 
     return { untilMs, remainingMs };
   }
@@ -376,13 +415,6 @@ export class PoliteFetcher implements Fetcher {
     const current = this.slowedGapMs.get(host);
     const next = current === undefined ? SLOWED_GAP_MS : current * 2;
     this.slowedGapMs.set(host, Math.min(next, this.settings.maxCrawlDelayMs));
-  }
-
-  private retryWaitMs(response: FetchResponse, attempt: number): number {
-    const requestedMs = this.retryAfterMs(response.headers['retry-after']);
-    const wait = requestedMs ?? 5000 * 2 ** attempt;
-
-    return Math.min(wait, this.settings.maxRetryWaitMs);
   }
 
   /** The wait a `Retry-After` header asks for, in seconds or as an HTTP date; null when it is absent or unreadable. */

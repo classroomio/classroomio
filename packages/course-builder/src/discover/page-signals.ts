@@ -9,6 +9,23 @@ const SCRIPT_REDIRECT =
   /(?:window\.)?location(?:\.href)?\s*=\s*["'](https?:\/\/[^"']+)["']|location\.replace\(\s*["'](https?:\/\/[^"']+)["']/i;
 const SHORT_PAGE_BYTES = 4096;
 
+const EXECUTABLE_SCRIPT_TYPES = new Set(['', 'text/javascript', 'application/javascript', 'module']);
+
+/** The first `location` assignment inside a script the browser would run; code shown as text on the page never counts. */
+function scriptRedirect(html: string): RegExpMatchArray | null {
+  const $ = cheerio.load(html);
+  const scripts = $('script:not([src])')
+    .toArray()
+    .filter((element) => EXECUTABLE_SCRIPT_TYPES.has(($(element).attr('type') ?? '').trim().toLowerCase()));
+
+  for (const element of scripts) {
+    const match = $(element).text().match(SCRIPT_REDIRECT);
+    if (match) return match;
+  }
+
+  return null;
+}
+
 /**
  * The target of a client-side redirect on a page: a meta refresh, or on very short pages a script that sets
  * `location`. Returns an absolute URL or null.
@@ -16,7 +33,7 @@ const SHORT_PAGE_BYTES = 4096;
 export function clientRedirectTarget(response: FetchResponse): string | null {
   const head = response.body.slice(0, 64 * 1024);
   const meta = head.match(META_REFRESH) ?? head.match(META_REFRESH_REVERSED);
-  const script = response.body.length <= SHORT_PAGE_BYTES ? response.body.match(SCRIPT_REDIRECT) : null;
+  const script = response.body.length <= SHORT_PAGE_BYTES ? scriptRedirect(response.body) : null;
   const target = meta?.[1] ?? script?.[1] ?? script?.[2];
   if (!target) return null;
 
@@ -73,12 +90,17 @@ export function pageTitle(html: string): string | null {
   return title ? decodeEntities(title) : null;
 }
 
-export function visibleTextLength(html: string): number {
+/** The text a reader sees on the page, whitespace collapsed; scripts, styles and markup removed. */
+export function visibleText(html: string): string {
   return html
     .replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<noscript[\s\S]*?<\/noscript>/gi, ' ')
     .replace(/<[^>]+>/g, ' ')
     .replace(/\s+/g, ' ')
-    .trim().length;
+    .trim();
+}
+
+export function visibleTextLength(html: string): number {
+  return visibleText(html).length;
 }
 
 /** Decodes every HTML entity, named or numeric, the way a browser shows the text. */

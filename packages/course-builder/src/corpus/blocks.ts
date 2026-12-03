@@ -65,7 +65,12 @@ function normalize(value: string): string {
 }
 
 function blockText(kind: BlockDraft['kind'], value: string): string {
-  if (kind === 'code' || kind === 'list') return value.replace(/[ \t]+$/gm, '').trim();
+  if (kind === 'code')
+    return value
+      .replace(/[ \t]+$/gm, '')
+      .replace(/^\s*\n/, '')
+      .trimEnd();
+  if (kind === 'list') return value.replace(/[ \t]+$/gm, '').trim();
 
   return normalize(value);
 }
@@ -78,6 +83,13 @@ function absoluteUrl(value: string | undefined, pageUrl: string): string | null 
   } catch {
     return null;
   }
+}
+
+/** The number an ordered list starts from: its `start` when that is an integer, else 1. */
+function listStart(value: string | number | undefined): number {
+  const start = typeof value === 'number' ? value : Number.parseInt(value ?? '', 10);
+
+  return Number.isInteger(start) ? start : 1;
 }
 
 interface OpenHeading {
@@ -142,9 +154,13 @@ function tableHtml($: cheerio.CheerioAPI, element: Element): string {
  * after the block that holds them, and loose text between elements is kept as a paragraph.
  */
 export function blocksFromHtml(html: string, pageUrl: string): BlockDraft[] {
+  return htmlBlocks(html, pageUrl, []);
+}
+
+/** `blocksFromHtml` under the headings already open around the HTML; its own headings stay open in `headings`. */
+function htmlBlocks(html: string, pageUrl: string, headings: OpenHeading[]): BlockDraft[] {
   const $ = cheerio.load(html);
   const blocks: BlockDraft[] = [];
-  const headings: OpenHeading[] = [];
 
   const push = (draft: Omit<BlockDraft, 'headingPath'>) => {
     const text = blockText(draft.kind, draft.text);
@@ -215,13 +231,13 @@ export function blocksFromHtml(html: string, pageUrl: string): BlockDraft[] {
     }
 
     if (tag === 'p') {
-      push({ kind: 'paragraph', text: spacedText(element) });
+      push({ kind: isCallout ? 'callout' : 'paragraph', text: spacedText(element) });
       pushImages(element);
       return;
     }
 
     if (tag === 'ol') {
-      const start = Number($(element).attr('start') ?? 1) || 1;
+      const start = listStart($(element).attr('start'));
       $(element)
         .children('li')
         .each((index, item) => {
@@ -262,9 +278,12 @@ export function blocksFromHtml(html: string, pageUrl: string): BlockDraft[] {
     }
 
     if (tag === 'iframe' || tag === 'video') {
-      const source =
-        $(element).attr('src') ?? $(element).find('source').first().attr('src') ?? $(element).attr('data-src') ?? '';
-      const videoUrl = absoluteUrl(source, pageUrl);
+      const sources = [
+        $(element).attr('src'),
+        $(element).find('source').first().attr('src'),
+        $(element).attr('data-src')
+      ];
+      const videoUrl = sources.map((source) => absoluteUrl(source, pageUrl)).find(Boolean);
       if (videoUrl) push({ kind: 'video', text: videoUrl });
       return;
     }
@@ -349,6 +368,10 @@ function escapeHtml(value: string): string {
   return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
+function cellText(cell: Tokens.TableCell): string {
+  return cell.tokens.length ? inlineText(cell.tokens) : normalize(cell.text);
+}
+
 function listItemText(item: Tokens.ListItem): string {
   return inlineText(item.tokens ?? []) || normalize(item.text);
 }
@@ -399,7 +422,7 @@ export function blocksFromMarkdown(markdown: string, pageUrl: string): BlockDraf
           return;
         }
 
-        const start = Number(list.start ?? 1) || 1;
+        const start = listStart(list.start);
         list.items.forEach((item, index) => {
           push({ kind: 'step', text: items[index], stepNumber: start + index });
           pushImages(item.tokens ?? []);
@@ -408,9 +431,9 @@ export function blocksFromMarkdown(markdown: string, pageUrl: string): BlockDraf
       }
       case 'table': {
         const table = token as Tokens.Table;
-        const head = `<tr>${table.header.map((cell) => `<th>${escapeHtml(cell.text)}</th>`).join('')}</tr>`;
+        const head = `<tr>${table.header.map((cell) => `<th>${escapeHtml(cellText(cell))}</th>`).join('')}</tr>`;
         const body = table.rows.map(
-          (row) => `<tr>${row.map((cell) => `<td>${escapeHtml(cell.text)}</td>`).join('')}</tr>`
+          (row) => `<tr>${row.map((cell) => `<td>${escapeHtml(cellText(cell))}</td>`).join('')}</tr>`
         );
         push({ kind: 'table', text: `<table>${[head, ...body].join('')}</table>` });
         pushImages([...table.header, ...table.rows.flat()].flatMap((cell) => cell.tokens ?? []));
@@ -423,13 +446,9 @@ export function blocksFromMarkdown(markdown: string, pageUrl: string): BlockDraf
         push({ kind: 'callout', text: inlineText(token.tokens ?? []) || token.text });
         pushImages(token.tokens ?? []);
         return;
-      case 'html': {
-        const parent = headings.map((heading) => heading.text);
-        for (const block of blocksFromHtml(`<body>${token.text}</body>`, pageUrl)) {
-          blocks.push({ ...block, headingPath: [...parent, ...block.headingPath] });
-        }
+      case 'html':
+        blocks.push(...htmlBlocks(`<body>${token.text}</body>`, pageUrl, headings));
         return;
-      }
       case 'space':
       case 'hr':
       case 'def':

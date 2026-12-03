@@ -1,22 +1,38 @@
 import { randomUUID } from 'node:crypto';
+
+import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-const runIntegration = Boolean(process.env.DATABASE_URL);
+import { db } from '@cio/db/drizzle';
+import * as queries from '@cio/db/queries/course-build';
+import * as schema from '@cio/db/schema';
+
+const shouldRun = Boolean(process.env.TEST_DATABASE_URL);
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-describe.skipIf(!runIntegration)('course build jobs against the database', () => {
-  let organizationId = '';
-  let profileId = '';
-  let db: typeof import('@cio/db/drizzle').db;
-  let schema: typeof import('@cio/db/schema');
-  let queries: typeof import('@cio/db/queries/course-build');
-  let eq: typeof import('drizzle-orm').eq;
+/** A promise with its resolver, for holding one side of a race until the other has started. */
+function signal() {
+  let release: () => void = () => undefined;
+  const reached = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+
+  return { reached, release };
+}
+
+describe.skipIf(!shouldRun)('course build jobs (database)', () => {
+  const fixture = { userId: '', profileId: '', organizationId: '' };
 
   const scope = { websiteUrl: 'https://acme.com/', locale: 'en' };
 
   async function job(values: Record<string, unknown> = {}) {
-    return queries.createCourseBuildJob({ organizationId, profileId, scope, ...values } as never);
+    return queries.createCourseBuildJob({
+      organizationId: fixture.organizationId,
+      profileId: fixture.profileId,
+      scope,
+      ...values
+    } as never);
   }
 
   async function course(jobId: string, status: string, updatedAt?: string) {
@@ -32,30 +48,25 @@ describe.skipIf(!runIntegration)('course build jobs against the database', () =>
   }
 
   beforeAll(async () => {
-    ({ db } = await import('@cio/db/drizzle'));
-    schema = await import('@cio/db/schema');
-    queries = await import('@cio/db/queries/course-build');
-    ({ eq } = await import('drizzle-orm'));
-
-    profileId = randomUUID();
-    const email = `course-build-${profileId}@example.test`;
-    await db.insert(schema.user).values({ id: profileId, name: 'Builder', email, emailVerified: true });
-    await db
-      .insert(schema.profile)
-      .values({ id: profileId, fullname: 'Builder', username: `b${profileId.slice(0, 8)}`, email });
+    const id = randomUUID();
+    const email = `course-build-${id}@example.test`;
+    await db.insert(schema.user).values({ id, name: 'Builder', email, emailVerified: true });
+    fixture.userId = id;
+    await db.insert(schema.profile).values({ id, fullname: 'Builder', username: `b${id.slice(0, 8)}`, email });
+    fixture.profileId = id;
     const [organization] = await db
       .insert(schema.organization)
-      .values({ name: `course-build-${profileId.slice(0, 8)}` })
+      .values({ name: `course-build-${id.slice(0, 8)}` })
       .returning();
-    organizationId = organization.id;
+    fixture.organizationId = organization.id;
   }, 60_000);
 
   afterAll(async () => {
-    if (!organizationId) return;
-
-    await db.delete(schema.organization).where(eq(schema.organization.id, organizationId));
-    await db.delete(schema.profile).where(eq(schema.profile.id, profileId));
-    await db.delete(schema.user).where(eq(schema.user.id, profileId));
+    if (fixture.organizationId) {
+      await db.delete(schema.organization).where(eq(schema.organization.id, fixture.organizationId));
+    }
+    if (fixture.profileId) await db.delete(schema.profile).where(eq(schema.profile.id, fixture.profileId));
+    if (fixture.userId) await db.delete(schema.user).where(eq(schema.user.id, fixture.userId));
   });
 
   it('cancels a build and fails its unfinished courses and sources, keeping the ready ones', async () => {
@@ -147,6 +158,24 @@ describe.skipIf(!runIntegration)('course build jobs against the database', () =>
     await queries.cancelCourseBuildJob(build.id);
   });
 
+  it('reserves nothing for a build that is no longer running, while a request admitted before still settles', async () => {
+    const build = await job({ status: 'RUNNING' });
+    await queries.reserveCourseBuildBudget(build.id, 'course:a', 0.1, 1);
+    await queries.settleCourseBuildBudget(build.id, 'course:a', 0.1, 0.2);
+    await queries.reserveCourseBuildBudget(build.id, 'course:b', 0.1, 1);
+
+    await queries.cancelCourseBuildJob(build.id);
+
+    expect(await queries.reserveCourseBuildBudget(build.id, 'course:a', 0.1, 1)).toBe('spent');
+    await queries.settleCourseBuildBudget(build.id, 'course:b', 0.1, 0.05);
+    expect(await queries.getCourseBuildJobById(build.id)).toMatchObject({
+      status: 'CANCELED',
+      costUsd: 0.25,
+      reservedUsd: 0,
+      reservedUsdByHolder: {}
+    });
+  });
+
   it('frees only what a restarted holder left behind, and a late settle never frees more than its holder holds', async () => {
     const build = await job({ status: 'RUNNING' });
     await queries.reserveCourseBuildBudget(build.id, 'course:a', 0.4, 1);
@@ -168,14 +197,24 @@ describe.skipIf(!runIntegration)('course build jobs against the database', () =>
     const build = await job({ status: 'RUNNING' });
     const row = await course(build.id, 'WRITING');
 
+    const locked = signal();
+    const held = signal();
+
     const write = queries.withRunningCourseBuildJob(build.id, async (tx) => {
       await queries.updateCourseBuildCourse(row.id, { status: 'CHECKING' }, tx);
-      await sleep(300);
+      locked.release();
+      await held.reached;
 
       return true;
     });
-    await sleep(50);
-    const cancel = queries.cancelCourseBuildJob(build.id);
+    await locked.reached;
+    let isCancelDone = false;
+    const cancel = queries.cancelCourseBuildJob(build.id).finally(() => {
+      isCancelDone = true;
+    });
+    await sleep(100);
+    expect(isCancelDone).toBe(false);
+    held.release();
 
     await expect(write).resolves.toBe(true);
     await expect(cancel).resolves.toMatchObject({ status: 'CANCELED' });
@@ -190,19 +229,22 @@ describe.skipIf(!runIntegration)('course build jobs against the database', () =>
 
   it('serializes build starts of one organization, so only one of two concurrent starts records a build', async () => {
     const start = () =>
-      queries.withCourseBuildStartLock(organizationId, async (tx) => {
-        if (await queries.hasActiveCourseBuildJob(organizationId, tx)) throw new Error('running');
+      queries.withCourseBuildStartLock(fixture.organizationId, async (tx) => {
+        if (await queries.hasActiveCourseBuildJob(fixture.organizationId, tx)) throw new Error('running');
 
         await sleep(100);
 
-        return queries.createCourseBuildJob({ organizationId, profileId, scope } as never, tx);
+        return queries.createCourseBuildJob(
+          { organizationId: fixture.organizationId, profileId: fixture.profileId, scope } as never,
+          tx
+        );
       });
 
     const results = await Promise.allSettled([start(), start()]);
 
     expect(results.map((result) => result.status).sort()).toEqual(['fulfilled', 'rejected']);
     const since = new Date(Date.now() - 60_000).toISOString();
-    expect(await queries.countCourseBuildJobsSince(organizationId, since)).toBeGreaterThanOrEqual(1);
+    expect(await queries.countCourseBuildJobsSince(fixture.organizationId, since)).toBeGreaterThanOrEqual(1);
   });
 
   it("names the language most of a build's pages are in", async () => {

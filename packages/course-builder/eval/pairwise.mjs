@@ -5,7 +5,8 @@
  * eval-data/<site>/build-<variant>/finished-<course>.json. Spends real tokens: needs ANTHROPIC_API_KEY.
  * Writes eval-data/<site>/pairwise-<control>-<candidate>-<course>.json. Progress every 30 s.
  * Run: node eval/pairwise.mjs --site=<domain> --control=sonnet --candidate=haiku [--course=1] [--lessons=6]
- *   [--only=<lesson keys>], which judges those lessons instead of an even sample
+ *   [--only=<lesson keys>], which judges those lessons instead of an even sample and stops before any request when a
+ *   key is not a lesson both variants wrote
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -73,6 +74,10 @@ function evenSample(items, count) {
 const controlLessons = new Map(lessonsOf(control).map((lesson) => [lesson.key, lesson]));
 const shared = lessonsOf(candidate).filter((lesson) => controlLessons.has(lesson.key));
 const only = option('only', null)?.split(',');
+const unmatchedKeys = (only ?? []).filter((key) => !shared.some((lesson) => lesson.key === key));
+if (unmatchedKeys.length)
+  throw new Error(`--only names lessons both variants did not write: ${unmatchedKeys.join(', ')}`);
+
 const sample = only ? shared.filter((lesson) => only.includes(lesson.key)) : evenSample(shared, lessonCount);
 const client = new RoutedClient({
   apiKey: process.env.ANTHROPIC_API_KEY,

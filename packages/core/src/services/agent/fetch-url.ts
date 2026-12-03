@@ -63,6 +63,7 @@ export function assertFetchableDocumentationUrl(rawUrl: string): URL {
   return parsed;
 }
 
+/** The page's links to its own host and port, over http or https. */
 function extractSameOriginLinks(markdown: string, origin: URL): string[] {
   const seen = new Set<string>();
   const out: string[] = [];
@@ -76,7 +77,7 @@ function extractSameOriginLinks(markdown: string, origin: URL): string[] {
         continue;
       }
 
-      if (linkUrl.hostname !== origin.hostname) {
+      if (linkUrl.host !== origin.host) {
         continue;
       }
 
@@ -229,6 +230,27 @@ async function incrementOrgDailyFetchQuota(orgId: string, maxPerDay: number): Pr
   }
 }
 
+/**
+ * The response body as text, read only until it is longer than `maxChars`, so an oversized body is never held whole;
+ * `truncateMarkdown` then cuts it to size.
+ */
+async function readTextUpTo(response: Response, maxChars: number): Promise<string> {
+  if (!response.body) return '';
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let text = '';
+  while (text.length <= maxChars) {
+    const { done, value } = await reader.read();
+    if (done) return text + decoder.decode();
+
+    text += decoder.decode(value, { stream: true });
+  }
+  await reader.cancel();
+
+  return text;
+}
+
 async function fetchMarkdownFromJina(url: string, signal?: AbortSignal): Promise<{ markdown: string; status: number }> {
   const readerHref = `${JINA_READER_PREFIX}${url}`;
   const headers: Record<string, string> = {};
@@ -260,7 +282,7 @@ async function fetchMarkdownFromJina(url: string, signal?: AbortSignal): Promise
 
   let markdown: string;
   try {
-    markdown = await response.text();
+    markdown = await readTextUpTo(response, MAX_MARKDOWN_BYTES);
   } catch {
     throw new AppError('Failed to read documentation reader response', 'DOCUMENTATION_FETCH_FAILED', 502);
   }

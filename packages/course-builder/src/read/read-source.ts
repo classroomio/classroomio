@@ -29,7 +29,13 @@ import {
   urlLanguagePosition
 } from './locale';
 import { pageMedia, type PageMedia } from './media';
-import { articleVerdict, productPageRank, productSiteExclusions, singlePageKind } from './product-site';
+import {
+  articleVerdict,
+  productPageRank,
+  productSiteExclusions,
+  singlePageKind,
+  type SinglePageKind
+} from './product-site';
 import { isRelevant, RELEVANCE_SAMPLE_SIZE } from './relevance';
 import {
   canonicalOf,
@@ -110,6 +116,12 @@ export interface ReadSourceOptions {
   captionsFor?: CaptionsProvider;
   /** Waits out a rate-limit pause; defaults to a timer that the signal cuts short. */
   sleep?: (ms: number) => Promise<void>;
+  /** The clock `deadlineAt` is read against (ms since epoch); defaults to `Date.now`. */
+  now?: () => number;
+}
+
+function clockOf(options: ReadSourceOptions): () => number {
+  return options.now ?? Date.now;
 }
 
 /**
@@ -155,14 +167,31 @@ type ProbedRepresentation = (typeof PROBED_REPRESENTATIONS)[number];
 type StoredPage = Omit<ReadPage, 'html' | 'links' | 'observedJson'>;
 
 const RECENT_RESPONSES = 32;
+/** The most response text the recent responses hold together: about 16 MB. A larger answer is never kept. */
+export const RECENT_RESPONSES_MAX_CHARS = 8_000_000;
+
+function responseSize(answer: FetchResponse): number {
+  return answer.body.length + (answer.bytes?.length ?? 0);
+}
 
 /**
  * Remembers the last few responses of one read, so a page fetched while finding pages (the root, an index, a probe)
  * is not downloaded again moments later. Only successful answers are kept, so a challenged page is fetched afresh when
- * it is tried again. Bounded, so memory stays flat on large sources.
+ * it is tried again. Bounded by count and by `RECENT_RESPONSES_MAX_CHARS`, so memory stays flat on large sources.
  */
-function withRecentResponses(fetcher: DiscoveryFetcher, signal: AbortSignal): DiscoveryFetcher {
+export function withRecentResponses(fetcher: DiscoveryFetcher, signal: AbortSignal): DiscoveryFetcher {
   const recent = new Map<string, Promise<FetchResponse>>();
+  const sizes = new Map<string, number>();
+  let heldChars = 0;
+
+  const forget = (key: string, response?: Promise<FetchResponse>) => {
+    if (response && recent.get(key) !== response) return;
+
+    recent.delete(key);
+    heldChars -= sizes.get(key) ?? 0;
+    sizes.delete(key);
+  };
+  const forgetOldest = () => forget(recent.keys().next().value!);
 
   return {
     robots: (origin) => untilAborted(fetcher.robots(origin), signal),
@@ -175,15 +204,30 @@ function withRecentResponses(fetcher: DiscoveryFetcher, signal: AbortSignal): Di
       recent.set(key, response);
       response.then(
         (answer) => {
-          if (answer.status !== 200 || isBotChallenge(answer)) recent.delete(key);
+          const size = responseSize(answer);
+          if (answer.status !== 200 || isBotChallenge(answer) || size > RECENT_RESPONSES_MAX_CHARS) {
+            forget(key, response);
+            return;
+          }
+
+          if (recent.get(key) !== response) return;
+
+          sizes.set(key, size);
+          heldChars += size;
+          while (heldChars > RECENT_RESPONSES_MAX_CHARS) forgetOldest();
         },
-        () => recent.delete(key)
+        () => forget(key, response)
       );
-      if (recent.size > RECENT_RESPONSES) recent.delete(recent.keys().next().value!);
+      if (recent.size > RECENT_RESPONSES) forgetOldest();
 
       return response;
     }
   };
+}
+
+interface SingleRead {
+  locale: string | null;
+  urlLanguage: string | null;
 }
 
 interface ReaderState {
@@ -221,6 +265,8 @@ interface ReaderState {
   /** Per path whose URLs differ only by query: how many redirected to a page already read; -Infinity once one did not. */
   redirectors: Map<string, number>;
   stoppedByTime: boolean;
+  /** A sitemap listed more than the reader takes, so the inventory is not everything the site has. */
+  sitemapCapped: boolean;
   startedAt: number;
   /** Separate times the host throttled this source; it stops at `RATE_LIMIT_PAUSES`. */
   rateLimitPauses: number;
@@ -245,8 +291,8 @@ interface ReaderState {
   /** PDFs queued from links, so a source never reads more than `MAX_PDF_FILES`. */
   pdfsQueued: Set<string>;
   pdfsRead: number;
-  /** Pricing and about pages already read: each is read once. */
-  singlesRead: Set<string>;
+  /** The pricing, about and contact pages read, by kind: each kind is read once per language. */
+  singlesRead: Map<SinglePageKind, SingleRead[]>;
   /** Product-site pages that need rendering, read after the pages that do not. */
   deferredShells: Set<string>;
   /** The responses of deferred shells, so a shell is not fetched again when its render comes. */
@@ -277,6 +323,10 @@ async function seedInventory(state: ReaderState): Promise<void> {
     for (const url of sitemap.urls) add(url, 'sitemap');
     for (const failure of sitemap.failures)
       state.failures.push({ url: failure.url, reason: `sitemap-${failure.reason}` });
+    if (sitemap.capped) {
+      state.sitemapCapped = true;
+      state.failures.push({ url: sitemapUrl, reason: 'sitemap-capped' });
+    }
   }
 
   if (source.llmsTxtUrl) {
@@ -295,8 +345,27 @@ async function seedInventory(state: ReaderState): Promise<void> {
     }
   }
 
-  const robots = await fetcher.robots(new URL(scope.root).origin);
+  const origin = new URL(scope.root).origin;
+  const robots = await fetcher.robots(origin).catch((error: unknown) => {
+    if (!(error instanceof FetchError) || error.reason !== 'blocked') throw error;
+
+    return null;
+  });
+  if (!robots) {
+    stopAsBlocked(state, `${origin}/robots.txt`);
+    return;
+  }
+
   for (const path of robots.allowPaths) add(new URL(path, scope.root).href, 'robots-allow');
+}
+
+/** Ends a read the host refused before any page was asked for: every waiting page is recorded as blocked. */
+function stopAsBlocked(state: ReaderState, url: string): void {
+  state.stoppedByBlocks = true;
+  state.failures.push({ url, reason: 'blocked' });
+  for (const entry of state.inventory.all()) {
+    if (entry.status === 'pending') state.inventory.mark(entry.url, 'blocked', 'the host refused robots.txt');
+  }
 }
 
 function feedEntryUrls(body: string): string[] {
@@ -438,7 +507,7 @@ async function renderShell(state: ReaderState, response: FetchResponse) {
       timeoutMs: RENDER_TIMEOUT_MS,
       signal: state.signal,
       onStart: () => {
-        startedAt = Date.now();
+        startedAt = clockOf(state.options)();
       }
     });
     state.renderFailures = 0;
@@ -447,7 +516,7 @@ async function renderShell(state: ReaderState, response: FetchResponse) {
 
     return null;
   } finally {
-    if (startedAt !== null) state.renderSpentMs += Date.now() - startedAt;
+    if (startedAt !== null) state.renderSpentMs += clockOf(state.options)() - startedAt;
   }
   const siteHost = new URL(response.url).host;
   const observedJson = rendered.observedJson
@@ -474,6 +543,15 @@ interface ChosenContent {
   representation: Representation;
 }
 
+/** Whether a URL may answer for a page's Markdown: a page of the source, or the `.md` copy of one. */
+function admitsMarkdownUrl(state: ReaderState, url: string): boolean {
+  if (inScope(normalizePageUrl(url), state.scope)) return true;
+
+  const page = pageOfMarkdownCopy(url);
+
+  return page !== null && inScope(normalizePageUrl(page), state.scope);
+}
+
 /** The Markdown the site offers for the page, when it can be trusted as the page. */
 async function markdownContent(
   state: ReaderState,
@@ -481,13 +559,10 @@ async function markdownContent(
   title: string
 ): Promise<ChosenContent | null> {
   state.probes.markdown.tried += 1;
-  const markdown = await markdownVersion(
-    state.options.fetcher,
-    response.url,
-    response.body,
-    state.markdownForm,
-    (content) => verifyContent(response, content, title)
-  );
+  const markdown = await markdownVersion(state.options.fetcher, response.url, response.body, state.markdownForm, {
+    accepts: (content) => verifyContent(response, content, title),
+    admits: (url) => admitsMarkdownUrl(state, url)
+  });
   if (!markdown) return null;
 
   state.probes.markdown.won += 1;
@@ -811,10 +886,13 @@ async function readPage(state: ReaderState, url: string): Promise<ReadPage | Pag
   if (renderedOutcome) return renderedOutcome;
   const renderedUrl = normalizePageUrl(page.url);
   if (rendered && !inScope(renderedUrl, state.scope)) return { status: 'out-of-scope', detail: renderedUrl };
+  if (renderedUrl !== finalUrl && state.pages.has(renderedUrl)) {
+    return { status: 'duplicate', detail: renderedUrl, redirected: true };
+  }
 
   const html = page.body;
   const canonical = normalizePageUrl(canonicalOf(html, page.url));
-  if (canonical !== finalUrl && inScope(canonical, state.scope)) {
+  if (canonical !== renderedUrl && inScope(canonical, state.scope)) {
     state.inventory.add(canonical, 'link');
 
     return { status: 'duplicate', detail: canonical };
@@ -831,7 +909,7 @@ async function readPage(state: ReaderState, url: string): Promise<ReadPage | Pag
   const title = pageHeading(html, page.url) ?? page.url;
   const chosen = await chooseContent(state, page, title, rendered?.observedJson ?? [], !!rendered);
   if (!chosen) {
-    const navigation = { url: page.url, canonicalUrl: finalUrl, title, html };
+    const navigation = { url: page.url, canonicalUrl: renderedUrl, title, html };
     const unrenderedShell = !rendered && isShell(response);
     if (!unrenderedShell && holdsLittleText(html, page.url)) return { status: 'empty', navigation };
 
@@ -840,7 +918,7 @@ async function readPage(state: ReaderState, url: string): Promise<ReadPage | Pag
 
   return {
     url: page.url,
-    canonicalUrl: finalUrl,
+    canonicalUrl: renderedUrl,
     title,
     content: chosen.content,
     representation: chosen.representation,
@@ -959,6 +1037,25 @@ const URL_LANGUAGE_PROOF = 5;
  * Whether a queued URL names another language than the source's, so it need not be fetched to find out. Only once the
  * source's own pages name their language at that path position, and only for real language codes.
  */
+function urlLanguageOf(url: string): string | null {
+  const position = urlLanguagePosition(url);
+
+  return position === null ? null : urlLanguageAt(url, position);
+}
+
+/**
+ * Whether a page of this kind was already read in the language that counts: in the source's language once it is
+ * decided, and until then under a URL that names the same language (or, like this one, none).
+ */
+function singleAlreadyRead(state: ReaderState, kind: SinglePageKind, url: string): boolean {
+  const read = state.singlesRead.get(kind) ?? [];
+  if (state.locale) return read.some((page) => sameLanguage(page.locale, state.locale));
+
+  const urlLanguage = urlLanguageOf(url);
+
+  return read.some((page) => page.urlLanguage === urlLanguage);
+}
+
 function inAnotherLanguage(state: ReaderState, url: string): boolean {
   if (!state.locale || state.urlLanguagePosition === null) return false;
 
@@ -1001,18 +1098,50 @@ function decideLocale(state: ReaderState, page: ReadPage): void {
   }
 }
 
+interface ParentChoice {
+  parentId: string | null;
+  /** The parent came from the URL path because the chosen one was not read. */
+  fromFallback: boolean;
+}
+
 function resolveParent(
   id: string,
   merged: MergedStructure,
   present: Set<string>,
   fallback: MergedStructure
-): string | null {
+): ParentChoice {
   const parentId = merged.edges.get(id)?.parentId ?? null;
-  if (!parentId || present.has(parentId)) return parentId;
+  if (!parentId || present.has(parentId)) return { parentId, fromFallback: false };
 
   const pathParent = fallback.edges.get(id)?.parentId ?? null;
+  const usable = pathParent && present.has(pathParent) ? pathParent : null;
 
-  return pathParent && present.has(pathParent) ? pathParent : null;
+  return { parentId: usable, fromFallback: usable !== null };
+}
+
+/**
+ * The parent of every node, with each cycle broken: a URL-path fallback in the cycle loses its parent first, else the
+ * node where the walk closed the cycle.
+ */
+function acyclicParents(choices: Map<string, ParentChoice>): Map<string, string | null> {
+  const parents = new Map([...choices].map(([id, choice]) => [id, choice.parentId]));
+  for (const start of parents.keys()) {
+    const path: string[] = [];
+    const onPath = new Set<string>();
+    let current: string | null = start;
+    while (current && !onPath.has(current)) {
+      onPath.add(current);
+      path.push(current);
+      current = parents.get(current) ?? null;
+    }
+    if (!current) continue;
+
+    const cycle = path.slice(path.indexOf(current));
+    const cut = cycle.find((id) => choices.get(id)?.fromFallback) ?? cycle[cycle.length - 1];
+    parents.set(cut, null);
+  }
+
+  return parents;
 }
 
 function buildEntries(state: ReaderState): {
@@ -1048,12 +1177,14 @@ function buildEntries(state: ReaderState): {
     }
   }
 
+  const choices = new Map([...present].map((id) => [id, resolveParent(id, merged, present, fallback)]));
+  const parents = acyclicParents(choices);
   const entries: TreeEntry[] = [];
   const placedBy: Partial<Record<StructureSignal | 'none', number>> = {};
   for (const id of present) {
     const page = state.pages.get(id);
     const edge = merged.edges.get(id);
-    const parentId = resolveParent(id, merged, present, fallback);
+    const parentId = parents.get(id) ?? null;
     const position = edge && edge.parentId === parentId ? edge.position : (fallback.edges.get(id)?.position ?? null);
     const signal = edge && edge.parentId === parentId ? edge.signal : parentId ? 'url-path' : 'none';
     if (page) placedBy[signal] = (placedBy[signal] ?? 0) + 1;
@@ -1098,7 +1229,8 @@ function buildEntries(state: ReaderState): {
 function readSignal(options: ReadSourceOptions): AbortSignal {
   const signals: AbortSignal[] = options.signal ? [options.signal] : [];
   if (options.deadlineAt !== undefined) {
-    signals.push(AbortSignal.timeout(Math.max(0, options.deadlineAt - Date.now()) + READ_ABORT_GRACE_MS));
+    const untilDeadlineMs = Math.max(0, options.deadlineAt - clockOf(options)());
+    signals.push(AbortSignal.timeout(untilDeadlineMs + READ_ABORT_GRACE_MS));
   }
 
   return AbortSignal.any(signals);
@@ -1163,6 +1295,8 @@ function sourceOutcome(state: ReaderState, complete: boolean, offBrand: boolean)
  * completeness against everything the site said exists. Never works around logins or anti-bot pages; records them.
  */
 export async function readSource(options: ReadSourceOptions): Promise<ReadSourceResult> {
+  const now = clockOf(options);
+  const startedAt = now();
   const signal = readSignal(options);
   const deferredShells = new Set<string>();
   const rankPage = (entry: InventoryEntry) =>
@@ -1199,7 +1333,8 @@ export async function readSource(options: ReadSourceOptions): Promise<ReadSource
     partlyParsed: new Set(),
     redirectors: new Map(),
     stoppedByTime: false,
-    startedAt: Date.now(),
+    sitemapCapped: false,
+    startedAt,
     rateLimitPauses: 0,
     lastPauseUntilMs: null,
     stoppedByRateLimit: false,
@@ -1213,7 +1348,7 @@ export async function readSource(options: ReadSourceOptions): Promise<ReadSource
     productSite,
     pdfsQueued: new Set(),
     pdfsRead: 0,
-    singlesRead: new Set(),
+    singlesRead: new Map(),
     videosAsked: new Set(),
     deferredShells,
     keptShells: new Map()
@@ -1228,7 +1363,7 @@ export async function readSource(options: ReadSourceOptions): Promise<ReadSource
   for (let entry = nextPage(); entry; entry = nextPage()) {
     options.signal?.throwIfAborted();
     if (state.pages.size >= options.maxPages) break;
-    if (options.deadlineAt !== undefined && Date.now() >= options.deadlineAt) {
+    if (options.deadlineAt !== undefined && now() >= options.deadlineAt) {
       state.stoppedByTime = true;
       break;
     }
@@ -1251,7 +1386,7 @@ export async function readSource(options: ReadSourceOptions): Promise<ReadSource
     }
 
     const single = state.productSite && !isPdf ? singlePageKind(entry.url, entry.linkText) : null;
-    if (single && state.singlesRead.has(single)) {
+    if (single && singleAlreadyRead(state, single, entry.url)) {
       state.inventory.mark(entry.url, 'out-of-scope', `one ${single} page is enough`);
       continue;
     }
@@ -1292,14 +1427,15 @@ export async function readSource(options: ReadSourceOptions): Promise<ReadSource
       if (outcome.status === 'rate-limited') {
         countThrottle(state, outcome);
         const pauseMs = Math.min(outcome.retryAfterMs ?? DEFAULT_PAUSE_MS, MAX_PAUSE_MS);
-        const resumesAt = Date.now() + pauseMs;
+        const resumesAt = now() + pauseMs;
         const canWait = options.deadlineAt === undefined || resumesAt < options.deadlineAt;
         if (state.rateLimitPauses > RATE_LIMIT_PAUSES || !canWait) {
           state.stoppedByRateLimit = true;
           break;
         }
 
-        await (options.sleep ?? ((ms: number) => pause(ms, signal)))(pauseMs);
+        const sleep = options.sleep ?? ((ms: number) => pause(ms, signal));
+        await untilAborted(sleep(pauseMs), signal).catch(() => undefined);
         state.inventory.retry(entry.url);
       }
       continue;
@@ -1323,7 +1459,11 @@ export async function readSource(options: ReadSourceOptions): Promise<ReadSource
 
     const { html: _html, links: _links, observedJson: _observedJson, ...stored } = outcome;
     state.pages.set(outcome.canonicalUrl, stored);
-    if (single) state.singlesRead.add(single);
+    const reservedKind = single ? singlePageKind(entry.url) : null;
+    if (reservedKind) {
+      const reserved = { locale: outcome.locale, urlLanguage: urlLanguageOf(entry.url) };
+      state.singlesRead.set(reservedKind, [...(state.singlesRead.get(reservedKind) ?? []), reserved]);
+    }
     state.inventory.mark(entry.url, 'read');
     if (outcome.canonicalUrl !== normalizePageUrl(entry.url)) state.inventory.mark(outcome.canonicalUrl, 'read');
     representations[outcome.representation] = (representations[outcome.representation] ?? 0) + 1;
@@ -1371,11 +1511,14 @@ export async function readSource(options: ReadSourceOptions): Promise<ReadSource
     : buildEntries(state);
   const { pages, readCount } = arrangePages(entries, state.failures);
   const captionPages = [...state.pages.values()].filter((page) => page.representation === 'captions').length;
-  const completeness = assessCompleteness(readCount, state.inventory.publicCount() + captionPages, 'link-closure');
+  const assessed = assessCompleteness(readCount, state.inventory.publicCount() + captionPages, 'link-closure');
+  const completeness =
+    state.sitemapCapped && assessed.status === 'complete' ? { ...assessed, status: 'partial' as const } : assessed;
   const notes: string[] = [];
   if (disagreements) notes.push(`${disagreements} pages had conflicting parents`);
   if (state.partlyParsed.size) notes.push(`${state.partlyParsed.size} pages could not be fully parsed`);
   if (state.stoppedByTime) notes.push('stopped at the time limit');
+  if (state.sitemapCapped) notes.push('the sitemap lists more pages than were taken');
   if (state.unrendered.budget)
     notes.push(`${state.unrendered.budget} pages were read without rendering: render time spent`);
   if (state.unrendered.failures) {

@@ -63,8 +63,11 @@ export interface AdapterCall {
   request: LlmRequest;
   roleModel: RoleModel;
   maxTokens: number;
-  /** Records the usage of one attempt, priced at the model that ran it; called before any error is thrown. */
-  record: (model: string, usage: TokenUsage, durationMs: number, marked?: MarkerCounts) => void;
+  /**
+   * Records the usage of one attempt, priced at the model that ran it, or at no cost when Anthropic does not bill it;
+   * called before any error is thrown.
+   */
+  record: (model: string, usage: TokenUsage, durationMs: number, marked?: MarkerCounts, billed?: boolean) => void;
   /**
    * Reserves the budget a server-side refusal fallback to `model` may spend, as the fallback starts: the request's own
    * reservation covers only the attempt that declined. Rejects with `BudgetExceededError` when the budget cannot cover
@@ -91,6 +94,12 @@ export class ModelRefusalError extends Error {
 export class ModelTruncatedError extends Error {
   constructor(readonly role: CourseBuilderRole) {
     super(`The ${role} response hit its output limit before finishing`);
+  }
+}
+
+export class ModelSchemaError extends Error {
+  constructor(readonly role: CourseBuilderRole) {
+    super(`The ${role} response did not match the schema`);
   }
 }
 

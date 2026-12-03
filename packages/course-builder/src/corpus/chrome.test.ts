@@ -56,3 +56,40 @@ describe('widget removal', () => {
     expect(html).not.toContain('Helpful?');
   });
 });
+
+describe('chrome keeps what the page says', () => {
+  it('removes only the control when it sits beside article text', () => {
+    const html = withoutChromeHtml(
+      '<main><div><p>Choose Export.</p><button>Helpful?</button></div></main>',
+      'https://acme.com/docs/export'
+    );
+
+    expect(html).toContain('Choose Export.');
+    expect(html).not.toContain('Helpful?');
+  });
+
+  it('keeps a trailing numbered list of steps that each link to a page', () => {
+    const html = `<p>${BODY}</p><h2>Complete the required setup steps</h2><ol>
+      <li><a href="/articles/3-account">Create an account</a></li><li><a href="/articles/4-install">Install the app</a></li></ol>`;
+    const markdown = `${BODY}\n\n## Complete the required setup steps\n\n1. [Create an account](/articles/3-account)\n2. [Install the app](/articles/4-install)\n`;
+
+    expect(texts('html', html)).toHaveLength(4);
+    expect(texts('markdown', markdown)).toHaveLength(4);
+  });
+
+  it('keeps a list of links that a screenshot follows', () => {
+    const html = `<p>${BODY}</p><ul><li><a href="/articles/3-import">Import data</a></li></ul><p><img src="/i/import.png" alt="Import"></p>`;
+
+    expect(blocksFromContent({ format: 'html', text: html }, PAGE).map((block) => block.kind)).toEqual([
+      'paragraph',
+      'list',
+      'image'
+    ]);
+  });
+
+  it('keeps a trailing item that is text around a link destination, not a link', () => {
+    const markdown = `${BODY}\n\n## Before you export\n\n- [Export](/docs/export use this only after backup)\n`;
+
+    expect(texts('markdown', markdown)).toHaveLength(3);
+  });
+});

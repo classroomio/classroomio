@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type * as z from 'zod/v4';
 import type { CorpusBlock, CorpusPage } from '../corpus/types';
-import { ModelRefusalError, ModelTruncatedError, type LlmRequest } from '../llm/types';
+import {
+  BudgetExceededError,
+  ModelRefusalError,
+  ModelSchemaError,
+  ModelTruncatedError,
+  type LlmRequest
+} from '../llm/types';
 import type { StructuredCaller } from '../verify/types';
 import { addAliases, buildGlossary, type GlossaryEntry } from './glossary';
 import {
@@ -100,7 +106,9 @@ describe('page cards', () => {
     expect(caller.calls[0].system).toBe(CARD_SYSTEM);
     expect(promptOf(caller.calls[0])).toContain('[m-2] (step) Open Settings.');
     expect(card.keyFacts).toEqual([{ fact: 'Meters report every 15 minutes.', blockIds: ['m-1'] }]);
-    expect(card.procedures).toEqual([{ title: 'Add a meter', stepCount: 2, blockIds: ['m-2', 'm-3'] }]);
+    expect(card.procedures).toEqual([
+      { title: 'Add a meter', stepCount: 2, stepsNumbered: true, blockIds: ['m-2', 'm-3'] }
+    ]);
     expect(card.names).toEqual([
       { name: 'Add meter', kind: 'button' },
       { name: 'Meters', kind: 'screen' }
@@ -124,14 +132,34 @@ describe('page cards', () => {
       draft({
         procedures: [
           { title: 'Verify your business', blockIds: ['v-0', 'v-1', 'v-2', 'v-3', 'v-4', 'v-5'] },
-          { title: 'Check the result', blockIds: ['v-6', 'v-7'] }
+          { title: 'Check the result', blockIds: ['v-6', 'v-7'] },
+          { title: 'Start verifying', blockIds: ['v-0', 'v-2'] }
         ]
       })
     );
 
     const card = await pageCard(caller, page);
 
-    expect(card.procedures.map((procedure) => procedure.stepCount)).toEqual([3, 2]);
+    expect(card.procedures.map((procedure) => procedure.stepCount)).toEqual([3, 2, 2]);
+    expect(card.procedures.map((procedure) => procedure.stepsNumbered)).toEqual([true, false, true]);
+  });
+
+  it('keeps a name only where the page has it as a whole name', async () => {
+    const page = corpusPage('settings', [block('s-0', 'paragraph', 'Open Settings, then Café\u0301s.')]);
+    const caller = fakeCaller(() =>
+      draft({
+        names: [
+          { name: 'Set', kind: 'button' },
+          { name: 'settings', kind: 'menu' },
+          { name: 'Café', kind: 'screen' }
+        ]
+      })
+    );
+
+    const card = await pageCard(caller, page);
+
+    expect(card.names).toEqual([{ name: 'Settings', kind: 'menu' }]);
+    expect(card.dropped.names).toBe(2);
   });
 
   it('splits a long page into parts that start at headings and keep every block in order', async () => {
@@ -295,6 +323,53 @@ describe('glossary', () => {
     expect(productOnly.glossary).toBe(GLOSSARY);
   });
 
+  it('reports a product name already an alias of another docs name, and repeats an existing alias harmlessly', async () => {
+    const withAlias = GLOSSARY.map((entry) =>
+      entry.name === 'Asset'
+        ? { ...entry, aliases: [{ name: 'Equipment', productPageId: 'home', docPageId: 'assets' }] }
+        : entry
+    );
+    const caller = fakeCaller(() => ({
+      aliases: [
+        { productName: 'Equipment', productPageId: 'home', docName: 'Meter', docPageId: 'meters' },
+        { productName: 'Equipment', productPageId: 'home', docName: 'Asset', docPageId: 'assets' }
+      ]
+    }));
+
+    const result = await addAliases(caller, withAlias, PRODUCT);
+
+    expect(result.glossary.find((entry) => entry.name === 'Meter')?.aliases).toEqual([]);
+    expect(result.glossary.find((entry) => entry.name === 'Asset')?.aliases).toHaveLength(1);
+    expect(result.conflicts).toEqual([{ productName: 'Equipment', docNames: ['Asset', 'Meter'] }]);
+
+    const repeat = await addAliases(
+      fakeCaller(() => ({
+        aliases: [{ productName: 'Equipment', productPageId: 'home', docName: 'Asset', docPageId: 'assets' }]
+      })),
+      withAlias,
+      PRODUCT
+    );
+
+    expect(repeat.conflicts).toEqual([]);
+    expect(repeat.glossary.find((entry) => entry.name === 'Asset')?.aliases).toHaveLength(1);
+  });
+
+  it('takes a product name only where it stands whole, never inside a word or before a combining accent', async () => {
+    const caller = fakeCaller(() => ({
+      aliases: [
+        { productName: 'Cafe', productPageId: 'menu', docName: 'Meter', docPageId: 'meters' },
+        { productName: 'Bistro', productPageId: 'menu', docName: 'Asset', docPageId: 'assets' }
+      ]
+    }));
+    const menu = [{ pageId: 'menu', title: 'Menu', text: 'Order at the Cafe\u0301 or the Bistro.' }];
+
+    const result = await addAliases(caller, GLOSSARY, menu);
+
+    expect(result.glossary.find((entry) => entry.name === 'Meter')?.aliases).toEqual([]);
+    expect(result.glossary.find((entry) => entry.name === 'Asset')?.aliases).toHaveLength(1);
+    expect(result.rejected).toBe(1);
+  });
+
   it('keeps the glossary without aliases when the answer runs past its token limit', async () => {
     const caller = fakeCaller(() => {
       throw new ModelTruncatedError('card');
@@ -304,6 +379,30 @@ describe('glossary', () => {
 
     expect(result.glossary).toBe(GLOSSARY);
     expect(result.conflicts).toEqual([]);
+  });
+
+  it('keeps the glossary on a refused or malformed answer, but stops on a spent budget', async () => {
+    for (const unusable of [new ModelRefusalError('card', null), new ModelSchemaError('card')]) {
+      const result = await addAliases(
+        fakeCaller(() => {
+          throw unusable;
+        }),
+        GLOSSARY,
+        PRODUCT
+      );
+
+      expect(result.glossary).toBe(GLOSSARY);
+    }
+
+    const spent = addAliases(
+      fakeCaller(() => {
+        throw new BudgetExceededError('card', 1);
+      }),
+      GLOSSARY,
+      PRODUCT
+    );
+
+    await expect(spent).rejects.toBeInstanceOf(BudgetExceededError);
   });
 
   it('makes no request without product pages', async () => {
@@ -461,6 +560,50 @@ describe('card request limits', () => {
 
     expect(run.cards.size).toBe(2);
     expect(mostInFlight).toBe(1);
+  });
+
+  it('keeps `concurrency` requests in flight at most, counting each part of a page', async () => {
+    let inFlight = 0;
+    let mostInFlight = 0;
+    const caller = cardFakeCaller(async () => {
+      inFlight += 1;
+      mostInFlight = Math.max(mostInFlight, inFlight);
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      inFlight -= 1;
+
+      return DRAFT;
+    });
+
+    const run = await pageCards(caller, [twoPartPage('a')], { concurrency: 1 });
+
+    expect(run.cards.get('a')?.parts).toBe(2);
+    expect(mostInFlight).toBe(1);
+  });
+
+  it('refuses a concurrency that is not a positive integer before sending anything', async () => {
+    const caller = cardFakeCaller(async () => DRAFT);
+
+    await expect(pageCards(caller, [twoPartPage('a')], { concurrency: Number.NaN })).rejects.toThrow(RangeError);
+  });
+
+  it('fails the run on an error from onCard without counting the stored card as failed or starting more pages', async () => {
+    let requests = 0;
+    const caller = cardFakeCaller(async () => {
+      requests += 1;
+
+      return DRAFT;
+    });
+    const broken = new Error('progress store down');
+
+    const run = pageCards(caller, [twoPartPage('a'), twoPartPage('b')], {
+      concurrency: 1,
+      onCard: () => {
+        throw broken;
+      }
+    });
+
+    await expect(run).rejects.toBe(broken);
+    expect(requests).toBe(2);
   });
 
   it('retries only the part that failed', async () => {

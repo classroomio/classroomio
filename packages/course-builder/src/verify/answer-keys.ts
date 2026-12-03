@@ -71,11 +71,39 @@ function questionPrompt(question: QuizQuestion, labels: string[], blocks: BlockL
   return `SOURCE:\n${supportText(question, blocks)}\n\nQUESTION (${kind}): ${question.prompt}\nOPTIONS:\n${labels.map((label) => `- ${label}`).join('\n')}`;
 }
 
-function sameChoice(chosen: string[], key: string[]): boolean {
-  const left = new Set(chosen.map(normalize));
-  const right = new Set(key.map(normalize));
+/**
+ * The option a chosen label names: the option written exactly so, else the one option it matches once case and spacing
+ * are set aside. Null when it names none, or several options that differ only in case or spacing.
+ */
+function chosenOption(label: string, labels: string[]): number | null {
+  const exact = labels.indexOf(label);
+  if (exact !== -1) return exact;
 
-  return left.size === right.size && [...left].every((label) => right.has(label));
+  const loose = labels.flatMap((candidate, index) => (normalize(candidate) === normalize(label) ? [index] : []));
+
+  return loose.length === 1 ? loose[0] : null;
+}
+
+function sameChoice(chosen: string[], labels: string[], key: ReadonlySet<number>): boolean {
+  const options = chosen.map((label) => chosenOption(label, labels));
+  if (options.some((option) => option === null)) return false;
+
+  const picked = new Set(options);
+
+  return picked.size === key.size && [...picked].every((option) => key.has(option!));
+}
+
+function stepText(text: string): string {
+  return normalize(text).replace(/[\s.。!?:;]+$/u, '');
+}
+
+/** Runs every call to the end, then rejects with the first failure, so no call of a failed batch outlives it. */
+export async function settledAll<Result>(calls: Array<Promise<Result>>): Promise<Result[]> {
+  const settled = await Promise.allSettled(calls);
+  const failed = settled.find((outcome): outcome is PromiseRejectedResult => outcome.status === 'rejected');
+  if (failed) throw failed.reason;
+
+  return settled.map((outcome) => (outcome as PromiseFulfilledResult<Result>).value);
 }
 
 /**
@@ -88,13 +116,8 @@ export function checkOrdering(question: QuizQuestion, blocks: BlockLookup): stri
     .filter((block) => block?.kind === 'step' && block.stepNumber !== undefined)
     .sort((left, right) => left!.stepNumber! - right!.stepNumber!);
   const ordered = question.orderedSteps ?? [];
-  const stepTexts = steps.map((block) => normalize(block!.text));
-  const positions = ordered.map((step) => {
-    const wanted = normalize(step);
-    const exact = stepTexts.indexOf(wanted);
-
-    return exact === -1 ? stepTexts.findIndex((text) => text.includes(wanted)) : exact;
-  });
+  const stepTexts = steps.map((block) => stepText(block!.text));
+  const positions = ordered.map((step) => stepTexts.indexOf(stepText(step)));
 
   if (positions.some((position) => position === -1))
     return 'a step to order is not one of the numbered source steps it cites';
@@ -127,10 +150,10 @@ export async function checkAnswerKey(
   if (!KEYED_TYPES.has(question.type)) return [];
 
   const labels = question.options.map((option) => option.label);
-  const key = question.options.filter((option) => option.correct).map((option) => option.label);
+  const key = new Set(question.options.flatMap((option, index) => (option.correct ? [index] : [])));
   const wrong = question.options.filter((option) => !option.correct).map((option) => option.label);
   const prompt = questionPrompt(question, labels, blocks);
-  const solves = await Promise.all(
+  const solves = await settledAll(
     Array.from({ length: BLIND_SOLVES }, () =>
       caller.structured({
         role: 'checker',
@@ -141,7 +164,7 @@ export async function checkAnswerKey(
       })
     )
   );
-  const disagreements = solves.filter((solve) => !sameChoice(solve.chosen, key));
+  const disagreements = solves.filter((solve) => !sameChoice(solve.chosen, labels, key));
   if (disagreements.length) {
     const reasons = disagreements.map((solve) => `chose ${JSON.stringify(solve.chosen)}: ${solve.reason}`).join('; ');
 
@@ -164,6 +187,8 @@ export async function checkAnswerKey(
     schema: ZOptionAudit,
     signal
   });
+  const auditProblem = incompleteAudit(audit.options, wrong);
+  if (auditProblem) throw new Error(`The option audit ${auditProblem}`);
 
   return audit.options
     .filter((option) => option.alsoCorrect)
@@ -172,6 +197,16 @@ export async function checkAnswerKey(
       kind: 'ambiguous-option' as const,
       reason: `"${option.label}" is also correct: ${option.reason}`
     }));
+}
+
+/** Why an audit does not answer for exactly the wrong options it was given, one result each; null when it does. */
+function incompleteAudit(results: Array<{ label: string }>, wrong: string[]): string | null {
+  const audited = results.map((result) => chosenOption(result.label, wrong));
+  if (audited.some((option) => option === null)) return 'named an option it was not asked about';
+  if (new Set(audited).size !== audited.length) return 'audited an option twice';
+  if (audited.length !== wrong.length) return 'left a wrong option unaudited';
+
+  return null;
 }
 
 export const ZMatchAnswer = z.object({
@@ -208,7 +243,7 @@ export async function checkTermPairs(
     `TERMS:\n${pairs.map((pair, index) => `${index + 1}. ${pair.term}`).join('\n')}`,
     `MEANINGS:\n${shown.map((pair, at) => `${at + 1}. ${pairs[pair].meaning}`).join('\n')}`
   ].join('\n\n');
-  const solves = await Promise.all(
+  const solves = await settledAll(
     Array.from({ length: BLIND_SOLVES }, () =>
       caller.structured({
         role: 'checker',
@@ -222,9 +257,9 @@ export async function checkTermPairs(
 
   return pairs.map((_, index) => {
     const misses = solves.filter((solve) => {
-      const match = solve.matches.find((entry) => entry.term === index + 1);
+      const matches = solve.matches.filter((entry) => entry.term === index + 1);
 
-      return !match || shown[match.meaning - 1] !== index;
+      return matches.length !== 1 || shown[matches[0].meaning - 1] !== index;
     });
 
     return misses.length

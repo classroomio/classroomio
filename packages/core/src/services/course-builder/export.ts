@@ -152,20 +152,24 @@ function catalogueBlockData(blockType: string, input: Record<string, unknown>): 
 /**
  * The stored data of a catalogued lesson block with the screenshots shown on its items, through its policy's
  * `withItemImage`. A screenshot that is not https is left out, and the block without its screenshots is used when
- * they make its data invalid; null when the block itself is not valid.
+ * they make its data invalid; null when the block itself is not valid, before any screenshot is applied.
  */
 function catalogueBlockDataWithImages(block: Extract<LessonBlock, { type: 'block' }>): Record<string, unknown> | null {
+  const baseData = catalogueBlockData(block.blockType, block.input);
+  if (!baseData) return null;
+
   const policy = isBlockType(block.blockType) ? BLOCK_POLICIES[block.blockType] : null;
   const withItemImage = policy?.via === 'catalogue' && policy.by === 'writer' ? policy.withItemImage : undefined;
   const images = (block.images ?? []).filter((image) => isAgentImageUrl(image.url));
-  if (!withItemImage || !images.length) return catalogueBlockData(block.blockType, block.input);
+  const parsedInput = getBlockAgentAuthoring(block.blockType)?.inputSchema.safeParse(block.input);
+  if (!withItemImage || !images.length || !parsedInput?.success) return baseData;
 
   const input = images.reduce(
     (shown, image) => withItemImage(shown, image.item, { url: image.url, alt: image.alt }),
-    block.input
+    parsedInput.data as Record<string, unknown>
   );
 
-  return catalogueBlockData(block.blockType, input) ?? catalogueBlockData(block.blockType, block.input);
+  return catalogueBlockData(block.blockType, input) ?? baseData;
 }
 
 /** The draft of a block the course builder's own lesson blocks become, or null when its data is not valid. */
@@ -244,7 +248,7 @@ const NATIVE_BLOCK_TYPES = {
  * its own where the text puts it, a catalogued block becomes a block of its type through its assistant contract, and
  * the lesson's sources close it as a note of their own, so the list can later be rendered from the stored references
  * and the block dropped. Every block's data passes `parseBlockData` first. An image the dashboard could not load over
- * https is left out, and so is a block whose data is not valid, with a warning.
+ * https is left out, and so is a block whose data is not valid, each with a warning.
  */
 function lessonBlocks(lesson: PackageLesson, labels: PackageLabels, warnings: DraftWarning[]): TBlockDraft[] {
   const blocks: TBlockDraft[] = [];
@@ -282,7 +286,14 @@ function lessonBlocks(lesson: PackageLesson, labels: PackageLabels, warnings: Dr
     }
 
     if (block.type === 'image') {
-      if (!isSecureImageUrl(block.url)) continue;
+      if (!isSecureImageUrl(block.url)) {
+        warnings.push({
+          code: 'lesson-image-dropped',
+          message: `Dropped an image of lesson "${lesson.title}", because it is not served over https: ${block.url}`,
+          severity: 'warning'
+        });
+        continue;
+      }
 
       flushNote();
       const alt = block.alt ? { alt: block.alt.slice(0, 300) } : {};

@@ -1,8 +1,8 @@
 import * as z from 'zod/v4';
 
-import { ModelTruncatedError } from '../llm/types';
+import { ModelRefusalError, ModelSchemaError, ModelTruncatedError } from '../llm/types';
 import type { StructuredCaller } from '../verify/types';
-import { NAME_KINDS, type PageCard } from './page-card';
+import { NAME_KINDS, wholeNameOnPage, type PageCard } from './page-card';
 
 export type NameKind = (typeof NAME_KINDS)[number];
 
@@ -115,20 +115,18 @@ function aliasPrompt(
   return `<glossary>\n${names}\n</glossary>\n${pages}`;
 }
 
-/** The name as the text spells it where it stands as a whole name, not inside a longer word; null when it does not. */
-function wholeNameOnPage(name: string, text: string): string | null {
-  const trimmed = name.trim();
-  if (!trimmed) return null;
-
-  const escaped = trimmed.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
-  return text.match(new RegExp(`(?<![\\p{L}\\p{N}])${escaped}(?![\\p{L}\\p{N}])`, 'iu'))?.[0] ?? null;
+/** An answer this one optional request could not use, unlike a spent budget or an outage, which stop the build. */
+function isUnusableAnswer(error: unknown): boolean {
+  return (
+    error instanceof ModelTruncatedError || error instanceof ModelRefusalError || error instanceof ModelSchemaError
+  );
 }
 
 /**
  * Adds the aliases a model proposes and the code can confirm: the docs name is in the glossary and used on the cited
- * docs page, and the product name differs from it and appears on the cited product page. A product name proposed for
- * two docs names is a conflict, returned for the build report and not added.
+ * docs page, and the product name differs from it and appears on the cited product page as a whole name. A product name
+ * proposed for two docs names, or for another docs name than the one it is already an alias of, is a conflict,
+ * returned for the build report and not added. An answer cut off, refused or off the schema leaves the glossary as it is.
  */
 export async function addAliases(
   caller: StructuredCaller,
@@ -152,7 +150,7 @@ export async function addAliases(
       signal
     });
   } catch (error) {
-    if (error instanceof ModelTruncatedError) return { glossary, rejected: 0, conflicts: [] };
+    if (isUnusableAnswer(error)) return { glossary, rejected: 0, conflicts: [] };
 
     throw error;
   }
@@ -187,7 +185,8 @@ export async function addAliases(
   }
 
   const usesByProductName = new Map<string, { spelling: string; docKeys: Set<string> }>();
-  for (const { entryKey, alias } of confirmed) {
+  const existing = [...entries].flatMap(([entryKey, entry]) => entry.aliases.map((alias) => ({ entryKey, alias })));
+  for (const { entryKey, alias } of [...existing, ...confirmed]) {
     const uses = usesByProductName.get(alias.name.toLowerCase()) ?? {
       spelling: alias.name,
       docKeys: new Set<string>()

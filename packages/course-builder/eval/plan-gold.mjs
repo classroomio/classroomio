@@ -8,11 +8,13 @@
  * `--planner-model` and `--planner-effort` plan with another model or effort and write plan-result-<model>-<effort>-<run>.json,
  * `--run` naming the run. `--sections-model`, `--sections-effort` and `--sections-max-tokens` plan the sections with
  * another model, effort or output limit than the course list. `--course-list=<plan-result file>` takes the course list
- * of an earlier run instead of planning one, so two section planners are compared on the same list.
+ * of an earlier run instead of planning one, so two section planners are compared on the same list. With an explicit
+ * `--run` or `--course-list` and no override, the result is plan-result-default[-listed]-<run>.json; a result path equal
+ * to the `--course-list` file stops the run before it spends anything.
  * Run: node eval/plan-gold.mjs [--courses=4] [--reuse-cards] [--planner-effort=high] [--run=1]
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import {
@@ -69,6 +71,16 @@ const variant = [
 ]
   .filter(Boolean)
   .join('-');
+const explicitRun = argv.some((arg) => arg.startsWith('--run='));
+const resultName =
+  variant || explicitRun || storedCourseList
+    ? `plan-result-${[variant || 'default', storedCourseList && 'listed'].filter(Boolean).join('-')}-${runName}.json`
+    : 'plan-result.json';
+const resultPath = join(DATA, resultName);
+if (storedCourseList && resolve(DATA, storedCourseList) === resultPath) {
+  throw new Error(`the result ${resultName} would overwrite --course-list=${storedCourseList}: pass another --run`);
+}
+
 const ledger = new UsageLedger();
 const client = new RoutedClient({
   apiKey: process.env.ANTHROPIC_API_KEY,
@@ -252,7 +264,7 @@ const summary = {
   briefs: briefs.length
 };
 writeFileSync(
-  join(DATA, variant ? `plan-result-${variant}-${runName}.json` : 'plan-result.json'),
+  resultPath,
   `${JSON.stringify({ summary, courseList, plans, judgement: coverage.judgement, candidate }, null, 2)}\n`
 );
 console.log(JSON.stringify(summary, null, 2));

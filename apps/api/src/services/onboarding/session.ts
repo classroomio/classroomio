@@ -50,11 +50,8 @@ export async function requireOnboardingSession(
     throw new AppError('This onboarding step is not available', ErrorCodes.ONBOARDING_PHASE_MISMATCH, 409);
   }
 
-  if (session.organizationId) {
-    const administersOrganization = await isUserOrgAdmin(session.organizationId, profileId);
-    if (!administersOrganization) {
-      throw new AppError('You no longer manage this workspace', ErrorCodes.ORG_TEAM_NOT_AUTHORIZED, 403);
-    }
+  if (!(await administersSessionOrganization(session, profileId))) {
+    throw new AppError('You no longer manage this workspace', ErrorCodes.ORG_TEAM_NOT_AUTHORIZED, 403);
   }
 
   return session;
@@ -109,10 +106,18 @@ export function deriveScreen(params: {
   return phase;
 }
 
+/** Whether the profile still administers the session's organization, or the session has none yet. */
+async function administersSessionOrganization(session: TOnboardingSession, profileId: string): Promise<boolean> {
+  if (!session.organizationId) return true;
+
+  return isUserOrgAdmin(session.organizationId, profileId);
+}
+
 /**
  * Everything the dashboard needs to render any onboarding step and to resume after a refresh.
  * A profile that already manages an organization and has no session is reported as `complete`, so existing
- * accounts never enter the guided flow.
+ * accounts never enter the guided flow. So is a creator who no longer administers the session's organization, since
+ * every remaining step requires that.
  */
 export async function getOnboardingState(profileId: string) {
   const profile = await syncProfileEmailVerificationFromAuthUser(profileId);
@@ -152,9 +157,11 @@ export async function getOnboardingState(profileId: string) {
   const job = organization ? await getLatestStarterJob(organization.id) : null;
   const build = job?.courseBuildJobId ? await getCourseBuildJobById(job.courseBuildJobId) : null;
   const landingTheme = (organization?.landingpage as { theme?: string } | null)?.theme ?? null;
+  const isAdministrator = await administersSessionOrganization(session, profileId);
+  const screen: TOnboardingScreen = isAdministrator ? deriveScreen({ phase: session.phase, job, build }) : 'complete';
 
   return {
-    screen: deriveScreen({ phase: session.phase, job, build }),
+    screen,
     phase: session.phase as TOnboardingPhase | null,
     isEmailVerified,
     email: profile.email ?? '',

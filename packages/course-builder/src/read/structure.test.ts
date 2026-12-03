@@ -178,6 +178,53 @@ describe('structure signals', () => {
     expect(listing).toBe(false);
   });
 
+  it('counts linked words against all words with the same word boundaries', () => {
+    const own = Array.from({ length: 40 }, (_, index) => `word${index}`).join(' ');
+    const links = Array.from({ length: 40 }, (_, index) => `<a href="/docs/t${index}">t${index}</a>`).join(',');
+    const markdownLinks = Array.from({ length: 40 }, (_, index) => `[t${index}](https://acme.com/docs/t${index})`).join(
+      ','
+    );
+
+    expect(
+      isListingContent({ format: 'html', text: `<p>${own}</p><p>${links}</p>` }, 'https://acme.com/docs/x', inScope)
+    ).toBe(false);
+    expect(
+      isListingContent({ format: 'markdown', text: `${own}\n\n${markdownLinks}` }, 'https://acme.com/docs/x', inScope)
+    ).toBe(false);
+  });
+
+  it('walks a nested menu list that sits inside wrapper elements of its item', () => {
+    const html =
+      '<nav><ul><li><a href="/docs/a">A</a><section><div><ul><li><a href="/docs/a1">A1</a></li>' +
+      '<li><a href="/docs/a2">A2</a></li></ul></div></section></li><li><a href="/docs/b">B</a></li></ul></nav>';
+
+    const { edges } = navigationTree(html, 'https://acme.com/docs/a', inScope);
+
+    expect(
+      edges.map((edge) => [new URL(edge.childId).pathname, edge.parentId && new URL(edge.parentId).pathname])
+    ).toEqual([
+      ['/docs/a', null],
+      ['/docs/a1', '/docs/a'],
+      ['/docs/a2', '/docs/a'],
+      ['/docs/b', null]
+    ]);
+  });
+
+  it('places a page-data item by the first of its URL fields that names a known page', () => {
+    const known = new Set(['https://acme.com/docs/setup', 'https://acme.com/docs/reports']);
+    const sidebar = [
+      { title: 'Setup', slug: 'overview', permalink: '/docs/setup' },
+      { title: 'Reports', slug: 'summary', permalink: '/docs/reports' }
+    ];
+
+    const { edges } = pageDataTree([{ sidebar }], 'https://acme.com/docs/setup', (url) => known.has(url));
+
+    expect(edges.map((edge) => [edge.childId, edge.position])).toEqual([
+      ['https://acme.com/docs/setup', 0],
+      ['https://acme.com/docs/reports', 1]
+    ]);
+  });
+
   it('breaks a cycle of chosen parents, leaving the later node at the top', () => {
     const merged = mergeStructure([
       {

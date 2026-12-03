@@ -45,8 +45,10 @@ export class RenderBlockedError extends Error {
 }
 
 const BLOCKED_RESOURCE_TYPES = new Set(['image', 'media', 'font']);
+const DATA_RESOURCE_TYPES = new Set(['fetch', 'xhr']);
 const MAX_OBSERVED_JSON = 50;
 const MAX_OBSERVED_JSON_BYTES = 2 * 1024 * 1024;
+const JSON_CAPTURE_GRACE_MS = 2_000;
 const SETTLE_CEILING_MS = 10_000;
 const SETTLE_CHECK_MS = 250;
 const SETTLE_QUIET_MS = 750;
@@ -134,25 +136,48 @@ async function guardContext(
     const isWeb = target.protocol === 'http:' || target.protocol === 'https:';
     if (!isWeb || BLOCKED_RESOURCE_TYPES.has(request.resourceType())) return route.abort();
 
-    return (await isAllowed(target.hostname)) ? route.continue() : route.abort('blockedbyclient');
+    if (!(await isAllowed(target.hostname))) return route.abort('blockedbyclient');
+    if (!DATA_RESOURCE_TYPES.has(request.resourceType())) return route.continue();
+
+    const identityHeaders = { ...request.headers(), 'accept-encoding': 'identity' };
+
+    return route.continue({ headers: identityHeaders });
   });
   await context.routeWebSocket(/.*/, (socket) => socket.close());
 
   return isAllowed;
 }
 
+/**
+ * The parsed body of a successful JSON response whose size is known to fit `MAX_OBSERVED_JSON_BYTES` before it is read:
+ * an uncompressed body, by its declared length and then by the bytes received. Undefined otherwise, or when it is not
+ * valid JSON. Waits for the body to finish arriving.
+ */
 async function readJson(response: Response): Promise<unknown | undefined> {
-  const isJson = (response.headers()['content-type'] ?? '').includes('json');
-  if (!isJson || response.status() !== 200) return undefined;
+  const headers = response.headers();
+  const isJson = (headers['content-type'] ?? '').includes('json');
+  const encoding = (headers['content-encoding'] ?? 'identity').trim().toLowerCase();
+  const declaredBytes = Number(headers['content-length'] ?? 0);
+  if (!isJson || response.status() !== 200 || encoding !== 'identity') return undefined;
+  if (declaredBytes > MAX_OBSERVED_JSON_BYTES) return undefined;
 
   try {
+    if (await response.finished()) return undefined;
+
+    const { responseBodySize } = await response.request().sizes();
+    if (responseBodySize > MAX_OBSERVED_JSON_BYTES) return undefined;
+
     const body = await response.body();
-    if (body.byteLength > MAX_OBSERVED_JSON_BYTES) return undefined;
 
     return JSON.parse(body.toString('utf8'));
   } catch {
     return undefined;
   }
+}
+
+/** Settles once `work` does or `ms` have passed, whichever is first. */
+async function waitAtMost(work: Promise<unknown>, ms: number): Promise<void> {
+  await Promise.race([work, delay(ms)]);
 }
 
 /**
@@ -194,8 +219,9 @@ function isMainDocument(request: Request): boolean {
 /**
  * A headless browser for pages that are empty until their scripts run. Each render gets its own context; requests to
  * hosts that resolve to private addresses are refused before they are sent. A launched browser sends every connection,
- * loopback and each redirect hop included, through an egress proxy that resolves the host once, refuses private
- * addresses and connects to the address it checked; WebRTC may only use proxied connections. A render fails with
+ * loopback and each redirect hop included, through an egress proxy of the render's own that resolves the host once,
+ * refuses private addresses and connects to the address it checked, so each refusal belongs to the render that caused
+ * it; WebRTC may only use proxied connections. A render fails with
  * `RenderBlockedError` when the main frame's document, on any redirect hop, was refused by the proxy or came from an
  * address the browser does not report, and when any response, subresources included, came from a private address
  * without passing through the proxy, because its content may already be in the page. A subresource the proxy refused
@@ -203,8 +229,10 @@ function isMainDocument(request: Request): boolean {
  * enforce its own egress policy and report each response's real remote address, and a render there fails on any
  * response from a private address. WebSockets, downloads, images, media and fonts are refused. After the document's content has
  * loaded, a render finishes once the network is idle, or once the page's text and network have been quiet for a moment
- * with no recent request still open, and after 10 seconds at most. Never fills forms or waits out anti-bot pages. A
- * render's `signal` gives up its wait for a slot, or closes its context mid-render.
+ * with no recent request still open, and after 10 seconds at most. It keeps the JSON bodies the page loaded that
+ * arrived uncompressed (data requests ask for that) within the size limit, whole by then or within a short grace; the
+ * rest are dropped when the context closes. Never fills forms or waits out anti-bot pages. A render's `signal` gives up
+ * its wait for a slot, or closes its context mid-render. A browser that failed to launch is launched again next time.
  */
 export function createRenderer(options: RendererOptions): ManagedRenderer {
   const policy = options.policy ?? PUBLIC_ONLY_POLICY;
@@ -235,6 +263,9 @@ export function createRenderer(options: RendererOptions): ManagedRenderer {
       });
 
       return instance;
+    });
+    opening.catch(() => {
+      if (browser === opening) browser = null;
     });
 
     return opening;
@@ -275,41 +306,53 @@ export function createRenderer(options: RendererOptions): ManagedRenderer {
     async render(url, { timeoutMs, signal, onStart }) {
       await slots.acquire(signal);
       let context: BrowserContext | null = null;
-      let stopRefusals: (() => void) | undefined;
+      let proxy: EgressProxy | null = null;
       const closeOnAbort = () => void context?.close().catch(() => undefined);
       signal?.addEventListener('abort', closeOnAbort, { once: true });
 
       try {
         onStart?.();
         const instance = await currentBrowser();
-        const proxy = egress ? await egress : null;
+        proxy = options.cdpEndpoint ? null : await startEgressProxy({ allowAddress: policy.allowAddress });
         const refusals = new Map<string, string>();
-        stopRefusals = proxy?.onRefused(({ hostname, port, address }) => refusals.set(`${hostname}:${port}`, address));
+        proxy?.onRefused(({ hostname, port, address }) => refusals.set(`${hostname}:${port}`, address));
+        const userAgent = browserUserAgent(options.userAgent, instance.version());
+        const contextProxy = proxy ? { proxy: { server: proxy.server, bypass: '<-loopback>' } } : {};
         context = await instance.newContext({
-          userAgent: browserUserAgent(options.userAgent, instance.version()),
+          userAgent,
           acceptDownloads: false,
           serviceWorkers: 'block',
-          javaScriptEnabled: true
+          javaScriptEnabled: true,
+          ...contextProxy
         });
         if (signal?.aborted) throw signal.reason;
         await guardContext(context, policy);
 
         const observedJson: Array<{ url: string; body: unknown }> = [];
         const pending: Array<Promise<void>> = [];
+        const captures: Array<Promise<void>> = [];
+        const captureJson = async (response: Response) => {
+          const body = await readJson(response);
+          if (body !== undefined && observedJson.length < MAX_OBSERVED_JSON) {
+            observedJson.push({ url: response.url(), body });
+          }
+        };
         let violation: { url: string; address: string } | null = null;
 
         context.on('response', (response) => {
           pending.push(
             (async () => {
               const server = await response.serverAddr().catch(() => null);
-              const hostname = new URL(response.url()).hostname;
+              const target = new URL(response.url());
+              const hostname = target.hostname;
               const mainDocument = isMainDocument(response.request());
               const viaProxy =
                 server !== null &&
                 proxy !== null &&
                 server.ipAddress === proxy.address.ipAddress &&
                 server.port === proxy.address.port;
-              const refused = viaProxy ? response.headers()[EGRESS_REFUSED_HEADER] : undefined;
+              const proxyAnswered = viaProxy && target.protocol === 'http:';
+              const refused = proxyAnswered ? response.headers()[EGRESS_REFUSED_HEADER] : undefined;
               if (refused || !(viaProxy || responseAllowed(policy, server, hostname, mainDocument))) {
                 const address = refused ?? server?.ipAddress ?? 'unknown';
                 if (mainDocument || !refused) violation ??= { url: response.url(), address };
@@ -323,10 +366,7 @@ export function createRenderer(options: RendererOptions): ManagedRenderer {
                 return;
               }
 
-              if (observedJson.length >= MAX_OBSERVED_JSON) return;
-
-              const body = await readJson(response);
-              if (body !== undefined) observedJson.push({ url: response.url(), body });
+              if (observedJson.length < MAX_OBSERVED_JSON) captures.push(captureJson(response));
             })()
           );
         });
@@ -386,17 +426,18 @@ export function createRenderer(options: RendererOptions): ManagedRenderer {
         const html = await page.content();
         const finalUrl = page.url();
         await Promise.all(pending);
+        await waitAtMost(Promise.all(captures), JSON_CAPTURE_GRACE_MS);
 
         if (signal?.aborted) throw signal.reason;
 
         const blocked = violation as { url: string; address: string } | null;
         if (blocked) throw new RenderBlockedError(blocked.url, blocked.address);
 
-        return { finalUrl, status: response?.status() ?? 0, html, observedJson };
+        return { finalUrl, status: response?.status() ?? 0, html, observedJson: [...observedJson] };
       } finally {
         signal?.removeEventListener('abort', closeOnAbort);
-        stopRefusals?.();
         await context?.close().catch(() => undefined);
+        await proxy?.close();
         slots.release();
         await recycleWhenIdle();
       }

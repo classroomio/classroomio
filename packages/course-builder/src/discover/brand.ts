@@ -37,12 +37,21 @@ export function mentionsBrand(html: string, brandDomain: string): boolean {
   return lower.includes(slug) || lower.includes(brandLabel(brandDomain));
 }
 
+/** Whether a name is the brand's: a long slug anywhere in it, a short one only as a whole word or with its domain. */
+function namesBrand(name: string, brandDomain: string): boolean {
+  const slug = brandSlug(brandDomain);
+  if (slug.length >= MIN_BRAND_LENGTH) return normalize(name).includes(slug);
+
+  const words = name.toLowerCase().split(/[^a-z0-9]+/);
+
+  return words.includes(slug) || normalize(name).includes(normalize(brandDomain));
+}
+
 /**
  * Whether a page names itself after the brand in its title, site name or application name. A site hosted on the
  * brand's domain for someone else (a customer's space on a multi-tenant product) names itself after its owner.
  */
 export function identifiesAsBrand(html: string, brandDomain: string): boolean {
-  const slug = brandSlug(brandDomain);
   const head = html.slice(0, 200_000);
   const names = [
     head.match(/<title[^>]*>([^<]*)<\/title>/i)?.[1],
@@ -51,5 +60,5 @@ export function identifiesAsBrand(html: string, brandDomain: string): boolean {
     head.match(/<meta[^>]+name=["']application-name["'][^>]*content=["']([^"']*)/i)?.[1]
   ];
 
-  return names.some((name) => name !== undefined && normalize(name).includes(slug));
+  return names.some((name) => name !== undefined && namesBrand(name, brandDomain));
 }

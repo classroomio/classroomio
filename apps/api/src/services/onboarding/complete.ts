@@ -1,5 +1,5 @@
 import { captureServerEvent } from '@cio/core/services/posthog';
-import { getLatestStarterJob, updateOnboardingSession } from '@cio/db/queries';
+import { getLatestStarterJob, recordOnboardingTourProgress, updateOnboardingSession } from '@cio/db/queries';
 import type { TOnboardingComplete, TOnboardingTourUpdate } from '@cio/utils/validation/onboarding';
 
 import { getOnboardingState, requireOnboardingSession } from './session';
@@ -38,17 +38,11 @@ export async function completeOnboarding(profileId: string, input: TOnboardingCo
  * Records tour progress. Never moves the onboarding phase.
  */
 export async function updateOnboardingTour(profileId: string, update: TOnboardingTourUpdate) {
-  const session = await requireOnboardingSession(profileId, ['complete']);
+  await requireOnboardingSession(profileId, ['complete']);
 
-  const completedStepIds = new Set(session.tour.completedStepIds ?? []);
-  if (update.completedStepId) completedStepIds.add(update.completedStepId);
+  const tour = await recordOnboardingTourProgress(profileId, update);
+  const status = tour?.status ?? 'pending';
+  const completedStepIds = tour?.completedStepIds ?? [];
 
-  const tour = {
-    status: update.status ?? session.tour.status ?? 'pending',
-    completedStepIds: [...completedStepIds]
-  };
-
-  await updateOnboardingSession(profileId, { tour });
-
-  return tour;
+  return { status, completedStepIds };
 }
