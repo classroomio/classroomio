@@ -1,3 +1,4 @@
+import { runProgram, sameTotal } from '@cio/course-builder';
 import {
   checkPageTheme,
   compileHtmlPage,
@@ -48,6 +49,8 @@ interface Run {
   mode: Mode;
   layout?: boolean;
   contrast?: boolean;
+  /** With prefers-reduced-motion: reduce. */
+  still?: boolean;
 }
 
 /** Each fixture of every kind at the widths and with the input that matter for it. */
@@ -57,7 +60,18 @@ const RUNS: Run[] = [
   { name: 'large', width: 320, mode: 'pointer', layout: true, contrast: true },
   { name: 'large', width: 768, mode: 'pointer', layout: true },
   { name: 'rtl', width: 360, mode: 'pointer', layout: true },
-  { name: 'hostile', width: 360, mode: 'pointer' }
+  { name: 'hostile', width: 360, mode: 'pointer' },
+  { name: 'small', width: 768, mode: 'keyboard', still: true }
+];
+
+/** Each page of a test-set lesson at phone, tablet and desktop widths, right-to-left and with reduced motion. */
+const LESSON_RUNS: Run[] = [
+  { name: 'small', width: 1024, mode: 'pointer', layout: true, contrast: true },
+  { name: 'small', width: 768, mode: 'pointer', layout: true },
+  { name: 'small', width: 360, mode: 'keyboard' },
+  { name: 'large', width: 320, mode: 'pointer', layout: true, contrast: true },
+  { name: 'rtl', width: 360, mode: 'pointer', layout: true },
+  { name: 'small', width: 768, mode: 'keyboard', still: true }
 ];
 
 /** The hooks of each kind a keyboard user reaches, each needing a visible focus style. */
@@ -66,8 +80,27 @@ const FOCUS_HOOKS: Record<TPageKind, string[]> = {
   recap: ['[data-action="next"]'],
   reference: ['[data-filter]', '[data-procedure] > summary'],
   map: ['button[data-node]'],
-  dashboard: ['[data-measure]', '[data-group]']
+  dashboard: ['[data-measure]', '[data-group]'],
+  tryit: ['[data-choice]', '[data-case]'],
+  challenge: ['[data-field]', '[data-show]', '[data-action]'],
+  parts: ['[data-part]', '[data-action]']
 };
+
+interface KitLook {
+  moving: number;
+  picked: string | null;
+  at: string | null;
+  outcome: { shows: string | null; silent: boolean; text: string | null; live: string | null } | null;
+  choices: Array<{ id: string; pressed: string | null }>;
+  cases: Array<{ id: string; current: string | null }>;
+  fields: Array<{ id: string; value: number }>;
+  total: { value: number; text: string | null; live: string | null } | null;
+  rows: Array<{ id: string; value: number | null; text: string | null; share: number | null }>;
+  goals: Array<{ id: string; reached: string | null; text: string | null }>;
+  progress: string | null;
+  parts: Array<{ id: string; current: string | null; path: string | null }>;
+  card: { shows: string | null; after: string | null; beside: boolean } | null;
+}
 
 /** The hues, 0 to 360, of an element's border and fill where they are coloured; grey, white and clear ones are left out. */
 type Tone = number[];
@@ -150,7 +183,7 @@ const LOOK = String.raw`(opts) => {
     return parts.join(' ');
   };
   const root = document.querySelector('[data-page]');
-  const hooks = '[data-term],[data-meaning],[data-move],[data-action],button[data-node],[data-measure],[data-group],[data-filter],[data-procedure] > summary';
+  const hooks = '[data-term],[data-meaning],[data-move],[data-action],button[data-node],[data-measure],[data-group],[data-filter],[data-procedure] > summary,[data-choice],[data-case],[data-field],[data-show],[data-part]';
   const textOf = (el) => (el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 40);
   const withText = [...document.body.querySelectorAll('*')].filter(
     (el) => visible(el) && [...el.childNodes].some((node) => node.nodeType === 3 && node.textContent.trim())
@@ -251,7 +284,7 @@ const LOOK = String.raw`(opts) => {
       return back;
     };
     const versus = (x, y) => (Math.max(lum(x), lum(y)) + 0.05) / (Math.min(lum(x), lum(y)) + 0.05);
-    const fields = [...document.querySelectorAll('input, [data-measure][aria-pressed="false"], [data-group][aria-pressed="false"]')].filter(visible);
+    const fields = [...document.querySelectorAll('input:not([type=range]):not([type=checkbox]), [data-measure][aria-pressed="false"], [data-group][aria-pressed="false"], [data-choice][aria-pressed="false"]')].filter(visible);
     for (const el of fields) {
       const style = getComputedStyle(el);
       const around = behind(el.parentElement);
@@ -262,7 +295,7 @@ const LOOK = String.raw`(opts) => {
       const edge = width >= 1 && shown && border ? versus(over(border, around), around) : 1;
       const fill = versus(behind(el), around);
       if (Math.max(edge, fill) < opts.minEdge) {
-        const name = el.matches('input') ? 'the filter field' : 'an unselected switch button ("' + textOf(el) + '")';
+        const name = el.matches('input') ? (el.matches('[data-field]') ? 'a number field' : 'the filter field') : 'an unselected switch button ("' + textOf(el) + '")';
         once(contrast, 'edge:' + (el.matches('input') ? 'input' : 'switch'), name + ' has an edge of only ' + Math.max(edge, fill).toFixed(2) + ':1 against the colour around it; give it a border or fill of at least ' + opts.minEdge + ':1');
       }
     }
@@ -278,7 +311,7 @@ const LOOK = String.raw`(opts) => {
   }
   const order = [];
   const rtl = document.documentElement.getAttribute('dir') === 'rtl';
-  for (const list of document.querySelectorAll('.cio-steps, .cio-col, .cio-list, .cio-steplist, .cio-entries, .cio-nodes, .cio-figures, .cio-chips, .cio-switch, .cio-sections')) {
+  for (const list of document.querySelectorAll('.cio-steps, .cio-col, .cio-list, .cio-steplist, .cio-entries, .cio-nodes, .cio-figures, .cio-chips, .cio-switch, .cio-sections, .cio-choices, .cio-cases, .cio-terms, .cio-goal-list, .cio-branch')) {
     const items = [...list.children].filter(visible);
     for (let k = 1; k < items.length; k++) {
       const a = items[k - 1].getBoundingClientRect();
@@ -386,6 +419,44 @@ const FOCUS = String.raw`(selectors) => {
   return problems;
 }`;
 
+/** The visual kit's state, read inside the page's frame: what is picked and shown, and what moved since the last read. */
+const KIT_LOOK = String.raw`() => {
+  const moving = document.getAnimations().filter((animation) => animation.playState === 'running').length;
+  for (const animation of document.getAnimations()) if (animation.effect && animation.effect.getTiming().iterations !== Infinity) animation.finish();
+  const visible = (el) => !!el && el.isConnected && el.getBoundingClientRect().width >= 1 && el.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+  const attr = (el, name) => el.getAttribute(name);
+  const text = (el) => (el ? el.innerText.replace(/\s+/g, ' ').trim() : null);
+  const root = document.querySelector('[data-page]');
+  const outcome = document.querySelector('[data-outcome]');
+  const total = document.querySelector('[data-total]');
+  const card = document.querySelector('[data-detail]');
+  const tree = document.querySelector('.cio-tree');
+  return {
+    moving,
+    picked: root && attr(root, 'data-picked'),
+    at: root && attr(root, 'data-at'),
+    outcome: outcome && visible(outcome) ? { shows: attr(outcome, 'data-shows'), silent: outcome.hasAttribute('data-silent'), text: text(outcome.querySelector('.cio-outcome-text')), live: attr(outcome, 'aria-live') } : null,
+    choices: [...document.querySelectorAll('button[data-choice]')].filter(visible).map((el) => ({ id: attr(el, 'data-choice'), pressed: attr(el, 'aria-pressed') })),
+    cases: [...document.querySelectorAll('button[data-case]')].filter(visible).map((el) => ({ id: attr(el, 'data-case'), current: attr(el, 'aria-current') })),
+    fields: [...document.querySelectorAll('[data-field]')].filter(visible).map((el) => ({ id: attr(el, 'data-field'), value: el.type === 'checkbox' ? (el.checked ? 1 : 0) : Number(el.value) })),
+    total: total && visible(total) ? { value: Number(attr(total, 'data-total')), text: text(total), live: attr(total, 'aria-live') } : null,
+    rows: [...document.querySelectorAll('[data-row]')].filter(visible).map((el) => {
+      const value = el.querySelector('[data-value]');
+      const fill = el.querySelector('.cio-meter-fill');
+      const track = fill && fill.parentElement;
+      return { id: attr(el, 'data-row'), value: value ? Number(attr(value, 'data-value')) : null, text: text(value), share: track && track.getBoundingClientRect().width > 0 ? fill.getBoundingClientRect().width / track.getBoundingClientRect().width : null };
+    }),
+    goals: [...document.querySelectorAll('[data-goal]')].filter(visible).map((el) => ({ id: attr(el, 'data-goal'), reached: attr(el, 'data-reached'), text: text(el.querySelector('.cio-goal-text')) })),
+    progress: text(document.querySelector('[data-progress]')),
+    parts: [...document.querySelectorAll('button[data-part]')].filter(visible).map((el) => ({ id: attr(el, 'data-part'), current: attr(el, 'aria-current'), path: attr(el, 'data-path') })),
+    card: card && visible(card) ? {
+      shows: attr(card, 'data-shows'),
+      after: card.previousElementSibling && card.previousElementSibling.matches('button[data-part]') ? attr(card.previousElementSibling, 'data-part') : null,
+      beside: !!tree && (card.getBoundingClientRect().left >= tree.getBoundingClientRect().right - 1 || card.getBoundingClientRect().right <= tree.getBoundingClientRect().left + 1)
+    } : null
+  };
+}`;
+
 const ERROR_RECORDER = `window.__pageErrors = [];
 window.addEventListener('error', (event) => window.__pageErrors.push(String(event.message || event.error)));
 window.addEventListener('unhandledrejection', (event) => window.__pageErrors.push(String(event.reason)));`;
@@ -460,6 +531,45 @@ class HarnessPage {
     return this.frame.evaluate(
       `(${LOOK})(${JSON.stringify({ ...options, minTarget: MIN_TARGET_PX, minContrast: MIN_CONTRAST, minEdge: MIN_EDGE_CONTRAST, minColumn: MIN_TEXT_COLUMN_PX })})`
     );
+  }
+
+  kitLook(): Promise<KitLook> {
+    return this.frame.evaluate(`(${KIT_LOOK})()`);
+  }
+
+  async kitUntil(what: string, check: (look: KitLook) => boolean): Promise<KitLook> {
+    const deadline = Date.now() + STEP_MS;
+    for (;;) {
+      const look = await this.kitLook();
+      if (check(look)) return look;
+      if (Date.now() > deadline) this.fail(what);
+      await this.page.waitForTimeout(50);
+    }
+  }
+
+  async press(selector: string, key: string): Promise<void> {
+    await this.frame
+      .locator(selector)
+      .first()
+      .focus({ timeout: STEP_MS })
+      .catch(() => this.fail(`${selector} cannot be focused`));
+    await this.page.keyboard.press(key);
+  }
+
+  /** Moves a slider as a pointer drag ends: its value set and its input event fired. */
+  async slide(selector: string, value: number): Promise<void> {
+    await this.frame
+      .locator(selector)
+      .first()
+      .evaluate(
+        (el: HTMLInputElement, to: number) => {
+          el.value = String(to);
+          el.dispatchEvent(new Event('input', { bubbles: true }));
+        },
+        value,
+        { timeout: STEP_MS }
+      )
+      .catch(() => this.fail(`${selector} cannot be moved`));
   }
 
   focusProblems(selectors: string[]): Promise<string[]> {
@@ -1067,12 +1177,314 @@ async function playDashboard(page: HarnessPage, data: TPageDataOf<'dashboard'>, 
   }
 }
 
+/** Under reduced motion nothing may move: a kit page holds every change still. */
+function heldStill(page: HarnessPage, look: KitLook, run: Run, when: string): void {
+  if (run.still && look.moving)
+    page.problem(
+      `${when}, something moves although the learner prefers reduced motion; hold every transition under prefers-reduced-motion: reduce`
+    );
+}
+
+/**
+ * Checks a try-it page: it opens on the first case, picking each case and then each choice shows the outcome of the
+ * first case that holds for what is picked, and a combination no case covers says the lesson does not say.
+ */
+async function playTryit(page: HarnessPage, data: TPageDataOf<'tryit'>, run: Run): Promise<void> {
+  const picked = data.conditions.map((condition, index) => data.cases[0].when[index] ?? condition.choices[0].id);
+  const holds = (combo: string[]) =>
+    data.cases.find((entry) => entry.when.every((choice, index) => choice === null || choice === combo[index])) ?? null;
+  const expectShown = async (when: string) => {
+    const entry = holds(picked);
+    const look = await page.kitUntil(
+      `${when}, [data-outcome] does not show ${entry ? `case ${entry.id}` : 'that the lesson does not say'} (data-shows) for the choices ${picked.join(' ')}`,
+      (current) => current.picked === picked.join(' ') && current.outcome?.shows === (entry?.id ?? '')
+    );
+    const expected = entry ? entry.then : data.labels.silent;
+    if (squash(look.outcome?.text ?? '') !== squash(expected))
+      page.problem(`${when}, the outcome reads "${look.outcome?.text}"; it must read "${expected.slice(0, 60)}"`);
+    if (look.outcome?.silent === !!entry)
+      page.problem(`${when}, [data-outcome] must have data-silent exactly when no case holds`);
+    if (look.choices.some((choice) => (choice.pressed === 'true') !== picked.includes(choice.id)))
+      page.problem(`${when}, only the picked choices may have aria-pressed="true"`);
+    if (look.cases.some((shown) => (shown.current === 'true') !== (shown.id === entry?.id)))
+      page.problem(`${when}, only the case shown may have aria-current="true"`);
+    heldStill(page, look, run, when);
+
+    return look;
+  };
+
+  await checkView(
+    page,
+    data,
+    [
+      data.title,
+      data.labels.hint,
+      ...data.conditions.flatMap((condition) => [
+        condition.label ?? '',
+        ...condition.choices.map((choice) => choice.text)
+      ]),
+      data.labels.outcome,
+      data.labels.cases,
+      ...data.cases.map((entry) => entry.then)
+    ],
+    run
+  );
+  const opening = await expectShown('when the page opens');
+  if (opening.outcome?.live !== 'polite') page.problem('[data-outcome] needs aria-live="polite"');
+  if (opening.choices.length !== data.conditions.reduce((count, condition) => count + condition.choices.length, 0))
+    page.fail('every choice needs a visible button[data-choice="<choice id>"]');
+  if (opening.cases.length !== data.cases.length) page.fail('every case needs a visible button[data-case="<case id>"]');
+
+  for (const entry of data.cases) {
+    await page.activate(`button[data-case="${entry.id}"]`, run.mode);
+    entry.when.forEach((choice, index) => {
+      if (choice) picked[index] = choice;
+    });
+    await expectShown(`after case ${entry.id} is picked`);
+  }
+  for (const [index, condition] of data.conditions.entries()) {
+    for (const choice of condition.choices) {
+      await page.activate(`button[data-choice="${choice.id}"]`, run.mode);
+      picked[index] = choice.id;
+      await expectShown(`after choice ${choice.id} is picked`);
+    }
+  }
+
+  const combos = data.conditions.reduce<string[][]>(
+    (all, condition) => all.flatMap((combo) => condition.choices.map((choice) => [...combo, choice.id])),
+    [[]]
+  );
+  const uncovered = combos.find((combo) => !holds(combo));
+  if (!uncovered) return;
+  for (const [index, choice] of uncovered.entries()) {
+    await page.activate(`button[data-choice="${choice}"]`, run.mode);
+    picked[index] = choice;
+  }
+  await expectShown('for a combination no case covers');
+  await checkView(page, data, [data.labels.silent], run, ', on a combination no case covers');
+}
+
+/** A number as a challenge page writes it: its decimals, group and decimal marks, a minus sign, and its unit when asked. */
+function amountText(data: TPageDataOf<'challenge'>, value: number, withUnit = true): string {
+  const fixed = Math.abs(value).toFixed(data.numbers.decimals);
+  const [digits, fraction] = fixed.split('.');
+  const group = data.numbers.group === ' ' ? '\u00a0' : data.numbers.group;
+  const whole = group && digits.length > 3 ? digits.replace(/\B(?=(\d{3})+(?!\d))/g, group) : digits;
+  const text =
+    (value < 0 && Number(fixed) !== 0 ? '\u2212' : '') + whole + (fraction ? data.numbers.decimal + fraction : '');
+  const unit = withUnit ? data.result.unit : undefined;
+  if (!unit) return text;
+
+  return data.result.unitBefore ? `${unit}\u00a0${text}` : `${text}\u00a0${unit}`;
+}
+
+/**
+ * Checks a challenge page against the formula run in code: it opens on the worked example, each goal's Show me sets its
+ * inputs and reaches it, the counter counts what was reached, every slider goes to both ends of its range within the
+ * limits, a number box and a toggle change the total, each bar is drawn to its share, and reset returns to the example.
+ */
+async function playChallenge(page: HarnessPage, data: TPageDataOf<'challenge'>, run: Run): Promise<void> {
+  const values: Record<string, number> = { ...data.example.inputs };
+  const reached = new Set<string>();
+  const labelOf = (key: string) => data.inputs.find((input) => input.id === key)?.label ?? '';
+  const goalText = (goal: (typeof data.goals)[number]) =>
+    fill(goal.changed.length === 1 ? data.labels.goalOne : data.labels.goalTwo, {
+      input: labelOf(goal.changed[0]),
+      other: labelOf(goal.changed[1] ?? ''),
+      total: amountText(data, goal.total)
+    });
+  const room = (key: string) =>
+    Math.min(
+      Infinity,
+      ...data.limits
+        .filter((limit) => limit.inputs.includes(key))
+        .map((limit) => limit.max - limit.inputs.reduce((sum, other) => (other === key ? sum : sum + values[other]), 0))
+    );
+  const set = (key: string, value: number) => {
+    const input = data.inputs.find((entry) => entry.id === key)!;
+    const ranged = input.control === 'slider' ? Math.min(input.max!, Math.max(input.min!, value)) : value;
+    const most = room(key);
+    const places = Math.max(0, Math.round(-Math.log10(input.step)));
+    values[key] = ranged > most ? Number((Math.floor(most / input.step + 1e-9) * input.step).toFixed(places)) : ranged;
+  };
+  const expectState = async (when: string) => {
+    const parts = data.terms.map((term) => runProgram(term.program, values));
+    const sum = parts.reduce((total, part) => total + part, 0);
+    for (const goal of data.goals) if (sameTotal(sum, goal.total)) reached.add(goal.id);
+    const look = await page.kitUntil(
+      `${when}, the inputs do not show ${JSON.stringify(values)} with the total ${sum} in [data-total]`,
+      (current) =>
+        !!current.total &&
+        sameTotal(current.total.value, sum) &&
+        current.fields.length === data.inputs.length &&
+        current.fields.every((field) => sameTotal(field.value, values[field.id]))
+    );
+    if (squash(look.total?.text ?? '') !== squash(amountText(data, sum)))
+      page.problem(`${when}, the total reads "${look.total?.text}"; it must read "${amountText(data, sum)}"`);
+    const largest = Math.max(...parts.map(Math.abs)) || 1;
+    for (const [index, row] of look.rows.entries()) {
+      if (
+        row.value === null ||
+        !sameTotal(row.value, parts[index]) ||
+        squash(row.text ?? '') !== squash(amountText(data, parts[index]))
+      )
+        page.problem(`${when}, row ${index + 1} shows "${row.text}"; it must show "${amountText(data, parts[index])}"`);
+      if (row.share === null || Math.abs(row.share - Math.abs(parts[index]) / largest) > BAR_TOLERANCE)
+        page.problem(
+          `${when}, the bar of row ${index + 1} is not drawn to its share (a theme must not size .cio-meter or .cio-meter-fill)`
+        );
+    }
+    if (look.goals.some((goal) => (goal.reached === 'true') !== reached.has(goal.id)))
+      page.problem(
+        `${when}, data-reached="true" must mark exactly the goals reached so far (${[...reached].join(', ') || 'none'})`
+      );
+    const progress = fill(data.labels.reached, { n: reached.size, total: data.goals.length });
+    if (squash(look.progress ?? '') !== squash(progress))
+      page.problem(`${when}, the goal counter reads "${look.progress}"; it must read "${progress}"`);
+    heldStill(page, look, run, when);
+
+    return look;
+  };
+
+  await checkView(
+    page,
+    data,
+    [
+      data.title,
+      data.labels.hint,
+      ...data.inputs.flatMap((input) => [input.label, input.unit ?? '']),
+      ...data.terms.flatMap((term) => [term.label, term.note ?? '']),
+      data.result.label,
+      amountText(data, data.example.result),
+      data.labels.goals,
+      fill(data.labels.reached, { n: 0, total: data.goals.length }),
+      ...data.goals.flatMap((goal) => [goalText(goal), data.labels.showMe]),
+      data.labels.reset
+    ],
+    run
+  );
+  const opening = await expectState('when the page opens on the worked example');
+  if (opening.total?.live !== 'polite') page.problem('[data-total] needs aria-live="polite"');
+  if (opening.rows.length !== data.terms.length) page.fail('every term needs a visible [data-row]');
+  if (opening.goals.length !== data.goals.length) page.fail('every goal needs a visible [data-goal]');
+  if (opening.goals.some((goal, index) => squash(goal.text ?? '') !== squash(goalText(data.goals[index]))))
+    page.problem("each goal must read its label with the total written the lesson's way");
+
+  for (const goal of data.goals) {
+    await page.activate(`[data-show="${goal.id}"]`, run.mode);
+    Object.assign(values, goal.inputs);
+    await expectState(`after Show me on goal ${goal.id}`);
+    await checkView(page, data, [data.labels.done], run, `, goal ${goal.id} shown`);
+  }
+  await page.activate('[data-action="reset"]', run.mode);
+  Object.assign(values, data.example.inputs);
+  await expectState('after reset');
+
+  for (const input of data.inputs) {
+    const selector = `[data-field="${input.id}"]`;
+    if (input.control === 'toggle') {
+      await page.activate(selector, run.mode, ' ');
+      set(input.id, 1 - values[input.id]);
+      await expectState(`after toggling ${input.id}`);
+      continue;
+    }
+    if (input.control === 'slider') {
+      for (const end of ['min', 'max'] as const) {
+        if (run.mode === 'keyboard') await page.press(selector, end === 'min' ? 'Home' : 'End');
+        else await page.slide(selector, input[end]!);
+        set(input.id, input[end]!);
+        await expectState(`with ${input.id} at the ${end === 'min' ? 'low' : 'high'} end of its range`);
+      }
+      continue;
+    }
+    const places = Math.max(0, Math.round(-Math.log10(input.step)));
+    const next = Number((values[input.id] + input.step).toFixed(places));
+    await page.type(selector, String(next));
+    set(input.id, next);
+    await expectState(`after typing ${next} into ${input.id}`);
+  }
+  await page.activate('[data-action="reset"]', run.mode);
+  Object.assign(values, data.example.inputs);
+  await expectState('after reset from free play');
+}
+
+/**
+ * Checks a parts page: it opens on the first part, next walks every part in order with its counter, place in the whole,
+ * role and own parts, the last offers start again, a part's button and previous go to that part, and in keyboard use
+ * the arrow key that points forward goes on. From 768 px the part sits beside the tree, below it under its button.
+ */
+async function playParts(page: HarnessPage, data: TPageDataOf<'parts'>, run: Run): Promise<void> {
+  const last = data.parts.length - 1;
+  const partOf = (key: string) => data.parts.find((part) => part.id === key);
+  const above = (part: (typeof data.parts)[number]) => {
+    const list: typeof data.parts = [];
+    for (let up = part.parent ? partOf(part.parent) : undefined; up; up = up.parent ? partOf(up.parent) : undefined)
+      list.unshift(up);
+    return list;
+  };
+  const expectAt = async (index: number, when: string) => {
+    const part = data.parts[index];
+    const path = above(part);
+    const children = data.parts.filter((other) => other.parent === part.id);
+    const look = await page.kitUntil(
+      `${when}, part ${part.id} is not shown in [data-detail] (data-shows) with data-at="${index}"`,
+      (current) => current.at === String(index) && current.card?.shows === part.id
+    );
+    if (look.parts.some((shown) => (shown.current === 'true') !== (shown.id === part.id)))
+      page.problem(`${when}, only the current part's button may have aria-current="true"`);
+    if (look.parts.some((shown) => (shown.path === 'true') !== path.some((up) => up.id === shown.id)))
+      page.problem(`${when}, data-path="true" must mark exactly the parts the current part sits in`);
+    if (run.width >= 768 && !look.card?.beside)
+      page.problem('from 768 px wide, [data-detail] must sit beside the parts, in a column of its own');
+    if (run.width < 768 && look.card?.after !== part.id)
+      page.problem('below 768 px, [data-detail] must open right under the current part');
+    const view = await checkView(
+      page,
+      data,
+      [
+        fill(data.labels.step, { n: index + 1, total: data.parts.length }),
+        part.name,
+        [data.whole, ...path.map((up) => up.name)].join(' \u203a '),
+        ...(part.role ? [part.role] : []),
+        ...(children.length ? [data.labels.contains, ...children.map((child) => child.name)] : [])
+      ],
+      run,
+      `, part ${part.id}`
+    );
+    if (view.actions.prev !== index > 0) page.fail('[data-action="prev"] must be visible on every part but the first');
+    if (view.actions.next !== index < last)
+      page.fail('[data-action="next"] must be visible on every part but the last');
+    if (view.actions.restart !== (index === last))
+      page.fail('[data-action="restart"] must be visible on the last part only');
+    heldStill(page, look, run, when);
+  };
+
+  await checkView(page, data, [data.title, data.labels.hint, data.whole, ...data.parts.map((part) => part.name)], run);
+  await expectAt(0, 'when the page opens');
+  for (let index = 1; index <= last; index += 1) {
+    await page.activate('[data-action="next"]', run.mode);
+    await expectAt(index, `after next to part ${index + 1}`);
+  }
+  await page.activate('[data-action="restart"]', run.mode);
+  await expectAt(0, 'after start again');
+  await page.activate(`button[data-part="${data.parts[last].id}"]`, run.mode);
+  await expectAt(last, `after part ${data.parts[last].id} is picked`);
+  await page.activate('[data-action="prev"]', run.mode);
+  await expectAt(last - 1, 'after previous');
+  if (run.mode !== 'keyboard') return;
+  await page.press(`button[data-part="${data.parts[0].id}"]`, data.dir === 'rtl' ? 'ArrowLeft' : 'ArrowRight');
+  await expectAt(last, 'after the arrow key that points forward');
+}
+
 async function play(page: HarnessPage, data: TPageData, run: Run): Promise<void> {
   if (data.kind === 'practice') await playPractice(page, data, run);
   if (data.kind === 'recap') await playRecap(page, data, run);
   if (data.kind === 'reference') await playReference(page, data, run);
   if (data.kind === 'map') await playMap(page, data, run);
   if (data.kind === 'dashboard') await playDashboard(page, data, run);
+  if (data.kind === 'tryit') await playTryit(page, data, run);
+  if (data.kind === 'challenge') await playChallenge(page, data, run);
+  if (data.kind === 'parts') await playParts(page, data, run);
   if (run.mode === 'keyboard') for (const text of await page.focusProblems(FOCUS_HOOKS[data.kind])) page.problem(text);
 }
 
@@ -1094,37 +1506,49 @@ async function measure(page: HarnessPage, data: TPageData): Promise<number> {
       heights.push(await page.scrollHeight());
     }
   }
+  if (data.kind === 'tryit') {
+    for (const entry of data.cases) {
+      await page.activate(`button[data-case="${entry.id}"]`, 'pointer');
+      heights.push(await page.scrollHeight());
+    }
+  }
+  if (data.kind === 'challenge') {
+    for (const goal of data.goals) {
+      await page.activate(`[data-show="${goal.id}"]`, 'pointer');
+      heights.push(await page.scrollHeight());
+    }
+  }
+  if (data.kind === 'parts') {
+    for (let index = 1; index < data.parts.length; index += 1) {
+      await page.activate('[data-action="next"]', 'pointer');
+      heights.push(await page.scrollHeight());
+    }
+  }
 
   return Math.max(...heights);
 }
 
-/**
- * Checks a theme with `checkPageTheme` (its problems come back without opening a browser), then drives every page kind
- * with it, as the check wrote it back, through its contract in a headless browser, with every network request blocked
- * and recorded: four fixtures a kind (small, large at the length limits, right-to-left, hostile) at 320 to 1024 px, by
- * pointer and by keyboard, and the large fixture just below and at each width the theme's media queries change at;
- * then measures each kind's height at several sizes at 360 px. Besides text, layout, contrast and focus, it checks that
- * the browser parsed as many rules as the check did and that lists show their items in their order. Problems are
- * worded for the model, which gets them back for a repair. An empty theme runs the base stylesheet alone; `signal`
- * stops the run.
- */
-export async function verifyPageTheme(
-  openContext: OpenBrowserContext,
-  css: string,
-  signal?: AbortSignal
-): Promise<TPageThemeReport> {
-  const heights: TPageHeights = {};
-  const checked = css.trim() ? checkPageTheme(css) : null;
-  if (checked?.problems.length) return { ok: false, problems: checked.problems, heights };
-  const theme = { css: checked?.css ?? '', heights: {} };
-  const covered = new Set(RUNS.map((run) => run.width));
-  const breakpointRuns: Run[] = [
-    ...new Set((checked?.breakpoints ?? []).flatMap((width) => [width - 1, width]).filter((width) => width >= 320))
-  ]
-    .filter((width) => !covered.has(width))
-    .map((width) => ({ name: 'large', width, mode: 'pointer', layout: true, contrast: true }));
+type Visit = (
+  label: string,
+  data: TPageData,
+  width: number,
+  frameHeight: number,
+  drive: (page: HarnessPage) => Promise<void>,
+  still?: boolean
+) => Promise<void>;
 
-  const problems = await openContext(
+/**
+ * Opens a browser context for the harness, with every network request blocked and recorded, and runs \`plan\`, whose
+ * visits compile a page with \`theme\` into the production sandbox and drive it; returns every problem found.
+ */
+async function inHarness(
+  openContext: OpenBrowserContext,
+  theme: { css: string; heights: TPageHeights },
+  checked: { rules: number } | null,
+  plan: (visit: Visit) => Promise<void>,
+  signal?: AbortSignal
+): Promise<string[]> {
+  return openContext(
     async (context) => {
       const pages = new Map<string, string>();
       const requests: string[] = [];
@@ -1155,16 +1579,11 @@ export async function verifyPageTheme(
       });
 
       const found: string[] = [];
-      const visit = async (
-        label: string,
-        data: TPageData,
-        width: number,
-        frameHeight: number,
-        drive: (page: HarnessPage) => Promise<void>
-      ) => {
+      const visit: Visit = async (label, data, width, frameHeight, drive, still = false) => {
         const path = `/page/${pages.size}`;
         pages.set(path, compileHtmlPage(data, theme).html);
         const tab = await context.newPage();
+        if (still) await tab.emulateMedia({ reducedMotion: 'reduce' });
         const errors: string[] = [];
         tab.on('console', (message) => {
           if (message.type() === 'error') errors.push(message.text());
@@ -1197,23 +1616,7 @@ export async function verifyPageTheme(
         found.push(...page.problems);
       };
 
-      for (const kind of PAGE_KINDS)
-        for (const run of [...RUNS, ...breakpointRuns]) {
-          const data = PAGE_FIXTURES[kind][run.name] as TPageData;
-          await visit(
-            `${kind} page, ${run.name} fixture, ${run.width} px, ${run.mode}`,
-            data,
-            run.width,
-            FRAME_HEIGHT,
-            (page) => play(page, data, run)
-          );
-        }
-
-      for (const { key, size, data } of pageHeightFixtures()) {
-        await visit(`height of ${key} at size ${size}`, data, 360, 200, async (page) => {
-          (heights[key] ??= {})[String(size)] = await measure(page, data);
-        });
-      }
+      await plan(visit);
 
       for (const url of new Set(requests))
         found.push(`the page made a network request (${url.slice(0, 120)}); it must make none`);
@@ -1223,15 +1626,102 @@ export async function verifyPageTheme(
     },
     { signal }
   );
+}
 
+const capped = (problems: string[]) => {
   const unique = [...new Set(problems)];
 
-  return {
-    ok: unique.length === 0,
-    problems:
-      unique.length > MAX_PROBLEMS
-        ? [...unique.slice(0, MAX_PROBLEMS), `and ${unique.length - MAX_PROBLEMS} more`]
-        : unique,
-    heights
-  };
+  return unique.length > MAX_PROBLEMS
+    ? [...unique.slice(0, MAX_PROBLEMS), `and ${unique.length - MAX_PROBLEMS} more`]
+    : unique;
+};
+
+/**
+ * Checks a theme with \`checkPageTheme\` (its problems come back without opening a browser), then drives every page kind
+ * with it, as the check wrote it back, through its contract in a headless browser, with every network request blocked
+ * and recorded: four fixtures a kind (small, large at the length limits, right-to-left, hostile) at 320 to 1024 px, by
+ * pointer and by keyboard, with reduced motion, and the large fixture just below and at each width the theme's media
+ * queries change at; then measures each kind's height at several sizes at 360 px. Besides text, layout, contrast and
+ * focus, it checks that the browser parsed as many rules as the check did and that lists show their items in their
+ * order. Problems are worded for the model, which gets them back for a repair. An empty theme runs the base stylesheet
+ * alone; \`signal\` stops the run.
+ */
+export async function verifyPageTheme(
+  openContext: OpenBrowserContext,
+  css: string,
+  signal?: AbortSignal
+): Promise<TPageThemeReport> {
+  const heights: TPageHeights = {};
+  const checked = css.trim() ? checkPageTheme(css) : null;
+  if (checked?.problems.length) return { ok: false, problems: checked.problems, heights };
+  const theme = { css: checked?.css ?? '', heights: {} };
+  const covered = new Set(RUNS.map((run) => run.width));
+  const breakpointRuns: Run[] = [
+    ...new Set((checked?.breakpoints ?? []).flatMap((width) => [width - 1, width]).filter((width) => width >= 320))
+  ]
+    .filter((width) => !covered.has(width))
+    .map((width) => ({ name: 'large', width, mode: 'pointer', layout: true, contrast: true }));
+
+  const problems = await inHarness(
+    openContext,
+    theme,
+    checked,
+    async (visit) => {
+      for (const kind of PAGE_KINDS)
+        for (const run of [...RUNS, ...breakpointRuns]) {
+          const data = PAGE_FIXTURES[kind][run.name] as TPageData;
+          await visit(
+            `${kind} page, ${run.name} fixture, ${run.width} px, ${run.mode}${run.still ? ', reduced motion' : ''}`,
+            data,
+            run.width,
+            FRAME_HEIGHT,
+            (page) => play(page, data, run),
+            run.still
+          );
+        }
+
+      for (const { key, size, data } of pageHeightFixtures()) {
+        await visit(`height of ${key} at size ${size}`, data, 360, 200, async (page) => {
+          (heights[key] ??= {})[String(size)] = await measure(page, data);
+        });
+      }
+    },
+    signal
+  );
+  const found = capped(problems);
+
+  return { ok: found.length === 0, problems: found, heights };
+}
+
+/**
+ * Drives pages built from real lessons with the base stylesheet through the same checks as \`verifyPageTheme\`, at
+ * phone, tablet and desktop widths, right-to-left and with reduced motion; returns their problems, empty when none.
+ */
+export async function verifyLessonPages(
+  openContext: OpenBrowserContext,
+  pages: Array<{ lesson: string; data: TPageData }>,
+  signal?: AbortSignal
+): Promise<string[]> {
+  const problems = await inHarness(
+    openContext,
+    { css: '', heights: {} },
+    null,
+    async (visit) => {
+      for (const { lesson, data } of pages)
+        for (const run of LESSON_RUNS) {
+          const shown = run.name === 'rtl' ? ({ ...data, dir: 'rtl' } as TPageData) : data;
+          await visit(
+            `${lesson} ${data.kind} page, ${run.width} px, ${run.mode}${run.name === 'rtl' ? ', right-to-left' : ''}${run.still ? ', reduced motion' : ''}`,
+            shown,
+            run.width,
+            FRAME_HEIGHT,
+            (page) => play(page, shown, run),
+            run.still
+          );
+        }
+    },
+    signal
+  );
+
+  return capped(problems);
 }

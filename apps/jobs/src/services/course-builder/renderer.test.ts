@@ -6,10 +6,11 @@ import { ALLOW_ALL_ROBOTS, readSource, type DiscoveryFetcher, type FetchResponse
 import { chromium, type Browser } from 'playwright-core';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
+import { kitLessonPages } from '@cio/core/services/course-builder/html-page-kit-fixtures';
 import { checkPageTheme, DEFAULT_PAGE_THEME } from '@cio/core/services/course-builder/html-pages';
 
 import { EGRESS_REFUSED_HEADER, startEgressProxy, type EgressProxy } from './egress-proxy';
-import { verifyPageTheme, type OpenBrowserContext } from './page-harness';
+import { verifyLessonPages, verifyPageTheme, type OpenBrowserContext } from './page-harness';
 import {
   browserUserAgent,
   createRenderer,
@@ -632,6 +633,24 @@ describe('verifyPageTheme', () => {
     expect(report.heights).toEqual(DEFAULT_PAGE_THEME.heights);
   }, 120_000);
 
+  it('passes the page of every lesson whose visual passes its checks, at phone, tablet and desktop widths, right-to-left and with reduced motion', async () => {
+    const pages = kitLessonPages();
+
+    expect(pages.map(({ lesson, data }) => `${lesson} ${data.kind}`)).toEqual([
+      'L002 challenge',
+      'L010 challenge',
+      'L114 challenge',
+      'L154 tryit',
+      'L163 tryit',
+      'L020 parts',
+      'L091 parts',
+      'L093 parts',
+      'L115 parts',
+      'L135 parts'
+    ]);
+    expect(await verifyLessonPages(open, pages)).toEqual([]);
+  }, 240_000);
+
   it.each([
     ['hides the check button', '[data-action="check"]{opacity:0}', '[data-action="check"] is not visible'],
     ['adds text of its own', '.cio-title::after{content:"Great job"}', 'adds text'],
@@ -639,6 +658,11 @@ describe('verifyPageTheme', () => {
     ['overflows at 320 px', '.cio-page{min-width:600px}', '320 px: the page scrolls sideways'],
     ['removes the focus style', '.cio-page :focus-visible{outline:none;box-shadow:none}', 'looks the same focused'],
     ['shrinks the buttons', '.cio-btn{width:12px;height:12px;min-height:0;padding:0}', 'it must be at least 24x24'],
+    [
+      'hides the edges of the choice buttons',
+      '.cio-choice{border-color:#f4f4f4}',
+      'give it a border or fill of at least 3:1'
+    ],
     [
       'hides the edges of the filter and switch buttons',
       '.cio-filter,.cio-measure,.cio-set{border-color:#eeeeee}',
