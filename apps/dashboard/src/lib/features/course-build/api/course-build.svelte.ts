@@ -10,6 +10,7 @@ class CourseBuildApi extends BaseApi {
   isRetrying = $state(false);
 
   private poll: AbortController | null = null;
+  private watchGeneration = 0;
 
   /** Loads the latest build and returns whether the request succeeded. A response that arrives after `signal` aborts is dropped. */
   async loadLatest(signal?: AbortSignal): Promise<boolean> {
@@ -36,6 +37,7 @@ class CourseBuildApi extends BaseApi {
 
   /** Stops polling and forgets the loaded build, so another organization never shows it. */
   stopWatching() {
+    this.watchGeneration++;
     this.poll?.abort();
     this.poll = null;
     this.latest = null;
@@ -43,12 +45,14 @@ class CourseBuildApi extends BaseApi {
 
   /**
    * Starts a new build with the scope of the latest one, which ended without courses, then watches it. A conflict means
-   * another tab already started one, so the card watches that build instead. Returns whether a build is now running.
+   * another tab already started one, so the card watches that build instead. A card that stopped watching while the
+   * request was in flight is not watched again; the build still runs. Returns whether a build is now running.
    */
   async retry(): Promise<boolean> {
     if (this.isRetrying) return false;
 
     this.isRetrying = true;
+    const generationAtStart = this.watchGeneration;
     let started = false;
     let conflict = false;
     await this.execute<RetryCourseBuildRequest>({
@@ -67,7 +71,8 @@ class CourseBuildApi extends BaseApi {
         snackbar.error('course_build.try_again_failed');
       }
     });
-    if (started || conflict) this.watchLatest();
+    const isStillWatched = generationAtStart === this.watchGeneration;
+    if ((started || conflict) && isStillWatched) this.watchLatest();
     this.isRetrying = false;
 
     return started;

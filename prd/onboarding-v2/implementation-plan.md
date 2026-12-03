@@ -888,7 +888,7 @@ type TStarterStatus = {
 When `starterModeOf` picks `website`, `dispatchWebsiteBuild` calls `startCourseBuild({ organizationId, profileId, scope })`, where the scope carries the website URL, the locale and the onboarding answers. It sets `course_build_job_id` on the starter job and finishes the job at once (`COMPLETED`, stage `done`), so the person can continue while the build runs.
 
 - **Status:** `GET /organization/course-build/latest` (org admin) returns the latest build's sources, planned courses, cost and gate reason; `POST /organization/course-build/retry` starts another one from the same scope when the last ended `FAILED` or `NOTHING_TO_BUILD`, at most `COURSE_BUILD_STARTS_PER_DAY` (4) builds in 24 hours.
-- **Preparing** maps the build to its four rows and shows the live source list and the planned titles (§9.5); the Courses page shows `BuildingCoursesCard` while a build runs and refreshes the list when a course becomes `READY`.
+- **Preparing** maps the build to its four rows and shows the live source list and the planned titles (§9.5); the Courses page shows `BuildingCoursesCard` while a build runs and refreshes the list when a course becomes `READY`, or when a running build, or one that ended in the last 10 minutes, has a `READY` course the loaded list does not include.
 - **Courses** are created by the build itself as import drafts and then `course` rows, so `applyStarterDrafts` has nothing to do for a website job: Customise's apply creates no courses, and the build's own unpublished courses are the starter courses.
 - **Email:** when the build ends with courses, `courseBuildReadyEmail` tells the org admin they are ready to review.
 - **Cost and limits** (budget, page caps, models) are the builder's own: [`../course-builder/README.md`](../course-builder/README.md).
@@ -927,7 +927,7 @@ export class OnboardingFlowApi extends BaseApiWithErrors {
 
   async load() {}                     // GET /onboarding/state
   async navigateTo(path) {}           // goto(path) with isNavigating held until the next screen is there
-  async goToScreen() {}               // goto the state's screen, or /org/{siteName}/courses when complete
+  async goToScreen() {}               // goto the state's screen; when complete, /org/{siteName}/courses, or the org chooser without a site name
   async markWelcomeEmailPending() {}  // POST /onboarding/welcome-email-pending, wait-email flow of the old page
   async start(termsAccepted: boolean) {}
   async saveBusinessDraft(draft) {}   // PUT /onboarding/business/draft
@@ -941,7 +941,7 @@ export class OnboardingFlowApi extends BaseApiWithErrors {
   async regenerateStarter() {}
   async applyCustomisation(input) {}
   async complete(via) {}
-  async updateTour(update) {}
+  async updateTour(update) {}         // queued behind earlier tour writes, so the last choice is what is stored
 }
 ```
 
@@ -956,7 +956,7 @@ export class OnboardingFlowApi extends BaseApiWithErrors {
 
 **Layout** (`routes/(auth)/onboarding/+layout.svelte`):
 
-- On mount it calls `onboardingFlowApi.load()` once and, when there is no session and the screen is not `complete`, `start(false)` (Google sign-ups land here). While the state is null it renders `onboarding-skeleton.svelte`; a failed load renders an `Empty` with Retry.
+- On mount it calls `onboardingFlowApi.load()` once and, when there is no session and the screen is not `complete`, `start(false)` (Google sign-ups land here). While the state is null it renders `onboarding-skeleton.svelte`; a failed load renders an `Empty` with Retry, which shows the skeleton again while the state reloads.
 - **Guard:** the screen for the path comes from `getScreenForPath` (`utils/screen.ts`). When the path is `/onboarding` itself, or the screen is ahead of the session (`isScreenAheadOfSession`), it calls `goToScreen()`. Preparing and Customise are peers: either may be shown while the other is the session screen, so a person can leave Preparing while the build runs. Screens behind the session stay reachable.
 - A load error with status 401 goes to `ROUTE.LOGIN`.
 - `UpgradeModal` is mounted here so Customise can open it.
@@ -988,7 +988,7 @@ export class OnboardingFlowApi extends BaseApiWithErrors {
 - **New creators** (cloud admin host, no orgs, no pending invites; or self-hosted, no orgs) go to `/onboarding`, which resolves to the right screen.
 - **Existing managers** with no session have no `onboarding` field and never enter the flow; `GET /onboarding/state` reports them as `complete`.
 - **Learners** never reach it: org-site signups go to `/join-academy`, and `needsOnboarding` is skipped on a tenant site (`isCloud && isOrgSite`).
-- After completion, `/onboarding/*` sends the browser to `/org/{siteName}/courses`.
+- After completion, `/onboarding/*` sends the browser to `/org/{siteName}/courses` (the session's organisation, else `$currentOrg`), or to the organisation chooser when neither has a site name.
 
 ### 8.5 Resume rules
 
@@ -1033,7 +1033,7 @@ Copy in quotes is the English source string; every one goes into `en.json` under
 - **Locking.** A required item opens only once every required item before it is answered, and the optional item 06 opens only when all five required items are. A locked trigger is a real disabled button (`disabled` on the accordion item, so `aria-disabled` for assistive tech) with a dashed border, `opacity-60`, a lock icon and the screen-reader text "Answer the cards above to open this one. Locked." An answer already given stays readable inside a locked card, with its summary and tick. The rule is three pure functions in `features/onboarding/utils/business-items.ts` — `firstUnansweredRequiredItem`, `isBusinessItemLocked`, `nextBusinessItem` — and the initial open item and auto-advance use the same functions, so the three cannot disagree.
 - A single-choice answer saves and advances to the next unanswered item after `ONBOARDING_ADVANCE_DELAY_MS` (300 ms), immediately under reduced motion; `scrollIntoView` uses `behavior: 'auto'` when reduced motion is set.
 - When everything is answered, focus moves to Continue.
-- **Save as you go:** every change calls `saveBusinessDraft` debounced by `ONBOARDING_DRAFT_SAVE_DEBOUNCE_MS` (400 ms); a failed save retries with exponential backoff from 1 s to 30 s and shows "Couldn't save. Retrying."; `pagehide` flushes with a `keepalive` fetch.
+- **Save as you go:** every change calls `saveBusinessDraft` debounced by `ONBOARDING_DRAFT_SAVE_DEBOUNCE_MS` (400 ms); a failed save retries with exponential backoff from 1 s to 30 s and shows "Couldn't save. Retrying."; `pagehide` flushes with a `keepalive` fetch, and leaving the screen with a save still pending sends it at once unless the business answers were already submitted.
 - **Continue** walks the accordion one item at a time while an item is open; from the last item it validates and submits. On an open item with no answer it does not advance: it stays there and shows that item's missing message, exactly as the final submit does. With something missing it opens the first missing item and shows its message in a `role="alert"` `aria-live="assertive"` line:
 
 | Item | Missing message |
@@ -1297,7 +1297,7 @@ All labels are props passed from dashboard translations (`@cio/ui` owns no copy)
 
 ### 10.1 Landing
 
-`onboardingFlowApi.complete()` sends the browser to `/org/{siteName}/courses` with a full page load, so the org context is rebuilt (the legacy flow went to the org home with `?welcomePopup=`). The Courses page shows the starter courses through the existing `CoursesPage` loader. Nothing extra is fetched for the list; the page adds `BuildingCoursesCard` for an org admin while a website build is running, and refreshes the list when a build's course becomes `READY`.
+`onboardingFlowApi.complete()` sends the browser to `/org/{siteName}/courses` with a full page load, so the org context is rebuilt (the legacy flow went to the org home with `?welcomePopup=`). The Courses page shows the starter courses through the existing `CoursesPage` loader. Nothing extra is fetched for the list; the page adds `BuildingCoursesCard` for an org admin while a website build is running, and refreshes the list when a build's course becomes `READY`, or when a running build, or one that ended in the last 10 minutes, has a `READY` course the loaded list does not include.
 
 ### 10.2 Course cards
 
@@ -1361,9 +1361,9 @@ interface Props {
 **Behaviour** (prototype `tour.js`, with its gaps fixed):
 
 - `target` is a `[data-testid="..."]` selector. A step is available when its target exists and has a non-zero box; unavailable steps are skipped and "{n} of {m}" counts available ones (so sidebar steps drop out on phones, as in the prototype).
-- Spotlight: one fixed element with a `box-shadow` cut-out and a 2px primary ring around the target (padding 6 px, clamped to the viewport); `pointer-events: none` so the page stays usable. Position updates with a `ResizeObserver` + `scroll`/`resize` listeners and a `MutationObserver` on `body` to notice targets appearing, instead of the prototype's 250 ms polling.
+- Spotlight: one fixed element with a `box-shadow` cut-out and a 2px primary ring around the target (padding 6 px, clamped to the viewport); `pointer-events: none` so the page stays usable. Position updates with a `ResizeObserver` + `scroll`/`resize` listeners and a `MutationObserver` on `body` (child lists plus `hidden`, `class`, `style`, `open` and `aria-hidden` attributes, ignoring the tour's own nodes) to notice targets appearing, instead of the prototype's 250 ms polling.
 - Popover: "{n} of {m}", title, body, optional hint, "Skip tour", "Back" (from step 2), "Next" / "Done". Placed below the target, else above, else bottom. **≤ 640 px:** bottom sheet **(issue: compact layout on small screens)**.
-- `role="dialog"`, `aria-modal="false"`, `aria-labelledby` its title; focus moves to the popover on each step and returns to the page on finish; Escape ends the tour.
+- `role="dialog"`, `aria-modal="false"`, `aria-labelledby` its title; focus moves to the popover on each step, Tab cycles through the popover's controls and the step's target, and focus returns to the page on finish; Escape ends the tour.
 - Click steps: a capture-phase click listener completes the step when the click lands in the target, then lets the click through (so it navigates).
 - Reduced motion: no spotlight transition.
 - Z-index: no `ui:z-tour` layer was added. The popover and spotlight use the existing modal layer (app-bar 100, app-bar-elevated 150, modal 200, menu-elevated 250 in `packages/ui/src/index.css`), so a menu opened over the tour can sit above it.

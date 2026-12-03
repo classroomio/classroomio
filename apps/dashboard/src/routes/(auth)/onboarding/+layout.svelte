@@ -30,9 +30,7 @@
 
   async function enterFlow() {
     onboardingFlowApi.state = null;
-    await onboardingFlowApi.load();
-
-    const loaded = onboardingFlowApi.state;
+    const loaded = await onboardingFlowApi.load();
     if (!loaded) {
       if (onboardingFlowApi.lastError?.status === 401) {
         await goto(resolve('/login', {}), { replaceState: true });
@@ -73,10 +71,12 @@
 
   async function retryLoad() {
     isRetrying = true;
+    isReady = false;
 
     try {
       await enterFlow();
     } finally {
+      isReady = true;
       isRetrying = false;
     }
   }

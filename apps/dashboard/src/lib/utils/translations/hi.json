@@ -5288,7 +5288,7 @@
       },
       "workspace": {
         "fullname_label": "आपका पूरा नाम क्या है?",
-        "fullname_hint": "टीम के सदस्य और शिक्षार्थी आपको ऐसे दिखेंगे।",
+        "fullname_hint": "टीम के सदस्यों और शिक्षार्थियों को आपका नाम इस तरह दिखाई देगा।",
         "org_name_label": "आपके संगठन का नाम क्या है?",
         "site_name_label": "अकादमी सबडोमेन",
         "site_name_placeholder": "meraschool",

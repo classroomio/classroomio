@@ -3435,7 +3435,7 @@
               "chart": "グラフ",
               "flashcards": "フラッシュカード",
               "tabs": "タブ",
-              "multiple_choice": "複数選択",
+              "multiple_choice": "多肢選択式",
               "process": "プロセス",
               "html": "HTML"
             },
@@ -4412,7 +4412,7 @@
             "chart": "グラフ",
             "flashcards": "フラッシュカード",
             "tabs": "タブ",
-            "multiple_choice": "複数選択の質問",
+            "multiple_choice": "多肢選択式の質問",
             "process": "プロセス",
             "html": "HTML ページ"
           }
@@ -7294,7 +7294,7 @@
         "write_lesson_chart_block": "グラフを保存しています",
         "write_lesson_flashcards_block": "フラッシュカードを保存しています",
         "write_lesson_tabs_block": "タブを保存しています",
-        "write_lesson_multiple_choice_block": "複数選択の質問を保存しています",
+        "write_lesson_multiple_choice_block": "多肢選択式の質問を保存しています",
         "write_lesson_process_block": "プロセスを保存しています"
       },
       "meta": {
@@ -7355,7 +7355,7 @@
         "write_lesson_chart_block": "{title} にグラフを保存しました",
         "write_lesson_flashcards_block": "{title} にフラッシュカードを保存しました",
         "write_lesson_tabs_block": "{title} にタブを保存しました",
-        "write_lesson_multiple_choice_block": "{title} に複数選択の質問を保存しました",
+        "write_lesson_multiple_choice_block": "{title} に多肢選択式の質問を保存しました",
         "write_lesson_process_block": "{title} にプロセスを保存しました"
       }
     },

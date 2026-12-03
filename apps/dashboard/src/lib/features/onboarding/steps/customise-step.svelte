@@ -62,6 +62,7 @@
   let logoUploadId = 0;
   let pendingAction = $state<'back' | 'finish' | null>(null);
 
+  const isFinishing = $derived(pendingAction === 'finish');
   const shownTheme = $derived(previewTheme ?? theme);
   const isPreviewingOther = $derived(previewTheme !== null && previewTheme !== theme);
 
@@ -366,12 +367,22 @@
         {@const previewedTheme = previewTheme}
         <div class="flex flex-wrap items-center justify-end gap-3">
           {#if isLocked(previewedTheme)}
-            <Button size="sm" onclick={() => openThemeUpgrade(previewedTheme)} testId="onboarding-customise-use-theme">
+            <Button
+              size="sm"
+              disabled={isUploadingLogo || isFinishing}
+              onclick={() => openThemeUpgrade(previewedTheme)}
+              testId="onboarding-customise-use-theme"
+            >
               <ZapIcon class="custom size-3.5" aria-hidden="true" />
               {$t('onboarding.v2.customise.use_theme')}
             </Button>
           {:else}
-            <Button size="sm" onclick={() => selectTheme(previewedTheme)} testId="onboarding-customise-apply-theme">
+            <Button
+              size="sm"
+              disabled={isFinishing}
+              onclick={() => selectTheme(previewedTheme)}
+              testId="onboarding-customise-apply-theme"
+            >
               {$t('onboarding.v2.customise.apply_theme')}
             </Button>
           {/if}
@@ -384,7 +395,7 @@
     </div>
   </main>
 
-  <div class="pointer-events-none fixed inset-x-0 bottom-0 z-40">
+  <div class="pointer-events-none fixed inset-x-0 bottom-0 z-40" inert={isFinishing} aria-busy={isFinishing}>
     <div class="pointer-events-auto mx-auto mb-3 w-fit max-w-[calc(100%-24px)] max-[900px]:w-[calc(100vw-24px)]">
       <CustomiseBrandPill
         bind:orgName
