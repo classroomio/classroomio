@@ -4,7 +4,7 @@ description: 'As we end 2024, we are releasing students analytics to all organis
 imageUrl: 'https://assets.cdn.clsrio.com/blog/students-analytics.png'
 date: '2024-12-31'
 author: Rotimi Best
-avatar: /blog/best.jpg
+avatar: https://assets.cdn.clsrio.com/www/team/best/best-192x192.png
 role: Founder
 tags: ['Analytics', 'Company Update']
 published: true

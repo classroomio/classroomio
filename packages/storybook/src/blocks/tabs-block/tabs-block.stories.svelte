@@ -32,7 +32,7 @@
     component: Block.Tabs,
     args: {
       tabs: TABS,
-      align: 'center',
+      align: 'left',
       editable: false,
       maxTabs: 10,
       labels: LABELS
@@ -58,7 +58,7 @@
 
 <script lang="ts">
   let editTabs = $state([...TABS]);
-  let editAlign = $state<TabsBlockAlignment>('center');
+  let editAlign = $state<TabsBlockAlignment>('left');
   let nextTabNumber = 1;
 
   function updateTab(tabId: string, changes: Partial<TabsBlockTab>) {

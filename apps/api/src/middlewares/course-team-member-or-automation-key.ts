@@ -8,9 +8,8 @@ import { describeMissingScopes, organizationApiKeyHasScopes } from '@api/service
 import { getCourseOrganizationId } from '@cio/db/queries/tag';
 import { courseTeamMemberMiddleware } from './course-team-member';
 
-export const courseTeamMemberOrAutomationKeyMiddleware =
-  (requiredScopes: readonly TOrganizationApiKeyScope[] = []) =>
-  async (c: Context, next: Next) => {
+export const courseTeamMemberOrAutomationKeyMiddleware = (requiredScopes: readonly TOrganizationApiKeyScope[] = []) =>
+  async function courseTeamMemberOrAutomationKey(c: Context, next: Next) {
     try {
       const automationKey = c.get('automationKey');
       const courseId = c.req.param('courseId') || c.req.query('courseId');

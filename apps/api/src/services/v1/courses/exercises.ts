@@ -11,10 +11,8 @@ import {
 import { assertNoPremiumQuestionTypes } from '@cio/core/services/exercise/premium-guard';
 import { isOrgOnPaidPlan } from '@cio/core/services/agent/usage';
 import { getCourseItemRanks } from '@cio/core/services/course/outline';
-import { getCourseSectionById } from '@cio/db/queries/course';
 import { getExerciseById, getExerciseSectionOwnersByIds } from '@cio/db/queries/exercise';
 import { getAnsweredQuestionIds } from '@cio/db/queries/submission';
-import { getLessonById } from '@cio/db/queries/lesson';
 import type { TExercise } from '@cio/db/types';
 import { getQuestionOptionIssues, type TExerciseUpdate } from '@cio/utils/validation/exercise';
 import {
@@ -34,6 +32,7 @@ import {
   notifyCourseExerciseService
 } from '@api/services/course/notify-exercise';
 import { fetchTemplateById } from '@api/services/exercise/template';
+import { assertPlacementBelongsToCourse } from '@api/services/course/content-scope';
 import { AppError, ErrorCodes } from '@api/utils/errors';
 import { assertCourseBelongsToOrganization, assertCourseTeamMemberOrOrgAdmin, paginateInMemory } from '../shared';
 
@@ -129,22 +128,6 @@ export async function assertExerciseBelongsToCourse(courseId: string, exerciseId
   }
 
   return exercise;
-}
-
-async function assertPlacementBelongsToCourse(courseId: string, placement: { sectionId?: string; lessonId?: string }) {
-  if (placement.sectionId) {
-    const section = await getCourseSectionById(placement.sectionId);
-    if (!section || section.courseId !== courseId) {
-      throw new AppError('Course section not found', ErrorCodes.COURSE_SECTION_NOT_FOUND, 404);
-    }
-  }
-
-  if (placement.lessonId) {
-    const lesson = await getLessonById(placement.lessonId);
-    if (!lesson || lesson.courseId !== courseId) {
-      throw new AppError('Lesson not found', ErrorCodes.LESSON_NOT_FOUND, 404);
-    }
-  }
 }
 
 async function assertQuestionTypesAllowed(orgId: string, questionTypeIds: Array<number | undefined>) {

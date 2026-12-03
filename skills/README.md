@@ -37,6 +37,7 @@ Workflows for ranking classroomio.com pages in Google and AI search, and for wri
 
 | Skill | Use it to |
 | --- | --- |
+| [blog-writing](blog-writing/SKILL.md) | Write or edit a blog post: frontmatter, author avatars from the team image CDN, preview |
 | [unslop-seo](unslop-seo/SKILL.md) | Strip AI slop and restructure pages for answer engines |
 | [seo-blog-images](seo-blog-images/SKILL.md) | Produce and wire cover images, screenshots, and charts with image SEO checks |
 | [youtube-seo](youtube-seo/SKILL.md) | Turn a demo transcript into YouTube titles, chapters, launch posts, and `VideoObject` schema |
