@@ -9,6 +9,7 @@ import { productSiteExclusionFor } from './product-site';
 import {
   EXCLUSION_REASONS,
   type Corpus,
+  type BlockDraft,
   type CorpusBlock,
   type CorpusPage,
   type ExclusionReason,
@@ -30,13 +31,54 @@ function hash(value: string): string {
 }
 
 const BARE_URLS = /^(?:\s*https?:\/\/\S+)+\s*$/i;
+const MEDIA_FILE = /\.(?:mp4|m4v|mov|webm|ogv|m3u8|mp3|m4a|wav|ogg)$/i;
+const MEDIA_PATH_SEGMENTS = new Set(['embed', 'embeds', 'watch', 'video', 'videos', 'player', 'webinar', 'webinars']);
+const MEDIA_HOST = /(?:^|\.)(?:youtube\.com|youtu\.be|vimeo\.com|loom\.com|wistia\.(?:com|net)|vidyard\.com)$/i;
+const UNSPACED_SCRIPT =
+  /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]/u;
+const wordSegmenter = new Intl.Segmenter(undefined, { granularity: 'word' });
 
 function comparable(text: string): string {
   return text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
 }
 
+function isMediaLink(value: string): boolean {
+  try {
+    const url = new URL(value);
+    const segments = url.pathname.toLowerCase().split('/');
+
+    return (
+      MEDIA_FILE.test(url.pathname) ||
+      MEDIA_HOST.test(url.hostname) ||
+      segments.some((segment) => MEDIA_PATH_SEGMENTS.has(segment))
+    );
+  } catch {
+    return false;
+  }
+}
+
 function embedsMedia(blocks: CorpusBlock[]): boolean {
-  return blocks.some((block) => block.kind === 'video' || BARE_URLS.test(block.text));
+  return blocks.some(
+    (block) =>
+      block.kind === 'video' || (BARE_URLS.test(block.text) && block.text.trim().split(/\s+/).some(isMediaLink))
+  );
+}
+
+/** Words in a run of text: one per space-separated token, or one per word segment in scripts written without spaces. */
+export function countWords(text: string): number {
+  let words = 0;
+  for (const token of text.match(/\S+/g) ?? []) {
+    if (!UNSPACED_SCRIPT.test(token)) {
+      words += 1;
+      continue;
+    }
+
+    for (const segment of wordSegmenter.segment(token)) {
+      if (segment.isWordLike) words += 1;
+    }
+  }
+
+  return words;
 }
 
 /** The words the page itself says: not its title repeated as a heading, media, or a link written out as bare text. */
@@ -51,7 +93,7 @@ function ownWordCount(blocks: CorpusBlock[], title: string): number {
         !(block.kind === 'heading' && comparable(block.text) === titleKey) &&
         !BARE_URLS.test(block.text)
     )
-    .reduce((total, block) => total + (block.text.match(/\S+/g)?.length ?? 0), 0);
+    .reduce((total, block) => total + countWords(block.text), 0);
 }
 
 /** The blocks of a page up to `MAX_PAGE_CHARS`: the first block that would pass the limit ends the page. */
@@ -95,6 +137,8 @@ export function titleKey(title: string): string {
 
 interface CorpusCandidate {
   page: CorpusPage;
+  source: string;
+  duplicateKey: string;
   updatedAt: string | null;
   labels: string[];
 }
@@ -222,7 +266,9 @@ function labelsOnMostPages(pages: SourcePage[], sourceOf: ReadonlyMap<string, st
     if (page.kind !== 'page' || !page.content) continue;
 
     const key = sourceKeyOf(page, sourceOf);
-    bySource.set(key, [...(bySource.get(key) ?? []), page]);
+    const group = bySource.get(key);
+    if (group) group.push(page);
+    else bySource.set(key, [page]);
   }
 
   const shared = new Map<string, Set<string>>();
@@ -252,11 +298,25 @@ export interface CorpusContext {
 interface PageDraft {
   page: SourcePage;
   corpusPage: CorpusPage;
+  source: string;
+  /** Equal for two pages that teach the same thing: the same text, pictures and step numbers. */
+  duplicateKey: string;
   labels: string[];
   minimumWords: number;
 }
 
-function draftPage(page: SourcePage, rung: Rung, sharedLabels: ReadonlySet<string>): PageDraft {
+function duplicateKeyOf(drafts: BlockDraft[]): string {
+  const taught = drafts.map((draft) => [
+    draft.kind,
+    draft.text.replace(/\s+/g, ' ').trim(),
+    draft.imageUrl ?? null,
+    draft.stepNumber ?? null
+  ]);
+
+  return hash(JSON.stringify(taught));
+}
+
+function draftPage(page: SourcePage, rung: Rung, source: string, sharedLabels: ReadonlySet<string>): PageDraft {
   const labels = page.labels.filter((label) => !sharedLabels.has(label));
   const drafts = withinPageLimit(blocksFromContent(page.content!, page.url));
   const contentHash = hash(drafts.map((draft) => draft.text.replace(/\s+/g, ' ').trim()).join('\n')).slice(0, 16);
@@ -278,7 +338,10 @@ function draftPage(page: SourcePage, rung: Rung, sharedLabels: ReadonlySet<strin
     rung
   };
 
-  return { page, corpusPage, labels, minimumWords: embedsMedia(blocks) ? MIN_MEDIA_PAGE_WORDS : MIN_PAGE_WORDS };
+  const duplicateKey = duplicateKeyOf(drafts);
+  const minimumWords = embedsMedia(blocks) ? MIN_MEDIA_PAGE_WORDS : MIN_PAGE_WORDS;
+
+  return { page, corpusPage, source, duplicateKey, labels, minimumWords };
 }
 
 function teachableMaterial(draft: PageDraft): LanguageMaterial | null {
@@ -295,9 +358,11 @@ function pageDrafts(pages: SourcePage[], context: CorpusContext): PageDraft[] {
 
   return pages
     .filter((page) => page.kind === 'page' && !!page.content)
-    .map((page) =>
-      draftPage(page, rungs.get(page.id) ?? 1, sharedLabels.get(sourceKeyOf(page, sourceOf)) ?? new Set())
-    );
+    .map((page) => {
+      const source = sourceKeyOf(page, sourceOf);
+
+      return draftPage(page, rungs.get(page.id) ?? 1, source, sharedLabels.get(source) ?? new Set());
+    });
 }
 
 /**
@@ -307,14 +372,14 @@ function pageDrafts(pages: SourcePage[], context: CorpusContext): PageDraft[] {
  */
 export function buildCorpus(pages: SourcePage[], preferredLocale: string, context: CorpusContext = {}): Corpus {
   const drafts = pageDrafts(pages, context);
-  const hashes = new Set<string>();
-  const distinctDrafts = drafts.filter((draft) => {
-    if (hashes.has(draft.corpusPage.contentHash)) return false;
+  const voted = new Set<string>();
+  const material = drafts.flatMap((draft) => {
+    const entry = teachableMaterial(draft);
+    if (!entry || voted.has(draft.duplicateKey)) return [];
 
-    hashes.add(draft.corpusPage.contentHash);
-    return true;
+    voted.add(draft.duplicateKey);
+    return [entry];
   });
-  const material = distinctDrafts.flatMap((draft) => teachableMaterial(draft) ?? []);
   const locale = context.locale ?? corpusLocale(material, preferredLocale);
   const language = baseLanguage(locale);
   const excluded = Object.fromEntries(EXCLUSION_REASONS.map((reason) => [reason, 0])) as Record<
@@ -328,7 +393,13 @@ export function buildCorpus(pages: SourcePage[], preferredLocale: string, contex
       corpusPage.excluded = 'too-short';
     }
 
-    return { page: corpusPage, updatedAt: draft.page.updatedAt, labels: draft.labels };
+    return {
+      page: corpusPage,
+      source: draft.source,
+      duplicateKey: draft.duplicateKey,
+      updatedAt: draft.page.updatedAt,
+      labels: draft.labels
+    };
   });
 
   const live = candidates.filter((candidate) => !candidate.page.excluded);
@@ -346,14 +417,18 @@ export function buildCorpus(pages: SourcePage[], preferredLocale: string, contex
   };
 }
 
-/** Where a page and its "new" version both survive, keeps the newer one and excludes the other as obsolete. */
+/**
+ * Where a page and its "new" version both survive in one source, keeps the newer one and excludes the other as
+ * obsolete. Pages of different sources never replace each other.
+ */
 function resolveReplaced(candidates: CorpusCandidate[]): void {
   const groups = new Map<string, CorpusCandidate[]>();
 
   for (const candidate of candidates) {
-    const key = titleKey(candidate.page.title);
-    if (!key) continue;
+    const title = titleKey(candidate.page.title);
+    if (!title) continue;
 
+    const key = JSON.stringify([candidate.source, title]);
     const group = groups.get(key) ?? [];
     group.push(candidate);
     groups.set(key, group);
@@ -370,20 +445,20 @@ function resolveReplaced(candidates: CorpusCandidate[]): void {
   }
 }
 
-/** Keeps the page seen first in reading order where two pages carry the same cleaned text. */
+/** Keeps the page seen first in reading order where two pages carry the same cleaned text, pictures and steps. */
 function resolveDuplicates(candidates: CorpusCandidate[]): void {
   const seen = new Map<string, CorpusCandidate>();
 
   for (const candidate of [...candidates].sort((left, right) => left.page.order - right.page.order)) {
     if (candidate.page.excluded) continue;
 
-    const original = seen.get(candidate.page.contentHash);
+    const original = seen.get(candidate.duplicateKey);
     if (original) {
       candidate.page.excluded = 'duplicate';
       continue;
     }
 
-    seen.set(candidate.page.contentHash, candidate);
+    seen.set(candidate.duplicateKey, candidate);
   }
 }
 
