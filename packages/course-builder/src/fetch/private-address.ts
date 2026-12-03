@@ -70,6 +70,7 @@ function isPrivateIpv6(address: string): boolean {
   if (first === 0x64 && second === 0xff9b) return isPrivateIpv4(embeddedIpv4(groups[6], groups[7]));
   if (first === 0x2002) return isPrivateIpv4(embeddedIpv4(groups[1], groups[2]));
   if (first === 0x2001 && second === 0x0db8) return true;
+  if (first === 0x3fff && (second & 0xf000) === 0) return true;
   if ((first & 0xfe00) === 0xfc00) return true;
   if ((first & 0xffc0) === 0xfe80 || (first & 0xffc0) === 0xfec0) return true;
   if ((first & 0xff00) === 0xff00) return true;

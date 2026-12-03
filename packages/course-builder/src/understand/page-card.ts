@@ -3,7 +3,10 @@ import * as z from 'zod/v4';
 import type { CorpusBlock, CorpusPage } from '../corpus/types';
 import { ModelRefusalError } from '../llm/types';
 import type { StructuredCaller } from '../verify/types';
-import type { ConcurrencyLimiter } from './card-limiter';
+import { ConcurrencyLimiter } from './card-limiter';
+
+/** Runs a task when a slot is free; a `ConcurrencyLimiter`, or several applied together. */
+export type RequestLimiter = Pick<ConcurrencyLimiter, 'run'>;
 
 export const CARD_TYPES = [
   'concept',
@@ -59,9 +62,22 @@ export const ZCardDraft = z.object({
 
 export type CardDraft = z.infer<typeof ZCardDraft>;
 
+export interface CardProcedure {
+  title: string;
+  stepCount: number;
+  blockIds: string[];
+  /**
+   * Whether `stepCount` counts steps the page marks itself (step blocks or numbered step titles) rather than every block
+   * the procedure cites; absent from cards made before it was recorded.
+   */
+  stepsNumbered?: boolean;
+}
+
 export interface PageCard extends CardDraft {
   pageId: string;
-  procedures: Array<{ title: string; stepCount: number; blockIds: string[] }>;
+  /** The `contentHash` of the page text the card was made from; absent from cards made before it was recorded. */
+  contentHash?: string;
+  procedures: CardProcedure[];
   media: { screenshots: number; videos: number };
   /** How many parts the page was split into to fit one request. */
   parts: number;
@@ -122,28 +138,35 @@ function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-/** The name as the page spells it, or null when the page does not contain it. */
-function spellingOnPage(name: string, pageText: string): string | null {
+/**
+ * The name as the text spells it where it stands as a whole name, not inside a longer word (letters, digits and
+ * combining marks continue a word); null when it does not.
+ */
+export function wholeNameOnPage(name: string, text: string): string | null {
   const trimmed = name.trim();
   if (!trimmed) return null;
 
-  return pageText.match(new RegExp(escapeRegExp(trimmed), 'iu'))?.[0] ?? null;
+  const wholeName = new RegExp(`(?<![\\p{L}\\p{N}\\p{M}])${escapeRegExp(trimmed)}(?![\\p{L}\\p{N}\\p{M}])`, 'iu');
+
+  return text.match(wholeName)?.[0] ?? null;
 }
 
 /** A block that opens a step the page numbers itself: "1. Ask for verification", "Step 2: Connect". */
 const NUMBERED_STEP = /^\s*(?:step\s+)?\d{1,2}[.):]\s+\S/i;
 
 /**
- * How many steps a procedure has: its step blocks. Without any, the blocks that open with a step number, on pages that
- * give each step a numbered title and a paragraph of its own; without those either, every block it cites.
+ * How many steps a procedure has, and whether the page marks them: its step blocks. Without any, the blocks that open
+ * with a step number, on pages that give each step a numbered title and a paragraph of its own; without those either,
+ * every block it cites, unmarked.
  */
-function stepCountOf(blocks: CorpusBlock[]): number {
+function stepCountOf(blocks: CorpusBlock[]): { stepCount: number; stepsNumbered: boolean } {
   const steps = blocks.filter((block) => block.kind === 'step').length;
-  if (steps) return steps;
+  if (steps) return { stepCount: steps, stepsNumbered: true };
 
   const numbered = blocks.filter((block) => NUMBERED_STEP.test(block.text)).length;
+  if (numbered >= 2) return { stepCount: numbered, stepsNumbered: true };
 
-  return numbered >= 2 ? numbered : blocks.length;
+  return { stepCount: blocks.length, stepsNumbered: false };
 }
 
 /** Keeps only what the page supports: cited block ids that exist, facts and procedures still citing one, names found on the page. */
@@ -171,15 +194,15 @@ export function checkedCard(page: CorpusPage, drafts: CardDraft[]): PageCard {
         return [];
       }
 
-      const stepCount = stepCountOf(blockIds.map((id) => blocksById.get(id)!));
+      const { stepCount, stepsNumbered } = stepCountOf(blockIds.map((id) => blocksById.get(id)!));
 
-      return [{ title: procedure.title.trim(), stepCount, blockIds }];
+      return [{ title: procedure.title.trim(), stepCount, stepsNumbered, blockIds }];
     })
   );
 
   const names = new Map<string, PageCard['names'][number]>();
   for (const entry of drafts.flatMap((draft) => draft.names)) {
-    const spelling = spellingOnPage(entry.name, text);
+    const spelling = wholeNameOnPage(entry.name, text);
     if (!spelling) {
       dropped.names += 1;
       continue;
@@ -192,6 +215,7 @@ export function checkedCard(page: CorpusPage, drafts: CardDraft[]): PageCard {
 
   return {
     pageId: page.pageId,
+    contentHash: page.contentHash,
     type: first.type,
     audience: [...new Set(drafts.flatMap((draft) => draft.audience.map((role) => role.trim()).filter(Boolean)))],
     level: first.level,
@@ -259,7 +283,7 @@ export async function pageCard(
   caller: StructuredCaller,
   page: CorpusPage,
   signal?: AbortSignal,
-  limiter?: ConcurrencyLimiter
+  limiter?: RequestLimiter
 ): Promise<PageCard> {
   const parts = splitPage(page.blocks);
   const draftPart = (blocks: CorpusBlock[], index: number) => {
@@ -287,9 +311,9 @@ export interface CardRun {
 }
 
 export interface CardRunOptions {
-  /** Requests in flight at once. */
+  /** Card requests of this run in flight at once, a positive integer. */
   concurrency?: number;
-  /** Shared with other runs, it bounds the card requests in flight across all of them. */
+  /** Shared with other runs, it bounds the card requests in flight across all of them, as well as `concurrency`. */
   limiter?: ConcurrencyLimiter;
   signal?: AbortSignal;
   onCard?: (card: PageCard) => void;
@@ -297,35 +321,55 @@ export interface CardRunOptions {
 
 const DEFAULT_CARD_CONCURRENCY = 96;
 
+/** Holds a slot of `own`, then one of `shared`, for each task, so neither limit is passed. */
+function bothLimits(own: ConcurrencyLimiter, shared: ConcurrencyLimiter | undefined): RequestLimiter {
+  if (!shared) return own;
+
+  return { run: (task, signal) => own.run(() => shared.run(task, signal), signal) };
+}
+
 /**
- * Cards for every page, `concurrency` at a time. A page whose card request fails twice (or is refused) is recorded in
- * `failures`; the other pages still get their cards.
+ * Cards for every page, with at most `concurrency` card requests in flight. A page whose card request fails twice (or
+ * is refused) is recorded in `failures`; the other pages still get their cards. Throws a `RangeError` for a
+ * `concurrency` that is not a positive integer, and rethrows an error from `onCard` once the pages in progress finish,
+ * starting no other page.
  */
 export async function pageCards(
   caller: StructuredCaller,
   pages: CorpusPage[],
   options: CardRunOptions = {}
 ): Promise<CardRun> {
+  const concurrency = options.concurrency ?? DEFAULT_CARD_CONCURRENCY;
+  const limiter = bothLimits(new ConcurrencyLimiter(concurrency), options.limiter);
   const cards = new Map<string, PageCard>();
   const failures: CardFailure[] = [];
   const queue = [...pages];
+  const notifyErrors: unknown[] = [];
 
   const work = async () => {
-    for (let page = queue.shift(); page; page = queue.shift()) {
+    for (let page = queue.shift(); page && !notifyErrors.length; page = queue.shift()) {
       if (options.signal?.aborted) return;
 
+      let card: PageCard;
       try {
-        const card = await pageCard(caller, page, options.signal, options.limiter);
-        cards.set(page.pageId, card);
-        options.onCard?.(card);
+        card = await pageCard(caller, page, options.signal, limiter);
       } catch (error) {
         failures.push({ pageId: page.pageId, reason: error instanceof Error ? error.message : String(error) });
+        continue;
+      }
+
+      cards.set(page.pageId, card);
+      try {
+        options.onCard?.(card);
+      } catch (error) {
+        notifyErrors.push(error);
       }
     }
   };
 
-  const workers = Math.max(1, Math.min(options.concurrency ?? DEFAULT_CARD_CONCURRENCY, pages.length));
+  const workers = Math.max(1, Math.min(concurrency, pages.length));
   await Promise.all(Array.from({ length: workers }, work));
+  if (notifyErrors.length) throw notifyErrors[0];
 
   return { cards, failures };
 }

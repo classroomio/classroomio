@@ -48,7 +48,8 @@ export const CLAIM_CHECKER_SYSTEM = [
 ].join('\n');
 
 const ENTITIES: Record<string, string> = { '&nbsp;': ' ', '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"' };
-const MIN_CLAIM_WORDS = 3;
+/** The fewest words of a sentence that can state a fact without a number, as "TLS required." does and "Ok." does not. */
+const MIN_CLAIM_WORDS = 2;
 
 function decoded(text: string): string {
   return text.replace(/&(?:nbsp|amp|lt|gt|quot);|&#(\d+);/g, (entity, code?: string) =>
@@ -56,7 +57,10 @@ function decoded(text: string): string {
   );
 }
 
-/** The factual sentences of a block's HTML: headings dropped, list items and table rows apart, prose split by sentence. */
+/**
+ * The factual sentences of a block's HTML: headings dropped, list items and table rows apart, prose split by sentence,
+ * and a lone word left out unless it holds a number.
+ */
 export function claimSentences(html: string): string[] {
   const lines = html
     .replace(/<h[1-6][^>]*>[\s\S]*?<\/h[1-6]>/gi, '\n')
@@ -74,7 +78,7 @@ export function claimSentences(html: string): string[] {
   return lines
     .flatMap((line) => line.split(/(?<=[.!?])\s+(?=[A-Z0-9“"(])/))
     .map((sentence) => sentence.trim())
-    .filter((sentence) => sentence.split(' ').length >= MIN_CLAIM_WORDS);
+    .filter((sentence) => sentence.split(' ').length >= MIN_CLAIM_WORDS || /\p{N}/u.test(sentence));
 }
 
 function citedIds(citations: Citation[]): string[] {
@@ -137,12 +141,15 @@ function strayBlocks(lesson: PackageLesson, sources: ClaimSource[], blocks: Bloc
   return [...strays.values()];
 }
 
+function shownBlocks(page: ClaimSource): ClaimSource['blocks'] {
+  return page.blocks.filter((block) => block.text.trim());
+}
+
 function documentation(pages: ClaimSource[]): string {
   return pages
     .map(
       (page) =>
-        `<source title="${page.title.replace(/[<>"]/g, ' ')}" url="${page.url}">\n${page.blocks
-          .filter((block) => block.text.trim())
+        `<source title="${page.title.replace(/[<>"]/g, ' ')}" url="${page.url}">\n${shownBlocks(page)
           .map((block) => `[${block.id}] ${block.text}`)
           .join('\n')}\n</source>`
     )
@@ -195,7 +202,7 @@ export async function checkLessonClaims(
 
   const sources = options.sources ?? [];
   const strays = strayBlocks(lesson, sources, blocks);
-  const known = new Set([...sources, ...strays].flatMap((source) => source.blocks.map((block) => block.id)));
+  const known = new Set([...sources, ...strays].flatMap((source) => shownBlocks(source).map((block) => block.id)));
   const rest = strays.length ? `${documentation(strays)}\n\n` : '';
   const answer = await caller.structured({
     role: 'checker',
@@ -291,4 +298,18 @@ export function withCorrectedCitations(
   });
 
   return { ...lesson, blocks: corrected };
+}
+
+/**
+ * The results moved to the blocks' new positions after blocks were taken out of their lesson: `keptFrom` gives, for each
+ * block kept, its position before. Results of a block taken out are left out.
+ */
+export function withKeptBlocks(results: ClaimResult[], keptFrom: number[]): ClaimResult[] {
+  const positionOf = new Map(keptFrom.map((before, after) => [before, after]));
+
+  return results.flatMap((result) => {
+    const blockIndex = positionOf.get(result.claim.blockIndex);
+
+    return blockIndex === undefined ? [] : [{ ...result, claim: { ...result.claim, blockIndex } }];
+  });
 }

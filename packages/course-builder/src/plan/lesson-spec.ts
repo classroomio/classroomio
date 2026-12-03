@@ -65,17 +65,18 @@ export function taughtItem(id: string, cards: ReadonlyMap<string, PageCard>): Ta
   }
 
   const procedure = card.procedures[index];
+  if (!procedure) return null;
 
-  return procedure
-    ? {
-        id,
-        kind: 'procedure',
-        pageId,
-        text: procedure.title,
-        blockIds: procedure.blockIds,
-        stepCount: procedure.stepCount
-      }
-    : null;
+  const item: TaughtItem = {
+    id,
+    kind: 'procedure',
+    pageId,
+    text: procedure.title,
+    blockIds: procedure.blockIds,
+    stepCount: procedure.stepCount
+  };
+
+  return procedure.stepsNumbered === undefined ? item : { ...item, stepsNumbered: procedure.stepsNumbered };
 }
 
 /** Splits a planner reference into its page reference and item id parts; null when it is not `pN.fM` or `pN.sM`. */
@@ -168,7 +169,7 @@ export function lessonSpecs(
         .map((id) => taughtItem(id, cards))
         .filter((item): item is TaughtItem => !!item)
         .map((item) => {
-          if (item.kind !== 'procedure') return item;
+          if (item.kind !== 'procedure' || item.stepsNumbered !== undefined) return item;
 
           const blocks = item.blockIds.map((blockId) => blocksById.get(blockId));
           const hasStepBlocks = blocks.some((block) => block?.kind === 'step');

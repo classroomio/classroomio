@@ -6,6 +6,7 @@ import {
   ENGLISH_PACKAGE_LABELS,
   ZPackageCourse,
   ZPackageLabels,
+  type LessonBlock,
   type PackageCourse,
   type PackageLabels,
   type PackageSection
@@ -28,7 +29,7 @@ import {
 } from './quizzes';
 import { reinforcementAsk } from './reinforcement';
 import type { LessonConformance } from '../verify/conformance';
-import { conformSection, type ConformedSection } from './conform-section';
+import { conformSection, type ConformedSection, type UncheckedLesson } from './conform-section';
 import {
   writeSection,
   type CatalogueBlock,
@@ -62,7 +63,13 @@ export interface WrittenCourse {
   issues: string[];
   stats: { uncitedParagraphs: number; skippedMedia: number; images: number; videos: number; droppedQuestions: number };
   /** How the lessons measured against their specs; absent for courses written before lesson specs. */
-  conformance?: { lessons: LessonConformance[]; rewritten: string[]; improved: string[] };
+  conformance?: {
+    lessons: LessonConformance[];
+    rewritten: string[];
+    improved: string[];
+    /** Lessons with a spec whose conformance check did not run, kept as written, with why. */
+    unchecked: UncheckedLesson[];
+  };
   /**
    * The in-lesson questions and key terms the quiz requests wrote for written lessons, when the catalogue holds
    * quiz-authored types; the finish stage checks them and places what passes.
@@ -102,7 +109,7 @@ async function writeWithRetry(
       only
     }).catch(() => written);
 
-    return { section: again.lessons.length >= written.lessons.length ? again : written, failure: null };
+    return { section: betterAttempt(written, again), failure: null };
   } catch (error) {
     if (input.signal?.aborted) return { section: null, failure: reasonOf(error) };
 
@@ -111,6 +118,56 @@ async function writeWithRetry(
       (retryError): SectionAttempt => ({ section: null, failure: reasonOf(retryError) })
     );
   }
+}
+
+/** The attempt with more lessons written, or with fewer issues when both wrote as many; the retry when they tie. */
+function betterAttempt(first: WrittenSection, retry: WrittenSection): WrittenSection {
+  if (retry.lessons.length !== first.lessons.length) return retry.lessons.length > first.lessons.length ? retry : first;
+
+  return retry.issues.length <= first.issues.length ? retry : first;
+}
+
+/** Waits until `staggerMs` has passed since the last start any caller was given, then records this one. */
+function startSpacer(staggerMs: number): () => Promise<void> {
+  let nextStartAt = Date.now();
+
+  return () => {
+    const startAt = Math.max(Date.now(), nextStartAt);
+    nextStartAt = startAt + staggerMs;
+
+    return pause(startAt - Date.now());
+  };
+}
+
+function imageCount(blocks: LessonBlock[]): number {
+  return blocks.reduce(
+    (total, block) => total + (block.type === 'image' ? 1 : block.type === 'block' ? (block.images?.length ?? 0) : 0),
+    0
+  );
+}
+
+/** The brief with only the lessons that were written, for a quiz to test only what the section teaches. */
+function writtenBrief(brief: SectionBrief, section: WrittenSection | null): SectionBrief | null {
+  const written = new Set(section?.lessons.map((lesson) => lesson.key) ?? []);
+  if (!written.size || brief.lessons.every((lesson) => written.has(lesson.key))) return null;
+
+  return { ...brief, lessons: brief.lessons.filter((lesson) => written.has(lesson.key)) };
+}
+
+/** A section kept as written after its conformance check failed, listing each lesson with a spec as unchecked. */
+function uncheckedSection(section: WrittenSection, brief: SectionBrief, error: unknown): ConformedSection {
+  const reason = reasonOf(error);
+  const specified = section.lessons.filter((lesson) =>
+    brief.lessons.some((entry) => entry.key === lesson.key && entry.spec?.teaches.length)
+  );
+
+  return {
+    section,
+    conformance: [],
+    rewritten: [],
+    improved: [],
+    unchecked: specified.map((lesson) => ({ lessonKey: lesson.key, reason }))
+  };
 }
 
 interface WrittenLessons {
@@ -133,8 +190,11 @@ async function writeByLesson(
   const checks: Array<Promise<ConformedSection | null>> = [];
   const attempts = await mapLimit(brief.lessons, LESSON_CONCURRENCY, async (lesson, index) => {
     const attempt = await writeWithRetry(caller, context, brief, input, [lesson.key]);
-    checks[index] = attempt.section
-      ? conformSection(caller, context, brief, attempt.section, input.signal).catch(() => null)
+    const writtenSection = attempt.section;
+    checks[index] = writtenSection
+      ? conformSection(caller, context, brief, writtenSection, input.signal).catch((error: unknown) =>
+          uncheckedSection(writtenSection, brief, error)
+        )
       : Promise.resolve(null);
 
     return attempt;
@@ -161,7 +221,8 @@ async function writeByLesson(
       },
       conformance: conformed.flatMap((entry) => entry?.conformance ?? []),
       rewritten: conformed.flatMap((entry) => entry?.rewritten ?? []),
-      improved: conformed.flatMap((entry) => entry?.improved ?? [])
+      improved: conformed.flatMap((entry) => entry?.improved ?? []),
+      unchecked: conformed.flatMap((entry) => entry?.unchecked ?? [])
     };
   });
 
@@ -205,10 +266,11 @@ function withoutSectionFacts(quiz: CourseQuiz, checks: Array<CheckedQuestions | 
 
 /**
  * Writes every section of one planned course from its briefs, with its checks, final quiz, practice tasks and media.
- * Sections are written `concurrency` at a time, `staggerMs` apart, each one lesson a request, `LESSON_CONCURRENCY` at
- * a time; a lesson that fails is written once more, then left out and reported. One quiz request per section writes
- * its check, its share of the final quiz and its practice task; a section that could not be written adds none of them. Each lesson's conformance check starts as soon as that
- * lesson is written.
+ * Sections are written `concurrency` at a time, each started at least `staggerMs` after the one before, each one lesson
+ * a request, `LESSON_CONCURRENCY` at a time; a lesson that fails is written once more, then left out and reported. One
+ * quiz request per section writes its check, its share of the final quiz and its practice task; a section that lost a
+ * lesson has them written again from the lessons it kept, and a section that could not be written adds none of them.
+ * Each lesson's conformance check starts as soon as that lesson is written.
  */
 export async function writeCourse(
   caller: CitedCaller & StructuredCaller,
@@ -234,29 +296,35 @@ export async function writeCourse(
   const written: Array<WrittenSection | null> = new Array(input.briefs.length).fill(null);
   const conforming: Array<Promise<ConformedSection> | null> = new Array(input.briefs.length).fill(null);
   const queue = input.briefs.map((_, index) => index);
+  const nextStart = startSpacer(staggerMs);
   const work = async () => {
     for (let index = queue.shift(); index !== undefined && !input.signal?.aborted; index = queue.shift()) {
+      await nextStart();
       const lessons = await writeByLesson(caller, context, input.briefs[index], input);
       written[index] = lessons.section;
       conforming[index] = lessons.conforming;
       input.onSectionDone?.();
     }
   };
-  await Promise.all(
-    Array.from({ length: Math.min(concurrency, queue.length) }, async (_, slot) => {
-      await pause(slot * staggerMs);
-      await work();
-    })
-  );
+  await Promise.all(Array.from({ length: Math.min(concurrency, queue.length) }, work));
 
   const conformed = await Promise.all(conforming);
+  const writtenQuizzes = await Promise.all(sectionQuizzes);
+  const quizzes = await Promise.all(
+    input.briefs.map((brief, index) => {
+      const retained = writtenBrief(brief, conformed[index]?.section ?? written[index]);
+
+      return retained
+        ? sectionQuiz(caller, retained, finalShares[index], input.signal, ask).catch(() => null)
+        : writtenQuizzes[index];
+    })
+  );
 
   const issues: string[] = [];
   const gaps: WrittenCourse['gaps'] = [];
   const stats = { uncitedParagraphs: 0, skippedMedia: 0, images: 0, videos: 0, droppedQuestions: 0 };
   const sections: PackageSection[] = [];
   const usedVideos = new Set<string>();
-  const quizzes = await Promise.all(sectionQuizzes);
   const keptQuizzes: Array<SectionQuiz | null> = new Array(input.briefs.length).fill(null);
 
   for (const [index, brief] of input.briefs.entries()) {
@@ -276,7 +344,7 @@ export async function writeCourse(
       const media = await withLessonMedia(lesson.blocks, briefLesson, { ...input, fetchedAt: input.fetchedAt });
       stats.uncitedParagraphs += lesson.uncitedParagraphs;
       stats.skippedMedia += media.skipped;
-      stats.images += media.blocks.filter((block) => block.type === 'image').length;
+      stats.images += imageCount(media.blocks);
       stats.videos += media.blocks.filter((block) => block.type === 'video').length;
       const channelMatch = media.blocks.some((block) => block.type === 'video')
         ? null
@@ -333,7 +401,8 @@ export async function writeCourse(
   const conformance = {
     lessons: conformed.flatMap((entry) => entry?.conformance ?? []),
     rewritten: conformed.flatMap((entry) => entry?.rewritten ?? []),
-    improved: conformed.flatMap((entry) => entry?.improved ?? [])
+    improved: conformed.flatMap((entry) => entry?.improved ?? []),
+    unchecked: conformed.flatMap((entry) => entry?.unchecked ?? [])
   };
   const reinforcement = ask.questions || ask.terms ? writtenReinforcement(keptQuizzes, sections) : undefined;
 

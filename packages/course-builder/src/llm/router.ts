@@ -166,8 +166,9 @@ export class RoutedClient implements LlmClient {
       held.push(await this.admit(request, maxCostOfRequest(roleModel.model, promptChars, maxTokens)));
     }
 
-    const record: AdapterCall['record'] = (model, usage, durationMs, marked) => {
-      const entry = this.ledger.add(request.role, isPriced(model) ? model : roleModel.model, usage, durationMs, marked);
+    const record: AdapterCall['record'] = (model, usage, durationMs, marked, billed) => {
+      const pricedModel = isPriced(model) ? model : roleModel.model;
+      const entry = this.ledger.add(request.role, pricedModel, usage, durationMs, marked, billed);
       costUsd += entry.costUsd;
     };
     const reserveFallback: AdapterCall['reserveFallback'] = async (model) => {

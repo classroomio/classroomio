@@ -194,6 +194,21 @@ describe('quiz question rules', () => {
     expect(ZQuizQuestion.safeParse(noWrong).success).toBe(false);
   });
 
+  it('takes two or three wrong options for a single-answer question, never four', () => {
+    const withWrong = (count: number) => ({
+      ...base,
+      type: 'single' as const,
+      options: [
+        { label: 'Right', correct: true },
+        ...Array.from({ length: count }, (_, index) => ({ label: `Wrong ${index + 1}`, correct: false }))
+      ]
+    });
+
+    expect(ZQuizQuestion.safeParse(withWrong(2)).success).toBe(true);
+    expect(ZQuizQuestion.safeParse(withWrong(3)).success).toBe(true);
+    expect(ZQuizQuestion.safeParse(withWrong(4)).success).toBe(false);
+  });
+
   it('bans "all of the above" and "none of the above"', () => {
     const banned = {
       ...base,

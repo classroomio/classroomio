@@ -6,7 +6,8 @@
  *   estimate        sizes every step's prompts and prints a cost estimate; no requests
  *   judge-written   judges the written course
  *   check           runs the pipeline's checks on the written course
- *   repair          repairs from the check, then merges small sections; writes checked-course.json and checked-course.html
+ *   repair          repairs from the check, then merges small sections; writes checked-course.json and checked-course.html.
+ *                   Refuses a check.json made from another version of the written course
  *   judge-checked   judges the checked course, reusing verdicts for lessons repair left unchanged
  *   report          checker-versus-judge agreement, both scores, and a 50-claim sheet for a person to label; no requests
  *   package         writes eval-data/energis/learning-package.json from the checked course, for an import; no requests
@@ -44,6 +45,7 @@ import {
   ZPackageCourse
 } from '../dist/index.js';
 
+import { fingerprintOf } from './judgments.mjs';
 import { courseHtml } from './preview.mjs';
 
 const ROOT = join(fileURLToPath(new URL('.', import.meta.url)), '..');
@@ -176,7 +178,7 @@ async function judgeCourse(course, reuse = new Map()) {
 
   await mapLimit(lessonsOf(course), CONCURRENCY, async (lesson) => {
     const sources = judgeSources(lesson);
-    const fingerprint = JSON.stringify([lesson.blocks, sources.map((source) => source.url)]);
+    const fingerprint = fingerprintOf({ lesson, sources });
     const previous = reuse.get(lesson.key);
     if (previous?.fingerprint === fingerprint) {
       byLesson[lesson.key] = previous;
@@ -285,6 +287,7 @@ async function check() {
   const allClaims = Object.values(claims).flat();
   const byKind = result.issues.reduce((acc, issue) => ({ ...acc, [issue.kind]: (acc[issue.kind] ?? 0) + 1 }), {});
   writeJson('check.json', {
+    courseFingerprint: fingerprintOf(writtenCourse),
     seconds: seconds(),
     costUsd: Number(spent().toFixed(4)),
     claims: allClaims.length,
@@ -301,6 +304,10 @@ async function check() {
 
 async function repair() {
   const checkResult = readJson('check.json');
+  if (checkResult.courseFingerprint !== fingerprintOf(writtenCourse)) {
+    throw new Error('check.json was made from another version of the written course: run --step=check again first');
+  }
+
   const claims = new Map(
     Object.entries(checkResult.claimsByLesson).map(([key, results]) => [
       key,

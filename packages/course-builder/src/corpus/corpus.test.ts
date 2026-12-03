@@ -549,4 +549,88 @@ describe('corpus language', () => {
     expect(corpus.locale).toBe('en');
     expect(corpus.pages.find((entry) => entry.title === 'Dashboards')?.excluded).toBeNull();
   });
+
+  it('lets the eligible copy of a text vote for its language when an archived copy comes first', () => {
+    const english = 'A dashboard groups the numbers your team watches every single day. '.repeat(10);
+    const french = 'Un tableau de bord regroupe les chiffres que votre équipe suit chaque jour. '.repeat(30);
+    const archived = { ...localePage('archived', 'fr', 'Tableaux de bord', french, 1), labels: ['Archived'] };
+    const pages = [
+      localePage('guide', 'en', 'Dashboards', english, 0),
+      archived,
+      localePage('current', 'fr', 'Tableaux de bord', french, 2)
+    ];
+
+    const corpus = buildCorpus(pages, 'en');
+
+    expect(corpus.locale).toBe('fr');
+    expect(corpus.pages.find((entry) => entry.url.endsWith('/current'))?.excluded).toBeNull();
+  });
+
+  it('counts the words of prose written without spaces', () => {
+    const paragraph =
+      'ダッシュボードは、チームが毎日確認する数値をまとめて表示します。全員が同じ数字を読むことができます。';
+    const guide = localePage('guide', 'ja', 'ダッシュボード', paragraph.repeat(3), 0);
+    const stub = localePage('stub', 'ja', '準備中', '近日公開。', 1);
+
+    const corpus = buildCorpus([guide, stub], 'ja');
+
+    expect(corpus.pages.map((entry) => entry.excluded)).toEqual([null, 'too-short']);
+  });
+
+  it('keeps two guides with the same words but different screenshots', () => {
+    const guide = (id: string, image: string) =>
+      page({
+        id,
+        title: 'Export data',
+        url: `https://acme.com/docs/${id}`,
+        content: {
+          format: 'html',
+          text: `<main><h1>Export data</h1><p>${LONG_TEXT} ${LONG_TEXT} ${LONG_TEXT}</p><img src="${image}" alt="The export screen"></main>`
+        }
+      });
+
+    const corpus = buildCorpus(
+      withOrder([guide('web', '/web.png'), guide('mobile', '/mobile.png'), guide('copy', '/web.png')]),
+      'en'
+    );
+
+    expect(corpus.pages.map((entry) => [entry.pageId, entry.excluded])).toEqual([
+      ['web', null],
+      ['mobile', null],
+      ['copy', 'duplicate']
+    ]);
+  });
+
+  it('lets a page replace one with the same title only within its own source', () => {
+    const pages = withOrder([
+      page({ id: 'a', title: 'Export data', url: 'https://help.one.example/a' }),
+      page({
+        id: 'b',
+        title: 'Export data (v2)',
+        url: 'https://help.two.example/b',
+        content: { format: 'html', text: `<main><p>${LONG_TEXT} ${LONG_TEXT} ${LONG_TEXT} Version two.</p></main>` }
+      })
+    ]);
+
+    const corpus = buildCorpus(pages, 'en');
+
+    expect(corpus.pages.map((entry) => entry.excluded)).toEqual([null, null]);
+  });
+
+  it('keeps the plain minimum for a guide that links to another help page', () => {
+    const words = Array.from({ length: 60 }, (_, index) => `word${index}`).join(' ');
+    const guide = page({
+      id: 'guide',
+      title: 'Track equipment',
+      content: {
+        format: 'markdown',
+        text: `# Track equipment\n\n${words}\n\nhttps://help.acme.example/articles/42-maintenance\n`
+      }
+    });
+
+    const [entry] = buildCorpus(withOrder([guide]), 'en').pages;
+
+    expect(entry.wordCount).toBe(60);
+    expect(entry.excluded).toBeNull();
+  });
 });

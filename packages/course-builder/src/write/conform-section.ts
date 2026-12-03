@@ -28,6 +28,18 @@ export interface ConformedSection {
   rewritten: string[];
   /** Rewritten lessons whose new version was kept because it failed fewer checks. */
   improved: string[];
+  /** Lessons with a spec whose first check failed, kept as written, with why. */
+  unchecked: UncheckedLesson[];
+}
+
+export interface UncheckedLesson {
+  lessonKey: string;
+  reason: string;
+}
+
+interface CheckedLessons {
+  checked: Map<string, CheckedLesson>;
+  unchecked: UncheckedLesson[];
 }
 
 interface CheckedLesson {
@@ -80,18 +92,23 @@ function withPlannedCitations(
   return { lesson: cited, conformance: { ...conformance, failures } };
 }
 
+function reasonOf(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
 async function checkedLessons(
   caller: StructuredCaller,
   context: CourseContext,
   brief: SectionBrief,
   lessons: WrittenLesson[],
   signal?: AbortSignal
-): Promise<Map<string, CheckedLesson>> {
+): Promise<CheckedLessons> {
   const sources = new Map(
     brief.lessons.flatMap((lesson) =>
       lesson.sources.flatMap((source) => source.blocks.map((block) => [block.id, block]))
     )
   );
+  const unchecked: UncheckedLesson[] = [];
   const checked = await Promise.all(
     lessons.map(async (lesson) => {
       const briefLesson = brief.lessons.find((candidate) => candidate.key === lesson.key);
@@ -100,12 +117,17 @@ async function checkedLessons(
 
       return lessonConformance(caller, lesson, spec, signal, context.blockCatalogue, sources).then(
         (conformance) => withPlannedCitations({ lesson, conformance }, briefLesson, context, sources),
-        () => null
+        (error: unknown) => {
+          unchecked.push({ lessonKey: lesson.key, reason: reasonOf(error) });
+
+          return null;
+        }
       );
     })
   );
+  const passed = checked.filter((entry): entry is CheckedLesson => !!entry);
 
-  return new Map(checked.filter((entry): entry is CheckedLesson => !!entry).map((entry) => [entry.lesson.key, entry]));
+  return { checked: new Map(passed.map((entry) => [entry.lesson.key, entry])), unchecked };
 }
 
 function problemsOf(conformance: LessonConformance[]): string[] {
@@ -162,7 +184,7 @@ async function rewriteFailing(
  * Checks each lesson of a written section against its spec, has the writer rewrite the failing lessons once with what
  * they missed, and keeps a rewrite only when it fails fewer checks. An item a lesson states without citing the plan's
  * blocks gets them as citations instead of a rewrite. Items still missing become gaps. A failed check or rewrite keeps
- * the lessons as written.
+ * the lessons as written; a lesson whose first check failed is listed as unchecked.
  */
 export async function conformSection(
   caller: CitedCaller & StructuredCaller,
@@ -171,7 +193,7 @@ export async function conformSection(
   section: WrittenSection,
   signal?: AbortSignal
 ): Promise<ConformedSection> {
-  const first = await checkedLessons(caller, context, brief, section.lessons, signal);
+  const { checked: first, unchecked } = await checkedLessons(caller, context, brief, section.lessons, signal);
   const failing = [...first.values()].map((entry) => entry.conformance).filter(needsRewrite);
   const final = new Map(first);
   const gaps = [...section.gaps];
@@ -179,7 +201,7 @@ export async function conformSection(
 
   if (failing.length) {
     const rewrite = await rewriteFailing(caller, context, brief, failing, signal);
-    const again = await checkedLessons(caller, context, brief, rewrite?.lessons ?? [], signal);
+    const { checked: again } = await checkedLessons(caller, context, brief, rewrite?.lessons ?? [], signal);
 
     for (const [key, after] of again) {
       if (rewriteFailureCount(after.conformance) >= rewriteFailureCount(first.get(key)!.conformance)) continue;
@@ -202,6 +224,7 @@ export async function conformSection(
     section: { ...section, lessons, gaps },
     conformance: [...final.values()].map((entry) => entry.conformance),
     rewritten: failing.map((entry) => entry.lessonKey),
-    improved
+    improved,
+    unchecked
   };
 }

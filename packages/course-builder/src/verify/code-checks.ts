@@ -6,7 +6,7 @@ import {
   type PackageCourse,
   type PackageLesson
 } from '../package/schema';
-import { lessonTarget, type BlockLookup, type CheckIssue } from './types';
+import { lessonTarget, type BlockLookup, type CheckIssue, type SourceBlock } from './types';
 
 export interface CodeCheckContext {
   blocks: BlockLookup;
@@ -21,20 +21,34 @@ export interface CodeCheckContext {
   otherCourseTitles: string[];
 }
 
+/** The URL without its fragment, and without a trailing slash on its path; the query is kept as written. */
 export function normalizeUrl(url: string): string {
   try {
     const parsed = new URL(url);
     parsed.hash = '';
+    parsed.pathname = parsed.pathname.replace(/\/$/, '');
 
-    return parsed.href.replace(/\/$/, '');
+    return parsed.href;
   } catch {
     return url;
   }
 }
 
+/** Whether a corpus block sits on the page a citation names. */
+export function sitsOnPage(block: SourceBlock, pageUrl: string): boolean {
+  const page = normalizeUrl(pageUrl);
+
+  return (block.pageUrls ?? [block.pageUrl]).some((url) => normalizeUrl(url) === page);
+}
+
 function lessonCitations(lesson: PackageLesson): Citation[] {
   return lesson.blocks.flatMap((block) => {
-    if (block.type === 'block') return [...block.citations, ...(block.images ?? []).map((image) => image.citation)];
+    if (block.type === 'block')
+      return [
+        ...block.citations,
+        ...(block.itemCitations ?? []).flat(),
+        ...(block.images ?? []).map((image) => image.citation)
+      ];
     if (isTextBearing(block)) return block.citations;
     if (block.type === 'image') return [block.citation];
 
@@ -46,8 +60,18 @@ function lessonHtml(lesson: PackageLesson): string {
   return lesson.blocks.map((block) => (isTextBearing(block) ? textHtml(block) : '')).join('\n');
 }
 
+const HREF_ATTRIBUTE = /\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/i;
+const ANCHOR = /<a\b([^>]*)>([\s\S]*?)<\/a>/gi;
+
+/** The `href` of an anchor from the text of its attributes, however it is quoted and spaced; null when it has none. */
+function hrefOf(attributes: string): string | null {
+  const match = attributes.match(HREF_ATTRIBUTE);
+
+  return match ? (match[1] ?? match[2] ?? match[3]) : null;
+}
+
 function linksIn(lesson: PackageLesson): string[] {
-  const hrefs = [...lessonHtml(lesson).matchAll(/href=["']([^"']+)["']/gi)].map((match) => match[1]);
+  const hrefs = [...lessonHtml(lesson).matchAll(ANCHOR)].flatMap((match) => hrefOf(match[1]) ?? []);
   const videos = lesson.blocks.flatMap((block) => (block.type === 'video' ? [block.url] : []));
 
   return [...hrefs.filter((href) => /^https?:/i.test(href)), ...videos];
@@ -95,6 +119,12 @@ export function lessonCodeChecks(lesson: PackageLesson, context: CodeCheckContex
           kind: 'excluded-citation',
           reason: `cites ${block.pageUrl}, excluded as ${block.excluded}`
         });
+      else if (!sitsOnPage(block, citation.pageUrl))
+        issues.push({
+          target,
+          kind: 'missing-block',
+          reason: `cites block ${id} on ${citation.pageUrl}, which does not hold it`
+        });
     }
   }
 
@@ -127,9 +157,11 @@ export function codeChecks(course: PackageCourse, context: CodeCheckContext): Ch
 export function withoutUnreadLinks(lesson: PackageLesson, allowedUrls: ReadonlySet<string>): PackageLesson {
   const allowed = new Set([...allowedUrls].map(normalizeUrl));
   const unlink = (html: string) =>
-    html.replace(/<a\b[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi, (anchor, href: string, text: string) =>
-      /^https?:/i.test(href) && !allowed.has(normalizeUrl(href)) ? text : anchor
-    );
+    html.replace(ANCHOR, (anchor, attributes: string, text: string) => {
+      const href = hrefOf(attributes);
+
+      return href && /^https?:/i.test(href) && !allowed.has(normalizeUrl(href)) ? text : anchor;
+    });
 
   return {
     ...lesson,
@@ -149,12 +181,19 @@ export function withoutUnverifiedVideos(lesson: PackageLesson, allowedUrls: Read
   };
 }
 
+export interface CleanedLesson {
+  lesson: PackageLesson;
+  /** For each block of the cleaned lesson, its position in the lesson before. */
+  keptFrom: number[];
+}
+
 /**
- * The lesson with citations of blocks that are not in the corpus, or sit on excluded pages, taken out. An image, an
- * image shown on a catalogued block's item, or a catalogued block left with no valid citation is taken out; a video
- * keeps its place without one.
+ * The lesson with citations of blocks that are not in the corpus, sit on excluded pages or are not on the page the
+ * citation names taken out, from blocks and from each item of a catalogued block, whose items keep their places. A text
+ * block, an image, an image shown on a catalogued block's item, or a catalogued block left with no valid citation is
+ * taken out; a callout and a video keep their place without one. `keptFrom` maps the blocks kept to where they were.
  */
-export function withoutBadCitations(lesson: PackageLesson, blocks: BlockLookup): PackageLesson {
+export function cleanCitations(lesson: PackageLesson, blocks: BlockLookup): CleanedLesson {
   const kept = (citations: Citation[]) =>
     citations
       .map((citation) => ({
@@ -162,32 +201,47 @@ export function withoutBadCitations(lesson: PackageLesson, blocks: BlockLookup):
         blockIds: citation.blockIds.filter((id) => {
           const block = blocks.get(id);
 
-          return !!block && !block.excluded;
+          return !!block && !block.excluded && sitsOnPage(block, citation.pageUrl);
         })
       }))
       .filter((citation) => citation.blockIds.length);
 
-  const cleaned = lesson.blocks.flatMap((block): LessonBlock[] => {
-    if (block.type === 'text' || block.type === 'callout') return [{ ...block, citations: kept(block.citations) }];
+  const cleanedBlock = (block: LessonBlock): LessonBlock | null => {
+    if (block.type === 'callout') return { ...block, citations: kept(block.citations) };
+    if (block.type === 'text') {
+      const citations = kept(block.citations);
+
+      return citations.length ? { ...block, citations } : null;
+    }
     if (block.type === 'block') {
       const citations = kept(block.citations);
+      if (!citations.length) return null;
+
+      const itemCitations = block.itemCitations?.map(kept);
       const images = (block.images ?? []).flatMap((image) => {
         const [citation] = kept([image.citation]);
 
         return citation ? [{ ...image, citation }] : [];
       });
-      if (!citations.length) return [];
 
-      return [{ ...block, citations, ...(block.images && { images }) }];
+      return { ...block, citations, ...(itemCitations && { itemCitations }), ...(block.images && { images }) };
     }
     if (block.type === 'image') {
       const [citation] = kept([block.citation]);
 
-      return citation ? [{ ...block, citation }] : [];
+      return citation ? { ...block, citation } : null;
     }
 
-    return [{ ...block, citation: block.citation ? (kept([block.citation])[0] ?? null) : null }];
-  });
+    return { ...block, citation: block.citation ? (kept([block.citation])[0] ?? null) : null };
+  };
 
-  return { ...lesson, blocks: cleaned };
+  const cleaned = lesson.blocks.map(cleanedBlock);
+  const keptFrom = cleaned.flatMap((block, index) => (block ? [index] : []));
+
+  return { lesson: { ...lesson, blocks: keptFrom.map((index) => cleaned[index]!) }, keptFrom };
+}
+
+/** The lesson as `cleanCitations` leaves it. */
+export function withoutBadCitations(lesson: PackageLesson, blocks: BlockLookup): PackageLesson {
+  return cleanCitations(lesson, blocks).lesson;
 }

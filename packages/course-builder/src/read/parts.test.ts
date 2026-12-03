@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { parseAllowPaths } from '../fetch/robots';
 import { Inventory, normalizePageUrl, pageOfMarkdownCopy, parseLlmsTxt } from './inventory';
 import { alternateFor, chooseLocale, pageLocale, textLanguage } from './locale';
@@ -14,7 +14,8 @@ import {
   pageHeading,
   plainText,
   stripAgentPreamble,
-  markdownVersion
+  markdownVersion,
+  updatedAtOf
 } from './representations';
 import { breadcrumbEdges, indexPageChildren, mergeStructure, navigationTree, pageDataTree } from './structure';
 import type { FetchResponse, Fetcher } from '../fetch/types';
@@ -67,12 +68,21 @@ describe('inventory', () => {
     const inventory = new Inventory((entry) => entry.listedAt % 7);
     for (let index = 0; index < 20_000; index += 1) inventory.add(`https://acme.com/p/${index}`, 'sitemap');
 
-    const startedAt = performance.now();
+    const lookups = vi.spyOn(Map.prototype, 'get');
+    const scans = [
+      vi.spyOn(Map.prototype, 'values'),
+      vi.spyOn(Map.prototype, 'entries'),
+      vi.spyOn(Map.prototype, 'forEach')
+    ];
     let taken = 0;
     while (inventory.nextPending()) taken += 1;
+    const lookupCount = lookups.mock.calls.length;
+    const scanCount = scans.reduce((total, scan) => total + scan.mock.calls.length, 0);
+    vi.restoreAllMocks();
 
     expect(taken).toBe(20_000);
-    expect(performance.now() - startedAt).toBeLessThan(500);
+    expect(lookupCount).toBeLessThanOrEqual(taken * 8);
+    expect(scanCount).toBe(0);
   });
 
   it('reads llms.txt headings and links in order', () => {
@@ -458,7 +468,7 @@ describe('locale, relevance and media', () => {
     );
 
     expect(media.images).toEqual([
-      { url: 'https://acme.com/i/one.png', alt: 'Menu', caption: 'The menu', nearestHeading: null }
+      { url: 'https://acme.com/i/one.png', alt: 'Menu', caption: 'The menu', nearestHeading: 'Step 1' }
     ]);
     expect(media.videos).toEqual([{ embedUrl: 'https://video.example/embed/9', title: 'Tour' }]);
     expect(media.oembedUrl).toBe('https://video.example/oembed?id=9');
@@ -471,7 +481,64 @@ describe('locale, relevance and media', () => {
   });
 });
 
+describe('pageMedia context', () => {
+  it('gives each image the heading of the section it sits in, and none before the first heading', () => {
+    const media = pageMedia(
+      {
+        format: 'html',
+        text: '<article><img src="/i/intro.png" alt="Intro"><h2>Install</h2><p>Run it.</p><h2>Configure</h2><img src="/i/config.png" alt="Config"></article>'
+      },
+      '',
+      'https://acme.com/docs/a'
+    );
+
+    expect(media.images.map((image) => [image.alt, image.nearestHeading])).toEqual([
+      ['Intro', null],
+      ['Config', 'Configure']
+    ]);
+  });
+
+  it('reads reference-style Markdown images, and none inside code', () => {
+    const media = pageMedia(
+      {
+        format: 'markdown',
+        text: '## Setup\n\n![Setup][screen]\n\n```\n![Not](/no.png)\n```\n\n[screen]: /i/setup.png'
+      },
+      '',
+      'https://acme.com/docs/a'
+    );
+
+    expect(media.images).toEqual([
+      { url: 'https://acme.com/i/setup.png', alt: 'Setup', caption: null, nearestHeading: 'Setup' }
+    ]);
+  });
+
+  it('decodes the oEmbed link before resolving it, whatever order its attributes are in', () => {
+    const content = { format: 'html' as const, text: '<p>Tour</p>' };
+    const typeFirst = '<link rel="alternate" type="application/json+oembed" href="/oembed?url=video&amp;format=json">';
+    const hrefFirst = '<link href="/oembed?url=video&amp;format=json" rel="alternate" type="application/json+oembed">';
+
+    expect(pageMedia(content, typeFirst, 'https://acme.com/docs/a').oembedUrl).toBe(
+      'https://acme.com/oembed?url=video&format=json'
+    );
+    expect(pageMedia(content, hrefFirst, 'https://acme.com/docs/a').oembedUrl).toBe(
+      'https://acme.com/oembed?url=video&format=json'
+    );
+  });
+});
+
 describe('pageLocale', () => {
+  it('reads complete language tags from the lang attribute itself', () => {
+    expect(pageLocale('<html lang="zh-Hant-TW"><body></body></html>', 'https://acme.com/docs/start')).toBe(
+      'zh-hant-tw'
+    );
+    expect(pageLocale('<html data-lang="en" lang="fr">', 'https://acme.com/docs/start')).toBe('fr');
+    expect(pageLocale('<html lang="fr" data-lang="en">', 'https://acme.com/docs/start')).toBe('fr');
+    expect(pageLocale('<html lang="en_US">', 'https://acme.com/docs/start')).toBe('en-us');
+    expect(pageLocale('<html lang="de-u-co-phonebk">', 'https://acme.com/docs/start')).toBe('de-u-co-phonebk');
+    expect(pageLocale('<html lang="de-u">', 'https://acme.com/de/start')).toBe('de');
+  });
+
   it('takes a first path segment as the language only when it is a real language code', () => {
     expect(pageLocale('<html><body></body></html>', 'https://acme.com/de/install')).toBe('de');
     expect(pageLocale('<html><body></body></html>', 'https://acme.com/fr-ca/install')).toBe('fr-ca');
@@ -497,6 +564,13 @@ describe('isRelevant', () => {
     const samples = ['An unrelated page.', 'Another unrelated page.', 'A third unrelated page.'];
 
     expect(isRelevant(samples, 'example.jp', ['株式会社'])).toBe(false);
+  });
+
+  it('matches a short brand name only as a whole word or as its full domain', () => {
+    expect(isRelevant(['Set up your HP printer', 'HP support guide', 'Visit hp.com for drivers'], 'hp.com', [])).toBe(
+      true
+    );
+    expect(isRelevant(['Ship faster', 'A chpater', 'Graphs help'], 'hp.com', [])).toBe(false);
   });
 
   it('still finds such a name where the pages write it', () => {
@@ -543,11 +617,71 @@ describe('markdownVersion', () => {
       'https://acme.com/docs/page.md': `# Right page\n\n${LONG}`
     });
 
-    const found = await markdownVersion(fetcher, 'https://acme.com/docs/page', html, 'advertised', (content) =>
-      content.text.includes('Right page')
-    );
+    const found = await markdownVersion(fetcher, 'https://acme.com/docs/page', html, 'advertised', {
+      accepts: (content) => content.text.includes('Right page')
+    });
 
     expect(found?.form).toBe('sibling');
+  });
+});
+
+describe('markdownVersion checks', () => {
+  function responder(answer: (url: string) => Partial<FetchResponse>): Fetcher & { asked: string[] } {
+    const asked: string[] = [];
+
+    return {
+      asked,
+      async get(url): Promise<FetchResponse> {
+        asked.push(url);
+
+        return { url, status: 200, headers: {}, body: '', redirects: [], truncated: false, ...answer(url) };
+      }
+    };
+  }
+
+  it('keeps Markdown that redirected out of the source out, and never asks for a candidate outside it', async () => {
+    const html = '<link rel="alternate" type="text/markdown" href="https://elsewhere.example/install.md">';
+    const fetcher = responder((url) => ({
+      url: url.endsWith('.md') ? 'https://other.example/guides/install.md' : url,
+      headers: { 'content-type': url.endsWith('.md') ? 'text/markdown' : 'text/html' },
+      body: `# Install\n\n${LONG}`
+    }));
+    const admits = (url: string) => url.startsWith('https://acme.com/docs');
+
+    const found = await markdownVersion(fetcher, 'https://acme.com/docs/install', html, null, { admits });
+
+    expect(found).toBeNull();
+    expect(fetcher.asked).not.toContain('https://elsewhere.example/install.md');
+  });
+
+  it('reads the media type, whatever its case, and never a type that only mentions Markdown', async () => {
+    const markdownType = responder(() => ({
+      headers: { 'content-type': 'Text/Markdown; charset=utf-8' },
+      body: `# Page\n\n${LONG}`
+    }));
+    const htmlType = responder(() => ({
+      headers: { 'content-type': 'text/html; profile=markdown' },
+      body: `# Page\n\n${LONG}`
+    }));
+
+    expect(await markdownVersion(markdownType, 'https://acme.com/docs/page', null)).not.toBeNull();
+    expect(await markdownVersion(htmlType, 'https://acme.com/docs/page', null)).toBeNull();
+  });
+});
+
+describe('page metadata', () => {
+  it('falls back to Last-Modified when the page metadata holds no valid date', () => {
+    const html = '<script type="application/ld+json">{"dateModified": "not available"}</script>';
+
+    expect(updatedAtOf(html, { 'last-modified': 'Wed, 21 Oct 2026 07:28:00 GMT' })).toBe('2026-10-21T07:28:00.000Z');
+  });
+
+  it('takes the main heading over a site-header h1 that comes first', () => {
+    const html =
+      '<html><head><title>Acme docs</title></head><body><header><h1>Acme</h1></header><h1>Other</h1>' +
+      '<main><h1>Export reports</h1><p>Body</p></main></body></html>';
+
+    expect(pageHeading(html, 'https://acme.com/docs/export')).toBe('Export reports');
   });
 });
 

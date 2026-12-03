@@ -408,7 +408,7 @@ describe('PoliteFetcher', () => {
         calls += 1;
         if (calls === 1) throw new FetchError('unreachable', url, 'ECONNRESET');
 
-        return { url, status: 404, headers: {}, body: '', truncated: false };
+        return response(url, 404);
       }
     };
     const clock = fakeClock();
@@ -555,9 +555,12 @@ describe('untilAborted', () => {
     const unhandled = vi.fn();
     process.on('unhandledRejection', unhandled);
 
-    await expect(untilAborted(Promise.reject(new Error('late')), controller.signal)).rejects.toThrow('stopped');
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    process.off('unhandledRejection', unhandled);
+    try {
+      await expect(untilAborted(Promise.reject(new Error('late')), controller.signal)).rejects.toThrow('stopped');
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    } finally {
+      process.off('unhandledRejection', unhandled);
+    }
 
     expect(unhandled).not.toHaveBeenCalled();
   });
@@ -591,12 +594,12 @@ function politeFakeClock() {
 }
 
 describe('PoliteFetcher host policy', () => {
-  it('does not take a throttled robots.txt as allowing everything, and asks again once the pause ends', async () => {
+  it('does not take a throttled robots.txt as allowing everything, and asks again once a long pause ends', async () => {
     let robotsThrottled = true;
     const inner: Fetcher = {
       get: async (url) => {
         if (!url.endsWith('/robots.txt')) return politeResponse(url, 200, 'ok');
-        if (robotsThrottled) return politeResponse(url, 429, '', { 'retry-after': '45' });
+        if (robotsThrottled) return politeResponse(url, 429, '', { 'retry-after': '120' });
 
         return politeResponse(url, 200, 'User-agent: *\nDisallow: /admin');
       }
@@ -606,9 +609,97 @@ describe('PoliteFetcher host policy', () => {
 
     await expect(fetcher.get('https://example.com/admin')).rejects.toMatchObject({ reason: 'rate-limited' });
 
+    expect(clock.waits).toEqual([]);
+
     robotsThrottled = false;
-    clock.advance(45_000);
+    clock.advance(120_000);
     await expect(fetcher.get('https://example.com/admin')).rejects.toMatchObject({ reason: 'robots-disallowed' });
+  });
+
+  it('waits out a short pause on robots.txt before asking for it again, and reads it once it recovers', async () => {
+    let robotsCalls = 0;
+    const inner: Fetcher = {
+      get: async (url) => {
+        if (!url.endsWith('/robots.txt')) return politeResponse(url, 200, 'ok');
+        robotsCalls += 1;
+        if (robotsCalls === 1) return politeResponse(url, 429, '', { 'retry-after': '30' });
+
+        return politeResponse(url, 200, 'User-agent: *\nDisallow: /admin');
+      }
+    };
+    const clock = politeFakeClock();
+    const fetcher = new PoliteFetcher(inner, { productToken: 'Test', minGapMs: 0, ...clock });
+
+    await expect(fetcher.get('https://example.com/admin')).rejects.toMatchObject({ reason: 'robots-disallowed' });
+    expect(robotsCalls).toBe(2);
+    expect(clock.waits).toEqual([30_000]);
+  });
+
+  it("reads a robots.txt redirect in the destination host's queue, keeping that host's pause", async () => {
+    const requested: string[] = [];
+    const inner: Fetcher = {
+      get: async (url) => {
+        requested.push(url);
+        if (url === 'https://a.example.com/robots.txt') {
+          return politeResponse(url, 301, '', { location: 'https://b.example.com/robots.txt' });
+        }
+        if (url === 'https://b.example.com/robots.txt') return politeResponse(url, 200, 'User-agent: *\nDisallow: /x');
+
+        return politeResponse(url, 429, '', { 'retry-after': '600' });
+      }
+    };
+    const clock = politeFakeClock();
+    const fetcher = new PoliteFetcher(inner, { productToken: 'Test', minGapMs: 0, ...clock });
+
+    await fetcher.get('https://b.example.com/page');
+    await expect(fetcher.robots('https://a.example.com')).rejects.toMatchObject({ reason: 'rate-limited' });
+    const destinationReads = () => requested.filter((url) => url === 'https://b.example.com/robots.txt').length;
+    expect(destinationReads()).toBe(1);
+
+    clock.advance(600_000);
+    const rules = await fetcher.robots('https://a.example.com');
+
+    expect(destinationReads()).toBe(2);
+    expect(rules.isAllowed('https://a.example.com/x')).toBe(false);
+    expect(rules.isAllowed('https://a.example.com/y')).toBe(true);
+  });
+
+  it('keeps a host closed for as long as a long Retry-After asks', async () => {
+    const inner: Fetcher = {
+      get: async (url) =>
+        url.endsWith('/robots.txt') ? politeResponse(url, 404) : politeResponse(url, 503, '', { 'retry-after': '120' })
+    };
+    const clock = politeFakeClock();
+    const fetcher = new PoliteFetcher(inner, { productToken: 'Test', minGapMs: 0, ...clock });
+
+    const answer = await fetcher.get('https://example.com/a');
+    clock.advance(90_000);
+
+    expect(answer.hostPause).toEqual({ untilMs: 120_000, remainingMs: 120_000 });
+    await expect(fetcher.get('https://example.com/b')).rejects.toMatchObject({ reason: 'rate-limited' });
+  });
+
+  it('forgets a throttled answer that never became a pause once host memory expires', async () => {
+    const inner: Fetcher = {
+      get: async (url) => {
+        if (url.endsWith('/robots.txt')) return politeResponse(url, 404);
+
+        return url.startsWith('https://example.com')
+          ? politeResponse(url, 503, '', { 'retry-after': '1' })
+          : politeResponse(url, 200, 'ok');
+      }
+    };
+    const clock = politeFakeClock();
+    const fetcher = new PoliteFetcher(inner, { productToken: 'Test', minGapMs: 0, maxRetries: 0, ...clock });
+    const throttling = Reflect.get(fetcher, 'throttling') as Map<string, unknown>;
+
+    await fetcher.get('https://example.com/a');
+    expect(throttling.has('example.com')).toBe(true);
+
+    clock.advance(HOST_MEMORY_MS + 60_000);
+    await fetcher.get('https://other.example/b');
+
+    expect(throttling.has('example.com')).toBe(false);
   });
 
   it('refuses a queued request when the request ahead of it paused the host', async () => {
@@ -722,7 +813,7 @@ describe('PoliteFetcher host policy', () => {
     const inner: Fetcher = {
       get: async (url, options) => {
         if (url.endsWith('/robots.txt')) {
-          robotsFollowed.push(options?.followRedirect === undefined);
+          robotsFollowed.push(options?.followRedirect?.('https://example.com/elsewhere') !== false);
 
           return politeResponse(url, 200, 'User-agent: *\nDisallow: /private');
         }
@@ -741,7 +832,7 @@ describe('PoliteFetcher host policy', () => {
       url: 'https://example.com/private/report'
     });
     expect(requested).toEqual(['https://example.com/old-report', 'https://example.com/report']);
-    expect(robotsFollowed).toEqual([true]);
+    expect(robotsFollowed).toEqual([false]);
   });
 
   it('returns the page a redirect reached, with every hop before it', async () => {
@@ -845,13 +936,20 @@ describe('PoliteFetcher host policy', () => {
 
 describe('isPrivateAddress special-purpose ranges', () => {
   it('refuses documentation addresses', () => {
-    for (const address of ['192.0.2.1', '198.51.100.7', '203.0.113.200', '2001:db8::1']) {
+    for (const address of ['192.0.2.1', '198.51.100.7', '203.0.113.200', '2001:db8::1', '3fff::', '3fff:fff:ffff::1']) {
       expect(isPrivateAddress(address), address).toBe(true);
     }
   });
 
   it('allows ordinary public addresses next to them', () => {
-    for (const address of ['192.0.3.1', '198.51.101.7', '203.0.114.1', '2001:4860:4860::8888', '8.8.8.8']) {
+    for (const address of [
+      '192.0.3.1',
+      '198.51.101.7',
+      '203.0.114.1',
+      '2001:4860:4860::8888',
+      '8.8.8.8',
+      '3fff:1000::1'
+    ]) {
       expect(isPrivateAddress(address), address).toBe(false);
     }
   });
@@ -887,6 +985,34 @@ describe('node fetcher bodies', () => {
       reason: 'unreachable'
     });
     expect(Date.now() - started).toBeLessThan(2_000);
+  });
+
+  it('closes a redirect that keeps sending a body instead of draining it', async () => {
+    let closed: Promise<void> = Promise.resolve();
+    handle = (_request, reply) => {
+      closed = new Promise((resolve) => reply.on('close', () => resolve()));
+      reply.writeHead(302, { location: '/next' });
+      reply.write(page);
+    };
+
+    const answer = await createNodeFetcher('Test').get(`${origin}/moved`, { followRedirect: () => false });
+    await closed;
+
+    expect(answer.status).toBe(302);
+  });
+
+  it('closes the connection when a compressed body cannot be decoded', async () => {
+    let closed: Promise<void> = Promise.resolve();
+    handle = (_request, reply) => {
+      closed = new Promise((resolve) => reply.on('close', () => resolve()));
+      reply.writeHead(200, { 'content-type': 'text/html', 'content-encoding': 'gzip' });
+      reply.write(Buffer.from('this is not gzip at all, and the body never ends'));
+    };
+
+    await expect(createNodeFetcher('Test').get(`${origin}/garbled`, { timeoutMs: 30_000 })).rejects.toMatchObject({
+      reason: 'unreachable'
+    });
+    await closed;
   });
 
   it('rejects a plain body shorter than its content-length', async () => {

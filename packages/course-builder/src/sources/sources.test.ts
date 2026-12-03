@@ -128,6 +128,13 @@ describe('parseSitemap', () => {
 
     expect(parseSitemap(xml).locations).toEqual(['https://x.com/real']);
   });
+
+  it('reads the root element after comments, so a comment that names an index does not make one', () => {
+    const xml =
+      '<?xml version="1.0"?><!-- was a <sitemapindex> --><urlset><url><loc>https://x.com/a</loc></url></urlset>';
+
+    expect(parseSitemap(xml).kind).toBe('urlset');
+  });
 });
 
 describe('readSitemapUrls', () => {
@@ -147,5 +154,42 @@ describe('readSitemapUrls', () => {
 
     expect(result.urls).toEqual(['https://x.com/a']);
     expect(result.failures).toEqual([{ url: 'https://x.com/sitemap.xml', reason: 'truncated-sitemap' }]);
+  });
+
+  const files: Record<string, string> = {
+    'https://x.com/index.xml': `<sitemapindex>${['a', 'b', 'c'].map((name) => `<sitemap><loc>https://x.com/${name}.xml</loc></sitemap>`).join('')}</sitemapindex>`,
+    'https://x.com/a.xml':
+      '<urlset><url><loc>https://x.com/1</loc></url><url><loc>https://x.com/2</loc></url></urlset>',
+    'https://x.com/b.xml': '<urlset><url><loc>https://x.com/3</loc></url></urlset>',
+    'https://x.com/c.xml': '<urlset><url><loc>https://x.com/4</loc></url></urlset>'
+  };
+  const sitemapFetcher: Fetcher = {
+    get: async (url): Promise<FetchResponse> => ({
+      url,
+      status: 200,
+      headers: {},
+      body: files[url] ?? '',
+      redirects: [],
+      truncated: false
+    })
+  };
+
+  it('says when the file limit leaves child sitemaps unread', async () => {
+    const capped = await readSitemapUrls('https://x.com/index.xml', { fetcher: sitemapFetcher, maxFiles: 3 });
+    const whole = await readSitemapUrls('https://x.com/index.xml', { fetcher: sitemapFetcher, maxFiles: 4 });
+
+    expect(capped.capped).toBe(true);
+    expect(whole).toMatchObject({
+      capped: false,
+      urls: ['https://x.com/1', 'https://x.com/2', 'https://x.com/3', 'https://x.com/4']
+    });
+  });
+
+  it('says when the URL limit drops listed pages, but not when the limit is met exactly', async () => {
+    const capped = await readSitemapUrls('https://x.com/a.xml', { fetcher: sitemapFetcher, maxUrls: 1 });
+    const exact = await readSitemapUrls('https://x.com/a.xml', { fetcher: sitemapFetcher, maxUrls: 2 });
+
+    expect(capped).toMatchObject({ capped: true, urls: ['https://x.com/1'] });
+    expect(exact).toMatchObject({ capped: false, urls: ['https://x.com/1', 'https://x.com/2'] });
   });
 });

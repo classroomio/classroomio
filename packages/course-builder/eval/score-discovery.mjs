@@ -11,7 +11,8 @@
  *   - source precision: share of the accepted documentation sources that are one of the truth's reviewed sources
  * Each miss and each extra source is listed with what discovery recorded, so every one can be explained. Spends no
  * model tokens. Needs a build of the package. Progress every 30 s, naming the sites still running; a site still
- * discovering after 5 minutes is recorded as timed out, so a run never passes 7 minutes.
+ * discovering after 5 minutes is recorded as timed out and its requests are cancelled, so a run never passes 7 minutes.
+ * Paths are compared case-sensitively, as servers serve them.
  * Writes eval-data/discovery-<sample>-<split>.json.
  * `--public-dns` resolves through public DNS servers, for runs on an unreliable local network.
  * Run: node eval/score-discovery.mjs [dev|held] [--sites=sites-icp.json] [--only=domain,...] [--public-dns]
@@ -49,19 +50,45 @@ const timer = setInterval(
   30_000
 );
 
-function withinLimit(promise) {
-  let timeout;
-  const limit = new Promise((_, reject) => {
-    timeout = setTimeout(() => reject(new Error(`timed out after ${SITE_LIMIT_MS / 1000} s`)), SITE_LIMIT_MS);
-  });
+/** The fetcher with every request, robots.txt included, ended when `signal` aborts. */
+function cancellableFetcher(signal) {
+  const untilAborted = (promise) =>
+    new Promise((resolve, reject) => {
+      if (signal.aborted) return reject(signal.reason);
 
-  return Promise.race([promise, limit]).finally(() => clearTimeout(timeout));
+      signal.addEventListener('abort', () => reject(signal.reason), { once: true });
+      promise.then(resolve, reject);
+    });
+
+  return {
+    get: (url, options) => {
+      const requestSignal = options?.signal ? AbortSignal.any([options.signal, signal]) : signal;
+
+      return fetcher.get(url, { ...options, signal: requestSignal });
+    },
+    robots: (origin) => untilAborted(fetcher.robots(origin))
+  };
+}
+
+/** Runs `work` with a site fetcher, aborting that fetcher's requests when the site limit passes. */
+function withinLimit(work) {
+  const controller = new AbortController();
+  const timeout = setTimeout(
+    () => controller.abort(new Error(`timed out after ${SITE_LIMIT_MS / 1000} s`)),
+    SITE_LIMIT_MS
+  );
+  const limit = new Promise((_, reject) => {
+    controller.signal.addEventListener('abort', () => reject(controller.signal.reason), { once: true });
+  });
+  const siteFetcher = cancellableFetcher(controller.signal);
+
+  return Promise.race([work(siteFetcher), limit]).finally(() => clearTimeout(timeout));
 }
 
 function parts(url) {
   const parsed = new URL(url);
 
-  return { host: parsed.hostname.replace(/^www\./, ''), path: parsed.pathname.replace(/\/+$/, '').toLowerCase() };
+  return { host: parsed.hostname.replace(/^www\./, '').toLowerCase(), path: parsed.pathname.replace(/\/+$/, '') };
 }
 
 function sameSource(left, right) {
@@ -77,10 +104,10 @@ const urlsOf = (source) => [source.url, ...(source.redirectChain ?? []), source.
 const matches = (discovered, truth) =>
   urlsOf(discovered).some((url) => urlsOf(truth).some((other) => sameSource(url, other)));
 
-async function scoreSite(domain) {
+async function scoreSite(domain, siteFetcher) {
   const truth = JSON.parse(readFileSync(join(ROOT, 'eval-data', domain, 'truth.json'), 'utf8'));
   const siteStart = Date.now();
-  const map = await discoverSources(truth.homepage?.url ?? `https://${domain}/`, { fetcher });
+  const map = await discoverSources(truth.homepage?.url ?? `https://${domain}/`, { fetcher: siteFetcher });
   const seconds = Number(((Date.now() - siteStart) / 1000).toFixed(1));
   const homeHost = parts(truth.homepage?.finalUrl ?? truth.homepage?.url ?? `https://${domain}/`).host;
 
@@ -142,7 +169,7 @@ await Promise.all(
   domains.map(async (domain) => {
     running.add(domain);
     try {
-      results.push(await withinLimit(scoreSite(domain)));
+      results.push(await withinLimit((siteFetcher) => scoreSite(domain, siteFetcher)));
     } catch (error) {
       results.push({ domain, error: String(error) });
     } finally {

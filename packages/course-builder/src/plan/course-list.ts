@@ -354,12 +354,24 @@ export function checkCourseList(
   };
 
   const usedKeys = new Set<string>();
+  const howToOwner = new Map<string, string>();
   const courses = draft.courses.map((course, index) => {
     let key = course.key.trim() || `course-${index + 1}`;
     while (usedKeys.has(key)) key = `${key}-${index + 1}`;
     usedKeys.add(key);
     const pageIds = [...new Set(course.pageIds.map(resolve).filter((pageId): pageId is string => !!pageId))];
     if (!pageIds.length) issues.push(`Course "${course.title}" lists no known pages.`);
+
+    for (const pageId of pageIds.filter((id) => cards.get(id)?.type === 'how-to')) {
+      const owner = howToOwner.get(pageId);
+      if (owner === undefined) {
+        howToOwner.set(pageId, course.title);
+      } else {
+        issues.push(
+          `How-to page ${refs.refOf(pageId)} is in both "${owner}" and "${course.title}"; give each how-to page to one course.`
+        );
+      }
+    }
 
     const notArticles = pageIds.filter((pageId) => cards.get(pageId)?.type !== 'article');
     if (course.kind === 'topic' && notArticles.length) {

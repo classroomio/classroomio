@@ -61,7 +61,7 @@ function escapeHtml(value: string): string {
  * Checks what the quiz stage wrote for the lessons, as quiz questions are checked: each in-lesson question is solved
  * blind against the blocks it cites and its wrong options audited (`checkAnswerKey`); each lesson's terms, when it has
  * at least `MIN_DECK_TERMS`, are matched blind to their shuffled meanings (`checkTermPairs`) and each meaning is
- * checked as a claim against the blocks it cites. What fails, or cannot be checked after retries, is dropped and
+ * checked as a claim against the blocks it cites, each check retried on its own. What fails, or cannot be checked after retries, is dropped and
  * listed; a lesson left with fewer than `MIN_DECK_TERMS` terms gets no deck, and a section whose quiz was written
  * without the ask is listed too. A spent budget or an unusable model rejects the check.
  */
@@ -116,14 +116,13 @@ export async function checkReinforcement(
     }
 
     const lesson = termClaims(lessonKey, terms, citationsOf);
-    const checks = await withRetries(
-      () =>
-        Promise.all([
-          checkTermPairs(caller, terms, blocks, options.signal),
-          checkLessonClaims(caller, lesson, blocks, { signal: options.signal })
-        ]),
+    const pairsCheck = withRetries(() => checkTermPairs(caller, terms, blocks, options.signal), options.signal);
+    const claimsCheck = withRetries(
+      () => checkLessonClaims(caller, lesson, blocks, { signal: options.signal }),
       options.signal
-    ).catch((error: unknown) => failed(error));
+    );
+    await Promise.allSettled([pairsCheck, claimsCheck]);
+    const checks = await Promise.all([pairsCheck, claimsCheck]).catch((error: unknown) => failed(error));
     if (typeof checks === 'string') {
       removed.push({ kind: 'lesson', target, reason: `key terms removed: ${checks}` });
       return;
@@ -184,17 +183,28 @@ export function reinforcementPosition(blocks: LessonBlock[], supportBlockIds: st
   return position;
 }
 
+function cites(blocks: LessonBlock[], supportBlockIds: string[]): boolean {
+  const support = new Set(supportBlockIds);
+
+  return blocks.some(
+    (block) =>
+      isTextBearing(block) && block.citations.some((citation) => citation.blockIds.some((id) => support.has(id)))
+  );
+}
+
 /**
  * Puts the verified in-lesson questions and term decks into their lessons as blocks of the catalogue's quiz-authored
  * types, each at `reinforcementPosition`, a question before a deck at the same place. An item whose lesson is not in
- * the course, whose type the catalogue lacks, whose input the entry's `validate` rejects or that cites no block of
- * the sources is left out and listed.
+ * the course, whose type the catalogue lacks, whose input the entry's `validate` rejects, that cites no block of the
+ * sources, or whose blocks the lesson's text cited as `written` (before repair) but no longer cites, is left out and
+ * listed.
  */
 export function placeReinforcement(
   course: PackageCourse,
   checked: Pick<CheckedReinforcement, 'questions' | 'decks'>,
   catalogue: readonly CatalogueBlock[],
-  citationsOf: (blockIds: string[]) => Citation[]
+  citationsOf: (blockIds: string[]) => Citation[],
+  written?: PackageCourse
 ): { course: PackageCourse; removed: RemovedReinforcement[]; placed: { questions: number; decks: number } } {
   const questionEntry = catalogue.find(
     (entry): entry is Extract<QuizCatalogueBlock, { from: 'question' }> =>
@@ -203,7 +213,10 @@ export function placeReinforcement(
   const pairsEntry = catalogue.find(
     (entry): entry is Extract<QuizCatalogueBlock, { from: 'pairs' }> => entry.by === 'quiz' && entry.from === 'pairs'
   );
-  const lessonKeys = new Set(course.sections.flatMap((section) => section.lessons.map((lesson) => lesson.key)));
+  const lessonsOf = (of: PackageCourse) =>
+    new Map(of.sections.flatMap((section) => section.lessons.map((lesson) => [lesson.key, lesson] as const)));
+  const lessons = lessonsOf(course);
+  const writtenLessons = lessonsOf(written ?? course);
   const removed: RemovedReinforcement[] = [];
   const placed = { questions: 0, decks: 0 };
   const items: Array<{
@@ -222,13 +235,22 @@ export function placeReinforcement(
   ) => {
     const citations = citationsOf(supportBlockIds);
     const built = entry && input ? input() : null;
-    const problems = !lessonKeys.has(lessonKey)
+    const lesson = lessons.get(lessonKey);
+    const writtenLesson = writtenLessons.get(lessonKey);
+    const teachingLost =
+      !!lesson &&
+      !!writtenLesson &&
+      cites(writtenLesson.blocks, supportBlockIds) &&
+      !cites(lesson.blocks, supportBlockIds);
+    const problems = !lesson
       ? ['its lesson is not in the course']
       : !entry || !built
         ? ['the catalogue has no block type for it']
         : !citations.length
           ? ['it cites no block of the sources']
-          : entry.validate(built);
+          : teachingLost
+            ? ['repair took out the text of its lesson that taught it']
+            : entry.validate(built);
     if (problems.length) {
       removed.push({ ...target, reason: `${target.reason}: ${problems.join('; ')}` });
       return;

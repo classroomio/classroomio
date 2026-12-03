@@ -241,7 +241,10 @@ const markdown = new Marked({
   async: false,
   renderer: {
     html: (token) => escapeHtml(token.text),
-    image: (token) => escapeHtml(token.text)
+    image: (token) => escapeHtml(token.text),
+    link(token) {
+      return this.parser.parseInline(token.tokens);
+    }
   }
 });
 
@@ -568,10 +571,7 @@ function continuesList(before: string, after: string): boolean {
 function chunksOf(text: string, offset: number, spans: Span[], results: SourceResult[], fetchedAt: string): Chunk[] {
   const chunks: Chunk[] = [];
   const separator = /\n\s*\n/g;
-  const fences = [...text.matchAll(/^(```|~~~)[^\n]*\n[\s\S]*?(?:^\1[ \t]*$|(?![\s\S]))/gm)].map(
-    (match) => [match.index, match.index + match[0].length] as const
-  );
-  const insideFence = (position: number) => fences.some(([from, to]) => position > from && position < to);
+  const insideFence = fencedAt(text);
   let start = 0;
   let pieceStart = 0;
   let listSoFar = '';
@@ -627,26 +627,41 @@ function chunksOf(text: string, offset: number, spans: Span[], results: SourceRe
   return chunks;
 }
 
+/** Whether a position of a Markdown text falls inside one of its fenced code blocks. */
+function fencedAt(text: string): (position: number) => boolean {
+  const fences = [...text.matchAll(/^(```|~~~)[^\n]*\n[\s\S]*?(?:^\1[ \t]*$|(?![\s\S]))/gm)].map(
+    (match) => [match.index, match.index + match[0].length] as const
+  );
+
+  return (position) => fences.some(([from, to]) => position > from && position < to);
+}
+
 function gapDetail(text: string): string {
   return text.replace(NOT_COVERED, '').replace(/\s+/g, ' ').trim();
 }
 
-/** Appends uncited prose to the last text block; false when there is none. */
-function appendToLastText(blocks: LessonBlock[], text: string): boolean {
-  const last = [...blocks].reverse().find((block) => block.type === 'text');
-  if (!last || last.type !== 'text') return false;
+/**
+ * Puts uncited prose where it was written: at the end of the text block right before it, else as a text block of its
+ * own that cites nothing, for the finish stage to cite or take out.
+ */
+function placeUncited(blocks: LessonBlock[], text: string): void {
+  const last = blocks[blocks.length - 1];
+  if (last?.type === 'text') {
+    last.html = `${last.html}\n${toHtml(text)}`;
+    return;
+  }
 
-  last.html = `${last.html}\n${toHtml(text)}`;
-
-  return true;
+  blocks.push({ type: 'text', html: toHtml(text), citations: [] });
 }
 
 /**
- * The lesson's blocks from its chunks; text from a not-in-sources marker to the end of its chunk becomes a gap. A fenced
- * `block:<type>` chunk of a catalogued type becomes that block, with the citations made inside it; one that is not a
- * JSON object, or cites nothing, is left out and named in `problems`. One that names an offered candidate of its type
- * becomes the candidate's input, with the writer's title if it gives one, citing the candidate's source block too; one
- * that names no offered candidate is kept as written, for the block-input check to send back.
+ * The lesson's blocks from its chunks, in the order written; text from a not-in-sources marker to the end of its chunk
+ * becomes a gap. Uncited prose joins the cited text that follows it, or is placed with `placeUncited` before a callout,
+ * a catalogued block or the end. A fenced `block:<type>` chunk of a catalogued type becomes that block, with the
+ * citations made inside it; one that is not a JSON object, or cites nothing, is left out and named in `problems`. One
+ * that names an offered candidate of its type becomes the candidate's input, with the writer's title if it gives one,
+ * citing the candidate's source block too, and the text around it that cites nothing itself is treated as uncited
+ * prose; one that names no offered candidate is kept as written, for the block-input check to send back.
  */
 function lessonBlocks(
   chunks: Chunk[],
@@ -687,8 +702,11 @@ function lessonBlocks(
         chunk.citedBetween && !candidate
           ? firstArrayItems(body).map(([from, to]) => chunk.citedBetween!(bodyAt + from, bodyAt + to))
           : [];
-      if (waiting && appendToLastText(blocks, waiting.text)) waiting = null;
-      if (before.trim()) blocks.push({ type: 'text', html: toHtml(before), citations: chunk.citations });
+      if (waiting) placeUncited(blocks, waiting.text);
+      waiting = null;
+      if (before.trim() && chunk.citations.length)
+        blocks.push({ type: 'text', html: toHtml(before), citations: chunk.citations });
+      else if (before.trim()) placeUncited(blocks, before);
       blocks.push({
         type: 'block',
         blockType,
@@ -696,7 +714,9 @@ function lessonBlocks(
         citations,
         ...(itemCitations.length && { itemCitations })
       });
-      if (after.trim()) blocks.push({ type: 'text', html: toHtml(after), citations: chunk.citations });
+      if (!after.trim()) continue;
+      if (chunk.citations.length) blocks.push({ type: 'text', html: toHtml(after), citations: chunk.citations });
+      else waiting = { text: after.trim(), citations: [] };
       continue;
     }
 
@@ -704,7 +724,8 @@ function lessonBlocks(
     if (callout) {
       const body = chunk.text.replace(CALLOUT, '').replace(/^>\s?/gm, '');
       const tone = callout[1].toLowerCase() as 'note' | 'tip' | 'warning';
-      if (waiting && appendToLastText(blocks, waiting.text)) waiting = null;
+      if (waiting) placeUncited(blocks, waiting.text);
+      waiting = null;
       if (body.trim()) blocks.push({ type: 'callout', tone, html: toHtml(body), citations: chunk.citations });
       continue;
     }
@@ -720,7 +741,7 @@ function lessonBlocks(
     waiting = null;
   }
 
-  if (waiting) appendToLastText(blocks, waiting.text);
+  if (waiting) placeUncited(blocks, waiting.text);
 
   return { blocks, uncited, gaps, problems };
 }
@@ -758,7 +779,8 @@ function piecesByMarker(parts: CitedTextPart[], marker: RegExp): { spans: Span[]
     full += part.text;
   }
 
-  const markers = [...full.matchAll(marker)];
+  const insideFence = fencedAt(full);
+  const markers = [...full.matchAll(marker)].filter((match) => !insideFence(match.index!));
   const pieces = new Map<string, Piece>();
   markers.forEach((match, index) => {
     const offset = match.index! + match[0].length;
@@ -808,7 +830,7 @@ export function toWrittenSection(
     );
     for (const detail of lessonGaps) gaps.push({ topic: lesson.title, detail });
     issues.push(...problems.map((problem) => `Lesson ${lesson.key}: ${problem}`));
-    if (!blocks.some((block) => block.type === 'text' || block.type === 'block')) {
+    if (!blocks.some((block) => (block.type === 'text' && block.citations.length) || block.type === 'block')) {
       issues.push(`Lesson ${lesson.key} has no cited text.`);
       continue;
     }

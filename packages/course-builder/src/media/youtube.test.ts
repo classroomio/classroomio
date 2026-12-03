@@ -48,6 +48,35 @@ describe('channel videos', () => {
     expect(await channelIdOf(fetcher, `https://www.youtube.com/channel/${CHANNEL}`)).toBe(CHANNEL);
   });
 
+  it('takes a channel id only from a YouTube channel address or a well-formed page value', async () => {
+    const fetcher = fetcherFor({
+      'https://www.youtube.com/@meta': '<meta itemprop="channelId" content="UCx&part=snippet">',
+      'https://www.youtube.com/@clean': `<meta itemprop="channelId" content="${CHANNEL}">`,
+      'https://evil.example/youtube.com/channel/UCfake': ''
+    });
+
+    expect(await channelIdOf(fetcher, 'https://www.youtube.com/@meta')).toBeNull();
+    expect(await channelIdOf(fetcher, 'https://www.youtube.com/@clean')).toBe(CHANNEL);
+    expect(await channelIdOf(fetcher, 'https://evil.example/youtube.com/channel/UCfake')).toBeNull();
+  });
+
+  it('passes the signal to every request and rejects once it aborts instead of returning no videos', async () => {
+    const controller = new AbortController();
+    const signals: Array<AbortSignal | undefined> = [];
+    const fetcher: Fetcher = {
+      async get(url: string, options?: FetchOptions): Promise<FetchResponse> {
+        signals.push(options?.signal);
+        controller.abort(new Error('cancelled'));
+        throw options?.signal?.reason ?? new Error('no signal');
+      }
+    };
+
+    await expect(
+      channelVideos(fetcher, 'https://www.youtube.com/@acme', { fetchedAt: 'now', signal: controller.signal })
+    ).rejects.toThrow('cancelled');
+    expect(signals).toEqual([controller.signal]);
+  });
+
   it('reads the feed without a key and keeps only videos oEmbed confirms', async () => {
     const oembed = (id: string) =>
       `https://www.youtube.com/oembed?url=${encodeURIComponent(`https://www.youtube.com/watch?v=${id}`)}&format=json`;
