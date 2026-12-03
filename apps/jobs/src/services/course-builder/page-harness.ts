@@ -1248,7 +1248,14 @@ async function playChallenge(page: HarnessPage, data: TPageDataOf<'challenge'>, 
   const expectState = async (when: string) => {
     const parts = data.terms.map((term) => runProgram(term.program, values));
     const sum = parts.reduce((total, part) => total + part, 0);
-    for (const goal of data.goals) if (sameTotal(sum, goal.total)) reached.add(goal.id);
+    for (const goal of data.goals)
+      if (
+        sameTotal(sum, goal.total) &&
+        data.inputs.every(
+          (input) => goal.changed.includes(input.id) || sameTotal(values[input.id], data.example.inputs[input.id])
+        )
+      )
+        reached.add(goal.id);
     const look = await page.kitUntil(
       `${when}, the inputs do not show ${JSON.stringify(values)} with the total ${sum} in [data-total]`,
       (current) =>

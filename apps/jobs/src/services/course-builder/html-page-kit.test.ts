@@ -129,6 +129,15 @@ describe('the visual kit pages', () => {
       refused({ ...page, goals: page.goals.map((goal) => ({ ...goal, inputs: { ...goal.inputs, seats: 99 } })) })
     ).toBe(true);
     expect(refused({ ...page, goals: page.goals.slice(0, 1) })).toBe(true);
+    expect(
+      refused({
+        ...page,
+        goals: [
+          ...page.goals.slice(1),
+          { id: 'g9', inputs: { seats: 10, hours: 0, support: 1 }, changed: ['seats', 'hours'], total: 170 }
+        ]
+      })
+    ).toBe(true);
     expect(refused({ ...page, terms: [{ ...page.terms[0], program: ['$seats', '*'] }] })).toBe(true);
     expect(refused({ ...page, terms: [{ ...page.terms[0], program: ['$nobody', 2, '*'] }] })).toBe(true);
   });

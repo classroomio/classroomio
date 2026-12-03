@@ -1,5 +1,6 @@
 import {
   compileExpression,
+  decimalsOf,
   formulaFormat,
   formulaGoals,
   runProgram,
@@ -205,6 +206,7 @@ export const ZKitContent = {
             (goal) =>
               allowed(goal.inputs) &&
               sameTotal(total(goal.inputs), goal.total) &&
+              !sameTotal(goal.total, page.example.result) &&
               goal.changed.every((key) => ids.includes(key) && goal.inputs[key] !== page.example.inputs[key]) &&
               ids.every((key) => goal.changed.includes(key) || goal.inputs[key] === page.example.inputs[key])
           ) &&
@@ -369,7 +371,6 @@ function challengeContent(
   const format = formulaFormat(visual, lesson);
   const example = visual.example!;
   const goals = formulaGoals(visual, format.decimals);
-  const decimals = (value: number) => (Number.isInteger(value) ? 0 : String(value).split('.')[1].length);
 
   return {
     kind: 'challenge',
@@ -387,8 +388,8 @@ function challengeContent(
         ? 1
         : 10 **
           -Math.max(
-            decimals(example.inputs[input.id]),
-            ...(input.range ? [decimals(input.range.min), decimals(input.range.max)] : [])
+            decimalsOf(example.inputs[input.id]),
+            ...(input.range ? [decimalsOf(input.range.min), decimalsOf(input.range.max)] : [])
           )
     })),
     limits: (visual.limits ?? []).map((limit) => ({ inputs: limit.inputs, max: limit.max })),

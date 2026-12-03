@@ -172,7 +172,7 @@ show(false);
     FRESH +
     String.raw`root.setAttribute('data-state', 'ready');
 var N = data.numbers, values = Object.create(null), reached = Object.create(null), fields = Object.create(null), last = null;
-function same(a, b) { return Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b)); }
+function same(a, b) { return isFinite(a) && isFinite(b) && Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b)); }
 function run(program) {
   var stack = [];
   program.forEach(function (step) {
@@ -346,7 +346,8 @@ function update(source) {
   });
   var count = 0;
   goalRows.forEach(function (row) {
-    if (same(sum, row.goal.total)) reached[row.goal.id] = true;
+    var kept = data.inputs.every(function (input) { return row.goal.changed.indexOf(input.id) >= 0 || same(values[input.id], data.example.inputs[input.id]); });
+    if (kept && same(sum, row.goal.total)) reached[row.goal.id] = true;
     var done = !!reached[row.goal.id];
     if (done) count++;
     row.item.setAttribute('data-reached', String(done));
