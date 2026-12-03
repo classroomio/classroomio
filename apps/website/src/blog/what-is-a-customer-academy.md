@@ -4,7 +4,7 @@ description: 'A customer academy is a branded learning site where customers lear
 imageUrl: 'https://classroomio.com/blog/what-is-a-customer-academy.png'
 date: '2026-11-18'
 author: Rotimi Best
-avatar: /blog/best.jpg
+avatar: https://assets.cdn.clsrio.com/www/team/best/best-192x192.png
 role: Founder
 tags: ['Customer Education', 'Guides']
 published: true

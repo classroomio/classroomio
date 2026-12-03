@@ -646,7 +646,7 @@ export const organizationRouter = new Hono()
   )
   /**
    * GET /organization/nav-counts
-   * Lightweight unfiltered totals for org sidebar items (courses, cohorts, media, tags)
+   * Lightweight unfiltered totals for org sidebar items (courses, cohorts, media, tags, audience)
    */
   .get('/nav-counts', authMiddleware, orgMemberMiddleware, async (c) => {
     try {
