@@ -3,10 +3,6 @@ reviews:
   path_filters:
     # Design/exploration HTML mocks — not shipped application code
     - '!prototypes/**'
-    # Temporary while the onboarding-v2 stack is reviewed in parts under the 150-file cap; removed on branch 4
-    - '!packages/course-builder/eval/**'
-    - '!prd/**'
-    - '!**/__snapshots__/**'
   path_instructions:
     - path: 'apps/{dashboard,api}/**'
       instructions: >-
