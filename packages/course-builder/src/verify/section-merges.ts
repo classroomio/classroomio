@@ -33,10 +33,19 @@ export function mergeSmallSections(source: PackageCourse): MergedSections {
     const moved = course.sections[from];
     kept.lessons.push(...moved.lessons);
     kept.check.push(...moved.check);
+    const firstTrueFalse = kept.check.findIndex((question) => question.type === 'true-false');
+    const extra = kept.check.filter(
+      (question, position) => question.type === 'true-false' && position !== firstTrueFalse
+    ).length;
+    if (extra) {
+      kept.check = kept.check.filter(
+        (question, position) => question.type !== 'true-false' || position === firstTrueFalse
+      );
+    }
     course.sections.splice(from, 1);
     merges.push({
       sectionKeys: [kept.key, moved.key],
-      reason: `A section needs at least ${MIN_SECTION_LESSONS} lessons.`
+      reason: `A section needs at least ${MIN_SECTION_LESSONS} lessons.${extra ? ` ${extra} extra true/false question${extra === 1 ? ' was' : 's were'} left out.` : ''}`
     });
     index = into;
   }

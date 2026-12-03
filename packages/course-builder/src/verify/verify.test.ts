@@ -1116,6 +1116,61 @@ describe('review fixes', () => {
     expect(finished).toBe(true);
   });
 
+  it('prefers a spent budget over a retryable failure when a solve batch mixes them', async () => {
+    const budget = new BudgetExceededError('checker', 1);
+
+    await expect(
+      settledAll([Promise.reject(new Error('retryable')), Promise.reject(budget), Promise.resolve(1)])
+    ).rejects.toBe(budget);
+  });
+
+  it('rejects ordering steps cited from two numbered lists', () => {
+    const steps: BlockLookup = new Map([
+      [
+        'a1',
+        { id: 'a1', text: 'First.', pageUrl: PAGE, kind: 'step', stepNumber: 1, listId: 'list-1', excludedByUrl: {} }
+      ],
+      [
+        'b1',
+        { id: 'b1', text: 'Second.', pageUrl: PAGE, kind: 'step', stepNumber: 2, listId: 'list-2', excludedByUrl: {} }
+      ]
+    ]);
+    const ordering = (supportBlockIds: string[]): QuizQuestion => ({
+      type: 'ordering',
+      prompt: 'Order',
+      points: 1,
+      options: [],
+      orderedSteps: ['First.', 'Second.'],
+      supportBlockIds,
+      bloom: 'apply'
+    });
+
+    expect(checkOrdering(ordering(['a1', 'b1']), steps)).toMatch(/more than one numbered list/);
+  });
+
+  it('flags a repeated option label before solving, without a model call', async () => {
+    const caller = fakeCaller(() => {
+      throw new Error('no model call expected');
+    });
+    const question: QuizQuestion = {
+      type: 'single',
+      prompt: 'How often?',
+      points: 1,
+      options: [
+        { label: 'An hour', correct: true },
+        { label: 'An  hour', correct: false },
+        { label: 'A day', correct: false }
+      ],
+      supportBlockIds: ['b1'],
+      bloom: 'remember'
+    };
+
+    expect(await checkAnswerKey(caller, question, { group: 'basics', index: 1 }, BLOCKS)).toMatchObject([
+      { kind: 'ambiguous-option' }
+    ]);
+    expect(caller.calls).toHaveLength(0);
+  });
+
   it('checks a two-word factual sentence, but not a lone word without a number', () => {
     expect(claimSentences('<p>TLS required.</p><p>Ok.</p><p>99.9%.</p>')).toEqual(['TLS required.', '99.9%.']);
   });

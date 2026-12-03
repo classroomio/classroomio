@@ -1,8 +1,7 @@
-import { BudgetExceededError, ModelConfigError } from '../llm/types';
 import { isTextBearing, type PackageCourse, type PackageLesson, type QuizQuestion } from '../package/schema';
 import { writerEntries, type CatalogueBlock, type WriterCatalogueBlock } from '../write/section-writer';
 import { mapLimit } from '../util/map-limit';
-import { checkAnswerKey } from './answer-keys';
+import { checkAnswerKey, stopsChecking } from './answer-keys';
 import { checkLessonClaims, type ClaimResult, type ClaimSource } from './claims';
 import { lessonCodeChecks, type CodeCheckContext } from './code-checks';
 import { citedSourceText, figureProblems } from './conformance';
@@ -79,11 +78,6 @@ const CHECK_ATTEMPTS = 3;
 
 function reasonOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
-}
-
-/** A failure no retry can mend, which stops the whole check: the budget is spent or the model cannot be used. */
-export function stopsChecking(error: unknown): boolean {
-  return error instanceof BudgetExceededError || error instanceof ModelConfigError;
 }
 
 /** Runs a check up to `CHECK_ATTEMPTS` times while it fails with something a retry can mend. */

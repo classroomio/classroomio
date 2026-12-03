@@ -964,6 +964,24 @@ describe('quizzes', () => {
     ]);
   });
 
+  it('drops a question whose two options share a label', () => {
+    const dupe = question({
+      prompt: 'How long is data kept?',
+      options: [
+        { label: 'An hour', correct: true },
+        { label: 'An  hour', correct: false },
+        { label: 'A day', correct: false }
+      ]
+    });
+
+    const checked = checkQuestions([dupe], blocks, checkTypes);
+
+    expect(checked.questions).toEqual([]);
+    expect(checked.problems).toEqual([
+      'Question 1 ("How long is data kept?"): two options share a label; give every option its own label.'
+    ]);
+  });
+
   it('drops a second question on one taught item, one naming no listed item, and a final question a section check asks while 10 are left', () => {
     const item = (number: number): TaughtItem => ({
       id: `meters#f${number}`,

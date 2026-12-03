@@ -6,7 +6,7 @@ import { ZQuizQuestion, type QuizQuestion } from '../package/schema';
 import type { BriefLesson, SectionBrief } from '../plan/briefs';
 import type { TaughtItem } from '../plan/lesson-spec';
 import { checkOrdering, singleAnswerProblem } from '../verify/answer-keys';
-import { stopsChecking } from '../verify/check-course';
+import { stopsChecking } from '../verify/answer-keys';
 import type { BlockLookup, StructuredCaller } from '../verify/types';
 
 const ZQuestionDraft = z.object({
@@ -94,6 +94,7 @@ function sourceBlocks(sources: BriefSource[]): BlockLookup {
       pageUrl: string;
       kind: string;
       stepNumber?: number;
+      listId?: string;
       excludedByUrl: Record<string, string>;
     }
   >();
@@ -105,6 +106,7 @@ function sourceBlocks(sources: BriefSource[]): BlockLookup {
         pageUrl: source.url,
         kind: block.kind,
         stepNumber: block.stepNumber,
+        listId: block.listId,
         excludedByUrl: {}
       });
     }
@@ -282,6 +284,12 @@ export function checkQuestions(
     const optionProblem = question.type === 'single' ? singleAnswerProblem(question.options) : null;
     if (optionProblem) {
       problems.push(`${label}: ${optionProblem}.`);
+      return;
+    }
+
+    const folded = question.options.map((option) => option.label.trim().replace(/\s+/g, ' '));
+    if (new Set(folded).size !== folded.length) {
+      problems.push(`${label}: two options share a label; give every option its own label.`);
       return;
     }
 

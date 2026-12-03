@@ -1,7 +1,7 @@
 import { isTextBearing, type Citation, type LessonBlock, type PackageCourse } from '../package/schema';
-import { checkAnswerKey, checkTermPairs } from '../verify/answer-keys';
+import { checkAnswerKey, checkTermPairs, stopsChecking } from '../verify/answer-keys';
 import { isGrounded, checkLessonClaims } from '../verify/claims';
-import { stopsChecking, withRetries } from '../verify/check-course';
+import { withRetries } from '../verify/check-course';
 import { lessonTarget, questionTarget, type BlockLookup, type StructuredCaller } from '../verify/types';
 import { mapLimit } from '../util/map-limit';
 import type { LessonQuestion, LessonTerm, Reinforcement } from './quizzes';

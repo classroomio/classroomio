@@ -18,6 +18,8 @@ export interface SourceBlock {
   excludedByUrl: Record<string, string>;
   kind: string;
   stepNumber?: number;
+  /** For steps: the ordered list they were read from, unique to the page. */
+  listId?: string;
 }
 
 export type BlockLookup = ReadonlyMap<string, SourceBlock>;

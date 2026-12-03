@@ -22,7 +22,8 @@ export function corpusBlockLookup(pages: CorpusPage[]): BlockLookup {
         pageUrls,
         excludedByUrl,
         kind: block.kind,
-        stepNumber: block.stepNumber
+        stepNumber: block.stepNumber,
+        listId: block.listId
       });
     }
   }
