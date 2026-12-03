@@ -47,7 +47,7 @@ ClassroomIO has three layers that catch errors, and each one catches what the la
 
 | Layer                | Where it lives                                                      | What it catches                                                          | What ClassroomIO does                                                                                                             |
 | -------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
-| try/catch            | Inside each route handler                                           | Errors you expect in that code, like "course not found"                  | `handleError` turns them into a clean response: our `AppError` keeps its status, bad input becomes a 400, a duplicate becomes a 409 |
+| try/catch            | Inside each route handler                                           | Errors you expect in that code, like "course not found"                  | `handleError` turns them into a clean response: our `AppError` keeps its status, a duplicate becomes a 409, anything else a 500. The public API's version, `handlePublicApiError`, also turns bad input into a 400 |
 | Global error handler | Hono, our web framework (`app.onError`)                             | Anything a route didn't catch                                            | Reports it to Sentry and answers 500, without leaking details                                                                     |
 | Process guard        | Node.js (`process.on('uncaughtException')` and `unhandledRejection`) | Errors outside any request, like a Redis client losing its connection in the background | Short Redis or Postgres blips are logged and survived. Anything else is reported to Sentry, and the process exits                 |
 
@@ -62,9 +62,9 @@ process.on('uncaughtException', (error) => {
 
 Why have this in our own code? We learned it the hard way: a routine Redis Cloud maintenance window once took down the whole API. A dropped Redis connection isn't a reason to stop serving courses, so short connection errors are now survived. But an error we don't recognise still stops the server on purpose: a process in an unknown state is worse than a clean restart.
 
-## 2. Connecting to Redis, without depending on it
+## 2. Connecting to Redis
 
-Redis holds the rate limits and some short-lived data. The server connects to it before it starts, but it never waits on Redis to succeed:
+Redis holds the rate limits and some short-lived data. The server connects to it before it starts listening:
 
 ```ts
 export async function connectRedis() {
@@ -73,12 +73,14 @@ export async function connectRedis() {
   try {
     await client.connect();
   } catch (error) {
-    // Don't throw: the API starts, and rate limiting and caching degrade gracefully
+    // Log it and don't throw
   }
 }
 ```
 
-No `REDIS_URL`? Redis features are off. Redis down? The failure is logged and the API starts anyway. A cache should make the server faster, not decide whether it runs.
+No `REDIS_URL`? Redis is skipped and its features are off. But if Redis is set up and down when the server starts, the client keeps retrying, and the server waits until Redis answers before it starts listening.
+
+Once the server is running, it's the other way round: a dropped Redis connection is one of the short blips the process guards from step 1 survive, and the client reconnects on its own.
 
 ## 3. Preloading verified custom domains
 
@@ -116,7 +118,7 @@ export const app = new Hono()
   .use('*', automationChangeLogMiddleware);
 ```
 
-- **Logging and security headers** run first, for every request.
+- **Logging and security headers** run near the start, for almost every request. Lesson pages that users write skip our security headers, because they carry their own.
 - **CORS** picks its rule by path: the dashboard, MCP and the public API each trust different callers.
 - **Session** asks Better Auth whether a user is logged in. Public paths skip it, because they never use cookies.
 - **Rate limiting** slows down anyone sending too many requests.
@@ -128,7 +130,7 @@ The public API is mounted on this same app, at `/public-api/v1`, with its own ch
 
 ## Wrapping up
 
-The ClassroomIO server starts in four steps, and each one is built to keep running when something around it fails: errors are caught in three layers, Redis is optional, and custom domains are loaded without blocking startup. After that, one Hono app and one row of middleware handle every request, from the dashboard, the public API or MCP.
+The ClassroomIO server starts in four steps: errors are caught in three layers, Redis connects before the server listens and its drops are survived after that, and custom domains are loaded without blocking startup. After that, one Hono app and one row of middleware handle every request, from the dashboard, the public API or MCP.
 
 Next week: who are you? How sign-in, API keys and OAuth tokens actually work.
 
