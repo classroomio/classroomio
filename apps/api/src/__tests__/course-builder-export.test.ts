@@ -783,17 +783,38 @@ describe('course builder export', () => {
         { ...plans, columns: [columns[0]], rows: plans.rows.map((row) => ({ ...row, values: [row.values[0]] })) }
       ])
     ).toBeNull();
+    expect(page.pages.dashboard([])).toBeNull();
 
     const pkg = learningPackage();
     pkg.courses[0].sections[1].lessons[0].blocks = [
       { type: 'block', blockType: 'html', input: one!, citations: [CITATION] },
+      { type: 'block', blockType: 'html', input: { kind: 'dashboard', groups: [] }, citations: [] },
       { type: 'block', blockType: 'html', input: merged!, citations: [CITATION] }
     ];
-    const pages = toCourseImportDraft(pkg, 'dashboards').lessons[1].blocks ?? [];
+    const draft = toCourseImportDraft(pkg, 'dashboards');
+    const pages = draft.lessons[1].blocks ?? [];
     expect(pages.flatMap((block) => ('page' in block ? [block.page.name] : []))).toEqual([
       'Plans',
       pkg.courses[0].sections[1].lessons[0].title
     ]);
+    expect(draft.warnings.filter((warning) => warning.code === 'page-dropped')).toMatchObject([
+      { blockType: 'html:dashboard' }
+    ]);
+  });
+
+  it('shows a page with the English labels of its kind when the package labels lack them', () => {
+    const { tryit, ...pages } = ENGLISH_PACKAGE_LABELS.pages!;
+    const pkg = learningPackage({ labels: { ...ENGLISH_PACKAGE_LABELS, pages } });
+    pkg.courses[0].sections[1].lessons[0].blocks = [
+      { type: 'block', blockType: 'html', input: PAGE_FIXTURES.tryit.small, citations: [] }
+    ];
+
+    const draft = toCourseImportDraft(pkg, 'dashboards');
+    const html = (draft.lessons[1].blocks ?? []).find((block) => 'page' in block);
+    if (!html || !('page' in html)) throw new Error('the try-it page is an HTML page draft');
+
+    expect(pageData(html.page.html)).toMatchObject({ kind: 'tryit', labels: tryit });
+    expect(draft.warnings.filter((warning) => warning.code === 'page-dropped')).toEqual([]);
   });
 
   it("compiles a page with the default theme when the organisation's theme would make it too large", () => {

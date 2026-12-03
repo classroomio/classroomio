@@ -377,7 +377,7 @@ function pageDraft(
     lang: page.lang,
     dir: RIGHT_TO_LEFT_LANGUAGES.has(page.lang.split('-')[0].toLowerCase()) ? 'rtl' : 'ltr',
     title,
-    labels: page.labels[kind]
+    labels: page.labels[kind] ?? DEFAULT_PAGE_LABELS[kind]
   });
   if (!data.success) return dropped(kind, 'its data is not valid for a page');
 

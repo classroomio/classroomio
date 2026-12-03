@@ -245,7 +245,9 @@ export const ZPageContent = {
     })
     .refine(
       (page) => {
-        const measures = JSON.stringify(page.groups[0].measures.map(({ id, name }) => [id, name]));
+        const [first] = page.groups;
+        if (!first) return false;
+        const measures = JSON.stringify(first.measures.map(({ id, name }) => [id, name]));
 
         return (
           distinct(page.groups.map((group) => group.id)) &&
