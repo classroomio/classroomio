@@ -47,7 +47,10 @@ export const handle: Handle = async ({ event, resolve }) => {
       ? new URL(pathname + event.url.search, 'https://api.classroomio.com')
       : new URL('/docs/api', event.url);
 
-    return Response.redirect(apiTarget.toString(), isApiClient ? 308 : 301);
+    return new Response(null, {
+      status: isApiClient ? 308 : 301,
+      headers: { location: apiTarget.toString(), vary: 'Authorization' }
+    });
   }
 
   const legacyTarget = resolveLegacyRedirect(pathname);
