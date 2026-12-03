@@ -1,3 +1,5 @@
+import { KIT_CSS, KIT_SCRIPT } from './html-page-kit-templates';
+
 /**
  * The fixed half of every HTML page code builds: the base stylesheet of each page kind (the default look, and the class
  * names a theme restyles) and the script that renders its data. Pages carry no text of their own: every word comes from
@@ -100,7 +102,8 @@ const KIND_CSS = {
 @media (max-width:560px){.cio-figure{grid-template-columns:1fr}}
 .cio-track-bg{fill:var(--cio-soft)}
 .cio-fill{fill:var(--cio-accent)}
-`
+`,
+  ...KIT_CSS
 } as const;
 
 export type TPageTemplateKind = keyof typeof KIND_CSS;
@@ -597,7 +600,8 @@ function show() {
   });
 }
 show();
-`
+`,
+  ...KIT_SCRIPT
 } satisfies Record<TPageTemplateKind, string>;
 
 /** The script of a page kind: the shared helpers, then the kind's own rendering, run once the data element exists. */

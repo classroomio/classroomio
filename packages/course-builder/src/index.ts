@@ -45,6 +45,7 @@ export * from './verify/section-merges';
 export * from './verify/lookup';
 export * from './verify/check-course';
 export * from './verify/conformance';
+export * from './verify/visuals';
 export * from './understand/card-limiter';
 export * from './understand/page-card';
 export * from './understand/glossary';

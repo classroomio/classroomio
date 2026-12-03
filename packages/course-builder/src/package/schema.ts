@@ -316,7 +316,31 @@ export const ZPageLabels = z.object({
     showAll: z.string().includes('{n}')
   }),
   map: z.object({ title: word, hint: word, objectives: word, keyTerms: word, lessons: z.string().includes('{n}') }),
-  dashboard: z.object({ measure: word })
+  dashboard: z.object({ measure: word }),
+  /** The visual kit's kinds are absent in packages built before it; the host then uses the English ones. */
+  tryit: z.object({ hint: word, outcome: word, silent: word, cases: word }).optional(),
+  challenge: z
+    .object({
+      hint: word,
+      goals: word,
+      reached: z.string().includes('{n}').includes('{total}'),
+      goalOne: z.string().includes('{input}').includes('{total}'),
+      goalTwo: z.string().includes('{input}').includes('{other}').includes('{total}'),
+      showMe: word,
+      done: word,
+      reset: word
+    })
+    .optional(),
+  parts: z
+    .object({
+      hint: word,
+      previous: word,
+      next: word,
+      restart: word,
+      step: z.string().includes('{n}').includes('{total}'),
+      contains: word
+    })
+    .optional()
 });
 export type PageLabels = z.infer<typeof ZPageLabels>;
 
@@ -385,7 +409,31 @@ export const ENGLISH_PACKAGE_LABELS: PackageLabels = {
       keyTerms: 'Key terms',
       lessons: 'Lessons: {n}'
     },
-    dashboard: { measure: 'Show' }
+    dashboard: { measure: 'Show' },
+    tryit: {
+      hint: 'Pick a choice for each condition to see what happens.',
+      outcome: 'What happens',
+      silent: "The lesson doesn't say.",
+      cases: 'Every case the lesson gives'
+    },
+    challenge: {
+      hint: "Change the numbers to see how the lesson's result is worked out.",
+      goals: 'Goals',
+      reached: '{n} of {total} reached',
+      goalOne: 'Change {input} to make {total}.',
+      goalTwo: 'Change {input} and {other} to make {total}.',
+      showMe: 'Show me',
+      done: 'Reached',
+      reset: 'Back to the example'
+    },
+    parts: {
+      hint: 'Step through the parts one at a time, or pick any part.',
+      previous: 'Previous',
+      next: 'Next',
+      restart: 'Start again',
+      step: 'Part {n} of {total}',
+      contains: 'Made up of'
+    }
   }
 };
 
