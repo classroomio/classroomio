@@ -30,8 +30,8 @@
     </div>
     <Badge variant="secondary">
       <ClockIcon class="custom" />
-      {$t('analytics.last_seen')}
-      {detail.member.lastActivityAt ? calDateDiff(detail.member.lastActivityAt) : $t('analytics.a_while_ago')}
+      {$t('student_progress.last_seen')}
+      {detail.member.lastActivityAt ? calDateDiff(detail.member.lastActivityAt) : $t('student_progress.a_while_ago')}
     </Badge>
   </Card.Content>
 
