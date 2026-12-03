@@ -19,7 +19,7 @@ The script pulls and starts: **postgres**, **redis**, **storage** (SeaweedFS obj
 
 It auto-generates secure values for `PRIVATE_SERVER_KEY` and `BETTER_AUTH_SECRET` when they are missing or left at placeholders, and randomizes the object-storage credentials on first provision.
 
-> **The jobs worker is required, not optional.** Without it, video processing, captions/transcription, AI course generation, and most emails are enqueued in Redis but never run: uploads stay stuck "processing" with no error. See [Background Jobs Worker](#background-jobs-worker) below.
+> **The jobs worker is required, not optional.** Without it, video processing, captions/transcription, AI course generation, audience bulk actions on more than 1,000 students, and most emails are enqueued in Redis but never run: uploads stay stuck "processing" with no error. See [Background Jobs Worker](#background-jobs-worker) below.
 
 ## Run from Pre-built Images (no build)
 
@@ -199,10 +199,11 @@ asynchronously:
 - **Transcription / captions:** via OpenAI Whisper (needs `OPENAI_API_KEY`)
 - **AI course generation:** the "generate a course with AI" agent
 - **Emails:** invites, notifications, and other non-auth emails
+- **Audience bulk actions:** archive, unarchive or delete of more than 1,000 students
 - **Maintenance:** periodic cleanup
 
 It shares Redis and the database with the API. It is started automatically by the full-stack
-script. If it is not running, jobs accumulate in Redis and silently never complete.
+script. If it is not running, jobs accumulate in Redis and silently never complete. Audience bulk actions that wait more than 24 hours fail instead of running when the worker starts.
 
 ```bash
 docker compose --env-file .env -p classroomio -f docker-compose.yaml logs -f jobs
