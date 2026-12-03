@@ -39,10 +39,19 @@
   const canCreateOrg = $derived(isReady && memberships.managed.length === 0);
   const pendingInvites = $derived(pendingInvitesApi.invites);
 
+  const session = authClient.useSession();
+
   let openingOrgId = $state<string | null>(null);
 
   onMount(() => {
     void pendingInvitesApi.fetchOnce();
+  });
+
+  $effect(() => {
+    const { isPending, isRefetching, data, error } = $session;
+    if (isPending || isRefetching || data || error) return;
+
+    window.location.replace(resolve('/login', {}));
   });
 
   function roleLabel(roleId?: number | null): string {
