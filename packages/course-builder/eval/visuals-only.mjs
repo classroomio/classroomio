@@ -4,12 +4,13 @@
  * and the corpus's locale like quiz-only.mjs (build-<plan-base>, build-<base>, build-spec, then build). One request a
  * finished section; the visuals are checked against their lessons and placed as the finish stage does, with the visual
  * kit page entry of the lesson block catalogue the jobs worker gives (`courseBuilderBlockCatalogue` in packages/core,
- * so run it with tsx). Spends real tokens: needs ANTHROPIC_API_KEY. Writes <data>/<site>/build-<variant>/finished-<course>.json
- * and visuals-cost.json.
+ * so run it with tsx). Spends real tokens: needs ANTHROPIC_API_KEY. Writes <data>/<site>/build-<variant>/finished-<course>.json,
+ * visuals-cost.json and drafts.json: each section's answer as the model wrote it, what the checks kept and dropped, and
+ * the text of each lesson as the request showed it, so a drop can be read without paying again.
  * `--dry` sends nothing and needs no key or variant: it prints each section's request size in characters and the most
  * it can cost. `--section=<key>` asks for one finished section only. `--data=<dir>` reads and writes the eval data there
  * instead of eval-data.
- * Run: npx tsx eval/visuals-only.mjs --site=<domain> --variant=<name> [--base=sonnet] [--plan-base=<name>] [--course=1]
+ * Run: ../core/node_modules/.bin/tsx eval/visuals-only.mjs --site=<domain> --variant=<name> [--base=sonnet] [--plan-base=<name>] [--course=1]
  *   [--section=<key>] [--dry] [--data=<dir>]
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -21,6 +22,7 @@ import {
   placeReinforcement,
   RoutedClient,
   sectionVisuals,
+  visualLessonText,
   visualsPrompt,
   visualsRequestMaxUsd,
   VISUALS_SYSTEM
@@ -82,8 +84,17 @@ const client = new RoutedClient({
   budget: { limitUsd: 3, spentUsd: 0 }
 });
 const startedAt = Date.now();
+const drafts = new Map();
+const recording = (sectionKey) => ({
+  modelFor: (role) => client.modelFor(role),
+  structured: async (request) => {
+    const draft = await client.structured(request);
+    drafts.set(sectionKey, draft);
+    return draft;
+  }
+});
 const written = await Promise.all(
-  sections.map((section) => sectionVisuals(client, section, section.lessons, { locale }))
+  sections.map((section) => sectionVisuals(recording(section.key), section, section.lessons, { locale }))
 );
 const visuals = written.flatMap((entry) => entry.visuals);
 const placed = placeReinforcement(
@@ -114,7 +125,7 @@ const summary = {
   ),
   skippedSections: written.flatMap((entry) => entry.skippedSections),
   removed: placed.removed,
-  placed: { tryit: placed.placed.tryit, challenge: placed.placed.challenge, parts: placed.placed.parts },
+  placed: placed.visuals,
   requests: client.ledger.entries.length,
   ...tokens,
   seconds: Math.round((Date.now() - startedAt) / 1000),
@@ -124,4 +135,17 @@ const out = join(data, site, `build-${variant}`);
 mkdirSync(out, { recursive: true });
 writeFileSync(join(out, `finished-${courseNumber}.json`), `${JSON.stringify({ course: placed.course }, null, 2)}\n`);
 writeFileSync(join(out, 'visuals-cost.json'), `${JSON.stringify(summary, null, 2)}\n`);
+writeFileSync(
+  join(out, 'drafts.json'),
+  `${JSON.stringify(
+    sections.map((section, index) => ({
+      section: section.key,
+      draft: drafts.get(section.key) ?? null,
+      checked: written[index],
+      texts: Object.fromEntries(section.lessons.map((lesson) => [lesson.key, visualLessonText(lesson)]))
+    })),
+    null,
+    2
+  )}\n`
+);
 console.log(JSON.stringify(summary));
