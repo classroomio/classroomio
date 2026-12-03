@@ -63,5 +63,6 @@ describe('fill-in-the-blank scoring', () => {
 
     expect(scoreAnswerForQuestion(question, fillBlankAnswer('red', 'blue'))).toBe(4);
     expect(scoreAnswerForQuestion(question, fillBlankAnswer('red'))).toBe(2);
+    expect(scoreAnswerForQuestion(question, fillBlankAnswer('blue'))).toBe(0);
   });
 });
