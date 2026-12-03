@@ -1077,7 +1077,7 @@ figure {
   z-index: 2;
   text-align: center;
   padding: 0 24px;
-  width: min(760px, 100%);
+  width: min(900px, 100%);
 }
 .float-mark {
   display: block;
@@ -1091,7 +1091,7 @@ figure {
 }
 .float-lines {
   position: relative;
-  height: clamp(80px, 11vw, 150px);
+  display: grid;
 }
 .float-line {
   font-family: 'Geist', sans-serif;
@@ -1100,10 +1100,7 @@ figure {
   line-height: 1.05;
   letter-spacing: -0.02em;
   color: var(--ink);
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
+  grid-area: 1 / 1;
   opacity: 0;
   transform: translateY(20px);
   filter: blur(10px);
@@ -5313,7 +5310,7 @@ figure {
     gap: 8px;
   }
   .float-line {
-    position: relative;
+    grid-area: auto;
     opacity: 1;
     transform: none;
     filter: none;
