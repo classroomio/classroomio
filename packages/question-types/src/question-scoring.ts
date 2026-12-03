@@ -167,9 +167,9 @@ function scoreFillBlank(
   const studentVals = answer.values.map((v) => String(v).trim().toLowerCase());
   if (expected.length === 0) return 0;
 
-  if (countTitleBlanks(question.title) <= 1) {
+  if (countTitleBlanks(question.title) === 1) {
     const studentJoined = studentVals.filter(Boolean).join(', ');
-    if (studentJoined && expected.includes(studentJoined)) return maxPoints;
+    return studentJoined && expected.includes(studentJoined) ? maxPoints : 0;
   }
 
   let correct = 0;

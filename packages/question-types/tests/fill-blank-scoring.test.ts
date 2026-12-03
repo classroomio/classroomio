@@ -33,6 +33,12 @@ describe('fill-in-the-blank scoring', () => {
       expect(scoreAnswerForQuestion(question, fillBlankAnswer('C'))).toBe(0);
       expect(scoreAnswerForQuestion(question, fillBlankAnswer(''))).toBe(0);
     });
+
+    it('gives no partial credit when extra values are typed', () => {
+      const feline = buildFillBlankQuestion('A ____ purrs.', 'cat, feline');
+
+      expect(scoreAnswerForQuestion(feline, fillBlankAnswer('cat', 'dog'))).toBe(0);
+    });
   });
 
   it('accepts a single multi-word answer', () => {
@@ -56,5 +62,6 @@ describe('fill-in-the-blank scoring', () => {
     const question = buildFillBlankQuestion('Name the two primary colours', 'red, blue');
 
     expect(scoreAnswerForQuestion(question, fillBlankAnswer('red', 'blue'))).toBe(4);
+    expect(scoreAnswerForQuestion(question, fillBlankAnswer('red'))).toBe(2);
   });
 });
