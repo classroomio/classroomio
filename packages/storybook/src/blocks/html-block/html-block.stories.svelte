@@ -135,7 +135,7 @@
 
 <Story
   name="Challenge page"
-  args={{ src: pageSrc(KIT_PAGES.challenge.html), name: 'challenge-L002.html', height: KIT_PAGES.challenge.height }}
+  args={{ src: pageSrc(KIT_PAGES.challenge.html), name: 'challenge-L010.html', height: KIT_PAGES.challenge.height }}
 />
 
 <Story
