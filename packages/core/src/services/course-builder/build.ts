@@ -1163,21 +1163,21 @@ export async function runCourseBuildFinish(jobId: string, courseBuildCourseId: s
 
 /**
  * What the build's budget has left over once what it spent is taken, each course still to be written or checked keeps
- * the rest of its estimate (or what its requests in flight hold, when more) and every other holder keeps what it holds:
- * all the lowest-priority uses of the budget, the page theme and lesson visuals, may spend, so they never set a course
- * aside.
+ * the rest of its estimate and every other holder keeps what it holds: all the lowest-priority uses of the budget, the
+ * page theme and lesson visuals, may spend, so they never set a course aside. A course's requests in flight are paid
+ * from its estimate, which already carries `COURSE_COST_MARGIN`; counting their most possible cost instead would leave
+ * nothing over while any course is being written, the only time visuals are asked for.
  */
 async function budgetLeftOverUsd(job: TCourseBuildJob): Promise<number> {
   const held = job.reservedUsdByHolder;
   const courses = (await listCourseBuildCourses(job.id)).filter((course) =>
     UNWRITTEN_COURSE_STATUSES.includes(course.status)
   );
-  const owedToCourses = courses.reduce((total, course) => {
-    const estimate = course.plan.estimateUsd ?? 0;
-    const left = Math.max(0, estimate - courseCostUsd(job.costByRole, course.position));
-
-    return total + Math.max(left, held[reservationHolder({ courseBuildCourseId: course.id })] ?? 0);
-  }, 0);
+  const owedToCourses = courses.reduce(
+    (total, course) =>
+      total + Math.max(0, (course.plan.estimateUsd ?? 0) - courseCostUsd(job.costByRole, course.position)),
+    0
+  );
   const courseHolders = new Set(courses.map((course) => reservationHolder({ courseBuildCourseId: course.id })));
   const heldElsewhere = Object.entries(held).reduce(
     (total, [holder, amount]) => (courseHolders.has(holder) ? total : total + amount),
