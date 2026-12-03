@@ -339,6 +339,7 @@ vi.mock('@cio/core/services/course-builder/read-media', () => ({
 
 import {
   addCourseBuildJobCost,
+  getCourseBuildJobById,
   releaseCourseBuildReservations,
   reserveCourseBuildBudget,
   settleCourseBuildBudget,
@@ -1041,6 +1042,37 @@ describe('lesson visuals', () => {
     expect(one).toBeTypeOf('function');
     expect(two).toBeNull();
     expect(three).toBeTypeOf('function');
+  });
+
+  it('keep the estimate of a course that moves on while the budget is read, until its spend shows', async () => {
+    let hold: (costUsd: number) => Promise<(() => void) | null> = async () => null;
+    stages.duringWrite = (input) => {
+      hold = input.holdVisuals;
+    };
+    const job = await plannedBuild();
+    const [first, second] = [...store.courses.values()].filter((course) => course.jobId === job.id);
+    await runCourseBuildWrite(job.id, first.id, host);
+    const row = store.jobs.get(job.id)!;
+    for (const course of store.courses.values()) {
+      if (course.jobId === job.id) course.plan = { ...course.plan, estimateUsd: 0 };
+    }
+    first.plan = { ...first.plan, estimateUsd: 0.06 };
+    first.status = 'CHECKING';
+    second.plan = { ...second.plan, estimateUsd: 0.94 };
+    row.costUsd = row.scope.budgetUsd - 1;
+    row.costByRole = { 'plan:planner': row.costUsd };
+    row.reservedUsdByHolder = {};
+    row.pageTheme = { state: 'default', reason: 'no-browser' };
+    vi.mocked(getCourseBuildJobById).mockImplementationOnce(async (jobId: string) => {
+      const before = structuredClone(store.jobs.get(jobId)!);
+      first.status = 'EXPORTING';
+      row.costUsd += 0.06;
+      row.costByRole = { ...row.costByRole, [`finish:${first.position + 1}:checker`]: 0.06 };
+
+      return before as never;
+    });
+
+    expect(await hold(0.01)).toBeNull();
   });
 });
 

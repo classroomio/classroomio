@@ -1168,13 +1168,18 @@ export async function runCourseBuildFinish(jobId: string, courseBuildCourseId: s
  * from its estimate, which already carries `COURSE_COST_MARGIN`; counting their most possible cost instead would leave
  * nothing over while any course is being written, the only time visuals are asked for. For the same reason what a
  * stage still running has spent (in the job's total, not yet in `costByRole`) comes out of the courses' estimates, and
- * counts on its own only where it is more.
+ * counts on its own only where it is more. The courses are read before the job row: a course only moves on once its
+ * spend is recorded, so one read as still to be written or checked keeps its estimate less what the newer job row shows
+ * it spent, and a course read as moved on has all its spend in that row. Null once the build is gone.
  */
-async function budgetLeftOverUsd(job: TCourseBuildJob): Promise<number> {
-  const held = job.reservedUsdByHolder;
-  const courses = (await listCourseBuildCourses(job.id)).filter((course) =>
+async function budgetLeftOverUsd(jobId: string): Promise<{ job: TCourseBuildJob; leftOverUsd: number } | null> {
+  const courses = (await listCourseBuildCourses(jobId)).filter((course) =>
     UNWRITTEN_COURSE_STATUSES.includes(course.status)
   );
+  const job = await getCourseBuildJobById(jobId);
+  if (!job) return null;
+
+  const held = job.reservedUsdByHolder;
   const owedToCourses = courses.reduce(
     (total, course) =>
       total + Math.max(0, (course.plan.estimateUsd ?? 0) - courseCostUsd(job.costByRole, course.position)),
@@ -1187,15 +1192,17 @@ async function budgetLeftOverUsd(job: TCourseBuildJob): Promise<number> {
   );
 
   const recordedUsd = Object.values(job.costByRole).reduce((total, cost) => total + cost, 0);
+  const leftOverUsd =
+    scopeOf(job).budgetUsd - recordedUsd - Math.max(owedToCourses, job.costUsd - recordedUsd) - heldElsewhere;
 
-  return scopeOf(job).budgetUsd - recordedUsd - Math.max(owedToCourses, job.costUsd - recordedUsd) - heldElsewhere;
+  return { job, leftOverUsd };
 }
 
 /** Whether the build's budget can pay for a page theme without taking from any course (`budgetLeftOverUsd`). */
 async function pageThemeAffordable(jobId: string): Promise<boolean> {
-  const job = await getCourseBuildJobById(jobId);
+  const budget = await budgetLeftOverUsd(jobId);
 
-  return !!job && (await budgetLeftOverUsd(job)) >= PAGE_THEME_MAX_USD;
+  return !!budget && budget.leftOverUsd >= PAGE_THEME_MAX_USD;
 }
 
 /**
@@ -1204,13 +1211,13 @@ async function pageThemeAffordable(jobId: string): Promise<boolean> {
  * use of the budget to go, before the theme and long before any course.
  */
 async function visualsAffordable(jobId: string, costUsd: number): Promise<boolean> {
-  const job = await getCourseBuildJobById(jobId);
-  if (!job) return false;
+  const budget = await budgetLeftOverUsd(jobId);
+  if (!budget) return false;
 
-  const theme = ZStoredPageTheme.safeParse(job.pageTheme);
+  const theme = ZStoredPageTheme.safeParse(budget.job.pageTheme);
   const themeSettled = theme.success && theme.data.state !== 'designing';
 
-  return (await budgetLeftOverUsd(job)) >= costUsd + (themeSettled ? 0 : PAGE_THEME_MAX_USD);
+  return budget.leftOverUsd >= costUsd + (themeSettled ? 0 : PAGE_THEME_MAX_USD);
 }
 
 /**
