@@ -144,7 +144,7 @@ export type WriterCatalogueBlock = CatalogueBlockFields & {
   );
 
 /**
- * A block type the section quiz request writes for a lesson, from one verified single-answer question or from verified
+ * A block type the quiz stage writes for a lesson, from one verified single-answer question or from verified
  * term pairs; the lesson writer is never offered it.
  */
 export type QuizCatalogueBlock = CatalogueBlockFields & { by: 'quiz' } & (

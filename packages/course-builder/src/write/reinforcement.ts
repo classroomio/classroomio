@@ -30,7 +30,7 @@ import {
 } from './section-writer';
 
 /**
- * What the section quiz requests are asked to write, from the quiz-authored entries of a catalogue: a practice page
+ * What the quiz stage is asked to write for the lessons, from the quiz-authored entries of a catalogue: a practice page
  * entry asks for key terms, which its matching game holds.
  */
 export function reinforcementAsk(catalogue: readonly CatalogueBlock[]): ReinforcementAsk {

@@ -66,7 +66,7 @@ export interface WrittenCourse {
   /** How the lessons measured against their specs; absent for courses written before lesson specs. */
   conformance?: { lessons: LessonConformance[]; rewritten: string[]; improved: string[] };
   /**
-   * The in-lesson questions and key terms the quiz requests wrote for written lessons, when the catalogue holds
+   * The in-lesson questions and key terms the quiz stage wrote for written lessons, when the catalogue holds
    * quiz-authored types; the finish stage checks them and places what passes.
    */
   reinforcement?: Reinforcement;
@@ -170,7 +170,7 @@ async function writeByLesson(
   return { section, conforming };
 }
 
-/** What the kept sections' quiz requests wrote for their lessons, for the lessons that were written. */
+/** What the quiz stage wrote for the kept sections' lessons, for the lessons that were written. */
 function writtenReinforcement(quizzes: Array<SectionQuiz | null>, sections: PackageSection[]): Reinforcement {
   const written = new Set(sections.flatMap((section) => section.lessons.map((lesson) => lesson.key)));
   const all = quizzes.flatMap((quiz) => (quiz?.reinforcement ? [quiz.reinforcement] : []));

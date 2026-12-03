@@ -6,6 +6,7 @@ import { ZQuizQuestion, type QuizQuestion } from '../package/schema';
 import type { BriefLesson, SectionBrief } from '../plan/briefs';
 import type { TaughtItem } from '../plan/lesson-spec';
 import { checkOrdering, singleAnswerProblem } from '../verify/answer-keys';
+import { stopsChecking } from '../verify/check-course';
 import type { BlockLookup, StructuredCaller } from '../verify/types';
 
 const ZQuestionDraft = z.object({
@@ -393,7 +394,7 @@ const SECTION_QUIZ_LINES = [
 
 export const SECTION_QUIZ_SYSTEM = SECTION_QUIZ_LINES.join('\n');
 
-/** What a section quiz request also writes for the lessons: in-lesson questions and key terms. */
+/** What the quiz stage also writes for the lessons of a section: in-lesson questions and key terms. */
 export interface ReinforcementAsk {
   questions: boolean;
   terms: boolean;
@@ -401,14 +402,18 @@ export interface ReinforcementAsk {
 
 const asksAnything = (ask: ReinforcementAsk) => ask.questions || ask.terms;
 
+const linesFrom = (heading: string) => SECTION_QUIZ_LINES.slice(SECTION_QUIZ_LINES.indexOf(heading));
+/** How a question is written and what every question follows, as the section quiz request says it. */
+const QUESTION_STEPS = linesFrom('How to write a question:').slice(0, -linesFrom('Question types:').length);
+const EVERY_QUESTION = linesFrom('Every question:');
+
 const LESSON_QUESTION_RULES = [
-  '- lessonQuestions: write the check and the final first, exactly as if this list were not asked for. Then, for each',
-  '  lesson listed, at most one single-choice question on its main point, asked inside the lesson right after it is',
-  '  taught, so the learner recalls what the lesson just said. It names its taught item in factRef and gives the lesson',
-  '  key in lesson. Its item may be one the check or the final tests too: then it asks about it in another situation,',
-  '  with other options, never a copy of that question. In why, say in one sentence, in the words of the sources, why',
-  '  the correct option is right. Leave a lesson out when none of its items makes a fair question. It follows every',
-  '  rule for a check question.'
+  '- lessonQuestions: for each lesson listed, at most one single-choice question on its main point, asked inside the',
+  '  lesson right after it is taught, so the learner recalls what the lesson just said. It names its taught item in',
+  '  factRef and gives the lesson key in lesson. Its item may be one a question under "Already asked" tests: then it',
+  '  asks about it in another situation, with other options, never a copy of that question. In why, say in one',
+  '  sentence, in the words of the sources, why the correct option is right. Leave a lesson out when none of its items',
+  '  makes a fair question.'
 ];
 
 const KEY_TERM_RULES = [
@@ -419,20 +424,26 @@ const KEY_TERM_RULES = [
   '  never names its own term or another listed term, so it cannot be matched by its words alone.'
 ];
 
-/**
- * The section quiz instructions: `SECTION_QUIZ_SYSTEM` exactly when nothing is asked for the lessons, else with the rules
- * for in-lesson questions and key terms before the closing line.
- */
-export function sectionQuizSystem(ask: ReinforcementAsk): string {
-  if (!asksAnything(ask)) return SECTION_QUIZ_SYSTEM;
-
+/** The instructions of the request that writes what `ask` names for the lessons of a section. */
+export function lessonItemsSystem(ask: ReinforcementAsk): string {
   return [
-    ...SECTION_QUIZ_LINES.slice(0, -1),
-    '',
-    'Also write, for the lessons listed:',
+    'You write what the lessons of one section of a product course show to reinforce what they just taught. None of it',
+    'is graded. The learners are new users of the product. Write, for the lessons listed:',
     ...(ask.questions ? LESSON_QUESTION_RULES : []),
     ...(ask.terms ? KEY_TERM_RULES : []),
-    ...SECTION_QUIZ_LINES.slice(-1)
+    '',
+    ...(ask.questions
+      ? [
+          ...QUESTION_STEPS,
+          'Every question is of type "single": exactly one correct option and 2 wrong ones; a third wrong one only when the',
+          'sources give another believable mistake. Never "all of the above" or "none of the above".',
+          '',
+          ...EVERY_QUESTION
+        ]
+      : [
+          'Write in the language of the sources, with UI names exactly as the sources write them.',
+          EVERY_QUESTION[EVERY_QUESTION.length - 1]
+        ])
   ].join('\n');
 }
 
@@ -454,19 +465,12 @@ const ZKeyTermDraft = z.object({
   supportBlockIds: z.array(z.string()).describe('The bracketed ids of the blocks that state the meaning')
 });
 
-type SectionQuizDraft = z.infer<typeof ZSectionQuizDraft> & {
-  lessonQuestions?: Array<z.infer<typeof ZLessonQuestionDraft>>;
-  keyTerms?: Array<z.infer<typeof ZKeyTermDraft>>;
-};
+const ZLessonItemsDraft = z.object({
+  lessonQuestions: z.array(ZLessonQuestionDraft),
+  keyTerms: z.array(ZKeyTermDraft)
+});
 
-function sectionQuizSchema(ask: ReinforcementAsk) {
-  if (!asksAnything(ask)) return ZSectionQuizDraft;
-
-  return ZSectionQuizDraft.extend({
-    ...(ask.questions && { lessonQuestions: z.array(ZLessonQuestionDraft) }),
-    ...(ask.terms && { keyTerms: z.array(ZKeyTermDraft) })
-  });
-}
+type LessonItemsDraft = Partial<z.infer<typeof ZLessonItemsDraft>>;
 
 /** A single-answer question asked inside one lesson, after the teaching it recalls. */
 export interface LessonQuestion {
@@ -486,12 +490,12 @@ export interface LessonTerm {
   supportBlockIds: string[];
 }
 
-/** What a section quiz request wrote for its lessons and passed the code checks, and why each other item was dropped. */
+/** What was written for a section's lessons and passed the code checks, and why each other item was dropped. */
 export interface Reinforcement {
   questions: LessonQuestion[];
   terms: LessonTerm[];
   problems: string[];
-  /** Sections whose quiz was written again without the ask, and why. */
+  /** Sections whose lessons got nothing because the request for it failed, and why. */
   skippedSections?: Array<{ sectionKey: string; reason: string }>;
 }
 
@@ -500,7 +504,7 @@ export interface SectionQuiz {
   /** The section's questions for the final quiz of its course. */
   final: CheckedQuestions;
   practiceTasks: QuizQuestion[];
-  /** Set when the request was asked for in-lesson questions or key terms. */
+  /** Set when in-lesson questions or key terms were asked for. */
   reinforcement?: Reinforcement;
 }
 
@@ -513,7 +517,7 @@ export const MAX_WHY_LENGTH = 300;
 const sameWords = (text: string) => text.normalize('NFKC').toLowerCase().replace(/\s+/g, ' ').trim();
 
 /**
- * The in-lesson questions and key terms of a section quiz answer that pass the code checks: a question meets the check
+ * The in-lesson questions and key terms of an answer that pass the code checks: a question meets the check
  * question rules, is single choice, belongs to a lesson of the section, is the first for its lesson, says why its
  * answer is right in at most `MAX_WHY_LENGTH` characters, tests an item no other lesson question tests, and is no copy
  * of one of `exercises` (the kept check and final questions): it may test an item they test, but never with their
@@ -521,7 +525,7 @@ const sameWords = (text: string) => text.normalize('NFKC').toLowerCase().replace
  * of the sources, is not repeated, and is short enough for a card.
  */
 export function reinforcementFrom(
-  draft: Pick<SectionQuizDraft, 'lessonQuestions' | 'keyTerms'>,
+  draft: LessonItemsDraft,
   material: QuizMaterial,
   brief: SectionBrief,
   exercises: QuizQuestion[] = []
@@ -616,7 +620,7 @@ export function reinforcementFrom(
   return { questions, terms, problems };
 }
 
-/** The lessons of a brief as the reinforcement part of a quiz prompt lists them, with the taught items of each. */
+/** The lessons of a brief as the request for their questions and key terms lists them, with the taught items of each. */
 function lessonsText(brief: SectionBrief, labels: ReadonlyMap<string, TaughtItem>): string {
   const labelOf = new Map([...labels].map(([label, item]) => [item.id, label]));
   const lines = brief.lessons.map((lesson) => {
@@ -650,12 +654,18 @@ export function finalQuestionShares(briefs: SectionBrief[]): number[] {
 
 const NOTHING_ASKED: ReinforcementAsk = { questions: false, terms: false };
 
+/** A section's objectives, taught items and sources, as the requests about its quiz and its lessons read them. */
+function sectionText(brief: SectionBrief, labels: ReadonlyMap<string, TaughtItem>, material: QuizMaterial): string {
+  const objectives = brief.section.objectives.map((objective) => `- ${objective.text} (${objective.bloom})`).join('\n');
+
+  return `<section title="${brief.section.title}">\nObjectives:\n${objectives}${taughtText(labels, material)}\n</section>\n${material.text}`;
+}
+
 /**
  * One section's check, its share of the final quiz and at most one practice task in a single request, which suits a
- * small model, and with `ask` its in-lesson questions and key terms in the same request. Asked once more when fewer
- * than 3 check questions or under half the final questions survive the checks. When an answer with `ask` reaches its
- * output limit, the section's quiz is written again without it, so the section keeps its check and final share and
- * has no in-lesson questions or key terms.
+ * small model: the same request whatever `ask` is, so what the lessons show never changes what the exercises test.
+ * Asked once more when fewer than 3 check questions or under half the final questions survive the checks. With
+ * `ask`, the section's in-lesson questions and key terms are then written in a request of their own (`lessonItems`).
  */
 export async function sectionQuiz(
   caller: StructuredCaller,
@@ -664,56 +674,20 @@ export async function sectionQuiz(
   signal?: AbortSignal,
   ask: ReinforcementAsk = NOTHING_ASKED
 ): Promise<SectionQuiz> {
-  if (!asksAnything(ask)) return writeSectionQuiz(caller, brief, finalQuestions, signal, NOTHING_ASKED);
-
-  try {
-    return await writeSectionQuiz(caller, brief, finalQuestions, signal, ask);
-  } catch (error) {
-    if (!(error instanceof ModelTruncatedError)) throw error;
-
-    const quiz = await writeSectionQuiz(caller, brief, finalQuestions, signal, NOTHING_ASKED);
-
-    return {
-      ...quiz,
-      reinforcement: {
-        questions: [],
-        terms: [],
-        problems: [],
-        skippedSections: [
-          {
-            sectionKey: brief.section.key,
-            reason: 'the quiz answer with them reached its output limit, so the section quiz was written without them'
-          }
-        ]
-      }
-    };
-  }
-}
-
-async function writeSectionQuiz(
-  caller: StructuredCaller,
-  brief: SectionBrief,
-  finalQuestions: number,
-  signal: AbortSignal | undefined,
-  ask: ReinforcementAsk
-): Promise<SectionQuiz> {
   const blocks = briefBlocks([brief]);
   const labels = taughtLabels([brief]);
   const material = quizMaterial([brief]);
-  const reinforced = asksAnything(ask);
-  const objectives = brief.section.objectives.map((objective) => `- ${objective.text} (${objective.bloom})`).join('\n');
-  const prompt = `<section title="${brief.section.title}">\nObjectives:\n${objectives}${taughtText(labels, material)}\n</section>\n${material.text}\n\nQuestions to write for the final quiz: ${finalQuestions}.${reinforced ? lessonsText(brief, labels) : ''}`;
-  const request = (problems: string[]): Promise<SectionQuizDraft> =>
+  const prompt = `${sectionText(brief, labels, material)}\n\nQuestions to write for the final quiz: ${finalQuestions}.`;
+  const request = (problems: string[]) =>
     caller.structured({
       role: 'quiz',
-      system: sectionQuizSystem(ask),
+      system: SECTION_QUIZ_SYSTEM,
       content: [{ type: 'text', text: withProblems(prompt, problems) }],
-      schema: sectionQuizSchema(ask),
+      schema: ZSectionQuizDraft,
       maxTokens: QUIZ_MAX_TOKENS,
       signal
     });
-  const checkedFrom = (draft: SectionQuizDraft) => ({
-    draft,
+  const checkedFrom = (draft: z.infer<typeof ZSectionQuizDraft>) => ({
     check: checkQuestions(withBlockIds(draft.check, material), blocks, CHECK_TYPES, labels),
     final: checkQuestions(withBlockIds(draft.final, material), blocks, FINAL_TYPES, labels),
     tasks: checkQuestions(withBlockIds(draft.practiceTasks, material), blocks, TASK_TYPES)
@@ -725,7 +699,6 @@ async function writeSectionQuiz(
     const longer = (first: CheckedQuestions, second: CheckedQuestions) =>
       second.questions.length >= first.questions.length ? second : first;
     checked = {
-      draft: longer(checked.check, retried.check) === retried.check ? retried.draft : checked.draft,
       check: longer(checked.check, retried.check),
       final: longer(checked.final, retried.final),
       tasks: longer(checked.tasks, retried.tasks)
@@ -742,14 +715,65 @@ async function writeSectionQuiz(
     factIds: checked.final.factIds.slice(0, finalQuestions),
     problems: checked.final.problems
   };
+  const quiz = { check, final, practiceTasks: checked.tasks.questions.slice(0, 1) };
+  if (!asksAnything(ask)) return quiz;
+
   return {
-    check,
-    final,
-    practiceTasks: checked.tasks.questions.slice(0, 1),
-    ...(reinforced && {
-      reinforcement: reinforcementFrom(checked.draft, material, brief, [...check.questions, ...final.questions])
-    })
+    ...quiz,
+    reinforcement: await lessonItems(caller, brief, [...check.questions, ...final.questions], ask, signal)
   };
+}
+
+/**
+ * The in-lesson questions and key terms `ask` names for a section's lessons, in one request that reads the section's
+ * sources, its lessons and what `exercises` (its kept check and final questions) already ask, so a question on an
+ * item they test asks about it differently; checked in code by `reinforcementFrom`. When the request fails for a
+ * reason that does not stop the build, or its answer reaches the output limit, the section's lessons get nothing and
+ * the section is listed with the reason.
+ */
+async function lessonItems(
+  caller: StructuredCaller,
+  brief: SectionBrief,
+  exercises: QuizQuestion[],
+  ask: ReinforcementAsk,
+  signal?: AbortSignal
+): Promise<Reinforcement> {
+  const labels = taughtLabels([brief]);
+  const material = quizMaterial([brief]);
+  const asked = exercises.map((exercise) => {
+    const answer = exercise.options.filter((option) => option.correct).map((option) => option.label);
+
+    return `- ${exercise.prompt}${answer.length ? ` Answer: ${answer.join('; ')}` : ''}`;
+  });
+  const already = asked.length ? `\n\nAlready asked by the section check and the final quiz:\n${asked.join('\n')}` : '';
+
+  try {
+    const draft: LessonItemsDraft = await caller.structured({
+      role: 'quiz',
+      system: lessonItemsSystem(ask),
+      content: [
+        { type: 'text', text: `${sectionText(brief, labels, material)}${lessonsText(brief, labels)}${already}` }
+      ],
+      schema: !ask.terms
+        ? ZLessonItemsDraft.pick({ lessonQuestions: true })
+        : !ask.questions
+          ? ZLessonItemsDraft.pick({ keyTerms: true })
+          : ZLessonItemsDraft,
+      maxTokens: QUIZ_MAX_TOKENS,
+      signal
+    });
+
+    return reinforcementFrom(draft, material, brief, exercises);
+  } catch (error) {
+    if (signal?.aborted || stopsChecking(error)) throw error;
+
+    const reason =
+      error instanceof ModelTruncatedError
+        ? 'their answer reached its output limit'
+        : `the request for them failed: ${error instanceof Error ? error.message : String(error)}`;
+
+    return { questions: [], terms: [], problems: [], skippedSections: [{ sectionKey: brief.section.key, reason }] };
+  }
 }
 
 /**

@@ -182,7 +182,7 @@ type TPagePolicy = {
  *   `check`. `claims` checks its text against the pages it cites like lesson text. `figures` also requires every number
  *   of its input to be written in the text it cites, in one unit form and as a quantity (not a year, version, id or
  *   phone number), then asks `figures` what else that text rules out.
- * - `catalogue` `by: 'quiz'`: the section quiz request writes it for a lesson `from` a single-answer `question` or
+ * - `catalogue` `by: 'quiz'`: the quiz stage writes it for a lesson `from` a single-answer `question` or
  *   from term `pairs`, checked like quiz questions; code places it after the teaching it covers through
  *   `fromQuestion` or `fromPairs`. The lesson writer is never offered it.
  * - `page`: code assembles verified items (a course's key terms for its matching game, its objectives, procedures and

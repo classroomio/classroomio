@@ -6,8 +6,8 @@
  * check goes on the finished section that holds its lessons. Spends real tokens: needs ANTHROPIC_API_KEY. Writes
  * eval-data/<site>/build-<variant>/finished-<course>.json and quiz-cost.json.
  * `--reinforce` gives the quiz requests the lesson block catalogue the jobs worker gives them (`courseBuilderBlockCatalogue`
- * in packages/core, so run it with tsx), so they also write in-lesson questions and key terms; these are checked and
- * placed in the base lessons as the finish stage does, and counted in quiz-cost.json. `--plan-base=<name>` reads the
+ * in packages/core, so run it with tsx), so a second request a section writes in-lesson questions and key terms; these are checked and
+ * placed in the base lessons as the finish stage does, with the course's matching game, and counted in quiz-cost.json. `--plan-base=<name>` reads the
  * plan from build-<name> first, for a base built on another variant's plan.
  * Run: node eval/quiz-only.mjs --site=<domain> --variant=<name> [--base=sonnet] [--course=1] [--reinforce]
  */
@@ -130,7 +130,9 @@ const fetchedAt =
   )[0]?.fetchedAt ?? new Date().toISOString();
 const citationsOf = briefCitations(briefs, fetchedAt);
 const checkedReinforcement = written.length
-  ? await checkReinforcement(client, reinforcement, corpusBlockLookup(corpus.pages), citationsOf)
+  ? await checkReinforcement(client, reinforcement, corpusBlockLookup(corpus.pages), citationsOf, {
+      game: catalogue.some((entry) => entry.by === 'page' && !!entry.pages.practice)
+    })
   : null;
 const placed = checkedReinforcement ? placeReinforcement(quizzed, checkedReinforcement, catalogue, citationsOf) : null;
 const course = placed?.course ?? quizzed;
@@ -159,7 +161,8 @@ const summary = {
       checked: {
         questions: checkedReinforcement.questions.length,
         decks: checkedReinforcement.decks.length,
-        terms: checkedReinforcement.decks.reduce((sum, deck) => sum + deck.terms.length, 0)
+        terms: checkedReinforcement.decks.reduce((sum, deck) => sum + deck.terms.length, 0),
+        game: checkedReinforcement.game.map((round) => round.length)
       },
       removed: [...checkedReinforcement.removed, ...placed.removed],
       placed: placed.placed
