@@ -4,7 +4,7 @@
   import { Alert, AlertDescription, AlertTitle } from '@cio/ui/base/alert';
   import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
   import CircleXIcon from '@lucide/svelte/icons/circle-x';
-  import { onDestroy, untrack } from 'svelte';
+  import { onDestroy, onMount, untrack } from 'svelte';
   import { invalidateAll } from '$app/navigation';
   import { t } from '$lib/utils/functions/translations';
   import { currentOrg } from '$lib/utils/store/org';
@@ -25,10 +25,11 @@
 
   let loadedOrgId = '';
   let knownReady: Set<string> | null = null;
+  let now = $state(Date.now());
 
   const build = $derived(courseBuildApi.latest);
   const site = $derived(build?.sources[0] ? sourceLabel(build.sources[0]) : '');
-  const visible = $derived(showsCourseBuildCard(build));
+  const visible = $derived(showsCourseBuildCard(build, now));
   const bodyKey = $derived(build ? courseBuildCardBodyKey(build) : null);
   const waiting = $derived(Boolean(build && isCourseBuildActive(build)));
   const canRetry = $derived(canRetryCourseBuild(build));
@@ -50,14 +51,19 @@
     const ready = readyCourseIds(build);
     const previous = knownReady;
     knownReady = ready;
-    if (previous) {
-      if ([...ready].some((id) => !previous.has(id))) void invalidateAll();
-
-      return;
-    }
-
     const listedCourseIds = untrack(() => new Set(coursesApi.orgCourses.map((course) => course.id)));
-    if (hasUnlistedReadyCourse(build, listedCourseIds)) void invalidateAll();
+    const hasNewReady = previous
+      ? [...ready].some((id) => !previous.has(id))
+      : hasUnlistedReadyCourse(build, listedCourseIds, now);
+    if (hasNewReady) void invalidateAll();
+  });
+
+  onMount(() => {
+    const clock = setInterval(() => {
+      now = Date.now();
+    }, 60_000);
+
+    return () => clearInterval(clock);
   });
 
   onDestroy(() => courseBuildApi.stopWatching());
@@ -101,7 +107,7 @@
         </div>
       {/if}
 
-      {#if build.sources.length}
+      {#if build.sources.length || build.courses.length}
         <CourseBuildProgress {build} links />
       {/if}
     </div>

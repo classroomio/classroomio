@@ -14,7 +14,7 @@ const STOPPED_CARD_TTL_MS = 24 * 60 * 60 * 1_000;
  * Whether the Courses page shows the build's card. A running build always does; one that ended with nothing to build or
  * failed keeps it for a day, so the person can read why instead of watching the card vanish mid-read.
  */
-export function showsCourseBuildCard(build: CourseBuildSummary | null | undefined, now = Date.now()): boolean {
+export function showsCourseBuildCard(build: CourseBuildSummary | null | undefined, now: number): boolean {
   if (!build) return false;
   if (isCourseBuildActive(build)) return true;
   if (build.status !== 'NOTHING_TO_BUILD' && build.status !== 'FAILED' && !isOutlineBuild(build)) return false;
@@ -187,7 +187,7 @@ const RECENT_BUILD_MS = 10 * 60 * 1_000;
 export function hasUnlistedReadyCourse(
   build: CourseBuildSummary,
   listedCourseIds: ReadonlySet<string>,
-  now = Date.now()
+  now: number
 ): boolean {
   if (!isCourseBuildActive(build)) {
     const endedAt = Date.parse(build.finishedAt ?? build.createdAt);

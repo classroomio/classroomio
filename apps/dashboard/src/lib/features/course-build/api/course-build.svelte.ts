@@ -86,15 +86,17 @@ class CourseBuildApi extends BaseApi {
       if (isLoaded && !isCourseBuildActive(this.latest)) return;
 
       await new Promise<void>((done) => {
-        const timer = setTimeout(done, COURSE_BUILD_POLL_INTERVAL_MS);
-        signal.addEventListener(
-          'abort',
-          () => {
-            clearTimeout(timer);
-            done();
-          },
-          { once: true }
-        );
+        const timer = setTimeout(() => {
+          signal.removeEventListener('abort', onAbort);
+          done();
+        }, COURSE_BUILD_POLL_INTERVAL_MS);
+
+        function onAbort() {
+          clearTimeout(timer);
+          done();
+        }
+
+        signal.addEventListener('abort', onAbort, { once: true });
       });
     }
   }
