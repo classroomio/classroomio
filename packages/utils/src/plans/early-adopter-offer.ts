@@ -1,5 +1,5 @@
 export const EARLY_ADOPTER_OFFER = {
-  endsAt: '2026-11-30',
+  endsAt: '2026-12-04',
   postPath: '/blog/early-adopter'
 } as const;
 
