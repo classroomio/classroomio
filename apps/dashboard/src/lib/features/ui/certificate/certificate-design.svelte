@@ -7,7 +7,7 @@
   import ZapIcon from '@lucide/svelte/icons/zap';
   import { t } from '$lib/utils/functions/translations';
   import { CERTIFICATE_TEMPLATES, type CertificateDesign, type CertificateRenderData } from '@cio/certificates';
-  import { isFreePlan } from '$lib/utils/store/org';
+  import { canUseCertificates } from '$lib/utils/store/org';
 
   interface Props {
     design: CertificateDesign;
@@ -70,10 +70,10 @@
         <Button
           variant="secondary"
           class="w-full justify-center"
-          disabled={$isFreePlan || disabled || !editorHref}
+          disabled={!$canUseCertificates || disabled || !editorHref}
           href={editorHref}
         >
-          {#if $isFreePlan}
+          {#if !$canUseCertificates}
             <ZapIcon class="size-4" />
           {/if}
           {$t('certificate.editor.customize_design')}

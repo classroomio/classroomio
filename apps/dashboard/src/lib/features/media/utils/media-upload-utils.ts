@@ -3,6 +3,7 @@ import {
   getFileUploadAcceptAttribute,
   resolveFileUploadMimeType
 } from '@cio/utils/file-upload';
+import type { ResourceUsage } from '@cio/utils/plans';
 
 import {
   MEDIA_UPLOAD_MAX_CONCURRENT,
@@ -84,4 +85,32 @@ export function pickUploadsToStart(
   }
 
   return picked;
+}
+
+/**
+ * Splits picked files into those that fit in the organization's remaining storage and those that do not, counting
+ * files already queued or uploading against the space left. An unlimited plan or missing usage lets every file through.
+ */
+export function splitFilesByStorage(
+  files: File[],
+  storageUsage: ResourceUsage | undefined,
+  pendingBytes: number
+): { accepted: File[]; overLimit: File[] } {
+  if (!storageUsage || storageUsage.limit === null) return { accepted: files, overLimit: [] };
+
+  let remainingBytes = storageUsage.limit - storageUsage.used - pendingBytes;
+  const accepted: File[] = [];
+  const overLimit: File[] = [];
+
+  for (const file of files) {
+    if (file.size > remainingBytes) {
+      overLimit.push(file);
+      continue;
+    }
+
+    remainingBytes -= file.size;
+    accepted.push(file);
+  }
+
+  return { accepted, overLimit };
 }

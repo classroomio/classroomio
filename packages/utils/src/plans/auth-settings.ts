@@ -1,4 +1,4 @@
-import { PLAN } from './constants';
+import { PLAN_FEATURE, hasPlanFeature } from './entitlements';
 
 /**
  * Whether an org may edit the signup-policy controls on
@@ -14,9 +14,5 @@ export function canUseBasicAuthSettings(planName: string | null | undefined, isS
     return true;
   }
 
-  if (!planName || planName === PLAN.BASIC) {
-    return false;
-  }
-
-  return planName === PLAN.EARLY_ADOPTER || planName === PLAN.ENTERPRISE;
+  return hasPlanFeature(planName, PLAN_FEATURE.BASIC_AUTH_SETTINGS);
 }

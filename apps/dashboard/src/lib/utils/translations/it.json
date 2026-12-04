@@ -134,15 +134,16 @@
       "other_organizations": "Altre organizzazioni",
       "learning": "Apprendimento",
       "add_organization": "Aggiungi organizzazione",
-      "current": "Organizzazione corrente"
+      "current": "Organizzazione corrente",
+      "academies_used": "{used}/{allowance}"
     },
     "workspaces": {
       "page_title": "Spazi di lavoro",
       "page_description": "Gestisci gli spazi di lavoro con il tuo account. Le aree di lavoro condividono un singolo abbonamento e un utilizzo in pool.",
       "create_cta": "Crea spazio di lavoro",
       "create_cta_used": "{used} Di {allowance} usato",
-      "create_cta_disabled_limit": "Hai raggiunto il {allowance}-limite dello spazio di lavoro. Contattaci per espandere.",
-      "create_cta_disabled_upgrade": "L'area di lavoro multipla è una funzionalità Enterprise.",
+      "create_cta_disabled_limit": "Hai usato tutti i {allowance} spazi di lavoro del tuo piano.",
+      "create_cta_disabled_upgrade": "Aggiorna il tuo piano per aggiungere altri spazi di lavoro.",
       "upgrade_link": "Aggiornamento",
       "primary_badge": "Primario",
       "delete_action": "Eliminare",
@@ -915,7 +916,9 @@
         "confirm_title": "Invitare gli studenti nel team?",
         "confirm_description": "Queste persone sono già studenti di questa organizzazione: {emails}. Vuoi invitarle come {role}? Il loro ruolo cambierà solo dopo aver accettato l’invito.",
         "existing": "Queste persone fanno già parte del team: {members}. Usa il selettore del ruolo in Membri del team per modificare il loro ruolo."
-      }
+      },
+      "seats": "({used} di {limit} membri)",
+      "seats_left": "{count, plural, =0 {Nessun posto rimasto} one {# posto rimasto} other {# posti rimasti}}"
     },
     "auth": {
       "page_subtitle": "Controlla la registrazione, l'accesso, l'SSO e l'accesso basato su token per questa organizzazione.",
@@ -1407,6 +1410,19 @@
         "warning": "L'ultimo pagamento non è andato a buon fine. Aggiorna il metodo di pagamento prima del {date} per continuare a iscrivere nuovi studenti.",
         "blocked": "L'ultimo pagamento non è andato a buon fine, quindi i nuovi studenti non possono iscriversi. Aggiorna il metodo di pagamento per riprendere le iscrizioni.",
         "action": "Aggiorna metodo di pagamento"
+      },
+      "current_plan": "Piano attuale: {plan}",
+      "legacy_plan": "Early Adopter è un piano legacy. Lo mantieni, con tutti i suoi vantaggi, finché il tuo abbonamento resta attivo.",
+      "change_plan": "Cambia piano",
+      "upgrade": "Esegui l'upgrade",
+      "usage": {
+        "heading": "Utilizzo",
+        "students": "Studenti",
+        "team_members": "Membri del team",
+        "academies": "Accademie",
+        "storage": "Spazio di archiviazione",
+        "of_limit": "{used} di {limit}",
+        "unlimited": "{used} di illimitato"
       }
     },
     "ai_credits": {
@@ -1795,7 +1811,7 @@
     "unlock": "Sblocca funzionalità illimitate e investi nel nostro futuro",
     "upgrade": "Aggiorna ora",
     "upgrade_now": "Aggiorna ora",
-    "upgrade_label": "Aggiornamento",
+    "upgrade_to_plan": "Passa a {plan}",
     "upgrade_count": "{studentCount}/{studentLimit}",
     "upgrade_students": "{studentCount} Di {studentLimit} studenti",
     "upgrade_left": "{count} Sinistra",
@@ -1816,7 +1832,7 @@
       "heading": "Piano di aggiornamento",
       "thanks": "Grazie per il vostro supporto",
       "plan": "Il tuo piano include fantastici vantaggi e vantaggi, incluso l'accesso a tutte le funzionalità future rilasciate.",
-      "save": "Risparmia 2 mesi",
+      "save": "Risparmia il 50%",
       "close": "Vicino",
       "learn": "Saperne di più",
       "month": "mese",
@@ -1832,6 +1848,23 @@
         "title_closing": "Prezzo basso di proposito. Sta per finire.",
         "body": "Manteniamo ClassroomIO accessibile perché lo costruiamo insieme ai nostri clienti, non solo per loro. Blocca la tariffa di oggi prima del {date}. Dopo quella data il piano Early Adopter chiude e si applicano i nuovi prezzi.",
         "link": "Scopri perché lo facciamo"
+      },
+      "plan_active": "Ora sei sul piano {plan}.",
+      "cta": {
+        "upgrade": "Esegui l'upgrade",
+        "switch": "Passa a {plan}",
+        "current": "Piano attuale",
+        "unavailable": "Disponibile a breve",
+        "admin_only": "Solo gli amministratori possono cambiare il piano",
+        "contact": "Contattaci"
+      },
+      "early_adopter_switch": {
+        "title": "Lasciare il piano Early Adopter?",
+        "body": "Passare a {plan} termina definitivamente il tuo piano Early Adopter. Ogni vantaggio Early Adopter che {plan} non include si interrompe al cambio e non potrai tornare indietro.",
+        "billing_change": "Il tuo abbonamento attuale passa a {plan}, quindi ti verrà addebitato una sola volta.",
+        "billing_checkout": "Dopo esserti abbonato, annulla il tuo abbonamento Early Adopter nella fatturazione per non ricevere un doppio addebito.",
+        "cancel": "Mantieni Early Adopter",
+        "confirm": "Passa a {plan}"
       }
     }
   },
@@ -2223,6 +2256,7 @@
         "save": "Salva",
         "your_domain": "Il tuo dominio",
         "custom_domain_error": "Non puoi aggiungere un dominio di primo livello come dominio personalizzato. Utilizza invece un sottodominio come \"corsi.[il tuo sito web].com\" o \"www.[il tuo sito web].com\".",
+        "plan_required": "I domini personalizzati richiedono il piano Growth o superiore.",
         "custom_domain_not_classroomio": "Il dominio non può contenere \"classroomio\"",
         "custom_domain_success": "Dominio personalizzato aggiunto correttamente",
         "dns_description": "Imposta il seguente record sul tuo provider DNS per continuare:",
@@ -5788,10 +5822,13 @@
     "download_course": "Esegui l'upgrade per scaricare il corso",
     "required": "Aggiornamento richiesto",
     "enterprise_required": "Questa funzionalità richiede un piano Enterprise.",
-    "public_api_required": "Esegui l'upgrade a Early Adopter o Enterprise per accedere all'API pubblica.",
+    "public_api_required": "Esegui l'upgrade per accedere all'API pubblica.",
     "unlock_field": "Esegui l'upgrade per sbloccare questa impostazione",
-    "webhooks_required": "Passa a Early Adopter o Enterprise per usare i webhook.",
-    "zapier_required": "Zapier richiede il piano Early Adopter o Enterprise."
+    "webhooks_required": "Esegui l'upgrade per usare i webhook.",
+    "zapier_required": "Esegui l'upgrade per collegare Zapier.",
+    "storage_full": "Questo file non entra nei tuoi {limit} di spazio di archiviazione. Aggiorna il tuo piano o elimina dei contenuti multimediali per liberare spazio.",
+    "learning_paths": "I Learning Path sono inclusi in Growth e nei piani superiori. Esegui l'upgrade per creare e modificare i percorsi.",
+    "unlock_with_plan": "Passa a {plan} per sbloccare questa funzione"
   },
   "automation": {
     "title": "Automazione",
@@ -5883,7 +5920,7 @@
       "create_zap": "Crea uno Zap",
       "upgrade": {
         "title": "Esegui l'upgrade per collegare Zapier",
-        "description": "Per collegare ClassroomIO a Zapier è necessario il piano Early Adopter o Enterprise.",
+        "description": "Il tuo piano attuale non include Zapier. Esegui l'upgrade per collegare ClassroomIO a migliaia di app.",
         "cta": "Esegui l'upgrade del piano"
       },
       "error": {
@@ -8870,9 +8907,9 @@
         "label": "Consenti a {client} di apportare modifiche",
         "description": "Disattiva questa opzione per l'accesso in sola lettura. {client} può comunque leggere i dati ed eseguire trigger, ma non può aggiungere, modificare o rimuovere nulla."
       },
-      "plan_required": "Passa al piano Early Adopter per connettere questa app",
+      "plan_required": "Esegui l'upgrade per collegare questa app",
       "no_eligible_title": "Nessuno spazio di lavoro idoneo",
-      "no_eligible_description": "Nessuno dei tuoi spazi di lavoro ha un piano che include questa app. Esegui l’upgrade a Early Adopter o Enterprise e riprova."
+      "no_eligible_description": "Nessuno dei tuoi spazi di lavoro ha un piano che include questa app. Esegui l'upgrade di uno spazio di lavoro e riprova."
     },
     "error": {
       "generic": "Qualcosa è andato storto. Riprova.",

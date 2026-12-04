@@ -46,7 +46,7 @@
   import { refreshExercisePageData } from '$features/course/utils/exercise-page-utils';
   import { getRequestBaseUrl, apiClient } from '$lib/utils/services/api';
   import { openUpgradeModal } from '$lib/utils/store/upgrade-modal';
-  import { isFreePlan } from '$lib/utils/store/org';
+  import { canUsePremiumAiModels } from '$lib/utils/store/org';
   import { t } from '$lib/utils/functions/translations';
   import { aiAssistantApi } from '$features/ai-assistant/api/ai-assistant.svelte';
   import { profile } from '$lib/utils/store/user';
@@ -135,7 +135,7 @@
   }
 
   function handleSelectModel(id: AgentModelId) {
-    if ($isFreePlan && paidModelIds.includes(id)) {
+    if (!$canUsePremiumAiModels && paidModelIds.includes(id)) {
       openUpgradeModal();
       return;
     }
@@ -156,7 +156,7 @@
   const tokenUsage = $derived(aiAssistantApi.status?.usage ?? null);
 
   $effect(() => {
-    if (!$isFreePlan || !paidModelIds.includes(selectedModel)) {
+    if ($canUsePremiumAiModels || !paidModelIds.includes(selectedModel)) {
       return;
     }
 
@@ -1293,7 +1293,7 @@
       pendingInitialTemplateId = templateFromHome ?? null;
 
       if (model && isAgentModelId(model)) {
-        if ($isFreePlan && paidModelIds.includes(model)) {
+        if (!$canUsePremiumAiModels && paidModelIds.includes(model)) {
           isPreparingPrompt = false;
           openUpgradeModal();
           return;
@@ -1402,7 +1402,7 @@
       {selectedModel}
       {isStudent}
       {tutorBlocked}
-      lockedModelIds={$isFreePlan ? paidModelIds : []}
+      lockedModelIds={!$canUsePremiumAiModels ? paidModelIds : []}
       error={chat.error}
       onSend={handleSend}
       onStop={handleStop}

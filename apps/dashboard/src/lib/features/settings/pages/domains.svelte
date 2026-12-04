@@ -15,7 +15,7 @@
   import { snackbar } from '$features/ui/snackbar/store';
   import { orgApi } from '$features/org/api/org.svelte';
   import { blockedSubdomain } from '$lib/utils/constants/app';
-  import { currentOrg, isFreePlan } from '$lib/utils/store/org';
+  import { currentOrg, canUseCustomDomain } from '$lib/utils/store/org';
   import { updateOrgSiteNameValidation } from '$lib/utils/functions/validator';
   import { sanitizeDomain, sendDomainRequest } from '$lib/utils/functions/domain';
   import { TENANT_ROOT_DOMAIN } from '@cio/utils/constants';
@@ -230,8 +230,8 @@
   async function handleSaveCustomDomain() {
     if (!isDomainValid) return;
 
-    if ($isFreePlan) {
-      errors.customDomain = 'Custom domains are only available on paid plans';
+    if (!$canUseCustomDomain) {
+      errors.customDomain = $t('components.settings.domains.plan_required');
       return;
     }
 
@@ -585,7 +585,12 @@
       {:else}
         <Field.Field>
           <Field.Label class="font-bold">{$t('components.settings.domains.your_domain')}</Field.Label>
-          <DomainInput bind:value={customDomain} placeholder="yourwebsite.com" suffix="" disabled={$isFreePlan} />
+          <DomainInput
+            bind:value={customDomain}
+            placeholder="yourwebsite.com"
+            suffix=""
+            disabled={!$canUseCustomDomain}
+          />
           {#if errors.customDomain}
             <Field.Error>{errors.customDomain}</Field.Error>
           {/if}
@@ -593,7 +598,7 @@
 
         <Field.Field orientation="horizontal">
           <Button
-            onclick={$isFreePlan ? () => {} : handleSaveCustomDomain}
+            onclick={!$canUseCustomDomain ? () => {} : handleSaveCustomDomain}
             loading={isCustomDomainLoading}
             disabled={isLoading || !isDomainValid}
           >

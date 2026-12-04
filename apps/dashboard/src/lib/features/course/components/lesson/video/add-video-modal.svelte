@@ -7,7 +7,7 @@
   import GoogleDriveVideo from './google-drive-video.svelte';
   import * as CONSTANTS from './constants';
   import { t } from '$lib/utils/functions/translations';
-  import { isFreePlan } from '$lib/utils/store/org';
+  import { canUploadLessonMedia } from '$lib/utils/store/org';
   import ZapIcon from '@lucide/svelte/icons/zap';
   import * as Dialog from '@cio/ui/base/dialog';
   import * as UnderlineTabs from '@cio/ui/custom/underline-tabs';
@@ -70,7 +70,7 @@
             disabled={$lessonVideoUpload.isUploading && currentTab !== String(item.value)}
             class="flex items-center gap-2"
           >
-            {#if $isFreePlan && item.value === 'upload'}
+            {#if !$canUploadLessonMedia && item.value === 'upload'}
               <ZapIcon size={16} class="filled" />
             {:else}
               <item.icon />

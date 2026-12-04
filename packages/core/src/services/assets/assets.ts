@@ -1,6 +1,7 @@
 import { AppError, ErrorCodes } from '@cio/utils/errors';
 import { assetReferencedByGlobalTemplate } from '@cio/db/queries/course';
 import { env } from '../../config/env';
+import { assertStorageCapacityOrThrow } from './storage-limit';
 import { startMediaJob, startTranscriptionOnlyMediaJob, startYoutubeCaptionsJob } from '../jobs/media-jobs';
 import type {
   TAssetAttach,
@@ -460,6 +461,12 @@ function buildAssetValues(orgId: string, profileId: string, data: TAssetCreateUp
   };
 }
 
+function getStoredUploadBytes(data: TAssetCreateUpload): number {
+  if (data.isExternal || data.provider !== 'upload') return 0;
+
+  return data.byteSize ?? 0;
+}
+
 function scheduleAssetBackgroundWork(
   orgId: string,
   profileId: string,
@@ -508,6 +515,8 @@ export async function createAssetFromUploadService(
   data: TAssetCreateUpload,
   options: CreateAssetFromUploadOptions = {}
 ) {
+  await assertStorageCapacityOrThrow(orgId, getStoredUploadBytes(data));
+
   try {
     const asset = await createOrGetAssetByStorageKey(buildAssetValues(orgId, profileId, data));
     scheduleAssetBackgroundWork(orgId, profileId, asset, options);
@@ -523,6 +532,8 @@ export async function createAssetFromUploadService(
 }
 
 export async function createAndAttachAssetService(orgId: string, profileId: string, input: TAssetCreateAndAttach) {
+  await assertStorageCapacityOrThrow(orgId, getStoredUploadBytes(input.asset));
+
   try {
     if (input.attach.slotType === ACTIVITY_PACKAGE_SLOT) {
       throw new AppError('Attach a package through the activity service', ErrorCodes.VALIDATION_ERROR, 400);
@@ -1372,6 +1383,8 @@ function contentTypeFor(path: string, overrides?: Record<string, string>): strin
 }
 
 export async function initHlsAssetService(orgId: string, profileId: string, data: TInitHlsAsset) {
+  await assertStorageCapacityOrThrow(orgId, data.byteSize);
+
   try {
     const asset = await createHlsAssetPlaceholder({
       organizationId: orgId,

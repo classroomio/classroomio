@@ -22,9 +22,9 @@ vi.mock('$lib/utils/services/api', () => ({
 }));
 
 vi.mock('$lib/utils/store/org', () => ({
-  isFreePlan: {
+  canUseAdvancedAnalytics: {
     subscribe(run: (value: boolean) => void) {
-      run(plan.isFree);
+      run(!plan.isFree);
 
       return () => {};
     }

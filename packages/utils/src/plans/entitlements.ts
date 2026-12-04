@@ -1,0 +1,301 @@
+import { PLAN } from './constants';
+
+export const PLAN_FEATURE = {
+  CUSTOM_DOMAIN: 'customDomain',
+  REMOVE_BRANDING: 'removeBranding',
+  CUSTOM_BRANDING: 'customBranding',
+  CERTIFICATES: 'certificates',
+  VIDEO_UPLOAD: 'videoUpload',
+  PUBLIC_API: 'publicApi',
+  BASIC_AUTH_SETTINGS: 'basicAuthSettings',
+  WIDGET_CUSTOMIZATION: 'widgetCustomization',
+  CUSTOM_STUDENT_EMAILS: 'customStudentEmails',
+  ADVANCED_ANALYTICS: 'advancedAnalytics',
+  PREMIUM_QUESTION_TYPES: 'premiumQuestionTypes',
+  CONTENT_DOWNLOAD: 'contentDownload',
+  PAID_LANDING_THEMES: 'paidLandingThemes',
+  PAID_AI_MODELS: 'paidAiModels',
+  AI_DOCUMENT_UPLOAD: 'aiDocumentUpload',
+  YOUTUBE_CAPTIONS: 'youtubeCaptions',
+  SSO: 'sso',
+  AUDIT_LOGS: 'auditLogs',
+  SCIM: 'scim',
+  LEARNING_PATHS: 'learningPaths',
+  VERIFIABLE_CERTIFICATES: 'verifiableCertificates',
+  ORG_ENROLLMENT: 'orgEnrollment',
+  ADVANCED_CERTIFICATION: 'advancedCertification',
+  HIGHER_API_LIMITS: 'higherApiLimits',
+  CRM_INTEGRATION: 'crmIntegration',
+  SANDBOX: 'sandbox',
+  SCORM: 'scorm',
+  CUSTOM_DATA_RESIDENCY: 'customDataResidency'
+} as const;
+
+export type PlanFeature = (typeof PLAN_FEATURE)[keyof typeof PLAN_FEATURE];
+
+export type PlanRateLimitBucket = {
+  readPerMinute: number;
+  writePerMinute: number;
+  publishPerMinute: number;
+};
+
+export type PlanApiEntitlements = {
+  enabled: boolean;
+  maxActiveKeys: number;
+  rateLimits: {
+    perKey: PlanRateLimitBucket;
+    perOrg: PlanRateLimitBucket;
+  };
+};
+
+export type PlanEntitlements = {
+  students: number;
+  teamMembers: number;
+  academies: number;
+  templates: number;
+  aiTokens: number;
+  /** Media library storage in bytes: uploaded videos and documents. External embeds such as YouTube do not count. */
+  storageBytes: number;
+  api: PlanApiEntitlements;
+  features: Record<PlanFeature, boolean>;
+};
+
+const NO_FEATURES: Record<PlanFeature, boolean> = Object.fromEntries(
+  Object.values(PLAN_FEATURE).map((feature) => [feature, false])
+) as Record<PlanFeature, boolean>;
+
+const ALL_FEATURES: Record<PlanFeature, boolean> = Object.fromEntries(
+  Object.values(PLAN_FEATURE).map((feature) => [feature, true])
+) as Record<PlanFeature, boolean>;
+
+function features(overrides: Partial<Record<PlanFeature, boolean>>): Record<PlanFeature, boolean> {
+  return { ...NO_FEATURES, ...overrides };
+}
+
+const BASIC_API_RATE_LIMITS: PlanApiEntitlements['rateLimits'] = {
+  perKey: { readPerMinute: 30, writePerMinute: 10, publishPerMinute: 1 },
+  perOrg: { readPerMinute: 60, writePerMinute: 20, publishPerMinute: 2 }
+};
+
+const EARLY_ADOPTER_API_RATE_LIMITS: PlanApiEntitlements['rateLimits'] = {
+  perKey: { readPerMinute: 60, writePerMinute: 20, publishPerMinute: 3 },
+  perOrg: { readPerMinute: 120, writePerMinute: 40, publishPerMinute: 5 }
+};
+
+const ENTERPRISE_API_RATE_LIMITS: PlanApiEntitlements['rateLimits'] = {
+  perKey: { readPerMinute: 180, writePerMinute: 60, publishPerMinute: 10 },
+  perOrg: { readPerMinute: 360, writePerMinute: 120, publishPerMinute: 20 }
+};
+
+const EARLY_ADOPTER_FEATURES = features({
+  [PLAN_FEATURE.CUSTOM_DOMAIN]: true,
+  [PLAN_FEATURE.REMOVE_BRANDING]: true,
+  [PLAN_FEATURE.CUSTOM_BRANDING]: true,
+  [PLAN_FEATURE.CERTIFICATES]: true,
+  [PLAN_FEATURE.VIDEO_UPLOAD]: true,
+  [PLAN_FEATURE.PUBLIC_API]: true,
+  [PLAN_FEATURE.BASIC_AUTH_SETTINGS]: true,
+  [PLAN_FEATURE.WIDGET_CUSTOMIZATION]: true,
+  [PLAN_FEATURE.CUSTOM_STUDENT_EMAILS]: true,
+  [PLAN_FEATURE.ADVANCED_ANALYTICS]: true,
+  [PLAN_FEATURE.PREMIUM_QUESTION_TYPES]: true,
+  [PLAN_FEATURE.CONTENT_DOWNLOAD]: true,
+  [PLAN_FEATURE.PAID_LANDING_THEMES]: true,
+  [PLAN_FEATURE.PAID_AI_MODELS]: true,
+  [PLAN_FEATURE.AI_DOCUMENT_UPLOAD]: true,
+  [PLAN_FEATURE.YOUTUBE_CAPTIONS]: true,
+  [PLAN_FEATURE.LEARNING_PATHS]: true,
+  [PLAN_FEATURE.VERIFIABLE_CERTIFICATES]: true,
+  [PLAN_FEATURE.ORG_ENROLLMENT]: true,
+  [PLAN_FEATURE.SCORM]: true
+});
+
+const STARTER_FEATURES = features({
+  [PLAN_FEATURE.CUSTOM_BRANDING]: true,
+  [PLAN_FEATURE.CERTIFICATES]: true,
+  [PLAN_FEATURE.VIDEO_UPLOAD]: true,
+  [PLAN_FEATURE.BASIC_AUTH_SETTINGS]: true,
+  [PLAN_FEATURE.WIDGET_CUSTOMIZATION]: true,
+  [PLAN_FEATURE.CUSTOM_STUDENT_EMAILS]: true,
+  [PLAN_FEATURE.PREMIUM_QUESTION_TYPES]: true,
+  [PLAN_FEATURE.CONTENT_DOWNLOAD]: true,
+  [PLAN_FEATURE.PAID_LANDING_THEMES]: true,
+  [PLAN_FEATURE.PAID_AI_MODELS]: true,
+  [PLAN_FEATURE.AI_DOCUMENT_UPLOAD]: true,
+  [PLAN_FEATURE.YOUTUBE_CAPTIONS]: true
+});
+
+const GROWTH_FEATURES = features({
+  ...STARTER_FEATURES,
+  [PLAN_FEATURE.CUSTOM_DOMAIN]: true,
+  [PLAN_FEATURE.REMOVE_BRANDING]: true,
+  [PLAN_FEATURE.PUBLIC_API]: true,
+  [PLAN_FEATURE.ADVANCED_ANALYTICS]: true,
+  [PLAN_FEATURE.LEARNING_PATHS]: true,
+  [PLAN_FEATURE.VERIFIABLE_CERTIFICATES]: true,
+  [PLAN_FEATURE.ORG_ENROLLMENT]: true
+});
+
+const SCALE_FEATURES = features({
+  ...GROWTH_FEATURES,
+  [PLAN_FEATURE.ADVANCED_CERTIFICATION]: true,
+  [PLAN_FEATURE.HIGHER_API_LIMITS]: true,
+  [PLAN_FEATURE.CRM_INTEGRATION]: true,
+  [PLAN_FEATURE.SANDBOX]: true
+});
+
+const GIGABYTE = 1024 ** 3;
+
+export const PLAN_ENTITLEMENTS: Record<string, PlanEntitlements> = {
+  [PLAN.BASIC]: {
+    students: 20,
+    teamMembers: 1,
+    academies: 1,
+    templates: 1,
+    aiTokens: 500_000,
+    storageBytes: GIGABYTE,
+    api: {
+      enabled: false,
+      maxActiveKeys: 1,
+      rateLimits: BASIC_API_RATE_LIMITS
+    },
+    features: NO_FEATURES
+  },
+  [PLAN.EARLY_ADOPTER]: {
+    students: 10_000,
+    teamMembers: Infinity,
+    academies: 1,
+    templates: 25,
+    aiTokens: 3_000_000,
+    storageBytes: 100 * GIGABYTE,
+    api: {
+      enabled: true,
+      maxActiveKeys: 5,
+      rateLimits: EARLY_ADOPTER_API_RATE_LIMITS
+    },
+    features: EARLY_ADOPTER_FEATURES
+  },
+  [PLAN.STARTER]: {
+    students: 200,
+    teamMembers: 2,
+    academies: 1,
+    templates: Infinity,
+    aiTokens: 3_000_000,
+    storageBytes: 25 * GIGABYTE,
+    api: {
+      enabled: false,
+      maxActiveKeys: 0,
+      rateLimits: EARLY_ADOPTER_API_RATE_LIMITS
+    },
+    features: STARTER_FEATURES
+  },
+  [PLAN.GROWTH]: {
+    students: 1_000,
+    teamMembers: 5,
+    academies: 3,
+    templates: Infinity,
+    aiTokens: 5_000_000,
+    storageBytes: 250 * GIGABYTE,
+    api: {
+      enabled: true,
+      maxActiveKeys: 5,
+      rateLimits: EARLY_ADOPTER_API_RATE_LIMITS
+    },
+    features: GROWTH_FEATURES
+  },
+  [PLAN.SCALE]: {
+    students: 5_000,
+    teamMembers: 15,
+    academies: 5,
+    templates: Infinity,
+    aiTokens: 10_000_000,
+    storageBytes: 1024 * GIGABYTE,
+    api: {
+      enabled: true,
+      maxActiveKeys: 25,
+      rateLimits: ENTERPRISE_API_RATE_LIMITS
+    },
+    features: SCALE_FEATURES
+  },
+  [PLAN.ENTERPRISE]: {
+    students: Infinity,
+    teamMembers: Infinity,
+    academies: Infinity,
+    templates: Infinity,
+    aiTokens: 15_000_000,
+    storageBytes: Infinity,
+    api: {
+      enabled: true,
+      maxActiveKeys: 25,
+      rateLimits: ENTERPRISE_API_RATE_LIMITS
+    },
+    features: ALL_FEATURES
+  }
+};
+
+export function getPlanEntitlements(planName: string | null | undefined): PlanEntitlements {
+  if (!planName) return PLAN_ENTITLEMENTS[PLAN.BASIC];
+
+  return PLAN_ENTITLEMENTS[planName] ?? PLAN_ENTITLEMENTS[PLAN.BASIC];
+}
+
+export function hasPlanFeature(planName: string | null | undefined, feature: PlanFeature): boolean {
+  return getPlanEntitlements(planName).features[feature];
+}
+
+export const OFFERED_PLAN_ORDER = [PLAN.STARTER, PLAN.GROWTH, PLAN.SCALE, PLAN.ENTERPRISE];
+
+/** The cheapest plan on offer that includes `feature`, or null when no offered plan does. */
+export function getLowestPlanWithFeature(feature: PlanFeature): string | null {
+  return OFFERED_PLAN_ORDER.find((planName) => hasPlanFeature(planName, feature)) ?? null;
+}
+
+const SELF_SERVE_UPGRADE_PATH: Record<string, string> = {
+  [PLAN.BASIC]: PLAN.STARTER,
+  [PLAN.STARTER]: PLAN.GROWTH,
+  [PLAN.GROWTH]: PLAN.SCALE
+};
+
+/**
+ * The next self-serve plan above `planName`, or null when there is none to buy:
+ * Scale moves up through sales, and Enterprise and Early Adopter have no step above them.
+ */
+export function getNextUpgradePlan(planName: string | null | undefined): string | null {
+  return SELF_SERVE_UPGRADE_PATH[planName || PLAN.BASIC] ?? null;
+}
+
+export const STUDENT_LIMITS: Record<string, number> = Object.fromEntries(
+  Object.entries(PLAN_ENTITLEMENTS).map(([planName, entitlements]) => [planName, entitlements.students])
+);
+
+export const TEAM_MEMBER_LIMITS: Record<string, number> = Object.fromEntries(
+  Object.entries(PLAN_ENTITLEMENTS).map(([planName, entitlements]) => [planName, entitlements.teamMembers])
+);
+
+export const WORKSPACES_INCLUDED: Record<string, number> = Object.fromEntries(
+  Object.entries(PLAN_ENTITLEMENTS).map(([planName, entitlements]) => [planName, entitlements.academies])
+);
+
+export const TEMPLATE_LIMITS: Record<string, number> = Object.fromEntries(
+  Object.entries(PLAN_ENTITLEMENTS).map(([planName, entitlements]) => [planName, entitlements.templates])
+);
+
+export function getStudentLimit(planName: string | null | undefined): number {
+  return getPlanEntitlements(planName).students;
+}
+
+export function getTemplateLimit(planName: string | null | undefined): number {
+  return getPlanEntitlements(planName).templates;
+}
+
+export function getTeamMemberLimit(planName: string | null | undefined): number {
+  return getPlanEntitlements(planName).teamMembers;
+}
+
+export function getWorkspaceAllowance(planName: string | null | undefined): number {
+  return getPlanEntitlements(planName).academies;
+}
+
+export function canCreateWorkspaces(planName: string | null | undefined): boolean {
+  return getWorkspaceAllowance(planName) > 1;
+}

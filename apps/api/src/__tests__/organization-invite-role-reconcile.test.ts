@@ -45,7 +45,8 @@ vi.mock('@cio/db/queries/organization', () => ({
   selectOrganizationMemberByOrgAndNormalizedEmail: vi.fn(),
   selectOrganizationMemberByOrgAndProfile: vi.fn(),
   setLinkInviteRevoked: vi.fn(),
-  updateOrganizationMemberById: vi.fn()
+  updateOrganizationMemberById: vi.fn(),
+  listPendingTeamMemberInviteEmails: vi.fn()
 }));
 
 vi.mock('@cio/db/queries/course', () => ({ getCourseGroupIds: vi.fn() }));
@@ -68,6 +69,7 @@ vi.mock('@cio/core/config/dashboard-url', () => ({
   buildOrgInviteLink: vi.fn((token: string) => `https://app.test/invite/${encodeURIComponent(token)}`)
 }));
 vi.mock('@api/services/organization/student-limit', () => ({ assertStudentCapacityOrThrow: vi.fn() }));
+vi.mock('@api/services/organization/team-limit', () => ({ assertTeamMemberCapacityOrThrow: vi.fn() }));
 vi.mock('@api/utils/org', () => ({
   parseCourseIdsFromInviteMetadata: vi.fn(() => []),
   parseCohortIdsFromInviteMetadata: vi.fn(() => []),
@@ -436,7 +438,8 @@ describe('team invitations for existing members', () => {
       expect(result.queuedCount).toBe(1);
       expect(result.failedEmails).toEqual([]);
       expect(createOrganizationInvite).toHaveBeenCalledWith(
-        expect.objectContaining({ roleId, email: 'student@example.com' })
+        expect.objectContaining({ roleId, email: 'student@example.com' }),
+        expect.anything()
       );
       expect(enqueueTransactionalEmail).toHaveBeenCalledWith(
         'inviteTeacher',
@@ -453,9 +456,10 @@ describe('team invitations for existing members', () => {
     ]);
 
     expect(result.queuedCount).toBe(2);
-    expect(createOrganizationMembers).toHaveBeenCalledWith([
-      { organizationId: ORG_ID, email: 'new@example.com', roleId: ROLE.ADMIN, verified: false }
-    ]);
+    expect(createOrganizationMembers).toHaveBeenCalledWith(
+      [{ organizationId: ORG_ID, email: 'new@example.com', roleId: ROLE.ADMIN, verified: false }],
+      expect.anything()
+    );
     expect(updateOrganizationMemberById).not.toHaveBeenCalled();
   });
 

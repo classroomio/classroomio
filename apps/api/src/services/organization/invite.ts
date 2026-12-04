@@ -12,6 +12,7 @@ import {
   getOrganizationById,
   getOrganizationMembersByNormalizedEmails,
   getOrganizationInviteByTokenHash,
+  listPendingTeamMemberInviteEmails,
   lockOrganizationForUpdate,
   getOrgLinkInvite,
   getOrgLinkInviteWithOrg,
@@ -39,6 +40,7 @@ import { db, type DbOrTxClient } from '@cio/db/drizzle';
 import { assertStudentCapacityOrThrow, notifyStudentMilestone } from './student-limit';
 import type { StudentMilestoneNotification } from './student-limit';
 import { buildTeamInviteLink, buildOrgInviteLink } from '@cio/core/config/dashboard-url';
+import { assertTeamMemberCapacityOrThrow } from './team-limit';
 import {
   parseCourseIdsFromInviteMetadata,
   parseCohortIdsFromInviteMetadata,
@@ -105,6 +107,10 @@ export function getRoleLabel(roleId: number): string {
   if (roleId === ROLE.TUTOR) return 'Tutor';
   if (roleId === ROLE.STUDENT) return 'Student';
   return `Role ${roleId}`;
+}
+
+function isTeamRole(roleId: number): boolean {
+  return roleId === ROLE.ADMIN || roleId === ROLE.TUTOR;
 }
 
 function getInviteStatus(invite: {
@@ -176,6 +182,10 @@ async function syncOrgMemberForOrgInvite(
       throw new AppError('This invite is linked to another account', ErrorCodes.UNAUTHORIZED, 403);
     }
 
+    if (isTeamRole(params.roleId) && !isTeamRole(orgMemberByEmail.roleId)) {
+      await assertTeamMemberCapacityOrThrow(params.organizationId, 1, tx, { includePendingInvites: false });
+    }
+
     await updateOrganizationMemberById(tx, orgMemberByEmail.id, {
       profileId: params.userId,
       roleId: params.roleId,
@@ -189,6 +199,10 @@ async function syncOrgMemberForOrgInvite(
   const orgMemberByProfile = await selectOrganizationMemberByOrgAndProfile(tx, params.organizationId, params.userId);
 
   if (orgMemberByProfile) {
+    if (isTeamRole(params.roleId) && !isTeamRole(orgMemberByProfile.roleId)) {
+      await assertTeamMemberCapacityOrThrow(params.organizationId, 1, tx, { includePendingInvites: false });
+    }
+
     await updateOrganizationMemberById(tx, orgMemberByProfile.id, {
       roleId: params.roleId,
       email: params.normalizedEmail,
@@ -203,6 +217,8 @@ async function syncOrgMemberForOrgInvite(
     studentMilestoneNotification = await assertStudentCapacityOrThrow(params.organizationId, 1, tx, {
       deferNotification: true
     });
+  } else if (isTeamRole(params.roleId)) {
+    await assertTeamMemberCapacityOrThrow(params.organizationId, 1, tx, { includePendingInvites: false });
   }
 
   const createdMember = await createOrganizationMember(
@@ -362,17 +378,75 @@ export async function inviteTeamMembers(
   }
 
   const newEmails = normalizedEmails.filter((email) => !membersByEmail.has(email));
-  if (newEmails.length > 0) {
-    const newMembers = newEmails.map((email) => ({ organizationId: orgId, email, roleId, verified: false }));
-    const createdMembers = await createOrganizationMembers(newMembers);
+  const emailsToInvite = normalizedEmails;
+  const expiresAt = new Date(Date.now() + ORG_INVITE_EXPIRY_MS).toISOString();
+  const roleName = getRoleLabel(roleId);
+  const inviterProfile = invitedByProfileId ? await getProfileById(invitedByProfileId) : null;
+  const inviterName = inviterProfile?.fullname?.trim() || undefined;
+  const expiryLabel = getExpiryLabel(expiresAt);
+  const branding = buildEmailBranding(organization);
+  const from = buildEmailFromName(`${organization.name} (via ClassroomIO.com)`);
+  const subject = sanitizeEmailSubject(`You have been invited to join ${organization.name} on ClassroomIO`);
 
-    for (const createdMember of createdMembers) {
-      await emitOrganizationMemberWebhookEvent('organization.member.added', orgId, createdMember, invitedByProfileId);
+  const { createdMembers, revokedInvites, createdInvites } = await db.transaction(async (transaction) => {
+    const pendingInviteEmails = new Set(await listPendingTeamMemberInviteEmails(orgId, transaction));
+    const additionalTeamMembers = emailsToInvite.filter((email) => !pendingInviteEmails.has(email)).length;
+    await assertTeamMemberCapacityOrThrow(orgId, additionalTeamMembers, transaction);
+
+    const createdMembers =
+      newEmails.length > 0
+        ? await createOrganizationMembers(
+            newEmails.map((email) => ({ organizationId: orgId, email, roleId, verified: false })),
+            transaction
+          )
+        : [];
+
+    const revokedInvites = await revokeActiveOrganizationInvitesByEmails(
+      orgId,
+      emailsToInvite,
+      invitedByProfileId,
+      transaction
+    );
+
+    const createdInvites: Array<{
+      invite: Awaited<ReturnType<typeof createOrganizationInvite>>;
+      token: string;
+      email: string;
+      previousRoleId: number | null;
+    }> = [];
+
+    for (const email of emailsToInvite) {
+      const token = generateToken();
+      const tokenHash = hashToken(token);
+      const previousRoleId = membersByEmail.get(email)?.roleId ?? null;
+
+      const invite = await createOrganizationInvite(
+        {
+          organizationId: orgId,
+          roleId,
+          email,
+          tokenHash,
+          createdByProfileId: invitedByProfileId,
+          expiresAt,
+          isRevoked: false,
+          metadata: {
+            source: 'ORG_SETTINGS_TEAM_INVITE',
+            previousRoleId
+          }
+        },
+        transaction
+      );
+
+      createdInvites.push({ invite, token, email, previousRoleId });
     }
+
+    return { createdMembers, revokedInvites, createdInvites };
+  });
+
+  for (const createdMember of createdMembers) {
+    await emitOrganizationMemberWebhookEvent('organization.member.added', orgId, createdMember, invitedByProfileId);
   }
 
-  const emailsToInvite = normalizedEmails;
-  const revokedInvites = await revokeActiveOrganizationInvitesByEmails(orgId, emailsToInvite, invitedByProfileId);
   await Promise.all(
     revokedInvites.map((invite) =>
       recordOrganizationInviteAudit(invite.id, orgId, 'REVOKED', {
@@ -383,98 +457,68 @@ export async function inviteTeamMembers(
     )
   );
 
-  const expiresAt = new Date(Date.now() + ORG_INVITE_EXPIRY_MS).toISOString();
-  const roleName = getRoleLabel(roleId);
-  const inviterProfile = invitedByProfileId ? await getProfileById(invitedByProfileId) : null;
-  const inviterName = inviterProfile?.fullname?.trim() || undefined;
-  const expiryLabel = getExpiryLabel(expiresAt);
-  const branding = buildEmailBranding(organization);
-  const from = buildEmailFromName(`${organization.name} (via ClassroomIO.com)`);
-  const subject = sanitizeEmailSubject(`You have been invited to join ${organization.name} on ClassroomIO`);
   const failedEmails = new Set<string>();
   let queuedCount = 0;
 
-  for (const email of emailsToInvite) {
+  for (const { invite, token, email, previousRoleId } of createdInvites) {
     let emailQueued = false;
-    try {
-      const token = generateToken();
-      const tokenHash = hashToken(token);
-      const previousRoleId = membersByEmail.get(email)?.roleId ?? null;
 
-      const invite = await createOrganizationInvite({
-        organizationId: orgId,
+    await recordOrganizationInviteAudit(invite.id, orgId, 'CREATED', {
+      actorProfileId: invitedByProfileId,
+      targetEmail: email,
+      metadata: {
         roleId,
-        email,
-        tokenHash,
-        createdByProfileId: invitedByProfileId,
-        expiresAt,
-        isRevoked: false,
-        metadata: {
-          source: 'ORG_SETTINGS_TEAM_INVITE',
-          previousRoleId
-        }
-      });
+        previousRoleId,
+        roleName,
+        expiresAt
+      }
+    });
 
-      await recordOrganizationInviteAudit(invite.id, orgId, 'CREATED', {
-        actorProfileId: invitedByProfileId,
-        targetEmail: email,
-        metadata: {
-          roleId,
-          previousRoleId,
-          roleName,
-          expiresAt
-        }
-      });
-
+    try {
       const inviteLink = buildTeamInviteLink(token);
 
-      try {
-        await enqueueTransactionalEmail('inviteTeacher', {
-          to: email,
-          fields: {
-            email,
-            orgName: organization.name,
-            orgSiteName: organization.siteName,
-            roleName,
-            inviterName,
-            expiresAt: expiryLabel,
-            inviteLink,
-            branding
-          },
-          from,
-          subject,
-          idempotencyKey: `org-invite-teacher:${invite.id}`
-        });
+      await enqueueTransactionalEmail('inviteTeacher', {
+        to: email,
+        fields: {
+          email,
+          orgName: organization.name,
+          orgSiteName: organization.siteName,
+          roleName,
+          inviterName,
+          expiresAt: expiryLabel,
+          inviteLink,
+          branding
+        },
+        from,
+        subject,
+        idempotencyKey: `org-invite-teacher:${invite.id}`
+      });
 
-        emailQueued = true;
-        queuedCount += 1;
+      emailQueued = true;
+      queuedCount += 1;
 
-        // Record EMAIL_SENT optimistically — the worker retries up to 5 times,
-        // and a final failure flips the email_delivery row to `failed` for
-        // operator follow-up. EMAIL_FAILED here only means the enqueue itself
-        // failed (DB outbox write or transient validation error).
-        await recordOrganizationInviteAudit(invite.id, orgId, 'EMAIL_SENT', {
-          actorProfileId: invitedByProfileId,
-          targetEmail: email
-        });
-      } catch (emailError) {
-        if (emailQueued) {
-          console.error(`Failed to audit queued org invite for ${email}:`, emailError);
-          continue;
-        }
-
-        failedEmails.add(email);
-        const message = emailError instanceof Error ? emailError.message : 'Unknown email error';
-
-        await recordOrganizationInviteAudit(invite.id, orgId, 'EMAIL_FAILED', {
-          actorProfileId: invitedByProfileId,
-          targetEmail: email,
-          metadata: { error: message }
-        });
+      // Record EMAIL_SENT optimistically — the worker retries up to 5 times,
+      // and a final failure flips the email_delivery row to `failed` for
+      // operator follow-up. EMAIL_FAILED here only means the enqueue itself
+      // failed (DB outbox write or transient validation error).
+      await recordOrganizationInviteAudit(invite.id, orgId, 'EMAIL_SENT', {
+        actorProfileId: invitedByProfileId,
+        targetEmail: email
+      });
+    } catch (emailError) {
+      if (emailQueued) {
+        console.error(`Failed to audit queued org invite for ${email}:`, emailError);
+        continue;
       }
-    } catch (error) {
-      console.error(`Failed to create org invite for ${email}:`, error);
-      if (!emailQueued) failedEmails.add(email);
+
+      failedEmails.add(email);
+      const message = emailError instanceof Error ? emailError.message : 'Unknown email error';
+
+      await recordOrganizationInviteAudit(invite.id, orgId, 'EMAIL_FAILED', {
+        actorProfileId: invitedByProfileId,
+        targetEmail: email,
+        metadata: { error: message }
+      });
     }
   }
 

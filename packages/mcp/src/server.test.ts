@@ -53,6 +53,31 @@ describe('createMcpServer', () => {
     });
   });
 
+  it.each([
+    ['invite_team_members', { emails: ['new@example.com'], roleId: 2 }],
+    ['update_team_member', { memberId: 7, roleId: 1 }]
+  ])('returns the team-member limit from %s as an upgrade error', async (name, args) => {
+    const refuse = async () =>
+      new Response(
+        JSON.stringify({
+          success: false,
+          error: 'This organization has reached its 2-member team limit',
+          code: 'UPGRADE_REQUIRED'
+        }),
+        { status: 403 }
+      );
+    const client = await connect({ includeLocalFileTools: false }, refuse);
+
+    const result = await client.callTool({ name, arguments: args });
+
+    expect(result.isError).toBe(true);
+    expect(JSON.parse((result.content as { text: string }[])[0]!.text)).toEqual({
+      error: 'This organization has reached its 2-member team limit',
+      code: 'UPGRADE_REQUIRED',
+      status: 403
+    });
+  });
+
   it('registers the local file tools for a local stdio process', async () => {
     const client = await connect({ includeLocalFileTools: true });
     const { tools } = await client.listTools();

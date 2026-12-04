@@ -707,10 +707,13 @@
     "download_course": "Mettre à niveau pour télécharger le cours",
     "required": "Mise à niveau requise",
     "enterprise_required": "Cette fonctionnalité nécessite un forfait Entreprise.",
-    "public_api_required": "Passez à Early Adopter ou Enterprise pour accéder à l'API publique.",
+    "public_api_required": "Mettez à niveau pour accéder à l'API publique.",
     "unlock_field": "Mettez à niveau pour déverrouiller ce paramètre",
-    "webhooks_required": "Passez à Early Adopter ou Enterprise pour utiliser les webhooks.",
-    "zapier_required": "Zapier nécessite le forfait Early Adopter ou Enterprise."
+    "webhooks_required": "Mettez à niveau pour utiliser les webhooks.",
+    "zapier_required": "Mettez à niveau pour connecter Zapier.",
+    "storage_full": "Ce fichier ne tient pas dans vos {limit} de stockage. Mettez à niveau votre forfait ou supprimez des médias pour libérer de l'espace.",
+    "learning_paths": "Les parcours d'apprentissage sont inclus dans Growth et les forfaits supérieurs. Mettez à niveau pour créer et modifier des parcours.",
+    "unlock_with_plan": "Passez à {plan} pour débloquer cette fonctionnalité"
   },
   "student_progress": {
     "courses": "Cours",
@@ -4236,6 +4239,7 @@
         "save": "Enregistrer",
         "your_domain": "Votre domaine",
         "custom_domain_error": "Vous ne pouvez pas ajouter un domaine de premier niveau en tant que domaine personnalisé. Utilisez plutôt un sous-domaine tel que « courses.[votresite Web].com » ou « www.[votre site Web].com ».",
+        "plan_required": "Les domaines personnalisés nécessitent le forfait Growth ou supérieur.",
         "custom_domain_not_classroomio": "Le domaine ne peut pas contenir « classroomio »",
         "custom_domain_success": "Domaine personnalisé ajouté avec succès",
         "dns_description": "Définissez l'enregistrement suivant sur votre fournisseur DNS pour continuer :",
@@ -4404,7 +4408,7 @@
       "heading": "Plan de mise à niveau",
       "thanks": "Merci pour votre soutien",
       "plan": "Votre forfait s'accompagne d'avantages et d'avantages intéressants, notamment l'accès à toutes les futures fonctionnalités que nous publierons.",
-      "save": "Économisez 2 mois",
+      "save": "Économisez 50 %",
       "close": "Fermer",
       "learn": "En savoir plus",
       "month": "mois",
@@ -4420,6 +4424,23 @@
         "title_closing": "Un prix bas, volontairement. Bientôt terminé.",
         "body": "Nous gardons ClassroomIO abordable parce que nous le construisons avec nos clients, pas seulement pour eux. Verrouillez le tarif d’aujourd’hui avant le {date}. Après cette date, le plan Early Adopter ferme et de nouveaux prix s’appliquent.",
         "link": "Découvrez pourquoi nous le faisons"
+      },
+      "plan_active": "Vous êtes maintenant sur le forfait {plan}.",
+      "cta": {
+        "upgrade": "Mettre à niveau",
+        "switch": "Passer à {plan}",
+        "current": "Forfait actuel",
+        "unavailable": "Bientôt disponible",
+        "admin_only": "Seuls les administrateurs peuvent changer de forfait",
+        "contact": "Nous contacter"
+      },
+      "early_adopter_switch": {
+        "title": "Quitter le forfait Early Adopter ?",
+        "body": "Passer à {plan} met fin définitivement à votre forfait Early Adopter. Les avantages Early Adopter que {plan} n'inclut pas prennent fin au changement, et vous ne pourrez pas revenir en arrière.",
+        "billing_change": "Votre abonnement actuel passe à {plan}, vous n'êtes donc facturé qu'une seule fois.",
+        "billing_checkout": "Après votre souscription, annulez votre abonnement Early Adopter dans la facturation pour ne pas être facturé deux fois.",
+        "cancel": "Garder Early Adopter",
+        "confirm": "Passer à {plan}"
       }
     },
     "plan_names": {
@@ -4453,7 +4474,7 @@
     "exit_course": "Quitter ce cours",
     "exit_cohort": "Quitter cette cohorte",
     "upgrade_now": "Mettre à niveau maintenant",
-    "upgrade_label": "Mettre à niveau",
+    "upgrade_to_plan": "Passer à {plan}",
     "upgrade_count": "{studentCount}/{studentLimit}",
     "upgrade_students": "{studentCount} sur {studentLimit} étudiants",
     "upgrade_left": "Il reste {count}",
@@ -4703,6 +4724,19 @@
         "warning": "Votre dernier paiement a échoué. Mettez à jour votre moyen de paiement avant le {date} pour continuer à inscrire de nouveaux apprenants.",
         "blocked": "Votre dernier paiement a échoué, les nouveaux apprenants ne peuvent donc plus s'inscrire. Mettez à jour votre moyen de paiement pour reprendre les inscriptions.",
         "action": "Mettre à jour le moyen de paiement"
+      },
+      "current_plan": "Forfait actuel : {plan}",
+      "legacy_plan": "Early Adopter est un ancien forfait. Vous le conservez, avec tous ses avantages, tant que votre abonnement reste actif.",
+      "change_plan": "Changer de forfait",
+      "upgrade": "Mettre à niveau",
+      "usage": {
+        "heading": "Utilisation",
+        "students": "Étudiants",
+        "team_members": "Membres de l'équipe",
+        "academies": "Académies",
+        "storage": "Stockage",
+        "of_limit": "{used} sur {limit}",
+        "unlimited": "{used} sur illimité"
       },
       "page_subtitle": "Votre forfait, le portail de facturation et le mode de paiement de ClassroomIO."
     },
@@ -5290,7 +5324,9 @@
         "confirm_title": "Inviter des étudiants dans l’équipe ?",
         "confirm_description": "Ces personnes sont déjà des étudiants de cette organisation : {emails}. Voulez-vous les inviter en tant que {role} ? Leur rôle ne changera qu’après acceptation de l’invitation.",
         "existing": "Ces personnes font déjà partie de l’équipe : {members}. Utilisez le sélecteur de rôle dans Membres de l’équipe pour modifier leur rôle."
-      }
+      },
+      "seats": "({used} sur {limit} membres)",
+      "seats_left": "{count, plural, =0 {Aucune place restante} one {# place restante} other {# places restantes}}"
     },
     "ai_credits": {
       "sub_title": "Crédits IA",
@@ -6021,7 +6057,7 @@
       "create_zap": "Créer un Zap",
       "upgrade": {
         "title": "Mettez à niveau votre forfait pour connecter Zapier",
-        "description": "La connexion de ClassroomIO à Zapier nécessite le forfait Early Adopter ou Enterprise.",
+        "description": "Votre forfait actuel n'inclut pas Zapier. Mettez à niveau pour connecter ClassroomIO à des milliers d'applications.",
         "cta": "Mettre à niveau le forfait"
       },
       "error": {
@@ -7403,8 +7439,8 @@
       "page_description": "Gérez les espaces de travail sous votre compte. Les espaces de travail partagent un abonnement unique et une utilisation mutualisée.",
       "create_cta": "Créer un espace de travail",
       "create_cta_used": "{used} sur {allowance} utilisé",
-      "create_cta_disabled_limit": "Vous avez atteint la limite d'espace de travail {allowance}. Contactez-nous pour vous développer.",
-      "create_cta_disabled_upgrade": "Le multi-espace de travail est une fonctionnalité d'entreprise.",
+      "create_cta_disabled_limit": "Vous avez utilisé les {allowance} espaces de travail de votre forfait.",
+      "create_cta_disabled_upgrade": "Mettez à niveau votre forfait pour ajouter d'autres espaces de travail.",
       "upgrade_link": "Mettre à niveau",
       "primary_badge": "Primaire",
       "delete_action": "Supprimer",
@@ -7425,7 +7461,8 @@
       "other_organizations": "Autres organisations",
       "learning": "Apprentissage",
       "add_organization": "Ajouter une organisation",
-      "current": "Organisation actuelle"
+      "current": "Organisation actuelle",
+      "academies_used": "{used}/{allowance}"
     }
   },
   "aiTutor": {
@@ -8870,9 +8907,9 @@
         "label": "Autoriser {client} à apporter des modifications",
         "description": "Désactivez cette option pour un accès en lecture seule. {client} peut toujours lire les données et exécuter des déclencheurs, mais ne peut rien ajouter, modifier ou supprimer."
       },
-      "plan_required": "Passez au forfait Early Adopter pour connecter cette application",
+      "plan_required": "Mettez à niveau pour connecter cette application",
       "no_eligible_title": "Aucun espace de travail éligible",
-      "no_eligible_description": "Aucun de vos espaces de travail n'a de forfait incluant cette application. Passez à Early Adopter ou Enterprise, puis réessayez."
+      "no_eligible_description": "Aucun de vos espaces de travail n'a de forfait incluant cette application. Mettez à niveau un espace de travail et réessayez."
     },
     "error": {
       "generic": "Une erreur s'est produite. Veuillez réessayer.",

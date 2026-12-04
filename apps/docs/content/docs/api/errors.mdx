@@ -28,7 +28,7 @@ When a request fails, the API returns an HTTP error status and a JSON body that 
 | `200` / `201` | The request worked                                                                                                                                           |
 | `400`         | The request body, query, or a path parameter such as an ID is invalid                                                                                        |
 | `401`         | The credential (API key or OAuth token) is missing, invalid, expired, or revoked                                                                             |
-| `403`         | The credential can't call this endpoint — missing scope, read-only connection, or a plan without API access                                                  |
+| `403`         | The credential can't call this endpoint — missing scope, read-only connection, a plan without API access, or a full plan limit such as storage             |
 | `404`         | The resource doesn't exist, or belongs to another organization                                                                                               |
 | `409`         | The request conflicts with the resource's current state                                                                                                      |
 | `413`         | The declared upload size is over the limit                                                                                                                   |
@@ -78,6 +78,38 @@ An OAuth connection, such as Zapier, gets `INSUFFICIENT_SCOPE` instead, with the
 ```
 
 **Fix:** Reconnect the app and grant the permission. A connection made read-only can't call endpoints whose scopes change workspace data, but it keeps `webhook:subscription:write` so it can still manage the subscriptions its triggers need.
+
+### Storage limit reached
+
+Status `403`
+
+```json
+{
+  "success": false,
+  "error": "This organization has reached its 25 GB storage limit. Upgrade your plan or delete media to upload more.",
+  "code": "STORAGE_LIMIT_REACHED"
+}
+```
+
+Uploaded videos and documents count toward the plan's storage: 1 GB on Free, 25 GB on Starter, 100 GB on Early Adopter, 250 GB on Growth, 1 TB on Scale, and unlimited on Enterprise. `POST /assets` and `POST /assets/documents` check the declared `byteSize` before reserving anything. External videos such as YouTube links don't count.
+
+**Fix:** Delete media the organization no longer uses, or upgrade the plan. `GET /organization` returns `limits.storageBytes` with the bytes used and the limit.
+
+### Feature not on the plan
+
+Status `403`
+
+```json
+{
+  "success": false,
+  "error": "Learning paths require the Growth plan or higher",
+  "code": "UPGRADE_REQUIRED"
+}
+```
+
+The organization's plan doesn't include the feature. For example, learning paths are on Early Adopter, Growth, Scale and Enterprise: on Free and Starter, creating a path, editing it, and adding or reordering its courses fail. Listing, reading, deleting a path and removing a course still work.
+
+**Fix:** Upgrade the plan. `GET /organization` returns `planName`.
 
 ### Resource not found
 

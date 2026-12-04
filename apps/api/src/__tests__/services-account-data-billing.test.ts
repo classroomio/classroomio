@@ -10,14 +10,18 @@ vi.mock('@cio/db/queries/auth', () => ({
 
 vi.mock('@cio/db/queries/organization', () => ({
   countActiveStudents: vi.fn(),
+  countActiveTeamMembers: vi.fn(),
+  countPendingTeamMemberInvites: vi.fn(),
   ensureSelfHostedStudentMembership: vi.fn(),
   getActiveOrganizationPlan: vi.fn(),
   getOrganizationByProfileId: vi.fn(),
   getUserOrgRolesMap: vi.fn()
 }));
+vi.mock('@cio/db/queries/account', () => ({ countWorkspacesForAccount: vi.fn() }));
 
 vi.mock('@cio/db/drizzle', () => ({ db: {} }));
 vi.mock('@cio/db/queries/course', () => ({ countOrgTemplates: vi.fn() }));
+vi.mock('@cio/db/queries/assets', () => ({ sumOrganizationStorageBytes: vi.fn().mockResolvedValue(0) }));
 vi.mock('@cio/core/services/webhook/emit', () => ({ emitOrganizationMemberWebhookEvent: vi.fn() }));
 vi.mock('@cio/core/services/license', () => ({ getLicenseStatus: vi.fn() }));
 vi.mock('@cio/core/config/env', () => ({ env: { PUBLIC_IS_SELFHOSTED: 'false' } }));
@@ -27,9 +31,12 @@ import { ROLE } from '@cio/utils/constants';
 import { getProfileById, syncProfileEmailVerificationFromAuthUser } from '@cio/db/queries/auth';
 import {
   countActiveStudents,
+  countActiveTeamMembers,
+  countPendingTeamMemberInvites,
   getActiveOrganizationPlan,
   getOrganizationByProfileId
 } from '@cio/db/queries/organization';
+import { countWorkspacesForAccount } from '@cio/db/queries/account';
 import { countOrgTemplates } from '@cio/db/queries/course';
 import { getAccountData } from '@api/services/account/profile';
 
@@ -55,6 +62,9 @@ describe('getAccountData billing ids', () => {
     vi.mocked(getProfileById).mockResolvedValue({ id: USER_ID, email: 'user@example.com' } as never);
     vi.mocked(syncProfileEmailVerificationFromAuthUser).mockResolvedValue(null as never);
     vi.mocked(countActiveStudents).mockResolvedValue(0 as never);
+    vi.mocked(countActiveTeamMembers).mockResolvedValue(0 as never);
+    vi.mocked(countPendingTeamMemberInvites).mockResolvedValue(0 as never);
+    vi.mocked(countWorkspacesForAccount).mockResolvedValue(1 as never);
     vi.mocked(countOrgTemplates).mockResolvedValue(0 as never);
     vi.mocked(getActiveOrganizationPlan).mockResolvedValue(null as never);
     vi.mocked(getOrganizationByProfileId).mockResolvedValue([

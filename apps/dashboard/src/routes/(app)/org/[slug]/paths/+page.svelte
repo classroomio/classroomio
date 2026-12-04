@@ -4,6 +4,8 @@
   import * as Page from '@cio/ui/base/page';
   import * as Alert from '@cio/ui/base/alert';
   import { t } from '$lib/utils/functions/translations';
+  import { UpgradeBanner } from '$features/ui';
+  import { canUseLearningPaths, isOrgAdmin } from '$lib/utils/store/org';
 
   let { data } = $props();
 
@@ -34,6 +36,9 @@
           class="mb-6"
         />
       {:else}
+        <UpgradeBanner visible={$isOrgAdmin && !$canUseLearningPaths} className="mb-6">
+          {$t('upgrade.learning_paths')}
+        </UpgradeBanner>
         <PathsListing loadError={data.loadError} />
       {/if}
     {/snippet}
