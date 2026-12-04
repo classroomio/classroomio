@@ -63,6 +63,8 @@ const NON_CONTENT_RESOURCE_TYPES = new Set(['eventsource', 'websocket', 'ping'])
 const CONTEXT_ACTION_TIMEOUT_MS = 10_000;
 /** The longest a `withContext` run may take: the theme harness takes about 10 seconds a theme. */
 export const CONTEXT_DEADLINE_MS = 180_000;
+/** The longest a context's close is awaited before its slot is freed, for a browser that stops answering. */
+const CONTEXT_CLOSE_MS = 5_000;
 
 async function resolvesToPublicAddresses(hostname: string): Promise<boolean> {
   const bare = hostname.replace(/^\[|\]$/g, '');
@@ -122,6 +124,20 @@ class Slots {
   get idle(): boolean {
     return this.active === 0;
   }
+}
+
+/** Closes a context, waiting `CONTEXT_CLOSE_MS` at most: a browser that stops answering never settles its close. */
+async function closeWithin(context: BrowserContext | null): Promise<void> {
+  if (!context) return;
+
+  let bound: ReturnType<typeof setTimeout> | undefined;
+  await Promise.race([
+    context.close().catch(() => undefined),
+    new Promise<void>((resolve) => {
+      bound = setTimeout(resolve, CONTEXT_CLOSE_MS);
+    })
+  ]);
+  clearTimeout(bound);
 }
 
 async function guardContext(
@@ -297,6 +313,7 @@ export function createRenderer(options: RendererOptions): ManagedRenderer {
         stop.signal.addEventListener('abort', () => reject(stop.signal.reason), { once: true });
       });
       closed.catch(() => undefined);
+      if (signal?.aborted) onAbort();
       // The browser may still be starting when the run is stopped: whenever its context opens, it is closed.
       const opening = (async () => {
         const instance = await currentBrowser();
@@ -323,7 +340,7 @@ export function createRenderer(options: RendererOptions): ManagedRenderer {
         clearTimeout(deadline);
         signal?.removeEventListener('abort', onAbort);
         stop.abort(new Error('The browser context is closed'));
-        await opened?.close().catch(() => undefined);
+        await closeWithin(opened);
         contextSlots.release();
         await recycleWhenIdle();
       }
@@ -453,7 +470,7 @@ export function createRenderer(options: RendererOptions): ManagedRenderer {
       } finally {
         signal?.removeEventListener('abort', closeOnAbort);
         stopRefusals?.();
-        await context?.close().catch(() => undefined);
+        await closeWithin(context);
         slots.release();
         await recycleWhenIdle();
       }

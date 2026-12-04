@@ -563,6 +563,35 @@ describe('createRenderer', () => {
     await expect(renderer.withContext(async () => 'next')).resolves.toBe('next');
   }, 30_000);
 
+  it('never runs a context whose signal aborts right after it gets the slot', async () => {
+    const stopping = new AbortController();
+    let ran = false;
+    const run = renderer.withContext(
+      async () => {
+        ran = true;
+
+        return 'ran';
+      },
+      { signal: stopping.signal }
+    );
+    stopping.abort(new Error('the build ended'));
+
+    await expect(run).rejects.toThrow('the build ended');
+    expect(ran).toBe(false);
+    await expect(renderer.withContext(async () => 'next')).resolves.toBe('next');
+  }, 30_000);
+
+  it('frees the context slot when the browser never answers the context close', async () => {
+    const run = renderer.withContext(async (context) => {
+      context.close = () => new Promise<void>(() => undefined);
+
+      return 'done';
+    });
+
+    await expect(run).resolves.toBe('done');
+    await expect(renderer.withContext(async () => 'next')).resolves.toBe('next');
+  }, 30_000);
+
   it('closes a render that is running when the signal aborts', async () => {
     const running = new AbortController();
     const rendering = renderer.render(`${origin}/docs/meters`, {
