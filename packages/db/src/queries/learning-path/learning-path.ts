@@ -16,10 +16,11 @@ import type {
 import * as schema from '../../schema';
 import type { TLearningPath, TNewLearningPath } from '../../types';
 import { toContainsPattern } from '@db/utils/like-pattern';
-import { pathCourseIsActiveSql } from './learning-path-course';
+import { getPathPreviewCourses, pathCourseIsActiveSql, type TPathPreviewCourse } from './learning-path-course';
 
 export interface TLearningPathWithCounts extends TLearningPath {
   courseCount: number;
+  previewCourses: TPathPreviewCourse[];
   memberCount: number;
   completionsCount: number;
   completionRate: number;
@@ -337,6 +338,11 @@ export async function listLearningPaths(
       })()
     ]);
 
+    const previewCoursesByPath = await getPathPreviewCourses(
+      rows.map((row) => row.learningPath.id),
+      dbClient
+    );
+
     const data = rows.map((row) => {
       const memberCount = Number(row.memberCount || 0);
       const completionsCount = Number(row.completionsCount || 0);
@@ -347,6 +353,7 @@ export async function listLearningPaths(
       return {
         ...row.learningPath,
         courseCount: Number(row.courseCount || 0),
+        previewCourses: previewCoursesByPath.get(row.learningPath.id) ?? [],
         memberCount,
         completionsCount,
         completionRate
@@ -390,6 +397,7 @@ export interface TPublicLearningPathListItem {
   selfEnrollment: boolean;
   landingPage: TLearningPath['landingPage'];
   courseCount: number;
+  previewCourses: TPathPreviewCourse[];
 }
 
 export interface TPublicLearningPathsOptions {
@@ -461,7 +469,15 @@ export async function listPublicLearningPaths(
     ]);
 
     const total = Number(totalRows[0]?.total ?? 0);
-    const data = rows.map((row) => ({ ...row, courseCount: Number(row.courseCount || 0) }));
+    const previewCoursesByPath = await getPathPreviewCourses(
+      rows.map((row) => row.id),
+      dbClient
+    );
+    const data = rows.map((row) => ({
+      ...row,
+      courseCount: Number(row.courseCount || 0),
+      previewCourses: previewCoursesByPath.get(row.id) ?? []
+    }));
     const effectiveLimit = limit ?? total;
 
     return {

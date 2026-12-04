@@ -27,6 +27,8 @@
     completedLabel: $t('learningPath.course.completed_label'),
     progressLabel: $t('learningPath.progress.label'),
     earnedOn: $t('certificates.earned_on'),
+    addFirstCourse: $t('learningPath.card.add_first_course'),
+    moreCourses: $t('learningPath.card.more_courses'),
     partOf: $t('learningPath.course.part_of'),
     learnMore: $t('courses.course_card.learn_more'),
     continueCourse: $t('courses.course_card.continue_course'),

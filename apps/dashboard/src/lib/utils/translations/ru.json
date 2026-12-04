@@ -8671,6 +8671,8 @@
       "view_certificate": "Просмотреть сертификат",
       "certificate_earned": "Получен сертификат",
       "badge": "Путь обучения",
+      "add_first_course": "+ Добавьте первый курс",
+      "more_courses": "ещё курсов",
       "actions_menu_aria": "Действия пути",
       "updated_at": "Обновлено {date}",
       "published": "Опубликовано",

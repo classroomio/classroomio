@@ -145,7 +145,9 @@
     progressLabel: $t('learningPath.progress.label'),
     of: $t('learningPath.card.of'),
     coursesCompleted: $t('learningPath.hero.courses_completed'),
-    earnedOn: $t('certificates.earned_on')
+    earnedOn: $t('certificates.earned_on'),
+    addFirstCourse: $t('learningPath.card.add_first_course'),
+    moreCourses: $t('learningPath.card.more_courses')
   });
 
   const courseCardLabels = $derived<CourseCardLabels>({
@@ -398,6 +400,7 @@
             description={path.description ?? ''}
             coverImage={path.coverImage}
             courseCount={path.totalItems}
+            previewCourses={path.previewCourses}
             progressPercent={path.progress}
             coursesCompleted={path.completedItems}
             certificateEarned={learnerPathStore.hasPathCertificate(path.id)}

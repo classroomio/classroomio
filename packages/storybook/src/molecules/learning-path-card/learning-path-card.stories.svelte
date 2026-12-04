@@ -27,8 +27,16 @@
     progressLabel: 'progress',
     of: 'of',
     coursesCompleted: 'courses completed',
-    earnedOn: 'Earned on'
+    earnedOn: 'Earned on',
+    addFirstCourse: '+ Add your first course',
+    moreCourses: 'more courses'
   };
+
+  const previewCourses = [
+    { title: 'Getting started', coverImage: null },
+    { title: 'Core skills', coverImage: null },
+    { title: 'Advanced practice', coverImage: null }
+  ];
 
   const COVER_GRADIENT = 'linear-gradient(135deg, oklch(0.488 0.243 264.376), oklch(0.623 0.214 259.815))';
 </script>
@@ -240,3 +248,21 @@
     </div>
   {/snippet}
 </Story>
+
+{#each [{ name: 'Fan: no courses', count: 0, covers: 0, admin: true }, { name: 'Fan: 1 course', count: 1, covers: 1, admin: false }, { name: 'Fan: 2 courses', count: 2, covers: 2, admin: false }, { name: 'Fan: 3 courses', count: 3, covers: 3, admin: false }, { name: 'Fan: 20 courses', count: 20, covers: 3, admin: false }] as fan (fan.name)}
+  <Story name={fan.name}>
+    {#snippet template()}
+      <div class="w-80 pt-24">
+        <LearningPathCard
+          href="/paths/onboarding-essentials"
+          name="Onboarding Essentials"
+          description="Everything a new customer needs in their first two weeks."
+          courseCount={fan.count}
+          previewCourses={previewCourses.slice(0, fan.covers)}
+          isAdmin={fan.admin}
+          {labels}
+        />
+      </div>
+    {/snippet}
+  </Story>
+{/each}

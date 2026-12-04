@@ -189,6 +189,8 @@
     completedLabel: $t('learningPath.course.completed_label'),
     progressLabel: $t('learningPath.progress.label'),
     earnedOn: $t('certificates.earned_on'),
+    addFirstCourse: $t('learningPath.card.add_first_course'),
+    moreCourses: $t('learningPath.card.more_courses'),
     partOf: $t('learningPath.course.part_of'),
     learnMore: $t('courses.course_card.learn_more'),
     continueCourse: $t('learningPath.course.continue_course'),
@@ -305,6 +307,7 @@
                 description={entry.path.description ?? ''}
                 coverImage={entry.path.coverImage}
                 courseCount={pathCompletionProgress(entry.path).courseCount}
+                previewCourses={entry.path.previewCourses}
                 progressPercent={pathCompletionProgress(entry.path).progressPercent}
                 coursesCompleted={pathCompletionProgress(entry.path).coursesCompleted}
                 certificateEarned={learnerPathStore.hasPathCertificate(entry.path.id)}

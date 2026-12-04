@@ -8671,6 +8671,8 @@
       "view_certificate": "Vis certifikat",
       "certificate_earned": "Opnået certifikat",
       "badge": "Læringsvej",
+      "add_first_course": "+ Tilføj dit første kursus",
+      "more_courses": "flere kurser",
       "actions_menu_aria": "Stihandlinger",
       "updated_at": "Opdateret {date}",
       "published": "Udgivet",

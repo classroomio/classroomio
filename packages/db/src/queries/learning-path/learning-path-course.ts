@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNull, sql, type SQL } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, lte, sql, type SQL } from 'drizzle-orm';
 
 import { db, type DbOrTxClient } from '@db/drizzle';
 import { INSTRUCTOR_ROLE_LABEL, ROLE } from '@cio/utils/constants';
@@ -59,6 +59,58 @@ export function pathCoursePositionSql(link: SQL = sql`${schema.learningPathCours
       AND (sibling_link."order", sibling_link.added_at, sibling_link.course_id)
         <= (${link}."order", ${link}.added_at, ${link}.course_id)
   )`;
+}
+
+export const PATH_PREVIEW_COURSE_LIMIT = 3;
+
+export interface TPathPreviewCourse {
+  title: string;
+  coverImage: string | null;
+}
+
+/**
+ * First active courses of each path, in path order, for the cover fan on path
+ * cards. Paths without active courses get an empty list.
+ */
+export async function getPathPreviewCourses(
+  pathIds: string[],
+  dbClient: DbOrTxClient = db
+): Promise<Map<string, TPathPreviewCourse[]>> {
+  const previewsByPath = new Map<string, TPathPreviewCourse[]>(pathIds.map((pathId) => [pathId, []]));
+
+  if (pathIds.length === 0) return previewsByPath;
+
+  try {
+    const ranked = dbClient
+      .select({
+        pathId: schema.learningPathCourse.learningPathId,
+        title: schema.course.title,
+        coverImage: schema.course.bannerImage,
+        rank: sql<number>`ROW_NUMBER() OVER (
+          PARTITION BY ${schema.learningPathCourse.learningPathId}
+          ORDER BY ${schema.learningPathCourse.order}, ${schema.learningPathCourse.addedAt}, ${schema.learningPathCourse.courseId}
+        )`.as('rank')
+      })
+      .from(schema.learningPathCourse)
+      .innerJoin(schema.course, eq(schema.learningPathCourse.courseId, schema.course.id))
+      .where(and(inArray(schema.learningPathCourse.learningPathId, pathIds), pathCourseIsActiveSql()))
+      .as('ranked');
+
+    const rows = await dbClient
+      .select({ pathId: ranked.pathId, title: ranked.title, coverImage: ranked.coverImage })
+      .from(ranked)
+      .where(lte(ranked.rank, PATH_PREVIEW_COURSE_LIMIT))
+      .orderBy(asc(ranked.pathId), asc(ranked.rank));
+
+    for (const row of rows) {
+      previewsByPath.get(row.pathId)?.push({ title: row.title, coverImage: row.coverImage });
+    }
+
+    return previewsByPath;
+  } catch (error) {
+    console.error('getPathPreviewCourses error:', error);
+    throw new Error(`Failed to get path preview courses: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
 }
 
 /**

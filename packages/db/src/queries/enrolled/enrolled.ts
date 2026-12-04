@@ -13,7 +13,11 @@ import {
   learnerCourseProgressCtes
 } from '../course/learner-progress';
 import { isUpcomingSessionLessonSql } from '../course/session';
-import { pathCourseIsActiveSql } from '../learning-path/learning-path-course';
+import {
+  getPathPreviewCourses,
+  pathCourseIsActiveSql,
+  type TPathPreviewCourse
+} from '../learning-path/learning-path-course';
 import { toContainsPattern } from '@db/utils/like-pattern';
 
 export type TEnrolledKind = 'course' | 'learning_path';
@@ -47,6 +51,7 @@ export interface TEnrolledPath extends TEnrolledStats {
   slug: string | null;
   description: string;
   coverImage: string | null;
+  previewCourses: TPathPreviewCourse[];
   enrolledAt: string;
   completedAt: string | null;
 }
@@ -417,6 +422,8 @@ export async function getEnrolled(
 
     const [totals] = rows;
     const items: TEnrolledItem[] = [];
+    const pagePathIds = rows.flatMap((row) => (row.kind === 'learning_path' && row.path ? [row.path.id] : []));
+    const previewCoursesByPath = await getPathPreviewCourses(pagePathIds, dbClient);
 
     for (const row of rows) {
       // A page past the end still yields the totals row, with every page column null.
@@ -470,6 +477,7 @@ export async function getEnrolled(
           kind: 'learning_path',
           data: {
             ...row.path,
+            previewCourses: previewCoursesByPath.get(row.path.id) ?? [],
             enrolledAt: row.enrolledAt,
             completedAt: row.completedAt,
             ...stats

@@ -110,6 +110,7 @@
       description: path.description ?? '',
       coverImage: path.coverImage ?? undefined,
       courseCount: path.courseCount ?? 0,
+      previewCourses: path.previewCourses ?? [],
       cost: path.cost ?? 0,
       currency: path.currency ?? undefined,
       selfEnrollment: path.selfEnrollment ?? undefined,
@@ -181,7 +182,9 @@
     progressLabel: $t('learningPath.progress.label'),
     of: $t('learningPath.card.of'),
     coursesCompleted: $t('learningPath.hero.courses_completed'),
-    earnedOn: $t('certificates.earned_on')
+    earnedOn: $t('certificates.earned_on'),
+    addFirstCourse: $t('learningPath.card.add_first_course'),
+    moreCourses: $t('learningPath.card.more_courses')
   });
 
   const courseLabels = $derived<CourseCardLabels>({
@@ -383,6 +386,7 @@
               description={path.description}
               coverImage={path.coverImage}
               courseCount={path.courseCount}
+              previewCourses={path.previewCourses}
               progressPercent={0}
               coursesCompleted={0}
               isExplore={true}

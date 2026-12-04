@@ -7683,6 +7683,8 @@
       "view_certificate": "View Certificate",
       "certificate_earned": "Certificate earned",
       "badge": "Learning Path",
+      "add_first_course": "+ Add your first course",
+      "more_courses": "more courses",
       "actions_menu_aria": "Path actions",
       "updated_at": "Updated {date}",
       "published": "Published",

@@ -91,6 +91,7 @@ export type LearningPathItem = {
   cost?: number;
   currency?: string;
   courseCount?: number;
+  previewCourses?: Array<{ title: string; coverImage?: string | null }>;
   totalStudents?: number;
   hasCertificate?: boolean;
   metadata?: {
@@ -245,6 +246,7 @@ export interface OrgLandingPageLabels {
   learningPathsEmptyDescription?: string;
   /** Certificate label for a learning path card. Default: "Certificate". */
   learningPathCertificateLabel?: string;
+  learningPathMoreCoursesLabel?: string;
   courseOutlineHeading?: string;
   courseOutlineDescription?: string;
   courseCountLabel?: (count: number) => string;

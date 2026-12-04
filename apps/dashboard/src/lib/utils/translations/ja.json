@@ -7689,6 +7689,8 @@
       "view_certificate": "証明書を表示する",
       "certificate_earned": "取得した証明書",
       "badge": "学習パス",
+      "add_first_course": "+ 最初のコースを追加",
+      "more_courses": "件のコース",
       "actions_menu_aria": "パスアクション",
       "updated_at": "{date}を更新しました",
       "published": "発行済み",

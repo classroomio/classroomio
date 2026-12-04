@@ -22,6 +22,7 @@ function toCatalogPath(path: PublicLearningPath): LearningPathItem {
     cost: isPathPaid(cost, path.landingPage) ? cost : 0,
     currency: path.currency ?? 'USD',
     courseCount: path.courseCount ?? 0,
+    previewCourses: path.previewCourses,
     link: `/learning-paths/${path.slug ?? path.publicId ?? path.id}`
   };
 }

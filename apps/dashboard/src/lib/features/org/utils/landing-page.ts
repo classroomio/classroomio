@@ -726,6 +726,16 @@ function readRecordNumber(record: Record<string, unknown>, key: string): number 
   return typeof value === 'number' ? value : undefined;
 }
 
+/** Reads the path's first courses from an untyped record, dropping malformed entries. */
+function readPreviewCourses(value: unknown): Array<{ title: string; coverImage: string | null }> {
+  if (!Array.isArray(value)) return [];
+
+  return value.filter(isRecord).map((course) => ({
+    title: readRecordString(course, 'title') ?? '',
+    coverImage: readRecordString(course, 'coverImage') ?? null
+  }));
+}
+
 /**
  * Maps legacy course metadata discount fields to the landing-page shape.
  * Returns undefined when there is no metadata to read.
@@ -842,6 +852,7 @@ export function mapPublicLearningPathsToLandingPagePaths(
       cost: pathIsPaid ? pathCost : 0,
       currency: pathCurrency,
       courseCount,
+      previewCourses: readPreviewCourses(pathRecord.previewCourses),
       metadata: mapLandingPageDiscount(metadataRecord),
       image: coverImage,
       link: pathSlug ? `/learning-paths/${pathSlug}` : undefined,
@@ -877,6 +888,7 @@ export function buildOrgLandingPageLabels(): OrgLandingPageProps['labels'] {
     learningPathsEmptyTitle: t.get('public_courses.catalog_empty.title'),
     learningPathsEmptyDescription: t.get('public_courses.catalog_empty.description'),
     learningPathCertificateLabel: t.get('course.navItem.landing_page.certificate'),
+    learningPathMoreCoursesLabel: t.get('learningPath.card.more_courses'),
     courseOutlineHeading: t.get('course.navItem.landing_page.course_content'),
     courseOutlineDescription: t.get('public_courses.subtitle'),
     courseCountLabel: (count) => t.get('marketing.popularTypes.course_count', { count }),

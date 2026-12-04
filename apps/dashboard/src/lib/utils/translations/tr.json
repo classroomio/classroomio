@@ -8671,6 +8671,8 @@
       "view_certificate": "Sertifikayı Görüntüle",
       "certificate_earned": "Sertifika kazanıldı",
       "badge": "Öğrenme Yolu",
+      "add_first_course": "+ İlk kursunu ekle",
+      "more_courses": "kurs daha",
       "actions_menu_aria": "Yol işlemleri",
       "updated_at": "Güncellendi: {date}",
       "published": "Yayında",

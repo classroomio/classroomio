@@ -79,7 +79,9 @@ describe('v1 learning-path responses match the routes', () => {
 
   it('list returns path rows with counts and pagination', () => {
     const result = {
-      data: [{ ...PATH_ROW, courseCount: 1, memberCount: 2, completionsCount: 1, completionRate: 50 }],
+      data: [
+        { ...PATH_ROW, courseCount: 1, previewCourses: [], memberCount: 2, completionsCount: 1, completionRate: 50 }
+      ],
       pagination: PAGINATION
     } satisfies Result<typeof listLearningPathsService>;
 

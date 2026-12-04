@@ -64,7 +64,9 @@
     progressLabel: $t('learningPath.progress.label'),
     of: $t('learningPath.card.of'),
     coursesCompleted: $t('learningPath.hero.courses_completed'),
-    earnedOn: $t('certificates.earned_on')
+    earnedOn: $t('certificates.earned_on'),
+    addFirstCourse: $t('learningPath.card.add_first_course'),
+    moreCourses: $t('learningPath.card.more_courses')
   });
 
   // Deletion modal state
@@ -283,6 +285,7 @@
           description={path.description ?? ''}
           coverImage={path.coverImage ?? undefined}
           courseCount={path.courseCount ?? 0}
+          previewCourses={path.previewCourses}
           status={path.isPublished ? 'ACTIVE' : 'DRAFT'}
           labels={pathCardLabels}
         >

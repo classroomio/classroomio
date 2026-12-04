@@ -8671,6 +8671,8 @@
       "view_certificate": "Ver certificado",
       "certificate_earned": "Certificado obtido",
       "badge": "Caminho de aprendizagem",
+      "add_first_course": "+ Adicione seu primeiro curso",
+      "more_courses": "mais cursos",
       "actions_menu_aria": "Ações de caminho",
       "updated_at": "Atualizado em {date}",
       "published": "Publicado",

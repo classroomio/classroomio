@@ -3,6 +3,8 @@
   import { Button } from '../../base/button';
   import LearningPathBadge from './learning-path-badge.svelte';
   import LearningPathProgress from './learning-path-progress.svelte';
+  import LearningPathFan from './learning-path-fan.svelte';
+  import { getFanLayout } from './fan';
   import BookIcon from '@lucide/svelte/icons/book-open';
   import CertificateIcon from '@lucide/svelte/icons/badge-check';
   import ArrowRightIcon from '@lucide/svelte/icons/arrow-right';
@@ -28,6 +30,13 @@
     of: string;
     coursesCompleted: string;
     earnedOn: string;
+    addFirstCourse: string;
+    moreCourses: string;
+  }
+
+  export interface LearningPathCardPreviewCourse {
+    title: string;
+    coverImage?: string | null;
   }
 
   interface Props {
@@ -37,6 +46,8 @@
     coverGradient?: string;
     coverImage?: string | null;
     courseCount: number;
+    /** First courses of the path, in order; the hover fan shows their covers. */
+    previewCourses?: LearningPathCardPreviewCourse[];
     totalHours?: number;
     progressPercent?: number;
     coursesCompleted?: number;
@@ -63,6 +74,7 @@
     description,
     coverImage,
     courseCount,
+    previewCourses = [],
     progressPercent = 0,
     coursesCompleted = 0,
     certificateEarned = false,
@@ -102,6 +114,8 @@
   const showEarnedAt = $derived(surface === 'certificate' && !!certificateEarnedAt);
 
   const isExploreClickable = $derived(surface === 'explore' && !!onExploreClick);
+
+  const fanLayout = $derived(getFanLayout(courseCount, previewCourses, surface === 'admin' && courseCount === 0));
 
   const ctaVariant = 'outline';
 
@@ -143,16 +157,18 @@
   }
 </script>
 
-<div class="ui:group/stack ui:relative ui:mx-auto ui:w-full">
-  <!-- Stacked card underlay -->
-  <div
-    class="ui:pointer-events-none ui:absolute ui:inset-0 ui:-translate-x-1.5 ui:translate-y-1.5 ui:rounded-sm ui:border ui:border-border ui:transition-all ui:duration-300 ui:group-hover/stack:-translate-x-2 ui:group-hover/stack:translate-y-2 ui:group-hover/stack:border-primary/65"
-    aria-hidden="true"
-  ></div>
+<div class="ui:group/stack ui:relative ui:isolate ui:mx-auto ui:w-full">
+  <LearningPathFan
+    layout={fanLayout}
+    moreCoursesLabel={labels.moreCourses}
+    addFirstCourseLabel={labels.addFirstCourse}
+  />
 
   <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
   <div
-    class="ui:relative ui:flex ui:flex-col ui:overflow-hidden ui:rounded-sm ui:border ui:bg-card ui:transition-colors ui:group-hover/stack:translate-x-0.5 ui:group-hover/stack:-translate-y-0.5 ui:group-hover/stack:border-primary/65"
+    class="ui:relative ui:z-[5] ui:flex ui:flex-col ui:overflow-hidden ui:rounded-sm ui:border ui:bg-card ui:shadow-none ui:transition-[translate,border-color,box-shadow] ui:duration-500 ui:ease-[cubic-bezier(0.22,1,0.36,1)] ui:group-hover/stack:border-primary/65 ui:group-hover/stack:shadow-lg ui:motion-reduce:transition-none {fanLayout.hasFan
+      ? 'ui:group-hover/stack:translate-y-2 ui:group-focus-within/stack:translate-y-2'
+      : 'ui:group-hover/stack:-translate-y-1'}"
     onclick={isExploreClickable ? handleCardClick : undefined}
     onkeydown={isExploreClickable
       ? (e) => {

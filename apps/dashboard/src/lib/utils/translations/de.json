@@ -8671,6 +8671,8 @@
       "view_certificate": "Zertifikat anzeigen",
       "certificate_earned": "Erworbenes Zertifikat",
       "badge": "Lernpfad",
+      "add_first_course": "+ Ersten Kurs hinzufügen",
+      "more_courses": "weitere Kurse",
       "actions_menu_aria": "Pfadaktionen",
       "updated_at": "Aktualisiert am {date}",
       "published": "Veröffentlicht",
