@@ -37,7 +37,7 @@
     cost: number;
   }
 
-  const EXPLORE_LIMIT = 12;
+  const EXPLORE_LIMIT = 6;
 
   const EXPLORE_SORT_ORDER: Record<CourseSortBy, CourseSortOrder> = {
     [CourseSortBy.DateCreated]: CourseSortOrder.Desc,
@@ -52,6 +52,7 @@
   let contentType = $state<ContentTypeFilter>('ALL');
   let sortKey = $state<CourseSortBy>(DEFAULT_COURSE_SORT);
   let currentPage = $state(1);
+  let pathPage = $state(1);
   let selectedCourse = $state<CoursePreviewCourse | null>(null);
   let previewOpen = $state(false);
   let selectedPath = $state<PathPreviewItem | null>(null);
@@ -68,6 +69,7 @@
   $effect(() => {
     if (searchValue) {
       currentPage = 1;
+      pathPage = 1;
     }
   });
 
@@ -136,6 +138,10 @@
   const filteredPaths = $derived(pathItems.filter((path) => matchesSearch(`${path.name} ${path.description}`)));
 
   const filteredCourses = $derived(courseItems.filter((course) => matchesSearch(course.title)));
+
+  const visiblePaths = $derived(filteredPaths.slice((pathPage - 1) * EXPLORE_LIMIT, pathPage * EXPLORE_LIMIT));
+
+  const coursesCount = $derived(searchValue ? filteredCourses.length : (pagination?.total ?? filteredCourses.length));
 
   const showPathsSection = $derived(contentType !== 'courses');
   const showCoursesSection = $derived(contentType !== 'paths');
@@ -242,6 +248,34 @@
   }
 </script>
 
+{#snippet pager(total: number, perPage: number, page: number, onChange: (nextPage: number) => void)}
+  <Pagination.Root count={total} {perPage} {page} onPageChange={onChange} class="mt-6">
+    {#snippet children({ pages, currentPage: activePage })}
+      <Pagination.Content>
+        <Pagination.Item>
+          <Pagination.PrevButton />
+        </Pagination.Item>
+        {#each pages as pageItem (pageItem.key)}
+          {#if pageItem.type === 'ellipsis'}
+            <Pagination.Item>
+              <Pagination.Ellipsis />
+            </Pagination.Item>
+          {:else}
+            <Pagination.Item>
+              <Pagination.Link page={pageItem} isActive={activePage === pageItem.value}>
+                {pageItem.value}
+              </Pagination.Link>
+            </Pagination.Item>
+          {/if}
+        {/each}
+        <Pagination.Item>
+          <Pagination.NextButton />
+        </Pagination.Item>
+      </Pagination.Content>
+    {/snippet}
+  </Pagination.Root>
+{/snippet}
+
 {#if learnerPathStore.isLoading}
   <div class="flex min-h-64 items-center justify-center">
     <Spinner />
@@ -270,7 +304,7 @@
         <span
           class="ui:text-muted-foreground ui:bg-muted inline-flex min-w-[22px] items-center justify-center rounded-full px-1.5 py-0.5 text-[11px] font-semibold"
         >
-          {filteredCourses.length}
+          {coursesCount}
         </span>
       </div>
 
@@ -299,37 +333,7 @@
           {/each}
         </div>
         {#if pagination && pagination.totalPages > 1}
-          <Pagination.Root
-            count={pagination.total}
-            perPage={pagination.limit}
-            page={currentPage}
-            onPageChange={(nextPage) => (currentPage = nextPage)}
-            class="mt-6"
-          >
-            {#snippet children({ pages, currentPage: activePage })}
-              <Pagination.Content>
-                <Pagination.Item>
-                  <Pagination.PrevButton />
-                </Pagination.Item>
-                {#each pages as pageItem (pageItem.key)}
-                  {#if pageItem.type === 'ellipsis'}
-                    <Pagination.Item>
-                      <Pagination.Ellipsis />
-                    </Pagination.Item>
-                  {:else}
-                    <Pagination.Item>
-                      <Pagination.Link page={pageItem} isActive={activePage === pageItem.value}>
-                        {pageItem.value}
-                      </Pagination.Link>
-                    </Pagination.Item>
-                  {/if}
-                {/each}
-                <Pagination.Item>
-                  <Pagination.NextButton />
-                </Pagination.Item>
-              </Pagination.Content>
-            {/snippet}
-          </Pagination.Root>
+          {@render pager(pagination.total, pagination.limit, currentPage, (nextPage) => (currentPage = nextPage))}
         {/if}
       {/if}
     </section>
@@ -372,7 +376,7 @@
         {/if}
       {:else}
         <div class="grid grid-cols-1 gap-4 px-2 md:grid-cols-3">
-          {#each filteredPaths as path}
+          {#each visiblePaths as path}
             <LearningPathCard
               href={path.href}
               name={path.name}
@@ -387,6 +391,9 @@
             />
           {/each}
         </div>
+        {#if filteredPaths.length > EXPLORE_LIMIT}
+          {@render pager(filteredPaths.length, EXPLORE_LIMIT, pathPage, (nextPage) => (pathPage = nextPage))}
+        {/if}
       {/if}
     </section>
   {/if}
