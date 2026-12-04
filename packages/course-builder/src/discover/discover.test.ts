@@ -746,18 +746,21 @@ describe('discovery evidence and entry points', () => {
   });
 
   it('does not follow the links of a guessed source nothing confirms', async () => {
-    const fetcher = fakeFetcher({
-      'https://acme.com/': { body: html('Acme') },
-      'https://kb.acme.com/': {
-        body: html('Knowledge', `<a href="https://developers.acme.com/">Developers</a>${LONG_TEXT}`)
-      },
-      'https://developers.acme.com/': { body: html('Acme developers') }
-    });
+    const { fetcher, requested } = recording(
+      fakeFetcher({
+        'https://acme.com/': { body: html('Acme') },
+        'https://kb.acme.com/': {
+          body: html('Knowledge', `<a href="https://developers.acme.com/">Developers</a>${LONG_TEXT}`)
+        },
+        'https://developers.acme.com/': { body: html('Acme developers') }
+      })
+    );
 
     const map = await discoverSources('https://acme.com/', { ...options, fetcher, probeLabels: ['kb'] });
 
     expect(map.needsConfirmation.map((source) => source.url)).toEqual(['https://kb.acme.com/']);
     expect(map.sources.map((source) => source.url)).toEqual(['https://acme.com/']);
+    expect(requested).not.toContain('https://developers.acme.com/');
   });
 
   it('tries the next link to a source when the first one is broken', async () => {

@@ -36,6 +36,7 @@ describe('structure: choosing a parent', () => {
 
     const results = [pageDataTree([blob], article, known), breadcrumbEdges(html, article)];
 
+    expect(mergeStructure([pageDataTree([blob], article, known)]).edges.get(article)?.parentId).toBeNull();
     expect(parentOf(results, article)?.parentId).toBe(`${HELP}/collections/2-setup-guides`);
     expect(parentOf(results, `${HELP}/collections/2-setup-guides`)?.parentId).toBe(
       `${HELP}/collections/1-getting-started`
@@ -154,12 +155,41 @@ describe('structure signals', () => {
     expect(edges.filter((edge) => edge.parentId === groups[0].id)).toHaveLength(3);
   });
 
+  it('keeps a group whose title holds a slash apart from the group at that path', () => {
+    const html =
+      '<nav><ul>' +
+      '<li><a href="/docs/a">A</a><ul><li><span>Setup/Reports</span><ul><li><a href="/docs/a/r1">R1</a></li><li><a href="/docs/a/r2">R2</a></li></ul></li></ul></li>' +
+      '<li><a href="/docs/a/Setup">Setup</a><ul><li><span>Reports</span><ul><li><a href="/docs/a/Setup/r3">R3</a></li></ul></li></ul></li>' +
+      '</ul></nav>';
+
+    const { groups } = navigationTree(html, 'https://acme.com/docs/a', inScope);
+
+    expect(groups.map((group) => group.title)).toEqual(['Setup/Reports', 'Reports']);
+    expect(new Set(groups.map((group) => group.id)).size).toBe(2);
+  });
+
   it('keeps the next page of an empty listing as its child, and drops links to its ancestors', () => {
     const html = '<a href="/docs">Docs</a><a href="/docs/list?page=2">Next</a>';
 
     const edges = indexPageChildren(html, 'https://acme.com/docs/list', inScope, true);
 
     expect(edges.map((edge) => edge.childId)).toEqual(['https://acme.com/docs/list?page=2']);
+  });
+
+  it('leaves links to other hosts out of the index share', () => {
+    const words = Array.from({ length: 200 }, (_, index) => `word${index}`).join(' ');
+    const links = [1, 2, 3].map((number) => `<li><a href="/docs/g${number}">Guide ${number}</a></li>`).join('');
+    const external = `<p><a href="https://elsewhere.example/">${words}</a></p>`;
+    const html = `<p>Read the guides first.</p><ul>${links}</ul>${external}`;
+
+    expect(indexPageChildren(html, 'https://acme.com/docs/list', inScope)).toEqual([]);
+    expect(
+      indexPageChildren(
+        `<ul>${[1, 2, 3].map((number) => `<li><a href="/docs/g${number}">${words}</a></li>`).join('')}</ul>`,
+        'https://acme.com/docs/list',
+        inScope
+      )
+    ).toHaveLength(3);
   });
 
   it('counts the words of adjoining block elements apart, so minified prose is not read as a listing', () => {
@@ -222,6 +252,35 @@ describe('structure signals', () => {
     expect(edges.map((edge) => [edge.childId, edge.position])).toEqual([
       ['https://acme.com/docs/setup', 0],
       ['https://acme.com/docs/reports', 1]
+    ]);
+  });
+
+  it('places the children of a known page object under that page, not at the root', () => {
+    const known = new Set([
+      'https://acme.com/docs/setup',
+      'https://acme.com/docs/install',
+      'https://acme.com/docs/restore'
+    ]);
+    const data = {
+      blocks: [
+        {
+          title: 'Setup',
+          url: '/docs/setup',
+          children: [
+            { title: 'Install', url: '/docs/install' },
+            { title: 'Restore', url: '/docs/restore' }
+          ]
+        }
+      ]
+    };
+
+    const { edges } = pageDataTree([data], 'https://acme.com/docs', (url) => known.has(url));
+    const short = (url: string | null) => (url ? url.replace('https://acme.com/docs/', '') : null);
+
+    expect(edges.map((edge) => [short(edge.childId), short(edge.parentId)])).toEqual([
+      ['setup', null],
+      ['install', 'setup'],
+      ['restore', 'setup']
     ]);
   });
 

@@ -32,7 +32,7 @@ import {
 } from './page-signals';
 
 export interface DiscoveryFetcher extends Fetcher {
-  robots(origin: string): Promise<RobotsRules>;
+  robots(origin: string, signal?: AbortSignal): Promise<RobotsRules>;
 }
 
 export const FOUND_VIA = ['input', 'site-link', 'subdomain-probe', 'robots-allow', 'hub-link'] as const;
@@ -292,7 +292,7 @@ function beforeDeadline<T>(work: Promise<T>, ms: number, url: string): Promise<T
 function signalledFetcher(fetcher: DiscoveryFetcher, signal: AbortSignal): DiscoveryFetcher {
   return {
     get: (url, options) => fetcher.get(url, withSignal(options, signal)),
-    robots: (origin) => untilAborted(fetcher.robots(origin), signal)
+    robots: (origin) => untilAborted(fetcher.robots(origin, signal), signal)
   };
 }
 

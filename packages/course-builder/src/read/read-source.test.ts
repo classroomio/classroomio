@@ -1310,6 +1310,40 @@ describe('readSource', () => {
     expect(result.tree.notes).toContain('stopped at the time limit');
   });
 
+  it('starts no primary page once the clock reaches the deadline exactly', async () => {
+    const urls = Array.from({ length: 50 }, (_, index) => `https://acme.com/docs/page-${index}`);
+    const routes = site({
+      'https://acme.com/docs': { body: article('Docs home') },
+      'https://acme.com/sitemap.xml': { body: urlset(urls) },
+      ...Object.fromEntries(urls.map((url, index) => [url, { body: article(`Page ${index}`) }]))
+    });
+    let now = 0;
+    const startedAt: Array<{ url: string; at: number }> = [];
+    const fetcher: DiscoveryFetcher = {
+      get: async (url, requestOptions) => {
+        if (!url.endsWith('/sitemap.xml') && requestOptions?.accept !== 'text/markdown') {
+          startedAt.push({ url, at: now });
+        }
+        now += 1_000;
+
+        return routes.get(url, requestOptions);
+      },
+      robots: async () => ALLOW_ALL_ROBOTS
+    };
+
+    const result = await readSource(
+      options(fetcher, source('https://acme.com/docs', { sitemapUrls: ['https://acme.com/sitemap.xml'] }), {
+        deadlineAt: 20_000,
+        now: () => now
+      })
+    );
+
+    expect(startedAt.length).toBeGreaterThan(0);
+    expect(startedAt.every((entry) => entry.at < 20_000)).toBe(true);
+    expect(startedAt.map((entry) => entry.url)).not.toContain('https://acme.com/docs/page-19');
+    expect(result.tree.notes).toContain('stopped at the time limit');
+  });
+
   it('stops waiting out a rate-limit pause when the caller cancels, whatever sleep it was given', async () => {
     const throttling = site({ 'https://acme.com/docs': { status: 429, body: '' } });
     const caller = new AbortController();

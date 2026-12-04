@@ -76,10 +76,12 @@ function blockText(kind: BlockDraft['kind'], value: string): string {
 }
 
 function absoluteUrl(value: string | undefined, pageUrl: string): string | null {
-  if (!value || value.startsWith('data:')) return null;
+  if (!value) return null;
 
   try {
-    return new URL(value, pageUrl).href;
+    const url = new URL(value, pageUrl);
+
+    return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : null;
   } catch {
     return null;
   }
@@ -344,6 +346,10 @@ function inlineText(tokens: Token[]): string {
   const parts: string[] = [];
 
   for (const token of tokens) {
+    if (token.type === 'html' && /^<br\s*\/?>$/i.test((token as Tokens.HTML).text)) {
+      parts.push(' ');
+      continue;
+    }
     if (token.type === 'image' || token.type === 'html') continue;
     if (token.type === 'br') {
       parts.push(' ');

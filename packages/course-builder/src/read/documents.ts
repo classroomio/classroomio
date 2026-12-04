@@ -44,8 +44,14 @@ export function isOwnHost(url: string, sourceHost: string, brandDomain: string):
 
 function humanName(url: string): string {
   const file = new URL(url).pathname.split('/').filter(Boolean).pop() ?? url;
+  let name = file;
+  try {
+    name = decodeURIComponent(file);
+  } catch {
+    name = file;
+  }
 
-  return decodeURIComponent(file)
+  return name
     .replace(/\.pdf$/i, '')
     .replace(/[-_+]+/g, ' ')
     .trim();
@@ -78,13 +84,13 @@ export function pdfToMarkdown(text: string, url: string): { title: string; markd
   let paragraph: string[] = [];
   let title: string | null = null;
   const flush = () => {
-    if (paragraph.length)
-      blocks.push(
-        paragraph
-          .join(' ')
-          .replace(/(\w)- (\w)/g, '$1$2')
-          .replace(/\s+/g, ' ')
-      );
+    if (!paragraph.length) return;
+
+    let text = paragraph[0];
+    for (const next of paragraph.slice(1)) {
+      text = text.endsWith('-') ? text.slice(0, -1) + next : `${text} ${next}`;
+    }
+    blocks.push(text.replace(/\s+/g, ' '));
     paragraph = [];
   };
 
