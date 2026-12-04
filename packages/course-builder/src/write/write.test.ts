@@ -999,6 +999,32 @@ describe('quizzes', () => {
     ]);
   });
 
+  it('rejects a named fact the cited blocks do not state, and keeps source-checked questions without a named item when facts are optional', () => {
+    const labels = new Map([
+      ['t1', { id: 'meters#f1', kind: 'fact', pageId: 'meters', text: 'Fact 1', blockIds: ['m-0'] } as TaughtItem],
+      ['t2', { id: 'meters#f2', kind: 'fact', pageId: 'meters', text: 'Fact 2', blockIds: ['m-1'] } as TaughtItem]
+    ]);
+    const named = question({ factRef: 'T1', prompt: 'How often does a meter report?' });
+    const mismatched = question({ factRef: 'T2', prompt: 'How often really?' });
+    const unnamed = question({ factRef: '', prompt: 'What does a meter do?' });
+
+    const strict = checkQuestions([named, mismatched, unnamed], blocks, checkTypes, labels);
+    expect(strict.questions.map((kept) => kept.prompt)).toEqual(['How often does a meter report?']);
+    expect(strict.problems).toEqual([
+      'Question 2 ("How often really?"): tests T2, but the blocks it cites do not state that item; cite the item\'s blocks.',
+      'Question 3 ("What does a meter do?"): names no taught item, not one of the taught items listed.'
+    ]);
+
+    const lenient = checkQuestions([named, mismatched, unnamed], blocks, checkTypes, labels, {
+      factsOptional: true
+    });
+    expect(lenient.questions.map((kept) => kept.prompt)).toEqual([
+      'How often does a meter report?',
+      'What does a meter do?'
+    ]);
+    expect(lenient.factIds).toEqual(['meters#f1', null]);
+  });
+
   it('drops a second question on one taught item, one naming no listed item, and a final question a section check asks while 10 are left', () => {
     const item = (number: number): TaughtItem => ({
       id: `meters#f${number}`,
@@ -1285,7 +1311,7 @@ describe('quizzes', () => {
       'Lesson question 4 ("Several?"): type multiple is not allowed here.',
       'Lesson question 5 ("Which lesson?"): names no lesson of the section.',
       'Key term 2 ("meter"): repeats a term already listed.',
-      'Key term 3 ("Gateway"): cites no block of the sources.'
+      'Key term 3 ("Gateway"): cites no block of its own lesson.'
     ]);
   });
 
@@ -1366,7 +1392,7 @@ describe('quizzes', () => {
     );
 
     expect(kept.terms.map((entry) => entry.supportBlockIds)).toEqual([['p-11'], ['p-2']]);
-    expect(kept.problems).toEqual(['Key term 1 ("1–2"): cites no block of the sources.']);
+    expect(kept.problems).toEqual(['Key term 1 ("1–2"): cites no block of its own lesson.']);
   });
 
   it('shows a source in full when a lesson without a spec is written from it', () => {

@@ -14,7 +14,7 @@ import {
   OPTION_AUDIT_SYSTEM,
   settledAll
 } from './answer-keys';
-import { checkCourse, withCheckedCatalogueBlocks } from './check-course';
+import { checkCourse, orphanedQuestions, withCheckedCatalogueBlocks } from './check-course';
 import {
   checkLessonClaims,
   CLAIM_CHECKER_SYSTEM,
@@ -633,6 +633,21 @@ describe('course checks', () => {
       BudgetExceededError
     );
     expect(caller.calls).toHaveLength(BLIND_SOLVES);
+  });
+
+  it('names final and practice questions no surviving lesson supports', () => {
+    const kept = course();
+    const removed = kept.sections[0].lessons[1];
+    kept.sections[0].lessons = [kept.sections[0].lessons[0]];
+    kept.finalQuiz = [single('How long are readings kept?', ['b2']), single('How often?', ['b1'])];
+    kept.practiceTasks = [single('Keep readings how long?', ['b2'])];
+
+    const orphans = orphanedQuestions(kept, [removed]);
+
+    expect(orphans.map((ref) => [ref.group, ref.index, ref.question.prompt])).toEqual([
+      ['final', 1, 'How long are readings kept?'],
+      ['practice', 1, 'Keep readings how long?']
+    ]);
   });
 });
 

@@ -300,6 +300,7 @@ export async function writeCourse(
   const work = async () => {
     for (let index = queue.shift(); index !== undefined && !input.signal?.aborted; index = queue.shift()) {
       await nextStart();
+      input.signal?.throwIfAborted();
       const lessons = await writeByLesson(caller, context, input.briefs[index], input);
       written[index] = lessons.section;
       conforming[index] = lessons.conforming;
@@ -338,6 +339,34 @@ export async function writeCourse(
     issues.push(...section.issues.map((issue) => `${brief.section.title}: ${issue}`));
     gaps.push(...section.gaps);
 
+    const untaught = new Set(
+      conformed[index]?.conformance.flatMap((entry) =>
+        entry.failures
+          .filter((failure) => failure.check === 'stated' || failure.check === 'fact-cited')
+          .map((failure) => failure.subject)
+      ) ?? []
+    );
+    const withoutUntaught = (checked: CheckedQuestions) => {
+      if (!untaught.size) return checked;
+
+      const kept = checked.factIds.map((factId) => !factId || !untaught.has(factId));
+      if (kept.every(Boolean)) return checked;
+
+      return {
+        questions: checked.questions.filter((_, position) => kept[position]),
+        factIds: checked.factIds.filter((_, position) => kept[position]),
+        problems: [
+          ...checked.problems,
+          ...checked.questions
+            .filter((_, position) => !kept[position])
+            .map(
+              (question) =>
+                `Question "${question.prompt.slice(0, 60)}" tests an item the section no longer teaches; left out.`
+            )
+        ]
+      };
+    };
+
     const lessons = [];
     for (const lesson of section.lessons) {
       const briefLesson = brief.lessons.find((candidate) => candidate.key === lesson.key)!;
@@ -367,8 +396,14 @@ export async function writeCourse(
       lessons.push({ ...packageLesson, blocks: media.blocks });
     }
 
-    keptQuizzes[index] = quizzes[index];
-    const check = quizzes[index]?.check;
+    keptQuizzes[index] = quizzes[index]
+      ? {
+          ...quizzes[index],
+          check: withoutUntaught(quizzes[index].check),
+          final: withoutUntaught(quizzes[index].final)
+        }
+      : null;
+    const check = keptQuizzes[index]?.check;
     if (!check) issues.push(`Section "${brief.section.title}": its check could not be written.`);
     stats.droppedQuestions += check?.problems.length ?? 0;
     sections.push({ key: section.key, title: section.title, lessons, check: check?.questions ?? [] });

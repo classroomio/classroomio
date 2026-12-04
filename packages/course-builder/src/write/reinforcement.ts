@@ -83,6 +83,7 @@ export async function checkReinforcement(
     termsByLesson.set(term.lessonKey, [...(termsByLesson.get(term.lessonKey) ?? []), term]);
   const decks: CheckedReinforcement['decks'] = [];
   const failed = (error: unknown) => {
+    if (options.signal?.aborted) throw error;
     if (stopsChecking(error)) throw error;
 
     return `it could not be checked: ${reasonOf(error)}`;
@@ -121,15 +122,25 @@ export async function checkReinforcement(
       () => checkLessonClaims(caller, lesson, blocks, { signal: options.signal }),
       options.signal
     );
-    await Promise.allSettled([pairsCheck, claimsCheck]);
-    const checks = await Promise.all([pairsCheck, claimsCheck]).catch((error: unknown) => failed(error));
-    if (typeof checks === 'string') {
-      removed.push({ kind: 'lesson', target, reason: `key terms removed: ${checks}` });
+    const [pairsOutcome, claimsOutcome] = await Promise.allSettled([pairsCheck, claimsCheck]);
+    for (const outcome of [pairsOutcome, claimsOutcome]) {
+      if (outcome.status === 'rejected' && stopsChecking(outcome.reason)) throw outcome.reason;
+    }
+    if (pairsOutcome.status === 'rejected' || claimsOutcome.status === 'rejected') {
+      const failure = [pairsOutcome, claimsOutcome].find(
+        (outcome): outcome is PromiseRejectedResult => outcome.status === 'rejected'
+      )!;
+      removed.push({
+        kind: 'lesson',
+        target,
+        reason: `key terms removed: it could not be checked: ${reasonOf(failure.reason)}`
+      });
       return;
     }
 
-    const [matched, claims] = checks;
-    const kept = terms.filter((term, index) => {
+    const matched = pairsOutcome.value;
+    const claims = claimsOutcome.value;
+    const verified = terms.flatMap((term, index) => {
       const results = claims.results.filter((result) => result.claim.blockIndex === index);
       const problem =
         matched[index] ??
@@ -138,16 +149,29 @@ export async function checkReinforcement(
           : results.every(isGrounded)
             ? null
             : `its meaning is not stated by the blocks it cites: ${results.find((result) => !isGrounded(result))!.reason}`);
-      if (problem) removed.push({ kind: 'lesson', target, reason: `key term "${term.term}" removed: ${problem}` });
+      if (problem) {
+        removed.push({ kind: 'lesson', target, reason: `key term "${term.term}" removed: ${problem}` });
 
-      return !problem;
+        return [];
+      }
+
+      const support = [
+        ...new Set([
+          ...term.supportBlockIds,
+          ...results
+            .filter((result) => result.verdict === 'supported-elsewhere')
+            .flatMap((result) => result.sourceBlockIds)
+        ])
+      ];
+
+      return [{ ...term, supportBlockIds: support }];
     });
-    if (kept.length < MIN_DECK_TERMS) {
-      removed.push({ kind: 'lesson', target, reason: `key terms not made a deck: ${kept.length} verified` });
+    if (verified.length < MIN_DECK_TERMS) {
+      removed.push({ kind: 'lesson', target, reason: `key terms not made a deck: ${verified.length} verified` });
       return;
     }
 
-    decks.push({ lessonKey, terms: kept });
+    decks.push({ lessonKey, terms: verified });
   });
   await mapLimit([...questionJobs, ...deckJobs], options.concurrency ?? DEFAULT_CONCURRENCY, (job) => job());
 
@@ -217,6 +241,17 @@ export function placeReinforcement(
     new Map(of.sections.flatMap((section) => section.lessons.map((lesson) => [lesson.key, lesson] as const)));
   const lessons = lessonsOf(course);
   const writtenLessons = lessonsOf(written ?? course);
+  const teachingLost = (lessonKey: string, supportBlockIds: string[]) => {
+    const lesson = lessons.get(lessonKey);
+    const writtenLesson = writtenLessons.get(lessonKey);
+
+    return (
+      !!lesson &&
+      !!writtenLesson &&
+      cites(writtenLesson.blocks, supportBlockIds) &&
+      !cites(lesson.blocks, supportBlockIds)
+    );
+  };
   const removed: RemovedReinforcement[] = [];
   const placed = { questions: 0, decks: 0 };
   const items: Array<{
@@ -236,19 +271,13 @@ export function placeReinforcement(
     const citations = citationsOf(supportBlockIds);
     const built = entry && input ? input() : null;
     const lesson = lessons.get(lessonKey);
-    const writtenLesson = writtenLessons.get(lessonKey);
-    const teachingLost =
-      !!lesson &&
-      !!writtenLesson &&
-      cites(writtenLesson.blocks, supportBlockIds) &&
-      !cites(lesson.blocks, supportBlockIds);
     const problems = !lesson
       ? ['its lesson is not in the course']
       : !entry || !built
         ? ['the catalogue has no block type for it']
         : !citations.length
           ? ['it cites no block of the sources']
-          : teachingLost
+          : teachingLost(lessonKey, supportBlockIds)
             ? ['repair took out the text of its lesson that taught it']
             : entry.validate(built);
     if (problems.length) {
@@ -280,12 +309,31 @@ export function placeReinforcement(
     );
   }
   for (const deck of checked.decks) {
+    const kept = deck.terms.filter((term) => !teachingLost(deck.lessonKey, term.supportBlockIds));
+    const lost = deck.terms.length - kept.length;
+    if (lost) {
+      removed.push({
+        kind: 'lesson',
+        target: lessonTarget(deck.lessonKey),
+        reason: `key terms deck not placed: repair took out the text that taught ${lost === 1 ? 'a term' : `${lost} terms`}`
+      });
+    }
+    if (kept.length < MIN_DECK_TERMS) {
+      if (!lost) {
+        removed.push({
+          kind: 'lesson',
+          target: lessonTarget(deck.lessonKey),
+          reason: 'key terms deck not placed: fewer than 2 verified terms are still taught'
+        });
+      }
+      continue;
+    }
     add(
       'decks',
       deck.lessonKey,
       pairsEntry,
-      pairsEntry ? () => pairsEntry.fromPairs(deck.terms.map(({ term, meaning }) => ({ term, meaning }))) : null,
-      [...new Set(deck.terms.flatMap((term) => term.supportBlockIds))],
+      pairsEntry ? () => pairsEntry.fromPairs(kept.map(({ term, meaning }) => ({ term, meaning }))) : null,
+      [...new Set(kept.flatMap((term) => term.supportBlockIds))],
       { kind: 'lesson', target: lessonTarget(deck.lessonKey), reason: 'key terms deck not placed' }
     );
   }

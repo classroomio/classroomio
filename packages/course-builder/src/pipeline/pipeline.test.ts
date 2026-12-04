@@ -357,6 +357,50 @@ describe('finishStage', () => {
     expect(finished.merges).toEqual([]);
   });
 
+  it('is not valid while a lesson with a teaching spec could not be conformance-checked', async () => {
+    const caller = {
+      structured: async () => {
+        throw new Error('unexpected request');
+      },
+      cited: async () => {
+        throw new Error('unexpected request');
+      }
+    } as unknown as BuildCaller;
+    const course = {
+      key: 'c1',
+      title: 'Course',
+      description: 'About the course.',
+      audience: 'Administrator',
+      outcomes: ['Use it'],
+      sections: [],
+      finalQuiz: [],
+      practiceTasks: []
+    } as unknown as PackageCourse;
+
+    const finished = await finishStage(caller, {
+      plan: { title: 'Course', course: { pageIds: [], audience: 'Administrator' }, outcomes: ['Use it'], sections: [] },
+      corpus: { locale: 'en', pages: [], excluded: {} },
+      glossary: [],
+      fetchedAt: '2026-11-24T00:00:00.000Z',
+      written: {
+        course,
+        gaps: [],
+        issues: [],
+        stats: {},
+        conformance: { unchecked: [{ lessonKey: 'l1', reason: 'the checker failed every attempt' }] }
+      },
+      otherCourseTitles: []
+    } as unknown as Parameters<typeof finishStage>[1]);
+
+    expect(finished.valid).toBe(false);
+    expect(finished.conformanceUnchecked).toEqual([{ lessonKey: 'l1', reason: 'the checker failed every attempt' }]);
+    expect(finished.removedItems).toContainEqual({
+      kind: 'lesson',
+      target: 'lesson:l1',
+      reason: 'kept as written: the checker failed every attempt'
+    });
+  });
+
   describe('with a question to check', () => {
     const video = 'https://www.youtube.com/watch?v=abc';
     const course = {
