@@ -15,9 +15,9 @@
   let { title, content = '', show = true, onChange, onToggleShow, headerAction }: Props = $props();
 </script>
 
-<Field.Group>
-  <Field.Set>
-    <Field.Field>
+<Field.Group class="min-w-0">
+  <Field.Set class="min-w-0">
+    <Field.Field class="min-w-0">
       <div class="mb-2 flex items-center justify-between">
         <Field.Label>{title}</Field.Label>
         {#if headerAction}
