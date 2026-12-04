@@ -175,6 +175,29 @@ export async function claimStarterJob(
   }
 }
 
+/**
+ * Claims a PENDING job for an inline dispatch, without moving it to a worker stage. Returns null when another
+ * dispatch already claimed it or it was canceled, so only the claim's winner starts the build.
+ */
+export async function claimPendingStarterJob(
+  jobId: string,
+  dbClient: DbOrTxClient = db
+): Promise<TOnboardingStarterJob | null> {
+  try {
+    const now = new Date().toISOString();
+    const [job] = await dbClient
+      .update(schema.onboardingStarterJob)
+      .set({ status: 'RUNNING', startedAt: now, updatedAt: now })
+      .where(and(eq(schema.onboardingStarterJob.id, jobId), eq(schema.onboardingStarterJob.status, 'PENDING')))
+      .returning();
+
+    return job ?? null;
+  } catch (error) {
+    console.error('claimPendingStarterJob error:', error);
+    throw new Error('Failed to claim starter job');
+  }
+}
+
 export async function cancelActiveStarterJobs(organizationId: string, dbClient: DbOrTxClient = db): Promise<number> {
   try {
     const now = new Date().toISOString();

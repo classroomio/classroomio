@@ -4,7 +4,7 @@ import { AppError, ErrorCodes } from '@api/utils/errors';
 import { publishCourseImportDraftToExistingCourseService } from '@api/services/course-import/course-import';
 import { getAppBaseUrl } from '@cio/core/config/dashboard-url';
 import { captureServerEvent } from '@cio/core/services/posthog';
-import { createCourse, updateCourse } from '@cio/core/services/course/course';
+import { createCourse, deleteCourse, updateCourse } from '@cio/core/services/course/course';
 import { cancelCourseBuild, getCourseBuildSummary, startCourseBuild } from '@cio/core/services/course-builder/build';
 import {
   fillMissingStarterSlots,
@@ -15,13 +15,17 @@ import {
 import {
   archiveUnpublishedStarterDrafts,
   cancelActiveStarterJobs,
+  claimPendingStarterJob,
   countStarterJobs,
   createStarterJob,
   discardStarterCourse,
+  finishRunningStarterJob,
   getCourseBySeedKey,
   getLatestStarterJob,
+  getLessonsByCourseId,
   getOnboardingSession,
   getOrganizationById,
+  listCourseBuildCourses,
   listStarterDrafts,
   markStarterDraftPublished,
   renameStarterDraft,
@@ -30,6 +34,7 @@ import {
   updateStarterJob,
   withStarterCoursesLock
 } from '@cio/db/queries';
+import { db } from '@cio/db/drizzle';
 import { getProfileById } from '@cio/db/queries/auth';
 import type { TCourseImportDraft, TOnboardingStarterJob } from '@cio/db/types';
 import { isRedisConfigured, enqueueOnboardingStarterJob } from '@cio/jobs';
@@ -102,6 +107,9 @@ function readGenerationContext(business: TOnboardingSession['business']): Genera
  * job is done once the build is queued, so the user can continue at any time; the build reports its own progress.
  */
 async function dispatchWebsiteBuild(job: TOnboardingStarterJob): Promise<void> {
+  const claimed = await claimPendingStarterJob(job.id);
+  if (!claimed) return;
+
   const now = new Date().toISOString();
   let buildId: string | null = null;
 
@@ -121,17 +129,20 @@ async function dispatchWebsiteBuild(job: TOnboardingStarterJob): Promise<void> {
       }
     });
     buildId = build.id;
-    await updateStarterJob(job.id, {
+    const completed = await finishRunningStarterJob(job.id, {
       courseBuildJobId: build.id,
       status: 'COMPLETED',
       stage: 'done',
       startedAt: now,
       finishedAt: now
     });
+    if (!completed && buildId) {
+      await updateStarterJob(job.id, { courseBuildJobId: build.id });
+    }
   } catch (error) {
     console.error('onboarding.starter.course_build_failed', { jobId: job.id, error: String(error) });
     if (buildId) await cancelCourseBuild(buildId).catch(() => undefined);
-    await updateStarterJob(job.id, {
+    await finishRunningStarterJob(job.id, {
       status: 'FAILED',
       stage: 'done',
       finishedAt: now,
@@ -309,7 +320,8 @@ function coursesAlreadyCreated(): AppError {
 
 /**
  * Stops the website build behind `job` so it creates no further course. Throws when the build created one already,
- * before or while it was being canceled, so a regeneration never adds a second set of courses beside it.
+ * before or while it was being canceled, so a regeneration never adds a second set of courses beside it. Courses an
+ * ended build failed to delete are removed first, so a failed cleanup cannot strand the next regeneration.
  */
 async function stopWebsiteBuildBeforeFirstCourse(job: TOnboardingStarterJob): Promise<void> {
   if (!job.courseBuildJobId) return;
@@ -317,6 +329,21 @@ async function stopWebsiteBuildBeforeFirstCourse(job: TOnboardingStarterJob): Pr
   if (await hasBuiltCourses(job.courseBuildJobId)) throw coursesAlreadyCreated();
 
   await cancelCourseBuild(job.courseBuildJobId);
+
+  for (const course of await listCourseBuildCourses(job.courseBuildJobId)) {
+    if (!course.courseId || course.status === 'READY') continue;
+
+    try {
+      await deleteCourse(course.courseId);
+    } catch (error) {
+      console.error('onboarding.starter.orphan_delete_failed', {
+        jobId: job.id,
+        courseId: course.courseId,
+        error: String(error)
+      });
+    }
+  }
+
   if (await hasBuiltCourses(job.courseBuildJobId)) throw coursesAlreadyCreated();
 }
 
@@ -337,15 +364,21 @@ async function replaceStarterJob(profileId: string) {
   }
 
   await stopWebsiteBuildBeforeFirstCourse(job);
-  await cancelActiveStarterJobs(organizationId);
-  await archiveUnpublishedStarterDrafts(organizationId, job.id);
 
-  const nextJob = await createStarterJob({
-    organizationId,
-    profileId,
-    mode,
-    input,
-    inputHash: hashStarterInput(input, `${mode}:${jobCount}`)
+  const nextJob = await db.transaction(async (tx) => {
+    await cancelActiveStarterJobs(organizationId, tx);
+    await archiveUnpublishedStarterDrafts(organizationId, job.id, tx);
+
+    return createStarterJob(
+      {
+        organizationId,
+        profileId,
+        mode,
+        input,
+        inputHash: hashStarterInput(input, `${mode}:${jobCount}`)
+      },
+      tx
+    );
   });
 
   await dispatchStarterJob(nextJob);
@@ -401,34 +434,47 @@ function assertDraftNotCreated(row: TCourseImportDraft): void {
 export async function renameStarterCourse(profileId: string, slot: TStarterCourseSlot, title: string) {
   const { organizationId, row } = await requireDraftBySlot(profileId, slot);
 
-  const renamed = await renameStarterDraft(organizationId, row.id, title);
-  if (!renamed) throw new AppError('Starter course not found', ErrorCodes.ONBOARDING_STARTER_NOT_FOUND, 404);
+  const renamed = await db.transaction(async (tx) => {
+    const draft = await renameStarterDraft(organizationId, row.id, title, tx);
+    if (!draft) return null;
 
-  if (renamed.publishedCourseId) {
-    await updateCourse(renamed.publishedCourseId, { title });
-  }
+    if (draft.publishedCourseId) {
+      await updateCourse(draft.publishedCourseId, { title }, tx);
+    }
+
+    return draft;
+  });
+  if (!renamed) throw new AppError('Starter course not found', ErrorCodes.ONBOARDING_STARTER_NOT_FOUND, 404);
 
   return toDraftSummary(renamed);
 }
 
 export async function removeStarterCourse(profileId: string, slot: TStarterCourseSlot) {
-  const { organizationId, row } = await requireDraftBySlot(profileId, slot);
-  assertDraftNotCreated(row);
+  const { organizationId } = await requireStarterContext(profileId, ['customise']);
 
-  const archived = await setStarterDraftArchived(organizationId, row.id, true);
-  if (!archived) throw new AppError('Starter course not found', ErrorCodes.ONBOARDING_STARTER_NOT_FOUND, 404);
+  return withStarterCoursesLock(organizationId, async () => {
+    const { row } = await requireDraftBySlot(profileId, slot);
+    assertDraftNotCreated(row);
 
-  return toDraftSummary(archived);
+    const archived = await setStarterDraftArchived(organizationId, row.id, true);
+    if (!archived) throw new AppError('Starter course not found', ErrorCodes.ONBOARDING_STARTER_NOT_FOUND, 404);
+
+    return toDraftSummary(archived);
+  });
 }
 
 export async function restoreStarterCourse(profileId: string, slot: TStarterCourseSlot) {
-  const { organizationId, row } = await requireDraftBySlot(profileId, slot);
-  assertDraftNotCreated(row);
+  const { organizationId } = await requireStarterContext(profileId, ['customise']);
 
-  const restored = await setStarterDraftArchived(organizationId, row.id, false);
-  if (!restored) throw new AppError('Starter course not found', ErrorCodes.ONBOARDING_STARTER_NOT_FOUND, 404);
+  return withStarterCoursesLock(organizationId, async () => {
+    const { row } = await requireDraftBySlot(profileId, slot);
+    assertDraftNotCreated(row);
 
-  return toDraftSummary(restored);
+    const restored = await setStarterDraftArchived(organizationId, row.id, false);
+    if (!restored) throw new AppError('Starter course not found', ErrorCodes.ONBOARDING_STARTER_NOT_FOUND, 404);
+
+    return toDraftSummary(restored);
+  });
 }
 
 async function createStarterCourse(params: {
@@ -504,6 +550,13 @@ function wholeWordReplacer(previousName: string, nextName: string): (text: strin
   return (text) => text.replace(pattern, () => nextName);
 }
 
+function renameInHtmlText(html: string, rename: (text: string) => string): string {
+  return html
+    .split(/(<[^>]*>)/g)
+    .map((part, index) => (index % 2 === 0 ? rename(part) : part))
+    .join('');
+}
+
 function renameInTextFields(
   value: unknown,
   key: string | null,
@@ -539,7 +592,8 @@ export function renameProductInDraft(
 
   const rename = {
     plain: wholeWordReplacer(previousName, nextName),
-    html: wholeWordReplacer(escapeHtmlText(previousName), escapeHtmlText(nextName))
+    html: (html: string) =>
+      renameInHtmlText(html, wholeWordReplacer(escapeHtmlText(previousName), escapeHtmlText(nextName)))
   };
   const title = rename.plain(draft.title);
   const renamedPayload = renameInTextFields(draft.draft, null, rename) as TCourseImportDraft['draft'];
@@ -593,11 +647,16 @@ async function createStarterCourses(organizationId: string, profileId: string): 
     await fillMissingStarterSlots(job.id);
   }
 
-  const listedDrafts = await listStarterDrafts(organizationId, job.id);
-  const drafts = await syncProductNameInDrafts(organizationId, job, listedDrafts);
+  let drafts = await listStarterDrafts(organizationId, job.id);
+  if (job.status !== 'PENDING' && job.status !== 'RUNNING' && !drafts.some((draft) => draft.status !== 'ARCHIVED')) {
+    await fillMissingStarterSlots(job.id);
+    drafts = await listStarterDrafts(organizationId, job.id);
+  }
+
+  const synced = await syncProductNameInDrafts(organizationId, job, drafts);
   const courseIds: string[] = [];
 
-  for (const draft of drafts) {
+  for (const draft of synced) {
     if (draft.status === 'ARCHIVED') continue;
 
     try {
@@ -611,9 +670,14 @@ async function createStarterCourses(organizationId: string, profileId: string): 
       const unlinkedCourse = await getCourseBySeedKey(seedKey);
 
       if (unlinkedCourse) {
-        await markStarterDraftPublished(draft.id, unlinkedCourse.id);
-        courseIds.push(unlinkedCourse.id);
-        continue;
+        const imported = await getLessonsByCourseId(unlinkedCourse.id);
+        if (!imported.length) {
+          await discardStarterCourse(unlinkedCourse.id);
+        } else {
+          await markStarterDraftPublished(draft.id, unlinkedCourse.id);
+          courseIds.push(unlinkedCourse.id);
+          continue;
+        }
       }
 
       courseIds.push(await createStarterCourse({ organizationId, profileId, draft, slot, seedKey }));

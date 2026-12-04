@@ -1,6 +1,7 @@
 import { captureServerEvent } from '@cio/core/services/posthog';
+import { AppError, ErrorCodes } from '@cio/utils/errors';
 import { db } from '@cio/db/drizzle';
-import { advanceOnboardingPhase, updateOnboardingSession } from '@cio/db/queries';
+import { advanceOnboardingPhase, getOnboardingSessionForUpdate, updateOnboardingSession } from '@cio/db/queries';
 import { updateProfile } from '@cio/db/queries/auth';
 import type { TOnboardingSession, TProfile } from '@cio/db/types';
 import { extractWebsiteBrand } from '@cio/core/services/onboarding/index';
@@ -9,6 +10,7 @@ import type {
   TOnboardingBusinessDraft,
   TOnboardingFirstOutcome
 } from '@cio/utils/validation/onboarding';
+import { normalizeWebsiteUrl } from '@cio/utils/validation/onboarding';
 
 import { getOnboardingState, phasesFrom, requireOnboardingSession } from './session';
 
@@ -51,11 +53,25 @@ function mergeBusiness(
   return merged;
 }
 
-async function persistBusiness(profileId: string, business: TOnboardingBusinessDraft) {
-  const profilePatch = profilePatchFromBusiness(business);
+async function persistBusiness(profileId: string, incoming: TOnboardingBusinessDraft) {
+  const profilePatch = profilePatchFromBusiness(incoming);
 
   await db.transaction(async (tx) => {
-    await updateOnboardingSession(profileId, { business }, tx);
+    const locked = await getOnboardingSessionForUpdate(profileId, tx);
+    if (!locked) {
+      throw new AppError('Onboarding session not found', ErrorCodes.ONBOARDING_SESSION_NOT_FOUND, 404);
+    }
+
+    const business = mergeBusiness(locked.business, incoming);
+    const normalize = (value: unknown) => (typeof value === 'string' ? (normalizeWebsiteUrl(value) ?? value) : null);
+    const websiteChanged =
+      incoming.websiteUrl !== undefined && normalize(incoming.websiteUrl) !== normalize(locked.business.websiteUrl);
+
+    await updateOnboardingSession(
+      profileId,
+      websiteChanged ? { business, brand: {} as TOnboardingSession['brand'] } : { business },
+      tx
+    );
 
     if (Object.keys(profilePatch).length > 0) {
       await updateProfile(profileId, profilePatch, tx);
@@ -67,16 +83,20 @@ async function persistBusiness(profileId: string, business: TOnboardingBusinessD
  * Saves answers while the user is still typing. Nothing here moves the session forward.
  */
 export async function saveBusinessDraft(profileId: string, draft: TOnboardingBusinessDraft) {
-  const session = await requireOnboardingSession(profileId, phasesFrom('business'));
+  await requireOnboardingSession(profileId, phasesFrom('business'));
 
-  await persistBusiness(profileId, mergeBusiness(session.business, draft));
+  await persistBusiness(profileId, draft);
 }
 
 async function refreshBrandInBackground(profileId: string, websiteUrl: string) {
   try {
     const brand = await extractWebsiteBrand(websiteUrl);
     const session = await requireOnboardingSession(profileId, phasesFrom('business'));
-    if (session.business.websiteUrl !== websiteUrl) return;
+    const currentUrl =
+      typeof session.business.websiteUrl === 'string'
+        ? (normalizeWebsiteUrl(session.business.websiteUrl) ?? session.business.websiteUrl)
+        : null;
+    if (currentUrl !== websiteUrl || session.business.contextMode !== 'website') return;
 
     await updateOnboardingSession(profileId, { brand: { ...session.brand, ...brand } });
   } catch (error) {
@@ -88,9 +108,9 @@ async function refreshBrandInBackground(profileId: string, websiteUrl: string) {
  * Validates and stores the full set of business answers, then moves the session to the workspace step.
  */
 export async function submitBusiness(profileId: string, business: TOnboardingBusiness) {
-  const session = await requireOnboardingSession(profileId, phasesFrom('business'));
+  await requireOnboardingSession(profileId, phasesFrom('business'));
 
-  await persistBusiness(profileId, mergeBusiness(session.business, business));
+  await persistBusiness(profileId, business);
   const advanced = await advanceOnboardingPhase(profileId, ['business'], 'workspace');
 
   if (advanced) {
@@ -106,9 +126,9 @@ export async function submitBusiness(profileId: string, business: TOnboardingBus
     });
   }
 
-  const isSameWebsite = session.business.websiteUrl === business.websiteUrl;
-  const hasBrand = Boolean(session.brand.productName || session.brand.siteTitle || session.brand.detectedColour);
-  if (business.contextMode === 'website' && business.websiteUrl && !(isSameWebsite && hasBrand)) {
+  const state = await getOnboardingState(profileId);
+  const hasBrand = Boolean(state.brand.productName || state.brand.siteTitle || state.brand.detectedColour);
+  if (business.contextMode === 'website' && business.websiteUrl && !hasBrand) {
     void refreshBrandInBackground(profileId, business.websiteUrl);
   }
 

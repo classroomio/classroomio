@@ -1,11 +1,13 @@
 import { captureServerEvent } from '@cio/core/services/posthog';
-import { getLatestStarterJob, recordOnboardingTourProgress, updateOnboardingSession } from '@cio/db/queries';
+import { completeOnboardingSession, getLatestStarterJob, recordOnboardingTourProgress } from '@cio/db/queries';
 import type { TOnboardingComplete, TOnboardingTourUpdate } from '@cio/utils/validation/onboarding';
 
 import { getOnboardingState, requireOnboardingSession } from './session';
 
 /**
- * Finishes onboarding. Customise is the last step, so this runs right after it. Repeating it is a no-op.
+ * Finishes onboarding. Customise is the last step, so this runs right after it. Repeating it is a no-op. The
+ * completion writes only while the session is still on the last step, so a repeated completion cannot erase a tour
+ * step recorded in the meantime; the loser returns the current state without an event.
  */
 export async function completeOnboarding(profileId: string, input: TOnboardingComplete) {
   const session = await requireOnboardingSession(profileId, ['customise', 'complete']);
@@ -14,21 +16,27 @@ export async function completeOnboarding(profileId: string, input: TOnboardingCo
   const completedAt = new Date();
   const tourStatus = input.via === 'skip_to_academy' ? 'dismissed' : 'pending';
 
-  await updateOnboardingSession(profileId, {
+  const completed = await completeOnboardingSession(profileId, {
     phase: 'complete',
     completedAt: completedAt.toISOString(),
     completedVia: input.via,
     tour: { status: tourStatus, completedStepIds: [] }
   });
+  if (!completed) return getOnboardingState(profileId);
 
-  const starterJob = session.organizationId ? await getLatestStarterJob(session.organizationId) : null;
+  let starterMode: string | null = null;
+  try {
+    starterMode = session.organizationId ? ((await getLatestStarterJob(session.organizationId))?.mode ?? null) : null;
+  } catch (error) {
+    console.warn('onboarding.starter_lookup_failed', { profileId, error: String(error) });
+  }
   const durationMs = completedAt.getTime() - new Date(session.createdAt).getTime();
 
   captureServerEvent({
     event: 'onboarding_completed',
     distinctId: profileId,
     orgId: session.organizationId ?? undefined,
-    properties: { via: input.via, duration_ms: durationMs, starter_mode: starterJob?.mode ?? null }
+    properties: { via: input.via, duration_ms: durationMs, starter_mode: starterMode }
   });
 
   return getOnboardingState(profileId);
