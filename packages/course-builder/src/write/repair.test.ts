@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type * as z from 'zod/v4';
 import type { CorpusBlock } from '../corpus/types';
 import { GROUNDEDNESS_JUDGE_SYSTEM, groundednessScore, judgeLessonGroundedness } from '../eval/groundedness';
-import type { CitedTextPart, LlmRequest, SourceSpan } from '../llm/types';
+import { BudgetExceededError, type CitedTextPart, type LlmRequest, type SourceSpan } from '../llm/types';
 import type { PackageCourse, QuizQuestion } from '../package/schema';
 import { type SectionBrief, lessonSources } from '../plan/briefs';
 import { BLIND_SOLVER_SYSTEM, OPTION_AUDIT_SYSTEM } from '../verify/answer-keys';
@@ -271,6 +271,57 @@ describe('course repair', () => {
 
     expect(await rewriteQuestion(model, orphan, [BRIEF], ['wrong key'])).toBeNull();
     expect(model.structuredCalls).toHaveLength(0);
+  });
+
+  it('rethrows a spent budget from the repair and recheck callbacks instead of failing the item', async () => {
+    const spending = () => {
+      throw new BudgetExceededError('repair', 1);
+    };
+    const unsupported = (blockIndex: number): ClaimResult => ({
+      claim: { index: blockIndex + 1, lessonKey: 'what', blockIndex, text: 'x', blockIds: ['m-0'] },
+      verdict: 'unsupported',
+      sourceBlockIds: [],
+      reason: 'no block states it'
+    });
+    const input = {
+      course: course(),
+      briefs: [BRIEF],
+      context: { courseTitle: 'Meters', audience: 'Admins', outcomes: [], glossary: [], fetchedAt: 'now' },
+      checks: CHECKS,
+      issues: [{ target: 'lesson:what', kind: 'unsupported-claim' as const, reason: 'no block states it' }],
+      claims: new Map([['what', [unsupported(0)]]])
+    };
+
+    await expect(
+      repairCourse(
+        {
+          async structured() {
+            return spending();
+          },
+          async cited() {
+            return spending();
+          }
+        },
+        input
+      )
+    ).rejects.toBeInstanceOf(BudgetExceededError);
+
+    await expect(
+      repairCourse(
+        {
+          async structured<Schema extends z.ZodType>(request: LlmRequest & { schema: Schema }) {
+            return spending();
+          },
+          async cited() {
+            return [
+              { text: '## Passage: 1\n\n', citations: [] },
+              { text: 'A meter reports every 15 minutes.', citations: [citation(0, 1)] }
+            ];
+          }
+        },
+        input
+      )
+    ).rejects.toBeInstanceOf(BudgetExceededError);
   });
 });
 

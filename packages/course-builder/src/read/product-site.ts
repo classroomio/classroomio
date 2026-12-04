@@ -47,7 +47,9 @@ export function productSiteExclusions(siblingRoots: readonly string[], siteUrl: 
       const path = parsed.pathname.replace(/\/$/, '');
       if (parsed.host !== site.host || !path) continue;
 
-      patterns.push(`${parsed.origin}${path}`, `${parsed.origin}${path}?*`, `${parsed.origin}${path}/*`);
+      for (const origin of new Set([parsed.origin, site.origin])) {
+        patterns.push(`${origin}${path}`, `${origin}${path}?*`, `${origin}${path}/*`);
+      }
     } catch {
       continue;
     }
@@ -183,7 +185,9 @@ function schemaTypes($: cheerio.CheerioAPI): Set<string> {
     const record = value as Record<string, unknown>;
     const type = record['@type'];
     for (const name of Array.isArray(type) ? type : [type]) {
-      if (typeof name === 'string') types.add(name.toLowerCase());
+      if (typeof name !== 'string') continue;
+
+      types.add(name.toLowerCase().split(/[#/]/).pop() ?? '');
     }
     visit(record['@graph']);
   };
@@ -233,8 +237,9 @@ export function articleVerdict(html: string, title: string, url: string): Articl
     return 'not-article';
   }
 
-  if ([...types].some((type) => EXPLAINER_TYPES.has(type)) || hasNumberedSteps($)) return 'explainer';
+  if ([...types].some((type) => EXPLAINER_TYPES.has(type))) return 'explainer';
   if ([...types].some((type) => NEWS_TYPES.has(type))) return 'news';
+  if (hasNumberedSteps($)) return 'explainer';
   if (EXPLAINER_TITLE.test(title)) return 'explainer';
   if (NEWS_TITLE.test(title) || DATED_TITLE.test(title) || DATED_PATH.test(path)) return 'news';
 

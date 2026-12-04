@@ -90,11 +90,20 @@ interface TreeNode {
   title: string;
 }
 
+/** Where a node sits: its reading order, depth and ancestor titles, and the parent it was actually placed under. */
+interface TreeLayout {
+  order: number;
+  depth: number;
+  path: string[];
+  /** The placed parent; null when the node is a root, including when its own parent is missing from the tree. */
+  parentId: string | null;
+}
+
 /**
  * Orders nodes into reading order: each parent before its children, siblings by position, then title. Nodes whose
- * parent is missing become roots. Returns order, depth and ancestor titles per node id.
+ * parent is missing become roots. Returns order, depth, ancestor titles and the parent placed under, per node id.
  */
-export function layoutTree(nodes: TreeNode[]): Map<string, { order: number; depth: number; path: string[] }> {
+export function layoutTree(nodes: TreeNode[]): Map<string, TreeLayout> {
   const byId = new Map(nodes.map((node) => [node.id, node]));
   const children = new Map<string | null, TreeNode[]>();
 
@@ -113,17 +122,20 @@ export function layoutTree(nodes: TreeNode[]): Map<string, { order: number; dept
     );
   }
 
-  const layout = new Map<string, { order: number; depth: number; path: string[] }>();
+  const layout = new Map<string, TreeLayout>();
   const visit = (root: TreeNode) => {
-    const stack: Array<{ node: TreeNode; path: string[] }> = [{ node: root, path: [] }];
+    const stack: Array<{ node: TreeNode; path: string[]; parentId: string | null }> = [
+      { node: root, path: [], parentId: null }
+    ];
 
     while (stack.length) {
-      const { node, path } = stack.pop()!;
+      const { node, path, parentId } = stack.pop()!;
       if (layout.has(node.id)) continue;
 
-      layout.set(node.id, { order: layout.size, depth: path.length, path });
+      layout.set(node.id, { order: layout.size, depth: path.length, path, parentId });
       const kids = children.get(node.id) ?? [];
-      for (const child of [...kids].reverse()) stack.push({ node: child, path: [...path, node.title] });
+      for (const child of [...kids].reverse())
+        stack.push({ node: child, path: [...path, node.title], parentId: node.id });
     }
   };
 

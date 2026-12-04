@@ -12,14 +12,22 @@ import {
   checkLesson,
   checkQuestion,
   courseQuestions,
+  orphanedQuestions,
   type CheckContext,
   type QuestionRef
 } from '../verify/check-course';
+import { stopsChecking } from '../verify/answer-keys';
 import { isGrounded, withCorrectedCitations, withKeptBlocks, type ClaimResult } from '../verify/claims';
 import { cleanCitations, codeChecks, withoutUnreadLinks, withoutUnverifiedVideos } from '../verify/code-checks';
 import type { BlockLookup } from '../verify/types';
 import { repairLoop } from '../verify/repair';
-import { REPORT_ONLY_KINDS, type CheckIssue, type IssueKind, type StructuredCaller } from '../verify/types';
+import {
+  questionTarget,
+  REPORT_ONLY_KINDS,
+  type CheckIssue,
+  type IssueKind,
+  type StructuredCaller
+} from '../verify/types';
 import { rewriteQuestion } from './quizzes';
 import { rewritePassages, type CitedCaller, type CourseContext, type FlaggedPassage } from './section-writer';
 
@@ -136,6 +144,7 @@ export async function repairCourse(
   const checks: CheckContext = { ...input.checks, lessonSources: sources };
   const fetchedAt = input.context.fetchedAt;
   const items = new CourseItems(structuredClone(input.course));
+  const preRepair = items.lessons();
   let correctedCitations = 0;
   const corrected = (lesson: PackageLesson, results: ClaimResult[]) => {
     correctedCitations += countCorrections(results);
@@ -222,6 +231,8 @@ export async function repairCourse(
           list.some((question, position) => position !== ref.index - 1 && question.type === 'true-false');
         if (rewritten && !secondTrueFalse) list[ref.index - 1] = rewritten;
       } catch (error) {
+        if (stopsChecking(error)) throw error;
+
         failures.push({ target, reason: reasonOf(error) });
       }
     },
@@ -242,6 +253,8 @@ export async function repairCourse(
 
         return ref ? await checkQuestion(caller, ref, checks.blocks, input.signal) : [];
       } catch (error) {
+        if (stopsChecking(error)) throw error;
+
         failures.push({ target, reason: reasonOf(error) });
         const checkedLesson = target.startsWith('lesson:') ? lastChecked.get(target.slice('lesson:'.length)) : null;
         if (checkedLesson) items.replaceLesson(checkedLesson);
@@ -254,7 +267,8 @@ export async function repairCourse(
   const removed = [
     ...removeFailing(items, outcome.removed, lastClaims),
     ...removeUncited(items, checks.blocks, hadText),
-    ...removeEmptySections(items)
+    ...removeEmptySections(items),
+    ...removeOrphaned(items, preRepair)
   ];
   for (const lesson of items.lessons()) items.replaceLesson(withoutUnverifiedVideos(lesson, checks.allowedUrls));
 
@@ -351,4 +365,32 @@ function removeEmptySections(items: CourseItems): RepairRemoval[] {
     what: 'section' as const,
     reason: 'every lesson was removed'
   }));
+}
+
+/** Takes out questions no surviving lesson supports: everything they cite left with a removed lesson. */
+function removeOrphaned(items: CourseItems, preRepair: PackageLesson[]): RepairRemoval[] {
+  const removed: RepairRemoval[] = [];
+  const orphans = orphanedQuestions(items.course, preRepair);
+  const groups = new Map<string, Set<number>>();
+  for (const ref of orphans) {
+    const indexes = groups.get(ref.group) ?? new Set<number>();
+    indexes.add(ref.index);
+    groups.set(ref.group, indexes);
+  }
+
+  for (const [group, indexes] of groups) {
+    const list = items.questionList(group);
+    if (!list) continue;
+
+    for (const position of [...indexes].sort((left, right) => left - right)) {
+      removed.push({
+        target: questionTarget(group, position),
+        what: 'question',
+        reason: 'its teaching left the course with its lesson'
+      });
+    }
+    list.splice(0, list.length, ...list.filter((_, position) => !indexes.has(position + 1)));
+  }
+
+  return removed;
 }

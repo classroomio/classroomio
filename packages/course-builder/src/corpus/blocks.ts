@@ -76,10 +76,12 @@ function blockText(kind: BlockDraft['kind'], value: string): string {
 }
 
 function absoluteUrl(value: string | undefined, pageUrl: string): string | null {
-  if (!value || value.startsWith('data:')) return null;
+  if (!value) return null;
 
   try {
-    return new URL(value, pageUrl).href;
+    const url = new URL(value, pageUrl);
+
+    return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : null;
   } catch {
     return null;
   }
@@ -161,6 +163,8 @@ export function blocksFromHtml(html: string, pageUrl: string): BlockDraft[] {
 function htmlBlocks(html: string, pageUrl: string, headings: OpenHeading[]): BlockDraft[] {
   const $ = cheerio.load(html);
   const blocks: BlockDraft[] = [];
+  /** Ordered lists read so far: each is one numbered sequence for the steps it holds. */
+  let lists = 0;
 
   const push = (draft: Omit<BlockDraft, 'headingPath'>) => {
     const text = blockText(draft.kind, draft.text);
@@ -238,10 +242,12 @@ function htmlBlocks(html: string, pageUrl: string, headings: OpenHeading[]): Blo
 
     if (tag === 'ol') {
       const start = listStart($(element).attr('start'));
+      lists += 1;
+      const listId = `list-${lists}`;
       $(element)
         .children('li')
         .each((index, item) => {
-          push({ kind: 'step', text: spacedText(item), stepNumber: start + index });
+          push({ kind: 'step', text: spacedText(item), stepNumber: start + index, listId });
           pushImages(item);
         });
       return;
@@ -340,6 +346,10 @@ function inlineText(tokens: Token[]): string {
   const parts: string[] = [];
 
   for (const token of tokens) {
+    if (token.type === 'html' && /^<br\s*\/?>$/i.test((token as Tokens.HTML).text)) {
+      parts.push(' ');
+      continue;
+    }
     if (token.type === 'image' || token.type === 'html') continue;
     if (token.type === 'br') {
       parts.push(' ');
@@ -383,6 +393,8 @@ function listItemText(item: Tokens.ListItem): string {
 export function blocksFromMarkdown(markdown: string, pageUrl: string): BlockDraft[] {
   const blocks: BlockDraft[] = [];
   const headings: OpenHeading[] = [];
+  /** Ordered lists read so far: each is one numbered sequence for the steps it holds. */
+  let lists = 0;
 
   const push = (draft: Omit<BlockDraft, 'headingPath'>) => {
     const text = blockText(draft.kind, draft.text);
@@ -423,8 +435,10 @@ export function blocksFromMarkdown(markdown: string, pageUrl: string): BlockDraf
         }
 
         const start = listStart(list.start);
+        lists += 1;
+        const listId = `list-${lists}`;
         list.items.forEach((item, index) => {
-          push({ kind: 'step', text: items[index], stepNumber: start + index });
+          push({ kind: 'step', text: items[index], stepNumber: start + index, listId });
           pushImages(item.tokens ?? []);
         });
         return;

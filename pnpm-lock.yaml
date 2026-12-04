@@ -1285,6 +1285,9 @@ importers:
       '@types/node':
         specifier: ^24.10.1
         version: 24.10.4
+      concurrently:
+        specifier: ^8.2.2
+        version: 8.2.2
       domhandler:
         specifier: ^5.0.3
         version: 5.0.3

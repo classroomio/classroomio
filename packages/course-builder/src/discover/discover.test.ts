@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { ALLOW_ALL_ROBOTS, type RobotsRules } from '../fetch/robots';
 import { FetchError, type FetchResponse } from '../fetch/types';
-import { hostOwnership, identifiesAsBrand, mentionsBrand, registrableDomain } from './brand';
+import {
+  hostCarriesBrand,
+  hostOwnership,
+  identifiesAsBrand,
+  mentionsBrand,
+  registrableDomain,
+  urlNamesBrand
+} from './brand';
 import { discoverSources, type DiscoveryFetcher } from './discover';
 import { readHomepage } from './homepage';
 import { clientRedirectTarget, isBotChallenge, isLoginWall, isLoginUrl } from './page-signals';
@@ -705,6 +712,18 @@ describe('discovery evidence and entry points', () => {
     expect(identifiesAsBrand(html('HP Help Center'), 'hp.com')).toBe(true);
     expect(identifiesAsBrand(html('hp.com support'), 'hp.com')).toBe(true);
     expect(identifiesAsBrand(html('PHP Help Center'), 'hp.com')).toBe(false);
+    expect(identifiesAsBrand(html('PHP.com Support'), 'hp.com')).toBe(false);
+    expect(identifiesAsBrand('<meta content="Acme Docs" name="application-name"><title>Help</title>', 'acme.com')).toBe(
+      true
+    );
+  });
+
+  it('keeps short brand substrings in a foreign hostname from widening the scope', () => {
+    expect(hostCarriesBrand('php-docs.example', 'hp.com')).toBe(false);
+    expect(hostCarriesBrand('hp-docs.example', 'hp.com')).toBe(true);
+    expect(hostCarriesBrand('help.acme.com', 'acme.com')).toBe(true);
+    expect(urlNamesBrand('https://vendor.example/manual?ref=acme.com', 'acme.com')).toBe(false);
+    expect(urlNamesBrand('https://acme.com/docs?ref=vendor.example', 'acme.com')).toBe(true);
   });
 
   it('keeps a documentation label when the same link also appears under a generic one', () => {
@@ -727,18 +746,21 @@ describe('discovery evidence and entry points', () => {
   });
 
   it('does not follow the links of a guessed source nothing confirms', async () => {
-    const fetcher = fakeFetcher({
-      'https://acme.com/': { body: html('Acme') },
-      'https://kb.acme.com/': {
-        body: html('Knowledge', `<a href="https://developers.acme.com/">Developers</a>${LONG_TEXT}`)
-      },
-      'https://developers.acme.com/': { body: html('Acme developers') }
-    });
+    const { fetcher, requested } = recording(
+      fakeFetcher({
+        'https://acme.com/': { body: html('Acme') },
+        'https://kb.acme.com/': {
+          body: html('Knowledge', `<a href="https://developers.acme.com/">Developers</a>${LONG_TEXT}`)
+        },
+        'https://developers.acme.com/': { body: html('Acme developers') }
+      })
+    );
 
     const map = await discoverSources('https://acme.com/', { ...options, fetcher, probeLabels: ['kb'] });
 
     expect(map.needsConfirmation.map((source) => source.url)).toEqual(['https://kb.acme.com/']);
     expect(map.sources.map((source) => source.url)).toEqual(['https://acme.com/']);
+    expect(requested).not.toContain('https://developers.acme.com/');
   });
 
   it('tries the next link to a source when the first one is broken', async () => {
@@ -921,5 +943,208 @@ describe('discovery evidence and entry points', () => {
       'https://docs.acme.com/',
       'https://help.acme.com/'
     ]);
+  });
+});
+
+describe('discovery third review', () => {
+  const options = { probeLabels: [] as string[], wildcardLabel: 'random-x' };
+
+  it('accepts a second-hop source while an unrelated first-pass candidate hangs', async () => {
+    const inner = fakeFetcher({
+      'https://acme.com/': {
+        body: html(
+          'Acme',
+          `<a href="https://docs.acme.com/">Docs</a><a href="https://slow.acme-support.example/">Docs</a>${LONG_TEXT}`
+        )
+      },
+      'https://docs.acme.com/': { body: html('Acme Docs', `<a href="https://help.acme.com/">Help</a>${LONG_TEXT}`) },
+      'https://help.acme.com/': { body: html('Acme Help') }
+    });
+    const fetcher: DiscoveryFetcher = {
+      robots: inner.robots,
+      get(url, requestOptions) {
+        if (url === 'https://slow.acme-support.example/') {
+          return new Promise<FetchResponse>((_, reject) =>
+            requestOptions?.signal?.addEventListener('abort', () => reject(requestOptions.signal?.reason))
+          );
+        }
+
+        return inner.get(url, requestOptions);
+      }
+    };
+
+    const map = await discoverSources('https://acme.com/', { ...options, fetcher, deadlineMs: 400 });
+
+    expect(map.sources.map((source) => source.url)).toContain('https://help.acme.com/');
+  });
+
+  it('tries another hub link when the first entry point to its source fails', async () => {
+    const fetcher = fakeFetcher({
+      'https://acme.com/': { body: html('Acme', `<a href="/support">Support</a>${LONG_TEXT}`) },
+      'https://acme.com/support': {
+        body: html(
+          'Support',
+          `<a href="https://docs.acme.com/old">Docs</a><a href="https://docs.acme.com/guide">Guide</a>${LONG_TEXT}`
+        )
+      },
+      'https://docs.acme.com/old': { status: 404, body: html('Not found') },
+      'https://docs.acme.com/guide': { body: html('Acme Docs') }
+    });
+
+    const map = await discoverSources('https://acme.com/', { ...options, fetcher });
+
+    expect(map.sources.map((source) => [source.url, source.foundAt])).toContainEqual([
+      'https://docs.acme.com/',
+      'https://docs.acme.com/guide'
+    ]);
+  });
+
+  it('keeps entry points that land on different reading roots as two sources', async () => {
+    const fetcher = fakeFetcher({
+      'https://acme.com/': {
+        body: html(
+          'Acme',
+          `<a href="https://docs.acme.com/start">Start</a><a href="https://docs.acme.com/guide">Guide</a>${LONG_TEXT}`
+        )
+      },
+      'https://docs.acme.com/start': { redirectTo: 'https://v2.docs.acme.com/' },
+      'https://v2.docs.acme.com/': { body: html('Acme v2 Docs') },
+      'https://docs.acme.com/guide': { body: html('Acme Docs') }
+    });
+
+    const map = await discoverSources('https://acme.com/', { ...options, fetcher });
+
+    expect(map.sources.map((source) => source.url)).toEqual([
+      'https://acme.com/',
+      'https://v2.docs.acme.com/',
+      'https://docs.acme.com/'
+    ]);
+  });
+
+  it('treats identical catch-all pages as the same answer without masking', async () => {
+    const shell = { body: html('Acme Docs') };
+    const fetcher = fakeFetcher({
+      'https://acme.com/': { body: html('Acme') },
+      'https://docs.acme.com/': shell,
+      'https://random-x.acme.com/': shell
+    });
+
+    const map = await discoverSources('https://acme.com/', { ...options, fetcher, probeLabels: ['docs'] });
+
+    expect(map.sources.map((source) => source.url)).toEqual(['https://acme.com/']);
+    expect(map.skipped.map((entry) => entry.reason)).toEqual(['wildcard-dns']);
+  });
+
+  it('does not take a referral parameter for brand evidence', async () => {
+    const fetcher = fakeFetcher({
+      'https://acme.com/': {
+        body: html('Acme', `<a href="https://vendor.example/manual?ref=acme.com">Manual</a>${LONG_TEXT}`)
+      },
+      'https://vendor.example/manual?ref=acme.com': { body: html('Vendor manual') }
+    });
+
+    const map = await discoverSources('https://acme.com/', { ...options, fetcher });
+
+    expect(map.sources.map((source) => source.url)).toEqual(['https://acme.com/']);
+    expect(map.skipped).toContainEqual(expect.objectContaining({ reason: 'off-brand' }));
+  });
+
+  it('reads a foreign host with a short brand substring only within the linked directory', async () => {
+    const fetcher = fakeFetcher({
+      'https://hp.com/': {
+        body: html('HP', `<a href="https://php-docs.example/hp/start">Docs</a>${LONG_TEXT}`)
+      },
+      'https://php-docs.example/hp/start': { body: html('HP docs', 'hp.com setup guide. '.repeat(40)) }
+    });
+
+    const map = await discoverSources('https://hp.com/', { ...options, fetcher });
+
+    expect(map.sources.map((source) => [source.url, source.evidence])).toContainEqual([
+      'https://php-docs.example/hp/',
+      'linked-from-site'
+    ]);
+  });
+
+  it('does not confirm links taken from a hub that landed on another host', async () => {
+    const fetcher = fakeFetcher({
+      'https://acme.com/': { body: html('Acme', `<a href="/support">Support</a>${LONG_TEXT}`) },
+      'https://acme.com/support': { redirectTo: 'https://portal.vendor.example/' },
+      'https://portal.vendor.example/': {
+        body: html('Vendor portal', `<a href="https://docs.vendor.example/">Documentation</a>${LONG_TEXT}`)
+      },
+      'https://docs.vendor.example/': {
+        body: html('Vendor docs', 'A guide to Vendor products for Acme teams. '.repeat(20))
+      }
+    });
+
+    const map = await discoverSources('https://acme.com/', { ...options, fetcher });
+
+    expect(map.sources.map((source) => source.url)).toEqual(['https://acme.com/']);
+    expect(map.needsConfirmation.map((source) => source.url)).toEqual(['https://docs.vendor.example/']);
+  });
+
+  it('reads one hub page per group before spending the rest of the hub budget', async () => {
+    const docsLinks = Array.from({ length: 8 }, (_, index) => `<a href="/docs/${index}">Doc ${index}</a>`).join('');
+    const fetcher = fakeFetcher({
+      'https://acme.com/': { body: html('Acme', `${docsLinks}<a href="/support">Support</a>${LONG_TEXT}`) },
+      'https://acme.com/support': {
+        body: html('Support', `<a href="https://ext.example/docs">Documentation</a>${LONG_TEXT}`)
+      },
+      'https://ext.example/docs': { body: html('External docs', 'External documentation for Acme. '.repeat(20)) }
+    });
+
+    const map = await discoverSources('https://acme.com/', { ...options, fetcher });
+
+    expect(map.sources.map((source) => source.url)).toContain('https://ext.example/');
+  });
+
+  it('emits the landing as the root when an allowed path redirects away on its host', async () => {
+    const fetcher = fakeFetcher(
+      {
+        'https://acme.com/': {
+          body: html('Acme', `<a href="https://login.acme.com/support">Support</a>${LONG_TEXT}`)
+        },
+        'https://login.acme.com/support': { body: '<html><body><input type="password">Sign in</body></html>' },
+        'https://login.acme.com/wiki/': { redirectTo: 'https://login.acme.com/help/' },
+        'https://login.acme.com/help/': { body: html('Acme help', LONG_TEXT) }
+      },
+      { 'https://login.acme.com': { allowPaths: ['/wiki/'] } }
+    );
+
+    const map = await discoverSources('https://acme.com/', { ...options, fetcher });
+
+    expect(map.sources.map((source) => source.url)).toContain('https://login.acme.com/');
+  });
+
+  it('skips an allowed path that lands back on sign-in', async () => {
+    const fetcher = fakeFetcher(
+      {
+        'https://acme.com/': {
+          body: html('Acme', `<a href="https://login.acme.com/support">Support</a>${LONG_TEXT}`)
+        },
+        'https://login.acme.com/support': { body: '<html><body><input type="password">Sign in</body></html>' },
+        'https://login.acme.com/wiki/': { redirectTo: 'https://login.acme.com/sign-in' },
+        'https://login.acme.com/sign-in': { body: '<html><body><input type="password">Sign in</body></html>' }
+      },
+      { 'https://login.acme.com': { allowPaths: ['/wiki/'] } }
+    );
+
+    const map = await discoverSources('https://acme.com/', { ...options, fetcher });
+
+    expect(map.skipped).toContainEqual(expect.objectContaining({ reason: 'login-required' }));
+  });
+
+  it('looks for llms.txt under a scoped product input', async () => {
+    const fetcher = fakeFetcher({
+      'https://acme.com/product/': { body: html('Acme product') },
+      'https://acme.com/product/llms.txt': {
+        body: '# Acme\n- [Platform](https://acme.com/product/platform)',
+        headers: { 'content-type': 'text/plain' }
+      }
+    });
+
+    const map = await discoverSources('https://acme.com/product/', { ...options, fetcher });
+
+    expect(map.sources[0].llmsTxtUrl).toBe('https://acme.com/product/llms.txt');
   });
 });

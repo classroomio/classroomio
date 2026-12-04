@@ -368,3 +368,75 @@ describe('RoutedClient budget waits', () => {
     expect(listeners).toBe(0);
   });
 });
+
+describe('RoutedClient settlement', () => {
+  it('settles every hold and keeps the answer when one settlement fails', async () => {
+    const settled: number[] = [];
+    const reservations: BudgetReservations = {
+      async reserve() {
+        return 'reserved' as const;
+      },
+      async settle(reservedUsd) {
+        settled.push(reservedUsd);
+        if (settled.length === 1) throw new Error('store unavailable');
+      }
+    };
+    const adapter: ModelAdapter = {
+      structured: (call) => adapter.cited(call) as never,
+      cited: async (call) => {
+        await call.reserveFallback('claude-opus-4-8');
+        call.record(call.roleModel.model, { ...NO_TOKENS, outputTokens: 1 }, 1);
+
+        return [];
+      }
+    };
+    const client = new RoutedClient({ adapter, roleModels: OPUS_CHECKER, budget: { limitUsd: 100, reservations } });
+
+    await expect(client.cited(request('checker'))).resolves.toEqual([]);
+    expect(settled).toHaveLength(2);
+  });
+
+  it('keeps the original error when a settlement also fails', async () => {
+    const reservations: BudgetReservations = {
+      async reserve() {
+        return 'reserved' as const;
+      },
+      async settle() {
+        throw new Error('store unavailable');
+      }
+    };
+    const { adapter } = answeringAdapter({ refuse: true });
+    const client = new RoutedClient({ adapter, roleModels: OPUS_CHECKER, budget: { limitUsd: 100, reservations } });
+
+    await expect(client.cited(request('checker'))).rejects.toBeInstanceOf(ModelRefusalError);
+  });
+
+  it('reserves the serialized output schema with a structured request', async () => {
+    const reserved: number[] = [];
+    const reservations: BudgetReservations = {
+      async reserve(amountUsd) {
+        reserved.push(amountUsd);
+
+        return 'reserved' as const;
+      },
+      async settle() {
+        return undefined;
+      }
+    };
+    const { adapter } = answeringAdapter();
+    const client = new RoutedClient({ adapter, roleModels: OPUS_CHECKER, budget: { limitUsd: 10, reservations } });
+    const schema = z.object({
+      summary: z.string(),
+      points: z.array(z.object({ label: z.string(), value: z.number() }))
+    });
+
+    await client.structured({ ...request('checker'), schema });
+
+    const { betaZodOutputFormat } = await import('@anthropic-ai/sdk/helpers/beta/zod');
+    const promptChars =
+      'system'.length +
+      JSON.stringify([{ type: 'text', text: 'page' }]).length +
+      JSON.stringify(betaZodOutputFormat(schema).schema).length;
+    expect(reserved).toEqual([maxCostOfRequest('claude-opus-5-5', promptChars, 10_000)]);
+  });
+});

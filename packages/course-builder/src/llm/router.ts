@@ -1,4 +1,5 @@
 import type * as z from 'zod/v4';
+import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
 
 import { AnthropicAdapter } from './anthropic-adapter';
 import {
@@ -22,6 +23,13 @@ import { isPriced, maxCostOfRequest, UsageLedger } from './usage';
 const DEFAULT_MAX_TOKENS = 32_000;
 /** How often a request held back for budget asks again, since requests in other processes settle unseen. */
 const RESERVATION_RETRY_MS = 1_000;
+
+/** The serialized output schema the adapter sends with a structured request, counted as prompt like the rest. */
+function schemaChars<Schema extends z.ZodType>(schema: Schema): number {
+  const { schema: jsonSchema } = betaZodOutputFormat(schema);
+
+  return JSON.stringify(jsonSchema).length;
+}
 
 /**
  * The budget reservations of one build. A store shared by every client of the build, in every process, keeps all of
@@ -121,7 +129,7 @@ export class RoutedClient implements LlmClient {
   }
 
   async structured<Schema extends z.ZodType>(request: LlmRequest & { schema: Schema }): Promise<z.infer<Schema>> {
-    return this.run(request, (adapter, call) => adapter.structured(call, request.schema));
+    return this.run(request, (adapter, call) => adapter.structured(call, request.schema), schemaChars(request.schema));
   }
 
   async cited(request: LlmRequest): Promise<CitedTextPart[]> {
@@ -154,12 +162,13 @@ export class RoutedClient implements LlmClient {
 
   private async run<Result>(
     request: LlmRequest,
-    send: (adapter: ModelAdapter, call: Parameters<ModelAdapter['cited']>[0]) => Promise<Result>
+    send: (adapter: ModelAdapter, call: Parameters<ModelAdapter['cited']>[0]) => Promise<Result>,
+    extraPromptChars = 0
   ): Promise<Result> {
     const roleModel = this.roleModels[request.role];
     const adapter = this.adapter!;
     const maxTokens = request.maxTokens ?? roleModel.maxTokens ?? DEFAULT_MAX_TOKENS;
-    const promptChars = request.system.length + JSON.stringify(request.content).length;
+    const promptChars = request.system.length + JSON.stringify(request.content).length + extraPromptChars;
     const held: number[] = [];
     let costUsd = 0;
     if (this.reservations) {
@@ -184,7 +193,14 @@ export class RoutedClient implements LlmClient {
     try {
       return await send(adapter, { request, roleModel, maxTokens, record, reserveFallback });
     } finally {
-      if (this.reservations) await this.settle(held, costUsd);
+      if (this.reservations) {
+        try {
+          await this.settle(held, costUsd);
+        } catch {
+          // A settlement failure never replaces the request's outcome: it is the shared store's own error, and the
+          // store sees it. Every hold was still attempted and the spend is already in the ledger.
+        }
+      }
     }
   }
 
@@ -213,12 +229,12 @@ export class RoutedClient implements LlmClient {
     }
   }
 
-  /** Frees a request's reservations, adding what it cost with the first, and wakes the requests waiting for budget. */
+  /** Frees every hold the request took, even when one settlement rejects, and wakes the requests waiting for budget. */
   private async settle(held: number[], costUsd: number): Promise<void> {
     try {
-      for (const [index, reservedUsd] of held.entries()) {
-        await this.reservations!.settle(reservedUsd, index === 0 ? costUsd : 0);
-      }
+      await Promise.all(
+        held.map((reservedUsd, index) => this.reservations!.settle(reservedUsd, index === 0 ? costUsd : 0))
+      );
     } finally {
       for (const wake of [...this.settleWaiters]) wake();
     }

@@ -11,15 +11,19 @@ export function corpusBlockLookup(pages: CorpusPage[]): BlockLookup {
 
   for (const page of excludedFirst) {
     for (const block of page.blocks) {
-      const pageUrls = [...(lookup.get(block.id)?.pageUrls ?? []), page.url];
+      const previous = lookup.get(block.id);
+      const pageUrls = [...(previous?.pageUrls ?? []), page.url];
+      const excludedByUrl = { ...(previous?.excludedByUrl ?? {}) };
+      if (page.excluded) excludedByUrl[page.url] = page.excluded;
       lookup.set(block.id, {
         id: block.id,
         text: block.text,
         pageUrl: page.url,
         pageUrls,
+        excludedByUrl,
         kind: block.kind,
         stepNumber: block.stepNumber,
-        excluded: page.excluded
+        listId: block.listId
       });
     }
   }

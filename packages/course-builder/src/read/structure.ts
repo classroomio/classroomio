@@ -87,7 +87,7 @@ function cleanText(text: string): string {
 }
 
 function groupId(parentId: string | null, title: string): string {
-  return `group:${parentId ?? 'root'}/${title}`;
+  return `group:${parentId ?? 'root'}/${encodeURIComponent(title)}`;
 }
 
 /**
@@ -177,13 +177,16 @@ export function indexPageChildren(
 ): StructureEdge[] {
   const $ = cheerio.load(contentHtml);
   const text = cleanText($.root().text());
-  const linkText = cleanText($('a[href]').text());
   const self = normalizePageUrl(pageUrl);
-  const resolved = $('a[href]')
+  const anchors = $('a[href]')
     .toArray()
-    .map((link) => resolve($(link).attr('href'), pageUrl))
-    .filter((url): url is string => url !== null && url !== self && isInScope(url));
-  const links = [...new Set(resolved)];
+    .flatMap((link) => {
+      const url = resolve($(link).attr('href'), pageUrl);
+
+      return url && url !== self && isInScope(url) ? [{ link, url }] : [];
+    });
+  const linkText = cleanText(anchors.map(({ link }) => $(link).text()).join(' '));
+  const links = [...new Set(anchors.map(({ url }) => url))];
 
   const pagePath = new URL(self).pathname.replace(/\/$/, '');
   const isAncestor = (url: string) => {
@@ -280,12 +283,17 @@ function jsonLdCrumbs($: cheerio.CheerioAPI, pageUrl: string): Crumb[] {
       const items = (list?.itemListElement as Array<Record<string, unknown>> | undefined) ?? [];
       const ordered = [...items].sort((left, right) => Number(left.position ?? 0) - Number(right.position ?? 0));
 
+      const trail: Crumb[] = [];
       for (const item of ordered) {
         const target = item.item as string | { '@id'?: string; name?: string } | undefined;
         const href = typeof target === 'string' ? target : target?.['@id'];
-        const name = String(item.name ?? (typeof target === 'object' ? target?.name : '') ?? '');
-        crumbs.push({ name: cleanText(name), url: resolve(href, pageUrl) });
+        const name = cleanText(String(item.name ?? (typeof target === 'object' ? target?.name : '') ?? ''));
+        const url = resolve(href, pageUrl);
+        if (!name || (href && !url)) break;
+
+        trail.push({ name, url });
       }
+      if (trail.length === ordered.length) crumbs.push(...trail);
     } catch {
       return;
     }
@@ -446,7 +454,11 @@ export function pageDataTree(
       return;
     }
 
-    for (const child of Object.values(value as Record<string, unknown>)) visit(child, ownerId);
+    const record = value as Record<string, unknown>;
+    const values = Object.values(record);
+    const holdsList = values.some((child) => Array.isArray(child) && isTreeArray(child));
+    const ownId = holdsList ? nodeIdOf(record, ownerId) : null;
+    for (const child of values) visit(child, ownId ?? ownerId);
   };
 
   for (const blob of blobs) visit(blob, null);

@@ -19,6 +19,8 @@ export interface CorpusBlock {
   text: string;
   /** For steps: the number the source shows. */
   stepNumber?: number;
+  /** For steps: the ordered list they were read from, unique to the page. */
+  listId?: string;
   imageUrl?: string;
   headingPath: string[];
 }

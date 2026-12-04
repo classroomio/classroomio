@@ -1,3 +1,5 @@
+import * as cheerio from 'cheerio';
+
 const LOCALE_CODE = /^[a-z]{2}(?:[-_][a-z0-9]{2,4})?$/i;
 const LOCALE_DECISION_PAGES = 10;
 /** Sampled pages in the organisation's language that keep it as the source's language; fewer known pages need a majority. */
@@ -67,13 +69,13 @@ export function textLanguage(text: string): string | null {
 }
 
 const HTML_OPENING_TAG = /<html\b([^>]*)>/i;
-const LANG_ATTRIBUTE = /(?:^|\s)lang\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/i;
 
 /** The language tag a page's `<html lang>` declares, lowercased with hyphens, when it is a well-formed BCP 47 tag. */
 function declaredLanguage(html: string): string | null {
-  const attributes = html.match(HTML_OPENING_TAG)?.[1];
-  const match = attributes?.match(LANG_ATTRIBUTE);
-  const value = (match?.[1] ?? match?.[2] ?? match?.[3] ?? '').trim().replace(/_/g, '-');
+  const openTag = html.match(HTML_OPENING_TAG)?.[0];
+  if (!openTag) return null;
+
+  const value = (cheerio.load(openTag)('html').attr('lang') ?? '').trim().replace(/_/g, '-');
   if (!value) return null;
 
   try {
@@ -148,14 +150,18 @@ export function chooseLocale(seen: Array<string | null>, preferred: string): str
 }
 
 const LANGUAGE_NAMES = new Intl.DisplayNames(['en'], { type: 'language' });
+const SCRIPT_NAMES = new Intl.DisplayNames(['en'], { type: 'script', fallback: 'none' });
+const REGION_NAMES = new Intl.DisplayNames(['en'], { type: 'region', fallback: 'none' });
 
 function isLanguageCode(segment: string): boolean {
   if (!LOCALE_CODE.test(segment)) return false;
 
   try {
-    const code = baseLanguage(segment);
+    const [code, subtag] = segment.split(/[-_]/);
+    if (LANGUAGE_NAMES.of(code) === code) return false;
+    if (!subtag) return true;
 
-    return LANGUAGE_NAMES.of(code) !== code;
+    return subtag.length === 4 ? !!SCRIPT_NAMES.of(subtag) : !!REGION_NAMES.of(subtag.toUpperCase());
   } catch {
     return false;
   }

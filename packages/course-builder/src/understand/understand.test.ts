@@ -622,3 +622,55 @@ describe('card request limits', () => {
     expect(Object.fromEntries(attempts)).toEqual({ '1': 1, '2': 2 });
   });
 });
+
+describe('page card failures', () => {
+  it('rethrows a spent budget instead of recording a page failure, without retrying', async () => {
+    const caller = fakeCaller(() => {
+      throw new BudgetExceededError('card', 1);
+    });
+    const pages = [corpusPage('a', [block('a-0', 'paragraph', 'Page A text.')])];
+
+    await expect(pageCards(caller, pages)).rejects.toBeInstanceOf(BudgetExceededError);
+    expect(caller.calls).toHaveLength(1);
+  });
+
+  it('waits for every started part before reporting a page failure', async () => {
+    const paragraph = 'x'.repeat(30_000);
+    const page = corpusPage('split', [
+      block('a', 'heading', 'Start'),
+      block('b', 'paragraph', paragraph),
+      block('c', 'heading', 'More'),
+      block('d', 'paragraph', paragraph)
+    ]);
+    let releaseSecond!: () => void;
+    const finished: string[] = [];
+    const caller = fakeCaller(async (request) => {
+      if (promptOf(request).includes('part="1 of 2"')) throw new Error('part one down');
+      finished.push('two');
+      await new Promise<void>((resolve) => {
+        releaseSecond = resolve;
+      });
+
+      return draft();
+    });
+
+    let failed: unknown = 'pending';
+    const outcome = pageCard(caller, page).then(
+      () => 'ok',
+      (error: unknown) => {
+        failed = error;
+
+        return 'failed';
+      }
+    );
+    for (let tick = 0; tick < 40 && !releaseSecond!; tick += 1) await Promise.resolve();
+
+    expect(releaseSecond!).toBeDefined();
+    expect(finished).toEqual(['two']);
+    expect(failed).toBe('pending');
+
+    releaseSecond();
+    expect(await outcome).toBe('failed');
+    expect(failed).toMatchObject({ message: 'part one down' });
+  });
+});

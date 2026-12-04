@@ -14,7 +14,8 @@ import {
   OPTION_AUDIT_SYSTEM,
   settledAll
 } from './answer-keys';
-import { checkCourse, withCheckedCatalogueBlocks } from './check-course';
+import { checkCourse, orphanedQuestions, withCheckedCatalogueBlocks } from './check-course';
+import { mergeSmallSections } from './section-merges';
 import {
   checkLessonClaims,
   CLAIM_CHECKER_SYSTEM,
@@ -38,7 +39,7 @@ import type { CheckIssue, SourceBlock, StructuredCaller, BlockLookup } from './t
 const PAGE = 'https://acme.com/docs/meters';
 
 function block(id: string, text: string, extra: Partial<SourceBlock> = {}): [string, SourceBlock] {
-  return [id, { id, text, pageUrl: PAGE, kind: 'paragraph', excluded: null, ...extra }];
+  return [id, { id, text, pageUrl: PAGE, kind: 'paragraph', excludedByUrl: {}, ...extra }];
 }
 
 const BLOCKS = new Map<string, SourceBlock>([
@@ -47,7 +48,10 @@ const BLOCKS = new Map<string, SourceBlock>([
   block('s1', 'Open Settings.', { kind: 'step', stepNumber: 1 }),
   block('s2', 'Choose Meters.', { kind: 'step', stepNumber: 2 }),
   block('s3', 'Click Add meter.', { kind: 'step', stepNumber: 3 }),
-  block('old', 'Use the classic importer.', { excluded: 'obsolete', pageUrl: 'https://acme.com/docs/classic' })
+  block('old', 'Use the classic importer.', {
+    excludedByUrl: { 'https://acme.com/docs/classic': 'obsolete' },
+    pageUrl: 'https://acme.com/docs/classic'
+  })
 ]);
 
 function citation(...blockIds: string[]) {
@@ -246,7 +250,9 @@ describe('claim checks', () => {
         url: PAGE,
         title: 'Meters',
         contentHash: 'hash-m',
-        blocks: [...BLOCKS.values()].filter((entry) => !entry.excluded).map(({ id, text }) => ({ id, text }))
+        blocks: [...BLOCKS.values()]
+          .filter((entry) => !entry.excludedByUrl[entry.pageUrl])
+          .map(({ id, text }) => ({ id, text }))
       }
     ];
     const lesson = course().sections[0].lessons[0];
@@ -434,7 +440,7 @@ describe('code checks', () => {
     expect(issues.map((issue) => [issue.target, issue.kind])).toEqual([
       ['lesson:what', 'unknown-link'],
       ['lesson:what', 'unknown-link'],
-      ['lesson:what', 'excluded-citation'],
+      ['lesson:what', 'missing-block'],
       ['lesson:what', 'missing-block'],
       ['lesson:what', 'unknown-name'],
       ['lesson:what', 'other-course']
@@ -506,9 +512,18 @@ const cite = (...blockIds: string[]) => ({ pageUrl: METERS_URL, blockIds, conten
 const codeChecksBlocks: BlockLookup = new Map([
   [
     'ok',
-    { id: 'ok', text: 'A meter reports every 15 minutes.', pageUrl: METERS_URL, kind: 'paragraph', excluded: null }
+    { id: 'ok', text: 'A meter reports every 15 minutes.', pageUrl: METERS_URL, kind: 'paragraph', excludedByUrl: {} }
   ],
-  ['gone', { id: 'gone', text: 'Old page.', pageUrl: METERS_URL, kind: 'paragraph', excluded: 'obsolete' }]
+  [
+    'gone',
+    {
+      id: 'gone',
+      text: 'Old page.',
+      pageUrl: METERS_URL,
+      kind: 'paragraph',
+      excludedByUrl: { [METERS_URL]: 'obsolete' }
+    }
+  ]
 ]);
 
 describe('withoutBadCitations', () => {
@@ -619,6 +634,60 @@ describe('course checks', () => {
       BudgetExceededError
     );
     expect(caller.calls).toHaveLength(BLIND_SOLVES);
+  });
+
+  it('names final and practice questions no surviving lesson supports', () => {
+    const kept = course();
+    const removed = kept.sections[0].lessons[1];
+    kept.sections[0].lessons = [kept.sections[0].lessons[0]];
+    kept.finalQuiz = [single('How long are readings kept?', ['b2']), single('How often?', ['b1'])];
+    kept.practiceTasks = [single('Keep readings how long?', ['b2'])];
+
+    const orphans = orphanedQuestions(kept, [removed]);
+
+    expect(orphans.map((ref) => [ref.group, ref.index, ref.question.prompt])).toEqual([
+      ['final', 1, 'How long are readings kept?'],
+      ['practice', 1, 'Keep readings how long?']
+    ]);
+  });
+});
+
+describe('section merges', () => {
+  it('keeps one true/false question when a small section merges into the one before it', () => {
+    const trueFalse = (prompt: string): QuizQuestion => ({
+      type: 'true-false',
+      prompt,
+      points: 1,
+      options: [
+        { label: 'True', correct: true },
+        { label: 'False', correct: false }
+      ],
+      answer: true,
+      supportBlockIds: ['b1'],
+      bloom: 'remember'
+    });
+    const merged = course();
+    merged.sections[0].check.push(trueFalse('A meter reports every 15 minutes.'));
+    merged.sections = [
+      merged.sections[0],
+      {
+        key: 'small',
+        title: 'One lesson',
+        lessons: [{ key: 'only', title: 'Only lesson', sourceUrls: [PAGE], blocks: [] }],
+        check: [trueFalse('Readings are kept for two years.'), single('How often?')]
+      }
+    ];
+
+    const { course: out, merges } = mergeSmallSections(merged);
+    const kept = out.sections[0].check;
+
+    expect(out.sections.map((section) => section.key)).toEqual(['basics']);
+    expect(kept.filter((entry) => entry.type === 'true-false').map((entry) => entry.prompt)).toEqual([
+      'A meter reports every 15 minutes.'
+    ]);
+    expect(kept[kept.length - 1].type).toBe('single');
+    expect(merges).toHaveLength(1);
+    expect(merges[0].reason).toContain('1 extra true/false question was left out');
   });
 });
 
@@ -791,6 +860,34 @@ describe('in-lesson questions and key terms', () => {
     expect(checked.removed).toHaveLength(3);
   });
 
+  it('keeps the blocks the checker named when it verifies a term meaning elsewhere', async () => {
+    const caller = fakeCaller((request) => {
+      if (request.system === MATCHING_SOLVER_SYSTEM)
+        return {
+          matches: [
+            { term: 1, meaning: 1, reason: '' },
+            { term: 2, meaning: 2, reason: '' }
+          ]
+        };
+
+      return {
+        verdicts: [
+          { claimIndex: 1, verdict: 'supported-elsewhere', sourceBlockIds: ['b2'], reason: 'b2 states it' },
+          { claimIndex: 2, verdict: 'supported', sourceBlockIds: [], reason: '' }
+        ]
+      };
+    });
+    const terms = [
+      term('what', 'Reading', 'A reading is a value a meter reports'),
+      term('what', 'Interval', 'The interval is the 15 minutes between readings', ['b2'])
+    ];
+
+    const checked = await checkReinforcement(caller, reinforcement([], terms), BLOCKS, citationsOf);
+
+    expect(checked.decks[0].terms[0].supportBlockIds).toEqual(['b1', 'b2']);
+    expect(checked.decks[0].terms[1].supportBlockIds).toEqual(['b2']);
+  });
+
   it('retries only the deck check that failed, after both have settled', async () => {
     let matchFailures = 1;
     const caller = fakeCaller((request) => {
@@ -836,6 +933,68 @@ describe('in-lesson questions and key terms', () => {
     expect(placed.removed.map((entry) => entry.reason)).toEqual([
       'in-lesson question not placed: repair took out the text of its lesson that taught it'
     ]);
+  });
+
+  it('leaves a deck out when repair took the teaching of one of its terms out, keeping nothing at the root', () => {
+    const written = course();
+    written.sections[0].lessons[0].blocks[0].citations = [citation('b1', 'b2')];
+    const repaired = course();
+    const checked = {
+      questions: [],
+      decks: [
+        {
+          lessonKey: 'what',
+          terms: [
+            term('what', 'Reading', 'A reading is a value a meter reports'),
+            term('what', 'Interval', 'The interval is the 15 minutes between readings', ['b2'])
+          ]
+        }
+      ]
+    };
+
+    const placed = placeReinforcement(repaired, checked, [PAIRS_ENTRY], citationsOf, written);
+
+    expect(placed.placed).toEqual({ questions: 0, decks: 0 });
+    expect(placed.removed.map((entry) => entry.reason)).toEqual([
+      'key terms deck not placed: repair took out the text that taught a term'
+    ]);
+  });
+
+  it('places a deck without the terms whose teaching repair took out', () => {
+    const written = course();
+    written.sections[0].lessons[0].blocks[0].citations = [citation('b1', 'b2')];
+    const repaired = course();
+    const checked = {
+      questions: [],
+      decks: [
+        {
+          lessonKey: 'what',
+          terms: [
+            term('what', 'Reading', 'A reading is a value a meter reports'),
+            term('what', 'Second', 'Another reading fact'),
+            term('what', 'Interval', 'The interval is the 15 minutes between readings', ['b2'])
+          ]
+        }
+      ]
+    };
+
+    const placed = placeReinforcement(repaired, checked, [PAIRS_ENTRY], citationsOf, written);
+
+    expect(placed.placed).toEqual({ questions: 0, decks: 1 });
+    expect(placed.removed.map((entry) => entry.reason)).toEqual([
+      'key terms deck not placed: repair took out the text that taught a term'
+    ]);
+    const [deck] = placed.course.sections[0].lessons[0].blocks.filter(
+      (entry): entry is Extract<LessonBlock, { type: 'block' }> =>
+        entry.type === 'block' && entry.blockType === 'flashcards'
+    );
+
+    expect(deck.input).toEqual({
+      cards: [
+        { id: 'c0', question: 'Reading', answer: 'A reading is a value a meter reports' },
+        { id: 'c1', question: 'Second', answer: 'Another reading fact' }
+      ]
+    });
   });
 
   it('drops a term the blind matches give another meaning, and stops at a spent budget', async () => {
@@ -1102,8 +1261,163 @@ describe('review fixes', () => {
     expect(finished).toBe(true);
   });
 
+  it('prefers a spent budget over a retryable failure when a solve batch mixes them', async () => {
+    const budget = new BudgetExceededError('checker', 1);
+
+    await expect(
+      settledAll([Promise.reject(new Error('retryable')), Promise.reject(budget), Promise.resolve(1)])
+    ).rejects.toBe(budget);
+  });
+
+  it('rejects ordering steps cited from two numbered lists', () => {
+    const steps: BlockLookup = new Map([
+      [
+        'a1',
+        { id: 'a1', text: 'First.', pageUrl: PAGE, kind: 'step', stepNumber: 1, listId: 'list-1', excludedByUrl: {} }
+      ],
+      [
+        'b1',
+        { id: 'b1', text: 'Second.', pageUrl: PAGE, kind: 'step', stepNumber: 2, listId: 'list-2', excludedByUrl: {} }
+      ]
+    ]);
+    const ordering = (supportBlockIds: string[]): QuizQuestion => ({
+      type: 'ordering',
+      prompt: 'Order',
+      points: 1,
+      options: [],
+      orderedSteps: ['First.', 'Second.'],
+      supportBlockIds,
+      bloom: 'apply'
+    });
+
+    expect(checkOrdering(ordering(['a1', 'b1']), steps)).toMatch(/more than one numbered list/);
+  });
+
+  it('flags a repeated option label before solving, without a model call', async () => {
+    const caller = fakeCaller(() => {
+      throw new Error('no model call expected');
+    });
+    const question: QuizQuestion = {
+      type: 'single',
+      prompt: 'How often?',
+      points: 1,
+      options: [
+        { label: 'An hour', correct: true },
+        { label: 'An  hour', correct: false },
+        { label: 'A day', correct: false }
+      ],
+      supportBlockIds: ['b1'],
+      bloom: 'remember'
+    };
+
+    expect(await checkAnswerKey(caller, question, { group: 'basics', index: 1 }, BLOCKS)).toMatchObject([
+      { kind: 'ambiguous-option' }
+    ]);
+    expect(caller.calls).toHaveLength(0);
+  });
+
   it('checks a two-word factual sentence, but not a lone word without a number', () => {
     expect(claimSentences('<p>TLS required.</p><p>Ok.</p><p>99.9%.</p>')).toEqual(['TLS required.', '99.9%.']);
+  });
+
+  it('keeps sentences written without spaces and factual headings as claim candidates', () => {
+    expect(claimSentences('<p>保存すると設定が反映されます。</p>')).toEqual(['保存すると設定が反映されます。']);
+    expect(claimSentences('<h2>Backups expire after 7 days</h2><p>Some intro.</p>')).toEqual([
+      'Backups expire after 7 days',
+      'Some intro.'
+    ]);
+  });
+
+  it('treats two verdicts for one claim as no check rather than letting one win', async () => {
+    const caller = fakeCaller(() => ({
+      verdicts: [
+        { claimIndex: 1, verdict: 'unsupported', sourceBlockIds: [], reason: 'not stated' },
+        { claimIndex: 1, verdict: 'supported', sourceBlockIds: [], reason: 'stated' },
+        { claimIndex: 2, verdict: 'supported', sourceBlockIds: [], reason: '' }
+      ]
+    }));
+
+    const check = await checkLessonClaims(caller, course().sections[0].lessons[0], BLOCKS);
+
+    expect(check.results[0].verdict).toBe('missing');
+    expect(check.results[0].reason).toContain('more than one verdict');
+    expect(check.results[1].verdict).toBe('supported');
+    expect(check.issues).toHaveLength(1);
+  });
+
+  it('shows the checker a stray block only under a page that holds it', async () => {
+    const blocks: BlockLookup = new Map([
+      [
+        'y',
+        {
+          id: 'y',
+          text: 'Retention is 90 days.',
+          pageUrl: 'https://acme.com/docs/other',
+          kind: 'paragraph',
+          excludedByUrl: {}
+        }
+      ]
+    ]);
+    const lesson = course().sections[0].lessons[0];
+    const caller = fakeCaller(() => ({ verdicts: [] }));
+
+    await checkLessonClaims(caller, lesson, blocks);
+
+    expect(promptOf(caller.calls[0])).not.toContain('Retention is 90 days.');
+  });
+
+  it('judges a shared block by the page the citation names', () => {
+    const shared: BlockLookup = new Map([
+      [
+        'x',
+        {
+          id: 'x',
+          text: 'Shared text.',
+          pageUrl: PAGE,
+          pageUrls: [PAGE, 'https://acme.com/docs/old'],
+          kind: 'paragraph',
+          excludedByUrl: { 'https://acme.com/docs/old': 'obsolete' }
+        }
+      ]
+    ]);
+    const context = { blocks: shared, allowedUrls: new Set([PAGE]), otherCourseTitles: [] };
+    const lessonOn = (pageUrl: string): PackageLesson => ({
+      key: 'what',
+      title: 'What',
+      sourceUrls: [PAGE],
+      blocks: [
+        {
+          type: 'text',
+          html: '<p>Shared text.</p>',
+          citations: [{ pageUrl, blockIds: ['x'], contentHash: 'hash', fetchedAt: 'now' }]
+        }
+      ]
+    });
+
+    expect(lessonCodeChecks(lessonOn(PAGE), context)).toEqual([]);
+    expect(lessonCodeChecks(lessonOn('https://acme.com/docs/old'), context).map((issue) => issue.kind)).toEqual([
+      'excluded-citation'
+    ]);
+  });
+
+  it('checks protocol-relative and non-http links against the allowlist', () => {
+    const lesson: PackageLesson = {
+      key: 'what',
+      title: 'What',
+      sourceUrls: [PAGE],
+      blocks: [
+        {
+          type: 'text',
+          html: '<p>See <a href="//elsewhere.example/x">this</a> and <a href="javascript:alert(1)">that</a>.</p>',
+          citations: [citation('b1')]
+        }
+      ]
+    };
+    const context = { blocks: BLOCKS, allowedUrls: new Set([PAGE]), otherCourseTitles: [] };
+
+    expect(lessonCodeChecks(lesson, context).map((issue) => issue.kind)).toEqual(['unknown-link', 'unknown-link']);
+    const [cleaned] = withoutUnreadLinks(lesson, new Set([PAGE])).blocks;
+    expect(cleaned.type === 'text' && cleaned.html).toBe('<p>See this and that.</p>');
   });
 
   it('accepts as evidence only the blocks the checker was shown', async () => {
@@ -1208,7 +1522,7 @@ describe('review fixes', () => {
           pageUrl: METERS_URL,
           pageUrls: [METERS_URL, 'https://acme.com/docs/copy'],
           kind: 'paragraph',
-          excluded: null
+          excludedByUrl: {}
         }
       ]
     ]);

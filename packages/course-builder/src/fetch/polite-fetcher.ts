@@ -112,6 +112,12 @@ function isPermanentFailure(error: unknown): error is FetchError {
   );
 }
 
+interface RobotsInflight {
+  controller: AbortController;
+  waiters: number;
+  promise: Promise<RobotsRules>;
+}
+
 /**
  * Wraps a fetcher so each host gets one request at a time, and requests start at most once per gap: the larger of
  * `minGapMs` and the host's robots.txt crawl delay, counted from the previous request's start, as crawlers read
@@ -134,6 +140,8 @@ export class PoliteFetcher implements Fetcher {
   private readonly unresolvedHosts: HostMemory<true>;
   private readonly slowedGapMs: HostMemory<number>;
   private readonly robotsByOrigin: HostMemory<Promise<RobotsRules>>;
+  /** Robots reads still running, with how many callers wait on each. */
+  private readonly robotsInflight: Map<string, RobotsInflight> = new Map();
   /** Per host: how many 429/503 answers came in a row, when the last came, and until when the host is paused. */
   private readonly throttling = new Map<string, { strikes: number; struckAt: number; pausedUntil: number }>();
   private readonly settings: Required<PoliteFetcherOptions>;
@@ -197,17 +205,52 @@ export class PoliteFetcher implements Fetcher {
 
   /**
    * The robots.txt rules of an origin, read once per `HOST_MEMORY_MS`. A missing file allows everything; a server error
-   * or a 429 that persists allows nothing. A read that failed is not kept, so the next request asks again.
+   * or a 429 that persists allows nothing. A read that failed is not kept, so the next request asks again. The shared
+   * read ends when its last waiter leaves, so a caller that timed out does not keep the fetcher working for no one.
    */
-  robots(origin: string): Promise<RobotsRules> {
+  robots(origin: string, signal?: AbortSignal): Promise<RobotsRules> {
     const cached = this.robotsByOrigin.get(origin);
     if (cached) return cached;
 
-    const pending = this.readRobots(origin);
-    this.robotsByOrigin.set(origin, pending);
-    pending.catch(() => this.robotsByOrigin.delete(origin, pending));
+    let inflight = this.robotsInflight.get(origin);
+    if (!inflight) {
+      const controller = new AbortController();
+      const promise = this.readRobots(origin, controller.signal).then(
+        (rules) => {
+          this.robotsByOrigin.set(origin, Promise.resolve(rules));
 
-    return pending;
+          return rules;
+        },
+        (error: unknown) => {
+          throw error;
+        }
+      );
+      promise.catch(() => {
+        if (this.robotsInflight.get(origin) === inflight) this.robotsInflight.delete(origin);
+      });
+      inflight = { controller, waiters: 0, promise };
+      this.robotsInflight.set(origin, inflight);
+    }
+
+    if (signal?.aborted) return Promise.reject(signal.reason);
+
+    let released = false;
+    const release = () => {
+      if (released) return;
+
+      released = true;
+      signal?.removeEventListener('abort', release);
+      inflight.waiters -= 1;
+      if (inflight.waiters <= 0) {
+        if (this.robotsInflight.get(origin) === inflight) this.robotsInflight.delete(origin);
+
+        inflight.controller.abort();
+      }
+    };
+    inflight.waiters += 1;
+    signal?.addEventListener('abort', release, { once: true });
+
+    return inflight.promise.finally(release);
   }
 
   private sweep(): void {
@@ -241,31 +284,41 @@ export class PoliteFetcher implements Fetcher {
     return parsed;
   }
 
-  private async readRobots(origin: string): Promise<RobotsRules> {
+  private async readRobots(origin: string, signal?: AbortSignal): Promise<RobotsRules> {
     const robotsUrl = `${origin}/robots.txt`;
     const host = new URL(origin).host;
 
     for (let round = 0; ; round += 1) {
-      const response = await this.fetchRobotsFile(robotsUrl).catch((error: unknown) => {
+      let response: FetchResponse | undefined;
+      let thrownPause: HostPause | null = null;
+      try {
+        response = await this.fetchRobotsFile(robotsUrl, signal);
+      } catch (error: unknown) {
         const silent = error instanceof FetchError && error.reason === 'timeout';
-        const hostClosed =
-          error instanceof FetchError && (error.reason === 'rate-limited' || error.reason === 'blocked');
-        if (isPermanentFailure(error) || silent || hostClosed) throw error;
+        const pause = error instanceof FetchError && error.reason === 'rate-limited' ? (error.pause ?? null) : null;
+        const blocked = error instanceof FetchError && error.reason === 'blocked';
+        if (isPermanentFailure(error) || silent || blocked) throw error;
 
-        return null;
-      });
+        if (pause) {
+          if (pause.remainingMs > this.settings.throttleCooldownMs) {
+            throw new FetchError('rate-limited', robotsUrl, `paused ${Math.ceil(pause.remainingMs / 1000)}s`, pause);
+          }
+
+          thrownPause = pause;
+        }
+      }
       if (response && response.status < 500 && response.status !== 429) {
         return response.status === 200
           ? parseRobots(robotsUrl, response.body, this.settings.productToken)
           : ALLOW_ALL_ROBOTS;
       }
-      const pause = response?.hostPause;
+      const pause = response?.hostPause ?? thrownPause;
       if (pause && pause.remainingMs > this.settings.throttleCooldownMs) {
         throw new FetchError('rate-limited', robotsUrl, `paused ${Math.ceil(pause.remainingMs / 1000)}s`, pause);
       }
       if (round >= ROBOTS_PATIENCE_MS.length) return DISALLOW_ALL_ROBOTS;
 
-      await this.settings.sleep(Math.max(ROBOTS_PATIENCE_MS[round], pause?.remainingMs ?? 0));
+      await untilAborted(this.settings.sleep(Math.max(ROBOTS_PATIENCE_MS[round], pause?.remainingMs ?? 0)), signal);
     }
   }
 
@@ -273,14 +326,16 @@ export class PoliteFetcher implements Fetcher {
    * Reads a robots.txt, following its redirects one hop at a time so each hop waits in its own host's queue and keeps
    * that host's gap and pause. The rules read at the end apply to the origin that was asked.
    */
-  private async fetchRobotsFile(robotsUrl: string): Promise<FetchResponse> {
+  private async fetchRobotsFile(robotsUrl: string, signal?: AbortSignal): Promise<FetchResponse> {
     const hopOptions = { accept: 'text/plain', maxBytes: 512 * 1024, followRedirect: () => false };
     let current = this.parse(robotsUrl);
 
     for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
       const target = current;
-      const response = await this.schedule(target.host, () =>
-        this.getWithRetries(target.href, hopOptions, target.host, 0, true)
+      const response = await this.schedule(
+        target.host,
+        () => this.getWithRetries(target.href, { ...hopOptions, signal }, target.host, 0, true),
+        signal
       );
       const location = response.headers.location;
       if (response.status < 300 || response.status >= 400 || !location) return response;

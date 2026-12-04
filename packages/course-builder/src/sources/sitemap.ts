@@ -16,7 +16,7 @@ export interface SitemapRead {
   capped: boolean;
 }
 
-const LOC = /<loc>\s*(?:<!\[CDATA\[\s*([^\]]*?)\s*\]\]>|([^<]+?))\s*<\/loc>/gi;
+const LOC = /<(?:[\w.-]+:)?loc>\s*(?:<!\[CDATA\[\s*([^\]]*?)\s*\]\]>|([^<]+?))\s*<\/(?:[\w.-]+:)?loc>/gi;
 const XML_COMMENT = /<!--[\s\S]*?-->/g;
 const XML_REFERENCE = /&(?:#x([0-9a-fA-F]+)|#(\d+)|(amp|lt|gt|quot|apos));/g;
 const NAMED_XML_ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
@@ -74,6 +74,10 @@ export async function readSitemapUrls(sitemapUrl: string, options: SitemapReadOp
       if (response.truncated) failures.push({ url: current, reason: 'truncated-sitemap' });
 
       const sitemap = parseSitemap(response.body);
+      if (sitemap.kind === 'unknown') {
+        failures.push({ url: current, reason: 'unreadable-sitemap' });
+        continue;
+      }
       if (sitemap.kind === 'index') {
         queue.push(...sitemap.locations.filter((child) => options.includeChild?.(child) ?? true));
         continue;
