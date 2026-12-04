@@ -61,6 +61,23 @@ describe('removePathMemberService', () => {
     expect(result).toEqual(removed);
   });
 
+  it('rejects a non-admin removing a tutor without writing anything', async () => {
+    mocks.getMemberById.mockResolvedValue({
+      id: 'member-5',
+      learningPathId: PATH_ID,
+      profileId: 'profile-5',
+      roleId: ROLE.TUTOR,
+      removedAt: null
+    });
+
+    await expect(
+      removePathMemberService(PATH_ID, 'member-5', 'tutor-1', { [ORG_ID]: ROLE.TUTOR })
+    ).rejects.toMatchObject({ statusCode: 403 });
+
+    expect(mocks.removeMember).not.toHaveBeenCalled();
+    expect(mocks.revokeLearningPathGrants).not.toHaveBeenCalled();
+  });
+
   it('skips grant revocation for email-only members without a profile', async () => {
     const member = { id: 'member-2', learningPathId: PATH_ID, profileId: null, removedAt: null };
     mocks.getMemberById.mockResolvedValue(member);

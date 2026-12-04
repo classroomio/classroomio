@@ -3,7 +3,7 @@ import { eq, inArray } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { db } from '@cio/db/drizzle';
-import { getCourseMemberAccess } from '@cio/db/queries/group';
+import { getCourseMemberAccess, isUserCourseMemberOrOrgAdmin } from '@cio/db/queries/group';
 import * as schema from '@cio/db/schema';
 import { ROLE } from '@cio/utils/constants';
 
@@ -88,5 +88,15 @@ describe.skipIf(!shouldRun)('course access with the enrollment grant ledger (dat
     const access = await getCourseMemberAccess(courseId, student.profileId);
 
     expect(access.hasLiveGrant).toBe(false);
+    expect(await isUserCourseMemberOrOrgAdmin(courseId, student.profileId)).toBe(false);
+  });
+
+  it('counts a student with a live grant as a course member', async () => {
+    const student = await enrollStudent('member-granted');
+    await db
+      .insert(schema.courseEnrollmentGrant)
+      .values({ groupmemberId: student.groupmemberId, courseId, profileId: student.profileId, source: 'IMPORT' });
+
+    expect(await isUserCourseMemberOrOrgAdmin(courseId, student.profileId)).toBe(true);
   });
 });

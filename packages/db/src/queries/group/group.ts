@@ -266,10 +266,14 @@ export const getCourseMemberAccess = async (
 };
 
 /**
- * Course-group member (any role) or org ADMIN, with live `ACTIVE` org membership.
+ * Course team member, org ADMIN, or learner with a live enrollment grant, with live `ACTIVE` org
+ * membership. A learner whose grants were all revoked keeps their group row but no access.
  */
-export const isUserCourseMemberOrOrgAdmin = async (courseId: string, profileId: string): Promise<boolean> =>
-  (await getCourseMemberAccess(courseId, profileId)).isMember;
+export const isUserCourseMemberOrOrgAdmin = async (courseId: string, profileId: string): Promise<boolean> => {
+  const { isMember, isTeamMemberOrAdmin, hasLiveGrant } = await getCourseMemberAccess(courseId, profileId);
+
+  return isMember && (isTeamMemberOrAdmin || hasLiveGrant);
+};
 
 /**
  * Gets a user's role in a course's group

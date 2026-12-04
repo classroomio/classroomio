@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   getProfileById: vi.fn(),
   getLearningPathById: vi.fn(),
   getMemberByPathAndProfile: vi.fn(),
+  pathHasPrivateCourse: vi.fn(),
   enrollMember: vi.fn(),
   listLearningPathCourses: vi.fn(),
   initializeMemberCourseProgress: vi.fn(),
@@ -50,6 +51,7 @@ vi.mock('@cio/db/queries/learning-path', () => ({
   getLearningPathById: mocks.getLearningPathById,
   getLearningPathByPublicId: vi.fn(),
   getMemberByPathAndProfile: mocks.getMemberByPathAndProfile,
+  pathHasPrivateCourse: mocks.pathHasPrivateCourse,
   enrollMember: mocks.enrollMember,
   listLearningPathCourses: mocks.listLearningPathCourses,
   initializeMemberCourseProgress: mocks.initializeMemberCourseProgress,
@@ -106,6 +108,7 @@ const PATH_UUID = '550e8400-e29b-41d4-a716-446655440000';
 describe('welcome-email services', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.pathHasPrivateCourse.mockResolvedValue(false);
     mocks.enqueueTransactionalEmail.mockResolvedValue(undefined);
     mocks.transaction.mockImplementation(async (callback: (tx: unknown) => Promise<unknown>) =>
       callback(transactionClient)
@@ -238,6 +241,19 @@ describe('welcome-email services', () => {
       await enrollInLearningPath(PATH_UUID, 'p-1');
 
       expect(mocks.enrollMember).toHaveBeenCalled();
+    });
+
+    it('rejects self-enrollment when the path includes a private course', async () => {
+      mocks.getLearningPathById.mockResolvedValue(mockPath);
+      mocks.getOrganizationById.mockResolvedValue(mockOrg);
+      mocks.pathHasPrivateCourse.mockResolvedValue(true);
+
+      await expect(enrollInLearningPath(PATH_UUID, 'p-1')).rejects.toMatchObject({
+        code: ErrorCodes.FORBIDDEN,
+        statusCode: 403
+      });
+
+      expect(mocks.enrollMember).not.toHaveBeenCalled();
     });
 
     it('rejects self-enrollment when payment is explicitly enabled even when free', async () => {

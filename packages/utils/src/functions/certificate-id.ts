@@ -2,6 +2,7 @@ export const CERTIFICATE_SEQ_PLACEHOLDER = '{seq}';
 export const CERTIFICATE_YEAR_PLACEHOLDER = '{year}';
 export const CERTIFICATE_MONTH_PLACEHOLDER = '{month}';
 export const CERTIFICATE_SEQ_TAIL_LENGTH = 4;
+export const CERTIFICATE_ISSUED_SEQ_LENGTH = 20;
 export const CERTIFICATE_FALLBACK_SEQ_LENGTH = 6;
 export const CERTIFICATE_FALLBACK_DEFAULT = '0001';
 
@@ -16,14 +17,19 @@ export function ensureCertificateIdFormat(format?: string): string {
 
 /**
  * Renders a certificate ID from an `idFormat` template by replacing `{seq}`
- * (last 4 alphanumeric chars of the sequence, uppercased), `{year}` and `{month}`.
+ * (last `tailLength` alphanumeric chars of the sequence, uppercased), `{year}` and `{month}`.
  * Shared by course + learning-path preview renders and the issue flow so seeded
  * ids match what the API would generate.
  */
-export function formatCertificateId(format: string | undefined, seq: string, issuedAt: Date): string {
+export function formatCertificateId(
+  format: string | undefined,
+  seq: string,
+  issuedAt: Date,
+  tailLength = CERTIFICATE_SEQ_TAIL_LENGTH
+): string {
   const year = issuedAt.getFullYear();
   const month = String(issuedAt.getMonth() + 1).padStart(2, '0');
-  const tail = seq.replace(/-/g, '').slice(-CERTIFICATE_SEQ_TAIL_LENGTH).toUpperCase() || CERTIFICATE_FALLBACK_DEFAULT;
+  const tail = seq.replace(/-/g, '').slice(-tailLength).toUpperCase() || CERTIFICATE_FALLBACK_DEFAULT;
 
   return ensureCertificateIdFormat(format)
     .split(CERTIFICATE_SEQ_PLACEHOLDER)

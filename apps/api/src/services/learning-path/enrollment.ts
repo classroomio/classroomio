@@ -2,7 +2,7 @@ import { AppError, ErrorCodes } from '@api/utils/errors';
 import { ROLE } from '@cio/utils/constants';
 import { isPathPaid } from '@cio/utils/validation/learning-path';
 import { db } from '@cio/db/drizzle';
-import { getCourseIdsInPath, getMemberByPathAndProfile } from '@cio/db/queries/learning-path';
+import { getCourseIdsInPath, getMemberByPathAndProfile, pathHasPrivateCourse } from '@cio/db/queries/learning-path';
 import { getOrganizationById, getOrganizationMemberIdByOrgAndProfile } from '@cio/db/queries/organization';
 import { getProfileById } from '@cio/db/queries/auth';
 import type { TLearningPathMember } from '@cio/db/types';
@@ -29,6 +29,14 @@ export async function enrollInLearningPath(pathId: string, profileId: string): P
 
     if (!path.selfEnrollment) {
       throw new AppError('Self-enrollment is disabled for this learning path', ErrorCodes.FORBIDDEN, 403);
+    }
+
+    if (await pathHasPrivateCourse(path.id, transactionClient)) {
+      throw new AppError(
+        'This learning path includes private courses. Ask an admin to enroll you.',
+        ErrorCodes.FORBIDDEN,
+        403
+      );
     }
 
     if (isPathPaid(path.cost, path.landingPage)) {

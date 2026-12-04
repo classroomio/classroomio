@@ -7,15 +7,17 @@ import { getPostgresError } from '@cio/utils/errors';
 import * as schema from '../../schema';
 import type { TLearningPathCertificateIssue, TNewLearningPathCertificateIssue } from '../../types';
 import {
+  CERTIFICATE_ISSUED_SEQ_LENGTH,
   CERTIFICATE_SEQ_PLACEHOLDER,
-  CERTIFICATE_SEQ_TAIL_LENGTH,
   ensureCertificateIdFormat,
   formatCertificateId
 } from '@cio/utils/functions';
 
 /**
  * Issues a learning path completion certificate idempotently.
- * Automatically retries with a random suffix if a certificate ID collision occurs.
+ * The printed ID is also the lookup key of the public verify route, so its
+ * sequence is random and long enough that it cannot be enumerated. Retries
+ * with a fresh sequence if a certificate ID collision occurs.
  */
 export async function issueLearningPathCertificate(
   data: {
@@ -34,19 +36,14 @@ export async function issueLearningPathCertificate(
     const nowIso = issuedAtDate.toISOString();
     const hasSeqPlaceholder = ensureCertificateIdFormat(data.idFormat).includes(CERTIFICATE_SEQ_PLACEHOLDER);
     const MAX_CERTIFICATE_ID_ATTEMPTS = 5;
-    let certificateId = formatCertificateId(data.idFormat, data.learningPathMemberId, issuedAtDate);
 
     for (let attempt = 0; attempt < MAX_CERTIFICATE_ID_ATTEMPTS; attempt++) {
-      if (attempt > 0) {
-        const fallbackSeq = randomBytes(4).toString('hex').toUpperCase();
-        const rendered = formatCertificateId(data.idFormat, fallbackSeq, issuedAtDate);
+      const sequence = randomBytes(CERTIFICATE_ISSUED_SEQ_LENGTH / 2)
+        .toString('hex')
+        .toUpperCase();
+      const rendered = formatCertificateId(data.idFormat, sequence, issuedAtDate, CERTIFICATE_ISSUED_SEQ_LENGTH);
 
-        // Formats without {seq} render the same value for every sequence,
-        // so append a suffix to guarantee the retry differs.
-        certificateId = hasSeqPlaceholder
-          ? rendered
-          : `${rendered}-${fallbackSeq.slice(0, CERTIFICATE_SEQ_TAIL_LENGTH)}`;
-      }
+      const certificateId = hasSeqPlaceholder ? rendered : `${rendered}-${sequence}`;
 
       const payload: TNewLearningPathCertificateIssue = {
         learningPathId: data.learningPathId,

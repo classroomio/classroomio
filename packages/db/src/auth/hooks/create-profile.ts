@@ -83,6 +83,12 @@ export const createProfileHook = async (user: User, _request?: Request) => {
     return;
   }
 
+  // An unverified signup can claim any address, so it must never accept that
+  // address's pending invite or auto-join an SSO domain's org.
+  if (!isEmailVerified) {
+    return;
+  }
+
   // JIT org membership (email-domain match). Logged separately so a provisioning
   // failure is not mistaken for a profile failure. Acceptance and enrollment
   // share one transaction, so a failure leaves the invite pending; token

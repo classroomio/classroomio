@@ -73,6 +73,7 @@ export async function addCoursesToPathService(
       const members = await listActivePathMemberIds(path.id, tx);
       const activeMemberIds = members.map((member) => member.id);
       const studentMembers = members.filter((member) => Boolean(member.profileId) && member.roleId === ROLE.STUDENT);
+      let addsPrivateCourse = false;
 
       for (const courseId of courseIds) {
         // Validate course existence and org ownership
@@ -92,6 +93,7 @@ export async function addCoursesToPathService(
 
         const added = await addCourseToPath(path.id, courseId, tx);
         addedCourses.push(added);
+        addsPrivateCourse ||= courseRow.isPrivate;
 
         await backfillMemberCourseProgressForAddedCourse(activeMemberIds, added.id, path.sequentialUnlock, tx);
 
@@ -132,7 +134,11 @@ export async function addCoursesToPathService(
 
       if (addedCourses.length > 0) {
         const nowIso = new Date().toISOString();
-        await updateLearningPath(path.id, { courseOrderSetAt: nowIso }, tx);
+        await updateLearningPath(
+          path.id,
+          { courseOrderSetAt: nowIso, ...(addsPrivateCourse && { selfEnrollment: false }) },
+          tx
+        );
       }
 
       return addedCourses;

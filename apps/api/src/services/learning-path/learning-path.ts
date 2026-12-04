@@ -28,6 +28,7 @@ import {
   listLearningPathCourses,
   listLearningPaths,
   listPublicLearningPaths,
+  pathHasPrivateCourse,
   revokeLearningPathGrantsForPath,
   updateLearningPath,
   type TLearningPathCourseDetail,
@@ -311,6 +312,15 @@ export async function updateLearningPathService(
         throw new AppError('Landing page contains disallowed links', ErrorCodes.VALIDATION_ERROR, 400);
       }
 
+      if (data.selfEnrollment === true && (await pathHasPrivateCourse(path.id, tx))) {
+        throw new AppError(
+          'Self-enrollment cannot be enabled while the path includes private courses',
+          ErrorCodes.VALIDATION_ERROR,
+          400,
+          'selfEnrollment'
+        );
+      }
+
       const needsPublicSlug = data.isPublished === true && !data.slug && !path.slug;
       const slug = needsPublicSlug ? generatePathSlug(data.name ?? path.name) : data.slug;
       const updated = await updateLearningPath(path.id, { ...data, slug }, tx);
@@ -408,7 +418,7 @@ export async function listPublicLearningPathsService(organizationId: string, que
 export async function getPublicLearningPathBySlug(
   organizationId: string,
   slug: string
-): Promise<Omit<TLearningPathDetail, 'welcomeEmailMessage'>> {
+): Promise<Omit<TLearningPathDetail, 'welcomeEmailMessage' | 'createdByProfileId'>> {
   try {
     return await db.transaction(async (tx) => {
       const path = await getLearningPathBySlug(organizationId, slug, tx);
@@ -421,10 +431,17 @@ export async function getPublicLearningPathBySlug(
       const certificatesIssued = await countIssuedCertificates(path.id, tx);
       const totalStudents = await countActivePathStudents(path.id, tx);
 
-      const { welcomeEmailMessage: _welcomeEmailMessage, ...publicPath } = path;
+      const {
+        welcomeEmailMessage: _welcomeEmailMessage,
+        createdByProfileId: _createdByProfileId,
+        certificate,
+        ...publicPath
+      } = path;
+      const { emailMessage: _emailMessage, ...publicCertificate } = certificate ?? {};
 
       return {
         ...publicPath,
+        certificate: publicCertificate,
         courses,
         certificatesIssued,
         totalStudents

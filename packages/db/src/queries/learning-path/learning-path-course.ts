@@ -445,6 +445,34 @@ export async function getCourseIdsInPath(learningPathId: string, dbClient: DbOrT
 }
 
 /**
+ * Whether any active course in the path is private, which keeps the path
+ * from being joined without an admin enrolling the learner.
+ */
+export async function pathHasPrivateCourse(learningPathId: string, dbClient: DbOrTxClient = db): Promise<boolean> {
+  try {
+    const [row] = await dbClient
+      .select({ courseId: schema.learningPathCourse.courseId })
+      .from(schema.learningPathCourse)
+      .innerJoin(schema.course, eq(schema.learningPathCourse.courseId, schema.course.id))
+      .where(
+        and(
+          eq(schema.learningPathCourse.learningPathId, learningPathId),
+          pathCourseIsActiveSql(),
+          eq(schema.course.isPrivate, true)
+        )
+      )
+      .limit(1);
+
+    return Boolean(row);
+  } catch (error) {
+    console.error('pathHasPrivateCourse error:', error);
+    throw new Error(
+      `Failed to check private courses in learning path: ${error instanceof Error ? error.message : 'Unknown error'}`
+    );
+  }
+}
+
+/**
  * Checks if a specific active course belongs to a learning path.
  */
 export async function isCourseInPath(

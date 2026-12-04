@@ -1996,14 +1996,21 @@ export async function updateCourseSlug(courseId: string, slug: string): Promise<
 export async function getCourseOrgInfo(
   courseId: string,
   dbClient: DbOrTxClient = db
-): Promise<{ id: string; groupId: string | null; organizationId: string | null; type: TCourse['type'] } | null> {
+): Promise<{
+  id: string;
+  groupId: string | null;
+  organizationId: string | null;
+  type: TCourse['type'];
+  isPrivate: boolean;
+} | null> {
   try {
     const [row] = await dbClient
       .select({
         id: schema.course.id,
         groupId: schema.course.groupId,
         organizationId: schema.group.organizationId,
-        type: schema.course.type
+        type: schema.course.type,
+        isPrivate: schema.course.isPrivate
       })
       .from(schema.course)
       .leftJoin(schema.group, eq(schema.course.groupId, schema.group.id))

@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   getLearningPathByPublicId: vi.fn(),
   getLearningPathBySlug: vi.fn(),
   getMemberByPathAndProfile: vi.fn(),
+  pathHasPrivateCourse: vi.fn(),
   createLearningPath: vi.fn(),
   listLearningPaths: vi.fn(),
   updateLearningPath: vi.fn(),
@@ -76,6 +77,7 @@ vi.mock('@cio/db/queries/learning-path', () => ({
   getLearningPathByPublicId: mocks.getLearningPathByPublicId,
   getLearningPathBySlug: mocks.getLearningPathBySlug,
   getMemberByPathAndProfile: mocks.getMemberByPathAndProfile,
+  pathHasPrivateCourse: mocks.pathHasPrivateCourse,
   createLearningPath: mocks.createLearningPath,
   listLearningPaths: mocks.listLearningPaths,
   updateLearningPath: mocks.updateLearningPath,
@@ -177,6 +179,7 @@ describe('learning-path services', () => {
     mocks.transaction.mockImplementation(async (callback: (tx: unknown) => Promise<unknown>) =>
       callback(transactionClient)
     );
+    mocks.pathHasPrivateCourse.mockResolvedValue(false);
     mocks.getOrganizationMemberIdByOrgAndProfile.mockResolvedValue(1);
     mocks.getUserOrgRolesMap.mockResolvedValue({});
     mocks.assertStudentCapacityOrThrow.mockResolvedValue(null);
@@ -295,6 +298,26 @@ describe('learning-path services', () => {
       expect(result).toMatchObject({ id: 'path-1', courses: [], certificatesIssued: 0, totalStudents: 7 });
     });
 
+    it('strips internal fields and the certificate email copy from public responses', async () => {
+      mocks.getLearningPathBySlug.mockResolvedValue({
+        id: 'path-1',
+        organizationId: 'org-1',
+        name: 'Published Path',
+        description: 'Desc',
+        slug: 'published-path',
+        isPublished: true,
+        createdByProfileId: 'creator-1',
+        certificate: { isDownloadable: true, emailMessage: 'Congrats, completer!' }
+      });
+      mocks.listLearningPathCourses.mockResolvedValue([]);
+      mocks.countIssuedCertificates.mockResolvedValue(0);
+
+      const result = await getPublicLearningPathBySlug('org-1', 'published-path');
+
+      expect(result).not.toHaveProperty('createdByProfileId');
+      expect(result.certificate).toEqual({ isDownloadable: true });
+    });
+
     it('strips the post-enrollment welcome message from public responses', async () => {
       mocks.getLearningPathBySlug.mockResolvedValue({
         id: 'path-1',
@@ -382,6 +405,17 @@ describe('learning-path services', () => {
 
       const [, data] = mocks.updateLearningPath.mock.calls[0];
       expect(data.slug).toMatch(/^ai-at-work-\d+$/);
+    });
+
+    it('rejects enabling self-enrollment while the path includes a private course', async () => {
+      mocks.getLearningPathById.mockResolvedValue({ id: mockUuid, organizationId: 'org-1', name: 'AI', slug: 'ai' });
+      mocks.pathHasPrivateCourse.mockResolvedValue(true);
+
+      await expect(
+        updateLearningPathService(mockUuid, 'user-admin', { selfEnrollment: true }, adminRoles)
+      ).rejects.toMatchObject({ code: ErrorCodes.VALIDATION_ERROR, statusCode: 400 });
+
+      expect(mocks.updateLearningPath).not.toHaveBeenCalled();
     });
 
     it('keeps the existing slug when publishing', async () => {
@@ -973,6 +1007,26 @@ describe('learning-path services', () => {
       ).rejects.toThrowError(
         new AppError('Only organization admins can assign tutor roles', ErrorCodes.UNAUTHORIZED, 403)
       );
+    });
+
+    it('rejects a tutor re-adding an existing co-tutor as a student', async () => {
+      mocks.getLearningPathById.mockResolvedValue(validPath);
+      mocks.getMemberByPathAndProfile.mockImplementation(async (_pathId: string, profileId: string) =>
+        profileId === 'caller-tutor'
+          ? { id: 'caller-member', roleId: ROLE.TUTOR, removedAt: null }
+          : { id: 'co-tutor-member', roleId: ROLE.TUTOR, removedAt: null }
+      );
+
+      await expect(
+        addPathMembersService(
+          validPath.id,
+          { members: [{ profileId: '00000000-0000-0000-0000-000000000002', roleId: ROLE.STUDENT }] },
+          'caller-tutor',
+          { 'org-1': ROLE.TUTOR }
+        )
+      ).rejects.toMatchObject({ statusCode: 403 });
+
+      expect(mocks.enrollMember).not.toHaveBeenCalled();
     });
 
     it('allows org admin to assign ROLE.TUTOR on the path without granting course access', async () => {

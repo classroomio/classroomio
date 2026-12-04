@@ -457,6 +457,10 @@ export async function addPathMembersService(
       const existingMember = await getMemberByPathAndProfile(path.id, memberInput.profileId, tx);
       const isFreshJoin = !existingMember;
 
+      if (existingMember?.roleId === ROLE.TUTOR && !existingMember.removedAt) {
+        assertOnlyAdminsCanAssignTutors([existingMember], path.organizationId, orgRoles);
+      }
+
       const member = await enrollProfileInLearningPath(
         path,
         {
@@ -681,6 +685,10 @@ export async function removePathMemberService(
 
       if (!member || member.learningPathId !== path.id) {
         throw new AppError('Learning path member not found', ErrorCodes.LEARNING_PATH_MEMBER_NOT_FOUND, 404);
+      }
+
+      if (member.roleId === ROLE.TUTOR) {
+        assertOnlyAdminsCanAssignTutors([member], path.organizationId, orgRoles);
       }
 
       const removed = await removeMember(memberId, tx);

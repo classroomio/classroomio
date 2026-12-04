@@ -101,6 +101,28 @@ describe('addCoursesToPathService always grants', () => {
     );
   });
 
+  it('turns self-enrollment off when the added course is private', async () => {
+    mocks.listActivePathMemberIds.mockResolvedValue([]);
+    mocks.getCourseOrgInfo.mockResolvedValue({ organizationId: 'org-1', groupId: 'g-1', isPrivate: true });
+
+    await addCoursesToPathService('path-1', { courseIds: ['c-1'] }, 'admin-1', { 'org-1': ROLE.ADMIN });
+
+    expect(mocks.updateLearningPath).toHaveBeenCalledWith(
+      'path-1',
+      expect.objectContaining({ selfEnrollment: false }),
+      transactionClient
+    );
+  });
+
+  it('leaves self-enrollment alone when the added course is not private', async () => {
+    mocks.listActivePathMemberIds.mockResolvedValue([]);
+    mocks.getCourseOrgInfo.mockResolvedValue({ organizationId: 'org-1', groupId: 'g-1', isPrivate: false });
+
+    await addCoursesToPathService('path-1', { courseIds: ['c-1'] }, 'admin-1', { 'org-1': ROLE.ADMIN });
+
+    expect(mocks.updateLearningPath.mock.calls[0][1]).not.toHaveProperty('selfEnrollment');
+  });
+
   it('writes no grant for a path student who already teaches the course', async () => {
     mocks.listActivePathMemberIds.mockResolvedValue([{ id: 'm-1', profileId: 'p-1', roleId: ROLE.STUDENT }]);
     mocks.getCourseOrgInfo.mockResolvedValue({ organizationId: 'org-1', groupId: 'g-1' });
