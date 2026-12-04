@@ -134,7 +134,7 @@ Behind small interfaces, `CourseBuildHost`:
 
 - **A fetcher** (SSRF-safe, robots-aware, per-host paced, shared by the whole worker process so concurrent reads pace each host together).
 - **An optional renderer** — headless Chromium on the jobs machine, behind the `PageRenderer` interface, used only for pages that are empty until their scripts run. It blocks private networks, refuses images and fonts, recycles the browser after 200 renders, and runs at most 3 at a time.
-- **Image capture:** copies each page image into the organisation's media bucket during the read, because some sites sign image URLs that expire. Without object storage, images link to the source.
+- **Image capture:** copies each page image into the organisation's media bucket during the read, because some sites sign image URLs that expire. Without object storage, images are left out and counted as skipped.
 - **The Anthropic key.** The role→model map is fixed in code (§5).
 
 The renderer is optional: without it, script-only pages are recorded as unreadable and the rest of the site is still read, so a self-hosted ClassroomIO works without a browser. A worker that found no browser checks again on the first build after five minutes, and a browser that failed to launch is launched again on the next render.
@@ -155,7 +155,7 @@ Input is the website URL, or any page inside it such as a docs section.
 
 1. **The site's own links:** the homepage (navigation, footer, JSON-LD `sameAs`) and the links in its llms.txt. A link counts when its host, path or text names help, support, docs, knowledge, academy, learning or community content.
 2. **Guessed subdomains** of the organisation's domain: help, support, docs, kb, knowledge, helpcenter, academy, learn. HTTP and page-level (meta-refresh) redirects are followed — some organisations reach their help site only this way.
-3. **Per source:** its sitemaps (robots.txt `Sitemap:` lines, on whatever host they name, then the usual locations) and its llms.txt.
+3. **Per source:** its sitemaps (robots.txt `Sitemap:` lines, on whatever host they name, then the usual locations) and its llms.txt. Sitemap entries are read with or without a namespace prefix (`<loc>` and `<sm:loc>` alike), and a 200 file that is not a sitemap is recorded as unreadable and adds no pages.
 4. **The YouTube channel** linked from the site.
 
 **Accepting a candidate needs evidence that it belongs to the organisation:**
@@ -347,7 +347,7 @@ Is this worth it? On the largest measured build, conformance sent 28 of 79 lesso
 **Videos, in order of trust:**
 
 1. **Embedded in the cited pages** — any player or `video` element, recognised through the oEmbed link the page advertises rather than a list of providers. A video is usable when its title or the surrounding heading matches the lesson, and code attaches each video once.
-2. **The organisation's own YouTube channel** — uploads playlist via the YouTube Data API, then each video's public and embeddable status, matched on title, description and chapters. Without an API key or quota, nothing from the channel is matched; stored YouTube data is refreshed every 30 days as YouTube's policies require.
+2. **The organisation's own YouTube channel** — uploads playlist via the YouTube Data API, then each video's public and embeddable status, matched on title, description and chapters; the playlist stops on a repeated page token and after 10 pages (500 videos). Without an API key or quota it falls back to the channel feed (its latest 15 videos), each confirmed embeddable through oEmbed — in practice usually empty, because YouTube's robots.txt refuses that feed to named crawlers; stored YouTube data is refreshed every 30 days as YouTube's policies require.
 3. **Nothing else.** No third-party or search-found videos in generated courses.
 
 ### 4.13 Checking and repair
@@ -368,7 +368,7 @@ An Opus course review — reorder, retitle, drop, move, merge — was built and 
 
 - **Order, titles and coverage:** the lesson spec fixes them and conformance checks delivery, with one targeted rewrite and a reported gap after that.
 - **Duplicate questions:** each question names the item it tests, and code drops a second question on the same item.
-- **Thin sections:** code merges a section left with fewer than 2 lessons into its neighbour.
+- **Thin sections:** code merges a section left with fewer than 2 lessons into its neighbour, keeping the first true/false question and leaving out any extras (the merge reason counts them).
 - **Links and media:** every link and video must be in the source allowlist; no excluded page may be cited; UI names in bold or quotes must appear in the glossary or in the lesson's own cited text (reported, not enforced, since bold text is often the writer's own label); no other course's title may appear.
 
 ### 4.15 Output: package, export, publish
@@ -693,7 +693,7 @@ After deleting `dist`, also delete `tsconfig.tsbuildinfo`, or `tsc` skips unchan
 2. **Reading completeness on script-shell sources.** The renderer exists and is on by default; the held-out reading run and the 7-minute evaluation limit on stopped sources still need rerunning with it, which costs nothing in tokens.
 3. **Plan coverage (85.2% / 88.3% against 90%).** The remaining gap is lesson depth under the page and lesson caps, and material that only release notes describe. A future change needs four gold runs to judge.
 4. **Held-out groundedness and human answer-key samples** (about $0.10 a lesson with the judge).
-5. **YouTube channel videos** need a YouTube Data API key (YouTube's robots.txt refuses its channel feed to named crawlers and its terms forbid reading video lists from its pages), and a legal check of embedding YouTube in completion-tracked courses. Until both, only videos embedded in the cited pages are attached, and the channel matching thresholds are untuned.
+5. **YouTube channel videos** need a YouTube Data API key (YouTube's robots.txt refuses its channel feed to named crawlers and its terms forbid reading video lists from its pages), and a legal check of embedding YouTube in completion-tracked courses. Until both, only videos embedded in the cited pages and the channel feed's latest 15 (usually empty for the same robots reason) are attached, and the channel matching thresholds are untuned.
 6. **Private and blocked sources:** the remedy offered to an organisation whose site blocks us is "allow our reader" plus an export upload path. The export upload, the per-build request header or cookie, and a request for a source the organisation never links are all still unbuilt.
 7. **Typed lesson blocks.** Each exported lesson carries ordered blocks: its text and callouts become note blocks, each image and video a native block where the text puts it, and the writer can write any allowed block type from the host's catalogue (§4.9). The flat lesson HTML kept for readers that do not know blocks holds the images and the catalogued blocks' text but no videos. `COURSE_BUILDER_BLOCKS` classifies every block type (§4.9): process (a procedure's numbered steps) and tabs (options a page sets side by side; a tab holds 500 characters of plain text) are measured in §10.3; chart is built by code from a column of numbers in the sources and offered to the writer, which places it where the lesson compares those numbers (measured in §10.3); multiple choice and flashcards are written by the quiz stage as in-lesson questions and key-term decks (§4.10), measured in §10.3. A source screenshot is shown on the step or tab whose citations name the text it follows (§4.9); questions and recall cards never get one. Generating interactive HTML blocks is decided against: no citations inside them, so the claim checks cannot verify them.
 8. **Change detection and regeneration.** Re-read sources on a schedule, compare page hashes, re-check only wording changes, regenerate only the sections a real change touched, and keep the organisation's own edits. Nobody in this market does this well yet.
@@ -709,7 +709,7 @@ After deleting `dist`, also delete `tsconfig.tsbuildinfo`, or `tsc` skips unchan
 **Questions that are now decided** (kept here so nobody reopens them):
 
 - **Budget cap:** $2.50 per build, internal only, enforced before every request, with the estimate of §8.
-- **Screenshots:** copied into the organisation's media storage while the page is read (raster only, 10 MB at most); without object storage, images link to the source.
+- **Screenshots:** copied into the organisation's media storage while the page is read (raster only, 10 MB at most); without object storage, images are left out and counted as skipped.
 - **Held sources in onboarding:** not read and not shown. No question to the admin.
 - **Language:** when a site has nothing in the organisation's locale, the build runs in the site's own language rather than excluding every page.
 - **robots.txt:** always respected, including its content signals and YouTube's refusal of its channel feed.
