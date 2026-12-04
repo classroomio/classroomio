@@ -485,7 +485,8 @@ function heading(part) {
   part.toggle.appendChild(el('span', { class: 'cio-count' }, fill(L.lessons, { n: part.section.lessons.length })));
   part.toggle.addEventListener('click', function () {
     update(part);
-    if (part.first && (!chosen || partOf[chosen.id] !== part)) select(part.first);
+    if (!part.first) unselect();
+    else if (!chosen || partOf[chosen.id] !== part) select(part.first);
   });
   part.heading.appendChild(part.toggle);
 }
@@ -501,13 +502,24 @@ function arrange() {
   mode(false);
   mode(document.documentElement.scrollHeight > window.innerHeight + 1);
 }
+function press(id) {
+  [].forEach.call(root.querySelectorAll('button.cio-node'), function (node) {
+    node.setAttribute('aria-pressed', String(node.getAttribute('data-node') === id));
+  });
+}
+function unselect() {
+  chosen = null;
+  root.removeAttribute('data-selected');
+  press(null);
+  detail.hidden = true;
+  place();
+}
 function select(lesson) {
   chosen = lesson;
   if (accordion && !partOf[lesson.id].open) update(partOf[lesson.id]);
   root.setAttribute('data-selected', lesson.id);
-  [].forEach.call(root.querySelectorAll('button.cio-node'), function (node) {
-    node.setAttribute('aria-pressed', String(node.getAttribute('data-node') === lesson.id));
-  });
+  press(lesson.id);
+  detail.hidden = false;
   clear(detail);
   detail.setAttribute('data-node', lesson.id);
   detail.appendChild(el('h3', {}, lesson.title));
