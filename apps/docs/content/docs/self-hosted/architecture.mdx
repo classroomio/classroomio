@@ -24,7 +24,7 @@ flowchart LR
 |---------|-------|------|------|
 | `dashboard` | `classroomio/dashboard` | 3082 | The SvelteKit web app. Server-side renders pages and proxies browser API calls, so user traffic is same-origin. |
 | `api` | `classroomio/api` | 3081 | The backend. Runs **database migrations on boot**, then serves the API. |
-| `jobs` | `classroomio/jobs` | — | Background worker (BullMQ). Drains the Redis queues: video processing, transcription, AI course generation, emails, notifications, maintenance. Ships with ffmpeg. |
+| `jobs` | `classroomio/jobs` | — | Background worker (BullMQ). Drains the Redis queues: video processing, transcription, AI course generation, emails, notifications, webhooks, large audience bulk actions, maintenance. Ships with ffmpeg. |
 | `postgres` | `postgres:16-alpine` | internal | The database. All state lives here (volume `postgres-data`). |
 | `redis` | `redis:7-alpine` | internal | Job queues and caching, persisted with AOF (volume `redis-data`). |
 | `storage` | `chrislusf/seaweedfs` | 9000 | S3-compatible object storage (SeaweedFS) for uploads (volume `storage-data`). Swappable for AWS S3 / Cloudflare R2. |
@@ -71,8 +71,8 @@ one configured (500). Two consequences for operators:
 The jobs worker is why the [server requirements](/self-hosted#server-requirements) recommend 8 GB.
 
 It processes queues for media (probe → thumbnail → audio extraction), transcription (Whisper),
-emails, notifications, AI course generation, and periodic maintenance (including reaping stuck
-jobs). Video work runs **ffmpeg as a subprocess**, streaming files via disk rather than holding
+emails, notifications, webhooks, large audience bulk actions, AI course generation, and periodic
+maintenance (including reaping stuck jobs). Video work runs **ffmpeg as a subprocess**, streaming files via disk rather than holding
 whole videos in memory, but transcodes still spike RAM well above the stack's idle usage. A server
 that looks comfortable at idle can OOM-kill Postgres the first time someone uploads a lecture
 video; see [Troubleshooting → OOM kills](/self-hosted/troubleshooting#containers-are-oom-killed).

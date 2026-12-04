@@ -17,6 +17,7 @@ import {
   activateOrganizationPlan,
   cancelOrganizationPlan,
   checkSiteNameExists,
+  countOrgAudience,
   countOrganizationAdmins,
   createOrganizationPlan,
   deleteOrganizationAudienceMember,
@@ -424,7 +425,7 @@ export async function getOrganizationCourses(
       throw new AppError('Invalid permissions', ErrorCodes.UNAUTHORIZED, 403);
     }
 
-    const { page, limit, search, slug, title, type, status, sort, order } = query;
+    const { page, limit, search, slug, title, type, status, pricing, sort, order } = query;
     const listQuery = {
       page,
       limit,
@@ -432,6 +433,7 @@ export async function getOrganizationCourses(
       tags: query.tags,
       type,
       status,
+      pricing,
       sort,
       order
     };
@@ -469,6 +471,7 @@ export async function getOrganizationCourses(
           title,
           type,
           publishedStatus: status,
+          pricing,
           sortKey: sort,
           order
         });
@@ -503,6 +506,7 @@ export async function getOrganizationCourses(
           title,
           type,
           publishedStatus: status,
+          pricing,
           sortKey: sort,
           order
         });
@@ -541,14 +545,15 @@ export async function getOrganizationCourses(
 export async function getOrganizationNavCounts(orgId: string, userId: string, userRole: number) {
   try {
     const courseProfileId = userRole === ROLE.ADMIN ? undefined : userId;
-    const [courses, cohorts, media, tags] = await Promise.all([
+    const [courses, cohorts, media, tags, audience] = await Promise.all([
       countOrgCourses({ orgId, profileId: courseProfileId }),
       countCohortsByOrgForProfile(orgId, userId),
       countAssetsByOrg(orgId),
-      countTagsByOrg(orgId)
+      countTagsByOrg(orgId),
+      countOrgAudience(orgId)
     ]);
 
-    return { courses, cohorts, media, tags };
+    return { courses, cohorts, media, tags, audience };
   } catch (error) {
     if (error instanceof AppError) throw error;
     throw new AppError(

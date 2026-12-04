@@ -346,10 +346,11 @@ describe('ClassroomIoApiClient transport', () => {
       }
     );
 
-    const result = await apiClient.listOrganizationCourses({ page: 2, search: 'safety' });
+    const result = await apiClient.listOrganizationCourses({ page: 2, search: 'safety', pricing: 'paid' });
 
     expect(new URL(requests[0]!.url).pathname).toBe('/public-api/v1/courses');
     expect(new URL(requests[0]!.url).searchParams.get('search')).toBe('safety');
+    expect(new URL(requests[0]!.url).searchParams.get('pricing')).toBe('paid');
     expect(result).toEqual({ data: [{ id: 'course-1' }], pagination });
   });
 });

@@ -63,6 +63,7 @@ Use the **192×192** file for `avatar:`. The blog list and the post page render 
 | Hamzat Abdul-muizz | `hamzat` | Hamzat Abdul-muizz | QA/Developer Relations Engineer |
 | Elena | `elena` | ask the user | ask the user |
 | Faith | `faith` | Rotimi-Ibitoye Faith | Growth Marketer |
+| Emmanuel | `emmanuel` | ask the user | ask the user |
 | Richard | `richard` | ask the user | ask the user |
 | Victor | `victor` | ask the user | ask the user |
 | Winner | `winner` | ask the user | ask the user |
