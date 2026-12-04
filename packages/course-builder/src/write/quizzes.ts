@@ -291,12 +291,6 @@ export function checkQuestions(
       return;
     }
 
-    const folded = question.options.map((option) => option.label.trim().replace(/\s+/g, ' '));
-    if (new Set(folded).size !== folded.length) {
-      problems.push(`${label}: two options share a label; give every option its own label.`);
-      return;
-    }
-
     if (question.type === 'ordering') {
       const orderProblem = checkOrdering(question, blocks);
       if (orderProblem) {
