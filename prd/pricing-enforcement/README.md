@@ -40,8 +40,8 @@ The page currently on `main` still shows Basic / Early Adopter / Enterprise from
 
 | | Starter | Growth (main plan) | Scale | Enterprise |
 | --- | --- | --- | --- | --- |
-| Price (monthly / yearly per month) | $39 / $32.50 | $99 / $82.50 | $299 / $249 | Custom, annual |
-| Billed yearly | $390 | $990 | $2,990 | Contract |
+| Price (monthly / yearly per month) | $39 / $19.99 | $99 / $49.99 | $299 / $149.99 | Custom, annual |
+| Billed yearly | $239.88 | $599.88 | $1,799.88 | Contract |
 | **Maximum students** | 200 | 1,000 | 5,000 | Above 5,000 |
 | **Team members** (admins and tutors combined) | 2 | 5 | 15 | Unlimited |
 | **Academies (workspaces)** | 1 | 3 | 5 | Unlimited |
@@ -64,7 +64,7 @@ The page currently on `main` still shows Basic / Early Adopter / Enterprise from
 | Free migration from any platform | No | Yes | Yes | Yes |
 | Trial | None | 14-day free trial | None | None |
 
-Self-hosted tiers (Community free, Self-hosted License $2,990/yr, Enterprise $6,000+/yr) are licence-key based and **out of scope** unless the boss says otherwise.
+Self-hosted tiers (Community free, Self-hosted License $1,999/yr, Enterprise $6,000+/yr) are licence-key based and **out of scope** unless the boss says otherwise.
 
 ### Page copy that must change
 

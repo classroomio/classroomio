@@ -36,7 +36,7 @@
     </p>
     <div class="pr-toggle" role="radiogroup" aria-label="Billing period" data-in>
       <button type="button" role="radio" aria-checked="false" data-period="monthly">Monthly</button>
-      <button type="button" role="radio" aria-checked="true" data-period="yearly">Yearly <em>2 months free</em></button>
+      <button type="button" role="radio" aria-checked="true" data-period="yearly">Yearly <em>50% off</em></button>
       <i class="pr-toggle-knob" aria-hidden="true"></i>
     </div>
   </section>
