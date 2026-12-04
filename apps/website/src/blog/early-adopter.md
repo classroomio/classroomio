@@ -1,6 +1,6 @@
 ---
 title: 'The Early Adopter Plan: Why We Created It'
-description: 'We created the Early Adopter plan to reward our earliest customers with exclusive access to new features and a locked-in rate before our upcoming pricing update.'
+description: 'The Early Adopter plan gives our earliest customers new features first and a locked-in rate before our pricing changes.'
 imageUrl: 'https://assets.cdn.clsrio.com/blog/early-adopter.png'
 date: '2026-06-15'
 author: Rotimi Best

@@ -170,9 +170,9 @@ const apiSidebarSections = API_SECTIONS.map((section) => ({
  * adopted in the first place — safe to use natively now for exact paths.
  */
 export default defineConfig({
-  title: 'ClassroomIO Docs | Customer Education Platform',
+  title: 'ClassroomIO Docs | AI-Native Customer Education Platform',
   description:
-    'Developer docs for ClassroomIO, the customer education platform: the REST API, webhooks, the MCP server and self-hosting.',
+    'Developer docs for the ClassroomIO AI-native customer education platform, covering the API, webhooks, MCP and self-hosting.',
   logo: {
     text: 'ClassroomIO',
     image: '/docs/logo-192.png',

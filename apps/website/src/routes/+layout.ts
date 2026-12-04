@@ -28,12 +28,11 @@ export async function load({ data, url, fetch }) {
   };
 }
 
-const DEFAULT_META_TITLE = 'ClassroomIO | Stop training every customer one by one';
+const DEFAULT_META_TITLE = 'Customer education platform to train every customer at scale | ClassroomIO';
 const DEFAULT_META_DESCRIPTION =
-  'Build the course once. Let every customer take it on their own time. ClassroomIO is the intelligent customer education platform.';
+  'ClassroomIO is an AI-native customer education platform. Build training once, enroll customers and sync progress to your CRM.';
 const DEFAULT_OG_IMAGE_URL = `${SITE_ORIGIN}/og/classroomio.png`;
-const DEFAULT_OG_IMAGE_ALT =
-  'ClassroomIO, the intelligent customer education platform: stop training every customer one by one, above the Learning Paths screen';
+const DEFAULT_OG_IMAGE_ALT = 'ClassroomIO, the AI-native customer education platform';
 const DEFAULT_OG_IMAGE_WIDTH = 1200;
 const DEFAULT_OG_IMAGE_HEIGHT = 630;
 

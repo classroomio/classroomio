@@ -1,6 +1,6 @@
 ---
 title: 'LMS: Brand Customisations'
-description: 'You can now customise your student dashboard to look like your brand and determine what features you want to enable or disable.'
+description: 'Customise your student dashboard to match your brand, and choose which features to enable or disable.'
 imageUrl: 'https://assets.cdn.clsrio.com/blog/brand-customisations.png'
 date: '2024-10-07'
 author: Rotimi Best
