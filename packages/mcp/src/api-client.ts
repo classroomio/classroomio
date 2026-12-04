@@ -960,6 +960,14 @@ export class ClassroomIoApiClient {
     return this.request('/public-api/v1/organization/customization', { method: 'PATCH', body: payload });
   }
 
+  async getCourseBuild() {
+    return this.request('/public-api/v1/organization/course-build', { method: 'GET' });
+  }
+
+  async retryCourseBuild() {
+    return this.request('/public-api/v1/organization/course-build/retry', { method: 'POST' });
+  }
+
   // ─── Organization email templates (public API) ──────────────────────────
 
   async listEmailTemplates(query: Partial<TPublicApiEmailTemplateQuery> = {}) {

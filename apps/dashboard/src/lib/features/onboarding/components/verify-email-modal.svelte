@@ -1,7 +1,6 @@
 <script lang="ts">
   import * as Dialog from '@cio/ui/base/dialog';
   import { Button } from '@cio/ui/base/button';
-  import { snackbar } from '$features/ui/snackbar/store';
   import { t } from '$lib/utils/functions/translations';
   import { currentOrg } from '$lib/utils/store/org';
   import { profile } from '$lib/utils/store/user';
@@ -13,28 +12,15 @@
   import { onMount, onDestroy } from 'svelte';
   import { browser } from '$app/environment';
   import { setupDOMProtection, updateBodyClass } from '../utils/dom-protection';
+  import { VerificationEmailSender } from '../utils/verification-email.svelte';
   import { LogOut } from '@lucide/svelte';
 
-  const WAIT_SEC = 120; // 2 minutes
-  const WAIT_TIME = WAIT_SEC * 1000;
-
-  let loading = $state(false);
-  let isSent = $state(false);
   let autoTriggered = $state(false);
-
-  let interval;
-  let countDown = $state(WAIT_SEC);
 
   const session = authClient.useSession();
   const sessionUser = $derived($session.data?.user ?? null);
   const isEmailVerified = $derived(Boolean($profile.isEmailVerified || sessionUser?.emailVerified));
   const open = $derived(Boolean(!isEmailVerified && !!$profile.id && !!$currentOrg.id));
-
-  const formattedCountdown = $derived.by(() => {
-    const minutes = Math.floor(countDown / 60);
-    const seconds = countDown % 60;
-    return `${minutes}:${seconds.toString().padStart(2, '0')}`;
-  });
 
   let domProtectionCleanup: ReturnType<typeof setupDOMProtection> | undefined;
 
@@ -50,26 +36,9 @@
     }
   }
 
-  function isAlreadyVerifiedError(error: unknown): boolean {
-    if (!error || typeof error !== 'object') {
-      return false;
-    }
-
-    const maybeError = error as { code?: string; message?: string };
-    return maybeError.code === 'EMAIL_IS_ALREADY_VERIFIED' || maybeError.message === 'Email is already verified';
-  }
-
-  const sendVerificationCode = async () => {
-    if (!$profile.email) {
-      snackbar.error('verify_email_modal.snackbar_error');
-      return;
-    }
-
-    if (loading || isSent) return;
-
-    loading = true;
-
-    try {
+  const sender = new VerificationEmailSender({
+    getEmail: () => $profile.email,
+    getCallbackURL: () => {
       const callbackURL = new URL(page.url.href);
       callbackURL.searchParams.set('trigger', 'app');
 
@@ -78,44 +47,10 @@
         callbackURL.searchParams.set('welcomePopup', 'true');
       }
 
-      const result = await authClient.sendVerificationEmail({
-        email: $profile.email,
-        callbackURL: callbackURL.toString()
-      });
-
-      if (result?.error && isAlreadyVerifiedError(result.error)) {
-        await syncProfileFromAccount();
-        return;
-      }
-
-      isSent = true;
-    } catch (error) {
-      if (isAlreadyVerifiedError(error)) {
-        await syncProfileFromAccount();
-        return;
-      }
-
-      snackbar.error('verify_email_modal.snackbar_error');
-    } finally {
-      loading = false;
-    }
-
-    if (!isSent) {
-      return;
-    }
-
-    countDown = WAIT_SEC;
-
-    interval = setInterval(() => {
-      countDown = countDown - 1;
-    }, 1000);
-
-    setTimeout(() => {
-      isSent = false;
-
-      clearInterval(interval);
-    }, WAIT_TIME);
-  };
+      return callbackURL.toString();
+    },
+    onAlreadyVerified: syncProfileFromAccount
+  });
 
   const switchAccount = async () => {
     await logout();
@@ -128,7 +63,7 @@
   });
 
   onDestroy(() => {
-    if (interval) clearInterval(interval);
+    sender.destroy();
     if (domProtectionCleanup) {
       domProtectionCleanup.cleanup();
     }
@@ -156,11 +91,11 @@
   });
 
   $effect(() => {
-    if (!open || isSent || loading || autoTriggered) return;
+    if (!open || sender.isSent || sender.loading || autoTriggered) return;
 
     // Only send verification code on load once
     autoTriggered = true;
-    sendVerificationCode();
+    sender.send();
   });
 </script>
 
@@ -198,14 +133,14 @@
       </p>
 
       <div class="mt-10 flex flex-col items-center gap-3">
-        {#if isSent}
+        {#if sender.isSent}
           <p class="text-sm text-gray-700 dark:text-gray-300">
             {$t('verify_email_modal.resend_in')}
-            <span class="font-bold text-gray-900 dark:text-gray-50">{formattedCountdown}</span>
+            <span class="font-bold text-gray-900 dark:text-gray-50">{sender.formattedCountdown}</span>
           </p>
         {:else}
-          <Button disabled={loading} onclick={sendVerificationCode}>
-            {#if loading}
+          <Button disabled={sender.loading} onclick={() => sender.send()}>
+            {#if sender.loading}
               {$t('verify_email_modal.loading')}
             {:else}
               {$t('verify_email_modal.resend')}
@@ -226,7 +161,7 @@
         class="inline-flex items-center gap-1 font-bold text-gray-900 sm:ml-1 dark:text-gray-50"
         onclick={switchAccount}
       >
-        <LogOut class="h-4 w-4" />
+        <LogOut class="custom h-4 w-4" />
         {$t('verify_email_modal.switch_account')}
       </Button>
     </div>

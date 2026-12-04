@@ -189,7 +189,9 @@ export const MCP_TOOL_CREDIT_COST = {
   refresh_custom_domain: 1,
   remove_custom_domain: 1,
   get_organization_customization: 0,
-  update_organization_customization: 1
+  update_organization_customization: 1,
+  get_course_build_status: 0,
+  retry_course_build: 1
 } as const;
 
 export type TMcpToolName = keyof typeof MCP_TOOL_CREDIT_COST;
@@ -327,6 +329,7 @@ export function getMcpAutomationCategory(toolName: TMcpToolName): TAutomationUsa
     toolName === 'list_tags' ||
     toolName === 'get_domain' ||
     toolName === 'get_organization_customization' ||
+    toolName === 'get_course_build_status' ||
     toolName === 'list_org_learning_paths' ||
     toolName === 'get_learning_path'
   ) {

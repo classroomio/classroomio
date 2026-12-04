@@ -14,11 +14,13 @@ type DatabaseClient = ReturnType<typeof drizzle>;
 const globalDatabase = globalThis as typeof globalThis & {
   __cioDatabaseClient?: Sql;
   __cioDb?: DatabaseClient;
+  __cioLockDatabaseClient?: Sql;
+  __cioLockDb?: DatabaseClient;
 };
 
-function createDatabaseClient() {
+function createDatabaseClient(max: number) {
   return postgres(connectionString, {
-    max: Number.parseInt(process.env.DATABASE_POOL_MAX ?? '10', 10) || 5,
+    max,
     idle_timeout: 20,
     connect_timeout: 10,
     max_lifetime: 60 * 30,
@@ -27,7 +29,9 @@ function createDatabaseClient() {
   });
 }
 
-const databaseClient = globalDatabase.__cioDatabaseClient ?? createDatabaseClient();
+const databaseClient =
+  globalDatabase.__cioDatabaseClient ??
+  createDatabaseClient(Number.parseInt(process.env.DATABASE_POOL_MAX ?? '10', 10) || 5);
 
 if (process.env.NODE_ENV !== 'production') {
   globalDatabase.__cioDatabaseClient = databaseClient;
@@ -37,6 +41,23 @@ export const db = globalDatabase.__cioDb ?? drizzle(databaseClient);
 
 if (process.env.NODE_ENV !== 'production') {
   globalDatabase.__cioDb = db;
+}
+
+/**
+ * Advisory-lock transactions run on their own single-connection pool, because each holds its connection for the whole
+ * lock transaction while the work under the lock queries through `db`. Sharing one pool would let lock holders take
+ * every connection, leaving the work waiting on a connection its own lock never frees.
+ */
+const lockDatabaseClient = globalDatabase.__cioLockDatabaseClient ?? createDatabaseClient(1);
+
+if (process.env.NODE_ENV !== 'production') {
+  globalDatabase.__cioLockDatabaseClient = lockDatabaseClient;
+}
+
+export const lockDb = globalDatabase.__cioLockDb ?? drizzle(lockDatabaseClient);
+
+if (process.env.NODE_ENV !== 'production') {
+  globalDatabase.__cioLockDb = lockDb;
 }
 
 export type DbClient = typeof db;

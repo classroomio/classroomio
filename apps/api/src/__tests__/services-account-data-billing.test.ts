@@ -16,6 +16,7 @@ vi.mock('@cio/db/queries/organization', () => ({
   getUserOrgRolesMap: vi.fn()
 }));
 
+vi.mock('@cio/db/queries', () => ({ getOnboardingSession: vi.fn().mockResolvedValue(null) }));
 vi.mock('@cio/db/drizzle', () => ({ db: {} }));
 vi.mock('@cio/db/queries/course', () => ({ countOrgTemplates: vi.fn() }));
 vi.mock('@cio/core/services/webhook/emit', () => ({ emitOrganizationMemberWebhookEvent: vi.fn() }));

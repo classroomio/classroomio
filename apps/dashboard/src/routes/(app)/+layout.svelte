@@ -9,6 +9,7 @@
   import SaveAsTemplateDialog from '$features/course/components/save-as-template-dialog.svelte';
   import { MediaUploadHost } from '$features/media/components';
   import PendingCourseInvitesHost from '$features/invite/components/pending-course-invites-host.svelte';
+  import OnboardingProductTour from '$features/onboarding/components/onboarding-product-tour.svelte';
   import { isPublicRoute } from '$lib/utils/functions/routes/isPublicRoute';
   import { currentOrg } from '$lib/utils/store/org';
   import { authClient } from '$lib/utils/services/auth/client';
@@ -64,4 +65,5 @@
   <PageLoadProgress zIndex={10000} />
 
   {@render children?.()}
+  <OnboardingProductTour />
 {/if}

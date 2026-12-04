@@ -4,7 +4,13 @@ import {
   AGENT_AUTHORED_BLOCK_TYPES,
   BLOCK_DEFINITIONS,
   BLOCK_TYPES,
+  COURSE_BUILDER_HTML_TEMPLATES,
+  COURSE_BUILDER_PAGE_KINDS,
+  HTML_TEMPLATE_IDS,
   ZBlockCreate,
+  chartFigureProblems,
+  chartTimeBasis,
+  chartTimeKey,
   getBlockAgentAuthoring,
   getBlockAssetId,
   listBlockMedia,
@@ -16,6 +22,18 @@ import {
 const ASSET_ID = '7f3c6c2e-3a7b-4d5e-9f10-1a2b3c4d5e6f';
 
 describe('block registry', () => {
+  it('names every page kind the course builder compiles by exactly one HTML template', () => {
+    const kinds = HTML_TEMPLATE_IDS.flatMap((id) => {
+      const template: { via: string; kinds?: readonly string[] } = COURSE_BUILDER_HTML_TEMPLATES[id];
+
+      return template.via === 'page' ? [...(template.kinds ?? [])] : [];
+    });
+
+    expect(new Set(kinds).size).toBe(kinds.length);
+    expect([...COURSE_BUILDER_PAGE_KINDS].sort()).toEqual([...kinds].sort());
+    expect(Object.keys(COURSE_BUILDER_HTML_TEMPLATES).sort()).toEqual([...HTML_TEMPLATE_IDS].sort());
+  });
+
   it('keys every definition by its own type', () => {
     for (const [key, definition] of Object.entries(BLOCK_DEFINITIONS)) {
       expect(definition.key).toBe(key);
@@ -383,5 +401,79 @@ describe('block registry', () => {
         { id: 'b', heading: 'Next', body: '', imageUrl: 'https://x.test/b.png' }
       ]
     });
+  });
+});
+
+describe('chartTimeKey', () => {
+  it('reads abbreviated and full month names as points in time', () => {
+    expect(chartTimeKey('Mar')).toBe(3);
+    expect(chartTimeKey('March 2026')).toBe(202603);
+    expect(chartTimeKey('Sept')).toBe(9);
+  });
+
+  it('does not read words that only start like a month as one', () => {
+    expect(chartTimeKey('Marketing')).toBeNull();
+    expect(chartTimeKey('Junior support')).toBeNull();
+  });
+
+  it('does not read a month word inside a category as a date', () => {
+    expect(chartTimeKey('May support')).toBeNull();
+    expect(chartTimeKey('June support')).toBeNull();
+    expect(chartTimeKey('Q1 sales')).toBeNull();
+  });
+
+  it('reads one time basis per label, so mixed series can be kept out of line charts', () => {
+    expect(chartTimeBasis('Week 3')).toBe('week');
+    expect(chartTimeBasis('March 2026')).toBe('year-month');
+    expect(chartTimeBasis('2024')).toBe('year');
+    expect(chartTimeBasis('Q1')).toBe('quarter');
+    expect(chartTimeBasis('May support')).toBeNull();
+  });
+
+  it('keeps a mixed-basis series out of line charts', () => {
+    const mixed = [
+      { label: '2024', value: 3 },
+      { label: 'Week 3', value: 5 }
+    ];
+
+    expect(chartFigureProblems({ type: 'line', points: mixed }, { text: '', unit: null } as never)).toHaveLength(1);
+    expect(
+      chartFigureProblems(
+        {
+          type: 'line',
+          points: [
+            { label: 'Week 3', value: 3 },
+            { label: 'Week 4', value: 5 }
+          ]
+        },
+        { text: '', unit: null } as never
+      )
+    ).toEqual([]);
+  });
+
+  it('keeps a line chart of category labels out', () => {
+    const points = [
+      { label: 'Marketing', value: 3 },
+      { label: 'Junior support', value: 5 }
+    ];
+
+    expect(chartFigureProblems({ type: 'line', points }, { text: '', unit: null } as never)).toHaveLength(1);
+  });
+
+  it('keeps a pie of averages without a named total out', () => {
+    const points = [
+      { label: 'Basic', value: 10 },
+      { label: 'Pro', value: 20 }
+    ];
+
+    expect(
+      chartFigureProblems({ type: 'pie', points }, {
+        text: 'Distribution of average response times',
+        unit: 'minutes'
+      } as never)
+    ).toHaveLength(1);
+    expect(
+      chartFigureProblems({ type: 'pie', points }, { text: 'Share of support tickets by plan', unit: null } as never)
+    ).toEqual([]);
   });
 });

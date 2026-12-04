@@ -3,7 +3,7 @@ import type { TLessonSlide, TLessonVideoItem } from '@cio/utils/validation/lesso
 import type { TBlockType } from '@cio/utils/validation/block';
 import { parseBlockData } from '@cio/utils/validation/block';
 import type { TLocale } from '@cio/db/types';
-import type { TBlockChangeSource } from '@cio/utils/constants/lesson-version';
+import type { TBlockChangeSource, TLessonVersionIntent } from '@cio/utils/constants/lesson-version';
 import { db, type DbOrTxClient } from '@cio/db/drizzle';
 import {
   createBlock,
@@ -12,10 +12,13 @@ import {
   deletePlacements,
   getLessonBlockScope,
   getPlacementPositions,
+  isBlockPlacedOutsideLesson,
   listLessonBlockRows,
   lockLessonBlockPositions,
   bumpBlockVersionIfVersion,
+  listBlockLocales,
   updateBlockDataIfVersion,
+  repointPlacement,
   updatePlacement,
   upsertBlockLocale,
   type LessonBlockRow
@@ -43,7 +46,8 @@ export interface LegacyLessonContent {
 }
 
 export interface LegacyLessonContentPatch {
-  note?: string;
+  /** The lesson's whole text in one locale; `null` removes that locale's text. */
+  note?: string | null;
   videos?: TLessonVideoItem[];
   documents?: LessonDocument[];
   slides?: TLessonSlide[];
@@ -68,17 +72,39 @@ export function splitLegacyContent<T extends Partial<Record<LegacyContentKey, un
 }
 
 /**
+ * The lesson text the deprecated single-note fields expose: for each locale, the content of every note block that
+ * has it, joined in display order. Locales no note block has are left out.
+ */
+export function noteContentByLocale(
+  blocks: { type: string; contents: LessonBlock['contents'] }[]
+): Partial<Record<TLocale, string>> {
+  const partsByLocale = new Map<TLocale, string[]>();
+  for (const block of blocks) {
+    if (block.type !== 'note') continue;
+
+    for (const [locale, content] of Object.entries(block.contents) as [TLocale, string | null][]) {
+      if (content === null) continue;
+
+      partsByLocale.set(locale, [...(partsByLocale.get(locale) ?? []), content]);
+    }
+  }
+
+  return Object.fromEntries(
+    [...partsByLocale].map(([locale, parts]) => [locale, parts.filter((part) => part !== '').join('\n')])
+  );
+}
+
+/**
  * Derives the deprecated lesson content fields (`note`, `videos`, `documents`, `slides`) from blocks,
  * for API responses that still expose them.
  */
 export function blocksToLegacyContent(blocks: LessonBlock[], locale: TLocale = DEFAULT_LOCALE): LegacyLessonContent {
-  const firstNote = blocks.find((block) => block.type === 'note');
   const slides = blocks
     .filter((block) => block.type === 'slides')
     .map((block) => ({ ...(block.data as Omit<TLessonSlide, 'id'>), id: block.id }));
 
   return {
-    note: firstNote ? (firstNote.contents[locale] ?? null) : null,
+    note: noteContentByLocale(blocks)[locale] ?? null,
     videos: blocks
       .filter((block) => block.type === 'video')
       .map((block) => ({ ...(block.data as LessonVideo), watchEnforced: block.required })),
@@ -242,62 +268,182 @@ async function replaceBlocksOfType(
   }
 }
 
+function collapseWhitespace(text: string): string {
+  return text.replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * Whether the text a client submitted already holds one note block's text for this locale, as it must before a fold
+ * removes that block: a client whose read predates another writer's edit fails this, so the fold writes nothing
+ * instead of dropping what that writer saved.
+ */
+function submittedHoldsNote(content: string, part: string | null | undefined): boolean {
+  const text = part ? collapseWhitespace(part) : '';
+
+  return !text || collapseWhitespace(content).includes(text);
+}
+
 interface LegacyContentAttribution {
   source?: TBlockChangeSource;
   clientName?: string | null;
+  /** Version history kind for the text written. Defaults to `auto`. */
+  versionIntent?: TLessonVersionIntent;
 }
 
-async function replaceLegacyNote(
-  lessonId: string,
-  organizationId: string,
-  note: string,
-  actorProfileId: string | null,
-  attribution: LegacyContentAttribution,
-  tx: DbOrTxClient
-): Promise<void> {
-  const content = sanitizeOptionalHtml(note) ?? '';
-  const rows = await listLessonBlockRows(lessonId, tx);
-  const noteRow = rows.find((row) => row.block.type === 'note');
-
-  let blockId = noteRow?.block.id;
-  if (noteRow) {
-    const bumped = await bumpBlockVersionIfVersion(noteRow.block.id, noteRow.block.version, tx);
+/** Bumps each block's version from the one it was read at; throws BLOCK_VERSION_CONFLICT (409) when any has changed. */
+async function claimNoteBlocks(rows: LessonBlockRow[], tx: DbOrTxClient): Promise<void> {
+  for (const row of rows) {
+    const bumped = await bumpBlockVersionIfVersion(row.block.id, row.block.version, tx);
     if (!bumped) {
       throw new AppError('This block was changed by someone else', ErrorCodes.BLOCK_VERSION_CONFLICT, 409);
     }
   }
-  if (!blockId) {
-    if (content.trim() === '') return;
+}
+
+/**
+ * Writes one locale of the lesson text that {@link noteContentByLocale} reads. Unchanged text is left alone, so a
+ * client that writes back what it read keeps every note block. Changed text goes into the first note block, and the
+ * lesson's other note blocks are folded into it, every locale in order, because the caller's text already holds
+ * theirs. A `null` note removes the locale from every note block and leaves the blocks where they are. Every note block
+ * written, folded or cleared must still be at the version it was read at, or the write fails with
+ * BLOCK_VERSION_CONFLICT.
+ */
+async function replaceLegacyNote(
+  lessonId: string,
+  organizationId: string,
+  locale: TLocale,
+  note: string | null,
+  actorProfileId: string | null,
+  attribution: LegacyContentAttribution,
+  tx: DbOrTxClient
+): Promise<void> {
+  const content = note === null ? null : (sanitizeOptionalHtml(note) ?? '');
+  const noteRows = (await listLessonBlockRows(lessonId, tx)).filter((row) => row.block.type === 'note');
+  const noteLocales = await listBlockLocales(
+    noteRows.map((row) => row.block.id),
+    tx
+  );
+  const contentsOf = (blockId: string) =>
+    Object.fromEntries(
+      noteLocales.filter((entry) => entry.blockId === blockId).map((entry) => [entry.locale, entry.content])
+    );
+  const currentByLocale = noteContentByLocale(
+    noteRows.map((row) => ({ type: row.block.type, contents: contentsOf(row.block.id) }))
+  );
+  if (content?.trim() === currentByLocale[locale]?.trim()) return;
+
+  const versionIntent = attribution.versionIntent ?? 'auto';
+  const recordText = async (saved: { id: number; content: string | null }) =>
+    recordBlockLocaleVersion({
+      blockLocaleId: saved.id,
+      content: saved.content,
+      authorId: actorProfileId,
+      intent: versionIntent,
+      source: attribution.source,
+      clientName: attribution.clientName,
+      dbClient: tx
+    });
+
+  if (content === null) {
+    const withLocale = noteRows.filter((row) => contentsOf(row.block.id)[locale] !== undefined);
+    await claimNoteBlocks(withLocale, tx);
+    for (const row of withLocale) {
+      const blockId = (await isBlockPlacedOutsideLesson(row.block.id, lessonId, tx))
+        ? await detachNoteBlock(row.block, row.placement.id, organizationId, actorProfileId, tx)
+        : row.block.id;
+
+      await recordText(await upsertBlockLocale({ blockId, locale, content: null }, tx));
+    }
+
+    return;
+  }
+
+  const [primaryRow, ...foldedRows] = noteRows;
+  if (!primaryRow) {
+    if (!content.trim()) return;
 
     const ordered = await getPlacementPositions(lessonId, tx);
     const lastPosition = ordered[ordered.length - 1]?.position ?? null;
     const [position] = positionsAfter(lastPosition, 1);
     const block = await createBlock({ organizationId, type: 'note', data: {}, createdBy: actorProfileId }, tx);
     await createPlacement({ lessonId, blockId: block.id, position }, tx);
-    blockId = block.id;
+    await recordText(await upsertBlockLocale({ blockId: block.id, locale, content }, tx));
+
+    return;
   }
 
-  const saved = await upsertBlockLocale({ blockId, locale: DEFAULT_LOCALE, content }, tx);
-  await recordBlockLocaleVersion({
-    blockLocaleId: saved.id,
-    content: saved.content,
-    authorId: actorProfileId,
-    intent: 'auto',
-    source: attribution.source,
-    clientName: attribution.clientName,
-    dbClient: tx
-  });
+  let blockId = primaryRow.block.id;
+  await claimNoteBlocks(noteRows, tx);
+
+  if (foldedRows.length > 0) {
+    const outdated = foldedRows.filter((row) => !submittedHoldsNote(content, contentsOf(row.block.id)[locale]));
+    if (outdated.length > 0) {
+      throw new AppError('This block was changed by someone else', ErrorCodes.BLOCK_VERSION_CONFLICT, 409);
+    }
+
+    if (await isBlockPlacedOutsideLesson(blockId, lessonId, tx)) {
+      blockId = await detachNoteBlock(primaryRow.block, primaryRow.placement.id, organizationId, actorProfileId, tx);
+    }
+
+    const primaryContents = contentsOf(primaryRow.block.id);
+    for (const [otherLocale, merged] of Object.entries(currentByLocale) as [TLocale, string][]) {
+      if (otherLocale === locale || primaryContents[otherLocale] === merged) continue;
+
+      await recordText(await upsertBlockLocale({ blockId, locale: otherLocale, content: merged }, tx));
+    }
+
+    await deletePlacements(
+      foldedRows.map((row) => row.placement.id),
+      tx
+    );
+    await softDeleteBlocksWithoutPlacements(
+      foldedRows.map((row) => row.block.id),
+      tx
+    );
+  }
+
+  await recordText(await upsertBlockLocale({ blockId, locale, content }, tx));
+}
+
+/**
+ * Copies a shared note block for one lesson and points that lesson's placement at the copy, so a lesson-local fold
+ * cannot write into a block other lessons still show. Copies every locale as read, without recording new versions.
+ */
+async function detachNoteBlock(
+  block: LessonBlockRow['block'],
+  placementId: string,
+  organizationId: string,
+  actorProfileId: string | null,
+  tx: DbOrTxClient
+): Promise<string> {
+  const copy = await createBlock(
+    {
+      organizationId,
+      type: 'note',
+      data: (block.data ?? {}) as Record<string, unknown>,
+      createdBy: actorProfileId
+    },
+    tx
+  );
+  const locales = await listBlockLocales([block.id], tx);
+  for (const entry of locales) {
+    await upsertBlockLocale({ blockId: copy.id, locale: entry.locale, content: entry.content }, tx);
+  }
+  await repointPlacement(placementId, copy.id, tx);
+
+  return copy.id;
 }
 
 /**
  * Applies writes that still use the deprecated `note`, `videos`, `documents` and `slides` fields by translating
  * them into block changes: matching items keep their block, new items become blocks, omitted items are removed.
+ * @param options.locale the locale `patch.note` is written in. Defaults to `en`.
  * @returns true when the patch touched any block.
  */
 export async function applyLegacyLessonContent(
   lessonId: string,
   patch: LegacyLessonContentPatch,
-  options: { actorProfileId?: string | null; dbClient?: DbOrTxClient } & LegacyContentAttribution = {}
+  options: { actorProfileId?: string | null; dbClient?: DbOrTxClient; locale?: TLocale } & LegacyContentAttribution = {}
 ): Promise<boolean> {
   const hasContent =
     patch.note !== undefined ||
@@ -324,7 +470,15 @@ export async function applyLegacyLessonContent(
     }
 
     if (patch.note !== undefined) {
-      await replaceLegacyNote(lessonId, scope.organizationId, patch.note, actorProfileId, options, tx);
+      await replaceLegacyNote(
+        lessonId,
+        scope.organizationId,
+        options.locale ?? DEFAULT_LOCALE,
+        patch.note,
+        actorProfileId,
+        options,
+        tx
+      );
     }
 
     await syncLessonAssetUsages(lessonId, scope.organizationId, actorProfileId, tx);

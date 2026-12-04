@@ -6,11 +6,17 @@ import { runTrackingRollupDaily, runTrackingRollupRecent } from '@cio/tracking';
 import { purgeAssetStorage } from '@cio/core/services/assets/assets';
 import { sendInstanceTelemetry } from '@cio/core/services/instance-telemetry';
 import { reconcileCourseRolesToOrgRole } from '@cio/core/services/organization/course-roles';
+import { reapStalledCourseBuilds } from '@cio/core/services/course-builder/result';
 import {
   reconcileLearningPathProgress,
   syncLearningPathMembersProgress
 } from '@cio/core/services/learning-path/progress-sync';
-import { pruneDeadLetterJobsOlderThan, reapStuckHlsEncodes, reapStuckMediaJobs } from '@cio/db/queries';
+import {
+  pruneDeadLetterJobsOlderThan,
+  reapStalledStarterJobs,
+  reapStuckHlsEncodes,
+  reapStuckMediaJobs
+} from '@cio/db/queries';
 import { deleteExpiredWebhookEvents, listWebhookIdsWithDueDeliveries } from '@cio/db/queries/webhook';
 import {
   listEarlyAdopterClaimsDueForReminder,
@@ -21,6 +27,7 @@ import { buildEarlyAdopterClaimUrl, deriveEarlyAdopterClaimToken } from '@cio/co
 import { capAutoBlockVersionsPerLocale, pruneAutoBlockVersions } from '@cio/db/queries/block/version';
 import { purgeExpiredDeletedBlocks, pruneLessonRevisions } from '@cio/db/queries/block';
 import {
+  COURSE_BUILD_QUEUES,
   JOB_NAMES,
   QUEUE_NAMES,
   ZAnalyticsDailyRollupPayload,
@@ -45,6 +52,24 @@ import { log } from '../utils/logger';
 import { registerWorkerShutdown } from '../utils/shutdown';
 
 const connection = createRedisConnection();
+
+const QUEUED_STAGE_TYPES = ['waiting', 'prioritized', 'delayed', 'paused'] as const;
+
+/**
+ * The build ids with a stage waiting in this queue. Each queue state is read in one range, so a job leaving one state
+ * while the scan runs cannot shift a still-queued job past a later page and hide it from the stale check.
+ */
+async function listQueuedJobIds(queue: Queue): Promise<string[]> {
+  const stages = await queue.getJobs([...QUEUED_STAGE_TYPES], 0, -1);
+  const ids: string[] = [];
+
+  for (const stage of stages) {
+    const jobId = (stage?.data as { jobId?: unknown } | null)?.jobId;
+    if (typeof jobId === 'string' && jobId) ids.push(jobId);
+  }
+
+  return ids;
+}
 
 const worker = new Worker(
   QUEUE_NAMES.maintenance,
@@ -120,6 +145,28 @@ const worker = new Worker(
       }
 
       return { reaped: reaped.length, strandedEncodes: strandedEncodes.length };
+    }
+
+    if (job.name === JOB_NAMES.maintenance.courseBuildReap) {
+      const cutoffIso = new Date(Date.now() - COURSE_BUILD_STALE_MINUTES * 60 * 1_000).toISOString();
+      const queuedStages = await Promise.all(courseBuildQueues.map((queue) => listQueuedJobIds(queue)));
+      const queuedJobIds = [...new Set(queuedStages.flat())];
+      const stalled = await reapStalledCourseBuilds(cutoffIso, queuedJobIds);
+      const stalledStarters = await reapStalledStarterJobs(cutoffIso);
+
+      if (stalled.length > 0) {
+        log.warn('course-build-reap-done', {
+          reaped: stalled.length,
+          cutoffIso,
+          jobs: stalled.map((row) => ({ id: row.id, stage: row.stage }))
+        });
+      }
+
+      if (stalledStarters.length > 0) {
+        log.warn('starter-job-reap-done', { reaped: stalledStarters.length, cutoffIso, ids: stalledStarters });
+      }
+
+      return { reaped: stalled.length, reapedStarters: stalledStarters.length };
     }
 
     if (job.name === JOB_NAMES.maintenance.assetStorageCleanup) {
@@ -240,12 +287,21 @@ const worker = new Worker(
  * boot. Without this, stuck `media_job` rows would never get cleaned up.
  */
 const MEDIA_JOB_REAP_INTERVAL_MS = 5 * 60 * 1_000;
+/**
+ * A running stage marks its build alive every minute (`withCourseBuildStage`), and a build whose stage waits in a queue
+ * is never reaped, so a build is closed only after twenty missed beats: never one that is merely slow, but one a dead
+ * worker or a hung stage left behind.
+ */
+const COURSE_BUILD_STALE_MINUTES = 20;
 const INSTANCE_TELEMETRY_INTERVAL_MS = 7 * 86_400_000;
 const ANALYTICS_ROLLUP_CRON_PATTERN = '0 */2 * * *';
 // BullMQ requires a dedicated connection per Worker; give the Queue its own
 // so the scheduler upsert doesn't piggyback on the worker's blocking client.
 const schedulerConnection = createRedisConnection();
 const maintenanceQueue = new Queue(QUEUE_NAMES.maintenance, { connection: schedulerConnection });
+const courseBuildQueues = Object.values(COURSE_BUILD_QUEUES).map(
+  (name) => new Queue(name, { connection: schedulerConnection })
+);
 
 async function registerSchedulers(): Promise<void> {
   try {
@@ -256,6 +312,16 @@ async function registerSchedulers(): Promise<void> {
     );
     log.info('maintenance-scheduler-registered', {
       name: JOB_NAMES.maintenance.mediaJobReap,
+      everyMs: MEDIA_JOB_REAP_INTERVAL_MS
+    });
+
+    await maintenanceQueue.upsertJobScheduler(
+      'course-build-reap-scheduler',
+      { every: MEDIA_JOB_REAP_INTERVAL_MS },
+      { name: JOB_NAMES.maintenance.courseBuildReap, data: {} }
+    );
+    log.info('maintenance-scheduler-registered', {
+      name: JOB_NAMES.maintenance.courseBuildReap,
       everyMs: MEDIA_JOB_REAP_INTERVAL_MS
     });
 
@@ -362,6 +428,7 @@ registerWorkerShutdown('maintenance', async () => {
   log.info('maintenance-worker-shutdown');
   await worker.close();
   await maintenanceQueue.close();
+  await Promise.all(courseBuildQueues.map((queue) => queue.close()));
   await schedulerConnection.quit();
   await connection.quit();
 });

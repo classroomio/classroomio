@@ -25,6 +25,16 @@ setting the key.
 |----------|-------------|
 | `OPENAI_API_KEY` | OpenAI API key — uploaded-video transcription + AI course generation |
 
+## Anthropic (website course builds)
+
+Lets onboarding build starter courses from a customer's website. The build runs on the jobs worker, so set the key on
+both the **API** and **jobs** services, and configure Redis. Without it, onboarding drafts starter courses with another
+configured AI provider, or creates sample courses when none is set.
+
+| Variable | Description |
+|----------|-------------|
+| `ANTHROPIC_API_KEY` | Anthropic API key — website course builds in onboarding |
+
 :::tip[Disable AI features]
 To hide all AI-related UI across the dashboard, see [AI features](/self-hosted/configuration/ai).
 :::
