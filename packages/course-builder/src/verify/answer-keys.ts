@@ -124,8 +124,8 @@ export function checkOrdering(question: QuizQuestion, blocks: BlockLookup): stri
     .map((id) => blocks.get(id))
     .filter((block) => block?.kind === 'step' && block.stepNumber !== undefined)
     .sort((left, right) => left!.stepNumber! - right!.stepNumber!);
-  const lists = new Set(steps.flatMap((step) => (step!.listId ? [`${step!.pageUrl}#${step!.listId}`] : [])));
-  if (lists.size > 1) {
+  const sequences = new Set(steps.map((step) => `${step!.pageUrl}#${step!.listId ?? ''}`));
+  if (sequences.size > 1) {
     return 'the steps cited come from more than one numbered list; cite the steps of one list in its order';
   }
   const ordered = question.orderedSteps ?? [];

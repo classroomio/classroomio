@@ -138,6 +138,9 @@ export type QuizQuestionType = (typeof QUIZ_QUESTION_TYPES)[number];
 
 const BANNED_OPTION = /\b(all|none) of the above\b/i;
 
+/** Question types whose options are the answer: every label must name exactly one option. */
+const SELECTABLE_TYPES = new Set<QuizQuestionType>(['single', 'multiple', 'true-false']);
+
 const ZQuizOption = z.object({
   label: z.string().min(1),
   correct: z.boolean()
@@ -175,6 +178,16 @@ export const ZQuizQuestion = z
 
     for (const [index, option] of question.options.entries()) {
       if (BANNED_OPTION.test(option.label)) fail(['options', index, 'label'], 'Options cannot be "all of the above"');
+    }
+
+    if (SELECTABLE_TYPES.has(question.type)) {
+      const seen = new Set<string>();
+      for (const [index, option] of question.options.entries()) {
+        const folded = option.label.trim().replace(/\s+/g, ' ');
+        if (seen.has(folded))
+          fail(['options', index, 'label'], 'Two options share a label; give every option its own label');
+        seen.add(folded);
+      }
     }
 
     switch (question.type) {
