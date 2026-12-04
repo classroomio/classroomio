@@ -133,8 +133,7 @@ export class Inventory {
   nextPending(): InventoryEntry | undefined {
     const key = this.queue.take((rank, candidate, token) => {
       const queued = this.queuedAt.get(candidate);
-      const live =
-        queued?.rank === rank && queued.token === token && this.entries.get(candidate)?.status === 'pending';
+      const live = queued?.rank === rank && queued.token === token && this.entries.get(candidate)?.status === 'pending';
       if (live) this.queuedAt.delete(candidate);
 
       return live;

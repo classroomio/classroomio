@@ -57,11 +57,7 @@ export function productSiteExclusionFor(page: Pick<SourcePage, 'url' | 'title'>)
 
   if (PRICING_TITLE.test(title) || segments.some((segment) => PRICING_SEGMENTS.has(segment))) return 'pricing';
   const leaf = segments.length ? segments[segments.length - 1] : undefined;
-  if (
-    CONTACT_TITLE.test(title) ||
-    COOKIE_TITLE.test(title) ||
-    (leaf !== undefined && CONTACT_SEGMENTS.has(leaf))
-  ) {
+  if (CONTACT_TITLE.test(title) || COOKIE_TITLE.test(title) || (leaf !== undefined && CONTACT_SEGMENTS.has(leaf))) {
     return 'legal-or-company';
   }
 
