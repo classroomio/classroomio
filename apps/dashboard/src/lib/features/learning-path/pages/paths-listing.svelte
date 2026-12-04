@@ -5,6 +5,7 @@
   import * as Item from '@cio/ui/base/item';
   import * as ResourceListRow from '@cio/ui/custom/resource-list-row';
   import { Empty } from '@cio/ui/custom/empty';
+  import { MachineEmptyPaths } from '@cio/ui/custom/animation';
   import { Search } from '@cio/ui/custom/search';
   import { IconButton } from '@cio/ui/custom/icon-button';
   import { DeleteModal } from '$features/ui';
@@ -252,7 +253,13 @@
       description={$t('learningPath.listing.empty.description')}
       icon={GitBranchIcon}
       variant="page"
-    />
+    >
+      {#snippet media()}
+        <div class="mx-auto h-52 w-full max-w-[340px]">
+          <MachineEmptyPaths finish={$t('learningPath.listing.empty.finish').toLocaleUpperCase()} />
+        </div>
+      {/snippet}
+    </Empty>
   {:else if learningPathApi.paths.length === 0}
     <Empty
       title={$t('learningPath.listing.empty.no_matches_title')}

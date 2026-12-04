@@ -9050,7 +9050,8 @@
         "description": "Saml flere kurser i en ordnet rækkefølge med milepælssporing, gating og et valgfrit færdiggørelsescertifikat.",
         "create_path": "Opret læringssti",
         "no_matches_title": "Ingen læringsstier matcher dine aktive filtre",
-        "no_matches_description": "Prøv at rydde dine filtre eller ændre din søgeforespørgsel."
+        "no_matches_description": "Prøv at rydde dine filtre eller ændre din søgeforespørgsel.",
+        "finish": "Mål"
       }
     },
     "hub": {

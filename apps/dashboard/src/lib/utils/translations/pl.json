@@ -9050,7 +9050,8 @@
         "description": "Połącz wiele kursów w uporządkowaną sekwencję ze śledzeniem kamieni milowych, bramkami i opcjonalnym certyfikatem ukończenia.",
         "create_path": "Utwórz ścieżkę edukacyjną",
         "no_matches_title": "Żadna ścieżka szkoleniowa nie pasuje do Twoich aktywnych filtrów",
-        "no_matches_description": "Spróbuj wyczyścić filtry lub zmienić wyszukiwane hasło."
+        "no_matches_description": "Spróbuj wyczyścić filtry lub zmienić wyszukiwane hasło.",
+        "finish": "Meta"
       }
     },
     "hub": {

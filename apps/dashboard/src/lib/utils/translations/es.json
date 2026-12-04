@@ -9050,7 +9050,8 @@
         "description": "Agrupa varios cursos en una secuencia ordenada con seguimiento de hitos, acceso controlado y un certificado de finalización opcional.",
         "create_path": "Crear ruta de aprendizaje",
         "no_matches_title": "Ninguna ruta de aprendizaje coincide con tus filtros activos",
-        "no_matches_description": "Intente borrar sus filtros o cambiar su consulta de búsqueda."
+        "no_matches_description": "Intente borrar sus filtros o cambiar su consulta de búsqueda.",
+        "finish": "Meta"
       }
     },
     "hub": {

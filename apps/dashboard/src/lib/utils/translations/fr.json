@@ -9050,7 +9050,8 @@
         "description": "Regroupez plusieurs cours en une séquence ordonnée avec suivi des étapes clés, validation des acquis et certificat de réussite optionnel.",
         "create_path": "Créer un parcours d'apprentissage",
         "no_matches_title": "Aucun parcours d'apprentissage ne correspond à vos filtres actifs",
-        "no_matches_description": "Essayez de supprimer vos filtres ou de modifier votre requête de recherche."
+        "no_matches_description": "Essayez de supprimer vos filtres ou de modifier votre requête de recherche.",
+        "finish": "Arrivée"
       }
     },
     "hub": {

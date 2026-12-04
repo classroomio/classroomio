@@ -9050,7 +9050,8 @@
         "description": "Agrupe vários cursos em uma sequência ordenada com acompanhamento de marcos, restrições de acesso e um certificado de conclusão opcional.",
         "create_path": "Criar Trilha de Aprendizagem",
         "no_matches_title": "Nenhum caminho de aprendizagem corresponde aos seus filtros ativos",
-        "no_matches_description": "Tente limpar seus filtros ou alterar sua consulta de pesquisa."
+        "no_matches_description": "Tente limpar seus filtros ou alterar sua consulta de pesquisa.",
+        "finish": "Chegada"
       }
     },
     "hub": {

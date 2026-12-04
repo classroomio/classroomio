@@ -8061,6 +8061,7 @@
         "title": "Create your first Learning Path",
         "description": "Bundle multiple courses into an ordered sequence with milestone tracking, gating, and an optional completion certificate. Start by clicking on the Add button.",
         "create_path": "Create Learning Path",
+        "finish": "Finish",
         "no_matches_title": "No learning paths match your active filters",
         "no_matches_description": "Try clearing your filters or changing your search query."
       }

@@ -9050,7 +9050,8 @@
         "description": "Mehrere Kurse lassen sich zu einer geordneten Abfolge zusammenfassen, inklusive Meilensteinverfolgung, Zugangskontrollen und optionalem Abschlusszertifikat.",
         "create_path": "Lernpfad erstellen",
         "no_matches_title": "Keine Lernpfade entsprechen Ihren aktiven Filtern",
-        "no_matches_description": "Versuchen Sie, Ihre Filter zu löschen oder Ihre Suchanfrage zu ändern."
+        "no_matches_description": "Versuchen Sie, Ihre Filter zu löschen oder Ihre Suchanfrage zu ändern.",
+        "finish": "Ziel"
       }
     },
     "hub": {

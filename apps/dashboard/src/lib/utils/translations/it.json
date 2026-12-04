@@ -4052,7 +4052,17 @@
               }
             },
             "settings_completion_none": "Nessuno: facoltativo",
-            "settings_completion_none_helper": "Questo esercizio non blocca la progressione del corso e non è richiesto per il completamento del corso o per i certificati."
+            "settings_completion_none_helper": "Questo esercizio non blocca la progressione del corso e non è richiesto per il completamento del corso o per i certificati.",
+            "draft_recovery": "Per questo esercizio è stata trovata una bozza non salvata. Vorresti ripristinarlo?",
+            "remote_update": {
+              "merged_title": "Modifiche dell'assistente unite",
+              "merged_description": "Le modifiche non salvate sono state conservate mentre venivano aggiunte le modifiche dell'assistente.",
+              "conflict_title": "Esamina le modifiche dell'Assistente",
+              "conflict_description": "L'assistente ha modificato {count} elementi modificati anche da te. La tua versione è attualmente conservata.",
+              "keep_mine": "Mantieni le mie modifiche",
+              "use_assistant": "Utilizza le modifiche dell'assistente",
+              "dismiss": "Ignora"
+            }
           }
         },
         "disabled": "La funzionalità è disabilitata",
@@ -9040,7 +9050,8 @@
         "description": "Raggruppa più corsi in una sequenza ordinata con monitoraggio delle tappe, blocchi di accesso e un certificato di completamento facoltativo. Inizia facendo clic sul pulsante Aggiungi.",
         "create_path": "Crea Learning Path",
         "no_matches_title": "Nessun learning path corrisponde ai filtri attivi",
-        "no_matches_description": "Prova a cancellare i filtri o a modificare la ricerca."
+        "no_matches_description": "Prova a cancellare i filtri o a modificare la ricerca.",
+        "finish": "Traguardo"
       }
     },
     "hub": {

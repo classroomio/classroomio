@@ -9050,7 +9050,8 @@
         "description": "Birden çok kursu, aşama takibi, kilitleme ve isteğe bağlı tamamlama sertifikasıyla sıralı bir diziye dönüştürün. Ekle düğmesine tıklayarak başlayın.",
         "create_path": "Öğrenme Yolu Oluştur",
         "no_matches_title": "Etkin filtrelerinizle eşleşen öğrenme yolu yok",
-        "no_matches_description": "Filtrelerinizi temizlemeyi veya arama sorgunuzu değiştirmeyi deneyin."
+        "no_matches_description": "Filtrelerinizi temizlemeyi veya arama sorgunuzu değiştirmeyi deneyin.",
+        "finish": "Bitiş"
       }
     },
     "hub": {
