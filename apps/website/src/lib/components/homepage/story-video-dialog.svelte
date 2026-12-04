@@ -6,13 +6,21 @@
   interface Props {
     open: boolean;
     video: StoryVideo | null;
+    opener: HTMLElement | null;
   }
 
-  let { open = $bindable(), video }: Props = $props();
+  let { open = $bindable(), video, opener }: Props = $props();
+
+  function returnFocusToOpener(event: Event) {
+    if (!opener) return;
+
+    event.preventDefault();
+    opener.focus();
+  }
 </script>
 
 <Dialog.Root bind:open>
-  <Dialog.Content showCloseButton={false} class="story-video">
+  <Dialog.Content showCloseButton={false} class="story-video" onCloseAutoFocus={returnFocusToOpener}>
     <div class="story-video-head">
       {#if video}
         <Dialog.Title class="story-video-title">{video.title}</Dialog.Title>

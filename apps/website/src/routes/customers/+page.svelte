@@ -10,9 +10,11 @@
 
   let isVideoOpen = $state(false);
   let playingVideo = $state<StoryVideo | null>(null);
+  let videoOpener = $state<HTMLElement | null>(null);
 
-  function playVideo(video: StoryVideo) {
+  function playVideo(video: StoryVideo, opener: HTMLElement) {
     playingVideo = video;
+    videoOpener = opener;
     isVideoOpen = true;
   }
 
@@ -77,7 +79,11 @@
                   <img src={slide.photo.src} alt={slide.photo.alt} style:object-position={slide.photo.position} />
                   {#if slide.photo.hasPlay && slide.video}
                     {@const video = slide.video}
-                    <button class="play" type="button" aria-label={video.title} onclick={() => playVideo(video)}
+                    <button
+                      class="play"
+                      type="button"
+                      aria-label={video.title}
+                      onclick={(event) => playVideo(video, event.currentTarget)}
                     ></button>
                     <span class="story-len">{slide.photo.storyLength}</span>
                   {/if}
@@ -93,7 +99,7 @@
                     {/if}
                     {#if slide.video}
                       {@const video = slide.video}
-                      <button class="ts-link" type="button" onclick={() => playVideo(video)}
+                      <button class="ts-link" type="button" onclick={(event) => playVideo(video, event.currentTarget)}
                         >Watch the story <span>›</span></button
                       >
                     {/if}
@@ -146,4 +152,4 @@
   <CtaSection />
 </main>
 
-<StoryVideoDialog bind:open={isVideoOpen} video={playingVideo} />
+<StoryVideoDialog bind:open={isVideoOpen} video={playingVideo} opener={videoOpener} />
