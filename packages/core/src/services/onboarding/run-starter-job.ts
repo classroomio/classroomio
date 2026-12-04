@@ -6,6 +6,7 @@ import {
   type TStarterJobStage
 } from '@cio/utils/constants/onboarding';
 import type { TOnboardingBrand, TOnboardingWebsiteExtraction } from '@cio/utils/validation';
+import { normalizeWebsiteUrl } from '@cio/utils/validation';
 import {
   claimStarterJob,
   createStarterDraft,
@@ -210,7 +211,15 @@ async function adoptDetectedBrand(
   if (!brand) return job;
 
   const session = await getOnboardingSession(job.profileId);
-  if (session) await updateOnboardingSession(job.profileId, { brand: { ...session.brand, ...brand } });
+  if (session) {
+    const current = session.business ?? {};
+    const currentUrl =
+      typeof current.websiteUrl === 'string' ? (normalizeWebsiteUrl(current.websiteUrl) ?? current.websiteUrl) : null;
+    const jobUrl = typeof job.input.websiteUrl === 'string' ? job.input.websiteUrl : null;
+    if (current.contextMode === 'website' && currentUrl !== null && currentUrl === jobUrl) {
+      await updateOnboardingSession(job.profileId, { brand: { ...session.brand, ...brand } });
+    }
+  }
 
   const productName = brand.productName?.trim().slice(0, 80);
   if (!productName || productName === job.input.productName) return job;

@@ -200,7 +200,16 @@ export class AnthropicAdapter implements ModelAdapter {
     let fallbackRefusal: unknown = null;
     const fallbackReservations: Array<Promise<void>> = [];
     stream.on('streamEvent', (event) => {
-      if (event.type === 'message_start') startedModel = event.message.model || model;
+      if (event.type === 'message_start') {
+        startedModel = event.message.model || model;
+        if (startedModel !== model) {
+          const reservation = call.reserveFallback(startedModel).catch((error: unknown) => {
+            fallbackRefusal = error;
+            stream.abort();
+          });
+          fallbackReservations.push(reservation);
+        }
+      }
       if (event.type !== 'content_block_start' || event.content_block.type !== 'fallback') return;
 
       const reservation = call.reserveFallback(event.content_block.to.model).catch((error: unknown) => {

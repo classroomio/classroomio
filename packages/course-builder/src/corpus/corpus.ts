@@ -131,7 +131,7 @@ export function titleKey(title: string): string {
     .toLowerCase()
     .replace(/\bv\d+(?:\.\d+)*\b/g, ' ')
     .replace(/\b20\d{2}\b/g, ' ')
-    .replace(/[^a-z0-9]+/g, ' ')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .trim();
 }
 
@@ -146,7 +146,7 @@ interface CorpusCandidate {
 function plainTitle(title: string): string {
   return title
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, ' ')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .trim();
 }
 

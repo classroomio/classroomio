@@ -4,6 +4,8 @@ import { marked, type Token, type Tokens } from 'marked';
 
 const CONTROLS = 'button, input, select, textarea';
 const WIDGET_MAX_WORDS = 60;
+/** Prose a named container may hold beside its controls and still count as a widget; more stays. */
+const NAMED_WIDGET_MAX_WORDS = 15;
 const WIDGET_KEEPS = 'img, picture, video, iframe, table, pre, code';
 const CONTENT_ROOTS = 'main, article, [role="main"]';
 const MEDIA = 'img, picture, video, iframe';
@@ -49,6 +51,14 @@ function holdsOnlyControls($: cheerio.CheerioAPI, element: Element): boolean {
   return !countWords(copy.text());
 }
 
+/** Words of an element outside its form controls: the prose a named container holds beside its controls. */
+function wordsOutsideControls($: cheerio.CheerioAPI, element: Element): number {
+  const copy = $(element).clone();
+  copy.find(CONTROLS).remove();
+
+  return countWords(copy.text());
+}
+
 /**
  * Removes interactive widgets: each form control together with the largest element around it that is a widget, by
  * its name or because it holds nothing but controls. A widget stays short (at most 60 words), holds no image, table
@@ -63,7 +73,13 @@ function removeWidgets($: cheerio.CheerioAPI): void {
       if ($(ancestor).is(WIDGET_KEEPS) || $(ancestor).find(WIDGET_KEEPS).length) break;
       if (countWords($(ancestor).text()) > WIDGET_MAX_WORDS) break;
 
-      if (isNamedWidget($, ancestor) || holdsOnlyControls($, ancestor)) widget = ancestor;
+      if (isNamedWidget($, ancestor)) {
+        if (wordsOutsideControls($, ancestor) > NAMED_WIDGET_MAX_WORDS) break;
+
+        widget = ancestor;
+      } else if (holdsOnlyControls($, ancestor)) {
+        widget = ancestor;
+      }
     }
     $(widget).remove();
   }

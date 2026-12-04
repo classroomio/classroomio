@@ -27,13 +27,14 @@ export interface PageMedia {
 
 const MIN_IMAGE_SIZE = 64;
 const SECTION_HEADINGS = new Set(['h1', 'h2', 'h3', 'h4']);
-const OEMBED_LINK = /<link\b[^>]*type=["']application\/json\+oembed["'][^>]*>/i;
 
 function absolute(value: string | undefined, pageUrl: string): string | null {
-  if (!value || value.startsWith('data:')) return null;
+  if (!value) return null;
 
   try {
-    return new URL(value, pageUrl).href;
+    const url = new URL(value, pageUrl);
+
+    return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : null;
   } catch {
     return null;
   }
@@ -42,8 +43,6 @@ function absolute(value: string | undefined, pageUrl: string): string | null {
 function htmlMedia(html: string, pageUrl: string): Pick<PageMedia, 'images' | 'videos'> {
   const $ = cheerio.load(html);
   const images: PageImage[] = [];
-  const videos: PageVideo[] = [];
-
   let heading: string | null = null;
   $('h1, h2, h3, h4, img').each((_, element: Element) => {
     const tag = element.tagName.toLowerCase();
@@ -64,18 +63,33 @@ function htmlMedia(html: string, pageUrl: string): Pick<PageMedia, 'images' | 'v
     images.push({ url, alt: image.attr('alt') ?? '', caption, nearestHeading: heading });
   });
 
+  return { images, videos: videosIn($, pageUrl) };
+}
+
+/** Embedded players in parsed HTML, used for video embeds wherever they sit. */
+function videosIn($: cheerio.CheerioAPI, pageUrl: string): PageVideo[] {
+  const videos: PageVideo[] = [];
   $('iframe[src], video[src], video source[src]').each((_, element) => {
     const embedUrl = absolute($(element).attr('src'), pageUrl);
     if (embedUrl) videos.push({ embedUrl, title: $(element).attr('title') ?? null });
   });
 
-  return { images, videos };
+  return videos;
 }
 
 function markdownImages(tokens: Token[], pageUrl: string, heading: { text: string | null }): PageImage[] {
   const images: PageImage[] = [];
   for (const token of tokens) {
     if (token.type === 'heading') heading.text = (token as Tokens.Heading).text.trim() || heading.text;
+
+    if (token.type === 'table') {
+      const table = token as Tokens.Table;
+      for (const cell of [...table.header, ...table.rows.flat()]) {
+        if (cell.tokens?.length) images.push(...markdownImages(cell.tokens, pageUrl, heading));
+      }
+
+      continue;
+    }
 
     if (token.type === 'image') {
       const image = token as Tokens.Image;
@@ -92,16 +106,46 @@ function markdownImages(tokens: Token[], pageUrl: string, heading: { text: strin
 }
 
 function markdownMedia(markdown: string, pageUrl: string): Pick<PageMedia, 'images' | 'videos'> {
-  const images = markdownImages(marked.lexer(markdown), pageUrl, { text: null });
+  const tokens = marked.lexer(markdown);
 
-  return { images, videos: htmlMedia(markdown, pageUrl).videos };
+  return { images: markdownImages(tokens, pageUrl, { text: null }), videos: markdownVideos(tokens, pageUrl) };
+}
+
+/** Video embeds in parsed Markdown, outside code: fenced examples showing players are not read as videos. */
+function markdownVideos(tokens: Token[], pageUrl: string): PageVideo[] {
+  const videos: PageVideo[] = [];
+  for (const token of tokens) {
+    if (token.type === 'code' || token.type === 'codespan') continue;
+
+    if (token.type === 'html') {
+      videos.push(...videosIn(cheerio.load((token as Tokens.HTML).text), pageUrl));
+      continue;
+    }
+
+    const table = token as Partial<Tokens.Table>;
+    const cells = token.type === 'table' ? [...(table.header ?? []), ...(table.rows ?? []).flat()] : [];
+    const nested =
+      token.type === 'list'
+        ? (token as Tokens.List).items
+        : [...cells, ...((token as { tokens?: Token[] }).tokens ?? [])];
+    if (nested.length) videos.push(...markdownVideos(nested as Token[], pageUrl));
+  }
+
+  return videos;
 }
 
 /** Images and embedded videos in a page's content, with what a later stage needs to place them next to the text. */
 export function pageMedia(content: PageContent, fullHtml: string, pageUrl: string): PageMedia {
   const media = content.format === 'html' ? htmlMedia(content.text, pageUrl) : markdownMedia(content.text, pageUrl);
-  const oembedLink = fullHtml.match(OEMBED_LINK)?.[0];
-  const oembedHref = oembedLink ? cheerio.load(oembedLink)('link').attr('href') : undefined;
+  const $ = cheerio.load(fullHtml);
+  const oembed = $('link')
+    .toArray()
+    .find(
+      (element) =>
+        ($(element).attr('rel') ?? '').toLowerCase() === 'alternate' &&
+        ($(element).attr('type') ?? '').toLowerCase() === 'application/json+oembed'
+    );
+  const oembedHref = oembed ? $(oembed).attr('href') : undefined;
 
   return { ...media, oembedUrl: absolute(oembedHref, pageUrl) };
 }

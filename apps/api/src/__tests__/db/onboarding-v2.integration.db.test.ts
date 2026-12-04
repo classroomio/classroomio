@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
-const runIntegration = Boolean(process.env.DATABASE_URL);
+const runIntegration = Boolean(process.env.TEST_DATABASE_URL);
 
 const publishControl = vi.hoisted(() => ({ failuresLeft: 0 }));
 
@@ -47,11 +47,58 @@ describe.skipIf(!runIntegration)('onboarding v2 flow', () => {
   }, 60_000);
 
   afterAll(async () => {
-    const { inArray } = await import('drizzle-orm');
-    if (ownerIds.length) {
-      await db.delete(schema.onboardingSession).where(inArray(schema.onboardingSession.profileId, ownerIds));
+    const { eq, inArray } = await import('drizzle-orm');
+    if (!ownerIds.length) return;
+
+    const sessions = await db
+      .select({ organizationId: schema.onboardingSession.organizationId })
+      .from(schema.onboardingSession)
+      .where(inArray(schema.onboardingSession.profileId, ownerIds));
+    const orgIds = [
+      ...new Set(sessions.map((session) => session.organizationId).filter((id): id is string => typeof id === 'string'))
+    ];
+    const groups = orgIds.length
+      ? await db.select({ id: schema.group.id }).from(schema.group).where(inArray(schema.group.organizationId, orgIds))
+      : [];
+    const groupIds = groups.map((group) => group.id);
+
+    await db.delete(schema.onboardingSession).where(inArray(schema.onboardingSession.profileId, ownerIds));
+    if (orgIds.length) {
+      await db.delete(schema.organizationmember).where(inArray(schema.organizationmember.organizationId, orgIds));
+      await db.delete(schema.courseImportDraft).where(inArray(schema.courseImportDraft.organizationId, orgIds));
+      await db.delete(schema.onboardingStarterJob).where(inArray(schema.onboardingStarterJob.organizationId, orgIds));
     }
-  });
+    if (groupIds.length) {
+      const courses = await db
+        .select({ id: schema.course.id })
+        .from(schema.course)
+        .where(inArray(schema.course.groupId, groupIds));
+      const courseIds = courses.map((course) => course.id);
+      if (courseIds.length) {
+        await db.delete(schema.lesson).where(inArray(schema.lesson.courseId, courseIds));
+        const feeds = await db
+          .select({ id: schema.courseNewsfeed.id })
+          .from(schema.courseNewsfeed)
+          .where(inArray(schema.courseNewsfeed.courseId, courseIds));
+        const feedIds = feeds.map((feed) => feed.id);
+        if (feedIds.length) {
+          await db
+            .delete(schema.courseNewsfeedComment)
+            .where(inArray(schema.courseNewsfeedComment.courseNewsfeedId, feedIds));
+        }
+        await db.delete(schema.courseNewsfeed).where(inArray(schema.courseNewsfeed.courseId, courseIds));
+        await db.delete(schema.course).where(inArray(schema.course.id, courseIds));
+      }
+      await db.delete(schema.groupmember).where(inArray(schema.groupmember.groupId, groupIds));
+      await db.delete(schema.group).where(inArray(schema.group.id, groupIds));
+    }
+    if (orgIds.length) {
+      await db.delete(schema.aiTokenUsage).where(inArray(schema.aiTokenUsage.orgId, orgIds));
+      await db.delete(schema.organization).where(inArray(schema.organization.id, orgIds));
+    }
+    await db.delete(schema.profile).where(inArray(schema.profile.id, ownerIds));
+    await db.delete(schema.user).where(inArray(schema.user.id, ownerIds));
+  }, 60_000);
 
   const business = {
     firstOutcome: 'onboard-customers',
@@ -65,6 +112,7 @@ describe.skipIf(!runIntegration)('onboarding v2 flow', () => {
     const ownerId = randomUUID();
     const email = `onboarding-${ownerId}@example.test`;
     await db.insert(schema.user).values({ id: ownerId, name, email, emailVerified: true });
+    ownerIds.push(ownerId);
     await db.insert(schema.profile).values({
       id: ownerId,
       fullname: name,
@@ -72,7 +120,6 @@ describe.skipIf(!runIntegration)('onboarding v2 flow', () => {
       email,
       isEmailVerified: true
     });
-    ownerIds.push(ownerId);
 
     return ownerId;
   }
@@ -242,8 +289,10 @@ describe.skipIf(!runIntegration)('onboarding v2 flow', () => {
     ]);
 
     expect([...second.starterCourseIds].sort()).toEqual([...first.starterCourseIds].sort());
+    expect(new Set(first.starterCourseIds).size).toBe(4);
     const drafts = await starterDraftRows(organizationId);
     expect(drafts.every((draft) => draft.status === 'PUBLISHED' && draft.publishedCourseId)).toBe(true);
+    expect(new Set(drafts.map((draft) => draft.publishedCourseId))).toEqual(new Set(first.starterCourseIds));
   });
 
   it('keeps every tour step when two tour updates arrive at once', async () => {
@@ -261,6 +310,10 @@ describe.skipIf(!runIntegration)('onboarding v2 flow', () => {
       services.updateOnboardingTour(ownerId, { completedStepId: firstStep }),
       services.updateOnboardingTour(ownerId, { status: 'active', completedStepId: secondStep })
     ]);
+
+    const concurrent = await services.getOnboardingState(ownerId);
+    expect([...concurrent.tour.completedStepIds].sort()).toEqual([firstStep, secondStep].sort());
+
     await services.updateOnboardingTour(ownerId, { completedStepId: firstStep });
 
     const { tour } = await services.getOnboardingState(ownerId);
@@ -286,7 +339,6 @@ describe.skipIf(!runIntegration)('onboarding v2 flow', () => {
       websiteUrl: 'https://old.example.test/'
     } as never);
     await services.saveBusinessDraft(profileId, { websiteUrl: 'https://new.example.test/' });
-    releaseOldBrand({ productName: 'Old Brand' });
     await services.submitBusiness(profileId, {
       ...(website as object),
       websiteUrl: 'https://new.example.test/'
@@ -295,6 +347,10 @@ describe.skipIf(!runIntegration)('onboarding v2 flow', () => {
     await vi.waitFor(async () => {
       expect((await services.getOnboardingState(profileId)).brand.productName).toBe('New Brand');
     });
+    releaseOldBrand({ productName: 'Old Brand' });
+    await new Promise((resolve) => setTimeout(resolve, 300));
+
+    expect((await services.getOnboardingState(profileId)).brand.productName).toBe('New Brand');
   });
 
   it('keeps a single organisation when the workspace step is submitted twice at once', async () => {

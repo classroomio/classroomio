@@ -15,6 +15,8 @@ export interface ChannelVideo {
 const API = 'https://www.googleapis.com/youtube/v3';
 const MAX_VIDEOS = 500;
 const API_PAGE = 50;
+/** The most playlist pages read for one channel, whatever the page tokens say. */
+const MAX_PLAYLIST_PAGES = Math.ceil(MAX_VIDEOS / API_PAGE);
 
 const CHANNEL_ID = /^UC[\w-]+$/;
 const YOUTUBE_HOST = /^(?:www\.|m\.)?youtube\.com$/i;
@@ -67,33 +69,44 @@ interface ApiList<Item> {
   nextPageToken?: string;
 }
 
+/**
+ * The channel's uploads through the YouTube Data API; null when a request fails, so the caller can fall back to the
+ * feed. A channel that lists no uploads is an empty list, not a failure.
+ */
 async function apiVideos(
   fetcher: Fetcher,
   apiKey: string,
   channelId: string,
   fetchedAt: string,
   signal?: AbortSignal
-): Promise<ChannelVideo[]> {
+): Promise<ChannelVideo[] | null> {
   const key = encodeURIComponent(apiKey);
   const channels = await getJson<ApiList<{ contentDetails?: { relatedPlaylists?: { uploads?: string } } }>>(
     fetcher,
     `${API}/channels?part=contentDetails&id=${encodeURIComponent(channelId)}&key=${key}`,
     signal
   );
-  const uploads = channels?.items?.[0]?.contentDetails?.relatedPlaylists?.uploads;
+  if (!channels) return null;
+
+  const uploads = channels.items?.[0]?.contentDetails?.relatedPlaylists?.uploads;
   if (!uploads) return [];
 
   const ids: string[] = [];
+  const seenTokens = new Set<string>();
   let pageToken = '';
-  do {
+  while (!seenTokens.has(pageToken) && seenTokens.size < MAX_PLAYLIST_PAGES) {
+    seenTokens.add(pageToken);
     const page = await getJson<ApiList<{ contentDetails: { videoId: string } }>>(
       fetcher,
       `${API}/playlistItems?part=contentDetails&maxResults=${API_PAGE}&playlistId=${encodeURIComponent(uploads)}&pageToken=${encodeURIComponent(pageToken)}&key=${key}`,
       signal
     );
-    ids.push(...(page?.items ?? []).map((item) => item.contentDetails.videoId));
-    pageToken = page?.nextPageToken ?? '';
-  } while (pageToken && ids.length < MAX_VIDEOS);
+    if (!page) return null;
+
+    ids.push(...(page.items ?? []).map((item) => item.contentDetails.videoId));
+    pageToken = page.nextPageToken ?? '';
+    if (!pageToken || ids.length >= MAX_VIDEOS) break;
+  }
 
   const videos: ChannelVideo[] = [];
   for (let start = 0; start < ids.length; start += API_PAGE) {
@@ -108,7 +121,9 @@ async function apiVideos(
         status: { privacyStatus: string; embeddable: boolean };
       }>
     >(fetcher, `${API}/videos?part=snippet,status&id=${pageIds}&key=${key}`, signal);
-    for (const item of details?.items ?? []) {
+    if (!details) return null;
+
+    for (const item of details.items ?? []) {
       if (item.status.privacyStatus !== 'public' || !item.status.embeddable) continue;
 
       videos.push({
@@ -189,17 +204,25 @@ export async function channelVideos(
 
       return fallback;
     };
+  signal?.throwIfAborted();
   const channelId = await channelIdOf(fetcher, channelUrl, signal).catch(unlessAborted(null));
+  signal?.throwIfAborted();
   if (!channelId) return [];
 
   if (options.apiKey) {
     const videos = await apiVideos(fetcher, options.apiKey, channelId, options.fetchedAt, signal).catch(
       unlessAborted(null)
     );
+    signal?.throwIfAborted();
     if (videos) return videos;
   }
 
-  return feedVideos(fetcher, channelId, options.fetchedAt, signal).catch(unlessAborted([] as ChannelVideo[]));
+  const videos = await feedVideos(fetcher, channelId, options.fetchedAt, signal).catch(
+    unlessAborted([] as ChannelVideo[])
+  );
+  signal?.throwIfAborted();
+
+  return videos;
 }
 
 const STOP_WORDS = new Set([

@@ -101,6 +101,27 @@ describe('lesson specs', () => {
     expect(specs.get('add')).toMatchObject({ terms: ['Add meter', 'Serial number'], mustNotCite: ['m-1'] });
   });
 
+  it('matches glossary names as whole terms, not inside other words', () => {
+    const blocks: CorpusBlock[] = [
+      { id: 'g-0', kind: 'paragraph', text: 'Enable AutoSave to keep drafts.', headingPath: [] }
+    ];
+    const page = { pageId: 'meters', url: 'https://acme.com/meters', title: 'Meters', blocks } as unknown as CorpusPage;
+    const card = {
+      pageId: 'meters',
+      type: 'how-to',
+      keyFacts: [{ fact: 'AutoSave keeps drafts.', blockIds: ['g-0'] }],
+      procedures: []
+    } as unknown as PageCard;
+    const specs = lessonSpecs(
+      [{ key: 'save', teaches: ['meters#f1'], objectives: [1] }],
+      new Map([[page.pageId, page]]),
+      new Map([[card.pageId, card]]),
+      [entry('Save'), entry('AutoSave')]
+    );
+
+    expect(specs.get('save')).toMatchObject({ terms: ['AutoSave'] });
+  });
+
   it('marks a procedure whose card counted the page’s own numbered steps, not every block it cites', () => {
     const cards = new Map([
       [

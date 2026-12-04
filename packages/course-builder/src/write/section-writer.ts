@@ -627,11 +627,25 @@ function chunksOf(text: string, offset: number, spans: Span[], results: SourceRe
   return chunks;
 }
 
-/** Whether a position of a Markdown text falls inside one of its fenced code blocks. */
+/** Whether a position of a Markdown text falls inside one of its fenced code blocks. A fence closes only on a run
+ * of the same character at least as long as its opener, so a four-backtick example never ends on three backticks. */
 function fencedAt(text: string): (position: number) => boolean {
-  const fences = [...text.matchAll(/^(```|~~~)[^\n]*\n[\s\S]*?(?:^\1[ \t]*$|(?![\s\S]))/gm)].map(
-    (match) => [match.index, match.index + match[0].length] as const
-  );
+  const fences: Array<readonly [number, number]> = [];
+  let open: { run: string; length: number; from: number } | null = null;
+
+  for (const match of text.matchAll(/^(```+|~~~+)[^\n]*$/gm)) {
+    if (!open) {
+      open = { run: match[1][0], length: match[1].length, from: match.index };
+      continue;
+    }
+
+    const rest = match[0].slice(match[1].length);
+    if (match[1][0] === open.run && match[1].length >= open.length && /^[ \t]*$/.test(rest)) {
+      fences.push([open.from, match.index + match[0].length] as const);
+      open = null;
+    }
+  }
+  if (open) fences.push([open.from, text.length] as const);
 
   return (position) => fences.some(([from, to]) => position > from && position < to);
 }
@@ -689,15 +703,30 @@ function lessonBlocks(
       const candidate = named && candidates.get(named)?.type === blockType ? candidates.get(named) : undefined;
       const title = typeof parsed?.title === 'string' ? parsed.title.trim() : '';
       const input = candidate ? { ...candidate.input, ...(title && { title }) } : parsed;
-      const citations = candidate ? mergeCitations(chunk.citations, [candidate.citation]) : chunk.citations;
+      const bodyAt = chunk.text.indexOf('\n', before.length) + 1;
+      const inBody = chunk.citedBetween?.(bodyAt, bodyAt + body.length);
+      const bodyCitations = inBody ?? (before.trim() ? [] : chunk.citations);
+      const citations = candidate ? mergeCitations(bodyCitations, [candidate.citation]) : bodyCitations;
       if (!input || (!citations.length && !named)) {
         problems.push(
           `The ${blockType} block ${input ? 'cites nothing: end each sentence in it with the ids of the blocks that state it' : 'is not one JSON object'}.`
         );
+        if (waiting) placeUncited(blocks, waiting.text);
+        waiting = null;
+        for (const prose of [before, after]) {
+          if (!prose.trim()) continue;
+          if (chunk.citations.length) {
+            blocks.push({ type: 'text', html: toHtml(prose), citations: chunk.citations });
+          } else {
+            uncited += 1;
+            waiting = waiting
+              ? { text: `${waiting.text}\n\n${prose.trim()}`, citations: [] }
+              : { text: prose.trim(), citations: [] };
+          }
+        }
         continue;
       }
 
-      const bodyAt = chunk.text.indexOf('\n', before.length) + 1;
       const itemCitations =
         chunk.citedBetween && !candidate
           ? firstArrayItems(body).map(([from, to]) => chunk.citedBetween!(bodyAt + from, bodyAt + to))

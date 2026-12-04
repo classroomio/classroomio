@@ -45,7 +45,7 @@ function fieldValues(robotsText: string, productToken: string, wantedField: stri
   let groupHasRules = false;
   let namedGroup = false;
 
-  for (const rawLine of robotsText.split(/\r?\n/)) {
+  for (const rawLine of robotsText.split(/\r\n|\r|\n/)) {
     const line = rawLine.replace(/#.*$/, '').trim();
     const separator = line.indexOf(':');
     if (separator < 0) continue;

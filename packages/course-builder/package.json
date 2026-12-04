@@ -15,7 +15,7 @@
   },
   "scripts": {
     "build": "tsc && tsc-alias",
-    "dev": "tsc --watch",
+    "dev": "tsc && concurrently \"tsc --watch\" \"tsc-alias --watch\"",
     "test": "vitest run",
     "format": "prettier --write \"src/**/*.ts\""
   },
@@ -30,6 +30,7 @@
   "devDependencies": {
     "@cio/tsconfig": "workspace:*",
     "@types/node": "^24.10.1",
+    "concurrently": "^8.2.2",
     "domhandler": "^5.0.3",
     "prettier": "^3.2.5",
     "tsc-alias": "^1.8.16",

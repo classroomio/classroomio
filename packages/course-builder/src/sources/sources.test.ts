@@ -89,6 +89,20 @@ describe('page trees', () => {
     expect(failures).toEqual([{ id: 'empty', url: 'https://acme.com/empty', reason: 'body-missing' }]);
   });
 
+  it('places a page whose parent is missing at the root, without keeping the missing parent', () => {
+    const failures: PageFailure[] = [];
+    const { pages } = arrangePages(
+      [entry('home', 'Home', null, 0), entry('install', 'Install', 'gone', 0, '<p>Install</p>')],
+      failures
+    );
+
+    expect(pages.map((page) => [page.title, page.parentId, page.depth])).toEqual([
+      ['Home', null, 0],
+      ['Install', null, 0]
+    ]);
+    expect(failures).toEqual([]);
+  });
+
   it('keeps nodes caught in a parent cycle instead of dropping them', () => {
     const layout = layoutTree([
       { id: 'a', parentId: 'b', position: 1, title: 'A' },
@@ -120,6 +134,13 @@ describe('parseSitemap', () => {
       'https://x.com/e?q=&lt;',
       'https://x.com/f?g=1&amp;h=2'
     ]);
+  });
+
+  it('reads locations under a namespace prefix', () => {
+    const xml =
+      '<sm:urlset xmlns:sm="http://www.sitemaps.org/schemas/sitemap/0.9"><sm:url><sm:loc>https://x.com/n</sm:loc></sm:url><sm:url><sm:loc><![CDATA[https://x.com/c]]></sm:loc></sm:url></sm:urlset>';
+
+    expect(parseSitemap(xml)).toEqual({ kind: 'urlset', locations: ['https://x.com/n', 'https://x.com/c'] });
   });
 
   it('ignores locations inside comments', () => {
@@ -173,6 +194,24 @@ describe('readSitemapUrls', () => {
       truncated: false
     })
   };
+
+  it('reports a file that is not a sitemap as unreadable, and reads no pages from it', async () => {
+    const fetcher: Fetcher = {
+      get: async (url): Promise<FetchResponse> => ({
+        url,
+        status: 200,
+        headers: { 'content-type': 'text/html' },
+        body: '<html><body><a href="/docs">Docs</a></body></html>',
+        redirects: [],
+        truncated: false
+      })
+    };
+
+    const result = await readSitemapUrls('https://x.com/sitemap.xml', { fetcher });
+
+    expect(result.urls).toEqual([]);
+    expect(result.failures).toEqual([{ url: 'https://x.com/sitemap.xml', reason: 'unreadable-sitemap' }]);
+  });
 
   it('says when the file limit leaves child sitemaps unread', async () => {
     const capped = await readSitemapUrls('https://x.com/index.xml', { fetcher: sitemapFetcher, maxFiles: 3 });

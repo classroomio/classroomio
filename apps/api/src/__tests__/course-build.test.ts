@@ -103,6 +103,21 @@ vi.mock('@cio/db/queries/course-build', () => ({
     Object.assign(store.courses.get(courseId)!, patch)
   ),
   incrementCourseBuildSectionsWritten: vi.fn(async () => undefined),
+  withCourseBuildResultLock: vi.fn(async (_jobId: string, work: () => Promise<unknown>) => work()),
+  cancelCourseBuildJob: vi.fn(async (jobId: string) => {
+    const job = store.jobs.get(jobId);
+    if (!job || !['PENDING', 'RUNNING'].includes(job.status)) return null;
+    const endedStage = job.stage;
+    Object.assign(job, { status: 'CANCELED', stage: 'done' });
+
+    return { ...job, endedStage };
+  }),
+  failPendingCourseBuildJob: vi.fn(async (jobId: string, error: Row) => {
+    const job = store.jobs.get(jobId);
+    if (job?.status !== 'PENDING') return null;
+
+    return Object.assign(job, { status: 'FAILED', stage: 'done', error });
+  }),
   upsertCourseBuildResult: vi.fn(async (row: Row) => {
     store.results.set(row.jobId, row);
     return row;
@@ -640,8 +655,8 @@ describe('course build orchestration', () => {
     const budget = vi.mocked(captionsProviderFor).mock.calls.at(-1)![0];
     vi.mocked(reserveCourseBuildBudget).mockResolvedValueOnce('reserved').mockResolvedValueOnce('wait');
 
-    await expect(budget.reserve(0.01)).resolves.toBe(true);
-    await expect(budget.reserve(0.01)).resolves.toBe(false);
+    await expect(budget.reserve(0.01)).resolves.toBe('reserved');
+    await expect(budget.reserve(0.01)).resolves.toBe('wait');
     await budget.settle(0.01, 0.01);
 
     expect(reserveCourseBuildBudget).toHaveBeenCalledWith(job.id, `source:${sourceId}`, 0.01, 2.5);
@@ -1110,8 +1125,14 @@ describe('a final failure', () => {
     await runCourseBuildDiscover(job.id, host);
     vi.mocked(understandStage).mockRejectedValueOnce(new Error('budget exceeded'));
     vi.mocked(addCourseBuildJobCost).mockRejectedValueOnce(new Error('database down'));
+    vi.mocked(addCourseBuildJobCost).mockClear();
 
     await expect(runCourseBuildUnderstand(job.id, host)).rejects.toThrow('budget exceeded');
+    expect(addCourseBuildJobCost).toHaveBeenCalledWith(
+      job.id,
+      'understand',
+      expect.objectContaining({ byRole: expect.anything() })
+    );
   });
 });
 
@@ -1197,7 +1218,7 @@ describe('fetchAndCacheYoutubeCaptions', () => {
 
   it("pays a build's captions from its budget, without the plan gate, the balance check or a debit to the org", async () => {
     vi.mocked(canOrgFetchYoutubeCaptions).mockResolvedValue(false);
-    const budget = { reserve: vi.fn(async () => true), settle: vi.fn(async () => undefined) };
+    const budget = { reserve: vi.fn(async () => 'reserved' as const), settle: vi.fn(async () => undefined) };
 
     const outcome = await fetchAndCacheYoutubeCaptions({ ...video, billing: { budget } });
 
@@ -1210,7 +1231,7 @@ describe('fetchAndCacheYoutubeCaptions', () => {
   });
 
   it('calls no provider and caches nothing when the budget cannot cover the fetch', async () => {
-    const budget = { reserve: vi.fn(async () => false), settle: vi.fn(async () => undefined) };
+    const budget = { reserve: vi.fn(async () => 'spent' as const), settle: vi.fn(async () => undefined) };
 
     const outcome = await fetchAndCacheYoutubeCaptions({ ...video, billing: { budget } });
 
@@ -1220,10 +1241,22 @@ describe('fetchAndCacheYoutubeCaptions', () => {
     expect(upsertYoutubeCaption).not.toHaveBeenCalled();
   });
 
+  it('waits for a held caption budget and only then calls the provider', async () => {
+    const budget = {
+      reserve: vi.fn(async (): Promise<'reserved' | 'wait'> => 'reserved').mockResolvedValueOnce('wait'),
+      settle: vi.fn(async () => undefined)
+    };
+
+    const outcome = await fetchAndCacheYoutubeCaptions({ ...video, billing: { budget } });
+
+    expect(outcome).toMatchObject({ text: 'Open Settings.', providerCalls: 1 });
+    expect(budget.reserve).toHaveBeenCalledTimes(2);
+  });
+
   it('sends no request once the read aborts, and frees a reservation it already made without a charge', async () => {
     const stopped = new AbortController();
     stopped.abort(new Error('read stopped'));
-    const untouched = { reserve: vi.fn(async () => true), settle: vi.fn(async () => undefined) };
+    const untouched = { reserve: vi.fn(async () => 'reserved' as const), settle: vi.fn(async () => undefined) };
 
     await expect(
       fetchAndCacheYoutubeCaptions({ ...video, billing: { budget: untouched }, signal: stopped.signal })
@@ -1234,7 +1267,7 @@ describe('fetchAndCacheYoutubeCaptions', () => {
     const budget = {
       reserve: vi.fn(async () => {
         stopping.abort(new Error('read stopped'));
-        return true;
+        return 'reserved' as const;
       }),
       settle: vi.fn(async () => undefined)
     };

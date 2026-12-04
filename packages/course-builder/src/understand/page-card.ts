@@ -1,7 +1,7 @@
 import * as z from 'zod/v4';
 
 import type { CorpusBlock, CorpusPage } from '../corpus/types';
-import { ModelRefusalError } from '../llm/types';
+import { BudgetExceededError, ModelConfigError, ModelRefusalError } from '../llm/types';
 import type { StructuredCaller } from '../verify/types';
 import { ConcurrencyLimiter } from './card-limiter';
 
@@ -259,6 +259,11 @@ async function cardDraft(
   });
 }
 
+/** A failure no retry can mend: the budget is spent or the model cannot be used. */
+function isTerminal(error: unknown): boolean {
+  return error instanceof BudgetExceededError || error instanceof ModelConfigError;
+}
+
 async function draftWithRetry(
   caller: StructuredCaller,
   page: CorpusPage,
@@ -269,7 +274,7 @@ async function draftWithRetry(
   try {
     return await cardDraft(caller, page, blocks, part, signal);
   } catch (error) {
-    if (error instanceof ModelRefusalError || signal?.aborted) throw error;
+    if (error instanceof ModelRefusalError || isTerminal(error) || signal?.aborted) throw error;
 
     return cardDraft(caller, page, blocks, part, signal);
   }
@@ -295,9 +300,14 @@ export async function pageCard(
 
     return limiter ? limiter.run(request, signal) : request();
   };
-  const drafts = await Promise.all(parts.map(draftPart));
+  const settled = await Promise.allSettled(parts.map(draftPart));
+  const failed = settled.find((outcome): outcome is PromiseRejectedResult => outcome.status === 'rejected');
+  if (failed) throw failed.reason;
 
-  return checkedCard(page, drafts);
+  return checkedCard(
+    page,
+    settled.map((outcome) => (outcome as PromiseFulfilledResult<CardDraft>).value)
+  );
 }
 
 export interface CardFailure {
@@ -354,6 +364,8 @@ export async function pageCards(
       try {
         card = await pageCard(caller, page, options.signal, limiter);
       } catch (error) {
+        if (isTerminal(error)) throw error;
+
         failures.push({ pageId: page.pageId, reason: error instanceof Error ? error.message : String(error) });
         continue;
       }

@@ -13,8 +13,14 @@ let shared: Promise<ManagedRenderer | null> | null = null;
 let probeAgainAt = Number.POSITIVE_INFINITY;
 
 async function openRenderer(): Promise<ManagedRenderer | null> {
-  const maxConcurrentPages =
-    Number.parseInt(env.COURSE_BUILDER_RENDERER_CONCURRENCY ?? '', 10) || DEFAULT_CONCURRENT_PAGES;
+  const parsed = Number.parseInt(env.COURSE_BUILDER_RENDERER_CONCURRENCY ?? '', 10);
+  const maxConcurrentPages = Number.isInteger(parsed) && parsed > 0 ? parsed : DEFAULT_CONCURRENT_PAGES;
+  if (env.COURSE_BUILDER_RENDERER_CONCURRENCY != null && maxConcurrentPages !== parsed) {
+    log.warn('course builder: invalid renderer concurrency, using the default', {
+      value: env.COURSE_BUILDER_RENDERER_CONCURRENCY,
+      maxConcurrentPages
+    });
+  }
   const renderer = createRenderer({
     userAgent: COURSE_BUILDER_USER_AGENT,
     cdpEndpoint: env.COURSE_BUILDER_RENDERER_CDP_URL || undefined,

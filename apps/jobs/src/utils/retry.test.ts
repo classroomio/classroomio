@@ -4,10 +4,7 @@ import { retrying } from './retry';
 
 describe('retrying', () => {
   it('returns as soon as an attempt succeeds', async () => {
-    const work = vi
-      .fn<() => Promise<string>>()
-      .mockRejectedValueOnce(new Error('redis down'))
-      .mockResolvedValue('done');
+    const work = vi.fn<[], Promise<string>>().mockRejectedValueOnce(new Error('redis down')).mockResolvedValue('done');
 
     expect(await retrying(work, [1, 1, 1])).toBe('done');
     expect(work).toHaveBeenCalledTimes(2);
@@ -15,7 +12,7 @@ describe('retrying', () => {
 
   it('rejects with the last error after every attempt failed', async () => {
     const work = vi
-      .fn<() => Promise<string>>()
+      .fn<[], Promise<string>>()
       .mockRejectedValueOnce(new Error('first'))
       .mockRejectedValueOnce(new Error('last'));
 

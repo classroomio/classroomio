@@ -1,5 +1,6 @@
 import * as z from 'zod/v4';
 
+import { BudgetExceededError, ModelConfigError } from '../llm/types';
 import type { QuizQuestion } from '../package/schema';
 import { questionTarget, type BlockLookup, type CheckIssue, type StructuredCaller } from './types';
 
@@ -97,11 +98,19 @@ function stepText(text: string): string {
   return normalize(text).replace(/[\s.。!?:;]+$/u, '');
 }
 
-/** Runs every call to the end, then rejects with the first failure, so no call of a failed batch outlives it. */
+/** A failure no retry can mend, which stops the whole check: the budget is spent or the model cannot be used. */
+export function stopsChecking(error: unknown): boolean {
+  return error instanceof BudgetExceededError || error instanceof ModelConfigError;
+}
+
+/** Runs every call to the end, then rejects with the first failure, so no call of a failed batch outlives it. A spent
+ * budget or an unusable model wins over a retryable failure, so the run stops instead of starting another batch. */
 export async function settledAll<Result>(calls: Array<Promise<Result>>): Promise<Result[]> {
   const settled = await Promise.allSettled(calls);
-  const failed = settled.find((outcome): outcome is PromiseRejectedResult => outcome.status === 'rejected');
-  if (failed) throw failed.reason;
+  const rejected = settled.filter((outcome): outcome is PromiseRejectedResult => outcome.status === 'rejected');
+  const stopped = rejected.find((outcome) => stopsChecking(outcome.reason));
+  if (stopped) throw stopped.reason;
+  if (rejected.length) throw rejected[0].reason;
 
   return settled.map((outcome) => (outcome as PromiseFulfilledResult<Result>).value);
 }
@@ -115,6 +124,10 @@ export function checkOrdering(question: QuizQuestion, blocks: BlockLookup): stri
     .map((id) => blocks.get(id))
     .filter((block) => block?.kind === 'step' && block.stepNumber !== undefined)
     .sort((left, right) => left!.stepNumber! - right!.stepNumber!);
+  const sequences = new Set(steps.map((step) => `${step!.pageUrl}#${step!.listId ?? ''}`));
+  if (sequences.size > 1) {
+    return 'the steps cited come from more than one numbered list; cite the steps of one list in its order';
+  }
   const ordered = question.orderedSteps ?? [];
   const stepTexts = steps.map((block) => stepText(block!.text));
   const positions = ordered.map((step) => stepTexts.indexOf(stepText(step)));
@@ -151,6 +164,21 @@ export async function checkAnswerKey(
 
   const labels = question.options.map((option) => option.label);
   const key = new Set(question.options.flatMap((option, index) => (option.correct ? [index] : [])));
+  const seen = new Set<string>();
+  for (const label of labels) {
+    const folded = label.trim().replace(/\s+/g, ' ');
+    if (seen.has(folded)) {
+      return [
+        {
+          target: where,
+          kind: 'ambiguous-option',
+          reason: `the label "${label.trim()}" names two options; every option needs its own label`
+        }
+      ];
+    }
+
+    seen.add(folded);
+  }
   const wrong = question.options.filter((option) => !option.correct).map((option) => option.label);
   const prompt = questionPrompt(question, labels, blocks);
   const solves = await settledAll(

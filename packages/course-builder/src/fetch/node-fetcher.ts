@@ -55,14 +55,23 @@ export function createGuardedLookup(options: GuardedLookupOptions = {}) {
 
   const resolveWithRetries = (
     hostname: string,
-    lookupOptions: dns.LookupOptions,
+    lookupOptions: dns.LookupOptions & { signal?: AbortSignal },
     attempt: number,
     done: (error: NodeJS.ErrnoException | null, addresses: dns.LookupAddress[]) => void
   ) => {
-    resolve(hostname, { ...lookupOptions, all: true }, (error, addresses) => {
+    const { signal, ...dnsOptions } = lookupOptions;
+    resolve(hostname, { ...dnsOptions, all: true }, (error, addresses) => {
       const transient = error && TRANSIENT_DNS_ERRORS.has(error.code ?? '');
       if (transient && attempt < retryDelaysMs.length) {
-        setTimeout(() => resolveWithRetries(hostname, lookupOptions, attempt + 1, done), retryDelaysMs[attempt]);
+        if (signal?.aborted) return;
+
+        const retry = setTimeout(() => {
+          signal?.removeEventListener('abort', onAbort);
+          resolveWithRetries(hostname, lookupOptions, attempt + 1, done);
+        }, retryDelaysMs[attempt]);
+        const onAbort = () => clearTimeout(retry);
+        signal?.addEventListener('abort', onAbort, { once: true });
+
         return;
       }
 
@@ -70,7 +79,11 @@ export function createGuardedLookup(options: GuardedLookupOptions = {}) {
     });
   };
 
-  return function guardedLookup(hostname: string, lookupOptions: dns.LookupOptions, callback: LookupCallback): void {
+  return function guardedLookup(
+    hostname: string,
+    lookupOptions: dns.LookupOptions & { signal?: AbortSignal },
+    callback: LookupCallback
+  ): void {
     const key = `${hostname}|${lookupOptions.family ?? 0}`;
     const answer = (addresses: dns.LookupAddress[]) => {
       const blocked = addresses.some((entry) => isPrivateAddress(entry.address));
@@ -105,6 +118,13 @@ export function createGuardedLookup(options: GuardedLookupOptions = {}) {
 }
 
 const guardedLookup = createGuardedLookup();
+
+/** The shared guarded lookup with the request's cancellation carried through, so an aborted request stops
+ * scheduling DNS retries. Node is given no signal of its own: its teardown already rejects the request. */
+function abortableLookup(signal: AbortSignal | undefined) {
+  return (hostname: string, lookupOptions: dns.LookupOptions, callback: LookupCallback): void =>
+    guardedLookup(hostname, { ...lookupOptions, signal }, callback);
+}
 const agentOptions = { keepAlive: true, scheduling: 'lifo', timeout: 5_000 } as const;
 const guardedHttpAgent = new http.Agent(agentOptions);
 const guardedHttpsAgent = new https.Agent(agentOptions);
@@ -163,13 +183,12 @@ function requestOnce(
       fail(error);
     };
     const onAbort = () => reject(signal?.reason);
-    signal?.addEventListener('abort', onAbort, { once: true });
     const isHttps = url.protocol === 'https:';
     const transport = isHttps ? https : http;
     const request = transport.request(url, {
       method: 'GET',
       agent: isHttps ? guardedHttpsAgent : guardedHttpAgent,
-      lookup: guardedLookup as never,
+      lookup: abortableLookup(signal),
       signal,
       headers: { accept: options.accept, 'accept-encoding': 'gzip, deflate, br', 'user-agent': userAgent }
     });
@@ -179,6 +198,7 @@ function requestOnce(
       reject(timedOut);
       request.destroy(timedOut);
     }, options.timeoutMs);
+    signal?.addEventListener('abort', onAbort, { once: true });
     request.on('error', (error: NodeJS.ErrnoException) => {
       if (signal?.aborted) return reject(signal.reason);
       if (error instanceof FetchError) return reject(error);

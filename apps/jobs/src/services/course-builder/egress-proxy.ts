@@ -130,7 +130,7 @@ export async function startEgressProxy(options: EgressProxyOptions): Promise<Egr
         port,
         method: request.method,
         path: `${target.pathname}${target.search}`,
-        headers,
+        headers: { ...headers, host: target.host },
         lookup: pinned.lookup,
         agent: false
       },
@@ -140,7 +140,7 @@ export async function startEgressProxy(options: EgressProxyOptions): Promise<Egr
         pipeline(upstreamResponse, response, () => undefined);
       }
     );
-    upstream.setTimeout(IDLE_TIMEOUT_MS, () => upstream.destroy());
+    upstream.setTimeout(IDLE_TIMEOUT_MS, () => upstream.destroy(new Error('egress upstream timeout')));
     upstream.on('error', () => {
       if (response.headersSent) response.destroy();
       else response.writeHead(502).end();
@@ -152,7 +152,14 @@ export async function startEgressProxy(options: EgressProxyOptions): Promise<Egr
   server.on('connect', async (request: http.IncomingMessage, socket: net.Socket, head: Buffer) => {
     socket.on('error', () => socket.destroy());
     const target = URL.parse(`http://${request.url ?? ''}`);
-    if (!target || target.pathname !== '/' || target.search || target.username || target.password) {
+    if (
+      !target ||
+      target.port === '' ||
+      target.pathname !== '/' ||
+      target.search ||
+      target.username ||
+      target.password
+    ) {
       socket.end('HTTP/1.1 400 Bad Request\r\n\r\n');
       return;
     }
@@ -174,7 +181,7 @@ export async function startEgressProxy(options: EgressProxyOptions): Promise<Egr
       port,
       lookup: pinned.lookup
     });
-    upstream.setTimeout(IDLE_TIMEOUT_MS, () => upstream.destroy());
+    upstream.setTimeout(IDLE_TIMEOUT_MS, () => upstream.destroy(new Error('egress upstream timeout')));
     upstream.on('connect', () => {
       established = true;
       socket.write('HTTP/1.1 200 Connection Established\r\n\r\n');

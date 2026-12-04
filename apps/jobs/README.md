@@ -115,8 +115,14 @@ the course-build worker logs a warning, skips those pages, and looks for a brows
 again on the first build after five minutes:
 
 ```bash
-pnpm --filter @cio/jobs-worker exec playwright-core install chromium-headless-shell
+pnpm --filter @cio/jobs-worker exec playwright-core install --with-deps chromium-headless-shell
 ```
+
+A hosted browser must be network-isolated with enforced public-only egress on every
+redirect hop: in CDP mode the worker has no egress proxy, so a page the hosted browser
+already fetched cannot be un-read. Where that policy cannot be enforced, use the local
+renderer instead. The local renderer runs unprivileged with Chromium's sandbox (see
+`docker/Dockerfile.jobs`), and still refuses private destinations through its own proxy.
 
 Or run a single worker directly:
 

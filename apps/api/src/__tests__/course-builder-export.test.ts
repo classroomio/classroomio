@@ -542,7 +542,11 @@ describe('course builder export', () => {
         blockType: 'process',
         input: CATALOGUE_SAMPLES.process!,
         citations: [CITATION],
-        images: [image(1, 'https://cdn.acme.com/new-chart.png'), image(0, 'http://cdn.acme.com/open.png')]
+        images: [
+          image(1, 'https://cdn.acme.com/new-chart.png'),
+          image(0, 'http://cdn.acme.com/open.png'),
+          image(5, 'https://cdn.acme.com/unused.png')
+        ]
       },
       {
         type: 'block',
@@ -573,6 +577,7 @@ describe('course builder export', () => {
     });
     expect(draft.lessonLanguages[1].content).toContain('<img src="https://cdn.acme.com/new-chart.png" alt="Board">');
     expect(draft.lessonLanguages[1].content).not.toContain('http://cdn.acme.com/open.png');
+    expect(draft.lessonLanguages[1].content).not.toContain('https://cdn.acme.com/unused.png');
     expect(draft.warnings.filter((warning) => warning.code === 'lesson-block-dropped')).toEqual([]);
   });
 
@@ -786,6 +791,12 @@ describe('course builder export', () => {
       { correctValue: false }
     ]);
     expect(quiz?.questions?.[0].options?.map((option) => option.isCorrect)).toEqual([true, false]);
+    expect(quiz?.questions?.flatMap((question) => question.options?.map((option) => option.label))).toEqual([
+      'Vrai',
+      'Faux',
+      'Vrai',
+      'Faux'
+    ]);
   });
 
   it('answers the exercise rules the product applies when it saves a question', () => {
@@ -793,6 +804,7 @@ describe('course builder export', () => {
       (exercise) => exercise.externalId === 'final-quiz'
     );
 
+    expect(quiz?.questions).toHaveLength(1);
     for (const question of quiz?.questions ?? []) {
       expect(getQuestionOptionIssues(question)).toEqual([]);
     }
@@ -813,6 +825,18 @@ describe('course builder export', () => {
     const drafts = toCourseImportDrafts(learningPackage());
 
     expect(drafts.map((draft) => draft.course.title)).toEqual(['Read a dashboard', 'Schedule a report']);
+  });
+
+  it('keeps each course with a repeated key, and refuses to pick one by key', () => {
+    const pkg = learningPackage();
+    const repeated = { ...pkg.courses[0], title: 'Read a dashboard again' };
+    const keyed = { ...pkg, courses: [pkg.courses[0], repeated] };
+
+    expect(toCourseImportDrafts(keyed).map((draft) => draft.course.title)).toEqual([
+      'Read a dashboard',
+      'Read a dashboard again'
+    ]);
+    expect(() => toCourseImportDraft(keyed, repeated.key)).toThrow(/more than one course/);
   });
   it('writes every fixed label in the course language the package carries', () => {
     const labels = {

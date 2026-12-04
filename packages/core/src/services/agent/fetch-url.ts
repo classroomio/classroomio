@@ -63,7 +63,7 @@ export function assertFetchableDocumentationUrl(rawUrl: string): URL {
   return parsed;
 }
 
-/** The page's links to its own host and port, over http or https. */
+/** The page's links to its own origin: same scheme, host and effective port, over http or https. */
 function extractSameOriginLinks(markdown: string, origin: URL): string[] {
   const seen = new Set<string>();
   const out: string[] = [];
@@ -73,11 +73,7 @@ function extractSameOriginLinks(markdown: string, origin: URL): string[] {
   while ((match = re.exec(markdown)) !== null) {
     try {
       const linkUrl = new URL(match[1]);
-      if (linkUrl.protocol !== 'http:' && linkUrl.protocol !== 'https:') {
-        continue;
-      }
-
-      if (linkUrl.host !== origin.host) {
+      if (!isSameOrigin(linkUrl, origin)) {
         continue;
       }
 
@@ -93,6 +89,22 @@ function extractSameOriginLinks(markdown: string, origin: URL): string[] {
   }
 
   return out;
+}
+
+/** Whether two URLs share an origin: same scheme, hostname and effective port. */
+function isSameOrigin(left: URL, right: URL): boolean {
+  if (left.protocol !== 'http:' && left.protocol !== 'https:') return false;
+
+  return (
+    left.protocol === right.protocol && left.hostname === right.hostname && effectivePort(left) === effectivePort(right)
+  );
+}
+
+/** The port a URL connects to: its explicit port, or its scheme's default. */
+function effectivePort(url: URL): string {
+  if (url.port) return url.port;
+
+  return url.protocol === 'https:' ? '443' : '80';
 }
 
 function guessPageTitle(markdown: string, fallbackUrl: string): string {
@@ -324,12 +336,13 @@ export async function fetchDocumentationUrl(params: {
     try {
       const cached = JSON.parse(cachedRaw) as CachedFetchPayload;
       const truncated = truncateMarkdown(cached.rawMarkdown);
+      const links = extractSameOriginLinks(cached.rawMarkdown, new URL(cached.url));
 
       return {
         url: cached.url,
         pageTitle: cached.pageTitle,
         content: wrapUntrustedMarkdown(cached.url, truncated.text),
-        links: cached.links,
+        links,
         contentTokens: Math.ceil(truncated.text.length / 4),
         fetchedAt: cached.fetchedAt,
         cacheHit: true

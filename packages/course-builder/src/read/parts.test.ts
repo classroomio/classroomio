@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { parseAllowPaths } from '../fetch/robots';
 import { Inventory, normalizePageUrl, pageOfMarkdownCopy, parseLlmsTxt } from './inventory';
-import { alternateFor, chooseLocale, pageLocale, textLanguage } from './locale';
+import { alternateFor, chooseLocale, pageLocale, textLanguage, urlLanguagePosition } from './locale';
 import { pageMedia } from './media';
 import { isRelevant } from './relevance';
 import {
@@ -72,7 +72,9 @@ describe('inventory', () => {
     const scans = [
       vi.spyOn(Map.prototype, 'values'),
       vi.spyOn(Map.prototype, 'entries'),
-      vi.spyOn(Map.prototype, 'forEach')
+      vi.spyOn(Map.prototype, 'forEach'),
+      vi.spyOn(Map.prototype, Symbol.iterator),
+      vi.spyOn(Map.prototype, 'keys')
     ];
     let taken = 0;
     while (inventory.nextPending()) taken += 1;
@@ -315,9 +317,11 @@ describe('structure', () => {
   });
 
   it('ignores menus that mostly link elsewhere', () => {
-    const html = `<nav>${['a', 'b', 'c', 'd', 'e'].map((name) => `<a href="/docs/${name}">${name}</a>`).join('')}${'<a href="https://social.example/x">x</a>'.repeat(10)}</nav>`;
+    const inScope = ['a', 'b', 'c', 'd', 'e'].map((name) => `<li><a href="/docs/${name}">${name}</a></li>`).join('');
+    const outOfScope = '<li><a href="https://social.example/x">x</a></li>'.repeat(10);
+    const html = `<nav><ul>${inScope}${outOfScope}</ul></nav>`;
 
-    expect(navigationTree(`<nav><ul>${html}</ul></nav>`, 'https://acme.com/docs', inAcmeDocs).edges).toEqual([]);
+    expect(navigationTree(html, 'https://acme.com/docs', inAcmeDocs).edges).toEqual([]);
   });
 
   it('treats a page that is mostly a list of links as an index of its children', () => {
@@ -349,6 +353,25 @@ describe('structure', () => {
       ['https://acme.com/docs', null],
       ['group:https://acme.com/docs/Reports', 'https://acme.com/docs'],
       ['https://acme.com/docs/reports/share', 'group:https://acme.com/docs/Reports']
+    ]);
+  });
+
+  it('keeps the markup trail when a JSON-LD trail holds an item it cannot place', () => {
+    const html =
+      `<script type="application/ld+json">${JSON.stringify({
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { position: 1, name: 'Home', item: 'https://acme.com/docs' },
+          { position: 2, item: 7 }
+        ]
+      })}</script>` +
+      '<nav aria-label="Breadcrumb"><ol><li><a href="/docs">Docs</a></li><li><a href="/docs/setup">Setup</a></li></ol></nav>';
+    const result = breadcrumbEdges(html, 'https://acme.com/docs/setup/install');
+
+    expect(result.edges.map((edge) => [edge.childId, edge.parentId])).toEqual([
+      ['https://acme.com/docs', null],
+      ['https://acme.com/docs/setup', 'https://acme.com/docs'],
+      ['https://acme.com/docs/setup/install', 'https://acme.com/docs/setup']
     ]);
   });
 
@@ -534,9 +557,10 @@ describe('pageLocale', () => {
     );
     expect(pageLocale('<html data-lang="en" lang="fr">', 'https://acme.com/docs/start')).toBe('fr');
     expect(pageLocale('<html lang="fr" data-lang="en">', 'https://acme.com/docs/start')).toBe('fr');
+    expect(pageLocale('<html data-note="set lang = \'en\'" lang="fr">', 'https://acme.com/docs/start')).toBe('fr');
     expect(pageLocale('<html lang="en_US">', 'https://acme.com/docs/start')).toBe('en-us');
     expect(pageLocale('<html lang="de-u-co-phonebk">', 'https://acme.com/docs/start')).toBe('de-u-co-phonebk');
-    expect(pageLocale('<html lang="de-u">', 'https://acme.com/de/start')).toBe('de');
+    expect(pageLocale('<html lang="de-u">', 'https://acme.com/fr/start')).toBe('fr');
   });
 
   it('takes a first path segment as the language only when it is a real language code', () => {
@@ -544,6 +568,9 @@ describe('pageLocale', () => {
     expect(pageLocale('<html><body></body></html>', 'https://acme.com/fr-ca/install')).toBe('fr-ca');
     expect(pageLocale('<html><body></body></html>', 'https://acme.com/hc/en-us/articles/1')).toBeNull();
     expect(pageLocale('<html><body></body></html>', 'https://acme.com/ui/buttons')).toBeNull();
+    expect(urlLanguagePosition('https://acme.com/no-code/install')).toBeNull();
+    expect(urlLanguagePosition('https://acme.com/it-help/install')).toBeNull();
+    expect(urlLanguagePosition('https://acme.com/pt-br/install')).toBe(0);
   });
 });
 
@@ -571,6 +598,11 @@ describe('isRelevant', () => {
       true
     );
     expect(isRelevant(['Ship faster', 'A chpater', 'Graphs help'], 'hp.com', [])).toBe(false);
+    expect(isRelevant(['Install PHP Composer', 'Run php composer install', 'Composer needs php'], 'hp.com', [])).toBe(
+      false
+    );
+    expect(isRelevant(['hpcloud docs', 'hpcloud guides', 'hpcloud help'], 'hp.com', [])).toBe(false);
+    expect(isRelevant(['Open hpcom', 'Write hp.com', 'The HP printer'], 'hp.com', [])).toBe(true);
   });
 
   it('still finds such a name where the pages write it', () => {

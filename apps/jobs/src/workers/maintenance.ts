@@ -41,6 +41,23 @@ import { log } from '../utils/logger';
 
 const connection = createRedisConnection();
 
+const QUEUED_STAGE_TYPES = ['waiting', 'prioritized', 'delayed', 'paused'] as const;
+const QUEUED_SCAN_PAGE = 100;
+
+/** The build ids with a stage waiting in this queue, read in bounded pages so a deep queue stays cheap. */
+async function listQueuedJobIds(queue: Queue): Promise<string[]> {
+  const ids: string[] = [];
+
+  for (let start = 0; ; start += QUEUED_SCAN_PAGE) {
+    const page = await queue.getJobs([...QUEUED_STAGE_TYPES], start, start + QUEUED_SCAN_PAGE - 1);
+    for (const stage of page) {
+      const jobId = (stage?.data as { jobId?: unknown } | null)?.jobId;
+      if (typeof jobId === 'string' && jobId) ids.push(jobId);
+    }
+    if (page.length < QUEUED_SCAN_PAGE) return ids;
+  }
+}
+
 const worker = new Worker(
   QUEUE_NAMES.maintenance,
   async (job) => {
@@ -119,12 +136,8 @@ const worker = new Worker(
 
     if (job.name === JOB_NAMES.maintenance.courseBuildReap) {
       const cutoffIso = new Date(Date.now() - COURSE_BUILD_STALE_MINUTES * 60 * 1_000).toISOString();
-      const queuedStages = await Promise.all(
-        courseBuildQueues.map((queue) => queue.getJobs(['waiting', 'prioritized', 'delayed', 'paused']))
-      );
-      const queuedJobIds = [
-        ...new Set(queuedStages.flat().flatMap((stage) => (stage?.data?.jobId ? [String(stage.data.jobId)] : [])))
-      ];
+      const queuedStages = await Promise.all(courseBuildQueues.map((queue) => listQueuedJobIds(queue)));
+      const queuedJobIds = [...new Set(queuedStages.flat())];
       const stalled = await reapStalledCourseBuilds(cutoffIso, queuedJobIds);
 
       if (stalled.length > 0) {

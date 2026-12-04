@@ -6,6 +6,7 @@ import {
 import { ZCourseImportDraftPayload, type TCourseImportDraftPayload } from '@cio/utils/validation';
 import {
   createCourseBuildCourses,
+  getCourseBuildCourseById,
   updateCourseBuildCourse,
   withRunningCourseBuildJob
 } from '@cio/db/queries/course-build';
@@ -91,7 +92,7 @@ function withProduct(template: string, product: string): string {
  */
 export function buildOutlineDraft(input: OutlineInput): TCourseImportDraftPayload {
   const product = input.productName.trim();
-  const locale = Object.hasOwn(OUTLINE_COPY, input.locale) ? input.locale : 'en';
+  const locale = outlineLocale(input.locale);
   const copy: OutlineCopy = OUTLINE_COPY[locale];
   const homepage = input.homepageDescription ? oneLine(input.homepageDescription) : '';
   const description = homepage ? `${copy.marker}. ${homepage}` : `${copy.marker}.`;
@@ -157,6 +158,17 @@ export interface CreateLastResortCourseInput {
   createdVia: TCreatedVia;
 }
 
+export interface ResumeLastResortCourseInput extends CreateLastResortCourseInput {
+  row: TCourseBuildCourse;
+}
+
+/** The outline's locale: a regional tag resolves to its base language, and anything unsupported stays English. */
+function outlineLocale(locale: string): string {
+  const base = locale.toLowerCase().split('-')[0];
+
+  return Object.hasOwn(OUTLINE_COPY, base) ? base : 'en';
+}
+
 /**
  * Creates the outline course of a build that could read nothing: a build course row marked `outline`, the course in
  * the workspace unpublished, and the row ready. Returns null, and leaves no course behind, when the build stopped
@@ -173,7 +185,12 @@ export async function createLastResortCourse(input: CreateLastResortCourseInput)
     position: 0,
     title: draft.course.title,
     status: 'EXPORTING' as const,
-    plan: { basis: 'outline', reason: input.request.reason },
+    plan: {
+      basis: 'outline',
+      reason: input.request.reason,
+      sectionsTotal: draft.sections.length,
+      lessonsTotal: draft.lessons.length
+    },
     sectionsTotal: draft.sections.length,
     sectionsWritten: draft.sections.length
   };
@@ -181,6 +198,35 @@ export async function createLastResortCourse(input: CreateLastResortCourseInput)
   const row = created?.[0];
   if (!row) return null;
 
+  return publishOutlineRow({ ...input, row });
+}
+
+/**
+ * Finishes an outline row a worker left behind: publishes its course again under the same idempotency key, reusing
+ * the course an earlier attempt already created, and marks the row ready. A row already ready is left for the caller
+ * to settle.
+ */
+export async function resumeLastResortCourse(input: ResumeLastResortCourseInput): Promise<TCourseBuildCourse | null> {
+  const draft = buildOutlineDraft({
+    productName: input.productName,
+    locale: input.locale,
+    homepageDescription: input.request.homepageDescription
+  });
+
+  return publishOutlineRow({ ...input, draft });
+}
+
+async function publishOutlineRow(
+  input: CreateLastResortCourseInput & { row: TCourseBuildCourse; draft?: TCourseImportDraftPayload }
+): Promise<TCourseBuildCourse | null> {
+  const draft =
+    input.draft ??
+    buildOutlineDraft({
+      productName: input.productName,
+      locale: input.locale,
+      homepageDescription: input.request.homepageDescription
+    });
+  const row = input.row;
   let published: Awaited<ReturnType<typeof publishImportDraft>>;
   let createdCourseId: string | null = null;
   try {
@@ -191,6 +237,8 @@ export async function createLastResortCourse(input: CreateLastResortCourseInput)
       sourceArtifacts: [],
       idempotencyKey: `course-build:${row.id}`,
       createdVia: input.createdVia,
+      existingCourseId: row.courseId,
+      courseSeedKey: `course-build:${row.id}`,
       onCourseCreated: async (courseId) => {
         createdCourseId = courseId;
         await updateCourseBuildCourse(row.id, { courseId });
@@ -207,8 +255,22 @@ export async function createLastResortCourse(input: CreateLastResortCourseInput)
     courseId: published.courseId,
     courseImportDraftId: published.courseImportDraftId
   };
-  const ready = await withRunningCourseBuildJob(input.job.id, (tx) => updateCourseBuildCourse(row.id, readyPatch, tx));
-  if (!ready) await discardOutlineCourse(input.job.id, published.courseId);
+  let ready: TCourseBuildCourse | null = null;
+  try {
+    ready = await withRunningCourseBuildJob(input.job.id, (tx) => updateCourseBuildCourse(row.id, readyPatch, tx));
+  } catch (error) {
+    console.error('course-build.outline_ready_record_failed', {
+      jobId: input.job.id,
+      rowId: row.id,
+      error: String(error)
+    });
+  }
+  if (ready) return ready;
 
-  return ready;
+  const current = await getCourseBuildCourseById(row.id);
+  if (current?.status === 'READY') return current;
+
+  await discardOutlineCourse(input.job.id, published.courseId);
+
+  return null;
 }

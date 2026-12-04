@@ -27,7 +27,7 @@ export function hostOwnership(host: string, brandDomain: string): HostOwnership 
   return registrableDomain(host) === brandDomain ? 'own' : 'foreign';
 }
 
-/** Whether HTML mentions the brand anywhere, markup included. Used for pages reached on another domain. */
+/** Whether HTML mentions the brand anywhere, markup included. Query strings never count: pass the body only. */
 export function mentionsBrand(html: string, brandDomain: string): boolean {
   const slug = brandSlug(brandDomain);
   if (slug.length < MIN_BRAND_LENGTH) return normalize(html).includes(normalize(brandDomain));
@@ -37,14 +37,58 @@ export function mentionsBrand(html: string, brandDomain: string): boolean {
   return lower.includes(slug) || lower.includes(brandLabel(brandDomain));
 }
 
+/** Whether a host name carries the brand: a whole label for a short brand, a label containing a longer slug. */
+export function hostCarriesBrand(hostname: string, brandDomain: string): boolean {
+  if (hostOwnership(hostname, brandDomain) === 'own') return true;
+
+  const slug = brandSlug(brandDomain);
+  const labels = hostname
+    .toLowerCase()
+    .split(/[._\\/-]/)
+    .filter(Boolean);
+  if (slug.length < MIN_BRAND_LENGTH) return labels.some((label) => label === slug);
+
+  return labels.some((label) => label.includes(slug));
+}
+
+/**
+ * Whether a URL itself names the brand: a host label or a path segment carrying the slug. The query string and the
+ * fragment never count, so a referral parameter cannot pass for brand evidence.
+ */
+export function urlNamesBrand(url: string, brandDomain: string): boolean {
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return false;
+  }
+
+  const slug = brandSlug(brandDomain);
+  const segments = [
+    ...parsed.hostname.toLowerCase().split(/[._\\/-]/),
+    ...parsed.pathname.toLowerCase().split(/[._\\/-]/)
+  ].filter(Boolean);
+  if (slug.length < MIN_BRAND_LENGTH) {
+    return (
+      segments.some((segment) => segment === slug) || segments.some((segment) => segment === normalize(brandDomain))
+    );
+  }
+
+  return segments.some((segment) => segment.includes(slug));
+}
+
 /** Whether a name is the brand's: a long slug anywhere in it, a short one only as a whole word or with its domain. */
 function namesBrand(name: string, brandDomain: string): boolean {
   const slug = brandSlug(brandDomain);
   if (slug.length >= MIN_BRAND_LENGTH) return normalize(name).includes(slug);
 
   const words = name.toLowerCase().split(/[^a-z0-9]+/);
+  const dotted = name
+    .toLowerCase()
+    .split(/[^a-z0-9.]+/)
+    .filter(Boolean);
 
-  return words.includes(slug) || normalize(name).includes(normalize(brandDomain));
+  return words.includes(slug) || dotted.includes(brandDomain.toLowerCase());
 }
 
 /**
@@ -57,7 +101,8 @@ export function identifiesAsBrand(html: string, brandDomain: string): boolean {
     head.match(/<title[^>]*>([^<]*)<\/title>/i)?.[1],
     head.match(/<meta[^>]+property=["']og:site_name["'][^>]*content=["']([^"']*)/i)?.[1],
     head.match(/<meta[^>]+content=["']([^"']*)["'][^>]*property=["']og:site_name["']/i)?.[1],
-    head.match(/<meta[^>]+name=["']application-name["'][^>]*content=["']([^"']*)/i)?.[1]
+    head.match(/<meta[^>]+name=["']application-name["'][^>]*content=["']([^"']*)/i)?.[1],
+    head.match(/<meta[^>]+content=["']([^"']*)["'][^>]*name=["']application-name["']/i)?.[1]
   ];
 
   return names.some((name) => name !== undefined && namesBrand(name, brandDomain));
