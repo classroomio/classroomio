@@ -185,7 +185,7 @@ export const ZQuizQuestion = z
       for (const [index, option] of question.options.entries()) {
         const folded = option.label.trim().replace(/\s+/g, ' ');
         if (seen.has(folded))
-          fail(['options', index, 'label'], 'Two options share a label; give every option its own label');
+          fail(['options', index, 'label'], 'two options share a label; give every option its own label');
         seen.add(folded);
       }
     }
