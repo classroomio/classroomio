@@ -40,7 +40,6 @@
 <PrototypeHead
   title="ClassroomIO Branded Academies"
   description="Give your learners an academy with your logo, colours, web address and sign-in. Learners only ever see your brand."
-  stylesheets={['/home/branded-academies.css']}
 />
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">

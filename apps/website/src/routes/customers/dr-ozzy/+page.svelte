@@ -11,8 +11,6 @@
 <PrototypeHead
   title="Dr Ozzy | ClassroomIO Customers"
   description="How Dr Ozzy keeps the focus on learning with ClassroomIO, the open source customer education platform."
-  stylesheets={['/home/customers.css']}
-  sections={false}
 />
 
 <main id="top" class="cu">

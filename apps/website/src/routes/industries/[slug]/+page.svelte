@@ -46,11 +46,7 @@
   }
 </script>
 
-<PrototypeHead
-  title={`ClassroomIO for ${industry.title}`}
-  description={industry.meta}
-  stylesheets={['/home/industry.css', '/home/kit.css']}
-/>
+<PrototypeHead title={`ClassroomIO for ${industry.title}`} description={industry.meta} />
 
 <main id="top" class="kit">
   <section class="ih-wrap" class:in={heroIn} data-hero aria-labelledby="hero-title">

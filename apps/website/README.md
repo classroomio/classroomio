@@ -26,3 +26,13 @@ pnpm kv:create
 ```
 
 Local `vite dev` / prerender use Wrangler’s local KV via `platformProxy` in `svelte.config.js`.
+
+## Page stylesheets (`/home/*.css`)
+
+Pages in the new design are styled by the static stylesheets in `static/home/`. The root layout adds them, not the page:
+
+- To give a page those styles, add its SvelteKit route ID (for example `/pricing`, `/industries/[slug]` or `/(marketing)/cohort-training`) and its stylesheets to `STYLESHEETS_BY_ROUTE` in `src/lib/utils/page-stylesheets.ts`. A route that is not listed gets none of them.
+- Add a new stylesheet to `PAGE_STYLESHEETS` in that file, in the order it should cascade.
+- `PrototypeHead` sets the page title, meta description and a few inline style overrides for the navigation, footer and `main#top`. It does not load the page stylesheets.
+
+On a client-side navigation the layout loads the next page's stylesheets before the page switches. It waits up to 4 seconds, then switches anyway. A stylesheet that failed to load is requested again the next time you open a page that uses it.

@@ -161,7 +161,7 @@ export function mini(kind: string): string {
   }
 
   if (kind === 'billing') {
-    return `<div class="m-mini"><span class="m-label">Starter</span><div class="m-toggle"><span class="on">Monthly</span><span>Yearly</span></div><b>$39 <small style="font-size:12px;font-weight:500">per month</small></b><span>Or $390 per year.</span></div>`;
+    return `<div class="m-mini"><span class="m-label">Starter</span><div class="m-toggle"><span class="on">Monthly</span><span>Yearly</span></div><b>$39 <small style="font-size:12px;font-weight:500">per month</small></b><span>Or $239.88 per year.</span></div>`;
   }
 
   if (kind === 'certificate') {

@@ -223,7 +223,7 @@
     dy: 0
   }));
   const stageAsk = document.querySelector('.hs .ask');
-  const stagePinned = () => window.innerWidth > 860 && !reduceMotion;
+  const stagePinned = () => window.innerWidth > 860 && !reduceMotion && !stage.classList.contains('hs-static');
   const smooth = (t) => t * t * (3 - 2 * t);
 
   const measureStage = () => {

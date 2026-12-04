@@ -188,7 +188,7 @@ organization.account_id → account.id
 | Enterprise | Unlimited | included |
 
 - Extras prorate normally.
-- Annual subscriptions: workspace add-ons priced at 10× monthly (2 months free), matching plan annual logic.
+- Annual subscriptions: workspace add-ons priced at 10× monthly (2 months free).
 
 ## Success metrics
 

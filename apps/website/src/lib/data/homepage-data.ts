@@ -8,7 +8,7 @@ export const FAQ_ITEMS = [
   {
     question: 'How does ClassroomIO pricing work?',
     answer:
-      'There are four plans. Starter is $39 a month for 200 monthly active learners. Growth is $99 for 1,000, with your own domain, the API and webhooks. Scale is $299 for 5,000. Enterprise is priced by quote and includes SSO. Yearly billing gives two months free.'
+      'There are four plans. Starter is $39 a month for 200 monthly active learners. Growth is $99 for 1,000, with your own domain, the API and webhooks. Scale is $299 for 5,000. Enterprise is priced by quote and includes SSO. Yearly billing is about half price.'
   },
   {
     question: 'Can I use my own domain and branding?',
@@ -39,12 +39,19 @@ export interface StoryTab {
   text?: string;
 }
 
+export interface StoryVideo {
+  src: string;
+  poster: string;
+  title: string;
+}
+
 export interface StorySlide {
   tab: StoryTab;
   photo: {
     src: string;
     alt: string;
     portrait?: boolean;
+    position?: string;
     hasPlay?: boolean;
     storyLength?: string;
   };
@@ -55,11 +62,7 @@ export interface StorySlide {
     alt: string;
     mono?: boolean;
   };
-  link?: {
-    href: string;
-    text: string;
-    external?: boolean;
-  };
+  video?: StoryVideo;
   stats: Array<{ label: string; detail: string }>;
 }
 
@@ -76,10 +79,10 @@ export const STORY_SLIDES: StorySlide[] = [
       '“I think my favorite part of using ClassroomIO, however, has been the extremely professional and prompt response from their team.”',
     person: 'Andrew Bedell · Strategy and Operations Intern',
     logo: { src: '/home/images/sensorhubb-logo.png', alt: 'SensorHubb', mono: true },
-    link: {
-      href: 'https://assets.cdn.clsrio.com/www/home/andrew-bedell-sensorhubb-website.mp4',
-      text: 'Watch the story',
-      external: true
+    video: {
+      src: 'https://assets.cdn.clsrio.com/www/home/andrew-bedell-sensorhubb-website.mp4',
+      poster: '/home/images/sensorhubb-poster.webp',
+      title: 'Andrew Bedell on building SensorHubb customer training with ClassroomIO'
     },
     stats: [
       { label: '5 stars', detail: 'What Andrew would give ClassroomIO' },
@@ -93,7 +96,13 @@ export const STORY_SLIDES: StorySlide[] = [
       src: '/home/images/arfeen-hkan.png',
       alt: 'Arfeen Khan'
     },
-    photo: { src: '/home/images/arfeen-hkan.png', alt: 'Arfeen Khan', portrait: true },
+    photo: {
+      src: '/home/images/arfeen-khan-poster.webp',
+      alt: 'Arfeen Khan',
+      position: 'center 80%',
+      hasPlay: true,
+      storyLength: 'Customer story · 2:52'
+    },
     quote:
       '“The test was simple: can I change this myself, and can I keep what is mine private? ClassroomIO was the first thing that answered yes to both.”',
     person: 'Arfeen Khan',
@@ -101,10 +110,10 @@ export const STORY_SLIDES: StorySlide[] = [
       src: '/home/images/arfeen-hkan.png',
       alt: 'Arfeen Khan'
     },
-    link: {
-      href: 'https://assets.cdn.clsrio.com/www/home/arfeen-khan-testimonial.mp4',
-      text: 'Watch the story',
-      external: true
+    video: {
+      src: 'https://assets.cdn.clsrio.com/www/home/arfeen-khan-testimonial.mp4',
+      poster: '/home/images/arfeen-khan-poster.webp',
+      title: 'Arfeen Khan on teaching with ClassroomIO'
     },
     stats: [
       { label: 'Paid and free', detail: 'Training classes set up for their clients' },
@@ -217,9 +226,9 @@ export const CLOUD_PLANS: PricingPlan[] = [
     name: 'Starter',
     description: 'For teams launching their first academy.',
     monthlyPrice: '39',
-    yearlyPrice: '32.50',
+    yearlyPrice: '19.99',
     monthlyBill: 'Billed monthly',
-    yearlyBill: 'Billed $390 a year',
+    yearlyBill: 'Billed $239.88 a year',
     chip: '200 monthly active learners',
     cta: { text: 'Get started', href: '/signup', style: 'line' },
     delay: '0s',
@@ -240,9 +249,9 @@ export const CLOUD_PLANS: PricingPlan[] = [
     tag: 'Most popular',
     description: 'The main plan, with your own domain and the API.',
     monthlyPrice: '99',
-    yearlyPrice: '82.50',
+    yearlyPrice: '49.99',
     monthlyBill: 'Billed monthly',
-    yearlyBill: 'Billed $990 a year',
+    yearlyBill: 'Billed $599.88 a year',
     chip: '1,000 monthly active learners',
     cta: { text: 'Start 14-day free trial', href: '/signup', style: 'blue' },
     isMain: true,
@@ -264,9 +273,9 @@ export const CLOUD_PLANS: PricingPlan[] = [
     name: 'Scale',
     description: 'For larger programmes running several academies.',
     monthlyPrice: '299',
-    yearlyPrice: '249',
+    yearlyPrice: '149.99',
     monthlyBill: 'Billed monthly',
-    yearlyBill: 'Billed $2,990 a year',
+    yearlyBill: 'Billed $1,799.88 a year',
     chip: '5,000 monthly active learners',
     cta: { text: 'Get started', href: '/signup', style: 'line' },
     delay: '.16s',
@@ -316,7 +325,7 @@ export const SELF_HOSTED_PLANS = [
   {
     name: 'Self-hosted License',
     description: 'A commercial licence for one organisation.',
-    price: '$2,990',
+    price: '$1,999',
     priceSuffix: '/year',
     cta: { text: 'Get a license', href: 'https://cal.com/classroomio/enterprise', style: 'blue' as const },
     isMain: true,
@@ -360,17 +369,17 @@ export interface CompareSection {
 
 export const COMPARE_PLAN_HEADERS = [
   { key: 'feature', label: 'Features', sub: 'What each plan includes', isFeature: true },
-  { key: 'starter', label: 'Starter', monthly: '39', yearly: '32.50', displayYearly: '$32.50', sub: 'a month' },
+  { key: 'starter', label: 'Starter', monthly: '39', yearly: '19.99', displayYearly: '$19.99', sub: 'a month' },
   {
     key: 'growth',
     label: 'Growth',
     monthly: '99',
-    yearly: '82.50',
-    displayYearly: '$82.50',
+    yearly: '49.99',
+    displayYearly: '$49.99',
     sub: 'a month',
     isMain: true
   },
-  { key: 'scale', label: 'Scale', monthly: '299', yearly: '249', displayYearly: '$249', sub: 'a month' },
+  { key: 'scale', label: 'Scale', monthly: '299', yearly: '149.99', displayYearly: '$149.99', sub: 'a month' },
   { key: 'enterprise', label: 'Enterprise', custom: 'Custom', sub: 'annual' }
 ] as const;
 

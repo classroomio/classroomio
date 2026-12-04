@@ -123,7 +123,6 @@
 <PrototypeHead
   title="Blog · ClassroomIO"
   description="Guides, product updates and stories about customer education from the ClassroomIO team."
-  stylesheets={['/home/resources.css']}
 />
 
 <main id="top" class="kit">

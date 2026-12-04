@@ -59,7 +59,7 @@
   {@html jsonLdScript(jsonLd)}
 </svelte:head>
 
-<PrototypeHead title={page.seo.title} description={page.seo.meta} stylesheets={['/home/kit.css']} />
+<PrototypeHead title={page.seo.title} description={page.seo.meta} />
 
 <div class="alternative-page pt-18">
   <div class="hero-wrap">

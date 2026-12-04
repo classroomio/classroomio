@@ -1,11 +1,22 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import PrototypeHead from '$lib/components/homepage/prototype-head.svelte';
-  import { STORY_SLIDES } from '$lib/data/homepage-data';
+  import { STORY_SLIDES, type StoryVideo } from '$lib/data/homepage-data';
   import { CUSTOMER_CARDS } from '$lib/data/customers';
   import FaqSection from '$lib/components/homepage/faq-section.svelte';
   import CtaSection from '$lib/components/homepage/cta-section.svelte';
+  import StoryVideoDialog from '$lib/components/homepage/story-video-dialog.svelte';
   import { loadPrototypeScripts } from '$lib/utils/load-prototype-scripts';
+
+  let isVideoOpen = $state(false);
+  let playingVideo = $state<StoryVideo | null>(null);
+  let videoOpener = $state<HTMLElement | null>(null);
+
+  function playVideo(video: StoryVideo, opener: HTMLElement) {
+    playingVideo = video;
+    videoOpener = opener;
+    isVideoOpen = true;
+  }
 
   onMount(() => loadPrototypeScripts(['/home/customers.js', '/home/flow.js']));
 </script>
@@ -13,8 +24,6 @@
 <PrototypeHead
   title="Customer Stories | ClassroomIO"
   description="How training businesses, software companies and educators teach with ClassroomIO, the open source customer education platform."
-  stylesheets={['/home/customers.css']}
-  sections={false}
 />
 
 <main id="top" class="cu">
@@ -67,9 +76,15 @@
             <div class="ts-slide" class:on={index === 0}>
               <div class="ts-card">
                 <div class="ts-photo" class:ts-portrait={slide.photo.portrait}>
-                  <img src={slide.photo.src} alt={slide.photo.alt} />
-                  {#if slide.photo.hasPlay}
-                    <span class="play" aria-hidden="true"></span>
+                  <img src={slide.photo.src} alt={slide.photo.alt} style:object-position={slide.photo.position} />
+                  {#if slide.photo.hasPlay && slide.video}
+                    {@const video = slide.video}
+                    <button
+                      class="play"
+                      type="button"
+                      aria-label={video.title}
+                      onclick={(event) => playVideo(video, event.currentTarget)}
+                    ></button>
                     <span class="story-len">{slide.photo.storyLength}</span>
                   {/if}
                 </div>
@@ -82,12 +97,10 @@
                         ><img class:mono={slide.logo.mono} src={slide.logo.src} alt={slide.logo.alt} /></span
                       >
                     {/if}
-                    {#if slide.link}
-                      <a
-                        class="ts-link"
-                        href={slide.link.href}
-                        target={slide.link.external ? '_blank' : undefined}
-                        rel={slide.link.external ? 'noopener' : undefined}>{slide.link.text} <span>›</span></a
+                    {#if slide.video}
+                      {@const video = slide.video}
+                      <button class="ts-link" type="button" onclick={(event) => playVideo(video, event.currentTarget)}
+                        >Watch the story <span>›</span></button
                       >
                     {/if}
                   </div>
@@ -138,3 +151,5 @@
 
   <CtaSection />
 </main>
+
+<StoryVideoDialog bind:open={isVideoOpen} video={playingVideo} opener={videoOpener} />

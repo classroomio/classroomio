@@ -10,7 +10,6 @@
 <PrototypeHead
   title="ClassroomIO AI Agents"
   description="Connect Claude, Cursor, Codex or any MCP client to ClassroomIO and run your academy in plain English, inside the permissions you approve."
-  stylesheets={['/home/ai-agents.css']}
 />
 
 <main id="top" class="ag">
