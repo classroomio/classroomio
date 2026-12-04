@@ -428,7 +428,7 @@
 
   <div class="mt-10 grid items-start gap-6 lg:grid-cols-2">
     <section class="space-y-4">
-      <div class="flex h-8 items-start justify-between">
+      <div class="flex h-8 items-center justify-between">
         <h2 class="ui:text-muted-foreground text-sm font-semibold tracking-[0.14em] uppercase">
           {$t('dashboard.upcoming_exercises')}
         </h2>
@@ -479,7 +479,7 @@
     </section>
 
     <section class="space-y-4">
-      <div class="flex h-8 items-start justify-between">
+      <div class="flex h-8 items-center justify-between">
         <h2 class="ui:text-muted-foreground text-sm font-semibold tracking-[0.14em] uppercase">
           {$t('dashboard.explore_something_new')}
         </h2>
@@ -492,10 +492,8 @@
       <div class="ui:bg-card divide-y overflow-hidden rounded border">
         {#each learnerPathStore.explorePaths as path}
           <a href={path.href} class="ui:transition-colors hover:ui:bg-muted/60 flex items-center gap-3 p-3">
-            <div
-              class="ui:bg-primary ui:text-primary-foreground flex size-8 shrink-0 items-center justify-center rounded-md"
-            >
-              <PathIcon class="size-2" color="white" />
+            <div class="ui:bg-primary/10 ui:text-primary flex size-8 shrink-0 items-center justify-center rounded-md">
+              <PathIcon size={16} />
             </div>
             <div class="min-w-0 flex-1">
               <p class="truncate text-sm font-medium">{path.name}</p>
