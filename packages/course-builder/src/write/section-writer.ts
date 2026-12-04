@@ -704,7 +704,8 @@ function lessonBlocks(
       const title = typeof parsed?.title === 'string' ? parsed.title.trim() : '';
       const input = candidate ? { ...candidate.input, ...(title && { title }) } : parsed;
       const bodyAt = chunk.text.indexOf('\n', before.length) + 1;
-      const bodyCitations = chunk.citedBetween?.(bodyAt, bodyAt + body.length) ?? chunk.citations;
+      const inBody = chunk.citedBetween?.(bodyAt, bodyAt + body.length);
+      const bodyCitations = inBody ?? (before.trim() ? [] : chunk.citations);
       const citations = candidate ? mergeCitations(bodyCitations, [candidate.citation]) : bodyCitations;
       if (!input || (!citations.length && !named)) {
         problems.push(

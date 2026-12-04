@@ -15,6 +15,7 @@ import {
   settledAll
 } from './answer-keys';
 import { checkCourse, orphanedQuestions, withCheckedCatalogueBlocks } from './check-course';
+import { mergeSmallSections } from './section-merges';
 import {
   checkLessonClaims,
   CLAIM_CHECKER_SYSTEM,
@@ -651,6 +652,45 @@ describe('course checks', () => {
   });
 });
 
+describe('section merges', () => {
+  it('keeps one true/false question when a small section merges into the one before it', () => {
+    const trueFalse = (prompt: string): QuizQuestion => ({
+      type: 'true-false',
+      prompt,
+      points: 1,
+      options: [
+        { label: 'True', correct: true },
+        { label: 'False', correct: false }
+      ],
+      answer: true,
+      supportBlockIds: ['b1'],
+      bloom: 'remember'
+    });
+    const merged = course();
+    merged.sections[0].check.push(trueFalse('A meter reports every 15 minutes.'));
+    merged.sections = [
+      merged.sections[0],
+      {
+        key: 'small',
+        title: 'One lesson',
+        lessons: [{ key: 'only', title: 'Only lesson', sourceUrls: [PAGE], blocks: [] }],
+        check: [trueFalse('Readings are kept for two years.'), single('How often?')]
+      }
+    ];
+
+    const { course: out, merges } = mergeSmallSections(merged);
+    const kept = out.sections[0].check;
+
+    expect(out.sections.map((section) => section.key)).toEqual(['basics']);
+    expect(kept.filter((entry) => entry.type === 'true-false').map((entry) => entry.prompt)).toEqual([
+      'A meter reports every 15 minutes.'
+    ]);
+    expect(kept[kept.length - 1].type).toBe('single');
+    expect(merges).toHaveLength(1);
+    expect(merges[0].reason).toContain('1 extra true/false question was left out');
+  });
+});
+
 describe('catalogued block checks', () => {
   const CHART: CatalogueBlock = {
     type: 'chart',
@@ -820,6 +860,34 @@ describe('in-lesson questions and key terms', () => {
     expect(checked.removed).toHaveLength(3);
   });
 
+  it('keeps the blocks the checker named when it verifies a term meaning elsewhere', async () => {
+    const caller = fakeCaller((request) => {
+      if (request.system === MATCHING_SOLVER_SYSTEM)
+        return {
+          matches: [
+            { term: 1, meaning: 1, reason: '' },
+            { term: 2, meaning: 2, reason: '' }
+          ]
+        };
+
+      return {
+        verdicts: [
+          { claimIndex: 1, verdict: 'supported-elsewhere', sourceBlockIds: ['b2'], reason: 'b2 states it' },
+          { claimIndex: 2, verdict: 'supported', sourceBlockIds: [], reason: '' }
+        ]
+      };
+    });
+    const terms = [
+      term('what', 'Reading', 'A reading is a value a meter reports'),
+      term('what', 'Interval', 'The interval is the 15 minutes between readings', ['b2'])
+    ];
+
+    const checked = await checkReinforcement(caller, reinforcement([], terms), BLOCKS, citationsOf);
+
+    expect(checked.decks[0].terms[0].supportBlockIds).toEqual(['b1', 'b2']);
+    expect(checked.decks[0].terms[1].supportBlockIds).toEqual(['b2']);
+  });
+
   it('retries only the deck check that failed, after both have settled', async () => {
     let matchFailures = 1;
     const caller = fakeCaller((request) => {
@@ -864,6 +932,31 @@ describe('in-lesson questions and key terms', () => {
     expect(placed.placed).toEqual({ questions: 1, decks: 0 });
     expect(placed.removed.map((entry) => entry.reason)).toEqual([
       'in-lesson question not placed: repair took out the text of its lesson that taught it'
+    ]);
+  });
+
+  it('leaves a deck out when repair took the teaching of one of its terms out, keeping nothing at the root', () => {
+    const written = course();
+    written.sections[0].lessons[0].blocks[0].citations = [citation('b1', 'b2')];
+    const repaired = course();
+    const checked = {
+      questions: [],
+      decks: [
+        {
+          lessonKey: 'what',
+          terms: [
+            term('what', 'Reading', 'A reading is a value a meter reports'),
+            term('what', 'Interval', 'The interval is the 15 minutes between readings', ['b2'])
+          ]
+        }
+      ]
+    };
+
+    const placed = placeReinforcement(repaired, checked, [PAIRS_ENTRY], citationsOf, written);
+
+    expect(placed.placed).toEqual({ questions: 0, decks: 0 });
+    expect(placed.removed.map((entry) => entry.reason)).toEqual([
+      'key terms deck not placed: repair took out the text that taught a term'
     ]);
   });
 

@@ -320,6 +320,23 @@ describe('block catalogue', () => {
     );
   });
 
+  it('does not let a list that cites the sources give a fenced block its citations', () => {
+    const parts = [
+      part('## Lesson: what\n\n'),
+      part('1. A meter reports every 15 minutes.\n\n2. Open Settings.', [cite(0, 1)]),
+      part('\n```block:process\n{"steps": []}\n```')
+    ];
+
+    const section = toWrittenSection(parts, brief('add', ['what']), sourceResults(brief('add', ['what'])), 'now', [
+      PROCESS_BLOCK
+    ]);
+
+    expect(section.lessons[0].blocks.map((block) => block.type)).toEqual(['text']);
+    expect(section.issues).toContain(
+      'Lesson what: The process block cites nothing: end each sentence in it with the ids of the blocks that state it.'
+    );
+  });
+
   it('keeps a fenced block of a type outside the catalogue as text, as without one', () => {
     const parts = [
       part('## Lesson: what\n\n'),
@@ -1369,6 +1386,35 @@ describe('quizzes', () => {
       'Lesson question 1 ("Other lesson item?"): names "t2", not one of the taught items listed.',
       'Lesson question 2 ("Other lesson source?"): cites no block of the sources.'
     ]);
+  });
+
+  it('rejects a term that cites a block of another lesson’s sources', () => {
+    const source = (pageId: string, id: string, text: string) => ({
+      pageId,
+      url: `https://acme.com/docs/${pageId}`,
+      title: pageId,
+      contentHash: pageId,
+      blocks: [block(id, 'paragraph', text)]
+    });
+    const split = brief('add', ['what', 'how']);
+    split.lessons[0] = { ...split.lessons[0], sources: [source('a', 'a-0', 'A meter reports every 15 minutes.')] };
+    split.lessons[1] = { ...split.lessons[1], sources: [source('b', 'b-0', 'Readings are kept for two years.')] };
+    const material = quizMaterial([split]);
+
+    const kept = reinforcementFrom(
+      {
+        keyTerms: [
+          { lesson: 'what', term: 'Reading', meaning: 'A value a meter reports.', supportBlockIds: ['2'] },
+          { lesson: 'what', term: 'Interval', meaning: 'Fifteen minutes.', supportBlockIds: ['1'] }
+        ]
+      },
+      material,
+      split,
+      new Set()
+    );
+
+    expect(kept.terms.map((entry) => entry.term)).toEqual(['Interval']);
+    expect(kept.problems).toEqual(['Key term 1 ("Reading"): cites no block of its own lesson.']);
   });
 
   it('reads one block number from a reference, never joining two numbers into another block', () => {
