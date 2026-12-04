@@ -19,6 +19,7 @@
     logoUrl,
     navItems,
     authAction,
+    learnerAccount,
     hero,
     about,
     series,
@@ -41,7 +42,7 @@
   <main>
     <LearningPathHero variant="vibrant" {orgName} {hero} {labels}>
       {#snippet navigation()}
-        <VibrantNav {orgName} {logoUrl} {navItems} {authAction} />
+        <VibrantNav {orgName} {logoUrl} {navItems} {authAction} {learnerAccount} />
       {/snippet}
     </LearningPathHero>
 

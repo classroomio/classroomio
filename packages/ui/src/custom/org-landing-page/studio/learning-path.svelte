@@ -19,6 +19,7 @@
     logoUrl,
     navItems,
     authAction,
+    learnerAccount,
     hero,
     about,
     series,
@@ -41,7 +42,7 @@
   <main>
     <LearningPathHero variant="studio" {orgName} {hero} {labels}>
       {#snippet navigation()}
-        <StudioNav {orgName} {logoUrl} {navItems} {authAction} />
+        <StudioNav {orgName} {logoUrl} {navItems} {authAction} {learnerAccount} />
       {/snippet}
     </LearningPathHero>
 

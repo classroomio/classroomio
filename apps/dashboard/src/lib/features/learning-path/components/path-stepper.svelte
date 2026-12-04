@@ -65,11 +65,11 @@
           )}
         >
           {#if isCompleted(course)}
-            <CheckIcon class="size-4" />
+            <CheckIcon class="custom size-4" />
           {:else if isLocked(course)}
-            <LockIcon class="size-4" />
+            <LockIcon class="custom size-4" />
           {:else}
-            <PlayIcon class="size-4" />
+            <PlayIcon class="custom size-4" />
           {/if}
         </div>
         {#if index < courses.length - 1 || certificateEnabled}
@@ -114,7 +114,7 @@
           {/if}
           {#if isLocked(course)}
             <div class="absolute inset-0 flex items-center justify-center bg-black/30">
-              <LockIcon class="ui:text-white size-5" color="white" />
+              <LockIcon class="custom ui:text-white size-5" color="white" />
             </div>
           {/if}
         </a>
@@ -129,17 +129,17 @@
                 variant="outline"
                 class="gap-1 border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
               >
-                <CheckIcon class="size-3" />
+                <CheckIcon class="custom size-3" />
                 {$t('learningPath.enrollment.completed')}
               </Badge>
             {:else if isLocked(course)}
               <Badge variant="outline" class="ui:border-border ui:bg-muted ui:text-muted-foreground gap-1">
-                <LockIcon class="size-3" />
+                <LockIcon class="custom size-3" />
                 {$t('learningPath.enrollment.locked')}
               </Badge>
             {:else if course.progress > 0}
               <Badge variant="outline" class="ui:border-primary/30 ui:bg-primary/10 ui:text-primary gap-1">
-                <PlayIcon class="size-3" />
+                <PlayIcon class="custom size-3" />
                 {$t('learningPath.enrollment.in_progress')}
               </Badge>
             {:else}
@@ -163,7 +163,7 @@
                 {$t('learningPath.enrollment.lessons_label')}
               </span>
               <span class="inline-flex items-center gap-1">
-                <LockIcon class="size-3.5" />
+                <LockIcon class="custom size-3.5" />
                 {$t('learningPath.detail.unlocks_after')}
                 {String(course.position - 1)}
                 {course.position - 1 === 1 ? $t('learningPath.card.course') : $t('learningPath.card.courses')}
@@ -177,7 +177,7 @@
               {/if}
               {#if course.exercisesTotal > 0}
                 <span class="inline-flex items-center gap-1">
-                  <CheckIcon class="size-3.5" />
+                  <CheckIcon class="custom size-3.5" />
                   {exercisesLabel(course)}
                 </span>
               {/if}
@@ -203,7 +203,7 @@
             </Button>
           {:else}
             <Button variant="secondary" size="sm" disabled>
-              <LockIcon class="size-3.5" />
+              <LockIcon class="custom size-3.5" />
               {$t('learningPath.enrollment.locked')}
             </Button>
           {/if}

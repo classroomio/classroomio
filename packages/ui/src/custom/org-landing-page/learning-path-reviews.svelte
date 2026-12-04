@@ -40,7 +40,7 @@
             <div>
               <div class="ui:flex ui:items-center ui:gap-1 ui:mb-3">
                 {#each Array(fullStars(review.rating)) as _}
-                  <StarIcon class="ui:size-4 ui:fill-amber-400 ui:text-amber-400" />
+                  <StarIcon class="custom ui:size-4 ui:fill-amber-400 ui:text-amber-400" />
                 {/each}
               </div>
 

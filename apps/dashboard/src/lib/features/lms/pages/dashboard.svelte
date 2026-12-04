@@ -501,7 +501,7 @@
             </div>
             <span class="ui:font-medium ui:text-primary inline-flex shrink-0 items-center gap-1 text-xs">
               {$t('learningPath.hero.view_path')}
-              <ArrowRightIcon class="size-3.5" />
+              <ArrowRightIcon class="custom size-3.5" />
             </span>
           </a>
         {/each}
@@ -524,7 +524,7 @@
             </div>
             <span class="ui:text-primary inline-flex shrink-0 items-center gap-1 text-xs font-medium">
               {$t('course.navItem.landing_page.start_course')}
-              <ArrowRightIcon class="size-3.5" />
+              <ArrowRightIcon class="custom size-3.5" />
             </span>
           </button>
         {/each}

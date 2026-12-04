@@ -19,6 +19,7 @@
     logoUrl,
     navItems,
     authAction,
+    learnerAccount,
     hero,
     about,
     series,
@@ -37,11 +38,11 @@
   );
 </script>
 
-<LandingThemeScope theme="terminal" class="ui:font-mono">
+<LandingThemeScope theme="terminal" class="ui:font-sans">
   <main>
     <LearningPathHero variant="terminal" {orgName} {hero} {labels}>
       {#snippet navigation()}
-        <TerminalNav {orgName} {logoUrl} {navItems} {authAction} />
+        <TerminalNav {orgName} {logoUrl} {navItems} {authAction} {learnerAccount} />
       {/snippet}
     </LearningPathHero>
 

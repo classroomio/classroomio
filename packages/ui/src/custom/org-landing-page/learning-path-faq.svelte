@@ -47,9 +47,9 @@
                 {item.question}
               </span>
               {#if openIds[item.id] ?? index === 0}
-                <ChevronUpIcon class="ui:size-4 ui:shrink-0 ui:text-[var(--landing-fg-muted)]" />
+                <ChevronUpIcon class="custom ui:size-4 ui:shrink-0 ui:text-[var(--landing-fg-muted)]" />
               {:else}
-                <ChevronDownIcon class="ui:size-4 ui:shrink-0 ui:text-[var(--landing-fg-muted)]" />
+                <ChevronDownIcon class="custom ui:size-4 ui:shrink-0 ui:text-[var(--landing-fg-muted)]" />
               {/if}
             </button>
             {#if openIds[item.id] ?? index === 0}

@@ -574,12 +574,8 @@ export interface LearningPathLandingPageProps {
   orgName: string;
   logoUrl?: string;
   navItems: NavItem[];
-  authAction?: {
-    label: string;
-    href: string;
-    loading?: boolean;
-    disabled?: boolean;
-  };
+  authAction?: LandingNavAuthAction;
+  learnerAccount?: LandingLearnerAccount;
   hero: LearningPathHero;
   about?: {
     outcomes?: string[];

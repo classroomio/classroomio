@@ -299,7 +299,7 @@ export async function updateLearningPathService(
   orgRoles?: Record<string, number>
 ): Promise<TLearningPath> {
   try {
-    const { updated, sequentialUnlockChanged } = await db.transaction(async (tx) => {
+    const { updated, sequentialUnlockChanged, certificateEnabled } = await db.transaction(async (tx) => {
       const path = await resolveLearningPath(pathId, tx);
       await assertCanManageLearningPath(path, userId, orgRoles, tx);
 
@@ -322,11 +322,19 @@ export async function updateLearningPathService(
       const sequentialUnlockChanged =
         data.sequentialUnlock !== undefined && data.sequentialUnlock !== path.sequentialUnlock;
 
-      return { updated, sequentialUnlockChanged };
+      const certificateEnabled = !path.certificate?.isDownloadable && !!updated.certificate?.isDownloadable;
+
+      return { updated, sequentialUnlockChanged, certificateEnabled };
     });
 
     // Toggling sequential unlock changes which courses are locked for every member.
     if (sequentialUnlockChanged) {
+      scheduleLearningPathProgressSync({ pathId: updated.id });
+    }
+
+    // Certificates are issued when a student finishes the path, so students who finished before the
+    // certificate was switched on need a sync to receive theirs.
+    if (certificateEnabled) {
       scheduleLearningPathProgressSync({ pathId: updated.id });
     }
 

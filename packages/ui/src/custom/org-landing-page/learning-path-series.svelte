@@ -85,7 +85,7 @@
                 >
                   {#each course.outcomes as outcome}
                     <li class="ui:flex ui:items-start ui:gap-2">
-                      <CheckIcon class="ui:size-3.5 ui:text-[var(--landing-accent)] ui:shrink-0 ui:mt-0.5" />
+                      <CheckIcon class="custom ui:size-3.5 ui:text-[var(--landing-accent)] ui:shrink-0 ui:mt-0.5" />
                       <span>{outcome}</span>
                     </li>
                   {/each}

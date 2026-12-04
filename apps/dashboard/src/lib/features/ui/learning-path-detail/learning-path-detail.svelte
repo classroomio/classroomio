@@ -2,12 +2,14 @@
   import type { Component } from 'svelte';
   import { resolve } from '$app/paths';
 
+  import { page } from '$app/state';
   import { currentOrg } from '$lib/utils/store/org';
-  import { user } from '$lib/utils/store/user';
+  import { user, profile } from '$lib/utils/store/user';
 
   import { importLearningPathLandingPageTheme, normalizeLandingPageSettings } from '$features/org/utils/landing-page';
   import { appInitApi } from '$features/app/init.svelte';
-  import { getOrgLandingAuthAction } from '$features/org/utils/org-landing-auth-action';
+  import { resolveOrgLandingAuthAction } from '$features/org/utils/org-landing-auth-action';
+  import { resolveOrgLandingLearnerAccount } from '$features/org/utils/org-landing-learner-account';
   import type { AccountOrg, PublicOrg } from '$features/app/types';
   import type { LearningPathDetail as LearningPathDetailData } from '@cio/ui/custom/org-landing-page';
   import { buildLearningPathLandingPageProps } from './utils';
@@ -25,18 +27,29 @@
   const landingSettings = $derived(normalizeLandingPageSettings(activeOrg.landingpage));
 
   const authAction = $derived(
-    getOrgLandingAuthAction({
-      isLoggedIn: $user.isLoggedIn,
-      isInitialized: appInitApi.isInitializedAndReady,
+    resolveOrgLandingAuthAction({
       org: activeOrg,
-      organizations: appInitApi.data?.success ? appInitApi.data.organizations : [],
-      hasPendingInvite: !!appInitApi.pendingOrgInvite
+      locals: page.data?.locals,
+      user: $user,
+      appInitApi
+    })
+  );
+
+  const learnerAccount = $derived(
+    resolveOrgLandingLearnerAccount({
+      org: activeOrg,
+      locals: page.data?.locals,
+      user: $user,
+      profile: $profile,
+      appInitApi
     })
   );
 
   const enrollHref = $derived(detail.slug ? resolve(`/learning-paths/${detail.slug}/enroll`, {}) : '#');
 
-  const landingProps = $derived(buildLearningPathLandingPageProps(detail, activeOrg, { enrollHref, authAction }));
+  const landingProps = $derived(
+    buildLearningPathLandingPageProps(detail, activeOrg, { enrollHref, authAction, learnerAccount })
+  );
 
   let importedThemeComponent = $state<Component | null>(null);
   const ThemeComponent = $derived(themeComponent ?? importedThemeComponent);

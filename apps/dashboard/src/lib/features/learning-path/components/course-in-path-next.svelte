@@ -31,7 +31,7 @@
           <div
             class="flex size-11 shrink-0 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
           >
-            <LockOpenIcon class="size-5" />
+            <LockOpenIcon class="custom size-5" />
           </div>
           <div class="min-w-0 flex-1">
             <span class="ui:text-muted-foreground text-[11px] font-semibold tracking-[0.06em] uppercase">
@@ -40,7 +40,7 @@
             <h4 class="truncate text-sm font-semibold">{next.title}</h4>
           </div>
           <Button href={next.href} variant="default" size="sm" class="shrink-0">
-            <LockOpenIcon class="size-3.5" />
+            <LockOpenIcon class="custom size-3.5" />
             {$t('learningPath.ribbon.go_to_course')}
           </Button>
         </div>
@@ -49,7 +49,7 @@
           <div
             class="ui:bg-muted ui:text-muted-foreground flex size-11 shrink-0 items-center justify-center rounded-lg"
           >
-            <LockIcon class="size-5" />
+            <LockIcon class="custom size-5" />
           </div>
           <div class="min-w-0 flex-1">
             <span class="ui:text-muted-foreground text-[11px] font-semibold tracking-[0.06em] uppercase">
@@ -64,7 +64,7 @@
             </p>
           </div>
           <Button disabled variant="outline" size="sm" class="shrink-0">
-            <LockIcon class="size-3.5" />
+            <LockIcon class="custom size-3.5" />
             {$t('learningPath.ribbon.locked')}
           </Button>
         </div>
@@ -75,7 +75,7 @@
           <div
             class="flex size-11 shrink-0 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
           >
-            <CheckIcon class="size-5" strokeWidth={2.5} />
+            <CheckIcon class="custom size-5" strokeWidth={2.5} />
           </div>
           <p class="ui:text-muted-foreground min-w-0 text-sm">{$t('learningPath.ribbon.path_complete')}</p>
         </div>

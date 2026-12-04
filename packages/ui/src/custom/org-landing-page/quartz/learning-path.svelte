@@ -19,6 +19,7 @@
     logoUrl,
     navItems,
     authAction,
+    learnerAccount,
     hero,
     about,
     series,
@@ -38,7 +39,7 @@
 </script>
 
 <LandingThemeScope theme="quartz" class="ui:font-sans">
-  <QuartzNav {orgName} {logoUrl} {navItems} {authAction} />
+  <QuartzNav {orgName} {logoUrl} {navItems} {authAction} {learnerAccount} />
 
   <main>
     <LearningPathHero variant="quartz" {orgName} {hero} {labels} />

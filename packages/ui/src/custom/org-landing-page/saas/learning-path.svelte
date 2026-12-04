@@ -19,6 +19,7 @@
     logoUrl,
     navItems,
     authAction,
+    learnerAccount,
     hero,
     about,
     series,
@@ -41,7 +42,7 @@
   <main>
     <LearningPathHero variant="saas" {orgName} {hero} {labels}>
       {#snippet navigation()}
-        <SaasNav {orgName} {logoUrl} {navItems} {authAction} />
+        <SaasNav {orgName} {logoUrl} {navItems} {authAction} {learnerAccount} />
       {/snippet}
     </LearningPathHero>
 

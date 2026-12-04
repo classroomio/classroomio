@@ -19,6 +19,7 @@
     logoUrl,
     navItems,
     authAction,
+    learnerAccount,
     hero,
     about,
     series,
@@ -37,11 +38,11 @@
   );
 </script>
 
-<LandingThemeScope theme="editorial" class="ui:font-serif">
+<LandingThemeScope theme="editorial" class="ui:font-sans">
   <main>
     <LearningPathHero variant="editorial" {orgName} {hero} {labels}>
       {#snippet navigation()}
-        <EditorialNav {orgName} {logoUrl} {navItems} {authAction} />
+        <EditorialNav {orgName} {logoUrl} {navItems} {authAction} {learnerAccount} />
       {/snippet}
     </LearningPathHero>
 

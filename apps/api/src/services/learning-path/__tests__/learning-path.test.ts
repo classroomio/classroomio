@@ -1407,6 +1407,36 @@ describe('learning-path services', () => {
       expect(updated.certificate).toMatchObject({ isDownloadable: true });
     });
 
+    it('resyncs members when the certificate is switched on, so earlier finishers receive theirs', async () => {
+      mocks.orgHasCertificatesEnabled.mockResolvedValue(true);
+      mocks.getLearningPathById.mockResolvedValue({ ...testPath, certificate: { isDownloadable: false } });
+      mocks.updateLearningPath.mockResolvedValue({ ...testPath, certificate: { isDownloadable: true } });
+
+      await updateLearningPathService(
+        testPath.id,
+        'user-1',
+        { certificate: { isDownloadable: true } },
+        { 'org-1': ROLE.ADMIN }
+      );
+
+      expect(vi.mocked(scheduleLearningPathProgressSync)).toHaveBeenCalledWith({ pathId: testPath.id });
+    });
+
+    it('does not resync when the certificate was already on', async () => {
+      mocks.orgHasCertificatesEnabled.mockResolvedValue(true);
+      mocks.getLearningPathById.mockResolvedValue({ ...testPath, certificate: { isDownloadable: true } });
+      mocks.updateLearningPath.mockResolvedValue({ ...testPath, certificate: { isDownloadable: true } });
+
+      await updateLearningPathService(
+        testPath.id,
+        'user-1',
+        { certificate: { isDownloadable: true } },
+        { 'org-1': ROLE.ADMIN }
+      );
+
+      expect(vi.mocked(scheduleLearningPathProgressSync)).not.toHaveBeenCalled();
+    });
+
     it('rejects certificate changes with UPGRADE_REQUIRED when the plan lacks certificates', async () => {
       mocks.getLearningPathById.mockResolvedValue(testPath);
       mocks.orgHasCertificatesEnabled.mockResolvedValue(false);

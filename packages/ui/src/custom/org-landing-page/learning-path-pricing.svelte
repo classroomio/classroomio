@@ -86,7 +86,7 @@
         >
           {#each features as feature}
             <li class="ui:flex ui:items-start ui:gap-3">
-              <CheckIcon class="ui:size-4 ui:shrink-0 ui:text-[var(--landing-accent)] ui:mt-0.5" />
+              <CheckIcon class="custom ui:size-4 ui:shrink-0 ui:text-[var(--landing-accent)] ui:mt-0.5" />
               <span>{feature}</span>
             </li>
           {/each}

@@ -19,6 +19,7 @@
     logoUrl,
     navItems,
     authAction,
+    learnerAccount,
     hero,
     about,
     series,
@@ -37,8 +38,8 @@
   );
 </script>
 
-<LandingThemeScope theme="bold" class="ui:bg-[var(--landing-bg-section)] ui:font-sans">
-  <BoldNav {orgName} {logoUrl} {navItems} {authAction} />
+<LandingThemeScope theme="bold" class="ui:font-sans">
+  <BoldNav {orgName} {logoUrl} {navItems} {authAction} {learnerAccount} />
 
   <main>
     <LearningPathHero variant="bold" {orgName} {hero} {labels} />

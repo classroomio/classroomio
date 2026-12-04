@@ -65,7 +65,7 @@
           )}"
           title={node.title}
         >
-          <LockIcon class="size-2.5" />
+          <LockIcon class="custom size-2.5" />
         </span>
       {:else}
         <a
@@ -80,7 +80,7 @@
           {#if index === safeCurrentIndex}
             {index + 1}
           {:else if node.state === 'COMPLETED'}
-            <CheckIcon class="size-2.5" strokeWidth={3} />
+            <CheckIcon class="custom size-2.5" strokeWidth={3} />
           {:else}
             {index + 1}
           {/if}
