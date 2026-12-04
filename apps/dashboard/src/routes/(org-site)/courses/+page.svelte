@@ -15,7 +15,11 @@
   import LibraryBigIcon from '@lucide/svelte/icons/library-big';
   import XIcon from '@lucide/svelte/icons/x';
   import FilterIcon from '@lucide/svelte/icons/filter';
-  import { normalizeLandingPageSettings, themeRendersNavInsideHero } from '$features/org/utils/landing-page';
+  import {
+    normalizeLandingPageSettings,
+    themeRendersNavInsideHero,
+    withLearningPathsNavItem
+  } from '$features/org/utils/landing-page';
 
   import { OwnerEditBar } from '@cio/ui/custom/owner-edit-bar';
   import { LandingButton, LandingThemeScope, OrgLandingPageFooter } from '@cio/ui/custom/org-landing-page';
@@ -85,6 +89,7 @@
   ] as const;
 
   const landingSettings = $derived(normalizeLandingPageSettings(data.org.landingpage));
+  const navItems = $derived(withLearningPathsNavItem(landingSettings.navItems));
 
   const authAction = $derived(
     resolveOrgLandingAuthAction({
@@ -439,7 +444,7 @@
           <NavComponent
             orgName={data.org.name}
             logoUrl={data.org.avatarUrl ?? undefined}
-            navItems={landingSettings.navItems}
+            {navItems}
             {authAction}
             {learnerAccount}
           />
@@ -452,7 +457,7 @@
       <NavComponent
         orgName={data.org.name}
         logoUrl={data.org.avatarUrl ?? undefined}
-        navItems={landingSettings.navItems}
+        {navItems}
         {authAction}
         {learnerAccount}
       />

@@ -724,6 +724,7 @@
           "suggested": "提案された",
           "courses": "コース",
           "cohorts": "コホート",
+          "learning_paths": "学習パス",
           "widgets": "ウィジェット",
           "tags": "タグ",
           "students": "学生",
@@ -784,7 +785,30 @@
       "label": "時間範囲",
       "locked": "アップグレードしてこの範囲をロック解除します"
     },
-    "dismiss": "閉じる"
+    "dismiss": "閉じる",
+    "add": "追加",
+    "remove": "削除",
+    "close": "閉じる",
+    "edit": "編集",
+    "coming_soon": "近日公開予定",
+    "back_to_my_learning": "私の学習に戻る",
+    "pricing": {
+      "enable_paid": "有料を有効にする",
+      "yes": "はい",
+      "no": "いいえ",
+      "currency": "通貨",
+      "cost": "価格",
+      "payment_link": "支払いリンク",
+      "payment_required": "支払いが有効になっている場合は支払いリンクが必要です",
+      "payment_invalid_url": "有効な URL を入力してください",
+      "discount": "割引",
+      "show_discount": "割引を表示",
+      "discount_percentage": "割引率",
+      "reward": "ご褒美・プレゼント",
+      "reward_help": "修了時に学生にインセンティブを提供する",
+      "reward_description": "報酬の説明",
+      "placeholder_reward": "例: 1対1のメンターシップセッション、グッズ、または限定コミュニティへのアクセス"
+    }
   },
   "compliance": {
     "title": "コンプライアンス",
@@ -1380,7 +1404,8 @@
       "preview_tabs": {
         "label": "プレビューページ",
         "home": "ホーム",
-        "course": "コース"
+        "course": "コース",
+        "learning_path": "学習パス"
       },
       "editor": {
         "save": "保存",
@@ -2039,6 +2064,7 @@
     "upgrade_students": "{studentLimit} 人の生徒のうち {studentCount}",
     "upgrade_left": "残り {count} 個",
     "cohorts": "コホート",
+    "learning_paths": "学習パス",
     "exit_course": "このコースを終了します",
     "exit_cohort": "このコホートを終了する",
     "org_analytics": "アカデミー"
@@ -2304,7 +2330,10 @@
       "status": "ステータス",
       "all": "すべて",
       "unpublished": "未公開",
-      "course_type": "コースタイプ"
+      "course_type": "コースタイプ",
+      "pricing": "価格設定",
+      "free": "無料",
+      "paid": "有料"
     },
     "filters": {
       "filter": "フィルター",
@@ -2581,7 +2610,6 @@
     "upcoming_sessions_heading": "ライブセッション",
     "pick_up_where_you_left_off": "中断したところから再開",
     "get_your_certificate": "証明書を取得してください",
-    "course_awaits_you": "{title} があなたを待っています",
     "learning_awaits_you": "次のコースがあなたを待っています",
     "my_certificate": "私の証明書",
     "lms_today_progress": "学習は {progress}% しています。すべてのステップが重要です。",
@@ -2627,7 +2655,25 @@
     "login_activity_title": "学生のログインアクティビティ",
     "login_activity_description": "最もアクティブな曜日 (過去 90 日間)",
     "login_activity_no_data": "まだログインアクティビティがありません",
-    "login_activity_logins": "ログイン"
+    "login_activity_logins": "ログイン",
+    "completed": "完了",
+    "completed_of": "{completed}中{total}",
+    "continue_course": "コースを続ける",
+    "course_position": "コース {course} / {total}",
+    "enrolled": "登録済み",
+    "explore_courses_hours": "{count} courses · {hours}h",
+    "explore_lessons_count": "{count} レッスン",
+    "explore_something_new": "新しいものを探求する",
+    "exercise_status_in_progress": "進行中",
+    "exercise_status_overdue": "期限を過ぎました",
+    "exercise_status_not_submitted": "未提出",
+    "lessons_done": "{total} レッスン中 {completed} を完了しました",
+    "no_exercises": "今後の演習はありません",
+    "no_exercises_description": "提出する必要がある演習がここに表示されます。",
+    "no_recommendations": "まだ何も推奨されていません",
+    "no_recommendations_description": "Explore the catalog to find your next course or learning path.",
+    "upcoming_exercises": "今後の演習",
+    "course_awaits_you": "{title} があなたを待っています"
   },
   "ai": {
     "help_me": "書くのを手伝ってください",
@@ -2643,6 +2689,7 @@
     "page_subtitle": "レッスンがコースに変わり、コースが登録に変わります。",
     "heading_button": "コースの作成",
     "search_placeholder": "コースを探す",
+    "pricing_free": "無料",
     "load_more": "さらにロードする",
     "tag_filters": {
       "filter": "フィルター",
@@ -2731,6 +2778,7 @@
       "course_description_label": "コースの説明",
       "course_description_placeholder": "コースの説明を入力してください",
       "create_button": "作成",
+      "title_copy_format": "{title} (コピー)",
       "success": {
         "course_cloned": "コースのクローンが正常に作成されました"
       },
@@ -2832,6 +2880,7 @@
     },
     "sidebar": {
       "back_to_course": "コースに戻る",
+      "back_to_path": "パスに戻る",
       "compliance": {
         "title": "コンプライアンス",
         "due_date": "期限",
@@ -4599,9 +4648,15 @@
         "learner": "学生",
         "progress": "進捗状況",
         "stage": "ステージ",
+        "source": "ソース",
+        "source_filter_all": "すべてのソース",
+        "source_filter_direct": "直接",
+        "source_learning_path": "学習パス",
+        "source_cohort": "コホート",
         "last_login_at": "最終ログイン日",
         "enrolled_at": "登録先",
         "certificate_earned": "取得した証明書",
+        "completed": "完了",
         "not_started": "開始されていません",
         "role": "役割",
         "action": "アクション",
@@ -4623,6 +4678,7 @@
           "copy_link": "リンクをコピー",
           "success": "正常にコピーされました",
           "finish": "終了",
+          "members_added": "{count, plural, one {# メンバーが正常に追加されました} other {# メンバーが正常に追加されました}}",
           "loading": "読み込み中...",
           "student_invite_settings": "生徒の招待設定",
           "student_invite_settings_description": "招待が機能する期間と、招待を使用できる生徒の数を選択します。",
@@ -4658,11 +4714,14 @@
             "title": "学生にアクセスを許可する",
             "description": "{email} にこのコースへのアクセスを許可してください。組織に参加してこのコースに登録するための招待メールを送信します。",
             "cancel": "キャンセル",
-            "send_invite": "招待状を送信する"
+            "send_invite": "招待状を送信する",
+            "path_only_notice": "このコースはラーニング パスを通じてのみ登録できるため、直接アクセスを許可することはできません。代わりに、含まれているラーニング パスを割り当てます。または、コース設定で [ラーニング パスのみに登録] をオフにします。"
           },
           "invite_new_students_title": "新しい生徒を招待する",
           "invite_new_students_description": "新しい人を組織に招待し、このコースに事前に割り当てます。彼らはアカウントを作成し、招待を受け入れ、アクセスを取得します。",
           "invite_new_students": "学生を招待する",
+          "path_only_notice_title": "学生は学習パスを通じて参加します",
+          "path_only_notice_description": "このコースはラーニング パスを通じてのみ登録できるため、学生をここに招待することはできません。以下から引き続き講師を招待できます。学生にアクセスを許可するには、含まれるラーニング パスを割り当てるか、コース設定で [ラーニング パスにのみ登録する] をオフにします。",
           "existing_invites": "既存の招待",
           "refresh": "リフレッシュ",
           "loading_invites": "招待状を読み込んでいます...",
@@ -4874,7 +4933,12 @@
           "field_template": "テンプレート",
           "field_accent": "アクセント",
           "field_signatories": "署名者",
-          "customize_design": "デザインをカスタマイズする"
+          "customize_design": "デザインをカスタマイズする",
+          "signatory_one": "署名者 1",
+          "signatory_two": "署名者 2",
+          "signatory_name": "署名者名",
+          "signatory_role": "署名者の役割",
+          "signature_image": "署名画像"
         }
       },
       "landing_page": {
@@ -5093,6 +5157,8 @@
         "allow": "学生は自分で登録できます",
         "access": "オフの場合、学生は招待リンクを介するか、{people} から追加されることによってのみ参加できます。",
         "access_people": "人々",
+        "enroll_only_in_learning_path": "ラーニング パスのみに登録する",
+        "enroll_only_in_learning_path_desc": "オンの場合、学生は学習パスを通じてのみこのコースに登録できます。既存の登録は保持されます。",
         "publish": "コースを公開する",
         "determines": "これにより、コースがランディング ページに表示されるかどうかが決まります",
         "private": {
@@ -5265,6 +5331,11 @@
       "header": "許可なし",
       "body": "残念ながら、このコースにはアクセスできません。",
       "button": "家に帰りなさい"
+    },
+    "not_found": {
+      "header": "コースが見つかりません",
+      "body": "お探しのコースは存在しないか、削除された可能性があります。",
+      "button": "家に帰りなさい"
     }
   },
   "community": {
@@ -5379,6 +5450,7 @@
       "select_courses": "特定のコースを選択する",
       "select_courses_placeholder": "コースを選択してください...",
       "select_cohorts_placeholder": "コホートを選択してください...",
+      "select_paths_placeholder": "学習パスを選択してください...",
       "send_email": "インポートされたユーザーに招待メールを送信する",
       "back": "戻る",
       "start_over": "別のファイルを選択してください",
@@ -5389,6 +5461,10 @@
       "no_cohorts": "コホート割り当てなし",
       "all_cohorts": "すべてのコホート",
       "select_cohorts": "特定のコホートを選択する",
+      "path_access": "ラーニング パスへのアクセス",
+      "no_paths": "学習パスの割り当てなし",
+      "all_paths": "すべての学習パス",
+      "select_paths": "特定の学習パスを選択する",
       "drop_csv": "ここに CSV をドロップするか、クリックして CSV を選択します",
       "csv_hint": "電子メール列を含む UTF-8 CSV。最大 {rows} 行、5 MB。",
       "download_template": "テンプレートをダウンロードする",
@@ -5407,6 +5483,8 @@
       "unknown_columns": "無視された認識されない列: {columns}",
       "result_heading": "{count} 人の生徒がインポートされました",
       "download_errors": "失敗した行をダウンロードする",
+      "skipped_path_only_title": "{count} 個のパスのみのコースをスキップしました",
+      "skipped_path_only_description": "{names}。これらのコースはラーニング パスを通じてのみ登録できます。含まれているラーニング パスを割り当てるか (これにより、他のコースも許可されます)、コース設定で [ラーニング パスのみに登録] をオフにします。",
       "status": {
         "ready": "準備完了",
         "already_member": "すでにオーディエンスの中にいます",
@@ -5427,6 +5505,8 @@
       "submit": "割り当てる",
       "cancel": "キャンセル",
       "snackbar_success": "割り当てられた {assigned} ユーザー ({alreadyEnrolled} がすでにアクセス権を持っており、{emailsSent} 件のメールが送信されました)",
+      "snackbar_partial": "割り当てられた {assigned} ユーザー ({alreadyEnrolled} がすでにアクセス権を持ち、{emailsSent} 件のメールが送信されました)。スキップされたパスのみのコース: {names} — 含まれるラーニング パスを割り当てるか、コース設定で [ラーニング パスのみに登録] をオフにします。",
+      "path_only_badge": "パスのみ",
       "snackbar_no_courses": "少なくとも 1 つのコースを選択してください",
       "snackbar_failed": "コースの割り当てに失敗しました"
     },
@@ -5439,6 +5519,7 @@
       "revoke_snackbar_success": "保留中の招待が取り消されました"
     },
     "never": "未ログイン",
+    "path_only_badge": "パスのみ",
     "progress": "進捗状況",
     "learner_count": "{count} 人の生徒",
     "enrolled_ratio": "{completed} / {total}",
@@ -6509,7 +6590,9 @@
     "explore": "探す",
     "help": "ヘルプ",
     "settings": "設定",
-    "cohorts": "コホート"
+    "cohorts": "コホート",
+    "learning_paths": "学習パス",
+    "my_courses": "My Courses"
   },
   "lms": {
     "view_landing_page": "ホーム"
@@ -6540,18 +6623,61 @@
     "empty_description": "コースを完了して最初の認定証を取得します。取得した証明書がここに表示されます。",
     "no_results_title": "証明書が見つかりません",
     "no_results_description": "別の検索語を試してください。",
-    "go_to_my_learning": "「私の学習」に移動"
+    "go_to_my_learning": "「私の学習」に移動",
+    "load_error_title": "証明書を読み込めませんでした",
+    "load_error_description": "証明書のロード中に問題が発生しました。",
+    "retry": "もう一度試してください"
   },
   "exercises": {
     "heading": "演習",
+    "total": "合計",
+    "completed": "完了",
     "not_submitted": "未提出",
     "submitted": "提出済み",
     "in_progress": "採点中",
     "graded": "採点済み",
+    "overdue": "期限を過ぎました",
+    "empty": "No exercises yet.",
+    "table": {
+      "assignment": "割り当て",
+      "course": "Course",
+      "status": "ステータス",
+      "due_date": "期限",
+      "submission": "提出",
+      "grade": "グレード"
+    },
+    "submission_states": {
+      "not_submitted": "Not submitted",
+      "awaiting_grade": "成績待ち",
+      "submitted": "提出済み"
+    },
+    "actions": {
+      "view": "見る",
+      "continue": "続ける",
+      "start": "スタート"
+    },
     "lesson": "レッスン"
   },
   "explore": {
     "heading": "コースを詳しく見る",
+    "subtitle": "プラットフォームからより多くの価値を引き出すために設計された学習エクスペリエンスを発見してください。",
+    "search_placeholder": "学習パスとコースを検索…",
+    "content_type": "Content type",
+    "content_type_all": "すべて",
+    "section_paths": "学習パス",
+    "section_courses": "コース",
+    "view_learning_path": "ラーニング パスを表示する",
+    "paths_empty_title": "パスが見つかりません",
+    "paths_empty_description": "別の検索を試すか、フィルターをクリアしてください。",
+    "courses_empty_title": "検索に一致するコースはありません",
+    "courses_empty_description": "別の検索語を試してください。",
+    "courses_browse_empty_title": "No courses yet",
+    "courses_browse_empty_description": "この組織で作成されたコースがここに表示されます。",
+    "paths_browse_empty_title": "No learning paths yet",
+    "paths_browse_empty_description": "この組織で作成された学習パスがここに表示されます。",
+    "paths_all_enrolled_title": "すべてのパスに登録されています",
+    "paths_all_enrolled_description": "公開されているすべての学習パスに参加しました。 「私の学習」から学び続けてください。",
+    "paths_all_enrolled_action": "「私の学習」に移動",
     "empty_heading": "利用可能なコースはありません",
     "empty_description": "現在、公開されているコースはありません"
   },
@@ -7492,6 +7618,8 @@
     "courses": {
       "add": "コースを追加",
       "add_modal_title": "コホートにコースを追加",
+      "add_count": "{count} {count、複数形、=1 {Course} other {Courses}} を追加します",
+      "adding": "コースを追加中…",
       "select_course": "コースを選択してください",
       "select_courses": "コースを選択する",
       "select_placeholder": "コースを選択してください…",
@@ -7500,6 +7628,8 @@
       "no_matching_courses": "検索に一致するコースはありません。",
       "no_matching_cohort_courses": "検索に一致するコホート コースはありません。",
       "pagination_status": "ページ {page} / {totalPages}",
+      "load_failed": "コースの読み込みに失敗しました。",
+      "retry": "再試行",
       "empty_title": "まだコースはありません",
       "empty_description": "このコホートにコースを追加します。",
       "empty_student_description": "このコホートにはまだ公開されたコースがありません。",
@@ -7618,6 +7748,7 @@
     "description": "このリンクを知っている人は誰でも参加できます。メールを 1 つずつ入力するのではなく、共有してください。",
     "course_description": "このリンクを知っている人は誰でも、生徒としてこのコースに参加できます。メールアドレスを 1 件ずつ入力する代わりに共有してください。",
     "cohort_description": "このリンクを知っている人は誰でも、このコホートとそのすべてのコースに参加できます。メールアドレスを 1 件ずつ入力する代わりに共有してください。",
+    "learning_path_description": "このリンクを知っている人は誰でも、この学習パスとその中のすべてのコースに参加できます。メールを 1 つずつ入力するのではなく、共有してください。",
     "generate": "招待リンクを作成する",
     "copy": "招待リンクをコピーする",
     "copied": "招待リンクをコピーしました",
@@ -7636,7 +7767,8 @@
       "disabled": "この招待リンクは無効になっています。",
       "closed": "こちらは新規会員の受付を終了しております。",
       "succeeded": "あなたは参加しました",
-      "failed": "参加できませんでした。もう一度試してください。"
+      "failed": "参加できませんでした。もう一度試してください。",
+      "learning_path_button": "ラーニング パスに参加する"
     },
     "snackbar": {
       "enabled": "招待リンクが有効になりました",
@@ -7929,13 +8061,15 @@
       "title": {
         "cohort": "このコーホートにはまだ生徒がいません",
         "course": "このコースにはまだ生徒がいません",
-        "org": "あなたの組織にはまだ学生がいません"
+        "org": "あなたの組織にはまだ学生がいません",
+        "path": "この学習パスにはまだ生徒がいません"
       },
       "description": {
         "cohort": "生徒がレッスンを開いて演習を提出すると、分析が行われます。",
         "cohort_no_courses": "コースを追加して、学生を招待します。レッスンを開いて演習を提出すると、分析が入力されます。",
         "course": "生徒がレッスンを開いて演習を提出すると、分析が行われます。",
-        "org": "学生をアカデミーに追加し、コースまたはコーホートに登録します。"
+        "org": "学生をアカデミーに追加し、コースまたはコーホートに登録します。",
+        "path": "生徒がレッスンを開いて演習を提出すると、分析が行われます。"
       },
       "pending": "{count, plural, other {# 件の招待}} が承認待ちです。生徒が参加すると分析データが表示されます。",
       "invite_students": "学生を招待する",
@@ -7948,7 +8082,8 @@
       "courses": "コース ({count})",
       "cohorts": "コホート ({count})",
       "all_students": "生徒全員",
-      "by_cohort": "コホート別 ({count})"
+      "by_cohort": "コホート別 ({count})",
+      "paths": "学習パス ({count})"
     },
     "cohorts": {
       "picker": "コホート: {total} 個中 {selected} 個",
@@ -8007,7 +8142,10 @@
       "courses_cohort": "コホート内の {total, plural, other {# 件のコース}}のうち {from}–{to} 件を表示中",
       "courses_org": "組織内の {total, plural, other {# 件のコース}}のうち {from}–{to} 件を表示中",
       "sections_course": "コース内の {total, plural, other {# 件のセクション}}のうち {from}–{to} 件を表示中",
-      "overdue_cohort": "コホート内の {total, plural, other {# 人の期限切れの学生}}のうち {from}–{to} 人を表示中"
+      "overdue_cohort": "コホート内の {total, plural, other {# 人の期限切れの学生}}のうち {from}–{to} 人を表示中",
+      "paths_org": "組織内の {total, plural, one {# learning path} other {# learning paths}} の {from}–{to} を表示しています",
+      "courses_path": "パス内の {total, plural, other {# 件のコース}}中 {from}–{to} 件を表示",
+      "overdue_path": "パス内の期限切れの学生 {total, plural, other {# 人}}中 {from}–{to} 人を表示"
     },
     "now_tag": {
       "label": "今",
@@ -8039,7 +8177,8 @@
       "in_progress": "{name} (進行中)",
       "enrolled_students": "在籍学生",
       "target": "ターゲット",
-      "logins": "ログイン"
+      "logins": "ログイン",
+      "path_average": "パスの平均"
     },
     "notes": {
       "score_distribution": "スコアバンドごとの生徒数。",
@@ -8065,7 +8204,9 @@
       "bucketed_total": "各バーは、{days} 日間のログイン数を合計します。生徒は 1 日に 1 回カウントします。",
       "student_sheet_pick_course": "コースをクリックすると、演習ごとのスコアをグラフで表示します。",
       "lesson_dropoff": "最も急な下りは {from} と {to} の間です。",
-      "no_pass_mark": "ここの演習にはまだ合格点がないため、合格率はありません。練習問題に合格マークを設定すると、それが表示されます。"
+      "no_pass_mark": "ここの演習にはまだ合格点がないため、合格率はありません。練習問題に合格マークを設定すると、それが表示されます。",
+      "paths_select": "ラーニング パスを選択してダッシュボードを開きます。",
+      "path_students": "すべてのアクティブ ラーニング パスの学生メンバーをカウントします。"
     },
     "buckets": {
       "progress": {
@@ -8133,7 +8274,10 @@
         "completions": "まだ修了者がいません",
         "enrolments": "まだ登録がありません",
         "in_days": "過去 {days} 日間に何もありませんでした"
-      }
+      },
+      "share_of_path": "パスの {percent}",
+      "completed_certified_path": "パスの {percent} · {count} 個が認定されました",
+      "completed_in_days_path": "パスの {percent} {count, plural, =0 {} other { · 過去 {days} 日間の +#}}"
     },
     "widgets": {
       "kpi_logged_in_today": {
@@ -8261,6 +8405,21 @@
       },
       "cohort_empty": {
         "title": "学生のいないコホート"
+      },
+      "paths_at_a_glance": {
+        "title": "学習パスの概要"
+      },
+      "path_status": {
+        "title": "ステータス別に学生をパスする"
+      },
+      "completion_by_path": {
+        "title": "パス別の完了率"
+      },
+      "courses_in_path": {
+        "title": "この道のコース"
+      },
+      "overdue_path": {
+        "title": "延滞学生"
       }
     },
     "measures": {
@@ -8282,7 +8441,9 @@
       "attendance__pooled": "授業への出席",
       "best_score_pct__avg": "平均点",
       "is_complete__rate": "完了",
-      "members_total__value": "在籍学生"
+      "members_total__value": "在籍学生",
+      "completion_pct__pooled": "完了率",
+      "students__value": "学生"
     },
     "columns": {
       "student": "学生",
@@ -8314,7 +8475,11 @@
       "health": "状態",
       "section": "コース部門",
       "exercises_taken": "受講した演習",
-      "actions": "アクション"
+      "actions": "アクション",
+      "path": "学習パス",
+      "courses": "コース",
+      "completion_rate": "完了率",
+      "active_14d": "アクティブ (14 日間)"
     },
     "column_hints": {
       "passed_first_try": "合格点のある演習で、最初の採点された課題で合格点に達した生徒。",
@@ -8355,22 +8520,26 @@
       "showing": {
         "cohort": "一致する {total} 件中 {from}–{to} を表示 · コホート内の {count, plural, other {# 人の生徒}}",
         "course": "一致する {total} 件中 {from}–{to} を表示 · コース内の {count, plural, other {# 人の生徒}}",
-        "org": "一致する {total} 件中 {from}–{to} を表示 · 組織内の {count, plural, other {# 人の生徒}}"
+        "org": "一致する {total} 件中 {from}–{to} を表示 · 組織内の {count, plural, other {# 人の生徒}}",
+        "path": "パス上の {total} 件中 {from}–{to} の一致を表示 · {count, plural, one {# students} other {# students}}"
       },
       "showing_paged": {
         "cohort": "コホート内の {count, plural, other {# 人の生徒}} のうち {from}–{to} を表示しています",
         "course": "コース内の {count, plural, other {# 人の生徒}} のうち {from}–{to} を表示しています",
-        "org": "組織内の {count, plural, other {# 人の生徒}} のうち {from}–{to} を表示しています"
+        "org": "組織内の {count, plural, other {# 人の生徒}} のうち {from}–{to} を表示しています",
+        "path": "パス上の {count, plural, one {# students} other {# students}} の {from}–{to} を表示しています"
       },
       "showing_filtered": {
         "cohort": "{total, plural, other {# 人の生徒}} が一致 · コホート内の {count, plural, other {# 人の生徒}}",
         "course": "{total, plural, other {# 人の生徒}} が一致 · コース内の {count, plural, other {# 人の生徒}}",
-        "org": "{total, plural, other {# 人の生徒}} が一致 · 組織内の {count, plural, other {# 人の生徒}}"
+        "org": "{total, plural, other {# 人の生徒}} が一致 · 組織内の {count, plural, other {# 人の生徒}}",
+        "path": "{total, plural, one {# students} other {# students}} 一致 · {count, plural, one {# students} other {# students}} がパス上にあります"
       },
       "showing_all": {
         "cohort": "コホート内の {count, plural, other {# 人の生徒}}",
         "course": "コース内の {count, plural, other {# 人の生徒}}",
-        "org": "組織内の {count, plural, other {# 人の生徒}}"
+        "org": "組織内の {count, plural, other {# 人の生徒}}",
+        "path": "{count, plural, one {# students} other {# students}} がパス上にいます"
       },
       "clear_filters": "{count, plural, other {# 件のフィルターをクリア}}",
       "sort": {
@@ -8491,7 +8660,12 @@
       "default": {
         "title": "まだデータがありません",
         "description": "このカードは、学生がコースを使用するときに記入されます。"
-      }
+      },
+      "paths_org": {
+        "title": "まだ学習コースに参加している生徒はいません",
+        "description": "生徒を学習パスに追加すると、ここで生徒の進捗状況を確認できます。"
+      },
+      "open_paths": "オープンな学習パス"
     },
     "empty": {
       "failed": "このグラフは読み込めませんでした",
@@ -8522,7 +8696,8 @@
         "status": "ステータス",
         "overdue_kind": "延滞タイプ",
         "progress_bucket_25": "進捗状況",
-        "score_bucket_10": "平均点"
+        "score_bucket_10": "平均点",
+        "path": "学習パス"
       }
     },
     "org_page_title": "アカデミー",
@@ -8550,6 +8725,11 @@
       "open_in_students": "「学生」タブで開く",
       "kpi_label": "生徒を表示: {title}",
       "segment_label": "セグメント"
+    },
+    "path_status": {
+      "not_started": "開始されていません",
+      "in_progress": "進行中",
+      "completed": "完了"
     }
   },
   "oauth": {
@@ -8731,6 +8911,845 @@
       "edit_landing_page": "ランディングページを編集",
       "edit_lessons": "レッスンを編集",
       "settings": "設定"
+    }
+  },
+  "certificate": {
+    "tab_design": "デザイン",
+    "tab_settings": "設定",
+    "allow": "学生に証明書のダウンロードを許可する",
+    "email_message_label": "電子メールメッセージ",
+    "email_message_placeholder": "例:私たちはあなたの進歩を誇りに思います - 学び続けてください!",
+    "rules": "ルール",
+    "editor": {
+      "title": "証明書のデザイン",
+      "back": "戻る",
+      "unsaved": "未保存の変更",
+      "free_plan": "プロで利用可能",
+      "discard": "廃棄する",
+      "save": "保存",
+      "saved": "証明書のデザインが保存されました。",
+      "save_failed": "証明書のデザインを保存できませんでした。フォームを確認して再試行してください。",
+      "signature_upload_in_progress": "署名のアップロードが完了するまで待ってから保存してください。",
+      "sections": "エディタセクション",
+      "preview": "証明書のプレビュー",
+      "panel_templates": "テンプレート",
+      "panel_templates_subtitle": "証明書のテンプレートを選択します。",
+      "panel_content": "内容",
+      "panel_content_subtitle": "字幕、説明、署名者を設定します。",
+      "panel_colors": "色",
+      "panel_colors_subtitle": "アクセントカラーをカスタマイズします。",
+      "panel_export": "エクスポート",
+      "panel_export_subtitle": "配信される現在のデザインをプレビューします。",
+      "section_header": "ヘッダーコピー",
+      "section_signatories": "署名者",
+      "section_reference": "参考資料",
+      "subtitle": "サブタイトル",
+      "subtitle_placeholder": "最高の優秀賞を受賞",
+      "description_override": "説明の上書き",
+      "description_override_placeholder": "デフォルトは説明です。",
+      "description_override_hint": "保存時の説明に戻るには、空白のままにします。",
+      "signatory_one_name": "署名者1名",
+      "signatory_one_role": "署名者 1 の役割",
+      "signatory_two_name": "署名者 2 の名前",
+      "signatory_two_role": "署名者 2 の役割",
+      "signatory_one_toggle": "署名者 1 を表示",
+      "signatory_two_toggle": "署名者 2 を表示",
+      "signature_upload": "署名画像",
+      "signature_upload_hint": "署名画像のアップロード (オプション)",
+      "signature_dont_crop": "トリミングしないでください",
+      "id_format": "証明書IDの形式",
+      "id_format_hint": "最後の 4 桁には「{'seq'}」、発行年には「{'year'}」、月には「{'month'}」を使用します。",
+      "accent_hint": "アクセントカラーは、受信者ルール、スタンプ、およびテンプレートの見出しのハイライトに表示されます。",
+      "templates_hint": "テンプレートは、ダウンロードした PDF および PNG に使用されるものと同じレンダラーを使用してレンダリングされます。",
+      "download_pdf": "PDFをダウンロード",
+      "download_png": "PNGをダウンロード",
+      "print": "印刷する",
+      "export_hint": "エクスポートでは受信者としてあなたの名前が使用されるため、最終的なレイアウトをプレビューできます。",
+      "preview_failed": "証明書のプレビューを生成できませんでした",
+      "sample_recipient": "エレノア・ヴァンス",
+      "sample_course": "優秀証明書",
+      "sample_description": "傑出した業績とこの技術に対する模範的な献身が認められました。",
+      "sample_org": "王立芸術アカデミー",
+      "summary_title": "アクティブなデザイン",
+      "summary_subtitle": "証明書が発行されたときにどのように表示されるかのスナップショット。",
+      "field_template": "テンプレート",
+      "field_accent": "アクセント",
+      "field_signatories": "署名者",
+      "customize_design": "デザインをカスタマイズする",
+      "signatory_one": "署名者 1",
+      "signatory_two": "署名者 2",
+      "signatory_name": "署名者名",
+      "signatory_role": "署名者の役割",
+      "signature_image": "署名画像"
+    }
+  },
+  "public_learning_paths": {
+    "heading": "学習パス",
+    "subtitle": "ガイド付きのマルチコース トラック。登録は 1 回で、コースを注文し、最後に証明書が発行されます。",
+    "search_placeholder": "学習パスを検索...",
+    "clear_search": "検索をクリア",
+    "label": "学習パス",
+    "certificate_label": "証明書",
+    "free_label": "無料",
+    "course_count_label": "{count} コース",
+    "enrolled_label": "{count} 件が登録されました",
+    "navigation_failed": "ページを読み込めませんでした。もう一度試してください。",
+    "empty": {
+      "title": "学習パスが見つかりません",
+      "description": "検索をクリアしてみるか、後でもう一度確認してください。"
+    },
+    "detail": {
+      "about_heading": "学べること",
+      "about_lead": "実践的な、プロジェクトファーストのスキル — すべてのコースは、あなたが構築したもので終わります。",
+      "skills_heading": "習得できるスキル",
+      "series_heading": "コースシリーズ",
+      "series_eyebrow": "シリーズ・順番に取っていきます",
+      "series_lead": "各コースのレッスンと演習を終了すると、次のコースのロックが解除されます。",
+      "rating_label": "5 点中 {rating} と評価されました",
+      "certificate_heading": "証明書",
+      "certificate_issuer": "発行者",
+      "certificate_validity": "有効性",
+      "instructors_heading": "講師",
+      "instructors_lead": "この道のコースを支えている講師たち。",
+      "reviews_heading": "レビュー",
+      "reviews_lead": "道を終えた人たちから。",
+      "faq_heading": "よくある質問",
+      "pricing_heading": "登録",
+      "pricing_eyebrow": "登録",
+      "enroll_path": "Enroll in this path",
+      "locked_label": "ロックされています",
+      "unlocked_label": "ロック解除済み",
+      "enroll_free": "Enroll free",
+      "enroll_label": "{currency} {cost} に登録する",
+      "view_all": "すべてのラーニング パスを表示する",
+      "taught_by_two": "{first} と {second} が教えました",
+      "taught_by_many": "{names} + {count} 人が教えてくれました",
+      "features_courses_line": "すべての {courseCount} コース、順番にロック解除",
+      "features_content_line": "{lessons} レッスン · {exercises} 演習",
+      "features_certificate_line": "完了時のパス証明書",
+      "features_milestone_line": "パスマイルストーンの完了を確認",
+      "features_access_line": "生涯アクセスでき、自分のペースで学習できます",
+      "save_vs_individual": "個別のコースと比較して {amount} を節約",
+      "stat_courses": "courses in series",
+      "stat_enrolled": "登録済み",
+      "stat_certificate": "証明書",
+      "stat_on_completion": "完了時",
+      "stat_reviews": "{count} 件のレビュー",
+      "full_path": "フルパス",
+      "save_percent": "{percent}% を節約",
+      "social_proof": "{students} already enrolled · {rating} ★ from {reviews} reviews",
+      "enroll_with_cost": "登録 · {cost}",
+      "series_heading_count": "このパス内の {count} コース",
+      "series_course": "コース {index}",
+      "series_lessons": "{count} レッスン",
+      "series_outcomes_heading": "学べること",
+      "show_outline": "レッスン概要を表示",
+      "hide_outline": "レッスンの概要を隠す",
+      "preview_badge": "プレビュー",
+      "unavailable": "This learning path is currently unavailable for enrollment.",
+      "back_to_path": "学習パスに戻る"
+    }
+  },
+  "learningPath": {
+    "badge": {
+      "learning_path": "学習パス",
+      "course": "Course"
+    },
+    "progress": {
+      "label": "進捗状況"
+    },
+    "ribbon": {
+      "part_of": "の一部です",
+      "view_path": "ビューパス",
+      "path_label": "学習パス",
+      "course_n_of_total": "コース {position} / {total}",
+      "next_in_path": "あなたの道の次へ",
+      "next_course_position": "コース {position}",
+      "unlocks_after_finish": "このコースを終了するとロックが解除されます — あと {lessons} 個のレッスンと {exercises} 個の演習が続きます。",
+      "locked": "ロックされています",
+      "go_to_course": "コースへ行く",
+      "go_to_next_course": "次のコースに進む",
+      "path_complete": "パスが完了しました — すべてのコースが完了しました。素晴らしい仕事です！"
+    },
+    "status": {
+      "draft": "草案",
+      "active": "アクティブ",
+      "archived": "アーカイブ済み"
+    },
+    "hero": {
+      "currently_learning": "現在学習中",
+      "continue_learning": "学び続ける",
+      "start_learning": "学習を開始する",
+      "up_next": "次へ",
+      "view_path": "ビューパス",
+      "courses_completed": "完了したコース"
+    },
+    "card": {
+      "course": "コース",
+      "courses": "コース",
+      "lesson": "レッスン",
+      "lessons": "レッスン",
+      "exercise": "運動する",
+      "exercises": "演習",
+      "of": "の",
+      "view_certificate": "証明書を表示する",
+      "certificate_earned": "取得した証明書",
+      "badge": "学習パス",
+      "add_first_course": "+ 最初のコースを追加",
+      "more_courses": "件のコース",
+      "actions_menu_aria": "パスアクション",
+      "updated_at": "{date}を更新しました",
+      "published": "発行済み",
+      "unpublished": "未公開"
+    },
+    "course": {
+      "part_of": "の一部",
+      "continue_course": "コースを続ける",
+      "review_course": "復習コース",
+      "completed_label": "完了",
+      "view_course": "コースを見る",
+      "view_more": "もっと見る",
+      "explore_more_title": "さらにコースを探索する",
+      "explore_more_tagline": "現在受講している内容に基づいて選択されたいくつかのコース。",
+      "type_self_paced": "マイペース",
+      "type_live_class": "ライブクラス",
+      "type_compliance": "コンプライアンス",
+      "type_public": "公共"
+    },
+    "row": {
+      "completed": "完了"
+    },
+    "toolbar": {
+      "search": "検索",
+      "filters": "フィルター",
+      "clear_all": "すべてクリア",
+      "status": "ステータス",
+      "all": "すべて",
+      "difficulty": "難易度",
+      "difficulty_any": "どれでも",
+      "difficulty_beginner": "初心者",
+      "difficulty_intermediate": "中級者",
+      "difficulty_advanced": "上級者向け",
+      "grid_view": "グリッドビュー",
+      "list_view": "リストビュー",
+      "results": "結果"
+    },
+    "enrollment": {
+      "not_started": "開始されていません",
+      "in_progress": "進行中",
+      "completed": "完了",
+      "locked": "ロックされています",
+      "lessons_label": "レッスン"
+    },
+    "explore": {
+      "title": "さらに道を探索する",
+      "tagline": "あなたをさらに遠くへ連れて行くために構築されたトラック。",
+      "view_path": "ラーニング パスを表示する",
+      "view_more": "もっと見る"
+    },
+    "empty": {
+      "title": "学習パスはまだありません",
+      "description": "登録している構造化トラックがここに表示されます。カタログからパスに登録して、順番に学習を開始します。",
+      "back_to_paths": "学習パスに戻る",
+      "path_not_found_title": "パスが見つかりません",
+      "path_not_found_description": "このラーニング パスは非公開または削除された可能性があります。",
+      "library_no_results_title": "フィルターに一致するものはありません",
+      "library_no_results_description": "別のフィルターを試すか、フィルターをクリアしてすべてを表示します。",
+      "library_empty_title": "ここにはまだ何もありません",
+      "library_empty_description": "受講中のコースと参加したパスがここに表示されます。"
+    },
+    "my_learning": {
+      "heading": "私の学び",
+      "subtitle": "取り組んでいる道やコースを追跡します。",
+      "heading_learning_paths": "学習パス",
+      "heading_courses": "私のコース",
+      "courses_subtitle": "あなたが開始したすべてのコースが、どこに存在しても。",
+      "paths_title": "学習パス",
+      "courses_title": "コース",
+      "course_paths_title": "コースパス",
+      "course_paths_description": "学習パスの一部であるコースには、そのコースがどのパスに属しているかが示されます。",
+      "currently_learning": "現在学習中"
+    },
+    "detail": {
+      "course_heading": "パスコース",
+      "courses_complete": "コースが完了しました",
+      "all_courses_complete": "すべてのコースが完了しました",
+      "sequential": "次のコースのロックを解除するには、各コースを完了してください。",
+      "unlock_hint": "各コースは、すべてのレッスンとその前のレッスンの演習を完了するとロックが解除されます。",
+      "unlocks_after": "後にロックを解除します",
+      "lessons": "レッスン",
+      "exercises": "演習",
+      "review": "レビュー",
+      "enroll": "登録する",
+      "hours": "~{count} 時間",
+      "certificate_on_completion": "すべてのコースを完了すると証明書を獲得できます。",
+      "certificate_hint": "すべての {count} コースを完了すると、証明書のロックが解除され、ダウンロードされます。",
+      "certificate_earned": "取得した証明書",
+      "view_certificate": "証明書を表示する"
+    },
+    "admin": {
+      "heading": "学習パス",
+      "subtitle": "コースをガイド付きのジャーニーにグループ化し、学習者が順番に完了します。",
+      "active_paths": "アクティブパス",
+      "enrolled_learners": "登録済みの学習者",
+      "completions": "完了",
+      "completion_rate": "完了率",
+      "completion": "完成",
+      "learners": "学習者",
+      "updated": "更新されました",
+      "search": "パスを検索…",
+      "filter_all": "すべて",
+      "create_path": "パスの作成",
+      "create_course": "新コース",
+      "manage": "管理する",
+      "continue_setup": "セットアップを続行する",
+      "new_path_name": "新しい学習パス",
+      "untitled_path": "無題のパス"
+    },
+    "courses_builder": {
+      "heading": "コース",
+      "subtitle": "コースを追加し、ドラッグして生徒がコースを移動する順序を設定します。",
+      "count": "このパス内の {count} コース",
+      "add_course": "コースを追加",
+      "add_course_picker_label": "追加するコースを選択してください",
+      "no_courses_available": "これ以上利用可能なコースはありません",
+      "empty": "まだコースはありません。コースを追加して始めてください。",
+      "drag_hint": "ドラッグして並べ替えます",
+      "sequential_label": "コースを順番にロック解除します",
+      "sequential_description": "各コースは、学生が前のコースのレッスンと演習を完了するまでロックされたままになります。",
+      "course_lessons": "レッスン",
+      "course_exercises": "演習",
+      "move_up": "上に移動",
+      "move_down": "下に移動",
+      "remove_course": "パスから削除"
+    },
+    "people": {
+      "title": "人々",
+      "subtitle": "{count} {count、複数形、=1 {student} other {students}} がこのパスに登録しています",
+      "info_title": "パス登録について",
+      "info_banner": "このパスに生徒を追加すると、その生徒はすべての {count} {count, plural, =1 {course} other {courses}} に自動的に登録されます。それらを削除すると、このパスで提供されていたコースへのアクセスが終了しますが、進行状況は維持されます。",
+      "search_placeholder": "名前またはメールアドレスで検索…",
+      "filter": {
+        "all": "すべての進捗状況",
+        "not_started": "開始されていません",
+        "in_progress": "進行中",
+        "completed": "完了"
+      },
+      "table": {
+        "learner": "学生",
+        "progress": "パスの進行状況",
+        "current_course": "現在のコース",
+        "enrolled": "登録済み",
+        "actions": "アクション"
+      },
+      "badge": {
+        "certificate_earned": "取得した証明書",
+        "not_started": "開始されていません"
+      },
+      "remove": {
+        "title": "学生を削除する",
+        "title_non_student": "メンバーの削除",
+        "confirm": "このラーニング パスから {name} を削除してもよろしいですか?彼らはコースへのアクセスと進捗状況を維持します。",
+        "confirm_non_student": "このラーニング パスから {name} を削除してもよろしいですか?このパスを管理するためのアクセス権を失います。",
+        "cancel": "キャンセル",
+        "yes": "削除"
+      },
+      "change_role_to_tutor": "家庭教師を作る",
+      "change_role_to_student": "生徒にする",
+      "empty": "まだ学生は登録されていません。生徒を追加して始めてください。",
+      "no_results": "検索に一致する生徒はいません。",
+      "invite": {
+        "title": "学生をパスに追加する",
+        "bulk_title": "メールで招待する",
+        "bulk_description": "電子メール アドレスをカンマまたは改行で区切って入力します。",
+        "bulk_submit": "生徒を追加する"
+      },
+      "add": "追加",
+      "last_login_at": "最終ログイン時刻",
+      "you": "あなた",
+      "view": "見る",
+      "delete_profile": "削除",
+      "invite_modal": {
+        "loading": "追加中…",
+        "student_limit_reached": "学生の制限に達しました。アップグレードして生徒を追加します。",
+        "invite": "講師を招待する",
+        "invite_students": "生徒を追加する",
+        "finish": "終了",
+        "bulk_enroll_queued": "バックグラウンドで {count} 人のメンバーを登録しています…",
+        "bulk_enroll_success": "登録済みの {enrolled} メンバー ({invited} が招待されました)",
+        "bulk_enroll_partial": "登録済みの {enrolled} メンバー ({invited} が招待されました、{failed} が失敗しました)",
+        "bulk_enroll_failed": "バックグラウンド登録に失敗しました",
+        "bulk_enroll_lost": "バックグラウンド登録を追跡できなくなった",
+        "bulk_enroll_backgrounded": "登録はまだバックグラウンドで実行中です。結果を確認するには、People を更新します。"
+      }
+    },
+    "analytics": {
+      "title": "分析",
+      "subtitle": "生徒たちがどのように道を進んでいくのか。",
+      "stat": {
+        "learners": "学生",
+        "active": "アクティブな学生",
+        "active_desc": "過去 14 日間に働いた",
+        "completion_rate": "完了率",
+        "completion_desc": "{completed} 件中 {total} 件が完了しました",
+        "avg_time": "平均終わるまでの時間",
+        "avg_time_desc": "完了全体にわたって",
+        "enrolled_desc": "今月 +{count} 件",
+        "pending_line": "{count} {count, plural, other {件の保留中の招待}}",
+        "team_desc": "{count, plural, one {# 進路チームの講師} other {# 進路チームの講師}}",
+        "avg_time_weeks": "{value} 週間",
+        "avg_time_days": "{value} 日"
+      },
+      "funnel": {
+        "title": "コースファネル",
+        "subtitle": "各コースに到達して完了した生徒の数を順番に示します。",
+        "completed": "完了しました",
+        "in_progress": "進行中",
+        "drop": "{count} {count、複数形、=1 {student} other {students}} がコース {n} の後にドロップしました",
+        "biggest_drop": "最大の落ち込み",
+        "certificates": "{count} {count、複数形、=1 {certificate} other {certificates}} が授与されました"
+      },
+      "stuck": {
+        "title": "学生が行き詰まっている場所",
+        "subtitle": "現在、ほとんどの生徒がレッスンと演習をブロックしています。",
+        "badge": "{count} 個がスタックしている",
+        "lesson_desc": "{count} {count、複数形、=1 {student} other {students}} がこのレッスンをやめました。",
+        "exercise_desc": "{count} {count、複数形、=1 {student} other {students}} がこの演習を 2 週間以上続けています。",
+        "empty": "現在立ち往生している学生はいません。素晴らしい進歩です！",
+        "empty_desc": "生徒たちが行き詰まったとき、ここに現れます。",
+        "lesson_prefix": "レッスン:",
+        "exercise_prefix": "演習:",
+        "showing": "{total} 件中 {start} から {end} までを表示しています",
+        "table": {
+          "item": "アイテム",
+          "course": "コース"
+        }
+      },
+      "students": {
+        "subtitle": "学生ごとのパスの進捗状況、現在のコース、登録日。",
+        "courses_completed": "完了したコース",
+        "title": "生徒の進歩の概要"
+      },
+      "member": {
+        "courses_title": "コース",
+        "remove": "パスから削除",
+        "status": {
+          "not_started": "開始されていません",
+          "in_progress": "進行中",
+          "completed": "完了",
+          "locked": "ロックされています"
+        },
+        "export": "CSVのエクスポート",
+        "progress_label": "パスの進行状況"
+      },
+      "empty": "まだデータがありません。学生を登録すると、ここに表示され始めます。",
+      "empty_desc": "このパスに学生を登録すると、学生の進捗状況がここに表示されます。",
+      "export": {
+        "status": "ステータス"
+      }
+    },
+    "landing_editor": {
+      "heading": "ランディングページ",
+      "subtitle": "/path/{slug} のパブリック パス ページで訪問者に表示されるものを制御します。",
+      "headline": "見出し",
+      "subheadline": "小見出し",
+      "visitor_access": "訪問者が見ることができるもの",
+      "access_teaser": "ティーザーのみ",
+      "access_teaser_description": "パスの説明、コースのタイトル、料金 - レッスンの詳細はありません。",
+      "access_syllabus": "完全なシラバス",
+      "access_syllabus_description": "訪問者にはすべてのコースとそのレッスンの概要が表示されますが、コンテンツは表示されません。",
+      "access_preview": "シラバス + プレビューレッスン",
+      "access_preview_description": "完全な概要と、プレビューとしてマークされたレッスンは無料で開くことができます。",
+      "show_instructors": "インストラクターを表示する",
+      "show_testimonials": "お客様の声を表示する",
+      "show_faqs": "よくある質問を表示",
+      "preview_public_page": "公開ページのプレビュー"
+    },
+    "certificate": {
+      "title": "証明書",
+      "awarded_count": "{count, plural, =0 {まだ授与された証明書はありません} =1 {これまでに授与された証明書 1 個} other {これまでに授与された証明書 # 個}}",
+      "allow": "学生に証明書のダウンロードを許可する",
+      "email_message_label": "電子メールメッセージ",
+      "email_message_placeholder": "例:学習パスの完了おめでとうございます!",
+      "editor": {
+        "title": "証明書のデザイン"
+      }
+    },
+    "settings": {
+      "title": "設定",
+      "general": {
+        "legend": "パスの詳細",
+        "desc": "このラーニング パスに関する基本的な詳細。",
+        "name_label": "パスのタイトル",
+        "name_placeholder": "ここにパスのタイトルを書きます",
+        "name_required": "パス名は必須です",
+        "description_label": "パスの説明",
+        "description_placeholder": "ここにパスの説明を書いてください",
+        "description_required": "説明は必須です",
+        "link": "パスリンク",
+        "slug_taken": "そのリンクは別の学習パスですでに使用されています。",
+        "generate_link": "新しいリンクを生成する",
+        "open_link": "リンクを新しいタブで開く",
+        "copy_link": "リンクをコピー",
+        "setup_landing_for_link": "ランディング ページを設定してパス リンクを取得する"
+      },
+      "cover_image": {
+        "legend": "表紙画像",
+        "desc": "含める場合は 280 x 200 以上にする必要があります。",
+        "replace": "交換する",
+        "reset": "リセット",
+        "alt": "パスカバー"
+      },
+      "welcome_email": {
+        "legend": "ウェルカムメール",
+        "desc": "学生が登録後に受け取る電子メールをカスタマイズします。個人的なメモ、手順、またはライブ セッションのリンクを追加します。",
+        "placeholder": "学生が登録するときに受け取るウェルカムメッセージを書きます…"
+      },
+      "progression": {
+        "legend": "学生の進歩",
+        "desc": "学生がすべてのコースにアクセスできるか、それとも順番に完了する必要があるかを制御します。",
+        "free": "無料 — すべてのコースが利用可能",
+        "sequential": "順次 — 前のコースを完了すると、次のコースがロック解除されます"
+      },
+      "self_enrollment": {
+        "legend": "学生は自分で登録できます",
+        "access": "オフの場合、学生は招待リンクを介するか、{people} から追加されることによってのみ参加できます。",
+        "access_people": "人々",
+        "enabled": "有効",
+        "disabled": "障害者"
+      },
+      "publishing": {
+        "legend": "パブリッシュパス",
+        "desc": "これにより、パスがランディング ページに表示されるかどうかが決まります",
+        "published": "発行済み",
+        "unpublished": "未公開"
+      },
+      "danger": {
+        "legend": "パスの削除",
+        "desc": "このパスを削除します。この操作は元に戻すことができません。コース、登録、学生の進捗状況は削除されません。",
+        "delete_button": "パスの削除",
+        "delete_title": "ラーニング パスの削除",
+        "delete_description": "「{name}」を削除してもよろしいですか?この操作は元に戻すことができません。"
+      }
+    },
+    "legacy": {
+      "title": "学習パス",
+      "subtitle": "登録している構造化されたトラック。"
+    },
+    "listing": {
+      "title": "学習パス",
+      "subtitle": "複数のコースを通じて学生を導く構造化された学習体験を作成および管理します。",
+      "create_path": "学習パスの作成",
+      "load_error_title": "ラーニング パスの読み込みに失敗しました",
+      "load_more": "さらにロードする",
+      "toolbar": {
+        "search_placeholder": "学習パスを検索…",
+        "grid_view": "グリッドビュー",
+        "list_view": "リストビュー"
+      },
+      "filters": {
+        "title": "フィルター",
+        "clear_all": "すべてクリア",
+        "group_status": "ステータス",
+        "group_enrollment": "登録",
+        "group_completion": "完了率",
+        "all": "すべて",
+        "published": "発行済み",
+        "unpublished": "未公開",
+        "no_learners": "まだ生徒はいません",
+        "enrollment_1_49": "1–49",
+        "enrollment_50_plus": "50+",
+        "low": "低い (25% 未満)",
+        "medium": "中 (25 ～ 75%)",
+        "high": "高 (75%+)",
+        "sort_date_created": "作成日",
+        "sort_last_updated_at": "最終更新日",
+        "sort_published": "発行済み",
+        "sort_courses": "コース"
+      },
+      "card": {
+        "courses_count": "{count} {count、複数形、=1 {course} other {courses}}",
+        "learners_count": "{count} {count、複数形、=1 {student} other {students}}"
+      },
+      "empty": {
+        "title": "最初のラーニング パスを作成する",
+        "description": "マイルストーン追跡、ゲーティング、およびオプションの完了証明書を使用して、複数のコースを順序付けられたシーケンスにバンドルします。まず「追加」ボタンをクリックします。",
+        "create_path": "学習パスの作成",
+        "no_matches_title": "アクティブなフィルターに一致する学習パスはありません",
+        "no_matches_description": "フィルターをクリアするか、検索クエリを変更してみてください。",
+        "finish": "ゴール"
+      }
+    },
+    "hub": {
+      "placeholder_title": "学習パスのプレビュー",
+      "placeholder_description": "完全な学習エクスペリエンスは LMS にあります。この道を続けるには、「マイラーニング」を開いてください。"
+    },
+    "not_permitted": {
+      "header": "許可なし",
+      "body": "残念ながら、この学習パスにはアクセスできません。",
+      "button": "家に帰りなさい"
+    },
+    "builder": {
+      "title": "コース",
+      "subtitle": "コースを追加し、ドラッグして生徒がコースを移動する順序を設定します。",
+      "empty_title": "この学習パスにはまだコースがありません",
+      "empty_description": "コースを追加して、構造化された順序で学生をガイドします。まず「追加」ボタンをクリックします。",
+      "unlock_rule_title": "コースを順番にロック解除します",
+      "unlock_rule_desc": "各コースは、学生が前のコースのレッスンと演習を完了するまでロックされたままになります。すべての注文を許可するにはオフにします。",
+      "drag_hint": "ドラッグして並べ替えます",
+      "lessons_count": "{count} {count、複数形、=1 {lesson} other {lessons}}",
+      "exercises_count": "{count} {count、複数形、=1 {exercise} other {exercises}}",
+      "open_course": "オープンコース",
+      "remove_course": "パスから削除",
+      "add_course_button": "コースを追加する",
+      "start_reorder": "再注文",
+      "end_reorder": "再注文の終了"
+    },
+    "setup": {
+      "title": "パスを設定する",
+      "subtitle": "これらの手順を完了して、生徒に対して {name} を公開します。",
+      "summary": "コースが注文、価格設定され、公開されると、パスは有効になります。",
+      "progress": "{total} 件中 {completed} 件が完了しました",
+      "done": "完了",
+      "launch_title": "{count} {count、複数形、=1 {step} other {steps}} で起動まで残ります",
+      "launch_desc": "コースを注文し、価格を設定し、ランディング ページを洗練して公開します。",
+      "activate_now": "今すぐ公開",
+      "step_name_title": "パスに名前を付けて説明します",
+      "step_name_desc": "パスに、結果に基づいた明確な名前と短い概要を付けます。",
+      "step_name_action": "詳細の編集",
+      "step_courses_title": "コースを追加する",
+      "step_courses_desc": "この学習パスを構成するコースを選択します。",
+      "step_courses_action": "コースを追加する",
+      "step_order_title": "コースの順番を設定する",
+      "step_order_desc": "学生が完了する必要がある順序にコースをドラッグします。",
+      "step_order_action": "順序を設定する",
+      "reorder_action": "再注文",
+      "step_price_title": "価格を設定してください",
+      "step_price_desc": "パスの価格をバンドルとして設定します。生徒は個別のコースと比べて節約効果を確認できます。",
+      "step_price_action": "セット価格",
+      "step_landing_title": "ランディング ページをカスタマイズする",
+      "step_landing_desc": "パブリック パス ページの目標、スキル、インストラクター、レビュー、よくある質問。",
+      "step_landing_action": "カスタマイズ",
+      "step_publish_title": "パスを公開する",
+      "step_publish_desc": "パスを公開して、ランディング ページと LMS に表示されるようにします。",
+      "step_publish_action": "発行する"
+    },
+    "view_path_site": {
+      "unpublished_title": "学習パスを公開する",
+      "unpublished_description": "サイトを表示するには、このラーニング パスを公開する必要があります。",
+      "cancel": "キャンセル",
+      "publish_path": "パブリッシュパス"
+    },
+    "workspace": {
+      "finish_setup": "セットアップを終了 · {percent}%",
+      "view_path_site": "パスサイトを見る",
+      "copy_path_url": "パスURLをコピー",
+      "preview_missing_slug": "プレビューする前にパス スラッグを生成して保存します。",
+      "url_copied": "ラーニング パスの URL がクリップボードにコピーされました",
+      "publish_path": "パブリッシュパス",
+      "published": "ラーニング パスが公開されました",
+      "publish_failed": "ラーニング パスの公開に失敗しました",
+      "not_found_title": "学習パスが見つかりません",
+      "not_found_description": "探しているラーニング パスは存在しないか、削除されています。",
+      "load_failed_title": "このラーニング パスを読み込めませんでした",
+      "load_failed_description": "接続を確認して、もう一度試してください。",
+      "back_to_paths": "学習パスに戻る",
+      "loading_title": "ラーニング パスを読み込んでいます…",
+      "loading_description": "ラーニング パス データをロードするまでお待ちください。",
+      "tabs": {
+        "setup": "セットアップ",
+        "courses": "コース",
+        "people": "人々",
+        "analytics": "分析",
+        "landing": "ランディングページ",
+        "certificate": "証明書",
+        "settings": "設定"
+      },
+      "coming_soon": {
+        "title": "{tab} — 近日公開予定",
+        "description": "このワークスペース タブはフェーズ 3 で利用可能になります。コース管理とセットアップはこのリリースで完全に機能します。"
+      }
+    },
+    "context_menu": {
+      "open": "開く",
+      "share": "シェアする",
+      "invite": "招待する",
+      "delete": "削除",
+      "view_as_student": "学生として見る"
+    },
+    "modals": {
+      "create": {
+        "title": "学習パスを作成する",
+        "name_label": "パス名",
+        "name_placeholder": "例:フルスタック Web 開発",
+        "desc_label": "説明",
+        "desc_placeholder": "学生が達成することの簡単な概要...",
+        "cancel": "キャンセル",
+        "submit": "学習パスの作成",
+        "failed": "学習パスの作成に失敗しました"
+      },
+      "add_courses": {
+        "title": "コースをパスに追加する",
+        "search_placeholder": "コースを検索…",
+        "select_courses": "コースを選択する",
+        "pagination_status": "ページ {page} / {totalPages}",
+        "no_courses": "追加できるコースはありません。",
+        "no_matches": "検索に一致するコースはありません。",
+        "load_failed": "コースの読み込みに失敗しました。",
+        "public_course_disabled": "公開コースをラーニング パスに追加することはできません",
+        "retry": "再試行",
+        "cancel": "キャンセル",
+        "submit": "{count} {count、複数形、=1 {Course} other {Courses}} を追加します",
+        "submitting": "コースを追加中…"
+      }
+    },
+    "snackbar": {
+      "setup_open_failed": "セットアップを開けませんでした。もう一度やり直してください。",
+      "created": "学習パスが作成されました",
+      "updated": "学習パスが更新されました",
+      "deleted": "ラーニング パスが削除されました",
+      "reordered": "コース注文を更新しました",
+      "course_added": "コース追加",
+      "courses_added": "コース追加",
+      "course_removed": "コースが削除されました",
+      "members_add_partial": "{added} が追加されました、{invited} が招待されました、{notAdded} は追加できませんでした",
+      "member_removed": "学生がパスから削除されました",
+      "member_role_updated": "メンバーの役割が更新されました",
+      "tutor_removed": "講師がパスから削除されました",
+      "certificate_saved": "証明書設定が保存されました",
+      "landing_saved": "ランディングページが更新されました",
+      "landing_save_failed": "ランディング ページを保存できませんでした",
+      "link_generated": "招待リンクが生成され、クリップボードにコピーされました",
+      "settings_saved": "学習パスの設定が更新されました",
+      "delete_failed": "ラーニング パスの削除に失敗しました"
+    },
+    "landing": {
+      "page_builder": "ページビルダー",
+      "display_section": "表示部",
+      "header": {
+        "title_placeholder": "例:フルスタック Web 開発",
+        "description_placeholder": "学生が達成することの包括的な概要...",
+        "title": "ヘッダー",
+        "title_label": "タイトル",
+        "description_label": "説明"
+      },
+      "hero": {
+        "title": "ヒーロー",
+        "headline": "見出し",
+        "headline_placeholder": "例:シニアフルスタックエンジニアになる",
+        "subheadline": "小見出し",
+        "subheadline_placeholder": "例:プロジェクトベースの学習を通じて、最新のフロントエンド、バックエンド、デプロイメントをマスターします。"
+      },
+      "access": {
+        "title": "訪問者のアクセス",
+        "description": "登録されていない訪問者がパブリック パス ページで探索できるコンテンツの量を制御します。",
+        "teaser_title": "ティーザー",
+        "teaser_desc": "コースのタイトルと高レベルの成果のみを表示します。",
+        "syllabus_title": "シラバス（推奨）",
+        "syllabus_desc": "レッスンのタイトルとロックされたインジケーターを含む完全なコース カリキュラムを表示します。",
+        "preview_title": "プレビュー",
+        "preview_desc": "訪問者が登録せずに各コースの最初のレッスンをプレビューできるようにします。"
+      },
+      "skills": {
+        "title": "習得できるスキル",
+        "help": "Enter を押して追加します。これらはランディング ページにチップとして表示されます。",
+        "placeholder": "例: TypeScript、Docker、PostgreSQL"
+      },
+      "instructors": {
+        "title": "講師",
+        "role_placeholder": "例:リードインストラクター・フロントエンド",
+        "default_role": "コースインストラクター",
+        "untitled": "無題のインストラクター",
+        "add": "講師を追加",
+        "no_tutors_found": "講師が見つかりませんでした",
+        "min_one_required": "少なくとも 1 人のインストラクターが必要です",
+        "remove": "講師を削除する",
+        "auto_populated_note": "講師はこのパスに含まれるコースから自動的に集められます。",
+        "courses_note": "{count, plural, =0 {コースはまだ追加されていません} =1 {このパス内の 1 つのコースから取得済み} other {このパス内の # 個のコースすべてから取得済み}}",
+        "upload": "インストラクターのロゴ",
+        "name": "講師名",
+        "name_placeholder": "あなたの会社名",
+        "role": "インストラクターの役割",
+        "about": "講師について",
+        "about_placeholder": "インストラクターについての簡単な背景",
+        "total": "コース数"
+      },
+      "testimonials": {
+        "title": "お客様の声",
+        "untitled": "無題の証言",
+        "name": "名前",
+        "role": "役割・役職",
+        "quote": "引用",
+        "add": "体験談を追加"
+      },
+      "reviews": {
+        "title": "レビュー",
+        "untitled": "無題のレビュー",
+        "name_placeholder": "ジェーン・ドウ",
+        "avatar_placeholder": "https://...",
+        "avatar_url": "アバター画像URL",
+        "rating_placeholder": "オプション (1 ～ 5)",
+        "clear_rating": "明確な評価",
+        "description_placeholder": "この学習パスは、私が必要としていた正確なスキルと自信を私に与えてくれました。",
+        "add_reviews": "レビューを追加する",
+        "fullname": "フルネーム",
+        "description": "説明",
+        "rating": "評価"
+      },
+      "faqs": {
+        "title": "よくある質問",
+        "untitled": "無題のよくある質問",
+        "question": "質問",
+        "question_placeholder": "この道を完了するには何が必要ですか?",
+        "answer": "答え",
+        "answer_placeholder": "すべてのコースのすべてのレッスンと演習を完了する必要があります。",
+        "add": "よくある質問を追加"
+      },
+      "preview": "プレビュー",
+      "save": "保存",
+      "requirement": {
+        "title": "要件"
+      },
+      "description": {
+        "title": "説明"
+      },
+      "goals": {
+        "title": "目標"
+      },
+      "certificate": {
+        "title": "証明書",
+        "upload_template": "証明書テンプレート"
+      },
+      "pricing": {
+        "title": "価格設定",
+        "enable_paid": "有料を有効にする",
+        "currency": "通貨",
+        "cost": "コスト",
+        "payment": "支払いリンク",
+        "payment_required": "支払いリンクが必要です",
+        "payment_invalid_url": "有効な URL を入力してください",
+        "payment_helper": "Stripe、Lemon Squeezy、またはその他の支払いリンク",
+        "discount": "割引",
+        "no": "いいえ",
+        "yes": "はい",
+        "percent": "割引率",
+        "percentage_helper": "パーセンテージ %",
+        "gift_on_completion": "完成時のプレゼント",
+        "gift": "ギフトについて"
+      }
+    },
+    "courses": {
+      "lessons": "レッスン",
+      "exercises": "演習"
+    },
+    "view_as_student": {
+      "title": "これにより、Student LMS にリダイレクトされます。",
+      "description": "学生がこの学習パスに登録したときに何が表示されるかがわかります。",
+      "copy_link": "リンクをコピー",
+      "go_to_lms": "LMSに移動"
+    },
+    "preview": {
+      "courses_heading": "この道のコース"
     }
   }
 }

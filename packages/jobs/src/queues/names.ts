@@ -67,7 +67,8 @@ export const JOB_NAMES = {
     run: 'run'
   },
   audience: {
-    bulkAction: 'bulk-action'
+    bulkAction: 'bulk-action',
+    pathBulkEnroll: 'path-bulk-enroll'
   },
   maintenance: {
     retentionCompact: 'retention-compact',
@@ -79,6 +80,8 @@ export const JOB_NAMES = {
     assetStorageCleanup: 'asset-storage-cleanup',
     courseRoleReconcile: 'course-role-reconcile',
     memberActivityReconcile: 'member-activity-reconcile',
+    learningPathProgressSync: 'learning-path-progress-sync',
+    learningPathProgressReconcile: 'learning-path-progress-reconcile',
     earlyAdopterClaimReminder: 'early-adopter-claim-reminder',
     instanceTelemetry: 'instance-telemetry',
     webhookRetention: 'webhook-retention',

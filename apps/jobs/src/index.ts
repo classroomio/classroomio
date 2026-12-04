@@ -11,6 +11,7 @@ import './workers/maintenance';
 import './workers/agent-course-generation';
 import './workers/onboarding-starter';
 import './workers/course-build';
+import './workers/audience';
 
 import { log } from './utils/logger';
 
@@ -26,6 +27,7 @@ log.info('all-workers-running', {
     'maintenance',
     'agent-course-generation',
     'onboarding-starter',
-    'course-build'
+    'course-build',
+    'audience'
   ]
 });

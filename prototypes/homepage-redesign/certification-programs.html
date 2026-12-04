@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ClassroomIO for certification programs</title>
+<meta name="description" content="Run exams with a pass mark and give a certificate to everyone who passes. See who is certified and who needs to retake.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="styles.css?v=56">
+<link rel="stylesheet" href="mobile-menu.css?v=5">
+<link rel="stylesheet" href="site-footer.css?v=5">
+<link rel="stylesheet" href="sections.css?v=3">
+<link rel="stylesheet" href="kit.css?v=20">
+<script>document.documentElement.classList.add("js")</script>
+</head>
+<body>
+
+<div class="topbar">Prototype for review · not the live site <a href="index.html">Back to homepage →</a></div>
+
+<header class="nav" id="nav">
+  <div class="nav-in">
+    <a class="logo" href="index.html" aria-label="ClassroomIO home"><img src="images/logo.svg" width="26" height="19" alt=""><span>ClassroomIO</span></a>
+    <nav class="nav-links" aria-label="Main">
+      <div class="dd">
+        <button class="nav-link dd-btn" type="button" aria-expanded="false" aria-controls="product-menu">Product <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5l3 3 3-3" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <div class="dd-menu" id="product-menu" hidden>
+          <a class="dd-item" href="ai-agents.html"><i class="dd-ic">✦</i><span><b>AI Agents</b><em>Connect Claude, Cursor or any MCP client</em></span></a>
+          <a class="dd-item" href="branded-academies.html"><i class="dd-ic">▣</i><span><b>Branded Academies</b><em>Your domain, your colours, your sign-in</em></span></a>
+          <a class="dd-item" href="analytics.html"><i class="dd-ic">◔</i><span><b>Analytics</b><em>Track progress, completion and engagement</em></span></a>
+          <a class="dd-item" href="integrations.html"><i class="dd-ic">⇄</i><span><b>Integrations</b><em>Webhooks, API, MCP and single sign-on</em></span></a>
+          <a class="dd-item" href="plugins.html"><i class="dd-ic">◈</i><span><b>Plugins</b><em>Put your courses on any website</em></span></a>
+        </div>
+      </div>
+      <a class="nav-link" href="pricing.html">Pricing</a>
+      <a class="nav-link" href="about.html">About</a>
+      <div class="dd">
+        <button class="nav-link dd-btn" type="button" aria-expanded="false" aria-controls="solutions-menu">Solutions <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5l3 3 3-3" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <div class="dd-menu wide" id="solutions-menu" hidden>
+          <div class="dd-cols">
+            <div class="dd-col">
+              <p class="dd-h">By use case</p>
+          <a class="dd-item" href="customer-education.html"><i class="dd-ic">✎</i><span><b>Customer Education</b><em>A self-serve academy for your product</em></span></a>
+          <a class="dd-item" href="partner-training.html"><i class="dd-ic">∞</i><span><b>Partner Training</b><em>Certify resellers and partners</em></span></a>
+          <a class="dd-item" href="cohort-training.html"><i class="dd-ic">☺</i><span><b>Cohort Training</b><em>Teach a group on a schedule</em></span></a>
+          <a class="dd-item" href="certification-programs.html" aria-current="page"><i class="dd-ic">✓</i><span><b>Certification Programs</b><em>Exams and certificates for your learners</em></span></a>
+            </div>
+            <div class="dd-col dd-ind">
+              <p class="dd-h">By industry</p>
+              <div class="dd-grid">
+                <a class="dd-item sm" href="industry-software.html"><i class="dd-ic">‹›</i><span><b>Software</b></span></a>
+                <a class="dd-item sm" href="industry-manufacturing.html"><i class="dd-ic">⚙</i><span><b>Manufacturing</b></span></a>
+                <a class="dd-item sm" href="industry-public-sector.html"><i class="dd-ic">⌂</i><span><b>Public Sector</b></span></a>
+                <a class="dd-item sm" href="industry-retail.html"><i class="dd-ic">◫</i><span><b>Retail</b></span></a>
+                <a class="dd-item sm" href="industry-it-services.html"><i class="dd-ic">▤</i><span><b>IT and Tech Services</b></span></a>
+                <a class="dd-item sm" href="industry-financial-services.html"><i class="dd-ic">$</i><span><b>Financial Services</b></span></a>
+                <a class="dd-item sm" href="industry-healthcare.html"><i class="dd-ic">✚</i><span><b>Healthcare</b></span></a>
+                <a class="dd-item sm" href="industry-education.html"><i class="dd-ic">✎</i><span><b>Education</b></span></a>
+              </div>
+            </div>
+          </div>
+          <div class="dd-foot"><span>Not sure where to start?</span><a href="https://cal.com/classroomio/demo">Talk to our team →</a></div>
+        </div>
+      </div>
+      <div class="dd">
+        <button class="nav-link dd-btn" type="button" aria-expanded="false" aria-controls="resources-menu">Resources <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5l3 3 3-3" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <div class="dd-menu end" id="resources-menu" hidden>
+          <a class="dd-item" href="customers.html"><i class="dd-ic">☺</i><span><b>Customer stories</b><em>See how teams use ClassroomIO</em></span></a>
+          <a class="dd-item" href="blog.html"><i class="dd-ic">✎</i><span><b>Blog</b><em>Articles from the ClassroomIO team</em></span></a>
+          <a class="dd-item" href="https://classroomio.com/help"><i class="dd-ic">?</i><span><b>Help center</b><em>Guides for setting up and using ClassroomIO</em></span></a>
+          <a class="dd-item" href="changelog.html"><i class="dd-ic">◷</i><span><b>Changelog</b><em>What changed in each release</em></span></a>
+          <a class="dd-item" href="roadmap.html"><i class="dd-ic">→</i><span><b>Roadmap</b><em>What we are building next</em></span></a>
+        </div>
+      </div>
+    </nav>
+    <div class="nav-cta">
+      <a class="btn btn-line hide-sm" href="https://classroomio.com/login">Log in</a>
+      <a class="btn btn-blue" href="https://classroomio.com/signup">Start for free</a>
+      <button class="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="sheet" id="burger"><span></span><span></span></button>
+    </div>
+  </div>
+  <div class="sheet" id="sheet" hidden></div>
+</header>
+<main id="top" class="kit">
+
+<section class="fh" data-hero aria-labelledby="hero-title">
+  <div class="fh-panel">
+    <div class="fh-photo" style="background-image:url(https://images.unsplash.com/photo-1630487656049-6db93a53a7e9?auto=format&fit=crop&w=1600&q=72);background-position:50% 50%" role="img" aria-label="Four people reviewing documents at a table"></div>
+    <div class="fh-card k-fade" style="--d:0">
+      <span class="fh-tab">Certification programs</span>
+      <a class="logo fh-badge" href="index.html" aria-label="ClassroomIO home"><img src="images/logo.svg" width="26" height="19" alt=""><span>ClassroomIO</span></a>
+      <h1 class="k-title" id="hero-title">Turn training <em>into a credential</em></h1>
+      <p class="k-sub">Run exams with a pass mark and give a certificate to everyone who passes. See who is certified and who needs to retake.</p>
+      <div class="fh-cta"><a class="btn btn-blue" href="https://classroomio.com/signup">Start for free <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><a class="btn btn-line" href="https://cal.com/classroomio/demo">Book a demo</a></div>
+    </div>
+  </div>
+</section>
+
+<!-- LOGOS -->
+<section class="logos" aria-label="Teams and tools that work with ClassroomIO">
+  <p class="logos-h">Customers and tools that work with ClassroomIO</p>
+  <div class="marq" id="marq">
+    <div class="marq-track">
+      <ul class="marq-list">
+        <li><img src="https://energis.cloud/wp-content/uploads/Energis-logo-new-color.svg" alt="Energis"></li>
+        <li><img class="mono" src="https://classroomio.com/customer-stories/sensorhubb/logo.png" alt="SensorHubb"></li>
+        <li><img src="https://okayo.fr/logo-sombre.png" alt="Okayo"></li>
+        <li><img src="https://quickeasy.business/wp-content/uploads/elementor/thumbs/QEBS-Logo-scaled-rpo4xlet0k5vfquff4ut3hpo08ojhrufsyof1wjofc.png" alt="QuickEasy Business Systems"></li>
+        <li><img src="https://assets.cdn.clsrio.com/www/home/cursor-logo.png" alt="Cursor"><span>Cursor</span></li>
+        <li><img src="https://assets.cdn.clsrio.com/www/home/claude-logo.svg" alt="Claude Code"><span>Claude Code</span></li>
+        <li><img src="https://assets.cdn.clsrio.com/www/home/codex-logo.png" alt="Codex"><span>Codex</span></li>
+        <li><img src="https://assets.cdn.clsrio.com/www/home/opencode-logo.svg" alt="OpenCode"><span>OpenCode</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="kg-sec" id="features" aria-labelledby="grid-title">
+  <div class="k-head" data-rv>
+    <div><span class="k-eyebrow">Certification programs</span><h2 class="h2" id="grid-title">Certification<br><span class="tone">in ClassroomIO</span></h2></div>
+    <p>How you set the exam, decide who passes and keep certificates up to date.</p>
+  </div>
+  <div class="kg">
+    <article class="kg-card" data-rv style="--rv:0">
+      <div class="kg-ill" aria-hidden="true"><div class="il-quiz"><b>Where do you set a pass mark?</b><span class="">Billing</span><span class="on">Course settings</span><span class="">Reports</span></div><span class="il-score">Passed · 92%</span></div>
+      <div class="kg-txt"><h3>Exams with a pass mark</h3><p>Auto-marked questions and a pass mark decide who gets certified.</p></div>
+    </article>
+    <article class="kg-card" data-rv style="--rv:1">
+      <div class="kg-ill il-rings" aria-hidden="true"><div class="il-cert"><small>Certification</small><b>Product Specialist</b><p>Northwind Academy · 2026</p><i></i></div></div>
+      <div class="kg-txt"><h3>Certificates with your brand</h3><p>Issue a certificate when someone passes, with your logo and signatures.</p></div>
+    </article>
+    <article class="kg-card" data-rv style="--rv:2">
+      <div class="kg-ill" aria-hidden="true"><div class="il-goal"><div class="card"><b>Retake the exam</b><small>Due 30 June</small><div class="track"></div></div><div class="rem" data-cycle="1400"><span class="on">7 days before</span><span class="">3 days before</span><span class="">1 day before</span></div></div></div>
+      <div class="kg-txt"><h3>Deadlines for retakes</h3><p>Set a goal with a date. ClassroomIO emails people before it, for example 7, 3 and 1 day before.</p></div>
+    </article>
+    <article class="kg-card" data-rv style="--rv:0">
+      <div class="kg-ill" aria-hidden="true"><div class="il-cohort"><div class="row" style="--i:0"><img src="images/av-a.jpg" alt=""><span>Amara</span><i class="bar" style="--w:100"></i></div><div class="row" style="--i:1"><img src="images/av-b.jpg" alt=""><span>Daniel</span><i class="bar" style="--w:72"></i></div><div class="row" style="--i:2"><img src="images/av-c.jpg" alt=""><span>Ngozi</span><i class="bar" style="--w:90"></i></div><div class="row" style="--i:3"><img src="images/av-d.jpg" alt=""><span>Tunde</span><i class="bar" style="--w:35"></i></div></div></div>
+      <div class="kg-txt"><h3>Prepare candidates in a cohort</h3><p>Put candidates in a cohort for the prep course, and see who is ready for the exam.</p></div>
+    </article>
+    <article class="kg-card" data-rv style="--rv:1">
+      <div class="kg-ill" aria-hidden="true"><div class="il-bars"><b>Pass rate<span>Last 6 months</span></b><div><i style="--h:58;--i:0" class=""></i><i style="--h:62;--i:1" class=""></i><i style="--h:60;--i:2" class=""></i><i style="--h:68;--i:3" class=""></i><i style="--h:71;--i:4" class=""></i><i style="--h:70;--i:5" class=""></i><i style="--h:73;--i:6" class=""></i><i style="--h:74;--i:7" class="hi"></i></div></div></div>
+      <div class="kg-txt"><h3>See how each exam performs</h3><p>Course analytics shows pass rate and the questions people get wrong most often.</p></div>
+    </article>
+    <article class="kg-card" data-rv style="--rv:2">
+      <div class="kg-ill il-rings" aria-hidden="true"><div class="il-cert"><small>Verified certificate</small><b>Product Specialist</b><p>Awarded to Chioma Obi · Northwind Academy</p><i></i></div></div>
+      <div class="kg-txt"><h3>Verifiable certificates</h3><p>Learners can verify their certificates, so a certificate is proof that they passed.</p></div>
+    </article>
+  </div>
+</section>
+
+<section class="fc-sec" id="more" aria-label="Certification programs">
+  <article class="fc" data-rv>
+    <div class="fc-media" style="--op:50% 40%">
+      <img class="fc-bg" src="https://images.unsplash.com/photo-1758518731706-be5d5230e5a5?auto=format&fit=crop&w=1400&q=72" alt="A business team working together in a modern office">
+      <div class="g g-bot g-solid"><div class="g-head"><b>How a certificate is issued</b><span>Automatic</span></div><div class="g-list" data-tick><div class="g-li done"><i class="tick"></i><span>Learner finishes every required lesson</span></div><div class="g-li"><i class="tick"></i><span>Passes the exam at your pass mark</span></div><div class="g-li"><i class="tick"></i><span>Certificate is issued and can be verified</span></div><div class="g-li"><i class="tick"></i><span>Learner downloads it from the Certificates tab</span></div></div></div>
+    </div>
+    <div class="fc-body">
+      <span class="fc-pill ">How it works</span>
+      <h3 class="fc-h">From the last lesson to a certificate you can verify.</h3>
+      <p class="fc-p">You choose what counts: every required lesson, a passing score on an exercise and an optional deadline. When someone meets the rules, the certificate is issued, they get an email, and they can verify it.</p>
+      <div class="fc-feat">
+        <span class="fc-feat-l">Features:</span>
+        <ul><li>Completion rules</li><li>Passing score</li><li>Verifiable certificates</li><li>Email message</li></ul>
+      </div>
+      
+    </div>
+  </article>
+  <article class="fc fc-rev" data-rv>
+    <div class="fc-media" style="--op:50% 40%">
+      <img class="fc-bg" src="https://images.unsplash.com/photo-1758519289013-9442fb2aeac6?auto=format&fit=crop&w=1400&q=72" alt="Two business partners discussing charts on a laptop">
+      <div class="g g-top"><div class="g-kpis"><div><b data-count="620" data-suffix="">0</b><span>Candidates</span></div><div><b data-count="74" data-suffix="%">0%</b><span>Pass rate</span></div><div><b data-count="388" data-suffix="">0</b><span>Certificates</span></div></div></div><div class="g g-bot g-solid"><div class="g-head"><b>Hardest questions</b><span>Specialist exam</span></div><div class="g-list"><div class="g-li"><span class="ic"><img src="images/logo.svg" alt=""></span><span>Who can invite new admins?</span><em class="risk">44% right</em></div><div class="g-li"><span class="ic"><img src="images/logo.svg" alt=""></span><span>Where is the pass mark set?</span><em class="warn">61% right</em></div><div class="g-li"><span class="ic"><img src="images/logo.svg" alt=""></span><span>What does archiving do?</span><em class="blue">78% right</em></div></div></div>
+    </div>
+    <div class="fc-body">
+      <span class="fc-pill green">Results</span>
+      <h3 class="fc-h">See who passed and where people struggle.</h3>
+      <p class="fc-p">Course analytics shows completion, pass rate and the questions people get wrong most often, so you can improve the exam and the lessons.</p>
+      <div class="fc-feat">
+        <span class="fc-feat-l">Features:</span>
+        <ul><li>Pass rate</li><li>Hardest questions</li><li>Certificates issued</li><li>Exports</li></ul>
+      </div>
+      
+    </div>
+  </article>
+  <article class="fc" data-rv>
+    <div class="fc-media" style="--op:50% 45%">
+      <img class="fc-bg" src="https://images.unsplash.com/photo-1758685848208-e108b6af94cc?auto=format&fit=crop&w=1400&q=72" alt="A woman working on a laptop in front of a chalkboard">
+      <div class="g g-bot g-solid"><div class="g-head"><b>Certifications</b><span>All holders</span></div><div class="g-list"><div class="g-li"><img src="images/av-a.jpg" alt=""><span>Amara Eze</span><em class="">Compliant</em></div><div class="g-li"><img src="images/av-b.jpg" alt=""><span>Daniel Okoro</span><em class="warn">Expiring soon</em></div><div class="g-li"><img src="images/av-c.jpg" alt=""><span>Ngozi Bello</span><em class="blue">In progress</em></div><div class="g-li"><img src="images/av-d.jpg" alt=""><span>Tunde Ade</span><em class="risk">Not started</em></div></div></div>
+    </div>
+    <div class="fc-body">
+      <span class="fc-pill violet">Keep it current</span>
+      <h3 class="fc-h">Ask people to certify again.</h3>
+      <p class="fc-p">Run renewals as a compliance course to see who is compliant or expiring soon. Academy analytics adds certificates issued and who needs attention.</p>
+      <div class="fc-feat">
+        <span class="fc-feat-l">Features:</span>
+        <ul><li>Compliance status</li><li>Goals</li><li>Academy analytics</li><li>Exports</li></ul>
+      </div>
+      <a class="fc-btn" href="https://classroomio.com/signup"><span>Start for free</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+    </div>
+  </article>
+</section>
+
+<section class="ab-sec" id="customers" aria-label="Customer stories">
+  <h2 class="h2 story-h" data-rv>Meet the companies using <span class="tone">ClassroomIO.</span></h2>
+  <div class="ts" id="ts" data-rv>
+    <div class="ts-tabs" role="tablist" aria-label="Customer stories">
+      <button class="ts-tab on" role="tab" aria-selected="true"><img class="mono" src="images/sensorhubb-logo.png" alt="SensorHubb"><i></i></button>
+      <button class="ts-tab" role="tab" aria-selected="false"><img src="https://quickeasy.business/wp-content/uploads/elementor/thumbs/QEBS-Logo-scaled-rpo4xlet0k5vfquff4ut3hpo08ojhrufsyof1wjofc.png" alt="QuickEasy Business Systems"><i></i></button>
+      <button class="ts-tab" role="tab" aria-selected="false"><span>dBlocked · Web3 boot camp</span><i></i></button>
+      <button class="ts-tab" role="tab" aria-selected="false"><span>Dr Ozzy · Academic programs</span><i></i></button>
+    </div>
+
+    <div class="ts-slides">
+      <div class="ts-slide on">
+        <div class="ts-card">
+          <div class="ts-photo">
+            <img src="images/sensorhubb-poster.webp" alt="Andrew Bedell of SensorHubb">
+            <span class="play" aria-hidden="true"></span>
+            <span class="story-len">Customer story · 1:39</span>
+          </div>
+          <div class="ts-body">
+            <blockquote>“I think my favorite part of using ClassroomIO, however, has been the extremely professional and prompt response from their team.”</blockquote>
+            <div class="ts-meta">
+              <span class="ts-chip"><b>Andrew Bedell</b> · Strategy and Operations Intern</span>
+              <span class="ts-chip ts-logo"><img class="mono" src="images/sensorhubb-logo.png" alt="SensorHubb"></span>
+              <a class="ts-link" href="https://assets.cdn.clsrio.com/www/home/andrew-bedell-sensorhubb-website.mp4" target="_blank" rel="noopener">Watch the story <span>›</span></a>
+            </div>
+          </div>
+        </div>
+        <div class="ts-stats">
+          <div><b>5 stars</b><span>What Andrew would give ClassroomIO</span></div>
+          <div><b>Recommended</b><span>For any SaaS platform that trains its customers</span></div>
+          <div><b>Self-paced</b><span>Customer training that teaches SensorHubb customers the product</span></div>
+        </div>
+      </div>
+
+      <div class="ts-slide">
+        <div class="ts-card">
+          <div class="ts-photo ts-portrait"><img src="images/jody.webp" alt="Jody Segers"></div>
+          <div class="ts-body">
+            <blockquote>“We love it because it helps us get training material out to clients, while clients can also monitor progress of their staff.”</blockquote>
+            <div class="ts-meta">
+              <span class="ts-chip"><b>Jody Segers</b> · MD, QuickEasy Business Systems</span>
+              <span class="ts-chip ts-logo"><img src="https://quickeasy.business/wp-content/uploads/elementor/thumbs/QEBS-Logo-scaled-rpo4xlet0k5vfquff4ut3hpo08ojhrufsyof1wjofc.png" alt="QuickEasy Business Systems"></span>
+            </div>
+          </div>
+        </div>
+        <div class="ts-stats">
+          <div><b>Paid and free</b><span>Training classes set up for their clients</span></div>
+          <div><b>Staff progress</b><span>Clients follow how their own teams are doing</span></div>
+          <div><b>Customised</b><span>ClassroomIO tailored to their needs with our team</span></div>
+        </div>
+      </div>
+
+      <div class="ts-slide">
+        <div class="ts-card">
+          <div class="ts-photo"><img src="https://assets.cdn.clsrio.com/blog/pranav-web3-bootcamp-hit-100students.png" alt="Pranav Singhal's Web3 boot camp on ClassroomIO"></div>
+          <div class="ts-body">
+            <blockquote>“ClassroomIO really helped me bootstrap my program. The dashboard is extremely intuitive. I could navigate most of it without any help.”</blockquote>
+            <div class="ts-meta">
+              <span class="ts-chip"><b>Pranav Singhal</b> · Web3 instructor, dBlocked</span>
+              <a class="ts-link" href="https://classroomio.com/blog/pranav-hits-100-students">Read the story <span>›</span></a>
+            </div>
+          </div>
+        </div>
+        <div class="ts-stats">
+          <div><b>100+</b><span>Students in his Web3 boot camp</span></div>
+          <div><b>One flat plan</b><span>Instead of paying for a site template and plugins</span></div>
+          <div><b>Self-serve</b><span>Found his way around the dashboard without support</span></div>
+        </div>
+      </div>
+
+      <div class="ts-slide">
+        <div class="ts-card">
+          <div class="ts-photo ts-portrait"><img src="images/drozzy.webp" alt="Dr Ozzy"></div>
+          <div class="ts-body">
+            <blockquote>“ClassroomIO helps me focus on the learning experience rather than getting caught up in a complicated platform.”</blockquote>
+            <div class="ts-meta">
+              <span class="ts-chip"><b>Dr Ozzy</b> · Academic Programs Coordinator</span>
+            </div>
+          </div>
+        </div>
+        <div class="ts-stats">
+          <div><b>Fast</b><span>And user friendly, in Dr Ozzy's words</span></div>
+          <div><b>Recommended</b><span>To friends and colleagues who deliver courses</span></div>
+          <div><b>Learner first</b><span>Time goes into the learning, not the platform</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="fx" id="get-started" aria-label="Ready to certify your learners?">
+  <div class="fx-copy">
+    <h2 class="h2" data-rv>Ready to certify<br> your <span class="tone">learners?</span></h2>
+    <p class="sub" data-rv>Start free, or talk to us if you want a hand setting things up.</p>
+    <div class="fx-ctas" data-rv><a class="btn btn-blue btn-lg" href="https://classroomio.com/signup">Start for free</a><a class="btn btn-line btn-lg" href="https://cal.com/classroomio/demo">Book a demo</a></div>
+  </div>
+  <div class="fx-stage" id="fx-stage" role="img" aria-label="Documents, videos, slides, images, SCORM packages and AI agents flowing into ClassroomIO and coming out as a course plan, lessons and quizzes, a branded academy and certificates">
+    <svg class="fx-svg" id="fx-svg" aria-hidden="true"></svg>
+    <span class="fx-tip" id="fx-tip"></span>
+  </div>
+</section>
+</main>
+
+<footer class="ft rails" data-site-footer></footer>
+
+<script src="mobile-menu.js?v=4"></script>
+<script src="site-footer.js?v=9"></script>
+<script src="kit.js?v=4"></script>
+<script src="stories.js?v=2"></script>
+<script src="flow.js?v=7"></script>
+
+</body>
+</html>

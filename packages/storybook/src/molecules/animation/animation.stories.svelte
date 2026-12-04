@@ -15,6 +15,7 @@
     MachineBlankLesson,
     MachineCabinet,
     MachineEmptyCourses,
+    MachineEmptyPaths,
     MachineBrandStand,
     MachineBrokenTrack,
     MachineCertificatePress,
@@ -22,7 +23,6 @@
     MachineGlassBox,
     MachineRepeater,
     MachineSpectrum,
-    MachineTrackRunner,
     MachineTrainingLine,
     MachineZapierNoZaps,
     MagicCard,
@@ -380,6 +380,25 @@
   {#snippet template()}
     <div class="ui:bg-muted mx-auto w-full max-w-3xl rounded-xl border p-6">
       <MachineCabinet lessons="LECCIONES" exercises="EJERCICIOS" certificates="CERTIFICADOS" class="h-64" />
+    </div>
+  {/snippet}
+</Story>
+
+<Story name="MachineEmptyPaths">
+  {#snippet template()}
+    <div class="ui:bg-muted mx-auto w-full max-w-3xl rounded-xl border p-6">
+      <MachineEmptyPaths
+        label="Course blocks drop onto a route one by one, a line joins them, and a flag rises at the finish"
+        class="h-64"
+      />
+    </div>
+  {/snippet}
+</Story>
+
+<Story name="MachineEmptyPaths with custom label">
+  {#snippet template()}
+    <div class="ui:bg-muted mx-auto w-full max-w-3xl rounded-xl border p-6">
+      <MachineEmptyPaths finish="META" class="h-64" />
     </div>
   {/snippet}
 </Story>

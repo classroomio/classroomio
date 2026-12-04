@@ -7,6 +7,10 @@ import { purgeAssetStorage } from '@cio/core/services/assets/assets';
 import { sendInstanceTelemetry } from '@cio/core/services/instance-telemetry';
 import { reconcileCourseRolesToOrgRole } from '@cio/core/services/organization/course-roles';
 import { reapStalledCourseBuilds } from '@cio/core/services/course-builder/result';
+import {
+  reconcileLearningPathProgress,
+  syncLearningPathMembersProgress
+} from '@cio/core/services/learning-path/progress-sync';
 import { pruneDeadLetterJobsOlderThan, reapStuckHlsEncodes, reapStuckMediaJobs } from '@cio/db/queries';
 import { deleteExpiredWebhookEvents, listWebhookIdsWithDueDeliveries } from '@cio/db/queries/webhook';
 import {
@@ -26,6 +30,8 @@ import {
   ZCourseRoleReconcilePayload,
   ZDeadLetterCleanupPayload,
   ZEarlyAdopterClaimReminderPayload,
+  ZLearningPathProgressReconcilePayload,
+  ZLearningPathProgressSyncPayload,
   ZLessonVersionRetentionPayload,
   ZMediaJobReapPayload,
   ZMemberActivityReconcilePayload,
@@ -38,6 +44,7 @@ import {
 
 import { errorMessage } from '../utils/cancel';
 import { log } from '../utils/logger';
+import { registerWorkerShutdown } from '../utils/shutdown';
 
 const connection = createRedisConnection();
 
@@ -184,6 +191,20 @@ const worker = new Worker(
       return { updated };
     }
 
+    if (job.name === JOB_NAMES.maintenance.learningPathProgressSync) {
+      const data = ZLearningPathProgressSyncPayload.parse(job.data ?? {});
+      const result = await syncLearningPathMembersProgress(data);
+      log.info('learning-path-progress-sync-done', { pathId: data.pathId, ...result });
+      return result;
+    }
+
+    if (job.name === JOB_NAMES.maintenance.learningPathProgressReconcile) {
+      const data = ZLearningPathProgressReconcilePayload.parse(job.data ?? {});
+      const result = await reconcileLearningPathProgress(data);
+      log.info('learning-path-progress-reconcile-done', { ...data, ...result });
+      return result;
+    }
+
     if (job.name === JOB_NAMES.maintenance.analyticsDailyRollup) {
       const data = ZAnalyticsDailyRollupPayload.parse(job.data ?? {});
       const results =
@@ -304,6 +325,16 @@ async function registerSchedulers(): Promise<void> {
     });
 
     await maintenanceQueue.upsertJobScheduler(
+      'learning-path-progress-reconcile-scheduler',
+      { every: 86_400_000 },
+      { name: JOB_NAMES.maintenance.learningPathProgressReconcile, data: {} }
+    );
+    log.info('learning-path-progress-reconcile-scheduler-registered', {
+      name: JOB_NAMES.maintenance.learningPathProgressReconcile,
+      everyMs: 86_400_000
+    });
+
+    await maintenanceQueue.upsertJobScheduler(
       'member-activity-reconcile-scheduler',
       { every: 86_400_000 },
       { name: JOB_NAMES.maintenance.memberActivityReconcile, data: {} }
@@ -382,15 +413,11 @@ worker.on('failed', (job, err) =>
 );
 worker.on('error', (err) => log.error('maintenance-worker-error', { error: errorMessage(err) }));
 
-const shutdown = async (signal: string) => {
-  log.info('maintenance-worker-shutdown', { signal });
+registerWorkerShutdown('maintenance', async () => {
+  log.info('maintenance-worker-shutdown');
   await worker.close();
   await maintenanceQueue.close();
   await Promise.all(courseBuildQueues.map((queue) => queue.close()));
   await schedulerConnection.quit();
   await connection.quit();
-  process.exit(0);
-};
-
-process.on('SIGTERM', () => void shutdown('SIGTERM'));
-process.on('SIGINT', () => void shutdown('SIGINT'));
+});

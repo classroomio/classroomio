@@ -1,4 +1,5 @@
-import { DOCS_ORIGIN, HELP_ORIGIN, SITE_ORIGIN } from '$lib/server/upstreams';
+import { SITE_ORIGIN } from '$lib/data/site-origin';
+import { DOCS_ORIGIN, HELP_ORIGIN } from '$lib/server/upstreams';
 
 export const prerender = false;
 
