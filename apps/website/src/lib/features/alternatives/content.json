@@ -97,7 +97,7 @@
     "domain": {
       "icon": "globe",
       "title": "Custom domain and branding",
-      "text": "Run the academy on your own domain with your colors and logo, from the $39 plan.",
+      "text": "Run the academy on your own domain with your colors and logo, from $79 a month on Growth.",
       "viz": "domain"
     },
     "certs": {
@@ -145,7 +145,7 @@
     "price": {
       "icon": "tag",
       "title": "Four plans, priced by learners",
-      "text": "Starter is $39 a month for 200 monthly active learners. Growth is $99 for 1,000, with your own domain, the API and webhooks. Scale is $299 for 5,000. Enterprise is priced by quote.",
+      "text": "Billed yearly, Starter is $39 a month for 200 monthly active learners, Growth is $79 for 1,000 with your own domain, the API and webhooks, and Scale is $190 for 5,000. Enterprise is priced by quote.",
       "viz": "price"
     },
     "capacity": {
@@ -163,7 +163,7 @@
     "monthly": {
       "icon": "calendar",
       "title": "Monthly or yearly billing",
-      "text": "Pay $39 a month, or $239.88 a year. Growth is $99, Scale $299. Enterprise is agreed by quote.",
+      "text": "Pay $39 a month billed yearly, or $78 month to month. Growth is $79, Scale $190. Enterprise is agreed by quote.",
       "viz": "monthly"
     },
     "courses": {
@@ -265,12 +265,12 @@
     "plans": {
       "eyebrow": "Price",
       "title": "Four plans, priced by learners",
-      "lead": "Your own domain and the API come with Growth. Yearly billing is about half price.",
+      "lead": "Your own domain and the API come with Growth. Yearly billing is half price.",
       "us": {
         "name": "ClassroomIO Starter",
         "price": "$39",
         "unit": "a month",
-        "text": "Or $239.88 a year. 200 monthly active learners, custom branding and branded certificates. Growth is $99 with your own domain and the API, and Scale is $299.",
+        "text": "Billed yearly, or $78 month to month. 200 monthly active learners, custom branding and branded certificates. Growth is $79 with your own domain and the API, and Scale is $190.",
         "foot": "Growth has a 14-day free trial. Enterprise, with SSO, is priced by quote.",
         "link": ["See all plans", "/pricing"]
       }
@@ -282,7 +282,7 @@
       ],
       [
         "How does ClassroomIO pricing work?",
-        "There are four plans. Starter is $39 a month for 200 monthly active learners. Growth is $99 for 1,000, with your own domain, the API and webhooks. Scale is $299 for 5,000. Enterprise is priced by quote and includes SSO. Yearly billing is about half price."
+        "There are four plans. Billed yearly, Starter is $39 a month for 200 monthly active learners, Growth is $79 for 1,000 with your own domain, the API and webhooks, and Scale is $190 for 5,000. Month to month they are $78, $158 and $380, so yearly billing is half price. Enterprise is priced by quote and includes SSO."
       ],
       [
         "Can I use my own domain and branding?",
@@ -392,7 +392,7 @@
       },
       "chips": [
         "Published prices, no sales call",
-        "Branding and certificates from $39 a month, your domain from $99",
+        "Branding and certificates from $39 a month, your domain from $79",
         "Branding and certificates on every plan"
       ],
       "pick": {
@@ -473,7 +473,7 @@
       },
       "chips": [
         "Start without a demo",
-        "Your own domain from $99 a month",
+        "Your own domain from $79 a month",
         "AI course creation and MCP access on every plan"
       ],
       "pick": {
@@ -541,7 +541,7 @@
         "primary": ["Start 14-day free trial", "/signup"],
         "secondary": ["Book a demo", "/demo"]
       },
-      "chips": ["Monthly plan from $39", "Priced by monthly active learners", "14-day free trial of Growth"],
+      "chips": ["Monthly billing from $78", "Priced by monthly active learners", "14-day free trial of Growth"],
       "pick": {
         "lead": "Docebo is built for large, multi-audience programs. ClassroomIO is built for one customer academy.",
         "them": {
@@ -600,7 +600,7 @@
     "intellum": {
       "seo": {
         "title": "Intellum Alternative With Certificates Included | ClassroomIO",
-        "meta": "Teaching one customer audience? ClassroomIO is an Intellum alternative with the course builder and certificates from $39 a month, and your own domain on Growth at $99."
+        "meta": "Teaching one customer audience? ClassroomIO is an Intellum alternative with the course builder and certificates from $39 a month, and your own domain on Growth at $79."
       },
       "headline": "Get Started for Free With an Intellum Alternative",
       "mark": "Get Started for Free",
@@ -681,7 +681,7 @@
         "secondary": ["Book a demo", "/demo"]
       },
       "chips": [
-        "From $39 a month for 200 learners, $299 for 5,000",
+        "From $39 a month for 200 learners, $190 for 5,000",
         "Published prices and a 14-day trial of Growth",
         "Courses, certificates and your own domain"
       ],
@@ -753,7 +753,7 @@
       },
       "chips": [
         "Certificates from $39 a month",
-        "Your own domain on Growth, $99 a month",
+        "Your own domain on Growth, $79 a month",
         "AI course creation on every plan"
       ],
       "pick": {
@@ -867,7 +867,7 @@
         "title": "Your academy on your own address",
         "text": "Set your domain, colors and logo, and publish courses where customers expect to find you.",
         "points": [
-          "Custom domain from $99 a month",
+          "Custom domain from $79 a month",
           "Branding applied across the academy",
           "Cohorts and self-paced courses side by side"
         ],
@@ -963,7 +963,7 @@
       },
       "chips": [
         "From $39 a month for 200 monthly active learners",
-        "Growth, $99 a month, adds your own domain",
+        "Growth, $79 a month, adds your own domain",
         "Branded certificates on every plan"
       ],
       "pick": {
@@ -980,7 +980,7 @@
           "title": "Choose ClassroomIO if",
           "points": [
             "You want unlimited courses and prices based on monthly active learners, not product caps of 5 or 50.",
-            "You want to start at $39 a month, not $179.",
+            "You want to start at $39 a month billed yearly, not $143.",
             "You want AI course creation and MCP access on every plan."
           ]
         }
@@ -1023,7 +1023,7 @@
     "disco": {
       "seo": {
         "title": "Disco Alternative for Customer Academies | ClassroomIO",
-        "meta": "Looking for a Disco alternative? ClassroomIO runs a branded customer academy on your own domain from $99 a month on Growth, with published prices."
+        "meta": "Looking for a Disco alternative? ClassroomIO runs a branded customer academy on your own domain from $79 a month on Growth, with published prices."
       },
       "headline": "A Disco Alternative for Customer Academies",
       "mark": "Customer Academies",
@@ -1032,7 +1032,7 @@
         "primary": ["Start 14-day free trial", "/signup"],
         "secondary": ["Book a demo", "/demo"]
       },
-      "chips": ["From $39 a month", "Your own domain on Growth, $99 a month", "Branded certificates on every plan"],
+      "chips": ["From $39 a month", "Your own domain on Growth, $79 a month", "Branded certificates on every plan"],
       "pick": {
         "lead": "Disco is built for communities and live programs. ClassroomIO is built to teach customers your product.",
         "them": {
@@ -1048,7 +1048,7 @@
           "points": [
             "You want a branded academy for customers without a $399 monthly starting price.",
             "You want your whole team to build courses, with 2, 5 or 15 admin seats on Starter, Growth and Scale.",
-            "You want to start at $39 a month, then publish on your own domain with Growth at $99."
+            "You want to start at $39 a month, then publish on your own domain with Growth at $79."
           ]
         }
       },

@@ -8,7 +8,7 @@ export const FAQ_ITEMS = [
   {
     question: 'How does ClassroomIO pricing work?',
     answer:
-      'There are four plans. Starter is $39 a month for 200 monthly active learners. Growth is $99 for 1,000, with your own domain, the API and webhooks. Scale is $299 for 5,000. Enterprise is priced by quote and includes SSO. Yearly billing is about half price.'
+      'There are four plans. Billed yearly, Starter is $39 a month for 200 monthly active learners, Growth is $79 for 1,000 with your own domain, the API and webhooks, and Scale is $190 for 5,000. Month to month they are $78, $158 and $380, so yearly billing is half price. Enterprise is priced by quote and includes SSO.'
   },
   {
     question: 'Can I use my own domain and branding?',
@@ -225,10 +225,10 @@ export const CLOUD_PLANS: PricingPlan[] = [
   {
     name: 'Starter',
     description: 'For teams launching their first academy.',
-    monthlyPrice: '39',
-    yearlyPrice: '19.99',
+    monthlyPrice: '78',
+    yearlyPrice: '39',
     monthlyBill: 'Billed monthly',
-    yearlyBill: 'Billed $239.88 a year',
+    yearlyBill: 'Billed $468 a year',
     chip: '200 monthly active learners',
     cta: { text: 'Get started', href: '/signup', style: 'line' },
     delay: '0s',
@@ -248,10 +248,10 @@ export const CLOUD_PLANS: PricingPlan[] = [
     name: 'Growth',
     tag: 'Most popular',
     description: 'The main plan, with your own domain and the API.',
-    monthlyPrice: '99',
-    yearlyPrice: '49.99',
+    monthlyPrice: '158',
+    yearlyPrice: '79',
     monthlyBill: 'Billed monthly',
-    yearlyBill: 'Billed $599.88 a year',
+    yearlyBill: 'Billed $948 a year',
     chip: '1,000 monthly active learners',
     cta: { text: 'Get started', href: '/signup', style: 'blue' },
     isMain: true,
@@ -272,10 +272,10 @@ export const CLOUD_PLANS: PricingPlan[] = [
   {
     name: 'Scale',
     description: 'For larger programmes running several academies.',
-    monthlyPrice: '299',
-    yearlyPrice: '149.99',
+    monthlyPrice: '380',
+    yearlyPrice: '190',
     monthlyBill: 'Billed monthly',
-    yearlyBill: 'Billed $1,799.88 a year',
+    yearlyBill: 'Billed $2,280 a year',
     chip: '5,000 monthly active learners',
     cta: { text: 'Get started', href: '/signup', style: 'line' },
     delay: '.16s',
@@ -369,17 +369,17 @@ export interface CompareSection {
 
 export const COMPARE_PLAN_HEADERS = [
   { key: 'feature', label: 'Features', sub: 'What each plan includes', isFeature: true },
-  { key: 'starter', label: 'Starter', monthly: '39', yearly: '19.99', displayYearly: '$19.99', sub: 'a month' },
+  { key: 'starter', label: 'Starter', monthly: '78', yearly: '39', displayYearly: '$39', sub: 'a month' },
   {
     key: 'growth',
     label: 'Growth',
-    monthly: '99',
-    yearly: '49.99',
-    displayYearly: '$49.99',
+    monthly: '158',
+    yearly: '79',
+    displayYearly: '$79',
     sub: 'a month',
     isMain: true
   },
-  { key: 'scale', label: 'Scale', monthly: '299', yearly: '149.99', displayYearly: '$149.99', sub: 'a month' },
+  { key: 'scale', label: 'Scale', monthly: '380', yearly: '190', displayYearly: '$190', sub: 'a month' },
   { key: 'enterprise', label: 'Enterprise', custom: 'Custom', sub: 'annual' }
 ] as const;
 
