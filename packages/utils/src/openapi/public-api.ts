@@ -252,6 +252,8 @@ export const OPERATION_SUMMARIES: Record<string, string> = {
   'PUT /public-api/v1/organization/domain/custom': 'Connect a custom domain',
   'POST /public-api/v1/organization/domain/custom/refresh': 'Refresh custom domain status',
   'DELETE /public-api/v1/organization/domain/custom': 'Remove the custom domain',
+  'GET /public-api/v1/organization/course-build': 'Get the latest website course build',
+  'POST /public-api/v1/organization/course-build/retry': 'Retry the website course build',
   'GET /public-api/v1/courses': 'List courses',
   'POST /public-api/v1/courses': 'Create a course',
   'GET /public-api/v1/courses/{courseId}': 'Get a course',
@@ -449,6 +451,10 @@ const OPERATION_TAGS = [
   {
     name: 'Organization Customization',
     description: 'Turn LMS features on or off for students, and set the dashboard banner and login background.'
+  },
+  {
+    name: 'Course Builds',
+    description: 'Check a website course build and retry one that ended without courses.'
   },
   { name: 'Courses', description: 'Create, update, delete, and clone courses.' },
   { name: 'Course Structure', description: 'Export, read, and sync a course structure snapshot.' },

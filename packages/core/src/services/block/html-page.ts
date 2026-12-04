@@ -1,9 +1,12 @@
 import { randomUUID } from 'node:crypto';
 
+import { db, type DbOrTxClient } from '@cio/db/drizzle';
 import { createAsset, deleteAsset, getAssetById } from '@cio/db/queries/assets';
+import * as schema from '@cio/db/schema';
 import type { TAsset } from '@cio/db/types';
 import { AppError, ErrorCodes } from '@cio/utils/errors';
 import { HTML_BLOCK_NAME_MAX_LENGTH, HTML_PAGE_MAX_BYTES, type THtmlPage } from '@cio/utils/validation/block';
+import { and, eq, isNotNull, ne, or, sql } from 'drizzle-orm';
 
 import { getStorageConfig } from '../../config/storage';
 import { deleteFromS3, getFromS3, uploadToS3 } from '../../utils/s3';
@@ -101,10 +104,55 @@ export async function readHtmlPage(assetId: string, organizationId?: string): Pr
 }
 
 /**
- * Deletes an HTML page that no block ended up using, with its stored file, so a failed block write leaves nothing behind.
+ * Whether a block placed in a lesson, or an attachment to a lesson or another target, uses the asset. A lesson can
+ * attach any block of its organisation, so a page may show in several courses. Lessons of `exceptCourseId` do not count.
  */
-export async function discardHtmlPage(assetId: string, organizationId: string): Promise<void> {
-  const asset = await deleteAsset(assetId, organizationId);
+async function assetInUse(
+  assetId: string,
+  exceptCourseId: string | undefined,
+  dbClient: DbOrTxClient
+): Promise<boolean> {
+  const outsideCourse = exceptCourseId ? sql`${schema.lesson.courseId} is distinct from ${exceptCourseId}` : undefined;
+  const [placed] = await dbClient
+    .select({ id: schema.block.id })
+    .from(schema.block)
+    .innerJoin(schema.blockPlacement, eq(schema.blockPlacement.blockId, schema.block.id))
+    .innerJoin(schema.lesson, eq(schema.lesson.id, schema.blockPlacement.lessonId))
+    .where(and(sql`${schema.block.data} ->> 'assetId' = ${assetId}`, outsideCourse))
+    .limit(1);
+  if (placed) return true;
+
+  const [attached] = await dbClient
+    .select({ id: schema.assetUsage.id })
+    .from(schema.assetUsage)
+    .leftJoin(schema.lesson, sql`${schema.lesson.id}::text = ${schema.assetUsage.targetId}`)
+    .where(
+      and(
+        eq(schema.assetUsage.assetId, assetId),
+        or(ne(schema.assetUsage.targetType, 'lesson'), and(isNotNull(schema.lesson.id), outsideCourse))
+      )
+    )
+    .limit(1);
+
+  return !!attached;
+}
+
+/**
+ * Deletes an HTML page nothing uses, with its stored file, so a failed write leaves nothing behind; a page a block still
+ * shows is kept. Lessons of `exceptCourseId` do not count. The check and the delete hold the asset's row lock, which a
+ * block taking the page also waits for when it records the use, so a page cannot be taken while it is deleted.
+ */
+export async function discardHtmlPage(assetId: string, organizationId: string, exceptCourseId?: string): Promise<void> {
+  const asset = await db.transaction(async (tx) => {
+    const [locked] = await tx
+      .select({ id: schema.asset.id })
+      .from(schema.asset)
+      .where(and(eq(schema.asset.id, assetId), eq(schema.asset.organizationId, organizationId)))
+      .for('update');
+    if (!locked || (await assetInUse(assetId, exceptCourseId, tx))) return null;
+
+    return deleteAsset(assetId, organizationId, tx);
+  });
   if (!asset?.storageKey) return;
 
   await deleteFromS3({ Bucket: getStorageConfig().bucketDocuments, Key: asset.storageKey });

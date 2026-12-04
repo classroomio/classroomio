@@ -377,7 +377,7 @@ export async function getCourse(courseId?: string, slug?: string, profileId?: st
  */
 export async function createCourse(
   profileId: string,
-  data: TCourseCreate & { bannerImage?: string },
+  data: TCourseCreate & { bannerImage?: string; seedKey?: string },
   source: TCreatedVia = 'dashboard'
 ): Promise<{ course: TCourse; groupId: string; memberId: string; activityId: string | null }> {
   try {
@@ -410,6 +410,7 @@ export async function createCourse(
           groupId: newGroup.id,
           createdVia: source,
           ...(data.bannerImage ? { bannerImage: data.bannerImage, logo: data.bannerImage } : {}),
+          ...(data.seedKey ? { seedKey: data.seedKey } : {}),
           compliance: data.compliance ? sanitizeUnknownStrings(data.compliance) : undefined
         },
         tx

@@ -1,8 +1,11 @@
 import * as z from 'zod';
 
+import { COURSE_IMPORT_REFERENCE_TYPES, COURSE_IMPORT_SOURCE_TYPES } from '../../constants/course-import';
 import { ZComplianceSettings, ZCourseMetadata } from '../course/course';
 import { ZCourseType, ZCourseFormat } from '../course/course-type';
 import { ZExerciseQuestionTypeId } from '../exercise/exercise';
+import { ZBlockDraft } from '../block/block';
+import { HTML_BLOCK_MAX_HEIGHT, HTML_BLOCK_MIN_HEIGHT, ZHtmlPageCreate } from '../block/definitions/html';
 import { ZLessonVideoItem } from '../lesson/lesson';
 
 const ZSupportedLocale = z.enum(['en', 'hi', 'fr', 'pt', 'de', 'vi', 'ru', 'es', 'pl', 'da', 'tr', 'it', 'ja']);
@@ -18,8 +21,19 @@ export const ZCourseImportWarning = z.object({
 });
 export type TCourseImportWarning = z.infer<typeof ZCourseImportWarning>;
 
+/**
+ * A warning of a draft the course builder writes, which also names the block it is about. Never part of the public API:
+ * a draft parsed with `ZCourseImportDraftPayload` keeps only the fields of `ZCourseImportWarning`.
+ */
+export const ZCourseImportDraftWarning = ZCourseImportWarning.extend({
+  /** The block a warning is about, as `<block type>` or `<block type>:<page kind>`. */
+  blockType: z.string().min(1).optional(),
+  entriesLeftOut: z.number().int().min(1).optional()
+});
+export type TCourseImportDraftWarning = z.infer<typeof ZCourseImportDraftWarning>;
+
 export const ZCourseImportSourceReference = z.object({
-  type: z.enum(['prompt', 'pdf', 'course']),
+  type: z.enum(COURSE_IMPORT_REFERENCE_TYPES),
   label: z.string().min(1),
   pageStart: z.number().int().min(1).optional(),
   pageEnd: z.number().int().min(1).optional()
@@ -74,6 +88,30 @@ export const ZCourseImportDraftLesson = z.object({
     )
 });
 export type TCourseImportDraftLesson = z.infer<typeof ZCourseImportDraftLesson>;
+
+/**
+ * An HTML page the draft carries as markup, such as a course builder practice page: publishing stores it as an
+ * organisation asset and creates an HTML block for it, never required.
+ */
+export const ZCourseImportDraftHtmlPage = z.object({
+  type: z.literal('html'),
+  page: ZHtmlPageCreate.extend({ height: z.number().int().min(HTML_BLOCK_MIN_HEIGHT).max(HTML_BLOCK_MAX_HEIGHT) })
+});
+export type TCourseImportDraftHtmlPage = z.infer<typeof ZCourseImportDraftHtmlPage>;
+
+export const ZCourseImportDraftBlock = z.union([ZCourseImportDraftHtmlPage, ZBlockDraft]);
+export type TCourseImportDraftBlock = z.infer<typeof ZCourseImportDraftBlock>;
+
+/**
+ * A draft lesson that also lists its content as ordered blocks. Only drafts the platform writes itself (the course
+ * builder) carry blocks: on a new lesson they are created in order and replace its lesson language body and videos,
+ * and a lesson that already exists ignores them. The public API's draft schema leaves them out, because a course's
+ * structure is read back without its blocks.
+ */
+export const ZCourseImportDraftLessonWithBlocks = ZCourseImportDraftLesson.extend({
+  blocks: z.array(ZCourseImportDraftBlock).optional()
+});
+export type TCourseImportDraftLessonWithBlocks = z.infer<typeof ZCourseImportDraftLessonWithBlocks>;
 
 export const ZCourseImportDraftLessonLanguage = z.object({
   lessonExternalId: z.string().min(1),
@@ -178,253 +216,262 @@ export const ZCourseImportDraftActivity = z.object({
 });
 export type TCourseImportDraftActivity = z.infer<typeof ZCourseImportDraftActivity>;
 
-export const ZCourseImportDraftPayload = z
-  .object({
-    course: ZCourseImportDraftCourse,
-    tags: z.array(z.string().trim().min(1).max(80)).max(100).default([]),
-    sections: z.array(ZCourseImportDraftSection).default([]),
-    lessons: z.array(ZCourseImportDraftLesson),
-    lessonLanguages: z.array(ZCourseImportDraftLessonLanguage),
-    exercises: z.array(ZCourseImportDraftExercise).optional(),
-    activities: z.array(ZCourseImportDraftActivity).optional(),
-    sourceReferences: z.array(ZCourseImportSourceReference).optional(),
-    warnings: z.array(ZCourseImportWarning).default([])
-  })
-  .superRefine((value, ctx) => {
-    const normalizedTags = new Set<string>();
-    value.tags.forEach((tag, index) => {
-      const tagKey = tag.trim().toLowerCase();
-      if (normalizedTags.has(tagKey)) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          path: ['tags', index],
-          message: 'Draft tags must be unique'
-        });
-      }
-      normalizedTags.add(tagKey);
-    });
+const ZCourseImportDraftPayloadBase = z.object({
+  course: ZCourseImportDraftCourse,
+  tags: z.array(z.string().trim().min(1).max(80)).max(100).default([]),
+  sections: z.array(ZCourseImportDraftSection).default([]),
+  lessons: z.array(ZCourseImportDraftLesson),
+  lessonLanguages: z.array(ZCourseImportDraftLessonLanguage),
+  exercises: z.array(ZCourseImportDraftExercise).optional(),
+  activities: z.array(ZCourseImportDraftActivity).optional(),
+  sourceReferences: z.array(ZCourseImportSourceReference).optional(),
+  warnings: z.array(ZCourseImportWarning).default([])
+});
 
-    const sectionIds = new Set<string>();
-    value.sections.forEach((section, index) => {
-      if (sectionIds.has(section.externalId)) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          path: ['sections', index, 'externalId'],
-          message: 'Section externalId must be unique'
-        });
-      }
-      sectionIds.add(section.externalId);
-    });
-
-    if (!getDraftRootEntries(value)) {
+function refineDraftPayload(value: z.infer<typeof ZCourseImportDraftPayloadBase>, ctx: z.RefinementCtx) {
+  const normalizedTags = new Set<string>();
+  value.tags.forEach((tag, index) => {
+    const tagKey = tag.trim().toLowerCase();
+    if (normalizedTags.has(tagKey)) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        path: ['sections'],
-        message:
-          'Top-level orders (sections, lessons without a section, and exercises with neither) must be a contiguous 1-based sequence (1, 2, 3, ...)'
+        path: ['tags', index],
+        message: 'Draft tags must be unique'
+      });
+    }
+    normalizedTags.add(tagKey);
+  });
+
+  const sectionIds = new Set<string>();
+  value.sections.forEach((section, index) => {
+    if (sectionIds.has(section.externalId)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['sections', index, 'externalId'],
+        message: 'Section externalId must be unique'
+      });
+    }
+    sectionIds.add(section.externalId);
+  });
+
+  if (!getDraftRootEntries(value)) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['sections'],
+      message:
+        'Top-level orders (sections, lessons without a section, and exercises with neither) must be a contiguous 1-based sequence (1, 2, 3, ...)'
+    });
+  }
+
+  const lessonIds = new Set<string>();
+  value.lessons.forEach((lesson, index) => {
+    if (lessonIds.has(lesson.externalId)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['lessons', index, 'externalId'],
+        message: 'Lesson externalId must be unique'
+      });
+    }
+    lessonIds.add(lesson.externalId);
+
+    if (lesson.sectionExternalId && !sectionIds.has(lesson.sectionExternalId)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['lessons', index, 'sectionExternalId'],
+        message: 'Lesson sectionExternalId must reference an existing section'
+      });
+    }
+  });
+
+  const lessonsBySection = new Map<string, number[]>();
+  for (const lesson of value.lessons) {
+    if (!lesson.sectionExternalId) continue;
+
+    const orders = lessonsBySection.get(lesson.sectionExternalId) ?? [];
+    orders.push(lesson.order);
+    lessonsBySection.set(lesson.sectionExternalId, orders);
+  }
+  for (const [, orders] of lessonsBySection) {
+    const sorted = [...orders].sort((a, b) => a - b);
+    if (sorted.some((order, index) => index > 0 && order === sorted[index - 1])) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['lessons'],
+        message: 'Lesson orders within a section must be unique'
+      });
+    }
+  }
+
+  value.lessonLanguages.forEach((lessonLanguage, index) => {
+    if (!lessonIds.has(lessonLanguage.lessonExternalId)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['lessonLanguages', index, 'lessonExternalId'],
+        message: 'Lesson language must reference an existing lesson'
+      });
+    }
+  });
+
+  const exerciseIds = new Set<string>();
+  value.exercises?.forEach((exercise, index) => {
+    if (exerciseIds.has(exercise.externalId)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['exercises', index, 'externalId'],
+        message: 'Exercise externalId must be unique'
+      });
+    }
+    exerciseIds.add(exercise.externalId);
+
+    if (exercise.lessonExternalId && !lessonIds.has(exercise.lessonExternalId)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['exercises', index, 'lessonExternalId'],
+        message: 'Exercise lessonExternalId must reference an existing lesson'
       });
     }
 
-    const lessonIds = new Set<string>();
-    value.lessons.forEach((lesson, index) => {
-      if (lessonIds.has(lesson.externalId)) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          path: ['lessons', index, 'externalId'],
-          message: 'Lesson externalId must be unique'
-        });
-      }
-      lessonIds.add(lesson.externalId);
-
-      if (lesson.sectionExternalId && !sectionIds.has(lesson.sectionExternalId)) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          path: ['lessons', index, 'sectionExternalId'],
-          message: 'Lesson sectionExternalId must reference an existing section'
-        });
-      }
-    });
-
-    const lessonsBySection = new Map<string, number[]>();
-    for (const lesson of value.lessons) {
-      if (!lesson.sectionExternalId) continue;
-
-      const orders = lessonsBySection.get(lesson.sectionExternalId) ?? [];
-      orders.push(lesson.order);
-      lessonsBySection.set(lesson.sectionExternalId, orders);
+    if (exercise.sectionExternalId && !sectionIds.has(exercise.sectionExternalId)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['exercises', index, 'sectionExternalId'],
+        message: 'Exercise sectionExternalId must reference an existing section'
+      });
     }
-    for (const [, orders] of lessonsBySection) {
+  });
+
+  const activityIds = new Set<string>();
+  value.activities?.forEach((activity, index) => {
+    if (activityIds.has(activity.existingActivityId)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['activities', index, 'existingActivityId'],
+        message: 'Activity must not be referenced more than once'
+      });
+    }
+    activityIds.add(activity.existingActivityId);
+
+    if (!sectionIds.has(activity.sectionExternalId)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['activities', index, 'sectionExternalId'],
+        message: 'Activity sectionExternalId must reference an existing section'
+      });
+    }
+  });
+
+  const activityCount = value.activities?.length ?? 0;
+  if (value.lessons.length === 0 && activityCount === 0) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['lessons'],
+      message: 'Draft must contain at least one lesson or reference at least one activity'
+    });
+  }
+
+  if (value.lessons.length > 0 && value.lessonLanguages.length === 0) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['lessonLanguages'],
+      message: 'Draft lessons require at least one lesson language'
+    });
+  }
+
+  if (value.exercises) {
+    const lessonsByExternalId = new Map(value.lessons.map((l) => [l.externalId, l]));
+    const exercisesByGroup = new Map<string, number[]>();
+    for (const exercise of value.exercises) {
+      if (!exercise.sectionExternalId && !exercise.lessonExternalId) continue;
+
+      let groupKey = exercise.sectionExternalId ?? '';
+      if (exercise.lessonExternalId) {
+        const parentLesson = lessonsByExternalId.get(exercise.lessonExternalId);
+        groupKey = parentLesson?.sectionExternalId ?? exercise.lessonExternalId;
+      }
+      const orders = exercisesByGroup.get(groupKey) ?? [];
+      orders.push(exercise.order);
+      exercisesByGroup.set(groupKey, orders);
+    }
+    for (const [, orders] of exercisesByGroup) {
       const sorted = [...orders].sort((a, b) => a - b);
       if (sorted.some((order, index) => index > 0 && order === sorted[index - 1])) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
-          path: ['lessons'],
-          message: 'Lesson orders within a section must be unique'
+          path: ['exercises'],
+          message: 'Exercise orders within a group must be unique'
         });
       }
     }
+  }
 
-    value.lessonLanguages.forEach((lessonLanguage, index) => {
-      if (!lessonIds.has(lessonLanguage.lessonExternalId)) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          path: ['lessonLanguages', index, 'lessonExternalId'],
-          message: 'Lesson language must reference an existing lesson'
-        });
-      }
-    });
-
-    const exerciseIds = new Set<string>();
-    value.exercises?.forEach((exercise, index) => {
-      if (exerciseIds.has(exercise.externalId)) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          path: ['exercises', index, 'externalId'],
-          message: 'Exercise externalId must be unique'
-        });
-      }
-      exerciseIds.add(exercise.externalId);
-
-      if (exercise.lessonExternalId && !lessonIds.has(exercise.lessonExternalId)) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          path: ['exercises', index, 'lessonExternalId'],
-          message: 'Exercise lessonExternalId must reference an existing lesson'
-        });
-      }
-
-      if (exercise.sectionExternalId && !sectionIds.has(exercise.sectionExternalId)) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          path: ['exercises', index, 'sectionExternalId'],
-          message: 'Exercise sectionExternalId must reference an existing section'
-        });
-      }
-    });
-
-    const activityIds = new Set<string>();
-    value.activities?.forEach((activity, index) => {
-      if (activityIds.has(activity.existingActivityId)) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          path: ['activities', index, 'existingActivityId'],
-          message: 'Activity must not be referenced more than once'
-        });
-      }
-      activityIds.add(activity.existingActivityId);
-
-      if (!sectionIds.has(activity.sectionExternalId)) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          path: ['activities', index, 'sectionExternalId'],
-          message: 'Activity sectionExternalId must reference an existing section'
-        });
-      }
-    });
-
-    const activityCount = value.activities?.length ?? 0;
-    if (value.lessons.length === 0 && activityCount === 0) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ['lessons'],
-        message: 'Draft must contain at least one lesson or reference at least one activity'
-      });
+  const sharedOrdersBySection = new Map<
+    string,
+    { section: string; orders: number[]; ordersByType: Map<string, number[]> }
+  >();
+  const pushSharedOrder = (sectionExternalId: string | undefined, order: number, type: string) => {
+    if (!sectionExternalId || !sectionIds.has(sectionExternalId)) {
+      return;
     }
 
-    if (value.lessons.length > 0 && value.lessonLanguages.length === 0) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ['lessonLanguages'],
-        message: 'Draft lessons require at least one lesson language'
-      });
-    }
-
-    if (value.exercises) {
-      const lessonsByExternalId = new Map(value.lessons.map((l) => [l.externalId, l]));
-      const exercisesByGroup = new Map<string, number[]>();
-      for (const exercise of value.exercises) {
-        if (!exercise.sectionExternalId && !exercise.lessonExternalId) continue;
-
-        let groupKey = exercise.sectionExternalId ?? '';
-        if (exercise.lessonExternalId) {
-          const parentLesson = lessonsByExternalId.get(exercise.lessonExternalId);
-          groupKey = parentLesson?.sectionExternalId ?? exercise.lessonExternalId;
-        }
-        const orders = exercisesByGroup.get(groupKey) ?? [];
-        orders.push(exercise.order);
-        exercisesByGroup.set(groupKey, orders);
-      }
-      for (const [, orders] of exercisesByGroup) {
-        const sorted = [...orders].sort((a, b) => a - b);
-        if (sorted.some((order, index) => index > 0 && order === sorted[index - 1])) {
-          ctx.addIssue({
-            code: z.ZodIssueCode.custom,
-            path: ['exercises'],
-            message: 'Exercise orders within a group must be unique'
-          });
-        }
-      }
-    }
-
-    const sharedOrdersBySection = new Map<
-      string,
-      { section: string; orders: number[]; ordersByType: Map<string, number[]> }
-    >();
-    const pushSharedOrder = (sectionExternalId: string | undefined, order: number, type: string) => {
-      if (!sectionExternalId || !sectionIds.has(sectionExternalId)) {
-        return;
-      }
-
-      const entry = sharedOrdersBySection.get(sectionExternalId) ?? {
-        section: sectionExternalId,
-        orders: [],
-        ordersByType: new Map<string, number[]>()
-      };
-      entry.orders.push(order);
-      const typeOrders = entry.ordersByType.get(type) ?? [];
-      typeOrders.push(order);
-      entry.ordersByType.set(type, typeOrders);
-      sharedOrdersBySection.set(sectionExternalId, entry);
+    const entry = sharedOrdersBySection.get(sectionExternalId) ?? {
+      section: sectionExternalId,
+      orders: [],
+      ordersByType: new Map<string, number[]>()
     };
-    const sectionOfLesson = new Map(value.lessons.map((lesson) => [lesson.externalId, lesson.sectionExternalId]));
-    for (const lesson of value.lessons) {
-      pushSharedOrder(lesson.sectionExternalId, lesson.order, 'lesson');
+    entry.orders.push(order);
+    const typeOrders = entry.ordersByType.get(type) ?? [];
+    typeOrders.push(order);
+    entry.ordersByType.set(type, typeOrders);
+    sharedOrdersBySection.set(sectionExternalId, entry);
+  };
+  const sectionOfLesson = new Map(value.lessons.map((lesson) => [lesson.externalId, lesson.sectionExternalId]));
+  for (const lesson of value.lessons) {
+    pushSharedOrder(lesson.sectionExternalId, lesson.order, 'lesson');
+  }
+  for (const exercise of value.exercises ?? []) {
+    const sectionExternalId = exercise.lessonExternalId
+      ? sectionOfLesson.get(exercise.lessonExternalId)
+      : exercise.sectionExternalId;
+    pushSharedOrder(sectionExternalId, exercise.order, 'exercise');
+  }
+  for (const activity of value.activities ?? []) {
+    pushSharedOrder(activity.sectionExternalId, activity.order, 'activity');
+  }
+  for (const { section, orders, ordersByType } of sharedOrdersBySection.values()) {
+    const sorted = [...orders].sort((a, b) => a - b);
+    if (sorted.some((order, i) => order > i + 1)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['activities'],
+        message: `Content orders in section "${section}" must not leave gaps across lessons, exercises and activities`
+      });
     }
-    for (const exercise of value.exercises ?? []) {
-      const sectionExternalId = exercise.lessonExternalId
-        ? sectionOfLesson.get(exercise.lessonExternalId)
-        : exercise.sectionExternalId;
-      pushSharedOrder(sectionExternalId, exercise.order, 'exercise');
-    }
-    for (const activity of value.activities ?? []) {
-      pushSharedOrder(activity.sectionExternalId, activity.order, 'activity');
-    }
-    for (const { section, orders, ordersByType } of sharedOrdersBySection.values()) {
-      const sorted = [...orders].sort((a, b) => a - b);
-      if (sorted.some((order, i) => order > i + 1)) {
+
+    for (const [type, typeOrders] of ordersByType) {
+      const uniqueOrders = new Set(typeOrders);
+      if (uniqueOrders.size !== typeOrders.length) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           path: ['activities'],
-          message: `Content orders in section "${section}" must not leave gaps across lessons, exercises and activities`
+          message: `Content orders in section "${section}" must be unique per ${type}`
         });
       }
-
-      for (const [type, typeOrders] of ordersByType) {
-        const uniqueOrders = new Set(typeOrders);
-        if (uniqueOrders.size !== typeOrders.length) {
-          ctx.addIssue({
-            code: z.ZodIssueCode.custom,
-            path: ['activities'],
-            message: `Content orders in section "${section}" must be unique per ${type}`
-          });
-        }
-      }
     }
-  });
+  }
+}
+
+export const ZCourseImportDraftPayload = ZCourseImportDraftPayloadBase.superRefine(refineDraftPayload);
 export type TCourseImportDraftPayload = z.infer<typeof ZCourseImportDraftPayload>;
 
+/** A draft whose lessons may list blocks; see `ZCourseImportDraftLessonWithBlocks`. Never part of the public API. */
+export const ZCourseImportDraftPayloadWithBlocks = ZCourseImportDraftPayloadBase.extend({
+  lessons: z.array(ZCourseImportDraftLessonWithBlocks).min(1),
+  warnings: z.array(ZCourseImportDraftWarning).default([])
+}).superRefine(refineDraftPayload);
+export type TCourseImportDraftPayloadWithBlocks = z.infer<typeof ZCourseImportDraftPayloadWithBlocks>;
+
 export const ZCourseImportDraftCreate = z.object({
-  sourceType: z.enum(['prompt', 'pdf', 'course']),
+  sourceType: z.enum(COURSE_IMPORT_SOURCE_TYPES),
   idempotencyKey: z.string().min(1).optional(),
   summary: z.record(z.string(), z.unknown()).optional(),
   sourceArtifacts: z.array(z.record(z.string(), z.unknown())).optional(),

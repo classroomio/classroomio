@@ -25,9 +25,26 @@ COPY . .
 
 RUN pnpm install --offline --frozen-lockfile --ignore-scripts \
     --store-dir /pnpm/store --filter @cio/jobs-worker...
+# Headless Chromium for the course builder's page renderer. It adds a few hundred MB; build with
+# INSTALL_CHROMIUM=false when COURSE_BUILDER_RENDERER_CDP_URL points at a hosted browser.
+ARG INSTALL_CHROMIUM=true
+ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
+RUN if [ "$INSTALL_CHROMIUM" = "true" ]; then \
+      cd apps/jobs && node node_modules/playwright-core/cli.js install --with-deps chromium-headless-shell; \
+    fi
 RUN find . -name 'tsconfig.tsbuildinfo' -delete
 # Build the worker and all its workspace deps in topological order.
 RUN pnpm -r --filter @cio/jobs-worker... build
+
+# The renderer opens untrusted pages, so it runs as an unprivileged user with Chromium's sandbox enabled
+# (see `chromiumSandbox` in the renderer's launch options). The browser path stays readable for that user.
+# Docker's default seccomp profile blocks the sandbox's namespace calls, so run the container with Playwright's
+# seccomp profile (`--security-opt seccomp=seccomp_profile.json`, from the Playwright repository); see
+# apps/jobs/README.md.
+RUN useradd --create-home --uid 10001 worker \
+    && mkdir -p /ms-playwright \
+    && chown -R 10001:10001 /app /ms-playwright /pnpm
+USER 10001
 
 # Reported in self-hosted usage pings. Set last so a new version doesn't bust the build cache.
 ARG CIO_VERSION=dev

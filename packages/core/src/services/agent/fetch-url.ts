@@ -63,6 +63,7 @@ export function assertFetchableDocumentationUrl(rawUrl: string): URL {
   return parsed;
 }
 
+/** The page's links to its own origin: same scheme, host and effective port, over http or https. */
 function extractSameOriginLinks(markdown: string, origin: URL): string[] {
   const seen = new Set<string>();
   const out: string[] = [];
@@ -72,11 +73,7 @@ function extractSameOriginLinks(markdown: string, origin: URL): string[] {
   while ((match = re.exec(markdown)) !== null) {
     try {
       const linkUrl = new URL(match[1]);
-      if (linkUrl.protocol !== 'http:' && linkUrl.protocol !== 'https:') {
-        continue;
-      }
-
-      if (linkUrl.hostname !== origin.hostname) {
+      if (!isSameOrigin(linkUrl, origin)) {
         continue;
       }
 
@@ -92,6 +89,22 @@ function extractSameOriginLinks(markdown: string, origin: URL): string[] {
   }
 
   return out;
+}
+
+/** Whether two URLs share an origin: same scheme, hostname and effective port. */
+function isSameOrigin(left: URL, right: URL): boolean {
+  if (left.protocol !== 'http:' && left.protocol !== 'https:') return false;
+
+  return (
+    left.protocol === right.protocol && left.hostname === right.hostname && effectivePort(left) === effectivePort(right)
+  );
+}
+
+/** The port a URL connects to: its explicit port, or its scheme's default. */
+function effectivePort(url: URL): string {
+  if (url.port) return url.port;
+
+  return url.protocol === 'https:' ? '443' : '80';
 }
 
 function guessPageTitle(markdown: string, fallbackUrl: string): string {
@@ -229,7 +242,28 @@ async function incrementOrgDailyFetchQuota(orgId: string, maxPerDay: number): Pr
   }
 }
 
-async function fetchMarkdownFromJina(url: string): Promise<{ markdown: string; status: number }> {
+/**
+ * The response body as text, read only until it is longer than `maxChars`, so an oversized body is never held whole;
+ * `truncateMarkdown` then cuts it to size.
+ */
+async function readTextUpTo(response: Response, maxChars: number): Promise<string> {
+  if (!response.body) return '';
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let text = '';
+  while (text.length <= maxChars) {
+    const { done, value } = await reader.read();
+    if (done) return text + decoder.decode();
+
+    text += decoder.decode(value, { stream: true });
+  }
+  await reader.cancel();
+
+  return text;
+}
+
+async function fetchMarkdownFromJina(url: string, signal?: AbortSignal): Promise<{ markdown: string; status: number }> {
   const readerHref = `${JINA_READER_PREFIX}${url}`;
   const headers: Record<string, string> = {};
 
@@ -242,7 +276,8 @@ async function fetchMarkdownFromJina(url: string): Promise<{ markdown: string; s
   try {
     response = await fetch(readerHref, {
       headers,
-      redirect: 'follow'
+      redirect: 'follow',
+      signal
     });
   } catch {
     throw new AppError('Failed to reach documentation reader', 'DOCUMENTATION_FETCH_FAILED', 502);
@@ -257,7 +292,12 @@ async function fetchMarkdownFromJina(url: string): Promise<{ markdown: string; s
     throw new AppError(`Documentation fetch failed with status ${status}`, 'DOCUMENTATION_FETCH_FAILED', 502);
   }
 
-  const markdown = await response.text();
+  let markdown: string;
+  try {
+    markdown = await readTextUpTo(response, MAX_MARKDOWN_BYTES);
+  } catch {
+    throw new AppError('Failed to read documentation reader response', 'DOCUMENTATION_FETCH_FAILED', 502);
+  }
 
   console.info('[fetch_documentation_url]', { url, status, bytes: String(markdown.length) });
 
@@ -296,12 +336,13 @@ export async function fetchDocumentationUrl(params: {
     try {
       const cached = JSON.parse(cachedRaw) as CachedFetchPayload;
       const truncated = truncateMarkdown(cached.rawMarkdown);
+      const links = extractSameOriginLinks(cached.rawMarkdown, new URL(cached.url));
 
       return {
         url: cached.url,
         pageTitle: cached.pageTitle,
         content: wrapUntrustedMarkdown(cached.url, truncated.text),
-        links: cached.links,
+        links,
         contentTokens: Math.ceil(truncated.text.length / 4),
         fetchedAt: cached.fetchedAt,
         cacheHit: true
@@ -339,5 +380,30 @@ export async function fetchDocumentationUrl(params: {
     contentTokens: Math.ceil(truncated.text.length / 4),
     fetchedAt,
     cacheHit: false
+  };
+}
+
+/**
+ * Reads a public page as markdown through the reader service, without the plan gate, quota or cache that the
+ * assistant tool applies. Callers own their own limits. Throws `INVALID_DOCUMENTATION_URL` or `DOCUMENTATION_FETCH_FAILED`.
+ */
+export async function readPublicPageMarkdown(
+  rawUrl: string,
+  signal?: AbortSignal
+): Promise<{
+  url: string;
+  pageTitle: string;
+  markdown: string;
+  links: string[];
+}> {
+  const normalizedUrl = assertFetchableDocumentationUrl(rawUrl);
+  const { markdown } = await fetchMarkdownFromJina(normalizedUrl.href, signal);
+  const truncated = truncateMarkdown(markdown);
+
+  return {
+    url: normalizedUrl.href,
+    pageTitle: guessPageTitle(truncated.text, normalizedUrl.href),
+    markdown: truncated.text,
+    links: extractSameOriginLinks(truncated.text, normalizedUrl)
   };
 }

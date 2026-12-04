@@ -1,6 +1,7 @@
 <script lang="ts">
   import * as Block from '@cio/ui/custom/block';
   import {
+    MULTIPLE_CHOICE_EXPLANATION_MAX_LENGTH,
     MULTIPLE_CHOICE_MAX_OPTIONS,
     MULTIPLE_CHOICE_MIN_OPTIONS,
     MULTIPLE_CHOICE_OPTION_MAX_LENGTH,
@@ -12,6 +13,7 @@
     addOption,
     markCorrectOption,
     removeOption,
+    setExplanation,
     setImage,
     setOptionText,
     setQuestion
@@ -32,14 +34,17 @@
   question={block.data.question}
   options={block.data.options}
   correctOptionId={block.data.correctOptionId}
+  explanation={block.data.explanation}
   imageUrl={block.data.imageUrl}
   minOptions={MULTIPLE_CHOICE_MIN_OPTIONS}
   maxOptions={MULTIPLE_CHOICE_MAX_OPTIONS}
   questionMaxLength={MULTIPLE_CHOICE_QUESTION_MAX_LENGTH}
   optionMaxLength={MULTIPLE_CHOICE_OPTION_MAX_LENGTH}
+  explanationMaxLength={MULTIPLE_CHOICE_EXPLANATION_MAX_LENGTH}
   labels={getMultipleChoiceLabels()}
   testId="block-multiple-choice-edit"
   onQuestionInput={(question) => onDataChange(setQuestion(block.data, question))}
+  onExplanationInput={(explanation) => onDataChange(setExplanation(block.data, explanation))}
   onOptionInput={(optionId, text) => onDataChange(setOptionText(block.data, optionId, text))}
   onMarkCorrect={(optionId) => onDataChange(markCorrectOption(block.data, optionId))}
   onAddOption={() => onDataChange(addOption(block.data, getNewOptionText()))}

@@ -88,6 +88,7 @@ describe('public API lesson block response', () => {
 
     expect(Object.keys(components.LessonBlockMultipleChoiceData.properties ?? {}).sort()).toEqual([
       'correctOptionId',
+      'explanation',
       'imageUrl',
       'options',
       'question'
