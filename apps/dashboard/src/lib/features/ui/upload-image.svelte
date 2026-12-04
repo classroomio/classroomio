@@ -20,7 +20,7 @@
     flexDirection?: string;
     isUploading?: boolean;
     previewVariant?: 'avatar' | 'signature';
-    /** Raise the crop dialog above full-screen takeover surfaces (e.g. the z-250 landing-page editor). */
+    /** Raise the crop dialog above full-screen takeover surfaces (e.g. the landing-page editor). */
     elevatedDialog?: boolean;
     change?: () => void;
   }
