@@ -10,13 +10,13 @@ import {
   type SourceSpan
 } from '../llm/types';
 import { oembedInfo, withLessonMedia } from '../media/lesson-media';
-import { ENGLISH_PACKAGE_LABELS, type LessonBlock } from '../package/schema';
+import { ENGLISH_PACKAGE_LABELS, type LessonBlock, type QuizQuestion } from '../package/schema';
 import { lessonSources, type SectionBrief } from '../plan/briefs';
 import type { TaughtItem } from '../plan/lesson-spec';
 import type { CoursePlan } from '../plan/sections';
 import { RoutedClient } from '../llm/router';
 import { conformSection } from './conform-section';
-import { packageLabels, writeCourse } from './course-writer';
+import { packageLabels, withoutUntaughtItems, writeCourse } from './course-writer';
 import {
   briefBlocks,
   checkQuestions,
@@ -1040,6 +1040,35 @@ describe('quizzes', () => {
       'What does a meter do?'
     ]);
     expect(lenient.factIds).toEqual(['meters#f1', null]);
+  });
+
+  it('drops final questions that test items the written lessons no longer teach', () => {
+    const made = (prompt: string): QuizQuestion => ({
+      type: 'single',
+      prompt,
+      points: 1,
+      options: [
+        { label: 'Yes', correct: true },
+        { label: 'No', correct: false },
+        { label: 'Maybe', correct: false }
+      ],
+      supportBlockIds: ['m-0'],
+      bloom: 'remember'
+    });
+    const checked = {
+      questions: [made('What is taught?'), made('What was cut?'), made('What needs no item?')],
+      factIds: ['meters#f1', 'meters#f9', null],
+      problems: []
+    };
+
+    const filtered = withoutUntaughtItems(checked, new Set(['meters#f9']));
+
+    expect(filtered.questions.map((question) => question.prompt)).toEqual(['What is taught?', 'What needs no item?']);
+    expect(filtered.factIds).toEqual(['meters#f1', null]);
+    expect(filtered.problems).toEqual([
+      'Question "What was cut?" tests an item the section no longer teaches; left out.'
+    ]);
+    expect(withoutUntaughtItems(checked, new Set())).toBe(checked);
   });
 
   it('drops a second question on one taught item, one naming no listed item, and a final question a section check asks while 10 are left', () => {

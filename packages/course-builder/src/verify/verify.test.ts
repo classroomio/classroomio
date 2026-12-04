@@ -960,6 +960,43 @@ describe('in-lesson questions and key terms', () => {
     ]);
   });
 
+  it('places a deck without the terms whose teaching repair took out', () => {
+    const written = course();
+    written.sections[0].lessons[0].blocks[0].citations = [citation('b1', 'b2')];
+    const repaired = course();
+    const checked = {
+      questions: [],
+      decks: [
+        {
+          lessonKey: 'what',
+          terms: [
+            term('what', 'Reading', 'A reading is a value a meter reports'),
+            term('what', 'Second', 'Another reading fact'),
+            term('what', 'Interval', 'The interval is the 15 minutes between readings', ['b2'])
+          ]
+        }
+      ]
+    };
+
+    const placed = placeReinforcement(repaired, checked, [PAIRS_ENTRY], citationsOf, written);
+
+    expect(placed.placed).toEqual({ questions: 0, decks: 1 });
+    expect(placed.removed.map((entry) => entry.reason)).toEqual([
+      'key terms deck not placed: repair took out the text that taught a term'
+    ]);
+    const [deck] = placed.course.sections[0].lessons[0].blocks.filter(
+      (entry): entry is Extract<LessonBlock, { type: 'block' }> =>
+        entry.type === 'block' && entry.blockType === 'flashcards'
+    );
+
+    expect(deck.input).toEqual({
+      cards: [
+        { id: 'c0', question: 'Reading', answer: 'A reading is a value a meter reports' },
+        { id: 'c1', question: 'Second', answer: 'Another reading fact' }
+      ]
+    });
+  });
+
   it('drops a term the blind matches give another meaning, and stops at a spent budget', async () => {
     const swapped = fakeCaller((request) =>
       request.system === MATCHING_SOLVER_SYSTEM

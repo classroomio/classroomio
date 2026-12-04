@@ -265,6 +265,34 @@ function withoutSectionFacts(quiz: CourseQuiz, checks: Array<CheckedQuestions | 
 }
 
 /**
+ * A section's checked questions without those testing an item the written lessons no longer teach, so the final quiz
+ * is built from what the kept lessons teach rather than from the speculative first draft.
+ */
+export function withoutUntaughtItems(
+  checked: CheckedQuestions,
+  untaught: ReadonlySet<string | undefined>
+): CheckedQuestions {
+  if (!untaught.size) return checked;
+
+  const kept = checked.factIds.map((factId) => !factId || !untaught.has(factId));
+  if (kept.every(Boolean)) return checked;
+
+  return {
+    questions: checked.questions.filter((_, position) => kept[position]),
+    factIds: checked.factIds.filter((_, position) => kept[position]),
+    problems: [
+      ...checked.problems,
+      ...checked.questions
+        .filter((_, position) => !kept[position])
+        .map(
+          (question) =>
+            `Question "${question.prompt.slice(0, 60)}" tests an item the section no longer teaches; left out.`
+        )
+    ]
+  };
+}
+
+/**
  * Writes every section of one planned course from its briefs, with its checks, final quiz, practice tasks and media.
  * Sections are written `concurrency` at a time, each started at least `staggerMs` after the one before, each one lesson
  * a request, `LESSON_CONCURRENCY` at a time; a lesson that fails is written once more, then left out and reported. One
@@ -346,26 +374,7 @@ export async function writeCourse(
           .map((failure) => failure.subject)
       ) ?? []
     );
-    const withoutUntaught = (checked: CheckedQuestions) => {
-      if (!untaught.size) return checked;
-
-      const kept = checked.factIds.map((factId) => !factId || !untaught.has(factId));
-      if (kept.every(Boolean)) return checked;
-
-      return {
-        questions: checked.questions.filter((_, position) => kept[position]),
-        factIds: checked.factIds.filter((_, position) => kept[position]),
-        problems: [
-          ...checked.problems,
-          ...checked.questions
-            .filter((_, position) => !kept[position])
-            .map(
-              (question) =>
-                `Question "${question.prompt.slice(0, 60)}" tests an item the section no longer teaches; left out.`
-            )
-        ]
-      };
-    };
+    const withoutUntaught = (checked: CheckedQuestions) => withoutUntaughtItems(checked, untaught);
 
     const lessons = [];
     for (const lesson of section.lessons) {
