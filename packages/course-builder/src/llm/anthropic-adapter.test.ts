@@ -376,3 +376,73 @@ describe('AnthropicAdapter structured answers', () => {
     );
   });
 });
+
+describe('AnthropicAdapter sticky fallback', () => {
+  const served = () =>
+    message({
+      model: 'claude-opus-4-8',
+      content: [{ type: 'text', text: '{"summary": "ok"}' }],
+      usage: { ...usage(10, 5), iterations: [{ type: 'message', model: 'claude-opus-4-8', ...usage(10, 5) }] }
+    });
+
+  it('reserves the fallback when the stream starts on it without a fallback block', async () => {
+    const snapshot = served();
+    streams.next = () => scriptedStream(snapshot as never, [{ type: 'message_start', message: snapshot }], 'answer');
+    const reserveFallback = vi.fn(async () => undefined);
+
+    try {
+      const answer = await new AnthropicAdapter('test').structured(
+        call({ reserveFallback }),
+        z.object({ summary: z.string() })
+      );
+
+      expect(answer).toEqual({ summary: 'ok' });
+    } finally {
+      streams.next = null;
+    }
+
+    expect(reserveFallback).toHaveBeenCalledWith('claude-opus-4-8');
+  });
+
+  it('stops the stream when the budget refuses the sticky fallback', async () => {
+    const snapshot = served();
+    const listeners: Array<(event: unknown) => void> = [];
+    let fail: (error: Error) => void = () => undefined;
+    const sticky = {
+      currentMessage: snapshot,
+      on: (_name: string, listener: (event: unknown) => void) => {
+        listeners.push(listener);
+
+        return sticky;
+      },
+      abort: () => {
+        fail(new Error('Request was aborted.'));
+      },
+      finalMessage: () =>
+        new Promise((resolve, reject) => {
+          fail = reject;
+          queueMicrotask(() => {
+            listeners.forEach((listener) => listener({ type: 'message_start', message: { model: 'claude-opus-4-8' } }));
+            setTimeout(() => resolve(snapshot), 0);
+          });
+        })
+    };
+    streams.next = () => sticky;
+    const reserveFallback = vi.fn(async () => {
+      throw new BudgetExceededError('card', 1);
+    });
+
+    try {
+      const answer = new AnthropicAdapter('test').structured(
+        call({ reserveFallback }),
+        z.object({ summary: z.string() })
+      );
+
+      await expect(answer).rejects.toBeInstanceOf(BudgetExceededError);
+    } finally {
+      streams.next = null;
+    }
+
+    expect(reserveFallback).toHaveBeenCalledWith('claude-opus-4-8');
+  });
+});
