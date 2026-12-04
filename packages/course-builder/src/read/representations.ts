@@ -19,7 +19,7 @@ const SELF_IDENTIFICATION = /\bif\s+you\s+are\s+an?\s+(ai|llm|language model|age
 /** Whether the first paragraph speaks to AI systems: an addressee lead naming them, or "if you are an AI". */
 function addressesAudience(first: string): boolean {
   const sentence = first.split(/(?<=[.!?])\s+|\n/)[0];
-  const lead = sentence.match(AUDIENCE_LEAD)?.[0] ?? "";
+  const lead = sentence.match(AUDIENCE_LEAD)?.[0] ?? '';
   const addressed = lead.length > 0 && AUDIENCE_TERM.test(sentence.slice(lead.length, lead.length + 80));
 
   return addressed || SELF_IDENTIFICATION.test(sentence);
@@ -72,8 +72,7 @@ export function stripAgentPreamble(text: string): string {
   const trimmed = text.trimStart();
   const firstBreak = trimmed.search(/\n\s*\n/);
   const first = firstBreak < 0 ? trimmed : trimmed.slice(0, firstBreak);
-  const isPreamble =
-    first.length <= 1500 && addressesAudience(first) && INSTRUCTION_WORDING.test(first);
+  const isPreamble = first.length <= 1500 && addressesAudience(first) && INSTRUCTION_WORDING.test(first);
   if (!isPreamble || firstBreak < 0) return trimmed;
 
   return trimmed.slice(firstBreak).trimStart();
@@ -172,7 +171,13 @@ export async function markdownVersion(
       const isMarkdown = isMarkdownMediaType(response.headers['content-type']);
       const text = stripAgentPreamble(response.body.trim());
       const content: PageContent = { format: 'markdown', text };
-      if (response.status === 200 && !response.truncated && isMarkdown && text.length >= MIN_CONTENT_CHARS && accepts(content)) {
+      if (
+        response.status === 200 &&
+        !response.truncated &&
+        isMarkdown &&
+        text.length >= MIN_CONTENT_CHARS &&
+        accepts(content)
+      ) {
         return { content, form: candidate.form };
       }
     } catch {
@@ -376,9 +381,11 @@ export function mainContent(html: string, pageUrl?: string): PageContent | null 
   if (innermostWithHeading.length) {
     chosen = innermostWithHeading[0];
     if (score(chosen) < MIN_CONTENT_CHARS) {
-      const roomier = ($(chosen as never).parents(MARKED_CONTENT).toArray() ?? []).find(
-        (ancestor) => score(ancestor as DomNode) >= MIN_CONTENT_CHARS
-      ) as DomNode | undefined;
+      const roomier = (
+        $(chosen as never)
+          .parents(MARKED_CONTENT)
+          .toArray() ?? []
+      ).find((ancestor) => score(ancestor as DomNode) >= MIN_CONTENT_CHARS) as DomNode | undefined;
       if (roomier) chosen = roomier;
     }
   } else if (explicit.length) {

@@ -388,8 +388,7 @@ function stopAsUnavailable(state: ReaderState, url: string, reason: 'blocked' | 
   state.stoppedByRateLimit = true;
   state.failures.push({ url, reason: 'rate-limited' });
   for (const entry of state.inventory.all()) {
-    if (entry.status === 'pending')
-      state.inventory.mark(entry.url, 'rate-limited', 'the host rate-limited robots.txt');
+    if (entry.status === 'pending') state.inventory.mark(entry.url, 'rate-limited', 'the host rate-limited robots.txt');
   }
 }
 
