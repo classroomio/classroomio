@@ -40,8 +40,8 @@ The page currently on `main` still shows Basic / Early Adopter / Enterprise from
 
 | | Starter | Growth (main plan) | Scale | Enterprise |
 | --- | --- | --- | --- | --- |
-| Price (monthly / yearly per month) | $39 / $19.99 | $99 / $49.99 | $299 / $149.99 | Custom, annual |
-| Billed yearly | $239.88 | $599.88 | $1,799.88 | Contract |
+| Price (monthly / yearly per month) | $78 / $39 | $158 / $79 | $380 / $190 | Custom, annual |
+| Billed yearly | $468 | $948 | $2,280 | Contract |
 | **Maximum students** | 200 | 1,000 | 5,000 | Above 5,000 |
 | **Team members** (admins and tutors combined) | 2 | 5 | 15 | Unlimited |
 | **Academies (workspaces)** | 1 | 3 | 5 | Unlimited |

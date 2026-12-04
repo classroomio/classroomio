@@ -249,7 +249,7 @@
                 </ul>
               </div>
               <div class="pp">
-                <b>$99</b><small>a month · 1,000 learners</small>
+                <b>$79</b><small>a month · 1,000 learners</small>
                 <ul>
                   <li>Your own domain with SSL</li>
                   <li>REST API, webhooks and Zapier</li>
@@ -257,7 +257,7 @@
                 </ul>
               </div>
               <div class="pp">
-                <b>$299</b><small>a month · 5,000 learners</small>
+                <b>$190</b><small>a month · 5,000 learners</small>
                 <ul>
                   <li>15 admin seats</li>
                   <li>Sandbox environment</li>
@@ -281,8 +281,8 @@
         <div class="kg-txt">
           <h3>Four plans, priced by learners</h3>
           <p>
-            Starter is $39 a month for 200 monthly active learners. Growth adds your own domain and the API. Scale and
-            Enterprise are for larger programmes.
+            Billed yearly, Starter is $39 a month for 200 monthly active learners. Growth adds your own domain and the
+            API. Scale and Enterprise are for larger programmes.
           </p>
         </div>
       </article>

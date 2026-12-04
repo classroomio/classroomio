@@ -77,7 +77,7 @@ export function plans(): string {
     'classroomio.com/pricing',
     `<div class="m-plans">
       <div class="m-plan"><span class="m-label">Starter</span><b>$39<small style="font-size:11px;font-weight:500"> /mo</small></b><ul>${item('200 monthly active learners')}${item('Branding and certificates')}${item('2 admin seats')}</ul></div>
-      <div class="m-plan hot"><span class="m-label">Growth</span><b>$99<small style="font-size:11px;font-weight:500"> /mo</small></b><ul>${item('1,000 monthly active learners')}${item('Your own domain with SSL')}${item('API and webhooks')}</ul></div>
+      <div class="m-plan hot"><span class="m-label">Growth</span><b>$79<small style="font-size:11px;font-weight:500"> /mo</small></b><ul>${item('1,000 monthly active learners')}${item('Your own domain with SSL')}${item('API and webhooks')}</ul></div>
       <div class="m-plan"><span class="m-label">Enterprise</span><b>Quote</b><ul>${item('Above 5,000 learners')}${item('SSO with OIDC')}${item('Audit logs and an SLA')}</ul></div>
     </div>`
   );
@@ -141,7 +141,7 @@ export function seats(): string {
 
 export function mini(kind: string): string {
   if (kind === 'plans') {
-    return `<div class="m-mini"><span class="m-label">Published plans</span><b>$39 · $99 · $299</b><span>Starter, Growth and Scale. All on one page.</span></div>`;
+    return `<div class="m-mini"><span class="m-label">Published plans</span><b>$39 · $79 · $190</b><span>Starter, Growth and Scale. All on one page.</span></div>`;
   }
 
   if (kind === 'capacity') {
@@ -153,7 +153,7 @@ export function mini(kind: string): string {
   }
 
   if (kind === 'price') {
-    return `<div class="m-mini"><span class="m-label">Published plans</span><div style="display:flex;gap:18px"><div><b>Starter $39</b><br><span>branding and certificates</span></div><div><b>Growth $99</b><br><span>your own domain and the API</span></div></div></div>`;
+    return `<div class="m-mini"><span class="m-label">Published plans</span><div style="display:flex;gap:18px"><div><b>Starter $39</b><br><span>branding and certificates</span></div><div><b>Growth $79</b><br><span>your own domain and the API</span></div></div></div>`;
   }
 
   if (kind === 'structure') {
@@ -161,7 +161,7 @@ export function mini(kind: string): string {
   }
 
   if (kind === 'billing') {
-    return `<div class="m-mini"><span class="m-label">Starter</span><div class="m-toggle"><span class="on">Monthly</span><span>Yearly</span></div><b>$39 <small style="font-size:12px;font-weight:500">per month</small></b><span>Or $239.88 per year.</span></div>`;
+    return `<div class="m-mini"><span class="m-label">Starter</span><div class="m-toggle"><span>Monthly</span><span class="on">Yearly</span></div><b>$39 <small style="font-size:12px;font-weight:500">per month</small></b><span>Billed yearly, or $78 month to month.</span></div>`;
   }
 
   if (kind === 'certificate') {
