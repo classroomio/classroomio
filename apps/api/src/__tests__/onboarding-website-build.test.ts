@@ -4,6 +4,8 @@ const mocks = vi.hoisted(() => ({
   courseBuildAvailable: true,
   isAdmin: true,
   startCourseBuild: vi.fn(),
+  cancelCourseBuild: vi.fn(),
+  getCourseBuildSummary: vi.fn(),
   runStarterJob: vi.fn(),
   updateStarterJob: vi.fn(),
   createStarterJob: vi.fn(async (values: Record<string, unknown>) => ({
@@ -15,8 +17,8 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('@cio/core/services/course-builder/build', () => ({
   startCourseBuild: mocks.startCourseBuild,
-  cancelCourseBuild: vi.fn(),
-  getCourseBuildSummary: vi.fn()
+  cancelCourseBuild: mocks.cancelCourseBuild,
+  getCourseBuildSummary: mocks.getCourseBuildSummary
 }));
 
 vi.mock('@cio/core/services/onboarding/index', () => ({
@@ -57,14 +59,32 @@ vi.mock('@cio/db/queries', () => ({
   markStarterDraftPublished: vi.fn(),
   renameStarterDraft: vi.fn(),
   replaceStarterDraftContent: vi.fn(),
-  setStarterDraftArchived: vi.fn()
+  setStarterDraftArchived: vi.fn(),
+  withStarterCoursesLock: vi.fn(async (_organizationId: string, work: () => Promise<unknown>) => work())
 }));
 
-vi.mock('@cio/db/queries/auth', () => ({ getProfileById: vi.fn(async () => ({ id: 'profile-1', locale: 'en' })) }));
+vi.mock('@cio/db/queries/auth', () => ({
+  getProfileById: vi.fn(async () => ({ id: 'profile-1', locale: 'en' })),
+  syncProfileEmailVerificationFromAuthUser: vi.fn(async () => ({
+    id: 'profile-1',
+    email: 'owner@acme.com',
+    fullname: 'Owner',
+    locale: 'en',
+    isEmailVerified: true
+  }))
+}));
 
-import { getOnboardingSession, isUserOrgAdmin } from '@cio/db/queries';
-import { deriveScreen, requireOnboardingSession } from '@api/services/onboarding/session';
-import { renameProductInDraft, startStarterJob } from '@api/services/onboarding/starter';
+vi.mock('@cio/db/queries/course-build', () => ({ getCourseBuildJobById: vi.fn(async () => null) }));
+
+import {
+  countStarterJobs,
+  getLatestStarterJob,
+  getOnboardingSession,
+  isUserOrgAdmin,
+  listStarterDrafts
+} from '@cio/db/queries';
+import { deriveScreen, getOnboardingState, requireOnboardingSession } from '@api/services/onboarding/session';
+import { regenerateStarterCourses, renameProductInDraft, startStarterJob } from '@api/services/onboarding/starter';
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -195,6 +215,71 @@ describe('requireOnboardingSession', () => {
 
     await expect(requireOnboardingSession('profile-1', ['business'])).resolves.toMatchObject({ phase: 'business' });
     expect(isUserOrgAdmin).not.toHaveBeenCalled();
+  });
+});
+
+describe('getOnboardingState for a creator who no longer administers the workspace', () => {
+  it('reports onboarding complete, since every remaining step would refuse them', async () => {
+    vi.mocked(getOnboardingSession).mockResolvedValue({
+      phase: 'customise',
+      organizationId: 'org-1',
+      business: {},
+      brand: {},
+      tour: {}
+    } as never);
+    vi.mocked(getLatestStarterJob).mockResolvedValue(null);
+    mocks.isAdmin = false;
+
+    await expect(getOnboardingState('profile-1')).resolves.toMatchObject({ screen: 'complete', phase: 'customise' });
+  });
+});
+
+describe('regenerateStarterCourses after a website build', () => {
+  const websiteJob = {
+    id: 'starter-1',
+    mode: 'website',
+    status: 'COMPLETED',
+    courseBuildJobId: 'build-1',
+    input: { contextMode: 'website', websiteUrl: 'https://acme.com/' },
+    createdAt: '2026-11-26T10:00:00.000Z'
+  };
+  const builtCourse = { status: 'READY', courseId: 'course-1' };
+
+  beforeEach(() => {
+    vi.mocked(getOnboardingSession).mockResolvedValue({
+      phase: 'customise',
+      organizationId: 'org-1',
+      business: { contextMode: 'website', websiteUrl: 'acme.com', firstOutcome: 'onboard-customers' },
+      brand: { productName: 'Acme' }
+    } as never);
+    vi.mocked(getLatestStarterJob).mockResolvedValue(websiteJob as never);
+    vi.mocked(listStarterDrafts).mockResolvedValue([]);
+    vi.mocked(countStarterJobs).mockResolvedValue(1);
+  });
+
+  it('refuses once the build has created a course, and leaves the build running', async () => {
+    mocks.getCourseBuildSummary.mockResolvedValue({ courses: [builtCourse] });
+
+    await expect(regenerateStarterCourses('profile-1')).rejects.toMatchObject({ statusCode: 409 });
+    expect(mocks.cancelCourseBuild).not.toHaveBeenCalled();
+    expect(mocks.createStarterJob).not.toHaveBeenCalled();
+  });
+
+  it('refuses when the build creates a course while it is being canceled', async () => {
+    mocks.getCourseBuildSummary.mockResolvedValueOnce({ courses: [] }).mockResolvedValue({ courses: [builtCourse] });
+
+    await expect(regenerateStarterCourses('profile-1')).rejects.toMatchObject({ statusCode: 409 });
+    expect(mocks.cancelCourseBuild).toHaveBeenCalledWith('build-1');
+    expect(mocks.createStarterJob).not.toHaveBeenCalled();
+  });
+
+  it('cancels a build that created nothing yet and starts a new job', async () => {
+    mocks.getCourseBuildSummary.mockResolvedValue({ courses: [{ status: 'WRITING', courseId: null }] });
+
+    await regenerateStarterCourses('profile-1');
+
+    expect(mocks.cancelCourseBuild).toHaveBeenCalledWith('build-1');
+    expect(mocks.createStarterJob).toHaveBeenCalledOnce();
   });
 });
 

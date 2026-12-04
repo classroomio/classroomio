@@ -95,6 +95,14 @@ function youtubeChannel(url: string): string | null {
   return match ? `https://www.youtube.com/${match[1]}` : null;
 }
 
+/** A label that names a kind of source beats one that does not, and any label beats none. */
+function isBetterLabel(candidate: string, current: string): boolean {
+  if (!candidate) return false;
+  if (!current) return true;
+
+  return !kindFromLinkText(current) && kindFromLinkText(candidate) !== null;
+}
+
 export function readHomepage(html: string, baseUrl: string): HomepageSignals {
   const $ = cheerio.load(html);
   const links = new Map<string, PageLink>();
@@ -109,7 +117,7 @@ export function readHomepage(html: string, baseUrl: string): HomepageSignals {
         .map((label) => (label ?? '').replace(/\s+/g, ' ').trim())
         .find(Boolean) ?? '';
     const existing = links.get(url);
-    if (!existing || (!existing.text && text)) links.set(url, { url, text });
+    if (!existing || isBetterLabel(text, existing.text)) links.set(url, { url, text });
   });
 
   const markdownAlternates = $('link[rel="alternate"][type="text/markdown"]')

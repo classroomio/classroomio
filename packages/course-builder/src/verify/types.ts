@@ -15,6 +15,8 @@ export interface SourceBlock {
   id: string;
   text: string;
   pageUrl: string;
+  /** Every page the block sits on, when pages with identical content share it; `pageUrl` alone when unset. */
+  pageUrls?: string[];
   kind: string;
   stepNumber?: number;
   /** The headings the block sits under, outermost first. */

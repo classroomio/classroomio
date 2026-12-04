@@ -6,12 +6,16 @@
  * builds the corpus with `buildCorpus`, and compares:
  *   - tree: every labelled node (group or page) the reader also has is placed correctly when its parent matches the
  *     labelled parent (or a group that also lists it; a top-level node may sit under the root page or at the top) and
- *     the labelled sibling before it is also the sibling before it in the reader's order. Tree accuracy is the share
+ *     the labelled sibling before it, among the correctly placed siblings under the same reader parent, is also the
+ *     sibling before it in the reader's order, so a node placed under an accepted alternate parent is ordered only
+ *     against its siblings there. Tree accuracy is the share
  *     of labelled nodes present in the reader's tree that are placed correctly; coverage is the share present at all.
  *   - exclusions: each labelled article's keep or exclude against the corpus (release notes, kept only as a reference,
  *     count as excluded), the reason where both exclude, and listing pages the corpus would teach.
  * The replayed corpus is checked against the `corpusPages` that read-sites.mjs saved in eval-data/<site>/read.json, so
  * a reader change since that run shows up as drift instead of silently changing the scores.
+ * A site needs both label files; requested sites without them, and labels whose source is no longer in truth.json,
+ * are reported as fixture errors while the other sites are still scored.
  * Writes eval-data/score-labels.json with every disagreement. Needs a build of the package.
  * Progress every 30 s; stops reading at `--deadline-minutes` (default 6).
  * Run: node eval/score-labels.mjs [--only=domain,...]
@@ -164,11 +168,11 @@ function scoreTree(labels, pages, topKeys) {
     const placed = list
       .filter((row) => row.present && row.parentCorrect)
       .sort((a, b) => a.node.position - b.node.position);
-    placed.forEach((row, index) => {
-      const labelBefore = index === 0 ? null : placed[index - 1].node.key;
-      const readerOrder = placed
-        .filter((other) => other.found.parentKey === row.found.parentKey)
-        .sort((a, b) => a.found.rank - b.found.rank);
+    placed.forEach((row) => {
+      const sameReaderParent = placed.filter((other) => other.found.parentKey === row.found.parentKey);
+      const labelIndex = sameReaderParent.indexOf(row);
+      const labelBefore = labelIndex === 0 ? null : sameReaderParent[labelIndex - 1].node.key;
+      const readerOrder = [...sameReaderParent].sort((a, b) => a.found.rank - b.found.rank);
       const readerIndexOf = readerOrder.indexOf(row);
       const readerBefore = readerIndexOf === 0 ? null : readerOrder[readerIndexOf - 1].node.key;
       row.orderCorrect = labelBefore === readerBefore;
@@ -301,9 +305,22 @@ function scoreExclusions(labels, corpus, recorded) {
   };
 }
 
-const domains = sites.split.development.filter(
-  (domain) => (!only || only.includes(domain)) && existsSync(join(ROOT, 'eval-data', domain, 'tree-labels.json'))
-);
+const LABEL_FILES = ['tree-labels.json', 'exclusion-labels.json'];
+const missingLabelFiles = (domain) => LABEL_FILES.filter((name) => !existsSync(join(ROOT, 'eval-data', domain, name)));
+const fixtureErrors = [];
+const domains = sites.split.development.filter((domain) => {
+  if (only && !only.includes(domain)) return false;
+
+  const missing = missingLabelFiles(domain);
+  if (only && missing.length) fixtureErrors.push({ domain, error: `missing ${missing.join(' and ')}` });
+
+  return missing.length === 0;
+});
+for (const domain of only ?? []) {
+  if (!sites.split.development.includes(domain)) {
+    fixtureErrors.push({ domain, error: 'not a development site' });
+  }
+}
 const results = [];
 
 for (const domain of domains) {
@@ -311,6 +328,12 @@ for (const domain of domains) {
   const exclusionLabels = readJson(join(ROOT, 'eval-data', domain, 'exclusion-labels.json'));
   const truth = readJson(join(ROOT, 'eval-data', domain, 'truth.json'));
   const source = truth.sources.find((entry) => entry.url === treeLabels.source);
+  if (!source) {
+    fixtureErrors.push({ domain, error: `truth.json has no source ${treeLabels.source}` });
+    console.log(`${domain}  skipped: truth.json has no source ${treeLabels.source}`);
+    continue;
+  }
+
   const readRows = existsSync(join(ROOT, 'eval-data', domain, 'read.json'))
     ? readJson(join(ROOT, 'eval-data', domain, 'read.json'))
     : [];
@@ -363,6 +386,7 @@ const totals = results.reduce(
 );
 const summary = {
   sources: results.length,
+  fixtureErrors,
   treeAccuracy: totals.treePresent ? Number((totals.treeCorrect / totals.treePresent).toFixed(4)) : null,
   treeCoverage: totals.treeLabelled ? Number((totals.treePresent / totals.treeLabelled).toFixed(4)) : null,
   exclusionAgreement: totals.exclusionsInCorpus
@@ -372,5 +396,8 @@ const summary = {
   seconds: Math.round((Date.now() - startedAt) / 1000)
 };
 writeFileSync(join(ROOT, 'eval-data', 'score-labels.json'), `${JSON.stringify({ summary, results }, null, 2)}\n`);
+if (fixtureErrors.length) {
+  console.log(`fixture errors: ${fixtureErrors.map((entry) => `${entry.domain}: ${entry.error}`).join('; ')}`);
+}
 console.log(`all: ${JSON.stringify(summary)}\nwritten to eval-data/score-labels.json`);
 clearTimeout(deadlineTimer);

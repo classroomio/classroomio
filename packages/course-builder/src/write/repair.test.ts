@@ -132,6 +132,18 @@ function claimVerdicts(request: LlmRequest) {
   };
 }
 
+/** An audit that finds every wrong option it was asked about wrong. */
+function cleanAudit(request: LlmRequest) {
+  const listed = textOf(request).split('WRONG OPTIONS TO AUDIT:\n')[1] ?? '';
+
+  return {
+    options: listed
+      .split('\n')
+      .filter((line) => line.startsWith('- '))
+      .map((line) => ({ label: line.slice(2), alsoCorrect: false, reason: '' }))
+  };
+}
+
 function fakeModel(options: { failClaimsFor?: string } = {}) {
   const structuredCalls: LlmRequest[] = [];
   const citedCalls: LlmRequest[] = [];
@@ -149,7 +161,7 @@ function fakeModel(options: { failClaimsFor?: string } = {}) {
         }
         if (request.system === BLIND_SOLVER_SYSTEM)
           return { chosen: ['Every 15 minutes'], reason: 'the source says so' };
-        if (request.system === OPTION_AUDIT_SYSTEM) return { options: [] };
+        if (request.system === OPTION_AUDIT_SYSTEM) return cleanAudit(request);
         if (request.system === QUESTION_REPAIR_SYSTEM) {
           return {
             question: {
@@ -396,9 +408,13 @@ function fullClaim(blockIndex: number, text: string, verdict: ClaimResult['verdi
 
 describe('course repair when a check cannot run', () => {
   it('undoes a lesson rewrite it could not check again, so removal uses the checked block positions', async () => {
+    const rechecked: string[] = [];
     const model = {
       async structured<Schema extends z.ZodType>(request: LlmRequest & { schema: Schema }): Promise<z.infer<Schema>> {
-        if (request.system === CLAIM_CHECKER_SYSTEM) throw new Error('overloaded');
+        if (request.system === CLAIM_CHECKER_SYSTEM) {
+          rechecked.push(textOf(request));
+          throw new Error('overloaded');
+        }
 
         throw new Error('unexpected request');
       },
@@ -436,13 +452,19 @@ describe('course repair when a check cannot run', () => {
     const html = repaired.course.sections[0].lessons[0].blocks.map((entry) =>
       entry.type === 'text' ? entry.html : ''
     );
+    expect(rechecked.length).toBeGreaterThan(0);
+    expect(rechecked[0]).toContain('First unchecked sentence.');
+    expect(rechecked[0]).toContain('Second unchecked sentence.');
     expect(html).toEqual(['<p>Readings are kept for two years.</p>']);
   });
 
   it('does not apply a question rewrite that would make a second true/false question', async () => {
+    const solved: string[] = [];
+    let repairs = 0;
     const model = {
       async structured<Schema extends z.ZodType>(request: LlmRequest & { schema: Schema }): Promise<z.infer<Schema>> {
         if (request.system === QUESTION_REPAIR_SYSTEM) {
+          repairs += 1;
           return request.schema.parse({
             question: {
               type: 'true-false',
@@ -459,8 +481,11 @@ describe('course repair when a check cannot run', () => {
             }
           });
         }
-        if (request.system === BLIND_SOLVER_SYSTEM) return request.schema.parse({ chosen: ['True'], reason: 'source' });
-        if (request.system === OPTION_AUDIT_SYSTEM) return request.schema.parse({ options: [] });
+        if (request.system === BLIND_SOLVER_SYSTEM) {
+          solved.push(textOf(request));
+          return request.schema.parse({ chosen: ['True'], reason: 'source' });
+        }
+        if (request.system === OPTION_AUDIT_SYSTEM) return request.schema.parse(cleanAudit(request));
 
         throw new Error('unexpected request');
       },
@@ -482,6 +507,90 @@ describe('course repair when a check cannot run', () => {
       claims: new Map()
     });
 
+    expect(repairs).toBeGreaterThan(0);
+    expect(solved.length).toBeGreaterThan(0);
+    expect(solved.every((prompt) => prompt.includes('QUESTION (single-answer): How often does a meter report?'))).toBe(
+      true
+    );
     expect(repaired.course.sections[0].check.filter((question) => question.type === 'true-false')).toHaveLength(1);
+  });
+
+  it('applies claim results to the blocks they were made on after cleanup takes a block out before them', async () => {
+    const passages: string[] = [];
+    const model = {
+      async structured<Schema extends z.ZodType>(request: LlmRequest & { schema: Schema }): Promise<z.infer<Schema>> {
+        if (request.system === CLAIM_CHECKER_SYSTEM) throw new Error('overloaded');
+
+        throw new Error('unexpected request');
+      },
+      async cited(request: LlmRequest): Promise<CitedTextPart[]> {
+        passages.push(textOf(request));
+        throw new Error('overloaded');
+      }
+    };
+    const subject = fullCourse([
+      { type: 'text', html: '<p>From an excluded page.</p>', citations: [citation('gone')] },
+      { type: 'text', html: '<p>Readings are kept for two years.</p>', citations: [citation('m-1')] },
+      { type: 'text', html: '<p>Meters cost nothing.</p>', citations: [citation('m-0')] }
+    ]);
+
+    const repaired = await repairCourse(model, {
+      course: subject,
+      briefs: [FULL_BRIEF],
+      context: CONTEXT,
+      checks: FULL_CHECKS,
+      issues: [{ target: 'lesson:what', kind: 'unsupported-claim', reason: 'not in the source' }],
+      claims: new Map([
+        [
+          'what',
+          [
+            fullClaim(0, 'From an excluded page.', 'supported'),
+            fullClaim(1, 'Readings are kept for two years.', 'supported'),
+            fullClaim(2, 'Meters cost nothing.', 'unsupported')
+          ]
+        ]
+      ])
+    });
+
+    expect(passages[0]).toContain('Meters cost nothing.');
+    expect(passages[0]).not.toContain('Readings are kept for two years.');
+    expect(
+      repaired.course.sections[0].lessons[0].blocks.map((entry) => (entry.type === 'text' ? entry.html : ''))
+    ).toEqual(['<p>Readings are kept for two years.</p>']);
+  });
+
+  it('takes out a text block left citing nothing, and a lesson left with no text', async () => {
+    const model = {
+      async structured(): Promise<never> {
+        throw new Error('unexpected request');
+      },
+      async cited(): Promise<CitedTextPart[]> {
+        throw new Error('unexpected request');
+      }
+    };
+    const subject = fullCourse([
+      { type: 'text', html: '<p>Readings are kept for two years.</p>', citations: [citation('m-1')] },
+      { type: 'text', html: '<h3>Summary</h3>', citations: [] },
+      { type: 'callout', tone: 'note', html: '<p>Note.</p>', citations: [] }
+    ]);
+    subject.sections[0].lessons.push({
+      key: 'gone',
+      title: 'Gone',
+      sourceUrls: [URL_A],
+      blocks: [{ type: 'text', html: '<p>Nothing valid.</p>', citations: [citation('missing')] }]
+    });
+
+    const repaired = await repairCourse(model, {
+      course: subject,
+      briefs: [FULL_BRIEF],
+      context: CONTEXT,
+      checks: FULL_CHECKS,
+      issues: [],
+      claims: new Map()
+    });
+
+    expect(repaired.course.sections[0].lessons.map((lesson) => lesson.key)).toEqual(['what']);
+    expect(repaired.course.sections[0].lessons[0].blocks.map((entry) => entry.type)).toEqual(['text', 'callout']);
+    expect(repaired.removed.map((entry) => [entry.target, entry.what])).toEqual([['lesson:gone', 'lesson']]);
   });
 });

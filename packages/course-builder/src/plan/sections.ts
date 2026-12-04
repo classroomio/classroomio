@@ -266,12 +266,49 @@ function lessonLimit(course: ListedCourse, material: 'documentation' | 'product-
   return hasThinMaterialShape(course, material) ? MAX_THIN_MATERIAL_LESSONS : MAX_COURSE_LESSONS;
 }
 
+function citedPages(sections: PlannedSection[]): Set<string> {
+  return new Set(
+    sections.flatMap((section) => section.lessons.flatMap((lesson) => lesson.sources.map((source) => source.pageId)))
+  );
+}
+
+function unservedObjectives(section: PlannedSection): number[] {
+  const served = new Set(section.lessons.flatMap((lesson) => lesson.objectives ?? []));
+
+  return section.objectives.flatMap((_, index) => (served.has(index + 1) ? [] : [index + 1]));
+}
+
+/** The coverage the cut lost: pages and objectives of kept sections that only cut lessons served. */
+function lostCoverage(before: PlannedSection[], after: PlannedSection[], refs: PageRefs): string[] {
+  const kept = citedPages(after);
+  const lostPages = [...citedPages(before)].filter((pageId) => !kept.has(pageId));
+  const lost = lostPages.length
+    ? [`After the cut, no lesson uses these pages: ${lostPages.map((pageId) => refs.refOf(pageId)).join(', ')}.`]
+    : [];
+
+  for (const section of after) {
+    const original = before.find((candidate) => candidate.key === section.key)!;
+    const alreadyUnserved = new Set(unservedObjectives(original));
+    for (const number of unservedObjectives(section).filter((objective) => !alreadyUnserved.has(objective))) {
+      const objective = section.objectives[number - 1];
+      lost.push(
+        `After the cut, objective ${number} of "${section.title}" ("${objective.text}") is served by no lesson.`
+      );
+    }
+  }
+
+  return lost;
+}
+
 /**
  * The plan cut to its most lessons (`lessonLimit`), last lessons first, dropping sections left empty; a plan within it
- * is returned as it is. What was cut is added to `issues`.
+ * is returned as it is. What was cut, and the pages and objectives only cut lessons covered, are added to `issues`, and
+ * the warnings are recomputed for the lessons kept.
  */
 export function trimToLessonLimit(
   plan: CoursePlan,
+  cards: ReadonlyMap<string, PageCard>,
+  refs: PageRefs,
   material: 'documentation' | 'product-pages' = 'documentation'
 ): CoursePlan {
   const limit = lessonLimit(plan.course, material);
@@ -288,13 +325,18 @@ export function trimToLessonLimit(
     return kept.length ? [{ ...section, lessons: kept }] : [];
   });
   const cutIssue = `Cut to ${limit} lessons, leaving out ${cut.join(', ')}.`;
+  const lost = lostCoverage(plan.sections, sections, refs);
+  const warnings = untaughtProcedures(sections, cards, refs);
 
-  return { ...plan, sections, issues: [...plan.issues, cutIssue] };
+  return { ...plan, sections, issues: [...plan.issues, cutIssue, ...lost], warnings };
 }
 
 type LessonDraft = SectionPlanDraft['sections'][number]['lessons'][number];
 
-/** The card items a lesson's references name, at most `MAX_TAUGHT_ITEMS`; each reference that names none is an issue. */
+/**
+ * The card items a lesson's references name, at most `MAX_TAUGHT_ITEMS`; each reference that names none, and a list over
+ * the limit, is an issue.
+ */
 function resolveTeaches(
   lesson: LessonDraft,
   sources: LessonSource[],
@@ -322,6 +364,12 @@ function resolveTeaches(
     if (!items.some((known) => known.id === item.id)) items.push(item);
   }
 
+  if (items.length > MAX_TAUGHT_ITEMS) {
+    issues.push(
+      `Lesson "${lesson.title}" teaches ${items.length} items; at most ${MAX_TAUGHT_ITEMS}. Move the rest to other lessons.`
+    );
+  }
+
   return items.slice(0, MAX_TAUGHT_ITEMS);
 }
 
@@ -333,13 +381,16 @@ function hasCardItems(sources: LessonSource[], cards: ReadonlyMap<string, PageCa
   });
 }
 
-/** Spec rules across the course: each item taught once, each objective served. Every break is added to `issues`. */
+/**
+ * Spec rules across the course: each section has lessons, each item is taught once, each objective is served. Every
+ * break is added to `issues`.
+ */
 function checkCourseSpec(sections: PlannedSection[], refs: PageRefs, issues: string[]): void {
   const teacherOf = new Map<string, string>();
   for (const lesson of sections.flatMap((section) => section.lessons)) {
     for (const id of lesson.teaches ?? []) {
       const teacher = teacherOf.get(id);
-      if (teacher) {
+      if (teacher !== undefined) {
         issues.push(
           `${displayRef(id, refs)} is taught by both "${teacher}" and "${lesson.title}"; teach it in one lesson.`
         );
@@ -350,12 +401,12 @@ function checkCourseSpec(sections: PlannedSection[], refs: PageRefs, issues: str
   }
 
   for (const section of sections) {
-    const served = new Set(section.lessons.flatMap((lesson) => lesson.objectives ?? []));
-    section.objectives.forEach((objective, index) => {
-      if (!served.has(index + 1)) {
-        issues.push(`Objective ${index + 1} of "${section.title}" ("${objective.text}") is served by no lesson.`);
-      }
-    });
+    if (!section.lessons.length) issues.push(`Section "${section.title}" has no lessons.`);
+
+    for (const number of unservedObjectives(section)) {
+      const objective = section.objectives[number - 1];
+      issues.push(`Objective ${number} of "${section.title}" ("${objective.text}") is served by no lesson.`);
+    }
   }
 }
 
@@ -485,9 +536,7 @@ export function checkCoursePlan(
     );
   }
 
-  const cited = new Set(
-    sections.flatMap((section) => section.lessons.flatMap((lesson) => lesson.sources.map((source) => source.pageId)))
-  );
+  const cited = citedPages(sections);
   const unused = course.pageIds.filter((pageId) => !cited.has(pageId));
   if (unused.length)
     issues.push(`No lesson uses these pages: ${unused.map((pageId) => refs.refOf(pageId)).join(', ')}.`);
@@ -537,6 +586,16 @@ function covers(source: LessonSource, page: CorpusPage, blockId: string): boolea
   return index >= from && index <= to;
 }
 
+/** A procedure a course teaches that `teacher`, an earlier course, already teaches. */
+export interface SharedProcedure {
+  title: string;
+  teacher: string;
+}
+
+function sharedText(procedure: SharedProcedure): string {
+  return `"${procedure.title}" (taught in ${procedure.teacher})`;
+}
+
 /**
  * For each course, the procedures (from the page cards) it teaches that an earlier course already teaches. A lesson
  * teaches the procedures its `teaches` lists; a lesson planned without them, every procedure its sources cover.
@@ -545,9 +604,9 @@ export function sharedProcedures(
   plans: CoursePlan[],
   pages: ReadonlyMap<string, CorpusPage>,
   cards: ReadonlyMap<string, PageCard>
-): Map<string, string[]> {
+): Map<string, SharedProcedure[]> {
   const firstTeacher = new Map<string, string>();
-  const shared = new Map<string, string[]>();
+  const shared = new Map<string, SharedProcedure[]>();
 
   for (const plan of plans) {
     const taughtIds = plan.sections.flatMap((section) =>
@@ -576,15 +635,38 @@ export function sharedProcedures(
       if (!teacher) {
         firstTeacher.set(id, plan.course.key);
       } else if (teacher !== plan.course.key) {
-        shared.set(plan.course.key, [
-          ...(shared.get(plan.course.key) ?? []),
-          `"${procedure.text}" (taught in ${teacher})`
-        ]);
+        const entry = { title: procedure.text, teacher };
+        shared.set(plan.course.key, [...(shared.get(plan.course.key) ?? []), entry]);
       }
     }
   }
 
   return shared;
+}
+
+/**
+ * The procedures each course should leave out because a course whose plan is kept as it is teaches them. Kept plans
+ * own a procedure before replanned ones; a procedure only replanned courses teach is left to them all, since any of
+ * them may drop it on the retry.
+ */
+function omissionsOf(
+  firstPlans: CoursePlan[],
+  pages: ReadonlyMap<string, CorpusPage>,
+  cards: ReadonlyMap<string, PageCard>
+): Map<string, SharedProcedure[]> {
+  const kept = new Set(firstPlans.filter((plan) => !plan.issues.length).map((plan) => plan.course.key));
+  const keptFirst = [
+    ...firstPlans.filter((plan) => kept.has(plan.course.key)),
+    ...firstPlans.filter((plan) => !kept.has(plan.course.key))
+  ];
+  const shared = sharedProcedures(keptFirst, pages, cards);
+
+  return new Map(
+    [...shared].map(([courseKey, procedures]) => [
+      courseKey,
+      procedures.filter((procedure) => kept.has(procedure.teacher))
+    ])
+  );
 }
 
 async function planOneCourse(
@@ -610,7 +692,7 @@ async function planOneCourse(
 
 /**
  * Level 2 of the plan: one section plan per course, in parallel. Each is checked in code; a course that breaks a rule,
- * or teaches a procedure an earlier course already teaches, is planned once more with its list of problems. A product
+ * or teaches a procedure a course kept as planned already teaches, is planned once more with its list of problems. A product
  * course built from product pages is then cut to the thin-material shape's most lessons.
  */
 export async function planCourses(
@@ -625,11 +707,11 @@ export async function planCourses(
     planOneCourse(caller, input, courseList, course, glossary, refs, problems);
 
   const firstPlans = await Promise.all(courseList.courses.map((course) => plan(course, [])));
-  const shared = sharedProcedures(firstPlans, pagesById, input.cards);
+  const omissions = omissionsOf(firstPlans, pagesById, input.cards);
   const problemsOf = (coursePlan: CoursePlan) => [
     ...coursePlan.issues,
-    ...(shared.get(coursePlan.course.key) ?? []).map(
-      (procedure) => `Another course already teaches ${procedure}; leave it out.`
+    ...(omissions.get(coursePlan.course.key) ?? []).map(
+      (procedure) => `Another course already teaches ${sharedText(procedure)}; leave it out.`
     )
   ];
 
@@ -638,7 +720,7 @@ export async function planCourses(
       problemsOf(coursePlan).length ? plan(coursePlan.course, problemsOf(coursePlan)) : coursePlan
     )
   );
-  const shaped = plans.map((coursePlan) => trimToLessonLimit(coursePlan, input.material));
+  const shaped = plans.map((coursePlan) => trimToLessonLimit(coursePlan, input.cards, refs, input.material));
   const stillShared = sharedProcedures(shaped, pagesById, input.cards);
 
   return shaped.map((coursePlan) =>
@@ -647,7 +729,9 @@ export async function planCourses(
         ...coursePlan,
         issues: [
           ...coursePlan.issues,
-          ...(stillShared.get(coursePlan.course.key) ?? []).map((procedure) => `Also taught elsewhere: ${procedure}.`)
+          ...(stillShared.get(coursePlan.course.key) ?? []).map(
+            (procedure) => `Also taught elsewhere: ${sharedText(procedure)}.`
+          )
         ]
       },
       pagesById,

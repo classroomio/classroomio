@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { sourceScope } from '../scope/scope';
 import { articleVerdict, productPageRank, productSiteExclusions, singlePageKind } from './product-site';
 
 function page(title: string, head = '', body = '<p>Text</p>'): string {
@@ -49,8 +50,8 @@ describe('singlePageKind', () => {
 describe('productSiteExclusions', () => {
   it('skips legal, careers and press paths but not the blog, and the paths of same-host sibling sources', () => {
     const patterns = productSiteExclusions(['https://acme.com/docs', 'https://help.acme.com/'], 'https://acme.com/');
-    const matches = (url: string) =>
-      patterns.some((pattern) => new RegExp(`^${pattern.replace(/[.?]/g, '\\$&').replace(/\*/g, '.*')}$`).test(url));
+    const scope = sourceScope('https://acme.com/', { exclude: patterns });
+    const matches = (url: string) => scope.exclude.some((pattern) => pattern.test(url));
 
     expect(matches('https://acme.com/en/datenschutz')).toBe(true);
     expect(matches('https://acme.com/careers/engineer')).toBe(true);
@@ -67,8 +68,8 @@ describe('productSiteExclusions', () => {
 
   it('skips a same-host sibling root reached with a query string', () => {
     const patterns = productSiteExclusions(['https://acme.com/docs'], 'https://acme.com/');
-    const matches = (url: string) =>
-      patterns.some((pattern) => new RegExp(`^${pattern.replace(/[.?]/g, '\\$&').replace(/\*/g, '.*')}$`).test(url));
+    const scope = sourceScope('https://acme.com/', { exclude: patterns });
+    const matches = (url: string) => scope.exclude.some((pattern) => pattern.test(url));
 
     expect(matches('https://acme.com/docs?ref=nav')).toBe(true);
     expect(matches('https://acme.com/docsite?ref=nav')).toBe(false);
@@ -103,6 +104,14 @@ describe('articleVerdict', () => {
     expect(articleVerdict(page('Thoughts', og), 'Thoughts on weather', 'https://acme.com/thoughts')).toBe('other');
   });
 
+  it('admits every news type it knows as an article, and reads og:type in either attribute order', () => {
+    const analysis = page('Quarterly', ldJson({ '@type': 'AnalysisNewsArticle' }));
+    const contentFirst = page('Guide', '<meta content="article" property="og:type">');
+
+    expect(articleVerdict(analysis, 'Quarterly', 'https://acme.com/quarterly')).toBe('news');
+    expect(articleVerdict(contentFirst, 'A guide to safe lifting', 'https://acme.com/guide-lifting')).toBe('explainer');
+  });
+
   it('never calls a page that is not an article news, wherever its URL sits', () => {
     expect(
       articleVerdict(page('Introducing dashboards'), 'Introducing dashboards', 'https://acme.com/dashboards')
@@ -117,6 +126,11 @@ describe('singlePageKind', () => {
     expect(singlePageKind('https://acme.com/about-us')).toBe('about');
     expect(singlePageKind('https://acme.com/contact-us')).toBe('contact');
     expect(singlePageKind('https://acme.com/get-in-touch', 'Contact us')).toBe('contact');
+  });
+
+  it('decodes a localized slug before naming it', () => {
+    expect(singlePageKind('https://acme.com/de/über-uns')).toBe('about');
+    expect(singlePageKind('https://acme.com/de/%E0%A4%A')).toBeNull();
   });
 
   it('leaves product pages whose names only contain such a word', () => {

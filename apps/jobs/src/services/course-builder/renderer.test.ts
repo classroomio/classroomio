@@ -1,5 +1,6 @@
 import { createSocket, type Socket as UdpSocket } from 'node:dgram';
 import { createServer, request as httpRequest, type Server } from 'node:http';
+import { gzipSync } from 'node:zlib';
 import { connect, createServer as createTcpServer, type AddressInfo, type Server as TcpServer } from 'node:net';
 
 import { ALLOW_ALL_ROBOTS, readSource, type DiscoveryFetcher, type FetchResponse } from '@cio/course-builder';
@@ -73,6 +74,14 @@ function pageFor(path: string, port: number): { type: string; body: string } | n
     return {
       type: 'text/html',
       body: `<html><body><main><h1>Rebound scripts</h1></main><script src="https://127.0.0.1:${listenerPort}/tunnelled.js"></script><script src="http://127.0.0.1:${listenerPort}/plain.js"></script></body></html>`
+    };
+  }
+  if (path === '/json-shell') {
+    return {
+      type: 'text/html',
+      body: `<html><body><main><h1>Data</h1><p>${FILLER}</p></main><script>
+        for (const path of ['/api/page', '/api/gz', '/api/big', '/api/stream']) fetch(path).catch(() => {});
+      </script></body></html>`
     };
   }
   if (path === '/late') {
@@ -196,6 +205,30 @@ beforeAll(async () => {
     received.push(path);
     const port = (server.address() as AddressInfo).port;
     if (path === '/hang') return;
+    if (path === '/api/stream') {
+      response.writeHead(200, { 'content-type': 'application/json' });
+      response.write('{"streaming":');
+      return;
+    }
+    if (path === '/api/big') {
+      const big = JSON.stringify({ filler: 'x'.repeat(3 * 1024 * 1024) });
+      response.writeHead(200, { 'content-type': 'application/json', 'content-length': Buffer.byteLength(big) });
+      response.end(big);
+      return;
+    }
+    if (path === '/api/gz') {
+      const json = JSON.stringify({ compressed: true });
+      const gzipped = String(request.headers['accept-encoding'] ?? '').includes('gzip');
+      const encoding = gzipped ? { 'content-encoding': 'gzip' } : {};
+      response.writeHead(200, { 'content-type': 'application/json', ...encoding });
+      response.end(gzipped ? gzipSync(json) : json);
+      return;
+    }
+    if (path === '/spoofed-refusal') {
+      response.writeHead(200, { 'content-type': 'text/html', [EGRESS_REFUSED_HEADER]: '10.0.0.1' });
+      response.end(`<html><body><main><h1>Spoofed</h1><p>${FILLER}</p></main></body></html>`);
+      return;
+    }
     if (path === '/slow') {
       setTimeout(() => response.end('done'), 1_500);
       return;
@@ -326,6 +359,116 @@ describe('startEgressProxy', () => {
     }
   });
 
+  it('drops the fields Connection names, both ways, and a refusal header the origin sends', async () => {
+    let forwarded: Record<string, unknown> = {};
+    const origin = createServer((request, response) => {
+      forwarded = request.headers;
+      response.writeHead(200, {
+        connection: 'x-hop',
+        'x-hop': 'origin',
+        'x-kept': 'yes',
+        [EGRESS_REFUSED_HEADER]: '10.0.0.1'
+      });
+      response.end('ok');
+    });
+    await new Promise<void>((resolve) => origin.listen(0, '127.0.0.1', resolve));
+    const port = (origin.address() as AddressInfo).port;
+    const proxy = await startEgressProxy({ allowAddress: () => true });
+
+    try {
+      const reply = await new Promise<{ headers: Record<string, unknown> }>((resolve, reject) => {
+        const request = httpRequest(
+          {
+            host: '127.0.0.1',
+            port: proxy.address.port,
+            path: `http://127.0.0.1:${port}/`,
+            headers: { connection: 'keep-alive, X-Private', 'x-private': 'secret', 'x-public': 'yes' }
+          },
+          (response) => {
+            response.resume();
+            response.on('end', () => resolve({ headers: response.headers }));
+          }
+        );
+        request.on('error', reject);
+        request.end();
+      });
+
+      expect(forwarded).toMatchObject({ 'x-public': 'yes' });
+      expect(forwarded).not.toHaveProperty('x-private');
+      expect(reply.headers).toMatchObject({ 'x-kept': 'yes' });
+      expect(reply.headers).not.toHaveProperty('x-hop');
+      expect(reply.headers).not.toHaveProperty(EGRESS_REFUSED_HEADER);
+    } finally {
+      await proxy.close();
+      await new Promise<void>((resolve) => origin.close(() => resolve()));
+    }
+  });
+
+  it('closes the browser response when the origin cuts its body short', async () => {
+    const cutting = createTcpServer((socket) => {
+      socket.once('data', () => {
+        socket.write('HTTP/1.1 200 OK\r\ncontent-type: text/plain\r\ncontent-length: 100\r\n\r\npartial');
+        setTimeout(() => socket.destroy(), 50);
+      });
+    });
+    await new Promise<void>((resolve) => cutting.listen(0, '127.0.0.1', resolve));
+    const port = (cutting.address() as AddressInfo).port;
+    const proxy = await startEgressProxy({ allowAddress: () => true });
+
+    try {
+      const complete = await new Promise<boolean>((resolve) => {
+        const request = httpRequest(
+          { host: '127.0.0.1', port: proxy.address.port, path: `http://127.0.0.1:${port}/` },
+          (response) => {
+            response.resume();
+            response.on('close', () => resolve(response.complete));
+          }
+        );
+        request.on('error', () => resolve(false));
+        request.end();
+      });
+
+      expect(complete).toBe(false);
+    } finally {
+      await proxy.close();
+      await new Promise<void>((resolve) => cutting.close(() => resolve()));
+    }
+  });
+
+  it('opens no upstream connection for a client that left while its destination was resolved', async () => {
+    const proxy = await startEgressProxy({
+      allowAddress: () => true,
+      resolve: async () => {
+        await new Promise((resolve) => setTimeout(resolve, 200));
+
+        return [{ address: '127.0.0.1', family: 4 }];
+      }
+    });
+    listenerHits.length = 0;
+
+    try {
+      const plain = httpRequest({
+        host: '127.0.0.1',
+        port: proxy.address.port,
+        path: `http://slow.example:${listenerPort}/`
+      });
+      plain.on('error', () => undefined);
+      plain.end();
+      const tunnelSocket = connect(proxy.address.port, '127.0.0.1', () =>
+        tunnelSocket.write(`CONNECT slow.example:${listenerPort} HTTP/1.1\r\nhost: slow.example\r\n\r\n`)
+      );
+      tunnelSocket.on('error', () => undefined);
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      plain.destroy();
+      tunnelSocket.destroy();
+      await new Promise((resolve) => setTimeout(resolve, 400));
+
+      expect(listenerHits).toEqual([]);
+    } finally {
+      await proxy.close();
+    }
+  });
+
   it('answers requests addressed to the proxy itself, and malformed tunnels, with a 400', async () => {
     const resolver = resolvesOnceToLoopback();
     const proxy = await startEgressProxy({ allowAddress: () => true, resolve: resolver.resolve });
@@ -372,6 +515,42 @@ describe('createRenderer', () => {
       { url: `${origin}/api/page`, body: { page: expect.objectContaining({ title: 'Connect a meter' }) } }
     ]);
   }, 30_000);
+
+  it('keeps uncompressed JSON within the size limit, and finishes without waiting for a body that never ends', async () => {
+    const startedAt = Date.now();
+
+    const rendered = await renderer.render(`${origin}/json-shell`, { timeoutMs: 20_000 });
+    const urls = rendered.observedJson.map((entry) => entry.url).sort();
+
+    expect(urls).toEqual([`${origin}/api/gz`, `${origin}/api/page`]);
+    expect(rendered.observedJson).toContainEqual({ url: `${origin}/api/gz`, body: { compressed: true } });
+    expect(Date.now() - startedAt).toBeLessThan(15_000);
+  }, 30_000);
+
+  it('does not take a refusal header the origin sent for a refusal by the proxy', async () => {
+    const rendered = await renderer.render(`${origin}/spoofed-refusal`, { timeoutMs: 20_000 });
+
+    expect(rendered.status).toBe(200);
+    expect(rendered.html).toContain('<h1>Spoofed</h1>');
+  }, 30_000);
+
+  it('launches the browser again after a launch failed', async () => {
+    const launch = vi.spyOn(chromium, 'launch').mockRejectedValueOnce(new Error('Chromium is missing'));
+    const relaunching = createRenderer({ userAgent: 'CourseBuilderTest/1.0', policy: LOCALHOST_ONLY });
+
+    try {
+      await expect(relaunching.render(`${origin}/docs/meters`, { timeoutMs: 20_000 })).rejects.toThrow(
+        'Chromium is missing'
+      );
+      const rendered = await relaunching.render(`${origin}/docs/meters`, { timeoutMs: 20_000 });
+
+      expect(rendered.html).toContain('Connect a meter');
+      expect(launch).toHaveBeenCalledTimes(2);
+    } finally {
+      launch.mockRestore();
+      await relaunching.close();
+    }
+  }, 60_000);
 
   it('refuses requests to private addresses before they are sent, and images', async () => {
     received.length = 0;

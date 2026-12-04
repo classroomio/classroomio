@@ -346,6 +346,49 @@ describe('block catalogue', () => {
     ]);
   });
 
+  it('never makes an uncited heading before a ready-made chart a text block of its own', () => {
+    const CHART: CatalogueBlock = {
+      type: 'chart',
+      purpose: 'A chart.',
+      inputSchema: {},
+      validate: () => [],
+      by: 'writer',
+      check: 'figures',
+      fromTable: (table) => ({ title: table.measure, points: table.rows })
+    };
+    const plans = block(
+      't-1',
+      'table',
+      '<table><tr><th>Plan</th><th>Users</th></tr><tr><td>Basic</td><td>1,250</td></tr><tr><td>Pro</td><td>3,400</td></tr></table>',
+      { headingPath: ['Plans'] }
+    );
+    const tabled: SectionBrief = {
+      ...brief('add', ['what']),
+      lessons: [
+        {
+          ...brief('add', ['what']).lessons[0],
+          sources: [{ ...brief().lessons[0].sources[0], blocks: [METER_BLOCKS[0], plans] }]
+        }
+      ]
+    };
+    const section = toWrittenSection(
+      [
+        part('## Lesson: what\n\n'),
+        part('A meter reports every 15 minutes.', [cite(0, 1)]),
+        part('\n\n### Users by plan\n\n```block:chart\n{"candidate":"c1"}\n```')
+      ],
+      tabled,
+      sourceResults(tabled),
+      'now',
+      [CHART]
+    );
+    const blocks = section.lessons[0].blocks;
+
+    expect(blocks.map((entry) => entry.type)).toEqual(['text', 'block']);
+    expect(blocks[0]).toMatchObject({ html: expect.stringContaining('Users by plan') });
+    expect(blocks.every((entry) => entry.type !== 'text' || entry.citations.length)).toBe(true);
+  });
+
   it('turns a fenced block of a catalogued type into that block, citing the blocks its text cites', () => {
     const parts = [
       part('## Lesson: what\n\n'),
@@ -1040,7 +1083,7 @@ describe('quizzes', () => {
     ]);
   });
 
-  it('drops a second question on one taught item, and a final question a section check asks while 10 are left', () => {
+  it('drops a second question on one taught item, one naming no listed item, and a final question a section check asks while 10 are left', () => {
     const item = (number: number): TaughtItem => ({
       id: `meters#f${number}`,
       kind: 'fact',
@@ -1050,14 +1093,24 @@ describe('quizzes', () => {
     });
     const labels = new Map([['t1', item(1)]]);
     const checked = checkQuestions(
-      [question({ factRef: 't1' }), question({ factRef: 'T1 ', prompt: 'Again?' }), question({ factRef: 't9' })],
+      [
+        question({ factRef: 't1' }),
+        question({ factRef: 'T1 ', prompt: 'Again?' }),
+        question({ factRef: 't9', prompt: 'Unknown?' }),
+        question({ factRef: '', prompt: 'None?' })
+      ],
       blocks,
       checkTypes,
       labels
     );
 
-    expect(checked.factIds).toEqual(['meters#f1', null]);
-    expect(checked.problems).toEqual(['Question 2 ("Again?"): tests T1, which an earlier question already tests.']);
+    expect(checked.factIds).toEqual(['meters#f1']);
+    expect(checked.problems).toEqual([
+      'Question 2 ("Again?"): tests T1, which an earlier question already tests.',
+      'Question 3 ("Unknown?"): names "t9", not one of the taught items listed.',
+      'Question 4 ("None?"): names no taught item, not one of the taught items listed.'
+    ]);
+    expect(checkQuestions([question({ factRef: '' })], blocks, checkTypes).factIds).toEqual([null]);
 
     const twelve = Array.from({ length: 12 }, (_, index) => item(index + 1));
     const final = withoutRetested(
@@ -1363,7 +1416,7 @@ describe('quizzes', () => {
       'Lesson question 1 ("The check, in other words?"): copies a check or final question; ask about its item in another situation.',
       'Lesson question 3 ("A second one?"): lesson what already has a question.',
       'Lesson question 4 ("Several?"): type multiple is not allowed here.',
-      'Lesson question 5 ("Same item again?"): tests t1, which another lesson question tests.',
+      'Lesson question 5 ("Same item again?"): names "t1", not one of the taught items listed.',
       'Lesson question 6 ("No reason?"): needs a reason of at most 300 characters in why.',
       'Lesson question 7 ("Which lesson?"): names no lesson of the section.',
       'Key term 2 ("meter"): repeats a term already listed.',
@@ -1371,6 +1424,139 @@ describe('quizzes', () => {
     ]);
     expect(lessonItemsSystem({ questions: false, terms: true })).toContain('never names its own term');
     expect(lessonItemsSystem({ questions: false, terms: true })).not.toContain('lessonQuestions');
+  });
+
+  it('checks an in-lesson question against the taught items and sources of its own lesson', () => {
+    const item = (id: string, blockIds: string[]): TaughtItem => ({
+      id,
+      kind: 'fact',
+      pageId: 'meters',
+      text: id,
+      blockIds
+    });
+    const spec = (taught: TaughtItem) => ({
+      teaches: [taught],
+      objectives: [1],
+      terms: [],
+      words: { min: 1, max: 900 },
+      mustNotCite: []
+    });
+    const source = (pageId: string, blocks: CorpusBlock[]) => ({
+      pageId,
+      url: `https://acme.com/docs/${pageId}`,
+      title: pageId,
+      contentHash: pageId,
+      blocks
+    });
+    const split = brief('add', ['what', 'how']);
+    split.lessons[0] = {
+      ...split.lessons[0],
+      sources: [source('a', [block('a-0', 'paragraph', 'A meter reports every 15 minutes.')])],
+      spec: spec(item('a#f1', ['a-0']))
+    };
+    split.lessons[1] = {
+      ...split.lessons[1],
+      sources: [source('b', [block('b-0', 'paragraph', 'Readings are kept for two years.')])],
+      spec: spec(item('b#f1', ['b-0']))
+    };
+    const material = quizMaterial([split]);
+    const asked = (lesson: string, overrides: Partial<QuestionDraft>) => ({
+      ...question(overrides),
+      lesson,
+      why: 'The sources say so.'
+    });
+
+    const kept = reinforcementFrom(
+      {
+        lessonQuestions: [
+          asked('what', { factRef: 't2', supportBlockIds: ['1'], prompt: 'Other lesson item?' }),
+          asked('what', { factRef: 't1', supportBlockIds: ['2'], prompt: 'Other lesson source?' }),
+          asked('what', { factRef: 't1', supportBlockIds: ['1'], prompt: 'Own lesson?' })
+        ]
+      },
+      material,
+      split,
+      []
+    );
+
+    expect(kept.questions.map((entry) => entry.question.prompt)).toEqual(['Own lesson?']);
+    expect(kept.problems).toEqual([
+      'Lesson question 1 ("Other lesson item?"): names "t2", not one of the taught items listed.',
+      'Lesson question 2 ("Other lesson source?"): cites no block of the sources.'
+    ]);
+  });
+
+  it('reads one block number from a reference, never joining two numbers into another block', () => {
+    const many = Array.from({ length: 12 }, (_, index) => block(`p-${index}`, 'paragraph', `Fact number ${index}.`));
+    const paged: SectionBrief = {
+      ...brief('add', ['what']),
+      lessons: [{ ...brief('add', ['what']).lessons[0], sources: [{ ...brief().lessons[0].sources[0], blocks: many }] }]
+    };
+    const term = (supportBlockIds: string[]) => ({
+      lesson: 'what',
+      term: supportBlockIds[0],
+      meaning: 'A fact.',
+      supportBlockIds
+    });
+
+    const kept = reinforcementFrom(
+      { keyTerms: [term(['1–2']), term(['[12]']), term([' 3 '])] },
+      quizMaterial([paged]),
+      paged,
+      []
+    );
+
+    expect(kept.terms.map((entry) => entry.supportBlockIds)).toEqual([['p-11'], ['p-2']]);
+    expect(kept.problems).toEqual(['Key term 1 ("1–2"): cites no block of the sources.']);
+  });
+
+  it('shows a source in full when a lesson without a spec is written from it', () => {
+    const taught: TaughtItem = { id: 'a#f1', kind: 'fact', pageId: 'a', text: 'A', blockIds: ['a-2'] };
+    const blocksOf = (page: string) =>
+      Array.from({ length: 5 }, (_, index) => block(`${page}-${index}`, 'paragraph', `${page} fact ${index}.`));
+    const mixed = brief('add', ['what', 'how']);
+    mixed.lessons[0] = {
+      ...mixed.lessons[0],
+      sources: [{ pageId: 'a', url: 'https://acme.com/a', title: 'A', contentHash: 'a', blocks: blocksOf('a') }],
+      spec: { teaches: [taught], objectives: [1], terms: [], words: { min: 1, max: 900 }, mustNotCite: [] }
+    };
+    mixed.lessons[1] = {
+      ...mixed.lessons[1],
+      sources: [{ pageId: 'b', url: 'https://acme.com/b', title: 'B', contentHash: 'b', blocks: blocksOf('b') }]
+    };
+
+    const material = quizMaterial([mixed]);
+
+    expect(material.text).not.toContain('a fact 0.');
+    expect(material.text).toContain('a fact 2.');
+    for (let index = 0; index < 5; index += 1) expect(material.text).toContain(`b fact ${index}.`);
+  });
+
+  it('keeps the first quiz answer when the retry fails, unless the budget is spent', async () => {
+    const answering = (retryFailure: Error) => {
+      let calls = 0;
+
+      return {
+        async structured<Schema extends z.ZodType>(request: LlmRequest & { schema: Schema }) {
+          calls += 1;
+          if (calls > 1) throw retryFailure;
+
+          return request.schema.parse({
+            check: [numbered({})],
+            final: [numbered({ prompt: 'Final?' })],
+            practiceTasks: []
+          }) as z.infer<Schema>;
+        }
+      };
+    };
+
+    const quiz = await sectionQuiz(answering(new Error('overloaded')), brief(), 4);
+
+    expect(quiz.check.questions).toHaveLength(1);
+    expect(quiz.final.questions.map((entry) => entry.prompt)).toEqual(['Final?']);
+    await expect(sectionQuiz(answering(new BudgetExceededError('quiz', 1)), brief(), 4)).rejects.toBeInstanceOf(
+      BudgetExceededError
+    );
   });
 
   it('builds the final quiz evenly from the sections, up to 20 questions and 2 tasks with distinct prompts', () => {
@@ -1892,6 +2078,128 @@ describe('course writer', () => {
     expect(written.issues).toEqual(['Section one: Lesson how was not written: the writer hit its output limit']);
   });
 
+  it('writes the quiz of a section that lost a lesson again from the lessons it kept', async () => {
+    let quizRequests = 0;
+    const caller = {
+      async cited(request: LlmRequest) {
+        const { lesson } = askedLesson(request);
+        if (lesson === 'how') throw new Error('the writer hit its output limit');
+
+        return [part(`## Lesson: ${lesson}\n\n`), part('A meter reports every 15 minutes.', [cite(0, 1)])];
+      },
+      async structured<Schema extends z.ZodType>(request: LlmRequest & { schema: Schema }) {
+        quizRequests += 1;
+        const prompt = `Quiz ${quizRequests}?`;
+
+        return request.schema.parse({
+          check: [numbered({ prompt }), numbered({ prompt }), numbered({ prompt })],
+          final: Array.from({ length: 10 }, () => numbered({ prompt })),
+          practiceTasks: []
+        }) as z.infer<Schema>;
+      }
+    };
+
+    const written = await writeCourse(caller, {
+      plan,
+      briefs: [brief('one')],
+      glossary: [],
+      fetchedAt: 'now',
+      staggerMs: 0
+    });
+
+    expect(quizRequests).toBe(2);
+    expect(written.course.sections[0].check.map((entry) => entry.prompt)).toEqual(['Quiz 2?', 'Quiz 2?', 'Quiz 2?']);
+  });
+
+  it('starts every section at least the stagger after the one before, whichever worker starts it', async () => {
+    const starts: number[] = [];
+    const caller = {
+      async cited(request: LlmRequest) {
+        const { lesson } = askedLesson(request);
+        starts.push(Date.now());
+
+        return [part(`## Lesson: ${lesson}\n\n`), part('A meter reports every 15 minutes.', [cite(0, 1)])];
+      },
+      structured: quizzes
+    };
+
+    await writeCourse(caller, {
+      plan,
+      briefs: [brief('one', ['what']), brief('two', ['what']), brief('three', ['what'])],
+      glossary: [],
+      fetchedAt: 'now',
+      concurrency: 2,
+      staggerMs: 40
+    });
+
+    const gaps = starts
+      .sort((left, right) => left - right)
+      .slice(1)
+      .map((start, index) => start - starts[index]);
+    expect(gaps.every((gap) => gap >= 35)).toBe(true);
+  });
+
+  it('keeps the first attempt at a lesson when the retry writes as many lessons with more problems', async () => {
+    let attempt = 0;
+    const badBlock = '\n\n```block:process\nnot json\n```';
+    const caller = {
+      async cited() {
+        attempt += 1;
+
+        return [
+          part('## Lesson: what\n\n'),
+          part('A meter reports every 15 minutes.', [cite(0, 1)]),
+          part(attempt === 1 ? badBlock : `${badBlock}${badBlock}`)
+        ];
+      },
+      structured: quizzes
+    };
+
+    const written = await writeCourse(caller, {
+      plan,
+      briefs: [brief('one', ['what'])],
+      glossary: [],
+      fetchedAt: 'now',
+      staggerMs: 0,
+      blockCatalogue: [PROCESS_BLOCK]
+    });
+
+    expect(attempt).toBe(2);
+    expect(written.issues.filter((issue) => issue.includes('not one JSON object'))).toHaveLength(1);
+  });
+
+  it('counts the screenshots shown on catalogued blocks with the image blocks', async () => {
+    const caller = {
+      async cited() {
+        return [
+          part('## Lesson: what\n\n```block:process\n{"steps":["'),
+          part('Open Settings.', [cite(1, 2)]),
+          part('","'),
+          part('Choose Add meter.', [cite(3, 4)]),
+          part('"]}\n```')
+        ];
+      },
+      structured: quizzes
+    };
+
+    const written = await writeCourse(caller, {
+      plan,
+      briefs: [brief('one', ['what'])],
+      glossary: [],
+      fetchedAt: 'now',
+      staggerMs: 0,
+      blockCatalogue: [{ ...PROCESS_BLOCK, withItemImage: (input) => input }]
+    });
+    const blocks = written.course.sections[0].lessons[0].blocks;
+    const shown = blocks.reduce(
+      (total, entry) => total + (entry.type === 'image' ? 1 : entry.type === 'block' ? (entry.images?.length ?? 0) : 0),
+      0
+    );
+
+    expect(blocks.some((entry) => entry.type === 'block' && entry.images?.length)).toBe(true);
+    expect(written.stats.images).toBe(shown);
+  });
+
   it('uses the English labels as written and translates them once for another language', async () => {
     const caller = {
       async structured<Schema extends z.ZodType>(request: LlmRequest & { schema: Schema }) {
@@ -2010,9 +2318,42 @@ describe('conformance citations', () => {
     );
 
     const conformed = await conformSection(fake, conformContext, conformBrief(), section);
+    const [verdict] = conformed.conformance;
+    const [procedure] = conformed.section.lessons[0].blocks;
 
     expect(rewrites).toEqual([]);
-    expect(conformed.conformance.flatMap((entry) => entry.failures)).toEqual([]);
+    expect(conformed.conformance.map((entry) => entry.lessonKey)).toEqual(['how']);
+    expect(procedure.type === 'text' && procedure.citations.flatMap((citation) => citation.blockIds)).toEqual(
+      expect.arrayContaining(['m-1', 'm-2', 'm-3'])
+    );
+    expect(verdict.failures).toEqual([]);
+    expect(conformed.unchecked).toEqual([]);
+  });
+
+  it('keeps a lesson whose conformance check failed and lists it as unchecked', async () => {
+    const failing = {
+      async cited(): Promise<CitedTextPart[]> {
+        return [];
+      },
+      async structured(): Promise<never> {
+        throw new Error('overloaded');
+      }
+    };
+    const section = toWrittenSection(
+      [
+        { text: '## Lesson: how\n\n', citations: [] },
+        { text: 'Open Settings.', citations: [{ sourceIndex: 0, startBlockIndex: 0, endBlockIndex: 1 }] }
+      ],
+      conformBrief(),
+      sourceResults(conformBrief()),
+      'now'
+    );
+
+    const conformed = await conformSection(failing, conformContext, conformBrief(), section);
+
+    expect(conformed.section.lessons.map((lesson) => lesson.key)).toEqual(['how']);
+    expect(conformed.conformance).toEqual([]);
+    expect(conformed.unchecked).toEqual([{ lessonKey: 'how', reason: 'overloaded' }]);
   });
 });
 
@@ -2210,6 +2551,52 @@ describe('toWrittenSection', () => {
       '<p>Save before you leave.</p>',
       '<p>Open Settings.</p>'
     ]);
+  });
+
+  it('keeps uncited prose after a callout after it, in the order written', () => {
+    const lesson = writerWritten([
+      part('## Lesson: how\n\n'),
+      part('A meter reports every 15 minutes.', [writerCite(0, 1)]),
+      part('\n\n> Warning: Save before you leave.', [writerCite(2, 3)]),
+      part('\n\nThat is all for meters.')
+    ]);
+
+    expect(lesson.blocks.map((block) => [block.type, 'html' in block ? block.html : ''])).toEqual([
+      ['text', '<p>A meter reports every 15 minutes.</p>'],
+      ['callout', '<p>Save before you leave.</p>'],
+      ['text', '<p>That is all for meters.</p>']
+    ]);
+    expect(lesson.blocks[2]).toMatchObject({ citations: [] });
+  });
+
+  it('writes a link as its label alone, whatever its scheme', () => {
+    const lesson = writerWritten([
+      part('## Lesson: how\n\n'),
+      part('Open [Settings](https://acme.com/settings) or [this](javascript:alert(1)) and <https://acme.com>.', [
+        writerCite(1, 2)
+      ])
+    ]);
+
+    expect(lesson.blocks).toMatchObject([{ type: 'text', html: '<p>Open Settings or this and https://acme.com.</p>' }]);
+  });
+
+  it('splits lessons only at markers outside fenced code', () => {
+    const section = toWrittenSection(
+      [
+        part('## Lesson: how\n\n'),
+        part('Write this in a note:\n\n```\n## Lesson: what\n```\n\nA meter reports every 15 minutes.', [
+          writerCite(0, 1)
+        ])
+      ],
+      writerBrief('how'),
+      sourceResults(writerBrief('how')),
+      'now'
+    );
+
+    expect(section.lessons).toHaveLength(1);
+    expect(section.lessons[0].blocks.map((block) => ('html' in block ? block.html : '')).join('')).toContain(
+      'A meter reports every 15 minutes.'
+    );
   });
 
   it('writes an image in the prose as its alt text', () => {

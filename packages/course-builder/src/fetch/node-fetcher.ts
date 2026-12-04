@@ -192,7 +192,7 @@ function requestOnce(
       const headers = flattenHeaders(response.headers);
 
       if (status >= 300 && status < 400) {
-        response.resume();
+        response.destroy();
 
         return resolve({ status, headers, body: '', truncated: false });
       }
@@ -200,6 +200,7 @@ function requestOnce(
       const decoder = decoderFor((headers['content-encoding'] ?? '').trim().toLowerCase());
       const failBody = (error: Error) => {
         decoder?.destroy();
+        response.destroy();
         reject(signal?.aborted ? signal.reason : new FetchError('unreachable', url.href, error.message));
       };
       const stream: NodeJS.ReadableStream = decoder ? response.pipe(decoder) : response;

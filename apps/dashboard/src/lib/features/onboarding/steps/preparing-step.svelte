@@ -62,6 +62,7 @@
   let now = $state(Date.now());
   let sampleStartedAt = $state<number | null>(null);
   let poll: AbortController | null = null;
+  let isUnmounted = false;
 
   const starter = $derived(onboardingFlowApi.starter);
   const isSample = $derived(starter?.mode === 'sample');
@@ -185,6 +186,8 @@
   });
 
   function watchStarter() {
+    if (isUnmounted) return;
+
     poll?.abort();
     const controller = new AbortController();
     poll = controller;
@@ -208,6 +211,7 @@
     }, TICK_MS);
 
     return () => {
+      isUnmounted = true;
       poll?.abort();
       clearInterval(ticker);
     };

@@ -1,5 +1,5 @@
 import { BudgetExceededError, ModelConfigError } from '../llm/types';
-import type { PackageCourse, PackageLesson, QuizQuestion } from '../package/schema';
+import { isTextBearing, type PackageCourse, type PackageLesson, type QuizQuestion } from '../package/schema';
 import {
   lessonBlockEntries,
   type CatalogueBlock,
@@ -105,8 +105,8 @@ export async function withRetries<Result>(check: () => Promise<Result>, signal?:
 
 /**
  * Runs every check of a course: claims and code checks per lesson, the key of every question, `concurrency` at a time,
- * each also holding a slot of `limiter` when given. A failed check is tried again; one that still fails is listed as unchecked, and a spent budget or an unusable model
- * rejects the whole check.
+ * each also holding a slot of `limiter` when given. A failed check is tried again; one that still fails is listed as
+ * unchecked, and a spent budget, an unusable model or an aborted signal rejects the whole check.
  */
 export async function checkCourse(
   caller: StructuredCaller,
@@ -121,28 +121,32 @@ export async function checkCourse(
 
   const lessonChecks = new Array<LessonCheck>(lessons.length);
   const questionIssues = new Array<CheckIssue[]>(questions.length);
+  const checked = async <Result>(target: string, check: () => Promise<Result>, fallback: () => Result) => {
+    options.signal?.throwIfAborted();
+    const result = await withRetries(check, options.signal).catch((error): Result => {
+      if (stopsChecking(error) || options.signal?.aborted) throw error;
+      unchecked.push({ target, reason: reasonOf(error) });
+
+      return fallback();
+    });
+    options.signal?.throwIfAborted();
+
+    return result;
+  };
   const checkJobs = [
     ...lessons.map((lesson, index) => async () => {
-      lessonChecks[index] = await withRetries(
+      lessonChecks[index] = await checked(
+        lessonTarget(lesson.key),
         () => checkLesson(caller, lesson, context, options.signal),
-        options.signal
-      ).catch((error): LessonCheck => {
-        if (stopsChecking(error)) throw error;
-        unchecked.push({ target: `lesson:${lesson.key}`, reason: reasonOf(error) });
-
-        return { results: [], issues: lessonCodeChecks(lesson, context) };
-      });
+        () => ({ results: [], issues: lessonCodeChecks(lesson, context) })
+      );
     }),
     ...questions.map((ref, index) => async () => {
-      questionIssues[index] = await withRetries(
+      questionIssues[index] = await checked(
+        questionTarget(ref.group, ref.index),
         () => checkQuestion(caller, ref, context.blocks, options.signal),
-        options.signal
-      ).catch((error): CheckIssue[] => {
-        if (stopsChecking(error)) throw error;
-        unchecked.push({ target: questionTarget(ref.group, ref.index), reason: reasonOf(error) });
-
-        return [];
-      });
+        () => []
+      );
     })
   ];
   await mapLimit(checkJobs, concurrency, (job) => (options.limiter ? options.limiter.run(job, options.signal) : job()));
@@ -155,9 +159,10 @@ export async function checkCourse(
 }
 
 /**
- * Takes out the writer's catalogued blocks, a page entry's dashboards among them, checked by their figures whose numbers the text they cite does not write as
- * quantities in one unit form, or whose entry's `figures` rules them out, and keeps their lessons, so no unverified
- * number is exported. The text of every catalogued block is then checked as claims with the lesson.
+ * Takes out the writer's catalogued blocks, a page entry's dashboards among them, checked by their figures whose
+ * numbers the text they cite does not write as quantities in one unit form, or whose entry's `figures` rules them out,
+ * so no unverified number is exported. A lesson keeps its place while it has text left; one left with no text goes too,
+ * and is listed. The text of every catalogued block is then checked as claims with the lesson.
  */
 export function withCheckedCatalogueBlocks(
   course: PackageCourse,
@@ -167,26 +172,29 @@ export function withCheckedCatalogueBlocks(
     lessonBlockEntries(context.blockCatalogue ?? []).map((entry) => [entry.type, entry])
   );
   const removed: Array<{ target: string; reason: string }> = [];
-  const sections = course.sections.map((section) => ({
-    ...section,
-    lessons: section.lessons.map((lesson) => ({
-      ...lesson,
-      blocks: lesson.blocks.filter((block, index) => {
-        const entry = block.type === 'block' ? catalogue.get(block.blockType) : undefined;
-        if (block.type !== 'block' || !entry) return true;
+  const checkedLesson = (lesson: PackageLesson): PackageLesson[] => {
+    const blocks = lesson.blocks.filter((block, index) => {
+      const entry = block.type === 'block' ? catalogue.get(block.blockType) : undefined;
+      if (block.type !== 'block' || !entry) return true;
 
-        const problems = figureProblems(entry, block.input, citedSourceText(block, context.blocks));
-        if (!problems.length) return true;
+      const problems = figureProblems(entry, block.input, citedSourceText(block, context.blocks));
+      if (!problems.length) return true;
 
-        removed.push({
-          target: lessonTarget(lesson.key),
-          reason: `${block.blockType} block ${index + 1} removed: ${problems.join('; ')}`
-        });
+      removed.push({
+        target: lessonTarget(lesson.key),
+        reason: `${block.blockType} block ${index + 1} removed: ${problems.join('; ')}`
+      });
 
-        return false;
-      })
-    }))
-  }));
+      return false;
+    });
+    if (blocks.length === lesson.blocks.length) return [lesson];
+    if (blocks.some(isTextBearing)) return [{ ...lesson, blocks }];
+
+    removed.push({ target: lessonTarget(lesson.key), reason: 'lesson removed: no text was left' });
+
+    return [];
+  };
+  const sections = course.sections.map((section) => ({ ...section, lessons: section.lessons.flatMap(checkedLesson) }));
 
   return { course: removed.length ? { ...course, sections } : course, removed };
 }

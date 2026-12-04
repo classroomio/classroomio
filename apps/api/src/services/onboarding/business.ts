@@ -19,13 +19,15 @@ const USE_CASE_BY_OUTCOME: Record<TOnboardingFirstOutcome, string> = {
   'cut-tickets': 'customer-training'
 };
 
-function profilePatchFromBusiness(business: TOnboardingBusinessDraft): Partial<TProfile> {
+/** The profile fields a business draft sets. A field left out is kept, and a `null` clears it, as in the session. */
+export function profilePatchFromBusiness(business: TOnboardingBusinessDraft): Partial<TProfile> {
   const patch: Partial<TProfile> = {};
+  const { firstOutcome } = business;
 
-  if (business.firstOutcome) patch.useCases = [USE_CASE_BY_OUTCOME[business.firstOutcome]];
-  if (business.jobRole) patch.jobRole = business.jobRole;
-  if (business.companySize) patch.companySize = business.companySize;
-  if (business.learningMethod) patch.learningMethod = business.learningMethod;
+  if (firstOutcome !== undefined) patch.useCases = firstOutcome ? [USE_CASE_BY_OUTCOME[firstOutcome]] : [];
+  if (business.jobRole !== undefined) patch.jobRole = business.jobRole;
+  if (business.companySize !== undefined) patch.companySize = business.companySize;
+  if (business.learningMethod !== undefined) patch.learningMethod = business.learningMethod;
   if (business.source !== undefined) patch.source = business.source;
   if (business.sourceOther !== undefined) patch.sourceOther = business.sourceOther;
   if (business.aiProvider !== undefined) patch.aiProvider = business.aiProvider;
@@ -89,18 +91,20 @@ export async function submitBusiness(profileId: string, business: TOnboardingBus
   const session = await requireOnboardingSession(profileId, phasesFrom('business'));
 
   await persistBusiness(profileId, mergeBusiness(session.business, business));
-  await advanceOnboardingPhase(profileId, ['business'], 'workspace');
+  const advanced = await advanceOnboardingPhase(profileId, ['business'], 'workspace');
 
-  captureServerEvent({
-    event: 'onboarding_business_submitted',
-    distinctId: profileId,
-    properties: {
-      first_outcome: business.firstOutcome,
-      context_mode: business.contextMode,
-      company_size: business.companySize,
-      job_role: business.jobRole
-    }
-  });
+  if (advanced) {
+    captureServerEvent({
+      event: 'onboarding_business_submitted',
+      distinctId: profileId,
+      properties: {
+        first_outcome: business.firstOutcome,
+        context_mode: business.contextMode,
+        company_size: business.companySize,
+        job_role: business.jobRole
+      }
+    });
+  }
 
   const isSameWebsite = session.business.websiteUrl === business.websiteUrl;
   const hasBrand = Boolean(session.brand.productName || session.brand.siteTitle || session.brand.detectedColour);

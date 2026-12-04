@@ -111,6 +111,18 @@ export {
 } from './custom/slide-embed';
 export type { SlideEmbed, SlideEmbedCardLabels, SlideEmbedPickerLabels, SlidePlatformId } from './custom/slide-embed';
 export { AttentionHighlight, type AttentionHighlightProps } from './custom/attention-highlight';
+export { BlockStack } from './custom/block-stack';
+export type {
+  BlockStackAnimation,
+  BlockStackBlock,
+  BlockStackSize,
+  BlockStackTone,
+  BlockStackVariant,
+  BlockStackWidth
+} from './custom/block-stack';
+export { HighlightText } from './custom/highlight-text';
+export { ProductTour } from './custom/product-tour';
+export type { ProductTourFinishReason, ProductTourLabels, ProductTourStep } from './custom/product-tour';
 export { CircularProgress } from './custom/circular-progress';
 export {
   PageOutline,

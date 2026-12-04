@@ -95,7 +95,7 @@ describe('blocks from HTML', () => {
 
     expect(blocks.map((block) => [block.kind, block.text])).toEqual([
       ['callout', 'Save before you leave.'],
-      ['paragraph', 'This deletes the board.']
+      ['callout', 'This deletes the board.']
     ]);
   });
 });
@@ -327,5 +327,51 @@ describe('lazy-loaded images', () => {
     );
 
     expect(blocks).toMatchObject([{ kind: 'image', imageUrl: 'https://acme.com/i/real.png' }]);
+  });
+});
+
+describe('blocks keep what the source shows', () => {
+  it('keeps the indentation of the first line of a code sample', () => {
+    const html = blocksFromHtml('<pre>\n    if ready:\n        start()\n</pre>', PAGE);
+    const markdown = blocksFromMarkdown('```python\n    if ready:\n        start()\n```', PAGE);
+
+    expect(html.map((block) => block.text)).toEqual(['    if ready:\n        start()']);
+    expect(markdown.map((block) => block.text)).toEqual(['    if ready:\n        start()']);
+  });
+
+  it('numbers steps from zero when the list starts at zero', () => {
+    const html = blocksFromHtml('<ol start="0"><li>Plan.</li><li>Build.</li></ol>', PAGE);
+    const markdown = blocksFromMarkdown('0. Plan.\n1. Build.', PAGE);
+    const unnumbered = blocksFromHtml('<ol start=""><li>Plan.</li></ol>', PAGE);
+
+    expect(html.map((block) => block.stepNumber)).toEqual([0, 1]);
+    expect(markdown.map((block) => block.stepNumber)).toEqual([0, 1]);
+    expect(unnumbered.map((block) => block.stepNumber)).toEqual([1]);
+  });
+
+  it('writes Markdown table cells as their visible text', () => {
+    const [table] = blocksFromMarkdown('| Step | Where |\n|---|---|\n| [Export](/docs/export) | `a<b` |', PAGE);
+
+    expect(table.text).toBe(
+      '<table><tr><th>Step</th><th>Where</th></tr><tr><td>Export</td><td>a&lt;b</td></tr></table>'
+    );
+  });
+
+  it('opens an HTML heading inside Markdown for the blocks that follow it', () => {
+    const blocks = blocksFromMarkdown('## Setup\n\n<h3>Linux</h3>\n\nInstall the package.\n\n## Use\n\nRun it.', PAGE);
+
+    expect(blocks.map((block) => [block.text, block.headingPath])).toEqual([
+      ['Setup', []],
+      ['Linux', ['Setup']],
+      ['Install the package.', ['Setup', 'Linux']],
+      ['Use', []],
+      ['Run it.', ['Use']]
+    ]);
+  });
+
+  it('reads a video from data-src when its src is empty', () => {
+    const blocks = blocksFromHtml('<video src="" data-src="/demo.mp4"></video>', PAGE);
+
+    expect(blocks).toMatchObject([{ kind: 'video', text: 'https://acme.com/demo.mp4' }]);
   });
 });

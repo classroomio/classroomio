@@ -18,7 +18,7 @@
  * anyway, so it is read only to `--over-cap-pages` (default 300), enough to see the cap and the corpus. Each finished
  * source is written at once to eval-data/read-parts/, so results can be studied while the slowest still read. Successful and 404 answers are kept in eval-data/http-cache, so a rerun
  * after a reader change reads the same pages from disk with no network wait; `--fresh` fetches everything again.
- * `--keep-corpus` also saves each source's corpus with its page text (eval-data/<site>/corpus-<source>.json.gz), for
+ * `--keep-corpus` also saves each source's corpus with its page text (eval-data/<site>/corpus-<source>-<hash>.json.gz), for
  * `eval/card-sites.mjs` and the later stages.
  * `--offline` sends no request at all: only cached answers are read, robots.txt is not asked again (a page was only
  * cached when robots allowed it), and a page missing from the cache fails as "offline". Use it to rerun sites that
@@ -43,6 +43,7 @@ import { fileURLToPath } from 'node:url';
 import { requireGroundTruth, selectSplit } from './split.mjs';
 
 import { cachePathOf, withDiskCache } from './http-cache.mjs';
+import { missingTaskRows, sourceFileName, taskKey } from './worker-tasks.mjs';
 
 import {
   buildCorpus,
@@ -89,14 +90,9 @@ const NOTHING_TO_READ = new Set(['index', 'empty']);
 const renderPages = argv.includes('--render');
 const fetcher = withDiskCache(createFetcher({ productToken: 'ClassroomIO-CourseBuilder-Eval' }), { offline, fresh });
 
-/** Where `--keep-corpus` saves a source's corpus: eval-data/<site>/corpus-<source host and path>.json.gz. */
+/** Where `--keep-corpus` saves a source's corpus: eval-data/<site>/corpus-<source host and path>-<hash>.json.gz. */
 function corpusPathOf(domain, sourceUrl) {
-  const name = sourceUrl
-    .replace(/^https?:\/\//, '')
-    .replace(/[^a-z0-9]+/gi, '-')
-    .replace(/^-|-$/g, '');
-
-  return join(ROOT, 'eval-data', domain, `corpus-${name}.json.gz`);
+  return join(ROOT, 'eval-data', domain, `corpus-${sourceFileName(sourceUrl)}.json.gz`);
 }
 
 /** Reading stops this long before the deadline, so the corpus and the result are written in time. */
@@ -154,7 +150,7 @@ const warmers = Array.from({ length: warmLanes }, () =>
  * robots.txt), which loses whole sources. Use only on a host known to allow it.
  * Only for sources read in full: a source over the page limit is read only in part, and which part is the reader's call.
  */
-async function warmCache(source, pageLimit, stop) {
+async function warmCache(source, pageLimit, signal) {
   if ((source.pages ?? []).length > pageLimit) return;
 
   const urls = (source.pages ?? []).filter((url) => !existsSync(cachePathOf(url, undefined)));
@@ -165,9 +161,9 @@ async function warmCache(source, pageLimit, stop) {
 
   await Promise.all(
     warmers.map(async (warmer, lane) => {
-      for (let index = lane; index < urls.length && !stop.done; index += warmers.length) {
+      for (let index = lane; index < urls.length && !signal.aborted; index += warmers.length) {
         if (existsSync(cachePathOf(urls[index], undefined))) continue;
-        await warmer.get(urls[index]).catch(() => null);
+        await warmer.get(urls[index], { signal }).catch(() => null);
       }
     })
   );
@@ -176,9 +172,14 @@ async function warmCache(source, pageLimit, stop) {
 const realRenderer = renderPages ? await loadRenderer() : null;
 
 async function loadRenderer() {
-  const { createRenderer } = await import('../../../apps/jobs/src/services/course-builder/renderer.ts');
+  const rendererPath = '../../../apps/jobs/src/services/course-builder/renderer.ts';
+  const renderer = await import(rendererPath).catch((error) => {
+    throw new Error(
+      `--render needs the jobs app's renderer (apps/jobs/src/services/course-builder/renderer.ts) and \`node --import tsx\`: ${error.message}`
+    );
+  });
 
-  return createRenderer({ userAgent: 'ClassroomIO-CourseBuilder-Eval' });
+  return renderer.createRenderer({ userAgent: 'ClassroomIO-CourseBuilder-Eval' });
 }
 
 function asDiscovered(source, domain) {
@@ -213,9 +214,9 @@ async function measureSource(domain, organisation, source) {
     read: 0,
     startedAt
   };
-  running.set(source.url, progress);
-  const warming = { done: false };
-  const warmed = warmCache(source, pageLimit, warming);
+  running.set(taskKey(domain, source.url), progress);
+  const warming = new AbortController();
+  const warmed = warmCache(source, pageLimit, AbortSignal.any([warming.signal, deadline.signal]));
   let result;
   try {
     result = await readSource({
@@ -234,7 +235,7 @@ async function measureSource(domain, organisation, source) {
       signal: deadline.signal
     });
   } finally {
-    warming.done = true;
+    warming.abort();
   }
   await warmed;
   const readKeys = new Set(result.inventory.filter((entry) => entry.status === 'read').map((entry) => entry.key));
@@ -336,7 +337,7 @@ async function measureTasks(tasks, onRow) {
     } catch (error) {
       row = { domain, url: source.url, error: String(error), stack: error?.stack };
     }
-    running.delete(source.url);
+    running.delete(taskKey(domain, source.url));
     finishedSources += 1;
     onRow?.(row);
     console.log(
@@ -403,16 +404,17 @@ async function runWorkers(tasks) {
     const killer = setTimeout(() => child.kill('SIGKILL'), deadlineMinutes * 60_000 + 2 * HARD_STOP_GRACE_MS);
     killer.unref();
 
-    return { base, done: new Promise((resolve) => child.on('exit', resolve)) };
+    const done = new Promise((resolve) => child.on('exit', (code, signal) => resolve(signal ?? code)));
+
+    return { base, group, done };
   });
 
-  const readRows = () =>
-    workers.flatMap((worker) =>
-      readFileSync(`${worker.base}.rows.jsonl`, 'utf8')
-        .split('\n')
-        .filter(Boolean)
-        .map((line) => JSON.parse(line))
-    );
+  const rowsOf = (worker) =>
+    readFileSync(`${worker.base}.rows.jsonl`, 'utf8')
+      .split('\n')
+      .filter(Boolean)
+      .map((line) => JSON.parse(line));
+  const readRows = () => workers.flatMap(rowsOf);
   const report = () => {
     const snapshots = workers
       .map((worker) => `${worker.base}.progress.json`)
@@ -436,26 +438,31 @@ async function runWorkers(tasks) {
     for (const line of runningLines.slice(0, 15)) console.log(`    ${line}`);
   };
   const timer = setInterval(report, progressSeconds * 1000);
-  await Promise.all(workers.map((worker) => worker.done));
+  const exits = await Promise.all(workers.map((worker) => worker.done));
   clearInterval(timer);
   report();
 
-  return readRows();
+  return workers.flatMap((worker, index) => {
+    const rows = rowsOf(worker);
+    const lost = missingTaskRows(worker.group, rows, `the worker exited (${exits[index]}) before writing this source`);
+
+    return [...rows, ...lost];
+  });
 }
 
 const HARD_STOP_GRACE_MS = 20_000;
 
 if (workerTasksPath) {
   const tasks = JSON.parse(readFileSync(workerTasksPath, 'utf8'));
-  const written = new Set();
+  const written = [];
   const writeRow = (row) => {
-    written.add(row.url);
+    written.push(row);
     appendFileSync(workerOutPath, `${JSON.stringify(row)}\n`);
   };
   setTimeout(
     () => {
-      for (const { domain, source } of tasks.filter((task) => !written.has(task.source.url))) {
-        writeRow({ domain, url: source.url, error: `stopped at the ${deadlineMinutes}-minute deadline` });
+      for (const row of missingTaskRows(tasks, written, `stopped at the ${deadlineMinutes}-minute deadline`)) {
+        writeRow(row);
       }
       running.clear();
       reportProgress();

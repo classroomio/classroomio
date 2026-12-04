@@ -16,8 +16,9 @@ import {
   type CheckContext,
   type QuestionRef
 } from '../verify/check-course';
-import { isGrounded, withCorrectedCitations, type ClaimResult } from '../verify/claims';
-import { codeChecks, withoutBadCitations, withoutUnreadLinks, withoutUnverifiedVideos } from '../verify/code-checks';
+import { isGrounded, withCorrectedCitations, withKeptBlocks, type ClaimResult } from '../verify/claims';
+import { cleanCitations, codeChecks, withoutUnreadLinks, withoutUnverifiedVideos } from '../verify/code-checks';
+import type { BlockLookup } from '../verify/types';
 import { repairLoop } from '../verify/repair';
 import { REPORT_ONLY_KINDS, type CheckIssue, type IssueKind, type StructuredCaller } from '../verify/types';
 import { rewriteQuestion } from './quizzes';
@@ -127,8 +128,8 @@ class CourseItems {
  * claim. Then only the flagged passages of a lesson are rewritten (role `repair`) from its section's sources, and each flagged
  * question from the sources it cites, then checked again, at most twice. A lesson rewrite that cannot be checked again
  * is undone, and a question rewrite that would add a second true/false question is not applied. A passage that still
- * fails is taken out; a lesson goes only when no text is left; a question that still fails goes. Report-only issues
- * pass through untouched.
+ * fails is taken out, and so is a text block left citing nothing; a lesson goes only when no text is left; a question
+ * that still fails goes. Report-only issues pass through untouched.
  */
 export async function repairCourse(
   caller: CitedCaller & StructuredCaller,
@@ -145,16 +146,24 @@ export async function repairCourse(
     return withCorrectedCitations(lesson, results, sources.get(lesson.key) ?? [], checks.blocks, fetchedAt);
   };
 
+  const hadText = new Set(
+    items
+      .lessons()
+      .filter((lesson) => lesson.blocks.some(isTextBearing))
+      .map((lesson) => lesson.key)
+  );
   const lastChecked = new Map<string, PackageLesson>();
+  const lastClaims = new Map<string, ClaimResult[]>();
   for (const lesson of items.lessons()) {
-    const cleaned = withoutBadCitations(withoutUnreadLinks(lesson, checks.allowedUrls), checks.blocks);
-    const correctedLesson = corrected(cleaned, input.claims.get(lesson.key) ?? []);
-    items.replaceLesson(correctedLesson);
-    lastChecked.set(lesson.key, correctedLesson);
+    const results = input.claims.get(lesson.key) ?? [];
+    const correctedLesson = corrected(withoutUnreadLinks(lesson, checks.allowedUrls), results);
+    const cleaned = cleanCitations(correctedLesson, checks.blocks);
+    items.replaceLesson(cleaned.lesson);
+    lastChecked.set(lesson.key, cleaned.lesson);
+    lastClaims.set(lesson.key, withKeptBlocks(results, cleaned.keptFrom));
   }
 
   const issues = [...input.issues.filter((issue) => !CODE_KINDS.has(issue.kind)), ...codeChecks(items.course, checks)];
-  const lastClaims = new Map(input.claims);
   const questionsAtStart = new Map(courseQuestions(items.course).map((ref) => [`${ref.group}#${ref.index}`, ref]));
   const failures: RepairedCourse['failures'] = [];
 
@@ -247,7 +256,11 @@ export async function repairCourse(
     }
   });
 
-  const removed = removeFailing(items, outcome.removed, lastClaims);
+  const removed = [
+    ...removeFailing(items, outcome.removed, lastClaims),
+    ...removeUncited(items, checks.blocks, hadText),
+    ...removeEmptySections(items)
+  ];
   for (const lesson of items.lessons()) items.replaceLesson(withoutUnverifiedVideos(lesson, checks.allowedUrls));
 
   return {
@@ -292,7 +305,7 @@ function removeFailing(
       continue;
     }
 
-    for (const section of items.course.sections) section.lessons = section.lessons.filter((entry) => entry.key !== key);
+    removeLesson(items, key);
     removed.push({ target, what: 'lesson', reason });
   }
 
@@ -304,9 +317,43 @@ function removeFailing(
     list.splice(0, list.length, ...kept);
   }
 
-  for (const section of items.course.sections.filter((entry) => !entry.lessons.length))
-    removed.push({ target: `section:${section.key}`, what: 'section', reason: 'every lesson was removed' });
+  return removed;
+}
+
+function removeLesson(items: CourseItems, key: string): void {
+  for (const section of items.course.sections) section.lessons = section.lessons.filter((entry) => entry.key !== key);
+}
+
+/**
+ * Takes out what still cites nothing valid after repair (`cleanCitations`), and a lesson this leaves with no text; a
+ * lesson that had no text when repair began (not in `hadText`) is left as it is.
+ */
+function removeUncited(items: CourseItems, blocks: BlockLookup, hadText: ReadonlySet<string>): RepairRemoval[] {
+  return items.lessons().flatMap((lesson): RepairRemoval[] => {
+    if (!hadText.has(lesson.key)) return [];
+
+    const cleaned = cleanCitations(lesson, blocks).lesson;
+    const target = `lesson:${lesson.key}`;
+    if (!cleaned.blocks.some(isTextBearing)) {
+      removeLesson(items, lesson.key);
+
+      return [{ target, what: 'lesson', reason: 'no text citing its sources was left' }];
+    }
+    if (cleaned.blocks.length === lesson.blocks.length) return [];
+
+    items.replaceLesson(cleaned);
+
+    return [{ target, what: 'blocks', reason: 'they cite nothing in the sources' }];
+  });
+}
+
+function removeEmptySections(items: CourseItems): RepairRemoval[] {
+  const empty = items.course.sections.filter((section) => !section.lessons.length);
   items.course.sections = items.course.sections.filter((section) => section.lessons.length);
 
-  return removed;
+  return empty.map((section) => ({
+    target: `section:${section.key}`,
+    what: 'section' as const,
+    reason: 'every lesson was removed'
+  }));
 }

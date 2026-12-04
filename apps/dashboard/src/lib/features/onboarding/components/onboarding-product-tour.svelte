@@ -12,12 +12,10 @@
   import { t } from '$lib/utils/functions/translations';
   import { currentOrg } from '$lib/utils/store/org';
   import { profile } from '$lib/utils/store/user';
-  import type { OnboardingTourUpdateInput } from '$features/onboarding/utils/types';
 
   let isFinished = $state(false);
   let lastCompletedStepId = $state<TOnboardingTourStepId | null>(null);
   let sessionCompletedStepIds = $state<TOnboardingTourStepId[]>([]);
-  let tourUpdateQueue: Promise<unknown> = Promise.resolve();
 
   const session = authClient.useSession();
   const onboarding = $derived(appInitApi.data?.success ? (appInitApi.data.onboarding ?? null) : null);
@@ -83,18 +81,12 @@
     appInitApi.data.onboarding.tourStatus = status;
   }
 
-  function queueTourUpdate(update: OnboardingTourUpdateInput) {
-    tourUpdateQueue = tourUpdateQueue.then(() => onboardingFlowApi.updateTour(update)).catch(() => undefined);
-
-    return tourUpdateQueue;
-  }
-
   function handleStepComplete(stepId: string) {
     if (!isTourStepId(stepId)) return;
 
     lastCompletedStepId = stepId;
     sessionCompletedStepIds = [...sessionCompletedStepIds, stepId];
-    void queueTourUpdate({ completedStepId: stepId });
+    void onboardingFlowApi.updateTour({ completedStepId: stepId });
   }
 
   function handleFinish(reason: ProductTourFinishReason) {
@@ -102,7 +94,7 @@
 
     isFinished = true;
     setLocalTourStatus(status);
-    void queueTourUpdate({
+    void onboardingFlowApi.updateTour({
       status,
       ...(status === 'completed' && lastCompletedStepId ? { completedStepId: lastCompletedStepId } : {})
     });

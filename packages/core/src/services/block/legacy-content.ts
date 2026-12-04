@@ -274,11 +274,23 @@ interface LegacyContentAttribution {
   versionIntent?: TLessonVersionIntent;
 }
 
+/** Bumps each block's version from the one it was read at; throws BLOCK_VERSION_CONFLICT (409) when any has changed. */
+async function claimNoteBlocks(rows: LessonBlockRow[], tx: DbOrTxClient): Promise<void> {
+  for (const row of rows) {
+    const bumped = await bumpBlockVersionIfVersion(row.block.id, row.block.version, tx);
+    if (!bumped) {
+      throw new AppError('This block was changed by someone else', ErrorCodes.BLOCK_VERSION_CONFLICT, 409);
+    }
+  }
+}
+
 /**
  * Writes one locale of the lesson text that {@link noteContentByLocale} reads. Unchanged text is left alone, so a
  * client that writes back what it read keeps every note block. Changed text goes into the first note block, and the
  * lesson's other note blocks are folded into it, every locale in order, because the caller's text already holds
- * theirs. A `null` note removes the locale.
+ * theirs. A `null` note removes the locale from every note block and leaves the blocks where they are. Every note block
+ * written, folded or cleared must still be at the version it was read at, or the write fails with
+ * BLOCK_VERSION_CONFLICT.
  */
 async function replaceLegacyNote(
   lessonId: string,
@@ -304,6 +316,14 @@ async function replaceLegacyNote(
   );
   if (content?.trim() === currentByLocale[locale]?.trim()) return;
 
+  if (content === null) {
+    const withLocale = noteRows.filter((row) => contentsOf(row.block.id)[locale] !== undefined);
+    await claimNoteBlocks(withLocale, tx);
+    for (const row of withLocale) await deleteBlockLocale(row.block.id, locale, tx);
+
+    return;
+  }
+
   const versionIntent = attribution.versionIntent ?? 'auto';
   const recordText = async (saved: { id: number; content: string | null }) =>
     recordBlockLocaleVersion({
@@ -318,7 +338,7 @@ async function replaceLegacyNote(
 
   const [primaryRow, ...foldedRows] = noteRows;
   if (!primaryRow) {
-    if (!content?.trim()) return;
+    if (!content.trim()) return;
 
     const ordered = await getPlacementPositions(lessonId, tx);
     const lastPosition = ordered[ordered.length - 1]?.position ?? null;
@@ -331,10 +351,7 @@ async function replaceLegacyNote(
   }
 
   const blockId = primaryRow.block.id;
-  const bumped = await bumpBlockVersionIfVersion(blockId, primaryRow.block.version, tx);
-  if (!bumped) {
-    throw new AppError('This block was changed by someone else', ErrorCodes.BLOCK_VERSION_CONFLICT, 409);
-  }
+  await claimNoteBlocks(noteRows, tx);
 
   if (foldedRows.length > 0) {
     const primaryContents = contentsOf(blockId);
@@ -352,12 +369,6 @@ async function replaceLegacyNote(
       foldedRows.map((row) => row.block.id),
       tx
     );
-  }
-
-  if (content === null) {
-    await deleteBlockLocale(blockId, locale, tx);
-
-    return;
   }
 
   await recordText(await upsertBlockLocale({ blockId, locale, content }, tx));

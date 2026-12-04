@@ -33,6 +33,7 @@ import { verifyPageTheme } from '../services/course-builder/page-harness';
 import { closeRenderer, rendererFromEnv } from '../services/course-builder/renderer-from-env';
 import { errorMessage } from '../utils/cancel';
 import { log } from '../utils/logger';
+import { retrying } from '../utils/retry';
 
 /**
  * Jobs per stage at once in one worker process. Model stages mostly wait on the API, so they run every course of a
@@ -113,14 +114,21 @@ function isFinalAttempt(job: Job, error: Error): boolean {
   return error instanceof UnrecoverableError || job.attemptsMade >= (job.opts.attempts ?? 1);
 }
 
+/** Waits between attempts to settle a stage that failed for good, so a short Redis or database outage does not strand its build. */
+const SETTLEMENT_RETRY_DELAYS_MS = [1_000, 4_000];
+
 const connection = createRedisConnection();
 const pendingSettlements = new Set<Promise<void>>();
 
-/** Settles a stage that will not run again, then records it as a dead letter; never rejects. */
+/**
+ * Settles a stage that will not run again, trying again on failure because settling is safe to repeat, then records it
+ * as a dead letter; never rejects.
+ */
 async function settleFinalFailure(stage: TCourseBuildQueueStage, queue: string, job: Job, err: Error) {
   const payload = ZCourseBuildStagePayload.safeParse(job.data);
   if (payload.success) {
-    await settleFailure(stage, payload.data, err).catch((error: unknown) =>
+    const settle = () => settleFailure(stage, payload.data, err);
+    await retrying(settle, SETTLEMENT_RETRY_DELAYS_MS).catch((error: unknown) =>
       log.error('course-build-settle-failed', { stage, bullmqJobId: job.id, error: errorMessage(error) })
     );
   }

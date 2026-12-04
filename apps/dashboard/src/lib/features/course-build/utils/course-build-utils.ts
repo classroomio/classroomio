@@ -176,6 +176,29 @@ export function readyCourseIds(build: CourseBuildSummary): Set<string> {
   return new Set(build.courses.filter((course) => course.status === 'READY').map((course) => course.id));
 }
 
+/** How long after a build ends the Courses page still checks it against the courses it listed. */
+const RECENT_BUILD_MS = 10 * 60 * 1_000;
+
+/**
+ * Whether a running or recently ended build has a ready course that the Courses page did not list, so the list was
+ * loaded before that course was ready. A build that ended long ago never counts, so a course deleted since does not
+ * reload the list on every visit.
+ */
+export function hasUnlistedReadyCourse(
+  build: CourseBuildSummary,
+  listedCourseIds: ReadonlySet<string>,
+  now = Date.now()
+): boolean {
+  if (!isCourseBuildActive(build)) {
+    const endedAt = Date.parse(build.finishedAt ?? build.createdAt);
+    if (!Number.isFinite(endedAt) || now - endedAt > RECENT_BUILD_MS) return false;
+  }
+
+  return build.courses.some(
+    (course) => course.status === 'READY' && course.courseId !== null && !listedCourseIds.has(course.courseId)
+  );
+}
+
 /** Gate reasons that a new build of the same site would hit again, so trying again cannot help. */
 const PERMANENT_GATE_REASONS = new Set(['login-only', 'all-sources-blocked', 'refuses-ai-input']);
 

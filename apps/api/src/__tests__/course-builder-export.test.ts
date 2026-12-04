@@ -1149,6 +1149,36 @@ describe('course builder export', () => {
     expect(blocks.map((block) => block.type)).toEqual(['note', 'image', 'note']);
     expect(blocks[1]).toMatchObject({ data: { url: 'http://localhost:8333/media/chart.png' } });
     expect(draft.lessonLanguages[1].content).not.toContain('http://cdn.acme.com');
+    expect(draft.warnings.filter((warning) => warning.code === 'lesson-image-dropped')).toEqual([
+      expect.objectContaining({ message: expect.stringContaining('http://cdn.acme.com/chart.png') })
+    ]);
+  });
+
+  it('drops a catalogued block whose input is not valid before applying its screenshots, with a warning', () => {
+    const pkg = learningPackage();
+    pkg.courses[0].sections[1].lessons[0].blocks = [
+      { type: 'text', html: '<p>Before.</p>', citations: [CITATION] },
+      {
+        type: 'block',
+        blockType: 'process',
+        input: {},
+        citations: [CITATION],
+        images: [
+          {
+            item: 0,
+            url: 'https://cdn.acme.com/open.png',
+            sourceUrl: CITATION.pageUrl,
+            alt: 'Board',
+            citation: CITATION
+          }
+        ]
+      }
+    ];
+
+    const draft = toCourseImportDraft(pkg, 'dashboards');
+
+    expect((draft.lessons[1].blocks ?? []).map((block) => block.type)).toEqual(['note', 'note']);
+    expect(draft.warnings.filter((warning) => warning.code === 'lesson-block-dropped')).toHaveLength(1);
   });
 
   it('turns blocks into one lesson body, starting headings at h3 and ending with the source link', () => {

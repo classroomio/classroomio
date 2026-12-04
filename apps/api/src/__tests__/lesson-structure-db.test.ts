@@ -868,4 +868,52 @@ describe.skipIf(!hasDatabase)('lesson structure history', () => {
 
     expect((await getLessonBlocks(lessonId))[0].contents).not.toHaveProperty('fr');
   });
+
+  it('removes a locale from every note block without moving the notes or rewriting the other locales', async () => {
+    const { lessonId, before, after } = await createTextImageTextLesson('legacy-locale-removal');
+    await updateLessonBlockLocale(lessonId, before.id, 'fr', {
+      content: '<p>Avant l’image.</p>',
+      expectedVersion: before.version
+    });
+    await updateLessonBlockLocale(lessonId, after.id, 'fr', {
+      content: '<p>Après l’image.</p>',
+      expectedVersion: after.version
+    });
+
+    await applyLegacyLessonContent(lessonId, { note: null }, { locale: 'fr' });
+
+    const blocks = await getLessonBlocks(lessonId);
+    expect(blocks.map((block) => block.type)).toEqual(['note', 'image', 'note']);
+    expect(blocks[0].contents).toEqual({ en: '<p>Before the image.</p>' });
+    expect(blocks[2].contents).toEqual({ en: '<p>After the image.</p>' });
+  });
+
+  it('refuses to fold a note block whose text another writer changed after the fold read it', async () => {
+    const { db } = await import('@db/drizzle');
+    const { bumpBlockVersionIfVersion } = await import('@db/queries/block');
+    const { lessonId, after } = await createTextImageTextLesson('legacy-fold-race');
+    const read = blocksToLegacyContent(await getLessonBlocks(lessonId)).note;
+    let releaseEdit: () => void = () => undefined;
+    const editHeld = new Promise<void>((resolve) => {
+      releaseEdit = resolve;
+    });
+    let editStarted: () => void = () => undefined;
+    const editing = new Promise<void>((resolve) => {
+      editStarted = resolve;
+    });
+    const edit = db.transaction(async (tx) => {
+      await bumpBlockVersionIfVersion(after.id, after.version, tx);
+      editStarted();
+      await editHeld;
+    });
+    await editing;
+
+    const fold = applyLegacyLessonContent(lessonId, { note: `${read}\n<p>One more line.</p>` });
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    releaseEdit();
+    await edit;
+
+    await expect(fold).rejects.toMatchObject({ code: ErrorCodes.BLOCK_VERSION_CONFLICT });
+    expect((await getLessonBlocks(lessonId)).map((block) => block.type)).toEqual(['note', 'image', 'note']);
+  });
 });

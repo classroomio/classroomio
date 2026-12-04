@@ -17,6 +17,7 @@ import { mapZodErrorsToTranslations } from '$lib/utils/validation/validation';
 import { currentOrg } from '$lib/utils/store/org';
 import { snackbar } from '$features/ui/snackbar/store';
 import { ROUTE } from '$lib/utils/constants/routes';
+import { ORG_CHOOSER_PATH } from '$features/app/utils/post-auth-destination';
 import { ONBOARDING_SCREEN_ROUTES } from '../utils/constants';
 import type {
   OnboardingBusinessDraftInput,
@@ -51,6 +52,7 @@ export class OnboardingFlowApi extends BaseApiWithErrors {
 
   private siteNameRequestId = 0;
   private starterRegenerationCount = 0;
+  private tourWrites: Promise<unknown> = Promise.resolve();
 
   /**
    * Moves to `path` with `isNavigating` held until the next screen is there, so a primary button can show its loading
@@ -68,6 +70,7 @@ export class OnboardingFlowApi extends BaseApiWithErrors {
     }
   }
 
+  /** Loads the person's onboarding state and returns it; returns the state held before when the request fails. */
   async load() {
     await this.execute<OnboardingStateRequest>({
       requestFn: () => classroomio.onboarding.state.$get(),
@@ -77,17 +80,21 @@ export class OnboardingFlowApi extends BaseApiWithErrors {
         this.syncOrg();
       }
     });
+
+    return this.state;
   }
 
+  /**
+   * Sends the person to the screen their session is on. A finished flow lands on the workspace's courses, or on the
+   * organization chooser when no workspace can be resolved, so the page never waits on a destination that is not there.
+   */
   async goToScreen() {
     if (!this.state) return;
 
     if (this.state.screen === 'complete') {
-      const siteName = this.state.organization?.siteName;
-
-      if (siteName) {
-        await goto(resolve(`/org/${siteName}/courses`, {}), { replaceState: true });
-      }
+      const siteName = this.state.organization?.siteName || get(currentOrg).siteName;
+      const destination = siteName ? `/org/${siteName}/courses` : ORG_CHOOSER_PATH;
+      await goto(resolve(destination as '/', {}), { replaceState: true });
 
       return;
     }
@@ -386,7 +393,15 @@ export class OnboardingFlowApi extends BaseApiWithErrors {
     return true;
   }
 
-  async updateTour(update: OnboardingTourUpdateInput) {
+  /** Saves a tour change once every earlier change has settled, so the stored status is always the person's last choice. */
+  updateTour(update: OnboardingTourUpdateInput): Promise<void> {
+    const write = this.tourWrites.then(() => this.sendTourUpdate(update));
+    this.tourWrites = write.catch(() => undefined);
+
+    return write;
+  }
+
+  private async sendTourUpdate(update: OnboardingTourUpdateInput) {
     await this.execute<OnboardingTourRequest>({
       requestFn: () => classroomio.onboarding.tour.$put({ json: update }),
       logContext: 'updating tour',

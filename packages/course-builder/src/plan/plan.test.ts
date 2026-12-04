@@ -20,6 +20,7 @@ import {
 import {
   checkCoursePlan,
   courseGlossary,
+  withLessonSpecs,
   planCourses,
   SECTION_PLAN_SYSTEM,
   sharedProcedures,
@@ -119,8 +120,9 @@ function fakeCaller(
     calls,
     async structured<Schema extends z.ZodType>(request: LlmRequest & { schema: Schema }) {
       calls.push(request);
+      const answered = await answer(request, calls.length - 1);
 
-      return request.schema.parse(answer(request, calls.length - 1)) as z.infer<Schema>;
+      return request.schema.parse(answered) as z.infer<Schema>;
     }
   };
 }
@@ -196,6 +198,26 @@ describe('course list', () => {
     expect(list.coverage.excluded).toEqual([]);
     expect(list.coverage.unplaced).toEqual([ALERTS.pageId, FIX.pageId, PRICING.pageId]);
     expect(list.issues).toHaveLength(1);
+  });
+
+  it('sends back a how-to page given to two courses, and lets overview pages serve several', () => {
+    const list = checkCourseList(
+      {
+        courses: [
+          { ...COURSE_A, pageIds: ['p1', 'p2', 'p4'] },
+          { ...COURSE_B, pageIds: ['p1', 'p2', 'p3'] }
+        ],
+        excludedPages: [{ pageId: 'p5', reason: 'marketing' }]
+      },
+      PAGES,
+      CARDS,
+      new PageRefs(PAGES),
+      { max: 2, topicMax: 0 }
+    );
+
+    expect(list.issues).toEqual([
+      'How-to page p2 is in both "Meters" and "Alerts"; give each how-to page to one course.'
+    ]);
   });
 
   it('accepts one course up to the limit, and flags none or too many', () => {
@@ -483,8 +505,21 @@ describe('section plans', () => {
           }
         ]
       });
-    const caller = fakeCaller((request) => {
+    let releaseFirst: () => void = () => undefined;
+    const firstHeld = new Promise<void>((resolve) => (releaseFirst = resolve));
+    let firstAnswered = false;
+    let secondStartedWhileFirstHeld = false;
+    const caller = fakeCaller(async (request, index) => {
       const prompt = promptOf(request);
+      if (index === 0) {
+        setTimeout(releaseFirst, 50);
+        await firstHeld;
+        firstAnswered = true;
+      }
+      if (index === 1) {
+        secondStartedWhileFirstHeld = !firstAnswered;
+        releaseFirst();
+      }
       if (prompt.includes('<course title="Meters"')) return plan();
 
       return alertsPlan(!prompt.includes('Another course already teaches'));
@@ -492,12 +527,36 @@ describe('section plans', () => {
 
     const plans = await planCourses(caller, input(), list, []);
 
+    expect(secondStartedWhileFirstHeld).toBe(true);
     expect(caller.calls).toHaveLength(3);
     expect(promptOf(caller.calls[2])).toContain(
       'Another course already teaches "Add a meter" (taught in meters); leave it out.'
     );
     expect(promptOf(caller.calls[2])).toContain('- Meters (Meters)');
     expect(plans.map((coursePlan) => coursePlan.issues)).toEqual([[], ['No lesson uses these pages: p2.']]);
+  });
+
+  it('asks no course to leave out a procedure when the course that teaches it first is planned again too', async () => {
+    const list = {
+      courses: [
+        { ...COURSE_A, pageIds: [OVERVIEW.pageId, METERS.pageId] },
+        { ...COURSE_B, pageIds: [OVERVIEW.pageId, METERS.pageId] }
+      ],
+      coverage: { used: [], excluded: [], unplaced: [] },
+      issues: []
+    };
+    const caller = fakeCaller((request) =>
+      promptOf(request).includes('<course title="Meters"')
+        ? plan({ outcomes: ['Only one'] })
+        : plan({ title: 'Alerts', outcomes: ['Only one'] })
+    );
+
+    await planCourses(caller, input(), list, []);
+
+    const retries = caller.calls.slice(2).map(promptOf);
+    expect(retries).toHaveLength(2);
+    expect(retries[1]).toContain('The course has 1 outcomes; it needs 3 to 5.');
+    expect(retries.join('\n')).not.toContain('Another course already teaches');
   });
 
   it('counts a procedure as taught by the lessons that list it, or by the pages of a lesson planned without teaches', () => {
@@ -531,7 +590,7 @@ describe('section plans', () => {
       issues: []
     });
     const procedure = `${METERS.pageId}#s1`;
-    const shared = ['"Add a meter" (taught in a)'];
+    const shared = [{ title: 'Add a meter', teacher: 'a' }];
 
     expect(
       sharedProcedures([coursePlan('a', [procedure]), coursePlan('b', [`${METERS.pageId}#f1`])], pages, cards)
@@ -580,10 +639,36 @@ describe('thin material plans', () => {
     ]);
     expect(checkCoursePlan(lessons(20), course, CARDS, refs).issues).toEqual([]);
 
-    const trimmed = trimToLessonLimit(checkCoursePlan(lessons(23), course, CARDS, refs));
+    const trimmed = trimToLessonLimit(checkCoursePlan(lessons(23), course, CARDS, refs), CARDS, refs);
 
     expect(trimmed.sections[0].lessons).toHaveLength(20);
     expect(trimmed.issues.at(-1)).toBe('Cut to 20 lessons, leaving out "Lesson 20", "Lesson 21", "Lesson 22".');
+  });
+
+  it('names the pages and objectives only the cut lessons covered, and warns again for the lessons kept', () => {
+    const wide = { ...course, pageIds: [METERS.pageId, ALERTS.pageId] };
+    const draft = lessons(21);
+    const [section] = draft.sections;
+    section.objectives = [
+      { text: 'Use alerts', bloom: 'apply' },
+      { text: 'Add a meter', bloom: 'apply' }
+    ];
+    section.lessons = section.lessons.map((lesson, index) =>
+      index === 20
+        ? { ...lesson, sources: [{ pageId: 'p2' }], teaches: ['p2.s1'], objectives: [2] }
+        : { ...lesson, sources: [{ pageId: 'p3' }], objectives: [1] }
+    );
+    const checked = checkCoursePlan(draft, wide, CARDS, refs);
+
+    const trimmed = trimToLessonLimit(checked, CARDS, refs);
+
+    expect(checked.warnings).toEqual([]);
+    expect(trimmed.issues.slice(-3)).toEqual([
+      'Cut to 20 lessons, leaving out "Lesson 20".',
+      'After the cut, no lesson uses these pages: p2.',
+      'After the cut, objective 2 of "Features" ("Add a meter") is served by no lesson.'
+    ]);
+    expect(trimmed.warnings).toEqual([]);
   });
 
   it('tells the section planner the course kind and material, and the rules for each', async () => {
@@ -638,7 +723,7 @@ describe('thin material plans', () => {
       ['l0', 'l1', 'l2', 'l3'],
       ['b-l0', 'b-l1', 'b-l2']
     ]);
-    expect(trimToLessonLimit(plans[1], 'documentation')).toBe(plans[1]);
+    expect(trimToLessonLimit(plans[1], CARDS, new PageRefs(PAGES), 'documentation')).toBe(plans[1]);
   });
 });
 
@@ -734,8 +819,8 @@ describe('course limits after the retry', () => {
       ).issues;
 
     expect(check(['p4'])).toEqual([]);
-    expect(check(['p2', 'p4'])).toEqual([
-      'Topic course "Readings" draws on p2, which are not articles; a topic course uses only article pages, so move them to a product course or exclude them.'
+    expect(check(['p1', 'p4'])).toEqual([
+      'Topic course "Readings" draws on p1, which are not articles; a topic course uses only article pages, so move them to a product course or exclude them.'
     ]);
   });
 
@@ -881,7 +966,7 @@ const COURSE: ListedCourse = {
 };
 
 function sectionsDraft(
-  sections: Array<{ key: string; lessons: Array<{ key: string; pageRef: string }> }>
+  sections: Array<{ key: string; lessons: Array<{ key: string; pageRef: string; teaches?: string[] }> }>
 ): SectionPlanDraft {
   return {
     title: 'Acme',
@@ -896,7 +981,7 @@ function sectionsDraft(
         key: lesson.key,
         title: `Lesson ${lesson.key}`,
         sources: [{ pageId: lesson.pageRef }],
-        teaches: [],
+        teaches: lesson.teaches ?? [],
         objectives: []
       }))
     })),
@@ -928,6 +1013,109 @@ describe('checkCoursePlan', () => {
       'intro-2',
       'intro-3'
     ]);
+  });
+
+  it('gives each renamed lesson the spec of what it teaches', () => {
+    const cards = new Map(
+      SECTIONS_PAGES.map((entry) => [
+        entry.pageId,
+        { ...overviewCard(entry), keyFacts: [{ fact: `${entry.title} fact`, blockIds: [`${entry.title}-0`] }] }
+      ])
+    );
+    const checked = checkCoursePlan(
+      sectionsDraft([
+        { key: 'same', lessons: [{ key: 'intro', pageRef: 'p1', teaches: ['p1.f1'] }] },
+        {
+          key: 'same',
+          lessons: [
+            { key: 'intro', pageRef: 'p2', teaches: ['p2.f1'] },
+            { key: 'intro', pageRef: 'p3', teaches: ['p3.f1'] }
+          ]
+        }
+      ]),
+      COURSE,
+      cards,
+      REFS
+    );
+    const pages = new Map(SECTIONS_PAGES.map((entry) => [entry.pageId, entry]));
+
+    const specced = withLessonSpecs(checked, pages, cards, []);
+
+    expect(
+      specced.sections.flatMap((section) =>
+        section.lessons.map((lesson) => [lesson.key, lesson.spec?.teaches.map((item) => item.id)])
+      )
+    ).toEqual([
+      ['intro', [`${SECTIONS_PAGES[0].pageId}#f1`]],
+      ['intro-2', [`${SECTIONS_PAGES[1].pageId}#f1`]],
+      ['intro-3', [`${SECTIONS_PAGES[2].pageId}#f1`]]
+    ]);
+  });
+
+  it('finds an item taught twice even when the first lesson has no title', () => {
+    const draft = sectionsDraft([
+      {
+        key: 'basics',
+        lessons: [
+          { key: 'a', pageRef: 'p1', teaches: [] },
+          { key: 'b', pageRef: 'p1', teaches: [] }
+        ]
+      }
+    ]);
+    const cards = new Map(SECTIONS_CARDS).set(SECTIONS_PAGES[0].pageId, {
+      ...overviewCard(SECTIONS_PAGES[0]),
+      keyFacts: [{ fact: 'One fact', blockIds: ['one-0'] }]
+    });
+    draft.sections[0].lessons[0] = { ...draft.sections[0].lessons[0], title: '', teaches: ['p1.f1'] };
+    draft.sections[0].lessons[1] = { ...draft.sections[0].lessons[1], teaches: ['p1.f1'] };
+
+    const checked = checkCoursePlan(draft, COURSE, cards, REFS);
+
+    expect(checked.issues).toContain('p1.f1 is taught by both "" and "Lesson b"; teach it in one lesson.');
+  });
+
+  it('sends back a section without lessons', () => {
+    const draft = sectionsDraft([
+      {
+        key: 'basics',
+        lessons: [
+          { key: 'a', pageRef: 'p1' },
+          { key: 'b', pageRef: 'p2' },
+          { key: 'c', pageRef: 'p3' }
+        ]
+      },
+      { key: 'empty', lessons: [] }
+    ]);
+
+    expect(checkCoursePlan(draft, COURSE, SECTIONS_CARDS, REFS).issues).toEqual([
+      'Section "Section empty" has no lessons.'
+    ]);
+  });
+
+  it('sends back a lesson that lists more items than it may teach, keeping the first ones', () => {
+    const facts = Array.from({ length: 9 }, (_, index) => ({ fact: `Fact ${index + 1}`, blockIds: ['one-0'] }));
+    const cards = new Map(SECTIONS_CARDS).set(SECTIONS_PAGES[0].pageId, {
+      ...overviewCard(SECTIONS_PAGES[0]),
+      keyFacts: facts
+    });
+    const lessonItems = (count: number) => Array.from({ length: count }, (_, index) => `p1.f${index + 1}`);
+    const draftTeaching = (count: number) =>
+      sectionsDraft([
+        {
+          key: 'basics',
+          lessons: [
+            { key: 'a', pageRef: 'p1', teaches: lessonItems(count) },
+            { key: 'b', pageRef: 'p2' },
+            { key: 'c', pageRef: 'p3' }
+          ]
+        }
+      ]);
+
+    const nine = checkCoursePlan(draftTeaching(9), COURSE, cards, REFS);
+
+    expect(nine.issues).toEqual(['Lesson "Lesson a" teaches 9 items; at most 8. Move the rest to other lessons.']);
+    expect(nine.sections[0].lessons[0].teaches).toHaveLength(8);
+    expect(checkCoursePlan(draftTeaching(8), COURSE, cards, REFS).issues).toEqual([]);
   });
 
   it('sends back a product course from product pages with fewer than three lessons', () => {

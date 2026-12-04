@@ -520,14 +520,15 @@ Every endpoint uses `authMiddleware`, returns `{ success: true, data }` with one
 
 `GET /organization/course-build/latest` and `POST /organization/course-build/retry` are a separate router (`routes/organization/course-build.ts`, org-admin only) used by Preparing and the Courses page (§7.9).
 
-**Not built:** `POST /onboarding/build/course` and the builder. The legacy `/create-org` and `/update-metadata` routes are gone: `welcome-email-pending` is all that is left of the legacy router. The logo is uploaded through the existing `PUT /organization` with `avatar` from the Customise screen, not through `POST /onboarding/customise`.
+**Not built:** `POST /onboarding/build/course` and the builder. The legacy `/create-org` and `/update-metadata` routes stay on the legacy router as `@deprecated` routes beside `welcome-email-pending`, so dashboards that predate the guided onboarding keep working while the API deploys ahead of them; new clients use `POST /onboarding/workspace` and `POST /onboarding/business`. The logo is uploaded through the existing `PUT /organization` with `avatar` from the Customise screen, not through `POST /onboarding/customise`.
 
 **Phase guard helper** (`services/onboarding/session.ts`):
 
 ```ts
 /**
- * Returns the caller's onboarding session. Throws ONBOARDING_SESSION_NOT_FOUND (404) when there is none, and
- * ONBOARDING_PHASE_MISMATCH (409) when the session is not in one of `allowed`.
+ * Returns the caller's onboarding session. Throws ONBOARDING_SESSION_NOT_FOUND (404) when there is none,
+ * ONBOARDING_PHASE_MISMATCH (409) when the session is not in one of `allowed`, and ORG_TEAM_NOT_AUTHORIZED (403) when
+ * the caller no longer administers the session's organization.
  */
 export async function requireOnboardingSession(profileId: string, allowed: readonly TOnboardingPhase[]) {
   const session = await getOnboardingSession(profileId);
@@ -539,6 +540,10 @@ export async function requireOnboardingSession(profileId: string, allowed: reado
     throw new AppError('This onboarding step is not available', ErrorCodes.ONBOARDING_PHASE_MISMATCH, 409);
   }
 
+  if (!(await administersSessionOrganization(session, profileId))) {
+    throw new AppError('You no longer manage this workspace', ErrorCodes.ORG_TEAM_NOT_AUTHORIZED, 403);
+  }
+
   return session;
 }
 
@@ -548,6 +553,8 @@ export function phasesFrom(phase: TOnboardingPhase): TOnboardingPhase[] {
   return ONBOARDING_PHASES.slice(startIndex).filter((value) => value !== 'complete');
 }
 ```
+
+A creator who no longer administers the session's organization (removed, or changed to tutor) leaves onboarding: every guarded step refuses them with 403, and `getOnboardingState` reports `complete` for them, the same screen a tutor without a session gets.
 
 ### 6.2 `GET /onboarding/state`
 
@@ -611,6 +618,7 @@ export async function submitWorkspace(profileId: string, input: TOnboardingWorks
 ```
 
 - **Transaction:** `createOrganizationWithOwner` runs org + member + plan + profile in one transaction and takes an optional fourth parameter, `withinTransaction(tx, organization)`, called inside it. The session update (`organizationId`, phase `workspace → customise`) commits or rolls back with the org, and `claimOnboardingOrganization` gives the row one owner when two tabs submit at once. Only `startStarterJob` runs after commit.
+- **`startStarterJob` failing after commit:** the session is already in `customise` with no starter job. The request errors, and the next `submitWorkspace` (Back then Continue) takes the `updateWorkspace` path, which starts the job because the organization has none. Until then the session shows `customise` with no drafts, and applying it creates no starter courses.
 - **The phase goes to `customise`, not `preparing`:** preparing is derived (§6.2), so a starter job still running shows it without a phase of its own.
 - **Back then Continue with the org already created** (`updateWorkspace`): `profile.fullname`, `organization.name` and `organization.siteName` are written in one transaction through `updateProfile` and `updateOrg` (which re-checks `SITENAME_EXISTS` and invalidates caches), and the phase moves to `customise`. No second org is created and the starter job is not restarted; the job's drafts follow a product-name change at apply time (§7.6).
 - **Reserved names on the server:** `createOrganizationWithOwner` validates with the strengthened `ZOnboardingCreateOrg` (§5.2), so a reserved or malformed name is rejected when the client is bypassed, and `ZOnboardingCreateOrg` is the same schema the screen uses. A `23505` on the site name is still handled for the race between the availability check and submit.
@@ -642,8 +650,8 @@ export async function checkSiteNameAvailability(siteName: string, currentOrgId?:
 
 ### 6.5 Business answers
 
-- `saveBusinessDraft` merges the partial draft into `onboarding_session.business` and writes the profile columns (`useCases`, `jobRole`, `companySize`, `learningMethod`, `source`, `sourceOther`, `aiProvider`, `aiProviderOther`) through `updateProfile`, in **one transaction**. Every first outcome maps to `['customer-training']` (§9.3.2).
-- `submitBusiness` validates the full schema, writes the same way, advances `business → workspace`, captures `onboarding_business_submitted`, and, when `contextMode === 'website'` and the URL or the stored brand changed, starts **brand extraction** (`extractWebsiteBrand`, §7.2) as a fire-and-forget promise after commit, so Customise can prefill the name, colour and logo.
+- `saveBusinessDraft` merges the partial draft into `onboarding_session.business` and writes the profile columns (`useCases`, `jobRole`, `companySize`, `learningMethod`, `source`, `sourceOther`, `aiProvider`, `aiProviderOther`) through `updateProfile`, in **one transaction**. A field the draft leaves out keeps its column, and a `null` clears it. Every first outcome maps to `['customer-training']` (§9.3.2).
+- `submitBusiness` validates the full schema, writes the same way, advances `business → workspace`, captures `onboarding_business_submitted` only when that advance happened (a resubmit after Back records no second event), and, when `contextMode === 'website'` and the URL or the stored brand changed, starts **brand extraction** (`extractWebsiteBrand`, §7.2) as a fire-and-forget promise after commit, so Customise can prefill the name, colour and logo.
 - Re-submitting after Back is allowed on any later phase. `GET /onboarding/starter` returns `hasChangedAnswers` when the saved answers that feed generation no longer match the running job; the Preparing screen offers Regenerate on that, rather than re-running preparation silently.
 
 ### 6.6 Customise apply (`applyCustomisation`)
@@ -665,7 +673,7 @@ Branding is saved first, so a premium-theme 403 stops the request before any cou
 
 ### 6.8 Tour
 
-`updateOnboardingTour` merges `completedStepId` into `tour.completedStepIds` (deduped) and sets `status`. It never moves the phase. It returns the updated tour.
+`updateOnboardingTour` merges `completedStepId` into `tour.completedStepIds` (deduped) and sets `status` in one statement (`recordOnboardingTourProgress`), so two updates sent at once never drop each other's step. It never moves the phase. It returns the updated tour.
 
 ---
 
@@ -810,22 +818,23 @@ export function blueprintToDraftPayload(params: {
 
 ### 7.6 Applying drafts as courses (`applyStarterDrafts`)
 
-Runs inside `POST /onboarding/customise`, in the API process.
+Runs inside `POST /onboarding/customise`, in the API process, holding the org's starter-courses advisory lock (`withStarterCoursesLock`), so two applies, or an apply and a regeneration, never interleave.
 
 ```ts
 /**
  * Creates one unpublished course per live starter draft of the org's latest job, after swapping in the current
- * product name. Safe to call twice: a draft that already has a course is skipped, and a course is found by its
- * seed key before one is created. Throws ONBOARDING_STARTER_APPLY_FAILED when a slot cannot be created.
+ * product name, under the org's starter-courses lock. Safe to call twice: a draft that already has a course is
+ * skipped, and a course found by its seed key is linked to its draft before one is created. Throws
+ * ONBOARDING_STARTER_APPLY_FAILED when a slot cannot be created.
  */
 export async function applyStarterDrafts(organizationId: string, profileId: string): Promise<string[]>;
 ```
 
 1. A job still `PENDING` or `RUNNING` is cancelled and its missing slots are filled with sample content first, so Continue never depends on the worker.
 2. Drafts are listed for the latest job and passed through `syncProductNameInDrafts`: when the product name is the workspace name (no `brand.productName`), `renameProductInDraft` swaps the old name for the current one in titles and payload, and unpublished drafts are rewritten. A published draft is left alone; a previous name shorter than 3 characters is not replaced.
-3. For each non-archived draft: the seed key is `buildStarterCourseSeedKey(organizationId, slot)` (`onboarding:{orgId}:{slot}`), and an existing `publishedCourseId` or a course already at that seed key is reused instead of creating a second one.
+3. For each non-archived draft: the seed key is `buildStarterCourseSeedKey(organizationId, slot)` (`onboarding:{orgId}:{slot}`), and an existing `publishedCourseId` is reused. A course already at that seed key is one an earlier apply finished but could not link (a failed apply deletes its course), so it is linked with `markStarterDraftPublished` and reused instead of creating a second one.
 4. `createStarterCourse`:
-   - `createCourse(profileId, { title, description, type: 'SELF_PACED', organizationId, bannerImage, seedKey }, 'onboarding')`. `seedKey` is an internal field on `createCourse`'s input type, not part of the public `ZCourseCreate`. A unique violation on `course_seed_key_unique` (a concurrent double submit) looks the course up by seed key and returns it.
+   - `createCourse(profileId, { title, description, type: 'SELF_PACED', organizationId, bannerImage, seedKey }, 'onboarding')`. `seedKey` is an internal field on `createCourse`'s input type, not part of the public `ZCourseCreate`. A unique violation on `course_seed_key_unique` looks the course up by seed key, links it to the draft and returns it.
    - `publishCourseImportDraftToExistingCourseService(organizationId, draft.id, { courseId, syncMode: 'merge', title, description })`, writing sections, lessons and lesson languages.
    - `markStarterDraftPublished(draft.id, courseId)`.
    - On a failure in the middle: `discardStarterCourse(courseId)` and rethrow, so no half-built course is left and the next call retries that slot from scratch.
@@ -846,7 +855,7 @@ export async function fillMissingStarterSlots(jobId: string): Promise<void>;
 - `claimStarterJob` is a conditional `PENDING → RUNNING` update returning the row, so two workers cannot run one job, and a job already finished is left alone.
 - Stages in order: `understanding` (read the site, brand, language), `drafting` (four slots in parallel via `Promise.allSettled`), `organising` (fill missing slots with samples), `finishing` (adopt the detected product name), then `COMPLETED`. Every stage re-reads the job and aborts the whole run when the row is no longer `RUNNING`, which is how Regenerate cancels it: a 3 s interval checks the row and aborts the `AbortController`.
 - **A FAILED job still has four drafts.** The user always gets four courses; FAILED only changes the copy on the Preparing screen. Usage is recorded per slot with `countsTowardBalance: false`.
-- **Where it runs:** `QUEUE_NAMES.onboardingBootstrap` = `onboarding-bootstrap`, job name `run-starter`, payload `ZOnboardingStarterPayload = { jobId, organizationId }`, enqueued by `enqueueOnboardingStarterJob` with the deterministic id `onboarding-starter-{jobId}` and `attempts: 1`. `apps/jobs/src/workers/onboarding-starter.ts` registers it. When `isRedisConfigured()` is false (common on self-hosted), the API runs `void runStarterJob(jobId)` in process, as `run-state.ts` does for agent runs.
+- **Where it runs:** `QUEUE_NAMES.onboardingBootstrap` = `onboarding-bootstrap`, job name `run-starter`, payload `ZOnboardingStarterPayload = { jobId, organizationId }`, enqueued by `enqueueOnboardingStarterJob` with the deterministic id `onboarding-starter-{jobId}`, 3 attempts and a 10 s exponential backoff (retries at about 10 s and 30 s), so a short database outage while claiming the job does not leave it `PENDING`. A retry never runs the job twice: `claimStarterJob` only moves a `PENDING` job. `apps/jobs/src/workers/onboarding-starter.ts` registers it. When `isRedisConfigured()` is false (common on self-hosted), the API runs `void runStarterJob(jobId)` in process, as `run-state.ts` does for agent runs.
 - **Status read** (`GET /onboarding/starter`):
 
 ```ts
@@ -880,7 +889,9 @@ type TStarterStatus = {
 
 - Allowed on Customise only, at most `STARTER_REGENERATIONS_PER_ORG` (3) regenerations per org (`countStarterJobs(orgId) - 1`). Past that, `ONBOARDING_REGENERATE_LIMIT` (429) and the button says why.
 - A sample job regenerating into another sample is refused with `ONBOARDING_NOT_AVAILABLE` (409): nothing new would come of it, and Preparing never offers the button in sample mode.
-- Cancels the active job, archives the current job's unpublished drafts, cancels its course build, and creates a new job from the current answers with `inputHash = hash(mode:jobCount)`, so a retry never collides with the partial unique index. Preparing shows the same checklist for the new job.
+- Refused with `ONBOARDING_PHASE_MISMATCH` (409) once a starter course exists: a published draft, or a course the current job's website build created. The build is checked before and after it is canceled, so a course it creates while being canceled still refuses the regeneration and never leaves a second set beside it.
+- Runs under the org's starter-courses lock, so two regenerations sent at once run one after the other.
+- Cancels the current job's course build, cancels the active job, archives the current job's unpublished drafts, and creates a new job from the current answers with `inputHash = hash(mode:jobCount)`, so a retry never collides with the partial unique index. Preparing shows the same checklist for the new job.
 - Captures `onboarding_starter_regenerated` with `mode`, `regenerations_used` and `answers_changed`.
 
 ### 7.9 Website builds
@@ -888,7 +899,7 @@ type TStarterStatus = {
 When `starterModeOf` picks `website`, `dispatchWebsiteBuild` calls `startCourseBuild({ organizationId, profileId, scope })`, where the scope carries the website URL, the locale and the onboarding answers. It sets `course_build_job_id` on the starter job and finishes the job at once (`COMPLETED`, stage `done`), so the person can continue while the build runs.
 
 - **Status:** `GET /organization/course-build/latest` (org admin) returns the latest build's sources, planned courses, cost and gate reason; `POST /organization/course-build/retry` starts another one from the same scope when the last ended `FAILED` or `NOTHING_TO_BUILD`, at most `COURSE_BUILD_STARTS_PER_DAY` (4) builds in 24 hours.
-- **Preparing** maps the build to its four rows and shows the live source list and the planned titles (§9.5); the Courses page shows `BuildingCoursesCard` while a build runs and refreshes the list when a course becomes `READY`.
+- **Preparing** maps the build to its four rows and shows the live source list and the planned titles (§9.5); the Courses page shows `BuildingCoursesCard` while a build runs and refreshes the list when a course becomes `READY`, or when a running build, or one that ended in the last 10 minutes, has a `READY` course the loaded list does not include.
 - **Courses** are created by the build itself as import drafts and then `course` rows, so `applyStarterDrafts` has nothing to do for a website job: Customise's apply creates no courses, and the build's own unpublished courses are the starter courses.
 - **Email:** when the build ends with courses, `courseBuildReadyEmail` tells the org admin they are ready to review.
 - **Cost and limits** (budget, page caps, models) are the builder's own: [`../course-builder/README.md`](../course-builder/README.md).
@@ -927,7 +938,7 @@ export class OnboardingFlowApi extends BaseApiWithErrors {
 
   async load() {}                     // GET /onboarding/state
   async navigateTo(path) {}           // goto(path) with isNavigating held until the next screen is there
-  async goToScreen() {}               // goto the state's screen, or /org/{siteName}/courses when complete
+  async goToScreen() {}               // goto the state's screen; when complete, /org/{siteName}/courses, or the org chooser without a site name
   async markWelcomeEmailPending() {}  // POST /onboarding/welcome-email-pending, wait-email flow of the old page
   async start(termsAccepted: boolean) {}
   async saveBusinessDraft(draft) {}   // PUT /onboarding/business/draft
@@ -941,7 +952,7 @@ export class OnboardingFlowApi extends BaseApiWithErrors {
   async regenerateStarter() {}
   async applyCustomisation(input) {}
   async complete(via) {}
-  async updateTour(update) {}
+  async updateTour(update) {}         // queued behind earlier tour writes, so the last choice is what is stored
 }
 ```
 
@@ -956,7 +967,7 @@ export class OnboardingFlowApi extends BaseApiWithErrors {
 
 **Layout** (`routes/(auth)/onboarding/+layout.svelte`):
 
-- On mount it calls `onboardingFlowApi.load()` once and, when there is no session and the screen is not `complete`, `start(false)` (Google sign-ups land here). While the state is null it renders `onboarding-skeleton.svelte`; a failed load renders an `Empty` with Retry.
+- On mount it calls `onboardingFlowApi.load()` once and, when there is no session and the screen is not `complete`, `start(false)` (Google sign-ups land here). While the state is null it renders `onboarding-skeleton.svelte`; a failed load renders an `Empty` with Retry, which shows the skeleton again while the state reloads.
 - **Guard:** the screen for the path comes from `getScreenForPath` (`utils/screen.ts`). When the path is `/onboarding` itself, or the screen is ahead of the session (`isScreenAheadOfSession`), it calls `goToScreen()`. Preparing and Customise are peers: either may be shown while the other is the session screen, so a person can leave Preparing while the build runs. Screens behind the session stay reachable.
 - A load error with status 401 goes to `ROUTE.LOGIN`.
 - `UpgradeModal` is mounted here so Customise can open it.
@@ -988,7 +999,7 @@ export class OnboardingFlowApi extends BaseApiWithErrors {
 - **New creators** (cloud admin host, no orgs, no pending invites; or self-hosted, no orgs) go to `/onboarding`, which resolves to the right screen.
 - **Existing managers** with no session have no `onboarding` field and never enter the flow; `GET /onboarding/state` reports them as `complete`.
 - **Learners** never reach it: org-site signups go to `/join-academy`, and `needsOnboarding` is skipped on a tenant site (`isCloud && isOrgSite`).
-- After completion, `/onboarding/*` sends the browser to `/org/{siteName}/courses`.
+- After completion, `/onboarding/*` sends the browser to `/org/{siteName}/courses` (the session's organisation, else `$currentOrg`), or to the organisation chooser when neither has a site name.
 
 ### 8.5 Resume rules
 
@@ -1033,7 +1044,7 @@ Copy in quotes is the English source string; every one goes into `en.json` under
 - **Locking.** A required item opens only once every required item before it is answered, and the optional item 06 opens only when all five required items are. A locked trigger is a real disabled button (`disabled` on the accordion item, so `aria-disabled` for assistive tech) with a dashed border, `opacity-60`, a lock icon and the screen-reader text "Answer the cards above to open this one. Locked." An answer already given stays readable inside a locked card, with its summary and tick. The rule is three pure functions in `features/onboarding/utils/business-items.ts` — `firstUnansweredRequiredItem`, `isBusinessItemLocked`, `nextBusinessItem` — and the initial open item and auto-advance use the same functions, so the three cannot disagree.
 - A single-choice answer saves and advances to the next unanswered item after `ONBOARDING_ADVANCE_DELAY_MS` (300 ms), immediately under reduced motion; `scrollIntoView` uses `behavior: 'auto'` when reduced motion is set.
 - When everything is answered, focus moves to Continue.
-- **Save as you go:** every change calls `saveBusinessDraft` debounced by `ONBOARDING_DRAFT_SAVE_DEBOUNCE_MS` (400 ms); a failed save retries with exponential backoff from 1 s to 30 s and shows "Couldn't save. Retrying."; `pagehide` flushes with a `keepalive` fetch.
+- **Save as you go:** every change calls `saveBusinessDraft` debounced by `ONBOARDING_DRAFT_SAVE_DEBOUNCE_MS` (400 ms); a failed save retries with exponential backoff from 1 s to 30 s and shows "Couldn't save. Retrying."; `pagehide` flushes with a `keepalive` fetch, and leaving the screen with a save still pending sends it at once unless the business answers were already submitted.
 - **Continue** walks the accordion one item at a time while an item is open; from the last item it validates and submits. On an open item with no answer it does not advance: it stays there and shows that item's missing message, exactly as the final submit does. With something missing it opens the first missing item and shows its message in a `role="alert"` `aria-live="assertive"` line:
 
 | Item | Missing message |
@@ -1297,7 +1308,7 @@ All labels are props passed from dashboard translations (`@cio/ui` owns no copy)
 
 ### 10.1 Landing
 
-`onboardingFlowApi.complete()` sends the browser to `/org/{siteName}/courses` with a full page load, so the org context is rebuilt (the legacy flow went to the org home with `?welcomePopup=`). The Courses page shows the starter courses through the existing `CoursesPage` loader. Nothing extra is fetched for the list; the page adds `BuildingCoursesCard` for an org admin while a website build is running, and refreshes the list when a build's course becomes `READY`.
+`onboardingFlowApi.complete()` sends the browser to `/org/{siteName}/courses` with a full page load, so the org context is rebuilt (the legacy flow went to the org home with `?welcomePopup=`). The Courses page shows the starter courses through the existing `CoursesPage` loader. Nothing extra is fetched for the list; the page adds `BuildingCoursesCard` for an org admin while a website build is running, and refreshes the list when a build's course becomes `READY`, or when a running build, or one that ended in the last 10 minutes, has a `READY` course the loaded list does not include.
 
 ### 10.2 Course cards
 
@@ -1361,9 +1372,9 @@ interface Props {
 **Behaviour** (prototype `tour.js`, with its gaps fixed):
 
 - `target` is a `[data-testid="..."]` selector. A step is available when its target exists and has a non-zero box; unavailable steps are skipped and "{n} of {m}" counts available ones (so sidebar steps drop out on phones, as in the prototype).
-- Spotlight: one fixed element with a `box-shadow` cut-out and a 2px primary ring around the target (padding 6 px, clamped to the viewport); `pointer-events: none` so the page stays usable. Position updates with a `ResizeObserver` + `scroll`/`resize` listeners and a `MutationObserver` on `body` to notice targets appearing, instead of the prototype's 250 ms polling.
+- Spotlight: one fixed element with a `box-shadow` cut-out and a 2px primary ring around the target (padding 6 px, clamped to the viewport); `pointer-events: none` so the page stays usable. Position updates with a `ResizeObserver` + `scroll`/`resize` listeners and a `MutationObserver` on `body` (child lists plus `hidden`, `class`, `style`, `open` and `aria-hidden` attributes, ignoring the tour's own nodes) to notice targets appearing, instead of the prototype's 250 ms polling.
 - Popover: "{n} of {m}", title, body, optional hint, "Skip tour", "Back" (from step 2), "Next" / "Done". Placed below the target, else above, else bottom. **≤ 640 px:** bottom sheet **(issue: compact layout on small screens)**.
-- `role="dialog"`, `aria-modal="false"`, `aria-labelledby` its title; focus moves to the popover on each step and returns to the page on finish; Escape ends the tour.
+- `role="dialog"`, `aria-modal="false"`, `aria-labelledby` its title; focus moves to the popover on each step, Tab cycles through the popover's controls and the step's target, and focus returns to the page on finish; Escape ends the tour.
 - Click steps: a capture-phase click listener completes the step when the click lands in the target, then lets the click through (so it navigates).
 - Reduced motion: no spotlight transition.
 - Z-index: no `ui:z-tour` layer was added. The popover and spotlight use the existing modal layer (app-bar 100, app-bar-elevated 150, modal 200, menu-elevated 250 in `packages/ui/src/index.css`), so a menu opened over the tour can sit above it.
@@ -1550,7 +1561,7 @@ What exists:
 - Owner edit bar load: an admin gets links, a student and an anonymous visitor get `null`.
 - Website build: a website answer creates a `website` job with a `course_build_job_id`, the retry route respects `COURSE_BUILD_STARTS_PER_DAY`, and a build that ends `NOTHING_TO_BUILD` cannot be retried once it created courses.
 
-`apps/api/src/__tests__/onboarding-website-build.test.ts`, `course-build.test.ts`, `course-build-jobs.integration.test.ts`, `course-build-retry.test.ts` and `course-build-last-resort.test.ts` cover the build paths. The builder exceptions test is **not built** with the builder.
+`apps/api/src/__tests__/onboarding-website-build.test.ts`, `course-build.test.ts`, `db/course-build-jobs.db.test.ts` (run by `test:db` against `TEST_DATABASE_URL`), `course-build-retry.test.ts` and `course-build-last-resort.test.ts` cover the build paths. The builder exceptions test is **not built** with the builder.
 
 ### 16.3 E2E (Playwright, `e2e/`)
 

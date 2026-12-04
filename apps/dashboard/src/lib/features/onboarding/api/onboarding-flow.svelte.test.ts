@@ -1,11 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 
-const { starterGet, regeneratePost } = vi.hoisted(() => ({
+const { starterGet, regeneratePost, tourPut, goto } = vi.hoisted(() => ({
   starterGet: vi.fn(),
-  regeneratePost: vi.fn()
+  regeneratePost: vi.fn(),
+  tourPut: vi.fn(),
+  goto: vi.fn()
 }));
 
-vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
+vi.mock('$app/navigation', () => ({ goto }));
 vi.mock('$app/paths', () => ({ resolve: (path: string) => path }));
 vi.mock('$features/ui/snackbar/store', () => ({ snackbar: { error: vi.fn(), success: vi.fn() } }));
 vi.mock('$lib/utils/store/org', async () => {
@@ -38,7 +40,8 @@ vi.mock('$lib/utils/services/api', () => ({
   },
   classroomio: {
     onboarding: {
-      starter: { $get: starterGet, regenerate: { $post: regeneratePost } }
+      starter: { $get: starterGet, regenerate: { $post: regeneratePost } },
+      tour: { $put: tourPut }
     }
   },
   getRequestBaseUrl: () => '',
@@ -85,5 +88,54 @@ describe('OnboardingFlowApi starter', () => {
     await api.refreshStarter();
 
     expect(api.starter?.status).toBe('RUNNING');
+  });
+});
+
+describe('OnboardingFlowApi tour', () => {
+  it('sends a tour change only after the earlier one has settled', async () => {
+    const api = new OnboardingFlowApi();
+    const activeWrite = respondLater();
+    const sentStatuses: string[] = [];
+    tourPut.mockImplementation(({ json }: { json: { status: string } }) => {
+      sentStatuses.push(json.status);
+
+      return json.status === 'active'
+        ? activeWrite.response
+        : Promise.resolve({ json: () => Promise.resolve({ success: true, data: { status: json.status } }) });
+    });
+
+    const takingTour = api.updateTour({ status: 'active' });
+    const dismissing = api.updateTour({ status: 'dismissed' });
+    await Promise.resolve();
+    expect(sentStatuses).toEqual(['active']);
+
+    activeWrite.respond({ success: true, data: { status: 'active' } });
+    await Promise.all([takingTour, dismissing]);
+
+    expect(sentStatuses).toEqual(['active', 'dismissed']);
+  });
+});
+
+describe('OnboardingFlowApi goToScreen', () => {
+  it('opens the organization chooser when a finished flow has no workspace', async () => {
+    const api = new OnboardingFlowApi();
+    goto.mockClear();
+    api.state = { screen: 'complete', organization: null } as unknown as NonNullable<OnboardingFlowApi['state']>;
+
+    await api.goToScreen();
+
+    expect(goto).toHaveBeenCalledWith('/organizations', { replaceState: true });
+  });
+
+  it('opens the workspace courses when the finished flow names one', async () => {
+    const api = new OnboardingFlowApi();
+    goto.mockClear();
+    api.state = { screen: 'complete', organization: { siteName: 'acme' } } as unknown as NonNullable<
+      OnboardingFlowApi['state']
+    >;
+
+    await api.goToScreen();
+
+    expect(goto).toHaveBeenCalledWith('/org/acme/courses', { replaceState: true });
   });
 });

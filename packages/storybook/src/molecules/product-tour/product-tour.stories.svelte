@@ -1,23 +1,8 @@
 <script module lang="ts">
   import { defineMeta } from '@storybook/addon-svelte-csf';
   import { ProductTour, type ProductTourLabels, type ProductTourStep } from '@cio/ui/custom/product-tour';
+  import ProductTourDemo from './product-tour-demo.svelte';
   import { FIELDS } from './fields';
-
-  const { Story } = defineMeta({
-    title: 'Molecules/ProductTour',
-    component: ProductTour,
-    parameters: {
-      layout: 'fullscreen',
-      controls: {
-        include: FIELDS
-      }
-    },
-    argTypes: {
-      onStepComplete: { control: false },
-      onFinish: { control: false }
-    },
-    tags: ['autodocs']
-  });
 
   const labels: ProductTourLabels = {
     counter: (position, total) => `${position} of ${total}`,
@@ -56,52 +41,56 @@
       body: 'Open your academy to see what learners see.'
     }
   ];
+
+  const { Story } = defineMeta({
+    title: 'Molecules/ProductTour',
+    component: ProductTour,
+    parameters: {
+      layout: 'fullscreen',
+      controls: {
+        include: FIELDS
+      }
+    },
+    argTypes: {
+      onStepComplete: { control: false },
+      onFinish: { control: false }
+    },
+    args: {
+      steps,
+      labels,
+      open: true,
+      completedStepIds: []
+    },
+    tags: ['autodocs']
+  });
 </script>
 
-{#snippet page()}
-  <div class="flex min-h-[520px] flex-col gap-6 p-6">
-    <div class="flex items-center justify-between">
-      <h1 class="text-lg font-semibold">Courses</h1>
-      <button data-testid="story-tour-academy" class="rounded-md border px-3 py-1.5 text-sm">Open academy</button>
-    </div>
-    <div data-testid="story-tour-list" class="grid grid-cols-2 gap-4 rounded-lg border p-4">
-      <button data-testid="story-tour-card" class="rounded-md border p-6 text-start text-sm">First course</button>
-      <div class="rounded-md border p-6 text-sm">Second course</div>
-    </div>
-  </div>
-{/snippet}
-
-<Story name="FirstStep">
-  {#snippet template()}
-    {@render page()}
-    <ProductTour {steps} {labels} open completedStepIds={[]} />
+<Story name="FirstStep" args={{ completedStepIds: [] }}>
+  {#snippet template(args)}
+    <ProductTourDemo {...args} />
   {/snippet}
 </Story>
 
-<Story name="MiddleStepWithHiddenTarget">
-  {#snippet template()}
-    {@render page()}
-    <ProductTour {steps} {labels} open completedStepIds={['list']} />
+<Story name="MiddleStepWithHiddenTarget" args={{ completedStepIds: ['list'] }}>
+  {#snippet template(args)}
+    <ProductTourDemo {...args} />
   {/snippet}
 </Story>
 
-<Story name="LastStep">
-  {#snippet template()}
-    {@render page()}
-    <ProductTour {steps} {labels} open completedStepIds={['list', 'open']} />
+<Story name="LastStep" args={{ completedStepIds: ['list', 'open'] }}>
+  {#snippet template(args)}
+    <ProductTourDemo {...args} />
   {/snippet}
 </Story>
 
-<Story name="Compact" parameters={{ viewport: { defaultViewport: 'mobile1' } }}>
-  {#snippet template()}
-    {@render page()}
-    <ProductTour {steps} {labels} open completedStepIds={[]} />
+<Story name="Compact" parameters={{ viewport: { defaultViewport: 'mobile1' } }} args={{ completedStepIds: [] }}>
+  {#snippet template(args)}
+    <ProductTourDemo {...args} />
   {/snippet}
 </Story>
 
-<Story name="Closed">
-  {#snippet template()}
-    {@render page()}
-    <ProductTour {steps} {labels} open={false} />
+<Story name="Closed" args={{ open: false }}>
+  {#snippet template(args)}
+    <ProductTourDemo {...args} />
   {/snippet}
 </Story>

@@ -4,7 +4,7 @@ import type { DiscoveredSource, DiscoveryFetcher } from '../discover/discover';
 import { PoliteFetcher } from '../fetch/polite-fetcher';
 import { ALLOW_ALL_ROBOTS, type RobotsRules } from '../fetch/robots';
 import { FetchError, type FetchResponse, type Fetcher } from '../fetch/types';
-import { readSource, type ReadSourceOptions } from './read-source';
+import { readSource, RECENT_RESPONSES_MAX_CHARS, withRecentResponses, type ReadSourceOptions } from './read-source';
 import type { PageRenderer } from './types';
 
 interface Route {
@@ -272,6 +272,94 @@ describe('readSource', () => {
     expect(result.representations).toEqual({ markdown: 1 });
   });
 
+  it('keeps the page itself when its Markdown copy redirects out of the source', async () => {
+    const fetcher = site({
+      'https://acme.com/docs/install': { body: article('Install') },
+      'https://acme.com/docs/install.md': { redirectTo: 'https://guides.example/install.md' },
+      'https://guides.example/install.md': {
+        body: `# Install\n\nInstall anything: ${FILLER}`,
+        contentType: 'text/markdown'
+      }
+    });
+
+    const result = await readSource(options(fetcher, source('https://acme.com/docs/install')));
+
+    expect(result.tree.pages[0].content?.format).toBe('html');
+  });
+
+  it('returns a blocked read when the host refuses robots.txt, and reads nothing', async () => {
+    const fetcher = site({ 'https://acme.com/docs': { body: article('Docs home') } });
+    const refusing = {
+      ...fetcher,
+      robots: async () => {
+        throw new FetchError('blocked', 'https://acme.com/robots.txt');
+      }
+    };
+
+    const result = await readSource(options(refusing, source('https://acme.com/docs')));
+
+    expect(result.outcome).toBe('blocked');
+    expect(fetcher.requested).toEqual([]);
+  });
+
+  it('never closes a cycle of parents with the URL-path parent it falls back to', async () => {
+    const menu =
+      '<nav><ul><li><a href="/docs/a/b">B</a><ul><li><a href="/docs/a">A</a></li></ul></li>' +
+      '<li><a href="/docs/c">C</a></li><li><a href="/docs/d">D</a></li></ul></nav>';
+    const crumbs = `<script type="application/ld+json">${JSON.stringify({
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { position: 1, name: 'Gone', item: 'https://acme.com/docs/gone' },
+        { position: 2, name: 'B', item: 'https://acme.com/docs/a/b' }
+      ]
+    })}</script>`;
+    const page = (title: string, head = '') => article(title).replace('<main>', `${head}${menu}<main>`);
+    const fetcher = site({
+      'https://acme.com/docs/a': { body: page('A') },
+      'https://acme.com/docs/a/b': { body: page('B', crumbs) },
+      'https://acme.com/docs/c': { body: page('C') },
+      'https://acme.com/docs/d': { body: page('D') }
+    });
+
+    const result = await readSource(
+      options(fetcher, source('https://acme.com/docs', { redirectChain: ['https://acme.com/docs/a'] }))
+    );
+    const parentOf = new Map(result.tree.pages.map((entry) => [entry.id, entry.parentId]));
+    const reachesRoot = (id: string) => {
+      const seen = new Set<string>();
+      for (let current: string | null = id; current; current = parentOf.get(current) ?? null) {
+        if (seen.has(current)) return false;
+        seen.add(current);
+      }
+
+      return true;
+    };
+
+    expect(parentOf.size).toBe(4);
+    expect([...parentOf.keys()].every(reachesRoot)).toBe(true);
+  });
+
+  it('never calls a read complete when the sitemap lists more than the reader takes', async () => {
+    const children = Array.from({ length: 60 }, (_, index) => `https://acme.com/sitemap-${index}.xml`);
+    const fetcher = site({
+      'https://acme.com/sitemap.xml': {
+        body: `<sitemapindex>${children.map((url) => `<sitemap><loc>${url}</loc></sitemap>`).join('')}</sitemapindex>`
+      },
+      'https://acme.com/sitemap-0.xml': { body: urlset(['https://acme.com/docs', 'https://acme.com/docs/a']) },
+      'https://acme.com/docs': { body: article('Docs home') },
+      'https://acme.com/docs/a': { body: article('Alerts') }
+    });
+
+    const result = await readSource(
+      options(fetcher, source('https://acme.com/docs', { sitemapUrls: ['https://acme.com/sitemap.xml'] }))
+    );
+
+    expect(result.tree.pages).toHaveLength(2);
+    expect(result.tree.completeness.status).toBe('partial');
+    expect(result.tree.failures).toContainEqual({ url: 'https://acme.com/sitemap.xml', reason: 'sitemap-capped' });
+    expect(result.outcome).toBe('partial');
+  });
+
   it('stops trying Markdown after three pages that do not offer it', async () => {
     const urls = ['a', 'b', 'c', 'd', 'e'].map((name) => `https://acme.com/docs/${name}`);
     const routes = Object.fromEntries(urls.map((url) => [url, { body: article(`Page ${url.slice(-1)}`) }]));
@@ -303,6 +391,23 @@ describe('readSource', () => {
 
     expect(result.tree.pages).toHaveLength(0);
     expect(result.inventory.find((entry) => entry.url === 'https://acme.com/docs/meters')?.status).toBe('out-of-scope');
+  });
+
+  it('keeps a render that lands on another page of the source, under the URL it rendered at', async () => {
+    const shell =
+      '<html><head><title>Loading</title><script src="/app.js"></script></head><body><div id="app"></div></body></html>';
+    const renderer: PageRenderer = {
+      async render() {
+        return { finalUrl: 'https://acme.com/docs/b', status: 200, html: article('Meters'), observedJson: [] };
+      }
+    };
+    const fetcher = site({ 'https://acme.com/docs/a': { body: shell } });
+
+    const discovered = source('https://acme.com/docs', { redirectChain: ['https://acme.com/docs/a'] });
+
+    const result = await readSource(options(fetcher, discovered, { renderer }));
+
+    expect(result.tree.pages.map((page) => page.url)).toEqual(['https://acme.com/docs/b']);
   });
 
   it('renders pages that are script shells and reads the body from the data they load', async () => {
@@ -679,7 +784,7 @@ describe('readSource', () => {
       'https://acme.com/docs/b': { body: article('Page b') }
     });
     let finishCopy: (storedUrl: string) => void = () => undefined;
-    let pageBReadDuringCopy = false;
+    let settled = false;
 
     const reading = readSource(
       options(fetcher, source('https://acme.com/docs', { redirectChain: ['https://acme.com/docs/a'] }), {
@@ -689,12 +794,18 @@ describe('readSource', () => {
           })
       })
     );
+    void reading.then(
+      () => (settled = true),
+      () => (settled = true)
+    );
     await vi.waitFor(() => expect(fetcher.requested).toContain('https://acme.com/docs/b'));
-    pageBReadDuringCopy = true;
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    expect(settled).toBe(false);
+
     finishCopy('https://storage.example/slow.png');
     const result = await reading;
 
-    expect(pageBReadDuringCopy).toBe(true);
     expect(result.media['https://acme.com/docs/a'].images[0].storedUrl).toBe('https://storage.example/slow.png');
   });
 
@@ -1151,11 +1262,12 @@ describe('readSource', () => {
       robots: (origin) => polite.robots(origin)
     };
     const pauses: number[] = [];
-    const deadlineAt = Date.now() + 60_000;
+    const deadlineAt = 300_000;
 
     const result = await readSource(
       options(fetcher, source('https://acme.com/docs', { sitemapUrls: ['https://acme.com/sitemap.xml'] }), {
         deadlineAt,
+        now: () => now,
         sleep: async (ms) => {
           pauses.push(ms);
           await advance(ms);
@@ -1167,7 +1279,49 @@ describe('readSource', () => {
     expect(pauses).toEqual([10_000, 10_000]);
     expect(result.tree.notes).not.toContain('stopped when the site rate-limited us');
     expect(result.tree.notes).not.toContain('stopped at the time limit');
-    expect(Date.now()).toBeLessThan(deadlineAt);
+    expect(now).toBeLessThan(deadlineAt);
+  });
+
+  it('starts no page once the simulated waits of a throttling host pass the deadline', async () => {
+    const urls = Array.from({ length: 50 }, (_, index) => `https://acme.com/docs/page-${index}`);
+    const routes = site({
+      'https://acme.com/docs': { body: article('Docs home') },
+      'https://acme.com/sitemap.xml': { body: urlset(urls) },
+      ...Object.fromEntries(urls.map((url, index) => [url, { body: article(`Page ${index}`) }]))
+    });
+    let now = 0;
+    const fetcher: DiscoveryFetcher = {
+      get: async (url, requestOptions) => {
+        now += 1_000;
+
+        return routes.get(url, requestOptions);
+      },
+      robots: async () => ALLOW_ALL_ROBOTS
+    };
+
+    const result = await readSource(
+      options(fetcher, source('https://acme.com/docs', { sitemapUrls: ['https://acme.com/sitemap.xml'] }), {
+        deadlineAt: 20_000,
+        now: () => now
+      })
+    );
+
+    expect(result.tree.pages.length).toBeLessThan(20);
+    expect(result.tree.notes).toContain('stopped at the time limit');
+  });
+
+  it('stops waiting out a rate-limit pause when the caller cancels, whatever sleep it was given', async () => {
+    const throttling = site({ 'https://acme.com/docs': { status: 429, body: '' } });
+    const caller = new AbortController();
+    const reading = readSource(
+      options(throttling, source('https://acme.com/docs'), {
+        signal: caller.signal,
+        sleep: () => new Promise<void>(() => undefined)
+      })
+    );
+    setTimeout(() => caller.abort(new Error('build canceled')), 20);
+
+    await expect(reading).rejects.toThrow('build canceled');
   });
 
   it('records pages of a host the fetcher has blocked as blocked, so the source ends blocked', async () => {
@@ -1297,9 +1451,10 @@ describe('readSource', () => {
       'https://acme.com/docs/b': { body: shell }
     });
     const rendered: string[] = [];
+    let now = 0;
     const renderer: PageRenderer = {
       async render(url, renderOptions) {
-        await new Promise((resolve) => setTimeout(resolve, 300));
+        now += 300;
         renderOptions.onStart?.();
         rendered.push(url);
 
@@ -1315,7 +1470,8 @@ describe('readSource', () => {
     const result = await readSource(
       options(fetcher, source('https://acme.com/docs', { redirectChain: ['https://acme.com/docs/a'] }), {
         renderer,
-        deadlineAt: Date.now() + 1_000
+        deadlineAt: 1_000,
+        now: () => now
       })
     );
 
@@ -1417,5 +1573,44 @@ describe('readSource', () => {
     expect(rendering.tree.notes).toContain('1 pages were read without rendering: renders kept failing');
     expect(shells.sort()).toEqual(urls);
     expect(measured.sort()).toEqual(urls);
+  });
+});
+
+describe('recent responses', () => {
+  it('serves a repeated small answer from memory and never holds an answer larger than the budget', async () => {
+    const small = 'x'.repeat(1_000);
+    const large = 'y'.repeat(RECENT_RESPONSES_MAX_CHARS + 1);
+    const fetcher = site({
+      'https://acme.com/small.xml': { body: small },
+      'https://acme.com/large.xml': { body: large }
+    });
+    const recent = withRecentResponses(fetcher, new AbortController().signal);
+
+    for (const url of ['https://acme.com/small.xml', 'https://acme.com/large.xml']) {
+      await recent.get(url);
+      await recent.get(url);
+    }
+
+    expect(fetcher.requested).toEqual([
+      'https://acme.com/small.xml',
+      'https://acme.com/large.xml',
+      'https://acme.com/large.xml'
+    ]);
+  });
+
+  it('lets older answers go once the answers held pass the budget', async () => {
+    const half = 'z'.repeat(RECENT_RESPONSES_MAX_CHARS / 2 + 1);
+    const fetcher = site({
+      'https://acme.com/a.xml': { body: half },
+      'https://acme.com/b.xml': { body: half }
+    });
+    const recent = withRecentResponses(fetcher, new AbortController().signal);
+
+    await recent.get('https://acme.com/a.xml');
+    await recent.get('https://acme.com/b.xml');
+    await recent.get('https://acme.com/b.xml');
+    await recent.get('https://acme.com/a.xml');
+
+    expect(fetcher.requested).toEqual(['https://acme.com/a.xml', 'https://acme.com/b.xml', 'https://acme.com/a.xml']);
   });
 });

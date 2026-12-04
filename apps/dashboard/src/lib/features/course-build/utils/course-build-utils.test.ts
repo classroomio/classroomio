@@ -6,6 +6,7 @@ import {
   courseBuildCardBodyKey,
   courseBasisKey,
   courseProgress,
+  hasUnlistedReadyCourse,
   isOutlineBuild,
   outlineReasonKey,
   gateReasonKey,
@@ -186,4 +187,28 @@ describe('canRetryCourseBuild', () => {
       expect(canRetryCourseBuild(build({ status: 'NOTHING_TO_BUILD', gateReason }))).toBe(false);
     }
   );
+});
+
+describe('hasUnlistedReadyCourse', () => {
+  const now = Date.parse('2026-11-20T01:00:00.000Z');
+  const readyCourse = course({ status: 'READY', courseId: 'course-1' });
+
+  it('finds a ready course the list was loaded without', () => {
+    const finished = build({ status: 'COMPLETED', finishedAt: '2026-11-20T00:58:00.000Z', courses: [readyCourse] });
+
+    expect(hasUnlistedReadyCourse(finished, new Set(), now)).toBe(true);
+    expect(hasUnlistedReadyCourse(build({ courses: [readyCourse] }), new Set(), now)).toBe(true);
+  });
+
+  it('ignores courses already listed or not ready yet', () => {
+    const running = build({ courses: [readyCourse, course({ id: 'c2', status: 'WRITING', courseId: 'course-2' })] });
+
+    expect(hasUnlistedReadyCourse(running, new Set(['course-1']), now)).toBe(false);
+  });
+
+  it('ignores a build that ended long ago, so a deleted course never reloads the list', () => {
+    const old = build({ status: 'COMPLETED', finishedAt: '2026-11-19T00:00:00.000Z', courses: [readyCourse] });
+
+    expect(hasUnlistedReadyCourse(old, new Set(), now)).toBe(false);
+  });
 });

@@ -4,16 +4,18 @@
   import { Alert, AlertDescription, AlertTitle } from '@cio/ui/base/alert';
   import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
   import CircleXIcon from '@lucide/svelte/icons/circle-x';
-  import { onDestroy } from 'svelte';
+  import { onDestroy, untrack } from 'svelte';
   import { invalidateAll } from '$app/navigation';
   import { t } from '$lib/utils/functions/translations';
   import { currentOrg } from '$lib/utils/store/org';
+  import { coursesApi } from '$features/course/api/courses.svelte';
 
   import { courseBuildApi } from '../api/course-build.svelte';
   import {
     buildHeadingKey,
     canRetryCourseBuild,
     courseBuildCardBodyKey,
+    hasUnlistedReadyCourse,
     isCourseBuildActive,
     readyCourseIds,
     showsCourseBuildCard,
@@ -48,7 +50,14 @@
     const ready = readyCourseIds(build);
     const previous = knownReady;
     knownReady = ready;
-    if (previous && [...ready].some((id) => !previous.has(id))) void invalidateAll();
+    if (previous) {
+      if ([...ready].some((id) => !previous.has(id))) void invalidateAll();
+
+      return;
+    }
+
+    const listedCourseIds = untrack(() => new Set(coursesApi.orgCourses.map((course) => course.id)));
+    if (hasUnlistedReadyCourse(build, listedCourseIds)) void invalidateAll();
   });
 
   onDestroy(() => courseBuildApi.stopWatching());

@@ -24,7 +24,9 @@
   const POPOVER_GAP = 12;
   const VIEWPORT_MARGIN = 8;
   const COMPACT_MAX_WIDTH = 640;
-  const FOCUSABLE_SELECTOR = 'button:not([disabled]), [href], input:not([disabled]), [tabindex]:not([tabindex="-1"])';
+  const FOCUSABLE_SELECTOR =
+    'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+  const VISIBILITY_ATTRIBUTES = ['hidden', 'class', 'style', 'open', 'aria-hidden'];
 
   let { steps, completedStepIds = [], open, labels, onStepComplete, onFinish }: Props = $props();
 
@@ -34,6 +36,7 @@
   let viewportWidth = $state(0);
   let viewportHeight = $state(0);
   let popoverElement = $state<HTMLDivElement | null>(null);
+  let spotlightElement = $state<HTMLDivElement | null>(null);
   let popoverWidth = $state(0);
   let popoverHeight = $state(0);
 
@@ -154,6 +157,17 @@
     frameId = requestAnimationFrame(measure);
   }
 
+  function isTourNode(node: Node) {
+    return Boolean(popoverElement?.contains(node) || spotlightElement?.contains(node));
+  }
+
+  /** Re-measures when the page changes, ignoring the tour's own re-renders so measuring cannot feed itself. */
+  function handleMutations(records: MutationRecord[]) {
+    if (records.every((record) => isTourNode(record.target))) return;
+
+    scheduleMeasure();
+  }
+
   function scrollTargetIntoView(step: ProductTourStep) {
     const element = findTarget(step);
     if (!element) return;
@@ -272,8 +286,13 @@
 
     resizeObserver = new ResizeObserver(scheduleMeasure);
     resizeObserver.observe(document.documentElement);
-    mutationObserver = new MutationObserver(scheduleMeasure);
-    mutationObserver.observe(document.body, { childList: true, subtree: true });
+    mutationObserver = new MutationObserver(handleMutations);
+    mutationObserver.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: VISIBILITY_ATTRIBUTES
+    });
     window.addEventListener('resize', scheduleMeasure);
     window.addEventListener('scroll', scheduleMeasure, true);
     document.addEventListener('click', handleDocumentClick, true);
@@ -327,6 +346,7 @@
 
 {#if isVisible && activeStep}
   <div
+    bind:this={spotlightElement}
     aria-hidden="true"
     class="ui:pointer-events-none ui:fixed ui:z-modal ui:rounded-md ui:outline ui:outline-2 ui:outline-primary ui:shadow-[0_0_0_9999px_rgb(0_0_0/0.55)] ui:transition-[top,left,width,height] ui:duration-200 ui:motion-reduce:transition-none"
     style={spotlightStyle}

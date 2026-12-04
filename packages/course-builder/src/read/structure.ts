@@ -152,8 +152,8 @@ export function navigationTree(html: string, pageUrl: string, isInScope: InScope
         }
 
         $(item)
-          .children('ul, ol')
-          .add($(item).children().children('ul, ol'))
+          .find('ul, ol')
+          .filter((__, child) => $(child).parentsUntil(item, 'ul, ol').length === 0)
           .each((__, child) => walk(child, nodeId ?? parentId));
       });
   };
@@ -228,7 +228,7 @@ function linkedWords(content: PageContent, pageUrl: string, isInScope: InScope):
       if (image) return '';
       if (linksAway(href)) linked += countWords(label);
 
-      return label;
+      return ` ${label} `;
     });
 
     return { words: countWords(text), linked };
@@ -236,6 +236,7 @@ function linkedWords(content: PageContent, pageUrl: string, isInScope: InScope):
 
   const $ = cheerio.load(content.text);
   $(BLOCK_ELEMENTS).before(' ').after(' ');
+  $('a[href]').before(' ').after(' ');
   const linked = $('a[href]')
     .toArray()
     .filter((link) => linksAway($(link).attr('href')))
@@ -378,9 +379,19 @@ export function pageDataTree(
   const result = emptyResult();
   const seen = new Set<unknown>();
 
+  const knownUrlOf = (record: Record<string, unknown>): string | null => {
+    for (const key of URL_KEYS) {
+      const value = record[key];
+      const url = typeof value === 'string' && value.trim() ? resolve(value, pageUrl) : null;
+      if (url && isKnownPage(url)) return url;
+    }
+
+    return null;
+  };
+
   const nodeIdOf = (record: Record<string, unknown>, parentId: string | null): string | null => {
-    const url = resolve(stringField(record, URL_KEYS) ?? undefined, pageUrl);
-    if (url && isKnownPage(url)) return url;
+    const url = knownUrlOf(record);
+    if (url) return url;
 
     const title = stringField(record, TITLE_KEYS);
     if (!title) return null;
@@ -394,11 +405,8 @@ export function pageDataTree(
   const treeArrays = new Map<unknown[], boolean>();
   const records = (array: unknown[]) =>
     array.filter((item): item is Record<string, unknown> => !!item && typeof item === 'object' && !Array.isArray(item));
-  const isPageItem = (item: Record<string, unknown>) => {
-    const url = resolve(stringField(item, URL_KEYS) ?? undefined, pageUrl);
-
-    return url !== null && isKnownPage(url) && stringField(item, TITLE_KEYS) !== null;
-  };
+  const isPageItem = (item: Record<string, unknown>) =>
+    knownUrlOf(item) !== null && stringField(item, TITLE_KEYS) !== null;
   const isTreeArray = (array: unknown[], depth = 0): boolean => {
     const cached = treeArrays.get(array);
     if (cached !== undefined) return cached;

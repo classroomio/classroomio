@@ -101,6 +101,9 @@
   let saveRetryDelay = SAVE_RETRY_BASE_MS;
   let saveInFlight: Promise<void> | null = null;
   let isSaveQueued = false;
+  let isSaveScheduled = false;
+  let isBusinessSubmitted = false;
+  let isUnmounted = false;
 
   const hasAi = $derived(onboardingFlowApi.state?.capabilities.ai ?? true);
   const domainSuffix = `.${TENANT_ROOT_DOMAIN}`;
@@ -209,8 +212,19 @@
   ]);
 
   function scheduleSave(delay = ONBOARDING_DRAFT_SAVE_DEBOUNCE_MS) {
+    if (isUnmounted) return;
+
     clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => void save(), delay);
+    isSaveScheduled = true;
+    saveTimer = setTimeout(() => {
+      isSaveScheduled = false;
+      void save();
+    }, delay);
+  }
+
+  function cancelScheduledSave() {
+    clearTimeout(saveTimer);
+    isSaveScheduled = false;
   }
 
   /** Saves the draft one request at a time. A save asked for meanwhile sends the latest answers once the current one ends. */
@@ -473,13 +487,14 @@
   }
 
   async function submit() {
-    clearTimeout(saveTimer);
+    cancelScheduledSave();
     await saveInFlight;
 
     const businessSaved = await onboardingFlowApi.submitBusiness(businessSubmitFromAnswers(answers), {
       navigate: false
     });
 
+    isBusinessSubmitted = businessSaved;
     if (!businessSaved) {
       const businessErrors = onboardingFlowApi.errors;
       if (businessErrors && Object.keys(businessErrors).length > 0) {
@@ -497,6 +512,7 @@
 
     if (workspaceSaved) return;
 
+    isBusinessSubmitted = false;
     const { fullname, orgName, siteName } = onboardingFlowApi.errors;
     if (!fullname && !orgName && !siteName) return;
 
@@ -561,7 +577,7 @@
   }
 
   function handlePageHide() {
-    clearTimeout(saveTimer);
+    cancelScheduledSave();
     void onboardingFlowApi.flushBusinessDraft(businessDraftFromAnswers(answers));
   }
 
@@ -590,9 +606,13 @@
     window.addEventListener('pagehide', handlePageHide);
 
     return () => {
+      isUnmounted = true;
       window.removeEventListener('pagehide', handlePageHide);
-      clearTimeout(saveTimer);
       clearTimeout(advanceTimer);
+
+      const hasUnsavedEdits = isSaveScheduled && !isBusinessSubmitted;
+      cancelScheduledSave();
+      if (hasUnsavedEdits) void save();
     };
   });
 </script>

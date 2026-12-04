@@ -28,7 +28,7 @@ export interface PublishPackageCourseInput {
   existingCourseId?: string | null;
   /**
    * Called once the course exists, before it is filled, so a retry can pass it back as `existingCourseId`. When it
-   * throws, the new course is deleted.
+   * throws, the new course is deleted and its error is the one thrown, even when the deletion fails.
    */
   onCourseCreated?: (courseId: string) => Promise<void>;
   /** The look its pages are compiled with; the default theme when absent. */
@@ -154,7 +154,9 @@ export async function publishImportDraft(input: PublishImportDraftInput) {
     try {
       await input.onCourseCreated?.(courseId);
     } catch (error) {
-      await deleteCourse(courseId);
+      await deleteCourse(courseId).catch((cleanupError: unknown) =>
+        console.error('course-build.unrecorded_course_delete_failed', { courseId, error: String(cleanupError) })
+      );
       throw error;
     }
   }

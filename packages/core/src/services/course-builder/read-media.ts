@@ -16,6 +16,7 @@ export const extractPdfText: PdfTextExtractor = async (bytes, options) => {
   const pdfParse = (await import('pdf-parse')).default;
   const timeout = AbortSignal.timeout(PDF_EXTRACT_TIMEOUT_MS);
   const stop = options?.signal ? AbortSignal.any([options.signal, timeout]) : timeout;
+  stop.throwIfAborted();
   const result = await untilAborted(pdfParse(bytes), stop);
 
   return result.text;
@@ -49,7 +50,8 @@ function untilAborted<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {
  * first of `languages()`. A build pays for them from its own `budget`, not the organisation's AI balance, so neither
  * the plan nor the balance gates them. Undefined when no provider key is configured, so videos are then only embedded.
  * A video the budget cannot cover, or the provider refuses, has no captions and is skipped. An aborted `signal` ends
- * the wait; a provider call already sent still completes and is cached.
+ * the wait and stops a provider call not yet sent, freeing its reservation; one already sent still completes, is
+ * charged and is cached.
  */
 export function captionsProviderFor(
   budget: YoutubeCaptionBudget,
@@ -70,7 +72,8 @@ export function captionsProviderFor(
       canonicalUrl,
       preferredLanguages,
       apiKey,
-      billing: { budget }
+      billing: { budget },
+      signal: options?.signal
     });
     const outcome = options?.signal ? await untilAborted(fetching, options.signal) : await fetching;
     if ('unavailable' in outcome) return null;

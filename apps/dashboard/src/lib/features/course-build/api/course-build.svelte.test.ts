@@ -138,6 +138,25 @@ describe('courseBuildApi.retry', () => {
     expect(retryPost).toHaveBeenCalledTimes(1);
   });
 
+  it('does not start polling when the card stopped watching while the retry was in flight', async () => {
+    let finish: () => void = () => {};
+    retryPost.mockImplementation(
+      () =>
+        new Promise((done) => {
+          finish = () => done({ status: 200, json: () => Promise.resolve({ success: true, data: { id: 'b2' } }) });
+        })
+    );
+    latestGet.mockImplementation(() => respond(200, { success: true, data: summary('RUNNING') }));
+
+    const retrying = courseBuildApi.retry();
+    courseBuildApi.stopWatching();
+    finish();
+
+    expect(await retrying).toBe(true);
+    await vi.advanceTimersByTimeAsync(COURSE_BUILD_POLL_INTERVAL_MS * 2);
+    expect(latestGet).not.toHaveBeenCalled();
+  });
+
   it('keeps a single poll when watching restarts', async () => {
     latestGet.mockImplementation(() => respond(200, { success: true, data: summary('RUNNING') }));
 

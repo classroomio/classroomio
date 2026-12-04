@@ -122,9 +122,9 @@
   {/snippet}
 </Story>
 
-<Story name="With Notch">
-  {#snippet template()}
-    <Card.Root class="w-full max-w-sm" notch>
+<Story name="With Notch" args={{ notch: true }}>
+  {#snippet template(args)}
+    <Card.Root class="w-full max-w-sm" notch={args.notch}>
       <Card.Header>
         <Card.Title>Your workspace</Card.Title>
         <Card.Description>The notch cuts a tab out of the top edge.</Card.Description>

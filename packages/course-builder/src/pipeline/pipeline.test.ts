@@ -796,6 +796,7 @@ describe('planning pages', () => {
     page('acme.com', 'guide', 'A guide to inspections', 12)
   ]);
   const siteCards = [cardFor('features', 'explainer'), cardFor('claims', 'promotional'), cardFor('guide', 'article')];
+  const docsCards = [cardFor('work-orders', 'how-to'), cardFor('assets', 'how-to'), cardFor('start', 'overview')];
   const cardsById = (cards: PageCard[]) => new Map(cards.map((card) => [card.pageId, card]));
 
   it('teaches from product pages when there is no documentation, and keeps promotional ones as reference', () => {
@@ -808,18 +809,31 @@ describe('planning pages', () => {
 
   it('plans a short documentation page with plenty of product pages as product-page material', () => {
     const stub = readStage('help-center', 'help.acme.com', [page('help.acme.com', 'start', 'Start', 3)]);
-    const chosen = planningPages(prepareCorpus([siteRead, stub], 'en'), cardsById(siteCards));
+    const chosen = planningPages(prepareCorpus([siteRead, stub], 'en'), cardsById([...siteCards, ...docsCards]));
 
     expect(chosen.pages.map((entry) => entry.title)).toContain('Features');
     expect(chosen.material).toBe('product-pages');
   });
 
   it('lets sufficient documentation supersede product pages, but keeps the site’s articles for topic courses', () => {
-    const chosen = planningPages(prepareCorpus([siteRead, docsRead], 'en'), cardsById(siteCards));
+    const chosen = planningPages(prepareCorpus([siteRead, docsRead], 'en'), cardsById([...siteCards, ...docsCards]));
 
     expect(chosen.pages.map((entry) => entry.title)).toEqual(['Work orders', 'Assets', 'A guide to inspections']);
     expect(chosen.reference.map((entry) => entry.title)).toEqual(['Features', 'Why Acme']);
     expect(chosen.material).toBe('documentation');
+  });
+
+  it('keeps a page whose card failed out of the lesson sources, as reference', () => {
+    const withoutClaimsCard = siteCards.filter((card) => card.pageId !== 'claims');
+    const withoutAssetsCard = [...withoutClaimsCard, ...docsCards.filter((card) => card.pageId !== 'assets')];
+
+    const fromSite = planningPages(prepareCorpus([siteRead], 'en'), cardsById(withoutClaimsCard));
+    const fromDocs = planningPages(prepareCorpus([siteRead, docsRead], 'en'), cardsById(withoutAssetsCard));
+
+    expect(fromSite.pages.map((entry) => entry.title)).toEqual(['Features', 'A guide to inspections']);
+    expect(fromSite.reference.map((entry) => entry.title)).toEqual(['Why Acme']);
+    expect(fromDocs.pages.map((entry) => entry.title)).not.toContain('Assets');
+    expect(fromDocs.reference.map((entry) => entry.title)).toContain('Assets');
   });
 
   it('plans one or two courses from product pages, however many the scope allows, and nothing when all are promotional', async () => {
@@ -993,5 +1007,18 @@ describe('cards while sources are read', () => {
       'teams',
       'work-orders'
     ]);
+  });
+
+  it('cards a page again when its cached card was made from other text', async () => {
+    const { caller, prompts } = cardingCaller();
+    const early = await cardSource(caller, help, 'en');
+    const stale = new Map(early.cards).set('assets', { ...early.cards.get('assets')!, contentHash: 'older-text' });
+    const prepared = prepareCorpus([help, product], 'en');
+    const cardCalls = () => prompts.filter((prompt) => prompt.startsWith('<page ')).length;
+    const before = cardCalls();
+
+    await understandStage(caller, prepared, { cachedCards: stale });
+
+    expect(cardCalls() - before).toBe(2);
   });
 });

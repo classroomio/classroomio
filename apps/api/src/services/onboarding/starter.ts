@@ -27,7 +27,8 @@ import {
   renameStarterDraft,
   replaceStarterDraftContent,
   setStarterDraftArchived,
-  updateStarterJob
+  updateStarterJob,
+  withStarterCoursesLock
 } from '@cio/db/queries';
 import { getProfileById } from '@cio/db/queries/auth';
 import type { TCourseImportDraft, TOnboardingStarterJob } from '@cio/db/types';
@@ -293,12 +294,33 @@ export async function getStarterStatus(profileId: string) {
   };
 }
 
+/** Whether the website build behind a starter job has already created a course in the organisation. */
+async function hasBuiltCourses(courseBuildJobId: string | null): Promise<boolean> {
+  if (!courseBuildJobId) return false;
+
+  const build = await getCourseBuildSummary(courseBuildJobId);
+
+  return Boolean(build?.courses.some((course) => course.status === 'READY' && course.courseId));
+}
+
+function coursesAlreadyCreated(): AppError {
+  return new AppError('Starter courses were already created', ErrorCodes.ONBOARDING_PHASE_MISMATCH, 409);
+}
+
 /**
- * Replaces the current drafts with a fresh set built from the current answers. Allowed a limited number of times,
- * only before the starter courses are created, and not when both the old and the new job are sample jobs, because
- * they would produce the same content.
+ * Stops the website build behind `job` so it creates no further course. Throws when the build created one already,
+ * before or while it was being canceled, so a regeneration never adds a second set of courses beside it.
  */
-export async function regenerateStarterCourses(profileId: string) {
+async function stopWebsiteBuildBeforeFirstCourse(job: TOnboardingStarterJob): Promise<void> {
+  if (!job.courseBuildJobId) return;
+
+  if (await hasBuiltCourses(job.courseBuildJobId)) throw coursesAlreadyCreated();
+
+  await cancelCourseBuild(job.courseBuildJobId);
+  if (await hasBuiltCourses(job.courseBuildJobId)) throw coursesAlreadyCreated();
+}
+
+async function replaceStarterJob(profileId: string) {
   const { organizationId, job } = await requireStarterContext(profileId, ['customise']);
   const { input, mode } = await buildStarterInput(organizationId, profileId);
 
@@ -307,18 +329,16 @@ export async function regenerateStarterCourses(profileId: string) {
   }
 
   const drafts = await listStarterDrafts(organizationId, job.id);
-  if (drafts.some((draft) => draft.status === 'PUBLISHED')) {
-    throw new AppError('Starter courses were already created', ErrorCodes.ONBOARDING_PHASE_MISMATCH, 409);
-  }
+  if (drafts.some((draft) => draft.status === 'PUBLISHED')) throw coursesAlreadyCreated();
 
   const jobCount = await countStarterJobs(organizationId);
   if (jobCount - 1 >= STARTER_REGENERATIONS_PER_ORG) {
     throw new AppError('Regeneration limit reached', ErrorCodes.ONBOARDING_REGENERATE_LIMIT, 429);
   }
 
+  await stopWebsiteBuildBeforeFirstCourse(job);
   await cancelActiveStarterJobs(organizationId);
   await archiveUnpublishedStarterDrafts(organizationId, job.id);
-  if (job.courseBuildJobId) await cancelCourseBuild(job.courseBuildJobId);
 
   const nextJob = await createStarterJob({
     organizationId,
@@ -340,6 +360,18 @@ export async function regenerateStarterCourses(profileId: string) {
       answers_changed: hashGenerationAnswers(input) !== hashGenerationAnswers(job.input)
     }
   });
+}
+
+/**
+ * Replaces the current drafts with a fresh set built from the current answers. Allowed a limited number of times,
+ * only before any starter course exists (from drafts or from the website build), and not when both the old and the
+ * new job are sample jobs, because they would produce the same content. Runs under the organisation's starter-courses
+ * lock, so two requests at once regenerate one after the other.
+ */
+export async function regenerateStarterCourses(profileId: string) {
+  const { organizationId } = await requireStarterContext(profileId, ['customise']);
+
+  await withStarterCoursesLock(organizationId, () => replaceStarterJob(profileId));
 
   return getStarterStatus(profileId);
 }
@@ -428,9 +460,11 @@ async function createStarterCourse(params: {
     courseId = course.id;
   } catch (error) {
     const concurrentCourse = await getCourseBySeedKey(seedKey);
-    if (concurrentCourse) return concurrentCourse.id;
+    if (!concurrentCourse) throw error;
 
-    throw error;
+    await markStarterDraftPublished(draft.id, concurrentCourse.id);
+
+    return concurrentCourse.id;
   }
 
   try {
@@ -541,11 +575,16 @@ async function syncProductNameInDrafts(
 }
 
 /**
- * Creates one unpublished course per live starter draft and returns their ids. Safe to call twice: a draft that
- * already has a course is skipped, and a course is found by its seed key before one is created. If a course fails
- * halfway it is deleted, so a retry starts that slot again from scratch.
+ * Creates one unpublished course per live starter draft and returns their ids, under the organisation's
+ * starter-courses lock. Safe to call twice: a draft that already has a course is skipped. A course found by its seed
+ * key is one an earlier apply finished but could not link, since a failed apply deletes its course, so it is linked to
+ * its draft here. If a course fails halfway it is deleted, so a retry starts that slot again from scratch.
  */
 export async function applyStarterDrafts(organizationId: string, profileId: string): Promise<string[]> {
+  return withStarterCoursesLock(organizationId, () => createStarterCourses(organizationId, profileId));
+}
+
+async function createStarterCourses(organizationId: string, profileId: string): Promise<string[]> {
   const job = await getLatestStarterJob(organizationId);
   if (!job) return [];
 
@@ -562,12 +601,18 @@ export async function applyStarterDrafts(organizationId: string, profileId: stri
     if (draft.status === 'ARCHIVED') continue;
 
     try {
+      if (draft.publishedCourseId) {
+        courseIds.push(draft.publishedCourseId);
+        continue;
+      }
+
       const { slot } = toDraftSummary(draft);
       const seedKey = buildStarterCourseSeedKey(organizationId, slot);
-      const existingId = draft.publishedCourseId ?? (await getCourseBySeedKey(seedKey))?.id;
+      const unlinkedCourse = await getCourseBySeedKey(seedKey);
 
-      if (existingId) {
-        courseIds.push(existingId);
+      if (unlinkedCourse) {
+        await markStarterDraftPublished(draft.id, unlinkedCourse.id);
+        courseIds.push(unlinkedCourse.id);
         continue;
       }
 

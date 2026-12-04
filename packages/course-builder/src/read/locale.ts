@@ -66,6 +66,25 @@ export function textLanguage(text: string): string | null {
   return first[0];
 }
 
+const HTML_OPENING_TAG = /<html\b([^>]*)>/i;
+const LANG_ATTRIBUTE = /(?:^|\s)lang\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/i;
+
+/** The language tag a page's `<html lang>` declares, lowercased with hyphens, when it is a well-formed BCP 47 tag. */
+function declaredLanguage(html: string): string | null {
+  const attributes = html.match(HTML_OPENING_TAG)?.[1];
+  const match = attributes?.match(LANG_ATTRIBUTE);
+  const value = (match?.[1] ?? match?.[2] ?? match?.[3] ?? '').trim().replace(/_/g, '-');
+  if (!value) return null;
+
+  try {
+    const [tag] = Intl.getCanonicalLocales(value);
+
+    return tag.toLowerCase();
+  } catch {
+    return null;
+  }
+}
+
 function visibleText(html: string): string {
   return html
     .replace(/<(script|style|noscript|template)\b[\s\S]*?<\/\1>/gi, ' ')
@@ -78,8 +97,8 @@ function visibleText(html: string): string {
  * the page declares nothing (hosted wikis and help centres often serve every language without saying which).
  */
 export function pageLocale(html: string, url: string): string | null {
-  const lang = html.match(/<html[^>]+lang=["']([a-z]{2}(?:[-_][a-z0-9]{2,4})?)["']/i)?.[1];
-  if (lang) return lang.toLowerCase();
+  const lang = declaredLanguage(html);
+  if (lang) return lang;
 
   const firstSegment = new URL(url).pathname.split('/').filter(Boolean)[0];
   if (firstSegment && isLanguageCode(firstSegment)) return firstSegment.toLowerCase();

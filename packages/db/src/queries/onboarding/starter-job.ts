@@ -1,6 +1,6 @@
 import * as schema from '@db/schema';
 
-import { and, count, desc, eq, inArray } from 'drizzle-orm';
+import { and, count, desc, eq, inArray, sql } from 'drizzle-orm';
 
 import { db, type DbOrTxClient } from '@db/drizzle';
 import type { TNewOnboardingStarterJob, TOnboardingStarterJob } from '@db/types';
@@ -8,7 +8,24 @@ import type { TNewOnboardingStarterJob, TOnboardingStarterJob } from '@db/types'
 const ACTIVE_STATUSES = ['PENDING', 'RUNNING'] as const;
 
 /**
- * Inserts a job, or returns the job already running for the same organization and input.
+ * Runs `work` while holding the organisation's starter-courses lock, so a regeneration and an apply for one
+ * organisation never interleave. The lock lives in its own transaction and `work` runs its queries outside it, so it
+ * must not depend on the lock's transaction. Returns what `work` returns.
+ */
+export async function withStarterCoursesLock<Result>(
+  organizationId: string,
+  work: () => Promise<Result>
+): Promise<Result> {
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`onboarding_starter_courses:${organizationId}`}))`);
+
+    return work();
+  });
+}
+
+/**
+ * Inserts a job, or returns the job already created for the same organization and input: the active one, or, when
+ * that job finished between the conflict and the lookup, the newest one with that input.
  */
 export async function createStarterJob(
   values: TNewOnboardingStarterJob,
@@ -22,21 +39,21 @@ export async function createStarterJob(
       .returning();
     if (created) return created;
 
-    const [active] = await dbClient
+    const [existing] = await dbClient
       .select()
       .from(schema.onboardingStarterJob)
       .where(
         and(
           eq(schema.onboardingStarterJob.organizationId, values.organizationId),
-          eq(schema.onboardingStarterJob.inputHash, values.inputHash),
-          inArray(schema.onboardingStarterJob.status, [...ACTIVE_STATUSES])
+          eq(schema.onboardingStarterJob.inputHash, values.inputHash)
         )
       )
+      .orderBy(desc(schema.onboardingStarterJob.createdAt))
       .limit(1);
 
-    if (!active) throw new Error('Failed to create starter job');
+    if (!existing) throw new Error('Failed to create starter job');
 
-    return active;
+    return existing;
   } catch (error) {
     console.error('createStarterJob error:', error);
     throw new Error('Failed to create starter job');

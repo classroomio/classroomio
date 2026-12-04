@@ -16,8 +16,11 @@ const API = 'https://www.googleapis.com/youtube/v3';
 const MAX_VIDEOS = 500;
 const API_PAGE = 50;
 
-async function getJson<Data>(fetcher: Fetcher, url: string): Promise<Data | null> {
-  const response = await fetcher.get(url, { accept: 'application/json' });
+const CHANNEL_ID = /^UC[\w-]+$/;
+const YOUTUBE_HOST = /^(?:www\.|m\.)?youtube\.com$/i;
+
+async function getJson<Data>(fetcher: Fetcher, url: string, signal?: AbortSignal): Promise<Data | null> {
+  const response = await fetcher.get(url, { accept: 'application/json', signal });
   if (response.status !== 200) return null;
 
   try {
@@ -27,19 +30,36 @@ async function getJson<Data>(fetcher: Fetcher, url: string): Promise<Data | null
   }
 }
 
+/** The `UC…` id a YouTube `/channel/` URL names, or null for any other URL. */
+function channelIdInUrl(url: string): string | null {
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return null;
+  }
+  if (!YOUTUBE_HOST.test(parsed.hostname)) return null;
+
+  const [first, id] = parsed.pathname.split('/').filter(Boolean);
+
+  return first === 'channel' && id && CHANNEL_ID.test(id) ? id : null;
+}
+
 /** The channel id (`UC…`) from a channel URL, reading the channel page when the URL names a handle or custom name. */
-export async function channelIdOf(fetcher: Fetcher, channelUrl: string): Promise<string | null> {
-  const direct = channelUrl.match(/youtube\.com\/channel\/(UC[\w-]+)/)?.[1];
+export async function channelIdOf(fetcher: Fetcher, channelUrl: string, signal?: AbortSignal): Promise<string | null> {
+  const direct = channelIdInUrl(channelUrl);
   if (direct) return direct;
 
-  const page = await fetcher.get(channelUrl);
+  const page = await fetcher.get(channelUrl, { signal });
   if (page.status !== 200) return null;
 
   const $ = cheerio.load(page.body);
   const canonical = $('link[rel="canonical"]').attr('href') ?? '';
-  const fromMeta = $('meta[itemprop="channelId"], meta[itemprop="identifier"]').attr('content') ?? '';
+  const fromMeta = ($('meta[itemprop="channelId"], meta[itemprop="identifier"]').attr('content') ?? '').trim();
+  const fromCanonical = channelIdInUrl(canonical);
+  if (fromCanonical) return fromCanonical;
 
-  return canonical.match(/channel\/(UC[\w-]+)/)?.[1] ?? (fromMeta.startsWith('UC') ? fromMeta : null);
+  return CHANNEL_ID.test(fromMeta) ? fromMeta : null;
 }
 
 interface ApiList<Item> {
@@ -51,12 +71,14 @@ async function apiVideos(
   fetcher: Fetcher,
   apiKey: string,
   channelId: string,
-  fetchedAt: string
+  fetchedAt: string,
+  signal?: AbortSignal
 ): Promise<ChannelVideo[]> {
   const key = encodeURIComponent(apiKey);
   const channels = await getJson<ApiList<{ contentDetails?: { relatedPlaylists?: { uploads?: string } } }>>(
     fetcher,
-    `${API}/channels?part=contentDetails&id=${channelId}&key=${key}`
+    `${API}/channels?part=contentDetails&id=${encodeURIComponent(channelId)}&key=${key}`,
+    signal
   );
   const uploads = channels?.items?.[0]?.contentDetails?.relatedPlaylists?.uploads;
   if (!uploads) return [];
@@ -66,7 +88,8 @@ async function apiVideos(
   do {
     const page = await getJson<ApiList<{ contentDetails: { videoId: string } }>>(
       fetcher,
-      `${API}/playlistItems?part=contentDetails&maxResults=${API_PAGE}&playlistId=${uploads}&pageToken=${pageToken}&key=${key}`
+      `${API}/playlistItems?part=contentDetails&maxResults=${API_PAGE}&playlistId=${encodeURIComponent(uploads)}&pageToken=${encodeURIComponent(pageToken)}&key=${key}`,
+      signal
     );
     ids.push(...(page?.items ?? []).map((item) => item.contentDetails.videoId));
     pageToken = page?.nextPageToken ?? '';
@@ -74,13 +97,17 @@ async function apiVideos(
 
   const videos: ChannelVideo[] = [];
   for (let start = 0; start < ids.length; start += API_PAGE) {
+    const pageIds = ids
+      .slice(start, start + API_PAGE)
+      .map(encodeURIComponent)
+      .join(',');
     const details = await getJson<
       ApiList<{
         id: string;
         snippet: { title: string; description: string; publishedAt: string };
         status: { privacyStatus: string; embeddable: boolean };
       }>
-    >(fetcher, `${API}/videos?part=snippet,status&id=${ids.slice(start, start + API_PAGE).join(',')}&key=${key}`);
+    >(fetcher, `${API}/videos?part=snippet,status&id=${pageIds}&key=${key}`, signal);
     for (const item of details?.items ?? []) {
       if (item.status.privacyStatus !== 'public' || !item.status.embeddable) continue;
 
@@ -98,10 +125,19 @@ async function apiVideos(
   return videos;
 }
 
-async function feedVideos(fetcher: Fetcher, channelId: string, fetchedAt: string): Promise<ChannelVideo[]> {
-  const feed = await fetcher.get(`https://www.youtube.com/feeds/videos.xml?channel_id=${channelId}`, {
-    accept: 'application/atom+xml'
-  });
+async function feedVideos(
+  fetcher: Fetcher,
+  channelId: string,
+  fetchedAt: string,
+  signal?: AbortSignal
+): Promise<ChannelVideo[]> {
+  const feed = await fetcher.get(
+    `https://www.youtube.com/feeds/videos.xml?channel_id=${encodeURIComponent(channelId)}`,
+    {
+      accept: 'application/atom+xml',
+      signal
+    }
+  );
   if (feed.status !== 200) return [];
 
   const $ = cheerio.load(feed.body, { xml: true });
@@ -119,8 +155,15 @@ async function feedVideos(fetcher: Fetcher, channelId: string, fetchedAt: string
   for (const entry of entries) {
     const url = `https://www.youtube.com/watch?v=${entry.id}`;
     const embeddable = await fetcher
-      .get(`https://www.youtube.com/oembed?url=${encodeURIComponent(url)}&format=json`, { accept: 'application/json' })
-      .catch(() => null);
+      .get(`https://www.youtube.com/oembed?url=${encodeURIComponent(url)}&format=json`, {
+        accept: 'application/json',
+        signal
+      })
+      .catch((error: unknown) => {
+        if (signal?.aborted) throw error;
+
+        return null;
+      });
     if (embeddable?.status === 200) videos.push({ ...entry, url, fetchedAt });
   }
 
@@ -130,22 +173,33 @@ async function feedVideos(fetcher: Fetcher, channelId: string, fetchedAt: string
 /**
  * The public, embeddable videos of an organisation's own channel: through the YouTube Data API when there is a key,
  * else the channel feed (its latest 15) with each video confirmed embeddable through oEmbed. YouTube's robots.txt
- * refuses the feed to named crawlers, so without a key this is usually empty; never an error, since videos are optional.
+ * refuses the feed to named crawlers, so without a key this is usually empty. Never an error, since videos are optional,
+ * except that an aborted `signal` rejects with its reason.
  */
 export async function channelVideos(
   fetcher: Fetcher,
   channelUrl: string,
-  options: { apiKey?: string; fetchedAt: string }
+  options: { apiKey?: string; fetchedAt: string; signal?: AbortSignal }
 ): Promise<ChannelVideo[]> {
-  const channelId = await channelIdOf(fetcher, channelUrl).catch(() => null);
+  const { signal } = options;
+  const unlessAborted =
+    <T>(fallback: T) =>
+    (error: unknown): T => {
+      if (signal?.aborted) throw error;
+
+      return fallback;
+    };
+  const channelId = await channelIdOf(fetcher, channelUrl, signal).catch(unlessAborted(null));
   if (!channelId) return [];
 
   if (options.apiKey) {
-    const videos = await apiVideos(fetcher, options.apiKey, channelId, options.fetchedAt).catch(() => null);
+    const videos = await apiVideos(fetcher, options.apiKey, channelId, options.fetchedAt, signal).catch(
+      unlessAborted(null)
+    );
     if (videos) return videos;
   }
 
-  return feedVideos(fetcher, channelId, options.fetchedAt).catch(() => []);
+  return feedVideos(fetcher, channelId, options.fetchedAt, signal).catch(unlessAborted([] as ChannelVideo[]));
 }
 
 const STOP_WORDS = new Set([

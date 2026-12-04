@@ -23,6 +23,17 @@ vi.mock('@api/services/course-import/course-import', async (importOriginal) => {
   };
 });
 
+const brandControl = vi.hoisted(() => ({ brands: new Map<string, Promise<Record<string, unknown>>>() }));
+
+vi.mock('@cio/core/services/onboarding/index', async (importOriginal) => {
+  const original = await importOriginal<typeof import('@cio/core/services/onboarding/index')>();
+
+  return {
+    ...original,
+    extractWebsiteBrand: async (websiteUrl: string) => brandControl.brands.get(websiteUrl) ?? {}
+  };
+});
+
 describe.skipIf(!runIntegration)('onboarding v2 flow', () => {
   const ownerIds: string[] = [];
   let services: typeof import('@api/services/onboarding');
@@ -181,6 +192,109 @@ describe.skipIf(!runIntegration)('onboarding v2 flow', () => {
     expect([...applied.starterCourseIds].sort()).toEqual(courses.map((course) => course.id).sort());
     expect(courses.some((course) => course.title.includes('Renamed Co'))).toBe(true);
     expect(courses.some((course) => course.title.includes('Rollback Co'))).toBe(false);
+  });
+
+  async function createOwnerWithStarterDrafts(name: string, siteName: string) {
+    const ownerId = await createOwnerAtWorkspace(name);
+    const workspace = await services.submitWorkspace(ownerId, { fullname: name, orgName: `${name} Co`, siteName });
+
+    return { ownerId, organizationId: workspace.organization!.id };
+  }
+
+  async function starterDraftRows(organizationId: string) {
+    const { listStarterDrafts, getLatestStarterJob } = await import('@cio/db/queries');
+    const job = await getLatestStarterJob(organizationId);
+
+    return listStarterDrafts(organizationId, job!.id);
+  }
+
+  it('links a course an earlier apply created but could not link, instead of creating another', async () => {
+    const { eq } = await import('drizzle-orm');
+    const { ownerId, organizationId } = await createOwnerWithStarterDrafts(
+      'Link Owner',
+      `ln-${randomUUID().slice(0, 6)}`
+    );
+    const customise = { orgName: 'Link Co', brandColour: 'blue', landingTheme: 'quartz' } as never;
+    const applied = await services.applyCustomisation(ownerId, customise);
+    const [unlinked] = await starterDraftRows(organizationId);
+    await db
+      .update(schema.courseImportDraft)
+      .set({ status: 'DRAFT', publishedCourseId: null })
+      .where(eq(schema.courseImportDraft.id, unlinked.id));
+
+    const reapplied = await services.applyCustomisation(ownerId, customise);
+
+    expect([...reapplied.starterCourseIds].sort()).toEqual([...applied.starterCourseIds].sort());
+    const relinked = (await starterDraftRows(organizationId)).find((draft) => draft.id === unlinked.id);
+    expect(relinked).toMatchObject({ status: 'PUBLISHED', publishedCourseId: unlinked.publishedCourseId });
+  });
+
+  it('creates one set of starter courses when customise is applied twice at once', async () => {
+    const { ownerId, organizationId } = await createOwnerWithStarterDrafts(
+      'Twice Owner',
+      `tw-${randomUUID().slice(0, 6)}`
+    );
+    const customise = { orgName: 'Twice Co', brandColour: 'blue', landingTheme: 'quartz' } as never;
+
+    const [first, second] = await Promise.all([
+      services.applyCustomisation(ownerId, customise),
+      services.applyCustomisation(ownerId, customise)
+    ]);
+
+    expect([...second.starterCourseIds].sort()).toEqual([...first.starterCourseIds].sort());
+    const drafts = await starterDraftRows(organizationId);
+    expect(drafts.every((draft) => draft.status === 'PUBLISHED' && draft.publishedCourseId)).toBe(true);
+  });
+
+  it('keeps every tour step when two tour updates arrive at once', async () => {
+    const { ownerId } = await createOwnerWithStarterDrafts('Tour Owner', `to-${randomUUID().slice(0, 6)}`);
+    await services.applyCustomisation(ownerId, {
+      orgName: 'Tour Co',
+      brandColour: 'blue',
+      landingTheme: 'quartz'
+    } as never);
+    await services.completeOnboarding(ownerId, { via: 'publish' } as never);
+    const { ONBOARDING_TOUR_STEP_IDS } = await import('@cio/utils/constants/onboarding');
+    const [firstStep, secondStep] = ONBOARDING_TOUR_STEP_IDS;
+
+    await Promise.all([
+      services.updateOnboardingTour(ownerId, { completedStepId: firstStep }),
+      services.updateOnboardingTour(ownerId, { status: 'active', completedStepId: secondStep })
+    ]);
+    await services.updateOnboardingTour(ownerId, { completedStepId: firstStep });
+
+    const { tour } = await services.getOnboardingState(ownerId);
+    expect(tour.status).toBe('active');
+    expect([...tour.completedStepIds].sort()).toEqual([firstStep, secondStep].sort());
+  });
+
+  it('stores the brand of the website the person submitted, and drops one read for a website they since changed', async () => {
+    const profileId = await createOwner('Brand Owner');
+    await services.startOnboarding(profileId, { termsAccepted: true });
+    const website = { ...(business as object), contextMode: 'website' } as never;
+    let releaseOldBrand: (brand: Record<string, unknown>) => void = () => undefined;
+    brandControl.brands.set(
+      'https://old.example.test/',
+      new Promise((resolve) => {
+        releaseOldBrand = resolve;
+      })
+    );
+    brandControl.brands.set('https://new.example.test/', Promise.resolve({ productName: 'New Brand' }));
+
+    await services.submitBusiness(profileId, {
+      ...(website as object),
+      websiteUrl: 'https://old.example.test/'
+    } as never);
+    await services.saveBusinessDraft(profileId, { websiteUrl: 'https://new.example.test/' });
+    releaseOldBrand({ productName: 'Old Brand' });
+    await services.submitBusiness(profileId, {
+      ...(website as object),
+      websiteUrl: 'https://new.example.test/'
+    } as never);
+
+    await vi.waitFor(async () => {
+      expect((await services.getOnboardingState(profileId)).brand.productName).toBe('New Brand');
+    });
   });
 
   it('keeps a single organisation when the workspace step is submitted twice at once', async () => {

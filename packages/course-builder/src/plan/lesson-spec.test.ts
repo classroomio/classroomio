@@ -119,6 +119,24 @@ describe('lesson specs', () => {
     expect(specs.get('add')!.teaches.map((item) => item.stepsNumbered)).toEqual([true, false]);
   });
 
+  it('takes whether the steps are numbered from the card when the card recorded it', () => {
+    const cards = new Map([
+      [
+        CARD.pageId,
+        {
+          ...CARD,
+          procedures: [
+            { title: 'Add a meter', stepCount: 2, stepsNumbered: true, blockIds: ['m-1', 'm-4'] },
+            { title: 'Read a meter', stepCount: 3, stepsNumbered: false, blockIds: ['m-1', 'm-2', 'm-3'] }
+          ]
+        } as PageCard
+      ]
+    ]);
+    const specs = lessonSpecs([{ key: 'add', teaches: ['meters#s1', 'meters#s2'] }], PAGES, cards, []);
+
+    expect(specs.get('add')!.teaches.map((item) => item.stepsNumbered)).toEqual([true, false]);
+  });
+
   it('treats a lesson from a plan made before specs as teaching nothing', () => {
     expect(lessonSpecs([{ key: 'old' }], PAGES, CARDS, [])).toEqual(
       new Map([['old', { teaches: [], objectives: [], terms: [], words: { min: 120, max: 300 }, mustNotCite: [] }]])

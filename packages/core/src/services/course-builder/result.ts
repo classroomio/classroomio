@@ -16,13 +16,16 @@ import {
   type WrittenCourse
 } from '@cio/course-builder';
 import type { CompletenessReport } from '@cio/course-builder';
+import { db, type DbOrTxClient } from '@cio/db/drizzle';
 import {
   getCourseBuildJobById,
+  getCourseBuildResultByJobId,
   getCourseBuildStarterMode,
   listCourseBuildCourses,
   listCourseBuildPages,
   listCourseBuildSources,
   listCourseImportDraftWarnings,
+  reapStalledCourseBuildJobs,
   upsertCourseBuildResult
 } from '@cio/db/queries/course-build';
 import type {
@@ -418,38 +421,83 @@ export function courseBuildResultRow(input: CourseBuildResultInput): TNewCourseB
   };
 }
 
+/** Stores a build's result from its current rows; throws when it cannot. */
+async function writeCourseBuildResult(
+  jobId: string,
+  endedStage: TCourseBuildJob['stage'] | undefined,
+  dbClient: DbOrTxClient
+): Promise<void> {
+  const job = await getCourseBuildJobById(jobId, dbClient);
+  if (!job) return;
+
+  const [sources, courses, pages, starterMode] = await Promise.all([
+    listCourseBuildSources(jobId, dbClient),
+    listCourseBuildCourses(jobId, dbClient),
+    listCourseBuildPages(jobId, dbClient),
+    getCourseBuildStarterMode(jobId, dbClient)
+  ]);
+  const startedVia = starterMode ? 'onboarding' : null;
+  const draftWarnings = await listCourseImportDraftWarnings(
+    courses.flatMap((course) => (course.courseImportDraftId ? [course.courseImportDraftId] : [])),
+    dbClient
+  );
+  const row = courseBuildResultRow({
+    job,
+    sources,
+    courses,
+    pages,
+    endedStage: endedStage ?? job.stage,
+    startedVia,
+    draftWarnings
+  });
+
+  await upsertCourseBuildResult(row, dbClient);
+}
+
 /**
  * Records the result row of a build that has ended, whatever ended it. Never throws and never changes how the build
  * ends: a failure here is logged and the build's own outcome stands.
  */
 export async function recordCourseBuildResult(jobId: string, endedStage?: TCourseBuildJob['stage']): Promise<void> {
   try {
-    const job = await getCourseBuildJobById(jobId);
-    if (!job) return;
-
-    const [sources, courses, pages, starterMode] = await Promise.all([
-      listCourseBuildSources(jobId),
-      listCourseBuildCourses(jobId),
-      listCourseBuildPages(jobId),
-      getCourseBuildStarterMode(jobId)
-    ]);
-    const startedVia = starterMode ? 'onboarding' : null;
-    const draftWarnings = await listCourseImportDraftWarnings(
-      courses.flatMap((course) => (course.courseImportDraftId ? [course.courseImportDraftId] : []))
-    );
-
-    await upsertCourseBuildResult(
-      courseBuildResultRow({
-        job,
-        sources,
-        courses,
-        pages,
-        endedStage: endedStage ?? job.stage,
-        startedVia,
-        draftWarnings
-      })
-    );
+    await writeCourseBuildResult(jobId, endedStage, db);
   } catch (error) {
     console.error('course-build.result_record_failed', { jobId, error: String(error) });
   }
+}
+
+/**
+ * Records an ended build's result again, keeping the stage it ended in, so spend that settled after the build ended
+ * (a request already sent when it was canceled) reaches the result. Does nothing while the build runs, or before its
+ * result was first recorded. Never throws.
+ */
+export async function refreshEndedCourseBuildResult(jobId: string): Promise<void> {
+  try {
+    const job = await getCourseBuildJobById(jobId);
+    if (!job || job.status === 'PENDING' || job.status === 'RUNNING') return;
+
+    const recorded = await getCourseBuildResultByJobId(jobId);
+    if (!recorded) return;
+
+    await writeCourseBuildResult(jobId, recorded.endedStage, db);
+  } catch (error) {
+    console.error('course-build.result_refresh_failed', { jobId, error: String(error) });
+  }
+}
+
+/**
+ * Fails the builds that stopped moving (`reapStalledCourseBuildJobs`) and records each one's result in the same
+ * transaction, so a build is never closed without its result; when a result cannot be written nothing is reaped, and
+ * the next sweep tries again. Returns the reaped builds with the stage each was in.
+ */
+export async function reapStalledCourseBuilds(
+  staleBeforeIso: string,
+  queuedJobIds: string[]
+): Promise<Awaited<ReturnType<typeof reapStalledCourseBuildJobs>>> {
+  return db.transaction(async (tx) => {
+    const stalled = await reapStalledCourseBuildJobs(staleBeforeIso, queuedJobIds, tx);
+    for (const row of stalled) await writeCourseBuildResult(row.id, row.stage, tx);
+
+    return stalled;
+  });
 }

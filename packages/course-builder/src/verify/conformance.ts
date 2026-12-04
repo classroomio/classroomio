@@ -86,13 +86,32 @@ function citedBlockIds(block: TextBearingBlock): Set<string> {
   return new Set(block.citations.flatMap((citation) => citation.blockIds));
 }
 
+/** How many items each numbered list of some HTML holds itself, leaving out the items of lists nested in its items. */
+export function numberedListCounts(html: string): number[] {
+  const open: Array<{ ordered: boolean; items: number }> = [];
+  const counts: number[] = [];
+
+  for (const [, closing, tag] of html.matchAll(/<(\/?)(ol|ul|li)\b[^>]*>/gi)) {
+    const name = tag.toLowerCase();
+    if (name === 'li') {
+      if (!closing && open.length) open[open.length - 1].items += 1;
+      continue;
+    }
+    if (!closing) {
+      open.push({ ordered: name === 'ol', items: 0 });
+      continue;
+    }
+
+    const list = open.pop();
+    if (list?.ordered) counts.push(list.items);
+  }
+
+  return counts;
+}
+
 /** How many items each list of a block holds: the numbered lists of its HTML, or the arrays of a catalogued block's input. */
 function listItemCounts(block: TextBearingBlock): number[] {
-  if (block.type !== 'block') {
-    return [...block.html.matchAll(/<ol\b[^>]*>([\s\S]*?)<\/ol>/gi)].map(
-      (match) => (match[1].match(/<li\b/gi) ?? []).length
-    );
-  }
+  if (block.type !== 'block') return numberedListCounts(block.html);
 
   const arrays = (value: unknown): number[] => {
     if (Array.isArray(value)) return [value.length, ...value.flatMap(arrays)];
@@ -103,7 +122,7 @@ function listItemCounts(block: TextBearingBlock): number[] {
   return arrays(block.input);
 }
 
-const NUMBER = /\d+(?:[.,\u00a0\u202f' ]\d+)*/g;
+const NUMBER = /(?:(?<![\p{L}\p{N}])[-\u2212])?\d+(?:[.,\u00a0\u202f' ]\d+)*/gu;
 const NUMBER_SEPARATOR = /[.,\u00a0\u202f' ]/g;
 const NUMBER_SCALE = /^\s?(k|K|M|bn|million|millions|billion|billions)\b/;
 const SCALES: Record<string, number> = {
@@ -123,17 +142,23 @@ const SCALES: Record<string, number> = {
  * number applied as well as left off. `readings` is empty when no separator reading fits, as in a phone number.
  */
 function numberValues(match: RegExpMatchArray, text: string): { values: number[]; readings: number } {
-  const groups = match[0].split(NUMBER_SEPARATOR);
-  const separators = match[0].match(NUMBER_SEPARATOR) ?? [];
+  const sign = /^[-\u2212]/.test(match[0]) ? -1 : 1;
+  const unsigned = unsignedNumber(match[0]);
+  const groups = unsigned.split(NUMBER_SEPARATOR);
+  const separators = unsigned.match(NUMBER_SEPARATOR) ?? [];
   const lastSeparator = separators[separators.length - 1] ?? '';
   const readings = [
     ...(groups.slice(1).every((group) => group.length === 3) ? [Number(groups.join(''))] : []),
     ...(/[.,]/.test(lastSeparator) ? [Number(`${groups.slice(0, -1).join('')}.${groups[groups.length - 1]}`)] : [])
   ];
-  const values = readings.length ? readings : groups.map(Number);
+  const values = (readings.length ? readings : groups.map(Number)).map((value) => sign * value);
   const scale = SCALES[text.slice(match.index! + match[0].length).match(NUMBER_SCALE)?.[1] ?? ''];
 
   return { values: scale ? [...values, ...values.map((value) => value * scale)] : values, readings: readings.length };
+}
+
+function unsignedNumber(written: string): string {
+  return written.replace(/^[-\u2212]/, '');
 }
 
 /** Every value the numbers written in a text can stand for. Units and `%` are not part of a number, so they are ignored. */
@@ -148,8 +173,13 @@ function numberLeaves(value: unknown): number[] {
   return value && typeof value === 'object' ? Object.values(value).flatMap(numberLeaves) : [];
 }
 
+/** The most two readings of one figure may differ by, so the rounding of a scaled decimal never joins two counts. */
+const MAX_FIGURE_DIFFERENCE = 1e-3;
+
 function sameValue(left: number, right: number): boolean {
-  return Math.abs(left - right) <= 1e-9 * Math.max(1, Math.abs(right));
+  if (Number.isInteger(left) && Number.isInteger(right)) return left === right;
+
+  return Math.abs(left - right) <= Math.min(1e-9 * Math.max(1, Math.abs(right)), MAX_FIGURE_DIFFERENCE);
 }
 
 /**
@@ -170,6 +200,8 @@ const UNIT_WORD = /^\s?(?:(?:k|K|M|bn|million|millions|billion|billions)\s)?([\p
 const NOT_A_QUANTITY_BEFORE =
   /(?:\bversion|\brelease|\bbuild|\bid|\bno\.|#|\btel\.?|\bport|\bzip|\bpostal code|\bcode|\bext\.?)\s*[:#]?\s*$/i;
 const MIN_PHONE_DIGITS = 7;
+/** A number grouped in thousands by dots, with an optional decimal comma, as in 2.500.000 or 1.250.000,50. */
+const DOT_GROUPED_QUANTITY = /^\d{1,3}(?:\.\d{3})+(?:,\d+)?$/;
 /** Words that can follow a bare number without being its unit, in the languages the eval sites use. */
 const NOT_A_UNIT = new Set(
   'and or to of in on at for with the a an is are was et ou de du des la le les à und oder der die das y o en el los las e di da para por'.split(
@@ -197,12 +229,14 @@ function writtenFigures(text: string): Array<{ values: number[]; unit: string; q
     const unit = /^\s?%/.test(after)
       ? '%'
       : (currency ?? (code ? CURRENCY_CODES[code] : word && !NOT_A_UNIT.has(word) ? word : ''));
-    const digits = match[0].replace(/\D/g, '').length;
+    const unsigned = unsignedNumber(match[0]);
+    const digits = unsigned.replace(/\D/g, '').length;
+    const dottedVersion = (unsigned.match(/\./g) ?? []).length >= 2 && !(unit && DOT_GROUPED_QUANTITY.test(unsigned));
     const quantity = !(
-      (match[0].match(/\./g) ?? []).length >= 2 ||
+      dottedVersion ||
       NOT_A_QUANTITY_BEFORE.test(before) ||
       /(?:^|[^\w])[vV]$/.test(before) ||
-      (digits >= MIN_PHONE_DIGITS && (!readings || /^\d+$/.test(match[0]))) ||
+      (digits >= MIN_PHONE_DIGITS && (!readings || /^\d+$/.test(unsigned))) ||
       /\+\s?$/.test(before) ||
       (unit === '' && values.length === 1 && Number.isInteger(values[0]) && values[0] >= 1900 && values[0] <= 2100)
     );
@@ -338,10 +372,14 @@ export function numberColumns(block: Pick<CorpusBlock, 'kind' | 'text' | 'headin
   const caption = block.headingPath?.[block.headingPath.length - 1] ?? '';
   const sized = (count: number) => count >= MIN_CHARTED_VALUES && count <= MAX_CHARTED_VALUES;
   if (block.kind === 'list') {
-    const items = block.text
+    const lines = block.text
       .split('\n')
-      .map((line) => line.trim().match(VALUE_ITEM))
-      .filter((match): match is RegExpMatchArray => !!match && !TOTAL_LABEL.test(match[1]));
+      .map((line) => line.trim())
+      .filter(Boolean);
+    const matches = lines.map((line) => line.match(VALUE_ITEM));
+    if (matches.some((match) => !match)) return [];
+
+    const items = matches.filter((match): match is RegExpMatchArray => !!match && !TOTAL_LABEL.test(match[1]));
     const read = columnValues(items.map((item) => item[2].trim()));
     const rows = read ? items.map((item, index) => ({ label: item[1].trim(), value: read.values[index] })) : [];
 

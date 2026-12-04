@@ -113,15 +113,40 @@ export function buildOutlineDraft(input: OutlineInput): TCourseImportDraftPayloa
       }))
     ),
     lessonLanguages: copy.sections.flatMap((section, sectionIndex) =>
-      section.lessons.map((lesson, lessonIndex) => ({
-        lessonExternalId: `s${sectionIndex + 1}l${lessonIndex + 1}`,
-        locale,
-        content: `<h3>${escapeHtml(copy.marker)}</h3><p>${escapeHtml(withProduct(lesson.prompt, product))}</p>`
-      }))
+      section.lessons.map((lesson, lessonIndex) => {
+        const prompt = withProduct(lesson.prompt, product);
+        const content = `<h3>${escapeHtml(copy.marker)}</h3><p>${escapeHtml(prompt)}</p>`;
+
+        return { lessonExternalId: `s${sectionIndex + 1}l${lessonIndex + 1}`, locale, content };
+      })
     ),
     sourceReferences: [],
     warnings: []
   });
+}
+
+const OUTLINE_FAILURE = {
+  status: 'FAILED' as const,
+  courseId: null,
+  error: { code: 'OUTLINE_FAILED', message: 'The outline course could not be created' }
+};
+
+/** Fails the outline's row while its build runs, so a cancel's outcome stands; logs instead of throwing. */
+async function failOutlineRow(jobId: string, rowId: string): Promise<void> {
+  try {
+    await withRunningCourseBuildJob(jobId, (tx) => updateCourseBuildCourse(rowId, OUTLINE_FAILURE, tx));
+  } catch (error) {
+    console.error('course-build.outline_fail_record_failed', { jobId, rowId, error: String(error) });
+  }
+}
+
+/** Deletes an outline course that was never filled; logs instead of throwing. */
+async function discardOutlineCourse(jobId: string, courseId: string): Promise<void> {
+  try {
+    await deleteCourse(courseId);
+  } catch (error) {
+    console.error('course-build.outline_course_delete_failed', { jobId, courseId, error: String(error) });
+  }
 }
 
 export interface CreateLastResortCourseInput {
@@ -172,12 +197,8 @@ export async function createLastResortCourse(input: CreateLastResortCourseInput)
       }
     });
   } catch (error) {
-    await updateCourseBuildCourse(row.id, {
-      status: 'FAILED',
-      courseId: null,
-      error: { code: 'OUTLINE_FAILED', message: 'The outline course could not be created' }
-    });
-    if (createdCourseId) await deleteCourse(createdCourseId);
+    await failOutlineRow(input.job.id, row.id);
+    if (createdCourseId) await discardOutlineCourse(input.job.id, createdCourseId);
     throw error;
   }
 
@@ -187,7 +208,7 @@ export async function createLastResortCourse(input: CreateLastResortCourseInput)
     courseImportDraftId: published.courseImportDraftId
   };
   const ready = await withRunningCourseBuildJob(input.job.id, (tx) => updateCourseBuildCourse(row.id, readyPatch, tx));
-  if (!ready) await deleteCourse(published.courseId);
+  if (!ready) await discardOutlineCourse(input.job.id, published.courseId);
 
   return ready;
 }

@@ -83,6 +83,14 @@ function wordsOf(url: string, linkText: string): string {
 
 export type SinglePageKind = 'pricing' | 'about' | 'contact';
 
+function decodedSegment(segment: string): string {
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return segment;
+  }
+}
+
 /**
  * Pages worth reading only once: a pricing, an about or a contact page. The key names which, so a second one is left
  * unread.
@@ -97,7 +105,9 @@ export function singlePageKind(url: string, linkText = ''): SinglePageKind | nul
 
   const shortLinkText = linkText.trim().split(/\s+/).length <= 3 ? linkText : '';
 
-  return singlePageKindOfName(lastSegment.replace(/\.\w+$/, '')) ?? singlePageKindOfName(shortLinkText);
+  const name = decodedSegment(lastSegment).replace(/\.\w+$/, '');
+
+  return singlePageKindOfName(name) ?? singlePageKindOfName(shortLinkText);
 }
 
 function singlePageKindOfName(name: string): SinglePageKind | null {
@@ -160,8 +170,7 @@ const DATED_TITLE =
   /^\s*(\d{1,2}[./-]\d{1,2}[./-]\d{2,4}|\d{4}-\d{2}-\d{2}|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.? \d{1,2},? \d{4})/i;
 const DATED_PATH = /\/(?:19|20)\d{2}\/\d{1,2}(?:\/|$)/;
 
-function schemaTypes(html: string): Set<string> {
-  const $ = cheerio.load(html);
+function schemaTypes($: cheerio.CheerioAPI): Set<string> {
   const types = new Set<string>();
   const visit = (value: unknown): void => {
     if (Array.isArray(value)) {
@@ -190,8 +199,7 @@ function schemaTypes(html: string): Set<string> {
   return types;
 }
 
-function hasNumberedSteps(html: string): boolean {
-  const $ = cheerio.load(html);
+function hasNumberedSteps($: cheerio.CheerioAPI): boolean {
   const listed = $('ol')
     .toArray()
     .some((list) => $(list).children('li').length >= 3);
@@ -208,7 +216,8 @@ function hasNumberedSteps(html: string): boolean {
  * is not an article at all, wherever its URL sits, is never called news.
  */
 export function articleVerdict(html: string, title: string, url: string): ArticleVerdict {
-  const types = schemaTypes(html);
+  const $ = cheerio.load(html);
+  const types = schemaTypes($);
   let path = '';
   try {
     path = new URL(url).pathname;
@@ -216,14 +225,15 @@ export function articleVerdict(html: string, title: string, url: string): Articl
     path = url;
   }
 
-  const declaresArticle = [...types].some((type) => ARTICLE_TYPES.has(type));
-  const ogArticle = /<meta[^>]+property=["']og:type["'][^>]*content=["']article["']/i.test(html);
+  const declaresArticle = [...types].some((type) => ARTICLE_TYPES.has(type) || NEWS_TYPES.has(type));
+  const ogType = $('meta[property="og:type"]').attr('content') ?? '';
+  const ogArticle = ogType.trim().toLowerCase() === 'article';
   const inArticleSection = ARTICLE_SECTION.test(wordsOf(url, '')) || DATED_PATH.test(path);
   if (!declaresArticle && !ogArticle && !inArticleSection && ![...types].some((type) => EXPLAINER_TYPES.has(type))) {
     return 'not-article';
   }
 
-  if ([...types].some((type) => EXPLAINER_TYPES.has(type)) || hasNumberedSteps(html)) return 'explainer';
+  if ([...types].some((type) => EXPLAINER_TYPES.has(type)) || hasNumberedSteps($)) return 'explainer';
   if ([...types].some((type) => NEWS_TYPES.has(type))) return 'news';
   if (EXPLAINER_TITLE.test(title)) return 'explainer';
   if (NEWS_TITLE.test(title) || DATED_TITLE.test(title) || DATED_PATH.test(path)) return 'news';

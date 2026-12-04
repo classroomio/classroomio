@@ -98,8 +98,9 @@ function claimsLesson(
  * blind against the blocks it cites and its wrong options audited (`checkAnswerKey`), and the reason it gives for its
  * answer is checked as a claim against those blocks; each lesson's terms are checked as claims against the blocks they
  * cite and, when the lesson has at least `MIN_DECK_TERMS`, matched blind to their shuffled meanings
- * (`checkTermPairs`). What fails, or cannot be checked after retries, is dropped and listed; a lesson left with fewer
- * than `MIN_DECK_TERMS` terms gets no deck, and a section whose quiz was written without the ask is listed too.
+ * (`checkTermPairs`), each check retried on its own. What fails, or cannot be checked after retries, is dropped and
+ * listed; a lesson left with fewer than `MIN_DECK_TERMS` terms gets no deck, and a section whose quiz was written
+ * without the ask is listed too.
  *
  * With `game`, every verified term of the course, a lesson's only term too, is offered to the course's matching game
  * (`practiceRounds`); a round that mixes lessons is matched blind once more, and keeps the terms that pass when at
@@ -192,14 +193,15 @@ export async function checkReinforcement(
       terms.map((term) => ({ text: `${term.term}: ${term.meaning}`, supportBlockIds: term.supportBlockIds })),
       citationsOf
     );
-    const checks = await withRetries(
-      () =>
-        Promise.all([
-          paired ? checkTermPairs(caller, terms, blocks, options.signal) : terms.map(() => null),
-          checkLessonClaims(caller, lesson, blocks, { signal: options.signal })
-        ]),
+    const pairsCheck = paired
+      ? withRetries(() => checkTermPairs(caller, terms, blocks, options.signal), options.signal)
+      : Promise.resolve(terms.map(() => null));
+    const claimsCheck = withRetries(
+      () => checkLessonClaims(caller, lesson, blocks, { signal: options.signal }),
       options.signal
-    ).catch((error: unknown) => failed(error));
+    );
+    await Promise.allSettled([pairsCheck, claimsCheck]);
+    const checks = await Promise.all([pairsCheck, claimsCheck]).catch((error: unknown) => failed(error));
     if (typeof checks === 'string') {
       removed.push({ kind: 'lesson', target, reason: `key terms removed: ${checks}` });
       return;
@@ -684,6 +686,15 @@ export function reinforcementPosition(blocks: LessonBlock[], supportBlockIds: st
   return position;
 }
 
+function cites(blocks: LessonBlock[], supportBlockIds: string[]): boolean {
+  const support = new Set(supportBlockIds);
+
+  return blocks.some(
+    (block) =>
+      isTextBearing(block) && block.citations.some((citation) => citation.blockIds.some((id) => support.has(id)))
+  );
+}
+
 /**
  * What was placed in a course: in-lesson questions, term decks, the matching game (`pages`) and the course's map,
  * recap and quick reference.
@@ -703,7 +714,8 @@ export type PlacedVisuals = Record<VisualPageKind, number>;
  * repair and merging may have changed it, then built by the page entry's `visual` and placed right after the last block
  * holding a passage it cites (`visualPosition`), citing those blocks, before an in-lesson question at the same place. An
  * item whose lesson is not in the course, whose type the catalogue lacks, whose input the entry's `validate` rejects,
- * that fails its checks, that cites no block of the sources, or whose building throws is left out and listed.
+ * that fails its checks, that cites no block of the sources, whose blocks the lesson's text cited as
+ * `options.written` (before repair) but no longer cites, or whose building throws is left out and listed.
  */
 export function placeReinforcement(
   course: PackageCourse,
@@ -712,7 +724,7 @@ export function placeReinforcement(
   catalogue: readonly CatalogueBlock[],
   citationsOf: (blockIds: string[]) => Citation[],
   outline?: CourseOutline,
-  options: { locale?: string } = {}
+  options: { locale?: string; written?: PackageCourse } = {}
 ): {
   course: PackageCourse;
   removed: RemovedReinforcement[];
@@ -732,7 +744,11 @@ export function placeReinforcement(
   const visualEntry = catalogue.find(
     (entry): entry is PageCatalogueBlock => entry.by === 'page' && !!entry.pages.visual
   );
-  const lessonKeys = new Set(course.sections.flatMap((section) => section.lessons.map((lesson) => lesson.key)));
+  const lessonsOf = (of: PackageCourse) =>
+    new Map(of.sections.flatMap((section) => section.lessons.map((lesson) => [lesson.key, lesson] as const)));
+  const lessonByKey = lessonsOf(course);
+  const writtenLessons = lessonsOf(options.written ?? course);
+  const lessonKeys = new Set(lessonByKey.keys());
   const removed: RemovedReinforcement[] = [];
   const placed: PlacedReinforcement = { questions: 0, decks: 0, pages: 0, map: 0, recap: 0, reference: 0 };
   const visuals: PlacedVisuals = { tryit: 0, challenge: 0, parts: 0 };
@@ -755,13 +771,22 @@ export function placeReinforcement(
     let problems: string[];
     try {
       built = entry && input ? input() : null;
-      problems = !lessonKeys.has(lessonKey)
+      const lesson = lessonByKey.get(lessonKey);
+      const writtenLesson = writtenLessons.get(lessonKey);
+      const teachingLost =
+        !!lesson &&
+        !!writtenLesson &&
+        cites(writtenLesson.blocks, supportBlockIds) &&
+        !cites(lesson.blocks, supportBlockIds);
+      problems = !lesson
         ? ['its lesson is not in the course']
         : !entry || !built
           ? ['the catalogue has no block type for it']
           : !citations.length
             ? ['it cites no block of the sources']
-            : entry.validate(built);
+            : teachingLost
+              ? ['repair took out the text of its lesson that taught it']
+              : entry.validate(built);
     } catch (error) {
       problems = [`building it failed: ${reasonOf(error)}`];
     }
@@ -778,11 +803,8 @@ export function placeReinforcement(
     });
   };
 
-  const lessonOf = new Map(
-    course.sections.flatMap((section) => section.lessons.map((lesson) => [lesson.key, lesson] as const))
-  );
   for (const { lessonKey, visual } of checked.visuals ?? []) {
-    const lesson = lessonOf.get(lessonKey);
+    const lesson = lessonByKey.get(lessonKey);
     const text = lesson ? visualLessonText(lesson) : '';
     const found = lesson ? visualPosition(lesson.blocks, visual) : null;
     const citations = (found?.holding ?? []).reduce<Citation[]>(
