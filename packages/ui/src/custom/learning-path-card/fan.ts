@@ -35,7 +35,7 @@ export function getFanLayout(
   const covers = previewCourses.slice(0, hasMoreTile ? FAN_MAX_COVERS - 1 : FAN_MAX_COVERS);
   const leafCount = Math.min(covers.length + (hasMoreTile ? 1 : 0), FAN_MAX_COVERS);
   const slots = leafCount > 0 ? FAN_SLOTS[leafCount as 1 | 2 | 3] : [];
-  const underlayCount = courseCount === 1 ? 0 : hasMoreTile ? 2 : 1;
+  const underlayCount = courseCount > 0 ? 1 : 0;
 
   return {
     covers,

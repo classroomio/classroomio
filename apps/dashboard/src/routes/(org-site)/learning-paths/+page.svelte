@@ -38,6 +38,7 @@
 
   const landingSettings = $derived(normalizeLandingPageSettings(data.org.landingpage));
   const navItems = $derived(withLearningPathsNavItem(landingSettings.navItems));
+  const pathGridClass = $derived(data.theme.coursesGridClass);
 
   const authAction = $derived(
     resolveOrgLandingAuthAction({
@@ -206,7 +207,7 @@
       </HeroComponent>
     {/if}
 
-    <section class="mx-auto w-full max-w-4xl px-4 py-10 md:px-6">
+    <section class="mx-auto w-full max-w-7xl px-4 py-10 md:px-6">
       {#if data.learningPaths.length === 0}
         <Empty
           icon={LayersIcon}
@@ -215,10 +216,12 @@
           variant="page"
         />
       {:else}
-        <div class="flex flex-col gap-5">
-          {#each data.learningPaths as path (path.id)}
-            <LearningPathCard {path} labels={cardLabels} />
-          {/each}
+        <div class="ui:@container min-w-0">
+          <div class={pathGridClass}>
+            {#each data.learningPaths as path (path.id)}
+              <LearningPathCard {path} labels={cardLabels} />
+            {/each}
+          </div>
         </div>
 
         {#if data.pagination.totalPages > 1}

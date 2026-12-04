@@ -8,7 +8,8 @@ export const load = async ({ data }) => {
     ...data,
     theme: {
       Nav: bundle.nav,
-      Hero: bundle.hero
+      Hero: bundle.hero,
+      coursesGridClass: bundle.coursesGridClass
     }
   };
 };

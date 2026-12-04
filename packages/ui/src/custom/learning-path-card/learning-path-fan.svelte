@@ -71,13 +71,6 @@
   </div>
 {/if}
 
-{#if layout.underlayCount > 1}
-  <div
-    class="{sheetBase} {surfaceClass} ui:-translate-x-3 ui:translate-y-3 ui:group-hover/stack:translate-y-[26px] ui:group-focus-within/stack:translate-y-[26px]"
-    style={surfaceStyle}
-    aria-hidden="true"
-  ></div>
-{/if}
 {#if layout.underlayCount > 0}
   <div
     class="{sheetBase} {surfaceClass} ui:-translate-x-1.5 ui:translate-y-1.5 ui:group-hover/stack:translate-y-3.5 ui:group-hover/stack:border-primary/65 ui:group-focus-within/stack:translate-y-3.5"
