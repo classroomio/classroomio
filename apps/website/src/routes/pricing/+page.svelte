@@ -157,9 +157,9 @@
     </div>
   </section>
 
-  <StoryCarousel toneWord="ClassroomIO." />
-
   <FaqSection />
+
+  <StoryCarousel toneWord="ClassroomIO." />
 
   <CtaSection />
 </main>

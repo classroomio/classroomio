@@ -14,7 +14,7 @@ export interface UseCase {
   kgHead: string;
   kgSub: string;
   kgCards: UseCaseCard[];
-  fcCards: Array<{ title: string; desc: string; pill: string; features: string[] }>;
+  fcCards: Array<{ title: string; desc: string; pill: string; image: string; features: string[] }>;
 }
 
 export const USE_CASES: UseCase[] = [
@@ -65,12 +65,14 @@ export const USE_CASES: UseCase[] = [
         title: 'Let customers learn on their own time.',
         desc: 'Publish self-paced courses with lessons, videos and quizzes. Customers can browse the catalog and enroll themselves, or you can keep a course invite-only.',
         pill: 'Self-serve',
+        image: 'https://images.unsplash.com/photo-1515378960530-7c0da6231fb1?auto=format&fit=crop&w=1400&q=72',
         features: ['Self-paced', 'Self-enrollment', 'Invite links', 'Private courses']
       },
       {
         title: 'Give customers a place to help each other.',
         desc: 'The community forum lets learners post questions and answer each other, and your team can step in when it’s needed.',
         pill: 'Community',
+        image: 'https://images.unsplash.com/photo-1609270460854-e8ea8c0b591f?auto=format&fit=crop&w=1400&q=72',
         features: ['Community Q&A', 'Course announcements', 'Cohort feeds']
       }
     ]
@@ -102,9 +104,9 @@ export const USE_CASES: UseCase[] = [
         ill: `<div class="kg-ill" aria-hidden="true"><div class="il-cert"><small>Certificate</small><b>Certified Implementer</b><p>Valid until 31 Mar 2027</p><i></i></div></div>`
       },
       {
-        title: 'Co-branded certificates',
-        desc: 'Issue certificates with your logo and the partner’s name.',
-        ill: `<div class="kg-ill" aria-hidden="true"><div class="il-chips" data-cycle="1500"><span class="on">CSV import</span><span class="">Organisation</span><span class="">Cohort</span></div></div>`
+        title: 'Add a whole team at once',
+        desc: 'Import people from a CSV, then add them to a cohort and follow their progress.',
+        ill: `<div class="kg-ill" aria-hidden="true"><div class="il-pricing il-academy"><div class="pp-stack"><div class="pp on"><b>partners.csv</b><small>Import people from a file</small><ul><li>Amara Okafor · amara@acme.com</li><li>Ngozi Eze · ngozi@brightco.com</li><li>Daniel Reyes · daniel@northgate.io</li></ul></div><div class="pp"><b>Assign to courses</b><small>Pick learners, then pick courses</small><ul><li>12 learners selected</li><li>Partner onboarding</li><li>Product certification</li></ul></div><div class="pp"><b>Partner Cohort 1</b><small>Learn together</small><ul><li>Starts with Getting started</li><li>Goals and a news feed</li><li>Follow progress for everyone</li></ul></div></div><div class="il-chips" data-cycle="1700"><span class="on">CSV import</span><span>Assign</span><span>Cohort</span></div></div></div>`
       },
       {
         title: 'Partner analytics',
@@ -122,12 +124,14 @@ export const USE_CASES: UseCase[] = [
         title: 'Get a new partner up to speed in days.',
         desc: 'Give them a short onboarding path with the product basics, pricing and demo flow.',
         pill: 'Onboarding',
+        image: 'https://images.unsplash.com/photo-1752159400890-d906038f1b35?auto=format&fit=crop&w=1400&q=72',
         features: ['Onboarding path', 'Demo certification', 'Partner cohorts']
       },
       {
         title: 'See certificates issued and who needs attention.',
         desc: 'The dashboard shows who is certified, who is in progress and who is overdue.',
         pill: 'Certified',
+        image: 'https://images.unsplash.com/photo-1603201667230-bd139210db18?auto=format&fit=crop&w=1400&q=72',
         features: ['Certificate log', 'Overdue alerts', 'Cohort reports']
       }
     ]
@@ -179,12 +183,14 @@ export const USE_CASES: UseCase[] = [
         title: 'Mix live classes with self-paced lessons.',
         desc: 'Schedule live sessions alongside self-paced lessons so people can catch up if they miss a class.',
         pill: 'Live + self-paced',
+        image: 'https://images.unsplash.com/photo-1588873281272-14886ba1f737?auto=format&fit=crop&w=1400&q=72',
         features: ['Live sessions', 'Recordings', 'Self-paced catch-up']
       },
       {
         title: 'Give each cohort a place to talk.',
         desc: 'The cohort feed and community keep questions in one place, not scattered across email.',
         pill: 'Cohort feed',
+        image: 'https://images.unsplash.com/photo-1517048676732-d65bc937f952?auto=format&fit=crop&w=1400&q=72',
         features: ['Announcements', 'Q&A', 'Direct messages']
       }
     ]
@@ -236,18 +242,21 @@ export const USE_CASES: UseCase[] = [
         title: 'From the last lesson to a certificate you can verify.',
         desc: 'Add a final exam, set the pass mark and choose the certificate design with your logo and signatures.',
         pill: 'Exam + certificate',
+        image: 'https://images.unsplash.com/photo-1589330694653-ded6df03f754?auto=format&fit=crop&w=1400&q=72',
         features: ['Pass mark', 'Certificate design', 'Verification code']
       },
       {
         title: 'See who passed and where people struggle.',
         desc: 'The report shows pass rates, question-level analytics and who needs to retake.',
         pill: 'Results',
+        image: 'https://images.unsplash.com/photo-1758873268695-1b55590e507a?auto=format&fit=crop&w=1400&q=72',
         features: ['Pass rate', 'Question analytics', 'Retake queue']
       },
       {
         title: 'Ask people to certify again.',
         desc: 'Set an expiry, send renewal reminders and let them retake the updated exam.',
         pill: 'Renewal',
+        image: 'https://images.unsplash.com/photo-1524178232363-1fb2b075b655?auto=format&fit=crop&w=1400&q=72',
         features: ['Expiry', 'Renewal reminders', 'Versioning']
       }
     ]

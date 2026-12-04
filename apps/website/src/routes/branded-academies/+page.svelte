@@ -79,7 +79,9 @@
           </p>
           <span class="ba-tag">Free to start</span>
           <div class="ba-ctas">
-            <Button href="https://classroomio.com/signup" variant="default" size="lg">Start for free</Button>
+            <Button href="https://classroomio.com/signup" variant="default" size="lg" style="color: white;"
+              >Start for free</Button
+            >
             <Button href="#customise" variant="outline" size="lg"
               >See how it works <span aria-hidden="true">↓</span></Button
             >

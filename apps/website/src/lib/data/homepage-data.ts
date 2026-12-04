@@ -90,6 +90,31 @@ export const STORY_SLIDES: StorySlide[] = [
   {
     tab: {
       type: 'image',
+      src: '/home/images/arfeen-hkan.png',
+      alt: 'Arfeen Khan'
+    },
+    photo: { src: '/home/images/arfeen-hkan.png', alt: 'Arfeen Khan', portrait: true },
+    quote:
+      '“The test was simple: can I change this myself, and can I keep what is mine private? ClassroomIO was the first thing that answered yes to both.”',
+    person: 'Arfeen Khan',
+    logo: {
+      src: '/home/images/arfeen-hkan.png',
+      alt: 'Arfeen Khan'
+    },
+    link: {
+      href: 'https://assets.cdn.clsrio.com/www/home/arfeen-khan-testimonial.mp4',
+      text: 'Watch the story',
+      external: true
+    },
+    stats: [
+      { label: 'Paid and free', detail: 'Training classes set up for their clients' },
+      { label: 'Staff progress', detail: 'Clients follow how their own teams are doing' },
+      { label: 'Customised', detail: 'ClassroomIO tailored to their needs with our team' }
+    ]
+  },
+  {
+    tab: {
+      type: 'image',
       src: 'https://quickeasy.business/wp-content/uploads/elementor/thumbs/QEBS-Logo-scaled-rpo4xlet0k5vfquff4ut3hpo08ojhrufsyof1wjofc.png',
       alt: 'QuickEasy Business Systems'
     },
@@ -105,37 +130,6 @@ export const STORY_SLIDES: StorySlide[] = [
       { label: 'Paid and free', detail: 'Training classes set up for their clients' },
       { label: 'Staff progress', detail: 'Clients follow how their own teams are doing' },
       { label: 'Customised', detail: 'ClassroomIO tailored to their needs with our team' }
-    ]
-  },
-  {
-    tab: { type: 'text', text: 'dBlocked · Web3 boot camp' },
-    photo: {
-      src: 'https://assets.cdn.clsrio.com/blog/pranav-web3-bootcamp-hit-100students.png',
-      alt: "Pranav Singhal's Web3 boot camp on ClassroomIO"
-    },
-    quote:
-      '“ClassroomIO really helped me bootstrap my program. The dashboard is extremely intuitive. I could navigate most of it without any help.”',
-    person: 'Pranav Singhal · Web3 instructor, dBlocked',
-    link: {
-      href: 'https://classroomio.com/blog/pranav-hits-100-students',
-      text: 'Read the story'
-    },
-    stats: [
-      { label: '100+', detail: 'Students in his Web3 boot camp' },
-      { label: 'One flat plan', detail: 'Instead of paying for a site template and plugins' },
-      { label: 'Self-serve', detail: 'Found his way around the dashboard without support' }
-    ]
-  },
-  {
-    tab: { type: 'text', text: 'Dr Ozzy · Academic programs' },
-    photo: { src: '/home/images/drozzy.webp', alt: 'Dr Ozzy', portrait: true },
-    quote:
-      '“ClassroomIO helps me focus on the learning experience rather than getting caught up in a complicated platform.”',
-    person: 'Dr Ozzy · Academic Programs Coordinator',
-    stats: [
-      { label: 'Fast', detail: "And user friendly, in Dr Ozzy's words" },
-      { label: 'Recommended', detail: 'To friends and colleagues who deliver courses' },
-      { label: 'Learner first', detail: 'Time goes into the learning, not the platform' }
     ]
   }
 ];
@@ -386,6 +380,7 @@ export const COMPARE_TABLE: CompareSection[] = [
     rows: [
       { feature: 'Maximum learners', values: ['200', '1,000', '5,000', 'Above 5,000'] },
       { feature: 'Team members', values: ['2', '5', '15', 'Unlimited'] },
+      { feature: 'Number of academies', values: ['1', '3', '5', 'Unlimited'] },
       { feature: 'Courses', values: ['Unlimited', 'Unlimited', 'Unlimited', 'Unlimited'] },
       { feature: 'Video streaming', values: ['Unlimited', 'Unlimited', 'Unlimited', 'Unlimited'] },
       { feature: 'Included storage', values: ['25 GB', '250 GB', '1 TB', 'Custom'] },
@@ -412,7 +407,6 @@ export const COMPARE_TABLE: CompareSection[] = [
       { feature: 'Custom domain with SSL', values: [false, true, true, true] },
       { feature: 'Remove ClassroomIO branding', values: [false, true, true, true] },
       { feature: 'REST API, webhooks and Zapier', values: [false, true, true, true] },
-      { feature: 'Multiple academies', values: [false, true, true, true] },
       { feature: 'Native CRM integration', values: [false, false, true, true] }
     ]
   },

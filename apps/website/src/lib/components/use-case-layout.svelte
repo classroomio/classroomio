@@ -58,11 +58,7 @@
   {#each useCase.fcCards as card, i}
     <article class="fc" class:fc-rev={i % 2 === 1} data-rv>
       <div class="fc-media" style="--op:50% 30%">
-        <img
-          class="fc-bg"
-          src="https://images.unsplash.com/photo-1560264280-88b68371db39?auto=format&fit=crop&w=1400&q=72"
-          alt=""
-        />
+        <img class="fc-bg" src={card.image} alt="" loading="lazy" />
         <div class="g g-bot g-solid">
           <div class="g-head"><b>{card.pill}</b><span>ClassroomIO</span></div>
           <div class="g-list"><div class="g-li"><span>{card.desc.slice(0, 60)}</span></div></div>

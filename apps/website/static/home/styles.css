@@ -1266,7 +1266,7 @@ figure {
   z-index: 2;
   text-align: center;
   padding: 0 24px;
-  width: min(760px, 100%);
+  width: min(900px, 100%);
 }
 
 .float-mark {
@@ -1282,7 +1282,7 @@ figure {
 
 .float-lines {
   position: relative;
-  height: clamp(80px, 11vw, 150px);
+  display: grid;
 }
 
 .float-line {
@@ -1292,10 +1292,7 @@ figure {
   line-height: 1.05;
   letter-spacing: -0.02em;
   color: var(--ink);
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
+  grid-area: 1 / 1;
   opacity: 0;
   transform: translateY(20px);
   filter: blur(10px);
@@ -1308,6 +1305,21 @@ figure {
 .float-line em {
   font-style: italic;
   color: var(--blue);
+  position: relative;
+  display: inline-block;
+  padding-bottom: 8px;
+}
+
+.float-line em::after {
+  content: '';
+  position: absolute;
+  left: -2px;
+  right: -2px;
+  bottom: 0;
+  height: 8px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 12' preserveAspectRatio='none'%3E%3Cpath d='M0 8 Q 12 2 24 8 T 48 8 T 72 8 T 100 8' fill='none' stroke='%230542cc' stroke-width='2.2' stroke-linecap='round' opacity='0.95'/%3E%3C/svg%3E")
+    0 0 / 100% 100% no-repeat;
+  pointer-events: none;
 }
 
 .float-line.on {
@@ -1318,21 +1330,27 @@ figure {
 
 .float-progress {
   display: flex;
-  gap: 6px;
+  gap: 8px;
   justify-content: center;
-  margin-top: 18px;
+  margin-top: 24px;
 }
 
 .float-progress i {
-  width: 18px;
-  height: 2px;
-  border-radius: 2px;
-  background: #cfcfd2;
-  transition: background 0.5s;
+  width: 28px;
+  height: 3px;
+  border-radius: 999px;
+  background: #d9dadd;
+  opacity: 0.7;
+  transition:
+    background 0.5s,
+    width 0.5s var(--ease),
+    opacity 0.5s;
 }
 
 .float-progress i.on {
-  background: var(--ink);
+  background: var(--blue);
+  opacity: 1;
+  width: 36px;
 }
 
 .orbit {
@@ -7885,7 +7903,7 @@ figure {
 
 .ts-tabs {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 12px;
   margin-bottom: 12px;
 }
@@ -8198,7 +8216,7 @@ figure {
   }
 
   .ts-tabs {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(3, 1fr);
     gap: 8px;
   }
 

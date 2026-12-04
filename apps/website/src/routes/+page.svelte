@@ -439,9 +439,9 @@
       <div class="float-center">
         <span class="float-mark">ClassroomIO® · Customer education</span>
         <div class="float-lines">
-          <p class="float-line" data-step="0">Every SaaS product has to be <em>learned</em>.</p>
-          <p class="float-line" data-step="1">Most customers learn it <em>alone</em>.</p>
-          <p class="float-line" data-step="2">ClassroomIO <em>teaches them</em> for you.</p>
+          <p class="float-line" data-step="0">Make every customer a <em>confident</em> product user.</p>
+          <p class="float-line" data-step="1">Turn every product update into a <em>learning opportunity</em>.</p>
+          <p class="float-line" data-step="2">The learning experience is the <em>product experience</em>.</p>
         </div>
         <div class="float-progress"><i></i><i></i><i></i></div>
       </div>
@@ -1589,11 +1589,6 @@
             </div>
           </div>
         </div>
-        <span class="nc-ic"
-          ><svg viewBox="0 0 16 16"
-            ><path d="M5 4L1.5 8 5 12M11 4l3.5 4-3.5 4" stroke="currentColor" stroke-width="1.5" fill="none" /></svg
-          ></span
-        >
         <span class="nc-idx">03 / 04</span>
         <h3>Connect your own AI agents</h3>
         <p>
@@ -1670,11 +1665,6 @@
             </div>
           </div>
         </div>
-        <span class="nc-ic"
-          ><svg viewBox="0 0 16 16"
-            ><path d="M3 4h10v6.5H7.5L4.5 13v-2.5H3z" fill="none" stroke="currentColor" stroke-width="1.4" /></svg
-          ></span
-        >
         <span class="nc-idx">04 / 04</span>
         <h3>AI Lesson Tutor</h3>
         <p>
@@ -2025,7 +2015,7 @@
     </div>
   </section>
 
-  <StoryCarousel heading="Meet the companies using" toneWord="ClassroomIO." sectionClass="rails block" />
+  <StoryCarousel toneWord="ClassroomIO." sectionClass="rails block" />
 
   <CtaSection />
 </main>
