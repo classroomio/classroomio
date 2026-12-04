@@ -615,13 +615,18 @@ export function fitHtmlPage(
   const entries = courseEntries(data, lessonOrder);
   const total = entries?.total ?? 0;
   try {
-    return { ...compileHtmlPage(data, theme), left: 0, total };
+    const compiled = compileHtmlPage(data, theme);
+
+    return { ...compiled, left: 0, total };
   } catch (error) {
     if (!(error instanceof PageTooLargeError) || !entries) throw error;
 
     for (let count = total - 1; count > 0; count -= 1) {
       try {
-        return { ...compileHtmlPage(entries.keep(count), theme), left: total - count, total };
+        const kept = entries.keep(count);
+        const compiled = compileHtmlPage(kept, theme);
+
+        return { ...compiled, left: total - count, total };
       } catch (smaller) {
         if (!(smaller instanceof PageTooLargeError)) break;
       }
@@ -978,23 +983,15 @@ const THEME_MEDIA =
 /** The classes and attributes of the pages' markup, from the base stylesheet and the markup the theme request shows. */
 let contractNames: { classes: Set<string>; attributes: Set<string> } | null = null;
 function themeContract(): { classes: Set<string>; attributes: Set<string> } {
+  if (contractNames) return contractNames;
+
   const source = ALL_BASE_CSS + MARKUP + PAGE_KINDS.map((kind) => pageScript(kind)).join('');
-  contractNames ??= {
-    classes: new Set([
-      ...[...source.matchAll(/\bcio-[a-z0-9-]+/g)].map((match) => match[0]),
-      ...PAGE_KINDS.map((kind) => `cio-${kind}`)
-    ]),
-    attributes: new Set([
-      'open',
-      'dir',
-      'lang',
-      'disabled',
-      'hidden',
-      'tabindex',
-      'role',
-      'type',
-      ...[...source.matchAll(/\b(?:data|aria)-[a-z-]+/g)].map((match) => match[0])
-    ])
+  const sourceClasses = [...source.matchAll(/\bcio-[a-z0-9-]+/g)].map((match) => match[0]);
+  const kindClasses = PAGE_KINDS.map((kind) => `cio-${kind}`);
+  const sourceAttributes = [...source.matchAll(/\b(?:data|aria)-[a-z-]+/g)].map((match) => match[0]);
+  contractNames = {
+    classes: new Set([...sourceClasses, ...kindClasses]),
+    attributes: new Set(['open', 'dir', 'lang', 'disabled', 'hidden', 'tabindex', 'role', 'type', ...sourceAttributes])
   };
 
   return contractNames;
@@ -1385,12 +1382,11 @@ export function pageBrandTokens(input: {
   const clip = (text: string, length: number) =>
     text.length <= length ? text : `${text.slice(0, length - 1).trimEnd()}…`;
   const colour = ONBOARDING_BRAND_PRESET_HEX[input.colour as keyof typeof ONBOARDING_BRAND_PRESET_HEX] ?? input.colour;
+  const accent = colour && /^#[0-9a-f]{6}$/i.test(colour) ? colour.toLowerCase() : ONBOARDING_BRAND_PRESET_HEX.blue;
+  const productName = clip(input.productName.trim(), 80);
+  const summary = clip((input.siteTitle ?? input.productName).trim(), 200);
 
-  return {
-    accent: colour && /^#[0-9a-f]{6}$/i.test(colour) ? colour.toLowerCase() : ONBOARDING_BRAND_PRESET_HEX.blue,
-    productName: clip(input.productName.trim(), 80),
-    summary: clip((input.siteTitle ?? input.productName).trim(), 200)
-  };
+  return { accent, productName, summary };
 }
 
 /** A stable hash of what a theme is designed from, so a later build reuses a theme only for the same brand. */
@@ -1439,13 +1435,12 @@ export async function designPageTheme(
   try {
     for (let request = 0; request <= PAGE_THEME_MAX_REPAIRS; request += 1) {
       const previous = attempts.at(-1);
+      const prompt: string = css && previous ? pageThemeRepair(css, previous.problems) : pageThemeBrief(tokens);
       const answer: { css: string } | null = await client
         .structured({
           role: 'pageTheme',
           system: PAGE_THEME_SYSTEM,
-          content: [
-            { type: 'text', text: css && previous ? pageThemeRepair(css, previous.problems) : pageThemeBrief(tokens) }
-          ],
+          content: [{ type: 'text', text: prompt }],
           schema: ZThemeAnswer,
           signal
         })
