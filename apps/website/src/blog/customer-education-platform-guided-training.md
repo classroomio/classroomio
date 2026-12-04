@@ -1,6 +1,6 @@
 ---
 title: 'Introducing the New ClassroomIO: Customer Education and Its Many Possibilities'
-description: 'Customer education for products that need guided training. See how ClassroomIO helps teams stop training every customer one by one and prove who is trained.'
+description: 'Customer education for products that need guided training: stop training every customer one by one and prove who is trained.'
 imageUrl: 'https://classroomio.com/blog/introducing-new-classroomio.png'
 date: '2026-12-03'
 author: Rotimi-Ibitoye Faith

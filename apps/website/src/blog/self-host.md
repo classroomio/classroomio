@@ -1,6 +1,6 @@
 ---
 title: 'Self-host ClassroomIO on your Servers'
-description: 'On Day 3 of our launch week, we are excited to announce that you can now easily self-host ClassroomIO on your servers using our pre-built Railway template.'
+description: 'Launch week, Day 3: self-host ClassroomIO on your own servers with our pre-built Railway template.'
 imageUrl: 'https://assets.cdn.clsrio.com/blog/self-host.png'
 date: '2024-10-09'
 author: Rotimi Best

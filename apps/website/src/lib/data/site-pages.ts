@@ -5,13 +5,13 @@ export const STATIC_SITE_PAGES: SitePage[] = [
     path: '/',
     title: 'ClassroomIO home',
     description:
-      'Build the course once. Let every customer take it on their own time. ClassroomIO is the intelligent customer education platform.'
+      'ClassroomIO is the customer education platform: build the course once and let every customer take it on their own time.'
   },
   {
     path: '/pricing',
     title: 'Pricing',
     description:
-      'Plans and prices for ClassroomIO, the open source customer education platform: Starter, Growth, Scale and Enterprise, plus self-hosted licences.'
+      'Plans for ClassroomIO, the open source customer education platform: Starter, Growth, Scale, Enterprise and self-hosted.'
   },
   {
     path: '/teach',
@@ -22,49 +22,49 @@ export const STATIC_SITE_PAGES: SitePage[] = [
     path: '/customer-education',
     title: 'Customer academy software for SaaS',
     description:
-      'Launch a branded academy for onboarding, feature adoption, admin training, and certification under your own domain, with an AI tutor in every lesson.'
+      'Launch a branded academy for onboarding, adoption, admin training and certification on your own domain, with an AI tutor.'
   },
   {
     path: '/customer-education/vs-help-docs',
-    title: 'Customer academy vs help docs',
+    title: 'Customer academy vs help docs (Intercom, Zendesk, Confluence)',
     description:
-      'Why a customer academy outperforms help docs for onboarding, certification, and adoption, compared with Intercom Articles, Zendesk Guide, and Confluence.'
+      'Why a customer academy beats help docs for onboarding and certification, compared with Intercom, Zendesk and Confluence.'
   },
   {
     path: '/customer-academy-roi-calculator',
     title: 'Customer academy ROI calculator',
     description:
-      'Estimate what a customer academy could save in support tickets, using your own ticket volume, cost per ticket, and academy cost.'
+      'Estimate what a customer academy could save in support tickets from your ticket volume, cost per ticket and academy cost.'
   },
   {
     path: '/partner-training',
     title: 'Partner training',
     description:
-      'Run a partner academy alongside your customer one: separate brand and domain, same account. Certify resellers, agencies, and integrators.'
+      'Run a partner academy with its own brand and domain in the same account. Certify resellers, agencies and integrators.'
   },
   {
     path: '/compliance-training',
     title: 'Compliance training',
     description:
-      'Turn policies and SOPs into certified training with renewals, grace periods, and audit evidence, and track who is falling behind.'
+      'Turn policies and SOPs into certified training with renewals, grace periods and audit evidence. See who is falling behind.'
   },
   {
     path: '/docs-vs-company-academy',
     title: 'Docs vs company academy',
     description:
-      'When a company needs documentation, when it needs an academy, and how both work together for onboarding, enablement, and certification.'
+      'When a company needs docs, when it needs an academy, and how both work together for onboarding, enablement and certification.'
   },
   {
     path: '/automation',
-    title: 'API, webhooks and MCP server',
+    title: 'Open source LMS API, Webhooks, Zapier, and MCP server',
     description:
-      'Automate course authoring and learner provisioning with the ClassroomIO REST API, webhooks, and MCP server. Open source and self-hostable.'
+      'Automate with the ClassroomIO REST API, webhooks, Zapier (Cloud) and MCP server. Open source and self-hostable.'
   },
   {
     path: '/mcp-recipes',
-    title: 'MCP recipes',
+    title: 'MCP recipes for ClassroomIO | Build courses with your agent',
     description:
-      'Ready-to-run prompts for the ClassroomIO MCP server: generate courses, refresh content, tag launches, and more from any MCP client.'
+      'Ready-to-run prompts for the ClassroomIO MCP server: generate courses, refresh content and tag launches from any client.'
   },
   {
     path: '/public-courses',
@@ -76,13 +76,13 @@ export const STATIC_SITE_PAGES: SitePage[] = [
     path: '/about',
     title: 'About ClassroomIO',
     description:
-      'Why ClassroomIO exists: to end manual training and manual credentialing, so location and resources are never a barrier to high-quality education.'
+      'Why ClassroomIO exists: to end manual training and credentialing, so location and resources never limit good education.'
   },
   {
     path: '/ai-agents',
     title: 'AI agents',
     description:
-      'Connect Claude, Cursor, Codex or any MCP client to ClassroomIO and run your academy in plain English, inside the permissions you approve.'
+      'Connect Claude, Cursor, Codex or any MCP client and run your ClassroomIO academy in plain English, within your permissions.'
   },
   {
     path: '/analytics',
@@ -111,7 +111,7 @@ export const STATIC_SITE_PAGES: SitePage[] = [
     path: '/cohort-training',
     title: 'Cohort training',
     description:
-      'Start a class together, set weekly goals and run live sessions. Follow each cohort as it goes, in an academy with your brand on it.'
+      'Start a class together, set weekly goals and run live sessions. Follow each cohort as it goes, in an academy with your brand.'
   },
   {
     path: '/certification-programs',
@@ -123,7 +123,7 @@ export const STATIC_SITE_PAGES: SitePage[] = [
     path: '/customers',
     title: 'Customer stories',
     description:
-      'How training businesses, software companies and educators teach with ClassroomIO, the open source customer education platform.'
+      'How training businesses, SaaS companies and educators teach with ClassroomIO, the open source customer education platform.'
   },
   {
     path: '/customers/sensorhubb',

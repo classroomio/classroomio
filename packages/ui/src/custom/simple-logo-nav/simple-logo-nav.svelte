@@ -6,7 +6,7 @@
     class?: string;
   }
 
-  let { tagline = 'Stop training every customer one by one', class: className }: Props = $props();
+  let { tagline = 'Intelligent Customer Education Platform', class: className }: Props = $props();
 </script>
 
 <div

@@ -7,12 +7,12 @@ import { resolveOrgSiteOgImageUrl } from '$lib/utils/functions/org-site-og-url';
 
 const isSelfHosted = PUBLIC_IS_SELFHOSTED === 'true';
 
-const DEFAULT_TITLE = 'ClassroomIO | Stop training every customer one by one';
+const DEFAULT_TITLE = 'ClassroomIO | Intelligent Customer Education Platform';
 const DEFAULT_DESCRIPTION =
-  'Build the course once. Let every customer take it on their own time. ClassroomIO is the intelligent customer education platform.';
+  'ClassroomIO is the customer education platform: build the course once and let every customer take it on their own time.';
 const CLOUD_OG_IMAGE = 'https://classroomio.com/og/classroomio.png';
 const CLOUD_OG_IMAGE_ALT =
-  'ClassroomIO, the intelligent customer education platform: stop training every customer one by one, above the Learning Paths screen';
+  'ClassroomIO, the intelligent customer education platform: stop training every customer one by one, with a Start for free button above the Learning Paths screen';
 const CLOUD_OG_IMAGE_DETAILS = { width: 1200, height: 630, type: 'image/png' };
 const ORG_OG_WIDTH = 1200;
 const ORG_OG_HEIGHT = 630;

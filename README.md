@@ -1,8 +1,8 @@
 <a href="https://classroomio.com/">
-  <img alt="ClassroomIO: stop training every customer one by one" src="apps/website/static/og/classroomio.png" />
+  <img alt="ClassroomIO, the intelligent customer education platform: stop training every customer one by one" src="apps/website/static/og/classroomio.png" />
   <h1 align="center">ClassroomIO.com</h1>
   <p align="center">
-  Stop training every customer one by one.
+  The intelligent customer education platform.
     <br />
     <a href="https://classroomio.com">Website</a>  |  <a href="https://dub.sh/ciodiscord">Join Discord community</a>
   </p>
