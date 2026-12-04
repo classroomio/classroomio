@@ -4,7 +4,7 @@
   import DownloadIcon from '@lucide/svelte/icons/download';
   import ImageIcon from '@lucide/svelte/icons/image';
   import { learnerPathStore } from '../api/learning-path.svelte';
-  import { LearningPathBadge, LearningPathProgress, DEFAULT_COURSE_BANNER_IMAGE } from '@cio/ui';
+  import { LearningPathBadge, LearningPathProgress, DEFAULT_LEARNING_PATH_BANNER_IMAGE } from '@cio/ui';
   import { locale, t } from '$lib/utils/functions/translations';
   import BookIcon from '@lucide/svelte/icons/book-open';
   import ClockIcon from '@lucide/svelte/icons/clock';
@@ -62,7 +62,7 @@
       <img src={coverImage} alt={name} loading="lazy" class="absolute inset-0 h-full w-full object-cover" />
     {:else}
       <img
-        src={DEFAULT_COURSE_BANNER_IMAGE}
+        src={DEFAULT_LEARNING_PATH_BANNER_IMAGE}
         alt={name}
         loading="lazy"
         class="absolute inset-0 h-full w-full object-cover"

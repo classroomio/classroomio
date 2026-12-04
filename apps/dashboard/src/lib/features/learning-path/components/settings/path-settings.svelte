@@ -13,6 +13,7 @@
   import { TextareaField } from '@cio/ui/custom/textarea-field';
   import { IconButton } from '@cio/ui/custom/icon-button';
   import { DeleteModal, AttentionHighlight, UploadWidget, TextEditor } from '$features/ui';
+  import { DEFAULT_LEARNING_PATH_BANNER_IMAGE } from '@cio/ui';
   import { handleOpenWidget } from '$features/ui/course-landing-page/store';
   import { copyToClipboard } from '$lib/utils/functions/formatYoutubeVideo';
   import { ROUTE_NAME, ROUTE_SECTIONS } from '$lib/routing/routes';
@@ -272,7 +273,7 @@
         <div class="relative w-fit">
           <img
             alt={$t('learningPath.settings.cover_image.alt')}
-            src={coverImage || '/images/classroomio-course-img-template.jpg'}
+            src={coverImage || DEFAULT_LEARNING_PATH_BANNER_IMAGE}
             class="relative mt-2 h-[200px] w-[280px] rounded-md border object-cover md:mt-0"
           />
         </div>

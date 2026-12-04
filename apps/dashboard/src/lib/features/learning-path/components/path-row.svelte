@@ -8,6 +8,7 @@
   import { cn } from '@cio/ui/tools';
   import { Image } from '$features/ui';
   import { locale, t } from '$lib/utils/functions/translations';
+  import { DEFAULT_LEARNING_PATH_BANNER_IMAGE } from '@cio/ui';
   import { buildCoursePlaceholderAvatarUrl } from '$features/course/utils/course-list-row-utils';
   import type { LearningPathSummary } from '../utils/types';
   import { LearningEntityIcon } from '$features/ui';
@@ -21,7 +22,7 @@
   let { path, onDelete }: Props = $props();
 
   const isPublished = $derived(path.isPublished ?? false);
-  const bannerImage = $derived(path.coverImage || '/images/classroomio-course-img-template.jpg');
+  const bannerImage = $derived(path.coverImage || DEFAULT_LEARNING_PATH_BANNER_IMAGE);
   const titleInitial = $derived(path.name.trim().charAt(0).toUpperCase() || 'P');
   const courseCount = $derived(path.courseCount || 0);
   const totalStudents = $derived(path.memberCount || 0);

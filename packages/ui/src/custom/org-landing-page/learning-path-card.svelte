@@ -6,6 +6,7 @@
   import { defaultEnrolledLabel, defaultLearningPathCourseCountLabel } from './landing-page-utils';
   import { safeHref } from './safe-href';
   import LearningPathFan from '../learning-path-card/learning-path-fan.svelte';
+  import { DEFAULT_LEARNING_PATH_BANNER_IMAGE } from '../learning-path-card/constants';
   import { getFanLayout } from '../learning-path-card/fan';
 
   interface Props {
@@ -62,11 +63,14 @@
       class="ui:flex ui:h-full ui:flex-col ui:overflow-hidden ui:border ui:transition-colors"
       style="background: var(--landing-card); border-color: var(--landing-border); border-radius: var(--landing-radius-card); box-shadow: var(--landing-shadow-card);"
     >
-      {#if path.logo}
-        <div class="ui:aspect-video ui:w-full ui:overflow-hidden">
-          <img src={path.logo} alt={path.title} class="ui:h-full ui:w-full ui:object-cover" />
-        </div>
-      {/if}
+      <div class="ui:aspect-video ui:w-full ui:overflow-hidden">
+        <img
+          src={path.logo || DEFAULT_LEARNING_PATH_BANNER_IMAGE}
+          alt={path.title}
+          loading="lazy"
+          class="ui:h-full ui:w-full ui:object-cover"
+        />
+      </div>
 
       <div class="ui:flex ui:flex-1 ui:flex-col ui:gap-4 ui:p-6">
         <span

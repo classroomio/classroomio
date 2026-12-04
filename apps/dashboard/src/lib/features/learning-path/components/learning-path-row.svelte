@@ -4,7 +4,7 @@
   import { ComboButton } from '@cio/ui/custom/combo-button';
   import DownloadIcon from '@lucide/svelte/icons/download';
   import ImageIcon from '@lucide/svelte/icons/image';
-  import { LearningPathBadge, DEFAULT_COURSE_BANNER_IMAGE } from '@cio/ui';
+  import { LearningPathBadge, DEFAULT_LEARNING_PATH_BANNER_IMAGE } from '@cio/ui';
   import { Progress } from '@cio/ui/base/progress';
   import { t } from '$lib/utils/functions/translations';
   import { learnerPathStore } from '../api/learning-path.svelte';
@@ -60,7 +60,7 @@
       <img src={coverImage} alt={name} loading="lazy" class="absolute inset-0 h-full w-full object-cover" />
     {:else}
       <img
-        src={DEFAULT_COURSE_BANNER_IMAGE}
+        src={DEFAULT_LEARNING_PATH_BANNER_IMAGE}
         alt={name}
         loading="lazy"
         class="absolute inset-0 h-full w-full object-cover"

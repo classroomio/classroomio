@@ -75,7 +75,7 @@
 
   const titleInitial = $derived(title.trim().charAt(0).toUpperCase() || 'C');
 
-  const bannerImageUrl = $derived(bannerImage?.trim() ? bannerImage : '/images/classroomio-course-img-template.jpg');
+  const bannerImageUrl = $derived(bannerImage?.trim() ? bannerImage : '/images/course-default-image.png');
 
   const showPublicCourseLinks = $derived(isPublished && type === 'PUBLIC' && slug.trim().length > 0);
 

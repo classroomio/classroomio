@@ -96,6 +96,7 @@ export {
   type CourseCardCompliance
 } from './custom/course-card';
 export {
+  DEFAULT_LEARNING_PATH_BANNER_IMAGE,
   LearningPathCard,
   LearningPathBadge,
   LearningPathProgress,

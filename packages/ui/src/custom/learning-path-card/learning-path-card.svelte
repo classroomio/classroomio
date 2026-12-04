@@ -8,7 +8,7 @@
   import BookIcon from '@lucide/svelte/icons/book-open';
   import CertificateIcon from '@lucide/svelte/icons/badge-check';
   import ArrowRightIcon from '@lucide/svelte/icons/arrow-right';
-  import { DEFAULT_COURSE_BANNER_IMAGE } from '../course-card/constants';
+  import { DEFAULT_LEARNING_PATH_BANNER_IMAGE } from './constants';
 
   export type LearningPathCardStatus = 'DRAFT' | 'ACTIVE' | 'ARCHIVED';
 
@@ -197,7 +197,7 @@
         />
       {:else}
         <img
-          src={DEFAULT_COURSE_BANNER_IMAGE}
+          src={DEFAULT_LEARNING_PATH_BANNER_IMAGE}
           alt={name}
           loading="lazy"
           class="ui:absolute ui:inset-0 ui:h-full ui:w-full ui:object-cover"

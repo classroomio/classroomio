@@ -4,7 +4,12 @@
   import DownloadIcon from '@lucide/svelte/icons/download';
   import ImageIcon from '@lucide/svelte/icons/image';
   import { learnerPathStore } from '../api/learning-path.svelte';
-  import { LearningPathBadge, LearningPathProgress, DEFAULT_COURSE_BANNER_IMAGE } from '@cio/ui';
+  import {
+    LearningPathBadge,
+    LearningPathProgress,
+    DEFAULT_COURSE_BANNER_IMAGE,
+    DEFAULT_LEARNING_PATH_BANNER_IMAGE
+  } from '@cio/ui';
   import { t } from '$lib/utils/functions/translations';
   import ArrowRightIcon from '@lucide/svelte/icons/arrow-right';
 
@@ -102,7 +107,7 @@
       />
     {:else}
       <img
-        src={DEFAULT_COURSE_BANNER_IMAGE}
+        src={pathProps ? DEFAULT_LEARNING_PATH_BANNER_IMAGE : DEFAULT_COURSE_BANNER_IMAGE}
         alt={heading.aria}
         loading="lazy"
         class="absolute inset-0 h-full w-full object-cover"

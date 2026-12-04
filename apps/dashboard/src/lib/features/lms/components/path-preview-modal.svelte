@@ -3,7 +3,7 @@
   import * as Dialog from '@cio/ui/base/dialog';
   import { Button } from '@cio/ui/base/button';
   import { Spinner } from '@cio/ui/base/spinner';
-  import { DEFAULT_COURSE_BANNER_IMAGE } from '@cio/ui';
+  import { DEFAULT_COURSE_BANNER_IMAGE, DEFAULT_LEARNING_PATH_BANNER_IMAGE } from '@cio/ui';
   import BookOpenIcon from '@lucide/svelte/icons/book-open';
   import XIcon from '@lucide/svelte/icons/x';
   import { t } from '$lib/utils/functions/translations';
@@ -75,7 +75,7 @@
   >
     <div class="relative shrink-0 overflow-hidden">
       <img
-        src={path.coverImage || DEFAULT_COURSE_BANNER_IMAGE}
+        src={path.coverImage || DEFAULT_LEARNING_PATH_BANNER_IMAGE}
         alt={path.name}
         class="aspect-video w-full object-cover"
       />
