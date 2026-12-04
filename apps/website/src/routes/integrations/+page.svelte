@@ -12,7 +12,6 @@
 <PrototypeHead
   title="ClassroomIO Integrations"
   description="Connect ClassroomIO to your tools with webhooks, the REST API, MCP for AI assistants and single sign-on."
-  stylesheets={['/home/kit.css']}
 />
 
 <main id="top" class="kit">

@@ -5,12 +5,16 @@
   import CtaSection from '$lib/components/homepage/cta-section.svelte';
   import CompaniesStrip from '$lib/components/homepage/companies-strip.svelte';
 
+  const HERO_SCRIPT = '/home/app.js';
+
+  /** Appends the script and resolves to whether it loaded. Scripts download in parallel and run in the order appended. */
   function loadScript(src) {
-    return new Promise((resolve, reject) => {
+    return new Promise((resolve) => {
       const script = document.createElement('script');
       script.src = src;
-      script.onload = resolve;
-      script.onerror = reject;
+      script.async = false;
+      script.onload = () => resolve(true);
+      script.onerror = () => resolve(false);
       document.body.appendChild(script);
     });
   }
@@ -52,34 +56,23 @@
 
     const scripts = [
       'https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js',
-      '/home/app.js',
+      HERO_SCRIPT,
       '/home/iso.js',
       '/home/flow.js',
       '/home/dev.js'
     ];
 
-    let mounted = true;
+    for (const src of scripts) {
+      const loading = loadScript(src);
 
-    const markHeroReady = () => {
-      document.getElementById('hs')?.classList.add('hs-ready');
-    };
-
-    (async () => {
-      const heroFallback = window.setTimeout(markHeroReady, 2500);
-      try {
-        for (const src of scripts) {
-          if (!mounted) break;
-          await loadScript(src);
-        }
-      } catch {
-        markHeroReady();
-      } finally {
-        window.clearTimeout(heroFallback);
+      if (src === HERO_SCRIPT) {
+        loading.then((loaded) => {
+          if (!loaded) document.getElementById('hs')?.classList.add('hs-ready');
+        });
       }
-    })();
+    }
 
     return () => {
-      mounted = false;
       document.documentElement.classList.remove('js');
 
       if (window.__lenisRafId) {
@@ -101,7 +94,6 @@
 
 <svelte:head>
   <link rel="preconnect" href="https://images.unsplash.com" />
-  <link rel="stylesheet" href="/home/styles.css" />
   <style>
     .nav-header .block {
       padding: 0;

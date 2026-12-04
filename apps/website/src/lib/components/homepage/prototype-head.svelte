@@ -2,23 +2,14 @@
   interface Props {
     title: string;
     description: string;
-    stylesheets?: string[];
-    sections?: boolean;
   }
 
-  let { title, description, stylesheets = [], sections = true }: Props = $props();
+  let { title, description }: Props = $props();
 </script>
 
 <svelte:head>
   <title>{title}</title>
   <meta name="description" content={description} />
-  <link rel="stylesheet" href="/home/styles.css" />
-  {#if sections}
-    <link rel="stylesheet" href="/home/sections.css" />
-  {/if}
-  {#each stylesheets as href}
-    <link rel="stylesheet" {href} />
-  {/each}
   <style>
     .nav-header .block {
       padding: 0;

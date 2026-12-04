@@ -12,7 +12,6 @@
 <PrototypeHead
   title="ClassroomIO Analytics"
   description="Marketing, cohort and course analytics: see who finds your courses, who is falling behind and where learners stop."
-  stylesheets={['/home/kit.css']}
 />
 
 <main id="top" class="kit">

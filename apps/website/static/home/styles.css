@@ -9538,6 +9538,12 @@ figure {
   .hs:not(.hs-ready) .ask {
     opacity: 0;
   }
+
+  /* An animated opacity overrides the rule above, so the pinned fade-in waits for hs-ready. */
+  .hs.hs-pin:not(.hs-ready) .kpi,
+  .hs.hs-pin:not(.hs-ready) .chart {
+    animation: none;
+  }
 }
 
 /* mobile hero: ask sits on the computer's bottom edge */

@@ -11,8 +11,6 @@
 <PrototypeHead
   title="SensorHubb | ClassroomIO Customers"
   description="How SensorHubb built its customer training on ClassroomIO, the open source customer education platform."
-  stylesheets={['/home/customers.css']}
-  sections={false}
 />
 
 <main id="top" class="cu">

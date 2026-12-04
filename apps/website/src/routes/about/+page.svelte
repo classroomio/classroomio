@@ -97,7 +97,6 @@
 <PrototypeHead
   title="About ClassroomIO"
   description="Why ClassroomIO exists: to end manual training and manual credentialing, so location and resources are never a barrier to high-quality education."
-  stylesheets={['/home/about.css']}
 />
 
 <main id="top" class="ab px-4 pt-3 max-sm:px-2 max-sm:pt-2">

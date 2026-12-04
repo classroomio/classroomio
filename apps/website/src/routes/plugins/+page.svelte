@@ -12,7 +12,6 @@
 <PrototypeHead
   title="ClassroomIO Plugins"
   description="Course widgets put your ClassroomIO courses on your website, blog or help center with one embed code."
-  stylesheets={['/home/kit.css']}
 />
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"

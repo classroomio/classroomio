@@ -11,8 +11,6 @@
 <PrototypeHead
   title="dBlocked | ClassroomIO Customers"
   description="How dBlocked bootstrapped its Web3 program on ClassroomIO, the open source customer education platform."
-  stylesheets={['/home/customers.css']}
-  sections={false}
 />
 
 <main id="top" class="cu">

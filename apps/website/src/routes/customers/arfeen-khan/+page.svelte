@@ -11,8 +11,6 @@
 <PrototypeHead
   title="Incredible You | ClassroomIO Customers"
   description="How Incredible You is building a more flexible coaching and certification platform with ClassroomIO."
-  stylesheets={['/home/customers.css']}
-  sections={false}
 />
 
 <main id="top" class="cu">

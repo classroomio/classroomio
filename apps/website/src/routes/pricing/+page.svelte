@@ -15,7 +15,6 @@
 <PrototypeHead
   title="Pricing | ClassroomIO"
   description="Plans and prices for ClassroomIO, the open source customer education platform: Starter, Growth, Scale and Enterprise, plus self-hosted licences."
-  stylesheets={['/home/pricing.css']}
 />
 
 <main id="top" class="pr" bind:this={mainEl}>
