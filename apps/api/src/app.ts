@@ -87,7 +87,7 @@ import { unsplashRouter } from '@api/routes/unsplash/unsplash';
 import { v1Router } from '@api/routes/v1';
 
 // Create Hono app with chaining for RPC support
-export const app = new Hono()
+const baseApp = new Hono()
   // Middleware
   .use('*', async (c, next) => {
     if (isDedicatedHtmlContentHost(c.req.header('host')) && !isUserContentPath(c.req.path)) return c.notFound();
@@ -306,8 +306,14 @@ export const app = new Hono()
   .route('/analytics', analyticsRouter)
   .route('/unsplash', unsplashRouter)
   .route('/widgets', publicWidgetsRouter)
-  .route('/report', reportRouter)
-  .route('/internal', internalRouter)
+  .route('/report', reportRouter);
+
+// /internal is only called over plain HTTP, never through the typed client. Registered off the
+// typed RPC chain, in the same position, so its routes stay out of the client type, which tsc can
+// no longer serialize once they are included (TS7056).
+baseApp.route('/internal', internalRouter);
+
+export const app = baseApp
   .route('/agent', agentRouter)
   .route('/oauth', oauthRouter)
 
