@@ -1,5 +1,5 @@
 import type { AccountOrg, PublicOrg } from '$features/app/types';
-import { normalizeLandingPageSettings } from '$features/org/utils/landing-page';
+import { normalizeLandingPageSettings, withLearningPathsNavItem } from '$features/org/utils/landing-page';
 import { t } from '$lib/utils/functions/translations';
 import { resolveCourseNavHref } from '../course-landing-page/utils';
 import { isPathPaid } from '@cio/utils/validation/learning-path';
@@ -127,7 +127,10 @@ export function buildLearningPathLandingPageProps(
     theme: landing.theme,
     orgName: org.name ?? '',
     logoUrl: org.avatarUrl ?? undefined,
-    navItems: landing.navItems.map((item) => ({ ...item, href: resolveCourseNavHref(item.href) })),
+    navItems: withLearningPathsNavItem(landing.navItems).map((item) => ({
+      ...item,
+      href: resolveCourseNavHref(item.href)
+    })),
     authAction: options.authAction,
     learnerAccount: options.learnerAccount,
     hero: {

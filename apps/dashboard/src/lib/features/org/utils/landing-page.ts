@@ -103,6 +103,16 @@ export const defaultLandingPageSettings: OrgLandingPageJson = {
   footer: createDefaultFooterConfig()
 };
 
+/**
+ * Adds the Learning paths link after the saved nav items unless an item already points to /learning-paths.
+ */
+export function withLearningPathsNavItem(navItems: OrgLandingPageNavItem[]): OrgLandingPageNavItem[] {
+  const hasLearningPathsItem = navItems.some((navItem) => navItem.href.startsWith('/learning-paths'));
+  if (hasLearningPathsItem) return navItems;
+
+  return [...navItems, { label: t.get('public_learning_paths.heading'), href: '/learning-paths' }];
+}
+
 export function createDefaultLandingPageSettings(): OrgLandingPageJson {
   return structuredClone(defaultLandingPageSettings);
 }
@@ -913,6 +923,7 @@ export function buildOrgLandingPageProps(
     authAction,
     learnerAccount,
     ...normalizedLandingPage,
+    navItems: withLearningPathsNavItem(normalizedLandingPage.navItems),
     hero: {
       ...normalizedLandingPage.hero,
       primaryAction

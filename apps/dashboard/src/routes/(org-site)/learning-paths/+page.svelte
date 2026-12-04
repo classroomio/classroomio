@@ -12,7 +12,11 @@
   import { appInitApi } from '$features/app/init.svelte';
   import { resolveOrgLandingAuthAction } from '$features/org/utils/org-landing-auth-action';
   import { resolveOrgLandingLearnerAccount } from '$features/org/utils/org-landing-learner-account';
-  import { normalizeLandingPageSettings, themeRendersNavInsideHero } from '$features/org/utils/landing-page';
+  import {
+    normalizeLandingPageSettings,
+    themeRendersNavInsideHero,
+    withLearningPathsNavItem
+  } from '$features/org/utils/landing-page';
   import LayersIcon from '@lucide/svelte/icons/layers';
   import XIcon from '@lucide/svelte/icons/x';
   import SearchIcon from '@lucide/svelte/icons/search';
@@ -33,6 +37,7 @@
   });
 
   const landingSettings = $derived(normalizeLandingPageSettings(data.org.landingpage));
+  const navItems = $derived(withLearningPathsNavItem(landingSettings.navItems));
 
   const authAction = $derived(
     resolveOrgLandingAuthAction({
@@ -176,7 +181,7 @@
           <NavComponent
             orgName={data.org.name}
             logoUrl={data.org.avatarUrl ?? undefined}
-            navItems={landingSettings.navItems}
+            {navItems}
             {authAction}
             {learnerAccount}
           />
@@ -189,7 +194,7 @@
       <NavComponent
         orgName={data.org.name}
         logoUrl={data.org.avatarUrl ?? undefined}
-        navItems={landingSettings.navItems}
+        {navItems}
         {authAction}
         {learnerAccount}
       />
