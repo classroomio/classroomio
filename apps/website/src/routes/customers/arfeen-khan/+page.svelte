@@ -8,10 +8,7 @@
   onMount(() => loadPrototypeScripts(['/home/customers.js', '/home/flow.js']));
 </script>
 
-<PrototypeHead
-  title="Incredible You | ClassroomIO Customers"
-  description="How Incredible You is building a more flexible coaching and certification platform with ClassroomIO."
-/>
+<PrototypeHead />
 
 <main id="top" class="cu">
   <div class="cu-wrap cs-crumbs">

@@ -8,10 +8,7 @@
   onMount(() => loadPrototypeScripts(['/home/customers.js', '/home/flow.js']));
 </script>
 
-<PrototypeHead
-  title="Dr Ozzy | ClassroomIO Customers"
-  description="How Dr Ozzy keeps the focus on learning with ClassroomIO, the open source customer education platform."
-/>
+<PrototypeHead />
 
 <main id="top" class="cu">
   <div class="cu-wrap cs-crumbs">

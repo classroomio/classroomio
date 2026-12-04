@@ -9,10 +9,7 @@
   onMount(() => loadPrototypeScripts(['/home/kit.js', '/home/stories.js', '/home/flow.js']));
 </script>
 
-<PrototypeHead
-  title="ClassroomIO Integrations"
-  description="Connect ClassroomIO to your tools with webhooks, the REST API, MCP for AI assistants and single sign-on."
-/>
+<PrototypeHead />
 
 <main id="top" class="kit">
   <section class="hx-orbit" data-hero aria-labelledby="hero-title">

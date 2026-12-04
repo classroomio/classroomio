@@ -10,7 +10,7 @@
   onMount(() => loadPrototypeScripts(['/home/kit.js', '/home/stories.js', '/home/flow.js']));
 </script>
 
-<PrototypeHead title={`ClassroomIO — ${useCase.tab}`} description={useCase.heroSub} />
+<PrototypeHead />
 
 <main id="top" class="kit">
   <UseCaseLayout {useCase} />

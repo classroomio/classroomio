@@ -7,10 +7,7 @@
   onMount(() => loadPrototypeScripts(['/home/ai-agents.js', '/home/flow.js', '/home/stories.js']));
 </script>
 
-<PrototypeHead
-  title="ClassroomIO AI Agents"
-  description="Connect Claude, Cursor, Codex or any MCP client to ClassroomIO and run your academy in plain English, inside the permissions you approve."
-/>
+<PrototypeHead />
 
 <main id="top" class="ag">
   <section class="ag-hero" id="hero" aria-labelledby="ag-title">

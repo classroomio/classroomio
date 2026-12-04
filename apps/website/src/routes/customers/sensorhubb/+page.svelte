@@ -8,10 +8,7 @@
   onMount(() => loadPrototypeScripts(['/home/customers.js', '/home/flow.js']));
 </script>
 
-<PrototypeHead
-  title="SensorHubb | ClassroomIO Customers"
-  description="How SensorHubb built its customer training on ClassroomIO, the open source customer education platform."
-/>
+<PrototypeHead />
 
 <main id="top" class="cu">
   <div class="cu-wrap cs-crumbs">

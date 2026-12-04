@@ -143,19 +143,6 @@
   ];
 </script>
 
-<svelte:head>
-  <title>Public Courses | ClassroomIO</title>
-  <meta
-    name="description"
-    content="Publish public courses on your own branded page, with built-in quizzes, lesson callouts, and optional custom domains."
-  />
-  <meta property="og:title" content="Public Courses | ClassroomIO" />
-  <meta
-    property="og:description"
-    content="A branded public course page for sharing free lessons, quizzes, and previews before someone enrolls."
-  />
-</svelte:head>
-
 <section class="bg-white">
   <PageHeader className="px-6 md:px-10">
     <div class="mx-auto flex max-w-[1000px] flex-col items-center text-center">

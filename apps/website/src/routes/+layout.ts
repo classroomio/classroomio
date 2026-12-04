@@ -28,11 +28,14 @@ export async function load({ data, url, fetch }) {
   };
 }
 
-const DEFAULT_META_TITLE = 'ClassroomIO | One Platform for Customer, Partner, and Employee Training';
+const DEFAULT_META_TITLE = 'ClassroomIO | Stop training every customer one by one';
 const DEFAULT_META_DESCRIPTION =
-  'One platform for customer academies, partner certification, and employee training. Build courses with AI, publish under your domain, and track completions.';
-const DEFAULT_OG_IMAGE_URL = 'https://brand.cdn.clsrio.com/og/classroomio-opengraph.jpg';
-const DEFAULT_OG_IMAGE_ALT = 'ClassroomIO platform for customer, partner, and employee education';
+  'Build the course once. Let every customer take it on their own time. ClassroomIO is the intelligent customer education platform.';
+const DEFAULT_OG_IMAGE_URL = `${SITE_ORIGIN}/og/classroomio.png`;
+const DEFAULT_OG_IMAGE_ALT =
+  'ClassroomIO, the intelligent customer education platform: stop training every customer one by one, above the Learning Paths screen';
+const DEFAULT_OG_IMAGE_WIDTH = 1200;
+const DEFAULT_OG_IMAGE_HEIGHT = 630;
 
 function getBaseMetaTags(url: URL) {
   const canonicalUrl = new URL(url.pathname, SITE_ORIGIN).href;
@@ -50,20 +53,12 @@ function getBaseMetaTags(url: URL) {
       siteName: 'ClassroomIO',
       images: [
         {
-          url: 'https://brand.cdn.clsrio.com/og/classroomio-opengraph.jpg',
+          url: DEFAULT_OG_IMAGE_URL,
           alt: DEFAULT_OG_IMAGE_ALT,
-          width: 1920,
-          height: 1080,
-          secureUrl: 'https://brand.cdn.clsrio.com/og/classroomio-opengraph.jpg',
-          type: 'image/jpeg'
-        },
-        {
-          url: 'https://brand.cdn.clsrio.com/og/classroomio-opengraph.webp',
-          alt: DEFAULT_OG_IMAGE_ALT,
-          width: 1920,
-          height: 1080,
-          secureUrl: 'https://brand.cdn.clsrio.com/og/classroomio-opengraph.webp',
-          type: 'image/webp'
+          width: DEFAULT_OG_IMAGE_WIDTH,
+          height: DEFAULT_OG_IMAGE_HEIGHT,
+          secureUrl: DEFAULT_OG_IMAGE_URL,
+          type: 'image/png'
         }
       ]
     },
@@ -73,7 +68,7 @@ function getBaseMetaTags(url: URL) {
       cardType: 'summary_large_image' as const,
       title: DEFAULT_META_TITLE,
       description: DEFAULT_META_DESCRIPTION,
-      image: 'https://brand.cdn.clsrio.com/og/classroomio-opengraph.jpg',
+      image: DEFAULT_OG_IMAGE_URL,
       imageAlt: DEFAULT_OG_IMAGE_ALT
     }
   }) satisfies MetaTagsProps;
