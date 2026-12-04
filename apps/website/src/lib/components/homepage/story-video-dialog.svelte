@@ -8,34 +8,34 @@
   }
 
   let { open = $bindable(), video }: Props = $props();
-
-  let videoRatio = $derived(video ? video.width / video.height : 16 / 9);
 </script>
 
 <Dialog.Root bind:open>
-  <Dialog.Content showCloseButton={false} class="story-video" style="--story-video-ratio: {videoRatio}">
-    <Dialog.Close class="story-video-close" aria-label="Close video">
-      <svg
-        width="18"
-        height="18"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        aria-hidden="true"
-      >
-        <path d="M6 6l12 12M18 6L6 18" />
-      </svg>
-    </Dialog.Close>
+  <Dialog.Content showCloseButton={false} class="story-video">
+    <div class="story-video-head">
+      {#if video}
+        <Dialog.Title class="story-video-title">{video.title}</Dialog.Title>
+      {/if}
+      <Dialog.Close class="story-video-close" aria-label="Close video">
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          aria-hidden="true"
+        >
+          <path d="M6 6l12 12M18 6L6 18" />
+        </svg>
+      </Dialog.Close>
+    </div>
     {#if video}
-      <Dialog.Title class="sr-only">{video.title}</Dialog.Title>
       <!-- svelte-ignore a11y_media_has_caption -->
       <video
         class="story-video-player"
         src={video.src}
         poster={video.poster}
-        width={video.width}
-        height={video.height}
         controls
         autoplay
         playsinline
@@ -47,38 +47,55 @@
 
 <style>
   :global(.story-video) {
-    width: min(94vw, 1120px, calc(88vh * var(--story-video-ratio)));
+    --story-video-head: 52px;
+    --story-video-pad: 12px;
+    width: min(92vw, 960px, calc((88vh - var(--story-video-head) - var(--story-video-pad)) * 16 / 9));
     min-width: 0;
     max-width: none;
     gap: 0;
-    padding: 0;
+    padding: 0 var(--story-video-pad) var(--story-video-pad);
+    background: #fff;
+    border: 1px solid var(--line, #e7e7e4);
+    border-radius: 16px;
+  }
+
+  .story-video-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    height: var(--story-video-head);
+    padding-left: 4px;
+  }
+
+  :global(.story-video-title) {
     overflow: hidden;
-    background: #000;
-    border: 0;
-    border-radius: 14px;
+    color: var(--ink, #0e0f13);
+    font-size: 15px;
+    font-weight: 500;
+    white-space: nowrap;
+    text-overflow: ellipsis;
   }
 
   :global(.story-video-close) {
-    position: absolute;
-    top: 12px;
-    right: 12px;
-    z-index: 1;
     display: grid;
+    flex: none;
     place-items: center;
-    width: 36px;
-    height: 36px;
-    color: #fff;
-    background: rgba(0, 0, 0, 0.6);
+    width: 32px;
+    height: 32px;
+    margin-left: auto;
+    color: var(--ink, #0e0f13);
+    background: var(--panel, #f4f4f3);
     border-radius: 50%;
     transition: background 0.2s;
   }
 
   :global(.story-video-close:hover) {
-    background: rgba(0, 0, 0, 0.85);
+    background: var(--line, #e7e7e4);
   }
 
   :global(.story-video-close:focus-visible) {
-    outline: 2px solid #fff;
+    outline: 2px solid var(--blue, #0542cc);
     outline-offset: 2px;
   }
 
@@ -86,8 +103,9 @@
     display: block;
     width: 100%;
     max-width: none;
-    height: auto;
-    aspect-ratio: var(--story-video-ratio);
+    aspect-ratio: 16 / 9;
+    object-fit: contain;
     background: #000;
+    border-radius: 10px;
   }
 </style>

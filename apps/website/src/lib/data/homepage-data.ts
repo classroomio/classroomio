@@ -43,8 +43,6 @@ export interface StoryVideo {
   src: string;
   poster: string;
   title: string;
-  width: number;
-  height: number;
 }
 
 export interface StorySlide {
@@ -84,9 +82,7 @@ export const STORY_SLIDES: StorySlide[] = [
     video: {
       src: 'https://assets.cdn.clsrio.com/www/home/andrew-bedell-sensorhubb-website.mp4',
       poster: '/home/images/sensorhubb-poster.webp',
-      title: 'Andrew Bedell on building SensorHubb customer training with ClassroomIO',
-      width: 1280,
-      height: 720
+      title: 'Andrew Bedell on building SensorHubb customer training with ClassroomIO'
     },
     stats: [
       { label: '5 stars', detail: 'What Andrew would give ClassroomIO' },
@@ -117,9 +113,7 @@ export const STORY_SLIDES: StorySlide[] = [
     video: {
       src: 'https://assets.cdn.clsrio.com/www/home/arfeen-khan-testimonial.mp4',
       poster: '/home/images/arfeen-khan-poster.webp',
-      title: 'Arfeen Khan on teaching with ClassroomIO',
-      width: 464,
-      height: 832
+      title: 'Arfeen Khan on teaching with ClassroomIO'
     },
     stats: [
       { label: 'Paid and free', detail: 'Training classes set up for their clients' },
