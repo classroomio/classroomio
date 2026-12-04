@@ -1,9 +1,6 @@
 import type { LearningPackage } from '@cio/course-builder';
-import { db } from '@cio/db/drizzle';
-import * as schema from '@cio/db/schema';
 import type { TCreatedVia } from '@cio/utils/constants/created-via';
 import type { TCourseImportDraftPayloadWithBlocks } from '@cio/utils/validation';
-import { and, eq, inArray, isNotNull, ne, or, sql } from 'drizzle-orm';
 
 import { loadBlocksForLessons } from '../block/block-view';
 import { discardHtmlPage } from '../block/html-page';
@@ -88,63 +85,30 @@ async function courseHtmlPages(courseId: string): Promise<string[]> {
 }
 
 /**
- * The assets a block placed in a lesson, or an attachment to a lesson or another target, still uses. A lesson can attach
- * any block of its organisation, so a course's page may show in other courses too. Lessons of `exceptCourseId` do not
- * count.
- */
-async function assetsInUse(assetIds: string[], exceptCourseId?: string): Promise<Set<string>> {
-  const blockAssetId = sql<string>`${schema.block.data} ->> 'assetId'`;
-  const outsideCourse = exceptCourseId ? sql`${schema.lesson.courseId} is distinct from ${exceptCourseId}` : undefined;
-  const [placed, attached] = await Promise.all([
-    db
-      .selectDistinct({ assetId: blockAssetId })
-      .from(schema.block)
-      .innerJoin(schema.blockPlacement, eq(schema.blockPlacement.blockId, schema.block.id))
-      .innerJoin(schema.lesson, eq(schema.lesson.id, schema.blockPlacement.lessonId))
-      .where(and(inArray(blockAssetId, assetIds), outsideCourse)),
-    db
-      .selectDistinct({ assetId: schema.assetUsage.assetId })
-      .from(schema.assetUsage)
-      .leftJoin(schema.lesson, sql`${schema.lesson.id}::text = ${schema.assetUsage.targetId}`)
-      .where(
-        and(
-          inArray(schema.assetUsage.assetId, assetIds),
-          or(ne(schema.assetUsage.targetType, 'lesson'), and(isNotNull(schema.lesson.id), outsideCourse))
-        )
-      )
-  ]);
-
-  return new Set([...placed, ...attached].map((row) => row.assetId));
-}
-
-/**
  * Deletes the HTML page assets nothing uses any more, logging any that cannot be deleted rather than failing the
  * caller. Pages the lessons of `givenUpCourseId` use are deleted unless something outside that course uses them too.
  */
 async function discardHtmlPages(organizationId: string, assetIds: string[], givenUpCourseId?: string): Promise<void> {
-  const unique = [...new Set(assetIds)];
-  if (!unique.length) return;
-  const inUse = await assetsInUse(unique, givenUpCourseId).catch((error) => {
-    console.error('course-builder.html_page_discard_failed', { assetIds: unique, error: String(error) });
-    return new Set(unique);
-  });
   await Promise.all(
-    unique
-      .filter((assetId) => !inUse.has(assetId))
-      .map((assetId) =>
-        discardHtmlPage(assetId, organizationId).catch((error) =>
-          console.error('course-builder.html_page_discard_failed', { assetId, error: String(error) })
-        )
+    [...new Set(assetIds)].map((assetId) =>
+      discardHtmlPage(assetId, organizationId, givenUpCourseId).catch((error) =>
+        console.error('course-builder.html_page_discard_failed', { assetId, error: String(error) })
       )
+    )
   );
 }
 
 /**
- * Deletes a course a build created and gave up on, with the practice pages stored for it that no other course uses.
+ * Deletes a course a build created and gave up on, then the practice pages stored for it that no other course uses.
+ * The course is deleted first, so it goes even when its pages cannot be read; its lessons still name them after it.
  */
 export async function discardBuiltCourse(organizationId: string, courseId: string): Promise<void> {
-  await discardHtmlPages(organizationId, await courseHtmlPages(courseId), courseId);
   await deleteCourse(courseId);
+  const pages = await courseHtmlPages(courseId).catch((error) => {
+    console.error('course-builder.html_page_discard_failed', { courseId, error: String(error) });
+    return [];
+  });
+  await discardHtmlPages(organizationId, pages, courseId);
 }
 
 export interface PublishImportDraftInput {
@@ -162,9 +126,9 @@ export interface PublishImportDraftInput {
  * Saves a course import draft (`sourceType: 'website'`), creates the course unless `existingCourseId` is given, and
  * fills it from the draft. An existing course's content is replaced by the draft's, so a retry after a partial import
  * leaves no duplicates, and the HTML pages it showed that no lesson still shows are deleted with it. When filling
- * fails, a new course's pages are deleted, since the caller deletes that course; an existing course keeps every page
- * a lesson of its still shows, old or new, because the replace is not one transaction and a retry replaces them. The
- * course stays unpublished.
+ * fails, the course keeps every page a lesson of its still shows, old or new, because the fill is not one transaction
+ * and a retry replaces them; a caller that gives up on the course deletes them with it through `discardBuiltCourse`.
+ * The course stays unpublished.
  */
 export async function publishImportDraft(input: PublishImportDraftInput) {
   const saved = await createCourseImportDraftService(input.organizationId, input.profileId, {
@@ -202,12 +166,6 @@ export async function publishImportDraft(input: PublishImportDraftInput) {
       syncMode: input.existingCourseId ? 'replace' : 'merge'
     });
   } catch (error) {
-    const pages = await courseHtmlPages(courseId).catch(() => []);
-    await discardHtmlPages(
-      input.organizationId,
-      pages.filter((assetId) => !previousPages.includes(assetId)),
-      input.existingCourseId ? undefined : courseId
-    );
     await discardHtmlPages(input.organizationId, previousPages);
     throw error;
   }

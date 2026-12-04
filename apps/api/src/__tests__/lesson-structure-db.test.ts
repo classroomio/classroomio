@@ -35,7 +35,7 @@ const storage = vi.hoisted(() => ({
   peak: 0,
   failUpload: 0
 }));
-const blockWrites = vi.hoisted(() => ({ failHtml: false }));
+const blockWrites = vi.hoisted(() => ({ failHtml: false, failAfterHtml: false }));
 
 vi.mock('@cio/core/utils/s3', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@cio/core/utils/s3')>()),
@@ -62,11 +62,14 @@ vi.mock('@cio/core/services/block/block', async (importOriginal) => {
 
   return {
     ...actual,
-    createLessonBlock: vi.fn((...args: Parameters<typeof actual.createLessonBlock>) =>
-      blockWrites.failHtml && args[1].type === 'html'
-        ? Promise.reject(new Error('html block write failed'))
-        : actual.createLessonBlock(...args)
-    )
+    createLessonBlock: vi.fn(async (...args: Parameters<typeof actual.createLessonBlock>) => {
+      if (blockWrites.failHtml && args[1].type === 'html') throw new Error('html block write failed');
+      const created = await actual.createLessonBlock(...args);
+      if (blockWrites.failAfterHtml && args[1].type === 'html')
+        throw new Error('failed after the html block was written');
+
+      return created;
+    })
   };
 });
 
@@ -749,6 +752,32 @@ describe.skipIf(!hasDatabase)('lesson structure history', () => {
     expect(storage.deleted).toEqual([own.storageKey]);
   });
 
+  it('keeps a page a lesson takes while a built course is being discarded', async () => {
+    const { db } = await import('@db/drizzle');
+    const schema = await import('@db/schema');
+    const courseId = await publishBuiltPages(['taken.html']);
+    const [taken] = await builtPagesOf(courseId);
+    const lessonId = await createLesson('taken-page-elsewhere');
+    storage.deleted = [];
+    let discarding: Promise<void> = Promise.resolve();
+
+    await db.transaction(async (tx) => {
+      await tx.insert(schema.assetUsage).values({
+        organizationId: ids.org,
+        assetId: taken.assetId,
+        targetType: 'lesson',
+        targetId: lessonId,
+        slotType: 'lesson_html'
+      });
+      discarding = discardBuiltCourse(ids.org, courseId);
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    });
+    await discarding;
+
+    expect(await storedAssets([taken.assetId])).toEqual([taken.assetId]);
+    expect(storage.deleted).toEqual([]);
+  });
+
   it('keeps a page another course shows when a retry replaces a built course', async () => {
     const courseId = await publishBuiltPages(['shared.html', 'own.html']);
     const [shared, own] = await builtPagesOf(courseId);
@@ -786,6 +815,27 @@ describe.skipIf(!hasDatabase)('lesson structure history', () => {
     expect(await builtPagesOf(courseId)).toEqual(before);
     expect(await storedAssets([before[0].assetId])).toEqual([before[0].assetId]);
     expect(storage.deleted).toEqual(storage.uploaded);
+  });
+
+  it('keeps the page of a block written before the publish failed', async () => {
+    const courseId = await publishBuiltPages(['before.html']);
+    storage.deleted = [];
+    blockWrites.failAfterHtml = true;
+
+    const error = await publishBuiltPages(['after.html'], courseId)
+      .then(
+        () => null,
+        (reason: unknown) => reason
+      )
+      .finally(() => {
+        blockWrites.failAfterHtml = false;
+      });
+
+    const assetIds = (await builtPagesOf(courseId)).map((page) => page.assetId);
+    expect(String(error)).toContain('failed after the html block was written');
+    expect(assetIds).toHaveLength(2);
+    expect(await storedAssets(assetIds)).toEqual(assetIds);
+    expect(storage.deleted).toEqual([]);
   });
 
   it('keeps every note block when a legacy client writes back the note it read', async () => {

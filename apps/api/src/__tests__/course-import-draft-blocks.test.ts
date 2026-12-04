@@ -1,7 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { discardHtmlPage } from '@cio/core/services/block/html-page';
 import { noteContentByLocale } from '@cio/core/services/block/legacy-content';
 import { discardBuiltCourse, publishImportDraft } from '@cio/core/services/course-builder/publish';
+import { deleteCourse } from '@cio/core/services/course/course';
+import { listLessons } from '@cio/core/services/lesson/lesson';
 import { HTML_BLOCK_MAX_HEIGHT, ZBlockCreate } from '@cio/utils/validation/block';
 import { ZCourseImportDraftLesson, ZCourseImportDraftLessonWithBlocks } from '@cio/utils/validation/course-import';
 
@@ -126,26 +129,40 @@ describe('practice pages of a course the builder publishes', () => {
     expect(course.pages).toEqual(new Map([['lesson-new', ['page-new']]]));
   });
 
-  it('deletes every page the course shows when the publish fails, and still fails', async () => {
+  it('deletes the pages a failed replace left no lesson showing, keeps the ones the course shows, and still fails', async () => {
     course.fail = true;
 
     await expect(publish('course-1')).rejects.toThrow('block write failed');
-    expect(course.discarded.sort()).toEqual(['page-new', 'page-old']);
+    expect(course.discarded).toEqual(['page-old']);
   });
 
-  it('deletes only the pages of a new course whose first publish fails', async () => {
+  it('keeps the pages of a new course whose first publish fails, for the retry that refills it', async () => {
     course.pages.clear();
     course.fail = true;
 
     await expect(publish(null)).rejects.toThrow('block write failed');
-    expect(course.discarded).toEqual(['page-new']);
+    expect(course.discarded).toEqual([]);
+    expect(course.deleted).toEqual([]);
   });
 
-  it('deletes a discarded course with its pages', async () => {
+  it('deletes a discarded course, then the pages no other course uses', async () => {
     await discardBuiltCourse('org-1', 'course-1');
 
     expect(course.discarded).toEqual(['page-old']);
     expect(course.deleted).toEqual(['course-1']);
+    expect(discardHtmlPage).toHaveBeenLastCalledWith('page-old', 'org-1', 'course-1');
+    expect(vi.mocked(deleteCourse).mock.invocationCallOrder.at(-1)).toBeLessThan(
+      vi.mocked(discardHtmlPage).mock.invocationCallOrder.at(-1)!
+    );
+  });
+
+  it('deletes a discarded course even when its pages cannot be read', async () => {
+    vi.mocked(listLessons).mockRejectedValueOnce(new Error('lessons unreadable'));
+
+    await discardBuiltCourse('org-1', 'course-1');
+
+    expect(course.deleted).toEqual(['course-1']);
+    expect(course.discarded).toEqual([]);
   });
 });
 
