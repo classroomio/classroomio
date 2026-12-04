@@ -31,6 +31,15 @@ vi.mock('@cio/db/queries/course/people', () => ({
   claimMemberCertificateEarned: mocks.claimMemberCertificateEarned
 }));
 
+vi.mock('@cio/db/queries/certificate/certificate', () => ({
+  getLatestCertificateByCourseProfile: vi.fn().mockResolvedValue(null)
+}));
+
+vi.mock('@api/services/certificate/ensure-certificate', () => ({
+  computeStandardCertificateExpiresAt: vi.fn().mockReturnValue(null),
+  ensureCertificateIssue: vi.fn().mockResolvedValue(null)
+}));
+
 vi.mock('@api/services/course/certificate-plan', () => ({
   assertCertificatesEnabled: vi.fn(),
   orgHasCertificatesEnabled: mocks.orgHasCertificatesEnabled

@@ -21,7 +21,6 @@
 
   let { store, disabled = false, verifiable = false }: Props = $props();
 
-
   let signatoryOneAvatar: File | undefined = $state();
   let signatoryTwoAvatar: File | undefined = $state();
   let signatoryOnePreview = $state('');
