@@ -347,9 +347,10 @@
       "text": "Starter. Builder is $89, Growth $189 and Custom is quoted. Certificates are on Growth and Custom only."
     },
     "kajabi": {
-      "price": "$179",
-      "unit": "a month",
-      "text": "The entry plan. Higher plans are $249 and $499 a month, limited by contacts: 2,500, 25,000 and 100,000."
+      "price": "$143",
+      "unit": "a month, billed annually",
+      "text": "The entry plan. It is $179 a month billed monthly. Higher plans are $199 and $399 a month billed annually ($249 and $499 billed monthly), limited by contacts: 2,500, 25,000 and 100,000.",
+      "checked": "2026-12-04"
     },
     "disco": {
       "price": "$399",
