@@ -389,7 +389,321 @@
       "headline": "すべての顧客 {highlight} のトレーニングをやめてください。",
       "headline_highlight": "手で",
       "subtitle": "一度設定すれば、API を通じて顧客を一括登録できます。次に、分析を使用して進捗状況を追跡します。",
-      "footer": "オープンソース · セルフホストまたはクラウド"
+      "footer": "オープンソース · セルフホストまたはクラウド",
+      "machine_label": "レッスン、クイズ、課題を進めるトレーニングの流れ",
+      "carousel_label": "お客様の声",
+      "dot_label": "お客様の声 {number}",
+      "quotes": {
+        "quickeasy": {
+          "quote": "研修資料を顧客に届けられるうえ、顧客側でスタッフの進捗も確認できるので気に入っています。",
+          "role": "マネージングディレクター"
+        },
+        "dr_ozzy": {
+          "quote": "ClassroomIO のおかげで、複雑なプラットフォームに振り回されず、学習体験そのものに集中できます。",
+          "role": "アカデミックプログラムコーディネーター"
+        },
+        "oss_capital": {
+          "quote": "テック系ブートキャンプを運営するための、とてもクールなオープンソースプラットフォームです。",
+          "role": "創業者兼ゼネラルパートナー"
+        }
+      }
+    },
+    "v2": {
+      "verify_email": {
+        "heading": "続行するにはメールアドレスを確認してください",
+        "body": "{email} にリンクを送信しました。ワークスペースの設定を続けるには、リンクを確認してください。",
+        "send": "確認メールを送信",
+        "resend_in": "再送信まで",
+        "wrong_address": "間違ったアドレスで登録しましたか？",
+        "switch_account": "アカウントを切り替える",
+        "image_alt": "メールアドレスの確認",
+        "required": "続行するにはメールアドレスを確認してください"
+      },
+      "load_error": {
+        "title": "セットアップを読み込めませんでした",
+        "body": "接続を確認してもう一度お試しください。回答は保存されています。",
+        "retry": "もう一度試してください"
+      },
+      "common": {
+        "back": "戻る",
+        "continue": "続ける"
+      },
+      "steps": {
+        "business": "あなたのビジネス",
+        "customise": "カスタマイズ"
+      },
+      "business": {
+        "eyebrow": "ビジネスについて",
+        "heading": "チームについて教えてください",
+        "heading_highlight": "チーム",
+        "subtitle": "回答をもとに、スターターコースの下書きを作成します。",
+        "foothold": "これらはすべて後から変更できます。",
+        "answered": "回答済み",
+        "locked": "このカードを開くには、上のカードに回答してください。ロックされています。",
+        "optional": "任意",
+        "skip": "スキップ",
+        "skipped": "スキップ済み",
+        "save_retrying": "保存できませんでした。再試行しています。",
+        "next": "次へ",
+        "context_hint": "スターターコースの選択と下書きに使用します。",
+        "describe_instead": "代わりに説明する",
+        "source_hint": "小さなチームでも、何がうまくいっているかを知る助けになります。",
+        "other_placeholder": "詳しく教えてください",
+        "more_roles": "その他",
+        "items": {
+          "academy": "あなたのアカデミー",
+          "outcome": "最初の成果",
+          "business": "あなたのビジネス",
+          "team": "あなたのチーム",
+          "learning": "現在の顧客の学習方法",
+          "source": "どこで私たちを知りましたか？"
+        },
+        "missing": {
+          "outcome": "最初の成果を選んでください。",
+          "business": "ウェブサイトを追加するか、提供内容を説明してください。",
+          "team": "役割と会社規模を選択してください。",
+          "learning": "現在の顧客の学習方法を選択してください。"
+        },
+        "outcomes": {
+          "onboard_customers": {
+            "label": "新規顧客をオンボーディング",
+            "hint": "新しい顧客向けのオンボーディングパス"
+          },
+          "explain_product": {
+            "label": "製品を説明する",
+            "hint": "基本のハウツーコース"
+          },
+          "increase_adoption": {
+            "label": "活用を促進する",
+            "hint": "導入後のステップを進めるパス"
+          },
+          "cut_tickets": {
+            "label": "繰り返しの問い合わせを減らす",
+            "hint": "よくある質問のコース"
+          }
+        },
+        "context": {
+          "website": "ウェブサイトの URL",
+          "description": "ビジネスを説明する"
+        },
+        "website_label": "ウェブサイト",
+        "website_placeholder": "yourcompany.jp",
+        "description_label": "ビジネスを説明する",
+        "description_placeholder": "何を提供し、誰が使っていますか？",
+        "description_helper": "関連するコースを下書きできるよう、1〜2 文追加してください。",
+        "no_ai_hint": "編集できるサンプルコースから始めます。",
+        "skip_analysis": "ウェブサイト分析をスキップ",
+        "greeting": "こんにちは、",
+        "greeting_placeholder": "user.name",
+        "errors": {
+          "website_invalid": "このリンクは正しくないようです。スペルを確認するか、ビジネスを説明してください。",
+          "website_required": "ウェブサイトを追加するか、ビジネスを説明してください。",
+          "description_required": "もう少し詳しく教えてください：20 文字以上必要です。"
+        },
+        "role_label": "あなたの役割",
+        "size_label": "会社規模",
+        "sizes": {
+          "solo": "自分のみ",
+          "small": "2〜9 人",
+          "medium": "10〜50 人",
+          "large": "51〜200 人",
+          "enterprise": "201人以上"
+        },
+        "roles": {
+          "founder": "創業者または CEO",
+          "customer_success": "カスタマーサクセス",
+          "customer_education": "カスタマーエデュケーション",
+          "product": "プロダクト",
+          "marketing": "マーケティングまたはグロース",
+          "support": "サポート",
+          "operations": "オペレーション",
+          "other": "その他"
+        },
+        "source_label": "きっかけはどこでしたか？",
+        "ai_provider_label": "どのサービスがおすすめしましたか？",
+        "ai_provider_other_label": "どのアシスタントですか？"
+      },
+      "workspace": {
+        "fullname_label": "フルネームを教えてください",
+        "fullname_hint": "チームメンバーと学習者にはこの名前が表示されます。",
+        "fullname_placeholder": "山田 太郎",
+        "org_name_label": "組織の名前は何ですか？",
+        "org_name_placeholder": "例：私の学校名",
+        "site_name_label": "アカデミーのサブドメイン",
+        "site_name_placeholder": "myschool",
+        "checking": "空き状況を確認しています",
+        "available": "サブドメインは使用可能です",
+        "errors": {
+          "fullname": "フルネームを入力してください（5 文字以上）。"
+        }
+      },
+      "preparing": {
+        "title": "ワークスペースを準備しています",
+        "counter": "ステップ {current}/{total}",
+        "subtitle": "{orgName} の最初の下書きを作成しています。",
+        "subtitle_sample": "編集できるサンプルコースを設定しています。",
+        "headings": {
+          "understanding": "ビジネスを読み取っています",
+          "drafting": "コースを下書きしています",
+          "organising": "コースを整理しています",
+          "finishing": "ワークスペースを準備しています"
+        },
+        "headings_highlight": {
+          "understanding": "ビジネス",
+          "drafting": "コース",
+          "organising": "コース",
+          "finishing": "ワークスペース"
+        },
+        "rows": {
+          "understanding": "製品を理解しています",
+          "drafting": "顧客教育のコンテンツを準備しています",
+          "organising": "スターターコースを整理しています",
+          "finishing": "ワークスペースを準備しています"
+        },
+        "states": {
+          "done": "完了",
+          "now": "作業中"
+        },
+        "checklist_label": "ワークスペース設定の進捗",
+        "warning": {
+          "title": "ウェブサイトを読み取れませんでした",
+          "body": "代わりにサンプルコースを使用しました。編集することも、完了後に再生成することもできます。"
+        },
+        "failed_partial": {
+          "title": "コースの下書きを完了できませんでした",
+          "body": "代わりにサンプルコースを使用しました。編集することも、完了後に再生成することもできます。"
+        },
+        "failed": {
+          "title": "コースを準備できませんでした",
+          "body": "ワークスペースは問題ありません。失敗したのはスターターコースだけです。"
+        },
+        "try_again": "もう一度試してください",
+        "continue_without": "コースなしで続ける",
+        "blocks_label": "計画に沿ってコースが積み上がっていきます",
+        "waiting_block": "コースを計画しています",
+        "workspace_block": "あなたのアカデミー",
+        "continue_background": "続ける — バックグラウンドで作成を続けます",
+        "background_note": "コースは準備ができ次第コースページに表示され、すべて完了したらメールでお知らせします。",
+        "subtitle_from_site": "{site} をもとに開始します。",
+        "subtitle_from_description": "あなたの説明をもとに開始します。",
+        "failed_body": "コースの準備ができる前に処理が停止しました。ワークスペースは変更されていません。もう一度試すか、続けてコースをご自身で作成してください。",
+        "failed_body_final": "コースの準備ができる前に処理が停止しました。ワークスペースは変更されていません。続けてコースをご自身で作成してください。",
+        "canceled": {
+          "heading": "このコース作成は停止されました",
+          "heading_highlight": "停止",
+          "body": "新しい作成に置き換えられたか、コースが準備できる前に停止しました。続けてワークスペースの設定を完了してください。"
+        },
+        "try_again_limit": "試行回数の上限に達しました。続けて、コースページからコースを作成してください。",
+        "background_note_ai": "カスタマイズ中も下書きを続けます。完了時に準備ができていないコースは、編集できるサンプルコースに置き換わります。",
+        "block_kind": {
+          "course": "コース",
+          "workspace": "ワークスペース"
+        },
+        "block_status": {
+          "planned": "計画済み",
+          "writing": "作成中",
+          "ready": "準備完了",
+          "failed": "作成できませんでした"
+        },
+        "status_step": "ステップ {current}/{total}：{row}",
+        "status_courses": "全 {total} コース中 {ready} 件が準備完了",
+        "status_ready": "ワークスペースの準備ができました。いつでも続けてください。"
+      },
+      "customise": {
+        "title": "アカデミーをカスタマイズ",
+        "preview_label": "プレビュー",
+        "previewing_label": "プレビュー中",
+        "preview_frame_label": "訪問者に見えるあなたのアカデミー",
+        "use_theme": "このテーマを使う",
+        "apply_theme": "テーマを適用",
+        "name_label": "アカデミー名",
+        "edit_name": "アカデミー名とロゴを編集",
+        "logo_drop": "ここにロゴをドロップ",
+        "logo_choose": "またはクリックして選択 · PNG、JPG、SVG",
+        "logo_not_image": "このファイルは画像ではありません。",
+        "logo_added": "ロゴを追加しました",
+        "logo_shown": "ポータルに表示されます",
+        "logo_remove": "削除",
+        "logo_use_detected": "ウェブサイトのロゴを使用",
+        "colour_label": "ブランドカラー",
+        "colour_presets_label": "ブランドカラーのプリセット",
+        "colours": {
+          "blue": "ブルー",
+          "rose": "ローズ",
+          "green": "グリーン",
+          "orange": "オレンジ",
+          "purple": "パープル"
+        },
+        "colour_from_website": "ウェブサイトから",
+        "colour_custom": "カスタム",
+        "colour_custom_title": "カスタムカラー",
+        "colour_format_label": "カラー形式",
+        "colour_format_hex": "HEX",
+        "colour_format_rgb": "RGB",
+        "colour_picker_label": "カスタムカラーを選択",
+        "colour_hint": "アカデミーのボタンとリンクに適用されます。",
+        "colour_invalid": "#5B5FEF のような HEX 値、または rgb(91, 95, 239) のような RGB 値を使用してください。",
+        "colour_contrast_title": "コントラストが低すぎます。",
+        "colour_contrast_body": "アカデミーのリンクが読みにくくなります。",
+        "colour_adjusted": "文字が読みやすいように、ウェブサイトの色を少し暗くしました。",
+        "colour_reset": "ブランドカラーをリセットしました。",
+        "reset": "リセット",
+        "themes_label": "テーマ",
+        "theme_free": "無料",
+        "theme_included": "含まれています",
+        "theme_premium": "プレミアム",
+        "theme_select": "{theme} を選択",
+        "theme_selected": "{theme} を選択中",
+        "theme_upgrade": "{theme} を使うにはアップグレード",
+        "theme_preview": "{theme} をプレビュー"
+      },
+      "welcome": {
+        "title": "ワークスペースへようこそ",
+        "body_samples": "すぐに始められるよう、サンプルコースをいくつか追加しました。自由に編集、公開、削除してください。",
+        "body_empty": "ワークスペースの準備ができました。いつでもコースを作成できます。",
+        "later": "あとで",
+        "take_tour": "ツアーを始める"
+      },
+      "tour": {
+        "region": "製品ツアー",
+        "counter": "{position} / {total}",
+        "next": "次へ",
+        "back": "戻る",
+        "done": "完了",
+        "skip": "ツアーをスキップ",
+        "hint_click": "クリックして続行",
+        "resume": {
+          "title": "ツアーの続き",
+          "body": "残りは {count, plural, other {# ステップ}} です。コースに戻って、続きから再開してください。",
+          "action": "コースに戻る"
+        },
+        "steps": {
+          "courses-list": {
+            "title": "コースを見てみましょう",
+            "body": "スターターコースはここにあります。公開するまで下書きのままです。"
+          },
+          "open-course": {
+            "title": "コースを開く",
+            "body": "最初のコースを開いて、レッスンを確認・編集しましょう。"
+          },
+          "templates": {
+            "title": "別のコースを作成",
+            "body": "空のコースから始めるか、ギャラリーからテンプレートを選びます。"
+          },
+          "landing-page": {
+            "title": "ランディングページをデザイン",
+            "body": "テーマを選び、セクションを編集すると、入力に合わせてプレビューが変わります。"
+          },
+          "audience": {
+            "title": "学習者を招待",
+            "body": "学生とチューターを追加し、誰が参加したかを確認できます。"
+          },
+          "academy": {
+            "title": "アカデミーをプレビュー",
+            "body": "アカデミーを開いて、学習者に見える画面を確認しましょう。"
+          }
+        }
+      }
     }
   },
   "welcome_modal": {
@@ -447,8 +761,8 @@
     "unsaved_changes": {
       "message": "未保存の変更があります。本当に退会してもよろしいですか?",
       "label": "未保存の変更",
-      "stay": "泊まる",
-      "leave": "保存せずに放置する"
+      "stay": "このまま",
+      "leave": "保存せずに移動"
     },
     "app_update": {
       "title": "新しいバージョンが利用可能です。",
@@ -460,8 +774,6 @@
     "cancel": "キャンセル",
     "refresh": "リフレッシュ",
     "scroll_to_top": "一番上までスクロール",
-    "add": "追加",
-    "remove": "削除",
     "delete": "削除",
     "restricted_page": {
       "title": "制限されたページ",
@@ -475,6 +787,17 @@
       "format": "フォーマット"
     },
     "back": "戻る",
+    "range": {
+      "7d": "過去 7 日間",
+      "30d": "過去 30 日間",
+      "90d": "過去90日間",
+      "all": "ずっと",
+      "label": "時間範囲",
+      "locked": "アップグレードしてこの範囲をロック解除します"
+    },
+    "dismiss": "閉じる",
+    "add": "追加",
+    "remove": "削除",
     "close": "閉じる",
     "edit": "編集",
     "coming_soon": "近日公開予定",
@@ -495,85 +818,6 @@
       "reward_help": "修了時に学生にインセンティブを提供する",
       "reward_description": "報酬の説明",
       "placeholder_reward": "例: 1対1のメンターシップセッション、グッズ、または限定コミュニティへのアクセス"
-    },
-    "range": {
-      "7d": "過去 7 日間",
-      "30d": "過去 30 日間",
-      "90d": "過去90日間",
-      "all": "ずっと",
-      "label": "時間範囲",
-      "locked": "アップグレードしてこの範囲をロック解除します"
-    },
-    "dismiss": "閉じる"
-  },
-  "certificate": {
-    "tab_design": "デザイン",
-    "tab_settings": "設定",
-    "allow": "学生に証明書のダウンロードを許可する",
-    "email_message_label": "電子メールメッセージ",
-    "email_message_placeholder": "例:私たちはあなたの進歩を誇りに思います - 学び続けてください!",
-    "rules": "ルール",
-    "editor": {
-      "title": "証明書のデザイン",
-      "back": "戻る",
-      "unsaved": "未保存の変更",
-      "free_plan": "プロで利用可能",
-      "discard": "廃棄する",
-      "save": "保存",
-      "saved": "証明書のデザインが保存されました。",
-      "save_failed": "証明書のデザインを保存できませんでした。フォームを確認して再試行してください。",
-      "signature_upload_in_progress": "署名のアップロードが完了するまで待ってから保存してください。",
-      "sections": "エディタセクション",
-      "preview": "証明書のプレビュー",
-      "panel_templates": "テンプレート",
-      "panel_templates_subtitle": "証明書のテンプレートを選択します。",
-      "panel_content": "内容",
-      "panel_content_subtitle": "字幕、説明、署名者を設定します。",
-      "panel_colors": "色",
-      "panel_colors_subtitle": "アクセントカラーをカスタマイズします。",
-      "panel_export": "エクスポート",
-      "panel_export_subtitle": "配信される現在のデザインをプレビューします。",
-      "section_header": "ヘッダーコピー",
-      "section_signatories": "署名者",
-      "section_reference": "参考資料",
-      "subtitle": "サブタイトル",
-      "subtitle_placeholder": "最高の優秀賞を受賞",
-      "description_override": "説明の上書き",
-      "description_override_placeholder": "デフォルトは説明です。",
-      "description_override_hint": "保存時の説明に戻るには、空白のままにします。",
-      "signatory_one_name": "署名者1名",
-      "signatory_one_role": "署名者 1 の役割",
-      "signatory_two_name": "署名者 2 の名前",
-      "signatory_two_role": "署名者 2 の役割",
-      "signatory_one_toggle": "署名者 1 を表示",
-      "signatory_two_toggle": "署名者 2 を表示",
-      "signature_upload": "署名画像",
-      "signature_upload_hint": "署名画像のアップロード (オプション)",
-      "signature_dont_crop": "トリミングしないでください",
-      "id_format": "証明書IDの形式",
-      "id_format_hint": "最後の 4 桁には「{'seq'}」、発行年には「{'year'}」、月には「{'month'}」を使用します。",
-      "accent_hint": "アクセントカラーは、受信者ルール、スタンプ、およびテンプレートの見出しのハイライトに表示されます。",
-      "templates_hint": "テンプレートは、ダウンロードした PDF および PNG に使用されるものと同じレンダラーを使用してレンダリングされます。",
-      "download_pdf": "PDFをダウンロード",
-      "download_png": "PNGをダウンロード",
-      "print": "印刷する",
-      "export_hint": "エクスポートでは受信者としてあなたの名前が使用されるため、最終的なレイアウトをプレビューできます。",
-      "preview_failed": "証明書のプレビューを生成できませんでした",
-      "sample_recipient": "エレノア・ヴァンス",
-      "sample_course": "優秀証明書",
-      "sample_description": "傑出した業績とこの技術に対する模範的な献身が認められました。",
-      "sample_org": "王立芸術アカデミー",
-      "summary_title": "アクティブなデザイン",
-      "summary_subtitle": "証明書が発行されたときにどのように表示されるかのスナップショット。",
-      "field_template": "テンプレート",
-      "field_accent": "アクセント",
-      "field_signatories": "署名者",
-      "customize_design": "デザインをカスタマイズする",
-      "signatory_one": "署名者 1",
-      "signatory_two": "署名者 2",
-      "signatory_name": "署名者名",
-      "signatory_role": "署名者の役割",
-      "signature_image": "署名画像"
     }
   },
   "compliance": {
@@ -1705,8 +1949,8 @@
       "slot_type": {
         "lesson_video": "レッスン動画",
         "lesson_document": "レッスンドキュメント",
-        "lesson_html": "レッスンHTMLページ",
-        "unknown": "アタッチメント"
+        "unknown": "アタッチメント",
+        "lesson_html": "レッスン HTML ページ"
       },
       "table": {
         "target_type": "ターゲットの種類",
@@ -1796,73 +2040,6 @@
     "catalog_empty": {
       "title": "まだ公開されているコースはありません",
       "description": "新しいコースについては、すぐにチェックしてください。"
-    }
-  },
-  "public_learning_paths": {
-    "heading": "学習パス",
-    "subtitle": "ガイド付きのマルチコース トラック。登録は 1 回で、コースを注文し、最後に証明書が発行されます。",
-    "search_placeholder": "学習パスを検索...",
-    "clear_search": "検索をクリア",
-    "label": "学習パス",
-    "certificate_label": "証明書",
-    "free_label": "無料",
-    "course_count_label": "{count} コース",
-    "enrolled_label": "{count} 件が登録されました",
-    "navigation_failed": "ページを読み込めませんでした。もう一度試してください。",
-    "empty": {
-      "title": "学習パスが見つかりません",
-      "description": "検索をクリアしてみるか、後でもう一度確認してください。"
-    },
-    "detail": {
-      "about_heading": "学べること",
-      "about_lead": "実践的な、プロジェクトファーストのスキル — すべてのコースは、あなたが構築したもので終わります。",
-      "skills_heading": "習得できるスキル",
-      "series_heading": "コースシリーズ",
-      "series_eyebrow": "シリーズ・順番に取っていきます",
-      "series_lead": "各コースのレッスンと演習を終了すると、次のコースのロックが解除されます。",
-      "rating_label": "5 点中 {rating} と評価されました",
-      "certificate_heading": "証明書",
-      "certificate_issuer": "発行者",
-      "certificate_validity": "有効性",
-      "instructors_heading": "講師",
-      "instructors_lead": "この道のコースを支えている講師たち。",
-      "reviews_heading": "レビュー",
-      "reviews_lead": "道を終えた人たちから。",
-      "faq_heading": "よくある質問",
-      "pricing_heading": "登録",
-      "pricing_eyebrow": "登録",
-      "enroll_path": "Enroll in this path",
-      "locked_label": "ロックされています",
-      "unlocked_label": "ロック解除済み",
-      "enroll_free": "Enroll free",
-      "enroll_label": "{currency} {cost} に登録する",
-      "view_all": "すべてのラーニング パスを表示する",
-      "taught_by_two": "{first} と {second} が教えました",
-      "taught_by_many": "{names} + {count} 人が教えてくれました",
-      "features_courses_line": "すべての {courseCount} コース、順番にロック解除",
-      "features_content_line": "{lessons} レッスン · {exercises} 演習",
-      "features_certificate_line": "完了時のパス証明書",
-      "features_milestone_line": "パスマイルストーンの完了を確認",
-      "features_access_line": "生涯アクセスでき、自分のペースで学習できます",
-      "save_vs_individual": "個別のコースと比較して {amount} を節約",
-      "stat_courses": "courses in series",
-      "stat_enrolled": "登録済み",
-      "stat_certificate": "証明書",
-      "stat_on_completion": "完了時",
-      "stat_reviews": "{count} 件のレビュー",
-      "full_path": "フルパス",
-      "save_percent": "{percent}% を節約",
-      "social_proof": "{students} already enrolled · {rating} ★ from {reviews} reviews",
-      "enroll_with_cost": "登録 · {cost}",
-      "series_heading_count": "このパス内の {count} コース",
-      "series_course": "コース {index}",
-      "series_lessons": "{count} レッスン",
-      "series_outcomes_heading": "学べること",
-      "show_outline": "レッスン概要を表示",
-      "hide_outline": "レッスンの概要を隠す",
-      "preview_badge": "プレビュー",
-      "unavailable": "This learning path is currently unavailable for enrollment.",
-      "back_to_path": "学習パスに戻る"
     }
   },
   "org_navigation": {
@@ -2674,7 +2851,24 @@
           "documentation_url": {
             "label": "ドキュメントの URL (オプション)",
             "hint": "このサイトを読んで、実際の製品の基礎を固めていきます。"
-          }
+          },
+          "feature_name": "どの機能を顧客に使ってもらいたいですか？",
+          "certification_topic": "何について認定する必要がありますか？"
+        },
+        "support_product_training": {
+          "title": "サポート製品トレーニング",
+          "description": "サポートチームがエスカレーションせずに顧客の質問を解決できるようにする製品トレーニング。",
+          "form_title": "サポートチームについて教えてください"
+        },
+        "feature_adoption": {
+          "title": "機能活用ミニコース",
+          "description": "既存の顧客が機能の存在を知るだけでなく、実際に使い始めるまでの短いコース。",
+          "form_title": "機能について教えてください"
+        },
+        "compliance_certification": {
+          "title": "コンプライアンス認定",
+          "description": "合格できる評価とダウンロード可能な修了証を備えた認定コース。",
+          "form_title": "認定について教えてください"
         }
       }
     },
@@ -3153,8 +3347,6 @@
               "remove_video": "ビデオを削除する",
               "add_video": {
                 "title": "ビデオを追加する",
-                "single_description": "このビデオは編集中のタブ全体に表示されます。動画を 1 つ追加します。",
-                "single_link_only": "リンクを 1 つ貼り付けます。 A tab holds a single video.",
                 "add_by": "追加者",
                 "youtube_link": "Youtubeリンク",
                 "vimeo_link": "Vimeo リンク",
@@ -3215,7 +3407,9 @@
                   "completed": "処理が完了しました",
                   "failed": "処理に失敗しました",
                   "canceled": "処理がキャンセルされました"
-                }
+                },
+                "single_description": "この動画は編集中のタブに設定されます。動画は 1 本までです。",
+                "single_link_only": "リンクを 1 つ貼り付けてください。タブに置ける動画は 1 本までです。"
               },
               "generate_transcript": "文字起こしを生成する",
               "transcript_in_progress": "トランスクリプトを取得中…",
@@ -3291,17 +3485,16 @@
           "button_done": "完了",
           "blocks": {
             "add_content": "コンテンツの追加",
-            "ask_ai_instead": "代わりに AI に質問してください",
             "types": {
               "note": "注記",
               "video": "ビデオ",
               "slides": "スライド",
               "document": "文書",
               "image": "画像",
-              "chart": "チャート",
+              "chart": "グラフ",
               "flashcards": "フラッシュカード",
               "tabs": "タブ",
-              "multiple_choice": "多肢選択",
+              "multiple_choice": "多肢選択式",
               "process": "プロセス",
               "html": "HTML"
             },
@@ -3350,76 +3543,6 @@
               "fit_cover": "埋める",
               "fit_contain": "フィット"
             },
-            "html": {
-              "dialog_title": "HTMLの追加",
-              "add_tab": "追加",
-              "code_tab": "コードを貼り付けます",
-              "upload": "HTMLファイルをアップロードする",
-              "upload_hint": "またはここにドラッグアンドドロップします",
-              "create_with_ai": "AIで創造する",
-              "describe_placeholder": "またはあなたのアイデアを説明してください...",
-              "beta": "ベータ版",
-              "generate": "生成する",
-              "generating": "ページを生成しています。これには 1 分ほどかかる場合があります…",
-              "remove_template": "テンプレートを削除する",
-              "insert": "挿入",
-              "tip_label": "待っている間にチップを渡す",
-              "tip_position": "ヒント {current}/{total}",
-              "tips": {
-                "sidebar_drag": "コースのサイドバーでセクションとレッスンをドラッグして順序を変更します。",
-                "block_preview": "[すべてのブロック] のブロックにカーソルを合わせると、その動作のプレビューが表示されます。",
-                "more_blocks": "レッスンにはメモ以上のものを保存できます。タブ、フラッシュカード、グラフ、スライドなどのすべてのブロックを開きます。",
-                "ask_ai": "レッスン中に {modifier}+I を押すと、AI にコンテンツの作成または変更を依頼できます。",
-                "mode_toggle": "{modifier}+/ を押して、レッスンを編集とプレビューの間で切り替えます。",
-                "search": "{modifier}+K を押すと、どこからでも検索を開くことができます。",
-                "add_content": "新しいコンテンツを追加するには、コース内で {modifier}+Shift+N を押します。",
-                "arrow_keys": "左右の矢印キーを使用して、前または次のレッスンに移動します。",
-                "block_drag": "ハンドルを持ってブロックをドラッグして、レッスン内でブロックを移動します。",
-                "version_history": "レッスンヘッダーのバージョン履歴を開いて、以前のバージョンを確認して復元します。",
-                "submissions_board": "[送信] ページで、送信を別の列にドラッグしてステータスを変更します。"
-              },
-              "frame_title": "埋め込みHTMLページ",
-              "interact": "インタラクション",
-              "full_screen": "全画面表示",
-              "more": "さらなるアクション",
-              "change": "HTMLを置き換える",
-              "download": "HTMLをダウンロード",
-              "resize_width": "ドラッグして幅を変更します",
-              "resize_height": "ドラッグして高さを変更します",
-              "edit_with_ai": "AIで編集する",
-              "ai_edit_placeholder": "何を変更するかを説明します。例:ダークテーマを使用し、リセットボタンを追加する",
-              "ai_edit_submit": "申し込む",
-              "generate_error": "ページを生成できませんでした。もう一度試してください。",
-              "save_error": "ページを保存できませんでした。もう一度試してください。",
-              "too_large": "このページは 2 MB を超えています。小さいページを使用してください。",
-              "empty_file": "このファイルは空です。",
-              "templates": {
-                "slides": {
-                  "label": "スライド",
-                  "prompt": "タイトル スライド、5 ～ 7 枚のコンテンツ スライド、キーボードとボタンのナビゲーション、スライド カウンターを備えた、このレッスンのトピックに関する洗練されたスライドデッキを作成します。"
-                },
-                "dashboard": {
-                  "label": "ダッシュボード",
-                  "prompt": "このレッスンのトピックのサンプル データ、見出し番号、SVG で描画された 2 つのグラフ、およびそれらを更新するフィルターを含む対話型ダッシュボードを作成します。"
-                },
-                "report": {
-                  "label": "レポート",
-                  "prompt": "このレッスンのトピックについて、概要、主要な調査結果、比較表、短い結論を含む、明確でよく構成された 1 ページのレポートを作成します。"
-                },
-                "explainer": {
-                  "label": "説明者",
-                  "prompt": "学習者が探索できる図と、理解度を確認するための短いクイズを使用して、このレッスンのトピックを段階的に説明する対話型の説明を作成します。"
-                },
-                "prototype": {
-                  "label": "プロトタイプ",
-                  "prompt": "このレッスンのトピックに関連する、2 つまたは 3 つの画面、現実的なサンプル コンテンツ、およびそれらの間の操作可能なナビゲーションを備えた、クリック可能なアプリのプロトタイプを作成します。"
-                },
-                "game": {
-                  "label": "ゲーム",
-                  "prompt": "学習者がこのレッスンのトピックを練習するのに役立つ、洗練されたプレイ可能なゲームを作成します。明確な指示、直感的なコントロール、完全なゲーム ループ、スコア、再開方法が含まれます。"
-                }
-              }
-            },
             "document": {
               "view_file": "ファイルを表示する",
               "download": "ダウンロード",
@@ -3430,103 +3553,176 @@
             "slides": {
               "add_slide": "スライドを追加"
             },
+            "ask_ai_instead": "代わりに AI に依頼",
+            "html": {
+              "dialog_title": "HTML を追加",
+              "add_tab": "追加",
+              "code_tab": "コードを貼り付け",
+              "upload": "HTML ファイルをアップロード",
+              "upload_hint": "またはここにドラッグ＆ドロップ",
+              "create_with_ai": "AI で作成",
+              "describe_placeholder": "またはアイデアを説明してください…",
+              "beta": "ベータ",
+              "generate": "生成",
+              "generating": "ページを生成しています。1 分ほどかかる場合があります…",
+              "remove_template": "テンプレートを削除",
+              "insert": "挿入",
+              "tip_label": "待ち時間のヒント",
+              "tip_position": "ヒント {current}/{total}",
+              "tips": {
+                "sidebar_drag": "コースのサイドバーでセクションやレッスンをドラッグすると並べ替えられます。",
+                "block_preview": "「すべてのブロック」でブロックにカーソルを合わせると、動作のプレビューが表示されます。",
+                "more_blocks": "レッスンにはノート以外も入れられます。「すべてのブロック」を開くと、タブ、フラッシュカード、グラフ、スライドなどが使えます。",
+                "ask_ai": "レッスン内で {modifier}+I を押すと、AI に内容の作成や修正を依頼できます。",
+                "mode_toggle": "{modifier}+/ を押すと、レッスンを編集とプレビューで切り替えられます。",
+                "search": "どの画面からでも {modifier}+K で検索を開けます。",
+                "add_content": "コース内で {modifier}+Shift+N を押すと、新しいコンテンツを追加できます。",
+                "arrow_keys": "左右の矢印キーで前後のレッスンに移動できます。",
+                "block_drag": "ブロックのハンドルをドラッグすると、レッスン内で移動できます。",
+                "version_history": "レッスンのヘッダーでバージョン履歴を開くと、以前のバージョンを確認・復元できます。",
+                "submissions_board": "提出物ページでは、提出物を別の列にドラッグするとステータスを変更できます。"
+              },
+              "frame_title": "埋め込み HTML ページ",
+              "interact": "操作する",
+              "full_screen": "全画面",
+              "more": "その他の操作",
+              "change": "HTML を差し替える",
+              "download": "HTML をダウンロード",
+              "resize_width": "ドラッグして幅を変更",
+              "resize_height": "ドラッグして高さを変更",
+              "edit_with_ai": "AI で編集",
+              "ai_edit_placeholder": "変更内容を説明してください（例：ダークテーマにしてリセットボタンを追加）",
+              "ai_edit_submit": "適用",
+              "generate_error": "ページを生成できませんでした。もう一度お試しください。",
+              "save_error": "ページを保存できませんでした。もう一度お試しください。",
+              "too_large": "このページは 2 MB を超えています。より小さいページを使用してください。",
+              "empty_file": "このファイルは空です。",
+              "templates": {
+                "slides": {
+                  "label": "スライド",
+                  "prompt": "このレッスンのテーマについて、洗練されたスライド資料を作成してください。タイトルスライド、5〜7 枚のコンテンツスライド、キーボードとボタンでの操作、スライド番号の表示を含めます。"
+                },
+                "dashboard": {
+                  "label": "ダッシュボード",
+                  "prompt": "このレッスンのテーマについて、サンプルデータを使ったインタラクティブなダッシュボードを作成してください。主要な数値、SVG で描いた 2 つのグラフ、それらを更新するフィルターを含めます。"
+                },
+                "report": {
+                  "label": "レポート",
+                  "prompt": "このレッスンのテーマについて、明快で構成の整った 1 ページのレポートを作成してください。要約、主な発見、比較表、短い結論を含めます。"
+                },
+                "explainer": {
+                  "label": "解説",
+                  "prompt": "このレッスンのテーマを順を追って教えるインタラクティブな解説を作成してください。学習者が操作できる図を含めます。"
+                },
+                "prototype": {
+                  "label": "プロトタイプ",
+                  "prompt": "このレッスンのテーマに関連する、クリック可能なアプリのプロトタイプを作成してください。2〜3 画面の実際に近いサンプル内容と、画面間を移動できるナビゲーションを含めます。"
+                },
+                "game": {
+                  "label": "ゲーム",
+                  "prompt": "このレッスンのテーマを学習者が練習できる、遊べる完成度の高いゲームを作成してください。分かりやすい説明、直感的な操作、一連のゲームの流れ、スコア、リスタート機能を含めます。"
+                }
+              }
+            },
             "chart": {
-              "title": "チャートのタイトル",
-              "title_placeholder": "チャートのタイトル",
+              "title": "グラフのタイトル",
+              "title_placeholder": "グラフのタイトル",
               "chart_type": "グラフの種類",
               "types": {
                 "bar": "棒グラフ",
                 "line": "折れ線グラフ",
-                "pie": "Pie chart",
-                "donut": "Donut chart"
+                "pie": "円グラフ",
+                "donut": "ドーナツグラフ"
               },
-              "point_count": "{count, plural, one {# データ ポイント} other {# データ ポイント}}",
-              "highest": "最高",
+              "point_count": "{count, plural, other {# 件のデータ}}",
+              "highest": "最大",
               "total": "合計",
-              "edit_data": "Edit data",
-              "live_hint": "変更によりチャートがライブで更新されます。",
+              "edit_data": "データを編集",
+              "live_hint": "変更はグラフにすぐ反映されます。",
               "label": "ラベル",
               "value": "値",
               "label_placeholder": "ラベル",
-              "add_point": "Add data point",
-              "remove_point": "Remove data point",
-              "new_point": "新しい",
+              "add_point": "データを追加",
+              "remove_point": "データを削除",
+              "new_point": "新規",
               "example": {
-                "title": "四半期収益",
+                "title": "四半期売上",
                 "label_1": "Q1",
-                "label_2": "第2四半期",
+                "label_2": "Q2",
                 "label_3": "Q3",
                 "label_4": "Q4"
               }
             },
             "flashcards": {
-              "edit_hint": "カード上の任意のテキストをクリックして編集します。フリップ ボタンを使用して回答を編集します",
-              "flip_hint": "カードをクリックして裏返します",
+              "edit_hint": "カード上のテキストをクリックすると編集できます · 裏返しボタンで答えを編集します",
+              "flip_hint": "カードをクリックすると裏返ります",
               "question": "質問",
-              "answer": "Answer",
-              "question_placeholder": "質問を入力してください",
-              "answer_placeholder": "答えを入力してください",
-              "flip": "カードをめくります",
-              "show_question": "答えを示すフラッシュカード。スペースを押すと質問が表示されます。",
-              "show_answer": "質問を示すフラッシュカード。スペースを押すと答えが表示されます。",
+              "answer": "答え",
+              "question_placeholder": "質問を入力",
+              "answer_placeholder": "答えを入力",
+              "flip": "カードを裏返す",
+              "show_question": "答えが表示されているカードです。Space キーで質問を表示します。",
+              "show_answer": "質問が表示されているカードです。Space キーで答えを表示します。",
               "previous": "前のカード",
-              "next": "Next card",
-              "progress": "デッキの進行状況",
+              "next": "次のカード",
+              "progress": "デッキの進捗",
               "cards": "カード",
-              "add_card": "Add card",
-              "remove_card": "Remove card",
+              "add_card": "カードを追加",
+              "remove_card": "カードを削除",
               "example": {
-                "question_1": "顧客維持とは何ですか?",
-                "answer_1": "企業が顧客を長期にわたって維持できる能力。",
-                "question_2": "なぜ獲得よりも維持が重要なのでしょうか?",
-                "answer_2": "通常、既存顧客を維持する方が、新規顧客を獲得するよりも 5 ～ 7 倍安くなります。",
-                "question_3": "簡単に測る方法とは何でしょうか？",
-                "answer_3": "期間の開始時に存在した顧客の数と終了時に残っている顧客の数を比較します。"
+                "question_1": "顧客維持率とは何ですか？",
+                "answer_1": "企業が長期間にわたって顧客を維持できる力のことです。",
+                "question_2": "なぜ獲得よりも維持が重要なのですか？",
+                "answer_2": "既存顧客を維持する方が、新規顧客を獲得するよりも通常 5〜7 倍安く済むからです。",
+                "question_3": "簡単に測る方法はありますか？",
+                "answer_3": "期間の開始時の顧客数と、終了時に残っている顧客数を比較します。"
               }
             },
             "tabs": {
               "tab_list": "タブ",
               "position": "タブの位置",
-              "align_left": "タブを左揃えにする",
-              "align_center": "Align tabs center",
-              "align_right": "タブを右揃えにする",
+              "align_left": "タブを左揃え",
+              "align_center": "タブを中央揃え",
+              "align_right": "タブを右揃え",
               "tab_name": "タブ名",
-              "untitled_tab": "無題のタブ",
-              "note_placeholder": "このタブにメモを書いてください…",
+              "untitled_tab": "名称未設定のタブ",
+              "note_placeholder": "このタブのノートを書く…",
               "add_tab": "タブを追加",
-              "remove_tab": "タブを削除する",
+              "remove_tab": "タブを削除",
               "new_tab": "新しいタブ",
               "add_image": "画像を追加",
-              "add_video": "ビデオを追加",
+              "add_video": "動画を追加",
               "remove_image": "画像を削除",
-              "remove_video": "Remove video",
+              "remove_video": "動画を削除",
               "example": {
                 "name_1": "概要",
-                "note_1": "このセクションの内容を簡単に説明します。",
-                "name_2": "セットアップ",
-                "note_2": "学習者が開始する前に準備する必要があるもの。",
-                "name_3": "上級者向け",
-                "note_3": "基本が快適になったら、さらに深く進んでください。"
+                "note_1": "このセクションで扱う内容の簡単な概要です。",
+                "name_2": "準備",
+                "note_2": "学習を始める前に用意しておくものです。",
+                "name_3": "応用",
+                "note_3": "基本が身についたら、さらに深く学びましょう。"
               }
             },
             "multiple_choice": {
-              "edit_hint": "文字をクリックして正解をマークします。",
-              "learner_hint": "答えを 1 つ選択してください。",
-              "question_placeholder": "質問を入力してください",
-              "option_placeholder": "答えを入力してください",
-              "mark_correct": "正解としてマーク",
+              "edit_hint": "文字をクリックして正解を指定します。",
+              "learner_hint": "答えを 1 つ選んでください。",
+              "question_placeholder": "質問を入力",
+              "option_placeholder": "選択肢を入力",
+              "mark_correct": "正解として指定",
               "correct_badge": "正解",
-              "add_option": "オプションを追加",
-              "new_option": "新しいオプション",
-              "remove_option": "オプションを削除",
-              "add_media": "メディアを追加する",
+              "add_option": "選択肢を追加",
+              "new_option": "新しい選択肢",
+              "remove_option": "選択肢を削除",
+              "add_media": "メディアを追加",
               "remove_image": "画像を削除",
-              "check": "答えを確認する",
+              "check": "答え合わせ",
               "try_again": "もう一度試してください",
-              "correct_feedback": "正解です - よくやった!",
-              "wrong_feedback": "完全ではありません。正解は強調表示されます。",
+              "correct_feedback": "正解です。お見事！",
+              "wrong_feedback": "残念ながら不正解です。正解がハイライトされています。",
+              "explanation_label": "理由：",
+              "explanation_placeholder": "正解がなぜ正しいのかを説明してください（任意）",
               "example": {
-                "question": "イタリアの首都はどこですか?",
+                "question": "イタリアの首都はどこですか？",
                 "correct_option": "ローマ",
                 "other_option_1": "アテネ",
                 "other_option_2": "リスボン"
@@ -3534,86 +3730,84 @@
             },
             "process": {
               "stepper": "ステップ",
-              "go_to_step": "ステップ {step} に進みます",
-              "untitled_step": "無題のステップ",
-              "heading_placeholder": "ステップ見出し",
-              "body_placeholder": "このステップについて説明します",
-              "add_media": "メディアを追加する",
+              "go_to_step": "ステップ {step} へ移動",
+              "untitled_step": "名称未設定のステップ",
+              "heading_placeholder": "ステップの見出し",
+              "body_placeholder": "このステップを説明する",
+              "add_media": "メディアを追加",
               "image_option": "画像",
               "remove_image": "画像を削除",
-              "delete_step": "このステップを削除します",
-              "add_step": "ステップの追加",
+              "delete_step": "このステップを削除",
+              "add_step": "ステップを追加",
               "back": "戻る",
               "next": "次へ",
-              "start_over": "やり直す",
-              "progress": "プロセスの進捗状況",
-              "new_step_heading": "新たな一歩",
-              "new_step_body": "このステップについて説明します。",
+              "start_over": "最初からやり直す",
+              "progress": "プロセスの進捗",
+              "new_step_heading": "新しいステップ",
+              "new_step_body": "このステップを説明してください。",
               "example": {
                 "heading_1": "はじめに",
-                "body_1": "人工知能 (AI) は、テクノロジーの中で最も革新的で急速に進化している分野の 1 つとなっています。これには、学習、問題解決、意思決定など、通常は人間の知能に関連するタスクを実行できるインテリジェント マシンの作成が含まれます。",
+                "body_1": "人工知能（AI）は、テクノロジーの中でも最も大きな変革をもたらし、急速に進化している分野のひとつです。学習、問題解決、意思決定など、これまで人間の知能に結びつけて考えられてきたタスクを実行できる知的な機械の構築を指します。",
                 "heading_2": "仕組み",
-                "body_2": "プロセスのこのステップで何が起こるかを説明します。",
+                "body_2": "このステップで何が起こるかを説明しましょう。",
                 "heading_3": "活用する",
-                "body_3": "学習者が今見たものをどのように応用するかを示します。"
+                "body_3": "学習者が今見た内容をどう活かすかを示しましょう。"
               }
             },
             "all_blocks": "すべてのブロック",
-            "search_blocks": "検索ブロック",
-            "no_blocks_found": "一致するブロックがありません",
-            "new_badge": "新しい",
-            "coming_soon": "近日公開予定",
+            "search_blocks": "ブロックを検索",
+            "no_blocks_found": "一致するブロックはありません",
+            "new_badge": "新着",
+            "coming_soon": "近日公開",
             "upcoming": {
-              "audio": "オーディオ",
+              "audio": "音声",
               "poll": "投票",
               "timeline": "タイムライン",
               "code": "コード",
-              "embed": "埋め込む"
+              "embed": "埋め込み"
             },
             "groups": {
               "text": "テキスト",
               "media": "メディア",
               "interactive": "インタラクティブ",
-              "advanced": "上級者向け"
+              "advanced": "高度な設定"
             },
             "descriptions": {
               "note": "リッチテキスト、見出し、リスト",
-              "video": "ビデオをアップロードまたはリンクする",
-              "slides": "スライドデッキを埋め込む",
-              "document": "学生が表示またはダウンロードできるファイル",
-              "image": "画像をアップロードまたは選択します",
-              "chart": "データからのグラフ",
-              "flashcards": "カードをめくって思い出す練習",
-              "tabs": "コンテンツを切り替え可能なタブに分割する",
-              "multiple_choice": "簡単な知識チェック",
-              "process": "段階的なチュートリアル",
-              "html": "あなた自身のインタラクティブな Web ページ",
-              "audio": "ポッドキャストまたは音声メモ",
-              "poll": "クラスに質問し、結果を見せてください",
-              "timeline": "時間軸上の出来事",
-              "code": "構文が強調表示されたスニペット",
-              "embed": "埋め込み可能なリンク"
+              "video": "動画をアップロードまたはリンク",
+              "slides": "スライド資料を埋め込む",
+              "document": "学生が閲覧・ダウンロードできるファイル",
+              "image": "画像をアップロードまたは選択",
+              "chart": "データから作成するグラフ",
+              "flashcards": "記憶の練習用カード",
+              "tabs": "コンテンツを切り替え可能なタブに分割",
+              "multiple_choice": "手軽な理解度チェック",
+              "process": "順を追って説明するガイド",
+              "html": "独自のインタラクティブなウェブページ",
+              "audio": "ポッドキャストやボイスメモ",
+              "poll": "クラスに質問して結果を表示",
+              "timeline": "時間軸に沿った出来事",
+              "code": "シンタックスハイライト付きのコード",
+              "embed": "埋め込み可能な任意のリンク"
             },
             "captions": {
-              "note": "生徒は、レッスンの流れに沿って、書式設定されたテキスト、見出し、リストを読みます。",
-              "tabs": "生徒はすべてのセクションをスクロールするのではなく、タブ間を切り替えます。",
-              "process": "生徒は番号が付けられたステップを 1 つずつ進めます。",
-              "video": "生徒はレッスンを離れることなく、ビデオをインラインで再生します。",
-              "slides": "生徒はレッスンを離れることなくデッキのページをめくっていきます。",
-              "document": "生徒はページをプレビューするか、ファイルをダウンロードします。",
-              "image": "生徒はレッスン中に画像を全幅で表示します。",
-              "audio": "生徒はレッスン中にポッドキャストまたは音声メモを聞きます。",
-              "chart": "学生はデータをグラフとして表示します。",
-              "flashcards": "生徒は各カードを裏返して答えを明らかにし、デッキを 1 つずつめくっていきます。",
-              "multiple_choice": "生徒は答えを選択し、「チェック」を押すと、それが正しいかどうかをすぐに確認できます。",
-              "poll": "生徒が投票し、クラスの回答を確認します。",
-              "timeline": "生徒は時間軸に沿って出来事を順番に追います。",
-              "html": "HTML は、レッスン内でライブのインタラクティブなページとして実行されます。",
-              "code": "生徒は強調表示されたコードを読み、ワンクリックでコピーします。",
-              "embed": "リンクを貼り付けると、生徒には埋め込まれたページが表示されます。"
-            },
-            "empty_preview_title": "まだプレビューするものはありません",
-            "empty_preview_description": "このレッスンには生徒が閲覧できるコンテンツはありません。 {editLabel} に切り替えて、メモ、ビデオ、スライド、ドキュメント、または画像を追加します。"
+              "note": "学生はレッスンの流れの中で、整形されたテキストや見出し、リストを読みます。",
+              "tabs": "学生はすべてのセクションをスクロールする代わりに、タブを切り替えます。",
+              "process": "学生は番号付きのステップを 1 つずつ進めます。",
+              "video": "学生はレッスンを離れずに動画を再生します。",
+              "slides": "学生はレッスンを離れずにスライドをめくります。",
+              "document": "学生はページをプレビューするか、ファイルをダウンロードします。",
+              "image": "学生にはレッスン内で画像が横幅いっぱいに表示されます。",
+              "audio": "学生はレッスン内でポッドキャストやボイスメモを聴きます。",
+              "chart": "学生にはデータがグラフとして表示されます。",
+              "flashcards": "学生はカードを裏返して答えを確認しながら、デッキを進めます。",
+              "multiple_choice": "学生は答えを選び、「答え合わせ」を押すと、正解かどうかがすぐに分かります。",
+              "poll": "学生が投票すると、クラスの回答結果が見られます。",
+              "timeline": "学生は時間軸に沿って出来事を順に追います。",
+              "html": "作成した HTML は、レッスン内で動くインタラクティブなページとして表示されます。",
+              "code": "学生はハイライトされたコードを読み、ワンクリックでコピーできます。",
+              "embed": "リンクを貼り付けると、学生には埋め込まれたページが表示されます。"
+            }
           }
         },
         "exercises": {
@@ -4276,12 +4470,12 @@
             "slides": "スライド",
             "document": "文書",
             "image": "画像",
-            "chart": "チャート",
+            "chart": "グラフ",
             "flashcards": "フラッシュカード",
             "tabs": "タブ",
-            "multiple_choice": "多肢選択問題",
+            "multiple_choice": "多肢選択式の質問",
             "process": "プロセス",
-            "html": "HTMLページ"
+            "html": "HTML ページ"
           }
         },
         "no_section": "セクションなし",
@@ -5543,7 +5737,10 @@
     "public_api_required": "パブリック API にアクセスするには、Early Adopter または Enterprise にアップグレードしてください。",
     "webhooks_required": "Webhook を使用するには、Early Adopter または Enterprise にアップグレードしてください。",
     "unlock_field": "この設定のロックを解除するにはアップグレードしてください",
-    "zapier_required": "Zapier には、Early Adopter プランまたは Enterprise プランが必要です。"
+    "zapier_required": "Zapier には、Early Adopter プランまたは Enterprise プランが必要です。",
+    "context": {
+      "model": "{model} は有料プランで利用できます。"
+    }
   },
   "automation": {
     "title": "自動化",
@@ -6946,11 +7143,17 @@
     },
     "organization_name": {
       "min_char": "組織には 5 文字以上の文字が含まれている必要があります",
-      "hyphen_rule": "組織名の先頭または末尾にハイフンを使用することはできません"
+      "hyphen_rule": "組織名の先頭または末尾にハイフンを使用することはできません",
+      "max_char": "組織名は 120 文字以内で入力してください"
     },
     "site_name": {
       "min_char": "Academy サブドメインには 5 文字以上を含める必要があります",
-      "hyphen_rule": "Academy サブドメインはハイフンで開始または終了することはできません"
+      "hyphen_rule": "Academy サブドメインはハイフンで開始または終了することはできません",
+      "max_char": "アカデミーのサブドメインは 63 文字以内で入力してください",
+      "characters": "アカデミーのサブドメインには英数字とハイフンのみ使用できます",
+      "taken": "このサブドメインはすでに使用されています。別のものをお試しください。",
+      "reserved": "このサブドメインは予約されています。別のものをお試しください。",
+      "invalid": "有効なアカデミーのサブドメインを入力してください"
     },
     "news_feed": {
       "min_char": "フィールドには 5 文字以上を含める必要があります"
@@ -7063,6 +7266,9 @@
       "custom": "{message}",
       "required_field": "このフィールドは必須です",
       "invalid_field": "無効な値"
+    },
+    "organization": {
+      "theme_color": "色は #1d4ed8 のような 16 進数値で入力してください"
     }
   },
   "ai_assistant": {
@@ -7194,11 +7400,6 @@
         "move_lesson_block": "ブロックの移動",
         "add_lesson_slides_block": "スライドの追加",
         "add_lesson_image_block": "画像の追加",
-        "write_lesson_chart_block": "チャートの保存",
-        "write_lesson_flashcards_block": "Saving flashcards",
-        "write_lesson_tabs_block": "Saving tabs",
-        "write_lesson_multiple_choice_block": "多肢選択式の質問を保存する",
-        "write_lesson_process_block": "プロセスを保存する",
         "update_lesson_block_settings": "ブロック設定を更新する",
         "update_lesson_block_requirements": "完了ルールの更新",
         "detach_lesson_block": "共有ブロックの切り離し",
@@ -7225,7 +7426,14 @@
         "add_youtube_video_to_lesson": "YouTubeビデオの埋め込み",
         "get_lesson_history": "レッスン履歴を読む",
         "restore_lesson_version": "以前のバージョンの復元",
-        "undo_lesson_change": "変更を元に戻す"
+        "undo_lesson_change": "変更を元に戻す",
+        "get_workspace_context": "ブランド設定を読み取っています",
+        "update_course_certificate": "修了証をオンにしています",
+        "write_lesson_chart_block": "グラフを保存しています",
+        "write_lesson_flashcards_block": "フラッシュカードを保存しています",
+        "write_lesson_tabs_block": "タブを保存しています",
+        "write_lesson_multiple_choice_block": "多肢選択式の質問を保存しています",
+        "write_lesson_process_block": "プロセスを保存しています"
       },
       "meta": {
         "lesson_char_count": "({count, plural, other {# 文字}})",
@@ -7244,11 +7452,6 @@
         "move_lesson_block": "{title} のブロックを移動しました",
         "add_lesson_slides_block": "スライドを {title} に追加しました",
         "add_lesson_image_block": "画像を {title} に追加しました",
-        "write_lesson_chart_block": "Saved a chart in {title}",
-        "write_lesson_flashcards_block": "フラッシュカードを {title} に保存しました",
-        "write_lesson_tabs_block": "{title} に保存されたタブ",
-        "write_lesson_multiple_choice_block": "多肢選択式の質問を {title} に保存しました",
-        "write_lesson_process_block": "{title} にプロセスを保存しました",
         "update_lesson_block_settings": "{title} のブロックを更新しました",
         "update_lesson_block_requirements": "{title} の補完ルールを更新しました",
         "detach_lesson_block": "{title} に共有ブロックの独自のコピーを与えました",
@@ -7284,7 +7487,14 @@
         "add_youtube_video_to_lesson": "埋め込みビデオ: {title}",
         "get_lesson_history": "レッスン履歴を読み込みました",
         "restore_lesson_version": "レッスンの以前のバージョンを復元しました",
-        "undo_lesson_change": "変更を元に戻しました"
+        "undo_lesson_change": "変更を元に戻しました",
+        "get_workspace_context": "ワークスペースを読み取り · {count} 件",
+        "update_course_certificate": "ダウンロード可能な修了証をオンにしました",
+        "write_lesson_chart_block": "{title} にグラフを保存しました",
+        "write_lesson_flashcards_block": "{title} にフラッシュカードを保存しました",
+        "write_lesson_tabs_block": "{title} にタブを保存しました",
+        "write_lesson_multiple_choice_block": "{title} に多肢選択式の質問を保存しました",
+        "write_lesson_process_block": "{title} にプロセスを保存しました"
       }
     },
     "mention_lesson": "レッスン",
@@ -7643,708 +7853,6 @@
     "format_json": "JSON",
     "copied": "クリップボードにコピーされました",
     "copy_failed": "クリップボードにコピーできませんでした"
-  },
-  "learningPath": {
-    "badge": {
-      "learning_path": "学習パス",
-      "course": "Course"
-    },
-    "progress": {
-      "label": "進捗状況"
-    },
-    "ribbon": {
-      "part_of": "の一部です",
-      "view_path": "ビューパス",
-      "path_label": "学習パス",
-      "course_n_of_total": "コース {position} / {total}",
-      "next_in_path": "あなたの道の次へ",
-      "next_course_position": "コース {position}",
-      "unlocks_after_finish": "このコースを終了するとロックが解除されます — あと {lessons} 個のレッスンと {exercises} 個の演習が続きます。",
-      "locked": "ロックされています",
-      "go_to_course": "コースへ行く",
-      "go_to_next_course": "次のコースに進む",
-      "path_complete": "パスが完了しました — すべてのコースが完了しました。素晴らしい仕事です！"
-    },
-    "status": {
-      "draft": "草案",
-      "active": "アクティブ",
-      "archived": "アーカイブ済み"
-    },
-    "hero": {
-      "currently_learning": "現在学習中",
-      "continue_learning": "学び続ける",
-      "start_learning": "学習を開始する",
-      "up_next": "次へ",
-      "view_path": "ビューパス",
-      "courses_completed": "完了したコース"
-    },
-    "card": {
-      "course": "コース",
-      "courses": "コース",
-      "lesson": "レッスン",
-      "lessons": "レッスン",
-      "exercise": "運動する",
-      "exercises": "演習",
-      "of": "の",
-      "view_certificate": "証明書を表示する",
-      "certificate_earned": "取得した証明書",
-      "badge": "学習パス",
-      "add_first_course": "+ 最初のコースを追加",
-      "more_courses": "件のコース",
-      "actions_menu_aria": "パスアクション",
-      "updated_at": "{date}を更新しました",
-      "published": "発行済み",
-      "unpublished": "未公開"
-    },
-    "course": {
-      "part_of": "の一部",
-      "continue_course": "コースを続ける",
-      "review_course": "復習コース",
-      "completed_label": "完了",
-      "view_course": "コースを見る",
-      "view_more": "もっと見る",
-      "explore_more_title": "さらにコースを探索する",
-      "explore_more_tagline": "現在受講している内容に基づいて選択されたいくつかのコース。",
-      "type_self_paced": "マイペース",
-      "type_live_class": "ライブクラス",
-      "type_compliance": "コンプライアンス",
-      "type_public": "公共"
-    },
-    "row": {
-      "completed": "完了"
-    },
-    "toolbar": {
-      "search": "検索",
-      "filters": "フィルター",
-      "clear_all": "すべてクリア",
-      "status": "ステータス",
-      "all": "すべて",
-      "difficulty": "難易度",
-      "difficulty_any": "どれでも",
-      "difficulty_beginner": "初心者",
-      "difficulty_intermediate": "中級者",
-      "difficulty_advanced": "上級者向け",
-      "grid_view": "グリッドビュー",
-      "list_view": "リストビュー",
-      "results": "結果"
-    },
-    "enrollment": {
-      "not_started": "開始されていません",
-      "in_progress": "進行中",
-      "completed": "完了",
-      "locked": "ロックされています",
-      "lessons_label": "レッスン"
-    },
-    "explore": {
-      "title": "さらに道を探索する",
-      "tagline": "あなたをさらに遠くへ連れて行くために構築されたトラック。",
-      "view_path": "ラーニング パスを表示する",
-      "view_more": "もっと見る"
-    },
-    "empty": {
-      "title": "学習パスはまだありません",
-      "description": "登録している構造化トラックがここに表示されます。カタログからパスに登録して、順番に学習を開始します。",
-      "back_to_paths": "学習パスに戻る",
-      "path_not_found_title": "パスが見つかりません",
-      "path_not_found_description": "このラーニング パスは非公開または削除された可能性があります。",
-      "library_no_results_title": "フィルターに一致するものはありません",
-      "library_no_results_description": "別のフィルターを試すか、フィルターをクリアしてすべてを表示します。",
-      "library_empty_title": "ここにはまだ何もありません",
-      "library_empty_description": "受講中のコースと参加したパスがここに表示されます。"
-    },
-    "my_learning": {
-      "heading": "私の学び",
-      "subtitle": "取り組んでいる道やコースを追跡します。",
-      "heading_learning_paths": "学習パス",
-      "heading_courses": "私のコース",
-      "courses_subtitle": "あなたが開始したすべてのコースが、どこに存在しても。",
-      "paths_title": "学習パス",
-      "courses_title": "コース",
-      "course_paths_title": "コースパス",
-      "course_paths_description": "学習パスの一部であるコースには、そのコースがどのパスに属しているかが示されます。",
-      "currently_learning": "現在学習中"
-    },
-    "detail": {
-      "course_heading": "パスコース",
-      "courses_complete": "コースが完了しました",
-      "all_courses_complete": "すべてのコースが完了しました",
-      "sequential": "次のコースのロックを解除するには、各コースを完了してください。",
-      "unlock_hint": "各コースは、すべてのレッスンとその前のレッスンの演習を完了するとロックが解除されます。",
-      "unlocks_after": "後にロックを解除します",
-      "lessons": "レッスン",
-      "exercises": "演習",
-      "review": "レビュー",
-      "enroll": "登録する",
-      "hours": "~{count} 時間",
-      "certificate_on_completion": "すべてのコースを完了すると証明書を獲得できます。",
-      "certificate_hint": "すべての {count} コースを完了すると、証明書のロックが解除され、ダウンロードされます。",
-      "certificate_earned": "取得した証明書",
-      "view_certificate": "証明書を表示する"
-    },
-    "admin": {
-      "heading": "学習パス",
-      "subtitle": "コースをガイド付きのジャーニーにグループ化し、学習者が順番に完了します。",
-      "active_paths": "アクティブパス",
-      "enrolled_learners": "登録済みの学習者",
-      "completions": "完了",
-      "completion_rate": "完了率",
-      "completion": "完成",
-      "learners": "学習者",
-      "updated": "更新されました",
-      "search": "パスを検索…",
-      "filter_all": "すべて",
-      "create_path": "パスの作成",
-      "create_course": "新コース",
-      "manage": "管理する",
-      "continue_setup": "セットアップを続行する",
-      "new_path_name": "新しい学習パス",
-      "untitled_path": "無題のパス"
-    },
-    "courses_builder": {
-      "heading": "コース",
-      "subtitle": "コースを追加し、ドラッグして生徒がコースを移動する順序を設定します。",
-      "count": "このパス内の {count} コース",
-      "add_course": "コースを追加",
-      "add_course_picker_label": "追加するコースを選択してください",
-      "no_courses_available": "これ以上利用可能なコースはありません",
-      "empty": "まだコースはありません。コースを追加して始めてください。",
-      "drag_hint": "ドラッグして並べ替えます",
-      "sequential_label": "コースを順番にロック解除します",
-      "sequential_description": "各コースは、学生が前のコースのレッスンと演習を完了するまでロックされたままになります。",
-      "course_lessons": "レッスン",
-      "course_exercises": "演習",
-      "move_up": "上に移動",
-      "move_down": "下に移動",
-      "remove_course": "パスから削除"
-    },
-    "people": {
-      "title": "人々",
-      "subtitle": "{count} {count、複数形、=1 {student} other {students}} がこのパスに登録しています",
-      "info_title": "パス登録について",
-      "info_banner": "このパスに生徒を追加すると、その生徒はすべての {count} {count, plural, =1 {course} other {courses}} に自動的に登録されます。それらを削除すると、このパスで提供されていたコースへのアクセスが終了しますが、進行状況は維持されます。",
-      "search_placeholder": "名前またはメールアドレスで検索…",
-      "filter": {
-        "all": "すべての進捗状況",
-        "not_started": "開始されていません",
-        "in_progress": "進行中",
-        "completed": "完了"
-      },
-      "table": {
-        "learner": "学生",
-        "progress": "パスの進行状況",
-        "current_course": "現在のコース",
-        "enrolled": "登録済み",
-        "actions": "アクション"
-      },
-      "badge": {
-        "certificate_earned": "取得した証明書",
-        "not_started": "開始されていません"
-      },
-      "remove": {
-        "title": "学生を削除する",
-        "title_non_student": "メンバーの削除",
-        "confirm": "このラーニング パスから {name} を削除してもよろしいですか?彼らはコースへのアクセスと進捗状況を維持します。",
-        "confirm_non_student": "このラーニング パスから {name} を削除してもよろしいですか?このパスを管理するためのアクセス権を失います。",
-        "cancel": "キャンセル",
-        "yes": "削除"
-      },
-      "change_role_to_tutor": "家庭教師を作る",
-      "change_role_to_student": "生徒にする",
-      "empty": "まだ学生は登録されていません。生徒を追加して始めてください。",
-      "no_results": "検索に一致する生徒はいません。",
-      "invite": {
-        "title": "学生をパスに追加する",
-        "bulk_title": "メールで招待する",
-        "bulk_description": "電子メール アドレスをカンマまたは改行で区切って入力します。",
-        "bulk_submit": "生徒を追加する"
-      },
-      "add": "追加",
-      "last_login_at": "最終ログイン時刻",
-      "you": "あなた",
-      "view": "見る",
-      "delete_profile": "削除",
-      "invite_modal": {
-        "loading": "追加中…",
-        "student_limit_reached": "学生の制限に達しました。アップグレードして生徒を追加します。",
-        "invite": "講師を招待する",
-        "invite_students": "生徒を追加する",
-        "finish": "終了",
-        "bulk_enroll_queued": "バックグラウンドで {count} 人のメンバーを登録しています…",
-        "bulk_enroll_success": "登録済みの {enrolled} メンバー ({invited} が招待されました)",
-        "bulk_enroll_partial": "登録済みの {enrolled} メンバー ({invited} が招待されました、{failed} が失敗しました)",
-        "bulk_enroll_failed": "バックグラウンド登録に失敗しました",
-        "bulk_enroll_lost": "バックグラウンド登録を追跡できなくなった",
-        "bulk_enroll_backgrounded": "登録はまだバックグラウンドで実行中です。結果を確認するには、People を更新します。"
-      }
-    },
-    "analytics": {
-      "title": "分析",
-      "subtitle": "生徒たちがどのように道を進んでいくのか。",
-      "stat": {
-        "learners": "学生",
-        "active": "アクティブな学生",
-        "active_desc": "過去 14 日間に働いた",
-        "completion_rate": "完了率",
-        "completion_desc": "{completed} 件中 {total} 件が完了しました",
-        "avg_time": "平均終わるまでの時間",
-        "avg_time_desc": "完了全体にわたって",
-        "enrolled_desc": "今月 +{count} 件",
-        "pending_line": "{count} {count, plural, other {件の保留中の招待}}",
-        "team_desc": "{count, plural, one {# 進路チームの講師} other {# 進路チームの講師}}",
-        "avg_time_weeks": "{value} 週間",
-        "avg_time_days": "{value} 日"
-      },
-      "funnel": {
-        "title": "コースファネル",
-        "subtitle": "各コースに到達して完了した生徒の数を順番に示します。",
-        "completed": "完了しました",
-        "in_progress": "進行中",
-        "drop": "{count} {count、複数形、=1 {student} other {students}} がコース {n} の後にドロップしました",
-        "biggest_drop": "最大の落ち込み",
-        "certificates": "{count} {count、複数形、=1 {certificate} other {certificates}} が授与されました"
-      },
-      "stuck": {
-        "title": "学生が行き詰まっている場所",
-        "subtitle": "現在、ほとんどの生徒がレッスンと演習をブロックしています。",
-        "badge": "{count} 個がスタックしている",
-        "lesson_desc": "{count} {count、複数形、=1 {student} other {students}} がこのレッスンをやめました。",
-        "exercise_desc": "{count} {count、複数形、=1 {student} other {students}} がこの演習を 2 週間以上続けています。",
-        "empty": "現在立ち往生している学生はいません。素晴らしい進歩です！",
-        "empty_desc": "生徒たちが行き詰まったとき、ここに現れます。",
-        "lesson_prefix": "レッスン:",
-        "exercise_prefix": "演習:",
-        "showing": "{total} 件中 {start} から {end} までを表示しています",
-        "table": {
-          "item": "アイテム",
-          "course": "コース"
-        }
-      },
-      "students": {
-        "subtitle": "学生ごとのパスの進捗状況、現在のコース、登録日。",
-        "courses_completed": "完了したコース",
-        "title": "生徒の進歩の概要"
-      },
-      "member": {
-        "courses_title": "コース",
-        "remove": "パスから削除",
-        "status": {
-          "not_started": "開始されていません",
-          "in_progress": "進行中",
-          "completed": "完了",
-          "locked": "ロックされています"
-        },
-        "export": "CSVのエクスポート",
-        "progress_label": "パスの進行状況"
-      },
-      "empty": "まだデータがありません。学生を登録すると、ここに表示され始めます。",
-      "empty_desc": "このパスに学生を登録すると、学生の進捗状況がここに表示されます。",
-      "export": {
-        "status": "ステータス"
-      }
-    },
-    "landing_editor": {
-      "heading": "ランディングページ",
-      "subtitle": "/path/{slug} のパブリック パス ページで訪問者に表示されるものを制御します。",
-      "headline": "見出し",
-      "subheadline": "小見出し",
-      "visitor_access": "訪問者が見ることができるもの",
-      "access_teaser": "ティーザーのみ",
-      "access_teaser_description": "パスの説明、コースのタイトル、料金 - レッスンの詳細はありません。",
-      "access_syllabus": "完全なシラバス",
-      "access_syllabus_description": "訪問者にはすべてのコースとそのレッスンの概要が表示されますが、コンテンツは表示されません。",
-      "access_preview": "シラバス + プレビューレッスン",
-      "access_preview_description": "完全な概要と、プレビューとしてマークされたレッスンは無料で開くことができます。",
-      "show_instructors": "インストラクターを表示する",
-      "show_testimonials": "お客様の声を表示する",
-      "show_faqs": "よくある質問を表示",
-      "preview_public_page": "公開ページのプレビュー"
-    },
-    "certificate": {
-      "title": "証明書",
-      "awarded_count": "{count, plural, =0 {まだ授与された証明書はありません} =1 {これまでに授与された証明書 1 個} other {これまでに授与された証明書 # 個}}",
-      "allow": "学生に証明書のダウンロードを許可する",
-      "email_message_label": "電子メールメッセージ",
-      "email_message_placeholder": "例:学習パスの完了おめでとうございます!",
-      "editor": {
-        "title": "証明書のデザイン"
-      }
-    },
-    "settings": {
-      "title": "設定",
-      "general": {
-        "legend": "パスの詳細",
-        "desc": "このラーニング パスに関する基本的な詳細。",
-        "name_label": "パスのタイトル",
-        "name_placeholder": "ここにパスのタイトルを書きます",
-        "name_required": "パス名は必須です",
-        "description_label": "パスの説明",
-        "description_placeholder": "ここにパスの説明を書いてください",
-        "description_required": "説明は必須です",
-        "link": "パスリンク",
-        "slug_taken": "そのリンクは別の学習パスですでに使用されています。",
-        "generate_link": "新しいリンクを生成する",
-        "open_link": "リンクを新しいタブで開く",
-        "copy_link": "リンクをコピー",
-        "setup_landing_for_link": "ランディング ページを設定してパス リンクを取得する"
-      },
-      "cover_image": {
-        "legend": "表紙画像",
-        "desc": "含める場合は 280 x 200 以上にする必要があります。",
-        "replace": "交換する",
-        "reset": "リセット",
-        "alt": "パスカバー"
-      },
-      "welcome_email": {
-        "legend": "ウェルカムメール",
-        "desc": "学生が登録後に受け取る電子メールをカスタマイズします。個人的なメモ、手順、またはライブ セッションのリンクを追加します。",
-        "placeholder": "学生が登録するときに受け取るウェルカムメッセージを書きます…"
-      },
-      "progression": {
-        "legend": "学生の進歩",
-        "desc": "学生がすべてのコースにアクセスできるか、それとも順番に完了する必要があるかを制御します。",
-        "free": "無料 — すべてのコースが利用可能",
-        "sequential": "順次 — 前のコースを完了すると、次のコースがロック解除されます"
-      },
-      "self_enrollment": {
-        "legend": "学生は自分で登録できます",
-        "access": "オフの場合、学生は招待リンクを介するか、{people} から追加されることによってのみ参加できます。",
-        "access_people": "人々",
-        "enabled": "有効",
-        "disabled": "障害者"
-      },
-      "publishing": {
-        "legend": "パブリッシュパス",
-        "desc": "これにより、パスがランディング ページに表示されるかどうかが決まります",
-        "published": "発行済み",
-        "unpublished": "未公開"
-      },
-      "danger": {
-        "legend": "パスの削除",
-        "desc": "このパスを削除します。この操作は元に戻すことができません。コース、登録、学生の進捗状況は削除されません。",
-        "delete_button": "パスの削除",
-        "delete_title": "ラーニング パスの削除",
-        "delete_description": "「{name}」を削除してもよろしいですか?この操作は元に戻すことができません。"
-      }
-    },
-    "legacy": {
-      "title": "学習パス",
-      "subtitle": "登録している構造化されたトラック。"
-    },
-    "listing": {
-      "title": "学習パス",
-      "subtitle": "複数のコースを通じて学生を導く構造化された学習体験を作成および管理します。",
-      "create_path": "学習パスの作成",
-      "load_error_title": "ラーニング パスの読み込みに失敗しました",
-      "load_more": "さらにロードする",
-      "toolbar": {
-        "search_placeholder": "学習パスを検索…",
-        "grid_view": "グリッドビュー",
-        "list_view": "リストビュー"
-      },
-      "filters": {
-        "title": "フィルター",
-        "clear_all": "すべてクリア",
-        "group_status": "ステータス",
-        "group_enrollment": "登録",
-        "group_completion": "完了率",
-        "all": "すべて",
-        "published": "発行済み",
-        "unpublished": "未公開",
-        "no_learners": "まだ生徒はいません",
-        "enrollment_1_49": "1–49",
-        "enrollment_50_plus": "50+",
-        "low": "低い (25% 未満)",
-        "medium": "中 (25 ～ 75%)",
-        "high": "高 (75%+)",
-        "sort_date_created": "作成日",
-        "sort_last_updated_at": "最終更新日",
-        "sort_published": "発行済み",
-        "sort_courses": "コース"
-      },
-      "card": {
-        "courses_count": "{count} {count、複数形、=1 {course} other {courses}}",
-        "learners_count": "{count} {count、複数形、=1 {student} other {students}}"
-      },
-      "empty": {
-        "title": "最初のラーニング パスを作成する",
-        "description": "マイルストーン追跡、ゲーティング、およびオプションの完了証明書を使用して、複数のコースを順序付けられたシーケンスにバンドルします。まず「追加」ボタンをクリックします。",
-        "create_path": "学習パスの作成",
-        "no_matches_title": "アクティブなフィルターに一致する学習パスはありません",
-        "no_matches_description": "フィルターをクリアするか、検索クエリを変更してみてください。",
-        "finish": "ゴール"
-      }
-    },
-    "hub": {
-      "placeholder_title": "学習パスのプレビュー",
-      "placeholder_description": "完全な学習エクスペリエンスは LMS にあります。この道を続けるには、「マイラーニング」を開いてください。"
-    },
-    "not_permitted": {
-      "header": "許可なし",
-      "body": "残念ながら、この学習パスにはアクセスできません。",
-      "button": "家に帰りなさい"
-    },
-    "builder": {
-      "title": "コース",
-      "subtitle": "コースを追加し、ドラッグして生徒がコースを移動する順序を設定します。",
-      "empty_title": "この学習パスにはまだコースがありません",
-      "empty_description": "コースを追加して、構造化された順序で学生をガイドします。まず「追加」ボタンをクリックします。",
-      "unlock_rule_title": "コースを順番にロック解除します",
-      "unlock_rule_desc": "各コースは、学生が前のコースのレッスンと演習を完了するまでロックされたままになります。すべての注文を許可するにはオフにします。",
-      "drag_hint": "ドラッグして並べ替えます",
-      "lessons_count": "{count} {count、複数形、=1 {lesson} other {lessons}}",
-      "exercises_count": "{count} {count、複数形、=1 {exercise} other {exercises}}",
-      "open_course": "オープンコース",
-      "remove_course": "パスから削除",
-      "add_course_button": "コースを追加する",
-      "start_reorder": "再注文",
-      "end_reorder": "再注文の終了"
-    },
-    "setup": {
-      "title": "パスを設定する",
-      "subtitle": "これらの手順を完了して、生徒に対して {name} を公開します。",
-      "summary": "コースが注文、価格設定され、公開されると、パスは有効になります。",
-      "progress": "{total} 件中 {completed} 件が完了しました",
-      "done": "完了",
-      "launch_title": "{count} {count、複数形、=1 {step} other {steps}} で起動まで残ります",
-      "launch_desc": "コースを注文し、価格を設定し、ランディング ページを洗練して公開します。",
-      "activate_now": "今すぐ公開",
-      "step_name_title": "パスに名前を付けて説明します",
-      "step_name_desc": "パスに、結果に基づいた明確な名前と短い概要を付けます。",
-      "step_name_action": "詳細の編集",
-      "step_courses_title": "コースを追加する",
-      "step_courses_desc": "この学習パスを構成するコースを選択します。",
-      "step_courses_action": "コースを追加する",
-      "step_order_title": "コースの順番を設定する",
-      "step_order_desc": "学生が完了する必要がある順序にコースをドラッグします。",
-      "step_order_action": "順序を設定する",
-      "reorder_action": "再注文",
-      "step_price_title": "価格を設定してください",
-      "step_price_desc": "パスの価格をバンドルとして設定します。生徒は個別のコースと比べて節約効果を確認できます。",
-      "step_price_action": "セット価格",
-      "step_landing_title": "ランディング ページをカスタマイズする",
-      "step_landing_desc": "パブリック パス ページの目標、スキル、インストラクター、レビュー、よくある質問。",
-      "step_landing_action": "カスタマイズ",
-      "step_publish_title": "パスを公開する",
-      "step_publish_desc": "パスを公開して、ランディング ページと LMS に表示されるようにします。",
-      "step_publish_action": "発行する"
-    },
-    "view_path_site": {
-      "unpublished_title": "学習パスを公開する",
-      "unpublished_description": "サイトを表示するには、このラーニング パスを公開する必要があります。",
-      "cancel": "キャンセル",
-      "publish_path": "パブリッシュパス"
-    },
-    "workspace": {
-      "finish_setup": "セットアップを終了 · {percent}%",
-      "view_path_site": "パスサイトを見る",
-      "copy_path_url": "パスURLをコピー",
-      "preview_missing_slug": "プレビューする前にパス スラッグを生成して保存します。",
-      "url_copied": "ラーニング パスの URL がクリップボードにコピーされました",
-      "publish_path": "パブリッシュパス",
-      "published": "ラーニング パスが公開されました",
-      "publish_failed": "ラーニング パスの公開に失敗しました",
-      "not_found_title": "学習パスが見つかりません",
-      "not_found_description": "探しているラーニング パスは存在しないか、削除されています。",
-      "load_failed_title": "このラーニング パスを読み込めませんでした",
-      "load_failed_description": "接続を確認して、もう一度試してください。",
-      "back_to_paths": "学習パスに戻る",
-      "loading_title": "ラーニング パスを読み込んでいます…",
-      "loading_description": "ラーニング パス データをロードするまでお待ちください。",
-      "tabs": {
-        "setup": "セットアップ",
-        "courses": "コース",
-        "people": "人々",
-        "analytics": "分析",
-        "landing": "ランディングページ",
-        "certificate": "証明書",
-        "settings": "設定"
-      },
-      "coming_soon": {
-        "title": "{tab} — 近日公開予定",
-        "description": "このワークスペース タブはフェーズ 3 で利用可能になります。コース管理とセットアップはこのリリースで完全に機能します。"
-      }
-    },
-    "context_menu": {
-      "open": "開く",
-      "share": "シェアする",
-      "invite": "招待する",
-      "delete": "削除",
-      "view_as_student": "学生として見る"
-    },
-    "modals": {
-      "create": {
-        "title": "学習パスを作成する",
-        "name_label": "パス名",
-        "name_placeholder": "例:フルスタック Web 開発",
-        "desc_label": "説明",
-        "desc_placeholder": "学生が達成することの簡単な概要...",
-        "cancel": "キャンセル",
-        "submit": "学習パスの作成",
-        "failed": "学習パスの作成に失敗しました"
-      },
-      "add_courses": {
-        "title": "コースをパスに追加する",
-        "search_placeholder": "コースを検索…",
-        "select_courses": "コースを選択する",
-        "pagination_status": "ページ {page} / {totalPages}",
-        "no_courses": "追加できるコースはありません。",
-        "no_matches": "検索に一致するコースはありません。",
-        "load_failed": "コースの読み込みに失敗しました。",
-        "public_course_disabled": "公開コースをラーニング パスに追加することはできません",
-        "retry": "再試行",
-        "cancel": "キャンセル",
-        "submit": "{count} {count、複数形、=1 {Course} other {Courses}} を追加します",
-        "submitting": "コースを追加中…"
-      }
-    },
-    "snackbar": {
-      "setup_open_failed": "セットアップを開けませんでした。もう一度やり直してください。",
-      "created": "学習パスが作成されました",
-      "updated": "学習パスが更新されました",
-      "deleted": "ラーニング パスが削除されました",
-      "reordered": "コース注文を更新しました",
-      "course_added": "コース追加",
-      "courses_added": "コース追加",
-      "course_removed": "コースが削除されました",
-      "members_add_partial": "{added} が追加されました、{invited} が招待されました、{notAdded} は追加できませんでした",
-      "member_removed": "学生がパスから削除されました",
-      "member_role_updated": "メンバーの役割が更新されました",
-      "tutor_removed": "講師がパスから削除されました",
-      "certificate_saved": "証明書設定が保存されました",
-      "landing_saved": "ランディングページが更新されました",
-      "landing_save_failed": "ランディング ページを保存できませんでした",
-      "link_generated": "招待リンクが生成され、クリップボードにコピーされました",
-      "settings_saved": "学習パスの設定が更新されました",
-      "delete_failed": "ラーニング パスの削除に失敗しました"
-    },
-    "landing": {
-      "page_builder": "ページビルダー",
-      "display_section": "表示部",
-      "header": {
-        "title_placeholder": "例:フルスタック Web 開発",
-        "description_placeholder": "学生が達成することの包括的な概要...",
-        "title": "ヘッダー",
-        "title_label": "タイトル",
-        "description_label": "説明"
-      },
-      "hero": {
-        "title": "ヒーロー",
-        "headline": "見出し",
-        "headline_placeholder": "例:シニアフルスタックエンジニアになる",
-        "subheadline": "小見出し",
-        "subheadline_placeholder": "例:プロジェクトベースの学習を通じて、最新のフロントエンド、バックエンド、デプロイメントをマスターします。"
-      },
-      "access": {
-        "title": "訪問者のアクセス",
-        "description": "登録されていない訪問者がパブリック パス ページで探索できるコンテンツの量を制御します。",
-        "teaser_title": "ティーザー",
-        "teaser_desc": "コースのタイトルと高レベルの成果のみを表示します。",
-        "syllabus_title": "シラバス（推奨）",
-        "syllabus_desc": "レッスンのタイトルとロックされたインジケーターを含む完全なコース カリキュラムを表示します。",
-        "preview_title": "プレビュー",
-        "preview_desc": "訪問者が登録せずに各コースの最初のレッスンをプレビューできるようにします。"
-      },
-      "skills": {
-        "title": "習得できるスキル",
-        "help": "Enter を押して追加します。これらはランディング ページにチップとして表示されます。",
-        "placeholder": "例: TypeScript、Docker、PostgreSQL"
-      },
-      "instructors": {
-        "title": "講師",
-        "role_placeholder": "例:リードインストラクター・フロントエンド",
-        "default_role": "コースインストラクター",
-        "untitled": "無題のインストラクター",
-        "add": "講師を追加",
-        "no_tutors_found": "講師が見つかりませんでした",
-        "min_one_required": "少なくとも 1 人のインストラクターが必要です",
-        "remove": "講師を削除する",
-        "auto_populated_note": "講師はこのパスに含まれるコースから自動的に集められます。",
-        "courses_note": "{count, plural, =0 {コースはまだ追加されていません} =1 {このパス内の 1 つのコースから取得済み} other {このパス内の # 個のコースすべてから取得済み}}",
-        "upload": "インストラクターのロゴ",
-        "name": "講師名",
-        "name_placeholder": "あなたの会社名",
-        "role": "インストラクターの役割",
-        "about": "講師について",
-        "about_placeholder": "インストラクターについての簡単な背景",
-        "total": "コース数"
-      },
-      "testimonials": {
-        "title": "お客様の声",
-        "untitled": "無題の証言",
-        "name": "名前",
-        "role": "役割・役職",
-        "quote": "引用",
-        "add": "体験談を追加"
-      },
-      "reviews": {
-        "title": "レビュー",
-        "untitled": "無題のレビュー",
-        "name_placeholder": "ジェーン・ドウ",
-        "avatar_placeholder": "https://...",
-        "avatar_url": "アバター画像URL",
-        "rating_placeholder": "オプション (1 ～ 5)",
-        "clear_rating": "明確な評価",
-        "description_placeholder": "この学習パスは、私が必要としていた正確なスキルと自信を私に与えてくれました。",
-        "add_reviews": "レビューを追加する",
-        "fullname": "フルネーム",
-        "description": "説明",
-        "rating": "評価"
-      },
-      "faqs": {
-        "title": "よくある質問",
-        "untitled": "無題のよくある質問",
-        "question": "質問",
-        "question_placeholder": "この道を完了するには何が必要ですか?",
-        "answer": "答え",
-        "answer_placeholder": "すべてのコースのすべてのレッスンと演習を完了する必要があります。",
-        "add": "よくある質問を追加"
-      },
-      "preview": "プレビュー",
-      "save": "保存",
-      "requirement": {
-        "title": "要件"
-      },
-      "description": {
-        "title": "説明"
-      },
-      "goals": {
-        "title": "目標"
-      },
-      "certificate": {
-        "title": "証明書",
-        "upload_template": "証明書テンプレート"
-      },
-      "pricing": {
-        "title": "価格設定",
-        "enable_paid": "有料を有効にする",
-        "currency": "通貨",
-        "cost": "コスト",
-        "payment": "支払いリンク",
-        "payment_required": "支払いリンクが必要です",
-        "payment_invalid_url": "有効な URL を入力してください",
-        "payment_helper": "Stripe、Lemon Squeezy、またはその他の支払いリンク",
-        "discount": "割引",
-        "no": "いいえ",
-        "yes": "はい",
-        "percent": "割引率",
-        "percentage_helper": "パーセンテージ %",
-        "gift_on_completion": "完成時のプレゼント",
-        "gift": "ギフトについて"
-      }
-    },
-    "courses": {
-      "lessons": "レッスン",
-      "exercises": "演習"
-    },
-    "view_as_student": {
-      "title": "これにより、Student LMS にリダイレクトされます。",
-      "description": "学生がこの学習パスに登録したときに何が表示されるかがわかります。",
-      "copy_link": "リンクをコピー",
-      "go_to_lms": "LMSに移動"
-    },
-    "preview": {
-      "courses_heading": "この道のコース"
-    }
   },
   "course_templates": {
     "row": {
@@ -9332,6 +8840,928 @@
       "permissions_count": "{count} エリア",
       "revoke": "アクセス権の削除",
       "revoke_confirm": "このアプリのアクセスを削除しますか?すぐに動作を停止します。"
+    }
+  },
+  "course_build": {
+    "heading": {
+      "reading": "ウェブサイトを読み取っています",
+      "reading_highlight": "ウェブサイト",
+      "planning": "コースを計画しています",
+      "planning_highlight": "コース",
+      "writing": "コースを作成しています",
+      "writing_highlight": "コース",
+      "done": "コースの準備ができました",
+      "done_highlight": "準備",
+      "nothing": "コースを作成するための情報が足りません",
+      "nothing_highlight": "コース",
+      "outline": "下書きの構成を作成しました",
+      "outline_highlight": "下書きの構成",
+      "failed": "コースを作成できませんでした",
+      "failed_highlight": "コース"
+    },
+    "sources_label": "見つかったもの",
+    "courses_label": "あなたのコース",
+    "source_kind": {
+      "product_site": "製品サイト",
+      "help_center": "ヘルプセンター",
+      "docs": "ドキュメント",
+      "academy": "アカデミー",
+      "community": "コミュニティ",
+      "other": "ウェブサイト"
+    },
+    "source_pages": "{count, plural, other {# ページ}}",
+    "source_status": {
+      "failed": "読み取れませんでした"
+    },
+    "course_status": {
+      "planned": "待機中",
+      "writing": "セクション {current}/{total} を作成中",
+      "checking": "確認中",
+      "ready": "準備完了",
+      "failed": "作成できませんでした"
+    },
+    "planning_step": {
+      "understand": "{count} ページから製品を学習しています",
+      "plan": "コースとそのセクションを選んでいます",
+      "hint": "数分かかります。完了するとコースがここに表示されます。"
+    },
+    "nothing_body": "ウェブサイトにコースを作成できるだけの製品ドキュメントがありません。コースはご自身で作成できます。",
+    "card_body": "{site} から。各コースは準備ができ次第、未公開のままここに追加されます。",
+    "gate": {
+      "no_sources": "コースを作成できるドキュメントが見つかりませんでした。このサイトのヘルプセンターはログインの内側にあるか、存在しません。ドキュメントを追加するか、コースをご自身で作成してください。",
+      "blocked": "このサイトはページの自動読み取りを許可していないため、作成の元になる情報がありませんでした。コースをご自身で作成するか、公開ヘルプセンターを追加してください。",
+      "refuses_ai_input": "このウェブサイトは AI ツールによる読み取りを望んでいないため、そのままにしました。コースをご自身で作成するか、公開ヘルプセンターを追加してください。",
+      "login": "ドキュメントがログインの内側にあるため、読み取れませんでした。コースをご自身で作成するか、公開ヘルプセンターを指定してください。",
+      "too_few_pages": "ドキュメントが 1〜2 ページしか見つからず、コースを作成するには足りません。コースをご自身で作成するか、ドキュメントを追加してください。",
+      "too_few_words": "ドキュメントの記述が少なすぎてコースを作成できません。コースをご自身で作成するか、ヘルプセンターの内容を充実させてください。"
+    },
+    "outline": {
+      "refuses_ai_input": "このウェブサイトは AI ツールによる読み取りを望んでいないため、そのままにしました。いただいた内容をもとに下書きの構成を作成しました。内容を追加してください。",
+      "blocked": "このウェブサイトはページの自動読み取りを許可していないため、いただいた内容をもとに下書きの構成を作成しました。内容を追加してください。",
+      "login": "ドキュメントがログインの内側にあるため、読み取れませんでした。いただいた内容をもとに下書きの構成を作成しました。内容を追加してください。",
+      "no_sources": "コースを作成できるページが見つからなかったため、いただいた内容をもとに下書きの構成を作成しました。内容を追加してください。",
+      "empty": "ウェブサイトにコースを作成できるだけの記述がないため、いただいた内容をもとに下書きの構成を作成しました。内容を追加してください。"
+    },
+    "basis": {
+      "documentation": "ドキュメントをもとに作成",
+      "product": "ウェブサイトの製品ページをもとに作成",
+      "topic": "トピックコース（ウェブサイトの記事をもとに作成）",
+      "outline": "下書きの構成：内容を追加してください"
+    },
+    "failed_body": "コースの準備ができる前に処理が停止しました。ワークスペースは変更されていません。コースページからもう一度お試しください。",
+    "try_again": "もう一度試してください",
+    "try_again_failed": "新しい作成を開始できませんでした。しばらくしてからもう一度お試しください。"
+  },
+  "owner_edit_bar": {
+    "label": "オーナーとして表示中",
+    "region_label": "アカデミーオーナー用ツール",
+    "catalog": {
+      "edit_courses": "コースを編集",
+      "edit_page_design": "ページデザインを編集"
+    },
+    "course": {
+      "edit_landing_page": "ランディングページを編集",
+      "edit_lessons": "レッスンを編集",
+      "settings": "設定"
+    }
+  },
+  "certificate": {
+    "tab_design": "デザイン",
+    "tab_settings": "設定",
+    "allow": "学生に証明書のダウンロードを許可する",
+    "email_message_label": "電子メールメッセージ",
+    "email_message_placeholder": "例:私たちはあなたの進歩を誇りに思います - 学び続けてください!",
+    "rules": "ルール",
+    "editor": {
+      "title": "証明書のデザイン",
+      "back": "戻る",
+      "unsaved": "未保存の変更",
+      "free_plan": "プロで利用可能",
+      "discard": "廃棄する",
+      "save": "保存",
+      "saved": "証明書のデザインが保存されました。",
+      "save_failed": "証明書のデザインを保存できませんでした。フォームを確認して再試行してください。",
+      "signature_upload_in_progress": "署名のアップロードが完了するまで待ってから保存してください。",
+      "sections": "エディタセクション",
+      "preview": "証明書のプレビュー",
+      "panel_templates": "テンプレート",
+      "panel_templates_subtitle": "証明書のテンプレートを選択します。",
+      "panel_content": "内容",
+      "panel_content_subtitle": "字幕、説明、署名者を設定します。",
+      "panel_colors": "色",
+      "panel_colors_subtitle": "アクセントカラーをカスタマイズします。",
+      "panel_export": "エクスポート",
+      "panel_export_subtitle": "配信される現在のデザインをプレビューします。",
+      "section_header": "ヘッダーコピー",
+      "section_signatories": "署名者",
+      "section_reference": "参考資料",
+      "subtitle": "サブタイトル",
+      "subtitle_placeholder": "最高の優秀賞を受賞",
+      "description_override": "説明の上書き",
+      "description_override_placeholder": "デフォルトは説明です。",
+      "description_override_hint": "保存時の説明に戻るには、空白のままにします。",
+      "signatory_one_name": "署名者1名",
+      "signatory_one_role": "署名者 1 の役割",
+      "signatory_two_name": "署名者 2 の名前",
+      "signatory_two_role": "署名者 2 の役割",
+      "signatory_one_toggle": "署名者 1 を表示",
+      "signatory_two_toggle": "署名者 2 を表示",
+      "signature_upload": "署名画像",
+      "signature_upload_hint": "署名画像のアップロード (オプション)",
+      "signature_dont_crop": "トリミングしないでください",
+      "id_format": "証明書IDの形式",
+      "id_format_hint": "最後の 4 桁には「{'seq'}」、発行年には「{'year'}」、月には「{'month'}」を使用します。",
+      "accent_hint": "アクセントカラーは、受信者ルール、スタンプ、およびテンプレートの見出しのハイライトに表示されます。",
+      "templates_hint": "テンプレートは、ダウンロードした PDF および PNG に使用されるものと同じレンダラーを使用してレンダリングされます。",
+      "download_pdf": "PDFをダウンロード",
+      "download_png": "PNGをダウンロード",
+      "print": "印刷する",
+      "export_hint": "エクスポートでは受信者としてあなたの名前が使用されるため、最終的なレイアウトをプレビューできます。",
+      "preview_failed": "証明書のプレビューを生成できませんでした",
+      "sample_recipient": "エレノア・ヴァンス",
+      "sample_course": "優秀証明書",
+      "sample_description": "傑出した業績とこの技術に対する模範的な献身が認められました。",
+      "sample_org": "王立芸術アカデミー",
+      "summary_title": "アクティブなデザイン",
+      "summary_subtitle": "証明書が発行されたときにどのように表示されるかのスナップショット。",
+      "field_template": "テンプレート",
+      "field_accent": "アクセント",
+      "field_signatories": "署名者",
+      "customize_design": "デザインをカスタマイズする",
+      "signatory_one": "署名者 1",
+      "signatory_two": "署名者 2",
+      "signatory_name": "署名者名",
+      "signatory_role": "署名者の役割",
+      "signature_image": "署名画像"
+    }
+  },
+  "public_learning_paths": {
+    "heading": "学習パス",
+    "subtitle": "ガイド付きのマルチコース トラック。登録は 1 回で、コースを注文し、最後に証明書が発行されます。",
+    "search_placeholder": "学習パスを検索...",
+    "clear_search": "検索をクリア",
+    "label": "学習パス",
+    "certificate_label": "証明書",
+    "free_label": "無料",
+    "course_count_label": "{count} コース",
+    "enrolled_label": "{count} 件が登録されました",
+    "navigation_failed": "ページを読み込めませんでした。もう一度試してください。",
+    "empty": {
+      "title": "学習パスが見つかりません",
+      "description": "検索をクリアしてみるか、後でもう一度確認してください。"
+    },
+    "detail": {
+      "about_heading": "学べること",
+      "about_lead": "実践的な、プロジェクトファーストのスキル — すべてのコースは、あなたが構築したもので終わります。",
+      "skills_heading": "習得できるスキル",
+      "series_heading": "コースシリーズ",
+      "series_eyebrow": "シリーズ・順番に取っていきます",
+      "series_lead": "各コースのレッスンと演習を終了すると、次のコースのロックが解除されます。",
+      "rating_label": "5 点中 {rating} と評価されました",
+      "certificate_heading": "証明書",
+      "certificate_issuer": "発行者",
+      "certificate_validity": "有効性",
+      "instructors_heading": "講師",
+      "instructors_lead": "この道のコースを支えている講師たち。",
+      "reviews_heading": "レビュー",
+      "reviews_lead": "道を終えた人たちから。",
+      "faq_heading": "よくある質問",
+      "pricing_heading": "登録",
+      "pricing_eyebrow": "登録",
+      "enroll_path": "Enroll in this path",
+      "locked_label": "ロックされています",
+      "unlocked_label": "ロック解除済み",
+      "enroll_free": "Enroll free",
+      "enroll_label": "{currency} {cost} に登録する",
+      "view_all": "すべてのラーニング パスを表示する",
+      "taught_by_two": "{first} と {second} が教えました",
+      "taught_by_many": "{names} + {count} 人が教えてくれました",
+      "features_courses_line": "すべての {courseCount} コース、順番にロック解除",
+      "features_content_line": "{lessons} レッスン · {exercises} 演習",
+      "features_certificate_line": "完了時のパス証明書",
+      "features_milestone_line": "パスマイルストーンの完了を確認",
+      "features_access_line": "生涯アクセスでき、自分のペースで学習できます",
+      "save_vs_individual": "個別のコースと比較して {amount} を節約",
+      "stat_courses": "courses in series",
+      "stat_enrolled": "登録済み",
+      "stat_certificate": "証明書",
+      "stat_on_completion": "完了時",
+      "stat_reviews": "{count} 件のレビュー",
+      "full_path": "フルパス",
+      "save_percent": "{percent}% を節約",
+      "social_proof": "{students} already enrolled · {rating} ★ from {reviews} reviews",
+      "enroll_with_cost": "登録 · {cost}",
+      "series_heading_count": "このパス内の {count} コース",
+      "series_course": "コース {index}",
+      "series_lessons": "{count} レッスン",
+      "series_outcomes_heading": "学べること",
+      "show_outline": "レッスン概要を表示",
+      "hide_outline": "レッスンの概要を隠す",
+      "preview_badge": "プレビュー",
+      "unavailable": "This learning path is currently unavailable for enrollment.",
+      "back_to_path": "学習パスに戻る"
+    }
+  },
+  "learningPath": {
+    "badge": {
+      "learning_path": "学習パス",
+      "course": "Course"
+    },
+    "progress": {
+      "label": "進捗状況"
+    },
+    "ribbon": {
+      "part_of": "の一部です",
+      "view_path": "ビューパス",
+      "path_label": "学習パス",
+      "course_n_of_total": "コース {position} / {total}",
+      "next_in_path": "あなたの道の次へ",
+      "next_course_position": "コース {position}",
+      "unlocks_after_finish": "このコースを終了するとロックが解除されます — あと {lessons} 個のレッスンと {exercises} 個の演習が続きます。",
+      "locked": "ロックされています",
+      "go_to_course": "コースへ行く",
+      "go_to_next_course": "次のコースに進む",
+      "path_complete": "パスが完了しました — すべてのコースが完了しました。素晴らしい仕事です！"
+    },
+    "status": {
+      "draft": "草案",
+      "active": "アクティブ",
+      "archived": "アーカイブ済み"
+    },
+    "hero": {
+      "currently_learning": "現在学習中",
+      "continue_learning": "学び続ける",
+      "start_learning": "学習を開始する",
+      "up_next": "次へ",
+      "view_path": "ビューパス",
+      "courses_completed": "完了したコース"
+    },
+    "card": {
+      "course": "コース",
+      "courses": "コース",
+      "lesson": "レッスン",
+      "lessons": "レッスン",
+      "exercise": "運動する",
+      "exercises": "演習",
+      "of": "の",
+      "view_certificate": "証明書を表示する",
+      "certificate_earned": "取得した証明書",
+      "badge": "学習パス",
+      "add_first_course": "+ 最初のコースを追加",
+      "more_courses": "件のコース",
+      "actions_menu_aria": "パスアクション",
+      "updated_at": "{date}を更新しました",
+      "published": "発行済み",
+      "unpublished": "未公開"
+    },
+    "course": {
+      "part_of": "の一部",
+      "continue_course": "コースを続ける",
+      "review_course": "復習コース",
+      "completed_label": "完了",
+      "view_course": "コースを見る",
+      "view_more": "もっと見る",
+      "explore_more_title": "さらにコースを探索する",
+      "explore_more_tagline": "現在受講している内容に基づいて選択されたいくつかのコース。",
+      "type_self_paced": "マイペース",
+      "type_live_class": "ライブクラス",
+      "type_compliance": "コンプライアンス",
+      "type_public": "公共"
+    },
+    "row": {
+      "completed": "完了"
+    },
+    "toolbar": {
+      "search": "検索",
+      "filters": "フィルター",
+      "clear_all": "すべてクリア",
+      "status": "ステータス",
+      "all": "すべて",
+      "difficulty": "難易度",
+      "difficulty_any": "どれでも",
+      "difficulty_beginner": "初心者",
+      "difficulty_intermediate": "中級者",
+      "difficulty_advanced": "上級者向け",
+      "grid_view": "グリッドビュー",
+      "list_view": "リストビュー",
+      "results": "結果"
+    },
+    "enrollment": {
+      "not_started": "開始されていません",
+      "in_progress": "進行中",
+      "completed": "完了",
+      "locked": "ロックされています",
+      "lessons_label": "レッスン"
+    },
+    "explore": {
+      "title": "さらに道を探索する",
+      "tagline": "あなたをさらに遠くへ連れて行くために構築されたトラック。",
+      "view_path": "ラーニング パスを表示する",
+      "view_more": "もっと見る"
+    },
+    "empty": {
+      "title": "学習パスはまだありません",
+      "description": "登録している構造化トラックがここに表示されます。カタログからパスに登録して、順番に学習を開始します。",
+      "back_to_paths": "学習パスに戻る",
+      "path_not_found_title": "パスが見つかりません",
+      "path_not_found_description": "このラーニング パスは非公開または削除された可能性があります。",
+      "library_no_results_title": "フィルターに一致するものはありません",
+      "library_no_results_description": "別のフィルターを試すか、フィルターをクリアしてすべてを表示します。",
+      "library_empty_title": "ここにはまだ何もありません",
+      "library_empty_description": "受講中のコースと参加したパスがここに表示されます。"
+    },
+    "my_learning": {
+      "heading": "私の学び",
+      "subtitle": "取り組んでいる道やコースを追跡します。",
+      "heading_learning_paths": "学習パス",
+      "heading_courses": "私のコース",
+      "courses_subtitle": "あなたが開始したすべてのコースが、どこに存在しても。",
+      "paths_title": "学習パス",
+      "courses_title": "コース",
+      "course_paths_title": "コースパス",
+      "course_paths_description": "学習パスの一部であるコースには、そのコースがどのパスに属しているかが示されます。",
+      "currently_learning": "現在学習中"
+    },
+    "detail": {
+      "course_heading": "パスコース",
+      "courses_complete": "コースが完了しました",
+      "all_courses_complete": "すべてのコースが完了しました",
+      "sequential": "次のコースのロックを解除するには、各コースを完了してください。",
+      "unlock_hint": "各コースは、すべてのレッスンとその前のレッスンの演習を完了するとロックが解除されます。",
+      "unlocks_after": "後にロックを解除します",
+      "lessons": "レッスン",
+      "exercises": "演習",
+      "review": "レビュー",
+      "enroll": "登録する",
+      "hours": "~{count} 時間",
+      "certificate_on_completion": "すべてのコースを完了すると証明書を獲得できます。",
+      "certificate_hint": "すべての {count} コースを完了すると、証明書のロックが解除され、ダウンロードされます。",
+      "certificate_earned": "取得した証明書",
+      "view_certificate": "証明書を表示する"
+    },
+    "admin": {
+      "heading": "学習パス",
+      "subtitle": "コースをガイド付きのジャーニーにグループ化し、学習者が順番に完了します。",
+      "active_paths": "アクティブパス",
+      "enrolled_learners": "登録済みの学習者",
+      "completions": "完了",
+      "completion_rate": "完了率",
+      "completion": "完成",
+      "learners": "学習者",
+      "updated": "更新されました",
+      "search": "パスを検索…",
+      "filter_all": "すべて",
+      "create_path": "パスの作成",
+      "create_course": "新コース",
+      "manage": "管理する",
+      "continue_setup": "セットアップを続行する",
+      "new_path_name": "新しい学習パス",
+      "untitled_path": "無題のパス"
+    },
+    "courses_builder": {
+      "heading": "コース",
+      "subtitle": "コースを追加し、ドラッグして生徒がコースを移動する順序を設定します。",
+      "count": "このパス内の {count} コース",
+      "add_course": "コースを追加",
+      "add_course_picker_label": "追加するコースを選択してください",
+      "no_courses_available": "これ以上利用可能なコースはありません",
+      "empty": "まだコースはありません。コースを追加して始めてください。",
+      "drag_hint": "ドラッグして並べ替えます",
+      "sequential_label": "コースを順番にロック解除します",
+      "sequential_description": "各コースは、学生が前のコースのレッスンと演習を完了するまでロックされたままになります。",
+      "course_lessons": "レッスン",
+      "course_exercises": "演習",
+      "move_up": "上に移動",
+      "move_down": "下に移動",
+      "remove_course": "パスから削除"
+    },
+    "people": {
+      "title": "人々",
+      "subtitle": "{count} {count、複数形、=1 {student} other {students}} がこのパスに登録しています",
+      "info_title": "パス登録について",
+      "info_banner": "このパスに生徒を追加すると、その生徒はすべての {count} {count, plural, =1 {course} other {courses}} に自動的に登録されます。それらを削除すると、このパスで提供されていたコースへのアクセスが終了しますが、進行状況は維持されます。",
+      "search_placeholder": "名前またはメールアドレスで検索…",
+      "filter": {
+        "all": "すべての進捗状況",
+        "not_started": "開始されていません",
+        "in_progress": "進行中",
+        "completed": "完了"
+      },
+      "table": {
+        "learner": "学生",
+        "progress": "パスの進行状況",
+        "current_course": "現在のコース",
+        "enrolled": "登録済み",
+        "actions": "アクション"
+      },
+      "badge": {
+        "certificate_earned": "取得した証明書",
+        "not_started": "開始されていません"
+      },
+      "remove": {
+        "title": "学生を削除する",
+        "title_non_student": "メンバーの削除",
+        "confirm": "このラーニング パスから {name} を削除してもよろしいですか?彼らはコースへのアクセスと進捗状況を維持します。",
+        "confirm_non_student": "このラーニング パスから {name} を削除してもよろしいですか?このパスを管理するためのアクセス権を失います。",
+        "cancel": "キャンセル",
+        "yes": "削除"
+      },
+      "change_role_to_tutor": "家庭教師を作る",
+      "change_role_to_student": "生徒にする",
+      "empty": "まだ学生は登録されていません。生徒を追加して始めてください。",
+      "no_results": "検索に一致する生徒はいません。",
+      "invite": {
+        "title": "学生をパスに追加する",
+        "bulk_title": "メールで招待する",
+        "bulk_description": "電子メール アドレスをカンマまたは改行で区切って入力します。",
+        "bulk_submit": "生徒を追加する"
+      },
+      "add": "追加",
+      "last_login_at": "最終ログイン時刻",
+      "you": "あなた",
+      "view": "見る",
+      "delete_profile": "削除",
+      "invite_modal": {
+        "loading": "追加中…",
+        "student_limit_reached": "学生の制限に達しました。アップグレードして生徒を追加します。",
+        "invite": "講師を招待する",
+        "invite_students": "生徒を追加する",
+        "finish": "終了",
+        "bulk_enroll_queued": "バックグラウンドで {count} 人のメンバーを登録しています…",
+        "bulk_enroll_success": "登録済みの {enrolled} メンバー ({invited} が招待されました)",
+        "bulk_enroll_partial": "登録済みの {enrolled} メンバー ({invited} が招待されました、{failed} が失敗しました)",
+        "bulk_enroll_failed": "バックグラウンド登録に失敗しました",
+        "bulk_enroll_lost": "バックグラウンド登録を追跡できなくなった",
+        "bulk_enroll_backgrounded": "登録はまだバックグラウンドで実行中です。結果を確認するには、People を更新します。"
+      }
+    },
+    "analytics": {
+      "title": "分析",
+      "subtitle": "生徒たちがどのように道を進んでいくのか。",
+      "stat": {
+        "learners": "学生",
+        "active": "アクティブな学生",
+        "active_desc": "過去 14 日間に働いた",
+        "completion_rate": "完了率",
+        "completion_desc": "{completed} 件中 {total} 件が完了しました",
+        "avg_time": "平均終わるまでの時間",
+        "avg_time_desc": "完了全体にわたって",
+        "enrolled_desc": "今月 +{count} 件",
+        "pending_line": "{count} {count, plural, other {件の保留中の招待}}",
+        "team_desc": "{count, plural, one {# 進路チームの講師} other {# 進路チームの講師}}",
+        "avg_time_weeks": "{value} 週間",
+        "avg_time_days": "{value} 日"
+      },
+      "funnel": {
+        "title": "コースファネル",
+        "subtitle": "各コースに到達して完了した生徒の数を順番に示します。",
+        "completed": "完了しました",
+        "in_progress": "進行中",
+        "drop": "{count} {count、複数形、=1 {student} other {students}} がコース {n} の後にドロップしました",
+        "biggest_drop": "最大の落ち込み",
+        "certificates": "{count} {count、複数形、=1 {certificate} other {certificates}} が授与されました"
+      },
+      "stuck": {
+        "title": "学生が行き詰まっている場所",
+        "subtitle": "現在、ほとんどの生徒がレッスンと演習をブロックしています。",
+        "badge": "{count} 個がスタックしている",
+        "lesson_desc": "{count} {count、複数形、=1 {student} other {students}} がこのレッスンをやめました。",
+        "exercise_desc": "{count} {count、複数形、=1 {student} other {students}} がこの演習を 2 週間以上続けています。",
+        "empty": "現在立ち往生している学生はいません。素晴らしい進歩です！",
+        "empty_desc": "生徒たちが行き詰まったとき、ここに現れます。",
+        "lesson_prefix": "レッスン:",
+        "exercise_prefix": "演習:",
+        "showing": "{total} 件中 {start} から {end} までを表示しています",
+        "table": {
+          "item": "アイテム",
+          "course": "コース"
+        }
+      },
+      "students": {
+        "subtitle": "学生ごとのパスの進捗状況、現在のコース、登録日。",
+        "courses_completed": "完了したコース",
+        "title": "生徒の進歩の概要"
+      },
+      "member": {
+        "courses_title": "コース",
+        "remove": "パスから削除",
+        "status": {
+          "not_started": "開始されていません",
+          "in_progress": "進行中",
+          "completed": "完了",
+          "locked": "ロックされています"
+        },
+        "export": "CSVのエクスポート",
+        "progress_label": "パスの進行状況"
+      },
+      "empty": "まだデータがありません。学生を登録すると、ここに表示され始めます。",
+      "empty_desc": "このパスに学生を登録すると、学生の進捗状況がここに表示されます。",
+      "export": {
+        "status": "ステータス"
+      }
+    },
+    "landing_editor": {
+      "heading": "ランディングページ",
+      "subtitle": "/path/{slug} のパブリック パス ページで訪問者に表示されるものを制御します。",
+      "headline": "見出し",
+      "subheadline": "小見出し",
+      "visitor_access": "訪問者が見ることができるもの",
+      "access_teaser": "ティーザーのみ",
+      "access_teaser_description": "パスの説明、コースのタイトル、料金 - レッスンの詳細はありません。",
+      "access_syllabus": "完全なシラバス",
+      "access_syllabus_description": "訪問者にはすべてのコースとそのレッスンの概要が表示されますが、コンテンツは表示されません。",
+      "access_preview": "シラバス + プレビューレッスン",
+      "access_preview_description": "完全な概要と、プレビューとしてマークされたレッスンは無料で開くことができます。",
+      "show_instructors": "インストラクターを表示する",
+      "show_testimonials": "お客様の声を表示する",
+      "show_faqs": "よくある質問を表示",
+      "preview_public_page": "公開ページのプレビュー"
+    },
+    "certificate": {
+      "title": "証明書",
+      "awarded_count": "{count, plural, =0 {まだ授与された証明書はありません} =1 {これまでに授与された証明書 1 個} other {これまでに授与された証明書 # 個}}",
+      "allow": "学生に証明書のダウンロードを許可する",
+      "email_message_label": "電子メールメッセージ",
+      "email_message_placeholder": "例:学習パスの完了おめでとうございます!",
+      "editor": {
+        "title": "証明書のデザイン"
+      }
+    },
+    "settings": {
+      "title": "設定",
+      "general": {
+        "legend": "パスの詳細",
+        "desc": "このラーニング パスに関する基本的な詳細。",
+        "name_label": "パスのタイトル",
+        "name_placeholder": "ここにパスのタイトルを書きます",
+        "name_required": "パス名は必須です",
+        "description_label": "パスの説明",
+        "description_placeholder": "ここにパスの説明を書いてください",
+        "description_required": "説明は必須です",
+        "link": "パスリンク",
+        "slug_taken": "そのリンクは別の学習パスですでに使用されています。",
+        "generate_link": "新しいリンクを生成する",
+        "open_link": "リンクを新しいタブで開く",
+        "copy_link": "リンクをコピー",
+        "setup_landing_for_link": "ランディング ページを設定してパス リンクを取得する"
+      },
+      "cover_image": {
+        "legend": "表紙画像",
+        "desc": "含める場合は 280 x 200 以上にする必要があります。",
+        "replace": "交換する",
+        "reset": "リセット",
+        "alt": "パスカバー"
+      },
+      "welcome_email": {
+        "legend": "ウェルカムメール",
+        "desc": "学生が登録後に受け取る電子メールをカスタマイズします。個人的なメモ、手順、またはライブ セッションのリンクを追加します。",
+        "placeholder": "学生が登録するときに受け取るウェルカムメッセージを書きます…"
+      },
+      "progression": {
+        "legend": "学生の進歩",
+        "desc": "学生がすべてのコースにアクセスできるか、それとも順番に完了する必要があるかを制御します。",
+        "free": "無料 — すべてのコースが利用可能",
+        "sequential": "順次 — 前のコースを完了すると、次のコースがロック解除されます"
+      },
+      "self_enrollment": {
+        "legend": "学生は自分で登録できます",
+        "access": "オフの場合、学生は招待リンクを介するか、{people} から追加されることによってのみ参加できます。",
+        "access_people": "人々",
+        "enabled": "有効",
+        "disabled": "障害者"
+      },
+      "publishing": {
+        "legend": "パブリッシュパス",
+        "desc": "これにより、パスがランディング ページに表示されるかどうかが決まります",
+        "published": "発行済み",
+        "unpublished": "未公開"
+      },
+      "danger": {
+        "legend": "パスの削除",
+        "desc": "このパスを削除します。この操作は元に戻すことができません。コース、登録、学生の進捗状況は削除されません。",
+        "delete_button": "パスの削除",
+        "delete_title": "ラーニング パスの削除",
+        "delete_description": "「{name}」を削除してもよろしいですか?この操作は元に戻すことができません。"
+      }
+    },
+    "legacy": {
+      "title": "学習パス",
+      "subtitle": "登録している構造化されたトラック。"
+    },
+    "listing": {
+      "title": "学習パス",
+      "subtitle": "複数のコースを通じて学生を導く構造化された学習体験を作成および管理します。",
+      "create_path": "学習パスの作成",
+      "load_error_title": "ラーニング パスの読み込みに失敗しました",
+      "load_more": "さらにロードする",
+      "toolbar": {
+        "search_placeholder": "学習パスを検索…",
+        "grid_view": "グリッドビュー",
+        "list_view": "リストビュー"
+      },
+      "filters": {
+        "title": "フィルター",
+        "clear_all": "すべてクリア",
+        "group_status": "ステータス",
+        "group_enrollment": "登録",
+        "group_completion": "完了率",
+        "all": "すべて",
+        "published": "発行済み",
+        "unpublished": "未公開",
+        "no_learners": "まだ生徒はいません",
+        "enrollment_1_49": "1–49",
+        "enrollment_50_plus": "50+",
+        "low": "低い (25% 未満)",
+        "medium": "中 (25 ～ 75%)",
+        "high": "高 (75%+)",
+        "sort_date_created": "作成日",
+        "sort_last_updated_at": "最終更新日",
+        "sort_published": "発行済み",
+        "sort_courses": "コース"
+      },
+      "card": {
+        "courses_count": "{count} {count、複数形、=1 {course} other {courses}}",
+        "learners_count": "{count} {count、複数形、=1 {student} other {students}}"
+      },
+      "empty": {
+        "title": "最初のラーニング パスを作成する",
+        "description": "マイルストーン追跡、ゲーティング、およびオプションの完了証明書を使用して、複数のコースを順序付けられたシーケンスにバンドルします。まず「追加」ボタンをクリックします。",
+        "create_path": "学習パスの作成",
+        "no_matches_title": "アクティブなフィルターに一致する学習パスはありません",
+        "no_matches_description": "フィルターをクリアするか、検索クエリを変更してみてください。",
+        "finish": "ゴール"
+      }
+    },
+    "hub": {
+      "placeholder_title": "学習パスのプレビュー",
+      "placeholder_description": "完全な学習エクスペリエンスは LMS にあります。この道を続けるには、「マイラーニング」を開いてください。"
+    },
+    "not_permitted": {
+      "header": "許可なし",
+      "body": "残念ながら、この学習パスにはアクセスできません。",
+      "button": "家に帰りなさい"
+    },
+    "builder": {
+      "title": "コース",
+      "subtitle": "コースを追加し、ドラッグして生徒がコースを移動する順序を設定します。",
+      "empty_title": "この学習パスにはまだコースがありません",
+      "empty_description": "コースを追加して、構造化された順序で学生をガイドします。まず「追加」ボタンをクリックします。",
+      "unlock_rule_title": "コースを順番にロック解除します",
+      "unlock_rule_desc": "各コースは、学生が前のコースのレッスンと演習を完了するまでロックされたままになります。すべての注文を許可するにはオフにします。",
+      "drag_hint": "ドラッグして並べ替えます",
+      "lessons_count": "{count} {count、複数形、=1 {lesson} other {lessons}}",
+      "exercises_count": "{count} {count、複数形、=1 {exercise} other {exercises}}",
+      "open_course": "オープンコース",
+      "remove_course": "パスから削除",
+      "add_course_button": "コースを追加する",
+      "start_reorder": "再注文",
+      "end_reorder": "再注文の終了"
+    },
+    "setup": {
+      "title": "パスを設定する",
+      "subtitle": "これらの手順を完了して、生徒に対して {name} を公開します。",
+      "summary": "コースが注文、価格設定され、公開されると、パスは有効になります。",
+      "progress": "{total} 件中 {completed} 件が完了しました",
+      "done": "完了",
+      "launch_title": "{count} {count、複数形、=1 {step} other {steps}} で起動まで残ります",
+      "launch_desc": "コースを注文し、価格を設定し、ランディング ページを洗練して公開します。",
+      "activate_now": "今すぐ公開",
+      "step_name_title": "パスに名前を付けて説明します",
+      "step_name_desc": "パスに、結果に基づいた明確な名前と短い概要を付けます。",
+      "step_name_action": "詳細の編集",
+      "step_courses_title": "コースを追加する",
+      "step_courses_desc": "この学習パスを構成するコースを選択します。",
+      "step_courses_action": "コースを追加する",
+      "step_order_title": "コースの順番を設定する",
+      "step_order_desc": "学生が完了する必要がある順序にコースをドラッグします。",
+      "step_order_action": "順序を設定する",
+      "reorder_action": "再注文",
+      "step_price_title": "価格を設定してください",
+      "step_price_desc": "パスの価格をバンドルとして設定します。生徒は個別のコースと比べて節約効果を確認できます。",
+      "step_price_action": "セット価格",
+      "step_landing_title": "ランディング ページをカスタマイズする",
+      "step_landing_desc": "パブリック パス ページの目標、スキル、インストラクター、レビュー、よくある質問。",
+      "step_landing_action": "カスタマイズ",
+      "step_publish_title": "パスを公開する",
+      "step_publish_desc": "パスを公開して、ランディング ページと LMS に表示されるようにします。",
+      "step_publish_action": "発行する"
+    },
+    "view_path_site": {
+      "unpublished_title": "学習パスを公開する",
+      "unpublished_description": "サイトを表示するには、このラーニング パスを公開する必要があります。",
+      "cancel": "キャンセル",
+      "publish_path": "パブリッシュパス"
+    },
+    "workspace": {
+      "finish_setup": "セットアップを終了 · {percent}%",
+      "view_path_site": "パスサイトを見る",
+      "copy_path_url": "パスURLをコピー",
+      "preview_missing_slug": "プレビューする前にパス スラッグを生成して保存します。",
+      "url_copied": "ラーニング パスの URL がクリップボードにコピーされました",
+      "publish_path": "パブリッシュパス",
+      "published": "ラーニング パスが公開されました",
+      "publish_failed": "ラーニング パスの公開に失敗しました",
+      "not_found_title": "学習パスが見つかりません",
+      "not_found_description": "探しているラーニング パスは存在しないか、削除されています。",
+      "load_failed_title": "このラーニング パスを読み込めませんでした",
+      "load_failed_description": "接続を確認して、もう一度試してください。",
+      "back_to_paths": "学習パスに戻る",
+      "loading_title": "ラーニング パスを読み込んでいます…",
+      "loading_description": "ラーニング パス データをロードするまでお待ちください。",
+      "tabs": {
+        "setup": "セットアップ",
+        "courses": "コース",
+        "people": "人々",
+        "analytics": "分析",
+        "landing": "ランディングページ",
+        "certificate": "証明書",
+        "settings": "設定"
+      },
+      "coming_soon": {
+        "title": "{tab} — 近日公開予定",
+        "description": "このワークスペース タブはフェーズ 3 で利用可能になります。コース管理とセットアップはこのリリースで完全に機能します。"
+      }
+    },
+    "context_menu": {
+      "open": "開く",
+      "share": "シェアする",
+      "invite": "招待する",
+      "delete": "削除",
+      "view_as_student": "学生として見る"
+    },
+    "modals": {
+      "create": {
+        "title": "学習パスを作成する",
+        "name_label": "パス名",
+        "name_placeholder": "例:フルスタック Web 開発",
+        "desc_label": "説明",
+        "desc_placeholder": "学生が達成することの簡単な概要...",
+        "cancel": "キャンセル",
+        "submit": "学習パスの作成",
+        "failed": "学習パスの作成に失敗しました"
+      },
+      "add_courses": {
+        "title": "コースをパスに追加する",
+        "search_placeholder": "コースを検索…",
+        "select_courses": "コースを選択する",
+        "pagination_status": "ページ {page} / {totalPages}",
+        "no_courses": "追加できるコースはありません。",
+        "no_matches": "検索に一致するコースはありません。",
+        "load_failed": "コースの読み込みに失敗しました。",
+        "public_course_disabled": "公開コースをラーニング パスに追加することはできません",
+        "retry": "再試行",
+        "cancel": "キャンセル",
+        "submit": "{count} {count、複数形、=1 {Course} other {Courses}} を追加します",
+        "submitting": "コースを追加中…"
+      }
+    },
+    "snackbar": {
+      "setup_open_failed": "セットアップを開けませんでした。もう一度やり直してください。",
+      "created": "学習パスが作成されました",
+      "updated": "学習パスが更新されました",
+      "deleted": "ラーニング パスが削除されました",
+      "reordered": "コース注文を更新しました",
+      "course_added": "コース追加",
+      "courses_added": "コース追加",
+      "course_removed": "コースが削除されました",
+      "members_add_partial": "{added} が追加されました、{invited} が招待されました、{notAdded} は追加できませんでした",
+      "member_removed": "学生がパスから削除されました",
+      "member_role_updated": "メンバーの役割が更新されました",
+      "tutor_removed": "講師がパスから削除されました",
+      "certificate_saved": "証明書設定が保存されました",
+      "landing_saved": "ランディングページが更新されました",
+      "landing_save_failed": "ランディング ページを保存できませんでした",
+      "link_generated": "招待リンクが生成され、クリップボードにコピーされました",
+      "settings_saved": "学習パスの設定が更新されました",
+      "delete_failed": "ラーニング パスの削除に失敗しました"
+    },
+    "landing": {
+      "page_builder": "ページビルダー",
+      "display_section": "表示部",
+      "header": {
+        "title_placeholder": "例:フルスタック Web 開発",
+        "description_placeholder": "学生が達成することの包括的な概要...",
+        "title": "ヘッダー",
+        "title_label": "タイトル",
+        "description_label": "説明"
+      },
+      "hero": {
+        "title": "ヒーロー",
+        "headline": "見出し",
+        "headline_placeholder": "例:シニアフルスタックエンジニアになる",
+        "subheadline": "小見出し",
+        "subheadline_placeholder": "例:プロジェクトベースの学習を通じて、最新のフロントエンド、バックエンド、デプロイメントをマスターします。"
+      },
+      "access": {
+        "title": "訪問者のアクセス",
+        "description": "登録されていない訪問者がパブリック パス ページで探索できるコンテンツの量を制御します。",
+        "teaser_title": "ティーザー",
+        "teaser_desc": "コースのタイトルと高レベルの成果のみを表示します。",
+        "syllabus_title": "シラバス（推奨）",
+        "syllabus_desc": "レッスンのタイトルとロックされたインジケーターを含む完全なコース カリキュラムを表示します。",
+        "preview_title": "プレビュー",
+        "preview_desc": "訪問者が登録せずに各コースの最初のレッスンをプレビューできるようにします。"
+      },
+      "skills": {
+        "title": "習得できるスキル",
+        "help": "Enter を押して追加します。これらはランディング ページにチップとして表示されます。",
+        "placeholder": "例: TypeScript、Docker、PostgreSQL"
+      },
+      "instructors": {
+        "title": "講師",
+        "role_placeholder": "例:リードインストラクター・フロントエンド",
+        "default_role": "コースインストラクター",
+        "untitled": "無題のインストラクター",
+        "add": "講師を追加",
+        "no_tutors_found": "講師が見つかりませんでした",
+        "min_one_required": "少なくとも 1 人のインストラクターが必要です",
+        "remove": "講師を削除する",
+        "auto_populated_note": "講師はこのパスに含まれるコースから自動的に集められます。",
+        "courses_note": "{count, plural, =0 {コースはまだ追加されていません} =1 {このパス内の 1 つのコースから取得済み} other {このパス内の # 個のコースすべてから取得済み}}",
+        "upload": "インストラクターのロゴ",
+        "name": "講師名",
+        "name_placeholder": "あなたの会社名",
+        "role": "インストラクターの役割",
+        "about": "講師について",
+        "about_placeholder": "インストラクターについての簡単な背景",
+        "total": "コース数"
+      },
+      "testimonials": {
+        "title": "お客様の声",
+        "untitled": "無題の証言",
+        "name": "名前",
+        "role": "役割・役職",
+        "quote": "引用",
+        "add": "体験談を追加"
+      },
+      "reviews": {
+        "title": "レビュー",
+        "untitled": "無題のレビュー",
+        "name_placeholder": "ジェーン・ドウ",
+        "avatar_placeholder": "https://...",
+        "avatar_url": "アバター画像URL",
+        "rating_placeholder": "オプション (1 ～ 5)",
+        "clear_rating": "明確な評価",
+        "description_placeholder": "この学習パスは、私が必要としていた正確なスキルと自信を私に与えてくれました。",
+        "add_reviews": "レビューを追加する",
+        "fullname": "フルネーム",
+        "description": "説明",
+        "rating": "評価"
+      },
+      "faqs": {
+        "title": "よくある質問",
+        "untitled": "無題のよくある質問",
+        "question": "質問",
+        "question_placeholder": "この道を完了するには何が必要ですか?",
+        "answer": "答え",
+        "answer_placeholder": "すべてのコースのすべてのレッスンと演習を完了する必要があります。",
+        "add": "よくある質問を追加"
+      },
+      "preview": "プレビュー",
+      "save": "保存",
+      "requirement": {
+        "title": "要件"
+      },
+      "description": {
+        "title": "説明"
+      },
+      "goals": {
+        "title": "目標"
+      },
+      "certificate": {
+        "title": "証明書",
+        "upload_template": "証明書テンプレート"
+      },
+      "pricing": {
+        "title": "価格設定",
+        "enable_paid": "有料を有効にする",
+        "currency": "通貨",
+        "cost": "コスト",
+        "payment": "支払いリンク",
+        "payment_required": "支払いリンクが必要です",
+        "payment_invalid_url": "有効な URL を入力してください",
+        "payment_helper": "Stripe、Lemon Squeezy、またはその他の支払いリンク",
+        "discount": "割引",
+        "no": "いいえ",
+        "yes": "はい",
+        "percent": "割引率",
+        "percentage_helper": "パーセンテージ %",
+        "gift_on_completion": "完成時のプレゼント",
+        "gift": "ギフトについて"
+      }
+    },
+    "courses": {
+      "lessons": "レッスン",
+      "exercises": "演習"
+    },
+    "view_as_student": {
+      "title": "これにより、Student LMS にリダイレクトされます。",
+      "description": "学生がこの学習パスに登録したときに何が表示されるかがわかります。",
+      "copy_link": "リンクをコピー",
+      "go_to_lms": "LMSに移動"
+    },
+    "preview": {
+      "courses_heading": "この道のコース"
     }
   }
 }

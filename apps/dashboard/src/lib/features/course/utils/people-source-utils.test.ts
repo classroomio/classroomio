@@ -95,7 +95,10 @@ describe('people URL query source', () => {
 
     expect(query.source).toBe('learning_path');
 
-    const searchParams = getPeopleSearchParams({ ...query, source: undefined }, new URLSearchParams('source=cohort&add=true'));
+    const searchParams = getPeopleSearchParams(
+      { ...query, source: undefined },
+      new URLSearchParams('source=cohort&add=true')
+    );
 
     expect(searchParams.has(PEOPLE_SOURCE_PARAM)).toBe(false);
     expect(searchParams.get('add')).toBe('true');

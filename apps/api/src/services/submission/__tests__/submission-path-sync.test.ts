@@ -115,8 +115,8 @@ describe('learning-path progress sync after a submission change', () => {
     mocks.updateSubmissionGrades.mockResolvedValue(graded);
     mocks.syncCourseProgressInLearningPaths.mockRejectedValue(new Error('sync down'));
 
-    await expect(updateSubmissionGradesBatch('submission-1', 'course-1', { answers: [], total: 8 } as never)).resolves.toEqual(
-      graded
-    );
+    await expect(
+      updateSubmissionGradesBatch('submission-1', 'course-1', { answers: [], total: 8 } as never)
+    ).resolves.toEqual(graded);
   });
 });

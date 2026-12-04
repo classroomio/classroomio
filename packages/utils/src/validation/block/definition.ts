@@ -98,10 +98,29 @@ export interface BlockDefinition<
   agent?: BlockAgentAuthoring<z.infer<TSchema>, TAgentInputSchema>;
 }
 
+/** A block definition with an `agent` contract, so its type says the AI assistant can author it. */
+export type AgentBlockDefinition<
+  TKey extends string,
+  TSchema extends z.ZodType<Record<string, unknown>>,
+  TAgentInputSchema extends z.ZodType<Record<string, unknown>>
+> = BlockDefinition<TKey, TSchema, TAgentInputSchema> & {
+  agent: BlockAgentAuthoring<z.infer<TSchema>, TAgentInputSchema>;
+};
+
 export function defineBlock<
   const TKey extends string,
   TSchema extends z.ZodType<Record<string, unknown>>,
   TAgentInputSchema extends z.ZodType<Record<string, unknown>> = z.ZodType<Record<string, unknown>>
->(definition: BlockDefinition<TKey, TSchema, TAgentInputSchema>): BlockDefinition<TKey, TSchema, TAgentInputSchema> {
+>(
+  definition: AgentBlockDefinition<TKey, TSchema, TAgentInputSchema>
+): AgentBlockDefinition<TKey, TSchema, TAgentInputSchema>;
+export function defineBlock<
+  const TKey extends string,
+  TSchema extends z.ZodType<Record<string, unknown>>,
+  TAgentInputSchema extends z.ZodType<Record<string, unknown>> = z.ZodType<Record<string, unknown>>
+>(definition: BlockDefinition<TKey, TSchema, TAgentInputSchema>): BlockDefinition<TKey, TSchema, TAgentInputSchema>;
+export function defineBlock(
+  definition: BlockDefinition<string, z.ZodType<Record<string, unknown>>>
+): BlockDefinition<string, z.ZodType<Record<string, unknown>>> {
   return definition;
 }

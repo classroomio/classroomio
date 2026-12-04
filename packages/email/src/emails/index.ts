@@ -39,6 +39,7 @@ export * from './payment-failed';
 export * from './content-report-alert';
 export * from './webhook-failing';
 export * from './webhook-disabled';
+export * from './course-build-ready';
 
 import type { newsfeedCommentEmail, newsfeedPostEmail } from './newsfeed';
 
@@ -70,6 +71,7 @@ import type { paymentFailedEmail } from './payment-failed';
 import type { contentReportAlertEmail } from './content-report-alert';
 import type { webhookFailingEmail } from './webhook-failing';
 import type { webhookDisabledEmail } from './webhook-disabled';
+import type { courseBuildReadyEmail } from './course-build-ready';
 import type { teacherCourseWelcomeEmail } from './teacher-course-welcome';
 import type { teacherStudentBuyRequestEmail } from './teacher-student-buy-request';
 import type { teacherStudentJoinedEmail } from './teacher-student-joined';
@@ -118,4 +120,5 @@ export type EmailSchemas = {
   contentReportAlert: typeof contentReportAlertEmail.template.schema;
   webhookFailing: typeof webhookFailingEmail.template.schema;
   webhookDisabled: typeof webhookDisabledEmail.template.schema;
+  courseBuildReady: typeof courseBuildReadyEmail.template.schema;
 };

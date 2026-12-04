@@ -54,6 +54,8 @@ through this worker.
 | `media-transcribe` | `transcribe-audio`                                      | Same flow; only enqueued when `OPENAI_API_KEY` is set on the API                               |
 | `maintenance`      | `retention-compact`, `dead-letter-cleanup`              | Repeatable scheduled jobs                                                                     |
 | `audience`         | `bulk-action`                                           | `enqueueAudienceBulkAction` when a bulk lifecycle action exceeds the synchronous ceiling      |
+| `onboarding-bootstrap` | `run-starter`                                       | `enqueueOnboardingStarterJob` when onboarding drafts the starter courses                      |
+| `course-build-*`   | `run` (one queue per stage: discover, read, understand, plan, write, finish, export) | `enqueueCourseBuildStage` for a website course build; needs `ANTHROPIC_API_KEY` on the worker |
 
 ### Persisted state (Postgres)
 
@@ -107,6 +109,22 @@ pnpm api:dev
 pnpm jobs:dev
 ```
 
+Course builds render pages that are empty until their scripts run with a headless
+browser. Install the Chromium build that `playwright-core` uses once, or set
+`COURSE_BUILDER_RENDERER_CDP_URL` to a hosted browser's DevTools URL; with neither,
+the course-build worker logs a warning, skips those pages, and looks for a browser
+again on the first build after five minutes:
+
+```bash
+pnpm --filter @cio/jobs-worker exec playwright-core install --with-deps chromium-headless-shell
+```
+
+A hosted browser must be network-isolated with enforced public-only egress on every
+redirect hop: in CDP mode the worker has no egress proxy, so a page the hosted browser
+already fetched cannot be un-read. Where that policy cannot be enforced, use the local
+renderer instead. The local renderer runs unprivileged with Chromium's sandbox (see
+`docker/Dockerfile.jobs`), and still refuses private destinations through its own proxy.
+
 Or run a single worker directly:
 
 ```bash
@@ -114,6 +132,8 @@ cd apps/jobs
 pnpm dev:emails        # just the emails queue
 pnpm dev:media         # just the media queue
 pnpm dev:maintenance   # just retention / dead-letter cleanup
+pnpm dev:onboarding-starter # just the onboarding starter-course drafts
+pnpm dev:course-build  # just the website course build stages
 ```
 
 The worker prints `email-worker-ready`, `media-worker-ready`, etc. once it
@@ -186,3 +206,38 @@ prod so a slow media job can't starve email throughput).
 
 The included `Dockerfile` installs `ffmpeg` and ships the all-in-one entry
 point.
+
+### The local renderer's container runtime
+
+The image runs Chromium as the unprivileged `worker` user with its sandbox on,
+and Playwright needs a container runtime that allows the sandbox's namespace
+calls. Docker's default seccomp profile blocks them, so every local-renderer
+launch fails there with a browser that never starts. Download Playwright's
+profile (`utils/docker/seccomp_profile.json` in
+[`microsoft/playwright`](https://github.com/microsoft/playwright)) next to the
+compose file, then run the container with it, which permits exactly those calls:
+
+```bash
+docker run --init \
+  --security-opt seccomp=seccomp_profile.json \
+  <the jobs image>
+```
+
+The compose `jobs` service sets no profile of its own, so add this to it, and
+keep the profile beside the compose file: the container refuses to start when
+the file is missing.
+
+```yaml
+  jobs:
+    security_opt:
+      - seccomp=seccomp_profile.json
+```
+
+The image already launches Chromium with `--disable-dev-shm-usage`, so a small
+`/dev/shm` needs no `--ipc=host`: keep the profile the only change, since the
+renderer opens untrusted pages.
+
+For a local experiment `--cap-add=SYS_ADMIN` also works, but it grants far more
+than the sandbox needs. Do not turn `chromiumSandbox` off instead: the renderer
+opens untrusted pages. A hosted browser (`COURSE_BUILDER_RENDERER_CDP_URL`)
+avoids the requirement, under the network isolation the section above describes.

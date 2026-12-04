@@ -1,7 +1,11 @@
 import * as z from 'zod';
 
 import { readHtmlPage } from '@cio/core/services/block/html-page';
-import { isHtmlContentHost, verifyHtmlContentSignature } from '@cio/core/utils/html-content';
+import {
+  HTML_PAGE_CONTENT_SECURITY_POLICY,
+  isHtmlContentHost,
+  verifyHtmlContentSignature
+} from '@cio/core/utils/html-content';
 import { zValidator } from '@hono/zod-validator';
 
 import { Hono } from '@api/utils/hono';
@@ -13,23 +17,9 @@ const ZHtmlContentQuery = z.object({
   download: z.literal('1').optional()
 });
 
-const CONTENT_SECURITY_POLICY = [
-  'sandbox allow-scripts allow-modals allow-popups',
-  "default-src 'none'",
-  "script-src 'unsafe-inline' 'unsafe-eval'",
-  "style-src 'unsafe-inline'",
-  'img-src data: blob: https:',
-  'font-src data: https:',
-  'media-src data: blob: https:',
-  "connect-src 'none'",
-  "form-action 'none'",
-  "base-uri 'none'",
-  'frame-ancestors https: http://localhost:* http://*.localhost:*'
-].join('; ');
-
 const HTML_CONTENT_HEADERS = {
   'Content-Type': 'text/html; charset=utf-8',
-  'Content-Security-Policy': CONTENT_SECURITY_POLICY,
+  'Content-Security-Policy': HTML_PAGE_CONTENT_SECURITY_POLICY,
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'no-referrer',
   'Cross-Origin-Resource-Policy': 'cross-origin',
