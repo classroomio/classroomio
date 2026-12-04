@@ -1,6 +1,7 @@
 import type { MetaTagsProps } from 'svelte-meta-tags';
 
 import { classroomio, type InferResponseType } from '$lib/utils/services/api';
+import { buildCoverOpenGraphImages } from '$lib/utils/functions/og-image';
 import { getApiKeyHeaders, safeServerApi } from '$lib/utils/services/api/server';
 import { error } from '@sveltejs/kit';
 
@@ -37,18 +38,7 @@ export const load = async ({ params = { slug: '', itemSlug: '' }, url, parent })
       url: courseUrl,
       title: tree.course.title,
       description,
-      images: ogImage
-        ? [
-            {
-              url: ogImage,
-              alt: tree.course.title,
-              width: 1200,
-              height: 630,
-              secureUrl: ogImage,
-              type: 'image/jpeg'
-            }
-          ]
-        : []
+      images: buildCoverOpenGraphImages(ogImage, tree.course.title)
     },
     twitter: {
       handle: '@classroomio',

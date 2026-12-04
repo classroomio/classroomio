@@ -67,6 +67,14 @@ vi.mock('@api/routes/v1/courses', async () => {
   };
 });
 
+vi.mock('@api/routes/v1/enrolled', () => ({
+  v1EnrolledRouter: new Hono().get('/', (c) => c.json({ success: true }))
+}));
+
+vi.mock('@api/routes/v1/learning-paths', () => ({
+  v1LearningPathsRouter: new Hono().get('/', (c) => c.json({ success: true }))
+}));
+
 import { generateSpecs } from 'hono-openapi';
 import {
   enrichPublicApiOpenApiSpec,
