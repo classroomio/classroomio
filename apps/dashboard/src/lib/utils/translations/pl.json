@@ -2737,7 +2737,7 @@
                 },
                 "explainer": {
                   "label": "Objaśnienie",
-                  "prompt": "Utwórz interaktywne objaśnienie, które krok po kroku uczy tematu tej lekcji, z diagramem do eksplorowania i krótkim quizem sprawdzającym zrozumienie."
+                  "prompt": "Utwórz interaktywne objaśnienie, które krok po kroku uczy tematu tej lekcji, z diagramem do eksplorowania."
                 },
                 "prototype": {
                   "label": "Prototyp",
@@ -2885,6 +2885,8 @@
               "try_again": "Spróbuj ponownie",
               "correct_feedback": "Dobrze, świetna robota!",
               "wrong_feedback": "Nie do końca. Poprawna odpowiedź jest wyróżniona.",
+              "explanation_label": "Dlaczego:",
+              "explanation_placeholder": "Wyjaśnij, dlaczego poprawna odpowiedź jest prawidłowa (opcjonalnie)",
               "example": {
                 "question": "Jaka jest stolica Włoch?",
                 "correct_option": "Rzym",

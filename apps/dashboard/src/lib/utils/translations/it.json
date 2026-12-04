@@ -3506,7 +3506,7 @@
                 },
                 "explainer": {
                   "label": "Spiegazione",
-                  "prompt": "Crea una spiegazione interattiva che insegni l'argomento di questa lezione passo dopo passo, con un diagramma da esplorare e un breve quiz di verifica."
+                  "prompt": "Crea una spiegazione interattiva che insegni l'argomento di questa lezione passo dopo passo, con un diagramma da esplorare."
                 },
                 "prototype": {
                   "label": "Prototipo",
@@ -3654,6 +3654,8 @@
               "try_again": "Riprova",
               "correct_feedback": "Corretto, ben fatto!",
               "wrong_feedback": "Non proprio. La risposta corretta è evidenziata.",
+              "explanation_label": "Perché:",
+              "explanation_placeholder": "Spiega perché la risposta corretta è giusta (facoltativo)",
               "example": {
                 "question": "Qual è la capitale d'Italia?",
                 "correct_option": "Roma",

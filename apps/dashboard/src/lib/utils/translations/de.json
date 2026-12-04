@@ -2737,7 +2737,7 @@
                 },
                 "explainer": {
                   "label": "Erklärung",
-                  "prompt": "Erstelle eine interaktive Erklärung, die das Thema dieser Lektion Schritt für Schritt vermittelt, mit einem Diagramm zum Erkunden und einem kurzen Verständnisquiz."
+                  "prompt": "Erstelle eine interaktive Erklärung, die das Thema dieser Lektion Schritt für Schritt vermittelt, mit einem Diagramm zum Erkunden."
                 },
                 "prototype": {
                   "label": "Prototyp",
@@ -2885,6 +2885,8 @@
               "try_again": "Erneut versuchen",
               "correct_feedback": "Richtig, gut gemacht!",
               "wrong_feedback": "Nicht ganz. Die richtige Antwort ist hervorgehoben.",
+              "explanation_label": "Warum:",
+              "explanation_placeholder": "Erklären Sie, warum die richtige Antwort richtig ist (optional)",
               "example": {
                 "question": "Was ist die Hauptstadt von Italien?",
                 "correct_option": "Rom",

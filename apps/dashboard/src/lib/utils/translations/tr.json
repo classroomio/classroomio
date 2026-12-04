@@ -3504,7 +3504,7 @@
                 },
                 "explainer": {
                   "label": "Açıklama",
-                  "prompt": "Bu dersin konusunu adım adım öğreten, öğrencilerin keşfedebileceği bir diyagram ve kısa bir anlama testi içeren etkileşimli bir açıklama oluştur."
+                  "prompt": "Bu dersin konusunu adım adım öğreten, öğrencilerin keşfedebileceği bir diyagram içeren etkileşimli bir açıklama oluştur."
                 },
                 "prototype": {
                   "label": "Prototip",
@@ -3652,6 +3652,8 @@
               "try_again": "Tekrar dene",
               "correct_feedback": "Doğru, tebrikler!",
               "wrong_feedback": "Tam değil. Doğru cevap vurgulandı.",
+              "explanation_label": "Neden:",
+              "explanation_placeholder": "Doğru cevabın neden doğru olduğunu açıklayın (isteğe bağlı)",
               "example": {
                 "question": "İtalya'nın başkenti neresidir?",
                 "correct_option": "Roma",

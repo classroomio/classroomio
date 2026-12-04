@@ -2737,7 +2737,7 @@
                 },
                 "explainer": {
                   "label": "Explicación",
-                  "prompt": "Crea una explicación interactiva que enseñe el tema de esta lección paso a paso, con un diagrama que los estudiantes puedan explorar y un breve cuestionario de comprensión."
+                  "prompt": "Crea una explicación interactiva que enseñe el tema de esta lección paso a paso, con un diagrama que los estudiantes puedan explorar."
                 },
                 "prototype": {
                   "label": "Prototipo",
@@ -2885,6 +2885,8 @@
               "try_again": "Intentar de nuevo",
               "correct_feedback": "¡Correcto, bien hecho!",
               "wrong_feedback": "No del todo. La respuesta correcta está resaltada.",
+              "explanation_label": "Por qué:",
+              "explanation_placeholder": "Explica por qué la respuesta correcta es la correcta (opcional)",
               "example": {
                 "question": "¿Cuál es la capital de Italia?",
                 "correct_option": "Roma",

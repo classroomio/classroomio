@@ -2737,7 +2737,7 @@
                 },
                 "explainer": {
                   "label": "Giải thích",
-                  "prompt": "Tạo một phần giải thích tương tác dạy chủ đề của bài học này từng bước, với sơ đồ để người học khám phá và một bài kiểm tra ngắn."
+                  "prompt": "Tạo một phần giải thích tương tác dạy chủ đề của bài học này từng bước, với sơ đồ để người học khám phá."
                 },
                 "prototype": {
                   "label": "Nguyên mẫu",
@@ -2885,6 +2885,8 @@
               "try_again": "Thử lại",
               "correct_feedback": "Chính xác, làm tốt lắm!",
               "wrong_feedback": "Chưa đúng. Đáp án đúng đã được làm nổi bật.",
+              "explanation_label": "Vì sao:",
+              "explanation_placeholder": "Nêu lý do vì sao đáp án đúng là chính xác (không bắt buộc)",
               "example": {
                 "question": "Thủ đô của Ý là thành phố nào?",
                 "correct_option": "Rome",

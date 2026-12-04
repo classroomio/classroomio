@@ -2737,7 +2737,7 @@
                 },
                 "explainer": {
                   "label": "Forklaring",
-                  "prompt": "Lav en interaktiv forklaring, der underviser i lektionens emne trin for trin, med et diagram, som eleverne kan udforske, og en kort quiz til at tjekke forståelsen."
+                  "prompt": "Lav en interaktiv forklaring, der underviser i lektionens emne trin for trin, med et diagram, som eleverne kan udforske."
                 },
                 "prototype": {
                   "label": "Prototype",
@@ -2885,6 +2885,8 @@
               "try_again": "Prøv igen",
               "correct_feedback": "Rigtigt, godt klaret!",
               "wrong_feedback": "Ikke helt. Det rigtige svar er fremhævet.",
+              "explanation_label": "Hvorfor:",
+              "explanation_placeholder": "Forklar, hvorfor det rigtige svar er rigtigt (valgfrit)",
               "example": {
                 "question": "Hvad er Italiens hovedstad?",
                 "correct_option": "Rom",
