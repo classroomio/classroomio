@@ -31,7 +31,7 @@ Local `vite dev` / prerender use Wrangler’s local KV via `platformProxy` in `s
 
 Pages in the new design are styled by the static stylesheets in `static/home/`. The root layout adds them, not the page:
 
-- To give a page those styles, add its SvelteKit route ID (for example `/pricing`, `/industries/[slug]` or `/(marketing)/cohort-training`) and its stylesheets to `STYLESHEETS_BY_ROUTE` in `src/lib/utils/page-stylesheets.ts`. A route that is not listed gets none of them.
+- To give a page those styles, add its SvelteKit route ID (for example `/pricing`, `/industries/[slug]` or `/(marketing)/cohort-training`) and its stylesheets to `STYLESHEETS_BY_ROUTE` in `src/lib/utils/page-stylesheets.ts`. A route that is not listed gets none of them. If a page renders `PrototypeHead` without an entry, `PrototypeHead` throws: a prerendered page fails the build, and a page with `prerender = false` returns a 500.
 - Add a new stylesheet to `PAGE_STYLESHEETS` in that file, in the order it should cascade.
 - `PrototypeHead` sets the page title, meta description and a few inline style overrides for the navigation, footer and `main#top`. It does not load the page stylesheets.
 

@@ -32,7 +32,11 @@ const mdsvexOptions = {
 const config = {
   kit: {
     prerender: {
-      handleHttpError: 'warn',
+      handleHttpError: ({ status, message }) => {
+        if (status >= 500) throw new Error(message);
+
+        console.warn(message);
+      },
       handleMissingId: 'warn'
     },
     adapter: adapter({
