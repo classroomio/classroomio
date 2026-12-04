@@ -17,7 +17,7 @@
 </script>
 
 {#if next || isPathComplete}
-  <div class="ui:border-border mt-6 overflow-hidden rounded-xl border">
+  <div class="ui:border-border mt-6 mb-10 overflow-hidden rounded-xl border">
     <div class="ui:bg-muted/50 ui:border-border flex items-center gap-2 border-b px-4 py-2.5">
       <PathIcon size={14} class="ui:text-primary" />
       <span class="ui:text-muted-foreground text-xs font-medium tracking-[0.06em] uppercase">

@@ -330,7 +330,7 @@
   <section class="grid grid-cols-1 gap-4 md:grid-cols-3">
     <div class="ui:transition-colors hover:ui:border-ring flex items-center gap-4 rounded-xl border p-4">
       <div class="ui:bg-primary/10 ui:text-primary flex size-10 shrink-0 items-center justify-center rounded-lg">
-        <TargetIcon class="size-5" />
+        <TargetIcon class="custom size-5" />
       </div>
       <div class="min-w-0">
         <p class="ui:text-muted-foreground text-xs font-medium">{$t('dashboard.progress')}</p>
@@ -343,7 +343,7 @@
 
     <div class="ui:border ui:transition-colors hover:ui:border-ring flex items-center gap-4 rounded-xl p-4">
       <div class="ui:bg-primary/10 ui:text-primary flex size-10 shrink-0 items-center justify-center rounded-lg">
-        <BookOpenIcon class="size-5" />
+        <BookOpenIcon class="custom size-5" />
       </div>
       <div class="min-w-0">
         <p class="ui:text-muted-foreground text-xs font-medium">{$t('dashboard.enrolled')}</p>
@@ -359,7 +359,7 @@
       <div
         class="ui:bg-emerald-500/10 ui:text-emerald-600 flex size-10 shrink-0 items-center justify-center rounded-lg"
       >
-        <CheckCircle2Icon class="size-5" />
+        <CheckCircle2Icon class="custom size-5" />
       </div>
       <div class="min-w-0">
         <p class="ui:text-muted-foreground text-xs font-medium">{$t('dashboard.completed')}</p>
@@ -445,7 +445,7 @@
               <div
                 class="ui:flex ui:size-8 ui:shrink-0 ui:items-center ui:justify-center ui:rounded-md {exercise.isOverdue
                   ? 'ui:bg-destructive ui:text-white'
-                  : 'ui:bg-primary/[0.08] ui:text-primary'}"
+                  : 'ui:bg-primary/10 ui:text-primary'}"
               >
                 {#if exercise.isOverdue}
                   <AlertCircleIcon class="custom size-[15px] text-white" />
@@ -512,7 +512,7 @@
             onclick={() => openCoursePreviewModal(course)}
           >
             <div class="ui:bg-primary/10 ui:text-primary flex size-8 shrink-0 items-center justify-center rounded-md">
-              <BookOpenIcon class="size-4" />
+              <BookOpenIcon class="custom size-4" />
             </div>
             <div class="min-w-0 flex-1">
               <p class="truncate text-sm font-medium">{course.title}</p>
