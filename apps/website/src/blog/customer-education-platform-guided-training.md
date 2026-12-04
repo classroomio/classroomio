@@ -2,11 +2,11 @@
 title: 'Introducing the New ClassroomIO: Customer Education and Its Many Possibilities'
 description: 'Customer education for products that need guided training. See how ClassroomIO helps teams stop training every customer one by one and prove who is trained.'
 imageUrl: 'https://classroomio.com/blog/introducing-new-classroomio.png'
-date: '2026-12-01'
+date: '2026-12-03'
 author: Rotimi-Ibitoye Faith
 avatar: https://assets.cdn.clsrio.com/www/team/faith/faith-192x192.png
 role: Growth Marketer
-tags: ['Customer Education', 'Product']
+tags: ['Customer Education', 'Product', 'Launch Week']
 published: false
 ---
 
@@ -146,36 +146,6 @@ ClassroomIO ships with a public API and an MCP server. You can ask an assistant 
 ### Simple enough to actually set up
 
 We care about speed and clarity as much as features. If you want to see how any of this works step by step, the [ClassroomIO help center](https://classroomio.com/help) walks through every part of the dashboard, from your first course to certificates.
-
-## What's new in this release
-
-This release brings together our biggest new features and everything we have shipped over the last few months.
-
-### The headline features
-
-- **Cohorts with multiple courses.** Put several courses in a cohort so each account gets one program, with goals and due dates across those courses.
-- **Certificates with unique IDs.** Set a certificate ID format so every certificate carries a unique reference, with up to two signatories and a design that matches your brand.
-- **Zapier integration.** Connect ClassroomIO to the other tools your team uses, with no code.
-- **Richer webhooks.** Send more ClassroomIO events, like enrollments and completions, to your own systems. [Read the update](https://feedback.classroomio.com/updates/upload-videos-from-our-mcp-a-reusable-media-library-and)
-- **MCP agents.** Let AI assistants like Claude and ChatGPT build courses, upload videos and manage learners inside your academy. [Read the update](https://feedback.classroomio.com/updates/lesson-blocks-and-claude-chat)
-- **Lesson blocks.** Build lessons from reusable blocks you can mix, move and use again across courses. [Read the update](https://feedback.classroomio.com/updates/lesson-blocks-and-claude-chat)
-- **Course templates.** Start from a course template, clone an existing course, or save any course as a template.
-- **Analytics.** See progress for your whole academy, each course and each cohort in one place. [Read the update](https://feedback.classroomio.com/updates/new-analytics)
-- **Reusable media library.** Upload a video or file once and use it anywhere in your academy. [Read the update](https://feedback.classroomio.com/updates/upload-videos-from-our-mcp-a-reusable-media-library-and)
-
-### Also in this release
-
-- **A floating Assistant and bulk media uploads.** [Read the update](https://feedback.classroomio.com/updates/new-analytics)
-- **A custom student home.** Design the home page your learners see when they sign in. [Read the update](https://feedback.classroomio.com/updates/lesson-blocks-and-claude-chat)
-- **Webhooks and a flexible course outline.** Place lessons and exercises outside sections. [Read the update](https://feedback.classroomio.com/updates/introducing-webhooks-and-a-flexible-course-outline)
-- **Live session recordings, grading and editor improvements, and Italian.** Share recordings of past live sessions, set session reminders, grade file submissions, add callouts in the editor, change member roles, and run your academy in Italian. [Read the update](https://feedback.classroomio.com/updates/share-live-session-recordings-grading-and-editor)
-- **Academy language and exercise improvements.** Set one language for your whole academy, edit student emails, keep exercise instructions visible, and let the AI tutor review submissions. [Read the update](https://feedback.classroomio.com/updates/set-your-academy-language-bunch-of-exercise-improvements)
-- **Course templates and more of the API.** Start courses from templates, pull template updates into existing courses, save any course as a template, and manage members, cohorts and certificates through the API. [Read the update](https://feedback.classroomio.com/updates/course-templates-course-members-cohorts-and-certificates-in)
-- **Keyboard shortcuts, multi-deck slides and content reporting.** Add content faster with shortcuts, embed several slide decks, copy public lessons as Markdown, upload images in the editor, and let learners report content. [Read the update](https://feedback.classroomio.com/updates/add-course-content-faster-embed-more-slides-content)
-- **YouTube with AI chat, bulk student actions and Vimeo embeds.** Use YouTube transcripts in the Assistant and AI tutor, filter and export your audience, archive, deactivate or delete students in bulk, import students from CSV, view student profiles, and embed Vimeo videos. [Read the update](https://feedback.classroomio.com/updates/youtube-ai-bulk-student-actions-and-more)
-- **Course restores and shareable invite links.** Restore earlier versions of a course, invite learners with a shareable link, choose which courses appear on your academy landing page, resize certificate text, and see your top courses. [Read the update](https://feedback.classroomio.com/updates/version-history-invite-links-course-reorder-and-more--)
-
-See every update as it ships on the [ClassroomIO changelog](https://feedback.classroomio.com/updates).
 
 ## Start your customer education academy today
 
