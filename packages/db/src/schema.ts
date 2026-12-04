@@ -36,6 +36,8 @@ import {
 } from '@cio/utils/constants/live-session-reminder';
 import { sql } from 'drizzle-orm';
 
+type TCertificateVerifyAnchor = 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
+
 export const courseType = pgEnum('COURSE_TYPE', [...COURSE_TYPE_VALUES]);
 export const locale = pgEnum('LOCALE', [...EMAIL_LOCALES]);
 export const lessonVersionKind = pgEnum('LESSON_VERSION_KIND', [...LESSON_VERSION_KIND_VALUES]);
@@ -973,9 +975,14 @@ export const course = pgTable(
           { name: string; role: string; enabled?: boolean; signatureUrl?: string }
         ];
         idFormat?: string;
+        verifyPosition?: TCertificateVerifyAnchor;
+        verifyPlacements?: Partial<
+          Record<'classique' | 'brutalist' | 'noir' | 'poster' | 'minimal', { anchor: TCertificateVerifyAnchor }>
+        >;
       };
       deadline?: string | null;
       emailMessage?: string | null;
+      expiresAfterMonths?: number | null;
     }>(),
     compliance: jsonb().$type<{
       retakeIntervalMonths: number;
@@ -1129,12 +1136,17 @@ export const courseCertificateIssue = pgTable(
       .notNull(),
     courseId: uuid('course_id').notNull(),
     profileId: uuid('profile_id').notNull(),
-    courseCompletionRecordId: uuid('course_completion_record_id').notNull(),
+    courseCompletionRecordId: uuid('course_completion_record_id'),
     cycleNumber: integer('cycle_number').notNull(),
     issuedAt: timestamp('issued_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
-    expiresAt: timestamp('expires_at', { withTimezone: true, mode: 'string' }).notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true, mode: 'string' }),
     status: varchar().default('valid').notNull(),
-    fileUrl: text('file_url')
+    fileUrl: text('file_url'),
+    verifyCode: varchar('verify_code', { length: 8 }),
+    revokedAt: timestamp('revoked_at', { withTimezone: true, mode: 'string' }),
+    revokedBy: uuid('revoked_by'),
+    revokeReason: text('revoke_reason'),
+    metadata: jsonb('metadata').default({}).notNull()
   },
   (table) => [
     foreignKey({
@@ -1152,7 +1164,14 @@ export const courseCertificateIssue = pgTable(
       foreignColumns: [courseCompletionRecord.id],
       name: 'course_certificate_issue_record_id_fkey'
     }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.revokedBy],
+      foreignColumns: [profile.id],
+      name: 'course_certificate_issue_revoked_by_fkey'
+    }).onDelete('set null'),
     unique('course_certificate_issue_record_id_key').on(table.courseCompletionRecordId),
+    unique('course_certificate_issue_verify_code_key').on(table.verifyCode),
+    unique('course_certificate_issue_course_profile_cycle_key').on(table.courseId, table.profileId, table.cycleNumber),
     index('idx_course_certificate_issue_course_id').on(table.courseId),
     index('idx_course_certificate_issue_profile_id').on(table.profileId),
     index('idx_course_certificate_issue_status').on(table.status)

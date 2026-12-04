@@ -1488,7 +1488,10 @@
           "signatory_name": "Tên người ký",
           "signatory_role": "Chức vụ người ký",
           "signature_image": "Hình ảnh chữ ký"
-        }
+        },
+        "revoked_title": "Chứng chỉ đã bị thu hồi",
+        "revoked_message": "{org} đã thu hồi chứng chỉ này. Chứng chỉ không thể tải xuống nữa và trang công khai của nó hiển thị là đã bị thu hồi.",
+        "expired_message": "Chứng chỉ này đã hết hạn. Bạn vẫn có thể tải xuống. Hoàn tất gia hạn để nhận chứng chỉ mới với mã mới."
       },
       "people": {
         "title": "mọi người",
@@ -1699,7 +1702,63 @@
         "source_filter_direct": "Trực tiếp",
         "source_learning_path": "Lộ trình học tập",
         "source_cohort": "Nhóm học tập",
-        "completed": "Đã hoàn thành"
+        "completed": "Đã hoàn thành",
+        "certificate": "Chứng chỉ",
+        "certificate_drawer": {
+          "loading": "Đang tải chứng chỉ…",
+          "empty": "Không tìm thấy chứng chỉ cho học viên này.",
+          "as_learner_sees": "Như học viên thấy",
+          "heading": "Chứng chỉ",
+          "status": "Trạng thái",
+          "status_valid": "Hợp lệ",
+          "status_expired": "Hết hạn",
+          "status_revoked": "Bị thu hồi",
+          "code": "Mã",
+          "copy_code": "Sao chép mã",
+          "copied": "Đã sao chép",
+          "open_certificate_for": "Mở chứng chỉ của {name}",
+          "issued": "Cấp",
+          "expires": "Hết hạn",
+          "does_not_expire": "Không bao giờ hết hạn",
+          "revocation": "Thu hồi",
+          "revoked_by": "Thu hồi bởi",
+          "revoked_by_system": "Hệ thống",
+          "on": "Vào",
+          "reason": "Lý do",
+          "activity": "Hoạt động",
+          "activity_revoked": "Chứng chỉ bị thu hồi",
+          "activity_issued": "Chứng chỉ đã cấp",
+          "activity_issued_desc": "Tự động khi hoàn thành · {date}",
+          "activity_completed": "Hoàn thành khóa học",
+          "revoke": "Thu hồi…",
+          "reinstate": "Khôi phục chứng chỉ",
+          "close": "Đóng",
+          "dialog_title": "Thu hồi chứng chỉ",
+          "dialog_description": "Lý do chỉ hiển thị cho nhóm. Trang công khai hiển thị Bị thu hồi không có lý do.",
+          "reason_label": "Lý do *",
+          "reason_placeholder": "vd. Cấp nhầm",
+          "reason_issued_by_mistake": "Phát hành do nhầm lẫn",
+          "reason_assessment_not_passed": "Đánh giá không được thông qua",
+          "reason_fraud": "Gian lận hoặc vi phạm chính sách",
+          "reason_learner_request": "Yêu cầu của người học",
+          "reason_other": "Khác",
+          "note_label": "Ghi chú",
+          "note_placeholder": "Nêu lý do thu hồi chứng chỉ này.",
+          "bullet_revoked_public": "Trang công khai và QR hiển thị Bị thu hồi với ngày hôm nay. Lý do không bao giờ hiển thị.",
+          "bullet_no_download": "Học viên không còn tải được PDF.",
+          "bullet_reinstate": "Bạn có thể khôi phục bất cứ lúc nào. Cùng mã sẽ quay lại.",
+          "cancel": "Hủy",
+          "confirm_revoke": "Thu hồi chứng chỉ",
+          "dropdown_certificate": "Chứng chỉ"
+        },
+        "snackbar": {
+          "failed_load_certificate": "Không tải được chứng chỉ",
+          "reason_required": "Cần lý do",
+          "certificate_revoked": "Chứng chỉ bị thu hồi",
+          "failed_revoke": "Thu hồi thất bại",
+          "certificate_reinstated": "Đã khôi phục chứng chỉ",
+          "failed_reinstate": "Khôi phục thất bại"
+        }
       },
       "marks": {
         "title": "Điểm",
@@ -3469,7 +3528,17 @@
       "email_message_placeholder": "ví dụ: Chúng tôi tự hào về sự tiến bộ của bạn - hãy tiếp tục học hỏi!",
       "deadline_required": "Các khóa học tuân thủ yêu cầu thời hạn hoàn thành trước khi có thể xuất bản.",
       "deadline_invalid": "Thời hạn hoàn thành khóa học không hợp lệ.",
-      "deadline_required_enroll": "Các khóa học tuân thủ yêu cầu thời hạn cấp chứng chỉ trước khi học viên có thể đăng ký."
+      "deadline_required_enroll": "Các khóa học tuân thủ yêu cầu thời hạn cấp chứng chỉ trước khi học viên có thể đăng ký.",
+      "validity_heading": "Hiệu lực",
+      "validity_compliance_note": "Đây là khóa tuân thủ. Hết hạn do khoảng lặp.",
+      "validity_toggle": "Chứng chỉ hết hạn",
+      "validity_expires": "Hết hạn",
+      "validity_months_suffix": "tháng sau cấp",
+      "validity_hint_expires": "Chứng chỉ cấp cho {months} tháng sau cấp sẽ hết hạn.",
+      "validity_never": "Không bao giờ hết hạn",
+      "public_verification_heading": "Xác minh công khai",
+      "public_verification_description": "Ai cũng có thể xác minh bằng mã và QR.",
+      "verification_address": "Địa chỉ xác minh"
     },
     "creator": {
       "heading": "Bạn muốn tạo khóa học nào?",
@@ -8556,7 +8625,15 @@
       "signatory_two": "Người ký 2",
       "signatory_name": "Tên người ký",
       "signatory_role": "Chức vụ người ký",
-      "signature_image": "Hình ảnh chữ ký"
+      "signature_image": "Hình ảnh chữ ký",
+      "preview_as": "Xem trước dưới dạng",
+      "qr_position": "Vị trí mã QR",
+      "click_to_edit": "Nhấp vào chứng chỉ để chỉnh sửa",
+      "toast_org": "Tên tổ chức từ cài đặt của bạn",
+      "toast_title": "Tiêu đề từ khóa học",
+      "toast_recipient": "Tên được điền cho mỗi học viên",
+      "toast_verify": "Thêm tự động. Quản lý trang công khai trong Cài đặt chứng chỉ",
+      "toast_generic": "Phần này được điền tự động"
     }
   },
   "public_learning_paths": {
@@ -9327,5 +9404,36 @@
     "preview": {
       "courses_heading": "Các khóa học trong lộ trình này"
     }
+  },
+  "verify": {
+    "not_found_title": "Chúng tôi không thể tìm thấy chứng chỉ đó",
+    "not_found_subtitle": "Hãy kiểm tra mã được in trên chứng chỉ và thử lại.",
+    "not_found_hint": "Mã có 8 ký tự và không phân biệt chữ hoa chữ thường. Chúng không bao giờ chứa các chữ cái I, L, O hoặc các chữ số 0, 1.",
+    "valid_title": "Giấy chứng nhận hợp lệ",
+    "valid_subtitle": "Chứng chỉ này do {orgName} cấp và hiện có hiệu lực.",
+    "expired_title": "Đã hết hạn vào {date}",
+    "expired_subtitle": "Chứng chỉ này là chính hãng nhưng thời hạn hiệu lực của nó đã hết.",
+    "revoked_title": "Bị thu hồi vào {date}",
+    "revoked_subtitle": "{orgName} đã thu hồi chứng chỉ này. Nó không còn nên dựa vào nữa.",
+    "certifies_that": "Điều này chứng nhận rằng",
+    "completed": "đã hoàn thành {courseTitle}",
+    "certificate_fallback": "giấy chứng nhận",
+    "snackbar_failed": "Không thể xác minh. Vui lòng thử lại.",
+    "issued_by": "Do {orgName} phát hành",
+    "issued": "Đã phát hành",
+    "revoked_on": "Đã thu hồi vào",
+    "expired_on": "Hết hạn vào",
+    "expires": "Hết hạn",
+    "does_not_expire": "Không hết hạn",
+    "certificate_code": "Mã chứng chỉ",
+    "page_disclaimer": "Trang này xác nhận rằng {orgName} đã cấp chứng chỉ này. Nó không cho biết liệu khóa học có được công nhận bởi bất kỳ tổ chức bên ngoài nào hay không.",
+    "verify_title": "Xác minh chứng chỉ",
+    "verify_subtitle": "Nhập mã được in bên dưới mã QR trên chứng chỉ {orgName} hoặc quét mã QR để mở trực tiếp trang đó.",
+    "placeholder": "Nhập một mã, ví dụ: 7KQM-4XH2",
+    "aria_label": "Mã chứng chỉ",
+    "button": "Xác minh",
+    "title_valid": "chứng chỉ {status}",
+    "title_not_found": "Không tìm thấy chứng chỉ",
+    "title_verify": "Xác minh chứng chỉ"
   }
 }

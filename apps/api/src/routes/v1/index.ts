@@ -24,6 +24,7 @@ import { v1OrganizationRouter } from './organization';
 import { v1TeamRouter } from './team';
 import { v1TagsRouter } from './tags';
 import { v1WebhooksRouter } from './webhooks';
+import { v1CertificatesRouter } from './certificates';
 
 export const v1Router = new Hono()
   .use('*', publicApiCors)
@@ -59,4 +60,5 @@ export const v1Router = new Hono()
   .route('/enrolled', v1EnrolledRouter)
   .route('/learning-paths', v1LearningPathsRouter)
   .route('/me', v1MeRouter)
-  .route('/webhooks', v1WebhooksRouter);
+  .route('/webhooks', v1WebhooksRouter)
+  .route('/certificates', v1CertificatesRouter);

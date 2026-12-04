@@ -77,9 +77,8 @@ The alphabet used here is `23456789ABCDEFGHJKMNPQRSTUVWXYZ`: digits 2 to 9 (8) p
 ## Non-Goals (v1)
 
 - Multi-course tracks and path certificates (Learning Paths owns them).
-- Opening verification to the free plan.
+- Opening verification to the free plan (issuing verifiable certificates is paid-plan gated; the keyed `GET /public-api/v1/certificates/verify/:code` is the third-party API).
 - Verifying certificates already issued before this ships. They carry no code; only newly rendered certificates do.
-- A public third-party verification API (the page's data route is internal in v1).
 - Digital signatures, blockchain anchoring, Open Badges export, LinkedIn "Add to profile". Signed credentials (Open Badges 3.0, which builds on W3C Verifiable Credentials) are a possible later phase so wallets and other platforms can check a credential without calling us. The 1EdTech certification covers issuing software, not individual badges, and is not needed for v1.
 - Claiming or checking accreditation, CPD recognition or regulator approval of any course.
 - Learner-controlled privacy toggles on the verify page.
@@ -218,10 +217,16 @@ Implement it by reusing `getDashboardBaseUrl(org)` in `@cio/core/config/dashboar
 | Method | Path | Auth | Purpose |
 | --- | --- | --- | --- |
 | GET | `/verify/:code` | Public, rate limited | Resolve a code to the public view model (status, recipient name, course, org brand, dates, custom fields) |
+| GET | `/public-api/v1/certificates/verify/:code` | API key `course:certificate:read` | Verify a certificate by code for third parties (same 404/null for unknown/foreign/malformed; no plan check) |
 | GET | `/course/:courseId/certificates/:memberId` | Course team | Certificate details for the People drawer |
+| GET | `/public-api/v1/courses/:courseId/certificates/:certificateId` | API key `course:certificate:read` + course team | Full certificate details (profile, verify code, status `valid`/`expired`/`revoked`, metadata, expiry) |
 | PUT | `/course/:courseId/certificates/:certificateId/metadata` | Course team | Set custom field values |
+| PUT | `/public-api/v1/courses/:courseId/certificates/:certificateId/metadata` | API key `course:certificate:write` + course team | Update metadata values (max 5 keys, ~40-char key, 500-char value) |
 | POST | `/course/:courseId/certificates/:certificateId/revoke` | Course team | Revoke with required reason |
+| POST | `/public-api/v1/courses/:courseId/certificates/:certificateId/revoke` | API key `course:certificate:write` + course team | Revoke |
 | POST | `/course/:courseId/certificates/:certificateId/reinstate` | Course team | Clear revocation |
+| POST | `/public-api/v1/courses/:courseId/certificates/:certificateId/reinstate` | API key `course:certificate:write` + course team | Reinstate |
+| PATCH | `/public-api/v1/courses/:courseId/certificate` | API key `course:certificate:write` + course team | Update certificate settings including `expiresAfterMonths` (1–120, `null` = never) |
 
 Routes follow the standard layering: Zod schema in `packages/utils/src/validation/`, pure queries in `packages/db/src/queries/`, orchestration and plan gate in `apps/api/src/services/`, thin Hono routes. The public view model returns a single shape per endpoint and never includes email, profile id or the revoke reason.
 

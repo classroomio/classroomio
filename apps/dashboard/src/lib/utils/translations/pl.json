@@ -1488,7 +1488,10 @@
           "signatory_name": "Imię i nazwisko osoby podpisującej",
           "signatory_role": "Rola osoby podpisującej",
           "signature_image": "Obraz podpisu"
-        }
+        },
+        "revoked_title": "Certyfikat unieważniony",
+        "revoked_message": "{org} unieważnił(a) ten certyfikat. Nie można go już pobrać, a jego publiczna strona pokazuje go jako unieważniony.",
+        "expired_message": "Ten certyfikat wygasł. Nadal możesz go pobrać. Ukończ odnowienie, aby otrzymać nowy certyfikat z nowym kodem."
       },
       "people": {
         "title": "Ludzie",
@@ -1699,7 +1702,63 @@
         "source_filter_direct": "Bezpośrednio",
         "source_learning_path": "Ścieżka nauki",
         "source_cohort": "Kohorta",
-        "completed": "Ukończono"
+        "completed": "Ukończono",
+        "certificate": "Certyfikat",
+        "certificate_drawer": {
+          "loading": "Ładowanie certyfikatu…",
+          "empty": "Nie znaleziono certyfikatu dla tego kursanta.",
+          "as_learner_sees": "Jak widzi kursant",
+          "heading": "Certyfikat",
+          "status": "Stan",
+          "status_valid": "Ważny",
+          "status_expired": "Wygasły",
+          "status_revoked": "Unieważniony",
+          "code": "Kod",
+          "copy_code": "Kopiuj kod",
+          "copied": "Skopiowano",
+          "open_certificate_for": "Otwórz certyfikat dla {name}",
+          "issued": "Wydano",
+          "expires": "Wygasa",
+          "does_not_expire": "Nigdy nie wygasa",
+          "revocation": "Unieważnienie",
+          "revoked_by": "Unieważnił",
+          "revoked_by_system": "Systemu",
+          "on": "Dnia",
+          "reason": "Powód",
+          "activity": "Aktywność",
+          "activity_revoked": "Certyfikat unieważniony",
+          "activity_issued": "Certyfikat wydany",
+          "activity_issued_desc": "Automatycznie po ukończeniu · {date}",
+          "activity_completed": "Kurs ukończony",
+          "revoke": "Unieważnij…",
+          "reinstate": "Przywróć certyfikat",
+          "close": "Zamknij",
+          "dialog_title": "Unieważnij certyfikat",
+          "dialog_description": "Powód widoczny tylko dla zespołu. Strona publiczna pokaże Unieważniony bez powodu.",
+          "reason_label": "Powód *",
+          "reason_placeholder": "np. Wydano przez pomyłkę",
+          "reason_issued_by_mistake": "Wydane przez pomyłkę",
+          "reason_assessment_not_passed": "Ocena niezaliczona",
+          "reason_fraud": "Oszustwo lub naruszenie zasad",
+          "reason_learner_request": "Prośba ucznia",
+          "reason_other": "Inne",
+          "note_label": "Notatka",
+          "note_placeholder": "Podaj powód unieważnienia tego certyfikatu.",
+          "bullet_revoked_public": "Strona publiczna i QR pokazują Unieważniony z dzisiejszą datą. Powód nigdy nie jest pokazywany.",
+          "bullet_no_download": "Kursant nie może już pobrać PDF.",
+          "bullet_reinstate": "Możesz przywrócić w każdej chwili. Ten sam kod wraca.",
+          "cancel": "Anuluj",
+          "confirm_revoke": "Unieważnij certyfikat",
+          "dropdown_certificate": "Certyfikat"
+        },
+        "snackbar": {
+          "failed_load_certificate": "Nie udało się załadować certyfikatu",
+          "reason_required": "Powód wymagany",
+          "certificate_revoked": "Certyfikat unieważniony",
+          "failed_revoke": "Nie udało się unieważnić",
+          "certificate_reinstated": "Certyfikat przywrócony",
+          "failed_reinstate": "Nie udało się przywrócić"
+        }
       },
       "marks": {
         "title": "Znaki",
@@ -3469,7 +3528,17 @@
       "email_message_placeholder": "np. Jesteśmy dumni z Twoich postępów — ucz się dalej!",
       "deadline_required": "Kursy zgodności wymagają terminu ukończenia przed publikacją.",
       "deadline_invalid": "Termin ukończenia kursu jest nieprawidłowy.",
-      "deadline_required_enroll": "Kursy zgodności wymagają terminu dostarczenia certyfikatu przed zapisaniem studentów."
+      "deadline_required_enroll": "Kursy zgodności wymagają terminu dostarczenia certyfikatu przed zapisaniem studentów.",
+      "validity_heading": "Ważność",
+      "validity_compliance_note": "To jest kurs zgodności. Wygaśnięcie sterowane interwałem.",
+      "validity_toggle": "Certyfikaty wygasają",
+      "validity_expires": "Wygasa",
+      "validity_months_suffix": "miesięcy po wydaniu",
+      "validity_hint_expires": "Certyfikaty wydane na {months} miesięcy po wydaniu wygasają.",
+      "validity_never": "Nigdy nie wygasa",
+      "public_verification_heading": "Weryfikacja publiczna",
+      "public_verification_description": "Każdy może zweryfikować certyfikat kodem i QR.",
+      "verification_address": "Adres weryfikacji"
     },
     "creator": {
       "heading": "Jaki kurs chcesz stworzyć?",
@@ -8556,7 +8625,15 @@
       "signatory_two": "Osoba podpisująca 2",
       "signatory_name": "Imię i nazwisko osoby podpisującej",
       "signatory_role": "Rola osoby podpisującej",
-      "signature_image": "Obraz podpisu"
+      "signature_image": "Obraz podpisu",
+      "preview_as": "Podgląd jako",
+      "qr_position": "Pozycja kodu QR",
+      "click_to_edit": "Kliknij certyfikat, aby edytować",
+      "toast_org": "Nazwa organizacji pochodzi z ustawień",
+      "toast_title": "Tytuł pochodzi z kursu",
+      "toast_recipient": "Nazwa jest wypełniana dla każdego kursanta",
+      "toast_verify": "Dodawane automatycznie. Zarządzaj stroną publiczną w ustawieniach certyfikatu",
+      "toast_generic": "Ta część jest wypełniana automatycznie"
     }
   },
   "public_learning_paths": {
@@ -9327,5 +9404,36 @@
     "preview": {
       "courses_heading": "Kursy w tej ścieżce"
     }
+  },
+  "verify": {
+    "not_found_title": "Nie znaleźliśmy tego certyfikatu",
+    "not_found_subtitle": "Sprawdź kod wydrukowany na certyfikacie i spróbuj ponownie.",
+    "not_found_hint": "Kody składają się z 8 znaków i wielkość liter nie jest rozróżniana. Nigdy nie zawierają liter I, L, O ani cyfr 0, 1.",
+    "valid_title": "Ważny certyfikat",
+    "valid_subtitle": "Ten certyfikat został wydany przez organizację {orgName} i jest obecnie ważny.",
+    "expired_title": "Wygasło w dniu {date}",
+    "expired_subtitle": "Certyfikat ten był autentyczny, ale jego okres ważności dobiegł końca.",
+    "revoked_title": "Unieważnione w dniu {date}",
+    "revoked_subtitle": "Organizacja {orgName} wycofała ten certyfikat. Nie należy już na tym polegać.",
+    "certifies_that": "To potwierdza",
+    "completed": "ukończony {courseTitle}",
+    "certificate_fallback": "certyfikat",
+    "snackbar_failed": "Nie udało się zweryfikować. Spróbuj ponownie.",
+    "issued_by": "Wydane przez: {orgName}",
+    "issued": "Wydane",
+    "revoked_on": "Odwołane dnia",
+    "expired_on": "Wygasło dnia",
+    "expires": "Wygasa",
+    "does_not_expire": "Nie wygasa",
+    "certificate_code": "Kod certyfikatu",
+    "page_disclaimer": "Ta strona potwierdza, że organizacja {orgName} wystawiła ten certyfikat. Nie podano, czy kurs jest akredytowany przez jakąkolwiek instytucję zewnętrzną.",
+    "verify_title": "Zweryfikuj certyfikat",
+    "verify_subtitle": "Wprowadź kod wydrukowany pod kodem QR na certyfikacie {orgName} lub zeskanuj kod QR, aby bezpośrednio otworzyć jego stronę.",
+    "placeholder": "Wpisz kod, np. 7KQM-4XH2",
+    "aria_label": "Kod certyfikatu",
+    "button": "Zweryfikuj",
+    "title_valid": "certyfikat {status}",
+    "title_not_found": "Nie znaleziono certyfikatu",
+    "title_verify": "Zweryfikuj certyfikat"
   }
 }

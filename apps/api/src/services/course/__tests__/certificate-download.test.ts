@@ -32,6 +32,14 @@ vi.mock('@cio/db/queries/organization', () => ({
   getActiveOrganizationPlan: mocks.getActiveOrganizationPlan
 }));
 
+vi.mock('@cio/db/queries/certificate/certificate', () => ({
+  getLatestCertificateByCourseProfile: vi.fn(async () => null),
+  getCertificateByCourseProfile: vi.fn(async () => null),
+  verifyCodeExists: vi.fn(async () => false),
+  createCertificateIssue: vi.fn(async () => null),
+  updateCertificateVerifyCode: vi.fn(async () => null)
+}));
+
 vi.mock('@cio/core/utils/redis/org-stats-cache', () => ({ invalidateOrgStats: vi.fn() }));
 vi.mock('@cio/tracking', () => ({ trackServerEvent: vi.fn(), SERVER_EVENTS: {} }));
 vi.mock('@api/utils/course-completion', async (importOriginal) => {
