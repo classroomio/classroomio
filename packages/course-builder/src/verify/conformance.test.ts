@@ -612,6 +612,7 @@ describe('small sections', () => {
 
 let inFlight = 0;
 let most = 0;
+const ranChecks = vi.hoisted(() => ({ lessons: 0, questions: 0 }));
 async function busy<T>(value: T): Promise<T> {
   inFlight += 1;
   most = Math.max(most, inFlight);
@@ -621,14 +622,26 @@ async function busy<T>(value: T): Promise<T> {
   return value;
 }
 
-vi.mock('./claims', () => ({ checkLessonClaims: () => busy({ results: [], issues: [] }) }));
+vi.mock('./claims', () => ({
+  checkLessonClaims: (...args: unknown[]) => {
+    ranChecks.lessons += 1;
+
+    return busy({ results: [], issues: [] });
+  }
+}));
 vi.mock('./answer-keys', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./answer-keys')>()),
-  checkAnswerKey: () => busy([])
+  checkAnswerKey: (...args: unknown[]) => {
+    ranChecks.questions += 1;
+
+    return busy([]);
+  }
 }));
 
 describe('checkCourse', () => {
   it('runs lesson and question checks together at most `concurrency` at a time', async () => {
+    ranChecks.lessons = 0;
+    ranChecks.questions = 0;
     const question = { type: 'single', prompt: 'Q?' } as unknown as QuizQuestion;
     const lesson = (key: string) => ({ key, title: key, blocks: [] });
     const course = {
@@ -647,6 +660,8 @@ describe('checkCourse', () => {
     );
 
     expect(most).toBe(1);
+    expect(ranChecks.lessons).toBe(2);
+    expect(ranChecks.questions).toBe(3);
     expect([...checked.claims.keys()]).toEqual(['a', 'b']);
     expect(checked.unchecked).toEqual([]);
   });
