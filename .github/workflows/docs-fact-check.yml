@@ -18,7 +18,10 @@ concurrency:
 
 jobs:
   review:
-    if: github.event_name == 'pull_request_target' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'pull_request_review_comment')
+    if: |
+      (github.event_name == 'pull_request_target' && !contains(github.event.pull_request.labels.*.name, 'skip-docs-fact-check'))
+      ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'pull_request_review_comment')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:

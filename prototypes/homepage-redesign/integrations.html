@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ClassroomIO Integrations</title>
+<meta name="description" content="Connect ClassroomIO to your tools with webhooks, the REST API, MCP for AI assistants and single sign-on.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@1&display=swap">
+<link rel="stylesheet" href="styles.css?v=56">
+<link rel="stylesheet" href="mobile-menu.css?v=5">
+<link rel="stylesheet" href="site-footer.css?v=5">
+<link rel="stylesheet" href="sections.css?v=3">
+<link rel="stylesheet" href="kit.css?v=9">
+<script>document.documentElement.classList.add("js")</script>
+</head>
+<body>
+
+<div class="topbar">Prototype for review · not the live site <a href="index.html">Back to homepage →</a></div>
+
+<header class="nav" id="nav">
+  <div class="nav-in">
+    <a class="logo" href="index.html" aria-label="ClassroomIO home"><img src="images/logo.svg" width="26" height="19" alt=""><span>ClassroomIO</span></a>
+    <nav class="nav-links" aria-label="Main">
+      <div class="dd">
+        <button class="nav-link dd-btn" type="button" aria-expanded="false" aria-controls="product-menu">Product <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5l3 3 3-3" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <div class="dd-menu" id="product-menu" hidden>
+          <a class="dd-item" href="ai-agents.html"><i class="dd-ic">✦</i><span><b>AI Agents</b><em>Connect Claude, Cursor or any MCP client</em></span></a>
+          <a class="dd-item" href="branded-academies.html"><i class="dd-ic">▣</i><span><b>Branded Academies</b><em>Your domain, your colours, your sign-in</em></span></a>
+          <a class="dd-item" href="analytics.html"><i class="dd-ic">◔</i><span><b>Analytics</b><em>Track progress, completion and engagement</em></span></a>
+          <a class="dd-item" href="integrations.html" aria-current="page"><i class="dd-ic">⇄</i><span><b>Integrations</b><em>Webhooks, API, MCP and single sign-on</em></span></a>
+          <a class="dd-item" href="plugins.html"><i class="dd-ic">◈</i><span><b>Plugins</b><em>Put your courses on any website</em></span></a>
+        </div>
+      </div>
+      <a class="nav-link" href="pricing.html">Pricing</a>
+      <a class="nav-link" href="about.html">About</a>
+      <div class="dd">
+        <button class="nav-link dd-btn" type="button" aria-expanded="false" aria-controls="solutions-menu">Solutions <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5l3 3 3-3" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <div class="dd-menu wide" id="solutions-menu" hidden>
+          <div class="dd-cols">
+            <div class="dd-col">
+              <p class="dd-h">By use case</p>
+          <a class="dd-item" href="customer-education.html"><i class="dd-ic">✎</i><span><b>Customer Education</b><em>A self-serve academy for your product</em></span></a>
+          <a class="dd-item" href="partner-training.html"><i class="dd-ic">∞</i><span><b>Partner Training</b><em>Certify resellers and partners</em></span></a>
+          <a class="dd-item" href="cohort-training.html"><i class="dd-ic">☺</i><span><b>Cohort Training</b><em>Teach a group on a schedule</em></span></a>
+          <a class="dd-item" href="certification-programs.html"><i class="dd-ic">✓</i><span><b>Certification Programs</b><em>Exams and certificates for your learners</em></span></a>
+            </div>
+            <div class="dd-col dd-ind">
+              <p class="dd-h">By industry</p>
+              <div class="dd-grid">
+                <a class="dd-item sm" href="industry-software.html"><i class="dd-ic">‹›</i><span><b>Software</b></span></a>
+                <a class="dd-item sm" href="industry-manufacturing.html"><i class="dd-ic">⚙</i><span><b>Manufacturing</b></span></a>
+                <a class="dd-item sm" href="industry-public-sector.html"><i class="dd-ic">⌂</i><span><b>Public Sector</b></span></a>
+                <a class="dd-item sm" href="industry-retail.html"><i class="dd-ic">◫</i><span><b>Retail</b></span></a>
+                <a class="dd-item sm" href="industry-it-services.html"><i class="dd-ic">▤</i><span><b>IT and Tech Services</b></span></a>
+                <a class="dd-item sm" href="industry-financial-services.html"><i class="dd-ic">$</i><span><b>Financial Services</b></span></a>
+                <a class="dd-item sm" href="industry-healthcare.html"><i class="dd-ic">✚</i><span><b>Healthcare</b></span></a>
+                <a class="dd-item sm" href="industry-education.html"><i class="dd-ic">✎</i><span><b>Education</b></span></a>
+              </div>
+            </div>
+          </div>
+          <div class="dd-foot"><span>Not sure where to start?</span><a href="https://cal.com/classroomio/demo">Talk to our team →</a></div>
+        </div>
+      </div>
+      <div class="dd">
+        <button class="nav-link dd-btn" type="button" aria-expanded="false" aria-controls="resources-menu">Resources <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5l3 3 3-3" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <div class="dd-menu end" id="resources-menu" hidden>
+          <a class="dd-item" href="customers.html"><i class="dd-ic">☺</i><span><b>Customer stories</b><em>See how teams use ClassroomIO</em></span></a>
+          <a class="dd-item" href="blog.html"><i class="dd-ic">✎</i><span><b>Blog</b><em>Articles from the ClassroomIO team</em></span></a>
+          <a class="dd-item" href="https://classroomio.com/help"><i class="dd-ic">?</i><span><b>Help center</b><em>Guides for setting up and using ClassroomIO</em></span></a>
+          <a class="dd-item" href="changelog.html"><i class="dd-ic">◷</i><span><b>Changelog</b><em>What changed in each release</em></span></a>
+          <a class="dd-item" href="roadmap.html"><i class="dd-ic">→</i><span><b>Roadmap</b><em>What we are building next</em></span></a>
+        </div>
+      </div>
+    </nav>
+    <div class="nav-cta">
+      <a class="btn btn-line hide-sm" href="https://classroomio.com/login">Log in</a>
+      <a class="btn btn-blue" href="https://classroomio.com/signup">Start for free</a>
+      <button class="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="sheet" id="burger"><span></span><span></span></button>
+    </div>
+  </div>
+  <div class="sheet" id="sheet" hidden></div>
+</header>
+<main id="top" class="kit">
+
+<section class="hx-orbit" data-hero aria-labelledby="hero-title">
+  <div class="korbit" data-orbit>
+    <svg class="orbit-paths" aria-hidden="true"></svg>
+    <button type="button" class="orbit-ic" data-ring="0" data-phase="0.02" data-name="Claude" style="--i:0"><img src="images/tools/claude-color.svg" alt="Claude"></button>
+    <button type="button" class="orbit-ic" data-ring="0" data-phase="0.19" data-name="Zoom" style="--i:1"><img src="images/tools/zoom.svg" alt="Zoom"></button>
+    <button type="button" class="orbit-ic" data-ring="0" data-phase="0.36" data-name="Okta" style="--i:2"><img src="images/tools/okta.svg" alt="Okta"></button>
+    <button type="button" class="orbit-ic" data-ring="0" data-phase="0.52" data-name="YouTube" style="--i:3"><img src="images/tools/youtube.svg" alt="YouTube"></button>
+    <button type="button" class="orbit-ic" data-ring="0" data-phase="0.69" data-name="Notion" style="--i:4"><img src="images/tools/notion.svg" alt="Notion"></button>
+    <button type="button" class="orbit-ic" data-ring="0" data-phase="0.86" data-name="Zapier" style="--i:12"><img src="images/tools/zapier.svg" alt="Zapier"></button>
+    <button type="button" class="orbit-ic" data-ring="1" data-phase="0.08" data-name="Cursor" style="--i:5"><img src="images/tools/cursor.svg" alt="Cursor"></button>
+    <button type="button" class="orbit-ic" data-ring="1" data-phase="0.22" data-name="Google Drive" style="--i:6"><img src="images/tools/googledrive.svg" alt="Google Drive"></button>
+    <button type="button" class="orbit-ic" data-ring="1" data-phase="0.36" data-name="Codex" style="--i:7"><img src="images/tools/codex-color.svg" alt="Codex"></button>
+    <button type="button" class="orbit-ic" data-ring="1" data-phase="0.5" data-name="Google Meet" style="--i:8"><img src="images/tools/googlemeet.svg" alt="Google Meet"></button>
+    <button type="button" class="orbit-ic" data-ring="1" data-phase="0.64" data-name="Auth0" style="--i:9"><img src="images/tools/auth0.svg" alt="Auth0"></button>
+    <button type="button" class="orbit-ic" data-ring="1" data-phase="0.78" data-name="Vimeo" style="--i:10"><img src="images/tools/vimeo.svg" alt="Vimeo"></button>
+    <button type="button" class="orbit-ic" data-ring="1" data-phase="0.92" data-name="Telegram" style="--i:11"><img src="images/tools/telegram.svg" alt="Telegram"></button>
+    <div class="orbit-copy">
+      <span class="k-pill plain k-fade" style="--d:0">Webhooks · REST API · MCP · Single sign-on</span>
+      <h1 class="k-title" id="hero-title">
+      <span class="ln"><span>Connect ClassroomIO to your</span></span>
+      <span class="ln"><span><span class="tone">CRM, AI tools and sign-in</span></span></span>
+      </h1>
+      <p class="k-sub k-fade" style="--d:1">Send course events to your CRM with webhooks. Let Claude or Cursor build courses for you. Sign learners in with Okta or straight from your own app.</p>
+      <div class="k-ctas k-fade" style="--d:2"><a class="btn btn-blue btn-lg" href="https://classroomio.com/signup">Start for free</a><a class="btn btn-line btn-lg" href="#connect">See what connects ↓</a></div>
+    </div>
+    <div class="stack k-fade" style="--d:3" aria-hidden="true"><div class="stack-n"><span class="ic"><img src="images/logo.svg" alt=""></span><p><b>course.completed sent to your CRM</b><span>Amara finished Onboarding 101</span></p><em>200 OK</em></div><div class="stack-n"><span class="ic"><img src="images/tools/claude-color.svg" alt=""></span><p><b>Claude drafted 4 lessons</b><span>Through the ClassroomIO MCP server</span></p><em>Done</em></div><div class="stack-n"><span class="ic"><img src="images/tools/okta.svg" alt=""></span><p><b>Daniel signed in with Okta</b><span>Single sign-on, no new password</span></p><em>Live</em></div><div class="stack-n"><span class="ic"><img src="images/tools/youtube.svg" alt=""></span><p><b>Video added to Lesson 3</b><span>Pasted from YouTube</span></p><em>Saved</em></div></div>
+  </div>
+</section>
+
+<!-- LOGOS -->
+<section class="logos" aria-label="Teams and tools that work with ClassroomIO">
+  <p class="logos-h">Customers and tools that work with ClassroomIO</p>
+  <div class="marq" id="marq">
+    <div class="marq-track">
+      <ul class="marq-list">
+        <li><img src="https://energis.cloud/wp-content/uploads/Energis-logo-new-color.svg" alt="Energis"></li>
+        <li><img class="mono" src="https://classroomio.com/customer-stories/sensorhubb/logo.png" alt="SensorHubb"></li>
+        <li><img src="https://okayo.fr/logo-sombre.png" alt="Okayo"></li>
+        <li><img src="https://quickeasy.business/wp-content/uploads/elementor/thumbs/QEBS-Logo-scaled-rpo4xlet0k5vfquff4ut3hpo08ojhrufsyof1wjofc.png" alt="QuickEasy Business Systems"></li>
+        <li><img src="https://assets.cdn.clsrio.com/www/home/cursor-logo.png" alt="Cursor"><span>Cursor</span></li>
+        <li><img src="https://assets.cdn.clsrio.com/www/home/claude-logo.svg" alt="Claude Code"><span>Claude Code</span></li>
+        <li><img src="https://assets.cdn.clsrio.com/www/home/codex-logo.png" alt="Codex"><span>Codex</span></li>
+        <li><img src="https://assets.cdn.clsrio.com/www/home/opencode-logo.svg" alt="OpenCode"><span>OpenCode</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="fc-sec" id="connect" aria-label="What connects to ClassroomIO">
+  <article class="fc" data-rv>
+    <div class="fc-media" style="--op:50% 30%">
+      <img class="fc-bg" src="images/team-dev.jpg" alt="A ClassroomIO engineer smiling at his laptop">
+      <div class="g g-bot g-solid"><div class="g-head"><b>Claude</b><span>Connected over MCP</span></div><div class="g-list" data-tick><div class="g-li done"><i class="tick"></i><span>Created course: Partner basics</span></div><div class="g-li"><i class="tick"></i><span>Added 5 lessons from the setup guide</span></div><div class="g-li"><i class="tick"></i><span>Built a 10-question quiz</span></div><div class="g-li"><i class="tick"></i><span>Invited 24 learners to Cohort 3</span></div></div></div>
+    </div>
+    <div class="fc-body">
+      <span class="fc-pill violet">AI assistants</span>
+      <h3 class="fc-h">Run your academy from Claude or Cursor.</h3>
+      <p class="fc-p">Connect Claude, ChatGPT, Cursor or any MCP client that supports sign-in. Ask it to draft a course, add a quiz, invite a cohort or pull this week’s numbers, and it does the work inside your academy.</p>
+      <div class="fc-feat">
+        <span class="fc-feat-l">Features:</span>
+        <ul><li>Claude</li><li>ChatGPT</li><li>Cursor</li><li>Codex</li><li>OpenCode</li></ul>
+      </div>
+      
+    </div>
+  </article>
+  <article class="fc fc-rev" data-rv>
+    <div class="fc-media" style="--op:50% 45%">
+      <img class="fc-bg" src="images/team-laptops.jpg" alt="ClassroomIO team members working on laptops">
+      <div class="g g-bot g-solid"><div class="g-head"><b>Webhook delivered</b><span>200 OK · 84 ms</span></div><div class="g-code"><pre><u>POST</u> https://crm.northwind.io/hooks
+{
+  "event": <em>"course.completed"</em>,
+  "student": <em>"amara@acme.com"</em>,
+  "course": <em>"Onboarding 101"</em>,
+  "score": 92
+}</pre></div></div>
+    </div>
+    <div class="fc-body">
+      <span class="fc-pill ">Webhooks and API</span>
+      <h3 class="fc-h">Tell your other tools when something happens.</h3>
+      <p class="fc-p">Choose from about 25 events, like a new enrollment, a finished course or a certificate. ClassroomIO sends a signed message to your URL, retries if it fails and keeps a log you can replay. Point it at Zapier, Make or Slack to start an automation.</p>
+      <div class="fc-feat">
+        <span class="fc-feat-l">Features:</span>
+        <ul><li>Signed events</li><li>Automatic retries</li><li>Delivery log</li><li>Zapier</li><li>REST API</li></ul>
+      </div>
+      
+    </div>
+  </article>
+  <article class="fc" data-rv>
+    <div class="fc-media" style="--op:50% 40%">
+      <img class="fc-bg" src="https://images.unsplash.com/photo-1758518730037-a16581a040e8?auto=format&fit=crop&w=1400&q=72" alt="Business professionals in a meeting around a table">
+      <div class="g g-bot g-solid"><div class="g-head"><b>Zap: course finished</b><span>On</span></div><div class="g-list" data-tick><div class="g-li done"><i class="tick"></i><span>Catch the ClassroomIO webhook</span><em class="blue">Trigger</em></div><div class="g-li"><i class="tick"></i><span>Add a row in Google Sheets</span><em class="blue">Action</em></div><div class="g-li"><i class="tick"></i><span>Post a message in Slack</span><em class="blue">Action</em></div></div></div>
+    </div>
+    <div class="fc-body">
+      <span class="fc-pill">Zapier</span>
+      <h3 class="fc-h">Automate the rest of your work with Zapier.</h3>
+      <p class="fc-p">Create a Zap that starts with a webhook, then paste its URL into ClassroomIO and pick the events you want. When someone enrols or finishes a course, Zapier can add them to a sheet, update your CRM or post in Slack, with no code. Webhooks are on paid plans.</p>
+      <div class="fc-feat">
+        <span class="fc-feat-l">Features:</span>
+        <ul><li>Zapier webhooks</li><li>Enrollments</li><li>Course completions</li><li>Certificates</li><li>No code</li></ul>
+      </div>
+    </div>
+  </article>
+  <article class="fc fc-rev" data-rv>
+    <div class="fc-media" style="--op:50% 25%">
+      <img class="fc-bg" src="images/team-6.jpg" alt="A ClassroomIO team member smiling">
+      <div class="g g-bot g-solid"><div class="g-head"><b>Sign in to Northwind Academy</b><span>learn.northwind.io</span></div><div class="g-btns" data-cycle="1600"><span class="on"><img src="images/tools/okta.svg" alt="">Continue with Okta</span><span class=""><img src="images/tools/google.svg" alt="">Continue with Google Workspace</span><span class=""><img src="images/tools/auth0.svg" alt="">Continue with Auth0</span><span class=""><img src="images/logo.svg" alt="">Open from the Northwind app</span></div></div>
+    </div>
+    <div class="fc-body">
+      <span class="fc-pill green">Sign-in</span>
+      <h3 class="fc-h">Single sign-on and sign-in from your app.</h3>
+      <p class="fc-p">Turn on single sign-on with Okta, Google Workspace or Auth0. Or sign learners in from your own app with a token, so there’s no second password to remember.</p>
+      <div class="fc-feat">
+        <span class="fc-feat-l">Features:</span>
+        <ul><li>Okta</li><li>Google Workspace</li><li>Auth0</li><li>Sign in from your app</li></ul>
+      </div>
+      <a class="fc-btn" href="https://classroomio.com/signup"><span>Start for free</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+    </div>
+  </article>
+</section>
+
+<section class="ab-sec" id="customers" aria-label="Customer stories">
+  <h2 class="h2 story-h" data-rv>Meet the companies using <span class="tone">ClassroomIO.</span></h2>
+  <div class="ts" id="ts" data-rv>
+    <div class="ts-tabs" role="tablist" aria-label="Customer stories">
+      <button class="ts-tab on" role="tab" aria-selected="true"><img class="mono" src="images/sensorhubb-logo.png" alt="SensorHubb"><i></i></button>
+      <button class="ts-tab" role="tab" aria-selected="false"><img src="https://quickeasy.business/wp-content/uploads/elementor/thumbs/QEBS-Logo-scaled-rpo4xlet0k5vfquff4ut3hpo08ojhrufsyof1wjofc.png" alt="QuickEasy Business Systems"><i></i></button>
+      <button class="ts-tab" role="tab" aria-selected="false"><span>dBlocked · Web3 boot camp</span><i></i></button>
+      <button class="ts-tab" role="tab" aria-selected="false"><span>Dr Ozzy · Academic programs</span><i></i></button>
+    </div>
+
+    <div class="ts-slides">
+      <div class="ts-slide on">
+        <div class="ts-card">
+          <div class="ts-photo">
+            <img src="images/sensorhubb-poster.webp" alt="Andrew Bedell of SensorHubb">
+            <span class="play" aria-hidden="true"></span>
+            <span class="story-len">Customer story · 1:39</span>
+          </div>
+          <div class="ts-body">
+            <blockquote>“I think my favorite part of using ClassroomIO, however, has been the extremely professional and prompt response from their team.”</blockquote>
+            <div class="ts-meta">
+              <span class="ts-chip"><b>Andrew Bedell</b> · Strategy and Operations Intern</span>
+              <span class="ts-chip ts-logo"><img class="mono" src="images/sensorhubb-logo.png" alt="SensorHubb"></span>
+              <a class="ts-link" href="https://assets.cdn.clsrio.com/www/home/andrew-bedell-sensorhubb-website.mp4" target="_blank" rel="noopener">Watch the story <span>›</span></a>
+            </div>
+          </div>
+        </div>
+        <div class="ts-stats">
+          <div><b>5 stars</b><span>What Andrew would give ClassroomIO</span></div>
+          <div><b>Recommended</b><span>For any SaaS platform that trains its customers</span></div>
+          <div><b>Self-paced</b><span>Customer training that teaches SensorHubb customers the product</span></div>
+        </div>
+      </div>
+
+      <div class="ts-slide">
+        <div class="ts-card">
+          <div class="ts-photo ts-portrait"><img src="images/jody.webp" alt="Jody Segers"></div>
+          <div class="ts-body">
+            <blockquote>“We love it because it helps us get training material out to clients, while clients can also monitor progress of their staff.”</blockquote>
+            <div class="ts-meta">
+              <span class="ts-chip"><b>Jody Segers</b> · MD, QuickEasy Business Systems</span>
+              <span class="ts-chip ts-logo"><img src="https://quickeasy.business/wp-content/uploads/elementor/thumbs/QEBS-Logo-scaled-rpo4xlet0k5vfquff4ut3hpo08ojhrufsyof1wjofc.png" alt="QuickEasy Business Systems"></span>
+            </div>
+          </div>
+        </div>
+        <div class="ts-stats">
+          <div><b>Paid and free</b><span>Training classes set up for their clients</span></div>
+          <div><b>Staff progress</b><span>Clients follow how their own teams are doing</span></div>
+          <div><b>Customised</b><span>ClassroomIO tailored to their needs with our team</span></div>
+        </div>
+      </div>
+
+      <div class="ts-slide">
+        <div class="ts-card">
+          <div class="ts-photo"><img src="https://assets.cdn.clsrio.com/blog/pranav-web3-bootcamp-hit-100students.png" alt="Pranav Singhal's Web3 boot camp on ClassroomIO"></div>
+          <div class="ts-body">
+            <blockquote>“ClassroomIO really helped me bootstrap my program. The dashboard is extremely intuitive. I could navigate most of it without any help.”</blockquote>
+            <div class="ts-meta">
+              <span class="ts-chip"><b>Pranav Singhal</b> · Web3 instructor, dBlocked</span>
+              <a class="ts-link" href="https://classroomio.com/blog/pranav-hits-100-students">Read the story <span>›</span></a>
+            </div>
+          </div>
+        </div>
+        <div class="ts-stats">
+          <div><b>100+</b><span>Students in his Web3 boot camp</span></div>
+          <div><b>One flat plan</b><span>Instead of paying for a site template and plugins</span></div>
+          <div><b>Self-serve</b><span>Found his way around the dashboard without support</span></div>
+        </div>
+      </div>
+
+      <div class="ts-slide">
+        <div class="ts-card">
+          <div class="ts-photo ts-portrait"><img src="images/drozzy.webp" alt="Dr Ozzy"></div>
+          <div class="ts-body">
+            <blockquote>“ClassroomIO helps me focus on the learning experience rather than getting caught up in a complicated platform.”</blockquote>
+            <div class="ts-meta">
+              <span class="ts-chip"><b>Dr Ozzy</b> · Academic Programs Coordinator</span>
+            </div>
+          </div>
+        </div>
+        <div class="ts-stats">
+          <div><b>Fast</b><span>And user friendly, in Dr Ozzy's words</span></div>
+          <div><b>Recommended</b><span>To friends and colleagues who deliver courses</span></div>
+          <div><b>Learner first</b><span>Time goes into the learning, not the platform</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="fx" id="get-started" aria-label="Ready to help customers get more from your product?">
+  <div class="fx-copy">
+    <h2 class="h2" data-rv>Ready to help<br> customers get more<br> <span class="tone">from your product?</span></h2>
+    <p class="sub" data-rv>Start free, or talk to us if you want a hand setting things up.</p>
+    <div class="fx-ctas" data-rv><a class="btn btn-blue btn-lg" href="https://classroomio.com/signup">Start for free</a><a class="btn btn-line btn-lg" href="https://cal.com/classroomio/demo">Book a demo</a></div>
+  </div>
+  <div class="fx-stage" id="fx-stage" role="img" aria-label="Documents, videos, slides, images, SCORM packages and AI agents flowing into ClassroomIO and coming out as a course plan, lessons and quizzes, a branded academy and certificates">
+    <svg class="fx-svg" id="fx-svg" aria-hidden="true"></svg>
+    <span class="fx-tip" id="fx-tip"></span>
+  </div>
+</section>
+</main>
+
+<footer class="ft rails" data-site-footer></footer>
+
+<script src="mobile-menu.js?v=4"></script>
+<script src="site-footer.js?v=9"></script>
+<script src="kit.js?v=4"></script>
+<script src="stories.js?v=2"></script>
+<script src="flow.js?v=7"></script>
+
+</body>
+</html>

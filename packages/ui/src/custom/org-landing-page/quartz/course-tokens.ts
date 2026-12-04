@@ -41,5 +41,8 @@ export const courseTokens: CourseLandingTokens = tokenize({
   pricingAmount:
     'ui:text-5xl ui:text-[var(--landing-fg)]' +
     ' ui:[font-weight:var(--landing-heading-weight)]' +
-    ' ui:[letter-spacing:var(--landing-heading-tracking)]'
+    ' ui:[letter-spacing:var(--landing-heading-tracking)]',
+  heroHeading:
+    'ui:text-[clamp(2rem,4.4vw,3.125rem)] ui:leading-[1.06] ui:[font-weight:var(--landing-heading-weight)] ui:[letter-spacing:var(--landing-heading-tracking)]',
+  heroSubheading: 'ui:text-[17px] ui:leading-relaxed'
 });

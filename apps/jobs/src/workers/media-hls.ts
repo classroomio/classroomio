@@ -11,6 +11,7 @@ import { mintEncoderJobToken } from '@cio/core/services/assets/encoder-token';
 import { errorMessage } from '../utils/cancel';
 import { env } from '../config/env';
 import { log } from '../utils/logger';
+import { registerWorkerShutdown } from '../utils/shutdown';
 import { isFlyEncoderConfigured, startEncoderMachine } from '../services/fly-machines';
 
 /**
@@ -120,12 +121,8 @@ worker.on('failed', async (job, err) => {
 worker.on('ready', () => log.info('hls-dispatch-ready', { concurrency, queue: QUEUE_NAMES.mediaHls }));
 worker.on('error', (err) => log.error('hls-dispatch-error', { error: errorMessage(err) }));
 
-const shutdown = async (signal: string) => {
-  log.info('hls-dispatch-shutdown', { signal });
+registerWorkerShutdown('media-hls', async () => {
+  log.info('hls-dispatch-shutdown');
   await worker.close();
   await connection.quit();
-  process.exit(0);
-};
-
-process.on('SIGTERM', () => void shutdown('SIGTERM'));
-process.on('SIGINT', () => void shutdown('SIGINT'));
+});

@@ -7,6 +7,7 @@
 
   import { t } from '$lib/utils/functions/translations';
   import type { AudienceAnalyticsCourse } from '../utils/types';
+  import { isAudienceCourseComplete } from '../utils/audience-utils';
 
   let {
     course
@@ -15,7 +16,7 @@
   } = $props();
 
   function isComplete(c: AudienceAnalyticsCourse): boolean {
-    return c.lessons_count > 0 && c.lessons_completed === c.lessons_count;
+    return isAudienceCourseComplete(c);
   }
 
   function gradeLabel(grade: number | null): string {
@@ -29,7 +30,7 @@
       {#if course.bannerImage}
         <img src={course.bannerImage} alt="" class="h-full w-full object-cover" />
       {:else}
-        <img src="/images/classroomio-course-img-template.jpg" alt="" class="h-full w-full object-cover" />
+        <img src="/images/course-default-image.webp" alt="" class="h-full w-full object-cover" />
       {/if}
     </div>
     <div class="flex min-w-0 flex-1 flex-col gap-1">
