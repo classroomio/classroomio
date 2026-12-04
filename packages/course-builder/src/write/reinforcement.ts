@@ -245,30 +245,28 @@ export async function checkReinforcement(
       reason: `key term "${term.term}" left out of the matching game: ${reason}`
     });
   }
-  const game = await Promise.all(
-    offered.rounds.map((round) =>
-      run(async () => {
-        if (new Set(round.map((term) => term.lessonKey)).size === 1) return round;
+  const game = await mapLimit(offered.rounds, offered.rounds.length, (round) =>
+    run(async () => {
+      if (new Set(round.map((term) => term.lessonKey)).size === 1) return round;
 
-        const matched = await withRetries(
-          () => checkTermPairs(caller, round, blocks, options.signal),
-          options.signal
-        ).catch((error: unknown) => failed(error));
-        const kept = typeof matched === 'string' ? [] : round.filter((_, index) => !matched[index]);
-        for (const [index, term] of round.entries()) {
-          const problem = typeof matched === 'string' ? matched : matched[index];
-          if (problem) {
-            removed.push({
-              kind: 'lesson',
-              target: lessonTarget(term.lessonKey),
-              reason: `key term "${term.term}" left out of the matching game: ${problem}`
-            });
-          }
+      const matched = await withRetries(
+        () => checkTermPairs(caller, round, blocks, options.signal),
+        options.signal
+      ).catch((error: unknown) => failed(error));
+      const kept = typeof matched === 'string' ? [] : round.filter((_, index) => !matched[index]);
+      for (const [index, term] of round.entries()) {
+        const problem = typeof matched === 'string' ? matched : matched[index];
+        if (problem) {
+          removed.push({
+            kind: 'lesson',
+            target: lessonTarget(term.lessonKey),
+            reason: `key term "${term.term}" left out of the matching game: ${problem}`
+          });
         }
+      }
 
-        return kept;
-      })
-    )
+      return kept;
+    })
   );
 
   return {

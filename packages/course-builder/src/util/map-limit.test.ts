@@ -22,4 +22,21 @@ describe('mapLimit', () => {
     expect(results).toEqual([2, 4, 6, 8]);
     expect(most).toBe(2);
   });
+
+  it('rejects with the first failure only once the items still running have settled, starting no other', async () => {
+    const started: number[] = [];
+    let settled = false;
+    const mapped = mapLimit([1, 2, 3], 2, async (item) => {
+      started.push(item);
+      if (item === 1) throw new Error('first');
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      settled = true;
+
+      return item;
+    });
+
+    await expect(mapped).rejects.toThrow('first');
+    expect(settled).toBe(true);
+    expect(started).toEqual([1, 2]);
+  });
 });
