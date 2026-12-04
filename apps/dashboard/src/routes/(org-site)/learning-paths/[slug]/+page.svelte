@@ -17,7 +17,7 @@
       '@context': 'https://schema.org',
       '@type': 'Course',
       name: detail.title,
-      description: detail.description || '',
+      description: data.pageMetaTags.description ?? '',
       provider: {
         '@type': 'Organization',
         name: orgName

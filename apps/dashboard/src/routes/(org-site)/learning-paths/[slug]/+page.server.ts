@@ -218,7 +218,11 @@ export const load = async ({ params, parent, url }) => {
 
   const canonicalUrl = new URL(`/learning-paths/${params.slug}`, `${url.origin}`).href;
   const pageTitle = `${detail.title} · ${org.name}`;
-  const pageDescription = detail.description;
+  const pageDescription = detail.description
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
 
   const pageMetaTags: MetaTagsProps = Object.freeze({
     title: pageTitle,

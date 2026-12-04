@@ -1,7 +1,8 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import type { LearningPathHero, LearningPathLandingPageLabels, OrgLandingPageTheme } from './types';
-  import { safeHref } from './safe-href';
+  import LandingButton from './landing-button.svelte';
+  import SafeHtmlContent from '../safe-html-content/safe-html-content.svelte';
   import { courseLandingTokens } from './course-landing-page.tokens';
   import CheckIcon from '@lucide/svelte/icons/check';
   import StarIcon from '@lucide/svelte/icons/star';
@@ -125,9 +126,11 @@
             <h1 class="{t.heroHeading} ui:text-[var(--landing-fg)] ui:mb-4">
               {hero.heading}
             </h1>
-            <p class="{t.heroSubheading} ui:text-[var(--landing-fg-muted)] ui:max-w-2xl">
-              {hero.subheading}
-            </p>
+            <div
+              class="{t.heroSubheading} ui:text-[var(--landing-fg-muted)] ui:max-w-2xl ui:[&_p+p]:mt-3 ui:[&_ul]:list-disc ui:[&_ul]:pl-5 ui:[&_ol]:list-decimal ui:[&_ol]:pl-5 ui:[&_a]:underline"
+            >
+              <SafeHtmlContent content={hero.subheading} />
+            </div>
           </div>
 
           <!-- Instructors Stack -->
@@ -160,12 +163,15 @@
 
           <!-- CTA Row -->
           <div class="ui:flex ui:flex-wrap ui:items-center ui:gap-4 ui:pt-2">
-            <a
-              href={safeHref(hero.primaryAction?.href ?? '#pricing')}
-              class="ui:inline-flex ui:items-center ui:justify-center ui:px-6 ui:py-3.5 ui:text-base ui:font-semibold ui:text-[var(--landing-accent-fg)] ui:bg-[var(--landing-accent)] ui:[border-radius:var(--landing-radius-button)] ui:hover:opacity-95 ui:transition-all ui:shadow-md"
+            <LandingButton
+              variant="primary"
+              size="lg"
+              href={hero.primaryAction?.href ?? '#pricing'}
+              onclick={hero.primaryAction?.onclick}
+              disabled={hero.primaryAction?.disabled}
             >
               {hero.primaryAction?.label ?? labels?.enrollWithCostLabel?.(costDisplay) ?? `Enroll · ${costDisplay}`}
-            </a>
+            </LandingButton>
             {#if savingsAmount && savingsDisplay}
               <span
                 class="ui:inline-flex ui:items-center ui:px-3 ui:py-2 ui:text-xs ui:font-semibold ui:bg-[var(--landing-accent)]/10 ui:text-[var(--landing-accent)]"
@@ -258,12 +264,16 @@
             </ul>
 
             <div class="ui:flex ui:flex-col ui:gap-2">
-              <a
-                href={safeHref(hero.primaryAction?.href ?? '#pricing')}
-                class="ui:w-full ui:inline-flex ui:items-center ui:justify-center ui:px-6 ui:py-3.5 ui:text-base ui:font-semibold ui:text-[var(--landing-accent-fg)] ui:bg-[var(--landing-accent)] ui:[border-radius:var(--landing-radius-button)] ui:hover:opacity-95 ui:transition-all ui:text-center ui:shadow-md"
+              <LandingButton
+                variant="primary"
+                size="lg"
+                class="ui:w-full"
+                href={hero.primaryAction?.href ?? '#pricing'}
+                onclick={hero.primaryAction?.onclick}
+                disabled={hero.primaryAction?.disabled}
               >
                 {labels?.enrollPathLabel ?? 'Enroll in this path'}
-              </a>
+              </LandingButton>
               <p class="ui:text-xs ui:text-[var(--landing-fg-muted)] ui:text-center">
                 {#if (hero.reviewsCount ?? 0) > 0}
                   {labels?.socialProofLabel?.(
