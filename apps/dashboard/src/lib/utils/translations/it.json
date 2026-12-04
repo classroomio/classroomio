@@ -4582,7 +4582,8 @@
           "bullet_reinstate": "Puoi ripristinarlo in qualsiasi momento. Torna lo stesso codice.",
           "cancel": "Annulla",
           "confirm_revoke": "Revoca certificato",
-          "dropdown_certificate": "Certificato"
+          "dropdown_certificate": "Certificato",
+          "activity_reinstated": "Certificato ripristinato"
         },
         "snackbar": {
           "failed_load_certificate": "Impossibile caricare il certificato",

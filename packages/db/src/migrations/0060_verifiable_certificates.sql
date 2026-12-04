@@ -38,4 +38,16 @@ BEGIN
     END LOOP;
   END LOOP;
 END $$;--> statement-breakpoint
-CREATE UNIQUE INDEX "course_certificate_issue_course_profile_cycle_key" ON "course_certificate_issue" USING btree ("course_id","profile_id","cycle_number");
+CREATE UNIQUE INDEX "course_certificate_issue_course_profile_cycle_key" ON "course_certificate_issue" USING btree ("course_id","profile_id","cycle_number");--> statement-breakpoint
+CREATE TABLE "course_certificate_issue_event" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"certificate_issue_id" uuid NOT NULL,
+	"action" varchar(20) NOT NULL,
+	"actor_id" uuid,
+	"reason" text,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+--> statement-breakpoint
+ALTER TABLE "course_certificate_issue_event" ADD CONSTRAINT "course_certificate_issue_event_issue_id_fkey" FOREIGN KEY ("certificate_issue_id") REFERENCES "public"."course_certificate_issue"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "course_certificate_issue_event" ADD CONSTRAINT "course_certificate_issue_event_actor_id_fkey" FOREIGN KEY ("actor_id") REFERENCES "public"."profile"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+CREATE INDEX "idx_course_certificate_issue_event_issue_id" ON "course_certificate_issue_event" USING btree ("certificate_issue_id");

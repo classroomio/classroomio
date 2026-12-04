@@ -4730,7 +4730,8 @@
           "bullet_reinstate": "いつでも元に戻すことができます。同じコードが戻ってきます。",
           "cancel": "キャンセル",
           "confirm_revoke": "証明書の取り消し",
-          "dropdown_certificate": "証明書"
+          "dropdown_certificate": "証明書",
+          "activity_reinstated": "証明書が回復されました"
         },
         "snackbar": {
           "failed_load_certificate": "証明書のロードに失敗しました",

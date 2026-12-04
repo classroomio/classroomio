@@ -19,7 +19,7 @@
   const certificatesExpire = $derived(expiresAfterMonths != null);
   const verifyAddressExample = $derived(`${$currentOrgDomain.replace(/\/$/, '')}/verify?code=XXXX-XXXX`);
 
-  function handleUpdate(patch: Partial<NonNullable<typeof courseApi.course>['certificate']>) {
+  function handleUpdate(patch: Partial<NonNullable<NonNullable<typeof courseApi.course>['certificate']>>) {
     if (!courseApi.course) return;
 
     if ('emailMessage' in patch) {

@@ -1749,7 +1749,8 @@
           "bullet_reinstate": "Você pode restabelecer a qualquer momento. O mesmo código volta.",
           "cancel": "Cancelar",
           "confirm_revoke": "Revogar certificado",
-          "dropdown_certificate": "Certificado"
+          "dropdown_certificate": "Certificado",
+          "activity_reinstated": "Certificado reintegrado"
         },
         "snackbar": {
           "failed_load_certificate": "Falha ao carregar certificado",

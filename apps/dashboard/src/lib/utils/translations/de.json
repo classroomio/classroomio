@@ -1749,7 +1749,8 @@
           "bullet_reinstate": "Du kannst es jederzeit wiederherstellen. Derselbe Code kommt zurück.",
           "cancel": "Abbrechen",
           "confirm_revoke": "Zertifikat widerrufen",
-          "dropdown_certificate": "Zertifikat"
+          "dropdown_certificate": "Zertifikat",
+          "activity_reinstated": "Zertifikat wiederhergestellt"
         },
         "snackbar": {
           "failed_load_certificate": "Zertifikat konnte nicht geladen werden",

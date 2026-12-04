@@ -3,10 +3,13 @@ import type { TCertificateRevoke } from '@cio/utils/validation/certificate/manag
 import {
   getCertificateById,
   getLatestCertificateByCourseProfile,
+  insertCertificateIssueEvent,
+  listCertificateIssueEvents,
   reinstateCertificate,
   revokeCertificate,
   updateCertificateMetadata
 } from '@cio/db/queries/certificate/certificate';
+import { db } from '@cio/db/drizzle';
 import { getCourseOrganizationId } from '@cio/db/queries/tag';
 import { getCourseById, getProfileById } from '@cio/db/queries';
 import { assertCertificatesEnabled } from '@api/services/course/certificate-plan';
@@ -21,7 +24,10 @@ async function getCourseCertificateOrThrow(courseId: string, certificateId: stri
   return certificate;
 }
 
-/** Returns the latest certificate of a learner in the course with the learner, the course and who revoked it. */
+/**
+ * Returns the latest certificate of a learner in the course with the learner, the course, who revoked it and its
+ * revoke/reinstate activity log, newest first.
+ */
 export async function getCourseMemberCertificateDetails(courseId: string, profileId: string) {
   const [courseRow] = await getCourseById(courseId);
   if (!courseRow) {
@@ -36,9 +42,11 @@ export async function getCourseMemberCertificateDetails(courseId: string, profil
   const profile = await getProfileById(profileId);
   const revokedByProfile = certificate.revokedBy ? await getProfileById(certificate.revokedBy) : null;
   const revokedByName = revokedByProfile?.fullname ?? null;
+  const events = await listCertificateIssueEvents(certificate.id);
 
   return {
     certificate: { ...certificate, revokedByName },
+    events,
     profile: profile ? { id: profile.id, fullname: profile.fullname, email: profile.email } : null,
     course: { id: courseRow.id, title: courseRow.title }
   };
@@ -61,7 +69,17 @@ export async function revokeCourseCertificate(
 
   const revokeReason = payload.note ? `${payload.reason} · ${payload.note}` : payload.reason;
   const revokedAt = new Date().toISOString();
-  const updated = await revokeCertificate(certificateId, { revokedAt, revokedBy: actorId, revokeReason });
+  const updated = await db.transaction(async (tx) => {
+    const revoked = await revokeCertificate(certificateId, { revokedAt, revokedBy: actorId, revokeReason }, tx);
+    if (!revoked) return null;
+
+    await insertCertificateIssueEvent(
+      { certificateIssueId: certificateId, action: 'revoked', actorId, reason: revokeReason, createdAt: revokedAt },
+      tx
+    );
+
+    return revoked;
+  });
   if (!updated) {
     throw new AppError('Certificate already revoked', ErrorCodes.VALIDATION_ERROR, 400);
   }
@@ -69,11 +87,21 @@ export async function revokeCourseCertificate(
   return updated;
 }
 
-/** Clears the revocation of a certificate of the course. Throws 400 when the certificate is not revoked. */
-export async function reinstateCourseCertificate(courseId: string, certificateId: string) {
+/**
+ * Clears the revocation of a certificate of the course and records `actorId` in its activity log, which keeps the
+ * earlier revocation. Throws 400 when the certificate is not revoked.
+ */
+export async function reinstateCourseCertificate(courseId: string, certificateId: string, actorId: string | null) {
   await getCourseCertificateOrThrow(courseId, certificateId);
 
-  const updated = await reinstateCertificate(certificateId);
+  const updated = await db.transaction(async (tx) => {
+    const reinstated = await reinstateCertificate(certificateId, tx);
+    if (!reinstated) return null;
+
+    await insertCertificateIssueEvent({ certificateIssueId: certificateId, action: 'reinstated', actorId }, tx);
+
+    return reinstated;
+  });
   if (!updated) {
     throw new AppError('Certificate is not revoked', ErrorCodes.VALIDATION_ERROR, 400);
   }

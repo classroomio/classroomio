@@ -1749,7 +1749,8 @@
           "bullet_reinstate": "Du kan genoprette det når som helst. Den samme kode kommer tilbage.",
           "cancel": "Annuller",
           "confirm_revoke": "Tilbagekald certifikat",
-          "dropdown_certificate": "Certifikat"
+          "dropdown_certificate": "Certifikat",
+          "activity_reinstated": "Certifikatet genindført"
         },
         "snackbar": {
           "failed_load_certificate": "Kunne ikke indlæse certifikat",

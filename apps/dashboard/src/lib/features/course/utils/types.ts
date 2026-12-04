@@ -761,3 +761,10 @@ export type RemoveLessonPlacementRequest = LessonBlocksRoute['placements'][':pla
 export type UpdateLessonBlockRequest = LessonBlocksRoute[':blockId']['$patch'];
 export type UpdateLessonBlockLocaleRequest = LessonBlocksRoute[':blockId']['locale'][':locale']['$put'];
 export type DuplicateLessonBlockRequest = LessonBlocksRoute[':blockId']['duplicate']['$post'];
+
+export type GetCourseMemberCertificateRequest =
+  (typeof classroomio.course)[':courseId']['certificates'][':memberId']['$get'];
+export type CourseMemberCertificateEvents = Extract<
+  InferResponseType<GetCourseMemberCertificateRequest>,
+  { success: true }
+>['data']['events'];

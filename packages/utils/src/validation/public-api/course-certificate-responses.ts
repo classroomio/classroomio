@@ -1,5 +1,6 @@
 import * as z from 'zod';
 
+import { CERTIFICATE_EVENT_ACTIONS } from '../../certificate/certificate-events';
 import { ZPublicApiCertificateDesign } from './course-certificate';
 
 // Response shapes for OpenAPI docs only; handlers don't validate against them. Timestamps are Postgres text, not strict ISO.
@@ -63,7 +64,18 @@ export const ZPublicApiCertificateDetailResponse = z.object({
   issuedAt: z.string(),
   expiresAt: z.string().nullable(),
   revokedAt: z.string().nullable(),
-  metadata: z.record(z.string(), z.string()).nullable()
+  metadata: z.record(z.string(), z.string()).nullable(),
+  events: z
+    .array(
+      z.object({
+        action: z.enum(CERTIFICATE_EVENT_ACTIONS),
+        actorId: z.string().nullable().describe('Who revoked or reinstated it, null if that profile was deleted.'),
+        actorName: z.string().nullable(),
+        reason: z.string().nullable().describe('The revocation reason; null for reinstatements.'),
+        createdAt: z.string()
+      })
+    )
+    .describe('Revoke and reinstate history, newest first.')
 });
 
 export const ZPublicApiCertificateActionResponse = z.object({

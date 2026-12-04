@@ -1749,7 +1749,8 @@
           "bullet_reinstate": "आप कभी भी पुनर्स्थापित कर सकते हैं। वही कोड वापस आएगा।",
           "cancel": "रद्द करें",
           "confirm_revoke": "प्रमाणपत्र निरस्त करें",
-          "dropdown_certificate": "प्रमाणपत्र"
+          "dropdown_certificate": "प्रमाणपत्र",
+          "activity_reinstated": "प्रमाणपत्र बहाल"
         },
         "snackbar": {
           "failed_load_certificate": "प्रमाणपत्र लोड नहीं हो सका",

@@ -1749,7 +1749,8 @@
           "bullet_reinstate": "Bạn có thể khôi phục bất cứ lúc nào. Cùng mã sẽ quay lại.",
           "cancel": "Hủy",
           "confirm_revoke": "Thu hồi chứng chỉ",
-          "dropdown_certificate": "Chứng chỉ"
+          "dropdown_certificate": "Chứng chỉ",
+          "activity_reinstated": "Đã khôi phục chứng chỉ"
         },
         "snackbar": {
           "failed_load_certificate": "Không tải được chứng chỉ",

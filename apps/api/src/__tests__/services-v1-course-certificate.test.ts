@@ -44,7 +44,9 @@ vi.mock('@cio/db/queries/certificate/certificate', () => ({
   getLatestCertificatesByCourseProfiles: vi.fn(),
   updateCertificateMetadata: vi.fn(),
   revokeCertificate: vi.fn(),
-  reinstateCertificate: vi.fn()
+  reinstateCertificate: vi.fn(),
+  insertCertificateIssueEvent: vi.fn(),
+  listCertificateIssueEvents: vi.fn().mockResolvedValue([])
 }));
 
 vi.mock('@cio/db/queries', () => ({
@@ -96,6 +98,8 @@ import {
   getLatestCertificatesByCourseProfiles,
   updateCertificateMetadata,
   revokeCertificate,
+  insertCertificateIssueEvent,
+  listCertificateIssueEvents,
   reinstateCertificate
 } from '@cio/db/queries/certificate/certificate';
 import { getOrganizationById, getProfileById } from '@cio/db/queries';
@@ -716,8 +720,50 @@ describe('services/v1/courses/certificates', () => {
         verifyCode: '7KQM-4XH2',
         verifyUrl: expect.stringMatching(/\/verify\?code=7KQM-4XH2$/),
         status: 'valid',
-        metadata: { employeeId: 'EMP-1' }
+        metadata: { employeeId: 'EMP-1' },
+        events: []
       });
+    });
+
+    it('returns the revoke and reinstate history in the details', async () => {
+      vi.mocked(listCertificateIssueEvents).mockResolvedValueOnce([
+        {
+          id: 'event-2',
+          action: 'reinstated',
+          actorId: ACTOR_ID,
+          actorName: 'Grace Hopper',
+          reason: null,
+          createdAt: '2026-02-02T00:00:00Z'
+        },
+        {
+          id: 'event-1',
+          action: 'revoked',
+          actorId: ACTOR_ID,
+          actorName: 'Grace Hopper',
+          reason: 'Issued by mistake',
+          createdAt: '2026-02-01T00:00:00Z'
+        }
+      ]);
+
+      const details = await getPublicApiCertificateDetailsService(ORG_ID, ACTOR_ID, certificateParams);
+
+      expect(listCertificateIssueEvents).toHaveBeenCalledWith(CERTIFICATE_ID);
+      expect(details.events).toEqual([
+        {
+          action: 'reinstated',
+          actorId: ACTOR_ID,
+          actorName: 'Grace Hopper',
+          reason: null,
+          createdAt: '2026-02-02T00:00:00Z'
+        },
+        {
+          action: 'revoked',
+          actorId: ACTOR_ID,
+          actorName: 'Grace Hopper',
+          reason: 'Issued by mistake',
+          createdAt: '2026-02-01T00:00:00Z'
+        }
+      ]);
     });
 
     it('records the key creator as the revoker and joins the reason and note', async () => {
@@ -731,12 +777,42 @@ describe('services/v1/courses/certificates', () => {
         note: 'Wrong learner'
       });
 
-      expect(revokeCertificate).toHaveBeenCalledWith(CERTIFICATE_ID, {
-        revokedAt: expect.any(String),
-        revokedBy: ACTOR_ID,
-        revokeReason: 'Issued by mistake · Wrong learner'
-      });
+      expect(revokeCertificate).toHaveBeenCalledWith(
+        CERTIFICATE_ID,
+        {
+          revokedAt: expect.any(String),
+          revokedBy: ACTOR_ID,
+          revokeReason: 'Issued by mistake · Wrong learner'
+        },
+        fakeTx
+      );
+      expect(insertCertificateIssueEvent).toHaveBeenCalledWith(
+        {
+          certificateIssueId: CERTIFICATE_ID,
+          action: 'revoked',
+          actorId: ACTOR_ID,
+          reason: 'Issued by mistake · Wrong learner',
+          createdAt: expect.any(String)
+        },
+        fakeTx
+      );
       expect(result.status).toBe('revoked');
+    });
+
+    it('records the key creator in the history when reinstating', async () => {
+      vi.mocked(getCertificateById).mockResolvedValue({
+        ...issuedCertificate,
+        revokedAt: '2026-02-01T00:00:00Z'
+      } as unknown as TCertificateRow);
+      vi.mocked(reinstateCertificate).mockResolvedValue(issuedCertificate as unknown as TCertificateRow);
+
+      await reinstatePublicApiCertificateService(ORG_ID, ACTOR_ID, certificateParams);
+
+      expect(reinstateCertificate).toHaveBeenCalledWith(CERTIFICATE_ID, fakeTx);
+      expect(insertCertificateIssueEvent).toHaveBeenCalledWith(
+        { certificateIssueId: CERTIFICATE_ID, action: 'reinstated', actorId: ACTOR_ID },
+        fakeTx
+      );
     });
 
     it('refuses to revoke a certificate twice or reinstate one that is not revoked', async () => {
@@ -805,6 +881,7 @@ describe('services/v1/courses/certificates', () => {
       await expect(
         revokePublicApiCertificateService(ORG_ID, ACTOR_ID, certificateParams, { reason: 'Issued by mistake' })
       ).rejects.toMatchObject({ statusCode: 400 });
+      expect(insertCertificateIssueEvent).not.toHaveBeenCalled();
     });
   });
 });

@@ -4705,6 +4705,7 @@
           "reason": "Reason",
           "activity": "Activity",
           "activity_revoked": "Certificate revoked",
+          "activity_reinstated": "Certificate reinstated",
           "activity_issued": "Certificate issued",
           "activity_issued_desc": "Automatic, on course completion · {date}",
           "activity_completed": "Course completed",

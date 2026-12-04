@@ -138,7 +138,7 @@ export function registerCourseCertificateTools(server: McpServer, apiClient: Cla
 
   server.tool(
     'get_course_certificate_details',
-    `Get full details of an issued certificate including profile, verify code, status, metadata and expiration; ${COURSE_TEAM_RULE}.`,
+    `Get full details of an issued certificate including profile, verify code, status, metadata, expiration and its revoke/reinstate history (events, newest first); ${COURSE_TEAM_RULE}.`,
     getCertificateDetailsShape,
     READ_ONLY,
     async (args) => {
@@ -162,7 +162,7 @@ export function registerCourseCertificateTools(server: McpServer, apiClient: Cla
 
   server.tool(
     'reinstate_course_certificate',
-    `Reinstate a previously revoked certificate, clearing the revocation fields; ${COURSE_TEAM_RULE}.`,
+    `Reinstate a previously revoked certificate, clearing the revocation fields; ${COURSE_TEAM_RULE}. The API key creator is recorded in the certificate's history, which keeps the earlier revocation.`,
     reinstateCertificateShape,
     WRITE,
     async (args) => {

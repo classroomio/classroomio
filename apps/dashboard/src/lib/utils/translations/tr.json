@@ -4582,7 +4582,8 @@
           "bullet_reinstate": "İstediğin zaman geri alabilirsin. Aynı kod geri gelir.",
           "cancel": "İptal",
           "confirm_revoke": "Sertifikayı iptal et",
-          "dropdown_certificate": "Sertifika"
+          "dropdown_certificate": "Sertifika",
+          "activity_reinstated": "Sertifika yeniden etkinleştirildi"
         },
         "snackbar": {
           "failed_load_certificate": "Sertifika yüklenemedi",

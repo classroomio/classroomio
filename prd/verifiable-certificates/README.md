@@ -167,6 +167,7 @@ courseCertificateIssue:
   unique (courseId, profileId, cycleNumber)     // cycleNumber = 1 for standard courses; check existing compliance rows and decide the fate of course_certificate_issue_record_id_key
 ```
 
+- Revoke and reinstate history lives in `course_certificate_issue_event` (`certificateIssueId` → issue, cascade delete; `action` `revoked` | `reinstated`; `actorId` → profile, set null on delete; `reason`, set for revocations; `createdAt`). Reinstating clears the `revoked*` columns on the issue but keeps the earlier `revoked` event, and each action writes its event in the same transaction as the issue update.
 - `status` is retained for the compliance job but is not an input to verification.
 - Verification status is computed in one pure function, `resolveCertificateStatus({ revokedAt, expiresAt }, now)`, shared by the page route, the learner card and the admin drawer.
 - Indexes: unique on `verifyCode`; existing indexes on course, profile and status stay.
@@ -218,8 +219,8 @@ Implement it by reusing `getDashboardBaseUrl(org)` in `@cio/core/config/dashboar
 | --- | --- | --- | --- |
 | GET | `/verify/:code` | Public, rate limited | Resolve a code to the public view model (status, recipient name, course, org brand, dates, custom fields) |
 | GET | `/public-api/v1/certificates/verify/:code` | API key `course:certificate:read` | Verify a certificate by code for third parties (same 404/null for unknown/foreign/malformed; no plan check) |
-| GET | `/course/:courseId/certificates/:memberId` | Course team | Certificate details for the People drawer |
-| GET | `/public-api/v1/courses/:courseId/certificates/:certificateId` | API key `course:certificate:read` + course team | Full certificate details (profile, verify code, status `valid`/`expired`/`revoked`, metadata, expiry) |
+| GET | `/course/:courseId/certificates/:memberId` | Course team | Certificate details and revoke/reinstate history for the People drawer |
+| GET | `/public-api/v1/courses/:courseId/certificates/:certificateId` | API key `course:certificate:read` + course team | Full certificate details (profile, verify code, status `valid`/`expired`/`revoked`, metadata, expiry, and `events`: the revoke/reinstate history, newest first, with actor, time and revocation reason) |
 | PUT | `/course/:courseId/certificates/:certificateId/metadata` | Course team | Set custom field values |
 | PUT | `/public-api/v1/courses/:courseId/certificates/:certificateId/metadata` | API key `course:certificate:write` + course team | Update metadata values (max 5 keys, ~40-char key, 500-char value) |
 | POST | `/course/:courseId/certificates/:certificateId/revoke` | Course team | Revoke with required reason |

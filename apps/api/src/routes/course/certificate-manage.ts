@@ -60,7 +60,8 @@ export const certificateManageRouter = new Hono()
     async (c) => {
       try {
         const { courseId, certificateId } = c.req.valid('param');
-        const updated = await reinstateCourseCertificate(courseId, certificateId);
+        const user = c.get('user')!;
+        const updated = await reinstateCourseCertificate(courseId, certificateId, user.id);
 
         return c.json({ success: true as const, data: updated });
       } catch (error) {

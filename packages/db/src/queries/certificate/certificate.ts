@@ -1,5 +1,10 @@
 import * as schema from '@db/schema';
-import type { TCourseCertificateIssue, TNewCourseCertificateIssue } from '@db/types';
+import type {
+  TCourseCertificateIssue,
+  TCourseCertificateIssueEvent,
+  TNewCourseCertificateIssue,
+  TNewCourseCertificateIssueEvent
+} from '@db/types';
 import { and, desc, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
 
 import { db, type DbOrTxClient } from '@db/drizzle';
@@ -290,6 +295,47 @@ export async function getLatestCertificatesByCourseProfiles(
     console.error('getLatestCertificatesByCourseProfiles error:', error);
     throw new Error(
       `Failed to get latest certificates by course profiles: ${error instanceof Error ? error.message : 'Unknown error'}`
+    );
+  }
+}
+
+/** Appends a revoke or reinstate entry to a certificate's activity log. */
+export async function insertCertificateIssueEvent(
+  values: TNewCourseCertificateIssueEvent,
+  dbClient: DbOrTxClient = db
+): Promise<TCourseCertificateIssueEvent> {
+  try {
+    const [row] = await dbClient.insert(schema.courseCertificateIssueEvent).values(values).returning();
+
+    return row;
+  } catch (error) {
+    console.error('insertCertificateIssueEvent error:', error);
+    throw new Error(
+      `Failed to insert certificate issue event: ${error instanceof Error ? error.message : 'Unknown error'}`
+    );
+  }
+}
+
+/** Lists a certificate's activity log, newest first, with the name of the person who acted. */
+export async function listCertificateIssueEvents(certificateIssueId: string, dbClient: DbOrTxClient = db) {
+  try {
+    return await dbClient
+      .select({
+        id: schema.courseCertificateIssueEvent.id,
+        action: schema.courseCertificateIssueEvent.action,
+        actorId: schema.courseCertificateIssueEvent.actorId,
+        actorName: schema.profile.fullname,
+        reason: schema.courseCertificateIssueEvent.reason,
+        createdAt: schema.courseCertificateIssueEvent.createdAt
+      })
+      .from(schema.courseCertificateIssueEvent)
+      .leftJoin(schema.profile, eq(schema.profile.id, schema.courseCertificateIssueEvent.actorId))
+      .where(eq(schema.courseCertificateIssueEvent.certificateIssueId, certificateIssueId))
+      .orderBy(desc(schema.courseCertificateIssueEvent.createdAt));
+  } catch (error) {
+    console.error('listCertificateIssueEvents error:', error);
+    throw new Error(
+      `Failed to list certificate issue events: ${error instanceof Error ? error.message : 'Unknown error'}`
     );
   }
 }

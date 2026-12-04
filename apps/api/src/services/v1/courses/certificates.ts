@@ -26,7 +26,8 @@ import {
 import {
   getCertificateById,
   getLatestCertificateByCourseProfile,
-  getLatestCertificatesByCourseProfiles
+  getLatestCertificatesByCourseProfiles,
+  listCertificateIssueEvents
 } from '@cio/db/queries/certificate/certificate';
 import {
   reinstateCourseCertificate,
@@ -36,6 +37,7 @@ import {
 import { getOrganizationById, getProfileById } from '@cio/db/queries';
 import { buildCertificateVerifyUrl } from '@cio/core/services/webhook/links';
 import { resolveCertificateStatus } from '@cio/utils/certificate/certificate-status';
+import type { TCertificateEventAction } from '@cio/utils/certificate/certificate-events';
 import { formatVerifyCode } from '@cio/utils/certificate/verify-code';
 import { getVerifyCertificatePublicView } from '@api/services/certificate/verify';
 import {
@@ -239,6 +241,14 @@ export async function getPublicApiCertificateDetailsService(
     certificate.metadata && typeof certificate.metadata === 'object' && !Array.isArray(certificate.metadata)
       ? (certificate.metadata as Record<string, string>)
       : null;
+  const eventRows = await listCertificateIssueEvents(certificate.id);
+  const events = eventRows.map((event) => ({
+    action: event.action as TCertificateEventAction,
+    actorId: event.actorId,
+    actorName: event.actorName,
+    reason: event.reason,
+    createdAt: event.createdAt
+  }));
 
   return {
     certificateId: certificate.id,
@@ -252,7 +262,8 @@ export async function getPublicApiCertificateDetailsService(
     issuedAt: certificate.issuedAt,
     expiresAt: certificate.expiresAt ?? null,
     revokedAt: certificate.revokedAt ?? null,
-    metadata
+    metadata,
+    events
   };
 }
 
@@ -293,7 +304,7 @@ export async function reinstatePublicApiCertificateService(
   await assertCourseBelongsToOrganization(orgId, params.courseId);
   await assertCourseTeamMemberOrOrgAdmin(params.courseId, actorId);
 
-  const updated = await reinstateCourseCertificate(params.courseId, params.certificateId);
+  const updated = await reinstateCourseCertificate(params.courseId, params.certificateId, actorId);
 
   return toCertificateActionResult(updated);
 }

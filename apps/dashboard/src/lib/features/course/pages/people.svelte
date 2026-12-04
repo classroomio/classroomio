@@ -31,6 +31,7 @@
     CourseMembers,
     CourseMember,
     CourseMembersPagination,
+    CourseMemberCertificateEvents,
     CoursePeopleView,
     ListPeopleQuery
   } from '$features/course/utils/types';
@@ -107,6 +108,7 @@
       status: string;
     };
     profile: { id: string; fullname: string | null; email: string | null } | null;
+    events: CourseMemberCertificateEvents;
   } | null>(null);
   let isLoadingCertificate = $state(false);
   let certificateDrawerRequestId = 0;
@@ -242,6 +244,7 @@
       const result = (await response.json()) as {
         success: boolean;
         data?: {
+          events: CourseMemberCertificateEvents;
           certificate: {
             id: string;
             verifyCode: string | null;
@@ -250,6 +253,7 @@
             revokedAt: string | null;
             revokeReason: string | null;
             status: string;
+            metadata: Record<string, unknown> | null;
           };
         };
       };
@@ -272,6 +276,7 @@
         ).certificate;
         certificateDetails = {
           certificate: cert as never,
+          events: result.data.events,
           profile: person.profile
             ? { id: person.profileId!, fullname: person.profile.fullname, email: person.profile.email }
             : null
@@ -1081,21 +1086,31 @@
             {$t('course.navItem.people.certificate_drawer.activity')}
           </h3>
           <ul class="space-y-3">
-            {#if cert.revokedAt}
+            {#each certificateDetails.events as event (event.id)}
               <li class="flex gap-3">
-                <span class="bg-destructive/10 text-destructive flex size-6 items-center justify-center rounded-full"
-                  >✕</span
-                >
+                {#if event.action === 'revoked'}
+                  <span class="bg-destructive/10 text-destructive flex size-6 items-center justify-center rounded-full"
+                    >✕</span
+                  >
+                {:else}
+                  <span class="flex size-6 items-center justify-center rounded-full bg-emerald-50 text-emerald-700"
+                    >↺</span
+                  >
+                {/if}
                 <div>
                   <p class="text-sm font-medium">
-                    {$t('course.navItem.people.certificate_drawer.activity_revoked')}
+                    {event.action === 'revoked'
+                      ? $t('course.navItem.people.certificate_drawer.activity_revoked')
+                      : $t('course.navItem.people.certificate_drawer.activity_reinstated')}
                   </p>
                   <p class="text-muted-foreground text-xs">
-                    {cert.revokeReason ?? ''} · {new Date(cert.revokedAt).toLocaleDateString()}
+                    {[event.actorName, event.reason, new Date(event.createdAt).toLocaleDateString()]
+                      .filter(Boolean)
+                      .join(' · ')}
                   </p>
                 </div>
               </li>
-            {/if}
+            {/each}
             <li class="flex gap-3">
               <span class="flex size-6 items-center justify-center rounded-full bg-emerald-50 text-emerald-700">✓</span>
               <div>

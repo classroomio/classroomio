@@ -1749,7 +1749,8 @@
           "bullet_reinstate": "Можно восстановить в любой момент. Тот же код вернётся.",
           "cancel": "Отмена",
           "confirm_revoke": "Отозвать сертификат",
-          "dropdown_certificate": "Сертификат"
+          "dropdown_certificate": "Сертификат",
+          "activity_reinstated": "Сертификат восстановлен"
         },
         "snackbar": {
           "failed_load_certificate": "Не удалось загрузить сертификат",

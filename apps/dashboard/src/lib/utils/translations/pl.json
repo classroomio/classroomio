@@ -1749,7 +1749,8 @@
           "bullet_reinstate": "Możesz przywrócić w każdej chwili. Ten sam kod wraca.",
           "cancel": "Anuluj",
           "confirm_revoke": "Unieważnij certyfikat",
-          "dropdown_certificate": "Certyfikat"
+          "dropdown_certificate": "Certyfikat",
+          "activity_reinstated": "Certyfikat przywrócony"
         },
         "snackbar": {
           "failed_load_certificate": "Nie udało się załadować certyfikatu",

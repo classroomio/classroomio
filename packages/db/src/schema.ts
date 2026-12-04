@@ -1178,6 +1178,34 @@ export const courseCertificateIssue = pgTable(
   ]
 );
 
+export const courseCertificateIssueEvent = pgTable(
+  'course_certificate_issue_event',
+  {
+    id: uuid()
+      .default(sql`gen_random_uuid()`)
+      .primaryKey()
+      .notNull(),
+    certificateIssueId: uuid('certificate_issue_id').notNull(),
+    action: varchar({ length: 20 }).notNull(),
+    actorId: uuid('actor_id'),
+    reason: text(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.certificateIssueId],
+      foreignColumns: [courseCertificateIssue.id],
+      name: 'course_certificate_issue_event_issue_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.actorId],
+      foreignColumns: [profile.id],
+      name: 'course_certificate_issue_event_actor_id_fkey'
+    }).onDelete('set null'),
+    index('idx_course_certificate_issue_event_issue_id').on(table.certificateIssueId)
+  ]
+);
+
 export const videoTranscripts = pgTable('video_transcripts', {
   // You can use { mode: "bigint" } if numbers are exceeding js number limitations
   id: bigint({ mode: 'number' }).primaryKey().generatedByDefaultAsIdentity({
