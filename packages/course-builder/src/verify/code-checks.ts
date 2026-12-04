@@ -21,12 +21,11 @@ export interface CodeCheckContext {
   otherCourseTitles: string[];
 }
 
-/** The URL without its fragment, and without a trailing slash on its path; the query is kept as written. */
+/** The URL without its fragment; the path is kept as written, so `/guide` and `/guide/` stay distinct. */
 export function normalizeUrl(url: string): string {
   try {
     const parsed = new URL(url);
     parsed.hash = '';
-    parsed.pathname = parsed.pathname.replace(/\/$/, '');
 
     return parsed.href;
   } catch {
