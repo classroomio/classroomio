@@ -12,7 +12,7 @@ const DEFAULT_DESCRIPTION =
   'ClassroomIO is a customer education platform that helps companies create, manage and deliver the courses that teach customers how to use their product.';
 const CLOUD_OG_IMAGE = 'https://classroomio.com/og/classroomio.png';
 const CLOUD_OG_IMAGE_ALT =
-  'ClassroomIO: help customers get more value from your product, above a course analytics dashboard';
+  'ClassroomIO, the intelligent customer education platform: help customers get more value from your product, above the Learning Paths screen';
 const CLOUD_OG_IMAGE_DETAILS = { width: 1200, height: 630, type: 'image/png' };
 const ORG_OG_WIDTH = 1200;
 const ORG_OG_HEIGHT = 630;
