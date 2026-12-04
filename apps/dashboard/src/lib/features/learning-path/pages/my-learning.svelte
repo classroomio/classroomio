@@ -1,6 +1,12 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
+  import { browser } from '$app/environment';
+  import * as Page from '@cio/ui/base/page';
+  import { Button } from '@cio/ui/base/button';
   import { Spinner } from '@cio/ui/base/spinner';
   import { Empty } from '@cio/ui/custom/empty';
+  import { Search } from '@cio/ui/custom/search';
+  import { SortPopover, ViewToggle } from '$features/ui';
   import { PathIcon } from '@cio/ui/custom/moving-icons';
   import { CourseCard, LearningPathCard, type CourseCardLabels, type LearningPathCardLabels } from '@cio/ui';
   import { t } from '$lib/utils/functions/translations';
@@ -18,18 +24,53 @@
   import type { CourseLibraryItem, CourseStatus, LearningPathView } from '../components/types';
   import CurrentlyLearningHero from '../components/currently-learning-hero.svelte';
   import LearningPathRow from '../components/learning-path-row.svelte';
-  import LibraryToolbar from '../components/library-toolbar.svelte';
   import CourseLibraryRow from '../components/course-library-row.svelte';
 
   type LibraryEntry = { kind: 'path'; path: EnrolledPath } | { kind: 'course'; item: CourseLibraryItem };
 
+  type SortKey = 'name' | 'progress' | '';
+
+  const STATUS_OPTIONS: { value: CourseStatus | 'ALL'; label: string }[] = [
+    { value: 'ALL', label: 'learningPath.toolbar.all' },
+    { value: 'NOT_STARTED', label: 'learningPath.enrollment.not_started' },
+    { value: 'IN_PROGRESS', label: 'learningPath.enrollment.in_progress' },
+    { value: 'COMPLETED', label: 'learningPath.enrollment.completed' }
+  ];
+
   let status = $state<CourseStatus | 'ALL'>('ALL');
   let view = $state<LearningPathView>('grid');
+  let searchValue = $state('');
+  let sortKey = $state<SortKey>('');
+  let selectedOrder = $state<'asc' | 'desc'>('asc');
+
+  const sortOptions = $derived([
+    { value: 'name', label: $t('courses.course_filter.name') },
+    { value: 'progress', label: $t('learningPath.progress.label') }
+  ]);
+
+  const hasActiveFilters = $derived(status !== 'ALL' || sortKey !== '');
+
+  onMount(() => {
+    const storedView = localStorage.getItem('courseView');
+    if (storedView === 'grid' || storedView === 'list') view = storedView;
+  });
+
+  function setViewPreference(preference: LearningPathView) {
+    view = preference;
+    if (browser) localStorage.setItem('courseView', preference);
+  }
+
+  function clearFilters() {
+    status = 'ALL';
+    sortKey = '';
+    selectedOrder = 'asc';
+  }
 
   $effect(() => {
     if (!$profile.id || !$currentOrg.id) return;
 
     learnerPathStore.ensureLoadedFor($currentOrg.id, $profile.id);
+    coursesApi.getEnrolledCourses({ nonPathOnly: true });
   });
 
   const isLoading = $derived(learnerPathStore.isLoading && learnerPathStore.enrolledPaths.length === 0);
@@ -42,11 +83,13 @@
     };
   });
 
+  const matchesSearch = (text: string) => !searchValue || text.toLowerCase().includes(searchValue.toLowerCase());
+
   const filteredPaths = $derived(
     learnerPathStore.unfinishedPaths.filter((path) => {
       if (status !== 'ALL' && learnerPathStore.getPathStatus(path) !== status) return false;
 
-      return true;
+      return matchesSearch(path.name);
     })
   );
 
@@ -80,14 +123,28 @@
     standaloneCourseItems.filter((item) => {
       if (status !== 'ALL' && item.status !== status) return false;
 
-      return true;
+      return matchesSearch(item.title);
     })
   );
 
-  const combinedItems = $derived.by<LibraryEntry[]>(() => [
-    ...filteredPaths.map((path) => ({ kind: 'path' as const, path })),
-    ...filteredCourses.map((item) => ({ kind: 'course' as const, item }))
-  ]);
+  const combinedItems = $derived.by<LibraryEntry[]>(() => {
+    const entries: LibraryEntry[] = [
+      ...filteredPaths.map((path) => ({ kind: 'path' as const, path })),
+      ...filteredCourses.map((item) => ({ kind: 'course' as const, item }))
+    ];
+    if (!sortKey) return entries;
+
+    const direction = selectedOrder === 'asc' ? 1 : -1;
+    const entryName = (entry: LibraryEntry) => (entry.kind === 'path' ? entry.path.name : entry.item.title);
+    const entryProgress = (entry: LibraryEntry) =>
+      entry.kind === 'path' ? (entry.path.progress ?? 0) : entry.item.progressPercent;
+
+    return entries.sort((a, b) =>
+      sortKey === 'name'
+        ? direction * entryName(a).localeCompare(entryName(b))
+        : direction * (entryProgress(a) - entryProgress(b))
+    );
+  });
 
   const hasAnyItem = $derived(learnerPathStore.unfinishedPaths.length > 0 || standaloneCourseItems.length > 0);
 
@@ -203,9 +260,33 @@
 
   {#if hasAnyItem}
     <section>
-      <div class="mb-4">
-        <LibraryToolbar bind:status bind:view />
-      </div>
+      <Page.BodyHeader align="right" class="mb-4 p-0!">
+        <Search
+          class="max-w-sm flex-1 border md:w-2/3"
+          placeholder={$t('explore.search_placeholder')}
+          bind:value={searchValue}
+        />
+        <SortPopover {sortOptions} bind:sortKey bind:selectedOrder {hasActiveFilters} onClearFilters={clearFilters}>
+          {#snippet additionalContent()}
+            <div class="space-y-2">
+              <p class="ui:text-muted-foreground text-xs font-semibold uppercase">
+                {$t('learningPath.toolbar.status')}
+              </p>
+              <div class="flex flex-wrap gap-2">
+                {#each STATUS_OPTIONS as option (option.value)}
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={status === option.value ? 'secondary' : 'outline'}
+                    onclick={() => (status = option.value)}>{$t(option.label)}</Button
+                  >
+                {/each}
+              </div>
+            </div>
+          {/snippet}
+        </SortPopover>
+        <ViewToggle {view} onChange={setViewPreference} />
+      </Page.BodyHeader>
 
       {#if combinedItems.length === 0}
         <Empty
