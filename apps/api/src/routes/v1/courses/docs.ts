@@ -1,6 +1,9 @@
 import {
+  ZPublicApiCertificateActionResponse,
+  ZPublicApiCertificateDetailResponse,
   ZPublicApiCertificateSettingsResponse,
-  ZPublicApiIssuedCertificateListItemResponse
+  ZPublicApiIssuedCertificateListItemResponse,
+  ZPublicApiVerifyResultResponse
 } from '@cio/utils/validation/public-api';
 import { itemResponse, paginatedResponse } from '@api/utils/openapi/responses';
 
@@ -89,6 +92,12 @@ export const CertificateFileResponse = {
     'image/png': { schema: { type: 'string' as const, format: 'binary' } }
   }
 };
+
+export const VerifyResultResponse = itemResponse(ZPublicApiVerifyResultResponse);
+
+export const CertificateDetailResponse = itemResponse(ZPublicApiCertificateDetailResponse);
+
+export const CertificateActionResponse = itemResponse(ZPublicApiCertificateActionResponse);
 
 export const LIVE_EDIT_NOTE = 'Applies immediately, even on published courses; past submissions are not regraded.';
 

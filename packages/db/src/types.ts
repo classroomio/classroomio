@@ -67,6 +67,8 @@ export type TCourseCompletionNotificationEvent = typeof schema.courseCompletionN
 export type TNewCourseCompletionNotificationEvent = typeof schema.courseCompletionNotificationEvent.$inferInsert;
 export type TCourseCertificateIssue = typeof schema.courseCertificateIssue.$inferSelect;
 export type TNewCourseCertificateIssue = typeof schema.courseCertificateIssue.$inferInsert;
+export type TCourseCertificateIssueEvent = typeof schema.courseCertificateIssueEvent.$inferSelect;
+export type TNewCourseCertificateIssueEvent = typeof schema.courseCertificateIssueEvent.$inferInsert;
 
 export type TVideoTranscripts = typeof schema.videoTranscripts.$inferSelect;
 export type TNewVideoTranscripts = typeof schema.videoTranscripts.$inferInsert;

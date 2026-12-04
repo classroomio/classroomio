@@ -2604,7 +2604,17 @@
       "blocker_deadline": "Sertifika son tarihi geçti.",
       "blocker_no_content": "Bu kursta tamamlanması gereken ders veya alıştırma yok.",
       "email_message_label": "E-posta Mesajı",
-      "email_message_placeholder": "e.g. İlerlemenizle gurur duyuyoruz — öğrenmeye devam edin!"
+      "email_message_placeholder": "e.g. İlerlemenizle gurur duyuyoruz — öğrenmeye devam edin!",
+      "validity_heading": "Geçerlilik",
+      "validity_compliance_note": "Bu bir uyum kursudur. Süre tekrar aralığıyla yönetilir.",
+      "validity_toggle": "Sertifikalar sona erer",
+      "validity_expires": "Bitiş",
+      "validity_months_suffix": "ay sonra veriliş",
+      "validity_hint_expires": "{months} ay sonra verilen sertifikalar sona erer.",
+      "validity_never": "Asla bitmez",
+      "public_verification_heading": "Herkese açık doğrulama",
+      "public_verification_description": "Herkes kodu ve QR ile doğrulayabilir.",
+      "verification_address": "Doğrulama adresi"
     },
     "completion": {
       "modal": {
@@ -4525,7 +4535,64 @@
         "source_filter_direct": "Doğrudan",
         "source_learning_path": "Öğrenme Yolu",
         "source_cohort": "Grup",
-        "completed": "Tamamlandı"
+        "completed": "Tamamlandı",
+        "certificate": "Sertifika",
+        "certificate_drawer": {
+          "loading": "Sertifika yükleniyor…",
+          "empty": "Bu öğrenci için sertifika bulunamadı.",
+          "as_learner_sees": "Öğrencinin gördüğü gibi",
+          "heading": "Sertifika",
+          "status": "Durum",
+          "status_valid": "Geçerli",
+          "status_expired": "Süresi Doldu",
+          "status_revoked": "İptal Edildi",
+          "code": "Kod",
+          "copy_code": "Kodu kopyala",
+          "copied": "Kopyalandı",
+          "open_certificate_for": "{name} sertifikasını aç",
+          "issued": "Verildi",
+          "expires": "Bitiş",
+          "does_not_expire": "Hiç bitmez",
+          "revocation": "İptal",
+          "revoked_by": "İptal eden",
+          "revoked_by_system": "Sistem",
+          "on": "Tarih",
+          "reason": "Sebep",
+          "activity": "Hareket",
+          "activity_revoked": "Sertifika iptal edildi",
+          "activity_issued": "Sertifika verildi",
+          "activity_issued_desc": "Kurs tamamlanınca otomatik · {date}",
+          "activity_completed": "Kurs tamamlandı",
+          "revoke": "İptal et…",
+          "reinstate": "Sertifikayı geri al",
+          "close": "Kapat",
+          "dialog_title": "Sertifikayı iptal et",
+          "dialog_description": "Sebep yalnızca ekibe görünür. Herkese açık sayfa Sebep olmadan İptal Edildi gösterir.",
+          "reason_label": "Sebep *",
+          "reason_placeholder": "örn. Yanlışlıkla verildi",
+          "reason_issued_by_mistake": "Yanlışlıkla yayınlandı",
+          "reason_assessment_not_passed": "Değerlendirme geçilmedi",
+          "reason_fraud": "Dolandırıcılık veya politika ihlali",
+          "reason_learner_request": "Öğrenci isteği",
+          "reason_other": "Diğer",
+          "note_label": "Not",
+          "note_placeholder": "Bu sertifikayı iptal etme nedeninizi belirtin.",
+          "bullet_revoked_public": "Herkese açık sayfa ve QR, bugünün tarihiyle İptal Edildi gösterir. Sebep asla gösterilmez.",
+          "bullet_no_download": "Öğrenci artık PDF indiremez.",
+          "bullet_reinstate": "İstediğin zaman geri alabilirsin. Aynı kod geri gelir.",
+          "cancel": "İptal",
+          "confirm_revoke": "Sertifikayı iptal et",
+          "dropdown_certificate": "Sertifika",
+          "activity_reinstated": "Sertifika yeniden etkinleştirildi"
+        },
+        "snackbar": {
+          "failed_load_certificate": "Sertifika yüklenemedi",
+          "reason_required": "Sebep gerekli",
+          "certificate_revoked": "Sertifika iptal edildi",
+          "failed_revoke": "İptal başarısız",
+          "certificate_reinstated": "Sertifika geri alındı",
+          "failed_reinstate": "Geri alma başarısız"
+        }
       },
       "certificates": {
         "title": "Sertifikalar",
@@ -4617,7 +4684,10 @@
           "signatory_name": "İmzacı adı",
           "signatory_role": "İmzacı unvanı",
           "signature_image": "İmza görseli"
-        }
+        },
+        "revoked_title": "Sertifika iptal edildi",
+        "revoked_message": "{org} bu sertifikayı iptal etti. Artık indirilemez ve herkese açık sayfasında iptal edilmiş olarak gösterilir.",
+        "expired_message": "Bu sertifikanın süresi doldu. Yine de indirebilirsin. Yeni kodlu yeni bir sertifika almak için yenilemeyi tamamla."
       },
       "landing_page": {
         "editor": {
@@ -8556,7 +8626,15 @@
       "signatory_two": "2. imzacı",
       "signatory_name": "İmzacı adı",
       "signatory_role": "İmzacı unvanı",
-      "signature_image": "İmza görseli"
+      "signature_image": "İmza görseli",
+      "preview_as": "Önizleme olarak",
+      "qr_position": "QR kod konumu",
+      "click_to_edit": "Düzenlemek için sertifikaya tıkla",
+      "toast_org": "Kuruluş adı ayarlarınızdan gelir",
+      "toast_title": "Başlık kurstan gelir",
+      "toast_recipient": "Ad her öğrenci için doldurulur",
+      "toast_verify": "Otomatik eklenir. Herkese açık sayfayı Sertifika ayarlarında yönetin",
+      "toast_generic": "Bu kısım otomatik doldurulur"
     }
   },
   "public_learning_paths": {
@@ -9327,5 +9405,36 @@
     "preview": {
       "courses_heading": "Bu yoldaki kurslar"
     }
+  },
+  "verify": {
+    "not_found_title": "O sertifikayı bulamadık",
+    "not_found_subtitle": "Sertifikanın üzerinde yazılı olan kodu kontrol edip tekrar deneyin.",
+    "not_found_hint": "Kodlar 8 karakterden oluşur ve büyük/küçük harfe duyarlı değildir. Hiçbir zaman I, L, O harflerini veya 0, 1 rakamlarını içermezler.",
+    "valid_title": "Geçerli sertifika",
+    "valid_subtitle": "Bu sertifika {orgName} tarafından verilmiştir ve şu anda geçerlidir.",
+    "expired_title": "{date} tarihinde süresi doldu",
+    "expired_subtitle": "Bu sertifika orijinaldir ancak geçerlilik süresi sona ermiştir.",
+    "revoked_title": "{date} tarihinde iptal edildi",
+    "revoked_subtitle": "{orgName} bu sertifikayı geri çekti. Artık buna güvenilmemelidir.",
+    "certifies_that": "Bu şunu belgeliyor",
+    "completed": "tamamlandı {courseTitle}",
+    "certificate_fallback": "sertifika",
+    "snackbar_failed": "Doğrulanamadı. Lütfen tekrar deneyin.",
+    "issued_by": "{orgName} tarafından yayınlandı",
+    "issued": "Yayınlandı",
+    "revoked_on": "İptal tarihi",
+    "expired_on": "Süresi dolmuş",
+    "expires": "Süresi doluyor",
+    "does_not_expire": "Süresi dolmaz",
+    "certificate_code": "Sertifika kodu",
+    "page_disclaimer": "Bu sayfa, {orgName}'in bu sertifikayı verdiğini doğrulamaktadır. Kursun herhangi bir dış kuruluş tarafından akredite edilip edilmediği belirtilmez.",
+    "verify_title": "Sertifikayı doğrulama",
+    "verify_subtitle": "{orgName} sertifikasındaki QR kodunun altında yazılı olan kodu girin veya sayfasını doğrudan açmak için QR kodunu tarayın.",
+    "placeholder": "Bir kod girin, ör. 7KQM-4XH2",
+    "aria_label": "Sertifika kodu",
+    "button": "Doğrula",
+    "title_valid": "{status} sertifikası",
+    "title_not_found": "Sertifika bulunamadı",
+    "title_verify": "Sertifikayı doğrulama"
   }
 }

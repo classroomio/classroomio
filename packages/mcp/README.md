@@ -179,6 +179,11 @@ Course certificate tools:
 - `update_course_certificate`
 - `list_course_certificates`
 - `download_course_certificate`
+- `verify_certificate`
+- `get_course_certificate_details`
+- `revoke_course_certificate`
+- `reinstate_course_certificate`
+- `update_certificate_metadata`
 
 Certificate tools call the public API certificate endpoints. MCP keys get the `course:certificate:read` and `course:certificate:write` scopes by default. Existing MCP keys that still have the default scope set were given them too; a key created with a narrower scope list is left unchanged, so create a new key to use these tools. These scopes open only the certificate endpoints.
 
@@ -193,9 +198,13 @@ The tools act as the person who created the key, with the same permissions that 
 
 `list_course_certificates` lists the students who earned the course certificate, with when they earned it and when the certificate email was sent. It takes `page` and `limit` (default 20, max 100) and an optional `search` on name or email. `download_course_certificate` takes a `memberId` from that list and a `format` of `pdf` (default) or `png`.
 
+`verify_certificate` verifies a certificate by its printed code (`XXXX-XXXX`, case-insensitive, hyphens and spaces ignored). It needs `course:certificate:read` and returns the public view (status, recipient, course, organization, dates, custom fields) of a certificate in the key's organization. A malformed or unknown code, or one from another organization, fails with 404. It has no plan check, so certificates stay verifiable after a downgrade.
+
+`get_course_certificate_details` returns full details for one issued certificate (`certificateId` from the list or details view) including profile, verify code, status (`valid`/`expired`/`revoked`), metadata, expiry and `events`, the revoke/reinstate history newest first with who acted, when and the revocation reason. `revoke_course_certificate` revokes with a required `reason` (max 500 chars) and an optional `note` (max 2000 chars), `reinstate_course_certificate` clears the revocation and records who reinstated it in `events`, and `update_certificate_metadata` replaces metadata (max 5 keys, ~40-char key, 500-char value). All four need `course:certificate:read` (details) or `course:certificate:write` (writes) plus the course team role.
+
 What the tools cover compared with the dashboard:
 
-- Covered: certificate settings and design, the list of students who earned the certificate, and downloading an issued certificate.
+- Covered: certificate settings and design, the list of students who earned the certificate, downloading an issued certificate, verifying a code, fetching full certificate details, revoking/reinstating, and updating metadata.
 - Not covered, on purpose: previewing a design, which is a UI concern.
 - Not covered yet: compliance certificate history. For compliance courses, the dashboard also shows each learner's cycle-by-cycle completion and recertification history. That belongs to a separate compliance API and is not part of these tools.
 - Not covered because the dashboard does not have it: manual issuance. Certificates are issued automatically when a student meets the course's completion rules.

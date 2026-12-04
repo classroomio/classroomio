@@ -1,5 +1,6 @@
 import { AppError, ErrorCodes } from '@api/utils/errors';
 import { getCourseById, getOrganizationById, getCourseOrganizationId } from '@cio/db/queries';
+import { getLatestCertificateByCourseProfile } from '@cio/db/queries/certificate/certificate';
 import { isCourseTeamMemberOrOrgAdmin } from '@cio/db/queries/group';
 import type { DbOrTxClient } from '@cio/db/drizzle';
 import {
@@ -9,6 +10,13 @@ import {
   type CertificateRenderInput
 } from '@api/utils/certificate';
 import type { TCertificateDownloadRequest } from '@cio/utils/validation/course';
+import { getDashboardBaseUrl } from '@cio/core/config/dashboard-url';
+import { formatVerifyCode } from '@cio/utils/certificate/verify-code';
+import { resolveCertificateStatus } from '@cio/utils/certificate/certificate-status';
+
+const PREVIEW_VERIFY_CODE = 'ABCD-EF01';
+
+type CertificateRecipient = { kind: 'student'; profileId: string } | { kind: 'preview' };
 
 /**
  * Throws unless the caller can preview certificate designs.
@@ -29,12 +37,17 @@ export async function assertCertificatePreviewAllowed(courseId: string, userId: 
  * The recipient name is an explicit argument, never read from the request
  * body here: student download passes the profile-resolved name, owner
  * preview passes its gated sample name. Everything else comes from the
- * database: title, description, org name + logo, design.
+ * database: title, description, org name + logo, design, and the student's
+ * issued certificate (verify code, status, issue date).
+ *
+ * @param recipient a student render reads the verify code of that server-resolved profile's issued certificate; never
+ * take the profile from the request body, or a learner could print another learner's code. A preview prints a sample code.
  */
 async function buildCourseCertificateRender(
   courseId: string,
   recipientName: string,
   body: TCertificateDownloadRequest,
+  recipient: CertificateRecipient,
   dbClient?: DbOrTxClient
 ): Promise<CertificateRenderInput> {
   const courseRows = await getCourseById(courseId, dbClient);
@@ -49,15 +62,44 @@ async function buildCourseCertificateRender(
 
   const design = resolveCertificateDesign(courseRow.certificate);
 
-  return buildCertificateRenderInput(design, {
+  const baseUrl = getDashboardBaseUrl({
+    siteName: organization?.siteName ?? null,
+    customDomain: organization?.customDomain ?? null,
+    isCustomDomainVerified: organization?.isCustomDomainVerified ?? null
+  }).replace(/\/$/, '');
+
+  const issue = recipient.kind === 'student' ? await loadIssuedCertificate(courseId, recipient.profileId) : null;
+  const rawVerifyCode = recipient.kind === 'preview' ? PREVIEW_VERIFY_CODE : issue?.verifyCode;
+  const verifyCode = rawVerifyCode ? formatVerifyCode(rawVerifyCode) : null;
+  const verifyUrl = verifyCode ? `${baseUrl}/verify?code=${encodeURIComponent(verifyCode)}` : null;
+  const status = issue ? resolveCertificateStatus({ revokedAt: issue.revokedAt, expiresAt: issue.expiresAt }) : 'valid';
+  const studentId = recipient.kind === 'student' ? recipient.profileId : body.studentId;
+  const issuedAt = issue?.issuedAt ?? body.issuedAt;
+
+  const renderInput = buildCertificateRenderInput(design, {
     recipientName,
     courseName: courseRow.title,
     courseDescription: courseRow.description ?? '',
     orgName: organization?.name ?? '',
     orgLogoUrl: organization?.avatarUrl ?? undefined,
-    studentId: body.studentId,
-    issuedAt: body.issuedAt
+    studentId,
+    issuedAt
   });
+
+  return { ...renderInput, data: { ...renderInput.data, verifyCode, verifyUrl, status } };
+}
+
+async function loadIssuedCertificate(courseId: string, profileId: string) {
+  try {
+    return await getLatestCertificateByCourseProfile(courseId, profileId);
+  } catch (error) {
+    console.error('buildCourseCertificateRender getLatestCertificateByCourseProfile failed', {
+      courseId,
+      profileId,
+      error
+    });
+    throw new AppError('Failed to load certificate verification', ErrorCodes.INTERNAL_ERROR, 500);
+  }
 }
 
 /**
@@ -72,7 +114,13 @@ export async function assembleCertificateRender(
 ): Promise<CertificateRenderInput> {
   const recipientName = await resolveCertificateRecipientName(studentUserId);
 
-  return buildCourseCertificateRender(courseId, recipientName, body, dbClient);
+  return buildCourseCertificateRender(
+    courseId,
+    recipientName,
+    body,
+    { kind: 'student', profileId: studentUserId },
+    dbClient
+  );
 }
 
 export async function assembleOwnerPreviewRender(
@@ -83,5 +131,5 @@ export async function assembleOwnerPreviewRender(
 ): Promise<CertificateRenderInput> {
   const previewName = body.studentName.trim() || (await resolveCertificateRecipientName(userId));
 
-  return buildCourseCertificateRender(courseId, previewName, body, dbClient);
+  return buildCourseCertificateRender(courseId, previewName, body, { kind: 'preview' }, dbClient);
 }

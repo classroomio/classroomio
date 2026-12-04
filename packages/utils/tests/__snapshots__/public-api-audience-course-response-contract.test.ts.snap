@@ -363,6 +363,113 @@ exports[`public API audience and course response contract > ZPublicApiCertificat
           ],
           "type": "string",
         },
+        "verifyPlacements": {
+          "additionalProperties": false,
+          "description": "QR code corner per template; the stored value is kept when omitted.",
+          "properties": {
+            "brutalist": {
+              "additionalProperties": false,
+              "properties": {
+                "anchor": {
+                  "enum": [
+                    "top-left",
+                    "top-right",
+                    "bottom-left",
+                    "bottom-right",
+                  ],
+                  "type": "string",
+                },
+              },
+              "required": [
+                "anchor",
+              ],
+              "type": "object",
+            },
+            "classique": {
+              "additionalProperties": false,
+              "properties": {
+                "anchor": {
+                  "enum": [
+                    "top-left",
+                    "top-right",
+                    "bottom-left",
+                    "bottom-right",
+                  ],
+                  "type": "string",
+                },
+              },
+              "required": [
+                "anchor",
+              ],
+              "type": "object",
+            },
+            "minimal": {
+              "additionalProperties": false,
+              "properties": {
+                "anchor": {
+                  "enum": [
+                    "top-left",
+                    "top-right",
+                    "bottom-left",
+                    "bottom-right",
+                  ],
+                  "type": "string",
+                },
+              },
+              "required": [
+                "anchor",
+              ],
+              "type": "object",
+            },
+            "noir": {
+              "additionalProperties": false,
+              "properties": {
+                "anchor": {
+                  "enum": [
+                    "top-left",
+                    "top-right",
+                    "bottom-left",
+                    "bottom-right",
+                  ],
+                  "type": "string",
+                },
+              },
+              "required": [
+                "anchor",
+              ],
+              "type": "object",
+            },
+            "poster": {
+              "additionalProperties": false,
+              "properties": {
+                "anchor": {
+                  "enum": [
+                    "top-left",
+                    "top-right",
+                    "bottom-left",
+                    "bottom-right",
+                  ],
+                  "type": "string",
+                },
+              },
+              "required": [
+                "anchor",
+              ],
+              "type": "object",
+            },
+          },
+          "type": "object",
+        },
+        "verifyPosition": {
+          "description": "QR code corner; the stored value is kept when omitted.",
+          "enum": [
+            "top-left",
+            "top-right",
+            "bottom-left",
+            "bottom-right",
+          ],
+          "type": "string",
+        },
       },
       "required": [
         "templateId",
@@ -382,6 +489,19 @@ exports[`public API audience and course response contract > ZPublicApiCertificat
       ],
       "description": "null when nothing is stored.",
     },
+    "expiresAfterMonths": {
+      "anyOf": [
+        {
+          "maximum": 9007199254740991,
+          "minimum": -9007199254740991,
+          "type": "integer",
+        },
+        {
+          "type": "null",
+        },
+      ],
+      "description": "Months after issuance before the certificate expires. null when unset.",
+    },
     "isDownloadable": {
       "default": false,
       "description": "Controls learner downloads only; the download endpoint works either way.",
@@ -398,6 +518,7 @@ exports[`public API audience and course response contract > ZPublicApiCertificat
     "design",
     "deadline",
     "emailMessage",
+    "expiresAfterMonths",
   ],
   "type": "object",
 }
@@ -4925,6 +5046,17 @@ exports[`public API audience and course response contract > ZPublicApiIssuedCert
     "certificateEarnedAt": {
       "type": "string",
     },
+    "certificateId": {
+      "anyOf": [
+        {
+          "type": "string",
+        },
+        {
+          "type": "null",
+        },
+      ],
+      "description": "The certificate issue id, null if not yet issued.",
+    },
     "certificationEmailSentAt": {
       "anyOf": [
         {
@@ -4944,6 +5076,17 @@ exports[`public API audience and course response contract > ZPublicApiIssuedCert
           "type": "null",
         },
       ],
+    },
+    "expiresAt": {
+      "anyOf": [
+        {
+          "type": "string",
+        },
+        {
+          "type": "null",
+        },
+      ],
+      "description": "When the certificate expires, null if it does not expire.",
     },
     "fullname": {
       "anyOf": [
@@ -4968,6 +5111,55 @@ exports[`public API audience and course response contract > ZPublicApiIssuedCert
         },
       ],
     },
+    "revokedAt": {
+      "anyOf": [
+        {
+          "type": "string",
+        },
+        {
+          "type": "null",
+        },
+      ],
+      "description": "When the certificate was revoked, null if not revoked.",
+    },
+    "status": {
+      "anyOf": [
+        {
+          "enum": [
+            "valid",
+            "expired",
+            "revoked",
+          ],
+          "type": "string",
+        },
+        {
+          "type": "null",
+        },
+      ],
+      "description": "Derived at read time from revokedAt/expiresAt. null if not yet issued.",
+    },
+    "verifyCode": {
+      "anyOf": [
+        {
+          "type": "string",
+        },
+        {
+          "type": "null",
+        },
+      ],
+      "description": "The verification code, null if not yet assigned.",
+    },
+    "verifyUrl": {
+      "anyOf": [
+        {
+          "type": "string",
+        },
+        {
+          "type": "null",
+        },
+      ],
+      "description": "The public verification page URL, null if no code.",
+    },
   },
   "required": [
     "memberId",
@@ -4976,6 +5168,12 @@ exports[`public API audience and course response contract > ZPublicApiIssuedCert
     "email",
     "certificateEarnedAt",
     "certificationEmailSentAt",
+    "certificateId",
+    "verifyCode",
+    "verifyUrl",
+    "status",
+    "expiresAt",
+    "revokedAt",
   ],
   "type": "object",
 }

@@ -1488,7 +1488,10 @@
           "signatory_name": "हस्ताक्षरकर्ता का नाम",
           "signatory_role": "हस्ताक्षरकर्ता की भूमिका",
           "signature_image": "हस्ताक्षर की छवि"
-        }
+        },
+        "revoked_title": "प्रमाणपत्र रद्द किया गया",
+        "revoked_message": "{org} ने यह प्रमाणपत्र रद्द कर दिया है। इसे अब डाउनलोड नहीं किया जा सकता, और इसका सार्वजनिक पेज इसे रद्द के रूप में दिखाता है।",
+        "expired_message": "यह प्रमाणपत्र समाप्त हो गया है। आप अभी भी इसे डाउनलोड कर सकते हैं। नए कोड के साथ नया प्रमाणपत्र पाने के लिए नवीनीकरण पूरा करें।"
       },
       "people": {
         "title": "लोग",
@@ -1699,7 +1702,64 @@
         "source_filter_direct": "सीधे",
         "source_learning_path": "लर्निंग पाथ",
         "source_cohort": "कोहोर्ट",
-        "completed": "पूरा हुआ"
+        "completed": "पूरा हुआ",
+        "certificate": "प्रमाणपत्र",
+        "certificate_drawer": {
+          "loading": "प्रमाणपत्र लोड हो रहा है…",
+          "empty": "इस शिक्षार्थी के लिए कोई प्रमाणपत्र नहीं मिला।",
+          "as_learner_sees": "जैसा शिक्षार्थी देखता है",
+          "heading": "प्रमाणपत्र",
+          "status": "स्थिति",
+          "status_valid": "वैध",
+          "status_expired": "समाप्त",
+          "status_revoked": "निरस्त",
+          "code": "कोड",
+          "copy_code": "कोड कॉपी करें",
+          "copied": "कॉपी किया गया",
+          "open_certificate_for": "{name} का प्रमाणपत्र खोलें",
+          "issued": "जारी",
+          "expires": "समाप्ति",
+          "does_not_expire": "कभी समाप्त नहीं होता",
+          "revocation": "निरस्तीकरण",
+          "revoked_by": "निरस्त किया",
+          "revoked_by_system": "सिस्टम",
+          "on": "पर",
+          "reason": "कारण",
+          "activity": "गतिविधि",
+          "activity_revoked": "प्रमाणपत्र निरस्त",
+          "activity_issued": "प्रमाणपत्र जारी",
+          "activity_issued_desc": "कोर्स पूरा होने पर स्वचालित · {date}",
+          "activity_completed": "कोर्स पूरा",
+          "revoke": "निरस्त करें…",
+          "reinstate": "प्रमाणपत्र पुनर्स्थापित करें",
+          "close": "बंद करें",
+          "dialog_title": "प्रमाणपत्र निरस्त करें",
+          "dialog_description": "कारण केवल आपकी टीम को दिखेगा। सार्वजनिक पेज पर निरस्त दिखेगा बिना कारण।",
+          "reason_label": "कारण *",
+          "reason_placeholder": "जैसे गलती से जारी",
+          "reason_issued_by_mistake": "गलती से जारी हो गया",
+          "reason_assessment_not_passed": "मूल्यांकन पारित नहीं हुआ",
+          "reason_fraud": "धोखाधड़ी या नीति का उल्लंघन",
+          "reason_learner_request": "शिक्षार्थी का अनुरोध",
+          "reason_other": "अन्य",
+          "note_label": "नोट",
+          "note_placeholder": "इस प्रमाणपत्र को निरस्त करने का कारण बताएं।",
+          "bullet_revoked_public": "सार्वजनिक पेज और QR निरस्त दिखाते हैं आज की तारीख के साथ। कारण कभी नहीं दिखता।",
+          "bullet_no_download": "शिक्षार्थी अब PDF डाउनलोड नहीं कर सकता।",
+          "bullet_reinstate": "आप कभी भी पुनर्स्थापित कर सकते हैं। वही कोड वापस आएगा।",
+          "cancel": "रद्द करें",
+          "confirm_revoke": "प्रमाणपत्र निरस्त करें",
+          "dropdown_certificate": "प्रमाणपत्र",
+          "activity_reinstated": "प्रमाणपत्र बहाल"
+        },
+        "snackbar": {
+          "failed_load_certificate": "प्रमाणपत्र लोड नहीं हो सका",
+          "reason_required": "कारण आवश्यक है",
+          "certificate_revoked": "प्रमाणपत्र निरस्त",
+          "failed_revoke": "निरस्त विफल",
+          "certificate_reinstated": "प्रमाणपत्र पुनर्स्थापित",
+          "failed_reinstate": "पुनर्स्थापना विफल"
+        }
       },
       "marks": {
         "title": "निशान",
@@ -3469,7 +3529,17 @@
       "email_message_placeholder": "जैसे हमें आपकी प्रगति पर गर्व है - सीखते रहें!",
       "deadline_required": "अनुपालन पाठ्यक्रमों को प्रकाशित करने से पहले पूरा करने की समय सीमा आवश्यक है।",
       "deadline_invalid": "पाठ्यक्रम पूरा करने की समय सीमा अमान्य है।",
-      "deadline_required_enroll": "अनुपालन पाठ्यक्रमों के लिए छात्रों के नामांकन से पहले प्रमाणपत्र जमा करने की अंतिम तिथि आवश्यक है।"
+      "deadline_required_enroll": "अनुपालन पाठ्यक्रमों के लिए छात्रों के नामांकन से पहले प्रमाणपत्र जमा करने की अंतिम तिथि आवश्यक है।",
+      "validity_heading": "वैधता",
+      "validity_compliance_note": "यह अनुपालन पाठ्यक्रम है। समाप्ति पुनरावृत्ति अंतराल से नियंत्रित है।",
+      "validity_toggle": "प्रमाणपत्र समाप्त होते हैं",
+      "validity_expires": "समाप्त होता है",
+      "validity_months_suffix": "जारी होने के बाद महीने",
+      "validity_hint_expires": "{months} महीने बाद जारी प्रमाणपत्र समाप्त होते हैं।",
+      "validity_never": "कभी समाप्त नहीं होता",
+      "public_verification_heading": "सार्वजनिक सत्यापन",
+      "public_verification_description": "कोई भी इस प्रमाणपत्र को कोड और QR से सत्यापित कर सकता है।",
+      "verification_address": "सत्यापन पता"
     },
     "creator": {
       "heading": "आप कौन सा कोर्स बनाना चाहते हैं?",
@@ -8556,7 +8626,15 @@
       "signatory_two": "हस्ताक्षरकर्ता 2",
       "signatory_name": "हस्ताक्षरकर्ता का नाम",
       "signatory_role": "हस्ताक्षरकर्ता की भूमिका",
-      "signature_image": "हस्ताक्षर की छवि"
+      "signature_image": "हस्ताक्षर की छवि",
+      "preview_as": "पूर्वावलोकन के रूप में",
+      "qr_position": "QR कोड स्थिति",
+      "click_to_edit": "संपादित करने के लिए प्रमाणपत्र पर क्लिक करें",
+      "toast_org": "संगठन का नाम आपकी सेटिंग्स से आता है",
+      "toast_title": "शीर्षक कोर्स से आता है",
+      "toast_recipient": "नाम प्रत्येक शिक्षार्थी के लिए भरा जाता है",
+      "toast_verify": "स्वतः जोड़ा जाता है। सार्वजनिक पेज को प्रमाणपत्र सेटिंग्स में प्रबंधित करें",
+      "toast_generic": "यह भाग स्वचालित रूप से भरा जाता है"
     }
   },
   "public_learning_paths": {
@@ -9327,5 +9405,36 @@
     "preview": {
       "courses_heading": "इस पाथ के पाठ्यक्रम"
     }
+  },
+  "verify": {
+    "not_found_title": "हमें वह प्रमाणपत्र नहीं मिला",
+    "not_found_subtitle": "प्रमाणपत्र पर मुद्रित कोड की जाँच करें और पुनः प्रयास करें।",
+    "not_found_hint": "कोड में 8 अक्षर होते हैं और ये केस-संवेदी नहीं होते हैं। उनमें कभी भी अक्षर I, L, O या अंक 0, 1 नहीं होते हैं।",
+    "valid_title": "वैध प्रमाणपत्र",
+    "valid_subtitle": "यह प्रमाणपत्र {orgName} द्वारा जारी किया गया था और वर्तमान में मान्य है।",
+    "expired_title": "{date} को समाप्त हो गया",
+    "expired_subtitle": "यह प्रमाणपत्र असली था, लेकिन इसकी वैधता अवधि समाप्त हो गयी है.",
+    "revoked_title": "{date} को निरस्त किया गया",
+    "revoked_subtitle": "{orgName} ने यह प्रमाणपत्र वापस ले लिया है. अब इस पर भरोसा नहीं करना चाहिए.",
+    "certifies_that": "यह इस बात को प्रमाणित करता है",
+    "completed": "पूरा हुआ {courseTitle}",
+    "certificate_fallback": "प्रमाणपत्र",
+    "snackbar_failed": "सत्यापित नहीं किया जा सका. कृपया पुन: प्रयास करें।",
+    "issued_by": "{orgName} द्वारा जारी किया गया",
+    "issued": "जारी किया गया",
+    "revoked_on": "पर निरस्त किया गया",
+    "expired_on": "को समाप्त हो गया",
+    "expires": "समाप्त हो रहा है",
+    "does_not_expire": "समाप्त नहीं होता",
+    "certificate_code": "प्रमाणपत्र कोड",
+    "page_disclaimer": "यह पृष्ठ पुष्टि करता है कि {orgName} ने यह प्रमाणपत्र जारी किया है। इसमें यह नहीं बताया गया है कि पाठ्यक्रम किसी बाहरी निकाय द्वारा मान्यता प्राप्त है या नहीं।",
+    "verify_title": "प्रमाणपत्र सत्यापित करें",
+    "verify_subtitle": "{orgName} प्रमाणपत्र पर QR कोड के अंतर्गत मुद्रित कोड दर्ज करें, या सीधे उसका पृष्ठ खोलने के लिए QR कोड को स्कैन करें।",
+    "placeholder": "एक कोड दर्ज करें, उदा. 7KQM-4XH2",
+    "aria_label": "प्रमाणपत्र कोड",
+    "button": "सत्यापित करें",
+    "title_valid": "{status} प्रमाणपत्र",
+    "title_not_found": "प्रमाणपत्र नहीं मिला",
+    "title_verify": "प्रमाणपत्र सत्यापित करें"
   }
 }
