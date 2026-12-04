@@ -44,7 +44,7 @@ A few examples to start with:
 
 - **When a deal closes in your CRM,** add the customer's users to ClassroomIO and enroll them in onboarding.
 - **When a learner earns a certificate,** update their contact record so sales and support can see it.
-- **When an account falls behind,** post a message in your team's Slack channel so a CSM can follow up.
+- **When a learner's compliance status changes,** for example when training becomes overdue, post a message in your team's Slack channel so a CSM can follow up.
 
 ### 2. Richer webhooks: real-time events for your own systems
 
@@ -62,8 +62,7 @@ ClassroomIO has an MCP server, which lets AI assistants like Claude and ChatGPT 
 
 - _"Create an admin onboarding course with sections for setup, users and permissions."_
 - _"Enroll everyone in this CSV into the Acme cohort and assign the end-user path."_
-- _"Upload this walkthrough video to lesson three."_
-- _"Which accounts have fewer than half their users certified?"_
+- _"Which users in the Acme cohort have not earned their certificate yet?"_
 
 Your team stays in control of what gets published. The assistant just does the clicking.
 
@@ -74,7 +73,7 @@ Your team stays in control of what gets published. The assistant just does the c
 Here is how the three fit together for a single new customer:
 
 1. **The deal closes.** A Zapier rule adds the customer's 14 users to a new cohort and enrolls each one in the path for their role.
-2. **Welcome emails go out** from your academy, on your own domain, the same day.
+2. **Welcome emails go out** the same day, sent through ClassroomIO with your organization's name in the message.
 3. **Users work through the basics.** As each one finishes a course, a webhook updates their record in your CRM.
 4. **A learner earns a certificate.** Another webhook shows a "certified" badge on their support profile.
 5. **The CSM checks in.** They ask their AI assistant which users at the account have not started, and send them a reminder.
