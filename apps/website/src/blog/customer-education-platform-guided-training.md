@@ -7,7 +7,7 @@ author: Rotimi-Ibitoye Faith
 avatar: https://assets.cdn.clsrio.com/www/team/faith/faith-192x192.png
 role: Growth Marketer
 tags: ['Customer Education', 'Product', 'Launch Week']
-published: false
+published: true
 ---
 
 ![Introducing the new ClassroomIO](/blog/introducing-new-classroomio.png)
