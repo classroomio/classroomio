@@ -12,7 +12,7 @@ A clickable, high-fidelity prototype lives at [`prototypes/lesson-editor-redesig
 * Notes can contain inline callouts (Info, Tip, Important, Warning, Highlight), inserted from the editor toolbar or slash menu. The note block itself has no style setting.
 * **Preview renders Video and Slides large and prominent** (a full-width player/viewer, not a compact edit-mode card), and hides every block's type label, so Preview reads as one continuous learner page rather than a labeled form.
 * The Settings slider offers a persisted, per-lesson reading-density setting (Compact / Comfortable / Spacious) that adjusts block spacing wherever the lesson is rendered for viewing (see [Confirmed Decision 7](#7-preview-represents-the-in-app-learner-experience)).
-* A scroll-position indicator — one dot per block, inside the canvas column — shows where the admin is in a long lesson and jumps to any block on click; Preview shows the equivalent as a continuous progress fill.
+* A scroll-position indicator — one short horizontal dash per block, fixed beside the canvas — shows where the admin is in a long lesson and jumps to any block on click; Preview shows the equivalent as a continuous progress fill.
 
 When this document and the prototype disagree on a UI detail, the prototype wins.
 
@@ -445,7 +445,7 @@ An admin can delete several blocks at once instead of removing them one by one. 
 * The master checkbox shows empty, partly filled or full. Clicking it selects all or none.
 * **Delete N** is disabled while nothing is selected. It removes the selected blocks and leaves select mode. If more than 5 blocks are selected, the first click changes the button to **Confirm delete N**; a second click within 4 seconds deletes, otherwise it resets.
 * After deleting, a toast says how many blocks were deleted and offers **Undo** for 8 seconds. Undo puts the blocks back in their original order, unselected.
-* Select mode hides the drag-to-reorder hint and the scroll-position dots. Switching to Preview leaves select mode. Deleting autosaves like any other change.
+* Select mode hides the drag-to-reorder hint and the scroll-position dashes. Switching to Preview leaves select mode. Deleting autosaves like any other change.
 
 | Key | Action |
 | --- | --- |
@@ -585,7 +585,7 @@ Add:
 * A per-gap "+" for precise insertion, quiet/low-contrast at rest and only clearly visible (accent color) on hover or focus
 * A drag handle and move up/down controls on every block for reordering
 * A newly inserted block is briefly highlighted and auto-scrolled into view
-* A scroll-position indicator — one dot per block, inside the canvas column, not pinned to the viewport edge — highlights the block currently in view and jumps to a block on click. Present on the desktop and empty-lesson screens; the mobile frame keeps native scrolling with no dot rail.
+* A scroll-position indicator — one dash per block, fixed beside the canvas, with a hover/focus card listing each block's number, type and headline — highlights the block currently in view and jumps to a block on click. Present on the desktop and empty-lesson screens; the mobile frame keeps native scrolling with no rail.
 
 ## Add Content
 
@@ -604,7 +604,7 @@ Add:
 * Slides render as a large, full-width viewer, not a compact card
 * All block-type labels are hidden — the page reads as one continuous lesson
 * Reflects the lesson's persisted reading-density setting (Compact / Comfortable / Spacious, set from the Settings slider) as spacing between blocks
-* The scroll-position indicator becomes a continuous progress fill instead of discrete dots
+* The scroll-position indicator becomes a continuous progress fill instead of discrete dashes
 
 ## Documents
 
@@ -852,7 +852,7 @@ Manually verify:
 27. Image blocks can be uploaded, and their alt text and fit can be edited independently of replacing the image.
 28. Reading density is a persisted, per-lesson setting: set once from the Settings slider, it determines block spacing in both Preview and the real in-app learner view, with no effect on the Edit canvas.
 29. The Settings slider's visibility rules match production exactly: Live class fields only for live-class-type courses; video-watch threshold and per-video enforcement only when the completion rule is "Video watch".
-30. The scroll-position indicator (dots in Edit, progress fill in Preview) reflects the block currently in view and can jump to any block on click; it does not appear on the mobile frame.
+30. The scroll-position indicator (dashes in Edit, progress fill in Preview) reflects the block currently in view and can jump to any block on click; it does not appear on the mobile frame.
 31. A "Bulk delete" button with a trash icon shows in the toolbar in Edit only.
 32. Clicking it shows the selection bar with master checkbox, "N selected", Select all, Delete N and Cancel, and the bar stays visible on scroll.
 33. Clicking a block selects or unselects it, and controls inside blocks do not respond while select mode is on.

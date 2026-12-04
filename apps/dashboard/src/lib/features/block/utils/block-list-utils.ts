@@ -67,3 +67,27 @@ export function findMovedId<T extends { id: string }>(previous: T[], next: T[]):
     return previousWithout.join('|') === nextWithout.join('|');
   });
 }
+
+const HEADLINE_MAX_LENGTH = 60;
+
+function toPlainText(html: string): string {
+  return html
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/**
+ * The text that tells a block apart in the lesson rail: its own name or heading, else the start of a note.
+ * @returns an empty string when the block has nothing to show.
+ */
+export function getBlockHeadline(block: BlockViewModel): string {
+  const data = block.data as Partial<Record<'name' | 'title' | 'heading' | 'alt', unknown>>;
+  const named = [data.name, data.title, data.heading, data.alt].find(
+    (value): value is string => typeof value === 'string' && value.trim() !== ''
+  );
+  const text = named?.trim() ?? (block.type === 'note' ? toPlainText(block.content) : '');
+
+  return text.length > HEADLINE_MAX_LENGTH ? `${text.slice(0, HEADLINE_MAX_LENGTH).trimEnd()}…` : text;
+}
