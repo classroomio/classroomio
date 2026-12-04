@@ -5,7 +5,7 @@ export const STATIC_SITE_PAGES: SitePage[] = [
     path: '/',
     title: 'ClassroomIO home',
     description:
-      'ClassroomIO is a customer education platform. Build training once, enroll every customer and sync results to your CRM.'
+      'ClassroomIO is an AI-native customer education platform. Build training once, enroll customers and sync results to your CRM.'
   },
   {
     path: '/pricing',

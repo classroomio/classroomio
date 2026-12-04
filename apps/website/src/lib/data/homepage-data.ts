@@ -2,7 +2,7 @@ export const FAQ_ITEMS = [
   {
     question: 'What is ClassroomIO?',
     answer:
-      'ClassroomIO is an intelligent customer education platform that helps SaaS companies use education to grow their business. You create courses, deliver them in a branded academy and track how learners progress.',
+      'ClassroomIO is an AI-native customer education platform that helps SaaS companies use education to grow their business. You create courses, deliver them in a branded academy and track how learners progress.',
     open: true
   },
   {

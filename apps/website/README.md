@@ -1,9 +1,9 @@
 <a href="https://classroomio.com/">
-  <img alt="ClassroomIO, the intelligent customer education platform" src="static/og/classroomio.png" />
+  <img alt="ClassroomIO, the AI-native customer education platform" src="static/og/classroomio.png" />
   <h1 align="center">ClassroomIO</h1>
 </a>
 
-The intelligent customer education platform.
+The AI-native customer education platform.
 
 ## Tools
 

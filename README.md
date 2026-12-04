@@ -1,8 +1,8 @@
 <a href="https://classroomio.com/">
-  <img alt="ClassroomIO, the intelligent customer education platform" src="apps/website/static/og/classroomio.png" />
+  <img alt="ClassroomIO, the AI-native customer education platform" src="apps/website/static/og/classroomio.png" />
   <h1 align="center">ClassroomIO.com</h1>
   <p align="center">
-  The intelligent customer education platform.
+  The AI-native customer education platform.
     <br />
     <a href="https://classroomio.com">Website</a>  |  <a href="https://dub.sh/ciodiscord">Join Discord community</a>
   </p>
@@ -13,7 +13,7 @@
 <img alt="image" src="https://assets.cdn.clsrio.com/www/home/dashboard-home.png" />
 
 
-ClassroomIO is an intelligent customer training platform that helps SaaS companies use education to grow their business. Create high-quality learning experiences faster, deliver them across your customer journey, and use AI to scale customer education.
+ClassroomIO is an AI-native customer education platform that helps SaaS companies use education to grow their business. Create high-quality learning experiences faster, deliver them across your customer journey, and use AI to scale customer education.
 
 ## Who It's For
 
