@@ -449,7 +449,7 @@
       <span>ClassroomIO</span>
     </a>
 
-    <nav class="hidden items-center gap-1 lg:flex" style="margin: 0 auto;" aria-label="Main">
+    <nav class="nav-desktop items-center gap-1" style="margin: 0 auto;" aria-label="Main">
       <div
         class="nav-dd relative"
         onmouseenter={() => handleDropdownEnter('product')}
@@ -543,7 +543,7 @@
       >
     </nav>
 
-    <div class="hidden items-center gap-2 lg:flex" style="margin-left: auto;">
+    <div class="nav-desktop items-center gap-2" style="margin-left: auto;">
       <a
         class="inline-flex h-10 items-center justify-center rounded-[10px] border border-[var(--line-2)] bg-white px-[18px] text-[14.5px] font-medium transition-colors hover:bg-[var(--soft)] active:scale-[0.97]"
         href="https://app.classroomio.com/login">Log in</a
@@ -571,7 +571,7 @@
   {#if sheetOpen}
     <div
       id="mobile-menu"
-      class="absolute inset-x-0 top-full flex h-[calc(100dvh-64px)] flex-col border-t border-[var(--line)] bg-white lg:hidden"
+      class="nav-sheet absolute inset-x-0 top-full h-[calc(100dvh-64px)] flex-col border-t border-[var(--line)] bg-white"
       role="region"
       aria-label="Menu"
       transition:fly={{ y: -8, duration: reduceMotion ? 0 : 260, easing: cubicOut }}
@@ -681,6 +681,25 @@
 </header>
 
 <style>
+  /* Scoped, so utility CSS that third-party embeds inject (the question type picker on /compliance-training) cannot override it. */
+  .nav-desktop {
+    display: none;
+  }
+
+  .nav-sheet {
+    display: flex;
+  }
+
+  @media (min-width: 64rem) {
+    .nav-desktop {
+      display: flex;
+    }
+
+    .nav-sheet {
+      display: none;
+    }
+  }
+
   .nav-header[data-menu-open='true'] {
     background-color: #fff;
     border-bottom-color: var(--line);
