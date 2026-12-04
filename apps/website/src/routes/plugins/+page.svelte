@@ -121,7 +121,11 @@
     </article>
     <article class="fc fc-rev" data-rv>
       <div class="fc-media" style="--op:50% 40%">
-        <img class="fc-bg" src="/home/images/team-focus.jpg" alt="A woman working at her laptop" />
+        <img
+          class="fc-bg"
+          src="https://images.unsplash.com/photo-1730382625230-3756013c515c?auto=format&fit=crop&w=1400&q=72"
+          alt="A hand adding a block to a row of wooden blocks"
+        />
         <div class="g g-bot g-solid">
           <div class="g-head"><b>Plugins</b><span>Northwind Academy</span></div>
           <div class="g-list" data-tick>

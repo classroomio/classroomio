@@ -2,6 +2,7 @@
   import { onMount } from 'svelte';
   import PrototypeHead from '$lib/components/homepage/prototype-head.svelte';
   import { STORY_SLIDES } from '$lib/data/homepage-data';
+  import { CUSTOMER_CARDS } from '$lib/data/customers';
   import FaqSection from '$lib/components/homepage/faq-section.svelte';
   import CtaSection from '$lib/components/homepage/cta-section.svelte';
   import { loadPrototypeScripts } from '$lib/utils/load-prototype-scripts';
@@ -107,75 +108,18 @@
   <section class="cu-grid-sec" id="stories" aria-label="Customer stories">
     <div class="cu-wrap">
       <div class="cu-grid">
-        <article class="cu-card" data-in>
-          <div class="cu-card-tag"><b>QuickEasy Business Systems</b><span>Client training</span></div>
-          <h3><a class="cu-card-link" href="/customers/quickeasy">Clients see how their staff are doing</a></h3>
-          <p>
-            &ldquo;We love it because it helps us get training material out to clients, while clients can also monitor
-            progress of their staff.&rdquo;
-          </p>
-          <div class="cu-card-foot">
-            <img src="/home/images/jody.webp" alt="" width="40" height="40" />
-            <div class="cu-card-who"><b>Jody Segers</b><small>MD</small></div>
-            <a class="cu-card-go" href="/customers/quickeasy">Read story →</a>
-          </div>
-        </article>
-
-        <article class="cu-card" data-in>
-          <div class="cu-card-tag"><b>SensorHubb</b><span>Customer training</span></div>
-          <h3><a class="cu-card-link" href="/customers/sensorhubb">Prompt, professional support</a></h3>
-          <p>
-            &ldquo;My favorite part of using ClassroomIO has been the extremely professional and prompt response from
-            their team.&rdquo;
-          </p>
-          <div class="cu-card-foot">
-            <img src="/home/images/sensorhubb-poster.webp" alt="" width="40" height="40" />
-            <div class="cu-card-who"><b>Andrew Bedell</b><small>Strategy and Operations Intern</small></div>
-            <a class="cu-card-go" href="/customers/sensorhubb">Read story →</a>
-          </div>
-        </article>
-
-        <article class="cu-card" data-in>
-          <div class="cu-card-tag"><b>dBlocked</b><span>Web3 courses</span></div>
-          <h3><a class="cu-card-link" href="/customers/dblocked">A program bootstrapped on ClassroomIO</a></h3>
-          <p>
-            &ldquo;ClassroomIO really helped me bootstrap my program. The dashboard is extremely intuitive. I could
-            navigate most of it without any help.&rdquo;
-          </p>
-          <div class="cu-card-foot">
-            <img src="/home/images/pranav.webp" alt="" width="40" height="40" />
-            <div class="cu-card-who"><b>Pranav Singhal</b><small>Web3 instructor</small></div>
-            <a class="cu-card-go" href="/customers/dblocked">Read story →</a>
-          </div>
-        </article>
-
-        <article class="cu-card" data-in>
-          <div class="cu-card-tag"><b>Dr Ozzy</b><span>Academic programs</span></div>
-          <h3><a class="cu-card-link" href="/customers/dr-ozzy">Focus on learning, not the platform</a></h3>
-          <p>
-            &ldquo;ClassroomIO helps me focus on the learning experience rather than getting caught up in a complicated
-            platform.&rdquo;
-          </p>
-          <div class="cu-card-foot">
-            <img src="/home/images/drozzy.webp" alt="" width="40" height="40" />
-            <div class="cu-card-who"><b>Dr Ozzy</b><small>Academic Programs Coordinator</small></div>
-            <a class="cu-card-go" href="/customers/dr-ozzy">Read story →</a>
-          </div>
-        </article>
-
-        <article class="cu-card" data-in>
-          <div class="cu-card-tag"><b>dBlocked</b><span>Web3 courses</span></div>
-          <h3><a class="cu-card-link" href="/customers/dblocked">Flat pricing and open source</a></h3>
-          <p>
-            &ldquo;Flat pricing, open source and great customer support. I have yet to find a better platform for
-            hosting courses.&rdquo;
-          </p>
-          <div class="cu-card-foot">
-            <img src="/home/images/pranav.webp" alt="" width="40" height="40" />
-            <div class="cu-card-who"><b>Pranav Singhal</b><small>Web3 instructor</small></div>
-            <a class="cu-card-go" href="/customers/dblocked">Read story →</a>
-          </div>
-        </article>
+        {#each CUSTOMER_CARDS as card (card.href)}
+          <article class="cu-card" data-in>
+            <div class="cu-card-tag"><b>{card.company}</b><span>{card.tag}</span></div>
+            <h3><a class="cu-card-link" href={card.href}>{card.title}</a></h3>
+            <p>&ldquo;{card.quote}&rdquo;</p>
+            <div class="cu-card-foot">
+              <img src={card.image} alt="" width="40" height="40" />
+              <div class="cu-card-who"><b>{card.person}</b><small>{card.role}</small></div>
+              <a class="cu-card-go" href={card.href}>Read story →</a>
+            </div>
+          </article>
+        {/each}
 
         <article class="cu-card cu-card-cta" data-in>
           <div class="cu-card-tag"><b>Your team</b><span>Next story</span></div>
