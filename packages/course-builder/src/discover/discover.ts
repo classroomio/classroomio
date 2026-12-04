@@ -4,14 +4,23 @@ import { isShell } from '../read/representations';
 import { parseSitemap } from '../sources/sitemap';
 import { FetchError, type FetchResponse, type Fetcher } from '../fetch/types';
 import {
-  brandSlug,
+  hostCarriesBrand,
   hostOwnership,
   identifiesAsBrand,
   mentionsBrand,
   registrableDomain,
+  urlNamesBrand,
   type HostOwnership
 } from './brand';
-import { kindFromHost, kindFromLinkText, kindFromPath, readHomepage, type PageLink, type SourceKind } from './homepage';
+import {
+  isNavigationLabel,
+  kindFromHost,
+  kindFromLinkText,
+  kindFromPath,
+  readHomepage,
+  type PageLink,
+  type SourceKind
+} from './homepage';
 import {
   clientRedirectTarget,
   isBotChallenge,
@@ -26,7 +35,7 @@ export interface DiscoveryFetcher extends Fetcher {
   robots(origin: string): Promise<RobotsRules>;
 }
 
-export const FOUND_VIA = ['input', 'site-link', 'subdomain-probe', 'robots-allow'] as const;
+export const FOUND_VIA = ['input', 'site-link', 'subdomain-probe', 'robots-allow', 'hub-link'] as const;
 
 export type FoundVia = (typeof FOUND_VIA)[number];
 
@@ -62,7 +71,9 @@ export const SKIP_REASONS = [
   'community',
   'hub-page',
   /** A path robots.txt allows that redirects to another host, where reading it would leave the source's scope. */
-  'redirected-off-host'
+  'redirected-off-host',
+  /** A path robots.txt allows that answers with a login wall reads no section of its own. */
+  'login-required'
 ] as const;
 
 export type SkipReason = (typeof SKIP_REASONS)[number];
@@ -143,10 +154,10 @@ const MAX_HUB_PAGES = 8;
 const MIN_SECTION_PAGES = 10;
 /** Links to the same source tried in turn as its entry point, so one broken link does not lose the source. */
 const MAX_ENTRY_POINTS = 3;
+/** A hung hub page must not hold the discovery budget: hub reads end after this long. */
+const HUB_TIMEOUT_MS = 15_000;
 /** Paths a login-protected host's robots.txt explicitly allows, tried as entry points. */
 const MAX_ALLOWED_PATHS = 3;
-/** Longer link text is a headline or a sentence, not a navigation label naming a documentation site. */
-const MAX_LABEL_WORDS = 4;
 const SITEMAP_PATHS = ['/sitemap.xml', '/sitemap_index.xml', '/sitemap-index.xml'];
 const MARKDOWN_LINK = /\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g;
 
@@ -206,17 +217,10 @@ function sourceRoot(url: string, foundVia: FoundVia, siteHost: string, brandDoma
     return `${parsed.origin}/${segments.slice(0, depth).join('/')}`;
   }
 
-  const brandedHost =
-    hostOwnership(parsed.hostname, brandDomain) === 'own' || parsed.hostname.includes(brandSlug(brandDomain));
+  const brandedHost = hostCarriesBrand(parsed.hostname, brandDomain);
   if (brandedHost) return `${parsed.origin}/`;
 
   return `${parsed.origin}${parsed.pathname.replace(/[^/]*$/, '')}`;
-}
-
-function isNavigationLabel(text: string): boolean {
-  const words = text.trim().split(/\s+/).filter(Boolean);
-
-  return words.length > 0 && words.length <= MAX_LABEL_WORDS;
 }
 
 /** Video platforms are read as channels (`youtubeChannels`), never as documentation sources. */
@@ -252,7 +256,7 @@ function candidateKey(candidate: Candidate, siteHost: string, brandDomain: strin
   return sourceRoot(candidate.url, 'site-link', siteHost, brandDomain);
 }
 
-/** Adds a candidate to the group of its source, as a fallback entry point when the group already has one. */
+/** A hub or metadata link to a documentation host. Site links outrank guesses at the same key. */
 function addCandidate(groups: Map<string, Candidate[]>, candidate: Candidate, siteHost: string, brandDomain: string) {
   const key = candidateKey(candidate, siteHost, brandDomain);
   const group = groups.get(key);
@@ -261,7 +265,9 @@ function addCandidate(groups: Map<string, Candidate[]>, candidate: Candidate, si
     return;
   }
 
-  if (!group.some((entry) => entry.url === candidate.url)) group.push(candidate);
+  if (group.some((entry) => entry.url === candidate.url)) return;
+  if (group[0].foundVia === 'subdomain-probe' && candidate.foundVia !== 'subdomain-probe') group.unshift(candidate);
+  else group.push(candidate);
 }
 
 function skipReasonFor(error: unknown): SkipReason {
@@ -273,7 +279,7 @@ function skipReasonFor(error: unknown): SkipReason {
 
 /** Settles as `work` does, or rejects with a discovery time-limit timeout once `ms` has passed. */
 function beforeDeadline<T>(work: Promise<T>, ms: number, url: string): Promise<T> {
-  return untilAborted(work, AbortSignal.timeout(Math.max(ms, 0))).catch((error: unknown) => {
+  return untilAborted(work, AbortSignal.timeout(Math.max(0, Math.ceil(ms)))).catch((error: unknown) => {
     if (error instanceof DOMException && error.name === 'TimeoutError') {
       throw new FetchError('timeout', url, 'discovery time limit');
     }
@@ -397,11 +403,11 @@ function coveredByOpenSource(candidate: Candidate, sources: DiscoveredSource[]):
 export async function discoverSources(inputUrl: string, options: DiscoverOptions): Promise<SourceMap> {
   const probeLabels = options.probeLabels ?? DEFAULT_PROBE_LABELS;
   const wildcardLabel = options.wildcardLabel ?? `cio-probe-${Math.random().toString(36).slice(2, 10)}`;
-  const startedAt = Date.now();
+  const startedAt = performance.now();
   const deadlineMs = options.deadlineMs ?? DEFAULT_DISCOVERY_DEADLINE_MS;
   const fetcher = signalledFetcher(options.fetcher, AbortSignal.timeout(deadlineMs));
   const probeTimeoutMs = options.probeTimeoutMs ?? DEFAULT_PROBE_TIMEOUT_MS;
-  const remainingMs = () => deadlineMs - (Date.now() - startedAt);
+  const remainingMs = () => deadlineMs - (performance.now() - startedAt);
   const map: SourceMap = {
     inputUrl,
     siteUrl: null,
@@ -446,7 +452,7 @@ export async function discoverSources(inputUrl: string, options: DiscoverOptions
   }
 
   const [llmsTxt, siteSitemaps] = await Promise.all([
-    withinTime(findLlmsTxt(fetcher, map.siteUrl), remainingMs(), null),
+    withinTime(findLlmsTxt(fetcher, isScopedInput ? home.response.url : map.siteUrl), remainingMs(), null),
     withinTime(firstSitemap(fetcher, homeUrl.origin, siteRobots.sitemaps), remainingMs(), [] as string[])
   ]);
   const homeAccess = accessOf(home.response);
@@ -490,35 +496,37 @@ export async function discoverSources(inputUrl: string, options: DiscoverOptions
     if (!candidates.has(key)) candidates.set(key, [candidate]);
   }
 
-  const hubCandidates = [...candidates.values()]
-    .flat()
-    .filter((candidate) => new URL(candidate.url).host === siteHost)
-    .slice(0, MAX_HUB_PAGES);
+  const hubGroups = [...candidates.values()];
+  const hubCandidates: Candidate[] = [];
+  for (let index = 0; hubCandidates.length < MAX_HUB_PAGES; index += 1) {
+    let advanced = false;
+    for (const group of hubGroups) {
+      const candidate = group[index];
+      if (!candidate) continue;
+
+      advanced = true;
+      if (new URL(candidate.url).host === siteHost && hubCandidates.length < MAX_HUB_PAGES) {
+        hubCandidates.push(candidate);
+      }
+    }
+    if (!advanced) break;
+  }
   const wildcardFetcher = signalledFetcher(
     fetcher,
-    AbortSignal.timeout(Math.max(0, Math.min(probeTimeoutMs, remainingMs())))
+    AbortSignal.timeout(Math.max(0, Math.ceil(Math.min(probeTimeoutMs, remainingMs()))))
   );
-  const [wildcard, hubs] = await Promise.all([
-    withinTime(landOn(wildcardFetcher, `https://${wildcardLabel}.${brandDomain}/`), remainingMs(), null),
-    Promise.all(
-      hubCandidates.map((candidate) =>
-        withinTime(readHub(fetcher, candidate, siteHost, brandDomain), remainingMs(), null)
-      )
-    )
-  ]);
+  const hubReads = hubCandidates.map((candidate) =>
+    withinTime(readHub(fetcher, candidate, siteHost, brandDomain), Math.min(HUB_TIMEOUT_MS, remainingMs()), null)
+  );
+  const wildcard = await withinTime(
+    landOn(wildcardFetcher, `https://${wildcardLabel}.${brandDomain}/`),
+    remainingMs(),
+    null
+  );
   const landings = new Map<string, Landing>();
-  for (const hub of hubs) {
-    if (!hub) continue;
-
-    landings.set(hub.candidate.url, hub.landing);
-    for (const linked of hub.linked) {
-      const key = candidateKey(linked, siteHost, brandDomain);
-      if (!candidates.has(key)) candidates.set(key, [linked]);
-    }
-  }
-
   const wildcardSignature =
     wildcard && wildcard.response.status < 400 ? signature(wildcard.response, wildcardLabel) : null;
+  const wildcardPlain = wildcard && wildcard.response.status < 400 ? signature(wildcard.response, null) : null;
   const context: ResolveContext = {
     fetcher,
     brandDomain,
@@ -526,42 +534,96 @@ export async function discoverSources(inputUrl: string, options: DiscoverOptions
     homeUrl: home.response.url,
     homeTitle: map.siteTitle,
     wildcardSignature,
+    wildcardPlain,
     landings
   };
 
   const metadata = new Map<DiscoveredSource, Promise<DiscoveredSource>>();
-  const resolveWithin = async (group: Candidate[]) => {
+  const resolveWithin = async (group: Candidate[]): Promise<Array<DiscoveredSource | SkippedCandidate>> => {
     const isProbe = group[0].foundVia === 'subdomain-probe';
     const limitMs = isProbe ? Math.max(0, Math.min(probeTimeoutMs, remainingMs())) : remainingMs();
     const groupContext = isProbe
-      ? { ...context, fetcher: signalledFetcher(fetcher, AbortSignal.timeout(limitMs)) }
+      ? { ...context, fetcher: signalledFetcher(fetcher, AbortSignal.timeout(Math.max(0, Math.ceil(limitMs)))) }
       : context;
-    const result = await withinTime(resolveGroup(group, groupContext), limitMs, timedOut(group[0]));
-    if (!('reason' in result)) metadata.set(result, withinTime(withMetadata(result, fetcher), remainingMs(), result));
-
-    return result;
-  };
-  const firstGroups = [...candidates.entries()];
-  const resolved = await Promise.all(firstGroups.map(([, group]) => resolveWithin(group)));
-  const firstResults = new Map(firstGroups.map(([key], index) => [key, resolved[index]]));
-  const linkedFromSources = new Map<string, Candidate[]>();
-  for (const result of resolved) {
-    if ('reason' in result) continue;
-
-    for (const linked of linkedDocumentation(result, context)) {
-      const key = candidateKey(linked, siteHost, brandDomain);
-      const earlier = firstResults.get(key);
-      const confirmedEarlier = earlier !== undefined && !('reason' in earlier) && earlier.evidence !== 'probe-only';
-      if (confirmedEarlier) continue;
-
-      addCandidate(linkedFromSources, linked, siteHost, brandDomain);
+    const results = await withinTime(resolveGroup(group, groupContext), limitMs, [timedOut(group[0])]);
+    for (const result of results) {
+      if (!('reason' in result)) metadata.set(result, withinTime(withMetadata(result, fetcher), remainingMs(), result));
     }
-  }
-  const secondHop = await Promise.all([...linkedFromSources.values()].map(resolveWithin));
 
-  const acceptedSources = [...resolved, ...secondHop].filter(
-    (result): result is DiscoveredSource => !('reason' in result)
-  );
+    return results;
+  };
+  /** Sources confirmed while other groups are still resolving expand their links at once, so one hung group cannot
+   * hold the second hop back. Hub links join the same queue as each hub read lands. Late links resolve in their own
+   * group, and the tail dedupe keeps the confirmed copy when a guess covered the same source. */
+  const groups: Array<{ key: string; group: Candidate[]; started: boolean }> = [...candidates].map(([key, group]) => ({
+    key,
+    group,
+    started: false
+  }));
+  const finished = new Map<
+    { key: string; group: Candidate[]; started: boolean },
+    Array<DiscoveredSource | SkippedCandidate>
+  >();
+  const inFlight = new Map<number, Promise<void>>();
+  let nextGroupId = 0;
+  const confirmed = (key: string) =>
+    groups.some(
+      (entry) =>
+        entry.key === key &&
+        (finished.get(entry) ?? []).some((result) => !('reason' in result) && result.evidence !== 'probe-only')
+    );
+  const admitLink = (link: Candidate) => {
+    const key = candidateKey(link, siteHost, brandDomain);
+    if (confirmed(key)) return;
+
+    const pending = groups.find((entry) => !entry.started && entry.key === key);
+    if (!pending) {
+      groups.push({ key, group: [link], started: false });
+
+      return;
+    }
+
+    if (pending.group.some((entry) => entry.url === link.url)) return;
+    if (pending.group[0].foundVia === 'subdomain-probe' && link.foundVia !== 'subdomain-probe') {
+      pending.group.unshift(link);
+    } else {
+      pending.group.push(link);
+    }
+  };
+  const admitSecondHop = (source: DiscoveredSource) => {
+    for (const linked of linkedDocumentation(source, context)) admitLink(linked);
+  };
+  const pump = () => {
+    for (const entry of groups) {
+      if (entry.started) continue;
+
+      entry.started = true;
+      const id = nextGroupId;
+      nextGroupId += 1;
+      const run = resolveWithin(entry.group).then((results) => {
+        inFlight.delete(id);
+        finished.set(entry, results);
+        for (const result of results) {
+          if (!('reason' in result)) admitSecondHop(result);
+        }
+        pump();
+      });
+      inFlight.set(id, run);
+    }
+  };
+  pump();
+  for (const hubRead of hubReads) {
+    const hub = await hubRead;
+    if (!hub) continue;
+
+    landings.set(hub.candidate.url, hub.landing);
+    for (const linked of hub.linked) admitLink(linked);
+    pump();
+  }
+  while (inFlight.size) await Promise.all([...inFlight.values()]);
+  const resolved = groups.flatMap((entry) => finished.get(entry) ?? []);
+
+  const acceptedSources = resolved.filter((result): result is DiscoveredSource => !('reason' in result));
   const loginSources = acceptedSources.filter(
     (source) => source.access === 'login' && source.evidence !== 'probe-only'
   );
@@ -576,15 +638,15 @@ export async function discoverSources(inputUrl: string, options: DiscoverOptions
 
     allowedCandidates.set(candidate.url, candidate);
   }
-  const allowedResolved = await Promise.all(
-    [...allowedCandidates.values()].map((candidate) => resolveWithin([candidate]))
-  );
+  const allowedResolved = (
+    await Promise.all([...allowedCandidates.values()].map((candidate) => resolveWithin([candidate])))
+  ).flat();
 
   const probeOnlyLast = (result: DiscoveredSource | SkippedCandidate) =>
     'reason' in result || result.evidence !== 'probe-only' ? 0 : 1;
   const seenRoots = new Map<string, DiscoveredSource>();
   const found: DiscoveredSource[] = [];
-  const results = [...resolved, ...secondHop, ...allowedResolved].sort((a, b) => probeOnlyLast(a) - probeOnlyLast(b));
+  const results = [...resolved, ...allowedResolved].sort((a, b) => probeOnlyLast(a) - probeOnlyLast(b));
   for (const result of results) {
     if ('reason' in result) {
       map.skipped.push(result);
@@ -611,17 +673,25 @@ export async function discoverSources(inputUrl: string, options: DiscoverOptions
   return map;
 }
 
-/** Tries a source's entry points in turn: the first one that is accepted, else why the first one was skipped. */
-async function resolveGroup(group: Candidate[], context: ResolveContext): Promise<DiscoveredSource | SkippedCandidate> {
+/** Tries a source's entry points in turn within the attempt limit: every entry whose landing reads as a different
+ * source is kept, so one broken link does not lose the source and one group cannot hide a second reading root. */
+async function resolveGroup(
+  group: Candidate[],
+  context: ResolveContext
+): Promise<Array<DiscoveredSource | SkippedCandidate>> {
+  const sources: DiscoveredSource[] = [];
   const skips: SkippedCandidate[] = [];
   for (const candidate of group.slice(0, MAX_ENTRY_POINTS)) {
     const result = await resolveCandidate(candidate, context);
-    if (!('reason' in result)) return result;
+    if ('reason' in result) {
+      skips.push(result);
+      continue;
+    }
 
-    skips.push(result);
+    if (!sources.some((source) => source.url === result.url)) sources.push(result);
   }
 
-  return skips[0];
+  return [...sources, ...(sources.length ? [] : skips.slice(0, 1))];
 }
 
 function timedOut(candidate: Candidate): SkippedCandidate {
@@ -635,6 +705,8 @@ interface ResolveContext {
   homeUrl: string;
   homeTitle: string | null;
   wildcardSignature: string | null;
+  /** The wildcard answer without masking, so identical catch-all pages match before masking can split them. */
+  wildcardPlain: string | null;
   /** Pages already fetched while reading hubs, so a hub is not downloaded twice. */
   landings: Map<string, Landing>;
 }
@@ -661,9 +733,10 @@ async function readHub(
     if (landing.response.status >= 400) return null;
 
     const links = readHomepage(landing.response.body, landing.response.url).links;
-    const linked = candidatesFromLinks(links, siteHost, brandDomain).filter(
-      (entry) => new URL(entry.url).host !== siteHost
-    );
+    const external = new URL(landing.response.url).host !== siteHost;
+    const linked = candidatesFromLinks(links, siteHost, brandDomain)
+      .filter((entry) => new URL(entry.url).host !== siteHost)
+      .map((entry) => (external ? { ...entry, foundVia: 'hub-link' as const } : entry));
 
     return { candidate, landing, linked };
   } catch {
@@ -726,8 +799,9 @@ function childPageCount(response: FetchResponse, root: string): number {
  * What a guessed host answered, with the guessed label masked so a catch-all page that echoes the host it was asked for
  * still matches. Two answers match only when their path, title and visible text are the same.
  */
-function signature(response: FetchResponse, probedLabel: string): string {
-  const masked = (text: string) => text.toLowerCase().split(probedLabel.toLowerCase()).join('*');
+function signature(response: FetchResponse, probedLabel: string | null): string {
+  const masked = (text: string) =>
+    probedLabel ? text.toLowerCase().split(probedLabel.toLowerCase()).join('*') : text.toLowerCase();
   const title = masked(pageTitle(response.body) ?? '');
   const text = masked(visibleText(response.body));
 
@@ -778,11 +852,19 @@ async function resolveCandidate(
 
   if (response.status === 404 || response.status === 410) return skip('not-found');
   const probedLabel = new URL(candidate.url).hostname.split('.')[0];
-  if (candidate.foundVia === 'subdomain-probe' && context.wildcardSignature === signature(response, probedLabel)) {
+  if (candidate.foundVia === 'subdomain-probe' && context.wildcardPlain === signature(response, null)) {
+    return skip('wildcard-dns');
+  }
+  if (
+    candidate.foundVia === 'subdomain-probe' &&
+    context.wildcardSignature === signature(response, probedLabel) &&
+    visibleText(response.body).toLowerCase().includes(probedLabel.toLowerCase())
+  ) {
     return skip('wildcard-dns');
   }
   const isAllowedPath = candidate.foundVia === 'robots-allow';
   if (isAllowedPath && finalUrl.host !== new URL(candidate.url).host) return skip('redirected-off-host', response.url);
+  if (isAllowedPath && access !== 'open') return skip('login-required', response.url);
   if (response.url === context.homeUrl) return skip('same-as-homepage');
   const copiesSite =
     (context.homeTitle !== null && pageTitle(response.body) === context.homeTitle) ||
@@ -793,7 +875,8 @@ async function resolveCandidate(
     if (isParkedDomain(response)) return skip('parked', response.url);
     if (visibleTextLength(response.body) < MIN_VISIBLE_TEXT && !isShell(response)) return skip('empty', response.url);
   }
-  const tiedToBrand = mentionsBrand(`${response.url}\n${response.body}`, context.brandDomain);
+  const tiedToBrand =
+    mentionsBrand(response.body, context.brandDomain) || urlNamesBrand(response.url, context.brandDomain);
   if (ownership === 'foreign' && !isAllowedPath && !tiedToBrand) return skip('off-brand', response.url);
 
   const kind =
@@ -811,9 +894,12 @@ async function resolveCandidate(
   }
   if (robots.contentSignals['ai-input'] === 'no') return skip('ai-input-disallowed', response.url);
 
+  const allowBase = new URL(candidate.url);
+  const allowKept =
+    !isAllowedPath || finalUrl.host !== allowBase.host || finalUrl.pathname.startsWith(allowBase.pathname);
   const url = sourceRoot(
-    candidate.foundVia === 'robots-allow' ? candidate.url : response.url,
-    candidate.foundVia,
+    candidate.foundVia === 'robots-allow' && allowKept ? candidate.url : response.url,
+    allowKept ? candidate.foundVia : 'site-link',
     context.siteHost,
     context.brandDomain
   );
