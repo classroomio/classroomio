@@ -189,8 +189,14 @@
     const target = '/signup';
     const params = new URLSearchParams({ redirect: redirectUrl });
 
-    goto(resolve(`${target}?${params.toString()}`, {}));
-    loading = false;
+    try {
+      await goto(resolve(`${target}?${params.toString()}`, {}));
+    } catch (error) {
+      console.error('[path enroll] failed to open signup:', error);
+      snackbar.error('public_learning_paths.navigation_failed');
+    } finally {
+      loading = false;
+    }
   }
 
   $effect(() => {

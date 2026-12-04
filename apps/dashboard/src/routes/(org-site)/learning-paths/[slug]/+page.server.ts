@@ -151,6 +151,10 @@ function toLearningPathDetail(
   const rating = averageRating(reviews);
   const certificateDownloadable = (path.certificate as { isDownloadable?: boolean } | null)?.isDownloadable === true;
   const showCertificate = landing.showCertificate !== false;
+  const outcomes = goalsToOutcomes(landing.goals);
+  const series = path.courses.map(toSeriesCourse);
+  const instructors = toInstructors(landing.instructors, path.courses);
+  const faq = toFaqItems(landing.faqs, landing.showFaqs);
 
   return {
     id: path.id,
@@ -165,13 +169,13 @@ function toLearningPathDetail(
     totalStudents: path.totalStudents ?? 0,
     rating,
     reviewsCount: reviews.length > 0 ? reviews.length : undefined,
-    outcomes: goalsToOutcomes(landing.goals),
+    outcomes,
     skills: landing.skills ?? [],
-    series: path.courses.map(toSeriesCourse),
-    instructors: toInstructors(landing.instructors, path.courses),
+    series,
+    instructors,
     certificate: certificateDownloadable && showCertificate ? {} : null,
     reviews,
-    faq: toFaqItems(landing.faqs, landing.showFaqs),
+    faq,
     paymentEnabled: landing.paymentEnabled,
     metadata:
       landing.showDiscount || landing.discount != null

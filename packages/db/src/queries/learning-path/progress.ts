@@ -1,4 +1,4 @@
-import { and, count, eq, isNull, sql } from 'drizzle-orm';
+import { and, count, eq, isNull, ne, sql } from 'drizzle-orm';
 
 import { db, type DbOrTxClient } from '@db/drizzle';
 
@@ -22,7 +22,9 @@ export interface TCourseCompletionStats {
  * display, but `isComplete` is what completion evaluation recorded
  * (`courseIsCompleteSql` over the member's `completed_at` and their current
  * compliance cycle), so the cache, the journey and the enrolled feed agree.
- * A course with no lessons and no exercises counts as done: the
+ * Lessons and exercises with `completionPolicy: 'none'` are excluded from every
+ * count, as in course completion evaluation. A course with no counted lessons
+ * and no counted exercises counts as done: the
  * certification rule requires content, so it could never record completion
  * and would otherwise brick every path holding one.
  */
@@ -35,7 +37,7 @@ export async function getCourseCompletionStatsForProfile(
     const [lessonsTotalRow] = await dbClient
       .select({ count: count(schema.lesson.id) })
       .from(schema.lesson)
-      .where(eq(schema.lesson.courseId, courseId));
+      .where(and(eq(schema.lesson.courseId, courseId), ne(schema.lesson.completionPolicy, 'none')));
 
     const [lessonsCompletedRow] = await dbClient
       .select({ count: count(schema.lessonCompletion.id) })
@@ -44,6 +46,7 @@ export async function getCourseCompletionStatsForProfile(
       .where(
         and(
           eq(schema.lesson.courseId, courseId),
+          ne(schema.lesson.completionPolicy, 'none'),
           eq(schema.lessonCompletion.profileId, profileId),
           eq(schema.lessonCompletion.isComplete, true)
         )
@@ -52,12 +55,18 @@ export async function getCourseCompletionStatsForProfile(
     const [exercisesTotalRow] = await dbClient
       .select({ count: count(schema.exercise.id) })
       .from(schema.exercise)
-      .where(eq(schema.exercise.courseId, courseId));
+      .where(and(eq(schema.exercise.courseId, courseId), ne(schema.exercise.completionPolicy, 'none')));
 
     const [exercisesCompletedRow] = await dbClient
       .select({ count: count(schema.exercise.id) })
       .from(schema.exercise)
-      .where(and(eq(schema.exercise.courseId, courseId), isExerciseCompletedSql('exercise', { profileId })));
+      .where(
+        and(
+          eq(schema.exercise.courseId, courseId),
+          ne(schema.exercise.completionPolicy, 'none'),
+          isExerciseCompletedSql('exercise', { profileId })
+        )
+      );
 
     const [recordedRow] = await dbClient.execute<{ is_complete: boolean }>(sql`
       SELECT ${courseIsCompleteSql({

@@ -231,10 +231,10 @@ CROSS JOIN LATERAL (
     (SELECT count(*) FROM "lesson" l WHERE l."course_id" = c."id" AND l."completion_policy" != 'none') AS lessons_total,
     (SELECT count(*) FROM "lesson_completion" lc JOIN "lesson" l ON l."id" = lc."lesson_id"
       WHERE l."course_id" = c."id" AND l."completion_policy" != 'none' AND lc."profile_id" = gm."profile_id" AND lc."is_complete") AS lessons_completed,
-    (SELECT count(*) FROM "exercise" e LEFT JOIN "lesson" l ON l."id" = e."lesson_id"
-      WHERE (e."course_id" = c."id" OR l."course_id" = c."id") AND e."completion_policy" != 'none') AS exercises_total,
-    (SELECT count(*) FROM "exercise" e LEFT JOIN "lesson" l ON l."id" = e."lesson_id"
-      WHERE (e."course_id" = c."id" OR l."course_id" = c."id") AND e."completion_policy" != 'none'
+    (SELECT count(*) FROM "exercise" e
+      WHERE e."course_id" = c."id" AND e."completion_policy" != 'none') AS exercises_total,
+    (SELECT count(*) FROM "exercise" e
+      WHERE e."course_id" = c."id" AND e."completion_policy" != 'none'
         AND EXISTS (
           SELECT 1 FROM "submission" cs
           WHERE cs."exercise_id" = e."id" AND cs."submitted_by" = gm."id"
