@@ -1,6 +1,41 @@
 <script lang="ts">
+  import Award from '@lucide/svelte/icons/award';
+  import BookOpen from '@lucide/svelte/icons/book-open';
+  import Braces from '@lucide/svelte/icons/braces';
+  import ChartNoAxesCombined from '@lucide/svelte/icons/chart-no-axes-combined';
+  import CircleQuestionMark from '@lucide/svelte/icons/circle-question-mark';
+  import CreditCard from '@lucide/svelte/icons/credit-card';
+  import Github from '@lucide/svelte/icons/github';
+  import GraduationCap from '@lucide/svelte/icons/graduation-cap';
+  import Handshake from '@lucide/svelte/icons/handshake';
+  import History from '@lucide/svelte/icons/history';
+  import LayoutTemplate from '@lucide/svelte/icons/layout-template';
+  import LifeBuoy from '@lucide/svelte/icons/life-buoy';
+  import Map from '@lucide/svelte/icons/map';
+  import Newspaper from '@lucide/svelte/icons/newspaper';
+  import PlugZap from '@lucide/svelte/icons/plug-zap';
+  import Puzzle from '@lucide/svelte/icons/puzzle';
+  import Quote from '@lucide/svelte/icons/quote';
+  import Route from '@lucide/svelte/icons/route';
+  import ScrollText from '@lucide/svelte/icons/scroll-text';
+  import Server from '@lucide/svelte/icons/server';
+  import ShieldCheck from '@lucide/svelte/icons/shield-check';
+  import Sparkles from '@lucide/svelte/icons/sparkles';
+  import UsersRound from '@lucide/svelte/icons/users-round';
   import { onMount } from 'svelte';
+  import type { Component } from 'svelte';
   import { FOOTER_SOCIAL_LINKS } from './footer-icons';
+
+  type FooterLink = {
+    label: string;
+    href: string;
+    icon?: Component;
+  };
+
+  type FooterGroup = {
+    title: string;
+    links: FooterLink[];
+  };
 
   let footerEl: HTMLElement;
   let revealed = $state(false);
@@ -9,72 +44,77 @@
 
   const site = 'https://classroomio.com/';
 
-  const groups = [
+  const competitorNames = [
+    'Skilljar',
+    'LearnUpon',
+    'Docebo',
+    'Intellum',
+    'Thought Industries',
+    'Thinkific',
+    'Teachfloor',
+    'Teachable',
+    'Kajabi',
+    'Disco',
+    'Trainn'
+  ];
+
+  const groups: FooterGroup[] = [
     {
       title: 'Product',
       links: [
-        ['AI Agents', '/ai-agents'],
-        ['Branded Academies', '/branded-academies'],
-        ['Analytics', '/analytics'],
-        ['Integrations', '/integrations'],
-        ['Plugins', '/plugins'],
-        ['Pricing', '/pricing']
+        { label: 'AI Agents', href: '/ai-agents', icon: Sparkles },
+        { label: 'Branded Academies', href: '/branded-academies', icon: LayoutTemplate },
+        { label: 'Analytics', href: '/analytics', icon: ChartNoAxesCombined },
+        { label: 'Integrations', href: '/integrations', icon: PlugZap },
+        { label: 'Plugins', href: '/plugins', icon: Puzzle },
+        { label: 'Pricing', href: '/pricing', icon: CreditCard }
       ]
     },
     {
       title: 'Solutions',
       links: [
-        ['Customer Education', '/customer-education'],
-        ['Partner Training', '/partner-training'],
-        ['Cohort Training', '/cohort-training'],
-        ['Certification Programs', '/certification-programs']
+        { label: 'Customer Education', href: '/customer-education', icon: GraduationCap },
+        { label: 'Partner Training', href: '/partner-training', icon: Handshake },
+        { label: 'Cohort Training', href: '/cohort-training', icon: UsersRound },
+        { label: 'Certification Programs', href: '/certification-programs', icon: Award }
       ]
     },
     {
       title: 'For Devs',
       links: [
-        ['API', `${site}developers`],
-        ['MCP server & skills', `${site}docs/developers/mcp`],
-        ['Self-hosting docs', `${site}docs`],
-        ['GitHub', `${site}github`]
+        { label: 'API', href: `${site}developers`, icon: Braces },
+        { label: 'MCP server & skills', href: `${site}docs/developers/mcp`, icon: Server },
+        { label: 'Self-hosting docs', href: `${site}docs`, icon: BookOpen },
+        { label: 'GitHub', href: `${site}github`, icon: Github }
       ]
     },
     {
       title: 'Resources',
       links: [
-        ['Customer stories', '/customers'],
-        ['Blog', '/blog'],
-        ['Help center', `${site}help`],
-        ['Changelog', '/blog?filter=product'],
-        ['Roadmap', 'https://feedback.classroomio.com/roadmap']
+        { label: 'Customer stories', href: '/customers', icon: Quote },
+        { label: 'Blog', href: '/blog', icon: Newspaper },
+        { label: 'Help center', href: `${site}help`, icon: CircleQuestionMark },
+        { label: 'Changelog', href: '/blog?filter=product', icon: History },
+        { label: 'Roadmap', href: 'https://feedback.classroomio.com/roadmap', icon: Route }
       ]
     },
     {
       title: 'Compare platforms',
-      links: [
-        'Skilljar',
-        'LearnUpon',
-        'Docebo',
-        'Intellum',
-        'Thought Industries',
-        'Thinkific',
-        'Teachfloor',
-        'Teachable',
-        'Kajabi',
-        'Disco',
-        'Trainn'
-      ].map((name) => [name, `/alternatives/${name.toLowerCase().replace(/ /g, '-')}`])
+      links: competitorNames.map((name) => ({
+        label: name,
+        href: `/alternatives/${name.toLowerCase().replace(/ /g, '-')}`
+      }))
     },
     {
       title: 'Company',
       links: [
-        ['Roadmap', 'https://feedback.classroomio.com/roadmap'],
-        ['Support', `${site}help`],
-        ['Privacy Policy', '/privacy'],
-        ['Terms of Use', '/tos']
+        { label: 'Roadmap', href: 'https://feedback.classroomio.com/roadmap', icon: Map },
+        { label: 'Support', href: `${site}help`, icon: LifeBuoy },
+        { label: 'Privacy Policy', href: '/privacy', icon: ShieldCheck },
+        { label: 'Terms of Use', href: '/tos', icon: ScrollText }
       ]
     }
-  ] as const;
+  ];
 
   const wordmarkLetters = [...'ClassroomIO'];
 
@@ -127,18 +167,18 @@
       {#each groups as group, i}
         <div class="ft-col grid content-start gap-3 text-[15px]" style="--i: {i};">
           <b class="mb-2.5 font-normal text-[var(--muted)]">{group.title}</b>
-          {#each group.links as link}
+          {#each group.links as link (link.label)}
             <a
-              class="w-fit text-[var(--ink)] transition-colors duration-200 hover:text-[var(--blue)]"
-              href={link[1]}
-              style="background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: color 0.2s, background-size 0.3s var(--ease);"
-              onmouseenter={(e) => {
-                (e.currentTarget as HTMLElement).style.backgroundSize = '100% 1px';
-              }}
-              onmouseleave={(e) => {
-                (e.currentTarget as HTMLElement).style.backgroundSize = '0 1px';
-              }}>{link[0]}</a
+              class="ft-link flex w-fit items-center gap-2 text-[var(--ink)] transition-colors duration-200 hover:text-[var(--blue)]"
+              href={link.href}
             >
+              {#if link.icon}
+                <span class="ft-icon shrink-0">
+                  <link.icon size={15} strokeWidth={1.75} aria-hidden="true" />
+                </span>
+              {/if}
+              <span class="ft-label">{link.label}</span>
+            </a>
           {/each}
         </div>
       {/each}
@@ -198,6 +238,22 @@
 </footer>
 
 <style>
+  .ft-label {
+    background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat;
+    transition: background-size 0.3s var(--ease);
+  }
+  .ft-link:hover .ft-label {
+    background-size: 100% 1px;
+  }
+  .ft-icon {
+    display: inline-flex;
+    color: var(--muted);
+    transition: color 0.2s;
+  }
+  .ft-link:hover .ft-icon {
+    color: var(--blue);
+  }
+
   .ft-col {
     opacity: 0;
     transform: translateY(16px);
