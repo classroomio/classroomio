@@ -1,13 +1,12 @@
 import { emitOrganizationMemberWebhookEvent } from '@cio/core/services/webhook/emit';
 import { AppError, ErrorCodes } from '@api/utils/errors';
 import {
-  countActiveStudents,
   ensureSelfHostedStudentMembership,
   getActiveOrganizationPlan,
   getOrganizationByProfileId,
   getUserOrgRolesMap
 } from '@cio/db/queries/organization';
-import { getPlanLimit, toResourceUsage } from '@cio/utils/plans';
+import { getOrganizationUsageLimits } from '@api/services/organization/usage-limits';
 import {
   getProfileByEmail,
   getProfileById,
@@ -23,7 +22,6 @@ import { sendProfileUpdatedEmail } from './profile-updated-email';
 import { ROLE } from '@cio/utils/constants';
 import type { TProfile } from '@cio/db/types';
 import type { TUpdateProfile } from '@cio/utils/validation/account';
-import { countOrgTemplates } from '@cio/db/queries/course';
 import { env } from '@cio/core/config/env';
 import { getLicenseStatus } from '@cio/core/services/license';
 
@@ -108,16 +106,9 @@ export async function getAccountData(userId: string): Promise<GetAccountDataResu
         if (!isOrgStaff(org.roleId)) return;
 
         const activePlan = org.plans.find((plan) => plan.isActive);
-        const studentsUsed = await countActiveStudents(org.id);
-        const studentsLimit = getPlanLimit('students', activePlan?.planName);
-        const templatesUsed = await countOrgTemplates(org.id);
-        const templatesLimit = getPlanLimit('templates', activePlan?.planName);
+        org.limits = await getOrganizationUsageLimits(org, activePlan?.planName);
         const effectivePlan = await getActiveOrganizationPlan(org.id);
 
-        org.limits = {
-          students: toResourceUsage(studentsUsed, studentsLimit),
-          templates: toResourceUsage(templatesUsed, templatesLimit)
-        };
         org.paymentFailedAt = effectivePlan?.paymentFailedAt ?? null;
       })
     );

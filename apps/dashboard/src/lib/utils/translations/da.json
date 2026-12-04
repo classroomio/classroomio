@@ -692,10 +692,13 @@
     "download_course": "Opgrader for at downloade kursus",
     "required": "Opgradering påkrævet",
     "enterprise_required": "Denne funktion kræver en Enterprise-plan.",
-    "public_api_required": "Opgrader til Early Adopter eller Enterprise for at få adgang til det offentlige API.",
+    "public_api_required": "Opgrader for at få adgang til den offentlige API.",
     "unlock_field": "Opgrader for at låse denne indstilling op",
-    "webhooks_required": "Opgrader til Early Adopter eller Enterprise for at bruge webhooks.",
-    "zapier_required": "Zapier kræver Early Adopter- eller Enterprise-abonnementet."
+    "webhooks_required": "Opgrader for at bruge webhooks.",
+    "zapier_required": "Opgrader for at forbinde Zapier.",
+    "storage_full": "Denne fil kan ikke være i din lagerplads på {limit}. Opgrader din plan, eller slet medier for at frigøre plads.",
+    "learning_paths": "Læringsstier er inkluderet i Growth og højere planer. Opgrader for at oprette og redigere stier.",
+    "unlock_with_plan": "Opgrader til {plan} for at låse dette op"
   },
   "student_progress": {
     "courses": "Kurser",
@@ -3813,6 +3816,7 @@
         "save": "Gem",
         "your_domain": "Dit domæne",
         "custom_domain_error": "Du kan ikke tilføje et topniveaudomæne som brugerdefineret domæne. Brug i stedet et underdomæne som 'kurser.[dit websted].com' eller 'www.[dit websted].com'.",
+        "plan_required": "Brugerdefinerede domæner kræver Growth-planen eller højere.",
         "custom_domain_not_classroomio": "Domæne må ikke indeholde \"classroomio\"",
         "custom_domain_success": "Tilpasset domæne blev tilføjet",
         "dns_description": "Indstil følgende registrering på din DNS-udbyder for at fortsætte:",
@@ -3981,7 +3985,7 @@
       "heading": "Opgraderingsplan",
       "thanks": "Tak for din støtte",
       "plan": "Din plan kommer med fede frynsegoder og fordele, herunder adgang til alle fremtidige funktioner, vi frigiver.",
-      "save": "Spar 2 måneder",
+      "save": "Spar 50%",
       "close": "Luk",
       "learn": "Få flere oplysninger",
       "month": "måned",
@@ -3997,6 +4001,23 @@
         "title_closing": "Lav pris med vilje. Lukker snart.",
         "body": "Vi holder ClassroomIO billig, fordi vi bygger det sammen med vores kunder, ikke kun til dem. Lås dagens pris inden {date}. Derefter lukker Early Adopter-planen, og nye priser træder i kraft.",
         "link": "Læs hvorfor vi gør det"
+      },
+      "plan_active": "Du er nu på {plan}-planen.",
+      "cta": {
+        "upgrade": "Opgrader",
+        "switch": "Skift til {plan}",
+        "current": "Nuværende plan",
+        "unavailable": "Kommer snart",
+        "admin_only": "Kun administratorer kan ændre planen",
+        "contact": "Kontakt os"
+      },
+      "early_adopter_switch": {
+        "title": "Forlad Early Adopter-planen?",
+        "body": "Når du skifter til {plan}, ophører din Early Adopter-plan permanent. Early Adopter-fordele, som {plan} ikke indeholder, stopper, når du skifter, og du kan ikke skifte tilbage.",
+        "billing_change": "Dit nuværende abonnement flyttes til {plan}, så du kun bliver faktureret én gang.",
+        "billing_checkout": "Når du har tilmeldt dig, skal du opsige dit Early Adopter-abonnement under fakturering, så du ikke bliver faktureret to gange.",
+        "cancel": "Behold Early Adopter",
+        "confirm": "Skift til {plan}"
       }
     },
     "plan_names": {
@@ -4030,7 +4051,7 @@
     "exit_course": "Forlad dette kursus",
     "exit_cohort": "Forlad denne kohorte",
     "upgrade_now": "Opgrader nu",
-    "upgrade_label": "Opgrader",
+    "upgrade_to_plan": "Opgrader til {plan}",
     "upgrade_count": "{studentCount}/{studentLimit}",
     "upgrade_students": "{studentCount} af {studentLimit} elever",
     "upgrade_left": "{count} tilbage",
@@ -4254,6 +4275,19 @@
         "warning": "Din seneste betaling mislykkedes. Opdater din betalingsmetode inden {date} for fortsat at kunne tilmelde nye elever.",
         "blocked": "Din seneste betaling mislykkedes, så nye elever kan ikke tilmelde sig. Opdater din betalingsmetode for at genoptage tilmeldingen.",
         "action": "Opdater betalingsmetode"
+      },
+      "current_plan": "Nuværende plan: {plan}",
+      "legacy_plan": "Early Adopter er en ældre plan. Du beholder den med alle dens fordele, så længe dit abonnement er aktivt.",
+      "change_plan": "Skift plan",
+      "upgrade": "Opgrader",
+      "usage": {
+        "heading": "Forbrug",
+        "students": "Studerende",
+        "team_members": "Teammedlemmer",
+        "academies": "Akademier",
+        "storage": "Lagerplads",
+        "of_limit": "{used} af {limit}",
+        "unlimited": "{used} af ubegrænset"
       },
       "page_subtitle": "Din plan, faktureringsportal og hvordan du betaler for ClassroomIO."
     },
@@ -4841,7 +4875,9 @@
         "confirm_title": "{count, plural, =1 {Inviter denne elev til teamet?} other {Inviter disse elever til teamet?}}",
         "confirm_description": "{count, plural, =1 {Denne person er allerede elev i denne organisation: {emails}. Vil du sende en invitation, så personen bliver {role}? Rollen ændres først, når invitationen accepteres.} other {Disse personer er allerede elever i denne organisation: {emails}. Vil du invitere dem som {role}? Deres roller ændres først, når de accepterer invitationen.}}",
         "existing": "Disse personer er allerede med i teamet: {members}. Brug rollevælgeren under Teammedlemmer til at ændre deres rolle."
-      }
+      },
+      "seats": "({used} af {limit} medlemmer)",
+      "seats_left": "{count, plural, =0 {Ingen pladser tilbage} one {# plads tilbage} other {# pladser tilbage}}"
     },
     "ai_credits": {
       "sub_title": "AI-credits",
@@ -5555,7 +5591,7 @@
       "create_zap": "Opret en Zap",
       "upgrade": {
         "title": "Opgrader for at forbinde Zapier",
-        "description": "Det kræver planen Early Adopter eller Enterprise at forbinde ClassroomIO med Zapier.",
+        "description": "Din nuværende plan inkluderer ikke Zapier. Opgrader for at forbinde ClassroomIO med tusindvis af apps.",
         "cta": "Opgrader plan"
       },
       "error": {
@@ -6933,8 +6969,8 @@
       "page_description": "Administrer arbejdsområderne under din konto. Arbejdsområder deler et enkelt abonnement og samlet brug.",
       "create_cta": "Skab arbejdsrum",
       "create_cta_used": "{used} af {allowance} brugt",
-      "create_cta_disabled_limit": "Du har nået grænsen for {allowance}-arbejdspladser. Kontakt os for at udvide.",
-      "create_cta_disabled_upgrade": "Multi-arbejdsområde er en Enterprise-funktion.",
+      "create_cta_disabled_limit": "Du har brugt alle {allowance} arbejdsrum i din plan.",
+      "create_cta_disabled_upgrade": "Opgrader din plan for at tilføje flere arbejdsrum.",
       "upgrade_link": "Opgrader",
       "primary_badge": "Primær",
       "delete_action": "Slet",
@@ -6955,7 +6991,8 @@
       "other_organizations": "Andre organisationer",
       "learning": "Læring",
       "add_organization": "Tilføj organisation",
-      "current": "Nuværende organisation"
+      "current": "Nuværende organisation",
+      "academies_used": "{used}/{allowance}"
     }
   },
   "aiTutor": {
@@ -8397,9 +8434,9 @@
         "label": "Tillad {client} at foretage ændringer",
         "description": "Slå dette fra for skrivebeskyttet adgang. {client} kan stadig læse data og køre triggere, men kan ikke tilføje, ændre eller fjerne noget."
       },
-      "plan_required": "Opgrader til Early Adopter for at forbinde denne app",
+      "plan_required": "Opgrader for at forbinde denne app",
       "no_eligible_title": "Ingen egnet arbejdsplads",
-      "no_eligible_description": "Ingen af dine arbejdspladser har en plan, der inkluderer denne app. Opgrader en til Early Adopter eller Enterprise, og prøv igen."
+      "no_eligible_description": "Ingen af dine arbejdsrum har en plan, der inkluderer denne app. Opgrader et arbejdsrum, og prøv igen."
     },
     "error": {
       "generic": "Noget gik galt. Prøv igen.",

@@ -2,8 +2,8 @@
 
 ## Status
 
-- Phases 1 to 3 (plan model, entitlement table, enforcing the limits) can start now. They need neither the Polar IDs nor the trial details.
-- Phase 4 (payments) is built with placeholders and goes live when the Polar IDs and trial details arrive.
+- Phases 1 to 3 (plan model, entitlement table, enforcing the limits) can start now. They do not need the Polar IDs.
+- Phase 4 (payments) is built with placeholders and goes live when the Polar IDs arrive.
 - A few smaller questions are still open in section 3, each with a default to follow.
 
 ## Date
@@ -24,7 +24,7 @@ From the boss:
 8. **Academies (workspaces) per plan: Starter 1, Growth 3, Scale 5, Enterprise unlimited.**
 9. **"Admin seats" is renamed "Team members".** The number counts admins and tutors together, in any mix. A limit of 2 allows 1 admin and 1 tutor, or 2 admins, or 2 tutors.
 10. **Early Adopter orgs see the upgrade cards in the payment modal.**
-11. The Growth 14-day trial details in Polar are not known yet. Start the enforcement work without them and add the trial later.
+11. **There is no free trial on any plan**, Growth included. Do not build trial handling.
 
 ## 2. Where the new pricing lives
 
@@ -46,7 +46,7 @@ The page currently on `main` still shows Basic / Early Adopter / Enterprise from
 | **Team members** (admins and tutors combined) | 2 | 5 | 15 | Unlimited |
 | **Academies (workspaces)** | 1 | 3 | 5 | Unlimited |
 | Courses, video streaming | Unlimited | Unlimited | Unlimited | Unlimited |
-| AI tokens / month | 3M | 3M | 10M | Custom |
+| AI tokens / month | 3M | 5M | 10M | Custom |
 | Included storage (marked "Proposed") | 25 GB | 250 GB | 1 TB | Custom |
 | Custom branding, branded certificates | Yes | Yes | Yes | Yes |
 | All quiz question types, multi-language, MCP, video transcription and AI assistant | Yes | Yes | Yes | Yes |
@@ -62,7 +62,6 @@ The page currently on `main` still shows Basic / Early Adopter / Enterprise from
 | SSO (OIDC) and SCIM, audit logs and SLA | No | No | No | Yes |
 | SCORM / xAPI, custom data residency | No | No | No | Yes |
 | Free migration from any platform | No | Yes | Yes | Yes |
-| Trial | None | 14-day free trial | None | None |
 
 Self-hosted tiers (Community free, Self-hosted License $1,999/yr, Enterprise $6,000+/yr) are licence-key based and **out of scope** unless the boss says otherwise.
 
@@ -77,18 +76,18 @@ The page was written before decisions 7 to 9, so fix these on the page (and in `
 
 ## 3. Open questions
 
-Resolved questions are in section 1. For everything below, **use the stated default**. It was approved on December 3, 2026 and stands until the boss says otherwise. Question 8 (trial) has no default yet and is deferred.
+Resolved questions are in section 1. For everything below, **use the stated default**. It was approved on December 3, 2026 and stands until the boss says otherwise. Question 8 (trial) is closed: there is no trial.
 
 1. **Do pending invites count as team members?** _Default: yes, so an org cannot invite past its limit and then have invites accepted over it._
 2. **Does the org owner count?** _Default: yes. The owner is an admin, so on Starter (2 team members) the owner is 1 of the 2._
 3. **API rate limits for Growth and Scale.** Starter has no API. _Default: reuse today's Early Adopter limits (60 reads / 20 writes per minute, 5 keys) for Growth and today's Enterprise limits (180 / 60, 25 keys) for Scale._
 4. **What happens when an Early Adopter org buys a new plan?** They would lose Early Adopter perks Starter does not have (custom domain, API, 10K students). _Default: show a confirmation that Early Adopter benefits end on switching, and end the old Early Adopter subscription in Polar so they are not billed twice (see phase 4)._
-5. **Features that do not exist on `main`:** verifiable certificates, learning paths, advanced certification programmes, native CRM, sandbox, SCIM, audit logs, SCORM/xAPI, webhook delivery log, org-level enrolment. _Default: do not build gates now. Each feature ships with its own plan gate, using the entitlement table from phase 2._
-6. **Storage** is marked "Proposed". _Default: do not enforce._
+5. **Features that do not exist on `main`:** verifiable certificates, learning paths, advanced certification programmes, native CRM, sandbox, SCIM, audit logs, SCORM/xAPI, webhook delivery log, org-level enrolment. _Default: do not build gates now. Each feature ships with its own plan gate, using the entitlement table from phase 2._ Learning paths have since landed on `main` and are gated: Early Adopter, Growth, Scale and Enterprise can create and edit paths; Free and Starter cannot.
+6. **Storage** is enforced. A new upload that would take the org past its plan's storage fails with 403 `STORAGE_LIMIT_REACHED`; orgs already over keep their media. Early Adopter gets 100 GB; Free gets 1 GB.
 7. **Over-limit behaviour.** An org already above its limit (for example 5 team members on Starter, or 250 students). _Default: block new additions only, never remove existing people. This is how the student limit already works._
-8. **Growth 14-day trial in Polar.** Unknown for now; the boss will get the details. Deferred to phase 4.
-9. **Interim modal until the Polar IDs arrive.** If Early Adopter leaves the modal before the new plans can be bought, nobody can pay at all. _Default: ship the modal change together with the IDs. Until then leave the modal alone._
-10. **Timing.** The Early Adopter offer ends `2026-12-04` (`packages/utils/src/plans/early-adopter-offer.ts`), so the pay-first checkout closes on its own tomorrow.
+8. **Growth 14-day trial in Polar.** Dropped: no plan has a free trial (decision 11).
+9. **Interim modal until the Polar IDs arrive.** If Early Adopter leaves the modal before the new plans can be bought, nobody can pay at all. _Done: the modal already shows the Starter, Growth, Scale and Enterprise cards. Plans without a Polar product ID show **Available soon** until the IDs are filled in._
+10. **Timing.** The Early Adopter offer ends `2026-12-04` (`packages/utils/src/plans/early-adopter-offer.ts`). Done: `/api/polar/lock-in` no longer creates checkouts and redirects to `/pricing?checkout=unavailable`. Claims for past purchases still work.
 
 ## 4. Architecture decision
 
@@ -130,22 +129,22 @@ Fill the `STARTER`, `GROWTH`, `SCALE` entries from section 2 and enforce what is
 | Maximum students | Enforced by `checkStudentCapacity` / `assertStudentCapacityOrThrow` | Read from the table: 200 / 1,000 / 5,000. Same counting as today. Milestone emails (50%, 100%) already exist. |
 | Team members | **UI only** (`isFreePlan` in `teams.svelte`); I found no API-side limit | New `assertTeamMemberCapacity` in the team invite, invite-accept and role-change services, counting ADMIN and TUTOR members together (plus pending invites, question 1), with a query in `packages/db/src/queries/`. Lock the org row like `lockOrganizationForStudentCapacity` does so two invites cannot both slip under the limit. Same limit through `/public-api/v1` and the MCP `invite_team_members` / `update_team_member` tools. Rename "admin seats" to "team members" in code, translations and docs. |
 | Academies | Enterprise only (`canCreateWorkspaces`, allowance 4) | Starter 1, Growth 3, Scale 5, Enterprise unlimited (raises existing Enterprise from 4). `BASIC` and `EARLY_ADOPTER` stay at 1. Replace `canCreateWorkspaces` ("is Enterprise") with "allowance is more than 1". The allowance counts the first academy. The grace-period job in `account/grace.ts` and the read-only middleware must use the same table and cope with an unlimited allowance. |
-| AI tokens | Enforced in `usage.ts` (BASIC 500K, EA 3M, ENT 15M) | Add 3M / 3M / 10M. Keep EA at 3M, ENT as is unless told. |
+| AI tokens | Enforced in `usage.ts` (BASIC 500K, EA 3M, ENT 15M) | Add 3M / 5M / 10M. Keep EA at 3M, ENT as is unless told. |
 | REST API, webhooks, Zapier | Gated to EA or ENT | Growth and above; Starter denied. Rate limits per tier in `automation.ts` (question 3). |
 | Custom domain, remove branding | Anything not BASIC | Growth and above. |
-| Verifiable certificates, learning paths | Not on `main` | Gate when those features land (question 5). |
+| Learning paths | Landed on `main` ungated | Gated: Early Adopter, Growth, Scale, Enterprise. Create, edit, add and reorder courses are blocked on Free and Starter (`apps/api/src/services/learning-path/plan.ts`). |
+| Verifiable certificates | Not on `main` | Gate when the feature lands (question 5). |
 
 For every limit shown in the dashboard (usage meters in the account payload from `getAccountData`), expose the same fields through the public API organization response and the MCP org tools, per the dashboard/API/MCP parity rule in CLAUDE.md. Add the `apps/api/src/middlewares/v1-mcp-usage.ts` mapping, tests for all three surfaces, and update `apps/docs/content/docs/api/` and the MCP docs.
 
-### Phase 4: payments and Polar (PR 4, built without the IDs or trial details)
+### Phase 4: payments and Polar (PR 4, built without the IDs)
 
-The Polar IDs and trial details are not available yet, so build everything with **empty placeholders** and fill them in when they arrive.
+The Polar IDs are not available yet, so build everything with **empty placeholders** and fill them in when they arrive.
 
 - **Product map.** Add a single map of Polar product ID to `{ plan, interval }` in `packages/utils/src/plans/`, with the six slots (Starter, Growth, Scale, each monthly and yearly) left empty. Keep the two old Early Adopter product IDs in a separate **legacy** list.
 - **Plans without an ID cannot be bought.** The subscribe route and the modal must treat an empty ID as "not purchasable" (button disabled), so nothing breaks while IDs are missing. Filling in the IDs is the only change needed to go live.
 - **`apps/dashboard/src/routes/api/polar/subscribe/+server.ts`.** Build `SUBSCRIPTION_PRODUCT_IDS` from the new map only. The legacy EA IDs are rejected, so Early Adopter cannot be bought. (Today the set comes from `PLANS[...].CTA.PRODUCT_ID`.)
 - **`apps/dashboard/src/routes/api/polar/webhook/+server.ts`.** `getOrgPlanData` hardcodes `planName: PLAN.EARLY_ADOPTER`. Resolve the plan from the subscription's product ID using the new map plus the legacy list, so **renewals, past-due and revocations of existing EA subscriptions keep working**. Unknown product: log and skip, never default to a plan.
-- **Trial (deferred).** The webhook only treats `status === 'active'` as active. A Growth trial arrives as a trialing subscription (verify the exact Polar status and webhook events in the Polar docs), so it would never create a plan. Handle it once the boss has the trial details.
 - **Plan changes.** `organization_plan` has a unique `subscriptionId` and `getActiveOrganizationPlan` returns the first active row. Check what happens when an org moves between plans (new subscription or an update on the same one) so two rows are never active at once. This includes an Early Adopter org buying a new plan (question 4): the old Early Adopter subscription must end so they are not billed twice. Add a DB-backed test.
 - **Pay-first checkout.** `apps/dashboard/src/routes/api/polar/lock-in/+server.ts` stops creating checkouts (return a clear "no longer available" response and redirect the website CTA). **Keep the claim system** (`early-adopter-claim.ts`, `/claim/[token]`, claim emails, `early_adopter_claim` table) so anyone who already paid can still claim their plan.
 - Once IDs exist, archive the old EA products in Polar so no direct link works. Verify first that archiving does not affect existing subscriptions.
@@ -166,10 +165,10 @@ The Polar IDs and trial details are not available yet, so build everything with 
 
 ### Phase 7: tests and rollout
 
-- Unit: entitlement table per plan, EA snapshot, product-ID mapping, trial handling (once known).
+- Unit: entitlement table per plan, EA snapshot, product-ID mapping.
 - API: one test per gate per plan (allowed and denied), including public API and MCP.
 - DB-backed: team-member capacity under concurrency with a mixed admin and tutor count, academy count per plan, plan switch leaves one active plan.
-- Manual in Polar sandbox once IDs exist: buy each plan monthly and yearly, upgrade (including from Early Adopter), cancel, past-due, trial.
+- Manual in Polar sandbox once IDs exist: buy each plan monthly and yearly, upgrade (including from Early Adopter), cancel, past-due.
 - Ship order: migration, then API and webhook, then dashboard, then website. Verification commands are in CLAUDE.md ("Verification before commit/PR").
 
 ## 6. Suggested split for agents

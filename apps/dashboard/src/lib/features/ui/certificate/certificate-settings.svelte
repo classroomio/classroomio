@@ -4,7 +4,7 @@
   import { Textarea } from '@cio/ui/base/textarea';
   import * as Field from '@cio/ui/base/field';
   import { t } from '$lib/utils/functions/translations';
-  import { isFreePlan } from '$lib/utils/store/org';
+  import { canUseCertificates } from '$lib/utils/store/org';
 
   interface Props {
     isDownloadable: boolean;
@@ -47,7 +47,7 @@
         onCheckedChange={(checked) => {
           onUpdate({ isDownloadable: checked });
         }}
-        disabled={$isFreePlan || disabled}
+        disabled={!$canUseCertificates || disabled}
       />
       <div class="flex-1">
         <Field.Label for="certificate-downloadable" class="text-gray-600">
@@ -75,7 +75,7 @@
         placeholder={emailMessagePlaceholder ?? $t('certificate.email_message_placeholder')}
         value={emailMessage ?? ''}
         oninput={onEmailMessageInput}
-        disabled={$isFreePlan || disabled}
+        disabled={!$canUseCertificates || disabled}
       />
       {#if errors['certificate.emailMessage']}
         <Field.Error>{errors['certificate.emailMessage']}</Field.Error>

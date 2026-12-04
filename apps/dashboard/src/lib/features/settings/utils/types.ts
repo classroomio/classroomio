@@ -32,3 +32,8 @@ export type BillingPortalAccess =
   | { status: 'allowed'; customerId: string }
   | { status: 'forbidden' }
   | { status: 'no-customer' };
+
+export type PlanChangeAccess =
+  | { status: 'allowed'; subscriptionId: string; planName: string | null }
+  | { status: 'forbidden' }
+  | { status: 'no-subscription' };

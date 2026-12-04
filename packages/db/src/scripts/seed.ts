@@ -15,7 +15,13 @@ import { type LessonTemplate, seedLessons } from '@db/utils/seed/lesson';
 import { seedNewsfeedThreads } from '@db/utils/seed/newsfeedThreads';
 import { seedOrganization } from '@db/utils/seed/organization';
 import { seedOrganizationMember } from '@db/utils/seed/organizationmember';
-import { seedEarlyAdopterOrganizationPlan, seedEnterpriseOrganizationPlan } from '@db/utils/seed/organizationPlan';
+import {
+  seedEarlyAdopterOrganizationPlan,
+  seedEnterpriseOrganizationPlan,
+  seedGrowthOrganizationPlan,
+  seedScaleOrganizationPlan,
+  seedStarterOrganizationPlan
+} from '@db/utils/seed/organizationPlan';
 import { seedProfile } from '@db/utils/seed/profile';
 import { seedQuestionTypes } from '@db/utils/seed/questionType';
 import { seedQuestions } from '@db/utils/seed/question';
@@ -47,6 +53,9 @@ const EARLY_ADOPTER_ORG_ID = '5c7d4b2e-8f5a-4c3b-ae8f-2d6e9c1b0f5a';
 const EARLY_ADOPTER_ADMIN_USER_ID = '6e0163ff-9161-4d4b-be9f-3e7fbd913c5e';
 const EARLY_ADOPTER_STUDENT_USER_ID = '7fb274aa-a272-4e5c-cf0a-4f8cce024d6f';
 const EARLY_ADOPTER_GROUP_ID = '8ac385bb-b383-4f6d-d01b-5a9ddf135e7a';
+const STARTER_ORG_ID = '9bd496cc-c494-4a7e-e12c-6b8eed246f8b';
+const GROWTH_ORG_ID = '0ce5a7dd-d5a5-4b8f-f23d-7c9ffe357a9c';
+const SCALE_ORG_ID = '1df6b8ee-e6b6-4c9a-034e-8da0ff468bad';
 
 const orderedSeeds = [
   'roles',
@@ -215,7 +224,7 @@ Flags:
   --accounts                  Seed accounts
   --organizations             Seed organizations
   --organization-members      Seed organization members
-  --organization-plan         Seed enterprise + early adopter plans
+  --organization-plan         Seed enterprise + early adopter plans (plus starter, growth, scale on a full seed)
   --groups                    Seed groups
   --group-members             Seed group members
   --courses                  Seed courses
@@ -275,6 +284,9 @@ const seedFunctions = {
       testOrgId: TEST_ORG_ID,
       enterpriseOrgId: ENTERPRISE_ORG_ID,
       earlyAdopterOrgId: EARLY_ADOPTER_ORG_ID,
+      starterOrgId: STARTER_ORG_ID,
+      growthOrgId: GROWTH_ORG_ID,
+      scaleOrgId: SCALE_ORG_ID,
       selectedOrganizationId: selectedOrganizationConfig?.organizationId
     });
   },
@@ -290,6 +302,15 @@ const seedFunctions = {
       earlyAdopterOrgId: EARLY_ADOPTER_ORG_ID,
       earlyAdopterAdminUserId: EARLY_ADOPTER_ADMIN_USER_ID,
       earlyAdopterStudentUserId: EARLY_ADOPTER_STUDENT_USER_ID,
+      starterOrgId: STARTER_ORG_ID,
+      starterAdminUserId: ADMIN_USER_ID,
+      starterStudentUserId: STUDENT_USER_ID,
+      growthOrgId: GROWTH_ORG_ID,
+      growthAdminUserId: ENTERPRISE_ADMIN_USER_ID,
+      growthStudentUserId: ENTERPRISE_STUDENT_USER_ID,
+      scaleOrgId: SCALE_ORG_ID,
+      scaleAdminUserId: EARLY_ADOPTER_ADMIN_USER_ID,
+      scaleStudentUserId: EARLY_ADOPTER_STUDENT_USER_ID,
       selectedOrganizationId: selectedOrganizationConfig?.organizationId
     });
   },
@@ -302,6 +323,15 @@ const seedFunctions = {
     if (!selectedOrganization || selectedOrganization === 'skillshare-test') {
       console.log('📝 Seeding early adopter organization plan...');
       await seedEarlyAdopterOrganizationPlan({ earlyAdopterOrgId: EARLY_ADOPTER_ORG_ID });
+    }
+
+    if (!selectedOrganization) {
+      console.log('📝 Seeding starter organization plan...');
+      await seedStarterOrganizationPlan({ starterOrgId: STARTER_ORG_ID });
+      console.log('📝 Seeding growth organization plan...');
+      await seedGrowthOrganizationPlan({ growthOrgId: GROWTH_ORG_ID });
+      console.log('📝 Seeding scale organization plan...');
+      await seedScaleOrganizationPlan({ scaleOrgId: SCALE_ORG_ID });
     }
   },
   groups: async () => {

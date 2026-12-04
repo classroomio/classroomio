@@ -5,13 +5,19 @@
   import CheckIcon from '@lucide/svelte/icons/check';
   import PlusIcon from '@lucide/svelte/icons/plus';
 
+  import { accountApi } from '$features/account/api/account.svelte';
   import type { AccountOrg } from '$features/app/types';
   import { groupOrgMemberships } from '$features/org/utils/org-memberships';
   import { getOrgSiteHost, openLearnerOrg, switchToManagedOrg } from '$features/org/utils/org-navigation';
-  import ComingSoon from '$features/ui/coming-soon.svelte';
   import { shortenName } from '$lib/utils/functions/string';
   import { t } from '$lib/utils/functions/translations';
   import { currentOrg, managedOrgs, orgs } from '$lib/utils/store/org';
+
+  interface Props {
+    onAddOrganization: () => void;
+  }
+
+  let { onAddOrganization }: Props = $props();
 
   function rootIdFor(org: Pick<AccountOrg, 'id' | 'parentOrganizationId'>): string {
     return org.parentOrganizationId ?? org.id;
@@ -21,6 +27,13 @@
   const accountWorkspaces = $derived($managedOrgs.filter((org) => rootIdFor(org) === accountRootId));
   const otherOrgs = $derived($managedOrgs.filter((org) => rootIdFor(org) !== accountRootId));
   const learningOrgs = $derived(groupOrgMemberships($orgs).learning);
+  const workspaceLimits = $derived(accountApi.limits);
+
+  $effect(() => {
+    if (!$currentOrg.id || accountApi.limits) return;
+
+    void accountApi.listWorkspaces();
+  });
 
   function selectManagedOrg(org: AccountOrg) {
     if (org.id === $currentOrg.id) return;
@@ -98,11 +111,15 @@
 
 <DropdownMenu.Separator />
 
-<DropdownMenu.Item class="cursor-not-allowed gap-2 p-2 opacity-50">
+<DropdownMenu.Item onSelect={onAddOrganization} class="gap-2 p-2" data-testid="org-switcher-add-organization">
   <div class="flex size-6 items-center justify-center rounded-md border bg-transparent">
     <PlusIcon class="size-4" />
   </div>
-  <div class="ui:text-muted-foreground font-normal">{$t('account.switcher.add_organization')}</div>
+  <div class="ui:text-muted-foreground flex-1 font-normal">{$t('account.switcher.add_organization')}</div>
 
-  <ComingSoon />
+  {#if workspaceLimits && !workspaceLimits.requiresUpgrade && Number.isFinite(workspaceLimits.allowance)}
+    <span class="ui:text-muted-foreground text-xs">
+      {$t('account.switcher.academies_used', { used: workspaceLimits.used, allowance: workspaceLimits.allowance })}
+    </span>
+  {/if}
 </DropdownMenu.Item>

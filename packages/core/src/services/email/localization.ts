@@ -4,14 +4,14 @@ import {
   getOrganizationStudentEmailTemplate
 } from '@cio/db/queries/organization';
 import { isStudentEmailId, resolveStudentEmailLocale, type EmailLocale } from '@cio/utils/email';
-import { PLAN } from '@cio/utils/plans';
+import { PLAN_FEATURE, hasPlanFeature } from '@cio/utils/plans';
 import { env } from '@cio/core/config/env';
 
 export async function canCustomizeStudentEmails(organizationId: string): Promise<boolean> {
   if (env.PUBLIC_IS_SELFHOSTED === 'true') return true;
 
   const activePlan = await getActiveOrganizationPlan(organizationId);
-  return (activePlan?.planName ?? PLAN.BASIC) !== PLAN.BASIC;
+  return hasPlanFeature(activePlan?.planName, PLAN_FEATURE.CUSTOM_STUDENT_EMAILS);
 }
 
 export async function getStudentEmailDeliveryLocale(

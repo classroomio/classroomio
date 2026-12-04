@@ -1121,6 +1121,32 @@ export async function listAssetsForExport(
   }
 }
 
+/**
+ * Bytes the organization stores in its media library: uploaded (non-external) assets that are not archived.
+ * This is the figure the plan storage limit is measured against.
+ */
+export async function sumOrganizationStorageBytes(orgId: string, dbClient: DbOrTxClient = db): Promise<number> {
+  try {
+    const [row] = await dbClient
+      .select({
+        totalBytes: sql<number>`coalesce(sum(${schema.asset.byteSize}), 0)::bigint`.as('total_bytes')
+      })
+      .from(schema.asset)
+      .where(
+        and(
+          eq(schema.asset.organizationId, orgId),
+          eq(schema.asset.isExternal, false),
+          ne(schema.asset.status, 'archived')
+        )
+      );
+
+    return Number(row?.totalBytes ?? 0);
+  } catch (error) {
+    console.error('sumOrganizationStorageBytes error:', error);
+    throw new Error(`Failed to sum organization storage: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
+}
+
 export async function getAssetStorageSummaryByOrg(
   orgId: string,
   options: { includeArchived?: boolean; includeExternal?: boolean } = {}

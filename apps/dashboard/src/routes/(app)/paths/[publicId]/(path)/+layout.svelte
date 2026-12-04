@@ -10,10 +10,10 @@
   import { learningPathApi } from '$features/learning-path/api';
   import { getPathViewContext } from '$features/learning-path/utils/path-view-context';
   import { getPathHubRoute } from '$features/learning-path/utils/routes';
-  import { DeleteModal } from '$features/ui';
+  import { DeleteModal, UpgradeBanner } from '$features/ui';
   import { snackbar } from '$features/ui/snackbar/store';
   import { t } from '$lib/utils/functions/translations';
-  import { currentOrgPath } from '$lib/utils/store/org';
+  import { canUseLearningPaths, currentOrgPath, isOrgAdmin } from '$lib/utils/store/org';
 
   interface Props {
     children?: Snippet;
@@ -127,6 +127,9 @@
           />
         </div>
       {:else}
+        <UpgradeBanner visible={$isOrgAdmin && !$canUseLearningPaths} className="mx-auto mt-4 max-w-4xl">
+          {$t('upgrade.learning_paths')}
+        </UpgradeBanner>
         {@render children?.()}
       {/if}
     </Sidebar.Inset>

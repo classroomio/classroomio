@@ -21,7 +21,7 @@
   import GraduationCapIcon from '@lucide/svelte/icons/graduation-cap';
   import CompassIcon from '@lucide/svelte/icons/compass';
   import AwardIcon from '@lucide/svelte/icons/award';
-  import { currentOrgPath, isFreePlan } from '$lib/utils/store/org';
+  import { currentOrgPath, canUsePremiumAiModels } from '$lib/utils/store/org';
   import { IS_AI_ENABLED } from '$lib/utils/constants/ai';
   import { openUpgradeModal } from '$lib/utils/store/upgrade-modal';
   import { AI_CHAT_MODEL_STORAGE_KEY } from '$features/ai-assistant/utils/constants';
@@ -76,7 +76,7 @@
   function handleModelChange(model: string) {
     if (!isAgentModelId(model)) return;
 
-    if ($isFreePlan && paidModelIds.includes(model)) {
+    if (!$canUsePremiumAiModels && paidModelIds.includes(model)) {
       openUpgradeModal();
       return;
     }
@@ -95,7 +95,7 @@
   }
 
   $effect(() => {
-    if (!$isFreePlan || !paidModelIds.includes(selectedModel)) {
+    if ($canUsePremiumAiModels || !paidModelIds.includes(selectedModel)) {
       return;
     }
 
@@ -127,7 +127,7 @@
 
   async function handleCreate({ prompt, level, model }: { prompt: string; level: string; model?: string }) {
     if (isAgentModelId(model)) {
-      if ($isFreePlan && paidModelIds.includes(model)) {
+      if (!$canUsePremiumAiModels && paidModelIds.includes(model)) {
         openUpgradeModal();
         return;
       }
@@ -177,7 +177,7 @@
       const storedModel = localStorage.getItem(AI_CHAT_MODEL_STORAGE_KEY);
 
       if (isAgentModelId(storedModel)) {
-        if ($isFreePlan && paidModelIds.includes(storedModel)) {
+        if (!$canUsePremiumAiModels && paidModelIds.includes(storedModel)) {
           selectedModel = DEFAULT_PICKER_MODEL_ID;
           localStorage.setItem(AI_CHAT_MODEL_STORAGE_KEY, DEFAULT_PICKER_MODEL_ID);
           return;
@@ -245,7 +245,7 @@
           { value: 'intermediate', label: $t('course.creator.level.intermediate') },
           { value: 'advanced', label: $t('course.creator.level.advanced') }
         ]}
-        lockedModelIds={$isFreePlan ? paidModelIds : []}
+        lockedModelIds={!$canUsePremiumAiModels ? paidModelIds : []}
         onModelChange={handleModelChange}
         onLockedModelSelect={handleLockedModelSelect}
         onsubmit={handleCreate}

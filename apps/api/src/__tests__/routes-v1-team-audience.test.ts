@@ -184,6 +184,20 @@ describe('team and audience routes through the v1 router', () => {
     }
   );
 
+  it.each([
+    ['POST', '/team/invites', { emails: ['new@example.com'], roleId: 2 }, 'inviteTeamMembersService'],
+    ['PUT', '/team/7', { roleId: 1 }, 'updateTeamMemberService']
+  ] as const)('%s %s returns the team-member limit as 403 UPGRADE_REQUIRED', async (method, path, body, service) => {
+    mocks.team[service].mockRejectedValue(
+      new AppError('This organization has reached its 2-member team limit', ErrorCodes.UPGRADE_REQUIRED, 403)
+    );
+
+    const response = await request(method, path, body);
+
+    expect(response.status).toBe(403);
+    expect(await response.json()).toMatchObject({ success: false, code: ErrorCodes.UPGRADE_REQUIRED });
+  });
+
   it('keeps read scopes from writing', async () => {
     useKey('mcp', ['audience:read', 'team:read']);
 

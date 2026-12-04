@@ -10,7 +10,7 @@
   import ZapIcon from '@lucide/svelte/icons/zap';
   import { isFreeLandingPageTheme } from '@cio/utils/constants';
 
-  import { currentOrg, currentOrgPath, isFreePlan } from '$lib/utils/store/org';
+  import { currentOrg, currentOrgPath, canUsePaidLandingThemes } from '$lib/utils/store/org';
   import { openUpgradeModal } from '$lib/utils/store/upgrade-modal';
   import { t } from '$lib/utils/functions/translations';
   import { user, profile } from '$lib/utils/store/user';
@@ -167,7 +167,7 @@
   const customizeHref = $derived(resolve(`${$currentOrgPath}/landingpage/edit`, {}));
 
   function handleAddTheme(theme: LandingPageTheme) {
-    if ($isFreePlan && isPaidTheme(theme)) {
+    if (!$canUsePaidLandingThemes && isPaidTheme(theme)) {
       openUpgradeModal();
       return;
     }
@@ -178,7 +178,7 @@
   async function handleApplyTheme(theme: LandingPageTheme) {
     if (!$currentOrg.id) return;
 
-    if ($isFreePlan && isPaidTheme(theme)) {
+    if (!$canUsePaidLandingThemes && isPaidTheme(theme)) {
       openUpgradeModal();
       return;
     }
@@ -218,7 +218,7 @@
   );
 
   // Disabled if the current theme is paid and the org is on a free plan (legacy state).
-  const customizeLocked = $derived($isFreePlan && isPaidTheme(currentTheme));
+  const customizeLocked = $derived(!$canUsePaidLandingThemes && isPaidTheme(currentTheme));
 
   const PREVIEW_RENDER_WIDTH = 1440;
   let previewWidth = $state(0);
@@ -306,7 +306,7 @@
 
     <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
       {#each otherThemeCards as themeCard (themeCard.value)}
-        {@const isLocked = $isFreePlan && isPaidTheme(themeCard.value)}
+        {@const isLocked = !$canUsePaidLandingThemes && isPaidTheme(themeCard.value)}
         <div class="ui:border-border ui:bg-background relative overflow-hidden rounded-xl border">
           {#if isLocked}
             <div

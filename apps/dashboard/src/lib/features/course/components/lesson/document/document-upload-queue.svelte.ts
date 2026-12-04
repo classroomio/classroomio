@@ -113,7 +113,7 @@ export class DocumentUploadQueue {
 
     try {
       const presigned = await presignApi.getDocumentUploadUrl(item.file.name, item.file.type, item.file.size);
-      if (!presigned) throw new Error('Failed to get presigned upload URL');
+      if (!presigned) throw new Error(presignApi.lastError?.message ?? 'Failed to get presigned upload URL');
 
       controller.signal.throwIfAborted();
 

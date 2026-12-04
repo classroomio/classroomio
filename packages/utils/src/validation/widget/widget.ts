@@ -1,4 +1,4 @@
-import { PLAN } from '@cio/utils/plans';
+import { PLAN_FEATURE, hasPlanFeature } from '@cio/utils/plans';
 import * as z from 'zod';
 
 export const WIDGET_STATUS_VALUES = ['DRAFT', 'PUBLISHED', 'ARCHIVED'] as const;
@@ -571,7 +571,7 @@ export function getDefaultWidgetConfig(): TWidgetConfig {
 }
 
 export function isPaidWidgetPlan(planName?: string | null): boolean {
-  return planName === PLAN.EARLY_ADOPTER || planName === PLAN.ENTERPRISE;
+  return hasPlanFeature(planName, PLAN_FEATURE.WIDGET_CUSTOMIZATION);
 }
 
 export function resolveWidgetPlanGatedFields(

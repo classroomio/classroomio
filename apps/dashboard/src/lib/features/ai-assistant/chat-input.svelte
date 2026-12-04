@@ -13,7 +13,7 @@
   import TableOfContentsIcon from '@lucide/svelte/icons/table-of-contents';
   import { t } from '$lib/utils/functions/translations';
   import { resolve } from '$app/paths';
-  import { currentOrgPath, isFreePlan } from '$lib/utils/store/org';
+  import { currentOrgPath, canUploadAiDocuments } from '$lib/utils/store/org';
   import { openUpgradeModal } from '$lib/utils/store/upgrade-modal';
   import { ModelPicker } from '@cio/ui/custom/model-picker';
   import type { AgentModelId } from '@cio/utils/agent-models';
@@ -123,7 +123,7 @@
   });
 
   function handlePaperclipClick() {
-    if ($isFreePlan) {
+    if (!$canUploadAiDocuments) {
       openUpgradeModal();
       return;
     }
@@ -279,7 +279,9 @@
                 onclick={handlePaperclipClick}
                 disabled={isUploading}
                 class="ui:text-muted-foreground ui:hover:bg-muted shrink-0 rounded-md p-1.5 transition-colors disabled:pointer-events-none disabled:opacity-40"
-                title={$isFreePlan ? $t('ai_assistant.upgrade_to_upload') : $t('ai_assistant.attach_document')}
+                title={!$canUploadAiDocuments
+                  ? $t('ai_assistant.upgrade_to_upload')
+                  : $t('ai_assistant.attach_document')}
               >
                 <PaperclipIcon size={16} />
               </button>

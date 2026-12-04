@@ -1,4 +1,5 @@
 import { PLAN } from '../plans/constants';
+import { PLAN_FEATURE, hasPlanFeature } from '../plans/entitlements';
 import { LICENSE_FEATURE, type LicenseFeatureId } from './constants';
 
 type OrgPlan = {
@@ -17,17 +18,19 @@ export function getActivePlanName(plans: OrgPlan[] | undefined | null): string |
  * Self-hosted instances use instance-level license keys instead.
  */
 export function getLicenseFeaturesForPlan(planName: string | null | undefined): LicenseFeatureId[] {
-  if (!planName || planName === PLAN.BASIC) {
-    return [];
-  }
-
-  if (planName === PLAN.EARLY_ADOPTER) {
-    return [LICENSE_FEATURE.CUSTOM_DOMAIN, LICENSE_FEATURE.CUSTOM_BRANDING];
-  }
-
   if (planName === PLAN.ENTERPRISE) {
     return Object.values(LICENSE_FEATURE);
   }
 
-  return [];
+  const features: LicenseFeatureId[] = [];
+
+  if (hasPlanFeature(planName, PLAN_FEATURE.CUSTOM_DOMAIN)) {
+    features.push(LICENSE_FEATURE.CUSTOM_DOMAIN);
+  }
+
+  if (hasPlanFeature(planName, PLAN_FEATURE.CUSTOM_BRANDING)) {
+    features.push(LICENSE_FEATURE.CUSTOM_BRANDING);
+  }
+
+  return features;
 }

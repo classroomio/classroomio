@@ -36,7 +36,7 @@
   import { learnerPathStore } from '$features/learning-path/api/learning-path.svelte';
   import { t } from '$lib/utils/functions/translations';
   import { IS_AI_ENABLED } from '$lib/utils/constants/ai';
-  import { currentOrg, isFreePlan, isStudentLimitReached, currentOrgPath } from '$lib/utils/store/org';
+  import { currentOrg, canUseCertificates, isStudentLimitReached, currentOrgPath } from '$lib/utils/store/org';
   import { isStudentExperience } from '$lib/utils/store/app';
   import { getNavItemRoute, getLessonsRoute, getPathPublicIdFromPath } from '$features/course/utils/functions';
   import { useSidebar } from '@cio/ui/base/sidebar';
@@ -112,7 +112,7 @@
         url: getNavItemRoute(id, 'certificates'),
         isActive: currentPath === getNavItemRoute(id, 'certificates'),
         show() {
-          if (isStudent && $isFreePlan) {
+          if (isStudent && !$canUseCertificates) {
             return false;
           }
           return true;

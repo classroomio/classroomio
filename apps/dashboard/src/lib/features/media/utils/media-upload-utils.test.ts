@@ -5,7 +5,8 @@ import {
   getMediaUploadOverallProgress,
   pickUploadsToStart,
   resolveMediaUpload,
-  resolveMediaUploadSizeLimits
+  resolveMediaUploadSizeLimits,
+  splitFilesByStorage
 } from './media-upload-utils';
 import type { MediaUploadItem } from './types';
 
@@ -129,5 +130,36 @@ describe('pickUploadsToStart', () => {
     const items = [queuedVideo(), queuedVideo(), queuedVideo(), queuedVideo(), queuedVideo()];
 
     expect(pickUploadsToStart(items, () => false)).toEqual(items);
+  });
+});
+
+describe('splitFilesByStorage', () => {
+  const MEGABYTE = 1024 ** 2;
+  const fileOfSize = (name: string, bytes: number) => ({ name, size: bytes }) as File;
+
+  it('accepts files while they fit and refuses the ones that do not', () => {
+    const small = fileOfSize('small.pdf', 30 * MEGABYTE);
+    const large = fileOfSize('large.mp4', 80 * MEGABYTE);
+    const tiny = fileOfSize('tiny.pdf', 10 * MEGABYTE);
+
+    const result = splitFilesByStorage([small, large, tiny], { used: 50 * MEGABYTE, limit: 100 * MEGABYTE }, 0);
+
+    expect(result.accepted).toEqual([small, tiny]);
+    expect(result.overLimit).toEqual([large]);
+  });
+
+  it('counts uploads already in progress against the space left', () => {
+    const file = fileOfSize('lesson.mp4', 30 * MEGABYTE);
+
+    const result = splitFilesByStorage([file], { used: 50 * MEGABYTE, limit: 100 * MEGABYTE }, 25 * MEGABYTE);
+
+    expect(result.overLimit).toEqual([file]);
+  });
+
+  it('lets everything through on an unlimited plan or before usage has loaded', () => {
+    const file = fileOfSize('huge.mp4', 5000 * MEGABYTE);
+
+    expect(splitFilesByStorage([file], { used: 0, limit: null }, 0).accepted).toEqual([file]);
+    expect(splitFilesByStorage([file], undefined, 0).accepted).toEqual([file]);
   });
 });

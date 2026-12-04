@@ -134,15 +134,16 @@
       "other_organizations": "その他の団体",
       "learning": "学習",
       "add_organization": "組織の追加",
-      "current": "現在の組織"
+      "current": "現在の組織",
+      "academies_used": "{used}/{allowance}"
     },
     "workspaces": {
       "page_title": "ワークスペース",
       "page_description": "自分のアカウントでワークスペースを管理します。ワークスペースは、単一のサブスクリプションとプールされた使用量を共有します。",
       "create_cta": "ワークスペースの作成",
       "create_cta_used": "{allowance} の {used} が使用されました",
-      "create_cta_disabled_limit": "{allowance} ワークスペースの制限に達しました。拡張するにはお問い合わせください。",
-      "create_cta_disabled_upgrade": "マルチワークスペースはエンタープライズ機能です。",
+      "create_cta_disabled_limit": "プランのワークスペース {allowance} 件をすべて使用しています。",
+      "create_cta_disabled_upgrade": "ワークスペースを追加するには、プランをアップグレードしてください。",
       "upgrade_link": "アップグレード",
       "primary_badge": "プライマリー",
       "delete_action": "削除",
@@ -975,7 +976,9 @@
         "confirm_title": "{count, plural, =1 {この生徒をチームに招待しますか?} other {これらの生徒をチームに招待しますか?}}",
         "confirm_description": "{count, plural, =1 {この人はすでにこの組織の学生です: {emails}。{role} になるための招待を送信しますか？役割は、招待が承諾された後にのみ変更されます。} other {これらの人はすでにこの組織の学生です: {emails}。{role} になるための招待を送信しますか？役割は、招待が承諾された後にのみ変更されます。}}",
         "existing": "すでにチームに参加しています: {members}。チームメンバーの役割コントロールを使用して、役割を変更します。"
-      }
+      },
+      "seats": "({limit} 人中 {used} 人のメンバー)",
+      "seats_left": "{count, plural, =0 {空きシートはありません} other {残り # シート}}"
     },
     "auth": {
       "page_subtitle": "この組織のサインアップ、ログイン、SSO、トークンベースのアクセスを制御します。",
@@ -1467,6 +1470,19 @@
         "warning": "前回の支払いが失敗しました。新しい生徒の登録を続けるには、{date} までにお支払い方法を更新してください。",
         "blocked": "前回の支払いが失敗したため、新しい学生は登録できません。登録を再開するには、支払い方法を更新してください。",
         "action": "支払い方法を更新する"
+      },
+      "current_plan": "現在のプラン: {plan}",
+      "legacy_plan": "Early Adopter は旧プランです。サブスクリプションが有効な限り、すべての特典とともにご利用いただけます。",
+      "change_plan": "プランを変更",
+      "upgrade": "アップグレード",
+      "usage": {
+        "heading": "使用状況",
+        "students": "学生",
+        "team_members": "チームメンバー",
+        "academies": "アカデミー",
+        "storage": "ストレージ",
+        "of_limit": "{used} / {limit}",
+        "unlimited": "{used} / 無制限"
       }
     },
     "ai_credits": {
@@ -1892,7 +1908,7 @@
     "unlock": "無制限の機能を利用して未来に投資しましょう",
     "upgrade": "今すぐアップグレード",
     "upgrade_now": "今すぐアップグレードしてください",
-    "upgrade_label": "アップグレード",
+    "upgrade_to_plan": "{plan} にアップグレード",
     "upgrade_count": "{studentCount}/{studentLimit}",
     "upgrade_students": "{studentLimit} 人の生徒のうち {studentCount}",
     "upgrade_left": "残り {count} 個",
@@ -1912,7 +1928,7 @@
       "heading": "アップグレードプラン",
       "thanks": "ご支援ありがとうございます",
       "plan": "あなたのプランには、今後リリースされるすべての機能へのアクセスを含む、素晴らしい特典と特典が付属しています。",
-      "save": "2 か月節約",
+      "save": "50%お得",
       "close": "閉じる",
       "learn": "さらに詳しく",
       "month": "月",
@@ -1928,6 +1944,23 @@
         "title_closing": "意図的に低価格に設定されています。もうすぐ閉店します。",
         "body": "ClassroomIO を手頃な価格に保っているのは、顧客のためではなく、顧客とともに構築しているためです。 {date} までに今日のレートを確定してください。その後、Early Adopter プランは終了し、新しい価格が適用されます。",
         "link": "なぜそれを行うのかをお読みください"
+      },
+      "plan_active": "{plan} プランに変更されました。",
+      "cta": {
+        "upgrade": "アップグレード",
+        "switch": "{plan} に切り替える",
+        "current": "現在のプラン",
+        "unavailable": "近日公開",
+        "admin_only": "プランを変更できるのは管理者のみです",
+        "contact": "お問い合わせ"
+      },
+      "early_adopter_switch": {
+        "title": "Early Adopter プランを終了しますか?",
+        "body": "{plan} に切り替えると、Early Adopter プランは完全に終了します。{plan} に含まれない Early Adopter の特典は切り替え時に終了し、元に戻すことはできません。",
+        "billing_change": "現在のサブスクリプションが {plan} に移行するため、請求は 1 回のみです。",
+        "billing_checkout": "登録後、二重請求を避けるため、請求設定で Early Adopter のサブスクリプションをキャンセルしてください。",
+        "cancel": "Early Adopter を維持する",
+        "confirm": "{plan} に切り替える"
       }
     }
   },
@@ -2315,6 +2348,7 @@
         "save": "保存",
         "your_domain": "あなたのドメイン",
         "custom_domain_error": "トップレベル ドメインをカスタム ドメインとして追加することはできません。代わりに、「courses.[yourwebsite].com」や「www.[yourwebsite].com」のようなサブドメインを使用してください。",
+        "plan_required": "カスタムドメインには Growth プラン以上が必要です。",
         "custom_domain_not_classroomio": "ドメインに「classroomio」を含めることはできません",
         "custom_domain_success": "カスタム ドメインが正常に追加されました",
         "dns_description": "続行するには、DNS プロバイダーに次のレコードを設定します。",
@@ -5540,10 +5574,13 @@
     "download_course": "ダウンロードコースにアップグレードする",
     "required": "アップグレードが必要です",
     "enterprise_required": "この機能には Enterprise プランが必要です。",
-    "public_api_required": "パブリック API にアクセスするには、Early Adopter または Enterprise にアップグレードしてください。",
-    "webhooks_required": "Webhook を使用するには、Early Adopter または Enterprise にアップグレードしてください。",
+    "public_api_required": "公開 API を利用するにはアップグレードしてください。",
+    "webhooks_required": "Webhook を利用するにはアップグレードしてください。",
     "unlock_field": "この設定のロックを解除するにはアップグレードしてください",
-    "zapier_required": "Zapier には、Early Adopter プランまたは Enterprise プランが必要です。"
+    "zapier_required": "Zapier と連携するにはアップグレードしてください。",
+    "storage_full": "このファイルは {limit} のストレージに収まりません。プランをアップグレードするか、メディアを削除して空き容量を確保してください。",
+    "learning_paths": "学習パスは Growth 以上のプランに含まれています。パスを作成・編集するにはアップグレードしてください。",
+    "unlock_with_plan": "{plan} にアップグレードしてロックを解除"
   },
   "automation": {
     "title": "自動化",
@@ -5770,7 +5807,7 @@
       "create_zap": "ザップを作成する",
       "upgrade": {
         "title": "Zapier に接続するためにアップグレードする",
-        "description": "ClassroomIO を Zapier に接続するには、Early Adopter プランまたは Enterprise プランが必要です。",
+        "description": "現在のプランには Zapier が含まれていません。アップグレードすると、ClassroomIO を数千のアプリと連携できます。",
         "cta": "アップグレードプラン"
       },
       "error": {
@@ -9258,9 +9295,9 @@
         "label": "{client} による変更を許可する",
         "description": "読み取り専用アクセスにする場合はオフにします。{client} は引き続きデータの読み取りとトリガーの実行ができますが、追加・変更・削除はできません。"
       },
-      "plan_required": "このアプリを接続するには、Early Adopter にアップグレードしてください",
+      "plan_required": "このアプリと連携するにはアップグレードしてください",
       "no_eligible_title": "対象となるワークスペースがありません",
-      "no_eligible_description": "このアプリを利用できるプランのワークスペースがありません。Early Adopter または Enterprise にアップグレードして、もう一度お試しください。"
+      "no_eligible_description": "このアプリを含むプランのワークスペースがありません。ワークスペースをアップグレードしてから、もう一度お試しください。"
     },
     "error": {
       "generic": "何か問題が発生しました。もう一度試してください。",

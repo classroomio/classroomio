@@ -4,7 +4,8 @@ const mocks = vi.hoisted(() => ({
   createHlsAssetPlaceholder: vi.fn(),
   deleteAsset: vi.fn(),
   generateVideoUploadPresignedUrl: vi.fn(),
-  getStorageConfig: vi.fn()
+  getStorageConfig: vi.fn(),
+  assertStorageCapacityOrThrow: vi.fn()
 }));
 
 vi.mock('@cio/db/queries/assets', () => ({
@@ -14,6 +15,10 @@ vi.mock('@cio/db/queries/assets', () => ({
 
 vi.mock('@cio/core/utils/s3', () => ({
   generateVideoUploadPresignedUrl: mocks.generateVideoUploadPresignedUrl
+}));
+
+vi.mock('@cio/core/services/assets/storage-limit', () => ({
+  assertStorageCapacityOrThrow: mocks.assertStorageCapacityOrThrow
 }));
 
 vi.mock('@cio/core/config/storage', () => ({
@@ -127,5 +132,22 @@ describe('createPublicApiAssetUploadService', () => {
 
     expect(mocks.createHlsAssetPlaceholder).not.toHaveBeenCalled();
     expect(mocks.generateVideoUploadPresignedUrl).not.toHaveBeenCalled();
+  });
+
+  it('checks the declared size against the plan storage and reserves nothing when storage is full', async () => {
+    mocks.assertStorageCapacityOrThrow.mockRejectedValue(
+      Object.assign(new Error('This organization has reached its 25 GB storage limit.'), {
+        statusCode: 403,
+        code: 'STORAGE_LIMIT_REACHED'
+      })
+    );
+
+    await expect(createPublicApiAssetUploadService(ORG_ID, ACTOR_ID, payload)).rejects.toMatchObject({
+      statusCode: 403,
+      code: 'STORAGE_LIMIT_REACHED'
+    });
+
+    expect(mocks.assertStorageCapacityOrThrow).toHaveBeenCalledWith(ORG_ID, payload.byteSize);
+    expect(mocks.createHlsAssetPlaceholder).not.toHaveBeenCalled();
   });
 });

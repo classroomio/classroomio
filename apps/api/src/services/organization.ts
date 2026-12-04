@@ -17,6 +17,7 @@ import type { TNewOrganizationPlan, TOrganization, TOrganizationPlan } from '@db
 import { db, type DbOrTxClient } from '@cio/db/drizzle';
 import {
   activateOrganizationPlan,
+  deactivateSupersededOrganizationPlans,
   cancelOrganizationPlan,
   checkSiteNameExists,
   countOrgAudience,
@@ -68,7 +69,7 @@ import { getAccountPrimary } from '@cio/db/queries/account';
 import { getLastLogin, getProfileCourseProgress, getUserExercisesStats } from '@cio/db/queries/student-progress';
 
 import type { OrganizationWithPlans } from '@cio/db/queries/organization/types';
-import { canUseBasicAuthSettings, PLAN } from '@cio/utils/plans';
+import { canUseBasicAuthSettings, hasPlanFeature, PLAN, PLAN_FEATURE } from '@cio/utils/plans';
 import { env } from '@cio/core/config/env';
 import { isFreeLandingPageTheme, ROLE } from '@cio/utils/constants';
 import { createOrganizationWithOwner } from '@api/services/onboarding';
@@ -855,14 +856,23 @@ export async function createOrgPlan(data: TNewOrganizationPlan) {
       payload: data.payload as Record<string, unknown> | null | undefined
     });
 
-    const plan = await createOrganizationPlan({
-      orgId: targetOrgId,
-      planName: data.planName,
-      subscriptionId: data.subscriptionId,
-      triggeredBy,
-      payload: data.payload,
-      isActive: true,
-      provider: 'polar'
+    const subscriptionId = data.subscriptionId;
+    const plan = await db.transaction(async (tx) => {
+      const createdPlan = await createOrganizationPlan(
+        {
+          orgId: targetOrgId,
+          planName: data.planName,
+          subscriptionId,
+          triggeredBy,
+          payload: data.payload,
+          isActive: true,
+          provider: 'polar'
+        },
+        tx
+      );
+      await deactivateSupersededOrganizationPlans(targetOrgId, subscriptionId, tx);
+
+      return createdPlan;
     });
     void invalidateAnalyticsPlan(targetOrgId);
     return plan;
@@ -944,7 +954,7 @@ async function assertAuthSettingsEntitlement(orgId: string, data: Partial<TOrgan
   const activePlan = await getActiveOrganizationPlan(orgId);
   const planName = activePlan?.planName ?? PLAN.BASIC;
 
-  if (enterpriseChanged && !isSelfHosted && planName !== PLAN.ENTERPRISE) {
+  if (enterpriseChanged && !isSelfHosted && !hasPlanFeature(planName, PLAN_FEATURE.SSO)) {
     throw new AppError('These authentication settings require an Enterprise plan', ErrorCodes.UPGRADE_REQUIRED, 403);
   }
 
@@ -975,7 +985,7 @@ export async function updateOrg(
         const activePlan = await getActiveOrganizationPlan(orgId);
         const planName = activePlan?.planName ?? PLAN.BASIC;
 
-        if (planName === PLAN.BASIC) {
+        if (!hasPlanFeature(planName, PLAN_FEATURE.PAID_LANDING_THEMES)) {
           throw new AppError('Landing page themes require a paid plan', ErrorCodes.UPGRADE_REQUIRED, 403);
         }
       }
@@ -1095,7 +1105,16 @@ export async function activateOrgPlan(data: TNewOrganizationPlan) {
       throw new AppError('Missing organization plan fields', ErrorCodes.ORG_PLAN_CREATE_FAILED, 400);
     }
 
-    const activatedPlan = await activateOrganizationPlan(data.subscriptionId, data.payload);
+    const subscriptionId = data.subscriptionId;
+    const activatedPlan = await db.transaction(async (tx) => {
+      const plan = await activateOrganizationPlan(subscriptionId, data.payload, data.planName, tx);
+
+      if (plan?.isActive && plan.orgId) {
+        await deactivateSupersededOrganizationPlans(plan.orgId, subscriptionId, tx);
+      }
+
+      return plan;
+    });
 
     if (activatedPlan) {
       if (activatedPlan.orgId) {

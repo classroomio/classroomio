@@ -124,7 +124,7 @@ export type TGetOrgSetup = z.infer<typeof ZGetOrgSetup>;
 
 export const ZCreateOrgPlan = z.object({
   orgId: z.uuid(),
-  planName: z.enum(['EARLY_ADOPTER', 'ENTERPRISE', 'BASIC']),
+  planName: z.enum(['EARLY_ADOPTER', 'ENTERPRISE', 'BASIC', 'STARTER', 'GROWTH', 'SCALE']),
   subscriptionId: z.string().min(1),
   triggeredBy: z.number().int().positive(),
   payload: z.record(z.string(), z.unknown())

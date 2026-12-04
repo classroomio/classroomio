@@ -1,12 +1,12 @@
 ---
 title: 'Manage your subscription and billing'
 description: 'Upgrade your ClassroomIO plan or open the billing portal to manage an existing subscription, invoices, and payment details.'
-last_reviewed: '2026-11-12'
+last_reviewed: '2026-12-04'
 ---
 
 Open **Settings → Billing** from the admin dashboard to upgrade a Free organization or manage an active paid subscription. Billing belongs to the account's primary organization, so an additional organization directs you back to the primary one.
 
-![Billing details settings page with the Open billing button](./images/manage-your-subscription-and-billing/overview.webp)
+![Billing details settings page with the current plan, Change plan, and usage meters](./images/manage-your-subscription-and-billing/overview.webp)
 
 ## Before you start
 
@@ -22,22 +22,27 @@ From the admin dashboard, open the account menu and select **Settings**.
 
 ### 2. Select Billing
 
-In Settings, select **Billing**. The **Billing details** page shows one of four states:
+In Settings, select **Billing**. A primary organization shows **Current plan** with the plan name, and then one of these states:
 
 - A Free organization shows that it has no active billing and provides an **Upgrade** button.
-- A paid primary organization billed through ClassroomIO's billing provider provides **Open billing** to organization admins. Manually granted plans have no billing portal, so no button appears.
-- A paid primary organization shows non-admin members a notice that only organization admins can manage billing, without the **Open billing** button.
+- A paid primary organization provides **Change plan** to organization admins, which opens the plan dialog. When the plan is billed through ClassroomIO's billing provider, admins also get **Open billing**. Manually granted plans have no billing portal, so that button doesn't appear.
+- A paid primary organization shows non-admin members a notice that only organization admins can manage billing.
+- An Early Adopter organization also sees a note that Early Adopter is a legacy plan it keeps for as long as the subscription stays active.
 - An additional organization explains that billing is managed by the primary organization.
+
+Every organization also shows a **Usage** section with students, team members, academies, and storage, each as used against the plan's limit or against unlimited.
 
 ## Upgrade from Free
 
 ### 1. Select Upgrade
 
-On **Settings → Billing**, select **Upgrade**. You can also use the **Upgrade** control in the organization sidebar.
+On **Settings → Billing**, select **Upgrade**. You can also use the upgrade control in the organization sidebar, such as **Upgrade to Starter** on the Free plan.
 
 ### 2. Choose a plan and billing interval
 
-The upgrade dialog compares the available plans. Choose **Monthly** or **Annually** for Early Adopter, then select its upgrade action to continue to checkout.
+The upgrade dialog shows Starter, Growth, Scale, and Enterprise. Choose **Monthly** or **Annually**, then select **Upgrade** on a plan to continue to checkout. A plan that can't be bought yet shows **Available soon**. If the organization already pays through Polar, only organization admins can switch plans; other members see **Only admins can change the plan**. In an additional organization the plan cards show **Available soon**; change the plan from the primary organization.
+
+If the organization already pays through Polar, ClassroomIO's current billing provider, admins see **Switch to** followed by the plan name, such as **Switch to Scale**, which changes the current subscription instead of starting a new checkout. Early Adopter organizations confirm first, because Early Adopter benefits that the new plan doesn't include end when they switch, and they can't switch back.
 
 Enterprise uses a contact flow because its price and deployment terms are arranged for the organization.
 

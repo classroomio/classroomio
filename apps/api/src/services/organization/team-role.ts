@@ -14,6 +14,7 @@ import {
 } from '@cio/db/queries/organization';
 import { ROLE } from '@cio/utils/constants';
 import { sendTeamRoleChangedEmail } from './team-role-email';
+import { assertTeamMemberCapacityOrThrow } from './team-limit';
 
 type UpdatedTeamMemberRole = {
   id: number;
@@ -72,6 +73,11 @@ export async function applyTeamMemberRoleChange(
       roleChanged: false,
       previousRoleId: member.roleId
     };
+  }
+
+  const memberWasOnTeam = member.roleId === ROLE.ADMIN || member.roleId === ROLE.TUTOR;
+  if (!memberWasOnTeam) {
+    await assertTeamMemberCapacityOrThrow(orgId, 1, tx);
   }
 
   const saved = await updateOrganizationMemberRole(orgId, memberId, roleId, tx);

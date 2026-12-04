@@ -289,7 +289,7 @@ describe('recordEarlyAdopterSubscriptionEvent', () => {
     await recordEarlyAdopterSubscriptionEvent({ ...event, event: 'updated' });
     await recordEarlyAdopterSubscriptionEvent({ ...event, event: 'revoked' });
 
-    expect(mocks.queries.activateOrganizationPlan).toHaveBeenCalledWith('sub_1', event.payload, mocks.tx);
+    expect(mocks.queries.activateOrganizationPlan).toHaveBeenCalledWith('sub_1', event.payload, undefined, mocks.tx);
     expect(mocks.queries.updateOrganizationPlan).toHaveBeenCalledWith('sub_1', { payload: event.payload }, mocks.tx);
     expect(mocks.queries.cancelOrganizationPlan).toHaveBeenCalledWith('sub_1', event.payload, mocks.tx);
   });

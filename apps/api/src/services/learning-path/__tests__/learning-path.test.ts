@@ -152,6 +152,10 @@ vi.mock('../progress-sync-jobs', () => ({
   scheduleLearningPathProgressSync: vi.fn()
 }));
 
+const planGate = vi.hoisted(() => ({ assertLearningPathsEnabled: vi.fn() }));
+
+vi.mock('../plan', () => planGate);
+
 vi.mock('@cio/core/services/organization/supersede-invites', () => ({
   getStaffInvitedEmails: mocks.getStaffInvitedEmails,
   supersedeStudentOrgInvites: mocks.supersedeStudentOrgInvites
@@ -427,6 +431,20 @@ describe('learning-path services', () => {
       const [, data] = mocks.updateLearningPath.mock.calls[0];
       expect(data.slug).toBeUndefined();
     });
+
+    it('refuses to edit a path when the plan does not include learning paths', async () => {
+      mocks.getLearningPathById.mockResolvedValue({ id: mockUuid, organizationId: 'org-1', name: 'AI', slug: 'ai' });
+      planGate.assertLearningPathsEnabled.mockRejectedValueOnce(
+        new AppError('Learning paths require the Growth plan or higher', ErrorCodes.UPGRADE_REQUIRED, 403)
+      );
+
+      await expect(
+        updateLearningPathService(mockUuid, 'user-admin', { isPublished: true }, adminRoles)
+      ).rejects.toMatchObject({ code: ErrorCodes.UPGRADE_REQUIRED, statusCode: 403 });
+
+      expect(planGate.assertLearningPathsEnabled).toHaveBeenCalledWith('org-1');
+      expect(mocks.updateLearningPath).not.toHaveBeenCalled();
+    });
   });
 
   describe('deleteLearningPathService', () => {
@@ -583,6 +601,24 @@ describe('learning-path services', () => {
         transactionClient
       );
       expect(result).toEqual(createdPath);
+    });
+
+    it('refuses to create a path when the plan does not include learning paths', async () => {
+      planGate.assertLearningPathsEnabled.mockRejectedValueOnce(
+        new AppError('Learning paths require the Growth plan or higher', ErrorCodes.UPGRADE_REQUIRED, 403)
+      );
+
+      await expect(
+        createLearningPathService(
+          'org-1',
+          'admin-1',
+          { name: 'New Path', description: 'Desc' },
+          { 'org-1': ROLE.ADMIN }
+        )
+      ).rejects.toMatchObject({ code: ErrorCodes.UPGRADE_REQUIRED, statusCode: 403 });
+
+      expect(planGate.assertLearningPathsEnabled).toHaveBeenCalledWith('org-1');
+      expect(mocks.createLearningPath).not.toHaveBeenCalled();
     });
   });
 

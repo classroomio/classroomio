@@ -134,15 +134,16 @@
       "other_organizations": "Diğer kuruluşlar",
       "learning": "Öğrenme",
       "add_organization": "Kuruluş ekle",
-      "current": "Mevcut kuruluş"
+      "current": "Mevcut kuruluş",
+      "academies_used": "{used}/{allowance}"
     },
     "workspaces": {
       "page_title": "Çalışma Alanları",
       "page_description": "Hesabınız altındaki çalışma alanlarını yönetin. Çalışma alanları tek bir aboneliği ve havuzlanmış kullanımı paylaşır.",
       "create_cta": "Çalışma alanı oluştur",
       "create_cta_used": "{used} / {allowance} kullanıldı",
-      "create_cta_disabled_limit": "{allowance} çalışma alanı sınırına ulaştınız. Genişletmek için bizimle iletişime geçin.",
-      "create_cta_disabled_upgrade": "Çoklu çalışma alanı bir Kurumsal özelliktir.",
+      "create_cta_disabled_limit": "Planınızdaki {allowance} çalışma alanının tümünü kullandınız.",
+      "create_cta_disabled_upgrade": "Daha fazla çalışma alanı eklemek için planınızı yükseltin.",
       "upgrade_link": "Yükseltme",
       "primary_badge": "Primary",
       "delete_action": "Delete",
@@ -810,7 +811,9 @@
         "confirm_title": "{count, plural, =1 {Bu öğrenci ekibe davet edilsin mi?} other {Bu öğrenciler ekibe davet edilsin mi?}}",
         "confirm_description": "{count, plural, =1 {Bu kişi zaten bu kuruluşta öğrenci: {emails}. Onu {role} rolüyle davet etmek istiyor musunuz? Rolü yalnızca daveti kabul ettiğinde değişir.} other {Bu kişiler zaten bu kuruluşta öğrenci: {emails}. Onları {role} rolüyle davet etmek istiyor musunuz? Rolleri yalnızca daveti kabul ettiklerinde değişir.}}",
         "existing": "Bu kişiler zaten ekipte: {members}. Rollerini değiştirmek için Ekip üyeleri bölümündeki rol seçiciyi kullanın."
-      }
+      },
+      "seats": "({limit} üyeden {used})",
+      "seats_left": "{count, plural, =0 {Boş koltuk kalmadı} one {# koltuk kaldı} other {# koltuk kaldı}}"
     },
     "auth": {
       "page_subtitle": "Bu kuruluş için kaydolma, oturum açma, SSO ve jeton tabanlı erişimi kontrol edin.",
@@ -1302,6 +1305,19 @@
         "warning": "Son ödemeniz başarısız oldu. Yeni öğrenci kaydetmeye devam etmek için {date} tarihinden önce ödeme yönteminizi güncelleyin.",
         "blocked": "Son ödemeniz başarısız oldu, bu nedenle yeni öğrenciler kayıt olamıyor. Kayıtları yeniden başlatmak için ödeme yönteminizi güncelleyin.",
         "action": "Ödeme yöntemini güncelle"
+      },
+      "current_plan": "Mevcut plan: {plan}",
+      "legacy_plan": "Early Adopter eski bir plandır. Aboneliğiniz aktif kaldığı sürece tüm avantajlarıyla birlikte bu planı korursunuz.",
+      "change_plan": "Planı değiştir",
+      "upgrade": "Yükselt",
+      "usage": {
+        "heading": "Kullanım",
+        "students": "Öğrenciler",
+        "team_members": "Ekip üyeleri",
+        "academies": "Akademiler",
+        "storage": "Depolama",
+        "of_limit": "{used} / {limit}",
+        "unlimited": "{used} / sınırsız"
       }
     },
     "ai_credits": {
@@ -1754,7 +1770,7 @@
     "unlock": "Sınırsız özelliklerin kilidini açın ve geleceğimize yatırım yapın",
     "upgrade": "Şimdi Yükseltin",
     "upgrade_now": "Şimdi yükseltin",
-    "upgrade_label": "Yükselt",
+    "upgrade_to_plan": "{plan} planına yükselt",
     "upgrade_count": "{studentCount}/{studentLimit}",
     "upgrade_students": "{studentCount} {studentLimit} öğrenciden",
     "upgrade_left": "{count} kaldı",
@@ -1775,7 +1791,7 @@
       "heading": "Yükseltme Planı",
       "thanks": "Thank you for your support",
       "plan": "Planınız, gelecekte yayınlayacağımız tüm özelliklere erişim de dahil olmak üzere harika avantajlar ve avantajlarla birlikte gelir.",
-      "save": "2 ay tasarruf edin",
+      "save": "%50 tasarruf",
       "close": "Kapat",
       "learn": "LDaha fazlasını öğrenin",
       "month": "ay",
@@ -1791,6 +1807,23 @@
         "title_closing": "Bilerek düşük fiyat. Yakında kapanıyor.",
         "body": "ClassroomIO’yu uygun fiyatlı tutuyoruz çünkü onu yalnızca müşterilerimiz için değil, müşterilerimizle birlikte geliştiriyoruz. Bugünkü fiyatı {date} tarihinden önce sabitleyin. Ardından Early Adopter planı kapanır ve yeni fiyatlar geçerli olur.",
         "link": "Bunu neden yaptığımızı okuyun"
+      },
+      "plan_active": "Artık {plan} planındasınız.",
+      "cta": {
+        "upgrade": "Yükselt",
+        "switch": "{plan} planına geç",
+        "current": "Mevcut plan",
+        "unavailable": "Yakında",
+        "admin_only": "Planı yalnızca yöneticiler değiştirebilir",
+        "contact": "Bize ulaşın"
+      },
+      "early_adopter_switch": {
+        "title": "Early Adopter planından ayrılmak istiyor musunuz?",
+        "body": "{plan} planına geçmek Early Adopter planınızı kalıcı olarak sonlandırır. {plan} planının içermediği Early Adopter avantajları geçiş yaptığınızda sona erer ve geri dönemezsiniz.",
+        "billing_change": "Mevcut aboneliğiniz {plan} planına taşınır, bu nedenle yalnızca bir kez ücretlendirilirsiniz.",
+        "billing_checkout": "Abone olduktan sonra, iki kez ücretlendirilmemek için faturalandırma bölümünden Early Adopter aboneliğinizi iptal edin.",
+        "cancel": "Early Adopter'ı koru",
+        "confirm": "{plan} planına geç"
       }
     }
   },
@@ -2178,6 +2211,7 @@
         "save": "Save",
         "your_domain": "Alan Adınız",
         "custom_domain_error": "Üst düzey bir alan adını özel alan adı olarak ekleyemezsiniz. Bunun yerine, 'courses.[websiteniz].com' veya 'www.[websiteniz].com' gibi bir alt alan adı kullanın.",
+        "plan_required": "Özel alan adları Growth planı veya üstünü gerektirir.",
         "custom_domain_not_classroomio": "Domain, 'classroomio' içeremez",
         "custom_domain_success": "Özel alan adı başarıyla eklendi",
         "dns_description": "Devam etmek için DNS sağlayıcınızda aşağıdaki kaydı ayarlayın:",
@@ -5335,10 +5369,13 @@
     "download_course": "Kursu indirmek için yükseltme",
     "required": "Yükseltme Gerekli",
     "enterprise_required": "Bu özellik bir Kurumsal plan gerektirir.",
-    "public_api_required": "Erişim için Erken Benimseyen veya Kurumsal sürümüne yükseltin genel API.",
+    "public_api_required": "Herkese açık API'ye erişmek için yükseltin.",
     "unlock_field": "Bu ayarın kilidini açmak için yükseltme",
-    "webhooks_required": "Webhook'ları kullanmak için Early Adopter veya Enterprise planına geçin.",
-    "zapier_required": "Zapier, Early Adopter veya Enterprise planını gerektirir."
+    "webhooks_required": "Webhook'ları kullanmak için yükseltin.",
+    "zapier_required": "Zapier'i bağlamak için yükseltin.",
+    "storage_full": "Bu dosya {limit} depolama alanınıza sığmıyor. Yer açmak için planınızı yükseltin veya medya silin.",
+    "learning_paths": "Öğrenme yolları Growth ve üzeri planlara dahildir. Yol oluşturmak ve düzenlemek için yükseltin.",
+    "unlock_with_plan": "Bunun kilidini açmak için {plan} planına yükseltin"
   },
   "automation": {
     "title": "Automation",
@@ -5428,7 +5465,7 @@
       "create_zap": "Bir Zap oluştur",
       "upgrade": {
         "title": "Zapier'i bağlamak için yükseltin",
-        "description": "ClassroomIO'yu Zapier'e bağlamak için Early Adopter veya Enterprise planı gerekir.",
+        "description": "Mevcut planınız Zapier'i içermiyor. ClassroomIO'yu binlerce uygulamaya bağlamak için yükseltin.",
         "cta": "Planı yükselt"
       },
       "error": {
@@ -7652,9 +7689,9 @@
         "label": "{client}'ın değişiklik yapmasına izin ver",
         "description": "Salt okunur erişim için bunu kapatın. {client} hâlâ verileri okuyabilir ve tetikleyicileri çalıştırabilir ancak herhangi bir şey ekleyemez, değiştiremez veya kaldıramaz."
       },
-      "plan_required": "Bu uygulamayı bağlamak için Early Adopter planına yükseltin",
+      "plan_required": "Bu uygulamayı bağlamak için yükseltin",
       "no_eligible_title": "Uygun çalışma alanı yok",
-      "no_eligible_description": "Çalışma alanlarınızın hiçbiri bu uygulamayı içeren bir plana sahip değil. Birini Early Adopter veya Enterprise’a yükseltip tekrar deneyin."
+      "no_eligible_description": "Çalışma alanlarınızın hiçbirinde bu uygulamayı içeren bir plan yok. Bir çalışma alanını yükseltip tekrar deneyin."
     },
     "error": {
       "generic": "Bir şeyler ters gitti. Lütfen tekrar deneyin.",
