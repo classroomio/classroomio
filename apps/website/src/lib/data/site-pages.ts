@@ -5,13 +5,13 @@ export const STATIC_SITE_PAGES: SitePage[] = [
     path: '/',
     title: 'ClassroomIO home',
     description:
-      'One platform for customer academies, partner certification, and employee training. Build courses with AI, publish under your domain, and track completions.'
+      'ClassroomIO is a customer education platform that helps companies create, manage and deliver the courses that teach customers how to use their product.'
   },
   {
     path: '/pricing',
     title: 'Pricing',
     description:
-      'Basic is free for up to 20 students. Upgrade for more seats, higher AI limits, a custom domain, or enterprise controls.'
+      'Plans and prices for ClassroomIO, the open source customer education platform: Starter, Growth, Scale and Enterprise, plus self-hosted licences.'
   },
   {
     path: '/teach',
@@ -72,7 +72,93 @@ export const STATIC_SITE_PAGES: SitePage[] = [
     description:
       'Publish public courses on your own branded page, with built-in quizzes, lesson callouts, and optional custom domains.'
   },
-  { path: '/blog', title: 'Blog', description: 'Product news, launches, and guides from the ClassroomIO team.' },
+  {
+    path: '/about',
+    title: 'About ClassroomIO',
+    description:
+      'Why ClassroomIO exists: to end manual training and manual credentialing, so location and resources are never a barrier to high-quality education.'
+  },
+  {
+    path: '/ai-agents',
+    title: 'AI agents',
+    description:
+      'Connect Claude, Cursor, Codex or any MCP client to ClassroomIO and run your academy in plain English, inside the permissions you approve.'
+  },
+  {
+    path: '/analytics',
+    title: 'Analytics',
+    description:
+      'Marketing, cohort and course analytics: see who finds your courses, who is falling behind and where learners stop.'
+  },
+  {
+    path: '/branded-academies',
+    title: 'Branded academies',
+    description:
+      'Give your learners an academy with your logo, colours, web address and sign-in. Learners only ever see your brand.'
+  },
+  {
+    path: '/integrations',
+    title: 'Integrations',
+    description:
+      'Connect ClassroomIO to your tools with webhooks, the REST API, MCP for AI assistants and single sign-on.'
+  },
+  {
+    path: '/plugins',
+    title: 'Plugins',
+    description: 'Course widgets put your ClassroomIO courses on your website, blog or help center with one embed code.'
+  },
+  {
+    path: '/cohort-training',
+    title: 'Cohort training',
+    description:
+      'Start a class together, set weekly goals and run live sessions. Follow each cohort as it goes, in an academy with your brand on it.'
+  },
+  {
+    path: '/certification-programs',
+    title: 'Certification programs',
+    description:
+      'Run exams with a pass mark and give a certificate to everyone who passes. Let them share it and come back to renew.'
+  },
+  {
+    path: '/customers',
+    title: 'Customer stories',
+    description:
+      'How training businesses, software companies and educators teach with ClassroomIO, the open source customer education platform.'
+  },
+  {
+    path: '/customers/sensorhubb',
+    title: 'SensorHubb customer story',
+    description:
+      'How SensorHubb built its customer training on ClassroomIO, the open source customer education platform.'
+  },
+  {
+    path: '/customers/arfeen-khan',
+    title: 'Incredible You customer story',
+    description: 'How Incredible You is building a more flexible coaching and certification platform with ClassroomIO.'
+  },
+  {
+    path: '/customers/quickeasy',
+    title: 'QuickEasy Business Systems customer story',
+    description:
+      'How QuickEasy Business Systems trains its clients with ClassroomIO, the open source customer education platform.'
+  },
+  {
+    path: '/customers/dblocked',
+    title: 'dBlocked customer story',
+    description:
+      'How dBlocked bootstrapped its Web3 program on ClassroomIO, the open source customer education platform.'
+  },
+  {
+    path: '/customers/dr-ozzy',
+    title: 'Dr Ozzy customer story',
+    description:
+      'How Dr Ozzy keeps the focus on learning with ClassroomIO, the open source customer education platform.'
+  },
+  {
+    path: '/blog',
+    title: 'Blog',
+    description: 'Guides, product updates and stories about customer education from the ClassroomIO team.'
+  },
   {
     path: '/changelog',
     title: 'Changelog',

@@ -37,10 +37,7 @@
   onMount(() => loadPrototypeScripts(['/home/branded-academies.js', '/home/stories.js', '/home/flow.js']));
 </script>
 
-<PrototypeHead
-  title="ClassroomIO Branded Academies"
-  description="Give your learners an academy with your logo, colours, web address and sign-in. Learners only ever see your brand."
-/>
+<PrototypeHead />
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="m-nw" viewBox="0 0 24 24"

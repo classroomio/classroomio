@@ -21,10 +21,7 @@
   onMount(() => loadPrototypeScripts(['/home/customers.js', '/home/flow.js']));
 </script>
 
-<PrototypeHead
-  title="Customer Stories | ClassroomIO"
-  description="How training businesses, software companies and educators teach with ClassroomIO, the open source customer education platform."
-/>
+<PrototypeHead />
 
 <main id="top" class="cu">
   <section class="cu-hero" aria-labelledby="cu-title">

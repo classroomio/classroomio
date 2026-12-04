@@ -7,10 +7,13 @@ import { resolveOrgSiteOgImageUrl } from '$lib/utils/functions/org-site-og-url';
 
 const isSelfHosted = PUBLIC_IS_SELFHOSTED === 'true';
 
-const DEFAULT_TITLE = 'ClassroomIO | One Platform for Customer, Partner, and Employee Training';
+const DEFAULT_TITLE = 'ClassroomIO | Help customers get more value from your product';
 const DEFAULT_DESCRIPTION =
-  'One platform for customer academies, partner certification, and employee training. Build courses with AI, publish under your domain, and track completions.';
-const CLOUD_OG_IMAGE = 'https://brand.cdn.clsrio.com/og/classroomio-opengraph.jpg';
+  'ClassroomIO is a customer education platform that helps companies create, manage and deliver the courses that teach customers how to use their product.';
+const CLOUD_OG_IMAGE = 'https://classroomio.com/og/classroomio.png';
+const CLOUD_OG_IMAGE_ALT =
+  'ClassroomIO: help customers get more value from your product, above a course analytics dashboard';
+const CLOUD_OG_IMAGE_DETAILS = { width: 1200, height: 630, type: 'image/png' };
 const ORG_OG_WIDTH = 1200;
 const ORG_OG_HEIGHT = 630;
 
@@ -111,30 +114,14 @@ export async function getBaseMetaTags(url: URL, orgSiteInfo: OrgSiteInfo): Promi
   const usesDynamicOrgOg =
     orgSiteInfo.isOrgSite && Boolean(orgSiteInfo.org?.siteName) && !publicEnv.PUBLIC_OG_IMAGE_URL?.trim();
 
+  const usesCloudOgImage = ogImageUrl === CLOUD_OG_IMAGE;
+  const imageAlt = usesCloudOgImage ? CLOUD_OG_IMAGE_ALT : `${siteName} learning platform`;
+  const secureImageUrl = ogImageUrl.startsWith('https://') ? ogImageUrl : undefined;
+  const imageDetails = usesCloudOgImage ? CLOUD_OG_IMAGE_DETAILS : {};
+
   const openGraphImages = usesDynamicOrgOg
     ? buildOrgOpenGraphImages(ogImageUrl, siteName)
-    : [
-        {
-          url: ogImageUrl,
-          alt: `${siteName} platform for customer, partner, and employee education`,
-          width: 1920,
-          height: 1080,
-          secureUrl: ogImageUrl.startsWith('https://') ? ogImageUrl : undefined,
-          type: 'image/jpeg'
-        },
-        {
-          url: 'https://brand.cdn.clsrio.com/og/classroomio-opengraph.webp',
-          alt: `${siteName} platform for customer, partner, and employee education`,
-          width: 1920,
-          height: 1080,
-          secureUrl: 'https://brand.cdn.clsrio.com/og/classroomio-opengraph.webp',
-          type: 'image/webp'
-        }
-      ];
-
-  const imageAlt = usesDynamicOrgOg
-    ? `${siteName} learning platform`
-    : `${siteName} platform for customer, partner, and employee education`;
+    : [{ url: ogImageUrl, alt: imageAlt, secureUrl: secureImageUrl, ...imageDetails }];
 
   return Object.freeze({
     title,

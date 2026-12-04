@@ -6,6 +6,7 @@
   import { initPosthog } from '$lib/utils/posthog/browser';
   import { initUserJot } from '$lib/utils/userjot';
   import extend from 'just-extend';
+  import { getSitePageMetaTags } from '$lib/utils/page-meta';
   import { getPageStylesheets, PAGE_STYLESHEETS } from '$lib/utils/page-stylesheets';
   import { onMount, tick } from 'svelte';
   import { MetaTags } from 'svelte-meta-tags';
@@ -76,7 +77,8 @@
     initUserJot();
   });
 
-  let metaTags = $derived(extend(true, {}, data.baseMetaTags, page.data.pageMetaTags));
+  let sitePageMetaTags = $derived(getSitePageMetaTags(page.url.pathname));
+  let metaTags = $derived(extend(true, {}, data.baseMetaTags, sitePageMetaTags, page.data.pageMetaTags));
 </script>
 
 <MetaTags {...metaTags} />

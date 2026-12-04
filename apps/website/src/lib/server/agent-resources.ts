@@ -356,7 +356,7 @@ export type LlmsTxtInput = {
 export function buildLlmsTxt(input: LlmsTxtInput): string {
   const header = `# ClassroomIO
 
-> ClassroomIO is an open-source learning platform for running customer, partner and employee academies: courses, cohorts, live classes, exercises, certificates, a public API and an MCP server. Use the Cloud product or self-host it.
+> ClassroomIO is an open-source customer education platform that helps companies create, manage and deliver the courses that teach customers how to use their product: courses, cohorts, live classes, exercises, certificates, a public API and an MCP server. Use the Cloud product or self-host it.
 
 Use this index to find machine-readable documentation and product resources. It lists every area of the product and every public page. Follow the linked indexes when you need individual pages.
 

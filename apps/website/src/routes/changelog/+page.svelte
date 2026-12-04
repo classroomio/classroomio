@@ -67,7 +67,7 @@
   onMount(() => loadPrototypeScripts(['/home/kit.js', '/home/stories.js', '/home/flow.js', '/home/resources.js']));
 </script>
 
-<PrototypeHead title="Changelog · ClassroomIO" description="What changed in ClassroomIO each week." />
+<PrototypeHead />
 
 <main id="top" class="kit">
   <section class="bh" data-hero>

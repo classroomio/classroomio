@@ -9,7 +9,7 @@ import { isOrgOnFreePlan } from '@cio/utils/plans';
 import { env } from '@cio/core/config/env';
 import { getCachedOrgSiteOgBuffer, getOrgSiteOgPublicUrl, persistOrgSiteOgImage } from '@api/services/org/og-cache';
 
-const DEFAULT_OG_IMAGE = 'https://brand.cdn.clsrio.com/og/classroomio-opengraph.jpg';
+const DEFAULT_OG_IMAGE = 'https://classroomio.com/og/classroomio.png';
 const OG_VIEWPORT = { width: 1200, height: 630, deviceScaleFactor: 2 } as const;
 const isSelfHosted = env.PUBLIC_IS_SELFHOSTED === 'true';
 

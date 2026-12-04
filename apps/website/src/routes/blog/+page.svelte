@@ -120,10 +120,7 @@
   onMount(() => loadPrototypeScripts(['/home/kit.js', '/home/stories.js', '/home/flow.js', '/home/resources.js']));
 </script>
 
-<PrototypeHead
-  title="Blog · ClassroomIO"
-  description="Guides, product updates and stories about customer education from the ClassroomIO team."
-/>
+<PrototypeHead />
 
 <main id="top" class="kit">
   <section class="bh" data-hero>

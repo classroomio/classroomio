@@ -9,10 +9,7 @@
   onMount(() => loadPrototypeScripts(['/home/kit.js', '/home/stories.js', '/home/flow.js']));
 </script>
 
-<PrototypeHead
-  title="ClassroomIO Analytics"
-  description="Marketing, cohort and course analytics: see who finds your courses, who is falling behind and where learners stop."
-/>
+<PrototypeHead />
 
 <main id="top" class="kit">
   <section class="hx-split" data-hero aria-labelledby="hero-title">

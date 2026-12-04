@@ -9,10 +9,7 @@
   onMount(() => loadPrototypeScripts(['/home/kit.js', '/home/stories.js', '/home/flow.js']));
 </script>
 
-<PrototypeHead
-  title="ClassroomIO Plugins"
-  description="Course widgets put your ClassroomIO courses on your website, blog or help center with one embed code."
-/>
+<PrototypeHead />
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"
   ><symbol id="m-nw" viewBox="0 0 24 24"
