@@ -147,6 +147,12 @@ function scoreNumeric(
   return diff <= tol ? maxPoints : 0;
 }
 
+function countTitleBlanks(title: unknown): number {
+  if (typeof title !== 'string') return 0;
+  const matches = title.match(/_{3,}/g);
+  return matches ? matches.length : 0;
+}
+
 function scoreFillBlank(
   question: ExerciseQuestionModel,
   answer: Extract<AnswerData, { type: 'FILL_BLANK' }>,
@@ -160,6 +166,11 @@ function scoreFillBlank(
     .filter(Boolean);
   const studentVals = answer.values.map((v) => String(v).trim().toLowerCase());
   if (expected.length === 0) return 0;
+
+  if (countTitleBlanks(question.title) === 1) {
+    const studentJoined = studentVals.filter(Boolean).join(', ');
+    return studentJoined && expected.includes(studentJoined) ? maxPoints : 0;
+  }
 
   let correct = 0;
   for (let i = 0; i < expected.length; i++) {

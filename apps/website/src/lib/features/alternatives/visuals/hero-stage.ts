@@ -109,9 +109,9 @@ const SNIPPETS: Record<string, (role: string, root: string) => string> = {
   </div>`,
 
   capacity: () => `<div class="sn">
-    <div class="sn-head"><span class="sn-title">Students</span><span class="sn-meta">Early Adopter · $35</span></div>
-    <div class="sn-big">2,340<small>of 10,000</small></div>
-    <div class="sn-bar blue"><i style="--w:23%"></i></div>
+    <div class="sn-head"><span class="sn-title">Students</span><span class="sn-meta">Scale · $299</span></div>
+    <div class="sn-big">2,340<small>of 5,000</small></div>
+    <div class="sn-bar blue"><i style="--w:47%"></i></div>
     <span class="sn-meta">Priced by student capacity</span>
   </div>`
 };

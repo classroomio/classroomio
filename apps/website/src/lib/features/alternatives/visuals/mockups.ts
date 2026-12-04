@@ -76,9 +76,9 @@ export function plans(): string {
   return frame(
     'classroomio.com/pricing',
     `<div class="m-plans">
-      <div class="m-plan"><span class="m-label">Free</span><b>$0</b><ul>${item('Up to 20 students')}${item('500K AI credits')}${item('MCP access')}</ul></div>
-      <div class="m-plan hot"><span class="m-label">Early Adopter</span><b>$35<small style="font-size:11px;font-weight:500"> /mo</small></b><ul>${item('Up to 10,000 students')}${item('Custom domain and branding')}${item('Certificates')}${item('Unlimited collaborators')}</ul></div>
-      <div class="m-plan"><span class="m-label">Enterprise</span><b>Quote</b><ul>${item('Unlimited students')}${item('SSO with OIDC')}${item('Up to 4 organizations')}</ul></div>
+      <div class="m-plan"><span class="m-label">Starter</span><b>$39<small style="font-size:11px;font-weight:500"> /mo</small></b><ul>${item('200 monthly active learners')}${item('Branding and certificates')}${item('2 admin seats')}</ul></div>
+      <div class="m-plan hot"><span class="m-label">Growth</span><b>$99<small style="font-size:11px;font-weight:500"> /mo</small></b><ul>${item('1,000 monthly active learners')}${item('Your own domain with SSL')}${item('API and webhooks')}</ul></div>
+      <div class="m-plan"><span class="m-label">Enterprise</span><b>Quote</b><ul>${item('Above 5,000 learners')}${item('SSO with OIDC')}${item('Audit logs and an SLA')}</ul></div>
     </div>`
   );
 }
@@ -141,11 +141,11 @@ export function seats(): string {
 
 export function mini(kind: string): string {
   if (kind === 'plans') {
-    return `<div class="m-mini"><span class="m-label">Published plans</span><b>$0 · $35 · Quote</b><span>Free, Early Adopter and Enterprise. All on one page.</span></div>`;
+    return `<div class="m-mini"><span class="m-label">Published plans</span><b>$39 · $99 · $299</b><span>Starter, Growth and Scale. All on one page.</span></div>`;
   }
 
   if (kind === 'capacity') {
-    return `<div class="m-mini"><span class="m-label">Student capacity</span><b>3,420 / 10,000</b><div class="m-meter"><i style="width:34%"></i></div><span>Archive a student to free a seat.</span></div>`;
+    return `<div class="m-mini"><span class="m-label">Student capacity</span><b>3,420 / 5,000</b><div class="m-meter"><i style="width:68%"></i></div><span>Archive a student to free a seat.</span></div>`;
   }
 
   if (kind === 'domain') {
@@ -153,7 +153,7 @@ export function mini(kind: string): string {
   }
 
   if (kind === 'price') {
-    return `<div class="m-mini"><span class="m-label">Published plans</span><div style="display:flex;gap:18px"><div><b>Paid plan</b><br><span>your domain, branding and certificates</span></div><div><b>Free plan</b><br><span>build first, up to 20 students</span></div></div></div>`;
+    return `<div class="m-mini"><span class="m-label">Published plans</span><div style="display:flex;gap:18px"><div><b>Starter $39</b><br><span>branding and certificates</span></div><div><b>Growth $99</b><br><span>your own domain and the API</span></div></div></div>`;
   }
 
   if (kind === 'structure') {
@@ -161,7 +161,7 @@ export function mini(kind: string): string {
   }
 
   if (kind === 'billing') {
-    return `<div class="m-mini"><span class="m-label">Early Adopter</span><div class="m-toggle"><span class="on">Monthly</span><span>Yearly</span></div><b>$35 <small style="font-size:12px;font-weight:500">per month</small></b><span>Or $350 per year.</span></div>`;
+    return `<div class="m-mini"><span class="m-label">Starter</span><div class="m-toggle"><span class="on">Monthly</span><span>Yearly</span></div><b>$39 <small style="font-size:12px;font-weight:500">per month</small></b><span>Or $390 per year.</span></div>`;
   }
 
   if (kind === 'certificate') {

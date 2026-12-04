@@ -294,6 +294,7 @@
         type: $settings.type,
         bannerImage: bannerImageUrl,
         isPublished: $settings.isPublished,
+        enrollOnlyInLearningPath: $settings.enrollOnlyInLearningPath,
         ...($settings.isPrivate !== privacyBaseline ? { isPrivate: $settings.isPrivate } : {}),
         metadata: metadataPayload,
         slug: courseApi.course.slug ?? undefined,
@@ -402,6 +403,7 @@
         lessonDownload: !!course.metadata?.lessonDownload,
         allowMarkdownExport: !!course.metadata?.allowMarkdownExport,
         isPublished: !!course.isPublished,
+        enrollOnlyInLearningPath: !!course.enrollOnlyInLearningPath,
         isPrivate: !!course.isPrivate,
         allowSelfEnrollment: !course.isPrivate && isSelfEnrollmentAllowed(course.metadata),
         isContentGroupingEnabled: course.metadata?.isContentGroupingEnabled ?? true,
@@ -616,7 +618,7 @@
         <div class="flex flex-col items-start gap-4 sm:flex-row">
           <img
             alt={$t('course.navItem.settings.cover_image')}
-            src={$settings.bannerImage ? $settings.bannerImage : '/images/classroomio-course-img-template.jpg'}
+            src={$settings.bannerImage ? $settings.bannerImage : '/images/course-default-image.webp'}
             class="h-[120px] w-[168px] rounded-md border object-cover"
           />
           <div class="flex min-w-0 flex-1 flex-col gap-2">
@@ -1145,6 +1147,30 @@
               disabled={$settings.isPrivate}
               onCheckedChange={(checked) => {
                 $settings.allowSelfEnrollment = checked;
+                hasUnsavedChanges = true;
+              }}
+            />
+          </Field.Field>
+        </Field.Set>
+
+        <SettingsSeparator />
+
+        <Field.Set id="enroll-only-in-learning-path" class="scroll-mt-24">
+          <Field.Field orientation="horizontal">
+            <Field.Content>
+              <Field.Label for="requires-learning-path">
+                <a href="#enroll-only-in-learning-path" class="hover:underline">
+                  {$t('course.navItem.settings.enroll_only_in_learning_path')}
+                </a>
+              </Field.Label>
+              <Field.Description>{$t('course.navItem.settings.enroll_only_in_learning_path_desc')}</Field.Description>
+            </Field.Content>
+            <Switch
+              id="requires-learning-path"
+              data-testid="course-settings-requires-learning-path"
+              checked={$settings.enrollOnlyInLearningPath}
+              onCheckedChange={(checked) => {
+                $settings.enrollOnlyInLearningPath = checked;
                 hasUnsavedChanges = true;
               }}
             />

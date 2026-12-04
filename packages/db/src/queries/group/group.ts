@@ -1,10 +1,11 @@
 import * as schema from '@db/schema';
 
 import { TGroupmember, TNewGroup, TNewGroupmember } from '@db/types';
-import { and, asc, eq, inArray, isNotNull, isNull, ne, or } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNotNull, isNull, ne, or, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
 import { ROLE } from '@cio/utils/constants';
+import { membershipKey } from '@cio/utils';
 import { chunk } from '@cio/utils/functions/array';
 import { db, type DbOrTxClient } from '@db/drizzle';
 
@@ -20,6 +21,10 @@ export async function createGroup(values: TNewGroup, dbClient: DbOrTxClient = db
 }
 
 export async function addGroupMember(values: TNewGroupmember, dbClient: DbOrTxClient = db) {
+  if (!values.profileId && !values.email) {
+    throw new Error('Cannot add group member without a profileId or email');
+  }
+
   try {
     return dbClient.insert(schema.groupmember).values(values).returning();
   } catch (error) {
@@ -33,6 +38,12 @@ export async function addGroupMember(values: TNewGroupmember, dbClient: DbOrTxCl
  * succeed before a failing one stay inserted.
  */
 export async function addGroupMembers(values: TNewGroupmember[], dbClient: DbOrTxClient = db) {
+  for (const member of values) {
+    if (!member.profileId && !member.email) {
+      throw new Error('Cannot add group member without a profileId or email');
+    }
+  }
+
   const added: TGroupmember[] = [];
 
   try {
@@ -63,7 +74,11 @@ export async function getExistingGroupMembers(
       .from(schema.groupmember)
       .where(and(inArray(schema.groupmember.groupId, groupIds), inArray(schema.groupmember.profileId, profileIds)));
 
-    return new Set(rows.map((r) => `${r.groupId}:${r.profileId}`));
+    return new Set(
+      rows
+        .filter((row): row is { groupId: string; profileId: string } => Boolean(row.groupId && row.profileId))
+        .map((r) => membershipKey(r.groupId, r.profileId))
+    );
   } catch (error) {
     console.error('getExistingGroupMembers error:', error);
     throw new Error(
@@ -89,7 +104,7 @@ export async function enrollUsersInCourseGroups(
   const emailByProfile = new Map(users.map((u) => [u.profileId, u.email]));
 
   const toInsert = pairs
-    .filter((p) => !existingSet.has(`${p.groupId}:${p.profileId}`))
+    .filter((p) => !existingSet.has(membershipKey(p.groupId, p.profileId)))
     .map((p) => ({
       groupId: p.groupId,
       roleId,
@@ -151,13 +166,57 @@ export const isUserCourseMember = async (
  *
  * Designed for middleware use, to avoid multiple DB queries.
  */
-export const isUserCourseMemberOrOrgAdmin = async (courseId: string, profileId: string): Promise<boolean> => {
+export interface CourseAccessContext {
+  /**
+   * Whether the user has active access to the course (as an active member of any role,
+   * or as an active organization admin).
+   */
+  isMember: boolean;
+  /**
+   * Whether the user is part of the teaching team (Tutor or Course Admin in the group,
+   * or an active organization admin).
+   */
+  isTeamMemberOrAdmin: boolean;
+  /**
+   * Whether the user holds any unrevoked enrollment grant for the course, of any
+   * source, or is a course member with no grant history at all. Enrollments made
+   * before the grant ledger only have a `groupmember` row until the backfill runs,
+   * so they keep access; once any grant exists, only an unrevoked one counts.
+   */
+  hasLiveGrant: boolean;
+}
+
+/**
+ * Resolves a user's course access context: whether they are an active member (any role)
+ * and whether they are a team member (Tutor/Admin) or Org Admin.
+ *
+ * Checks active org membership where applicable.
+ * Designed for middleware use, to avoid multiple sequential DB queries.
+ */
+export const getCourseMemberAccess = async (
+  courseId: string,
+  profileId: string,
+  dbClient: DbOrTxClient = db
+): Promise<CourseAccessContext> => {
   const orgMembership = alias(schema.organizationmember, 'org_membership');
 
-  const result = await db
+  const result = await dbClient
     .select({
       groupMemberId: schema.groupmember.id,
-      orgMemberId: schema.organizationmember.id
+      roleId: schema.groupmember.roleId,
+      orgAdminId: schema.organizationmember.id,
+      hasLiveGrant: sql<boolean>`EXISTS (
+        SELECT 1 FROM ${schema.courseEnrollmentGrant} ceg
+        WHERE ceg.course_id = ${courseId}
+          AND ceg.profile_id = ${profileId}
+          AND ceg.revoked_at IS NULL
+      ) OR (
+        ${schema.groupmember.id} IS NOT NULL AND NOT EXISTS (
+          SELECT 1 FROM ${schema.courseEnrollmentGrant} ceg
+          WHERE ceg.course_id = ${courseId}
+            AND ceg.profile_id = ${profileId}
+        )
+      )`.as('hasLiveGrant')
     })
     .from(schema.course)
     .innerJoin(schema.group, eq(schema.course.groupId, schema.group.id))
@@ -191,7 +250,29 @@ export const isUserCourseMemberOrOrgAdmin = async (courseId: string, profileId: 
     )
     .limit(1);
 
-  return result.length > 0;
+  if (result.length === 0) {
+    return { isMember: false, isTeamMemberOrAdmin: false, hasLiveGrant: false };
+  }
+
+  const row = result[0];
+  const isOrgAdmin = Boolean(row.orgAdminId);
+  const isTeam = row.roleId === ROLE.ADMIN || row.roleId === ROLE.TUTOR;
+
+  return {
+    isMember: true,
+    isTeamMemberOrAdmin: isOrgAdmin || isTeam,
+    hasLiveGrant: row.hasLiveGrant ?? false
+  };
+};
+
+/**
+ * Course team member, org ADMIN, or learner with a live enrollment grant, with live `ACTIVE` org
+ * membership. A learner whose grants were all revoked keeps their group row but no access.
+ */
+export const isUserCourseMemberOrOrgAdmin = async (courseId: string, profileId: string): Promise<boolean> => {
+  const { isMember, isTeamMemberOrAdmin, hasLiveGrant } = await getCourseMemberAccess(courseId, profileId);
+
+  return isMember && (isTeamMemberOrAdmin || hasLiveGrant);
 };
 
 /**
@@ -215,56 +296,14 @@ export const getUserCourseRole = async (courseId: string, profileId: string): Pr
  * Checks if a user is either:
  * - a team member (ADMIN or TUTOR) of the course's group, OR
  * - an ADMIN of the organization that owns the course's group.
- *
- * Requires live, `ACTIVE` org membership, as `isUserCourseMemberOrOrgAdmin` does.
- *
- * This is designed for middleware use to avoid doing multiple DB queries.
  */
-export const isCourseTeamMemberOrOrgAdmin = async (courseId: string, profileId: string): Promise<boolean> => {
-  const orgMembership = alias(schema.organizationmember, 'org_membership');
-
-  const result = await db
-    .select({
-      groupMemberId: schema.groupmember.id,
-      orgMemberId: schema.organizationmember.id
-    })
-    .from(schema.course)
-    .innerJoin(schema.group, eq(schema.course.groupId, schema.group.id))
-    .leftJoin(
-      schema.groupmember,
-      and(
-        eq(schema.groupmember.groupId, schema.group.id),
-        eq(schema.groupmember.profileId, profileId),
-        or(eq(schema.groupmember.roleId, ROLE.ADMIN), eq(schema.groupmember.roleId, ROLE.TUTOR))
-      )
-    )
-    .leftJoin(
-      schema.organizationmember,
-      and(
-        eq(schema.organizationmember.organizationId, schema.group.organizationId),
-        eq(schema.organizationmember.profileId, profileId),
-        eq(schema.organizationmember.roleId, ROLE.ADMIN),
-        eq(schema.organizationmember.status, 'ACTIVE')
-      )
-    )
-    .leftJoin(
-      orgMembership,
-      and(
-        eq(orgMembership.organizationId, schema.group.organizationId),
-        eq(orgMembership.profileId, profileId),
-        eq(orgMembership.status, 'ACTIVE')
-      )
-    )
-    .where(
-      and(
-        eq(schema.course.id, courseId),
-        or(isNull(schema.group.organizationId), isNotNull(orgMembership.id)),
-        or(isNotNull(schema.groupmember.id), isNotNull(schema.organizationmember.id))
-      )
-    )
-    .limit(1);
-
-  return result.length > 0;
+export const isCourseTeamMemberOrOrgAdmin = async (
+  courseId: string,
+  profileId: string,
+  dbClient: DbOrTxClient = db
+): Promise<boolean> => {
+  const { isTeamMemberOrAdmin } = await getCourseMemberAccess(courseId, profileId, dbClient);
+  return isTeamMemberOrAdmin;
 };
 
 /**
@@ -468,23 +507,39 @@ export const getGroupMemberIdByCourseAndProfile = async (
   return result.length > 0 ? result[0].id : null;
 };
 
+/**
+ * Returns the membership row id and role for a profile in a group.
+ * Used by re-join paths to restore a grant only for STUDENT members.
+ */
+export async function getGroupMemberByGroupAndProfile(
+  groupId: string,
+  profileId: string,
+  dbClient: DbOrTxClient = db
+): Promise<{ id: string; roleId: number } | null> {
+  try {
+    const [row] = await dbClient
+      .select({ id: schema.groupmember.id, roleId: schema.groupmember.roleId })
+      .from(schema.groupmember)
+      .where(and(eq(schema.groupmember.groupId, groupId), eq(schema.groupmember.profileId, profileId)))
+      .limit(1);
+
+    return row ?? null;
+  } catch (error) {
+    console.error('getGroupMemberByGroupAndProfile error:', error);
+    throw new Error(`Failed to resolve group membership: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
+}
+
+/** Returns the groupmember id for a profile in a group, or null when absent. */
 export async function getGroupMemberIdByGroupAndProfile(
   groupId: string,
   profileId: string,
   dbClient: DbOrTxClient = db
 ): Promise<string | null> {
-  try {
-    const [row] = await dbClient
-      .select({ id: schema.groupmember.id })
-      .from(schema.groupmember)
-      .where(and(eq(schema.groupmember.groupId, groupId), eq(schema.groupmember.profileId, profileId)))
-      .limit(1);
+  // getGroupMemberByGroupAndProfile already logs and wraps its errors.
+  const member = await getGroupMemberByGroupAndProfile(groupId, profileId, dbClient);
 
-    return row?.id ?? null;
-  } catch (error) {
-    console.error('getGroupMemberIdByGroupAndProfile error:', error);
-    throw new Error(`Failed to resolve group membership: ${error instanceof Error ? error.message : 'Unknown error'}`);
-  }
+  return member?.id ?? null;
 }
 
 export async function insertGroupMembersOnConflictDoNothing(
@@ -492,6 +547,11 @@ export async function insertGroupMembersOnConflictDoNothing(
   dbClient: DbOrTxClient = db
 ): Promise<TGroupmember[]> {
   if (values.length === 0) return [];
+  for (const member of values) {
+    if (!member.profileId && !member.email) {
+      throw new Error('Cannot add group member without a profileId or email');
+    }
+  }
 
   try {
     return await dbClient.insert(schema.groupmember).values(values).onConflictDoNothing().returning();

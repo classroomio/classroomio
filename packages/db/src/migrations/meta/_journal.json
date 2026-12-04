@@ -416,6 +416,13 @@
       "breakpoints": true
     },
     {
+      "idx": 59,
+      "version": "7",
+      "when": 1796058572147,
+      "tag": "0059_learning_paths",
+      "breakpoints": true
+    },
+    {
       "idx": 60,
       "version": "7",
       "when": 1796383998931,
