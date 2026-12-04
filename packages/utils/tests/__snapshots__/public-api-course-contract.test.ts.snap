@@ -26,6 +26,14 @@ exports[`public API course request contract > ZPublicApiCoursesQuery keeps its p
       "minimum": 1,
       "type": "integer",
     },
+    "pricing": {
+      "description": "paid returns courses with payment turned on, or with a price above 0 when the payment setting was never chosen; free returns the rest.",
+      "enum": [
+        "free",
+        "paid",
+      ],
+      "type": "string",
+    },
     "search": {
       "description": "Matches the course title.",
       "maxLength": 200,

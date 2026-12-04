@@ -11,7 +11,20 @@ export const MIN_CONTENT_CHARS = 200;
 const SHELL_TEXT_CHARS = 300;
 /** Above this much visible text a page is never a shell, so the slower check without its chrome is skipped. */
 const SHELL_CHROME_CHECK_CHARS = 3_000;
-const AI_ADDRESSEE = /\b(ai|llms?|language models?|agents?|assistants?|chatbots?|crawlers?)\b/i;
+/** Addresses AI systems as the audience, rather than merely mentioning them. */
+const AUDIENCE_LEAD = /^(?:(?:please\s+)?note|important|attention|for|to)\b/i;
+const AUDIENCE_TERM = /\b(ai|llms?|language models?|agents?|assistants?|chatbots?|crawlers?)\b/i;
+const SELF_IDENTIFICATION = /\bif\s+you\s+are\s+an?\s+(ai|llm|language model|agent|assistant|chatbot|crawler)\b/i;
+
+/** Whether the first paragraph speaks to AI systems: an addressee lead naming them, or "if you are an AI". */
+function addressesAudience(first: string): boolean {
+  const sentence = first.split(/(?<=[.!?])\s+|\n/)[0];
+  const lead = sentence.match(AUDIENCE_LEAD)?.[0] ?? '';
+  const addressed = lead.length > 0 && AUDIENCE_TERM.test(sentence.slice(lead.length, lead.length + 80));
+
+  return addressed || SELF_IDENTIFICATION.test(sentence);
+}
+
 const INSTRUCTION_WORDING =
   /\b(instructions?|you (?:are|should|must|may)|when (?:answering|responding|summari[sz]ing)|do not|don't|ignore|always|never)\b/i;
 const BOILERPLATE = [
@@ -59,7 +72,7 @@ export function stripAgentPreamble(text: string): string {
   const trimmed = text.trimStart();
   const firstBreak = trimmed.search(/\n\s*\n/);
   const first = firstBreak < 0 ? trimmed : trimmed.slice(0, firstBreak);
-  const isPreamble = first.length <= 1500 && AI_ADDRESSEE.test(first) && INSTRUCTION_WORDING.test(first);
+  const isPreamble = first.length <= 1500 && addressesAudience(first) && INSTRUCTION_WORDING.test(first);
   if (!isPreamble || firstBreak < 0) return trimmed;
 
   return trimmed.slice(firstBreak).trimStart();
@@ -158,7 +171,13 @@ export async function markdownVersion(
       const isMarkdown = isMarkdownMediaType(response.headers['content-type']);
       const text = stripAgentPreamble(response.body.trim());
       const content: PageContent = { format: 'markdown', text };
-      if (response.status === 200 && isMarkdown && text.length >= MIN_CONTENT_CHARS && accepts(content)) {
+      if (
+        response.status === 200 &&
+        !response.truncated &&
+        isMarkdown &&
+        text.length >= MIN_CONTENT_CHARS &&
+        accepts(content)
+      ) {
         return { content, form: candidate.form };
       }
     } catch {
@@ -361,6 +380,14 @@ export function mainContent(html: string, pageUrl?: string): PageContent | null 
   let chosen: DomNode | undefined;
   if (innermostWithHeading.length) {
     chosen = innermostWithHeading[0];
+    if (score(chosen) < MIN_CONTENT_CHARS) {
+      const roomier = (
+        $(chosen as never)
+          .parents(MARKED_CONTENT)
+          .toArray() ?? []
+      ).find((ancestor) => score(ancestor as DomNode) >= MIN_CONTENT_CHARS) as DomNode | undefined;
+      if (roomier) chosen = roomier;
+    }
   } else if (explicit.length) {
     chosen = explicit.sort((left, right) => score(right) - score(left))[0];
   } else {
@@ -473,7 +500,7 @@ export function canonicalOf(html: string, pageUrl: string): string {
     const canonical = new URL(href, pageUrl);
     const sameSite = registrableDomain(canonical.hostname) === registrableDomain(new URL(pageUrl).hostname);
 
-    return sameSite ? canonical.href : pageUrl;
+    return sameSite && (canonical.protocol === 'http:' || canonical.protocol === 'https:') ? canonical.href : pageUrl;
   } catch {
     return pageUrl;
   }
@@ -509,10 +536,27 @@ function isoDate(value: string | null | undefined): string | null {
   return Number.isNaN(date.getTime()) ? null : date.toISOString();
 }
 
+/** The `content` of the first `meta` element with the wanted `name` or `property`, whatever order they are written in. */
+function metaContent(html: string, wanted: { name?: string; property?: string }): string | null {
+  const $ = cheerio.load(html.slice(0, 64 * 1024));
+  const found = $('meta')
+    .toArray()
+    .find((element) => {
+      const attributes = $(element as never).attr() ?? {};
+
+      return (
+        (wanted.name !== undefined && attributes['name']?.toLowerCase() === wanted.name) ||
+        (wanted.property !== undefined && attributes['property']?.toLowerCase() === wanted.property)
+      );
+    });
+
+  return found ? ($(found as never).attr('content') ?? null) : null;
+}
+
 /** The first valid modification date of: the page's metadata, then the server's `Last-Modified`. */
 export function updatedAtOf(html: string, headers: Record<string, string>): string | null {
   const candidates = [
-    html.match(/<meta[^>]+property=["']article:modified_time["'][^>]*content=["']([^"']+)/i)?.[1],
+    metaContent(html, { property: 'article:modified_time' }),
     html.match(/"dateModified"\s*:\s*"([^"]+)"/)?.[1],
     headers['last-modified']
   ];
@@ -567,7 +611,7 @@ export function labelsOf(html: string, title: string): string[] {
 
   for (const match of badgeText.matchAll(LABEL_WORDS)) labels.add(match[1].toLowerCase());
   for (const match of title.matchAll(TITLE_MARKER)) labels.add((match[1] ?? match[2] ?? match[3]).toLowerCase());
-  if (/<meta[^>]+name=["']robots["'][^>]*content=["'][^"']*noindex/i.test(html)) labels.add('noindex');
+  if (metaContent(html, { name: 'robots' })?.toLowerCase().includes('noindex')) labels.add('noindex');
 
   return [...labels];
 }

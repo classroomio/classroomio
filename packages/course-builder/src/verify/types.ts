@@ -17,12 +17,14 @@ export interface SourceBlock {
   pageUrl: string;
   /** Every page the block sits on, when pages with identical content share it; `pageUrl` alone when unset. */
   pageUrls?: string[];
+  /** Exclusion of every page holding the block, by page URL; a page not named here teaches it. */
+  excludedByUrl: Record<string, string>;
   kind: string;
   stepNumber?: number;
   /** The headings the block sits under, outermost first. */
   headingPath?: string[];
-  /** Set when the page the block sits on is excluded from teaching. */
-  excluded: string | null;
+  /** For steps: the ordered list they were read from, unique to the page. */
+  listId?: string;
 }
 
 export type BlockLookup = ReadonlyMap<string, SourceBlock>;

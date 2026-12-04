@@ -8,6 +8,9 @@ const mocks = vi.hoisted(() => ({
   getCourseBuildSummary: vi.fn(),
   runStarterJob: vi.fn(),
   updateStarterJob: vi.fn(),
+  finishRunningStarterJob: vi.fn(async (jobId: string, patch: Record<string, unknown>) => ({ id: jobId, ...patch })),
+  claimPendingStarterJob: vi.fn(async (jobId: string) => ({ id: jobId, status: 'RUNNING' })),
+  enqueueOnboardingStarterJob: vi.fn(),
   createStarterJob: vi.fn(async (values: Record<string, unknown>) => ({
     id: 'starter-1',
     status: 'PENDING',
@@ -30,12 +33,16 @@ vi.mock('@cio/core/services/onboarding/index', () => ({
 
 vi.mock('@cio/jobs', () => ({
   isRedisConfigured: () => true,
-  enqueueOnboardingStarterJob: vi.fn()
+  enqueueOnboardingStarterJob: mocks.enqueueOnboardingStarterJob
 }));
 
 vi.mock('@cio/db/queries', () => ({
   createStarterJob: mocks.createStarterJob,
   updateStarterJob: mocks.updateStarterJob,
+  finishRunningStarterJob: mocks.finishRunningStarterJob,
+  claimPendingStarterJob: mocks.claimPendingStarterJob,
+  getLessonsByCourseId: vi.fn(async () => []),
+  listCourseBuildCourses: vi.fn(async () => []),
   getOnboardingSession: vi.fn(async () => ({
     business: {
       contextMode: 'website',
@@ -76,6 +83,8 @@ vi.mock('@cio/db/queries/auth', () => ({
 
 vi.mock('@cio/db/queries/course-build', () => ({ getCourseBuildJobById: vi.fn(async () => null) }));
 
+vi.mock('@cio/db/drizzle', () => ({ db: { transaction: vi.fn(async (work: (tx: unknown) => unknown) => work({})) } }));
+
 import {
   countStarterJobs,
   getLatestStarterJob,
@@ -112,7 +121,8 @@ describe('onboarding website builds', () => {
         }
       }
     });
-    expect(mocks.updateStarterJob).toHaveBeenCalledWith(
+    expect(mocks.updateStarterJob).not.toHaveBeenCalled();
+    expect(mocks.finishRunningStarterJob).toHaveBeenCalledWith(
       'starter-1',
       expect.objectContaining({ courseBuildJobId: 'build-1', status: 'COMPLETED', stage: 'done' })
     );
@@ -124,7 +134,7 @@ describe('onboarding website builds', () => {
 
     await startStarterJob({ organizationId: 'org-1', profileId: 'profile-1' });
 
-    expect(mocks.updateStarterJob).toHaveBeenCalledWith(
+    expect(mocks.finishRunningStarterJob).toHaveBeenCalledWith(
       'starter-1',
       expect.objectContaining({
         status: 'FAILED',
@@ -140,6 +150,7 @@ describe('onboarding website builds', () => {
 
     expect(job.mode).toBe('ai');
     expect(mocks.startCourseBuild).not.toHaveBeenCalled();
+    expect(mocks.enqueueOnboardingStarterJob).toHaveBeenCalledWith({ jobId: 'starter-1', organizationId: 'org-1' });
   });
 });
 

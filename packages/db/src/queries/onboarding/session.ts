@@ -25,6 +25,29 @@ export async function getOnboardingSession(
   }
 }
 
+/**
+ * Reads the session with its row locked, so a save merges against the row it updates instead of a stale read: two
+ * business answers saved at once cannot drop each other's fields.
+ */
+export async function getOnboardingSessionForUpdate(
+  profileId: string,
+  dbClient: DbOrTxClient
+): Promise<TOnboardingSession | null> {
+  try {
+    const [session] = await dbClient
+      .select()
+      .from(schema.onboardingSession)
+      .where(eq(schema.onboardingSession.profileId, profileId))
+      .for('update')
+      .limit(1);
+
+    return session ?? null;
+  } catch (error) {
+    console.error('getOnboardingSessionForUpdate error:', error);
+    throw new Error('Failed to fetch onboarding session');
+  }
+}
+
 export async function createOnboardingSession(
   values: TNewOnboardingSession,
   dbClient: DbOrTxClient = db
@@ -119,6 +142,30 @@ export async function advanceOnboardingPhase(
   } catch (error) {
     console.error('advanceOnboardingPhase error:', error);
     throw new Error('Failed to advance onboarding phase');
+  }
+}
+
+/**
+ * Finishes the session only while it is still on the last step, so two completions at once cannot erase a tour step
+ * recorded in between: the loser sees no row and returns the current state instead. Returns null when the session is
+ * no longer on `customise`.
+ */
+export async function completeOnboardingSession(
+  profileId: string,
+  patch: Partial<Omit<TNewOnboardingSession, 'profileId' | 'createdAt'>>,
+  dbClient: DbOrTxClient = db
+): Promise<TOnboardingSession | null> {
+  try {
+    const [session] = await dbClient
+      .update(schema.onboardingSession)
+      .set({ ...patch, updatedAt: new Date().toISOString() })
+      .where(and(eq(schema.onboardingSession.profileId, profileId), eq(schema.onboardingSession.phase, 'customise')))
+      .returning();
+
+    return session ?? null;
+  } catch (error) {
+    console.error('completeOnboardingSession error:', error);
+    throw new Error('Failed to complete onboarding session');
   }
 }
 

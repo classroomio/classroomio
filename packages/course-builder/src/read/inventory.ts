@@ -1,7 +1,7 @@
 import type { PageLink } from '../discover/homepage';
 import type { InventoryEntry, InventoryOrigin, InventoryStatus } from './types';
 
-const TRACKING_PARAMETER = /^(utm_|ref$|source$|fbclid$|gclid$|_gl$|mc_cid$|mc_eid$|hsa_)/i;
+const TRACKING_PARAMETER = /^(utm_|fbclid$|gclid$|_gl$|mc_cid$|mc_eid$|hsa_)/i;
 const NOT_PUBLIC: ReadonlySet<InventoryStatus> = new Set([
   'restricted',
   'out-of-scope',
@@ -27,29 +27,29 @@ export function normalizePageUrl(url: string): string {
 
 /** Pages waiting to be read, by rank (lowest first), and first in, first out within a rank. */
 class RankedQueue {
-  private readonly buckets = new Map<number, { keys: string[]; head: number }>();
+  private readonly buckets = new Map<number, { nodes: Array<{ key: string; token: number }>; head: number }>();
   private readonly ranks: number[] = [];
 
-  push(rank: number, key: string): void {
+  push(rank: number, key: string, token: number): void {
     let bucket = this.buckets.get(rank);
     if (!bucket) {
-      bucket = { keys: [], head: 0 };
+      bucket = { nodes: [], head: 0 };
       this.buckets.set(rank, bucket);
       const at = this.ranks.findIndex((existing) => existing > rank);
       this.ranks.splice(at < 0 ? this.ranks.length : at, 0, rank);
     }
-    bucket.keys.push(key);
+    bucket.nodes.push({ key, token });
   }
 
   /** Takes keys in order until `accept` takes one; rejected keys are dropped. */
-  take(accept: (rank: number, key: string) => boolean): string | undefined {
+  take(accept: (rank: number, key: string, token: number) => boolean): string | undefined {
     while (this.ranks.length) {
       const rank = this.ranks[0];
       const bucket = this.buckets.get(rank)!;
-      while (bucket.head < bucket.keys.length) {
-        const key = bucket.keys[bucket.head];
+      while (bucket.head < bucket.nodes.length) {
+        const node = bucket.nodes[bucket.head];
         bucket.head += 1;
-        if (accept(rank, key)) return key;
+        if (accept(rank, node.key, node.token)) return node.key;
       }
 
       this.buckets.delete(rank);
@@ -68,7 +68,9 @@ export class Inventory {
   private readonly entries = new Map<string, InventoryEntry>();
   private readonly queue = new RankedQueue();
   /** Rank each waiting page was queued at; a page leaves it when it is taken or settled. */
-  private readonly queuedAt = new Map<string, number>();
+  private readonly queuedAt = new Map<string, { rank: number; token: number }>();
+  /** Unique stamp of each enqueue, so a retry's new queue node wins over the stale one it replaces. */
+  private queueToken = 0;
 
   constructor(private readonly rank: (entry: InventoryEntry) => number = () => 0) {}
 
@@ -129,8 +131,9 @@ export class Inventory {
 
   /** The next page to read: the waiting page with the lowest rank, the oldest among equals. */
   nextPending(): InventoryEntry | undefined {
-    const key = this.queue.take((rank, candidate) => {
-      const live = this.queuedAt.get(candidate) === rank && this.entries.get(candidate)?.status === 'pending';
+    const key = this.queue.take((rank, candidate, token) => {
+      const queued = this.queuedAt.get(candidate);
+      const live = queued?.rank === rank && queued.token === token && this.entries.get(candidate)?.status === 'pending';
       if (live) this.queuedAt.delete(candidate);
 
       return live;
@@ -141,10 +144,11 @@ export class Inventory {
 
   private enqueue(entry: InventoryEntry): void {
     const rank = this.rank(entry);
-    if (this.queuedAt.get(entry.key) === rank) return;
+    if (this.queuedAt.get(entry.key)?.rank === rank) return;
 
-    this.queuedAt.set(entry.key, rank);
-    this.queue.push(rank, entry.key);
+    const token = (this.queueToken += 1);
+    this.queuedAt.set(entry.key, { rank, token });
+    this.queue.push(rank, entry.key, token);
   }
 
   all(): InventoryEntry[] {

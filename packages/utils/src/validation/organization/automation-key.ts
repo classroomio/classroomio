@@ -29,6 +29,8 @@ export const ZOrganizationApiKeyScope = z.enum([
   'organization:read',
   'organization:write',
   'organization:domain:write',
+  'learning_path:read',
+  'learning_path:write',
   'webhook:subscription:read',
   'webhook:subscription:write',
   'public_api:*'

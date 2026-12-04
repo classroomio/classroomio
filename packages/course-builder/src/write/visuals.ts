@@ -4,7 +4,7 @@ import { DEFAULT_ROLE_MODELS } from '../llm/models';
 import { ModelTruncatedError } from '../llm/types';
 import { maxCostOfRequest } from '../llm/usage';
 import type { LessonBlock, PackageLesson } from '../package/schema';
-import { stopsChecking } from '../verify/check-course';
+import { stopsChecking } from '../verify/answer-keys';
 import type { StructuredCaller } from '../verify/types';
 import { checkVisual, VISUAL_LIMITS, type TVisual, type TVisualPart } from '../verify/visuals';
 

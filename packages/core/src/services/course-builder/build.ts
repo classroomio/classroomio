@@ -1,10 +1,12 @@
 import {
   affordablePlans,
+  BudgetExceededError,
   courseBriefs,
   courseCostEstimateUsd,
   buildReport,
   coursePackage,
   discoverSources,
+  ENGLISH_PACKAGE_LABELS,
   finishStage,
   packageLabels,
   planStage,
@@ -46,9 +48,11 @@ import {
   createCourseBuildCourses,
   createCourseBuildJob,
   createCourseBuildSources,
+  failPendingCourseBuildJob,
   getCourseBuildCourseById,
   getCourseBuildJobById,
   getCourseBuildMainPageLocale,
+  getCourseBuildResultByJobId,
   getCourseBuildSourceById,
   getLatestCourseBuildJob,
   hasActiveCourseBuildJob,
@@ -109,6 +113,7 @@ import {
   discoveryStopReason,
   isCourseBasis,
   lastResortReasonOf,
+  resumeLastResortCourse,
   type LastResortRequest
 } from './last-resort';
 import { discardBuiltCourse, publishPackageCourse } from './publish';
@@ -432,10 +437,7 @@ async function finishJob(
   if (!ending?.ended) return null;
 
   if (status === 'FAILED') {
-    const courses = await listCourseBuildCourses(jobId);
-    const unfinished = courses.filter((course) => course.courseId && course.status !== 'READY');
-    const { organizationId } = ending.ended;
-    await Promise.all(unfinished.map((course) => discardOrphanCourse(jobId, organizationId, course.courseId!)));
+    await settleFailedBuild(jobId, ending.endedStage);
   }
 
   await recordCourseBuildResult(jobId, ending.endedStage);
@@ -443,17 +445,26 @@ async function finishJob(
   return ending.ended;
 }
 
-/** The stage a build is in just before it ends: ending it moves the job to `done`. Returns null when it cannot be read. */
-async function stageBeforeEnding(jobId: string): Promise<TCourseBuildJob['stage'] | null> {
-  try {
-    const job = await getCourseBuildJobById(jobId);
+/**
+ * Deletes the workspace courses a failed build never finished and records its result. Runs after the FAILED
+ * transition commits, and again whenever settling the failure is retried, so a crash in between cannot leave an
+ * unfinished course behind or lose the result. Never notifies: ending the build stays the single winner's job.
+ */
+async function settleFailedBuild(jobId: string, endedStage?: TCourseBuildJob['stage']): Promise<void> {
+  const courses = await listCourseBuildCourses(jobId);
+  const job = courses.some((course) => course.courseId && course.status !== 'READY')
+    ? await getCourseBuildJobById(jobId)
+    : null;
+  for (const course of courses) {
+    if (!job || !course.courseId || course.status === 'READY') continue;
 
-    return job?.stage ?? null;
-  } catch (error) {
-    console.error('course-build.result_stage_read_failed', { jobId, error: String(error) });
-
-    return null;
+    await discardOrphanCourse(jobId, job.organizationId, course.courseId);
+    const current = await getCourseBuildCourseById(course.id);
+    if (current && current.status !== 'READY') await updateCourseBuildCourse(course.id, { courseId: null });
   }
+
+  const recorded = await getCourseBuildResultByJobId(jobId);
+  await recordCourseBuildResult(jobId, endedStage ?? recorded?.endedStage ?? 'done');
 }
 
 /**
@@ -480,18 +491,42 @@ async function settleCourses(jobId: string) {
 async function endWithOutline(jobId: string, request: LastResortRequest): Promise<void> {
   const job = await runningJob(jobId);
   if (!job) return;
-  if ((await listCourseBuildCourses(jobId)).length) return;
+
+  const organization = await getOrganizationById(job.organizationId);
+  const sourceMap = (job.sourceMap ?? {}) as unknown as Partial<StoredSourceMap>;
+  const scope = scopeOf(job);
+  const productName = organization?.name || sourceMap.siteTitle || new URL(scope.websiteUrl).hostname;
+  const homepageDescription = request.homepageDescription ?? homepageLineOf(sourceMap.siteTitle, productName, request);
+  const outlineRequest = { ...request, homepageDescription };
+  const createdVia = await createdViaOf(jobId);
+
+  const courses = await listCourseBuildCourses(jobId);
+  const interrupted = courses.find((course) => (course.plan as { basis?: unknown } | null)?.basis === 'outline');
+  if (interrupted) {
+    if (interrupted.status === 'READY') {
+      await settleCourses(jobId);
+
+      return;
+    }
+
+    const resumed = await resumeLastResortCourse({
+      job,
+      row: interrupted,
+      productName,
+      locale: scope.locale,
+      request: outlineRequest,
+      createdVia
+    });
+    if (!resumed) return;
+
+    await settleCourses(jobId);
+
+    return;
+  }
+  if (courses.length) return;
 
   try {
-    const organization = await getOrganizationById(job.organizationId);
-    const sourceMap = (job.sourceMap ?? {}) as unknown as Partial<StoredSourceMap>;
-    const scope = scopeOf(job);
-    const productName = organization?.name || sourceMap.siteTitle || new URL(scope.websiteUrl).hostname;
-    const homepageDescription =
-      request.homepageDescription ?? homepageLineOf(sourceMap.siteTitle, productName, request);
     await updateRunningCourseBuildJob(jobId, { stage: 'export' });
-    const outlineRequest = { ...request, homepageDescription };
-    const createdVia = await createdViaOf(jobId);
     const created = await createLastResortCourse({
       job,
       productName,
@@ -558,13 +593,8 @@ export async function startCourseBuild(
   try {
     await enqueue('discover', job);
   } catch (error) {
-    await updateCourseBuildJob(job.id, {
-      status: 'FAILED',
-      stage: 'done',
-      finishedAt: new Date().toISOString(),
-      error: errorOf(error)
-    });
-    await recordCourseBuildResult(job.id, job.stage);
+    const failed = await failPendingCourseBuildJob(job.id, errorOf(error));
+    if (failed) await recordCourseBuildResult(job.id, failed.stage);
     throw error;
   }
 
@@ -749,7 +779,7 @@ export async function runCourseBuildRead(jobId: string, sourceId: string, host: 
   const deadlineAt = Date.now() + Math.min(READ_MAX_BUDGET_MS, READ_BASE_BUDGET_MS + maxPages * READ_PAGE_BUDGET_MS);
   const captionsFor = captionsProviderFor(
     {
-      reserve: async (costUsd) => (await captionBudget.reserve(costUsd)) === 'reserved',
+      reserve: (costUsd) => captionBudget.reserve(costUsd),
       settle: async (reservedUsd, costUsd) => {
         captionsUsd += costUsd;
         await captionBudget.settle(reservedUsd, costUsd);
@@ -902,11 +932,21 @@ async function settledCorpusLocale(
 export async function failCourseBuildRead(jobId: string, sourceId: string, error: unknown): Promise<void> {
   await releaseCourseBuildReservations(jobId, reservationHolder({ sourceId }));
   const failed = await withRunningCourseBuildJob(jobId, async (tx, job) => {
+    const row = await getCourseBuildSourceById(sourceId, tx);
+    if (!row || row.jobId !== jobId) return null;
+    if (row.status === 'READ') return { job, alreadyRead: true as const, lastRead: false as const };
+
     await updateCourseBuildSource(sourceId, { status: 'FAILED', error: errorOf(error) }, tx);
 
-    return { job, lastRead: await everySourceRead(jobId, tx) };
+    return { job, alreadyRead: false as const, lastRead: await everySourceRead(jobId, tx) };
   });
   if (!failed) return;
+
+  if (failed.alreadyRead) {
+    await afterSourceSettled(failed.job);
+
+    return;
+  }
 
   if (failed.lastRead) await gatePassesOnceRead(failed.job);
   await afterSourceSettled(failed.job);
@@ -1405,7 +1445,11 @@ export async function runCourseBuildExport(jobId: string, courseBuildCourseId: s
   const client = stageClient(host, context.job, { courseBuildCourseId: row.id });
   const language = context.prepared.corpus.locale;
   const labels = await withSpend(context.job, `export:${row.position + 1}`, client, () =>
-    packageLabels(client, language)
+    packageLabels(client, language).catch((error: unknown) => {
+      if (!(error instanceof BudgetExceededError)) throw error;
+
+      return ENGLISH_PACKAGE_LABELS;
+    })
   );
   const job = (await getCourseBuildJobById(jobId)) ?? context.job;
   const sourceMap = (job.sourceMap ?? { needsConfirmation: [], skipped: [] }) as unknown as StoredSourceMap;
@@ -1511,32 +1555,44 @@ async function emailCoursesReady(job: TCourseBuildJob, courses: TCourseBuildCour
  * A course whose write, finish or export failed for good: the budget its stage held is freed and the build goes on with
  * the other courses. Only an unfinished course of a running build is failed, so a course that is ready, or was failed
  * by a cancel, keeps its outcome. A workspace course its export had already created is deleted, because it was never
- * filled.
+ * filled; the row keeps its id until the deletion succeeds, so a retry finishes the cleanup instead of orphaning it.
  */
 export async function failCourseBuildCourse(jobId: string, courseBuildCourseId: string, error: unknown) {
   await releaseCourseBuildReservations(jobId, reservationHolder({ courseBuildCourseId }));
   const failure = errorOf(error);
   const failed = await withRunningCourseBuildJob(jobId, async (tx) => {
     const row = await getCourseBuildCourseById(courseBuildCourseId, tx);
-    if (row?.jobId !== jobId || row.status === 'READY' || row.status === 'FAILED') return { orphanCourseId: null };
+    if (!row || row.jobId !== jobId) return null;
+    if (row.status === 'READY') return { orphanCourseId: null };
 
     const orphanCourseId = row.courseId;
-    await updateCourseBuildCourse(courseBuildCourseId, { status: 'FAILED', courseId: null, error: failure }, tx);
+    if (row.status !== 'FAILED') {
+      await updateCourseBuildCourse(courseBuildCourseId, { status: 'FAILED', error: failure }, tx);
+    }
 
     return { orphanCourseId };
   });
   if (!failed) return;
 
-  const job = failed.orphanCourseId ? await getCourseBuildJobById(jobId) : null;
-  if (failed.orphanCourseId && job) await discardOrphanCourse(jobId, job.organizationId, failed.orphanCourseId);
+  if (failed.orphanCourseId) {
+    const job = await getCourseBuildJobById(jobId);
+    if (job) {
+      await discardOrphanCourse(jobId, job.organizationId, failed.orphanCourseId);
+      const current = await getCourseBuildCourseById(courseBuildCourseId);
+      if (current && current.status !== 'READY' && current.courseId) {
+        await withRunningCourseBuildJob(jobId, (tx) =>
+          updateCourseBuildCourse(courseBuildCourseId, { courseId: null }, tx)
+        );
+      }
+    }
+  }
   await settleCourses(jobId);
 }
 
 /** Stops a build at its next stage. Courses already created stay; unfinished ones are failed as canceled. */
 export async function cancelCourseBuild(jobId: string): Promise<void> {
-  const endedStage = await stageBeforeEnding(jobId);
   const canceled = await cancelCourseBuildJob(jobId);
-  if (canceled) await recordCourseBuildResult(jobId, endedStage ?? 'done');
+  if (canceled) await recordCourseBuildResult(jobId, canceled.endedStage);
 }
 
 /**
@@ -1545,7 +1601,8 @@ export async function cancelCourseBuild(jobId: string): Promise<void> {
  */
 export async function failCourseBuild(jobId: string, error: unknown) {
   await claimCourseBuildJob(jobId);
-  await finishJob(jobId, 'FAILED', error);
+  const ended = await finishJob(jobId, 'FAILED', error);
+  if (!ended) await settleFailedBuild(jobId);
 }
 
 /** What the dashboard shows of a build: no costs, prompts or page content. */

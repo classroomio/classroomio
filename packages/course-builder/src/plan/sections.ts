@@ -248,9 +248,10 @@ function resolveSource(
 
   const fromBlockId = known(source.fromBlockId);
   const toBlockId = known(source.toBlockId);
+  if ((source.fromBlockId && !fromBlockId) || (source.toBlockId && !toBlockId)) return null;
   if (fromBlockId && toBlockId && order.get(fromBlockId)! > order.get(toBlockId)!) {
     issues.push(`On ${source.pageId}, block ${fromBlockId} comes after ${toBlockId}.`);
-    return { pageId: page.pageId };
+    return null;
   }
 
   return { pageId: page.pageId, ...(fromBlockId ? { fromBlockId } : {}), ...(toBlockId ? { toBlockId } : {}) };
@@ -473,11 +474,15 @@ export function checkCoursePlan(
     key: sectionKey(section.key),
     title: section.title,
     objectives: section.objectives,
-    lessons: section.lessons.map((lesson) => {
+    lessons: section.lessons.flatMap((lesson) => {
       const resolved = lesson.sources
         .map((source) => resolveSource(source, coursePages, refs, issues))
         .filter((source): source is LessonSource => !!source);
-      if (!resolved.length) issues.push(`Lesson "${lesson.title}" cites no page of this course.`);
+      if (!resolved.length) {
+        issues.push(`Lesson "${lesson.title}" cites no page of this course; it was left out.`);
+
+        return [];
+      }
 
       const items = resolveTeaches(lesson, resolved, cards, refs, issues);
       if (!items.length && hasCardItems(resolved, cards)) {
@@ -489,13 +494,15 @@ export function checkCoursePlan(
         (number) => Number.isInteger(number) && number >= 1 && number <= objectiveCount
       );
 
-      return {
-        key: lessonKey(lesson.key),
-        title: lesson.title,
-        sources: widenSources(resolved, items, refs.pagesById),
-        teaches: items.map((item) => item.id),
-        objectives
-      };
+      return [
+        {
+          key: lessonKey(lesson.key),
+          title: lesson.title,
+          sources: widenSources(resolved, items, refs.pagesById),
+          teaches: items.map((item) => item.id),
+          objectives
+        }
+      ];
     })
   }));
   checkCourseSpec(sections, refs, issues);
@@ -588,12 +595,39 @@ function covers(source: LessonSource, page: CorpusPage, blockId: string): boolea
 
 /** A procedure a course teaches that `teacher`, an earlier course, already teaches. */
 export interface SharedProcedure {
+  id: string;
   title: string;
   teacher: string;
 }
 
 function sharedText(procedure: SharedProcedure): string {
   return `"${procedure.title}" (taught in ${procedure.teacher})`;
+}
+
+/** The procedure ids a course teaches: its lessons' `teaches`, or, for a lesson planned without them, the procedures
+ * whose every block the lesson's source ranges cover. A whole-page citation covers every block it holds. */
+function taughtProcedureIds(
+  plan: CoursePlan,
+  pages: ReadonlyMap<string, CorpusPage>,
+  cards: ReadonlyMap<string, PageCard>
+): string[] {
+  return plan.sections.flatMap((section) =>
+    section.lessons.flatMap((lesson) => {
+      if (lesson.teaches) return lesson.teaches;
+
+      return lesson.sources.flatMap((source) => {
+        const page = pages.get(source.pageId);
+        const card = cards.get(source.pageId);
+        if (!page || !card) return [];
+
+        return card.procedures.flatMap((procedure, index) =>
+          procedure.blockIds.length && procedure.blockIds.every((blockId) => covers(source, page, blockId))
+            ? [taughtItemId(source.pageId, 'procedure', index + 1)]
+            : []
+        );
+      });
+    })
+  );
 }
 
 /**
@@ -609,23 +643,7 @@ export function sharedProcedures(
   const shared = new Map<string, SharedProcedure[]>();
 
   for (const plan of plans) {
-    const taughtIds = plan.sections.flatMap((section) =>
-      section.lessons.flatMap((lesson) => {
-        if (lesson.teaches) return lesson.teaches;
-
-        return lesson.sources.flatMap((source) => {
-          const page = pages.get(source.pageId);
-          const card = cards.get(source.pageId);
-          if (!page || !card) return [];
-
-          return card.procedures.flatMap((procedure, index) =>
-            procedure.blockIds.some((blockId) => covers(source, page, blockId))
-              ? [taughtItemId(source.pageId, 'procedure', index + 1)]
-              : []
-          );
-        });
-      })
-    );
+    const taughtIds = taughtProcedureIds(plan, pages, cards);
 
     for (const id of new Set(taughtIds)) {
       const procedure = taughtItem(id, cards);
@@ -635,7 +653,7 @@ export function sharedProcedures(
       if (!teacher) {
         firstTeacher.set(id, plan.course.key);
       } else if (teacher !== plan.course.key) {
-        const entry = { title: procedure.text, teacher };
+        const entry = { id, title: procedure.text, teacher };
         shared.set(plan.course.key, [...(shared.get(plan.course.key) ?? []), entry]);
       }
     }
@@ -722,6 +740,11 @@ export async function planCourses(
   );
   const shaped = plans.map((coursePlan) => trimToLessonLimit(coursePlan, input.cards, refs, input.material));
   const stillShared = sharedProcedures(shaped, pagesById, input.cards);
+  const taughtNow = new Set(shaped.flatMap((coursePlan) => taughtProcedureIds(coursePlan, pagesById, input.cards)));
+  const untaught = (courseKey: string) =>
+    (omissions.get(courseKey) ?? [])
+      .filter((procedure) => !taughtNow.has(procedure.id))
+      .map((procedure) => `No course still teaches ${sharedText(procedure)} after the retry; teach it in one course.`);
 
   return shaped.map((coursePlan) =>
     withLessonSpecs(
@@ -729,6 +752,7 @@ export async function planCourses(
         ...coursePlan,
         issues: [
           ...coursePlan.issues,
+          ...untaught(coursePlan.course.key),
           ...(stillShared.get(coursePlan.course.key) ?? []).map(
             (procedure) => `Also taught elsewhere: ${sharedText(procedure)}.`
           )

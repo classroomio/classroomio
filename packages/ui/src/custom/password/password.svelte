@@ -6,6 +6,7 @@
   import EyeOffIcon from '@lucide/svelte/icons/eye-off';
   import type { ComponentProps } from 'svelte';
   import { cn } from '../../tools';
+  import { passwordStrengthScore } from '../../base/password/password-util.svelte';
 
   type PasswordInputAutocomplete = ComponentProps<typeof InputGroup.Input>['autocomplete'];
 
@@ -45,12 +46,9 @@
   let showPassword = $state(false);
 
   const strengthScore = $derived.by(() => {
-    let score = 0;
-    if (value.length >= 8) score += 1;
-    if (/[^a-zA-Z]/.test(value)) score += 1;
-    if (value.length >= 12) score += 1;
+    if (!value) return 0;
 
-    return score;
+    return Math.min(passwordStrengthScore(value), 3);
   });
 
   const tooltipText = $derived(showPassword ? hidePasswordTooltip : showPasswordTooltip);

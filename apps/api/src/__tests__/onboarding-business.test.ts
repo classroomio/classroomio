@@ -11,11 +11,12 @@ vi.mock('@cio/core/services/onboarding/index', () => ({ extractWebsiteBrand: vi.
 vi.mock('@cio/db/drizzle', () => ({ db: { transaction: vi.fn(async (work: (tx: unknown) => unknown) => work({})) } }));
 vi.mock('@cio/db/queries', () => ({
   advanceOnboardingPhase: mocks.advanceOnboardingPhase,
-  updateOnboardingSession: vi.fn()
+  updateOnboardingSession: vi.fn(),
+  getOnboardingSessionForUpdate: vi.fn(async () => ({ business: {}, brand: {} }))
 }));
 vi.mock('@cio/db/queries/auth', () => ({ updateProfile: vi.fn() }));
 vi.mock('@api/services/onboarding/session', () => ({
-  getOnboardingState: vi.fn(async () => ({ screen: 'business' })),
+  getOnboardingState: vi.fn(async () => ({ screen: 'business', brand: {} })),
   phasesFrom: vi.fn(() => ['business', 'workspace', 'customise']),
   requireOnboardingSession: mocks.requireOnboardingSession
 }));
@@ -53,6 +54,7 @@ describe('submitBusiness', () => {
     expect(mocks.captureServerEvent).toHaveBeenCalledWith(
       expect.objectContaining({ event: 'onboarding_business_submitted' })
     );
+    expect(mocks.captureServerEvent).toHaveBeenCalledTimes(1);
   });
 
   it('records no second submission when the person resubmits after going back', async () => {

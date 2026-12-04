@@ -472,6 +472,24 @@ describe('PoliteFetcher', () => {
     ).rejects.toMatchObject({ reason: 'blocked-address' });
   });
 
+  it('tries a refused address only once', async () => {
+    let pageAttempts = 0;
+    const blocked: Fetcher = {
+      get: async (url) => {
+        if (url.endsWith('/robots.txt')) return response(url, 404);
+
+        pageAttempts += 1;
+
+        throw new FetchError('blocked-address', url);
+      }
+    };
+
+    await expect(
+      new PoliteFetcher(blocked, { productToken: 'Test', ...fakeClock() }).get('https://example.com/a')
+    ).rejects.toMatchObject({ reason: 'blocked-address' });
+    expect(pageAttempts).toBe(1);
+  });
+
   it('treats a robots.txt that cannot be reached as a full disallow', async () => {
     const inner: Fetcher = {
       get: async (url) => {
@@ -633,6 +651,78 @@ describe('PoliteFetcher host policy', () => {
     await expect(fetcher.get('https://example.com/admin')).rejects.toMatchObject({ reason: 'robots-disallowed' });
     expect(robotsCalls).toBe(2);
     expect(clock.waits).toEqual([30_000]);
+  });
+
+  it('waits out a short pause a queued robots read reports instead of failing at once', async () => {
+    const inner: Fetcher = {
+      get: async (url) => {
+        if (url === 'https://b.example.com/robots.txt') {
+          return politeResponse(url, 301, '', { location: 'https://shared.example/robots.txt' });
+        }
+        if (url === 'https://shared.example/robots.txt') {
+          return politeResponse(url, 200, 'User-agent: *\nAllow: /');
+        }
+
+        return politeResponse(url, 200, 'ok');
+      }
+    };
+    const clock = politeFakeClock();
+    const fetcher = new PoliteFetcher(inner, { productToken: 'Test', minGapMs: 0, ...clock });
+    const throttling = Reflect.get(fetcher, 'throttling') as Map<
+      string,
+      { strikes: number; struckAt: number; pausedUntil: number }
+    >;
+    throttling.set('shared.example', { strikes: 1, struckAt: 0, pausedUntil: 30_000 });
+
+    const rules = await fetcher.robots('https://b.example.com');
+
+    expect(rules.isAllowed('https://b.example.com/')).toBe(true);
+    expect(clock.waits).toEqual([30_000]);
+  });
+
+  it('ends a shared robots read when its last waiter leaves, keeping it for the waiters that stay', async () => {
+    let holdRobots = true;
+    let releaseHeld!: () => void;
+    const robotsCalls: string[] = [];
+    const inner: Fetcher = {
+      get: async (url) => {
+        robotsCalls.push(url);
+        if (!url.endsWith('/robots.txt')) return politeResponse(url, 200, 'ok');
+        if (holdRobots) {
+          return new Promise<FetchResponse>((resolve) => {
+            releaseHeld = () => resolve(politeResponse(url, 200, 'User-agent: *\nAllow: /'));
+          });
+        }
+
+        return politeResponse(url, 200, 'User-agent: *\nAllow: /');
+      }
+    };
+    const clock = politeFakeClock();
+    const fetcher = new PoliteFetcher(inner, { productToken: 'Test', minGapMs: 0, ...clock });
+
+    const leaving = new AbortController();
+    const first = untilAborted(fetcher.robots('https://example.com', leaving.signal), leaving.signal);
+    const second = fetcher.robots('https://example.com');
+    leaving.abort();
+    await expect(first).rejects.toBe(leaving.signal.reason);
+
+    releaseHeld();
+    holdRobots = false;
+    expect((await second).isAllowed('https://example.com/')).toBe(true);
+    expect(robotsCalls.filter((url) => url === 'https://example.com/robots.txt')).toHaveLength(1);
+
+    const alone = new AbortController();
+    const only = untilAborted(fetcher.robots('https://other.example', alone.signal), alone.signal);
+    alone.abort();
+    await expect(only).rejects.toBe(alone.signal.reason);
+    expect(robotsReads('https://other.example')).toBe(0);
+
+    const retry = await fetcher.robots('https://other.example');
+    expect(retry.isAllowed('https://other.example/')).toBe(true);
+    function robotsReads(origin: string) {
+      return robotsCalls.filter((url) => url === `${origin}/robots.txt`).length;
+    }
+    expect(robotsReads('https://other.example')).toBe(1);
   });
 
   it("reads a robots.txt redirect in the destination host's queue, keeping that host's pause", async () => {

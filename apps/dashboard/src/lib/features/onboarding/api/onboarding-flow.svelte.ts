@@ -11,6 +11,7 @@ import {
   getRequestBaseUrl,
   hasErrorCode,
   matchesError,
+  toNormalizedApiError,
   type NormalizedApiError
 } from '$lib/utils/services/api';
 import { mapZodErrorsToTranslations } from '$lib/utils/validation/validation';
@@ -52,6 +53,8 @@ export class OnboardingFlowApi extends BaseApiWithErrors {
 
   private siteNameRequestId = 0;
   private starterRegenerationCount = 0;
+  private starterRefreshId = 0;
+  private loadRequestId = 0;
   private tourWrites: Promise<unknown> = Promise.resolve();
 
   /**
@@ -70,16 +73,21 @@ export class OnboardingFlowApi extends BaseApiWithErrors {
     }
   }
 
-  /** Loads the person's onboarding state and returns it; returns the state held before when the request fails. */
+  /** Loads the person's onboarding state and returns it. A newer load drops an older response; a failed request returns the state held before. */
   async load() {
+    const requestId = ++this.loadRequestId;
     await this.execute<OnboardingStateRequest>({
       requestFn: () => classroomio.onboarding.state.$get(),
       logContext: 'loading onboarding state',
       onSuccess: (result) => {
+        if (requestId !== this.loadRequestId) return;
+
         this.state = result.data;
         this.syncOrg();
       }
     });
+
+    if (requestId !== this.loadRequestId) return null;
 
     return this.state;
   }
@@ -87,20 +95,26 @@ export class OnboardingFlowApi extends BaseApiWithErrors {
   /**
    * Sends the person to the screen their session is on. A finished flow lands on the workspace's courses, or on the
    * organization chooser when no workspace can be resolved, so the page never waits on a destination that is not there.
+   * A navigation that fails records the error, so the layout can offer a retry instead of the skeleton.
    */
   async goToScreen() {
     if (!this.state) return;
 
-    if (this.state.screen === 'complete') {
-      const siteName = this.state.organization?.siteName || get(currentOrg).siteName;
-      const destination = siteName ? `/org/${siteName}/courses` : ORG_CHOOSER_PATH;
-      await goto(resolve(destination as '/', {}), { replaceState: true });
+    try {
+      if (this.state.screen === 'complete') {
+        const siteName = this.state.organization?.siteName || get(currentOrg).siteName;
+        const destination = siteName ? `/org/${siteName}/courses` : ORG_CHOOSER_PATH;
+        await goto(resolve(destination as '/', {}), { replaceState: true });
 
-      return;
+        return;
+      }
+
+      const path = ONBOARDING_SCREEN_ROUTES[this.state.screen];
+      await goto(resolve(path as '/', {}), { replaceState: true });
+    } catch (error) {
+      console.error('Error navigating during onboarding:', error);
+      this.lastError = toNormalizedApiError(error);
     }
-
-    const path = ONBOARDING_SCREEN_ROUTES[this.state.screen];
-    await goto(resolve(path as '/', {}), { replaceState: true });
   }
 
   private syncOrg() {
@@ -117,7 +131,9 @@ export class OnboardingFlowApi extends BaseApiWithErrors {
       name: organization.name,
       siteName: organization.siteName,
       avatarUrl: organization.avatarUrl,
-      theme: organization.theme
+      theme: organization.theme,
+      landingpage: current.id === organization.id ? current.landingpage : {},
+      plans: current.id === organization.id ? current.plans : []
     }));
   }
 
@@ -271,14 +287,16 @@ export class OnboardingFlowApi extends BaseApiWithErrors {
     return true;
   }
 
-  /** Reloads the starter. A response is dropped when a regeneration finished while it was in flight. */
+  /** Reloads the starter. A response is dropped when a regeneration or a newer refresh started while it was in flight. */
   async refreshStarter() {
+    const requestId = ++this.starterRefreshId;
     const regenerationCountAtStart = this.starterRegenerationCount;
     await this.execute<OnboardingStarterRequest>({
       requestFn: () => classroomio.onboarding.starter.$get(),
       logContext: 'loading starter courses',
       onSuccess: (result) => {
         if (regenerationCountAtStart !== this.starterRegenerationCount) return;
+        if (requestId !== this.starterRefreshId) return;
 
         this.starter = result.data;
       }
@@ -394,21 +412,23 @@ export class OnboardingFlowApi extends BaseApiWithErrors {
   }
 
   /** Saves a tour change once every earlier change has settled, so the stored status is always the person's last choice. */
-  updateTour(update: OnboardingTourUpdateInput): Promise<void> {
+  updateTour(update: OnboardingTourUpdateInput): Promise<boolean> {
     const write = this.tourWrites.then(() => this.sendTourUpdate(update));
     this.tourWrites = write.catch(() => undefined);
 
     return write;
   }
 
-  private async sendTourUpdate(update: OnboardingTourUpdateInput) {
-    await this.execute<OnboardingTourRequest>({
+  private async sendTourUpdate(update: OnboardingTourUpdateInput): Promise<boolean> {
+    const result = await this.execute<OnboardingTourRequest>({
       requestFn: () => classroomio.onboarding.tour.$put({ json: update }),
       logContext: 'updating tour',
       onSuccess: (result) => {
         if (this.state) this.state.tour = result.data;
       }
     });
+
+    return result !== undefined;
   }
 }
 

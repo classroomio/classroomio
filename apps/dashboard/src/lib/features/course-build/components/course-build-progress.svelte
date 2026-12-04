@@ -91,7 +91,7 @@
           <li class="flex items-center gap-3 border-t py-2.5 text-sm last:border-b">
             <span class="min-w-0 flex-1">
               <span class="block truncate font-medium">
-                {#if course.courseId && links}
+                {#if course.status === 'READY' && course.courseId && links}
                   <a class="ui:text-primary hover:underline" href={resolve('/courses/[id]', { id: course.courseId })}
                     >{course.title}</a
                   >

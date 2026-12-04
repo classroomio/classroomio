@@ -16,9 +16,16 @@ describe('customise checkout handoff', () => {
   });
 
   it('round-trips a valid draft', () => {
-    writeCustomiseHandoff({ orgName: 'Northbeam Academy', brandColour: 'blue', theme: 'quartz', logo: null });
+    writeCustomiseHandoff({
+      orgId: 'org-1',
+      orgName: 'Northbeam Academy',
+      brandColour: 'blue',
+      theme: 'quartz',
+      logo: null
+    });
 
-    expect(readCustomiseHandoff()).toEqual({
+    expect(readCustomiseHandoff('org-1')).toEqual({
+      orgId: 'org-1',
       orgName: 'Northbeam Academy',
       brandColour: 'blue',
       theme: 'quartz',
@@ -27,57 +34,88 @@ describe('customise checkout handoff', () => {
   });
 
   it('keeps the colour and theme when the name is still being edited', () => {
-    writeCustomiseHandoff({ orgName: '', brandColour: '#123abc', theme: 'quartz', logo: null });
+    writeCustomiseHandoff({ orgId: 'org-1', orgName: '', brandColour: '#123abc', theme: 'quartz', logo: null });
 
-    expect(readCustomiseHandoff()).toEqual({ orgName: '', brandColour: '#123abc', theme: 'quartz', logo: null });
+    expect(readCustomiseHandoff('org-1')).toEqual({
+      orgId: 'org-1',
+      orgName: '',
+      brandColour: '#123abc',
+      theme: 'quartz',
+      logo: null
+    });
   });
 
   it('keeps an uploaded logo URL across checkout', () => {
     const logo = 'https://assets.cdn.clsrio.com/images/northbeam-logo.png';
-    writeCustomiseHandoff({ orgName: 'Northbeam Academy', brandColour: 'blue', theme: 'quartz', logo });
+    writeCustomiseHandoff({ orgId: 'org-1', orgName: 'Northbeam Academy', brandColour: 'blue', theme: 'quartz', logo });
 
-    expect(readCustomiseHandoff()?.logo).toBe(logo);
+    expect(readCustomiseHandoff('org-1')?.logo).toBe(logo);
   });
 
   it('keeps a removed logo across checkout', () => {
-    writeCustomiseHandoff({ orgName: 'Northbeam Academy', brandColour: 'blue', theme: 'quartz', logo: '' });
+    writeCustomiseHandoff({
+      orgId: 'org-1',
+      orgName: 'Northbeam Academy',
+      brandColour: 'blue',
+      theme: 'quartz',
+      logo: ''
+    });
 
-    expect(readCustomiseHandoff()?.logo).toBe('');
+    expect(readCustomiseHandoff('org-1')?.logo).toBe('');
   });
 
   it('treats a draft stashed without a logo as an unchanged logo', () => {
     sessionStorage.setItem(
       'onboarding-customise-handoff',
-      JSON.stringify({ orgName: 'Northbeam Academy', brandColour: 'blue', landingTheme: 'quartz' })
+      JSON.stringify({ orgId: 'org-1', orgName: 'Northbeam Academy', brandColour: 'blue', landingTheme: 'quartz' })
     );
 
-    expect(readCustomiseHandoff()?.logo).toBeNull();
+    expect(readCustomiseHandoff('org-1')?.logo).toBeNull();
+  });
+
+  it('ignores a draft stashed for another workspace', () => {
+    writeCustomiseHandoff({
+      orgId: 'org-1',
+      orgName: 'Northbeam Academy',
+      brandColour: 'blue',
+      theme: 'quartz',
+      logo: null
+    });
+
+    expect(readCustomiseHandoff('org-2')).toBeNull();
   });
 
   it('returns null for a logo that is not an http URL', () => {
     writeCustomiseHandoff({
+      orgId: 'org-1',
       orgName: 'Northbeam Academy',
       brandColour: 'blue',
       theme: 'quartz',
       logo: 'blob:https://app.classroomio.com/0b6c1d0e'
     });
 
-    expect(readCustomiseHandoff()).toBeNull();
+    expect(readCustomiseHandoff('org-1')).toBeNull();
   });
 
   it('returns null for an unknown theme', () => {
     sessionStorage.setItem(
       'onboarding-customise-handoff',
-      JSON.stringify({ orgName: 'Northbeam Academy', brandColour: 'blue', landingTheme: 'missing' })
+      JSON.stringify({ orgId: 'org-1', orgName: 'Northbeam Academy', brandColour: 'blue', landingTheme: 'missing' })
     );
 
-    expect(readCustomiseHandoff()).toBeNull();
+    expect(readCustomiseHandoff('org-1')).toBeNull();
   });
 
   it('returns null once cleared', () => {
-    writeCustomiseHandoff({ orgName: 'Northbeam Academy', brandColour: 'blue', theme: 'quartz', logo: null });
+    writeCustomiseHandoff({
+      orgId: 'org-1',
+      orgName: 'Northbeam Academy',
+      brandColour: 'blue',
+      theme: 'quartz',
+      logo: null
+    });
     clearCustomiseHandoff();
 
-    expect(readCustomiseHandoff()).toBeNull();
+    expect(readCustomiseHandoff('org-1')).toBeNull();
   });
 });

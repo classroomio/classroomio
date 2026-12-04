@@ -6,10 +6,15 @@ const META_REFRESH =
 const META_REFRESH_REVERSED =
   /<meta[^>]+content\s*=\s*["']\s*\d+\s*;\s*url\s*=\s*['"]?([^"'>\s]+)[^>]*http-equiv\s*=\s*["']?refresh/i;
 const SCRIPT_REDIRECT =
-  /(?:window\.)?location(?:\.href)?\s*=\s*["'](https?:\/\/[^"']+)["']|location\.replace\(\s*["'](https?:\/\/[^"']+)["']/i;
+  /(?:^|[;{}\n()])\s*(?:window\.)?location(?:\.href)?\s*=\s*["'](https?:\/\/[^"']+)["']|(?:^|[;{}\n()])\s*location\.replace\(\s*["'](https?:\/\/[^"']+)["']/i;
 const SHORT_PAGE_BYTES = 4096;
 
 const EXECUTABLE_SCRIPT_TYPES = new Set(['', 'text/javascript', 'application/javascript', 'module']);
+
+/** A script's text without its comments, so a redirect shown in a comment or a string is not followed. */
+function uncommented(script: string): string {
+  return script.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/(^|[^:"'/])\/\/.*$/gm, '$1');
+}
 
 /** The first `location` assignment inside a script the browser would run; code shown as text on the page never counts. */
 function scriptRedirect(html: string): RegExpMatchArray | null {
@@ -19,7 +24,7 @@ function scriptRedirect(html: string): RegExpMatchArray | null {
     .filter((element) => EXECUTABLE_SCRIPT_TYPES.has(($(element).attr('type') ?? '').trim().toLowerCase()));
 
   for (const element of scripts) {
-    const match = $(element).text().match(SCRIPT_REDIRECT);
+    const match = uncommented($(element).text()).match(SCRIPT_REDIRECT);
     if (match) return match;
   }
 
@@ -31,7 +36,7 @@ function scriptRedirect(html: string): RegExpMatchArray | null {
  * `location`. Returns an absolute URL or null.
  */
 export function clientRedirectTarget(response: FetchResponse): string | null {
-  const head = response.body.slice(0, 64 * 1024);
+  const head = response.body.slice(0, 64 * 1024).replace(/<!--[\s\S]*?-->/g, ' ');
   const meta = head.match(META_REFRESH) ?? head.match(META_REFRESH_REVERSED);
   const script = response.body.length <= SHORT_PAGE_BYTES ? scriptRedirect(response.body) : null;
   const target = meta?.[1] ?? script?.[1] ?? script?.[2];

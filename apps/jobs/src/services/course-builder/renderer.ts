@@ -282,6 +282,7 @@ export function createRenderer(options: RendererOptions): ManagedRenderer {
 
       return chromium.launch({
         headless: true,
+        chromiumSandbox: true,
         proxy: { server: proxy.server, bypass: '<-loopback>' },
         args: ['--disable-dev-shm-usage', '--force-webrtc-ip-handling-policy=disable_non_proxied_udp']
       });
@@ -405,6 +406,8 @@ export function createRenderer(options: RendererOptions): ManagedRenderer {
         const observedJson: Array<{ url: string; body: unknown }> = [];
         const pending: Array<Promise<void>> = [];
         const captures: Array<Promise<void>> = [];
+        const mainResponseStatuses: Array<{ url: string; status: number }> = [];
+        let captureInflight = 0;
         const captureJson = async (response: Response) => {
           const body = await readJson(response);
           if (body !== undefined && observedJson.length < MAX_OBSERVED_JSON) {
@@ -414,33 +417,42 @@ export function createRenderer(options: RendererOptions): ManagedRenderer {
         let violation: { url: string; address: string } | null = null;
 
         context.on('response', (response) => {
+          if (isMainDocument(response.request())) {
+            mainResponseStatuses.push({ url: response.url(), status: response.status() });
+          }
+          const capture = observedJson.length + captureInflight < MAX_OBSERVED_JSON;
+          if (capture) captureInflight += 1;
           pending.push(
             (async () => {
-              const server = await response.serverAddr().catch(() => null);
-              const target = new URL(response.url());
-              const hostname = target.hostname;
-              const mainDocument = isMainDocument(response.request());
-              const viaProxy =
-                server !== null &&
-                proxy !== null &&
-                server.ipAddress === proxy.address.ipAddress &&
-                server.port === proxy.address.port;
-              const proxyAnswered = viaProxy && target.protocol === 'http:';
-              const refused = proxyAnswered ? response.headers()[EGRESS_REFUSED_HEADER] : undefined;
-              if (refused || !(viaProxy || responseAllowed(policy, server, hostname, mainDocument))) {
-                const address = refused ?? server?.ipAddress ?? 'unknown';
-                if (mainDocument || !refused) violation ??= { url: response.url(), address };
-                log.warn('course builder renderer: blocked a response', {
-                  resourceType: response.request().resourceType(),
-                  address,
-                  hostname,
-                  mainDocument
-                });
+              try {
+                const server = await response.serverAddr().catch(() => null);
+                const target = new URL(response.url());
+                const hostname = target.hostname;
+                const mainDocument = isMainDocument(response.request());
+                const viaProxy =
+                  server !== null &&
+                  proxy !== null &&
+                  server.ipAddress === proxy.address.ipAddress &&
+                  server.port === proxy.address.port;
+                const proxyAnswered = viaProxy && target.protocol === 'http:';
+                const refused = proxyAnswered ? response.headers()[EGRESS_REFUSED_HEADER] : undefined;
+                if (refused || !(viaProxy || responseAllowed(policy, server, hostname, mainDocument))) {
+                  const address = refused ?? server?.ipAddress ?? 'unknown';
+                  if (mainDocument || !refused) violation ??= { url: response.url(), address };
+                  log.warn('course builder renderer: blocked a response', {
+                    resourceType: response.request().resourceType(),
+                    address,
+                    hostname,
+                    mainDocument
+                  });
 
-                return;
+                  return;
+                }
+
+                if (capture) captures.push(captureJson(response));
+              } finally {
+                if (capture) captureInflight -= 1;
               }
-
-              if (observedJson.length < MAX_OBSERVED_JSON) captures.push(captureJson(response));
             })()
           );
         });
@@ -474,6 +486,10 @@ export function createRenderer(options: RendererOptions): ManagedRenderer {
           throw blocked ? new RenderBlockedError(blocked.url, blocked.address) : error;
         });
         const settleBy = Date.now() + Math.min(SETTLE_CEILING_MS, timeoutMs);
+        const settleIn = () => Math.max(0, settleBy - Date.now());
+        const throwIfUnsettled = (reason: string) => {
+          if (Date.now() >= settleBy) throw new Error(reason);
+        };
         const networkIdle = page
           .waitForLoadState('networkidle', { timeout: Math.min(SETTLE_CEILING_MS, timeoutMs) })
           .then(
@@ -484,7 +500,12 @@ export function createRenderer(options: RendererOptions): ManagedRenderer {
         while (Date.now() < settleBy) {
           if (await Promise.race([networkIdle, delay(SETTLE_CHECK_MS, false)])) break;
 
-          const text = await page.evaluate(() => document.body?.innerText ?? '').catch(() => null);
+          const text = await Promise.race([
+            page.evaluate(() => document.body?.innerText ?? '').catch(() => null),
+            delay(settleIn(), 'settle-expired').then(() => {
+              throw new Error('The page stayed busy past the settle deadline');
+            })
+          ]);
           const now = Date.now();
           if (text !== lastText) {
             lastText = text;
@@ -497,9 +518,21 @@ export function createRenderer(options: RendererOptions): ManagedRenderer {
           );
           if (now - lastActivityAt >= SETTLE_QUIET_MS && !recentRequestOpen) break;
         }
-        const html = await page.content();
+        throwIfUnsettled('The page stayed busy past the settle deadline');
+        const mainResponses = [...mainResponseStatuses].reverse();
+        const html = await Promise.race([
+          page.content(),
+          delay(settleIn(), 'settle-expired').then(() => {
+            throw new Error('The page stayed busy past the settle deadline');
+          })
+        ]);
         const finalUrl = page.url();
-        await Promise.all(pending);
+        await Promise.race([
+          Promise.all(pending),
+          delay(settleIn(), 'settle-expired').then(() => {
+            throw new Error('The page stayed busy past the settle deadline');
+          })
+        ]);
         await waitAtMost(Promise.all(captures), JSON_CAPTURE_GRACE_MS);
 
         if (signal?.aborted) throw signal.reason;
@@ -507,7 +540,8 @@ export function createRenderer(options: RendererOptions): ManagedRenderer {
         const blocked = violation as { url: string; address: string } | null;
         if (blocked) throw new RenderBlockedError(blocked.url, blocked.address);
 
-        return { finalUrl, status: response?.status() ?? 0, html, observedJson: [...observedJson] };
+        const mainStatus = mainResponses.find((entry) => entry.url === finalUrl)?.status;
+        return { finalUrl, status: mainStatus ?? response?.status() ?? 0, html, observedJson: [...observedJson] };
       } finally {
         signal?.removeEventListener('abort', closeOnAbort);
         await closeWithin(context);

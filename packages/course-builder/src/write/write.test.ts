@@ -10,13 +10,13 @@ import {
   type SourceSpan
 } from '../llm/types';
 import { oembedInfo, withLessonMedia } from '../media/lesson-media';
-import { ENGLISH_PACKAGE_LABELS, type LessonBlock } from '../package/schema';
+import { ENGLISH_PACKAGE_LABELS, type LessonBlock, type QuizQuestion } from '../package/schema';
 import { lessonSources, type SectionBrief } from '../plan/briefs';
 import type { TaughtItem } from '../plan/lesson-spec';
 import type { CoursePlan } from '../plan/sections';
 import { RoutedClient } from '../llm/router';
 import { conformSection } from './conform-section';
-import { packageLabels, writeCourse, type WriteCourseInput } from './course-writer';
+import { packageLabels, withoutUntaughtItems, writeCourse, type WriteCourseInput } from './course-writer';
 import {
   briefBlocks,
   checkQuestions,
@@ -420,6 +420,40 @@ describe('block catalogue', () => {
     });
     expect(how.blocks.map((block) => block.type)).toEqual(['text']);
     expect(section.issues).toEqual(['Lesson how: The process block is not one JSON object.']);
+  });
+
+  it('does not let a fenced block inherit the citations of the prose around it', () => {
+    const parts = [
+      part('## Lesson: what\n\n'),
+      part('A meter reports every 15 minutes.\n```block:process\n{"steps": []}\n```', [cite(0, 1)])
+    ];
+
+    const section = toWrittenSection(parts, brief('add', ['what']), sourceResults(brief('add', ['what'])), 'now', [
+      PROCESS_BLOCK
+    ]);
+    const [what] = section.lessons;
+
+    expect(what.blocks.map((block) => block.type)).toEqual(['text']);
+    expect(section.issues).toContain(
+      'Lesson what: The process block cites nothing: end each sentence in it with the ids of the blocks that state it.'
+    );
+  });
+
+  it('does not let a list that cites the sources give a fenced block its citations', () => {
+    const parts = [
+      part('## Lesson: what\n\n'),
+      part('1. A meter reports every 15 minutes.\n\n2. Open Settings.', [cite(0, 1)]),
+      part('\n```block:process\n{"steps": []}\n```')
+    ];
+
+    const section = toWrittenSection(parts, brief('add', ['what']), sourceResults(brief('add', ['what'])), 'now', [
+      PROCESS_BLOCK
+    ]);
+
+    expect(section.lessons[0].blocks.map((block) => block.type)).toEqual(['text']);
+    expect(section.issues).toContain(
+      'Lesson what: The process block cites nothing: end each sentence in it with the ids of the blocks that state it.'
+    );
   });
 
   it('keeps a fenced block of a type outside the catalogue as text, as without one', () => {
@@ -1083,6 +1117,79 @@ describe('quizzes', () => {
     ]);
   });
 
+  it('drops a question whose two options share a label', () => {
+    const dupe = question({
+      prompt: 'How long is data kept?',
+      options: [
+        { label: 'An hour', correct: true },
+        { label: 'An  hour', correct: false },
+        { label: 'A day', correct: false }
+      ]
+    });
+
+    const checked = checkQuestions([dupe], blocks, checkTypes);
+
+    expect(checked.questions).toEqual([]);
+    expect(checked.problems).toEqual([
+      'Question 1 ("How long is data kept?"): two options share a label; give every option its own label.'
+    ]);
+  });
+
+  it('rejects a named fact the cited blocks do not state, and keeps source-checked questions without a named item when facts are optional', () => {
+    const labels = new Map([
+      ['t1', { id: 'meters#f1', kind: 'fact', pageId: 'meters', text: 'Fact 1', blockIds: ['m-0'] } as TaughtItem],
+      ['t2', { id: 'meters#f2', kind: 'fact', pageId: 'meters', text: 'Fact 2', blockIds: ['m-1'] } as TaughtItem]
+    ]);
+    const named = question({ factRef: 'T1', prompt: 'How often does a meter report?' });
+    const mismatched = question({ factRef: 'T2', prompt: 'How often really?' });
+    const unnamed = question({ factRef: '', prompt: 'What does a meter do?' });
+
+    const strict = checkQuestions([named, mismatched, unnamed], blocks, checkTypes, labels);
+    expect(strict.questions.map((kept) => kept.prompt)).toEqual(['How often does a meter report?']);
+    expect(strict.problems).toEqual([
+      'Question 2 ("How often really?"): tests T2, but the blocks it cites do not state that item; cite the item\'s blocks.',
+      'Question 3 ("What does a meter do?"): names no taught item, not one of the taught items listed.'
+    ]);
+
+    const lenient = checkQuestions([named, mismatched, unnamed], blocks, checkTypes, labels, {
+      factsOptional: true
+    });
+    expect(lenient.questions.map((kept) => kept.prompt)).toEqual([
+      'How often does a meter report?',
+      'What does a meter do?'
+    ]);
+    expect(lenient.factIds).toEqual(['meters#f1', null]);
+  });
+
+  it('drops final questions that test items the written lessons no longer teach', () => {
+    const made = (prompt: string): QuizQuestion => ({
+      type: 'single',
+      prompt,
+      points: 1,
+      options: [
+        { label: 'Yes', correct: true },
+        { label: 'No', correct: false },
+        { label: 'Maybe', correct: false }
+      ],
+      supportBlockIds: ['m-0'],
+      bloom: 'remember'
+    });
+    const checked = {
+      questions: [made('What is taught?'), made('What was cut?'), made('What needs no item?')],
+      factIds: ['meters#f1', 'meters#f9', null],
+      problems: []
+    };
+
+    const filtered = withoutUntaughtItems(checked, new Set(['meters#f9']));
+
+    expect(filtered.questions.map((question) => question.prompt)).toEqual(['What is taught?', 'What needs no item?']);
+    expect(filtered.factIds).toEqual(['meters#f1', null]);
+    expect(filtered.problems).toEqual([
+      'Question "What was cut?" tests an item the section no longer teaches; left out.'
+    ]);
+    expect(withoutUntaughtItems(checked, new Set())).toBe(checked);
+  });
+
   it('drops a second question on one taught item, one naming no listed item, and a final question a section check asks while 10 are left', () => {
     const item = (number: number): TaughtItem => ({
       id: `meters#f${number}`,
@@ -1420,7 +1527,7 @@ describe('quizzes', () => {
       'Lesson question 6 ("No reason?"): needs a reason of at most 300 characters in why.',
       'Lesson question 7 ("Which lesson?"): names no lesson of the section.',
       'Key term 2 ("meter"): repeats a term already listed.',
-      'Key term 3 ("Gateway"): cites no block of the sources.'
+      'Key term 3 ("Gateway"): cites no block of its own lesson.'
     ]);
     expect(lessonItemsSystem({ questions: false, terms: true })).toContain('never names its own term');
     expect(lessonItemsSystem({ questions: false, terms: true })).not.toContain('lessonQuestions');
@@ -1486,6 +1593,35 @@ describe('quizzes', () => {
     ]);
   });
 
+  it('rejects a term that cites a block of another lesson’s sources', () => {
+    const source = (pageId: string, id: string, text: string) => ({
+      pageId,
+      url: `https://acme.com/docs/${pageId}`,
+      title: pageId,
+      contentHash: pageId,
+      blocks: [block(id, 'paragraph', text)]
+    });
+    const split = brief('add', ['what', 'how']);
+    split.lessons[0] = { ...split.lessons[0], sources: [source('a', 'a-0', 'A meter reports every 15 minutes.')] };
+    split.lessons[1] = { ...split.lessons[1], sources: [source('b', 'b-0', 'Readings are kept for two years.')] };
+    const material = quizMaterial([split]);
+
+    const kept = reinforcementFrom(
+      {
+        keyTerms: [
+          { lesson: 'what', term: 'Reading', meaning: 'A value a meter reports.', supportBlockIds: ['2'] },
+          { lesson: 'what', term: 'Interval', meaning: 'Fifteen minutes.', supportBlockIds: ['1'] }
+        ]
+      },
+      material,
+      split,
+      new Set()
+    );
+
+    expect(kept.terms.map((entry) => entry.term)).toEqual(['Interval']);
+    expect(kept.problems).toEqual(['Key term 1 ("Reading"): cites no block of its own lesson.']);
+  });
+
   it('reads one block number from a reference, never joining two numbers into another block', () => {
     const many = Array.from({ length: 12 }, (_, index) => block(`p-${index}`, 'paragraph', `Fact number ${index}.`));
     const paged: SectionBrief = {
@@ -1507,7 +1643,7 @@ describe('quizzes', () => {
     );
 
     expect(kept.terms.map((entry) => entry.supportBlockIds)).toEqual([['p-11'], ['p-2']]);
-    expect(kept.problems).toEqual(['Key term 1 ("1–2"): cites no block of the sources.']);
+    expect(kept.problems).toEqual(['Key term 1 ("1–2"): cites no block of its own lesson.']);
   });
 
   it('shows a source in full when a lesson without a spec is written from it', () => {
@@ -2596,6 +2732,28 @@ describe('toWrittenSection', () => {
     expect(section.lessons).toHaveLength(1);
     expect(section.lessons[0].blocks.map((block) => ('html' in block ? block.html : '')).join('')).toContain(
       'A meter reports every 15 minutes.'
+    );
+  });
+
+  it('closes a four-backtick example before looking for the next lesson marker', () => {
+    const section = toWrittenSection(
+      [
+        part('## Lesson: how\n\n'),
+        part(
+          'Copy this config:\n\n````\n## Lesson: what\n```\nnot a closer\n````\n\nA meter reports every 15 minutes.',
+          [writerCite(0, 1)]
+        ),
+        part('\n## Lesson: what\n\n'),
+        part('Another lesson.', [writerCite(1, 2)])
+      ],
+      brief('add', ['how', 'what']),
+      sourceResults(brief('add', ['how', 'what'])),
+      'now'
+    );
+
+    expect(section.lessons.map((lesson) => lesson.key)).toEqual(['how', 'what']);
+    expect(section.lessons[1].blocks.map((block) => ('html' in block ? block.html : '')).join('')).toContain(
+      'Another lesson.'
     );
   });
 

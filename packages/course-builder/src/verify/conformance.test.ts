@@ -390,7 +390,9 @@ describe('catalogued block rules', () => {
 
     expect(figures('1.234 visits and 1,5 hours', 1234, 1.234, 1.5)).toEqual([]);
     expect(figures('1 234 567 rows, 10\u202f000 users, 2.500,75 €', 1234567, 10000, 2500.75)).toEqual([]);
-    expect(figures('45% of $1.2M, 3 million calls, 2bn rows', 45, 1.2, 1200000, 3000000, 2000000000)).toEqual([]);
+    expect(figures('45% of $1.2M, 3 million calls, 2bn rows', 45, 1200000, 3000000, 2000000000)).toEqual([]);
+    expect(figures('The source reports 3.4k users and 5k users.', 3400, 5000)).toEqual([]);
+    expect(figures('The source reports 3.4k users and 5k users.', 3.4, 5)).toEqual([3.4, 5]);
     expect(figures('12kg, then 12 kg', 12, 12000)).toEqual([12000]);
     expect(figures('Basic 40, Pro 60', 40, 60, 100, 0.4)).toEqual([100, 0.4]);
     expect(figures('Step 1 2024', 1, 2024)).toEqual([]);
@@ -402,6 +404,9 @@ describe('catalogued block rules', () => {
 
     expect(figures('The balance is -12 dollars.', -12)).toEqual([]);
     expect(figures('The balance is -12 dollars.', 12)).toEqual([12]);
+    expect(figures('The balance is -$12.', -12)).toEqual([]);
+    expect(figures('The balance is -$12.', 12)).toEqual([12]);
+    expect(figures('Losses of -$12 and -$20.', -12, -20)).toEqual([]);
     expect(figures('A loss of \u22121.5 million.', -1500000)).toEqual([]);
     expect(figures('Pages 10-12 and COVID-19.', 12, 19)).toEqual([]);
     expect(figures('Pages 10-12.', -12)).toEqual([-12]);
@@ -434,6 +439,27 @@ describe('catalogued block rules', () => {
         kind: 'list',
         headingPath: [],
         text: '- North: 12 sites\n- South: unavailable\n- East: 7 sites'
+      })
+    ).toEqual([]);
+    expect(
+      numberColumns({
+        kind: 'table',
+        headingPath: [],
+        text: '<table><tr><th>Region</th><th>Users</th></tr><tr><td>North</td><td>12</td></tr><tr><td>South</td><td>30</td></tr></table>'
+      }).map((column) => column.measure)
+    ).toEqual(['Users']);
+    expect(
+      numberColumns({
+        kind: 'table',
+        headingPath: [],
+        text: '<table><tr><th colspan="2">Users</th></tr><tr><th>Active</th><th>Inactive</th></tr><tr><td>North</td><td>12</td></tr><tr><td>South</td><td>30</td></tr></table>'
+      })
+    ).toEqual([]);
+    expect(
+      numberColumns({
+        kind: 'table',
+        headingPath: [],
+        text: '<table><tr><th>Region</th><th>Users</th></tr><tr><th>Area</th><th>Count</th></tr><tr><td>North</td><td>12</td></tr><tr><td>South</td><td>30</td></tr></table>'
       })
     ).toEqual([]);
     expect(
@@ -533,6 +559,24 @@ describe('stated items', () => {
 
     expect(checked.statedIn).toEqual({ 'meters#f1': 2, 'meters#s1': -1 });
   });
+
+  it('counts a yes verdict without a paragraph as not stated', async () => {
+    const caller = {
+      async structured<Schema extends z.ZodType>(request: LlmRequest & { schema: Schema }) {
+        return request.schema.parse({
+          items: [
+            { ref: 'i1', stated: 'yes', paragraph: 9 },
+            { ref: 'i2', stated: 'partly', paragraph: 0 }
+          ]
+        }) as z.infer<Schema>;
+      }
+    };
+
+    const checked = await lessonConformance(caller, GOOD, spec());
+
+    expect(checked.stated).toEqual({ 'meters#f1': 'no', 'meters#s1': 'no' });
+    expect(checked.failures.map((failure) => failure.subject)).toEqual(['meters#f1', 'meters#s1']);
+  });
 });
 
 describe('small sections', () => {
@@ -568,6 +612,7 @@ describe('small sections', () => {
 
 let inFlight = 0;
 let most = 0;
+const ranChecks = vi.hoisted(() => ({ lessons: 0, questions: 0 }));
 async function busy<T>(value: T): Promise<T> {
   inFlight += 1;
   most = Math.max(most, inFlight);
@@ -577,14 +622,26 @@ async function busy<T>(value: T): Promise<T> {
   return value;
 }
 
-vi.mock('./claims', () => ({ checkLessonClaims: () => busy({ results: [], issues: [] }) }));
+vi.mock('./claims', () => ({
+  checkLessonClaims: (...args: unknown[]) => {
+    ranChecks.lessons += 1;
+
+    return busy({ results: [], issues: [] });
+  }
+}));
 vi.mock('./answer-keys', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./answer-keys')>()),
-  checkAnswerKey: () => busy([])
+  checkAnswerKey: (...args: unknown[]) => {
+    ranChecks.questions += 1;
+
+    return busy([]);
+  }
 }));
 
 describe('checkCourse', () => {
   it('runs lesson and question checks together at most `concurrency` at a time', async () => {
+    ranChecks.lessons = 0;
+    ranChecks.questions = 0;
     const question = { type: 'single', prompt: 'Q?' } as unknown as QuizQuestion;
     const lesson = (key: string) => ({ key, title: key, blocks: [] });
     const course = {
@@ -603,6 +660,8 @@ describe('checkCourse', () => {
     );
 
     expect(most).toBe(1);
+    expect(ranChecks.lessons).toBe(2);
+    expect(ranChecks.questions).toBe(3);
     expect([...checked.claims.keys()]).toEqual(['a', 'b']);
     expect(checked.unchecked).toEqual([]);
   });

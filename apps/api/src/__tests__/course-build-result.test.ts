@@ -796,4 +796,31 @@ describe('courseBuildResultRow', () => {
     expect(broken.siteHost).toBeNull();
     expect(broken.locale).toBe('en');
   });
+
+  it('counts a ready outline from the sections and lessons it was created with', () => {
+    const outlined = row({
+      courses: [
+        {
+          id: 'course-row-outline',
+          jobId: job.id,
+          position: 0,
+          title: 'Acme',
+          status: 'READY',
+          plan: { basis: 'outline', reason: 'empty', sectionsTotal: 3, lessonsTotal: 7 },
+          sectionsTotal: 3,
+          sectionsWritten: 3,
+          written: null,
+          finished: null,
+          courseImportDraftId: 'draft-outline',
+          courseId: 'created-course-outline',
+          error: null
+        }
+      ]
+    });
+
+    expect(outlined.courses).toEqual([
+      expect.objectContaining({ status: 'READY', basis: 'outline', sections: 3, lessons: 7 })
+    ]);
+    expect(outlined).toMatchObject({ coursesReady: 1, sections: 3, lessons: 7 });
+  });
 });

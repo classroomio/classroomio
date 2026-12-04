@@ -1068,12 +1068,18 @@ importers:
       '@cio/db':
         specifier: workspace:*
         version: link:../db
+      '@cio/email':
+        specifier: workspace:*
+        version: link:../email
       '@cio/jobs':
         specifier: workspace:*
         version: link:../jobs
       '@cio/question-types':
         specifier: workspace:*
         version: link:../question-types
+      '@cio/tracking':
+        specifier: workspace:*
+        version: link:../tracking
       '@cio/tsconfig':
         specifier: workspace:*
         version: link:../tsconfig
@@ -1288,6 +1294,9 @@ importers:
       '@types/node':
         specifier: ^24.10.1
         version: 24.10.4
+      concurrently:
+        specifier: ^8.2.2
+        version: 8.2.2
       domhandler:
         specifier: ^5.0.3
         version: 5.0.3
@@ -1312,6 +1321,9 @@ importers:
       '@better-auth/sso':
         specifier: ^1.7.13
         version: 1.7.13(@better-auth/core@1.7.13(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(@opentelemetry/api@1.9.1)(better-call@1.4.4(zod@4.6.1))(jose@6.2.13)(kysely@0.29.7)(nanostores@1.5.5))(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-auth@1.7.13(f6d7b6a4eb808010a1877ce1c67eab0c))(better-call@1.4.4(zod@4.6.1))
+      '@cio/certificates':
+        specifier: workspace:*
+        version: link:../certificates
       '@cio/email':
         specifier: workspace:*
         version: link:../email
@@ -1473,7 +1485,7 @@ importers:
         specifier: ^5.9.3
         version: 5.9.3
       vitest:
-        specifier: ^1.2.2
+        specifier: ^1.6.1
         version: 1.6.1(@types/node@24.10.4)(jsdom@29.0.1(@noble/hashes@2.4.0))(lightningcss@1.32.0)(sass@1.97.1)
       zod:
         specifier: 4.2.1
@@ -1841,6 +1853,9 @@ importers:
 
   packages/utils:
     dependencies:
+      '@cio/certificates':
+        specifier: workspace:*
+        version: link:../certificates
       '@cio/question-types':
         specifier: workspace:*
         version: link:../question-types

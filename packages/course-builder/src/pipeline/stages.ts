@@ -3,6 +3,7 @@ import { rungOf, rungOfPage, rungOfSourceKind } from '../corpus/rung';
 import { EXCLUDED_PATH_SEGMENTS, pathSegmentGlobs } from '../corpus/exclude';
 import type { Corpus, CorpusPage, Rung } from '../corpus/types';
 import type { DiscoveredSource, DiscoveryFetcher, SourceMap } from '../discover/discover';
+import { registrableDomain } from '../discover/brand';
 import { withSignal } from '../fetch/abort';
 import type { Fetcher } from '../fetch/types';
 import { courseCapacity, DOCUMENTATION_SUFFICIENT_WORDS } from '../gate/capacity';
@@ -44,6 +45,7 @@ import { corpusBlockLookup } from '../verify/lookup';
 import { mergeSmallSections, type SectionMerge } from '../verify/section-merges';
 import { lessonTarget, type CheckIssue, type StructuredCaller } from '../verify/types';
 import { writeCourse, type WriteCourseInput, type WrittenCourse } from '../write/course-writer';
+import type { UncheckedLesson } from '../write/conform-section';
 import {
   checkReinforcement,
   placeReinforcement,
@@ -89,7 +91,7 @@ export const PRODUCT_SITE_EXCLUDE = pathSegmentGlobs(EXCLUDED_PATH_SEGMENTS);
 
 /** Reads one discovered source. The product site's title is the name the relevance check looks for on other domains. */
 export async function readStage(input: ReadStageInput): Promise<ReadSourceStage> {
-  const brandDomain = input.sourceMap.brandDomain ?? new URL(input.source.url).hostname;
+  const brandDomain = input.sourceMap.brandDomain ?? registrableDomain(new URL(input.source.url).hostname);
   const result = await readSource({
     fetcher: input.fetcher,
     renderer: input.renderer,
@@ -465,7 +467,7 @@ export async function writeStage(caller: BuildCaller, input: WriteStageInput): P
     briefs: courseBriefs(input.plan, input.corpus, input.glossary),
     glossary: courseGlossary(input.glossary, new Set(input.plan.course.pageIds)),
     fetchedAt: input.fetchedAt,
-    storedImageUrl: storedImages ? (url) => storedImages[url] ?? null : undefined,
+    storedImageUrl: (url) => storedImages?.[url] ?? null,
     videoInfo: signalledFetcher ? (url, signal) => oembedInfo(signalledFetcher, url, signal) : undefined,
     channelVideos: input.channelVideos,
     blockCatalogue: input.blockCatalogue,
@@ -509,6 +511,8 @@ export interface FinishedCourse {
   /** `unchecked` counts the lessons and questions whose check failed every attempt, so neither passed nor repaired. */
   check: { claims: number; issuesByKind: Record<string, number>; unchecked: number };
   repair: Omit<RepairedCourse, 'course'>;
+  /** Lessons with a spec whose conformance check failed, kept as written; a course with any is not valid. */
+  conformanceUnchecked: UncheckedLesson[];
   /** Sections with fewer than 2 lessons merged into a neighbour, in code. */
   merges: SectionMerge[];
   /**
@@ -580,6 +584,7 @@ export async function finishStage(caller: BuildCaller, input: FinishStageInput):
       checks,
       issues: checked.issues,
       claims: checked.claims,
+      concurrency: input.concurrency,
       limiter,
       signal
     });
@@ -633,8 +638,12 @@ export async function finishStage(caller: BuildCaller, input: FinishStageInput):
   );
   const course = reinforced.course;
   const placedAny = Object.values(reinforced.placed).some((count) => count > 0);
+  const conformanceUnchecked = input.written.conformance?.unchecked ?? [];
   const removedItems: BuildReport['removedItems'] = [
-    ...removedBlocks.map((entry) => ({ kind: 'lesson' as const, ...entry })),
+    ...removedBlocks.map((entry) => ({
+      kind: (entry.target.startsWith('question:') ? 'question' : 'lesson') as 'question' | 'lesson',
+      ...entry
+    })),
     ...(checkedReinforcement?.removed ?? []),
     ...reinforced.removed,
     ...(input.written.visuals?.dropped ?? []).map((entry) => ({
@@ -651,15 +660,22 @@ export async function finishStage(caller: BuildCaller, input: FinishStageInput):
       kind: entry.what === 'blocks' ? ('lesson' as const) : entry.what,
       target: entry.target,
       reason: entry.what === 'blocks' ? `paragraphs removed: ${entry.reason}` : entry.reason
+    })),
+    ...conformanceUnchecked.map((entry) => ({
+      kind: 'lesson' as const,
+      target: lessonTarget(entry.lessonKey),
+      reason: `kept as written: ${entry.reason}`
     }))
   ];
   const claims = [...checked.claims.values()].reduce((total, results) => total + results.length, 0);
 
   return {
     course,
-    valid: checked.unchecked.length === 0 && ZPackageCourse.safeParse(course).success,
+    valid:
+      checked.unchecked.length === 0 && conformanceUnchecked.length === 0 && ZPackageCourse.safeParse(course).success,
     check: { claims, issuesByKind, unchecked: checked.unchecked.length },
     repair,
+    conformanceUnchecked,
     merges,
     ...((checkedReinforcement || placedAny) && { reinforcement: reinforced.placed }),
     ...(input.written.visuals && { visuals: reinforced.visuals }),

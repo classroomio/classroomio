@@ -6,6 +6,7 @@ import { ORG_ANALYTICS_PAGE } from '@cio/utils/constants/analytics-pages';
 import { organizationApiKeyHasScopes } from '@api/services/organization/automation-key';
 
 const COHORT_PATH = /^(?:\/public-api\/v1)?\/cohorts(?:\/|$)/;
+const LEARNING_PATH_PATH = /^(?:\/public-api\/v1)?\/learning-paths(?:\/|$)/;
 const COURSE_STUDENT_PATH = /^(?:\/public-api\/v1)?\/courses\/[^/]+\/members\/[^/]+\/(?:lessons|exercises)(?:\/|$)/;
 const COURSE_MEMBER_PATH = /^(?:\/public-api\/v1)?\/courses\/[^/]+\/(?:members|invites|enrollments)(?:\/|$)/;
 const WEBHOOK_SUBSCRIPTION_PATH = /^(?:\/public-api\/v1)?\/webhooks(?:\/|$)/;
@@ -52,6 +53,10 @@ export function getPublicApiRouteScope(method: string, path: string): TOrganizat
 
   if (COHORT_PATH.test(path)) {
     return isRead ? 'cohort:read' : 'cohort:write';
+  }
+
+  if (LEARNING_PATH_PATH.test(path)) {
+    return isRead ? 'learning_path:read' : 'learning_path:write';
   }
 
   if (AUDIENCE_PATH.test(path)) {

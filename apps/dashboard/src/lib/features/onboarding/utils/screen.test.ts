@@ -11,8 +11,8 @@ describe('getScreenForPath', () => {
     expect(getScreenForPath(path)).toBe(screen);
   });
 
-  it('ignores a trailing slash', () => {
-    expect(getScreenForPath('/onboarding/')).toBeNull();
+  it('ignores a trailing slash on a recognized screen', () => {
+    expect(getScreenForPath(`${ROUTE.ONBOARDING_BUSINESS}/`)).toBe('business');
   });
 
   it('returns null for the flow root and unknown paths', () => {
@@ -40,6 +40,7 @@ describe('isScreenAheadOfSession', () => {
 
   it('allows the screen the session is on and every earlier one', () => {
     expect(isScreenAheadOfSession('business', 'business')).toBe(false);
+    expect(isScreenAheadOfSession('business', 'customise')).toBe(false);
   });
 
   it('treats preparing as reachable while the session is on customise', () => {

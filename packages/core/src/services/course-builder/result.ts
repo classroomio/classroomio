@@ -18,6 +18,7 @@ import {
 import type { CompletenessReport } from '@cio/course-builder';
 import { db, type DbOrTxClient } from '@cio/db/drizzle';
 import {
+  getCourseBuildCourseById,
   getCourseBuildJobById,
   getCourseBuildResultByJobId,
   getCourseBuildStarterMode,
@@ -26,8 +27,11 @@ import {
   listCourseBuildSources,
   listCourseImportDraftWarnings,
   reapStalledCourseBuildJobs,
-  upsertCourseBuildResult
+  updateCourseBuildCourse,
+  upsertCourseBuildResult,
+  withCourseBuildResultLock
 } from '@cio/db/queries/course-build';
+import { discardBuiltCourse } from './publish';
 import type {
   CourseBuildResultCourse,
   CourseBuildResultPage,
@@ -167,6 +171,10 @@ function courseResult(
   const built = finished?.course ?? written?.course ?? null;
   const sections = built?.sections ?? plan.sections ?? [];
   const lessons = sections.reduce((total, section) => total + section.lessons.length, 0);
+  const outlineCounts =
+    !built && !plan.sections && plan.basis === 'outline'
+      ? { sections: plan.sectionsTotal ?? 0, lessons: plan.lessonsTotal ?? 0 }
+      : null;
   const conformance = written?.conformance;
   const check = finished?.check;
   const { exercises, questions } = exercisesOf(built);
@@ -180,8 +188,8 @@ function courseResult(
     status: course.status,
     basis: plan.basis ?? null,
     valid: finished?.valid ?? null,
-    sections: sections.length,
-    lessons,
+    sections: sections.length > 0 ? sections.length : (outlineCounts?.sections ?? 0),
+    lessons: lessons > 0 ? lessons : (outlineCounts?.lessons ?? 0),
     exercises,
     questions,
     sourcePages: plan.course?.pageIds?.length ?? null,
@@ -460,7 +468,7 @@ async function writeCourseBuildResult(
  */
 export async function recordCourseBuildResult(jobId: string, endedStage?: TCourseBuildJob['stage']): Promise<void> {
   try {
-    await writeCourseBuildResult(jobId, endedStage, db);
+    await withCourseBuildResultLock(jobId, () => writeCourseBuildResult(jobId, endedStage, db));
   } catch (error) {
     console.error('course-build.result_record_failed', { jobId, error: String(error) });
   }
@@ -469,17 +477,20 @@ export async function recordCourseBuildResult(jobId: string, endedStage?: TCours
 /**
  * Records an ended build's result again, keeping the stage it ended in, so spend that settled after the build ended
  * (a request already sent when it was canceled) reaches the result. Does nothing while the build runs, or before its
- * result was first recorded. Never throws.
+ * result was first recorded. Never throws. Serialized with the first write per build, so a stale snapshot cannot
+ * overwrite a newer one.
  */
 export async function refreshEndedCourseBuildResult(jobId: string): Promise<void> {
   try {
-    const job = await getCourseBuildJobById(jobId);
-    if (!job || job.status === 'PENDING' || job.status === 'RUNNING') return;
+    await withCourseBuildResultLock(jobId, async () => {
+      const job = await getCourseBuildJobById(jobId);
+      if (!job || job.status === 'PENDING' || job.status === 'RUNNING') return;
 
-    const recorded = await getCourseBuildResultByJobId(jobId);
-    if (!recorded) return;
+      const recorded = await getCourseBuildResultByJobId(jobId);
+      if (!recorded) return;
 
-    await writeCourseBuildResult(jobId, recorded.endedStage, db);
+      await writeCourseBuildResult(jobId, recorded.endedStage, db);
+    });
   } catch (error) {
     console.error('course-build.result_refresh_failed', { jobId, error: String(error) });
   }
@@ -488,16 +499,51 @@ export async function refreshEndedCourseBuildResult(jobId: string): Promise<void
 /**
  * Fails the builds that stopped moving (`reapStalledCourseBuildJobs`) and records each one's result in the same
  * transaction, so a build is never closed without its result; when a result cannot be written nothing is reaped, and
- * the next sweep tries again. Returns the reaped builds with the stage each was in.
+ * the next sweep tries again. Unfinished workspace courses are deleted after the transaction commits, so a failed
+ * deletion never rolls back the reap; a failure is logged and the next sweep tries again. Returns the reaped builds
+ * with the stage each was in.
  */
 export async function reapStalledCourseBuilds(
   staleBeforeIso: string,
   queuedJobIds: string[]
 ): Promise<Awaited<ReturnType<typeof reapStalledCourseBuildJobs>>> {
-  return db.transaction(async (tx) => {
-    const stalled = await reapStalledCourseBuildJobs(staleBeforeIso, queuedJobIds, tx);
-    for (const row of stalled) await writeCourseBuildResult(row.id, row.stage, tx);
+  const stalled = await db.transaction(async (tx) => {
+    const rows = await reapStalledCourseBuildJobs(staleBeforeIso, queuedJobIds, tx);
+    for (const row of rows) await writeCourseBuildResult(row.id, row.stage, tx);
 
-    return stalled;
+    return rows;
   });
+
+  for (const row of stalled) {
+    for (const course of row.courses) await discardReapedCourse(row.id, row.organizationId, course);
+  }
+
+  return stalled;
+}
+
+/**
+ * Deletes one unfinished workspace course a reaped build left behind, then drops its id from the row so the next
+ * sweep stops retrying it. Skips rows that became ready meanwhile, and logs a failed deletion for the next sweep.
+ */
+async function discardReapedCourse(
+  jobId: string,
+  organizationId: string,
+  course: { id: string; courseId: string }
+): Promise<void> {
+  try {
+    await discardBuiltCourse(organizationId, course.courseId);
+  } catch (error) {
+    console.error('course-build.reaped_course_delete_failed', {
+      jobId,
+      courseId: course.courseId,
+      error: String(error)
+    });
+
+    return;
+  }
+
+  const current = await getCourseBuildCourseById(course.id);
+  if (current && current.status !== 'READY') {
+    await updateCourseBuildCourse(course.id, { courseId: null });
+  }
 }

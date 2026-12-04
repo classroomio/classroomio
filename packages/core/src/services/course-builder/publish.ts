@@ -1,6 +1,7 @@
 import type { LearningPackage } from '@cio/course-builder';
 import type { TCreatedVia } from '@cio/utils/constants/created-via';
 import type { TCourseImportDraftPayloadWithBlocks } from '@cio/utils/validation';
+import { getCourseBySeedKey } from '@cio/db/queries';
 
 import { loadBlocksForLessons } from '../block/block-view';
 import { discardHtmlPage } from '../block/html-page';
@@ -119,6 +120,8 @@ export interface PublishImportDraftInput {
   idempotencyKey: string;
   createdVia: TCreatedVia;
   existingCourseId?: string | null;
+  /** Stamps a created course so a retry finds it instead of creating a second one. */
+  courseSeedKey?: string | null;
   onCourseCreated?: (courseId: string) => Promise<void>;
 }
 
@@ -139,25 +142,37 @@ export async function publishImportDraft(input: PublishImportDraftInput) {
   });
 
   let courseId = input.existingCourseId ?? null;
+  let createdCourse = false;
   if (!courseId) {
-    const { course } = await createCourse(
-      input.profileId,
-      {
-        title: input.draft.course.title,
-        description: input.draft.course.description,
-        type: 'SELF_PACED',
-        organizationId: input.organizationId
-      },
-      input.createdVia
-    );
-    courseId = course.id;
+    try {
+      const { course } = await createCourse(
+        input.profileId,
+        {
+          title: input.draft.course.title,
+          description: input.draft.course.description,
+          type: 'SELF_PACED',
+          organizationId: input.organizationId,
+          ...(input.courseSeedKey ? { seedKey: input.courseSeedKey } : {})
+        },
+        input.createdVia
+      );
+      courseId = course.id;
+      createdCourse = true;
+    } catch (error) {
+      const replayed = input.courseSeedKey ? await getCourseBySeedKey(input.courseSeedKey) : null;
+      if (!replayed) throw error;
+
+      courseId = replayed.id;
+    }
     try {
       await input.onCourseCreated?.(courseId);
-    } catch (error) {
-      await deleteCourse(courseId).catch((cleanupError: unknown) =>
-        console.error('course-build.unrecorded_course_delete_failed', { courseId, error: String(cleanupError) })
-      );
-      throw error;
+    } catch (callbackError) {
+      if (createdCourse) {
+        await deleteCourse(courseId).catch((cleanupError: unknown) =>
+          console.error('course-build.unrecorded_course_delete_failed', { courseId, error: String(cleanupError) })
+        );
+      }
+      throw callbackError;
     }
   }
 
@@ -191,6 +206,7 @@ export async function publishPackageCourse(input: PublishPackageCourseInput): Pr
     idempotencyKey: input.idempotencyKey,
     createdVia: input.createdVia,
     existingCourseId: input.existingCourseId,
+    courseSeedKey: input.idempotencyKey,
     onCourseCreated: input.onCourseCreated
   });
   await moveChecksAfterLessons(courseId);

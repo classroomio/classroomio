@@ -75,7 +75,7 @@
     return (ONBOARDING_TOUR_STEP_IDS as readonly string[]).includes(stepId);
   }
 
-  function setLocalTourStatus(status: 'completed' | 'dismissed') {
+  function setLocalTourStatus(status: 'pending' | 'active' | 'completed' | 'dismissed') {
     if (!appInitApi.data?.success || !appInitApi.data.onboarding) return;
 
     appInitApi.data.onboarding.tourStatus = status;
@@ -89,15 +89,21 @@
     void onboardingFlowApi.updateTour({ completedStepId: stepId });
   }
 
-  function handleFinish(reason: ProductTourFinishReason) {
+  async function handleFinish(reason: ProductTourFinishReason) {
     const status = reason === 'done' ? 'completed' : 'dismissed';
+    const wasFinished = isFinished;
+    const previousStatus = appInitApi.data?.success ? (appInitApi.data.onboarding?.tourStatus ?? null) : null;
 
     isFinished = true;
     setLocalTourStatus(status);
-    void onboardingFlowApi.updateTour({
+    const saved = await onboardingFlowApi.updateTour({
       status,
       ...(status === 'completed' && lastCompletedStepId ? { completedStepId: lastCompletedStepId } : {})
     });
+    if (saved) return;
+
+    isFinished = wasFinished;
+    if (previousStatus) setLocalTourStatus(previousStatus);
   }
 </script>
 

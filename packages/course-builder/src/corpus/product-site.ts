@@ -33,7 +33,11 @@ const COOKIE_TITLE = /^(?:cookies?(?: settings| preferences)?|manage cookies)$/i
 
 function segmentsOf(url: string): string[] {
   try {
-    return new URL(url).pathname.toLowerCase().split('/').filter(Boolean);
+    return new URL(url).pathname
+      .toLowerCase()
+      .split('/')
+      .filter(Boolean)
+      .map((segment) => segment.replace(/\.\w+$/, ''));
   } catch {
     return [];
   }
@@ -52,11 +56,8 @@ export function productSiteExclusionFor(page: Pick<SourcePage, 'url' | 'title'>)
   const segments = segmentsOf(page.url);
 
   if (PRICING_TITLE.test(title) || segments.some((segment) => PRICING_SEGMENTS.has(segment))) return 'pricing';
-  if (
-    CONTACT_TITLE.test(title) ||
-    COOKIE_TITLE.test(title) ||
-    segments.some((segment) => CONTACT_SEGMENTS.has(segment))
-  ) {
+  const leaf = segments.length ? segments[segments.length - 1] : undefined;
+  if (CONTACT_TITLE.test(title) || COOKIE_TITLE.test(title) || (leaf !== undefined && CONTACT_SEGMENTS.has(leaf))) {
     return 'legal-or-company';
   }
 

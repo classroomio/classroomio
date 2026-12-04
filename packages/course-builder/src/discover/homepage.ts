@@ -95,12 +95,27 @@ function youtubeChannel(url: string): string | null {
   return match ? `https://www.youtube.com/${match[1]}` : null;
 }
 
-/** A label that names a kind of source beats one that does not, and any label beats none. */
+/** Longer link text is a headline or a sentence, not a navigation label naming a documentation site. */
+export const MAX_LABEL_WORDS = 4;
+
+/** Whether short text can be a navigation label that discovery can rank and select. */
+export function isNavigationLabel(text: string): boolean {
+  const words = text.trim().split(/\s+/).filter(Boolean);
+
+  return words.length > 0 && words.length <= MAX_LABEL_WORDS;
+}
+
+/** A label that names a kind of source beats one that does not, and any label beats none. Short usable labels beat
+ * long ones of the same kind, so a headline cannot hide the label discovery can select. */
 function isBetterLabel(candidate: string, current: string): boolean {
   if (!candidate) return false;
   if (!current) return true;
 
-  return !kindFromLinkText(current) && kindFromLinkText(candidate) !== null;
+  const candidateKind = kindFromLinkText(candidate) !== null;
+  const currentKind = kindFromLinkText(current) !== null;
+  if (candidateKind !== currentKind) return candidateKind;
+
+  return candidateKind && isNavigationLabel(candidate) && !isNavigationLabel(current);
 }
 
 export function readHomepage(html: string, baseUrl: string): HomepageSignals {

@@ -3,6 +3,7 @@ import {
   listAccountOrgIds,
   sumBalanceTokensByOrganizationSince
 } from '@cio/db/queries/account';
+import { startOfCurrentMonthUtc as startOfCurrentMonth } from '@cio/utils/functions';
 
 export type AccountUsage = {
   workspaceCount: number;
@@ -14,13 +15,6 @@ export type AccountUsage = {
     tokensUsedThisMonth: number;
   }>;
 };
-
-function startOfCurrentMonth(): Date {
-  const date = new Date();
-  date.setDate(1);
-  date.setHours(0, 0, 0, 0);
-  return date;
-}
 
 export async function getAccountUsage(primaryOrgId: string): Promise<AccountUsage> {
   const orgIds = await listAccountOrgIds(primaryOrgId);

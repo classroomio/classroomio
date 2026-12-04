@@ -6,11 +6,14 @@
   import { untrack } from 'svelte';
   import { Button } from '@cio/ui/base/button';
   import { Empty } from '@cio/ui/custom/empty';
+  import { ErrorCodes } from '@cio/utils/constants';
   import { t } from '$lib/utils/functions/translations';
   import UpgradeModal from '$features/ui/upgrade-modal.svelte';
   import OnboardingSkeleton from '$features/onboarding/components/onboarding-skeleton.svelte';
   import { onboardingFlowApi } from '$features/onboarding/api/onboarding-flow.svelte';
   import { getScreenForPath, isScreenAheadOfSession } from '$features/onboarding/utils/screen';
+  import { hasErrorCode } from '$lib/utils/services/api';
+  import { ORG_CHOOSER_PATH } from '$features/app/utils/post-auth-destination';
   import { capturePosthogEvent } from '$lib/utils/services/posthog';
   import { ROUTE } from '$lib/utils/constants/routes';
 
@@ -36,6 +39,13 @@
         await goto(resolve('/login', {}), { replaceState: true });
       }
 
+      if (
+        onboardingFlowApi.lastError &&
+        hasErrorCode(onboardingFlowApi.lastError, ErrorCodes.ORG_TEAM_NOT_AUTHORIZED)
+      ) {
+        await goto(resolve(ORG_CHOOSER_PATH, {}), { replaceState: true });
+      }
+
       return;
     }
 
@@ -47,6 +57,7 @@
     const state = onboardingFlowApi.state ?? loaded;
     if (isRootScreen) {
       await onboardingFlowApi.goToScreen();
+      if (onboardingFlowApi.lastError) onboardingFlowApi.state = null;
 
       return;
     }

@@ -5,8 +5,7 @@ import { ModelTruncatedError } from '../llm/types';
 import { ZQuizQuestion, type QuizQuestion } from '../package/schema';
 import type { BriefLesson, SectionBrief } from '../plan/briefs';
 import type { TaughtItem } from '../plan/lesson-spec';
-import { checkOrdering, singleAnswerProblem } from '../verify/answer-keys';
-import { stopsChecking } from '../verify/check-course';
+import { checkOrdering, singleAnswerProblem, stopsChecking } from '../verify/answer-keys';
 import type { BlockLookup, StructuredCaller } from '../verify/types';
 
 const ZQuestionDraft = z.object({
@@ -95,7 +94,8 @@ function sourceBlocks(sources: BriefSource[]): BlockLookup {
       kind: string;
       stepNumber?: number;
       headingPath: string[];
-      excluded: null;
+      listId?: string;
+      excludedByUrl: Record<string, string>;
     }
   >();
   for (const source of sources)
@@ -107,7 +107,8 @@ function sourceBlocks(sources: BriefSource[]): BlockLookup {
         kind: block.kind,
         stepNumber: block.stepNumber,
         headingPath: block.headingPath,
-        excluded: null
+        listId: block.listId,
+        excludedByUrl: {}
       });
     }
 
@@ -239,13 +240,17 @@ function taughtText(labels: ReadonlyMap<string, TaughtItem>, material: QuizMater
 
 /**
  * Keeps the questions that meet the item rules and cite blocks of these sources, and, when taught items are listed in
- * `labels`, name one of them in `factRef`; says why each other one was dropped.
+ * `labels`, name one of them in `factRef`; says why each other one was dropped. A question that names an item must cite
+ * one of that item's blocks, so it tests the fact it names. Without `factsOptional`, an empty `factRef` is dropped
+ * while taught items are listed; with it, source-checked questions without a named item are kept, for lessons planned
+ * without specs.
  */
 export function checkQuestions(
   drafts: QuestionDraft[],
   blocks: BlockLookup,
   allowedTypes: ReadonlySet<QuestionDraft['type']>,
-  labels: ReadonlyMap<string, TaughtItem> = new Map()
+  labels: ReadonlyMap<string, TaughtItem> = new Map(),
+  options: { factsOptional?: boolean } = {}
 ): CheckedQuestions {
   const questions: QuizQuestion[] = [];
   const factIds: Array<string | null> = [];
@@ -297,7 +302,7 @@ export function checkQuestions(
 
     const factRef = draft.factRef?.trim() ?? '';
     const factId = labels.get(factRef.toLowerCase())?.id ?? null;
-    if (labels.size && !factId) {
+    if (labels.size && !factId && (!options.factsOptional || factRef !== '')) {
       problems.push(
         `${label}: names ${factRef ? `"${factRef}"` : 'no taught item'}, not one of the taught items listed.`
       );
@@ -306,6 +311,15 @@ export function checkQuestions(
     if (factId && tested.has(factId)) {
       problems.push(`${label}: tests ${draft.factRef.trim()}, which an earlier question already tests.`);
       return;
+    }
+    if (factId) {
+      const item = [...labels.values()].find((candidate) => candidate.id === factId)!;
+      if (!question.supportBlockIds.some((id) => item.blockIds.includes(id))) {
+        problems.push(
+          `${label}: tests ${draft.factRef.trim()}, but the blocks it cites do not state that item; cite the item's blocks.`
+        );
+        return;
+      }
     }
 
     if (question.type === 'true-false' && ++trueFalse > 1) {
@@ -552,7 +566,6 @@ export function reinforcementFrom(
   brief: SectionBrief,
   exercises: QuizQuestion[] = []
 ): Reinforcement {
-  const blocks = briefBlocks([brief]);
   const labels = taughtLabels([brief]);
   const lessonKeys = new Set(brief.lessons.map((lesson) => lesson.key));
   const questions: LessonQuestion[] = [];
@@ -616,21 +629,26 @@ export function reinforcementFrom(
     const term = entry.term.trim();
     const meaning = entry.meaning.trim();
     const label = `Key term ${index + 1} ("${term.slice(0, 40)}")`;
+    if (!lessonKeys.has(entry.lesson)) {
+      problems.push(`${label}: names no lesson of the section.`);
+      continue;
+    }
+
+    const termBlocks = sourceBlocks(brief.lessons.find((candidate) => candidate.key === entry.lesson)!.sources);
     const supportBlockIds = [
       ...new Set(
         entry.supportBlockIds
           .map((reference) => referencedBlockId(reference, material))
-          .filter((id): id is string => !!id && blocks.has(id))
+          .filter((id): id is string => !!id && termBlocks.has(id))
       )
     ];
-    const problem = !lessonKeys.has(entry.lesson)
-      ? 'names no lesson of the section'
-      : !term || !meaning
+    const problem =
+      !term || !meaning
         ? 'has no term or no meaning'
         : term.length > MAX_TERM_LENGTH || meaning.length > MAX_MEANING_LENGTH
           ? 'is too long for a card'
           : !supportBlockIds.length
-            ? 'cites no block of the sources'
+            ? 'cites no block of its own lesson'
             : seenTerms.has(term.toLowerCase())
               ? 'repeats a term already listed'
               : null;
@@ -705,6 +723,7 @@ export async function sectionQuiz(
   const blocks = briefBlocks([brief]);
   const labels = taughtLabels([brief]);
   const material = quizMaterial([brief]);
+  const factsOptional = labels.size > 0 && brief.lessons.some((lesson) => !lesson.spec?.teaches.length);
   const prompt = `${sectionText(brief, labels, material)}\n\nQuestions to write for the final quiz: ${finalQuestions}.`;
   const request = (problems: string[]) =>
     caller.structured({
@@ -716,8 +735,8 @@ export async function sectionQuiz(
       signal
     });
   const checkedFrom = (draft: z.infer<typeof ZSectionQuizDraft>) => ({
-    check: checkQuestions(withBlockIds(draft.check, material), blocks, CHECK_TYPES, labels),
-    final: checkQuestions(withBlockIds(draft.final, material), blocks, FINAL_TYPES, labels),
+    check: checkQuestions(withBlockIds(draft.check, material), blocks, CHECK_TYPES, labels, { factsOptional }),
+    final: checkQuestions(withBlockIds(draft.final, material), blocks, FINAL_TYPES, labels, { factsOptional }),
     tasks: checkQuestions(withBlockIds(draft.practiceTasks, material), blocks, TASK_TYPES)
   });
 

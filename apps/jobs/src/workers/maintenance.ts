@@ -7,6 +7,10 @@ import { purgeAssetStorage } from '@cio/core/services/assets/assets';
 import { sendInstanceTelemetry } from '@cio/core/services/instance-telemetry';
 import { reconcileCourseRolesToOrgRole } from '@cio/core/services/organization/course-roles';
 import { reapStalledCourseBuilds } from '@cio/core/services/course-builder/result';
+import {
+  reconcileLearningPathProgress,
+  syncLearningPathMembersProgress
+} from '@cio/core/services/learning-path/progress-sync';
 import { pruneDeadLetterJobsOlderThan, reapStuckHlsEncodes, reapStuckMediaJobs } from '@cio/db/queries';
 import { deleteExpiredWebhookEvents, listWebhookIdsWithDueDeliveries } from '@cio/db/queries/webhook';
 import {
@@ -26,6 +30,8 @@ import {
   ZCourseRoleReconcilePayload,
   ZDeadLetterCleanupPayload,
   ZEarlyAdopterClaimReminderPayload,
+  ZLearningPathProgressReconcilePayload,
+  ZLearningPathProgressSyncPayload,
   ZLessonVersionRetentionPayload,
   ZMediaJobReapPayload,
   ZMemberActivityReconcilePayload,
@@ -38,8 +44,26 @@ import {
 
 import { errorMessage } from '../utils/cancel';
 import { log } from '../utils/logger';
+import { registerWorkerShutdown } from '../utils/shutdown';
 
 const connection = createRedisConnection();
+
+const QUEUED_STAGE_TYPES = ['waiting', 'prioritized', 'delayed', 'paused'] as const;
+const QUEUED_SCAN_PAGE = 100;
+
+/** The build ids with a stage waiting in this queue, read in bounded pages so a deep queue stays cheap. */
+async function listQueuedJobIds(queue: Queue): Promise<string[]> {
+  const ids: string[] = [];
+
+  for (let start = 0; ; start += QUEUED_SCAN_PAGE) {
+    const page = await queue.getJobs([...QUEUED_STAGE_TYPES], start, start + QUEUED_SCAN_PAGE - 1);
+    for (const stage of page) {
+      const jobId = (stage?.data as { jobId?: unknown } | null)?.jobId;
+      if (typeof jobId === 'string' && jobId) ids.push(jobId);
+    }
+    if (page.length < QUEUED_SCAN_PAGE) return ids;
+  }
+}
 
 const worker = new Worker(
   QUEUE_NAMES.maintenance,
@@ -119,12 +143,8 @@ const worker = new Worker(
 
     if (job.name === JOB_NAMES.maintenance.courseBuildReap) {
       const cutoffIso = new Date(Date.now() - COURSE_BUILD_STALE_MINUTES * 60 * 1_000).toISOString();
-      const queuedStages = await Promise.all(
-        courseBuildQueues.map((queue) => queue.getJobs(['waiting', 'prioritized', 'delayed', 'paused']))
-      );
-      const queuedJobIds = [
-        ...new Set(queuedStages.flat().flatMap((stage) => (stage?.data?.jobId ? [String(stage.data.jobId)] : [])))
-      ];
+      const queuedStages = await Promise.all(courseBuildQueues.map((queue) => listQueuedJobIds(queue)));
+      const queuedJobIds = [...new Set(queuedStages.flat())];
       const stalled = await reapStalledCourseBuilds(cutoffIso, queuedJobIds);
 
       if (stalled.length > 0) {
@@ -169,6 +189,20 @@ const worker = new Worker(
       const updated = await reconcileMemberLastActive(data.lookbackDays);
       log.info('member-activity-reconcile-done', { updated, lookbackDays: data.lookbackDays });
       return { updated };
+    }
+
+    if (job.name === JOB_NAMES.maintenance.learningPathProgressSync) {
+      const data = ZLearningPathProgressSyncPayload.parse(job.data ?? {});
+      const result = await syncLearningPathMembersProgress(data);
+      log.info('learning-path-progress-sync-done', { pathId: data.pathId, ...result });
+      return result;
+    }
+
+    if (job.name === JOB_NAMES.maintenance.learningPathProgressReconcile) {
+      const data = ZLearningPathProgressReconcilePayload.parse(job.data ?? {});
+      const result = await reconcileLearningPathProgress(data);
+      log.info('learning-path-progress-reconcile-done', { ...data, ...result });
+      return result;
     }
 
     if (job.name === JOB_NAMES.maintenance.analyticsDailyRollup) {
@@ -291,6 +325,16 @@ async function registerSchedulers(): Promise<void> {
     });
 
     await maintenanceQueue.upsertJobScheduler(
+      'learning-path-progress-reconcile-scheduler',
+      { every: 86_400_000 },
+      { name: JOB_NAMES.maintenance.learningPathProgressReconcile, data: {} }
+    );
+    log.info('learning-path-progress-reconcile-scheduler-registered', {
+      name: JOB_NAMES.maintenance.learningPathProgressReconcile,
+      everyMs: 86_400_000
+    });
+
+    await maintenanceQueue.upsertJobScheduler(
       'member-activity-reconcile-scheduler',
       { every: 86_400_000 },
       { name: JOB_NAMES.maintenance.memberActivityReconcile, data: {} }
@@ -369,15 +413,11 @@ worker.on('failed', (job, err) =>
 );
 worker.on('error', (err) => log.error('maintenance-worker-error', { error: errorMessage(err) }));
 
-const shutdown = async (signal: string) => {
-  log.info('maintenance-worker-shutdown', { signal });
+registerWorkerShutdown('maintenance', async () => {
+  log.info('maintenance-worker-shutdown');
   await worker.close();
   await maintenanceQueue.close();
   await Promise.all(courseBuildQueues.map((queue) => queue.close()));
   await schedulerConnection.quit();
   await connection.quit();
-  process.exit(0);
-};
-
-process.on('SIGTERM', () => void shutdown('SIGTERM'));
-process.on('SIGINT', () => void shutdown('SIGINT'));
+});

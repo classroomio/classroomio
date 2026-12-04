@@ -100,7 +100,7 @@
   }
 
   function readBox(element: Element | null): TargetBox | null {
-    if (!element) return null;
+    if (!element || getComputedStyle(element).visibility === 'hidden') return null;
 
     const rect = element.getBoundingClientRect();
     if (rect.width === 0 || rect.height === 0) return null;
@@ -173,7 +173,8 @@
     if (!element) return;
 
     const rect = element.getBoundingClientRect();
-    const isInView = rect.top >= 0 && rect.bottom <= window.innerHeight;
+    const visibleBottom = isCompact ? window.innerHeight - popoverHeight - VIEWPORT_MARGIN : window.innerHeight;
+    const isInView = rect.top >= 0 && rect.bottom <= visibleBottom && rect.left >= 0 && rect.right <= window.innerWidth;
     if (isInView) return;
 
     element.scrollIntoView({
@@ -202,6 +203,7 @@
     if (!step) return;
 
     completeStep(step);
+    measure();
 
     if (isLastStep) {
       finish('done');
@@ -233,6 +235,8 @@
 
   function handleDocumentKeydown(event: KeyboardEvent) {
     if (event.key === 'Escape') {
+      if (!isVisible || !popoverElement) return;
+
       event.preventDefault();
       finish('skipped');
 
@@ -258,11 +262,27 @@
   /** The popover's controls followed by the active step's target, so keyboard users can reach what the step points at. */
   function focusCycle(popover: HTMLElement) {
     const controls = Array.from(popover.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR));
-    const target = activeStep ? findTarget(activeStep) : null;
-    const targetControl = target?.matches(FOCUSABLE_SELECTOR) ? target : target?.querySelector(FOCUSABLE_SELECTOR);
-    if (!(targetControl instanceof HTMLElement)) return controls;
+    const targetControl = targetControlFor(activeStep ? findTarget(activeStep) : null);
+    if (!targetControl) return controls;
 
     return [...controls, targetControl];
+  }
+
+  function targetControlFor(target: Element | null): HTMLElement | null {
+    if (!target) return null;
+
+    const candidates =
+      target instanceof HTMLElement && target.matches(FOCUSABLE_SELECTOR)
+        ? [target, ...Array.from(target.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR))]
+        : Array.from(target.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR));
+
+    return candidates.find((candidate) => isShown(candidate)) ?? null;
+  }
+
+  function isShown(element: HTMLElement): boolean {
+    const rect = element.getBoundingClientRect();
+
+    return rect.width > 0 && rect.height > 0 && getComputedStyle(element).visibility !== 'hidden';
   }
 
   function handlePopoverKeydown(event: KeyboardEvent) {
@@ -333,14 +353,26 @@
   });
 
   $effect(() => {
-    const step = activeStep;
-    if (!open || !step || step.id === lastScrolledId) return;
+    const signature = steps.map((step) => `${step.id}:${step.target}`).join('\n');
+    if (!open || !signature) return;
 
-    lastScrolledId = step.id;
-    untrack(() => {
-      scrollTargetIntoView(step);
-      focusPopover();
-    });
+    untrack(() => scheduleMeasure());
+  });
+
+  $effect(() => {
+    const step = activeStep;
+    if (!open || !step) {
+      lastScrolledId = null;
+
+      return;
+    }
+
+    if (step.id !== lastScrolledId) {
+      lastScrolledId = step.id;
+      untrack(() => focusPopover());
+    }
+
+    scrollTargetIntoView(step);
   });
 </script>
 
@@ -364,7 +396,7 @@
     tabindex="-1"
     onkeydown={handlePopoverKeydown}
     class={cn(
-      'ui:bg-popover ui:text-popover-foreground ui:z-menu-elevated ui:fixed ui:flex ui:flex-col ui:gap-3 ui:border ui:p-4 ui:shadow-lg ui:outline-none',
+      'ui:bg-popover ui:text-popover-foreground ui:z-menu-elevated ui:fixed ui:flex ui:max-h-[calc(100dvh-1rem)] ui:flex-col ui:gap-3 ui:overflow-y-auto ui:border ui:p-4 ui:shadow-lg ui:outline-none',
       isCompact
         ? 'ui:inset-x-0 ui:bottom-0 ui:rounded-t-xl ui:border-b-0'
         : 'ui:w-80 ui:max-w-[calc(100vw-1rem)] ui:rounded-lg'

@@ -45,7 +45,7 @@
   import { getMentionableContent } from '$features/course/utils/content';
   import { refreshExercisePageData } from '$features/course/utils/exercise-page-utils';
   import { getRequestBaseUrl, apiClient } from '$lib/utils/services/api';
-  import { openUpgradeModal } from '$lib/utils/store/upgrade-modal';
+  import { openUpgradeModalFor } from '$lib/utils/store/upgrade-modal';
   import { isFreePlan } from '$lib/utils/store/org';
   import { t } from '$lib/utils/functions/translations';
   import { aiAssistantApi } from '$features/ai-assistant/api/ai-assistant.svelte';
@@ -106,9 +106,9 @@
   /** Statuses where the worker stops driving the run, so course data is worth refetching. */
   const RUN_SETTLED_STATUSES = new Set(['completed', 'failed', 'canceled', 'paused']);
 
-  // Read course id from the route. The chat panel is only mounted inside the
-  // course content layout, so `page.params.id` is always the active course.
-  const courseId = $derived(page.params?.id as string);
+  // Read course id from the route. Plain course pages carry it as `id`;
+  // path-mirror pages nest it under `courseId` next to the path `publicId`.
+  const courseId = $derived((page.params?.courseId ?? page.params?.id) as string);
 
   // Extract current lessonId/exerciseId from route params
   const currentLessonId = $derived(page.params?.lessonId as string | undefined);
@@ -136,7 +136,7 @@
 
   function handleSelectModel(id: AgentModelId) {
     if ($isFreePlan && paidModelIds.includes(id)) {
-      openUpgradeModal();
+      openUpgradeModalFor({ kind: 'agent-model', modelName: AGENT_MODELS[id].label });
       return;
     }
 
@@ -149,8 +149,8 @@
     }
   }
 
-  function handleLockedModelSelect() {
-    openUpgradeModal();
+  function handleLockedModelSelect(id: AgentModelId) {
+    openUpgradeModalFor({ kind: 'agent-model', modelName: AGENT_MODELS[id].label });
   }
 
   const tokenUsage = $derived(aiAssistantApi.status?.usage ?? null);
@@ -1295,7 +1295,7 @@
       if (model && isAgentModelId(model)) {
         if ($isFreePlan && paidModelIds.includes(model)) {
           isPreparingPrompt = false;
-          openUpgradeModal();
+          openUpgradeModalFor({ kind: 'agent-model', modelName: AGENT_MODELS[model].label });
           return;
         }
 

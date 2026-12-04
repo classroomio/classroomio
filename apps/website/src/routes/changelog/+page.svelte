@@ -1,98 +1,199 @@
 <script lang="ts">
-  import { BlurFade } from '@cio/ui/custom/animation/blurfade';
-  import { MachineCertificatePress } from '@cio/ui/custom/animation/machines';
-  import { PageSignupCTA, ChangelogFeatured, ChangelogTimeline } from '$lib/components';
-  import { CtaButton } from '$lib/components/ui';
+  import { onMount } from 'svelte';
+  import type { ChangelogEntry } from '$lib/utils/types';
+  import PrototypeHead from '$lib/components/homepage/prototype-head.svelte';
+  import CtaSection from '$lib/components/homepage/cta-section.svelte';
+  import { loadPrototypeScripts } from '$lib/utils/load-prototype-scripts';
 
   let { data } = $props();
 
+  type TagKey = 'n' | 'i' | 'f';
+
+  const TAG_MAP: Record<string, TagKey> = {
+    New: 'n',
+    Improved: 'i',
+    Fixed: 'f'
+  };
+
+  const TAG_LABELS: Record<TagKey, string> = {
+    n: 'New',
+    i: 'Improved',
+    f: 'Fixed'
+  };
+
+  function getFilterCats(entry: ChangelogEntry): string {
+    const cats = entry.tags.map((tag) => TAG_MAP[tag]).filter(Boolean);
+    return cats.length > 0 ? cats.join(' ') : 'n';
+  }
+
+  function getTagKeys(entry: ChangelogEntry): TagKey[] {
+    const keys = entry.tags.map((tag) => TAG_MAP[tag]).filter(Boolean);
+    return keys.length > 0 ? keys : ['n'];
+  }
+
+  function getSearchText(entry: ChangelogEntry): string {
+    return `${entry.title} ${entry.summary ?? ''}`.toLowerCase();
+  }
+
+  function formatVersion(dateStr: string): string {
+    const date = new Date(dateStr);
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `v${year}.${month}.${day}`;
+  }
+
+  function formatDate(dateStr: string): string {
+    const date = new Date(dateStr);
+    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  }
+
+  function countChanges(entry: ChangelogEntry): number {
+    return Math.max(1, entry.tags.length);
+  }
+
+  const tagCounts = $derived(
+    (['n', 'i', 'f'] as TagKey[]).reduce(
+      (counts, key) => {
+        counts[key] = data.entries.filter((entry) => entry.tags.some((tag) => TAG_MAP[tag] === key)).length;
+        return counts;
+      },
+      {} as Record<TagKey, number>
+    )
+  );
+
   const latestEntry = $derived(data.entries[0]);
-  const earlierEntries = $derived(data.entries.slice(1));
+
+  onMount(() => loadPrototypeScripts(['/home/kit.js', '/home/stories.js', '/home/flow.js', '/home/resources.js']));
 </script>
 
-<svelte:head>
-  <title>Changelog | ClassroomIO</title>
-  <meta
-    name="description"
-    content="Every new feature, improvement and fix we ship to ClassroomIO, updated every week."
-  />
-  <link rel="alternate" type="text/markdown" href="/changelog.md" />
-  <link rel="alternate" type="application/atom+xml" title="ClassroomIO changelog" href="/changelog.xml" />
-</svelte:head>
+<PrototypeHead
+  title="Changelog · ClassroomIO"
+  description="What changed in ClassroomIO each week."
+  stylesheets={['/home/resources.css']}
+/>
 
-<section>
-  <div class="relative px-4 pt-[72px] md:px-6 lg:pt-[88px]">
-    <div
-      class="rounded-t-wash relative mx-auto max-w-[1400px] overflow-hidden bg-[linear-gradient(135deg,#f7f9fc_0%,#eef2fa_60%,#e5ecf7_100%)] px-6 py-16 md:px-10 lg:py-24"
-    >
-      <div class="cio-dotfield pointer-events-none absolute inset-0" aria-hidden="true"></div>
-
-      <div
-        class="changelog-machine pointer-events-none absolute top-1/2 -right-16 hidden h-[560px] w-[820px] -translate-y-1/2 opacity-30 md:block lg:-right-8"
-        aria-hidden="true"
-      >
-        <MachineCertificatePress class="h-full w-full" />
-      </div>
-      <div
-        class="pointer-events-none absolute right-0 bottom-0 left-0 h-24 bg-gradient-to-b from-transparent to-gray-50"
-        aria-hidden="true"
-      ></div>
-
-      <div
-        class="max-w-content relative z-10 mx-auto flex flex-col items-center text-center lg:items-start lg:text-left"
-      >
-        <BlurFade duration={0.6} once>
-          <h1 class="text-display max-w-[1040px] text-balance text-gray-950">
-            Shipping every week.
-            <em class="text-blue-700 not-italic">See what's new.</em>
-          </h1>
-        </BlurFade>
-        <BlurFade duration={0.6} delay={0.15} once>
-          <p class="text-lead mt-6 max-w-[580px] text-pretty">
-            New features, improvements and fixes in ClassroomIO, straight from the team.
-          </p>
-        </BlurFade>
-      </div>
+<main id="top" class="kit">
+  <section class="bh" data-hero>
+    <div class="bh-bg" aria-hidden="true">
+      <span class="bh-grid"></span>
+      <i class="bh-orb o1"></i><i class="bh-orb o2"></i><i class="bh-orb o3"></i>
+      <span class="bh-ring r1"></span><span class="bh-ring r2"></span><span class="bh-ring r3"></span>
+      <span class="bh-dot d1"></span><span class="bh-dot d2"></span><span class="bh-dot d3"></span><span
+        class="bh-dot d4"
+      ></span>
     </div>
-  </div>
+    <div class="bh-in">
+      {#if latestEntry}
+        <a class="ch-badge k-fade" style="--d:0" href={latestEntry.url}><b>New</b>{latestEntry.title}</a>
+      {/if}
+      <h1 class="r-title k-fade" style="--d:1">
+        What's new<br />in ClassroomIO.
+      </h1>
+      <p class="r-sub k-fade" style="--d:2">
+        Every update we ship, newest first. Filter by new features, improvements or fixes.
+      </p>
+    </div>
+  </section>
 
-  <div class="bg-gray-50 px-6 py-16 md:px-10 md:py-24">
-    {#if latestEntry}
-      <div class="mx-auto flex w-full max-w-[1400px] flex-col gap-16">
-        <ChangelogFeatured entry={latestEntry} />
-
-        {#if earlierEntries.length > 0}
-          <div class="max-w-lede mx-auto w-full">
-            <h2 class="text-label mb-8 font-mono text-gray-500 uppercase">Earlier updates</h2>
-            <ChangelogTimeline entries={earlierEntries} />
+  <section class="bl" aria-label="All updates">
+    <div class="bl-head">
+      <div class="bl-chips" role="toolbar" aria-label="Filter by type of change" data-blog-chips>
+        <button type="button" class="on" data-filter="all">View all <em>{data.entries.length}</em></button>
+        {#each Object.entries(TAG_LABELS) as [key, label] (key)}
+          {#if tagCounts[key as TagKey] > 0}
+            <button type="button" data-filter={key}>{label} <em>{tagCounts[key as TagKey]}</em></button>
+          {/if}
+        {/each}
+      </div>
+      <label class="r-search small"
+        ><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg
+        ><input type="search" placeholder="Search updates" data-blog-search aria-label="Search updates" /></label
+      >
+    </div>
+    <div class="bl-grid" data-blog-grid>
+      {#each data.entries as entry, index (entry.id)}
+        {@const tagKeys = getTagKeys(entry)}
+        <a
+          class="b-card"
+          href={entry.url}
+          data-cat={getFilterCats(entry)}
+          data-q={getSearchText(entry)}
+          style="--i:{index}"
+        >
+          <div class="b-img">
+            {#if entry.coverUrl}
+              <img class="rc-img" src={entry.coverUrl} alt="" loading="lazy" />
+            {:else}
+              <div class="th th-cert" aria-hidden="true">
+                <div class="th-crt-back"></div>
+                <div class="th-crt">
+                  <small>ClassroomIO</small><strong>{entry.title}</strong>
+                  <span class="th-crt-foot"
+                    ><i></i><span class="th-seal"
+                      ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" /></svg></span
+                    ></span
+                  >
+                </div>
+              </div>
+            {/if}
           </div>
-        {/if}
-      </div>
-      <div class="mt-12 flex justify-center">
-        <CtaButton variant="secondary" href="https://feedback.classroomio.com/updates" arrow>
-          See older updates
-        </CtaButton>
-      </div>
-    {:else}
-      <div class="mx-auto flex max-w-[480px] flex-col items-center gap-5 text-center">
-        <p class="text-lead text-gray-500">We couldn't load the changelog right now.</p>
-        <CtaButton href="https://feedback.classroomio.com/updates" arrow>View updates on UserJot</CtaButton>
-      </div>
+          {#if index === 0}
+            <span class="r-tag b-cat t-product">Latest</span>
+          {/if}
+          <h3>{entry.title}</h3>
+          {#if entry.summary}
+            <p class="b-desc">{entry.summary}</p>
+          {/if}
+          <div class="b-by rc-by">
+            <span class="rc-kinds">
+              {#each tagKeys as tagKey (tagKey)}
+                <b class="k k-{tagKey}" title={TAG_LABELS[tagKey]}>{tagKey.toUpperCase()}</b>
+              {/each}
+            </span>
+            <span
+              ><b>{formatVersion(entry.publishedAt)}</b><small
+                >{formatDate(entry.publishedAt)} · {countChanges(entry)} change{countChanges(entry) === 1
+                  ? ''
+                  : 's'}</small
+              ></span
+            >
+          </div>
+        </a>
+      {/each}
+    </div>
+    <p class="bl-empty" data-blog-empty hidden>No updates match. Try another filter or a shorter search.</p>
+    {#if data.entries.length > 0}
+      <p class="rc-end">
+        That's everything we've shipped recently. Older updates are on our <a
+          href="https://feedback.classroomio.com/updates">feedback board</a
+        >.
+      </p>
     {/if}
-  </div>
+  </section>
 
-  <PageSignupCTA
-    header="Turn what your team already knows into training."
-    subText="ClassroomIO helps you convert docs, policies, videos, and internal knowledge into courses, quizzes, certificates, and completion evidence."
-    btnLabel="Start for free"
-    link="/signup"
-    demo={false}
-  />
-</section>
+  <section class="nlb" aria-label="Subscribe to our newsletter">
+    <span class="nlb-orb o1"></span><span class="nlb-orb o2"></span>
+    <div class="nlb-in">
+      <h2 class="nlb-title">Stay connected</h2>
+      <p class="nlb-sub">Every release, in your inbox.</p>
+      <form class="nlb-form" data-newsletter novalidate>
+        <input
+          type="email"
+          name="email"
+          placeholder="Email address"
+          autocomplete="email"
+          required
+          aria-label="Email address"
+        />
+        <button type="submit"
+          ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3L10 14" /><path d="M21 3l-7 18-4-7-7-4z" /></svg
+          >Subscribe</button
+        >
+      </form>
+      <p class="nlb-note" data-nl-note>No spam. Unsubscribe any time.</p>
+    </div>
+  </section>
 
-<style>
-  .changelog-machine {
-    --machine-ink: var(--color-blue-700);
-    --machine-face: #eef2fa;
-  }
-</style>
+  <CtaSection />
+</main>

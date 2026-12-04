@@ -153,7 +153,7 @@ describe('reading a product site', () => {
       'Home',
       [],
       '',
-      '<a href="https://acme.com/calculator">Pricing</a> <a href="https://acme.com/pricing">Pricing</a>'
+      '<a href="https://acme.com/pricing">Pricing</a> <a href="https://acme.com/calculator">Pricing</a>'
     );
     const fetcher = fixture({
       'https://acme.com/': { body: home },
@@ -164,6 +164,7 @@ describe('reading a product site', () => {
     const result = await readSource(options(fetcher));
 
     expect(read(result)).toContain('https://acme.com/pricing');
+    expect(read(result)).toContain('https://acme.com/calculator');
   });
 
   it('reads the pricing page in the language the site is read in, even after one in another language', async () => {

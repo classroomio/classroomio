@@ -272,7 +272,8 @@
   }
 
   function restoreCheckoutHandoff() {
-    const handoff = readCustomiseHandoff();
+    const workspaceId = flowState?.organization?.id ?? $currentOrg.id;
+    const handoff = readCustomiseHandoff(workspaceId);
     if (!handoff) return;
 
     clearCustomiseHandoff();
@@ -285,12 +286,17 @@
 
   onMount(() => {
     restoreSavedDraft();
-    restoreCheckoutHandoff();
-    void onboardingFlowApi.load();
+    void onboardingFlowApi.load().then(restoreCheckoutHandoff);
     void onboardingFlowApi.refreshStarter();
 
     const unregisterHandoff = onUpgradeCheckoutHandoff(() => {
-      writeCustomiseHandoff({ orgName, brandColour, theme: upgradeTheme ?? theme, logo: logoChoice });
+      writeCustomiseHandoff({
+        orgId: $currentOrg.id,
+        orgName,
+        brandColour,
+        theme: upgradeTheme ?? theme,
+        logo: logoChoice
+      });
     });
 
     return () => {

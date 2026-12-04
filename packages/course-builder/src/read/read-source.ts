@@ -194,9 +194,11 @@ export function withRecentResponses(fetcher: DiscoveryFetcher, signal: AbortSign
   const forgetOldest = () => forget(recent.keys().next().value!);
 
   return {
-    robots: (origin) => untilAborted(fetcher.robots(origin), signal),
+    robots: (origin) => untilAborted(fetcher.robots(origin, signal), signal),
     get(url, options) {
-      const key = `${options?.accept ?? ''} ${url}`;
+      // The redirect policy closes over the read's fixed scope, so it is the same for every call of one read: only
+      // the response mode and the fetch limits tell cached answers apart.
+      const key = `${options?.binary ? 'bytes' : 'text'}|${options?.accept ?? ''}|${options?.maxBytes ?? ''} ${url}`;
       const cached = recent.get(key);
       if (cached) return cached;
 
@@ -293,6 +295,8 @@ interface ReaderState {
   pdfsRead: number;
   /** The pricing, about and contact pages read, by kind: each kind is read once per language. */
   singlesRead: Map<SinglePageKind, SingleRead[]>;
+  /** Same-kind pages left out as duplicates, by kind: read again when the locale choice removes their kind's reader. */
+  singlesSkipped: Map<SinglePageKind, string[]>;
   /** Product-site pages that need rendering, read after the pages that do not. */
   deferredShells: Set<string>;
   /** The responses of deferred shells, so a shell is not fetched again when its render comes. */
@@ -335,9 +339,13 @@ async function seedInventory(state: ReaderState): Promise<void> {
       if (response.status === 200) {
         state.llms = parseLlmsTxt(stripAgentPreamble(response.body));
         for (const link of state.llms.links) {
-          const page = pageOfMarkdownCopy(link.url);
-          if (page) state.listedCopies.set(normalizePageUrl(page), link.url);
-          add(page ?? link.url, 'llms-txt');
+          try {
+            const page = pageOfMarkdownCopy(link.url);
+            if (page) state.listedCopies.set(normalizePageUrl(page), link.url);
+            add(page ?? link.url, 'llms-txt');
+          } catch {
+            state.failures.push({ url: link.url, reason: 'llms-txt-unreadable' });
+          }
         }
       }
     } catch {
@@ -346,25 +354,41 @@ async function seedInventory(state: ReaderState): Promise<void> {
   }
 
   const origin = new URL(scope.root).origin;
+  let robotsStop: 'blocked' | 'rate-limited' | null = null;
   const robots = await fetcher.robots(origin).catch((error: unknown) => {
-    if (!(error instanceof FetchError) || error.reason !== 'blocked') throw error;
+    if (error instanceof FetchError && (error.reason === 'blocked' || error.reason === 'rate-limited')) {
+      robotsStop = error.reason;
 
-    return null;
+      return null;
+    }
+
+    throw error;
   });
   if (!robots) {
-    stopAsBlocked(state, `${origin}/robots.txt`);
+    stopAsUnavailable(state, `${origin}/robots.txt`, robotsStop ?? 'blocked');
+
     return;
   }
 
   for (const path of robots.allowPaths) add(new URL(path, scope.root).href, 'robots-allow');
 }
 
-/** Ends a read the host refused before any page was asked for: every waiting page is recorded as blocked. */
-function stopAsBlocked(state: ReaderState, url: string): void {
-  state.stoppedByBlocks = true;
-  state.failures.push({ url, reason: 'blocked' });
+/** Ends a read the host refused or throttled before any page was asked for: every waiting page is recorded as such. */
+function stopAsUnavailable(state: ReaderState, url: string, reason: 'blocked' | 'rate-limited'): void {
+  if (reason === 'blocked') {
+    state.stoppedByBlocks = true;
+    state.failures.push({ url, reason: 'blocked' });
+    for (const entry of state.inventory.all()) {
+      if (entry.status === 'pending') state.inventory.mark(entry.url, 'blocked', 'the host refused robots.txt');
+    }
+
+    return;
+  }
+
+  state.stoppedByRateLimit = true;
+  state.failures.push({ url, reason: 'rate-limited' });
   for (const entry of state.inventory.all()) {
-    if (entry.status === 'pending') state.inventory.mark(entry.url, 'blocked', 'the host refused robots.txt');
+    if (entry.status === 'pending') state.inventory.mark(entry.url, 'rate-limited', 'the host rate-limited robots.txt');
   }
 }
 
@@ -457,7 +481,8 @@ function fileTypeOf(response: FetchResponse): string | null {
   return type;
 }
 
-/** A quarter of the source's read time may go to rendering; without a deadline there is no budget. */
+/** A quarter of the source's read time may go to rendering, and no single render spends past it; without a deadline
+ * there is no budget. */
 function renderBudgetMs(state: ReaderState): number {
   const { deadlineAt } = state.options;
 
@@ -504,7 +529,7 @@ async function renderShell(state: ReaderState, response: FetchResponse) {
   let startedAt: number | null = null;
   try {
     rendered = await renderer.render(response.url, {
-      timeoutMs: RENDER_TIMEOUT_MS,
+      timeoutMs: Math.min(RENDER_TIMEOUT_MS, Math.max(0, renderBudgetMs(state) - state.renderSpentMs)),
       signal: state.signal,
       onStart: () => {
         startedAt = clockOf(state.options)();
@@ -766,8 +791,17 @@ async function readCaptions(state: ReaderState, media: PageMedia): Promise<numbe
     if (state.videosAsked.has(video.embedUrl) || !/youtu\.?be/i.test(video.embedUrl)) continue;
 
     state.videosAsked.add(video.embedUrl);
-    const asked = provider({ url: video.embedUrl, title: video.title }, { signal: state.signal });
-    const captions = await untilAborted(asked, state.signal).catch(() => null);
+    let captions: Awaited<ReturnType<CaptionsProvider>> | null;
+    try {
+      captions = await untilAborted(
+        provider({ url: video.embedUrl, title: video.title }, { signal: state.signal }),
+        state.signal
+      );
+    } catch {
+      state.signal.throwIfAborted();
+
+      continue;
+    }
     if (!captions) continue;
 
     const canonicalUrl = normalizePageUrl(captions.url);
@@ -1023,6 +1057,7 @@ function captureImages(state: ReaderState, media: PageMedia, pageUrl: string): v
     }
 
     const stored = pending.then((storedUrl) => {
+      if (state.signal.aborted) return;
       image.storedUrl = storedUrl;
       if (!storedUrl) state.failures.push({ url: image.url, reason: 'image-capture-failed' });
     });
@@ -1096,6 +1131,13 @@ function decideLocale(state: ReaderState, page: ReadPage): void {
     delete state.media[id];
     state.inventory.mark(id, 'other-locale', readPage.locale ?? undefined);
   }
+  for (const [kind, keys] of state.singlesSkipped) {
+    const readers = state.singlesRead.get(kind) ?? [];
+    if (readers.some((reader) => sameLanguage(state.locale, reader.locale))) continue;
+
+    for (const key of keys) state.inventory.retry(key);
+  }
+  state.singlesSkipped.clear();
 }
 
 interface ParentChoice {
@@ -1349,12 +1391,12 @@ export async function readSource(options: ReadSourceOptions): Promise<ReadSource
     pdfsQueued: new Set(),
     pdfsRead: 0,
     singlesRead: new Map(),
+    singlesSkipped: new Map(),
     videosAsked: new Set(),
     deferredShells,
     keptShells: new Map()
   };
   const nextPage = () => state.inventory.nextPending();
-  const representations: Partial<Record<Representation, number>> = {};
   let offBrand = false;
   let relevanceChecked = ownershipProven(options.source);
 
@@ -1385,9 +1427,11 @@ export async function readSource(options: ReadSourceOptions): Promise<ReadSource
       continue;
     }
 
-    const single = state.productSite && !isPdf ? singlePageKind(entry.url, entry.linkText) : null;
+    const single = state.productSite && !isPdf ? singlePageKind(entry.url) : null;
     if (single && singleAlreadyRead(state, single, entry.url)) {
       state.inventory.mark(entry.url, 'out-of-scope', `one ${single} page is enough`);
+      state.singlesSkipped.set(single, [...(state.singlesSkipped.get(single) ?? []), entry.key]);
+
       continue;
     }
 
@@ -1464,9 +1508,12 @@ export async function readSource(options: ReadSourceOptions): Promise<ReadSource
       const reserved = { locale: outcome.locale, urlLanguage: urlLanguageOf(entry.url) };
       state.singlesRead.set(reservedKind, [...(state.singlesRead.get(reservedKind) ?? []), reserved]);
     }
-    state.inventory.mark(entry.url, 'read');
+    state.inventory.mark(
+      entry.url,
+      outcome.canonicalUrl === normalizePageUrl(entry.url) ? 'read' : 'duplicate',
+      outcome.canonicalUrl === normalizePageUrl(entry.url) ? undefined : `redirects to ${outcome.canonicalUrl}`
+    );
     if (outcome.canonicalUrl !== normalizePageUrl(entry.url)) state.inventory.mark(outcome.canonicalUrl, 'read');
-    representations[outcome.representation] = (representations[outcome.representation] ?? 0) + 1;
 
     const media = withinPage(state, outcome.url, () => pageMedia(outcome.content, outcome.html, outcome.url)) ?? {
       images: [],
@@ -1477,8 +1524,7 @@ export async function readSource(options: ReadSourceOptions): Promise<ReadSource
     state.media[outcome.canonicalUrl] = media;
     options.onPage?.(outcome, media);
     if (isPdf) state.pdfsRead += 1;
-    const captioned = await readCaptions(state, media);
-    if (captioned) representations.captions = (representations.captions ?? 0) + captioned;
+    await readCaptions(state, media);
 
     if (!state.feedsRead && outcome.html) await readFeeds(state, outcome.html, outcome.url).catch(() => undefined);
     withinPage(state, outcome.url, () => {
@@ -1511,6 +1557,11 @@ export async function readSource(options: ReadSourceOptions): Promise<ReadSource
     : buildEntries(state);
   const { pages, readCount } = arrangePages(entries, state.failures);
   const captionPages = [...state.pages.values()].filter((page) => page.representation === 'captions').length;
+  /** What the result actually holds: pages a later locale choice removed no longer count. */
+  const representations: Partial<Record<Representation, number>> = {};
+  for (const page of state.pages.values()) {
+    representations[page.representation] = (representations[page.representation] ?? 0) + 1;
+  }
   const assessed = assessCompleteness(readCount, state.inventory.publicCount() + captionPages, 'link-closure');
   const completeness =
     state.sitemapCapped && assessed.status === 'complete' ? { ...assessed, status: 'partial' as const } : assessed;

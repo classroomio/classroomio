@@ -55,3 +55,11 @@
     </h2>
   {/snippet}
 </Story>
+
+<Story name="Playground" args={{ text: 'Tell us about your team', highlight: 'your team', variant: 'mark' }}>
+  {#snippet template(args)}
+    <h1 class="max-w-xl text-3xl font-semibold">
+      <HighlightText {...args} />
+    </h1>
+  {/snippet}
+</Story>

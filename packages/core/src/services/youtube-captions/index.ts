@@ -15,6 +15,7 @@ import {
 import { SupadataAdapter } from './supadata-adapter';
 import type {
   YoutubeCaptionBilling,
+  YoutubeCaptionBudget,
   YoutubeCaptionFetchResult,
   YoutubeCaptionOutcome,
   YoutubeCaptionUnavailable
@@ -26,6 +27,7 @@ const ASYNC_PENDING_CACHE_TTL_MINUTES = 15;
 const UNATTRIBUTED_COURSE_ID = '00000000-0000-0000-0000-000000000000';
 const PROVIDER_COST_CENTS_PER_CALL = 1;
 const PROVIDER_COST_USD_PER_CALL = PROVIDER_COST_CENTS_PER_CALL / 100;
+const RESERVE_RETRY_DELAYS_MS = [200, 400, 800, 1600, 3200];
 
 export interface FetchAndCacheYoutubeCaptionsInput {
   youtubeVideoId: string;
@@ -91,7 +93,8 @@ export async function fetchAndCacheYoutubeCaptions(
 
   const selfHosted = isSelfHostedInstance();
   if ('budget' in billing) {
-    if (!(await billing.budget.reserve(PROVIDER_COST_USD_PER_CALL))) {
+    const verdict = await reserveCaptionBudget(billing.budget, signal);
+    if (verdict !== 'reserved') {
       return { unavailable: true, reason: 'budget_exhausted', providerCalls: 0 };
     }
     if (signal?.aborted) {
@@ -142,6 +145,34 @@ export async function fetchAndCacheYoutubeCaptions(
   return { ...result, providerCalls };
 }
 
+/**
+ * Holds one provider call's cost against a caller's budget. A `wait` verdict only means other reservations hold the
+ * rest for now, so it is retried with backoff until the call's own signal aborts it; `spent` ends the wait at once.
+ */
+async function reserveCaptionBudget(budget: YoutubeCaptionBudget, signal?: AbortSignal): Promise<'reserved' | 'spent'> {
+  for (let attempt = 0; ; attempt += 1) {
+    const verdict = await budget.reserve(PROVIDER_COST_USD_PER_CALL);
+    if (verdict !== 'wait') return verdict;
+
+    signal?.throwIfAborted();
+    const delayMs = RESERVE_RETRY_DELAYS_MS[Math.min(attempt, RESERVE_RETRY_DELAYS_MS.length - 1)];
+    if (attempt >= RESERVE_RETRY_DELAYS_MS.length) return 'spent';
+
+    await new Promise<void>((resolve, reject) => {
+      const timer = setTimeout(resolve, delayMs);
+      timer.unref?.();
+      signal?.addEventListener(
+        'abort',
+        () => {
+          clearTimeout(timer);
+          reject(signal.reason);
+        },
+        { once: true }
+      );
+    });
+  }
+}
+
 /** Charges the org, or the caller's budget, even when the call throws — Supadata bills on request. */
 async function callProviderAndBill(input: {
   apiKey: string;
@@ -163,6 +194,21 @@ async function callProviderAndBill(input: {
 }
 
 /**
+ * Records one provider call's cost against the reservation the fetch made. The settlement is a single atomic
+ * statement, so a failure leaves the reservation held and the cost unrecorded; one retry recovers the transient
+ * failure without losing the transcript, and over-counts at most one call's cost when the first attempt had committed.
+ */
+async function settleCaptionBudget(budget: YoutubeCaptionBudget, providerCalls: number): Promise<void> {
+  const reserved = PROVIDER_COST_USD_PER_CALL;
+  const cost = PROVIDER_COST_USD_PER_CALL * providerCalls;
+  try {
+    await budget.settle(reserved, cost);
+  } catch {
+    await budget.settle(reserved, cost);
+  }
+}
+
+/**
  * Wrapped so a metering failure can never lose a transcript we already paid for. A caller's budget settles the
  * reservation the fetch made; the org is debited only when it pays.
  */
@@ -173,7 +219,7 @@ async function debitCaptionFetch(
 ): Promise<void> {
   try {
     if ('budget' in billing) {
-      await billing.budget.settle(PROVIDER_COST_USD_PER_CALL, PROVIDER_COST_USD_PER_CALL * providerCalls);
+      await settleCaptionBudget(billing.budget, providerCalls);
       return;
     }
     if (providerCalls <= 0 || selfHosted) {

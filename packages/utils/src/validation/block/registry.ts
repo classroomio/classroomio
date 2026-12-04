@@ -197,7 +197,7 @@ export type TCourseBuilderBlockPolicy<TInput = Record<string, unknown>> =
   | TWriterAuthoredPolicy<TInput>
   | TQuizAuthoredPolicy<TInput>;
 
-const MONTH_PATTERNS = [
+const MONTH_NAMES = [
   'jan(?:uary)?',
   'feb(?:ruary)?',
   'mar(?:ch)?',
@@ -210,7 +210,20 @@ const MONTH_PATTERNS = [
   'oct(?:ober)?',
   'nov(?:ember)?',
   'dec(?:ember)?'
-].map((name) => new RegExp(`\\b${name}\\b`));
+];
+const MONTH_PATTERNS = MONTH_NAMES.map((name) => new RegExp(`\\b${name}\\b`));
+
+/** A month or quarter match counts only when the rest of the label is also a date: a year, another month or nothing. */
+function hasOnlyDateParts(text: string): boolean {
+  const residue = text
+    .replace(/\b(?:19|20)\d{2}[-/.]\d{1,2}\b/g, '')
+    .replace(/\b(?:19|20)\d{2}\b/g, '')
+    .replace(/\bq[1-4]\b/g, '')
+    .replace(new RegExp(`\\b(?:${MONTH_NAMES.join('|')})\\b`, 'g'), '')
+    .replace(/[\s,./-]+/g, '');
+
+  return residue === '';
+}
 
 /** Where a chart label sits in time, for ordering: a year, a quarter or month of one, a month, or "Week 3"; else null. */
 export function chartTimeKey(label: string): number | null {
@@ -223,14 +236,32 @@ export function chartTimeKey(label: string): number | null {
   const quarter = text.match(/\bq([1-4])\b/)?.[1];
   const month = MONTH_PATTERNS.findIndex((pattern) => pattern.test(text));
   if (!year && !quarter && month < 0) return null;
+  if ((month >= 0 || quarter) && !hasOnlyDateParts(text)) return null;
 
   const within = numericMonth ? Number(numericMonth) : quarter ? Number(quarter) * 3 : month + 1;
 
   return Number(year ?? 0) * 100 + within;
 }
 
-const PARTS_OF_A_TOTAL =
-  /\b(?:of (?:the |all |a )?total|in total|share of|breakdown|distribution|make up|accounts? for)\b/i;
+/** The time basis a chart label is written in: what its time key counts, so a line never mixes bases. */
+export function chartTimeBasis(label: string): string | null {
+  const text = label.trim().toLowerCase();
+  const counted = text.match(/^(week|day|month|year)\s*\d+$/)?.[1];
+  if (counted) return counted;
+
+  const year = /\b(?:19|20)\d{2}\b/.test(text);
+  const numericMonth = /\b(?:19|20)\d{2}[-/.]\d{1,2}\b/.test(text);
+  const quarter = /\bq[1-4]\b/.test(text);
+  const month = MONTH_PATTERNS.some((pattern) => pattern.test(text));
+  if (!year && !quarter && !month) return null;
+  if ((month || quarter) && !hasOnlyDateParts(text)) return null;
+
+  return [year ? 'year' : null, numericMonth ? 'month' : quarter ? 'quarter' : month ? 'month' : null]
+    .filter(Boolean)
+    .join('-');
+}
+
+const PARTS_OF_A_TOTAL = /\b(?:of (?:the |all |a )?total|in total|share of|breakdown|make up|accounts? for)\b/i;
 
 /**
  * The chart rules code can check against what the cited text shows: at least 2 points; a pie or donut only for
@@ -255,11 +286,13 @@ export function chartFigureProblems(
   }
 
   const times = input.points.map((point) => chartTimeKey(point.label));
+  const bases = input.points.map((point) => chartTimeBasis(point.label));
+  const mixedBases = new Set(bases.filter((basis): basis is string => basis !== null)).size > 1;
   if (
     input.type === 'line' &&
-    times.some((time, index) => time === null || (index > 0 && time <= (times[index - 1] ?? Infinity)))
+    (mixedBases || times.some((time, index) => time === null || (index > 0 && time <= (times[index - 1] ?? Infinity))))
   ) {
-    return ['a line chart needs labels that are points in time, in order; use a bar chart'];
+    return ['a line chart needs labels that are points in time, on one time basis, in order; use a bar chart'];
   }
 
   return [];
@@ -286,12 +319,11 @@ export function chartFromTable(table: TBlockTable): {
 
   const total = table.rows.reduce((sum, row) => sum + row.value, 0);
   const times = table.rows.map((row) => chartTimeKey(row.label));
-  const type =
-    table.unit === '%' && Math.abs(total - 100) <= 1
-      ? 'pie'
-      : times.every((time, index) => time !== null && (index === 0 || time > (times[index - 1] ?? Infinity)))
-        ? 'line'
-        : 'bar';
+  const bases = new Set(table.rows.map((row) => chartTimeBasis(row.label)).filter((basis) => basis !== null));
+  const ordered =
+    times.every((time, index) => time !== null && (index === 0 || time > (times[index - 1] ?? Infinity))) &&
+    bases.size <= 1;
+  const type = table.unit === '%' && Math.abs(total - 100) <= 1 ? 'pie' : ordered ? 'line' : 'bar';
 
   return {
     title,

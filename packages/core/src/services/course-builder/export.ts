@@ -303,10 +303,14 @@ function catalogueBlockData(blockType: string, input: Record<string, unknown>): 
 
 /**
  * The stored data of a catalogued lesson block with the screenshots shown on its items, through its policy's
- * `withItemImage`. A screenshot that is not https is left out, and the block without its screenshots is used when
- * they make its data invalid; null when the block itself is not valid, before any screenshot is applied.
+ * `withItemImage`, and the screenshots that were actually applied. A screenshot that is not https is left out, and
+ * the block without its screenshots is used when they make its data invalid; null when the block itself is not valid,
+ * before any screenshot is applied.
  */
-function catalogueBlockDataWithImages(block: Extract<LessonBlock, { type: 'block' }>): Record<string, unknown> | null {
+function catalogueBlockDataWithImages(block: Extract<LessonBlock, { type: 'block' }>): {
+  data: Record<string, unknown>;
+  images: Array<{ url: string; alt: string }>;
+} | null {
   const baseData = catalogueBlockData(block.blockType, block.input);
   if (!baseData) return null;
 
@@ -314,14 +318,20 @@ function catalogueBlockDataWithImages(block: Extract<LessonBlock, { type: 'block
   const withItemImage = policy?.via === 'catalogue' && policy.by === 'writer' ? policy.withItemImage : undefined;
   const images = (block.images ?? []).filter((image) => isAgentImageUrl(image.url));
   const parsedInput = getBlockAgentAuthoring(block.blockType)?.inputSchema.safeParse(block.input);
-  if (!withItemImage || !images.length || !parsedInput?.success) return baseData;
+  if (!withItemImage || !images.length || !parsedInput?.success) return { data: baseData, images: [] };
 
+  const accepted: Array<{ url: string; alt: string }> = [];
   const input = images.reduce(
-    (shown, image) => withItemImage(shown, image.item, { url: image.url, alt: image.alt }),
+    (shown, image) => {
+      const next = withItemImage(shown, image.item, { url: image.url, alt: image.alt });
+      if (JSON.stringify(next) !== JSON.stringify(shown)) accepted.push({ url: image.url, alt: image.alt });
+
+      return next;
+    },
     parsedInput.data as Record<string, unknown>
   );
 
-  return catalogueBlockData(block.blockType, input) ?? baseData;
+  return { data: catalogueBlockData(block.blockType, input) ?? baseData, images: accepted };
 }
 
 interface PageContext {
@@ -438,11 +448,12 @@ function blockHtml(block: LessonBlock, labels: PackageLabels): string {
     case 'text':
       return demoteHeadings(block.html);
     case 'block': {
-      if (!catalogueBlockData(block.blockType, block.input)) return '';
+      const accepted = catalogueBlockDataWithImages(block);
+      if (!accepted) return '';
 
-      const images = (block.images ?? [])
-        .filter((image) => isAgentImageUrl(image.url))
-        .map((image) => `<figure><img src="${escapeHtml(image.url)}" alt="${escapeHtml(image.alt)}"></figure>`);
+      const images = accepted.images.map(
+        (image) => `<figure><img src="${escapeHtml(image.url)}" alt="${escapeHtml(image.alt)}"></figure>`
+      );
 
       return [textHtml(block), ...images].join('');
     }
@@ -544,9 +555,9 @@ function lessonBlocks(
     }
 
     if (block.type === 'block') {
-      const data = catalogueBlockDataWithImages(block);
-      if (data) flushNote();
-      push(data && ({ type: block.blockType, data } as TBlockDraft), block.blockType);
+      const accepted = catalogueBlockDataWithImages(block);
+      if (accepted) flushNote();
+      push(accepted && ({ type: block.blockType, data: accepted.data } as TBlockDraft), block.blockType);
       continue;
     }
 
@@ -637,8 +648,8 @@ function questionDraft(question: QuizQuestion, order: number, warnings: TCourseI
         questionTypeId: QUESTION_TYPE.TRUE_FALSE,
         settings: { correctValue: answer },
         options: [
-          { label: 'True', isCorrect: answer },
-          { label: 'False', isCorrect: !answer }
+          { label: question.options[0]?.label ?? 'True', isCorrect: answer },
+          { label: question.options[1]?.label ?? 'False', isCorrect: !answer }
         ]
       };
     }
@@ -731,9 +742,19 @@ export function toCourseImportDraft(
   courseKey: string,
   theme: TPageThemeStyle = DEFAULT_PAGE_THEME
 ): TCourseImportDraftPayloadWithBlocks {
-  const course = pkg.courses.find((entry) => entry.key === courseKey);
-  if (!course) throw new Error(`The learning package has no course "${courseKey}"`);
+  const matches = pkg.courses.filter((entry) => entry.key === courseKey);
+  if (!matches.length) throw new Error(`The learning package has no course "${courseKey}"`);
+  if (matches.length > 1) throw new Error(`The learning package has more than one course "${courseKey}"`);
 
+  return toCourseImportDraftEntry(pkg, matches[0], theme);
+}
+
+/** Converts one course of a package into the import draft the ClassroomIO course importer accepts. */
+function toCourseImportDraftEntry(
+  pkg: LearningPackage,
+  course: LearningPackage['courses'][number],
+  theme: TPageThemeStyle
+): TCourseImportDraftPayloadWithBlocks {
   const warnings: TCourseImportDraftWarning[] = [];
   const lessonOrder = course.sections.flatMap((section) => section.lessons.map((lesson) => lesson.title));
   const locale = SUPPORTED_LOCALES.includes(pkg.locale) ? pkg.locale : 'en';
@@ -812,5 +833,5 @@ export function toCourseImportDrafts(
   pkg: LearningPackage,
   theme: TPageThemeStyle = DEFAULT_PAGE_THEME
 ): TCourseImportDraftPayloadWithBlocks[] {
-  return pkg.courses.map((course) => toCourseImportDraft(pkg, course.key, theme));
+  return pkg.courses.map((course) => toCourseImportDraftEntry(pkg, course, theme));
 }

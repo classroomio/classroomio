@@ -416,19 +416,26 @@ describe('startEgressProxy', () => {
     const proxy = await startEgressProxy({ allowAddress: () => true });
 
     try {
-      const complete = await new Promise<boolean>((resolve) => {
+      const outcome = await new Promise<'complete' | 'cut-short' | 'request-error'>((resolve) => {
         const request = httpRequest(
           { host: '127.0.0.1', port: proxy.address.port, path: `http://127.0.0.1:${port}/` },
           (response) => {
+            let bytes = 0;
+            response.on('data', (chunk: Buffer) => {
+              bytes += chunk.length;
+            });
             response.resume();
-            response.on('close', () => resolve(response.complete));
+            response.on('close', () => {
+              if (response.statusCode !== 200 || bytes === 0) resolve('request-error');
+              else resolve(response.complete ? 'complete' : 'cut-short');
+            });
           }
         );
-        request.on('error', () => resolve(false));
+        request.on('error', () => resolve('request-error'));
         request.end();
       });
 
-      expect(complete).toBe(false);
+      expect(outcome).toBe('cut-short');
     } finally {
       await proxy.close();
       await new Promise<void>((resolve) => cutting.close(() => resolve()));
@@ -436,9 +443,16 @@ describe('startEgressProxy', () => {
   });
 
   it('opens no upstream connection for a client that left while its destination was resolved', async () => {
+    let pendingResolves = 0;
+    let bothPending!: () => void;
+    const bothPendingPromise = new Promise<void>((resolve) => {
+      bothPending = resolve;
+    });
     const proxy = await startEgressProxy({
       allowAddress: () => true,
       resolve: async () => {
+        pendingResolves += 1;
+        if (pendingResolves === 2) bothPending();
         await new Promise((resolve) => setTimeout(resolve, 200));
 
         return [{ address: '127.0.0.1', family: 4 }];
@@ -458,7 +472,8 @@ describe('startEgressProxy', () => {
         tunnelSocket.write(`CONNECT slow.example:${listenerPort} HTTP/1.1\r\nhost: slow.example\r\n\r\n`)
       );
       tunnelSocket.on('error', () => undefined);
-      await new Promise((resolve) => setTimeout(resolve, 50));
+      await bothPendingPromise;
+      expect(pendingResolves).toBe(2);
       plain.destroy();
       tunnelSocket.destroy();
       await new Promise((resolve) => setTimeout(resolve, 400));

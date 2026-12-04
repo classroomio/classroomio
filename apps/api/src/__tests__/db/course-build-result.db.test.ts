@@ -37,7 +37,7 @@ import {
 } from '@cio/db/queries/course-build';
 import * as schema from '@cio/db/schema';
 
-const shouldRun = Boolean(process.env.DATABASE_URL);
+const shouldRun = Boolean(process.env.TEST_DATABASE_URL);
 
 const scope = {
   websiteUrl: 'https://acme.com/',
@@ -138,31 +138,32 @@ const finished = {
 describe.skipIf(!shouldRun)('course build results (database)', () => {
   let organizationId = '';
   let profileId = '';
+  let userId = '';
 
   async function build(values: Record<string, unknown> = {}) {
     return createCourseBuildJob({ organizationId, profileId, scope, ...values } as never);
   }
 
   beforeAll(async () => {
-    profileId = randomUUID();
-    const email = `course-build-result-${profileId}@example.test`;
-    await db.insert(schema.user).values({ id: profileId, name: 'Builder', email, emailVerified: true });
-    await db
-      .insert(schema.profile)
-      .values({ id: profileId, fullname: 'Builder', username: `r${profileId.slice(0, 8)}`, email });
+    const id = randomUUID();
+    const email = `course-build-result-${id}@example.test`;
+    await db.insert(schema.user).values({ id, name: 'Builder', email, emailVerified: true });
+    userId = id;
+    await db.insert(schema.profile).values({ id, fullname: 'Builder', username: `r${id.slice(0, 8)}`, email });
+    profileId = id;
     const [organization] = await db
       .insert(schema.organization)
-      .values({ name: `course-build-result-${profileId.slice(0, 8)}` })
+      .values({ name: `course-build-result-${id.slice(0, 8)}` })
       .returning();
     organizationId = organization.id;
   }, 60_000);
 
   afterAll(async () => {
-    if (!organizationId) return;
-
-    await db.delete(schema.organization).where(eq(schema.organization.id, organizationId));
-    await db.delete(schema.profile).where(eq(schema.profile.id, profileId));
-    await db.delete(schema.user).where(eq(schema.user.id, profileId));
+    if (organizationId) {
+      await db.delete(schema.organization).where(eq(schema.organization.id, organizationId));
+    }
+    if (profileId) await db.delete(schema.profile).where(eq(schema.profile.id, profileId));
+    if (userId) await db.delete(schema.user).where(eq(schema.user.id, userId));
   });
 
   it('writes one row per build, which a repeat call replaces instead of duplicating', async () => {

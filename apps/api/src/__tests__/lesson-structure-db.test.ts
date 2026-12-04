@@ -3,7 +3,7 @@ import 'dotenv/config';
 import { randomUUID } from 'node:crypto';
 
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { eq, inArray } from 'drizzle-orm';
+import { eq, inArray, sql } from 'drizzle-orm';
 
 import {
   attachLessonBlock,
@@ -535,24 +535,29 @@ describe.skipIf(!hasDatabase)('lesson structure history', () => {
     const { db } = await import('@db/drizzle');
     const schema = await import('@db/schema');
     const email = `structure-round-trip-${Date.now()}@structure.test`;
-    const [user] = await db.insert(schema.user).values({ name: 'Author', email, emailVerified: true }).returning();
-    await db.insert(schema.profile).values({ id: user.id, email, fullname: 'Author', username: `author-${user.id}` });
-
-    const { draft } = await getCourseImportStructureService(ids.org, ids.course);
-    const saved = await createCourseImportDraft({
-      organizationId: ids.org,
-      createdByProfileId: user.id,
-      sourceType: 'course',
-      status: 'DRAFT',
-      title: draft.course.title,
-      locale: draft.course.locale,
-      summary: {},
-      draft,
-      warnings: draft.warnings,
-      sourceArtifacts: []
-    });
+    let userId: string | null = null;
+    let draftId: string | null = null;
 
     try {
+      const [user] = await db.insert(schema.user).values({ name: 'Author', email, emailVerified: true }).returning();
+      userId = user.id;
+      await db.insert(schema.profile).values({ id: user.id, email, fullname: 'Author', username: `author-${user.id}` });
+
+      const { draft } = await getCourseImportStructureService(ids.org, ids.course);
+      const saved = await createCourseImportDraft({
+        organizationId: ids.org,
+        createdByProfileId: user.id,
+        sourceType: 'course',
+        status: 'DRAFT',
+        title: draft.course.title,
+        locale: draft.course.locale,
+        summary: {},
+        draft,
+        warnings: draft.warnings,
+        sourceArtifacts: []
+      });
+      draftId = saved.id;
+
       await publishCourseImportDraftToExistingCourseService(ids.org, saved.id, {
         courseId: ids.course,
         syncMode: 'merge'
@@ -560,9 +565,11 @@ describe.skipIf(!hasDatabase)('lesson structure history', () => {
 
       expect(await getLessonBlocks(lessonId)).toEqual(blocks);
     } finally {
-      await db.delete(schema.courseImportDraft).where(eq(schema.courseImportDraft.id, saved.id));
-      await db.delete(schema.profile).where(eq(schema.profile.id, user.id));
-      await db.delete(schema.user).where(eq(schema.user.id, user.id));
+      if (draftId) await db.delete(schema.courseImportDraft).where(eq(schema.courseImportDraft.id, draftId));
+      if (userId) {
+        await db.delete(schema.profile).where(eq(schema.profile.id, userId));
+        await db.delete(schema.user).where(eq(schema.user.id, userId));
+      }
     }
   });
 
@@ -866,7 +873,26 @@ describe.skipIf(!hasDatabase)('lesson structure history', () => {
 
     await applyLegacyLessonContent(lessonId, { note: null }, { locale: 'fr' });
 
-    expect((await getLessonBlocks(lessonId))[0].contents).not.toHaveProperty('fr');
+    expect((await getLessonBlocks(lessonId))[0].contents).toEqual({
+      en: '<p>Before the image.</p>\n<p>After the image.</p>\n<p>One more line.</p>',
+      fr: null
+    });
+  });
+
+  it('gives a folded lesson its own copy of a shared first note, leaving the other lesson alone', async () => {
+    const { lessonId, before } = await createTextImageTextLesson('legacy-fold-shared');
+    const otherLessonId = await createLesson('legacy-fold-shared-other');
+    await attachLessonBlock(otherLessonId, { blockId: before.id });
+
+    const read = blocksToLegacyContent(await getLessonBlocks(lessonId)).note;
+    await applyLegacyLessonContent(lessonId, { note: `${read}\n<p>One more line.</p>` });
+
+    const folded = await getLessonBlocks(lessonId);
+    expect(folded.map((block) => block.type)).toEqual(['note', 'image']);
+    expect(folded[0].contents.en).toBe('<p>Before the image.</p>\n<p>After the image.</p>\n<p>One more line.</p>');
+    expect(folded[0].id).not.toBe(before.id);
+
+    expect(blocksToLegacyContent(await getLessonBlocks(otherLessonId)).note).toBe('<p>Before the image.</p>');
   });
 
   it('removes a locale from every note block without moving the notes or rewriting the other locales', async () => {
@@ -884,8 +910,8 @@ describe.skipIf(!hasDatabase)('lesson structure history', () => {
 
     const blocks = await getLessonBlocks(lessonId);
     expect(blocks.map((block) => block.type)).toEqual(['note', 'image', 'note']);
-    expect(blocks[0].contents).toEqual({ en: '<p>Before the image.</p>' });
-    expect(blocks[2].contents).toEqual({ en: '<p>After the image.</p>' });
+    expect(blocks[0].contents).toEqual({ en: '<p>Before the image.</p>', fr: null });
+    expect(blocks[2].contents).toEqual({ en: '<p>After the image.</p>', fr: null });
   });
 
   it('refuses to fold a note block whose text another writer changed after the fold read it', async () => {
@@ -909,8 +935,20 @@ describe.skipIf(!hasDatabase)('lesson structure history', () => {
     await editing;
 
     const fold = applyLegacyLessonContent(lessonId, { note: `${read}\n<p>One more line.</p>` });
-    await new Promise((resolve) => setTimeout(resolve, 300));
-    releaseEdit();
+    try {
+      await vi.waitFor(
+        async () => {
+          const [waiting] = await db.execute<{ waiting: string }>(
+            sql`select count(*) as waiting from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'`
+          );
+
+          expect(Number(waiting?.waiting ?? 0)).toBeGreaterThan(0);
+        },
+        { timeout: 10_000, interval: 25 }
+      );
+    } finally {
+      releaseEdit();
+    }
     await edit;
 
     await expect(fold).rejects.toMatchObject({ code: ErrorCodes.BLOCK_VERSION_CONFLICT });

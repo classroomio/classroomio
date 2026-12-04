@@ -1,4 +1,3 @@
-import { BudgetExceededError, ModelConfigError } from '../llm/types';
 import { isTextBearing, type PackageCourse, type PackageLesson, type QuizQuestion } from '../package/schema';
 import {
   lessonBlockEntries,
@@ -8,7 +7,7 @@ import {
 } from '../write/section-writer';
 import type { ConcurrencyLimiter } from '../understand/card-limiter';
 import { mapLimit } from '../util/map-limit';
-import { checkAnswerKey } from './answer-keys';
+import { checkAnswerKey, stopsChecking } from './answer-keys';
 import { checkLessonClaims, type ClaimResult, type ClaimSource } from './claims';
 import { lessonCodeChecks, type CodeCheckContext } from './code-checks';
 import { citedSourceText, figureProblems } from './conformance';
@@ -87,11 +86,6 @@ function reasonOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-/** A failure no retry can mend, which stops the whole check: the budget is spent or the model cannot be used. */
-export function stopsChecking(error: unknown): boolean {
-  return error instanceof BudgetExceededError || error instanceof ModelConfigError;
-}
-
 /** Runs a check up to `CHECK_ATTEMPTS` times while it fails with something a retry can mend. */
 export async function withRetries<Result>(check: () => Promise<Result>, signal?: AbortSignal): Promise<Result> {
   for (let attempt = 1; ; attempt++) {
@@ -158,6 +152,39 @@ export async function checkCourse(
   };
 }
 
+/** The block ids a lesson's text-bearing blocks cite. */
+function citedBlockIds(lessons: PackageLesson[]): Set<string> {
+  return new Set(
+    lessons.flatMap((lesson) =>
+      lesson.blocks.flatMap((block) =>
+        isTextBearing(block) ? block.citations.flatMap((citation) => citation.blockIds) : []
+      )
+    )
+  );
+}
+
+/**
+ * Questions of a course no surviving lesson supports: every block they cite is cited only by lessons that are gone.
+ * Taught nowhere in the course, they can only be answered from the sources.
+ */
+export function orphanedQuestions(course: PackageCourse, removed: PackageLesson[]): QuestionRef[] {
+  if (!removed.length) return [];
+
+  const surviving = new Set(course.sections.flatMap((section) => section.lessons.map((lesson) => lesson.key)));
+  const removedCited = citedBlockIds(removed.filter((lesson) => !surviving.has(lesson.key)));
+  if (!removedCited.size) return [];
+
+  const survivingCited = citedBlockIds(course.sections.flatMap((section) => section.lessons));
+
+  return courseQuestions(course).filter((ref) => {
+    const support = ref.question.supportBlockIds;
+
+    return (
+      support.length > 0 && support.every((id) => removedCited.has(id)) && !support.some((id) => survivingCited.has(id))
+    );
+  });
+}
+
 /**
  * Takes out the writer's catalogued blocks, a page entry's dashboards among them, checked by their figures whose
  * numbers the text they cite does not write as quantities in one unit form, or whose entry's `figures` rules them out,
@@ -172,6 +199,7 @@ export function withCheckedCatalogueBlocks(
     lessonBlockEntries(context.blockCatalogue ?? []).map((entry) => [entry.type, entry])
   );
   const removed: Array<{ target: string; reason: string }> = [];
+  const removedLessons: PackageLesson[] = [];
   const checkedLesson = (lesson: PackageLesson): PackageLesson[] => {
     const blocks = lesson.blocks.filter((block, index) => {
       const entry = block.type === 'block' ? catalogue.get(block.blockType) : undefined;
@@ -191,10 +219,37 @@ export function withCheckedCatalogueBlocks(
     if (blocks.some(isTextBearing)) return [{ ...lesson, blocks }];
 
     removed.push({ target: lessonTarget(lesson.key), reason: 'lesson removed: no text was left' });
+    removedLessons.push(lesson);
 
     return [];
   };
   const sections = course.sections.map((section) => ({ ...section, lessons: section.lessons.flatMap(checkedLesson) }));
+  const kept = removed.length ? { ...course, sections } : course;
+  const orphans = orphanedQuestions(kept, removedLessons).filter(
+    (ref) => ref.group === 'final' || ref.group === 'practice'
+  );
+  if (!orphans.length) return { course: kept, removed };
 
-  return { course: removed.length ? { ...course, sections } : course, removed };
+  const dropped = new Map<string, Set<number>>();
+  for (const ref of orphans) {
+    const indexes = dropped.get(ref.group) ?? new Set<number>();
+    indexes.add(ref.index);
+    dropped.set(ref.group, indexes);
+  }
+  const dropFrom = (questions: QuizQuestion[], group: string) =>
+    questions.filter((_, position) => !dropped.get(group)?.has(position + 1));
+  const orphaned = orphans.map((ref) => ({
+    target: questionTarget(ref.group, ref.index),
+    reason: 'its teaching left the course with its lesson'
+  }));
+
+  return {
+    course: {
+      ...kept,
+      sections: kept.sections.map((section) => ({ ...section, check: dropFrom(section.check, section.key) })),
+      finalQuiz: dropFrom(kept.finalQuiz, 'final'),
+      practiceTasks: dropFrom(kept.practiceTasks, 'practice')
+    },
+    removed: [...removed, ...orphaned]
+  };
 }

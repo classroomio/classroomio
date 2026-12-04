@@ -45,6 +45,7 @@ export type RgbColour = { r: number; g: number; b: number };
 export type TemplateSegment = { kind: 'text'; text: string } | { kind: 'slot'; name: string };
 
 export type CustomiseHandoff = {
+  orgId: string;
   orgName: string;
   brandColour: OnboardingCustomiseInput['brandColour'];
   theme: OnboardingCustomiseInput['landingTheme'];

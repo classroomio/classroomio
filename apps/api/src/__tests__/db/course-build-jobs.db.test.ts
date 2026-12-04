@@ -207,14 +207,18 @@ describe.skipIf(!shouldRun)('course build jobs (database)', () => {
 
       return true;
     });
+    write.catch(() => locked.release());
     await locked.reached;
     let isCancelDone = false;
     const cancel = queries.cancelCourseBuildJob(build.id).finally(() => {
       isCancelDone = true;
     });
-    await sleep(100);
-    expect(isCancelDone).toBe(false);
-    held.release();
+    try {
+      await sleep(100);
+      expect(isCancelDone).toBe(false);
+    } finally {
+      held.release();
+    }
 
     await expect(write).resolves.toBe(true);
     await expect(cancel).resolves.toMatchObject({ status: 'CANCELED' });
@@ -240,11 +244,15 @@ describe.skipIf(!shouldRun)('course build jobs (database)', () => {
         );
       });
 
+    const since = new Date(Date.now() - 60_000).toISOString();
+    const before = await queries.countCourseBuildJobsSince(fixture.organizationId, since);
     const results = await Promise.allSettled([start(), start()]);
 
     expect(results.map((result) => result.status).sort()).toEqual(['fulfilled', 'rejected']);
-    const since = new Date(Date.now() - 60_000).toISOString();
-    expect(await queries.countCourseBuildJobsSince(fixture.organizationId, since)).toBeGreaterThanOrEqual(1);
+    expect(results.find((result) => result.status === 'rejected')).toMatchObject({
+      reason: expect.objectContaining({ message: 'running' })
+    });
+    expect(await queries.countCourseBuildJobsSince(fixture.organizationId, since)).toBe(before + 1);
   });
 
   it('lets one export claim the page theme, takes over a stale claim, and finds a theme only for the same contract and brand', async () => {
