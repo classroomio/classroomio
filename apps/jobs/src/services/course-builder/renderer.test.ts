@@ -684,6 +684,11 @@ describe('verifyPageTheme', () => {
     ['hides the check button', '[data-action="check"]{opacity:0}', '[data-action="check"] is not visible'],
     ['adds text of its own', '.cio-title::after{content:"Great job"}', 'adds text'],
     ['puts white text on a light button', '.cio-btn{background:#e8e8e8;color:#ffffff}', 'it must be at least 4.5:1'],
+    [
+      'fades a dark button with white text to half',
+      '.cio-btn{background:#000000;color:#ffffff;opacity:0.5}',
+      'it must be at least 4.5:1'
+    ],
     ['overflows at 320 px', '.cio-page{min-width:600px}', '320 px: the page scrolls sideways'],
     ['removes the focus style', '.cio-page :focus-visible{outline:none;box-shadow:none}', 'looks the same focused'],
     ['shrinks the buttons', '.cio-btn{width:12px;height:12px;min-height:0;padding:0}', 'it must be at least 24x24'],

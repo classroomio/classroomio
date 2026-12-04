@@ -244,27 +244,46 @@ const LOOK = String.raw`(opts) => {
       const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
       return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]);
     };
+    const blend = (top, bottom) => {
+      const alpha = top[3] + bottom[3] * (1 - top[3]);
+      if (!alpha) return [0, 0, 0, 0];
+      return [0, 1, 2].map((k) => (top[k] * top[3] + bottom[k] * bottom[3] * (1 - top[3])) / alpha).concat(alpha);
+    };
+    /** The colour on screen of a pixel of the chain's backgrounds, under the text when given; each element with opacity below 1 is painted as a group and then blended at that opacity. */
+    const paint = (chain, text) => {
+      const groups = [{ colour: [255, 255, 255, 1], opacity: 1 }];
+      for (let k = chain.length - 1; k >= 0; k--) {
+        if (chain[k].opacity < 1) groups.push({ colour: [0, 0, 0, 0], opacity: chain[k].opacity });
+        if (chain[k].colour) groups[groups.length - 1].colour = blend(chain[k].colour, groups[groups.length - 1].colour);
+      }
+      if (text) groups[groups.length - 1].colour = blend(text, groups[groups.length - 1].colour);
+      while (groups.length > 1) {
+        const group = groups.pop();
+        groups[groups.length - 1].colour = blend(group.colour.slice(0, 3).concat(group.colour[3] * group.opacity), groups[groups.length - 1].colour);
+      }
+      return groups[0].colour;
+    };
     for (const el of withText) {
-      const layers = [];
+      const chain = [];
       let image = false;
+      let covered = false;
       for (let node = el; node && node.nodeType === 1; node = node.parentElement) {
         const style = getComputedStyle(node);
-        if (style.backgroundImage !== 'none') { image = true; break; }
+        if (!covered && style.backgroundImage !== 'none') { image = true; break; }
         const colour = parse(style.backgroundColor);
-        if (colour && colour[3] > 0) layers.push(colour);
-        if (colour && colour[3] >= 1) break;
+        const opacity = Number(style.opacity);
+        chain.push({ colour: colour && colour[3] > 0 ? colour : null, opacity: opacity });
+        if (colour && colour[3] >= 1) covered = true;
+        if (opacity < 1) covered = false;
       }
       if (image) {
         contrast.push('"' + textOf(el) + '" sits on a background image or gradient; put text on a solid colour');
         continue;
       }
-      let back = [255, 255, 255, 1];
-      for (let k = layers.length - 1; k >= 0; k--) back = over(layers[k], back);
       const fg = parse(getComputedStyle(el).color);
       if (!fg) continue;
-      let opacity = 1;
-      for (let node = el; node && node.nodeType === 1; node = node.parentElement) opacity *= Number(getComputedStyle(node).opacity);
-      const front = over([fg[0], fg[1], fg[2], fg[3] * opacity], back);
+      const back = paint(chain, null);
+      const front = paint(chain, fg);
       const a = lum(front), b = lum(back);
       const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
       if (ratio < opts.minContrast) {
