@@ -58,6 +58,30 @@ function goalsToOutcomes(goals: string | undefined): string[] {
     .filter(Boolean);
 }
 
+const HTML_ENTITIES: Record<string, string> = {
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  quot: '"',
+  apos: "'",
+  nbsp: ' '
+};
+
+/** Strips real tags only (so "1 < 2" survives), then decodes entities in a single pass. */
+function htmlToPlainText(html: string): string {
+  return html
+    .replace(/<\/?[a-z][^>]*>/gi, ' ')
+    .replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (match, entity: string) => {
+      if (entity[0] !== '#') return HTML_ENTITIES[entity.toLowerCase()] ?? match;
+
+      const codePoint = entity[1].toLowerCase() === 'x' ? parseInt(entity.slice(2), 16) : parseInt(entity.slice(1), 10);
+
+      return codePoint > 0 && codePoint <= 0x10ffff ? String.fromCodePoint(codePoint) : match;
+    })
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 function toReviewItems(reviews: LandingPageContent['reviews']): LearningPathReviewItem[] {
   return (reviews ?? [])
     .filter((review) => !review.hide && review.name)
@@ -218,11 +242,7 @@ export const load = async ({ params, parent, url }) => {
 
   const canonicalUrl = new URL(`/learning-paths/${params.slug}`, `${url.origin}`).href;
   const pageTitle = `${detail.title} · ${org.name}`;
-  const pageDescription = detail.description
-    .replace(/<[^>]*>/g, ' ')
-    .replace(/&nbsp;/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
+  const pageDescription = htmlToPlainText(detail.description);
 
   const pageMetaTags: MetaTagsProps = Object.freeze({
     title: pageTitle,
