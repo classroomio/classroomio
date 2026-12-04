@@ -1463,10 +1463,11 @@ describe('review fixes', () => {
     ]);
   });
 
-  it('keeps the query of a URL as written while setting a trailing slash on its path aside', () => {
-    expect(normalizeUrl('https://acme.com/docs/?path=docs/')).toBe('https://acme.com/docs?path=docs/');
+  it('keeps the query and the path of a URL as written, setting only its fragment aside', () => {
+    expect(normalizeUrl('https://acme.com/docs/?path=docs/')).toBe('https://acme.com/docs/?path=docs/');
     expect(normalizeUrl('https://acme.com/docs?path=docs')).not.toBe(normalizeUrl('https://acme.com/docs?path=docs/'));
-    expect(normalizeUrl('https://acme.com/docs/#top')).toBe('https://acme.com/docs');
+    expect(normalizeUrl('https://acme.com/docs/#top')).toBe('https://acme.com/docs/');
+    expect(normalizeUrl('https://acme.com/docs/#top')).not.toBe(normalizeUrl('https://acme.com/docs'));
   });
 
   it('reads an href with spaces around its equals sign, when checking and when unlinking', () => {
@@ -1520,7 +1521,7 @@ describe('review fixes', () => {
           id: 'ok',
           text: 'A meter reports every 15 minutes.',
           pageUrl: METERS_URL,
-          pageUrls: [METERS_URL, 'https://acme.com/docs/copy'],
+          pageUrls: [METERS_URL, 'https://acme.com/docs/copy/'],
           kind: 'paragraph',
           excludedByUrl: {}
         }
