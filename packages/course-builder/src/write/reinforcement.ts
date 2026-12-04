@@ -264,8 +264,17 @@ export async function checkReinforcement(
           });
         }
       }
+      if (kept.length >= MIN_PRACTICE_ITEMS) return kept;
 
-      return kept;
+      for (const term of kept) {
+        removed.push({
+          kind: 'lesson',
+          target: lessonTarget(term.lessonKey),
+          reason: `key term "${term.term}" left out of the matching game: its round kept only ${kept.length} terms, fewer than ${MIN_PRACTICE_ITEMS}`
+        });
+      }
+
+      return [];
     })
   );
 
@@ -336,7 +345,11 @@ export function practiceRounds(terms: LessonTerm[]): {
   for (const term of fit) {
     if (!taken.has(term)) left.push({ term, reason: `the game holds at most ${most} terms` });
   }
-  if (chosen.length < MIN_PRACTICE_ITEMS) return { rounds: [], left };
+  if (chosen.length < MIN_PRACTICE_ITEMS) {
+    const reason = `the game needs at least ${MIN_PRACTICE_ITEMS} terms and only ${chosen.length} fit`;
+
+    return { rounds: [], left: [...left, ...chosen.map((term) => ({ term, reason }))] };
+  }
 
   const first = chosen.length > MAX_PRACTICE_ITEMS ? Math.ceil(chosen.length / 2) : chosen.length;
 

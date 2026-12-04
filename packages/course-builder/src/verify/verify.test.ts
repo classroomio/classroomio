@@ -984,6 +984,13 @@ describe('in-lesson questions and key terms', () => {
         /^key term "Retention" left out of the matching game: \d of \d blind matches gave the term another meaning or none$/
       )
     );
+    expect(confused.removed.map((entry) => entry.reason)).toEqual(
+      expect.arrayContaining(
+        ['Reading', 'Interval'].map(
+          (name) => `key term "${name}" left out of the matching game: its round kept only 2 terms, fewer than 3`
+        )
+      )
+    );
 
     const unasked = await checkReinforcement(matching(meanings), reinforcement([], terms), BLOCKS, citationsOf);
     expect(unasked.game).toEqual([]);
@@ -1015,6 +1022,10 @@ describe('in-lesson questions and key terms', () => {
       'it is too long for the page'
     ]);
     expect(sizes(numbered('what', 2))).toEqual([]);
+    expect(practiceRounds(numbered('what', 2)).left.map((entry) => [entry.term.term, entry.reason])).toEqual([
+      ['T-what-1', 'the game needs at least 3 terms and only 2 fit'],
+      ['T-what-2', 'the game needs at least 3 terms and only 2 fit']
+    ]);
     expect(sizes(numbered('what', 8))).toEqual([8]);
     expect(sizes(numbered('what', 9))).toEqual([5, 4]);
 
