@@ -39,12 +39,21 @@ export interface StoryTab {
   text?: string;
 }
 
+export interface StoryVideo {
+  src: string;
+  poster: string;
+  title: string;
+  width: number;
+  height: number;
+}
+
 export interface StorySlide {
   tab: StoryTab;
   photo: {
     src: string;
     alt: string;
     portrait?: boolean;
+    position?: string;
     hasPlay?: boolean;
     storyLength?: string;
   };
@@ -55,11 +64,7 @@ export interface StorySlide {
     alt: string;
     mono?: boolean;
   };
-  link?: {
-    href: string;
-    text: string;
-    external?: boolean;
-  };
+  video?: StoryVideo;
   stats: Array<{ label: string; detail: string }>;
 }
 
@@ -76,10 +81,12 @@ export const STORY_SLIDES: StorySlide[] = [
       '“I think my favorite part of using ClassroomIO, however, has been the extremely professional and prompt response from their team.”',
     person: 'Andrew Bedell · Strategy and Operations Intern',
     logo: { src: '/home/images/sensorhubb-logo.png', alt: 'SensorHubb', mono: true },
-    link: {
-      href: 'https://assets.cdn.clsrio.com/www/home/andrew-bedell-sensorhubb-website.mp4',
-      text: 'Watch the story',
-      external: true
+    video: {
+      src: 'https://assets.cdn.clsrio.com/www/home/andrew-bedell-sensorhubb-website.mp4',
+      poster: '/home/images/sensorhubb-poster.webp',
+      title: 'Andrew Bedell on building SensorHubb customer training with ClassroomIO',
+      width: 1280,
+      height: 720
     },
     stats: [
       { label: '5 stars', detail: 'What Andrew would give ClassroomIO' },
@@ -93,7 +100,13 @@ export const STORY_SLIDES: StorySlide[] = [
       src: '/home/images/arfeen-hkan.png',
       alt: 'Arfeen Khan'
     },
-    photo: { src: '/home/images/arfeen-hkan.png', alt: 'Arfeen Khan', portrait: true },
+    photo: {
+      src: '/home/images/arfeen-khan-poster.webp',
+      alt: 'Arfeen Khan',
+      position: 'center 80%',
+      hasPlay: true,
+      storyLength: 'Customer story · 2:52'
+    },
     quote:
       '“The test was simple: can I change this myself, and can I keep what is mine private? ClassroomIO was the first thing that answered yes to both.”',
     person: 'Arfeen Khan',
@@ -101,10 +114,12 @@ export const STORY_SLIDES: StorySlide[] = [
       src: '/home/images/arfeen-hkan.png',
       alt: 'Arfeen Khan'
     },
-    link: {
-      href: 'https://assets.cdn.clsrio.com/www/home/arfeen-khan-testimonial.mp4',
-      text: 'Watch the story',
-      external: true
+    video: {
+      src: 'https://assets.cdn.clsrio.com/www/home/arfeen-khan-testimonial.mp4',
+      poster: '/home/images/arfeen-khan-poster.webp',
+      title: 'Arfeen Khan on teaching with ClassroomIO',
+      width: 464,
+      height: 832
     },
     stats: [
       { label: 'Paid and free', detail: 'Training classes set up for their clients' },
