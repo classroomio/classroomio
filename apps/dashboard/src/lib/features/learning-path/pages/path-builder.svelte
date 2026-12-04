@@ -2,8 +2,8 @@
   import { DeleteModal, LearningEntityIcon } from '$features/ui';
   import { snackbar } from '$features/ui/snackbar/store';
   import { t } from '$lib/utils/functions/translations';
+  import { MachineEmptyCourses } from '@cio/ui/custom/animation';
   import { Empty } from '@cio/ui/custom/empty';
-  import BookIcon from '@lucide/svelte/icons/book';
   import { dndzone } from 'svelte-dnd-action';
   import { untrack } from 'svelte';
   import { learningPathApi, pathCoursesApi } from '../api';
@@ -139,9 +139,14 @@
     <Empty
       title={$t('learningPath.builder.empty_title')}
       description={$t('learningPath.builder.empty_description')}
-      icon={BookIcon}
       variant="page"
-    />
+    >
+      {#snippet media()}
+        <div class="mx-auto h-52 w-full max-w-[340px]">
+          <MachineEmptyCourses enrolled={$t('course_templates.empty.enrolled').toLocaleUpperCase()} />
+        </div>
+      {/snippet}
+    </Empty>
   {:else}
     <!-- Reorder hint if reordering -->
     {#if reorder}
