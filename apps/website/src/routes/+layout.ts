@@ -32,8 +32,7 @@ const DEFAULT_META_TITLE = 'Customer education platform to train every customer 
 const DEFAULT_META_DESCRIPTION =
   'ClassroomIO is a customer education platform. Build training once, enroll every customer and sync results to your CRM.';
 const DEFAULT_OG_IMAGE_URL = `${SITE_ORIGIN}/og/classroomio.png`;
-const DEFAULT_OG_IMAGE_ALT =
-  'ClassroomIO, the intelligent customer education platform: stop training every customer one by one, with a Start for free button above the Learning Paths screen';
+const DEFAULT_OG_IMAGE_ALT = 'ClassroomIO, the intelligent customer education platform';
 const DEFAULT_OG_IMAGE_WIDTH = 1200;
 const DEFAULT_OG_IMAGE_HEIGHT = 630;
 

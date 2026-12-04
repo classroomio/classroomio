@@ -1,6 +1,6 @@
 ---
 title: 'What is a customer academy? How to build one'
-description: 'A customer academy is a branded site where customers learn your product: what goes in one, how it beats docs, how to launch.'
+description: 'A customer academy is a branded site where customers learn your product. See what goes in one and how to launch yours.'
 imageUrl: 'https://classroomio.com/blog/what-is-a-customer-academy.png'
 date: '2026-11-18'
 author: Rotimi Best

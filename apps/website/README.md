@@ -1,5 +1,5 @@
 <a href="https://classroomio.com/">
-  <img alt="ClassroomIO, the intelligent customer education platform: stop training every customer one by one" src="static/og/classroomio.png" />
+  <img alt="ClassroomIO, the intelligent customer education platform" src="static/og/classroomio.png" />
   <h1 align="center">ClassroomIO</h1>
 </a>
 

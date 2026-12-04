@@ -1,6 +1,6 @@
 ---
 title: 'Introducing Student Analytics'
-description: 'Student analytics is now available to every organisation on ClassroomIO: last login, course completion status and more.'
+description: 'Student analytics is now available to every organisation on ClassroomIO, with last login, course completion status and more.'
 imageUrl: 'https://assets.cdn.clsrio.com/blog/students-analytics.png'
 date: '2024-12-31'
 author: Rotimi Best

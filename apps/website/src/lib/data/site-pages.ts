@@ -11,12 +11,12 @@ export const STATIC_SITE_PAGES: SitePage[] = [
     path: '/pricing',
     title: 'Pricing',
     description:
-      'Plans for ClassroomIO, the open source customer education platform: Starter, Growth, Scale, Enterprise and self-hosted.'
+      'Plans for ClassroomIO, the open source customer education platform, from Starter to Enterprise, plus self-hosted licences.'
   },
   {
     path: '/teach',
     title: 'Teach on ClassroomIO',
-    description: 'Make side income teaching what you love: launch your own course and academy on ClassroomIO.'
+    description: 'Make side income teaching what you love. Launch your own course and academy on ClassroomIO.'
   },
   {
     path: '/customer-education',
@@ -64,7 +64,7 @@ export const STATIC_SITE_PAGES: SitePage[] = [
     path: '/mcp-recipes',
     title: 'MCP recipes for ClassroomIO | Build courses with your agent',
     description:
-      'Ready-to-run prompts for the ClassroomIO MCP server: generate courses, refresh content and tag launches from any client.'
+      'Ready-to-run prompts for the ClassroomIO MCP server that generate courses, refresh content and tag launches from any client.'
   },
   {
     path: '/public-courses',
@@ -76,7 +76,7 @@ export const STATIC_SITE_PAGES: SitePage[] = [
     path: '/about',
     title: 'About ClassroomIO',
     description:
-      'Why ClassroomIO exists: to end manual training and credentialing, so location and resources never limit good education.'
+      'ClassroomIO exists to end manual training and credentialing, so location and resources never limit good education.'
   },
   {
     path: '/ai-agents',
@@ -118,7 +118,7 @@ export const STATIC_SITE_PAGES: SitePage[] = [
     path: '/certification-programs',
     title: 'Certification software that turns training into credentials',
     description:
-      'Certification software with exams, pass marks and downloadable certificates, plus renewals for compliance courses.'
+      'Certification software with exams, pass marks and verifiable certificates with QR codes, expiry dates and revocation.'
   },
   {
     path: '/customers',
