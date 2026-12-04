@@ -71,7 +71,7 @@
         ['Roadmap', 'https://feedback.classroomio.com/roadmap'],
         ['Support', `${site}help`],
         ['Privacy Policy', '/privacy'],
-        ['Terms of Use', '/terms']
+        ['Terms of Use', '/tos']
       ]
     }
   ] as const;
