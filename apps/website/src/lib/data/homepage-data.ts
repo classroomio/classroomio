@@ -253,7 +253,7 @@ export const CLOUD_PLANS: PricingPlan[] = [
     monthlyBill: 'Billed monthly',
     yearlyBill: 'Billed $599.88 a year',
     chip: '1,000 monthly active learners',
-    cta: { text: 'Start 14-day free trial', href: '/signup', style: 'blue' },
+    cta: { text: 'Get started', href: '/signup', style: 'blue' },
     isMain: true,
     delay: '.08s',
     features: [
