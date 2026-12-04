@@ -1,9 +1,9 @@
 <a href="https://classroomio.com/">
-  <img alt="ClassroomIO: help customers get more value from your product" src="static/og/classroomio.png" />
+  <img alt="ClassroomIO: stop training every customer one by one" src="static/og/classroomio.png" />
   <h1 align="center">ClassroomIO</h1>
 </a>
 
-Help customers get more value from your product.
+Stop training every customer one by one.
 
 ## Tools
 

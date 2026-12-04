@@ -18,7 +18,7 @@
   const hasSetupError = $derived(!appInitApi.loading && !!appInitApi.error);
 
   const pageTitle = $derived(
-    data.isOrgSite && data.org ? data.org.name : 'ClassroomIO | Help customers get more value from your product'
+    data.isOrgSite && data.org ? data.org.name : 'ClassroomIO | Stop training every customer one by one'
   );
 
   const authAction = $derived(
