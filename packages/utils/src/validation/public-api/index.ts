@@ -18,6 +18,7 @@ export * from './cohort-member';
 export * from './cohort-newsfeed';
 export * from './cohort-responses';
 export * from './course';
+export * from './course-build-responses';
 export * from './course-certificate';
 export * from './course-certificate-responses';
 export * from './course-content';

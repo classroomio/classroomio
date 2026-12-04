@@ -162,6 +162,8 @@ Current tools:
 - `update_organization`
 - `get_organization_customization`
 - `update_organization_customization`
+- `get_course_build_status`
+- `retry_course_build`
 - `list_email_templates`
 - `get_email_template`
 - `update_email_template`
@@ -371,6 +373,11 @@ LMS customization tools call `GET` and `PATCH /public-api/v1/organization/custom
 
 - `get_organization_customization` returns `dashboard` (`community`, `exercise`, `bannerImage`, `bannerText`), `course` (`newsfeed`, `grading`), `apps` (`comments`) and `auth` (`backgroundImage`), with defaults filled in. Unset images are `null`.
 - `update_organization_customization` takes any of those fields. Omitted fields keep their values. Images must be http(s) URLs, and `null` removes one. Setting `auth.backgroundImage` needs a paid plan or a self-hosted install (403 `UPGRADE_REQUIRED` otherwise); removing it doesn't. The language settings on that page aren't included.
+
+Course build tools act as the key creator, who must be an org admin, the same as the Courses page's website build card:
+
+- `get_course_build_status` returns the organization's latest website build: `status` (`PENDING`, `RUNNING`, `COMPLETED`, `NOTHING_TO_BUILD`, `FAILED` or `CANCELED`), `stage`, when it started and finished, the `sources` it read and the `courses` it planned or created. It returns `null` when no build has run. Costs, budgets and model choices are not exposed.
+- `retry_course_build` starts a new build with the same scope and returns its `id`. It is refused with 404 when there is no build to retry, 409 while one runs or after it created courses (or when website course building is unavailable), and 429 past four builds in a day.
 
 Email template tools act as the key creator, who must be an org admin, the same as the dashboard's Emails settings page:
 

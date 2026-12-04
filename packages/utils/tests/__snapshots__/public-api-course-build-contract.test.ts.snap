@@ -1,0 +1,221 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`public API course build contract > ZPublicApiCourseBuildResponse keeps its published response shape > ZPublicApiCourseBuildResponse 1`] = `
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "courses": {
+      "description": "The courses the build planned and created.",
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "basis": {
+            "description": "What the course was made from: documentation, product, topic or outline.",
+            "enum": [
+              "documentation",
+              "product",
+              "topic",
+              "outline",
+            ],
+            "type": "string",
+          },
+          "courseId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                "type": "string",
+              },
+              {
+                "type": "null",
+              },
+            ],
+            "description": "The created course, null until the build exports it.",
+          },
+          "id": {
+            "description": "The build course record.",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string",
+          },
+          "sectionsTotal": {
+            "description": "Sections the plan asked for.",
+            "type": "number",
+          },
+          "sectionsWritten": {
+            "description": "Sections written so far.",
+            "type": "number",
+          },
+          "status": {
+            "description": "PLANNED, WRITING, CHECKING, EXPORTING, READY or FAILED.",
+            "enum": [
+              "PLANNED",
+              "WRITING",
+              "CHECKING",
+              "EXPORTING",
+              "READY",
+              "FAILED",
+            ],
+            "type": "string",
+          },
+          "title": {
+            "description": "The course title the build planned.",
+            "type": "string",
+          },
+        },
+        "required": [
+          "id",
+          "title",
+          "status",
+          "sectionsWritten",
+          "sectionsTotal",
+          "courseId",
+          "basis",
+        ],
+        "type": "object",
+      },
+      "type": "array",
+    },
+    "createdAt": {
+      "description": "When the build started.",
+      "type": "string",
+    },
+    "finishedAt": {
+      "anyOf": [
+        {
+          "type": "string",
+        },
+        {
+          "type": "null",
+        },
+      ],
+      "description": "When the build ended, null while it is still running.",
+    },
+    "gateReason": {
+      "anyOf": [
+        {
+          "type": "string",
+        },
+        {
+          "type": "null",
+        },
+      ],
+      "description": "Why nothing was built, when the site had too little to teach.",
+    },
+    "id": {
+      "description": "The build.",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+      "type": "string",
+    },
+    "sources": {
+      "description": "The pages the build found.",
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "description": "What the source is, such as docs, help-center or product-site.",
+            "type": "string",
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "type": "string",
+              },
+              {
+                "type": "null",
+              },
+            ],
+            "description": "What reading it produced, or why it was skipped.",
+          },
+          "pagesRead": {
+            "description": "Pages read from this source.",
+            "type": "number",
+          },
+          "status": {
+            "description": "PENDING, READING, READ or FAILED.",
+            "enum": [
+              "PENDING",
+              "READING",
+              "READ",
+              "FAILED",
+            ],
+            "type": "string",
+          },
+          "url": {
+            "description": "Where the source was found.",
+            "type": "string",
+          },
+        },
+        "required": [
+          "kind",
+          "url",
+          "status",
+          "pagesRead",
+          "outcome",
+        ],
+        "type": "object",
+      },
+      "type": "array",
+    },
+    "stage": {
+      "description": "How far the build got: queued through done.",
+      "enum": [
+        "queued",
+        "discover",
+        "read",
+        "understand",
+        "plan",
+        "write",
+        "finish",
+        "export",
+        "done",
+      ],
+      "type": "string",
+    },
+    "status": {
+      "description": "PENDING, RUNNING, COMPLETED, NOTHING_TO_BUILD, FAILED or CANCELED.",
+      "enum": [
+        "PENDING",
+        "RUNNING",
+        "COMPLETED",
+        "NOTHING_TO_BUILD",
+        "FAILED",
+        "CANCELED",
+      ],
+      "type": "string",
+    },
+  },
+  "required": [
+    "id",
+    "status",
+    "stage",
+    "createdAt",
+    "finishedAt",
+    "gateReason",
+    "sources",
+    "courses",
+  ],
+  "type": "object",
+}
+`;
+
+exports[`public API course build contract > ZPublicApiRetryCourseBuildResponse keeps its published response shape > ZPublicApiRetryCourseBuildResponse 1`] = `
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "description": "The new build.",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+      "type": "string",
+    },
+  },
+  "required": [
+    "id",
+  ],
+  "type": "object",
+}
+`;
