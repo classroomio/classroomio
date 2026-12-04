@@ -48,7 +48,7 @@ This guide is about the second: one API call to enrol a customer, and a webhook 
 
 ![The onboarding course, published, in the ClassroomIO dashboard](/blog/enrol-on-signup-courses.png)
 
-<!-- Screenshot: the course page with its id in the URL (enrol-on-signup-course-id.png) -->
+![The course id in the dashboard URL, after /courses/](/blog/enrol-on-signup-course-id.png)
 
 ![API keys under Automation → API](/blog/enrol-on-signup-api-key.png)
 
