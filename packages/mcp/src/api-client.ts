@@ -115,6 +115,8 @@ import type {
   TPublicApiUpdateCohortGoal,
   TPublicApiUpdateCohortMember,
   TPublicApiUpdateCohortNewsfeed,
+  TPublicApiCertificateMetadata,
+  TPublicApiRevokeCertificate,
   TPublicApiUpdateCourseCertificate,
   TPublicApiUpdateCourseMember,
   TPublicApiUpdateLesson,
@@ -618,6 +620,34 @@ export class ClassroomIoApiClient {
     const mimeType = response.headers.get('content-type') ?? 'application/octet-stream';
 
     return { base64: bytes.toString('base64'), mimeType };
+  }
+
+  async verifyCertificate(code: string) {
+    return this.request(`/public-api/v1/certificates/verify/${encodeURIComponent(code)}`, { method: 'GET' });
+  }
+
+  async getCertificateDetails(courseId: string, certificateId: string) {
+    return this.request(`/public-api/v1/courses/${courseId}/certificates/${certificateId}`, { method: 'GET' });
+  }
+
+  async revokeCertificate(courseId: string, certificateId: string, payload: TPublicApiRevokeCertificate) {
+    return this.request(`/public-api/v1/courses/${courseId}/certificates/${certificateId}/revoke`, {
+      method: 'POST',
+      body: payload
+    });
+  }
+
+  async reinstateCertificate(courseId: string, certificateId: string) {
+    return this.request(`/public-api/v1/courses/${courseId}/certificates/${certificateId}/reinstate`, {
+      method: 'POST'
+    });
+  }
+
+  async updateCertificateMetadata(courseId: string, certificateId: string, payload: TPublicApiCertificateMetadata) {
+    return this.request(`/public-api/v1/courses/${courseId}/certificates/${certificateId}/metadata`, {
+      method: 'PUT',
+      body: payload
+    });
   }
 
   // ─── Course Sections, Lessons and Content (public API) ──────────────────

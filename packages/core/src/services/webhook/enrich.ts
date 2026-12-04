@@ -21,7 +21,7 @@ import {
 import { ROLE_LABELS } from '@cio/utils/constants';
 import type { TWebhookEventType } from '@cio/utils/constants/webhook';
 
-import { buildCertificateDownloadUrl, buildWebhookLinks } from './links';
+import { buildCertificateDownloadUrl, buildCertificateVerifyUrl, buildWebhookLinks } from './links';
 
 const EMPTY_CONTEXT: TWebhookEventContext = {
   profiles: new Map(),
@@ -479,9 +479,12 @@ export async function enrichWebhookEventData(
   }
 
   if (eventType === 'course.certificate.issued' && courseId && typeof data.certificate === 'object') {
+    const certificate = data.certificate as Record<string, unknown>;
     const downloadUrl = buildCertificateDownloadUrl(courseId, organization);
+    const verifyCode = readString(certificate, 'verifyCode');
+    const verifyUrl = verifyCode ? buildCertificateVerifyUrl(verifyCode, organization) : null;
 
-    enriched.certificate = { ...(data.certificate as Record<string, unknown>), downloadUrl };
+    enriched.certificate = { ...certificate, downloadUrl, verifyUrl };
   }
 
   if (eventType.startsWith('course.submission.')) {

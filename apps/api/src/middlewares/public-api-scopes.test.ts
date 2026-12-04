@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Context, Next } from 'hono';
 import { Hono } from '@api/utils/hono';
 
-import { publicApiScopesMiddleware } from './public-api-scopes';
+import { getPublicApiRouteScope, publicApiScopesMiddleware } from './public-api-scopes';
 
 const COHORT_SCOPES = ['cohort:read', 'cohort:write'];
 const MEDIA_SCOPES = ['media:write'];
@@ -328,5 +328,17 @@ describe('publicApiScopesMiddleware', () => {
     const response = await buildApp(['cohort:read']).request('/public-api/v1/cohorts/c1/invite', { method: 'POST' });
 
     await expect(response.json()).resolves.toMatchObject({ code: 'FORBIDDEN', requiredScope: 'cohort:write' });
+  });
+});
+
+describe('certificate verification scope', () => {
+  it('opens verify-by-code to the certificate read scope', () => {
+    expect(getPublicApiRouteScope('GET', '/public-api/v1/certificates/verify/7KQM-4XH2')).toBe(
+      'course:certificate:read'
+    );
+  });
+
+  it('maps no scope for a write to the verify path, so only public_api:* reaches it', () => {
+    expect(getPublicApiRouteScope('POST', '/public-api/v1/certificates/verify/7KQM-4XH2')).toBeNull();
   });
 });

@@ -1488,7 +1488,10 @@
           "signatory_name": "Nome do signatário",
           "signatory_role": "Cargo do signatário",
           "signature_image": "Imagem da assinatura"
-        }
+        },
+        "revoked_title": "Certificado revogado",
+        "revoked_message": "{org} revogou este certificado. Ele não pode mais ser baixado, e sua página pública o mostra como revogado.",
+        "expired_message": "Este certificado expirou. Você ainda pode baixá-lo. Conclua a renovação para obter um novo certificado com um novo código."
       },
       "people": {
         "title": "Pessoas",
@@ -1699,7 +1702,64 @@
         "source_filter_direct": "Direta",
         "source_learning_path": "Trilha de aprendizagem",
         "source_cohort": "Coorte",
-        "completed": "Concluído"
+        "completed": "Concluído",
+        "certificate": "Certificado",
+        "certificate_drawer": {
+          "loading": "Carregando certificado…",
+          "empty": "Nenhum certificado encontrado para este aluno.",
+          "as_learner_sees": "Como o aluno vê",
+          "heading": "Certificado",
+          "status": "Estado",
+          "status_valid": "Válido",
+          "status_expired": "Expirado",
+          "status_revoked": "Revogado",
+          "code": "Código",
+          "copy_code": "Copiar código",
+          "copied": "Copiado",
+          "open_certificate_for": "Abrir certificado de {name}",
+          "issued": "Emitido",
+          "expires": "Expira",
+          "does_not_expire": "Nunca expira",
+          "revocation": "Revogação",
+          "revoked_by": "Revogado por",
+          "revoked_by_system": "Sistema",
+          "on": "Em",
+          "reason": "Motivo",
+          "activity": "Atividade",
+          "activity_revoked": "Certificado revogado",
+          "activity_issued": "Certificado emitido",
+          "activity_issued_desc": "Automático ao concluir · {date}",
+          "activity_completed": "Curso concluído",
+          "revoke": "Revogar…",
+          "reinstate": "Restabelecer certificado",
+          "close": "Fechar",
+          "dialog_title": "Revogar certificado",
+          "dialog_description": "O motivo só é visível para sua equipe. A página pública mostra Revogado sem motivo.",
+          "reason_label": "Motivo *",
+          "reason_placeholder": "ex. Emitido por engano",
+          "reason_issued_by_mistake": "Emitido por engano",
+          "reason_assessment_not_passed": "Avaliação não aprovada",
+          "reason_fraud": "Fraude ou violação da política",
+          "reason_learner_request": "Solicitação do aluno",
+          "reason_other": "Outro",
+          "note_label": "Nota",
+          "note_placeholder": "Informe o motivo para revogar este certificado.",
+          "bullet_revoked_public": "A página pública e o QR mostram Revogado com a data de hoje. O motivo nunca é mostrado.",
+          "bullet_no_download": "O aluno não pode mais baixar o PDF.",
+          "bullet_reinstate": "Você pode restabelecer a qualquer momento. O mesmo código volta.",
+          "cancel": "Cancelar",
+          "confirm_revoke": "Revogar certificado",
+          "dropdown_certificate": "Certificado",
+          "activity_reinstated": "Certificado reintegrado"
+        },
+        "snackbar": {
+          "failed_load_certificate": "Falha ao carregar certificado",
+          "reason_required": "Motivo obrigatório",
+          "certificate_revoked": "Certificado revogado",
+          "failed_revoke": "Falha ao revogar",
+          "certificate_reinstated": "Certificado restabelecido",
+          "failed_reinstate": "Falha ao restabelecer"
+        }
       },
       "marks": {
         "title": "Marcas",
@@ -3469,7 +3529,17 @@
       "email_message_placeholder": "por exemplo Estamos orgulhosos do seu progresso – continue aprendendo!",
       "deadline_required": "Os cursos de conformidade exigem um prazo de conclusão antes de serem publicados.",
       "deadline_invalid": "O prazo de conclusão do curso é inválido.",
-      "deadline_required_enroll": "Os cursos de conformidade exigem um prazo para a emissão do certificado antes que os alunos possam ser matriculados."
+      "deadline_required_enroll": "Os cursos de conformidade exigem um prazo para a emissão do certificado antes que os alunos possam ser matriculados.",
+      "validity_heading": "Validade",
+      "validity_compliance_note": "Este é um curso de conformidade. A expiração é controlada pelo intervalo.",
+      "validity_toggle": "Certificados expiram",
+      "validity_expires": "Expira",
+      "validity_months_suffix": "meses após emissão",
+      "validity_hint_expires": "Certificados emitidos para {months} meses após emissão expiram.",
+      "validity_never": "Nunca expira",
+      "public_verification_heading": "Verificação pública",
+      "public_verification_description": "Qualquer um pode verificar este certificado com código e QR.",
+      "verification_address": "Endereço de verificação"
     },
     "creator": {
       "heading": "Qual curso você deseja criar?",
@@ -8556,7 +8626,15 @@
       "signatory_two": "Signatário 2",
       "signatory_name": "Nome do signatário",
       "signatory_role": "Cargo do signatário",
-      "signature_image": "Imagem da assinatura"
+      "signature_image": "Imagem da assinatura",
+      "preview_as": "Visualizar como",
+      "qr_position": "Posição do QR code",
+      "click_to_edit": "Clique no certificado para editar",
+      "toast_org": "O nome da organização vem das configurações",
+      "toast_title": "O título vem do curso",
+      "toast_recipient": "O nome é preenchido para cada aluno",
+      "toast_verify": "Adicionado automaticamente. Gerencie a página pública nas configurações",
+      "toast_generic": "Esta parte é preenchida automaticamente"
     }
   },
   "public_learning_paths": {
@@ -9327,5 +9405,36 @@
     "preview": {
       "courses_heading": "Cursos nesta trilha"
     }
+  },
+  "verify": {
+    "not_found_title": "Não conseguimos encontrar esse certificado",
+    "not_found_subtitle": "Verifique o código impresso no certificado e tente novamente.",
+    "not_found_hint": "Os códigos têm 8 caracteres e não diferenciam maiúsculas de minúsculas. Eles nunca contêm as letras I, L, O ou os dígitos 0, 1.",
+    "valid_title": "Certificado válido",
+    "valid_subtitle": "Este certificado foi emitido por {orgName} e é válido atualmente.",
+    "expired_title": "Expirou em {date}",
+    "expired_subtitle": "Este certificado era genuíno, mas seu período de validade expirou.",
+    "revoked_title": "Revogado em {date}",
+    "revoked_subtitle": "{orgName} retirou este certificado. Não se deve mais confiar nele.",
+    "certifies_that": "Isto certifica que",
+    "completed": "completou {courseTitle}",
+    "certificate_fallback": "certificado",
+    "snackbar_failed": "Não foi possível verificar. Por favor, tente novamente.",
+    "issued_by": "Emitido por {orgName}",
+    "issued": "Emitido",
+    "revoked_on": "Revogado em",
+    "expired_on": "Expirou em",
+    "expires": "Expira",
+    "does_not_expire": "Não expira",
+    "certificate_code": "Código do certificado",
+    "page_disclaimer": "Esta página confirma que {orgName} emitiu este certificado. Não diz se o curso é credenciado por algum órgão externo.",
+    "verify_title": "Verifique um certificado",
+    "verify_subtitle": "Insira o código impresso abaixo do código QR em um certificado {orgName} ou digitalize o código QR para abrir sua página diretamente.",
+    "placeholder": "Insira um código, por ex. 7KQM-4XH2",
+    "aria_label": "Código do certificado",
+    "button": "Verifique",
+    "title_valid": "certificado de {status}",
+    "title_not_found": "Certificado não encontrado",
+    "title_verify": "Verifique um certificado"
   }
 }

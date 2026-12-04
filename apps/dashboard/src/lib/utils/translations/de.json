@@ -1488,7 +1488,10 @@
           "signatory_name": "Name des/der Unterzeichnenden",
           "signatory_role": "Funktion des/der Unterzeichnenden",
           "signature_image": "Unterschriftsbild"
-        }
+        },
+        "revoked_title": "Zertifikat widerrufen",
+        "revoked_message": "{org} hat dieses Zertifikat widerrufen. Es kann nicht mehr heruntergeladen werden, und seine öffentliche Seite zeigt es als widerrufen an.",
+        "expired_message": "Dieses Zertifikat ist abgelaufen. Du kannst es weiterhin herunterladen. Schließe die Erneuerung ab, um ein neues Zertifikat mit einem neuen Code zu erhalten."
       },
       "people": {
         "title": "Menschen",
@@ -1699,7 +1702,64 @@
         "source_filter_direct": "Direkt",
         "source_learning_path": "Lernpfad",
         "source_cohort": "Kohorte",
-        "completed": "Abgeschlossen"
+        "completed": "Abgeschlossen",
+        "certificate": "Zertifikat",
+        "certificate_drawer": {
+          "loading": "Zertifikat wird geladen…",
+          "empty": "Kein Zertifikat für diesen Teilnehmer gefunden.",
+          "as_learner_sees": "Wie der Teilnehmer es sieht",
+          "heading": "Zertifikat",
+          "status": "Status",
+          "status_valid": "Gültig",
+          "status_expired": "Abgelaufen",
+          "status_revoked": "Widerrufen",
+          "code": "Code",
+          "copy_code": "Code kopieren",
+          "copied": "Kopiert",
+          "open_certificate_for": "Zertifikat für {name} öffnen",
+          "issued": "Ausgestellt",
+          "expires": "Läuft ab",
+          "does_not_expire": "Läuft nie ab",
+          "revocation": "Widerruf",
+          "revoked_by": "Widerrufen von",
+          "revoked_by_system": "System",
+          "on": "Am",
+          "reason": "Grund",
+          "activity": "Aktivität",
+          "activity_revoked": "Zertifikat widerrufen",
+          "activity_issued": "Zertifikat ausgestellt",
+          "activity_issued_desc": "Automatisch bei Kursabschluss · {date}",
+          "activity_completed": "Kurs abgeschlossen",
+          "revoke": "Widerrufen…",
+          "reinstate": "Zertifikat wiederherstellen",
+          "close": "Schließen",
+          "dialog_title": "Zertifikat widerrufen",
+          "dialog_description": "Der Grund ist nur für dein Team sichtbar. Die öffentliche Seite zeigt Widerrufen ohne Grund.",
+          "reason_label": "Grund *",
+          "reason_placeholder": "z. B. Versehentlich ausgestellt",
+          "reason_issued_by_mistake": "Versehentlich ausgestellt",
+          "reason_assessment_not_passed": "Prüfung nicht bestanden",
+          "reason_fraud": "Betrug oder Richtlinienverstoß",
+          "reason_learner_request": "Anfrage des Lernenden",
+          "reason_other": "Andere",
+          "note_label": "Notiz",
+          "note_placeholder": "Geben Sie Ihren Grund für den Widerruf dieses Zertifikats an.",
+          "bullet_revoked_public": "Die öffentliche Seite und der QR-Code zeigen Widerrufen mit heutigem Datum. Der Grund wird nie angezeigt.",
+          "bullet_no_download": "Der Teilnehmer kann die PDF nicht mehr herunterladen.",
+          "bullet_reinstate": "Du kannst es jederzeit wiederherstellen. Derselbe Code kommt zurück.",
+          "cancel": "Abbrechen",
+          "confirm_revoke": "Zertifikat widerrufen",
+          "dropdown_certificate": "Zertifikat",
+          "activity_reinstated": "Zertifikat wiederhergestellt"
+        },
+        "snackbar": {
+          "failed_load_certificate": "Zertifikat konnte nicht geladen werden",
+          "reason_required": "Grund ist erforderlich",
+          "certificate_revoked": "Zertifikat widerrufen",
+          "failed_revoke": "Widerruf fehlgeschlagen",
+          "certificate_reinstated": "Zertifikat wiederhergestellt",
+          "failed_reinstate": "Wiederherstellung fehlgeschlagen"
+        }
       },
       "marks": {
         "title": "Markierungen",
@@ -3469,7 +3529,17 @@
       "email_message_placeholder": "z.B. Wir sind stolz auf Ihre Fortschritte – lernen Sie weiter!",
       "deadline_required": "Für Compliance-Kurse ist eine Abschlussfrist erforderlich, bevor sie veröffentlicht werden können.",
       "deadline_invalid": "Die Abschlussfrist des Kurses ist ungültig.",
-      "deadline_required_enroll": "Für Compliance-Kurse ist eine Zertifikatsfrist erforderlich, bevor Studierende eingeschrieben werden können."
+      "deadline_required_enroll": "Für Compliance-Kurse ist eine Zertifikatsfrist erforderlich, bevor Studierende eingeschrieben werden können.",
+      "validity_heading": "Gültigkeit",
+      "validity_compliance_note": "Dies ist ein Compliance-Kurs. Der Ablauf wird durch das Wiederholungsintervall gesteuert.",
+      "validity_toggle": "Zertifikate laufen ab",
+      "validity_expires": "Läuft ab",
+      "validity_months_suffix": "Monate nach Ausstellung",
+      "validity_hint_expires": "Zertifikate, die für {months} Monate nach Ausstellung ausgestellt werden, laufen ab.",
+      "validity_never": "Läuft nie ab",
+      "public_verification_heading": "Öffentliche Verifizierung",
+      "public_verification_description": "Jeder kann dieses Zertifikat mit Code und QR-Code verifizieren.",
+      "verification_address": "Verifizierungsadresse"
     },
     "creator": {
       "heading": "Welchen Kurs möchten Sie erstellen?",
@@ -8556,7 +8626,15 @@
       "signatory_two": "Unterzeichner/in 2",
       "signatory_name": "Name des/der Unterzeichnenden",
       "signatory_role": "Funktion des/der Unterzeichnenden",
-      "signature_image": "Unterschriftsbild"
+      "signature_image": "Unterschriftsbild",
+      "preview_as": "Vorschau als",
+      "qr_position": "QR-Code-Position",
+      "click_to_edit": "Klicke auf das Zertifikat, um es zu bearbeiten",
+      "toast_org": "Der Organisationsname kommt aus deinen Organisationseinstellungen",
+      "toast_title": "Der Titel kommt aus dem Kurs",
+      "toast_recipient": "Der Name wird für jeden Teilnehmer ausgefüllt",
+      "toast_verify": "Wird automatisch hinzugefügt. Verwalte die öffentliche Seite in den Zertifikatseinstellungen",
+      "toast_generic": "Dieser Teil wird automatisch ausgefüllt"
     }
   },
   "public_learning_paths": {
@@ -9327,5 +9405,36 @@
     "preview": {
       "courses_heading": "Kurse in diesem Pfad"
     }
+  },
+  "verify": {
+    "not_found_title": "Wir konnten dieses Zertifikat nicht finden",
+    "not_found_subtitle": "Überprüfen Sie den auf dem Zertifikat aufgedruckten Code und versuchen Sie es erneut.",
+    "not_found_hint": "Codes haben 8 Zeichen und unterscheiden nicht zwischen Groß- und Kleinschreibung. Sie enthalten niemals die Buchstaben I, L, O oder die Ziffern 0, 1.",
+    "valid_title": "Gültiges Zertifikat",
+    "valid_subtitle": "Dieses Zertifikat wurde von {orgName} ausgestellt und ist derzeit gültig.",
+    "expired_title": "Abgelaufen am {date}",
+    "expired_subtitle": "Dieses Zertifikat war echt, seine Gültigkeitsdauer ist jedoch abgelaufen.",
+    "revoked_title": "Am {date} widerrufen",
+    "revoked_subtitle": "{orgName} hat dieses Zertifikat zurückgezogen. Darauf sollte man sich nicht mehr verlassen.",
+    "certifies_that": "Dies bescheinigt das",
+    "completed": "abgeschlossen {courseTitle}",
+    "certificate_fallback": "Zertifikat",
+    "snackbar_failed": "Konnte nicht überprüft werden. Bitte versuchen Sie es erneut.",
+    "issued_by": "Herausgegeben von {orgName}",
+    "issued": "Ausgestellt",
+    "revoked_on": "Widerrufen am",
+    "expired_on": "Abgelaufen am",
+    "expires": "Läuft ab",
+    "does_not_expire": "Läuft nicht ab",
+    "certificate_code": "Zertifikatscode",
+    "page_disclaimer": "Diese Seite bestätigt, dass {orgName} dieses Zertifikat ausgestellt hat. Es wird nicht gesagt, ob der Kurs von einer externen Stelle akkreditiert ist.",
+    "verify_title": "Überprüfen Sie ein Zertifikat",
+    "verify_subtitle": "Geben Sie den Code ein, der unter dem QR-Code auf einem {orgName}-Zertifikat aufgedruckt ist, oder scannen Sie den QR-Code, um die Seite direkt zu öffnen.",
+    "placeholder": "Geben Sie einen Code ein, z.B. 7KQM-4XH2",
+    "aria_label": "Zertifikatscode",
+    "button": "Überprüfen",
+    "title_valid": "{status}-Zertifikat",
+    "title_not_found": "Zertifikat nicht gefunden",
+    "title_verify": "Überprüfen Sie ein Zertifikat"
   }
 }

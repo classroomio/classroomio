@@ -573,7 +573,15 @@
       "signatory_two": "署名者 2",
       "signatory_name": "署名者名",
       "signatory_role": "署名者の役割",
-      "signature_image": "署名画像"
+      "signature_image": "署名画像",
+      "preview_as": "としてプレビュー",
+      "qr_position": "QRコードの位置",
+      "click_to_edit": "証明書上の何かをクリックして編集します",
+      "toast_org": "組織名は組織の設定から取得されます",
+      "toast_title": "タイトルはコースから取ったものです",
+      "toast_recipient": "名前は学習者ごとに入力されます",
+      "toast_verify": "自動的に追加されました。証明書設定で公開ページを管理する",
+      "toast_generic": "この部分は自動的に入力されます"
     }
   },
   "compliance": {
@@ -2742,7 +2750,17 @@
       "blocker_deadline": "認定期限が過ぎました。",
       "blocker_no_content": "このコースには、完了する必要のあるレッスンや演習はありません。",
       "email_message_label": "電子メールメッセージ",
-      "email_message_placeholder": "例:私たちはあなたの進歩を誇りに思います - 学び続けてください!"
+      "email_message_placeholder": "例:私たちはあなたの進歩を誇りに思います - 学び続けてください!",
+      "validity_heading": "有効性",
+      "validity_compliance_note": "コンプライアンス講座です。証明書は、コンプライアンス設定で設定された再取得間隔の間有効であり、更新すると、新しいコードを持つ新しい証明書が発行されます。",
+      "validity_toggle": "証明書の有効期限が切れる",
+      "validity_expires": "有効期限が切れます",
+      "validity_months_suffix": "発行から数か月後",
+      "validity_hint_expires": "今後発行される証明書は、発行日 + {months} か月で期限切れになります。既存の証明書は変更されません。",
+      "validity_never": "証明書には有効期限がありません。有効期限は保存されず、公開ページにも表示されません。",
+      "public_verification_heading": "公的検証",
+      "public_verification_description": "証明書は、有効か、期限切れか、取り消されているかを示す公開ページへのリンクです。",
+      "verification_address": "認証ページのアドレス"
     },
     "completion": {
       "modal": {
@@ -4665,6 +4683,63 @@
           "never_logged_in": "ログインしたことがありません",
           "awaiting_certificate": "証明書待ち",
           "custom": "カスタムフィルター"
+        },
+        "certificate": "証明書",
+        "certificate_drawer": {
+          "loading": "証明書をロード中…",
+          "empty": "この学習者の証明書が見つかりません。",
+          "as_learner_sees": "学習者が見るように",
+          "heading": "証明書",
+          "status": "ステータス",
+          "status_valid": "有効",
+          "status_expired": "期限切れ",
+          "status_revoked": "取り消されました",
+          "code": "コード",
+          "copy_code": "コードをコピーする",
+          "copied": "コピーされました",
+          "open_certificate_for": "{name} の証明書を開く",
+          "issued": "発行済み",
+          "expires": "有効期限が切れます",
+          "does_not_expire": "有効期限はありません",
+          "revocation": "失効",
+          "revoked_by": "取り消し者",
+          "revoked_by_system": "システム",
+          "on": "オン",
+          "reason": "理由",
+          "activity": "アクティビティ",
+          "activity_revoked": "証明書が取り消されました",
+          "activity_issued": "証明書の発行",
+          "activity_issued_desc": "コース完了時に自動 · {date}",
+          "activity_completed": "コース完了",
+          "revoke": "取り消し…",
+          "reinstate": "証明書を復元する",
+          "close": "閉じる",
+          "dialog_title": "証明書を取り消す",
+          "dialog_description": "理由はあなたのチームのみに表示されます。公開ページには理由なく取り消されたと表示されます。",
+          "reason_label": "理由 *",
+          "reason_placeholder": "例:誤って発行した",
+          "reason_issued_by_mistake": "誤って発行した",
+          "reason_assessment_not_passed": "評価に合格しませんでした",
+          "reason_fraud": "詐欺またはポリシー違反",
+          "reason_learner_request": "学習者のリクエスト",
+          "reason_other": "その他",
+          "note_label": "注記",
+          "note_placeholder": "この証明書を取り消す理由を述べてください。",
+          "bullet_revoked_public": "公開ページと QR コードには、今日の日付で取り消しと表示されます。理由は決して示されません。",
+          "bullet_no_download": "学習者は PDF をダウンロードできなくなります。",
+          "bullet_reinstate": "いつでも元に戻すことができます。同じコードが戻ってきます。",
+          "cancel": "キャンセル",
+          "confirm_revoke": "証明書の取り消し",
+          "dropdown_certificate": "証明書",
+          "activity_reinstated": "証明書が回復されました"
+        },
+        "snackbar": {
+          "failed_load_certificate": "証明書のロードに失敗しました",
+          "reason_required": "理由は必須です",
+          "certificate_revoked": "証明書が取り消されました",
+          "failed_revoke": "取り消しに失敗しました",
+          "certificate_reinstated": "証明書が回復されました",
+          "failed_reinstate": "復元に失敗しました"
         }
       },
       "certificates": {
@@ -4757,7 +4832,10 @@
           "signatory_name": "署名者名",
           "signatory_role": "署名者の役割",
           "signature_image": "署名画像"
-        }
+        },
+        "revoked_title": "証明書が取り消されました",
+        "revoked_message": "{org} はこの証明書を取り消しました。ダウンロードできなくなり、公開ページには取り消されたと表示されます。",
+        "expired_message": "この証明書の有効期限が切れています。まだダウンロードできます。更新を完了して、新しいコードを持つ新しい証明書を取得します。"
       },
       "landing_page": {
         "editor": {
@@ -9333,5 +9411,36 @@
       "revoke": "アクセス権の削除",
       "revoke_confirm": "このアプリのアクセスを削除しますか?すぐに動作を停止します。"
     }
+  },
+  "verify": {
+    "not_found_title": "その証明書が見つかりませんでした",
+    "not_found_subtitle": "証明書に印刷されているコードを確認し、再試行してください。",
+    "not_found_hint": "コードは 8 文字で、大文字と小文字は区別されません。文字 I、L、O や数字 0、1 は決して含まれません。",
+    "valid_title": "有効な証明書",
+    "valid_subtitle": "この証明書は {orgName} によって発行され、現在有効です。",
+    "expired_title": "{date}に期限切れになりました",
+    "expired_subtitle": "この証明書は本物ですが、有効期限が切れています。",
+    "revoked_title": "{date}に取り消されました",
+    "revoked_subtitle": "{orgName} はこの証明書を取り消しました。もう依存すべきではありません。",
+    "certifies_that": "これは次のことを証明します",
+    "completed": "{courseTitle} を完了しました",
+    "certificate_fallback": "証明書",
+    "snackbar_failed": "確認できませんでした。もう一度試してください。",
+    "issued_by": "{orgName} によって発行されました",
+    "issued": "発行済み",
+    "revoked_on": "取り消し日",
+    "expired_on": "期限切れ",
+    "expires": "有効期限が切れます",
+    "does_not_expire": "有効期限はありません",
+    "certificate_code": "証明書コード",
+    "page_disclaimer": "このページでは、{orgName} がこの証明書を発行したことを確認します。このコースが外部機関によって認定されているかどうかについては言及されていません。",
+    "verify_title": "証明書を検証する",
+    "verify_subtitle": "{orgName} 証明書の QR コードの下に印刷されているコードを入力するか、QR コードをスキャンしてそのページを直接開きます。",
+    "placeholder": "コードを入力します。例: 7KQM-4XH2",
+    "aria_label": "証明書コード",
+    "button": "検証する",
+    "title_valid": "{status} 証明書",
+    "title_not_found": "証明書が見つかりません",
+    "title_verify": "証明書を検証する"
   }
 }

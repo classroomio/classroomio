@@ -15,6 +15,7 @@ const IDENTITY_PATH = /^(?:\/public-api\/v1)?\/me\/?$/;
 export function isPublicApiIdentityPath(path: string): boolean {
   return IDENTITY_PATH.test(path);
 }
+const CERTIFICATE_VERIFY_PATH = /^(?:\/public-api\/v1)?\/certificates\/verify(?:\/|$)/;
 const COURSE_CERTIFICATE_PATH = /^(?:\/public-api\/v1)?\/courses\/[^/]+\/certificates?(?:\/|$)/;
 const COURSE_CONTENT_PATH = /^(?:\/public-api\/v1)?\/courses\/[^/]+\/(?:sections|lessons|content|settings)(?:\/|$)/;
 const COURSE_CLONE_PATH = /^(?:\/public-api\/v1)?\/courses\/[^/]+\/clone\/?$/;
@@ -81,6 +82,10 @@ export function getPublicApiRouteScope(method: string, path: string): TOrganizat
 
   if (COURSE_MEMBER_PATH.test(path)) {
     return method === 'GET' || method === 'HEAD' ? 'course:member:read' : 'course:member:write';
+  }
+
+  if (CERTIFICATE_VERIFY_PATH.test(path) && isRead) {
+    return 'course:certificate:read';
   }
 
   if (COURSE_CERTIFICATE_PATH.test(path)) {

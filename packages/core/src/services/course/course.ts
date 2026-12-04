@@ -224,6 +224,29 @@ function sanitizeCourseMetadata(metadata: TCourse['metadata'] | undefined) {
   };
 }
 
+/**
+ * Replaces the stored certificate with the incoming one, keeping the stored QR code placement when the incoming design
+ * leaves it out.
+ */
+function mergeCourseCertificate(
+  existing: TCourse['certificate'] | undefined,
+  incoming: TCourse['certificate'] | undefined
+): TCourse['certificate'] | undefined {
+  if (!incoming) return incoming;
+
+  const existingDesign = existing?.design;
+  const incomingDesign = incoming.design;
+  if (!incomingDesign) return incoming;
+
+  const design = {
+    ...incomingDesign,
+    verifyPosition: incomingDesign.verifyPosition ?? existingDesign?.verifyPosition,
+    verifyPlacements: incomingDesign.verifyPlacements ?? existingDesign?.verifyPlacements
+  };
+
+  return { ...incoming, design };
+}
+
 function sanitizeCourseCertificate(certificate: TCourse['certificate'] | undefined) {
   if (!certificate) return certificate;
 
@@ -445,12 +468,14 @@ export async function updateCourse(
     const { logo: legacyLogo, ...dataWithoutLegacyLogo } = data;
     const nextBannerImage = data.bannerImage ?? legacyLogo;
 
+    const mergedCertificate = mergeCourseCertificate(existingCourse?.certificate, data.certificate);
+
     const sanitizedData: Partial<TCourse> = {
       ...dataWithoutLegacyLogo,
       description: sanitizeOptionalHtml(data.description),
       overview: sanitizeOptionalHtml(data.overview),
       metadata: sanitizeCourseMetadata(mergedMetadata),
-      certificate: sanitizeCourseCertificate(data.certificate),
+      certificate: sanitizeCourseCertificate(mergedCertificate),
       slug: data.slug,
       ...(nextBannerImage !== undefined ? { bannerImage: nextBannerImage, logo: nextBannerImage } : {})
     };

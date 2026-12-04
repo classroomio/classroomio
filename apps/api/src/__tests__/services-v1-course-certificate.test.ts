@@ -38,6 +38,31 @@ vi.mock('@api/services/course/certificate-plan', () => ({
   assertCertificatesEnabled: vi.fn()
 }));
 
+vi.mock('@cio/db/queries/certificate/certificate', () => ({
+  getCertificateById: vi.fn(),
+  getLatestCertificateByCourseProfile: vi.fn(),
+  getLatestCertificatesByCourseProfiles: vi.fn(),
+  updateCertificateMetadata: vi.fn(),
+  revokeCertificate: vi.fn(),
+  reinstateCertificate: vi.fn(),
+  insertCertificateIssueEvent: vi.fn(),
+  listCertificateIssueEvents: vi.fn().mockResolvedValue([])
+}));
+
+vi.mock('@cio/db/queries', () => ({
+  getOrganizationById: vi.fn(),
+  getProfileById: vi.fn()
+}));
+
+vi.mock('@api/services/certificate/ensure-certificate', () => ({
+  ensureCertificateIssue: vi.fn(),
+  computeStandardCertificateExpiresAt: vi.fn(() => null)
+}));
+
+vi.mock('@api/services/certificate/verify', () => ({
+  getVerifyCertificatePublicView: vi.fn()
+}));
+
 vi.mock('@api/utils/certificate', async () => {
   const certificates = await import('@cio/certificates');
 
@@ -48,7 +73,7 @@ vi.mock('@api/utils/certificate', async () => {
   };
 });
 
-import { DEFAULT_CERTIFICATE_DESIGN } from '@cio/certificates';
+import { DEFAULT_CERTIFICATE_DESIGN, resolveCertificateDesign } from '@cio/certificates';
 import { ROLE } from '@cio/utils/constants';
 import { db } from '@cio/db/drizzle';
 import { getCourseOrganizationId } from '@cio/db/queries/tag';
@@ -67,6 +92,26 @@ import {
   updatePublicApiCourseCertificateService
 } from '@api/services/v1/courses/certificates';
 import { toEffectiveCertificateSettings } from '@api/services/course/certificate-settings';
+import {
+  getCertificateById,
+  getLatestCertificateByCourseProfile,
+  getLatestCertificatesByCourseProfiles,
+  updateCertificateMetadata,
+  revokeCertificate,
+  insertCertificateIssueEvent,
+  listCertificateIssueEvents,
+  reinstateCertificate
+} from '@cio/db/queries/certificate/certificate';
+import { getOrganizationById, getProfileById } from '@cio/db/queries';
+import { ensureCertificateIssue } from '@api/services/certificate/ensure-certificate';
+import { getVerifyCertificatePublicView } from '@api/services/certificate/verify';
+import {
+  getPublicApiCertificateDetailsService,
+  reinstatePublicApiCertificateService,
+  revokePublicApiCertificateService,
+  updatePublicApiCertificateMetadataService,
+  verifyPublicApiCertificateService
+} from '@api/services/v1/courses/certificates';
 
 const ORG_ID = 'org-1';
 const COURSE_ID = 'course-1';
@@ -106,9 +151,10 @@ const storedCourse = {
 const effectiveStored = {
   isDownloadable: true,
   theme: 'classique',
-  design: { ...storedDesign, descriptionOverride: undefined },
+  design: resolveCertificateDesign(storedCertificate),
   deadline: null,
-  emailMessage: 'Well done'
+  emailMessage: 'Well done',
+  expiresAfterMonths: null
 };
 
 const earnedMember = {
@@ -126,7 +172,26 @@ type TMemberResult = Awaited<ReturnType<typeof getCourseMember>>;
 type TRenderInput = Awaited<ReturnType<typeof assembleCertificateRender>>;
 type TCertificateCourse = Parameters<typeof toEffectiveCertificateSettings>[0];
 
+type TCertificateRow = NonNullable<Awaited<ReturnType<typeof getCertificateById>>>;
+type TOrganizationResult = Awaited<ReturnType<typeof getOrganizationById>>;
+type TProfileResult = Awaited<ReturnType<typeof getProfileById>>;
+
 const emptyPage = { items: [], page: 1, limit: 20, total: 0, totalPages: 0 } as unknown as TListResult;
+
+const CERTIFICATE_ID = '00000000-0000-4000-8000-00000000c001';
+const certificateParams = { courseId: COURSE_ID, certificateId: CERTIFICATE_ID };
+const organization = { id: ORG_ID, siteName: 'acme', customDomain: null, isCustomDomainVerified: false };
+const issuedCertificate = {
+  id: CERTIFICATE_ID,
+  courseId: COURSE_ID,
+  profileId: 'profile-1',
+  cycleNumber: 1,
+  verifyCode: '7KQM4XH2',
+  issuedAt: '2026-01-01T00:00:00Z',
+  expiresAt: null,
+  revokedAt: null,
+  metadata: { employeeId: 'EMP-1' }
+};
 
 const mockCourse = (course: Record<string, unknown>) =>
   vi.mocked(getCourseById).mockResolvedValue([course] as unknown as TGetCourseByIdResult);
@@ -152,6 +217,15 @@ describe('services/v1/courses/certificates', () => {
     } as unknown as TRenderInput);
     vi.mocked(generateCertificatePdf).mockResolvedValue(Buffer.from('pdf'));
     vi.mocked(generateCertificatePng).mockResolvedValue(Buffer.from('png'));
+    vi.mocked(getLatestCertificatesByCourseProfiles).mockResolvedValue([]);
+    vi.mocked(getLatestCertificateByCourseProfile).mockResolvedValue(issuedCertificate as unknown as TCertificateRow);
+    vi.mocked(getCertificateById).mockResolvedValue(issuedCertificate as unknown as TCertificateRow);
+    vi.mocked(getOrganizationById).mockResolvedValue(organization as unknown as TOrganizationResult);
+    vi.mocked(getProfileById).mockResolvedValue({
+      id: 'profile-1',
+      fullname: 'Ada Lovelace',
+      email: 'ada@example.com'
+    } as unknown as TProfileResult);
   });
 
   const everyCall = [
@@ -268,7 +342,8 @@ describe('services/v1/courses/certificates', () => {
         theme: DEFAULT_CERTIFICATE_DESIGN.templateId,
         design: { ...DEFAULT_CERTIFICATE_DESIGN, descriptionOverride: undefined },
         deadline: null,
-        emailMessage: null
+        emailMessage: null,
+        expiresAfterMonths: null
       });
       expect(toEffectiveCertificateSettings(course({}))).toEqual(toEffectiveCertificateSettings(course(null)));
     });
@@ -425,6 +500,10 @@ describe('services/v1/courses/certificates', () => {
         totalPages: 2
       } as unknown as TListResult);
 
+      vi.mocked(getLatestCertificatesByCourseProfiles).mockResolvedValue([issuedCertificate] as unknown as Awaited<
+        ReturnType<typeof getLatestCertificatesByCourseProfiles>
+      >);
+
       const result = await listPublicApiCourseCertificatesService(ORG_ID, ACTOR_ID, params, {
         page: 2,
         limit: 10,
@@ -446,7 +525,13 @@ describe('services/v1/courses/certificates', () => {
             fullname: 'Ada',
             email: 'ada@example.com',
             certificateEarnedAt: '2026-01-01T00:00:00Z',
-            certificationEmailSentAt: null
+            certificationEmailSentAt: null,
+            certificateId: CERTIFICATE_ID,
+            verifyCode: '7KQM-4XH2',
+            verifyUrl: expect.stringMatching(/\/verify\?code=7KQM-4XH2$/),
+            status: 'valid',
+            expiresAt: null,
+            revokedAt: null
           }
         ],
         pagination: { page: 2, limit: 10, total: 11, totalPages: 2 }
@@ -528,6 +613,275 @@ describe('services/v1/courses/certificates', () => {
         downloadPublicApiCourseCertificateService(ORG_ID, ACTOR_ID, memberParams, pdfQuery)
       ).rejects.toMatchObject({ statusCode: 404 });
       expect(getCourseMember).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('download issuance', () => {
+    it('issues a verify code before rendering when the stored certificate has none', async () => {
+      vi.mocked(getLatestCertificateByCourseProfile).mockResolvedValue({
+        ...issuedCertificate,
+        verifyCode: null,
+        cycleNumber: 2
+      } as unknown as TCertificateRow);
+
+      await downloadPublicApiCourseCertificateService(ORG_ID, ACTOR_ID, memberParams, pdfQuery);
+
+      expect(ensureCertificateIssue).toHaveBeenCalledWith(
+        expect.objectContaining({ courseId: COURSE_ID, profileId: 'profile-1', cycleNumber: 2 })
+      );
+    });
+
+    it('does not reissue a certificate that already has a verify code', async () => {
+      await downloadPublicApiCourseCertificateService(ORG_ID, ACTOR_ID, memberParams, pdfQuery);
+
+      expect(ensureCertificateIssue).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('verify by code', () => {
+    it('scopes the lookup to the key organization and returns the public view', async () => {
+      const view = { status: 'valid', recipientName: 'Ada Lovelace', certificateCode: '7KQM-4XH2' };
+      vi.mocked(getVerifyCertificatePublicView).mockResolvedValue(
+        view as unknown as Awaited<ReturnType<typeof getVerifyCertificatePublicView>>
+      );
+
+      await expect(verifyPublicApiCertificateService(ORG_ID, '7kqm-4xh2')).resolves.toEqual(view);
+      expect(getVerifyCertificatePublicView).toHaveBeenCalledWith('7kqm-4xh2', ORG_ID);
+    });
+
+    it('returns 404 for an unknown, malformed or other-organization code', async () => {
+      vi.mocked(getVerifyCertificatePublicView).mockResolvedValue(null);
+
+      await expect(verifyPublicApiCertificateService(ORG_ID, 'ZZZZ-ZZZZ')).rejects.toMatchObject({
+        statusCode: 404,
+        code: ErrorCodes.NOT_FOUND
+      });
+    });
+  });
+
+  describe('certificate details and actions', () => {
+    const actions = [
+      [
+        'details',
+        (actorId: string | null) => getPublicApiCertificateDetailsService(ORG_ID, actorId, certificateParams)
+      ],
+      [
+        'revoke',
+        (actorId: string | null) =>
+          revokePublicApiCertificateService(ORG_ID, actorId as string, certificateParams, {
+            reason: 'Issued by mistake'
+          })
+      ],
+      [
+        'reinstate',
+        (actorId: string | null) => reinstatePublicApiCertificateService(ORG_ID, actorId, certificateParams)
+      ],
+      [
+        'metadata',
+        (actorId: string | null) =>
+          updatePublicApiCertificateMetadataService(ORG_ID, actorId, certificateParams, { metadata: { site: 'Lagos' } })
+      ]
+    ] as const;
+
+    it.each(actions)('%s returns 404 for a course in another organization', async (_name, call) => {
+      vi.mocked(getCourseOrganizationId).mockResolvedValue('other-org');
+
+      await expect(call(ACTOR_ID)).rejects.toMatchObject({ statusCode: 404 });
+      expect(getCertificateById).not.toHaveBeenCalled();
+    });
+
+    it.each(actions)('%s rejects an actor who is not on the course team with 403', async (_name, call) => {
+      vi.mocked(isCourseTeamMemberOrOrgAdmin).mockResolvedValue(false);
+
+      await expect(call(ACTOR_ID)).rejects.toMatchObject({ statusCode: 403 });
+      expect(revokeCertificate).not.toHaveBeenCalled();
+      expect(reinstateCertificate).not.toHaveBeenCalled();
+      expect(updateCertificateMetadata).not.toHaveBeenCalled();
+    });
+
+    it.each(actions)('%s returns 404 for a certificate of another course', async (_name, call) => {
+      vi.mocked(getCertificateById).mockResolvedValue({
+        ...issuedCertificate,
+        courseId: 'course-2',
+        revokedAt: '2026-02-01T00:00:00Z'
+      } as unknown as TCertificateRow);
+
+      await expect(call(ACTOR_ID)).rejects.toMatchObject({ statusCode: 404 });
+      expect(revokeCertificate).not.toHaveBeenCalled();
+      expect(reinstateCertificate).not.toHaveBeenCalled();
+      expect(updateCertificateMetadata).not.toHaveBeenCalled();
+    });
+
+    it('returns the verify code, url and status in the details', async () => {
+      const details = await getPublicApiCertificateDetailsService(ORG_ID, ACTOR_ID, certificateParams);
+
+      expect(details).toMatchObject({
+        certificateId: CERTIFICATE_ID,
+        verifyCode: '7KQM-4XH2',
+        verifyUrl: expect.stringMatching(/\/verify\?code=7KQM-4XH2$/),
+        status: 'valid',
+        metadata: { employeeId: 'EMP-1' },
+        events: []
+      });
+    });
+
+    it('returns the revoke and reinstate history in the details', async () => {
+      vi.mocked(listCertificateIssueEvents).mockResolvedValueOnce([
+        {
+          id: 'event-2',
+          action: 'reinstated',
+          actorId: ACTOR_ID,
+          actorName: 'Grace Hopper',
+          reason: null,
+          createdAt: '2026-02-02T00:00:00Z'
+        },
+        {
+          id: 'event-1',
+          action: 'revoked',
+          actorId: ACTOR_ID,
+          actorName: 'Grace Hopper',
+          reason: 'Issued by mistake',
+          createdAt: '2026-02-01T00:00:00Z'
+        }
+      ]);
+
+      const details = await getPublicApiCertificateDetailsService(ORG_ID, ACTOR_ID, certificateParams);
+
+      expect(listCertificateIssueEvents).toHaveBeenCalledWith(CERTIFICATE_ID);
+      expect(details.events).toEqual([
+        {
+          action: 'reinstated',
+          actorId: ACTOR_ID,
+          actorName: 'Grace Hopper',
+          reason: null,
+          createdAt: '2026-02-02T00:00:00Z'
+        },
+        {
+          action: 'revoked',
+          actorId: ACTOR_ID,
+          actorName: 'Grace Hopper',
+          reason: 'Issued by mistake',
+          createdAt: '2026-02-01T00:00:00Z'
+        }
+      ]);
+    });
+
+    it('records the key creator as the revoker and joins the reason and note', async () => {
+      vi.mocked(revokeCertificate).mockResolvedValue({
+        ...issuedCertificate,
+        revokedAt: '2026-02-01T00:00:00Z'
+      } as unknown as Awaited<ReturnType<typeof revokeCertificate>>);
+
+      const result = await revokePublicApiCertificateService(ORG_ID, ACTOR_ID, certificateParams, {
+        reason: 'Issued by mistake',
+        note: 'Wrong learner'
+      });
+
+      expect(revokeCertificate).toHaveBeenCalledWith(
+        CERTIFICATE_ID,
+        {
+          revokedAt: expect.any(String),
+          revokedBy: ACTOR_ID,
+          revokeReason: 'Issued by mistake · Wrong learner'
+        },
+        fakeTx
+      );
+      expect(insertCertificateIssueEvent).toHaveBeenCalledWith(
+        {
+          certificateIssueId: CERTIFICATE_ID,
+          action: 'revoked',
+          actorId: ACTOR_ID,
+          reason: 'Issued by mistake · Wrong learner',
+          createdAt: expect.any(String)
+        },
+        fakeTx
+      );
+      expect(result.status).toBe('revoked');
+    });
+
+    it('records the key creator in the history when reinstating', async () => {
+      vi.mocked(getCertificateById).mockResolvedValue({
+        ...issuedCertificate,
+        revokedAt: '2026-02-01T00:00:00Z'
+      } as unknown as TCertificateRow);
+      vi.mocked(reinstateCertificate).mockResolvedValue(issuedCertificate as unknown as TCertificateRow);
+
+      await reinstatePublicApiCertificateService(ORG_ID, ACTOR_ID, certificateParams);
+
+      expect(reinstateCertificate).toHaveBeenCalledWith(CERTIFICATE_ID, fakeTx);
+      expect(insertCertificateIssueEvent).toHaveBeenCalledWith(
+        { certificateIssueId: CERTIFICATE_ID, action: 'reinstated', actorId: ACTOR_ID },
+        fakeTx
+      );
+    });
+
+    it('refuses to revoke a certificate twice or reinstate one that is not revoked', async () => {
+      vi.mocked(reinstateCertificate).mockResolvedValue(null);
+
+      await expect(reinstatePublicApiCertificateService(ORG_ID, ACTOR_ID, certificateParams)).rejects.toMatchObject({
+        statusCode: 400
+      });
+
+      vi.mocked(getCertificateById).mockResolvedValue({
+        ...issuedCertificate,
+        revokedAt: '2026-02-01T00:00:00Z'
+      } as unknown as TCertificateRow);
+
+      await expect(
+        revokePublicApiCertificateService(ORG_ID, ACTOR_ID, certificateParams, { reason: 'Again' })
+      ).rejects.toMatchObject({ statusCode: 400 });
+      expect(revokeCertificate).not.toHaveBeenCalled();
+    });
+
+    it('refuses to edit the metadata of a revoked certificate', async () => {
+      vi.mocked(getCertificateById).mockResolvedValue({
+        ...issuedCertificate,
+        revokedAt: '2026-02-01T00:00:00Z'
+      } as unknown as TCertificateRow);
+
+      await expect(
+        updatePublicApiCertificateMetadataService(ORG_ID, ACTOR_ID, certificateParams, { metadata: { site: 'Lagos' } })
+      ).rejects.toMatchObject({ statusCode: 400 });
+      expect(updateCertificateMetadata).not.toHaveBeenCalled();
+    });
+
+    it('gates custom field values on the certificate plan', async () => {
+      vi.mocked(assertCertificatesEnabled).mockRejectedValue(
+        new AppError('Certificates require a paid plan', ErrorCodes.UPGRADE_REQUIRED, 403)
+      );
+
+      await expect(
+        updatePublicApiCertificateMetadataService(ORG_ID, ACTOR_ID, certificateParams, { metadata: { site: 'Lagos' } })
+      ).rejects.toMatchObject({ code: ErrorCodes.UPGRADE_REQUIRED });
+      expect(updateCertificateMetadata).not.toHaveBeenCalled();
+    });
+
+    it('lets an organization revoke and reinstate after a downgrade', async () => {
+      vi.mocked(assertCertificatesEnabled).mockRejectedValue(
+        new AppError('Certificates require a paid plan', ErrorCodes.UPGRADE_REQUIRED, 403)
+      );
+      const revoked = { ...issuedCertificate, revokedAt: '2026-02-01T00:00:00Z' };
+      vi.mocked(revokeCertificate).mockResolvedValue(revoked as unknown as TCertificateRow);
+      vi.mocked(reinstateCertificate).mockResolvedValue(issuedCertificate as unknown as TCertificateRow);
+
+      await expect(
+        revokePublicApiCertificateService(ORG_ID, ACTOR_ID, certificateParams, { reason: 'Issued by mistake' })
+      ).resolves.toMatchObject({ status: 'revoked' });
+
+      vi.mocked(getCertificateById).mockResolvedValue(revoked as unknown as TCertificateRow);
+
+      await expect(reinstatePublicApiCertificateService(ORG_ID, ACTOR_ID, certificateParams)).resolves.toMatchObject({
+        status: 'valid'
+      });
+    });
+
+    it('returns 400 when another request revoked the certificate first', async () => {
+      vi.mocked(revokeCertificate).mockResolvedValue(null);
+
+      await expect(
+        revokePublicApiCertificateService(ORG_ID, ACTOR_ID, certificateParams, { reason: 'Issued by mistake' })
+      ).rejects.toMatchObject({ statusCode: 400 });
+      expect(insertCertificateIssueEvent).not.toHaveBeenCalled();
     });
   });
 });

@@ -31,6 +31,7 @@ import { calcCourseProgressPercent } from '@api/utils/course-completion';
 import { getCourseWithOrgData, getOrgIdByCourseId } from '@cio/db/queries/course';
 import { revokeGrantsForGroupmember } from '@cio/db/queries/learning-path';
 import { getProfilesByIds } from '@cio/db/queries/auth';
+import { getLatestCertificatesByCourseProfiles } from '@cio/db/queries/certificate/certificate';
 import { buildEmailFromName, buildEmailBranding } from '@cio/email';
 import { enqueueTransactionalEmails } from '@api/services/jobs';
 import { syncCourseProgressInLearningPaths } from '@api/services/learning-path';
@@ -122,7 +123,31 @@ async function addMemberStages(courseId: string, members: PaginatedCourseMember[
 export async function listPaginatedCourseMembers(courseId: string, query: PaginatedCourseMembersOptions) {
   try {
     const result = await getPaginatedCourseMembers(courseId, query);
-    const items = await addMemberStages(courseId, result.items);
+    const withStages = await addMemberStages(courseId, result.items);
+
+    const profileIds = (withStages as Array<PaginatedCourseMember & { stage?: { kind: string } }>)
+      .filter((m) => m.profileId && (m as unknown as { stage?: { kind: string } }).stage?.kind === 'certificate_earned')
+      .map((m) => m.profileId!);
+    const certificates = profileIds.length ? await getLatestCertificatesByCourseProfiles(courseId, profileIds) : [];
+    const certByProfileId = new Map(certificates.map((c) => [c.profileId, c]));
+
+    const items = withStages.map((member) => {
+      const staged = member as unknown as PaginatedCourseMember & { stage?: { kind: string } };
+      if (!staged.profileId || staged.stage?.kind !== 'certificate_earned') return member;
+      const cert = certByProfileId.get(staged.profileId!);
+      if (!cert) return member;
+      return {
+        ...member,
+        certificate: {
+          id: cert.id,
+          verifyCode: cert.verifyCode,
+          issuedAt: cert.issuedAt,
+          expiresAt: cert.expiresAt,
+          revokedAt: cert.revokedAt,
+          revokeReason: cert.revokeReason
+        }
+      } as PaginatedCourseMember & { certificate?: unknown };
+    });
 
     return {
       ...result,

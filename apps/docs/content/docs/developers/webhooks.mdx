@@ -531,13 +531,15 @@ A certificate is earned. Sent right after `course.completed`, and only when cert
   },
   "compliance": null,
   "certificate": {
-    "id": null,
+    "id": "9f3a2b1c-0000-4000-8000-0000000000c1",
     "displayId": "N° 0042",
     "issuedAt": "2026-10-13T12:15:30.000Z",
     "expiresAt": null,
     "cycleNumber": null,
     "status": "valid",
-    "downloadUrl": "https://acme.myclassroomio.com/courses/000000c1-0000-4000-8000-0000000000c1/certificates"
+    "downloadUrl": "https://acme.myclassroomio.com/courses/000000c1-0000-4000-8000-0000000000c1/certificates",
+    "verifyCode": "7X9A-2B4Q",
+    "verifyUrl": "https://acme.myclassroomio.com/verify?code=7X9A-2B4Q"
   },
   "links": {
     "dashboard": "https://app.classroomio.com/courses/000000c1-0000-4000-8000-0000000000c1/people",
@@ -547,7 +549,7 @@ A certificate is earned. Sent right after `course.completed`, and only when cert
 }
 ```
 
-`certificate.displayId` is the id printed on the certificate. `certificate.id` is the stored certificate for compliance courses and `null` for other courses, which do not store one. `expiresAt` and `cycleNumber` are set for compliance courses. `downloadUrl` opens the student's certificate page and needs them to be signed in.
+`certificate.displayId` is the id printed on the certificate. `certificate.id` is the stored certificate id. It is `null` when no certificate record was created for this award, for example a compliance course with downloads turned off. `certificate.verifyCode` is the 8-character code printed as `XXXX-XXXX` and `certificate.verifyUrl` is its public verification URL (`https://<org host>/verify?code=XXXX-XXXX`); both are `null` when `id` is `null`. `expiresAt` is set for compliance courses and for standard courses with `expiresAfterMonths`. `cycleNumber` is the compliance cycle, or `1` for standard courses, and is `null` when `id` is `null`. `downloadUrl` opens the student's certificate page and needs them to be signed in.
 
 ### Submissions
 
