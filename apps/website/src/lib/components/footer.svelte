@@ -13,11 +13,11 @@
     {
       title: 'Product',
       links: [
-        ['AI Agents', '/#ncard-agents'],
-        ['Branded Academies', '/#bx-academy'],
-        ['Analytics', '/#hs'],
-        ['Integrations', '/#bx-integrations'],
-        ['Plugins', '/#bx-plugins'],
+        ['AI Agents', '/ai-agents'],
+        ['Branded Academies', '/branded-academies'],
+        ['Analytics', '/analytics'],
+        ['Integrations', '/integrations'],
+        ['Plugins', '/plugins'],
         ['Pricing', '/pricing']
       ]
     },
@@ -34,7 +34,7 @@
       title: 'For Devs',
       links: [
         ['API', `${site}developers`],
-        ['MCP server & skills', `${site}mcp-recipes`],
+        ['MCP server & skills', `${site}docs/developers/mcp`],
         ['Self-hosting docs', `${site}docs`],
         ['GitHub', `${site}github`]
       ]
@@ -42,11 +42,11 @@
     {
       title: 'Resources',
       links: [
-        ['Customer stories', '/#story'],
+        ['Customer stories', '/customers'],
         ['Blog', '/blog'],
         ['Help center', `${site}help`],
-        ['Changelog', '/changelog'],
-        ['Roadmap', `${site}roadmap`]
+        ['Changelog', '/blog?filter=product'],
+        ['Roadmap', 'https://feedback.classroomio.com/roadmap']
       ]
     },
     {
@@ -68,7 +68,7 @@
     {
       title: 'Company',
       links: [
-        ['Roadmap', `${site}roadmap`],
+        ['Roadmap', 'https://feedback.classroomio.com/roadmap'],
         ['Support', `${site}help`],
         ['Privacy Policy', '/privacy'],
         ['Terms of Use', '/terms']
@@ -169,16 +169,11 @@
       <div>
         <a
           class="underline decoration-[var(--line-2)] underline-offset-[3px] transition-colors duration-200 hover:text-[var(--ink)] hover:decoration-current"
-          href="/terms">Terms of Use</a
+          href="/tos">Terms of Use</a
         >,
         <a
           class="underline decoration-[var(--line-2)] underline-offset-[3px] transition-colors duration-200 hover:text-[var(--ink)] hover:decoration-current"
           href="/privacy">Privacy Policy</a
-        >
-        and
-        <a
-          class="underline decoration-[var(--line-2)] underline-offset-[3px] transition-colors duration-200 hover:text-[var(--ink)] hover:decoration-current"
-          href="/privacy">Cookies</a
         >
       </div>
       <div class="flex items-center gap-[22px] max-[980px]:flex-col max-[980px]:items-start">

@@ -81,7 +81,7 @@
             aria-label="Connect ClassroomIO to your agent"><i></i></button
           ></span
         >
-        <span class="ag-brand">ClassroomIO</span><br />in your AI agent
+        <span class="">ClassroomIO</span><br /> <span class="tone"> in your AI agent</span>
       </h1>
       <p class="ag-sub" data-rv>
         Connect Claude, Cursor, Codex or any MCP client to your academy, and let your agent build courses, enrol
@@ -398,7 +398,7 @@
           </div>
           <div class="ops-tabs" role="tablist" aria-label="Cohort">
             <button type="button" role="tab" aria-selected="true" data-g="0">Onboarding</button>
-            <button type="button" role="tab" aria-selected="false" data-g="1">Advanced training</button>
+            <button type="button" role="tab" aria-selected="false" data-g="1">Training</button>
             <button type="button" role="tab" aria-selected="false" data-g="2">Certification</button>
           </div>
           <p class="ops-foot">

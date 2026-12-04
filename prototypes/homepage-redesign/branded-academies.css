@@ -200,6 +200,8 @@
   max-width: 900px;
   margin: 0 auto;
   height: clamp(440px, 46vw, 580px);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent);
 }
 .tc {
   position: relative;
@@ -1852,6 +1854,8 @@
     margin-inline: -4px;
     padding-inline: 4px;
     scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
   }
   .tri::-webkit-scrollbar {
     display: none;

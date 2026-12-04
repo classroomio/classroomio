@@ -102,7 +102,7 @@
 .hx-split {
   max-width: calc(var(--max) + 48px);
   margin: 0 auto;
-  padding: 28px 24px 0;
+  padding: 92px 24px 32px;
 }
 .hx-split-in {
   display: grid;
@@ -351,13 +351,13 @@
   position: relative;
   max-width: calc(var(--max) + 48px);
   margin: 0 auto;
-  padding: 28px 24px 0;
+  padding: 92px 24px 0;
 }
 .korbit {
   position: relative;
   padding: 96px 24px 56px;
   background: #fff;
-  overflow: hidden;
+  overflow: visible;
   isolation: isolate;
   text-align: center;
 }
@@ -433,10 +433,10 @@
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 118%;
-  height: 128%;
+  width: 92%;
+  height: 92%;
   transform: translate(-50%, -50%);
-  background: radial-gradient(closest-side, #fff 62%, rgba(255, 255, 255, 0.82) 80%, rgba(255, 255, 255, 0));
+  background: radial-gradient(closest-side, #fff 58%, rgba(255, 255, 255, 0.82) 78%, rgba(255, 255, 255, 0));
   z-index: -1;
   pointer-events: none;
 }
@@ -609,7 +609,7 @@
 .hx-float {
   max-width: calc(var(--max) + 48px);
   margin: 0 auto;
-  padding: 28px 24px 0;
+  padding: 92px 24px 32px;
 }
 .kfloat {
   display: grid;
@@ -890,7 +890,7 @@
 .hx-trio {
   max-width: calc(var(--max) + 48px);
   margin: 0 auto;
-  padding: 28px 24px 0;
+  padding: 92px 24px 0;
 }
 .trio {
   padding: 72px 14px 14px;
@@ -1169,7 +1169,7 @@
 .hx-sky {
   max-width: calc(var(--max) + 48px);
   margin: 0 auto;
-  padding: 28px 24px 0;
+  padding: 92px 24px 0;
 }
 .sky {
   position: relative;
@@ -3962,7 +3962,7 @@
   .hx-float,
   .hx-trio,
   .hx-sky {
-    padding: 16px 12px 0;
+    padding: 16px 12px 32px;
   }
   .kchart {
     min-height: 0;
@@ -3993,25 +3993,27 @@
   .orbit-ic {
     display: none;
   }
+  .orbit-paths .arc,
+  .orbit-paths .beam {
+    animation: none !important;
+  }
   .float-stage {
-    min-height: 520px;
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+    padding: 18px;
+    min-height: 0;
   }
-  .fl-widget {
-    left: 16px;
-    right: 16px;
+  .fl-url,
+  .fl-widget,
+  .fl-code {
+    position: relative;
+    inset: auto;
     width: auto;
-  }
-  .fl-url {
-    width: auto;
-    left: 16px;
-    right: 16px;
     margin: 0;
   }
   .fl-code {
-    right: 16px;
-    left: 40px;
-    width: auto;
-    bottom: 20px;
+    z-index: 0;
   }
   .trio {
     padding: 52px 10px 10px;
@@ -4209,9 +4211,9 @@
 }
 .fh-tab {
   position: absolute;
-  bottom: 100%;
+  bottom: calc(100% - 1px);
   left: 0;
-  height: 32px;
+  height: 33px;
   padding: 12px 22px 0 28px;
   z-index: 1;
   border-radius: 14px 0 0 0;
@@ -4224,13 +4226,13 @@
   content: '';
   position: absolute;
   top: 0;
-  right: -26px;
-  width: 44px;
+  right: -20px;
+  width: 32px;
   height: 100%;
-  border-radius: 0 12px 0 0;
+  border-radius: 0 10px 0 0;
   background: #fff;
   z-index: -1;
-  transform: skewX(38deg);
+  transform: skewX(30deg);
   transform-origin: bottom left;
 }
 .fh-badge {
@@ -4490,16 +4492,16 @@ a.pcap-card:hover {
   inset: 0;
 }
 .il-pricing .il-chips {
-  left: 22px;
-  right: 22px;
-  bottom: 22px;
+  left: 14px;
+  right: 14px;
+  bottom: 18px;
 }
 .pp-stack {
   position: absolute;
-  left: 22px;
-  right: 22px;
-  top: 22px;
-  bottom: 68px;
+  left: 14px;
+  right: 14px;
+  top: 14px;
+  bottom: 58px;
 }
 .pp {
   position: absolute;
@@ -4507,10 +4509,10 @@ a.pcap-card:hover {
   display: grid;
   grid-template-columns: auto 1fr;
   grid-template-rows: auto 1fr;
-  column-gap: 14px;
+  column-gap: 10px;
   align-content: start;
   align-items: baseline;
-  padding: 16px 18px;
+  padding: 14px 16px;
   background: #fff;
   border: 1px solid var(--line);
   border-radius: 16px;
@@ -4521,26 +4523,29 @@ a.pcap-card:hover {
     transform 0.4s;
 }
 .pp b {
-  font-size: 34px;
+  font-size: 32px;
   font-weight: 500;
   letter-spacing: -0.02em;
   line-height: 1;
   color: var(--ink);
 }
 .pp small {
-  font-size: 12px;
+  font-size: 11px;
   color: var(--muted);
 }
 .pp ul {
   grid-column: 1 / -1;
   list-style: none;
-  margin: 14px 0 0;
-  padding: 12px 0 0;
+  margin: 12px 0 0;
+  padding: 10px 0 0;
   border-top: 1px solid var(--line);
   display: grid;
-  gap: 7px;
-  font-size: 12.5px;
+  gap: 8px;
+  font-size: 12px;
   color: var(--ink);
+}
+.pp li {
+  line-height: 1.35;
 }
 .pp li::before {
   content: '✓';
@@ -4561,4 +4566,22 @@ a.pcap-card:hover {
 .il-academy .pp b {
   font-size: 20px;
   letter-spacing: -0.01em;
+}
+
+.st-pick {
+  box-shadow: none !important;
+}
+/* Website nav overlap fix: remove focus black border artifact */
+.st-pick:focus,
+.st-pick:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+}
+.st-pick .ring {
+  box-shadow: none !important;
+}
+
+.st-pick .ring {
+  box-shadow: none !important;
+  --tw-ring-shadow: none !important;
 }

@@ -8,11 +8,11 @@ export const FAQ_ITEMS = [
   {
     question: 'How does ClassroomIO pricing work?',
     answer:
-      'The free plan covers 20 students. The Early Adopter plan is $35 a month and covers up to 10,000 students, with your own domain, branding, certificates, unlimited collaborators, the API and webhooks. Enterprise is priced by quote and includes SSO.'
+      'There are four plans. Starter is $39 a month for 200 monthly active learners. Growth is $99 for 1,000, with your own domain, the API and webhooks. Scale is $299 for 5,000. Enterprise is priced by quote and includes SSO. Yearly billing gives two months free.'
   },
   {
     question: 'Can I use my own domain and branding?',
-    answer: 'Yes. Your domain, logo and colors come with the $35 plan, so they are not add-ons.'
+    answer: 'Custom branding is on every plan. Your own domain with SSL comes with Growth and above.'
   },
   {
     question: 'Can ClassroomIO connect to the tools I already use?',
@@ -230,7 +230,7 @@ export const CLOUD_PLANS: PricingPlan[] = [
     cta: { text: 'Get started', href: '/signup', style: 'line' },
     delay: '0s',
     features: [
-      { text: '2 admin seats' },
+      { text: '2 team members' },
       { text: 'Unlimited courses and video streaming' },
       { text: 'Custom branding and branded certificates' },
       { text: 'All quiz question types' },
@@ -255,7 +255,7 @@ export const CLOUD_PLANS: PricingPlan[] = [
     delay: '.08s',
     features: [
       { text: 'Everything in Starter, plus:', isPlus: true },
-      { text: '5 admin seats' },
+      { text: '5 team members' },
       { text: 'Custom domain with SSL' },
       { text: 'Remove ClassroomIO branding' },
       { text: 'REST API, webhooks and Zapier' },
@@ -278,7 +278,7 @@ export const CLOUD_PLANS: PricingPlan[] = [
     delay: '.16s',
     features: [
       { text: 'Everything in Growth, plus:', isPlus: true },
-      { text: '15 admin seats' },
+      { text: '15 team members' },
       { text: '10M AI tokens a month' },
       { text: 'Advanced certification programmes' },
       { text: 'Higher API rate limits and a webhook delivery log' },
@@ -298,7 +298,7 @@ export const CLOUD_PLANS: PricingPlan[] = [
     delay: '.24s',
     features: [
       { text: 'Everything in Scale, plus:', isPlus: true },
-      { text: 'Unlimited admin seats' },
+      { text: 'Unlimited team members' },
       { text: 'SSO (OIDC) and SCIM' },
       { text: 'Audit logs and an SLA' },
       { text: 'Custom data residency' },
@@ -347,6 +347,81 @@ export const SELF_HOSTED_PLANS = [
       { text: 'Priority support and a named contact' },
       { text: 'Free migration from any LMS' },
       { text: 'Onboarding' }
+    ]
+  }
+];
+
+export type CompareValue = string | boolean;
+
+export interface CompareRow {
+  feature: string;
+  badge?: string;
+  values: CompareValue[];
+}
+
+export interface CompareSection {
+  title: string;
+  rows: CompareRow[];
+}
+
+export const COMPARE_PLAN_HEADERS = [
+  { key: 'feature', label: 'Features', sub: 'What each plan includes', isFeature: true },
+  { key: 'starter', label: 'Starter', monthly: '39', yearly: '32.50', displayYearly: '$32.50', sub: 'a month' },
+  {
+    key: 'growth',
+    label: 'Growth',
+    monthly: '99',
+    yearly: '82.50',
+    displayYearly: '$82.50',
+    sub: 'a month',
+    isMain: true
+  },
+  { key: 'scale', label: 'Scale', monthly: '299', yearly: '249', displayYearly: '$249', sub: 'a month' },
+  { key: 'enterprise', label: 'Enterprise', custom: 'Custom', sub: 'annual' }
+] as const;
+
+export const COMPARE_TABLE: CompareSection[] = [
+  {
+    title: 'Usage',
+    rows: [
+      { feature: 'Maximum learners', values: ['200', '1,000', '5,000', 'Above 5,000'] },
+      { feature: 'Team members', values: ['2', '5', '15', 'Unlimited'] },
+      { feature: 'Courses', values: ['Unlimited', 'Unlimited', 'Unlimited', 'Unlimited'] },
+      { feature: 'Video streaming', values: ['Unlimited', 'Unlimited', 'Unlimited', 'Unlimited'] },
+      { feature: 'Included storage', values: ['25 GB', '250 GB', '1 TB', 'Custom'] },
+      { feature: 'AI tokens a month', values: ['3M', '5M', '10M', 'Custom'] }
+    ]
+  },
+  {
+    title: 'Courses and certificates',
+    rows: [
+      { feature: 'All quiz question types', values: [true, true, true, true] },
+      { feature: 'Video transcription and AI assistant', values: [true, true, true, true] },
+      { feature: 'Multi-language', values: [true, true, true, true] },
+      { feature: 'MCP server', values: [true, true, true, true] },
+      { feature: 'Branded certificates', values: [true, true, true, true] },
+      { feature: 'Verifiable certificates', values: [false, true, true, true] },
+      { feature: 'Learning paths with prerequisites', values: [false, true, true, true] },
+      { feature: 'Advanced certification programmes', values: [false, false, true, true] }
+    ]
+  },
+  {
+    title: 'Brand and integrations',
+    rows: [
+      { feature: 'Custom branding', values: [true, true, true, true] },
+      { feature: 'Custom domain with SSL', values: [false, true, true, true] },
+      { feature: 'Remove ClassroomIO branding', values: [false, true, true, true] },
+      { feature: 'REST API, webhooks and Zapier', values: [false, true, true, true] },
+      { feature: 'Multiple academies', values: [false, true, true, true] },
+      { feature: 'Native CRM integration', values: [false, false, true, true] }
+    ]
+  },
+  {
+    title: 'Security and support',
+    rows: [
+      { feature: 'SSO (OIDC) and SCIM', values: [false, false, false, true] },
+      { feature: 'Audit logs and SLA', values: [false, false, false, true] },
+      { feature: 'Support', values: ['Email', 'Priority email', 'Named contact', 'Priority, named contact'] }
     ]
   }
 ];

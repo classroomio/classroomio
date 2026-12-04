@@ -3,6 +3,7 @@
   import { browser } from '$app/environment';
   import StoryCarousel from '$lib/components/homepage/story-carousel.svelte';
   import CtaSection from '$lib/components/homepage/cta-section.svelte';
+  import CompaniesStrip from '$lib/components/homepage/companies-strip.svelte';
 
   function loadScript(src) {
     return new Promise((resolve, reject) => {
@@ -430,45 +431,7 @@
     </div>
   </section>
 
-  <p class="real-note">Real course analytics screen from the ClassroomIO dashboard, with demo data.</p>
-
-  <section class="facts rails" aria-label="At a glance">
-    <span>Open source under AGPL-3.0</span>
-    <span>Cloud or self-hosted</span>
-    <span>Free plan</span>
-    <span>Works with Claude, Cursor and any MCP client</span>
-  </section>
-
-  <section class="logos" aria-label="Teams and tools that work with ClassroomIO">
-    <p class="logos-h">Customers and tools that work with ClassroomIO</p>
-    <div class="marq" id="marq">
-      <div class="marq-track">
-        <ul class="marq-list">
-          <li><img src="https://energis.cloud/wp-content/uploads/Energis-logo-new-color.svg" alt="Energis" /></li>
-          <li>
-            <img class="mono" src="https://classroomio.com/customer-stories/sensorhubb/logo.png" alt="SensorHubb" />
-          </li>
-          <li><img src="https://okayo.fr/logo-sombre.png" alt="Okayo" /></li>
-          <li>
-            <img
-              src="https://quickeasy.business/wp-content/uploads/elementor/thumbs/QEBS-Logo-scaled-rpo4xlet0k5vfquff4ut3hpo08ojhrufsyof1wjofc.png"
-              alt="QuickEasy Business Systems"
-            />
-          </li>
-          <li><img src="https://assets.cdn.clsrio.com/www/home/cursor-logo.png" alt="Cursor" /><span>Cursor</span></li>
-          <li>
-            <img src="https://assets.cdn.clsrio.com/www/home/claude-logo.svg" alt="Claude Code" /><span
-              >Claude Code</span
-            >
-          </li>
-          <li><img src="https://assets.cdn.clsrio.com/www/home/codex-logo.png" alt="Codex" /><span>Codex</span></li>
-          <li>
-            <img src="https://assets.cdn.clsrio.com/www/home/opencode-logo.svg" alt="OpenCode" /><span>OpenCode</span>
-          </li>
-        </ul>
-      </div>
-    </div>
-  </section>
+  <CompaniesStrip />
 
   <!-- FLOAT (silencio) -->
   <section class="float" id="float" aria-label="Why customer education">
@@ -926,7 +889,7 @@
     <div class="intel-head">
       <div>
         <span class="tag-sm">AI-Powered Learning</span>
-        <h2 class="h2 big" data-split>Let AI do more of <span class="tone-blue">the heavy lifting.</span></h2>
+        <h2 class="h2 big" data-split>Let AI do more of <span class="tone">the heavy lifting.</span></h2>
       </div>
       <div class="intel-side" data-in>
         <p>Create courses faster, make learning more interactive and give learners support whenever they need it.</p>

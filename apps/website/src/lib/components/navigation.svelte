@@ -61,32 +61,28 @@
       title: 'Branded Academies',
       icon: LayoutTemplate,
       description: 'Your domain, your colours, your sign-in',
-      href: '/#bx-academy',
-      hash: '#bx-academy'
+      href: '/branded-academies'
     },
     {
       key: 'analytics',
       title: 'Analytics',
       icon: ChartNoAxesCombined,
       description: 'Track progress, completion and engagement',
-      href: '/#hs',
-      hash: '#hs'
+      href: '/analytics'
     },
     {
       key: 'integrations',
       title: 'Integrations',
       icon: PlugZap,
       description: 'Connect Zapier and the tools your team uses',
-      href: '/#bx-integrations',
-      hash: '#bx-integrations'
+      href: '/integrations'
     },
     {
       key: 'plugins',
       title: 'Plugins',
       icon: Puzzle,
       description: 'Add custom widgets to your platform',
-      href: '/#bx-plugins',
-      hash: '#bx-plugins'
+      href: '/plugins'
     }
   ];
 
@@ -122,14 +118,14 @@
   ];
 
   const industryItems: NavItem[] = [
-    { key: 'software', title: 'Software', icon: AppWindow, href: '/solutions' },
-    { key: 'manufacturing', title: 'Manufacturing', icon: Factory, href: '/solutions' },
-    { key: 'public-sector', title: 'Public Sector', icon: Landmark, href: '/solutions' },
-    { key: 'retail', title: 'Retail', icon: Store, href: '/solutions' },
-    { key: 'it-and-tech-services', title: 'IT and Tech Services', icon: Server, href: '/solutions' },
-    { key: 'financial-services', title: 'Financial Services', icon: Banknote, href: '/solutions' },
-    { key: 'healthcare', title: 'Healthcare', icon: HeartPulse, href: '/solutions' },
-    { key: 'education', title: 'Education', icon: BookOpen, href: '/solutions' }
+    { key: 'software', title: 'Software', icon: AppWindow, href: '/industries/software' },
+    { key: 'manufacturing', title: 'Manufacturing', icon: Factory, href: '/industries/manufacturing' },
+    { key: 'public-sector', title: 'Public Sector', icon: Landmark, href: '/industries/public-sector' },
+    { key: 'retail', title: 'Retail', icon: Store, href: '/industries/retail' },
+    { key: 'it-and-tech-services', title: 'IT and Tech Services', icon: Server, href: '/industries/it-services' },
+    { key: 'financial-services', title: 'Financial Services', icon: Banknote, href: '/industries/financial-services' },
+    { key: 'healthcare', title: 'Healthcare', icon: HeartPulse, href: '/industries/healthcare' },
+    { key: 'education', title: 'Education', icon: BookOpen, href: '/industries/education' }
   ];
 
   const resourceItems: NavItem[] = [
@@ -155,11 +151,11 @@
       href: 'https://classroomio.com/help'
     },
     {
-      key: 'changelog',
-      title: 'Changelog',
+      key: 'product-updates',
+      title: 'Product Updates',
       icon: History,
       description: 'What changed in each release',
-      href: '/changelog'
+      href: '/blog?filter=product'
     },
     {
       key: 'roadmap',
@@ -190,6 +186,7 @@
   let mobileAccordion = $state<string | null>(null);
   let burgerButton = $state<HTMLButtonElement | null>(null);
   let reduceMotion = $state(false);
+  let hoverCloseTimeout: ReturnType<typeof setTimeout> | null = null;
 
   const isHomepage = $derived(page.url.pathname === '/');
 
@@ -220,11 +217,25 @@
 
   function toggleDropdown(id: string, event: MouseEvent) {
     event.stopPropagation();
+    if (hoverCloseTimeout) clearTimeout(hoverCloseTimeout);
     openDropdown = openDropdown === id ? null : id;
   }
 
   function closeDropdowns() {
+    if (hoverCloseTimeout) clearTimeout(hoverCloseTimeout);
     openDropdown = null;
+  }
+
+  function handleDropdownEnter(id: string) {
+    if (hoverCloseTimeout) clearTimeout(hoverCloseTimeout);
+    openDropdown = id;
+  }
+
+  function handleDropdownLeave() {
+    if (hoverCloseTimeout) clearTimeout(hoverCloseTimeout);
+    hoverCloseTimeout = setTimeout(() => {
+      openDropdown = null;
+    }, 120);
   }
 
   function toggleSheet() {
@@ -439,7 +450,11 @@
     </a>
 
     <nav class="hidden items-center gap-1 lg:flex" style="margin: 0 auto;" aria-label="Main">
-      <div class="nav-dd relative">
+      <div
+        class="nav-dd relative"
+        onmouseenter={() => handleDropdownEnter('product')}
+        onmouseleave={handleDropdownLeave}
+      >
         {@render desktopTrigger('product', 'Product', productItems)}
         {#if openDropdown === 'product'}
           <div
@@ -466,7 +481,11 @@
         aria-current={isCurrent('/about') ? 'page' : undefined}>About</a
       >
 
-      <div class="nav-dd relative">
+      <div
+        class="nav-dd relative"
+        onmouseenter={() => handleDropdownEnter('solutions')}
+        onmouseleave={handleDropdownLeave}
+      >
         {@render desktopTrigger('solutions', 'Solutions', [...useCaseItems, ...industryItems])}
         {#if openDropdown === 'solutions'}
           <div
@@ -505,7 +524,11 @@
         {/if}
       </div>
 
-      <div class="nav-dd relative">
+      <div
+        class="nav-dd relative"
+        onmouseenter={() => handleDropdownEnter('resources')}
+        onmouseleave={handleDropdownLeave}
+      >
         {@render desktopTrigger('resources', 'Resources', resourceItems)}
         {#if openDropdown === 'resources'}
           <div

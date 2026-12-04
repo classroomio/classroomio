@@ -1043,7 +1043,7 @@
     [...grid.children].forEach((cell, index) => cell.style.setProperty('--i', String(index)));
     const circles = [...grid.querySelectorAll('.wwa-c')];
     const plainCircles = circles.filter((circle) => !circle.classList.contains('wwa-p'));
-    const rows = [...panel.querySelectorAll('#wwa-row')];
+    const rows = [...panel.querySelectorAll('.wwa-row')];
     const linked = [...panel.querySelectorAll('[data-k]')];
     let activeIndex = 0;
 

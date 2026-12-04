@@ -2,7 +2,7 @@
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const nav = document.getElementById('nav');
-  const updateNav = () => nav.classList.toggle('scrolled', window.scrollY > 8);
+  const updateNav = () => nav?.classList.toggle('scrolled', window.scrollY > 8);
   window.addEventListener('scroll', updateNav, { passive: true });
   updateNav();
 
@@ -257,6 +257,7 @@
   });
 
   document.querySelectorAll('[data-orbit]').forEach((stage) => {
+    if (window.matchMedia('(max-width: 860px)').matches) return;
     const svg = stage.querySelector('.orbit-paths');
     const copy = stage.querySelector('.orbit-copy');
     const stack = stage.querySelector('.stack');

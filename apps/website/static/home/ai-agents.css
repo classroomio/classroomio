@@ -100,7 +100,7 @@
 .ag-title {
   margin: 0;
   font-weight: 500;
-  font-size: var(--hero-title);
+  font-size: clamp(36px, 4.8vw, 60px);
   line-height: 1.04;
   letter-spacing: -0.045em;
   color: var(--ink);

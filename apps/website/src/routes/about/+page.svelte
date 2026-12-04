@@ -4,6 +4,7 @@
   import FaqSection from '$lib/components/homepage/faq-section.svelte';
   import StoryCarousel from '$lib/components/homepage/story-carousel.svelte';
   import CtaSection from '$lib/components/homepage/cta-section.svelte';
+  import CompaniesStrip from '$lib/components/homepage/companies-strip.svelte';
   import { loadPrototypeScripts } from '$lib/utils/load-prototype-scripts';
 
   type TeamMember = {
@@ -214,57 +215,7 @@
     </div>
   </section>
 
-  <section class="ab-logos-sec" aria-label="Teams teaching with ClassroomIO">
-    <div class="ah-logos py-[44px] pb-9 text-center">
-      <p class="mb-6 font-mono text-[11.5px] tracking-[0.08em] text-[--muted] uppercase">
-        Teams teaching with ClassroomIO
-      </p>
-      <div class="marq">
-        <div class="marq-track" style="animation-duration: 28s;">
-          <ul class="marq-list">
-            <li><img src="https://energis.cloud/wp-content/uploads/Energis-logo-new-color.svg" alt="Energis" /></li>
-            <li><img class="mono" src="/home/images/sensorhubb-logo.png" alt="SensorHubb" /></li>
-            <li><img src="https://okayo.fr/logo-sombre.png" alt="Okayo" /></li>
-            <li>
-              <img
-                src="https://quickeasy.business/wp-content/uploads/elementor/thumbs/QEBS-Logo-scaled-rpo4xlet0k5vfquff4ut3hpo08ojhrufsyof1wjofc.png"
-                alt="QuickEasy Business Systems"
-              />
-            </li>
-            <li><img src="https://energis.cloud/wp-content/uploads/Energis-logo-new-color.svg" alt="" /></li>
-            <li><img class="mono" src="/home/images/sensorhubb-logo.png" alt="" /></li>
-            <li><img src="https://okayo.fr/logo-sombre.png" alt="" /></li>
-            <li>
-              <img
-                src="https://quickeasy.business/wp-content/uploads/elementor/thumbs/QEBS-Logo-scaled-rpo4xlet0k5vfquff4ut3hpo08ojhrufsyof1wjofc.png"
-                alt=""
-              />
-            </li>
-          </ul>
-          <ul class="marq-list" aria-hidden="true">
-            <li><img src="https://energis.cloud/wp-content/uploads/Energis-logo-new-color.svg" alt="" /></li>
-            <li><img class="mono" src="/home/images/sensorhubb-logo.png" alt="" /></li>
-            <li><img src="https://okayo.fr/logo-sombre.png" alt="" /></li>
-            <li>
-              <img
-                src="https://quickeasy.business/wp-content/uploads/elementor/thumbs/QEBS-Logo-scaled-rpo4xlet0k5vfquff4ut3hpo08ojhrufsyof1wjofc.png"
-                alt=""
-              />
-            </li>
-            <li><img src="https://energis.cloud/wp-content/uploads/Energis-logo-new-color.svg" alt="" /></li>
-            <li><img class="mono" src="/home/images/sensorhubb-logo.png" alt="" /></li>
-            <li><img src="https://okayo.fr/logo-sombre.png" alt="" /></li>
-            <li>
-              <img
-                src="https://quickeasy.business/wp-content/uploads/elementor/thumbs/QEBS-Logo-scaled-rpo4xlet0k5vfquff4ut3hpo08ojhrufsyof1wjofc.png"
-                alt=""
-              />
-            </li>
-          </ul>
-        </div>
-      </div>
-    </div>
-  </section>
+  <CompaniesStrip />
 
   <section
     class="mx-auto mb-3 max-w-[var(--max)] rounded-[var(--radius)] px-14 py-[88px] max-[960px]:px-7 max-[960px]:py-16 max-sm:px-4 max-sm:py-14"

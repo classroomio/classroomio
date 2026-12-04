@@ -38,11 +38,23 @@
   height: calc(100% + 140px);
   object-fit: cover;
   z-index: -2;
-  transform: scale(1.08) translateY(var(--py, 0px));
-  transition: transform 2.4s var(--ease);
+  opacity: 0;
+  filter: blur(12px) brightness(1.08);
+  transform: scale(1.12) translateY(var(--py, 0px)) rotate(0.6deg);
+  transition:
+    opacity 1.1s var(--ease),
+    filter 1.1s var(--ease),
+    transform 2.2s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform, opacity, filter;
 }
+.ih.loaded .ih-bg,
 .in .ih-bg {
-  transform: scale(1) translateY(var(--py, 0px));
+  opacity: 1;
+  filter: blur(0) brightness(1);
+  transform: scale(1) translateY(var(--py, 0px)) rotate(0deg);
+}
+.ih-wrap:not(.in) .ih-bg {
+  transform: scale(1.12) translateY(var(--py, 0px)) rotate(0.6deg);
 }
 .ih::after {
   content: '';
@@ -112,8 +124,18 @@
 }
 .ih-title .ln > span {
   display: inline-block;
-  transform: translateY(105%);
-  transition: transform 1.15s var(--ease);
+  opacity: 0;
+  filter: blur(6px);
+  transform: translateY(110%) rotate(2.5deg) scale(0.96);
+  transition:
+    transform 1.15s cubic-bezier(0.34, 1.56, 0.64, 1),
+    opacity 0.9s var(--ease),
+    filter 0.9s var(--ease);
+}
+.ih-wrap:not(.in) .ih-title .ln > span {
+  opacity: 0;
+  filter: blur(6px);
+  transform: translateY(110%) rotate(2.5deg) scale(0.96);
 }
 .ih-title .ln:nth-child(2) > span {
   transition-delay: 0.08s;
@@ -124,13 +146,31 @@
 .ih-title .ln:nth-child(4) > span {
   transition-delay: 0.24s;
 }
-.in .ih-title .ln > span {
+.in .ih-title .ln > span,
+.ih-wrap.in .ih-title .ln > span {
+  opacity: 1;
+  filter: none;
   transform: none;
 }
 .ih-side {
   display: grid;
   justify-items: end;
   padding-bottom: 6px;
+}
+
+/* Fun k-fade for industry hero — bouncy spring instead of plain fade */
+.ih .k-fade {
+  filter: blur(6px);
+  transform: translateY(20px) scale(0.96);
+  transition:
+    opacity 0.9s cubic-bezier(0.34, 1.56, 0.64, 1),
+    transform 0.9s cubic-bezier(0.34, 1.56, 0.64, 1),
+    filter 0.9s var(--ease);
+  will-change: transform, opacity, filter;
+}
+.ih-wrap.in .k-fade {
+  filter: none;
+  transform: none;
 }
 .ih-btn {
   display: inline-flex;
@@ -651,12 +691,7 @@
   padding: 34px;
   border-radius: 22px;
   background: #fff;
-  transition:
-    box-shadow 0.3s,
-    transform 0.4s var(--ease);
-}
-.ic-card:hover {
-  box-shadow: 0 24px 50px -30px rgba(14, 15, 19, 0.35);
+  transition: transform 0.4s var(--ease);
 }
 .ic-card p {
   margin: 14px 0 28px;

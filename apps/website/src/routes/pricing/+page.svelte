@@ -5,7 +5,7 @@
   import FaqSection from '$lib/components/homepage/faq-section.svelte';
   import CtaSection from '$lib/components/homepage/cta-section.svelte';
   import { loadPrototypeScripts } from '$lib/utils/load-prototype-scripts';
-  import { CLOUD_PLANS, SELF_HOSTED_PLANS } from '$lib/data/homepage-data';
+  import { CLOUD_PLANS, SELF_HOSTED_PLANS, COMPARE_PLAN_HEADERS, COMPARE_TABLE } from '$lib/data/homepage-data';
 
   let mainEl: HTMLElement;
 
@@ -87,139 +87,51 @@
       <table class="cmp">
         <thead>
           <tr>
-            <th scope="col"><span class="cmp-k">Features</span><small>What each plan includes</small></th>
-            <th scope="col">Starter<b data-monthly="$39" data-yearly="$32.50">$32.50</b><small>a month</small></th>
-            <th scope="col" class="cmp-main"
-              >Growth<b data-monthly="$99" data-yearly="$82.50">$82.50</b><small>a month</small></th
-            >
-            <th scope="col">Scale<b data-monthly="$299" data-yearly="$249">$249</b><small>a month</small></th>
-            <th scope="col">Enterprise<b>Custom</b><small>annual</small></th>
+            {#each COMPARE_PLAN_HEADERS as header}
+              {#if header.isFeature}
+                <th scope="col"><span class="cmp-k">{header.label}</span><small>{header.sub}</small></th>
+              {:else if header.custom}
+                <th scope="col" class:cmp-main={header.isMain}
+                  >{header.label}<b>{header.custom}</b><small>{header.sub}</small></th
+                >
+              {:else}
+                <th scope="col" class:cmp-main={header.isMain}
+                  >{header.label}<b data-monthly={'$' + header.monthly} data-yearly={'$' + header.yearly}
+                    >{header.displayYearly}</b
+                  ><small>{header.sub}</small></th
+                >
+              {/if}
+            {/each}
           </tr>
         </thead>
         <tbody>
-          <tr class="cmp-group"><th scope="rowgroup" colspan="5">Usage</th></tr>
-          <tr
-            ><th scope="row">Monthly active learners</th><td>200</td><td class="cmp-main">1,000</td><td>5,000</td><td
-              >Above 5,000</td
-            ></tr
-          >
-          <tr><th scope="row">Admin seats</th><td>2</td><td class="cmp-main">5</td><td>15</td><td>Unlimited</td></tr>
-          <tr
-            ><th scope="row">Courses</th><td>Unlimited</td><td class="cmp-main">Unlimited</td><td>Unlimited</td><td
-              >Unlimited</td
-            ></tr
-          >
-          <tr
-            ><th scope="row">Video streaming</th><td>Unlimited</td><td class="cmp-main">Unlimited</td><td>Unlimited</td
-            ><td>Unlimited</td></tr
-          >
-          <tr
-            ><th scope="row">Included storage <span class="pr-draft">Proposed</span></th><td>25 GB</td><td
-              class="cmp-main">250 GB</td
-            ><td>1 TB</td><td>Custom</td></tr
-          >
-          <tr
-            ><th scope="row">AI tokens a month</th><td>3M</td><td class="cmp-main">3M</td><td>10M</td><td>Custom</td
-            ></tr
-          >
-          <tr><th scope="row">Transaction fees</th><td>0%</td><td class="cmp-main">0%</td><td>0%</td><td>0%</td></tr>
-
-          <tr class="cmp-group"><th scope="rowgroup" colspan="5">Courses and certificates</th></tr>
-          <tr
-            ><th scope="row">All quiz question types</th><td><i class="y">Included</i></td><td class="cmp-main"
-              ><i class="y">Included</i></td
-            ><td><i class="y">Included</i></td><td><i class="y">Included</i></td></tr
-          >
-          <tr
-            ><th scope="row">Video transcription and AI assistant</th><td><i class="y">Included</i></td><td
-              class="cmp-main"><i class="y">Included</i></td
-            ><td><i class="y">Included</i></td><td><i class="y">Included</i></td></tr
-          >
-          <tr
-            ><th scope="row">Multi-language</th><td><i class="y">Included</i></td><td class="cmp-main"
-              ><i class="y">Included</i></td
-            ><td><i class="y">Included</i></td><td><i class="y">Included</i></td></tr
-          >
-          <tr
-            ><th scope="row">MCP server</th><td><i class="y">Included</i></td><td class="cmp-main"
-              ><i class="y">Included</i></td
-            ><td><i class="y">Included</i></td><td><i class="y">Included</i></td></tr
-          >
-          <tr
-            ><th scope="row">Branded certificates</th><td><i class="y">Included</i></td><td class="cmp-main"
-              ><i class="y">Included</i></td
-            ><td><i class="y">Included</i></td><td><i class="y">Included</i></td></tr
-          >
-          <tr
-            ><th scope="row">Verifiable certificates</th><td><i class="n">Not included</i></td><td class="cmp-main"
-              ><i class="y">Included</i></td
-            ><td><i class="y">Included</i></td><td><i class="y">Included</i></td></tr
-          >
-          <tr
-            ><th scope="row">Learning paths with prerequisites</th><td><i class="n">Not included</i></td><td
-              class="cmp-main"><i class="y">Included</i></td
-            ><td><i class="y">Included</i></td><td><i class="y">Included</i></td></tr
-          >
-          <tr
-            ><th scope="row">Advanced certification programmes</th><td><i class="n">Not included</i></td><td
-              class="cmp-main"><i class="n">Not included</i></td
-            ><td><i class="y">Included</i></td><td><i class="y">Included</i></td></tr
-          >
-
-          <tr class="cmp-group"><th scope="rowgroup" colspan="5">Brand and integrations</th></tr>
-          <tr
-            ><th scope="row">Custom branding</th><td><i class="y">Included</i></td><td class="cmp-main"
-              ><i class="y">Included</i></td
-            ><td><i class="y">Included</i></td><td><i class="y">Included</i></td></tr
-          >
-          <tr
-            ><th scope="row">Custom domain with SSL</th><td><i class="n">Not included</i></td><td class="cmp-main"
-              ><i class="y">Included</i></td
-            ><td><i class="y">Included</i></td><td><i class="y">Included</i></td></tr
-          >
-          <tr
-            ><th scope="row">Remove ClassroomIO branding</th><td><i class="n">Not included</i></td><td class="cmp-main"
-              ><i class="y">Included</i></td
-            ><td><i class="y">Included</i></td><td><i class="y">Included</i></td></tr
-          >
-          <tr
-            ><th scope="row">REST API, webhooks and Zapier</th><td><i class="n">Not included</i></td><td
-              class="cmp-main"><i class="y">Included</i></td
-            ><td><i class="y">Included</i></td><td><i class="y">Included</i></td></tr
-          >
-          <tr
-            ><th scope="row">Multiple academies</th><td><i class="n">Not included</i></td><td class="cmp-main"
-              ><i class="y">Included</i></td
-            ><td><i class="y">Included</i></td><td><i class="y">Included</i></td></tr
-          >
-          <tr
-            ><th scope="row">Native CRM integration</th><td><i class="n">Not included</i></td><td class="cmp-main"
-              ><i class="n">Not included</i></td
-            ><td><i class="y">Included</i></td><td><i class="y">Included</i></td></tr
-          >
-
-          <tr class="cmp-group"><th scope="rowgroup" colspan="5">Security and support</th></tr>
-          <tr
-            ><th scope="row">SSO (OIDC) and SCIM</th><td><i class="n">Not included</i></td><td class="cmp-main"
-              ><i class="n">Not included</i></td
-            ><td><i class="n">Not included</i></td><td><i class="y">Included</i></td></tr
-          >
-          <tr
-            ><th scope="row">Audit logs and SLA</th><td><i class="n">Not included</i></td><td class="cmp-main"
-              ><i class="n">Not included</i></td
-            ><td><i class="n">Not included</i></td><td><i class="y">Included</i></td></tr
-          >
-          <tr
-            ><th scope="row">Support</th><td>Email</td><td class="cmp-main">Priority email</td><td>Named contact</td><td
-              >Priority, named contact</td
-            ></tr
-          >
+          {#each COMPARE_TABLE as section}
+            <tr class="cmp-group"><th scope="rowgroup" colspan="5">{section.title}</th></tr>
+            {#each section.rows as row}
+              <tr>
+                <th scope="row">
+                  {row.feature}
+                  {#if row.badge}<span class="pr-draft">{row.badge}</span>{/if}
+                </th>
+                {#each row.values as value, index}
+                  <td class:cmp-main={index === 1}>
+                    {#if typeof value === 'boolean'}
+                      {#if value}
+                        <i class="y">Included</i>
+                      {:else}
+                        <i class="n">Not included</i>
+                      {/if}
+                    {:else}
+                      {value}
+                    {/if}
+                  </td>
+                {/each}
+              </tr>
+            {/each}
+          {/each}
         </tbody>
       </table>
     </div>
-    <p class="cmp-note" data-in>
-      Storage amounts are proposed and not final. Extra storage will be available as a paid add-on.
-    </p>
   </section>
 
   <section class="ab-sec" id="self-host" aria-labelledby="sh-title">
@@ -245,7 +157,7 @@
     </div>
   </section>
 
-  <StoryCarousel heading="See what teams are building with" toneWord="ClassroomIO." />
+  <StoryCarousel toneWord="ClassroomIO." />
 
   <FaqSection />
 
