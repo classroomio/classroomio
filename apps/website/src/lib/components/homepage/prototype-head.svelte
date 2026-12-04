@@ -1,10 +1,19 @@
 <script lang="ts">
+  import { page } from '$app/state';
+  import { getPageStylesheets } from '$lib/utils/page-stylesheets';
+
   interface Props {
     title: string;
     description: string;
   }
 
   let { title, description }: Props = $props();
+
+  if (getPageStylesheets(page.route.id).length === 0) {
+    throw new Error(
+      `Route ${page.route.id} uses PrototypeHead but has no stylesheets. Add it to STYLESHEETS_BY_ROUTE in src/lib/utils/page-stylesheets.ts.`
+    );
+  }
 </script>
 
 <svelte:head>

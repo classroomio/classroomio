@@ -47,7 +47,9 @@ const STYLESHEETS_BY_ROUTE: Record<string, string[]> = {
   '/pricing': [STYLES, SECTIONS, PRICING],
   '/(marketing)/alternatives/[slug]': KIT_PAGE,
   '/(marketing)/certification-programs': KIT_PAGE,
-  '/(marketing)/cohort-training': KIT_PAGE
+  '/(marketing)/cohort-training': KIT_PAGE,
+  '/(marketing)/customer-education': KIT_PAGE,
+  '/(marketing)/partner-training': KIT_PAGE
 };
 
 /** Returns the `/home/*.css` stylesheets a route renders with, or none for routes styled only by the app bundle. */
