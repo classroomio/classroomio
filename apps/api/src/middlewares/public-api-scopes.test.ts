@@ -22,6 +22,10 @@ function buildApp(scopes: string[], oauthConsentId: string | null = null) {
     .use('*', publicApiScopesMiddleware)
     .get('/cohorts', (c) => c.json({ success: true }))
     .post('/cohorts/:cohortId/invite', (c) => c.json({ success: true }, 201))
+    .get('/learning-paths', (c) => c.json({ success: true }))
+    .post('/learning-paths', (c) => c.json({ success: true }, 201))
+    .patch('/learning-paths/:pathId', (c) => c.json({ success: true }))
+    .get('/learning-paths/:pathId/members', (c) => c.json({ success: true }))
     .get('/courses', (c) => c.json({ success: true }))
     .post('/courses', (c) => c.json({ success: true }, 201))
     .put('/courses/:courseId', (c) => c.json({ success: true }))
@@ -86,6 +90,17 @@ describe('publicApiScopesMiddleware', () => {
 
     expect((await app.request('/public-api/v1/cohorts')).status).toBe(200);
     expect((await app.request('/public-api/v1/cohorts/c1/invite', { method: 'POST' })).status).toBe(403);
+  });
+
+  it('lets learning_path:read reach learning path reads and learning_path:write the writes', async () => {
+    const readApp = buildApp(['learning_path:read']);
+    const writeApp = buildApp(['learning_path:write']);
+
+    expect((await readApp.request('/public-api/v1/learning-paths')).status).toBe(200);
+    expect((await readApp.request('/public-api/v1/learning-paths/p1/members')).status).toBe(200);
+    expect((await readApp.request('/public-api/v1/learning-paths', { method: 'POST' })).status).toBe(403);
+    expect((await writeApp.request('/public-api/v1/learning-paths/p1', { method: 'PATCH' })).status).toBe(200);
+    expect((await writeApp.request('/public-api/v1/courses')).status).toBe(403);
   });
 
   it('lets analytics:read reach only analytics GETs', async () => {
