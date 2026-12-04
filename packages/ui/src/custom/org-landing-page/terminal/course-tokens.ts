@@ -85,5 +85,7 @@ export const courseTokens: CourseLandingTokens = tokenize({
   pricingFreeBadge:
     'ui:inline-block ui:px-3 ui:py-1 ui:text-xs ui:font-mono ui:text-[var(--landing-accent-fg)]' +
     ' ui:bg-[var(--landing-accent)] ui:[border-radius:var(--landing-radius-pill)]' +
-    ' ui:[box-shadow:var(--landing-glow)]'
+    ' ui:[box-shadow:var(--landing-glow)]',
+  heroHeading: 'ui:text-[clamp(48px,9vw,128px)] ui:font-semibold ui:leading-[0.95] ui:[letter-spacing:-0.04em]',
+  heroSubheading: 'ui:text-[15px]'
 });

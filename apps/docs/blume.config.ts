@@ -72,9 +72,14 @@ const API_SECTIONS: Array<{ label: string; tags: TagPlacement[] }> = [
     ]
   },
   {
+    label: 'Learning Paths',
+    tags: [{ tag: 'Learning Paths', label: 'Overview' }]
+  },
+  {
     label: 'Analytics',
     tags: [{ tag: 'Academy' }, { tag: 'Marketing' }, { tag: 'Compliance' }]
   },
+  { label: 'Enrolled', tags: [{ tag: 'Enrolled', flat: true }] },
   { label: 'Media', tags: [{ tag: 'Public API Assets', flat: true }] }
 ];
 
@@ -165,9 +170,9 @@ const apiSidebarSections = API_SECTIONS.map((section) => ({
  * adopted in the first place — safe to use natively now for exact paths.
  */
 export default defineConfig({
-  title: 'ClassroomIO Docs | Customer, Partner, and Employee Education',
+  title: 'ClassroomIO Docs | Customer Education Platform',
   description:
-    'Learn how to create customer academies, partner certification programs, and employee training workflows in ClassroomIO.',
+    'Developer docs for ClassroomIO, the customer education platform: the REST API, webhooks, the MCP server and self-hosting.',
   logo: {
     text: 'ClassroomIO',
     image: '/docs/logo-192.png',

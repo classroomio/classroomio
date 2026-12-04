@@ -15,7 +15,12 @@ vi.mock('@cio/db/queries/course/invite', () => ({
 
 vi.mock('@cio/db/queries/group', () => ({
   addGroupMember: vi.fn(),
+  getGroupMemberByGroupAndProfile: vi.fn(),
   getGroupMemberIdByGroupAndProfile: vi.fn()
+}));
+
+vi.mock('@api/services/course/enrollment-grants', () => ({
+  recordDirectCourseGrant: vi.fn()
 }));
 
 vi.mock('@cio/db/queries/organization', () => ({
@@ -52,7 +57,8 @@ import {
   optimisticIncrementCourseInviteUsedCount,
   selectCourseInviteAcceptBundleByInviteId
 } from '@cio/db/queries/course/invite';
-import { addGroupMember, getGroupMemberIdByGroupAndProfile } from '@cio/db/queries/group';
+import { addGroupMember, getGroupMemberByGroupAndProfile } from '@cio/db/queries/group';
+import { recordDirectCourseGrant } from '@api/services/course/enrollment-grants';
 import { getOrganizationMemberIdByOrgAndProfile } from '@cio/db/queries/organization';
 import { listPendingCourseInvitesForAccount } from '@api/services/account/invites';
 import { acceptStudentInviteById } from '@api/services/course/invite';
@@ -78,6 +84,7 @@ function bundleWith(allowedEmails: string[] | null) {
       status: 'ACTIVE',
       isPublished: true,
       metadata: null,
+      enrollOnlyInLearningPath: false,
       groupId: 'group-1'
     },
     organization: { id: 'org-1', name: 'Org', siteName: 'org' }
@@ -88,7 +95,7 @@ describe('acceptStudentInviteById', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(countInviteDistinctPreviewIps).mockResolvedValue(0);
-    vi.mocked(getGroupMemberIdByGroupAndProfile).mockResolvedValue(null);
+    vi.mocked(getGroupMemberByGroupAndProfile).mockResolvedValue(null as never);
   });
 
   it('refuses an account whose email is not verified, before reading the invite', async () => {
@@ -139,12 +146,17 @@ describe('acceptStudentInviteById', () => {
 
   it('returns alreadyJoined without consuming the invite for an enrolled recipient', async () => {
     vi.mocked(selectCourseInviteAcceptBundleByInviteId).mockResolvedValue(bundleWith(['a@x.com']));
-    vi.mocked(getGroupMemberIdByGroupAndProfile).mockResolvedValue('member-1');
+    vi.mocked(getGroupMemberByGroupAndProfile).mockResolvedValue({ id: 'member-1', roleId: 3 } as never);
 
     const result = await acceptStudentInviteById(INVITE_ID, { id: 'u1', email: 'a@x.com', emailVerified: true });
 
     expect(result).toMatchObject({ success: true, alreadyJoined: true });
     expect(addGroupMember).not.toHaveBeenCalled();
+    expect(recordDirectCourseGrant).toHaveBeenCalledWith(
+      expect.objectContaining({ groupmemberId: 'member-1', courseId: 'course-1', profileId: 'u1' }),
+      expect.objectContaining({ source: 'INVITE' }),
+      expect.anything()
+    );
     expect(optimisticIncrementCourseInviteUsedCount).not.toHaveBeenCalled();
   });
 });

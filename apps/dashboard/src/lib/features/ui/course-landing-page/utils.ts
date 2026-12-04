@@ -6,7 +6,7 @@ import { getCourseOutline } from '@cio/utils/functions/course-content';
 import type { Review } from '$features/course/utils/types';
 import get from 'lodash/get';
 import type { AccountOrg, PublicOrg } from '$features/app/types';
-import { normalizeLandingPageSettings } from '$features/org/utils/landing-page';
+import { normalizeLandingPageSettings, withLearningPathsNavItem } from '$features/org/utils/landing-page';
 import type { CourseLandingPageProps, OrgLandingPageTheme } from '@cio/ui/custom/org-landing-page';
 import { calcCourseCost, isCourseFree } from '$lib/utils/functions/course';
 import { toFiniteNumber } from '@cio/utils/functions';
@@ -278,7 +278,10 @@ export function buildCourseLandingPageProps(
     theme: landing.theme as OrgLandingPageTheme,
     orgName: org.name ?? '',
     logoUrl: org.avatarUrl ?? undefined,
-    navItems: landing.navItems.map((item) => ({ ...item, href: resolveCourseNavHref(item.href) })),
+    navItems: withLearningPathsNavItem(landing.navItems).map((item) => ({
+      ...item,
+      href: resolveCourseNavHref(item.href)
+    })),
     authAction: options.authAction,
     learnerAccount: options.learnerAccount,
     hero: {

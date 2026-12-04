@@ -1,8 +1,8 @@
 <a href="https://classroomio.com/">
-  <img alt="ClassroomIO is a no-code tool that allows you build and scale your online bootcamp with ease." src="https://raw.githubusercontent.com/classroomio/classroomio/main/apps/website/static/classroomio-opengraph-image.jpg" />
+  <img alt="ClassroomIO: stop training every customer one by one" src="apps/website/static/og/classroomio.png" />
   <h1 align="center">ClassroomIO.com</h1>
   <p align="center">
-  The Customer Training Platform Built for Business Growth.
+  Stop training every customer one by one.
     <br />
     <a href="https://classroomio.com">Website</a>  |  <a href="https://dub.sh/ciodiscord">Join Discord community</a>
   </p>

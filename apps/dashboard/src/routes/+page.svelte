@@ -18,9 +18,7 @@
   const hasSetupError = $derived(!appInitApi.loading && !!appInitApi.error);
 
   const pageTitle = $derived(
-    data.isOrgSite && data.org
-      ? data.org.name
-      : 'ClassroomIO - One Platform for Customer, Partner, and Employee Training'
+    data.isOrgSite && data.org ? data.org.name : 'ClassroomIO | Stop training every customer one by one'
   );
 
   const authAction = $derived(
@@ -47,14 +45,14 @@
   const landingPageProps = $derived.by(() => {
     if (!data.isOrgSite || !data.org) return null;
 
-    return buildOrgLandingPageProps(
-      data.org,
-      normalizeLandingPageSettings(data.org.landingpage),
-      data.courses,
-      data.hasMoreCourses,
+    return buildOrgLandingPageProps(data.org, normalizeLandingPageSettings(data.org.landingpage), {
+      courses: data.courses,
+      learningPaths: data.learningPaths,
+      hasMoreCourses: data.hasMoreCourses,
+      hasMoreLearningPaths: data.hasMoreLearningPaths,
       authAction,
-      { learnerAccount }
-    );
+      learnerAccount
+    });
   });
 
   onMount(() => {
