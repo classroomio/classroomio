@@ -1,6 +1,6 @@
 ---
 title: 'How a Request Travels Through the ClassroomIO Public API'
-description: 'A walk-through of the checks every public API request passes before it reaches your data, and why the public API runs on the same server as the dashboard.'
+description: "The checks every public API request passes before it reaches your data, and why the API runs on the dashboard's server."
 imageUrl: '/blog/how-a-request-travels-through-the-classroomio-public-api.png'
 date: '2026-12-02'
 author: Hamzat Abdul-muizz

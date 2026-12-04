@@ -15,8 +15,7 @@ export function load({ params }) {
     error(404, `Industry not found: ${params.slug}`);
   }
 
-  const pageTitle = `ClassroomIO for ${industry.title}`;
-  const pageMetaTags = buildPageMetaTags(pageTitle, industry.meta);
+  const pageMetaTags = buildPageMetaTags(industry.metaTitle, industry.meta);
 
   return {
     industry,

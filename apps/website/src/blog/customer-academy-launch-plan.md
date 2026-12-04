@@ -1,6 +1,6 @@
 ---
 title: 'Customer academy launch plan: a 30-day template'
-description: 'A week-by-week template for launching a customer academy in 30 days, with a course outline you can copy and a short list of metrics to track from the first day.'
+description: 'A week-by-week template for launching a customer academy in 30 days, with a course outline to copy and the metrics to track.'
 imageUrl: 'https://classroomio.com/blog/customer-academy-launch-plan.png'
 date: '2026-11-25'
 author: Rotimi Best
