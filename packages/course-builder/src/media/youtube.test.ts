@@ -91,6 +91,66 @@ describe('channel videos', () => {
     expect(videos[0].description).toContain('1:10 Add a meter');
   });
 
+  it('falls back to the feed when the Data API channel request fails', async () => {
+    const oembed = (id: string) =>
+      `https://www.youtube.com/oembed?url=${encodeURIComponent(`https://www.youtube.com/watch?v=${id}`)}&format=json`;
+    const fetcher = fetcherFor({
+      [`https://www.youtube.com/feeds/videos.xml?channel_id=${CHANNEL}`]: FEED,
+      [oembed('v1')]: '{"title":"Add a meter in Acme"}'
+    });
+
+    const videos = await channelVideos(fetcher, `https://www.youtube.com/channel/${CHANNEL}`, {
+      apiKey: 'k',
+      fetchedAt: 'now'
+    });
+
+    expect(videos.map((entry) => entry.id)).toEqual(['v1']);
+    expect(fetcher.requested).toContain(`https://www.youtube.com/feeds/videos.xml?channel_id=${CHANNEL}`);
+  });
+
+  it('stops reading playlist pages when the page token repeats, and caps the pages read', async () => {
+    const channels = JSON.stringify({ items: [{ contentDetails: { relatedPlaylists: { uploads: 'UUacme' } } }] });
+    const playlist = (token: string) =>
+      `https://www.googleapis.com/youtube/v3/playlistItems?part=contentDetails&maxResults=50&playlistId=UUacme&pageToken=${token}&key=k`;
+    const repeated = fetcherFor({
+      [`https://www.googleapis.com/youtube/v3/channels?part=contentDetails&id=${CHANNEL}&key=k`]: channels,
+      [playlist('')]: JSON.stringify({ items: [], nextPageToken: 'same' }),
+      [playlist('same')]: JSON.stringify({ items: [], nextPageToken: 'same' })
+    });
+    const tokens = ['', ...Array.from({ length: 12 }, (_, index) => `t${index}`)];
+    const endless = fetcherFor({
+      [`https://www.googleapis.com/youtube/v3/channels?part=contentDetails&id=${CHANNEL}&key=k`]: channels,
+      ...Object.fromEntries(
+        tokens.map((token, index) => [playlist(token), JSON.stringify({ items: [], nextPageToken: tokens[index + 1] })])
+      )
+    });
+
+    expect(
+      await channelVideos(repeated, `https://www.youtube.com/channel/${CHANNEL}`, { apiKey: 'k', fetchedAt: 'now' })
+    ).toEqual([]);
+    expect(repeated.requested.filter((url) => url.includes('/playlistItems'))).toHaveLength(2);
+
+    expect(
+      await channelVideos(endless, `https://www.youtube.com/channel/${CHANNEL}`, { apiKey: 'k', fetchedAt: 'now' })
+    ).toEqual([]);
+    expect(endless.requested.filter((url) => url.includes('/playlistItems'))).toHaveLength(10);
+  });
+
+  it('rejects with the signal reason when cancellation lands as a lookup succeeds', async () => {
+    const controller = new AbortController();
+    const fetcher: Fetcher = {
+      async get(url: string): Promise<FetchResponse> {
+        controller.abort(new Error('cancelled'));
+
+        return { url, status: 404, body: '', headers: {}, redirects: [], truncated: false };
+      }
+    };
+
+    await expect(
+      channelVideos(fetcher, 'https://www.youtube.com/@acme', { fetchedAt: 'now', signal: controller.signal })
+    ).rejects.toThrow('cancelled');
+  });
+
   it('finds no videos, without failing, when robots.txt refuses the feed', async () => {
     const fetcher = {
       async get(url: string): Promise<FetchResponse> {

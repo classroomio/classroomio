@@ -29,7 +29,8 @@ import {
   PRODUCT_SITE_EXCLUDE,
   pageRungs,
   type FinishedCourse,
-  type ReadSourceStage
+  type ReadSourceStage,
+  writeStage
 } from './stages';
 
 const SENTENCE =
@@ -740,5 +741,84 @@ describe('cards while sources are read', () => {
     await understandStage(caller, prepared, { cachedCards: stale });
 
     expect(cardCalls() - before).toBe(2);
+  });
+});
+
+describe('writeStage', () => {
+  it('leaves out an image with no stored copy when no stored images are given', async () => {
+    const corpusPage = {
+      pageId: 'meters',
+      url: 'https://acme.com/docs/meters',
+      title: 'Meters',
+      path: [],
+      order: 0,
+      contentHash: 'hash',
+      wordCount: 60,
+      excluded: null,
+      referenceOnly: false,
+      blocks: [
+        { id: 'm-0', kind: 'paragraph' as const, text: Array(4).fill(SENTENCE).join(' '), headingPath: [] },
+        {
+          id: 'm-1',
+          kind: 'image' as const,
+          text: 'The meter menu',
+          imageUrl: 'https://acme.com/img/menu.png',
+          headingPath: []
+        }
+      ]
+    };
+    const caller = {
+      async cited(): Promise<
+        Array<{
+          text: string;
+          citations: Array<{ sourceIndex: number; startBlockIndex: number; endBlockIndex: number }>;
+        }>
+      > {
+        return [
+          {
+            text: `## Lesson: meters\n\n${Array(4).fill(SENTENCE).join(' ')}`,
+            citations: [{ sourceIndex: 0, startBlockIndex: 0, endBlockIndex: 1 }]
+          }
+        ];
+      },
+      async structured(): Promise<never> {
+        throw new Error('no quiz');
+      }
+    } as unknown as BuildCaller;
+
+    const written = await writeStage(caller, {
+      plan: {
+        course: {
+          key: 'meters',
+          title: 'Meters',
+          area: 'Meters',
+          audience: 'Admins',
+          why: 'Start here.',
+          kind: 'product',
+          pageIds: ['meters']
+        },
+        title: 'Meters',
+        description: 'All about meters.',
+        outcomes: ['Explain meters'],
+        level: 'beginner',
+        sections: [
+          {
+            key: 's1',
+            title: 'Meters',
+            objectives: [{ text: 'Explain meters', bloom: 'understand' }],
+            lessons: [{ key: 'meters', title: 'Meters', sources: [{ pageId: 'meters' }] }]
+          }
+        ],
+        openQuestions: [],
+        issues: []
+      },
+      corpus: { locale: 'en', pages: [corpusPage], excluded: {} as Corpus['excluded'] },
+      glossary: [],
+      fetchedAt: 'now',
+      staggerMs: 0
+    });
+
+    expect(written.course.sections[0].lessons[0].blocks.some((block) => block.type === 'image')).toBe(false);
+    expect(written.stats.skippedMedia).toBe(1);
   });
 });

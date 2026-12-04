@@ -3,6 +3,7 @@ import { rungOf, rungOfPage, rungOfSourceKind } from '../corpus/rung';
 import { EXCLUDED_PATH_SEGMENTS, pathSegmentGlobs } from '../corpus/exclude';
 import type { Corpus, CorpusPage, Rung } from '../corpus/types';
 import type { DiscoveredSource, DiscoveryFetcher, SourceMap } from '../discover/discover';
+import { registrableDomain } from '../discover/brand';
 import { withSignal } from '../fetch/abort';
 import type { Fetcher } from '../fetch/types';
 import { courseCapacity, DOCUMENTATION_SUFFICIENT_WORDS } from '../gate/capacity';
@@ -81,7 +82,7 @@ export const PRODUCT_SITE_EXCLUDE = pathSegmentGlobs(EXCLUDED_PATH_SEGMENTS);
 
 /** Reads one discovered source. The product site's title is the name the relevance check looks for on other domains. */
 export async function readStage(input: ReadStageInput): Promise<ReadSourceStage> {
-  const brandDomain = input.sourceMap.brandDomain ?? new URL(input.source.url).hostname;
+  const brandDomain = input.sourceMap.brandDomain ?? registrableDomain(new URL(input.source.url).hostname);
   const result = await readSource({
     fetcher: input.fetcher,
     renderer: input.renderer,
@@ -455,7 +456,7 @@ export async function writeStage(caller: BuildCaller, input: WriteStageInput): P
     briefs: courseBriefs(input.plan, input.corpus, input.glossary),
     glossary: courseGlossary(input.glossary, new Set(input.plan.course.pageIds)),
     fetchedAt: input.fetchedAt,
-    storedImageUrl: storedImages ? (url) => storedImages[url] ?? null : undefined,
+    storedImageUrl: (url) => storedImages?.[url] ?? null,
     videoInfo: signalledFetcher ? (url, signal) => oembedInfo(signalledFetcher, url, signal) : undefined,
     channelVideos: input.channelVideos,
     blockCatalogue: input.blockCatalogue,
