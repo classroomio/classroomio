@@ -9,7 +9,7 @@ const isSelfHosted = PUBLIC_IS_SELFHOSTED === 'true';
 
 const DEFAULT_TITLE = 'ClassroomIO | Intelligent Customer Education Platform';
 const DEFAULT_DESCRIPTION =
-  'ClassroomIO is the customer education platform: build the course once and let every customer take it on their own time.';
+  'ClassroomIO is a customer education platform. Build training once, enroll every customer and sync results to your CRM.';
 const CLOUD_OG_IMAGE = 'https://classroomio.com/og/classroomio.png';
 const CLOUD_OG_IMAGE_ALT =
   'ClassroomIO, the intelligent customer education platform: stop training every customer one by one, with a Start for free button above the Learning Paths screen';
