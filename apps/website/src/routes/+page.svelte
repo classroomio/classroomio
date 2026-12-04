@@ -6,17 +6,56 @@
   import CompaniesStrip from '$lib/components/homepage/companies-strip.svelte';
 
   const HERO_SCRIPT = '/home/app.js';
+  const HERO_FALLBACK_MS = 4000;
+  const DASHBOARD_WIDTH = 1180;
+  const DASHBOARD_HEIGHT = 760;
 
-  /** Appends the script and resolves to whether it loaded. Scripts download in parallel and run in the order appended. */
-  function loadScript(src) {
+  /** Starts downloading the script without running it. Resolves to whether the download succeeded. */
+  function preloadScript(src) {
+    const link = document.createElement('link');
+    link.rel = 'preload';
+    link.as = 'script';
+    link.href = src;
+
+    const preloaded = new Promise((resolve) => {
+      link.onload = () => resolve(true);
+      link.onerror = () => resolve(false);
+    });
+    document.head.appendChild(link);
+
+    return { src, link, preloaded };
+  }
+
+  /** Appends the script and resolves to whether it ran. */
+  function runScript(src) {
     return new Promise((resolve) => {
       const script = document.createElement('script');
       script.src = src;
-      script.async = false;
       script.onload = () => resolve(true);
       script.onerror = () => resolve(false);
       document.body.appendChild(script);
     });
+  }
+
+  /** Sizes the hero dashboard for the pinned scroll stage or the static layout, whichever the hero is in. */
+  function fitDashboard(hero, wrap, tilt, scaleBox) {
+    if (hero.classList.contains('hs-pin')) {
+      const heroWidth = hero.clientWidth;
+      const availableHeight = window.innerHeight - 128 - 112;
+      const scale = Math.min((heroWidth - 56) / DASHBOARD_WIDTH, availableHeight / DASHBOARD_HEIGHT);
+      const inset = (heroWidth - DASHBOARD_WIDTH * scale) / 2;
+      wrap.style.left = `${inset}px`;
+      wrap.style.right = `${inset}px`;
+      scaleBox.style.transform = `scale(${scale})`;
+      tilt.style.height = `${DASHBOARD_HEIGHT * scale}px`;
+      return;
+    }
+
+    wrap.style.removeProperty('left');
+    wrap.style.removeProperty('right');
+    const scale = tilt.clientWidth / DASHBOARD_WIDTH;
+    scaleBox.style.transform = `scale(${scale})`;
+    tilt.style.height = `${DASHBOARD_HEIGHT * scale * 0.9}px`;
   }
 
   onMount(() => {
@@ -24,33 +63,20 @@
     const dashboardWrap = document.getElementById('db-wrap');
     const dashboardTilt = document.getElementById('db-tilt');
     const dashboardScale = document.getElementById('db-scale');
-    const dashboardWidth = 1180;
-    const dashboardHeight = 760;
     const shouldPinDashboard =
       window.innerWidth > 860 && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    dashboardHero?.classList.toggle('hs-pin', shouldPinDashboard);
+    dashboardHero.classList.toggle('hs-pin', shouldPinDashboard);
+    fitDashboard(dashboardHero, dashboardWrap, dashboardTilt, dashboardScale);
+    dashboardHero.classList.add('hs-fit');
 
-    if (dashboardHero && dashboardWrap && dashboardTilt && dashboardScale) {
-      if (shouldPinDashboard) {
-        const heroWidth = dashboardHero.clientWidth;
-        const availableHeight = window.innerHeight - 128 - 112;
-        const scale = Math.min((heroWidth - 56) / dashboardWidth, availableHeight / dashboardHeight);
-        const inset = (heroWidth - dashboardWidth * scale) / 2;
-        dashboardWrap.style.left = `${inset}px`;
-        dashboardWrap.style.right = `${inset}px`;
-        dashboardScale.style.transform = `scale(${scale})`;
-        dashboardTilt.style.height = `${dashboardHeight * scale}px`;
-      } else {
-        dashboardWrap.style.removeProperty('left');
-        dashboardWrap.style.removeProperty('right');
-        const scale = dashboardTilt.clientWidth / dashboardWidth;
-        dashboardScale.style.transform = `scale(${scale})`;
-        dashboardTilt.style.height = `${dashboardHeight * scale * 0.9}px`;
-      }
+    const showStaticHero = () => {
+      if (dashboardHero.classList.contains('hs-ready')) return;
 
-      dashboardHero.classList.add('hs-fit');
-    }
+      dashboardHero.classList.remove('hs-pin');
+      dashboardHero.classList.add('hs-static', 'hs-ready');
+      fitDashboard(dashboardHero, dashboardWrap, dashboardTilt, dashboardScale);
+    };
 
     document.documentElement.classList.add('js');
 
@@ -61,18 +87,26 @@
       '/home/flow.js',
       '/home/dev.js'
     ];
+    const preloads = scripts.map(preloadScript);
+    const heroFallback = window.setTimeout(showStaticHero, HERO_FALLBACK_MS);
+    let mounted = true;
 
-    for (const src of scripts) {
-      const loading = loadScript(src);
+    (async () => {
+      for (const { src, preloaded } of preloads) {
+        const downloaded = await preloaded;
+        if (!mounted) return;
 
-      if (src === HERO_SCRIPT) {
-        loading.then((loaded) => {
-          if (!loaded) document.getElementById('hs')?.classList.add('hs-ready');
-        });
+        const ran = downloaded && (await runScript(src));
+        if (!mounted) return;
+
+        if (src === HERO_SCRIPT && !ran) showStaticHero();
       }
-    }
+    })();
 
     return () => {
+      mounted = false;
+      window.clearTimeout(heroFallback);
+      preloads.forEach(({ link }) => link.remove());
       document.documentElement.classList.remove('js');
 
       if (window.__lenisRafId) {

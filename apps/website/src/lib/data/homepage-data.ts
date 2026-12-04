@@ -8,7 +8,7 @@ export const FAQ_ITEMS = [
   {
     question: 'How does ClassroomIO pricing work?',
     answer:
-      'There are four plans. Starter is $39 a month for 200 monthly active learners. Growth is $99 for 1,000, with your own domain, the API and webhooks. Scale is $299 for 5,000. Enterprise is priced by quote and includes SSO. Yearly billing is half price.'
+      'There are four plans. Starter is $39 a month for 200 monthly active learners. Growth is $99 for 1,000, with your own domain, the API and webhooks. Scale is $299 for 5,000. Enterprise is priced by quote and includes SSO. Yearly billing is about half price.'
   },
   {
     question: 'Can I use my own domain and branding?',

@@ -265,7 +265,7 @@
     "plans": {
       "eyebrow": "Price",
       "title": "Four plans, priced by learners",
-      "lead": "Your own domain and the API come with Growth. Yearly billing is half price.",
+      "lead": "Your own domain and the API come with Growth. Yearly billing is about half price.",
       "us": {
         "name": "ClassroomIO Starter",
         "price": "$39",
@@ -282,7 +282,7 @@
       ],
       [
         "How does ClassroomIO pricing work?",
-        "There are four plans. Starter is $39 a month for 200 monthly active learners. Growth is $99 for 1,000, with your own domain, the API and webhooks. Scale is $299 for 5,000. Enterprise is priced by quote and includes SSO. Yearly billing is half price."
+        "There are four plans. Starter is $39 a month for 200 monthly active learners. Growth is $99 for 1,000, with your own domain, the API and webhooks. Scale is $299 for 5,000. Enterprise is priced by quote and includes SSO. Yearly billing is about half price."
       ],
       [
         "Can I use my own domain and branding?",

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import XIcon from '@lucide/svelte/icons/x';
   import * as Dialog from '@cio/ui/base/dialog';
   import type { StoryVideo } from '$lib/data/homepage-data';
 
@@ -17,17 +18,7 @@
         <Dialog.Title class="story-video-title">{video.title}</Dialog.Title>
       {/if}
       <Dialog.Close class="story-video-close" aria-label="Close video">
-        <svg
-          width="18"
-          height="18"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          aria-hidden="true"
-        >
-          <path d="M6 6l12 12M18 6L6 18" />
-        </svg>
+        <XIcon size={18} aria-hidden="true" />
       </Dialog.Close>
     </div>
     {#if video}

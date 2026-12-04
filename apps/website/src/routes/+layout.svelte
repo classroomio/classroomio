@@ -19,23 +19,43 @@
 
   const mountedStylesheets = new SvelteSet(getPageStylesheets(page.route.id));
   const stylesheetLoads = new Map<string, Promise<void>>();
+  const failedStylesheets = new Set<string>();
 
   let activeStylesheets = $derived(getPageStylesheets(page.route.id));
   let renderedStylesheets = $derived(PAGE_STYLESHEETS.filter((href) => mountedStylesheets.has(href)));
 
   function trackStylesheet(link: HTMLLinkElement) {
+    const href = link.getAttribute('href') ?? '';
     const loaded = link.sheet
       ? Promise.resolve()
       : new Promise<void>((resolve) => {
           link.addEventListener('load', () => resolve(), { once: true });
-          link.addEventListener('error', () => resolve(), { once: true });
+          link.addEventListener(
+            'error',
+            () => {
+              failedStylesheets.add(href);
+              resolve();
+            },
+            { once: true }
+          );
         });
 
-    stylesheetLoads.set(link.getAttribute('href') ?? '', loaded);
+    failedStylesheets.delete(href);
+    stylesheetLoads.set(href, loaded);
+  }
+
+  /** Unmounts stylesheets that failed to load, so mounting them again requests them afresh. */
+  async function dropFailedStylesheets(hrefs: string[]) {
+    const failed = hrefs.filter((href) => failedStylesheets.has(href));
+    if (failed.length === 0) return;
+
+    failed.forEach((href) => mountedStylesheets.delete(href));
+    await tick();
   }
 
   /** Mounts the stylesheets switched off and resolves once they have loaded, or after the wait limit. */
   async function loadStylesheets(hrefs: string[]) {
+    await dropFailedStylesheets(hrefs);
     hrefs.forEach((href) => mountedStylesheets.add(href));
     await tick();
 
