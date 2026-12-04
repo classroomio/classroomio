@@ -156,6 +156,7 @@ export const baseNavConfig: NavItemConfig[] = [
     path: '/paths',
     icon: PathIcon,
     countKey: 'learningPaths',
+    isNew: true,
     matchPattern: '^/org/[^/]+/paths(/.*)?$'
   },
   {
@@ -228,7 +229,6 @@ export const baseNavConfig: NavItemConfig[] = [
     icon: BotIcon,
     requiresAdmin: true,
     disableWhenNotAdmin: true,
-    isNew: true,
     matchPattern: '^/org/[^/]+/(automation|mcp|api|zapier)(/.*)?$',
     nestedRoutes: [
       { path: 'mcp', titleKey: 'automation.tabs.mcp' },
