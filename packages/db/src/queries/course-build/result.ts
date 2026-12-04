@@ -1,9 +1,22 @@
 import * as schema from '@db/schema';
 
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 
 import { db, type DbOrTxClient } from '@db/drizzle';
 import type { TCourseBuildResult, TNewCourseBuildResult } from '@db/types';
+
+/**
+ * Runs `work` while holding the build's result lock, so concurrent settlements of one build read its spend and
+ * replace its result one after the other: the last writer always saw the latest spend. The lock lives in its own
+ * transaction, like the build-start and starter-courses locks, and `work` runs its queries outside it.
+ */
+export async function withCourseBuildResultLock<Result>(jobId: string, work: () => Promise<Result>): Promise<Result> {
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`course_build_result:${jobId}`}))`);
+
+    return work();
+  });
+}
 
 /** Stores a build's result, replacing the one an earlier call recorded for the same job. */
 export async function upsertCourseBuildResult(

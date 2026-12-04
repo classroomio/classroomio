@@ -33,11 +33,12 @@ export interface YoutubeCaptionBillingContext {
 
 /**
  * A caller's own budget for caption fetches, in place of the organisation's AI balance and plan gate: a course build
- * pays for its captions from its build budget. `reserve` holds one provider call's cost and resolves false when the
- * budget cannot cover it; `settle` frees what it held and records what the call cost.
+ * pays for its captions from its build budget. `reserve` holds one provider call's cost and says whether the call may
+ * go ahead: `reserved`, `wait` while other reservations hold the rest, or `spent` when the budget is gone; `settle`
+ * frees what it held and records what the call cost.
  */
 export interface YoutubeCaptionBudget {
-  reserve: (costUsd: number) => Promise<boolean>;
+  reserve: (costUsd: number) => Promise<'reserved' | 'wait' | 'spent'>;
   settle: (reservedUsd: number, costUsd: number) => Promise<void>;
 }
 

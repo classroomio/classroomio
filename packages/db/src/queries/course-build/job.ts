@@ -1,6 +1,6 @@
 import * as schema from '@db/schema';
 
-import { and, asc, count, desc, eq, gte, inArray, lt, notInArray, or, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gte, inArray, isNotNull, lt, ne, notInArray, or, sql } from 'drizzle-orm';
 
 import { db, type DbOrTxClient } from '@db/drizzle';
 import type { CourseBuildTokenTotals } from '@db/schema';
@@ -289,7 +289,8 @@ export async function settleCourseBuildBudget(
   }
 }
 
-/** Frees everything `holder` still reserves: what an attempt of its stage left behind when its worker died. */
+/** Frees everything `holder` still reserves: what an attempt of its stage left behind when its worker died. Refreshes
+ * the row, so a build picked up after a long queue wait is not reaped before its first heartbeat. */
 export async function releaseCourseBuildReservations(jobId: string, holder: string): Promise<void> {
   try {
     const column = schema.courseBuildJob;
@@ -297,7 +298,8 @@ export async function releaseCourseBuildReservations(jobId: string, holder: stri
       .update(column)
       .set({
         reservedUsd: sql`${column.reservedUsd} - ${heldBy(holder)}`,
-        reservedUsdByHolder: sql`${column.reservedUsdByHolder} - ${holder}::text`
+        reservedUsdByHolder: sql`${column.reservedUsdByHolder} - ${holder}::text`,
+        updatedAt: new Date().toISOString()
       })
       .where(eq(column.id, jobId));
   } catch (error) {
@@ -395,10 +397,17 @@ function addUsage(
 export async function cancelCourseBuildJob(
   jobId: string,
   dbClient: DbOrTxClient = db
-): Promise<TCourseBuildJob | null> {
+): Promise<(TCourseBuildJob & { endedStage: TCourseBuildJob['stage'] }) | null> {
   try {
     const cancel = async (client: DbOrTxClient) => {
       const now = new Date().toISOString();
+      const [current] = await client
+        .select({ stage: schema.courseBuildJob.stage })
+        .from(schema.courseBuildJob)
+        .where(and(eq(schema.courseBuildJob.id, jobId), inArray(schema.courseBuildJob.status, [...ACTIVE_STATUSES])))
+        .for('update');
+      if (!current) return null;
+
       const [job] = await client
         .update(schema.courseBuildJob)
         .set({ status: 'CANCELED', stage: 'done', finishedAt: now, updatedAt: now, ...NO_RESERVATIONS })
@@ -409,13 +418,37 @@ export async function cancelCourseBuildJob(
       const error = { code: 'CANCELED', message: 'The build was canceled' };
       await failUnfinishedRows(client, [jobId], error, now);
 
-      return job;
+      return { ...job, endedStage: current.stage };
     };
 
     return dbClient === db ? await db.transaction(cancel) : await cancel(dbClient);
   } catch (error) {
     console.error('cancelCourseBuildJob error:', error);
     throw new Error('Failed to cancel course build job');
+  }
+}
+
+/**
+ * Fails a build that never started: only while it is still PENDING, so a cancel or a worker claim in the meantime
+ * keeps its outcome. Returns null when it was no longer pending.
+ */
+export async function failPendingCourseBuildJob(
+  jobId: string,
+  error: { code: string; message: string },
+  dbClient: DbOrTxClient = db
+): Promise<TCourseBuildJob | null> {
+  try {
+    const now = new Date().toISOString();
+    const [job] = await dbClient
+      .update(schema.courseBuildJob)
+      .set({ status: 'FAILED', stage: 'done', finishedAt: now, updatedAt: now, error, ...NO_RESERVATIONS })
+      .where(and(eq(schema.courseBuildJob.id, jobId), eq(schema.courseBuildJob.status, 'PENDING')))
+      .returning();
+
+    return job ?? null;
+  } catch (dbError) {
+    console.error('failPendingCourseBuildJob error:', dbError);
+    throw new Error('Failed to fail course build job');
   }
 }
 
@@ -450,13 +483,20 @@ async function failUnfinishedRows(
  * or a stage whose promise hung leaves it RUNNING, so the preparing screen would wait on it forever. A build counts as
  * moving while its job row, one of its sources or one of its courses was written since `staleBeforeIso`, or while one
  * of its stages waits in a queue (`queuedJobIds`). The rest are failed in one transaction, with their unfinished
- * sources and courses, and returned so the caller can log or notify.
+ * sources and courses, and returned so the caller can log or notify. Unfinished workspace courses are returned with
+ * each build, so the caller deletes them after the transaction commits instead of inside it.
  */
 export async function reapStalledCourseBuildJobs(
   staleBeforeIso: string,
   queuedJobIds: string[] = [],
   dbClient: DbOrTxClient = db
-): Promise<Pick<TCourseBuildJob, 'id' | 'organizationId' | 'profileId' | 'stage'>[]> {
+): Promise<
+  Array<
+    Pick<TCourseBuildJob, 'id' | 'organizationId' | 'profileId' | 'stage'> & {
+      courses: Array<{ id: string; courseId: string }>;
+    }
+  >
+> {
   const isStale = and(
     inArray(schema.courseBuildJob.status, [...ACTIVE_STATUSES]),
     lt(schema.courseBuildJob.updatedAt, staleBeforeIso),
@@ -522,9 +562,35 @@ export async function reapStalledCourseBuildJobs(
 
     await failUnfinishedRows(client, reapedIds, error, now);
 
+    const orphaned = await client
+      .select({
+        id: schema.courseBuildCourse.id,
+        jobId: schema.courseBuildCourse.jobId,
+        courseId: schema.courseBuildCourse.courseId
+      })
+      .from(schema.courseBuildCourse)
+      .where(
+        and(
+          inArray(schema.courseBuildCourse.jobId, reapedIds),
+          ne(schema.courseBuildCourse.status, 'READY'),
+          isNotNull(schema.courseBuildCourse.courseId)
+        )
+      );
+    const orphanedByJob = new Map<string, Array<{ id: string; courseId: string }>>();
+    for (const row of orphaned) {
+      if (!row.courseId) continue;
+      orphanedByJob.set(row.jobId, [...(orphanedByJob.get(row.jobId) ?? []), { id: row.id, courseId: row.courseId }]);
+    }
+
     return stalled
       .filter((job) => reapedIds.includes(job.id))
-      .map(({ id, organizationId, profileId, stage }) => ({ id, organizationId, profileId, stage }));
+      .map(({ id, organizationId, profileId, stage }) => ({
+        id,
+        organizationId,
+        profileId,
+        stage,
+        courses: orphanedByJob.get(id) ?? []
+      }));
   };
 
   try {

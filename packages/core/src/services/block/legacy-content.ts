@@ -12,12 +12,13 @@ import {
   deletePlacements,
   getLessonBlockScope,
   getPlacementPositions,
+  isBlockPlacedOutsideLesson,
   listLessonBlockRows,
   lockLessonBlockPositions,
   bumpBlockVersionIfVersion,
-  deleteBlockLocale,
   listBlockLocales,
   updateBlockDataIfVersion,
+  repointPlacement,
   updatePlacement,
   upsertBlockLocale,
   type LessonBlockRow
@@ -316,14 +317,6 @@ async function replaceLegacyNote(
   );
   if (content?.trim() === currentByLocale[locale]?.trim()) return;
 
-  if (content === null) {
-    const withLocale = noteRows.filter((row) => contentsOf(row.block.id)[locale] !== undefined);
-    await claimNoteBlocks(withLocale, tx);
-    for (const row of withLocale) await deleteBlockLocale(row.block.id, locale, tx);
-
-    return;
-  }
-
   const versionIntent = attribution.versionIntent ?? 'auto';
   const recordText = async (saved: { id: number; content: string | null }) =>
     recordBlockLocaleVersion({
@@ -335,6 +328,16 @@ async function replaceLegacyNote(
       clientName: attribution.clientName,
       dbClient: tx
     });
+
+  if (content === null) {
+    const withLocale = noteRows.filter((row) => contentsOf(row.block.id)[locale] !== undefined);
+    await claimNoteBlocks(withLocale, tx);
+    for (const row of withLocale) {
+      await recordText(await upsertBlockLocale({ blockId: row.block.id, locale, content: null }, tx));
+    }
+
+    return;
+  }
 
   const [primaryRow, ...foldedRows] = noteRows;
   if (!primaryRow) {
@@ -350,11 +353,15 @@ async function replaceLegacyNote(
     return;
   }
 
-  const blockId = primaryRow.block.id;
+  let blockId = primaryRow.block.id;
   await claimNoteBlocks(noteRows, tx);
 
   if (foldedRows.length > 0) {
-    const primaryContents = contentsOf(blockId);
+    if (await isBlockPlacedOutsideLesson(blockId, lessonId, tx)) {
+      blockId = await detachNoteBlock(primaryRow.block, primaryRow.placement.id, organizationId, actorProfileId, tx);
+    }
+
+    const primaryContents = contentsOf(primaryRow.block.id);
     for (const [otherLocale, merged] of Object.entries(currentByLocale) as [TLocale, string][]) {
       if (otherLocale === locale || primaryContents[otherLocale] === merged) continue;
 
@@ -372,6 +379,35 @@ async function replaceLegacyNote(
   }
 
   await recordText(await upsertBlockLocale({ blockId, locale, content }, tx));
+}
+
+/**
+ * Copies a shared note block for one lesson and points that lesson's placement at the copy, so a lesson-local fold
+ * cannot write into a block other lessons still show. Copies every locale as read, without recording new versions.
+ */
+async function detachNoteBlock(
+  block: LessonBlockRow['block'],
+  placementId: string,
+  organizationId: string,
+  actorProfileId: string | null,
+  tx: DbOrTxClient
+): Promise<string> {
+  const copy = await createBlock(
+    {
+      organizationId,
+      type: 'note',
+      data: (block.data ?? {}) as Record<string, unknown>,
+      createdBy: actorProfileId
+    },
+    tx
+  );
+  const locales = await listBlockLocales([block.id], tx);
+  for (const entry of locales) {
+    await upsertBlockLocale({ blockId: copy.id, locale: entry.locale, content: entry.content }, tx);
+  }
+  await repointPlacement(placementId, copy.id, tx);
+
+  return copy.id;
 }
 
 /**
