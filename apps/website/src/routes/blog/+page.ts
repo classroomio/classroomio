@@ -1,10 +1,15 @@
+import { building } from '$app/environment';
 import type { BlogPost, ChangelogEntry } from '$lib/utils/types';
 
+/**
+ * Skips the changelog fetch while prerendering: SvelteKit saves every fetched endpoint as a static file, and the
+ * build has no UserJot key, so an empty `/api/changelog` would shadow the live endpoint the dashboard relies on.
+ */
 /** @type {import('./$types').PageLoad} */
 export async function load({ fetch }) {
   const [blogResponse, changelogResponse] = await Promise.all([
     fetch('/api/blog'),
-    fetch('/api/changelog').catch(() => null)
+    building ? Promise.resolve(null) : fetch('/api/changelog').catch(() => null)
   ]);
 
   const posts: BlogPost[] = await blogResponse.json();
