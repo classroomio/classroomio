@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import './instrument';
+import * as Sentry from '@sentry/node';
 
 import { API_PORT } from '@api/constants';
 import { app } from '@api/app';
@@ -20,9 +21,14 @@ async function startServer() {
   // Connect to Redis (non-blocking: API starts even if Redis fails)
   await connectRedis();
 
-  preloadVerifiedCustomDomainOriginsRegistry().then(() => {
-    console.log('Verified custom domain origins preloaded');
-  });
+  preloadVerifiedCustomDomainOriginsRegistry()
+    .then(() => {
+      console.log('Verified custom domain origins preloaded');
+    })
+    .catch((error) => {
+      console.error('Failed to preload verified custom domain origins:', error);
+      Sentry.captureException(error);
+    });
 
   serve({ fetch: app.fetch, port: API_PORT });
 
