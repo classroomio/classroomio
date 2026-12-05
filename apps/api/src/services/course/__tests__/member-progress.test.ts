@@ -99,4 +99,15 @@ describe('deriveCourseMemberStage', () => {
       contentType: 'exercise'
     });
   });
+
+  it('falls back to lesson for an unknown content type instead of throwing', () => {
+    const stage = deriveCourseMemberStage({
+      isComplete: false,
+      certificateAvailable: false,
+      progressPercent: 33,
+      contentItems: [{ id: 'item-1', type: 'UNKNOWN', title: 'Package', isComplete: false }] as never
+    });
+
+    expect(stage).toEqual({ kind: 'content', position: 1, title: 'Package', contentType: 'lesson' });
+  });
 });

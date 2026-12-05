@@ -21,6 +21,7 @@ import { seedQuestionTypes } from '@db/utils/seed/questionType';
 import { seedQuestions } from '@db/utils/seed/question';
 import { seedReactCoursePeopleProgress } from '@db/utils/seed/reactCoursePeopleProgress';
 import { seedRoles } from '@db/utils/seed/role';
+import { seedScormActivities } from '@db/utils/seed/scormActivities';
 import { seedSubmissions } from '@db/utils/seed/submission';
 import { seedUsers } from '@db/utils/seed/users';
 import {
@@ -72,7 +73,8 @@ const orderedSeeds = [
   'learner-lifecycle',
   'learning-paths',
   'newsfeed-threads',
-  'launch-templates'
+  'launch-templates',
+  'scorm-activities'
 ] as const;
 
 type SeedName = (typeof orderedSeeds)[number];
@@ -126,7 +128,8 @@ const DEMO_ORGANIZATION_SEEDS: Record<DemoOrganizationSlug, DemoOrganizationSeed
       'compliance',
       'learning-paths',
       'newsfeed-threads',
-      'launch-templates'
+      'launch-templates',
+      'scorm-activities'
     ]
   },
   'skillshare-test': {
@@ -232,6 +235,7 @@ Flags:
   --react-people-progress    Seed React course students with varied progress (udemy-test)
   --learner-lifecycle        Seed the learner lifecycle roster (udemy-test)
   --learning-paths           Seed learning paths, members, progress caches and grants (all course orgs)
+  --scorm-activities         Seed demo SCORM packages (coursera-test, also runs with SEED_SCORM=true)
   --help, -h                  Show this help message
 
 Examples:
@@ -442,6 +446,15 @@ const seedFunctions = {
       reactCourseId: REACT_COURSE_ID,
       existingStudentUserId: STUDENT_USER_ID
     });
+  },
+  'scorm-activities': async () => {
+    if (process.env.SEED_SCORM !== 'true' && !cliOptions.flags.has('scorm-activities')) {
+      console.log('⏭️  Skipping scorm-activities: set SEED_SCORM=true to seed demo SCORM packages.');
+      return;
+    }
+
+    console.log('📝 Seeding SCORM demo data (coursera-test)...');
+    await seedScormActivities();
   }
 };
 

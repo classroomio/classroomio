@@ -20,6 +20,7 @@ import {
 import { buildEarlyAdopterClaimUrl, deriveEarlyAdopterClaimToken } from '@cio/core/services/early-adopter/claim-token';
 import { capAutoBlockVersionsPerLocale, pruneAutoBlockVersions } from '@cio/db/queries/block/version';
 import { purgeExpiredDeletedBlocks, pruneLessonRevisions } from '@cio/db/queries/block';
+import { runScormRetention } from '@cio/core/services/activity/retention';
 import {
   JOB_NAMES,
   QUEUE_NAMES,
@@ -35,6 +36,7 @@ import {
   ZMemberActivityReconcilePayload,
   ZRetentionCompactPayload,
   ZWebhookRetentionPayload,
+  ZScormRetentionPayload,
   createRedisConnection,
   enqueueEmailSend,
   enqueueWebhookDelivery
@@ -166,6 +168,13 @@ const worker = new Worker(
       const data = ZLearningPathProgressReconcilePayload.parse(job.data ?? {});
       const result = await reconcileLearningPathProgress(data);
       log.info('learning-path-progress-reconcile-done', { ...data, ...result });
+      return result;
+    }
+
+    if (job.name === JOB_NAMES.maintenance.scormRetention) {
+      const data = ZScormRetentionPayload.parse(job.data ?? {});
+      const result = await runScormRetention(data.eventOlderThanDays, data.unpinnedVersionDays);
+      log.info('scorm-retention-done', { ...result });
       return result;
     }
 
@@ -344,6 +353,16 @@ async function registerSchedulers(): Promise<void> {
     log.info('webhook-sweep-scheduler-registered', {
       name: JOB_NAMES.maintenance.webhookSweep,
       everyMs: MEDIA_JOB_REAP_INTERVAL_MS
+    });
+
+    await maintenanceQueue.upsertJobScheduler(
+      'scorm-retention-scheduler',
+      { every: 86_400_000 },
+      { name: JOB_NAMES.maintenance.scormRetention, data: {} }
+    );
+    log.info('scorm-retention-scheduler-registered', {
+      name: JOB_NAMES.maintenance.scormRetention,
+      everyMs: 86_400_000
     });
   } catch (err) {
     log.error('maintenance-scheduler-register-failed', { error: errorMessage(err) });

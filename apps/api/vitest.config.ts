@@ -23,6 +23,7 @@ export default defineConfig({
     environment: 'node',
     // These need a real Postgres; run them with `test:db` and TEST_DATABASE_URL.
     exclude: [...configDefaults.exclude, '**/__tests__/db/**'],
+    globalSetup: ['./src/__tests__/global-setup.ts'],
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json', 'html'],

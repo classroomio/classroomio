@@ -3,19 +3,31 @@ import type { StudentContentLockReason } from '$features/ai-assistant/utils/cont
 import type { Course, CourseContentItem } from './types';
 import { getCourseContent, getOrderedNavigableContent } from './content';
 
-export type LockedContentItem = { id: string; type: ContentType.Lesson | ContentType.Exercise };
+export type LockedContentItem = {
+  id: string;
+  type: ContentType.Lesson | ContentType.Exercise | ContentType.Activity;
+};
 
 export function collectLockedContentItems(course: Course | null): LockedContentItem[] {
   const content = getCourseContent(course);
 
   const items = content.grouped ? content.sections.flatMap((section) => section.items) : content.items;
 
-  return items
-    .filter((item) => (item.isUnlocked ?? true) === false)
-    .map((item) => ({
-      id: item.id,
-      type: item.type === ContentType.Exercise ? ContentType.Exercise : ContentType.Lesson
-    }));
+  return items.flatMap((item): LockedContentItem[] => {
+    if ((item.isUnlocked ?? true) !== false) return [];
+
+    switch (item.type) {
+      case ContentType.Lesson:
+        return [{ id: item.id, type: ContentType.Lesson }];
+      case ContentType.Exercise:
+        return [{ id: item.id, type: ContentType.Exercise }];
+      case ContentType.Activity:
+        return [{ id: item.id, type: ContentType.Activity }];
+      case ContentType.Section:
+      default:
+        return [];
+    }
+  });
 }
 
 export function getStudentContentLockTitleKey(reason: StudentContentLockReason): string {
@@ -40,7 +52,7 @@ export type StudentContentLockMessage = { key: string; values?: { title: string 
 export function findProgressionBlockingItem(
   course: Course | null,
   contentId: string,
-  contentType: typeof ContentType.Lesson | typeof ContentType.Exercise
+  contentType: typeof ContentType.Lesson | typeof ContentType.Exercise | typeof ContentType.Activity
 ): CourseContentItem | null {
   for (const item of getOrderedNavigableContent(course)) {
     if (item.id === contentId && item.type === contentType) return null;
@@ -58,7 +70,7 @@ export function findProgressionBlockingItem(
 export function getProgressionBlockingItemTitle(
   course: Course | null,
   contentId: string,
-  contentType: typeof ContentType.Lesson | typeof ContentType.Exercise
+  contentType: typeof ContentType.Lesson | typeof ContentType.Exercise | typeof ContentType.Activity
 ): string | null {
   const blockingItem = findProgressionBlockingItem(course, contentId, contentType);
   if (!blockingItem || blockingItem.isUnlocked === false) return null;
@@ -66,28 +78,36 @@ export function getProgressionBlockingItemTitle(
   return blockingItem.title ?? null;
 }
 
+function getProgressionLockTypeKey(
+  contentType: typeof ContentType.Lesson | typeof ContentType.Exercise | typeof ContentType.Activity
+): 'lesson' | 'exercise' | 'activity' {
+  switch (contentType) {
+    case ContentType.Exercise:
+      return 'exercise';
+    case ContentType.Activity:
+      return 'activity';
+    default:
+      return 'lesson';
+  }
+}
+
 export function getStudentContentLockDescription(
   reason: StudentContentLockReason,
-  contentType: typeof ContentType.Lesson | typeof ContentType.Exercise,
+  contentType: typeof ContentType.Lesson | typeof ContentType.Exercise | typeof ContentType.Activity,
   blockingItemTitle?: string | null
 ): StudentContentLockMessage {
   if (reason === 'teacher_locked') {
     return { key: 'course.navItem.lessons.content_locked_description' };
   }
 
-  const isExercise = contentType === ContentType.Exercise;
+  const typeKey = getProgressionLockTypeKey(contentType);
 
   if (blockingItemTitle) {
-    const key = isExercise
-      ? 'course.navItem.lessons.content_progression_locked_description_named_exercise'
-      : 'course.navItem.lessons.content_progression_locked_description_named_lesson';
-
-    return { key, values: { title: blockingItemTitle } };
+    return {
+      key: `course.navItem.lessons.content_progression_locked_description_named_${typeKey}`,
+      values: { title: blockingItemTitle }
+    };
   }
 
-  const key = isExercise
-    ? 'course.navItem.lessons.content_progression_locked_description_exercise'
-    : 'course.navItem.lessons.content_progression_locked_description_lesson';
-
-  return { key };
+  return { key: `course.navItem.lessons.content_progression_locked_description_${typeKey}` };
 }

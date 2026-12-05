@@ -194,7 +194,27 @@ export const MCP_TOOL_CREDIT_COST = {
   refresh_custom_domain: 1,
   remove_custom_domain: 1,
   get_organization_customization: 0,
-  update_organization_customization: 1
+  update_organization_customization: 1,
+  get_course_activity: 0,
+  list_course_activity_results: 0,
+  export_course_activity_results: 0,
+  get_course_activity_student_results: 0,
+  list_scorm_packages: 0,
+  get_scorm_package: 0,
+  get_scorm_package_download_url: 0,
+  create_course_activity: 1,
+  update_course_activity: 1,
+  update_course_activity_settings: 1,
+  attach_course_activity_package: 1,
+  detach_course_activity_package: 1,
+  delete_course_activity: 1,
+  reset_course_activity_student: 1,
+  convert_course_to_standard: 1,
+  create_scorm_package_upload: 1,
+  create_courses_from_scorm_packages: 1,
+  create_scorm_package_version: 1,
+  process_scorm_package_version: 1,
+  set_scorm_package_current_version: 1
 } as const;
 
 export type TMcpToolName = keyof typeof MCP_TOOL_CREDIT_COST;
@@ -294,6 +314,13 @@ export function getMcpAutomationCategory(toolName: TMcpToolName): TAutomationUsa
     toolName === 'verify_certificate' ||
     toolName === 'get_course_certificate_details' ||
     toolName === 'list_course_sections' ||
+    toolName === 'get_course_activity' ||
+    toolName === 'list_course_activity_results' ||
+    toolName === 'export_course_activity_results' ||
+    toolName === 'get_course_activity_student_results' ||
+    toolName === 'list_scorm_packages' ||
+    toolName === 'get_scorm_package' ||
+    toolName === 'get_scorm_package_download_url' ||
     toolName === 'list_course_lessons' ||
     toolName === 'get_course_lesson' ||
     toolName === 'list_course_lesson_translations' ||

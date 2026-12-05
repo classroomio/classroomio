@@ -61,3 +61,7 @@ export * from './learning-path-responses';
 export * from './me';
 export * from './webhook-subscription';
 export * from './course-enrollment';
+export * from './course-activity';
+export * from './course-activity-responses';
+export * from './scorm-package';
+export * from './scorm-package-responses';

@@ -435,6 +435,13 @@
       "when": 1796450790065,
       "tag": "0061_org_scoped_login_events",
       "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1796470186374,
+      "tag": "0062_scorm_activities",
+      "breakpoints": true
     }
   ]
 }

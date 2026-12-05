@@ -16,8 +16,8 @@ import {
 } from '@cio/utils/validation/course';
 import { db, type DbOrTxClient } from '@db/drizzle';
 import { addGroupMembers } from '@db/queries/group/group';
-import { isExerciseCompletedSql } from '@db/queries/course/progression';
-import { deleteStudentCourseProgress } from '@db/queries/course/reset-progress';
+import { isActivityCompletedSql, isExerciseCompletedSql } from '@db/queries/course/progression';
+import { deleteStudentCourseProgress, type ResetStudentCourseProgressHooks } from '@db/queries/course/reset-progress';
 
 export type CourseMemberWithProfile = TGroupmember & {
   profile: {
@@ -117,7 +117,7 @@ export async function getCourseMembers(courseId: string): Promise<CourseMemberWi
 }
 
 /**
- * Course work is its lessons and its exercises, matching `calcCourseProgress`.
+ * Course work is its lessons, its exercises and its activities, matching `calcCourseProgress`.
  * An exercise belongs to the course directly or through its lesson, and an
  * exercise submission is keyed by groupmember rather than profile.
  */
@@ -130,7 +130,8 @@ function progressSummaryLateral(courseId: string): SQL {
       LEFT JOIN lesson el ON el.id = ex.lesson_id
       WHERE (ex.course_id = ${courseId} OR el.course_id = ${courseId})
         AND ex.completion_policy != 'none'
-    )
+    ) +
+    (SELECT COUNT(*) FROM course_activity ca WHERE ca.course_id = ${courseId})
   )::int`;
 
   const completedItems = sql<number>`(
@@ -150,6 +151,12 @@ function progressSummaryLateral(courseId: string): SQL {
       WHERE (ex.course_id = ${courseId} OR el.course_id = ${courseId})
         AND ex.completion_policy != 'none'
         AND ${isExerciseCompletedSql('ex', { groupMemberId: sql`${schema.groupmember.id}` })}
+    ) +
+    (
+      SELECT COUNT(*)
+      FROM course_activity ca
+      WHERE ca.course_id = ${courseId}
+        AND ${isActivityCompletedSql('ca', sql`${schema.groupmember.profileId}`)}
     )
   )::int`;
 
@@ -581,7 +588,8 @@ export async function updateCourseMember(
 export async function deleteCourseMember(
   courseId: string,
   memberId: string,
-  dbClient: DbOrTxClient = db
+  dbClient: DbOrTxClient = db,
+  hooks: ResetStudentCourseProgressHooks = {}
 ): Promise<TGroupmember | null> {
   try {
     // Verify member belongs to course
@@ -592,7 +600,11 @@ export async function deleteCourseMember(
 
     return await dbClient.transaction(async (tx) => {
       if (member.roleId === ROLE.STUDENT && member.profileId) {
-        await deleteStudentCourseProgress(tx, { courseId, groupMemberId: memberId, profileId: member.profileId });
+        await deleteStudentCourseProgress(
+          tx,
+          { courseId, groupMemberId: memberId, profileId: member.profileId },
+          hooks
+        );
       }
 
       await tx.delete(schema.questionAnswer).where(eq(schema.questionAnswer.groupMemberId, memberId));

@@ -1,6 +1,7 @@
 export * from './array';
 export * from './certificate-id';
 export * from './membership';
+export * from './assert-never';
 export * from './compliance-deadline';
 export * from './course-enrollment';
 export * from './course-progression';
