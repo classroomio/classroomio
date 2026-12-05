@@ -38,6 +38,7 @@ const envSchema = z.object({
   REDIS_URL: z.string().optional(),
   PUBLIC_EMBED_BASE_URL: z.string().optional(),
   PUBLIC_SERVER_URL: z.string().optional(),
+  HLS_PLAYBACK_ORIGIN: z.string().optional(),
   SMTP_HOST: z.string().optional(),
   SMTP_PASSWORD: z.string().optional(),
   SMTP_PORT: z.string().optional(),
