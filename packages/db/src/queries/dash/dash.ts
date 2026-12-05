@@ -145,8 +145,9 @@ export function getDashOrgStats(orgId: string) {
  * Returns login counts grouped by day-of-week (0 = Sunday … 6 = Saturday) for
  * students of the given organization over the last `days` days.
  *
- * Each row in analytics_login_events is already one-per-user-per-day, so the
- * counts represent distinct active students per weekday — the chart shows
+ * Only logins recorded in this organization count. Each of those rows is
+ * already one-per-user-per-day, so the counts represent distinct active
+ * students per weekday — the chart shows
  * "most active day," not raw login volume.
  */
 export function getOrgStudentLoginsByDayOfWeek(orgId: string, days: number) {
@@ -158,7 +159,13 @@ export function getOrgStudentLoginsByDayOfWeek(orgId: string, days: number) {
       count: sql<number>`COUNT(*)::int`.as('count')
     })
     .from(analyticsLoginEvents)
-    .innerJoin(organizationmember, eq(organizationmember.profileId, analyticsLoginEvents.userId))
+    .innerJoin(
+      organizationmember,
+      and(
+        eq(organizationmember.profileId, analyticsLoginEvents.userId),
+        eq(organizationmember.organizationId, analyticsLoginEvents.organizationId)
+      )
+    )
     .where(
       and(
         eq(organizationmember.organizationId, orgId),

@@ -17,53 +17,26 @@ function toIsoTimestamp(value: string | Date | null | undefined): string | null 
   return date.toISOString();
 }
 
-function pickLatestTimestamp(...values: Array<string | Date | null | undefined>): string | null {
-  let latest: string | null = null;
-  let latestTime = -Infinity;
-
-  for (const value of values) {
-    const iso = toIsoTimestamp(value);
-    if (!iso) {
-      continue;
-    }
-
-    const time = new Date(iso).getTime();
-    if (time > latestTime) {
-      latestTime = time;
-      latest = iso;
-    }
-  }
-
-  return latest;
-}
-
 /**
- * Gets the last seen time for a user from login events and active sessions.
- * @param userId User ID
- * @returns Last seen timestamp or null
+ * Gets a user's last login in one organization, or null when they have not logged in there.
  */
-export async function getLastLogin(userId: string): Promise<string | null> {
+export async function getLastLogin(organizationId: string, userId: string): Promise<string | null> {
   try {
-    const [[loginEvent], [sessionEvent]] = await Promise.all([
-      db
-        .select({
-          loggedInAt: schema.analyticsLoginEvents.loggedInAt
-        })
-        .from(schema.analyticsLoginEvents)
-        .where(eq(schema.analyticsLoginEvents.userId, userId))
-        .orderBy(desc(schema.analyticsLoginEvents.loggedInAt))
-        .limit(1),
-      db
-        .select({
-          updatedAt: schema.session.updatedAt
-        })
-        .from(schema.session)
-        .where(eq(schema.session.userId, userId))
-        .orderBy(desc(schema.session.updatedAt))
-        .limit(1)
-    ]);
+    const [loginEvent] = await db
+      .select({
+        loggedInAt: schema.analyticsLoginEvents.loggedInAt
+      })
+      .from(schema.analyticsLoginEvents)
+      .where(
+        and(
+          eq(schema.analyticsLoginEvents.organizationId, organizationId),
+          eq(schema.analyticsLoginEvents.userId, userId)
+        )
+      )
+      .orderBy(desc(schema.analyticsLoginEvents.loggedInAt))
+      .limit(1);
 
-    return pickLatestTimestamp(loginEvent?.loggedInAt, sessionEvent?.updatedAt);
+    return toIsoTimestamp(loginEvent?.loggedInAt);
   } catch (error) {
     console.error('getLastLogin error:', error);
     return null;
@@ -71,11 +44,13 @@ export async function getLastLogin(userId: string): Promise<string | null> {
 }
 
 /**
- * Batch lookup of last seen timestamps for multiple users.
- * @param userIds User IDs
- * @returns Map of user ID to last seen ISO timestamp
+ * Batch lookup of last login timestamps in one organization.
+ * @returns Map of user ID to last login ISO timestamp, null when they have not logged in there
  */
-export async function getLastSeenForUserIds(userIds: string[]): Promise<Map<string, string | null>> {
+export async function getLastSeenForUserIds(
+  organizationId: string,
+  userIds: string[]
+): Promise<Map<string, string | null>> {
   const uniqueUserIds = [...new Set(userIds)];
   const lastSeenByUserId = new Map<string, string | null>(uniqueUserIds.map((userId) => [userId, null]));
 
@@ -84,33 +59,22 @@ export async function getLastSeenForUserIds(userIds: string[]): Promise<Map<stri
   }
 
   try {
-    const [loginRows, sessionRows] = await Promise.all([
-      db
-        .select({
-          userId: schema.analyticsLoginEvents.userId,
-          lastSeen: sql<string>`MAX(${schema.analyticsLoginEvents.loggedInAt})`.as('last_seen')
-        })
-        .from(schema.analyticsLoginEvents)
-        .where(inArray(schema.analyticsLoginEvents.userId, uniqueUserIds))
-        .groupBy(schema.analyticsLoginEvents.userId),
-      db
-        .select({
-          userId: schema.session.userId,
-          lastSeen: sql<string>`MAX(${schema.session.updatedAt})`.as('last_seen')
-        })
-        .from(schema.session)
-        .where(inArray(schema.session.userId, uniqueUserIds))
-        .groupBy(schema.session.userId)
-    ]);
+    const loginRows = await db
+      .select({
+        userId: schema.analyticsLoginEvents.userId,
+        lastSeen: sql<string>`MAX(${schema.analyticsLoginEvents.loggedInAt})`.as('last_seen')
+      })
+      .from(schema.analyticsLoginEvents)
+      .where(
+        and(
+          eq(schema.analyticsLoginEvents.organizationId, organizationId),
+          inArray(schema.analyticsLoginEvents.userId, uniqueUserIds)
+        )
+      )
+      .groupBy(schema.analyticsLoginEvents.userId);
 
     for (const row of loginRows) {
-      const current = lastSeenByUserId.get(row.userId) ?? null;
-      lastSeenByUserId.set(row.userId, pickLatestTimestamp(current, row.lastSeen));
-    }
-
-    for (const row of sessionRows) {
-      const current = lastSeenByUserId.get(row.userId) ?? null;
-      lastSeenByUserId.set(row.userId, pickLatestTimestamp(current, row.lastSeen));
+      lastSeenByUserId.set(row.userId, toIsoTimestamp(row.lastSeen));
     }
 
     return lastSeenByUserId;

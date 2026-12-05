@@ -136,7 +136,7 @@ export const agentChatKeyGenerator = (c: Context): string => {
  * Value: JSON array `{ day, count }[]`. TTL: 24h.
  */
 export function dashLoginActivityKey(orgId: string, days: number): string {
-  return `dash:login-activity:${orgId}:${days}`;
+  return `dash:login-activity:v2:${orgId}:${days}`;
 }
 
 /**

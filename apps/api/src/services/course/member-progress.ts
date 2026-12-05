@@ -152,6 +152,7 @@ export async function getCourseMemberProgressSummaries(
   }
 
   const profileIds = students.map((student) => student.profileId);
+  const orgId = await getOrgIdByCourseId(courseId);
 
   const [
     courseRows,
@@ -160,17 +161,15 @@ export async function getCourseMemberProgressSummaries(
     membershipByProfileId,
     lessonCompletionsByProfileId,
     lastSeenByProfileId,
-    isCompleteByProfileId,
-    orgId
+    isCompleteByProfileId
   ] = await Promise.all([
     getCourseById(courseId),
     getCachedCourseContentStructure(courseId),
     getCourseTrackableContentCounts(courseId),
     getBatchStudentCourseMembership(courseId, profileIds),
     getBatchLessonCompletionsForCourse(courseId, profileIds),
-    getLastSeenForUserIds(profileIds),
-    getBatchCourseIsComplete(courseId, profileIds),
-    getOrgIdByCourseId(courseId)
+    orgId ? getLastSeenForUserIds(orgId, profileIds) : new Map<string, string | null>(),
+    getBatchCourseIsComplete(courseId, profileIds)
   ]);
 
   const course = courseRows[0];

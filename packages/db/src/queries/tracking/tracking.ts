@@ -92,6 +92,42 @@ async function bumpMemberLastActiveFromEvents(events: PageEventInsert[]): Promis
   }
 }
 
+/**
+ * Records today's login for an active member of the organization and moves their `last_active_at` forward.
+ * Writes nothing for non-members. Returns true when this is the member's first recorded login today.
+ */
+export async function recordOrgMemberLogin(organizationId: string, profileId: string): Promise<boolean> {
+  const rows = await db.execute<{ recorded: number }>(sql`
+    WITH member AS (
+      SELECT ${schema.organizationmember.profileId} AS profile_id,
+             ${schema.organizationmember.organizationId} AS organization_id
+      FROM ${schema.organizationmember}
+      WHERE ${schema.organizationmember.organizationId} = ${organizationId}
+        AND ${schema.organizationmember.profileId} = ${profileId}
+        AND ${schema.organizationmember.status} = 'ACTIVE'
+      LIMIT 1
+    ),
+    login AS (
+      INSERT INTO ${schema.analyticsLoginEvents} (user_id, organization_id)
+      SELECT profile_id, organization_id FROM member
+      ON CONFLICT (user_id, organization_id, logged_in_date) DO NOTHING
+      RETURNING id
+    ),
+    bumped AS (
+      UPDATE ${schema.organizationmember}
+      SET last_active_at = now()
+      WHERE organization_id = ${organizationId}
+        AND profile_id = ${profileId}
+        AND EXISTS (SELECT 1 FROM login)
+        AND (last_active_at IS NULL OR last_active_at < now())
+      RETURNING id
+    )
+    SELECT COUNT(*)::int AS recorded FROM login
+  `);
+
+  return Number(rows[0]?.recorded ?? 0) > 0;
+}
+
 export async function upsertOrgDailyRows(rows: OrgDailyInsert[]) {
   if (rows.length === 0) {
     return 0;

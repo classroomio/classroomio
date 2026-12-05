@@ -156,7 +156,7 @@ Two changes. Neither adds a table.
 
 #### 1. Last-used columns on `profile`
 
-`analytics_login_events` is the wrong home: `unique(user_id, logged_in_date)` with `onConflictDoNothing` means only the day's *first* login is ever written, so a provider column there would silently record the wrong method for anyone who signs in twice a day by different routes. `profile` is 1:1 with `user` (created by `createProfileHook`) and is already joined by every surface in this PRD.
+`analytics_login_events` is the wrong home: `unique(user_id, organization_id, logged_in_date)` with `onConflictDoNothing` means only the day's *first* login per organization is ever written, so a provider column there would silently record the wrong method for anyone who signs in twice a day by different routes. `profile` is 1:1 with `user` (created by `createProfileHook`) and is already joined by every surface in this PRD.
 
 ```ts
 // profile

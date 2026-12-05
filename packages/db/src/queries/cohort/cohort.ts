@@ -776,11 +776,13 @@ const cohortPersonProfileSelection = {
   email: schema.profile.email
 };
 
-/** Login events only; `session.updated_at` is pruned on expiry and so cannot answer "never". */
+/** Login events in the cohort's organization; `session.updated_at` is global and pruned on expiry. */
 const cohortLastLoginAtSql = sql<string | null>`(
   SELECT MAX(le.logged_in_at)
   FROM analytics_login_events le
+  JOIN ${schema.cohort} login_cohort ON login_cohort.id = ${schema.cohortMember.cohortId}
   WHERE le.user_id = ${schema.cohortMember.profileId}
+    AND le.organization_id = login_cohort.organization_id
 )`;
 
 function cohortStalenessCondition(window: TCohortPeopleActivityWindow): SQL | undefined {

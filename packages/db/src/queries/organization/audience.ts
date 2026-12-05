@@ -44,7 +44,8 @@ export type GetOrganizationAudienceOptions = {
 const lastLoginAtSql = sql<string | null>`(
   SELECT MAX(le.logged_in_at)
   FROM analytics_login_events le
-  WHERE le.user_id = ${schema.profile.id}
+  WHERE le.user_id = ${schema.organizationmember.profileId}
+    AND le.organization_id = ${schema.organizationmember.organizationId}
 )`;
 
 /**
