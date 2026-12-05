@@ -7,7 +7,7 @@ import { db } from '@cio/db/drizzle';
 import * as schema from '@cio/db/schema';
 import { getPaginatedCohortPeople } from '@cio/db/queries/cohort';
 import { getPaginatedCourseMembers } from '@cio/db/queries/course';
-import { getOrgStudentLoginsByDayOfWeek } from '@cio/db/queries/dash';
+import { getOrgStudentLoginsByDayOfWeek, getUserLoginStreak } from '@cio/db/queries/dash';
 import { getOrganizationAudience, getOrganizationAudienceMember } from '@cio/db/queries/organization';
 import { getLastLogin, getLastSeenForUserIds } from '@cio/db/queries/student-progress';
 import { recordOrgMemberLogin } from '@cio/db/queries/tracking';
@@ -114,8 +114,8 @@ describe.skipIf(!shouldRun)('org-scoped login activity (database)', () => {
   });
 
   it('records a member login once per day and moves last_active_at forward', async () => {
-    expect(await recordOrgMemberLogin(orgBId, learnerId)).toBe(true);
-    expect(await recordOrgMemberLogin(orgBId, learnerId)).toBe(false);
+    expect(await recordOrgMemberLogin(orgBId, learnerId)).toBe('recorded');
+    expect(await recordOrgMemberLogin(orgBId, learnerId)).toBe('already_recorded');
 
     const orgBRows = (await loginRows(learnerId)).filter((row) => row.organizationId === orgBId);
     expect(orgBRows).toHaveLength(1);
@@ -124,7 +124,7 @@ describe.skipIf(!shouldRun)('org-scoped login activity (database)', () => {
   });
 
   it('writes nothing for an organization the user is not a member of', async () => {
-    expect(await recordOrgMemberLogin(orgAId, outsiderId)).toBe(false);
+    expect(await recordOrgMemberLogin(orgAId, outsiderId)).toBe('not_member');
     expect(await loginRows(outsiderId)).toHaveLength(0);
   });
 
@@ -175,5 +175,24 @@ describe.skipIf(!shouldRun)('org-scoped login activity (database)', () => {
 
     expect((await getLastSeenForUserIds(orgAId, [learnerId])).get(learnerId)).toBeNull();
     expect((await getLastSeenForUserIds(orgBId, [learnerId])).get(learnerId)).not.toBeNull();
+  });
+
+  it('counts each day once in the login streak when a day has a sign-in row and an organization row', async () => {
+    const streakDays = 60;
+    const cursorDate = new Date();
+    const loginRowsByDay: Array<typeof schema.analyticsLoginEvents.$inferInsert> = [];
+
+    for (let day = 0; day < streakDays; day += 1) {
+      const loggedInDate = cursorDate.toISOString().slice(0, 10);
+      loginRowsByDay.push(
+        { userId: outsiderId, loggedInDate },
+        { userId: outsiderId, organizationId: orgBId, loggedInDate }
+      );
+      cursorDate.setDate(cursorDate.getDate() - 1);
+    }
+
+    await db.insert(schema.analyticsLoginEvents).values(loginRowsByDay);
+
+    expect(await getUserLoginStreak(outsiderId)).toEqual({ daysActive: streakDays });
   });
 });

@@ -19,7 +19,7 @@ describe('trackOrgLogin', () => {
   beforeEach(() => {
     resetOrgLoginGuard();
     mocks.recordOrgMemberLogin.mockReset();
-    mocks.recordOrgMemberLogin.mockResolvedValue(true);
+    mocks.recordOrgMemberLogin.mockResolvedValue('recorded');
   });
 
   it('writes once per member and organization per day', async () => {
@@ -30,6 +30,25 @@ describe('trackOrgLogin', () => {
     expect(mocks.recordOrgMemberLogin).toHaveBeenCalledTimes(2);
     expect(mocks.recordOrgMemberLogin).toHaveBeenCalledWith(ORG_A, USER_ID);
     expect(mocks.recordOrgMemberLogin).toHaveBeenCalledWith(ORG_B, USER_ID);
+  });
+
+  it('keeps skipping a member whose row already exists today', async () => {
+    mocks.recordOrgMemberLogin.mockResolvedValueOnce('already_recorded');
+
+    await trackOrgLogin(ORG_A, USER_ID);
+    await trackOrgLogin(ORG_A, USER_ID);
+
+    expect(mocks.recordOrgMemberLogin).toHaveBeenCalledTimes(1);
+  });
+
+  it('retries a user who was not an active member, so a restored member is recorded the same day', async () => {
+    mocks.recordOrgMemberLogin.mockResolvedValueOnce('not_member').mockResolvedValueOnce('recorded');
+
+    await trackOrgLogin(ORG_A, USER_ID);
+    await trackOrgLogin(ORG_A, USER_ID);
+    await trackOrgLogin(ORG_A, USER_ID);
+
+    expect(mocks.recordOrgMemberLogin).toHaveBeenCalledTimes(2);
   });
 
   it('logs a failed write instead of throwing, and retries on the next request', async () => {

@@ -13,7 +13,8 @@ export function resetOrgLoginGuard() {
 
 /**
  * Records a member's daily login in an organization without delaying the caller.
- * Each (organization, member) pair reaches the database at most once per UTC day per process; failures are logged.
+ * Each active (organization, member) pair reaches the database at most once per UTC day per process; a user found
+ * not to be an active member, or a failed write, is retried on the next request. Failures are logged.
  */
 export function trackOrgLogin(organizationId: string, profileId: string): Promise<void> {
   const today = new Date().toISOString().slice(0, 10);
@@ -28,7 +29,11 @@ export function trackOrgLogin(organizationId: string, profileId: string): Promis
   recordedMembers.add(memberKey);
 
   return recordOrgMemberLogin(organizationId, profileId).then(
-    () => undefined,
+    (result) => {
+      if (result === 'not_member') {
+        recordedMembers.delete(memberKey);
+      }
+    },
     (error) => {
       recordedMembers.delete(memberKey);
       console.error('trackOrgLogin error:', error);

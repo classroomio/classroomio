@@ -183,7 +183,7 @@ function getDateKey(date: Date) {
 
 export async function getUserLoginStreak(userId: string) {
   const rows = await db
-    .select({
+    .selectDistinct({
       loggedInDate: analyticsLoginEvents.loggedInDate
     })
     .from(analyticsLoginEvents)

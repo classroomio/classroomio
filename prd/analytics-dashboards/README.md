@@ -90,7 +90,7 @@ The section-by-section scorecard has one row per `course_section`, ordered by `o
 | Reminders | Cohort goals send scheduled reminder emails to the learner (`runCohortGoalReminderScan`, `reminderDaysBefore`). No supervisor copy (#1302) and no manual "send now" | `apps/api/src/services/cohort/goal.ts` |
 | Supervisor of a learner | **None** (tracked in #1302) | n/a |
 | Certificates | `course_certificate_issue` | `schema.ts` |
-| Logins | `analytics_login_events`, one row per user per day | `schema.ts` |
+| Logins | `analytics_login_events`, one sign-in row per user per day (no organization) plus one row per user per organization per day | `schema.ts` |
 | Page events | Marketing events only (landing, course page, sign-in, pricing, CTA, enrollment, completion, certificate). **No lesson or exercise events** (tracked in #1299) | `packages/tracking/src/events/taxonomy.ts` |
 | Time spent | `course_completion_record.time_spent_minutes` exists but is **always written as 0** | `apps/api/src/services/course/compliance.ts` |
 | Last active | Member last-active timestamp bumped from page events | `packages/db/src/queries/tracking/tracking.ts` |
