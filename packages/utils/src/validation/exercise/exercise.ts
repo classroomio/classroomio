@@ -1,5 +1,7 @@
 import * as z from 'zod';
 
+import { ZUuid } from '../shared/id';
+
 import {
   VIDEO_RECORDING_PLATFORM_MAX_DURATION_SECONDS,
   getStarRatingMaxFromSettings,
@@ -223,7 +225,7 @@ export const ZExerciseCreate = z.object({
   lessonId: z.string().optional(),
   sectionId: z.string().optional(),
   order: z.number().int().min(1),
-  courseId: z.string().min(1),
+  courseId: ZUuid,
   dueBy: z.string().optional(),
   slug: ZSlug.optional(),
   questions: z.array(ZExerciseCreateQuestion).optional()
@@ -249,7 +251,7 @@ export const ZExerciseUpdate = z.object({
 export type TExerciseUpdate = z.infer<typeof ZExerciseUpdate>;
 
 export const ZExerciseGetParam = z.object({
-  exerciseId: z.string().min(1)
+  exerciseId: ZUuid
 });
 export type TExerciseGetParam = z.infer<typeof ZExerciseGetParam>;
 
@@ -261,7 +263,7 @@ export type TExerciseListQuery = z.infer<typeof ZExerciseListQuery>;
 
 // Exercise Submission Schemas
 export const ZExerciseSubmissionCreate = z.object({
-  exerciseId: z.string().min(1),
+  exerciseId: ZUuid,
   answers: z
     .array(
       z.object({

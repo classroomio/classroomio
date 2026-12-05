@@ -17,6 +17,8 @@ import { apiKeyMiddleware } from '@api/middlewares/api-key';
 import { authMiddleware } from '@api/middlewares/auth';
 import { createRateLimiter } from '@api/middlewares/rate-limiter';
 import { handleError } from '@api/utils/errors';
+import { invalidIdResponse } from '@api/utils/id-validation';
+import { isValidUuid } from '@cio/utils/validation';
 import { extractClientIp } from '@api/utils/redis/key-generators';
 import { zValidator } from '@hono/zod-validator';
 import * as z from 'zod';
@@ -127,6 +129,8 @@ export const inviteRouter = new Hono()
       if (!orgId || !user.email) {
         return c.json({ success: true, data: null }, 200);
       }
+
+      if (!isValidUuid(orgId)) return invalidIdResponse(c, 'organization');
 
       const pendingInvite = await getPendingOrgInviteForUser(orgId, user.email);
 

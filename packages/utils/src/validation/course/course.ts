@@ -23,7 +23,7 @@ export const ZCourseClone = z.object({
   title: z.string().min(1),
   description: z.string().optional(),
   slug: z.string().min(1),
-  organizationId: z.string().min(1)
+  organizationId: ZUuid
 });
 export type TCourseClone = z.infer<typeof ZCourseClone>;
 
@@ -33,7 +33,7 @@ export const ZCourseCloneParam = z.object({
 export type TCourseCloneParam = z.infer<typeof ZCourseCloneParam>;
 
 export const ZCourseGetParam = z.object({
-  courseId: z.string().min(1)
+  courseId: ZUuid
 });
 export type TCourseGetParam = z.infer<typeof ZCourseGetParam>;
 
@@ -58,7 +58,7 @@ export const ZCourseEnrollBody = z.object({
 export type TCourseEnrollBody = z.infer<typeof ZCourseEnrollBody>;
 
 export const ZCourseDownloadParam = z.object({
-  courseId: z.string().min(1)
+  courseId: ZUuid
 });
 export type TCourseDownloadParam = z.infer<typeof ZCourseDownloadParam>;
 
@@ -326,7 +326,7 @@ export const ZCourseCreateBase = z.object({
   title: z.string().min(1),
   description: z.string().min(1),
   type: ZCourseType,
-  organizationId: z.string().min(1),
+  organizationId: ZUuid,
   compliance: ZComplianceSettings.optional(),
   enrollOnlyInLearningPath: z.boolean().optional()
 });
@@ -572,7 +572,7 @@ export const ZCourseUpdate = ZCourseUpdateBase.refine(
 export type TCourseUpdate = z.infer<typeof ZCourseUpdate>;
 
 export const ZCourseUpdateParam = z.object({
-  courseId: z.string().min(1)
+  courseId: ZUuid
 });
 export type TCourseUpdateParam = z.infer<typeof ZCourseUpdateParam>;
 
@@ -592,12 +592,12 @@ export type TCourseLandingPageUpdate = z.infer<typeof ZCourseLandingPageUpdate>;
 export const ZCourseLandingPageUpdateValidated = ZCourseLandingPageUpdate.superRefine(superRefinePaidCourse);
 
 export const ZCourseDeleteParam = z.object({
-  courseId: z.string().min(1)
+  courseId: ZUuid
 });
 export type TCourseDeleteParam = z.infer<typeof ZCourseDeleteParam>;
 
 export const ZCourseProgressParam = z.object({
-  courseId: z.string().min(1)
+  courseId: ZUuid
 });
 export type TCourseProgressParam = z.infer<typeof ZCourseProgressParam>;
 
@@ -607,7 +607,7 @@ export const ZCourseProgressQuery = z.object({
 export type TCourseProgressQuery = z.infer<typeof ZCourseProgressQuery>;
 
 export const ZCourseUserAnalyticsParam = z.object({
-  courseId: z.string().min(1),
+  courseId: ZUuid,
   userId: z.string().uuid()
 });
 export type TCourseUserAnalyticsParam = z.infer<typeof ZCourseUserAnalyticsParam>;

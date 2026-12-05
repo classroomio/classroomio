@@ -77,6 +77,8 @@ vi.mock('@api/routes/course/lesson-language', async () => {
 import { Hono } from '@api/utils/hono';
 import { lessonRouter } from './lesson';
 
+const LESSON_ID = '3f2504e0-4f89-11d3-9a0c-0305e82c3301';
+
 const app = new Hono().route('/:courseId/lesson', lessonRouter);
 
 function deferred() {
@@ -90,7 +92,7 @@ function deferred() {
 
 function putCompletion(): Promise<Response> {
   return Promise.resolve(
-    app.request('/course-1/lesson/lesson-1/completion', {
+    app.request(`/course-1/lesson/${LESSON_ID}/completion`, {
       method: 'PUT',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ isComplete: true })
@@ -100,7 +102,7 @@ function putCompletion(): Promise<Response> {
 
 function putWatchProgress(): Promise<Response> {
   return Promise.resolve(
-    app.request('/course-1/lesson/lesson-1/watch-progress', {
+    app.request(`/course-1/lesson/${LESSON_ID}/watch-progress`, {
       method: 'PUT',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ positionSeconds: 90, playedDeltaSeconds: 30, durationSeconds: 100 })
@@ -111,7 +113,7 @@ function putWatchProgress(): Promise<Response> {
 describe('learner path progress sync on lesson completion', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.upsertLessonCompletionService.mockResolvedValue({ lessonId: 'lesson-1', isComplete: true });
+    mocks.upsertLessonCompletionService.mockResolvedValue({ lessonId: LESSON_ID, isComplete: true });
     mocks.updateLessonWatchProgressService.mockResolvedValue({ didJustComplete: true });
     mocks.recordCourseCompletionFromProgress.mockResolvedValue(undefined);
   });

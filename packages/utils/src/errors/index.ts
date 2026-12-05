@@ -1,7 +1,12 @@
 import { ErrorCodes, type ErrorCode } from '../constants';
 
 export { ErrorCodes, type ErrorCode };
-export { getPostgresError, isUniqueConstraintViolation, type PostgresErrorDetails } from './postgres-error';
+export {
+  getPostgresError,
+  isInvalidTextRepresentation,
+  isUniqueConstraintViolation,
+  type PostgresErrorDetails
+} from './postgres-error';
 export { toLogSafeError, type LogSafeError } from './log-safe-error';
 
 /**

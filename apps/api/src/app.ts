@@ -23,10 +23,11 @@ import {
 } from '@api/utils/oauth-proxy-redirect';
 import { Hono } from '@api/utils/hono';
 import { setInternalDispatch } from '@api/utils/internal-dispatch';
-import { ErrorCodes, handlePublicApiError } from '@api/utils/errors';
+import { ErrorCodes, handlePublicApiError, invalidInputResponse } from '@api/utils/errors';
 import { accountRouter } from '@api/routes/account';
 import { agentRouter } from '@api/routes/agent';
 import { auth, setInviteEnrollmentHandler } from '@cio/db/auth';
+import { isInvalidTextRepresentation, toLogSafeError } from '@cio/utils/errors';
 import { enrollOrganizationInviteUserCore } from '@cio/core/services/organization/invite-enrollment';
 import { assertStudentCapacityOrThrow } from '@api/services/organization/student-limit';
 import { ensureComplianceEnrollmentRecordsForProfiles } from '@api/services/course/compliance';
@@ -316,6 +317,12 @@ export const app = new Hono()
 
   // Error handling
   .onError((err, c) => {
+    if (isInvalidTextRepresentation(err)) {
+      console.warn('Invalid input syntax:', toLogSafeError(err));
+
+      return invalidInputResponse(c);
+    }
+
     Sentry.captureException(err);
     console.error('Error:', err);
 

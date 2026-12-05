@@ -50,6 +50,7 @@ import { courseMemberOrAutomationKeyMiddleware } from '@api/middlewares/course-m
 import { assertMcpAutomationUsageAllowed, recordMcpAutomationUsage } from '@api/services/organization/automation-usage';
 import { createSubmissionService, listExerciseSubmissionsOverview } from '@api/services/submission';
 import { assertEnrolledStudentContentAccess, assertEnrolledStudentCourseAccess } from '@api/services/course/access';
+import { invalidIdParamHook } from '@api/utils/id-validation';
 import { ContentType } from '@cio/utils/constants';
 import { zValidator } from '@hono/zod-validator';
 
@@ -141,7 +142,7 @@ export const exerciseRouter = new Hono()
     authOrAutomationKeyMiddleware,
     courseMemberGraderOrAutomationKeyMiddleware(['course:exercise:read']),
     exerciseInCourseMiddleware,
-    zValidator('param', ZExerciseGetParam),
+    zValidator('param', ZExerciseGetParam, invalidIdParamHook),
     async (c) => {
       try {
         const { exerciseId } = c.req.valid('param');
@@ -267,7 +268,7 @@ export const exerciseRouter = new Hono()
     authOrAutomationKeyMiddleware,
     courseTeamMemberOrAutomationKeyMiddleware(['course:exercise:write']),
     exerciseInCourseMiddleware,
-    zValidator('param', ZExerciseGetParam),
+    zValidator('param', ZExerciseGetParam, invalidIdParamHook),
     zValidator('json', ZExerciseUpdate),
     async (c) => {
       try {
@@ -299,7 +300,7 @@ export const exerciseRouter = new Hono()
     authMiddleware,
     courseTeamMemberMiddleware,
     exerciseInCourseMiddleware,
-    zValidator('param', ZExerciseGetParam),
+    zValidator('param', ZExerciseGetParam, invalidIdParamHook),
     async (c) => {
       try {
         const courseId = c.req.param('courseId')!;
@@ -318,7 +319,7 @@ export const exerciseRouter = new Hono()
     authMiddleware,
     courseMemberMiddleware,
     exerciseInCourseMiddleware,
-    zValidator('param', ZExerciseGetParam),
+    zValidator('param', ZExerciseGetParam, invalidIdParamHook),
     zValidator('json', ZExerciseSubmissionCreate),
     async (c) => {
       try {
@@ -352,7 +353,7 @@ export const exerciseRouter = new Hono()
     authMiddleware,
     courseMemberMiddleware,
     exerciseInCourseMiddleware,
-    zValidator('param', ZExerciseVideoRecordingParam),
+    zValidator('param', ZExerciseVideoRecordingParam, invalidIdParamHook),
     zValidator('json', ZExerciseVideoRecordingUploadInit),
     async (c) => {
       try {
@@ -374,7 +375,7 @@ export const exerciseRouter = new Hono()
     authMiddleware,
     courseMemberMiddleware,
     exerciseInCourseMiddleware,
-    zValidator('param', ZExerciseVideoRecordingParam),
+    zValidator('param', ZExerciseVideoRecordingParam, invalidIdParamHook),
     zValidator('json', ZExerciseVideoRecordingUploadComplete),
     async (c) => {
       try {

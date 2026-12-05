@@ -4,6 +4,7 @@ import { authMiddleware } from '@api/middlewares/auth';
 import { courseTeamMemberMiddleware } from '@api/middlewares/course-team-member';
 import { handleError } from '@api/utils/errors';
 import { listLiveSessionReminderDeliveries } from '@api/services/course/live-session-reminder';
+import { invalidIdParamHook } from '@api/utils/id-validation';
 import { zValidator } from '@hono/zod-validator';
 
 export const liveSessionReminderRouter = new Hono()
@@ -15,7 +16,7 @@ export const liveSessionReminderRouter = new Hono()
     '/deliveries',
     authMiddleware,
     courseTeamMemberMiddleware,
-    zValidator('param', ZCourseGetParam),
+    zValidator('param', ZCourseGetParam, invalidIdParamHook),
     zValidator('query', ZLiveSessionReminderDeliveriesQuery),
     async (c) => {
       try {

@@ -23,6 +23,8 @@ import { resolveTrustedBrowserOriginForCors } from '@api/utils/origins';
 import { getCookie } from 'hono/cookie';
 
 import { Hono } from '@api/utils/hono';
+import { ErrorCodes } from '@api/utils/errors';
+import { isValidUuid } from '@cio/utils/validation';
 
 const HLS_CONTENT_TYPES: Record<string, string> = {
   m3u8: 'application/vnd.apple.mpegurl',
@@ -99,6 +101,16 @@ export const hlsRouter = new Hono()
 
     const assetId = c.req.param('assetId');
     if (!assetId) return withCors(null, 400, { 'Content-Type': 'application/json' });
+
+    if (!isValidUuid(assetId)) {
+      const invalidAssetBody = JSON.stringify({
+        success: false,
+        error: 'Invalid asset ID',
+        code: ErrorCodes.VALIDATION_ERROR
+      });
+
+      return withCors(invalidAssetBody, 400, { 'Content-Type': 'application/json' });
+    }
 
     const fullPath = c.req.path;
     const marker = `/hls/${assetId}/`;

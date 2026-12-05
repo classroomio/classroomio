@@ -1,5 +1,7 @@
 import * as z from 'zod';
 
+import { ZUuid } from '../shared/id';
+
 const AssetKind = z.enum(['video', 'document', 'image', 'audio', 'other']);
 const AssetProvider = z.enum(['upload', 'youtube', 'vimeo', 'generic', 'external_url', 'google_drive']);
 export type TAssetProvider = z.infer<typeof AssetProvider>;
@@ -54,7 +56,7 @@ export const ZAssetCreateUpload = z
 export type TAssetCreateUpload = z.infer<typeof ZAssetCreateUpload>;
 
 export const ZAssetGetParam = z.object({
-  assetId: z.string().min(1)
+  assetId: ZUuid
 });
 export type TAssetGetParam = z.infer<typeof ZAssetGetParam>;
 
@@ -106,7 +108,7 @@ export const ZAssetDetach = z
 export type TAssetDetach = z.infer<typeof ZAssetDetach>;
 
 export const ZAssetUsageParams = z.object({
-  assetId: z.string().min(1)
+  assetId: ZUuid
 });
 export type TAssetUsageParams = z.infer<typeof ZAssetUsageParams>;
 
