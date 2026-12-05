@@ -63,6 +63,13 @@ export const ZPublicApiCourseLessonDetailResponse = ZPublicApiCourseLessonRespon
       z.object({
         type: z.string(),
         link: z.string().describe('For uploaded videos, a short-lived signed URL'),
+        playbackUrl: z
+          .string()
+          .optional()
+          .describe(
+            'HLS manifest URL for an uploaded video, playable without cookies or an API key. Give it only to learners you have authorised, and request a new one once playbackUrlExpiresAt passes.'
+          ),
+        playbackUrlExpiresAt: z.string().optional().describe('When playbackUrl stops working, an ISO 8601 timestamp.'),
         assetId: z.string().optional(),
         fileName: z.string().optional(),
         watchEnforced: z.boolean().optional(),

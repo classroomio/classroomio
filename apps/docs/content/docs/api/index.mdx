@@ -46,6 +46,12 @@ const { data } = await res.json();
 - **[Connection](/api/reference#connection)**: identify the organization, connection, and acting admin behind any key or OAuth token with `GET /me`.
 - **[Webhook subscriptions](/api/reference#webhook-subscriptions)**: register instant trigger subscriptions for an OAuth-connected app and preview sample events.
 
+## Playing uploaded videos
+
+`GET /courses/{courseId}/lessons/{lessonId}` and the list-blocks endpoint return a `playbackUrl` on every uploaded video that has finished encoding, with `playbackUrlExpiresAt` beside it. The URL is an HLS manifest that plays in any HLS player (hls.js, Safari, video.js) without cookies or an API key, and stops working after 4 hours.
+
+Fetch the lesson from your server each time an enrolled learner opens it, and hand the URL only to learners you have authorised. Do not store it. Anyone who has the URL can play that one video until it expires. Blocks returned by the create, update, attach, duplicate and locale endpoints do not carry one, so fetch the lesson or list the blocks to get a fresh URL. A video that is still encoding, or was never encoded to HLS, has no `playbackUrl`; use its `link` instead.
+
 Community questions and answers are managed in the dashboard only. The public API and the MCP server do not expose them.
 
 ## Next steps

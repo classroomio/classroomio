@@ -244,11 +244,19 @@ async function handleHlsRequest(request: Request, env: Env): Promise<Response> {
   if (slash === -1) return new Response('Not Found', { status: 404 });
 
   const assetId = tail.slice(0, slash);
-  const relativePath = tail.slice(slash + 1);
+  let relativePath = tail.slice(slash + 1);
+  let pathToken: string | null = null;
+  if (relativePath.startsWith('t/')) {
+    const tokenEnd = relativePath.indexOf('/', 2);
+    if (tokenEnd !== -1) {
+      pathToken = relativePath.slice(2, tokenEnd);
+      relativePath = relativePath.slice(tokenEnd + 1);
+    }
+  }
   if (!assetId || !relativePath) return new Response('Not Found', { status: 404 });
   if (relativePath.includes('..')) return new Response('Bad Request', { status: 400 });
 
-  const token = readCookie(request.headers.get('cookie'), `${HLS_COOKIE_NAME}_${assetId}`);
+  const token = pathToken ?? readCookie(request.headers.get('cookie'), `${HLS_COOKIE_NAME}_${assetId}`);
   if (!token) return new Response('Unauthorized', { status: 401 });
 
   const verified = await verifyHlsToken(token, env.HLS_SIGNING_SECRET);
@@ -263,6 +271,7 @@ async function handleHlsRequest(request: Request, env: Env): Promise<Response> {
 
   const headers = new Headers();
   headers.set('Content-Type', contentTypeFor(relativePath));
+  if (pathToken) headers.set('Access-Control-Allow-Origin', '*');
   // Only `master.m3u8` is mutable — it gets patched when a p1080 rendition is
   // added later, so it stays short-lived. Variant/media playlists and segments
   // are write-once per assetId/path and never change, so cache them immutably.
