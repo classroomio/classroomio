@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import './instrument';
+import * as Sentry from '@sentry/node';
 
 import { API_PORT } from '@api/constants';
 import { app } from '@api/app';
@@ -26,6 +27,7 @@ async function startServer() {
     })
     .catch((error) => {
       console.error('Failed to preload verified custom domain origins:', error);
+      Sentry.captureException(error);
     });
 
   serve({ fetch: app.fetch, port: API_PORT });
