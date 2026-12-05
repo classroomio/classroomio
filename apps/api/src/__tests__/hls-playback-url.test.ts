@@ -73,6 +73,10 @@ describe('hls playback urls', () => {
     expect(await playlist.text()).toBe(`object:${ASSET_ID}/p720/playlist.m3u8`);
     expect(playlist.headers.get('access-control-allow-origin')).toBe('*');
     expect(playlist.headers.get('content-type')).toBe('application/vnd.apple.mpegurl');
+
+    const cacheControl = playlist.headers.get('cache-control') ?? '';
+    expect(cacheControl).not.toContain('immutable');
+    expect(Number(/max-age=(\d+)/.exec(cacheControl)?.[1])).toBeLessThanOrEqual(4 * 60 * 60);
   });
 
   it('keeps a nested manifest path in the signed url', async () => {

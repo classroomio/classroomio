@@ -239,6 +239,7 @@ async function handleHlsRequest(request: Request, env: Env): Promise<Response> {
       headers: {
         'Access-Control-Allow-Origin': '*',
         'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS',
+        'Access-Control-Allow-Headers': 'Content-Type, Authorization, Range',
         'Access-Control-Max-Age': '600'
       }
     });
@@ -267,12 +268,13 @@ async function handleHlsRequest(request: Request, env: Env): Promise<Response> {
   if (!assetId || !relativePath) return new Response('Not Found', { status: 404 });
   if (relativePath.includes('..')) return new Response('Bad Request', { status: 400 });
 
+  const errorHeaders: Record<string, string> = pathToken ? { 'Access-Control-Allow-Origin': '*' } : {};
   const token = pathToken ?? readCookie(request.headers.get('cookie'), `${HLS_COOKIE_NAME}_${assetId}`);
-  if (!token) return new Response('Unauthorized', { status: 401 });
+  if (!token) return new Response('Unauthorized', { status: 401, headers: errorHeaders });
 
   const verified = await verifyHlsToken(token, env.HLS_SIGNING_SECRET);
-  if (!verified) return new Response('Unauthorized', { status: 401 });
-  if (verified.assetId !== assetId) return new Response('Forbidden', { status: 403 });
+  if (!verified) return new Response('Unauthorized', { status: 401, headers: errorHeaders });
+  if (verified.assetId !== assetId) return new Response('Forbidden', { status: 403, headers: errorHeaders });
 
   const objectKey = `${assetId}/${relativePath}`;
   const object =
@@ -286,8 +288,14 @@ async function handleHlsRequest(request: Request, env: Env): Promise<Response> {
   // Only `master.m3u8` is mutable — it gets patched when a p1080 rendition is
   // added later, so it stays short-lived. Variant/media playlists and segments
   // are write-once per assetId/path and never change, so cache them immutably.
-  const isMutableManifest = relativePath === 'master.m3u8';
-  headers.set('Cache-Control', isMutableManifest ? 'private, max-age=10' : 'private, max-age=31536000, immutable');
+  const isMutableManifest = relativePath.endsWith('master.m3u8');
+  if (pathToken) {
+    const remainingSeconds = Math.max(0, verified.expSeconds - Math.floor(Date.now() / 1000));
+    const maxAge = Math.min(remainingSeconds, isMutableManifest ? 10 : 31536000);
+    headers.set('Cache-Control', `private, max-age=${maxAge}`);
+  } else {
+    headers.set('Cache-Control', isMutableManifest ? 'private, max-age=10' : 'private, max-age=31536000, immutable');
+  }
   if ('writeHttpMetadata' in object) {
     object.writeHttpMetadata(headers);
   }

@@ -46,8 +46,15 @@ function contentTypeFor(path: string): string {
  * added later, so it stays short-lived. Variant/media playlists and segments
  * are write-once per assetId/path and never change, so cache them immutably.
  */
-function cacheControlFor(relativePath: string): string {
-  return relativePath === 'master.m3u8' ? 'private, max-age=10' : 'private, max-age=31536000, immutable';
+function cacheControlFor(relativePath: string, tokenExpSeconds: number | null): string {
+  const isMutableManifest = relativePath.endsWith('master.m3u8');
+  if (tokenExpSeconds === null) {
+    return isMutableManifest ? 'private, max-age=10' : 'private, max-age=31536000, immutable';
+  }
+
+  const remainingSeconds = Math.max(0, tokenExpSeconds - Math.floor(Date.now() / 1000));
+
+  return `private, max-age=${Math.min(remainingSeconds, isMutableManifest ? 10 : 31536000)}`;
 }
 
 /**
@@ -67,6 +74,7 @@ function splitPathToken(relative: string): { pathToken: string | null; objectPat
 const PATH_TOKEN_CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type, Authorization, Range',
   'Access-Control-Max-Age': '600',
   'Cross-Origin-Resource-Policy': 'cross-origin'
 };
@@ -143,6 +151,7 @@ export const hlsRouter = new Hono()
     }
 
     let authorized = false;
+    let pathTokenExpSeconds: number | null = null;
     let denyReason: 'no_token_or_session' | 'token_invalid' | 'session_no_role' | 'asset_missing' =
       'no_token_or_session';
     const token = pathToken ?? getCookie(c, `${HLS_COOKIE_NAME}_${assetId}`);
@@ -150,6 +159,7 @@ export const hlsRouter = new Hono()
       const verified = await verifyHlsToken(token);
       if (verified?.assetId === assetId) {
         authorized = true;
+        if (pathToken) pathTokenExpSeconds = verified.expSeconds;
       } else {
         denyReason = 'token_invalid';
       }
@@ -187,7 +197,7 @@ export const hlsRouter = new Hono()
         const head = await client.send(new HeadObjectCommand({ Bucket: config.bucketVideos, Key: objectKey }));
         const headHeaders: Record<string, string> = {
           'Content-Type': contentTypeFor(relative),
-          'Cache-Control': cacheControlFor(relative)
+          'Cache-Control': cacheControlFor(relative, pathTokenExpSeconds)
         };
         if (head.ContentLength != null) headHeaders['Content-Length'] = String(head.ContentLength);
         return withCors(null, 200, headHeaders);
@@ -200,7 +210,7 @@ export const hlsRouter = new Hono()
 
       const headers: Record<string, string> = {
         'Content-Type': contentTypeFor(relative),
-        'Cache-Control': cacheControlFor(relative)
+        'Cache-Control': cacheControlFor(relative, pathTokenExpSeconds)
       };
       if (result.ContentLength != null) headers['Content-Length'] = String(result.ContentLength);
 
