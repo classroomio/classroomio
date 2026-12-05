@@ -187,11 +187,13 @@ function progressExpressions(): { bucket: SQL; percent: SQL; rank: SQL } {
   };
 }
 
-/** Login events only; `session.updated_at` is pruned on expiry and so cannot answer "never". */
+/** Login events in the course's organization; `session.updated_at` is global and pruned on expiry. */
 const lastLoginAtSql = sql<string | null>`(
   SELECT MAX(le.logged_in_at)
   FROM analytics_login_events le
+  JOIN ${schema.group} login_group ON login_group.id = ${schema.groupmember.groupId}
   WHERE le.user_id = ${schema.groupmember.profileId}
+    AND le.organization_id = login_group.organization_id
 )`;
 
 function stalenessCondition(window: TCoursePeopleActivityWindow): SQL {

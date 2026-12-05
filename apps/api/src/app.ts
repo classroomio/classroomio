@@ -78,6 +78,7 @@ import { publicCourseRouter, orgSiteOgRouter, verifyRouter } from '@api/routes/o
 import { publicWidgetsRouter } from '@api/routes/widgets';
 import { reportRouter } from '@api/routes/report';
 import rateLimiter from '@api/middlewares/rate-limiter';
+import { orgLoginActivity } from '@api/middlewares/org-login-activity';
 import { apiSecureHeadersMiddleware } from '@api/middlewares/secure-headers';
 import { signupGuard } from '@api/middlewares/signup-guard';
 import { ssoDiscoveryRouter } from '@api/routes/sso/discovery';
@@ -145,6 +146,7 @@ export const app = new Hono()
     await next();
   })
   .use('*', rateLimiter)
+  .use('*', orgLoginActivity)
   .use('*', upgradeRequiredEvent)
   .use('*', automationChangeLogMiddleware)
 

@@ -692,7 +692,8 @@ export async function getUserCourseAnalytics(
       throw new AppError('User profile not found', ErrorCodes.PROFILE_NOT_FOUND, 404);
     }
 
-    const lastSeen = await getLastLogin(userId);
+    const organizationId = await getOrgIdByCourseId(courseId);
+    const lastSeen = organizationId ? await getLastLogin(organizationId, userId) : null;
 
     // Fetch user exercises stats, lessons with completion, and course progress.
     // failOnError makes this single-student detail page distinguish a failed

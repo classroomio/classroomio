@@ -52,7 +52,7 @@ An org admin looking at a member today cannot tell how that person gets into the
 | SSO connection metadata | `organization_sso_config` (`packages/db/src/schema.ts:2580`) with `better_auth_provider_id`, `display_name`, `organization_id` (unique, one per org) | This is the join key from `account.provider_id` to a human label |
 | SSO provider id format | `` `org-${orgId.slice(0, 8)}-${provider.toLowerCase()}` `` — `generateProviderId()`, `apps/api/src/services/organization/sso.ts:33` | An implementation detail; must not be pattern-matched |
 | Any read of `provider_id` | `hasVerifiedEmailProvider()`, `packages/db/src/queries/auth/profile.ts:10` | Only consumer in the codebase |
-| Login recording | `trackLoginHook`, `packages/db/src/auth/hooks/track-login.ts:13` → `analytics_login_events` | `unique(user_id, logged_in_date)` + `onConflictDoNothing`: at most one row per user per day, and no provider column |
+| Login recording | `trackLoginHook`, `packages/db/src/auth/hooks/track-login.ts:13` → `analytics_login_events` | `unique(user_id, organization_id, logged_in_date)` + `onConflictDoNothing`: at most one row per user, per organization (or none), per day, and no provider column |
 | Session hooks | `databaseHooks.session.create.after` / `.update.after`, `packages/db/src/auth.ts:97-126` | Both call `trackLoginHook`; `update` fires on session refresh (`updateAge` = 1 day), which is not a sign-in |
 | Magic link (`login-link` plugin) | `packages/db/src/auth/plugins/login-link.ts:81` raw-inserts a session with `impersonatedBy: 'login-link'` | Creates no `account` row, and bypasses `databaseHooks` entirely. App callers mint tokens through `createSelfLoginLinkToken` (View as student, org switcher, org chooser); the `generate-login-link` script mints directly |
 | Token auth (`token-exchange` plugin) | `packages/db/src/auth/plugins/token-exchange.ts:86` raw-inserts a session. `packages/db/src/auth/token-exchange.ts:73-86` branches: existing users are reused as-is, new users go through `signUpEmail` with a random password | New users get a `credential` row they can never use; existing users get no identity row at all. Neither branch records token auth |
@@ -156,7 +156,7 @@ Two changes. Neither adds a table.
 
 #### 1. Last-used columns on `profile`
 
-`analytics_login_events` is the wrong home: `unique(user_id, logged_in_date)` with `onConflictDoNothing` means only the day's *first* login is ever written, so a provider column there would silently record the wrong method for anyone who signs in twice a day by different routes. `profile` is 1:1 with `user` (created by `createProfileHook`) and is already joined by every surface in this PRD.
+`analytics_login_events` is the wrong home: `unique(user_id, organization_id, logged_in_date)` with `onConflictDoNothing` means only the day's *first* login per organization is ever written, so a provider column there would silently record the wrong method for anyone who signs in twice a day by different routes. `profile` is 1:1 with `user` (created by `createProfileHook`) and is already joined by every surface in this PRD.
 
 ```ts
 // profile

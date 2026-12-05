@@ -1274,7 +1274,7 @@ export async function getUserAnalytics(userId: string, orgId: string) {
     }
 
     // Get last login
-    const lastSeen = await getLastLogin(userId);
+    const lastSeen = await getLastLogin(orgId, userId);
 
     // Get courses for this org where user is enrolled
     const courses = await getEnrolledCourses({ orgId, profileId: userId });

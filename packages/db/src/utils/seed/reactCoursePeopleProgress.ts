@@ -539,6 +539,7 @@ export async function seedReactCoursePeopleProgress({
 
   const loginEventsToInsert: Array<{
     userId: string;
+    organizationId: string;
     loggedInAt: string;
     loggedInDate: string;
   }> = [];
@@ -548,6 +549,7 @@ export async function seedReactCoursePeopleProgress({
 
     loginEventsToInsert.push({
       userId: plan.profileId,
+      organizationId: testOrgId,
       loggedInAt: isoDaysFromNow(now, -plan.progress.lastLoginDaysAgo),
       loggedInDate: isoDateFromNow(now, -plan.progress.lastLoginDaysAgo)
     });
@@ -561,9 +563,12 @@ export async function seedReactCoursePeopleProgress({
       })
       .from(analyticsLoginEvents)
       .where(
-        inArray(
-          analyticsLoginEvents.userId,
-          loginEventsToInsert.map((row) => row.userId)
+        and(
+          eq(analyticsLoginEvents.organizationId, testOrgId),
+          inArray(
+            analyticsLoginEvents.userId,
+            loginEventsToInsert.map((row) => row.userId)
+          )
         )
       );
 

@@ -388,6 +388,7 @@ export const analyticsLoginEvents = pgTable(
       .primaryKey()
       .notNull(),
     userId: uuid('user_id').notNull(),
+    organizationId: uuid('organization_id'),
     loggedInAt: timestamp('logged_in_at', { withTimezone: true, mode: 'string' }).defaultNow(),
     loggedInDate: date('logged_in_date')
       .default(sql`CURRENT_DATE`)
@@ -407,7 +408,15 @@ export const analyticsLoginEvents = pgTable(
       foreignColumns: [user.id],
       name: 'analytics_login_events_user_id_fkey'
     }),
-    unique('analytics_login_events_user_id_date_unique').on(table.userId, table.loggedInDate)
+    foreignKey({
+      columns: [table.organizationId],
+      foreignColumns: [organization.id],
+      name: 'analytics_login_events_organization_id_fkey'
+    }).onDelete('cascade'),
+    index('idx_analytics_login_events_org_user_date').on(table.organizationId, table.userId, table.loggedInDate),
+    unique('analytics_login_events_user_org_date_unique')
+      .on(table.userId, table.organizationId, table.loggedInDate)
+      .nullsNotDistinct()
   ]
 );
 
