@@ -1,4 +1,8 @@
+import * as z from 'zod';
+
 import { ORG_ANALYTICS_PAGE } from '../constants/analytics-pages';
+import { BLOCK_TYPES } from '../validation/block';
+import { lessonBlockResponseData } from '../validation/public-api/course-lesson-block';
 import { ZOrganizationApiKeyScope, type TOrganizationApiKeyScope } from '../validation/organization';
 
 export const PUBLIC_API_BASE_URL = 'https://api.classroomio.com/public-api/v1';
@@ -126,6 +130,64 @@ function collapseNullableUnions(value: unknown): void {
   if (Array.isArray(valueBranch.enum)) merged.enum = [...valueBranch.enum, null];
 
   Object.assign(node, merged);
+}
+
+function toJsonSchema(schema: z.ZodType): JsonSchemaNode {
+  const { $schema: _dialect, ...jsonSchema } = z.toJSONSchema(schema, { io: 'output', unrepresentable: 'any' });
+
+  return jsonSchema;
+}
+
+function canonicalJson(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(',')}]`;
+  if (!value || typeof value !== 'object') return JSON.stringify(value) ?? 'null';
+
+  const entries = Object.entries(value as JsonSchemaNode).sort(([left], [right]) => left.localeCompare(right));
+
+  return `{${entries.map(([key, child]) => `${JSON.stringify(key)}:${canonicalJson(child)}`).join(',')}}`;
+}
+
+function blockDataComponentName(type: string): string {
+  return type
+    .split('_')
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join('');
+}
+
+const LESSON_BLOCK_DATA_COMPONENTS: Record<string, JsonSchemaNode> = Object.fromEntries(
+  BLOCK_TYPES.map((type) => [
+    `LessonBlock${blockDataComponentName(type)}Data`,
+    toJsonSchema(lessonBlockResponseData[type])
+  ])
+);
+
+// A block's `data` holds the content of its type, so every block in a response would otherwise repeat its own fields.
+// Each type's data schema moves to components once and the block points at it, which the reference renders as a
+// named variant per type instead of eleven anonymous object branches.
+function hoistLessonBlockDataSchemas(value: unknown, refsByShape: Map<string, string>): unknown {
+  if (Array.isArray(value)) return value.map((child) => hoistLessonBlockDataSchemas(child, refsByShape));
+  if (!value || typeof value !== 'object') return value;
+
+  const name = refsByShape.get(canonicalJson(value));
+  if (name) return { $ref: `#/components/schemas/${name}` };
+
+  const node = Object.fromEntries(
+    Object.entries(value as JsonSchemaNode).map(([key, child]) => [
+      key,
+      hoistLessonBlockDataSchemas(child, refsByShape)
+    ])
+  ) as JsonSchemaNode;
+
+  if (Array.isArray(node.anyOf) && node.anyOf.every((branch) => typeof (branch as JsonSchemaNode).$ref === 'string')) {
+    node.oneOf = node.anyOf;
+    delete node.anyOf;
+  }
+
+  return node;
+}
+
+function lessonBlockDataRefs(): Map<string, string> {
+  return new Map(Object.entries(LESSON_BLOCK_DATA_COMPONENTS).map(([name, schema]) => [canonicalJson(schema), name]));
 }
 
 // hono-openapi sets `description` per operation but never `summary`. Scalar's
@@ -400,7 +462,7 @@ const OPERATION_TAGS = [
   {
     name: 'Course Lessons',
     description:
-      'List, create, read, update and delete lessons. The note, videos, slides and documents fields are deprecated: use Lesson Blocks.'
+      'List, create, read, update and delete lessons. The note, videos, slides and documents fields are deprecated: use Lesson Blocks. Block data is documented in [Lesson block types](https://classroomio.com/docs/api/block-types).'
   },
   {
     name: 'Course Activities',
@@ -410,7 +472,7 @@ const OPERATION_TAGS = [
   {
     name: 'Lesson Blocks',
     description:
-      'Read and edit the content blocks of a lesson, of every block type: add, reorder, reuse, copy and remove them.'
+      "Read and edit a lesson's content blocks of every type: add, reorder, reuse, copy and remove them. See [Lesson block types](https://classroomio.com/docs/api/block-types) for the `data` each type holds."
   },
   {
     name: 'Lesson Translations',
@@ -496,7 +558,8 @@ export function enrichPublicApiOpenApiSpec<T extends OpenApiDocument>(spec: T): 
 
   applySecurityToOperations(paths);
   applySummariesToOperations(paths);
-  collapseNullableUnions(paths);
+  const pathsWithLessonBlockData = hoistLessonBlockDataSchemas(paths, lessonBlockDataRefs()) as Record<string, unknown>;
+  collapseNullableUnions(pathsWithLessonBlockData);
   collapseNullableUnions(components.schemas);
 
   return {
@@ -508,10 +571,11 @@ export function enrichPublicApiOpenApiSpec<T extends OpenApiDocument>(spec: T): 
       description: PUBLIC_API_OPENAPI_DESCRIPTION
     },
     servers: [{ url: 'https://api.classroomio.com', description: 'Production environment' }],
-    paths,
+    paths: pathsWithLessonBlockData,
     tags: [...tags, ...OPERATION_TAGS.filter((tag) => !existingTagNames.has(tag.name))],
     components: {
       ...components,
+      schemas: { ...((components.schemas ?? {}) as Record<string, unknown>), ...LESSON_BLOCK_DATA_COMPONENTS },
       securitySchemes: {
         ...securitySchemes,
         [PUBLIC_API_BEARER_SCHEME]: {

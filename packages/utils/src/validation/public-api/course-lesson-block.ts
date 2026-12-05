@@ -215,21 +215,6 @@ export const ZPublicApiDuplicateLessonBlock = z.object({
 });
 export type TPublicApiDuplicateLessonBlock = z.infer<typeof ZPublicApiDuplicateLessonBlock>;
 
-const lessonBlockResponseFields = {
-  id: z.string().uuid().describe('Block id; shared by every lesson that reuses the block'),
-  placementId: z.string().uuid().describe('This lesson’s use of the block'),
-  lessonId: z.string().uuid(),
-  position: z.string().describe('Sort key; blocks are returned in order'),
-  required: z.boolean(),
-  watchThreshold: z.number().nullable(),
-  version: z.number(),
-  schemaVersion: z.number().describe('Version of the stored data shape, for changes to a block type over time'),
-  contents: z.record(z.string(), z.string().nullable()).describe('Note HTML by locale'),
-  usageCount: z.number().describe('How many lessons use this block'),
-  createdAt: z.string(),
-  updatedAt: z.string()
-};
-
 const blockPlaybackFields = {
   playbackUrl: z
     .string()
@@ -249,7 +234,7 @@ const ZTabsResponseData = ZTabsBlockData.safeExtend({
   tabs: z.array(ZTab.extend({ media: ZTabMediaResponse.optional() }))
 });
 
-const blockResponseData = {
+export const lessonBlockResponseData = {
   note: z.object({}).strict().describe('Always empty; the note text is in `contents`, by locale.'),
   video: ZVideoBlockData.omit({ key: true }).safeExtend(blockPlaybackFields),
   slides: ZSlidesBlockData,
@@ -265,26 +250,24 @@ const blockResponseData = {
   })
 } satisfies Record<TBlockType, z.ZodType>;
 
-type TBlockResponseData = typeof blockResponseData;
+const [firstBlockDataSchema, ...otherBlockDataSchemas] = BLOCK_TYPES.map((type) => lessonBlockResponseData[type]);
 
-function lessonBlockResponseVariant<T extends TBlockType>(type: T, data: TBlockResponseData[T]) {
-  return z
-    .object({
-      type: z.enum([type]).describe('The block type; it decides the fields in `data`.'),
-      ...lessonBlockResponseFields,
-      data
-    })
-    .meta({ title: `${type} block` });
-}
-
-const [firstBlockResponseVariant, ...otherBlockResponseVariants] = BLOCK_TYPES.map((type) =>
-  lessonBlockResponseVariant(type, blockResponseData[type])
-);
-
-export const ZPublicApiLessonBlockResponse = z.discriminatedUnion('type', [
-  firstBlockResponseVariant,
-  ...otherBlockResponseVariants
-]);
+export const ZPublicApiLessonBlockResponse = z.object({
+  id: z.string().uuid().describe('Block id; shared by every lesson that reuses the block'),
+  placementId: z.string().uuid().describe('This lesson’s use of the block'),
+  lessonId: z.string().uuid(),
+  type: z.enum(BLOCK_TYPES).describe('The block type; it decides the fields in `data`.'),
+  position: z.string().describe('Sort key; blocks are returned in order'),
+  required: z.boolean(),
+  watchThreshold: z.number().nullable(),
+  version: z.number(),
+  schemaVersion: z.number().describe('Version of the stored data shape, for changes to a block type over time'),
+  data: z.union([firstBlockDataSchema, ...otherBlockDataSchemas]).describe('The block content for its type'),
+  contents: z.record(z.string(), z.string().nullable()).describe('Note HTML by locale'),
+  usageCount: z.number().describe('How many lessons use this block'),
+  createdAt: z.string(),
+  updatedAt: z.string()
+});
 export type TPublicApiLessonBlockResponse = z.infer<typeof ZPublicApiLessonBlockResponse>;
 
 export const ZPublicApiHtmlPageResponse = z.object({

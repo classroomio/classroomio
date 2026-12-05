@@ -15,6 +15,7 @@ vi.mock('@api/middlewares/rate-limiter', () => ({
 import { v1Router } from '@api/routes/v1';
 
 type JsonSchema = {
+  $ref?: string;
   type?: string | string[];
   properties?: Record<string, JsonSchema>;
   additionalProperties?: boolean | JsonSchema;
@@ -34,6 +35,7 @@ const HTTP_METHODS = ['get', 'post', 'put', 'patch', 'delete'];
 // A schema is typed when a generated client can tell what is inside it: a bare `{ type: 'object' }` is not.
 function isTyped(schema: JsonSchema | undefined): boolean {
   if (!schema) return false;
+  if (schema.$ref) return true;
 
   const variants = schema.anyOf ?? schema.oneOf ?? schema.allOf;
   if (variants) return variants.some((variant) => variant.type !== 'null' && isTyped(variant));
