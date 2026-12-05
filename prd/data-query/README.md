@@ -6,7 +6,7 @@ Draft. Not yet scheduled. Security design is the main thing this PRD needs revie
 
 ## Prototypes — the UX source of truth
 
-The dashboard surface is prototyped. Where prose and a prototype disagree on a UI detail, the prototype wins.
+The dashboard playground is prototyped. Where prose and a prototype disagree on a UI detail, the prototype wins.
 
 ~~~text
 prototypes/data-query/index.html
@@ -14,21 +14,26 @@ prototypes/data-query/index.html
 
 | Surface | Persona | File |
 | --- | --- | --- |
-| Query page: schema browser, editor, results, error states | Org admin | `prototypes/data-query/query-editor.html` |
+| Automation → Data playground: schema browser, editor, results, error states | Org admin | `prototypes/data-query/query-editor.html` |
 | API key dialog with the new `data:*` scopes | Org admin | `prototypes/data-query/api-key-scopes.html` |
 
 The public API and MCP surfaces have no UI. They are specified in [Public API](#public-api) and [MCP](#mcp).
 
 ## Purpose
 
-Let an organization ask its own questions of its ClassroomIO data in a small SQL-like language, **CIOQL**, from the dashboard, the public API and MCP, without us building an endpoint for every question. The reference experience is PostHog's HogQL / `execute-sql` MCP tool: a familiar `SELECT … FROM … WHERE … GROUP BY` shape over a curated schema.
+Give the public API a **query endpoint**: one read interface over an organization's entire ClassroomIO data, written in a small SQL-like language, **CIOQL**. Today the public API is resource by resource. Data Query sits beside those endpoints and lets an integrator ask for exactly the rows and aggregates they need in one call. The reference experience is PostHog's HogQL / `execute-sql` MCP tool: a familiar `SELECT … FROM … WHERE … GROUP BY` shape over a curated schema.
+
+This is a **platform capability, not an analytics feature**. Analytics is one use. Others are syncing data into a customer's BI tool or warehouse, reconciling enrollments and completions against an HRIS, compliance evidence, and letting an AI agent answer questions about the academy over MCP. The consumers are API keys, OAuth apps and MCP clients. The dashboard gets a playground under **Automation → Data**, next to MCP and API, where an admin explores the schema and tests queries before wiring up a key.
+
+Because it is an API, the **dataset catalog is a public contract**, versioned and documented like the REST resources (see [Contract and Versioning](#contract-and-versioning)).
 
 The difference from PostHog shapes this whole document. PostHog exposes one flat, per-project `events` table. ClassroomIO is a normalized, multi-tenant Postgres schema in which most learning data reaches its organization only through joins, people are shared across organizations, and three roles see different slices. **The language is the easy part. The product is the access model underneath it.**
 
 ## Problem Statement
 
 - A customer asked to query their data without wiring up the API. Today they either export CSVs from several pages, call several public API endpoints and join the results themselves, or ask us.
-- Every new reporting question becomes an endpoint, a dashboard widget or an analytics preset. The analytics engine (`packages/db/src/queries/analytics/`) helps, but its 12 sources and fixed metric lists are designed for our dashboards, not for open-ended questions.
+- The public API is resource-oriented. An integrator who needs "completion by course for active learners" pages through several list endpoints and joins client-side, and every new read need becomes a request for a new endpoint or field.
+- The analytics engine (`packages/db/src/queries/analytics/`) and `/public-api/v1/analytics/*` expose curated metrics designed for our dashboards. They answer our questions, not the customer's.
 - LLM clients connected over MCP are good at writing SQL-like queries and bad at chaining fifteen narrow tools. A query tool is the highest-leverage MCP addition we can make.
 - Raw SQL access is not an option: the database holds every tenant, auth sessions, OAuth tokens, API key hashes, SSO and webhook secrets.
 
@@ -36,17 +41,19 @@ The difference from PostHog shapes this whole document. PostHog exposes one flat
 
 These are proposals from the design discussion. Items marked **(veto?)** were decided without an explicit answer and need a maintainer's sign-off.
 
-1. **No raw SQL, ever.** Customer text is parsed into an AST and compiled by us. Customer text never reaches Postgres as SQL; identifiers come only from our catalog, values are always bound parameters.
-2. **Customers query virtual datasets, not tables.** The v1 catalog is listed in [Dataset Catalog](#dataset-catalog). Anything not in the catalog is unreachable by construction.
-3. **Access is a set, not a predicate.** Each request resolves the caller into access sets before parsing; every dataset is an inner join against those sets in a platform-owned subquery; customer filters are applied outside it and can only narrow.
-4. **The database enforces it a second time.** A dedicated `query_api` schema of views, a `cio_query` role with no base-table grants, a read-only transaction, and session settings carrying the organization.
-5. **v1 principals are org admins only. (veto?)** A key or OAuth grant acts as the admin who created it, matching the rest of `/public-api/v1`: every request re-checks `assertOrgAdmin(orgId, actorId)`. Tutors and students get no access in v1. Tutor access (course-team scoping) is Phase 4.
-6. **Two new scopes:** `data:read` (non-PII columns) and `data:read:pii` (names, emails and free text). `public_api:*` does not imply them. **(veto?)**
-7. **Free-text content (`answers`, comments) is deferred to Phase 3** and, when shipped, is returned marked as untrusted over MCP.
-8. **A parent organization does not see child organizations' data.** `organization.parent_organization_id` is used for plan inheritance and workspace grouping. It grants no cross-org data access.
-9. **Global login data is not exposed.** `analytics_login_events` has no organization column, so a login in another organization cannot be told apart. Org-local activity comes from `organizationmember.last_active_at` instead.
-10. **Dashboard, public API and MCP ship together** (AGENTS.md parity rule).
-11. **Read-only.** CIOQL has no write statements. There is no plan to add any.
+1. **Data Query is part of the public API, not of Analytics.** It lives under `/public-api/v1/data`, is consumed by API keys, OAuth apps and MCP, is billed and rate-limited like other automation usage, and its dashboard surface is a playground under **Automation → Data**. It does not build on the analytics engine.
+2. **No raw SQL, ever.** Customer text is parsed into an AST and compiled by us. Customer text never reaches Postgres as SQL; identifiers come only from our catalog, values are always bound parameters.
+3. **Customers query virtual datasets, not tables.** The v1 catalog is listed in [Dataset Catalog](#dataset-catalog). Anything not in the catalog is unreachable by construction.
+4. **Access is a set, not a predicate.** Each request resolves the caller into access sets before parsing; every dataset is an inner join against those sets in a platform-owned subquery; customer filters are applied outside it and can only narrow.
+5. **The database enforces it a second time.** A dedicated `query_api` schema of views, a `cio_query` role with no base-table grants, a read-only transaction, and session settings carrying the organization.
+6. **v1 principals are org admins only. (veto?)** A key or OAuth grant acts as the admin who created it, matching the rest of `/public-api/v1`: every request re-checks `assertOrgAdmin(orgId, actorId)`. Tutors and students get no access in v1. Tutor access (course-team scoping) is Phase 4.
+7. **Two new scopes:** `data:read` (non-PII columns) and `data:read:pii` (names, emails and free text). `public_api:*` does not imply them. **(veto?)**
+8. **Free-text content (`answers`, comments) is deferred to Phase 3** and, when shipped, is returned marked as untrusted over MCP.
+9. **A parent organization does not see child organizations' data.** `organization.parent_organization_id` is used for plan inheritance and workspace grouping. It grants no cross-org data access.
+10. **Global login data is not exposed.** `analytics_login_events` has no organization column, so a login in another organization cannot be told apart. Org-local activity comes from `organizationmember.last_active_at` instead.
+11. **Public API and MCP are the product; the dashboard playground ships with them.** The playground calls the same service as `/public-api/v1/data/query`, as the signed-in admin.
+12. **Read-only.** CIOQL has no write statements. There is no plan to add any.
+13. **The catalog is a versioned public contract.** Additive changes only within `v1`; removals and renames need a new version and a deprecation window.
 
 ## Current-State Audit
 
@@ -72,7 +79,7 @@ These are proposals from the design discussion. Items marked **(veto?)** were de
 
 ## Product Goals
 
-1. An org admin can answer a reporting question in one query that today needs several exports or API calls.
+1. An integrator (script, BI tool, warehouse sync, AI agent) reads any v1 dataset with one query instead of paging and joining several endpoints.
 2. An LLM over MCP can explore the schema and write correct queries with few retries, helped by actionable errors.
 3. A bug in any single layer (parser, compiler, dataset SQL, view) cannot return another organization's rows.
 4. A heavy query from one organization cannot degrade the product for other organizations.
@@ -86,6 +93,18 @@ These are proposals from the design discussion. Items marked **(veto?)** were de
 - Cross-organization queries, including parent over children.
 - Saved queries, scheduled queries, charts on query results. (Phase 5 candidates.)
 - A separate analytics warehouse (ClickHouse, BigQuery).
+
+## Contract and Versioning
+
+- **Versioned path.** The catalog is `v1` and lives under `/public-api/v1/data`. Every response includes `catalogVersion`.
+- **Additive within a version.** New datasets and new columns can ship at any time. Renaming, removing or changing the type or meaning of a column needs `v2`.
+- **Deprecation.** A deprecated dataset or column stays for at least 6 months, is marked `deprecated: true` in `GET /data/schema`, and is listed in the API changelog.
+- **Machine-readable schema.** `GET /data/schema` is the source of truth for clients and LLMs; the API reference is generated from the same catalog.
+- **Semantics are documented per column**, including org-scoped meanings (e.g. `last_active_at` is activity in this organization).
+
+## Relationship to Analytics
+
+The analytics engine and `/public-api/v1/analytics/*` stay as they are: curated metrics and presets for our dashboards. Data Query does not reuse their sources or compiler. The only things they should share are the access rules, once tutor scoping lands (Phase 0, item 2), so both surfaces agree on who can see what.
 
 ## Threat Model
 
@@ -372,7 +391,7 @@ All errors are typed and never include Postgres text.
 
 ### Dashboard (org admin) — `prototypes/data-query/query-editor.html`
 
-- Location: **Analytics → Query**, visible to org admins only.
+- Location: **Automation → Data**, a tab next to MCP, API and Zapier, visible to org admins only. It is a playground for the API: the page links to the API reference and to creating a key with `data:*` scopes.
 - Left: schema browser listing datasets, their columns, types and class badges (PII is marked). Clicking a column inserts it.
 - Center: editor with syntax highlighting, autocomplete from the catalog, and `Cmd/Ctrl+Enter` to run.
 - Bottom: results table with row count, duration and a "capped at 1,000 rows" notice when hit; **Export CSV** runs the same query with the export limits, the same as `POST /public-api/v1/data/export` and the `export_data` MCP tool.
@@ -418,7 +437,7 @@ All three are added to `MCP_V1_ROUTE_TOOL_MAP` in `apps/api/src/middlewares/v1-m
 6. **Service** — `apps/api/src/services/data-query/`: principal → scopes, concurrency guard (Redis semaphore keyed by org), calls run, shapes output.
 7. **Routes** — dashboard: `/data-query` mounted in `app.ts` (auth + org admin). Public: `/public-api/v1/data`, with `assertOrgAdmin(orgId, actorId)` in the service. `publicApiScopesMiddleware` currently lets `public_api:*` through every route, so it needs an explicit carve-out requiring `data:read` for `/v1/data/*`.
 8. **MCP** — `packages/mcp/src/tools/data-query.ts`.
-9. **Dashboard** — `apps/dashboard/src/lib/features/data-query/` with API class, `utils/types.ts` inferred from the RPC client, and the page under the Analytics menu.
+9. **Dashboard** — `apps/dashboard/src/lib/features/data-query/` with API class, `utils/types.ts` inferred from the RPC client, and the Data tab under Automation (`/automation/data`).
 
 ### Connection pool
 
@@ -430,7 +449,7 @@ A test loads every `query_api` view definition from `pg_views` and fails if a vi
 
 ## Implementation Order
 
-### Phase 0 — Prerequisites on the existing analytics path
+### Phase 0 — Shared prerequisites (separate PRs)
 
 1. Add `SET LOCAL statement_timeout` to `runAnalyticsQuery`.
 2. Extract the course-team access rule used by `isCourseTeamMemberOrOrgAdmin` and `isActiveOrgTutorOfCourseCohort` into one SQL fragment.

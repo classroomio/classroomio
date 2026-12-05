@@ -18,11 +18,10 @@
         <div class="brand"><div class="brand-mark">A</div>Acme Academy</div>
         <a class="nav-item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 10.5 12 3l9 7.5V21H3z"/></svg>Home</a>
         <a class="nav-item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Dashboard</a>
-        <a class="nav-item" href="query-editor.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>Analytics</a>
+        <a class="nav-item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>Analytics</a>
         <a class="nav-item nav-sub" href="#">Academy</a>
         <a class="nav-item nav-sub" href="#">Marketing</a>
         <a class="nav-item nav-sub" href="#">Compliance</a>
-        <a class="nav-item nav-sub" href="query-editor.html">Query <span class="badge badge-info" style="margin-left:auto">New</span></a>
         <div class="nav-label">Content</div>
         <a class="nav-item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>Courses</a>
         <a class="nav-item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 6h16M4 12h10M4 18h6"/></svg>Learning paths</a>
@@ -30,6 +29,10 @@
         <div class="nav-label">People</div>
         <a class="nav-item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0"/></svg>Audience</a>
         <a class="nav-item active" href="api-key-scopes.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M13 2 3 14h9l-1 8 10-12h-9z"/></svg>Automation</a>
+        <a class="nav-item nav-sub" href="#">MCP</a>
+        <a class="nav-item nav-sub active" href="api-key-scopes.html">API</a>
+        <a class="nav-item nav-sub" href="#">Zapier</a>
+        <a class="nav-item nav-sub" href="query-editor.html">Data <span class="badge badge-info" style="margin-left:auto">New</span></a>
         <a class="nav-item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</a>
       </aside>
       <div class="main">
@@ -41,6 +44,9 @@
           </div>
         </header>
         <main class="content">
+          <div class="tabs">
+            <a class="tab" href="#">MCP</a><a class="tab on" href="api-key-scopes.html">API</a><a class="tab" href="#">Zapier</a><a class="tab" href="query-editor.html">Data <span class="badge badge-info">New</span></a>
+          </div>
           <h1 class="page-title">API</h1>
           <p class="page-sub">Keys for the public API. Only org admins can create keys. A key acts as the admin who created it.</p>
           <div class="card" style="padding:12px 16px;max-width:760px">

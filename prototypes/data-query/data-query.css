@@ -182,7 +182,7 @@
   display: grid;
   grid-template-columns: 260px 1fr;
   gap: 16px;
-  height: calc(100vh - 52px - 40px - 70px);
+  height: calc(100vh - 52px - 40px - 120px);
   min-height: 560px;
 }
 .schema {
@@ -617,4 +617,29 @@ table.grid td.num {
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--muted-foreground);
+}
+
+.tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 16px;
+}
+.tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted-foreground);
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+}
+.tab:hover {
+  color: var(--foreground);
+}
+.tab.on {
+  color: var(--foreground);
+  border-bottom-color: var(--foreground);
 }
