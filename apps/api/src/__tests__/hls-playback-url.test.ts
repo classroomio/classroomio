@@ -49,6 +49,14 @@ describe('hls playback urls', () => {
     expect(lifetimeMs).toBeLessThanOrEqual(4 * 60 * 60 * 1000);
   });
 
+  it('uses HLS_PLAYBACK_ORIGIN for the url host when set', async () => {
+    vi.stubEnv('HLS_PLAYBACK_ORIGIN', 'https://app.example.com/');
+
+    const { url } = await signHlsPlaybackUrl(ASSET_ID);
+
+    expect(url.startsWith(`https://app.example.com/hls/${ASSET_ID}/t/`)).toBe(true);
+  });
+
   it('adds playbackUrl to HLS videos and leaves other videos alone', async () => {
     const hls = await withPlaybackUrl({ type: 'upload', link: '/hls/x', assetId: ASSET_ID, metadata: { hls: true } });
     const external = { type: 'youtube', link: 'https://youtu.be/abc', assetId: undefined };
