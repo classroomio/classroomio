@@ -184,22 +184,33 @@ SELECT
 FROM submission s
 JOIN query_api.access_courses ac ON ac.id = s.course_id
 JOIN groupmember gm ON gm.id = s.submitted_by
+JOIN query_api.access_members am ON am.profile_id = gm.profile_id
 JOIN submissionstatus ss ON ss.id = s.status_id;
 ~~~
 
 ### 4. Compilation
 
-The compiler never appends to customer predicates. It wraps:
+The compiler never appends to customer predicates. Every dataset reference is first wrapped in an **anchor subquery** that the compiler builds from the catalog, independently of the view's own SQL. Every dataset exposes its anchor columns (`course_id`, `person_id`, `cohort_id`, `path_id`), so the compiler can re-join them to the access sets:
+
+~~~sql
+-- anchor subquery for a C ∧ M dataset, generated from the catalog entry
+(SELECT v.*
+ FROM query_api.submissions v
+ JOIN query_api.access_courses ac ON ac.id = v.course_id
+ JOIN query_api.access_members am ON am.profile_id = v.person_id) AS t
+~~~
+
+The customer's query then runs on top of the anchored relations:
 
 ~~~sql
 SELECT <customer projections>
-FROM query_api.<dataset> AS t
-[JOIN query_api.<dataset2> AS u ON <catalog join keys>]
+FROM <anchor subquery for dataset> AS t
+[JOIN <anchor subquery for dataset2> AS u ON <catalog join keys>]
 WHERE <customer predicates, parameterized>
 GROUP BY … ORDER BY … LIMIT <min(customer, cap)>
 ~~~
 
-Because every `query_api` view already returns only rows in the caller's access sets, the customer's WHERE, including any `OR`, can only remove rows.
+Rows reach the customer only if both the view's SQL and the compiler's anchor join admit them, so the customer's WHERE, including any `OR`, can only remove rows. A catalog entry without an anchor column fails to load.
 
 ### 5. Database enforcement
 
@@ -216,7 +227,7 @@ Per request, on a dedicated pool connection:
 ~~~sql
 BEGIN READ ONLY;
 SET LOCAL ROLE cio_query;
-SET LOCAL cio.org_id = $1;
+SELECT set_config('cio.org_id', $1, true);
 SET LOCAL statement_timeout = '5s';
 SET LOCAL idle_in_transaction_session_timeout = '10s';
 SET LOCAL work_mem = '32MB';
@@ -224,14 +235,15 @@ SET LOCAL work_mem = '32MB';
 COMMIT;
 ~~~
 
-If `cio.org_id` is unset, `current_setting('cio.org_id')` raises and the query fails closed. `SET LOCAL` scopes everything to the transaction, so a pooled connection cannot carry one org's setting into another request.
+`SET` does not accept bound parameters, so the org is bound with `set_config(…, true)`, which is transaction-local like `SET LOCAL`. If `cio.org_id` is unset, `current_setting('cio.org_id')` raises and the query fails closed. Both scope everything to the transaction, so a pooled connection cannot carry one org's setting into another request.
 
 ### Why both layers
 
 | Failure | Layer 1 (compiler) | Layer 2 (DB) | Outcome |
 | --- | --- | --- | --- |
-| Compiler forgets a filter | broken | holds | No leak |
-| A view's SQL has a bad join | holds (catalog has no other path) | broken | No leak if the view still anchors; caught by T3 CI check otherwise |
+| Compiler forgets the anchor join | broken | holds (view filters on access sets) | No leak |
+| A view's SQL joins foreign rows | holds (anchor subquery re-joins the access sets on the view's own anchor columns) | broken | No leak, as long as the anchor columns themselves are correct |
+| A view maps an anchor column to the wrong source (e.g. `course_id` from another table) | weakened | broken | Possible leak. Caught only by the two-org isolation tests (Acceptance Criteria 2–4), which run per view and are required, not optional |
 | Parser bug accepts an unknown identifier | broken | holds (no grant on base tables) | Query error, no leak |
 | `cio.org_id` not set | holds | fails closed | Error |
 
@@ -294,7 +306,7 @@ Rules that apply across the catalog:
 A strict subset of SQL `SELECT`, close enough that people and LLMs write it from memory.
 
 ~~~sql
-SELECT c.title, count(*) AS learners, avg(e.completed_at IS NOT NULL) AS completion_rate
+SELECT c.title, count(*) AS learners, avg(CASE WHEN e.completed_at IS NOT NULL THEN 1 ELSE 0 END) AS completion_rate
 FROM enrollments e
 JOIN courses c ON c.course_id = e.course_id
 WHERE e.role = 'STUDENT' AND e.enrolled_at >= now() - INTERVAL '90 days'
@@ -337,7 +349,7 @@ Everything else is a parse error: subqueries, CTEs, `UNION`, window functions, c
 | Rows returned | 1,000 (API, MCP), 50,000 (export) |
 | `statement_timeout` | 5 s (interactive), 30 s (export) |
 | Concurrent queries per org | 2 |
-| Rate | 60 queries / minute per key, 20 / minute per dashboard user |
+| Rate | 60 queries / minute per key, 20 / minute per dashboard user; exports 6 / minute per key or user |
 
 ### Errors
 
@@ -363,7 +375,7 @@ All errors are typed and never include Postgres text.
 - Location: **Analytics → Query**, visible to org admins only.
 - Left: schema browser listing datasets, their columns, types and class badges (PII is marked). Clicking a column inserts it.
 - Center: editor with syntax highlighting, autocomplete from the catalog, and `Cmd/Ctrl+Enter` to run.
-- Bottom: results table with row count, duration and a "capped at 1,000 rows" notice when hit; **Export CSV** runs the same query with the export limits.
+- Bottom: results table with row count, duration and a "capped at 1,000 rows" notice when hit; **Export CSV** runs the same query with the export limits, the same as `POST /public-api/v1/data/export` and the `export_data` MCP tool.
 - Examples menu with 6 starter queries (completion by course, overdue exercises, certificates expiring in 30 days, inactive learners, cohort progress, path completion).
 - States: empty (no query yet, examples shown), running (cancel button), error (code, message, caret at position, suggestions), timeout, row cap reached, no rows.
 - All copy through translation keys.
@@ -380,7 +392,9 @@ All errors are typed and never include Postgres text.
 | `GET` | `/public-api/v1/data/schema` | `data:read` | Catalog: datasets, columns, types, classes, join keys. Columns the key cannot read are listed with `readable: false`. |
 | `POST` | `/public-api/v1/data/query` | `data:read` | `{ query: string, limit?: number }` → `{ columns: [{ name, type }], rows: unknown[][], rowCount, truncated, durationMs }` |
 
-Both routes return a single shape (AGENTS.md route rule). OpenAPI docs under `apps/docs/content/docs/api/`.
+| `POST` | `/public-api/v1/data/export` | `data:read` | `{ query: string }` → CSV (`text/csv`), up to 50,000 rows, 30 s timeout. Same parser, scopes and access sets as `/query`. |
+
+Each route returns a single shape (AGENTS.md route rule). OpenAPI docs under `apps/docs/content/docs/api/`.
 
 ### MCP
 
@@ -388,8 +402,9 @@ Both routes return a single shape (AGENTS.md route rule). OpenAPI docs under `ap
 | --- | --- | --- |
 | `get_data_schema` | `GET /public-api/v1/data/schema` | |
 | `query_data` | `POST /public-api/v1/data/query` | Description includes the grammar summary and 3 examples. Output wraps rows in a block labelled as untrusted organization data, mirroring PostHog's taxonomy warning. |
+| `export_data` | `POST /public-api/v1/data/export` | Returns a short-lived download link to the CSV instead of inlining up to 50,000 rows into the model's context. |
 
-Both are added to `MCP_V1_ROUTE_TOOL_MAP` in `apps/api/src/middlewares/v1-mcp-usage.ts` and counted as automation usage.
+All three are added to `MCP_V1_ROUTE_TOOL_MAP` in `apps/api/src/middlewares/v1-mcp-usage.ts` and counted as automation usage.
 
 ## Technical Design
 
@@ -411,7 +426,7 @@ A separate `postgres` client (`queryApiDb`) with `max` 10 connections, so data q
 
 ### CI guard
 
-A test loads every `query_api` view definition from `pg_views` and fails if a view does not reference `access_courses`, `access_members` or `current_setting('cio.org_id')`, or references a deny-listed table. A second test asserts the catalog and `pg_views` match one-to-one.
+A test loads every `query_api` view definition from `pg_views` and fails if a view does not reference `access_courses`, `access_members` or `current_setting('cio.org_id')`, or references a deny-listed table. A second test asserts that the catalog datasets and the dataset views in `pg_views` match one-to-one, excluding the internal `access_courses` and `access_members` views. These text checks only catch a missing anchor; a wrong join is caught by the two-org isolation tests, which run against every dataset view.
 
 ## Implementation Order
 
