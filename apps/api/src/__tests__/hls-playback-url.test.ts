@@ -13,6 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { signHlsPlaybackUrl, verifyHlsToken } from '@cio/core/services/assets/assets';
 import { hlsRouter } from '@api/routes/hls';
+import { isHlsPathTokenPath, publicApiCors } from '@api/middlewares/cors';
 import { withPlaybackUrl } from '@api/services/v1/lessons/playback';
 
 const app = new Hono().route('/hls', hlsRouter);
@@ -72,6 +73,43 @@ describe('hls playback urls', () => {
     expect(await playlist.text()).toBe(`object:${ASSET_ID}/p720/playlist.m3u8`);
     expect(playlist.headers.get('access-control-allow-origin')).toBe('*');
     expect(playlist.headers.get('content-type')).toBe('application/vnd.apple.mpegurl');
+  });
+
+  it('keeps a nested manifest path in the signed url', async () => {
+    const nested = await withPlaybackUrl({
+      type: 'upload',
+      link: `/hls/${ASSET_ID}/hls/master.m3u8`,
+      assetId: ASSET_ID,
+      metadata: { hls: true }
+    });
+    const root = await withPlaybackUrl({
+      type: 'upload',
+      link: `/hls/${ASSET_ID}/master.m3u8`,
+      assetId: ASSET_ID,
+      metadata: { hls: true }
+    });
+
+    expect(nested.playbackUrl?.endsWith('/hls/master.m3u8')).toBe(true);
+    expect(root.playbackUrl?.endsWith('/master.m3u8')).toBe(true);
+    expect(root.playbackUrl).not.toContain('/hls/master.m3u8');
+  });
+
+  it('answers a cross-origin preflight for a tokenised path through the app middleware', async () => {
+    const { url } = await signHlsPlaybackUrl(ASSET_ID);
+    const path = new URL(url).pathname;
+    const guarded = new Hono()
+      .use('*', async (c, next) => (isHlsPathTokenPath(c.req.path) ? publicApiCors(c, next) : c.text('denied', 403)))
+      .route('/hls', hlsRouter);
+
+    const response = await guarded.request(path, {
+      method: 'OPTIONS',
+      headers: { origin: 'https://learners.example.com', 'access-control-request-method': 'GET' }
+    });
+
+    expect(response.status).toBe(204);
+    expect(response.headers.get('access-control-allow-origin')).toBe('*');
+    expect(response.headers.get('access-control-allow-credentials')).toBeNull();
+    expect(isHlsPathTokenPath(`/hls/${ASSET_ID}/master.m3u8`)).toBe(false);
   });
 
   it('rejects an expired token and a token minted for another asset', async () => {

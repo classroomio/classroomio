@@ -8,6 +8,7 @@ import {
 import type { Context, MiddlewareHandler } from 'hono';
 import { ErrorCodes } from '@api/utils/errors';
 import { RedisRateLimiter, type RateLimitResult } from '@api/utils/redis/limiter';
+import { isHlsPathTokenPath } from './cors';
 import { userKeyGenerator } from '../utils/redis/key-generators';
 import { env } from '@cio/core/config/env';
 import { logRedisUnavailableOnce, redis } from '@cio/core/utils/redis/redis';
@@ -174,6 +175,8 @@ function shouldSkipRateLimit(c: Context): boolean {
   if (isTrustedServerApiKeyRequest(c)) return true;
 
   if (c.req.path.startsWith('/public-api/')) return true;
+
+  if (isHlsPathTokenPath(c.req.path)) return true;
 
   return c.req.path === '/api/auth/get-session';
 }

@@ -233,6 +233,17 @@ async function handleEmbedAssetRequest(request: Request, env: Env): Promise<Resp
 }
 
 async function handleHlsRequest(request: Request, env: Env): Promise<Response> {
+  if (request.method === 'OPTIONS' && /^\/(proxy\/)?hls\/[^/]+\/t\/[^/]+\//.test(new URL(request.url).pathname)) {
+    return new Response(null, {
+      status: 204,
+      headers: {
+        'Access-Control-Allow-Origin': '*',
+        'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS',
+        'Access-Control-Max-Age': '600'
+      }
+    });
+  }
+
   if (request.method !== 'GET' && request.method !== 'HEAD') {
     return new Response('Method Not Allowed', { status: 405 });
   }

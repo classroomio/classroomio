@@ -3,6 +3,7 @@ import 'dotenv/config';
 import * as Sentry from '@sentry/node';
 import { consumeHandoffPayload, storeHandoffPayload } from '@api/utils/redis/oauth-handoff';
 import {
+  isHlsPathTokenPath,
   isMcpPath,
   isPublicCorsPath,
   isPublicOAuthPath,
@@ -102,6 +103,8 @@ export const app = new Hono()
     if (isPublicOAuthPath(c.req.path)) return publicApiCors(c, next);
 
     if (isMcpPath(c.req.path)) return mcpCors(c, next);
+
+    if (isHlsPathTokenPath(c.req.path)) return publicApiCors(c, next);
 
     if (isPublicCorsPath(c.req.path)) return next();
 

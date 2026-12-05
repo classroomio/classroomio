@@ -2,11 +2,20 @@ import { signHlsPlaybackUrl } from '@cio/core/services/assets/assets';
 import type { LessonBlock } from '@cio/core/services/block/block-view';
 import { listBlockMedia, withBlockMedia } from '@cio/utils/validation/block';
 
-type VideoItem = { assetId?: string; metadata?: object };
+type VideoItem = { assetId?: string; link?: string; metadata?: object };
 type WithPlayback<T> = T & { playbackUrl?: string; playbackUrlExpiresAt?: string };
 
 function isHlsVideo(video: VideoItem): video is VideoItem & { assetId: string } {
   return typeof video.assetId === 'string' && (video.metadata as { hls?: boolean } | undefined)?.hls === true;
+}
+
+/**
+ * The manifest's path under its asset, read from the `/hls/<manifestKey>` link the lesson already carries.
+ */
+function manifestPathOf(video: VideoItem & { assetId: string }): string | undefined {
+  const prefix = `/hls/${video.assetId}/`;
+
+  return video.link?.startsWith(prefix) ? video.link.slice(prefix.length) : undefined;
 }
 
 /**
@@ -16,7 +25,7 @@ function isHlsVideo(video: VideoItem): video is VideoItem & { assetId: string } 
 export async function withPlaybackUrl<T extends VideoItem>(video: T): Promise<WithPlayback<T>> {
   if (!isHlsVideo(video)) return video;
 
-  const { url, expiresAt } = await signHlsPlaybackUrl(video.assetId);
+  const { url, expiresAt } = await signHlsPlaybackUrl(video.assetId, manifestPathOf(video));
 
   return { ...video, playbackUrl: url, playbackUrlExpiresAt: expiresAt };
 }

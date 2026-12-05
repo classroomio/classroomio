@@ -1038,14 +1038,18 @@ export async function mintHlsToken(
 
 /**
  * An absolute HLS manifest URL carrying its own signed token in the path, for players that cannot send the
- * `cio_hls` cookie. Playlist entries are relative, so every segment request inherits the token.
+ * `cio_hls` cookie. `manifestPath` is the manifest's key relative to the asset, so a nested layout such as
+ * `hls/master.m3u8` keeps working. Playlist entries are relative, so every segment request inherits the token.
  * @throws AppError 503 when HLS signing is not configured.
  */
-export async function signHlsPlaybackUrl(assetId: string): Promise<{ url: string; expiresAt: string }> {
+export async function signHlsPlaybackUrl(
+  assetId: string,
+  manifestPath = 'master.m3u8'
+): Promise<{ url: string; expiresAt: string }> {
   const { token, expiresAt } = await mintHlsToken(assetId, HLS_PLAYBACK_URL_TTL_SECONDS);
   const origin = (process.env.PUBLIC_SERVER_URL || '').replace(/\/+$/, '');
 
-  return { url: `${origin}/hls/${assetId}/${HLS_PATH_TOKEN_SEGMENT}/${token}/master.m3u8`, expiresAt };
+  return { url: `${origin}/hls/${assetId}/${HLS_PATH_TOKEN_SEGMENT}/${token}/${manifestPath}`, expiresAt };
 }
 
 export interface VerifiedHlsToken {
