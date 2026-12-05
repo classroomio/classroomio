@@ -20,9 +20,13 @@ async function startServer() {
   // Connect to Redis (non-blocking: API starts even if Redis fails)
   await connectRedis();
 
-  preloadVerifiedCustomDomainOriginsRegistry().then(() => {
-    console.log('Verified custom domain origins preloaded');
-  });
+  preloadVerifiedCustomDomainOriginsRegistry()
+    .then(() => {
+      console.log('Verified custom domain origins preloaded');
+    })
+    .catch((error) => {
+      console.error('Failed to preload verified custom domain origins:', error);
+    });
 
   serve({ fetch: app.fetch, port: API_PORT });
 
