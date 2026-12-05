@@ -15,7 +15,6 @@ declare global {
           fetch: typeof fetch;
         };
         CACHE: StarsKvNamespace & ChangelogKvNamespace;
-        USERJOT_API_KEY?: string;
       };
     }
   }

@@ -7,7 +7,7 @@ export const prerender = false;
 
 export async function GET({ platform }) {
   const [entries, helpIndex] = await Promise.all([
-    getChangelog(platform?.env?.USERJOT_API_KEY, platform?.env?.CACHE),
+    getChangelog(platform?.env?.CACHE),
     loadHelpArticleIndex()
   ]);
   const { pages } = getSiteCatalog(entries[0]?.publishedAt.slice(0, 10) ?? null);
