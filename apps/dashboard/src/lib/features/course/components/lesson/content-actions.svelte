@@ -13,6 +13,7 @@
     showLock?: boolean;
     requirementLabel?: string;
     onToggleRequirement?: () => void;
+    showEdit?: boolean;
     showDelete?: boolean;
     onEdit: () => void;
     onSave: () => void;
@@ -29,6 +30,7 @@
     showLock = true,
     requirementLabel = '',
     onToggleRequirement,
+    showEdit = true,
     showDelete = true,
     onEdit,
     onSave,
@@ -66,9 +68,11 @@
               {requirementLabel}
             </DropdownMenu.Item>
           {/if}
-          <DropdownMenu.Item onclick={onEdit} {disabled}>
-            {$t('course.navItem.lessons.add_lesson.edit')}
-          </DropdownMenu.Item>
+          {#if showEdit}
+            <DropdownMenu.Item onclick={onEdit} {disabled}>
+              {$t('course.navItem.lessons.add_lesson.edit')}
+            </DropdownMenu.Item>
+          {/if}
           {#if showDelete}
             <DropdownMenu.Separator />
             <DropdownMenu.Item class="text-red-600 focus:text-red-600 dark:text-red-400" onclick={onDelete} {disabled}>

@@ -54,6 +54,46 @@
   {/snippet}
 </Story>
 
+<Story name="LMS with SCORM packages">
+  {#snippet template()}
+    <div class="w-80">
+      <CourseCard
+        href="/courses/workplace-safety"
+        title="Workplace Safety Essentials"
+        description="Lessons and exercises alongside interactive SCORM packages."
+        coverGradient={COVER_GRADIENT}
+        lessonCount={6}
+        exerciseCount={2}
+        activityCountLabel="2 packages"
+        progressPercent={30}
+        status="IN_PROGRESS"
+        isLMS
+        {labels}
+      />
+    </div>
+  {/snippet}
+</Story>
+
+<Story name="Single SCORM package course">
+  {#snippet template()}
+    <div class="w-80">
+      <CourseCard
+        href="/courses/fire-safety"
+        title="Fire Safety Training"
+        description="One interactive SCORM package as the whole course."
+        coverGradient={COVER_GRADIENT}
+        lessonCount={0}
+        exerciseCount={0}
+        contentSummary="SCORM · 3 modules"
+        progressPercent={0}
+        status="NOT_STARTED"
+        isLMS
+        {labels}
+      />
+    </div>
+  {/snippet}
+</Story>
+
 <Story name="LMS not started">
   {#snippet template()}
     <div class="w-80">

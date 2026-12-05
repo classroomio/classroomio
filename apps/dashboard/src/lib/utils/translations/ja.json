@@ -229,7 +229,17 @@
     "compliance_label": "コンプライアンス",
     "compliance_subtitle": "再受講、リマインダー、更新追跡を備えた定期的なトレーニング",
     "public_label": "公開",
-    "public_subtitle": "サインアップ不要の無料のコース ページは公開で共有できるため、見込み顧客の発掘に最適です"
+    "public_subtitle": "サインアップ不要の無料のコース ページは公開で共有できるため、見込み顧客の発掘に最適です",
+    "build_course_label": "コースを作成",
+    "build_course_subtitle": "レッスン、演習、セクションを自分で組み立てます",
+    "scorm_course_label": "SCORMパッケージをアップロード",
+    "scorm_course_subtitle": "1つのインタラクティブなパッケージをコース全体として使用します",
+    "scorm_gated": "有料プラン",
+    "scorm_upgrade_notice": "SCORMコースはすべての有料プランに含まれています。作成するにはアップグレードしてください。",
+    "scorm_upgrade_cta": "プランを見る",
+    "scorm_license_notice": "SCORMコースを使うには、このサーバーにエンタープライズライセンスが必要です。",
+    "track_compliance_label": "コンプライアンス研修として追跡",
+    "track_compliance_hint": "期限、更新、リマインダーを追加します"
   },
   "public_course": {
     "header": {
@@ -1591,7 +1601,8 @@
       "total_bytes": "合計ストレージ",
       "internal_bytes": "内部ストレージ",
       "external_assets": "外部資産",
-      "bytes_by_kind": "資産タイプ別のストレージ"
+      "bytes_by_kind": "資産タイプ別のストレージ",
+      "scorm_bytes": "SCORMパッケージ"
     },
     "filters": {
       "search_placeholder": "アセットの検索",
@@ -1602,7 +1613,8 @@
         "document": "文書",
         "image": "画像",
         "audio": "オーディオ",
-        "other": "その他"
+        "other": "その他",
+        "scorm": "SCORMパッケージ"
       },
       "status_options": {
         "all": "すべてのステータス",
@@ -1615,7 +1627,8 @@
       "document": "文書",
       "image": "画像",
       "audio": "オーディオ",
-      "other": "その他"
+      "other": "その他",
+      "scorm": "SCORMパッケージ"
     },
     "provider": {
       "upload": "アップロード",
@@ -1645,7 +1658,8 @@
       "where_used": "使用される場所",
       "download": "ダウンロード",
       "manage_thumbnails": "サムネイルの管理",
-      "delete": "削除"
+      "delete": "削除",
+      "create_course_from_package": "パッケージからコースを作成"
     },
     "delete": {
       "title": "ビデオを削除する",
@@ -1708,13 +1722,15 @@
         "lesson": "レッスン",
         "exercise": "演習",
         "question": "質問",
-        "unknown": "不明"
+        "unknown": "不明",
+        "activity": "SCORMパッケージ"
       },
       "slot_type": {
         "lesson_video": "レッスン動画",
         "lesson_document": "レッスンドキュメント",
         "lesson_html": "レッスンHTMLページ",
-        "unknown": "アタッチメント"
+        "unknown": "アタッチメント",
+        "activity_package": "SCORMパッケージ"
       },
       "table": {
         "target_type": "ターゲットの種類",
@@ -1722,7 +1738,27 @@
         "slot": "スロット",
         "position": "ポジション",
         "added": "追加されました"
-      }
+      },
+      "go_to_package": "パッケージへ移動"
+    },
+    "scorm": {
+      "select": "選択",
+      "cancel_select": "キャンセル",
+      "cancel": "キャンセル",
+      "selected_count": "{count, plural, other {# 件のパッケージを選択中}}",
+      "create_n_courses": "{count, plural, other {# 件のコースを作成}}",
+      "select_package": "パッケージ {title} を選択",
+      "modules_count": "{count, plural, other {# 個のモジュール}}",
+      "create_course_title_single": "このパッケージからコースを作成",
+      "create_course_title_many": "パッケージから {count, plural, other {# 件のコース}}を作成",
+      "create_course_description": "各パッケージで下書きのSCORMコースを作成します。モジュールはパッケージの上のメニューにまとまって表示されます。",
+      "course_nav_preview": "SCORMコースのナビゲーション: パッケージ",
+      "course_title_label": "コースタイトル",
+      "course_title_label_for": "{title} のコースタイトル",
+      "create_course_confirm_single": "コースを作成",
+      "create_course_confirm_many": "{count, plural, other {# 件のコース}}を作成",
+      "track_compliance_label": "コンプライアンス研修として追跡",
+      "track_compliance_hint": "期限、更新、リマインダーを追加します"
     }
   },
   "tags_admin": {
@@ -1804,7 +1840,12 @@
     "catalog_empty": {
       "title": "まだ公開されているコースはありません",
       "description": "新しいコースについては、すぐにチェックしてください。"
-    }
+    },
+    "course": "コース",
+    "modules": "{count, plural, other {# 個のモジュール}}",
+    "modules_label": "モジュール",
+    "activities": "{count, plural, other {# 件のアクティビティ}}",
+    "activities_label": "アクティビティ"
   },
   "public_learning_paths": {
     "heading": "学習パス",
@@ -2084,7 +2125,8 @@
         "lessons": "レッスン",
         "tags": "タグ"
       },
-      "exercises_suffix": "演習"
+      "exercises_suffix": "演習",
+      "packages_suffix": "パッケージ"
     },
     "actions": {
       "create": "ウィジェットの作成",
@@ -2174,7 +2216,10 @@
       "course_type": "コースタイプ",
       "pricing": "価格設定",
       "free": "無料",
-      "paid": "有料"
+      "paid": "有料",
+      "course_format": "コース形式",
+      "format_standard": "標準",
+      "format_scorm": "SCORM"
     },
     "filters": {
       "filter": "フィルター",
@@ -2598,7 +2643,11 @@
         "students": "学生",
         "published": "公開済み",
         "type": "種類"
-      }
+      },
+      "activities_count": "{count, plural, other {# 件のパッケージ}}",
+      "scorm": "SCORM",
+      "scorm_course": "SCORMコース",
+      "scorm_modules": "SCORM · {count, plural, other {# 個のモジュール}}"
     },
     "new_course_modal": {
       "heading": "コースを作成する",
@@ -2610,7 +2659,8 @@
       "type_selector_title": "どのようなコースを検討していますか?",
       "button": "終了",
       "back": "戻る",
-      "next": "次へ"
+      "next": "次へ",
+      "path_selector_title": "このコースをどのように作成しますか？"
     },
     "copy_course": {
       "title": "コースを作成する",
@@ -2700,7 +2750,8 @@
       "nav_settings": "設定",
       "nav_ai_assistant": "アシスタント",
       "nav_ai_tutor": "AI講師",
-      "exit_course": "出口コース"
+      "exit_course": "出口コース",
+      "nav_package": "パッケージ"
     },
     "sidebar": {
       "back_to_course": "コースに戻る",
@@ -2712,13 +2763,15 @@
       },
       "content_count": {
         "lessons": "{count} レッスン",
-        "exercises": "{count} 個の演習"
+        "exercises": "{count} 個の演習",
+        "activities": "{count} 件のアクティビティ"
       },
       "progress": {
         "title": "あなたの進歩",
         "completed": "{total} 件中 {completed} 件が完了しました",
         "lessons": "{total} レッスン中 {completed}",
-        "exercises": "{total} 個の演習中 {completed} 個"
+        "exercises": "{total} 個の演習中 {completed} 個",
+        "activities": "{completed} / {total} 件のパッケージ"
       },
       "footer_nav": {
         "label": "コースコンテンツのナビゲーション",
@@ -2869,7 +2922,8 @@
         "stats": {
           "sections": "セクション",
           "lessons": "レッスン",
-          "exercises": "演習"
+          "exercises": "演習",
+          "activities": "アクティビティ"
         },
         "drag": "カードをドラッグして並べ替えます",
         "no_lesson": "まだレッスンはありません",
@@ -2881,6 +2935,7 @@
         "content_progression_locked_description_exercise": "この演習は、コース内の前の必須項目を完了するとロックが解除されます。",
         "content_progression_locked_description_named_lesson": "「{title}」を完了すると、このレッスンのロックが解除されます。",
         "content_progression_locked_description_named_exercise": "「{title}」を完了すると、この演習のロックが解除されます。",
+        "content_progression_locked_description_named_activity": "このパッケージのロックを解除するには「{title}」を完了してください。",
         "completion_policy": {
           "label": "完了ルール",
           "manual_label": "手動",
@@ -3038,7 +3093,16 @@
           "lesson_title": "レッスン",
           "lesson_description": "メモ、スライド、ビデオを使って教えます。",
           "exercise_title": "演習",
-          "exercise_description": "クイズや課題で生徒を評価します。"
+          "exercise_description": "クイズや課題で生徒を評価します。",
+          "activity_scorm_title": "SCORMパッケージ",
+          "activity_scorm_description": "Storyline、Captivate、iSpringのインタラクティブなパッケージを実行します。",
+          "activity_scorm_title_label": "パッケージのタイトル",
+          "activity_scorm_title_placeholder": "例：職場の安全に関するオリエンテーション",
+          "activity_scorm_gated": "有料プラン",
+          "activity_scorm_upgrade_notice": "SCORMパッケージはすべての有料プランに含まれています。コースにパッケージを追加するにはアップグレードしてください。",
+          "activity_scorm_upgrade_cta": "プランを見る",
+          "activity_scorm_license_notice": "SCORMパッケージを使うには、このサーバーにエンタープライズライセンスが必要です。学習者は既存のパッケージを引き続き利用できます。",
+          "activity_scorm_default_title": "SCORMパッケージ"
         },
         "add_content_section_title_placeholder": "例: モジュール 1: はじめに",
         "add_content_lesson_title_placeholder": "例: 変数の使い方",
@@ -4314,6 +4378,309 @@
           "make_section_optional": "セクションをオプションにする",
           "progress_summary": "{total} 個中 {done} 個が完了する必要があります",
           "teacher_summary": "{required} 必須 · {optional} オプション"
+        },
+        "content_progression_locked_description_activity": "このパッケージは、コース内で直前の必須項目を完了すると利用できるようになります。",
+        "add_content_created_activity": "SCORMパッケージを作成しました！",
+        "add_content_create_another_activity": "別のパッケージを作成",
+        "view": "表示",
+        "activities": {
+          "not_available_title": "パッケージはまだ利用できません",
+          "not_available_description": "このSCORMパッケージは現在設定中です。しばらくしてからもう一度ご確認ください。",
+          "header_locked": "ロック中",
+          "lock_action": "パッケージをロック",
+          "unlock_action": "パッケージのロックを解除",
+          "delete_confirm_title": "このパッケージ項目を削除しますか？",
+          "delete_confirm_body": "この項目の学習者の結果は削除されます。パッケージはメディアマネージャーに残ります。",
+          "tabs": {
+            "preview": "プレビュー",
+            "package": "パッケージ",
+            "instructions": "説明",
+            "results": "結果",
+            "settings": "設定"
+          },
+          "results": {
+            "summary": {
+              "enrolled": "登録者",
+              "completed": "完了",
+              "average_score": "平均スコア",
+              "in_progress": "進行中",
+              "not_started": "未開始"
+            },
+            "table": {
+              "student": "学生",
+              "score": "スコア",
+              "status": "ステータス",
+              "pass_fail": "合格/不合格",
+              "best_score": "最高スコア",
+              "time_spent": "所要時間",
+              "attempts": "試行回数",
+              "last_launched": "最終起動"
+            },
+            "status": {
+              "not_started": "未開始",
+              "in_progress": "進行中",
+              "failed": "未合格",
+              "completed": "完了"
+            },
+            "pass_fail": {
+              "passed": "合格",
+              "failed": "不合格"
+            },
+            "export": {
+              "title": "SCORMの結果"
+            },
+            "sheet": {
+              "title": "{learnerName} の試行",
+              "description": "各試行について、モジュールごとの受講、パッケージが報告した回答、所要時間を表示します。",
+              "attempt": "試行 {number}",
+              "version": "パッケージバージョン {number}",
+              "rule_met": "ルールを満たしました",
+              "columns": {
+                "module": "モジュール",
+                "completion": "完了状況",
+                "success": "成功",
+                "score": "スコア",
+                "time": "時間"
+              },
+              "interactions": "{count} 件の回答が報告されました",
+              "interaction_correct": "正解: {answer}",
+              "no_attempts_title": "まだ試行がありません",
+              "no_attempts_description": "学習者がパッケージを開くと、ここに試行が表示されます。",
+              "reset": "この学生の分をリセット",
+              "confirm_reset": "もう一度クリックしてリセットを確定",
+              "diagnostics_title": "診断",
+              "module_completion": {
+                "completed": "完了",
+                "incomplete": "未完了",
+                "not_attempted": "未受講",
+                "unknown": "不明"
+              },
+              "module_success": {
+                "passed": "合格",
+                "failed": "不合格",
+                "unknown": "不明"
+              },
+              "events": {
+                "launch": "起動しました",
+                "initialize": "接続しました",
+                "commit": "保存しました",
+                "terminate": "終了しました",
+                "beacon": "終了時に保存しました",
+                "error": "エラー",
+                "duplicate": "重複した保存を無視しました",
+                "not_initialized": "接続できませんでした"
+              },
+              "session_device": "セッションのデバイス: {device}",
+              "technical_details": "技術的な詳細"
+            }
+          },
+          "results_placeholder_title": "まだ結果がありません",
+          "results_placeholder_description": "学習者がパッケージを開くと、スコア、試行回数、所要時間がここに表示されます。",
+          "gating": {
+            "title": "SCORMのオーサリングは一時停止中です",
+            "plan_lapsed": "現在のプランにSCORMパッケージは含まれていません。学習者は引き続き受講でき、結果も確認できます。",
+            "no_license": "パッケージを変更するには、SCORM対応のエンタープライズライセンスがこのサーバーに必要です。"
+          },
+          "package": {
+            "drop_label": "SCORMの.zipファイルをここにドロップ",
+            "drop_hint": "最大 {size}。パッケージが添付されるまで、このページを開いたままにしてください。",
+            "wrong_type": "SCORMパッケージとしてアップロードできるのは.zipファイルのみです。",
+            "too_large": "このファイルは {size} を超えています。",
+            "uploading": "アップロード中 {progress}%",
+            "cancel_upload": "アップロードをキャンセル",
+            "processing": "パッケージを処理中…",
+            "processing_stage": "{stage} · {progress}%",
+            "failed_title": "このパッケージは使用できません",
+            "retry": "別のファイルを試す",
+            "remove": "削除",
+            "remove_confirm_title": "このパッケージを削除しますか？",
+            "remove_confirm_body": "別のパッケージを添付するまで、学習者はアクセスできなくなります。ファイルはメディアマネージャーに残ります。",
+            "remove_confirm_body_with_count": "{count, plural, other {# 人の学習者}}がこのパッケージの途中です。別のパッケージを追加すると、最初からやり直しになります。完了済みの学習者は完了のままです。",
+            "replace_choice_title": "途中の学習者はどうしますか？",
+            "replace_keep": "現在のバージョンを最後まで受講させる",
+            "replace_keep_hint": "{count, plural, other {# 人の学習者}}は、終了するまで旧バージョンのままです。",
+            "replace_restart": "新しいパッケージでやり直させる",
+            "replace_restart_hint": "{count, plural, other {# 人の学習者}}が最初からやり直します。",
+            "stale_banner": "{count, plural, other {# 人の学習者}}がまだバージョン {version} を受講中です。",
+            "move_stale": "このバージョンに移行",
+            "move_stale_confirm_title": "全員をこのバージョンに移行しますか？",
+            "move_stale_confirm_body": "{count, plural, other {# 人の学習者}}が途中です。現在のバージョンで最初からやり直しになります。",
+            "upload_new_version": "新しいバージョンをアップロード",
+            "swap_package": "パッケージを入れ替え",
+            "swap_confirm_title": "別のパッケージに入れ替えますか？",
+            "swap_confirm_body": "学習者は新しいパッケージを最初から開始します。現在のパッケージはメディアマネージャーに残ります。",
+            "swap_confirm_body_with_count": "{count, plural, other {# 人の学習者}}が途中です。新しいパッケージで最初からやり直しになります。このパッケージを完了済みの学習者は完了のままです。",
+            "promote_confirm_title": "アップロード中に開始した学習者",
+            "promote_confirm_body": "新しいバージョンの処理中に {count, plural, other {# 人の学習者}}が開始しました。",
+            "case_warning": "一部のファイル名が大文字と小文字の違いのみです。",
+            "rebased_warning": "マニフェストが最上位の1つのフォルダー内で見つかりました。",
+            "version": "バージョン {version}",
+            "version_current": "現在",
+            "revert_confirm_title": "バージョン {version} に戻しますか？",
+            "revert_confirm_body": "学習者はこれ以降、バージョン {version} を受講します。",
+            "revert_confirm_body_with_count": "{count, plural, other {# 人の学習者}}が現在このパッケージを受講中です。バージョン {version} に戻すと、学習者のアクティブなパッケージになります。",
+            "revert_confirm_button": "このバージョンに戻す",
+            "files": "ファイル",
+            "size": "サイズ",
+            "stat_pass_mark": "合格点",
+            "none": "なし",
+            "modules": "モジュール",
+            "details": "詳細",
+            "version_label": "バージョン",
+            "scorm_format": "SCORM形式",
+            "created": "作成日",
+            "manifest_id": "マニフェストID",
+            "remove_package": "パッケージを削除",
+            "launchable_count": "{count, plural, other {# 件の起動可能なモジュール}}",
+            "warnings_summary": "{count, plural, other {このパッケージに関する注意点が # 件あります}}",
+            "module_order_sequential": "パッケージの順序で受講",
+            "module_order_free": "任意の順序で開く",
+            "table_num": "#",
+            "table_title": "タイトル",
+            "table_type": "種類",
+            "table_grading": "採点",
+            "graded_pass": "{score}% で合格",
+            "ungraded": "採点なし",
+            "errors": {
+              "missing_manifest": "imsmanifest.xmlが見つかりませんでした。LMS用にパッケージを再エクスポートしてください。",
+              "xapi_package": "これはxAPI（Tin Can）パッケージです。SCORMとして再エクスポートしてください。",
+              "cmi5_package": "これはcmi5パッケージです。SCORMとして再エクスポートしてください。",
+              "unsupported_version": "このSCORMバージョンはサポートされていません。SCORM 1.2またはSCORM 2004を使用してください。",
+              "invalid_xml": "マニフェストを読み取れませんでした。パッケージを再エクスポートしてください。",
+              "doctype_rejected": "マニフェストを読み取れませんでした。パッケージを再エクスポートしてください。",
+              "missing_launch": "起動ファイルのないモジュールがあります。パッケージを再エクスポートしてください。",
+              "external_launch": "このパッケージは別のウェブサイトのコンテンツを開くため、ここで進捗を保存できません。",
+              "assets_only": "このパッケージには進捗を報告するものがありません。",
+              "not_a_zip": "このファイルは有効なZIPファイルではありません。",
+              "file_too_large": "このファイルはワークスペースの上限を超えています。",
+              "total_too_large": "展開後のパッケージがワークスペースの上限を超えています。",
+              "too_many_entries": "このパッケージにはファイルが多すぎます。",
+              "compression_bomb": "このパッケージは安全性チェックに失敗しました。",
+              "unsafe_path": "このパッケージには安全でないファイルパスが含まれています。",
+              "symlink_rejected": "このパッケージには安全でないファイルパスが含まれています。",
+              "encrypted_entry": "このパッケージはパスワードで保護されています。",
+              "upload_missing": "アップロードが完了しませんでした。もう一度お試しください。",
+              "generic": "このパッケージの処理中に問題が発生しました。もう一度お試しください。"
+            },
+            "status": {
+              "uploading": "アップロード中",
+              "processing": "処理中",
+              "ready": "準備完了",
+              "failed": "失敗"
+            },
+            "no_lms_warning": "このパッケージはLMSに進捗を報告しないようです。学習者はコンテンツを閲覧できますが、完了状況とスコアは自動で追跡できません。",
+            "peek_checking": "パッケージの内容を確認中…",
+            "peek_match": "「{title}」· {count, plural, other {# 個のモジュール}} — 現在のパッケージと一致します。",
+            "peek_diff": "「{title}」· {count, plural, other {# 個のモジュール}} — 別のコースのようです。このコースの新しいバージョンの場合は、下で確認してください。そうでない場合は、パッケージを入れ替えてください。",
+            "peek_same_course": "「{title}」· {count, plural, other {# 個のモジュール}} — 同じコースのようです。代わりに新しいバージョンとしてアップロードするか、下で確認してそのまま入れ替えてください。",
+            "peek_same_file": "このファイルは現在のバージョンと同一です。変更はありません。",
+            "confirm_upgrade_anyway": "このコースの新しいバージョンです — それでもアップロード",
+            "confirm_swap_anyway": "そのまま入れ替える",
+            "unchanged": "すでに最新です。新しいバージョンは作成されませんでした。",
+            "peek_swap_ok": "「{title}」· {count, plural, other {# 個のモジュール}} — 新しいパッケージとして添付されます。",
+            "peek_unknown": "パッケージの内容を読み取れなかったため、現在のパッケージと比較していません。",
+            "empty_title": "パッケージがアップロードされていません",
+            "empty_description": "SCORMパッケージをアップロードして、表示とテストを始めましょう。",
+            "upload_package": "パッケージをアップロード",
+            "modal_title": "パッケージを追加",
+            "tabs": {
+              "upload": "アップロード",
+              "library": "ライブラリ"
+            },
+            "library_search": "ライブラリを検索",
+            "library_search_action": "検索",
+            "library_loading": "パッケージを読み込み中…",
+            "library_empty": "ライブラリにパッケージが見つかりません",
+            "library_attach": "添付",
+            "library_attached_success": "パッケージを添付しました。",
+            "sequencing_ordered": "このパッケージはモジュールの順序を定義しています。前のモジュールが完了すると次のモジュールが解放されます。事前テストやロールアップなどの他のシーケンスルールは無視されます。",
+            "sequencing_unordered": "このパッケージはモジュールの順序を定義していますが、現在は学習者が任意の順序でモジュールを開けます。適用するには、設定でモジュールの順序を「順番どおり」にしてください。事前テストやロールアップなどの他のシーケンスルールは無視されます。",
+            "prerequisites_warning": "このパッケージは前提条件でモジュールを制限しています。順番どおりのモジュール順序として適用され、より細かい前提条件ルールは無視されます。"
+          },
+          "instructions": {
+            "label": "学習者向けの説明",
+            "placeholder": "パッケージを開く前に学習者が知っておくべきことは何ですか？"
+          },
+          "settings": {
+            "completion_rule": "完了ルール",
+            "completion_rule_helper": "ClassroomIOがパッケージの完了を判定する方法です。",
+            "rule_auto": "自動",
+            "rule_completed": "完了",
+            "rule_passed": "合格",
+            "rule_score": "最低スコア",
+            "graded_hint": "このパッケージの合格点は {score}% なので、学生は合格する必要があります。",
+            "ungraded_hint": "このパッケージには合格点がないため、学生は最後まで終えると完了になります。",
+            "rule_auto_no_package_hint": "パッケージに合格点があればそれを使用し、なければ終了時に完了とします。",
+            "rule_completed_hint": "スコアに関係なく、学生はコンテンツを最後まで終えるだけでこのアクティビティを完了します。",
+            "rule_score_hint": "学生はコンテンツを最後まで終え、{score}% 以上のスコアを取るとこのアクティビティを完了します。",
+            "passed_warning": "一度も合格を報告しないモジュールがあると、この項目は完了しません。",
+            "min_score": "最低スコア (%)",
+            "retakes": "再受講を許可",
+            "retakes_helper": "完了したパッケージは「新しい試行を開始」ボタンで再び開きます。最高スコアが採用されます。",
+            "module_order": "モジュールの順序",
+            "order_free": "任意の順序",
+            "order_sequential": "順番どおり",
+            "module_order_helper": "順番どおりにすると、前のモジュールが完了するまで各モジュールがロックされます。順序ルールのないパッケージは、どちらでも同じように再生されます。",
+            "completion_modules": "完了の対象範囲",
+            "completion_modules_all": "すべてのモジュール",
+            "completion_modules_graded_only": "採点対象のモジュールのみ",
+            "completion_modules_helper": "採点対象のモジュールのみにすると、任意のアンケートや用語集を学習者がスキップできます。合格点または報告されたスコアのあるモジュールのみが完了の条件になります。",
+            "completion_modules_single_note": "このパッケージにはモジュールが1つしかないため、完了の対象範囲は適用されません。",
+            "completion_modules_no_package_note": "パッケージがまだ添付されていません。複数モジュールのルールは、パッケージのアップロード後に適用されます。",
+            "custom_threshold_hint": "このパッケージには合格点が設定されていません。学習者はすべてのモジュールを終え、平均 {score}% 以上を取ると完了になります。"
+          },
+          "player": {
+            "modules_complete": "{complete} / {total} 個のモジュールが完了",
+            "module_menu": "モジュール",
+            "status_completed": "完了",
+            "status_review": "確認中",
+            "status_not_passed": "未合格",
+            "status_in_progress": "進行中",
+            "load_failed_title": "パッケージを開けませんでした",
+            "load_failed_body": "このパッケージを開く際に問題が発生しました。もう一度お試しください。",
+            "reload": "再読み込み",
+            "expired_title": "このセッションは期限切れです",
+            "expired_body": "パッケージのセッションが切れました。再読み込みすると、中断したところから再開できます。",
+            "review_title": "結果はすでに記録されています",
+            "review_body": "このセッションでは何も保存されません。",
+            "archived_title": "このパッケージの以前のバージョンを受講しました",
+            "archived_body": "結果は変更されません。",
+            "restarted_title": "このコンテンツは更新されました",
+            "restarted_body": "パッケージが変更されたため、最初から開始します。",
+            "new_attempt": "新しい試行を開始",
+            "retakes_off": "このパッケージでは再受講がオフのため、新しい試行を開始できません。",
+            "no_connection_title": "パッケージが接続されませんでした",
+            "no_connection_body": "このコンテンツの起動に想定より時間がかかっています。再読み込みしてもう一度お試しください。繰り返し発生する場合は、講師にお問い合わせください。",
+            "fullscreen": "全画面表示",
+            "module_complete_title": "モジュール完了",
+            "complete_title": "パッケージ完了",
+            "complete_body": "結果が記録されました。",
+            "continue": "続ける",
+            "next_module": "次のモジュール",
+            "autosave_hint": "進捗は自動的に保存されます。",
+            "prev_module": "前のモジュール",
+            "module_position": "モジュール {current} / {total}",
+            "exit_fullscreen": "全画面表示を終了",
+            "fullscreen_video_hint": "アクティビティが全画面表示の間は、ここにある動画を全画面表示にできません。",
+            "fullscreen_esc_hint": "Escキーを押すと全画面表示を終了します。",
+            "fullscreen_back_hint": "デバイスの戻るジェスチャーまたはボタンで全画面表示を終了します。",
+            "fullscreen_left": "全画面表示を終了しました。",
+            "fullscreen_return_activity": "アクティビティを全画面表示に戻す",
+            "dismiss": "閉じる",
+            "status_preview": "プレビュー",
+            "preview_title": "プレビューモード",
+            "preview_body": "講師としてこのアクティビティをテストしています。ここでの操作は記録されません。",
+            "module_locked": "先に前のモジュールを完了してください",
+            "loading": "パッケージを読み込み中…",
+            "time_limit": "推奨: {time}"
+          },
+          "header_unlocked": "ロック解除済み",
+          "single_activity_empty_title": "パッケージがまだ追加されていません",
+          "single_activity_empty_description": "SCORMパッケージをアップロードすると、このコースの学習者が利用できるようになります。",
+          "single_activity_empty_student_desc": "このコースにはまだコンテンツがありません。",
+          "add_package_button": "パッケージを追加",
+          "menu_delete": "アクティビティを削除",
+          "delete_confirm_body_with_count": "{count, plural, other {# 人の学習者}}がこの項目の途中です。削除すると進捗も削除されます。"
         }
       },
       "attendance": {
@@ -4612,7 +4979,8 @@
               "video_progress": "ビデオ視聴の進行状況 - {count} 個のレッスンを追跡しました",
               "attendance": "出席エントリ — {count}",
               "certificate_yes": "認証/コンプライアンス記録 — はい",
-              "certificate_no": "認証/コンプライアンス記録 - いいえ"
+              "certificate_no": "認証/コンプライアンス記録 - いいえ",
+              "activities": "完了したSCORMパッケージ — {total} 件中 {completed} 件（{attempts, plural, other {# 回の試行}}）"
             },
             "warning": "これを元に戻すことはできません。",
             "cancel": "キャンセル",
@@ -4995,7 +5363,8 @@
           "ratings": "評価"
         },
         "instructor": "インストラクター",
-        "courses": "コース"
+        "courses": "コース",
+        "packages": "パッケージ"
       },
       "analytics": {
         "title": "分析"
@@ -5220,7 +5589,12 @@
             "window_passed": "予定されていたリマインダー時間はすでに過ぎていました。",
             "unenrolled": "その学生はもう登録されていません。"
           }
-        }
+        },
+        "convert_card_title": "標準コースに変換",
+        "convert_card_description": "パッケージと並べて、レッスン、演習、セクションを追加できます。パッケージが最初の項目になります。この操作は元に戻せません。",
+        "convert_card_cta": "標準コースに変換",
+        "convert_confirm_title": "このコースを変換しますか？",
+        "convert_confirm_body": "パッケージは最初の項目のままになり、ナビゲーションにコンテンツが戻ります。この操作は元に戻せません。"
       }
     },
     "not_permitted": {
@@ -5332,7 +5706,14 @@
       "load_failed_description": "この学生をロード中に問題が発生しました。もう一度試してください。",
       "retry": "再試行",
       "exercise": "演習",
-      "exercise_load_failed": "このコースの演習をロードできませんでした。"
+      "exercise_load_failed": "このコースの演習をロードできませんでした。",
+      "activities_title": "SCORMパッケージ",
+      "scorm_package": "SCORMパッケージ",
+      "activity_status": {
+        "completed": "完了",
+        "in_progress": "進行中",
+        "not_started": "未開始"
+      }
     },
     "import": {
       "page_subtitle": "メールで一度に多くの人を追加し、必要に応じてコースやコホートを割り当てます。",
@@ -5814,7 +6195,8 @@
         "title": "MCP キー",
         "description": "これらの古いキーは引き続き機能しますが、新しい MCP キーは作成できなくなります。ここでそれらを回転または取り消し、サインインして新しいクライアントに接続します。",
         "reveal_title": "新しい MCP キー",
-        "deprecated_badge": "廃止されました"
+        "deprecated_badge": "廃止されました",
+        "secret_once": "このシークレットは一度だけ表示されます。今すぐMCPクライアントにコピーしてください。"
       },
       "connections_tab": "接続"
     },
@@ -5834,7 +6216,8 @@
           "name_placeholder": "私のAPI統合",
           "cancel": "キャンセル",
           "save": "キーの作成"
-        }
+        },
+        "secret_once": "このシークレットは一度だけ表示されます。コピーして安全に保管してください。"
       },
       "setup": {
         "title": "クイックスタート",
@@ -6718,7 +7101,8 @@
         "link_generated": "コースリンクが正常に更新されました",
         "converted_to_public": "コースは正常にパブリックに変換されました",
         "all_content_required": "必須としてマークされたすべてのコンテンツ",
-        "all_content_optional": "オプションとしてマークされたすべてのコンテンツ"
+        "all_content_optional": "オプションとしてマークされたすべてのコンテンツ",
+        "converted_to_standard": "コースを標準コースに変換しました"
       },
       "error": {
         "not_right": "何かが正しくありません - 後で試してください",
@@ -6939,6 +7323,20 @@
       "remove_failed": "Zapier アクセスを削除できませんでした。もう一度やり直してください。",
       "redelivered": "{count} 個の失敗したイベントが再配信のためにキューに入れられています",
       "redeliver_failed": "失敗したイベントを再配信できませんでした"
+    },
+    "activity": {
+      "created": "SCORMパッケージを作成しました",
+      "upload_failed": "パッケージのアップロードに失敗しました",
+      "settings_saved": "パッケージの設定を保存しました",
+      "settings_failed": "パッケージの設定を保存できませんでした",
+      "attach_failed": "パッケージを添付できませんでした",
+      "detached": "パッケージを削除しました",
+      "detach_failed": "パッケージを削除できませんでした",
+      "launch_failed": "パッケージを開けませんでした",
+      "learner_reset": "この学生の試行をリセットしました",
+      "learner_reset_failed": "試行をリセットできませんでした",
+      "courses_created": "下書きのSCORMコースを作成しました",
+      "courses_create_failed": "パッケージからコースを作成できませんでした"
     }
   },
   "specialization": {
@@ -9312,7 +9710,10 @@
       "not_started": "開始されていません",
       "in_progress": "進行中",
       "completed": "完了"
-    }
+    },
+    "packages": "パッケージ",
+    "packages_completed": "完了したパッケージ",
+    "activities": "SCORMパッケージ"
   },
   "oauth": {
     "consent": {

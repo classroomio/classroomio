@@ -74,7 +74,7 @@ export async function assertEnrolledStudentContentAccess(params: {
   courseId: string;
   profileId: string;
   contentId: string;
-  type: ContentType.Lesson | ContentType.Exercise;
+  type: ContentType.Lesson | ContentType.Exercise | ContentType.Activity;
 }): Promise<void> {
   await assertCourseNotLockedForStudent(params.courseId, params.profileId);
 

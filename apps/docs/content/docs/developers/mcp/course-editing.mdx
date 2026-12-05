@@ -47,6 +47,14 @@ Try:
 
 **What to expect:** The client can make a focused change directly to the course and report what changed. Changes like reordering content or editing one exercise may take effect immediately. If a request would delete content or student work, check [access and limits](/developers/mcp/access-and-limits#review-changes-before-they-go-live) before approving it.
 
+## Add SCORM content
+
+Try:
+
+> Upload `/Users/me/safety-training.zip` as a SCORM package, wait until it is ready, and add it to the Onboarding course as a new activity. Require a score of 80% and allow retakes.
+
+**What to expect:** The client uploads the package to your library, waits for it to be processed, adds an activity to the course, attaches the package and sets the completion rule. Uploading from a file path only works with the local server; with the hosted server the client asks for an upload link and sends the ZIP itself. It can also list your library, show a package's version history, restore an older version, move students onto the latest version, read results and export them as CSV, reset one student's progress, create one course per package, and convert a single-activity course into a standard course. Authoring needs a paid plan. Launching a package and playing it are not available through MCP: students use the course page for that.
+
 ## Choose featured courses
 
 Try:

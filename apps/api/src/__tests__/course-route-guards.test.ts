@@ -34,7 +34,8 @@ const STUDENT_WRITE_ROUTES = new Set([
   'POST /:courseId/exercise/:exerciseId/question/:questionId/video-recording/upload/init',
   'POST /:courseId/exercise/:exerciseId/question/:questionId/video-recording/upload/complete',
   'PUT /:courseId/newsfeed/:feedId/react',
-  'POST /:courseId/newsfeed/:feedId/comment'
+  'POST /:courseId/newsfeed/:feedId/comment',
+  'POST /:courseId/activity/:activityId/launch'
 ]);
 
 /** A route naming one of these ids must run the middleware that checks the id belongs to `:courseId`. */
@@ -61,7 +62,8 @@ const SERVICE_BOUND_ID_PARAMS: Record<string, string> = {
   templateId: 'course template routes are guarded by orgAdminMiddleware',
   profileId: 'compliance history requires the learner to be a member of the course',
   userId: 'getUserCourseAnalytics requires the user to be a member of the course',
-  certificateId: 'certificate manage services reject a certificate whose course_id is not the course in the URL'
+  certificateId: 'certificate manage services reject a certificate whose course_id is not the course in the URL',
+  activityId: 'activity services load the activity with getActivity(courseId, activityId)'
 };
 
 function listCourseRoutes(): TRoute[] {

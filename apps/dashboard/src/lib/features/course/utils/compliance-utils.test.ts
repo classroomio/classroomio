@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  getStudentCourseProgressPercent,
   shouldShowStudentCourseComplianceStatusBadge,
   getStudentCourseComplianceStatusKey,
   isComplianceCycleComplete,
@@ -58,5 +59,48 @@ describe('isComplianceCycleComplete', () => {
 
     expect(isStudentCourseComplete(validCourse)).toBe(true);
     expect(isStudentCourseComplete(makeCourse({ complianceStatus: 'expiring_soon' }))).toBe(false);
+  });
+});
+
+describe('getStudentCourseProgressPercent with activities', () => {
+  it('ignores missing activity fields for courses without packages', () => {
+    const course = {
+      type: 'SELF_PACED',
+      lessonCount: 4,
+      progressRate: 2,
+      exerciseCount: 2,
+      exercisesCompleted: 1
+    } as Parameters<typeof getStudentCourseProgressPercent>[0];
+
+    expect(getStudentCourseProgressPercent(course)).toBe(50);
+  });
+
+  it('counts packages alongside lessons and exercises', () => {
+    const course = {
+      type: 'SELF_PACED',
+      lessonCount: 2,
+      progressRate: 2,
+      exerciseCount: 0,
+      exercisesCompleted: 0,
+      activityCount: 2,
+      activitiesCompleted: 1
+    } as Parameters<typeof getStudentCourseProgressPercent>[0];
+
+    expect(getStudentCourseProgressPercent(course)).toBe(75);
+    expect(isStudentCourseComplete(course)).toBe(false);
+  });
+
+  it('reaches full progress only when every package is done', () => {
+    const course = {
+      type: 'SELF_PACED',
+      lessonCount: 1,
+      progressRate: 1,
+      exerciseCount: 0,
+      exercisesCompleted: 0,
+      activityCount: 1,
+      activitiesCompleted: 1
+    } as Parameters<typeof getStudentCourseProgressPercent>[0];
+
+    expect(getStudentCourseProgressPercent(course)).toBe(100);
   });
 });

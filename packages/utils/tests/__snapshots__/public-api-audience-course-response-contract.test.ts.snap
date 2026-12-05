@@ -983,6 +983,7 @@ exports[`public API audience and course response contract > ZPublicApiCourseDeta
                 "enum": [
                   "LESSON",
                   "EXERCISE",
+                  "ACTIVITY",
                 ],
                 "type": "string",
               },
@@ -1239,6 +1240,7 @@ exports[`public API audience and course response contract > ZPublicApiCourseDeta
                       "enum": [
                         "LESSON",
                         "EXERCISE",
+                        "ACTIVITY",
                       ],
                       "type": "string",
                     },
@@ -1369,6 +1371,13 @@ exports[`public API audience and course response contract > ZPublicApiCourseDeta
     "enrollOnlyInLearningPath": {
       "description": "True when learners can join the course only through a learning path that contains it",
       "type": "boolean",
+    },
+    "format": {
+      "enum": [
+        "standard",
+        "single_activity",
+      ],
+      "type": "string",
     },
     "group": {
       "anyOf": [
@@ -2030,6 +2039,7 @@ exports[`public API audience and course response contract > ZPublicApiCourseDeta
     "compliance",
     "status",
     "type",
+    "format",
     "callout",
     "enrollOnlyInLearningPath",
     "tags",
@@ -2047,6 +2057,9 @@ exports[`public API audience and course response contract > ZPublicApiCourseList
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
   "properties": {
+    "activityCount": {
+      "type": "number",
+    },
     "bannerImage": {
       "anyOf": [
         {
@@ -2317,6 +2330,13 @@ exports[`public API audience and course response contract > ZPublicApiCourseList
     "exerciseCount": {
       "type": "number",
     },
+    "format": {
+      "enum": [
+        "standard",
+        "single_activity",
+      ],
+      "type": "string",
+    },
     "groupId": {
       "anyOf": [
         {
@@ -2584,6 +2604,9 @@ exports[`public API audience and course response contract > ZPublicApiCourseList
       },
       "type": "object",
     },
+    "moduleCount": {
+      "type": "number",
+    },
     "overview": {
       "anyOf": [
         {
@@ -2721,11 +2744,14 @@ exports[`public API audience and course response contract > ZPublicApiCourseList
     "compliance",
     "status",
     "type",
+    "format",
     "callout",
     "enrollOnlyInLearningPath",
     "lessonCount",
     "totalStudents",
     "exerciseCount",
+    "activityCount",
+    "moduleCount",
     "tags",
   ],
   "type": "object",
@@ -3004,6 +3030,13 @@ exports[`public API audience and course response contract > ZPublicApiCourseResp
       "description": "True when learners can join the course only through a learning path that contains it",
       "type": "boolean",
     },
+    "format": {
+      "enum": [
+        "standard",
+        "single_activity",
+      ],
+      "type": "string",
+    },
     "groupId": {
       "anyOf": [
         {
@@ -3373,6 +3406,7 @@ exports[`public API audience and course response contract > ZPublicApiCourseResp
     "compliance",
     "status",
     "type",
+    "format",
     "callout",
     "enrollOnlyInLearningPath",
   ],
@@ -3393,6 +3427,34 @@ exports[`public API audience and course response contract > ZPublicApiCourseStru
     "draft": {
       "additionalProperties": false,
       "properties": {
+        "activities": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "existingActivityId": {
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                "type": "string",
+              },
+              "order": {
+                "maximum": 9007199254740991,
+                "minimum": 1,
+                "type": "integer",
+              },
+              "sectionExternalId": {
+                "minLength": 1,
+                "type": "string",
+              },
+            },
+            "required": [
+              "existingActivityId",
+              "sectionExternalId",
+              "order",
+            ],
+            "type": "object",
+          },
+          "type": "array",
+        },
         "course": {
           "additionalProperties": false,
           "properties": {
@@ -3471,6 +3533,13 @@ exports[`public API audience and course response contract > ZPublicApiCourseStru
             },
             "description": {
               "minLength": 1,
+              "type": "string",
+            },
+            "format": {
+              "enum": [
+                "standard",
+                "single_activity",
+              ],
               "type": "string",
             },
             "locale": {
@@ -3969,7 +4038,6 @@ exports[`public API audience and course response contract > ZPublicApiCourseStru
             ],
             "type": "object",
           },
-          "minItems": 1,
           "type": "array",
         },
         "lessons": {
@@ -4083,7 +4151,6 @@ exports[`public API audience and course response contract > ZPublicApiCourseStru
             ],
             "type": "object",
           },
-          "minItems": 1,
           "type": "array",
         },
         "sections": {
@@ -4299,6 +4366,18 @@ exports[`public API audience and course response contract > ZPublicApiCreateCour
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
   "properties": {
+    "activityId": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string",
+        },
+        {
+          "type": "null",
+        },
+      ],
+    },
     "appUrl": {
       "description": "Dashboard page where the team edits the course; the link to give the user while it is unpublished",
       "type": "string",
@@ -4628,6 +4707,13 @@ exports[`public API audience and course response contract > ZPublicApiCreateCour
         "enrollOnlyInLearningPath": {
           "description": "True when learners can join the course only through a learning path that contains it",
           "type": "boolean",
+        },
+        "format": {
+          "enum": [
+            "standard",
+            "single_activity",
+          ],
+          "type": "string",
         },
         "groupId": {
           "anyOf": [
@@ -4998,6 +5084,7 @@ exports[`public API audience and course response contract > ZPublicApiCreateCour
         "compliance",
         "status",
         "type",
+        "format",
         "callout",
         "enrollOnlyInLearningPath",
       ],
@@ -5032,6 +5119,7 @@ exports[`public API audience and course response contract > ZPublicApiCreateCour
     "course",
     "groupId",
     "memberId",
+    "activityId",
     "banner",
   ],
   "type": "object",
@@ -5405,6 +5493,9 @@ exports[`public API audience and course response contract > ZPublicApiUpdateCour
       },
       "type": "array",
     },
+    "untouchedActivities": {
+      "type": "number",
+    },
     "untouchedExercises": {
       "type": "number",
     },
@@ -5412,6 +5503,9 @@ exports[`public API audience and course response contract > ZPublicApiUpdateCour
       "type": "number",
     },
     "untouchedSections": {
+      "type": "number",
+    },
+    "updatedActivities": {
       "type": "number",
     },
     "updatedExercises": {
@@ -5443,6 +5537,7 @@ exports[`public API audience and course response contract > ZPublicApiUpdateCour
     "updatedLessons",
     "updatedExercises",
     "updatedLessonLanguages",
+    "updatedActivities",
     "deletedSections",
     "deletedLessons",
     "deletedExercises",
@@ -5450,6 +5545,7 @@ exports[`public API audience and course response contract > ZPublicApiUpdateCour
     "untouchedSections",
     "untouchedLessons",
     "untouchedExercises",
+    "untouchedActivities",
   ],
   "type": "object",
 }

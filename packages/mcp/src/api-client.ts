@@ -44,6 +44,17 @@ import type {
   TPublicApiAddCourseMember,
   TPublicApiAddCourseToCohort,
   TPublicApiAssignAudienceCourses,
+  TPublicApiAttachCourseActivityPackage,
+  TPublicApiCourseActivityResultsExportQuery,
+  TPublicApiCourseActivityResultsQuery,
+  TPublicApiCreateCourseActivity,
+  TPublicApiCreateCoursesFromScormPackages,
+  TPublicApiCreateScormPackage,
+  TPublicApiCreateScormPackageVersion,
+  TPublicApiMakeScormPackageVersionCurrent,
+  TPublicApiScormPackagesQuery,
+  TPublicApiUpdateCourseActivity,
+  TPublicApiUpdateCourseActivitySettings,
   TPublicApiAudienceBulkStatus,
   TPublicApiAssignStudentsToCohort,
   TPublicApiAudienceQuery,
@@ -135,6 +146,7 @@ type ApiSuccess<T> = {
     totalPages: number;
   };
   meta?: unknown;
+  summary?: unknown;
 };
 
 type ApiFailure = {
@@ -1456,6 +1468,154 @@ export class ClassroomIoApiClient {
     }
 
     return json;
+  }
+
+  // ─── Course activities and SCORM packages (public API) ───────────────────
+
+  private activityPath(courseId: string, activityId?: string) {
+    const base = `/public-api/v1/courses/${encodeURIComponent(courseId)}/activities`;
+
+    return activityId ? `${base}/${encodeURIComponent(activityId)}` : base;
+  }
+
+  private scormPackagePath(assetId?: string) {
+    const base = '/public-api/v1/scorm-packages';
+
+    return assetId ? `${base}/${encodeURIComponent(assetId)}` : base;
+  }
+
+  async createCourseActivity(courseId: string, payload: TPublicApiCreateCourseActivity) {
+    return this.request(this.activityPath(courseId), { method: 'POST', body: payload });
+  }
+
+  async getCourseActivity(courseId: string, activityId: string) {
+    return this.request(this.activityPath(courseId, activityId), { method: 'GET' });
+  }
+
+  async updateCourseActivity(courseId: string, activityId: string, payload: TPublicApiUpdateCourseActivity) {
+    return this.request(this.activityPath(courseId, activityId), { method: 'PUT', body: payload });
+  }
+
+  async updateCourseActivitySettings(
+    courseId: string,
+    activityId: string,
+    payload: TPublicApiUpdateCourseActivitySettings
+  ) {
+    return this.request(`${this.activityPath(courseId, activityId)}/settings`, { method: 'PUT', body: payload });
+  }
+
+  async attachCourseActivityPackage(
+    courseId: string,
+    activityId: string,
+    payload: TPublicApiAttachCourseActivityPackage
+  ) {
+    return this.request(`${this.activityPath(courseId, activityId)}/package`, { method: 'PUT', body: payload });
+  }
+
+  async detachCourseActivityPackage(courseId: string, activityId: string) {
+    return this.request(`${this.activityPath(courseId, activityId)}/package`, { method: 'DELETE' });
+  }
+
+  async deleteCourseActivity(courseId: string, activityId: string) {
+    return this.request(this.activityPath(courseId, activityId), { method: 'DELETE' });
+  }
+
+  async listCourseActivityResults(
+    courseId: string,
+    activityId: string,
+    query: Partial<TPublicApiCourseActivityResultsQuery> = {}
+  ) {
+    const suffix = toQuerySuffix({
+      page: query.page,
+      limit: query.limit,
+      sort: query.sort,
+      direction: query.direction
+    });
+    const json = await this.requestRaw(`${this.activityPath(courseId, activityId)}/results${suffix}`, {
+      method: 'GET'
+    });
+
+    return { data: json.data, summary: json.summary, pagination: json.pagination };
+  }
+
+  async exportCourseActivityResults(
+    courseId: string,
+    activityId: string,
+    query: Partial<TPublicApiCourseActivityResultsExportQuery> = {}
+  ) {
+    const suffix = toQuerySuffix({ sort: query.sort, direction: query.direction });
+
+    return this.request<{ fileName: string; mimeType: 'text/csv'; csv: string }>(
+      `${this.activityPath(courseId, activityId)}/results/export${suffix}`,
+      { method: 'GET' }
+    );
+  }
+
+  async getCourseActivityLearnerResults(courseId: string, activityId: string, profileId: string) {
+    return this.request(`${this.activityPath(courseId, activityId)}/results/${encodeURIComponent(profileId)}`, {
+      method: 'GET'
+    });
+  }
+
+  async resetCourseActivityLearner(courseId: string, activityId: string, profileId: string) {
+    return this.request(`${this.activityPath(courseId, activityId)}/results/${encodeURIComponent(profileId)}/reset`, {
+      method: 'POST'
+    });
+  }
+
+  async convertCourseToStandard(courseId: string) {
+    return this.request(`/public-api/v1/courses/${encodeURIComponent(courseId)}/convert-to-standard`, {
+      method: 'POST'
+    });
+  }
+
+  async listScormPackages(query: Partial<TPublicApiScormPackagesQuery> = {}) {
+    const suffix = toQuerySuffix({ page: query.page, limit: query.limit, search: query.search });
+
+    return this.requestPaginated(`${this.scormPackagePath()}${suffix}`, { method: 'GET' });
+  }
+
+  async getScormPackage(assetId: string) {
+    return this.request(this.scormPackagePath(assetId), { method: 'GET' });
+  }
+
+  async getScormPackageDownloadUrl(assetId: string) {
+    return this.request(`${this.scormPackagePath(assetId)}/download`, { method: 'GET' });
+  }
+
+  async createScormPackageUpload(payload: TPublicApiCreateScormPackage) {
+    return this.request<{ asset: { id: string }; version: { id: string }; uploadUrl: string }>(
+      this.scormPackagePath(),
+      { method: 'POST', body: payload }
+    );
+  }
+
+  async createScormPackageVersion(assetId: string, payload: TPublicApiCreateScormPackageVersion) {
+    return this.request<{ unchanged: boolean; version: { id: string }; uploadUrl: string | null }>(
+      `${this.scormPackagePath(assetId)}/versions`,
+      { method: 'POST', body: payload }
+    );
+  }
+
+  async processScormPackageVersion(assetId: string, versionId: string) {
+    return this.request(`${this.scormPackagePath(assetId)}/versions/${encodeURIComponent(versionId)}/process`, {
+      method: 'POST'
+    });
+  }
+
+  async setScormPackageCurrentVersion(
+    assetId: string,
+    versionId: string,
+    payload: TPublicApiMakeScormPackageVersionCurrent
+  ) {
+    return this.request(`${this.scormPackagePath(assetId)}/versions/${encodeURIComponent(versionId)}/current`, {
+      method: 'POST',
+      body: payload
+    });
+  }
+
+  async createCoursesFromScormPackages(payload: TPublicApiCreateCoursesFromScormPackages) {
+    return this.request(`${this.scormPackagePath()}/courses`, { method: 'POST', body: payload });
   }
 
   // ─── Media and lessons (public API) ──────────────────────────────────────
