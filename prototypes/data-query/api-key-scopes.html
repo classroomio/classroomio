@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>API keys · Acme Academy · ClassroomIO</title>
+    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="app-theme.css" />
+    <link rel="stylesheet" href="data-query.css" />
+    <script>
+      if (localStorage.cioTheme === 'dark' || (!localStorage.cioTheme && matchMedia('(prefers-color-scheme: dark)').matches))
+        document.documentElement.classList.add('dark');
+    </script>
+  </head>
+  <body>
+    <div class="app">
+      <aside class="sidebar">
+        <div class="brand"><div class="brand-mark">A</div>Acme Academy</div>
+        <a class="nav-item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 10.5 12 3l9 7.5V21H3z"/></svg>Home</a>
+        <a class="nav-item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Dashboard</a>
+        <a class="nav-item" href="query-editor.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>Analytics</a>
+        <a class="nav-item nav-sub" href="#">Academy</a>
+        <a class="nav-item nav-sub" href="#">Marketing</a>
+        <a class="nav-item nav-sub" href="#">Compliance</a>
+        <a class="nav-item nav-sub" href="query-editor.html">Query <span class="badge badge-info" style="margin-left:auto">New</span></a>
+        <div class="nav-label">Content</div>
+        <a class="nav-item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>Courses</a>
+        <a class="nav-item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 6h16M4 12h10M4 18h6"/></svg>Learning paths</a>
+        <a class="nav-item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8M13 12h8M13 18h8"/></svg>Cohorts</a>
+        <div class="nav-label">People</div>
+        <a class="nav-item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0"/></svg>Audience</a>
+        <a class="nav-item active" href="api-key-scopes.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M13 2 3 14h9l-1 8 10-12h-9z"/></svg>Automation</a>
+        <a class="nav-item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</a>
+      </aside>
+      <div class="main">
+        <header class="topbar">
+          <div class="crumbs">Automation / <b>API</b></div>
+          <div style="display:flex;gap:8px">
+            <a class="btn btn-ghost" href="index.html">Prototype map</a>
+            <button class="btn btn-ghost" id="theme" title="Toggle theme">◐</button>
+          </div>
+        </header>
+        <main class="content">
+          <h1 class="page-title">API</h1>
+          <p class="page-sub">Keys for the public API. Only org admins can create keys. A key acts as the admin who created it.</p>
+          <div class="card" style="padding:12px 16px;max-width:760px">
+            <table class="grid"><thead><tr><th>Label</th><th>Scopes</th><th>Last used</th></tr></thead><tbody>
+              <tr><td>Reporting (Looker)</td><td><span class="badge badge-info">data:read</span></td><td>2 hours ago</td></tr>
+              <tr><td>HRIS sync</td><td><span class="badge">audience:write</span> <span class="badge">course:member:read</span></td><td>Yesterday</td></tr>
+            </tbody></table>
+          </div>
+        </main>
+      </div>
+    </div>
+
+    <div class="overlay">
+      <div class="dialog" role="dialog" aria-labelledby="dlgTitle">
+        <div class="dialog-head">
+          <h2 id="dlgTitle">Create API key</h2>
+          <p>Choose what this key can do. You can't change scopes later. Create a new key instead.</p>
+        </div>
+        <div class="dialog-body">
+          <div class="field">
+            <label class="lbl" for="label">Label</label>
+            <input class="input" id="label" value="Reporting (Looker)" />
+          </div>
+          <label class="lbl" style="display:block;font-size:13px;font-weight:500;margin-bottom:6px">Scopes</label>
+
+          <div class="scope-group new">
+            <div class="scope-group-head">Data query <span class="badge badge-info">New</span></div>
+            <label class="scope"><input type="checkbox" id="dataRead" checked /><div><div class="name">data:read</div><div class="desc">Run read-only queries on courses, enrollments, progress, submissions, certificates, cohorts and learning paths. Names and emails are not included.</div></div></label>
+            <label class="scope"><input type="checkbox" id="dataPii" /><div><div class="name">data:read:pii</div><div class="desc">Also read names and emails of every member of this organization. Grant this only to systems that need to identify people.</div></div></label>
+            <div class="notice notice-warn" id="piiWarn" hidden style="margin:0 12px 10px">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>
+              <div>This key will be able to export personal data for all members. Store it like a password.</div>
+            </div>
+          </div>
+
+          <div class="scope-group">
+            <div class="scope-group-head">Analytics</div>
+            <label class="scope"><input type="checkbox" /><div><div class="name">analytics:read</div><div class="desc">Read preset analytics dashboards and run analytics specs.</div></div></label>
+          </div>
+          <div class="scope-group">
+            <div class="scope-group-head">Courses</div>
+            <label class="scope"><input type="checkbox" /><div><div class="name">course:read</div><div class="desc">List and read courses.</div></div></label>
+            <label class="scope"><input type="checkbox" /><div><div class="name">course:write</div><div class="desc">Create and update courses.</div></div></label>
+          </div>
+          <p style="font-size:12px;color:var(--muted-foreground);margin:6px 0 0">The full-access scope (<span class="mono">public_api:*</span>) does not include data query. Add the Data query scopes explicitly.</p>
+        </div>
+        <div class="dialog-foot">
+          <a class="btn" href="index.html">Cancel</a>
+          <button class="btn btn-primary" id="create">Create key</button>
+        </div>
+      </div>
+    </div>
+    <script>
+      document.getElementById('theme').onclick = function () { var d = document.documentElement.classList.toggle('dark'); localStorage.cioTheme = d ? 'dark' : 'light'; };
+      var read = document.getElementById('dataRead'), pii = document.getElementById('dataPii'), warn = document.getElementById('piiWarn');
+      pii.addEventListener('change', function () { if (pii.checked) read.checked = true; warn.hidden = !pii.checked; });
+      read.addEventListener('change', function () { if (!read.checked) { pii.checked = false; warn.hidden = true; } });
+      document.getElementById('create').onclick = function () { location.href = 'query-editor.html'; };
+    </script>
+  </body>
+</html>

@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Query · Acme Academy · ClassroomIO</title>
+    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="app-theme.css" />
+    <link rel="stylesheet" href="data-query.css" />
+    <script>
+      if (localStorage.cioTheme === 'dark' || (!localStorage.cioTheme && matchMedia('(prefers-color-scheme: dark)').matches))
+        document.documentElement.classList.add('dark');
+    </script>
+  </head>
+  <body>
+    <div class="app">
+      <aside class="sidebar">
+        <div class="brand"><div class="brand-mark">A</div>Acme Academy</div>
+        <a class="nav-item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 10.5 12 3l9 7.5V21H3z"/></svg>Home</a>
+        <a class="nav-item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Dashboard</a>
+        <a class="nav-item active" href="query-editor.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>Analytics</a>
+        <a class="nav-item nav-sub" href="#">Academy</a>
+        <a class="nav-item nav-sub" href="#">Marketing</a>
+        <a class="nav-item nav-sub" href="#">Compliance</a>
+        <a class="nav-item nav-sub active" href="query-editor.html">Query <span class="badge badge-info" style="margin-left:auto">New</span></a>
+        <div class="nav-label">Content</div>
+        <a class="nav-item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>Courses</a>
+        <a class="nav-item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 6h16M4 12h10M4 18h6"/></svg>Learning paths</a>
+        <a class="nav-item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8M13 12h8M13 18h8"/></svg>Cohorts</a>
+        <div class="nav-label">People</div>
+        <a class="nav-item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0"/></svg>Audience</a>
+        <a class="nav-item" href="api-key-scopes.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M13 2 3 14h9l-1 8 10-12h-9z"/></svg>Automation</a>
+        <a class="nav-item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</a>
+      </aside>
+      <div class="main">
+        <header class="topbar">
+          <div class="crumbs">Analytics / <b>Query</b></div>
+          <div style="display:flex;gap:8px">
+            <a class="btn btn-ghost" href="index.html">Prototype map</a>
+            <button class="btn btn-ghost" id="theme" title="Toggle theme">◐</button>
+          </div>
+        </header>
+        <main class="content">
+          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px">
+            <div>
+              <h1 class="page-title">Query</h1>
+              <p class="page-sub">Ask your own questions of your academy's data. Read-only, scoped to Acme Academy.</p>
+            </div>
+            <div class="state-switch" id="stateSwitch" title="Prototype only: switch result states">
+              <button data-state="empty">Empty</button>
+              <button data-state="results" class="on">Results</button>
+              <button data-state="running">Running</button>
+              <button data-state="unknown">Unknown column</button>
+              <button data-state="forbidden">PII forbidden</button>
+              <button data-state="cap">Row cap</button>
+              <button data-state="timeout">Timeout</button>
+              <button data-state="norows">No rows</button>
+            </div>
+          </div>
+
+          <div class="q-layout">
+            <aside class="card schema">
+              <input class="schema-search" id="schemaSearch" placeholder="Search datasets and columns" />
+              <div id="schemaList"></div>
+              <p style="font-size:11.5px;color:var(--muted-foreground);margin:10px 6px 0">
+                <span class="badge badge-pii">PII</span> columns need the <span class="mono">data:read:pii</span> scope over the API and MCP.
+              </p>
+            </aside>
+
+            <section class="right">
+              <div class="card editor-card">
+                <div class="editor-bar">
+                  <select class="btn" id="examples" style="padding-right:6px">
+                    <option value="">Examples…</option>
+                  </select>
+                  <span class="spacer"></span>
+                  <span style="font-size:12px;color:var(--muted-foreground)">Read-only · 1,000 row limit · 5 s timeout</span>
+                  <button class="btn btn-primary" id="run">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg>Run <span class="kbd" style="color:inherit;border-color:currentColor;opacity:.7">⌘↵</span>
+                  </button>
+                </div>
+                <div class="editor">
+                  <pre id="hl" aria-hidden="true"></pre>
+                  <textarea id="src" spellcheck="false" aria-label="Query"></textarea>
+                </div>
+              </div>
+
+              <div class="card results">
+                <div class="results-bar" id="resultsBar"></div>
+                <div class="results-body" id="resultsBody"></div>
+              </div>
+            </section>
+          </div>
+        </main>
+      </div>
+    </div>
+    <script>
+      document.getElementById('theme').onclick = function () { var d = document.documentElement.classList.toggle('dark'); localStorage.cioTheme = d ? 'dark' : 'light'; };
+      var SCHEMA = [
+        ['courses', [['course_id','uuid'],['title','text'],['slug','text'],['status','text'],['is_published','bool'],['is_private','bool'],['created_at','timestamp']]],
+        ['people', [['person_id','uuid'],['role','text'],['status','text'],['joined_at','timestamp'],['last_active_at','timestamp'],['name','text','pii'],['email','text','pii'],['avatar_url','text','pii']]],
+        ['enrollments', [['course_id','uuid'],['person_id','uuid'],['role','text'],['enrolled_at','timestamp'],['completed_at','timestamp'],['certificate_earned_at','timestamp']]],
+        ['lessons', [['lesson_id','uuid'],['course_id','uuid'],['section_id','uuid'],['title','text'],['position','int'],['lesson_at','timestamp']]],
+        ['lesson_completions', [['lesson_id','uuid'],['course_id','uuid'],['person_id','uuid'],['is_complete','bool'],['updated_at','timestamp']]],
+        ['video_progress', [['lesson_id','uuid'],['course_id','uuid'],['person_id','uuid'],['watched_seconds','int'],['duration_seconds','int'],['is_complete','bool']]],
+        ['exercises', [['exercise_id','uuid'],['course_id','uuid'],['title','text'],['due_by','timestamp'],['pass_threshold','int']]],
+        ['submissions', [['submission_id','uuid'],['course_id','uuid'],['exercise_id','uuid'],['person_id','uuid'],['status','text'],['score','numeric'],['submitted_at','timestamp']]],
+        ['certificates', [['certificate_id','uuid'],['course_id','uuid'],['person_id','uuid'],['status','text'],['issued_at','timestamp'],['expires_at','timestamp']]],
+        ['course_completions', [['course_id','uuid'],['person_id','uuid'],['status','text'],['due_date','timestamp'],['completed_at','timestamp'],['score','numeric']]],
+        ['attendance', [['course_id','uuid'],['lesson_id','uuid'],['person_id','uuid'],['is_present','bool']]],
+        ['cohorts', [['cohort_id','uuid'],['name','text'],['status','text'],['created_at','timestamp']]],
+        ['cohort_members', [['cohort_id','uuid'],['person_id','uuid'],['role','text'],['joined_at','timestamp']]],
+        ['learning_paths', [['path_id','uuid'],['name','text'],['status','text'],['is_published','bool']]],
+        ['path_members', [['path_id','uuid'],['person_id','uuid'],['status','text'],['progress_percent','int'],['completed_at','timestamp']]]
+      ];
+      var EXAMPLES = [
+        ['Completion rate by course', 'Learners and completion per course, last 90 days',
+         "SELECT c.title,\n       count(*) AS learners,\n       round(100.0 * count(e.completed_at) / count(*), 1) AS completion_pct\nFROM enrollments e\nJOIN courses c ON c.course_id = e.course_id\nWHERE e.role = 'STUDENT'\n  AND e.enrolled_at >= now() - INTERVAL '90 days'\nGROUP BY c.title\nORDER BY learners DESC\nLIMIT 50"],
+        ['Certificates expiring soon', 'Valid certificates expiring in the next 30 days',
+         "SELECT p.name, p.email, c.title, cert.expires_at\nFROM certificates cert\nJOIN people p ON p.person_id = cert.person_id\nJOIN courses c ON c.course_id = cert.course_id\nWHERE cert.status = 'valid'\n  AND cert.expires_at BETWEEN now() AND now() + INTERVAL '30 days'\nORDER BY cert.expires_at"],
+        ['Inactive learners', 'Active students not seen in 14 days',
+         "SELECT name, email, last_active_at\nFROM people\nWHERE role = 'STUDENT'\n  AND status = 'ACTIVE'\n  AND last_active_at < now() - INTERVAL '14 days'\nORDER BY last_active_at\nLIMIT 200"],
+        ['Overdue exercises', 'Exercises past due with no submission count',
+         "SELECT x.title, x.due_by, count(s.submission_id) AS submissions\nFROM exercises x\nLEFT JOIN submissions s ON s.exercise_id = x.exercise_id\nWHERE x.due_by < now()\nGROUP BY x.title, x.due_by\nORDER BY x.due_by DESC"],
+        ['Cohort sizes', 'Students per active cohort',
+         "SELECT ch.name, count(*) AS students\nFROM cohort_members m\nJOIN cohorts ch ON ch.cohort_id = m.cohort_id\nWHERE m.role = 'STUDENT' AND ch.status = 'ACTIVE'\nGROUP BY ch.name\nORDER BY students DESC"],
+        ['Path completion', 'Average progress per learning path',
+         "SELECT lp.name, count(*) AS members, round(avg(pm.progress_percent), 1) AS avg_progress\nFROM path_members pm\nJOIN learning_paths lp ON lp.path_id = pm.path_id\nWHERE pm.removed_at IS NULL\nGROUP BY lp.name"]
+      ];
+      var RESULT = { cols: ['title', 'learners', 'completion_pct'], rows: [
+        ['Workplace Safety Essentials', 412, 78.4], ['Data Privacy for Staff', 389, 81.2], ['Customer Service Foundations', 266, 64.7],
+        ['Anti-Harassment Training 2026', 241, 92.1], ['Product Onboarding: Billing', 187, 55.3], ['Leadership Fundamentals', 142, 47.9],
+        ['Excel for Analysts', 118, 39.0], ['Fire Warden Certification', 96, 88.5], ['Sales Playbook Q4', 73, 61.6], ['First Aid Refresher', 58, 94.8]
+      ]};
+
+      var src = document.getElementById('src'), hl = document.getElementById('hl');
+      var KW = /\b(SELECT|FROM|JOIN|LEFT|INNER|ON|WHERE|AND|OR|NOT|GROUP|BY|ORDER|LIMIT|OFFSET|AS|IN|IS|NULL|BETWEEN|INTERVAL|DESC|ASC|HAVING|CASE|WHEN|THEN|ELSE|END|DISTINCT|LIKE|ILIKE)\b/g;
+      function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
+      function paint() {
+        var out = esc(src.value).replace(/('[^']*')|\b(\d+(?:\.\d+)?)\b|\b(count|sum|avg|min|max|round|now|date_trunc|coalesce|lower|upper|extract)(?=\()|\b([A-Z]+)\b/g, function (m, s, n, f, w) {
+          if (s) return '<span class="tk-str">' + s + '</span>';
+          if (n) return '<span class="tk-num">' + n + '</span>';
+          if (f) return '<span class="tk-fn">' + f + '</span>';
+          if (w && w.match(KW)) return '<span class="tk-kw">' + w + '</span>';
+          return m;
+        });
+        hl.innerHTML = out + '\n';
+      }
+      src.addEventListener('input', paint);
+      src.addEventListener('scroll', function () { hl.scrollTop = src.scrollTop; });
+
+      var list = document.getElementById('schemaList');
+      function renderSchema(filter) {
+        filter = (filter || '').toLowerCase();
+        list.innerHTML = SCHEMA.filter(function (d) {
+          return !filter || d[0].indexOf(filter) > -1 || d[1].some(function (c) { return c[0].indexOf(filter) > -1; });
+        }).map(function (d, i) {
+          return '<div class="ds' + (i < 2 || filter ? ' open' : '') + '"><div class="ds-head"><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 6 6 6-6 6"/></svg>' + d[0] + '<span style="margin-left:auto;font-size:11px;color:var(--muted-foreground)">' + d[1].length + '</span></div><div class="ds-cols">' +
+            d[1].map(function (c) { return '<div class="col" data-ins="' + c[0] + '"><span class="mono">' + c[0] + '</span>' + (c[2] ? ' <span class="badge badge-pii">PII</span>' : '') + '<span class="type">' + c[1] + '</span></div>'; }).join('') + '</div></div>';
+        }).join('');
+      }
+      renderSchema();
+      document.getElementById('schemaSearch').addEventListener('input', function (e) { renderSchema(e.target.value); });
+      list.addEventListener('click', function (e) {
+        var head = e.target.closest('.ds-head'); if (head) head.parentNode.classList.toggle('open');
+        var col = e.target.closest('.col'); if (col) {
+          var p = src.selectionStart; src.value = src.value.slice(0, p) + col.dataset.ins + src.value.slice(src.selectionEnd); src.focus(); src.selectionStart = src.selectionEnd = p + col.dataset.ins.length; paint();
+        }
+      });
+
+      var ex = document.getElementById('examples');
+      EXAMPLES.forEach(function (e, i) { var o = document.createElement('option'); o.value = i; o.textContent = e[0]; ex.appendChild(o); });
+      ex.addEventListener('change', function () { if (ex.value !== '') { src.value = EXAMPLES[ex.value][2]; paint(); setState('results'); } ex.value = ''; });
+
+      var bar = document.getElementById('resultsBar'), body = document.getElementById('resultsBody');
+      var ICON_ERR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>';
+      function table(rows) {
+        return '<table class="grid"><thead><tr>' + RESULT.cols.map(function (c) { return '<th>' + c + '</th>'; }).join('') + '</tr></thead><tbody>' +
+          rows.map(function (r) { return '<tr>' + r.map(function (v) { return '<td' + (typeof v === 'number' ? ' class="num"' : '') + '>' + v + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>';
+      }
+      var exportBtn = '<span class="spacer"></span><button class="btn">Export CSV</button>';
+      var STATES = {
+        empty: function () {
+          src.value = ''; paint(); bar.innerHTML = 'No query yet';
+          body.innerHTML = '<div class="empty"><div><b style="color:var(--foreground)">Start with an example, or write your own query</b><div style="margin-top:4px">Pick a dataset on the left to see its columns.</div><div class="examples">' +
+            EXAMPLES.map(function (e, i) { return '<div class="example" data-ex="' + i + '"><b>' + e[0] + '</b><span>' + e[1] + '</span></div>'; }).join('') + '</div></div></div>';
+        },
+        results: function () { bar.innerHTML = '<span class="badge badge-ok">Done</span> 10 rows · 184 ms' + exportBtn; body.innerHTML = table(RESULT.rows); },
+        running: function () { bar.innerHTML = '<span class="spinner"></span> Running… <span class="spacer"></span><button class="btn">Cancel</button>'; body.innerHTML = ''; },
+        unknown: function () {
+          bar.innerHTML = '<span style="color:var(--destructive)">Query failed</span>';
+          body.innerHTML = '<div class="notice notice-error">' + ICON_ERR + '<div><div class="code">QUERY_UNKNOWN_COLUMN · line 3, col 14</div>Column <span class="mono">completion_date</span> does not exist in <span class="mono">enrollments</span>.<div class="sugg">Did you mean <button>completed_at</button><button>enrolled_at</button></div></div></div>';
+        },
+        forbidden: function () {
+          bar.innerHTML = '<span style="color:var(--destructive)">Query failed</span>';
+          body.innerHTML = '<div class="notice notice-error">' + ICON_ERR + '<div><div class="code">QUERY_COLUMN_FORBIDDEN</div>Column <span class="mono">people.email</span> is personal data. The API key <b>Reporting (Looker)</b> needs the <span class="mono">data:read:pii</span> scope.<div style="margin-top:6px;font-size:12px;opacity:.85">Shown here as it appears to an API or MCP caller. Org admins in the dashboard always have PII access.</div></div></div>';
+        },
+        cap: function () {
+          bar.innerHTML = '<span class="badge badge-ok">Done</span> 1,000 rows · 1.2 s' + exportBtn;
+          body.innerHTML = '<div class="notice notice-warn">' + ICON_ERR + '<div>Showing the first 1,000 rows. Add a filter or <span class="mono">GROUP BY</span>, or use <b>Export CSV</b> for up to 50,000 rows.</div></div>' + table(RESULT.rows.concat(RESULT.rows));
+        },
+        timeout: function () {
+          bar.innerHTML = '<span style="color:var(--destructive)">Query stopped after 5 s</span>';
+          body.innerHTML = '<div class="notice notice-error">' + ICON_ERR + '<div><div class="code">QUERY_TIMEOUT</div>This query took longer than 5 seconds. Narrow it with a date filter (for example <span class="mono">enrolled_at &gt;= now() - INTERVAL \'90 days\'</span>) or aggregate with <span class="mono">GROUP BY</span>.</div></div>';
+        },
+        norows: function () { bar.innerHTML = '<span class="badge">Done</span> 0 rows · 41 ms'; body.innerHTML = '<div class="empty">No rows match this query.</div>'; }
+      };
+      var sw = document.getElementById('stateSwitch');
+      function setState(name) {
+        Array.prototype.forEach.call(sw.children, function (b) { b.classList.toggle('on', b.dataset.state === name); });
+        if (name !== 'empty' && !src.value) { src.value = EXAMPLES[0][2]; paint(); }
+        STATES[name]();
+      }
+      sw.addEventListener('click', function (e) { if (e.target.dataset.state) setState(e.target.dataset.state); });
+      body.addEventListener('click', function (e) { var c = e.target.closest('.example'); if (c) { src.value = EXAMPLES[c.dataset.ex][2]; paint(); setState('results'); } });
+      function run() { setState('running'); setTimeout(function () { setState('results'); }, 700); }
+      document.getElementById('run').onclick = run;
+      src.addEventListener('keydown', function (e) { if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); run(); } });
+      src.value = EXAMPLES[0][2]; paint(); setState('results');
+    </script>
+  </body>
+</html>

@@ -1,0 +1,504 @@
+# Data Query PRD
+
+## Status
+
+Draft. Not yet scheduled. Security design is the main thing this PRD needs reviewed before any build starts.
+
+## Prototypes — the UX source of truth
+
+The dashboard surface is prototyped. Where prose and a prototype disagree on a UI detail, the prototype wins.
+
+~~~text
+prototypes/data-query/index.html
+~~~
+
+| Surface | Persona | File |
+| --- | --- | --- |
+| Query page: schema browser, editor, results, error states | Org admin | `prototypes/data-query/query-editor.html` |
+| API key dialog with the new `data:*` scopes | Org admin | `prototypes/data-query/api-key-scopes.html` |
+
+The public API and MCP surfaces have no UI. They are specified in [Public API](#public-api) and [MCP](#mcp).
+
+## Purpose
+
+Let an organization ask its own questions of its ClassroomIO data in a small SQL-like language, **CIOQL**, from the dashboard, the public API and MCP, without us building an endpoint for every question. The reference experience is PostHog's HogQL / `execute-sql` MCP tool: a familiar `SELECT … FROM … WHERE … GROUP BY` shape over a curated schema.
+
+The difference from PostHog shapes this whole document. PostHog exposes one flat, per-project `events` table. ClassroomIO is a normalized, multi-tenant Postgres schema in which most learning data reaches its organization only through joins, people are shared across organizations, and three roles see different slices. **The language is the easy part. The product is the access model underneath it.**
+
+## Problem Statement
+
+- A customer asked to query their data without wiring up the API. Today they either export CSVs from several pages, call several public API endpoints and join the results themselves, or ask us.
+- Every new reporting question becomes an endpoint, a dashboard widget or an analytics preset. The analytics engine (`packages/db/src/queries/analytics/`) helps, but its 12 sources and fixed metric lists are designed for our dashboards, not for open-ended questions.
+- LLM clients connected over MCP are good at writing SQL-like queries and bad at chaining fifteen narrow tools. A query tool is the highest-leverage MCP addition we can make.
+- Raw SQL access is not an option: the database holds every tenant, auth sessions, OAuth tokens, API key hashes, SSO and webhook secrets.
+
+## Confirmed Decisions
+
+These are proposals from the design discussion. Items marked **(veto?)** were decided without an explicit answer and need a maintainer's sign-off.
+
+1. **No raw SQL, ever.** Customer text is parsed into an AST and compiled by us. Customer text never reaches Postgres as SQL; identifiers come only from our catalog, values are always bound parameters.
+2. **Customers query virtual datasets, not tables.** The v1 catalog is listed in [Dataset Catalog](#dataset-catalog). Anything not in the catalog is unreachable by construction.
+3. **Access is a set, not a predicate.** Each request resolves the caller into access sets before parsing; every dataset is an inner join against those sets in a platform-owned subquery; customer filters are applied outside it and can only narrow.
+4. **The database enforces it a second time.** A dedicated `query_api` schema of views, a `cio_query` role with no base-table grants, a read-only transaction, and session settings carrying the organization.
+5. **v1 principals are org admins only. (veto?)** A key or OAuth grant acts as the admin who created it, matching the rest of `/public-api/v1`: every request re-checks `assertOrgAdmin(orgId, actorId)`. Tutors and students get no access in v1. Tutor access (course-team scoping) is Phase 4.
+6. **Two new scopes:** `data:read` (non-PII columns) and `data:read:pii` (names, emails and free text). `public_api:*` does not imply them. **(veto?)**
+7. **Free-text content (`answers`, comments) is deferred to Phase 3** and, when shipped, is returned marked as untrusted over MCP.
+8. **A parent organization does not see child organizations' data.** `organization.parent_organization_id` is used for plan inheritance and workspace grouping. It grants no cross-org data access.
+9. **Global login data is not exposed.** `analytics_login_events` has no organization column, so a login in another organization cannot be told apart. Org-local activity comes from `organizationmember.last_active_at` instead.
+10. **Dashboard, public API and MCP ship together** (AGENTS.md parity rule).
+11. **Read-only.** CIOQL has no write statements. There is no plan to add any.
+
+## Current-State Audit
+
+| Capability | Current state | Notes |
+| --- | --- | --- |
+| Tenancy columns | 48 of 134 tables carry an org column (36 `organization_id`, 12 `org_id`) | Mostly config, billing and infra. |
+| Learning data tenancy | Derived through joins | `course`, `lesson`, `exercise`, `question_answer`, `submission`, `groupmember`, `lesson_completion`, `lesson_video_progress`, `group_attendance`, `course_certificate_issue` have no org column. Path is `… → course.group_id → group.organization_id`. |
+| People | `profile` is global | One profile can belong to several organizations. It holds onboarding answers, `telegram_chat_id`, `ai_provider`, `settings`, `metadata`. Org-local identity is `organizationmember`. |
+| Roles | `ROLE` = ADMIN 1, TUTOR 2, STUDENT 3 | Per org (`organizationmember.role_id`), per course (`groupmember.role_id`), per cohort (`cohort_member.role_id`), per path (`learning_path_member.role_id`). |
+| Member status | `ORGANIZATION_MEMBER_STATUS`: ACTIVE, DEACTIVATED, ARCHIVED | Analytics excludes non-active members with `inactiveOrgMemberFilter`. |
+| Course visibility | `course.is_private`, `course.is_template`, `course.status` | Analytics scopes to `status = 'ACTIVE' AND is_template = false`. |
+| Course access check | `isCourseTeamMemberOrOrgAdmin` in `packages/db/src/queries/group/group.ts` | Org admin, or ADMIN/TUTOR `groupmember` of the course. Cohort tutors are added separately via `isActiveOrgTutorOfCourseCohort`; `canAccessCourseSubmissions` combines both. |
+| API keys | `organization_api_key`: types `mcp`, `api`, `zapier`; `scopes` jsonb string array | Created only by org admins (`orgAdminMiddleware` on `POST /organization/automation/keys`). `actorId` is the creator; most `/v1` services re-check the creator's current active role through the `assert*` helpers in `apps/api/src/services/v1/shared.ts`. |
+| OAuth / MCP tokens | Resolve to an org key | `oauthTokenMiddleware` sets `orgId` from the key and `actorId` to the consenting user. On every request `authenticateOAuthAccessTokenService` requires that user to still be an active org admin, otherwise it revokes the grant and returns 401. |
+| Scope enforcement | `automationKeyScopesMiddleware`, `publicApiScopesMiddleware` | Scopes are listed in `ZOrganizationApiKeyScope`. |
+| Query engine | `packages/db/src/queries/analytics/` | Whitelisted spec compiler. Each source is hand-written SQL that scopes itself. No DB-level second layer. |
+| Analytics public API | `/public-api/v1/analytics/*` | `analytics:read` scope, 60 queries/min per key, fail-closed Redis limiter. |
+| Limits | `ANALYTICS_LIMITS` | `maxRows` 1000, `maxExportRows` 50,000, `maxMeasures` 16, `maxFilterValues` 100. |
+| Statement timeout | None found | No `statement_timeout` on any query path. |
+| Read replica | None | All reads hit the primary. |
+| Row-level security | None | No `pgPolicy` or RLS in the schema. Isolation is application-level only. |
+| Postgres | 16 (`docker-compose.yaml`) | Supports `security_barrier` views and `SET LOCAL` custom settings. |
+
+## Product Goals
+
+1. An org admin can answer a reporting question in one query that today needs several exports or API calls.
+2. An LLM over MCP can explore the schema and write correct queries with few retries, helped by actionable errors.
+3. A bug in any single layer (parser, compiler, dataset SQL, view) cannot return another organization's rows.
+4. A heavy query from one organization cannot degrade the product for other organizations.
+
+### Non-Goals (v1)
+
+- Raw SQL, arbitrary joins, subqueries, CTEs, window functions, `UNION`.
+- Writes of any kind.
+- Tutor and student access.
+- Free-text content (submission answers, comments, newsfeed posts).
+- Cross-organization queries, including parent over children.
+- Saved queries, scheduled queries, charts on query results. (Phase 5 candidates.)
+- A separate analytics warehouse (ClickHouse, BigQuery).
+
+## Threat Model
+
+| # | Threat | Example | Primary control | Backstop |
+| --- | --- | --- | --- | --- |
+| T1 | Cross-tenant read | Filter `course_id = '<org B id>'` | Access sets in a platform subquery (§ Access Model) | `query_api` views filter on `cio.org_id` |
+| T2 | Predicate escape | `WHERE x = 1 OR 1 = 1` added after an appended `AND org_id = …` | Customer filters wrap the scoped set; nothing is appended to customer WHERE | Same view backstop |
+| T3 | Join leak | A join path that skips an org check (e.g. `question_answer → submission` without `course`) | Datasets declare a tenancy anchor; joins only between datasets that are each scoped | CI check that every view references `cio.org_id` |
+| T4 | Global-entity leak | `profile` fields, or logins in another org | `people` exposes an allowlisted slice via `organizationmember`; no login dataset | `cio_query` has no grant on `profile` |
+| T5 | Secret exposure | Query `organization_api_key`, `session`, `oauth_access_token` | Not in catalog | No grants on those tables |
+| T6 | Identifier injection | A column name like `email; DROP …` | Parser accepts identifiers only from the catalog | Read-only transaction, no write grants |
+| T7 | Existence probing | 403 on a foreign id vs 200 empty | Foreign ids return empty results, same timing path | — |
+| T8 | Error leakage | Postgres error text naming tables or values | Typed errors only; raw errors logged server-side | — |
+| T9 | Resource exhaustion / noisy neighbor | Group by `question` across 10 years | AST limits, row caps, `statement_timeout`, per-org concurrency, rate limits | Replica routing (Phase 2) |
+| T10 | Over-privileged key | A `public_api:*` key gets PII | Dedicated `data:read` / `data:read:pii` scopes | Column classes checked at compile time |
+| T11 | Prompt injection via data | Student types instructions into an answer that an admin's LLM reads | Content columns deferred; when shipped, returned in an untrusted envelope | MCP instructions tell the client to treat values as data |
+| T12 | Stale principal | Key outlives its creator's admin role | `assertOrgAdmin(orgId, actorId)` on every data-query request (API keys); OAuth already revokes grants of non-admins | Key revocation |
+
+## Access Model
+
+This is the core of the feature. Every request goes through the same five steps.
+
+~~~mermaid
+flowchart LR
+  A[Request + credential] --> B[Resolve principal]
+  B --> C[Resolve access sets]
+  C --> D[Parse + validate against catalog]
+  D --> E[Compile: dataset subqueries joined to access sets]
+  E --> F[Execute in query_api as cio_query, READ ONLY, SET LOCAL org + limits]
+  F --> G[Shape: drop disallowed columns, tag untrusted text, typed errors]
+~~~
+
+### 1. Principal
+
+A principal is resolved from the credential, never from the query.
+
+| Credential | Principal | Org | Role used | Scopes |
+| --- | --- | --- | --- | --- |
+| Dashboard session | User | `currentOrg` from the request, verified by `orgAdminMiddleware` | ADMIN | Implicit `data:read` + `data:read:pii` |
+| API key (`api`, `mcp`) | Key creator | `organization_api_key.organization_id` | Creator's current org role; must be an active ADMIN (`assertOrgAdmin`) | Key `scopes` |
+| OAuth token | Consenting user | Same as above | Must be an active ADMIN (already enforced by `authenticateOAuthAccessTokenService`) | Granted scopes |
+| Zapier key | Not allowed | — | — | — |
+
+### 2. Access sets
+
+Access sets are computed per request, inside the same transaction as the query, so they cannot drift from the data.
+
+~~~sql
+-- v1: org-wide principals
+CREATE VIEW query_api.access_courses WITH (security_barrier = true) AS
+  SELECT co.id
+  FROM course co
+  JOIN "group" g ON g.id = co.group_id
+  WHERE g.organization_id = current_setting('cio.org_id')::uuid
+    AND co.is_template = false;
+
+CREATE VIEW query_api.access_members WITH (security_barrier = true) AS
+  SELECT om.id, om.profile_id
+  FROM organizationmember om
+  WHERE om.organization_id = current_setting('cio.org_id')::uuid;
+~~~
+
+Private courses are included for org-wide principals, because this is an admin surface (see AGENTS.md, Private courses stay out of discovery). Courses whose `status` is not `ACTIVE` are included and carry their `status`, so history stays queryable.
+
+**Phase 4 (tutors)** narrows both sets:
+
+~~~sql
+-- access_courses for a tutor = courses where they are an ADMIN/TUTOR groupmember,
+-- plus courses of cohorts where they are an ADMIN/TUTOR cohort_member,
+-- plus courses of learning paths where they are on the team.
+-- access_members for a tutor = members enrolled (STUDENT) in any access_course.
+~~~
+
+This must reuse the same rule as `isCourseTeamMemberOrOrgAdmin` and `isActiveOrgTutorOfCourseCohort`, extracted into one SQL fragment both call, so the dashboard and the query surface cannot disagree.
+
+### 3. Dataset definition
+
+Each dataset is a view in `query_api`. Every view must:
+
+- start from, or inner join to, `access_courses` or `access_members` (its **tenancy anchor**);
+- select only catalog columns, renamed to their public names;
+- never reference `profile` except through `access_members` and the allowlisted `profile` columns;
+- never reference a table in the **deny list**.
+
+~~~sql
+CREATE VIEW query_api.submissions WITH (security_barrier = true) AS
+SELECT
+  s.id            AS submission_id,
+  s.course_id     AS course_id,
+  s.exercise_id   AS exercise_id,
+  gm.profile_id   AS person_id,
+  ss.label        AS status,
+  s.total         AS score,
+  s.created_at    AS submitted_at,
+  s.updated_at    AS updated_at
+FROM submission s
+JOIN query_api.access_courses ac ON ac.id = s.course_id
+JOIN groupmember gm ON gm.id = s.submitted_by
+JOIN submissionstatus ss ON ss.id = s.status_id;
+~~~
+
+### 4. Compilation
+
+The compiler never appends to customer predicates. It wraps:
+
+~~~sql
+SELECT <customer projections>
+FROM query_api.<dataset> AS t
+[JOIN query_api.<dataset2> AS u ON <catalog join keys>]
+WHERE <customer predicates, parameterized>
+GROUP BY … ORDER BY … LIMIT <min(customer, cap)>
+~~~
+
+Because every `query_api` view already returns only rows in the caller's access sets, the customer's WHERE, including any `OR`, can only remove rows.
+
+### 5. Database enforcement
+
+~~~sql
+CREATE ROLE cio_query NOLOGIN;
+REVOKE ALL ON SCHEMA public FROM cio_query;
+GRANT USAGE ON SCHEMA query_api TO cio_query;
+GRANT SELECT ON ALL TABLES IN SCHEMA query_api TO cio_query;
+-- views are owned by a separate role that has SELECT on the base tables they read.
+~~~
+
+Per request, on a dedicated pool connection:
+
+~~~sql
+BEGIN READ ONLY;
+SET LOCAL ROLE cio_query;
+SET LOCAL cio.org_id = $1;
+SET LOCAL statement_timeout = '5s';
+SET LOCAL idle_in_transaction_session_timeout = '10s';
+SET LOCAL work_mem = '32MB';
+<compiled query>
+COMMIT;
+~~~
+
+If `cio.org_id` is unset, `current_setting('cio.org_id')` raises and the query fails closed. `SET LOCAL` scopes everything to the transaction, so a pooled connection cannot carry one org's setting into another request.
+
+### Why both layers
+
+| Failure | Layer 1 (compiler) | Layer 2 (DB) | Outcome |
+| --- | --- | --- | --- |
+| Compiler forgets a filter | broken | holds | No leak |
+| A view's SQL has a bad join | holds (catalog has no other path) | broken | No leak if the view still anchors; caught by T3 CI check otherwise |
+| Parser bug accepts an unknown identifier | broken | holds (no grant on base tables) | Query error, no leak |
+| `cio.org_id` not set | holds | fails closed | Error |
+
+## Column Classes and Scopes
+
+| Class | Meaning | Examples | Required scope |
+| --- | --- | --- | --- |
+| `id` | Opaque identifiers | `course_id`, `person_id` | `data:read` |
+| `basic` | Non-personal attributes and metrics | `title`, `status`, `score`, timestamps | `data:read` |
+| `pii` | Personal data | `name`, `email`, `avatar_url` | `data:read:pii` |
+| `content` | Free text written by learners (Phase 3) | `answer_text`, `comment_body` | `data:read:pii` |
+
+A query that references a column its credential cannot read fails with `QUERY_COLUMN_FORBIDDEN` naming the column and the missing scope. It is not silently dropped, so results never quietly change shape.
+
+## Dataset Catalog
+
+Tenancy anchor: **C** = `access_courses`, **M** = `access_members`, **O** = table's own `organization_id` = `cio.org_id`.
+
+### v1
+
+| Dataset | Source tables | Anchor | Columns (class) |
+| --- | --- | --- | --- |
+| `courses` | `course` | C | `course_id` (id), `title`, `slug`, `status`, `is_published`, `is_private`, `cost`, `currency`, `created_at` (basic) |
+| `sections` | `course_section` | C | `section_id`, `course_id` (id), `title`, `position` (from `order`), `created_at` (basic) |
+| `lessons` | `lesson` | C | `lesson_id`, `course_id`, `section_id` (id), `title`, `position` (from `order`), `lesson_at`, `created_at` (basic) |
+| `exercises` | `exercise` | C | `exercise_id`, `course_id`, `section_id` (id), `title`, `due_by`, `pass_threshold`, `created_at` (basic) |
+| `people` | `organizationmember` ⨝ `profile` | M | `person_id` (id), `role`, `status`, `joined_at`, `last_active_at` (basic), `name`, `email`, `avatar_url` (pii) |
+| `enrollments` | `groupmember` ⨝ `course` | C ∧ M | `course_id`, `person_id` (id), `role`, `enrolled_at`, `completed_at`, `certificate_earned_at` (basic) |
+| `lesson_completions` | `lesson_completion` ⨝ `lesson` | C ∧ M | `lesson_id`, `course_id`, `person_id` (id), `is_complete`, `updated_at` (basic) |
+| `video_progress` | `lesson_video_progress` ⨝ `lesson` | C ∧ M | `lesson_id`, `course_id`, `person_id` (id), `duration_seconds`, `watched_seconds`, `is_complete`, `completed_at` (basic) |
+| `submissions` | `submission` ⨝ `groupmember` ⨝ `submissionstatus` | C ∧ M | `submission_id`, `course_id`, `exercise_id`, `person_id` (id), `status` (`submissionstatus.label`; whether to also expose `grading_state` / `overall_status` is decided in Phase 1), `score`, `submitted_at`, `updated_at` (basic) |
+| `attendance` | `group_attendance` ⨝ `groupmember` | C ∧ M | `course_id`, `lesson_id`, `person_id` (id), `is_present`, `created_at` (basic) |
+| `certificates` | `course_certificate_issue` | C ∧ M | `certificate_id`, `course_id`, `person_id` (id), `status`, `issued_at`, `expires_at`, `revoked_at` (basic) |
+| `course_completions` | `course_completion_record` | C ∧ M | `course_id`, `person_id` (id), `cycle_number`, `status`, `due_date`, `started_at`, `completed_at`, `valid_until`, `score`, `attempts`, `time_spent_minutes` (basic) |
+| `cohorts` | `cohort` | O | `cohort_id` (id), `name`, `status`, `created_at` (basic) |
+| `cohort_courses` | `cohort_course` | O (via cohort) ∧ C | `cohort_id`, `course_id` (id), `added_at` (basic) |
+| `cohort_members` | `cohort_member` | O (via cohort) ∧ M | `cohort_id`, `person_id` (id), `role`, `joined_at` (basic) |
+| `learning_paths` | `learning_path` | O | `path_id` (id), `name`, `status`, `is_published`, `created_at` (basic) |
+| `path_members` | `learning_path_member` | O (via path) ∧ M | `path_id`, `person_id` (id), `status`, `progress_percent`, `completed_course_count`, `enrolled_at`, `completed_at`, `removed_at` (basic) |
+
+Rules that apply across the catalog:
+
+- `person_id` is `organizationmember.profile_id`, but it only resolves to a person through `people`, which is anchored on the caller's org. Every dataset with a `person_id` joins `access_members` (∧ M), so a shared student's rows in another organization's courses never appear: they fail the course anchor, and their profile is reachable only through this org's membership.
+- Deactivated and archived members are included and carry `people.status`, so historical reporting works. The dashboard's default saved examples filter `status = 'ACTIVE'`.
+- Ids that only exist to join (`submission.submitted_by` and `group_attendance.student_id` → `groupmember.id`, `status_id`) are resolved inside the view and never exposed.
+
+### Phase 3 (content, `data:read:pii`)
+
+| Dataset | Source | Notes |
+| --- | --- | --- |
+| `answers` | `question_answer` ⨝ `submission` ⨝ `question` | `answer_text` (content), `points` (basic). Anchor C via `submission.course_id`, never via `question → exercise` alone. |
+| `questions` | `question` ⨝ `exercise` | `title`, `points`, `question_type` (basic). |
+
+### Deny list (never in the catalog, never granted to the view owner beyond what views read)
+
+`user`, `session`, `account`, `verification`, `jwks`, all `oauth_*`, `organization_api_key`, `organization_sso_config`, `sso_provider`, `organization_token_auth*`, `organization_auth_policy`, `invite_link`, `course_invite`, `organization_invite`, `webhook_*`, `organization_plan`, all `ai_*`, `dead_letter_job`, `job_step`, `media_job`, `instance`, `test_tenant`, `early_adopter_claim`, `waitinglist`, `analytics_login_events`, audit tables, and every `profile` column outside `fullname`, `email`, `avatar_url`.
+
+## CIOQL Language
+
+A strict subset of SQL `SELECT`, close enough that people and LLMs write it from memory.
+
+~~~sql
+SELECT c.title, count(*) AS learners, avg(e.completed_at IS NOT NULL) AS completion_rate
+FROM enrollments e
+JOIN courses c ON c.course_id = e.course_id
+WHERE e.role = 'STUDENT' AND e.enrolled_at >= now() - INTERVAL '90 days'
+GROUP BY c.title
+ORDER BY learners DESC
+LIMIT 50
+~~~
+
+### Grammar (v1)
+
+| Clause | Allowed |
+| --- | --- |
+| `SELECT` | Catalog columns, `*` (expands to columns the credential can read), aliases, arithmetic, `CASE WHEN`, allowlisted functions |
+| `FROM` | One dataset |
+| `JOIN` | Up to 2, `INNER` or `LEFT`, only on catalog join keys (e.g. `course_id`, `person_id`, `lesson_id`, `exercise_id`, `cohort_id`, `path_id`) |
+| `WHERE` / `HAVING` | `= != < <= > >=`, `IN (…)` (≤ 100 values), `BETWEEN`, `IS [NOT] NULL`, `LIKE` / `ILIKE` (prefix or contains), `AND OR NOT` |
+| `GROUP BY` / `ORDER BY` | Columns or select aliases |
+| `LIMIT` / `OFFSET` | `LIMIT` ≤ 1,000 (API, MCP) or 50,000 (export). Default 100. |
+| Aggregates | `count`, `count(DISTINCT …)`, `sum`, `avg`, `min`, `max` |
+| Functions | `date_trunc`, `now`, `coalesce`, `lower`, `upper`, `round`, `extract` |
+| Literals | strings, numbers, booleans, `NULL`, `INTERVAL` |
+
+Everything else is a parse error: subqueries, CTEs, `UNION`, window functions, casts to arbitrary types, any function not listed, comments, multiple statements, and quoted identifiers.
+
+### Implementation
+
+- Parser: a hand-written recursive-descent parser or a small grammar (e.g. Ohm or Chevrotain) in `packages/utils/src/query-language/`, producing a typed AST. We do not use a general SQL parser and then strip features: an allowlist grammar fails closed.
+- Validator: resolves every identifier against the catalog, checks join keys, types, column classes against scopes, and limits.
+- Compiler: AST → Drizzle `sql` template in `packages/db/src/queries/data-query/compile.ts`, emitting only `query_api.*` relations and bound parameters.
+
+### Limits
+
+| Limit | Value |
+| --- | --- |
+| Query text | 10,000 characters |
+| AST nodes | 500 |
+| Joins | 2 |
+| Selected columns | 50 |
+| `IN` list | 100 values |
+| Rows returned | 1,000 (API, MCP), 50,000 (export) |
+| `statement_timeout` | 5 s (interactive), 30 s (export) |
+| Concurrent queries per org | 2 |
+| Rate | 60 queries / minute per key, 20 / minute per dashboard user |
+
+### Errors
+
+All errors are typed and never include Postgres text.
+
+| Code | When | Message includes |
+| --- | --- | --- |
+| `QUERY_PARSE_ERROR` | Grammar violation | Line, column, expected tokens |
+| `QUERY_UNKNOWN_DATASET` | Not in catalog | Closest dataset names |
+| `QUERY_UNKNOWN_COLUMN` | Not in dataset | Closest column names |
+| `QUERY_INVALID_JOIN` | Join not on a catalog key | Allowed keys for the pair |
+| `QUERY_COLUMN_FORBIDDEN` | Column class needs a missing scope | Column, required scope |
+| `QUERY_LIMIT_EXCEEDED` | Any limit above | Which limit and its value |
+| `QUERY_TIMEOUT` | `statement_timeout` hit | Suggestion: add a date filter or aggregate |
+| `QUERY_BUSY` | Org concurrency cap | Retry-after |
+
+"Closest name" suggestions come from the catalog only, never from data.
+
+## Functional Requirements
+
+### Dashboard (org admin) — `prototypes/data-query/query-editor.html`
+
+- Location: **Analytics → Query**, visible to org admins only.
+- Left: schema browser listing datasets, their columns, types and class badges (PII is marked). Clicking a column inserts it.
+- Center: editor with syntax highlighting, autocomplete from the catalog, and `Cmd/Ctrl+Enter` to run.
+- Bottom: results table with row count, duration and a "capped at 1,000 rows" notice when hit; **Export CSV** runs the same query with the export limits.
+- Examples menu with 6 starter queries (completion by course, overdue exercises, certificates expiring in 30 days, inactive learners, cohort progress, path completion).
+- States: empty (no query yet, examples shown), running (cancel button), error (code, message, caret at position, suggestions), timeout, row cap reached, no rows.
+- All copy through translation keys.
+
+### API key dialog — `prototypes/data-query/api-key-scopes.html`
+
+- New scope group **Data query** with `data:read` and `data:read:pii`. Selecting `data:read:pii` selects `data:read`.
+- Helper text explains that PII scope includes names and emails of every member in the organization.
+
+### Public API
+
+| Method | Path | Scope | Body / Response |
+| --- | --- | --- | --- |
+| `GET` | `/public-api/v1/data/schema` | `data:read` | Catalog: datasets, columns, types, classes, join keys. Columns the key cannot read are listed with `readable: false`. |
+| `POST` | `/public-api/v1/data/query` | `data:read` | `{ query: string, limit?: number }` → `{ columns: [{ name, type }], rows: unknown[][], rowCount, truncated, durationMs }` |
+
+Both routes return a single shape (AGENTS.md route rule). OpenAPI docs under `apps/docs/content/docs/api/`.
+
+### MCP
+
+| Tool | Maps to | Notes |
+| --- | --- | --- |
+| `get_data_schema` | `GET /public-api/v1/data/schema` | |
+| `query_data` | `POST /public-api/v1/data/query` | Description includes the grammar summary and 3 examples. Output wraps rows in a block labelled as untrusted organization data, mirroring PostHog's taxonomy warning. |
+
+Both are added to `MCP_V1_ROUTE_TOOL_MAP` in `apps/api/src/middlewares/v1-mcp-usage.ts` and counted as automation usage.
+
+## Technical Design
+
+### Layering
+
+1. **Validation** — `packages/utils/src/validation/data-query/`: `ZDataQueryRequest`, response schema, limit constants in `packages/utils/src/constants/data-query.ts`.
+2. **Language** — `packages/utils/src/query-language/`: tokenizer, parser, AST types, catalog types, validator. Pure, no DB.
+3. **Catalog** — `packages/db/src/queries/data-query/catalog.ts`: dataset definitions (public name, view name, columns with type and class, join keys, anchor). One source of truth for the parser, validator, schema endpoint and the CI check.
+4. **Migration** — one migration adding the `query_api` schema, views, `cio_query` and the view-owner role and grants.
+5. **Queries** — `packages/db/src/queries/data-query/run.ts`: opens the read-only transaction on a dedicated pool, sets session values, executes, maps errors.
+6. **Service** — `apps/api/src/services/data-query/`: principal → scopes, concurrency guard (Redis semaphore keyed by org), calls run, shapes output.
+7. **Routes** — dashboard: `/data-query` mounted in `app.ts` (auth + org admin). Public: `/public-api/v1/data`, with `assertOrgAdmin(orgId, actorId)` in the service. `publicApiScopesMiddleware` currently lets `public_api:*` through every route, so it needs an explicit carve-out requiring `data:read` for `/v1/data/*`.
+8. **MCP** — `packages/mcp/src/tools/data-query.ts`.
+9. **Dashboard** — `apps/dashboard/src/lib/features/data-query/` with API class, `utils/types.ts` inferred from the RPC client, and the page under the Analytics menu.
+
+### Connection pool
+
+A separate `postgres` client (`queryApiDb`) with `max` 10 connections, so data queries cannot exhaust the main pool. In Phase 2 it points at a replica via `QUERY_API_DATABASE_URL`, falling back to `DATABASE_URL`.
+
+### CI guard
+
+A test loads every `query_api` view definition from `pg_views` and fails if a view does not reference `access_courses`, `access_members` or `current_setting('cio.org_id')`, or references a deny-listed table. A second test asserts the catalog and `pg_views` match one-to-one.
+
+## Implementation Order
+
+### Phase 0 — Prerequisites on the existing analytics path
+
+1. Add `SET LOCAL statement_timeout` to `runAnalyticsQuery`.
+2. Extract the course-team access rule used by `isCourseTeamMemberOrOrgAdmin` and `isActiveOrgTutorOfCourseCohort` into one SQL fragment.
+
+### Phase 1 — Isolation spike (no language yet)
+
+1. Migration: `query_api` schema, `access_courses`, `access_members`, three views (`courses`, `people`, `submissions`), roles and grants.
+2. `run.ts` with the transaction wrapper.
+3. Two-org isolation test suite (see Acceptance Criteria 1–4) against these three views.
+4. CI guard.
+
+Ship nothing user-facing until this is green.
+
+### Phase 2 — Language and v1 surfaces
+
+1. Parser, validator, compiler with unit tests and a fuzz suite.
+2. Remaining v1 views.
+3. Public API routes, MCP tools, usage mapping, scopes.
+4. Dashboard page.
+5. Separate pool; replica routing behind `QUERY_API_DATABASE_URL`.
+6. Docs: API reference, MCP docs, help-center article.
+
+Build checks:
+
+~~~bash
+pnpm --filter @cio/api^... build && pnpm --filter @cio/api build
+pnpm --filter @cio/dashboard^... build && pnpm --filter @cio/dashboard build
+pnpm format:check
+~~~
+
+### Phase 3 — Content datasets
+
+`answers`, `questions`, untrusted-text envelope, `data:read:pii` enforcement for content.
+
+### Phase 4 — Tutor access
+
+Tutor principals from dashboard sessions; narrowed `access_courses` / `access_members` via the shared fragment; tutor rows in the isolation matrix.
+
+### Phase 5 — Candidates
+
+Saved queries, scheduled CSV delivery, charts on results, rollup tables for expensive datasets.
+
+## Acceptance Criteria
+
+1. **Two-org fixture.** Org A and org B, a student enrolled in courses of both, a course in org B with the same title as one in org A, a private course, a template course, a deactivated member, and a child organization of A.
+2. **Per-dataset isolation.** For every dataset, `SELECT * FROM <dataset>` as org A returns only rows whose course or member belongs to A, and none of the shared student's org B activity.
+3. **Foreign-id probing.** Filtering any id column by an org B id returns zero rows with the same response shape and status as a non-existent id.
+4. **Predicate escape.** Generated queries with `OR`, `NOT`, `IS NULL` and `LEFT JOIN` combinations (at least 1,000 per dataset in the fuzz suite) never return a foreign row.
+5. **DB backstop.** With the compiler bypassed, `cio_query` cannot select from any base table, and every view returns nothing when `cio.org_id` is set to org B for org A's data. With `cio.org_id` unset, every view raises.
+6. **Child org.** Org A sees none of its child organization's data.
+7. **Scopes.** A key with `data:read` only gets `QUERY_COLUMN_FORBIDDEN` for `people.email`; `public_api:*` alone gets 403 on both routes; a Zapier key gets 403.
+8. **Limits.** Every limit in the Limits table returns `QUERY_LIMIT_EXCEEDED` or `QUERY_TIMEOUT`/`QUERY_BUSY` as specified, and a timed-out query leaves no open transaction.
+9. **No error leakage.** No response body contains a Postgres error message, table name outside the catalog, or SQL text.
+10. **Parity.** Dashboard, public API and MCP return identical results for the same query and principal.
+11. **Read-only.** Any attempt at a write keyword is a parse error, and the transaction is `READ ONLY`.
+12. **Zero regression** on existing analytics, public API and MCP tests.
+13. **All copy uses translation keys**, and locale files are updated.
+
+## Scalability
+
+- **Interactive queries hit live OLTP tables.** Most organizations are small, and the anchor joins use indexed foreign keys. Phase 1 must measure against a seeded 5,000-learner org (the analytics PRD's benchmark) with the `EXPLAIN` of each view.
+- **Isolation of load.** Separate pool, per-org concurrency of 2, `statement_timeout`, `work_mem` cap and rate limits bound one org's share of the primary.
+- **Replica (Phase 2).** Moves query load off the primary; replica lag of seconds is acceptable for reporting and is shown as "data as of" when known.
+- **Rollups (Phase 5).** If a dataset's p95 exceeds 2 s at the benchmark, back it with a rollup table refreshed by the jobs worker. The catalog hides the switch from customers.
+- **Indexes.** Add only after measuring; candidates are `(course_id, profile_id)` on progress tables and `(course_id, created_at)` on `submission`.
+- **No warehouse in v1.** Per-tenant data is small and relational; a warehouse adds a second copy of every tenant to secure.
+
+## Risks and Mitigations
+
+| Risk | Mitigation |
+| --- | --- |
+| A new view forgets its anchor | CI guard on `pg_views`; catalog and views must match; review checklist in the PR template for `query_api` migrations. |
+| Schema changes silently change a view | Views are recreated in migrations; Drizzle migration CI fails on dependent-view errors; isolation tests run on every PR touching `packages/db`. |
+| Customers depend on dataset shape | Catalog is versioned (`v1`); columns are only added, never renamed, within a version. |
+| LLM-generated queries are expensive | Low default `LIMIT`, timeouts with actionable messages, per-org concurrency. |
+| PII exported in bulk | Separate `data:read:pii` scope; export actions logged to `automation_change_log` or a new audit entry with query hash and row count. |
+| Tutor scoping logic diverges from the dashboard | One shared SQL fragment, tested from both callers (Phase 0). |
+| Prompt injection through learner text | Content datasets deferred; untrusted envelope and MCP instructions when shipped. |
+| Keys outlive their creator's admin role | Data-query services call `assertOrgAdmin(orgId, actorId)` on every request, as most `/v1` services already do. |
+
+## Open Questions
+
+1. **Tutor-created credentials (Phase 4).** Keys are admin-only today. If tutors can later create keys, should a tutor key query with that tutor's narrowed access sets, matching how the rest of `/v1` treats a key as its creator?
+2. **Tutor priority.** Is tutor access needed for the requesting customer, or is admin-only enough for v1?
+3. **Plan gating.** Which plans get the feature, and does each query consume automation credits like other MCP tools?
+4. **Retention of query logs.** Do we store query text for support and abuse review, and for how long?
