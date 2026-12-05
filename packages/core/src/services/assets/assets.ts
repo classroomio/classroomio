@@ -986,6 +986,8 @@ export async function updateTranscriptForOrganizationAssetService(
 
 export const HLS_COOKIE_NAME = 'cio_hls';
 const HLS_COOKIE_TTL_SECONDS = 15 * 60;
+export const HLS_PLAYBACK_URL_TTL_SECONDS = 4 * 60 * 60;
+export const HLS_PATH_TOKEN_SEGMENT = 't';
 
 function base64UrlEncode(input: ArrayBuffer | Uint8Array): string {
   const bytes = input instanceof Uint8Array ? input : new Uint8Array(input);
@@ -1007,7 +1009,10 @@ async function hmacSha256(secret: string, message: string): Promise<string> {
  * base64url(`{aid, exp}`). No entitlement check — callers must verify
  * access before calling this.
  */
-export async function mintHlsToken(assetId: string): Promise<{
+export async function mintHlsToken(
+  assetId: string,
+  ttlSeconds = HLS_COOKIE_TTL_SECONDS
+): Promise<{
   token: string;
   expiresAt: string;
   cookieName: string;
@@ -1019,7 +1024,7 @@ export async function mintHlsToken(assetId: string): Promise<{
   }
 
   const now = Math.floor(Date.now() / 1000);
-  const exp = now + HLS_COOKIE_TTL_SECONDS;
+  const exp = now + ttlSeconds;
   const payload = base64UrlEncode(Buffer.from(JSON.stringify({ aid: assetId, exp })));
   const signature = await hmacSha256(secret, payload);
 
@@ -1027,8 +1032,24 @@ export async function mintHlsToken(assetId: string): Promise<{
     token: `${payload}.${signature}`,
     expiresAt: new Date(exp * 1000).toISOString(),
     cookieName: `${HLS_COOKIE_NAME}_${assetId}`,
-    maxAgeSeconds: HLS_COOKIE_TTL_SECONDS
+    maxAgeSeconds: ttlSeconds
   };
+}
+
+/**
+ * An absolute HLS manifest URL carrying its own signed token in the path, for players that cannot send the
+ * `cio_hls` cookie. `manifestPath` is the manifest's key relative to the asset, so a nested layout such as
+ * `hls/master.m3u8` keeps working. Playlist entries are relative, so every segment request inherits the token.
+ * @throws AppError 503 when HLS signing is not configured.
+ */
+export async function signHlsPlaybackUrl(
+  assetId: string,
+  manifestPath = 'master.m3u8'
+): Promise<{ url: string; expiresAt: string }> {
+  const { token, expiresAt } = await mintHlsToken(assetId, HLS_PLAYBACK_URL_TTL_SECONDS);
+  const origin = (process.env.PUBLIC_SERVER_URL || '').replace(/\/+$/, '');
+
+  return { url: `${origin}/hls/${assetId}/${HLS_PATH_TOKEN_SEGMENT}/${token}/${manifestPath}`, expiresAt };
 }
 
 export interface VerifiedHlsToken {
