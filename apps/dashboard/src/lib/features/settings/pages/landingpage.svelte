@@ -366,4 +366,4 @@
   </section>
 </div>
 
-<ThemePreviewDialog />
+<ThemePreviewDialog onApply={handleApplyTheme} />
