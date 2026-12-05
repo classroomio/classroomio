@@ -1,13 +1,47 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { page } from '$app/stores';
-  import type { BlogPost } from '$lib/utils/types';
+  import type { BlogPost, ChangelogEntry } from '$lib/utils/types';
   import PrototypeHead from '$lib/components/homepage/prototype-head.svelte';
   import StoryCarousel from '$lib/components/homepage/story-carousel.svelte';
   import CtaSection from '$lib/components/homepage/cta-section.svelte';
   import { loadPrototypeScripts } from '$lib/utils/load-prototype-scripts';
 
   let { data } = $props();
+
+  let changelogPosts = $state<BlogPost[]>([]);
+
+  const posts = $derived(
+    [...data.posts, ...changelogPosts].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+  );
+
+  async function loadChangelogPosts() {
+    try {
+      const response = await fetch('/api/changelog');
+
+      if (!response.ok) return;
+
+      const { entries } = (await response.json()) as { entries: ChangelogEntry[] };
+
+      changelogPosts = entries.map((entry) => ({
+        title: entry.title,
+        slug: entry.id,
+        description: entry.summary ?? '',
+        tags: ['Company Update', ...entry.tags],
+        author: 'ClassroomIO',
+        imageUrl: entry.coverUrl ?? '/blog/best.jpg',
+        role: 'Product Updates',
+        avatar: '/blog/best.jpg',
+        date: entry.publishedAt,
+        categories: [] as BlogPost['categories'],
+        published: true,
+        source: 'changelog' as const,
+        externalUrl: entry.url
+      }));
+    } catch (error) {
+      console.error('loading changelog posts error:', error);
+    }
+  }
 
   type CategoryKey =
     | 'elearning'
@@ -99,7 +133,7 @@
 
   const activeCategories = $derived(
     Object.keys(CATEGORY_LABELS).filter((key) =>
-      data.posts.some((post) => getPostCategories(post).includes(key as CategoryKey))
+      posts.some((post) => getPostCategories(post).includes(key as CategoryKey))
     ) as CategoryKey[]
   );
 
@@ -117,7 +151,11 @@
     }
   });
 
-  onMount(() => loadPrototypeScripts(['/home/kit.js', '/home/stories.js', '/home/flow.js', '/home/resources.js']));
+  onMount(() => {
+    void loadChangelogPosts();
+
+    return loadPrototypeScripts(['/home/kit.js', '/home/stories.js', '/home/flow.js', '/home/resources.js']);
+  });
 </script>
 
 <PrototypeHead />
@@ -175,7 +213,7 @@
       >
     </div>
     <div class="bl-grid" data-blog-grid>
-      {#each data.posts as post, index (post.slug)}
+      {#each posts as post, index (post.slug)}
         {@const primaryCat = getPrimaryCategory(post)}
         {@const allCats = getPostCategories(post).join(' ')}
         <a
