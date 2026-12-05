@@ -219,7 +219,7 @@
   .b-thumb {
     width: 100%;
     height: 100%;
-    object-fit: cover;
+    object-fit: contain;
     border-radius: var(--radius, 10px);
   }
 

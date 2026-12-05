@@ -1,12 +1,12 @@
 ---
 title: 'Introducing the New ClassroomIO: Customer Education and Its Many Possibilities'
 description: 'Customer education for products that need guided training. Build training once for every customer and prove who is trained.'
-imageUrl: 'https://classroomio.com/blog/introducing-new-classroomio.png'
+imageUrl: '/blog/classroomio-v1-launch-header.webp'
 date: '2026-12-03'
 author: Rotimi-Ibitoye Faith
 avatar: https://assets.cdn.clsrio.com/www/team/faith/faith-192x192.png
 role: Growth Marketer
-tags: ['Customer Education', 'Product', 'Launch Week']
+tags: ['Customer Education']
 published: true
 ---
 
