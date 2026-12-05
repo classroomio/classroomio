@@ -585,7 +585,7 @@ Add:
 * A per-gap "+" for precise insertion, quiet/low-contrast at rest and only clearly visible (accent color) on hover or focus
 * A drag handle and move up/down controls on every block for reordering
 * A newly inserted block is briefly highlighted and auto-scrolled into view
-* A scroll-position indicator — one dash per block, fixed beside the canvas, with a hover/focus card listing each block's number, type and headline — highlights the block currently in view and jumps to a block on click. Present on the desktop and empty-lesson screens; the mobile frame keeps native scrolling with no rail.
+* A scroll-position indicator — one dash per block, fixed beside the canvas, with a hover/focus tooltip showing that block's type and headline — highlights the block currently in view and jumps to a block on click. Present on the desktop and empty-lesson screens; the mobile frame keeps native scrolling with no rail.
 
 ## Add Content
 

@@ -342,58 +342,43 @@
     <div class="ui:relative ui:flex ui:items-start ui:gap-2">
       {#if showRail}
         <aside
-          class="ui:group/rail ui:fixed ui:top-1/2 ui:z-20 ui:hidden ui:shrink-0 ui:-translate-y-1/2 ui:flex-col ui:items-start ui:py-1 ui:lg:-ml-10 ui:lg:flex"
+          class="ui:fixed ui:top-1/2 ui:z-20 ui:hidden ui:shrink-0 ui:-translate-y-1/2 ui:flex-col ui:items-start ui:py-1 ui:lg:-ml-10 ui:lg:flex"
           aria-label={scrollRailLabel}
         >
           {#each orderedItems as item, index (item.id)}
             {@const active = activeItemId === item.id}
+            {@const title = itemTitle?.(item, index) ?? goToBlockLabel(index + 1)}
+            {@const description = itemDescription?.(item, index)}
             <button
               type="button"
               onclick={() => scrollToItem(item.id)}
               aria-label={goToBlockLabel(index + 1)}
               aria-current={active ? 'true' : undefined}
-              class="ui:group/tick ui:flex ui:h-2.5 ui:w-6 ui:cursor-pointer ui:items-center ui:pl-1"
+              class="ui:group/tick ui:relative ui:flex ui:h-2.5 ui:w-6 ui:cursor-pointer ui:items-center ui:pl-1"
             >
               <span
                 class="ui:block ui:rounded-full ui:transition-all {active
                   ? 'ui:bg-primary ui:h-0.5 ui:w-4'
-                  : 'ui:bg-muted-foreground/40 ui:group-hover/tick:bg-muted-foreground ui:h-px ui:w-2.5'}"
+                  : 'ui:bg-muted-foreground/40 ui:group-hover/tick:bg-muted-foreground ui:group-focus-visible/tick:bg-muted-foreground ui:h-px ui:w-2.5 ui:group-hover/tick:w-4 ui:group-focus-visible/tick:w-4'}"
               ></span>
+
+              <span
+                aria-hidden="true"
+                class="ui:invisible ui:absolute ui:top-1/2 ui:left-full ui:-translate-y-1/2 ui:pl-2 ui:opacity-0 ui:transition-opacity ui:group-hover/tick:visible ui:group-hover/tick:opacity-100 ui:group-focus-visible/tick:visible ui:group-focus-visible/tick:opacity-100"
+              >
+                <span
+                  class="ui:bg-popover ui:text-popover-foreground ui:block ui:w-64 ui:rounded-lg ui:border ui:px-3 ui:py-2 ui:text-left ui:shadow-md"
+                >
+                  <span class="ui:block ui:truncate ui:text-sm ui:font-medium">{title}</span>
+                  {#if description}
+                    <span class="ui:text-muted-foreground ui:mt-0.5 ui:line-clamp-3 ui:block ui:text-sm">
+                      {description}
+                    </span>
+                  {/if}
+                </span>
+              </span>
             </button>
           {/each}
-
-          <div
-            aria-hidden="true"
-            class="ui:invisible ui:absolute ui:top-1/2 ui:left-full ui:-translate-y-1/2 ui:pl-2 ui:opacity-0 ui:transition-opacity ui:group-hover/rail:visible ui:group-hover/rail:opacity-100 ui:group-focus-within/rail:visible ui:group-focus-within/rail:opacity-100"
-          >
-            <div
-              class="ui:bg-popover ui:text-popover-foreground ui:max-h-80 ui:w-64 ui:overflow-y-auto ui:rounded-lg ui:border ui:p-1 ui:shadow-md"
-            >
-              {#each orderedItems as item, index (item.id)}
-                {@const active = activeItemId === item.id}
-                {@const description = itemDescription?.(item, index)}
-                <button
-                  type="button"
-                  tabindex="-1"
-                  onclick={() => scrollToItem(item.id)}
-                  class="ui:hover:bg-muted ui:flex ui:w-full ui:cursor-pointer ui:items-baseline ui:gap-2 ui:rounded-md ui:px-2 ui:py-1.5 ui:text-left ui:text-sm {active
-                    ? 'ui:bg-muted ui:font-medium'
-                    : ''}"
-                >
-                  <span class="ui:text-muted-foreground ui:w-5 ui:shrink-0 ui:text-xs ui:tabular-nums">{index + 1}</span
-                  >
-                  <span class="ui:min-w-0 ui:flex-1">
-                    <span class="ui:block ui:truncate">{itemTitle?.(item, index) ?? goToBlockLabel(index + 1)}</span>
-                    {#if description}
-                      <span class="ui:text-muted-foreground ui:block ui:truncate ui:text-xs ui:font-normal"
-                        >{description}</span
-                      >
-                    {/if}
-                  </span>
-                </button>
-              {/each}
-            </div>
-          </div>
         </aside>
       {/if}
 

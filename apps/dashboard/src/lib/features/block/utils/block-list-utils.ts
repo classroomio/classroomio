@@ -83,8 +83,10 @@ function toPlainText(html: string): string {
  * @returns an empty string when the block has nothing to show.
  */
 export function getBlockHeadline(block: BlockViewModel): string {
-  const data = block.data as Partial<Record<'name' | 'title' | 'heading' | 'alt', unknown>>;
-  const named = [data.name, data.title, data.heading, data.alt].find(
+  const data = block.data as Partial<Record<'name' | 'title' | 'heading' | 'alt' | 'fileName', unknown>> & {
+    metadata?: { title?: unknown };
+  };
+  const named = [data.name, data.title, data.heading, data.metadata?.title, data.fileName, data.alt].find(
     (value): value is string => typeof value === 'string' && value.trim() !== ''
   );
   const text = named?.trim() ?? (block.type === 'note' ? toPlainText(block.content) : '');
