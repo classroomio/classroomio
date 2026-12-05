@@ -5,7 +5,7 @@
   import { BorderBeam } from '../../animation/border-beam';
   import ClockIcon from '@lucide/svelte/icons/clock';
   import TagIcon from '@lucide/svelte/icons/tag';
-  import { getCourseTypeLandingMeta, getPrimaryCourseTag } from '../landing-page-utils';
+  import { getCourseTypeLandingMeta, getOptionalCourseCoverImage, getPrimaryCourseTag } from '../landing-page-utils';
 
   interface Props {
     course: CourseItem;
@@ -17,6 +17,7 @@
 
   const courseTypeMeta = $derived(getCourseTypeLandingMeta(course));
   const primaryTag = $derived(getPrimaryCourseTag(course));
+  const cover = $derived(getOptionalCourseCoverImage(course));
   const href = $derived.by(() => {
     if (disableCourseLinks) return undefined;
 
@@ -41,9 +42,9 @@
     colorTo="color-mix(in oklab, var(--landing-accent) 65%, white)"
   />
   <div class="ui:flex ui:h-full ui:flex-col ui:@lg:flex-row ui:gap-6">
-    {#if course.bannerImage}
+    {#if cover}
       <img
-        src={course.bannerImage}
+        src={cover}
         alt={course.title}
         class="ui:w-full ui:@lg:w-48 ui:@lg:shrink-0 ui:h-48 ui:object-cover ui:rounded-2xl ui:group-hover:scale-[1.02] ui:transition-transform ui:duration-500"
       />

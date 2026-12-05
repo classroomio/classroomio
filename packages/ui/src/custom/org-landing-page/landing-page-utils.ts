@@ -18,18 +18,13 @@ export function isFeaturedCourseShown(featuredCourse?: OrgLandingPageFeaturedCou
   return featuredCourse?.enabled !== false;
 }
 
+/** First non-empty of `bannerImage` / `image`, or undefined when the course has no cover. */
+export function getOptionalCourseCoverImage(course: CourseItem): string | undefined {
+  return course.bannerImage?.trim() || course.image?.trim() || undefined;
+}
+
 export function getCourseCoverImage(course: CourseItem): string {
-  const bannerImage = course.bannerImage?.trim();
-  if (bannerImage) {
-    return bannerImage;
-  }
-
-  const image = course.image?.trim();
-  if (image) {
-    return image;
-  }
-
-  return DEFAULT_COURSE_BANNER_IMAGE;
+  return getOptionalCourseCoverImage(course) ?? DEFAULT_COURSE_BANNER_IMAGE;
 }
 
 export function getPrimaryCourseTag(course: CourseItem) {
