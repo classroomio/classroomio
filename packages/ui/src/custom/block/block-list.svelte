@@ -83,6 +83,9 @@
   }: Props = $props();
 
   const DOTS_AUTO_ACTIVE_SUPPRESSION_MS = 900;
+  const TICK_BASE_PX = 10;
+  const TICK_ACTIVE_PX = 16;
+  const TICK_MAGNIFIED_PX = [28, 20, 14];
   const HIGHLIGHT_MS = 1600;
   const DRAG_END_GRACE_MS = 250;
   const flipDurationMs = 180;
@@ -95,6 +98,7 @@
   let dragHintDismissed = $state(true);
   let activeMenuGapIndex = $state<number | null>(null);
   let railTooltipDismissed = $state(false);
+  let hoveredTickIndex = $state<number | null>(null);
   let suppressAutoActiveUntil = 0;
   let scrollFrame: number | undefined;
 
@@ -275,6 +279,15 @@
     onAdd?.(type, index);
   }
 
+  function getTickWidthPx(index: number, active: boolean) {
+    const baseWidth = active ? TICK_ACTIVE_PX : TICK_BASE_PX;
+    if (hoveredTickIndex === null) return baseWidth;
+
+    const magnifiedWidth = TICK_MAGNIFIED_PX[Math.abs(index - hoveredTickIndex)] ?? 0;
+
+    return Math.max(baseWidth, magnifiedWidth);
+  }
+
   function scrollToItem(itemId: string) {
     activeItemId = itemId;
     suppressAutoActiveUntil = Date.now() + DOTS_AUTO_ACTIVE_SUPPRESSION_MS;
@@ -347,7 +360,10 @@
       {#if showRail}
         <aside
           data-dismissed={railTooltipDismissed}
-          onpointerleave={() => (railTooltipDismissed = false)}
+          onpointerleave={() => {
+            railTooltipDismissed = false;
+            hoveredTickIndex = null;
+          }}
           class="ui:group/rail ui:fixed ui:top-1/2 ui:z-20 ui:hidden ui:shrink-0 ui:-translate-y-1/2 ui:flex-col ui:items-start ui:py-1 ui:lg:-ml-10 ui:lg:flex"
           aria-label={scrollRailLabel}
         >
@@ -361,15 +377,26 @@
               aria-label={description
                 ? `${goToBlockLabel(index + 1)}: ${title} — ${description}`
                 : `${goToBlockLabel(index + 1)}: ${title}`}
-              onpointerenter={() => (railTooltipDismissed = false)}
-              onfocus={() => (railTooltipDismissed = false)}
+              onpointerenter={() => {
+                railTooltipDismissed = false;
+                hoveredTickIndex = index;
+              }}
+              onfocus={() => {
+                railTooltipDismissed = false;
+                hoveredTickIndex = index;
+              }}
+              onblur={() => {
+                if (hoveredTickIndex === index) hoveredTickIndex = null;
+              }}
               aria-current={active ? 'true' : undefined}
-              class="ui:group/tick ui:relative ui:flex ui:h-2.5 ui:w-6 ui:cursor-pointer ui:items-center ui:pl-1"
+              class="ui:group/tick ui:relative ui:flex ui:h-2.5 ui:w-8 ui:cursor-pointer ui:items-center ui:pl-1"
             >
               <span
+                style:width="{getTickWidthPx(index, active)}px"
+                style:height="{active || hoveredTickIndex === index ? 2 : 1}px"
                 class="ui:block ui:rounded-full ui:transition-all {active
-                  ? 'ui:bg-primary ui:h-0.5 ui:w-4'
-                  : 'ui:bg-muted-foreground/40 ui:group-hover/tick:bg-muted-foreground ui:group-focus-visible/tick:bg-muted-foreground ui:h-px ui:w-2.5 ui:group-hover/tick:w-4 ui:group-focus-visible/tick:w-4'}"
+                  ? 'ui:bg-primary'
+                  : 'ui:bg-muted-foreground/40 ui:group-hover/tick:bg-muted-foreground ui:group-focus-visible/tick:bg-muted-foreground'}"
               ></span>
 
               <span

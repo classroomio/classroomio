@@ -120,5 +120,9 @@ export function getBlockHeadline(block: BlockViewModel): string {
   ]);
   const text = named?.trim() ?? (block.type === 'note' ? toPlainText(block.content) : '');
 
-  return text.length > HEADLINE_MAX_LENGTH ? `${text.slice(0, HEADLINE_MAX_LENGTH).trimEnd()}…` : text;
+  const characters = Array.from(text);
+
+  return characters.length > HEADLINE_MAX_LENGTH
+    ? `${characters.slice(0, HEADLINE_MAX_LENGTH).join('').trimEnd()}…`
+    : text;
 }

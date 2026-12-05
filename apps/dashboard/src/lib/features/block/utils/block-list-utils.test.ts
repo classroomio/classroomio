@@ -38,6 +38,12 @@ describe('getBlockHeadline', () => {
     );
   });
 
+  it('truncates without splitting a surrogate pair', () => {
+    const block = createBlock('document', { name: `${'a '.repeat(29)}a😀 and more text after` });
+
+    expect(getBlockHeadline(block)).toBe(`${'a '.repeat(29)}a😀…`);
+  });
+
   it('truncates long text and returns empty when there is nothing to show', () => {
     const long = createBlock('note', {}, `<p>${'word '.repeat(30)}</p>`);
 
