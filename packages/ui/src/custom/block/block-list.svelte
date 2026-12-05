@@ -94,6 +94,7 @@
   let rootElement = $state<HTMLDivElement | undefined>();
   let dragHintDismissed = $state(true);
   let activeMenuGapIndex = $state<number | null>(null);
+  let railTooltipDismissed = $state(false);
   let suppressAutoActiveUntil = 0;
   let scrollFrame: number | undefined;
 
@@ -299,7 +300,10 @@
 
 <svelte:window
   onkeydown={(event) => {
-    if (event.key === 'Escape') activeMenuGapIndex = null;
+    if (event.key !== 'Escape') return;
+
+    activeMenuGapIndex = null;
+    railTooltipDismissed = true;
   }}
   onclick={() => {
     if (activeMenuGapIndex !== null) activeMenuGapIndex = null;
@@ -342,7 +346,9 @@
     <div class="ui:relative ui:flex ui:items-start ui:gap-2">
       {#if showRail}
         <aside
-          class="ui:fixed ui:top-1/2 ui:z-20 ui:hidden ui:shrink-0 ui:-translate-y-1/2 ui:flex-col ui:items-start ui:py-1 ui:lg:-ml-10 ui:lg:flex"
+          data-dismissed={railTooltipDismissed}
+          onpointerleave={() => (railTooltipDismissed = false)}
+          class="ui:group/rail ui:fixed ui:top-1/2 ui:z-20 ui:hidden ui:shrink-0 ui:-translate-y-1/2 ui:flex-col ui:items-start ui:py-1 ui:lg:-ml-10 ui:lg:flex"
           aria-label={scrollRailLabel}
         >
           {#each orderedItems as item, index (item.id)}
@@ -352,7 +358,11 @@
             <button
               type="button"
               onclick={() => scrollToItem(item.id)}
-              aria-label={goToBlockLabel(index + 1)}
+              aria-label={description
+                ? `${goToBlockLabel(index + 1)}: ${title} — ${description}`
+                : `${goToBlockLabel(index + 1)}: ${title}`}
+              onpointerenter={() => (railTooltipDismissed = false)}
+              onfocus={() => (railTooltipDismissed = false)}
               aria-current={active ? 'true' : undefined}
               class="ui:group/tick ui:relative ui:flex ui:h-2.5 ui:w-6 ui:cursor-pointer ui:items-center ui:pl-1"
             >
@@ -364,7 +374,7 @@
 
               <span
                 aria-hidden="true"
-                class="ui:invisible ui:absolute ui:top-1/2 ui:left-full ui:-translate-y-1/2 ui:pl-2 ui:opacity-0 ui:transition-opacity ui:group-hover/tick:visible ui:group-hover/tick:opacity-100 ui:group-focus-visible/tick:visible ui:group-focus-visible/tick:opacity-100"
+                class="ui:group-data-[dismissed=true]/rail:hidden ui:invisible ui:absolute ui:top-1/2 ui:left-full ui:-translate-y-1/2 ui:pl-2 ui:opacity-0 ui:transition-opacity ui:group-hover/tick:visible ui:group-hover/tick:opacity-100 ui:group-focus-visible/tick:visible ui:group-focus-visible/tick:opacity-100"
               >
                 <span
                   class="ui:bg-popover ui:text-popover-foreground ui:block ui:w-64 ui:rounded-lg ui:border ui:px-3 ui:py-2 ui:text-left ui:shadow-md"
