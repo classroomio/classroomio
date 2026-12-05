@@ -61,10 +61,7 @@ async function writeKv(kv: ChangelogKvNamespace | null | undefined, entry: Chang
   }
 }
 
-async function resolveChangelog(
-  kv: ChangelogKvNamespace | null | undefined,
-  now: number
-): Promise<ChangelogEntry[]> {
+async function resolveChangelog(kv: ChangelogKvNamespace | null | undefined, now: number): Promise<ChangelogEntry[]> {
   const kvEntry = await readKv(kv);
 
   if (kvEntry && isFresh(kvEntry, now)) {
