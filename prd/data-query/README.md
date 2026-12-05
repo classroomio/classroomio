@@ -81,7 +81,7 @@ These are proposals from the design discussion. Items marked **(veto?)** were de
 
 1. An integrator (script, BI tool, warehouse sync, AI agent) reads any v1 dataset with one query instead of paging and joining several endpoints.
 2. An LLM over MCP can explore the schema and write correct queries with few retries, helped by actionable errors.
-3. A bug in any single layer (parser, compiler, dataset SQL, view) cannot return another organization's rows.
+3. A bug in the parser, the compiler or the database grants cannot return another organization's data. A bug in a view's SQL is caught before merge by the sentinel isolation tests (Acceptance Criteria 2–5), because no runtime layer can check where every column value came from.
 4. A heavy query from one organization cannot degrade the product for other organizations.
 
 ### Non-Goals (v1)
@@ -96,7 +96,7 @@ These are proposals from the design discussion. Items marked **(veto?)** were de
 
 ## Contract and Versioning
 
-- **Versioned path.** The catalog is `v1` and lives under `/public-api/v1/data`. Every response includes `catalogVersion`.
+- **Versioned path.** The catalog is `v1` and lives under `/public-api/v1/data`. JSON responses (`/schema`, `/query`) include a `catalogVersion` field. CSV exports return it in the `CIO-Catalog-Version` response header.
 - **Additive within a version.** New datasets and new columns can ship at any time. Renaming, removing or changing the type or meaning of a column needs `v2`.
 - **Deprecation.** A deprecated dataset or column stays for at least 6 months, is marked `deprecated: true` in `GET /data/schema`, and is listed in the API changelog.
 - **Machine-readable schema.** `GET /data/schema` is the source of truth for clients and LLMs; the API reference is generated from the same catalog.
@@ -261,10 +261,16 @@ COMMIT;
 | Failure | Layer 1 (compiler) | Layer 2 (DB) | Outcome |
 | --- | --- | --- | --- |
 | Compiler forgets the anchor join | broken | holds (view filters on access sets) | No leak |
-| A view's SQL joins foreign rows | holds (anchor subquery re-joins the access sets on the view's own anchor columns) | broken | No leak, as long as the anchor columns themselves are correct |
-| A view maps an anchor column to the wrong source (e.g. `course_id` from another table) | weakened | broken | Possible leak. Caught only by the two-org isolation tests (Acceptance Criteria 2–4), which run per view and are required, not optional |
+| A view's SQL joins foreign rows and they surface as extra rows | holds (anchor subquery re-joins the access sets on the view's own anchor columns) | broken | No leak |
+| A view joins a foreign row onto a local one, so the anchors are local but a value column (e.g. `score`) is foreign | holds, but cannot see it: anchors only prove which row it is, not where each value came from | broken | **Possible leak.** Prevented by the view rules below and caught by the sentinel isolation tests |
+| A view maps an anchor column to the wrong source (e.g. `course_id` from another table) | weakened | broken | Possible leak. Caught only by the two-org and sentinel isolation tests (Acceptance Criteria 2–5), which run per view and are required, not optional |
 | Parser bug accepts an unknown identifier | broken | holds (no grant on base tables) | Query error, no leak |
 | `cio.org_id` not set | holds | fails closed | Error |
+
+The two runtime layers protect **row identity**. They do not prove where each column value came from, so a view's SQL is the one place a single bug can still leak. Two controls cover it:
+
+- **Every base table in a view is anchored on its own.** Each table a view reads must be joined either to an access set or to an already-anchored table through its foreign key to that table's primary key (e.g. `submission.submitted_by = groupmember.id`). Joins on non-key columns are not allowed in views. The CI guard parses each view and enforces this.
+- **Sentinel isolation tests.** The two-org fixture fills every column of org B's rows with unique sentinel values (strings such as `__ORG_B_<table>_<column>__`, and reserved numbers and timestamps). For every dataset, and for generated queries with joins, the test asserts that no sentinel appears in any column of org A's results. This catches foreign values even when the anchors are local.
 
 ## Column Classes and Scopes
 
@@ -408,10 +414,10 @@ All errors are typed and never include Postgres text.
 
 | Method | Path | Scope | Body / Response |
 | --- | --- | --- | --- |
-| `GET` | `/public-api/v1/data/schema` | `data:read` | Catalog: datasets, columns, types, classes, join keys. Columns the key cannot read are listed with `readable: false`. |
-| `POST` | `/public-api/v1/data/query` | `data:read` | `{ query: string, limit?: number }` → `{ columns: [{ name, type }], rows: unknown[][], rowCount, truncated, durationMs }` |
+| `GET` | `/public-api/v1/data/schema` | `data:read` | `catalogVersion` and the catalog: datasets, columns, types, classes, join keys. Columns the key cannot read are listed with `readable: false`. |
+| `POST` | `/public-api/v1/data/query` | `data:read` | `{ query: string, limit?: number }` → `{ columns: [{ name, type }], rows: unknown[][], rowCount, truncated, durationMs, catalogVersion }` |
 
-| `POST` | `/public-api/v1/data/export` | `data:read` | `{ query: string }` → CSV (`text/csv`), up to 50,000 rows, 30 s timeout. Same parser, scopes and access sets as `/query`. |
+| `POST` | `/public-api/v1/data/export` | `data:read` | `{ query: string }` → CSV (`text/csv`) with a `CIO-Catalog-Version` header, up to 50,000 rows, 30 s timeout. Same parser, scopes and access sets as `/query`. |
 
 Each route returns a single shape (AGENTS.md route rule). OpenAPI docs under `apps/docs/content/docs/api/`.
 
@@ -445,7 +451,7 @@ A separate `postgres` client (`queryApiDb`) with `max` 10 connections, so data q
 
 ### CI guard
 
-A test loads every `query_api` view definition from `pg_views` and fails if a view does not reference `access_courses`, `access_members` or `current_setting('cio.org_id')`, or references a deny-listed table. A second test asserts that the catalog datasets and the dataset views in `pg_views` match one-to-one, excluding the internal `access_courses` and `access_members` views. These text checks only catch a missing anchor; a wrong join is caught by the two-org isolation tests, which run against every dataset view.
+A test loads every `query_api` view definition from `pg_views` and fails if a view does not reference `access_courses`, `access_members` or `current_setting('cio.org_id')`, or references a deny-listed table. A second test asserts that the catalog datasets and the dataset views in `pg_views` match one-to-one, excluding the internal `access_courses` and `access_members` views. A third check parses each view's join graph and fails if any base table is joined other than to an access set or by foreign key to an anchored table's primary key (see [Why both layers](#why-both-layers)). These checks catch a missing or non-key join; a wrong foreign-key choice is caught by the sentinel isolation tests.
 
 ## Implementation Order
 
@@ -497,16 +503,17 @@ Saved queries, scheduled CSV delivery, charts on results, rollup tables for expe
 1. **Two-org fixture.** Org A and org B, a student enrolled in courses of both, a course in org B with the same title as one in org A, a private course, a template course, a deactivated member, and a child organization of A.
 2. **Per-dataset isolation.** For every dataset, `SELECT * FROM <dataset>` as org A returns only rows whose course or member belongs to A, and none of the shared student's org B activity.
 3. **Foreign-id probing.** Filtering any id column by an org B id returns zero rows with the same response shape and status as a non-existent id.
-4. **Predicate escape.** Generated queries with `OR`, `NOT`, `IS NULL` and `LEFT JOIN` combinations (at least 1,000 per dataset in the fuzz suite) never return a foreign row.
-5. **DB backstop.** With the compiler bypassed, `cio_query` cannot select from any base table, and every view returns nothing when `cio.org_id` is set to org B for org A's data. With `cio.org_id` unset, every view raises.
-6. **Child org.** Org A sees none of its child organization's data.
-7. **Scopes.** A key with `data:read` only gets `QUERY_COLUMN_FORBIDDEN` for `people.email`; `public_api:*` alone gets 403 on both routes; a Zapier key gets 403.
-8. **Limits.** Every limit in the Limits table returns `QUERY_LIMIT_EXCEEDED` or `QUERY_TIMEOUT`/`QUERY_BUSY` as specified, and a timed-out query leaves no open transaction.
-9. **No error leakage.** No response body contains a Postgres error message, table name outside the catalog, or SQL text.
-10. **Parity.** Dashboard, public API and MCP return identical results for the same query and principal.
-11. **Read-only.** Any attempt at a write keyword is a parse error, and the transaction is `READ ONLY`.
-12. **Zero regression** on existing analytics, public API and MCP tests.
-13. **All copy uses translation keys**, and locale files are updated.
+4. **Sentinel values.** Every column of org B's fixture rows holds a unique sentinel. No sentinel appears in any column of any org A result, including results of queries that join two datasets and of views that join several base tables.
+5. **Predicate escape.** Generated queries with `OR`, `NOT`, `IS NULL` and `LEFT JOIN` combinations (at least 1,000 per dataset in the fuzz suite) never return a foreign row.
+6. **DB backstop.** With the compiler bypassed, `cio_query` cannot select from any base table, and every view returns nothing when `cio.org_id` is set to org B for org A's data. With `cio.org_id` unset, every view raises.
+7. **Child org.** Org A sees none of its child organization's data.
+8. **Scopes.** A key with `data:read` only gets `QUERY_COLUMN_FORBIDDEN` for `people.email`; `public_api:*` alone gets 403 on both routes; a Zapier key gets 403.
+9. **Limits.** Every limit in the Limits table returns `QUERY_LIMIT_EXCEEDED` or `QUERY_TIMEOUT`/`QUERY_BUSY` as specified, and a timed-out query leaves no open transaction.
+10. **No error leakage.** No response body contains a Postgres error message, table name outside the catalog, or SQL text.
+11. **Parity.** Dashboard, public API and MCP return identical results for the same query and principal.
+12. **Read-only.** Any attempt at a write keyword is a parse error, and the transaction is `READ ONLY`.
+13. **Zero regression** on existing analytics, public API and MCP tests.
+14. **All copy uses translation keys**, and locale files are updated.
 
 ## Scalability
 
