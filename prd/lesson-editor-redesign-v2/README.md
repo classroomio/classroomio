@@ -33,7 +33,7 @@ Everything in v1 stays as it is. Read the v1 PRD for the full detail. In short:
 * Settings in a right-side slider
 * Video, Note (with callout styles), Slides, Document and Image blocks and their Add / Change flows
 * "Ask AI" drafting a Note block (in v2 the assistant can also write the five new blocks; see AI assistant)
-* Autosave, the scroll-position dots, and the mobile layout
+* Autosave, the scroll-position dashes, and the mobile layout
 
 v2 only **adds** to these. No v1 behaviour is removed or reworded.
 

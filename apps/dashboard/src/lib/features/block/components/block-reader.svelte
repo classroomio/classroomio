@@ -5,6 +5,7 @@
   import { t } from '$lib/utils/functions/translations';
   import { setBlockViewHost } from '../utils/block-host';
   import { blockTypeLabelKey } from '../utils/block-labels';
+  import { getBlockHeadline } from '../utils/block-list-utils';
   import { BLOCK_VIEWS } from '../utils/block-view-registry';
   import type { BlockViewHost, BlockViewModel, BlockViewProps } from '../utils/types';
 
@@ -34,6 +35,7 @@
   scrollRailLabel={t.get('course.navItem.lessons.materials.blocks.scroll_rail')}
   goToBlockLabel={(index) => t.get('course.navItem.lessons.materials.blocks.go_to_block', { index })}
   itemTitle={(block) => t.get(blockTypeLabelKey(block.type))}
+  itemDescription={(block) => getBlockHeadline(block)}
 >
   {#snippet renderItem({ item: block, index })}
     {@const View = BLOCK_VIEWS[block.type] as Component<BlockViewProps<TBlockType>>}

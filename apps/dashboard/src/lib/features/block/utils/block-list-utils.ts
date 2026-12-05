@@ -67,3 +67,62 @@ export function findMovedId<T extends { id: string }>(previous: T[], next: T[]):
     return previousWithout.join('|') === nextWithout.join('|');
   });
 }
+
+const HEADLINE_MAX_LENGTH = 60;
+
+const NAMED_ENTITIES: Record<string, string> = {
+  nbsp: ' ',
+  lt: '<',
+  gt: '>',
+  quot: '"',
+  apos: "'",
+  amp: '&'
+};
+
+function decodeEntities(text: string): string {
+  return text.replace(/&(?:#(\d+)|#x([\da-f]+)|([a-z]+));/gi, (match, decimal, hex, name) => {
+    if (name) return NAMED_ENTITIES[name.toLowerCase()] ?? match;
+
+    const codePoint = decimal ? Number(decimal) : parseInt(hex, 16);
+
+    return codePoint > 0 && codePoint <= 0x10ffff ? String.fromCodePoint(codePoint) : match;
+  });
+}
+
+function toPlainText(html: string): string {
+  return decodeEntities(html.replace(/<[^>]*>/g, ' '))
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function firstNonEmpty(values: unknown[]): string | undefined {
+  return values.find((value): value is string => typeof value === 'string' && value.trim() !== '');
+}
+
+/**
+ * The text that tells a block apart in the lesson rail: its own name or heading, else the start of a note.
+ * @returns an empty string when the block has nothing to show.
+ */
+export function getBlockHeadline(block: BlockViewModel): string {
+  const data = block.data as Partial<Record<'name' | 'title' | 'heading' | 'alt' | 'fileName', unknown>> & {
+    metadata?: { title?: unknown };
+    steps?: { heading?: unknown }[];
+  };
+  const stepHeading = firstNonEmpty(Array.isArray(data.steps) ? data.steps.map((step) => step.heading) : []);
+  const named = firstNonEmpty([
+    data.name,
+    data.title,
+    data.heading,
+    stepHeading,
+    data.metadata?.title,
+    data.fileName,
+    data.alt
+  ]);
+  const text = named?.trim() ?? (block.type === 'note' ? toPlainText(block.content) : '');
+
+  const characters = Array.from(text);
+
+  return characters.length > HEADLINE_MAX_LENGTH
+    ? `${characters.slice(0, HEADLINE_MAX_LENGTH).join('').trimEnd()}…`
+    : text;
+}
