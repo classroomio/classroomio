@@ -464,7 +464,7 @@ A test loads every `query_api` view definition from `pg_views` and fails if a vi
 
 1. Migration: `query_api` schema, `access_courses`, `access_members`, three views (`courses`, `people`, `submissions`), roles and grants.
 2. `run.ts` with the transaction wrapper.
-3. Two-org isolation test suite (see Acceptance Criteria 1–4) against these three views.
+3. Two-org and sentinel isolation test suite (see Acceptance Criteria 1–5) against these three views.
 4. CI guard.
 
 Ship nothing user-facing until this is green.
