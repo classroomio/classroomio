@@ -1,0 +1,260 @@
+---
+title: Lesson block types
+description: Every lesson block type, what it shows, and the JSON its data object holds.
+last_reviewed: '2026-12-05'
+---
+
+A lesson is an ordered list of blocks. Every block has a `type`, and a `data` object whose fields depend on that type. A block is shared: the same block id can sit in many lessons, and editing it changes all of them.
+
+The examples below show the parts that change from type to type, `type` and `data`, as a block comes back from the API. A note also returns its text in `contents`, and every block carries the fields listed under [Reading a block](#reading-a-block).
+
+## Note
+
+Rich text, written in the dashboard editor or sent as HTML. A note keeps its text per language in `contents`, so `data` is empty.
+
+```json
+{
+  "type": "note",
+  "data": {},
+  "contents": {
+    "en": "<p>In this lesson you will learn how plants make food.</p>",
+    "fr": "<p>Dans cette leçon, vous apprendrez comment les plantes fabriquent leur nourriture.</p>"
+  }
+}
+```
+
+## Video
+
+A YouTube, Vimeo, Google Drive, generic page, or uploaded video. An uploaded video that finished encoding plays from its HLS manifest: `link` is the manifest's path on this API, and `playbackUrl` is a signed URL that stops working after 4 hours.
+
+```json
+{
+  "type": "video",
+  "data": {
+    "type": "upload",
+    "link": "/hls/0d7a1b52-3f6c-4f2e-9c1a-2b8e5d4c6f10/manifest.m3u8",
+    "assetId": "0d7a1b52-3f6c-4f2e-9c1a-2b8e5d4c6f10",
+    "fileName": "intro-to-photosynthesis.mp4",
+    "metadata": {
+      "hls": true,
+      "duration": 94,
+      "thumbnailUrl": "https://cdn.example.com/lesson-video.jpg"
+    },
+    "playbackUrl": "https://media.example.com/hls/0d7a1b52/manifest.m3u8?token=…",
+    "playbackUrlExpiresAt": "2026-12-05T22:00:00.000Z"
+  }
+}
+```
+
+## Slides
+
+A slide deck embedded from a supported platform: Google Slides, Canva, PowerPoint, Keynote, Figma, Prezi, Pitch, Gamma, SlideShare or Beautiful.ai.
+
+```json
+{
+  "type": "slides",
+  "data": {
+    "src": "https://docs.google.com/presentation/d/e/2PACX-1vQ…/embed",
+    "platform": "google-slides"
+  }
+}
+```
+
+## Document
+
+A downloadable document file. `link` is a signed download URL that stops working after a short time.
+
+```json
+{
+  "type": "document",
+  "data": {
+    "type": "pdf",
+    "name": "Syllabus.pdf",
+    "link": "https://cdn.example.com/documents/syllabus.pdf?token=…",
+    "size": 182734,
+    "assetId": "6f0b4d1e-9a3c-42d8-b7e5-1c9d2a7f5e33"
+  }
+}
+```
+
+## Image
+
+A single image. `fit` decides whether it fills its frame or keeps its aspect ratio inside it.
+
+```json
+{
+  "type": "image",
+  "data": {
+    "url": "https://images.example.com/leaf-cross-section.jpg",
+    "alt": "A cross-section of a leaf under a microscope",
+    "fit": "cover"
+  }
+}
+```
+
+## Chart
+
+A bar, line, pie or donut chart of 1 to 12 labelled values.
+
+```json
+{
+  "type": "chart",
+  "data": {
+    "title": "Hours studied this week",
+    "type": "bar",
+    "points": [
+      { "id": "p1", "label": "Mon", "value": 2 },
+      { "id": "p2", "label": "Tue", "value": 3.5 },
+      { "id": "p3", "label": "Wed", "value": 1 }
+    ]
+  }
+}
+```
+
+## Flashcards
+
+Flip cards with a question on the front and the answer on the back, for study. Nothing is graded or saved.
+
+```json
+{
+  "type": "flashcards",
+  "data": {
+    "cards": [
+      { "id": "c1", "question": "What is a variable?", "answer": "A named value a program can store and change." },
+      { "id": "c2", "question": "What is a loop?", "answer": "A way to repeat a block of code." }
+    ]
+  }
+}
+```
+
+## Tabs
+
+Up to 10 tabs, each with a name, a short note and an optional image or video. A tab's one image or video sits in `media`, and `kind` says which of the two it is.
+
+```json
+{
+  "type": "tabs",
+  "data": {
+    "align": "left",
+    "tabs": [
+      {
+        "id": "a",
+        "name": "Overview",
+        "note": "What this lesson covers.",
+        "media": {
+          "kind": "image",
+          "data": { "url": "https://images.example.com/overview.png", "alt": "Lesson overview diagram" }
+        }
+      },
+      {
+        "id": "b",
+        "name": "Watch",
+        "note": "A short walkthrough of the experiment.",
+        "media": {
+          "kind": "video",
+          "data": {
+            "type": "youtube",
+            "link": "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+          }
+        }
+      }
+    ]
+  }
+}
+```
+
+## Multiple choice
+
+One question with 2 to 10 options and one correct answer, which learners check inside the lesson. It is not graded or saved.
+
+```json
+{
+  "type": "multiple_choice",
+  "data": {
+    "question": "Which planet is closest to the Sun?",
+    "options": [
+      { "id": "a", "text": "Mercury" },
+      { "id": "b", "text": "Venus" },
+      { "id": "c", "text": "Earth" }
+    ],
+    "correctOptionId": "a"
+  }
+}
+```
+
+## Process
+
+An ordered list of steps, each a heading, a body and an optional image.
+
+```json
+{
+  "type": "process",
+  "data": {
+    "steps": [
+      {
+        "id": "s1",
+        "heading": "Collect the leaves",
+        "body": "Pick two leaves from the same plant.",
+        "imageUrl": "https://images.example.com/leaves.jpg"
+      },
+      {
+        "id": "s2",
+        "heading": "Cover one with foil",
+        "body": "Leave the other in daylight."
+      }
+    ]
+  }
+}
+```
+
+## HTML
+
+A self-contained HTML page embedded in the lesson, such as an interactive quiz. `url` is a signed link to the page source.
+
+```json
+{
+  "type": "html",
+  "data": {
+    "name": "leaf-quiz.html",
+    "assetId": "b3c8e9f4-2a71-4d5e-8f61-09d4a7c2e5b8",
+    "size": 18204,
+    "width": 100,
+    "height": 480,
+    "url": "https://content.example.com/html/b3c8e9f4/leaf-quiz.html?token=…"
+  }
+}
+```
+
+## Reading a block
+
+Every block in a lesson also carries these fields, whichever its type:
+
+```json
+{
+  "id": "497f6eca-6276-4993-bfeb-53cbbbba6f08",
+  "placementId": "f9c3c38b-83a8-449b-b06e-b5e6d5d6e0f2",
+  "lessonId": "c3fd050f-2b0e-4915-9bd6-609374616000",
+  "type": "note",
+  "position": "a1",
+  "required": false,
+  "watchThreshold": null,
+  "version": 3,
+  "schemaVersion": 1,
+  "contents": { "en": "<p>In this lesson…</p>" },
+  "usageCount": 2,
+  "createdAt": "2026-12-01T09:14:22.000Z",
+  "updatedAt": "2026-12-04T16:02:11.000Z"
+}
+```
+
+`id` is the block itself and `placementId` is this lesson's use of it. `usageCount` is how many lessons use the block, and `schemaVersion` tracks changes to the type's stored data over time.
+
+`required` and `watchThreshold` apply to this lesson only. On a video block, `required` means learners must watch it to complete the lesson, and `watchThreshold` is the percent of the video that counts as watched; `null` uses the lesson default. Both are ignored on other block types.
+
+A document, and an uploaded video that was not encoded to HLS, come back with a signed `link` that stops working after about an hour. An HTML block comes back with a signed `url`. A block's `data` does not include the storage key behind its own video, document or page; a video inside a tab still carries one.
+
+## Writing a block
+
+`POST /courses/{courseId}/lessons/{lessonId}/blocks` takes the content under a key named after the block type: `video`, `slides`, `image`, `document`, `html`, `chart`, `flashcards`, `tabs`, `multiple_choice` or `process`. A note sends `content` and an optional `locale` instead. `PATCH …/blocks/{blockId}` updates a block everywhere it is used.
+
+The write shape is not always the read shape. A `tabs` block is written with each tab's `image` and `keepImage`, and read back with `media`. A `document` block is written with a reserved `assetId`, and read back with its name, size and a signed `link`. An `html` block is written with the page source, and read back with the page's `assetId`, size and a signed `url`. Read a block after writing it when you need the stored form.

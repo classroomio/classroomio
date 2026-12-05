@@ -45,7 +45,7 @@ export const v1CourseLessonBlocksRouter = new Hono()
   .get(
     '/',
     describeRoute({
-      description: `List a lesson's content blocks in display order. Uploaded videos and documents come back as short-lived signed links; ${COURSE_TEAM_RULE}.`,
+      description: `List a lesson's content blocks in display order. Uploaded videos and documents come back as short-lived signed links. See [Lesson block types](https://classroomio.com/docs/api/block-types) for the JSON each type returns; ${COURSE_TEAM_RULE}.`,
       tags: [TAG],
       responses: {
         200: jsonResponse('Blocks returned', itemResponse(z.array(ZPublicApiLessonBlockResponse))),
@@ -70,7 +70,7 @@ export const v1CourseLessonBlocksRouter = new Hono()
   .post(
     '/',
     describeRoute({
-      description: `Add a block of any type to a lesson, at the end unless beforePlacementId or afterPlacementId is given; ${COURSE_TEAM_RULE}.`,
+      description: `Add a block of any type to a lesson, at the end unless beforePlacementId or afterPlacementId is given. See [Lesson block types](https://classroomio.com/docs/api/block-types) for the JSON each type returns; ${COURSE_TEAM_RULE}.`,
       tags: [TAG],
       responses: {
         201: jsonResponse('Block created', BlockResponse),
@@ -231,7 +231,7 @@ export const v1CourseLessonBlocksRouter = new Hono()
   .patch(
     '/:blockId',
     describeRoute({
-      description: `Replace a block's content, sent under the key named after its type. Every lesson using the block changes; ${COURSE_TEAM_RULE}.`,
+      description: `Replace a block's content, sent under the key named after its type. Every lesson using the block changes. See [Lesson block types](https://classroomio.com/docs/api/block-types) for the JSON each type returns; ${COURSE_TEAM_RULE}.`,
       tags: [TAG],
       responses: {
         200: jsonResponse('Block updated', BlockResponse),

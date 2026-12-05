@@ -68,7 +68,7 @@ export const v1CourseLessonsRouter = new Hono()
   .get(
     '/:lessonId',
     describeRoute({
-      description: `Get a lesson with its note, slides, videos, documents and every translation; ${COURSE_TEAM_RULE}.`,
+      description: `Get a lesson with its note, slides, videos, documents and every translation. See [Lesson block types](https://classroomio.com/docs/api/block-types) for the JSON each block type returns; ${COURSE_TEAM_RULE}.`,
       tags: [TAG],
       responses: {
         200: jsonResponse(

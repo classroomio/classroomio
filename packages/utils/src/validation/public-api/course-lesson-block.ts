@@ -1,20 +1,28 @@
 import * as z from 'zod';
 
 import {
+  BLOCK_TYPES,
   HTML_BLOCK_MAX_HEIGHT,
   HTML_BLOCK_MAX_WIDTH,
   HTML_BLOCK_MIN_HEIGHT,
   HTML_BLOCK_MIN_WIDTH,
   HTML_BLOCK_NAME_MAX_LENGTH,
   ZBlockLocale,
-  ZBlockType,
   ZChartBlockData,
+  ZDocumentBlockData,
   ZFlashcardsBlockData,
+  ZHtmlBlockData,
   ZImageBlockData,
   ZMultipleChoiceAgentInput,
+  ZMultipleChoiceBlockData,
   ZProcessAgentInput,
+  ZProcessBlockData,
   ZSlidesBlockData,
-  ZTabsAgentInput
+  ZTab,
+  ZTabsAgentInput,
+  ZTabsBlockData,
+  ZVideoBlockData,
+  type TBlockType
 } from '../block';
 import { ZPublicApiCourseLessonParam } from './course-lesson';
 import { ZPublicApiLessonVideo } from './lesson';
@@ -207,21 +215,77 @@ export const ZPublicApiDuplicateLessonBlock = z.object({
 });
 export type TPublicApiDuplicateLessonBlock = z.infer<typeof ZPublicApiDuplicateLessonBlock>;
 
-export const ZPublicApiLessonBlockResponse = z.object({
+const lessonBlockResponseFields = {
   id: z.string().uuid().describe('Block id; shared by every lesson that reuses the block'),
   placementId: z.string().uuid().describe('This lesson’s use of the block'),
   lessonId: z.string().uuid(),
-  type: ZBlockType,
   position: z.string().describe('Sort key; blocks are returned in order'),
   required: z.boolean(),
   watchThreshold: z.number().nullable(),
   version: z.number(),
-  data: z.record(z.string(), z.unknown()).describe('Type-specific content. For notes, content is in `contents`.'),
+  schemaVersion: z.number().describe('Version of the stored data shape, for changes to a block type over time'),
   contents: z.record(z.string(), z.string().nullable()).describe('Note HTML by locale'),
   usageCount: z.number().describe('How many lessons use this block'),
   createdAt: z.string(),
   updatedAt: z.string()
+};
+
+const blockPlaybackFields = {
+  playbackUrl: z
+    .string()
+    .optional()
+    .describe(
+      'Signed HLS manifest for an uploaded video that finished encoding. Only read endpoints return it, and it stops working after 4 hours.'
+    ),
+  playbackUrlExpiresAt: z.string().optional().describe('When `playbackUrl` stops working.')
+};
+
+const ZTabMediaResponse = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('image'), data: ZImageBlockData }),
+  z.object({ kind: z.literal('video'), data: ZVideoBlockData.safeExtend(blockPlaybackFields) })
+]);
+
+const ZTabsResponseData = ZTabsBlockData.safeExtend({
+  tabs: z.array(ZTab.extend({ media: ZTabMediaResponse.optional() }))
 });
+
+const blockResponseData = {
+  note: z.object({}).strict().describe('Always empty; the note text is in `contents`, by locale.'),
+  video: ZVideoBlockData.omit({ key: true }).safeExtend(blockPlaybackFields),
+  slides: ZSlidesBlockData,
+  document: ZDocumentBlockData.omit({ key: true }),
+  image: ZImageBlockData,
+  chart: ZChartBlockData,
+  flashcards: ZFlashcardsBlockData,
+  tabs: ZTabsResponseData,
+  multiple_choice: ZMultipleChoiceBlockData,
+  process: ZProcessBlockData,
+  html: ZHtmlBlockData.safeExtend({
+    url: z.string().optional().describe('Signed URL of the page source.')
+  })
+} satisfies Record<TBlockType, z.ZodType>;
+
+type TBlockResponseData = typeof blockResponseData;
+
+function lessonBlockResponseVariant<T extends TBlockType>(type: T, data: TBlockResponseData[T]) {
+  return z
+    .object({
+      type: z.enum([type]).describe('The block type; it decides the fields in `data`.'),
+      ...lessonBlockResponseFields,
+      data
+    })
+    .meta({ title: `${type} block` });
+}
+
+const [firstBlockResponseVariant, ...otherBlockResponseVariants] = BLOCK_TYPES.map((type) =>
+  lessonBlockResponseVariant(type, blockResponseData[type])
+);
+
+export const ZPublicApiLessonBlockResponse = z.discriminatedUnion('type', [
+  firstBlockResponseVariant,
+  ...otherBlockResponseVariants
+]);
+export type TPublicApiLessonBlockResponse = z.infer<typeof ZPublicApiLessonBlockResponse>;
 
 export const ZPublicApiHtmlPageResponse = z.object({
   name: z.string().describe('File name shown above the page'),

@@ -41,7 +41,11 @@ function isTyped(schema: JsonSchema | undefined): boolean {
   if (schema.type === 'array') return isTyped(schema.items) || Boolean(schema.prefixItems?.length);
 
   if (schema.type === 'object' || schema.properties) {
-    return Object.keys(schema.properties ?? {}).length > 0 || typeof schema.additionalProperties === 'object';
+    return (
+      Object.keys(schema.properties ?? {}).length > 0 ||
+      typeof schema.additionalProperties === 'object' ||
+      schema.additionalProperties === false
+    );
   }
 
   return schema.type !== undefined;
