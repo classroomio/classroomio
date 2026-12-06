@@ -1,14 +1,12 @@
 import { sql, type SQL } from 'drizzle-orm';
 
-import { DATA_QUERY_LIMITS } from '@cio/utils/constants/data-query';
+import { DATA_QUERY_LIMITS, type DataQueryErrorCode } from '@cio/utils/constants/data-query';
 
 import { DATA_QUERY_ROLE } from './catalog';
 import { getDataQueryDb, type DataQueryDb } from './client';
 import { getDataQueryRoleProblems } from './role-check';
 
 const STATEMENT_CANCELED = '57014';
-
-export type DataQueryErrorCode = 'QUERY_TIMEOUT' | 'QUERY_UNAVAILABLE';
 
 /** A failure the caller may show. Every other failure is logged and surfaces as a generic error. */
 export class DataQueryError extends Error {
