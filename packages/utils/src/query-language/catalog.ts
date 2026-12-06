@@ -1,5 +1,5 @@
 import type { DataQueryColumnClass, DataQueryColumnType, DataQueryScope } from '../constants/data-query';
-import { KEYWORDS } from './tokenizer';
+import { isReservedWord } from './tokenizer';
 
 export type DataQueryColumn = {
   name: string;
@@ -41,9 +41,9 @@ export const DATA_QUERY_CLASS_SCOPES: Record<DataQueryColumnClass, DataQueryScop
 
 const NAME = /^[a-z_][a-z0-9_]*$/;
 
-/** Whether the language can name it: lower-case letters, digits and underscores, and not a reserved word. */
+/** Whether the language can name it: lower-case letters, digits and underscores, and no word the tokenizer refuses. */
 export function isQueryableName(name: string): boolean {
-  return NAME.test(name) && !KEYWORDS.has(name.toUpperCase());
+  return NAME.test(name) && !isReservedWord(name);
 }
 
 export function isJoinKey(name: string): boolean {

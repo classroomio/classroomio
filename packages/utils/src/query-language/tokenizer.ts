@@ -131,6 +131,16 @@ const UNSUPPORTED_KEYWORDS: Record<string, string> = {
   OVERLAPS: 'OVERLAPS is not supported.'
 };
 
+/** Whether the tokenizer refuses the word as a name: a keyword, a write keyword or an unsupported keyword. */
+export function isReservedWord(word: string): boolean {
+  const upper = word.toUpperCase();
+  return (
+    KEYWORDS.has(upper) ||
+    WRITE_KEYWORDS.has(upper) ||
+    Object.prototype.hasOwnProperty.call(UNSUPPORTED_KEYWORDS, upper)
+  );
+}
+
 const WHITESPACE = new Set([' ', '\t', '\n', '\r']);
 
 function isIdentifierStart(char: string): boolean {
