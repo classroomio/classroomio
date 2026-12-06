@@ -12,6 +12,9 @@ vi.mock('@api/services/agent/credit-purchase', () => ({
   recordCreditPurchase: mocks.recordCreditPurchase
 }));
 
+import type { Context, Next } from 'hono';
+
+import { Hono } from '@api/utils/hono';
 import { agentCreditsPurchaseRouter } from '@api/routes/agent/credits-purchase';
 
 const validBody = {
@@ -46,6 +49,25 @@ describe('POST /agent/credits/purchase authorization', () => {
 
   it('rejects a request with an invalid server key', async () => {
     const response = await purchaseRequest({ Authorization: 'Bearer wrong' });
+
+    expect(response.status).toBe(401);
+    expect(mocks.recordCreditPurchase).not.toHaveBeenCalled();
+  });
+
+  it('rejects a request authenticated only by a user session', async () => {
+    const app = new Hono()
+      .use('*', async (c: Context, next: Next) => {
+        c.set('user', { id: 'user-1' });
+        c.set('session', { id: 'session-1' });
+        await next();
+      })
+      .route('/', agentCreditsPurchaseRouter);
+
+    const response = await app.request('/credits/purchase', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(validBody)
+    });
 
     expect(response.status).toBe(401);
     expect(mocks.recordCreditPurchase).not.toHaveBeenCalled();
