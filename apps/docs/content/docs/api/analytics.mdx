@@ -94,7 +94,7 @@ The response carries the columns, the rows, a `meta` block, and a `pagination` b
 }
 ```
 
-This stays a read: it has no side effects and costs no credits. Results are cached per scope and spec, except a query with free-text `search`, which is always computed fresh. Queries are limited to 60 per minute for each key.
+This stays a read: it has no side effects and costs no credits. Results are cached per scope and spec, except a query with free-text `search`, which is always computed fresh. Queries are limited to 60 per minute for each key. A query that runs longer than 30 seconds is cancelled and returns a 500 error; narrow the range or add filters and retry.
 
 ### The snapshot
 

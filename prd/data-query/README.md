@@ -50,7 +50,7 @@ These are proposals from the design discussion. Items marked **(veto?)** were de
 7. **Two new scopes:** `data:read` (non-PII columns) and `data:read:pii` (names, emails and free text). `public_api:*` does not imply them. **(veto?)**
 8. **Free-text content (`answers`, comments) is deferred to Phase 3** and, when shipped, is returned marked as untrusted over MCP.
 9. **A parent organization does not see child organizations' data.** `organization.parent_organization_id` is used for plan inheritance and workspace grouping. It grants no cross-org data access.
-10. **Global login data is not exposed.** `analytics_login_events` has no organization column, so a login in another organization cannot be told apart. Org-local activity comes from `organizationmember.last_active_at` instead.
+10. **Login data is not exposed in v1.** Migration 0061 added `analytics_login_events.organization_id`. Since then the API records one row per organization, member and day when a member makes a request in that organization, but rows written at sign-in keep a `NULL` organization and logins from before 0061 only got one for users in a single organization, so a logins dataset would be incomplete for older dates. Org-local activity comes from `organizationmember.last_active_at` instead. A logins dataset is a possible later addition.
 11. **Public API and MCP are the product; the dashboard playground ships with them.** The playground calls the same service as `/public-api/v1/data/query`, as the signed-in admin.
 12. **Read-only.** CIOQL has no write statements. There is no plan to add any.
 13. **The catalog is a versioned public contract.** Additive changes only within `v1`; removals and renames need a new version and a deprecation window.
@@ -72,7 +72,7 @@ These are proposals from the design discussion. Items marked **(veto?)** were de
 | Query engine | `packages/db/src/queries/analytics/` | Whitelisted spec compiler. Each source is hand-written SQL that scopes itself. No DB-level second layer. |
 | Analytics public API | `/public-api/v1/analytics/*` | `analytics:read` scope, 60 queries/min per key, fail-closed Redis limiter. |
 | Limits | `ANALYTICS_LIMITS` | `maxRows` 1000, `maxExportRows` 50,000, `maxMeasures` 16, `maxFilterValues` 100. |
-| Statement timeout | None found | No `statement_timeout` on any query path. |
+| Statement timeout | `runAnalyticsQuery` only | `runAnalyticsQuery` sets a transaction-local 30 s `statement_timeout` (`ANALYTICS_LIMITS.statementTimeoutMs`). No other query path sets one. |
 | Read replica | None | All reads hit the primary. |
 | Row-level security | None | No `pgPolicy` or RLS in the schema. Isolation is application-level only. |
 | Postgres | 16 (`docker-compose.yaml`) | Supports `security_barrier` views and `SET LOCAL` custom settings. |
@@ -457,7 +457,7 @@ A test loads every `query_api` view definition from `pg_views` and fails if a vi
 
 ### Phase 0 — Shared prerequisites (separate PRs)
 
-1. Add `SET LOCAL statement_timeout` to `runAnalyticsQuery`.
+1. Add a transaction-local `statement_timeout` to `runAnalyticsQuery`. Done: 30 s (`ANALYTICS_LIMITS.statementTimeoutMs`).
 2. Extract the course-team access rule used by `isCourseTeamMemberOrOrgAdmin` and `isActiveOrgTutorOfCourseCohort` into one SQL fragment.
 
 ### Phase 1 — Isolation spike (no language yet)

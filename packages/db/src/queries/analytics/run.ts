@@ -1,4 +1,8 @@
+import { sql } from 'drizzle-orm';
+import { PgTransaction } from 'drizzle-orm/pg-core';
+
 import { db, type DbOrTxClient } from '@db/drizzle';
+import { ANALYTICS_LIMITS } from '@cio/utils/constants/analytics';
 import type { TAnalyticsQuerySpec } from '@cio/utils/validation/analytics';
 
 import { OperationalQueryError } from '../query-errors';
@@ -7,8 +11,48 @@ import type { AnalyticsOrderedItem, AnalyticsQueryOutput, AnalyticsRow, Analytic
 
 const TOTAL_COLUMN = '__total';
 
+type AnalyticsRunOptions = { statementTimeoutMs?: number };
+
 function withoutTotal(row: Record<string, unknown>): AnalyticsRow {
   return Object.fromEntries(Object.entries(row).filter(([key]) => key !== TOTAL_COLUMN)) as AnalyticsRow;
+}
+
+async function setStatementTimeout(dbClient: DbOrTxClient, value: string): Promise<void> {
+  await dbClient.execute(sql`SELECT set_config('statement_timeout', ${value}, true)`);
+}
+
+async function readStatementTimeout(dbClient: DbOrTxClient): Promise<string> {
+  const result = await dbClient.execute(sql`SELECT current_setting('statement_timeout') AS value`);
+  const rows = Array.from(result) as Array<{ value: string }>;
+
+  return rows[0]?.value ?? '0';
+}
+
+/**
+ * Runs `run` in a transaction whose statement timeout is `timeoutMs`. A caller's transaction is reused, and its own
+ * timeout is restored when `run` succeeds; on failure that transaction is already aborted.
+ */
+async function withStatementTimeout<T>(
+  dbClient: DbOrTxClient,
+  timeoutMs: number,
+  run: (txClient: DbOrTxClient) => Promise<T>
+): Promise<T> {
+  const timeout = `${timeoutMs}ms`;
+
+  if (dbClient instanceof PgTransaction) {
+    const callerTimeout = await readStatementTimeout(dbClient);
+    await setStatementTimeout(dbClient, timeout);
+    const result = await run(dbClient);
+    await setStatementTimeout(dbClient, callerTimeout);
+
+    return result;
+  }
+
+  return dbClient.transaction(async (tx) => {
+    await setStatementTimeout(tx, timeout);
+
+    return run(tx);
+  });
 }
 
 /** Grouped-row total for a page past the first; zero for the first page and when the count fails. */
@@ -33,26 +77,33 @@ async function countAnalyticsTotal(
 }
 
 /**
- * Runs one analytics spec. `total` counts the grouped rows before limit and offset, including on a page past the end,
- * where a second query fetches it.
+ * Runs one analytics spec in one transaction, capped at `ANALYTICS_LIMITS.statementTimeoutMs` per statement unless
+ * `options.statementTimeoutMs` overrides it. `total` counts the grouped rows before limit and offset, including on a
+ * page past the end, where a second query fetches it.
  */
 export async function runAnalyticsQuery(
   spec: TAnalyticsQuerySpec,
   input: { scope: AnalyticsScopeRef; orderedItems: AnalyticsOrderedItem[] },
-  dbClient: DbOrTxClient = db
+  dbClient: DbOrTxClient = db,
+  options: AnalyticsRunOptions = {}
 ): Promise<AnalyticsQueryOutput> {
   try {
     const { query, columns } = compileAnalyticsQuery(spec, input);
-    const result = await dbClient.execute(query);
-    const rows = Array.from(result) as Array<Record<string, unknown>>;
-    const total =
-      rows.length > 0 ? Number(rows[0]?.[TOTAL_COLUMN] ?? 0) : await countAnalyticsTotal(spec, input, dbClient);
+    const timeoutMs = options.statementTimeoutMs ?? ANALYTICS_LIMITS.statementTimeoutMs;
 
-    return { columns, rows: rows.map(withoutTotal), total };
+    return await withStatementTimeout(dbClient, timeoutMs, async (txClient) => {
+      const result = await txClient.execute(query);
+      const rows = Array.from(result) as Array<Record<string, unknown>>;
+      const total =
+        rows.length > 0 ? Number(rows[0]?.[TOTAL_COLUMN] ?? 0) : await countAnalyticsTotal(spec, input, txClient);
+
+      return { columns, rows: rows.map(withoutTotal), total };
+    });
   } catch (error) {
     if (error instanceof OperationalQueryError) throw error;
 
     console.error('runAnalyticsQuery error:', error);
-    throw new Error(`Failed to run analytics query: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    const message = `Failed to run analytics query: ${error instanceof Error ? error.message : 'Unknown error'}`;
+    throw Object.assign(new Error(message), { cause: error });
   }
 }
