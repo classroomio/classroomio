@@ -14,6 +14,19 @@ import { showRoutes } from 'hono/dev';
 
 registerProcessErrorGuards();
 
+async function preloadVerifiedOriginsWithRetry(): Promise<void> {
+  try {
+    await preloadVerifiedCustomDomainOriginsRegistry();
+    console.log('Verified custom domain origins preloaded');
+  } catch (error) {
+    console.error('Failed to preload verified custom domain origins:', error);
+    Sentry.captureException(error);
+    setTimeout(() => {
+      void preloadVerifiedOriginsWithRetry();
+    }, 30_000).unref();
+  }
+}
+
 // Start server
 async function startServer() {
   console.log('Starting server on port:', API_PORT);
@@ -21,14 +34,7 @@ async function startServer() {
   // Connect to Redis (non-blocking: API starts even if Redis fails)
   await connectRedis();
 
-  preloadVerifiedCustomDomainOriginsRegistry()
-    .then(() => {
-      console.log('Verified custom domain origins preloaded');
-    })
-    .catch((error) => {
-      console.error('Failed to preload verified custom domain origins:', error);
-      Sentry.captureException(error);
-    });
+  void preloadVerifiedOriginsWithRetry();
 
   serve({ fetch: app.fetch, port: API_PORT });
 
