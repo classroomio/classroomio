@@ -3,8 +3,9 @@ import type { CreditPurchaseInput } from '@cio/db/queries/agent';
 import { AppError } from '@api/utils/errors';
 
 /**
- * Record a Polar token-pack purchase.
- * Idempotent on `providerOrderId` — Polar may retry the webhook.
+ * Records a Polar token-pack purchase and adds the tokens to the organization balance.
+ * Idempotent on `providerOrderId`. Reachable only with the server key; in the app the
+ * signature-verifying Polar webhook is the only caller.
  */
 export async function recordCreditPurchase(input: CreditPurchaseInput) {
   if (input.tokens <= 0) {

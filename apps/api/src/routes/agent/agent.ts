@@ -3,15 +3,14 @@ import { Hono } from '@api/utils/hono';
 import { authMiddleware } from '@api/middlewares/auth';
 import { orgMemberMiddleware } from '@api/middlewares/org-member';
 import { orgAdminMiddleware } from '@api/middlewares/org-admin';
-import { authOrApiKeyMiddleware } from '@api/middlewares/auth-or-api-key';
 import { b64EnvelopeRewrite } from '@api/middlewares/b64-envelope';
+import { agentCreditsPurchaseRouter } from '@api/routes/agent/credits-purchase';
 import { handleError, AppError } from '@api/utils/errors';
 import { MAX_AGENT_DOCUMENT_SIZE } from '@api/constants/upload';
 import { zValidator } from '@hono/zod-validator';
 import { streamText, stepCountIs, convertToModelMessages } from 'ai';
 import {
   ZAgentChatBody,
-  ZAgentCreditPurchase,
   ZAgentCreditsBody,
   ZAgentGenerateCourseTitleBody,
   ZAgentGenerateTextBody,
@@ -42,7 +41,6 @@ import {
 import { buildStudentAgentTools } from '@api/services/agent/student-tools';
 import { getStudentSubmissionReview } from '@api/services/submission/student-submission';
 import { parseAndStoreDocument } from '@cio/core/services/agent/document';
-import { recordCreditPurchase } from '@api/services/agent/credit-purchase';
 import { generateCourseMeta } from '@api/services/agent/title-generation';
 import { generateFieldText } from '@api/services/agent/text-generation';
 import { isCourseTeamMemberOrOrgAdmin } from '@cio/db/queries/group';
@@ -303,16 +301,6 @@ const agentCoreRouter = new Hono()
       return c.json({ success: true, data: balance });
     } catch (error) {
       return handleError(c, error, 'Failed to purchase credits');
-    }
-  })
-  .post('/credits/purchase', authOrApiKeyMiddleware, zValidator('json', ZAgentCreditPurchase), async (c) => {
-    try {
-      const body = c.req.valid('json');
-      const purchase = await recordCreditPurchase(body);
-
-      return c.json({ success: true, data: purchase });
-    } catch (error) {
-      return handleError(c, error, 'Failed to record credit purchase');
     }
   })
   .post(
@@ -762,5 +750,6 @@ const agentCoreRouter = new Hono()
 export const agentRouter = new Hono()
   .use('*', b64EnvelopeRewrite)
   .route('/', agentCoreRouter)
+  .route('/', agentCreditsPurchaseRouter)
   .route('/history', agentHistoryRouter)
   .route('/runs', agentRunsRouter);
