@@ -6,7 +6,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 
 import { db } from '@cio/db/drizzle';
 
-import { rejectionOf } from './data-query-helpers';
+import { assertSuperuserTestDatabase, rejectionOf } from './data-query-helpers';
 
 /**
  * The Data Query roles are server-wide, so they may exist before the migration runs: created by hand, by another
@@ -86,6 +86,7 @@ describe('data query migration with roles that already exist (database)', () => 
   let migratedDependencies: string[];
 
   beforeAll(async () => {
+    await assertSuperuserTestDatabase();
     migratedDependencies = await roleDependencies();
   });
 
