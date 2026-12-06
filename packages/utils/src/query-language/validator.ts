@@ -17,7 +17,7 @@ import {
   type DataQueryColumn,
   type DataQueryDataset
 } from './catalog';
-import { parseError, QueryLanguageError, type SourcePosition } from './errors';
+import { invalidError, QueryLanguageError, type SourcePosition } from './errors';
 import { DATE_TRUNC_UNITS, INTERVAL_UNITS, isAggregateFunction, MAX_ROUND_PLACES } from './functions';
 import { closestNames } from './suggest';
 
@@ -223,7 +223,7 @@ class Validator {
 
     const alias = ref.alias ?? ref.name;
     if (this.sources.some((source) => source.alias === alias)) {
-      throw parseError(`The name ${alias} is used for two datasets: give one a different alias.`, ref.position);
+      throw invalidError(`The name ${alias} is used for two datasets: give one a different alias.`, ref.position);
     }
 
     const source: QuerySource = { alias, dataset };
@@ -338,7 +338,7 @@ class Validator {
       select.items.forEach((item, index) => {
         const name = output[index]!.name;
         if (seen.has(name)) {
-          throw parseError(`Two result columns are named ${name}: give one an alias with AS.`, item.position);
+          throw invalidError(`Two result columns are named ${name}: give one an alias with AS.`, item.position);
         }
         seen.add(name);
       });
@@ -391,7 +391,7 @@ class Validator {
       if (index === undefined) {
         groupedColumns.add(key(ref));
       } else if (containsAggregate(output[index]!.expression)) {
-        throw parseError(`${ref.name} cannot be in GROUP BY: it is an aggregate.`, ref.position);
+        throw invalidError(`${ref.name} cannot be in GROUP BY: it is an aggregate.`, ref.position);
       } else {
         groupedItems.add(index);
       }
@@ -400,7 +400,7 @@ class Validator {
     const requireGrouped = (expression: Expression) =>
       walk(expression, (node, insideAggregate) => {
         if (node.kind === 'column' && !insideAggregate && !groupedColumns.has(key(node))) {
-          throw parseError(
+          throw invalidError(
             `${describeColumn(node)} must be in GROUP BY or inside an aggregate such as count or max.`,
             node.position
           );
@@ -441,14 +441,14 @@ class Validator {
 
   private wholeNumber(literal: NumberLiteral, clause: string): number {
     const value = Number(literal.value);
-    if (!Number.isSafeInteger(value)) throw parseError(`${clause} is too large.`, literal.position);
+    if (!Number.isSafeInteger(value)) throw invalidError(`${clause} is too large.`, literal.position);
     return value;
   }
 
   private requireCondition(expression: Expression, context: Context): void {
     const type = this.typeOf(expression, context);
     if (type !== 'boolean') {
-      throw parseError(
+      throw invalidError(
         `${context.clause} needs a condition that is true or false, not ${TYPE_NAMES[type]}.`,
         startOf(expression)
       );
@@ -505,7 +505,7 @@ class Validator {
         });
       }
       if (matches.length > 1) {
-        throw parseError(
+        throw invalidError(
           `${ref.name} is in more than one dataset: write ${matches.map((match) => `${match.alias}.${ref.name}`).join(' or ')}.`,
           ref.position
         );
@@ -542,7 +542,7 @@ class Validator {
         return 'null';
       case 'interval':
         if (!INTERVAL.test(expression.value.trim().toLowerCase())) {
-          throw parseError(
+          throw invalidError(
             `INTERVAL takes a whole number and one unit, such as '90 days'. Units: ${INTERVAL_UNITS.join(', ')}.`,
             startOf(expression)
           );
@@ -551,7 +551,7 @@ class Validator {
       case 'negate': {
         const type = this.typeOf(expression.operand, context);
         if (type === 'number' || type === 'interval') return type;
-        throw parseError(`Only numbers and intervals can be negated, not ${TYPE_NAMES[type]}.`, expression.position);
+        throw invalidError(`Only numbers and intervals can be negated, not ${TYPE_NAMES[type]}.`, expression.position);
       }
       case 'not':
         this.requireBoolean(expression.operand, context, 'NOT');
@@ -564,7 +564,7 @@ class Validator {
         return this.arithmeticType(expression, context);
       case 'comparison': {
         if (expression.left.kind === 'null' || expression.right.kind === 'null') {
-          throw parseError('Comparing with NULL is never true: use IS NULL or IS NOT NULL.', expression.position);
+          throw invalidError('Comparing with NULL is never true: use IS NULL or IS NOT NULL.', expression.position);
         }
         this.requireComparable(expression.left, expression.right, context, expression.operator, expression.position);
         return 'boolean';
@@ -572,7 +572,7 @@ class Validator {
       case 'in':
         for (const value of expression.values) {
           if (value.kind === 'null') {
-            throw parseError('NULL never matches in IN: use IS NULL or IS NOT NULL.', value.position);
+            throw invalidError('NULL never matches in IN: use IS NULL or IS NOT NULL.', value.position);
           }
           this.requireComparable(expression.operand, value, context, 'IN', value.position);
         }
@@ -588,7 +588,7 @@ class Validator {
         const keyword = expression.caseInsensitive ? 'ILIKE' : 'LIKE';
         const type = this.typeOf(expression.operand, context);
         if (type !== 'text') {
-          throw parseError(`${keyword} works on text, not ${TYPE_NAMES[type]}.`, expression.position);
+          throw invalidError(`${keyword} works on text, not ${TYPE_NAMES[type]}.`, expression.position);
         }
         this.checkLikePattern(expression.pattern, keyword);
         return 'boolean';
@@ -604,7 +604,10 @@ class Validator {
       case 'extract': {
         const type = this.typeOf(expression.source, context);
         if (type !== 'timestamp' && type !== 'interval') {
-          throw parseError(`extract works on timestamps and intervals, not ${TYPE_NAMES[type]}.`, expression.position);
+          throw invalidError(
+            `extract works on timestamps and intervals, not ${TYPE_NAMES[type]}.`,
+            expression.position
+          );
         }
         return 'number';
       }
@@ -614,7 +617,7 @@ class Validator {
   private requireBoolean(expression: Expression, context: Context, operator: string): void {
     const type = this.typeOf(expression, context);
     if (type !== 'boolean') {
-      throw parseError(
+      throw invalidError(
         `${operator} needs a condition that is true or false, not ${TYPE_NAMES[type]}.`,
         expression.position
       );
@@ -639,7 +642,7 @@ class Validator {
     };
 
     if (pair in result) return result[pair]!;
-    throw parseError(
+    throw invalidError(
       `Cannot use ${expression.operator} on ${TYPE_NAMES[left]} and ${TYPE_NAMES[right]}.`,
       expression.position
     );
@@ -659,7 +662,7 @@ class Validator {
     else if (rightType === 'string' && leftType !== 'string')
       this.checkStringAs(right as StringLiteral, leftType, operator);
     else if (leftType !== rightType) {
-      throw parseError(
+      throw invalidError(
         `Cannot compare ${TYPE_NAMES[leftType]} with ${TYPE_NAMES[rightType]} using ${operator}.`,
         position
       );
@@ -673,15 +676,15 @@ class Validator {
     if (type === 'timestamp' && isValidTimestamp(literal.value)) return;
 
     if (type === 'uuid') {
-      throw parseError(`'${literal.value}' is not an id: ids look like 7c1e0a52-…`, literal.position);
+      throw invalidError(`'${literal.value}' is not an id: ids look like 7c1e0a52-…`, literal.position);
     }
     if (type === 'timestamp') {
-      throw parseError(
+      throw invalidError(
         `'${literal.value}' is not a date: write 'YYYY-MM-DD' or 'YYYY-MM-DD HH:MM:SS', with an optional time zone.`,
         literal.position
       );
     }
-    throw parseError(`Cannot compare ${TYPE_NAMES[type]} with a string using ${operator}.`, literal.position);
+    throw invalidError(`Cannot compare ${TYPE_NAMES[type]} with a string using ${operator}.`, literal.position);
   }
 
   private checkLikePattern(pattern: StringLiteral, keyword: string): void {
@@ -690,7 +693,7 @@ class Validator {
     const contains = /^%[^%]+%$/.test(value);
 
     if (!prefix && !contains) {
-      throw parseError(
+      throw invalidError(
         `${keyword} takes a prefix ('abc%') or a contains match ('%abc%'). To match the whole value, use =.`,
         pattern.position
       );
@@ -707,7 +710,7 @@ class Validator {
       if (type === 'null') continue;
       if (type === 'string') this.checkStringAs(expression as StringLiteral, result, 'CASE');
       else if (type !== result) {
-        throw parseError(
+        throw invalidError(
           `${subject} must all have one type: found ${TYPE_NAMES[result]} and ${TYPE_NAMES[type]}.`,
           startOf(expression)
         );
@@ -721,13 +724,13 @@ class Validator {
     const aggregate = isAggregateFunction(call.name);
 
     if (aggregate && context.aggregates === 'forbidden') {
-      throw parseError(
+      throw invalidError(
         `Aggregates such as ${call.name} are not allowed in ${context.clause}${context.clause === 'WHERE' ? ': use HAVING' : ''}.`,
         call.position
       );
     }
     if (aggregate && context.aggregates === 'inside') {
-      throw parseError('Aggregates cannot be nested.', call.position);
+      throw invalidError('Aggregates cannot be nested.', call.position);
     }
 
     const argumentContext: Context = aggregate ? { ...context, aggregates: 'inside' } : context;
@@ -735,7 +738,7 @@ class Validator {
     const requireArgument = (index: number, allowed: Type[], description: string): Type => {
       const type = argument(index);
       if (!allowed.includes(type)) {
-        throw parseError(`${call.name} takes ${description}, not ${TYPE_NAMES[type]}.`, call.args[index]!.position);
+        throw invalidError(`${call.name} takes ${description}, not ${TYPE_NAMES[type]}.`, call.args[index]!.position);
       }
       return type;
     };
@@ -754,7 +757,7 @@ class Validator {
       case 'date_trunc': {
         const unit = call.args[0]!;
         if (unit.kind !== 'string' || !(DATE_TRUNC_UNITS as readonly string[]).includes(unit.value.toLowerCase())) {
-          throw parseError(
+          throw invalidError(
             `date_trunc takes a unit first: ${DATE_TRUNC_UNITS.map((name) => `'${name}'`).join(', ')}.`,
             unit.position
           );
@@ -777,7 +780,7 @@ class Validator {
           places &&
           (places.kind !== 'number' || !/^\d+$/.test(places.value) || Number(places.value) > MAX_ROUND_PLACES)
         ) {
-          throw parseError(
+          throw invalidError(
             `round takes the number of decimal places as a whole number from 0 to ${MAX_ROUND_PLACES}.`,
             places.position
           );
@@ -785,7 +788,7 @@ class Validator {
         return 'number';
       }
       default:
-        throw parseError(`The function ${call.name} is not supported.`, call.position);
+        throw invalidError(`The function ${call.name} is not supported.`, call.position);
     }
   }
 }

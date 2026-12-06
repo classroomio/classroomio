@@ -5,6 +5,7 @@ export type SourcePosition = { offset: number; line: number; column: number };
 
 export type QueryLanguageErrorCode =
   | 'QUERY_PARSE_ERROR'
+  | 'QUERY_INVALID'
   | 'QUERY_UNKNOWN_DATASET'
   | 'QUERY_UNKNOWN_COLUMN'
   | 'QUERY_INVALID_JOIN'
@@ -67,6 +68,12 @@ export function listWords(words: readonly string[], conjunction: 'and' | 'or'): 
   return `${words.slice(0, -1).join(', ')} ${conjunction} ${words[words.length - 1]}`;
 }
 
+/** The query breaks the grammar. */
 export function parseError(reason: string, position: SourcePosition, expected?: string[]): QueryLanguageError {
   return new QueryLanguageError('QUERY_PARSE_ERROR', reason, { position, expected });
+}
+
+/** The query parses but does not make sense: a type mismatch, a grouping mistake or a clash of names. */
+export function invalidError(reason: string, position: SourcePosition): QueryLanguageError {
+  return new QueryLanguageError('QUERY_INVALID', reason, { position });
 }

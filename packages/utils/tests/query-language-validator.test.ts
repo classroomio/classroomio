@@ -235,22 +235,22 @@ describe('CIOQL validator: rejections', () => {
     ],
     [
       'SELECT person_id FROM submissions s JOIN people p ON p.person_id = s.person_id',
-      'QUERY_PARSE_ERROR',
+      'QUERY_INVALID',
       'Line 1, column 8: person_id is in more than one dataset: write s.person_id or p.person_id.'
     ],
     [
       'SELECT a.title FROM courses a JOIN courses a ON a.course_id = a.course_id',
-      'QUERY_PARSE_ERROR',
+      'QUERY_INVALID',
       'Line 1, column 36: The name a is used for two datasets: give one a different alias.'
     ],
     [
       'SELECT title, slug AS title FROM courses',
-      'QUERY_PARSE_ERROR',
+      'QUERY_INVALID',
       'Line 1, column 15: Two result columns are named title: give one an alias with AS.'
     ],
     [
       'SELECT count(*), count(title) FROM courses',
-      'QUERY_PARSE_ERROR',
+      'QUERY_INVALID',
       'Line 1, column 18: Two result columns are named count: give one an alias with AS.'
     ]
   ])('rejects %j', (text, code, message) => {
@@ -485,7 +485,7 @@ describe('CIOQL validator: rejections', () => {
       "Line 1, column 21: INTERVAL takes a whole number and one unit, such as '90 days'. Units: second, minute, hour, day, week, month, year."
     ]
   ])('rejects the type error in %j', (text, message) => {
-    expect(errorOf(text)).toMatchObject({ code: 'QUERY_PARSE_ERROR', message });
+    expect(errorOf(text)).toMatchObject({ code: 'QUERY_INVALID', message });
   });
 
   it.each([
@@ -520,7 +520,7 @@ describe('CIOQL validator: rejections', () => {
       'Line 1, column 8: courses.course_id must be in GROUP BY or inside an aggregate such as count or max.'
     ]
   ])('rejects the grouping error in %j', (text, message) => {
-    expect(errorOf(text)).toMatchObject({ code: 'QUERY_PARSE_ERROR', message });
+    expect(errorOf(text)).toMatchObject({ code: 'QUERY_INVALID', message });
   });
 
   it('rejects more selected columns than the limit', () => {

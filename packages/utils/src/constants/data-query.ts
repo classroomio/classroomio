@@ -45,6 +45,7 @@ export type DataQueryScope = (typeof DATA_QUERY_SCOPES)[number];
 
 export const DATA_QUERY_ERROR_CODES = [
   'QUERY_PARSE_ERROR',
+  'QUERY_INVALID',
   'QUERY_UNKNOWN_DATASET',
   'QUERY_UNKNOWN_COLUMN',
   'QUERY_INVALID_JOIN',
@@ -55,3 +56,17 @@ export const DATA_QUERY_ERROR_CODES = [
   'QUERY_UNAVAILABLE'
 ] as const;
 export type DataQueryErrorCode = (typeof DATA_QUERY_ERROR_CODES)[number];
+
+/** The HTTP status each error is returned with. Only QUERY_UNAVAILABLE is a server fault. */
+export const DATA_QUERY_ERROR_STATUS = {
+  QUERY_PARSE_ERROR: 400,
+  QUERY_INVALID: 400,
+  QUERY_UNKNOWN_DATASET: 400,
+  QUERY_UNKNOWN_COLUMN: 400,
+  QUERY_INVALID_JOIN: 400,
+  QUERY_COLUMN_FORBIDDEN: 403,
+  QUERY_LIMIT_EXCEEDED: 400,
+  QUERY_TIMEOUT: 422,
+  QUERY_BUSY: 429,
+  QUERY_UNAVAILABLE: 503
+} as const satisfies Record<DataQueryErrorCode, number>;

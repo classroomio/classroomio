@@ -380,19 +380,20 @@ Everything else is a parse error: subqueries, CTEs, `UNION`, window functions, c
 
 ### Errors
 
-All errors are typed and never include Postgres text.
+All errors are typed and never include Postgres text. Only `QUERY_UNAVAILABLE` is a server error; a timeout is the query's fault, so it is a 4xx and does not page anyone.
 
-| Code | When | Message includes |
-| --- | --- | --- |
-| `QUERY_PARSE_ERROR` | Grammar violation | Line, column, expected tokens |
-| `QUERY_UNKNOWN_DATASET` | Not in catalog | Closest dataset names |
-| `QUERY_UNKNOWN_COLUMN` | Not in dataset | Closest column names |
-| `QUERY_INVALID_JOIN` | Join not on a catalog key | Allowed keys for the pair |
-| `QUERY_COLUMN_FORBIDDEN` | Column class needs a missing scope | Column, required scope |
-| `QUERY_LIMIT_EXCEEDED` | Any limit above | Which limit and its value |
-| `QUERY_TIMEOUT` | `statement_timeout` hit | Suggestion: add a date filter or aggregate |
-| `QUERY_BUSY` | Org concurrency cap | Retry-after |
-| `QUERY_UNAVAILABLE` | `cio_query` has gained an attribute, a parent role or a privilege beyond the `query_api` views (checked on first use of the pool, then every 5 minutes) | Nothing about the cause; the server logs it |
+| Code | HTTP | When | Message includes |
+| --- | --- | --- | --- |
+| `QUERY_PARSE_ERROR` | 400 | Grammar violation | Line, column, expected tokens |
+| `QUERY_INVALID` | 400 | The query parses but does not make sense: a type mismatch, a column outside GROUP BY or an aggregate, or two names that clash | Line, column, what to change |
+| `QUERY_UNKNOWN_DATASET` | 400 | Not in catalog | Closest dataset names |
+| `QUERY_UNKNOWN_COLUMN` | 400 | Not in dataset | Closest column names |
+| `QUERY_INVALID_JOIN` | 400 | Join not on a catalog key | Allowed keys for the pair |
+| `QUERY_COLUMN_FORBIDDEN` | 403 | Column class needs a missing scope | Column, required scope |
+| `QUERY_LIMIT_EXCEEDED` | 400 | Any limit above | Which limit and its value |
+| `QUERY_TIMEOUT` | 422 | `statement_timeout` hit | Suggestion: add a date filter or aggregate |
+| `QUERY_BUSY` | 429 | Org concurrency cap | Retry-after |
+| `QUERY_UNAVAILABLE` | 503 | `cio_query` has gained an attribute, a parent role or a privilege beyond the `query_api` views (checked on first use of the pool, then every 5 minutes) | Nothing about the cause; the server logs it |
 
 "Closest name" suggestions come from the catalog only, never from data.
 

@@ -36,15 +36,24 @@ type Random = ReturnType<typeof random>;
 const PII: DataQueryScope[] = ['data:read', 'data:read:pii'];
 const READ: DataQueryScope[] = ['data:read'];
 
-/** Parses and validates; returns the error if it is typed, and fails the test on any other kind of error. */
+/**
+ * Parses and validates; returns the error if it is typed, and fails the test on any other kind of error, or on a
+ * grammar error from a query that parsed.
+ */
 function attempt(text: string, scopes: DataQueryScope[] = PII) {
+  let parsed = false;
   try {
-    return {
-      result: validateQuery(parseQuery(text), { catalog: CATALOG, scopes, maxRows: DATA_QUERY_LIMITS.maxRows })
-    };
+    const query = parseQuery(text);
+    parsed = true;
+    return { result: validateQuery(query, { catalog: CATALOG, scopes, maxRows: DATA_QUERY_LIMITS.maxRows }) };
   } catch (error) {
-    if (error instanceof QueryLanguageError) return { error };
-    throw new Error(`Untyped error for ${JSON.stringify(text)}: ${String(error)}`);
+    if (!(error instanceof QueryLanguageError)) {
+      throw new Error(`Untyped error for ${JSON.stringify(text)}: ${String(error)}`);
+    }
+    if (parsed && error.code === 'QUERY_PARSE_ERROR') {
+      throw new Error(`The validator raised a grammar error for ${JSON.stringify(text)}: ${error.message}`);
+    }
+    return { error };
   }
 }
 
