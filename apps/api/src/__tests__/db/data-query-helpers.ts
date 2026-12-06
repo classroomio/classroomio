@@ -1,6 +1,30 @@
 import { sql } from 'drizzle-orm';
 
 import { db } from '@cio/db/drizzle';
+import * as schema from '@cio/db/schema';
+
+/**
+ * The lookup rows the fixtures reference, as the seed writes them. A freshly migrated database (CI) has none, and
+ * test files run in no fixed order, so each file that needs them inserts them.
+ */
+export async function insertLookupRows() {
+  await db
+    .insert(schema.role)
+    .values([
+      { id: 1, type: 'ADMIN' },
+      { id: 2, type: 'TUTOR' },
+      { id: 3, type: 'STUDENT' }
+    ])
+    .onConflictDoNothing();
+  await db
+    .insert(schema.submissionstatus)
+    .values([
+      { id: 1, label: 'Submitted' },
+      { id: 2, label: 'In Progress' },
+      { id: 3, label: 'Graded' }
+    ])
+    .onConflictDoNothing();
+}
 
 export type ViewColumnDependency = { view: string; schema: string; table: string; column: string };
 

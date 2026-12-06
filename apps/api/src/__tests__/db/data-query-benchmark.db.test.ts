@@ -6,6 +6,8 @@ import { db } from '@cio/db/drizzle';
 import { anchoredDataset, getDataQueryDataset, runDataQuery } from '@cio/db/queries/data-query';
 import * as schema from '@cio/db/schema';
 
+import { insertLookupRows } from './data-query-helpers';
+
 const enabled = Boolean(process.env.TEST_DATABASE_URL) && process.env.DATA_QUERY_BENCHMARK === '1';
 
 const LEARNERS = 5_000;
@@ -117,6 +119,7 @@ describe.skipIf(!enabled)('data query benchmark (database)', () => {
   let courseId = '';
 
   beforeAll(async () => {
+    await insertLookupRows();
     await seedOrg(orgId, tag);
     await seedOrg(neighbourId, neighbourTag);
     await db.execute(sql`ANALYZE organizationmember, profile, "group", course, exercise, groupmember, submission`);
