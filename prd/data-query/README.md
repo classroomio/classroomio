@@ -392,6 +392,7 @@ All errors are typed and never include Postgres text.
 | `QUERY_LIMIT_EXCEEDED` | Any limit above | Which limit and its value |
 | `QUERY_TIMEOUT` | `statement_timeout` hit | Suggestion: add a date filter or aggregate |
 | `QUERY_BUSY` | Org concurrency cap | Retry-after |
+| `QUERY_UNAVAILABLE` | `cio_query` has gained an attribute, a parent role or a privilege beyond the `query_api` views (checked on first use of the pool, then every 5 minutes) | Nothing about the cause; the server logs it |
 
 "Closest name" suggestions come from the catalog only, never from data.
 

@@ -60,3 +60,21 @@ export function seededRandom(seed: number): () => number {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
+
+/**
+ * Throws unless the test database user is a superuser. Call it in `beforeAll` of tests that change server-wide role
+ * attributes, so they fail with this message instead of a permission error.
+ */
+export async function assertSuperuserTestDatabase(): Promise<void> {
+  const [row] = await rows<{ name: string; rolsuper: boolean }>(
+    sql`SELECT rolname AS name, rolsuper FROM pg_roles WHERE rolname = current_user`
+  );
+
+  if (!row?.rolsuper) {
+    throw new Error(
+      `This test file needs a superuser test database: it changes server-wide role attributes, which only a superuser ` +
+        `can do. TEST_DATABASE_URL connects as ${row?.name ?? 'an unknown user'}, which is not a superuser. Point it at ` +
+        `a superuser such as postgres, as CI does.`
+    );
+  }
+}

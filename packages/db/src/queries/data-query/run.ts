@@ -4,10 +4,11 @@ import { DATA_QUERY_LIMITS } from '@cio/utils/constants/data-query';
 
 import { DATA_QUERY_ROLE } from './catalog';
 import { getDataQueryDb, type DataQueryDb } from './client';
+import { getDataQueryRoleProblems } from './role-check';
 
 const STATEMENT_CANCELED = '57014';
 
-export type DataQueryErrorCode = 'QUERY_TIMEOUT';
+export type DataQueryErrorCode = 'QUERY_TIMEOUT' | 'QUERY_UNAVAILABLE';
 
 /** A failure the caller may show. Every other failure is logged and surfaces as a generic error. */
 export class DataQueryError extends Error {
@@ -42,7 +43,8 @@ function isStatementTimeout(error: unknown): boolean {
 
 /**
  * Runs `query` for `orgId` in a read-only transaction as `cio_query`, which can read only the `query_api` views.
- * Every setting is transaction-local, so nothing outlives the transaction on a pooled connection.
+ * Every setting is transaction-local, so nothing outlives the transaction on a pooled connection. Refuses to run
+ * while `cio_query` is not safe (see `getDataQueryRoleProblems`).
  */
 export async function runDataQuery(
   orgId: string,
@@ -53,6 +55,11 @@ export async function runDataQuery(
   const statementTimeoutMs = options.statementTimeoutMs ?? DATA_QUERY_LIMITS.statementTimeoutMs;
 
   try {
+    const problems = await getDataQueryRoleProblems(client);
+    if (problems.length > 0) {
+      throw new DataQueryError('QUERY_UNAVAILABLE', 'Data queries are unavailable right now. Try again later.');
+    }
+
     return await client.transaction(
       async (tx) => {
         // `set_config('role', …, true)` is `SET LOCAL ROLE`. It goes first, so the rest runs as `cio_query`.
@@ -77,6 +84,8 @@ export async function runDataQuery(
       { accessMode: 'read only' }
     );
   } catch (error) {
+    if (error instanceof DataQueryError) throw error;
+
     if (isStatementTimeout(error)) {
       throw new DataQueryError(
         'QUERY_TIMEOUT',
