@@ -124,6 +124,11 @@ GRANT cio_query, cio_query_owner TO classroomio;
 Then start the API again. If the API connects with a different user from the one that runs
 migrations, grant `cio_query` to that user too.
 
+If the roles already exist, the migration checks them first. It stops if either role can log in,
+has an attribute such as `SUPERUSER` or `BYPASSRLS`, is a member of another role, owns anything, or
+holds a privilege the migration can't revoke. The error names the problem and the hint gives the
+SQL to fix it.
+
 ## Transcription never happens
 
 Uploaded-video transcription requires `OPENAI_API_KEY` on both the **API** and **jobs** services.

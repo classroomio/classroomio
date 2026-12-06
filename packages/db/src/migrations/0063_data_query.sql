@@ -6,6 +6,7 @@ DO $$
 DECLARE
   role_name text;
   can_set_role boolean;
+  problems text;
 BEGIN
   FOREACH role_name IN ARRAY ARRAY['cio_query', 'cio_query_owner'] LOOP
     IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = role_name) THEN
@@ -24,20 +25,30 @@ BEGIN
       END;
     END IF;
 
-    IF EXISTS (
-      SELECT 1 FROM pg_roles
-      WHERE rolname = role_name
-        AND (rolsuper OR rolcanlogin OR rolcreaterole OR rolcreatedb OR rolreplication OR rolbypassrls)
-    ) THEN
-      RAISE EXCEPTION 'The database role % must be NOLOGIN with no other attributes.', role_name
+    SELECT concat_ws(', ',
+      CASE WHEN rolsuper THEN 'SUPERUSER' END,
+      CASE WHEN rolcanlogin THEN 'LOGIN' END,
+      CASE WHEN rolcreaterole THEN 'CREATEROLE' END,
+      CASE WHEN rolcreatedb THEN 'CREATEDB' END,
+      CASE WHEN rolreplication THEN 'REPLICATION' END,
+      CASE WHEN rolbypassrls THEN 'BYPASSRLS' END
+    )
+    INTO problems
+    FROM pg_roles WHERE rolname = role_name;
+
+    IF problems <> '' THEN
+      RAISE EXCEPTION 'The database role % has %. Data Query needs it NOLOGIN with no other attributes.', role_name, problems
         USING HINT = format('Run: ALTER ROLE %I NOSUPERUSER NOLOGIN NOCREATEROLE NOCREATEDB NOREPLICATION NOBYPASSRLS;', role_name);
     END IF;
 
-    IF EXISTS (
-      SELECT 1 FROM pg_auth_members m JOIN pg_roles r ON r.oid = m.member WHERE r.rolname = role_name
-    ) THEN
-      RAISE EXCEPTION 'The database role % must not be a member of other roles, or it would inherit their privileges.', role_name
-        USING HINT = format('List them with: SELECT roleid::regrole FROM pg_auth_members WHERE member = %L::regrole;', role_name);
+    SELECT string_agg(m.roleid::regrole::text, ', ' ORDER BY m.roleid::regrole::text)
+    INTO problems
+    FROM pg_auth_members m
+    WHERE m.member = role_name::regrole;
+
+    IF problems IS NOT NULL THEN
+      RAISE EXCEPTION 'The database role % is a member of %, so it would inherit their privileges.', role_name, problems
+        USING HINT = format('Run: REVOKE %s FROM %I;', problems, role_name);
     END IF;
 
     can_set_role := pg_has_role(
@@ -57,9 +68,76 @@ BEGIN
   END LOOP;
 END $$;--> statement-breakpoint
 
+--> Either role may already exist, here or from another database on the server, holding privileges in this database.
+--> Revoke them all, then grant only what Data Query needs below. Stop if any privilege is left, or if a role owns
+--> anything but the `query_api` views.
+DO $$
+DECLARE
+  this_database oid := (SELECT oid FROM pg_database WHERE datname = current_database());
+  revoke_sql text;
+  problems text;
+BEGIN
+  FOR revoke_sql IN
+    SELECT DISTINCT CASE d.classid
+      WHEN 'pg_class'::regclass THEN format(
+        'REVOKE ALL ON %s %s FROM cio_query, cio_query_owner',
+        CASE WHEN (SELECT relkind FROM pg_class WHERE oid = d.objid) = 'S' THEN 'SEQUENCE' ELSE 'TABLE' END,
+        d.objid::regclass
+      )
+      WHEN 'pg_namespace'::regclass THEN format('REVOKE ALL ON SCHEMA %s FROM cio_query, cio_query_owner', d.objid::regnamespace)
+      WHEN 'pg_proc'::regclass THEN format('REVOKE ALL ON ROUTINE %s FROM cio_query, cio_query_owner', d.objid::regprocedure)
+      WHEN 'pg_type'::regclass THEN format('REVOKE ALL ON TYPE %s FROM cio_query, cio_query_owner', d.objid::regtype)
+      WHEN 'pg_database'::regclass THEN format('REVOKE ALL ON DATABASE %I FROM cio_query, cio_query_owner', current_database())
+    END
+    FROM pg_shdepend d
+    WHERE d.refclassid = 'pg_authid'::regclass
+      AND d.refobjid IN ('cio_query'::regrole, 'cio_query_owner'::regrole)
+      AND d.deptype = 'a'
+      AND (d.dbid = this_database OR (d.classid = 'pg_database'::regclass AND d.objid = this_database))
+  LOOP
+    CONTINUE WHEN revoke_sql IS NULL;
+    BEGIN
+      EXECUTE revoke_sql;
+    EXCEPTION
+      -- Granted by someone this user cannot revoke for, or passed on to other roles: reported below.
+      WHEN insufficient_privilege OR dependent_objects_still_exist THEN NULL;
+    END;
+  END LOOP;
+
+  SELECT string_agg(
+    format(
+      '%s %s %s %s',
+      d.refobjid::regrole,
+      CASE d.deptype WHEN 'o' THEN 'owns' WHEN 'r' THEN 'is named in' ELSE 'has privileges on' END,
+      o.type,
+      o.identity
+    ),
+    '; ' ORDER BY d.refobjid::regrole::text, o.type, o.identity
+  )
+  INTO problems
+  FROM pg_shdepend d
+  CROSS JOIN LATERAL pg_identify_object(d.classid, d.objid, d.objsubid) o
+  WHERE d.refclassid = 'pg_authid'::regclass
+    AND d.refobjid IN ('cio_query'::regrole, 'cio_query_owner'::regrole)
+    AND (d.dbid = this_database OR (d.classid = 'pg_database'::regclass AND d.objid = this_database))
+    AND NOT (
+      d.deptype = 'o'
+      AND d.refobjid = 'cio_query_owner'::regrole
+      AND d.classid = 'pg_class'::regclass
+      AND EXISTS (
+        SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+        WHERE c.oid = d.objid AND c.relkind = 'v' AND n.nspname = 'query_api'
+      )
+    );
+
+  IF problems IS NOT NULL THEN
+    RAISE EXCEPTION 'The Data Query roles hold privileges the migration could not remove: %.', problems
+      USING HINT = 'Revoke them as the user that granted them, and move anything the roles own to another owner, then run the migrations again.';
+  END IF;
+END $$;--> statement-breakpoint
+
 CREATE SCHEMA IF NOT EXISTS "query_api";--> statement-breakpoint
 REVOKE ALL ON SCHEMA "query_api" FROM PUBLIC;--> statement-breakpoint
-REVOKE ALL ON SCHEMA "public" FROM "cio_query";--> statement-breakpoint
 GRANT USAGE ON SCHEMA "query_api" TO "cio_query";--> statement-breakpoint
 --> A non-superuser can only hand a view to a role that may create objects in the view's schema.
 GRANT USAGE, CREATE ON SCHEMA "query_api" TO "cio_query_owner";--> statement-breakpoint
