@@ -7,10 +7,15 @@ export type DataQueryColumn = {
   class: DataQueryColumnClass;
 };
 
-/** Columns that tie each row to an access set: `course` to `access_courses.id`, `member` to `access_members.profile_id`. */
+/**
+ * Columns that tie each row to an access set: `course` to `access_courses.id`, `member` to
+ * `access_members.profile_id`, `cohort` to `access_cohorts.id` and `path` to `access_paths.id`.
+ */
 export type DataQueryAnchors = {
   course?: string;
   member?: string;
+  cohort?: string;
+  path?: string;
 };
 
 export type DataQueryDataset = {

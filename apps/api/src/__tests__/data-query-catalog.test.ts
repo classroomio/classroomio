@@ -26,7 +26,25 @@ const valid: DataQueryDataset = {
 describe('data query catalog', () => {
   it('loads the v1 catalog', () => {
     expect(() => assertValidCatalog(DATA_QUERY_CATALOG)).not.toThrow();
-    expect(DATA_QUERY_CATALOG.map((dataset) => dataset.name)).toEqual(['courses', 'people', 'submissions']);
+    expect(DATA_QUERY_CATALOG.map((dataset) => dataset.name)).toEqual([
+      'courses',
+      'sections',
+      'lessons',
+      'exercises',
+      'people',
+      'enrollments',
+      'lesson_completions',
+      'video_progress',
+      'submissions',
+      'attendance',
+      'certificates',
+      'course_completions',
+      'cohorts',
+      'cohort_courses',
+      'cohort_members',
+      'learning_paths',
+      'path_members'
+    ]);
   });
 
   it('lets CIOQL select every column of every dataset', () => {
@@ -45,6 +63,11 @@ describe('data query catalog', () => {
 
   it.each([
     ['a dataset without an anchor', [{ ...valid, anchors: {} }], /has no anchor column/],
+    [
+      'a cohort anchor that is not an id column',
+      [{ ...valid, anchors: { cohort: 'title' } }],
+      /anchor things\.title is not an id column/
+    ],
     ['an anchor that is not a column', [{ ...valid, anchors: { member: 'person_id' } }], /is not an id column/],
     [
       'an anchor that is not an id column',
@@ -94,18 +117,35 @@ describe('data query catalog', () => {
     expect(query).toEqual({
       sql:
         '(SELECT v.* FROM "query_api"."submissions" v' +
-        ' JOIN "query_api"."access_courses" anchor_course ON anchor_course.id = v."course_id"' +
-        ' JOIN "query_api"."access_members" anchor_member ON anchor_member.profile_id = v."person_id")',
+        ' JOIN "query_api"."access_courses" "anchor_course" ON "anchor_course"."id" = v."course_id"' +
+        ' JOIN "query_api"."access_members" "anchor_member" ON "anchor_member"."profile_id" = v."person_id")',
       params: []
     });
   });
 
-  it('joins only the access sets a dataset is anchored on', () => {
-    const query = dialect.sqlToQuery(anchoredDataset(getDataQueryDataset('people')!));
-
-    expect(query.sql).toBe(
-      '(SELECT v.* FROM "query_api"."people" v' +
-        ' JOIN "query_api"."access_members" anchor_member ON anchor_member.profile_id = v."person_id")'
+  it.each([
+    ['people', ['access_members.profile_id = person_id']],
+    ['cohorts', ['access_cohorts.id = cohort_id']],
+    ['cohort_courses', ['access_courses.id = course_id', 'access_cohorts.id = cohort_id']],
+    ['cohort_members', ['access_members.profile_id = person_id', 'access_cohorts.id = cohort_id']],
+    ['learning_paths', ['access_paths.id = path_id']],
+    ['path_members', ['access_members.profile_id = person_id', 'access_paths.id = path_id']]
+  ])('joins %s only to the access sets it is anchored on', (name, expected) => {
+    const { sql } = dialect.sqlToQuery(anchoredDataset(getDataQueryDataset(name)!));
+    const joins = [...sql.matchAll(/JOIN "query_api"\."(\w+)" "(\w+)" ON "\2"\."(\w+)" = v\."(\w+)"/g)].map(
+      ([, view, , key, column]) => `${view}.${key} = ${column}`
     );
+
+    expect(joins).toEqual(expected);
+  });
+
+  it('anchors every dataset on each of its anchor columns', () => {
+    for (const dataset of DATA_QUERY_CATALOG) {
+      const { sql } = dialect.sqlToQuery(anchoredDataset(dataset));
+      const anchors = Object.values(dataset.anchors);
+
+      expect(sql.match(/ JOIN /g)?.length, dataset.name).toBe(anchors.length);
+      for (const column of anchors) expect(sql, dataset.name).toContain(`= v."${column}"`);
+    }
   });
 });

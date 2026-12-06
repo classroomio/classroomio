@@ -164,8 +164,18 @@ CREATE VIEW query_api.access_courses WITH (security_barrier = true) AS
 CREATE VIEW query_api.access_members WITH (security_barrier = true) AS
   SELECT om.id, om.profile_id
   FROM organizationmember om
-  WHERE om.organization_id = current_setting('cio.org_id')::uuid;
+  WHERE om.organization_id = current_setting('cio.org_id')::uuid
+    AND om.profile_id IS NOT NULL;
+
+-- O anchors: cohorts and learning paths belong to the org directly.
+CREATE VIEW query_api.access_cohorts WITH (security_barrier = true) AS
+  SELECT ch.id FROM cohort ch WHERE ch.organization_id = current_setting('cio.org_id')::uuid;
+
+CREATE VIEW query_api.access_paths WITH (security_barrier = true) AS
+  SELECT lp.id FROM learning_path lp WHERE lp.organization_id = current_setting('cio.org_id')::uuid;
 ~~~
+
+The O anchor is an access set too, so the compiler re-joins `cohort_id` and `path_id` the same way it re-joins `course_id` and `person_id`. All four use equality on the org, so a parent org sees nothing of its child orgs.
 
 Private courses are included for org-wide principals, because this is an admin surface (see AGENTS.md, Private courses stay out of discovery). Courses whose `status` is not `ACTIVE` are included and carry their `status`, so history stays queryable.
 
@@ -287,7 +297,7 @@ A query that references a column its credential cannot read fails with `QUERY_CO
 
 ## Dataset Catalog
 
-Tenancy anchor: **C** = `access_courses`, **M** = `access_members`, **O** = table's own `organization_id` = `cio.org_id`.
+Tenancy anchor: **C** = `access_courses`, **M** = `access_members`, **O** = table's own `organization_id` = `cio.org_id`, through `access_cohorts` or `access_paths`.
 
 ### v1
 
@@ -298,7 +308,7 @@ Tenancy anchor: **C** = `access_courses`, **M** = `access_members`, **O** = tabl
 | `lessons` | `lesson` | C | `lesson_id`, `course_id`, `section_id` (id), `title`, `position` (from `order`), `lesson_at`, `created_at` (basic) |
 | `exercises` | `exercise` | C | `exercise_id`, `course_id`, `section_id` (id), `title`, `due_by`, `pass_threshold`, `created_at` (basic) |
 | `people` | `organizationmember` ⨝ `profile` | M | `person_id` (id), `role`, `status`, `joined_at`, `last_active_at` (basic), `name`, `email`, `avatar_url` (pii) |
-| `enrollments` | `groupmember` ⨝ `course` | C ∧ M | `course_id`, `person_id` (id), `role`, `enrolled_at`, `completed_at`, `certificate_earned_at` (basic) |
+| `enrollments` | `course` ⨝ `group` ⨝ `groupmember`, `course_enrollment_grant` | C ∧ M | `course_id`, `person_id` (id), `role`, `enrolled_at`, `completed_at`, `certificate_earned_at`, `access_revoked_at` (basic). Revoked enrollments stay: `access_revoked_at` is NULL while the person can open the course; for a student with no live grant it is when their last grant was revoked. Tutors and admins have no grants, so theirs is always NULL. |
 | `lesson_completions` | `lesson_completion` ⨝ `lesson` | C ∧ M | `lesson_id`, `course_id`, `person_id` (id), `is_complete`, `updated_at` (basic) |
 | `video_progress` | `lesson_video_progress` ⨝ `lesson` | C ∧ M | `lesson_id`, `course_id`, `person_id` (id), `duration_seconds`, `watched_seconds`, `is_complete`, `completed_at` (basic) |
 | `submissions` | `submission` ⨝ `groupmember` ⨝ `submissionstatus` | C ∧ M | `submission_id`, `course_id`, `exercise_id`, `person_id` (id), `status` (`submissionstatus.label`; whether to also expose `grading_state` / `overall_status` is decided in Phase 1), `score`, `submitted_at`, `updated_at` (basic) |

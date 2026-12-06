@@ -143,9 +143,23 @@ GRANT USAGE ON SCHEMA "query_api" TO "cio_query";--> statement-breakpoint
 GRANT USAGE, CREATE ON SCHEMA "query_api" TO "cio_query_owner";--> statement-breakpoint
 GRANT USAGE ON SCHEMA "public" TO "cio_query_owner";--> statement-breakpoint
 GRANT SELECT ON TABLE
+  "public"."cohort",
+  "public"."cohort_course",
+  "public"."cohort_member",
   "public"."course",
+  "public"."course_certificate_issue",
+  "public"."course_completion_record",
+  "public"."course_enrollment_grant",
+  "public"."course_section",
+  "public"."exercise",
   "public"."group",
+  "public"."group_attendance",
   "public"."groupmember",
+  "public"."learning_path",
+  "public"."learning_path_member",
+  "public"."lesson",
+  "public"."lesson_completion",
+  "public"."lesson_video_progress",
   "public"."organizationmember",
   "public"."role",
   "public"."submission",
@@ -166,6 +180,16 @@ SELECT om.id, om.profile_id
 FROM "public"."organizationmember" om
 WHERE om.organization_id = current_setting('cio.org_id')::uuid
   AND om.profile_id IS NOT NULL;--> statement-breakpoint
+
+CREATE OR REPLACE VIEW "query_api"."access_cohorts" WITH (security_barrier = true) AS
+SELECT ch.id
+FROM "public"."cohort" ch
+WHERE ch.organization_id = current_setting('cio.org_id')::uuid;--> statement-breakpoint
+
+CREATE OR REPLACE VIEW "query_api"."access_paths" WITH (security_barrier = true) AS
+SELECT lp.id
+FROM "public"."learning_path" lp
+WHERE lp.organization_id = current_setting('cio.org_id')::uuid;--> statement-breakpoint
 
 --> Datasets. Each base table joins an access set, or an anchored table through a foreign key to a primary key.
 CREATE OR REPLACE VIEW "query_api"."courses" WITH (security_barrier = true) AS
@@ -213,10 +237,202 @@ JOIN "public"."groupmember" gm ON gm.id = s.submitted_by
 JOIN "query_api"."access_members" am ON am.profile_id = gm.profile_id
 JOIN "public"."submissionstatus" ss ON ss.id = s.status_id;--> statement-breakpoint
 
+CREATE OR REPLACE VIEW "query_api"."sections" WITH (security_barrier = true) AS
+SELECT
+  cs.id AS section_id,
+  cs.course_id,
+  cs.title,
+  cs."order" AS position,
+  cs.created_at
+FROM "public"."course_section" cs
+JOIN "query_api"."access_courses" ac ON ac.id = cs.course_id;--> statement-breakpoint
+
+CREATE OR REPLACE VIEW "query_api"."lessons" WITH (security_barrier = true) AS
+SELECT
+  l.id AS lesson_id,
+  l.course_id,
+  l.section_id,
+  l.title,
+  l."order" AS position,
+  l.lesson_at,
+  l.created_at
+FROM "public"."lesson" l
+JOIN "query_api"."access_courses" ac ON ac.id = l.course_id;--> statement-breakpoint
+
+CREATE OR REPLACE VIEW "query_api"."exercises" WITH (security_barrier = true) AS
+SELECT
+  e.id AS exercise_id,
+  e.course_id,
+  e.section_id,
+  e.title,
+  e.due_by,
+  e.pass_threshold,
+  e.created_at
+FROM "public"."exercise" e
+JOIN "query_api"."access_courses" ac ON ac.id = e.course_id;--> statement-breakpoint
+
+--> access_revoked_at: a student's access needs a live grant; tutors and admins have none, so theirs is always NULL.
+CREATE OR REPLACE VIEW "query_api"."enrollments" WITH (security_barrier = true) AS
+SELECT
+  co.id AS course_id,
+  gm.profile_id AS person_id,
+  r.type AS role,
+  gm.created_at AS enrolled_at,
+  gm.completed_at,
+  gm.certificate_earned_at,
+  CASE WHEN r.type = 'STUDENT' THEN (
+    SELECT CASE WHEN bool_or(ceg.revoked_at IS NULL) THEN NULL ELSE max(ceg.revoked_at) END
+    FROM "public"."course_enrollment_grant" ceg
+    WHERE ceg.groupmember_id = gm.id
+  ) END AS access_revoked_at
+FROM "public"."course" co
+JOIN "query_api"."access_courses" ac ON ac.id = co.id
+JOIN "public"."group" g ON g.id = co.group_id
+JOIN "public"."groupmember" gm ON gm.group_id = g.id
+JOIN "query_api"."access_members" am ON am.profile_id = gm.profile_id
+JOIN "public"."role" r ON r.id = gm.role_id;--> statement-breakpoint
+
+CREATE OR REPLACE VIEW "query_api"."lesson_completions" WITH (security_barrier = true) AS
+SELECT
+  lc.lesson_id,
+  l.course_id,
+  lc.profile_id AS person_id,
+  lc.is_complete,
+  lc.updated_at
+FROM "public"."lesson_completion" lc
+JOIN "public"."lesson" l ON l.id = lc.lesson_id
+JOIN "query_api"."access_courses" ac ON ac.id = l.course_id
+JOIN "query_api"."access_members" am ON am.profile_id = lc.profile_id;--> statement-breakpoint
+
+CREATE OR REPLACE VIEW "query_api"."video_progress" WITH (security_barrier = true) AS
+SELECT
+  vp.lesson_id,
+  l.course_id,
+  vp.profile_id AS person_id,
+  vp.duration_seconds,
+  vp.watched_seconds,
+  vp.is_complete,
+  vp.completed_at
+FROM "public"."lesson_video_progress" vp
+JOIN "public"."lesson" l ON l.id = vp.lesson_id
+JOIN "query_api"."access_courses" ac ON ac.id = l.course_id
+JOIN "query_api"."access_members" am ON am.profile_id = vp.profile_id;--> statement-breakpoint
+
+CREATE OR REPLACE VIEW "query_api"."attendance" WITH (security_barrier = true) AS
+SELECT
+  ga.course_id,
+  ga.lesson_id,
+  gm.profile_id AS person_id,
+  ga.is_present,
+  ga.created_at
+FROM "public"."group_attendance" ga
+JOIN "query_api"."access_courses" ac ON ac.id = ga.course_id
+JOIN "public"."groupmember" gm ON gm.id = ga.student_id
+JOIN "query_api"."access_members" am ON am.profile_id = gm.profile_id;--> statement-breakpoint
+
+CREATE OR REPLACE VIEW "query_api"."certificates" WITH (security_barrier = true) AS
+SELECT
+  ci.id AS certificate_id,
+  ci.course_id,
+  ci.profile_id AS person_id,
+  ci.status,
+  ci.issued_at,
+  ci.expires_at,
+  ci.revoked_at
+FROM "public"."course_certificate_issue" ci
+JOIN "query_api"."access_courses" ac ON ac.id = ci.course_id
+JOIN "query_api"."access_members" am ON am.profile_id = ci.profile_id;--> statement-breakpoint
+
+CREATE OR REPLACE VIEW "query_api"."course_completions" WITH (security_barrier = true) AS
+SELECT
+  cr.course_id,
+  cr.profile_id AS person_id,
+  cr.cycle_number,
+  cr.status,
+  cr.due_date,
+  cr.started_at,
+  cr.completed_at,
+  cr.valid_until,
+  cr.score,
+  cr.attempts,
+  cr.time_spent_minutes
+FROM "public"."course_completion_record" cr
+JOIN "query_api"."access_courses" ac ON ac.id = cr.course_id
+JOIN "query_api"."access_members" am ON am.profile_id = cr.profile_id;--> statement-breakpoint
+
+CREATE OR REPLACE VIEW "query_api"."cohorts" WITH (security_barrier = true) AS
+SELECT
+  ch.id AS cohort_id,
+  ch.name,
+  ch.status::text AS status,
+  ch.created_at
+FROM "public"."cohort" ch
+JOIN "query_api"."access_cohorts" acs ON acs.id = ch.id;--> statement-breakpoint
+
+CREATE OR REPLACE VIEW "query_api"."cohort_courses" WITH (security_barrier = true) AS
+SELECT
+  cc.cohort_id,
+  cc.course_id,
+  cc.added_at
+FROM "public"."cohort_course" cc
+JOIN "query_api"."access_cohorts" acs ON acs.id = cc.cohort_id
+JOIN "query_api"."access_courses" ac ON ac.id = cc.course_id;--> statement-breakpoint
+
+CREATE OR REPLACE VIEW "query_api"."cohort_members" WITH (security_barrier = true) AS
+SELECT
+  cm.cohort_id,
+  cm.profile_id AS person_id,
+  r.type AS role,
+  cm.created_at AS joined_at
+FROM "public"."cohort_member" cm
+JOIN "query_api"."access_cohorts" acs ON acs.id = cm.cohort_id
+JOIN "query_api"."access_members" am ON am.profile_id = cm.profile_id
+JOIN "public"."role" r ON r.id = cm.role_id;--> statement-breakpoint
+
+CREATE OR REPLACE VIEW "query_api"."learning_paths" WITH (security_barrier = true) AS
+SELECT
+  lp.id AS path_id,
+  lp.name,
+  lp.status,
+  lp.is_published,
+  lp.created_at
+FROM "public"."learning_path" lp
+JOIN "query_api"."access_paths" ap ON ap.id = lp.id;--> statement-breakpoint
+
+CREATE OR REPLACE VIEW "query_api"."path_members" WITH (security_barrier = true) AS
+SELECT
+  pm.learning_path_id AS path_id,
+  pm.profile_id AS person_id,
+  pm.status::text AS status,
+  pm.progress_percent,
+  pm.completed_course_count,
+  pm.enrolled_at,
+  pm.completed_at,
+  pm.removed_at
+FROM "public"."learning_path_member" pm
+JOIN "query_api"."access_paths" ap ON ap.id = pm.learning_path_id
+JOIN "query_api"."access_members" am ON am.profile_id = pm.profile_id;--> statement-breakpoint
+
 ALTER VIEW "query_api"."access_courses" OWNER TO "cio_query_owner";--> statement-breakpoint
 ALTER VIEW "query_api"."access_members" OWNER TO "cio_query_owner";--> statement-breakpoint
+ALTER VIEW "query_api"."access_cohorts" OWNER TO "cio_query_owner";--> statement-breakpoint
+ALTER VIEW "query_api"."access_paths" OWNER TO "cio_query_owner";--> statement-breakpoint
 ALTER VIEW "query_api"."courses" OWNER TO "cio_query_owner";--> statement-breakpoint
 ALTER VIEW "query_api"."people" OWNER TO "cio_query_owner";--> statement-breakpoint
 ALTER VIEW "query_api"."submissions" OWNER TO "cio_query_owner";--> statement-breakpoint
+ALTER VIEW "query_api"."sections" OWNER TO "cio_query_owner";--> statement-breakpoint
+ALTER VIEW "query_api"."lessons" OWNER TO "cio_query_owner";--> statement-breakpoint
+ALTER VIEW "query_api"."exercises" OWNER TO "cio_query_owner";--> statement-breakpoint
+ALTER VIEW "query_api"."enrollments" OWNER TO "cio_query_owner";--> statement-breakpoint
+ALTER VIEW "query_api"."lesson_completions" OWNER TO "cio_query_owner";--> statement-breakpoint
+ALTER VIEW "query_api"."video_progress" OWNER TO "cio_query_owner";--> statement-breakpoint
+ALTER VIEW "query_api"."attendance" OWNER TO "cio_query_owner";--> statement-breakpoint
+ALTER VIEW "query_api"."certificates" OWNER TO "cio_query_owner";--> statement-breakpoint
+ALTER VIEW "query_api"."course_completions" OWNER TO "cio_query_owner";--> statement-breakpoint
+ALTER VIEW "query_api"."cohorts" OWNER TO "cio_query_owner";--> statement-breakpoint
+ALTER VIEW "query_api"."cohort_courses" OWNER TO "cio_query_owner";--> statement-breakpoint
+ALTER VIEW "query_api"."cohort_members" OWNER TO "cio_query_owner";--> statement-breakpoint
+ALTER VIEW "query_api"."learning_paths" OWNER TO "cio_query_owner";--> statement-breakpoint
+ALTER VIEW "query_api"."path_members" OWNER TO "cio_query_owner";--> statement-breakpoint
 REVOKE ALL ON ALL TABLES IN SCHEMA "query_api" FROM PUBLIC;--> statement-breakpoint
 GRANT SELECT ON ALL TABLES IN SCHEMA "query_api" TO "cio_query";

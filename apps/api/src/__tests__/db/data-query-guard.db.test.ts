@@ -20,23 +20,68 @@ const shouldRun = Boolean(process.env.TEST_DATABASE_URL);
 const ACCESS_KEYS: Record<string, string> = {
   'query_api.access_courses.id': 'public.course.id',
   'query_api.access_members.id': 'public.organizationmember.id',
-  'query_api.access_members.profile_id': 'public.profile.id'
+  'query_api.access_members.profile_id': 'public.profile.id',
+  'query_api.access_cohorts.id': 'public.cohort.id',
+  'query_api.access_paths.id': 'public.learning_path.id'
 };
 
 type ViewRow = { name: string; definition: string; owner: string; options: string[] | null };
 type JoinEdge = { left: string; right: string };
-type ParsedJoins = { relations: Map<string, string>; edges: JoinEdge[] };
+/** `(SELECT … FROM relation alias WHERE alias.column = outerAlias.outerColumn)` in the select list. */
+type ScalarSubquery = { relation: string; alias: string; column: string; outerAlias: string; outerColumn: string };
+type ParsedJoins = { relations: Map<string, string>; edges: JoinEdge[]; subqueries: ScalarSubquery[] };
 
 async function rowsOf<T>(query: ReturnType<typeof sql>): Promise<T[]> {
   return Array.from(await db.execute(query)) as T[];
 }
 
 /**
- * The relations and join conditions of a view, from its normalized definition. Only inner joins on one column
- * equality are understood; anything else (subqueries, outer joins, other conditions) throws, so the guard fails
- * closed and a new shape has to be taught to it on purpose.
+ * Takes the scalar subqueries out of a view's definition. Only one shape is understood: one relation, filtered by one
+ * equality between its own column and a column of the view. Anything else throws.
  */
-function parseViewJoins(definition: string): ParsedJoins {
+function extractScalarSubqueries(definition: string): { outer: string; subqueries: ScalarSubquery[] } {
+  const subqueries: ScalarSubquery[] = [];
+  let outer = definition;
+
+  for (let start = outer.search(/\(\s*SELECT\b/); start >= 0; start = outer.search(/\(\s*SELECT\b/)) {
+    let depth = 0;
+    let end = start;
+    for (; end < outer.length; end += 1) {
+      if (outer[end] === '(') depth += 1;
+      else if (outer[end] === ')' && --depth === 0) break;
+    }
+
+    const inner = outer
+      .slice(start + 1, end)
+      .replace(/[()]/g, ' ')
+      .replace(/"/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if ((inner.match(/\bSELECT\b/g) ?? []).length !== 1) throw new Error('a subquery has a subquery');
+
+    const match = inner.match(/ FROM (\w+\.\w+) (\w+) WHERE (\w+)\.(\w+) = (\w+)\.(\w+)$/);
+    if (!match) throw new Error(`cannot read the subquery: ${inner}`);
+
+    const [, relation, alias, firstAlias, firstColumn, secondAlias, secondColumn] = match;
+    const own = firstAlias === alias ? 1 : secondAlias === alias ? 2 : 0;
+    const [column, outerAlias, outerColumn] =
+      own === 1 ? [firstColumn, secondAlias, secondColumn] : [secondColumn, firstAlias, firstColumn];
+    if (own === 0 || outerAlias === alias) throw new Error(`the subquery is not tied to a row of the view: ${inner}`);
+
+    subqueries.push({ relation, alias, column, outerAlias, outerColumn });
+    outer = `${outer.slice(0, start)}NULL${outer.slice(end + 1)}`;
+  }
+
+  return { outer, subqueries };
+}
+
+/**
+ * The relations and join conditions of a view, from its normalized definition. Only inner joins on one column
+ * equality, and the scalar subqueries `extractScalarSubqueries` reads, are understood; anything else (outer joins,
+ * other conditions or subqueries) throws, so the guard fails closed and a new shape has to be taught to it on purpose.
+ */
+function parseViewJoins(fullDefinition: string): ParsedJoins {
+  const { outer: definition, subqueries } = extractScalarSubqueries(fullDefinition);
   if ((definition.match(/\bSELECT\b/gi) ?? []).length !== 1) throw new Error('the view has a subquery');
 
   const fromMatch = definition.match(/\sFROM\s([\s\S]*?)(?:\sWHERE\s|\sGROUP BY\s|\sHAVING\s|\sORDER BY\s|;|$)/);
@@ -65,6 +110,7 @@ function parseViewJoins(definition: string): ParsedJoins {
 
   return {
     relations,
+    subqueries,
     edges: edges.map(({ left, right }) => {
       const qualify = (ref: string) => {
         const [alias, column] = ref.split('.');
@@ -78,6 +124,63 @@ function parseViewJoins(definition: string): ParsedJoins {
     })
   };
 }
+
+describe('data query guard: reading view definitions', () => {
+  const view = (select: string, from = 'public.groupmember gm') => ` SELECT gm.id, ${select} AS x FROM ${from};`;
+
+  it('reads a scalar subquery tied to a row of the view', () => {
+    const parsed = parseViewJoins(
+      view(
+        '( SELECT max(ceg.revoked_at) AS max FROM public.course_enrollment_grant ceg WHERE (ceg.groupmember_id = gm.id))'
+      )
+    );
+
+    expect(parsed.subqueries).toEqual([
+      {
+        relation: 'public.course_enrollment_grant',
+        alias: 'ceg',
+        column: 'groupmember_id',
+        outerAlias: 'gm',
+        outerColumn: 'id'
+      }
+    ]);
+    expect([...parsed.relations.values()]).toEqual(['public.groupmember']);
+  });
+
+  it.each([
+    [
+      'a subquery with a join',
+      '( SELECT max(c.revoked_at) FROM public.course_enrollment_grant c JOIN public.course co ON co.id = c.course_id WHERE c.groupmember_id = gm.id)',
+      /cannot read the subquery/
+    ],
+    [
+      'a subquery with two conditions',
+      '( SELECT max(c.revoked_at) FROM public.course_enrollment_grant c WHERE c.groupmember_id = gm.id AND c.course_id = gm.group_id)',
+      /cannot read the subquery/
+    ],
+    [
+      'a subquery not tied to the view',
+      '( SELECT max(c.revoked_at) FROM public.course_enrollment_grant c WHERE c.groupmember_id = c.id)',
+      /not tied to a row of the view/
+    ],
+    [
+      'a subquery inside a subquery',
+      '( SELECT max(c.revoked_at) FROM public.course_enrollment_grant c WHERE c.groupmember_id = ( SELECT 1 ))',
+      /a subquery has a subquery/
+    ],
+    [
+      'a subquery without a condition',
+      '( SELECT max(c.revoked_at) FROM public.course_enrollment_grant c)',
+      /cannot read the subquery/
+    ]
+  ])('refuses %s', (_label, subquery, message) => {
+    expect(() => parseViewJoins(view(subquery))).toThrow(message);
+  });
+
+  it('refuses a subquery in FROM', () => {
+    expect(() => parseViewJoins(' SELECT x.id FROM ( SELECT gm.id FROM public.groupmember gm) x;')).toThrow();
+  });
+});
 
 describe.skipIf(!shouldRun)('data query guard (database)', () => {
   let views: ViewRow[] = [];
@@ -248,12 +351,24 @@ describe.skipIf(!shouldRun)('data query guard (database)', () => {
         if (!anchoredTables.has(table)) problems.push(`${view.name}: ${table} is not anchored`);
       }
 
+      for (const subquery of parsed.subqueries) {
+        const outerTable = parsed.relations.get(subquery.outerAlias);
+        const from = `${subquery.relation}.${subquery.column}`;
+        const to = `${outerTable}.${subquery.outerColumn}`;
+
+        if (!outerTable || !anchoredTables.has(outerTable)) {
+          problems.push(`${view.name}: the subquery on ${subquery.relation} is tied to an unanchored table`);
+        } else if (!isKeyJoin(from, to)) {
+          problems.push(`${view.name}: ${from} = ${to} is not a foreign key to a primary key`);
+        }
+      }
+
       const referenced = new Set(
         dependencies
           .filter((dependency) => dependency.view === view.name)
           .map((dependency) => `${dependency.schema}.${dependency.table}`)
       );
-      const joined = new Set(parsed.relations.values());
+      const joined = new Set([...parsed.relations.values(), ...parsed.subqueries.map((subquery) => subquery.relation)]);
       for (const relation of referenced) {
         if (!joined.has(relation)) problems.push(`${view.name}: reads ${relation} outside its joins`);
       }
