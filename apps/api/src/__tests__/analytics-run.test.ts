@@ -94,15 +94,28 @@ describe('runAnalyticsQuery', () => {
     expect(result.total).toBe(0);
   });
 
-  it('runs both queries in one transaction with the default statement timeout', async () => {
+  it('runs the count in a savepoint of the same transaction, under the default statement timeout', async () => {
     const results: Array<Array<Record<string, unknown>>> = [[], [{ __total: 3 }]];
     const double = createClient(async (call) => results[call - 1] ?? []);
 
     await runAnalyticsQuery(spec, { scope, orderedItems: [] }, double.client as never);
 
-    expect(double.transactions()).toBe(1);
+    expect(double.transactions()).toBe(2);
     expect(double.timeouts).toEqual([`${ANALYTICS_LIMITS.statementTimeoutMs}ms`]);
     expect(double.analyticsCalls()).toBe(2);
+  });
+
+  it('rethrows a count that hits the statement timeout', async () => {
+    const timeout = Object.assign(new Error('canceling statement due to statement timeout'), { code: '57014' });
+    const double = createClient(async (call) => {
+      if (call === 2) throw timeout;
+
+      return [];
+    });
+
+    await expect(runAnalyticsQuery(spec, { scope, orderedItems: [] }, double.client as never)).rejects.toThrow(
+      /statement timeout/
+    );
   });
 
   it('uses the statement timeout the caller passes', async () => {

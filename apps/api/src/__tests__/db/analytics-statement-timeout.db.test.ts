@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto';
-import { sql } from 'drizzle-orm';
+import { sql, type SQL } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 
-import { db } from '@cio/db/drizzle';
+import { db, type TxClient } from '@cio/db/drizzle';
 import { runAnalyticsQuery } from '@cio/db/queries/analytics';
 import { ZAnalyticsQuerySpec } from '@cio/utils/validation/analytics';
 
@@ -64,7 +64,10 @@ async function whileTableLocked<T>(run: (lockHolderPid: number) => Promise<T>): 
     await lockReleased;
   });
 
-  const lockHolderPid = await lockHeld;
+  const holderEndedEarly = holder.then(() => {
+    throw new Error('The lock holder ended before taking the lock');
+  });
+  const lockHolderPid = await Promise.race([lockHeld, holderEndedEarly]);
 
   try {
     return await run(lockHolderPid);
@@ -73,6 +76,59 @@ async function whileTableLocked<T>(run: (lockHolderPid: number) => Promise<T>): 
     await holder;
   }
 }
+
+/** `tx` with every savepoint's statement replaced by `replacement`; the count query is the only one in a savepoint. */
+function withCountStatement(tx: TxClient, replacement: SQL): TxClient {
+  const replaceStatement = (savepoint: TxClient): TxClient =>
+    Object.create(savepoint, { execute: { value: () => savepoint.execute(replacement) } });
+
+  return Object.create(tx, {
+    transaction: {
+      value: <T>(run: (savepoint: TxClient) => Promise<T>) =>
+        tx.transaction((savepoint) => run(replaceStatement(savepoint)))
+    }
+  });
+}
+
+/** A database client whose transactions replace the count statement with `replacement`. */
+function dbWithCountStatement(replacement: SQL) {
+  return {
+    transaction: <T>(run: (tx: TxClient) => Promise<T>) =>
+      db.transaction((tx) => run(withCountStatement(tx, replacement)))
+  };
+}
+
+const pastTheEnd = { ...spec, page: 2 };
+
+describe.skipIf(!shouldRun)('analytics count fallback (database)', () => {
+  it('returns a total of 0 when the count fails on a page past the end', async () => {
+    const client = dbWithCountStatement(sql`SELECT 1 / 0`);
+
+    const result = await runAnalyticsQuery(pastTheEnd, input, client as never);
+
+    expect(result).toMatchObject({ rows: [], total: 0 });
+  });
+
+  it('rethrows a count that hits the statement timeout', async () => {
+    const client = dbWithCountStatement(sql`SELECT pg_sleep(2)`);
+
+    const error = await rejectionOf(runAnalyticsQuery(pastTheEnd, input, client as never, { statementTimeoutMs: 200 }));
+
+    expect(postgresErrorCode(error)).toBe(STATEMENT_CANCELED);
+  });
+
+  it("keeps the caller's transaction usable after a failed count", async () => {
+    const outcome = await db.transaction(async (tx) => {
+      await tx.execute(sql`SET LOCAL statement_timeout = '7s'`);
+      const result = await runAnalyticsQuery(pastTheEnd, input, withCountStatement(tx, sql`SELECT 1 / 0`));
+      const timeout = await firstValue(sql`SELECT current_setting('statement_timeout') AS value`, tx);
+
+      return { total: result.total, timeout };
+    });
+
+    expect(outcome).toEqual({ total: 0, timeout: '7s' });
+  });
+});
 
 describe.skipIf(!shouldRun)('analytics statement timeout (database)', () => {
   it('cancels a slow query and leaves no open transaction', async () => {

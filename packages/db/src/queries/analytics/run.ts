@@ -10,6 +10,7 @@ import { compileAnalyticsQuery } from './compile';
 import type { AnalyticsOrderedItem, AnalyticsQueryOutput, AnalyticsRow, AnalyticsScopeRef } from './types';
 
 const TOTAL_COLUMN = '__total';
+const STATEMENT_CANCELED = '57014';
 
 type AnalyticsRunOptions = { statementTimeoutMs?: number };
 
@@ -30,7 +31,7 @@ async function readStatementTimeout(dbClient: DbOrTxClient): Promise<string> {
 
 /**
  * Runs `run` in a transaction whose statement timeout is `timeoutMs`. A caller's transaction is reused, and its own
- * timeout is restored when `run` succeeds; on failure that transaction is already aborted.
+ * timeout is restored when `run` succeeds.
  */
 async function withStatementTimeout<T>(
   dbClient: DbOrTxClient,
@@ -55,21 +56,42 @@ async function withStatementTimeout<T>(
   });
 }
 
-/** Grouped-row total for a page past the first; zero for the first page and when the count fails. */
+function isStatementTimeout(error: unknown): boolean {
+  let current: unknown = error;
+
+  while (current instanceof Error) {
+    const failure = current as Error & { code?: unknown; cause?: unknown };
+    if (failure.code === STATEMENT_CANCELED) return true;
+
+    current = failure.cause;
+  }
+
+  return false;
+}
+
+/**
+ * Grouped-row total for a page past the first, read in a savepoint so a failed count leaves the transaction usable.
+ * Zero for the first page and when the count fails; a statement timeout is rethrown.
+ */
 async function countAnalyticsTotal(
   spec: TAnalyticsQuerySpec,
   input: { scope: AnalyticsScopeRef; orderedItems: AnalyticsOrderedItem[] },
-  dbClient: DbOrTxClient
+  txClient: DbOrTxClient
 ): Promise<number> {
   if (spec.page <= 1) return 0;
 
   try {
     const { query } = compileAnalyticsQuery({ ...spec, page: 1, limit: 1 }, input);
-    const result = await dbClient.execute(query);
-    const rows = Array.from(result) as Array<Record<string, unknown>>;
 
-    return Number(rows[0]?.[TOTAL_COLUMN] ?? 0);
+    return await txClient.transaction(async (savepoint) => {
+      const result = await savepoint.execute(query);
+      const rows = Array.from(result) as Array<Record<string, unknown>>;
+
+      return Number(rows[0]?.[TOTAL_COLUMN] ?? 0);
+    });
   } catch (error) {
+    if (isStatementTimeout(error)) throw error;
+
     console.error('countAnalyticsTotal error:', error);
 
     return 0;
