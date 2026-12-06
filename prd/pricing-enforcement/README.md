@@ -62,7 +62,7 @@ The page currently on `main` still shows Basic / Early Adopter / Enterprise from
 | SSO (OIDC) and SCIM, audit logs and SLA | No | No | No | Yes |
 | SCORM 1.2 and 2004 import | Yes | Yes | Yes | Yes |
 | Custom data residency | No | No | No | Yes |
-| Free migration from any platform | No | Yes | Yes | Yes |
+| Free migration from any platform | No | No | No | Yes |
 | Trial | None | 14-day free trial | None | None |
 
 Self-hosted tiers (Community free, Self-hosted License $1,999/yr, Enterprise $6,000+/yr) are licence-key based and **out of scope** unless the boss says otherwise.
