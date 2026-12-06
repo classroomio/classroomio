@@ -532,6 +532,7 @@ Saved queries, scheduled CSV delivery, charts on results, rollup tables for expe
 | --- | --- |
 | A new view forgets its anchor | CI guard on `pg_views`; catalog and views must match; review checklist in the PR template for `query_api` migrations. |
 | Schema changes silently change a view | Views are recreated in migrations; Drizzle migration CI fails on dependent-view errors; isolation tests run on every PR touching `packages/db`. |
+| A migration changes a column a view reads | Postgres refuses to change the type of, or drop, a column a view reads (`CASCADE` drops the view instead). Views must be dropped and recreated when a column they read changes, in the same migration, with their owner and grants. It is on the PR review checklist; the guard test fails if a view is missing or its owner or grants are wrong. |
 | Customers depend on dataset shape | Catalog is versioned (`v1`); columns are only added, never renamed, within a version. |
 | LLM-generated queries are expensive | Low default `LIMIT`, timeouts with actionable messages, per-org concurrency. |
 | PII exported in bulk | Separate `data:read:pii` scope; export actions logged to `automation_change_log` or a new audit entry with query hash and row count. |
