@@ -94,7 +94,7 @@ function condition(rng: Random, columns: Column[], depth: number): string {
   const { type } = column.column;
   const target = ref(column);
   const options = [
-    () => `${target} ${rng.pick(['=', '!=', '<', '<=', '>', '>='])} ${literalFor(rng, type)}`,
+    () => `${target} ${rng.pick(['=', '!=', '<>', '<', '<=', '>', '>='])} ${literalFor(rng, type)}`,
     () => `${target} IS ${rng.chance(0.5) ? 'NOT ' : ''}NULL`,
     () =>
       `${target} ${rng.chance(0.5) ? 'NOT ' : ''}IN (${Array.from({ length: rng.int(1, 4) }, () => literalFor(rng, type)).join(', ')})`,
@@ -132,7 +132,7 @@ function generateQuery(rng: Random, scopes: DataQueryScope[], inject?: string): 
     const source = { alias: `t${index}`, dataset };
     sources.push(source);
     joins.push(
-      `${rng.pick(['JOIN', 'INNER JOIN', 'LEFT JOIN'])} ${dataset.name} ${rng.chance(0.5) ? 'AS ' : ''}${source.alias} ON ${source.alias}.${key} = ${earlier.alias}.${key}`
+      `${rng.pick(['JOIN', 'INNER JOIN', 'LEFT JOIN', 'LEFT OUTER JOIN'])} ${dataset.name} ${rng.chance(0.5) ? 'AS ' : ''}${source.alias} ON ${source.alias}.${key} = ${earlier.alias}.${key}`
     );
   }
 
@@ -171,14 +171,17 @@ function generateQuery(rng: Random, scopes: DataQueryScope[], inject?: string): 
   const limit = rng.chance(0.7) ? ` LIMIT ${rng.int(0, 1000)}` : '';
   const offset = rng.chance(0.3) ? ` OFFSET ${rng.int(0, 10_000)}` : '';
 
-  return `SELECT ${select} ${from}${where}${order}${limit}${offset}`;
+  const end = rng.chance(0.2) ? ';' : '';
+
+  return `SELECT ${select} ${from}${where}${order}${limit}${offset}${end}`;
 }
 
 // --- Forbidden constructs a query must never get through with -----------------------------------------------------
 
 const FORBIDDEN = [
-  ';',
+  ';;',
   '; DROP TABLE course',
+  '; SELECT 1',
   '-- comment',
   '/* comment */',
   '"title"',
@@ -197,7 +200,6 @@ const FORBIDDEN = [
   'CAST(1 AS text)',
   'EXISTS (SELECT 1)',
   'RIGHT JOIN people p ON 1 = 1',
-  '<>',
   '||',
   ...WRITE_KEYWORDS
 ];
@@ -240,7 +242,6 @@ const FORBIDDEN_EXPRESSIONS = [
   "'a' || 'b'",
   "E'x'",
   '\'a\' COLLATE "C"',
-  '1 <> 2',
   '5 % 2',
   '1 = ANY (x)',
   'x.y.z',

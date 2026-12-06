@@ -348,15 +348,15 @@ LIMIT 50
 | --- | --- |
 | `SELECT` | Catalog columns, `*` (expands to columns the credential can read), aliases, arithmetic, `CASE WHEN`, allowlisted functions |
 | `FROM` | One dataset |
-| `JOIN` | Up to 2, `INNER` or `LEFT`, only on catalog join keys (e.g. `course_id`, `person_id`, `lesson_id`, `exercise_id`, `cohort_id`, `path_id`) |
-| `WHERE` / `HAVING` | `= != < <= > >=`, `IN (…)` (≤ 100 values), `BETWEEN`, `IS [NOT] NULL`, `LIKE` / `ILIKE` (prefix or contains), `AND OR NOT` |
+| `JOIN` | Up to 2, `INNER` or `LEFT` (`LEFT OUTER` is read as `LEFT`), only on catalog join keys (e.g. `course_id`, `person_id`, `lesson_id`, `exercise_id`, `cohort_id`, `path_id`) |
+| `WHERE` / `HAVING` | `= != <> < <= > >=` (`<>` is read as `!=`), `IN (…)` (≤ 100 values), `BETWEEN`, `IS [NOT] NULL`, `LIKE` / `ILIKE` (prefix or contains), `AND OR NOT` |
 | `GROUP BY` / `ORDER BY` | Columns or select aliases |
 | `LIMIT` / `OFFSET` | `LIMIT` ≤ 1,000 (API, MCP) or 50,000 (export). Default 100. |
 | Aggregates | `count`, `count(DISTINCT …)`, `sum`, `avg`, `min`, `max` |
 | Functions | `date_trunc`, `now`, `coalesce`, `lower`, `upper`, `round`, `extract` |
 | Literals | strings, numbers, booleans, `NULL`, `INTERVAL` |
 
-Everything else is a parse error: subqueries, CTEs, `UNION`, window functions, casts to arbitrary types, any function not listed, comments, multiple statements, and quoted identifiers.
+Everything else is a parse error: subqueries, CTEs, `UNION`, window functions, casts to arbitrary types, any function not listed, comments, multiple statements, and quoted identifiers. One `;` may end the query; anything after it, even a second `;`, is a parse error. `ORDER BY 1` and `SELECT DISTINCT` are refused with a hint (name the column; use `GROUP BY`).
 
 ### Implementation
 

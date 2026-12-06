@@ -17,6 +17,23 @@ function errorOf(text: string): QueryLanguageError {
 const kinds = (text: string) => tokenize(text).map((token) => [token.kind, token.value]);
 
 describe('CIOQL tokenizer', () => {
+  it('reads <> as !=', () => {
+    expect(kinds('a <> b')).toEqual([
+      ['identifier', 'a'],
+      ['operator', '!='],
+      ['identifier', 'b'],
+      ['end', '']
+    ]);
+    expect(tokenize('a <> b')[1]!.position).toEqual({ offset: 2, line: 1, column: 3 });
+  });
+
+  it.each(['SELECT title FROM courses;', 'SELECT title FROM courses ;', 'SELECT title FROM courses;  \n\t '])(
+    'accepts one ; at the very end of %j',
+    (text) => {
+      expect(kinds(text)).toEqual(kinds('SELECT title FROM courses'));
+    }
+  );
+
   it('splits a query into keywords, identifiers, operators, punctuation, numbers and strings', () => {
     expect(kinds("SELECT c.title, count(*) FROM courses c WHERE c.cost >= 2.5 AND c.status != 'ACTIVE'")).toEqual([
       ['keyword', 'SELECT'],
@@ -117,8 +134,15 @@ describe('CIOQL tokenizer', () => {
   it.each([
     ['SELECT title -- all', 'Line 1, column 14: Comments are not allowed.'],
     ['SELECT /* x */ title', 'Line 1, column 8: Comments are not allowed.'],
-    ['SELECT title FROM courses;', "Line 1, column 26: ';' is not allowed: send one query, without a semicolon."],
-    ['SELECT 1; SELECT 2', "Line 1, column 9: ';' is not allowed: send one query, without a semicolon."],
+    [
+      'SELECT title FROM courses; SELECT title FROM courses',
+      "Line 1, column 28: Nothing can follow ';': send one query."
+    ],
+    ['SELECT title FROM courses;;', "Line 1, column 27: Nothing can follow ';': send one query."],
+    ['SELECT title FROM courses; ;', "Line 1, column 28: Nothing can follow ';': send one query."],
+    ['SELECT title FROM courses;\nDROP TABLE course', "Line 2, column 1: Nothing can follow ';': send one query."],
+    ['SELECT title FROM courses; -- done', "Line 1, column 28: Nothing can follow ';': send one query."],
+    ['SELECT title; FROM courses', "Line 1, column 15: Nothing can follow ';': send one query."],
     [
       'SELECT "title" FROM courses',
       'Line 1, column 8: Quoted identifiers are not supported: write dataset and column names without quotes.'
@@ -134,7 +158,6 @@ describe('CIOQL tokenizer', () => {
     ["SELECT E'\\x41'", "Line 1, column 8: String prefixes such as E'…' are not supported: write a plain '…' string."],
     ["SELECT U&'x'", "Line 1, column 8: String prefixes such as U'…' are not supported: write a plain '…' string."],
     ["SELECT x'1F'", "Line 1, column 8: String prefixes such as x'…' are not supported: write a plain '…' string."],
-    ['SELECT a <> b', "Line 1, column 10: Use '!=' instead of '<>'."],
     ["SELECT a || 'b'", "Line 1, column 10: String concatenation ('||') is not supported."],
     ['SELECT 5 % 2', "Line 1, column 10: Unexpected '%'."],
     ['SELECT a # b', "Line 1, column 10: Unexpected '#'."],
@@ -172,7 +195,8 @@ describe('CIOQL tokenizer', () => {
     ['SELECT a FROM b RIGHT JOIN c ON a = a', 'Only INNER JOIN and LEFT JOIN are supported.'],
     ['SELECT a FROM b FULL JOIN c ON a = a', 'Only INNER JOIN and LEFT JOIN are supported.'],
     ['SELECT a FROM b CROSS JOIN c', 'Only INNER JOIN and LEFT JOIN are supported.'],
-    ['SELECT a FROM b LEFT OUTER JOIN c ON a = a', 'Write LEFT JOIN instead of LEFT OUTER JOIN.'],
+    ['SELECT a FROM b RIGHT OUTER JOIN c ON a = a', 'Only INNER JOIN and LEFT JOIN are supported.'],
+    ['SELECT a FROM b FULL OUTER JOIN c ON a = a', 'Only INNER JOIN and LEFT JOIN are supported.'],
     ['SELECT a FROM b JOIN c USING (a)', 'Write the join condition with ON, for example ON a.course_id = b.course_id.'],
     ['SELECT a FROM b ORDER BY a NULLS LAST', 'NULLS FIRST and NULLS LAST are not supported.'],
     ['SELECT a FROM b FOR UPDATE', 'Locking clauses (FOR …) are not supported.'],

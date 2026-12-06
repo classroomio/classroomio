@@ -5,7 +5,7 @@ export type TokenKind = 'identifier' | 'keyword' | 'number' | 'string' | 'operat
 
 export type Token = {
   kind: TokenKind;
-  /** Keywords in upper case, identifiers in lower case, strings unescaped, everything else as written. */
+  /** Keywords in upper case, identifiers in lower case, strings unescaped, `<>` as `!=`, everything else as written. */
   value: string;
   position: SourcePosition;
 };
@@ -26,6 +26,7 @@ export const KEYWORDS = new Set([
   'JOIN',
   'INNER',
   'LEFT',
+  'OUTER',
   'ON',
   'AS',
   'AND',
@@ -119,7 +120,6 @@ const UNSUPPORTED_KEYWORDS: Record<string, string> = {
   FULL: 'Only INNER JOIN and LEFT JOIN are supported.',
   CROSS: 'Only INNER JOIN and LEFT JOIN are supported.',
   NATURAL: 'Only INNER JOIN and LEFT JOIN are supported, with ON.',
-  OUTER: 'Write LEFT JOIN instead of LEFT OUTER JOIN.',
   USING: 'Write the join condition with ON, for example ON a.course_id = b.course_id.',
   FETCH: 'FETCH is not supported: use LIMIT.',
   FOR: 'Locking clauses (FOR …) are not supported.',
@@ -153,8 +153,8 @@ function describeCharacter(text: string, offset: number): string {
 }
 
 /**
- * Splits a CIOQL query into tokens. Fails on anything outside the v1 grammar's alphabet: comments, `;`, quoted
- * identifiers, casts, parameters, string prefixes, and write or unsupported keywords.
+ * Splits a CIOQL query into tokens. Fails on anything outside the v1 grammar's alphabet: comments, `;` anywhere but at
+ * the very end, quoted identifiers, casts, parameters, string prefixes, and write or unsupported keywords.
  */
 export function tokenize(text: string): Token[] {
   if (text.length > DATA_QUERY_LIMITS.maxQueryLength) {
@@ -171,6 +171,7 @@ export function tokenize(text: string): Token[] {
   let lineStart = 0;
 
   const positionAt = (at: number): SourcePosition => ({ offset: at, line, column: at - lineStart + 1 });
+  let endPosition: SourcePosition | undefined;
 
   while (offset < text.length) {
     const char = text[offset]!;
@@ -189,7 +190,19 @@ export function tokenize(text: string): Token[] {
     if ((char === '-' && next === '-') || (char === '/' && next === '*')) {
       throw parseError('Comments are not allowed.', position);
     }
-    if (char === ';') throw parseError("';' is not allowed: send one query, without a semicolon.", position);
+    if (char === ';') {
+      let end = offset + 1;
+      while (end < text.length && WHITESPACE.has(text[end]!)) {
+        if (text[end] === '\n') {
+          line++;
+          lineStart = end + 1;
+        }
+        end++;
+      }
+      if (end < text.length) throw parseError("Nothing can follow ';': send one query.", positionAt(end));
+      endPosition = position;
+      break;
+    }
     if (char === '"' || char === '`') {
       throw parseError(
         'Quoted identifiers are not supported: write dataset and column names without quotes.',
@@ -275,10 +288,9 @@ export function tokenize(text: string): Token[] {
     }
 
     const pair = char + next;
-    if (pair === '<>') throw parseError("Use '!=' instead of '<>'.", position);
     if (pair === '||') throw parseError("String concatenation ('||') is not supported.", position);
-    if (pair === '!=' || pair === '<=' || pair === '>=') {
-      tokens.push({ kind: 'operator', value: pair, position });
+    if (pair === '!=' || pair === '<>' || pair === '<=' || pair === '>=') {
+      tokens.push({ kind: 'operator', value: pair === '<>' ? '!=' : pair, position });
       offset += 2;
       continue;
     }
@@ -296,6 +308,6 @@ export function tokenize(text: string): Token[] {
     throw parseError(`Unexpected ${describeCharacter(text, offset)}.`, position);
   }
 
-  tokens.push({ kind: 'end', value: '', position: positionAt(offset) });
+  tokens.push({ kind: 'end', value: '', position: endPosition ?? positionAt(offset) });
   return tokens;
 }

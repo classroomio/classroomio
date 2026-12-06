@@ -130,6 +130,20 @@ describe('CIOQL parser: grammar', () => {
     expect(parseQuery('SELECT title FROM courses JOIN people ON a = b').joins[0]?.type).toBe('inner');
   });
 
+  it('parses LEFT OUTER JOIN as LEFT JOIN', () => {
+    expect(parseQuery('SELECT title FROM courses c LEFT OUTER JOIN people p ON a = b')).toEqual(
+      parseQuery('SELECT title FROM courses c LEFT       JOIN people p ON a = b')
+    );
+  });
+
+  it('parses <> as !=', () => {
+    expect(where('cost <> 10')).toBe('(!= cost 10)');
+  });
+
+  it('parses a query that ends with one ;', () => {
+    expect(parseQuery('SELECT title FROM courses LIMIT 5;')).toEqual(parseQuery('SELECT title FROM courses LIMIT 5'));
+  });
+
   it.each(['=', '!=', '<', '<=', '>', '>='])('parses the comparison %s', (operator) => {
     expect(where(`cost ${operator} 10`)).toBe(`(${operator} cost 10)`);
   });
@@ -300,6 +314,28 @@ describe('CIOQL parser: rejections', () => {
     ],
     ['SELECT title FROM courses JOIN people', 'Line 1, column 38: Unexpected end of query. Expected ON.'],
     ['SELECT title FROM courses INNER people', "Line 1, column 33: Unexpected 'people'. Expected JOIN."],
+    [
+      'SELECT title FROM courses INNER OUTER JOIN people ON a = b',
+      'Line 1, column 33: Unexpected OUTER. Expected JOIN.'
+    ],
+    [
+      'SELECT title FROM courses OUTER JOIN people ON a = b',
+      'Line 1, column 27: Unexpected OUTER. Expected JOIN, WHERE, GROUP BY, HAVING, ORDER BY, LIMIT, OFFSET or end of query.'
+    ],
+    [
+      'SELECT title FROM courses LEFT OUTER OUTER JOIN people ON a = b',
+      'Line 1, column 38: Unexpected OUTER. Expected JOIN.'
+    ],
+    [
+      'SELECT title FROM courses LEFT JOIN OUTER people ON a = b',
+      'Line 1, column 37: Unexpected OUTER. Expected a dataset name.'
+    ],
+    ['SELECT DISTINCT title FROM courses ;', 'Line 1, column 8: SELECT DISTINCT is not supported: use GROUP BY.'],
+    [
+      'SELECT title FROM courses ORDER BY 1;',
+      'Line 1, column 36: ORDER BY takes columns or select aliases. To use an expression, name it with AS in SELECT and use that name.'
+    ],
+    [';', 'Line 1, column 1: The query is empty: write a SELECT.'],
     ['SELECT title FROM courses GROUP title', "Line 1, column 33: Unexpected 'title'. Expected BY."],
     [
       'SELECT title FROM courses WHERE cost IN (SELECT 1)',

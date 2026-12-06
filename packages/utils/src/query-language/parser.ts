@@ -181,8 +181,12 @@ class Parser {
     const position = this.peek().position;
     let type: JoinType = 'inner';
 
-    if (this.acceptKeyword('LEFT')) type = 'left';
-    else this.acceptKeyword('INNER');
+    if (this.acceptKeyword('LEFT')) {
+      type = 'left';
+      this.acceptKeyword('OUTER');
+    } else {
+      this.acceptKeyword('INNER');
+    }
     this.expectKeyword('JOIN');
     this.count(position);
 
