@@ -1,24 +1,8 @@
-export type DataQueryColumnClass = 'id' | 'basic' | 'pii' | 'content';
-export type DataQueryColumnType = 'uuid' | 'text' | 'number' | 'boolean' | 'timestamp';
+import type { DataQueryColumnType } from '@cio/utils/constants/data-query';
+import { isJoinKey, isQueryableName, type DataQueryColumn, type DataQueryDataset } from '@cio/utils/query-language';
 
-export type DataQueryColumn = {
-  name: string;
-  type: DataQueryColumnType;
-  class: DataQueryColumnClass;
-};
-
-/** Columns that tie each row to an access set: `course` to `access_courses.id`, `member` to `access_members.profile_id`. */
-export type DataQueryAnchors = {
-  course?: string;
-  member?: string;
-};
-
-export type DataQueryDataset = {
-  name: string;
-  view: string;
-  anchors: DataQueryAnchors;
-  columns: readonly DataQueryColumn[];
-};
+export type { DataQueryColumnClass, DataQueryColumnType } from '@cio/utils/constants/data-query';
+export type { DataQueryAnchors, DataQueryColumn, DataQueryDataset } from '@cio/utils/query-language';
 
 export const DATA_QUERY_SCHEMA = 'query_api';
 export const DATA_QUERY_ROLE = 'cio_query';
@@ -112,12 +96,17 @@ export const DATA_QUERY_CATALOG: readonly DataQueryDataset[] = [
   }
 ];
 
-/** Throws unless every dataset has a unique name and view, unique columns, and at least one anchor that is an id column. */
+/**
+ * Throws unless every dataset has a unique name and view, unique columns, and at least one anchor that is an id
+ * column; every dataset and column name can be written in CIOQL; and every join-key column is an id column.
+ */
 export function assertValidCatalog(catalog: readonly DataQueryDataset[]): void {
   const names = new Set<string>();
   const views = new Set<string>();
 
   for (const dataset of catalog) {
+    if (!isQueryableName(dataset.name))
+      throw new Error(`Data Query catalog: ${dataset.name} cannot be written in CIOQL`);
     if (names.has(dataset.name)) throw new Error(`Data Query catalog: duplicate dataset ${dataset.name}`);
     if (views.has(dataset.view)) throw new Error(`Data Query catalog: duplicate view ${dataset.view}`);
     names.add(dataset.name);
@@ -127,6 +116,12 @@ export function assertValidCatalog(catalog: readonly DataQueryDataset[]): void {
     for (const column of dataset.columns) {
       if (columns.has(column.name))
         throw new Error(`Data Query catalog: duplicate column ${dataset.name}.${column.name}`);
+      if (!isQueryableName(column.name)) {
+        throw new Error(`Data Query catalog: ${dataset.name}.${column.name} cannot be written in CIOQL`);
+      }
+      if (isJoinKey(column.name) && column.class !== 'id') {
+        throw new Error(`Data Query catalog: join key ${dataset.name}.${column.name} is not an id column`);
+      }
       columns.set(column.name, column);
     }
 

@@ -9,6 +9,7 @@ import {
   isDataQueryDeniedTable,
   type DataQueryDataset
 } from '@cio/db/queries/data-query/catalog';
+import { parseQuery, validateQuery } from '@cio/utils/query-language';
 
 const dialect = new PgDialect();
 
@@ -28,6 +29,20 @@ describe('data query catalog', () => {
     expect(DATA_QUERY_CATALOG.map((dataset) => dataset.name)).toEqual(['courses', 'people', 'submissions']);
   });
 
+  it('lets CIOQL select every column of every dataset', () => {
+    for (const dataset of DATA_QUERY_CATALOG) {
+      const { output } = validateQuery(parseQuery(`SELECT * FROM ${dataset.name}`), {
+        catalog: DATA_QUERY_CATALOG,
+        scopes: ['data:read', 'data:read:pii'],
+        maxRows: 1000
+      });
+
+      expect(output.map((column) => [column.name, column.type])).toEqual(
+        dataset.columns.map((column) => [column.name, column.type])
+      );
+    }
+  });
+
   it.each([
     ['a dataset without an anchor', [{ ...valid, anchors: {} }], /has no anchor column/],
     ['an anchor that is not a column', [{ ...valid, anchors: { member: 'person_id' } }], /is not an id column/],
@@ -42,6 +57,17 @@ describe('data query catalog', () => {
       'a duplicate column',
       [{ ...valid, columns: [...valid.columns, valid.columns[1]] }],
       /duplicate column things\.title/
+    ],
+    ['a dataset name CIOQL cannot write', [{ ...valid, name: 'Things' }], /Things cannot be written in CIOQL/],
+    [
+      'a column named after a reserved word',
+      [{ ...valid, columns: [...valid.columns, { name: 'end', type: 'text', class: 'basic' }] }],
+      /things\.end cannot be written in CIOQL/
+    ],
+    [
+      'a join key that is not an id column',
+      [{ ...valid, columns: [...valid.columns, { name: 'person_id', type: 'text', class: 'basic' }] }],
+      /join key things\.person_id is not an id column/
     ]
   ])('refuses %s', (_label, catalog, message) => {
     expect(() => assertValidCatalog(catalog as DataQueryDataset[])).toThrow(message);
