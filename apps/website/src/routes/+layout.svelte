@@ -96,7 +96,7 @@
 </svelte:head>
 
 <div class="bg-white">
-  <div class="sticky top-0 z-50">
+  <div class="sticky top-0 z-50" style="--nav-banner-offset: 2.5rem;">
     <a
       href="https://www.producthunt.com/posts/classroomio-3"
       target="_blank"

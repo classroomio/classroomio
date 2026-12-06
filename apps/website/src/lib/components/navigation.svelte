@@ -571,7 +571,8 @@
   {#if sheetOpen}
     <div
       id="mobile-menu"
-      class="nav-sheet absolute inset-x-0 top-full h-[calc(100dvh-64px)] flex-col border-t border-[var(--line)] bg-white"
+      class="nav-sheet absolute inset-x-0 top-full flex-col border-t border-[var(--line)] bg-white"
+      style="height: calc(100dvh - 64px - var(--nav-banner-offset, 0px));"
       role="region"
       aria-label="Menu"
       transition:fly={{ y: -8, duration: reduceMotion ? 0 : 260, easing: cubicOut }}
