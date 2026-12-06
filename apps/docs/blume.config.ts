@@ -342,7 +342,17 @@ export default defineConfig({
           {
             label: 'Getting started',
             display: 'flat',
-            items: [API_ROUTE, '/api/authentication', '/api/rate-limits', '/api/errors', '/api/pagination', '/api/question-types', '/api/analytics', '/api/scorm']
+            items: [
+              API_ROUTE,
+              '/api/authentication',
+              '/api/rate-limits',
+              '/api/errors',
+              '/api/pagination',
+              '/api/question-types',
+              '/api/block-types',
+              '/api/analytics',
+              '/api/scorm'
+            ]
           },
           { label: 'Reference', display: 'flat', items: [API_REFERENCE_ROUTE] },
           ...apiSidebarSections
