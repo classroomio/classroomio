@@ -128,6 +128,19 @@ describe.skipIf(!shouldRun)('analytics count fallback (database)', () => {
 
     expect(outcome).toEqual({ total: 0, timeout: '7s' });
   });
+
+  it("restores the caller's timeout after a count timeout and keeps its transaction usable", async () => {
+    const outcome = await db.transaction(async (tx) => {
+      await tx.execute(sql`SET LOCAL statement_timeout = '7s'`);
+      const slowCountTx = withCountStatement(tx, sql`SELECT pg_sleep(2)`);
+      const error = await rejectionOf(runAnalyticsQuery(pastTheEnd, input, slowCountTx, { statementTimeoutMs: 200 }));
+      const timeout = await firstValue(sql`SELECT current_setting('statement_timeout') AS value`, tx);
+
+      return { code: postgresErrorCode(error), timeout };
+    });
+
+    expect(outcome).toEqual({ code: STATEMENT_CANCELED, timeout: '7s' });
+  });
 });
 
 describe.skipIf(!shouldRun)('analytics statement timeout (database)', () => {

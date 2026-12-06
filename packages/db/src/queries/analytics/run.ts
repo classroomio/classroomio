@@ -29,9 +29,40 @@ async function readStatementTimeout(dbClient: DbOrTxClient): Promise<string> {
   return rows[0]?.value ?? '0';
 }
 
+/** A count that hit the statement timeout inside its savepoint, so the enclosing transaction is still usable. */
+class RecoveredCountTimeout extends Error {
+  constructor(readonly timeout: unknown) {
+    super('The analytics count hit the statement timeout');
+  }
+}
+
 /**
- * Runs `run` in a transaction whose statement timeout is `timeoutMs`. A caller's transaction is reused, and its own
- * timeout is restored when `run` succeeds.
+ * Runs `run` in the caller's transaction under `timeout`, then restores the caller's own timeout. It is also restored
+ * after a recovered count timeout; any other failure leaves that transaction aborted.
+ */
+async function runInCallerTransaction<T>(
+  tx: DbOrTxClient,
+  timeout: string,
+  run: (txClient: DbOrTxClient) => Promise<T>
+): Promise<T> {
+  const callerTimeout = await readStatementTimeout(tx);
+  await setStatementTimeout(tx, timeout);
+
+  try {
+    const result = await run(tx);
+    await setStatementTimeout(tx, callerTimeout);
+
+    return result;
+  } catch (error) {
+    if (error instanceof RecoveredCountTimeout) await setStatementTimeout(tx, callerTimeout);
+
+    throw error;
+  }
+}
+
+/**
+ * Runs `run` in a transaction whose statement timeout is `timeoutMs`. A caller's transaction is reused rather than
+ * nested.
  */
 async function withStatementTimeout<T>(
   dbClient: DbOrTxClient,
@@ -40,20 +71,17 @@ async function withStatementTimeout<T>(
 ): Promise<T> {
   const timeout = `${timeoutMs}ms`;
 
-  if (dbClient instanceof PgTransaction) {
-    const callerTimeout = await readStatementTimeout(dbClient);
-    await setStatementTimeout(dbClient, timeout);
-    const result = await run(dbClient);
-    await setStatementTimeout(dbClient, callerTimeout);
+  try {
+    if (dbClient instanceof PgTransaction) return await runInCallerTransaction(dbClient, timeout, run);
 
-    return result;
+    return await dbClient.transaction(async (tx) => {
+      await setStatementTimeout(tx, timeout);
+
+      return run(tx);
+    });
+  } catch (error) {
+    throw error instanceof RecoveredCountTimeout ? error.timeout : error;
   }
-
-  return dbClient.transaction(async (tx) => {
-    await setStatementTimeout(tx, timeout);
-
-    return run(tx);
-  });
 }
 
 function isStatementTimeout(error: unknown): boolean {
@@ -90,7 +118,7 @@ async function countAnalyticsTotal(
       return Number(rows[0]?.[TOTAL_COLUMN] ?? 0);
     });
   } catch (error) {
-    if (isStatementTimeout(error)) throw error;
+    if (isStatementTimeout(error)) throw new RecoveredCountTimeout(error);
 
     console.error('countAnalyticsTotal error:', error);
 
