@@ -15,7 +15,8 @@ import {
 import * as schema from '@cio/db/schema';
 import { ROLE } from '@cio/utils/constants';
 
-import { insertLookupRows, postgresErrorCode, rejectionOf, seededRandom } from './data-query-helpers';
+import { postgresErrorCode, rejectionOf, seededRandom } from './data-query-helpers';
+import { insertStandardSeedRows } from './seed-rows';
 
 const shouldRun = Boolean(process.env.TEST_DATABASE_URL);
 
@@ -263,7 +264,7 @@ describe.skipIf(!shouldRun)('data query isolation (database)', () => {
   }
 
   beforeAll(async () => {
-    await insertLookupRows();
+    await insertStandardSeedRows();
     await db.insert(schema.organization).values([
       { id: orgIds.A, name: `Data query A ${suffix}`, siteName: `dq-a-${suffix}` },
       { id: orgIds.B, name: `Data query B ${suffix}`, siteName: `dq-b-${suffix}` }
