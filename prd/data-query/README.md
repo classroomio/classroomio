@@ -50,7 +50,7 @@ These are proposals from the design discussion. Items marked **(veto?)** were de
 7. **Two new scopes:** `data:read` (non-PII columns) and `data:read:pii` (names, emails and free text). `public_api:*` does not imply them. **(veto?)**
 8. **Free-text content (`answers`, comments) is deferred to Phase 3** and, when shipped, is returned marked as untrusted over MCP.
 9. **A parent organization does not see child organizations' data.** `organization.parent_organization_id` is used for plan inheritance and workspace grouping. It grants no cross-org data access.
-10. **Global login data is not exposed.** `analytics_login_events` has no organization column, so a login in another organization cannot be told apart. Org-local activity comes from `organizationmember.last_active_at` instead.
+10. **Login data is not exposed in v1.** Migration 0061 added `analytics_login_events.organization_id`. Since then the API records one row per organization, member and day when a member makes a request in that organization, but rows written at sign-in keep a `NULL` organization and logins from before 0061 only got one for users in a single organization, so a logins dataset would be incomplete for older dates. Org-local activity comes from `organizationmember.last_active_at` instead. A logins dataset is a possible later addition.
 11. **Public API and MCP are the product; the dashboard playground ships with them.** The playground calls the same service as `/public-api/v1/data/query`, as the signed-in admin.
 12. **Read-only.** CIOQL has no write statements. There is no plan to add any.
 13. **The catalog is a versioned public contract.** Additive changes only within `v1`; removals and renames need a new version and a deprecation window.
@@ -65,14 +65,14 @@ These are proposals from the design discussion. Items marked **(veto?)** were de
 | Roles | `ROLE` = ADMIN 1, TUTOR 2, STUDENT 3 | Per org (`organizationmember.role_id`), per course (`groupmember.role_id`), per cohort (`cohort_member.role_id`), per path (`learning_path_member.role_id`). |
 | Member status | `ORGANIZATION_MEMBER_STATUS`: ACTIVE, DEACTIVATED, ARCHIVED | Analytics excludes non-active members with `inactiveOrgMemberFilter`. |
 | Course visibility | `course.is_private`, `course.is_template`, `course.status` | Analytics scopes to `status = 'ACTIVE' AND is_template = false`. |
-| Course access check | `isCourseTeamMemberOrOrgAdmin` in `packages/db/src/queries/group/group.ts` | Org admin, or ADMIN/TUTOR `groupmember` of the course. Cohort tutors are added separately via `isActiveOrgTutorOfCourseCohort`; `canAccessCourseSubmissions` combines both. |
+| Course access check | `isCourseTeamMemberOrOrgAdmin` in `packages/db/src/queries/group/group.ts`, built on `packages/db/src/queries/group/course-team-access.ts` | ACTIVE org admin, or ADMIN/TUTOR `groupmember` of the course with ACTIVE org membership. Cohort tutors (ACTIVE org TUTOR and ADMIN/TUTOR of a same-org cohort with the course) are added separately via `isActiveOrgTutorOfCourseCohort`; `canAccessCourseSubmissions` combines both through `courseTeamAccessCondition`. |
 | API keys | `organization_api_key`: types `mcp`, `api`, `zapier`; `scopes` jsonb string array | Created only by org admins (`orgAdminMiddleware` on `POST /organization/automation/keys`). `actorId` is the creator; most `/v1` services re-check the creator's current active role through the `assert*` helpers in `apps/api/src/services/v1/shared.ts`. |
 | OAuth / MCP tokens | Resolve to an org key | `oauthTokenMiddleware` sets `orgId` from the key and `actorId` to the consenting user. On every request `authenticateOAuthAccessTokenService` requires that user to still be an active org admin, otherwise it revokes the grant and returns 401. |
 | Scope enforcement | `automationKeyScopesMiddleware`, `publicApiScopesMiddleware` | Scopes are listed in `ZOrganizationApiKeyScope`. |
 | Query engine | `packages/db/src/queries/analytics/` | Whitelisted spec compiler. Each source is hand-written SQL that scopes itself. No DB-level second layer. |
 | Analytics public API | `/public-api/v1/analytics/*` | `analytics:read` scope, 60 queries/min per key, fail-closed Redis limiter. |
 | Limits | `ANALYTICS_LIMITS` | `maxRows` 1000, `maxExportRows` 50,000, `maxMeasures` 16, `maxFilterValues` 100. |
-| Statement timeout | None found | No `statement_timeout` on any query path. |
+| Statement timeout | `runAnalyticsQuery` only | `runAnalyticsQuery` sets a transaction-local 30 s `statement_timeout` (`ANALYTICS_LIMITS.statementTimeoutMs`). No other query path sets one. |
 | Read replica | None | All reads hit the primary. |
 | Row-level security | None | No `pgPolicy` or RLS in the schema. Isolation is application-level only. |
 | Postgres | 16 (`docker-compose.yaml`) | Supports `security_barrier` views and `SET LOCAL` custom settings. |
@@ -104,7 +104,7 @@ These are proposals from the design discussion. Items marked **(veto?)** were de
 
 ## Relationship to Analytics
 
-The analytics engine and `/public-api/v1/analytics/*` stay as they are: curated metrics and presets for our dashboards. Data Query does not reuse their sources or compiler. The only things they should share are the access rules, once tutor scoping lands (Phase 0, item 2), so both surfaces agree on who can see what.
+The analytics engine and `/public-api/v1/analytics/*` stay as they are: curated metrics and presets for our dashboards. Data Query does not reuse their sources or compiler. The only things they should share are the access rules, once tutor scoping lands (Phase 4, built on the shared rule from Phase 0, item 2), so both surfaces agree on who can see what.
 
 ## Threat Model
 
@@ -172,13 +172,15 @@ Private courses are included for org-wide principals, because this is an admin s
 **Phase 4 (tutors)** narrows both sets:
 
 ~~~sql
--- access_courses for a tutor = courses where they are an ADMIN/TUTOR groupmember,
--- plus courses of cohorts where they are an ADMIN/TUTOR cohort_member,
--- plus courses of learning paths where they are on the team.
+-- access_courses for a tutor = courses that pass courseTeamAccessCondition:
+-- an ADMIN/TUTOR groupmember with ACTIVE org membership, or an ACTIVE org TUTOR
+-- who is an ADMIN/TUTOR cohort_member of a same-org cohort that includes the course.
 -- access_members for a tutor = members enrolled (STUDENT) in any access_course.
 ~~~
 
-This must reuse the same rule as `isCourseTeamMemberOrOrgAdmin` and `isActiveOrgTutorOfCourseCohort`, extracted into one SQL fragment both call, so the dashboard and the query surface cannot disagree.
+This must reuse the same rule as `isCourseTeamMemberOrOrgAdmin` and `isActiveOrgTutorOfCourseCohort`: `courseTeamAccessCondition` in `packages/db/src/queries/group/course-team-access.ts`, so the dashboard and the query surface cannot disagree. Learning-path team access is not in that rule yet; Phase 4 adds it to the rule, not only to the query surface.
+
+Analytics' course scope (`assertCourseScope` in `apps/api/src/services/analytics/authorize.ts`) uses only `isCourseTeamMemberOrOrgAdmin`, so an org tutor who mentors a cohort with the course cannot open that course's analytics today, while `courseTeamAccessCondition` lets them in. Phase 4 either moves Analytics' course check to the shared rule or records that the two surfaces differ on purpose.
 
 ### 3. Dataset definition
 
@@ -457,8 +459,8 @@ A test loads every `query_api` view definition from `pg_views` and fails if a vi
 
 ### Phase 0 — Shared prerequisites (separate PRs)
 
-1. Add `SET LOCAL statement_timeout` to `runAnalyticsQuery`.
-2. Extract the course-team access rule used by `isCourseTeamMemberOrOrgAdmin` and `isActiveOrgTutorOfCourseCohort` into one SQL fragment.
+1. Add a transaction-local `statement_timeout` to `runAnalyticsQuery`. Done: 30 s (`ANALYTICS_LIMITS.statementTimeoutMs`).
+2. Extract the course-team access rule used by `isCourseTeamMemberOrOrgAdmin` and `isActiveOrgTutorOfCourseCohort` into one SQL fragment. Done: `courseTeamAccessCondition` in `packages/db/src/queries/group/course-team-access.ts`.
 
 ### Phase 1 — Isolation spike (no language yet)
 
@@ -533,7 +535,7 @@ Saved queries, scheduled CSV delivery, charts on results, rollup tables for expe
 | Customers depend on dataset shape | Catalog is versioned (`v1`); columns are only added, never renamed, within a version. |
 | LLM-generated queries are expensive | Low default `LIMIT`, timeouts with actionable messages, per-org concurrency. |
 | PII exported in bulk | Separate `data:read:pii` scope; export actions logged to `automation_change_log` or a new audit entry with query hash and row count. |
-| Tutor scoping logic diverges from the dashboard | One shared SQL fragment, tested from both callers (Phase 0). |
+| Tutor scoping logic diverges from the dashboard | One shared SQL fragment (`courseTeamAccessCondition`, Phase 0), covered by `course-team-access.db.test.ts`; Phase 4 runs the same role matrix through the query surface. |
 | Prompt injection through learner text | Content datasets deferred; untrusted envelope and MCP instructions when shipped. |
 | Keys outlive their creator's admin role | Data-query services call `assertOrgAdmin(orgId, actorId)` on every request, as most `/v1` services already do. |
 
