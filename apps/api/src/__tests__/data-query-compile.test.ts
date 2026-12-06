@@ -71,7 +71,7 @@ describe('data query compiler', () => {
     expect(params.slice(0, 3)).toEqual([id, '2024-01-01', 'STUDENT']);
   });
 
-  it('casts numbers, booleans and intervals, and divides as decimals', () => {
+  it('casts numbers (whole numbers compared with whole numbers as bigint), booleans and intervals, and divides as decimals', () => {
     const { sql, params } = compile(
       "SELECT score / 4 AS quarter, -score AS negative FROM submissions WHERE score >= 2.5 AND submitted_at > now() - INTERVAL '30 days'"
     );
@@ -81,6 +81,9 @@ describe('data query compiler', () => {
     expect(sql).toContain('("t0"."score" >= CAST($2 AS numeric))');
     expect(sql).toContain('("t0"."submitted_at" > (now() - CAST($3 AS interval)))');
     expect(params.slice(0, 3)).toEqual(['4', '2.5', '30 days']);
+    expect(compile('SELECT * FROM submissions WHERE score = 7 OR score IN (8, 9.5) OR score > -2').sql).toContain(
+      '(("t0"."score" = CAST($1 AS bigint)) OR ("t0"."score" IN (CAST($2 AS bigint), CAST($3 AS numeric)))) OR ("t0"."score" > (- CAST($4 AS bigint)))'
+    );
     expect(
       compile(
         'SELECT title FROM lessons l JOIN video_progress v ON v.lesson_id = l.lesson_id WHERE v.is_complete = TRUE'
@@ -106,7 +109,7 @@ describe('data query compiler', () => {
       "SELECT date_trunc('month', enrolled_at) AS month, count(*) AS n FROM enrollments GROUP BY month HAVING count(*) > 1 ORDER BY n DESC, month"
     );
 
-    expect(sql).toContain(' GROUP BY 1 HAVING (count(*) > CAST($2 AS numeric)) ORDER BY 2 DESC, 1 ASC LIMIT');
+    expect(sql).toContain(' GROUP BY 1 HAVING (count(*) > CAST($2 AS bigint)) ORDER BY 2 DESC, 1 ASC LIMIT');
   });
 
   it.each([

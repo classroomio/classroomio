@@ -1,7 +1,7 @@
 import type { DataQueryDataset } from '../../src/query-language/catalog';
 
 const id = (name: string) => ({ name, type: 'uuid' as const, class: 'id' as const });
-const basic = (name: string, type: 'text' | 'number' | 'boolean' | 'timestamp') => ({
+const basic = (name: string, type: 'text' | 'integer' | 'numeric' | 'boolean' | 'timestamp') => ({
   name,
   type,
   class: 'basic' as const
@@ -21,7 +21,7 @@ export const CATALOG: DataQueryDataset[] = [
       basic('status', 'text'),
       basic('is_published', 'boolean'),
       basic('is_private', 'boolean'),
-      basic('cost', 'number'),
+      basic('cost', 'numeric'),
       basic('currency', 'text'),
       basic('created_at', 'timestamp')
     ]
@@ -51,7 +51,7 @@ export const CATALOG: DataQueryDataset[] = [
       id('exercise_id'),
       id('person_id'),
       basic('status', 'text'),
-      basic('score', 'number'),
+      basic('score', 'integer'),
       basic('submitted_at', 'timestamp'),
       basic('updated_at', 'timestamp')
     ]
@@ -72,6 +72,6 @@ export const CATALOG: DataQueryDataset[] = [
     name: 'lessons',
     view: 'lessons',
     anchors: { course: 'course_id' },
-    columns: [id('lesson_id'), id('course_id'), id('section_id'), basic('title', 'text'), basic('position', 'number')]
+    columns: [id('lesson_id'), id('course_id'), id('section_id'), basic('title', 'text'), basic('position', 'integer')]
   }
 ];

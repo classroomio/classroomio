@@ -245,7 +245,7 @@ Rows reach the customer only if both the view's SQL and the compiler's anchor jo
 
 The compiler (`packages/db/src/queries/data-query/compile.ts`) writes only these into the SQL text: catalog view and column names, generated aliases (`t0`–`t2` for datasets, `c0`, `c1`, … for result columns, so no customer name can be cut short or collide), fixed keywords, and positions. Everything else is a bound parameter:
 
-- **Casts.** Every literal is bound and cast to the type it stands for: strings to `text`, `uuid` or `timestamptz` (as the validator decided), numbers to `numeric`, intervals to `interval`, so Postgres never has to guess a parameter's type.
+- **Casts.** Every literal is bound and cast to the type it stands for: strings to `text`, `uuid` or `timestamptz` (as the validator decided), intervals to `interval`, so Postgres never has to guess a parameter's type. A whole-number literal compared with a whole number (an `integer` column, `count(*)`) is bound as `bigint`, so an index on the column can be used; other numbers are bound as `numeric`, so `score > 2.5` keeps its meaning. Catalog column types are `uuid`, `text`, `integer`, `numeric`, `boolean` and `timestamp`, and the CI guard checks each against the view column's Postgres type.
 - **Division** is decimal: both sides are cast to `numeric`, so `1 / 4` is `0.25`, not `0`.
 - **GROUP BY / ORDER BY** a select alias compiles to the item's position (`GROUP BY 1`), so an expression with bound values is never written twice.
 - **`date_trunc` units and `extract` fields** are bound (`extract` compiles to `date_part`).

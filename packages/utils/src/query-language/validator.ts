@@ -54,6 +54,8 @@ export type ValidatedQuery = {
   aliases: ReadonlyMap<ColumnRef, number>;
   /** String literals that stand for an id or a timestamp. Every other string literal is text. */
   stringTypes: ReadonlyMap<StringLiteral, 'uuid' | 'timestamp'>;
+  /** Whole-number literals compared with a whole number, such as an integer column: bound as integers so indexes apply. */
+  integerLiterals: ReadonlySet<NumberLiteral>;
   aggregated: boolean;
   limit: number;
   offset: number;
@@ -68,10 +70,15 @@ const TIMESTAMP =
   /^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2})(?::(\d{2})(?:\.\d{1,6})?)?(?:Z|[+-]\d{2}(?::?\d{2})?)?)?$/;
 const INTERVAL = new RegExp(`^(\\d{1,6}) (${INTERVAL_UNITS.join('|')})s?$`);
 
+const INT8_MAX = 2n ** 63n - 1n;
+
+const isNumber = (type: Type): type is 'integer' | 'numeric' => type === 'integer' || type === 'numeric';
+
 const TYPE_NAMES: Record<Type, string> = {
   uuid: 'an id',
   text: 'text',
-  number: 'a number',
+  integer: 'a number',
+  numeric: 'a number',
   boolean: 'true or false',
   timestamp: 'a timestamp',
   interval: 'an interval',
@@ -161,6 +168,7 @@ class Validator {
   private readonly columns = new Map<ColumnRef, ResolvedColumn>();
   private readonly aliases = new Map<ColumnRef, number>();
   private readonly stringTypes = new Map<StringLiteral, 'uuid' | 'timestamp'>();
+  private readonly integerLiterals = new Set<NumberLiteral>();
 
   constructor(
     private readonly query: Query,
@@ -208,6 +216,7 @@ class Validator {
       columns: this.columns,
       aliases: this.aliases,
       stringTypes: this.stringTypes,
+      integerLiterals: this.integerLiterals,
       aggregated,
       ...this.validateLimits()
     };
@@ -539,7 +548,7 @@ class Validator {
       case 'string':
         return 'string';
       case 'number':
-        return 'number';
+        return expression.value.includes('.') ? 'numeric' : 'integer';
       case 'boolean':
         return 'boolean';
       case 'null':
@@ -554,7 +563,7 @@ class Validator {
         return 'interval';
       case 'negate': {
         const type = this.typeOf(expression.operand, context);
-        if (type === 'number' || type === 'interval') return type;
+        if (isNumber(type) || type === 'interval') return type;
         throw invalidError(`Only numbers and intervals can be negated, not ${TYPE_NAMES[type]}.`, expression.position);
       }
       case 'not':
@@ -613,7 +622,7 @@ class Validator {
             expression.position
           );
         }
-        return 'number';
+        return 'numeric';
       }
     }
   }
@@ -631,12 +640,12 @@ class Validator {
   private arithmeticType(expression: Expression & { kind: 'arithmetic' }, context: Context): Type {
     const left = this.typeOf(expression.left, context);
     const right = this.typeOf(expression.right, context);
+    if (isNumber(left) && isNumber(right)) {
+      return expression.operator === '/' || left === 'numeric' || right === 'numeric' ? 'numeric' : 'integer';
+    }
+
     const pair = `${left} ${expression.operator} ${right}`;
     const result: Record<string, Type> = {
-      'number + number': 'number',
-      'number - number': 'number',
-      'number * number': 'number',
-      'number / number': 'number',
       'timestamp + interval': 'timestamp',
       'interval + timestamp': 'timestamp',
       'timestamp - interval': 'timestamp',
@@ -665,12 +674,25 @@ class Validator {
     if (leftType === 'string' && rightType !== 'string') this.checkStringAs(left as StringLiteral, rightType, operator);
     else if (rightType === 'string' && leftType !== 'string')
       this.checkStringAs(right as StringLiteral, leftType, operator);
-    else if (leftType !== rightType) {
+    else if (isNumber(leftType) && isNumber(rightType)) {
+      if (rightType === 'integer') this.markInteger(left);
+      if (leftType === 'integer') this.markInteger(right);
+    } else if (leftType !== rightType) {
       throw invalidError(
         `Cannot compare ${TYPE_NAMES[leftType]} with ${TYPE_NAMES[rightType]} using ${operator}.`,
         position
       );
     }
+  }
+
+  /**
+   * A whole-number literal, or its negation, compared with a whole number is bound as an integer if it fits in 64 bits.
+   * The literal is cast before it is negated, so the literal itself has to fit.
+   */
+  private markInteger(expression: Expression): void {
+    const literal = expression.kind === 'negate' ? expression.operand : expression;
+    if (literal.kind !== 'number' || literal.value.includes('.')) return;
+    if (BigInt(literal.value) <= INT8_MAX) this.integerLiterals.add(literal);
   }
 
   /** A string literal can stand for text, an id or a timestamp, if it is written as one. */
@@ -710,12 +732,13 @@ class Validator {
   private commonType(expressions: Expression[], context: Context, subject: string): Type {
     const typed = expressions.map((expression) => ({ expression, type: this.typeOf(expression, context) }));
     const concrete = typed.filter(({ type }) => type !== 'null' && type !== 'string');
-    const result = concrete[0]?.type ?? (typed.some(({ type }) => type === 'string') ? 'text' : 'null');
+    let result = concrete[0]?.type ?? (typed.some(({ type }) => type === 'string') ? 'text' : 'null');
+    if (isNumber(result) && concrete.some(({ type }) => type === 'numeric')) result = 'numeric';
 
     for (const { expression, type } of typed) {
       if (type === 'null') continue;
       if (type === 'string') this.checkStringAs(expression as StringLiteral, result, 'CASE');
-      else if (type !== result) {
+      else if (type !== result && !(isNumber(type) && isNumber(result))) {
         throw invalidError(
           `${subject} must all have one type: found ${TYPE_NAMES[result]} and ${TYPE_NAMES[type]}.`,
           startOf(expression)
@@ -752,14 +775,15 @@ class Validator {
     switch (call.name) {
       case 'count':
         if (!call.star) argument(0);
-        return 'number';
+        return 'integer';
       case 'sum':
+        return requireArgument(0, ['integer', 'numeric'], 'a number');
       case 'avg':
-        requireArgument(0, ['number'], 'a number');
-        return 'number';
+        requireArgument(0, ['integer', 'numeric'], 'a number');
+        return 'numeric';
       case 'min':
       case 'max':
-        return requireArgument(0, ['number', 'text', 'timestamp'], 'a number, text or a timestamp');
+        return requireArgument(0, ['integer', 'numeric', 'text', 'timestamp'], 'a number, text or a timestamp');
       case 'date_trunc': {
         const unit = call.args[0]!;
         if (unit.kind !== 'string' || !(DATE_TRUNC_UNITS as readonly string[]).includes(unit.value.toLowerCase())) {
@@ -780,7 +804,7 @@ class Validator {
         requireArgument(0, ['text'], 'text');
         return 'text';
       case 'round': {
-        requireArgument(0, ['number'], 'a number');
+        requireArgument(0, ['integer', 'numeric'], 'a number');
         const places = call.args[1];
         if (
           places &&
@@ -791,7 +815,7 @@ class Validator {
             places.position
           );
         }
-        return 'number';
+        return 'numeric';
       }
       default:
         throw invalidError(`The function ${call.name} is not supported.`, call.position);

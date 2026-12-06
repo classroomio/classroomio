@@ -52,7 +52,7 @@ describe('CIOQL validator: accepted queries', () => {
 
     expect(result.output.map((column) => [column.name, column.type])).toEqual([
       ['title', 'text'],
-      ['price', 'number'],
+      ['price', 'numeric'],
       ['created_at', 'timestamp']
     ]);
     expect(result.sources.map((source) => [source.alias, source.dataset.name])).toEqual([['courses', 'courses']]);
@@ -130,8 +130,8 @@ describe('CIOQL validator: accepted queries', () => {
     expect(result.aggregated).toBe(true);
     expect(result.output.map((column) => [column.name, column.type])).toEqual([
       ['title', 'text'],
-      ['learners', 'number'],
-      ['rate', 'number']
+      ['learners', 'integer'],
+      ['rate', 'numeric']
     ]);
     expect([...result.aliases.values()]).toEqual([1]);
     expect(result.limit).toBe(50);
@@ -146,8 +146,8 @@ describe('CIOQL validator: accepted queries', () => {
 
   it('accepts an aggregate over the whole dataset without GROUP BY', () => {
     expect(outputOf('SELECT count(*), max(cost) AS top FROM courses')).toEqual([
-      ['count', 'number'],
-      ['top', 'number']
+      ['count', 'integer'],
+      ['top', 'numeric']
     ]);
   });
 
@@ -157,12 +157,12 @@ describe('CIOQL validator: accepted queries', () => {
         'SELECT count(DISTINCT course_id) AS a, sum(score) AS b, min(submitted_at) AS c, max(status) AS d, round(avg(score), 2) AS e, coalesce(max(score), 0) AS f FROM submissions'
       )
     ).toEqual([
-      ['a', 'number'],
-      ['b', 'number'],
+      ['a', 'integer'],
+      ['b', 'integer'],
       ['c', 'timestamp'],
       ['d', 'text'],
-      ['e', 'number'],
-      ['f', 'number']
+      ['e', 'numeric'],
+      ['f', 'integer']
     ]);
     expect(
       outputOf(
@@ -171,14 +171,31 @@ describe('CIOQL validator: accepted queries', () => {
     ).toEqual([
       ['age', 'interval'],
       ['later', 'timestamp'],
-      ['y', 'number'],
+      ['y', 'numeric'],
       ['t', 'text'],
       ['u', 'text'],
-      ['neg', 'number'],
-      ['calc', 'number'],
+      ['neg', 'numeric'],
+      ['calc', 'numeric'],
       ['kind', 'text'],
-      ['r', 'number']
+      ['r', 'numeric']
     ]);
+  });
+
+  it('binds a whole-number literal as an integer only where it is compared with a whole number', () => {
+    const integers = (text: string) => [...validate(text).integerLiterals].map((literal) => literal.value);
+
+    expect(
+      integers('SELECT * FROM submissions WHERE score = 7 OR score IN (1, 2.5) OR score BETWEEN -3 AND 9')
+    ).toEqual(['7', '1', '3', '9']);
+    expect(integers('SELECT count(*) AS n FROM submissions HAVING count(*) > 5')).toEqual(['5']);
+    expect(integers('SELECT * FROM submissions WHERE score > 2.5 OR score + 1 > 4 OR score * 2 = 10')).toEqual([
+      '4',
+      '10'
+    ]);
+    expect(integers('SELECT * FROM courses WHERE cost > 5')).toEqual([]);
+    expect(
+      integers('SELECT * FROM submissions WHERE score < 9223372036854775808 OR score > -9223372036854775808')
+    ).toEqual([]);
   });
 
   it('accepts string literals as ids and dates when they are written as ones', () => {

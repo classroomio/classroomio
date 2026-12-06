@@ -30,7 +30,7 @@ export const DATA_QUERY_LANGUAGE_LIMITS = [
 export type DataQueryLanguageLimit = (typeof DATA_QUERY_LANGUAGE_LIMITS)[number];
 
 /** What a catalog column holds, and the kinds of value a query result column can hold. */
-export const DATA_QUERY_COLUMN_TYPES = ['uuid', 'text', 'number', 'boolean', 'timestamp'] as const;
+export const DATA_QUERY_COLUMN_TYPES = ['uuid', 'text', 'integer', 'numeric', 'boolean', 'timestamp'] as const;
 export type DataQueryColumnType = (typeof DATA_QUERY_COLUMN_TYPES)[number];
 export const DATA_QUERY_VALUE_TYPES = [...DATA_QUERY_COLUMN_TYPES, 'interval'] as const;
 export type DataQueryValueType = (typeof DATA_QUERY_VALUE_TYPES)[number];

@@ -654,7 +654,7 @@ describe.skipIf(!shouldRun)('data query isolation (database)', () => {
     const values: GeneratorValues = {
       uuid: [...ownIds, ...foreignIds, randomUUID()],
       text: ['ACTIVE', 'STUDENT', 'Submitted', `${SENTINEL_TEXT}B_course_title_1__`, "O'Brien", '%_\\', ''],
-      number: [0, 7, 50, SENTINEL_NUMBER_MIN + 1],
+      number: [0, 7, 50, 2.5, SENTINEL_NUMBER_MIN + 1],
       timestamp: ['2000-01-01', '1901-01-01T00:01:00Z', '2026-03-01T10:00:00Z']
     };
     const failures: string[] = [];

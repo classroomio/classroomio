@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { eq, inArray } from 'drizzle-orm';
+import { eq, inArray, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { db } from '@cio/db/drizzle';
@@ -19,13 +19,18 @@ describe.skipIf(!shouldRun)('data query compiler (database)', () => {
   const created = { profile: '', group: '', courses: [] as string[] };
 
   /** Validates with the 1,000-row cap, then compiles with `maxRows`, so the compiler's own cap is tested. */
-  async function run(text: string, maxRows = 1000) {
+  function compile(text: string, maxRows = 1000) {
     const validated = validateQuery(parseQuery(text), {
       catalog: DATA_QUERY_CATALOG,
       scopes: ['data:read', 'data:read:pii'],
       maxRows: 1000
     });
-    const compiled = compileDataQuery(validated, { maxRows });
+
+    return compileDataQuery(validated, { maxRows });
+  }
+
+  async function run(text: string, maxRows = 1000) {
+    const compiled = compile(text, maxRows);
     const result = await runDataQuery(orgId, compiled.query);
 
     return result.rows.map((row) => compiled.columns.map((_, index) => row[`c${index}`]));
@@ -104,6 +109,35 @@ describe.skipIf(!shouldRun)('data query compiler (database)', () => {
       ['Sale 50% off'],
       ['plain']
     ]);
+  });
+
+  it('binds a whole number compared with an integer column as an integer, so an index on the column is used', async () => {
+    const rollback = new Error('rollback');
+    const index = `dq_compile_cost_${suffix}`;
+    const plans: string[] = [];
+
+    await expect(
+      db.transaction(async (tx) => {
+        await tx.execute(sql`CREATE INDEX ${sql.identifier(index)} ON public.course (cost)`);
+        await tx.execute(sql`
+          SELECT set_config('role', 'cio_query', true), set_config('cio.org_id', ${orgId}, true),
+            set_config('enable_seqscan', 'off', true)
+        `);
+        for (const text of [
+          'SELECT title FROM courses WHERE cost = 10',
+          'SELECT title FROM courses WHERE cost = 10.0'
+        ]) {
+          const plan = Array.from(await tx.execute(sql`EXPLAIN ${compile(text).query}`)) as Array<
+            Record<string, string>
+          >;
+          plans.push(plan.map((row) => row['QUERY PLAN']).join('\n'));
+        }
+        throw rollback;
+      })
+    ).rejects.toBe(rollback);
+
+    expect(plans[0]).toContain(index);
+    expect(plans[1]).not.toContain(index);
   });
 
   it('runs every function, operator and literal kind in Postgres', async () => {

@@ -64,8 +64,10 @@ type Column = { source: Source; column: DataQueryColumn };
 
 function literalFor(rng: Random, type: DataQueryColumn['type']): string {
   switch (type) {
-    case 'number':
+    case 'integer':
       return String(rng.int(0, 1000));
+    case 'numeric':
+      return rng.pick([String(rng.int(0, 1000)), `${rng.int(0, 99)}.5`]);
     case 'text':
       return rng.pick(["'ACTIVE'", "'STUDENT'", "'Intro'", "''", "'it''s'", "'DROP TABLE x; --'"]);
     case 'boolean':
@@ -150,7 +152,7 @@ function generateQuery(rng: Random, scopes: DataQueryScope[], inject?: string): 
     const grouped = Array.from({ length: rng.int(1, 3) }, () => rng.pick(columns)).filter(
       (column, index, all) => all.indexOf(column) === index
     );
-    const numbers = columns.filter(({ column }) => column.type === 'number');
+    const numbers = columns.filter(({ column }) => column.type === 'integer' || column.type === 'numeric');
     const measures = [
       'count(*) AS n',
       `count(DISTINCT ${ref(rng.pick(columns))}) AS distinct_count`,

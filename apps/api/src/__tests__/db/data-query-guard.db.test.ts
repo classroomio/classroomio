@@ -236,6 +236,36 @@ describe.skipIf(!shouldRun)('data query guard (database)', () => {
     ).toEqual(DATA_QUERY_CATALOG.map((entry) => entry.view).sort());
   });
 
+  it('gives every catalog column the type of its view column, so values are bound with the right type', async () => {
+    const POSTGRES_TYPES: Record<string, string[]> = {
+      uuid: ['uuid'],
+      text: ['text', 'varchar', 'bpchar'],
+      integer: ['int2', 'int4', 'int8'],
+      numeric: ['numeric', 'float4', 'float8'],
+      boolean: ['bool'],
+      timestamp: ['timestamptz', 'timestamp', 'date']
+    };
+    const columns = await rowsOf<{ view: string; column: string; type: string }>(sql`
+      SELECT c.relname AS "view", a.attname AS "column", t.typname AS "type"
+      FROM pg_attribute a
+      JOIN pg_type t ON t.oid = a.atttypid
+      JOIN pg_class c ON c.oid = a.attrelid
+      JOIN pg_namespace n ON n.oid = c.relnamespace
+      WHERE n.nspname = ${DATA_QUERY_SCHEMA} AND c.relkind = 'v' AND a.attnum > 0 AND NOT a.attisdropped
+    `);
+    const mismatches = DATA_QUERY_CATALOG.flatMap((entry) =>
+      entry.columns
+        .map((column) => ({
+          column,
+          actual: columns.find((row) => row.view === entry.view && row.column === column.name)?.type
+        }))
+        .filter(({ column, actual }) => !actual || !POSTGRES_TYPES[column.type]!.includes(actual))
+        .map(({ column, actual }) => `${entry.view}.${column.name}: catalog ${column.type}, view ${actual}`)
+    );
+
+    expect(mismatches).toEqual([]);
+  });
+
   it('gives every view the columns the catalog lists, in the same order', async () => {
     const columns = await rowsOf<{ view: string; column: string }>(sql`
       SELECT c.relname AS "view", a.attname AS "column"

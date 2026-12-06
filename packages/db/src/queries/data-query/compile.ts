@@ -128,7 +128,9 @@ class Compiler {
       case 'string':
         return this.string(expression);
       case 'number':
-        return sql`CAST(${expression.value} AS numeric)`;
+        return this.validated.integerLiterals.has(expression)
+          ? sql`CAST(${expression.value} AS bigint)`
+          : sql`CAST(${expression.value} AS numeric)`;
       case 'boolean':
         return sql`CAST(${expression.value} AS boolean)`;
       case 'null':

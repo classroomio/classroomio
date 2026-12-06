@@ -63,7 +63,7 @@ export const DATA_QUERY_CATALOG: readonly DataQueryDataset[] = [
       basic('status', 'text'),
       basic('is_published', 'boolean'),
       basic('is_private', 'boolean'),
-      basic('cost', 'number'),
+      basic('cost', 'integer'),
       basic('currency', 'text'),
       basic('created_at', 'timestamp')
     ]
@@ -76,7 +76,7 @@ export const DATA_QUERY_CATALOG: readonly DataQueryDataset[] = [
       id('section_id'),
       id('course_id'),
       basic('title', 'text'),
-      basic('position', 'number'),
+      basic('position', 'integer'),
       basic('created_at', 'timestamp')
     ]
   },
@@ -89,7 +89,7 @@ export const DATA_QUERY_CATALOG: readonly DataQueryDataset[] = [
       id('course_id'),
       id('section_id'),
       basic('title', 'text'),
-      basic('position', 'number'),
+      basic('position', 'integer'),
       basic('lesson_at', 'timestamp'),
       basic('created_at', 'timestamp')
     ]
@@ -104,7 +104,7 @@ export const DATA_QUERY_CATALOG: readonly DataQueryDataset[] = [
       id('section_id'),
       basic('title', 'text'),
       basic('due_by', 'timestamp'),
-      basic('pass_threshold', 'number'),
+      basic('pass_threshold', 'integer'),
       basic('created_at', 'timestamp')
     ]
   },
@@ -157,8 +157,8 @@ export const DATA_QUERY_CATALOG: readonly DataQueryDataset[] = [
       id('lesson_id'),
       id('course_id'),
       id('person_id'),
-      basic('duration_seconds', 'number'),
-      basic('watched_seconds', 'number'),
+      basic('duration_seconds', 'integer'),
+      basic('watched_seconds', 'integer'),
       basic('is_complete', 'boolean'),
       basic('completed_at', 'timestamp')
     ]
@@ -173,7 +173,7 @@ export const DATA_QUERY_CATALOG: readonly DataQueryDataset[] = [
       id('exercise_id'),
       id('person_id'),
       basic('status', 'text'),
-      basic('score', 'number'),
+      basic('score', 'integer'),
       basic('submitted_at', 'timestamp'),
       basic('updated_at', 'timestamp')
     ]
@@ -211,15 +211,15 @@ export const DATA_QUERY_CATALOG: readonly DataQueryDataset[] = [
     columns: [
       id('course_id'),
       id('person_id'),
-      basic('cycle_number', 'number'),
+      basic('cycle_number', 'integer'),
       basic('status', 'text'),
       basic('due_date', 'timestamp'),
       basic('started_at', 'timestamp'),
       basic('completed_at', 'timestamp'),
       basic('valid_until', 'timestamp'),
-      basic('score', 'number'),
-      basic('attempts', 'number'),
-      basic('time_spent_minutes', 'number')
+      basic('score', 'integer'),
+      basic('attempts', 'integer'),
+      basic('time_spent_minutes', 'integer')
     ]
   },
   {
@@ -260,8 +260,8 @@ export const DATA_QUERY_CATALOG: readonly DataQueryDataset[] = [
       id('path_id'),
       id('person_id'),
       basic('status', 'text'),
-      basic('progress_percent', 'number'),
-      basic('completed_course_count', 'number'),
+      basic('progress_percent', 'integer'),
+      basic('completed_course_count', 'integer'),
       basic('enrolled_at', 'timestamp'),
       basic('completed_at', 'timestamp'),
       basic('removed_at', 'timestamp')

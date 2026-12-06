@@ -55,7 +55,8 @@ export function createQueryGenerator(seed: number) {
         return quote(pick(values.uuid));
       case 'text':
         return quote(pick(values.text));
-      case 'number':
+      case 'integer':
+      case 'numeric':
         return String(pick(values.number));
       case 'boolean':
         return pick(['TRUE', 'FALSE']);
@@ -106,7 +107,8 @@ export function createQueryGenerator(seed: number) {
     switch (column.type) {
       case 'text':
         return pick([ref, `lower(${ref})`, `upper(${ref})`, `coalesce(${ref}, 'none')`]);
-      case 'number':
+      case 'integer':
+      case 'numeric':
         return pick([ref, `${ref} + 1`, `${ref} * 2 - 3`, `round(${ref} / 3, 2)`, `-${ref}`, `coalesce(${ref}, 0)`]);
       case 'timestamp':
         return pick([
@@ -127,7 +129,8 @@ export function createQueryGenerator(seed: number) {
     const ref = `${source.alias}.${column.name}`;
 
     switch (column.type) {
-      case 'number':
+      case 'integer':
+      case 'numeric':
         return pick([`sum(${ref})`, `avg(${ref})`, `min(${ref})`, `max(${ref})`, `count(${ref})`]);
       case 'text':
       case 'timestamp':
