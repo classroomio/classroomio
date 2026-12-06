@@ -15,7 +15,7 @@ import {
 import * as schema from '@cio/db/schema';
 import { ROLE } from '@cio/utils/constants';
 
-import { postgresErrorCode, rejectionOf, seededRandom, viewColumnDependencies } from './data-query-helpers';
+import { postgresErrorCode, rejectionOf, seededRandom } from './data-query-helpers';
 
 const shouldRun = Boolean(process.env.TEST_DATABASE_URL);
 
@@ -218,7 +218,7 @@ describe.skipIf(!shouldRun)('data query isolation (database)', () => {
             SET ${sql.identifier(column.name)} = ${value}
             WHERE ${sql.identifier(row.idColumn)} = ${row.id}
           `);
-          sentinelColumns.add(`${row.table}.${column.name}`);
+          sentinelColumns.add(`${row.table}.${column.name}#${row.id}`);
         } catch {
           // A column whose type or constraint rejects the sentinel is reported by the coverage test.
         }
@@ -336,22 +336,21 @@ describe.skipIf(!shouldRun)('data query isolation (database)', () => {
     await db.delete(schema.user).where(inArray(schema.user.id, created.profiles));
   });
 
-  it('fills every column the views read with a sentinel, except booleans, enums and keys', async () => {
-    const foreignTables = new Set(foreignRows.map((row) => row.table));
+  it('gives every column of every org B and child-org row a unique sentinel, except booleans, enums and keys', async () => {
     const uncovered: string[] = [];
+    let filled = 0;
 
-    for (const dependency of await viewColumnDependencies()) {
-      if (dependency.schema !== 'public' || !foreignTables.has(dependency.table)) continue;
-
-      const column = (await columnsOf(dependency.table)).find((candidate) => candidate.name === dependency.column)!;
-      const exempt = column.is_key || column.category === 'B' || column.category === 'E';
-      if (!exempt && !sentinelColumns.has(`${dependency.table}.${dependency.column}`)) {
-        uncovered.push(`${dependency.table}.${dependency.column}`);
+    for (const row of foreignRows) {
+      for (const column of await columnsOf(row.table)) {
+        if (sentinelColumns.has(`${row.table}.${column.name}#${row.id}`)) filled += 1;
+        else if (!column.is_key && column.category !== 'B' && column.category !== 'E') {
+          uncovered.push(`${row.table}.${column.name} (${column.type})`);
+        }
       }
     }
 
-    expect(sentinelColumns.size).toBeGreaterThan(30);
-    expect(uncovered).toEqual([]);
+    expect(filled).toBeGreaterThan(100);
+    expect([...new Set(uncovered)]).toEqual([]);
   });
 
   describe.each(['courses', 'people', 'submissions'] as const)('%s', (name) => {
@@ -505,12 +504,27 @@ describe.skipIf(!shouldRun)('data query isolation (database)', () => {
       expect(readable).toEqual([]);
     });
 
-    it("shows none of org A's rows when the org is set to B", async () => {
-      for (const name of ['courses', 'people', 'submissions'] as const) {
-        const keys = await keysOf('B', name, rawView(name));
-        const visibleFromA = [...expected[name]].filter((key) => keys.has(key) && key !== ids.shared);
+    it("shows none of org A's rows from any view when the org is set to B", async () => {
+      const keysAsB = async (query: SQL) => new Set((await asOrg('B', query)).rows.map((row) => String(row.key)));
+      const visible = {
+        courses: await keysOf('B', 'courses', rawView('courses')),
+        people: await keysOf('B', 'people', rawView('people')),
+        submissions: await keysOf('B', 'submissions', rawView('submissions')),
+        access_courses: await keysAsB(sql`SELECT id AS key FROM query_api.access_courses`),
+        access_members: await keysAsB(sql`SELECT profile_id AS key FROM query_api.access_members`)
+      };
+      const ownedByA = {
+        courses: expected.courses,
+        people: expected.people,
+        submissions: expected.submissions,
+        access_courses: expected.courses,
+        access_members: expected.people
+      };
 
-        expect(visibleFromA).toEqual([]);
+      for (const [view, keys] of Object.entries(visible)) {
+        const fromA = [...ownedByA[view as keyof typeof ownedByA]].filter((key) => keys.has(key) && key !== ids.shared);
+
+        expect(fromA, view).toEqual([]);
       }
     });
 
@@ -535,11 +549,14 @@ describe.skipIf(!shouldRun)('data query isolation (database)', () => {
       }
 
       try {
-        const onNewConnection = await errorCodeWithoutOrg('courses');
+        const onNewConnection: Array<string | undefined> = [];
+        for (const view of views) onNewConnection.push(await errorCodeWithoutOrg(view));
         await runDataQuery(orgIds.A, sql`SELECT 1`, {}, client);
-        const onReusedConnection = await Promise.all(views.map(errorCodeWithoutOrg));
+        const onReusedConnection: Array<string | undefined> = [];
+        for (const view of views) onReusedConnection.push(await errorCodeWithoutOrg(view));
 
-        expect(onNewConnection).toBe('42704');
+        // Never set on this connection: "unrecognized configuration parameter". Set once, then reset: "" is not a uuid.
+        expect(onNewConnection).toEqual(views.map(() => '42704'));
         expect(onReusedConnection).toEqual(views.map(() => '22P02'));
       } finally {
         await client.$client.end();
