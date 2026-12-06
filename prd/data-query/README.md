@@ -315,7 +315,7 @@ Tenancy anchor: **C** = `access_courses`, **M** = `access_members`, **O** = tabl
 | `courses` | `course` | C | `course_id` (id), `title`, `slug`, `status`, `is_published`, `is_private`, `cost`, `currency`, `created_at` (basic) |
 | `sections` | `course_section` | C | `section_id`, `course_id` (id), `title`, `position` (from `order`), `created_at` (basic) |
 | `lessons` | `lesson` | C | `lesson_id`, `course_id`, `section_id` (id), `title`, `position` (from `order`), `lesson_at`, `created_at` (basic) |
-| `exercises` | `exercise` | C | `exercise_id`, `course_id`, `section_id` (id), `title`, `due_by`, `pass_threshold`, `created_at` (basic) |
+| `exercises` | `exercise` | C | `exercise_id`, `course_id`, `section_id` (id), `title`, `due_by`, `pass_threshold`, `created_at` (basic). Only exercises with a `course_id`: old exercises tied to a lesson alone have none and are left out. |
 | `people` | `organizationmember` ⨝ `profile` | M | `person_id` (id), `role`, `status`, `joined_at`, `last_active_at` (basic), `name`, `email`, `avatar_url` (pii) |
 | `enrollments` | `course` ⨝ `group` ⨝ `groupmember`, `course_enrollment_grant` | C ∧ M | `course_id`, `person_id` (id), `role`, `enrolled_at`, `completed_at`, `certificate_earned_at`, `access_revoked_at` (basic). Revoked enrollments stay: `access_revoked_at` is NULL while the person can open the course; for a student with no live grant it is when their last grant was revoked. Tutors and admins have no grants, so theirs is always NULL. |
 | `lesson_completions` | `lesson_completion` ⨝ `lesson` | C ∧ M | `lesson_id`, `course_id`, `person_id` (id), `is_complete`, `updated_at` (basic) |
@@ -399,7 +399,7 @@ Everything else is a parse error: subqueries, CTEs, `UNION`, window functions, c
 
 ### Errors
 
-All errors are typed and never include Postgres text. Only `QUERY_UNAVAILABLE` is a server error; a timeout is the query's fault, so it is a 4xx and does not page anyone.
+All errors are typed and never include Postgres text. Only `QUERY_UNAVAILABLE` is a server error; a timeout is the query's fault, so it is a 4xx and does not page anyone. It is 422, not 503 or 504, so clients do not retry an expensive query on their own.
 
 | Code | HTTP | When | Message includes |
 | --- | --- | --- | --- |
@@ -559,6 +559,7 @@ Saved queries, scheduled CSV delivery, charts on results, rollup tables for expe
 | PII exported in bulk | Separate `data:read:pii` scope; export actions logged to `automation_change_log` or a new audit entry with query hash and row count. |
 | Tutor scoping logic diverges from the dashboard | One shared SQL fragment (`courseTeamAccessCondition`, Phase 0), covered by `course-team-access.db.test.ts`; Phase 4 runs the same role matrix through the query surface. |
 | Prompt injection through learner text | Content datasets deferred; untrusted envelope and MCP instructions when shipped. |
+| Slow plans right after a large import | Until autovacuum has run `VACUUM` and `ANALYZE` on the new rows, plans use stale statistics and reads pay for hint-bit writes; in the benchmark, a read on freshly loaded data hit the 5 s timeout and took about 100 ms after a vacuum. Callers get `QUERY_TIMEOUT` with a suggestion and can retry later; bulk imports can run `ANALYZE` on the tables they load. |
 | Keys outlive their creator's admin role | Data-query services call `assertOrgAdmin(orgId, actorId)` on every request, as most `/v1` services already do. |
 
 ## Open Questions
