@@ -180,6 +180,8 @@ Private courses are included for org-wide principals, because this is an admin s
 
 This must reuse the same rule as `isCourseTeamMemberOrOrgAdmin` and `isActiveOrgTutorOfCourseCohort`: `courseTeamAccessCondition` in `packages/db/src/queries/group/course-team-access.ts`, so the dashboard and the query surface cannot disagree. Learning-path team access is not in that rule yet; Phase 4 adds it to the rule, not only to the query surface.
 
+Analytics' course scope (`assertCourseScope` in `apps/api/src/services/analytics/authorize.ts`) uses only `isCourseTeamMemberOrOrgAdmin`, so an org tutor who mentors a cohort with the course cannot open that course's analytics today, while `courseTeamAccessCondition` lets them in. Phase 4 either moves Analytics' course check to the shared rule or records that the two surfaces differ on purpose.
+
 ### 3. Dataset definition
 
 Each dataset is a view in `query_api`. Every view must:
