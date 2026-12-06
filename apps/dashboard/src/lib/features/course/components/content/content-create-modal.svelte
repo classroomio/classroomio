@@ -378,7 +378,7 @@
 <Dialog.Root bind:open={$contentCreateStore.open} onOpenChange={(isOpen) => !isOpen && closeModal()}>
   <Dialog.Content
     bind:ref={dialogContent}
-    class="flex max-h-[calc(100dvh-3rem)] max-w-xl! flex-col overflow-hidden sm:max-h-170"
+    class="flex max-h-[calc(100dvh-3rem)] w-[92%]! max-w-xl! flex-col overflow-hidden p-4! sm:max-h-170 sm:w-4/5! sm:p-6!"
     onOpenAutoFocus={handleOpenAutoFocus}
   >
     <Dialog.Header>

@@ -24,7 +24,7 @@
       <CreatePathButton isResponsive />
     </Page.Action>
   </Page.Header>
-  <Page.Body class="overflow-x-visible!">
+  <Page.Body>
     {#snippet child()}
       {#if data.loadError}
         <Alert.Callout
