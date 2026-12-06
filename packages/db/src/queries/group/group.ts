@@ -224,13 +224,13 @@ export const getCourseMemberAccess = async (
   dbClient: DbOrTxClient = db
 ): Promise<CourseAccessContext> => {
   const orgMembership = alias(schema.organizationmember, 'org_membership');
+  const teamCondition = courseTeamMemberOrOrgAdminCondition(COURSE_TEAM_REFS, profileId);
+  const isTeamMemberOrAdmin = sql<boolean>`${teamCondition}`.as('isTeamMemberOrAdmin');
 
   const result = await dbClient
     .select({
       groupMemberId: schema.groupmember.id,
-      isTeamMemberOrAdmin: sql<boolean>`${courseTeamMemberOrOrgAdminCondition(COURSE_TEAM_REFS, profileId)}`.as(
-        'isTeamMemberOrAdmin'
-      ),
+      isTeamMemberOrAdmin,
       hasLiveGrant: sql<boolean>`EXISTS (
         SELECT 1 FROM ${schema.courseEnrollmentGrant} ceg
         WHERE ceg.course_id = ${courseId}
