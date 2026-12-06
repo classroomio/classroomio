@@ -8926,6 +8926,14 @@
       "webhooks": {
         "read": "Aktuelle Ereignisse in Ihrem Workspace einsehen",
         "write": "Ereignisse in Ihrem Workspace empfangen, sobald sie eintreten"
+      },
+      "data": {
+        "read": "Schreibgeschützte Abfragen auf die Daten deines Arbeitsbereichs ausführen, etwa Fortschritt und Punktzahlen",
+        "write": "Schreibgeschützte Abfragen auf die Daten deines Arbeitsbereichs ausführen, etwa Fortschritt und Punktzahlen"
+      },
+      "data_pii": {
+        "read": "Namen und E-Mail-Adressen aller Personen in deinem Arbeitsbereich über Datenabfragen lesen",
+        "write": "Namen und E-Mail-Adressen aller Personen in deinem Arbeitsbereich über Datenabfragen lesen"
       }
     },
     "connect": {

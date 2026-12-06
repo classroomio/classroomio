@@ -9787,6 +9787,14 @@
       "webhooks": {
         "read": "See recent events in your workspace",
         "write": "Receive events as they happen in your workspace"
+      },
+      "data": {
+        "read": "Run read-only queries on your workspace data, such as progress and scores",
+        "write": "Run read-only queries on your workspace data, such as progress and scores"
+      },
+      "data_pii": {
+        "read": "Read the names and emails of everyone in your workspace through data queries",
+        "write": "Read the names and emails of everyone in your workspace through data queries"
       }
     },
     "connect": {

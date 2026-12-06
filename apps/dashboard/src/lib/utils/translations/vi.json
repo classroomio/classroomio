@@ -8926,6 +8926,14 @@
       "webhooks": {
         "read": "Xem các sự kiện gần đây trong không gian làm việc của bạn",
         "write": "Nhận các sự kiện theo thời gian thực trong không gian làm việc của bạn"
+      },
+      "data": {
+        "read": "Chạy truy vấn chỉ đọc trên dữ liệu không gian làm việc, như tiến độ và điểm số",
+        "write": "Chạy truy vấn chỉ đọc trên dữ liệu không gian làm việc, như tiến độ và điểm số"
+      },
+      "data_pii": {
+        "read": "Đọc tên và email của mọi người trong không gian làm việc qua truy vấn dữ liệu",
+        "write": "Đọc tên và email của mọi người trong không gian làm việc qua truy vấn dữ liệu"
       }
     },
     "connect": {

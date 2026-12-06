@@ -37,7 +37,9 @@ const OAUTH_API_SCOPE_DESCRIPTIONS: Record<Exclude<TOrganizationApiKeyScope, 'pu
   'organization:write': 'Update organization settings',
   'organization:domain:write': 'Manage the organization custom domain',
   'webhook:subscription:read': 'Read webhook subscriptions and sample events',
-  'webhook:subscription:write': 'Create and delete webhook subscriptions'
+  'webhook:subscription:write': 'Create and delete webhook subscriptions',
+  'data:read': 'Run read-only data queries over ids, titles, progress and scores',
+  'data:read:pii': 'Read the names, emails and avatars of every member through data queries'
 };
 
 const HTTP_METHODS = ['get', 'post', 'put', 'patch', 'delete', 'options', 'head'] as const;

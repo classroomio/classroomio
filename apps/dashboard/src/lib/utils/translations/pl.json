@@ -8926,6 +8926,14 @@
       "webhooks": {
         "read": "Wyświetlaj ostatnie zdarzenia w Twoim obszarze roboczym",
         "write": "Odbieraj zdarzenia w Twoim obszarze roboczym w czasie rzeczywistym"
+      },
+      "data": {
+        "read": "Uruchamiać zapytania tylko do odczytu na danych obszaru roboczego, np. postępach i wynikach",
+        "write": "Uruchamiać zapytania tylko do odczytu na danych obszaru roboczego, np. postępach i wynikach"
+      },
+      "data_pii": {
+        "read": "Odczytywać imiona, nazwiska i adresy e-mail wszystkich osób w obszarze roboczym za pomocą zapytań o dane",
+        "write": "Odczytywać imiona, nazwiska i adresy e-mail wszystkich osób w obszarze roboczym za pomocą zapytań o dane"
       }
     },
     "connect": {

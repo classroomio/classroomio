@@ -8926,6 +8926,14 @@
       "webhooks": {
         "read": "Consulter les événements récents dans votre espace de travail",
         "write": "Recevoir des événements en temps réel dans votre espace de travail"
+      },
+      "data": {
+        "read": "Exécuter des requêtes en lecture seule sur les données de votre espace de travail, comme la progression et les scores",
+        "write": "Exécuter des requêtes en lecture seule sur les données de votre espace de travail, comme la progression et les scores"
+      },
+      "data_pii": {
+        "read": "Lire les noms et e-mails de toutes les personnes de votre espace de travail via des requêtes de données",
+        "write": "Lire les noms et e-mails de toutes les personnes de votre espace de travail via des requêtes de données"
       }
     },
     "connect": {

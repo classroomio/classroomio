@@ -8926,6 +8926,14 @@
       "webhooks": {
         "read": "Se seneste hændelser i dit arbejdsområde",
         "write": "Modtag hændelser i realtid i dit arbejdsområde"
+      },
+      "data": {
+        "read": "Kør skrivebeskyttede forespørgsler på dit arbejdsområdes data, f.eks. fremskridt og resultater",
+        "write": "Kør skrivebeskyttede forespørgsler på dit arbejdsområdes data, f.eks. fremskridt og resultater"
+      },
+      "data_pii": {
+        "read": "Læs navne og e-mails på alle i dit arbejdsområde via dataforespørgsler",
+        "write": "Læs navne og e-mails på alle i dit arbejdsområde via dataforespørgsler"
       }
     },
     "connect": {

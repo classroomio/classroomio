@@ -8178,6 +8178,14 @@
       "webhooks": {
         "read": "Çalışma alanınızdaki son etkinlikleri görüntüleyin",
         "write": "Çalışma alanınızda meydana gelen etkinlikleri anında alın"
+      },
+      "data": {
+        "read": "Çalışma alanı verilerinde ilerleme ve puanlar gibi salt okunur sorgular çalıştırma",
+        "write": "Çalışma alanı verilerinde ilerleme ve puanlar gibi salt okunur sorgular çalıştırma"
+      },
+      "data_pii": {
+        "read": "Veri sorguları aracılığıyla çalışma alanındaki herkesin adlarını ve e-postalarını okuma",
+        "write": "Veri sorguları aracılığıyla çalışma alanındaki herkesin adlarını ve e-postalarını okuma"
       }
     },
     "connect": {
