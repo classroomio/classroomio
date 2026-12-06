@@ -309,6 +309,7 @@ SELECT
   vp.lesson_id,
   l.course_id,
   vp.profile_id AS person_id,
+  vp.asset_id AS video_id,
   vp.duration_seconds,
   vp.watched_seconds,
   vp.is_complete,

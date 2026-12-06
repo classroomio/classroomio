@@ -45,7 +45,7 @@ const ROW_KEY: Record<string, string[]> = {
   people: ['person_id'],
   enrollments: ['course_id', 'person_id'],
   lesson_completions: ['lesson_id', 'person_id'],
-  video_progress: ['lesson_id', 'person_id'],
+  video_progress: ['lesson_id', 'person_id', 'video_id'],
   submissions: ['submission_id'],
   attendance: ['lesson_id', 'person_id'],
   certificates: ['certificate_id'],
@@ -260,7 +260,12 @@ describe.skipIf(!shouldRun)('data query isolation (database)', () => {
         watchedSeconds: 30
       })
       .returning();
-    place(org, { dataset: 'video_progress', key: lessonKey, anchors }, 'lesson_video_progress', progress.id);
+    place(
+      org,
+      { dataset: 'video_progress', key: `${lessonKey}|asset-${suffix}`, anchors },
+      'lesson_video_progress',
+      progress.id
+    );
 
     const [attendance] = await db
       .insert(schema.groupAttendance)
@@ -650,7 +655,9 @@ describe.skipIf(!shouldRun)('data query isolation (database)', () => {
   it(`never returns a foreign row or value from ${GENERATED_QUERIES_PER_DATASET} compiled queries per dataset, with joins`, async () => {
     const generator = createQueryGenerator(1711);
     const foreignIds = [...foreignUuids];
-    const ownIds = Object.values(expected).flatMap((keys) => [...keys].flatMap((key) => key.split('|')));
+    const ownIds = Object.values(expected)
+      .flatMap((keys) => [...keys].flatMap((key) => key.split('|')))
+      .filter((part) => /^[0-9a-f]{8}-[0-9a-f]{4}-/.test(part));
     const values: GeneratorValues = {
       uuid: [...ownIds, ...foreignIds, randomUUID()],
       text: ['ACTIVE', 'STUDENT', 'Submitted', `${SENTINEL_TEXT}B_course_title_1__`, "O'Brien", '%_\\', ''],

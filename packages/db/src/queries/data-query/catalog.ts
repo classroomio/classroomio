@@ -157,6 +157,7 @@ export const DATA_QUERY_CATALOG: readonly DataQueryDataset[] = [
       id('lesson_id'),
       id('course_id'),
       id('person_id'),
+      basic('video_id', 'text'),
       basic('duration_seconds', 'integer'),
       basic('watched_seconds', 'integer'),
       basic('is_complete', 'boolean'),
