@@ -31,6 +31,8 @@ export type GenerateOptions = {
   from?: string;
   /** The chance of each join, up to two. */
   joinChance?: number;
+  /** The chance of SELECT * instead of expressions or aggregates. */
+  starChance?: number;
 };
 
 type Source = { alias: string; dataset: DataQueryDataset };
@@ -103,7 +105,7 @@ export function createQueryGenerator(seed: number) {
 
     switch (column.type) {
       case 'text':
-        return pick([ref, `lower(${ref})`, `upper(${ref})`, `coalesce(${ref}, ${literal('text', values)})`]);
+        return pick([ref, `lower(${ref})`, `upper(${ref})`, `coalesce(${ref}, 'none')`]);
       case 'number':
         return pick([ref, `${ref} + 1`, `${ref} * 2 - 3`, `round(${ref} / 3, 2)`, `-${ref}`, `coalesce(${ref}, 0)`]);
       case 'timestamp':
@@ -172,7 +174,9 @@ export function createQueryGenerator(seed: number) {
       const limit = chance(0.6) ? ` LIMIT ${int(1, 1000)}` : '';
       const offset = chance(0.2) ? ` OFFSET ${int(0, 50)}` : '';
 
-      if (chance(0.3)) {
+      const star = chance(options.starChance ?? 0.1);
+
+      if (!star && chance(0.3)) {
         const grouped = Array.from({ length: int(1, 2) }, () => pick(columns));
         const aggregates = Array.from({ length: int(1, 3) }, () => aggregate(pick(columns)));
         const items = [
@@ -186,7 +190,7 @@ export function createQueryGenerator(seed: number) {
         return `SELECT ${items.join(', ')}${from}${where} GROUP BY ${grouped.map((_, index) => `g${index}`).join(', ')}${having}${order}${limit}${offset}`;
       }
 
-      const select = chance(0.1)
+      const select = star
         ? '*'
         : Array.from({ length: int(1, 4) }, (_, index) => `${expression(pick(columns), values)} AS x${index}`).join(
             ', '
