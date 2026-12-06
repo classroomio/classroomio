@@ -262,7 +262,9 @@ export const ZPublicApiLessonBlockResponse = z.object({
   watchThreshold: z.number().nullable(),
   version: z.number(),
   schemaVersion: z.number().describe('Version of the stored data shape, for changes to a block type over time'),
-  data: z.union([firstBlockDataSchema, ...otherBlockDataSchemas]).describe('The block content for its type'),
+  data: z
+    .union([firstBlockDataSchema, ...otherBlockDataSchemas])
+    .describe('The content of its type: the fields of the matching LessonBlock…Data schema. Empty for a note.'),
   contents: z.record(z.string(), z.string().nullable()).describe('Note HTML by locale'),
   usageCount: z.number().describe('How many lessons use this block'),
   createdAt: z.string(),
