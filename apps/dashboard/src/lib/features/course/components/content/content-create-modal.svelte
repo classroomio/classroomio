@@ -416,11 +416,7 @@
           <RadioOptionCardGroup
             options={contentOptionsForGroup}
             bind:value={selectedType}
-            class={contentOptionsForGroup.length >= 4
-              ? 'md:grid-cols-2 xl:grid-cols-4'
-              : contentOptionsForGroup.length >= 3
-                ? 'md:grid-cols-3'
-                : 'md:grid-cols-2'}
+            class={contentOptionsForGroup.length === 3 ? 'md:grid-cols-3' : 'grid-cols-2'}
             onConfirm={goToDetails}
           />
           <Dialog.Footer class="flex justify-end">
