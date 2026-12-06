@@ -243,6 +243,15 @@ GROUP BY … ORDER BY … LIMIT <min(customer, cap)>
 
 Rows reach the customer only if both the view's SQL and the compiler's anchor join admit them, so the customer's WHERE, including any `OR`, can only remove rows. A catalog entry without an anchor column fails to load.
 
+The compiler (`packages/db/src/queries/data-query/compile.ts`) writes only these into the SQL text: catalog view and column names, generated aliases (`t0`–`t2` for datasets, `c0`, `c1`, … for result columns, so no customer name can be cut short or collide), fixed keywords, and positions. Everything else is a bound parameter:
+
+- **Casts.** Every literal is bound and cast to the type it stands for: strings to `text`, `uuid` or `timestamptz` (as the validator decided), numbers to `numeric`, intervals to `interval`, so Postgres never has to guess a parameter's type.
+- **Division** is decimal: both sides are cast to `numeric`, so `1 / 4` is `0.25`, not `0`.
+- **GROUP BY / ORDER BY** a select alias compiles to the item's position (`GROUP BY 1`), so an expression with bound values is never written twice.
+- **`date_trunc` units and `extract` fields** are bound (`extract` compiles to `date_part`).
+- **LIKE / ILIKE.** `%` is a wildcard only at the ends of a CIOQL pattern (`'abc%'`, `'%abc%'`); every other character is literal, `_` and `\` included. The compiler escapes `%`, `_` and `\` in the bound pattern with `\` and emits `ESCAPE '\'`, so `'a_b%'` matches `a_b…` but not `aXb…`.
+- **LIMIT** is the lower of the query's limit (or the request's, or the default of 100) and the surface's cap.
+
 ### 5. Database enforcement
 
 ~~~sql

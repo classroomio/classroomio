@@ -32,6 +32,21 @@ const outputOf = (text: string, options: Partial<ValidateQueryOptions> = {}) =>
   validate(text, options).output.map((column) => [column.name, column.type]);
 
 describe('CIOQL validator: accepted queries', () => {
+  it('records the string literals that stand for an id or a timestamp', () => {
+    const id = '7c1e0a52-1f2b-4c3d-8e9f-0a1b2c3d4e5f';
+    const result = validate(
+      `SELECT coalesce(title, 'none') AS t FROM courses WHERE course_id IN ('${id}') AND created_at > '2024-01-01' AND status = 'ACTIVE'`
+    );
+    const types = new Map([...result.stringTypes].map(([literal, type]) => [literal.value, type]));
+
+    expect(types).toEqual(
+      new Map([
+        [id, 'uuid'],
+        ['2024-01-01', 'timestamp']
+      ])
+    );
+  });
+
   it('resolves every column, names and types the output, and applies the default limit', () => {
     const result = validate('SELECT title, cost AS price, created_at FROM courses');
 

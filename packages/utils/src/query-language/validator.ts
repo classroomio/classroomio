@@ -52,6 +52,8 @@ export type ValidatedQuery = {
   columns: ReadonlyMap<ColumnRef, ResolvedColumn>;
   /** GROUP BY and ORDER BY references to a select alias, as an index into `output`. */
   aliases: ReadonlyMap<ColumnRef, number>;
+  /** String literals that stand for an id or a timestamp. Every other string literal is text. */
+  stringTypes: ReadonlyMap<StringLiteral, 'uuid' | 'timestamp'>;
   aggregated: boolean;
   limit: number;
   offset: number;
@@ -158,6 +160,7 @@ class Validator {
   private readonly sources: QuerySource[] = [];
   private readonly columns = new Map<ColumnRef, ResolvedColumn>();
   private readonly aliases = new Map<ColumnRef, number>();
+  private readonly stringTypes = new Map<StringLiteral, 'uuid' | 'timestamp'>();
 
   constructor(
     private readonly query: Query,
@@ -204,6 +207,7 @@ class Validator {
       output,
       columns: this.columns,
       aliases: this.aliases,
+      stringTypes: this.stringTypes,
       aggregated,
       ...this.validateLimits()
     };
@@ -672,8 +676,10 @@ class Validator {
   /** A string literal can stand for text, an id or a timestamp, if it is written as one. */
   private checkStringAs(literal: StringLiteral, type: Type, operator: string): void {
     if (type === 'text') return;
-    if (type === 'uuid' && UUID.test(literal.value)) return;
-    if (type === 'timestamp' && isValidTimestamp(literal.value)) return;
+    if ((type === 'uuid' && UUID.test(literal.value)) || (type === 'timestamp' && isValidTimestamp(literal.value))) {
+      this.stringTypes.set(literal, type);
+      return;
+    }
 
     if (type === 'uuid') {
       throw invalidError(`'${literal.value}' is not an id: ids look like 7c1e0a52-…`, literal.position);
