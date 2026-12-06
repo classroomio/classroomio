@@ -101,7 +101,7 @@ describe('public API lesson block response', () => {
     ]);
     expect(Object.keys(components.LessonBlockVideoData.properties ?? {})).toContain('playbackUrl');
     expect(Object.keys(components.LessonBlockHtmlData.properties ?? {})).toContain('url');
-    expect(Object.keys(components.LessonBlockNoteData.properties ?? {})).toEqual([]);
+    expect(Object.keys(components.LessonBlockNoteData.properties ?? {})).toEqual(['contents']);
   });
 });
 

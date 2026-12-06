@@ -6,22 +6,25 @@ last_reviewed: '2026-12-05'
 
 A lesson is an ordered list of blocks. Every block has a `type`, and a `data` object whose fields depend on that type. A block is shared: the same block id can sit in many lessons, and editing it changes all of them.
 
-The examples below show the parts that change from type to type, `type` and `data`, as a block comes back from the API. A note also returns its text in `contents`, and every block carries the fields listed under [Reading a block](#reading-a-block).
+The examples below show the two parts every block has, `type` and `data`, as a block comes back from the API. The fields every block carries are listed under [Reading a block](#reading-a-block).
 
 ## Note
 
-Rich text, written in the dashboard editor or sent as HTML. A note keeps its text per language in `contents`, so `data` is empty.
+Rich text, written in the dashboard editor or sent as HTML. A note is the only block type translated per language, so its `data` holds the HTML of each locale in `contents`.
 
 ```json
 {
   "type": "note",
-  "data": {},
-  "contents": {
-    "en": "<p>In this lesson you will learn how plants make food.</p>",
-    "fr": "<p>Dans cette leçon, vous apprendrez comment les plantes fabriquent leur nourriture.</p>"
+  "data": {
+    "contents": {
+      "en": "<p>In this lesson you will learn how plants make food.</p>",
+      "fr": "<p>Dans cette leçon, vous apprendrez comment les plantes fabriquent leur nourriture.</p>"
+    }
   }
 }
 ```
+
+The block also repeats that map in its block-level `contents` field, which is deprecated; read `data.contents`.
 
 ## Video
 
@@ -240,6 +243,7 @@ Every block in a lesson also carries these fields, whichever its type:
   "watchThreshold": null,
   "version": 3,
   "schemaVersion": 1,
+  "data": { "contents": { "en": "<p>In this lesson…</p>" } },
   "contents": { "en": "<p>In this lesson…</p>" },
   "usageCount": 2,
   "createdAt": "2026-12-01T09:14:22.000Z",
@@ -251,10 +255,12 @@ Every block in a lesson also carries these fields, whichever its type:
 
 `required` and `watchThreshold` apply to this lesson only. On a video block, `required` means learners must watch it to complete the lesson, and `watchThreshold` is the percent of the video that counts as watched; `null` uses the lesson default. Both are ignored on other block types.
 
+`contents` is deprecated: a note's HTML is in `data.contents` and the two are the same map, kept on the block for older readers.
+
 A document, and an uploaded video that was not encoded to HLS, come back with a signed `link` that stops working after about an hour. An HTML block comes back with a signed `url`. A block's `data` does not include the storage key behind its own video, document or page; a video inside a tab still carries one.
 
 ## Writing a block
 
-`POST /courses/{courseId}/lessons/{lessonId}/blocks` takes the content under a key named after the block type: `video`, `slides`, `image`, `document`, `html`, `chart`, `flashcards`, `tabs`, `multiple_choice` or `process`. A note sends `content` and an optional `locale` instead. `PATCH …/blocks/{blockId}` updates a block everywhere it is used.
+`POST /courses/{courseId}/lessons/{lessonId}/blocks` takes the content under a key named after the block type: `video`, `slides`, `image`, `document`, `html`, `chart`, `flashcards`, `tabs`, `multiple_choice` or `process`. A note sends `content` and an optional `locale` instead, and `PATCH …/blocks/{blockId}/locale/{locale}` translates one language at a time; reads still return every locale in `data.contents`. `PATCH …/blocks/{blockId}` updates a block everywhere it is used.
 
 The write shape is not always the read shape. A `tabs` block is written with each tab's `image` and `keepImage`, and read back with `media`. A `document` block is written with a reserved `assetId`, and read back with its name, size and a signed `link`. An `html` block is written with the page source, and read back with the page's `assetId`, size and a signed `url`. Read a block after writing it when you need the stored form.

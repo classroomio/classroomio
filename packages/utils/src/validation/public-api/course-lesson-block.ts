@@ -235,7 +235,9 @@ const ZTabsResponseData = ZTabsBlockData.safeExtend({
 });
 
 export const lessonBlockResponseData = {
-  note: z.object({}).strict().describe('Always empty; the note text is in `contents`, by locale.'),
+  note: z
+    .object({ contents: z.record(z.string(), z.string().nullable()).describe("The note's HTML by locale") })
+    .strict(),
   video: ZVideoBlockData.omit({ key: true }).safeExtend(blockPlaybackFields),
   slides: ZSlidesBlockData,
   document: ZDocumentBlockData.omit({ key: true }),
@@ -265,7 +267,9 @@ export const ZPublicApiLessonBlockResponse = z.object({
   data: z
     .union([firstBlockDataSchema, ...otherBlockDataSchemas])
     .describe('The content of its type: the fields of the matching LessonBlock…Data schema. Empty for a note.'),
-  contents: z.record(z.string(), z.string().nullable()).describe('Note HTML by locale'),
+  contents: z
+    .record(z.string(), z.string().nullable())
+    .describe("Deprecated: a note's HTML by locale. Read it from `data.contents` instead."),
   usageCount: z.number().describe('How many lessons use this block'),
   createdAt: z.string(),
   updatedAt: z.string()
