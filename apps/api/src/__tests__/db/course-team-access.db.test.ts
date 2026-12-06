@@ -12,6 +12,8 @@ import {
 import * as schema from '@cio/db/schema';
 import { ROLE } from '@cio/utils/constants';
 
+import { insertStandardSeedRows } from './seed-rows';
+
 const shouldRun = Boolean(process.env.TEST_DATABASE_URL);
 
 type OrgStatus = 'ACTIVE' | 'DEACTIVATED' | 'ARCHIVED';
@@ -172,6 +174,7 @@ describe.skipIf(!shouldRun)('course-team access rule (database)', () => {
   const groupIdByCourse = new Map<string, string>();
 
   beforeAll(async () => {
+    await insertStandardSeedRows();
     await db.insert(schema.organization).values([
       { id: orgIds.A, name: `Team access A ${suffix}`, siteName: `team-access-a-${suffix}` },
       { id: orgIds.B, name: `Team access B ${suffix}`, siteName: `team-access-b-${suffix}` }
