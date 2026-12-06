@@ -12,7 +12,9 @@ BEGIN
       BEGIN
         EXECUTE format('CREATE ROLE %I NOLOGIN', role_name);
       EXCEPTION
-        WHEN duplicate_object THEN NULL;
+        -- Another database on this server created it first: duplicate_object once that commits, unique_violation while
+        -- both are creating it at the same moment.
+        WHEN duplicate_object OR unique_violation THEN NULL;
         WHEN insufficient_privilege THEN
           RAISE EXCEPTION 'Data Query needs the database role %, and the migration user % cannot create roles.', role_name, current_user
             USING HINT = format(
