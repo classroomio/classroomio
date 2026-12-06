@@ -136,9 +136,7 @@
   const isContentPage = $derived(Boolean(lessonId || exerciseId || activityId));
   const isEditMode = $derived(page.url.searchParams.get('mode') === 'edit');
 
-  const contentAskAiWidthClass = $derived(
-    getContentAskAiBarWidthClass({ lessonId, activityId, isLessonEditMode: isEditMode, isEditMode })
-  );
+  const contentAskAiWidthClass = $derived(getContentAskAiBarWidthClass({ lessonId, activityId, isEditMode }));
 
   const isContentLockedForStudent = $derived(
     isCourseContentLockedForStudent(
@@ -148,7 +146,7 @@
     )
   );
 
-  const isEditingLesson = $derived(currentPath.includes('/lessons/') && isLessonEditMode);
+  const isEditingLesson = $derived(currentPath.includes('/lessons/') && isEditMode);
 
   const showContentAskAiBar = $derived(
     isCourseReady &&
