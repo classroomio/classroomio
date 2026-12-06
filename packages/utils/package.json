@@ -37,6 +37,10 @@
       "types": "./dist/agent-models/index.d.ts",
       "default": "./dist/agent-models/index.js"
     },
+    "./query-language": {
+      "types": "./dist/query-language/index.d.ts",
+      "default": "./dist/query-language/index.js"
+    },
     "./validation": {
       "types": "./dist/validation/index.d.ts",
       "default": "./dist/validation/index.js"
