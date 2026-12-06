@@ -261,7 +261,7 @@
                 <ul>
                   <li>15 admin seats</li>
                   <li>Sandbox environment</li>
-                  <li>Native CRM integration</li>
+                  <li>Higher API limits and webhook log</li>
                 </ul>
               </div>
               <div class="pp">

@@ -58,9 +58,10 @@ The page currently on `main` still shows Basic / Early Adopter / Enterprise from
 | Organisation-level enrolment | No | Yes | Yes | Yes |
 | Advanced certification programmes | No | No | Yes | Yes |
 | Higher API rate limits, webhook delivery log | No | No | Yes | Yes |
-| Native CRM integration, sandbox environment | No | No | Yes | Yes |
+| Sandbox environment | No | No | Yes | Yes |
 | SSO (OIDC) and SCIM, audit logs and SLA | No | No | No | Yes |
-| SCORM / xAPI, custom data residency | No | No | No | Yes |
+| SCORM 1.2 and 2004 import | Yes | Yes | Yes | Yes |
+| Custom data residency | No | No | No | Yes |
 | Free migration from any platform | No | Yes | Yes | Yes |
 | Trial | None | 14-day free trial | None | None |
 
@@ -83,7 +84,7 @@ Resolved questions are in section 1. For everything below, **use the stated defa
 2. **Does the org owner count?** _Default: yes. The owner is an admin, so on Starter (2 team members) the owner is 1 of the 2._
 3. **API rate limits for Growth and Scale.** Starter has no API. _Default: reuse today's Early Adopter limits (60 reads / 20 writes per minute, 5 keys) for Growth and today's Enterprise limits (180 / 60, 25 keys) for Scale._
 4. **What happens when an Early Adopter org buys a new plan?** They would lose Early Adopter perks Starter does not have (custom domain, API, 10K students). _Default: show a confirmation that Early Adopter benefits end on switching, and end the old Early Adopter subscription in Polar so they are not billed twice (see phase 4)._
-5. **Features that do not exist on `main`:** verifiable certificates, learning paths, advanced certification programmes, native CRM, sandbox, SCIM, audit logs, SCORM/xAPI, webhook delivery log, org-level enrolment. _Default: do not build gates now. Each feature ships with its own plan gate, using the entitlement table from phase 2._
+5. **Features that do not exist on `main`:** verifiable certificates, learning paths, advanced certification programmes, sandbox, SCIM, audit logs, xAPI, org-level enrolment. _Default: do not build gates now. Each feature ships with its own plan gate, using the entitlement table from phase 2._
 6. **Storage** is marked "Proposed". _Default: do not enforce._
 7. **Over-limit behaviour.** An org already above its limit (for example 5 team members on Starter, or 250 students). _Default: block new additions only, never remove existing people. This is how the student limit already works._
 8. **Growth 14-day trial in Polar.** Unknown for now; the boss will get the details. Deferred to phase 4.
