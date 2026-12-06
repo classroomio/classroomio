@@ -259,7 +259,8 @@ CREATE ROLE cio_query NOLOGIN;
 REVOKE ALL ON SCHEMA public FROM cio_query;
 GRANT USAGE ON SCHEMA query_api TO cio_query;
 GRANT SELECT ON ALL TABLES IN SCHEMA query_api TO cio_query;
--- views are owned by a separate role that has SELECT on the base tables they read.
+-- views are owned by a separate role that has SELECT on exactly the base-table columns they read,
+-- never on a whole table; the CI guard checks both directions.
 ~~~
 
 Per request, on a dedicated pool connection:

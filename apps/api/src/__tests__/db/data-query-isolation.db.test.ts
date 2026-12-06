@@ -731,6 +731,15 @@ describe.skipIf(!shouldRun)('data query isolation (database)', () => {
     expect(joined).toBeGreaterThan(DATASETS.length * GENERATED_QUERIES_PER_DATASET * 0.3);
   }, 900_000);
 
+  it('gives org A exactly its own courses, members, cohorts and paths in the access sets', async () => {
+    const keysAsA = async (query: SQL) => new Set((await asOrg('A', query)).rows.map((row) => String(row.key)));
+
+    expect(await keysAsA(sql`SELECT id AS key FROM query_api.access_courses`)).toEqual(visibleToA.course);
+    expect(await keysAsA(sql`SELECT profile_id AS key FROM query_api.access_members`)).toEqual(visibleToA.member);
+    expect(await keysAsA(sql`SELECT id AS key FROM query_api.access_cohorts`)).toEqual(visibleToA.cohort);
+    expect(await keysAsA(sql`SELECT id AS key FROM query_api.access_paths`)).toEqual(visibleToA.path);
+  });
+
   describe('database backstop', () => {
     it('cannot read any base table as cio_query', async () => {
       const silence = vi.spyOn(console, 'error').mockImplementation(() => undefined);

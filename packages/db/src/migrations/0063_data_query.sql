@@ -142,30 +142,29 @@ GRANT USAGE ON SCHEMA "query_api" TO "cio_query";--> statement-breakpoint
 --> A non-superuser can only hand a view to a role that may create objects in the view's schema.
 GRANT USAGE, CREATE ON SCHEMA "query_api" TO "cio_query_owner";--> statement-breakpoint
 GRANT USAGE ON SCHEMA "public" TO "cio_query_owner";--> statement-breakpoint
-GRANT SELECT ON TABLE
-  "public"."cohort",
-  "public"."cohort_course",
-  "public"."cohort_member",
-  "public"."course",
-  "public"."course_certificate_issue",
-  "public"."course_completion_record",
-  "public"."course_enrollment_grant",
-  "public"."course_section",
-  "public"."exercise",
-  "public"."group",
-  "public"."group_attendance",
-  "public"."groupmember",
-  "public"."learning_path",
-  "public"."learning_path_member",
-  "public"."lesson",
-  "public"."lesson_completion",
-  "public"."lesson_video_progress",
-  "public"."organizationmember",
-  "public"."role",
-  "public"."submission",
-  "public"."submissionstatus"
-TO "cio_query_owner";--> statement-breakpoint
-GRANT SELECT ("id", "fullname", "email", "avatar_url") ON TABLE "public"."profile" TO "cio_query_owner";--> statement-breakpoint
+--> The view owner reads exactly the columns the views read, and nothing else (checked by the CI guard).
+GRANT SELECT ("created_at", "id", "name", "organization_id", "status") ON TABLE "public"."cohort" TO "cio_query_owner";--> statement-breakpoint
+GRANT SELECT ("added_at", "cohort_id", "course_id") ON TABLE "public"."cohort_course" TO "cio_query_owner";--> statement-breakpoint
+GRANT SELECT ("cohort_id", "created_at", "profile_id", "role_id") ON TABLE "public"."cohort_member" TO "cio_query_owner";--> statement-breakpoint
+GRANT SELECT ("cost", "created_at", "currency", "group_id", "id", "is_private", "is_published", "is_template", "slug", "status", "title") ON TABLE "public"."course" TO "cio_query_owner";--> statement-breakpoint
+GRANT SELECT ("course_id", "expires_at", "id", "issued_at", "profile_id", "revoked_at", "status") ON TABLE "public"."course_certificate_issue" TO "cio_query_owner";--> statement-breakpoint
+GRANT SELECT ("attempts", "completed_at", "course_id", "cycle_number", "due_date", "profile_id", "score", "started_at", "status", "time_spent_minutes", "valid_until") ON TABLE "public"."course_completion_record" TO "cio_query_owner";--> statement-breakpoint
+GRANT SELECT ("groupmember_id", "revoked_at") ON TABLE "public"."course_enrollment_grant" TO "cio_query_owner";--> statement-breakpoint
+GRANT SELECT ("course_id", "created_at", "id", "order", "title") ON TABLE "public"."course_section" TO "cio_query_owner";--> statement-breakpoint
+GRANT SELECT ("course_id", "created_at", "due_by", "id", "pass_threshold", "section_id", "title") ON TABLE "public"."exercise" TO "cio_query_owner";--> statement-breakpoint
+GRANT SELECT ("id", "organization_id") ON TABLE "public"."group" TO "cio_query_owner";--> statement-breakpoint
+GRANT SELECT ("course_id", "created_at", "is_present", "lesson_id", "student_id") ON TABLE "public"."group_attendance" TO "cio_query_owner";--> statement-breakpoint
+GRANT SELECT ("certificate_earned_at", "completed_at", "created_at", "group_id", "id", "profile_id", "role_id") ON TABLE "public"."groupmember" TO "cio_query_owner";--> statement-breakpoint
+GRANT SELECT ("created_at", "id", "is_published", "name", "organization_id", "status") ON TABLE "public"."learning_path" TO "cio_query_owner";--> statement-breakpoint
+GRANT SELECT ("completed_at", "completed_course_count", "enrolled_at", "learning_path_id", "profile_id", "progress_percent", "removed_at", "status") ON TABLE "public"."learning_path_member" TO "cio_query_owner";--> statement-breakpoint
+GRANT SELECT ("course_id", "created_at", "id", "lesson_at", "order", "section_id", "title") ON TABLE "public"."lesson" TO "cio_query_owner";--> statement-breakpoint
+GRANT SELECT ("is_complete", "lesson_id", "profile_id", "updated_at") ON TABLE "public"."lesson_completion" TO "cio_query_owner";--> statement-breakpoint
+GRANT SELECT ("asset_id", "completed_at", "duration_seconds", "is_complete", "lesson_id", "profile_id", "watched_seconds") ON TABLE "public"."lesson_video_progress" TO "cio_query_owner";--> statement-breakpoint
+GRANT SELECT ("created_at", "id", "last_active_at", "organization_id", "profile_id", "role_id", "status") ON TABLE "public"."organizationmember" TO "cio_query_owner";--> statement-breakpoint
+GRANT SELECT ("avatar_url", "email", "fullname", "id") ON TABLE "public"."profile" TO "cio_query_owner";--> statement-breakpoint
+GRANT SELECT ("id", "type") ON TABLE "public"."role" TO "cio_query_owner";--> statement-breakpoint
+GRANT SELECT ("course_id", "created_at", "exercise_id", "id", "status_id", "submitted_by", "total", "updated_at") ON TABLE "public"."submission" TO "cio_query_owner";--> statement-breakpoint
+GRANT SELECT ("id", "label") ON TABLE "public"."submissionstatus" TO "cio_query_owner";--> statement-breakpoint
 
 --> Access sets. `current_setting` without `missing_ok` raises when the org is not set, so every view fails closed.
 CREATE OR REPLACE VIEW "query_api"."access_courses" WITH (security_barrier = true) AS

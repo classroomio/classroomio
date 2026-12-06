@@ -296,6 +296,12 @@ describe.skipIf(!shouldRun)('data query guard (database)', () => {
       expect(readsAccessSet || readsOrgSetting, view.name).toBe(true);
       expect(view.definition, view.name).not.toMatch(/current_setting\('cio\.org_id'::text,\s*true\)/);
     }
+
+    const accessViews = views.filter((view) => (DATA_QUERY_ACCESS_VIEWS as readonly string[]).includes(view.name));
+    expect(accessViews.map((view) => view.name).sort()).toEqual([...DATA_QUERY_ACCESS_VIEWS].sort());
+    for (const view of accessViews) {
+      expect(view.definition, view.name).toContain("current_setting('cio.org_id'::text)");
+    }
   });
 
   it('reads no deny-listed table and only the allowed profile columns', () => {
@@ -407,13 +413,27 @@ describe.skipIf(!shouldRun)('data query guard (database)', () => {
     expect(problems).toEqual([]);
   });
 
-  it('lets the view owner read only the base tables and profile columns the views use', async () => {
+  it('lets the view owner read exactly the base-table columns the views read, and no whole table', async () => {
     const readable = await rowsOf<{ name: string; whole: boolean }>(sql`
       SELECT c.relname AS name, has_table_privilege(${DATA_QUERY_VIEW_OWNER_ROLE}, c.oid, 'SELECT') AS whole
       FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
       WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p', 'v', 'm', 'f')
         AND has_any_column_privilege(${DATA_QUERY_VIEW_OWNER_ROLE}, c.oid, 'SELECT')
     `);
+    const readableColumns = await rowsOf<{ name: string }>(sql`
+      SELECT c.relname || '.' || a.attname AS name
+      FROM pg_attribute a
+      JOIN pg_class c ON c.oid = a.attrelid
+      JOIN pg_namespace n ON n.oid = c.relnamespace
+      WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p', 'v', 'm', 'f') AND a.attnum > 0 AND NOT a.attisdropped
+        AND has_column_privilege(${DATA_QUERY_VIEW_OWNER_ROLE}, a.attrelid, a.attnum, 'SELECT')
+    `);
+    const usedColumns = new Set(
+      dependencies
+        .filter((dependency) => dependency.schema === 'public')
+        .map((dependency) => `${dependency.table}.${dependency.column}`)
+    );
+
     const writable = await rowsOf<{ name: string }>(sql`
       SELECT c.relname AS name
       FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
@@ -434,7 +454,8 @@ describe.skipIf(!shouldRun)('data query guard (database)', () => {
     );
 
     expect(new Set(readable.map((table) => table.name))).toEqual(usedTables);
-    expect(readable.find((table) => table.name === 'profile')?.whole).toBe(false);
+    expect(readable.filter((table) => table.whole).map((table) => table.name)).toEqual([]);
+    expect(new Set(readableColumns.map((column) => column.name))).toEqual(usedColumns);
     expect(profileColumns.map((column) => column.name)).toEqual([...DATA_QUERY_PROFILE_COLUMNS].sort());
     expect(writable).toEqual([]);
   });
