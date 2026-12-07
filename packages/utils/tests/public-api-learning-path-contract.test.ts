@@ -2,14 +2,23 @@ import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
 import {
+  ZPublicApiAddPathMembersCompletedResponse,
+  ZPublicApiAddPathMembersQueuedResponse,
+  ZPublicApiAvailablePathCoursesResponse,
   ZPublicApiEnrolledItem,
   ZPublicApiEnrolledListResponse,
   ZPublicApiLearningPath,
   ZPublicApiLearningPathDetailResponse,
   ZPublicApiLearningPathListResponse,
+  ZPublicApiNullablePathInviteLinkResponse,
   ZPublicApiPagination,
+  ZPublicApiPathAnalyticsResponse,
+  ZPublicApiPathBulkEnrollmentStatusResponse,
+  ZPublicApiPathCertificatesResponse,
   ZPublicApiPathCourse,
+  ZPublicApiPathInviteLinkResponse,
   ZPublicApiPathMember,
+  ZPublicApiPathMemberDetailResponse,
   ZPublicApiPathMembersResponse
 } from '../src/validation/public-api/learning-path-responses';
 
@@ -71,14 +80,15 @@ describe('public API learning path contracts', () => {
     expect(
       ZPublicApiLearningPathDetailResponse.parse({
         success: true,
-        data: { ...PATH, courseIds: [COURSE.courseId], courses: [COURSE] }
+        data: { ...PATH, courseIds: [COURSE.courseId], courses: [COURSE], certificatesIssued: 1, totalStudents: 10 }
       })
     ).toMatchObject({ success: true });
     expect(
       ZPublicApiPathMembersResponse.parse({
         success: true,
         data: [MEMBER],
-        pagination: { page: 1, limit: 20, total: 1, totalPages: 1 }
+        pagination: { page: 1, limit: 20, total: 1, totalPages: 1 },
+        enrolledTotal: 1
       })
     ).toMatchObject({ success: true });
     expect(
@@ -97,6 +107,129 @@ describe('public API learning path contracts', () => {
     ).toMatchObject({ success: true });
   });
 
+  it('accepts the member, bulk enrollment, invite link, analytics and certificate envelopes', () => {
+    const progress = {
+      learningPathCourseId: COURSE.id,
+      courseId: COURSE.courseId,
+      title: 'First',
+      order: 0,
+      status: 'IN_PROGRESS',
+      progressPercent: 50,
+      lessonsCompleted: 1,
+      lessonsTotal: 2,
+      exercisesCompleted: 0,
+      exercisesTotal: 1,
+      startedAt: '2026-01-01T00:00:00.000Z',
+      completedAt: null,
+      updatedAt: null
+    };
+    const inviteLink = {
+      id: '77777777-7777-4777-8777-777777777777',
+      token: 'tok',
+      inviteLink: 'https://acme.test/invite/path/tok',
+      isRevoked: false,
+      joinCount: 0,
+      lastUsedAt: null
+    };
+
+    expect(
+      ZPublicApiPathMemberDetailResponse.parse({ success: true, data: { member: MEMBER, courses: [progress] } })
+    ).toMatchObject({ success: true });
+    expect(
+      ZPublicApiAddPathMembersCompletedResponse.parse({
+        success: true,
+        data: { mode: 'completed', members: [MEMBER], requested: 1, enrolled: 1, invited: 0, failed: [] }
+      })
+    ).toMatchObject({ data: { mode: 'completed' } });
+    expect(
+      ZPublicApiAddPathMembersQueuedResponse.parse({
+        success: true,
+        data: { mode: 'queued', jobId: 'job-1', requested: 51 }
+      })
+    ).toMatchObject({ data: { mode: 'queued' } });
+    expect(() =>
+      ZPublicApiAddPathMembersQueuedResponse.parse({ success: true, data: { mode: 'completed', requested: 1 } })
+    ).toThrow();
+    expect(
+      ZPublicApiPathBulkEnrollmentStatusResponse.parse({
+        success: true,
+        data: {
+          job: {
+            id: 'job-1',
+            status: 'completed',
+            progressPercent: 100,
+            createdAt: '2026-01-01T00:00:00.000Z',
+            updatedAt: '2026-01-01T00:01:00.000Z',
+            result: { requested: 51, enrolled: 50, invited: 1, failed: [] },
+            error: null
+          },
+          nextPollMs: 2000
+        }
+      })
+    ).toMatchObject({ success: true });
+    expect(ZPublicApiPathInviteLinkResponse.parse({ success: true, data: inviteLink })).toMatchObject({
+      success: true
+    });
+    expect(ZPublicApiNullablePathInviteLinkResponse.parse({ success: true, data: null })).toMatchObject({
+      data: null
+    });
+    expect(
+      ZPublicApiPathAnalyticsResponse.parse({
+        success: true,
+        data: {
+          summary: {
+            enrolled: 10,
+            pendingInvites: 1,
+            newThisMonth: 2,
+            tutorsCount: 1,
+            activeLearners: 4,
+            completionRate: 30,
+            completedCount: 3,
+            avgTimeToFinishDays: null
+          },
+          funnel: [
+            {
+              learningPathCourseId: COURSE.id,
+              courseId: COURSE.courseId,
+              title: 'First',
+              order: 0,
+              completedCount: 3,
+              inProgressCount: 4,
+              droppedAfterPrevious: 0,
+              completionRate: 30
+            }
+          ],
+          stuckItems: [],
+          students: [MEMBER]
+        }
+      })
+    ).toMatchObject({ success: true });
+    expect(
+      ZPublicApiAvailablePathCoursesResponse.parse({
+        success: true,
+        data: [],
+        pagination: { page: 1, limit: 20, total: 0, totalPages: 0 }
+      })
+    ).toMatchObject({ success: true });
+    expect(
+      ZPublicApiPathCertificatesResponse.parse({
+        success: true,
+        data: [
+          {
+            memberId: MEMBER.id,
+            profileId: MEMBER.profileId,
+            fullname: 'Ada',
+            email: MEMBER.email,
+            certificateId: 'CERT-1',
+            issuedAt: '2026-01-03T00:00:00.000Z',
+            status: 'valid'
+          }
+        ],
+        pagination: { page: 1, limit: 20, total: 1, totalPages: 1 }
+      })
+    ).toMatchObject({ success: true });
+  });
+
   it('rejects an enrolled item with an unknown kind', () => {
     expect(() => ZPublicApiEnrolledItem.parse({ kind: 'program', data: {} })).toThrow();
   });
@@ -106,5 +239,11 @@ describe('public API learning path contracts', () => {
     expect(z.toJSONSchema(ZPublicApiLearningPathDetailResponse)).toMatchSnapshot();
     expect(z.toJSONSchema(ZPublicApiPathMembersResponse)).toMatchSnapshot();
     expect(z.toJSONSchema(ZPublicApiEnrolledListResponse)).toMatchSnapshot();
+    expect(z.toJSONSchema(ZPublicApiPathMemberDetailResponse)).toMatchSnapshot();
+    expect(z.toJSONSchema(ZPublicApiAddPathMembersCompletedResponse)).toMatchSnapshot();
+    expect(z.toJSONSchema(ZPublicApiAddPathMembersQueuedResponse)).toMatchSnapshot();
+    expect(z.toJSONSchema(ZPublicApiPathBulkEnrollmentStatusResponse)).toMatchSnapshot();
+    expect(z.toJSONSchema(ZPublicApiPathInviteLinkResponse)).toMatchSnapshot();
+    expect(z.toJSONSchema(ZPublicApiPathAnalyticsResponse)).toMatchSnapshot();
   });
 });
