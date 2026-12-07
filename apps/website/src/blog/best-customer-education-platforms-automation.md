@@ -183,7 +183,7 @@ Teachfloor focuses on social learning, with channels, group chat and live sessio
 
 **How much does a customer education platform cost?** Most enterprise platforms are quote only, and third-party listings put entry contracts between $25,000 and $56,000 a year. ClassroomIO and Teachfloor publish prices, starting at $39 and $89 a month.
 
-**Do I need SCORM?** Only if you already have courses built in an authoring tool like Articulate. Most teams building customer training from scratch create content directly in the platform.
+**Do I need SCORM?** Yes, if you have courses built in an authoring tool like Articulate, or plan to build them there and import them into the platform. SCORM is the format those tools export, so you need it even when you have no existing courses yet. If you will create your content directly in the platform, you can skip it.
 
 **Can AI agents run a customer academy?** Partly. ClassroomIO, Skilljar and Docebo offer MCP servers that can take actions. LearnUpon's MCP server only reads reporting data, so check whether a platform's agent access can change things or only look at them.
 
