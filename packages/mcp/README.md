@@ -345,28 +345,67 @@ Learning path tools:
 - `list_org_learning_paths`
 - `get_learning_path`
 - `create_learning_path`
-- `add_learning_path_courses`
+- `update_learning_path`
 - `update_learning_path_landing_page`
+- `delete_learning_path`
+- `list_learning_path_available_courses`
+- `add_learning_path_courses`
 - `reorder_learning_path_courses`
 - `remove_learning_path_course`
+- `list_learning_path_members`
+- `get_learning_path_member`
+- `add_learning_path_members`
+- `get_learning_path_bulk_enrollment_status`
+- `update_learning_path_member_role`
+- `remove_learning_path_member`
+- `get_learning_path_invite_link`
+- `create_learning_path_invite_link`
+- `set_learning_path_invite_link_revoked`
+- `get_learning_path_analytics`
+- `list_learning_path_certificates`
+- `download_learning_path_certificate`
 
-Path tools work with UUIDs or 8-character public IDs anywhere a path ID goes.
+They call `/public-api/v1/learning-paths`. Path tools work with UUIDs or 8-character public IDs anywhere a path ID goes.
 
 | Tool | Access | Notes |
 | --- | --- | --- |
-| `list_org_learning_paths` | read | paged (`page`, `limit`, `search`); returns `{ data, pagination }` |
-| `get_learning_path` | read | metadata, ordered course IDs, curriculum |
-| `create_learning_path` | write | always created **unpublished**; publish from the dashboard |
-| `add_learning_path_courses` | write | links courses; existing students are granted them |
+| `list_org_learning_paths` | read | paged (`page`, `limit`, `search`, `status`, `enrollment`, `completion`, `sort`, `order`); returns `{ data, pagination }` |
+| `get_learning_path` | read | settings, ordered course IDs, curriculum, student and certificate counts |
+| `create_learning_path` | write | always created **unpublished**; publish with `update_learning_path` |
+| `update_learning_path` | write, idempotent | name, description, slug, price and currency, unlock and enrollment settings, welcome email, certificate, cover image, `isPublished` |
 | `update_learning_path_landing_page` | write, idempotent | landing page copy only |
+| `delete_learning_path` | destructive | revokes the course access the path granted; progress and other enrollments stay |
+| `list_learning_path_available_courses` | read | active courses not yet in the path (PUBLIC-type ones are listed but can't be added; a tutor sees only courses they are a member of); paged |
+| `add_learning_path_courses` | write | `courseIds`, appended in order; existing students are granted them |
 | `reorder_learning_path_courses` | write, idempotent | full ordered course ID list |
-| `remove_learning_path_course` | destructive | unlinks the course; members keep direct access |
+| `remove_learning_path_course` | destructive | unlinks the course; members keep their course access and progress, including access the path granted |
+| `list_learning_path_members` | read | paged (`search`, `roleId`, `status`); returns `{ data, pagination, enrolledTotal }` |
+| `get_learning_path_member` | read | one member with progress in each course; takes the member id, not the profile id |
+| `add_learning_path_members` | write | by `profileId` or `email`, as student (3) or tutor (2); give tutors by `profileId`; more than 50 are normally queued and return `mode: "queued"` with a `jobId`; running out of student seats returns 403 `UPGRADE_REQUIRED`, or, if seats run out while a bulk add runs, the rest are reported in `failed` as `QUOTA_EXCEEDED` |
+| `get_learning_path_bulk_enrollment_status` | read | polls a queued add; wait `nextPollMs` between polls |
+| `update_learning_path_member_role` | write, idempotent | switches between student and tutor |
+| `remove_learning_path_member` | destructive | revokes the course access only the path granted; direct enrollments stay |
+| `get_learning_path_invite_link` | read | the student join link, or null |
+| `create_learning_path_invite_link` | write, idempotent | creates the join link once; repeat calls return it |
+| `set_learning_path_invite_link_revoked` | write, idempotent | disables or re-enables the join link; the URL stays the same |
+| `get_learning_path_analytics` | read | summary, per-course funnel, stuck lessons and exercises, students |
+| `list_learning_path_certificates` | read | issued certificates, newest first, with the member id for downloading |
+| `download_learning_path_certificate` | read | a member's valid certificate as PDF or PNG; needs a plan with certificates |
 
-Scopes: `learning_path:read` for reads, `learning_path:write` for writes.
+Scopes: `learning_path:read` for reads, `learning_path:write` for writes, which includes adding and removing members. `get_learning_path_analytics` needs `analytics:read`. `update_learning_path_landing_page` sends `PATCH /public-api/v1/learning-paths/:pathId`, so it is metered as `update_learning_path` (1 credit).
 
-Who the key acts as: the API key creator must be an org admin or a tutor assigned to the path, otherwise 403. Creating a path is org-admin only. Listing shows org admins every path and tutors only the paths assigned to them. Keys never escalate past their creator's org role.
+Who the key acts as:
 
-Covered: listing, detail, create, course add/remove/reorder, landing page copy. Not covered: path members, publishing, pricing, certificates, analytics — use the dashboard for those.
+- Most path tools need the API key creator to be an org admin or a tutor on the path, otherwise 403.
+- `get_learning_path` also works for any active member of the path (an org tutor who is only a student on an unpublished path gets 404).
+- Creating and deleting a path is org-admin only.
+- Adding, promoting, demoting or removing a tutor needs an org admin.
+- Listing shows org admins every path and tutors only the paths they are a tutor on.
+- Certificate settings on `update_learning_path` and `download_learning_path_certificate` need a plan with certificates, otherwise 403 `UPGRADE_REQUIRED`.
+
+Keys never escalate past their creator's org role.
+
+Not covered, on purpose: certificate previews (UI-only), and a learner's own actions such as self-enrolling or downloading their own certificate. A key acts as its creator, an admin or tutor.
 
 ## Auth Model
 
@@ -387,7 +426,7 @@ Course member and invite tools call the public API (`/public-api/v1/courses/:id/
 
 Course member and invite tools act as the person who created the API key, with the same rule as the dashboard's People and Invites pages: the key creator must be a tutor/admin of the course or an org admin. Adding a member by `profileId` or email requires that person to already be in the organization; adding someone already in the course fails with 409. Adding a member by email, or enrolling one with `enroll_course_student`, fails with 409 `ORG_MEMBER_ARCHIVED` when that email belongs to an archived organization member; restore them in the dashboard first. `enroll_course_student` takes an email instead: it adds an existing organization student, invites someone new with a single-use invite, and changes nothing when the student is already enrolled or invited. It refuses admin and tutor emails with 409. Each new invite it creates counts toward the same 60-per-hour budget as `create_course_invite`.
 
-Cohort tools call the public API (`/public-api/v1/cohorts/...`) and need the key's `cohort:read` (reads) and `cohort:write` (everything else) scopes, which MCP keys have by default. Analytics tools call `/public-api/v1/analytics/...`, `/public-api/v1/courses/{courseId}/analytics/...`, `/public-api/v1/cohorts/{cohortId}/analytics/...`, `/public-api/v1/organization/overview` and `/public-api/v1/audience/{profileId}/analytics`, and need `analytics:read`, also on by default. Audience and team tools call `/public-api/v1/audience/...` and `/public-api/v1/team/...` and need `audience:read` / `audience:write` and `team:read` / `team:write`, also on by default. Email template tools call `/public-api/v1/organization/email-templates/...` and need `organization:read` / `organization:write`, also on by default. Domain tools call `/public-api/v1/organization/domain/...` and need `organization:read` (reads) and `organization:domain:write` (everything else), also on by default. MCP keys don't get `public_api:*`, so the only public API routes they can reach are the course list and course create (`GET` and `POST /public-api/v1/courses`, with `course:read` and `course:write`), a course's structure (`GET /public-api/v1/courses/:id/structure`), a single course and its related courses (`GET /public-api/v1/courses/:id` and `/related`, with `course:read`), the identity route (`GET /public-api/v1/me`, no scope needed), publish and unpublish (`POST /public-api/v1/courses/:id/publish` and `/unpublish`, with `course:write`), the cohort, course member and invite, course certificate, course settings (`GET` and `PATCH /public-api/v1/courses/:id/settings`, with `course:read` and `course:write`), course section, lesson and content, course clone, course template, course exercise and exercise template, course submission and marks, student activity, asset and image upload, analytics, audience, team, organization customization, email template, landing page and domain, and tag routes, plus a course update that sends only `tagIds` or `addTagIds`, or only `isPrivate` (`set_course_private`, which needs `course:write` and `course:tag:write`). `update_course_landing_page` calls an internal endpoint and uses its own scopes.
+Cohort tools call the public API (`/public-api/v1/cohorts/...`) and need the key's `cohort:read` (reads) and `cohort:write` (everything else) scopes, which MCP keys have by default. Analytics tools call `/public-api/v1/analytics/...`, `/public-api/v1/courses/{courseId}/analytics/...`, `/public-api/v1/cohorts/{cohortId}/analytics/...`, `/public-api/v1/learning-paths/{pathId}/analytics`, `/public-api/v1/organization/overview` and `/public-api/v1/audience/{profileId}/analytics`, and need `analytics:read`, also on by default. Audience and team tools call `/public-api/v1/audience/...` and `/public-api/v1/team/...` and need `audience:read` / `audience:write` and `team:read` / `team:write`, also on by default. Email template tools call `/public-api/v1/organization/email-templates/...` and need `organization:read` / `organization:write`, also on by default. Domain tools call `/public-api/v1/organization/domain/...` and need `organization:read` (reads) and `organization:domain:write` (everything else), also on by default. MCP keys don't get `public_api:*`, so the only public API routes they can reach are the course list and course create (`GET` and `POST /public-api/v1/courses`, with `course:read` and `course:write`), a course's structure (`GET /public-api/v1/courses/:id/structure`), a single course and its related courses (`GET /public-api/v1/courses/:id` and `/related`, with `course:read`), the identity route (`GET /public-api/v1/me`, no scope needed), publish and unpublish (`POST /public-api/v1/courses/:id/publish` and `/unpublish`, with `course:write`), the cohort, course member and invite, course certificate, course settings (`GET` and `PATCH /public-api/v1/courses/:id/settings`, with `course:read` and `course:write`), course section, lesson and content, course clone, course template, course exercise and exercise template, course submission and marks, student activity, asset and image upload, analytics, audience, team, organization customization, email template, landing page and domain, and tag routes, the learning path routes (`/public-api/v1/learning-paths/...`, with `learning_path:read` and `learning_path:write`, also on by default), plus a course update that sends only `tagIds` or `addTagIds`, or only `isPrivate` (`set_course_private`, which needs `course:write` and `course:tag:write`). `update_course_landing_page` calls an internal endpoint and uses its own scopes.
 
 Cohort tools act as the person who created the API key and follow the same rules as the dashboard:
 
@@ -746,7 +785,7 @@ Expected tool sequence:
 
 Result:
 
-- a learning path is created unpublished (publish it from the dashboard)
+- a learning path is created unpublished (publish it with `update_learning_path`)
 - courses are linked in order
 
 ### Flow 9: Add courses to a live learning path
@@ -761,9 +800,29 @@ Expected tool sequence:
 
 1. Agent calls `list_org_learning_paths` if it needs to resolve the path ID by name.
 2. Agent calls `get_learning_path` to see the current order.
-3. Agent calls `add_learning_path_courses` (appends; members are granted the added courses).
+3. Agent calls `add_learning_path_courses` (appends; students in the path are granted the added courses).
 4. Agent calls `reorder_learning_path_courses` if the new course belongs earlier in the sequence.
 5. Agent calls `update_learning_path_landing_page` for the public copy.
+
+### Flow 10: Enroll a team in a learning path
+
+User says:
+
+```text
+Enroll everyone on this list in the Python Pro path and send me the join link for latecomers.
+```
+
+Expected tool sequence:
+
+1. Agent calls `list_org_learning_paths` to resolve the path ID by name.
+2. Agent calls `add_learning_path_members` with each email and `roleId` 3. People without an account get an invite.
+3. If the result has `mode: "queued"` (more than 50 people), agent polls `get_learning_path_bulk_enrollment_status` with the `jobId`, waiting `nextPollMs` between calls.
+4. Agent calls `create_learning_path_invite_link` and shares `inviteLink`.
+
+Result:
+
+- students are enrolled and granted the path's courses
+- a reusable join link exists for anyone added later
 
 ## Input Contract Notes
 
