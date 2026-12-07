@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Course Review · ClassroomIO</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      (function () {
+        var theme = 'light';
+        try {
+          theme = localStorage.getItem('courseReviewProtoTheme') || 'light';
+        } catch (e) {}
+        if (theme === 'dark') document.documentElement.classList.add('dark');
+      })();
+    </script>
+    <link rel="stylesheet" href="app-theme.css" />
+    <link rel="stylesheet" href="shell.css" />
+    <link rel="stylesheet" href="comments.css" />
+    <link rel="stylesheet" href="review.css" />
+  </head>
+  <body>
+    <div class="proto-bar">
+      <strong>Course Review prototype</strong>
+      <span class="pb-group">
+        Scenario
+        <select id="scenario" aria-label="Scenario">
+          <option value="progress">Review in progress</option>
+          <option value="new">Not requested yet</option>
+        </select>
+      </span>
+      <span class="pb-group">
+        Viewing as
+        <select id="viewer" aria-label="Viewing as"></select>
+      </span>
+      <span class="grow"></span>
+      <button class="btn btn-outline btn-sm" id="theme" type="button">Dark mode</button>
+      <button class="btn btn-outline btn-sm" id="reset" type="button">Reset</button>
+    </div>
+
+    <div class="cs-app">
+      <aside class="cs-side" id="side" aria-label="Course navigation"></aside>
+      <main class="cs-main">
+        <header class="cs-head" id="head"></header>
+        <div class="pg" id="page"></div>
+      </main>
+    </div>
+
+    <button class="float-comment" id="floatComment" hidden></button>
+    <div class="toast" id="toast" hidden></div>
+    <div class="dialog-overlay" id="dialog" hidden></div>
+
+    <script src="icons.js"></script>
+    <script src="review.js"></script>
+  </body>
+</html>
