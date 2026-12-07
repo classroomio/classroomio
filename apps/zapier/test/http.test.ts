@@ -127,7 +127,7 @@ describe('HTTP middleware', () => {
   it('throws PlanRequired Error when the plan gate blocks the public API', () => {
     const response = createMockResponse(403, {
       code: 'UPGRADE_REQUIRED',
-      error: 'Public API keys require an Early Adopter or Enterprise plan'
+      error: 'Public API keys require a Growth, Scale or Enterprise plan'
     });
 
     try {
@@ -143,7 +143,7 @@ describe('HTTP middleware', () => {
   it('shows the plan message when the webhooks plan gate refuses a subscription', () => {
     const response = createMockResponse(403, {
       code: 'UPGRADE_REQUIRED',
-      error: 'Webhooks require an Early Adopter or Enterprise plan'
+      error: 'Webhooks require a Growth, Scale or Enterprise plan'
     });
 
     expect(() => handleApiErrors(response, z)).toThrow("This ClassroomIO organization's plan doesn't include Zapier");
