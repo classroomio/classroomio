@@ -13,7 +13,7 @@ const paymentRequestIpRateLimit = createRateLimiter({
   maxRequests: 5,
   message: 'Too many payment requests. Please try again later.',
   failClosed: true,
-  keyGenerator: (c) => `payment-request:ip:${extractClientIp(c)}:${c.req.param('courseId')}`
+  keyGenerator: (c) => `payment-request:ip:${extractClientIp(c)}:${c.req.param('courseId')?.toLowerCase()}`
 });
 
 const paymentRequestCourseRateLimit = createRateLimiter({
@@ -21,7 +21,7 @@ const paymentRequestCourseRateLimit = createRateLimiter({
   maxRequests: 30,
   message: 'Too many payment requests for this course. Please try again later.',
   failClosed: true,
-  keyGenerator: (c) => `payment-request:course:${c.req.param('courseId')}`
+  keyGenerator: (c) => `payment-request:course:${c.req.param('courseId')?.toLowerCase()}`
 });
 
 const ZPaymentRequestParam = z.object({ courseId: ZUuid });

@@ -9,7 +9,16 @@ const unsplashRateLimit = createRateLimiter({
   windowMs: 60 * 60 * 1000,
   maxRequests: 30,
   message: 'Too many photo searches. Please try again later.',
+  failClosed: true,
   keyGenerator: (c) => `unsplash:ip:${extractClientIp(c)}`
+});
+
+const unsplashGlobalRateLimit = createRateLimiter({
+  windowMs: 60 * 60 * 1000,
+  maxRequests: 500,
+  message: 'Photo search is busy. Please try again later.',
+  failClosed: true,
+  keyGenerator: () => 'unsplash:global'
 });
 
 const ZUnsplashRequest = z.object({
@@ -22,7 +31,7 @@ export const unsplashRouter = new Hono()
    * Fetches photos from Unsplash API
    * No authentication required - public route
    */
-  .post('/', unsplashRateLimit, async (c) => {
+  .post('/', unsplashRateLimit, unsplashGlobalRateLimit, async (c) => {
     try {
       const body = await c.req.json();
       const validatedData = ZUnsplashRequest.parse(body);
