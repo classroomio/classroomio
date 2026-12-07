@@ -1579,12 +1579,6 @@ figure {
   line-height: 1.3;
 }
 
-@media (max-width: 768px) {
-  .orbit {
-    display: none;
-  }
-}
-
 /* sections */
 .block {
   padding: 120px 48px;

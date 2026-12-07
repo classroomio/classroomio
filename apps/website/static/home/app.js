@@ -837,12 +837,6 @@
     radius: Number(element.dataset.r),
     depth: Number(element.dataset.z)
   }));
-  const mobileOrbitEdgeInset = 24;
-  const measureOrbitCardHalfWidth = () => {
-    const cardScale = Number.parseFloat(getComputedStyle(floatSection).getPropertyValue('--orbit-card-scale'));
-    return Math.max(...orbitItems.map((item) => (item.element.firstElementChild.offsetWidth * cardScale) / 2));
-  };
-  let orbitCardHalfWidth = measureOrbitCardHalfWidth();
   let floatProgress = 0;
   let floatVisible = false;
 
@@ -862,35 +856,22 @@
   const placeOrbit = (time) => {
     const isNarrow = window.innerWidth <= 640;
     const stageHeight = floatSection.querySelector('.float-stick').clientHeight;
-    const radiusX = isNarrow ? window.innerWidth * 0.4 : Math.min(window.innerWidth * 0.37, 540);
-    const radiusY = stageHeight * (isNarrow ? 0.3 : 0.34);
-    const maxItemOffset = Math.max(
-      0,
-      window.innerWidth / 2 - orbitCardHalfWidth * 1.05 - mobileOrbitEdgeInset
-    );
-    const spread = 1 - Math.pow(1 - clamp(floatProgress * 5 + (isNarrow ? 0.55 : 0.25), 0, 1), 3);
+    const radiusX = isNarrow ? window.innerWidth * 0.85 : Math.min(window.innerWidth * 0.37, 540);
+    const radiusY = stageHeight * (isNarrow ? 0.38 : 0.34);
+    const spread = isNarrow ? 1 : 1 - Math.pow(1 - clamp(floatProgress * 5 + 0.25, 0, 1), 3);
     orbitItems.forEach((item) => {
       const drift = reduceMotion ? 0 : time * (isNarrow ? 0.0015 : 0.004);
       const degrees = item.angle + floatProgress * 150 + drift;
       const radians = (degrees * Math.PI) / 180;
       const orbitX = Math.cos(radians) * radiusX * item.radius * spread;
-      const x = isNarrow ? clamp(orbitX, -maxItemOffset, maxItemOffset) : orbitX;
       const y = Math.sin(radians) * radiusY * item.radius * spread;
       const bob = reduceMotion ? 0 : Math.sin(time / 1400 + item.angle) * 8;
       const depth = item.depth + Math.sin(radians) * 90;
       const scale = 0.82 + (Math.sin(radians) + 1) * 0.1;
       const turnY = Math.cos(radians) * -16;
       const turnZ = Math.cos(radians + item.angle) * 7;
-      item.element.style.transform = `translate3d(${x}px, ${y + bob}px, ${depth}px) rotateY(${turnY}deg) rotateZ(${turnZ}deg) scale(${scale})`;
+      item.element.style.transform = `translate3d(${orbitX}px, ${y + bob}px, ${depth}px) rotateY(${turnY}deg) rotateZ(${turnZ}deg) scale(${scale})`;
       item.element.style.zIndex = String(Math.round(depth + 200));
-      if (isNarrow) {
-        const nx = x / radiusX;
-        const ny = y / radiusY;
-        const dist = Math.sqrt(nx * nx + ny * ny);
-        item.element.style.opacity = (0.25 + 0.6 * Math.min(1, dist)).toFixed(2);
-      } else if (item.element.style.opacity) {
-        item.element.style.removeProperty('opacity');
-      }
     });
   };
 
@@ -898,7 +879,6 @@
   placeOrbit(0);
   onScroll(readFloatProgress);
   window.addEventListener('resize', () => {
-    orbitCardHalfWidth = measureOrbitCardHalfWidth();
     readFloatProgress();
     placeOrbit(performance.now());
   });
