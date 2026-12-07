@@ -281,7 +281,7 @@
       </Button>
     </Empty>
   {:else if viewMode === 'grid'}
-    <Item.Group class="grid! w-full grid-cols-1 justify-items-center gap-4 p-2 md:grid-cols-2 xl:grid-cols-3">
+    <Item.Group class="grid! w-full grid-cols-1 justify-items-center gap-4 p-2 md:grid-cols-2 md:px-16 xl:grid-cols-3">
       {#each learningPathApi.paths as path (path.id)}
         <LearningPathCard
           isAdmin
