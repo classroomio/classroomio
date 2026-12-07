@@ -174,6 +174,36 @@ describe('services/v1/courses/lessons', () => {
     expect(detail.translations[0]).toMatchObject({ locale: 'en', content: '<p>Hi</p>' });
   });
 
+  it("returns a note's text in its data, keeping the deprecated contents field", async () => {
+    vi.mocked(getLesson).mockResolvedValue(
+      lesson({
+        blocks: [
+          {
+            id: 'block-2',
+            placementId: 'placement-2',
+            lessonId: LESSON_ID,
+            type: 'note',
+            position: 'a1',
+            required: false,
+            watchThreshold: null,
+            version: 1,
+            schemaVersion: 1,
+            data: {},
+            contents: { en: '<p>Hi</p>', fr: '<p>Bonjour</p>' },
+            usageCount: 1,
+            createdAt: 'now',
+            updatedAt: 'now'
+          }
+        ]
+      })
+    );
+
+    const detail = await getPublicApiCourseLessonService(ORG_ID, ACTOR_ID, lessonParams);
+
+    expect(detail.blocks[0].data).toEqual({ contents: { en: '<p>Hi</p>', fr: '<p>Bonjour</p>' } });
+    expect(detail.blocks[0].contents).toEqual({ en: '<p>Hi</p>', fr: '<p>Bonjour</p>' });
+  });
+
   it('refuses to notify about a lesson without a live session', async () => {
     await expect(notifyPublicApiCourseLessonSessionService(ORG_ID, ACTOR_ID, lessonParams)).rejects.toMatchObject({
       statusCode: 409
