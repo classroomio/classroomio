@@ -181,7 +181,7 @@ Teachfloor focuses on social learning, with channels, group chat and live sessio
 
 **What should a customer education platform automate?** At minimum: enrollment of new customers, reminders, certificates on completion, and sending results to your CRM. The best platforms also let AI assistants build and manage content.
 
-**How much does a customer education platform cost?** Most enterprise platforms are quote only, and third-party listings put entry contracts between $25,000 and $56,000 a year. ClassroomIO and Teachfloor publish prices, starting at $39 and $89 a month.
+**How much does a customer education platform cost?** Most enterprise platforms are quote only, and third-party listings put starting prices around $25,000 to $30,000 a year, and Vendr lists an average Thought Industries contract value around $56,000. ClassroomIO and Teachfloor publish prices, starting at $39 and $89 a month.
 
 **Do I need SCORM?** Yes, if you have courses built in an authoring tool like Articulate, or plan to build them there and import them into the platform. SCORM is the format those tools export, so you need it even when you have no existing courses yet. If you will create your content directly in the platform, you can skip it.
 
