@@ -75,7 +75,7 @@ ClassroomIO is built for companies whose customers need guided training to get v
 **Where it falls short**
 
 - No native Salesforce or Gainsight connector yet. CRM sync runs through webhooks, the API or Zapier, which has ready-made HubSpot and Salesforce recipes.
-- SSO is on the Enterprise plan only, and xAPI and cmi5 packages are not supported yet. SCORM 1.2 and 2004 import is on every plan.
+- SSO is on the Enterprise plan only, and xAPI and cmi5 packages are not supported yet. SCORM 1.2 and 2004 import requires a paid cloud plan or an Enterprise license for self-hosted installations.
 - It has far fewer public reviews than the older platforms on this list.
 
 **Pricing:** Starter $39/month, Growth $79/month, Scale $190/month, billed yearly. Webhooks, Zapier, the API, verifiable certificates and learning paths start on Growth. All plans include unlimited courses and video streaming.
