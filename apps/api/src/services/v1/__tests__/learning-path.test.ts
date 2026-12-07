@@ -137,13 +137,17 @@ describe('v1 learning path services', () => {
     mocks.getOrganizationMemberRoleId.mockResolvedValue(ROLE.ADMIN);
     mocks.getMemberByPathAndProfile.mockResolvedValue(null);
     mocks.getMemberById.mockResolvedValue(STUDENT_MEMBER);
-    mocks.getLearningPathDetail.mockImplementation(async () => ({
-      id: PATH_ID,
-      organizationId: ORG_ID,
-      courses: await mocks.listLearningPathCourses(),
-      certificatesIssued: 0,
-      totalStudents: 0
-    }));
+    mocks.getLearningPathDetail.mockImplementation(async () => {
+      const courses = await mocks.listLearningPathCourses();
+
+      return {
+        id: PATH_ID,
+        organizationId: ORG_ID,
+        courses,
+        certificatesIssued: 0,
+        totalStudents: 0
+      };
+    });
   });
 
   it('lists paths with the key creator real role', async () => {

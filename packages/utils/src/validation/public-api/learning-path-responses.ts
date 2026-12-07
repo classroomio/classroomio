@@ -95,7 +95,7 @@ export const ZPublicApiAvailablePathCourse = z.object({
   id: z.string().uuid(),
   title: z.string(),
   description: z.string(),
-  type: z.enum(COURSE_TYPE_VALUES)
+  type: z.enum(COURSE_TYPE_VALUES).nullable()
 });
 export type TPublicApiAvailablePathCourse = z.infer<typeof ZPublicApiAvailablePathCourse>;
 

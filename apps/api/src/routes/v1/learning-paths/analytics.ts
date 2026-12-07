@@ -6,7 +6,12 @@ import { handlePublicApiError } from '@api/utils/errors';
 import { errorResponses } from '@api/utils/openapi/responses';
 import { describeRoute, validator } from 'hono-openapi';
 
-import { ANALYTICS_CACHE_CONTROL, ORG_ANALYTICS_TAG } from '../analytics/docs';
+import {
+  ANALYTICS_CACHE_CONTROL,
+  ANALYTICS_RATE_LIMIT_UNAVAILABLE_RESPONSE,
+  ORG_ANALYTICS_TAG
+} from '../analytics/docs';
+import { analyticsSnapshotRateLimit } from '../analytics/rate-limits';
 import { mcpRateLimitResponse } from '../courses/docs';
 import {
   PATH_TEAM_RULE,
@@ -29,9 +34,11 @@ export const v1LearningPathAnalyticsRouter = new Hono().get(
       401: errorResponses.unauthorized,
       403: learningPathForbiddenResponses.analytics,
       404: learningPathNotFoundResponse,
-      429: mcpRateLimitResponse
+      429: mcpRateLimitResponse,
+      503: ANALYTICS_RATE_LIMIT_UNAVAILABLE_RESPONSE
     }
   }),
+  analyticsSnapshotRateLimit,
   validator('param', ZPublicApiLearningPathParam),
   async (c) => {
     try {

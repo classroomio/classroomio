@@ -420,7 +420,7 @@ export const OPERATION_SUMMARIES: Record<string, string> = {
   'POST /public-api/v1/learning-paths/{pathId}/courses': 'Add courses to a learning path',
   'PUT /public-api/v1/learning-paths/{pathId}/courses/order': 'Reorder learning path courses',
   'DELETE /public-api/v1/learning-paths/{pathId}/courses/{courseId}': 'Remove a course from a learning path',
-  'GET /public-api/v1/learning-paths/{pathId}/available-courses': 'List courses a learning path can add',
+  'GET /public-api/v1/learning-paths/{pathId}/available-courses': 'List courses available to a learning path',
   'GET /public-api/v1/learning-paths/{pathId}/members': 'List learning path members',
   'POST /public-api/v1/learning-paths/{pathId}/members': 'Add learning path members',
   'GET /public-api/v1/learning-paths/{pathId}/bulk-enrollment/{jobId}': 'Get a queued member add status',
@@ -537,7 +537,8 @@ const OPERATION_TAGS = [
   { name: 'Learning Path Courses', description: 'Add, reorder and remove the courses in a learning path.' },
   {
     name: 'Learning Path Members',
-    description: 'Enroll, invite, inspect, re-role and remove the students and tutors of a learning path.'
+    description:
+      'Enroll or invite students, enroll tutors by profile id, inspect, re-role and remove the members of a learning path.'
   },
   { name: 'Learning Path Invites', description: "Manage a learning path's shareable student join link." },
   {

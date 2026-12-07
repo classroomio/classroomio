@@ -126,7 +126,7 @@ Current tools:
 - `get_cohort_invite_link`
 - `create_cohort_invite_link`
 - `set_cohort_invite_link_revoked`
-- Academy analytics (**Analytics → Academy**, plus each course's and cohort's Analytics page):
+- Academy analytics (**Analytics → Academy**, plus each course's, cohort's and learning path's Analytics page):
   - `get_academy_analytics`
   - `list_academy_students`
   - `get_academy_catalog`
@@ -135,6 +135,7 @@ Current tools:
   - `list_course_analytics_students`
   - `get_cohort_analytics`
   - `list_cohort_analytics_students`
+  - `get_learning_path_analytics` (learning path scope only; the Academy query catalog has no path dimensions)
 - Marketing analytics (**Analytics → Marketing**):
   - `get_marketing_analytics`
   - `get_course_marketing_analytics`
@@ -486,8 +487,8 @@ Analytics read tools are read-only, cost no credits, and act as the key creator.
 Academy tools (**Analytics → Academy** and each course's and cohort's Analytics page):
 
 - `get_academy_catalog` lists the sources, metrics, dimensions and filters you can query; the key creator must be an org admin or tutor. Call it first to choose a source, metrics and filters.
-- `query_academy_analytics` runs one query for a cohort, course or organization scope. The key creator must be an org admin, who can read any scope in their org, or a cohort admin or tutor for cohort scope, or a course admin or tutor for course scope. It takes `limit` (1-1000, default 25) and `page` (1-4000, default 1), and returns `{ data: { columns, rows }, meta, pagination }`.
-- `get_academy_analytics` returns the organization's Academy dashboard snapshot with the first page of every visible widget; the key creator must be an org admin. `get_course_analytics` and `get_cohort_analytics` return the same snapshot for one course (a course tutor/admin or an org admin) or one cohort (a cohort tutor/admin or an org admin). They take optional `exerciseId`, `range` (`all`, `7d`, `30d` or `90d`) and `breakdown` (`courses` or `cohorts`; cohort scope ignores it); the organization and cohort tools also take `courseId` to focus the per-course widgets. The students table is served by the students tools instead of inside the snapshot.
+- `query_academy_analytics` runs one query for a cohort, course or organization scope (learning paths have no query-catalog dimensions; use `get_learning_path_analytics` for a path). The key creator must be an org admin, who can read any scope in their org, or a cohort admin or tutor for cohort scope, or a course admin or tutor for course scope. It takes `limit` (1-1000, default 25) and `page` (1-4000, default 1), and returns `{ data: { columns, rows }, meta, pagination }`.
+- `get_academy_analytics` returns the organization's Academy dashboard snapshot with the first page of every visible widget; the key creator must be an org admin. `get_course_analytics` and `get_cohort_analytics` return the same snapshot for one course (a course tutor/admin or an org admin) or one cohort (a cohort tutor/admin or an org admin). `get_learning_path_analytics` returns a path's summary, per-course funnel, stuck lessons and exercises, and students; the key creator must be a tutor on the path or an org admin. They take optional `exerciseId`, `range` (`all`, `7d`, `30d` or `90d`) and `breakdown` (`courses` or `cohorts`; cohort scope ignores it); the organization and cohort tools also take `courseId` to focus the per-course widgets. The students table is served by the students tools instead of inside the snapshot.
 - `list_academy_students`, `list_course_analytics_students` and `list_cohort_analytics_students` list the students of the organization, a course or a cohort with progress, score, status and last login (the last day the student used this organization), with `page` and `limit` (default 20, max 100). They take `sort` (`status`, `name`, `progress`, `score` or `lastLogin`) with an optional `dir`, `search`, `status` and `isOverdue`; the organization and cohort tools also take `courseId`.
 - Results are cached per scope and spec hash for 30 seconds (60 seconds for the organization), except a query or students search that uses free-text `search`, which always reads fresh. For queries, `meta.generatedAt` says when the result was computed and `meta.cached` says whether it came from the cache. For snapshots, top-level `generatedAt` says when the snapshot was assembled, not when its cached widget results were computed. The students tools return `{ data, pagination }` with no freshness metadata. `meta.range` (queries) and each widget's spec range (snapshots) report the range actually used (the Free plan sees at most the last 7 days).
 - `query_academy_analytics` and the snapshot tools count against fixed per-key budgets (60 queries and 20 snapshots per minute) and are refused with 503 when the limit cannot be checked.
@@ -817,7 +818,7 @@ Expected tool sequence:
 1. Agent calls `list_org_learning_paths` to resolve the path ID by name.
 2. Agent calls `add_learning_path_members` with each email and `roleId` 3. People without an account get an invite.
 3. If the result has `mode: "queued"` (more than 50 people), agent polls `get_learning_path_bulk_enrollment_status` with the `jobId`, waiting `nextPollMs` between calls.
-4. Agent calls `create_learning_path_invite_link` and shares `inviteLink`.
+4. Agent calls `create_learning_path_invite_link`. If the response has `isRevoked: true`, the agent calls `set_learning_path_invite_link_revoked` with `isRevoked: false`, then shares `inviteLink`.
 
 Result:
 

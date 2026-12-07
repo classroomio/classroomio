@@ -180,7 +180,7 @@ export function registerLearningPathTools(server: McpServer, apiClient: Classroo
 
   registerJsonTool(
     'list_learning_path_available_courses',
-    `List the organization's active courses a learning path can still add, to pick course IDs for add_learning_path_courses. ${PATH_TEAM_RULE}`,
+    `List the organization's active courses a learning path can still add, to pick course IDs for add_learning_path_courses. Skip PUBLIC-type courses: the path add rejects them. ${PATH_TEAM_RULE}`,
     ZListLearningPathAvailableCoursesToolInput,
     READ_ONLY,
     async (args) => {
