@@ -25,7 +25,7 @@ When a request fails, the API returns an HTTP error status and a JSON body that 
 
 | Status        | Meaning                                                                                                                                                      |
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `200` / `201` | The request worked                                                                                                                                           |
+| `200` / `201` / `202` | The request worked (`202`: accepted and queued; where the endpoint documents a status route, poll it with the returned `jobId`) |
 | `400`         | The request body, query, or a path parameter such as an ID is invalid                                                                                        |
 | `401`         | The credential (API key or OAuth token) is missing, invalid, expired, or revoked                                                                             |
 | `403`         | The credential can't call this endpoint — missing scope, read-only connection, or a plan without API access                                                  |
@@ -34,7 +34,7 @@ When a request fails, the API returns an HTTP error status and a JSON body that 
 | `413`         | The declared upload size is over the limit                                                                                                                   |
 | `429`         | Too many requests. See [Rate limits](/api/rate-limits)                                                                                                       |
 | `500`         | Something went wrong on our side                                                                                                                             |
-| `503`         | A safety check, such as a rate limit, couldn't run. A fail-closed analytics, reminder, email-template test, or course-invite request is refused; retry later |
+| `503`         | A safety check, such as a rate limit, couldn't run. A fail-closed analytics, reminder, email-template test, or course-invite request is refused; retry later. Also returned when a learning path member add of more than 50 can't be queued in time |
 
 ## Common errors
 
