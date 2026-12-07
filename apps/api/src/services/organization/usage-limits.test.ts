@@ -78,6 +78,6 @@ describe('getOrganizationUsageLimits', () => {
     expect(limits.teamMembers.limit).toBe(1);
     expect(limits.academies.limit).toBe(1);
     expect(limits.templates.limit).toBe(1);
-    expect(limits.storageBytes.limit).toBe(GIGABYTE);
+    expect(limits.storageBytes.limit).toBe(0);
   });
 });

@@ -532,13 +532,13 @@ export async function createAssetFromUploadService(
 }
 
 export async function createAndAttachAssetService(orgId: string, profileId: string, input: TAssetCreateAndAttach) {
+  if (input.attach.slotType === ACTIVITY_PACKAGE_SLOT) {
+    throw new AppError('Attach a package through the activity service', ErrorCodes.VALIDATION_ERROR, 400);
+  }
+
   await assertStorageCapacityOrThrow(orgId, getStoredUploadBytes(input.asset));
 
   try {
-    if (input.attach.slotType === ACTIVITY_PACKAGE_SLOT) {
-      throw new AppError('Attach a package through the activity service', ErrorCodes.VALIDATION_ERROR, 400);
-    }
-
     const assetValues = buildAssetValues(orgId, profileId, input.asset);
     const usageValues = {
       organizationId: orgId,
