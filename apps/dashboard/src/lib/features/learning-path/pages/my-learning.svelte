@@ -30,14 +30,13 @@
 
   type SortKey = 'name' | 'progress' | '';
 
-  const STATUS_OPTIONS: { value: CourseStatus | 'ALL'; label: string }[] = [
+  const STATUS_OPTIONS: { value: 'ALL' | 'NOT_STARTED' | 'IN_PROGRESS'; label: string }[] = [
     { value: 'ALL', label: 'learningPath.toolbar.all' },
     { value: 'NOT_STARTED', label: 'learningPath.enrollment.not_started' },
-    { value: 'IN_PROGRESS', label: 'learningPath.enrollment.in_progress' },
-    { value: 'COMPLETED', label: 'learningPath.enrollment.completed' }
+    { value: 'IN_PROGRESS', label: 'learningPath.enrollment.in_progress' }
   ];
 
-  let status = $state<CourseStatus | 'ALL'>('ALL');
+  let status = $state<'ALL' | 'NOT_STARTED' | 'IN_PROGRESS'>('ALL');
   let view = $state<LearningPathView>('grid');
   let searchValue = $state('');
   let sortKey = $state<SortKey>('');
@@ -94,29 +93,27 @@
   );
 
   const standaloneCourseItems = $derived.by<CourseLibraryItem[]>(() =>
-    coursesApi.enrolledCourses.map((course) => {
-      const progressPercent = isStudentCourseComplete(course) ? 100 : getStudentCourseProgressPercent(course);
-      const state: CourseStatus = isStudentCourseComplete(course)
-        ? 'COMPLETED'
-        : progressPercent > 0
-          ? 'IN_PROGRESS'
-          : 'NOT_STARTED';
+    coursesApi.enrolledCourses
+      .filter((course) => !isStudentCourseComplete(course))
+      .map((course) => {
+        const progressPercent = getStudentCourseProgressPercent(course);
+        const state: CourseStatus = progressPercent > 0 ? 'IN_PROGRESS' : 'NOT_STARTED';
 
-      return {
-        id: course.id,
-        title: course.title,
-        description: course.description ?? '',
-        coverImage: course.logo || undefined,
-        status: state,
-        progressPercent,
-        progressRate: course.progressRate ?? 0,
-        partOfPath: null,
-        href: `/courses/${course.id}/lessons?next=true`,
-        lessonCount: course.lessonCount ?? undefined,
-        exerciseCount: course.exerciseCount ?? undefined,
-        courseType: course.type ?? undefined
-      };
-    })
+        return {
+          id: course.id,
+          title: course.title,
+          description: course.description ?? '',
+          coverImage: course.logo || undefined,
+          status: state,
+          progressPercent,
+          progressRate: course.progressRate ?? 0,
+          partOfPath: null,
+          href: `/courses/${course.id}/lessons?next=true`,
+          lessonCount: course.lessonCount ?? undefined,
+          exerciseCount: course.exerciseCount ?? undefined,
+          courseType: course.type ?? undefined
+        };
+      })
   );
 
   const filteredCourses = $derived(
