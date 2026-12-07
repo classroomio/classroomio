@@ -11,7 +11,6 @@ import { zValidator } from '@hono/zod-validator';
 import { streamText, stepCountIs, convertToModelMessages } from 'ai';
 import {
   ZAgentChatBody,
-  ZAgentCreditsBody,
   ZAgentGenerateCourseTitleBody,
   ZAgentGenerateTextBody,
   ZAgentStatusQuery,
@@ -21,7 +20,6 @@ import {
   ZTutorUsageUserParam
 } from '@cio/utils/validation/agent';
 import {
-  addCredits,
   enforceTokenBalance,
   getDetailedUsage,
   getPurchasedSummary,
@@ -199,7 +197,7 @@ const agentCoreRouter = new Hono()
       return handleError(c, error, 'Failed to upload document');
     }
   })
-  .get('/usage/purchased', authMiddleware, orgMemberMiddleware, async (c) => {
+  .get('/usage/purchased', authMiddleware, orgAdminMiddleware, async (c) => {
     try {
       const orgId = c.req.header('cio-org-id')!;
       const data = await getPurchasedSummary(orgId);
@@ -209,7 +207,7 @@ const agentCoreRouter = new Hono()
       return handleError(c, error, 'Failed to fetch purchased summary');
     }
   })
-  .get('/usage/leaderboard', authMiddleware, orgMemberMiddleware, async (c) => {
+  .get('/usage/leaderboard', authMiddleware, orgAdminMiddleware, async (c) => {
     try {
       const orgId = c.req.header('cio-org-id')!;
       const data = await getTeamLeaderboard(orgId);
@@ -290,19 +288,6 @@ const agentCoreRouter = new Hono()
       }
     }
   )
-  .post('/credits', authMiddleware, orgAdminMiddleware, zValidator('json', ZAgentCreditsBody), async (c) => {
-    try {
-      const orgId = c.req.header('cio-org-id')!;
-      const { amount } = c.req.valid('json');
-
-      await addCredits(orgId, amount);
-      const balance = await getTokenBalance(orgId);
-
-      return c.json({ success: true, data: balance });
-    } catch (error) {
-      return handleError(c, error, 'Failed to purchase credits');
-    }
-  })
   .post(
     '/generate-course-title',
     authMiddleware,

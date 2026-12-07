@@ -2,6 +2,15 @@ import { Hono } from '@api/utils/hono';
 import { env } from '@cio/core/config/env';
 import { handleError } from '@api/utils/errors';
 import { z } from 'zod';
+import { createRateLimiter } from '@api/middlewares/rate-limiter';
+import { extractClientIp } from '@api/utils/redis/key-generators';
+
+const unsplashRateLimit = createRateLimiter({
+  windowMs: 60 * 60 * 1000,
+  maxRequests: 30,
+  message: 'Too many photo searches. Please try again later.',
+  keyGenerator: (c) => `unsplash:ip:${extractClientIp(c)}`
+});
 
 const ZUnsplashRequest = z.object({
   searchQuery: z.string().optional()
@@ -13,7 +22,7 @@ export const unsplashRouter = new Hono()
    * Fetches photos from Unsplash API
    * No authentication required - public route
    */
-  .post('/', async (c) => {
+  .post('/', unsplashRateLimit, async (c) => {
     try {
       const body = await c.req.json();
       const validatedData = ZUnsplashRequest.parse(body);

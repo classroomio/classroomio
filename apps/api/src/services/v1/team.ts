@@ -25,6 +25,7 @@ import {
   assertAutomationActor,
   assertMemberHasJoined,
   assertOrgAdmin,
+  assertProfileEditableByOrganization,
   paginateInMemory,
   toProfileUpdate
 } from './shared';
@@ -97,6 +98,7 @@ export async function updateTeamMemberService(
 
   if (profileUpdate) {
     assertMemberHasJoined(member.profileId, payload);
+    await assertProfileEditableByOrganization(orgId, actorId, member.profileId);
   }
 
   const { roleId } = payload;

@@ -27,8 +27,8 @@ When a request fails, the API returns an HTTP error status and a JSON body that 
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `200` / `201` | The request worked                                                                                                                                           |
 | `400`         | The request body, query, or a path parameter such as an ID is invalid                                                                                        |
-| `401`         | The credential (API key or OAuth token) is missing, invalid, expired, or revoked                                                                             |
-| `403`         | The credential can't call this endpoint — missing scope, read-only connection, or a plan without API access                                                  |
+| `401`         | The credential (API key or OAuth token) is missing, invalid, expired, or revoked, or an API or MCP key's creator is no longer an org admin                  |
+| `403`         | The credential can't call this endpoint — missing scope, read-only connection, or a plan without API access (`UPGRADE_REQUIRED`, checked on every request)    |
 | `404`         | The resource doesn't exist, or belongs to another organization                                                                                               |
 | `409`         | The request conflicts with the resource's current state                                                                                                      |
 | `413`         | The declared upload size is over the limit                                                                                                                   |
@@ -50,7 +50,7 @@ Status `401`
 }
 ```
 
-**Fix:** Check that the header is `Authorization: Bearer <credential>` and that it hasn't been rotated, revoked, or — for an OAuth access token — expired. Access tokens last 10 minutes; refresh the token and retry. See [Authentication](/api/authentication).
+**Fix:** Check that the header is `Authorization: Bearer <credential>` and that it hasn't been rotated, revoked, or — for an OAuth access token — expired, and that the admin who created the key is still an admin of the organization. Access tokens last 10 minutes; refresh the token and retry. See [Authentication](/api/authentication).
 
 ### Missing scope
 

@@ -22,6 +22,7 @@ A value-bearing endpoint changes or reads **credits, plans, billing, licenses, l
 6. **A regression test per boundary.** Test that a session caller (member, admin, and a user of another org) is rejected, and that the server key is accepted.
 7. **Listings are scoped.** A route returning organization rows needs a filter and the public org shape. Never return every tenant, plan ids or billing ids to a session.
 8. **Revocation follows the principal.** Demoting or removing a user revokes their keys or makes key use re-check their current role. Plan gates apply per request, not only at key creation.
+9. **The route-guard manifest is updated deliberately.** `apps/api/src/__tests__/route-guards.manifest.json` records the guard of every API route and `route-guards.test.ts` fails when a route or its guard changes. After confirming who may call the route, run `pnpm --filter @cio/api route-guards:update` and commit the manifest in the same PR. A reviewer reads the manifest diff first: a new `(none)` or session-only entry, or any guard that got weaker, blocks the merge.
 
 If the change is in this area, load [`skills/security-audit/SKILL.md`](skills/security-audit/SKILL.md) and read its "ClassroomIO project rules" section before writing code.
 

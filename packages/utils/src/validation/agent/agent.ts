@@ -55,12 +55,6 @@ export type TAgentStatusQuery = z.infer<typeof ZAgentStatusQuery>;
 
 // ─── POST /agent/credits ─────────────────────────────────────────────────────
 
-export const ZAgentCreditsBody = z.object({
-  amount: z.number().int().min(1)
-});
-
-export type TAgentCreditsBody = z.infer<typeof ZAgentCreditsBody>;
-
 export const ZAgentCreditPurchase = z.object({
   orgId: z.string().uuid(),
   triggeredBy: z.string().uuid().optional(),
@@ -73,6 +67,12 @@ export const ZAgentCreditPurchase = z.object({
 });
 
 export type TAgentCreditPurchase = z.infer<typeof ZAgentCreditPurchase>;
+
+export const ZAgentCreditRefund = z.object({
+  providerOrderId: z.string().min(1)
+});
+
+export type TAgentCreditRefund = z.infer<typeof ZAgentCreditRefund>;
 
 // ─── Supported MIME types ────────────────────────────────────────────────────
 

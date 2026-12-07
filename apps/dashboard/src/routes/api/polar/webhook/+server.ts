@@ -146,6 +146,20 @@ async function onPayload(payload: PolarWebhookPayload) {
   console.log('Polar webhook', payload.type);
 
   if (isOrderPayload(payload)) {
+    if (payload.type === 'order.refunded') {
+      const refundedOrder = payload.data;
+
+      if (refundedOrder.metadata?.kind === 'token_pack') {
+        try {
+          await CreditPurchaseApiServer.refundPurchase({ providerOrderId: refundedOrder.id });
+        } catch (error) {
+          console.error('Error refunding credit purchase', error);
+        }
+      }
+
+      return;
+    }
+
     if (payload.type !== 'order.paid') {
       return;
     }

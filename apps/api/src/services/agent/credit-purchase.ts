@@ -1,4 +1,8 @@
-import { findCreditPurchaseByOrderId, insertCreditPurchaseAndApplyBalance } from '@cio/db/queries/agent';
+import {
+  findCreditPurchaseByOrderId,
+  insertCreditPurchaseAndApplyBalance,
+  refundCreditPurchaseByOrderId
+} from '@cio/db/queries/agent';
 import type { CreditPurchaseInput } from '@cio/db/queries/agent';
 import { AppError } from '@api/utils/errors';
 
@@ -19,4 +23,14 @@ export async function recordCreditPurchase(input: CreditPurchaseInput) {
   }
 
   return insertCreditPurchaseAndApplyBalance(input);
+}
+
+/**
+ * Takes a refunded token pack's credits back. Idempotent: `refunded` is false for an unknown
+ * order or one already refunded. Server key only, called by the Polar webhook.
+ */
+export async function refundCreditPurchase(providerOrderId: string) {
+  const refunded = await refundCreditPurchaseByOrderId(providerOrderId);
+
+  return { refunded: refunded !== null };
 }

@@ -11,7 +11,7 @@ Requests from a connected app are subject to your plan's [rate limits](#limits).
 
 ### MCP keys (existing keys only)
 
-New MCP keys can no longer be created. An existing MCP key belongs to one organization. It can access only the ClassroomIO actions allowed by its selected scopes **and** by the permissions of the person who created it. For example, a tutor's key does not gain organization administrator access. Removing that person's access also removes the key's access.
+New MCP keys can no longer be created. An existing MCP key belongs to one organization. It can access only the ClassroomIO actions allowed by its selected scopes **and** by the permissions of the person who created it. For example, a tutor's key does not gain organization administrator access. The key stops working, with `401`, once its creator is no longer an admin of the organization (demoted or removed).
 
 The client may receive course, student, or organization data that the key can read. Connect a client you trust, and keep the key private. You can rotate or revoke keys in **Automation → MCP**.
 

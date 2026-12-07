@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@cio/db/queries/organization', () => ({
-  getOrganizationMemberRoleId: vi.fn()
+  getOrganizationMemberRoleId: vi.fn(),
+  getUserOrgRolesMap: vi.fn()
 }));
 
 vi.mock('@api/services/organization', () => ({
@@ -40,7 +41,7 @@ vi.mock('@cio/db/drizzle', () => ({
 
 import { AppError, ErrorCodes } from '@api/utils/errors';
 import { ROLE } from '@cio/utils/constants';
-import { getOrganizationMemberRoleId } from '@cio/db/queries/organization';
+import { getOrganizationMemberRoleId, getUserOrgRolesMap } from '@cio/db/queries/organization';
 import { getOrgTeam, removeTeamMember } from '@api/services/organization';
 import {
   fetchOrgLinkInvite,
@@ -105,6 +106,7 @@ describe('services/v1/team', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(getOrganizationMemberRoleId).mockResolvedValue(ROLE.ADMIN);
+    vi.mocked(getUserOrgRolesMap).mockResolvedValue({ [ORG_ID]: ROLE.STUDENT });
     vi.mocked(getOrgTeam).mockResolvedValue([admin, tutor, pending] as never);
     vi.mocked(applyProfileUpdate).mockResolvedValue(APPLIED as never);
     vi.mocked(applyTeamMemberRoleChange).mockResolvedValue({ roleChanged: true } as never);
@@ -227,6 +229,16 @@ describe('services/v1/team', () => {
 
       expect(applyTeamMemberRoleChange).toHaveBeenCalledWith(ORG_ID, tutor.id, ROLE.ADMIN, ACTOR_ID, TX);
       expect(reconcileAfterTeamRoleChange).toHaveBeenCalledWith(ORG_ID, { roleChanged: true }, ACTOR_ID);
+      expect(applyProfileUpdate).not.toHaveBeenCalled();
+    });
+
+    it('refuses to rename a member who also belongs to another organization', async () => {
+      vi.mocked(getUserOrgRolesMap).mockResolvedValue({ [ORG_ID]: ROLE.TUTOR, 'other-org': ROLE.ADMIN });
+
+      await expect(
+        updateTeamMemberService(ORG_ID, ACTOR_ID, { memberId: tutor.id }, { name: 'Timothy Tutor' })
+      ).rejects.toMatchObject({ statusCode: 403 });
+
       expect(applyProfileUpdate).not.toHaveBeenCalled();
     });
 
