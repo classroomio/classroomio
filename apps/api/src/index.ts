@@ -14,16 +14,25 @@ import { showRoutes } from 'hono/dev';
 
 registerProcessErrorGuards();
 
-async function preloadVerifiedOriginsWithRetry(): Promise<void> {
+const MAX_PRELOAD_RETRIES = 5;
+const PRELOAD_RETRY_DELAY_MS = 30_000;
+
+async function preloadVerifiedOriginsWithRetry(attempt = 0): Promise<void> {
   try {
     await preloadVerifiedCustomDomainOriginsRegistry();
     console.log('Verified custom domain origins preloaded');
   } catch (error) {
     console.error('Failed to preload verified custom domain origins:', error);
     Sentry.captureException(error);
+
+    if (attempt >= MAX_PRELOAD_RETRIES) {
+      console.error('Exhausted verified custom domain origins preload retries');
+      return;
+    }
+
     setTimeout(() => {
-      void preloadVerifiedOriginsWithRetry();
-    }, 30_000).unref();
+      void preloadVerifiedOriginsWithRetry(attempt + 1);
+    }, PRELOAD_RETRY_DELAY_MS).unref();
   }
 }
 
