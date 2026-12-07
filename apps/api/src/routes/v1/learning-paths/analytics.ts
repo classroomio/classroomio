@@ -12,7 +12,6 @@ import {
   ORG_ANALYTICS_TAG
 } from '../analytics/docs';
 import { analyticsSnapshotRateLimit } from '../analytics/rate-limits';
-import { mcpRateLimitResponse } from '../courses/docs';
 import {
   PATH_TEAM_RULE,
   PathAnalyticsResponseSchema,
@@ -34,7 +33,10 @@ export const v1LearningPathAnalyticsRouter = new Hono().get(
       401: errorResponses.unauthorized,
       403: learningPathForbiddenResponses.analytics,
       404: learningPathNotFoundResponse,
-      429: mcpRateLimitResponse,
+      429: {
+        description:
+          'The 20-snapshots-per-minute budget for all credentials, or the per-key or per-organization MCP rate limit, was hit'
+      },
       503: ANALYTICS_RATE_LIMIT_UNAVAILABLE_RESPONSE
     }
   }),
