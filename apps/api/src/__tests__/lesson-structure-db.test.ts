@@ -1,7 +1,9 @@
 import 'dotenv/config';
 
+import { randomUUID } from 'node:crypto';
+
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { eq, inArray } from 'drizzle-orm';
+import { eq, inArray, sql } from 'drizzle-orm';
 
 import {
   attachLessonBlock,
@@ -13,11 +15,63 @@ import {
   updateLessonBlock,
   updateLessonBlockLocale
 } from '@cio/core/services/block/block';
-import { applyLegacyLessonContent } from '@cio/core/services/block/legacy-content';
+import { applyLegacyLessonContent, blocksToLegacyContent } from '@cio/core/services/block/legacy-content';
+import {
+  getCourseImportStructureService,
+  publishCourseImportDraftToExistingCourseService
+} from '@cio/core/services/course-import/course-import';
+import { discardBuiltCourse, publishImportDraft } from '@cio/core/services/course-builder/publish';
+import { createCourseImportDraft } from '@cio/db/queries/course-import';
 import { restoreLessonToEntry, undoLessonChangeSet } from '@cio/core/services/block/lesson-structure';
 import { getLessonHistoryService } from '@cio/core/services/lesson/lesson';
 import { upsertLessonLanguageService } from '@cio/core/services/lesson-language';
 import { ErrorCodes } from '@cio/utils/errors';
+import type { TCourseImportDraftPayloadWithBlocks } from '@cio/utils/validation';
+
+const storage = vi.hoisted(() => ({
+  uploaded: [] as string[],
+  deleted: [] as string[],
+  inFlight: 0,
+  peak: 0,
+  failUpload: 0
+}));
+const blockWrites = vi.hoisted(() => ({ failHtml: false, failAfterHtml: false }));
+
+vi.mock('@cio/core/utils/s3', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@cio/core/utils/s3')>()),
+  uploadToS3: vi.fn(async (params: { Key?: string }) => {
+    storage.inFlight += 1;
+    storage.peak = Math.max(storage.peak, storage.inFlight);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    storage.inFlight -= 1;
+    if (storage.failUpload && storage.uploaded.length + 1 === storage.failUpload) {
+      storage.failUpload = 0;
+      return { success: false };
+    }
+    storage.uploaded.push(params.Key!);
+    return { success: true };
+  }),
+  deleteFromS3: vi.fn(async (params: { Key?: string }) => {
+    storage.deleted.push(params.Key!);
+    return { success: true };
+  })
+}));
+
+vi.mock('@cio/core/services/block/block', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@cio/core/services/block/block')>();
+
+  return {
+    ...actual,
+    createLessonBlock: vi.fn(async (...args: Parameters<typeof actual.createLessonBlock>) => {
+      if (blockWrites.failHtml && args[1].type === 'html') throw new Error('html block write failed');
+      const created = await actual.createLessonBlock(...args);
+      if (blockWrites.failAfterHtml && args[1].type === 'html')
+        throw new Error('failed after the html block was written');
+
+      return created;
+    })
+  };
+});
 
 vi.mock('@cio/core/config/storage', async (importOriginal) => {
   const original = await importOriginal<typeof import('@cio/core/config/storage')>();
@@ -58,6 +112,7 @@ const youtube = (link: string) => ({ type: 'youtube' as const, link });
 
 describe.skipIf(!hasDatabase)('lesson structure history', () => {
   const ids = { org: '', group: '', course: '', lessons: [] as string[] };
+  const built = { author: '', courses: [] as string[] };
 
   async function createLesson(title: string): Promise<string> {
     const { db } = await import('@db/drizzle');
@@ -113,7 +168,12 @@ describe.skipIf(!hasDatabase)('lesson structure history', () => {
       .returning();
     const [course] = await db
       .insert(schema.course)
-      .values({ title: 'Structure', description: '', groupId: group.id, slug: `structure-${organization.id}` })
+      .values({
+        title: 'Structure',
+        description: 'Lesson structure tests',
+        groupId: group.id,
+        slug: `structure-${organization.id}`
+      })
       .returning();
 
     Object.assign(ids, { org: organization.id, group: group.id, course: course.id });
@@ -123,6 +183,20 @@ describe.skipIf(!hasDatabase)('lesson structure history', () => {
     const { db } = await import('@db/drizzle');
     const schema = await import('@db/schema');
 
+    if (built.courses.length > 0) {
+      const courses = await db.select().from(schema.course).where(inArray(schema.course.id, built.courses));
+      const groupIds = courses.flatMap((course) => (course.groupId ? [course.groupId] : []));
+      await db.delete(schema.lesson).where(inArray(schema.lesson.courseId, built.courses));
+      await db.delete(schema.courseNewsfeed).where(inArray(schema.courseNewsfeed.courseId, built.courses));
+      await db.delete(schema.course).where(inArray(schema.course.id, built.courses));
+      await db.delete(schema.groupmember).where(inArray(schema.groupmember.groupId, groupIds));
+      await db.delete(schema.group).where(inArray(schema.group.id, groupIds));
+    }
+    if (built.author) {
+      await db.delete(schema.courseImportDraft).where(eq(schema.courseImportDraft.createdByProfileId, built.author));
+      await db.delete(schema.profile).where(eq(schema.profile.id, built.author));
+      await db.delete(schema.user).where(eq(schema.user.id, built.author));
+    }
     if (ids.lessons.length > 0) {
       await db.delete(schema.lesson).where(inArray(schema.lesson.id, ids.lessons));
     }
@@ -462,5 +536,496 @@ describe.skipIf(!hasDatabase)('lesson structure history', () => {
       item.changes.some((change) => change.kind === 'added' && change.blockId === note.id)
     );
     expect(added).toBeTruthy();
+  });
+  async function createTextImageTextLesson(title: string) {
+    const lessonId = await createLesson(title);
+    const before = await createLessonBlock(lessonId, { type: 'note', data: {}, content: '<p>Before the image.</p>' });
+    await createLessonBlock(lessonId, {
+      type: 'image',
+      data: { url: 'https://cdn.acme.com/chart.png', alt: 'A chart', fit: 'contain' }
+    });
+    const after = await createLessonBlock(lessonId, { type: 'note', data: {}, content: '<p>After the image.</p>' });
+
+    return { lessonId, before, after };
+  }
+
+  it('reads the text of every note block, in order, as the legacy note and in the course structure snapshot', async () => {
+    const { lessonId } = await createTextImageTextLesson('text-image-text');
+
+    const { note } = blocksToLegacyContent(await getLessonBlocks(lessonId));
+    expect(note).toBe('<p>Before the image.</p>\n<p>After the image.</p>');
+
+    const { draft } = await getCourseImportStructureService(ids.org, ids.course);
+    const snapshotText = draft.lessonLanguages.find((language) => language.lessonExternalId === lessonId);
+    expect(snapshotText?.content).toBe('<p>Before the image.</p>\n<p>After the image.</p>');
+  });
+
+  it('publishes the structure snapshot back onto its course without duplicating text', async () => {
+    const { lessonId } = await createTextImageTextLesson('structure-round-trip');
+    const blocks = await getLessonBlocks(lessonId);
+    const { db } = await import('@db/drizzle');
+    const schema = await import('@db/schema');
+    const email = `structure-round-trip-${Date.now()}@structure.test`;
+    let userId: string | null = null;
+    let draftId: string | null = null;
+
+    try {
+      const [user] = await db.insert(schema.user).values({ name: 'Author', email, emailVerified: true }).returning();
+      userId = user.id;
+      await db.insert(schema.profile).values({ id: user.id, email, fullname: 'Author', username: `author-${user.id}` });
+
+      const { draft } = await getCourseImportStructureService(ids.org, ids.course);
+      const saved = await createCourseImportDraft({
+        organizationId: ids.org,
+        createdByProfileId: user.id,
+        sourceType: 'course',
+        status: 'DRAFT',
+        title: draft.course.title,
+        locale: draft.course.locale,
+        summary: {},
+        draft,
+        warnings: draft.warnings,
+        sourceArtifacts: []
+      });
+      draftId = saved.id;
+
+      await publishCourseImportDraftToExistingCourseService(ids.org, saved.id, {
+        courseId: ids.course,
+        syncMode: 'merge'
+      });
+
+      expect(await getLessonBlocks(lessonId)).toEqual(blocks);
+    } finally {
+      if (draftId) await db.delete(schema.courseImportDraft).where(eq(schema.courseImportDraft.id, draftId));
+      if (userId) {
+        await db.delete(schema.profile).where(eq(schema.profile.id, userId));
+        await db.delete(schema.user).where(eq(schema.user.id, userId));
+      }
+    }
+  });
+
+  async function publishWithPages(fail: () => void) {
+    const { db } = await import('@db/drizzle');
+    const schema = await import('@db/schema');
+    const email = `structure-html-page-${Date.now()}@structure.test`;
+    const [user] = await db.insert(schema.user).values({ name: 'Author', email, emailVerified: true }).returning();
+    await db.insert(schema.profile).values({ id: user.id, email, fullname: 'Author', username: `author-${user.id}` });
+
+    const { draft } = await getCourseImportStructureService(ids.org, ids.course);
+    const page = { name: 'practice.html', html: '<!doctype html><p>Practice</p>', height: 600 };
+    const saved = await createCourseImportDraft({
+      organizationId: ids.org,
+      createdByProfileId: user.id,
+      sourceType: 'website',
+      status: 'DRAFT',
+      title: draft.course.title,
+      locale: draft.course.locale,
+      summary: {},
+      draft: {
+        ...draft,
+        lessons: [
+          ...draft.lessons,
+          {
+            externalId: 'practice',
+            title: 'Practice',
+            order: draft.lessons.length + 1,
+            blocks: [
+              { type: 'html', page },
+              { type: 'html', page: { ...page, name: 'recap.html' } }
+            ]
+          },
+          {
+            externalId: 'reference',
+            title: 'Reference',
+            order: draft.lessons.length + 2,
+            blocks: [{ type: 'html', page: { ...page, name: 'reference.html' } }]
+          }
+        ]
+      },
+      warnings: draft.warnings,
+      sourceArtifacts: []
+    });
+    storage.uploaded = [];
+    storage.deleted = [];
+    storage.peak = 0;
+    fail();
+
+    try {
+      const publish = publishCourseImportDraftToExistingCourseService(ids.org, saved.id, {
+        courseId: ids.course,
+        syncMode: 'merge'
+      });
+      const error = await publish.then(
+        () => null,
+        (reason: unknown) => reason
+      );
+      const pages = await db.select().from(schema.asset).where(eq(schema.asset.organizationId, ids.org));
+
+      return { error, pages: pages.filter((asset) => storage.uploaded.includes(asset.storageKey ?? '')) };
+    } finally {
+      blockWrites.failHtml = false;
+      storage.failUpload = 0;
+      const lessons = await db.select().from(schema.lesson).where(eq(schema.lesson.courseId, ids.course));
+      ids.lessons.push(...lessons.map((lesson) => lesson.id).filter((id) => !ids.lessons.includes(id)));
+      await db.delete(schema.courseImportDraft).where(eq(schema.courseImportDraft.id, saved.id));
+      await db.delete(schema.profile).where(eq(schema.profile.id, user.id));
+      await db.delete(schema.user).where(eq(schema.user.id, user.id));
+    }
+  }
+
+  it('stores the HTML pages of a publish a few at a time, and deletes them all when a block cannot be written', async () => {
+    const { error, pages } = await publishWithPages(() => {
+      blockWrites.failHtml = true;
+    });
+
+    expect(String(error)).toContain('html block write failed');
+    expect(storage.uploaded).toHaveLength(3);
+    expect(storage.peak).toBeGreaterThan(1);
+    expect([...storage.deleted].sort()).toEqual([...storage.uploaded].sort());
+    expect(pages).toEqual([]);
+  });
+
+  it('deletes the HTML pages a publish stored when another cannot be stored, before writing any block', async () => {
+    const { error, pages } = await publishWithPages(() => {
+      storage.failUpload = 2;
+    });
+
+    expect(String(error)).toContain('Failed to store the HTML page');
+    expect(storage.uploaded).toHaveLength(2);
+    expect([...storage.deleted].sort()).toEqual([...storage.uploaded].sort());
+    expect(pages).toEqual([]);
+  });
+
+  async function publishBuiltPages(pages: string[], existingCourseId?: string): Promise<string> {
+    const { db } = await import('@db/drizzle');
+    const schema = await import('@db/schema');
+    if (!built.author) {
+      const email = `structure-built-${Date.now()}@structure.test`;
+      const [user] = await db.insert(schema.user).values({ name: 'Builder', email, emailVerified: true }).returning();
+      await db
+        .insert(schema.profile)
+        .values({ id: user.id, email, fullname: 'Builder', username: `builder-${user.id}` });
+      built.author = user.id;
+    }
+
+    const lessons = pages.map((name, index) => ({ externalId: `s1l${index + 1}`, title: name, order: index + 1 }));
+    const draft: TCourseImportDraftPayloadWithBlocks = {
+      course: { title: 'Built', description: 'A built course', type: 'SELF_PACED', locale: 'en' },
+      tags: [],
+      sections: [{ externalId: 's1', title: 'Section', order: 1 }],
+      lessons: lessons.map((lesson) => ({
+        ...lesson,
+        sectionExternalId: 's1',
+        blocks: [{ type: 'html', page: { name: lesson.title, html: `<p>${lesson.title}</p>`, height: 600 } }]
+      })),
+      lessonLanguages: lessons.map((lesson) => ({
+        lessonExternalId: lesson.externalId,
+        locale: 'en',
+        content: `<p>${lesson.title}</p>`
+      })),
+      warnings: []
+    };
+    const { courseId } = await publishImportDraft({
+      organizationId: ids.org,
+      profileId: built.author,
+      draft,
+      sourceArtifacts: [],
+      idempotencyKey: `structure-built-${randomUUID()}`,
+      createdVia: 'onboarding',
+      existingCourseId
+    });
+    if (!built.courses.includes(courseId)) built.courses.push(courseId);
+
+    return courseId;
+  }
+
+  /** The HTML blocks of a course's lessons in lesson order, with each page's stored file. */
+  async function builtPagesOf(courseId: string) {
+    const { db } = await import('@db/drizzle');
+    const schema = await import('@db/schema');
+    const lessons = await db
+      .select()
+      .from(schema.lesson)
+      .where(eq(schema.lesson.courseId, courseId))
+      .orderBy(schema.lesson.order);
+    const blocks = (await Promise.all(lessons.map((lesson) => getLessonBlocks(lesson.id))))
+      .flat()
+      .filter((block) => block.type === 'html');
+    const assets = blocks.length
+      ? await db
+          .select()
+          .from(schema.asset)
+          .where(
+            inArray(
+              schema.asset.id,
+              blocks.map((block) => block.data.assetId as string)
+            )
+          )
+      : [];
+
+    return blocks.map((block) => ({
+      blockId: block.id,
+      assetId: block.data.assetId as string,
+      storageKey: assets.find((asset) => asset.id === block.data.assetId)?.storageKey ?? null
+    }));
+  }
+
+  async function storedAssets(assetIds: string[]): Promise<string[]> {
+    const { db } = await import('@db/drizzle');
+    const schema = await import('@db/schema');
+    const assets = await db.select().from(schema.asset).where(inArray(schema.asset.id, assetIds));
+
+    return assetIds.filter((assetId) => assets.some((asset) => asset.id === assetId));
+  }
+
+  it('keeps a page another course shows when a built course is discarded', async () => {
+    const courseId = await publishBuiltPages(['shared.html', 'own.html']);
+    const [shared, own] = await builtPagesOf(courseId);
+    await attachLessonBlock(await createLesson('built-page-elsewhere'), { blockId: shared.blockId });
+    storage.deleted = [];
+
+    await discardBuiltCourse(ids.org, courseId);
+
+    expect(await storedAssets([shared.assetId, own.assetId])).toEqual([shared.assetId]);
+    expect(storage.deleted).toEqual([own.storageKey]);
+  });
+
+  it('keeps a page a lesson takes while a built course is being discarded', async () => {
+    const { db } = await import('@db/drizzle');
+    const schema = await import('@db/schema');
+    const courseId = await publishBuiltPages(['taken.html']);
+    const [taken] = await builtPagesOf(courseId);
+    const lessonId = await createLesson('taken-page-elsewhere');
+    storage.deleted = [];
+    let discarding: Promise<void> = Promise.resolve();
+
+    await db.transaction(async (tx) => {
+      await tx.insert(schema.assetUsage).values({
+        organizationId: ids.org,
+        assetId: taken.assetId,
+        targetType: 'lesson',
+        targetId: lessonId,
+        slotType: 'lesson_html'
+      });
+      discarding = discardBuiltCourse(ids.org, courseId);
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    });
+    await discarding;
+
+    expect(await storedAssets([taken.assetId])).toEqual([taken.assetId]);
+    expect(storage.deleted).toEqual([]);
+  });
+
+  it('keeps a page another course shows when a retry replaces a built course', async () => {
+    const courseId = await publishBuiltPages(['shared.html', 'own.html']);
+    const [shared, own] = await builtPagesOf(courseId);
+    await attachLessonBlock(await createLesson('replaced-page-elsewhere'), { blockId: shared.blockId });
+    storage.deleted = [];
+
+    await publishBuiltPages(['retry.html'], courseId);
+
+    const pages = await builtPagesOf(courseId);
+    expect(pages).toHaveLength(1);
+    expect(await storedAssets([shared.assetId, own.assetId, pages[0].assetId])).toEqual([
+      shared.assetId,
+      pages[0].assetId
+    ]);
+    expect(storage.deleted).toEqual([own.storageKey]);
+  });
+
+  it('keeps the pages of the lessons a failed replace leaves in the course', async () => {
+    const courseId = await publishBuiltPages(['before.html']);
+    const before = await builtPagesOf(courseId);
+    storage.uploaded = [];
+    storage.deleted = [];
+    blockWrites.failHtml = true;
+
+    const error = await publishBuiltPages(['after.html'], courseId)
+      .then(
+        () => null,
+        (reason: unknown) => reason
+      )
+      .finally(() => {
+        blockWrites.failHtml = false;
+      });
+
+    expect(String(error)).toContain('html block write failed');
+    expect(await builtPagesOf(courseId)).toEqual(before);
+    expect(await storedAssets([before[0].assetId])).toEqual([before[0].assetId]);
+    expect(storage.deleted).toEqual(storage.uploaded);
+  });
+
+  it('keeps the page of a block written before the publish failed', async () => {
+    const courseId = await publishBuiltPages(['before.html']);
+    storage.deleted = [];
+    blockWrites.failAfterHtml = true;
+
+    const error = await publishBuiltPages(['after.html'], courseId)
+      .then(
+        () => null,
+        (reason: unknown) => reason
+      )
+      .finally(() => {
+        blockWrites.failAfterHtml = false;
+      });
+
+    const assetIds = (await builtPagesOf(courseId)).map((page) => page.assetId);
+    expect(String(error)).toContain('failed after the html block was written');
+    expect(assetIds).toHaveLength(2);
+    expect(await storedAssets(assetIds)).toEqual(assetIds);
+    expect(storage.deleted).toEqual([]);
+  });
+
+  it('keeps every note block when a legacy client writes back the note it read', async () => {
+    const { lessonId } = await createTextImageTextLesson('legacy-note-round-trip');
+    const blocks = await getLessonBlocks(lessonId);
+
+    await applyLegacyLessonContent(lessonId, { note: blocksToLegacyContent(blocks).note ?? '' });
+
+    expect(await getLessonBlocks(lessonId)).toEqual(blocks);
+  });
+
+  it('folds the other note blocks into the first when a legacy client changes the note, keeping their translations', async () => {
+    const { lessonId, after } = await createTextImageTextLesson('legacy-note-change');
+    await updateLessonBlockLocale(lessonId, after.id, 'fr', {
+      content: '<p>Après l’image.</p>',
+      expectedVersion: after.version
+    });
+    const read = blocksToLegacyContent(await getLessonBlocks(lessonId)).note;
+
+    await applyLegacyLessonContent(lessonId, { note: `${read}\n<p>One more line.</p>` });
+
+    const blocks = await getLessonBlocks(lessonId);
+    expect(blocks.map((block) => block.type)).toEqual(['note', 'image']);
+    expect(blocks[0].contents).toEqual({
+      en: '<p>Before the image.</p>\n<p>After the image.</p>\n<p>One more line.</p>',
+      fr: '<p>Après l’image.</p>'
+    });
+
+    await applyLegacyLessonContent(lessonId, { note: null }, { locale: 'fr' });
+
+    expect((await getLessonBlocks(lessonId))[0].contents).toEqual({
+      en: '<p>Before the image.</p>\n<p>After the image.</p>\n<p>One more line.</p>',
+      fr: null
+    });
+  });
+
+  it('gives a folded lesson its own copy of a shared first note, leaving the other lesson alone', async () => {
+    const { lessonId, before } = await createTextImageTextLesson('legacy-fold-shared');
+    const otherLessonId = await createLesson('legacy-fold-shared-other');
+    await attachLessonBlock(otherLessonId, { blockId: before.id });
+
+    const read = blocksToLegacyContent(await getLessonBlocks(lessonId)).note;
+    await applyLegacyLessonContent(lessonId, { note: `${read}\n<p>One more line.</p>` });
+
+    const folded = await getLessonBlocks(lessonId);
+    expect(folded.map((block) => block.type)).toEqual(['note', 'image']);
+    expect(folded[0].contents.en).toBe('<p>Before the image.</p>\n<p>After the image.</p>\n<p>One more line.</p>');
+    expect(folded[0].id).not.toBe(before.id);
+
+    expect(blocksToLegacyContent(await getLessonBlocks(otherLessonId)).note).toBe('<p>Before the image.</p>');
+  });
+
+  it('removes a locale from every note block without moving the notes or rewriting the other locales', async () => {
+    const { lessonId, before, after } = await createTextImageTextLesson('legacy-locale-removal');
+    await updateLessonBlockLocale(lessonId, before.id, 'fr', {
+      content: '<p>Avant l’image.</p>',
+      expectedVersion: before.version
+    });
+    await updateLessonBlockLocale(lessonId, after.id, 'fr', {
+      content: '<p>Après l’image.</p>',
+      expectedVersion: after.version
+    });
+
+    await applyLegacyLessonContent(lessonId, { note: null }, { locale: 'fr' });
+
+    const blocks = await getLessonBlocks(lessonId);
+    expect(blocks.map((block) => block.type)).toEqual(['note', 'image', 'note']);
+    expect(blocks[0].contents).toEqual({ en: '<p>Before the image.</p>', fr: null });
+    expect(blocks[2].contents).toEqual({ en: '<p>After the image.</p>', fr: null });
+  });
+
+  it('refuses to fold a note block whose text another writer changed after the fold read it', async () => {
+    const { db } = await import('@db/drizzle');
+    const { bumpBlockVersionIfVersion } = await import('@db/queries/block');
+    const { lessonId, after } = await createTextImageTextLesson('legacy-fold-race');
+    const read = blocksToLegacyContent(await getLessonBlocks(lessonId)).note;
+    let releaseEdit: () => void = () => undefined;
+    const editHeld = new Promise<void>((resolve) => {
+      releaseEdit = resolve;
+    });
+    let editStarted: () => void = () => undefined;
+    const editing = new Promise<void>((resolve) => {
+      editStarted = resolve;
+    });
+    const edit = db.transaction(async (tx) => {
+      await bumpBlockVersionIfVersion(after.id, after.version, tx);
+      editStarted();
+      await editHeld;
+    });
+    await editing;
+
+    const fold = applyLegacyLessonContent(lessonId, { note: `${read}\n<p>One more line.</p>` });
+    try {
+      await vi.waitFor(
+        async () => {
+          const [waiting] = await db.execute<{ waiting: string }>(
+            sql`select count(*) as waiting from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'`
+          );
+
+          expect(Number(waiting?.waiting ?? 0)).toBeGreaterThan(0);
+        },
+        { timeout: 10_000, interval: 25 }
+      );
+    } finally {
+      releaseEdit();
+    }
+    await edit;
+
+    await expect(fold).rejects.toMatchObject({ code: ErrorCodes.BLOCK_VERSION_CONFLICT });
+    expect((await getLessonBlocks(lessonId)).map((block) => block.type)).toEqual(['note', 'image', 'note']);
+  });
+
+  it('clears a shared note locale only in the lesson being edited, leaving the other lesson alone', async () => {
+    const { lessonId, before } = await createTextImageTextLesson('legacy-clear-shared');
+    const otherLessonId = await createLesson('legacy-clear-shared-other');
+    const attached = await attachLessonBlock(otherLessonId, { blockId: before.id });
+    await updateLessonBlockLocale(lessonId, before.id, 'fr', {
+      content: '<p>Avant l’image.</p>',
+      expectedVersion: attached.version
+    });
+
+    await applyLegacyLessonContent(lessonId, { note: null }, { locale: 'fr' });
+
+    const shared = (await getLessonBlocks(otherLessonId)).find((block) => block.id === before.id);
+    expect(shared?.contents.fr).toBe('<p>Avant l’image.</p>');
+
+    const edited = (await getLessonBlocks(lessonId)).find((block) => block.type === 'note');
+    expect(edited?.id).not.toBe(before.id);
+    expect(edited?.contents.fr).toBeNull();
+  });
+
+  it('refuses to fold a note block whose text changed after the client read it', async () => {
+    const { lessonId, after } = await createTextImageTextLesson('legacy-fold-stale-read');
+    const readBlocks = await getLessonBlocks(lessonId);
+    const read = blocksToLegacyContent(readBlocks).note ?? '';
+    const noteVersion = blocksToLegacyContent(readBlocks).noteVersion;
+    const current = (await getLessonBlocks(lessonId)).find((block) => block.id === after.id);
+    if (!current) throw new Error('The note block is missing');
+
+    await updateLessonBlockLocale(lessonId, after.id, 'en', {
+      content: '<p>After the image, edited.</p>',
+      expectedVersion: current.version
+    });
+
+    await expect(
+      applyLegacyLessonContent(lessonId, { note: `${read}\n<p>One more line.</p>`, noteVersion })
+    ).rejects.toMatchObject({
+      code: ErrorCodes.BLOCK_VERSION_CONFLICT
+    });
+
+    const blocks = await getLessonBlocks(lessonId);
+    expect(blocks.map((block) => block.type)).toEqual(['note', 'image', 'note']);
+    expect(blocks[2].contents.en).toBe('<p>After the image, edited.</p>');
   });
 });

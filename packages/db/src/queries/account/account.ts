@@ -1,9 +1,10 @@
 import * as schema from '@db/schema';
 
 import type { TNewOrganization, TOrganization } from '@db/types';
-import { and, count, eq, inArray, isNull, or } from 'drizzle-orm';
+import { and, count, eq, gte, inArray, isNull, or, sql } from 'drizzle-orm';
 
 import { db, type DbOrTxClient } from '@db/drizzle';
+import { ROLE } from '@cio/utils/constants';
 
 export async function getAccountPrimary(orgId: string, dbClient: DbOrTxClient = db): Promise<TOrganization | null> {
   try {
@@ -62,6 +63,58 @@ export async function countWorkspacesForAccount(primaryOrgId: string, dbClient: 
 export async function listAccountOrgIds(primaryOrgId: string, dbClient: DbOrTxClient = db): Promise<string[]> {
   const rows = await listWorkspacesForAccount(primaryOrgId, dbClient);
   return rows.map((row) => row.id);
+}
+
+/** How many students each of `orgIds` has, for the orgs that have any. */
+export async function countStudentsByOrganization(
+  orgIds: string[],
+  dbClient: DbOrTxClient = db
+): Promise<Array<{ organizationId: string; students: number }>> {
+  try {
+    return await dbClient
+      .select({ organizationId: schema.organizationmember.organizationId, students: count() })
+      .from(schema.organizationmember)
+      .where(
+        and(
+          inArray(schema.organizationmember.organizationId, orgIds),
+          eq(schema.organizationmember.roleId, ROLE.STUDENT)
+        )
+      )
+      .groupBy(schema.organizationmember.organizationId);
+  } catch (error) {
+    console.error('countStudentsByOrganization error:', error);
+    throw new Error('Failed to count students by organization');
+  }
+}
+
+/** The AI tokens each of `orgIds` used since `sinceIso` that count toward its balance, for the orgs that used any. */
+export async function sumBalanceTokensByOrganizationSince(
+  orgIds: string[],
+  sinceIso: string,
+  dbClient: DbOrTxClient = db
+): Promise<Array<{ orgId: string | null; tokens: number }>> {
+  try {
+    const { aiTokenUsage } = schema;
+    const rows = await dbClient
+      .select({
+        orgId: aiTokenUsage.orgId,
+        tokens: sql<number>`COALESCE(SUM(COALESCE(${aiTokenUsage.costUnits}, ${aiTokenUsage.promptTokens} + ${aiTokenUsage.completionTokens})), 0)`
+      })
+      .from(aiTokenUsage)
+      .where(
+        and(
+          inArray(aiTokenUsage.orgId, orgIds),
+          eq(aiTokenUsage.countsTowardBalance, true),
+          gte(aiTokenUsage.createdAt, sinceIso)
+        )
+      )
+      .groupBy(aiTokenUsage.orgId);
+
+    return rows.map((row) => ({ orgId: row.orgId, tokens: Number(row.tokens) || 0 }));
+  } catch (error) {
+    console.error('sumBalanceTokensByOrganizationSince error:', error);
+    throw new Error('Failed to sum AI token usage by organization');
+  }
 }
 
 export async function getActivePlanForPrimary(

@@ -1,11 +1,9 @@
-import * as schema from '@db/schema';
-
-import { and, count, eq, gte, inArray, sql } from 'drizzle-orm';
-
-import { ROLE } from '@cio/utils/constants';
+import {
+  countStudentsByOrganization,
+  listAccountOrgIds,
+  sumBalanceTokensByOrganizationSince
+} from '@cio/db/queries/account';
 import { startOfCurrentMonthUtc as startOfCurrentMonth } from '@cio/utils/functions';
-import { db } from '@cio/db/drizzle';
-import { listAccountOrgIds } from '@cio/db/queries/account';
 
 export type AccountUsage = {
   workspaceCount: number;
@@ -27,37 +25,18 @@ export async function getAccountUsage(primaryOrgId: string): Promise<AccountUsag
   const since = startOfCurrentMonth().toISOString();
 
   const [learnerRows, tokenRows] = await Promise.all([
-    db
-      .select({
-        organizationId: schema.organizationmember.organizationId,
-        c: count()
-      })
-      .from(schema.organizationmember)
-      .where(
-        and(
-          inArray(schema.organizationmember.organizationId, orgIds),
-          eq(schema.organizationmember.roleId, ROLE.STUDENT)
-        )
-      )
-      .groupBy(schema.organizationmember.organizationId),
-    db
-      .select({
-        orgId: schema.aiTokenUsage.orgId,
-        tokens: sql<number>`COALESCE(SUM(COALESCE(${schema.aiTokenUsage.costUnits}, ${schema.aiTokenUsage.promptTokens} + ${schema.aiTokenUsage.completionTokens})), 0)`
-      })
-      .from(schema.aiTokenUsage)
-      .where(and(inArray(schema.aiTokenUsage.orgId, orgIds), gte(schema.aiTokenUsage.createdAt, since)))
-      .groupBy(schema.aiTokenUsage.orgId)
+    countStudentsByOrganization(orgIds),
+    sumBalanceTokensByOrganizationSince(orgIds, since)
   ]);
 
   const learnerByOrg = new Map<string, number>();
   for (const row of learnerRows) {
-    learnerByOrg.set(row.organizationId, row.c);
+    learnerByOrg.set(row.organizationId, row.students);
   }
 
   const tokensByOrg = new Map<string, number>();
   for (const row of tokenRows) {
-    if (row.orgId) tokensByOrg.set(row.orgId, Number(row.tokens) || 0);
+    if (row.orgId) tokensByOrg.set(row.orgId, row.tokens);
   }
 
   const perWorkspace = orgIds.map((orgId) => ({

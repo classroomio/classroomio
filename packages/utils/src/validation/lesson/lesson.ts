@@ -86,6 +86,7 @@ export type TLessonCreate = z.infer<typeof ZLessonCreate>;
 export const ZLessonUpdate = z.object({
   title: z.string().min(1).optional(),
   note: z.string().optional(),
+  noteVersion: z.number().int().min(0).optional(),
   sectionId: z.string().optional(),
   order: z.number().int().min(1).optional(),
   callUrl: z.string().nullable().optional(),

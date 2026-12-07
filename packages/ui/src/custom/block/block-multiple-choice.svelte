@@ -19,15 +19,18 @@
     question: string;
     options: MultipleChoiceBlockOption[];
     correctOptionId: string;
+    explanation?: string;
     imageUrl?: string;
     editable?: boolean;
     minOptions?: number;
     maxOptions?: number;
     questionMaxLength?: number;
     optionMaxLength?: number;
+    explanationMaxLength?: number;
     labels: MultipleChoiceBlockLabels;
     testId?: string;
     onQuestionInput?: (question: string) => void;
+    onExplanationInput?: (explanation: string) => void;
     onOptionInput?: (optionId: string, text: string) => void;
     onMarkCorrect?: (optionId: string) => void;
     onAddOption?: () => void;
@@ -40,15 +43,18 @@
     question,
     options,
     correctOptionId,
+    explanation,
     imageUrl,
     editable = false,
     minOptions = 2,
     maxOptions = 10,
     questionMaxLength,
     optionMaxLength,
+    explanationMaxLength,
     labels,
     testId,
     onQuestionInput,
+    onExplanationInput,
     onOptionInput,
     onMarkCorrect,
     onAddOption,
@@ -240,6 +246,19 @@
         </button>
       {/if}
     </div>
+
+    <div class="ui:flex ui:flex-col ui:gap-1">
+      <span class="ui:text-muted-foreground ui:text-[12.5px] ui:font-semibold">{labels.explanationLabel}</span>
+      <InlineText
+        value={explanation ?? ''}
+        editable
+        multiline
+        placeholder={labels.explanationPlaceholder}
+        maxLength={explanationMaxLength}
+        class="ui:hover:bg-accent ui:focus-visible:bg-accent ui:-mx-2 ui:px-2 ui:py-[3px] ui:text-[14.5px] ui:leading-[1.5]"
+        onInput={onExplanationInput}
+      />
+    </div>
   {:else}
     <InlineText
       tag="h3"
@@ -324,5 +343,15 @@
         {/if}
       </div>
     </div>
+
+    {#if checked && explanation}
+      <p
+        class="ui:border-border ui:bg-muted/50 ui:rounded-lg ui:border ui:px-3.5 ui:py-3 ui:text-[14.5px] ui:leading-[1.5]"
+        data-testid={testId ? `${testId}-explanation` : undefined}
+      >
+        <span class="ui:font-semibold">{labels.explanationLabel}</span>
+        {explanation}
+      </p>
+    {/if}
   {/if}
 </div>

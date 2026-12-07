@@ -80,6 +80,7 @@ import { assetsRouter } from '@api/routes/organization/assets';
 import { joinOrganization } from '@api/services/organization/join';
 import { markOrgPlanPastDue } from '@api/services/organization/payment-status';
 import { organizationAiTutorRouter } from '@api/routes/organization/ai-tutor';
+import { organizationCourseBuildRouter } from '@api/routes/organization/course-build';
 import { organizationMemberEmailNotificationsRouter } from '@api/routes/organization/member-email-notifications';
 import { organizationStudentHomeRouter } from '@api/routes/organization/student-home';
 import { authMiddleware } from '@api/middlewares/auth';
@@ -1151,5 +1152,6 @@ export const organizationRouter = new Hono()
   .route('/widgets', widgetsRouter)
   .route('/assets', assetsRouter)
   .route('/ai-tutor', organizationAiTutorRouter)
+  .route('/course-build', organizationCourseBuildRouter)
   .route('/student-home', organizationStudentHomeRouter)
   .route('/member/email-notifications', organizationMemberEmailNotificationsRouter);
