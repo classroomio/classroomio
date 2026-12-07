@@ -10,6 +10,21 @@ This document collects implementation rules and workflow conventions for code ch
 
 **Load [`skills/security-audit/SKILL.md`](skills/security-audit/SKILL.md) when reviewing or writing a change that touches a trust boundary:** auth, sessions, API keys, roles and permissions, org/tenant isolation, file uploads and downloads, webhooks, payments, user-controlled HTML or URLs, or LLM/MCP tool input. Use its guidance mode for these reviews. Run its full six-phase audit only when someone explicitly asks for a security audit, pen test, or comprehensive security review. For public API routes and MCP tools, apply it alongside [`skills/public-api-review/SKILL.md`](skills/public-api-review/SKILL.md).
 
+### Value-bearing endpoints (mandatory on every PR)
+
+A value-bearing endpoint changes or reads **credits, plans, billing, licenses, limits, roles, API keys or enrollment state**. Every PR that adds or edits one must satisfy all of these, and reviewers block the merge if any is missing:
+
+1. **Who may call it is named in the PR.** Server-to-server and provider-callback routes (Polar, webhooks, jobs, `/internal`) use `apiKeyMiddleware` only. Never `authOrApiKeyMiddleware`, `authMiddleware`, or `orgAdminMiddleware` on them: a session, even an admin's, is a customer, not the provider. An org admin is a customer of ClassroomIO and must never be able to grant themselves paid value.
+2. **The route can only record what the provider already did.** A payment-recording route verifies the provider event (signature or order lookup) before crediting, takes amounts from that event rather than from the body, and is idempotent on the provider's order id.
+3. **No body- or header-supplied identity is trusted.** `orgId`, `userId` and `triggeredBy` come from the session, the key, or the verified provider event. Where an id arrives in the request, prove it belongs to the caller's org in the same query.
+4. **Find every writer.** When you touch a table that holds value (`ai_credit_balance`, `ai_credit_purchase`, `organization_plan`, limits), grep for every function and route that writes it and list them in the PR. A fix to one route is not done until the others are confirmed safe or removed. Delete routes nothing calls.
+5. **Balances change atomically.** Use `balance = balance + $n` in one statement or a transaction, never read-then-write.
+6. **A regression test per boundary.** Test that a session caller (member, admin, and a user of another org) is rejected, and that the server key is accepted.
+7. **Listings are scoped.** A route returning organization rows needs a filter and the public org shape. Never return every tenant, plan ids or billing ids to a session.
+8. **Revocation follows the principal.** Demoting or removing a user revokes their keys or makes key use re-check their current role. Plan gates apply per request, not only at key creation.
+
+If the change is in this area, load [`skills/security-audit/SKILL.md`](skills/security-audit/SKILL.md) and read its "ClassroomIO project rules" section before writing code.
+
 ## Research Requirements
 
 When a task requires factual information (API specifications, context window sizes, library versions, pricing, rate limits, etc.), **look it up** using web search. Do not rely on educated guesses or assumptions from training data. If you're unsure whether something is a guess, look it up anyway.
@@ -890,6 +905,8 @@ For public API design, security, contracts, MCP/API-key behavior, and dashboard 
 
 - [ ] **Parity**: A dashboard capability ships with its `/public-api/v1` endpoint and MCP tool (see [Dashboard, public API and MCP parity](#dashboard-public-api-and-mcp-parity))
 
+- [ ] **Value-bearing check**: If the route touches credits, plans, billing, licenses, roles or keys, every item in [Value-bearing endpoints](#value-bearing-endpoints-mandatory-on-every-pr) is satisfied and stated in the PR description
+- [ ] **Guard declared**: The route's auth middleware matches who actually calls it (server key, org admin, org member, course team). A route guarded only by `authMiddleware` takes no org or user id from the request
 - [ ] **Validation**: Schema in `packages/utils/src/validation/{entity}/`
 - [ ] **Query**: Pure functions in `packages/db/src/queries/{domain}/`
 - [ ] **Service**: Business logic in `apps/api/src/services/`
