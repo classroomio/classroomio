@@ -8996,6 +8996,10 @@
       "webhooks": {
         "read": "Se seneste hændelser i dit arbejdsområde",
         "write": "Modtag hændelser i realtid i dit arbejdsområde"
+      },
+      "learning_paths": {
+        "read": "Se læringsforløb og deres medlemmer",
+        "write": "Oprette og administrere læringsforløb og deres medlemmer"
       }
     },
     "connect": {

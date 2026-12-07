@@ -8996,6 +8996,10 @@
       "webhooks": {
         "read": "Ver eventos recentes no seu espaço de trabalho",
         "write": "Receber eventos em tempo real no seu espaço de trabalho"
+      },
+      "learning_paths": {
+        "read": "Ver trilhas de aprendizagem e seus membros",
+        "write": "Criar e gerenciar trilhas de aprendizagem e seus membros"
       }
     },
     "connect": {

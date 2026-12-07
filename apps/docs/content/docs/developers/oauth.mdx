@@ -118,6 +118,16 @@ Tokens carry the same scopes as automation keys. `public_api:*` is never granted
 
 `analytics:read` covers everything under Analytics in the dashboard (Academy, Marketing, Compliance), the organization overview, and course, cohort, learning path and student analytics. Which of those a caller can read still depends on their role in the workspace.
 
+### New permissions
+
+Starting with learning paths, when ClassroomIO adds a new area, existing connections are updated according to how they were approved:
+
+- Connections approved with changes allowed receive the new area's permissions.
+- Read-only connections receive the new area's read permission only.
+- Connections whose app requested a narrower list of permissions are unchanged. To grant more, reconnect from an app that requests them.
+
+Connections approved before `organization:domain:write` and the `webhook:subscription:*` scopes were added don't hold them; reconnect to grant them. A connection picks up new scopes when its access token is next refreshed, but only if its refresh token already holds them — the migration above keeps eligible refresh tokens in step with their consent. If the refresh token lacks the new scopes, was narrowed by an earlier refresh, or has expired or been revoked, connect again instead, as long as its app requests them.
+
 ## Receive events (REST hooks)
 
 ClassroomIO's managed REST hook subscriptions are reserved for the first-party ClassroomIO Zapier OAuth client. The platform accepts only callback URLs on `hooks.zapier.com`, so an arbitrary OAuth application cannot use this endpoint to register a receiver. Other integrations should either poll the public API or have an organization administrator configure a [webhook](/developers/webhooks) in the dashboard.

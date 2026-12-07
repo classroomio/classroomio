@@ -8996,6 +8996,10 @@
       "webhooks": {
         "read": "Aktuelle Ereignisse in Ihrem Workspace einsehen",
         "write": "Ereignisse in Ihrem Workspace empfangen, sobald sie eintreten"
+      },
+      "learning_paths": {
+        "read": "Lernpfade und ihre Mitglieder ansehen",
+        "write": "Lernpfade und ihre Mitglieder erstellen und verwalten"
       }
     },
     "connect": {

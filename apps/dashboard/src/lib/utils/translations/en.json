@@ -9863,6 +9863,10 @@
         "read": "View cohorts",
         "write": "Create and manage cohorts"
       },
+      "learning_paths": {
+        "read": "View learning paths and their members",
+        "write": "Create and manage learning paths and their members"
+      },
       "audience": {
         "read": "View your audience",
         "write": "Add and manage your audience"

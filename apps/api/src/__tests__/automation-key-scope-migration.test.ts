@@ -1,11 +1,13 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-
 import { describe, expect, it } from 'vitest';
 
 import { DEFAULT_SCOPES } from '@api/services/organization/automation-key';
 
-const MIGRATIONS_DIR = join(__dirname, '../../../../packages/db/src/migrations');
+import {
+  findStatement,
+  jsonbScopesAfter,
+  readMigrationStatements,
+  textArrayScopesAfter
+} from './fixtures/migration-sql';
 
 /**
  * A scope-backfill migration widens an existing key only when its scope list
@@ -15,29 +17,16 @@ const MIGRATIONS_DIR = join(__dirname, '../../../../packages/db/src/migrations')
  * matches nothing and existing keys are silently left without the scope — which
  * only surfaces later, as a 403 on whichever route starts requiring it.
  *
- * This cannot replace a database-backed test of the SQL itself (see #1199), but
- * it does catch the mismatch, which is the failure mode that actually bites.
+ * `db/learning-path-scope-access.db.test.ts` runs the 0064 SQL against a real database.
  */
-function readMigration(tag: string): string {
-  return readFileSync(join(MIGRATIONS_DIR, `${tag}.sql`), 'utf8');
-}
-
-function scopesInFirstJsonbArray(sql: string, afterOperator: string): string[] {
-  const start = sql.indexOf(afterOperator);
-  expect(start, `expected to find ${afterOperator} in the migration`).toBeGreaterThan(-1);
-
-  const open = sql.indexOf('[', start);
-  const close = sql.indexOf(']', open);
-
-  return JSON.parse(sql.slice(open, close + 1)) as string[];
-}
-
 const RETIRED_SCOPES = [
   'course_import:draft:create',
   'course_import:draft:read',
   'course_import:draft:update',
   'course_import:draft:publish'
 ];
+
+const LEARNING_PATH_SCOPES = ['learning_path:read', 'learning_path:write'];
 
 // In migration order. A new backfill goes at the end.
 const SCOPE_BACKFILLS = [
@@ -51,49 +40,111 @@ const SCOPE_BACKFILLS = [
       'audience:write',
       'team:read',
       'team:write'
-    ]
+    ],
+    retiredInPredicate: RETIRED_SCOPES
   },
   {
     tag: '0041_mcp_key_organization_scopes',
-    added: ['organization:read', 'organization:write']
+    added: ['organization:read', 'organization:write'],
+    retiredInPredicate: RETIRED_SCOPES
   },
   {
     tag: '0045_mcp_key_domain_scope',
-    added: ['organization:domain:write']
+    added: ['organization:domain:write'],
+    retiredInPredicate: RETIRED_SCOPES
   },
   {
     tag: '0059_learning_paths',
-    added: ['learning_path:read', 'learning_path:write']
+    added: LEARNING_PATH_SCOPES,
+    retiredInPredicate: RETIRED_SCOPES
+  },
+  {
+    tag: '0065_learning_path_scope_access',
+    added: LEARNING_PATH_SCOPES,
+    retiredInPredicate: []
   }
 ];
 
-describe.each(SCOPE_BACKFILLS.map((backfill, index) => ({ ...backfill, index })))('$tag', ({ tag, added, index }) => {
-  const sql = readMigration(tag);
-  const addedLater = SCOPE_BACKFILLS.slice(index + 1).flatMap((backfill) => backfill.added);
-  const defaultAfter = [...RETIRED_SCOPES, ...DEFAULT_SCOPES.mcp].filter(
-    (scope: string) => !addedLater.includes(scope)
-  );
+function readMcpKeyBackfill(tag: string): string {
+  return findStatement(readMigrationStatements(tag), 'UPDATE "organization_api_key"', `"type" = 'mcp'`);
+}
 
-  it('requires exactly the MCP default set as it stood before the new scopes', () => {
-    const required = scopesInFirstJsonbArray(sql, 'AND "scopes" @>');
-    const priorDefault = defaultAfter.filter((scope: string) => !added.includes(scope));
+function scopesFirstAddedBy(index: number): string[] {
+  const addedBefore = SCOPE_BACKFILLS.slice(0, index).flatMap((backfill) => backfill.added);
 
-    expect(new Set(required)).toEqual(new Set(priorDefault));
+  return SCOPE_BACKFILLS[index].added.filter((scope) => !addedBefore.includes(scope));
+}
+
+function scopesIntroducedAfter(index: number): string[] {
+  return SCOPE_BACKFILLS.flatMap((_, laterIndex) => (laterIndex > index ? scopesFirstAddedBy(laterIndex) : []));
+}
+
+describe.each(SCOPE_BACKFILLS.map((backfill, index) => ({ ...backfill, index })))(
+  '$tag',
+  ({ tag, added, retiredInPredicate, index }) => {
+    const statement = readMcpKeyBackfill(tag);
+    const introducedLater = scopesIntroducedAfter(index);
+    const defaultAfter = [...retiredInPredicate, ...DEFAULT_SCOPES.mcp].filter(
+      (scope: string) => !introducedLater.includes(scope)
+    );
+
+    it('requires exactly the MCP default set as it stood before the new scopes', () => {
+      const required = jsonbScopesAfter(statement, 'AND "scopes" @>');
+      const priorDefault = defaultAfter.filter((scope: string) => !added.includes(scope));
+
+      expect(new Set(required)).toEqual(new Set(priorDefault));
+    });
+
+    it('adds every scope the default gained, so a new key and a migrated key agree', () => {
+      const addedInSql = jsonbScopesAfter(statement, 'SET "scopes" =');
+      const required = jsonbScopesAfter(statement, 'AND "scopes" @>');
+
+      expect(new Set(addedInSql)).toEqual(new Set(added));
+      expect(new Set([...required, ...addedInSql])).toEqual(new Set(defaultAfter));
+    });
+
+    it('only touches mcp keys, leaving public_api:* keys alone', () => {
+      expect(statement).toContain(`"type" = 'mcp'`);
+    });
+
+    it('skips keys already holding every new scope, so re-running is a no-op', () => {
+      expect(statement).toContain(`AND NOT "scopes" @> '${JSON.stringify(added).replace(/","/g, '", "')}'::jsonb`);
+    });
+  }
+);
+
+describe('0065_learning_path_scope_access retired scopes', () => {
+  const statements = readMigrationStatements('0065_learning_path_scope_access');
+  const removal = findStatement(statements, 'UPDATE "organization_api_key"', 'SET "scopes" = "scopes" -');
+  const backfill = findStatement(statements, 'UPDATE "organization_api_key"', `"type" = 'mcp'`);
+
+  it('removes exactly the retired course import scopes from every key', () => {
+    expect(textArrayScopesAfter(removal, 'SET "scopes" = "scopes" -')).toEqual(RETIRED_SCOPES);
+    expect(textArrayScopesAfter(removal, 'WHERE "scopes" ?|')).toEqual(RETIRED_SCOPES);
   });
 
-  it('adds every scope the default gained, so a new key and a migrated key agree', () => {
-    const addedInSql = scopesInFirstJsonbArray(sql, 'SET "scopes" =');
-    const required = scopesInFirstJsonbArray(sql, 'AND "scopes" @>');
+  it('removes no scope from the OAuth tables', () => {
+    const oauthStatements = statements.filter((statement) => statement.startsWith('UPDATE "oauth_'));
 
-    expect(new Set(addedInSql)).toEqual(new Set(added));
-    expect(new Set([...required, ...addedInSql])).toEqual(new Set(defaultAfter));
+    expect(oauthStatements.length).toBeGreaterThan(0);
+    for (const statement of oauthStatements) {
+      expect(statement).not.toMatch(/"scopes" -/);
+    }
   });
 
-  it('only touches mcp keys, leaving public_api:* keys alone', () => {
-    expect(sql).toContain(`"type" = 'mcp'`);
+  it('skips keys already holding either learning path scope, so read-only stays read-only', () => {
+    expect(textArrayScopesAfter(backfill, 'AND NOT "scopes" ?|')).toEqual(LEARNING_PATH_SCOPES);
   });
+});
 
-  it('skips keys already holding every new scope, so re-running is a no-op', () => {
-    expect(sql).toContain(`AND NOT "scopes" @> '${JSON.stringify(added).replace(/","/g, '", "')}'::jsonb`);
+describe('MCP default scope coverage', () => {
+  it('gives every default MCP scope to existing keys, in the oldest tracked default or through a backfill', () => {
+    const oldestTrackedDefault = jsonbScopesAfter(readMcpKeyBackfill(SCOPE_BACKFILLS[0].tag), 'AND "scopes" @>');
+    const backfilled = SCOPE_BACKFILLS.flatMap((backfill) => backfill.added);
+    const uncovered = DEFAULT_SCOPES.mcp.filter(
+      (scope: string) => !oldestTrackedDefault.includes(scope) && !backfilled.includes(scope)
+    );
+
+    expect(uncovered).toEqual([]);
   });
 });

@@ -8248,6 +8248,10 @@
       "webhooks": {
         "read": "Çalışma alanınızdaki son etkinlikleri görüntüleyin",
         "write": "Çalışma alanınızda meydana gelen etkinlikleri anında alın"
+      },
+      "learning_paths": {
+        "read": "Öğrenme yollarını ve üyelerini görüntüleyin",
+        "write": "Öğrenme yollarını ve üyelerini oluşturun ve yönetin"
       }
     },
     "connect": {

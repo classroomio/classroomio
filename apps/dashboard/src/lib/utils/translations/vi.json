@@ -8996,6 +8996,10 @@
       "webhooks": {
         "read": "Xem các sự kiện gần đây trong không gian làm việc của bạn",
         "write": "Nhận các sự kiện theo thời gian thực trong không gian làm việc của bạn"
+      },
+      "learning_paths": {
+        "read": "Xem lộ trình học tập và các thành viên của họ",
+        "write": "Tạo và quản lý lộ trình học tập cũng như các thành viên của họ"
       }
     },
     "connect": {

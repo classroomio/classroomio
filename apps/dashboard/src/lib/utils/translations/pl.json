@@ -8996,6 +8996,10 @@
       "webhooks": {
         "read": "Wyświetlaj ostatnie zdarzenia w Twoim obszarze roboczym",
         "write": "Odbieraj zdarzenia w Twoim obszarze roboczym w czasie rzeczywistym"
+      },
+      "learning_paths": {
+        "read": "Przeglądać ścieżki nauki i ich członków",
+        "write": "Tworzyć ścieżki nauki i ich członków oraz zarządzać nimi"
       }
     },
     "connect": {
