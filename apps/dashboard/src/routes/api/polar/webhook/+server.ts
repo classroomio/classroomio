@@ -144,10 +144,7 @@ async function recordPastDue(subscriptionId: string, data: SubscriptionData) {
 }
 
 function isFullyRefunded(order: PolarOrderWebhookData) {
-  const refundedAmount = Number(order.refundedAmount ?? 0);
-  const totalAmount = order.totalAmount ?? order.amount ?? 0;
-
-  return totalAmount > 0 && refundedAmount >= totalAmount;
+  return order.status === 'refunded';
 }
 
 async function onPayload(payload: PolarWebhookPayload) {

@@ -78,11 +78,12 @@ function scanRouteFile(filePath: string): Record<string, string> {
       method: match[1].toUpperCase(),
       path: match[2]
     })),
-    ...[...source.matchAll(ON_PATTERN)].map((match) => ({
-      match,
-      method: `ON(${match[1].replace(/['"`\s[\]]/g, '')})`,
-      path: match[2]
-    }))
+    ...[...source.matchAll(ON_PATTERN)].flatMap((match) =>
+      match[1]
+        .replace(/['"`\s[\]]/g, '')
+        .split(',')
+        .map((method) => ({ match, method: method.toUpperCase(), path: match[2] }))
+    )
   ];
 
   for (const { match, method, path } of registrations) {
