@@ -153,7 +153,7 @@ export const PLAN_ENTITLEMENTS: Record<string, PlanEntitlements> = {
     academies: 1,
     templates: 1,
     aiTokens: 500_000,
-    storageBytes: GIGABYTE,
+    storageBytes: 0,
     api: {
       enabled: false,
       maxActiveKeys: 1,
@@ -167,7 +167,7 @@ export const PLAN_ENTITLEMENTS: Record<string, PlanEntitlements> = {
     academies: 1,
     templates: 25,
     aiTokens: 3_000_000,
-    storageBytes: 100 * GIGABYTE,
+    storageBytes: 50 * GIGABYTE,
     api: {
       enabled: true,
       maxActiveKeys: 5,

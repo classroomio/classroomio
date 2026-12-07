@@ -19,7 +19,7 @@ From the boss:
 3. `EARLY_ADOPTER` **stays in the code** and in the database. We never remove an org from it and never remove the plan.
 4. Everyone on the **new pricing** gets the limits shown on the **new pricing page** enforced.
 5. Polar product IDs for the new plans will be supplied later. **Work without them for now** (see phase 4).
-6. **The free plan (`BASIC`) still exists and does not change.** It is left off the pricing page on purpose, and the "Start for free" sign-up button stays. Free orgs keep today's limits (20 students and so on).
+6. **The free plan (`BASIC`) still exists and does not change.** It is shown on the pricing page, and the "Start for free" sign-up button stays. Free orgs keep today's limits (20 students and so on), except storage, which is now none.
 7. **"Monthly active learners" is now "Maximum students".** It is the same thing the code already counts today: seat-holding student memberships (`countActiveStudents` in `packages/db/src/queries/organization/organization.ts`). No activity tracking is needed.
 8. **Academies (workspaces) per plan: Starter 1, Growth 3, Scale 5, Enterprise unlimited.**
 9. **"Admin seats" is renamed "Team members".** The number counts admins and tutors together, in any mix. A limit of 2 allows 1 admin and 1 tutor, or 2 admins, or 2 tutors.
@@ -83,7 +83,7 @@ Resolved questions are in section 1. For everything below, **use the stated defa
 3. **API rate limits for Growth and Scale.** Starter has no API. _Default: reuse today's Early Adopter limits (60 reads / 20 writes per minute, 5 keys) for Growth and today's Enterprise limits (180 / 60, 25 keys) for Scale._
 4. **What happens when an Early Adopter org buys a new plan?** They would lose Early Adopter perks Starter does not have (custom domain, API, 10K students). _Default: show a confirmation that Early Adopter benefits end on switching, and end the old Early Adopter subscription in Polar so they are not billed twice (see phase 4)._
 5. **Features that do not exist on `main`:** verifiable certificates, learning paths, advanced certification programmes, native CRM, sandbox, SCIM, audit logs, SCORM/xAPI, webhook delivery log, org-level enrolment. _Default: do not build gates now. Each feature ships with its own plan gate, using the entitlement table from phase 2._ Learning paths have since landed on `main` and are gated: Early Adopter, Growth, Scale and Enterprise can create and edit paths; Free and Starter cannot.
-6. **Storage** is enforced. A new upload that would take the org past its plan's storage fails with 403 `STORAGE_LIMIT_REACHED`; orgs already over keep their media. Early Adopter gets 100 GB; Free gets 1 GB.
+6. **Storage** is enforced. A new upload that would take the org past its plan's storage fails with 403 `STORAGE_LIMIT_REACHED`; orgs already over keep their media. Early Adopter gets 50 GB; Free gets none, so Free uploads fail with 403 `STORAGE_LIMIT_REACHED`.
 7. **Over-limit behaviour.** An org already above its limit (for example 5 team members on Starter, or 250 students). _Default: block new additions only, never remove existing people. This is how the student limit already works._
 8. **Growth 14-day trial in Polar.** Dropped: no plan has a free trial (decision 11).
 9. **Interim modal until the Polar IDs arrive.** If Early Adopter leaves the modal before the new plans can be bought, nobody can pay at all. _Done: the modal already shows the Starter, Growth, Scale and Enterprise cards. Plans without a Polar product ID show **Available soon** until the IDs are filled in._

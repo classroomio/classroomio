@@ -34,6 +34,10 @@ describe('getBillingUsageMeters', () => {
     expect(storage.percent).toBe(0);
   });
 
+  it('hides storage on a plan that has none', () => {
+    expect(getBillingUsageMeters({ storageBytes: { used: 0, limit: 0 } })).toEqual([]);
+  });
+
   it('shows an unlimited resource with an empty bar', () => {
     expect(getBillingUsageMeters({ students: { used: 9000, limit: null } })).toEqual([
       { resource: 'students', used: 9000, limit: null, usedLabel: '9000', limitLabel: null, percent: 0 }

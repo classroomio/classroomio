@@ -26,7 +26,7 @@ describe('EARLY_ADOPTER snapshot', () => {
     expect(entitlements.academies).toBe(1);
     expect(entitlements.aiTokens).toBe(3_000_000);
     expect(entitlements.teamMembers).toBe(Number.POSITIVE_INFINITY);
-    expect(entitlements.storageBytes).toBe(100 * 1024 ** 3);
+    expect(entitlements.storageBytes).toBe(50 * 1024 ** 3);
     expect(entitlements.api).toEqual({
       enabled: true,
       maxActiveKeys: 5,
@@ -60,7 +60,8 @@ describe('EARLY_ADOPTER snapshot', () => {
         PLAN_FEATURE.YOUTUBE_CAPTIONS,
         PLAN_FEATURE.LEARNING_PATHS,
         PLAN_FEATURE.VERIFIABLE_CERTIFICATES,
-        PLAN_FEATURE.ORG_ENROLLMENT
+        PLAN_FEATURE.ORG_ENROLLMENT,
+        PLAN_FEATURE.SCORM
       ].sort()
     );
   });
@@ -75,7 +76,8 @@ describe('EARLY_ADOPTER snapshot', () => {
     expect(getMcpAutomationLimits(PLAN.EARLY_ADOPTER).maxActiveKeys).toBe(5);
     expect(getLicenseFeaturesForPlan(PLAN.EARLY_ADOPTER)).toEqual([
       LICENSE_FEATURE.CUSTOM_DOMAIN,
-      LICENSE_FEATURE.CUSTOM_BRANDING
+      LICENSE_FEATURE.CUSTOM_BRANDING,
+      LICENSE_FEATURE.SCORM
     ]);
   });
 });
@@ -215,11 +217,11 @@ describe('storage limits', () => {
   const GIGABYTE = 1024 ** 3;
 
   it('gives each plan its included storage', () => {
-    expect(getPlanLimit('storageBytes', PLAN.BASIC)).toBe(GIGABYTE);
+    expect(getPlanLimit('storageBytes', PLAN.BASIC)).toBe(0);
     expect(getPlanLimit('storageBytes', PLAN.STARTER)).toBe(25 * GIGABYTE);
     expect(getPlanLimit('storageBytes', PLAN.GROWTH)).toBe(250 * GIGABYTE);
     expect(getPlanLimit('storageBytes', PLAN.SCALE)).toBe(1024 * GIGABYTE);
-    expect(getPlanLimit('storageBytes', PLAN.EARLY_ADOPTER)).toBe(100 * GIGABYTE);
+    expect(getPlanLimit('storageBytes', PLAN.EARLY_ADOPTER)).toBe(50 * GIGABYTE);
     expect(getPlanLimit('storageBytes', PLAN.ENTERPRISE)).toBe(Number.POSITIVE_INFINITY);
   });
 

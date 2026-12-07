@@ -22,6 +22,14 @@ export async function assertStorageCapacityOrThrow(orgId: string, incomingBytes:
 
   if (usedBytes + incomingBytes <= limitBytes) return;
 
+  if (limitBytes <= 0) {
+    throw new AppError(
+      'Uploading videos and documents requires a paid plan. Embed videos from YouTube or Vimeo instead.',
+      ErrorCodes.STORAGE_LIMIT_REACHED,
+      403
+    );
+  }
+
   const limitLabel = formatStorageBytes(limitBytes);
   throw new AppError(
     `This organization has reached its ${limitLabel} storage limit. Upgrade your plan or delete media to upload more.`,

@@ -1,3 +1,40 @@
+import { ARFEEN_KHAN_CREDENTIALS, ARFEEN_KHAN_QUOTE, CUSTOMER_CARDS as CUSTOMER_GRID_CARDS } from './customers';
+import {
+  CLOUD_PRICING_PLANS,
+  FREE_MIGRATION_PROMISE,
+  FREE_PRICING_PLAN,
+  PLAN,
+  PRICING_COMPARE_TABLE,
+  SELF_HOSTED_PRICING_PLANS,
+  formatUsd,
+  getStudentLimit,
+  getYearlyPricePerMonth,
+  type CloudPricingPlan,
+  type PricingCompareSection,
+  type PricingCompareValue,
+  type PricingFeature
+} from '@cio/utils/plans';
+
+function getPricedPlan(planName: string) {
+  const plan = CLOUD_PRICING_PLANS.find((candidate) => candidate.plan === planName);
+  const yearlyPricePerMonth = plan ? getYearlyPricePerMonth(plan) : null;
+  if (!plan || plan.monthlyPrice === null || yearlyPricePerMonth === null) {
+    throw new Error(`${planName} has no self-serve price`);
+  }
+
+  const learners = getStudentLimit(planName).toLocaleString('en-US');
+
+  return { monthly: formatUsd(plan.monthlyPrice), yearlyPerMonth: formatUsd(yearlyPricePerMonth), learners };
+}
+
+function describePricing(): string {
+  const starter = getPricedPlan(PLAN.STARTER);
+  const growth = getPricedPlan(PLAN.GROWTH);
+  const scale = getPricedPlan(PLAN.SCALE);
+
+  return `There are four plans. Billed yearly, Starter is ${starter.yearlyPerMonth} a month for ${starter.learners} monthly active learners, Growth is ${growth.yearlyPerMonth} for ${growth.learners} with your own domain, the API and webhooks, and Scale is ${scale.yearlyPerMonth} for ${scale.learners}. Month to month they are ${starter.monthly}, ${growth.monthly} and ${scale.monthly}, so yearly billing is half price. Enterprise is priced by quote and includes SSO.`;
+}
+
 export const FAQ_ITEMS = [
   {
     question: 'What is ClassroomIO?',
@@ -7,8 +44,7 @@ export const FAQ_ITEMS = [
   },
   {
     question: 'How does ClassroomIO pricing work?',
-    answer:
-      'There are four plans. Billed yearly, Starter is $39 a month for 200 monthly active learners, Growth is $79 for 1,000 with your own domain, the API and webhooks, and Scale is $190 for 5,000. Month to month they are $78, $158 and $380, so yearly billing is half price. Enterprise is priced by quote and includes SSO.'
+    answer: describePricing()
   },
   {
     question: 'Can I use my own domain and branding?',
@@ -43,6 +79,7 @@ export interface StoryVideo {
   src: string;
   poster: string;
   title: string;
+  duration?: string;
 }
 
 export interface StorySlide {
@@ -82,7 +119,8 @@ export const STORY_SLIDES: StorySlide[] = [
     video: {
       src: 'https://assets.cdn.clsrio.com/www/home/andrew-bedell-sensorhubb-website.mp4',
       poster: '/home/images/sensorhubb-poster.webp',
-      title: 'Andrew Bedell on building SensorHubb customer training with ClassroomIO'
+      title: 'Andrew Bedell on building SensorHubb customer training with ClassroomIO',
+      duration: '1:39'
     },
     stats: [
       { label: '5 stars', detail: 'What Andrew would give ClassroomIO' },
@@ -103,9 +141,8 @@ export const STORY_SLIDES: StorySlide[] = [
       hasPlay: true,
       storyLength: 'Customer story · 2:52'
     },
-    quote:
-      '“The test was simple: can I change this myself, and can I keep what is mine private? ClassroomIO was the first thing that answered yes to both.”',
-    person: 'Arfeen Khan',
+    quote: `“${ARFEEN_KHAN_QUOTE}”`,
+    person: 'Arfeen Khan · Founder, Incredible You',
     logo: {
       src: '/home/images/arfeen-hkan.png',
       alt: 'Arfeen Khan'
@@ -113,7 +150,8 @@ export const STORY_SLIDES: StorySlide[] = [
     video: {
       src: 'https://assets.cdn.clsrio.com/www/home/arfeen-khan-testimonial.mp4',
       poster: '/home/images/arfeen-khan-poster.webp',
-      title: 'Arfeen Khan on teaching with ClassroomIO'
+      title: 'Arfeen Khan on teaching with ClassroomIO',
+      duration: '2:52'
     },
     stats: [
       { label: 'Paid and free', detail: 'Training classes set up for their clients' },
@@ -203,6 +241,8 @@ export const CUSTOMER_CARDS: CustomerCard[] = [
   }
 ];
 
+type CtaStyle = 'blue' | 'line';
+
 export interface PricingPlan {
   name: string;
   description: string;
@@ -213,218 +253,126 @@ export interface PricingPlan {
   yearlyBill?: string;
   customBill?: string;
   chip: string;
-  cta: { text: string; href: string; style: 'blue' | 'line' };
-  features: Array<{ text: string; isPlus?: boolean }>;
+  cta: { text: string; href: string; style: CtaStyle };
+  features: PricingFeature[];
   isMain?: boolean;
   isEnterprise?: boolean;
   delay: string;
   tag?: string;
 }
 
-export const CLOUD_PLANS: PricingPlan[] = [
-  {
-    name: 'Starter',
-    description: 'For teams launching their first academy.',
-    monthlyPrice: '78',
-    yearlyPrice: '39',
-    monthlyBill: 'Billed monthly',
-    yearlyBill: 'Billed $468 a year',
-    chip: '200 monthly active learners',
-    cta: { text: 'Get started', href: '/signup', style: 'line' },
-    delay: '0s',
-    features: [
-      { text: '2 team members' },
-      { text: 'Unlimited courses and video streaming' },
-      { text: 'Custom branding and branded certificates' },
-      { text: 'All quiz question types' },
-      { text: 'Multi-language courses' },
-      { text: 'Video transcription and AI assistant' },
-      { text: 'MCP server with 3M AI tokens a month' },
-      { text: 'CSV bulk import' },
-      { text: 'Basic analytics and email support' }
-    ]
-  },
-  {
-    name: 'Growth',
-    tag: 'Most popular',
-    description: 'The main plan, with your own domain and the API.',
-    monthlyPrice: '158',
-    yearlyPrice: '79',
-    monthlyBill: 'Billed monthly',
-    yearlyBill: 'Billed $948 a year',
-    chip: '1,000 monthly active learners',
-    cta: { text: 'Get started', href: '/signup', style: 'blue' },
-    isMain: true,
-    delay: '.08s',
-    features: [
-      { text: 'Everything in Starter, plus:', isPlus: true },
-      { text: '5 team members' },
-      { text: 'Custom domain with SSL' },
-      { text: 'Remove ClassroomIO branding' },
-      { text: 'REST API, webhooks and Zapier' },
-      { text: 'Multiple academies' },
-      { text: 'Verifiable certificates with expiry and renewal' },
-      { text: 'Learning paths with prerequisites' },
-      { text: 'Organisation-level enrolment' },
-      { text: 'Advanced analytics and priority email support' }
-    ]
-  },
-  {
-    name: 'Scale',
-    description: 'For larger programmes running several academies.',
-    monthlyPrice: '380',
-    yearlyPrice: '190',
-    monthlyBill: 'Billed monthly',
-    yearlyBill: 'Billed $2,280 a year',
-    chip: '5,000 monthly active learners',
-    cta: { text: 'Get started', href: '/signup', style: 'line' },
-    delay: '.16s',
-    features: [
-      { text: 'Everything in Growth, plus:', isPlus: true },
-      { text: '15 team members' },
-      { text: '10M AI tokens a month' },
-      { text: 'Advanced certification programmes' },
-      { text: 'Higher API rate limits and a webhook delivery log' },
-      { text: 'Native CRM integration' },
-      { text: 'Sandbox environment' },
-      { text: 'Named contact' }
-    ]
-  },
-  {
-    name: 'Enterprise',
-    description: 'For more than 5,000 learners, with SSO and an SLA.',
-    customPrice: 'Custom',
-    customBill: 'Annual contract, priced by learner band',
-    chip: 'Above 5,000 learners',
-    cta: { text: 'Talk to sales', href: 'https://cal.com/classroomio/enterprise', style: 'line' },
-    isEnterprise: true,
-    delay: '.24s',
-    features: [
-      { text: 'Everything in Scale, plus:', isPlus: true },
-      { text: 'Unlimited team members' },
-      { text: 'SSO (OIDC) and SCIM' },
-      { text: 'Audit logs and an SLA' },
-      { text: 'Custom data residency' },
-      { text: 'SCORM and xAPI' },
-      { text: 'Security review support, DPA and custom contract' },
-      { text: 'Free migration from any LMS and onboarding' }
-    ]
+const ENTERPRISE_SALES_LINK = 'https://cal.com/classroomio/enterprise';
+
+const PLAN_CARD_DELAYS = ['0s', '.08s', '.16s', '.24s'];
+
+function toPricingPlan(plan: CloudPricingPlan, index: number): PricingPlan {
+  const delay = PLAN_CARD_DELAYS[index] ?? '0s';
+  const yearlyPricePerMonth = getYearlyPricePerMonth(plan);
+
+  if (plan.monthlyPrice === null || plan.yearlyPrice === null || yearlyPricePerMonth === null) {
+    return {
+      name: plan.name,
+      description: plan.description,
+      customPrice: plan.customPrice,
+      customBill: plan.customBill,
+      chip: plan.learnersLabel,
+      cta: { text: 'Talk to sales', href: ENTERPRISE_SALES_LINK, style: 'line' },
+      features: plan.features,
+      isEnterprise: true,
+      delay
+    };
   }
-];
 
-export const SELF_HOSTED_PLANS = [
-  {
-    name: 'Community',
-    description: 'Run ClassroomIO on your own servers.',
-    price: 'Free',
-    priceSuffix: 'forever',
-    cta: { text: 'View on GitHub', href: 'https://github.com/classroomio/classroomio', style: 'line' as const },
-    delay: '0s',
-    features: [{ text: 'AGPL-3.0 licence' }, { text: 'Self-hosting guide' }, { text: 'Community support' }]
-  },
-  {
-    name: 'Self-hosted License',
-    description: 'A commercial licence for one organisation.',
-    price: '$1,999',
-    priceSuffix: '/year',
-    cta: { text: 'Get a license', href: 'https://cal.com/classroomio/enterprise', style: 'blue' as const },
-    isMain: true,
-    delay: '.08s',
-    features: [
-      { text: 'Commercial licence, so your changes can stay private' },
-      { text: 'Unlimited learners' },
-      { text: 'Email support' },
-      { text: 'Help with upgrades' }
-    ]
-  },
-  {
-    name: 'Enterprise',
-    description: 'Cloud or self-hosted, with an SLA.',
-    price: '$6,000',
-    priceSuffix: '/year and up',
-    cta: { text: 'Talk to sales', href: 'https://cal.com/classroomio/enterprise', style: 'line' as const },
-    delay: '.16s',
-    features: [
-      { text: 'Everything in Self-hosted License, plus:', isPlus: true },
-      { text: 'SSO and an SLA' },
-      { text: 'Priority support and a named contact' },
-      { text: 'Free migration from any LMS' },
-      { text: 'Onboarding' }
-    ]
-  }
-];
-
-export type CompareValue = string | boolean;
-
-export interface CompareRow {
-  feature: string;
-  badge?: string;
-  values: CompareValue[];
+  return {
+    name: plan.name,
+    tag: plan.isPopular ? 'Most popular' : undefined,
+    description: plan.description,
+    monthlyPrice: String(plan.monthlyPrice),
+    yearlyPrice: String(yearlyPricePerMonth),
+    monthlyBill: 'Billed monthly',
+    yearlyBill: `Billed ${formatUsd(plan.yearlyPrice)} a year`,
+    chip: plan.learnersLabel,
+    cta: { text: 'Get started', href: '/signup', style: plan.isPopular ? 'blue' : 'line' },
+    isMain: plan.isPopular,
+    delay,
+    features: plan.features
+  };
 }
 
-export interface CompareSection {
-  title: string;
-  rows: CompareRow[];
-}
+export const CLOUD_PLANS: PricingPlan[] = CLOUD_PRICING_PLANS.map(toPricingPlan);
 
-export const COMPARE_PLAN_HEADERS = [
-  { key: 'feature', label: 'Features', sub: 'What each plan includes', isFeature: true },
-  { key: 'starter', label: 'Starter', monthly: '78', yearly: '39', displayYearly: '$39', sub: 'a month' },
-  {
-    key: 'growth',
-    label: 'Growth',
-    monthly: '158',
-    yearly: '79',
-    displayYearly: '$79',
+const SELF_HOSTED_CTAS: Array<{ text: string; href: string; style: CtaStyle }> = [
+  { text: 'View on GitHub', href: 'https://github.com/classroomio/classroomio', style: 'line' },
+  { text: 'Get a license', href: 'https://cal.com/classroomio/self-hosted-license', style: 'blue' },
+  { text: 'Talk to sales', href: ENTERPRISE_SALES_LINK, style: 'line' }
+];
+
+export const SELF_HOSTED_PLANS = SELF_HOSTED_PRICING_PLANS.map((plan, index) => ({
+  ...plan,
+  cta: SELF_HOSTED_CTAS[index],
+  isMain: SELF_HOSTED_CTAS[index].style === 'blue',
+  delay: PLAN_CARD_DELAYS[index] ?? '0s'
+}));
+
+export type CompareValue = PricingCompareValue;
+
+export type CompareSection = PricingCompareSection;
+
+type ComparePlanHeader = {
+  key: string;
+  label: string;
+  sub: string;
+  isFeature?: boolean;
+  isMain?: boolean;
+  monthly?: string;
+  yearly?: string;
+  displayYearly?: string;
+  custom?: string;
+};
+
+function toComparePlanHeader(plan: CloudPricingPlan): ComparePlanHeader {
+  const yearlyPricePerMonth = getYearlyPricePerMonth(plan);
+
+  if (plan.monthlyPrice === null || yearlyPricePerMonth === null) {
+    return { key: plan.plan.toLowerCase(), label: plan.name, custom: plan.customPrice, sub: 'annual' };
+  }
+
+  return {
+    key: plan.plan.toLowerCase(),
+    label: plan.name,
+    monthly: String(plan.monthlyPrice),
+    yearly: String(yearlyPricePerMonth),
+    displayYearly: formatUsd(yearlyPricePerMonth),
     sub: 'a month',
-    isMain: true
-  },
-  { key: 'scale', label: 'Scale', monthly: '380', yearly: '190', displayYearly: '$190', sub: 'a month' },
-  { key: 'enterprise', label: 'Enterprise', custom: 'Custom', sub: 'annual' }
-] as const;
+    isMain: plan.isPopular
+  };
+}
 
-export const COMPARE_TABLE: CompareSection[] = [
-  {
-    title: 'Usage',
-    rows: [
-      { feature: 'Maximum learners', values: ['200', '1,000', '5,000', 'Above 5,000'] },
-      { feature: 'Team members', values: ['2', '5', '15', 'Unlimited'] },
-      { feature: 'Number of academies', values: ['1', '3', '5', 'Unlimited'] },
-      { feature: 'Courses', values: ['Unlimited', 'Unlimited', 'Unlimited', 'Unlimited'] },
-      { feature: 'Video streaming', values: ['Unlimited', 'Unlimited', 'Unlimited', 'Unlimited'] },
-      { feature: 'Included storage', values: ['25 GB', '250 GB', '1 TB', 'Custom'] },
-      { feature: 'AI tokens a month', values: ['3M', '5M', '10M', 'Custom'] }
-    ]
-  },
-  {
-    title: 'Courses and certificates',
-    rows: [
-      { feature: 'All quiz question types', values: [true, true, true, true] },
-      { feature: 'Video transcription and AI assistant', values: [true, true, true, true] },
-      { feature: 'Multi-language', values: [true, true, true, true] },
-      { feature: 'MCP server', values: [true, true, true, true] },
-      { feature: 'Branded certificates', values: [true, true, true, true] },
-      { feature: 'Verifiable certificates', values: [false, true, true, true] },
-      { feature: 'Learning paths with prerequisites', values: [false, true, true, true] },
-      { feature: 'Advanced certification programmes', values: [false, false, true, true] }
-    ]
-  },
-  {
-    title: 'Brand and integrations',
-    rows: [
-      { feature: 'Custom branding', values: [true, true, true, true] },
-      { feature: 'Custom domain with SSL', values: [false, true, true, true] },
-      { feature: 'Remove ClassroomIO branding', values: [false, true, true, true] },
-      { feature: 'REST API, webhooks and Zapier', values: [false, true, true, true] },
-      { feature: 'Native CRM integration', values: [false, false, true, true] }
-    ]
-  },
-  {
-    title: 'Security and support',
-    rows: [
-      { feature: 'SSO (OIDC) and SCIM', values: [false, false, false, true] },
-      { feature: 'Audit logs and SLA', values: [false, false, false, true] },
-      { feature: 'Support', values: ['Email', 'Priority email', 'Named contact', 'Priority, named contact'] }
-    ]
-  }
+export const COMPARE_PLAN_HEADERS: ComparePlanHeader[] = [
+  { key: 'feature', label: 'Features', sub: 'What each plan includes', isFeature: true },
+  { key: 'free', label: FREE_PRICING_PLAN.name, custom: '$0', sub: 'forever' },
+  ...CLOUD_PRICING_PLANS.map(toComparePlanHeader)
 ];
+
+export const COMPARE_TABLE: CompareSection[] = PRICING_COMPARE_TABLE;
+
+export { FREE_MIGRATION_PROMISE, FREE_PRICING_PLAN };
+
+const ARFEEN_KHAN_CARD = CUSTOMER_GRID_CARDS.find((card) => card.person === 'Arfeen Khan');
+
+export const PRICING_TESTIMONIAL = ARFEEN_KHAN_CARD
+  ? {
+      quote: ARFEEN_KHAN_QUOTE,
+      person: ARFEEN_KHAN_CARD.person,
+      role: ARFEEN_KHAN_CARD.role,
+      company: ARFEEN_KHAN_CARD.company,
+      credentials: ARFEEN_KHAN_CREDENTIALS,
+      photo: ARFEEN_KHAN_CARD.image
+    }
+  : null;
+
+export function findStoryVideo(personName: string): StoryVideo | null {
+  const slide = STORY_SLIDES.find((candidate) => candidate.person.startsWith(personName));
+
+  return slide?.video ?? null;
+}

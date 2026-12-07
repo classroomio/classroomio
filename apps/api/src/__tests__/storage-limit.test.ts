@@ -45,9 +45,9 @@ describe('assertStorageCapacityOrThrow', () => {
     });
   });
 
-  it('gives Early Adopter 100 GB', async () => {
+  it('gives Early Adopter 50 GB', async () => {
     mocks.getActiveOrganizationPlan.mockResolvedValue({ planName: 'EARLY_ADOPTER' });
-    mocks.sumOrganizationStorageBytes.mockResolvedValue(99 * GIGABYTE);
+    mocks.sumOrganizationStorageBytes.mockResolvedValue(49 * GIGABYTE);
 
     await expect(assertStorageCapacityOrThrow('org-1', GIGABYTE)).resolves.toBeUndefined();
     await expect(assertStorageCapacityOrThrow('org-1', 2 * GIGABYTE)).rejects.toMatchObject({

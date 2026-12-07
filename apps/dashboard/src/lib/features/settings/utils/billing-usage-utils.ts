@@ -31,6 +31,7 @@ export function getBillingUsageMeters(limits: OrgUsageLimits | null | undefined)
   return BILLING_USAGE_RESOURCES.flatMap((resource) => {
     const usage = limits?.[resource];
     if (!usage) return [];
+    if (resource === 'storageBytes' && usage.limit === 0) return [];
 
     const usedLabel = formatUsageValue(resource, usage.used);
     const limitLabel = usage.limit === null ? null : formatUsageValue(resource, usage.limit);

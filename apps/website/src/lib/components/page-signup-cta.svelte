@@ -1,7 +1,7 @@
 <script lang="ts">
   import { Button } from '@cio/ui/base/button';
   import { MachineBrandStand, MachineGlassBox, MachineRepeater } from '@cio/ui/custom/animation/machines';
-  import { PLANS } from '@cio/utils/plans';
+  import { CLOUD_PRICING_PLANS, PLAN, formatUsd, getYearlyPricePerMonth } from '@cio/utils/plans';
 
   type Variant = 'expert' | 'pricing' | 'brand';
 
@@ -16,7 +16,9 @@
 
   let { header = '', subText = '', btnLabel = '', link = '', demo = true, variant = 'expert' }: Props = $props();
 
-  const glassBoxPrice = `${PLANS.EARLY_ADOPTER.PRICE.CURRENCY}${PLANS.EARLY_ADOPTER.PRICE.MONTHLY}/mo`;
+  const starterPlan = CLOUD_PRICING_PLANS.find((plan) => plan.plan === PLAN.STARTER);
+  const starterPricePerMonth = starterPlan ? getYearlyPricePerMonth(starterPlan) : null;
+  const glassBoxPrice = starterPricePerMonth === null ? '' : `${formatUsd(starterPricePerMonth)}/mo`;
   const isBrand = $derived(variant === 'brand');
 
   const LAYOUT_CLASS: Record<Variant, string> = {

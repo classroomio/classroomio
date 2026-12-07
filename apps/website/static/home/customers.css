@@ -536,6 +536,42 @@
 .cs-video:hover img {
   transform: scale(1.03);
 }
+.cs-side {
+  position: sticky;
+  top: 96px;
+  display: grid;
+  gap: 16px;
+}
+.cs-side .cs-aside {
+  position: static;
+}
+.cs-watch-poster {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--panel);
+  cursor: pointer;
+}
+.cs-watch-poster img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 1.2s var(--ease);
+}
+.cs-watch-poster:hover img {
+  transform: scale(1.03);
+}
+.cs-watch-btn {
+  gap: 8px;
+  justify-self: start;
+}
 .cs-aside {
   position: sticky;
   top: 96px;
@@ -583,6 +619,10 @@
 @media (max-width: 900px) {
   .cs-grid {
     grid-template-columns: 1fr;
+  }
+  .cs-side {
+    position: static;
+    order: -1;
   }
   .cs-aside {
     position: static;
