@@ -8969,10 +8969,6 @@
         "read": "Xem bài nộp và điểm",
         "write": "Chấm bài nộp và quản lý điểm"
       },
-      "cohorts": {
-        "read": "Xem các nhóm học",
-        "write": "Tạo và quản lý nhóm học"
-      },
       "audience": {
         "read": "Xem đối tượng của bạn",
         "write": "Thêm và quản lý đối tượng của bạn"
@@ -9000,6 +8996,10 @@
       "learning_paths": {
         "read": "Xem lộ trình học tập và các thành viên của họ",
         "write": "Tạo và quản lý lộ trình học tập cũng như các thành viên của họ"
+      },
+      "cohorts": {
+        "read": "Xem các nhóm học và các thành viên của họ",
+        "write": "Tạo và quản lý các nhóm học và các thành viên của họ"
       }
     },
     "connect": {

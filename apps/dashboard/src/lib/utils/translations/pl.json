@@ -8969,10 +8969,6 @@
         "read": "Przeglądać zgłoszenia i oceny",
         "write": "Oceniać zgłoszenia i zarządzać ocenami"
       },
-      "cohorts": {
-        "read": "Przeglądać kohorty",
-        "write": "Tworzyć kohorty i zarządzać nimi"
-      },
       "audience": {
         "read": "Przeglądać Twoich odbiorców",
         "write": "Dodawać odbiorców i zarządzać nimi"
@@ -9000,6 +8996,10 @@
       "learning_paths": {
         "read": "Przeglądać ścieżki nauki i ich członków",
         "write": "Tworzyć ścieżki nauki i ich członków oraz zarządzać nimi"
+      },
+      "cohorts": {
+        "read": "Przeglądać kohorty i ich członków",
+        "write": "Tworzyć kohorty i ich członków oraz zarządzać nimi"
       }
     },
     "connect": {

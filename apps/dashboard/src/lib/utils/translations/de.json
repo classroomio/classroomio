@@ -8969,10 +8969,6 @@
         "read": "Abgaben und Bewertungen ansehen",
         "write": "Abgaben bewerten und Bewertungen verwalten"
       },
-      "cohorts": {
-        "read": "Kohorten ansehen",
-        "write": "Kohorten erstellen und verwalten"
-      },
       "audience": {
         "read": "Deine Zielgruppe ansehen",
         "write": "Deine Zielgruppe hinzufügen und verwalten"
@@ -9000,6 +8996,10 @@
       "learning_paths": {
         "read": "Lernpfade und ihre Mitglieder ansehen",
         "write": "Lernpfade und ihre Mitglieder erstellen und verwalten"
+      },
+      "cohorts": {
+        "read": "Kohorten und ihre Mitglieder ansehen",
+        "write": "Kohorten und ihre Mitglieder erstellen und verwalten"
       }
     },
     "connect": {

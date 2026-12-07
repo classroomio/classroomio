@@ -8969,10 +8969,6 @@
         "read": "Ver entregas y calificaciones",
         "write": "Calificar entregas y gestionar calificaciones"
       },
-      "cohorts": {
-        "read": "Ver cohortes",
-        "write": "Crear y gestionar cohortes"
-      },
       "audience": {
         "read": "Ver tu audiencia",
         "write": "Añadir y gestionar tu audiencia"
@@ -9000,6 +8996,10 @@
       "learning_paths": {
         "read": "Ver rutas de aprendizaje y sus miembros",
         "write": "Crear y gestionar rutas de aprendizaje y sus miembros"
+      },
+      "cohorts": {
+        "read": "Ver cohortes y sus miembros",
+        "write": "Crear y gestionar cohortes y sus miembros"
       }
     },
     "connect": {

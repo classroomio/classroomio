@@ -8969,10 +8969,6 @@
         "read": "Consulter les soumissions et les notes",
         "write": "Noter les soumissions et gérer les notes"
       },
-      "cohorts": {
-        "read": "Consulter les cohortes",
-        "write": "Créer et gérer des cohortes"
-      },
       "audience": {
         "read": "Consulter votre audience",
         "write": "Ajouter et gérer votre audience"
@@ -9000,6 +8996,10 @@
       "learning_paths": {
         "read": "Consulter les parcours d'apprentissage et leurs membres",
         "write": "Créer et gérer des parcours d'apprentissage et leurs membres"
+      },
+      "cohorts": {
+        "read": "Consulter les cohortes et leurs membres",
+        "write": "Créer et gérer des cohortes et leurs membres"
       }
     },
     "connect": {
