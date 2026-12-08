@@ -5,7 +5,6 @@
   import EyeIcon from '@lucide/svelte/icons/eye';
   import EyeOffIcon from '@lucide/svelte/icons/eye-off';
   import * as DropdownMenu from '@cio/ui/base/dropdown-menu';
-  import { IconButton } from '@cio/ui/custom/icon-button';
   import CreateCourseButton from '$features/course/components/create-course-button.svelte';
   import { courseTemplateApi } from '$features/course/api';
   import { templateCardSubtitle, templateTypeBadge } from '$features/course/utils/template-display';
@@ -75,14 +74,11 @@
             {$t('course_templates.row.gallery')}
           </a>
           <DropdownMenu.Root>
-            <DropdownMenu.Trigger>
-              <IconButton
-                variant="secondary"
-                class="rounded-l-none border-l"
-                aria-label={$t('course_templates.row.gallery_options')}
-              >
-                <ChevronDownIcon size={16} />
-              </IconButton>
+            <DropdownMenu.Trigger
+              class="ui:bg-secondary ui:text-secondary-foreground ui:hover:bg-secondary/80 ui:border-border inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-r-md border-l"
+              aria-label={$t('course_templates.row.gallery_options')}
+            >
+              <ChevronDownIcon size={16} />
             </DropdownMenu.Trigger>
             <DropdownMenu.Content align="end">
               {#if galleryHidden}
