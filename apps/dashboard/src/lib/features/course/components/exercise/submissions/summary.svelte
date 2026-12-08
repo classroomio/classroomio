@@ -11,6 +11,7 @@
   import type { ExerciseSubmissions } from './types';
   import type { AnswerData, ExerciseQuestionLabels, ExerciseSubmissionModel } from '@cio/question-types';
   import { toExerciseQuestionModel } from '../question-type-utils';
+  import QuestionOrderTable from './question-order-table.svelte';
   import { getExerciseSectionDisplayTitle } from '$features/course/utils/exercise-section-utils';
 
   interface Props {
@@ -146,5 +147,7 @@
         }}
       />
     {/if}
+
+    <QuestionOrderTable />
   </div>
 {/if}

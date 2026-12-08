@@ -69,6 +69,8 @@ export interface QuestionnaireState {
   sectionDisplayMode: ExerciseSectionDisplayMode;
   totalSubmissions: number;
   allowMultipleAttempts?: boolean;
+  randomizeQuestionOrder?: boolean;
+  randomizeOptionOrder?: boolean;
   completionPolicy?: 'submitted' | 'passed' | 'none';
   passThreshold?: number | null;
   slug?: string | null;
@@ -104,6 +106,8 @@ export const questionnaire: Writable<QuestionnaireState> = writable({
   sectionDisplayMode: 'one_question',
   totalSubmissions: 0,
   allowMultipleAttempts: false,
+  randomizeQuestionOrder: false,
+  randomizeOptionOrder: false,
   completionPolicy: 'submitted',
   passThreshold: 100,
   slug: ''

@@ -9,8 +9,15 @@
   import { t } from '$lib/utils/functions/translations';
   import type { SubmissionIdData } from '$features/course/utils/types';
   import type { AnswerData } from '@cio/question-types';
+  import {
+    applyPresentedOrder,
+    getPresentedOrder,
+    getSeenPositions,
+    type OrderView
+  } from '$features/course/utils/presented-order-utils';
 
   import Preview from './preview.svelte';
+  import OrderViewTabs from './submissions/order-view-tabs.svelte';
   import * as Dialog from '@cio/ui/base/dialog';
   import { TextareaField } from '@cio/ui/custom/textarea-field';
   import { Button } from '@cio/ui/base/button';
@@ -61,7 +68,7 @@
   let isDeleting = $state(false);
 
   const maxPoints = $derived(getMaxPoints(data.questions));
-  const sortedQuestions = $derived(
+  const authoredQuestions = $derived(
     Array.isArray(data.questions)
       ? [...data.questions]
           .sort((a, b) => a.order - b.order)
@@ -71,6 +78,23 @@
           }))
       : []
   );
+  const presentedOrder = $derived(getPresentedOrder(data));
+  let orderView = $state<OrderView>('authored');
+  const sortedQuestions = $derived(
+    orderView === 'seen' ? applyPresentedOrder(authoredQuestions, presentedOrder) : authoredQuestions
+  );
+  const seenAsBadges = $derived.by(() => {
+    if (orderView !== 'authored') return {};
+
+    const positions = getSeenPositions(authoredQuestions, presentedOrder);
+
+    return Object.fromEntries(
+      Object.entries(positions).map(([questionId, position]) => [
+        questionId,
+        t.get('course.navItem.lessons.exercises.all_exercises.seen_as', { number: position })
+      ])
+    );
+  });
 
   let answersToDisplay = $state<Record<string, AnswerData>>({});
 
@@ -268,6 +292,7 @@
             bind:isGradeWithAI
             bind:isLoading
             disableGrading={false}
+            questionBadges={seenAsBadges}
           />
         {/if}
       </div>
@@ -342,6 +367,11 @@
               </div>
             {/if}
           </div>
+          {#if presentedOrder}
+            <div class="px-3 py-2">
+              <OrderViewTabs bind:value={orderView} showLabel />
+            </div>
+          {/if}
           <!-- <div class="flex items-center space-x-4 text-sm px-3 py-2">
         <p class="dark:text-white text-sm text-gray-500 font-semibold">Assesment Type:</p>
         <Tag
