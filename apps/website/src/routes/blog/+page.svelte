@@ -54,10 +54,10 @@
   };
 
   const CATEGORY_LABELS: Record<CategoryKey, string> = {
+    product: 'Product Updates',
     elearning: 'E-learning',
     lms: 'LMS',
     ai: 'Artificial Intelligence',
-    product: 'Product Updates',
     edtech: 'EdTech',
     partner: 'Partner Training',
     onboarding: 'Customer Onboarding',
