@@ -72,7 +72,7 @@ Your team stays in control of what gets published. The assistant just does the c
 
 Here is how the three fit together for a single new customer:
 
-1. **The deal closes.** A Zapier rule adds the customer's 14 users to a new cohort and enrolls each one in the path for their role.
+1. **The deal closes.** A Zapier rule adds the customer's 14 users to a cohort you prepared earlier and enrolls each one in an existing course for their role.
 2. **Welcome emails go out** the same day, sent through ClassroomIO with your organization's name in the message.
 3. **Users work through the basics.** As each one finishes a course, a webhook updates their record in your CRM.
 4. **A learner earns a certificate.** Another webhook shows a "certified" badge on their support profile.
