@@ -470,16 +470,20 @@ export async function listRelatedPublishedSitePosts(
   limit: number,
   dbClient: DbOrTxClient = db
 ): Promise<TSitePublicPostRow[]> {
-  const sharesTag =
+  const sharesTagOrder =
     tagIds.length === 0
-      ? sql<boolean>`false`
-      : sql<boolean>`exists (select 1 from ${schema.sitePostTag} where ${schema.sitePostTag.postId} = ${schema.sitePost.id} and ${inArray(schema.sitePostTag.tagId, tagIds)})`;
+      ? []
+      : [
+          desc(
+            sql<boolean>`exists (select 1 from ${schema.sitePostTag} where ${schema.sitePostTag.postId} = ${schema.sitePost.id} and ${inArray(schema.sitePostTag.tagId, tagIds)})`
+          )
+        ];
 
   const rows = await dbClient
     .select(publicColumns)
     .from(schema.sitePost)
     .where(and(publishedCondition(siteId), ne(schema.sitePost.id, postId)))
-    .orderBy(desc(sharesTag), desc(schema.sitePost.publishAt), asc(schema.sitePost.id))
+    .orderBy(...sharesTagOrder, desc(schema.sitePost.publishAt), asc(schema.sitePost.id))
     .limit(limit);
 
   return attachTags(rows, dbClient);
