@@ -7910,6 +7910,9 @@
     "row": {
       "heading": "Utwórz nowy kurs",
       "gallery": "Galeria szablonów",
+      "gallery_options": "Opcje galerii szablonów",
+      "hide_gallery": "Ukryj galerię",
+      "show_gallery": "Pokaż galerię",
       "yours": "Twoje kursy",
       "blank": "Pusty kurs",
       "blank_subtitle": "Zacznij od zera"

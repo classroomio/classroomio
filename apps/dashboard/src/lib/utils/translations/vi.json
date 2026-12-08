@@ -7910,6 +7910,9 @@
     "row": {
       "heading": "Tạo một khóa học mới",
       "gallery": "Thư viện mẫu",
+      "gallery_options": "Tùy chọn thư viện mẫu",
+      "hide_gallery": "Ẩn thư viện",
+      "show_gallery": "Hiện thư viện",
       "yours": "Các khóa học của bạn",
       "blank": "Khóa học trống",
       "blank_subtitle": "Bắt đầu lại từ đầu"

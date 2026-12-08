@@ -7910,6 +7910,9 @@
     "row": {
       "heading": "Yeni bir kurs oluştur",
       "gallery": "Şablon galerisi",
+      "gallery_options": "Şablon galerisi seçenekleri",
+      "hide_gallery": "Galeriyi gizle",
+      "show_gallery": "Galeriyi göster",
       "yours": "Kurslarınız",
       "blank": "Boş kurs",
       "blank_subtitle": "Sıfırdan başla"

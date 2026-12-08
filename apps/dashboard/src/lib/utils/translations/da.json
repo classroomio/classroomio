@@ -7910,6 +7910,9 @@
     "row": {
       "heading": "Opret et nyt kursus",
       "gallery": "Skabelongalleri",
+      "gallery_options": "Indstillinger for skabelongalleri",
+      "hide_gallery": "Skjul galleri",
+      "show_gallery": "Vis galleri",
       "yours": "Dine kurser",
       "blank": "Blank bane",
       "blank_subtitle": "Start fra bunden"

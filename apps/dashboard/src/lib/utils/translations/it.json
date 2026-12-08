@@ -7910,6 +7910,9 @@
     "row": {
       "heading": "Crea un nuovo corso",
       "gallery": "Galleria di modelli",
+      "gallery_options": "Opzioni della galleria dei modelli",
+      "hide_gallery": "Nascondi galleria",
+      "show_gallery": "Mostra galleria",
       "yours": "I tuoi corsi",
       "blank": "Corso vuoto",
       "blank_subtitle": "Inizia da zero"

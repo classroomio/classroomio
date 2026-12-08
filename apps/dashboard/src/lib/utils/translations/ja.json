@@ -8826,6 +8826,9 @@
     "row": {
       "heading": "新しいコースを作成する",
       "gallery": "テンプレートギャラリー",
+      "gallery_options": "テンプレートギャラリーのオプション",
+      "hide_gallery": "ギャラリーを非表示",
+      "show_gallery": "ギャラリーを表示",
       "yours": "あなたのコース",
       "blank": "ブランクコース",
       "blank_subtitle": "ゼロから始める"
