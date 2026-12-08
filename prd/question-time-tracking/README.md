@@ -14,7 +14,7 @@ Let a teacher see roughly how long students spend on a question, as a quiet hint
 
 ## Principle
 
-Add the least possible to screens that already exist. No new tabs, sections, tables, charts, flags or settings pages. If there is no timing data, every screen looks exactly as it does today.
+Add the least possible to screens that already exist. No new tabs, sections, tables, charts, flags or settings pages. If there is no timing data, every screen looks exactly as it does today, except the start-screen notice, which shows whenever tracking is on.
 
 ## What changes
 
@@ -44,7 +44,7 @@ Add the least possible to screens that already exist. No new tabs, sections, tab
 
 ## Parity
 
-Per `AGENTS.md`: `timeSpentSeconds` is accepted on the student submit endpoint and returned on submission answers (public API and MCP `get_course_submission`); the `time_spent_seconds` analytics metric is in the catalog and query endpoint. API reference and MCP docs updated in the same PR. The help-center submissions page gets one sentence.
+Per `AGENTS.md`, the implementation PR must ship all of this together (none of it is in this docs-only PR): `timeSpentSeconds` accepted on the student submit endpoint and returned on submission answers (public API and MCP `get_course_submission`); the `time_spent_seconds` analytics metric in the catalog and query endpoint; and updated API reference and MCP docs. The help-center submissions page gets one sentence.
 
 ## Privacy
 
