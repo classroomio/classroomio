@@ -5887,11 +5887,11 @@
       "email_line": "E-mail: {email}",
       "accept_button": "Acceptér invitation",
       "go_to_dashboard": "Gå til dashboard",
+      "invite_sent_to": "Invitationen blev sendt til",
       "mismatch": {
         "title": "Skift konto for at acceptere",
         "description": "Denne invitation tilhører en anden e-mail. Log ind med den, så bringer vi dig lige tilbage hertil.",
         "signed_in_as": "Du er logget ind som",
-        "invite_sent_to": "Invitationen blev sendt til",
         "stay_signed_in": "Forbliv logget ind",
         "switch_account": "Skift konto",
         "footer": "Vil du tilmelde dig med denne konto? Bed afsenderen sende den igen til"

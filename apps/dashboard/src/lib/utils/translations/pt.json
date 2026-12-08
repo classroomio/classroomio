@@ -5887,11 +5887,11 @@
       "email_line": "E-mail: {email}",
       "accept_button": "Aceitar convite",
       "go_to_dashboard": "Ir para o painel",
+      "invite_sent_to": "Convite enviado para",
       "mismatch": {
         "title": "Troque de conta para aceitar",
         "description": "Este convite pertence a outro e-mail. Entre com ele e traremos você de volta aqui.",
         "signed_in_as": "Você está conectado como",
-        "invite_sent_to": "Convite enviado para",
         "stay_signed_in": "Continuar conectado",
         "switch_account": "Trocar de conta",
         "footer": "Queria entrar com esta conta? Peça a quem convidou que reenvie para"

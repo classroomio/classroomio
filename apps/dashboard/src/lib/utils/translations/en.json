@@ -7346,11 +7346,11 @@
       "email_line": "Email: {email}",
       "accept_button": "Accept invitation",
       "go_to_dashboard": "Go to Dashboard",
+      "invite_sent_to": "Invite was sent to",
       "mismatch": {
         "title": "Switch accounts to accept",
         "description": "This invite belongs to a different email. Sign in with it and we'll bring you straight back here.",
         "signed_in_as": "You're signed in as",
-        "invite_sent_to": "Invite was sent to",
         "stay_signed_in": "Stay signed in",
         "switch_account": "Switch account",
         "footer": "Meant to join with this account? Ask whoever invited you to resend it to"

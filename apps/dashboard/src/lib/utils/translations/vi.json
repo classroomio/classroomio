@@ -5887,11 +5887,11 @@
       "email_line": "Email: {email}",
       "accept_button": "Chấp nhận lời mời",
       "go_to_dashboard": "Đi tới bảng điều khiển",
+      "invite_sent_to": "Lời mời được gửi tới",
       "mismatch": {
         "title": "Chuyển tài khoản để chấp nhận",
         "description": "Lời mời này thuộc về một email khác. Hãy đăng nhập bằng email đó và chúng tôi sẽ đưa bạn quay lại đây.",
         "signed_in_as": "Bạn đang đăng nhập bằng",
-        "invite_sent_to": "Lời mời được gửi tới",
         "stay_signed_in": "Giữ đăng nhập",
         "switch_account": "Chuyển tài khoản",
         "footer": "Muốn tham gia bằng tài khoản này? Hãy nhờ người mời gửi lại tới"

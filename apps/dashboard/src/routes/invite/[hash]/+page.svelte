@@ -146,6 +146,19 @@
   <title>{$t('invite.organization.page_title', { orgName: data.invite.organization.name })}</title>
 </svelte:head>
 
+{#snippet inviteCard()}
+  <div class="ui:border-primary flex w-full items-center gap-2.5 rounded-lg border p-3 text-left">
+    <span class="ui:bg-primary flex h-8 w-8 shrink-0 items-center justify-center rounded-full">
+      <Mail class="h-4 w-4 stroke-white" />
+    </span>
+    <div class="min-w-0 flex-1">
+      <p class="ui:text-muted-foreground text-xs">{$t('invite.organization.invite_sent_to')}</p>
+      <p class="text-[13px] font-semibold break-words dark:text-white">{data.invite.invite.email}</p>
+    </div>
+    <Badge>{data.invite.invite.roleLabel}</Badge>
+  </div>
+{/snippet}
+
 <AuthUI
   isLogin={false}
   {handleSubmit}
@@ -171,16 +184,7 @@
 
       <ArrowDown class="ui:text-muted-foreground my-2 h-4 w-4" />
 
-      <div class="ui:border-primary flex w-full items-center gap-2.5 rounded-lg border p-3 text-left">
-        <span class="ui:bg-primary flex h-8 w-8 shrink-0 items-center justify-center rounded-full">
-          <Mail class="h-4 w-4 stroke-white" />
-        </span>
-        <div class="min-w-0 flex-1">
-          <p class="ui:text-muted-foreground text-xs">{$t('invite.organization.mismatch.invite_sent_to')}</p>
-          <p class="text-[13px] font-semibold break-words dark:text-white">{data.invite.invite.email}</p>
-        </div>
-        <Badge>{data.invite.invite.roleLabel}</Badge>
-      </div>
+      <div class="mt-0 w-full">{@render inviteCard()}</div>
 
       <div class="mt-5 flex items-center justify-center gap-3">
         <Button type="button" variant="outline" onclick={handleStaySignedIn} disabled={loading}>
@@ -197,45 +201,32 @@
       </p>
     </div>
   {:else}
-    <div class="mt-0 w-full">
-      <p class="text-center text-sm font-light dark:text-white">
-        {#if inviteRoleId === ROLE.STUDENT}
-          {$t('invite.organization.invitation_student', { orgName })}
-        {:else if inviteRoleId === ROLE.TUTOR}
-          {$t('invite.organization.invitation_teacher', { orgName })}
-        {:else if inviteRoleId === ROLE.ADMIN}
-          {$t('invite.organization.invitation_admin', { orgName })}
-        {:else}
-          {$t('invite.organization.invitation_fallback', {
-            orgName,
-            role: data.invite.invite.roleLabel
-          })}
-        {/if}
-      </p>
-      <p class="mt-3 text-center text-sm font-light dark:text-white">
-        {$t('invite.organization.email_line', { email: data.invite.invite.email })}
-      </p>
+    <div class="-mt-3 flex w-full flex-col items-center text-center">
+      <p class="text-sm font-light dark:text-white">{orgName}</p>
+
+      <div class="mt-5 w-full">{@render inviteCard()}</div>
 
       {#if !canJoinOrganization && !isAlreadyJoined}
-        <p class="mt-3 text-center text-sm text-red-500">{getBlockedInviteMessage()}</p>
+        <p class="mt-3 text-sm text-red-500">{getBlockedInviteMessage()}</p>
       {/if}
-    </div>
 
-    <div class="my-4 flex w-full flex-col items-center justify-center gap-3">
-      {#if isAlreadyJoined}
-        <Button type="button" onclick={handleNavigateAfterJoined}>
-          {#if inviteRoleId === ROLE.STUDENT}
-            {$t('navigation.goto_lms')}
-          {:else}
-            {$t('invite.organization.go_to_dashboard')}
-          {/if}
-        </Button>
-      {:else}
-        <Button type="submit" disabled={!canJoinOrganization || loading} {loading}>
-          {$t('invite.organization.accept_button')}
-        </Button>
-      {/if}
-      <p class="ui:text-muted-foreground text-center text-sm">
+      <div class="mt-5">
+        {#if isAlreadyJoined}
+          <Button type="button" onclick={handleNavigateAfterJoined}>
+            {#if inviteRoleId === ROLE.STUDENT}
+              {$t('navigation.goto_lms')}
+            {:else}
+              {$t('invite.organization.go_to_dashboard')}
+            {/if}
+          </Button>
+        {:else}
+          <Button type="submit" disabled={!canJoinOrganization || loading} {loading}>
+            {$t('invite.organization.accept_button')}
+          </Button>
+        {/if}
+      </div>
+
+      <p class="ui:text-muted-foreground mt-5 w-full border-t pt-4 text-sm">
         {$t('login.already_have_account')}
         <a class="ui:text-primary hover:underline" href={resolve(`/login?${loginParams}`, {})}> {$t('login.login')}</a>
       </p>

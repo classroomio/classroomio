@@ -5887,11 +5887,11 @@
       "email_line": "Correo electrónico: {email}",
       "accept_button": "Aceptar invitación",
       "go_to_dashboard": "Ir al panel",
+      "invite_sent_to": "La invitación se envió a",
       "mismatch": {
         "title": "Cambia de cuenta para aceptar",
         "description": "Esta invitación pertenece a otro correo. Inicia sesión con él y te traeremos de vuelta aquí.",
         "signed_in_as": "Has iniciado sesión como",
-        "invite_sent_to": "La invitación se envió a",
         "stay_signed_in": "Seguir con esta sesión",
         "switch_account": "Cambiar de cuenta",
         "footer": "¿Querías unirte con esta cuenta? Pide a quien te invitó que la reenvíe a"
