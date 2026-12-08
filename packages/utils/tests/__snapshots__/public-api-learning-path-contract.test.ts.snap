@@ -1259,39 +1259,73 @@ exports[`public API learning path contracts > snapshots the generated JSON schem
       "additionalProperties": false,
       "properties": {
         "enrolled": {
-          "maximum": 9007199254740991,
-          "minimum": -9007199254740991,
-          "type": "integer",
+          "anyOf": [
+            {
+              "maximum": 9007199254740991,
+              "minimum": -9007199254740991,
+              "type": "integer",
+            },
+            {
+              "type": "null",
+            },
+          ],
+          "description": "Null when the add was queued or the count was not reported.",
         },
         "failed": {
-          "items": {
-            "additionalProperties": false,
-            "properties": {
-              "key": {
-                "description": "The person's profileId when known, including one matched from their email; otherwise their email.",
-                "type": "string",
+          "anyOf": [
+            {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "key": {
+                    "description": "The person's profileId when known, including one matched from their email; otherwise their email.",
+                    "type": "string",
+                  },
+                  "reason": {
+                    "description": "A code such as TUTOR_REQUIRES_ACCOUNT, QUOTA_EXCEEDED or STAFF_INVITE.",
+                    "type": "string",
+                  },
+                },
+                "required": [
+                  "key",
+                  "reason",
+                ],
+                "type": "object",
               },
-              "reason": {
-                "description": "A code such as TUTOR_REQUIRES_ACCOUNT, QUOTA_EXCEEDED or STAFF_INVITE.",
-                "type": "string",
-              },
+              "type": "array",
             },
-            "required": [
-              "key",
-              "reason",
-            ],
-            "type": "object",
-          },
-          "type": "array",
+            {
+              "type": "null",
+            },
+          ],
+          "description": "Null when the add was queued.",
         },
         "invited": {
-          "description": "Emails with no account, sent an invite to join the path.",
-          "maximum": 9007199254740991,
-          "minimum": -9007199254740991,
-          "type": "integer",
+          "anyOf": [
+            {
+              "maximum": 9007199254740991,
+              "minimum": -9007199254740991,
+              "type": "integer",
+            },
+            {
+              "type": "null",
+            },
+          ],
+          "description": "Emails with no account, sent an invite to join the path. Null when not reported.",
+        },
+        "jobId": {
+          "anyOf": [
+            {
+              "type": "string",
+            },
+            {
+              "type": "null",
+            },
+          ],
+          "description": "Poll GET /learning-paths/{pathId}/bulk-enrollment/{jobId} with it. Null unless the add was queued.",
         },
         "members": {
-          "description": "Memberships created or restored. Empty when the add ran as a bulk batch.",
+          "description": "Memberships created or restored. Empty when the add was queued or ran as a bulk batch.",
           "items": {
             "additionalProperties": {},
             "properties": {
@@ -1475,7 +1509,11 @@ exports[`public API learning path contracts > snapshots the generated JSON schem
           "type": "array",
         },
         "mode": {
-          "const": "completed",
+          "description": ""completed" when the add ran in the request (201); "queued" when it was queued (202).",
+          "enum": [
+            "completed",
+            "queued",
+          ],
           "type": "string",
         },
         "requested": {
@@ -1484,17 +1522,29 @@ exports[`public API learning path contracts > snapshots the generated JSON schem
           "type": "integer",
         },
         "skippedStaffInviteEmails": {
-          "description": "Emails a pending team invite already covers. An add of more than 50 lists them in failed as STAFF_INVITE.",
-          "items": {
-            "type": "string",
-          },
-          "type": "array",
+          "anyOf": [
+            {
+              "items": {
+                "type": "string",
+              },
+              "type": "array",
+            },
+            {
+              "type": "null",
+            },
+          ],
+          "description": "Emails a pending team invite already covers. An add of more than 50 lists them in failed as STAFF_INVITE. Null when not reported.",
         },
       },
       "required": [
         "mode",
-        "members",
         "requested",
+        "members",
+        "jobId",
+        "enrolled",
+        "invited",
+        "failed",
+        "skippedStaffInviteEmails",
       ],
       "type": "object",
     },
@@ -1512,48 +1562,6 @@ exports[`public API learning path contracts > snapshots the generated JSON schem
 `;
 
 exports[`public API learning path contracts > snapshots the generated JSON schemas 7`] = `
-{
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "additionalProperties": {},
-  "properties": {
-    "data": {
-      "additionalProperties": false,
-      "properties": {
-        "jobId": {
-          "description": "Poll GET /learning-paths/{pathId}/bulk-enrollment/{jobId} with it.",
-          "type": "string",
-        },
-        "mode": {
-          "const": "queued",
-          "type": "string",
-        },
-        "requested": {
-          "maximum": 9007199254740991,
-          "minimum": -9007199254740991,
-          "type": "integer",
-        },
-      },
-      "required": [
-        "mode",
-        "jobId",
-        "requested",
-      ],
-      "type": "object",
-    },
-    "success": {
-      "const": true,
-      "type": "boolean",
-    },
-  },
-  "required": [
-    "success",
-    "data",
-  ],
-  "type": "object",
-}
-`;
-
-exports[`public API learning path contracts > snapshots the generated JSON schemas 8`] = `
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": {},
@@ -1710,7 +1718,7 @@ exports[`public API learning path contracts > snapshots the generated JSON schem
 }
 `;
 
-exports[`public API learning path contracts > snapshots the generated JSON schemas 9`] = `
+exports[`public API learning path contracts > snapshots the generated JSON schemas 8`] = `
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": {},
@@ -1772,7 +1780,7 @@ exports[`public API learning path contracts > snapshots the generated JSON schem
 }
 `;
 
-exports[`public API learning path contracts > snapshots the generated JSON schemas 10`] = `
+exports[`public API learning path contracts > snapshots the generated JSON schemas 9`] = `
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": {},

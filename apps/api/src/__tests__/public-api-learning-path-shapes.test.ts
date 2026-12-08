@@ -20,8 +20,7 @@ import type {
 } from '@api/services/v1/learning-paths';
 import type { listEnrolledService } from '@api/services/v1/enrolled';
 import {
-  ZPublicApiAddPathMembersCompletedResponse,
-  ZPublicApiAddPathMembersQueuedResponse,
+  ZPublicApiAddPathMembersResponse,
   ZPublicApiAvailablePathCoursesResponse,
   ZPublicApiNullablePathInviteLinkResponse,
   ZPublicApiPathAnalyticsResponse,
@@ -222,6 +221,7 @@ describe('v1 learning-path responses match the routes', () => {
     const completed = {
       mode: 'completed' as const,
       members: [MEMBER_ROW],
+      jobId: null,
       requested: 2,
       enrolled: 1,
       invited: 1,
@@ -230,12 +230,17 @@ describe('v1 learning-path responses match the routes', () => {
     } satisfies Result<typeof addPublicApiLearningPathMembersService>;
     const queued = {
       mode: 'queued' as const,
+      members: [],
       jobId: 'job-1',
-      requested: 60
+      requested: 60,
+      enrolled: null,
+      invited: null,
+      failed: null,
+      skippedStaffInviteEmails: null
     } satisfies Result<typeof addPublicApiLearningPathMembersService>;
 
-    expect(ZPublicApiAddPathMembersCompletedResponse.parse({ success: true, data: completed })).toBeTruthy();
-    expect(ZPublicApiAddPathMembersQueuedResponse.parse({ success: true, data: queued })).toBeTruthy();
+    expect(ZPublicApiAddPathMembersResponse.parse({ success: true, data: completed })).toBeTruthy();
+    expect(ZPublicApiAddPathMembersResponse.parse({ success: true, data: queued })).toBeTruthy();
   });
 
   it('bulk enrollment status returns the job with its summary', () => {

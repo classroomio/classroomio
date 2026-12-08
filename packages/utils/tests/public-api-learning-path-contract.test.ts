@@ -2,8 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
 import {
-  ZPublicApiAddPathMembersCompletedResponse,
-  ZPublicApiAddPathMembersQueuedResponse,
+  ZPublicApiAddPathMembersResponse,
   ZPublicApiAvailablePathCoursesResponse,
   ZPublicApiEnrolledItem,
   ZPublicApiEnrolledListResponse,
@@ -136,19 +135,37 @@ describe('public API learning path contracts', () => {
       ZPublicApiPathMemberDetailResponse.parse({ success: true, data: { member: MEMBER, courses: [progress] } })
     ).toMatchObject({ success: true });
     expect(
-      ZPublicApiAddPathMembersCompletedResponse.parse({
+      ZPublicApiAddPathMembersResponse.parse({
         success: true,
-        data: { mode: 'completed', members: [MEMBER], requested: 1, enrolled: 1, invited: 0, failed: [] }
+        data: {
+          mode: 'completed',
+          members: [MEMBER],
+          requested: 1,
+          jobId: null,
+          enrolled: 1,
+          invited: 0,
+          failed: [],
+          skippedStaffInviteEmails: null
+        }
       })
-    ).toMatchObject({ data: { mode: 'completed' } });
+    ).toMatchObject({ data: { mode: 'completed', jobId: null } });
     expect(
-      ZPublicApiAddPathMembersQueuedResponse.parse({
+      ZPublicApiAddPathMembersResponse.parse({
         success: true,
-        data: { mode: 'queued', jobId: 'job-1', requested: 51 }
+        data: {
+          mode: 'queued',
+          members: [],
+          requested: 51,
+          jobId: 'job-1',
+          enrolled: null,
+          invited: null,
+          failed: null,
+          skippedStaffInviteEmails: null
+        }
       })
-    ).toMatchObject({ data: { mode: 'queued' } });
+    ).toMatchObject({ data: { mode: 'queued', jobId: 'job-1' } });
     expect(() =>
-      ZPublicApiAddPathMembersQueuedResponse.parse({ success: true, data: { mode: 'completed', requested: 1 } })
+      ZPublicApiAddPathMembersResponse.parse({ success: true, data: { mode: 'queued', requested: 1 } })
     ).toThrow();
     expect(
       ZPublicApiPathBulkEnrollmentStatusResponse.parse({
@@ -240,8 +257,7 @@ describe('public API learning path contracts', () => {
     expect(z.toJSONSchema(ZPublicApiPathMembersResponse)).toMatchSnapshot();
     expect(z.toJSONSchema(ZPublicApiEnrolledListResponse)).toMatchSnapshot();
     expect(z.toJSONSchema(ZPublicApiPathMemberDetailResponse)).toMatchSnapshot();
-    expect(z.toJSONSchema(ZPublicApiAddPathMembersCompletedResponse)).toMatchSnapshot();
-    expect(z.toJSONSchema(ZPublicApiAddPathMembersQueuedResponse)).toMatchSnapshot();
+    expect(z.toJSONSchema(ZPublicApiAddPathMembersResponse)).toMatchSnapshot();
     expect(z.toJSONSchema(ZPublicApiPathBulkEnrollmentStatusResponse)).toMatchSnapshot();
     expect(z.toJSONSchema(ZPublicApiPathInviteLinkResponse)).toMatchSnapshot();
     expect(z.toJSONSchema(ZPublicApiPathAnalyticsResponse)).toMatchSnapshot();

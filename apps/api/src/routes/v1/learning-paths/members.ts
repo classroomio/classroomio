@@ -22,8 +22,7 @@ import { errorResponses } from '@api/utils/openapi/responses';
 import { describeRoute, validator } from 'hono-openapi';
 
 import {
-  AddPathMembersCompletedResponseSchema,
-  AddPathMembersQueuedResponseSchema,
+  AddPathMembersResponseSchema,
   LEARNING_PATH_MEMBERS_TAG,
   PATH_TEAM_RULE,
   PathBulkEnrollmentStatusResponseSchema,
@@ -90,7 +89,7 @@ export const v1LearningPathMembersRouter = new Hono()
           description: 'Members added in the request; emails without an account were invited to join',
           content: {
             'application/json': {
-              schema: AddPathMembersCompletedResponseSchema
+              schema: AddPathMembersResponseSchema
             }
           }
         },
@@ -98,7 +97,7 @@ export const v1LearningPathMembersRouter = new Hono()
           description: 'More than 50 members: the add was queued; poll the bulk enrollment status with data.jobId',
           content: {
             'application/json': {
-              schema: AddPathMembersQueuedResponseSchema
+              schema: AddPathMembersResponseSchema
             }
           }
         },

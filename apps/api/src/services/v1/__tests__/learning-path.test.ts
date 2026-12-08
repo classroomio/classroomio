@@ -479,17 +479,26 @@ describe('v1 learning path services', () => {
   describe('members', () => {
     const memberParams = { pathId: PATH_ID, memberId: MEMBER_ID };
 
-    it('adds members as the key creator and returns the domain result', async () => {
+    it('adds members as the key creator and returns the shared add shape', async () => {
       mocks.addPathMembersService.mockResolvedValue({ mode: 'completed', members: [], requested: 1 });
       const payload = { members: [{ email: 'ada@test.dev', roleId: ROLE.STUDENT as 3 }], sendEmail: true };
 
       const result = await addPublicApiLearningPathMembersService(ORG_ID, 'actor-1', { pathId: PATH_ID }, payload);
 
       expect(mocks.addPathMembersService).toHaveBeenCalledWith(PATH_ID, payload, 'actor-1', { [ORG_ID]: ROLE.ADMIN });
-      expect(result).toMatchObject({ mode: 'completed' });
+      expect(result).toEqual({
+        mode: 'completed',
+        requested: 1,
+        members: [],
+        jobId: null,
+        enrolled: null,
+        invited: null,
+        failed: null,
+        skippedStaffInviteEmails: null
+      });
     });
 
-    it('passes a queued add through so the route can answer 202', async () => {
+    it('returns a queued add in the same shape so the route can answer 202', async () => {
       mocks.addPathMembersService.mockResolvedValue({ mode: 'queued', jobId: 'job-1', requested: 60 });
 
       const result = await addPublicApiLearningPathMembersService(
@@ -499,7 +508,16 @@ describe('v1 learning path services', () => {
         { members: [{ email: 'a@test.dev', roleId: ROLE.STUDENT as 3 }], sendEmail: true }
       );
 
-      expect(result).toEqual({ mode: 'queued', jobId: 'job-1', requested: 60 });
+      expect(result).toEqual({
+        mode: 'queued',
+        requested: 60,
+        members: [],
+        jobId: 'job-1',
+        enrolled: null,
+        invited: null,
+        failed: null,
+        skippedStaffInviteEmails: null
+      });
     });
 
     it('reads one member by member id through their profile id', async () => {

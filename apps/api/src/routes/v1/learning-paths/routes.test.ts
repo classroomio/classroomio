@@ -57,6 +57,18 @@ const SHORT_ID = 'AbC123Xy';
 const MEMBER_ID = '33333333-3333-4333-8333-333333333333';
 const PROFILE_ID = '44444444-4444-4444-8444-444444444444';
 
+function addResult(overrides: { mode: 'completed' | 'queued'; requested: number; jobId?: string }) {
+  return {
+    members: [],
+    jobId: null,
+    enrolled: null,
+    invited: null,
+    failed: null,
+    skippedStaffInviteEmails: null,
+    ...overrides
+  };
+}
+
 function json(method: string, body: unknown) {
   return { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) };
 }
@@ -275,7 +287,7 @@ describe('v1 learning-paths routes', () => {
 
   describe('members', () => {
     it('answers 201 for an add that ran in the request', async () => {
-      mocks.addPublicApiLearningPathMembersService.mockResolvedValue({ mode: 'completed', members: [], requested: 1 });
+      mocks.addPublicApiLearningPathMembersService.mockResolvedValue(addResult({ mode: 'completed', requested: 1 }));
 
       const response = await createTestApp().request(
         `/${PATH_ID}/members`,
@@ -292,14 +304,16 @@ describe('v1 learning-paths routes', () => {
     });
 
     it('answers 202 with the job id for a queued add', async () => {
-      mocks.addPublicApiLearningPathMembersService.mockResolvedValue({ mode: 'queued', jobId: 'job-1', requested: 51 });
+      mocks.addPublicApiLearningPathMembersService.mockResolvedValue(
+        addResult({ mode: 'queued', jobId: 'job-1', requested: 51 })
+      );
       const members = Array.from({ length: 51 }, (_, index) => ({ email: `p${index}@test.dev`, roleId: 3 }));
 
       const response = await createTestApp().request(`/${PATH_ID}/members`, json('POST', { members }));
       const body = await response.json();
 
       expect(response.status).toBe(202);
-      expect(body).toEqual({ success: true, data: { mode: 'queued', jobId: 'job-1', requested: 51 } });
+      expect(body).toEqual({ success: true, data: addResult({ mode: 'queued', jobId: 'job-1', requested: 51 }) });
     });
 
     it.each([

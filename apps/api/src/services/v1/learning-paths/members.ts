@@ -1,5 +1,6 @@
 import type {
   TPublicApiAddLearningPathMembers,
+  TPublicApiAddPathMembers,
   TPublicApiLearningPathBulkEnrollmentParam,
   TPublicApiLearningPathBulkEnrollmentQuery,
   TPublicApiLearningPathMemberParam,
@@ -14,6 +15,7 @@ import type { TLearningPath, TLearningPathMember } from '@cio/db/types';
 import { getMemberById, listLearningPathMembers } from '@cio/db/queries/learning-path';
 import { assertCanManageLearningPath, getBulkPathEnrollmentStatus } from '@api/services/learning-path/learning-path';
 import {
+  type TAddPathMembersResult,
   addPathMembersService,
   getPathMemberDetailService,
   removePathMemberService,
@@ -62,19 +64,46 @@ export async function listPublicApiLearningPathMembersService(
   });
 }
 
+function toPublicAddMembersResult(result: TAddPathMembersResult): TPublicApiAddPathMembers {
+  if (result.mode === 'queued') {
+    return {
+      mode: 'queued',
+      requested: result.requested,
+      members: [],
+      jobId: result.jobId,
+      enrolled: null,
+      invited: null,
+      failed: null,
+      skippedStaffInviteEmails: null
+    };
+  }
+
+  return {
+    mode: 'completed',
+    requested: result.requested,
+    members: result.members,
+    jobId: null,
+    enrolled: result.enrolled ?? null,
+    invited: result.invited ?? null,
+    failed: result.failed ?? null,
+    skippedStaffInviteEmails: result.skippedStaffInviteEmails ?? null
+  };
+}
+
 /**
- * Enrolls or invites people into the path. Batches above the bulk threshold come back as `queued` with a job id.
- * Tutor roles need an org admin.
+ * Enrolls or invites people into the path. Batches above the bulk threshold come back with mode `queued` and a job id.
+ * Both modes share one shape. Tutor roles need an org admin.
  */
 export async function addPublicApiLearningPathMembersService(
   orgId: string,
   actorId: string | null,
   params: TPublicApiLearningPathParam,
   payload: TPublicApiAddLearningPathMembers
-) {
+): Promise<TPublicApiAddPathMembers> {
   const managed = await resolveManagedLearningPath(orgId, actorId, params.pathId);
+  const result = await addPathMembersService(managed.path.id, payload, managed.actorId, managed.orgRoles);
 
-  return addPathMembersService(managed.path.id, payload, managed.actorId, managed.orgRoles);
+  return toPublicAddMembersResult(result);
 }
 
 /** One active member with per-course progress in path order; tutors and admins only. */

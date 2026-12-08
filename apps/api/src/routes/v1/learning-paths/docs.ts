@@ -2,8 +2,7 @@
 import { resolver, type ResolverReturnType } from 'hono-openapi';
 
 import {
-  ZPublicApiAddPathMembersCompletedResponse,
-  ZPublicApiAddPathMembersQueuedResponse,
+  ZPublicApiAddPathMembersResponse,
   ZPublicApiAvailablePathCoursesResponse,
   ZPublicApiLearningPathDetailResponse,
   ZPublicApiLearningPathListResponse,
@@ -82,13 +81,8 @@ export const PathMemberResponseSchema: ResolverReturnType = resolver(ZPublicApiP
 /** Concrete contract: a member with per-course progress. */
 export const PathMemberDetailResponseSchema: ResolverReturnType = resolver(ZPublicApiPathMemberDetailResponse);
 
-/** Concrete contract: a member add that ran in the request. */
-export const AddPathMembersCompletedResponseSchema: ResolverReturnType = resolver(
-  ZPublicApiAddPathMembersCompletedResponse
-);
-
-/** Concrete contract: a member add that was queued. */
-export const AddPathMembersQueuedResponseSchema: ResolverReturnType = resolver(ZPublicApiAddPathMembersQueuedResponse);
+/** Concrete contract: a member add, completed in the request or queued. */
+export const AddPathMembersResponseSchema: ResolverReturnType = resolver(ZPublicApiAddPathMembersResponse);
 
 /** Concrete contract: the status of a queued member add. */
 export const PathBulkEnrollmentStatusResponseSchema: ResolverReturnType = resolver(

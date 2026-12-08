@@ -152,28 +152,33 @@ const ZPublicApiPathMemberAddFailure = z.object({
   reason: z.string().describe('A code such as TUTOR_REQUIRES_ACCOUNT, QUOTA_EXCEEDED or STAFF_INVITE.')
 });
 
-export const ZPublicApiAddPathMembersCompleted = z.object({
-  mode: z.literal('completed'),
+export const ZPublicApiAddPathMembers = z.object({
+  mode: z
+    .enum(['completed', 'queued'])
+    .describe('"completed" when the add ran in the request (201); "queued" when it was queued (202).'),
+  requested: z.number().int(),
   members: z
     .array(ZPublicApiPathMember)
-    .describe('Memberships created or restored. Empty when the add ran as a bulk batch.'),
-  requested: z.number().int(),
-  enrolled: z.number().int().optional(),
-  invited: z.number().int().optional().describe('Emails with no account, sent an invite to join the path.'),
-  failed: z.array(ZPublicApiPathMemberAddFailure).optional(),
+    .describe('Memberships created or restored. Empty when the add was queued or ran as a bulk batch.'),
+  jobId: z
+    .string()
+    .nullable()
+    .describe('Poll GET /learning-paths/{pathId}/bulk-enrollment/{jobId} with it. Null unless the add was queued.'),
+  enrolled: z.number().int().nullable().describe('Null when the add was queued or the count was not reported.'),
+  invited: z
+    .number()
+    .int()
+    .nullable()
+    .describe('Emails with no account, sent an invite to join the path. Null when not reported.'),
+  failed: z.array(ZPublicApiPathMemberAddFailure).nullable().describe('Null when the add was queued.'),
   skippedStaffInviteEmails: z
     .array(z.string())
-    .optional()
+    .nullable()
     .describe(
-      'Emails a pending team invite already covers. An add of more than 50 lists them in failed as STAFF_INVITE.'
+      'Emails a pending team invite already covers. An add of more than 50 lists them in failed as STAFF_INVITE. Null when not reported.'
     )
 });
-
-export const ZPublicApiAddPathMembersQueued = z.object({
-  mode: z.literal('queued'),
-  jobId: z.string().describe('Poll GET /learning-paths/{pathId}/bulk-enrollment/{jobId} with it.'),
-  requested: z.number().int()
-});
+export type TPublicApiAddPathMembers = z.infer<typeof ZPublicApiAddPathMembers>;
 
 export const ZPublicApiPathBulkEnrollmentStatus = z.object({
   job: z.object({
@@ -334,8 +339,7 @@ export const ZPublicApiPathMembersResponse = pagedList(ZPublicApiPathMember).ext
 });
 export const ZPublicApiPathMemberResponse = successWith(ZPublicApiPathMember);
 export const ZPublicApiPathMemberDetailResponse = successWith(ZPublicApiPathMemberDetail);
-export const ZPublicApiAddPathMembersCompletedResponse = successWith(ZPublicApiAddPathMembersCompleted);
-export const ZPublicApiAddPathMembersQueuedResponse = successWith(ZPublicApiAddPathMembersQueued);
+export const ZPublicApiAddPathMembersResponse = successWith(ZPublicApiAddPathMembers);
 export const ZPublicApiPathBulkEnrollmentStatusResponse = successWith(ZPublicApiPathBulkEnrollmentStatus);
 export const ZPublicApiPathInviteLinkResponse = successWith(ZPublicApiPathInviteLink);
 export const ZPublicApiNullablePathInviteLinkResponse = successWith(ZPublicApiPathInviteLink.nullable());
