@@ -9,8 +9,6 @@
     onAnswerChange?: (question: ExerciseQuestionModel, answer: AnswerData | null) => void;
     onQuestionChange?: (question: ExerciseQuestionModel, updatedQuestion: ExerciseQuestionModel) => void;
     itemClass?: string;
-    /** Badge text by question id, shown after each question title. */
-    questionBadges?: Record<string, string>;
     showContainer?: boolean;
   }
 
@@ -19,7 +17,6 @@
     onAnswerChange = () => {},
     onQuestionChange = () => {},
     itemClass = '',
-    questionBadges = {},
     showContainer = true
   }: Props = $props();
 </script>
@@ -45,7 +42,6 @@
       onQuestionChange={(updatedQuestion) => onQuestionChange(question, updatedQuestion)}
       questionNumber={index + 1}
       questionNumberActive={false}
-      questionBadge={questionBadges[String(question.id)]}
       {showContainer}
     />
   </div>

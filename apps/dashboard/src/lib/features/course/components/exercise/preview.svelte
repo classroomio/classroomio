@@ -7,7 +7,6 @@
   import { getExerciseQuestionLabels } from './question-labels';
   import { ExerciseQuestion } from '@cio/ui';
   import { NumberBadge } from '@cio/ui/base/number-badge';
-  import { Badge } from '@cio/ui/base/badge';
   import type { ExerciseSectionState, QuestionnaireMetaData } from './store';
   import { t } from '$lib/utils/functions/translations';
   import { getExerciseSectionDisplayTitle } from '$features/course/utils/exercise-section-utils';
@@ -23,8 +22,6 @@
     isLoading?: boolean;
     /** Optional AI grading copy keyed by question id. */
     reasons?: Record<string, string>;
-    /** Badge text by question id, shown next to each question number. */
-    questionBadges?: Record<string, string>;
   }
 
   let {
@@ -35,8 +32,7 @@
     disableGrading = true,
     isGradeWithAI = $bindable(false),
     isLoading = $bindable(false),
-    reasons = $bindable({}),
-    questionBadges = {}
+    reasons = $bindable({})
   }: Props = $props();
 
   function acceptGradeSuggestion() {
@@ -112,7 +108,6 @@
             disabled: true
           }}
           itemClass="mb-4"
-          {questionBadges}
         />
       </section>
     {/each}
@@ -121,19 +116,13 @@
   <ExerciseQuestion.QuestionList
     contract={{ mode: 'review', questions: questionModels, answersByKey, labels: questionLabels, disabled: true }}
     itemClass="mb-4"
-    {questionBadges}
   />
 {:else if disableGrading && Object.keys(grades || {}).length}
   {#each questions as currentQuestion, index (currentQuestion.id)}
     {@const questionModel = questionModels[index]}
     <div class="mb-4 space-y-3">
       <div class="flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2">
-          <NumberBadge number={index + 1} active />
-          {#if questionBadges[String(currentQuestion.id)]}
-            <Badge variant="outline" class="font-normal">{questionBadges[String(currentQuestion.id)]}</Badge>
-          {/if}
-        </div>
+        <NumberBadge number={index + 1} active />
         <Grade grade={grades[currentQuestion.id]} gradeMax={currentQuestion.points} disableGrading={true} />
       </div>
 
@@ -153,12 +142,7 @@
     {@const questionModel = questionModels[index]}
     <div class="mb-4 space-y-3">
       <div class="flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2">
-          <NumberBadge number={index + 1} active />
-          {#if questionBadges[String(currentQuestion.id)]}
-            <Badge variant="outline" class="font-normal">{questionBadges[String(currentQuestion.id)]}</Badge>
-          {/if}
-        </div>
+        <NumberBadge number={index + 1} active />
         <Grade bind:grade={grades[currentQuestion.id]} gradeMax={currentQuestion.points} {disableGrading} />
       </div>
 

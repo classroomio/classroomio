@@ -2,7 +2,7 @@
 
 ## Status
 
-- Proposed. The teacher-facing dashboard UI is built against the real components (see Prototype). Persistence, the server-side shuffle and the student-payload change are not built.
+- Proposed. The UX is prototyped as clickable HTML in `prototypes/exercise-question-shuffle/`. Nothing is built in the product.
 
 ## Date
 
@@ -24,23 +24,16 @@ Show each student the questions, and the answer options, in a different order, s
 
 ## Prototype
 
-Real Svelte in `apps/dashboard` (and two small props in `packages/ui`), using existing components. No backend and no seed data in the repo: the two Settings switches are not saved, and no API returns `presentedOrder`, so the order tabs, "Seen as #n" chips and the "Question order by student" table stay hidden in the running app until the API returns the field. The screenshots in review came from a throwaway page with seeded submissions; `presented-order-utils.test.ts` covers the helpers.
+Clickable HTML in [`prototypes/exercise-question-shuffle/`](../../prototypes/exercise-question-shuffle/index.html), using the app's design tokens. Where prose and the prototype disagree on a UI detail, the prototype wins.
 
-| File | Change |
-| --- | --- |
-| `exercise/exercise-settings-tab.svelte` | Two cards, "Shuffle questions" and "Shuffle answer options", same markup as "Allow multiple attempts". |
-| `exercise/store.ts` | `randomizeQuestionOrder`, `randomizeOptionOrder` on `QuestionnaireState`. |
-| `exercise/submissions/order-view-tabs.svelte` (new) | The pill `Tabs` used elsewhere on the Submissions tab, with two tabs. In the Individual view there is no label and the tabs read "Original order" and "Shuffled order". In the grading modal an "Order:" label (same pattern as Status) sits above tabs that read "Original" and "Shuffled". |
-| `exercise/submissions/individual.svelte` | Tabs at the right end of the badges row. "Seen as #n" chip on each question in the Original order tab. Questions and options re-sorted in the student's view. |
-| `exercise/mark-exercise-modal.svelte` | Tabs in the Details panel. Chips and re-sorting through `Preview`. |
-| `exercise/preview.svelte` | `questionBadges` prop. |
-| `exercise/submissions/question-order-table.svelte` (new), `summary.svelte` | "Question order by student" table at the end of the Summary tab. Hidden when no submission has a recorded order. |
-| `exercise/submissions/submissions.svelte`, `types.ts` | Carry `presentedOrder` on each normalized submission. |
-| `utils/presented-order-utils.ts` (+ test) | `getPresentedOrder`, `applyPresentedOrder`, `getSeenPositions`. |
-| `packages/ui/.../question-renderer.svelte`, `question-list.svelte` | Optional `questionBadge` / `questionBadges`. |
-| `utils/translations/en.json` | Fourteen new keys under `course.navItem.lessons.exercises.all_exercises`. |
+| Surface | Persona | Prototype |
+| --- | --- | --- |
+| Exercise Settings tab: "Shuffle questions" and "Shuffle answer options" cards under Allow multiple attempts | Teacher | `prototypes/exercise-question-shuffle/settings.html` |
+| Exercise Submissions, Summary: "Question order by student" table | Teacher | `prototypes/exercise-question-shuffle/submissions.html` |
+| Exercise Submissions, Individual: Original order / Shuffled order tabs at the right end of the badges row, "Seen as #n" chip on each question in the Original order tab | Teacher | `prototypes/exercise-question-shuffle/submissions.html` |
+| Course Submissions grading modal: "Order:" label over Original / Shuffled tabs in the Details panel, same chip | Teacher | `prototypes/exercise-question-shuffle/submissions.html` (Individual, "Open grading modal") |
 
-Not in the prototype: saving the two flags, reading `presentedOrder` from the API (the helper reads it loosely from the submission), the server shuffle, the student payload change, the other 12 locale files (`pnpm translate`), and a Storybook story for the two new `@cio/ui` props.
+The order tabs and chips appear only for submissions that have a recorded `presentedOrder`. The prototype's switches toggle but nothing is saved, and the data is sample data.
 
 ## What the UI shows, surface by surface
 
@@ -53,7 +46,7 @@ Not in the prototype: saving the two flags, reading `presentedOrder` from the AP
 | Submissions tab, Individual | Order tabs and "Seen as #n" chip. Shown only for submissions that have a recorded order. |
 | Submissions tab, Summary | "Question order by student" table. |
 | Course Submissions page, grading modal | Same tabs (Details panel) and chip. |
-| Student results screen | Should show the order the student took. Apply `applyPresentedOrder` to the student's own submission. Not in the prototype. |
+| Student results screen | Should show the order the student took. Apply `applyPresentedOrder` to the student's own submission. Not prototyped. |
 
 ## Behaviour
 
@@ -150,6 +143,7 @@ The results screen after submit currently renders from the same payload. It need
 - Student payload: one pure `presentExercise(exercise, flags)` in a shared package that shuffles and strips, called from `getExercise` for an enrolled student; unit tests for determinism of structure, ordering never identical, safety rules, reference glue and each stripped field.
 - Public API and MCP, same PR: exercise flags, submission `presentedOrder` on reads, `packages/mcp/src/tools/course-exercises.ts` and `course-submissions.ts`, `apps/api/src/middlewares/v1-mcp-usage.ts`, agent tool schemas (`agent-tool-schemas.ts`, `chat-tools.ts`), docs under `apps/docs/content/docs/api/`.
 - Webhooks: `packages/utils/src/validation/webhook/events.ts` and `examples.ts`, and `packages/core/src/services/webhook/enrich.ts` (flags; `presentedOrder` on submission events if you want it).
+- Dashboard UI to match the prototype: the two Settings cards, order tabs (full wording in the Individual view, short wording with an "Order:" label in the grading modal), "Seen as #n" chip, and the Summary table. The chip needs optional `questionBadge` / `questionBadges` props on `packages/ui` `question-renderer.svelte` and `question-list.svelte`, with a Storybook story. A small `presented-order-utils.ts` (`getPresentedOrder`, `applyPresentedOrder`, `getSeenPositions`) re-sorts questions and options for the "Shuffled order" tab.
 - Dashboard: hydrate and save the flags (`exercise-page-utils.ts`, `exercise-state-merge.ts`, `pages/exercise.svelte`, settings tab save), autosave and re-apply `presentedOrder` in `view-mode.svelte`, send it on submit, apply the order on the student results screen, take renderers without the answer key, results screen with the returned answer key.
 - Translations: `cd apps/dashboard && pnpm translate`, then check `{}` placeholders. Storybook: extend the exercise-question story for `questionBadge`.
 - Help article with framed screenshots (`skills/add-docs-image`).

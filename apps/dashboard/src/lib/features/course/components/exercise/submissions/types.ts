@@ -1,5 +1,4 @@
 import type { SubmissionAnswer, SubmissionListItem } from '$features/course/utils/types';
-import type { PresentedOrder } from '$features/course/utils/presented-order-utils';
 
 type ApiProfile = NonNullable<NonNullable<SubmissionListItem['groupmember']>['profile']>;
 type ExerciseSubmissionProfile = Required<Pick<ApiProfile, 'id' | 'fullname' | 'avatarUrl'>>;
@@ -20,5 +19,4 @@ export type ExerciseSubmissions = {
   createdAt: string | null;
   groupmember: { profile: ExerciseSubmissionProfile } | null;
   answers: ExerciseSubmissionAnswer[];
-  presentedOrder: PresentedOrder | null;
 };
