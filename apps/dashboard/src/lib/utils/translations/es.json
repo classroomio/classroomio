@@ -7910,6 +7910,9 @@
     "row": {
       "heading": "Crear un nuevo curso",
       "gallery": "Galería de plantillas",
+      "gallery_options": "Opciones de la galería de plantillas",
+      "hide_gallery": "Ocultar galería",
+      "show_gallery": "Mostrar galería",
       "yours": "Tus cursos",
       "blank": "curso en blanco",
       "blank_subtitle": "Empezar desde cero"

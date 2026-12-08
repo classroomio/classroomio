@@ -1,12 +1,19 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
   import { TemplateCard, DEFAULT_COURSE_BANNER_IMAGE } from '@cio/ui';
-  import { ChevronsUpDownIcon } from '@cio/ui/custom/moving-icons';
+  import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
+  import EyeIcon from '@lucide/svelte/icons/eye';
+  import EyeOffIcon from '@lucide/svelte/icons/eye-off';
+  import * as DropdownMenu from '@cio/ui/base/dropdown-menu';
+  import { IconButton } from '@cio/ui/custom/icon-button';
+  import CreateCourseButton from '$features/course/components/create-course-button.svelte';
   import { courseTemplateApi } from '$features/course/api';
   import { templateCardSubtitle, templateTypeBadge } from '$features/course/utils/template-display';
   import { t } from '$lib/utils/functions/translations';
   import { currentOrg, currentOrgPath, isOrgAdmin } from '$lib/utils/store/org';
-  import { onDestroy } from 'svelte';
+  import { onMount } from 'svelte';
+
+  const GALLERY_HIDDEN_STORAGE_KEY = 'classroomio_hide_template_gallery';
 
   const templates = $derived.by(() => {
     const cards = courseTemplateApi.cards;
@@ -22,18 +29,26 @@
     return `${$currentOrgPath}/courses/templates${params}`;
   }
 
-  let galleryIconAnimate = $state(false);
-  let galleryIconTimer: ReturnType<typeof setTimeout> | undefined;
+  let galleryHidden = $state(false);
   let listedOrgId = '';
 
-  function pulseGalleryIcon() {
-    if (galleryIconAnimate) return;
+  function setGalleryHidden(hidden: boolean) {
+    galleryHidden = hidden;
 
-    galleryIconAnimate = true;
-    galleryIconTimer = setTimeout(() => {
-      galleryIconAnimate = false;
-    }, 200);
+    try {
+      localStorage.setItem(GALLERY_HIDDEN_STORAGE_KEY, hidden ? '1' : '0');
+    } catch {
+      return;
+    }
   }
+
+  onMount(() => {
+    try {
+      galleryHidden = localStorage.getItem(GALLERY_HIDDEN_STORAGE_KEY) === '1';
+    } catch {
+      galleryHidden = false;
+    }
+  });
 
   $effect(() => {
     const organizationId = $currentOrg.id;
@@ -42,56 +57,85 @@
     listedOrgId = organizationId;
     void courseTemplateApi.list();
   });
-
-  onDestroy(() => clearTimeout(galleryIconTimer));
 </script>
 
 <section class="ui:bg-muted/30 ui:border-border border-b py-4">
   <div class="mx-auto w-full max-w-6xl px-4">
-    <div class="mb-3 flex items-center justify-between gap-3">
+    <div class="flex items-center justify-between gap-3" class:mb-3={!galleryHidden}>
       <h2 class="text-sm font-medium">{$t('course_templates.row.heading')}</h2>
-      <a
-        class="ui:hover:text-primary inline-flex items-center gap-1 text-sm font-medium"
-        href={galleryHref()}
-        onmouseenter={pulseGalleryIcon}
-      >
-        {$t('course_templates.row.gallery')}
-        <ChevronsUpDownIcon size={16} ariaHidden animate={galleryIconAnimate} />
-      </a>
+      <div class="flex items-center gap-2">
+        {#if galleryHidden && $isOrgAdmin}
+          <CreateCourseButton variant="default" />
+        {/if}
+        <div class="flex items-center">
+          <a
+            class="ui:bg-secondary ui:text-secondary-foreground ui:hover:bg-secondary/80 inline-flex h-9 items-center rounded-l-md px-3 text-sm font-medium"
+            href={galleryHref()}
+          >
+            {$t('course_templates.row.gallery')}
+          </a>
+          <DropdownMenu.Root>
+            <DropdownMenu.Trigger>
+              <IconButton
+                variant="secondary"
+                class="rounded-l-none border-l"
+                aria-label={$t('course_templates.row.gallery_options')}
+              >
+                <ChevronDownIcon size={16} />
+              </IconButton>
+            </DropdownMenu.Trigger>
+            <DropdownMenu.Content align="end">
+              {#if galleryHidden}
+                <DropdownMenu.Item onclick={() => setGalleryHidden(false)}>
+                  <EyeIcon size={16} class="mr-2" />
+                  {$t('course_templates.row.show_gallery')}
+                </DropdownMenu.Item>
+              {:else}
+                <DropdownMenu.Item onclick={() => setGalleryHidden(true)}>
+                  <EyeOffIcon size={16} class="mr-2" />
+                  {$t('course_templates.row.hide_gallery')}
+                </DropdownMenu.Item>
+              {/if}
+            </DropdownMenu.Content>
+          </DropdownMenu.Root>
+        </div>
+      </div>
     </div>
 
-    <div class="flex gap-3 overflow-x-auto pb-1">
-      {#if $isOrgAdmin}
-        <div class="w-44 shrink-0">
-          <TemplateCard
-            blank
-            title={$t('course_templates.row.blank')}
-            subtitle={$t('course_templates.row.blank_subtitle')}
-            onclick={() => goto(`${$currentOrgPath}/courses?create=true`)}
-          />
-        </div>
-      {/if}
-
-      {#if !courseTemplateApi.cards}
-        {#each [0, 1, 2] as index (index)}
-          <div class="w-44 shrink-0">
-            <TemplateCard loading />
-          </div>
-        {/each}
-      {:else}
-        {#each templates as template (template.id)}
+    {#if !galleryHidden}
+      <div class="flex gap-3 overflow-x-auto pb-1">
+        {#if $isOrgAdmin}
           <div class="w-44 shrink-0">
             <TemplateCard
-              title={template.title}
-              subtitle={templateCardSubtitle(template.lastUsedAt, orgIds.has(template.id), $t)}
-              imageUrl={template.bannerImage || DEFAULT_COURSE_BANNER_IMAGE}
-              imageAlt={template.title}
-              typeBadge={templateTypeBadge(template.type, $t)}
-              onclick={() => goto(galleryHref(template.id))}
+              blank
+              title={$t('course_templates.row.blank')}
+              subtitle={$t('course_templates.row.blank_subtitle')}
+              onclick={() => goto(`${$currentOrgPath}/courses?create=true`)}
             />
           </div>
-        {/each}
-      {/if}
-    </div>
+        {/if}
+
+        {#if !courseTemplateApi.cards}
+          {#each [0, 1, 2] as index (index)}
+            <div class="w-44 shrink-0">
+              <TemplateCard loading />
+            </div>
+          {/each}
+        {:else}
+          {#each templates as template (template.id)}
+            <div class="w-44 shrink-0">
+              <TemplateCard
+                title={template.title}
+                subtitle={templateCardSubtitle(template.lastUsedAt, orgIds.has(template.id), $t)}
+                imageUrl={template.bannerImage || DEFAULT_COURSE_BANNER_IMAGE}
+                imageAlt={template.title}
+                typeBadge={templateTypeBadge(template.type, $t)}
+                onclick={() => goto(galleryHref(template.id))}
+              />
+            </div>
+          {/each}
+        {/if}
+      </div>
+    {/if}
   </div>
 </section>

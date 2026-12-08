@@ -8820,6 +8820,9 @@
     "row": {
       "heading": "Create a new course",
       "gallery": "Template gallery",
+      "gallery_options": "Template gallery options",
+      "hide_gallery": "Hide gallery",
+      "show_gallery": "Show gallery",
       "yours": "Your courses",
       "blank": "Blank course",
       "blank_subtitle": "Start from scratch"

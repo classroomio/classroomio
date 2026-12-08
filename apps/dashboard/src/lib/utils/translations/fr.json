@@ -7910,6 +7910,9 @@
     "row": {
       "heading": "Créer un nouveau cours",
       "gallery": "Galerie de modèles",
+      "gallery_options": "Options de la galerie de modèles",
+      "hide_gallery": "Masquer la galerie",
+      "show_gallery": "Afficher la galerie",
       "yours": "Vos cours",
       "blank": "Cours vierge",
       "blank_subtitle": "Repartir de zéro"
