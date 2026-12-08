@@ -18,7 +18,8 @@ import { ensureProgramCourseAccess } from '@cio/core/services/course/course';
 import {
   getOrganizationMemberIdByOrgAndProfile,
   getOrganizationMemberRoleId,
-  getOrganizationMembersByNormalizedEmails
+  getOrganizationMembersByNormalizedEmails,
+  getUserOrgRolesMap
 } from '@cio/db/queries/organization';
 import { ROLE } from '@cio/utils/constants';
 import { hasMemberProfileField, type TPublicApiMemberProfileFields } from '@cio/utils/validation/public-api';
@@ -62,6 +63,29 @@ export function assertMemberHasJoined(
       ErrorCodes.VALIDATION_ERROR,
       400,
       MEMBER_PROFILE_FIELD_KEYS.find((key) => payload[key] !== undefined)
+    );
+  }
+}
+
+/**
+ * A profile is global to the person, so an org admin may rewrite one only when every active
+ * membership it has is in this organization. Anyone may edit their own.
+ */
+export async function assertProfileEditableByOrganization(
+  orgId: string,
+  actorId: string | null,
+  profileId: string
+): Promise<void> {
+  if (actorId && actorId === profileId) return;
+
+  const memberships = await getUserOrgRolesMap(profileId);
+  const belongsToOtherOrganization = Object.keys(memberships).some((memberOrgId) => memberOrgId !== orgId);
+
+  if (belongsToOtherOrganization) {
+    throw new AppError(
+      'This person belongs to other organizations, so only they can change their profile',
+      ErrorCodes.FORBIDDEN,
+      403
     );
   }
 }

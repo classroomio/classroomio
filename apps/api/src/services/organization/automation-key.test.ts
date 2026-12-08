@@ -4,13 +4,15 @@ import { AppError, ErrorCodes } from '@api/utils/errors';
 
 const mocks = vi.hoisted(() => ({
   getActiveOrganizationApiKeyByHash: vi.fn(),
-  assertPublicApiAllowed: vi.fn()
+  assertPublicApiAllowed: vi.fn(),
+  isUserOrgAdmin: vi.fn()
 }));
 
 vi.mock('@cio/db/queries/organization', () => ({
   createOrganizationApiKey: vi.fn(),
   getActiveOrganizationApiKeyByHash: mocks.getActiveOrganizationApiKeyByHash,
   getOrganizationApiKeyById: vi.fn(),
+  isUserOrgAdmin: mocks.isUserOrgAdmin,
   listOrganizationApiKeys: vi.fn(),
   rotateOrganizationApiKeyIfActive: vi.fn(),
   updateOrganizationApiKey: vi.fn()
@@ -29,6 +31,7 @@ describe('authenticateOrganizationApiKeyService', () => {
   beforeEach(() => {
     mocks.getActiveOrganizationApiKeyByHash.mockReset();
     mocks.assertPublicApiAllowed.mockReset();
+    mocks.isUserOrgAdmin.mockReset().mockResolvedValue(true);
   });
 
   it('accepts an API key while the organization plan includes the public API', async () => {

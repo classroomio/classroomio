@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Summary · Question time tracking · ClassroomIO</title>
+    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="app-theme.css" />
+    <link rel="stylesheet" href="qt.css" />
+    <script>
+      if (localStorage.cioTheme === 'dark' || (!localStorage.cioTheme && matchMedia('(prefers-color-scheme: dark)').matches))
+        document.documentElement.classList.add('dark');
+    </script>
+  </head>
+  <body data-nav="">
+    <div class="app">
+      <aside class="sidebar" id="side"></aside>
+      <div class="main">
+        <header class="topbar">
+          <nav class="crumbs"><a href="#">Courses</a><span class="sep">/</span><a href="#">Fractions 101</a><span class="sep">/</span><span class="here">Fractions quiz</span></nav>
+          <div class="top-actions"><a class="btn btn-sm btn-outline" href="index.html">Prototype map</a>
+            <button class="icon-btn" id="theme" title="Toggle theme" aria-label="Toggle theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+          </div>
+        </header>
+        <main class="content">
+          <div class="wrap"><div class="page-head"><div><h1 class="page-title">Fractions quiz</h1><p class="page-sub">8 questions · 20 points</p></div></div><div class="utabs"><a href="#">Questions</a><a href="#">Settings</a><a class="on" href="exercise-summary.html">Submissions <span class="badge badge-outline">24</span></a></div><div class="seg-toggle" style="margin-bottom:16px"><a class="on" href="exercise-summary.html">Summary</a><a class="" href="exercise-individual.html">Individual</a></div>
+            <p class="mb-3" style="font-size:22px;margin:0 0 14px">Question Charts</p>
+            <div class="qcard"><div class="qhead"><span class="qnum">1</span><div class="qtitle">What is 3/4 + 1/8?</div><div class="qmeta"><span class="hl">Median 45s</span></div></div><div class="bars"><div class="bar"><span>7/8</span><div class="tr"><i style="width:75%"></i></div><span>18</span></div><div class="bar"><span>5/8</span><div class="tr"><i style="width:17%"></i></div><span>4</span></div><div class="bar"><span>1</span><div class="tr"><i style="width:8%"></i></div><span>2</span></div></div></div>
+            <div class="qcard"><div class="qhead"><span class="qnum">2</span><div class="qtitle">Simplify 18/24</div><div class="qmeta"><span class="hl">Median 9s</span></div></div><div class="bars"><div class="bar"><span>3/4</span><div class="tr"><i style="width:29%"></i></div><span>7</span></div><div class="bar"><span>3/5</span><div class="tr"><i style="width:58%"></i></div><span>14</span></div><div class="bar"><span>2/3</span><div class="tr"><i style="width:13%"></i></div><span>3</span></div></div></div>
+            <div class="note"><b>The only change:</b> the same quiet meta in each existing chart card, as a median so one forgotten tab doesn't skew it. No new section. It needs a few timed answers first, otherwise nothing shows. Shown next to the chart, a reader can see "fast and mostly wrong" without us labelling it.</div>
+          </div>
+        </main>
+      </div>
+    </div>
+    <script src="shell.js"></script>
+  </body>
+</html>

@@ -2,9 +2,8 @@ import { Context, Next } from 'hono';
 
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
 
-import { AppError } from '@api/utils/errors';
 import { MCP_CLIENT_HEADER, resolveKeyClientName } from '@api/utils/change-attribution';
-import type { ApiErrorResponse } from '@api/utils/errors';
+import { AppError, type ApiErrorResponse } from '@api/utils/errors';
 
 import {
   authenticateOrganizationApiKeyService,

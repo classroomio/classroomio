@@ -122,6 +122,7 @@ export interface PolarOrderWebhookData {
   amount?: number;
   totalAmount?: number;
   currency?: string;
+  status?: string;
   metadata?: Record<string, string>;
   items?: Array<{ quantity?: number; amount?: number }>;
   [key: string]: unknown;

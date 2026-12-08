@@ -13,6 +13,7 @@ import {
   getActiveOrganizationApiKeyByHash,
   getOrganizationApiKeyById,
   listOrganizationApiKeys,
+  isUserOrgAdmin,
   rotateOrganizationApiKeyIfActive,
   updateOrganizationApiKey
 } from '@cio/db/queries/organization';
@@ -225,6 +226,11 @@ export async function authenticateOrganizationApiKeyService(rawSecret: string): 
 
   if (isExpired(key.expiresAt ?? null)) {
     throw new AppError('Organization API key has expired', ErrorCodes.UNAUTHORIZED, 401);
+  }
+
+  const creatorIsAdmin = await isUserOrgAdmin(key.organizationId, key.createdByProfileId);
+  if (!creatorIsAdmin) {
+    throw new AppError('Organization API key owner is no longer an admin', ErrorCodes.UNAUTHORIZED, 401);
   }
 
   if (key.type === AUTOMATION_TYPE.API) {

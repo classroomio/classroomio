@@ -196,7 +196,9 @@ const MOVED_API_PAGES = [
   ['student-activity', 'post-public-api-v1-courses-course-id-members-member-id-exercises-exercise-id-submissions'],
   ['cohort-newsfeed', 'delete-public-api-v1-cohorts-cohort-id-newsfeed-feed-id-comment-comment-id'],
   ['public-api-courses', 'get-public-api-v1-courses-course-id-export'],
-  ['public-api-courses', 'get-public-api-v1-courses-course-id-structure']
+  ['public-api-courses', 'get-public-api-v1-courses-course-id-structure'],
+  ['courses', 'get-public-api-v1-courses-course-id-students'],
+  ['courses', 'put-public-api-v1-courses-course-id-structure']
 ];
 
 const operationTags = new Map();

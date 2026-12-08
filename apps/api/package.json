@@ -17,6 +17,7 @@
     "deploy": "wrangler deploy",
     "start": "node dist/index.js",
     "test": "vitest NODE_ENV=test",
+    "route-guards:update": "UPDATE_ROUTE_GUARDS=1 vitest run src/__tests__/route-guards.test.ts",
     "test:coverage": "vitest run --coverage",
     "lint": "eslint . --ext .ts",
     "format": "prettier --write .",

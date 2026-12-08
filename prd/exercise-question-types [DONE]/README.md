@@ -152,8 +152,8 @@ Current exercise functionality is constrained by three legacy question types and
   - `attemptScoringRule` (`highest`, `latest`, `average`)
   - `showCorrectAnswers` policy
   - `timerSeconds` (optional)
-  - `randomizeQuestionOrder`
-  - `randomizeOptionOrder`
+  - `randomizeQuestionOrder` (planned, tracked in `prd/exercise-question-shuffle`)
+  - `randomizeOptionOrder` (planned, tracked in `prd/exercise-question-shuffle`)
   - availability window (`availableFrom`, `availableTo`)
 
 ## Technical Design

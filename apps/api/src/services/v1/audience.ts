@@ -18,7 +18,13 @@ import { getOrgAudience, getOrgAudienceMember, removeAudienceMember } from '@api
 import { applyBulkAudienceAction } from '@api/services/organization/audience-bulk';
 import type { TEventSource } from '@cio/core/services/posthog';
 import { updateUser } from '@api/services/account/profile';
-import { assertAutomationActor, assertMemberHasJoined, assertOrgAdmin, toProfileUpdate } from './shared';
+import {
+  assertAutomationActor,
+  assertMemberHasJoined,
+  assertOrgAdmin,
+  assertProfileEditableByOrganization,
+  toProfileUpdate
+} from './shared';
 
 export async function listAudienceService(orgId: string, actorId: string | null, query: TPublicApiAudienceQuery) {
   await assertOrgAdmin(orgId, actorId);
@@ -170,6 +176,7 @@ export async function updateAudienceService(
 
   if (profileUpdate) {
     assertMemberHasJoined(member.profileId, payload);
+    await assertProfileEditableByOrganization(orgId, actorId, member.profileId);
   }
 
   if (payload.email !== undefined) {

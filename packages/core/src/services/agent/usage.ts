@@ -6,8 +6,7 @@ import {
   getMonthlyTokenUsage,
   getOrgCreditBalance,
   insertTokenUsageAndDrainCredits,
-  summarizePurchases,
-  upsertCreditBalance
+  summarizePurchases
 } from '@cio/db/queries/agent';
 import type { UsageLeaderboardRow } from '@cio/db/queries/agent';
 import { getActiveOrganizationPlan } from '@cio/db/queries/organization';
@@ -252,14 +251,4 @@ export async function getDetailedUsage(orgId: string) {
   ]);
 
   return { ...balance, history, requestsThisMonth };
-}
-
-// ─── Credit Purchases ────────────────────────────────────────────────────────
-
-export async function addCredits(orgId: string, amount: number): Promise<number> {
-  if (amount <= 0) {
-    throw new AppError('Credit amount must be positive', 'INVALID_CREDIT_AMOUNT', 400);
-  }
-
-  return upsertCreditBalance(orgId, amount);
 }

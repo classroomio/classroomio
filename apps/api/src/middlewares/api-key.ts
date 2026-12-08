@@ -3,6 +3,7 @@ import { Context, Next } from 'hono';
 import type { ApiErrorResponse } from '@api/utils/errors';
 
 import { env } from '@cio/core/config/env';
+import { secretsMatch } from '@api/utils/secret-compare';
 
 /**
  * Middleware to authenticate requests using API key
@@ -36,7 +37,7 @@ export const apiKeyMiddleware = async (c: Context, next: Next): Promise<void | A
       );
     }
 
-    if (apiKey !== expectedApiKey) {
+    if (!secretsMatch(apiKey, expectedApiKey)) {
       return c.json(
         {
           success: false,
