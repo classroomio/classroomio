@@ -7345,6 +7345,8 @@
   "invite": {
     "organization": {
       "page_title": "ClassroomIO で {orgName} に参加してください",
+      "heading": "招待されています",
+      "description": "始めるには、以下の招待を承諾してください。",
       "invitation_student": "あなたは学生として {orgName} に招待されました。",
       "invitation_teacher": "あなたは教師として {orgName} に招待されました。",
       "invitation_admin": "あなたは管理者として {orgName} に招待されました。",

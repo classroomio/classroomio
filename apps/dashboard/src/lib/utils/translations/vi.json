@@ -5880,6 +5880,8 @@
   "invite": {
     "organization": {
       "page_title": "Tham gia cùng {orgName} trên ClassroomIO",
+      "heading": "Bạn đã được mời",
+      "description": "Hãy chấp nhận lời mời bên dưới để bắt đầu.",
       "invitation_student": "Bạn được mời vào {orgName} với vai trò học viên.",
       "invitation_teacher": "Bạn được mời vào {orgName} với vai trò giáo viên.",
       "invitation_admin": "Bạn được mời vào {orgName} với vai trò quản trị viên.",

@@ -5880,6 +5880,8 @@
   "invite": {
     "organization": {
       "page_title": "Tilmeld dig {orgName} på ClassroomIO",
+      "heading": "Du er blevet inviteret",
+      "description": "Accepter invitationen nedenfor for at komme i gang.",
       "invitation_student": "Du er blevet inviteret til {orgName} som elev.",
       "invitation_teacher": "Du er blevet inviteret til {orgName} som lærer.",
       "invitation_admin": "Du er blevet inviteret til {orgName} som administrator.",

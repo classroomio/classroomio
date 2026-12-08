@@ -7339,6 +7339,8 @@
   "invite": {
     "organization": {
       "page_title": "Join {orgName} on ClassroomIO",
+      "heading": "You've been invited",
+      "description": "Accept the invitation below to get started.",
       "invitation_student": "You've been invited into {orgName} as a student.",
       "invitation_teacher": "You've been invited into {orgName} as a teacher.",
       "invitation_admin": "You've been invited into {orgName} as an admin.",

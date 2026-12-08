@@ -203,6 +203,8 @@
   {:else}
     <div class="-mt-3 flex w-full flex-col items-center text-center">
       <p class="text-sm font-light dark:text-white">{orgName}</p>
+      <h1 class="mt-4 text-xl font-semibold dark:text-white">{$t('invite.organization.heading')}</h1>
+      <p class="ui:text-muted-foreground mt-2 text-sm">{$t('invite.organization.description')}</p>
 
       <div class="mt-5 w-full">{@render inviteCard()}</div>
 

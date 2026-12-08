@@ -7131,6 +7131,8 @@
   "invite": {
     "organization": {
       "page_title": "Giuntura {orgName} su ClassroomIO",
+      "heading": "Sei stato invitato",
+      "description": "Accetta l'invito qui sotto per iniziare.",
       "invitation_student": "Sei stato invitato a entrare {orgName} come studente.",
       "invitation_teacher": "Sei stato invitato a entrare {orgName} come insegnante.",
       "invitation_admin": "Sei stato invitato a entrare {orgName} come amministratore.",
