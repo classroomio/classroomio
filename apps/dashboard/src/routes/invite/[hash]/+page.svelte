@@ -24,6 +24,7 @@
   import { ROLE } from '@cio/utils/constants';
   import { STUDENT_HOME_ENTRY_PATH } from '@cio/utils/lms';
   import { logout } from '$lib/utils/functions/logout';
+  import { ROLE_LABEL_KEYS } from '$features/invite/utils/invite-notification-utils';
 
   let { data } = $props();
 
@@ -53,6 +54,8 @@
 
   const orgName = $derived(data.invite?.organization?.name ?? '');
   const inviteRoleId = $derived(data.invite?.invite?.roleId ?? 0);
+  const inviteRoleKey = $derived(ROLE_LABEL_KEYS[inviteRoleId]);
+  const inviteRoleLabel = $derived(inviteRoleKey ? $t(inviteRoleKey) : (data.invite?.invite?.roleLabel ?? ''));
 
   function getBlockedInviteMessage(): string {
     if (inviteStatus === 'EXPIRED') {
@@ -185,7 +188,7 @@
       <p class="ui:text-muted-foreground text-xs">{$t('invite.organization.invite_sent_to')}</p>
       <p class="text-[13px] font-semibold break-words dark:text-white">{data.invite.invite.email}</p>
     </div>
-    <Badge>{data.invite.invite.roleLabel}</Badge>
+    <Badge>{inviteRoleLabel}</Badge>
   </div>
 {/snippet}
 
@@ -219,7 +222,7 @@
 
       <div class="mt-0 w-full">{@render inviteCard()}</div>
 
-      <div class="mt-5 flex items-center justify-center gap-3">
+      <div class="mt-5 flex w-full flex-wrap items-center justify-center gap-3">
         <Button type="button" variant="outline" onclick={handleStaySignedIn} disabled={loading}>
           {$t('invite.organization.mismatch.stay_signed_in')}
         </Button>
