@@ -7,6 +7,12 @@
   import { UserAvatar } from '@cio/ui/custom/user-avatar';
   import ArrowDown from '@lucide/svelte/icons/arrow-down';
   import Mail from '@lucide/svelte/icons/mail';
+  import MailOpen from '@lucide/svelte/icons/mail-open';
+  import Clock from '@lucide/svelte/icons/clock';
+  import Ban from '@lucide/svelte/icons/ban';
+  import CircleCheck from '@lucide/svelte/icons/circle-check';
+  import CircleAlert from '@lucide/svelte/icons/circle-alert';
+  import UserRoundX from '@lucide/svelte/icons/user-round-x';
   import { AuthUI } from '$features/ui';
   import { currentOrg, mergeAccountOrgFromServer } from '$lib/utils/store/org';
   import { setTheme } from '$lib/utils/functions/theme';
@@ -77,6 +83,19 @@
   const inviteDescriptionKey = $derived(
     inviteStatus === 'ACCEPTED' ? 'invite.organization.messages.accepted' : 'invite.organization.ask_for_new_invite'
   );
+  const inviteHeadingIcons = {
+    ACTIVE: { icon: MailOpen, color: 'ui:stroke-primary' },
+    EXPIRED: { icon: Clock, color: 'stroke-amber-500' },
+    REVOKED: { icon: Ban, color: 'stroke-red-500' },
+    ACCEPTED: { icon: CircleCheck, color: 'stroke-green-600' }
+  } as const;
+  const inviteHeadingIcon = $derived(
+    inviteHeadingIcons[inviteStatus as keyof typeof inviteHeadingIcons] ?? {
+      icon: CircleAlert,
+      color: 'stroke-red-500'
+    }
+  );
+  const InviteHeadingIcon = $derived(inviteHeadingIcon.icon);
   const inviteHeadingKey = $derived(inviteHeadingKeys[inviteStatus] ?? 'invite.organization.heading_invalid');
 
   const showAccountSwitch = $derived(isInviteEmailMismatch && inviteStatus === 'ACTIVE');
@@ -182,7 +201,10 @@
   {#if showAccountSwitch}
     <div class="-mt-3 flex w-full flex-col items-center text-center">
       <p class="text-sm font-light dark:text-white">{orgName}</p>
-      <h1 class="mt-3 text-xl font-semibold dark:text-white">{$t('invite.organization.mismatch.title')}</h1>
+      <h1 class="mt-3 flex items-center gap-2 text-xl font-semibold dark:text-white">
+        <UserRoundX class="ui:stroke-primary h-5 w-5 shrink-0" />
+        {$t('invite.organization.mismatch.title')}
+      </h1>
       <p class="ui:text-muted-foreground mt-2 text-sm">{$t('invite.organization.mismatch.description')}</p>
 
       <div class="mt-5 flex w-full items-center gap-3 rounded-lg border p-3 text-left">
@@ -214,7 +236,10 @@
   {:else}
     <div class="-mt-3 flex w-full flex-col items-center text-center">
       <p class="text-sm font-light dark:text-white">{orgName}</p>
-      <h1 class="mt-4 text-xl font-semibold dark:text-white">{$t(inviteHeadingKey)}</h1>
+      <h1 class="mt-4 flex items-center gap-2 text-xl font-semibold dark:text-white">
+        <InviteHeadingIcon class="{inviteHeadingIcon.color} h-5 w-5 shrink-0" />
+        {$t(inviteHeadingKey)}
+      </h1>
       <p class="ui:text-muted-foreground mt-2 text-sm">
         {isInviteActive ? $t('invite.organization.description') : $t(inviteDescriptionKey)}
       </p>
