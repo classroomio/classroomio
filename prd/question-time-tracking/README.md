@@ -14,13 +14,13 @@ Let a teacher see roughly how long students spend on a question, as a quiet hint
 
 ## Principle
 
-Add the least possible to screens that already exist. No new tabs, sections, tables, charts, flags or settings pages. If there is no timing data, every screen looks exactly as it does today, except the start-screen notice, which shows whenever tracking is on.
+Add the least possible to screens that already exist. No new tabs, sections, tables, charts, flags or settings pages. If there is no timing data, every screen looks exactly as it does today, except the start-screen notice, which shows only when the exercise has at least one timed question (an exercise made entirely of all-at-once sections has none, so it shows no notice).
 
 ## What changes
 
 | Screen | Change |
 | --- | --- |
-| Student exercise start | One muted line: time per question is recorded and never affects the grade. No timer, no countdown, nothing during the quiz. |
+| Student exercise start | One muted line, shown only when at least one question is timed: time per question is recorded and never affects the grade. No timer, no countdown, nothing during the quiz. |
 | Submissions → Individual | A muted time in each question card header (for example `48s`). |
 | Submissions → Summary | A muted median in each existing chart card header (for example `Median 45s`). The separate "Time per question" section from the first slice is removed. |
 | Analytics → Hardest questions | `median time 9s` added to the existing hint line that already shows the most common wrong answer. |
