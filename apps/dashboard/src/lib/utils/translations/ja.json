@@ -7352,6 +7352,15 @@
       "email_line": "電子メール: {email}",
       "accept_button": "招待を承諾する",
       "go_to_dashboard": "ダッシュボードに移動",
+      "mismatch": {
+        "title": "アカウントを切り替えて承諾",
+        "description": "この招待は別のメールアドレス宛てです。そのアドレスでサインインすると、ここに戻れます。",
+        "signed_in_as": "サインイン中のアカウント",
+        "invite_sent_to": "招待の送信先",
+        "stay_signed_in": "サインインしたままにする",
+        "switch_account": "アカウントを切り替える",
+        "footer": "このアカウントで参加したい場合は、招待者に次のアドレスへ再送を依頼してください:"
+      },
       "messages": {
         "email_mismatch": "この招待とは別のメールアドレスでログインしています。",
         "expired": "この招待リンクの有効期限が切れています。",

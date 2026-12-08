@@ -5887,6 +5887,15 @@
       "email_line": "E-mail: {email}",
       "accept_button": "Zaakceptuj zaproszenie",
       "go_to_dashboard": "Przejdź do panelu",
+      "mismatch": {
+        "title": "Przełącz konto, aby zaakceptować",
+        "description": "To zaproszenie dotyczy innego adresu e-mail. Zaloguj się nim, a od razu wrócisz tutaj.",
+        "signed_in_as": "Zalogowano jako",
+        "invite_sent_to": "Zaproszenie wysłano na",
+        "stay_signed_in": "Pozostań zalogowany",
+        "switch_account": "Przełącz konto",
+        "footer": "Chcesz dołączyć tym kontem? Poproś zapraszającego o ponowne wysłanie na"
+      },
       "messages": {
         "email_mismatch": "Jesteś zalogowany przy użyciu innego adresu e-mail niż to zaproszenie.",
         "expired": "Ten link z zaproszeniem wygasł.",

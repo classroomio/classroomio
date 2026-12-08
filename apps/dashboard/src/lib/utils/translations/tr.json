@@ -7138,6 +7138,15 @@
       "email_line": "E-posta: {email}",
       "accept_button": "Daveti kabul et",
       "go_to_dashboard": "Kontrol Paneline Git",
+      "mismatch": {
+        "title": "Kabul etmek için hesap değiştirin",
+        "description": "Bu davet başka bir e-postaya ait. Onunla giriş yapın, sizi doğrudan buraya geri getirelim.",
+        "signed_in_as": "Şu hesapla giriş yaptınız",
+        "invite_sent_to": "Davet şuraya gönderildi",
+        "stay_signed_in": "Oturumu açık tut",
+        "switch_account": "Hesap değiştir",
+        "footer": "Bu hesapla katılmak mı istediniz? Davet edenden şu adrese yeniden göndermesini isteyin:"
+      },
       "messages": {
         "email_mismatch": "Bu davetten farklı bir e-postayla giriş yaptınız.",
         "expired": "Bu davet bağlantısının süresi doldu.",

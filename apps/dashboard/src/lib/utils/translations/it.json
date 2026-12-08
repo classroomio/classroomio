@@ -7138,6 +7138,15 @@
       "email_line": "E-mail: {email}",
       "accept_button": "Accetta l'invito",
       "go_to_dashboard": "Vai alla dashboard",
+      "mismatch": {
+        "title": "Cambia account per accettare",
+        "description": "Questo invito appartiene a un'altra email. Accedi con quella e ti riporteremo subito qui.",
+        "signed_in_as": "Hai effettuato l'accesso come",
+        "invite_sent_to": "Invito inviato a",
+        "stay_signed_in": "Resta connesso",
+        "switch_account": "Cambia account",
+        "footer": "Volevi unirti con questo account? Chiedi a chi ti ha invitato di reinviarlo a"
+      },
       "messages": {
         "email_mismatch": "Hai effettuato l'accesso con un indirizzo email diverso da questo invito.",
         "expired": "Questo link di invito è scaduto.",

@@ -3,6 +3,10 @@
   import { resolve } from '$app/paths';
   import { onMount } from 'svelte';
   import { Button } from '@cio/ui/base/button';
+  import { Badge } from '@cio/ui/base/badge';
+  import { UserAvatar } from '@cio/ui/custom/user-avatar';
+  import ArrowDown from '@lucide/svelte/icons/arrow-down';
+  import Mail from '@lucide/svelte/icons/mail';
   import { AuthUI } from '$features/ui';
   import { currentOrg, mergeAccountOrgFromServer } from '$lib/utils/store/org';
   import { setTheme } from '$lib/utils/functions/theme';
@@ -13,6 +17,7 @@
   import { t } from '$lib/utils/functions/translations';
   import { ROLE } from '@cio/utils/constants';
   import { STUDENT_HOME_ENTRY_PATH } from '@cio/utils/lms';
+  import { logout } from '$lib/utils/functions/logout';
 
   let { data } = $props();
 
@@ -63,6 +68,20 @@
     return t.get('invite.organization.messages.invalid');
   }
 
+  const showAccountSwitch = $derived(isInviteEmailMismatch && inviteStatus === 'ACTIVE');
+
+  async function handleLogoutAndContinue() {
+    loading = true;
+
+    try {
+      await logout(false);
+      window.location.href = resolve(`/login?${loginParams}`, {});
+    } catch (error) {
+      console.error('Failed to switch account', error);
+      loading = false;
+    }
+  }
+
   async function handleSubmit() {
     if (inviteStatus !== 'ACTIVE') {
       snackbar.error(getBlockedInviteMessage());
@@ -104,6 +123,10 @@
     }
   }
 
+  function handleStaySignedIn() {
+    return goto(resolve('/org', {}));
+  }
+
   function handleNavigateAfterJoined() {
     if (inviteRoleId === ROLE.STUDENT) {
       return goto(resolve(STUDENT_HOME_ENTRY_PATH, {}));
@@ -132,47 +155,90 @@
   logoName={orgName}
   logoUrl={data.invite.organization.avatarUrl}
 >
-  <div class="mt-0 w-full">
-    <p class="text-center text-sm font-light dark:text-white">
-      {#if inviteRoleId === ROLE.STUDENT}
-        {$t('invite.organization.invitation_student', { orgName })}
-      {:else if inviteRoleId === ROLE.TUTOR}
-        {$t('invite.organization.invitation_teacher', { orgName })}
-      {:else if inviteRoleId === ROLE.ADMIN}
-        {$t('invite.organization.invitation_admin', { orgName })}
-      {:else}
-        {$t('invite.organization.invitation_fallback', {
-          orgName,
-          role: data.invite.invite.roleLabel
-        })}
-      {/if}
-    </p>
-    <p class="mt-3 text-center text-sm font-light dark:text-white">
-      {$t('invite.organization.email_line', { email: data.invite.invite.email })}
-    </p>
+  {#if showAccountSwitch}
+    <div class="mt-0 flex w-full flex-col items-center text-center">
+      <p class="ui:text-muted-foreground text-sm">{orgName}</p>
+      <h1 class="mt-3 text-xl font-semibold dark:text-white">{$t('invite.organization.mismatch.title')}</h1>
+      <p class="ui:text-muted-foreground mt-2 text-sm">{$t('invite.organization.mismatch.description')}</p>
 
-    {#if !canJoinOrganization && !isAlreadyJoined}
-      <p class="mt-3 text-center text-sm text-red-500">{getBlockedInviteMessage()}</p>
-    {/if}
-  </div>
+      <div class="mt-5 flex w-full items-center gap-3 rounded-lg border p-3 text-left">
+        <UserAvatar src={$profile.avatarUrl} alt={$profile.fullname} />
+        <div class="min-w-0">
+          <p class="ui:text-muted-foreground text-xs">{$t('invite.organization.mismatch.signed_in_as')}</p>
+          <p class="truncate text-sm font-semibold dark:text-white">{$profile.email}</p>
+        </div>
+      </div>
 
-  <div class="my-4 flex w-full flex-col items-center justify-center gap-3">
-    {#if isAlreadyJoined}
-      <Button type="button" onclick={handleNavigateAfterJoined}>
+      <ArrowDown class="ui:text-muted-foreground my-2 h-4 w-4" />
+
+      <div class="ui:border-primary flex w-full items-center gap-2.5 rounded-lg border p-3 text-left">
+        <span class="ui:bg-primary flex h-8 w-8 shrink-0 items-center justify-center rounded-full">
+          <Mail class="h-4 w-4 stroke-white" />
+        </span>
+        <div class="min-w-0 flex-1">
+          <p class="ui:text-muted-foreground text-xs">{$t('invite.organization.mismatch.invite_sent_to')}</p>
+          <p class="text-[13px] font-semibold break-words dark:text-white">{data.invite.invite.email}</p>
+        </div>
+        <Badge>{data.invite.invite.roleLabel}</Badge>
+      </div>
+
+      <div class="mt-5 flex items-center justify-center gap-3">
+        <Button type="button" variant="outline" onclick={handleStaySignedIn} disabled={loading}>
+          {$t('invite.organization.mismatch.stay_signed_in')}
+        </Button>
+        <Button type="button" onclick={handleLogoutAndContinue} disabled={loading} {loading}>
+          {$t('invite.organization.mismatch.switch_account')}
+        </Button>
+      </div>
+
+      <p class="ui:text-muted-foreground mt-5 w-full border-t pt-4 text-xs">
+        {$t('invite.organization.mismatch.footer')}
+        <a class="ui:text-primary hover:underline" href={`mailto:${$profile.email}`}>{$profile.email}</a>
+      </p>
+    </div>
+  {:else}
+    <div class="mt-0 w-full">
+      <p class="text-center text-sm font-light dark:text-white">
         {#if inviteRoleId === ROLE.STUDENT}
-          {$t('navigation.goto_lms')}
+          {$t('invite.organization.invitation_student', { orgName })}
+        {:else if inviteRoleId === ROLE.TUTOR}
+          {$t('invite.organization.invitation_teacher', { orgName })}
+        {:else if inviteRoleId === ROLE.ADMIN}
+          {$t('invite.organization.invitation_admin', { orgName })}
         {:else}
-          {$t('invite.organization.go_to_dashboard')}
+          {$t('invite.organization.invitation_fallback', {
+            orgName,
+            role: data.invite.invite.roleLabel
+          })}
         {/if}
-      </Button>
-    {:else}
-      <Button type="submit" disabled={!canJoinOrganization || loading} {loading}>
-        {$t('invite.organization.accept_button')}
-      </Button>
-    {/if}
-    <p class="ui:text-muted-foreground text-center text-sm">
-      {$t('login.already_have_account')}
-      <a class="ui:text-primary hover:underline" href={resolve(`/login?${loginParams}`, {})}> {$t('login.login')}</a>
-    </p>
-  </div>
+      </p>
+      <p class="mt-3 text-center text-sm font-light dark:text-white">
+        {$t('invite.organization.email_line', { email: data.invite.invite.email })}
+      </p>
+
+      {#if !canJoinOrganization && !isAlreadyJoined}
+        <p class="mt-3 text-center text-sm text-red-500">{getBlockedInviteMessage()}</p>
+      {/if}
+    </div>
+
+    <div class="my-4 flex w-full flex-col items-center justify-center gap-3">
+      {#if isAlreadyJoined}
+        <Button type="button" onclick={handleNavigateAfterJoined}>
+          {#if inviteRoleId === ROLE.STUDENT}
+            {$t('navigation.goto_lms')}
+          {:else}
+            {$t('invite.organization.go_to_dashboard')}
+          {/if}
+        </Button>
+      {:else}
+        <Button type="submit" disabled={!canJoinOrganization || loading} {loading}>
+          {$t('invite.organization.accept_button')}
+        </Button>
+      {/if}
+      <p class="ui:text-muted-foreground text-center text-sm">
+        {$t('login.already_have_account')}
+        <a class="ui:text-primary hover:underline" href={resolve(`/login?${loginParams}`, {})}> {$t('login.login')}</a>
+      </p>
+    </div>
+  {/if}
 </AuthUI>

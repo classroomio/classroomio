@@ -5887,6 +5887,15 @@
       "email_line": "E-mail : {email}",
       "accept_button": "Accepter l'invitation",
       "go_to_dashboard": "Aller au tableau de bord",
+      "mismatch": {
+        "title": "Changez de compte pour accepter",
+        "description": "Cette invitation appartient à un autre e-mail. Connectez-vous avec celui-ci et nous vous ramènerons ici.",
+        "signed_in_as": "Connecté en tant que",
+        "invite_sent_to": "Invitation envoyée à",
+        "stay_signed_in": "Rester connecté",
+        "switch_account": "Changer de compte",
+        "footer": "Vous vouliez rejoindre avec ce compte ? Demandez à la personne de renvoyer l'invitation à"
+      },
       "messages": {
         "email_mismatch": "Vous êtes connecté avec un e-mail différent de celui de cette invitation.",
         "expired": "Ce lien d'invitation a expiré.",
