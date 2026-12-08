@@ -60,11 +60,11 @@
 
 <section class="ui:bg-muted/30 ui:border-border border-b py-4">
   <div class="mx-auto w-full max-w-6xl px-4">
-    <div class="flex items-center justify-between gap-3" class:mb-3={!galleryHidden}>
+    <div class="flex flex-wrap items-center justify-between gap-3" class:mb-3={!galleryHidden}>
       <h2 class="text-sm font-medium">{$t('course_templates.row.heading')}</h2>
-      <div class="flex items-center gap-2">
+      <div class="flex flex-wrap items-center gap-2">
         {#if galleryHidden && $isOrgAdmin}
-          <CreateCourseButton variant="default" />
+          <CreateCourseButton variant="default" isResponsive />
         {/if}
         <div class="flex items-center">
           <a
