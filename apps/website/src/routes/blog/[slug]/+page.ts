@@ -1,6 +1,13 @@
 import { error } from '@sveltejs/kit';
 import type { BlogPost, RawBlogPost } from '$lib/utils/types';
 import type { MetaTagsProps } from 'svelte-meta-tags';
+import type { EntryGenerator } from './$types';
+
+const BLOG_FILES = import.meta.glob('/src/blog/*.md');
+
+/** Lists every post for the prerenderer, which no longer finds them by crawling the server-rendered `/blog` page. */
+export const entries: EntryGenerator = () =>
+  Object.keys(BLOG_FILES).map((filePath) => ({ slug: filePath.replace('/src/blog/', '').replace(/\.md$/, '') }));
 
 /** @type {import('./$types').PageLoad} */
 export async function load({ params, fetch }) {
