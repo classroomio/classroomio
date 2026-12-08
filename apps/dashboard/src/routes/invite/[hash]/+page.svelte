@@ -157,7 +157,7 @@
 >
   {#if showAccountSwitch}
     <div class="mt-0 flex w-full flex-col items-center text-center">
-      <p class="ui:text-muted-foreground text-sm">{orgName}</p>
+      <p class="text-sm font-light dark:text-white">{orgName}</p>
       <h1 class="mt-3 text-xl font-semibold dark:text-white">{$t('invite.organization.mismatch.title')}</h1>
       <p class="ui:text-muted-foreground mt-2 text-sm">{$t('invite.organization.mismatch.description')}</p>
 
