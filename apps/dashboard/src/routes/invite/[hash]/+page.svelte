@@ -31,7 +31,7 @@
         $profile.email.toLowerCase() !== data.invite.invite.email.toLowerCase()
     )
   );
-  const canJoinOrganization = $derived(inviteStatus === 'ACTIVE' && !isInviteEmailMismatch);
+  const isInviteActive = $derived(inviteStatus === 'ACTIVE');
   const isAlreadyJoined = $derived(inviteStatus === 'ACCEPTED');
 
   const orgSlug = $derived(data.currentOrg?.siteName ?? data.invite.organization.siteName ?? '');
@@ -49,10 +49,6 @@
   const inviteRoleId = $derived(data.invite?.invite?.roleId ?? 0);
 
   function getBlockedInviteMessage(): string {
-    if (isInviteEmailMismatch) {
-      return t.get('invite.organization.messages.email_mismatch');
-    }
-
     if (inviteStatus === 'EXPIRED') {
       return t.get('invite.organization.messages.expired');
     }
@@ -65,8 +61,23 @@
       return t.get('invite.organization.messages.accepted');
     }
 
+    if (inviteStatus === 'ACTIVE' && isInviteEmailMismatch) {
+      return t.get('invite.organization.messages.email_mismatch');
+    }
+
     return t.get('invite.organization.messages.invalid');
   }
+
+  const inviteHeadingKeys: Record<string, string> = {
+    ACTIVE: 'invite.organization.heading',
+    EXPIRED: 'invite.organization.heading_expired',
+    REVOKED: 'invite.organization.heading_revoked',
+    ACCEPTED: 'invite.organization.heading_accepted'
+  };
+  const inviteDescriptionKey = $derived(
+    inviteStatus === 'ACCEPTED' ? 'invite.organization.messages.accepted' : 'invite.organization.ask_for_new_invite'
+  );
+  const inviteHeadingKey = $derived(inviteHeadingKeys[inviteStatus] ?? 'invite.organization.heading_invalid');
 
   const showAccountSwitch = $derived(isInviteEmailMismatch && inviteStatus === 'ACTIVE');
 
@@ -203,17 +214,15 @@
   {:else}
     <div class="-mt-3 flex w-full flex-col items-center text-center">
       <p class="text-sm font-light dark:text-white">{orgName}</p>
-      <h1 class="mt-4 text-xl font-semibold dark:text-white">{$t('invite.organization.heading')}</h1>
-      <p class="ui:text-muted-foreground mt-2 text-sm">{$t('invite.organization.description')}</p>
+      <h1 class="mt-4 text-xl font-semibold dark:text-white">{$t(inviteHeadingKey)}</h1>
+      <p class="ui:text-muted-foreground mt-2 text-sm">
+        {isInviteActive ? $t('invite.organization.description') : $t(inviteDescriptionKey)}
+      </p>
 
       <div class="mt-5 w-full">{@render inviteCard()}</div>
 
-      {#if !canJoinOrganization && !isAlreadyJoined}
-        <p class="mt-3 text-sm text-red-500">{getBlockedInviteMessage()}</p>
-      {/if}
-
-      <div class="mt-5">
-        {#if isAlreadyJoined}
+      {#if isAlreadyJoined}
+        <div class="mt-5">
           <Button type="button" onclick={handleNavigateAfterJoined}>
             {#if inviteRoleId === ROLE.STUDENT}
               {$t('navigation.goto_lms')}
@@ -221,12 +230,14 @@
               {$t('invite.organization.go_to_dashboard')}
             {/if}
           </Button>
-        {:else}
-          <Button type="submit" disabled={!canJoinOrganization || loading} {loading}>
+        </div>
+      {:else if isInviteActive}
+        <div class="mt-5">
+          <Button type="submit" disabled={loading} {loading}>
             {$t('invite.organization.accept_button')}
           </Button>
-        {/if}
-      </div>
+        </div>
+      {/if}
 
       <p class="ui:text-muted-foreground mt-5 w-full border-t pt-4 text-sm">
         {$t('login.already_have_account')}
