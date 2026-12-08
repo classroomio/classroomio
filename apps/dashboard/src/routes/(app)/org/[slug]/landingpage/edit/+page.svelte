@@ -1,6 +1,7 @@
 <script lang="ts">
   import { fly } from 'svelte/transition';
   import type { Component } from 'svelte';
+  import { untrack } from 'svelte';
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
   import { goto } from '$app/navigation';
@@ -85,14 +86,15 @@
   const learnerAccount = $derived(getPreviewOrgLandingLearnerAccount($profile, $currentOrg));
 
   const previewProps = $derived.by(() =>
-    buildOrgLandingPageProps(
-      $currentOrg,
-      previewLandingPageSettings,
-      orgApi.publicCourses,
-      orgApi.hasMorePublicCourses,
+    buildOrgLandingPageProps($currentOrg, previewLandingPageSettings, {
+      courses: orgApi.publicCourses,
+      learningPaths: orgApi.publicLearningPaths,
+      hasMoreCourses: orgApi.hasMorePublicCourses,
+      hasMoreLearningPaths: orgApi.hasMorePublicLearningPaths,
+      coursesLoaded,
       authAction,
-      { coursesLoaded, learnerAccount }
-    )
+      learnerAccount
+    })
   );
 
   const ThemeComponent = $derived(landingPageThemeComponents[previewTheme] ?? landingPageThemeComponents.minimal);
@@ -106,7 +108,10 @@
   $effect(() => {
     if (!previewSiteName) return;
 
-    void orgApi.loadPublicCoursesIfNeeded(previewSiteName);
+    untrack(() => {
+      void orgApi.loadPublicCoursesIfNeeded(previewSiteName);
+      void orgApi.loadPublicLearningPathsIfNeeded(previewSiteName);
+    });
   });
 
   $effect(() => {
@@ -130,7 +135,7 @@
 </svelte:head>
 
 <div
-  class="ui:bg-background fixed inset-0 z-250 h-screen w-screen"
+  class="ui:bg-background ui:z-modal fixed inset-0 h-screen w-screen"
   in:fly={{ y: 500, duration: 500 }}
   out:fly={{ y: 500, duration: 500 }}
 >

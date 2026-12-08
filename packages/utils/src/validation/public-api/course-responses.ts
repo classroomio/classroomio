@@ -1,6 +1,8 @@
 import * as z from 'zod';
 
+import { COURSE_FORMAT_VALUES } from '../../constants/course-format';
 import { COURSE_TYPE_VALUES } from '../../constants/course-type';
+import { CREATED_VIA_VALUES } from '../../constants/created-via';
 import { COURSE_PROGRESSION_MODES } from '../../functions/course-progression';
 import { ZCourseImportDraftPayload } from '../course-import/course-import';
 import { ZPublicApiCourseTagResponse } from './tag-responses';
@@ -127,6 +129,10 @@ export const ZPublicApiCourseResponse = z.object({
   templateId: z.string().uuid().nullable(),
   publicForAll: z.boolean(),
   seedKey: z.string().nullable(),
+  createdVia: z
+    .enum(CREATED_VIA_VALUES)
+    .nullable()
+    .describe('Channel the course was created through; null when it was not recorded'),
   logo: z.string().describe('Deprecated; use bannerImage'),
   slug: z.string().nullable(),
   metadata: ZCourseMetadata,
@@ -134,18 +140,25 @@ export const ZPublicApiCourseResponse = z.object({
   currency: z.string(),
   bannerImage: z.string().nullable(),
   isPublished: z.boolean().nullable(),
+  isPrivate: z.boolean().describe('Published but hidden from every listing; students join only when enrolled by staff'),
   displayOrder: z.number().nullable(),
   certificate: ZCourseCertificate.nullable(),
   compliance: ZCourseCompliance.nullable(),
   status: z.string().describe('ACTIVE, or DELETED once the course is deleted'),
   type: z.enum(COURSE_TYPE_VALUES).nullable(),
-  callout: ZCourseCallout.nullable()
+  format: z.enum(COURSE_FORMAT_VALUES),
+  callout: ZCourseCallout.nullable(),
+  enrollOnlyInLearningPath: z
+    .boolean()
+    .describe('True when learners can join the course only through a learning path that contains it')
 });
 
 export const ZPublicApiCourseListItemResponse = ZPublicApiCourseResponse.extend({
   lessonCount: z.number(),
   totalStudents: z.number(),
   exerciseCount: z.number(),
+  activityCount: z.number(),
+  moduleCount: z.number(),
   tags: z.array(ZCourseTagPreview)
 });
 
@@ -164,7 +177,7 @@ export const ZPublicApiRelatedCourseResponse = ZPublicApiCourseResponse.pick({
 
 const ZCourseContentItem = z.object({
   id: z.string().uuid(),
-  type: z.enum(['LESSON', 'EXERCISE']),
+  type: z.enum(['LESSON', 'EXERCISE', 'ACTIVITY']),
   title: z.string(),
   order: z.number().nullable(),
   createdAt: nullableTimestamp,
@@ -282,6 +295,7 @@ export const ZPublicApiCreateCourseResponse = ZPublicApiCourseLinksResponse.exte
   course: ZPublicApiCourseResponse,
   groupId: z.string().uuid(),
   memberId: z.string().uuid().describe("The key creator's course member id; they are added as a tutor"),
+  activityId: z.string().uuid().nullable(),
   banner: ZPublicApiCourseBannerResponse
 });
 
@@ -342,11 +356,13 @@ export const ZPublicApiUpdateCourseStructureResponse = z.object({
   updatedLessons: z.number(),
   updatedExercises: z.number(),
   updatedLessonLanguages: z.number(),
+  updatedActivities: z.number(),
   deletedSections: z.number(),
   deletedLessons: z.number(),
   deletedExercises: z.number(),
   deletedLessonLanguages: z.number(),
   untouchedSections: z.number(),
   untouchedLessons: z.number(),
-  untouchedExercises: z.number()
+  untouchedExercises: z.number(),
+  untouchedActivities: z.number()
 });

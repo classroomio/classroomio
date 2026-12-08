@@ -47,6 +47,14 @@ Try:
 
 **What to expect:** The client can make a focused change directly to the course and report what changed. Changes like reordering content or editing one exercise may take effect immediately. If a request would delete content or student work, check [access and limits](/developers/mcp/access-and-limits#review-changes-before-they-go-live) before approving it.
 
+## Add SCORM content
+
+Try:
+
+> Upload `/Users/me/safety-training.zip` as a SCORM package, wait until it is ready, and add it to the Onboarding course as a new activity. Require a score of 80% and allow retakes.
+
+**What to expect:** The client uploads the package to your library, waits for it to be processed, adds an activity to the course, attaches the package and sets the completion rule. Uploading from a file path only works with the local server; with the hosted server the client asks for an upload link and sends the ZIP itself. It can also list your library, show a package's version history, restore an older version, move students onto the latest version, read results and export them as CSV, reset one student's progress, create one course per package, and convert a single-activity course into a standard course. Authoring needs a paid plan. Launching a package and playing it are not available through MCP: students use the course page for that.
+
 ## Choose featured courses
 
 Try:
@@ -62,3 +70,11 @@ Try:
 > Tag Algebra Basics and Intro to Geometry with Beginner and Maths. Keep the tags they already have.
 
 **What to expect:** An organization admin can tag courses by name. The client reuses tags that already have that name, ignoring case, and creates the missing ones in an "Automation" group. Existing tags stay unless you ask to replace them. Each course is tagged separately, so if the client stops partway it tells you which courses were tagged and which were not.
+
+## Build a learning path
+
+Try:
+
+> Create a learning path called Data Foundations with Spreadsheet Basics, Intro to SQL and Dashboards 101, in that order. Write a short landing page description for it.
+
+**What to expect:** The client creates the path unpublished, links the courses in the order you gave, and fills in the landing page copy. Review and publish it from the dashboard. You can also ask the client to list paths, show a path's courses, add or remove a course, or change the course order. Students already in the path get access to courses you add; removing a course from the path does not take away access students already have. Creating a path needs an organization admin; a tutor can only change paths assigned to them. Path members, publishing, pricing, certificates and analytics are managed in the dashboard.

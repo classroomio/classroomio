@@ -12,7 +12,7 @@
   import VideoIcon from '@lucide/svelte/icons/video';
   import { Button } from '@cio/ui/base/button';
   import { Chip } from '@cio/ui/custom/chip';
-  import { lessonApi, exerciseApi, courseApi, contentApi } from '$features/course/api';
+  import { activityApi, lessonApi, exerciseApi, courseApi, contentApi } from '$features/course/api';
   import { isOrgStudent } from '$lib/utils/store/app';
   import formatDate from '$lib/utils/functions/formatDate';
   import { t } from '$lib/utils/functions/translations';
@@ -24,6 +24,10 @@
   import DeleteLessonConfirmation from '$features/course/components/lesson/delete-lesson-confirmation.svelte';
   import ContentRow from './content-row.svelte';
   import ContentActions from './content-actions.svelte';
+  import RequirementToggle from './requirement-toggle.svelte';
+  import { isUpdatingRequirement } from '$features/course/utils/content-requirement-store';
+  import { isContentRequired } from '$features/course/utils/content-requirement-utils';
+  import { applyRequirement } from './content-requirement-actions';
   import { deleteContent, saveContent, toggleLock } from './content-action-helpers';
   import { isSelfPacedLikeCourse } from '$features/course/utils/compliance-utils';
 
@@ -120,7 +124,7 @@
 
     const contentUpdates: Array<{
       id: string;
-      type: ContentType.Lesson | ContentType.Exercise;
+      type: ContentType.Lesson | ContentType.Exercise | ContentType.Activity;
       order: number;
       sectionId?: string | null;
     }> = [];
@@ -128,7 +132,11 @@
     const updatedItems = contentItems.map((item, index) => {
       const order = index + 1;
 
-      if (item.type === ContentType.Lesson || item.type === ContentType.Exercise) {
+      if (
+        item.type === ContentType.Lesson ||
+        item.type === ContentType.Exercise ||
+        item.type === ContentType.Activity
+      ) {
         if (item.order !== order) {
           contentUpdates.push({
             id: item.contentId,
@@ -171,7 +179,8 @@
       item,
       courseId,
       lessonApi,
-      exerciseApi
+      exerciseApi,
+      activityApi
     });
 
     errors = nextErrors;
@@ -218,7 +227,15 @@
       return `/courses/${courseApi.course?.id}/lessons/${item.contentId}`;
     }
 
-    return `/courses/${courseApi.course?.id}/exercises/${item.contentId}`;
+    if (item.type === ContentType.Exercise) {
+      return `/courses/${courseApi.course?.id}/exercises/${item.contentId}`;
+    }
+
+    if (item.type === ContentType.Activity) {
+      return `/courses/${courseApi.course?.id}/activities/${item.contentId}`;
+    }
+
+    return '#';
   }
 
   function formatMetaDate(value?: string | null): string {
@@ -251,7 +268,8 @@
         item,
         courseId,
         lessonApi,
-        exerciseApi
+        exerciseApi,
+        activityApi
       });
       errors = lockErrors;
       if (Object.keys(lockErrors).length === 0) {
@@ -283,7 +301,8 @@
       },
       courseId: activeCourseId,
       lessonApi,
-      exerciseApi
+      exerciseApi,
+      activityApi
     });
 
     if (wasDeleted && profileId) {
@@ -311,6 +330,7 @@
   {#each contentItems as item (item.id)}
     {@const isEditingItem = $contentEditingStore === item.contentId}
     {@const itemLocked = isLockedForStudent(item, isStudentView)}
+    {@const itemRequired = isContentRequired(item)}
     {@const lockLabel = item.isUnlocked
       ? $t('course.navItem.lessons.add_lesson.lock')
       : $t('course.navItem.lessons.add_lesson.unlock')}
@@ -324,7 +344,7 @@
     {@const isLockPending = Boolean(lockPendingItemKeys[getItemLockKey(item)])}
     {@const actionDisabled = Boolean($contentEditingStore && !isEditingItem)}
     <div
-      class="relative m-auto mb-4 flex max-w-xl items-start rounded-md border border-gray-200 px-3 py-2 transition dark:bg-neutral-800 {reorder
+      class="group/card relative m-auto mb-4 flex max-w-xl items-start rounded-md border border-gray-200 px-3 py-2 transition dark:bg-neutral-800 {reorder
         ? 'border-primary-300 bg-primary-50/40 cursor-grab shadow-sm active:cursor-grabbing'
         : ''}"
     >
@@ -339,6 +359,7 @@
           {item}
           bind:title={item.title}
           isLocked={itemLocked}
+          required={itemRequired}
           linkDisabled={reorder}
           href={resolve(itemLocked ? page.url.pathname : getItemPath(item), {})}
           isEditing={isEditingItem}
@@ -391,6 +412,7 @@
           {item}
           bind:title={item.title}
           isLocked={itemLocked}
+          required={itemRequired}
           linkDisabled={reorder}
           href={resolve(itemLocked ? page.url.pathname : getItemPath(item), {})}
           isEditing={isEditingItem}
@@ -416,9 +438,32 @@
             </div>
           {/snippet}
         </ContentRow>
+      {:else if item.type === ContentType.Activity}
+        <ContentRow
+          {item}
+          bind:title={item.title}
+          isLocked={itemLocked}
+          linkDisabled={reorder}
+          href={resolve(itemLocked ? page.url.pathname : getItemPath(item), {})}
+          isEditing={isEditingItem}
+          {errors}
+          autoFocus={isEditingItem}
+        >
+          {#snippet meta()}
+            <div class="mt-2 flex flex-wrap items-center gap-1.5">
+              <span class={metaChipClass}>SCORM</span>
+
+              {#if isStudentView}
+                <span class={metaChipClass}>
+                  {item.isComplete ? $t('course.navItem.lessons.complete') : $t('course.navItem.lessons.incomplete')}
+                </span>
+              {/if}
+            </div>
+          {/snippet}
+        </ContentRow>
       {/if}
 
-      <div class="ml-3 flex min-w-fit items-start gap-2">
+      <div class="ml-2 flex shrink-0 items-start gap-2">
         {#if isStudentView}
           <span class="mt-1 inline-flex items-center text-gray-500 dark:text-gray-300">
             {#if itemLocked}
@@ -428,6 +473,11 @@
             {/if}
           </span>
         {:else}
+          <RequirementToggle
+            required={itemRequired}
+            disabled={actionDisabled || isEditingItem || reorder || $isUpdatingRequirement}
+            onToggle={() => applyRequirement(courseId, [item], !itemRequired)}
+          />
           <Button
             size="icon-sm"
             variant="outline"

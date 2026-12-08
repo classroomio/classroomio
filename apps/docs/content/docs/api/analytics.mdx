@@ -109,7 +109,7 @@ Pass `courseId` or `exerciseId` to focus the per-course and per-exercise widgets
 
 ### Students paging for export
 
-`GET /analytics/academy/students` lists the students of the organization with progress, score, status, and last login, from the same table the dashboards show. `GET /courses/{courseId}/analytics/students` and `GET /cohorts/{cohortId}/analytics/students` list one course's or cohort's students. Page through them for exports:
+`GET /analytics/academy/students` lists the students of the organization with progress, score, status, and last login, from the same table the dashboards show. Last login and the other login metrics (`last_login_at`, `days_since_login`, `logged_in_today`, `logged_in_period`, and the `login_day` source) count only days the student used this organization, never activity in another organization they belong to. `GET /courses/{courseId}/analytics/students` and `GET /cohorts/{cohortId}/analytics/students` list one course's or cohort's students. Page through them for exports:
 
 ```bash cURL
 curl "https://api.classroomio.com/public-api/v1/cohorts/22222222-2222-4222-8222-222222222222/analytics/students?sort=lastLogin&limit=100&page=1" \

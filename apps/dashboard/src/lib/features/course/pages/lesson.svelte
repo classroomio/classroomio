@@ -22,6 +22,8 @@
   import { RefreshPageData, UnsavedChanges } from '$features/ui';
   import LessonVersionHistory from '$features/course/components/lesson/lesson-version-history.svelte';
   import { courseApi, lessonApi } from '$features/course/api';
+  import { learnerPathStore } from '$features/learning-path/api/learning-path.svelte';
+  import { CourseInPathNext } from '$features/learning-path/components';
   import { lessonBlockList } from '$features/course/store/lesson-blocks.svelte';
   import { createLessonBlockOwner } from '$features/course/utils/lesson-block-owner';
   import LessonBlocks from '$features/course/components/lesson/lesson-blocks.svelte';
@@ -53,6 +55,7 @@
 
   import { getOrderedNavigableContent } from '$features/course/utils/content';
   import StudentContentLockedNotice from '$features/course/components/student-content-locked-notice.svelte';
+  import { getProgressionBlockingItemTitle } from '$features/course/utils/content-lock-utils';
   import LiveSessionCard from '$features/course/components/lesson/live-session-card.svelte';
   import { liveSessionClock } from '$features/course/utils/live-session-phase';
   import { getLiveSessionPhase, type LiveSessionPhase } from '@cio/utils/functions/live-session';
@@ -69,7 +72,7 @@
     isCourseMobileBottomNavVisible({
       isCourseLearnerView: $isCourseLearnerView,
       isMobile: isMobileStore.current,
-      isLessonOrExercisePage: true,
+      isContentPage: true,
       courseProgress: getCourseProgress(courseApi.course)
     })
   );
@@ -89,7 +92,8 @@
   let sessionHasUnsavedChanges = $state(false);
 
   $effect(() => {
-    hasUnsavedChanges = (lessonApi.isDirty || sessionHasUnsavedChanges) && mode === MODES.edit;
+    hasUnsavedChanges =
+      ((lessonApi.isDirty || sessionHasUnsavedChanges) && mode === MODES.edit) || lessonBlockList.hasFailedSave;
   });
 
   $effect(() => {
@@ -119,6 +123,11 @@
       (lessonApi.lesson?.commentsEnabled ?? true)
   );
   const contentLockReason = $derived(getStudentContentLockReason(courseApi.course, lessonId, ContentType.Lesson));
+  const progressionBlockingItemTitle = $derived(
+    contentLockReason === 'progression_locked'
+      ? getProgressionBlockingItemTitle(courseApi.course, lessonId, ContentType.Lesson)
+      : null
+  );
   const isStudentLessonStateReady = $derived.by(() => {
     if (!$isCourseLearnerView) {
       return true;
@@ -158,6 +167,13 @@
     if (!sessionJustEnded || !$isStudentExperience) return;
 
     void lessonApi.get(courseId, lessonId);
+  });
+
+  $effect(() => {
+    if (!$profile.id || !$currentOrg.id) return;
+
+    const courseId = courseApi.course?.id;
+    if (courseId) learnerPathStore.loadPathContext(courseId, $page.params.publicId as string | undefined);
   });
 
   function setModeQueryParam(value: (typeof MODES)[keyof typeof MODES]) {
@@ -396,6 +412,7 @@
           {/if}
 
           <IconButton
+            testId="lesson-settings-open"
             onclick={() => (settingsOpen = true)}
             aria-label={$t('course.navItem.lessons.materials.blocks.settings.title')}
             tooltip={$t('course.navItem.lessons.materials.blocks.settings.title')}
@@ -476,10 +493,14 @@
           <Spinner />
         </div>
       {:else if $isCourseLearnerView && contentLockReason}
-        <StudentContentLockedNotice reason={contentLockReason} contentType={ContentType.Lesson} />
+        <StudentContentLockedNotice
+          reason={contentLockReason}
+          contentType={ContentType.Lesson}
+          blockingItemTitle={progressionBlockingItemTitle}
+        />
       {:else if lessonApi.lesson && lessonBlockList.isReady}
         <div class={['pt-5', showBlockViewComments ? 'pb-12' : 'min-h-screen pb-20']} in:fade={{ delay: 300 }} out:fade>
-          <LessonBlocks {mode} {courseId} {lessonId} learnerView={$isCourseLearnerView} />
+          <LessonBlocks {mode} {courseId} {lessonId} learnerView={$isCourseLearnerView} onEdit={toggleMode} />
 
           <!-- {#if mode === MODES.view}
             <LessonMaterialActions
@@ -496,6 +517,14 @@
           <Spinner />
         </div>
       {/if}
+
+      {#if $isCourseLearnerView && learnerPathStore.pathContext && mode === MODES.view}
+        <CourseInPathNext
+          pathHref={learnerPathStore.pathContext.pathHref}
+          next={learnerPathStore.pathContext.next}
+          isPathComplete={learnerPathStore.pathContext.isPathComplete}
+        />
+      {/if}
     </div>
 
     {#if showBlockViewComments}
@@ -507,6 +536,12 @@
     {/if}
   {/snippet}
 </Page.Body>
+
+<svelte:window
+  onbeforeunload={(event) => {
+    if (lessonBlockList.hasPendingEdits) event.preventDefault();
+  }}
+/>
 
 <UnsavedChanges bind:hasUnsavedChanges />
 

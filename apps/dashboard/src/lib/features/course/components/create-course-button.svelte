@@ -20,7 +20,13 @@
 </script>
 
 {#if isResponsive && isMobileStore.current}
-  <Button variant="outline" size="icon" disabled={!$isOrgAdmin} onclick={onClick}>
+  <Button
+    variant="outline"
+    size="icon"
+    disabled={!$isOrgAdmin}
+    onclick={onClick}
+    aria-label={$t('courses.heading_button')}
+  >
     <PlusIcon size={16} />
   </Button>
 {:else}

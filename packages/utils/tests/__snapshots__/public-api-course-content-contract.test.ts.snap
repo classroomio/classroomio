@@ -80,6 +80,9 @@ exports[`public API course content request contract > ZPublicApiCourseLessonHist
         "es",
         "pl",
         "da",
+        "tr",
+        "it",
+        "ja",
       ],
       "type": "string",
     },
@@ -140,6 +143,9 @@ exports[`public API course content request contract > ZPublicApiCourseLessonTran
         "es",
         "pl",
         "da",
+        "tr",
+        "it",
+        "ja",
       ],
       "type": "string",
     },
@@ -170,6 +176,9 @@ exports[`public API course content request contract > ZPublicApiCourseLessonTran
         "es",
         "pl",
         "da",
+        "tr",
+        "it",
+        "ja",
       ],
       "type": "string",
     },
@@ -312,6 +321,7 @@ exports[`public API course content request contract > ZPublicApiDeleteCourseCont
             "enum": [
               "LESSON",
               "EXERCISE",
+              "ACTIVITY",
             ],
             "type": "string",
           },
@@ -368,6 +378,7 @@ exports[`public API course content request contract > ZPublicApiReorderCourseCon
             "enum": [
               "LESSON",
               "EXERCISE",
+              "ACTIVITY",
             ],
             "type": "string",
           },
@@ -454,12 +465,14 @@ exports[`public API course content request contract > ZPublicApiUpdateCourseCont
             "type": "string",
           },
           "isUnlocked": {
+            "description": "true releases the item to students; false holds it back from every student.",
             "type": "boolean",
           },
           "type": {
             "enum": [
               "LESSON",
               "EXERCISE",
+              "ACTIVITY",
             ],
             "type": "string",
           },
@@ -546,6 +559,7 @@ exports[`public API course content response contract > ZPublicApiCourseContentDe
             "enum": [
               "LESSON",
               "EXERCISE",
+              "ACTIVITY",
             ],
             "type": "string",
           },
@@ -590,6 +604,7 @@ exports[`public API course content response contract > ZPublicApiCourseContentLo
             "enum": [
               "LESSON",
               "EXERCISE",
+              "ACTIVITY",
             ],
             "type": "string",
           },

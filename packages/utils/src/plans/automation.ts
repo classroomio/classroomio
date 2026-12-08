@@ -19,7 +19,10 @@ export const MCP_TOOL_CREDIT_COST = {
   create_course: 1,
   publish_course: 1,
   unpublish_course: 1,
+  set_course_private: 1,
   get_course_structure: 0,
+  get_course_settings: 0,
+  update_course_settings: 1,
   list_course_exercises: 0,
   get_course_exercise: 0,
   reorder_course_content: 1,
@@ -29,6 +32,13 @@ export const MCP_TOOL_CREDIT_COST = {
   tag_courses: 1,
   create_course_exercise: 1,
   update_course_exercise: 1,
+  list_org_learning_paths: 0,
+  get_learning_path: 0,
+  create_learning_path: 1,
+  update_learning_path_landing_page: 1,
+  add_learning_path_courses: 1,
+  reorder_learning_path_courses: 1,
+  remove_learning_path_course: 1,
   create_course_exercise_from_template: 1,
   delete_course_exercise: 1,
   add_exercise_question: 1,
@@ -86,6 +96,7 @@ export const MCP_TOOL_CREDIT_COST = {
   get_course_member_analytics: 0,
   list_course_invites: 0,
   add_course_member: 1,
+  enroll_course_student: 1,
   update_course_member: 1,
   delete_course_member: 1,
   reset_course_member_progress: 1,
@@ -95,6 +106,11 @@ export const MCP_TOOL_CREDIT_COST = {
   list_course_certificates: 0,
   download_course_certificate: 0,
   update_course_certificate: 1,
+  verify_certificate: 0,
+  get_course_certificate_details: 0,
+  revoke_course_certificate: 1,
+  reinstate_course_certificate: 1,
+  update_certificate_metadata: 1,
   list_course_sections: 0,
   create_course_section: 1,
   update_course_section: 1,
@@ -111,7 +127,10 @@ export const MCP_TOOL_CREDIT_COST = {
   update_course_lesson_comment: 1,
   delete_course_lesson_comment: 1,
   list_lesson_blocks: 0,
+  get_lesson_html_page: 0,
   add_lesson_block: 1,
+  create_image_upload: 1,
+  create_document_upload: 1,
   attach_lesson_block: 1,
   update_lesson_block: 1,
   set_lesson_block_content: 1,
@@ -119,7 +138,7 @@ export const MCP_TOOL_CREDIT_COST = {
   move_lesson_block: 1,
   remove_lesson_block: 1,
   duplicate_lesson_block: 1,
-  set_course_content_unlocked: 1,
+  set_course_content_released: 1,
   delete_course_content: 1,
   list_course_submissions: 0,
   get_course_submission: 0,
@@ -176,6 +195,26 @@ export const MCP_TOOL_CREDIT_COST = {
   remove_custom_domain: 1,
   get_organization_customization: 0,
   update_organization_customization: 1,
+  get_course_activity: 0,
+  list_course_activity_results: 0,
+  export_course_activity_results: 0,
+  get_course_activity_student_results: 0,
+  list_scorm_packages: 0,
+  get_scorm_package: 0,
+  get_scorm_package_download_url: 0,
+  create_course_activity: 1,
+  update_course_activity: 1,
+  update_course_activity_settings: 1,
+  attach_course_activity_package: 1,
+  detach_course_activity_package: 1,
+  delete_course_activity: 1,
+  reset_course_activity_student: 1,
+  convert_course_to_standard: 1,
+  create_scorm_package_upload: 1,
+  create_courses_from_scorm_packages: 1,
+  create_scorm_package_version: 1,
+  process_scorm_package_version: 1,
+  set_scorm_package_current_version: 1,
   list_site_pages: 0,
   get_site_page: 0,
   create_site_page: 1,
@@ -255,6 +294,7 @@ export const MCP_AUTOMATION_LIMITS_BY_PLAN: Record<string, McpAutomationLimits> 
 export function getMcpAutomationCategory(toolName: TMcpToolName): TAutomationUsageCategory {
   if (
     toolName === 'get_course_structure' ||
+    toolName === 'get_course_settings' ||
     toolName === 'list_org_courses' ||
     toolName === 'list_related_courses' ||
     toolName === 'list_course_exercises' ||
@@ -278,13 +318,23 @@ export function getMcpAutomationCategory(toolName: TMcpToolName): TAutomationUsa
     toolName === 'get_course_certificate' ||
     toolName === 'list_course_certificates' ||
     toolName === 'download_course_certificate' ||
+    toolName === 'verify_certificate' ||
+    toolName === 'get_course_certificate_details' ||
     toolName === 'list_course_sections' ||
+    toolName === 'get_course_activity' ||
+    toolName === 'list_course_activity_results' ||
+    toolName === 'export_course_activity_results' ||
+    toolName === 'get_course_activity_student_results' ||
+    toolName === 'list_scorm_packages' ||
+    toolName === 'get_scorm_package' ||
+    toolName === 'get_scorm_package_download_url' ||
     toolName === 'list_course_lessons' ||
     toolName === 'get_course_lesson' ||
     toolName === 'list_course_lesson_translations' ||
     toolName === 'list_course_lesson_history' ||
     toolName === 'list_course_lesson_comments' ||
     toolName === 'list_lesson_blocks' ||
+    toolName === 'get_lesson_html_page' ||
     toolName === 'get_course_exercise_notify_status' ||
     toolName === 'list_exercise_templates' ||
     toolName === 'get_exercise_template' ||
@@ -318,6 +368,8 @@ export function getMcpAutomationCategory(toolName: TMcpToolName): TAutomationUsa
     toolName === 'list_tags' ||
     toolName === 'get_domain' ||
     toolName === 'get_organization_customization' ||
+    toolName === 'list_org_learning_paths' ||
+    toolName === 'get_learning_path' ||
     toolName === 'list_site_pages' ||
     toolName === 'get_site_page'
   ) {

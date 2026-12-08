@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@cio/db/queries/organization', () => ({
-  getOrganizationMemberRoleId: vi.fn()
+  getOrganizationMemberRoleId: vi.fn(),
+  getUserOrgRolesMap: vi.fn()
 }));
 
 vi.mock('@api/services/organization/audience-bulk', () => ({
@@ -26,7 +27,7 @@ vi.mock('@api/services/account/profile', () => ({
 
 import { AppError, ErrorCodes } from '@api/utils/errors';
 import { ROLE } from '@cio/utils/constants';
-import { getOrganizationMemberRoleId } from '@cio/db/queries/organization';
+import { getOrganizationMemberRoleId, getUserOrgRolesMap } from '@cio/db/queries/organization';
 import { getOrgAudience, getOrgAudienceMember, removeAudienceMember } from '@api/services/organization';
 import {
   assignAudienceToCourses,
@@ -58,6 +59,7 @@ describe('services/v1/audience', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(getOrganizationMemberRoleId).mockResolvedValue(ROLE.ADMIN);
+    vi.mocked(getUserOrgRolesMap).mockResolvedValue({ [ORG_ID]: ROLE.STUDENT });
     vi.mocked(getOrgAudienceMember).mockResolvedValue(joined as never);
   });
 
@@ -119,6 +121,7 @@ describe('services/v1/audience', () => {
           courseIds: undefined,
           allCourses: false,
           allCohorts: false,
+          allPaths: false,
           sendEmail: true
         },
         ACTOR_ID,
@@ -140,6 +143,7 @@ describe('services/v1/audience', () => {
           courseIds: ['course-1'],
           allCourses: false,
           allCohorts: false,
+          allPaths: false,
           sendEmail: false
         },
         ACTOR_ID,
@@ -155,6 +159,16 @@ describe('services/v1/audience', () => {
   });
 
   describe('updateAudienceService', () => {
+    it('refuses to rename a member who also belongs to another organization', async () => {
+      vi.mocked(getUserOrgRolesMap).mockResolvedValue({ [ORG_ID]: ROLE.STUDENT, 'other-org': ROLE.ADMIN });
+
+      await expect(
+        updateAudienceService(ORG_ID, MEMBER_ID, ACTOR_ID, { name: 'Samuel Student', sendEmail: true })
+      ).rejects.toMatchObject({ statusCode: 403 });
+
+      expect(updateUser).not.toHaveBeenCalled();
+    });
+
     it('renames a joined member on their profile', async () => {
       await updateAudienceService(ORG_ID, MEMBER_ID, ACTOR_ID, { name: 'Samuel Student', sendEmail: true });
 

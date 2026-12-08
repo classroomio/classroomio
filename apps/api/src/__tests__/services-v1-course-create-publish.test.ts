@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   buildLinks: vi.fn(),
   assertOrgTeamMember: vi.fn(),
   assertCourseTeamAccess: vi.fn(),
+  assertActivityKindAllowed: vi.fn(),
   emitWebhook: vi.fn()
 }));
 
@@ -29,6 +30,7 @@ vi.mock('@cio/core/services/course/landing-page', () => ({
   buildCourseLinks: mocks.buildLinks
 }));
 vi.mock('@cio/core/services/webhook/emit', () => ({ emitCoursePublishWebhookEvent: mocks.emitWebhook }));
+vi.mock('@api/services/activity/plan', () => ({ assertActivityKindAllowed: mocks.assertActivityKindAllowed }));
 vi.mock('@api/services/v1/shared', () => ({
   assertAutomationActor: vi.fn(),
   assertOrgTeamMember: mocks.assertOrgTeamMember,
@@ -52,10 +54,12 @@ vi.mock('@cio/db/queries/tag', () => ({
   getRelatedCourses: vi.fn()
 }));
 
+import { getCourseTagsForOrganization } from '@cio/db/queries/tag';
 import {
   createPublicApiCourseService,
   publishPublicApiCourseService,
-  unpublishPublicApiCourseService
+  unpublishPublicApiCourseService,
+  updatePublicApiCourseService
 } from '@api/services/v1/courses/course';
 
 const COURSE_ID = '11111111-1111-4111-8111-111111111111';
@@ -101,6 +105,46 @@ describe('course create, publish and unpublish services', () => {
     expect(result.course.isPublished).toBe(false);
     expect(result.banner).toMatchObject({ applied: true, source: 'unsplash' });
     expect(result).toMatchObject(LINKS);
+  });
+
+  it('checks the SCORM plan before creating a single-activity course', async () => {
+    mocks.resolveBanner.mockResolvedValue({ applied: false, imageUrl: null, source: null, reason: 'off' });
+    mocks.createCourse.mockResolvedValue({ course: unpublishedCourse, groupId: 'g', memberId: 'm' });
+
+    await createPublicApiCourseService('org-1', 'actor-1', {
+      title: 'Safety',
+      description: 'About safety',
+      type: 'SELF_PACED',
+      format: 'single_activity'
+    });
+
+    expect(mocks.assertActivityKindAllowed).toHaveBeenCalledWith('org-1', 'scorm');
+
+    mocks.assertActivityKindAllowed.mockRejectedValue(new Error('UPGRADE_REQUIRED'));
+    mocks.createCourse.mockClear();
+
+    await expect(
+      createPublicApiCourseService('org-1', 'actor-1', {
+        title: 'Safety',
+        description: 'About safety',
+        type: 'SELF_PACED',
+        format: 'single_activity'
+      })
+    ).rejects.toThrow('UPGRADE_REQUIRED');
+    expect(mocks.createCourse).not.toHaveBeenCalled();
+  });
+
+  it('skips the SCORM plan check for a standard course', async () => {
+    mocks.resolveBanner.mockResolvedValue({ applied: false, imageUrl: null, source: null, reason: 'off' });
+    mocks.createCourse.mockResolvedValue({ course: unpublishedCourse, groupId: 'g', memberId: 'm' });
+
+    await createPublicApiCourseService('org-1', 'actor-1', {
+      title: 'Safety',
+      description: 'About safety',
+      type: 'SELF_PACED'
+    });
+
+    expect(mocks.assertActivityKindAllowed).not.toHaveBeenCalled();
   });
 
   it('reports why no banner was applied without failing the create', async () => {
@@ -169,6 +213,23 @@ describe('course create, publish and unpublish services', () => {
     );
     expect(mocks.assertCourseTeamAccess).toHaveBeenCalledWith('org-1', 'member-1', COURSE_ID);
     expect(mocks.getReadiness).not.toHaveBeenCalled();
+    expect(mocks.updateCourse).not.toHaveBeenCalled();
+  });
+
+  it('requires course team access to change privacy and passes isPrivate to the shared update', async () => {
+    mocks.updateCourse.mockResolvedValue({ course: unpublishedCourse, publishChange: null });
+    vi.mocked(getCourseTagsForOrganization).mockResolvedValue([]);
+
+    await updatePublicApiCourseService('org-1', 'actor-1', { courseId: COURSE_ID }, { isPrivate: true });
+
+    expect(mocks.assertCourseTeamAccess).toHaveBeenCalledWith('org-1', 'actor-1', COURSE_ID);
+    expect(mocks.updateCourse).toHaveBeenCalledWith(COURSE_ID, { isPrivate: true });
+
+    mocks.updateCourse.mockClear();
+    mocks.assertCourseTeamAccess.mockRejectedValue(new Error('forbidden'));
+    await expect(
+      updatePublicApiCourseService('org-1', 'member-1', { courseId: COURSE_ID }, { isPrivate: true })
+    ).rejects.toThrow('forbidden');
     expect(mocks.updateCourse).not.toHaveBeenCalled();
   });
 

@@ -4,7 +4,7 @@ description: 'We are excited to announce that we have added support for custom d
 imageUrl: 'https://assets.cdn.clsrio.com/blog/custom-domain.png'
 date: '2024-10-11'
 author: Rotimi Best
-avatar: /blog/best.jpg
+avatar: https://assets.cdn.clsrio.com/www/team/best/best-192x192.png
 role: Founder
 tags: ['Launch Week', 'Custom Domains', 'Company Update']
 published: true

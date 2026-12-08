@@ -1,10 +1,15 @@
 import * as z from 'zod';
 
+import { CERTIFICATE_TEMPLATE_IDS } from '@cio/certificates';
+
 import { COURSE_PROGRESSION_MODES } from '../../functions/course-progression';
 import { toFiniteNumber } from '../../functions/number';
 import { ALLOWED_CONTENT_TYPES } from '../constants';
+import { ZUuid } from '../shared/id';
+import { ZHttpUrl } from '../shared/http-url';
 import { ZCourseCalloutInput } from './callout';
-import { ZCourseType } from './course-type';
+import { ZCourseFormat, ZCourseType } from './course-type';
+import { isTypeAllowedForFormat } from '../../constants/course-format';
 import { ZLiveSessionReminderOffsets } from './live-session-reminder';
 import { ZOrganizationCourseSort } from '../organization/organization';
 
@@ -25,7 +30,7 @@ export const ZCourseClone = z.object({
 export type TCourseClone = z.infer<typeof ZCourseClone>;
 
 export const ZCourseCloneParam = z.object({
-  courseId: z.string().min(1)
+  courseId: ZUuid
 });
 export type TCourseCloneParam = z.infer<typeof ZCourseCloneParam>;
 
@@ -45,7 +50,7 @@ export const ZCourseGetBySlugParam = z.object({
 export type TCourseGetBySlugParam = z.infer<typeof ZCourseGetBySlugParam>;
 
 export const ZCourseEnrollParam = z.object({
-  courseId: z.string().min(1)
+  courseId: ZUuid
 });
 export type TCourseEnrollParam = z.infer<typeof ZCourseEnrollParam>;
 
@@ -61,18 +66,31 @@ export type TCourseDownloadParam = z.infer<typeof ZCourseDownloadParam>;
 
 /**
  * Per-course certificate design. Stored on `course.certificate.design`.
- * The 5 supported template ids match `@cio/certificates`.
+ * Template ids are owned by `@cio/certificates`.
  */
 export const ZCertificateSignatory = z.object({
   name: z.string().max(80).default(''),
   role: z.string().max(80).default(''),
   enabled: z.boolean().default(true),
-  signatureUrl: z.url().optional()
+  signatureUrl: ZHttpUrl.optional()
 });
 export type TCertificateSignatory = z.infer<typeof ZCertificateSignatory>;
 
-export const ZCertificateTemplateId = z.enum(['classique', 'brutalist', 'noir', 'poster', 'minimal']);
+export const ZCertificateTemplateId = z.enum(CERTIFICATE_TEMPLATE_IDS);
 export type TCertificateTemplateId = z.infer<typeof ZCertificateTemplateId>;
+
+export const ZVerifyAnchor = z.enum(['top-left', 'top-right', 'bottom-left', 'bottom-right']);
+export const ZVerifyPlacement = z.object({ anchor: ZVerifyAnchor });
+export const ZVerifyPlacements = z
+  .object({
+    classique: ZVerifyPlacement.optional(),
+    brutalist: ZVerifyPlacement.optional(),
+    noir: ZVerifyPlacement.optional(),
+    poster: ZVerifyPlacement.optional(),
+    minimal: ZVerifyPlacement.optional()
+  })
+  .partial()
+  .optional();
 
 export const ZCertificateDesign = z.object({
   templateId: ZCertificateTemplateId,
@@ -80,7 +98,9 @@ export const ZCertificateDesign = z.object({
   subtitle: z.string().max(120).optional(),
   descriptionOverride: z.string().max(500).optional(),
   signatories: z.tuple([ZCertificateSignatory, ZCertificateSignatory]).optional(),
-  idFormat: z.string().max(40).optional()
+  idFormat: z.string().max(40).optional(),
+  verifyPosition: ZVerifyAnchor.optional(),
+  verifyPlacements: ZVerifyPlacements.optional()
 });
 export type TCertificateDesign = z.infer<typeof ZCertificateDesign>;
 
@@ -154,7 +174,7 @@ export type TCourseDownloadPresignedUrl = z.infer<typeof ZCourseDownloadPresigne
 
 export const ZCourseContentUpdateItem = z.object({
   id: z.string().min(1),
-  type: z.enum(['LESSON', 'EXERCISE']),
+  type: z.enum(['LESSON', 'EXERCISE', 'ACTIVITY']),
   isUnlocked: z.boolean().optional(),
   order: z.number().int().min(1).optional(),
   sectionId: z.string().nullable().optional()
@@ -260,7 +280,7 @@ export type TCourseContentReorder = z.infer<typeof ZCourseContentReorder>;
 
 export const ZCourseContentDeleteItem = z.object({
   id: z.string().min(1),
-  type: z.enum(['LESSON', 'EXERCISE'])
+  type: z.enum(['LESSON', 'EXERCISE', 'ACTIVITY'])
 });
 export type TCourseContentDeleteItem = z.infer<typeof ZCourseContentDeleteItem>;
 
@@ -308,8 +328,10 @@ export const ZCourseCreateBase = z.object({
   title: z.string().min(1),
   description: z.string().min(1),
   type: ZCourseType,
+  format: ZCourseFormat.optional(),
   organizationId: z.string().min(1),
-  compliance: ZComplianceSettings.optional()
+  compliance: ZComplianceSettings.optional(),
+  enrollOnlyInLearningPath: z.boolean().optional()
 });
 
 export const ZCourseCreate = ZCourseCreateBase.refine(
@@ -318,7 +340,10 @@ export const ZCourseCreate = ZCourseCreateBase.refine(
     message: 'Compliance settings are required for COMPLIANCE courses',
     path: ['compliance']
   }
-);
+).refine((data) => isTypeAllowedForFormat(data.format, data.type), {
+  message: 'Single-activity courses must be Self-paced',
+  path: ['type']
+});
 export type TCourseCreate = z.infer<typeof ZCourseCreate>;
 
 export const ZCourseReward = z.object({
@@ -448,7 +473,9 @@ export const ZCertificationSettings = z.object({
   design: ZCertificateDesign.optional(),
   /** ISO 8601 datetime string or null to clear */
   deadline: z.union([z.string().min(1), z.null()]).optional(),
-  emailMessage: z.string().max(5000).nullable().optional()
+  emailMessage: z.string().max(5000).nullable().optional(),
+  /** Validity for standard courses: null = never expires, number = months after issue */
+  expiresAfterMonths: z.number().int().min(1).max(120).nullable().optional()
 });
 export type TCertificationSettings = z.infer<typeof ZCertificationSettings>;
 
@@ -524,10 +551,12 @@ export const ZCourseUpdateBase = z.object({
   title: z.string().min(1).optional(),
   description: z.string().min(1).optional(),
   type: ZCourseType.optional(),
+  format: z.enum(['standard']).optional(),
   bannerImage: z.string().optional(),
   logo: z.string().optional(),
   slug: z.string().optional(),
   isPublished: z.boolean().optional(),
+  isPrivate: z.boolean().optional(),
   orgOnly: z.boolean().optional(),
   overview: z.string().optional(),
   metadata: ZCourseMetadata.optional(),
@@ -536,7 +565,8 @@ export const ZCourseUpdateBase = z.object({
   certificate: ZCertificationSettings.optional(),
   tagIds: z.array(z.uuid()).max(100).optional(),
   compliance: ZComplianceSettings.optional(),
-  callout: ZCourseCalloutInput.optional()
+  callout: ZCourseCalloutInput.optional(),
+  enrollOnlyInLearningPath: z.boolean().optional()
 });
 
 export const ZCourseUpdate = ZCourseUpdateBase.refine(
@@ -597,3 +627,15 @@ export const ZCourseUserAnalyticsQuery = z.object({
     .transform((value) => value === 'true')
 });
 export type TCourseUserAnalyticsQuery = z.infer<typeof ZCourseUserAnalyticsQuery>;
+
+/**
+ * Query for the "add courses" pickers (cohort and learning path). The server
+ * pages, searches and excludes ineligible courses, so a page holds only
+ * courses the matching add call will accept.
+ */
+export const ZAddableCoursesQuery = z.object({
+  search: z.string().trim().max(200).optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(50).default(20)
+});
+export type TAddableCoursesQuery = z.infer<typeof ZAddableCoursesQuery>;

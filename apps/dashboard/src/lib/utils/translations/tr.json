@@ -229,7 +229,17 @@
     "compliance_label": "Compliance",
     "compliance_subtitle": "Tekrar almalar, hatırlatıcılar ve yenileme takibi ile yinelenen eğitim",
     "public_label": "Public",
-    "public_subtitle": "Herkese açık olarak paylaşabileceğiniz ücretsiz, kayıt gerektirmeyen kurs sayfaları - lider nesil için harika"
+    "public_subtitle": "Herkese açık olarak paylaşabileceğiniz ücretsiz, kayıt gerektirmeyen kurs sayfaları - lider nesil için harika",
+    "build_course_label": "Kurs oluştur",
+    "build_course_subtitle": "Kendi oluşturduğunuz dersler, alıştırmalar ve bölümler",
+    "scorm_course_label": "SCORM paketi yükle",
+    "scorm_course_subtitle": "Tüm kurs olarak tek bir etkileşimli paket",
+    "scorm_gated": "Ücretli planlar",
+    "scorm_upgrade_notice": "SCORM kursları her ücretli plana dahildir. Bir tane oluşturmak için yükseltme yapın.",
+    "scorm_upgrade_cta": "Planları görüntüle",
+    "scorm_license_notice": "SCORM kursları için bu sunucuda kurumsal lisans gereklidir.",
+    "track_compliance_label": "Uyumluluk eğitimi olarak izle",
+    "track_compliance_hint": "Son tarihleri, yenilemeleri ve hatırlatıcıları ekle"
   },
   "public_course": {
     "header": {
@@ -276,22 +286,16 @@
     },
     "outline": {
       "label": "Bu sayfada"
+    },
+    "not_released": {
+      "title": "Henüz erişime açılmadı",
+      "description": "İçerik sahibi bunu henüz erişime açmadı. Daha sonra tekrar kontrol edin."
     }
   },
   "onboarding": {
-    "expanding": "Başka bir platformda, burayı genişletiyor",
-    "employees": "Çalışanlarımı eğitiyorum",
-    "customers": "Müşterilerim için kurslar oluştur",
-    "explore": "Sadece keşfetmek için burada",
-    "articles": "Makaleler",
-    "search": "Arama motoru",
-    "social": "Sosyal medya",
-    "friends": "Arkadaşlar ve aile",
     "fullname": "Tam Ad",
     "name": "Kuruluşun Adı",
     "organisation_sitename": "Akademi alt alan adı",
-    "what_brings": "Sizi buraya getiren nedir",
-    "how": "Bizi nasıl duydunuz?",
     "back": "Back",
     "continue": "Devam et",
     "step_of": "{total} adımının {current}. adımı",
@@ -429,7 +433,8 @@
           "widgets": "Widget'lar",
           "tags": "Etiketler",
           "students": "Öğrenciler",
-          "settings": "Ayarlar"
+          "settings": "Ayarlar",
+          "learning_paths": "Öğrenme yolları"
         },
         "result_types": {
           "page": "Page"
@@ -440,7 +445,9 @@
   "common": {
     "unsaved_changes": {
       "message": "Kaydedilmemiş değişiklikleriniz var. Ayrılmak istediğinizden emin misiniz?",
-      "label": "Kaydedilmemiş değişiklikler"
+      "label": "Kaydedilmemiş değişiklikler",
+      "stay": "Kal",
+      "leave": "Kaydetmeden çık"
     },
     "app_update": {
       "title": "Yeni bir sürüm mevcut.",
@@ -483,7 +490,31 @@
       "all": "Tüm zamanlar",
       "label": "Zaman aralığı",
       "locked": "Bu aralığın kilidini açmak için yükseltin"
-    }
+    },
+    "add": "Ekle",
+    "remove": "Kaldır",
+    "close": "Kapat",
+    "edit": "Düzenle",
+    "coming_soon": "Yakında",
+    "back_to_my_learning": "Öğrenmelerime geri dön",
+    "pricing": {
+      "enable_paid": "Ücretli Yap",
+      "yes": "Evet",
+      "no": "Hayır",
+      "currency": "Para birimi",
+      "cost": "Fiyat",
+      "payment_link": "Ödeme Bağlantısı",
+      "payment_required": "Ücretli etkinleştirildiğinde ödeme bağlantısı gereklidir",
+      "payment_invalid_url": "Lütfen geçerli bir URL girin",
+      "discount": "İndirim",
+      "show_discount": "İndirimi göster",
+      "discount_percentage": "İndirim yüzdesi",
+      "reward": "Ödül / Hediye",
+      "reward_help": "Öğrencilere tamamlama karşılığında bir teşvik sunun",
+      "reward_description": "Ödül açıklaması",
+      "placeholder_reward": "örn. birebir mentorluk oturumu, hediye ürün veya özel topluluk erişimi"
+    },
+    "dismiss": "Kapat"
   },
   "compliance": {
     "title": "Compliance",
@@ -786,8 +817,8 @@
         "description": "Yalnızca kuruluş yöneticileri ekibi görüntüleyebilir ve yönetebilir. Erişime ihtiyacınız varsa bir yöneticiyle iletişime geçin."
       },
       "invite": {
-        "confirm_title": "{count, plural, =1 {Bu öğrenci ekibe davet edilsin mi?} other {Bu öğrenciler ekibe davet edilsin mi?}}",
-        "confirm_description": "{count, plural, =1 {Bu kişi zaten bu kuruluşta öğrenci: {emails}. Onu {role} rolüyle davet etmek istiyor musunuz? Rolü yalnızca daveti kabul ettiğinde değişir.} other {Bu kişiler zaten bu kuruluşta öğrenci: {emails}. Onları {role} rolüyle davet etmek istiyor musunuz? Rolleri yalnızca daveti kabul ettiklerinde değişir.}}",
+        "confirm_title": "Öğrenciler ekibe davet edilsin mi?",
+        "confirm_description": "Bu kişiler zaten bu kuruluşta öğrenci: {emails}. Onları {role} rolüyle davet etmek istiyor musunuz? Rolleri yalnızca daveti kabul ettiklerinde değişir.",
         "existing": "Bu kişiler zaten ekipte: {members}. Rollerini değiştirmek için Ekip üyeleri bölümündeki rol seçiciyi kullanın."
       }
     },
@@ -984,7 +1015,8 @@
       "preview_tabs": {
         "label": "Önizleme sayfası",
         "home": "Ana Sayfa",
-        "course": "Course"
+        "course": "Course",
+        "learning_path": "Öğrenme Yolu"
       },
       "editor": {
         "save": "Kaydet",
@@ -1491,7 +1523,8 @@
       "total_bytes": "Toplam Depolama",
       "internal_bytes": "Dahili Depolama",
       "external_assets": "Harici Varlıklar",
-      "bytes_by_kind": "Varlık Türüne Göre Depolama"
+      "bytes_by_kind": "Varlık Türüne Göre Depolama",
+      "scorm_bytes": "SCORM paketleri"
     },
     "filters": {
       "search_placeholder": "Varlıklarda ara",
@@ -1502,7 +1535,8 @@
         "document": "Belge",
         "image": "Görüntü",
         "audio": "Audio",
-        "other": "Diğer"
+        "other": "Diğer",
+        "scorm": "SCORM paketi"
       },
       "status_options": {
         "all": "Tüm durumlar",
@@ -1515,7 +1549,8 @@
       "document": "Document",
       "image": "Image",
       "audio": "Audio",
-      "other": "Other"
+      "other": "Other",
+      "scorm": "SCORM paketi"
     },
     "provider": {
       "upload": "Upload",
@@ -1545,7 +1580,8 @@
       "where_used": "Kullanıldığı yer",
       "download": "İndir",
       "manage_thumbnails": "Küçük resimleri yönet",
-      "delete": "Sil"
+      "delete": "Sil",
+      "create_course_from_package": "Paketten kurs oluştur"
     },
     "delete": {
       "title": "Videoyu sil",
@@ -1608,12 +1644,15 @@
         "lesson": "LDers",
         "exercise": "Alıştırma",
         "question": "Soru",
-        "unknown": "Bilinmeyen"
+        "unknown": "Bilinmeyen",
+        "activity": "SCORM paketi"
       },
       "slot_type": {
         "lesson_video": "Lders videosu",
         "lesson_document": "Lders belgesi",
-        "unknown": "Attachment"
+        "lesson_html": "Ders HTML sayfası",
+        "unknown": "Attachment",
+        "activity_package": "SCORM paketi"
       },
       "table": {
         "target_type": "Hedef Türü",
@@ -1621,7 +1660,27 @@
         "slot": "Slot",
         "position": "Position",
         "added": "Added"
-      }
+      },
+      "go_to_package": "Pakete git"
+    },
+    "scorm": {
+      "select": "Seç",
+      "cancel_select": "İptal",
+      "cancel": "İptal",
+      "selected_count": "{count, plural, one {# paket seçildi} other {# paket seçildi}}",
+      "create_n_courses": "{count, plural, one {# kurs oluştur} other {# kurs oluştur}}",
+      "select_package": "{title} paketini seç",
+      "modules_count": "{count, plural, one {# modül} other {# modül}}",
+      "create_course_title_single": "Bu paketten bir kurs oluştur",
+      "create_course_title_many": "Paketlerden {count, plural, one {# kurs} other {# kurs}} oluştur",
+      "create_course_description": "Her bir paketle bir taslak SCORM kursu oluşturacağız. Paketin modülleri, paketin üzerindeki bir menüde bir arada yer alır.",
+      "course_nav_preview": "SCORM kursu gezintisi: Paket",
+      "course_title_label": "Kurs başlığı",
+      "course_title_label_for": "{title} için kurs başlığı",
+      "create_course_confirm_single": "Kurs oluştur",
+      "create_course_confirm_many": "{count, plural, one {# kurs} other {# kurs}} oluştur",
+      "track_compliance_label": "Uyumluluk eğitimi olarak izle",
+      "track_compliance_hint": "Son tarihleri, yenilemeleri ve hatırlatıcıları ekle"
     }
   },
   "tags_admin": {
@@ -1703,7 +1762,12 @@
     "catalog_empty": {
       "title": "Henüz yayınlanmış kurs yok",
       "description": "Yakında tekrar kontrol edin yeni kurslar için."
-    }
+    },
+    "course": "Kurs",
+    "modules": "{count, plural, one {# modül} other {# modül}}",
+    "modules_label": "Modüller",
+    "activities": "{count, plural, one {# etkinlik} other {# etkinlik}}",
+    "activities_label": "Etkinlikler"
   },
   "org_navigation": {
     "platform": "Platform",
@@ -1739,7 +1803,8 @@
     "exit_course": "Bu kurstan çık",
     "exit_cohort": "Bu gruptan çık",
     "marketing": "Pazarlama",
-    "org_analytics": "Akademi"
+    "org_analytics": "Akademi",
+    "learning_paths": "Öğrenme Yolları"
   },
   "pricing": {
     "plan_names": {
@@ -1915,7 +1980,8 @@
         "lessons": "Lessons",
         "tags": "Tags"
       },
-      "exercises_suffix": "egzersizler"
+      "exercises_suffix": "egzersizler",
+      "packages_suffix": "paket"
     },
     "actions": {
       "create": "Widget Oluştur",
@@ -2002,7 +2068,13 @@
       "status": "Durum",
       "all": "Tüm",
       "unpublished": "Yayınlanmamış",
-      "course_type": "Ders Türü"
+      "pricing": "Fiyat",
+      "free": "Ücretsiz",
+      "paid": "Ücretli",
+      "course_type": "Ders Türü",
+      "course_format": "Ders Formatı",
+      "format_standard": "Standart",
+      "format_scorm": "SCORM"
     },
     "filters": {
       "filter": "Filtrele",
@@ -2097,7 +2169,7 @@
     "goto_lms": "Git LMS",
     "goto_dashboard": "Gösterge Paneli",
     "join_academy": "Akademiye Katılın",
-    "goto_home": "Sınıfa GitIO Ana Sayfa",
+    "goto_home": "ClassroomIO Ana Sayfasına Git",
     "login": "LGiriş",
     "signup": "Kaydol",
     "redirecting": "Yönlendiriyor",
@@ -2279,7 +2351,6 @@
     "upcoming_sessions_heading": "LCanlı Oturumlar",
     "pick_up_where_you_left_off": "Nereden alın kaldınız",
     "get_your_certificate": "Sertifikanızı alın",
-    "course_awaits_you": "{title} sizi bekliyor",
     "learning_awaits_you": "Sonraki kursunuz sizi bekliyor",
     "my_certificate": "Sertifikam",
     "lms_today_progress": "Öğreniminiz boyunca %{progress} kazanırsınız - her adım önemlidir.",
@@ -2325,7 +2396,24 @@
     "login_activity_title": "Öğrenci Giriş Etkinliği",
     "login_activity_description": "Haftanın en aktif günleri (son 90 gün)",
     "login_activity_no_data": "Henüz giriş etkinliği yok",
-    "login_activity_logins": "girişler"
+    "login_activity_logins": "girişler",
+    "completed": "Tamamlandı",
+    "completed_of": "{completed} / {total}",
+    "continue_course": "Kursa Devam Et",
+    "course_position": "Kurs {course} / {total}",
+    "enrolled": "Kayıtlı",
+    "explore_courses_hours": "{count} kurs · {hours}sa",
+    "explore_lessons_count": "{count} ders",
+    "explore_something_new": "Yeni Bir Şey Keşfedin",
+    "exercise_status_in_progress": "Devam Ediyor",
+    "exercise_status_overdue": "Gecikmiş",
+    "exercise_status_not_submitted": "Gönderilmedi",
+    "lessons_done": "{total} dersten {completed} tanesi tamamlandı",
+    "no_exercises": "Yaklaşan alıştırma yok",
+    "no_exercises_description": "Göndermeniz gereken alıştırmalar burada görünecek.",
+    "no_recommendations": "Henüz öneri yok",
+    "no_recommendations_description": "Bir sonraki kursunuzu veya öğrenme yolunuzu bulmak için kataloğu keşfedin.",
+    "upcoming_exercises": "Yaklaşan Alıştırmalar"
   },
   "ai": {
     "help_me": "Yazmama yardım et",
@@ -2408,7 +2496,11 @@
         "students": "Students",
         "published": "Published",
         "type": "Type"
-      }
+      },
+      "activities_count": "{count, plural, one {# paket} other {# paket}}",
+      "scorm_modules": "SCORM · {count, plural, one {# modül} other {# modül}}",
+      "scorm": "SCORM",
+      "scorm_course": "SCORM eğitimi"
     },
     "new_course_modal": {
       "heading": "Kurs Oluştur",
@@ -2420,7 +2512,8 @@
       "type_selector_title": "Ne tür bir kurs arıyorsunuz",
       "button": "Finish",
       "back": "Geri",
-      "next": "Sonraki"
+      "next": "Sonraki",
+      "path_selector_title": "Bu kursu nasıl oluşturmak istersiniz?"
     },
     "copy_course": {
       "title": "Kurs Oluştur",
@@ -2434,8 +2527,10 @@
       },
       "error": {
         "failed_to_clone": "Kurs kopyalanamadı"
-      }
-    }
+      },
+      "title_copy_format": "{title} (Kopya)"
+    },
+    "pricing_free": "Ücretsiz"
   },
   "course": {
     "creator": {
@@ -2509,7 +2604,8 @@
       "nav_settings": "Ayarlar",
       "nav_ai_assistant": "Assistant",
       "nav_ai_tutor": "AI Öğretmen",
-      "exit_course": "Kurstan çık"
+      "exit_course": "Kurstan çık",
+      "nav_package": "Paket"
     },
     "sidebar": {
       "back_to_course": "Kursa geri dön",
@@ -2520,19 +2616,22 @@
       },
       "content_count": {
         "lessons": "{count} dersler",
-        "exercises": "{count} egzersizler"
+        "exercises": "{count} egzersizler",
+        "activities": "{count} etkinlik"
       },
       "progress": {
         "title": "İlerlemeniz",
         "completed": "{completed} {total} tamamlandı",
         "lessons": "{completed} {total} dersleri",
-        "exercises": "{completed} {total} egzersizleri"
+        "exercises": "{completed} {total} egzersizleri",
+        "activities": "{total} paketten {completed}"
       },
       "footer_nav": {
         "label": "Kurs içeriğinde gezinme",
         "previous": "Önceki",
         "next": "Sonraki"
-      }
+      },
+      "back_to_path": "Yola geri dön"
     },
     "search": {
       "placeholder": "Ders veya alıştırmalarda ara",
@@ -2558,7 +2657,17 @@
       "blocker_deadline": "Sertifika son tarihi geçti.",
       "blocker_no_content": "Bu kursta tamamlanması gereken ders veya alıştırma yok.",
       "email_message_label": "E-posta Mesajı",
-      "email_message_placeholder": "e.g. İlerlemenizle gurur duyuyoruz — öğrenmeye devam edin!"
+      "email_message_placeholder": "e.g. İlerlemenizle gurur duyuyoruz — öğrenmeye devam edin!",
+      "validity_heading": "Geçerlilik",
+      "validity_compliance_note": "Bu bir uyum kursudur. Süre tekrar aralığıyla yönetilir.",
+      "validity_toggle": "Sertifikalar sona erer",
+      "validity_expires": "Bitiş",
+      "validity_months_suffix": "ay sonra veriliş",
+      "validity_hint_expires": "{months} ay sonra verilen sertifikalar sona erer.",
+      "validity_never": "Asla bitmez",
+      "public_verification_heading": "Herkese açık doğrulama",
+      "public_verification_description": "Herkes kodu ve QR ile doğrulayabilir.",
+      "verification_address": "Doğrulama adresi"
     },
     "completion": {
       "modal": {
@@ -2667,16 +2776,20 @@
         "stats": {
           "sections": "Sections",
           "lessons": "Lessons",
-          "exercises": "Alıştırmalar"
+          "exercises": "Alıştırmalar",
+          "activities": "Etkinlikler"
         },
         "drag": "yeniden sıralamak için bir kartı sürükleyin",
         "no_lesson": "Henüz ders yok",
-        "content_locked_title": "Bu içerik kilitli",
-        "content_locked_description": "Eğitmeniniz henüz bu içeriğin kilidini açmadı. Önceki içeriği tamamlayın veya daha sonra tekrar kontrol edin.",
+        "content_locked_title": "Henüz erişime açılmadı",
+        "content_locked_description": "Eğitmeniniz bunu henüz erişime açmadı. Daha sonra tekrar kontrol edin.",
         "content_progression_locked_title": "Önce önceki içeriği tamamlayın",
         "content_progression_locked_description": "Bu içeriğin kilidi, kurstaki önceki gerekli öğeyi bitirdikten sonra açılır.",
         "content_progression_locked_description_lesson": "Bu dersin kilidi, kurstaki önceki gerekli öğeyi bitirdikten sonra açılır.",
         "content_progression_locked_description_exercise": "Bu alıştırmanın kilidi, kurstaki önceki gerekli öğeyi tamamladıktan sonra açılır.",
+        "content_progression_locked_description_named_lesson": "Bu dersin kilidini açmak için “{title}” öğesini tamamlayın.",
+        "content_progression_locked_description_named_exercise": "Bu alıştırmanın kilidini açmak için “{title}” öğesini tamamlayın.",
+        "content_progression_locked_description_named_activity": "Bu paketin kilidini açmak için “{title}” öğesini tamamlayın.",
         "completion_policy": {
           "label": "Tamamlama kural",
           "manual_label": "Manual",
@@ -2710,7 +2823,9 @@
           },
           "access": {
             "title": "Erişim",
-            "description": "Siz kilidi açana kadar öğrenciler kilitli bir dersi açamazlar."
+            "description": "Öğrenciler bu dersi kurs ana hatlarında görür, ancak siz erişime açana kadar açamaz.",
+            "released": "Erişime açık",
+            "not_released": "Henüz erişime açılmadı"
           }
         },
         "watch_progress": {
@@ -2781,9 +2896,11 @@
           "lesson_title": "LDers Başlığı",
           "course_section_title": "Bölüm Başlığı",
           "click_to": "Tıklayın",
-          "lock": "LKilit",
-          "unlock": "Unlock",
+          "lock": "Beklet",
+          "unlock": "Erişime aç",
           "all": "All",
+          "hold_back_all": "Tümünü beklet",
+          "release_all": "Tümünü erişime aç",
           "fullname": "fullname",
           "save": "Save",
           "edit": "Edit",
@@ -2822,13 +2939,22 @@
           "lesson_title": "LDers",
           "lesson_description": "Notlarla, slaytlarla ve videolarla öğretin.",
           "exercise_title": "Alıştırma",
-          "exercise_description": "Öğrencileri sınavlar ve görevlerle değerlendirin."
+          "exercise_description": "Öğrencileri sınavlar ve görevlerle değerlendirin.",
+          "activity_scorm_title": "SCORM paketi",
+          "activity_scorm_description": "Storyline, Captivate veya iSpring'den etkileşimli bir paket çalıştırın.",
+          "activity_scorm_title_label": "Paket başlığı",
+          "activity_scorm_title_placeholder": "Örneğin, İşyeri güvenliği oryantasyonu",
+          "activity_scorm_gated": "Ücretli planlar",
+          "activity_scorm_upgrade_notice": "SCORM paketleri her ücretli plana dahildir. Kurslarınıza paket eklemek için yükseltme yapın.",
+          "activity_scorm_upgrade_cta": "Planları görüntüle",
+          "activity_scorm_license_notice": "Bu sunucuda SCORM paketleri için kurumsal lisans gereklidir. Öğrenciler mevcut paketlere erişimlerini korurlar.",
+          "activity_scorm_default_title": "SCORM paketi"
         },
         "add_content_section_title_placeholder": "ör., Modül 1: Giriş",
         "add_content_lesson_title_placeholder": "örn., Değişkenlere Başlarken",
         "content_menu": {
           "label": "İçerik seçenekleri",
-          "unlock_all": "Tüm içeriğin kilidini açın",
+          "unlock_all": "Tüm içeriği erişime aç",
           "enable_grouping": "İçerik gruplamayı etkinleştirin",
           "disable_grouping": "İçerik gruplamayı devre dışı bırak"
         },
@@ -2915,7 +3041,7 @@
                   "step_3": "iframe yerleştirme kodunu buraya yapıştırın."
                 },
                 "prezi": {
-                  "hint": "Share → Embed",
+                  "hint": "Paylaş → Göm",
                   "step_1": "Kontrol panelinden sununuzda Paylaş'ı açın.",
                   "step_2": "Yerleştir'i tıklayın ve kodu kopyalayın.",
                   "step_3": "iframe yerleştirme kodunu buraya yapıştırın."
@@ -2955,6 +3081,8 @@
               "remove_video": "Videoyu kaldır",
               "add_video": {
                 "title": "Video Ekle",
+                "single_description": "Bu video, düzenlediğiniz sekmeyi doldurur. Bir video ekleyin.",
+                "single_link_only": "Tek bir bağlantı yapıştırın. Bir sekmede yalnızca bir video olur.",
                 "add_by": "Bunu Ekle",
                 "youtube_link": "Youtube Bağlantısı",
                 "vimeo_link": "Vimeo Bağlantısı",
@@ -3091,6 +3219,7 @@
           "button_done": "Done",
           "blocks": {
             "add_content": "İçerik ekle",
+            "ask_ai_instead": "Bunun yerine yapay zekâya sor",
             "example": "Örnek",
             "change_type": "{type} türünü değiştir",
             "edit_type": "{type} düzenle",
@@ -3101,8 +3230,8 @@
             "drag": "Sırayı değiştirmek için sürükleyin",
             "drag_hint": "Bir bloğun üzerindeki tutamacı sürükleyerek bloğun sırasını değiştirebilirsiniz. Ayrıca menüsünden Yukarı Taşı ve Aşağı Taşı seçeneklerini de kullanabilirsiniz.",
             "dismiss_hint": "Yeniden sipariş ipucunu göz ardı et",
-            "empty_title": "Bu dersi oluşturmaya başlayın.",
-            "empty_description": "Not, video, slayt, belge veya resim ekleyin. İstediğiniz kadar blok ekleyebilir ve istediğiniz sırayla düzenleyebilirsiniz.",
+            "empty_title": "Bu derste neler olacak?",
+            "empty_description": "Başlamak için bir blok seçin. İstediğiniz zaman daha fazlasını ekleyebilirsiniz.",
             "empty_note": "Bu not boş.",
             "scroll_rail": "Ders blokları",
             "save_failed": "Bu değişiklik kaydedilemedi, bu yüzden blok geri yüklendi. {reason}",
@@ -3118,6 +3247,76 @@
               "fit_cover": "Doldurmak",
               "fit_contain": "Yerleştirmek"
             },
+            "html": {
+              "dialog_title": "HTML ekle",
+              "add_tab": "Ekle",
+              "code_tab": "Kod yapıştır",
+              "upload": "HTML dosyası yükle",
+              "upload_hint": "Veya buraya sürükleyip bırak",
+              "create_with_ai": "Yapay zekâ ile oluştur",
+              "describe_placeholder": "Veya fikrini anlat...",
+              "beta": "Beta",
+              "generate": "Oluştur",
+              "generating": "Sayfan oluşturuluyor. Bu bir dakika sürebilir…",
+              "remove_template": "Şablonu kaldır",
+              "insert": "Ekle",
+              "tip_label": "Beklerken bir ipucu",
+              "tip_position": "İpucu {current} / {total}",
+              "tips": {
+                "sidebar_drag": "Sıralarını değiştirmek için kurs kenar çubuğundaki bölümleri ve dersleri sürükleyin.",
+                "block_preview": "Nasıl çalıştığını görmek için Tüm bloklar içindeki bir bloğun üzerine gelin.",
+                "more_blocks": "Dersler nottan fazlasını içerebilir. Sekmeler, bilgi kartları, grafikler, slaytlar ve daha fazlası için Tüm bloklar'ı açın.",
+                "ask_ai": "Yapay zekâdan içerik yazmasını veya değiştirmesini istemek için bir derste {modifier}+I tuşlarına basın.",
+                "mode_toggle": "Bir dersi Düzenle ve Önizleme arasında değiştirmek için {modifier}+/ tuşlarına basın.",
+                "search": "Her yerden aramayı açmak için {modifier}+K tuşlarına basın.",
+                "add_content": "Bir kursa yeni içerik eklemek için kurs içindeyken {modifier}+Shift+N tuşlarına basın.",
+                "arrow_keys": "Önceki veya sonraki derse geçmek için sol ve sağ ok tuşlarını kullanın.",
+                "block_drag": "Bir bloğu ders içinde taşımak için tutamacından sürükleyin.",
+                "version_history": "Önceki sürümleri görmek ve geri yüklemek için ders başlığındaki sürüm geçmişini açın.",
+                "submissions_board": "Gönderimler sayfasında bir gönderimi başka bir sütuna sürükleyerek durumunu değiştirin."
+              },
+              "frame_title": "Gömülü HTML sayfası",
+              "interact": "Etkileşim kur",
+              "full_screen": "Tam ekran",
+              "more": "Diğer işlemler",
+              "change": "HTML'i değiştir",
+              "download": "HTML'i indir",
+              "resize_width": "Genişliği değiştirmek için sürükle",
+              "resize_height": "Yüksekliği değiştirmek için sürükle",
+              "edit_with_ai": "Yapay zekâ ile düzenle",
+              "ai_edit_placeholder": "Neyin değişeceğini anlat, ör. Koyu tema kullan ve sıfırlama düğmesi ekle",
+              "ai_edit_submit": "Uygula",
+              "generate_error": "Sayfa oluşturulamadı. Lütfen tekrar dene.",
+              "save_error": "Sayfa kaydedilemedi. Lütfen tekrar dene.",
+              "too_large": "Bu sayfa 2 MB'tan büyük. Lütfen daha küçük bir sayfa kullan.",
+              "empty_file": "Bu dosya boş.",
+              "templates": {
+                "slides": {
+                  "label": "Slaytlar",
+                  "prompt": "Bu dersin konusu hakkında bir başlık slaytı, 5 ila 7 içerik slaytı, klavye ve düğmeyle gezinme ve slayt sayacı içeren özenli bir slayt sunumu oluştur."
+                },
+                "dashboard": {
+                  "label": "Pano",
+                  "prompt": "Bu dersin konusu için örnek verilerle, temel rakamlar, SVG ile çizilmiş iki grafik ve bunları güncelleyen filtreler içeren etkileşimli bir pano oluştur."
+                },
+                "report": {
+                  "label": "Rapor",
+                  "prompt": "Bu dersin konusu hakkında özet, temel bulgular, karşılaştırma tablosu ve kısa bir sonuç içeren, açık ve iyi yapılandırılmış tek sayfalık bir rapor oluştur."
+                },
+                "explainer": {
+                  "label": "Açıklama",
+                  "prompt": "Bu dersin konusunu adım adım öğreten, öğrencilerin keşfedebileceği bir diyagram ve kısa bir anlama testi içeren etkileşimli bir açıklama oluştur."
+                },
+                "prototype": {
+                  "label": "Prototip",
+                  "prompt": "Bu dersin konusuyla ilgili, iki veya üç ekran, gerçekçi örnek içerik ve ekranlar arasında çalışan gezinme içeren tıklanabilir bir uygulama prototipi oluştur."
+                },
+                "game": {
+                  "label": "Oyun",
+                  "prompt": "Öğrencilerin bu dersin konusunu pekiştirmesine yardımcı olan özenli, oynanabilir bir oyun oluştur. Açık talimatlar, sezgisel kontroller, eksiksiz bir oyun döngüsü, skor ve yeniden başlatma yolu ekle."
+                }
+              }
+            },
             "settings": {
               "title": "Ders ayarları",
               "description": "Bu dersi içerik tuvalinden ayrılmadan yönetin."
@@ -3130,7 +3329,7 @@
               "spacious": "Ferah"
             },
             "ai": {
-              "title": "Yapay zekâ ile bir not taslağı oluşturun.",
+              "title": "Yapay zekâdan bu derse içerik eklemesini isteyin",
               "prompt_label": "Çabuk",
               "prompt_placeholder": "Örneğin, yeni başlayanlar için su döngüsüne kısa bir giriş."
             },
@@ -3139,10 +3338,14 @@
               "video": "Video",
               "slides": "Slaytlar",
               "document": "Belge",
-              "image": "Görüntü"
+              "image": "Görüntü",
+              "chart": "Grafik",
+              "flashcards": "Bilgi kartları",
+              "tabs": "Sekmeler",
+              "multiple_choice": "Çoktan seçmeli",
+              "process": "Süreç",
+              "html": "HTML"
             },
-            "empty_preview_title": "Henüz önizlenecek bir şey yok",
-            "empty_preview_description": "Bu derste öğrencilerin görebileceği içerik bulunmamaktadır. Not, video, slayt, belge veya resim eklemek için {editLabel}'a geçin.",
             "empty_learner_title": "Bu ders henüz hazır değil",
             "empty_learner_description": "Eğitmeniniz bu derse herhangi bir içerik eklemedi. Yakında tekrar kontrol edin.",
             "document": {
@@ -3154,6 +3357,188 @@
             },
             "slides": {
               "add_slide": "Slayt ekle"
+            },
+            "chart": {
+              "title": "Grafik başlığı",
+              "title_placeholder": "Grafik başlığı",
+              "chart_type": "Grafik türü",
+              "types": {
+                "bar": "Sütun grafik",
+                "line": "Çizgi grafik",
+                "pie": "Pasta grafik",
+                "donut": "Halka grafik"
+              },
+              "point_count": "{count, plural, one {# veri noktası} other {# veri noktası}}",
+              "highest": "En yüksek",
+              "total": "Toplam",
+              "edit_data": "Verileri düzenle",
+              "live_hint": "Değişiklikler grafiği anında günceller.",
+              "label": "Etiket",
+              "value": "Değer",
+              "label_placeholder": "Etiket",
+              "add_point": "Veri noktası ekle",
+              "remove_point": "Veri noktasını kaldır",
+              "new_point": "Yeni",
+              "example": {
+                "title": "Çeyreklik gelir",
+                "label_1": "Ç1",
+                "label_2": "Ç2",
+                "label_3": "Ç3",
+                "label_4": "Ç4"
+              }
+            },
+            "flashcards": {
+              "edit_hint": "Düzenlemek için karttaki herhangi bir metne tıklayın · cevapları düzenlemek için çevirme düğmesini kullanın",
+              "flip_hint": "Çevirmek için karta tıklayın",
+              "question": "Soru",
+              "answer": "Cevap",
+              "question_placeholder": "Soruyu yazın",
+              "answer_placeholder": "Cevabı yazın",
+              "flip": "Kartı çevir",
+              "show_question": "Kart cevabı gösteriyor. Soruyu görmek için Boşluk tuşuna basın.",
+              "show_answer": "Kart soruyu gösteriyor. Cevabı görmek için Boşluk tuşuna basın.",
+              "previous": "Önceki kart",
+              "next": "Sonraki kart",
+              "progress": "Deste ilerlemesi",
+              "cards": "Kartlar",
+              "add_card": "Kart ekle",
+              "remove_card": "Kartı kaldır",
+              "example": {
+                "question_1": "Müşteri elde tutma nedir?",
+                "answer_1": "Bir işletmenin müşterilerini zaman içinde koruyabilme yeteneği.",
+                "question_2": "Elde tutma neden yeni müşteri kazanmaktan daha önemlidir?",
+                "answer_2": "Mevcut bir müşteriyi tutmak, yeni bir müşteri kazanmaktan genellikle 5–7 kat daha ucuzdur.",
+                "question_3": "Bunu ölçmenin basit bir yolu nedir?",
+                "answer_3": "Bir dönemin başındaki müşteri sayınızı dönem sonunda kalanlarla karşılaştırın."
+              }
+            },
+            "tabs": {
+              "tab_list": "Sekmeler",
+              "position": "Sekme konumu",
+              "align_left": "Sekmeleri sola hizala",
+              "align_center": "Sekmeleri ortala",
+              "align_right": "Sekmeleri sağa hizala",
+              "tab_name": "Sekme adı",
+              "untitled_tab": "Adsız sekme",
+              "note_placeholder": "Bu sekme için bir not yazın…",
+              "add_tab": "Sekme ekle",
+              "remove_tab": "Sekmeyi kaldır",
+              "new_tab": "Yeni sekme",
+              "add_image": "Görsel ekle",
+              "add_video": "Video ekle",
+              "remove_image": "Görseli kaldır",
+              "remove_video": "Videoyu kaldır",
+              "example": {
+                "name_1": "Genel bakış",
+                "note_1": "Bu bölümün neleri kapsadığına hızlı bir bakış.",
+                "name_2": "Hazırlık",
+                "note_2": "Öğrencilerin başlamadan önce hazır etmesi gerekenler.",
+                "name_3": "İleri düzey",
+                "note_3": "Temeller oturduğunda daha derine inin."
+              }
+            },
+            "multiple_choice": {
+              "edit_hint": "Doğru cevabı işaretlemek için bir harfe tıklayın.",
+              "learner_hint": "Bir cevap seçin.",
+              "question_placeholder": "Sorunuzu yazın",
+              "option_placeholder": "Bir cevap yazın",
+              "mark_correct": "Doğru cevap olarak işaretle",
+              "correct_badge": "Doğru cevap",
+              "add_option": "Seçenek ekle",
+              "new_option": "Yeni seçenek",
+              "remove_option": "Seçeneği kaldır",
+              "add_media": "Medya ekle",
+              "remove_image": "Görseli kaldır",
+              "check": "Cevabı kontrol et",
+              "try_again": "Tekrar dene",
+              "correct_feedback": "Doğru, tebrikler!",
+              "wrong_feedback": "Tam değil. Doğru cevap vurgulandı.",
+              "example": {
+                "question": "İtalya'nın başkenti neresidir?",
+                "correct_option": "Roma",
+                "other_option_1": "Atina",
+                "other_option_2": "Lizbon"
+              }
+            },
+            "process": {
+              "stepper": "Adımlar",
+              "go_to_step": "{step}. adıma git",
+              "untitled_step": "Başlıksız adım",
+              "heading_placeholder": "Adım başlığı",
+              "body_placeholder": "Bu adımı açıklayın",
+              "add_media": "Medya ekle",
+              "image_option": "Görsel",
+              "remove_image": "Görseli kaldır",
+              "delete_step": "Bu adımı sil",
+              "add_step": "Adım ekle",
+              "back": "Geri",
+              "next": "İleri",
+              "start_over": "Baştan başla",
+              "progress": "Süreç ilerlemesi",
+              "new_step_heading": "Yeni adım",
+              "new_step_body": "Bu adımı açıklayın.",
+              "example": {
+                "heading_1": "Giriş",
+                "body_1": "Yapay zekâ ya da YZ, teknolojinin en dönüştürücü ve en hızlı gelişen alanlarından biri hâline geldi. Öğrenme, problem çözme ve karar verme gibi genellikle insan zekâsıyla ilişkilendirilen görevleri yerine getirebilen akıllı makineler oluşturmayı kapsar.",
+                "heading_2": "Nasıl çalışır",
+                "body_2": "Sürecin bu adımında neler olduğunu açıklayın.",
+                "heading_3": "Uygulamaya geçirmek",
+                "body_3": "Öğrencilerin az önce gördüklerini nasıl uyguladığını gösterin."
+              }
+            },
+            "all_blocks": "Tüm bloklar",
+            "search_blocks": "Blok ara",
+            "no_blocks_found": "Eşleşen blok yok",
+            "new_badge": "Yeni",
+            "coming_soon": "Yakında",
+            "upcoming": {
+              "audio": "Ses",
+              "poll": "Anket",
+              "timeline": "Zaman çizelgesi",
+              "code": "Kod",
+              "embed": "Yerleştirme"
+            },
+            "groups": {
+              "text": "Metin",
+              "media": "Medya",
+              "interactive": "Etkileşimli",
+              "advanced": "Gelişmiş"
+            },
+            "descriptions": {
+              "note": "Biçimli metin, başlıklar ve listeler",
+              "video": "Video yükleyin veya bağlayın",
+              "slides": "Bir sunum yerleştirin",
+              "document": "Görüntülenebilir veya indirilebilir dosya",
+              "image": "Görsel yükleyin veya seçin",
+              "chart": "Verilerinizden bir grafik",
+              "flashcards": "Hatırlama için çevirmeli kartlar",
+              "tabs": "İçeriği sekmelere ayırın",
+              "multiple_choice": "Kısa bir bilgi kontrolü",
+              "process": "Adım adım anlatım",
+              "html": "Kendi etkileşimli web sayfanız",
+              "audio": "Podcast veya sesli not",
+              "poll": "Sınıfa sorun, sonuçları gösterin",
+              "timeline": "Zaman ekseninde olaylar",
+              "code": "Söz dizimi vurgulu kod parçası",
+              "embed": "Yerleştirilebilir herhangi bir bağlantı"
+            },
+            "captions": {
+              "note": "Öğrenciler ders akışında biçimli metin, başlıklar ve listeler okur.",
+              "tabs": "Öğrenciler her bölümü kaydırmak yerine sekmeler arasında geçiş yapar.",
+              "process": "Öğrenciler numaralı adımları tek tek ilerler.",
+              "video": "Öğrenciler videoyu doğrudan derste oynatır.",
+              "slides": "Öğrenciler dersten ayrılmadan sunumda gezinir.",
+              "document": "Öğrenciler sayfaları önizler veya dosyayı indirir.",
+              "image": "Öğrenciler görseli derste tam genişlikte görür.",
+              "audio": "Öğrenciler derste bir podcast veya sesli not dinler.",
+              "chart": "Öğrenciler verilerinizi grafik olarak görür.",
+              "flashcards": "Öğrenciler cevabı görmek için her kartı çevirir ve destede ilerler.",
+              "multiple_choice": "Öğrenciler bir cevap seçer, Kontrol Et'e basar ve doğru olup olmadığını hemen görür.",
+              "poll": "Öğrenciler oy verir, sonra sınıfın nasıl cevapladığını görür.",
+              "timeline": "Öğrenciler olayları bir zaman ekseni boyunca sırayla izler.",
+              "html": "HTML’iniz ders içinde canlı, etkileşimli bir sayfa olarak çalışır.",
+              "code": "Öğrenciler vurgulanmış kodu okur ve tek tıkla kopyalar.",
+              "embed": "Bir bağlantı yapıştırın, öğrenciler yerleştirilmiş sayfayı görsün."
             }
           }
         },
@@ -3199,11 +3584,21 @@
           },
           "all_exercises": {
             "heading": "Tüm Alıştırmalar",
+            "draft_recovery": "Bu alıştırma için kaydedilmemiş bir taslak bulundu. Geri yüklemek ister misiniz?",
             "notify": {
               "action": "Öğrencileri bilgilendirin",
               "sending": "Öğrencileri bilgilendiriyor…",
               "sent": "Bildirildi {count} öğrenciler",
               "failed": "Öğrencilere bildirim yapılamadı"
+            },
+            "remote_update": {
+              "merged_title": "Asistan değişiklikleri birleştirildi",
+              "merged_description": "Kaydedilmemiş düzenlemeleriniz korunurken Asistan'ın değişiklikleri eklendi.",
+              "conflict_title": "Asistan değişikliklerini inceleyin",
+              "conflict_description": "Asistan, sizin de düzenlediğiniz {count} öğeyi değiştirdi. Sürümünüz şu anda korunuyor.",
+              "keep_mine": "Düzenlemelerimi koru",
+              "use_assistant": "Asistan değişikliklerini kullan",
+              "dismiss": "Kapat"
             },
             "questions": "Sorular",
             "settings": "Ayarlar",
@@ -3794,7 +4189,13 @@
             "video": "video",
             "slides": "slaytlar",
             "document": "belge",
-            "image": "resim"
+            "image": "resim",
+            "chart": "grafik",
+            "flashcards": "bilgi kartları",
+            "tabs": "sekmeler",
+            "multiple_choice": "çoktan seçmeli soru",
+            "process": "süreç",
+            "html": "HTML sayfası"
           },
           "change_kind": {
             "added": "Eklendi",
@@ -3817,7 +4218,324 @@
           "mode_edit": "Düzenlemek",
           "mode_preview": "Önizleme",
           "mode_shortcut": "Modu değiştir"
-        }
+        },
+        "requirement": {
+          "required": "Zorunlu",
+          "optional": "İsteğe bağlı",
+          "make_required": "Zorunlu yap",
+          "make_optional": "İsteğe bağlı yap",
+          "make_all_required": "Her şeyi zorunlu yap",
+          "make_all_optional": "Her şeyi isteğe bağlı yap",
+          "make_section_required": "Bölümü zorunlu yap",
+          "make_section_optional": "Bölümü isteğe bağlı yap",
+          "progress_summary": "{total} zorunlu öğeden {done} tamamlandı",
+          "teacher_summary": "{required} zorunlu · {optional} isteğe bağlı"
+        },
+        "content_progression_locked_description_activity": "Bu paket, kurstaki önceki gerekli öğeyi tamamladıktan sonra açılır.",
+        "activities": {
+          "not_available_title": "Paket henüz mevcut değil",
+          "not_available_description": "Bu SCORM paketi henüz kurulma aşamasındadır. Lütfen kısa süre sonra tekrar kontrol edin.",
+          "header_locked": "Kilitli",
+          "delete_confirm_title": "Bu paket öğesi silinsin mi?",
+          "delete_confirm_body": "Öğrencilerin bu öğeye ait sonuçları silinir. Paket Medya Yöneticisinde kalır.",
+          "results_placeholder_title": "Henüz sonuç yok",
+          "results_placeholder_description": "Öğrenciler paketi açtıktan sonra puanlar, denemeler ve süre burada görünür.",
+          "settings": {
+            "completion_rule": "Tamamlama kuralı",
+            "completion_rule_helper": "ClassroomIO'nun paketin tamamlandığına nasıl karar verdiği.",
+            "rule_auto": "Otomatik",
+            "rule_completed": "Tamamlandı",
+            "rule_passed": "Geçti",
+            "rule_score": "Minimum puan",
+            "graded_hint": "Bu paketin geçme notu %{score}, bu nedenle öğrencilerin geçmesi gerekir.",
+            "ungraded_hint": "Bu paketin geçme notu yoktur, bu nedenle öğrenciler tamamlayarak bitirirler.",
+            "passed_warning": "Geçtiğini bildirmeyen bir modül, öğenin tamamlanmasını engeller.",
+            "min_score": "Minimum puan (%)",
+            "retakes": "Tekrar denemeye izin ver",
+            "retakes_helper": "Tamamlanan paketler \"Yeni bir deneme başlat\" düğmesiyle yeniden açılır. En iyi puan geçerlidir.",
+            "module_order": "Modül sırası",
+            "order_free": "Herhangi bir sıra",
+            "order_sequential": "Sıralı",
+            "module_order_helper": "Sıralı seçeneği, bir önceki modül tamamlanana kadar her modülü kilitler. Sıralama kuralı olmayan paketler her iki şekilde de aynı şekilde oynanır.",
+            "custom_threshold_hint": "Bu pakette geçme notu bulunmamaktadır. Öğrenciler her modülü tamamlayarak ve ortalama en az {score}% puan alarak paketi tamamlarlar.",
+            "completion_modules": "Tamamlama kapsamı",
+            "completion_modules_all": "Tüm modüller",
+            "completion_modules_graded_only": "Yalnızca notlandırılan modüller",
+            "completion_modules_helper": "\"Yalnızca notlandırılan modüller\" seçeneği, öğrencilerin isteğe bağlı anketleri ve terim sözlüklerini atlamasına olanak tanır. Tamamlama koşulunu yalnızca geçer notu veya raporlanan bir puanı olan modüller belirler.",
+            "completion_modules_single_note": "Bu paket tek bir modülden oluşmaktadır; bu nedenle tamamlama kapsamı geçerli değildir.",
+            "no_package_hint": "Paketin geçme notunu görmek ve tamamlanma durumunu takip etmek için paket ekleyin.",
+            "no_package_score_hint": "Öğrenciler bu etkinliği en az {score}% puan alarak tamamlayacaklardır.",
+            "completion_modules_no_package_note": "Henüz hiçbir paket eklenmedi. Bir paket yüklendikten sonra çok modüllü kurallar geçerli olur.",
+            "rule_auto_no_package_hint": "Paket üzerinde varsa geçme işaretini kullanır, tamamlandığında ise tamamlandı olarak işaretler.",
+            "rule_completed_hint": "Öğrenciler, puandan bağımsız olarak, içeriği tamamlayarak bu etkinliği bitirmiş sayılırlar.",
+            "rule_score_hint": "Öğrenciler, içeriği tamamlayarak ve en az {score}% puan alarak bu etkinliği bitirirler."
+          },
+          "instructions": {
+            "label": "Öğrenciler için talimatlar",
+            "placeholder": "Öğrenciler paketi açmadan önce neleri bilmelidir?"
+          },
+          "package": {
+            "drop_label": "SCORM .zip dosyanızı buraya bırakın",
+            "wrong_type": "SCORM paketleri olarak yalnızca .zip dosyaları yüklenebilir.",
+            "too_large": "Bu dosya {size}'dan daha büyük.",
+            "uploading": "Yükleniyor %{progress}",
+            "cancel_upload": "Yüklemeyi iptal et",
+            "processing": "Paket işleniyor…",
+            "processing_stage": "{stage} · %{progress}",
+            "failed_title": "Bu paket kullanılamadı",
+            "retry": "Başka bir dosya deneyin",
+            "remove": "Kaldır",
+            "remove_confirm_title": "Bu paketi kaldırmak ister misiniz?",
+            "remove_confirm_body": "Başka bir paket ekleyene kadar öğrenciler erişimlerini kaybeder. Dosya Medya Yöneticisinde kalır.",
+            "case_warning": "Bazı dosya adları yalnızca büyük/küçük harf bakımından farklılık gösterir.",
+            "rebased_warning": "Manifest dosyası tek bir üst düzey klasörün içinde bulundu.",
+            "version": "Sürüm {version}",
+            "files": "Dosyalar",
+            "size": "Boyut",
+            "status": {
+              "uploading": "Yükleniyor",
+              "processing": "İşleniyor",
+              "ready": "Hazır",
+              "failed": "Başarısız"
+            },
+            "errors": {
+              "missing_manifest": "imsmanifest.xml bulunamadı. Paketi bir LMS için yeniden dışa aktarın.",
+              "xapi_package": "Bu bir xAPI (Tin Can) paketidir. SCORM olarak yeniden dışa aktarın.",
+              "cmi5_package": "Bu bir cmi5 paketidir. SCORM olarak yeniden dışa aktarın.",
+              "unsupported_version": "Bu SCORM sürümü desteklenmiyor. SCORM 1.2 veya SCORM 2004 kullanın.",
+              "invalid_xml": "Manifest dosyası okunamadı. Paketi yeniden dışa aktarın.",
+              "doctype_rejected": "Manifest dosyası okunamadı. Paketi yeniden dışa aktarın.",
+              "missing_launch": "Bir modülün başlatma dosyası yok. Paketi yeniden dışa aktarın.",
+              "external_launch": "Bu paket, ilerleme durumunu burada kaydedemeyen başka bir web sitesindeki içeriği açıyor.",
+              "assets_only": "Bu pakette ilerleme durumunu bildiren herhangi bir öğe yok.",
+              "not_a_zip": "Bu dosya geçerli bir ZIP dosyası değil.",
+              "file_too_large": "Bu dosya, çalışma alanı sınırından daha büyük.",
+              "total_too_large": "Paketin sıkıştırılmış halden çıkarılmış boyutu, çalışma alanı sınırını aşıyor.",
+              "too_many_entries": "Bu paket çok fazla dosya içeriyor.",
+              "compression_bomb": "Bu paket güvenlik kontrolünden geçemedi.",
+              "unsafe_path": "Bu paket güvenli olmayan dosya yolları içeriyor.",
+              "symlink_rejected": "Bu paket güvenli olmayan dosya yolları içeriyor.",
+              "encrypted_entry": "Bu paket parola korumalı.",
+              "upload_missing": "Yükleme tamamlanamadı. Tekrar deneyin.",
+              "generic": "Bu paket işlenirken bir sorun oluştu. Tekrar deneyin."
+            },
+            "remove_confirm_body_with_count": "{count, plural, one {# öğrenci} other {# öğrenci}} bu paketi kısmen tamamladı. Farklı bir paket eklerseniz, o pakete baştan başlayacaklardır. Paketi tamamlamış olan öğrencilerin durumu değişmez.",
+            "replace_choice_title": "Paketi kısmen tamamlamış öğrencilere ne olacak?",
+            "replace_keep": "Mevcut sürümü tamamlamalarına izin ver",
+            "replace_keep_hint": "{count, plural, one {# öğrenci} other {# öğrenci}}, tamamlayana kadar eski sürümde kalır.",
+            "replace_restart": "Yeni pakette yeniden başlat",
+            "replace_restart_hint": "{count, plural, one {# öğrenci} other {# öğrenci}} baştan yeniden başlar.",
+            "stale_banner": "{count, plural, one {# öğrenci} other {# öğrenci}} hâlâ {version} sürümünde.",
+            "move_stale": "Onları bu sürüme taşı",
+            "move_stale_confirm_title": "Herkesi bu sürüme taşıyın mı?",
+            "move_stale_confirm_body": "{count, plural, one {# öğrenci} other {# öğrenci}} paketi kısmen tamamladı. Mevcut sürümde baştan yeniden başlayacaklar.",
+            "upload_new_version": "Yeni sürüm yükle",
+            "swap_package": "Paketi değiştir",
+            "swap_confirm_title": "Farklı bir paketle değiştirilsin mi?",
+            "swap_confirm_body": "Öğrenenler yeni pakete baştan başlayacak. Mevcut paket Medya Yöneticisi'nde kalmaya devam eder.",
+            "swap_confirm_body_with_count": "{count, plural, one {# öğrenen} other {# öğrenen}} paketi kısmen tamamladı. Bu kişiler yeni pakete baştan başlayacak. Paketi tamamlamış olan öğrenenlerin durumu \"tamamlandı\" olarak kalır.",
+            "promote_confirm_title": "Yükleme sırasında başlayan öğrenenler oldu",
+            "promote_confirm_body": "Yeni sürüm işlenirken {count, plural, one {# öğrenen} other {# öğrenen}} başladı.",
+            "no_lms_warning": "Bu paket, bir LMS'e ilerleme durumu bildiriyor gibi görünmüyor. Öğrenenler içeriği görüntüleyebilir; ancak tamamlama durumu ve puanlar otomatik olarak takip edilemez.",
+            "peek_checking": "Paket içeriği kontrol ediliyor…",
+            "peek_match": "“{title}” · {count, plural, one {# modül} other {# modül}} — mevcut paketle eşleşiyor.",
+            "peek_swap_ok": "“{title}” · {count, plural, one {# modül} other {# modül}} — yeni bir paket olarak eklenecek.",
+            "confirm_upgrade_anyway": "Bu kursun yeni bir sürümü — yine de yükle",
+            "confirm_swap_anyway": "Yine de değiştir",
+            "unchanged": "Zaten güncel. Yeni bir sürüm oluşturulmadı.",
+            "peek_diff": "“{title}” · {count, plural, one {# modül} other {# modül}} — bu farklı bir kurs gibi görünüyor. Bu kursun yeni bir sürümü ise, aşağıda onaylayın. Aksi takdirde, paketi değiştirin.",
+            "peek_same_course": "“{title}” · {count, plural, one {# modül} other {# modül}} — bu aynı kurs gibi görünüyor. Bunun yerine yeni bir sürüm olarak yükleyin veya yine de değiştirmek için aşağıda onaylayın.",
+            "peek_same_file": "Bu dosya mevcut sürümle aynıdır. Hiçbir şey değişmeyecek.",
+            "peek_unknown": "Paket içeriği okunamadığı için mevcut paketle karşılaştırılmadı.",
+            "sequencing_ordered": "Bu paket bir modül sırası belirler: her bir modül, bir önceki tamamlandığında açılır. Ön testler ve toplu sonuç hesaplama (rollup) gibi diğer sıralama kuralları dikkate alınmaz.",
+            "sequencing_unordered": "Bu paket bir modül sırası belirler, ancak öğrenciler şu anda modülleri istedikleri sırayla açabilirler. Bu sıralamayı zorunlu kılmak için Ayarlar bölümünde Modül sırasını “Sırayla” (In sequence) olarak ayarlayın. Ön testler ve toplu sonuç hesaplama (rollup) gibi diğer sıralama kuralları dikkate alınmaz.",
+            "empty_title": "Paket yüklenmedi",
+            "empty_description": "Görüntülemeye ve test etmeye başlamak için bir SCORM paketi yükleyin.",
+            "upload_package": "Paket yükle",
+            "version_current": "Mevcut",
+            "revert_confirm_title": "{version} sürümüne geri dönülsün mü?",
+            "revert_confirm_body": "Öğrenenler bundan böyle {version} sürümünü almaya başlayacaklar.",
+            "revert_confirm_body_with_count": "Şu anda {count, plural, one {# öğrenen} other {# öğrenen}} bu paketi alıyor. {version} sürümüne geri dönmek, bu sürümü öğrenenler için etkin paket haline getirecektir.",
+            "revert_confirm_button": "Bu sürüme geri dön",
+            "stat_pass_mark": "Geçme notu",
+            "none": "Yok",
+            "modules": "Modüller",
+            "warnings_summary": "{count, plural, one {# bu paket hakkında bilmeniz gerekenler} other {# bu paket hakkında bilmeniz gerekenler}}",
+            "module_order_sequential": "Paket sırasına göre alınır",
+            "module_order_free": "İstediğiniz sırayla açın",
+            "table_num": "#",
+            "table_title": "Başlık",
+            "table_type": "Tür",
+            "table_grading": "Notlandırma",
+            "graded_pass": "Geçme notu {score}%",
+            "ungraded": "Notlandırılmadı",
+            "details": "Ayrıntılar",
+            "version_label": "Sürüm",
+            "remove_package": "Paketi kaldır",
+            "launchable_count": "{count, plural, one {# başlatılabilir öğe} other {# başlatılabilir öğe}}",
+            "drop_hint": "{size} kadar. Paket eklenene kadar bu sayfayı açık tutun.",
+            "prerequisites_warning": "Bu paket, modülleri ön koşullar arkasına yerleştirir. Bu ön koşullar, sıralı modül sırasına göre uygulanır; daha ayrıntılı ön koşul kuralları göz ardı edilir.",
+            "modal_title": "Paket ekle",
+            "library_search": "Kütüphanede arama yap",
+            "library_search_action": "Aramak",
+            "library_loading": "Paketler yükleniyor…",
+            "library_empty": "Kütüphanede hiçbir paket bulunamadı.",
+            "library_attach": "Eklemek",
+            "library_attached_success": "Paket başarıyla eklendi.",
+            "tabs": {
+              "upload": "Yüklemek",
+              "library": "Kütüphane"
+            },
+            "scorm_format": "SCORM formatı",
+            "created": "Oluşturuldu",
+            "manifest_id": "Bildirim Kimliği"
+          },
+          "gating": {
+            "title": "SCORM oluşturma işlemi duraklatıldı.",
+            "plan_lapsed": "Planınız artık SCORM paketlerini kapsamıyor. Öğrenciler bu paketleri almaya devam edebilir ve sonuçlar erişilebilir kalır.",
+            "no_license": "Bu sunucuda paketleri değiştirmek için SCORM içeren bir kurumsal lisans gereklidir."
+          },
+          "tabs": {
+            "package": "Paket",
+            "instructions": "Talimatlar",
+            "results": "Sonuçlar",
+            "settings": "Ayarlar",
+            "preview": "Önizleme"
+          },
+          "player": {
+            "modules_complete": "{total} modülün {complete}'i tamamlandı",
+            "module_menu": "Modüller",
+            "status_completed": "Tamamlandı",
+            "status_review": "İncelemede",
+            "status_not_passed": "Henüz geçmedi",
+            "status_in_progress": "Devam ediyor",
+            "load_failed_title": "Paket açılamadı",
+            "load_failed_body": "Bu paketi açarken bir sorun oluştu. Tekrar deneyin.",
+            "reload": "Yeniden yükle",
+            "expired_title": "Bu oturumun süresi doldu",
+            "expired_body": "Paket oturumu sona erdi. Kaldığınız yerden devam etmek için yeniden yükleyin.",
+            "review_title": "Sonuçlar zaten kaydedildi",
+            "review_body": "Bu oturumda hiçbir şey kaydedilmedi.",
+            "new_attempt": "Yeni bir deneme başlat",
+            "retakes_off": "Bu paket için tekrar denemeler kapalı, bu nedenle yeni bir deneme başlatılamaz.",
+            "no_connection_title": "Paket bağlanamadı",
+            "no_connection_body": "Paket, ders oynatıcısını hiç çağırmadı. Bir LMS veya SCORM yayınlama seçeneğiyle yeniden dışa aktarın veya tekrar denemek için yeniden yükleyin.",
+            "fullscreen": "Tam ekran",
+            "complete_title": "Paket tamamlandı",
+            "complete_body": "Sonuçlarınız kaydedildi.",
+            "continue": "Devam et",
+            "next_module": "Sonraki modül",
+            "autosave_hint": "İlerleme otomatik olarak kaydedilir.",
+            "archived_title": "Bu paketin daha önceki bir sürümünü aldınız",
+            "archived_body": "Sonuçlarınız değişmedi.",
+            "restarted_title": "Bu içerik güncellendi",
+            "restarted_body": "Paket değiştiği için baştan başlıyorsunuz.",
+            "prev_module": "Önceki modül",
+            "module_position": "{total} modülden {current}. modül",
+            "exit_fullscreen": "Tam ekrandan çık",
+            "status_preview": "Önizleme",
+            "preview_title": "Önizleme modu",
+            "preview_body": "Bu etkinliği eğitmen olarak test ediyorsunuz. Burada yaptığınız hiçbir şey kaydedilmez.",
+            "module_locked": "Önceki modülleri önce tamamlayın",
+            "time_limit": "Önerilen: {time}",
+            "loading": "Paket yükleniyor…",
+            "module_complete_title": "Modül tamamlandı",
+            "dismiss": "Kapat",
+            "fullscreen_video_hint": "Buradaki videolar, etkinlik tam ekran modundayken tam ekran moduna geçemez.",
+            "fullscreen_esc_hint": "Tam ekrandan çıkmak için Esc tuşuna basın.",
+            "fullscreen_back_hint": "Tam ekrandan çıkmak için cihazınızın geri hareketini veya düğmesini kullanın.",
+            "fullscreen_left": "Tam ekran modundan çıktınız.",
+            "fullscreen_return_activity": "Etkinliği tam ekrana döndür"
+          },
+          "results": {
+            "sheet": {
+              "title": "{learnerName} için denemeler",
+              "description": "Her modül denemesiyle ilgili tüm girişimler, paketin raporladığı yanıtlar ve harcanan süre.",
+              "attempt": "{number}. deneme",
+              "version": "Paket sürümü {number}",
+              "rule_met": "Kural karşılandı",
+              "interactions": "{count} yanıt raporlandı",
+              "no_attempts_title": "Henüz deneme yok",
+              "no_attempts_description": "Öğrenci paketi açtığında denemeler burada görünür.",
+              "reset": "Bu öğrenci için sıfırla",
+              "confirm_reset": "Sıfırlamayı onaylamak için tekrar tıklayın",
+              "columns": {
+                "module": "Modül",
+                "completion": "Tamamlanma",
+                "success": "Başarı",
+                "score": "Puan",
+                "time": "Zaman"
+              },
+              "diagnostics_title": "Tanılama",
+              "events": {
+                "launch": "Başlatıldı",
+                "initialize": "Bağlandı",
+                "commit": "Kaydedildi",
+                "terminate": "Tamamlandı",
+                "beacon": "Çıkışta kaydedildi",
+                "error": "Hata",
+                "not_initialized": "Bağlanamadı",
+                "duplicate": "Yinelenen kaydetme göz ardı edildi"
+              },
+              "interaction_correct": "Doğru: {answer}",
+              "technical_details": "Teknik detaylar",
+              "session_device": "Oturum cihazı: {device}",
+              "module_success": {
+                "passed": "Geçti",
+                "failed": "Başarısız",
+                "unknown": "Bilinmiyor"
+              },
+              "module_completion": {
+                "completed": "Tamamlandı",
+                "incomplete": "Tamamlanmamış",
+                "not_attempted": "Denenmedi",
+                "unknown": "Bilinmiyor"
+              }
+            },
+            "export": {
+              "title": "SCORM sonuçları"
+            },
+            "pass_fail": {
+              "passed": "Geçti",
+              "failed": "Başarısız"
+            },
+            "status": {
+              "not_started": "Başlanmadı",
+              "in_progress": "Devam ediyor",
+              "failed": "Henüz geçilmedi",
+              "completed": "Tamamlandı"
+            },
+            "table": {
+              "student": "Öğrenci",
+              "score": "Puan",
+              "status": "Durum",
+              "pass_fail": "Başarı durumu",
+              "best_score": "En iyi puan",
+              "time_spent": "Harcanan süre",
+              "attempts": "Denemeler",
+              "last_launched": "Son başlatılma"
+            },
+            "summary": {
+              "enrolled": "Kaydolundu",
+              "completed": "Tamamlandı",
+              "average_score": "Ortalama puan",
+              "in_progress": "Devam ediyor",
+              "not_started": "Başlamadı"
+            }
+          },
+          "header_unlocked": "Kilidi Açıldı",
+          "menu_delete": "Etkinliği Sil",
+          "delete_confirm_body_with_count": "{count, plural, one {# öğrenci} other {# öğrenci}} bu öğenin ortasında. Silmek, ilerlemelerini kaldırır.",
+          "single_activity_empty_title": "Henüz paket eklenmedi",
+          "single_activity_empty_description": "Bu kurstaki öğrencilerin kullanımına sunmak için bir SCORM paketi yükleyin.",
+          "single_activity_empty_student_desc": "Bu kursun henüz içeriği yok.",
+          "add_package_button": "Paket ekle",
+          "lock_action": "Kilit paketi",
+          "unlock_action": "Paketi aç"
+        },
+        "add_content_created_activity": "SCORM paketi başarıyla oluşturuldu!",
+        "add_content_create_another_activity": "Başka bir paket oluştur",
+        "view": "Görünüm"
       },
       "attendance": {
         "title": "Attendance",
@@ -4046,7 +4764,8 @@
             "title": "Öğrenciye erişim izni ver",
             "description": "{email}'in bu kursa erişmesine izin ver. Kuruluşunuza katılmaları ve bu kursa kaydolmaları için onlara bir davet e-postası göndereceğiz.",
             "cancel": "İptal",
-            "send_invite": "Davet gönder"
+            "send_invite": "Davet gönder",
+            "path_only_notice": "Bu kursa yalnızca bir öğrenme yolu üzerinden kayıt yapılabildiği için doğrudan erişim verilemez. Bunun yerine kursu içeren öğrenme yolunu atayın — veya kurs ayarlarında 'Yalnızca Öğrenme Yolunda kayıt' seçeneğini kapatın."
           },
           "invite_new_students_title": "Yeni öğrencileri davet edin",
           "invite_new_students_description": "Kuruluşunuza yeni kişileri davet edin ve onları bu kursa önceden atayın. Bir hesap oluşturacaklar, daveti kabul edecekler ve erişim elde edecekler.",
@@ -4084,7 +4803,10 @@
           "snackbar_failed_load_audit": "Davet denetimi yüklenemedi",
           "snackbar_metadata_copied": "Davet meta veriler kopyalandı",
           "snackbar_email_invites_success": "{count} davet(ler)i oluşturuldu. {sent} gönderildi, {failed} başarısız oldu. {duplicates} kopyalar atlandı.",
-          "select_at_least_one_student": "En az bir mevcut öğrenciyi seçin"
+          "select_at_least_one_student": "En az bir mevcut öğrenciyi seçin",
+          "members_added": "{count, plural, one {# üye başarıyla eklendi} other {# üye başarıyla eklendi}}",
+          "path_only_notice_title": "Öğrenciler bir öğrenme yolu üzerinden katılır",
+          "path_only_notice_description": "Bu kursa yalnızca bir öğrenme yolu üzerinden kayıt yapılabildiği için buraya öğrenci davet edilemez. Aşağıdan yine de eğitmen davet edebilirsiniz. Öğrencilere erişim vermek için kursu içeren öğrenme yolunu atayın — veya kurs ayarlarında 'Yalnızca Öğrenme Yolunda kayıt' seçeneğini kapatın."
         },
         "delete_confirmation": {
           "title": "Sil",
@@ -4105,7 +4827,8 @@
               "video_progress": "Video izleme ilerlemesi — {count} izlenen dersler",
               "attendance": "Katılım girişleri — {count}",
               "certificate_yes": "Sertifikasyon / uyumluluk kayıtları — evet",
-              "certificate_no": "Sertifikasyon / uyumluluk kayıtları — hayır"
+              "certificate_no": "Sertifikasyon / uyumluluk kayıtları — hayır",
+              "activities": "Tamamlanan SCORM paketleri — {total} paketten {completed} tanesi ({attempts} deneme)"
             },
             "warning": "Bu geri alınamaz.",
             "cancel": "İptal",
@@ -4176,6 +4899,69 @@
           "never_logged_in": "Hiç giriş yapmadı",
           "awaiting_certificate": "Sertifika bekliyor",
           "custom": "Özel filtreler"
+        },
+        "source": "Kaynak",
+        "source_filter_all": "Tüm kaynaklar",
+        "source_filter_direct": "Doğrudan",
+        "source_learning_path": "Öğrenme Yolu",
+        "source_cohort": "Grup",
+        "completed": "Tamamlandı",
+        "certificate": "Sertifika",
+        "certificate_drawer": {
+          "loading": "Sertifika yükleniyor…",
+          "empty": "Bu öğrenci için sertifika bulunamadı.",
+          "as_learner_sees": "Öğrencinin gördüğü gibi",
+          "heading": "Sertifika",
+          "status": "Durum",
+          "status_valid": "Geçerli",
+          "status_expired": "Süresi Doldu",
+          "status_revoked": "İptal Edildi",
+          "code": "Kod",
+          "copy_code": "Kodu kopyala",
+          "copied": "Kopyalandı",
+          "open_certificate_for": "{name} sertifikasını aç",
+          "issued": "Verildi",
+          "expires": "Bitiş",
+          "does_not_expire": "Hiç bitmez",
+          "revocation": "İptal",
+          "revoked_by": "İptal eden",
+          "revoked_by_system": "Sistem",
+          "on": "Tarih",
+          "reason": "Sebep",
+          "activity": "Hareket",
+          "activity_revoked": "Sertifika iptal edildi",
+          "activity_issued": "Sertifika verildi",
+          "activity_issued_desc": "Kurs tamamlanınca otomatik · {date}",
+          "activity_completed": "Kurs tamamlandı",
+          "revoke": "İptal et…",
+          "reinstate": "Sertifikayı geri al",
+          "close": "Kapat",
+          "dialog_title": "Sertifikayı iptal et",
+          "dialog_description": "Sebep yalnızca ekibe görünür. Herkese açık sayfa Sebep olmadan İptal Edildi gösterir.",
+          "reason_label": "Sebep *",
+          "reason_placeholder": "örn. Yanlışlıkla verildi",
+          "reason_issued_by_mistake": "Yanlışlıkla yayınlandı",
+          "reason_assessment_not_passed": "Değerlendirme geçilmedi",
+          "reason_fraud": "Dolandırıcılık veya politika ihlali",
+          "reason_learner_request": "Öğrenci isteği",
+          "reason_other": "Diğer",
+          "note_label": "Not",
+          "note_placeholder": "Bu sertifikayı iptal etme nedeninizi belirtin.",
+          "bullet_revoked_public": "Herkese açık sayfa ve QR, bugünün tarihiyle İptal Edildi gösterir. Sebep asla gösterilmez.",
+          "bullet_no_download": "Öğrenci artık PDF indiremez.",
+          "bullet_reinstate": "İstediğin zaman geri alabilirsin. Aynı kod geri gelir.",
+          "cancel": "İptal",
+          "confirm_revoke": "Sertifikayı iptal et",
+          "dropdown_certificate": "Sertifika",
+          "activity_reinstated": "Sertifika yeniden etkinleştirildi"
+        },
+        "snackbar": {
+          "failed_load_certificate": "Sertifika yüklenemedi",
+          "reason_required": "Sebep gerekli",
+          "certificate_revoked": "Sertifika iptal edildi",
+          "failed_revoke": "İptal başarısız",
+          "certificate_reinstated": "Sertifika geri alındı",
+          "failed_reinstate": "Geri alma başarısız"
         }
       },
       "certificates": {
@@ -4262,8 +5048,16 @@
           "field_template": "Template",
           "field_accent": "Accent",
           "field_signatories": "İmzacılar",
-          "customize_design": "Tasarımı özelleştirin"
-        }
+          "customize_design": "Tasarımı özelleştirin",
+          "signatory_one": "1. imzacı",
+          "signatory_two": "2. imzacı",
+          "signatory_name": "İmzacı adı",
+          "signatory_role": "İmzacı unvanı",
+          "signature_image": "İmza görseli"
+        },
+        "revoked_title": "Sertifika iptal edildi",
+        "revoked_message": "{org} bu sertifikayı iptal etti. Artık indirilemez ve herkese açık sayfasında iptal edilmiş olarak gösterilir.",
+        "expired_message": "Bu sertifikanın süresi doldu. Yine de indirebilirsin. Yeni kodlu yeni bir sertifika almak için yenilemeyi tamamla."
       },
       "landing_page": {
         "editor": {
@@ -4423,7 +5217,8 @@
           "ratings": "Ratings"
         },
         "instructor": "Eğitmen",
-        "courses": "kurslar"
+        "courses": "kurslar",
+        "packages": "paket"
       },
       "analytics": {
         "title": "Analytics"
@@ -4462,9 +5257,9 @@
         "content_grouping_title": "İçerik gruplandırma",
         "content_grouping_description": "İçerikteki bölümlere göre grup dersleri ve alıştırmalar list.",
         "progression_mode_title": "Öğrenci ilerlemesi",
-        "progression_mode_description": "Öğrencilerin kilidi açılmış tüm içeriğe erişip erişemeyeceklerini veya öğeleri sırayla tamamlamaları gerekip gerekmediğini kontrol edin. Video izleme tamamlama yalnızca yüklenen videoları izler.",
-        "progression_mode_free": "Ücretsiz — kilidi açılmış içeriğe erişilebilir",
-        "progression_mode_sequential": "Sıralı — sonraki kilidi açmak için önceki öğeleri tamamlayın",
+        "progression_mode_description": "Öğrencilerin erişime açılmış herhangi bir öğeyi açıp açamayacağını veya öğeleri sırayla tamamlamaları gerekip gerekmediğini belirleyin. Video izleme tamamlaması yalnızca yüklenen videoları izler.",
+        "progression_mode_free": "Serbest — öğrenciler erişime açılmış herhangi bir öğeyi açabilir",
+        "progression_mode_sequential": "Sıralı — öğrenciler bir sonraki öğe açılmadan önce her zorunlu öğeyi tamamlar",
         "comments": {
           "title": "Lders yorumları",
           "description": "Öğrencilerin bu kurstaki derslere yorum eklemesine ve görüntülemesine izin verin. Bireysel dersler hâlâ yorumları devre dışı bırakabilir.",
@@ -4474,7 +5269,7 @@
         "lesson_download": "Lders indirme",
         "available": "LKayıtlı öğrencilerin dersleri PDF olarak indirmesine izin verin.",
         "allow_markdown_export": "Öğrencilerin ders sayfalarını Markdown olarak kopyalamasına izin verin",
-        "allow_markdown_export_description": "Etkinleştirildiğinde, genel ders sayfalarında ders içeriğini (videolar hariç) Markdown olarak dışa aktaran bir Sayfayı Kopyala düğmesi görüntülenir. Bu aynı zamanda kilidi açılmış her ders için genel bir Markdown URL'si yayınlar.",
+        "allow_markdown_export_description": "Etkinleştirildiğinde, genel ders sayfalarında ders içeriğini (videolar hariç) Markdown olarak dışa aktaran bir Sayfayı Kopyala düğmesi görüntülenir. Bu aynı zamanda erişime açılmış her ders için genel bir Markdown URL'si yayınlar.",
         "course_download": "Kurs indirme",
         "course_avail": "Bu kursun bir kopyasını indirin.",
         "download": "İndir",
@@ -4483,6 +5278,12 @@
         "access_people": "People",
         "publish": "Kursu Yayınla",
         "determines": "Bu, kursunuzun açılış sayfanızda görüntülenip görüntülenmeyeceğini belirler",
+        "private": {
+          "label": "Özel kurs",
+          "description": "Açılış sayfanızda, keşfet bölümünde ve aramada gizlenir. Öğrenciler bu kursa yalnızca siz onları kaydettiğinizde erişebilir.",
+          "public_type_blocked": "Herkese açık kurs türü bağlantıya sahip herkese açıktır, bu yüzden özel olamaz.",
+          "badge": "Özel"
+        },
         "published": "Published",
         "unpublished": "Unpublished",
         "certificate_deadline_required": "Önce Sertifika Son Tarihini Ayarla",
@@ -4491,10 +5292,10 @@
         "completion_deadline_label": "Ders Tamamlama Son Tarihi",
         "completion_deadline_helper": "Öğrenciler kursu bu tarih ve saatten (yerel saat) önce tamamlamalıdır. Son tarih olmaması için boş bırakın.",
         "locked_content": {
-          "title": "{count} kurs öğesi/öğeleri kilitlidir",
-          "description": "Kayıtlı öğrenciler, siz bunların kilidini açana kadar kilitli dersler veya alıştırmalar alamayacaktır.",
-          "description_live": "Lilitli dersler ve alıştırmalar, siz bunların kilidini açana kadar öğrencilerden gizli kalır; içeriği hafta hafta yayınlarsanız kullanışlıdır.",
-          "unlock_all": "Tümünün kilidini açın"
+          "title": "{count} kurs öğesi henüz erişime açılmadı",
+          "description": "Kayıtlı öğrenciler, siz erişime açana kadar bu dersleri veya alıştırmaları açamaz.",
+          "description_live": "Öğrenciler, siz erişime açana kadar erişime açılmamış dersleri ve alıştırmaları açamaz — içeriği haftadan haftaya açıyorsanız kullanışlıdır.",
+          "unlock_all": "Tümünü erişime aç"
         },
         "type": "Kurs türü",
         "course_type_desc": "Daha kişiselleştirilmiş bir deneyim için kurs türünü güncelleyin.",
@@ -4544,7 +5345,7 @@
         },
         "callout": {
           "legend": "Genel kurs açıklaması",
-          "description": "Her dersin altında ve kilitli öğelerin yerinde gösterilir. Öğrencileri sitenize veya ücretli bir kursa yönlendirmek için kullanın.",
+          "description": "Her dersin altında ve henüz erişime açmadığınız öğelerin yerinde gösterilir. Öğrencileri sitenize veya ücretli bir kursa yönlendirmek için kullanın.",
           "title_label": "Başlık",
           "title_placeholder": "Bu konuda daha derinlere inmek mi istiyorsunuz?",
           "description_label": "Açıklama",
@@ -4640,13 +5441,25 @@
             "window_passed": "Planlandığında hatırlatma zamanı zaten geçmişti.",
             "unenrolled": "Öğrenci artık kayıtlı değil."
           }
-        }
+        },
+        "convert_card_title": "Standart kursa dönüştür",
+        "convert_card_description": "Paketin yanına dersler, alıştırmalar ve bölümler ekleyin. Paket ilk öğe olur. Bu işlem geri alınamaz.",
+        "convert_card_cta": "Standart kursa dönüştür",
+        "convert_confirm_title": "Bu kursu dönüştürelim mi?",
+        "convert_confirm_body": "Paket ilk öğe olarak kalır ve İçerik navigasyona geri döner. Bu işlem geri alınamaz.",
+        "enroll_only_in_learning_path": "Yalnızca Öğrenme Yolunda kayıt",
+        "enroll_only_in_learning_path_desc": "Açıkken öğrenciler bu kursa yalnızca bir öğrenme yolu üzerinden kaydolabilir. Mevcut kayıtlar korunur."
       }
     },
     "not_permitted": {
       "header": "İzin Yok",
       "body": "Maalesef bu kursa erişiminiz yok.",
       "button": "Eve gidin"
+    },
+    "not_found": {
+      "header": "Kurs bulunamadı",
+      "body": "Aradığınız kurs mevcut değil veya silinmiş olabilir.",
+      "button": "Ana sayfaya git"
     }
   },
   "community": {
@@ -4722,7 +5535,7 @@
       "tabs": {
         "courses": "Dersler",
         "grades": "Notlar",
-        "activity": "Activity"
+        "activity": "Aktivite"
       },
       "activity_empty_title": "Etkinlik zaman çizelgesi Çok yakında",
       "activity_empty_description": "Kurslar genelinde ders tamamlama ve alıştırma gönderimlerine ilişkin bir zaman çizelgesi gelecekteki bir sürümde mevcut olacaktır.",
@@ -4731,8 +5544,8 @@
       "awaiting_grade": "Bekliyor not",
       "not_submitted": "Gönderilmedi",
       "course_level_exercise": "Kurs düzeyinde alıştırma",
-      "score": "Score",
-      "status": "Status",
+      "score": "Puan",
+      "status": "Durum",
       "export_progress": "İlerlemeyi dışa aktar",
       "student_actions": "Öğrenci eylemleri",
       "no_courses_title": "Henüz kurs yok",
@@ -4745,7 +5558,14 @@
       "load_failed_description": "Bir şeyler gitti Bu öğrenciyi yüklerken yanlış. Lütfen tekrar deneyin.",
       "retry": "Yeniden deneyin",
       "exercise": "Alıştırma",
-      "exercise_load_failed": "Bu kurs için alıştırmalar yüklenemedi."
+      "exercise_load_failed": "Bu kurs için alıştırmalar yüklenemedi.",
+      "activities_title": "SCORM paketleri",
+      "scorm_package": "SCORM paketi",
+      "activity_status": {
+        "completed": "Tamamlandı",
+        "in_progress": "Devam ediyor",
+        "not_started": "Başlanmadı"
+      }
     },
     "import": {
       "page_subtitle": "E-postayla aynı anda çok sayıda kişi ekleyin, ardından isterseniz kurslar veya gruplar atayın.",
@@ -4796,7 +5616,14 @@
         "is_staff": "Personel, öğrenci değil",
         "over_seat_limit": "Koltuk kalmadı",
         "missing_email": "E-posta yok"
-      }
+      },
+      "select_paths_placeholder": "Öğrenme yollarını seçin...",
+      "path_access": "Öğrenme Yolu Erişimi",
+      "no_paths": "Öğrenme yolu ataması yok",
+      "all_paths": "Tüm öğrenme yolları",
+      "select_paths": "Belirli öğrenme yollarını seçin",
+      "skipped_path_only_title": "Yalnızca yola özel {count} kurs atlandı",
+      "skipped_path_only_description": "{names}. Bu kurslara yalnızca bir öğrenme yolu üzerinden kayıt yapılabilir. Kursu içeren öğrenme yolunu atayın (bu, yoldaki diğer kurslara da erişim verir) veya kurs ayarlarında 'Yalnızca Öğrenme Yolunda kayıt' seçeneğini kapatın."
     },
     "assign": {
       "title": "Kurslara Ata",
@@ -4808,7 +5635,9 @@
       "cancel": "İptal",
       "snackbar_success": "Atanan {assigned} kullanıcıları ({alreadyEnrolled}'in zaten erişimi vardı, {emailsSent} e-posta gönderildi)",
       "snackbar_no_courses": "Lütfen en az bir kurs seçin",
-      "snackbar_failed": "Ders atanamadı"
+      "snackbar_failed": "Ders atanamadı",
+      "snackbar_partial": "{assigned} kullanıcı atandı ({alreadyEnrolled} kişinin zaten erişimi vardı, {emailsSent} e-posta gönderildi). Yalnızca yola özel kurslar atlandı: {names} — kursu içeren öğrenme yolunu atayın veya kurs ayarlarında 'Yalnızca Öğrenme Yolunda kayıt' seçeneğini kapatın.",
+      "path_only_badge": "Yalnızca yol"
     },
     "invite": {
       "row_actions_aria": "İşlemleri aç",
@@ -4880,7 +5709,7 @@
       "confirm_body": {
         "archive": "Erişimlerini kaybederler ve planınızda yer açarlar. Bunları istediğiniz zaman arşivden çıkarabilirsiniz.",
         "unarchive": "Yeniden erişim kazanırlar ve planınızda yer alırlar.",
-        "delete": "Bu, onları bu kuruluştan kaldırır ve geri alınamaz. Hesapları, gönderimleri ve sonuçları saklanır."
+        "delete": "Bu, onları bu kuruluştan, kurslarından ve gruplarından kaldırır ve geri alınamaz. Hesapları ve gönderimleri saklanır; kurs tamamlamaları ve grup hedeflerindeki ilerlemeleri silinir."
       },
       "confirm_action": {
         "archive": "Archive",
@@ -4906,7 +5735,8 @@
       "queued_lost": "Bu koşunun izini kaybettik. Mevcut durumu görmek için yeniden yükleyin."
     },
     "certificate_earned": "{count} sertifika kazanıldı",
-    "certificates_earned": "{count} sertifika kazanıldı"
+    "certificates_earned": "{count} sertifika kazanıldı",
+    "path_only_badge": "Yalnızca yol"
   },
   "student_progress": {
     "courses": "Courses",
@@ -4960,7 +5790,8 @@
     "enterprise_required": "Bu özellik bir Kurumsal plan gerektirir.",
     "public_api_required": "Erişim için Erken Benimseyen veya Kurumsal sürümüne yükseltin genel API.",
     "unlock_field": "Bu ayarın kilidini açmak için yükseltme",
-    "webhooks_required": "Webhook'ları kullanmak için Early Adopter veya Enterprise planına geçin."
+    "webhooks_required": "Webhook'ları kullanmak için Early Adopter veya Enterprise planına geçin.",
+    "zapier_required": "Zapier, Early Adopter veya Enterprise planını gerektirir."
   },
   "automation": {
     "title": "Automation",
@@ -5017,7 +5848,8 @@
         "title": "MCP anahtarları",
         "description": "Bu eski anahtarlar çalışmaya devam eder, ancak artık yeni MCP anahtarları oluşturulamaz. Bunları buradan yenileyin veya iptal edin, yeni istemcileri giriş yaparak bağlayın.",
         "reveal_title": "Yeni MCP anahtarınız",
-        "deprecated_badge": "Kullanımdan kaldırıldı"
+        "deprecated_badge": "Kullanımdan kaldırıldı",
+        "secret_once": "Bu sır bir kez gösterilir. Şimdi MCP istemcinize kopyalayın."
       },
       "connections_tab": "Bağlantılar"
     },
@@ -5037,7 +5869,8 @@
           "cancel": "İptal",
           "save": "Anahtar oluştur"
         },
-        "reveal_title": "Yeni API anahtarınız"
+        "reveal_title": "Yeni API anahtarınız",
+        "secret_once": "Bu sır bir kez gösterilir. Kopyalayın ve güvenli bir şekilde saklayın."
       },
       "setup": {
         "title": "Hızlı başlangıç",
@@ -5045,7 +5878,636 @@
       }
     },
     "zapier": {
-      "page_subtitle": "ClassroomIO'yu Zapier aracılığıyla binlerce uygulamayla otomatikleştirin. Çok yakında."
+      "page_subtitle": "ClassroomIO'yu Zapier aracılığıyla binlerce uygulamayla otomatikleştirin.",
+      "permissions_description": "Yalnızca kuruluş yöneticileri Zapier'ı bağlayabilir ve bağlantılarını yönetebilir.",
+      "create_zap": "Bir Zap oluştur",
+      "upgrade": {
+        "title": "Zapier'i bağlamak için yükseltin",
+        "description": "ClassroomIO'yu Zapier'e bağlamak için Early Adopter veya Enterprise planı gerekir.",
+        "cta": "Planı yükselt"
+      },
+      "error": {
+        "title": "Zapier bağlantıları yüklenemedi",
+        "description": "Sunucuya ulaşamadık. Bağlantınızı kontrol edip tekrar deneyin.",
+        "retry": "Tekrar dene"
+      },
+      "paused": {
+        "title": "Zapier duraklatıldı",
+        "description": "Planınız artık Zapier'ı içermiyor. Yükseltme yapana kadar Zap'ler başarısız olur; bağlantılarınız korunur."
+      },
+      "selfhosted": {
+        "title": "Zapier, ClassroomIO Cloud'da mevcuttur",
+        "description": "Kendi kendine barındırılan bir kurulumda, eylemler için Webhooks by Zapier tetikleyicisi ve API anahtarlarıyla Webhook'ları kullanın."
+      },
+      "catalog": {
+        "categories": {
+          "all": "Tümü",
+          "crm": "CRM",
+          "marketing": "Pazarlama",
+          "communication": "İletişim",
+          "customer-support": "Müşteri desteği",
+          "sales": "Satış",
+          "productivity": "Verimlilik",
+          "forms": "Formlar ve anketler",
+          "analytics": "Analitik",
+          "community": "Topluluk"
+        }
+      },
+      "app_sheet": {
+        "title": "ClassroomIO + {app}",
+        "create_zap": "Bir {app} Zap'i oluştur"
+      },
+      "catalog_triggers": {
+        "new_course_enrollment": {
+          "label": "Yeni kurs kaydı"
+        },
+        "course_member_removed": {
+          "label": "Öğrenci kurstan çıkarıldı"
+        },
+        "course_completed": {
+          "label": "Kurs tamamlandı"
+        },
+        "new_certificate": {
+          "label": "Yeni sertifika"
+        },
+        "new_submission": {
+          "label": "Yeni egzersiz teslimi"
+        },
+        "submission_status_changed": {
+          "label": "Teslim durumu değişti"
+        },
+        "lesson_completed": {
+          "label": "Ders tamamlandı"
+        },
+        "course_invite_accepted": {
+          "label": "Kurs daveti kabul edildi"
+        },
+        "new_payment_request": {
+          "label": "Yeni ödeme talebi"
+        },
+        "new_organization_member": {
+          "label": "Yeni kuruluş üyesi"
+        },
+        "compliance_status_changed": {
+          "label": "Uyum durumu değişti"
+        },
+        "course_published": {
+          "label": "Kurs yayınlandı"
+        },
+        "live_session_scheduled": {
+          "label": "Canlı oturum planlandı"
+        },
+        "new_cohort_member": {
+          "label": "Yeni grup üyesi"
+        }
+      },
+      "catalog_actions": {
+        "enroll_student": {
+          "label": "Öğrenciyi kursa kaydet"
+        },
+        "add_student": {
+          "label": "Öğrenciyi kuruluşa ekle"
+        },
+        "update_student": {
+          "label": "Öğrenciyi güncelle"
+        },
+        "remove_student": {
+          "label": "Öğrenciyi kuruluştan çıkar"
+        },
+        "remove_course_member": {
+          "label": "Öğrenciyi kurstan çıkar"
+        },
+        "send_course_invite": {
+          "label": "Kurs daveti gönder"
+        },
+        "revoke_course_invite": {
+          "label": "Kurs davetini iptal et"
+        },
+        "reset_course_progress": {
+          "label": "Öğrencinin kurs ilerlemesini sıfırla"
+        },
+        "mark_lesson_complete": {
+          "label": "Dersi tamamlandı olarak işaretle"
+        },
+        "add_cohort_member": {
+          "label": "Öğrenciyi gruba ekle"
+        },
+        "post_cohort_announcement": {
+          "label": "Grup akışında yayınla"
+        }
+      },
+      "apps": {
+        "hubspot": {
+          "description": "CRM ve müşteri platformu"
+        },
+        "salesforce": {
+          "description": "Satış ve servis ekipleri için CRM"
+        },
+        "mailchimp": {
+          "description": "E-posta pazarlaması ve kitleler"
+        },
+        "customerio": {
+          "description": "Mesajlaşma ve yaşam döngüsü kampanyaları"
+        },
+        "slack": {
+          "description": "Ekip iletişimi ve iş birliği"
+        },
+        "teams": {
+          "description": "Kuruluşunuz için sohbet ve kanallar"
+        },
+        "google_meet": {
+          "description": "Google Workspace'te görüntülü toplantılar"
+        },
+        "zoom": {
+          "description": "Görüntülü toplantılar ve web seminerleri"
+        },
+        "zendesk": {
+          "description": "Müşteri desteği ve biletleme"
+        },
+        "intercom": {
+          "description": "Müşteri mesajlaşma platformu"
+        },
+        "calendly": {
+          "description": "Planlama ve rezervasyon bağlantıları"
+        },
+        "calcom": {
+          "description": "Açık kaynaklı planlama ve rezervasyon bağlantıları"
+        },
+        "sheets": {
+          "description": "Elektronik tablolar ve veri yönetimi"
+        },
+        "notion": {
+          "description": "Belgeler, vikiler ve proje notları"
+        },
+        "confluence": {
+          "description": "Teknik ekipler için belgeler ve vikiler"
+        },
+        "typeform": {
+          "description": "Formlar ve anketler"
+        },
+        "jotform": {
+          "description": "Formlar ve anketler"
+        },
+        "pendo": {
+          "description": "Dijital benimseme ve ürün kullanımı"
+        },
+        "mixpanel": {
+          "description": "Ürün analitiği ve huniler"
+        },
+        "circle": {
+          "description": "Topluluk alanları ve tartışma"
+        }
+      },
+      "directory": {
+        "title": "Uygulama Dizini",
+        "subtitle": "Zapier aracılığıyla ClassroomIO'ya bağlanabileceğiniz uygulamalara göz atın.",
+        "create_zap": "Zapier'de bir Zap oluşturun",
+        "back": "Zaps'e geri dön",
+        "search_placeholder": "Uygulamaları arayın…",
+        "filters_title": "Filtreler",
+        "categories": "Kategoriler",
+        "all_apps": "Tüm uygulamalar",
+        "count": {
+          "all": "{count} uygulama",
+          "one": "1 uygulama",
+          "all_matching": "\"{query}\" ile eşleşen {count} uygulama",
+          "one_matching": "“{query}” ile eşleşen 1 uygulama"
+        },
+        "empty": {
+          "title": "Aramanızla eşleşen uygulama yok",
+          "description": "Farklı bir ad deneyin veya Zapier'in ClassroomIO'yu bağladığı her uygulamaya göz atın.",
+          "search_zapier": "Zapier'de ara"
+        },
+        "end": {
+          "title": "Seçtiğimiz tüm uygulamalar bunlar",
+          "description": "Zapier, ClassroomIO'yu binlerce kişiye daha bağlıyor.",
+          "cta": "Zapier'de devam et"
+        }
+      },
+      "page_title": "Zap'ler",
+      "zaps_empty": {
+        "title": "Zapier henüz bağlı değil"
+      },
+      "invite": {
+        "title": "ClassroomIO'yu Zapier'e bağlayın",
+        "description": "Zapier, Zap'leri oluşturabilmeniz için ClassroomIO davetini bir kez kabul etmenizi istiyor.",
+        "step_1_title": "Zapier'de ClassroomIO davetini kabul edin",
+        "step_1_description": "Zapier sizden bir kez kabul etmenizi istiyor. Bundan sonra ClassroomIO, Zapier hesabınızda görünür.",
+        "step_1_button": "Daveti Zapier'de aç",
+        "step_2_title": "Zap'inize devam edin",
+        "step_2_description": "Zap'iniz yeni bir sekmede açılır. Siz onu açana kadar hiçbir şey çalışmaz.",
+        "step_2_button": "Zapier'e devam et",
+        "already_accepted": "zaten kabul ettim",
+        "note": "ClassroomIO şimdilik Zapier'de yalnızca davetle kullanılabilir. İlk Zap'inizi oluşturmadan önce daveti bir kez kabul edin.",
+        "step_done": "Bitti"
+      },
+      "recipes": {
+        "tabs_out": "ClassroomIO'dan",
+        "tabs_in": "ClassroomIO'ya",
+        "sentence_out": "ClassroomIO'da {trigger}, {app}'de {action} olduğunda.",
+        "sentence_in": "{app}'de {trigger}, ClassroomIO'da {action} olduğunda.",
+        "hubspot_deal_stage_enroll": {
+          "title": "Bir anlaşma belirli bir aşamaya ulaştığında yeni müşterileri katılıma kaydedin"
+        },
+        "hubspot_list_enroll": {
+          "title": "Kişileri bir HubSpot listesine katıldıklarında kaydedin"
+        },
+        "hubspot_form_invite": {
+          "title": "Form kayıtlarını bir kursa davet etme"
+        },
+        "hubspot_completed_contact": {
+          "title": "Bir kursu tamamladıklarında kişiyi güncelleyin"
+        },
+        "hubspot_certificate_list": {
+          "title": "Sertifikalı öğrencileri HubSpot listesine ekleme"
+        },
+        "hubspot_compliance_task": {
+          "title": "Eğitimin süresi dolduğunda bir takip görevi oluşturun"
+        },
+        "salesforce_certificate_record": {
+          "title": "Her sertifikayı Salesforce'a kaydedin"
+        },
+        "salesforce_completed_contact": {
+          "title": "Bir kursu tamamladıklarında kişiyi güncelleyin"
+        },
+        "salesforce_payment_lead": {
+          "title": "Her ödeme talebi için bir müşteri adayı oluşturun"
+        },
+        "salesforce_contact_enroll": {
+          "title": "Yeni kişileri katılıma kaydetme"
+        },
+        "salesforce_opportunity_enroll": {
+          "title": "Bir fırsat kapandığında müşterileri kaydedin"
+        },
+        "mailchimp_enrollment_subscriber": {
+          "title": "Hedef kitleye yeni kayıtlar ekleme"
+        },
+        "mailchimp_completed_tag": {
+          "title": "Kursu tamamlayan aboneleri etiketleyin"
+        },
+        "mailchimp_removed_untag": {
+          "title": "Bir öğrenci ayrıldığında kurs etiketini kaldırın"
+        },
+        "mailchimp_subscriber_student": {
+          "title": "Öğrenci olarak yeni aboneler ekleyin"
+        },
+        "mailchimp_tag_enroll": {
+          "title": "Aboneleri etiket aldıklarında kaydedin"
+        },
+        "customerio_completed_event": {
+          "title": "Kurs tamamlamalarını etkinlik olarak gönder"
+        },
+        "customerio_enrollment_person": {
+          "title": "Kişiyi kaydolduğunda oluşturun veya güncelleyin"
+        },
+        "customerio_certificate_event": {
+          "title": "Sertifikaları etkinlik olarak gönder"
+        },
+        "customerio_compliance_event": {
+          "title": "Eğitimin süresi dolduğunda hatırlatma kampanyaları başlatın"
+        },
+        "customerio_lesson_event": {
+          "title": "Ders ilerlemesini etkinlik olarak gönder"
+        },
+        "slack_completed_channel": {
+          "title": "Kurs tamamlandığında bir kanalda yayınlama"
+        },
+        "slack_submission_dm": {
+          "title": "Bir öğrenci bir alıştırma gönderdiğinde öğretmene mesaj gönderin"
+        },
+        "slack_payment_channel": {
+          "title": "Ekibi ödeme talepleri konusunda uyarın"
+        },
+        "slack_compliance_channel": {
+          "title": "Bir kanalda süresi geçmiş eğitimi işaretleme"
+        },
+        "slack_certificate_channel": {
+          "title": "Yeni sertifikaları kutlayın"
+        },
+        "slack_member_enroll": {
+          "title": "Yeni çalışma alanı üyelerini katılıma kaydetme"
+        },
+        "teams_completed_channel": {
+          "title": "Kurs tamamlandığında bir kanalda yayınlama"
+        },
+        "teams_submission_chat": {
+          "title": "Bir öğrenci bir alıştırma gönderdiğinde öğretmene mesaj gönderin"
+        },
+        "teams_compliance_channel": {
+          "title": "Bir kanalda süresi geçmiş eğitimi işaretleme"
+        },
+        "teams_session_channel": {
+          "title": "Bir kanalda canlı oturumları duyurun"
+        },
+        "teams_member_enroll": {
+          "title": "Yeni ekip üyelerini işe alım sürecine kaydedin"
+        },
+        "meet_session_meeting": {
+          "title": "Her canlı oturum için bir Meet oluşturun"
+        },
+        "meet_completed_meeting": {
+          "title": "Bir kurs tamamlandığında inceleme görüşmesi yapın"
+        },
+        "zoom_enrollment_registrant": {
+          "title": "Bir web seminerine yeni öğrencileri kaydedin"
+        },
+        "zoom_cohort_registrant": {
+          "title": "Başlangıç toplantısı için grup üyelerini kaydedin"
+        },
+        "zoom_session_meeting": {
+          "title": "Her canlı oturum için bir Zoom toplantısı oluşturun"
+        },
+        "zoom_registrant_enroll": {
+          "title": "Web seminerine kaydolanları hazırlık materyaline kaydedin"
+        },
+        "zoom_joiner_lesson": {
+          "title": "Bir öğrenci katıldığında canlı dersi tamamlandı olarak işaretleme"
+        },
+        "zendesk_tag_enroll": {
+          "title": "Bir temsilci biletini etiketlediğinde müşteriyi kaydedin"
+        },
+        "zendesk_compliance_ticket": {
+          "title": "Eğitimin süresi dolduğunda bir bilet açın"
+        },
+        "zendesk_payment_ticket": {
+          "title": "Her ödeme talebi için bir bilet açın"
+        },
+        "zendesk_completed_user": {
+          "title": "Tamamlanan eğitimi Zendesk kullanıcısına kaydedin"
+        },
+        "zendesk_user_enroll": {
+          "title": "Yeni Zendesk kullanıcılarını başlangıç kursuna kaydedin"
+        },
+        "intercom_completed_message": {
+          "title": "Bir kursu tamamladıklarında kullanıcılara mesaj gönderin"
+        },
+        "intercom_completed_tag": {
+          "title": "Katılımı tamamlayan kullanıcıları etiketleyin"
+        },
+        "intercom_lesson_event": {
+          "title": "Ders ilerlemesini etkinlik olarak gönder"
+        },
+        "intercom_user_enroll": {
+          "title": "Yeni kullanıcıları katılıma kaydetme"
+        },
+        "intercom_tag_enroll": {
+          "title": "Kullanıcıları etiketlendiklerinde kaydedin"
+        },
+        "calendly_booking_enroll": {
+          "title": "Davetlileri rezervasyon yaparken hazırlık materyaline kaydedin"
+        },
+        "calendly_noshow_invite": {
+          "title": "Gelmeyenlere temposunu kendiniz belirleyebileceğiniz bir kurs gönderin"
+        },
+        "calendly_form_student": {
+          "title": "Yönlendirme formu potansiyel müşterilerini öğrenci olarak ekleyin"
+        },
+        "calendly_cancel_remove": {
+          "title": "Rezervasyon iptal edildiğinde hazırlık kursunu kaldırın"
+        },
+        "calcom_booking_enroll": {
+          "title": "Katılımcıları rezervasyon yaparken hazırlık materyaline kaydedin"
+        },
+        "calcom_cancel_remove": {
+          "title": "Rezervasyon iptal edildiğinde hazırlık kursunu kaldırın"
+        },
+        "calcom_meeting_invite": {
+          "title": "Aramadan sonra takip kursunu gönderin"
+        },
+        "sheets_completed_row": {
+          "title": "Tamamlamaları bir sayfaya kaydedin"
+        },
+        "sheets_certificate_row": {
+          "title": "Sertifika kaydını tutun"
+        },
+        "sheets_compliance_row": {
+          "title": "Uyumluluk değişikliklerini günlüğe kaydet"
+        },
+        "sheets_payment_row": {
+          "title": "Ödeme isteklerini takip edin"
+        },
+        "sheets_row_enroll": {
+          "title": "Bir sayfaya eklenen herkesi kaydetme"
+        },
+        "sheets_row_cohort": {
+          "title": "Bir sayfadaki herkesi bir gruba ekleme"
+        },
+        "notion_completed_item": {
+          "title": "Veritabanındaki tamamlamaları izleme"
+        },
+        "notion_submission_item": {
+          "title": "Gönderimleri incelenmek üzere sıraya alın"
+        },
+        "notion_course_page": {
+          "title": "Her yeni kurs için bir sayfa ekleyin"
+        },
+        "notion_item_enroll": {
+          "title": "Veritabanına eklenen kişileri kaydetme"
+        },
+        "confluence_course_page": {
+          "title": "Bir kurs yayınlandığında sayfa oluşturun"
+        },
+        "confluence_session_page": {
+          "title": "Her canlı oturum için bir gündem sayfası oluşturun"
+        },
+        "confluence_page_announce": {
+          "title": "Yeni dokümanları bir gruba duyurun"
+        },
+        "typeform_entry_enroll": {
+          "title": "Katılımcıları bir kursa kaydetme"
+        },
+        "typeform_entry_cohort": {
+          "title": "Başvuranları bir gruba ekleyin"
+        },
+        "typeform_entry_student": {
+          "title": "Yanıtlayanları öğrenci olarak ekleyin"
+        },
+        "jotform_submission_enroll": {
+          "title": "Form gönderen kişileri kaydedin"
+        },
+        "jotform_completed_form": {
+          "title": "Bir kurs tamamlandığında geri bildirim formu gönderin"
+        },
+        "jotform_submission_student": {
+          "title": "Form gönderen kişileri öğrenci olarak ekleme"
+        },
+        "pendo_status_enroll": {
+          "title": "İstekleri gönderildiğinde, istekte bulunanları bir kursa kaydedin"
+        },
+        "pendo_status_announce": {
+          "title": "Gönderilen istekleri bir gruba duyurun"
+        },
+        "mixpanel_completed_event": {
+          "title": "Kurs tamamlamalarını takip edin"
+        },
+        "mixpanel_enrollment_event": {
+          "title": "Kayıtları takip edin"
+        },
+        "mixpanel_lesson_event": {
+          "title": "Ders ilerlemesini takip edin"
+        },
+        "mixpanel_certificate_profile": {
+          "title": "Sertifikalı kullanıcıları profillerinde işaretleyin"
+        },
+        "circle_member_enroll": {
+          "title": "Yeni topluluk üyelerini hoş geldiniz kursuna kaydedin"
+        },
+        "circle_certificate_space": {
+          "title": "Öğrenci sertifika kazandığında alanın kilidini açın"
+        },
+        "circle_completed_tag": {
+          "title": "Kursu tamamlayan üyeleri etiketleyin"
+        },
+        "circle_cohort_group": {
+          "title": "Grup üyelerine bir alan grubuna erişim izni verme"
+        },
+        "circle_removed_student": {
+          "title": "Topluluktan ayrılan öğrencileri kaldırın"
+        },
+        "use_zap": "Zap'i kullan",
+        "ways_to_use": "{count} kullanım yolu"
+      },
+      "partner_steps": {
+        "hubspot": {
+          "add_to_list_v3": "Kişiyi Listeye Ekle",
+          "create_engagement": "Etkileşim Oluştur",
+          "form_submission_resthook_v3": "Yeni Form Gönderimi",
+          "new_contact_in_list_resthook_v3": "Listedeki Yeni Kişi",
+          "updated_deal_stage": "Güncellenmiş Anlaşma Aşaması",
+          "upsert_contact": "Kişi Oluşturun veya Güncelleyin"
+        },
+        "salesforce": {
+          "create_lead": "Potansiyel Müşteri Oluştur",
+          "create_record": "Kayıt Oluştur",
+          "new_contact": "Yeni Kişi",
+          "update_contact": "Kişiyi Güncelle",
+          "updated_field_on_record": "Kayıttaki Güncel Alan"
+        },
+        "mailchimp": {
+          "memberCreate": "Abone Ekle/Güncelle",
+          "new_member": "Yeni Abone",
+          "remove_tag": "Aboneyi Etiketten Kaldır",
+          "subscriber_segment": "Etikete Abone Ekle",
+          "subscriber_tag": "Segment veya Etikette Yeni Abone"
+        },
+        "customerio": {
+          "create_customer": "Kişi Oluşturma veya Güncelleme",
+          "track_event": "Etkinlik Oluştur"
+        },
+        "slack": {
+          "channel_message": "Kanal Mesajı Gönder",
+          "direct_message": "Doğrudan Mesaj Gönder",
+          "team_join": "Yeni Kullanıcı"
+        },
+        "teams": {
+          "member": "Yeni Ekip Üyesi",
+          "send_channel_message_from_user": "Kanal Mesajı Gönder",
+          "send_chat_message": "Sohbet Mesajı Gönder"
+        },
+        "google_meet": {
+          "schedule_meeting": "Toplantı Planlama"
+        },
+        "zoom": {
+          "create_meeting": "Toplantı Oluştur",
+          "create_meeting_registrant": "Toplantı Kaydı Oluştur",
+          "create_registrant": "Web Semineri Kaydı Oluşturun",
+          "new_joiner": "Yeni Katılımcı Web Seminerine veya Toplantıya Katıldı",
+          "new_registrant": "Yeni Web Semineri Kaydı Yapan"
+        },
+        "zendesk": {
+          "new_tag_ticket": "Bilete Yeni Etiket Eklendi",
+          "ticket": "Bilet Oluştur",
+          "update_user": "Kullanıcıyı Güncelle",
+          "user_v2": "Yeni Kullanıcı"
+        },
+        "intercom": {
+          "add_tag_to_contact": "Kişiye Etiket Ekle",
+          "create_data_event": "Veri Etkinliği Oluştur",
+          "new_user_created": "Yeni Kullanıcı",
+          "send_message_to_contact": "Kişiye Mesaj Gönder",
+          "user_tag": "Kullanıcıya Etiket Eklendi"
+        },
+        "calendly": {
+          "invitee_canceled": "Davetli İptal Edildi",
+          "invitee_created": "Davetli Oluşturuldu veya Yeniden Planlandı",
+          "invitee_no_show_created": "Davetli Gösteri Yok Oluşturuldu",
+          "routing_form_submission": "Yeni Yönlendirme Formu Gönderimi"
+        },
+        "calcom": {
+          "booking_cancelled": "Rezervasyon İptal Edildi",
+          "booking_created": "Rezervasyon Oluşturuldu",
+          "meeting_ended": "Toplantı Sona Erdi"
+        },
+        "sheets": {
+          "add_row": "Elektronik Tablo Satırı Oluştur",
+          "new_row_notify_hook": "Yeni Elektronik Tablo Satırı"
+        },
+        "notion": {
+          "create_database_item": "Veri Kaynağı Öğesi Oluştur",
+          "create_page": "Sayfa Oluştur",
+          "new_data_source_item": "Yeni Veri Kaynağı Öğesi"
+        },
+        "confluence": {
+          "pageCreate": "Sayfa veya Blog Gönderisi Oluşturun",
+          "pageList": "Yeni Sayfa veya Blog Gönderisi"
+        },
+        "typeform": {
+          "entries_resthook_v2": "Yeni Giriş"
+        },
+        "jotform": {
+          "assign_prefilled_form": "Önceden Doldurulmuş Formu Ata",
+          "new_submission": "Yeni Gönderim"
+        },
+        "pendo": {
+          "feature_status_changed": "Talep Durumu Değiştirildi"
+        },
+        "mixpanel": {
+          "engage": "Profil Oluşturun veya Güncelleyin",
+          "track": "Etkinliği Takip Et"
+        },
+        "circle": {
+          "add_space_group_member": "Üyeyi Uzay Grubuna Ekle",
+          "add_space_member": "Üyeyi Alana Ekle",
+          "community_member_removed": "Üye Kaldırıldı",
+          "new_member": "Yeni Üye Eklendi",
+          "tag_members": "Üyeyi Etiketle"
+        }
+      },
+      "explore_apps": "Uygulamaları keşfedin",
+      "my_zaps": "Zap'lerim",
+      "see_all_apps": "Tüm uygulamaları görün",
+      "popular_zaps": "Popüler Zap'ler",
+      "view_all": "Tümünü gör",
+      "app_page": {
+        "connected": "{organization}, Zapier · {access}'e bağlı.",
+        "manage": "Yönet",
+        "related_apps": "İlgili uygulamalar"
+      },
+      "connection": {
+        "title": "Bağlantı",
+        "name": "Zapier",
+        "connected_by": "{name} tarafından {date} tarihinde bağlanıldı",
+        "unknown_admin": "eski yönetici",
+        "disconnect": "Bağlantıyı kes",
+        "access_read_write": "Okuyun ve yazın",
+        "access_read_only": "Salt okunur"
+      },
+      "failed_events": {
+        "title": "Bazı etkinlikler Zapier'e ulaşmadı",
+        "description": "Zapier son 24 saatteki etkinlikleri kaçırdı. Başlaması gereken Zap'leri çalıştırmaları için onları yeniden gönderin.",
+        "resend": "Başarısız etkinlikleri yeniden gönder"
+      },
+      "disabled_triggers": {
+        "title": "Bazı tetikleyiciler devre dışı",
+        "description": "Bu tetikleyiciler, tekrarlanan teslimat hatalarından sonra kapatıldı. Zapier'de alıcı tarafı düzeltin, ardından yeniden abone olmak için Zap'i tekrar açın."
+      },
+      "remove": {
+        "title": "Zapier'in bağlantısı kesilsin mi?",
+        "description": "Bu bağlantıyı kullanan Zap'ler hemen durdurulur ve {count} aktif tetikleyicisi kaldırılır. Bunları tekrar kullanmak için Zapier'den yeniden bağlanın.",
+        "confirm": "Bağlantıyı kes",
+        "zapier_side": "ClassroomIO, Zapier hesabınızdaki bağlantıyı kaldıramaz; dolayısıyla onu oradan da silin.",
+        "open_zapier_connections": "Zapier bağlantılarını aç"
+      }
     },
     "webhooks": {
       "page_subtitle": "ClassroomIO olaylarını gerçek zamanlı olarak Slack'e, CRM'inize veya kendi arka ucunuza gönderin.",
@@ -5195,7 +6657,9 @@
     "explore": "Keşfet",
     "help": "Help",
     "settings": "Ayarlar",
-    "cohorts": "Kohortlar"
+    "cohorts": "Kohortlar",
+    "learning_paths": "Öğrenme Yolları",
+    "my_courses": "Kurslarım"
   },
   "lms": {
     "view_landing_page": "Ana Sayfa"
@@ -5209,7 +6673,12 @@
     "any_progress": "Başladığınız herhangi bir kurs burada görüntülenecektir",
     "not_completed": "Tamamlanan Kurs Yok",
     "any_course": "Tamamladığınız herhangi bir kurs burada görüntülenecektir",
-    "find_courses": "Bul kurslar"
+    "find_courses": "Bul kurslar",
+    "pending_invites": {
+      "title": "Bekleyen kurs davetlerin var",
+      "description": "Öğrenmeye başlamak için onları kabul et.",
+      "review": "Davetleri incele"
+    }
   },
   "certificates": {
     "heading": "Sertifikalar",
@@ -5221,7 +6690,10 @@
     "empty_description": "İlk sertifikanızı kazanmak için bir kursu tamamlayın. Kazanılan sertifikalarınız burada görünecek.",
     "no_results_title": "Sertifika bulunamadı",
     "no_results_description": "Farklı bir arama terimi deneyin.",
-    "go_to_my_learning": "Öğrenimlerime Git"
+    "go_to_my_learning": "Öğrenimlerime Git",
+    "load_error_title": "Sertifikalarınız yüklenemedi",
+    "load_error_description": "Sertifikalarınız yüklenirken bir sorun oluştu.",
+    "retry": "Tekrar dene"
   },
   "exercises": {
     "heading": "Alıştırmalar",
@@ -5229,12 +6701,49 @@
     "submitted": "Gönderildi",
     "in_progress": "Not Verme Progress",
     "graded": "Graded",
-    "lesson": "LDers"
+    "total": "Toplam",
+    "completed": "Tamamlandı",
+    "overdue": "Gecikmiş",
+    "empty": "Henüz alıştırma yok.",
+    "table": {
+      "assignment": "Ödev",
+      "course": "Kurs",
+      "status": "Durum",
+      "due_date": "Son Tarih",
+      "submission": "Gönderim",
+      "grade": "Not"
+    },
+    "submission_states": {
+      "not_submitted": "Gönderilmedi",
+      "awaiting_grade": "Not bekleniyor",
+      "submitted": "Gönderildi"
+    },
+    "actions": {
+      "view": "Görüntüle",
+      "continue": "Devam et",
+      "start": "Başla"
+    }
   },
   "explore": {
     "heading": "Kurslarımızı keşfedin",
-    "empty_heading": "Kurs mevcut değil",
-    "empty_description": "Şu anda yayınlanmış kurs mevcut değil"
+    "subtitle": "Platformdan daha fazla değer elde etmenize yardımcı olmak için tasarlanmış öğrenme deneyimlerini keşfedin.",
+    "search_placeholder": "Öğrenme yollarında ve kurslarda ara…",
+    "content_type": "İçerik türü",
+    "content_type_all": "Tümü",
+    "section_paths": "Öğrenme Yolları",
+    "section_courses": "Kurslar",
+    "view_learning_path": "Öğrenme Yolunu Görüntüle",
+    "paths_empty_title": "Yol bulunamadı",
+    "paths_empty_description": "Farklı bir arama deneyin veya filtrelerinizi temizleyin.",
+    "courses_empty_title": "Aramanızla eşleşen kurs yok",
+    "courses_empty_description": "Farklı bir arama terimi deneyin.",
+    "courses_browse_empty_title": "Henüz kurs yok",
+    "courses_browse_empty_description": "Bu kuruluşta oluşturulan kurslar burada görünecek.",
+    "paths_browse_empty_title": "Henüz öğrenme yolu yok",
+    "paths_browse_empty_description": "Bu kuruluşta oluşturulan öğrenme yolları burada görünecek.",
+    "paths_all_enrolled_title": "Tüm yollara kayıtlısınız",
+    "paths_all_enrolled_description": "Yayınlanmış her öğrenme yoluna katıldınız. Öğrenmeye Öğrenmelerim'den devam edin.",
+    "paths_all_enrolled_action": "Öğrenmelerime git"
   },
   "snackbar": {
     "success": "Başarı",
@@ -5357,8 +6866,8 @@
     },
     "course_settings": {
       "success": {
-        "unlocked_all_content": "Tüm kurs öğelerinin kilidi açıldı",
-        "all_content_already_unlocked": "Tüm içeriğin kilidi zaten açıldı",
+        "unlocked_all_content": "Tüm kurs öğeleri erişime açıldı",
+        "all_content_already_unlocked": "Tüm içerik zaten erişime açık",
         "content_grouping_enabled": "İçerik gruplama etkin",
         "content_grouping_disabled": "İçerik gruplama devre dışı",
         "download": "İndirme Tamamlandı",
@@ -5367,7 +6876,10 @@
         "successful_deletion": "Entegrasyon silindi",
         "update_successful": "Güncelleme başarılı",
         "link_generated": "Ders bağlantısı başarıyla güncellendi",
-        "converted_to_public": "Ders başarıyla Herkese Açık hale dönüştürüldü"
+        "converted_to_public": "Ders başarıyla Herkese Açık hale dönüştürüldü",
+        "all_content_required": "Tüm içerik zorunlu olarak işaretlendi",
+        "all_content_optional": "Tüm içerik isteğe bağlı olarak işaretlendi",
+        "converted_to_standard": "Kurs standart kursa dönüştürüldü"
       },
       "error": {
         "not_right": "Bir sorun var - Lütfen daha sonra deneyin",
@@ -5593,6 +7105,26 @@
     },
     "org_switcher": {
       "open_academy_failed": "Akademi açılamadı. Lütfen tekrar deneyin."
+    },
+    "zapier": {
+      "removed": "Zapier erişimi kaldırıldı",
+      "remove_failed": "Zapier erişimi kaldırılamadı. Tekrar deneyin.",
+      "redelivered": "{count} başarısız etkinlik yeniden dağıtım için sıraya alındı",
+      "redeliver_failed": "Başarısız etkinlikler yeniden teslim edilemedi"
+    },
+    "activity": {
+      "created": "SCORM paketi oluşturuldu",
+      "upload_failed": "Paket yükleme başarısız oldu",
+      "settings_saved": "Paket ayarları kaydedildi",
+      "settings_failed": "Paket ayarları kaydedilemedi",
+      "attach_failed": "Paket eklenemedi",
+      "detached": "Paket kaldırıldı",
+      "detach_failed": "Paket kaldırılamadı",
+      "launch_failed": "Paket açılamadı",
+      "learner_reset": "Bu öğrenci için denemeleri sıfırla",
+      "learner_reset_failed": "Denemeler sıfırlanamadı",
+      "courses_created": "Taslak SCORM kursları oluşturuldu",
+      "courses_create_failed": "Paketlerden kurs oluşturulamadı"
     }
   },
   "specialization": {
@@ -5638,6 +7170,18 @@
       "disabled": "Bu davet bağlantısı kuruluş tarafından devre dışı bırakıldı.",
       "join_failed": "Kuruluşa katılılamadı",
       "joined": "Kuruluşa katılındı"
+    },
+    "course": {
+      "modal": {
+        "title": "Bir kursa davet edildin",
+        "description": "Kursu öğrenimine eklemek için bir daveti kabul et.",
+        "accept": "Kabul et",
+        "later": "Daha sonra"
+      },
+      "messages": {
+        "joined": "Kursa katıldın.",
+        "join_failed": "Davet kabul edilemedi. Lütfen tekrar dene."
+      }
     }
   },
   "content": {
@@ -5709,7 +7253,8 @@
         "invalid_email": "Geçersiz e-posta adresi"
       },
       "password": {
-        "min_char": "8 veya daha fazla karakter uzunluğunda olmalı"
+        "min_char": "8 veya daha fazla karakter uzunluğunda olmalı",
+        "max_bytes": "72 baytı aşmamalıdır"
       }
     },
     "reset": {
@@ -5847,16 +7392,13 @@
     "run_monitor_aria": "Kurs oluşturma işlemi devam ediyor",
     "run_monitor": {
       "cancel": "Oluşturmayı iptal et",
-      "dismiss": "Kapat",
-      "dismiss_confirm": "Yürüyüş uzakta",
-      "dismiss_cancel": "Burada kal",
-      "dismiss_confirm_body": "İptal edilen bu nesilden uzaklaşacak mısınız? Devam düğmesi kaybolacak — bundan sonraki sohbetler yeni başlayacak ve plana devam edilmeyecektir.",
       "now_doing": "Now",
       "input_disabled_hint": "Ajan kursu oluşturmayı bitirirken sohbet duraklatılır. İptal edin veya tamamlanmasını bekleyin.",
       "stuck_queued": {
         "title": "Çalışan yanıt vermiyor",
         "body": "Kurs oluşturma, çalışan alınmadan 30 saniyeden fazla beklemektedir. Arka plan çalışanı kapalı olabilir veya yeniden başlatılıyor olabilir."
-      }
+      },
+      "pause": "Oluşturmayı duraklat"
     },
     "plan_view": {
       "expand": "Planı genişlet",
@@ -5928,6 +7470,11 @@
         "move_lesson_block": "Bir bloğu taşıma",
         "add_lesson_slides_block": "Slayt ekleme",
         "add_lesson_image_block": "Resim ekleme",
+        "write_lesson_chart_block": "Grafik kaydediliyor",
+        "write_lesson_flashcards_block": "Bilgi kartları kaydediliyor",
+        "write_lesson_tabs_block": "Sekmeler kaydediliyor",
+        "write_lesson_multiple_choice_block": "Çoktan seçmeli soru kaydediliyor",
+        "write_lesson_process_block": "Süreç kaydediliyor",
         "update_lesson_block_settings": "Blok ayarları güncelleniyor",
         "update_lesson_block_requirements": "Tamamlama kuralları güncelleniyor",
         "detach_lesson_block": "Paylaşılan bir bloğu ayırma",
@@ -5982,6 +7529,11 @@
         "move_lesson_block": "{title} içinde bir blok taşındı",
         "add_lesson_slides_block": "{title} dosyasına slaytlar eklendi",
         "add_lesson_image_block": "{title}'a bir resim eklendi",
+        "write_lesson_chart_block": "{title} içine bir grafik kaydedildi",
+        "write_lesson_flashcards_block": "{title} içine bilgi kartları kaydedildi",
+        "write_lesson_tabs_block": "{title} içine sekmeler kaydedildi",
+        "write_lesson_multiple_choice_block": "{title} içine çoktan seçmeli bir soru kaydedildi",
+        "write_lesson_process_block": "{title} içine bir süreç kaydedildi",
         "update_lesson_block_settings": "{title} içindeki bir blok güncellendi",
         "update_lesson_block_requirements": "{title} içindeki tamamlama kuralları güncellendi",
         "detach_lesson_block": "{title} adlı kullanıcıya paylaşılan bloğun kendi kopyasını verdi",
@@ -6012,7 +7564,12 @@
     "context_full_compacting": "Sıkıştırılıyor...",
     "context_full_new_chat": "Başlat özet içeren yeni sohbet",
     "context_full_summarizing": "Özet oluşturuluyor...",
-    "context_compacted_badge": "Sözleşme sıkıştırıldı ({count} önceki mesajlar)"
+    "context_compacted_badge": "Konuşma sıkıştırıldı ({count} önceki mesaj)",
+    "run_paused": "Kurs oluşturma duraklatıldı",
+    "resume_failed": "Kurs oluşturmaya devam edilemedi. Lütfen yeniden deneyin.",
+    "pause_failed": "Kurs oluşturma duraklatılamadı. Lütfen yeniden deneyin.",
+    "cancel_failed": "Kurs oluşturma iptal edilemedi. Lütfen yeniden deneyin.",
+    "retry_failed": "Kurs oluşturma yeniden denenemedi. Lütfen yeniden deneyin."
   },
   "side_panel": {
     "close_aria": "Paneli kapat",
@@ -6044,6 +7601,8 @@
     "course_removed": "Kurs kaldırıldı",
     "empty_title": "Henüz grup yok",
     "empty_description": "İlk sertifika veya uyumluluk grubunuzu oluşturun.",
+    "no_access_title": "Bu gruba erişiminiz yok",
+    "no_access_description": "Bu grubun üyesi olmayabilirsiniz veya erişiminiz arşivlenmiş olabilir. Bunun bir hata olduğunu düşünüyorsanız kuruluşunuzun yöneticisiyle iletişime geçin.",
     "no_matching_cohorts": "Filtrelerinizle eşleşen grup yok.",
     "status": {
       "active": "Active",
@@ -6137,7 +7696,11 @@
       "empty_description": "Bu gruba kurs ekleyin.",
       "empty_student_description": "Bu grupta henüz yayınlanmış kurs yok.",
       "published_access_callout_title": "Öğrenci erişimi",
-      "published_access_callout_description": "Öğrenciler yalnızca yayınlanan kurslara erişebilir. Kurslar, yayınlanmamış durumdayken ekibiniz için bu grupta yer alabilir, ancak siz onları yayınlayana kadar öğrencilerden gizli kalır."
+      "published_access_callout_description": "Öğrenciler yalnızca yayınlanan kurslara erişebilir. Kurslar, yayınlanmamış durumdayken ekibiniz için bu grupta yer alabilir, ancak siz onları yayınlayana kadar öğrencilerden gizli kalır.",
+      "add_count": "{count} {count, plural, =1 {Kurs} other {Kurs}} Ekle",
+      "adding": "Kurslar ekleniyor…",
+      "load_failed": "Kurslar yüklenemedi.",
+      "retry": "Tekrar dene"
     },
     "people": {
       "invite": "Invite",
@@ -6269,12 +7832,14 @@
       "disabled": "Bu davet bağlantısı devre dışı bırakıldı.",
       "closed": "Bu artık yeni kabul edilmiyor üyeler.",
       "succeeded": "Katıldınız",
-      "failed": "Katılamadınız. Lütfen tekrar deneyin."
+      "failed": "Katılamadınız. Lütfen tekrar deneyin.",
+      "learning_path_button": "Öğrenme yoluna katıl"
     },
     "snackbar": {
       "enabled": "Davet bağlantısı etkin",
       "disabled": "Davet bağlantısı devre dışı"
-    }
+    },
+    "learning_path_description": "Bu bağlantıya sahip herkes bu öğrenme yoluna ve içindeki tüm kurslara katılabilir. E-postaları tek tek girmek yerine bunu paylaşın."
   },
   "notifications": {
     "title": "Bildirimler",
@@ -6296,7 +7861,11 @@
       "watching": "İzleniyor"
     },
     "watching_empty_title": "Henüz izlenecek bir şey yok",
-    "watching_empty_description": "Takip ettiğiniz öğelerle ilgili güncellemeler burada gösterilecektir."
+    "watching_empty_description": "Takip ettiğiniz öğelerle ilgili güncellemeler burada gösterilecektir.",
+    "pending_course_invite": {
+      "heading": "Kurs daveti",
+      "body": "{orgName} seni {courseTitle} kursuna davet etti."
+    }
   },
   "report": {
     "menu": "Rapor",
@@ -6343,6 +7912,9 @@
     "row": {
       "heading": "Yeni bir kurs oluştur",
       "gallery": "Şablon galerisi",
+      "gallery_options": "Şablon galerisi seçenekleri",
+      "hide_gallery": "Galeriyi gizle",
+      "show_gallery": "Galeriyi göster",
       "yours": "Kurslarınız",
       "blank": "Boş kurs",
       "blank_subtitle": "Sıfırdan başla"
@@ -6549,7 +8121,15 @@
       "deny": "Reddet",
       "unknown_client": "Bu uygulama",
       "error_title": "Bu bağlantı isteği geçerli değil",
-      "error_description": "Bağlamak istediğiniz uygulamaya dönün ve yeniden başlayın."
+      "error_description": "Bağlamak istediğiniz uygulamaya dönün ve yeniden başlayın.",
+      "verified": "Doğrulandı",
+      "allow_changes": {
+        "label": "{client}'ın değişiklik yapmasına izin ver",
+        "description": "Salt okunur erişim için bunu kapatın. {client} hâlâ verileri okuyabilir ve tetikleyicileri çalıştırabilir ancak herhangi bir şey ekleyemez, değiştiremez veya kaldıramaz."
+      },
+      "plan_required": "Bu uygulamayı bağlamak için Early Adopter planına yükseltin",
+      "no_eligible_title": "Uygun çalışma alanı yok",
+      "no_eligible_description": "Çalışma alanlarınızın hiçbiri bu uygulamayı içeren bir plana sahip değil. Birini Early Adopter veya Enterprise’a yükseltip tekrar deneyin."
     },
     "error": {
       "generic": "Bir şeyler ters gitti. Lütfen tekrar deneyin.",
@@ -6603,6 +8183,10 @@
       "site": {
         "read": "Sitenin sayfalarını ve temasını görüntüleme",
         "write": "Sitenin sayfalarını ve temasını yayınlanmamış değişiklikler olarak düzenleme"
+      },
+      "webhooks": {
+        "read": "Çalışma alanınızdaki son etkinlikleri görüntüleyin",
+        "write": "Çalışma alanınızda meydana gelen etkinlikleri anında alın"
       }
     },
     "connect": {
@@ -6633,7 +8217,7 @@
     "lesson_blocks": {
       "title": "Ders bloklarıyla tanışın",
       "description": "Dersler artık bloklardan oluşturuluyor. 5 dakikada nasıl çalıştığını görün.",
-      "coach_description": "Her dersi not, video, slayt, belge ve resim bloklarından istediğiniz sırayla oluşturun. Denemek için Düzenle'yi seçin.",
+      "coach_description": "Her dersi not, video, grafik, bilgi kartı ve çoktan seçmeli soru gibi bloklardan istediğiniz sırayla oluşturun. Denemek için Düzenle'yi seçin.",
       "coach_title": "🎉 Yeni! Dersler artık esnek."
     },
     "close": "Kapat",
@@ -6772,7 +8356,8 @@
       "enrolled_students": "Kayıtlı öğrenciler",
       "target": "Hedef",
       "logins": "Girişler",
-      "direct_students": "Doğrudan öğrenciler"
+      "direct_students": "Doğrudan öğrenciler",
+      "path_average": "Yol ortalaması"
     },
     "notes": {
       "score_distribution": "Puan bandı başına öğrenciler.",
@@ -6798,7 +8383,9 @@
       "bucketed_total": "Her çubuk {days} gün boyunca yapılan girişleri toplar. Bir öğrenci günde bir kez sayılır.",
       "student_sheet_pick_course": "Puanlarını alıştırmaya göre grafiklendirmek için bir kursa tıklayın.",
       "direct_students_charted": "Doğrudan öğrenciler bir kohorta ait değildir; kendi çizgilerinde görünür.",
-      "courses_select": "Kontrol panelini açmak için bir kurs seçin."
+      "courses_select": "Kontrol panelini açmak için bir kurs seçin.",
+      "paths_select": "Panosunu açmak için bir öğrenme yolu seçin.",
+      "path_students": "Tüm aktif öğrenme yollarındaki öğrenci üyeleri sayar."
     },
     "buckets": {
       "progress": {
@@ -6866,7 +8453,10 @@
         "completions": "henüz tamamlama yok",
         "enrolments": "henüz kayıt yok",
         "in_days": "son {days} günde yok"
-      }
+      },
+      "share_of_path": "Yolun {percent} kadarı",
+      "completed_certified_path": "Yolun {percent} kadarı · {count} sertifikalı",
+      "completed_in_days_path": "Yolun {percent} kadarı{count, plural, =0 {} other { · son {days} günde +#}}"
     },
     "widgets": {
       "kpi_logged_in_today": {
@@ -6994,6 +8584,21 @@
       },
       "cohort_empty": {
         "title": "Öğrencisi olmayan kohortlar"
+      },
+      "paths_at_a_glance": {
+        "title": "Bir bakışta öğrenme yolları"
+      },
+      "path_status": {
+        "title": "Duruma göre yol öğrencileri"
+      },
+      "completion_by_path": {
+        "title": "Yola göre tamamlama oranı"
+      },
+      "courses_in_path": {
+        "title": "Bu yoldaki kurslar"
+      },
+      "overdue_path": {
+        "title": "Gecikmiş öğrenciler"
       }
     },
     "measures": {
@@ -7015,7 +8620,9 @@
       "attendance__pooled": "Sınıfa katılım",
       "best_score_pct__avg": "Ortalama puan",
       "is_complete__rate": "Tamamlanmış",
-      "members_total__value": "Kayıtlı öğrenciler"
+      "members_total__value": "Kayıtlı öğrenciler",
+      "completion_pct__pooled": "Tamamlama oranı",
+      "students__value": "Öğrenciler"
     },
     "columns": {
       "student": "Öğrenci",
@@ -7047,7 +8654,11 @@
       "health": "Sağlık",
       "section": "Kurs bölümü",
       "exercises_taken": "Alınan egzersizler",
-      "actions": "Eylemler"
+      "actions": "Eylemler",
+      "path": "Öğrenme yolu",
+      "courses": "Kurslar",
+      "completion_rate": "Tamamlama oranı",
+      "active_14d": "Aktif (14 gün)"
     },
     "column_hints": {
       "passed_first_try": "Geçme notu olan alıştırmalarda, ilk not verilen denemelerinde geçme notuna ulaşan öğrenciler.",
@@ -7078,7 +8689,8 @@
       "showing": {
         "cohort": "Grupta {from}–{to} eşleşen {total} gösteriliyor · {count, plural, one {# öğrenci} other {# öğrenci}}",
         "course": "Kurstaki {from}–{to} / {total} eşleşmesi gösteriliyor · {count, plural, one {# öğrenci} other {# öğrenci}}",
-        "org": "Kuruluşta {from}–{to} eşleşen {total} gösteriliyor · {count, plural, one {# öğrenci} other {# öğrenci}}"
+        "org": "Kuruluşta {from}–{to} eşleşen {total} gösteriliyor · {count, plural, one {# öğrenci} other {# öğrenci}}",
+        "path": "{total} eşleşmeden {from}–{to} gösteriliyor · yolda {count, plural, one {# öğrenci} other {# öğrenci}}"
       },
       "clear_filters": "{count, plural, one {# filtreyi temizle} other {# filtreyi temizle}}",
       "sort": {
@@ -7131,21 +8743,24 @@
       "showing_paged": {
         "cohort": "Grupta {from}–{to} / {count, plural, one {# öğrenci} other {# öğrenci}} gösteriliyor",
         "course": "Kurstaki {from}–{to} / {count, plural, one {# öğrenci} other {# öğrenci}} gösteriliyor",
-        "org": "Kuruluşta {from}–{to} / {count, plural, one {# öğrenci} other {# öğrenci}} gösteriliyor"
+        "org": "Kuruluşta {from}–{to} / {count, plural, one {# öğrenci} other {# öğrenci}} gösteriliyor",
+        "path": "Yoldaki {count, plural, one {# öğrenciden} other {# öğrenciden}} {from}–{to} gösteriliyor"
       },
       "showing_filtered": {
         "cohort": "{total, plural, one {# eşleşen öğrenci} other {# eşleşen öğrenci}} · grupta {count, plural, one {# öğrenci} other {# öğrenci}}",
         "course": "{total, plural, one {# eşleşen öğrenci} other {# eşleşen öğrenci}} · kursta {count, plural, one {# öğrenci} other {# öğrenci}}",
-        "org": "{total, plural, one {# eşleşen öğrenci} other {# eşleşen öğrenci}} · kuruluşta {count, plural, one {# öğrenci} other {# öğrenci}}"
+        "org": "{total, plural, one {# eşleşen öğrenci} other {# eşleşen öğrenci}} · kuruluşta {count, plural, one {# öğrenci} other {# öğrenci}}",
+        "path": "{total, plural, one {# öğrenci} other {# öğrenci}} eşleşiyor · yolda {count, plural, one {# öğrenci} other {# öğrenci}}"
       },
       "showing_all": {
         "cohort": "Grupta {count, plural, one {# öğrenci} other {# öğrenci}}",
         "course": "Kursta {count, plural, one {# öğrenci} other {# öğrenci}}",
-        "org": "Kuruluşta {count, plural, one {# öğrenci} other {# öğrenci}}"
+        "org": "Kuruluşta {count, plural, one {# öğrenci} other {# öğrenci}}",
+        "path": "Yolda {count, plural, one {# öğrenci} other {# öğrenci}}"
       },
       "failed": "Öğrenciler yüklenemedi",
       "cells_failed": "Alıştırma puanları yüklenemedi",
-      "attempts_unavailable": "Hangi alıştırmalarda deneme olduğu kontrol edilemedi, bu yüzden bazı kilitli alıştırmalar gizli olabilir."
+      "attempts_unavailable": "Hangi alıştırmalarda deneme olduğu kontrol edilemedi, bu yüzden erişime açılmamış bazı alıştırmalar gizli olabilir."
     },
     "empty": {
       "failed": "Bu grafik yüklenemedi",
@@ -7158,13 +8773,15 @@
       "title": {
         "cohort": "Bu kohortta henüz öğrenci yok",
         "course": "Bu kursta henüz öğrenci yok",
-        "org": "Kuruluşunuzda henüz öğrenci yok"
+        "org": "Kuruluşunuzda henüz öğrenci yok",
+        "path": "Bu öğrenme yolunda henüz öğrenci yok"
       },
       "description": {
         "cohort": "Öğrenciler dersleri açıp alıştırmaları gönderdikçe analizler dolar.",
         "cohort_no_courses": "Kurs ekleyin, ardından öğrencileri davet edin. Dersleri açıp alıştırmaları gönderdikçe analizler dolar.",
         "course": "Öğrenciler dersleri açıp alıştırmaları gönderdikçe analizler dolar.",
-        "org": "Akademinize öğrenci ekleyin, ardından onları kurslara veya kohortlara kaydedin."
+        "org": "Akademinize öğrenci ekleyin, ardından onları kurslara veya kohortlara kaydedin.",
+        "path": "Öğrenciler dersleri açtıkça ve alıştırma gönderdikçe analizler dolar."
       },
       "pending": "{count, plural, one {# davet} other {# davet}} kabul edilmeyi bekliyor. Öğrenciler katıldığında analizler dolar.",
       "invite_students": "Öğrencileri davet et",
@@ -7185,14 +8802,18 @@
       "courses_cohort": "Kohorttaki {total} kurstan {from}–{to} arası gösteriliyor",
       "courses_org": "Kuruluştaki {total} kurstan {from}–{to} arası gösteriliyor",
       "sections_course": "Kurstaki {total} bölümden {from}–{to} arası gösteriliyor",
-      "overdue_cohort": "Kohorttaki {total} geciken öğrenciden {from}–{to} arası gösteriliyor"
+      "overdue_cohort": "Kohorttaki {total} geciken öğrenciden {from}–{to} arası gösteriliyor",
+      "paths_org": "Kuruluştaki {total, plural, one {# öğrenme yolundan} other {# öğrenme yolundan}} {from}–{to} gösteriliyor",
+      "courses_path": "Yoldaki {total, plural, one {# kurstan} other {# kurstan}} {from}–{to} gösteriliyor",
+      "overdue_path": "Yoldaki {total, plural, one {# gecikmiş öğrenciden} other {# gecikmiş öğrenciden}} {from}–{to} gösteriliyor"
     },
     "breakdown": {
       "label": "Dağılım",
       "courses": "Kurslar ({count})",
       "cohorts": "Kohortlar ({count})",
       "all_students": "Tüm öğrenciler",
-      "by_cohort": "Kohorta göre ({count})"
+      "by_cohort": "Kohorta göre ({count})",
+      "paths": "Öğrenme yolları ({count})"
     },
     "cohorts": {
       "picker": "Kohortlar: {total} içinden {selected}",
@@ -7282,7 +8903,12 @@
       "default": {
         "title": "Henüz veri yok",
         "description": "Bu kart, öğrenciler kursu kullandıkça dolar."
-      }
+      },
+      "paths_org": {
+        "title": "Henüz bir öğrenme yolunda öğrenci yok",
+        "description": "İlerlemelerini burada görmek için öğrencileri bir öğrenme yoluna ekleyin."
+      },
+      "open_paths": "Öğrenme yollarını aç"
     },
     "export": {
       "students_capped": "Öğrenci listesi ilk {limit} satırla sınırlıdır.",
@@ -7290,10 +8916,7 @@
       "yes": "Evet",
       "no": "Hayır",
       "columns": {
-        "segment": "Grup",
-        "metric": "Ölçüt",
-        "value": "Değer",
-        "details": "Ayrıntılar"
+        "segment": "Grup"
       },
       "dimensions": {
         "student": "Öğrenci",
@@ -7309,15 +8932,15 @@
         "status": "Durum",
         "overdue_kind": "Gecikme türü",
         "progress_bucket_25": "İlerleme",
-        "score_bucket_10": "Ortalama puan"
+        "score_bucket_10": "Ortalama puan",
+        "path": "Öğrenme yolu"
       }
     },
     "org_page_title": "Akademi",
-    "widget_menu": {
+    "widget_toolbar": {
       "label": "{title} için işlemler",
-      "view_students": "Öğrencileri görüntüle",
-      "open_in_students": "Öğrenciler sekmesinde aç",
-      "click_to_view": "Öğrencilerini görmek için bir çubuk veya dilim seçin"
+      "expand": "Genişlet",
+      "download": "CSV indir"
     },
     "drilldown": {
       "count": "{count, plural, one {# öğrenci} other {# öğrenci}}",
@@ -7334,7 +8957,896 @@
       "lesson_incomplete": "Tamamlanmadı: {lesson}",
       "lesson_fallback": "bu ders",
       "score_bucket": "Ortalama puan {range}",
-      "scored": "Ortalama puanı olan"
+      "scored": "Ortalama puanı olan",
+      "open_in_students": "Öğrenciler sekmesinde aç",
+      "kpi_label": "Öğrencileri görüntüle: {title}",
+      "segment_label": "Segment"
+    },
+    "packages": "Paketler",
+    "packages_completed": "Tamamlanan Paketler",
+    "activities": "SCORM paketleri",
+    "path_status": {
+      "not_started": "Başlanmadı",
+      "in_progress": "Devam ediyor",
+      "completed": "Tamamlandı"
     }
+  },
+  "certificate": {
+    "tab_design": "Tasarım",
+    "tab_settings": "Ayarlar",
+    "allow": "Öğrencilerin sertifikayı indirmesine izin ver",
+    "email_message_label": "E-posta Mesajı",
+    "email_message_placeholder": "örn. İlerlemenizle gurur duyuyoruz — öğrenmeye devam edin!",
+    "rules": "Kurallar",
+    "editor": {
+      "title": "Sertifika tasarımı",
+      "back": "Geri",
+      "unsaved": "Kaydedilmemiş değişiklikler",
+      "free_plan": "Pro'da kullanılabilir",
+      "discard": "Vazgeç",
+      "save": "Kaydet",
+      "saved": "Sertifika tasarımı kaydedildi.",
+      "save_failed": "Sertifika tasarımı kaydedilemedi. Formu kontrol edip tekrar deneyin.",
+      "signature_upload_in_progress": "Kaydetmeden önce imza yüklemesinin bitmesini bekleyin.",
+      "sections": "Düzenleyici bölümleri",
+      "preview": "Sertifika önizlemesi",
+      "panel_templates": "Şablonlar",
+      "panel_templates_subtitle": "Sertifikanız için bir şablon seçin.",
+      "panel_content": "İçerik",
+      "panel_content_subtitle": "Alt başlıkları, açıklamaları ve imzacıları yapılandırın.",
+      "panel_colors": "Renkler",
+      "panel_colors_subtitle": "Vurgu rengini özelleştirin.",
+      "panel_export": "Dışa aktar",
+      "panel_export_subtitle": "Mevcut tasarımı teslim edileceği şekilde önizleyin.",
+      "section_header": "Başlık metni",
+      "section_signatories": "İmzacılar",
+      "section_reference": "Referans",
+      "subtitle": "Alt başlık",
+      "subtitle_placeholder": "En Yüksek Takdirle Verilmiştir",
+      "description_override": "Açıklamayı geçersiz kıl",
+      "description_override_placeholder": "Varsayılan olarak açıklama kullanılır.",
+      "description_override_hint": "Boş bırakırsanız kaydederken açıklama kullanılır.",
+      "signatory_one_name": "1. imzacı adı",
+      "signatory_one_role": "1. imzacı unvanı",
+      "signatory_two_name": "2. imzacı adı",
+      "signatory_two_role": "2. imzacı unvanı",
+      "signatory_one_toggle": "1. imzacıyı göster",
+      "signatory_two_toggle": "2. imzacıyı göster",
+      "signature_upload": "İmza görseli",
+      "signature_upload_hint": "Bir imza görseli yükleyin (isteğe bağlı)",
+      "signature_dont_crop": "Kırpma",
+      "id_format": "Sertifika kimliği biçimi",
+      "id_format_hint": "Son dört hane için '{'seq'}', düzenleme yılı için '{'year'}', ay için '{'month'}' kullanın.",
+      "accent_hint": "Vurgu rengi alıcı çizgisinde, damgalarda ve şablonun başlık vurgusunda görünür.",
+      "templates_hint": "Şablonlar, indirilen PDF ve PNG için kullanılan aynı oluşturucuyla işlenir.",
+      "download_pdf": "PDF indir",
+      "download_png": "PNG indir",
+      "print": "Yazdır",
+      "export_hint": "Son tasarımı önizleyebilmeniz için dışa aktarımlarda alıcı olarak adınız kullanılır.",
+      "preview_failed": "Sertifika önizlemesi oluşturulamadı",
+      "sample_recipient": "Eleanor Vance",
+      "sample_course": "Başarı Sertifikası",
+      "sample_description": "Üstün başarı ve zanaata gösterilen örnek bağlılık takdirle karşılanmıştır.",
+      "sample_org": "Kraliyet Sanat Akademisi",
+      "summary_title": "Etkin tasarım",
+      "summary_subtitle": "Sertifikanın verildiğinde nasıl görüneceğinin özeti.",
+      "field_template": "Şablon",
+      "field_accent": "Vurgu",
+      "field_signatories": "İmzacılar",
+      "customize_design": "Tasarımı özelleştir",
+      "signatory_one": "1. imzacı",
+      "signatory_two": "2. imzacı",
+      "signatory_name": "İmzacı adı",
+      "signatory_role": "İmzacı unvanı",
+      "signature_image": "İmza görseli",
+      "preview_as": "Önizleme olarak",
+      "qr_position": "QR kod konumu",
+      "click_to_edit": "Düzenlemek için sertifikaya tıkla",
+      "toast_org": "Kuruluş adı ayarlarınızdan gelir",
+      "toast_title": "Başlık kurstan gelir",
+      "toast_recipient": "Ad her öğrenci için doldurulur",
+      "toast_verify": "Otomatik eklenir. Herkese açık sayfayı Sertifika ayarlarında yönetin",
+      "toast_generic": "Bu kısım otomatik doldurulur"
+    }
+  },
+  "public_learning_paths": {
+    "heading": "Öğrenme Yolları",
+    "subtitle": "Tek kayıtla, sıralı kurslardan ve sonunda bir sertifikadan oluşan rehberli çok kurslu programlar.",
+    "search_placeholder": "Öğrenme yollarında ara...",
+    "clear_search": "Aramayı temizle",
+    "label": "Öğrenme Yolu",
+    "certificate_label": "Sertifika",
+    "free_label": "Ücretsiz",
+    "course_count_label": "{count} kurs",
+    "enrolled_label": "{count} kayıtlı",
+    "navigation_failed": "Sayfa yüklenemedi. Lütfen tekrar deneyin.",
+    "empty": {
+      "title": "Öğrenme yolu bulunamadı",
+      "description": "Aramanızı temizlemeyi deneyin veya daha sonra tekrar bakın."
+    },
+    "detail": {
+      "about_heading": "Neler öğreneceksiniz",
+      "about_lead": "Uygulamalı, proje odaklı beceriler — her kurs, sizin oluşturduğunuz bir şeyle biter.",
+      "skills_heading": "Kazanacağınız beceriler",
+      "series_heading": "Kurs serisi",
+      "series_eyebrow": "Seri · sırayla alın",
+      "series_lead": "Her kurs, bir öncekinin ders ve alıştırmalarını bitirdiğinizde açılır.",
+      "rating_label": "5 üzerinden {rating} puan",
+      "certificate_heading": "Sertifika",
+      "certificate_issuer": "Veren kurum",
+      "certificate_validity": "Geçerlilik",
+      "instructors_heading": "Eğitmenler",
+      "instructors_lead": "Bu yoldaki kursların arkasındaki eğitmenler.",
+      "reviews_heading": "Yorumlar",
+      "reviews_lead": "Yolu tamamlayan kişilerden.",
+      "faq_heading": "Sık sorulan sorular",
+      "pricing_heading": "Kayıt",
+      "pricing_eyebrow": "Kayıt",
+      "enroll_path": "Bu yola kaydol",
+      "locked_label": "Kilitli",
+      "unlocked_label": "Kilidi açık",
+      "enroll_free": "Ücretsiz kaydol",
+      "enroll_label": "{currency} {cost} karşılığında kaydol",
+      "view_all": "Tüm öğrenme yollarını görüntüle",
+      "taught_by_two": "Eğitmenler: {first} ve {second}",
+      "taught_by_many": "Eğitmenler: {names} + {count} kişi daha",
+      "features_courses_line": "Tüm {courseCount} kurs, sırayla açılır",
+      "features_content_line": "{lessons} ders · {exercises} alıştırma",
+      "features_certificate_line": "Tamamlayınca yol sertifikası",
+      "features_milestone_line": "Doğrulanmış yol aşaması tamamlama",
+      "features_access_line": "Ömür boyu erişim, kendi hızınızda öğrenin",
+      "save_vs_individual": "Tek tek kurslara göre {amount} tasarruf edin",
+      "stat_courses": "seride kurs",
+      "stat_enrolled": "kayıtlı",
+      "stat_certificate": "Sertifika",
+      "stat_on_completion": "tamamlayınca",
+      "stat_reviews": "{count} yorum",
+      "full_path": "Tüm yol",
+      "save_percent": "%{percent} tasarruf edin",
+      "social_proof": "{students} kişi zaten kayıtlı · {reviews} yorumdan {rating} ★",
+      "enroll_with_cost": "Kaydol · {cost}",
+      "series_heading_count": "Bu yolda {count} kurs",
+      "series_course": "Kurs {index}",
+      "series_lessons": "{count} ders",
+      "series_outcomes_heading": "Neler öğreneceksiniz",
+      "show_outline": "Ders taslağını göster",
+      "hide_outline": "Ders taslağını gizle",
+      "preview_badge": "Önizleme",
+      "unavailable": "Bu öğrenme yoluna şu anda kayıt yapılamıyor.",
+      "back_to_path": "Öğrenme yoluna dön"
+    }
+  },
+  "learningPath": {
+    "badge": {
+      "learning_path": "Öğrenme Yolu",
+      "course": "Kurs"
+    },
+    "progress": {
+      "label": "İlerleme"
+    },
+    "ribbon": {
+      "part_of": "şunun parçasıdır:",
+      "view_path": "Yolu görüntüle",
+      "path_label": "Öğrenme Yolu",
+      "course_n_of_total": "Kurs {position} / {total}",
+      "next_in_path": "YOLUNUZDAKİ SIRADAKİ",
+      "next_course_position": "Kurs {position}",
+      "unlocks_after_finish": "Bu kursu bitirdiğinizde açılır — {lessons} ders ve {exercises} alıştırma kaldı.",
+      "locked": "Kilitli",
+      "go_to_course": "Kursa git",
+      "go_to_next_course": "Sonraki kursa git",
+      "path_complete": "Yol tamamlandı — tüm kurslar bitti. Harika iş!"
+    },
+    "status": {
+      "draft": "Taslak",
+      "active": "Etkin",
+      "archived": "Arşivlendi"
+    },
+    "hero": {
+      "currently_learning": "Şu An Öğreniyorsunuz",
+      "continue_learning": "Öğrenmeye devam et",
+      "start_learning": "Öğrenmeye başla",
+      "up_next": "Sırada",
+      "view_path": "Yolu görüntüle",
+      "courses_completed": "kurs tamamlandı"
+    },
+    "card": {
+      "course": "kurs",
+      "courses": "kurs",
+      "lesson": "ders",
+      "lessons": "ders",
+      "exercise": "alıştırma",
+      "exercises": "alıştırma",
+      "of": "/",
+      "view_certificate": "Sertifikayı Görüntüle",
+      "certificate_earned": "Sertifika kazanıldı",
+      "badge": "Öğrenme Yolu",
+      "add_first_course": "+ İlk kursunu ekle",
+      "more_courses": "kurs daha",
+      "actions_menu_aria": "Yol işlemleri",
+      "updated_at": "Güncellendi: {date}",
+      "published": "Yayında",
+      "unpublished": "Yayında değil"
+    },
+    "course": {
+      "part_of": "Parçası:",
+      "continue_course": "Kursa Devam Et",
+      "review_course": "Kursu Gözden Geçir",
+      "completed_label": "Tamamlandı",
+      "view_course": "Kursu Görüntüle",
+      "view_more": "Daha fazla göster",
+      "explore_more_title": "Daha Fazla Kurs Keşfedin",
+      "explore_more_tagline": "Şu anda aldıklarınıza göre seçilmiş birkaç kurs.",
+      "type_self_paced": "Kendi hızında",
+      "type_live_class": "Canlı ders",
+      "type_compliance": "Uyumluluk",
+      "type_public": "Herkese açık"
+    },
+    "row": {
+      "completed": "Tamamlandı"
+    },
+    "toolbar": {
+      "search": "Ara",
+      "filters": "Filtreler",
+      "clear_all": "Tümünü temizle",
+      "status": "Durum",
+      "all": "Tümü",
+      "difficulty": "Zorluk",
+      "difficulty_any": "Herhangi",
+      "difficulty_beginner": "Başlangıç",
+      "difficulty_intermediate": "Orta",
+      "difficulty_advanced": "İleri",
+      "grid_view": "Izgara görünümü",
+      "list_view": "Liste görünümü",
+      "results": "sonuç"
+    },
+    "enrollment": {
+      "not_started": "Başlanmadı",
+      "in_progress": "Devam ediyor",
+      "completed": "Tamamlandı",
+      "locked": "Kilitli",
+      "lessons_label": "ders"
+    },
+    "explore": {
+      "title": "Daha fazla yol keşfedin",
+      "tagline": "Sizi daha ileri götürmek için hazırlanmış programlar.",
+      "view_path": "Öğrenme yolunu görüntüle",
+      "view_more": "Daha fazla göster"
+    },
+    "empty": {
+      "title": "Henüz öğrenme yolu yok",
+      "description": "Kayıtlı olduğunuz yapılandırılmış programlar burada görünecek. Sırayla öğrenmeye başlamak için katalogdan bir yola kaydolun.",
+      "back_to_paths": "Öğrenme yollarına dön",
+      "path_not_found_title": "Yol bulunamadı",
+      "path_not_found_description": "Bu öğrenme yolu yayından kaldırılmış veya silinmiş olabilir.",
+      "library_no_results_title": "Filtrelerinizle eşleşen bir şey yok",
+      "library_no_results_description": "Farklı bir filtre deneyin veya her şeyi görmek için filtreleri temizleyin.",
+      "library_empty_title": "Henüz burada bir şey yok",
+      "library_empty_description": "Aldığınız kurslar ve katıldığınız yollar burada görünecek."
+    },
+    "my_learning": {
+      "heading": "Öğrenmelerim",
+      "subtitle": "Üzerinde çalıştığınız yolları ve kursları takip edin.",
+      "heading_learning_paths": "Öğrenme Yolları",
+      "heading_courses": "Kurslarım",
+      "courses_subtitle": "Başladığınız her kurs, nerede olursa olsun.",
+      "paths_title": "Öğrenme Yolları",
+      "courses_title": "Kurslar",
+      "course_paths_title": "Kurs yolları",
+      "course_paths_description": "Bir öğrenme yolunun parçası olan kurslar hangi yola ait olduklarını gösterir.",
+      "currently_learning": "Şu An Öğreniyorsunuz"
+    },
+    "detail": {
+      "course_heading": "Yol kursları",
+      "courses_complete": "kurs tamamlandı",
+      "all_courses_complete": "Tüm kurslar tamamlandı",
+      "sequential": "Sonrakinin kilidini açmak için her kursu sırayla tamamlayın.",
+      "unlock_hint": "Her kurs, bir öncekindeki tüm ders ve alıştırmaları bitirdikten sonra açılır.",
+      "unlocks_after": "Şundan sonra açılır:",
+      "lessons": "ders",
+      "exercises": "alıştırma",
+      "review": "Gözden geçir",
+      "enroll": "Kaydol",
+      "hours": "~{count} saat",
+      "certificate_on_completion": "Tüm kursları tamamladığınızda sertifika kazanın.",
+      "certificate_hint": "Sertifikanızın kilidini açıp indirmek için {count} kursun tamamını bitirin.",
+      "certificate_earned": "Sertifika kazanıldı",
+      "view_certificate": "Sertifikayı görüntüle"
+    },
+    "admin": {
+      "heading": "Öğrenme Yolları",
+      "subtitle": "Kurslarınızı, öğrencilerin sırayla tamamladığı rehberli yolculuklar halinde gruplayın.",
+      "active_paths": "Etkin yollar",
+      "enrolled_learners": "Kayıtlı öğrenciler",
+      "completions": "Tamamlamalar",
+      "completion_rate": "Tamamlama oranı",
+      "completion": "Tamamlama",
+      "learners": "öğrenci",
+      "updated": "Güncellendi",
+      "search": "Yollarda ara…",
+      "filter_all": "Tümü",
+      "create_path": "Yol oluştur",
+      "create_course": "Yeni kurs",
+      "manage": "Yönet",
+      "continue_setup": "Kuruluma devam et",
+      "new_path_name": "Yeni öğrenme yolu",
+      "untitled_path": "Adsız yol"
+    },
+    "courses_builder": {
+      "heading": "Kurslar",
+      "subtitle": "Kurs ekleyin ve öğrencilerin ilerleyeceği sırayı ayarlamak için sürükleyin.",
+      "count": "Bu yolda {count} kurs",
+      "add_course": "Kurs ekle",
+      "add_course_picker_label": "Eklenecek bir kurs seçin",
+      "no_courses_available": "Başka kurs yok",
+      "empty": "Henüz kurs yok — başlamak için bir tane ekleyin.",
+      "drag_hint": "Yeniden sıralamak için sürükleyin",
+      "sequential_label": "Kursları sırayla aç",
+      "sequential_description": "Her kurs, öğrenci bir öncekinin ders ve alıştırmalarını tamamlayana kadar kilitli kalır.",
+      "course_lessons": "ders",
+      "course_exercises": "alıştırma",
+      "move_up": "Yukarı taşı",
+      "move_down": "Aşağı taşı",
+      "remove_course": "Yoldan kaldır"
+    },
+    "people": {
+      "title": "Kişiler",
+      "subtitle": "Bu yola {count} {count, plural, =1 {öğrenci} other {öğrenci}} kayıtlı",
+      "info_title": "Yola kayıt hakkında",
+      "info_banner": "Bu yola bir öğrenci eklemek, onu otomatik olarak tüm {count} {count, plural, =1 {kursa} other {kursa}} kaydeder. Öğrenciyi kaldırmak, bu yolun verdiği kurs erişimini sonlandırır ancak ilerlemesini korur.",
+      "search_placeholder": "Ada veya e-postaya göre ara…",
+      "filter": {
+        "all": "Tüm ilerleme",
+        "not_started": "Başlanmadı",
+        "in_progress": "Devam ediyor",
+        "completed": "Tamamlandı"
+      },
+      "table": {
+        "learner": "Öğrenci",
+        "progress": "Yol ilerlemesi",
+        "current_course": "Mevcut kurs",
+        "enrolled": "Kayıt",
+        "actions": "İşlemler"
+      },
+      "badge": {
+        "certificate_earned": "Sertifika kazanıldı",
+        "not_started": "Başlanmadı"
+      },
+      "remove": {
+        "title": "Öğrenciyi kaldır",
+        "title_non_student": "Üyeyi kaldır",
+        "confirm": "{name} adlı kişiyi bu öğrenme yolundan kaldırmak istediğinizden emin misiniz? Kurs erişimini ve ilerlemesini koruyacaktır.",
+        "confirm_non_student": "{name} adlı kişiyi bu öğrenme yolundan kaldırmak istediğinizden emin misiniz? Bu yolu yönetme erişimini kaybedecektir.",
+        "cancel": "İptal",
+        "yes": "Kaldır"
+      },
+      "change_role_to_tutor": "Eğitmen yap",
+      "change_role_to_student": "Öğrenci yap",
+      "empty": "Henüz kayıtlı öğrenci yok. Başlamak için öğrenci ekleyin.",
+      "no_results": "Aramanızla eşleşen öğrenci yok.",
+      "invite": {
+        "title": "Yola öğrenci ekle",
+        "bulk_title": "E-posta ile davet et",
+        "bulk_description": "E-posta adreslerini virgülle veya yeni satırlarla ayırarak girin.",
+        "bulk_submit": "Öğrenci ekle"
+      },
+      "add": "Ekle",
+      "last_login_at": "Son giriş",
+      "you": "Siz",
+      "view": "Görüntüle",
+      "delete_profile": "Kaldır",
+      "invite_modal": {
+        "loading": "Ekleniyor…",
+        "student_limit_reached": "Öğrenci sınırınıza ulaştınız. Daha fazla öğrenci eklemek için planınızı yükseltin.",
+        "invite": "Eğitmenleri Davet Et",
+        "invite_students": "Öğrenci Ekle",
+        "finish": "Bitir",
+        "bulk_enroll_queued": "{count} üye arka planda kaydediliyor…",
+        "bulk_enroll_success": "{enrolled} üye kaydedildi ({invited} davet edildi)",
+        "bulk_enroll_partial": "{enrolled} üye kaydedildi ({invited} davet edildi, {failed} başarısız)",
+        "bulk_enroll_failed": "Arka plan kaydı başarısız oldu",
+        "bulk_enroll_lost": "Arka plan kaydının takibi kaybedildi",
+        "bulk_enroll_backgrounded": "Kayıt hâlâ arka planda çalışıyor. Sonuçları görmek için Kişiler'i yenileyin."
+      }
+    },
+    "analytics": {
+      "title": "Analizler",
+      "subtitle": "Öğrencilerin yolda nasıl ilerlediği.",
+      "stat": {
+        "learners": "Öğrenciler",
+        "active": "Etkin öğrenciler",
+        "active_desc": "son 14 günde çalıştı",
+        "completion_rate": "Tamamlama oranı",
+        "completion_desc": "{total} kişiden {completed} tanesi bitirdi",
+        "avg_time": "Ort. bitirme süresi",
+        "avg_time_desc": "tamamlamalar genelinde",
+        "enrolled_desc": "bu ay +{count}",
+        "pending_line": "{count} {count, plural, =1 {bekleyen davet} other {bekleyen davet}}",
+        "team_desc": "{count, plural, one {yol ekibinde # eğitmen} other {yol ekibinde # eğitmen}}",
+        "avg_time_weeks": "{value} hf",
+        "avg_time_days": "{value} gün"
+      },
+      "funnel": {
+        "title": "Kurs hunisi",
+        "subtitle": "Kaç öğrencinin her kursa ulaştığı ve tamamladığı, sırayla.",
+        "completed": "tamamlandı",
+        "in_progress": "devam ediyor",
+        "drop": "{count} {count, plural, =1 {öğrenci} other {öğrenci}} Kurs {n} sonrasında bıraktı",
+        "biggest_drop": "en büyük bırakma",
+        "certificates": "{count} {count, plural, =1 {sertifika} other {sertifika}} verildi"
+      },
+      "stuck": {
+        "title": "Öğrencilerin takıldığı yerler",
+        "subtitle": "Şu anda en çok öğrenciyi engelleyen ders ve alıştırmalar.",
+        "badge": "{count} takıldı",
+        "lesson_desc": "{count} {count, plural, =1 {öğrenci} other {öğrenci}} bu derste durdu.",
+        "exercise_desc": "{count} {count, plural, =1 {öğrenci} other {öğrenci}} bu alıştırmayı 2 haftadan uzun süredir yapıyor.",
+        "empty": "Şu anda takılan öğrenci yok. Harika ilerleme!",
+        "empty_desc": "Öğrenciler takıldığında burada görünecekler.",
+        "lesson_prefix": "Ders:",
+        "exercise_prefix": "Alıştırma:",
+        "showing": "{total} öğeden {start} - {end} arası gösteriliyor",
+        "table": {
+          "item": "Öğe",
+          "course": "Kurs"
+        }
+      },
+      "students": {
+        "subtitle": "Öğrenci bazında yol ilerlemesi, mevcut kurs ve kayıt tarihi.",
+        "courses_completed": "Tamamlanan Kurslar",
+        "title": "Öğrenci İlerlemesine Genel Bakış"
+      },
+      "member": {
+        "courses_title": "Kurslar",
+        "remove": "Yoldan kaldır",
+        "status": {
+          "not_started": "Başlanmadı",
+          "in_progress": "Devam ediyor",
+          "completed": "Tamamlandı",
+          "locked": "Kilitli"
+        },
+        "export": "CSV Dışa Aktar",
+        "progress_label": "Yol ilerlemesi"
+      },
+      "empty": "Henüz veri yok. Öğrenci kaydedin, burada görünmeye başlayacaklar.",
+      "empty_desc": "Bu yola öğrenci kaydedin, ilerlemeleri burada görünecek.",
+      "export": {
+        "status": "Durum"
+      }
+    },
+    "landing_editor": {
+      "heading": "Açılış sayfası",
+      "subtitle": "Ziyaretçilerin /path/{slug} adresindeki herkese açık yol sayfasında ne gördüğünü kontrol edin.",
+      "headline": "Başlık",
+      "subheadline": "Alt başlık",
+      "visitor_access": "Ziyaretçilerin görebilecekleri",
+      "access_teaser": "Yalnızca tanıtım",
+      "access_teaser_description": "Yol açıklaması, kurs başlıkları ve fiyat — ders ayrıntısı yok.",
+      "access_syllabus": "Tam müfredat",
+      "access_syllabus_description": "Ziyaretçiler her kursu ve ders taslağını görür, ancak içeriği görmez.",
+      "access_preview": "Müfredat + önizleme dersleri",
+      "access_preview_description": "Tam taslağın yanı sıra önizleme olarak işaretlenen dersler ücretsiz açılabilir.",
+      "show_instructors": "Eğitmenleri göster",
+      "show_testimonials": "Referansları göster",
+      "show_faqs": "SSS'yi göster",
+      "preview_public_page": "Herkese açık sayfayı önizle"
+    },
+    "certificate": {
+      "title": "Sertifikalar",
+      "awarded_count": "{count, plural, =0 {Henüz sertifika verilmedi} =1 {Şimdiye kadar 1 sertifika verildi} other {Şimdiye kadar # sertifika verildi}}",
+      "allow": "Öğrencilerin sertifikayı indirmesine izin ver",
+      "email_message_label": "E-posta Mesajı",
+      "email_message_placeholder": "örn. Öğrenme yolunu tamamladığınız için tebrikler!",
+      "editor": {
+        "title": "Sertifika tasarımı"
+      }
+    },
+    "settings": {
+      "title": "Ayarlar",
+      "general": {
+        "legend": "Yol Ayrıntıları",
+        "desc": "Bu öğrenme yolu hakkında temel bilgiler.",
+        "name_label": "Yol başlığı",
+        "name_placeholder": "Yol başlığını buraya yazın",
+        "name_required": "Yol adı gereklidir",
+        "description_label": "Yol Açıklaması",
+        "description_placeholder": "Yol açıklamanızı buraya yazın",
+        "description_required": "Açıklama gereklidir",
+        "link": "Yol Bağlantısı",
+        "slug_taken": "Bu bağlantı başka bir öğrenme yolu tarafından kullanılıyor.",
+        "generate_link": "Yeni bağlantı oluştur",
+        "open_link": "Bağlantıyı yeni sekmede aç",
+        "copy_link": "Bağlantıyı kopyala",
+        "setup_landing_for_link": "Yol bağlantısını almak için açılış sayfasını ayarlayın"
+      },
+      "cover_image": {
+        "legend": "Kapak Görseli",
+        "desc": "Eklerseniz en az 280 x 200 olmalıdır.",
+        "replace": "Değiştir",
+        "reset": "Sıfırla",
+        "alt": "Yol kapağı"
+      },
+      "welcome_email": {
+        "legend": "Karşılama e-postası",
+        "desc": "Öğrencilerin kayıttan sonra aldığı e-postayı özelleştirin. Kişisel bir not, talimatlar veya canlı oturum bağlantısı ekleyin.",
+        "placeholder": "Öğrencilerin kaydolduklarında alacağı karşılama mesajını yazın…"
+      },
+      "progression": {
+        "legend": "Öğrenci ilerlemesi",
+        "desc": "Öğrencilerin tüm kurslara erişip erişemeyeceğini veya sırayla tamamlaması gerekip gerekmediğini belirleyin.",
+        "free": "Serbest — tüm kurslar erişilebilir",
+        "sequential": "Sıralı — sonrakinin kilidini açmak için önceki kursları tamamlayın"
+      },
+      "self_enrollment": {
+        "legend": "Öğrenciler kendilerini kaydedebilir",
+        "access": "Kapalıyken öğrenciler yalnızca davet bağlantısıyla veya {people} bölümünden eklenerek katılabilir.",
+        "access_people": "Kişiler",
+        "enabled": "Etkin",
+        "disabled": "Devre dışı"
+      },
+      "publishing": {
+        "legend": "Yolu Yayınla",
+        "desc": "Yolunuzun açılış sayfanızda görünüp görünmeyeceğini belirler",
+        "published": "Yayında",
+        "unpublished": "Yayında değil"
+      },
+      "danger": {
+        "legend": "Yolu Sil",
+        "desc": "Bu yolu silin, bu işlem geri alınamaz. Kurslar, kayıtlar ve öğrenci ilerlemesi silinmez.",
+        "delete_button": "Yolu Sil",
+        "delete_title": "Öğrenme Yolunu Sil",
+        "delete_description": "\"{name}\" yolunu silmek istediğinizden emin misiniz? Bu işlem geri alınamaz."
+      }
+    },
+    "legacy": {
+      "title": "Öğrenme Yolları",
+      "subtitle": "Kayıtlı olduğunuz yapılandırılmış programlar."
+    },
+    "listing": {
+      "title": "Öğrenme Yolları",
+      "subtitle": "Öğrencilere birden çok kurs boyunca rehberlik eden yapılandırılmış öğrenme deneyimleri oluşturun ve yönetin.",
+      "create_path": "Öğrenme Yolu Oluştur",
+      "load_error_title": "Öğrenme yolları yüklenemedi",
+      "load_more": "Daha fazla yükle",
+      "toolbar": {
+        "search_placeholder": "Öğrenme yollarında ara…",
+        "grid_view": "Izgara görünümü",
+        "list_view": "Liste görünümü"
+      },
+      "filters": {
+        "title": "Filtreler",
+        "clear_all": "Tümünü temizle",
+        "group_status": "Durum",
+        "group_enrollment": "Kayıt",
+        "group_completion": "Tamamlama oranı",
+        "all": "Tümü",
+        "published": "Yayında",
+        "unpublished": "Yayında değil",
+        "no_learners": "Henüz öğrenci yok",
+        "enrollment_1_49": "1–49",
+        "enrollment_50_plus": "50+",
+        "low": "Düşük (%25'in altı)",
+        "medium": "Orta (%25–75)",
+        "high": "Yüksek (%75+)",
+        "sort_date_created": "Oluşturulma Tarihi",
+        "sort_last_updated_at": "Son Güncellenme",
+        "sort_published": "Yayında",
+        "sort_courses": "Kurslar"
+      },
+      "card": {
+        "courses_count": "{count} {count, plural, =1 {kurs} other {kurs}}",
+        "learners_count": "{count} {count, plural, =1 {öğrenci} other {öğrenci}}"
+      },
+      "empty": {
+        "title": "İlk Öğrenme Yolunuzu oluşturun",
+        "description": "Birden çok kursu, aşama takibi, kilitleme ve isteğe bağlı tamamlama sertifikasıyla sıralı bir diziye dönüştürün. Ekle düğmesine tıklayarak başlayın.",
+        "create_path": "Öğrenme Yolu Oluştur",
+        "no_matches_title": "Etkin filtrelerinizle eşleşen öğrenme yolu yok",
+        "no_matches_description": "Filtrelerinizi temizlemeyi veya arama sorgunuzu değiştirmeyi deneyin.",
+        "finish": "Bitiş"
+      }
+    },
+    "hub": {
+      "placeholder_title": "Öğrenme yolu önizlemesi",
+      "placeholder_description": "Tam öğrenme deneyimi LMS'de bulunur. Bu yola devam etmek için Öğrenmelerim'i açın."
+    },
+    "not_permitted": {
+      "header": "İzin Yok",
+      "body": "Maalesef bu öğrenme yoluna erişiminiz yok.",
+      "button": "Ana sayfaya git"
+    },
+    "builder": {
+      "title": "Kurslar",
+      "subtitle": "Kurs ekleyin ve öğrencilerin ilerleyeceği sırayı ayarlamak için sürükleyin.",
+      "empty_title": "Bu öğrenme yolunda henüz kurs yok",
+      "empty_description": "Öğrencilere yapılandırılmış bir sıra boyunca rehberlik etmek için kurs ekleyin. Ekle düğmesine tıklayarak başlayın.",
+      "unlock_rule_title": "Kursları sırayla aç",
+      "unlock_rule_desc": "Her kurs, öğrenci bir öncekinin ders ve alıştırmalarını tamamlayana kadar kilitli kalır. Herhangi bir sıraya izin vermek için kapatın.",
+      "drag_hint": "Yeniden sıralamak için sürükleyin",
+      "lessons_count": "{count} {count, plural, =1 {ders} other {ders}}",
+      "exercises_count": "{count} {count, plural, =1 {alıştırma} other {alıştırma}}",
+      "open_course": "Kursu aç",
+      "remove_course": "Yoldan kaldır",
+      "add_course_button": "Kurs Ekle",
+      "start_reorder": "Yeniden sırala",
+      "end_reorder": "Sıralamayı Bitir"
+    },
+    "setup": {
+      "title": "Yolunuzu kurun",
+      "subtitle": "{name} yolunu öğrencilerinize sunmak için şu adımları tamamlayın.",
+      "summary": "Bir yol, kursları sıralanıp fiyatlandırıldıktan ve yayınlandıktan sonra yayına girer.",
+      "progress": "{total} adımdan {completed} tanesi tamamlandı",
+      "done": "Tamamlandı",
+      "launch_title": "Yayına girmeye {count} {count, plural, =1 {adım} other {adım}} kaldı",
+      "launch_desc": "Kursları sıralayın, fiyat belirleyin, açılış sayfasını cilalayın ve yayınlayın.",
+      "activate_now": "Şimdi yayınla",
+      "step_name_title": "Yolunuza ad verin ve tanımlayın",
+      "step_name_desc": "Yola net, sonuç odaklı bir ad ve kısa bir özet verin.",
+      "step_name_action": "Ayrıntıları düzenle",
+      "step_courses_title": "Kurs ekleyin",
+      "step_courses_desc": "Bu öğrenme yolunu oluşturan kursları seçin.",
+      "step_courses_action": "Kurs ekle",
+      "step_order_title": "Kurs sırasını belirleyin",
+      "step_order_desc": "Kursları öğrencilerin tamamlaması gereken sıraya sürükleyin.",
+      "step_order_action": "Sırayı belirle",
+      "reorder_action": "Yeniden sırala",
+      "step_price_title": "Fiyatınızı belirleyin",
+      "step_price_desc": "Yolu paket olarak fiyatlandırın — öğrenciler tek tek kurslara göre tasarrufu görür.",
+      "step_price_action": "Fiyat belirle",
+      "step_landing_title": "Açılış sayfanızı özelleştirin",
+      "step_landing_desc": "Herkese açık yol sayfasında hedefler, beceriler, eğitmenler, yorumlar ve SSS.",
+      "step_landing_action": "Özelleştir",
+      "step_publish_title": "Yolu Yayınlayın",
+      "step_publish_desc": "Yolun açılış sayfanızda ve LMS'de görünmesi için yayınlayın.",
+      "step_publish_action": "Yayınla"
+    },
+    "view_path_site": {
+      "unpublished_title": "Öğrenme yolunuzu yayınlayın",
+      "unpublished_description": "Siteyi görmeden önce bu öğrenme yolunu yayınlamalısınız",
+      "cancel": "İptal",
+      "publish_path": "Yolu Yayınla"
+    },
+    "workspace": {
+      "finish_setup": "Kurulumu bitir · %{percent}",
+      "view_path_site": "Yol sitesini görüntüle",
+      "copy_path_url": "Yol URL'sini kopyala",
+      "preview_missing_slug": "Önizlemeden önce bir yol kısa adı oluşturup kaydedin.",
+      "url_copied": "Öğrenme yolu URL'si panoya kopyalandı",
+      "publish_path": "Yolu Yayınla",
+      "published": "Öğrenme Yolu yayınlandı",
+      "publish_failed": "Öğrenme yolu yayınlanamadı",
+      "not_found_title": "Öğrenme yolu bulunamadı",
+      "not_found_description": "Aradığınız öğrenme yolu mevcut değil veya silinmiş.",
+      "load_failed_title": "Bu öğrenme yolu yüklenemedi",
+      "load_failed_description": "Bağlantınızı kontrol edip tekrar deneyin.",
+      "back_to_paths": "Öğrenme yollarına dön",
+      "loading_title": "Öğrenme yolu yükleniyor…",
+      "loading_description": "Öğrenme yolu verileriniz yüklenirken lütfen bekleyin.",
+      "tabs": {
+        "setup": "Kurulum",
+        "courses": "Kurslar",
+        "people": "Kişiler",
+        "analytics": "Analizler",
+        "landing": "Açılış Sayfası",
+        "certificate": "Sertifikalar",
+        "settings": "Ayarlar"
+      },
+      "coming_soon": {
+        "title": "{tab} — Yakında",
+        "description": "Bu çalışma alanı sekmesi Aşama 3'te kullanıma sunulacak. Kurs yönetimi ve kurulum bu sürümde tamamen işlevseldir."
+      }
+    },
+    "context_menu": {
+      "open": "Aç",
+      "share": "Paylaş",
+      "invite": "Davet et",
+      "delete": "Sil",
+      "view_as_student": "Öğrenci olarak görüntüle"
+    },
+    "modals": {
+      "create": {
+        "title": "Öğrenme Yolu Oluştur",
+        "name_label": "Yol adı",
+        "name_placeholder": "örn. Fullstack Web Geliştirme",
+        "desc_label": "Açıklama",
+        "desc_placeholder": "Öğrencilerin neler başaracağına dair kısa bir özet...",
+        "cancel": "İptal",
+        "submit": "Öğrenme Yolu Oluştur",
+        "failed": "Öğrenme yolu oluşturulamadı"
+      },
+      "add_courses": {
+        "title": "Yola Kurs Ekle",
+        "search_placeholder": "Kurslarda ara…",
+        "select_courses": "Kursları seçin",
+        "pagination_status": "Sayfa {page} / {totalPages}",
+        "no_courses": "Eklenebilecek kurs yok.",
+        "no_matches": "Aramanızla eşleşen kurs yok.",
+        "load_failed": "Kurslar yüklenemedi.",
+        "public_course_disabled": "Herkese açık kurslar bir öğrenme yoluna eklenemez",
+        "retry": "Tekrar dene",
+        "cancel": "İptal",
+        "submit": "{count} {count, plural, =1 {Kurs} other {Kurs}} Ekle",
+        "submitting": "Kurslar ekleniyor…"
+      }
+    },
+    "snackbar": {
+      "setup_open_failed": "Kurulum açılamadı. Tekrar deneyin.",
+      "created": "Öğrenme yolu oluşturuldu",
+      "updated": "Öğrenme yolu güncellendi",
+      "deleted": "Öğrenme yolu silindi",
+      "reordered": "Kurs sırası güncellendi",
+      "course_added": "Kurs eklendi",
+      "courses_added": "Kurslar eklendi",
+      "course_removed": "Kurs kaldırıldı",
+      "members_add_partial": "{added} eklendi, {invited} davet edildi, {notAdded} eklenemedi",
+      "member_removed": "Öğrenci yoldan kaldırıldı",
+      "member_role_updated": "Üye rolü güncellendi",
+      "tutor_removed": "Eğitmen yoldan kaldırıldı",
+      "certificate_saved": "Sertifika ayarları kaydedildi",
+      "landing_saved": "Açılış sayfası güncellendi",
+      "landing_save_failed": "Açılış sayfası kaydedilemedi",
+      "link_generated": "Davet bağlantısı oluşturuldu ve panoya kopyalandı",
+      "settings_saved": "Öğrenme yolu ayarları güncellendi",
+      "delete_failed": "Öğrenme yolu silinemedi"
+    },
+    "landing": {
+      "page_builder": "Sayfa Oluşturucu",
+      "display_section": "Bölümü göster",
+      "header": {
+        "title_placeholder": "örn. Fullstack Web Geliştirme",
+        "description_placeholder": "Öğrencilerin neleri başaracağına dair kapsamlı bir genel bakış...",
+        "title": "Üst Bilgi",
+        "title_label": "Başlık",
+        "description_label": "Açıklama"
+      },
+      "hero": {
+        "title": "Ana Bölüm",
+        "headline": "Başlık",
+        "headline_placeholder": "örn. Kıdemli Fullstack Mühendisi Olun",
+        "subheadline": "Alt başlık",
+        "subheadline_placeholder": "örn. Proje tabanlı öğrenmeyle modern frontend, backend ve dağıtımda ustalaşın."
+      },
+      "access": {
+        "title": "Ziyaretçi erişimi",
+        "description": "Kayıtlı olmayan ziyaretçilerin herkese açık yol sayfasında ne kadar içerik keşfedebileceğini belirler.",
+        "teaser_title": "Tanıtım",
+        "teaser_desc": "Yalnızca kurs başlıklarını ve genel kazanımları göster.",
+        "syllabus_title": "Müfredat (önerilen)",
+        "syllabus_desc": "Ders başlıkları ve kilit göstergeleriyle tam kurs müfredatını göster.",
+        "preview_title": "Önizleme",
+        "preview_desc": "Ziyaretçilerin kaydolmadan her kursun ilk dersini önizlemesine izin ver."
+      },
+      "skills": {
+        "title": "Kazanacağınız beceriler",
+        "help": "Eklemek için Enter'a basın. Bunlar açılış sayfanızda etiket olarak görünür.",
+        "placeholder": "örn. TypeScript, Docker, PostgreSQL"
+      },
+      "instructors": {
+        "title": "Eğitmenler",
+        "role_placeholder": "örn. Baş Eğitmen · Frontend",
+        "default_role": "Kurs Eğitmeni",
+        "untitled": "Adsız eğitmen",
+        "add": "Eğitmen ekle",
+        "no_tutors_found": "Eğitmen bulunamadı",
+        "min_one_required": "En az bir eğitmen gereklidir",
+        "remove": "Eğitmeni kaldır",
+        "auto_populated_note": "Eğitmenler, bu yola dahil edilen kurslardan otomatik olarak toplanır.",
+        "courses_note": "{count, plural, =0 {Henüz kurs eklenmedi} =1 {Bu yoldaki 1 kurstan alındı} other {Bu yoldaki tüm # kurstan alındı}}",
+        "upload": "Eğitmen Logosu",
+        "name": "Eğitmen adı",
+        "name_placeholder": "Şirket adınız",
+        "role": "Eğitmen Rolü",
+        "about": "Eğitmen Hakkında",
+        "about_placeholder": "Eğitmen hakkında kısa bir özgeçmiş",
+        "total": "Kurs sayısı"
+      },
+      "testimonials": {
+        "title": "Referanslar",
+        "untitled": "Adsız referans",
+        "name": "Ad",
+        "role": "Rol / Unvan",
+        "quote": "Alıntı",
+        "add": "Referans ekle"
+      },
+      "reviews": {
+        "title": "Yorumlar",
+        "untitled": "Adsız yorum",
+        "name_placeholder": "Ayşe Yılmaz",
+        "avatar_placeholder": "https://...",
+        "avatar_url": "Profil görseli URL'si",
+        "rating_placeholder": "İsteğe bağlı (1-5)",
+        "clear_rating": "Puanı temizle",
+        "description_placeholder": "Bu öğrenme yolu bana tam olarak ihtiyacım olan becerileri ve özgüveni kazandırdı.",
+        "add_reviews": "Yorum Ekle",
+        "fullname": "Ad Soyad",
+        "description": "Açıklama",
+        "rating": "Puan"
+      },
+      "faqs": {
+        "title": "SSS",
+        "untitled": "Adsız SSS",
+        "question": "Soru",
+        "question_placeholder": "Bu yolu tamamlamak için ne gerekir?",
+        "answer": "Cevap",
+        "answer_placeholder": "Her kurstaki tüm ders ve alıştırmaları tamamlamanız gerekir.",
+        "add": "SSS ekle"
+      },
+      "preview": "Önizleme",
+      "save": "Kaydet",
+      "requirement": {
+        "title": "Gereksinim"
+      },
+      "description": {
+        "title": "Açıklama"
+      },
+      "goals": {
+        "title": "Hedefler"
+      },
+      "certificate": {
+        "title": "Sertifika",
+        "upload_template": "Sertifika şablonu"
+      },
+      "pricing": {
+        "title": "Fiyatlandırma",
+        "enable_paid": "Ücretli Yap",
+        "currency": "Para birimi",
+        "cost": "Ücret",
+        "payment": "Ödeme Bağlantısı",
+        "payment_required": "Ödeme bağlantısı gereklidir",
+        "payment_invalid_url": "Lütfen geçerli bir URL girin",
+        "payment_helper": "Stripe, Lemon Squeezy veya herhangi bir ödeme bağlantısı",
+        "discount": "İndirim",
+        "no": "Hayır",
+        "yes": "Evet",
+        "percent": "İndirim Yüzdesi",
+        "percentage_helper": "Yüzde olarak %",
+        "gift_on_completion": "Tamamlamada Hediye",
+        "gift": "Hediye Hakkında"
+      }
+    },
+    "courses": {
+      "lessons": "Dersler",
+      "exercises": "Alıştırmalar"
+    },
+    "view_as_student": {
+      "title": "Bu işlem sizi Öğrenci LMS'sine yönlendirecek.",
+      "description": "Bir öğrencinin bu öğrenme yoluna kaydolduğunda göreceği şeyi görmek üzeresiniz",
+      "copy_link": "Bağlantıyı kopyala",
+      "go_to_lms": "LMS'ye git"
+    },
+    "preview": {
+      "courses_heading": "Bu yoldaki kurslar"
+    }
+  },
+  "verify": {
+    "not_found_title": "O sertifikayı bulamadık",
+    "not_found_subtitle": "Sertifikanın üzerinde yazılı olan kodu kontrol edip tekrar deneyin.",
+    "not_found_hint": "Kodlar 8 karakterden oluşur ve büyük/küçük harfe duyarlı değildir. Hiçbir zaman I, L, O harflerini veya 0, 1 rakamlarını içermezler.",
+    "valid_title": "Geçerli sertifika",
+    "valid_subtitle": "Bu sertifika {orgName} tarafından verilmiştir ve şu anda geçerlidir.",
+    "expired_title": "{date} tarihinde süresi doldu",
+    "expired_subtitle": "Bu sertifika orijinaldir ancak geçerlilik süresi sona ermiştir.",
+    "revoked_title": "{date} tarihinde iptal edildi",
+    "revoked_subtitle": "{orgName} bu sertifikayı geri çekti. Artık buna güvenilmemelidir.",
+    "certifies_that": "Bu şunu belgeliyor",
+    "completed": "tamamlandı {courseTitle}",
+    "certificate_fallback": "sertifika",
+    "snackbar_failed": "Doğrulanamadı. Lütfen tekrar deneyin.",
+    "issued_by": "{orgName} tarafından yayınlandı",
+    "issued": "Yayınlandı",
+    "revoked_on": "İptal tarihi",
+    "expired_on": "Süresi dolmuş",
+    "expires": "Süresi doluyor",
+    "does_not_expire": "Süresi dolmaz",
+    "certificate_code": "Sertifika kodu",
+    "page_disclaimer": "Bu sayfa, {orgName}'in bu sertifikayı verdiğini doğrulamaktadır. Kursun herhangi bir dış kuruluş tarafından akredite edilip edilmediği belirtilmez.",
+    "verify_title": "Sertifikayı doğrulama",
+    "verify_subtitle": "{orgName} sertifikasındaki QR kodunun altında yazılı olan kodu girin veya sayfasını doğrudan açmak için QR kodunu tarayın.",
+    "placeholder": "Bir kod girin, ör. 7KQM-4XH2",
+    "aria_label": "Sertifika kodu",
+    "button": "Doğrula",
+    "title_valid": "{status} sertifikası",
+    "title_not_found": "Sertifika bulunamadı",
+    "title_verify": "Sertifikayı doğrulama"
   }
 }

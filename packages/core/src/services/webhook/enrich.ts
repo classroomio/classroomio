@@ -7,6 +7,7 @@ import {
   getWebhookCourseInviteDetails,
   getWebhookEventContext,
   getWebhookExerciseDetails,
+  getWebhookInviteLinkDetails,
   getWebhookLatestSubmissionScore,
   getWebhookLessonSection,
   getWebhookMemberDetails,
@@ -20,8 +21,7 @@ import {
 import { ROLE_LABELS } from '@cio/utils/constants';
 import type { TWebhookEventType } from '@cio/utils/constants/webhook';
 
-import { buildCertificateDownloadUrl, buildWebhookLinks } from './links';
-
+import { buildCertificateDownloadUrl, buildCertificateVerifyUrl, buildWebhookLinks } from './links';
 
 const EMPTY_CONTEXT: TWebhookEventContext = {
   profiles: new Map(),
@@ -111,6 +111,7 @@ async function loadDetails(eventType: TWebhookEventType, data: Record<string, un
   const profileId = readString(data, 'profileId');
   const memberId = readString(data, 'memberId');
   const inviteId = readString(data, 'inviteId');
+  const inviteLinkId = readString(data, 'inviteLinkId');
   const exerciseId = readString(data, 'exerciseId');
   const lessonId = readString(data, 'lessonId');
   const submissionId = readString(data, 'submissionId');
@@ -138,7 +139,9 @@ async function loadDetails(eventType: TWebhookEventType, data: Record<string, un
       ? eventType.startsWith('organization.')
         ? getWebhookOrganizationInviteDetails(inviteId)
         : getWebhookCourseInviteDetails(inviteId)
-      : null,
+      : inviteLinkId && isInviteEvent && eventType.startsWith('course.')
+        ? getWebhookInviteLinkDetails(inviteLinkId)
+        : null,
     isCompletionEvent && memberId ? getWebhookMemberDetails(memberId) : null,
     eventType === 'lesson.completion.updated' && courseId && profileId
       ? getWebhookMemberIdForProfile(courseId, profileId)
@@ -476,9 +479,12 @@ export async function enrichWebhookEventData(
   }
 
   if (eventType === 'course.certificate.issued' && courseId && typeof data.certificate === 'object') {
+    const certificate = data.certificate as Record<string, unknown>;
     const downloadUrl = buildCertificateDownloadUrl(courseId, organization);
+    const verifyCode = readString(certificate, 'verifyCode');
+    const verifyUrl = verifyCode ? buildCertificateVerifyUrl(verifyCode, organization) : null;
 
-    enriched.certificate = { ...(data.certificate as Record<string, unknown>), downloadUrl };
+    enriched.certificate = { ...certificate, downloadUrl, verifyUrl };
   }
 
   if (eventType.startsWith('course.submission.')) {
@@ -489,7 +495,7 @@ export async function enrichWebhookEventData(
     applyLessonOrExerciseDetails(enriched, eventType, details);
   }
 
-  enriched.links = buildWebhookLinks(eventType, data, organization);
+  enriched.links = buildWebhookLinks(eventType, data, organization, context.course);
 
   return enriched;
 }

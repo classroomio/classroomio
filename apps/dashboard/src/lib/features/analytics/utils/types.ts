@@ -86,7 +86,12 @@ export type WidgetEmptyState = {
   action: ScopeEmptyAction | null;
 };
 
-export type AnalyticsKpiContext = { courseSelected: boolean; rangeDays: number | null; hasStudents: boolean };
+export type AnalyticsKpiContext = {
+  scopeType: AnalyticsScopeType;
+  courseSelected: boolean;
+  rangeDays: number | null;
+  hasStudents: boolean;
+};
 
 export type AnalyticsWidgetContext = {
   scopeType: AnalyticsScopeType;
@@ -111,6 +116,12 @@ export type WidgetRendererProps = {
   result: AnalyticsResult;
   onSegmentSelect?: (segmentKey: string) => void;
 };
+
+export type DrilldownSegment = { key: string; label: string; count: number | null; isEmpty: boolean };
+
+export type DrilldownSegmentSet = { control: 'tabs' | 'select'; options: DrilldownSegment[] };
+
+export type DrilldownSwitcher = DrilldownSegmentSet & { widget: AnalyticsWidget; activeKey: string };
 
 export type DonutSegment = { key: string; label: string; value: number; color: string };
 

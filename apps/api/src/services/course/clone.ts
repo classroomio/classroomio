@@ -1,7 +1,8 @@
 import { db, type DbOrTxClient } from '@db/drizzle';
-import { TAsset, TCourse, TCourseSection, TLesson } from '@db/types';
+import { TAsset, TCourse, TCourseActivity, TCourseSection } from '@db/types';
 import {
   addGroupMember,
+  createActivities,
   createCourse,
   createCourseSections,
   createExerciseSections,
@@ -14,6 +15,7 @@ import {
   createAssetUsage,
   deleteAssetUsagesByTargetSlots,
   getActiveAssetBySourceUrl,
+  getActivitiesByCourseId,
   getAssetsByIds,
   getCourseById,
   getCourseOrganizationId,
@@ -31,10 +33,13 @@ import {
 
 import { ROLE } from '@cio/utils/constants';
 import { copyLessonBlocks } from '@cio/core/services/block/copy';
-import { withDerivedLessonContent } from '@db/queries/block/legacy';
+import { listBlockMedia } from '@cio/utils/validation/block';
+import { listBlockRowsForLessons } from '@db/queries/block/placement';
+import type { TActivityKind } from '@cio/utils/constants/activity';
 import { invalidateOrgStats } from '@cio/core/utils/redis/org-stats-cache';
 import { captureServerEvent } from '@cio/core/services/posthog';
 import { transferUploadedAsset, withAssetStorageRollback } from '@cio/core/services/assets/asset-transfer';
+import { ACTIVITY_PROVIDERS } from '@cio/core/services/activity/providers';
 
 const ASSET_ID_PATTERN = /[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/gi;
 
@@ -84,13 +89,46 @@ export async function remapContentAssets<T>(
   return replaceAssetIds(value, copiedIds);
 }
 
-type LessonAssetRefs = Pick<TLesson, 'id' | 'videos' | 'documents'>;
+interface LessonAssetRef {
+  assetId?: string | null;
+}
 
-const LESSON_MEDIA_SLOTS = ['lesson_video', 'lesson_document'];
+interface LessonAssetRefs {
+  id: string;
+  videos?: LessonAssetRef[] | null;
+  documents?: LessonAssetRef[] | null;
+  htmlPages?: LessonAssetRef[] | null;
+}
+
+const LESSON_MEDIA_SLOTS = ['lesson_video', 'lesson_document', 'lesson_html'];
 
 /**
- * Makes each lesson's `lesson_video` and `lesson_document` usages match the videos
- * and documents it now points at, so replaced media stops showing as in use and
+ * Lists the videos, documents and HTML pages each lesson's blocks play, including media kept inside a
+ * block such as a tab's video.
+ */
+export async function listLessonAssetRefs(lessonIds: string[], dbClient: DbOrTxClient = db) {
+  const refsByLesson = new Map<string, LessonAssetRefs>(
+    lessonIds.map((lessonId) => [lessonId, { id: lessonId, videos: [], documents: [], htmlPages: [] }])
+  );
+  const rows = await listBlockRowsForLessons(lessonIds, dbClient);
+
+  for (const row of rows) {
+    const refs = refsByLesson.get(row.lessonId);
+    if (!refs) continue;
+
+    for (const item of listBlockMedia(row.block.type, row.block.data)) {
+      const assetId = typeof item.data.assetId === 'string' ? item.data.assetId : null;
+      const lists = { video: refs.videos, document: refs.documents, html: refs.htmlPages };
+      lists[item.media]?.push({ assetId });
+    }
+  }
+
+  return [...refsByLesson.values()];
+}
+
+/**
+ * Makes each lesson's `lesson_video`, `lesson_document` and `lesson_html` usages match the videos,
+ * documents and HTML pages it now points at, so replaced media stops showing as in use and
  * current media shows as in use in the target org's library. References to assets
  * outside `organizationId` are skipped. No background media work is queued.
  */
@@ -111,6 +149,12 @@ export async function syncLessonAssetUsages(
       lessonId: lesson.id,
       assetId: document.assetId,
       slotType: 'lesson_document',
+      position
+    })),
+    ...(lesson.htmlPages ?? []).map((page, position) => ({
+      lessonId: lesson.id,
+      assetId: page.assetId,
+      slotType: 'lesson_html',
       position
     }))
   ]);
@@ -170,6 +214,8 @@ async function copyAsset(
   dbClient: DbOrTxClient
 ): Promise<[string, string][]> {
   if (asset.organizationId === organizationId) return [];
+
+  if (asset.kind === 'scorm') return [];
 
   if (asset.provider === 'upload') {
     const transfer = await transferUploadedAsset(asset, organizationId, userId, dbClient);
@@ -262,6 +308,7 @@ async function cloneCourseWithClient(
   const oldSections = await getCourseSectionsByCourseId(courseId, tx);
   const oldLessons = await getLessonsByCourseId(courseId, tx);
   const oldExercises = await getExercisesByCourseId(courseId, {}, tx);
+  const oldActivities = await getActivitiesByCourseId(courseId, tx);
   const oldLessonIds = oldLessons.map((lesson) => lesson.id);
   const oldExerciseIds = oldExercises.map((exercise) => exercise.id);
   const oldLessonLanguages = oldLessonIds.length > 0 ? await getLessonLanguagesByLessonIds(oldLessonIds, tx) : [];
@@ -270,6 +317,7 @@ async function cloneCourseWithClient(
   const oldQuestions = oldExerciseIds.length > 0 ? await getQuestionsByExerciseIds(oldExerciseIds, tx) : [];
   const oldQuestionIds = oldQuestions.map((question) => question.id).filter((id) => id !== undefined);
   const oldOptions = oldQuestionIds.length > 0 ? await getOptionsByQuestionIds(oldQuestionIds, tx) : [];
+  const oldBlockData = crossOrg ? (await listBlockRowsForLessons(oldLessonIds, tx)).map((row) => row.block.data) : [];
 
   const assetIds =
     crossOrg && sourceOrgId
@@ -281,7 +329,9 @@ async function cloneCourseWithClient(
             oldExercises,
             oldExerciseSections,
             oldQuestions,
-            oldOptions
+            oldOptions,
+            oldBlockData,
+            oldActivities
           }),
           targetOrgId!,
           options.userId,
@@ -303,6 +353,7 @@ async function cloneCourseWithClient(
     throw new Error('Failed to create a group for the copied course');
   }
 
+  const createdVia = options.templateId ? 'template' : 'clone';
   const [newCourse] = await createCourse(
     {
       title: options.title,
@@ -312,6 +363,7 @@ async function cloneCourseWithClient(
       isTemplate: options.isTemplate ?? false,
       publicForAll: false,
       templateId: options.templateId ?? null,
+      createdVia,
       slug: options.slug ?? null,
       metadata: metadataWithoutReviews(courseCopy.metadata),
       cost: courseCopy.cost,
@@ -322,7 +374,8 @@ async function cloneCourseWithClient(
       compliance: courseCopy.compliance,
       callout: courseCopy.callout,
       status: courseCopy.status,
-      type: courseCopy.type
+      type: courseCopy.type,
+      format: courseCopy.format
     },
     tx
   );
@@ -349,7 +402,8 @@ async function cloneCourseWithClient(
         order: section.order,
         courseId: newCourse.id,
         sourceId: options.setSourceIds ? section.id : null,
-        sourceSyncedAt: options.setSourceIds ? syncedAt : null
+        sourceSyncedAt: options.setSourceIds ? syncedAt : null,
+        createdVia
       })),
       tx
     );
@@ -380,7 +434,8 @@ async function cloneCourseWithClient(
             sectionId: lesson.sectionId ? (sectionMap.get(lesson.sectionId) ?? null) : null,
             slug: lesson.slug,
             sourceId: options.setSourceIds ? lesson.id : null,
-            sourceSyncedAt: options.setSourceIds ? syncedAt : null
+            sourceSyncedAt: options.setSourceIds ? syncedAt : null,
+            createdVia
           })),
           tx
         )
@@ -405,7 +460,9 @@ async function cloneCourseWithClient(
   }
 
   if (targetOrgId) {
-    await syncLessonAssetUsages(await withDerivedLessonContent(newLessons, tx), targetOrgId, options.userId, tx);
+    const newLessonIds = newLessons.map((lesson) => lesson.id);
+    const newLessonAssets = await listLessonAssetRefs(newLessonIds, tx);
+    await syncLessonAssetUsages(newLessonAssets, targetOrgId, options.userId, tx);
   }
 
   const exerciseCopies = replaceAssetIds(oldExercises, assetIds);
@@ -427,7 +484,8 @@ async function cloneCourseWithClient(
             passThreshold: exercise.passThreshold,
             slug: exercise.slug,
             sourceId: options.setSourceIds ? exercise.id : null,
-            sourceSyncedAt: options.setSourceIds ? syncedAt : null
+            sourceSyncedAt: options.setSourceIds ? syncedAt : null,
+            createdVia
           })),
           tx
         )
@@ -448,7 +506,8 @@ async function cloneCourseWithClient(
         order: section.order,
         colorTheme: section.colorTheme,
         afterBehavior: section.afterBehavior,
-        exerciseId: exerciseMap.get(section.exerciseId)!
+        exerciseId: exerciseMap.get(section.exerciseId)!,
+        createdVia
       })),
       tx
     );
@@ -526,6 +585,43 @@ async function cloneCourseWithClient(
     await createOptions(optionsToCreate, tx);
   }
 
+  const activityCopies = replaceAssetIds(oldActivities, assetIds);
+  const newActivities: TCourseActivity[] =
+    activityCopies.length > 0
+      ? await createActivities(
+          activityCopies.map((activity) => ({
+            kind: activity.kind,
+            title: activity.title,
+            instructions: activity.instructions,
+            slug: activity.slug,
+            order: activity.order,
+            isUnlocked: activity.isUnlocked,
+            sectionId: activity.sectionId ? (sectionMap.get(activity.sectionId) ?? null) : null,
+            courseId: newCourse.id,
+            sourceId: options.setSourceIds ? activity.id : null,
+            sourceSyncedAt: options.setSourceIds ? syncedAt : null,
+            createdByProfileId: options.userId
+          })),
+          tx
+        )
+      : [];
+
+  for (const [index, oldActivity] of oldActivities.entries()) {
+    const created = newActivities[index];
+    if (!created) continue;
+
+    const provider = ACTIVITY_PROVIDERS[oldActivity.kind as TActivityKind];
+    if (!provider) {
+      throw new Error(`Unknown activity kind "${oldActivity.kind}"`);
+    }
+
+    await provider.copy(
+      { activityId: oldActivity.id, organizationId: sourceOrgId ?? null },
+      { activityId: created.id, organizationId: targetOrgId ?? null, userId: options.userId },
+      tx
+    );
+  }
+
   if (options.setSourceIds) {
     const stampedAt = new Date().toISOString();
     await stampCopiedTemplateUnits(
@@ -533,6 +629,7 @@ async function cloneCourseWithClient(
         sectionIds: newSections.map((section) => section.id),
         lessonIds: newLessons.map((lesson) => lesson.id),
         exerciseIds: newExercises.map((exercise) => exercise.id),
+        activityIds: newActivities.map((activity) => activity.id),
         syncedAt: stampedAt
       },
       tx

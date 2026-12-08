@@ -1,4 +1,21 @@
 import type { Component } from 'svelte';
+import type {
+  LearningPathCertificateInfo,
+  LearningPathFaqItem,
+  LearningPathInstructorItem,
+  LearningPathPricingInfo,
+  LearningPathReviewItem,
+  LearningPathSeriesCourse
+} from './learning-path-detail.types';
+
+export type {
+  LearningPathCertificateInfo,
+  LearningPathFaqItem,
+  LearningPathInstructorItem,
+  LearningPathPricingInfo,
+  LearningPathReviewItem,
+  LearningPathSeriesCourse
+};
 
 export type NavItem = { label: string; href: string };
 
@@ -11,6 +28,7 @@ export type LandingPageThemeBundle = {
   courseCard: AnyComponent;
   org: AnyComponent;
   course: AnyComponent;
+  learningPath: AnyComponent;
   coursesGridClass: string;
 };
 
@@ -44,6 +62,9 @@ export type CourseItem = {
   currency?: string;
   lessonCount?: number;
   exerciseCount?: number;
+  activityCount?: number;
+  format?: string | null;
+  moduleCount?: number | null;
   totalStudents?: number;
   metadata?: {
     discount?: number;
@@ -73,7 +94,8 @@ export type LearningPathItem = {
   cost?: number;
   currency?: string;
   courseCount?: number;
-  totalHours?: number;
+  previewCourses?: Array<{ title: string; coverImage?: string | null }>;
+  totalStudents?: number;
   hasCertificate?: boolean;
   metadata?: {
     discount?: number;
@@ -199,6 +221,12 @@ export interface OrgLandingPageLabels {
   lessonsLabel?: (count: number) => string;
   /** Plural-aware exercise-count label. Default: `${count} exercises` / `1 exercise`. */
   exercisesLabel?: (count: number) => string;
+  /** Plural-aware activity-count label. Default: `${count} activities` / `1 activity`. */
+  activitiesLabel?: (count: number) => string;
+  /** Summary for a single-activity course before its module count is known. Default: "Course". */
+  singleActivityCourseLabel?: string;
+  /** Plural-aware module count for single-activity courses. Default: `${count} modules` / `1 module`. */
+  singleActivityModulesLabel?: (count: number) => string;
   /** Plural-aware enrolled-students label. Default: `${count} enrolled`. */
   enrolledLabel?: (count: number) => string;
   /** Eyebrow for the Resources/Links section. Default per template (typically "Resources"). */
@@ -225,10 +253,9 @@ export interface OrgLandingPageLabels {
   learningPathsEmptyTitle?: string;
   /** Empty catalog description when no learning paths are published. Default: "Check back soon for new programs." */
   learningPathsEmptyDescription?: string;
-  /** Duration label for a learning path card. Default: `${hours}h`. */
-  learningPathHoursLabel?: (hours: number) => string;
   /** Certificate label for a learning path card. Default: "Certificate". */
   learningPathCertificateLabel?: string;
+  learningPathMoreCoursesLabel?: string;
   courseOutlineHeading?: string;
   courseOutlineDescription?: string;
   courseCountLabel?: (count: number) => string;
@@ -237,13 +264,21 @@ export interface OrgLandingPageLabels {
   terminalEnrollLabel?: string;
 }
 
-export type CourseCurriculumItemKind = 'lesson' | 'exercise';
+export type CourseCurriculumItemKind = 'lesson' | 'exercise' | 'activity';
 
 export type CourseCurriculumLesson = {
   id: string;
   title: string;
   durationMinutes?: number;
   kind?: CourseCurriculumItemKind;
+  modules?: Array<{ id: string; title: string }>;
+};
+
+export type CourseCurriculumActivity = {
+  id: string;
+  title: string;
+  activityKind?: string;
+  modules?: Array<{ id: string; title: string }>;
 };
 
 export type CourseCurriculumSection = {
@@ -251,9 +286,11 @@ export type CourseCurriculumSection = {
   title: string;
   lessons: CourseCurriculumLesson[];
   exerciseCount?: number;
-  /** Rows to list, lessons and exercises in course order. Falls back to `lessons`. */
+  /** Rows to list, lessons, exercises and activities in course order. Falls back to `lessons`. */
   items?: CourseCurriculumLesson[];
-  /** Marks a lesson or exercise outside any section, shown as its own module with no rows. */
+  activities?: CourseCurriculumActivity[];
+  activityCount?: number;
+  /** Marks content outside any section, shown as its own module with no rows. */
   standalone?: CourseCurriculumItemKind;
 };
 
@@ -348,6 +385,11 @@ export interface CourseLandingPageLabels {
   standaloneLessonLabel?: string;
   /** Type label on a module that is a single exercise outside any section. Default: "Exercise". */
   standaloneExerciseLabel?: string;
+  activitiesLabel?: (count: number) => string;
+  /** Plural-aware module count for a course whose only content is one activity. Default: `${count} modules` / `1 module`. */
+  singleActivityModulesLabel?: (count: number) => string;
+  /** Label for a single-activity course when its module count is unknown. Default: "Course". */
+  singleActivityCourseLabel?: string;
   lecturePrefix?: (index: number) => string;
   infoRequirementsHeading?: string;
   infoRequirementsEyebrow?: string;
@@ -384,6 +426,10 @@ export interface CourseLandingPageLabels {
   lessonDurationLabel?: (minutes: number) => string;
   /** Row label for the exercise count in a facts table. Default: "Exercises". */
   factExercisesLabel?: string;
+  /** Row label for the activity count in a facts table. Default: "Activities". */
+  factActivitiesLabel?: string;
+  /** Row label for the module count in a facts table. Default: "Modules". */
+  factModulesLabel?: string;
   /** Value shown when a course includes a certificate. Default: "Included". */
   factIncludedLabel?: string;
 }
@@ -439,6 +485,143 @@ export interface CourseLandingPageProps {
   labels?: CourseLandingPageLabels;
 }
 
+export type LearningPathHero = {
+  chip?: string;
+  heading: string;
+  subheading: string;
+  primaryAction: LandingPrimaryAction;
+  cost?: number;
+  currency?: string;
+  originalCost?: number;
+  courseCount?: number;
+  totalLessons?: number;
+  totalExercises?: number;
+  totalStudents?: number;
+  rating?: number;
+  reviewsCount?: number;
+  hasCertificate?: boolean;
+  features?: string[];
+  instructors?: LearningPathInstructorItem[];
+};
+
+export interface LearningPathLandingPageLabels {
+  aboutEyebrow?: string;
+  aboutHeading?: string;
+  aboutLead?: string;
+  skillsHeading?: string;
+  seriesEyebrow?: string;
+  seriesHeading?: string;
+  seriesLead?: string;
+  certificateEyebrow?: string;
+  certificateHeading?: string;
+  certificateIssuerHeading?: string;
+  certificateValidityHeading?: string;
+  instructorsEyebrow?: string;
+  instructorsHeading?: string;
+  instructorsLead?: string;
+  reviewsEyebrow?: string;
+  reviewsHeading?: string;
+  reviewsLead?: string;
+  faqEyebrow?: string;
+  faqHeading?: string;
+  pricingEyebrow?: string;
+  pricingHeading?: string;
+  enrollPathLabel?: string;
+  lockedLabel?: string;
+  unlockedLabel?: string;
+  ratingLabel?: (rating: number) => string;
+  courseCountLabel?: (count: number) => string;
+  enrolledLabel?: (count: number) => string;
+  enrollFreeLabel?: string;
+  enrollLabel?: (cost: number, currency: string) => string;
+  viewAllLabel?: string;
+  /** Section-nav tab label for the about section. Default: "About". */
+  navAboutLabel?: string;
+  /** Section-nav tab label for the course series section. Default: "Courses". */
+  navSeriesLabel?: string;
+  /** Section-nav tab label for the certificate section. Default: "Certificate". */
+  navCertificateLabel?: string;
+  /** Section-nav tab label for the instructors section. Default: "Instructors". */
+  navInstructorsLabel?: string;
+  /** Section-nav tab label for the reviews section. Default: "Reviews". */
+  navReviewsLabel?: string;
+  /** Section-nav tab label for the FAQ section. Default: "FAQ". */
+  navFaqLabel?: string;
+  /** Section-nav tab label for the pricing section. Default: "Pricing". */
+  navPricingLabel?: string;
+  /** "Taught by {first} and {second}". Default: "Taught by {first} and {second}". */
+  taughtByTwoLabel?: (first: string, second: string) => string;
+  /** "Taught by {names} + {count} more". Default matches the English pattern. */
+  taughtByManyLabel?: (names: string, count: number) => string;
+  /** Default feature line. Default: "All {courseCount} courses, unlocked in order". */
+  featuresCoursesLine?: (courseCount: number) => string;
+  /** Default feature line. Default: "{lessons} lessons · {exercises} exercises · 1 capstone". */
+  featuresContentLine?: (lessons: number, exercises: number) => string;
+  /** Default feature line. Default: "Path certificate on completion". */
+  featuresCertificateLine?: string;
+  /** Default feature line. Default: "Verified path milestone completion". */
+  featuresMilestoneLine?: string;
+  /** Default feature line. Default: "Lifetime access, learn at your pace". */
+  featuresAccessLine?: string;
+  /** Savings badge. Default: "Save {amount} vs individual courses". */
+  saveVsIndividualLabel?: (amount: string) => string;
+  /** Hero stat caption. Default: "courses in series". */
+  statCoursesLabel?: string;
+  /** Hero stat caption. Default: "enrolled". */
+  statEnrolledLabel?: string;
+  /** Hero stat value. Default: "Certificate". */
+  statCertificateLabel?: string;
+  /** Hero stat caption. Default: "on completion". */
+  statOnCompletionLabel?: string;
+  /** Hero stat caption. Default: "{count} reviews". */
+  statReviewsLabel?: (count: number) => string;
+  /** Enroll box eyebrow. Default: "Full path". */
+  fullPathLabel?: string;
+  /** Discount badge. Default: "Save {percent}%". */
+  savePercentLabel?: (percent: number) => string;
+  /** Social proof line. Default: "{students} already enrolled · {rating} ★ from {reviews} reviews". */
+  socialProofLabel?: (students: number, rating: number, reviews: number) => string;
+  /** Primary CTA fallback. Default: "Enroll · {cost}". */
+  enrollWithCostLabel?: (cost: string) => string;
+  /** Series heading with count. Default: "{count} courses in this path". */
+  seriesHeadingCount?: (count: number) => string;
+  /** Per-course kicker. Default: "Course {index}". */
+  seriesCourseLabel?: (index: number) => string;
+  /** Per-course lesson count. Default: "{count} lessons". */
+  seriesLessonsCount?: (count: number) => string;
+  /** Per-course outcomes heading. Default: "What you'll learn". */
+  seriesOutcomesHeading?: string;
+  /** Outline toggle. Default: "Show lesson outline". */
+  showOutlineLabel?: string;
+  /** Outline toggle. Default: "Hide lesson outline". */
+  hideOutlineLabel?: string;
+  /** Lesson preview badge. Default: "Preview". */
+  previewLabel?: string;
+}
+
+export interface LearningPathLandingPageProps {
+  theme: OrgLandingPageTheme;
+  orgName: string;
+  logoUrl?: string;
+  navItems: NavItem[];
+  authAction?: LandingNavAuthAction;
+  learnerAccount?: LandingLearnerAccount;
+  hero: LearningPathHero;
+  about?: {
+    outcomes?: string[];
+    skills?: string[];
+  };
+  series: LearningPathSeriesCourse[];
+  certificate?: LearningPathCertificateInfo | null;
+  hasCertificate: boolean;
+  instructors: LearningPathInstructorItem[];
+  reviews: LearningPathReviewItem[];
+  faq: LearningPathFaqItem[];
+  pricing?: LearningPathPricingInfo;
+  footer: OrgLandingPageFooterConfig;
+  labels?: LearningPathLandingPageLabels;
+}
+
 export interface OrgLandingPageProps {
   orgName: string;
   logoUrl?: string;
@@ -452,13 +635,7 @@ export interface OrgLandingPageProps {
   coursesLoaded?: boolean;
   featuredCourse?: OrgLandingPageFeaturedCourse;
   disableCourseLinks?: boolean;
-  /**
-   * Optional — no `learning_path` API exists yet, so this is undefined on the real,
-   * live org home page today. Templates only render the Learning Paths section when
-   * this is provided and non-empty; they never show a permanent empty state for it,
-   * unlike Courses. Pass mock/real data once available to opt an org site in.
-   */
-  learningPaths?: LearningPathItem[];
+  learningPaths: LearningPathItem[];
   hasMoreLearningPaths?: boolean;
   embed?: LandingPageEmbed;
   callout?: LandingPageCallout;

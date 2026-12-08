@@ -11,14 +11,31 @@ import {
   TNewCourseSection,
   TProfile
 } from '@db/types';
-import { and, asc, count, desc, eq, gt, ilike, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  exists,
+  gt,
+  ilike,
+  inArray,
+  isNotNull,
+  isNull,
+  notExists,
+  or,
+  sql
+} from 'drizzle-orm';
 
 import { ROLE } from '@cio/utils/constants';
+import type { TCourseFormat } from '@cio/utils/constants/course-format';
 import type { TCourseType } from '@cio/utils/constants/course-type';
 import { db, type DbOrTxClient } from '@db/drizzle';
+import { toContainsPattern } from '@db/utils/like-pattern';
 import { contentWriteBumpsTimestamp } from './content-timestamp';
 import { getCourseContentItems, type CourseContentItemRow } from './content';
-import { isExerciseCompletedSql } from './progression';
+import { isActivityCompletedSql, isExerciseCompletedSql } from './progression';
 import { getUpcomingSessionsForCourseIds, type CourseUpcomingSession } from './session';
 import { resolveCourseBannerImage } from '@cio/utils/functions';
 
@@ -39,6 +56,29 @@ function withResolvedCourseBannerImage<T extends { bannerImage: string | null; l
 export interface TBaseCourse extends TCourse {
   lessonCount: number;
   exerciseCount: number;
+  activityCount: number;
+  moduleCount: number;
+}
+
+/**
+ * Launchable SCORM modules in the current package versions of a course's
+ * activities. Zero for courses without packages.
+ */
+export function scormModuleCountExpression() {
+  return sql<number>`(
+    SELECT COUNT(*)::bigint
+    FROM ${schema.contentPackageUnit} AS cpu
+    INNER JOIN ${schema.contentPackageVersion} AS cpv ON cpv.id = cpu.package_version_id
+    INNER JOIN ${schema.activityScorm} AS ascm ON ascm.asset_id = cpv.asset_id
+    INNER JOIN ${schema.courseActivity} AS ca2 ON ca2.id = ascm.activity_id
+    WHERE ${eq(sql`ca2.course_id`, schema.course.id)}
+    AND cpv.is_current = true
+    AND cpu.unit_type = 'sco'
+  )`;
+}
+
+function scormModuleCountSql() {
+  return scormModuleCountExpression().as('module_count');
 }
 
 /**
@@ -60,7 +100,10 @@ export interface TStudentCourse extends TBaseCourse {
   exercisesCompleted: number;
   progressLessonCount: number;
   progressExerciseCount: number;
+  activitiesCompleted: number;
   certificateEarnedAt: string | null;
+  /** Recorded course completion from `groupmember.completed_at`. Null until evaluation records it. */
+  completedAt: string | null;
   complianceStatus: string | null;
   complianceCycleNumber: number | null;
   complianceDueDate: string | null;
@@ -91,6 +134,8 @@ export const getPublishedCoursesBySiteName = async (
       eq(schema.organization.siteName, siteName),
       eq(schema.course.status, 'ACTIVE'),
       eq(schema.course.isPublished, true),
+      eq(schema.course.enrollOnlyInLearningPath, false),
+      eq(schema.course.isPrivate, false),
       eq(schema.course.isTemplate, false)
     ];
 
@@ -120,12 +165,20 @@ export const getPublishedCoursesBySiteName = async (
       WHERE ${or(eq(sql`ex.course_id`, schema.course.id), eq(sql`el.course_id`, schema.course.id))}
     )`.as('exercise_count');
 
+    const activityCountSql = sql<number>`(
+      SELECT COUNT(*)::bigint
+      FROM ${schema.courseActivity} as ca
+      WHERE ${eq(sql`ca.course_id`, schema.course.id)}
+    )`.as('activity_count');
+
     const result = limit
       ? await db
           .select({
             course: schema.course,
             lessonCount: sql<number>`COUNT(${schema.lesson.id})`.as('lesson_count'),
-            exerciseCount: exerciseCountSql
+            exerciseCount: exerciseCountSql,
+            activityCount: activityCountSql,
+            moduleCount: scormModuleCountSql()
           })
           .from(schema.course)
           .innerJoin(schema.group, eq(schema.course.groupId, schema.group.id))
@@ -140,7 +193,9 @@ export const getPublishedCoursesBySiteName = async (
           .select({
             course: schema.course,
             lessonCount: sql<number>`COUNT(${schema.lesson.id})`.as('lesson_count'),
-            exerciseCount: exerciseCountSql
+            exerciseCount: exerciseCountSql,
+            activityCount: activityCountSql,
+            moduleCount: scormModuleCountSql()
           })
           .from(schema.course)
           .innerJoin(schema.group, eq(schema.course.groupId, schema.group.id))
@@ -153,7 +208,9 @@ export const getPublishedCoursesBySiteName = async (
     return result.map((row) => ({
       ...withResolvedCourseBannerImage(row.course),
       lessonCount: Number(row.lessonCount),
-      exerciseCount: Number(row.exerciseCount)
+      exerciseCount: Number(row.exerciseCount),
+      activityCount: Number(row.activityCount),
+      moduleCount: Number(row.moduleCount)
     }));
   } catch (error) {
     console.error('getCoursesBySiteName error:', error);
@@ -162,6 +219,24 @@ export const getPublishedCoursesBySiteName = async (
     );
   }
 };
+
+export async function getPrivateCourseIds(courseIds: string[], dbClient: DbOrTxClient = db): Promise<string[]> {
+  try {
+    if (courseIds.length === 0) {
+      return [];
+    }
+
+    const rows = await dbClient
+      .select({ id: schema.course.id })
+      .from(schema.course)
+      .where(and(inArray(schema.course.id, courseIds), eq(schema.course.isPrivate, true)));
+
+    return rows.map((row) => row.id);
+  } catch (error) {
+    console.error('getPrivateCourseIds error:', error);
+    throw new Error(`Failed to get private course ids: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
+}
 
 export const countPublishedCoursesBySiteName = async (
   siteName: string,
@@ -179,6 +254,8 @@ export const countPublishedCoursesBySiteName = async (
       eq(schema.organization.siteName, siteName),
       eq(schema.course.status, 'ACTIVE'),
       eq(schema.course.isPublished, true),
+      eq(schema.course.enrollOnlyInLearningPath, false),
+      eq(schema.course.isPrivate, false),
       eq(schema.course.isTemplate, false)
     ];
 
@@ -398,6 +475,30 @@ export async function getCourseById(courseId: string, dbClient: DbOrTxClient = d
 }
 
 /**
+ * Returns the id and title of every given course that is enroll-only in a
+ * learning path. Bulk enrollment flows use this to skip direct
+ * course assignment (reporting the skip) instead of failing the whole batch.
+ */
+export async function getEnrollOnlyInLearningPathCourses(
+  courseIds: string[],
+  dbClient: DbOrTxClient = db
+): Promise<Array<{ id: string; title: string }>> {
+  if (courseIds.length === 0) {
+    return [];
+  }
+
+  try {
+    return await dbClient
+      .select({ id: schema.course.id, title: schema.course.title })
+      .from(schema.course)
+      .where(and(inArray(schema.course.id, courseIds), eq(schema.course.enrollOnlyInLearningPath, true)));
+  } catch (error) {
+    console.error('getEnrollOnlyInLearningPathCourses error:', error);
+    throw new Error(`Failed to get path-only courses: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
+}
+
+/**
  * Reads a course row and locks it until the surrounding transaction ends. Must be called with a transaction client.
  */
 export async function getCourseByIdForUpdate(courseId: string, dbClient: DbOrTxClient) {
@@ -610,6 +711,34 @@ export async function updateCourse(courseId: string, data: Partial<TCourse>, dbC
 }
 
 /**
+ * Shallow-merges `patch` into a course's metadata in one statement, so concurrent writers never drop each other's keys.
+ * Returns the updated course, or undefined when it does not exist.
+ */
+export async function mergeCourseMetadata(
+  courseId: string,
+  patch: Partial<NonNullable<TCourse['metadata']>>,
+  dbClient: DbOrTxClient = db
+) {
+  try {
+    const patchJson = JSON.stringify(patch);
+    const updatedAt = new Date().toISOString();
+    const [updated] = await dbClient
+      .update(schema.course)
+      .set({
+        metadata: sql`COALESCE(${schema.course.metadata}, '{}'::jsonb) || ${patchJson}::jsonb`,
+        updatedAt
+      })
+      .where(eq(schema.course.id, courseId))
+      .returning();
+
+    return updated;
+  } catch (error) {
+    console.error('mergeCourseMetadata error:', error);
+    throw new Error(`Failed to update course metadata: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
+}
+
+/**
  * Bumps updatedAt on a course without changing any other fields.
  * Call this whenever course content (lessons, exercises) changes.
  */
@@ -655,6 +784,8 @@ export async function getCourseProgress(
   lessonsCompleted: number;
   exercisesCount: number;
   exercisesCompleted: number;
+  activitiesCount: number;
+  activitiesCompleted: number;
   groupMemberId: string | null;
   roleId: number | null;
   enrolledAt: string | null;
@@ -685,6 +816,8 @@ export async function getCourseProgress(
         lessonsCompleted: 0,
         exercisesCount: 0,
         exercisesCompleted: 0,
+        activitiesCount: 0,
+        activitiesCompleted: 0,
         groupMemberId: null,
         roleId: null,
         enrolledAt: null,
@@ -701,56 +834,73 @@ export async function getCourseProgress(
     const certificateEarnedAt = groupMemberResult[0].certificateEarnedAt ?? null;
     const certificationEmailSentAt = groupMemberResult[0].certificationEmailSentAt ?? null;
 
-    const [lessons, completedLessons, exercises, [completedRow]] = await Promise.all([
-      db
-        .select({ id: schema.lesson.id })
-        .from(schema.lesson)
-        .where(and(eq(schema.lesson.courseId, courseId), sql`${schema.lesson.completionPolicy} != 'none'`)),
+    const [lessons, completedLessons, exercises, [completedRow], activities, [completedActivitiesRow]] =
+      await Promise.all([
+        db
+          .select({ id: schema.lesson.id })
+          .from(schema.lesson)
+          .where(and(eq(schema.lesson.courseId, courseId), sql`${schema.lesson.completionPolicy} != 'none'`)),
 
-      db
-        .select({ id: schema.lessonCompletion.id })
-        .from(schema.lessonCompletion)
-        .innerJoin(schema.lesson, eq(schema.lessonCompletion.lessonId, schema.lesson.id))
-        .where(
-          and(
-            eq(schema.lesson.courseId, courseId),
-            sql`${schema.lesson.completionPolicy} != 'none'`,
-            eq(schema.lessonCompletion.profileId, profileId),
-            eq(schema.lessonCompletion.isComplete, true)
-          )
-        ),
+        db
+          .select({ id: schema.lessonCompletion.id })
+          .from(schema.lessonCompletion)
+          .innerJoin(schema.lesson, eq(schema.lessonCompletion.lessonId, schema.lesson.id))
+          .where(
+            and(
+              eq(schema.lesson.courseId, courseId),
+              sql`${schema.lesson.completionPolicy} != 'none'`,
+              eq(schema.lessonCompletion.profileId, profileId),
+              eq(schema.lessonCompletion.isComplete, true)
+            )
+          ),
 
-      db
-        .select({ id: schema.exercise.id })
-        .from(schema.exercise)
-        .leftJoin(schema.lesson, eq(schema.exercise.lessonId, schema.lesson.id))
-        .where(
-          and(
-            or(eq(schema.exercise.courseId, courseId), eq(schema.lesson.courseId, courseId)),
-            sql`${schema.exercise.completionPolicy} != 'none'`
-          )
-        ),
+        db
+          .select({ id: schema.exercise.id })
+          .from(schema.exercise)
+          .leftJoin(schema.lesson, eq(schema.exercise.lessonId, schema.lesson.id))
+          .where(
+            and(
+              or(eq(schema.exercise.courseId, courseId), eq(schema.lesson.courseId, courseId)),
+              sql`${schema.exercise.completionPolicy} != 'none'`
+            )
+          ),
 
-      db
-        .select({
-          exercisesCompleted: sql<number>`count(*)::int`
-        })
-        .from(schema.exercise)
-        .leftJoin(schema.lesson, eq(schema.exercise.lessonId, schema.lesson.id))
-        .where(
-          and(
-            or(eq(schema.exercise.courseId, courseId), eq(schema.lesson.courseId, courseId)),
-            sql`${schema.exercise.completionPolicy} != 'none'`,
-            isExerciseCompletedSql('exercise', { groupMemberId })
+        db
+          .select({
+            exercisesCompleted: sql<number>`count(*)::int`
+          })
+          .from(schema.exercise)
+          .leftJoin(schema.lesson, eq(schema.exercise.lessonId, schema.lesson.id))
+          .where(
+            and(
+              or(eq(schema.exercise.courseId, courseId), eq(schema.lesson.courseId, courseId)),
+              sql`${schema.exercise.completionPolicy} != 'none'`,
+              isExerciseCompletedSql('exercise', { groupMemberId })
+            )
+          ),
+
+        db
+          .select({ id: schema.courseActivity.id })
+          .from(schema.courseActivity)
+          .where(eq(schema.courseActivity.courseId, courseId)),
+
+        db
+          .select({
+            activitiesCompleted: sql<number>`count(*)::int`
+          })
+          .from(schema.courseActivity)
+          .where(
+            and(eq(schema.courseActivity.courseId, courseId), isActivityCompletedSql('course_activity', profileId))
           )
-        )
-    ]);
+      ]);
 
     return {
       lessonsCount: lessons.length,
       lessonsCompleted: completedLessons.length,
       exercisesCount: exercises.length,
       exercisesCompleted: completedRow?.exercisesCompleted ?? 0,
+      activitiesCount: activities.length,
+      activitiesCompleted: completedActivitiesRow?.activitiesCompleted ?? 0,
       groupMemberId,
       roleId,
       enrolledAt,
@@ -813,7 +963,8 @@ export async function getCourseCertificationRow(courseId: string): Promise<TCour
   }
 }
 
-type OrgCoursePublishedStatus = 'published' | 'unpublished';
+type OrgCoursePublishedStatus = 'published' | 'unpublished' | 'private';
+type OrgCoursePricing = 'free' | 'paid';
 type OrgCourseSortKey = 'date_created' | 'last_updated_at' | 'published' | 'lessons' | 'name' | 'price';
 type OrgCourseSortOrder = 'asc' | 'desc';
 
@@ -826,8 +977,14 @@ interface GetOrgCoursesOptions {
   courseIds?: string[];
   /** Optional search query against the course title */
   search?: string;
+  /** Optional exact course slug */
+  slug?: string;
+  /** Optional exact course title, case-insensitive */
+  title?: string;
   type?: TCourseType;
+  format?: TCourseFormat;
   publishedStatus?: OrgCoursePublishedStatus;
+  pricing?: OrgCoursePricing;
   sortKey?: OrgCourseSortKey;
   order?: OrgCourseSortOrder;
   /** Page number (1-indexed) */
@@ -848,9 +1005,16 @@ function orgCourseListConditions({
   orgId,
   courseIds,
   search,
+  slug,
+  title,
   type,
-  publishedStatus
-}: Pick<GetOrgCoursesOptions, 'orgId' | 'courseIds' | 'search' | 'type' | 'publishedStatus'>) {
+  format,
+  publishedStatus,
+  pricing
+}: Pick<
+  GetOrgCoursesOptions,
+  'orgId' | 'courseIds' | 'search' | 'slug' | 'title' | 'type' | 'format' | 'publishedStatus' | 'pricing'
+>) {
   const conditions = [
     eq(schema.group.organizationId, orgId),
     eq(schema.course.status, 'ACTIVE'),
@@ -862,11 +1026,23 @@ function orgCourseListConditions({
   }
 
   if (search?.trim()) {
-    conditions.push(ilike(schema.course.title, `%${search.trim()}%`));
+    conditions.push(ilike(schema.course.title, toContainsPattern(search.trim())));
+  }
+
+  if (slug) {
+    conditions.push(eq(schema.course.slug, slug));
+  }
+
+  if (title) {
+    conditions.push(eq(sql`lower(${schema.course.title})`, title.trim().toLowerCase()));
   }
 
   if (type) {
     conditions.push(eq(schema.course.type, type));
+  }
+
+  if (format) {
+    conditions.push(eq(schema.course.format, format));
   }
 
   if (publishedStatus === 'published') {
@@ -875,6 +1051,15 @@ function orgCourseListConditions({
 
   if (publishedStatus === 'unpublished') {
     conditions.push(eq(schema.course.isPublished, false));
+  }
+
+  if (publishedStatus === 'private') {
+    conditions.push(eq(schema.course.isPrivate, true));
+  }
+
+  if (pricing) {
+    const isPaidCourse = sql`COALESCE((${schema.course.metadata}->>'paymentEnabled')::boolean, COALESCE(${schema.course.cost}, 0) > 0)`;
+    conditions.push(pricing === 'paid' ? isPaidCourse : sql`NOT (${isPaidCourse})`);
   }
 
   return conditions;
@@ -888,7 +1073,10 @@ function orgCourseListOrderBy(sortKey?: OrgCourseSortKey, order?: OrgCourseSortO
       : sortKey === 'published'
         ? schema.course.isPublished
         : sortKey === 'lessons'
-          ? sql`COUNT(DISTINCT ${schema.lesson.id})`
+          ? sql`COUNT(DISTINCT ${schema.lesson.id}) + CASE
+              WHEN ${schema.course.format} = 'single_activity' THEN ${scormModuleCountExpression()}
+              ELSE 0
+            END`
           : sortKey === 'name'
             ? sql`lower(${schema.course.title})`
             : sortKey === 'price'
@@ -898,26 +1086,52 @@ function orgCourseListOrderBy(sortKey?: OrgCourseSortKey, order?: OrgCourseSortO
   return [direction(column), direction(schema.course.id)];
 }
 
-export async function countOrgCourses({
-  orgId,
-  profileId,
-  courseIds,
-  search,
-  type,
-  publishedStatus
-}: Pick<
-  GetOrgCoursesOptions,
-  'orgId' | 'profileId' | 'courseIds' | 'search' | 'type' | 'publishedStatus'
->): Promise<number> {
+export async function countOrgCourses(
+  {
+    orgId,
+    profileId,
+    courseIds,
+    search,
+    slug,
+    title,
+    type,
+    format,
+    publishedStatus,
+    pricing
+  }: Pick<
+    GetOrgCoursesOptions,
+    | 'orgId'
+    | 'profileId'
+    | 'courseIds'
+    | 'search'
+    | 'slug'
+    | 'title'
+    | 'type'
+    | 'format'
+    | 'publishedStatus'
+    | 'pricing'
+  >,
+  dbClient: DbOrTxClient = db
+): Promise<number> {
   try {
     if (courseIds && courseIds.length === 0) {
       return 0;
     }
 
-    const conditions = orgCourseListConditions({ orgId, courseIds, search, type, publishedStatus });
+    const conditions = orgCourseListConditions({
+      orgId,
+      courseIds,
+      search,
+      slug,
+      title,
+      type,
+      format,
+      publishedStatus,
+      pricing
+    });
 
     const totalQuery = profileId
-      ? db
+      ? dbClient
           .select({ count: count(schema.course.id) })
           .from(schema.course)
           .innerJoin(schema.group, eq(schema.course.groupId, schema.group.id))
@@ -926,7 +1140,7 @@ export async function countOrgCourses({
             and(eq(schema.groupmember.groupId, schema.group.id), eq(schema.groupmember.profileId, profileId))
           )
           .where(and(...conditions))
-      : db
+      : dbClient
           .select({ count: count(schema.course.id) })
           .from(schema.course)
           .innerJoin(schema.group, eq(schema.course.groupId, schema.group.id))
@@ -947,18 +1161,25 @@ export async function countOrgCourses({
  * @param options.profileId Optional profile ID to filter by membership
  * @returns Array of courses with admin-level data
  */
-export const getOrgCourses = async ({
-  orgId,
-  profileId,
-  courseIds,
-  search,
-  type,
-  publishedStatus,
-  sortKey,
-  order,
-  page = 1,
-  limit = 20
-}: GetOrgCoursesOptions): Promise<GetOrgCoursesResult> => {
+export const getOrgCourses = async (
+  {
+    orgId,
+    profileId,
+    courseIds,
+    search,
+    slug,
+    title,
+    type,
+    format,
+    publishedStatus,
+    pricing,
+    sortKey,
+    order,
+    page = 1,
+    limit = 20
+  }: GetOrgCoursesOptions,
+  dbClient: DbOrTxClient = db
+): Promise<GetOrgCoursesResult> => {
   try {
     if (courseIds && courseIds.length === 0) {
       return {
@@ -970,10 +1191,23 @@ export const getOrgCourses = async ({
       };
     }
 
-    const conditions = orgCourseListConditions({ orgId, courseIds, search, type, publishedStatus });
-    const total = await countOrgCourses({ orgId, profileId, courseIds, search, type, publishedStatus });
+    const conditions = orgCourseListConditions({
+      orgId,
+      courseIds,
+      search,
+      slug,
+      title,
+      type,
+      format,
+      publishedStatus,
+      pricing
+    });
+    const total = await countOrgCourses(
+      { orgId, profileId, courseIds, search, slug, title, type, format, publishedStatus, pricing },
+      dbClient
+    );
 
-    const baseQuery = db
+    const baseQuery = dbClient
       .select({
         course: schema.course,
         lessonCount: sql<number>`COUNT(DISTINCT ${schema.lesson.id})`.as('lesson_count'),
@@ -987,7 +1221,13 @@ export const getOrgCourses = async ({
           FROM ${schema.exercise} as ex
           LEFT JOIN ${schema.lesson} as el ON el.id = ex.lesson_id
           WHERE ${or(eq(sql`ex.course_id`, schema.course.id), eq(sql`el.course_id`, schema.course.id))}
-        )`.as('exercise_count')
+        )`.as('exercise_count'),
+        activityCount: sql<number>`(
+          SELECT COUNT(*)::bigint
+          FROM ${schema.courseActivity} as ca
+          WHERE ${eq(sql`ca.course_id`, schema.course.id)}
+        )`.as('activity_count'),
+        moduleCount: scormModuleCountSql()
       })
       .from(schema.course)
       .innerJoin(schema.group, eq(schema.course.groupId, schema.group.id))
@@ -1013,7 +1253,9 @@ export const getOrgCourses = async ({
         ...withResolvedCourseBannerImage(row.course),
         lessonCount: Number(row.lessonCount),
         totalStudents: Number(row.studentCount),
-        exerciseCount: Number(row.exerciseCount)
+        exerciseCount: Number(row.exerciseCount),
+        activityCount: Number(row.activityCount),
+        moduleCount: Number(row.moduleCount)
       })),
       total,
       page,
@@ -1125,6 +1367,13 @@ interface GetEnrolledCoursesOptions {
   orgId: string;
   /** Student's profile ID (required) */
   profileId: string;
+  /**
+   * When true, only courses the learner takes on their own: a live non-path
+   * grant, and never a course that `enrollOnlyInLearningPath` (My Learning course
+   * cards per the learning-paths PRD). Defaults to false to preserve the legacy
+   * groupmember/program listing. Requires the grant backfill to have run.
+   */
+  nonPathOnly?: boolean;
 }
 
 /**
@@ -1136,7 +1385,8 @@ interface GetEnrolledCoursesOptions {
  */
 export const getEnrolledCourses = async ({
   orgId,
-  profileId
+  profileId,
+  nonPathOnly = false
 }: GetEnrolledCoursesOptions): Promise<TStudentCourse[]> => {
   try {
     const latestComplianceCycles = db
@@ -1199,7 +1449,19 @@ export const getEnrolledCourses = async ({
             isExerciseCompletedSql('ex', { profileId })
           )}
         )`.as('exercises_completed'),
+        activityCount: sql<number>`(
+          SELECT COUNT(*)::bigint
+          FROM ${schema.courseActivity} as ca
+          WHERE ${eq(sql`ca.course_id`, schema.course.id)}
+        )`.as('activity_count'),
+        moduleCount: scormModuleCountSql(),
+        activitiesCompleted: sql<number>`(
+          SELECT COUNT(*)::bigint
+          FROM ${schema.courseActivity} as ca
+          WHERE ${and(eq(sql`ca.course_id`, schema.course.id), isActivityCompletedSql('ca', profileId))}
+        )`.as('activities_completed'),
         certificateEarnedAt: schema.groupmember.certificateEarnedAt,
+        completedAt: schema.groupmember.completedAt,
         complianceStatus: schema.courseCompletionRecord.status,
         complianceCycleNumber: schema.courseCompletionRecord.cycleNumber,
         complianceDueDate: schema.courseCompletionRecord.dueDate,
@@ -1242,7 +1504,19 @@ export const getEnrolledCourses = async ({
           eq(schema.group.organizationId, orgId),
           eq(schema.course.status, 'ACTIVE'),
           eq(schema.course.isTemplate, false),
-          or(isNotNull(schema.groupmember.id), isNotNull(schema.programMember.id))
+          or(isNotNull(schema.groupmember.id), isNotNull(schema.programMember.id)),
+          ...(nonPathOnly
+            ? [
+                eq(schema.course.enrollOnlyInLearningPath, false),
+                sql`EXISTS (
+                  SELECT 1 FROM ${schema.courseEnrollmentGrant} g
+                  WHERE g.course_id = ${schema.course.id}
+                    AND g.profile_id = ${profileId}
+                    AND g.revoked_at IS NULL
+                    AND g.source != 'LEARNING_PATH'
+                )`
+              ]
+            : [])
         )
       )
       .groupBy(schema.course.id, schema.groupmember.id, schema.courseCompletionRecord.id)
@@ -1259,7 +1533,11 @@ export const getEnrolledCourses = async ({
       exerciseCount: Number(row.exerciseCount),
       progressExerciseCount: Number(row.progressExerciseCount ?? 0),
       exercisesCompleted: Number(row.exercisesCompleted),
+      activityCount: Number(row.activityCount),
+      activitiesCompleted: Number(row.activitiesCompleted),
+      moduleCount: Number(row.moduleCount),
       certificateEarnedAt: row.certificateEarnedAt ?? null,
+      completedAt: row.completedAt ?? null,
       complianceStatus: row.complianceStatus ?? null,
       complianceCycleNumber: row.complianceCycleNumber ?? null,
       complianceDueDate: row.complianceDueDate ?? null,
@@ -1308,6 +1586,8 @@ export const getExploreCourses = async ({
       eq(schema.group.organizationId, orgId),
       eq(schema.course.status, 'ACTIVE'),
       eq(schema.course.isPublished, true),
+      eq(schema.course.enrollOnlyInLearningPath, false),
+      eq(schema.course.isPrivate, false),
       eq(schema.course.isTemplate, false),
       isNull(schema.groupmember.id),
       // Mirrors isSelfEnrollmentAllowed in @cio/utils: current key, then the
@@ -1324,7 +1604,13 @@ export const getExploreCourses = async ({
         FROM ${schema.exercise} as ex
         LEFT JOIN ${schema.lesson} as el ON el.id = ex.lesson_id
         WHERE ${or(eq(sql`ex.course_id`, schema.course.id), eq(sql`el.course_id`, schema.course.id))}
-      )`.as('exercise_count')
+      )`.as('exercise_count'),
+      activityCount: sql<number>`(
+        SELECT COUNT(*)::bigint
+        FROM ${schema.courseActivity} as ca
+        WHERE ${eq(sql`ca.course_id`, schema.course.id)}
+      )`.as('activity_count'),
+      moduleCount: scormModuleCountSql()
     };
 
     const baseSelect = db
@@ -1359,7 +1645,9 @@ export const getExploreCourses = async ({
       data: rows.map((row) => ({
         ...withResolvedCourseBannerImage(row.course),
         lessonCount: Number(row.lessonCount),
-        exerciseCount: Number(row.exerciseCount)
+        exerciseCount: Number(row.exerciseCount),
+        activityCount: Number(row.activityCount),
+        moduleCount: Number(row.moduleCount)
       })),
       total: Number(countRows[0]?.total ?? 0)
     };
@@ -1391,6 +1679,32 @@ export async function getOrgIdByCourseId(courseId: string, dbClient: DbOrTxClien
 }
 
 /**
+ * Resolves a course's organization (via its group) together with the course
+ * status, regardless of status. Callers decide what a non-ACTIVE course means;
+ * `getOrgIdByCourseId` stays status-agnostic for stats invalidation.
+ */
+export async function getCourseOrgAndStatus(
+  courseId: string,
+  dbClient: DbOrTxClient = db
+): Promise<{ organizationId: string | null; status: string } | null> {
+  try {
+    const [row] = await dbClient
+      .select({ organizationId: schema.group.organizationId, status: schema.course.status })
+      .from(schema.course)
+      .innerJoin(schema.group, eq(schema.course.groupId, schema.group.id))
+      .where(eq(schema.course.id, courseId))
+      .limit(1);
+
+    return row ?? null;
+  } catch (error) {
+    console.error('getCourseOrgAndStatus error:', error);
+    throw new Error(
+      `Failed to get course organization and status: ${error instanceof Error ? error.message : 'Unknown error'}`
+    );
+  }
+}
+
+/**
  * Gets course with organization data (title, org name, org siteName, groupId)
  * @param courseId Course ID
  * @returns Course and organization data or null if not found
@@ -1405,6 +1719,7 @@ export async function getCourseWithOrgData(courseId: string): Promise<{
   orgAvatarUrl: string | null;
   orgTheme: string | null;
   groupId: string | null;
+  isPrivate: boolean;
   welcomeEmailMessage: string | null;
 } | null> {
   try {
@@ -1419,6 +1734,7 @@ export async function getCourseWithOrgData(courseId: string): Promise<{
         orgAvatarUrl: schema.organization.avatarUrl,
         orgTheme: schema.organization.theme,
         groupId: schema.course.groupId,
+        isPrivate: schema.course.isPrivate,
         metadata: schema.course.metadata
       })
       .from(schema.course)
@@ -1660,11 +1976,11 @@ export async function lockCourseStatusForAccept(
  * @param courseIds Array of course IDs to filter
  * @returns Array of { courseId, courseTitle, groupId }
  */
-export async function getOrgCourseGroups(orgId: string, courseIds: string[]) {
+export async function getOrgCourseGroups(orgId: string, courseIds: string[], dbClient: DbOrTxClient = db) {
   try {
     if (courseIds.length === 0) return [];
 
-    const rows = await db
+    const rows = await dbClient
       .select({
         courseId: schema.course.id,
         courseTitle: schema.course.title,
@@ -1781,5 +2097,168 @@ export async function updateCourseSlug(courseId: string, slug: string): Promise<
   } catch (error) {
     console.error('updateCourseSlug error:', error);
     throw new Error(`Failed to update course slug: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
+}
+
+/**
+ * Returns basic course organization ownership info (id, groupId, organizationId, type).
+ */
+export async function getCourseOrgInfo(
+  courseId: string,
+  dbClient: DbOrTxClient = db
+): Promise<{
+  id: string;
+  groupId: string | null;
+  organizationId: string | null;
+  type: TCourse['type'];
+  isPrivate: boolean;
+} | null> {
+  try {
+    const [row] = await dbClient
+      .select({
+        id: schema.course.id,
+        groupId: schema.course.groupId,
+        organizationId: schema.group.organizationId,
+        type: schema.course.type,
+        isPrivate: schema.course.isPrivate
+      })
+      .from(schema.course)
+      .leftJoin(schema.group, eq(schema.course.groupId, schema.group.id))
+      .where(eq(schema.course.id, courseId))
+      .limit(1);
+
+    return row ?? null;
+  } catch (error) {
+    console.error('getCourseOrgInfo error:', error);
+    throw new Error(`Failed to get course org info: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
+}
+
+export interface GetAddableOrgCoursesOptions {
+  orgId: string;
+  /** When set, only courses this profile has a group membership in (non-admin team members). */
+  memberProfileId?: string;
+  /** Leaves out path-only courses (`enrollOnlyInLearningPath`). */
+  excludePathOnly?: boolean;
+  /** Leaves out courses already linked to this cohort. */
+  excludeCohortId?: string;
+  /** Leaves out courses with an active (not removed) link to this learning path. */
+  excludeLearningPathId?: string;
+  /** Matches title or description, with LIKE wildcards escaped. */
+  search?: string;
+  page: number;
+  limit: number;
+}
+
+export type TAddableOrgCourse = { id: string; title: string; description: string; type: TCourse['type'] };
+
+/**
+ * Pages the ACTIVE org courses a cohort or learning path can still add.
+ * Exclusions run in SQL so every page is full and `total` counts only
+ * addable courses. Returns the picker fields only, ordered by title then id
+ * so pages never shift.
+ */
+export async function getAddableOrgCourses(
+  options: GetAddableOrgCoursesOptions,
+  dbClient: DbOrTxClient = db
+): Promise<{ items: TAddableOrgCourse[]; total: number }> {
+  try {
+    const conditions = [eq(schema.group.organizationId, options.orgId), eq(schema.course.status, 'ACTIVE')];
+
+    if (options.memberProfileId) {
+      const membership = dbClient
+        .select({ id: schema.groupmember.id })
+        .from(schema.groupmember)
+        .where(
+          and(
+            eq(schema.groupmember.groupId, schema.course.groupId),
+            eq(schema.groupmember.profileId, options.memberProfileId)
+          )
+        );
+      conditions.push(exists(membership));
+    }
+
+    if (options.excludePathOnly) {
+      conditions.push(eq(schema.course.enrollOnlyInLearningPath, false));
+    }
+
+    if (options.excludeCohortId) {
+      const cohortLink = dbClient
+        .select({ id: schema.cohortCourse.id })
+        .from(schema.cohortCourse)
+        .where(
+          and(
+            eq(schema.cohortCourse.cohortId, options.excludeCohortId),
+            eq(schema.cohortCourse.courseId, schema.course.id)
+          )
+        );
+      conditions.push(notExists(cohortLink));
+    }
+
+    if (options.excludeLearningPathId) {
+      const pathLink = dbClient
+        .select({ id: schema.learningPathCourse.id })
+        .from(schema.learningPathCourse)
+        .where(
+          and(
+            eq(schema.learningPathCourse.learningPathId, options.excludeLearningPathId),
+            eq(schema.learningPathCourse.courseId, schema.course.id),
+            isNull(schema.learningPathCourse.removedAt)
+          )
+        );
+      conditions.push(notExists(pathLink));
+    }
+
+    const search = options.search?.trim();
+
+    if (search) {
+      const pattern = toContainsPattern(search);
+      conditions.push(or(ilike(schema.course.title, pattern), ilike(schema.course.description, pattern))!);
+    }
+
+    const whereClause = and(...conditions);
+    const offset = (options.page - 1) * options.limit;
+
+    const [items, [countRow]] = await Promise.all([
+      dbClient
+        .select({
+          id: schema.course.id,
+          title: schema.course.title,
+          description: schema.course.description,
+          type: schema.course.type
+        })
+        .from(schema.course)
+        .innerJoin(schema.group, eq(schema.course.groupId, schema.group.id))
+        .where(whereClause)
+        .orderBy(asc(schema.course.title), asc(schema.course.id))
+        .limit(options.limit)
+        .offset(offset),
+      dbClient
+        .select({ count: count(schema.course.id) })
+        .from(schema.course)
+        .innerJoin(schema.group, eq(schema.course.groupId, schema.group.id))
+        .where(whereClause)
+    ]);
+
+    return { items, total: Number(countRow?.count ?? 0) };
+  } catch (error) {
+    console.error('getAddableOrgCourses error:', error);
+    throw new Error(`Failed to get addable org courses: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
+}
+
+export async function getCourseTitlesByIds(courseIds: string[]): Promise<Map<string, string | null>> {
+  if (courseIds.length === 0) return new Map();
+
+  try {
+    const rows = await db
+      .select({ id: schema.course.id, title: schema.course.title })
+      .from(schema.course)
+      .where(inArray(schema.course.id, courseIds));
+
+    return new Map(rows.map((row) => [row.id, row.title]));
+  } catch (error) {
+    console.error('getCourseTitlesByIds error:', error);
+    throw new Error('Failed to load course titles');
   }
 }

@@ -1,4 +1,5 @@
 import * as schema from '@db/schema';
+import { latestGrantSourceColumns, sourceCondition, type CoursePeopleSourceFilter } from './people-source';
 
 import { TGroupmember, TNewGroupmember } from '@db/types';
 import { and, asc, count, desc, eq, ilike, isNotNull, isNull, or, sql, type SQL } from 'drizzle-orm';
@@ -13,9 +14,10 @@ import {
   type TCoursePeopleSortBy,
   type TCoursePeopleSortOrder
 } from '@cio/utils/validation/course';
-import { db } from '@db/drizzle';
-import { isExerciseCompletedSql } from '@db/queries/course/progression';
-import { deleteStudentCourseProgress } from '@db/queries/course/reset-progress';
+import { db, type DbOrTxClient } from '@db/drizzle';
+import { addGroupMembers } from '@db/queries/group/group';
+import { isActivityCompletedSql, isExerciseCompletedSql } from '@db/queries/course/progression';
+import { deleteStudentCourseProgress, type ResetStudentCourseProgressHooks } from '@db/queries/course/reset-progress';
 
 export type CourseMemberWithProfile = TGroupmember & {
   profile: {
@@ -25,12 +27,20 @@ export type CourseMemberWithProfile = TGroupmember & {
     avatarUrl: string | null;
     email: string | null;
   } | null;
+  /** Latest non-revoked grant source for this membership, if the grant ledger has one. */
+  enrollmentSource: string | null;
+  /** Learning path publicId when the latest grant came from one, for team deep-links. */
+  enrollmentSourcePathPublicId: string | null;
+  /** Cohort id when the latest grant came from one, for team deep-links. */
+  enrollmentSourceCohortId: string | null;
 };
 
 export interface PaginatedCourseMembersOptions {
   page: number;
   limit: number;
+  source?: CoursePeopleSourceFilter;
   search?: string;
+  email?: string;
   roleId?: number;
   certificateEarned?: boolean;
   sortBy?: TCoursePeopleSortBy;
@@ -60,11 +70,17 @@ function mapCourseMemberRows(
   rows: Array<{
     member: TGroupmember;
     profile: CourseMemberWithProfile['profile'];
+    enrollmentSource: string | null;
+    enrollmentSourcePathPublicId: string | null;
+    enrollmentSourceCohortId: string | null;
   }>
 ): CourseMemberWithProfile[] {
   return rows.map((row) => ({
     ...row.member,
-    profile: row.profile || null
+    profile: row.profile || null,
+    enrollmentSource: row.enrollmentSource,
+    enrollmentSourcePathPublicId: row.enrollmentSourcePathPublicId,
+    enrollmentSourceCohortId: row.enrollmentSourceCohortId
   }));
 }
 
@@ -85,7 +101,8 @@ export async function getCourseMembers(courseId: string): Promise<CourseMemberWi
           username: schema.profile.username,
           avatarUrl: schema.profile.avatarUrl,
           email: schema.profile.email
-        }
+        },
+        ...latestGrantSourceColumns(courseId)
       })
       .from(schema.groupmember)
       .innerJoin(schema.course, eq(schema.course.groupId, schema.groupmember.groupId))
@@ -100,7 +117,7 @@ export async function getCourseMembers(courseId: string): Promise<CourseMemberWi
 }
 
 /**
- * Course work is its lessons and its exercises, matching `calcCourseProgress`.
+ * Course work is its lessons, its exercises and its activities, matching `calcCourseProgress`.
  * An exercise belongs to the course directly or through its lesson, and an
  * exercise submission is keyed by groupmember rather than profile.
  */
@@ -113,7 +130,8 @@ function progressSummaryLateral(courseId: string): SQL {
       LEFT JOIN lesson el ON el.id = ex.lesson_id
       WHERE (ex.course_id = ${courseId} OR el.course_id = ${courseId})
         AND ex.completion_policy != 'none'
-    )
+    ) +
+    (SELECT COUNT(*) FROM course_activity ca WHERE ca.course_id = ${courseId})
   )::int`;
 
   const completedItems = sql<number>`(
@@ -133,6 +151,12 @@ function progressSummaryLateral(courseId: string): SQL {
       WHERE (ex.course_id = ${courseId} OR el.course_id = ${courseId})
         AND ex.completion_policy != 'none'
         AND ${isExerciseCompletedSql('ex', { groupMemberId: sql`${schema.groupmember.id}` })}
+    ) +
+    (
+      SELECT COUNT(*)
+      FROM course_activity ca
+      WHERE ca.course_id = ${courseId}
+        AND ${isActivityCompletedSql('ca', sql`${schema.groupmember.profileId}`)}
     )
   )::int`;
 
@@ -170,11 +194,13 @@ function progressExpressions(): { bucket: SQL; percent: SQL; rank: SQL } {
   };
 }
 
-/** Login events only; `session.updated_at` is pruned on expiry and so cannot answer "never". */
+/** Login events in the course's organization; `session.updated_at` is global and pruned on expiry. */
 const lastLoginAtSql = sql<string | null>`(
   SELECT MAX(le.logged_in_at)
   FROM analytics_login_events le
+  JOIN ${schema.group} login_group ON login_group.id = ${schema.groupmember.groupId}
   WHERE le.user_id = ${schema.groupmember.profileId}
+    AND le.organization_id = login_group.organization_id
 )`;
 
 function stalenessCondition(window: TCoursePeopleActivityWindow): SQL {
@@ -222,12 +248,16 @@ export async function getPaginatedCourseMembers(
   courseId: string,
   options: PaginatedCourseMembersOptions
 ): Promise<PaginatedCourseMembersResult> {
-  const { page, limit, search, roleId, certificateEarned, sortBy, sortOrder } = options;
+  const { page, limit, search, email, roleId, source, certificateEarned, sortBy, sortOrder } = options;
   const progress = sortBy ?? 'role';
   const { bucket, percent } = progressExpressions();
 
   try {
     const conditions: SQL[] = [eq(schema.course.id, courseId)];
+
+    if (source) {
+      conditions.push(sourceCondition(courseId, source));
+    }
 
     if (roleId) {
       conditions.push(eq(schema.groupmember.roleId, roleId));
@@ -275,6 +305,17 @@ export async function getPaginatedCourseMembers(
       }
     }
 
+    if (email) {
+      const normalizedEmail = email.trim().toLowerCase();
+
+      conditions.push(
+        or(
+          eq(sql`lower(${schema.groupmember.email})`, normalizedEmail),
+          eq(sql`lower(${schema.profile.email})`, normalizedEmail)
+        )!
+      );
+    }
+
     const whereClause = and(...conditions)!;
     const lateral = progressSummaryLateral(courseId);
     const countNeedsProgress = Boolean(options.progress) || progress === 'progress';
@@ -295,6 +336,7 @@ export async function getPaginatedCourseMembers(
 
     const rows = await db
       .select({
+        ...latestGrantSourceColumns(courseId),
         member: schema.groupmember,
         profile: {
           id: schema.profile.id,
@@ -321,6 +363,9 @@ export async function getPaginatedCourseMembers(
       items: rows.map((row) => ({
         ...row.member,
         profile: row.profile || null,
+        enrollmentSource: row.enrollmentSource,
+        enrollmentSourcePathPublicId: row.enrollmentSourcePathPublicId,
+        enrollmentSourceCohortId: row.enrollmentSourceCohortId,
         progressPercent: Number(row.progressPercent ?? 0),
         progressBucket: (row.progressBucket as TCoursePeopleProgress | null) ?? null,
         lastLoginAt: row.lastLoginAt ?? null,
@@ -347,21 +392,11 @@ export async function getPaginatedCourseMembers(
  */
 export async function getCourseMember(
   courseId: string,
-  memberId: string
-): Promise<
-  | (TGroupmember & {
-      profile: {
-        id: string;
-        fullname: string | null;
-        username: string | null;
-        avatarUrl: string | null;
-        email: string | null;
-      } | null;
-    })
-  | null
-> {
+  memberId: string,
+  dbClient: DbOrTxClient = db
+): Promise<CourseMemberWithProfile | null> {
   try {
-    const result = await db
+    const result = await dbClient
       .select({
         member: schema.groupmember,
         profile: {
@@ -370,7 +405,8 @@ export async function getCourseMember(
           username: schema.profile.username,
           avatarUrl: schema.profile.avatarUrl,
           email: schema.profile.email
-        }
+        },
+        ...latestGrantSourceColumns(courseId)
       })
       .from(schema.groupmember)
       .innerJoin(schema.course, eq(schema.course.groupId, schema.groupmember.groupId))
@@ -384,7 +420,10 @@ export async function getCourseMember(
 
     return {
       ...result[0].member,
-      profile: result[0].profile || null
+      profile: result[0].profile || null,
+      enrollmentSource: result[0].enrollmentSource,
+      enrollmentSourcePathPublicId: result[0].enrollmentSourcePathPublicId,
+      enrollmentSourceCohortId: result[0].enrollmentSourceCohortId
     };
   } catch (error) {
     console.error('getCourseMember error:', error);
@@ -397,9 +436,9 @@ export async function getCourseMember(
  * @param courseId Course ID
  * @returns Group ID or null if not found
  */
-export async function getCourseGroupId(courseId: string): Promise<string | null> {
+export async function getCourseGroupId(courseId: string, dbClient: DbOrTxClient = db): Promise<string | null> {
   try {
-    const result = await db
+    const result = await dbClient
       .select({ groupId: schema.course.groupId })
       .from(schema.course)
       .where(eq(schema.course.id, courseId))
@@ -465,39 +504,33 @@ export async function getCourseTeachers(options: {
 }
 
 /**
- * Adds a course member (person) to a course
- * @param courseId Course ID
- * @param memberData Member data (profileId, roleId, email)
- * @returns Created member
+ * Adds many members to a course's group, all or none: one duplicate fails the whole call with the unique
+ * violation as its cause.
  */
-export async function addCourseMember(
+export async function addCourseMembers(
   courseId: string,
-  memberData: { profileId?: string; roleId: number; email?: string }
-): Promise<TGroupmember> {
+  members: Array<{ profileId?: string; roleId: number; email?: string }>,
+  dbClient: DbOrTxClient = db
+): Promise<TGroupmember[]> {
   try {
-    const groupId = await getCourseGroupId(courseId);
+    const groupId = await getCourseGroupId(courseId, dbClient);
     if (!groupId) {
       throw new Error('Course group not found');
     }
 
-    const [newMember] = await db
-      .insert(schema.groupmember)
-      .values({
-        groupId,
-        profileId: memberData.profileId,
-        roleId: memberData.roleId,
-        email: memberData.email
-      })
-      .returning();
+    const rows = members.map((member) => ({
+      groupId,
+      profileId: member.profileId,
+      roleId: member.roleId,
+      email: member.email
+    }));
 
-    if (!newMember) {
-      throw new Error('Failed to create course member');
-    }
-
-    return newMember;
+    return await (dbClient === db
+      ? db.transaction((tx) => addGroupMembers(rows, tx))
+      : addGroupMembers(rows, dbClient));
   } catch (error) {
-    console.error('addCourseMember error:', error);
-    const message = `Failed to add course member: ${error instanceof Error ? error.message : 'Unknown error'}`;
+    console.error('addCourseMembers error:', error);
+    const message = `Failed to add course members: ${error instanceof Error ? error.message : 'Unknown error'}`;
     throw Object.assign(new Error(message), { cause: error });
   }
 }
@@ -507,24 +540,35 @@ export async function addCourseMember(
  * @param courseId Course ID
  * @param memberId Member ID
  * @param data Partial member data to update
- * @returns Updated member
+ * @param dbClient Optional transaction client
+ * @param expectedRoleId When set, only updates while the stored role still matches
+ * @returns Updated member, or null when missing or the role no longer matches
  */
 export async function updateCourseMember(
   courseId: string,
   memberId: string,
-  data: Partial<TGroupmember>
+  data: Partial<TGroupmember>,
+  dbClient: DbOrTxClient = db,
+  expectedRoleId?: number
 ): Promise<TGroupmember | null> {
   try {
     // Verify member belongs to course
-    const member = await getCourseMember(courseId, memberId);
+    const member = await getCourseMember(courseId, memberId, dbClient);
     if (!member) {
       return null;
     }
 
-    const [updated] = await db
+    // Compare-and-set on the role when the caller decided grants from it.
+    const conditions = [eq(schema.groupmember.id, memberId), eq(schema.groupmember.groupId, member.groupId)];
+
+    if (expectedRoleId !== undefined) {
+      conditions.push(eq(schema.groupmember.roleId, expectedRoleId));
+    }
+
+    const [updated] = await dbClient
       .update(schema.groupmember)
       .set(data)
-      .where(and(eq(schema.groupmember.id, memberId), eq(schema.groupmember.groupId, member.groupId)))
+      .where(and(...conditions))
       .returning();
 
     return updated || null;
@@ -541,17 +585,26 @@ export async function updateCourseMember(
  * @param memberId Member ID
  * @returns Deleted member or null if not found
  */
-export async function deleteCourseMember(courseId: string, memberId: string): Promise<TGroupmember | null> {
+export async function deleteCourseMember(
+  courseId: string,
+  memberId: string,
+  dbClient: DbOrTxClient = db,
+  hooks: ResetStudentCourseProgressHooks = {}
+): Promise<TGroupmember | null> {
   try {
     // Verify member belongs to course
-    const member = await getCourseMember(courseId, memberId);
+    const member = await getCourseMember(courseId, memberId, dbClient);
     if (!member) {
       return null;
     }
 
-    return await db.transaction(async (tx) => {
+    return await dbClient.transaction(async (tx) => {
       if (member.roleId === ROLE.STUDENT && member.profileId) {
-        await deleteStudentCourseProgress(tx, { courseId, groupMemberId: memberId, profileId: member.profileId });
+        await deleteStudentCourseProgress(
+          tx,
+          { courseId, groupMemberId: memberId, profileId: member.profileId },
+          hooks
+        );
       }
 
       await tx.delete(schema.questionAnswer).where(eq(schema.questionAnswer.groupMemberId, memberId));
@@ -644,8 +697,10 @@ export async function claimMemberCertificateEarned(memberId: string, earnedAt: s
 }
 
 /**
- * Atomically marks the member's course completion as announced.
- * Returns true when this caller won the claim, so `course.completed` fires exactly once.
+ * Atomically records the learner's first completion of a course membership.
+ * Returns true when this caller won the claim, so first-completion side effects
+ * such as `course.completed` run exactly once. Never cleared by later progress
+ * changes, only by a progress reset.
  */
 export async function claimMemberCompleted(memberId: string, completedAt: string): Promise<boolean> {
   try {
@@ -658,6 +713,51 @@ export async function claimMemberCompleted(memberId: string, completedAt: string
   } catch (error) {
     console.error('claimMemberCompleted error:', error);
     throw new Error(`Failed to claim course completion: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
+}
+
+/**
+ * Memberships whose earned certificate is not reflected in
+ * `groupmember.completed_at`: none recorded, or a later one recorded by an
+ * evaluation that ran before the copy. A certificate is only ever earned on
+ * completion, so its date is the completion date. Optionally limited to one
+ * organization.
+ */
+function earnedCertificatesMissingCompletionSql(organizationId?: string): SQL {
+  const inOrganization = organizationId
+    ? sql`gm.group_id IN (SELECT g.id FROM ${schema.group} g WHERE g.organization_id = ${organizationId})`
+    : sql`true`;
+
+  return sql`
+    gm.certificate_earned_at IS NOT NULL
+    AND (gm.completed_at IS NULL OR gm.completed_at > gm.certificate_earned_at)
+    AND ${inOrganization}
+  `;
+}
+
+/**
+ * Sets `completed_at` to `certificate_earned_at` wherever an earned
+ * certificate is not reflected in it. Idempotent. Returns how many
+ * memberships changed.
+ */
+export async function copyEarnedCertificatesToCompletion(
+  options: { organizationId?: string } = {},
+  dbClient: DbOrTxClient = db
+): Promise<number> {
+  try {
+    const rows = await dbClient.execute<{ id: string }>(sql`
+      UPDATE ${schema.groupmember} gm
+      SET completed_at = gm.certificate_earned_at
+      WHERE ${earnedCertificatesMissingCompletionSql(options.organizationId)}
+      RETURNING gm.id
+    `);
+
+    return rows.length;
+  } catch (error) {
+    console.error('copyEarnedCertificatesToCompletion error:', error);
+    throw new Error(
+      `Failed to copy earned certificates to completion: ${error instanceof Error ? error.message : 'Unknown error'}`
+    );
   }
 }
 
@@ -677,5 +777,34 @@ export async function setMemberCertificationEmailSent(memberId: string, sentAt: 
     throw new Error(
       `Failed to set certification email sent: ${error instanceof Error ? error.message : 'Unknown error'}`
     );
+  }
+}
+
+/**
+ * The course membership for `email`, matched on the member's own email or their profile's, or null.
+ */
+export async function getCourseMemberIdByEmail(courseId: string, email: string): Promise<string | null> {
+  try {
+    const normalizedEmail = email.trim().toLowerCase();
+    const [row] = await db
+      .select({ id: schema.groupmember.id })
+      .from(schema.groupmember)
+      .innerJoin(schema.course, eq(schema.course.groupId, schema.groupmember.groupId))
+      .leftJoin(schema.profile, eq(schema.profile.id, schema.groupmember.profileId))
+      .where(
+        and(
+          eq(schema.course.id, courseId),
+          or(
+            eq(sql`lower(${schema.groupmember.email})`, normalizedEmail),
+            eq(sql`lower(${schema.profile.email})`, normalizedEmail)
+          )
+        )
+      )
+      .limit(1);
+
+    return row?.id ?? null;
+  } catch (error) {
+    console.error('getCourseMemberIdByEmail error:', error);
+    throw new Error('Failed to look up course member');
   }
 }

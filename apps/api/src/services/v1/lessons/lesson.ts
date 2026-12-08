@@ -11,7 +11,7 @@ import { createAssetUsage, deleteAssetUsagesByTargetSlots } from '@cio/db/querie
 import { db } from '@cio/db/drizzle';
 import { getLessonById } from '@cio/db/queries/lesson';
 import { getCourseOrganizationId } from '@cio/db/queries/tag';
-import { assertAutomationActor } from '@api/services/v1/shared';
+import { assertAutomationActor, assertSectionInCourse } from '@api/services/v1/shared';
 import { AppError, ErrorCodes } from '@api/utils/errors';
 import { resolveLessonVideos, type ResolvedLessonVideo } from './videos';
 
@@ -81,9 +81,13 @@ export async function createPublicApiLessonService(
   assertAutomationActor(actorId);
   await assertCourseBelongsToOrganization(orgId, params.courseId);
 
+  if (payload.sectionId) {
+    await assertSectionInCourse(params.courseId, payload.sectionId);
+  }
+
   const videos = payload.videos?.length ? await resolveLessonVideos(orgId, actorId, payload.videos) : undefined;
 
-  const lesson = await createLesson(
+  const { createdVia: _internalCreatedVia, ...lesson } = await createLesson(
     params.courseId,
     {
       title: payload.title,
@@ -94,7 +98,7 @@ export async function createPublicApiLessonService(
       public: payload.public,
       ...(videos ? { videos } : {})
     },
-    { actorProfileId: actorId, ...attribution }
+    { actorProfileId: actorId, createdVia: attribution.source === 'mcp' ? 'mcp' : 'public_api', ...attribution }
   );
 
   if (videos) {
@@ -117,7 +121,7 @@ export async function updatePublicApiLessonService(
 
   const videos = payload.videos ? await resolveLessonVideos(orgId, actorId, payload.videos) : undefined;
 
-  const lesson = await updateLessonService(
+  const { createdVia: _internalCreatedVia, ...lesson } = await updateLessonService(
     params.lessonId,
     {
       title: payload.title,
@@ -125,6 +129,8 @@ export async function updatePublicApiLessonService(
       isUnlocked: payload.isUnlocked,
       public: payload.public,
       lessonAt: payload.lessonAt,
+      completionPolicy: payload.completionPolicy,
+      videoWatchThreshold: payload.videoWatchThreshold,
       ...(videos ? { videos } : {})
     },
     { actorProfileId: actorId, ...attribution }

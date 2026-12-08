@@ -27,6 +27,13 @@ import { trackLoginHook } from './auth/hooks/track-login';
 import { syncProfileEmailVerificationFromAuthUser } from './queries/auth/profile';
 
 export { mintLoginLinkToken } from './auth/login-link';
+export {
+  setInviteEnrollmentHandler,
+  getInviteEnrollmentHandler,
+  type InviteEnrollmentHandler,
+  type TInviteEnrollmentParams,
+  type TInviteEnrollmentResult
+} from './auth/invite-handler';
 
 /**
  * Cloud (multi-tenant) only. Routes OAuth/SSO callbacks to the canonical
@@ -175,4 +182,5 @@ export {
   type OAuthResourceKind
 } from './auth/oauth/verify-access-token';
 export { OAUTH_API_SCOPES, OAUTH_SCOPES } from './auth/oauth/oauth-scopes';
-export { MCP_RESOURCE, OAUTH_ISSUER, PUBLIC_API_RESOURCE } from './constants';
+export { isTrustedOAuthClient } from './auth/oauth/trusted-clients';
+export { MCP_RESOURCE, OAUTH_ISSUER, OAUTH_TRUSTED_CLIENT_IDS, PUBLIC_API_RESOURCE } from './constants';

@@ -3,16 +3,18 @@
   import { goto } from '$app/navigation';
   import * as Sidebar from '@cio/ui/base/sidebar';
   import * as Block from '@cio/ui/custom/block';
+  import { Empty } from '@cio/ui/custom/empty';
   import { CourseSidebar } from '$features/course/components/sidebar';
   import { CourseHeader } from '$features/course/components';
+  import { learnerPathStore } from '$features/learning-path/api/learning-path.svelte';
   import type { Course } from '$features/course/types';
-  import * as Dialog from '@cio/ui/base/dialog';
   import { Button } from '@cio/ui/base/button';
-  import { Confetti } from '$features/ui';
+  import { Confetti, NotPermittedModal } from '$features/ui';
   import { courseApi } from '$features/course/api';
   import { switchToOwnerOrg } from '$features/org/utils/owner-org';
   import ContentCreateModal from '$features/course/components/content/content-create-modal.svelte';
   import CourseCompletionModal from '$features/course/components/ceritficate/course-completion-modal.svelte';
+  import CopyCourseModal from '$features/course/components/copy-course-modal.svelte';
   import { aiAssistantPanelDefinition, ContentAskAiBar, AI_ASSISTANT_PANEL_ID } from '$features/ai-assistant';
   import {
     getContentAskAiBarWidthClass,
@@ -88,6 +90,12 @@
 
   const isCourseReady = $derived(loadedCourseId === courseId && !!courseApi.group.id);
 
+  onMount(() => {
+    if ($profile.id && $currentOrg.id) {
+      learnerPathStore.ensureLoadedFor($currentOrg.id, $profile.id);
+    }
+  });
+
   const user: CourseMember | undefined = $derived(
     courseApi.group.people.find((person) => person.profileId === $profile.id)
   );
@@ -95,40 +103,54 @@
 
   const serverAuthorizedCourse = $derived(data.course?.id === courseId);
 
-  const isPermitted = $derived.by(() => {
-    if (!isCourseReady) return false;
+  const isForbidden = $derived.by(() => {
+    if (courseApi.isForbidden) return true;
+    if (!isCourseReady || !canCheck) return false;
 
-    if (!canCheck) return true;
+    if ($isOrgAdmin === null) return false;
 
-    if ($isOrgAdmin === null) return true;
+    if ($isOrgAdmin || user) return false;
 
-    if ($isOrgAdmin || user) return true;
-
-    return serverAuthorizedCourse;
+    return !serverAuthorizedCourse;
   });
+
+  // Fall back to the `/org/*` placeholder only while the org is still loading; the org layout
+  // swaps `*` for the current siteName once it resolves.
+  const forbiddenHref = $derived.by(() => {
+    if ($isCourseLearnerView) return '/lms/mylearning';
+
+    const siteName = $currentOrg.siteName;
+
+    return siteName ? `/org/${siteName}` : '/org/*';
+  });
+
+  function handleForbiddenGo() {
+    goto(forbiddenHref);
+  }
 
   const isExercisePage = $derived(!!data.exerciseId);
 
   const lessonId = $derived(page.params.lessonId as string | undefined);
   const exerciseId = $derived((page.params.exerciseId as string | undefined) ?? data.exerciseId);
-  const isLessonOrExercisePage = $derived(Boolean(lessonId || exerciseId));
-  const isLessonEditMode = $derived(page.url.searchParams.get('mode') === 'edit');
+  const activityId = $derived(page.params.activityId as string | undefined);
+  const isContentPage = $derived(Boolean(lessonId || exerciseId || activityId));
+  const isEditMode = $derived(page.url.searchParams.get('mode') === 'edit');
 
-  const contentAskAiWidthClass = $derived(getContentAskAiBarWidthClass({ lessonId, isLessonEditMode }));
+  const contentAskAiWidthClass = $derived(getContentAskAiBarWidthClass({ lessonId, activityId, isEditMode }));
 
   const isContentLockedForStudent = $derived(
     isCourseContentLockedForStudent(
       courseApi.course,
-      lessonId ?? exerciseId,
-      lessonId ? ContentType.Lesson : exerciseId ? ContentType.Exercise : null
+      lessonId ?? exerciseId ?? activityId,
+      lessonId ? ContentType.Lesson : exerciseId ? ContentType.Exercise : activityId ? ContentType.Activity : null
     )
   );
 
-  const isEditingLesson = $derived(currentPath.includes('/lessons/') && isLessonEditMode);
+  const isEditingLesson = $derived(currentPath.includes('/lessons/') && isEditMode);
 
   const showContentAskAiBar = $derived(
     isCourseReady &&
-      isLessonOrExercisePage &&
+      isContentPage &&
       IS_AI_ENABLED &&
       !($isCourseLearnerView && isContentLockedForStudent) &&
       sidePanel.activePanelId !== AI_ASSISTANT_PANEL_ID &&
@@ -140,7 +162,7 @@
     isCourseMobileBottomNavVisible({
       isCourseLearnerView: $isCourseLearnerView,
       isMobile: isMobileStore.current,
-      isLessonOrExercisePage,
+      isContentPage,
       courseProgress
     })
   );
@@ -220,30 +242,12 @@
   <title>{courseApi.course?.title || 'ClassroomIO Course'}</title>
 </svelte:head>
 
-{#if isCourseReady}
-  <Dialog.Root open={!isPermitted}>
-    <Dialog.Content class="w-96">
-      <Dialog.Header>
-        <Dialog.Title>{$t('course.not_permitted.header')}</Dialog.Title>
-      </Dialog.Header>
-      <div>
-        <p class="text-md text-center dark:text-white">
-          {$t('course.not_permitted.body')}
-        </p>
-
-        <div class="mt-5 flex justify-center">
-          <Button
-            onclick={() => {
-              goto('/org/*');
-            }}
-          >
-            {$t('course.not_permitted.button')}
-          </Button>
-        </div>
-      </div>
-    </Dialog.Content>
-  </Dialog.Root>
-{/if}
+<NotPermittedModal
+  open={isForbidden}
+  entityType="course"
+  buttonText={$isCourseLearnerView ? $t('common.back_to_my_learning') : $t('course.not_permitted.button')}
+  onAction={handleForbiddenGo}
+/>
 
 <Sidebar.Provider
   bind:open={sidebarOpen}
@@ -264,8 +268,29 @@
     <CourseHeader />
     <ContentCreateModal />
     <CourseCompletionModal />
+    <CopyCourseModal />
 
-    {#if !isCourseReady}
+    {#if isForbidden}
+      <div class="mx-auto flex h-[calc(100vh-56px)] w-full items-center justify-center p-6">
+        <Empty title={$t('course.not_permitted.header')} description={$t('course.not_permitted.body')} variant="page">
+          <div class="mt-4 flex justify-center">
+            <Button onclick={handleForbiddenGo} variant="outline">
+              {$isCourseLearnerView ? $t('common.back_to_my_learning') : $t('course.not_permitted.button')}
+            </Button>
+          </div>
+        </Empty>
+      </div>
+    {:else if courseApi.isNotFound}
+      <div class="mx-auto flex h-[calc(100vh-56px)] w-full items-center justify-center p-6">
+        <Empty title={$t('course.not_found.header')} description={$t('course.not_found.body')} variant="page">
+          <div class="mt-4 flex justify-center">
+            <Button onclick={handleForbiddenGo} variant="outline">
+              {$isCourseLearnerView ? $t('common.back_to_my_learning') : $t('course.not_permitted.button')}
+            </Button>
+          </div>
+        </Empty>
+      </div>
+    {:else if !isCourseReady}
       <div class="mx-auto flex h-[calc(100vh-56px)] w-full items-center justify-center">
         <Block.Loader
           blockText={false}

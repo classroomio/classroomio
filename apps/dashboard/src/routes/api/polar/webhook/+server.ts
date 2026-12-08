@@ -1,14 +1,16 @@
 import { OrgPlanApiServer } from '$features/org/api/org-plan.server';
+import { summarizePlanForLog } from '$features/org/utils/org-plan-utils';
 import { CreditPurchaseApiServer } from '$features/agent/api/credit-purchase.server';
 import { EARLY_ADOPTER_CLAIM_CHECKOUT_KIND, PLAN, TOKEN_PACK } from '@cio/utils/plans';
 import type { TCreateOrgPlan, TEarlyAdopterSubscriptionEvent } from '@cio/utils/validation/organization';
 import type {
+  PolarOrderWebhookData,
   PolarOrderWebhookPayload,
   PolarSubscriptionWebhookPayload,
   PolarWebhookPayload,
   SubscriptionData
 } from '$lib/utils/types/polar';
-import { verifyPolarWebhook } from '$lib/utils/functions/polar-webhook.server';
+import { readMetadataText, verifyPolarWebhook } from '$lib/utils/functions/polar-webhook.server';
 import { env } from '$env/dynamic/private';
 import type { RequestHandler } from './$types';
 
@@ -96,7 +98,7 @@ async function recordEarlyAdopterPurchase(type: string, data: SubscriptionData) 
 
 function getOrgPlanData(data: SubscriptionData): TCreateOrgPlan | null {
   const metadata = data.metadata;
-  const triggeredByRaw = metadata?.triggeredBy?.trim();
+  const triggeredByRaw = readMetadataText(metadata?.triggeredBy);
   const triggeredBy = triggeredByRaw ? Number.parseInt(triggeredByRaw, 10) : Number.NaN;
 
   if (
@@ -138,13 +140,31 @@ async function recordPastDue(subscriptionId: string, data: SubscriptionData) {
     return;
   }
 
-  console.log('Subscription past due recorded', result.plan);
+  console.log('Subscription past due recorded', summarizePlanForLog(result.plan));
+}
+
+function isFullyRefunded(order: PolarOrderWebhookData) {
+  return order.status === 'refunded';
 }
 
 async function onPayload(payload: PolarWebhookPayload) {
   console.log('Polar webhook', payload.type);
 
   if (isOrderPayload(payload)) {
+    if (payload.type === 'order.refunded') {
+      const refundedOrder = payload.data;
+
+      if (refundedOrder.metadata?.kind === 'token_pack' && isFullyRefunded(refundedOrder)) {
+        const refundResult = await CreditPurchaseApiServer.refundPurchase({ providerOrderId: refundedOrder.id });
+
+        if (!refundResult) {
+          throw new Error('Credit purchase refund request failed');
+        }
+      }
+
+      return;
+    }
+
     if (payload.type !== 'order.paid') {
       return;
     }
@@ -169,7 +189,7 @@ async function onPayload(payload: PolarWebhookPayload) {
     const totalCents = order.totalAmount ?? order.amount ?? 0;
     const unitPriceCents = quantity > 0 ? Math.round(totalCents / quantity) : totalCents;
 
-    const triggeredByRaw = md.triggeredBy?.trim();
+    const triggeredByRaw = readMetadataText(md.triggeredBy);
     let triggeredBy: string | undefined;
 
     if (
@@ -179,19 +199,19 @@ async function onPayload(payload: PolarWebhookPayload) {
       triggeredBy = triggeredByRaw;
     }
 
-    try {
-      await CreditPurchaseApiServer.recordPurchase({
-        orgId: md.orgId,
-        triggeredBy,
-        providerOrderId: order.id,
-        tokens,
-        quantity,
-        unitPriceCents,
-        currency: order.currency ?? 'USD',
-        payload: order as unknown as Record<string, unknown>
-      });
-    } catch (error) {
-      console.error('Error recording credit purchase', error);
+    const purchaseResult = await CreditPurchaseApiServer.recordPurchase({
+      orgId: md.orgId,
+      triggeredBy,
+      providerOrderId: order.id,
+      tokens,
+      quantity,
+      unitPriceCents,
+      currency: order.currency ?? 'USD',
+      payload: order as unknown as Record<string, unknown>
+    });
+
+    if (!purchaseResult) {
+      throw new Error('Credit purchase record request failed');
     }
 
     return;
@@ -235,7 +255,7 @@ async function onPayload(payload: PolarWebhookPayload) {
 
         try {
           const result = await OrgPlanApiServer.createOrgPlan(planData);
-          console.log('Subscription created', result);
+          console.log('Subscription created', summarizePlanForLog(result));
         } catch (error) {
           console.error('Error creating org plan', error);
         }
@@ -257,7 +277,7 @@ async function onPayload(payload: PolarWebhookPayload) {
             throw new Error('Organization plan activation request failed');
           }
 
-          console.log('Subscription activated', result);
+          console.log('Subscription activated', summarizePlanForLog(result));
         } catch (error) {
           console.error('Error activating org plan', error);
           throw error;
@@ -268,7 +288,7 @@ async function onPayload(payload: PolarWebhookPayload) {
             subscriptionId,
             payload: data as unknown as Record<string, unknown>
           });
-          console.log('Subscription state recorded', result);
+          console.log('Subscription state recorded', summarizePlanForLog(result));
         } catch (error) {
           console.error('Error recording subscription state', error);
         }
@@ -290,7 +310,7 @@ async function onPayload(payload: PolarWebhookPayload) {
           throw new Error('Organization plan activation request failed');
         }
 
-        console.log('Subscription activated', result);
+        console.log('Subscription activated', summarizePlanForLog(result));
       } catch (error) {
         console.error('Error activating org plan', error);
         throw error;
@@ -308,7 +328,7 @@ async function onPayload(payload: PolarWebhookPayload) {
           subscriptionId,
           payload: data as unknown as Record<string, unknown>
         });
-        console.log('Subscription state recorded', result);
+        console.log('Subscription state recorded', summarizePlanForLog(result));
       } catch (error) {
         console.error('Error recording subscription state', error);
       }
@@ -320,7 +340,7 @@ async function onPayload(payload: PolarWebhookPayload) {
           subscriptionId,
           payload: data as unknown as Record<string, unknown>
         });
-        console.log('Subscription revoked', result);
+        console.log('Subscription revoked', summarizePlanForLog(result));
       } catch (error) {
         console.error('Error revoking org plan', error);
       }

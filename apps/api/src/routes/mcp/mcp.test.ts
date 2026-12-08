@@ -41,7 +41,11 @@ describe('POST /mcp', () => {
   beforeEach(() => {
     mocks.authenticateKey.mockReset();
     mocks.authenticateOAuth.mockReset();
-    mocks.authenticateOAuth.mockResolvedValue({ id: 'key-1', type: 'mcp', organizationId: 'org-1' });
+    mocks.authenticateOAuth.mockResolvedValue({
+      key: { id: 'key-1', type: 'mcp', organizationId: 'org-1', scopes: ['public_api:*'] },
+      clientId: 'client-1',
+      planName: null
+    });
     dispatched.mockReset();
     dispatched.mockImplementation(
       () =>
@@ -84,7 +88,11 @@ describe('POST /mcp', () => {
   });
 
   it('refuses credentials that were not issued for MCP', async () => {
-    mocks.authenticateOAuth.mockResolvedValue({ id: 'key-1', type: 'api', organizationId: 'org-1' });
+    mocks.authenticateOAuth.mockResolvedValue({
+      key: { id: 'key-1', type: 'api', organizationId: 'org-1' },
+      clientId: 'client-1',
+      planName: 'free'
+    });
 
     const response = await rpc('initialize', {}, { Authorization: 'Bearer eyJhbGciOi' });
 
@@ -92,7 +100,12 @@ describe('POST /mcp', () => {
   });
 
   it('authenticates cio_ credentials as automation keys', async () => {
-    mocks.authenticateKey.mockResolvedValue({ id: 'key-2', type: 'mcp', organizationId: 'org-1' });
+    mocks.authenticateKey.mockResolvedValue({
+      id: 'key-2',
+      type: 'mcp',
+      organizationId: 'org-1',
+      scopes: ['public_api:*']
+    });
 
     const response = await rpc('initialize', {}, { Authorization: 'Bearer cio_mcp_abc' });
 

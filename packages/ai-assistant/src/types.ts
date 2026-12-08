@@ -41,6 +41,9 @@ export interface AgentContext {
   lessonContent?: string;
   exerciseId?: string;
   exerciseTitle?: string;
+  activityId?: string;
+  activityTitle?: string;
+  activityInstructions?: string;
   studentSubmission?: unknown;
   documentId?: string;
   documentText?: string;
@@ -138,6 +141,11 @@ export const ToolName = {
   MOVE_LESSON_BLOCK: 'move_lesson_block',
   ADD_LESSON_SLIDES_BLOCK: 'add_lesson_slides_block',
   ADD_LESSON_IMAGE_BLOCK: 'add_lesson_image_block',
+  WRITE_LESSON_CHART_BLOCK: 'write_lesson_chart_block',
+  WRITE_LESSON_FLASHCARDS_BLOCK: 'write_lesson_flashcards_block',
+  WRITE_LESSON_TABS_BLOCK: 'write_lesson_tabs_block',
+  WRITE_LESSON_MULTIPLE_CHOICE_BLOCK: 'write_lesson_multiple_choice_block',
+  WRITE_LESSON_PROCESS_BLOCK: 'write_lesson_process_block',
   UPDATE_LESSON_BLOCK_SETTINGS: 'update_lesson_block_settings',
   UPDATE_LESSON_BLOCK_REQUIREMENTS: 'update_lesson_block_requirements',
   DETACH_LESSON_BLOCK: 'detach_lesson_block',
@@ -163,7 +171,8 @@ export const ToolName = {
   READ_LESSON: 'read_lesson',
   READ_EXERCISE: 'read_exercise',
   READ_MY_SUBMISSIONS: 'read_my_submissions',
-  SEARCH_COURSE: 'search_course'
+  SEARCH_COURSE: 'search_course',
+  GET_STUDENT_LEARNING_PATHS: 'get_student_learning_paths'
 } as const;
 
 export type ToolName = (typeof ToolName)[keyof typeof ToolName];

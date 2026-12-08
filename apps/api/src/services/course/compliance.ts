@@ -3,6 +3,9 @@ import {
   createCourseCertificateIssue,
   createCourseCompletionNotificationEvent,
   createCourseCompletionRecord,
+  createCourseCompletionRecords,
+  getComplianceSettingsByCourseIds,
+  getComplianceCycleStartIso,
   getCourseComplianceHistoryRows,
   getCourseCurrentComplianceRows,
   getLatestComplianceRecordsByProfiles,
@@ -16,7 +19,9 @@ import {
 } from '@cio/db/queries/course/compliance';
 import { db, type DbOrTxClient } from '@cio/db/drizzle';
 import { getCourseById } from '@cio/db/queries/course';
-import { getExerciseMaxPoints, getStudentExerciseSubmissions } from '@cio/db/queries/course/exercise-results';
+import { deleteActivityCompletions, getActivitiesByCourseId } from '@cio/db/queries/activity/activity';
+import { getScormActivityStatsForProfile } from '@cio/db/queries/scorm/report';
+import { resetActivityLearnerState } from '@cio/core/services/activity/providers';
 
 import { ROLE } from '@cio/utils/constants';
 import type {
@@ -25,13 +30,20 @@ import type {
   TCourseComplianceWaive
 } from '@cio/utils/validation/course/compliance';
 import type { TCourseCompletionRecord } from '@cio/db/types';
+import { getExerciseMaxPoints, getStudentExerciseSubmissions } from '@cio/db/queries/course/exercise-results';
 import { getProfileByGroupMemberId } from '@cio/db/queries/course/people';
-import { getUserCourseRole } from '@cio/db/queries/group/group';
+import { getGroupMemberIdByCourseAndProfile, getUserCourseRole } from '@cio/db/queries/group/group';
 import { getCourseCertificationRow } from '@cio/db/queries/course/course';
 import { emitCourseWebhookEvent, emitWebhookEvent } from '@cio/core/services/webhook/emit';
 import type { TWebhookComplianceTrigger } from '@cio/utils/constants/webhook';
+import { syncCourseProgressInLearningPaths } from '@api/services/learning-path';
 import { orgHasCertificatesEnabled } from './certificate-plan';
 import { buildCertificateWebhookInput, evaluateCourseCertification } from './completion';
+import { getCourseOrganizationId } from '@cio/db/queries/tag';
+import { verifyCodeExists } from '@cio/db/queries/certificate/certificate';
+import { generateVerifyCode } from '@cio/utils/certificate/verify-code';
+
+export type ComplianceSyncSource = 'submission' | 'lesson' | 'activity';
 
 type ComplianceStatus =
   | 'not_started'
@@ -48,6 +60,28 @@ function ensureFutureOrPresentIsoDate(dateIso: string, field: string) {
   const date = new Date(dateIso);
   if (Number.isNaN(date.getTime())) {
     throw new AppError('Invalid date provided', ErrorCodes.VALIDATION_ERROR, 400, field);
+  }
+}
+
+/**
+ * Refreshes learning-path caches after compliance latest-cycle statuses
+ * change. A course counts as done on a path by its recorded completion, so
+ * waivers, resets, extensions, expiries and reminder-scan flips must sync the
+ * same way learner events do. Request handlers call it fire-and-forget (the
+ * writes already committed); cron callers await it.
+ */
+async function syncLearningPathsForComplianceProfiles(courseId: string, profileIds: string[]): Promise<void> {
+  if (profileIds.length === 0) {
+    return;
+  }
+
+  const outcomes = await Promise.allSettled(
+    profileIds.map((profileId) => syncCourseProgressInLearningPaths(courseId, profileId))
+  );
+
+  const failed = outcomes.filter((outcome) => outcome.status === 'rejected').length;
+  if (failed > 0) {
+    console.error('Failed to sync learning path progress after a compliance change:', { courseId, failed });
   }
 }
 
@@ -127,7 +161,14 @@ async function emitComplianceCompletionWebhookEvents(params: {
   previousStatus: string;
   completedAt: string;
   validUntil: string;
-  certificateIssue: { id: string; issuedAt: string; expiresAt: string; cycleNumber: number; status: string } | null;
+  certificateIssue: {
+    id: string;
+    issuedAt: string;
+    expiresAt: string | null;
+    cycleNumber: number;
+    status: string;
+    verifyCode: string | null;
+  } | null;
 }) {
   const { courseId, groupMemberId, profileId, record, certificateIssue, completedAt, validUntil } = params;
 
@@ -156,7 +197,8 @@ async function emitComplianceCompletionWebhookEvents(params: {
     id: null,
     cycleNumber: record.cycleNumber,
     expiresAt: validUntil,
-    status: 'valid'
+    status: 'valid',
+    verifyCode: null
   };
   const certificate = buildCertificateWebhookInput({ courseRow, profileId, issuedAt, stored });
 
@@ -220,7 +262,9 @@ async function getTargetStudentMembers(courseId: string, profileIds?: string[]) 
  * record creation (enrollment itself is still allowed). Throws only when a
  * deadline is present but malformed.
  */
-function getComplianceInitialDueDate(course: Awaited<ReturnType<typeof getComplianceCourseOrThrow>>): string | null {
+function getComplianceInitialDueDate(
+  course: Pick<Awaited<ReturnType<typeof getComplianceCourseOrThrow>>, 'certificate'>
+): string | null {
   const dueDate = course.certificate?.deadline ?? null;
 
   if (!dueDate) {
@@ -252,7 +296,43 @@ function getCurrentIncompleteRecord(record: TCourseCompletionRecord | undefined 
   return record;
 }
 
-async function getComplianceExerciseSnapshot(exerciseId: string, groupMemberId: string) {
+async function getComplianceCompletionSnapshot(params: {
+  groupMemberId: string;
+  profileId: string;
+  course: { id: string; format: string };
+  exerciseId?: string | null;
+}): Promise<{ score: number | null; attempts: number | null; minutes?: number | null }> {
+  const { groupMemberId, exerciseId } = params;
+
+  if (!exerciseId) {
+    const activities = await getActivitiesByCourseId(params.course.id);
+    if (activities.length > 0) {
+      const activityIds = activities.map((activity) => activity.id);
+      const sinceIso = await getComplianceCycleStartIso(params.course.id, params.profileId);
+      const stats = await getScormActivityStatsForProfile(activityIds, params.profileId, db, sinceIso);
+      if (stats.length > 0) {
+        const scored = stats.filter((stat) => stat.bestScorePercent !== null);
+        const avgScore =
+          scored.length > 0
+            ? Math.round(scored.reduce((total, stat) => total + (stat.bestScorePercent ?? 0), 0) / scored.length)
+            : null;
+        const totalAttempts = stats.reduce((total, stat) => total + stat.attempts, 0);
+        const totalMinutes = Math.floor(stats.reduce((total, stat) => total + stat.timeSpentSeconds, 0) / 60);
+
+        return {
+          score: avgScore,
+          attempts: totalAttempts,
+          minutes: totalMinutes
+        };
+      }
+    }
+
+    return {
+      score: null,
+      attempts: null
+    };
+  }
+
   const [maxPoints, submissions] = await Promise.all([
     getExerciseMaxPoints(exerciseId),
     getStudentExerciseSubmissions(groupMemberId, exerciseId)
@@ -352,54 +432,75 @@ export async function ensureComplianceEnrollmentRecordsForProfiles(
     };
   }
 
-  let createdCount = 0;
-  for (const courseId of courseIds) {
-    const [course] = await getCourseById(courseId, dbClient);
+  const courses = await getComplianceSettingsByCourseIds([...new Set(courseIds)], dbClient);
 
-    if (!course || course.type !== 'COMPLIANCE' || !course.compliance) {
+  for (const course of courses) {
+    if (course.type !== 'COMPLIANCE' || !course.compliance) {
       continue;
     }
 
-    const initialDueDate = getComplianceInitialDueDate(course);
-    if (!initialDueDate) {
+    const dueDate = getComplianceInitialDueDate(course);
+    if (!dueDate) {
       continue;
     }
 
-    const learners = await getStudentCourseMembersForCompliance(courseId, profileIds, dbClient);
-    for (const learner of learners) {
-      const profileId = learner.member.profileId;
-      if (!profileId) {
-        continue;
-      }
+    const learners = await getStudentCourseMembersForCompliance(course.id, profileIds, dbClient);
+    const groupMemberIdByProfileId = new Map(
+      learners.flatMap(({ member }) => (member.profileId ? [[member.profileId, member.id] as const] : []))
+    );
 
-      const [existingRecord] = await getLatestComplianceRecordsByProfiles(courseId, [profileId], dbClient);
-      if (existingRecord) {
-        continue;
-      }
-
-      const created = await ensureComplianceEnrollmentRecordForLearner(
-        courseId,
-        learner.member.id,
-        profileId,
-        dbClient
-      );
-      if (created) {
-        createdRecords.push(created);
-      }
-      createdCount += 1;
+    if (groupMemberIdByProfileId.size === 0) {
+      continue;
     }
+
+    const existingRecords = await getLatestComplianceRecordsByProfiles(
+      course.id,
+      [...groupMemberIdByProfileId.keys()],
+      dbClient
+    );
+    const profilesWithRecord = new Set(existingRecords.map((record) => record.profileId));
+
+    const created = await createCourseCompletionRecords(
+      [...groupMemberIdByProfileId]
+        .filter(([profileId]) => !profilesWithRecord.has(profileId))
+        .map(([profileId, groupMemberId]) => ({
+          courseId: course.id,
+          groupMemberId,
+          profileId,
+          cycleNumber: 1,
+          status: 'not_started',
+          dueDate,
+          attempts: 0,
+          timeSpentMinutes: 0
+        })),
+      dbClient
+    );
+
+    createdRecords.push(...created);
+  }
+
+  if (dbClient === db && createdRecords.length > 0) {
+    await emitComplianceEnrollmentEvents(createdRecords);
   }
 
   return {
-    createdCount,
+    createdCount: createdRecords.length,
     createdRecords
   };
 }
 
-export async function syncComplianceProgressFromSubmission(
+/**
+ * Syncs a learner's compliance record from course completion state.
+ * Lessons call this after completion; submissions and activities do the same.
+ * A supplied time is the caller's authoritative value and is stored as given;
+ * when omitted the stored value is kept.
+ */
+export async function syncComplianceProgressForMember(
   courseId: string,
-  groupMemberId: string,
-  exerciseId: string
+  profileId: string,
+  source: ComplianceSyncSource = 'submission',
+  timeSpentMinutes?: number,
+  exerciseId?: string | null
 ) {
   const [course] = await getCourseById(courseId);
 
@@ -407,12 +508,13 @@ export async function syncComplianceProgressFromSubmission(
     return null;
   }
 
-  const profile = await getProfileByGroupMemberId(groupMemberId);
-  if (!profile) {
+  const groupMemberId = await getGroupMemberIdByCourseAndProfile(courseId, profileId);
+
+  if (!groupMemberId) {
     return null;
   }
 
-  const activeRecord = await ensureComplianceEnrollmentRecordForLearner(courseId, groupMemberId, profile.id);
+  const activeRecord = await ensureComplianceEnrollmentRecordForLearner(courseId, groupMemberId, profileId);
 
   if (!activeRecord) {
     return {
@@ -421,19 +523,36 @@ export async function syncComplianceProgressFromSubmission(
     };
   }
 
+  const suppliedMinutes =
+    typeof timeSpentMinutes === 'number' && Number.isFinite(timeSpentMinutes) && timeSpentMinutes >= 0
+      ? Math.floor(timeSpentMinutes)
+      : null;
+  const activeMinutes = activeRecord.timeSpentMinutes ?? 0;
+  const progressStartedAt = activeRecord.startedAt ?? new Date().toISOString();
+
   if (!activeRecord.completedAt && activeRecord.status === 'not_started') {
-    await updateCourseCompletionRecord(activeRecord.id, {
+    const progressUpdate: { status: string; startedAt: string; timeSpentMinutes?: number } = {
       status: 'in_progress',
-      startedAt: activeRecord.startedAt ?? new Date().toISOString()
-    });
+      startedAt: progressStartedAt
+    };
+
+    if (suppliedMinutes !== null) {
+      progressUpdate.timeSpentMinutes = suppliedMinutes;
+    }
+
+    await updateCourseCompletionRecord(activeRecord.id, progressUpdate);
     await emitComplianceStatusChanged(activeRecord, {
       status: 'in_progress',
       previousStatus: 'not_started',
       trigger: 'submission'
     });
+  } else if (suppliedMinutes !== null && suppliedMinutes !== activeMinutes) {
+    await updateCourseCompletionRecord(activeRecord.id, {
+      timeSpentMinutes: suppliedMinutes
+    });
   }
 
-  const evaluation = await evaluateCourseCertification(courseId, profile.id);
+  const evaluation = await evaluateCourseCertification(courseId, profileId);
   if (!evaluation.eligibleForCertificate) {
     return {
       status: 'in_progress',
@@ -441,7 +560,7 @@ export async function syncComplianceProgressFromSubmission(
     };
   }
 
-  const latestRecord = await ensureComplianceEnrollmentRecordForLearner(courseId, groupMemberId, profile.id);
+  const latestRecord = await ensureComplianceEnrollmentRecordForLearner(courseId, groupMemberId, profileId);
 
   if (!latestRecord) {
     return {
@@ -459,32 +578,67 @@ export async function syncComplianceProgressFromSubmission(
 
   const completedAt = new Date().toISOString();
   const validUntil = addMonths(completedAt, course.compliance?.retakeIntervalMonths ?? 0);
-  const completionSnapshot = await getComplianceExerciseSnapshot(exerciseId, groupMemberId);
+  const completionSnapshot = await getComplianceCompletionSnapshot({
+    groupMemberId,
+    profileId,
+    course,
+    exerciseId
+  });
+  const finalMinutes = suppliedMinutes ?? completionSnapshot.minutes ?? latestRecord.timeSpentMinutes;
+  const finalScore = completionSnapshot.score ?? latestRecord.score;
+  const finalAttempts = completionSnapshot.attempts ?? latestRecord.attempts;
+  const finalStartedAt = latestRecord.startedAt ?? completedAt;
 
   const certificateIssue = await db.transaction(async (tx) => {
-    await updateCourseCompletionRecord(
-      latestRecord.id,
-      {
-        status: 'compliant',
-        startedAt: latestRecord.startedAt ?? completedAt,
-        completedAt,
-        validUntil,
-        score: completionSnapshot.score,
-        attempts: completionSnapshot.attempts
-      },
-      tx
-    );
+    const compliantUpdate: {
+      status: string;
+      startedAt: string;
+      completedAt: string;
+      validUntil: string;
+      score: number | null;
+      attempts: number | null;
+      timeSpentMinutes?: number | null;
+    } = {
+      status: 'compliant',
+      startedAt: finalStartedAt,
+      completedAt,
+      validUntil,
+      score: finalScore,
+      attempts: finalAttempts
+    };
+
+    if (finalMinutes !== null && finalMinutes !== undefined) {
+      compliantUpdate.timeSpentMinutes = finalMinutes;
+    }
+
+    await updateCourseCompletionRecord(latestRecord.id, compliantUpdate, tx);
 
     if (!course.certificate?.isDownloadable) return null;
+
+    let verifyCode: string | null = null;
+    const organizationId = await getCourseOrganizationId(courseId, tx);
+    const certificatesEnabled = organizationId ? await orgHasCertificatesEnabled(organizationId) : false;
+
+    if (certificatesEnabled) {
+      for (let attempt = 0; attempt < 5; attempt += 1) {
+        const candidate = generateVerifyCode();
+        const exists = await verifyCodeExists(candidate, tx);
+        if (!exists) {
+          verifyCode = candidate;
+          break;
+        }
+      }
+    }
 
     return createCourseCertificateIssue(
       {
         courseId,
-        profileId: profile.id,
+        profileId,
         courseCompletionRecordId: latestRecord.id,
         cycleNumber: latestRecord.cycleNumber,
         expiresAt: validUntil,
-        status: 'valid'
+        status: 'valid',
+        verifyCode
       },
       tx
     );
@@ -493,7 +647,7 @@ export async function syncComplianceProgressFromSubmission(
   await emitComplianceCompletionWebhookEvents({
     courseId,
     groupMemberId,
-    profileId: profile.id,
+    profileId,
     record: latestRecord,
     previousStatus: latestRecord.status,
     completedAt,
@@ -506,6 +660,20 @@ export async function syncComplianceProgressFromSubmission(
     completed: true,
     validUntil
   };
+}
+
+export async function syncComplianceProgressFromSubmission(
+  courseId: string,
+  groupMemberId: string,
+  exerciseId?: string | null
+) {
+  const profile = await getProfileByGroupMemberId(groupMemberId);
+
+  if (!profile) {
+    return null;
+  }
+
+  return syncComplianceProgressForMember(courseId, profile.id, 'submission', undefined, exerciseId);
 }
 
 export async function getCourseComplianceOverview(courseId: string) {
@@ -587,10 +755,18 @@ export async function resetCourseCompliance(
   const statusChanges: Array<Parameters<typeof emitComplianceStatusChanged>> = [];
 
   await db.transaction(async (tx) => {
+    const activities = await getActivitiesByCourseId(courseId, tx);
+    const activityIds = activities.map((activity) => activity.id);
+
     for (const student of students) {
       const profileId = student.member.profileId;
       if (!profileId) {
         continue;
+      }
+
+      if (activityIds.length > 0) {
+        await deleteActivityCompletions(activityIds, profileId, tx);
+        await resetActivityLearnerState(activityIds, profileId, tx);
       }
 
       const existingRecord = recordByProfileId.get(profileId);
@@ -650,6 +826,9 @@ export async function resetCourseCompliance(
   for (const change of statusChanges) {
     await emitComplianceStatusChanged(...change);
   }
+  void syncLearningPathsForComplianceProfiles(courseId, profileIds).catch((syncError) => {
+    console.error('Failed to sync learning path progress after a compliance reset:', syncError);
+  });
 
   return {
     createdCount,
@@ -692,12 +871,13 @@ export async function extendCourseCompliance(
           continue;
         }
 
+        const nextCycleNumber = latestRecord ? latestRecord.cycleNumber + 1 : 1;
         const created = await createCourseCompletionRecord(
           {
             courseId,
             groupMemberId: student.member.id,
             profileId,
-            cycleNumber: latestRecord ? latestRecord.cycleNumber + 1 : 1,
+            cycleNumber: nextCycleNumber,
             status: 'not_started',
             dueDate: payload.dueDate,
             attempts: 0,
@@ -711,6 +891,15 @@ export async function extendCourseCompliance(
             { status: 'not_started', previousStatus: latestRecord?.status ?? null, trigger: 'extend', actorProfileId }
           ]);
         }
+
+        if (nextCycleNumber > 1) {
+          const activities = await getActivitiesByCourseId(courseId, tx);
+          if (activities.length > 0) {
+            const activityIds = activities.map((activity) => activity.id);
+            await deleteActivityCompletions(activityIds, profileId, tx);
+          }
+        }
+
         createdCount += 1;
         continue;
       }
@@ -729,6 +918,9 @@ export async function extendCourseCompliance(
   for (const change of statusChanges) {
     await emitComplianceStatusChanged(...change);
   }
+  void syncLearningPathsForComplianceProfiles(courseId, profileIds).catch((syncError) => {
+    console.error('Failed to sync learning path progress after a compliance extension:', syncError);
+  });
 
   return {
     createdCount,
@@ -753,6 +945,7 @@ export async function waiveCourseCompliance(courseId: string, actorProfileId: st
 
   let updatedCount = 0;
   let skippedCount = 0;
+  const waivedProfileIds: string[] = [];
   const waivedRecords: TCourseCompletionRecord[] = [];
 
   await db.transaction(async (tx) => {
@@ -781,6 +974,7 @@ export async function waiveCourseCompliance(courseId: string, actorProfileId: st
         tx
       );
       updatedCount += 1;
+      waivedProfileIds.push(profileId);
     }
   });
 
@@ -801,6 +995,9 @@ export async function waiveCourseCompliance(courseId: string, actorProfileId: st
       actorProfileId
     });
   }
+  void syncLearningPathsForComplianceProfiles(courseId, waivedProfileIds).catch((syncError) => {
+    console.error('Failed to sync learning path progress after a compliance waiver:', syncError);
+  });
 
   return {
     updatedCount,
@@ -817,6 +1014,7 @@ export async function runComplianceExpiryCheck() {
   let processedCount = 0;
   let createdCycleCount = 0;
   let skippedCount = 0;
+  const expiredByCourseId = new Map<string, string[]>();
   const newCycles: Array<Parameters<typeof emitComplianceStatusChanged>> = [];
 
   for (const record of records) {
@@ -860,12 +1058,28 @@ export async function runComplianceExpiryCheck() {
 
       processedCount += 1;
       if (created) {
+        const activities = await getActivitiesByCourseId(record.courseId, tx);
+        if (activities.length > 0) {
+          const activityIds = activities.map((activity) => activity.id);
+          await deleteActivityCompletions(activityIds, record.profileId, tx);
+        }
+
         createdCycleCount += 1;
         newCycles.push([created, { status: 'not_started', previousStatus: record.status, trigger: 'expiry_scan' }]);
       } else {
         skippedCount += 1;
       }
     });
+
+    // Expiry opens a fresh cycle, so a previously compliant course stops
+    // counting as done on its paths until the learner completes the renewal.
+    const expiredProfiles = expiredByCourseId.get(record.courseId) ?? [];
+    expiredProfiles.push(record.profileId);
+    expiredByCourseId.set(record.courseId, expiredProfiles);
+  }
+
+  for (const [courseId, profileIds] of expiredByCourseId) {
+    await syncLearningPathsForComplianceProfiles(courseId, profileIds);
   }
 
   for (const change of newCycles) {

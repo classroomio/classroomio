@@ -376,8 +376,85 @@
     {
       "idx": 53,
       "version": "7",
-      "when": 1795024450659,
-      "tag": "0053_site_builder",
+      "when": 1795015813395,
+      "tag": "0053_webhook_subscriptions",
+      "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1795634851304,
+      "tag": "0054_organization_invite_lower_email_index",
+      "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1795691316750,
+      "tag": "0055_api_change_tracking",
+      "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1795705631862,
+      "tag": "0056_course_is_private",
+      "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "7",
+      "when": 1795776340440,
+      "tag": "0057_add_japanese_locale",
+      "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1796019442686,
+      "tag": "0058_cohort_newsfeed_author_set_null",
+      "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1796058572147,
+      "tag": "0059_learning_paths",
+      "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1796370064201,
+      "tag": "0060_verifiable_certificates",
+      "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1796450790065,
+      "tag": "0061_org_scoped_login_events",
+      "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1796470186374,
+      "tag": "0062_scorm_activities",
+      "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1796631509488,
+      "tag": "0063_ai_credit_purchase_refunds",
+      "breakpoints": true
+    },
+    {
+      "idx": 64,
+      "version": "7",
+      "when": 1796769553748,
+      "tag": "0064_site_builder",
       "breakpoints": true
     }
   ]

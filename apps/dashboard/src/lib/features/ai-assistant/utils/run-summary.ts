@@ -129,6 +129,11 @@ const LESSON_BLOCK_CHANGE_TOOLS = new Set([
   'move_lesson_block',
   'add_lesson_slides_block',
   'add_lesson_image_block',
+  'write_lesson_chart_block',
+  'write_lesson_flashcards_block',
+  'write_lesson_tabs_block',
+  'write_lesson_multiple_choice_block',
+  'write_lesson_process_block',
   'update_lesson_block_settings',
   'update_lesson_block_requirements',
   'detach_lesson_block',
@@ -188,6 +193,10 @@ function aggregateToolCalls(
       const contentLength = asNumber(result?.contentLength);
       const tokens = contentLength !== null ? Math.ceil(contentLength / 4) : null;
       upsert('lesson', id, asString(result?.lessonTitle), { kind: 'content_written' }, tokens);
+    } else if (tool === 'add_youtube_video_to_lesson') {
+      const id = asString(result?.lessonId);
+      if (!id) continue;
+      upsert('lesson', id, asString(result?.lessonTitle), { kind: 'metadata_updated' }, null);
     } else if (LESSON_BLOCK_CHANGE_TOOLS.has(tool)) {
       const id = asString(result?.lessonId);
       if (!id) continue;

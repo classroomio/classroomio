@@ -1,0 +1,47 @@
+---
+title: SCORM
+description: Upload SCORM packages, add them to courses, set completion rules, and read or reset learner results through the API.
+last_reviewed: '2026-12-05'
+---
+
+Everything an admin or tutor does with SCORM in the dashboard has an endpoint, except the learner player: launching a package and the run-time that records a learner's progress are interactive and stay in the app. Authoring needs a paid plan on cloud or the `scorm` licence feature on self-hosted; reads, results, reset and delete keep working without it.
+
+## Scopes and who can call
+
+Activity and package routes use the key's `course:read` scope for reads and `course:write` for everything else, or `public_api:*`. The results routes expose student names and emails, so they use `course:member:read` (results, student attempts, export) and `course:member:write` (reset), like the course members routes. MCP keys have all four by default.
+
+| Endpoints | Key creator must be |
+| --- | --- |
+| `/courses/{courseId}/activities/**`, `POST /courses/{courseId}/convert-to-standard` | a course tutor/admin or an org admin |
+| `/scorm-packages/**` | an org admin or tutor |
+| `POST /scorm-packages/courses` | an org admin |
+
+## Upload a package
+
+1. `POST /scorm-packages` with `fileName`, `fileSize` and an optional `title`. The response has the package (`asset.id`), its first `version.id` and an `uploadUrl`.
+2. `PUT` the ZIP to `uploadUrl` with `Content-Type: application/zip` and no authorization header.
+3. `POST /scorm-packages/{assetId}/versions/{versionId}/process`. Processing runs in the background.
+4. Poll `GET /scorm-packages/{assetId}` until `currentVersion.status` is `ready` (or `failed`, with `error`).
+
+To replace a package's content, `POST /scorm-packages/{assetId}/versions` with the new `fileSize`, upload and process it the same way, then `POST .../versions/{versionId}/current` to make it current. The same call restores an older version. Send `closeOpenAttempts: true` to restart open attempts on the version, which moves learners to it; add `activityId` to limit that to one activity.
+
+`GET /scorm-packages` searches the library, `GET /scorm-packages/{assetId}` returns the version history, the modules of the current version and the activities using it, and `GET /scorm-packages/{assetId}/download` returns a short-lived link to the current ZIP.
+
+## Add a package to a course
+
+1. `POST /courses/{courseId}/activities` with `kind: "scorm"`, an optional `sectionId` and `title`.
+2. `PUT /courses/{courseId}/activities/{activityId}/package` with the package's `assetId`. Attaching a different package restarts learners; `DELETE` on the same path detaches it.
+3. `PUT /courses/{courseId}/activities/{activityId}/settings` with `completionRule` (`auto`, `completed`, `passed` or `score`), `minScorePercent` (required for `score`), `allowRetakes`, `moduleOrder` (`free` or `sequential`) and `completionModules` (`all` or `graded_only`). It replaces every setting, so send them all.
+
+`GET /courses/{courseId}/activities/{activityId}` returns the activity, its settings, the attached package with versions and modules, and `attemptCounts.stale`, the open attempts still on an older version. `PUT` on the same path changes the title, instructions or release, and `DELETE` removes the activity with its attempts; the activity of a single-activity course cannot be deleted, so replace its package or convert the course first.
+
+To start a course around a package, create it with `format: "single_activity"` on `POST /courses`, or create one unpublished course per package with `POST /scorm-packages/courses`. `POST /courses/{courseId}/convert-to-standard` turns a single-activity course into a standard one; this cannot be undone.
+
+## Results
+
+| Endpoint | Returns |
+| --- | --- |
+| `GET /courses/{courseId}/activities/{activityId}/results` | One row per student (status, pass/fail, score, best score, time, attempts, last launch), paged and sortable, with a `summary` of the whole class. |
+| `GET .../results/{profileId}` | Every attempt of one student with its modules, interactions and events. |
+| `POST .../results/{profileId}/reset` | Deletes that student's attempts and completion so they can start over. |
+| `GET .../results/export` | The whole results table as CSV text in `data.csv`. |

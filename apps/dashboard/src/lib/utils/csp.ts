@@ -32,13 +32,22 @@ function buildCspExtensions(): Record<string, string[]> {
   const connectSrcBase = or('CSP_CONNECT_SRC_DOMAINS');
   const sitePreviewUrl = process.env.PUBLIC_SITE_PREVIEW_URL;
   const sitePreviewOrigin = sitePreviewUrl ? [new URL(sitePreviewUrl).origin] : [];
-  const frameSrc = [...or('CSP_FRAME_SRC_DOMAINS'), ...sitePreviewOrigin];
+  const frameSrcBase = [...or('CSP_FRAME_SRC_DOMAINS'), ...sitePreviewOrigin];
   const fontSrc = or('CSP_FONT_SRC_DOMAINS');
   const mediaSrc = or('CSP_MEDIA_SRC_DOMAINS');
   const frameAncestorsExtra = or('CSP_FRAME_ANCESTORS_DOMAINS');
 
   const serverUrl = process.env.PUBLIC_SERVER_URL;
   const connectSrc = serverUrl ? [...connectSrcBase, serverUrl] : connectSrcBase;
+  const htmlContentOrigin = process.env.HTML_CONTENT_ORIGIN || serverUrl;
+  const frameSrc = htmlContentOrigin ? [...frameSrcBase, htmlContentOrigin] : frameSrcBase;
+
+  const contentOrigin = process.env.SCORM_CONTENT_ORIGIN;
+  const contentDomain = process.env.SCORM_CONTENT_DOMAIN?.trim();
+  const contentSources = [contentOrigin, contentDomain ? `https://*.${contentDomain}` : undefined].filter(
+    (source): source is string => !!source && !frameSrc.includes(source)
+  );
+  const frameSrcWithContent = [...frameSrc, ...contentSources];
 
   const extensions: Record<string, string[]> = {};
   if (scriptSrc.length) extensions['script-src'] = scriptSrc;
@@ -47,7 +56,7 @@ function buildCspExtensions(): Record<string, string[]> {
     extensions['style-src-elem'] = styleSrc;
   }
   if (connectSrc.length) extensions['connect-src'] = connectSrc;
-  if (frameSrc.length) extensions['frame-src'] = frameSrc;
+  if (frameSrcWithContent.length) extensions['frame-src'] = frameSrcWithContent;
   if (fontSrc.length) extensions['font-src'] = fontSrc;
   if (mediaSrc.length) {
     extensions['img-src'] = mediaSrc;

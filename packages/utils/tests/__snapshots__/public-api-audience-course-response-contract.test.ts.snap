@@ -14,11 +14,29 @@ exports[`public API audience and course response contract > ZPublicApiAssignAudi
     "emailsSent": {
       "type": "number",
     },
+    "skippedPathOnlyCourseNames": {
+      "description": "Titles of skippedPathOnlyCourses, in the same order",
+      "items": {
+        "type": "string",
+      },
+      "type": "array",
+    },
+    "skippedPathOnlyCourses": {
+      "description": "Requested courses that learners can join only through a learning path, so were not assigned",
+      "items": {
+        "format": "uuid",
+        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+        "type": "string",
+      },
+      "type": "array",
+    },
   },
   "required": [
     "assigned",
     "alreadyEnrolled",
     "emailsSent",
+    "skippedPathOnlyCourses",
+    "skippedPathOnlyCourseNames",
   ],
   "type": "object",
 }
@@ -345,6 +363,113 @@ exports[`public API audience and course response contract > ZPublicApiCertificat
           ],
           "type": "string",
         },
+        "verifyPlacements": {
+          "additionalProperties": false,
+          "description": "QR code corner per template; the stored value is kept when omitted.",
+          "properties": {
+            "brutalist": {
+              "additionalProperties": false,
+              "properties": {
+                "anchor": {
+                  "enum": [
+                    "top-left",
+                    "top-right",
+                    "bottom-left",
+                    "bottom-right",
+                  ],
+                  "type": "string",
+                },
+              },
+              "required": [
+                "anchor",
+              ],
+              "type": "object",
+            },
+            "classique": {
+              "additionalProperties": false,
+              "properties": {
+                "anchor": {
+                  "enum": [
+                    "top-left",
+                    "top-right",
+                    "bottom-left",
+                    "bottom-right",
+                  ],
+                  "type": "string",
+                },
+              },
+              "required": [
+                "anchor",
+              ],
+              "type": "object",
+            },
+            "minimal": {
+              "additionalProperties": false,
+              "properties": {
+                "anchor": {
+                  "enum": [
+                    "top-left",
+                    "top-right",
+                    "bottom-left",
+                    "bottom-right",
+                  ],
+                  "type": "string",
+                },
+              },
+              "required": [
+                "anchor",
+              ],
+              "type": "object",
+            },
+            "noir": {
+              "additionalProperties": false,
+              "properties": {
+                "anchor": {
+                  "enum": [
+                    "top-left",
+                    "top-right",
+                    "bottom-left",
+                    "bottom-right",
+                  ],
+                  "type": "string",
+                },
+              },
+              "required": [
+                "anchor",
+              ],
+              "type": "object",
+            },
+            "poster": {
+              "additionalProperties": false,
+              "properties": {
+                "anchor": {
+                  "enum": [
+                    "top-left",
+                    "top-right",
+                    "bottom-left",
+                    "bottom-right",
+                  ],
+                  "type": "string",
+                },
+              },
+              "required": [
+                "anchor",
+              ],
+              "type": "object",
+            },
+          },
+          "type": "object",
+        },
+        "verifyPosition": {
+          "description": "QR code corner; the stored value is kept when omitted.",
+          "enum": [
+            "top-left",
+            "top-right",
+            "bottom-left",
+            "bottom-right",
+          ],
+          "type": "string",
+        },
       },
       "required": [
         "templateId",
@@ -364,6 +489,19 @@ exports[`public API audience and course response contract > ZPublicApiCertificat
       ],
       "description": "null when nothing is stored.",
     },
+    "expiresAfterMonths": {
+      "anyOf": [
+        {
+          "maximum": 9007199254740991,
+          "minimum": -9007199254740991,
+          "type": "integer",
+        },
+        {
+          "type": "null",
+        },
+      ],
+      "description": "Months after issuance before the certificate expires. null when unset.",
+    },
     "isDownloadable": {
       "default": false,
       "description": "Controls learner downloads only; the download endpoint works either way.",
@@ -380,6 +518,7 @@ exports[`public API audience and course response contract > ZPublicApiCertificat
     "design",
     "deadline",
     "emailMessage",
+    "expiresAfterMonths",
   ],
   "type": "object",
 }
@@ -844,6 +983,7 @@ exports[`public API audience and course response contract > ZPublicApiCourseDeta
                 "enum": [
                   "LESSON",
                   "EXERCISE",
+                  "ACTIVITY",
                 ],
                 "type": "string",
               },
@@ -1100,6 +1240,7 @@ exports[`public API audience and course response contract > ZPublicApiCourseDeta
                       "enum": [
                         "LESSON",
                         "EXERCISE",
+                        "ACTIVITY",
                       ],
                       "type": "string",
                     },
@@ -1191,6 +1332,26 @@ exports[`public API audience and course response contract > ZPublicApiCourseDeta
         },
       ],
     },
+    "createdVia": {
+      "anyOf": [
+        {
+          "enum": [
+            "dashboard",
+            "public_api",
+            "mcp",
+            "agent",
+            "import",
+            "clone",
+            "template",
+          ],
+          "type": "string",
+        },
+        {
+          "type": "null",
+        },
+      ],
+      "description": "Channel the course was created through; null when it was not recorded",
+    },
     "currency": {
       "type": "string",
     },
@@ -1206,6 +1367,17 @@ exports[`public API audience and course response contract > ZPublicApiCourseDeta
           "type": "null",
         },
       ],
+    },
+    "enrollOnlyInLearningPath": {
+      "description": "True when learners can join the course only through a learning path that contains it",
+      "type": "boolean",
+    },
+    "format": {
+      "enum": [
+        "standard",
+        "single_activity",
+      ],
+      "type": "string",
     },
     "group": {
       "anyOf": [
@@ -1457,6 +1629,10 @@ exports[`public API audience and course response contract > ZPublicApiCourseDeta
       "format": "uuid",
       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
       "type": "string",
+    },
+    "isPrivate": {
+      "description": "Published but hidden from every listing; students join only when enrolled by staff",
+      "type": "boolean",
     },
     "isPublished": {
       "anyOf": [
@@ -1849,6 +2025,7 @@ exports[`public API audience and course response contract > ZPublicApiCourseDeta
     "templateId",
     "publicForAll",
     "seedKey",
+    "createdVia",
     "logo",
     "slug",
     "metadata",
@@ -1856,12 +2033,15 @@ exports[`public API audience and course response contract > ZPublicApiCourseDeta
     "currency",
     "bannerImage",
     "isPublished",
+    "isPrivate",
     "displayOrder",
     "certificate",
     "compliance",
     "status",
     "type",
+    "format",
     "callout",
+    "enrollOnlyInLearningPath",
     "tags",
     "group",
     "attendance",
@@ -1877,6 +2057,9 @@ exports[`public API audience and course response contract > ZPublicApiCourseList
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
   "properties": {
+    "activityCount": {
+      "type": "number",
+    },
     "bannerImage": {
       "anyOf": [
         {
@@ -2104,6 +2287,26 @@ exports[`public API audience and course response contract > ZPublicApiCourseList
         },
       ],
     },
+    "createdVia": {
+      "anyOf": [
+        {
+          "enum": [
+            "dashboard",
+            "public_api",
+            "mcp",
+            "agent",
+            "import",
+            "clone",
+            "template",
+          ],
+          "type": "string",
+        },
+        {
+          "type": "null",
+        },
+      ],
+      "description": "Channel the course was created through; null when it was not recorded",
+    },
     "currency": {
       "type": "string",
     },
@@ -2120,8 +2323,19 @@ exports[`public API audience and course response contract > ZPublicApiCourseList
         },
       ],
     },
+    "enrollOnlyInLearningPath": {
+      "description": "True when learners can join the course only through a learning path that contains it",
+      "type": "boolean",
+    },
     "exerciseCount": {
       "type": "number",
+    },
+    "format": {
+      "enum": [
+        "standard",
+        "single_activity",
+      ],
+      "type": "string",
     },
     "groupId": {
       "anyOf": [
@@ -2139,6 +2353,10 @@ exports[`public API audience and course response contract > ZPublicApiCourseList
       "format": "uuid",
       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
       "type": "string",
+    },
+    "isPrivate": {
+      "description": "Published but hidden from every listing; students join only when enrolled by staff",
+      "type": "boolean",
     },
     "isPublished": {
       "anyOf": [
@@ -2386,6 +2604,9 @@ exports[`public API audience and course response contract > ZPublicApiCourseList
       },
       "type": "object",
     },
+    "moduleCount": {
+      "type": "number",
+    },
     "overview": {
       "anyOf": [
         {
@@ -2509,6 +2730,7 @@ exports[`public API audience and course response contract > ZPublicApiCourseList
     "templateId",
     "publicForAll",
     "seedKey",
+    "createdVia",
     "logo",
     "slug",
     "metadata",
@@ -2516,15 +2738,20 @@ exports[`public API audience and course response contract > ZPublicApiCourseList
     "currency",
     "bannerImage",
     "isPublished",
+    "isPrivate",
     "displayOrder",
     "certificate",
     "compliance",
     "status",
     "type",
+    "format",
     "callout",
+    "enrollOnlyInLearningPath",
     "lessonCount",
     "totalStudents",
     "exerciseCount",
+    "activityCount",
+    "moduleCount",
     "tags",
   ],
   "type": "object",
@@ -2763,6 +2990,26 @@ exports[`public API audience and course response contract > ZPublicApiCourseResp
         },
       ],
     },
+    "createdVia": {
+      "anyOf": [
+        {
+          "enum": [
+            "dashboard",
+            "public_api",
+            "mcp",
+            "agent",
+            "import",
+            "clone",
+            "template",
+          ],
+          "type": "string",
+        },
+        {
+          "type": "null",
+        },
+      ],
+      "description": "Channel the course was created through; null when it was not recorded",
+    },
     "currency": {
       "type": "string",
     },
@@ -2778,6 +3025,17 @@ exports[`public API audience and course response contract > ZPublicApiCourseResp
           "type": "null",
         },
       ],
+    },
+    "enrollOnlyInLearningPath": {
+      "description": "True when learners can join the course only through a learning path that contains it",
+      "type": "boolean",
+    },
+    "format": {
+      "enum": [
+        "standard",
+        "single_activity",
+      ],
+      "type": "string",
     },
     "groupId": {
       "anyOf": [
@@ -2795,6 +3053,10 @@ exports[`public API audience and course response contract > ZPublicApiCourseResp
       "format": "uuid",
       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
       "type": "string",
+    },
+    "isPrivate": {
+      "description": "Published but hidden from every listing; students join only when enrolled by staff",
+      "type": "boolean",
     },
     "isPublished": {
       "anyOf": [
@@ -3130,6 +3392,7 @@ exports[`public API audience and course response contract > ZPublicApiCourseResp
     "templateId",
     "publicForAll",
     "seedKey",
+    "createdVia",
     "logo",
     "slug",
     "metadata",
@@ -3137,12 +3400,15 @@ exports[`public API audience and course response contract > ZPublicApiCourseResp
     "currency",
     "bannerImage",
     "isPublished",
+    "isPrivate",
     "displayOrder",
     "certificate",
     "compliance",
     "status",
     "type",
+    "format",
     "callout",
+    "enrollOnlyInLearningPath",
   ],
   "type": "object",
 }
@@ -3161,6 +3427,34 @@ exports[`public API audience and course response contract > ZPublicApiCourseStru
     "draft": {
       "additionalProperties": false,
       "properties": {
+        "activities": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "existingActivityId": {
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                "type": "string",
+              },
+              "order": {
+                "maximum": 9007199254740991,
+                "minimum": 1,
+                "type": "integer",
+              },
+              "sectionExternalId": {
+                "minLength": 1,
+                "type": "string",
+              },
+            },
+            "required": [
+              "existingActivityId",
+              "sectionExternalId",
+              "order",
+            ],
+            "type": "object",
+          },
+          "type": "array",
+        },
         "course": {
           "additionalProperties": false,
           "properties": {
@@ -3241,6 +3535,13 @@ exports[`public API audience and course response contract > ZPublicApiCourseStru
               "minLength": 1,
               "type": "string",
             },
+            "format": {
+              "enum": [
+                "standard",
+                "single_activity",
+              ],
+              "type": "string",
+            },
             "locale": {
               "default": "en",
               "enum": [
@@ -3256,6 +3557,7 @@ exports[`public API audience and course response contract > ZPublicApiCourseStru
                 "da",
                 "tr",
                 "it",
+                "ja",
               ],
               "type": "string",
             },
@@ -3724,6 +4026,7 @@ exports[`public API audience and course response contract > ZPublicApiCourseStru
                   "da",
                   "tr",
                   "it",
+                  "ja",
                 ],
                 "type": "string",
               },
@@ -3735,7 +4038,6 @@ exports[`public API audience and course response contract > ZPublicApiCourseStru
             ],
             "type": "object",
           },
-          "minItems": 1,
           "type": "array",
         },
         "lessons": {
@@ -3849,7 +4151,6 @@ exports[`public API audience and course response contract > ZPublicApiCourseStru
             ],
             "type": "object",
           },
-          "minItems": 1,
           "type": "array",
         },
         "sections": {
@@ -4065,6 +4366,18 @@ exports[`public API audience and course response contract > ZPublicApiCreateCour
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
   "properties": {
+    "activityId": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string",
+        },
+        {
+          "type": "null",
+        },
+      ],
+    },
     "appUrl": {
       "description": "Dashboard page where the team edits the course; the link to give the user while it is unpublished",
       "type": "string",
@@ -4355,6 +4668,26 @@ exports[`public API audience and course response contract > ZPublicApiCreateCour
             },
           ],
         },
+        "createdVia": {
+          "anyOf": [
+            {
+              "enum": [
+                "dashboard",
+                "public_api",
+                "mcp",
+                "agent",
+                "import",
+                "clone",
+                "template",
+              ],
+              "type": "string",
+            },
+            {
+              "type": "null",
+            },
+          ],
+          "description": "Channel the course was created through; null when it was not recorded",
+        },
         "currency": {
           "type": "string",
         },
@@ -4370,6 +4703,17 @@ exports[`public API audience and course response contract > ZPublicApiCreateCour
               "type": "null",
             },
           ],
+        },
+        "enrollOnlyInLearningPath": {
+          "description": "True when learners can join the course only through a learning path that contains it",
+          "type": "boolean",
+        },
+        "format": {
+          "enum": [
+            "standard",
+            "single_activity",
+          ],
+          "type": "string",
         },
         "groupId": {
           "anyOf": [
@@ -4387,6 +4731,10 @@ exports[`public API audience and course response contract > ZPublicApiCreateCour
           "format": "uuid",
           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
           "type": "string",
+        },
+        "isPrivate": {
+          "description": "Published but hidden from every listing; students join only when enrolled by staff",
+          "type": "boolean",
         },
         "isPublished": {
           "anyOf": [
@@ -4722,6 +5070,7 @@ exports[`public API audience and course response contract > ZPublicApiCreateCour
         "templateId",
         "publicForAll",
         "seedKey",
+        "createdVia",
         "logo",
         "slug",
         "metadata",
@@ -4729,12 +5078,15 @@ exports[`public API audience and course response contract > ZPublicApiCreateCour
         "currency",
         "bannerImage",
         "isPublished",
+        "isPrivate",
         "displayOrder",
         "certificate",
         "compliance",
         "status",
         "type",
+        "format",
         "callout",
+        "enrollOnlyInLearningPath",
       ],
       "type": "object",
     },
@@ -4767,6 +5119,7 @@ exports[`public API audience and course response contract > ZPublicApiCreateCour
     "course",
     "groupId",
     "memberId",
+    "activityId",
     "banner",
   ],
   "type": "object",
@@ -4780,6 +5133,17 @@ exports[`public API audience and course response contract > ZPublicApiIssuedCert
   "properties": {
     "certificateEarnedAt": {
       "type": "string",
+    },
+    "certificateId": {
+      "anyOf": [
+        {
+          "type": "string",
+        },
+        {
+          "type": "null",
+        },
+      ],
+      "description": "The certificate issue id, null if not yet issued.",
     },
     "certificationEmailSentAt": {
       "anyOf": [
@@ -4800,6 +5164,17 @@ exports[`public API audience and course response contract > ZPublicApiIssuedCert
           "type": "null",
         },
       ],
+    },
+    "expiresAt": {
+      "anyOf": [
+        {
+          "type": "string",
+        },
+        {
+          "type": "null",
+        },
+      ],
+      "description": "When the certificate expires, null if it does not expire.",
     },
     "fullname": {
       "anyOf": [
@@ -4824,6 +5199,55 @@ exports[`public API audience and course response contract > ZPublicApiIssuedCert
         },
       ],
     },
+    "revokedAt": {
+      "anyOf": [
+        {
+          "type": "string",
+        },
+        {
+          "type": "null",
+        },
+      ],
+      "description": "When the certificate was revoked, null if not revoked.",
+    },
+    "status": {
+      "anyOf": [
+        {
+          "enum": [
+            "valid",
+            "expired",
+            "revoked",
+          ],
+          "type": "string",
+        },
+        {
+          "type": "null",
+        },
+      ],
+      "description": "Derived at read time from revokedAt/expiresAt. null if not yet issued.",
+    },
+    "verifyCode": {
+      "anyOf": [
+        {
+          "type": "string",
+        },
+        {
+          "type": "null",
+        },
+      ],
+      "description": "The verification code, null if not yet assigned.",
+    },
+    "verifyUrl": {
+      "anyOf": [
+        {
+          "type": "string",
+        },
+        {
+          "type": "null",
+        },
+      ],
+      "description": "The public verification page URL, null if no code.",
+    },
   },
   "required": [
     "memberId",
@@ -4832,6 +5256,12 @@ exports[`public API audience and course response contract > ZPublicApiIssuedCert
     "email",
     "certificateEarnedAt",
     "certificationEmailSentAt",
+    "certificateId",
+    "verifyCode",
+    "verifyUrl",
+    "status",
+    "expiresAt",
+    "revokedAt",
   ],
   "type": "object",
 }
@@ -5063,6 +5493,9 @@ exports[`public API audience and course response contract > ZPublicApiUpdateCour
       },
       "type": "array",
     },
+    "untouchedActivities": {
+      "type": "number",
+    },
     "untouchedExercises": {
       "type": "number",
     },
@@ -5070,6 +5503,9 @@ exports[`public API audience and course response contract > ZPublicApiUpdateCour
       "type": "number",
     },
     "untouchedSections": {
+      "type": "number",
+    },
+    "updatedActivities": {
       "type": "number",
     },
     "updatedExercises": {
@@ -5101,6 +5537,7 @@ exports[`public API audience and course response contract > ZPublicApiUpdateCour
     "updatedLessons",
     "updatedExercises",
     "updatedLessonLanguages",
+    "updatedActivities",
     "deletedSections",
     "deletedLessons",
     "deletedExercises",
@@ -5108,6 +5545,7 @@ exports[`public API audience and course response contract > ZPublicApiUpdateCour
     "untouchedSections",
     "untouchedLessons",
     "untouchedExercises",
+    "untouchedActivities",
   ],
   "type": "object",
 }

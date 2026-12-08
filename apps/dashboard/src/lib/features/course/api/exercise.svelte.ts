@@ -1,4 +1,6 @@
 import { BaseApiWithErrors, classroomio } from '$lib/utils/services/api';
+import { courseApi } from './course.svelte';
+import { ContentType } from '@cio/utils/constants/content';
 import type {
   CreateExerciseFromTemplateRequest,
   CreateExerciseFromTemplateOptions,
@@ -29,6 +31,7 @@ import {
 
 import { mapZodErrorsToTranslations } from '$lib/utils/validation';
 import { snackbar } from '$features/ui/snackbar/store';
+import { learnerPathStore } from '$features/learning-path/api/learning-path.svelte';
 import { toast } from '@cio/ui/base/sonner';
 import { t } from '$lib/utils/functions/translations';
 
@@ -36,7 +39,7 @@ import { t } from '$lib/utils/functions/translations';
  * API class for exercise operations
  */
 export class ExerciseApi extends BaseApiWithErrors {
-  exercise = $state<Exercise | null>(null);
+  exercise = $state.raw<Exercise | null>(null);
 
   /**
    * Gets an exercise by ID
@@ -202,6 +205,12 @@ export class ExerciseApi extends BaseApiWithErrors {
           this.exercise = response.data as unknown as Exercise;
           this.success = true;
           this.errors = {};
+
+          if (result.data.completionPolicy) {
+            courseApi.updateContentItem(exerciseId, ContentType.Exercise, {
+              completionPolicy: result.data.completionPolicy
+            });
+          }
         }
       },
       onError: (result) => {
@@ -262,6 +271,8 @@ export class ExerciseApi extends BaseApiWithErrors {
           snackbar.success('Exercise submitted successfully');
           this.success = true;
           this.errors = {};
+          // Submissions feed path unlocks: drop cached journeys so they refetch.
+          learnerPathStore.invalidateJourneyCache();
         }
       },
       onError: (result) => {

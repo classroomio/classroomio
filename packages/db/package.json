@@ -50,7 +50,6 @@
     "dist"
   ],
   "scripts": {
-    "prebuild": "pnpm --filter @cio/question-types run build && pnpm --filter @cio/utils run build && pnpm --filter @cio/jobs run build && pnpm --filter @cio/email run build",
     "build": "rimraf dist tsconfig.tsbuildinfo && tsc && tsc-alias",
     "dev": "tsc --watch",
     "db": "drizzle-kit",
@@ -88,6 +87,7 @@
     "move-users": "tsx src/scripts/supabase-to-betterauth.ts",
     "pull": "drizzle-kit pull --config drizzle.config.ts",
     "generate-types": "tsx scripts/generate-types.ts && pnpm format",
+    "oauth:register-client": "tsx src/scripts/register-oauth-client.ts",
     "seed": "tsx src/scripts/seed.ts",
     "format": "prettier . --write",
     "db:supabase-to-betterauth": "tsx src/scripts/supabase-to-betterauth.ts",
@@ -99,11 +99,15 @@
     "db:fix-landing-courses": "tsx src/scripts/fix-landing-page-courses-links.ts",
     "db:migrate-course-logo-to-banner-image": "tsx src/scripts/migrate-course-logo-to-banner-image.ts",
     "db:remove-landing-contact": "tsx src/scripts/remove-landing-page-contact-nav.ts",
-    "db:migrate-landing-primary-action": "tsx src/scripts/migrate-landing-page-primary-action.ts"
+    "db:migrate-landing-primary-action": "tsx src/scripts/migrate-landing-page-primary-action.ts",
+    "db:backfill-course-enrollment-grants": "tsx src/scripts/backfill-course-enrollment-grants.ts",
+    "db:backfill-mcp-key-learning-path-scopes": "tsx src/scripts/backfill-mcp-key-learning-path-scopes.ts"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.388.0",
     "@better-auth/oauth-provider": "^1.7.13",
     "@better-auth/sso": "^1.7.13",
+    "@cio/certificates": "workspace:*",
     "@cio/email": "workspace:*",
     "@cio/jobs": "workspace:*",
     "@cio/question-types": "workspace:*",
@@ -115,6 +119,7 @@
     "drizzle-orm": "^0.44.7",
     "fractional-indexing": "^4.0.0",
     "jose": "^6.2.13",
+    "jszip": "^3.10.1",
     "postgres": "^3.4.7"
   },
   "devDependencies": {

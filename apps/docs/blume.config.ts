@@ -33,12 +33,19 @@ const API_SECTIONS: Array<{ label: string; tags: TagPlacement[] }> = [
     ]
   },
   {
+    label: 'Automation',
+    tags: [{ tag: 'Connection', flat: true }, { tag: 'Webhook Subscriptions', label: 'Webhook Subscriptions' }]
+  },
+  {
     label: 'Courses',
     tags: [
       { tag: 'Courses', label: 'Overview' },
       { tag: 'Course Structure', label: 'Structure' },
+      { tag: 'Course Settings', label: 'Settings' },
       { tag: 'Course Sections', label: 'Sections' },
       { tag: 'Course Lessons', label: 'Lessons' },
+      { tag: 'Course Activities', label: 'Activities' },
+      { tag: 'SCORM Packages', label: 'SCORM Packages' },
       { tag: 'Lesson Blocks', label: 'Blocks' },
       { tag: 'Lesson Translations', label: 'Translations' },
       { tag: 'Lesson Comments', label: 'Comments' },
@@ -67,9 +74,14 @@ const API_SECTIONS: Array<{ label: string; tags: TagPlacement[] }> = [
     ]
   },
   {
+    label: 'Learning Paths',
+    tags: [{ tag: 'Learning Paths', label: 'Overview' }]
+  },
+  {
     label: 'Analytics',
     tags: [{ tag: 'Academy' }, { tag: 'Marketing' }, { tag: 'Compliance' }]
   },
+  { label: 'Enrolled', tags: [{ tag: 'Enrolled', flat: true }] },
   { label: 'Site', tags: [{ tag: 'Site', flat: true }] },
   { label: 'Media', tags: [{ tag: 'Public API Assets', flat: true }] }
 ];
@@ -161,9 +173,9 @@ const apiSidebarSections = API_SECTIONS.map((section) => ({
  * adopted in the first place — safe to use natively now for exact paths.
  */
 export default defineConfig({
-  title: 'ClassroomIO Docs | Customer, Partner, and Employee Education',
+  title: 'ClassroomIO Docs | AI-Native Customer Education Platform',
   description:
-    'Learn how to create customer academies, partner certification programs, and employee training workflows in ClassroomIO.',
+    'Developer docs for the ClassroomIO AI-native customer education platform, covering the API, webhooks, MCP and self-hosting.',
   logo: {
     text: 'ClassroomIO',
     image: '/docs/logo-192.png',
@@ -292,7 +304,8 @@ export default defineConfig({
               '/self-hosted/configuration/csp',
               '/self-hosted/configuration/integrations',
               '/self-hosted/configuration/ai',
-              '/self-hosted/enterprise'
+              '/self-hosted/enterprise',
+              '/self-hosted/scorm'
             ]
           },
           {
@@ -331,7 +344,18 @@ export default defineConfig({
           {
             label: 'Getting started',
             display: 'flat',
-            items: [API_ROUTE, '/api/authentication', '/api/rate-limits', '/api/errors', '/api/pagination', '/api/question-types', '/api/analytics', '/api/site']
+            items: [
+              API_ROUTE,
+              '/api/authentication',
+              '/api/rate-limits',
+              '/api/errors',
+              '/api/pagination',
+              '/api/question-types',
+              '/api/block-types',
+              '/api/analytics',
+              '/api/scorm',
+              '/api/site'
+            ]
           },
           { label: 'Reference', display: 'flat', items: [API_REFERENCE_ROUTE] },
           ...apiSidebarSections

@@ -1,8 +1,8 @@
 <a href="https://classroomio.com/">
-  <img alt="A flexible, user-friendly platform for creating, managing, and delivering trainings for companies and training organisations" src="https://brand.cdn.clsrio.com/og/classroomio-opengraph.jpg" />
+  <img alt="ClassroomIO, the AI-native customer education platform" src="../website/static/og/classroomio.png" />
   <h1 align="center">ClassroomIO</h1>
   <p align="center">
-    The Open Source Teaching Platform for Bootcamps
+    The AI-native customer education platform.
     <br />
     <a href="https://classroomio.com">Website</a>  |  <a href="https://dub.sh/ciodiscord">Join Discord community</a>
   </p>
@@ -63,7 +63,7 @@ To get a local copy up and running, please follow these simple steps.
 
 Here is what you need to be able to run Cal.com.
 
-- [Node.js](https://nodejs.org/) (Version: >=22.x)
+- [Node.js](https://nodejs.org/) (Version: 24.22.1, see `.nvmrc`)
 - [Docker](https://docs.docker.com/engine/install/) (for local database if needed)
 - [NPM](https://www.npmjs.com/)
 

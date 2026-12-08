@@ -1,60 +1,22 @@
 import { AppError, ErrorCodes } from '@api/utils/errors';
-import { enqueueTransactionalEmail } from '@api/services/jobs';
-import { getDashboardBaseUrl } from '@cio/core/config/dashboard-url';
+import {
+  getCrossedStudentMilestone,
+  notifyStudentMilestone,
+  type StudentMilestoneNotification
+} from '@cio/core/services/organization/student-milestone';
 import { getStudentLimit, isPaymentBlocked } from '@cio/utils/plans';
 import { env } from '@cio/core/config/env';
 import { capturePlanLimitReached } from '@cio/core/services/posthog';
-import { type DbOrTxClient, db } from '@cio/db/drizzle';
 import {
-  countActiveStudents,
-  getActiveOrganizationPlan,
-  getOrganizationAdminEmails,
-  getOrganizationById,
-  lockOrganizationForStudentCapacity,
-  updateOrganization
-} from '@cio/db/queries/organization';
+  type StudentCapacityCheck,
+  StudentCapacityError,
+  checkStudentCapacity
+} from '@cio/core/services/organization/student-capacity';
+import { type DbOrTxClient, db } from '@cio/db/drizzle';
+import { countActiveStudents, getActiveOrganizationPlan } from '@cio/db/queries/organization';
 
-type StudentMilestone = 'half' | 'reached';
-
-export type StudentMilestoneNotification = {
-  orgId: string;
-  milestone: StudentMilestone;
-  studentCount: number;
-  studentLimit: number;
-};
-
-/**
- * Emails org admins once when the org crosses a student-count milestone (50%
- * of the limit, or the limit itself). The "already notified" state is persisted
- * on `organization.settings` so each milestone fires at most once, ever — no
- * repeat emails on every subsequent blocked attempt.
- */
-export async function notifyStudentMilestone(notification: StudentMilestoneNotification): Promise<void> {
-  const { orgId, milestone, studentCount, studentLimit } = notification;
-  const org = await getOrganizationById(orgId);
-  if (!org) return;
-
-  const notified = org.settings?.studentLimitNotified ?? {};
-  if (notified[milestone]) return;
-
-  const admins = await getOrganizationAdminEmails(orgId);
-  if (admins.length) {
-    const upgradeUrl = `${getDashboardBaseUrl()}/org/${org.siteName}?upgrade=true`;
-    const template = milestone === 'reached' ? 'studentLimitReached' : 'studentLimitApproaching';
-
-    await enqueueTransactionalEmail(template, {
-      to: admins.map((admin) => admin.email),
-      fields: { orgName: org.name, studentCount, studentLimit, upgradeUrl },
-      idempotencyKey: `student-limit-${milestone}:${orgId}`
-    });
-  }
-
-  // Reaching the limit implies the halfway mark was passed too, so a bulk jump
-  // straight past 50% never fires the halfway email afterwards.
-  const updatedNotified = milestone === 'reached' ? { half: true, reached: true } : { ...notified, half: true };
-
-  await updateOrganization(orgId, { settings: { ...org.settings, studentLimitNotified: updatedNotified } });
-}
+export { notifyStudentMilestone };
+export type { StudentMilestoneNotification };
 
 /**
  * How many more students the org can take, or `Infinity` when unlimited.
@@ -94,68 +56,39 @@ export async function assertStudentCapacityOrThrow(
   dbClient: DbOrTxClient = db,
   options: { deferNotification?: boolean } = {}
 ): Promise<StudentMilestoneNotification | null> {
-  if (additionalStudents <= 0) return null;
-  if (env.PUBLIC_IS_SELFHOSTED === 'true') return null;
+  let check: StudentCapacityCheck | null;
 
-  await lockOrganizationForStudentCapacity(orgId, dbClient);
+  try {
+    check = await checkStudentCapacity(orgId, additionalStudents, dbClient);
+  } catch (error) {
+    if (error instanceof StudentCapacityError) {
+      throw new AppError(error.message, ErrorCodes.UPGRADE_REQUIRED, 403);
+    }
 
-  const activePlan = await getActiveOrganizationPlan(orgId, dbClient);
-
-  if (isPaymentBlocked(activePlan)) {
-    throw new AppError('This organization is not accepting new students right now', ErrorCodes.UPGRADE_REQUIRED, 403);
+    throw error;
   }
 
-  const limit = getStudentLimit(activePlan?.planName);
+  if (!check) return null;
 
-  if (!Number.isFinite(limit)) return null;
+  const { planName, limit, currentCount, newCount } = check;
+  const notification = getCrossedStudentMilestone(orgId, currentCount, newCount, limit);
 
-  const currentCount = await countActiveStudents(orgId, dbClient);
-  const newCount = currentCount + additionalStudents;
-
-  if (newCount > limit) {
+  if (notification?.milestone === 'reached') {
     capturePlanLimitReached({
       orgId,
       limitType: 'students',
-      plan: activePlan?.planName,
-      limit,
-      current: currentCount,
-      blocked: true
-    });
-
-    throw new AppError(
-      `This organization has reached its ${limit}-student limit on the Free plan`,
-      ErrorCodes.UPGRADE_REQUIRED,
-      403
-    );
-  }
-
-  const halfway = Math.ceil(limit / 2);
-  const crossedReached = currentCount < limit && newCount >= limit;
-  const crossedHalf = currentCount < halfway && newCount >= halfway;
-
-  if (crossedReached) {
-    capturePlanLimitReached({
-      orgId,
-      limitType: 'students',
-      plan: activePlan?.planName,
+      plan: planName,
       limit,
       current: newCount,
       blocked: false
     });
   }
 
-  if (crossedReached || crossedHalf) {
-    const milestone: StudentMilestone = crossedReached ? 'reached' : 'half';
-    const notification = { orgId, milestone, studentCount: newCount, studentLimit: limit };
-
-    if (!options.deferNotification) {
-      notifyStudentMilestone(notification).catch((error) => {
-        console.error('notifyStudentMilestone error:', error);
-      });
-    }
-
-    return notification;
+  if (notification && !options.deferNotification) {
+    notifyStudentMilestone(notification).catch((error) => {
+      console.error('notifyStudentMilestone error:', error);
+    });
   }
 
-  return null;
+  return notification;
 }

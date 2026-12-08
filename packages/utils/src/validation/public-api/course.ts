@@ -3,14 +3,19 @@ import * as z from 'zod';
 import { ZCourseCreateBase, ZCourseUpdateBase } from '../course/course';
 import { ZCourseImportDraftPayload } from '../course-import/course-import';
 import { ZCourseType } from '../course/course-type';
-import { ZOrganizationCourseSort } from '../organization';
+import { ZOrganizationCoursePricing, ZOrganizationCourseSort } from '../organization';
 import { ZPublicApiPaginationQuery } from './pagination';
 
 export const ZPublicApiCoursesQuery = ZPublicApiPaginationQuery.extend({
   search: z.string().trim().max(200).optional().describe('Matches the course title.'),
+  slug: z.string().trim().min(1).max(200).optional().describe('Exact course slug'),
+  title: z.string().trim().min(1).max(200).optional().describe('Exact course title, case-insensitive'),
   tags: z.string().max(2000).optional().describe('Comma-separated tag slugs; returns courses with any of them.'),
   type: ZCourseType.optional(),
-  status: z.enum(['published', 'unpublished']).optional(),
+  status: z.enum(['published', 'unpublished', 'private']).optional(),
+  pricing: ZOrganizationCoursePricing.optional().describe(
+    'paid returns courses with payment turned on, or with a price above 0 when the payment setting was never chosen; free returns the rest.'
+  ),
   sort: ZOrganizationCourseSort.optional().describe(
     'price sorts on the stored cost, with free courses as 0. Default: date_created.'
   ),

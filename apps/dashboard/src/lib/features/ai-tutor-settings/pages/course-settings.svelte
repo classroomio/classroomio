@@ -78,7 +78,7 @@
   }
 </script>
 
-<Page.Root class="mx-auto flex w-[90%] px-4 md:max-w-2xl lg:max-w-3xl">
+<Page.Root class="mx-auto flex w-full px-3 sm:w-[90%] sm:px-4 md:max-w-2xl lg:max-w-3xl">
   <UnsavedChanges {hasUnsavedChanges} />
   <Page.Header>
     <Page.HeaderContent>

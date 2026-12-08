@@ -88,6 +88,7 @@ export async function getCourseRowBySlug(courseSlug: string): Promise<{
   id: string;
   type: string | null;
   isPublished: boolean | null;
+  isPrivate: boolean;
   status: string | null;
 } | null> {
   try {
@@ -96,6 +97,7 @@ export async function getCourseRowBySlug(courseSlug: string): Promise<{
         id: schema.course.id,
         type: schema.course.type,
         isPublished: schema.course.isPublished,
+        isPrivate: schema.course.isPrivate,
         status: schema.course.status
       })
       .from(schema.course)
@@ -129,6 +131,7 @@ export async function getPublicCourseTreeBySlug(courseSlug: string): Promise<Pub
         metadata: schema.course.metadata,
         type: schema.course.type,
         isPublished: schema.course.isPublished,
+        isPrivate: schema.course.isPrivate,
         status: schema.course.status,
         groupId: schema.course.groupId
       })
@@ -138,7 +141,7 @@ export async function getPublicCourseTreeBySlug(courseSlug: string): Promise<Pub
 
     if (!courseRow) return null;
     if (courseRow.type !== 'PUBLIC') return null;
-    if (!courseRow.isPublished) return null;
+    if (!courseRow.isPublished || courseRow.isPrivate) return null;
     if (courseRow.status !== 'ACTIVE') return null;
     if (!courseRow.slug) return null;
 
@@ -396,6 +399,7 @@ export async function getPublicCourseItem(
         organizationId: schema.group.organizationId,
         type: schema.course.type,
         isPublished: schema.course.isPublished,
+        isPrivate: schema.course.isPrivate,
         status: schema.course.status
       })
       .from(schema.course)
@@ -405,7 +409,7 @@ export async function getPublicCourseItem(
 
     if (!courseRow) return null;
     if (courseRow.type !== 'PUBLIC') return null;
-    if (!courseRow.isPublished) return null;
+    if (!courseRow.isPublished || courseRow.isPrivate) return null;
     if (courseRow.status !== 'ACTIVE') return null;
 
     const [lessonRow] = await db
@@ -531,6 +535,7 @@ export async function getPublicLessonMarkdownSource(
         metadata: schema.course.metadata,
         type: schema.course.type,
         isPublished: schema.course.isPublished,
+        isPrivate: schema.course.isPrivate,
         status: schema.course.status
       })
       .from(schema.course)
@@ -539,7 +544,7 @@ export async function getPublicLessonMarkdownSource(
 
     if (!courseRow) return null;
     if (courseRow.type !== 'PUBLIC') return null;
-    if (!courseRow.isPublished) return null;
+    if (!courseRow.isPublished || courseRow.isPrivate) return null;
     if (courseRow.status !== 'ACTIVE') return null;
 
     const [lessonRow] = await db
@@ -576,26 +581,34 @@ export async function getPublicLessonMarkdownSource(
 
 /**
  * Helper for slug-collision resolution at the service layer. Returns the set of
- * slugs already in use for the given course across both lesson and exercise
- * tables.
+ * slugs already in use for the given course across lesson, exercise and
+ * activity tables.
  */
-export async function getTakenItemSlugs(courseId: string): Promise<Set<string>> {
+export async function getTakenItemSlugs(courseId: string, dbClient: DbOrTxClient = db): Promise<Set<string>> {
   try {
-    const lessonSlugs = await db
+    const lessonSlugs = await dbClient
       .select({ slug: schema.lesson.slug })
       .from(schema.lesson)
       .where(eq(schema.lesson.courseId, courseId));
 
-    const exerciseSlugs = await db
+    const exerciseSlugs = await dbClient
       .select({ slug: schema.exercise.slug })
       .from(schema.exercise)
       .where(eq(schema.exercise.courseId, courseId));
+
+    const activitySlugs = await dbClient
+      .select({ slug: schema.courseActivity.slug })
+      .from(schema.courseActivity)
+      .where(eq(schema.courseActivity.courseId, courseId));
 
     const taken = new Set<string>();
     for (const row of lessonSlugs) {
       if (row.slug) taken.add(row.slug);
     }
     for (const row of exerciseSlugs) {
+      if (row.slug) taken.add(row.slug);
+    }
+    for (const row of activitySlugs) {
       if (row.slug) taken.add(row.slug);
     }
 

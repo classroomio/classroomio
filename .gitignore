@@ -45,6 +45,7 @@ vite.config.ts*.mjs
 .pnpm-store/*
 
 **/dist/*
+apps/zapier/.zapierapprc
 
 #Ignore vscode AI rules
 .github/instructions/codacy.instructions.md
@@ -80,3 +81,6 @@ output.css
 /reports
 
 .dev.vars
+
+# Third-party SCORM golf examples, kept locally (see packages/activity-packages/test/fixtures/README.md)
+packages/activity-packages/test/fixtures/golf/

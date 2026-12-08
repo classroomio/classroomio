@@ -6,15 +6,25 @@
   import XIcon from '@lucide/svelte/icons/x';
   import { Empty } from '../empty';
   import * as AddBlock from '../add-block';
-  import type { AddBlockChoice } from '../add-block';
+  import type { AddBlockChoice, AddBlockShortcut } from '../add-block';
   import { MachineBlankLesson } from '../animation/machines';
+  import { cn } from '../../tools';
 
   interface Props {
     items: T[];
     editable?: boolean;
     spacingClass?: string;
     addChoices?: AddBlockChoice[];
+    addMoreChoices?: AddBlockChoice[];
     addLabel?: string;
+    addMoreLabel?: string;
+    addSearchLabel?: string;
+    addNoResultsLabel?: string;
+    addComingSoonLabel?: string;
+    addAiLabel?: string;
+    addAiShortcut?: AddBlockShortcut | null;
+    addNewLabel?: string;
+    gapTestId?: string;
     emptyTitle?: string;
     emptyDescription?: string;
     emptyIcon?: Component;
@@ -22,10 +32,12 @@
     emptyAction?: Snippet;
     renderItem: Snippet<[{ item: T; index: number; total: number; highlighted: boolean }]>;
     onAdd?: (type: string, index: number) => void;
+    onAddAi?: () => void;
     onReorder?: (items: T[]) => void;
     scrollRailLabel: string;
     goToBlockLabel: (index: number) => string;
     itemTitle?: (item: T, index: number) => string;
+    itemDescription?: (item: T, index: number) => string;
     dragHintLabel?: string;
     dismissHintLabel?: string;
     previewLabel?: string;
@@ -39,7 +51,16 @@
     editable = false,
     spacingClass = 'ui:gap-6',
     addChoices = [],
+    addMoreChoices = [],
     addLabel = 'Add content',
+    addMoreLabel,
+    addSearchLabel,
+    addNoResultsLabel,
+    addComingSoonLabel,
+    addAiLabel,
+    addNewLabel,
+    addAiShortcut = null,
+    gapTestId,
     emptyTitle = 'No content',
     emptyDescription,
     emptyIcon,
@@ -47,10 +68,12 @@
     emptyAction,
     renderItem,
     onAdd,
+    onAddAi,
     onReorder,
     scrollRailLabel,
     goToBlockLabel,
     itemTitle,
+    itemDescription,
     dragHintLabel = 'Drag blocks to reorder them',
     dismissHintLabel = 'Dismiss',
     previewLabel,
@@ -60,6 +83,9 @@
   }: Props = $props();
 
   const DOTS_AUTO_ACTIVE_SUPPRESSION_MS = 900;
+  const TICK_BASE_PX = 10;
+  const TICK_ACTIVE_PX = 16;
+  const TICK_MAGNIFIED_PX = [28, 20, 14];
   const HIGHLIGHT_MS = 1600;
   const DRAG_END_GRACE_MS = 250;
   const flipDurationMs = 180;
@@ -71,6 +97,8 @@
   let rootElement = $state<HTMLDivElement | undefined>();
   let dragHintDismissed = $state(true);
   let activeMenuGapIndex = $state<number | null>(null);
+  let railTooltipDismissed = $state(false);
+  let hoveredTickIndex = $state<number | null>(null);
   let suppressAutoActiveUntil = 0;
   let scrollFrame: number | undefined;
 
@@ -251,6 +279,15 @@
     onAdd?.(type, index);
   }
 
+  function getTickWidthPx(index: number, active: boolean) {
+    const baseWidth = active ? TICK_ACTIVE_PX : TICK_BASE_PX;
+    if (hoveredTickIndex === null) return baseWidth;
+
+    const magnifiedWidth = TICK_MAGNIFIED_PX[Math.abs(index - hoveredTickIndex)] ?? 0;
+
+    return Math.max(baseWidth, magnifiedWidth);
+  }
+
   function scrollToItem(itemId: string) {
     activeItemId = itemId;
     suppressAutoActiveUntil = Date.now() + DOTS_AUTO_ACTIVE_SUPPRESSION_MS;
@@ -276,7 +313,10 @@
 
 <svelte:window
   onkeydown={(event) => {
-    if (event.key === 'Escape') activeMenuGapIndex = null;
+    if (event.key !== 'Escape') return;
+
+    activeMenuGapIndex = null;
+    railTooltipDismissed = true;
   }}
   onclick={() => {
     if (activeMenuGapIndex !== null) activeMenuGapIndex = null;
@@ -308,10 +348,10 @@
       icon={emptyIcon}
       media={emptyIcon ? undefined : emptyMachine}
       variant="page"
-      class="ui:mx-[5px] ui:w-auto ui:max-w-4xl! ui:text-center"
+      class="ui:bg-card/60 ui:mx-[5px] ui:w-auto ui:max-w-[640px]! ui:border-solid ui:text-center"
       contentClass="ui:max-w-none!"
     >
-      {#if editable && emptyAction}
+      {#if emptyAction}
         {@render emptyAction()}
       {/if}
     </Empty>
@@ -319,26 +359,61 @@
     <div class="ui:relative ui:flex ui:items-start ui:gap-2">
       {#if showRail}
         <aside
-          class="ui:fixed ui:top-1/2 ui:z-20 ui:hidden ui:shrink-0 ui:flex-col ui:items-center ui:gap-2 ui:p-1 ui:lg:-ml-10 ui:lg:flex"
+          data-dismissed={railTooltipDismissed}
+          onpointerleave={() => {
+            railTooltipDismissed = false;
+            hoveredTickIndex = null;
+          }}
+          class="ui:group/rail ui:fixed ui:top-1/2 ui:z-20 ui:hidden ui:shrink-0 ui:-translate-y-1/2 ui:flex-col ui:items-start ui:py-1 ui:lg:-ml-10 ui:lg:flex"
           aria-label={scrollRailLabel}
         >
           {#each orderedItems as item, index (item.id)}
+            {@const active = activeItemId === item.id}
+            {@const title = itemTitle?.(item, index) ?? goToBlockLabel(index + 1)}
+            {@const description = itemDescription?.(item, index)}
             <button
               type="button"
               onclick={() => scrollToItem(item.id)}
-              aria-label={goToBlockLabel(index + 1)}
-              aria-current={activeItemId === item.id ? 'true' : undefined}
-              title={itemTitle?.(item, index)}
-              class="ui:group/dot ui:cursor-pointer ui:flex ui:h-1.5 ui:w-1.5 ui:items-center ui:justify-center ui:transition-all {activeItemId ===
-              item.id
-                ? 'ui:my-1'
-                : ''}"
+              aria-label={description
+                ? `${goToBlockLabel(index + 1)}: ${title} — ${description}`
+                : `${goToBlockLabel(index + 1)}: ${title}`}
+              onpointerenter={() => {
+                railTooltipDismissed = false;
+                hoveredTickIndex = index;
+              }}
+              onfocus={() => {
+                railTooltipDismissed = false;
+                hoveredTickIndex = index;
+              }}
+              onblur={() => {
+                if (hoveredTickIndex === index) hoveredTickIndex = null;
+              }}
+              aria-current={active ? 'true' : undefined}
+              class="ui:group/tick ui:relative ui:flex ui:h-2.5 ui:w-8 ui:cursor-pointer ui:items-center ui:pl-1"
             >
               <span
-                class="ui:block ui:transition-all {activeItemId === item.id
-                  ? 'ui:bg-primary ui:h-2 ui:w-1 ui:scale-125 ui:rounded-full'
-                  : 'ui:bg-muted-foreground/40 ui:group-hover/dot:bg-muted-foreground ui:h-1.5 ui:w-1.5 ui:rounded-full'}"
+                style:width="{getTickWidthPx(index, active)}px"
+                style:height="{active || hoveredTickIndex === index ? 2 : 1}px"
+                class="ui:block ui:rounded-full ui:transition-all {active
+                  ? 'ui:bg-primary'
+                  : 'ui:bg-muted-foreground/40 ui:group-hover/tick:bg-muted-foreground ui:group-focus-visible/tick:bg-muted-foreground'}"
               ></span>
+
+              <span
+                aria-hidden="true"
+                class="ui:group-data-[dismissed=true]/rail:hidden ui:invisible ui:absolute ui:top-1/2 ui:left-full ui:-translate-y-1/2 ui:pl-2 ui:opacity-0 ui:transition-opacity ui:group-hover/tick:visible ui:group-hover/tick:opacity-100 ui:group-focus-visible/tick:visible ui:group-focus-visible/tick:opacity-100"
+              >
+                <span
+                  class="ui:bg-popover ui:text-popover-foreground ui:block ui:w-64 ui:rounded-lg ui:border ui:px-3 ui:py-2 ui:text-left ui:shadow-md"
+                >
+                  <span class="ui:block ui:truncate ui:text-sm ui:font-medium">{title}</span>
+                  {#if description}
+                    <span class="ui:text-muted-foreground ui:mt-0.5 ui:line-clamp-3 ui:block ui:text-sm">
+                      {description}
+                    </span>
+                  {/if}
+                </span>
+              </span>
             </button>
           {/each}
         </aside>
@@ -363,18 +438,32 @@
           >
             {#each orderedItems as item, index (item.id)}
               <div class="ui:relative ui:min-w-0" animate:flip={{ duration: flipDurationMs }}>
-                {@render renderItem({
-                  item,
-                  index,
-                  total: orderedItems.length,
-                  highlighted: highlightedId === item.id
-                })}
+                <div
+                  class={cn('ui:transition-opacity ui:duration-150', activeMenuGapIndex !== null && 'ui:opacity-40')}
+                >
+                  {@render renderItem({
+                    item,
+                    index,
+                    total: orderedItems.length,
+                    highlighted: highlightedId === item.id
+                  })}
+                </div>
 
                 {#if addChoices.length > 0 && index < orderedItems.length - 1}
                   <AddBlock.Menu
                     open={activeMenuGapIndex === index + 1}
                     choices={addChoices}
+                    moreChoices={addMoreChoices}
                     {addLabel}
+                    moreLabel={addMoreLabel}
+                    searchLabel={addSearchLabel}
+                    noResultsLabel={addNoResultsLabel}
+                    comingSoonLabel={addComingSoonLabel}
+                    aiLabel={addAiLabel}
+                    aiShortcut={addAiShortcut}
+                    newLabel={addNewLabel}
+                    onAi={onAddAi}
+                    testId={gapTestId}
                     onToggle={() => {
                       activeMenuGapIndex = activeMenuGapIndex === index + 1 ? null : index + 1;
                     }}

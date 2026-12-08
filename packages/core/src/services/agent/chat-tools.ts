@@ -5,15 +5,18 @@ import { CoursePlanSchema, getCourseTemplate } from '@cio/ai-assistant';
 import { getBlockRecipeMarkup } from '@cio/ai-assistant/tools';
 import { ADD_QUESTIONS_TOOL_DESCRIPTION, UPDATE_QUESTIONS_BINARY_TYPES_HINT } from '@cio/question-types';
 import { AppError } from '@cio/utils/errors';
+import { AGENT_AUTHORED_BLOCK_TYPES, getBlockAgentAuthoring } from '@cio/utils/validation/block';
 import { assertNoPremiumQuestionTypes } from '../exercise/premium-guard';
+import { ContentType } from '@cio/utils/constants/content';
 import { trackAgentEvent, AgentEvent } from '../../utils/tinybird';
 import {
   createAgentRunEvent,
   getAgentRunById,
   getAgentRunStep,
   updateAgentRun,
-  upsertAgentRunStep
+  upsertAgentRunStepForWorker
 } from '@cio/db/queries/agent';
+import type { TAiAgentRunStatus } from '@cio/db/types';
 import { getCourseContentItems } from '@cio/db/queries/course/content';
 import { getExerciseSectionsByExerciseId } from '@cio/db/queries/exercise';
 import type { TCourseLandingPageUpdate } from '@cio/utils/validation/course';
@@ -41,7 +44,8 @@ import {
   updateAgentBlockRequirements,
   updateAgentBlockSettings,
   moveAgentLessonBlock,
-  removeAgentLessonTextBlock,
+  removeAgentLessonBlock,
+  writeAgentAuthoredBlock,
   writeAgentLessonText
 } from './lesson-blocks';
 import { getLessonVideoTranscript } from './lesson-transcript';
@@ -50,6 +54,7 @@ import { updateCourseLandingPageService } from '../course/landing-page';
 import { getCourseGoLiveReadiness, publishCourseWhenReady } from '../course/go-live-readiness';
 import {
   assertValidUuid,
+  verifyActivityBelongsToCourse,
   verifyExerciseBelongsToCourse,
   verifyLessonBelongsToCourse,
   verifySectionBelongsToCourse
@@ -94,14 +99,21 @@ import {
   updateLessonBlockSettingsParam,
   updateLessonParam,
   updateQuestionsParam,
-  updateSectionParam
+  updateSectionParam,
+  writeLessonAuthoredBlockParam
 } from './agent-tool-schemas';
 import { restoreLessonToEntry, undoLessonChangeSet } from '../block/lesson-structure';
 import { listYoutubePlaylistVideos } from '../youtube-playlist';
 import { fetchDocumentationUrl } from './fetch-url';
 import { attachYoutubeVideoToLesson } from './lesson-youtube-video';
 
+/** The tool that creates or rewrites a block of `type` the assistant authors whole, e.g. `write_lesson_chart_block`. */
+export function authoredBlockToolName(type: string): string {
+  return `write_lesson_${type}_block`;
+}
+
 const DURABLE_AGENT_TOOL_NAMES = new Set([
+  ...AGENT_AUTHORED_BLOCK_TYPES.map(authoredBlockToolName),
   'create_section',
   'update_section',
   'create_lesson',
@@ -145,6 +157,12 @@ export interface BuildAgentToolsOptions {
   documentAssets?: { documentId: string; assetId: string | null; fileName: string }[];
   /** Groups every lesson edit of one chat request, so the teacher can undo it as one change. */
   changeSetId?: string;
+  /**
+   * Token for the worker execution driving this run. Pause, cancel, resume and
+   * retry clear `agent_run.workerId`, so a tool call from a superseded execution
+   * cannot keep writing to the run.
+   */
+  workerId?: string;
 }
 
 const HISTORY_EXCERPT_LENGTH = 280;
@@ -308,7 +326,10 @@ function toErrorPayload(error: unknown): { code: string; message: string; detail
   return { code: 'TOOL_ERROR', message: String(error) };
 }
 
-async function assertRunNotCanceled(runId: string): Promise<void> {
+const CONTROL_FLOW_ERROR_CODES = new Set(['AGENT_RUN_CANCELED', 'AGENT_RUN_PAUSED', 'AGENT_RUN_SUPERSEDED']);
+const DURABLE_TOOL_RUN_STATUSES: TAiAgentRunStatus[] = ['queued', 'running', 'waiting_for_input', 'failed'];
+
+async function assertRunNotCanceled(runId: string, workerId?: string): Promise<void> {
   const run = await getAgentRunById(runId);
 
   if (!run) {
@@ -318,19 +339,34 @@ async function assertRunNotCanceled(runId: string): Promise<void> {
   if (run.status === 'canceled' || run.cancelRequestedAt) {
     throw new AppError('Course generation was canceled', 'AGENT_RUN_CANCELED', 409);
   }
+
+  if (run.status === 'paused') {
+    throw new AppError('Course generation was paused', 'AGENT_RUN_PAUSED', 409);
+  }
+
+  if (workerId !== undefined && run.workerId !== workerId) {
+    throw new AppError('Another worker took over course generation', 'AGENT_RUN_SUPERSEDED', 409);
+  }
 }
 
 async function executeCheckpointedAgentTool<TArgs, TResult>(
   toolName: string,
   params: { orgId: string; userId: string; courseId: string; args?: TArgs },
   runId: string,
-  execute: () => Promise<TResult>
+  execute: () => Promise<TResult>,
+  workerId?: string
 ): Promise<TResult> {
-  await assertRunNotCanceled(runId);
+  if (!workerId) {
+    throw new AppError('Course generation run is missing its worker execution', 'AGENT_RUN_WORKER_MISSING', 500);
+  }
+
+  await assertRunNotCanceled(runId, workerId);
 
   const inputHash = hashToolInput(toolName, params.args ?? {});
   const stepKey = `${toolName}:${inputHash.slice(0, 48)}`;
   const existingStep = await getAgentRunStep(runId, stepKey);
+  const attempt = existingStep ? existingStep.attempt + 1 : 0;
+  const stepInput = { toolName, args: (params.args ?? {}) as Record<string, unknown> };
 
   if (existingStep?.status === 'completed') {
     const checkpointResult = extractCheckpointResult(existingStep.output);
@@ -349,26 +385,38 @@ async function executeCheckpointedAgentTool<TArgs, TResult>(
 
   const now = new Date().toISOString();
 
-  await updateAgentRun({
+  const claimedRun = await updateAgentRun({
     runId,
     userId: params.userId,
     status: 'running',
     phase: 'implementing',
     currentStepKey: stepKey,
-    lockedAt: now
+    lockedAt: now,
+    expectedWorkerId: workerId,
+    expectedStatuses: DURABLE_TOOL_RUN_STATUSES
   });
 
-  await upsertAgentRunStep({
+  if (!claimedRun) {
+    throw new AppError('Another worker took over course generation', 'AGENT_RUN_SUPERSEDED', 409);
+  }
+
+  const startedStep = await upsertAgentRunStepForWorker({
     runId,
+    userId: params.userId,
+    expectedWorkerId: workerId,
     stepKey,
     stepType: `tool:${toolName}`,
     status: 'running',
     inputHash,
-    input: { toolName, args: (params.args ?? {}) as Record<string, unknown> },
-    attempt: existingStep ? existingStep.attempt + 1 : 0,
+    input: stepInput,
+    attempt,
     startedAt: now,
     finishedAt: null
   });
+
+  if (!startedStep) {
+    throw new AppError('Another worker took over course generation', 'AGENT_RUN_SUPERSEDED', 409);
+  }
 
   await createAgentRunEvent({
     runId,
@@ -382,19 +430,25 @@ async function executeCheckpointedAgentTool<TArgs, TResult>(
     const finishedAt = new Date().toISOString();
     const outputIds = extractOutputIds(result);
 
-    await upsertAgentRunStep({
+    const completedStep = await upsertAgentRunStepForWorker({
       runId,
+      userId: params.userId,
+      expectedWorkerId: workerId,
       stepKey,
       stepType: `tool:${toolName}`,
       status: 'completed',
       inputHash,
-      input: { toolName, args: (params.args ?? {}) as Record<string, unknown> },
+      input: stepInput,
       output: toCheckpointOutput(result),
       outputIds,
-      attempt: existingStep ? existingStep.attempt + 1 : 0,
+      attempt,
       startedAt: existingStep?.startedAt ?? now,
       finishedAt
     });
+
+    if (!completedStep) {
+      throw new AppError('Another worker took over course generation', 'AGENT_RUN_SUPERSEDED', 409);
+    }
 
     await createAgentRunEvent({
       runId,
@@ -407,18 +461,30 @@ async function executeCheckpointedAgentTool<TArgs, TResult>(
   } catch (error) {
     const errorPayload = toErrorPayload(error);
 
-    await upsertAgentRunStep({
+    if (CONTROL_FLOW_ERROR_CODES.has(errorPayload.code)) {
+      throw error;
+    }
+
+    const failedAt = new Date().toISOString();
+
+    const failedStep = await upsertAgentRunStepForWorker({
       runId,
+      userId: params.userId,
+      expectedWorkerId: workerId,
       stepKey,
       stepType: `tool:${toolName}`,
       status: 'failed',
       inputHash,
-      input: { toolName, args: (params.args ?? {}) as Record<string, unknown> },
+      input: stepInput,
       error: errorPayload,
-      attempt: existingStep ? existingStep.attempt + 1 : 0,
+      attempt,
       startedAt: existingStep?.startedAt ?? now,
-      finishedAt: new Date().toISOString()
+      finishedAt: failedAt
     });
+
+    if (!failedStep) {
+      throw new AppError('Another worker took over course generation', 'AGENT_RUN_SUPERSEDED', 409);
+    }
 
     await createAgentRunEvent({
       runId,
@@ -452,7 +518,7 @@ async function executeAgentToolBase<TArgs, TResult>(
   try {
     const result =
       options.runId && DURABLE_AGENT_TOOL_NAMES.has(toolName)
-        ? await executeCheckpointedAgentTool(toolName, params, options.runId, execute)
+        ? await executeCheckpointedAgentTool(toolName, params, options.runId, execute, options.workerId)
         : await execute();
 
     trackAgentEvent(AgentEvent.TOOL_COMPLETED, {
@@ -512,10 +578,54 @@ export function buildAgentTools(
     execute: () => Promise<TResult>
   ) => executeAgentToolBase(toolName, params, execute, options);
 
+  const authoredBlockTools = Object.fromEntries(
+    AGENT_AUTHORED_BLOCK_TYPES.flatMap((type) => {
+      const authoring = getBlockAgentAuthoring(type);
+      if (!authoring) return [];
+
+      const toolName = authoredBlockToolName(type);
+      const blockLabel = type.replaceAll('_', ' ');
+      const authoredTool = tool({
+        description: `${authoring.purpose} Without blockId this adds a new ${blockLabel} block; pass afterBlockId or beforeBlockId to place it, or neither to put it at the end. With blockId and the expectedVersion get_lesson_content returned, it replaces that ${blockLabel} block's whole content: start from the data get_lesson_content returned, keep the ids of the items you keep, and change only what the teacher asked. Write plain text, not HTML.`,
+        inputSchema: writeLessonAuthoredBlockParam(authoring.inputSchema),
+        execute: async (args) => {
+          return executeAgentTool(toolName, { orgId, userId, courseId, args }, async () => {
+            await verifyLessonBelongsToCourse(args.lessonId, courseId);
+            const lesson = await getLesson(args.lessonId);
+            const written = await writeAgentAuthoredBlock({
+              lessonId: args.lessonId,
+              type,
+              data: args.data,
+              blockId: args.blockId,
+              expectedVersion: args.expectedVersion,
+              afterBlockId: args.afterBlockId,
+              beforeBlockId: args.beforeBlockId,
+              actorProfileId: userId,
+              changeSetId: blockActor.changeSetId
+            });
+
+            return {
+              lessonId: args.lessonId,
+              lessonTitle: lesson.title,
+              blockType: type,
+              blockId: written.blockId,
+              version: written.version,
+              added: written.created,
+              updated: !written.created
+            };
+          });
+        }
+      });
+
+      return [[toolName, authoredTool] as const];
+    })
+  );
+
   return {
+    ...authoredBlockTools,
     get_course_structure: tool({
       description:
-        'Get the full course structure including sections, lessons, and exercises as a tree. The courseId is automatically set — do not pass it.',
+        'Get the full course structure including sections, lessons, exercises and activities as a tree. The courseId is automatically set — do not pass it.',
       inputSchema: emptyParam,
       execute: async () => {
         return executeAgentTool('get_course_structure', { orgId, userId, courseId }, async () => {
@@ -527,7 +637,7 @@ export function buildAgentTools(
 
     get_lesson_content: tool({
       description:
-        "Get a lesson's blocks in display order. A lesson is a list of blocks: text (note) blocks carry HTML in `content` for the locale, while video, slides, document and image blocks only carry a `label`. Use a text block's `blockId` with update_lesson_content, add_lesson_note_block and remove_lesson_block, and any block's `blockId` with move_lesson_block.",
+        "Get a lesson's blocks in display order. A lesson is a list of blocks: text (note) blocks carry HTML in `content` for the locale; chart, flashcards, tabs, multiple_choice and process blocks carry their content in `data` and a `version` to send back when you change them; video, slides, document and image blocks only carry a `label`. Use a text block's `blockId` with update_lesson_content, add_lesson_note_block and remove_lesson_block, a chart, flashcards, tabs, multiple_choice or process block's `blockId` with its write_lesson_<type>_block tool and remove_lesson_block, and any block's `blockId` with move_lesson_block.",
       inputSchema: lessonReadParam,
       execute: async (args) => {
         return executeAgentTool('get_lesson_content', { orgId, userId, courseId, args }, async () => {
@@ -647,7 +757,11 @@ export function buildAgentTools(
       inputSchema: createSectionParam,
       execute: async (args) => {
         return executeAgentTool('create_section', { orgId, userId, courseId, args }, async () => {
-          const section = await createCourseSection(courseId, { title: args.title, courseId, order: args.order });
+          const section = await createCourseSection(
+            courseId,
+            { title: args.title, courseId, order: args.order },
+            'agent'
+          );
           return { id: section.id, title: section.title, order: section.order };
         });
       }
@@ -677,12 +791,16 @@ export function buildAgentTools(
       execute: async (args) => {
         return executeAgentTool('create_lesson', { orgId, userId, courseId, args }, async () => {
           await verifySectionBelongsToCourse(args.sectionId, courseId);
-          const lesson = await createLesson(courseId, {
-            title: args.title,
+          const lesson = await createLesson(
             courseId,
-            sectionId: args.sectionId,
-            order: args.order
-          });
+            {
+              title: args.title,
+              courseId,
+              sectionId: args.sectionId,
+              order: args.order
+            },
+            { createdVia: 'agent' }
+          );
           return { id: lesson.id, title: lesson.title, order: lesson.order };
         });
       }
@@ -690,7 +808,7 @@ export function buildAgentTools(
 
     update_lesson: tool({
       description:
-        'Update metadata for an existing lesson in this course. Use this to rename, move, reorder, schedule, or change visibility/unlock settings instead of creating a new lesson.',
+        'Update metadata for an existing lesson in this course. Use this to rename, move, reorder, schedule, release or hold back, change visibility, or set the completion rule of a lesson instead of creating a new lesson.',
       inputSchema: updateLessonParam,
       execute: async (args) => {
         return executeAgentTool('update_lesson', { orgId, userId, courseId, args }, async () => {
@@ -706,7 +824,9 @@ export function buildAgentTools(
             ...(args.lessonAt !== undefined ? { lessonAt: args.lessonAt } : {}),
             ...(args.callUrl !== undefined ? { callUrl: args.callUrl } : {}),
             ...(args.isUnlocked !== undefined ? { isUnlocked: args.isUnlocked } : {}),
-            ...(args.public !== undefined ? { public: args.public } : {})
+            ...(args.public !== undefined ? { public: args.public } : {}),
+            ...(args.completionPolicy !== undefined ? { completionPolicy: args.completionPolicy } : {}),
+            ...(args.videoWatchThreshold !== undefined ? { videoWatchThreshold: args.videoWatchThreshold } : {})
           });
 
           return { id: lesson.id, title: lesson.title, updated: true };
@@ -792,13 +912,13 @@ export function buildAgentTools(
 
     remove_lesson_block: tool({
       description:
-        "Remove one text (note) block from a lesson, in every locale. Use it to delete text the teacher asked to remove when it sits in its own block, or after merging that block's text into another one with update_lesson_content. Only text blocks can be removed; never remove a block the teacher did not ask you to change.",
+        'Remove one block from a lesson: a text (note) block, in every locale, or a chart, flashcards, tabs, multiple choice or process block. Use it to delete content the teacher asked to remove, or after merging a text block into another one with update_lesson_content. Video, slides, document and image blocks cannot be removed; never remove a block the teacher did not ask you to change.',
       inputSchema: removeLessonBlockParam,
       execute: async (args) => {
         return executeAgentTool('remove_lesson_block', { orgId, userId, courseId, args }, async () => {
           await verifyLessonBelongsToCourse(args.lessonId, courseId);
           const lesson = await getLesson(args.lessonId);
-          await removeAgentLessonTextBlock({
+          await removeAgentLessonBlock({
             lessonId: args.lessonId,
             blockId: args.blockId,
             actorProfileId: userId,
@@ -812,7 +932,7 @@ export function buildAgentTools(
 
     move_lesson_block: tool({
       description:
-        "Move one block of a lesson (text, video, slides, document or image) to sit right after or right before another block of the same lesson. Pass exactly one of afterBlockId or beforeBlockId (ids from get_lesson_content). Nothing is deleted; only the order changes. To move a block to the very top, pass beforeBlockId with the first block's id.",
+        "Move one block of a lesson, of any type, to sit right after or right before another block of the same lesson. Pass exactly one of afterBlockId or beforeBlockId (ids from get_lesson_content). Nothing is deleted; only the order changes. To move a block to the very top, pass beforeBlockId with the first block's id.",
       inputSchema: moveLessonBlockParam,
       execute: async (args) => {
         return executeAgentTool('move_lesson_block', { orgId, userId, courseId, args }, async () => {
@@ -1085,22 +1205,25 @@ export function buildAgentTools(
             await verifySectionBelongsToCourse(args.sectionId, courseId);
           }
 
-          const exercise = await createExercise({
-            title: args.title,
-            description: args.description,
-            courseId,
-            lessonId: args.lessonId,
-            sectionId: args.sectionId,
-            order: args.order,
-            questions: balanceCorrectAnswerPositions(args.questions).map((q, i) => ({
-              question: q.question,
-              questionTypeId: q.questionTypeId,
-              points: q.points,
-              order: q.order ?? i,
-              settings: q.settings,
-              options: q.options.map((o) => ({ label: o.label, isCorrect: o.isCorrect }))
-            }))
-          });
+          const exercise = await createExercise(
+            {
+              title: args.title,
+              description: args.description,
+              courseId,
+              lessonId: args.lessonId,
+              sectionId: args.sectionId,
+              order: args.order,
+              questions: balanceCorrectAnswerPositions(args.questions).map((q, i) => ({
+                question: q.question,
+                questionTypeId: q.questionTypeId,
+                points: q.points,
+                order: q.order ?? i,
+                settings: q.settings,
+                options: q.options.map((o) => ({ label: o.label, isCorrect: o.isCorrect }))
+              }))
+            },
+            'agent'
+          );
           return { id: exercise.id, title: exercise.title, questionCount: args.questions.length };
         });
       }
@@ -1108,7 +1231,7 @@ export function buildAgentTools(
 
     update_exercise: tool({
       description:
-        'Update an existing exercise\'s metadata (title, description, linked lesson, section, order, due date, lock state, allow-multiple-attempts, completion policy, passing threshold). Use this for editing the exercise itself — not for changing its questions. To require students to pass before progress/completion, set completionPolicy to "passed" and passThreshold to the required percentage. To edit questions, use update_questions; to add questions, use add_questions.',
+        'Update an existing exercise\'s metadata (title, description, linked lesson, section, order, due date, release state, allow-multiple-attempts, completion policy, passing threshold). Use this for editing the exercise itself — not for changing its questions. To require students to pass before progress/completion, set completionPolicy to "passed" and passThreshold to the required percentage. To edit questions, use update_questions; to add questions, use add_questions.',
       inputSchema: updateExerciseParam,
       execute: async (args) => {
         return executeAgentTool('update_exercise', { orgId, userId, courseId, args }, async () => {
@@ -1122,18 +1245,22 @@ export function buildAgentTools(
             await verifySectionBelongsToCourse(args.sectionId, courseId);
           }
 
-          const updated = await updateExerciseService(args.exerciseId, {
-            title: args.title,
-            description: args.description,
-            lessonId: args.lessonId,
-            sectionId: args.sectionId,
-            order: args.order,
-            dueBy: args.dueBy,
-            isUnlocked: args.isUnlocked,
-            allowMultipleAttempts: args.allowMultipleAttempts,
-            completionPolicy: args.completionPolicy,
-            passThreshold: args.passThreshold
-          });
+          const updated = await updateExerciseService(
+            args.exerciseId,
+            {
+              title: args.title,
+              description: args.description,
+              lessonId: args.lessonId,
+              sectionId: args.sectionId,
+              order: args.order,
+              dueBy: args.dueBy,
+              isUnlocked: args.isUnlocked,
+              allowMultipleAttempts: args.allowMultipleAttempts,
+              completionPolicy: args.completionPolicy,
+              passThreshold: args.passThreshold
+            },
+            'agent'
+          );
 
           return {
             id: updated.id,
@@ -1179,13 +1306,17 @@ export function buildAgentTools(
 
           await verifyExerciseBelongsToCourse(args.exerciseId, courseId);
 
-          const created = await createExerciseSectionService(args.exerciseId, {
-            title: args.title,
-            description: args.description,
-            order: args.order,
-            colorTheme: args.colorTheme,
-            afterBehavior: args.afterBehavior
-          });
+          const created = await createExerciseSectionService(
+            args.exerciseId,
+            {
+              title: args.title,
+              description: args.description,
+              order: args.order,
+              colorTheme: args.colorTheme,
+              afterBehavior: args.afterBehavior
+            },
+            'agent'
+          );
 
           return { ...created, created: true };
         });
@@ -1246,7 +1377,7 @@ export function buildAgentTools(
             ...newQuestions
           ];
 
-          await updateExerciseService(args.exerciseId, { questions: allQuestions });
+          await updateExerciseService(args.exerciseId, { questions: allQuestions }, 'agent');
           return {
             exerciseId: args.exerciseId,
             exerciseTitle: existingExercise.title,
@@ -1324,7 +1455,7 @@ export function buildAgentTools(
 
     reorder_content: tool({
       description:
-        'Reorder sections, lessons, or exercises in this course. Can change the order of sections, change the order of lessons/exercises within a section, or move items between sections. Use get_course_structure first to see current order, and copy item IDs exactly from that response. Never rewrite or guess UUIDs.',
+        'Reorder sections, lessons, exercises or activities in this course. Can change the order of sections, change the order of lessons/exercises/activities within a section, or move items between sections. Use get_course_structure first to see current order, and copy item IDs exactly from that response. Never rewrite or guess UUIDs.',
       inputSchema: reorderContentParam,
       execute: async (args) => {
         return executeAgentTool('reorder_content', { orgId, userId, courseId, args }, async () => {
@@ -1336,10 +1467,18 @@ export function buildAgentTools(
 
           if (args.items) {
             for (const item of args.items) {
-              if (item.type === 'LESSON') {
-                await verifyLessonBelongsToCourse(item.id, courseId);
-              } else {
-                await verifyExerciseBelongsToCourse(item.id, courseId);
+              switch (item.type) {
+                case ContentType.Lesson:
+                  await verifyLessonBelongsToCourse(item.id, courseId);
+                  break;
+                case ContentType.Exercise:
+                  await verifyExerciseBelongsToCourse(item.id, courseId);
+                  break;
+                case ContentType.Activity:
+                  await verifyActivityBelongsToCourse(item.id, courseId);
+                  break;
+                default:
+                  break;
               }
 
               if (item.sectionId) {

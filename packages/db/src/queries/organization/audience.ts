@@ -3,6 +3,7 @@ import * as schema from '@db/schema';
 import { and, asc, count, desc, eq, ilike, inArray, ne, or, sql } from 'drizzle-orm';
 import type { SQL } from 'drizzle-orm';
 
+import { isActivityCompletedSql } from '@db/queries/course/progression';
 import { AUDIENCE_ACTIVITY_WINDOW_DAYS } from '@cio/utils/validation/organization';
 import { ROLE } from '@cio/utils/constants';
 import { type DbOrTxClient, db } from '@db/drizzle';
@@ -24,6 +25,7 @@ export type GetOrganizationAudienceOptions = {
   page?: number;
   limit?: number;
   search?: string;
+  email?: string;
   sortBy?: TAudienceSortBy;
   sortOrder?: TAudienceSortOrder;
   status?: TAudienceMemberStatus;
@@ -43,16 +45,17 @@ export type GetOrganizationAudienceOptions = {
 const lastLoginAtSql = sql<string | null>`(
   SELECT MAX(le.logged_in_at)
   FROM analytics_login_events le
-  WHERE le.user_id = ${schema.profile.id}
+  WHERE le.user_id = ${schema.organizationmember.profileId}
+    AND le.organization_id = ${schema.organizationmember.organizationId}
 )`;
 
 /**
  * Per-learner enrolment and progress across this org's courses.
  *
- * A course's work is its lessons **and** its exercises, matching
- * `calcCourseProgress` in the dashboard — the definition the course card and
- * LMS dashboard already show. Counting lessons alone reported a learner who
- * had watched everything and submitted nothing as 100% complete.
+ * A course's work is its lessons, its exercises **and** its activities,
+ * matching `calcCourseProgress` in the dashboard — the definition the course
+ * card and LMS dashboard already show. Counting lessons alone reported a
+ * learner who had watched everything and submitted nothing as 100% complete.
  *
  * Not `course_completion_record`, which only exists for compliance courses.
  * The `total_items > 0` guard stops an empty course counting as completed.
@@ -91,7 +94,8 @@ const enrolmentSummaryLateral = (orgId: string): SQL => sql`(
           JOIN lesson el ON el.id = e.lesson_id
           WHERE (e.course_id IS NULL OR e.course_id <> c.id)
             AND el.course_id = c.id
-        ) AS total_items,
+        )
+        + (SELECT COUNT(*) FROM course_activity ca WHERE ca.course_id = c.id) AS total_items,
       (
         SELECT COUNT(*)
         FROM lesson l
@@ -116,6 +120,12 @@ const enrolmentSummaryLateral = (orgId: string): SQL => sql`(
           WHERE (e.course_id IS NULL OR e.course_id <> c.id)
             AND el.course_id = c.id
             AND s.submitted_by = gm.id
+        )
+        + (
+          SELECT COUNT(*)
+          FROM course_activity ca
+          WHERE ca.course_id = c.id
+            AND ${isActivityCompletedSql('ca', sql`${schema.profile.id}`)}
         ) AS completed_items
     FROM groupmember gm
     JOIN "group" g ON g.id = gm.group_id AND g.organization_id = ${orgId}
@@ -280,6 +290,7 @@ export function buildAudienceWhereClause(
   options: GetOrganizationAudienceOptions = {}
 ): { whereClause: SQL; needsEnrolmentJoin: boolean } {
   const search = options.search?.trim();
+  const email = options.email?.trim();
   const status = options.status ?? 'ACTIVE';
   const excludeRecentJoiners = options.excludeRecentJoiners ?? true;
 
@@ -316,6 +327,17 @@ export function buildAudienceWhereClause(
     );
   }
 
+  if (email) {
+    const normalizedEmail = email.trim().toLowerCase();
+
+    conditions.push(
+      or(
+        eq(sql`lower(${schema.profile.email})`, normalizedEmail),
+        eq(sql`lower(${schema.organizationmember.email})`, normalizedEmail)
+      )!
+    );
+  }
+
   if (options.inviteStatus) {
     conditions.push(sql`${inviteStatusSql} = ${options.inviteStatus}`);
   }
@@ -346,6 +368,25 @@ export function buildAudienceWhereClause(
     whereClause: and(...conditions)!,
     needsEnrolmentJoin: Boolean(options.enrollment || options.completion)
   };
+}
+
+/**
+ * Unfiltered audience total: the students the Audience page lists by default.
+ */
+export async function countOrgAudience(orgId: string, dbClient: DbOrTxClient = db): Promise<number> {
+  try {
+    const { whereClause } = buildAudienceWhereClause(orgId);
+
+    const [row] = await dbClient
+      .select({ count: count(schema.organizationmember.id) })
+      .from(schema.organizationmember)
+      .where(whereClause);
+
+    return Number(row?.count ?? 0);
+  } catch (error) {
+    console.error('countOrgAudience error:', error);
+    throw new Error('Failed to count organization audience');
+  }
 }
 
 /**

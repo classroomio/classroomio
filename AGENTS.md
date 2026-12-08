@@ -10,6 +10,22 @@ This document collects implementation rules and workflow conventions for code ch
 
 **Load [`skills/security-audit/SKILL.md`](skills/security-audit/SKILL.md) when reviewing or writing a change that touches a trust boundary:** auth, sessions, API keys, roles and permissions, org/tenant isolation, file uploads and downloads, webhooks, payments, user-controlled HTML or URLs, or LLM/MCP tool input. Use its guidance mode for these reviews. Run its full six-phase audit only when someone explicitly asks for a security audit, pen test, or comprehensive security review. For public API routes and MCP tools, apply it alongside [`skills/public-api-review/SKILL.md`](skills/public-api-review/SKILL.md).
 
+### Value-bearing endpoints (mandatory on every PR)
+
+A value-bearing endpoint changes or reads **credits, plans, billing, licenses, limits, roles, API keys or enrollment state**. Every PR that adds or edits one must satisfy all of these, and reviewers block the merge if any is missing:
+
+1. **Who may call it is named in the PR.** Server-to-server and provider-callback routes (Polar, webhooks, jobs, `/internal`) use `apiKeyMiddleware` only. Never `authOrApiKeyMiddleware`, `authMiddleware`, or `orgAdminMiddleware` on them: a session, even an admin's, is a customer, not the provider. An org admin is a customer of ClassroomIO and must never be able to grant themselves paid value.
+2. **The route can only record what the provider already did.** A payment-recording route verifies the provider event (signature or order lookup) before crediting, takes amounts from that event rather than from the body, and is idempotent on the provider's order id.
+3. **No body- or header-supplied identity is trusted.** `orgId`, `userId` and `triggeredBy` come from the session, the key, or the verified provider event. Where an id arrives in the request, prove it belongs to the caller's org in the same query.
+4. **Find every writer.** When you touch a table that holds value (`ai_credit_balance`, `ai_credit_purchase`, `organization_plan`, limits), grep for every function and route that writes it and list them in the PR. A fix to one route is not done until the others are confirmed safe or removed. Delete routes nothing calls.
+5. **Balances change atomically.** Use `balance = balance + $n` in one statement or a transaction, never read-then-write.
+6. **A regression test per boundary.** Test that a session caller (member, admin, and a user of another org) is rejected, and that the server key is accepted.
+7. **Listings are scoped.** A route returning organization rows needs a filter and the public org shape. Never return every tenant, plan ids or billing ids to a session.
+8. **Revocation follows the principal.** Demoting or removing a user revokes their keys or makes key use re-check their current role. Plan gates apply per request, not only at key creation.
+9. **The route-guard manifest is updated deliberately.** `apps/api/src/__tests__/route-guards.manifest.json` records the guard of every API route and `route-guards.test.ts` fails when a route or its guard changes. After confirming who may call the route, run `pnpm --filter @cio/api route-guards:update` and commit the manifest in the same PR. A reviewer reads the manifest diff first: a new `(none)` or session-only entry, or any guard that got weaker, blocks the merge.
+
+If the change is in this area, load [`skills/security-audit/SKILL.md`](skills/security-audit/SKILL.md) and read its "ClassroomIO project rules" section before writing code.
+
 ## Research Requirements
 
 When a task requires factual information (API specifications, context window sizes, library versions, pricing, rate limits, etc.), **look it up** using web search. Do not rely on educated guesses or assumptions from training data. If you're unsure whether something is a guess, look it up anyway.
@@ -133,6 +149,29 @@ await createComment(text, parentId, target.commentId);
 ```
 
 The tell that this went wrong: an edit form shows raw markup, because the markup *is* the content.
+
+## Dashboard, public API and MCP parity
+
+**Anything an admin or teacher can do in the dashboard must also be possible through the public API (`/public-api/v1`) and the MCP server (`packages/mcp`) in the same PR.** A feature is not finished when only the dashboard can reach it. This covers reads (new fields, statuses, details), state changes (create, update, delete, revoke, reinstate, publish), settings, lookups, exports and downloads.
+
+- Add the `/public-api/v1` route, its public schema and OpenAPI docs, the matching MCP tool, the `apps/api/src/middlewares/v1-mcp-usage.ts` mapping, and tests for all three surfaces.
+- When an existing public response, settings schema or MCP tool already covers the resource, extend it with the new fields instead of leaving them dashboard-only. A setting the dashboard schema accepts but the public schema strips is a parity bug.
+- Update the API reference (`apps/docs/content/docs/api/`), the MCP docs and any affected webhook payloads in the same PR.
+- Only previews and interactive rendering stay UI-only (see [`skills/public-api-review/SKILL.md`](skills/public-api-review/SKILL.md)). Any other exception needs an explicit decision from a maintainer, recorded in the PR description and the API docs. A PRD listing it as a non-goal is not enough on its own.
+
+**Reviewers, human or agent, must flag every missing API or MCP equivalent as a blocking finding**, naming the dashboard action and the endpoint or tool that is missing.
+
+## Private courses stay out of discovery
+
+`course.isPrivate` marks a course that is published but hidden from everyone who is not enrolled. Students reach it only when an admin enrolls them (invite, direct add, cohort, program, audience assignment). It is separate from `course.type = PUBLIC`, which means anonymous readers can open the lessons by slug; a course cannot be both.
+
+Any new surface that lists, searches, recommends, counts, previews or self-enrolls into courses for a student, anonymous visitor, widget, sitemap, feed, API response or LLM tool **must exclude private courses** (`AND NOT is_private`). Do this in the query, not in the UI, and add a test that a private course is absent.
+
+- Applies to: org landing page and catalog, explore/recommended, search, related courses, featured courses, tag counts, widgets, public course routes, student-home pickers, and `GET /course/slug/:slug` for non-enrolled callers.
+- Self-enrollment (`enrollInCourse` without an invite token) must reject private courses, and `allowSelfEnrollment` is forced off while a course is private.
+- Admin-driven enrollment includes private courses, including an audience import with "all courses": "all" means all.
+- Does not apply to: admin and team listings (`GET /organization/courses`, MCP `list_org_courses`), which show private courses with a badge, or to membership-scoped views such as a student's own enrolled courses, where access checks are unchanged.
+- Cloning a course does not copy the flag: the copy starts public. Keep it that way, or change it on purpose.
 
 ## Creating a New Route
 
@@ -865,6 +904,10 @@ Do not annotate every control — add hooks only for high-impact flows (auth, na
 
 For public API design, security, contracts, MCP/API-key behavior, and dashboard parity, read [`skills/public-api-review/SKILL.md`](skills/public-api-review/SKILL.md) before implementation and review.
 
+- [ ] **Parity**: A dashboard capability ships with its `/public-api/v1` endpoint and MCP tool (see [Dashboard, public API and MCP parity](#dashboard-public-api-and-mcp-parity))
+
+- [ ] **Value-bearing check**: If the route touches credits, plans, billing, licenses, roles or keys, every item in [Value-bearing endpoints](#value-bearing-endpoints-mandatory-on-every-pr) is satisfied and stated in the PR description
+- [ ] **Guard declared**: The route's auth middleware matches who actually calls it (server key, org admin, org member, course team). A route guarded only by `authMiddleware` takes no org or user id from the request
 - [ ] **Validation**: Schema in `packages/utils/src/validation/{entity}/`
 - [ ] **Query**: Pure functions in `packages/db/src/queries/{domain}/`
 - [ ] **Service**: Business logic in `apps/api/src/services/`
@@ -930,7 +973,7 @@ When moving from `apps/dashboard/src/lib/components/` to `apps/dashboard/src/lib
 
 ## Cursor Cloud specific instructions
 
-The full setup/run flow lives in `README.md` and `DEV_SETUP_NOTES.md`. The notes below cover only the non-obvious, cloud-VM-specific caveats. The update script already runs `pnpm install` on startup.
+The full setup/run flow lives in `apps/docs/content/docs/contributing/devs.mdx` (the Developers Guide). The notes below cover only the non-obvious, cloud-VM-specific caveats. The update script already runs `pnpm install` on startup.
 
 ### Node version (important)
 The sandbox injects `/exec-daemon/node` (Node 22) at the front of `PATH`, so a bare `node`/`pnpm` runs under Node 22 even though the repo requires Node `^24.22.1` (`.nvmrc`). Node 24.22.1 is installed via nvm and set as the nvm default. Before running any `pnpm`/dev command, prepend the repo Node to `PATH`:

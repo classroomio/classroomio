@@ -157,14 +157,6 @@
   ];
 </script>
 
-<svelte:head>
-  <title>Docs vs Company Academy | ClassroomIO</title>
-  <meta
-    name="description"
-    content="A practical guide to when your company needs documentation, when it needs a company academy, and how both work together for onboarding, enablement, and certification."
-  />
-</svelte:head>
-
 <section class="bg-white">
   <PageHeader className="px-6 md:px-10">
     <div class="mx-auto flex max-w-[1000px] flex-col items-center text-center">

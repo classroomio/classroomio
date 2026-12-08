@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { LESSON_COMPLETION_POLICIES } from '@cio/utils/functions/course-progression';
 import { CoursePlanSchema } from '@cio/ai-assistant';
 import {
   LANDING_PAGE_COURSE_DESCRIPTION_PLAIN_HINT,
@@ -14,6 +15,7 @@ import {
 } from '@cio/question-types';
 import { IMAGE_BLOCK_FITS, ZBlockLocale, ZBlockType } from '@cio/utils/validation/block';
 import { ZExerciseSectionAfterBehavior } from '@cio/utils/validation/exercise';
+import { ContentType } from '@cio/utils/constants/content';
 import { ZCourseLandingPageUpdate, ZCourseLandingPageMetadataUpdateFields } from '@cio/utils/validation/course';
 
 // courseId is NOT a parameter — it's injected from the authenticated request context.
@@ -85,8 +87,28 @@ export const updateLessonParam = z
       ),
     lessonAt: z.string().optional(),
     callUrl: z.string().optional(),
-    isUnlocked: z.boolean().optional(),
-    public: z.boolean().optional()
+    isUnlocked: z
+      .boolean()
+      .optional()
+      .describe(
+        'Release flag: false holds the lesson back from every student until it is released. Not a way to make students finish earlier items first.'
+      ),
+    public: z.boolean().optional(),
+    completionPolicy: z
+      .enum(LESSON_COMPLETION_POLICIES)
+      .optional()
+      .describe(
+        '"manual" (default): the student marks the lesson complete. "video_watch": completes once the student watches videoWatchThreshold percent of its uploaded videos; links are not tracked. "none": never required and never blocks a sequential course.'
+      ),
+    videoWatchThreshold: z
+      .number()
+      .int()
+      .min(1)
+      .max(100)
+      .optional()
+      .describe(
+        'Percent of each uploaded video to watch when completionPolicy is "video_watch"; 95 when unset. A video block can set its own threshold, and the highest applicable one counts.'
+      )
   })
   .refine(
     (data) =>
@@ -96,7 +118,9 @@ export const updateLessonParam = z
       data.lessonAt !== undefined ||
       data.callUrl !== undefined ||
       data.isUnlocked !== undefined ||
-      data.public !== undefined,
+      data.public !== undefined ||
+      data.completionPolicy !== undefined ||
+      data.videoWatchThreshold !== undefined,
     {
       message: 'Provide at least one field to update'
     }
@@ -128,7 +152,9 @@ export const addLessonNoteBlockParam = z
 
 export const removeLessonBlockParam = z.object({
   lessonId: z.string(),
-  blockId: zLessonBlockId.describe('The text (note) block to remove, from get_lesson_content.')
+  blockId: zLessonBlockId.describe(
+    'The block to remove, from get_lesson_content: a text (note), chart, flashcards, tabs, multiple choice or process block.'
+  )
 });
 
 export const moveLessonBlockParam = z
@@ -169,6 +195,37 @@ export const addLessonImageBlockParam = z
     ...blockAnchorFields
   })
   .refine(singleAnchor, singleAnchorMessage);
+
+/**
+ * The input of a `write_lesson_<type>_block` tool: the block's content in the type's agent shape, plus either
+ * the block to replace or where to place a new one.
+ */
+export function writeLessonAuthoredBlockParam(dataSchema: z.ZodType<Record<string, unknown>>) {
+  return z
+    .object({
+      lessonId: z.string(),
+      blockId: zLessonBlockId
+        .optional()
+        .describe(
+          'Replace the content of this existing block (from get_lesson_content). Leave out to add a new block.'
+        ),
+      expectedVersion: z
+        .number()
+        .int()
+        .positive()
+        .optional()
+        .describe('Required with blockId: the version get_lesson_content returned for that block.'),
+      data: dataSchema.describe('The whole content of the block.'),
+      ...blockAnchorFields
+    })
+    .refine(singleAnchor, singleAnchorMessage)
+    .refine((data) => !data.blockId || data.expectedVersion !== undefined, {
+      message: 'Pass the expectedVersion get_lesson_content returned when you pass blockId'
+    })
+    .refine((data) => !(data.blockId && (data.afterBlockId || data.beforeBlockId)), {
+      message: 'Pass afterBlockId or beforeBlockId only when adding a new block; use move_lesson_block to move one'
+    });
+}
 
 export const updateLessonBlockSettingsParam = z.object({
   lessonId: z.string(),
@@ -278,7 +335,12 @@ export const updateExerciseParam = z
       .string()
       .optional()
       .describe('Due date in ISO 8601 format (e.g. 2026-05-01T23:59:00Z). Omit to keep unchanged.'),
-    isUnlocked: z.boolean().optional().describe('Whether the exercise is unlocked for students.'),
+    isUnlocked: z
+      .boolean()
+      .optional()
+      .describe(
+        'Release flag: false holds the exercise back from every student until it is released. Not a way to make students finish earlier items first.'
+      ),
     allowMultipleAttempts: z.boolean().optional().describe('Whether students can re-take the exercise.'),
     completionPolicy: z
       .enum(['submitted', 'passed', 'none'])
@@ -522,20 +584,20 @@ export const reorderContentParam = z.object({
     .array(
       z.object({
         id: z.string().min(1),
-        type: z.enum(['LESSON', 'EXERCISE']),
+        type: z.enum([ContentType.Lesson, ContentType.Exercise, ContentType.Activity]),
         order: z
           .number()
           .int()
           .min(1)
           .optional()
           .describe(
-            'New order within the section, or the top-level position when the item is outside any section. Top-level positions must be unique across sections, lessons and exercises.'
+            'New order within the section, or the top-level position when the item is outside any section. Top-level positions must be unique across sections, lessons, exercises and activities.'
           ),
         sectionId: z.string().nullable().optional().describe('Move item to a different section')
       })
     )
     .optional()
-    .describe('Reorder or move lessons/exercises')
+    .describe('Reorder or move lessons, exercises and activities')
 });
 
 export const lessonHistoryParam = z.object({ lessonId: z.string(), locale: ZBlockLocale.default('en') });

@@ -6,7 +6,7 @@ import { z } from 'zod';
 
 export const getCourseStructureSchema = {
   description:
-    'Get the full course structure including sections, lessons, and exercises as a tree. Use this to understand what content already exists before creating new content.',
+    'Get the full course structure including sections, lessons, exercises and activities as a tree. Use this to understand what content already exists before creating new content.',
   parameters: z.object({
     courseId: z.string().describe('The course ID')
   })
@@ -14,7 +14,7 @@ export const getCourseStructureSchema = {
 
 export const getLessonContentSchema = {
   description:
-    "Get a lesson's blocks in display order. Text (note) blocks carry HTML and a blockId; video, slides, document and image blocks carry only a label. Read this before editing lesson text or to understand the writing style.",
+    "Get a lesson's blocks in display order. Text (note) blocks carry HTML and a blockId; chart, flashcards, tabs, multiple choice and process blocks carry their content as data; video, slides, document and image blocks carry only a label. Read this before editing lesson content or to understand the writing style.",
   parameters: z.object({
     courseId: z.string().describe('The course ID'),
     lessonId: z.string().describe('The lesson ID to read'),

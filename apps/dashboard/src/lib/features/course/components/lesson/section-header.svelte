@@ -15,7 +15,8 @@
     const items = section.items ?? [];
     return {
       lessons: items.filter((item) => item.type === ContentType.Lesson).length,
-      exercises: items.filter((item) => item.type === ContentType.Exercise).length
+      exercises: items.filter((item) => item.type === ContentType.Exercise).length,
+      activities: items.filter((item) => item.type === ContentType.Activity).length
     };
   });
 
@@ -29,6 +30,8 @@
     showDelete?: boolean;
     errors?: Record<string, string>;
     lockLabel?: string;
+    requirementLabel?: string;
+    onToggleRequirement?: () => void;
     onEdit: () => void;
     onSave: () => void;
     onCancel: () => void;
@@ -47,6 +50,8 @@
     showDelete = true,
     errors = {},
     lockLabel,
+    requirementLabel,
+    onToggleRequirement,
     onEdit,
     onSave,
     onCancel,
@@ -75,7 +80,11 @@
     <div class="flex w-4/6 items-center gap-2">
       <CourseContentIcon type={ContentType.Section} size={16} />
       <p class="text-sm">{section.title}</p>
-      <ContentCountBadges lessons={sectionCount.lessons} exercises={sectionCount.exercises} />
+      <ContentCountBadges
+        lessons={sectionCount.lessons}
+        exercises={sectionCount.exercises}
+        activities={sectionCount.activities}
+      />
     </div>
   {/if}
 
@@ -94,6 +103,8 @@
           {isSaving}
           lockLabel={lockLabel || ''}
           showLock={Boolean(lockLabel && onToggleLock)}
+          {requirementLabel}
+          {onToggleRequirement}
           {showDelete}
           {onEdit}
           {onSave}

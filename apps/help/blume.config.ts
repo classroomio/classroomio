@@ -306,6 +306,21 @@ export default defineConfig({
             ]
           },
           {
+            label: 'Use SCORM packages',
+            display: 'group',
+            collapsed: true,
+            items: [
+              {
+                label: 'Add a SCORM package to a course',
+                root: '/build-courses/add-a-scorm-package'
+              },
+              {
+                label: 'Create a SCORM course',
+                root: '/build-courses/create-a-scorm-course'
+              }
+            ]
+          },
+          {
             label: 'Configure course settings',
             display: 'group',
             collapsed: true,
@@ -843,6 +858,10 @@ export default defineConfig({
               {
                 label: 'View submissions and completion data',
                 root: '/analytics-and-reporting/view-submissions-and-completion-data'
+              },
+              {
+                label: 'Review SCORM results',
+                root: '/analytics-and-reporting/review-scorm-results'
               }
             ]
           },
@@ -861,7 +880,8 @@ export default defineConfig({
           {
             label: 'Report on compliance status',
             root: '/analytics-and-reporting/report-on-compliance-status'
-          }
+          },
+          '/analytics-and-reporting/track-a-learning-path-with-analytics'
         ]
       },
       {
@@ -981,6 +1001,25 @@ export default defineConfig({
           {
             label: 'Understand ClassroomIO integrations',
             root: '/integrations-and-automation/understand-classroomio-integrations'
+          },
+          {
+            label: 'Automate with Zapier',
+            display: 'group',
+            collapsed: true,
+            items: [
+              {
+                label: 'Connect ClassroomIO to Zapier',
+                root: '/integrations-and-automation/connect-classroomio-to-zapier'
+              },
+              {
+                label: 'Manage Zapier connections',
+                root: '/integrations-and-automation/manage-zapier-connections'
+              },
+              {
+                label: 'Zapier triggers and actions',
+                root: '/integrations-and-automation/zapier-triggers-and-actions'
+              }
+            ]
           },
           {
             label: 'Connect AI tools with MCP',

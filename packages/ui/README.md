@@ -84,8 +84,8 @@ Components in the `custom` directory come from various sources or are built on t
 - `custom/attention-highlight/` - Prop-driven focus pulse and smooth scroll wrapper to draw user attention to specific items
 - `custom/question-type-picker/` - Question type picker modal and QuestionTypeIcon glyph/icon component
 - `custom/org-landing-page/` - 11-theme org and course landing page system, including `LearnerMenu` authenticated popover
-- `custom/add-block/` - the add-content entry points for lessons (`Menu` between-block plus, `Row` empty-state/AI row, `Item` choice button)
-- `custom/block/` - lesson block container (ordering, gap menus, rail) and presentational blocks (image, document, slide, video, note)
+- `custom/add-block/` - the add-content entry points for lessons (`Menu` between-block plus, `Grid` tile grid, `Row` floating add bar, `AiButton` Ask AI trigger, `AiLauncher` Ask AI pill that expands into a panel, `Item` choice button)
+- `custom/block/` - lesson block container (ordering, gap menus, rail) and presentational blocks (image, document, slide, video, note, chart, flashcards, tabs, multiple choice, process, HTML)
 
 ### Question type icon (`src/custom/question-type-picker/question-type-icon.svelte`)
 
@@ -289,22 +289,36 @@ The lesson block canvas is split into a reusable **container** and **block bodie
 
 **Container**
 
-- `Block.List` hosts ordering (drag and drop via `svelte-dnd-action`), the gap `+` rows, the scroll rail and active-block tracking, the insert highlight, and the drag hint. It is generic over `T extends { id: string }` and takes `items`, `editable`, `spacingClass`, `addChoices`, `onAdd(type, index)`, `onReorder(items)`, and a `renderItem({ item, index, total, highlighted })` snippet. With no items it shows an `Empty` card illustrated with `MachineBlankLesson`; pass `emptyMachineHeading` with the translated label drawn on the machine (defaults to `LESSON`), or `emptyIcon` to show an icon instead. `emptyTitle` and `emptyDescription` show in both modes. Pass `emptyAction` for the editable empty state, and `showRail={false}` when the list is embedded in a narrow panel.
+- `Block.List` hosts ordering (drag and drop via `svelte-dnd-action`), the gap `+` rows, the scroll rail and active-block tracking, the insert highlight, and the drag hint. It is generic over `T extends { id: string }` and takes `items`, `editable`, `spacingClass`, `addChoices`, `onAdd(type, index)`, optional `addAiLabel` / `addAiShortcut` / `onAddAi()` for the gap menu's Ask AI button, `addNewLabel` for the New badge on `isNew` choices, `addMoreChoices` (with `addMoreLabel`, `addSearchLabel`, `addNoResultsLabel`, `addComingSoonLabel`) for an All blocks tile in the gap menu, `gapTestId` for the gap `+`, `onReorder(items)`, and a `renderItem({ item, index, total, highlighted })` snippet. The scroll rail is a column of short horizontal dashes, one per block, with the active block drawn longer and in the primary colour. The dash under the pointer or focus grows the most and its neighbours grow in two decreasing steps. Hovering or focusing a dash opens a tooltip for that block with its title and optional description (Escape hides it until the pointer enters a dash, a dash receives focus, or the pointer leaves the rail), and clicking a dash scrolls to that block. Each dash's accessible name is `goToBlockLabel(index)` followed by the title and description. Pass `scrollRailLabel` (the rail's accessible name) and `goToBlockLabel(index)` (the start of each dash's accessible name), both required; `itemTitle(item, index)` sets the tooltip's main line (it falls back to `goToBlockLabel`) and `itemDescription(item, index)` adds a muted second line, omitted when empty. While a gap menu is open the other blocks dim. With no items it shows an `Empty` card illustrated with `MachineBlankLesson`; pass `emptyMachineHeading` with the translated label drawn on the machine (defaults to `LESSON`), or `emptyIcon` to show an icon instead. `emptyTitle` and `emptyDescription` show in both modes. Pass `emptyAction` to render an action inside the empty card in either mode, and `showRail={false}` when the list is embedded in a narrow panel.
 - `Block.Shell` renders a single block's frame: optional drag handle, type label, example badge, actions dropdown (`menuItems`), and the `highlighted` ring.
-- `AddBlock.Menu` is the between-block `+` row that expands into a choices toolbar; the trigger stays hidden until the row is hovered or focused and animates a self-drawing stroke on hover (`PlusIcon` from `custom/moving-icons/`).
-- `AddBlock.Item` is one choice button: a label + optional trailing icon, with `compact`, `hideLabelOnMobile`, and `testId` props. `AddBlock.Menu` renders it compactly in the 10px gap row; `AddBlock.Row` renders it at 12px with the label hidden on mobile.
-- `AddBlock.Row` is the empty-state / toolbar row: Ask AI trigger, choice buttons, and the AI panel shell. `aiOpen` drives an animated clip-path reveal of the `aiPanel` snippet, keeps the toolbar `inert` while open, and restores focus to the trigger on close.
+- `AddBlock.Menu` is the between-block `+` row that opens a popover with a small `AddBlock.Grid` of `choices` and, when `aiLabel` and `onAi` are passed, an "Ask AI instead" `AddBlock.AiButton`. Pass `moreChoices` (with `moreLabel`, `searchLabel`, `noResultsLabel`, `comingSoonLabel`) to add an All blocks tile; it closes the popover and opens the All blocks drawer, and a block picked there is added at that gap. The popover opens above the `+` when it fits, below when only that side fits, and otherwise on the roomier side with a height cap so it scrolls instead of leaving the viewport. The `+` is always visible; the guide lines beside it appear when the row is hovered or focused.
+- `AddBlock.Grid` is a grid of choice tiles with neutral icons (`choices`, `label`, `size`, `newLabel`, `testId`, `onSelect`). A choice with `isNew` shows a `newLabel` pill on the tile's top edge; `AddBlock.Item` and `AddBlock.Menu` take the same `newLabel`. Pass `moreChoices` (with `moreLabel`, `searchLabel`, `noResultsLabel`, `comingSoonLabel`) to append an All blocks tile, which switches the grid to six columns and opens the same All blocks drawer as `AddBlock.Row`; pass `onMore` to open a drawer the host owns instead. `size="lg"` is the large empty-state grid: five columns (six with All blocks), two (three) when the grid is narrower than 480px. `size="sm"` is the gap menu: five columns, three below 380px.
+- `AddBlock.Catalog` is the searchable All blocks list (`choices`, `label`, `searchLabel`, `noResultsLabel`, `newLabel`, `comingSoonLabel`, `autofocus`, `testId`, `onSelect`). It lists choices under their `group` heading in order of first appearance, three tiles per row (two below 400px), each with an icon, the label, an inline `newLabel` or `comingSoonLabel` pill, and the `description`. A `comingSoon` choice is `aria-disabled` and ignores clicks, but still takes hover and focus. `onActiveChange(choice, tile)` fires when a tile is hovered or focused, and with `null`s when the pointer or focus leaves. The search matches label, description and group.
+- `AddBlock.AiLauncher` is an Ask AI pill that expands in place into a panel (`label`, `panelLabel`, `shortcut`, `open`, `onOpen`, `panel` snippet, test ids). Opening it grows the pill to its open width, then reveals the `panel` snippet from the trigger outwards with the same clip-path timing as `AddBlock.Row`; closing plays both steps in reverse and returns focus to the trigger.
+- `AddBlock.AiButton` is the Ask AI trigger (`label`, `shortcut`, `variant`, `expanded`, `testId`, `onclick`): `variant="pill"` is the raised pill `AddBlock.AiLauncher` uses, with the shortcut as keycaps, and `variant="menu"` is the full-width button at the bottom of the gap menu.
+- `AddBlock.Item` is one choice button: an icon above a label, with `compact`, `hideLabelOnMobile`, and `testId` props. `AddBlock.Row` renders it at 12px with the label hidden on mobile.
+- `AddBlock.Row` is the lesson add bar, inside an empty lesson and floating at the bottom once it has blocks: Ask AI trigger, choice buttons, and the AI panel shell. `aiOpen` drives an animated clip-path reveal of the `aiPanel` snippet, keeps the toolbar `inert` while open, and restores focus to the trigger on close. Pass `moreChoices` (with `moreLabel`, `searchLabel`, `noResultsLabel`, `comingSoonLabel`) to add an All blocks button after the pinned `choices`; it opens a drawer from the right with an `AddBlock.Catalog` of every choice, which closes on select, Escape or an outside click.
+- `AddBlock.CatalogSheet` is that All blocks drawer on its own (`choices`, `label`, the catalog labels, `testId`, `onSelect`, and a `trigger({ open, toggle })` snippet). Hovering or focusing a tile shows `AddBlock.Preview` beside the drawer.
+- `AddBlock.Preview` is the hover card for a choice (`choice`, `anchor`, `newLabel`, `comingSoonLabel`): an animated scene, the label with its pill, and the choice's `caption`. It sits left of the 480px drawer, centred on the `anchor` tile, and docks to the bottom of the screen at 900px and narrower.
+- `AddBlock.PreviewScene` plays one animated scene by key (`scene`) and loops it. `BLOCK_PREVIEW_SCENES` holds the scenes: `note`, `tabs`, `process`, `video`, `slides`, `document`, `image`, `chart`, `flashcards`, `multiple_choice`, `html`, `audio`, `poll`, `timeline`, `code` and `embed`. A choice picks its scene with `scene`, which defaults to its `type`. With reduced motion the scene shows a still frame.
 
 Labels are individual props with English defaults, so the dashboard overrides them with translated copy. All blocks live in `src/custom/block/`:
 
-| Block                                         | Props worth knowing                                                                                                                                                               | Story                      |
-| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
-| `Block.Image` (+ `Block.ImageSettingsDialog`) | `url`, `alt`, `fit`, `editable`, `changeLabel`, `onChange`, `onSaveSettings`                                                                                                      | `Blocks/ImageBlock`        |
-| `Block.Document`                              | `file`, `editable`, `labels` (`view`, `download`), `changeLabel`, `onView`, `onDownload`, `onChange` — one file per block, shown as a single card                                 | `Blocks/DocumentBlock`     |
-| `Block.Slide`                                 | `slide`, `isExample`, `editable`, `frameTitle`, `changeLabel`, `onChange`                                                                                                         | `Blocks/SlideBlock`        |
-| `Block.Video`                                 | `title`, `thumbnailUrl`, `fallbackThumbnailUrl`, `durationLabel`, `channelLine`, `metaLine`, `changeLabel`, `onChange`, plus `actions`, `status`, `notice`, and `player` snippets | `Blocks/VideoBlock`        |
-| `Block.Note`                                  | `editable`, `contentHtml`, `empty`, `emptyLabel`, plus `editor` and `view` snippets                                                                                               | `Blocks/NoteBlock`         |
-| `Block.ChangeButton`                          | `label`, `onclick`, `disabled` — the hover "Change …" action the source blocks overlay on their media                                                                             | `Blocks/BlockChangeButton` |
+| Block                                         | Props worth knowing                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | Story                        |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------- |
+| `Block.Image` (+ `Block.ImageSettingsDialog`) | `url`, `alt`, `fit`, `editable`, `changeLabel`, `onChange`, `onSaveSettings`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | `Blocks/ImageBlock`          |
+| `Block.Document`                              | `file`, `editable`, `labels` (`view`, `download`), `changeLabel`, `onView`, `onDownload`, `onChange` — one file per block, shown as a single card                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | `Blocks/DocumentBlock`       |
+| `Block.Slide`                                 | `slide`, `isExample`, `editable`, `frameTitle`, `changeLabel`, `onChange`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | `Blocks/SlideBlock`          |
+| `Block.Video`                                 | `title`, `thumbnailUrl`, `fallbackThumbnailUrl`, `durationLabel`, `channelLine`, `metaLine`, `changeLabel`, `onChange`, plus `actions`, `status`, `notice`, and `player` snippets                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | `Blocks/VideoBlock`          |
+| `Block.Note`                                  | `editable`, `contentHtml`, `empty`, `emptyLabel`, plus `editor` and `view` snippets                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | `Blocks/NoteBlock`           |
+| `Block.ChangeButton`                          | `label`, `onclick`, `disabled` — the hover "Change …" action the source blocks overlay on their media                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | `Blocks/BlockChangeButton`   |
+| `Block.InlineText`                            | `value`, `editable`, `multiline`, `placeholder`, `maxLength`, `tag`, `onInput`, bindable `ref` — plain text typed straight into a block (titles, questions, card text); Enter ends a single-line field                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | `Blocks/BlockInlineText`     |
+| `Block.Chart`                                 | `title`, `type` (`bar`, `line`, `pie`, `donut`), `points`, `editable`, `maxPoints` (12), `maxValue`, `titleMaxLength`, `labelMaxLength`, `labels`, plus `on*` callbacks for each edit — one chart drawn in HTML and SVG (no chart library, so it is safe to render on the server) with a summary line, round axis steps for bar and line, and a legend with percentages for pie and donut; it animates in when it scrolls into view. In edit mode the title is typed in place, a `Tabs` list (one tooltip per type) switches the type, and "Edit data" opens a label/value table that redraws the chart as you type                                                                                          | `Blocks/ChartBlock`          |
+| `Block.Flashcards`                            | `cards`, `editable`, `maxCards` (100), `textMaxLength`, `labels`, `onQuestionInput`, `onAnswerInput`, `onAddCard`, `onRemoveCard` — a deck shown one card at a time; the card flips between question and answer, arrows and the arrow keys step through it, and in edit mode a trash button beside the flip button removes the card on screen (hidden on the last card), and a numbered strip lists every card, wrapping onto more rows, to jump to one or add one. Nothing a learner does is saved                                                                                                                                                                                                          | `Blocks/FlashcardsBlock`     |
+| `Block.Tabs`                                  | `tabs`, `align` (`left`, `center`, `right`), `editable`, `maxTabs` (10), `nameMaxLength`, `noteMaxLength`, `labels`, a `content` snippet that renders the open tab's image or video, plus `on*` callbacks for each edit — a row of named tabs built on the base `Tabs`, each with a note. In edit mode the open tab's name is typed in place, an X removes it, "Add tab" adds one and selects its name, and a `ToggleGroup` sets the row's position                                                                                                                                                                                                                                                          | `Blocks/TabsBlock`           |
+| `Block.MultipleChoice`                        | `question`, `options`, `correctOptionId`, `imageUrl`, `editable`, `minOptions` (2), `maxOptions` (10), `questionMaxLength`, `optionMaxLength`, `labels`, plus `on*` callbacks for each edit — one question with one correct answer; learners pick, check and try again, and their answer is never saved                                                                                                                                                                                                                                                                                                                                                                                                      | `Blocks/MultipleChoiceBlock` |
+| `Block.Process`                               | `steps`, `editable`, `maxSteps` (20), `headingMaxLength`, `bodyMaxLength`, `labels`, plus `on*` callbacks for each edit — a walkthrough shown one step at a time under a numbered stepper (passed steps show a tick); Back, Next and Start over move through it and nothing a learner does is saved. In edit mode the heading and body are typed in place, the toolbar adds the current step's image (an X on the image removes it) and deletes the step, and "Add step" appends one                                                                                                                                                                                                                         | `Blocks/ProcessBlock`        |
+| `Block.Html` (+ `Block.HtmlSourceDialog`)     | `src` (signed page URL; nothing renders when null), `downloadHref` (optional; hides **Download HTML** when absent), `name`, `width` (% of the column), `height` (px), `editable`, `generating`, `labels`, `onResize`, `onChange`, `onEditWithAi` — renders an author's HTML page in a sandboxed iframe (`allow-scripts allow-modals allow-popups`, no same-origin, lazy-loaded) pointed at `src`; the API serves it with a CSP that allows inline scripts and styles only, so external `https:` scripts and stylesheets are blocked while images, fonts and media still load. The page is inert until **Interact** is clicked, and leaves interact mode on Escape or an outside click; full screen opens it in a dialog. In edit mode the corner handles resize the width symmetrically and the bottom bar resizes the height, saved once on release. `HtmlSourceDialog` is the Add HTML picker: upload a file, generate with AI from a template or a prompt, or paste code | `Blocks/HtmlBlock`           |
 
 `Block.Video` and `Block.Note` are presentational: the host injects its own player, editor, dropdown, and math-rendering wrapper through snippets, while the block owns layout, chrome, and the example states.
 
@@ -407,7 +421,7 @@ Unified video player component supporting HTML5 video (direct MP4 and HLS via `h
 
 - **Native Vimeo SDK Integration**: Seamless playback with strict-origin referrer policy and unlisted privacy hash support (`?h=...`).
 - **Domain Privacy Error Recovery**: Automatically detects Vimeo `PrivacyError` events on domain-restricted videos, providing instructors with the exact host to whitelist and a live Retry button, while displaying a learner-friendly notice in learner mode.
-- **HLS Adaptive Streaming**: Plays master manifests through hls.js with automatic rendition selection. Segments are authorized by a short-lived signed cookie that the player renews before it expires, or by the viewer's session.
+- **HLS Adaptive Streaming**: Plays master manifests through hls.js with automatic rendition selection. Segments are authorized by a short-lived signed cookie that the player renews before it expires, or by the viewer's session. Players that cannot send cookies use a signed token in the manifest URL path (`/hls/<assetId>/t/<token>/<manifest path>`, valid for 4 hours).
 - **YouTube Embeds**: Lightweight iframe embed with responsive aspect-ratio wrappers.
 
 | Option                    | Purpose                                                                                                                                                                                                                                                                                                                                                                         |
@@ -419,6 +433,21 @@ Unified video player component supporting HTML5 video (direct MP4 and HLS via `h
 | `options.vimeoRetryLabel` | Optional label override for the Vimeo playback retry button                                                                                                                                                                                                                                                                                                                     |
 | `options.resumeAtSeconds` | Where a returning viewer left off, in seconds. Upload playback only: before the first play the player seeks there and, for HLS, loads one fragment so the frame and progress bar show the position. Ignored once playback has started                                                                                                                                           |
 | `options.onBeforeHlsLoad` | HLS only. Mints the playback cookie and returns `{ expiresInSeconds?, authExpired? }`. Called before the manifest loads, shortly before `expiresInSeconds` elapses, after a playlist or segment request is rejected as unauthorized, and on reload. If it throws, playback continues and the call is retried a few times. Return `authExpired: true` to show the sign-in prompt |
+
+### Button group toolbar variant (`src/base/button-group/`)
+
+`ButtonGroup.Root` takes a `variant`: `default` (the default) joins its buttons into one segmented control, and `toolbar` draws a floating strip of icon buttons. A toolbar group has a `bg-background` fill, a border and a small inner padding. Its buttons keep their own rounded corners, sit transparent over the fill at rest, and fill with `bg-secondary` only on hover or keyboard focus. A disabled button stays unfilled.
+
+Keep `variant="secondary"` and `size="icon-sm"` on the buttons inside a toolbar group; the group overrides their background, so the buttons still read as secondary buttons everywhere else. Wrap each button in a `Tooltip` and give it an `aria-label`, since icon buttons have no visible text.
+
+```svelte
+<ButtonGroup.Root variant="toolbar" aria-label="Widget actions">
+  <Button variant="secondary" size="icon-sm" aria-label="Expand"><Maximize2 /></Button>
+  <Button variant="secondary" size="icon-sm" aria-label="Download CSV"><Download /></Button>
+</ButtonGroup.Root>
+```
+
+See `Molecules/ButtonGroup` → `Toolbar` in Storybook.
 
 ### Combo button (`src/custom/combo-button/`)
 
@@ -446,11 +475,77 @@ Each item owns its own handler, so the component carries no behaviour: the consu
 
 See `Molecules/ComboButton` in Storybook.
 
+### Course card (`src/custom/course-card/`)
+
+Presentational course card used across the dashboard (LMS, explore, admin, certificate, and org landing surfaces). Import as `import { CourseCard, DEFAULT_COURSE_BANNER_IMAGE, type CourseCardLabels } from '@cio/ui'` (or from `@cio/ui/custom/course-card`).
+
+The card is **labels-driven and presentational**: all copy is passed in via `labels: CourseCardLabels` from the host, so dashboard wrappers supply translated strings. The surface is derived from the boolean flags in priority order: `isCertificateView` → `isAdmin` → `isExplore` → `isOnLandingPage` → `isLMS` → admin default. Each surface selects which data rows render (progress bar, completed badge, earned-on date, publish + student count, compliance status) and the default CTA label (`manage`, `viewCertificate`, `learnMore`, `reviewCourse`/`continueCourse`, `learnMore`). `ctaLabel` overrides the derived label.
+
+| Prop                                                                        | Description                                                                                |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `href`                                                                      | Course link; omitted when the card is explore-clickable                                    |
+| `title`                                                                     | Course title                                                                               |
+| `description`                                                               | Truncated course description                                                               |
+| `coverImage`                                                                | Banner image; falls back to `coverGradient` background                                     |
+| `coverGradient`                                                             | CSS gradient behind the banner (default green brand gradient)                              |
+| `typeBadge`                                                                 | `{ label, icon, iconClass }` pill rendered next to the course badge                        |
+| `visibilityBadge`                                                           | Extra pill (e.g. "Public") rendered next to the course badge                               |
+| `lessonCount`                                                               | Renders the lesson count row when provided                                                 |
+| `exerciseCount`                                                             | Renders the exercise count row when provided                                               |
+| `progressPercent`                                                           | Progress value 0–100; only shown on LMS surfaces                                           |
+| `status`                                                                    | Enrollment state; `COMPLETED` flips the CTA to "Review course" and shows a done badge      |
+| `totalStudents`                                                             | Enrolled-student count; only shown on admin surfaces                                       |
+| `isPublished`                                                               | Publish/unpublished badge; only shown on admin surfaces (`labels.published`/`unpublished`) |
+| `isPrivate`                                                                 | Adds a `labels.private` badge beside the publish badge on admin surfaces (default `false`) |
+| `certificateEarnedAt`                                                       | ISO date shown as "Earned on" on certificate surfaces                                      |
+| `certificateAvailable`                                                      | Certificate surface: shows the "View certificate" CTA only when `true` (default `false`)   |
+| `compliance`                                                                | `CourseCardCompliance` (`statusLabel`, `statusVariant`, `dateLabel`, `dateValue`)          |
+| `partOfPath`                                                                | `{ name, href }` link rendered as "Part of: {name}"                                        |
+| `isLMS` / `isExplore` / `isAdmin` / `isCertificateView` / `isOnLandingPage` | Surface flags                                                                              |
+| `ctaLabel`                                                                  | Overrides the surface-derived CTA label                                                    |
+| `onExploreClick`                                                            | When set on the explore surface, the whole card (and CTA) becomes a button that fires it   |
+| `overlay`                                                                   | Optional snippet rendered inside the cover (e.g. an admin dropdown)                        |
+| `tags`                                                                      | Optional snippet rendered below the description (e.g. tag overflow)                        |
+| `labels`                                                                    | `CourseCardLabels` object with all UI copy                                                 |
+
+The old snippet/pill-driven card is preserved as `CourseCardLegacy` (used by the classic org-landing theme); new code should use `CourseCard`.
+
+See `Molecules/CourseCard` in Storybook.
+
+### Learning path card (`src/custom/learning-path-card/`)
+
+Presentational card, badge, and progress bar for learning paths. Import as `import { LearningPathCard, LearningPathBadge, LearningPathProgress, type LearningPathCardLabels } from '@cio/ui'` (or from `@cio/ui/custom/learning-path-card`).
+
+`LearningPathCard` is labels-driven like the course card. The surface is derived from the same flag priority (`isCertificateView` → `isAdmin` → `isExplore` → `isOnLandingPage` → `isLMS` → admin default). The LMS surface shows progress, and is `done` when `certificateEarned` or `coursesCompleted === courseCount` with `courseCount > 0`. On the certificate surface, and on a `done` LMS card, the certificate badge and "View certificate" CTA show only when `certificateEarned`; without it there is no CTA; admin surfaces show a status badge (`status: 'DRAFT' | 'ACTIVE' | 'ARCHIVED'`) and a "Continue setup"/"Manage" CTA. `ctaLabel` overrides the derived label.
+
+| Prop                                                                        | Description                                                 |
+| --------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| `href`                                                                      | Path link                                                   |
+| `name`                                                                      | Path name                                                   |
+| `description`                                                               | Truncated path description                                  |
+| `coverGradient` / `coverImage`                                              | Banner background / image                                   |
+| `courseCount`                                                               | Number of courses in the path                               |
+| `totalHours`                                                                | Estimated duration                                          |
+| `progressPercent`                                                           | Overall progress 0–100                                      |
+| `coursesCompleted`                                                          | Courses completed so far                                    |
+| `certificateEarned`                                                         | A certificate exists: badge and "View certificate" CTA      |
+| `certificateEarnedAt`                                                       | ISO date shown as "Earned on" on certificate surfaces       |
+| `status`                                                                    | Admin status (`DRAFT` \| `ACTIVE` \| `ARCHIVED`)            |
+| `isLMS` / `isExplore` / `isAdmin` / `isCertificateView` / `isOnLandingPage` | Surface flags                                               |
+| `onExploreClick`                                                            | Fires when the whole card is clicked on the explore surface |
+| `ctaLabel`                                                                  | Overrides the surface-derived CTA label                     |
+| `overlay`                                                                   | Optional admin menu snippet rendered over the cover         |
+| `footer`                                                                    | Optional extra row below the action row                     |
+| `labels`                                                                    | `LearningPathCardLabels` object with all UI copy            |
+
+`LearningPathBadge` renders the small "Learning Path"/"Course" pill used on covers and rows (the `label` comes from the host; `onCover` switches to the translucent on-banner style). `LearningPathProgress` is a thin progress bar you can reuse in rows and heroes.
+
+See `Molecules/LearningPathCard` in Storybook.
 ### Machines (`src/custom/animation/machines/`)
 
-Isometric line illustrations that show a mechanism instead of describing it: grey hairlines everywhere and one moving part in the accent colour. Seven machines, one per marketing section: `MachineTrainingLine` (hero), `MachineRepeater` (problem), `MachineSpectrum` (education), `MachineCertificatePress`, `MachineBrandStand`, `MachineEventWire` and `MachineGlassBox` (pillars 2 to 5). Two more illustrate product states: `MachineBrokenTrack` (a block tips over a gap it cannot cross, and a playable runner game) for error pages, and `MachineBlankLesson` (a blank lesson page whose title starts being written) for an empty lesson. The animation is SVG SMIL, so the drawings run without JavaScript. `MachineBrokenTrack` adds an optional game that does need JavaScript; without it the animation still plays. Under `prefers-reduced-motion` each machine freezes on the frame at `stillAt` seconds. Without a `label` the SVG is hidden from assistive tech; with one it is an `img`.
+Isometric line illustrations that show a mechanism instead of describing it: grey hairlines everywhere and one moving part in the accent colour. Seven machines, one per marketing section: `MachineTrainingLine` (hero), `MachineRepeater` (problem), `MachineSpectrum` (education), `MachineCertificatePress`, `MachineBrandStand`, `MachineEventWire` and `MachineGlassBox` (pillars 2 to 5). Three more illustrate product states: `MachineBrokenTrack` (a block tips over a gap it cannot cross, and a playable runner game) for error pages, `MachineBlankLesson` (a blank lesson page whose title starts being written) for an empty lesson, and `MachineZapierNoZaps` (a switchboard where a cable plugs Zapier into Slack, HubSpot and email in turn while events travel out and replies travel back) for a Zapier page with no Zaps. The animation is SVG SMIL, so the drawings run without JavaScript. `MachineBrokenTrack` adds an optional game that does need JavaScript; without it the animation still plays. Under `prefers-reduced-motion` each machine freezes on the frame at `stillAt` seconds. Without a `label` the SVG is hidden from assistive tech; with one it is an `img`.
 
-The accent comes from `--primary` and the surface from `--muted`. Place a machine on a `--muted` card, or set `--machine-face` to the card colour so hidden lines stay hidden, and set `--machine-ink` to change the accent. Size it with the height or width you give it. Text inside the marketing drawings is placeholder copy (brand and domain names are placeholders). `MachineBrokenTrack` draws real UI strings, so pass translated labels. Use the marketing machines for ClassroomIO-branded surfaces only, not org sites. The two state machines carry no brand text and take the accent from `--primary`, so they are safe on org sites too. `MachineBlankLesson` draws a `LESSON` caption; pass `heading` with translated text.
+The accent comes from `--primary` and the surface from `--muted`. Place a machine on a `--muted` card, or set `--machine-face` to the card colour so hidden lines stay hidden, and set `--machine-ink` to change the accent. Size it with the height or width you give it. Text inside the marketing drawings is placeholder copy (brand and domain names are placeholders). `MachineBrokenTrack` draws real UI strings, so pass translated labels. Use the marketing machines for ClassroomIO-branded surfaces only, not org sites. `MachineBrokenTrack` and `MachineBlankLesson` carry no brand text and take the accent from `--primary`, so they are safe on org sites too. `MachineZapierNoZaps` draws fixed, untranslated labels (CLASSROOMIO, ZAPIER, SLACK, HUBSPOT, EMAIL), so keep it on admin screens. `MachineBlankLesson` draws a `LESSON` caption; pass `heading` with translated text.
 
 | Prop                   | Type                                 | Default                  | Description                                                                                                                                                                          |
 | ---------------------- | ------------------------------------ | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -481,7 +576,7 @@ Three machines show features that are not shipped yet: the training line and eve
 
 `MachineBrokenTrack` is also a small game in the style of the Chrome offline dinosaur. It shows a blinking "PRESS SPACE TO PLAY" prompt; on the first Space, ArrowUp or tap it loads the game code on demand (a dynamic import, so error pages that never play pay nothing), the board slowly extends, a 3-2-1 countdown runs, and obstacles rise out of the far end block for the block to jump. The score is the number of obstacles cleared. The best score is stored in localStorage under `cio-track-runner-best` and a new best shows a record line. Once the game starts, two icon buttons appear in a row above the board, right-aligned: mute and, where the browser supports it, full screen (it fullscreens the enclosing `Empty` card, not the whole page); the mute choice is stored under `cio-track-runner-muted`, and if storage is blocked nothing is remembered and nothing breaks. Sound effects (jump, point, countdown, crash and record) are synthesized with the Web Audio API and loaded on first use, so no audio files are fetched. The key listener is on `window`: while idle, Space and ArrowUp anywhere on the page (outside form controls, buttons and links) start the game and suppress scrolling, but only while the illustration is visible (it is hidden on phones and short viewports); during play they jump, and after a crash Space, ArrowUp or a tap restarts. Labels default to English, so pass translated strings, or pass `playable={false}` for the plain animation. `stillAt` applies to the idle animation only; once the game starts it is ignored, and under `prefers-reduced-motion` the game still runs but the board extension is skipped.
 
-`stillAt` defaults to `3.9` for `MachineBrokenTrack` and `3` for `MachineBlankLesson`, the frames where each drawing reads best.
+`stillAt` defaults to `3.9` for `MachineBrokenTrack`, `3` for `MachineBlankLesson` and `2.5` for `MachineZapierNoZaps`, the frames where each drawing reads best.
 
 In an empty state, pass the machine through the `media` snippet of `Empty` (`@cio/ui/custom/empty`). With `media`, the `Empty` card grows to fit its content, and a `full-page` layout scrolls rather than clipping, leaving room for the logo when `showLogo` is set. The media is hidden on phones (below the `sm` breakpoint, or shorter than 640px), so the message and actions fit without scrolling and the game is not reachable on phones. Without `media`, the card keeps its 360px height cap. `Empty` takes three props for this: `size` (`'default'` or `'lg'`; `'lg'` makes a `page` card wider and taller), `mediaOnly` (hides the title, description and actions so the media fills the card, but only where the media is shown, so on phones and short viewports the message stays) and `overlay` (a snippet rendered over the card, which hides the card's own dashed border). `MachineRunnerBorder` is the overlay the game uses: pass it the `onstatechange` snapshot (`{ status, passed, isNewRecord }`) that `MachineBrokenTrack` emits. It redraws the dashed border as a progress meter: each obstacle cleared lights the next 1/30 of the border (a stretch of dashes) clockwise from the top-left in the accent colour, the lit dashes flow faster as the score rises, a full lap (30 obstacles) flashes the border and starts again, a crash turns the lit dashes red and scatters them, and a new record locks the whole border green with a glow. Reduced motion turns the animation off. Off a `--muted` card, set `--machine-face` to the page colour:
 
@@ -555,11 +650,11 @@ Pass `onCommit` for follow-up work that must run only on blur or Enter with the 
 
 Legend row for the Analytics charts. `ChartLegend` renders one `ChartLegendItem` per entry and keys each row by label plus index, so two series with the same label still render. Items truncate their label and reveal the full text in a tooltip on hover or focus.
 
-| Prop        | Type                      | Default     | Purpose                                                |
-| ----------- | ------------------------- | ----------- | ------------------------------------------------------ |
-| `items`     | `ChartLegendItem[]`       | —           | Series to list: `label`, `color`, optional `value`, `dashed` |
-| `showValue` | `boolean`                 | `true`      | Show each item's `value` in parentheses                |
-| `class`     | `string`                  | `'ui:mt-4'` | Extra classes on the row                               |
+| Prop        | Type                | Default     | Purpose                                                      |
+| ----------- | ------------------- | ----------- | ------------------------------------------------------------ |
+| `items`     | `ChartLegendItem[]` | —           | Series to list: `label`, `color`, optional `value`, `dashed` |
+| `showValue` | `boolean`           | `true`      | Show each item's `value` in parentheses                      |
+| `class`     | `string`            | `'ui:mt-4'` | Extra classes on the row                                     |
 
 `ChartLegendItem` takes a single `item` plus the same `showValue`. A `dashed` item draws a dashed swatch instead of a solid one, for reference lines such as a target or pass mark. Import it directly rather than through the `@cio/ui/base/chart` barrel when a host renders on the server (the barrel pulls in layerchart).
 
@@ -596,6 +691,37 @@ Read-only `InputGroup` that shows a value with an inline Copy button. Focusing t
 - Any other name: a monogram of its first letter and the name as reported.
 
 The logos are path data in `ai-client-icons.ts` (simple-icons, CC0, plus the OpenAI mark from lobe-icons, MIT), so nothing is fetched at render time. Each mark stays the property of its brand.
+
+### Checklist item (`src/custom/checklist-item/`)
+
+One row of a checklist: media, title, optional description and an action. A completed item strikes through its text, swaps its media for a green check and its action for a disabled `doneLabel` button, shows a not-allowed cursor, and ignores clicks. Used by the setup checklist and the Zapier invite steps. The host passes translated text.
+
+| Prop          | Type         | Default     | Description                                          |
+| ------------- | ------------ | ----------- | ---------------------------------------------------- |
+| `title`       | `string`     | required    | Item title                                           |
+| `description` | `string`     | `undefined` | Supporting line under the title                      |
+| `completed`   | `boolean`    | `false`     | Shows the done state                                 |
+| `doneLabel`   | `string`     | required    | Label of the disabled button shown once completed    |
+| `media`       | `Snippet`    | `undefined` | Icon or step number while open                       |
+| `action`      | `Snippet`    | `undefined` | Controls while open                                  |
+| `onclick`     | `() => void` | `undefined` | Row click while open; without it the row is inert    |
+| `testId`      | `string`     | `undefined` | `data-testid` on the row                             |
+| `class`       | `string`     | `undefined` | Extra classes on the row                             |
+
+```svelte
+<ChecklistItem title={$t('setup.create_course')} completed={isDone} doneLabel={$t('setup.done')} onclick={open}>
+  {#snippet media()}<BookOpenIcon class="size-5" />{/snippet}
+  {#snippet action()}<Button variant="outline" size="sm">{$t('setup.todo')}</Button>{/snippet}
+</ChecklistItem>
+```
+
+### Alert dismiss (`src/base/alert/`)
+
+`Alert.Root` and `Alert.Callout` take an optional `onDismiss`. With it, the alert shows a close button in its top-right corner that calls the handler; pass `dismissLabel` as the button's accessible name. Remembering the dismissal is the host's job.
+
+```svelte
+<Alert.Callout variant="information" {title} {description} onDismiss={hide} dismissLabel={$t('common.dismiss')} />
+```
 
 ### Hooks (`src/hooks/`)
 
@@ -764,6 +890,18 @@ Registry and naming rules: `e2e/README.md` and AGENTS.md § E2E test hooks.
 </script>
 
 <ChevronsUpDownIcon size={16} ariaHidden />
+```
+
+## Package check
+
+`PackageCheckIcon` is the moving package check. Hovering it draws the check mark over 500ms, then it settles. Pass `isHovered` to play that motion from a parent.
+
+```svelte
+<script lang="ts">
+  import { PackageCheckIcon } from '@cio/ui/custom/moving-icons';
+</script>
+
+<PackageCheckIcon size={16} />
 ```
 
 ## Template card

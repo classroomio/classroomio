@@ -1,19 +1,23 @@
 import { ROLE } from '@cio/utils/constants';
 import { AppError, ErrorCodes } from '@api/utils/errors';
+import { db, type DbOrTxClient } from '@cio/db/drizzle';
 import { isUniqueConstraintViolation } from '@cio/utils/errors';
 import {
-  addCourseMember,
+  addCourseMembers,
   deleteCourseMember,
+  getCourseGroupId,
   getCourseMember,
   getPaginatedCourseMembers,
   updateCourseMember
 } from '@cio/db/queries/course/people';
+import { getGroupMemberIdByGroupAndProfile } from '@cio/db/queries/group';
 import { resetStudentCourseProgress } from '@cio/db/queries/course/reset-progress';
 
 import type { TAddCourseMembers } from '@cio/utils/validation/course/people';
 import type { TGroupmember } from '@cio/db/types';
 import type { PaginatedCourseMember, PaginatedCourseMembersOptions } from '@cio/db/queries/course/people';
 import { getDashboardBaseUrl } from '@cio/core/config/dashboard-url';
+import { resetActivityLearnerState } from '@cio/core/services/activity/providers';
 import { invalidateOrgStats } from '@cio/core/utils/redis/org-stats-cache';
 import {
   buildMemberSource,
@@ -26,14 +30,59 @@ import { getCourseProgress } from '@cio/db/queries/course/course';
 import { getWebhookLastActiveAt } from '@cio/db/queries/webhook';
 import { calcCourseProgressPercent } from '@api/utils/course-completion';
 import { getCourseWithOrgData, getOrgIdByCourseId } from '@cio/db/queries/course';
-import { getProfileById } from '@cio/db/queries/auth';
+import { revokeGrantsForGroupmember } from '@cio/db/queries/learning-path';
+import { getProfilesByIds } from '@cio/db/queries/auth';
+import { getLatestCertificatesByCourseProfiles } from '@cio/db/queries/certificate/certificate';
 import { buildEmailFromName, buildEmailBranding } from '@cio/email';
-import { enqueueTransactionalEmail } from '@api/services/jobs';
-import { ensureComplianceEnrollmentRecordsForProfiles } from './compliance';
+import { enqueueTransactionalEmails } from '@api/services/jobs';
+import { syncCourseProgressInLearningPaths } from '@api/services/learning-path';
+import { emitComplianceEnrollmentEvents, ensureComplianceEnrollmentRecordsForProfiles } from './compliance';
+import { recordDirectCourseGrant } from './enrollment-grants';
+import { assertCourseAllowsDirectStudentAdd } from './path-gate';
 import { getCourseMemberProgressSummaries } from './member-progress';
 import { getWelcomeSessionIcs } from './session-invite';
 import type { TEventSource } from '@cio/core/services/posthog';
 import { captureLearnersEnrolled } from '@api/services/product-events';
+
+/**
+ * Returns the existing membership row when the profile is already in the
+ * course group, so re-adds stay idempotent instead of violating the
+ * `unique_entries` constraint. Email-only entries (no profileId) skip the
+ * check and follow the insert path. Returns the row without its joined
+ * profile/grant fields so the shape matches a freshly created member.
+ */
+async function getExistingCourseMember(
+  courseId: string,
+  courseGroupId: string | null,
+  profileId: string | undefined,
+  tx: DbOrTxClient
+): Promise<TGroupmember | null> {
+  if (!profileId || !courseGroupId) {
+    return null;
+  }
+
+  const existingId = await getGroupMemberIdByGroupAndProfile(courseGroupId, profileId, tx);
+
+  if (!existingId) {
+    return null;
+  }
+
+  const existing = await getCourseMember(courseId, existingId);
+
+  if (!existing) {
+    return null;
+  }
+
+  const {
+    profile: _profile,
+    enrollmentSource: _source,
+    enrollmentSourcePathPublicId: _sourcePathId,
+    enrollmentSourceCohortId: _sourceCohortId,
+    ...member
+  } = existing;
+
+  return member;
+}
 
 /**
  * Attaches only `stage` to a page of members.
@@ -75,7 +124,31 @@ async function addMemberStages(courseId: string, members: PaginatedCourseMember[
 export async function listPaginatedCourseMembers(courseId: string, query: PaginatedCourseMembersOptions) {
   try {
     const result = await getPaginatedCourseMembers(courseId, query);
-    const items = await addMemberStages(courseId, result.items);
+    const withStages = await addMemberStages(courseId, result.items);
+
+    const profileIds = (withStages as Array<PaginatedCourseMember & { stage?: { kind: string } }>)
+      .filter((m) => m.profileId && (m as unknown as { stage?: { kind: string } }).stage?.kind === 'certificate_earned')
+      .map((m) => m.profileId!);
+    const certificates = profileIds.length ? await getLatestCertificatesByCourseProfiles(courseId, profileIds) : [];
+    const certByProfileId = new Map(certificates.map((c) => [c.profileId, c]));
+
+    const items = withStages.map((member) => {
+      const staged = member as unknown as PaginatedCourseMember & { stage?: { kind: string } };
+      if (!staged.profileId || staged.stage?.kind !== 'certificate_earned') return member;
+      const cert = certByProfileId.get(staged.profileId!);
+      if (!cert) return member;
+      return {
+        ...member,
+        certificate: {
+          id: cert.id,
+          verifyCode: cert.verifyCode,
+          issuedAt: cert.issuedAt,
+          expiresAt: cert.expiresAt,
+          revokedAt: cert.revokedAt,
+          revokeReason: cert.revokeReason
+        }
+      } as PaginatedCourseMember & { certificate?: unknown };
+    });
 
     return {
       ...result,
@@ -92,6 +165,47 @@ export async function listPaginatedCourseMembers(courseId: string, query: Pagina
       500
     );
   }
+}
+
+/**
+ * Finds the profile's membership row or creates it, repairing the direct
+ * student grant on either path so re-adds stay idempotent instead of
+ * violating the `unique_entries` constraint.
+ * @param courseId Course ID
+ * @param courseGroupId Course group ID (null skips the existing-member lookup)
+ * @param memberData Member data (profileId, roleId, email, name)
+ * @param tx Transaction client owning the membership write and grant repair
+ * @returns The member row and whether it was newly created
+ */
+async function findOrCreateCourseMemberWithGrant(
+  courseId: string,
+  courseGroupId: string | null,
+  memberData: TAddCourseMembers[number],
+  tx: DbOrTxClient
+): Promise<{ member: TGroupmember; isNewMember: boolean }> {
+  const existingMember = await getExistingCourseMember(courseId, courseGroupId, memberData.profileId, tx);
+
+  if (existingMember) {
+    if (memberData.roleId === ROLE.STUDENT) {
+      const grantInput = {
+        groupmemberId: existingMember.id,
+        courseId,
+        profileId: existingMember.profileId
+      };
+      await recordDirectCourseGrant(grantInput, { source: 'ADMIN_ADD' }, tx);
+    }
+
+    return { member: existingMember, isNewMember: false };
+  }
+
+  const [createdMember] = await addCourseMembers(courseId, [memberData], tx);
+
+  if (memberData.roleId === ROLE.STUDENT) {
+    const grantInput = { groupmemberId: createdMember.id, courseId, profileId: createdMember.profileId };
+    await recordDirectCourseGrant(grantInput, { source: 'ADMIN_ADD' }, tx);
+  }
+
+  return { member: createdMember, isNewMember: true };
 }
 
 export type TMemberWebhookContext = { source?: TWebhookMemberSource; actorProfileId?: string | null };
@@ -132,33 +246,86 @@ type TCourseOrgData = NonNullable<Awaited<ReturnType<typeof getCourseWithOrgData
 /**
  * Uses the same idempotency key as Audience → Assign courses, so a student added both ways gets one email.
  */
-async function sendStudentCourseWelcome(
+async function sendStudentCourseWelcomes(
   courseId: string,
   courseOrgData: TCourseOrgData,
-  student: TAddCourseMembers[number],
+  students: TAddCourseMembers,
   delivery: { baseUrl: string; branding: ReturnType<typeof buildEmailBranding>; ics?: string }
 ) {
-  const to = student.profileId ? (await getProfileById(student.profileId))?.email : student.email;
-  if (!to) return;
-
+  const profileIds = students.flatMap((student) => (student.profileId ? [student.profileId] : []));
+  const profiles = profileIds.length > 0 ? await getProfilesByIds(profileIds) : [];
+  const emailByProfileId = new Map(profiles.map((profile) => [profile.id, profile.email]));
   const orgName = courseOrgData.orgName || 'ClassroomIO';
-  const idempotencyKey = student.profileId
-    ? `audience-course-welcome:${courseOrgData.groupId}:${student.profileId}`
-    : `course-people-student-welcome:${courseId}:${to}`;
+  const from = buildEmailFromName(`${orgName} (via ClassroomIO.com)`);
 
-  await enqueueTransactionalEmail('studentCourseWelcome', {
-    to,
-    fields: {
-      orgName,
-      courseName: courseOrgData.courseTitle || 'Course',
-      loginUrl: delivery.baseUrl,
-      customMessage: courseOrgData.welcomeEmailMessage ?? undefined,
-      branding: delivery.branding
-    },
-    from: buildEmailFromName(`${orgName} (via ClassroomIO.com)`),
-    idempotencyKey,
-    ics: delivery.ics,
-    preference: { organizationId: courseOrgData.orgId, recipientProfileId: student.profileId }
+  const inputs = students.flatMap((student) => {
+    const to = student.profileId ? emailByProfileId.get(student.profileId) : student.email;
+    if (!to) return [];
+
+    return [
+      {
+        to,
+        fields: {
+          orgName,
+          courseName: courseOrgData.courseTitle || 'Course',
+          loginUrl: delivery.baseUrl,
+          customMessage: courseOrgData.welcomeEmailMessage ?? undefined,
+          branding: delivery.branding
+        },
+        from,
+        idempotencyKey: student.profileId
+          ? `audience-course-welcome:${courseOrgData.groupId}:${student.profileId}`
+          : `course-people-student-welcome:${courseId}:${to}`,
+        ics: delivery.ics,
+        preference: { organizationId: courseOrgData.orgId, recipientProfileId: student.profileId }
+      }
+    ];
+  });
+
+  if (inputs.length === 0) return;
+
+  const outcomes = await enqueueTransactionalEmails('studentCourseWelcome', inputs);
+
+  outcomes.forEach((outcome, index) => {
+    if (!outcome.ok) console.error(`Failed to enqueue student welcome email to ${inputs[index].to}:`, outcome.error);
+  });
+}
+
+async function sendTeacherCourseWelcomes(
+  courseId: string,
+  courseOrgData: TCourseOrgData,
+  teachers: TAddCourseMembers,
+  delivery: { inviteLink: string; branding: ReturnType<typeof buildEmailBranding> }
+) {
+  const orgName = courseOrgData.orgName || 'ClassroomIO';
+  const from = buildEmailFromName(`${orgName} (via ClassroomIO.com)`);
+
+  const inputs = teachers.flatMap(({ email, name }) =>
+    email && name
+      ? [
+          {
+            to: email,
+            fields: {
+              name,
+              orgName,
+              courseName: courseOrgData.courseTitle || '',
+              inviteLink: delivery.inviteLink,
+              branding: delivery.branding
+            },
+            from,
+            idempotencyKey: `teacher-course-welcome:${courseId}:${email}`,
+            preference: { organizationId: courseOrgData.orgId }
+          }
+        ]
+      : []
+  );
+
+  if (inputs.length === 0) return;
+
+  const outcomes = await enqueueTransactionalEmails('teacherCourseWelcome', inputs);
+
+  outcomes.forEach((outcome, index) => {
+    if (!outcome.ok) console.error(`Failed to enqueue welcome email to ${inputs[index].to}:`, outcome.error);
   });
 }
 
@@ -200,8 +367,10 @@ export async function addMembers(
       throw new AppError('Course not found', ErrorCodes.NOT_FOUND, 404);
     }
 
-    const courseName = courseOrgData.courseTitle || '';
-    const orgName = courseOrgData.orgName || 'ClassroomIO';
+    if (members.some((member) => member.roleId === ROLE.STUDENT)) {
+      await assertCourseAllowsDirectStudentAdd(courseId);
+    }
+
     const orgSiteName = courseOrgData.orgSiteName || '';
     const branding = buildEmailBranding({
       name: courseOrgData.orgName,
@@ -209,38 +378,51 @@ export async function addMembers(
       theme: courseOrgData.orgTheme
     });
 
-    // Add members sequentially so partial failures still invalidate stats for successful inserts.
-    const addedMembers = [];
-    let addedStudentMember = false;
-
-    try {
-      for (const member of members) {
-        const addedMember = await addCourseMember(courseId, member);
-        addedMembers.push(addedMember);
-        await emitCourseMemberAddedWebhookEvent(courseId, addedMember, {
-          source: context.source ?? buildMemberSource('admin'),
-          actorProfileId: context.actorProfileId
-        });
-
-        if (member.roleId === ROLE.STUDENT) {
-          addedStudentMember = true;
-        }
-      }
-    } finally {
-      if (addedStudentMember) {
-        await invalidateOrgStats(courseOrgData.orgId);
-      }
-
-      captureLearnersEnrolled(addedMembers, 'admin', source);
-    }
+    const courseGroupId = await getCourseGroupId(courseId);
 
     const studentProfileIds = members
       .filter((member) => member.roleId === ROLE.STUDENT && member.profileId)
       .map((member) => member.profileId!);
 
-    if (studentProfileIds.length > 0) {
-      await ensureComplianceEnrollmentRecordsForProfiles([courseId], studentProfileIds);
+    const { addedMembers, addedInputs, complianceRecords } = await db.transaction(async (tx) => {
+      const addedMembers: TGroupmember[] = [];
+      const addedInputs: TAddCourseMembers = [];
+
+      for (const member of members) {
+        const { member: addedMember, isNewMember } = await findOrCreateCourseMemberWithGrant(
+          courseId,
+          courseGroupId,
+          member,
+          tx
+        );
+        if (!isNewMember) continue;
+
+        addedMembers.push(addedMember);
+        addedInputs.push(member);
+      }
+
+      const { createdRecords } =
+        studentProfileIds.length > 0
+          ? await ensureComplianceEnrollmentRecordsForProfiles([courseId], studentProfileIds, tx)
+          : { createdRecords: [] };
+
+      return { addedMembers, addedInputs, complianceRecords: createdRecords };
+    });
+
+    if (addedMembers.some((member) => member.roleId === ROLE.STUDENT)) {
+      await invalidateOrgStats(courseOrgData.orgId);
     }
+
+    captureLearnersEnrolled(addedMembers, 'admin', source);
+
+    for (const addedMember of addedMembers) {
+      await emitCourseMemberAddedWebhookEvent(courseId, addedMember, {
+        source: context.source ?? buildMemberSource('admin'),
+        actorProfileId: context.actorProfileId
+      });
+    }
+
+    await emitComplianceEnrollmentEvents(complianceRecords);
 
     if (!sendEmail) {
       return addedMembers;
@@ -253,55 +435,18 @@ export async function addMembers(
     });
     const inviteLink = `${baseUrl}/org/${orgSiteName}/courses`;
 
-    const emailPromises: Promise<unknown>[] = [];
-    const addedStudents = members.filter((member) => member.roleId === ROLE.STUDENT);
+    const addedStudents = addedInputs.filter((member) => member.roleId === ROLE.STUDENT);
+    const addedTeachers = addedInputs.filter((member) => member.roleId === ROLE.ADMIN || member.roleId === ROLE.TUTOR);
     const welcomeIcs = addedStudents.length > 0 ? await getWelcomeSessionIcs(courseId) : undefined;
 
-    for (const student of addedStudents) {
-      emailPromises.push(
-        sendStudentCourseWelcome(courseId, courseOrgData, student, { baseUrl, branding, ics: welcomeIcs }).catch(
-          (emailError) => {
-            console.error('Failed to enqueue student welcome email:', emailError);
-          }
-        )
-      );
-    }
-
-    addedMembers.forEach((member, index) => {
-      const memberData = members[index];
-      const roleId = memberData.roleId;
-      const email = memberData.email;
-      const name = memberData.name;
-
-      if ((roleId === ROLE.ADMIN || roleId === ROLE.TUTOR) && email && name) {
-        emailPromises.push(
-          enqueueTransactionalEmail('teacherCourseWelcome', {
-            to: email,
-            fields: {
-              name,
-              orgName,
-              courseName,
-              inviteLink,
-              branding
-            },
-            from: buildEmailFromName(`${orgName} (via ClassroomIO.com)`),
-            idempotencyKey: `teacher-course-welcome:${courseId}:${email}`,
-            preference: { organizationId: courseOrgData.orgId }
-          }).catch((emailError) => {
-            console.error(`Failed to enqueue welcome email to ${email}:`, emailError);
-            return [];
-          })
-        );
-      }
-    });
-
-    if (emailPromises.length > 0) {
-      try {
-        await Promise.all(emailPromises);
-      } catch (emailError) {
-        console.error('Failed to enqueue welcome emails:', emailError);
-      }
-    }
+    await Promise.all([
+      sendStudentCourseWelcomes(courseId, courseOrgData, addedStudents, { baseUrl, branding, ics: welcomeIcs }).catch(
+        (emailError) => console.error('Failed to enqueue student welcome emails:', emailError)
+      ),
+      sendTeacherCourseWelcomes(courseId, courseOrgData, addedTeachers, { inviteLink, branding }).catch((emailError) =>
+        console.error('Failed to enqueue teacher welcome emails:', emailError)
+      )
+    ]);
 
     return addedMembers;
   } catch (error) {
@@ -326,22 +471,59 @@ export async function addMembers(
  * @param data Partial member data to update
  * @returns Updated member
  */
-export async function updateMember(courseId: string, memberId: string, data: Partial<TGroupmember>) {
+export async function updateMember(
+  courseId: string,
+  memberId: string,
+  data: Partial<TGroupmember>,
+  actorProfileId?: string
+) {
   try {
     const existingMember = await getCourseMember(courseId, memberId);
     if (!existingMember) {
       throw new AppError('Course member not found', ErrorCodes.NOT_FOUND, 404);
     }
 
-    const updated = await updateCourseMember(courseId, memberId, data);
-    if (!updated) {
-      throw new AppError('Course member not found', ErrorCodes.NOT_FOUND, 404);
-    }
-
     const previousRoleId = existingMember.roleId;
     const nextRoleId = data.roleId ?? previousRoleId;
-    const studentRoleChanged =
-      data.roleId !== undefined && (previousRoleId === ROLE.STUDENT || nextRoleId === ROLE.STUDENT);
+    const becameStudent = data.roleId !== undefined && previousRoleId !== ROLE.STUDENT && nextRoleId === ROLE.STUDENT;
+    const leftStudent = data.roleId !== undefined && previousRoleId === ROLE.STUDENT && nextRoleId !== ROLE.STUDENT;
+    const studentRoleChanged = becameStudent || leftStudent;
+
+    const updated = await db.transaction(async (tx) => {
+      // Only applies while the role is still the one the grant decision was
+      // based on; a concurrent change surfaces as 409 instead of a stale grant.
+      const expectedRoleId = data.roleId !== undefined ? previousRoleId : undefined;
+      const next = await updateCourseMember(courseId, memberId, data, tx, expectedRoleId);
+
+      if (!next) {
+        const current = await getCourseMember(courseId, memberId, tx);
+
+        if (!current) {
+          throw new AppError('Course member not found', ErrorCodes.NOT_FOUND, 404);
+        }
+
+        throw new AppError(
+          "This member's role changed while you were editing. Refresh and try again.",
+          ErrorCodes.CONFLICT,
+          409
+        );
+      }
+
+      if (becameStudent) {
+        await assertCourseAllowsDirectStudentAdd(courseId, tx);
+        await recordDirectCourseGrant(
+          { groupmemberId: next.id, courseId, profileId: next.profileId },
+          { source: 'ADMIN_ADD', grantedByProfileId: actorProfileId },
+          tx
+        );
+      }
+
+      if (leftStudent) {
+        await revokeGrantsForGroupmember(next.id, tx);
+      }
+
+      return next;
+    });
 
     if (studentRoleChanged) {
       const statsOrgId = await getOrgIdByCourseId(courseId);
@@ -377,7 +559,22 @@ export async function deleteMember(
 ) {
   try {
     const progressBeforeRemoval = await readProgressAtRemoval(courseId, memberId);
-    const deleted = await deleteCourseMember(courseId, memberId);
+    const deleted = await db.transaction(async (tx) => {
+      const existing = await getCourseMember(courseId, memberId, tx);
+
+      if (!existing) {
+        return null;
+      }
+
+      // Defensive only: deleting the membership cascades to its grants via
+      // ON DELETE CASCADE. Revoke first so a missing cascade still cannot
+      // leave a live grant behind.
+      await revokeGrantsForGroupmember(existing.id, tx);
+      const removed = await deleteCourseMember(courseId, memberId, tx, { resetActivityLearnerState });
+
+      return removed;
+    });
+
     if (!deleted) {
       throw new AppError('Course member not found', ErrorCodes.NOT_FOUND, 404);
     }
@@ -420,11 +617,14 @@ export async function resetMemberCourseProgress(courseId: string, memberId: stri
       throw new AppError('Only student progress can be reset', ErrorCodes.VALIDATION_ERROR, 400);
     }
 
-    const { summary, resetLessonIds, resetExerciseIds } = await resetStudentCourseProgress({
-      courseId,
-      groupMemberId: memberId,
-      profileId: member.profileId
-    });
+    const { summary, resetLessonIds, resetExerciseIds } = await resetStudentCourseProgress(
+      {
+        courseId,
+        groupMemberId: memberId,
+        profileId: member.profileId
+      },
+      { resetActivityLearnerState }
+    );
 
     console.info('resetMemberCourseProgress', {
       actorProfileId,
@@ -452,6 +652,13 @@ export async function resetMemberCourseProgress(courseId: string, memberId: stri
     );
 
     await Promise.all([...lessonResetEvents, ...exerciseResetEvents]);
+
+    // A teacher's reset is not learner activity, so it must not move "last activity".
+    void syncCourseProgressInLearningPaths(courseId, member.profileId, undefined, { recordActivity: false }).catch(
+      (syncError) => {
+        console.error('Failed to sync learning path progress after resetting course progress:', syncError);
+      }
+    );
 
     return summary;
   } catch (error) {

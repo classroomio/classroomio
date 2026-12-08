@@ -333,7 +333,7 @@ export async function seedLearnerLifecycle({ testOrgId, reactGroupId, reactCours
     console.log(`   ✓ Enrolled ${groupMembersToInsert.length} lifecycle learner(s) in the React course`);
   }
 
-  // What the "no login in N days" filter reads. Unique on (user_id, date).
+  // What the "no login in N days" filter reads. Unique on (user_id, organization_id, date).
   const loginRows = learners
     .filter((learner) => learner.lastLoginDaysAgo != null)
     .flatMap((learner) => {
@@ -344,6 +344,7 @@ export async function seedLearnerLifecycle({ testOrgId, reactGroupId, reactCours
 
         return {
           userId: learner.id,
+          organizationId: testOrgId,
           loggedInAt: at.toISOString(),
           loggedInDate: at.toISOString().slice(0, 10)
         };

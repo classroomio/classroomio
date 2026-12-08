@@ -18,7 +18,8 @@ const organizationInviteInput = z
 const courseInviteInput = z
   .object({
     courseId: z.string(),
-    inviteId: z.string(),
+    inviteId: z.string().nullable(),
+    inviteLinkId: z.string().nullable(),
     email: z.string().nullable(),
     actorProfileId: z.string().nullable()
   })
@@ -31,7 +32,8 @@ const memberSourceInput = z
     inviteLinkId: z.string().nullable(),
     cohortId: z.string().nullable(),
     programId: z.string().nullable(),
-    apiKeyId: z.string().nullable()
+    apiKeyId: z.string().nullable(),
+    oauthClientId: z.string().nullable()
   })
   .strict();
 
@@ -73,7 +75,8 @@ const certificateInput = z
     issuedAt: z.string(),
     expiresAt: z.string().nullable(),
     cycleNumber: z.number().nullable(),
-    status: z.string()
+    status: z.string(),
+    verifyCode: z.string().nullable()
   })
   .strict();
 
@@ -268,7 +271,9 @@ const itemRef = z.object({ id: z.string(), title: z.string().nullable() }).stric
 
 const cohortRef = z.object({ id: z.string(), name: z.string().nullable() }).strict();
 
-const linksRef = z.object({ dashboard: z.string().nullable(), student: z.string().nullable() }).strict();
+const linksRef = z
+  .object({ dashboard: z.string().nullable(), student: z.string().nullable(), landing: z.string().nullable() })
+  .strict();
 
 const progressRef = z
   .object({
@@ -298,7 +303,10 @@ const complianceDetailsRef = z
   })
   .strict();
 
-const certificateData = certificateInput.extend({ downloadUrl: z.string().nullable() });
+const certificateData = certificateInput.extend({
+  downloadUrl: z.string().nullable(),
+  verifyUrl: z.string().nullable()
+});
 
 const organizationInviteData = organizationInviteInput.extend({
   actor: personRef.nullable(),

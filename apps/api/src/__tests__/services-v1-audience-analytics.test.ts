@@ -103,6 +103,8 @@ describe('public API student analytics service', () => {
       lessonsCompleted: 1,
       exercisesCount: 1,
       exercisesCompleted: 0,
+      activitiesCount: 0,
+      activitiesCompleted: 0,
       progressPercentage: 33,
       progressFailed: false,
       averageGrade: null,

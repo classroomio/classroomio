@@ -18,7 +18,8 @@ import { ensureProgramCourseAccess } from '@cio/core/services/course/course';
 import {
   getOrganizationMemberIdByOrgAndProfile,
   getOrganizationMemberRoleId,
-  getOrganizationMembersByNormalizedEmails
+  getOrganizationMembersByNormalizedEmails,
+  getUserOrgRolesMap
 } from '@cio/db/queries/organization';
 import { ROLE } from '@cio/utils/constants';
 import { hasMemberProfileField, type TPublicApiMemberProfileFields } from '@cio/utils/validation/public-api';
@@ -66,6 +67,29 @@ export function assertMemberHasJoined(
   }
 }
 
+/**
+ * A profile is global to the person, so an org admin may rewrite one only when every active
+ * membership it has is in this organization. Anyone may edit their own.
+ */
+export async function assertProfileEditableByOrganization(
+  orgId: string,
+  actorId: string | null,
+  profileId: string
+): Promise<void> {
+  if (actorId && actorId === profileId) return;
+
+  const memberships = await getUserOrgRolesMap(profileId);
+  const belongsToOtherOrganization = Object.keys(memberships).some((memberOrgId) => memberOrgId !== orgId);
+
+  if (belongsToOtherOrganization) {
+    throw new AppError(
+      'This person belongs to other organizations, so only they can change their profile',
+      ErrorCodes.FORBIDDEN,
+      403
+    );
+  }
+}
+
 /** The profile fields of a member update body, named as the account service names them; null when none are sent. */
 export function toProfileUpdate(payload: TPublicApiMemberProfileFields): TUpdateProfile | null {
   if (!hasMemberProfileField(payload)) {
@@ -103,6 +127,7 @@ export async function assertProfileBelongsToOrganization(orgId: string, profileI
 
 /**
  * Email twin of assertProfileBelongsToOrganization. Returns the member's profileId, or null for a pending member.
+ * Archived members are refused here instead of gaining a course seat they cannot use.
  */
 export async function assertEmailBelongsToOrganization(orgId: string, email: string): Promise<string | null> {
   const members = await getOrganizationMembersByNormalizedEmails(orgId, [email]);
@@ -114,7 +139,18 @@ export async function assertEmailBelongsToOrganization(orgId: string, email: str
     );
   }
 
-  return members.find((member) => member.profileId)?.profileId ?? null;
+  const member = members.find((candidate) => candidate.profileId) ?? members[0];
+
+  if (member && member.status !== 'ACTIVE') {
+    throw new AppError(
+      'This email belongs to an archived organization member. Restore them in the dashboard before adding them to a course',
+      ErrorCodes.ORG_MEMBER_ARCHIVED,
+      409,
+      'email'
+    );
+  }
+
+  return member?.profileId ?? null;
 }
 
 /**

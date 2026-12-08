@@ -1,3 +1,4 @@
+import type { TCreatedVia } from '@cio/utils/constants/created-via';
 import {
   createExercise,
   createExerciseFromTemplate,
@@ -10,10 +11,8 @@ import {
 import { assertNoPremiumQuestionTypes } from '@cio/core/services/exercise/premium-guard';
 import { isOrgOnPaidPlan } from '@cio/core/services/agent/usage';
 import { getCourseItemRanks } from '@cio/core/services/course/outline';
-import { getCourseSectionById } from '@cio/db/queries/course';
 import { getExerciseById, getExerciseSectionOwnersByIds } from '@cio/db/queries/exercise';
 import { getAnsweredQuestionIds } from '@cio/db/queries/submission';
-import { getLessonById } from '@cio/db/queries/lesson';
 import type { TExercise } from '@cio/db/types';
 import { getQuestionOptionIssues, type TExerciseUpdate } from '@cio/utils/validation/exercise';
 import {
@@ -33,6 +32,7 @@ import {
   notifyCourseExerciseService
 } from '@api/services/course/notify-exercise';
 import { fetchTemplateById } from '@api/services/exercise/template';
+import { assertPlacementBelongsToCourse } from '@api/services/course/content-scope';
 import { AppError, ErrorCodes } from '@api/utils/errors';
 import { assertCourseBelongsToOrganization, assertCourseTeamMemberOrOrgAdmin, paginateInMemory } from '../shared';
 
@@ -128,22 +128,6 @@ export async function assertExerciseBelongsToCourse(courseId: string, exerciseId
   }
 
   return exercise;
-}
-
-async function assertPlacementBelongsToCourse(courseId: string, placement: { sectionId?: string; lessonId?: string }) {
-  if (placement.sectionId) {
-    const section = await getCourseSectionById(placement.sectionId);
-    if (!section || section.courseId !== courseId) {
-      throw new AppError('Course section not found', ErrorCodes.COURSE_SECTION_NOT_FOUND, 404);
-    }
-  }
-
-  if (placement.lessonId) {
-    const lesson = await getLessonById(placement.lessonId);
-    if (!lesson || lesson.courseId !== courseId) {
-      throw new AppError('Lesson not found', ErrorCodes.LESSON_NOT_FOUND, 404);
-    }
-  }
 }
 
 async function assertQuestionTypesAllowed(orgId: string, questionTypeIds: Array<number | undefined>) {
@@ -476,7 +460,8 @@ export async function createCourseExerciseService(
   orgId: string,
   actorId: string | null,
   params: TPublicApiCourseParam,
-  payload: TPublicApiCreateCourseExercise
+  payload: TPublicApiCreateCourseExercise,
+  createdVia: TCreatedVia = 'public_api'
 ) {
   await assertCourseTeamAccess(orgId, actorId, params.courseId);
   await assertPlacementBelongsToCourse(params.courseId, payload);
@@ -500,7 +485,8 @@ export async function createCourseExerciseService(
       payload.lessonId,
       payload.sectionId,
       payload.order,
-      template
+      template,
+      createdVia
     );
 
     return toPublicExerciseDetail(exercise as ExerciseDetail);
@@ -512,17 +498,20 @@ export async function createCourseExerciseService(
     questions.map((question) => question.questionTypeId)
   );
 
-  const exercise = await createExercise({
-    courseId: params.courseId,
-    title: payload.title!,
-    description: payload.description,
-    sectionId: payload.sectionId,
-    lessonId: payload.lessonId,
-    order: payload.order,
-    dueBy: payload.dueBy,
-    slug: payload.slug,
-    questions
-  });
+  const exercise = await createExercise(
+    {
+      courseId: params.courseId,
+      title: payload.title!,
+      description: payload.description,
+      sectionId: payload.sectionId,
+      lessonId: payload.lessonId,
+      order: payload.order,
+      dueBy: payload.dueBy,
+      slug: payload.slug,
+      questions
+    },
+    createdVia
+  );
 
   return toPublicExerciseDetail(exercise as ExerciseDetail);
 }
@@ -544,7 +533,8 @@ export async function applyCourseExerciseUpdate(
   actorId: string | null,
   params: TPublicApiCourseExerciseParam,
   payload: TPublicApiUpdateCourseExercise,
-  options: TPublicApiForceQuery = { force: false }
+  options: TPublicApiForceQuery = { force: false },
+  createdVia: TCreatedVia = 'public_api'
 ) {
   await assertCourseTeamAccess(orgId, actorId, params.courseId);
   await assertExerciseBelongsToCourse(params.courseId, params.exerciseId);
@@ -562,7 +552,8 @@ export async function applyCourseExerciseUpdate(
 
   const { createdQuestionIds = [], ...updated } = await updateExerciseService(
     params.exerciseId,
-    toInternalUpdate(payload, current)
+    toInternalUpdate(payload, current),
+    createdVia
   );
   const exercise = toPublicExerciseDetail(updated as ExerciseDetail);
 
@@ -574,9 +565,10 @@ export async function updateCourseExerciseService(
   actorId: string | null,
   params: TPublicApiCourseExerciseParam,
   payload: TPublicApiUpdateCourseExercise,
-  options: TPublicApiForceQuery = { force: false }
+  options: TPublicApiForceQuery = { force: false },
+  createdVia: TCreatedVia = 'public_api'
 ) {
-  const { exercise } = await applyCourseExerciseUpdate(orgId, actorId, params, payload, options);
+  const { exercise } = await applyCourseExerciseUpdate(orgId, actorId, params, payload, options, createdVia);
 
   return exercise;
 }

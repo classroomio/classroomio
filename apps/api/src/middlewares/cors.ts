@@ -3,7 +3,7 @@ import { resolveTrustedBrowserOriginForCors } from '@api/utils/origins';
 
 const sharedCorsOptions = {
   allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-  allowHeaders: ['Content-Type', 'Authorization', 'Cio-org-id'],
+  allowHeaders: ['Content-Type', 'Authorization', 'Cio-org-id', 'Cio-invite-token'],
   exposeHeaders: ['Content-Length', 'X-Kuma-Revision'],
   maxAge: 600
 };
@@ -50,7 +50,14 @@ export const sessionCors = cors({
  *
  * Requests under these prefixes use `publicApiCors` and skip the Better Auth session lookup.
  */
-export const PUBLIC_CORS_PATH_PREFIXES = ['/public-api/', '/widgets/', '/.well-known/'] as const;
+export const USER_CONTENT_PATH_PREFIX = '/usercontent/';
+
+export const PUBLIC_CORS_PATH_PREFIXES = [
+  '/public-api/',
+  '/widgets/',
+  '/.well-known/',
+  USER_CONTENT_PATH_PREFIX
+] as const;
 
 export const PUBLIC_OAUTH_PATHS = [
   '/api/auth/.well-known/oauth-authorization-server',
@@ -69,8 +76,28 @@ export function isPublicOAuthPath(path: string): boolean {
   return path.startsWith('/.well-known/') || PUBLIC_OAUTH_PATHS.some((oauthPath) => path === oauthPath);
 }
 
+/**
+ * Paths that serve user-authored pages. They carry their own security headers instead of the API's.
+ */
+export function isUserContentPath(path: string): boolean {
+  return path.startsWith(USER_CONTENT_PATH_PREFIX);
+}
+
+const HLS_PATH_TOKEN_PATTERN = /^\/hls\/[^/]+\/t\/[^/]+\//;
+
+/**
+ * HLS requests that carry their own signed token in the path. They need no cookies or session, so any origin may
+ * call them and they skip the session lookup and the shared per-IP rate limit.
+ */
+export function isHlsPathTokenPath(path: string): boolean {
+  return HLS_PATH_TOKEN_PATTERN.test(path);
+}
+
 export function isPublicCorsPath(path: string): boolean {
   return (
-    PUBLIC_CORS_PATH_PREFIXES.some((prefix) => path.startsWith(prefix)) || isPublicOAuthPath(path) || isMcpPath(path)
+    PUBLIC_CORS_PATH_PREFIXES.some((prefix) => path.startsWith(prefix)) ||
+    isPublicOAuthPath(path) ||
+    isMcpPath(path) ||
+    isHlsPathTokenPath(path)
   );
 }

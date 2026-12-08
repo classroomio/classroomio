@@ -1,8 +1,11 @@
 import { AppError, ErrorCodes } from '@cio/utils/errors';
 import { sanitizeHtml } from '../../utils/sanitize-html';
 import type { TLesson, TNewLessonComment, TNewLessonCompletion } from '@cio/db/types';
+import type { TCreatedVia } from '@cio/utils/constants/created-via';
 import type { TBlockChangeSource } from '@cio/utils/constants/lesson-version';
 import type { TLessonCreate, TLessonUpdate } from '@cio/utils/validation/lesson';
+import { ContentType } from '@cio/utils/constants';
+import { assertCourseAcceptsContent } from '../course/content';
 import {
   createLessonComment,
   createLessons,
@@ -26,7 +29,11 @@ import {
   type LessonById
 } from '@cio/db/queries/lesson';
 import type { TUpdateLessonWatchProgress } from '@cio/utils/validation/lesson';
-import { skipActiveReminderDeliveriesForLesson, touchCourseUpdatedAt } from '@cio/db/queries/course';
+import {
+  getCourseSectionById,
+  skipActiveReminderDeliveriesForLesson,
+  touchCourseUpdatedAt
+} from '@cio/db/queries/course';
 import { deleteAssetUsagesByTarget } from '@cio/db/queries/assets';
 import { listLessonBlockRows } from '@cio/db/queries/block';
 import type { LessonBlock } from '../block/block-view';
@@ -50,14 +57,29 @@ export { getLessonHistoryService, getLessonTextHistoryService, type LessonStruct
  * Creates a new lesson
  * @param courseId Course ID
  * @param data Lesson creation data
+ * @param options.createdVia Channel the lesson was created through
  * @returns Created lesson
  */
 export async function createLesson(
   courseId: string,
   data: TLessonCreate,
-  options: { actorProfileId?: string | null; source?: TBlockChangeSource; clientName?: string | null } = {}
+  options: {
+    actorProfileId?: string | null;
+    source?: TBlockChangeSource;
+    clientName?: string | null;
+    createdVia?: TCreatedVia;
+  } = {}
 ): Promise<TLesson> {
   try {
+    await assertCourseAcceptsContent(courseId, ContentType.Lesson);
+
+    if (data.sectionId) {
+      const section = await getCourseSectionById(data.sectionId);
+      if (!section || section.courseId !== courseId) {
+        throw new AppError('Course section not found', ErrorCodes.COURSE_SECTION_NOT_FOUND, 404);
+      }
+    }
+
     const slug = await resolveItemSlug({
       courseId,
       title: data.title,
@@ -69,6 +91,7 @@ export async function createLesson(
       ...lessonFields,
       courseId,
       slug,
+      createdVia: options.createdVia ?? 'dashboard',
       isUnlocked: data.isUnlocked ?? true
     };
 

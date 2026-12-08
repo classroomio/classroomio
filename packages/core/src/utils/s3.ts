@@ -1,3 +1,5 @@
+import { Readable } from 'node:stream';
+
 import {
   DeleteObjectCommand,
   DeleteObjectCommandInput,
@@ -172,6 +174,27 @@ export async function headVideoObject(key: string): Promise<{ exists: boolean; b
   }
 }
 
+/**
+ * Whether a document upload landed, with its size, so a document asset is only used once its file exists.
+ */
+export async function headDocumentObject(key: string): Promise<{ exists: boolean; byteSize: number }> {
+  const config = getStorageConfig();
+  const client = getS3Client();
+
+  try {
+    const head = await client.send(new HeadObjectCommand({ Bucket: config.bucketDocuments, Key: key }));
+
+    return { exists: true, byteSize: head.ContentLength ?? 0 };
+  } catch (error) {
+    if (isObjectNotFoundError(error)) {
+      return { exists: false, byteSize: 0 };
+    }
+
+    console.error('headDocumentObject error:', error);
+    throw error;
+  }
+}
+
 export async function generateUploadPresignedUrl(
   fileKey: string,
   bucketName: string,
@@ -196,6 +219,52 @@ export async function generateUploadPresignedUrl(
   });
 
   return presignedUrl;
+}
+
+/**
+ * Presigned PUT for an object in the public media bucket. The URL only accepts this exact content type and size.
+ */
+export async function generateMediaUploadPresignedUrl(
+  fileKey: string,
+  contentType: string,
+  contentLength: number
+): Promise<string> {
+  return signTypedUpload(getStorageConfig().bucketMedia, fileKey, contentType, contentLength);
+}
+
+/**
+ * Presigned PUT for a document, with content-type and content-length signed so the stored object cannot be served
+ * as a different type than the one checked, such as HTML under a PDF key.
+ */
+export async function generateTypedDocumentUploadPresignedUrl(
+  fileKey: string,
+  contentType: string,
+  contentLength: number
+): Promise<string> {
+  return signTypedUpload(getStorageConfig().bucketDocuments, fileKey, contentType, contentLength);
+}
+
+async function signTypedUpload(
+  bucketName: string,
+  fileKey: string,
+  contentType: string,
+  contentLength: number
+): Promise<string> {
+  const config = getStorageConfig();
+  const client = getPresignS3Client();
+
+  const command = new PutObjectCommand({
+    Bucket: bucketName,
+    Key: fileKey,
+    ContentType: contentType,
+    ContentLength: contentLength
+  }) as GetSignedUrlParameters[1];
+
+  return getSignedUrl(client as GetSignedUrlParameters[0], command, {
+    expiresIn: config.presignUploadExpiresSeconds,
+    // The S3 presigner leaves content-type unsigned by default, which would let a caller store HTML or SVG under an image key.
+    signableHeaders: new Set(['content-type', 'content-length'])
+  });
 }
 
 /** 6h presigned GET for private transcript VTT objects (not Redis-cached). */
@@ -264,4 +333,45 @@ export async function deleteVideoObject(key: string): Promise<void> {
 export async function generateDocumentUploadPresignedUrl(fileKey: string, contentType: string): Promise<string> {
   const config = getStorageConfig();
   return generateUploadPresignedUrl(fileKey, config.bucketDocuments, contentType);
+}
+
+export const SCORM_UPLOAD_CONTENT_TYPE = 'application/zip';
+
+/**
+ * Generates a presigned PUT URL for a SCORM package ZIP in the private scorm bucket.
+ */
+export async function generateScormUploadPresignedUrl(fileKey: string, contentLength?: number): Promise<string> {
+  const config = getStorageConfig();
+  return generateUploadPresignedUrl(fileKey, config.bucketScorm, SCORM_UPLOAD_CONTENT_TYPE, contentLength);
+}
+
+/**
+ * Returns the byte size of an object, or null when it does not exist.
+ */
+export async function headS3ObjectSize(bucket: string, key: string): Promise<number | null> {
+  try {
+    const output = await getS3Client().send(new HeadObjectCommand({ Bucket: bucket, Key: key }));
+    return typeof output.ContentLength === 'number' ? output.ContentLength : null;
+  } catch (error) {
+    const status = (error as { $metadata?: { httpStatusCode?: number } }).$metadata?.httpStatusCode;
+    const name = (error as { name?: string }).name;
+    if (status === 404 || name === 'NotFound' || name === 'NoSuchKey') return null;
+
+    throw error;
+  }
+}
+
+/**
+ * Streams an object, optionally a byte range, for workers that process uploads without buffering them.
+ */
+export async function getS3ObjectStream(bucket: string, key: string, range?: string): Promise<ReadableStream> {
+  const output = await getS3Client().send(
+    new GetObjectCommand({ Bucket: bucket, Key: key, ...(range ? { Range: range } : {}) })
+  );
+  if (!output.Body) throw new Error(`S3 object ${bucket}/${key} returned no body`);
+  if (output.Body instanceof Readable) {
+    return Readable.toWeb(output.Body) as ReadableStream;
+  }
+
+  return output.Body as ReadableStream;
 }

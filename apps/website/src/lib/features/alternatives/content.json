@@ -18,7 +18,7 @@
       "name": "Skilljar",
       "kind": "Customer education platform",
       "angle": "Start building today",
-      "blurb": "Deep CRM integrations and proctored exams, priced through sales. See what a free workspace and a $35 plan can cover first."
+      "blurb": "Deep CRM integrations and proctored exams, priced through sales. See what a free workspace and a $39 plan can cover first."
     },
     "learnupon": {
       "name": "LearnUpon",
@@ -41,7 +41,7 @@
     "thought-industries": {
       "name": "Thought Industries",
       "kind": "Learning and knowledge platform",
-      "angle": "A price for 10,000 students",
+      "angle": "A price you can see",
       "blurb": "A learning and knowledge layer sold through a demo. See how an academy-first plan compares on scope and learner caps."
     },
     "thinkific": {
@@ -71,13 +71,13 @@
     "disco": {
       "name": "Disco",
       "kind": "Learning and community platform",
-      "angle": "A branded academy from $35",
+      "angle": "A branded academy from $39",
       "blurb": "Strong on cohorts, live events and community. See what a customer academy costs without a $399 starting price."
     },
     "trainn": {
       "name": "Trainn",
       "kind": "Customer enablement platform",
-      "angle": "Courses and an LMS from the free plan",
+      "angle": "Courses and an LMS without a quote",
       "blurb": "Strong on video, guides and in-app tutorials. See where its LMS starts and what a course-first academy costs."
     }
   },
@@ -97,13 +97,13 @@
     "domain": {
       "icon": "globe",
       "title": "Custom domain and branding",
-      "text": "Run the academy on your own domain with your colors and logo, from the $35 plan.",
+      "text": "Run the academy on your own domain with your colors and logo, from $79 a month on Growth.",
       "viz": "domain"
     },
     "certs": {
       "icon": "award",
       "title": "Certificates",
-      "text": "Design a certificate and issue it when a learner finishes. Included from the $35 plan.",
+      "text": "Design a certificate and issue it when a learner finishes. Included on every plan.",
       "viz": "certs"
     },
     "analytics": {
@@ -115,13 +115,13 @@
     "api": {
       "icon": "plug",
       "title": "API and webhooks",
-      "text": "Send learning events to your own tools and pull data out with the public API. Limits apply on Early Adopter.",
+      "text": "Send learning events to your own tools and pull data out with the public API, available on Growth and above.",
       "viz": "api"
     },
     "mcp": {
       "icon": "terminal",
       "title": "MCP access on every plan",
-      "text": "Connect an AI agent to your academy to draft and manage courses, including on the free plan.",
+      "text": "Connect an AI agent to your academy to draft and manage courses, on every plan.",
       "viz": "mcp"
     },
     "cohorts": {
@@ -132,8 +132,8 @@
     },
     "seats": {
       "icon": "users",
-      "title": "Unlimited collaborators",
-      "text": "Support, product and customer success can all contribute to courses without paying per seat.",
+      "title": "Admin seats on every plan",
+      "text": "Support, product and customer success can all help build courses, with 2, 5 or 15 admin seats on Starter, Growth and Scale.",
       "viz": "seats"
     },
     "structure": {
@@ -144,26 +144,26 @@
     },
     "price": {
       "icon": "tag",
-      "title": "A simple paid plan, and a free plan too",
-      "text": "Your domain, branding and certificates are all in one paid plan. Start on the free plan for up to 20 students, with no sales call.",
+      "title": "Four plans, priced by learners",
+      "text": "Billed yearly, Starter is $39 a month for 200 monthly active learners, Growth is $79 for 1,000 with your own domain, the API and webhooks, and Scale is $190 for 5,000. Enterprise is priced by quote.",
       "viz": "price"
     },
     "capacity": {
       "icon": "layers",
       "title": "Capacity-based pricing",
-      "text": "Plans are sized by student capacity: 20, 10,000 or unlimited. There is no per-learner fee.",
+      "text": "Plans are sized by monthly active learners: 200, 1,000, 5,000 or more. There is no per-learner fee.",
       "viz": "capacity"
     },
     "free": {
       "icon": "tag",
-      "title": "A free plan to build on",
-      "text": "Create a course, invite up to 20 students and see how it feels before you spend anything.",
+      "title": "A 14-day free trial",
+      "text": "Start on a 14-day free trial of Growth and see how the academy feels before you pay anything.",
       "viz": "free"
     },
     "monthly": {
       "icon": "calendar",
       "title": "Monthly or yearly billing",
-      "text": "Pay $35 a month, or $350 a year. Enterprise is agreed by quote.",
+      "text": "Pay $39 a month billed yearly, or $78 month to month. Growth is $79, Scale $190. Enterprise is agreed by quote.",
       "viz": "monthly"
     },
     "courses": {
@@ -264,29 +264,29 @@
     },
     "plans": {
       "eyebrow": "Price",
-      "title": "Start free, then one plan at $35",
-      "lead": "Your own domain, branding, certificates and unlimited collaborators are part of the $35 plan, not add-ons.",
+      "title": "Four plans, priced by learners",
+      "lead": "Your own domain and the API come with Growth. Yearly billing is half price.",
       "us": {
-        "name": "ClassroomIO Early Adopter",
-        "price": "$35",
+        "name": "ClassroomIO Starter",
+        "price": "$39",
         "unit": "a month",
-        "text": "Or $350 a year. Includes your own domain, branding and certificates, unlimited collaborators, up to 10,000 students, the API and webhooks.",
-        "foot": "Start on the free plan for up to 20 students. Enterprise, with SSO, is priced by quote.",
+        "text": "Billed yearly, or $78 month to month. 200 monthly active learners, custom branding and branded certificates. Growth is $79 with your own domain and the API, and Scale is $190.",
+        "foot": "Growth has a 14-day free trial. Enterprise, with SSO, is priced by quote.",
         "link": ["See all plans", "/pricing"]
       }
     },
     "faq": [
       [
         "What is ClassroomIO?",
-        "ClassroomIO is an intelligent customer education platform that helps SaaS companies use education to grow their business. You create courses, deliver them in a branded academy and track how learners progress."
+        "ClassroomIO is an AI-native customer education platform that helps SaaS companies use education to grow their business. You create courses, deliver them in a branded academy and track how learners progress."
       ],
       [
         "How does ClassroomIO pricing work?",
-        "The free plan covers 20 students. The Early Adopter plan is $35 a month and covers up to 10,000 students, with your own domain, branding, certificates, unlimited collaborators, the API and webhooks. Enterprise is priced by quote and includes SSO."
+        "There are four plans. Billed yearly, Starter is $39 a month for 200 monthly active learners, Growth is $79 for 1,000 with your own domain, the API and webhooks, and Scale is $190 for 5,000. Month to month they are $78, $158 and $380, so yearly billing is half price. Enterprise is priced by quote and includes SSO."
       ],
       [
         "Can I use my own domain and branding?",
-        "Yes. Your domain, logo and colors come with the $35 plan, so they are not add-ons."
+        "Custom branding is on every plan. Your own domain with SSL comes with Growth and above."
       ],
       [
         "How does the AI feature work in ClassroomIO?",
@@ -298,7 +298,7 @@
       ],
       [
         "Can I run ClassroomIO on my own servers?",
-        "Yes. There is a self-hosting guide and the code is open source. Some Enterprise features, such as SSO, need a licence key when you self-host. The prices on this page are for the hosted plans."
+        "Yes. There is a self-hosting guide and the code is open source. Some Enterprise features, such as SSO, need a licence key when you self-host. Hosted plan prices are on the pricing page. Self-hosting is open source under AGPL-3.0, and a licence is available."
       ],
       [
         "Can I move my courses from another platform?",
@@ -347,9 +347,10 @@
       "text": "Starter. Builder is $89, Growth $189 and Custom is quoted. Certificates are on Growth and Custom only."
     },
     "kajabi": {
-      "price": "$179",
-      "unit": "a month",
-      "text": "The entry plan. Higher plans are $249 and $499 a month, limited by contacts: 2,500, 25,000 and 100,000."
+      "price": "$143",
+      "unit": "a month, billed annually",
+      "text": "The entry plan. It is $179 a month billed monthly. Higher plans are $199 and $399 a month billed annually ($249 and $499 billed monthly), limited by contacts: 2,500, 25,000 and 100,000.",
+      "checked": "2026-12-04"
     },
     "disco": {
       "price": "$399",
@@ -381,19 +382,19 @@
     "skilljar": {
       "seo": {
         "title": "Skilljar Alternative for Customer Education | ClassroomIO",
-        "meta": "Looking for a Skilljar alternative in 2026? Create, deliver and improve customer education with AI course drafts, your own branded academy and published prices. Start free."
+        "meta": "Looking for a Skilljar alternative in 2026? ClassroomIO gives you AI course drafts, a branded academy and published prices."
       },
       "headline": "The Skilljar alternative for customer education in 2026",
       "mark": "customer education",
       "sub": "Use education to help customers get more from your product. Build courses faster with AI, deliver them in a branded academy on your own domain, and see where learners get stuck.",
       "cta": {
-        "primary": ["Get started for free", "/signup"],
+        "primary": ["Start 14-day free trial", "/signup"],
         "secondary": ["Book a demo", "/demo"]
       },
       "chips": [
-        "Free plan, no sales call",
-        "Your domain, branding and certificates from $35 a month",
-        "Unlimited collaborators on the same plan"
+        "Published prices, no sales call",
+        "Branding and certificates from $39 a month, your domain from $79",
+        "Branding and certificates on every plan"
       ],
       "pick": {
         "lead": "Skilljar is the stronger fit for large, established programs. ClassroomIO is the lighter place to start.",
@@ -408,9 +409,9 @@
         "us": {
           "title": "Choose ClassroomIO if",
           "points": [
-            "You want to see the price before a sales call, with three published plans and a free plan to build on.",
-            "You want your domain, branding and certificates in one $35 plan, not priced as add-ons.",
-            "You want support, success and product to all write courses, with unlimited collaborators and AI drafts to start from."
+            "You want to see the price before a sales call, with four published plans and a 14-day trial of Growth.",
+            "You want branding and certificates in every plan, not priced as add-ons.",
+            "You want support, success and product to all write courses, with admin seats on every plan and AI drafts to start from."
           ]
         }
       },
@@ -430,7 +431,7 @@
         "steps": [
           [
             "Create",
-            "Turn documentation and product knowledge into structured courses. AI writes a first draft, your team edits it, and collaborators are unlimited from $35."
+            "Turn documentation and product knowledge into structured courses. AI writes a first draft, your team edits it, and admin seats are included from $39."
           ],
           [
             "Distribute",
@@ -462,18 +463,18 @@
     "learnupon": {
       "seo": {
         "title": "LearnUpon Alternative With AI Course Drafts | ClassroomIO",
-        "meta": "Teaching only customers? ClassroomIO is a LearnUpon alternative where AI drafts the first course, and your own domain is on the $35 plan. Start free, no demo needed."
+        "meta": "Teaching only customers? ClassroomIO is a LearnUpon alternative where AI drafts the first course. Your own domain on Growth."
       },
       "headline": "A LearnUpon Alternative That Gets Your Courses Started Faster",
       "mark": "Started Faster",
-      "sub": "If your goal is to help customers get more from your product, you don't need a platform built for every kind of training. ClassroomIO helps SaaS teams create courses with AI, refine lessons, and deliver customer education through their own academy. Start building for free.",
+      "sub": "If your goal is to help customers get more from your product, you don&#x27;t need a platform built for every kind of training. ClassroomIO helps SaaS teams create courses with AI, refine lessons, and deliver customer education through their own academy. Try Growth free for 14 days.",
       "cta": {
-        "primary": ["Get started for free", "/signup"],
+        "primary": ["Start 14-day free trial", "/signup"],
         "secondary": ["Book a demo", "/demo"]
       },
       "chips": [
-        "Start on the free plan without a demo",
-        "Custom domain from $35 a month",
+        "Start without a demo",
+        "Your own domain from $79 a month",
         "AI course creation and MCP access on every plan"
       ],
       "pick": {
@@ -490,8 +491,8 @@
           "title": "Choose ClassroomIO if",
           "points": [
             "You only teach customers and want a narrower product that one person can set up.",
-            "You want to start on a free plan with prices you can read, without a demo.",
-            "You want your own domain and branding in a published $35 plan, with an AI draft to start each course."
+            "You want prices you can read and a 14-day trial, without a demo.",
+            "You want your own domain and branding in a published plan, with an AI draft to start each course."
           ]
         }
       },
@@ -532,16 +533,16 @@
     "docebo": {
       "seo": {
         "title": "Docebo Alternative With Monthly Billing | ClassroomIO",
-        "meta": "Need a customer academy, not a workforce platform? ClassroomIO is a Docebo alternative with monthly billing, certificates and analytics in one plan. Free to start."
+        "meta": "Need a customer academy, not a workforce platform? ClassroomIO is a Docebo alternative with monthly billing and certificates."
       },
       "headline": "A Docebo Alternative that focuses on your Customers",
       "mark": "your Customers",
       "sub": "ClassroomIO helps SaaS teams turn product knowledge into courses, guide customers through key features, and deliver learning through a branded academy. Start creating courses with AI today.",
       "cta": {
-        "primary": ["Get started for free", "/signup"],
+        "primary": ["Start 14-day free trial", "/signup"],
         "secondary": ["Book a demo", "/demo"]
       },
-      "chips": ["Monthly plan from $35", "Up to 10,000 students on one price", "Free plan to start"],
+      "chips": ["Monthly billing from $78", "Priced by monthly active learners", "14-day free trial of Growth"],
       "pick": {
         "lead": "Docebo is built for large, multi-audience programs. ClassroomIO is built for one customer academy.",
         "them": {
@@ -600,19 +601,19 @@
     "intellum": {
       "seo": {
         "title": "Intellum Alternative With Certificates Included | ClassroomIO",
-        "meta": "Teaching one customer audience? ClassroomIO is an Intellum alternative with the course builder, certificates and custom domain in one published plan, from $35 a month."
+        "meta": "Teaching one customer audience? ClassroomIO is an Intellum alternative with courses and certificates from $39 a month."
       },
       "headline": "Get Started for Free With an Intellum Alternative",
       "mark": "Get Started for Free",
-      "sub": "ClassroomIO gives SaaS teams AI-powered course creation, certificates, and a branded academy on their own domain, with a free plan to get started. Build your customer education experience for free.",
+      "sub": "ClassroomIO gives SaaS teams AI-powered course creation, certificates, and a branded academy on their own domain. Build your customer education experience on published plans.",
       "cta": {
-        "primary": ["Get started for free", "/signup"],
+        "primary": ["Start 14-day free trial", "/signup"],
         "secondary": ["Book a demo", "/demo"]
       },
       "chips": [
-        "Certificates, branding and domain from $35 a month",
-        "AI credits included on every plan",
-        "Public API on Early Adopter"
+        "Certificates and branding from $39 a month",
+        "Your own domain and the API on Growth",
+        "AI tokens included on every plan"
       ],
       "pick": {
         "lead": "Intellum suits enterprises with several audiences. ClassroomIO suits one customer audience on one plan.",
@@ -628,7 +629,7 @@
           "title": "Choose ClassroomIO if",
           "points": [
             "You want courses, branding, certificates and analytics in one plan, not quoted product by product.",
-            "You want to build on a free plan before you commit to a contract.",
+            "You want to see the price and try Growth for 14 days before you commit to a contract.",
             "You want AI drafting and MCP access on every plan, so AI assistants can help build courses."
           ]
         }
@@ -655,10 +656,10 @@
       "showcase": {
         "eyebrow": "Certificates",
         "title": "Certificates are included, not a separate module",
-        "text": "The certificate designer is part of the product, and certificates are included from the $35 plan rather than sold as a separate module.",
+        "text": "The certificate designer is part of the product, and certificates are included from the Starter plan rather than sold as a separate module.",
         "points": [
           "Certificate designer in the product",
-          "Included from the $35 plan",
+          "Included from the Starter plan",
           "Pairs with completion tracking and compliance reports"
         ],
         "viz": "certificate"
@@ -671,18 +672,18 @@
     "thought-industries": {
       "seo": {
         "title": "Thought Industries Alternative With a Price List | ClassroomIO",
-        "meta": "Sizing a Thought Industries alternative for your customer academy? ClassroomIO covers up to 10,000 students on a $35 plan, with a free plan to try first."
+        "meta": "Sizing a Thought Industries alternative? ClassroomIO is priced by monthly active learners, from $39 a month. Try Growth free."
       },
       "headline": "Meet the Thought Industries Alternative that Understands SaaS Customer Education",
       "mark": "SaaS Customer Education",
       "sub": "ClassroomIO is built for SaaS teams that need to teach customers how their products work. Create courses with AI, structure learning journeys, and deliver product education through an academy that reflects your brand.",
       "cta": {
-        "primary": ["Get started for free", "/signup"],
+        "primary": ["Start 14-day free trial", "/signup"],
         "secondary": ["Book a demo", "/demo"]
       },
       "chips": [
-        "Up to 10,000 students on $35 a month",
-        "Published prices and a free plan",
+        "From $39 a month for 200 learners, $190 for 5,000",
+        "Published prices and a 14-day trial of Growth",
         "Courses, certificates and your own domain"
       ],
       "pick": {
@@ -698,8 +699,8 @@
         "us": {
           "title": "Choose ClassroomIO if",
           "points": [
-            "You want a published price and a free start, not a demo-priced Academy.",
-            "You want up to 10,000 students on one plan, not tier caps of 500, 2,000 or 5,000.",
+            "You want a published price and a 14-day trial, not a demo-priced Academy.",
+            "You want plans sized by monthly active learners, from 200 to 5,000, with Enterprise above that.",
             "You want a narrower product that is quick to set up."
           ]
         }
@@ -742,18 +743,18 @@
     "thinkific": {
       "seo": {
         "title": "Thinkific Alternative for Customer Training | ClassroomIO",
-        "meta": "Training customers, not selling courses? ClassroomIO is a Thinkific alternative with unlimited collaborators, certificates and your own domain from $35 a month."
+        "meta": "Training customers, not selling courses? ClassroomIO is a Thinkific alternative with certificates from $39 a month."
       },
       "headline": "A Thinkific Alternative for Customer Education",
       "mark": "Customer Education",
-      "sub": "Your product experience shouldn't end at signup. ClassroomIO helps SaaS teams guide customers from their first steps to more advanced features with structured courses and learning paths.",
+      "sub": "Your product experience shouldn&#x27;t end at signup. ClassroomIO helps SaaS teams guide customers from their first steps to more advanced features with structured courses and learning paths.",
       "cta": {
-        "primary": ["Get started for free", "/signup"],
+        "primary": ["Start 14-day free trial", "/signup"],
         "secondary": ["Book a demo", "/demo"]
       },
       "chips": [
-        "Unlimited collaborators from $35 a month",
-        "A free plan, with certificates and a custom domain at $35",
+        "Certificates from $39 a month",
+        "Your own domain on Growth, $79 a month",
         "AI course creation on every plan"
       ],
       "pick": {
@@ -769,9 +770,9 @@
         "us": {
           "title": "Choose ClassroomIO if",
           "points": [
-            "You want every teammate to build courses, with unlimited collaborators instead of 1, 2 or 6 admin seats.",
-            "You want AI course creation and MCP access on every plan, including the free one.",
-            "You want a free plan to build on, not a 30-day trial, with your domain, branding and certificates in one $35 plan."
+            "You want unlimited courses and prices based on monthly active learners.",
+            "You want AI course creation and MCP access on every plan.",
+            "You want branding and certificates on every plan and your own domain on Growth, with a 14-day trial."
           ]
         }
       },
@@ -810,17 +811,17 @@
     "teachfloor": {
       "seo": {
         "title": "Teachfloor Alternative With Your Own Domain | ClassroomIO",
-        "meta": "Want cohorts and your own domain without a custom quote? ClassroomIO is a Teachfloor alternative with branding and a domain on a published $35 plan. MCP on every plan."
+        "meta": "Want cohorts and your own domain without a custom quote? ClassroomIO is a Teachfloor alternative with published plans."
       },
       "headline": "Run cohorts on your own domain without waiting for a quote",
       "mark": "your own domain",
-      "sub": "ClassroomIO helps SaaS teams bring customers through courses together, on your own domain and with your branding, with an AI tutor answering questions along the way. Start for free and see the price before you talk to anyone.",
+      "sub": "ClassroomIO helps SaaS teams bring customers through courses together, on your own domain and with your branding, with an AI tutor answering questions along the way. Start the 14-day free trial and see the price before you talk to anyone.",
       "cta": {
-        "primary": ["Get started for free", "/signup"],
+        "primary": ["Start 14-day free trial", "/signup"],
         "secondary": ["Book a demo", "/demo"]
       },
       "chips": [
-        "Branding and domain on a published $35 plan",
+        "Branding on every plan, your domain on Growth",
         "MCP access on every plan",
         "Cohorts with goals and a news feed"
       ],
@@ -837,9 +838,9 @@
         "us": {
           "title": "Choose ClassroomIO if",
           "points": [
-            "You want your own domain and branding on a published $35 plan, not a custom-quoted one.",
-            "You want room for up to 10,000 students on the paid plan, not 50 seats.",
-            "You want MCP access on every plan, including the free one."
+            "You want your own domain and branding on a published plan, not a custom-quoted one.",
+            "You want plans sized by monthly active learners, not 50 seats.",
+            "You want MCP access on every plan."
           ]
         }
       },
@@ -853,7 +854,7 @@
         "note": "Cohorts on your domain"
       },
       "intro": {
-        "title": "Teachfloor quotes branding and domain. ClassroomIO publishes them from $35 a month.",
+        "title": "Teachfloor quotes branding and domain. ClassroomIO publishes them from $39 a month.",
         "text": "ClassroomIO puts branding and your domain in a published plan. Run self-paced courses, or bring a group through together with a cohort goal and a news feed to keep them moving.",
         "steps": [
           ["Create", "Start from a template or an AI draft, then review and edit it."],
@@ -867,7 +868,7 @@
         "title": "Your academy on your own address",
         "text": "Set your domain, colors and logo, and publish courses where customers expect to find you.",
         "points": [
-          "Custom domain from $35 a month",
+          "Custom domain from $79 a month",
           "Branding applied across the academy",
           "Cohorts and self-paced courses side by side"
         ],
@@ -881,19 +882,19 @@
     "teachable": {
       "seo": {
         "title": "Teachable Alternative If You Teach Customers | ClassroomIO",
-        "meta": "Teaching customers, not selling courses? ClassroomIO is a Teachable alternative with certificates from $35 a month, unlimited courses and a branded academy. Start free."
+        "meta": "Teaching customers, not selling courses? ClassroomIO is a Teachable alternative with branded certificates from $39 a month."
       },
       "headline": "A Teachable Alternative for SaaS Customer Education",
       "mark": "SaaS Customer Education",
       "sub": "Online courses can teach almost anything. ClassroomIO helps you teach something specific: how to use your product. Build onboarding courses, explain features, and help customers learn at their own pace through your own academy.",
       "cta": {
-        "primary": ["Get started for free", "/signup"],
+        "primary": ["Start 14-day free trial", "/signup"],
         "secondary": ["Book a demo", "/demo"]
       },
       "chips": [
-        "Certificates from $35 a month",
+        "Branded certificates from $39 a month",
         "Unlimited courses on every plan",
-        "A free plan for up to 20 students"
+        "14-day free trial of Growth"
       ],
       "pick": {
         "lead": "Teachable is built for selling courses. ClassroomIO is built for teaching customers.",
@@ -952,19 +953,19 @@
     "kajabi": {
       "seo": {
         "title": "Kajabi Alternative Priced by Student Capacity | ClassroomIO",
-        "meta": "Need training, not funnels? ClassroomIO is a Kajabi alternative priced by student capacity: free for 20 students, $35 a month for up to 10,000. No contact lists."
+        "meta": "Need training, not funnels? ClassroomIO is a Kajabi alternative priced by monthly active learners, from $39 a month."
       },
       "headline": "A Free Kajabi Alternative for Teaching Your SaaS Product",
       "mark": "Teaching Your SaaS Product",
-      "sub": "You’re not trying to sell a course. You’re trying to help customers succeed with your product. ClassroomIO helps SaaS teams create courses with AI, guide customers through product features, and deliver learning through their own branded academy.",
+      "sub": "You\u2019re not trying to sell a course. You\u2019re trying to help customers succeed with your product. ClassroomIO helps SaaS teams create courses with AI, guide customers through product features, and deliver learning through their own branded academy.",
       "cta": {
-        "primary": ["Get started for free", "/signup"],
+        "primary": ["Start 14-day free trial", "/signup"],
         "secondary": ["Book a demo", "/demo"]
       },
       "chips": [
-        "Free plan for up to 20 students",
-        "$35 a month for up to 10,000 students",
-        "Certificates, branding and domain from $35"
+        "From $39 a month for 200 monthly active learners",
+        "Growth, $79 a month, adds your own domain",
+        "Branded certificates on every plan"
       ],
       "pick": {
         "lead": "Kajabi is a creator business suite. ClassroomIO is a customer academy.",
@@ -979,9 +980,9 @@
         "us": {
           "title": "Choose ClassroomIO if",
           "points": [
-            "You want unlimited courses and collaborators, not product caps of 5 or 50 and 2, 11 or 26 admin users.",
-            "You want to start free and pay $35 a month, not $179.",
-            "You want AI course creation and MCP access on every plan, including the free one."
+            "You want unlimited courses and prices based on monthly active learners, not product caps of 5 or 50.",
+            "You want to start at $39 a month billed yearly, not $143.",
+            "You want AI course creation and MCP access on every plan."
           ]
         }
       },
@@ -1009,7 +1010,7 @@
         "title": "Your academy on your own domain, with no store attached",
         "text": "Publish courses on your own domain and let learners sign in to see their progress. There is no store, funnel or email tool in the way.",
         "points": [
-          "Custom domain and branding from $35 a month",
+          "Custom branding from $39 a month, your own domain on Growth",
           "Courses, progress and certificates in one place",
           "Unlimited collaborators on the same plan"
         ],
@@ -1023,20 +1024,16 @@
     "disco": {
       "seo": {
         "title": "Disco Alternative for Customer Academies | ClassroomIO",
-        "meta": "Looking for a Disco alternative? ClassroomIO runs a branded customer academy on your own domain from $35 a month, with a free plan and unlimited collaborators."
+        "meta": "Looking for a Disco alternative? ClassroomIO runs a branded customer academy on your own domain from $79 a month on Growth."
       },
       "headline": "A Disco Alternative for Customer Academies",
       "mark": "Customer Academies",
-      "sub": "Disco is a learning and community platform that starts at $399 a month. ClassroomIO gives a SaaS team a branded customer academy, certificates and an AI tutor for $35 a month, with a free plan to start on.",
+      "sub": "Disco is a learning and community platform that starts at $399 a month. ClassroomIO gives a SaaS team a branded customer academy, certificates and an AI tutor from $39 a month, with published prices.",
       "cta": {
-        "primary": ["Get started for free", "/signup"],
+        "primary": ["Start 14-day free trial", "/signup"],
         "secondary": ["Book a demo", "/demo"]
       },
-      "chips": [
-        "A free plan, then $35 a month",
-        "Unlimited collaborators",
-        "Your own domain and certificates in the $35 plan"
-      ],
+      "chips": ["From $39 a month", "Your own domain on Growth, $79 a month", "Branded certificates on every plan"],
       "pick": {
         "lead": "Disco is built for communities and live programs. ClassroomIO is built to teach customers your product.",
         "them": {
@@ -1051,8 +1048,8 @@
           "title": "Choose ClassroomIO if",
           "points": [
             "You want a branded academy for customers without a $399 monthly starting price.",
-            "You want every teammate to build courses, with unlimited collaborators.",
-            "You want to start on a free plan, then publish on your own domain with certificates for $35."
+            "You want your whole team to build courses, with 2, 5 or 15 admin seats on Starter, Growth and Scale.",
+            "You want to start at $39 a month, then publish on your own domain with Growth at $79."
           ]
         }
       },
@@ -1063,7 +1060,7 @@
         "layout": "mirror",
         "canvas": "dots",
         "path": "/cohorts/onboarding",
-        "note": "Cohorts on a $35 plan"
+        "note": "Cohorts on a $39 plan"
       },
       "intro": {
         "title": "Disco combines learning and community. ClassroomIO teaches customers your product.",
@@ -1094,19 +1091,19 @@
     "trainn": {
       "seo": {
         "title": "Trainn Alternative for Customer Training | ClassroomIO",
-        "meta": "Want an LMS without a $10,000 plan? ClassroomIO is a Trainn alternative with a free plan, a branded academy on your own domain and certificates from $35 a month."
+        "meta": "Want an LMS without a $10,000 plan? ClassroomIO is a Trainn alternative with published prices and certificates from $39/mo."
       },
       "headline": "A Trainn Alternative for Customer Training",
       "mark": "Customer Training",
-      "sub": "Trainn starts with video and guide creation, and its LMS appears on the Scale plan at $10,000 a year. ClassroomIO starts with the academy: courses, exercises, certificates and an AI tutor, from a free plan.",
+      "sub": "Trainn starts with video and guide creation, and its LMS appears on the Scale plan at $10,000 a year. ClassroomIO starts with the academy: courses, exercises, certificates and an AI tutor, from $39 a month.",
       "cta": {
-        "primary": ["Get started for free", "/signup"],
+        "primary": ["Start 14-day free trial", "/signup"],
         "secondary": ["Book a demo", "/demo"]
       },
       "chips": [
-        "A free plan, not a 14-day trial",
-        "Academy and certificates from $35 a month",
-        "Unlimited collaborators"
+        "A 14-day free trial of Growth",
+        "Academy and certificates from $39 a month",
+        "Branded certificates on every plan"
       ],
       "pick": {
         "lead": "Trainn is strongest at making videos and guides. ClassroomIO is strongest at running the academy around them.",
@@ -1122,8 +1119,8 @@
           "title": "Choose ClassroomIO if",
           "points": [
             "You want courses, exercises and certificates without buying the plan that unlocks the LMS.",
-            "You want to build on a free plan, not a 14-day trial that ends with losing your content.",
-            "You want every teammate to build courses, with unlimited collaborators instead of 3 or 5 users."
+            "You want to start at $39 a month, not at $10,000 a year.",
+            "You want your whole team to build courses, with 2, 5 or 15 admin seats on Starter, Growth and Scale."
           ]
         }
       },
@@ -1134,7 +1131,7 @@
         "layout": "cascade",
         "canvas": "grid",
         "path": "/courses",
-        "note": "An LMS from the free plan"
+        "note": "An LMS without a quote"
       },
       "intro": {
         "title": "Trainn makes the content. ClassroomIO runs the academy it lives in.",

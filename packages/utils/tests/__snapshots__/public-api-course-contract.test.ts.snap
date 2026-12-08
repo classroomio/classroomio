@@ -26,9 +26,23 @@ exports[`public API course request contract > ZPublicApiCoursesQuery keeps its p
       "minimum": 1,
       "type": "integer",
     },
+    "pricing": {
+      "description": "paid returns courses with payment turned on, or with a price above 0 when the payment setting was never chosen; free returns the rest.",
+      "enum": [
+        "free",
+        "paid",
+      ],
+      "type": "string",
+    },
     "search": {
       "description": "Matches the course title.",
       "maxLength": 200,
+      "type": "string",
+    },
+    "slug": {
+      "description": "Exact course slug",
+      "maxLength": 200,
+      "minLength": 1,
       "type": "string",
     },
     "sort": {
@@ -47,12 +61,19 @@ exports[`public API course request contract > ZPublicApiCoursesQuery keeps its p
       "enum": [
         "published",
         "unpublished",
+        "private",
       ],
       "type": "string",
     },
     "tags": {
       "description": "Comma-separated tag slugs; returns courses with any of them.",
       "maxLength": 2000,
+      "type": "string",
+    },
+    "title": {
+      "description": "Exact course title, case-insensitive",
+      "maxLength": 200,
+      "minLength": 1,
       "type": "string",
     },
     "type": {

@@ -15,6 +15,7 @@
     MachineBlankLesson,
     MachineCabinet,
     MachineEmptyCourses,
+    MachineEmptyPaths,
     MachineBrandStand,
     MachineBrokenTrack,
     MachineCertificatePress,
@@ -22,8 +23,8 @@
     MachineGlassBox,
     MachineRepeater,
     MachineSpectrum,
-    MachineTrackRunner,
     MachineTrainingLine,
+    MachineZapierNoZaps,
     MagicCard,
     Meteors,
     ShimmerButton,
@@ -383,6 +384,25 @@
   {/snippet}
 </Story>
 
+<Story name="MachineEmptyPaths">
+  {#snippet template()}
+    <div class="ui:bg-muted mx-auto w-full max-w-3xl rounded-xl border p-6">
+      <MachineEmptyPaths
+        label="Course blocks drop onto a route one by one, a line joins them, and a flag rises at the finish"
+        class="h-64"
+      />
+    </div>
+  {/snippet}
+</Story>
+
+<Story name="MachineEmptyPaths with custom label">
+  {#snippet template()}
+    <div class="ui:bg-muted mx-auto w-full max-w-3xl rounded-xl border p-6">
+      <MachineEmptyPaths finish="META" class="h-64" />
+    </div>
+  {/snippet}
+</Story>
+
 <Story name="MachineEmptyCourses">
   {#snippet template()}
     <div class="ui:bg-muted mx-auto w-full max-w-3xl rounded-xl border p-6">
@@ -408,6 +428,17 @@
       <MachineBlankLesson
         label="An empty lesson page where a cursor starts writing the title"
         heading="LEÇON"
+        class="h-64"
+      />
+    </div>
+  {/snippet}
+</Story>
+
+<Story name="MachineZapierNoZaps">
+  {#snippet template()}
+    <div class="ui:bg-muted mx-auto w-full max-w-3xl rounded-xl border p-6">
+      <MachineZapierNoZaps
+        label="A switchboard where a cable plugs Zapier into Slack, HubSpot and email in turn while events travel out from ClassroomIO and replies travel back"
         class="h-64"
       />
     </div>

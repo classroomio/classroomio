@@ -1,10 +1,10 @@
 ---
 title: 'How to Upload Videos to ClassroomIO'
-description: 'A technical guide for developers who want to add training videos to their product without building video hosting, streaming and progress tracking themselves.'
+description: 'A guide for developers adding training videos to their product without building video hosting, streaming or progress.'
 imageUrl: '/blog/how-to-upload-videos-to-classroomio.png'
 date: '2026-11-13'
 author: Hamzat Abdul-muizz
-avatar: /blog/hamza.jpg
+avatar: https://assets.cdn.clsrio.com/www/team/hamzat/hamzat-192x192.png
 role: QA/Developer Relations Engineer
 tags: ['API', 'Developers']
 published: true
