@@ -15,7 +15,12 @@
   import { ROLE } from '@cio/utils/constants';
   import { ROLE_LABEL } from '$lib/utils/constants/roles';
   import { t } from '$lib/utils/functions/translations';
-  import { formatActivityAge, formatActivityExact } from '$features/audience/utils/audience-utils';
+  import {
+    formatActivityAge,
+    formatActivityExact,
+    statusBadgeVariant,
+    statusLabelKey
+  } from '$features/audience/utils/audience-utils';
   import type { OrganizationTeamMembers } from '$features/org/utils/types';
   import type { TeamMemberRoleFilter, TeamMemberStatusTab } from '$features/settings/utils/types';
   import {
@@ -207,7 +212,7 @@
           </Table.Head>
           <Table.Head>{$t('settings.teams.members.columns.member')}</Table.Head>
           <Table.Head class="w-40">{$t('settings.teams.members.columns.role')}</Table.Head>
-          <Table.Head class="w-36">{$t('settings.teams.members.columns.status')}</Table.Head>
+          <Table.Head class="w-56">{$t('settings.teams.members.columns.status')}</Table.Head>
           <Table.Head class="w-12 text-right">
             <span class="sr-only">{$t('settings.teams.members.columns.actions')}</span>
           </Table.Head>
@@ -292,7 +297,14 @@
                 {/if}
               </Table.Cell>
               <Table.Cell class="ui:text-muted-foreground text-sm whitespace-nowrap" title={statusTitle(member)}>
-                {statusLabel(member)}
+                <div class="flex items-center gap-2">
+                  {#if isPendingTeamMember(member)}
+                    <Badge variant={statusBadgeVariant('pending')} data-testid={`team-member-pending-${member.id}`}>
+                      {$t(statusLabelKey('pending'))}
+                    </Badge>
+                  {/if}
+                  <span>{statusLabel(member)}</span>
+                </div>
               </Table.Cell>
               <Table.Cell class="w-12 text-right">
                 {#if isSelectable(member)}

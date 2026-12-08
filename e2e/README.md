@@ -62,6 +62,7 @@ Naming: kebab-case, feature-scoped — `{area}-{element}` or `{area}-{element}-{
 | `team-member-actions-{memberId}` | Row `⋮` menu trigger (**Remove** / **Revoke invite**) in the Teams members table |
 | `team-members-bulk-remove` | **Remove selected** button in the Teams members selection bar |
 | `team-members-remove-confirm` | **Remove** button in the Teams remove-members confirmation dialog |
+| `team-member-pending-{memberId}` | **Pending** badge in the Status column of a Teams members row |
 | `lesson-video-edit` | **Edit** item in a lesson video block's options menu |
 | `media-upload` | Media page **Upload files** button |
 | `media-upload-menu` | Media page upload-options menu (**Add a video link**) |
