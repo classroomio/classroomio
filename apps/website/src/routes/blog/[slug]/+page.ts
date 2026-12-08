@@ -7,7 +7,10 @@ const BLOG_FILES = import.meta.glob('/src/blog/*.md');
 
 /** Lists every post for the prerenderer, which no longer finds them by crawling the server-rendered `/blog` page. */
 export const entries: EntryGenerator = () =>
-  Object.keys(BLOG_FILES).map((filePath) => ({ slug: filePath.replace('/src/blog/', '').replace(/\.md$/, '') }));
+  Object.keys(BLOG_FILES).map((filePath) => {
+    const slug = filePath.replace('/src/blog/', '').replace(/\.md$/, '');
+    return { slug };
+  });
 
 /** @type {import('./$types').PageLoad} */
 export async function load({ params, fetch }) {
