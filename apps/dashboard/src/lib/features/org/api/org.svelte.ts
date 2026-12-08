@@ -48,7 +48,6 @@ import type {
   TAssignAudienceCourses,
   TAudienceInviteByEmail,
   TCreateOrganization,
-  TGetOrganizations,
   TCourseReorder,
   TBulkAudienceAction,
   TImportAudienceMembersInput,
@@ -469,37 +468,6 @@ class OrgApi extends BaseApiWithErrors {
       },
       onError: () => snackbar.error('snackbar.landing_page_settings.error.courses_reorder_failed')
     });
-  }
-
-  /**
-   * Gets current organization by siteName or custom domain
-   * @param siteName Organization site name or custom domain
-   * @param isCustomDomain Whether the siteName is a custom domain
-   * @returns Organization data or null if not found
-   */
-  async getOrgBySiteName(siteName: string, isCustomDomain = false) {
-    const query: TGetOrganizations = { siteName };
-    if (isCustomDomain) {
-      query.customDomain = siteName;
-      query.isCustomDomainVerified = true;
-    }
-
-    const result = await this.execute<typeof classroomio.organization.$get>({
-      requestFn: () =>
-        classroomio.organization.$get({
-          query
-        }),
-      logContext: 'fetching organization',
-      onSuccess: (response) => {
-        if (!response.data || !Array.isArray(response.data) || response.data.length === 0) {
-          return;
-        }
-
-        orgs.set(response.data);
-      }
-    });
-
-    return result?.data?.[0] ?? null;
   }
 
   /**

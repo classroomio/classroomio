@@ -83,7 +83,6 @@ import { organizationAiTutorRouter } from '@api/routes/organization/ai-tutor';
 import { organizationMemberEmailNotificationsRouter } from '@api/routes/organization/member-email-notifications';
 import { organizationStudentHomeRouter } from '@api/routes/organization/student-home';
 import { authMiddleware } from '@api/middlewares/auth';
-import { authOrApiKeyMiddleware } from '@api/middlewares/auth-or-api-key';
 import { apiKeyMiddleware } from '@api/middlewares/api-key';
 import { authOrAutomationKeyMiddleware } from '@api/middlewares/auth-or-automation-key';
 import { automationRouter } from '@api/routes/organization/automation';
@@ -124,9 +123,9 @@ export const organizationRouter = new Hono()
    * GET /organization
    * Gets organizations with optional filters
    * Query params: siteName (string, optional), customDomain (string, optional), isCustomDomainVerified (boolean, optional)
-   * Accepts: User session OR API key (for server-side routes)
+   * Server key only: the result spans tenants and carries billing identifiers.
    */
-  .get('/', authOrApiKeyMiddleware, zValidator('query', ZGetOrganizations), async (c) => {
+  .get('/', apiKeyMiddleware, zValidator('query', ZGetOrganizations), async (c) => {
     try {
       const filters = c.req.valid('query');
       const organizations = await getOrganizationsWithFilters(filters);
@@ -145,9 +144,9 @@ export const organizationRouter = new Hono()
   })
   /**
    * GET /organization/first
-   * Gets the first organization (for self-hosted single-org mode). Requires API key.
+   * Gets the first organization (for self-hosted single-org mode). Server key only.
    */
-  .get('/first', authOrApiKeyMiddleware, async (c) => {
+  .get('/first', apiKeyMiddleware, async (c) => {
     try {
       const org = await getFirstOrgForSelfHosted();
       return c.json(

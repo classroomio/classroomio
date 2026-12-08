@@ -14,4 +14,6 @@ Organization administrators with public API access manage credentials under **Au
 
 Keep separate keys for separate applications. For a planned replacement, create a new key, update the application, test requests with the new key, and then revoke the old key. **Rotate** replaces the existing key's secret immediately, so use it when immediate invalidation is required; requests using the old secret fail until the application is updated. To stop access, choose **Revoke** and confirm. A lost secret cannot be retrieved, so replace or rotate it.
 
+An API key acts as the administrator who created it. If that person is demoted or removed, the key stops working, so create replacement keys under an administrator who will stay. A key also stops working while the organization's plan does not include the public API; requests fail with `403 UPGRADE_REQUIRED` until it does.
+
 API keys are tied to the organization that issued them. Do not embed one in browser code, public repositories, screenshots, or support messages. Review the [API reference](https://classroomio.com/docs/api) for supported endpoints and request schemas.

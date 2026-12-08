@@ -12,6 +12,7 @@ import { isHlsPathTokenPath } from './cors';
 import { userKeyGenerator, activityRuntimeKeyGenerator } from '../utils/redis/key-generators';
 import { isActivityContentPath } from '@cio/core/config/activity-content';
 import { env } from '@cio/core/config/env';
+import { secretsMatch } from '@api/utils/secret-compare';
 import { logRedisUnavailableOnce, redis } from '@cio/core/utils/redis/redis';
 
 /** Dashboard SSR and other internal callers authenticate with PRIVATE_SERVER_KEY. */
@@ -22,7 +23,7 @@ export function isTrustedServerApiKeyRequest(c: Context): boolean {
   const authHeader = c.req.header('Authorization');
   if (!authHeader?.startsWith('Bearer ')) return false;
 
-  return authHeader.slice('Bearer '.length).trim() === expectedKey;
+  return secretsMatch(authHeader.slice('Bearer '.length).trim(), expectedKey);
 }
 
 export interface RateLimiterOptions {
