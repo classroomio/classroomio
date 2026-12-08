@@ -993,6 +993,42 @@
         "confirm_title": "{count, plural, =1 {この生徒をチームに招待しますか?} other {これらの生徒をチームに招待しますか?}}",
         "confirm_description": "{count, plural, =1 {この人はすでにこの組織の学生です: {emails}。{role} になるための招待を送信しますか？役割は、招待が承諾された後にのみ変更されます。} other {これらの人はすでにこの組織の学生です: {emails}。{role} になるための招待を送信しますか？役割は、招待が承諾された後にのみ変更されます。}}",
         "existing": "すでにチームに参加しています: {members}。チームメンバーの役割コントロールを使用して、役割を変更します。"
+      },
+      "members": {
+        "search_placeholder": "メールアドレスで検索",
+        "all_roles": "すべてのロール",
+        "tabs": {
+          "all": "すべて",
+          "active": "アクティブ",
+          "pending": "保留中"
+        },
+        "columns": {
+          "member": "メンバー",
+          "role": "ロール",
+          "status": "ステータス",
+          "actions": "操作"
+        },
+        "status": {
+          "active_now": "現在アクティブ",
+          "never": "なし",
+          "sent": "{age}に送信"
+        },
+        "select_all": "すべてのメンバーを選択",
+        "select_row": "{email} を選択",
+        "row_actions": "{email} の操作",
+        "revoke_invite": "招待を取り消す",
+        "empty": "フィルターに一致するチームメンバーはいません",
+        "pending_expiry": "保留中の招待は送信から7日後に期限切れになります。新しい招待を送るには、招待を取り消してから再度招待してください。",
+        "bulk": {
+          "selected": "{count}件選択中",
+          "clear": "クリア",
+          "remove": "選択したメンバーを削除"
+        },
+        "remove_confirm": {
+          "title": "{count, plural, one {チームメンバー} other {#人のチームメンバー}}を削除しますか？",
+          "description": "{count, plural, one {{email} は} other {対象のメンバーは}}すぐにこの組織にアクセスできなくなります。後で再度招待できます。",
+          "confirm": "削除"
+        }
       }
     },
     "auth": {

@@ -5290,6 +5290,42 @@
         "confirm_title": "Inviter elever til teamet?",
         "confirm_description": "Disse personer er allerede elever i denne organisation: {emails}. Vil du invitere dem som {role}? Deres rolle ændres først, når de accepterer invitationen.",
         "existing": "Disse personer er allerede med i teamet: {members}. Brug rollevælgeren under Teammedlemmer til at ændre deres rolle."
+      },
+      "members": {
+        "search_placeholder": "Søg efter e-mail",
+        "all_roles": "Alle roller",
+        "tabs": {
+          "all": "Alle",
+          "active": "Aktive",
+          "pending": "Afventende"
+        },
+        "columns": {
+          "member": "Medlem",
+          "role": "Rolle",
+          "status": "Status",
+          "actions": "Handlinger"
+        },
+        "status": {
+          "active_now": "Aktiv nu",
+          "never": "Aldrig",
+          "sent": "Sendt {age}"
+        },
+        "select_all": "Vælg alle medlemmer",
+        "select_row": "Vælg {email}",
+        "row_actions": "Handlinger for {email}",
+        "revoke_invite": "Tilbagekald invitation",
+        "empty": "Ingen teammedlemmer matcher dine filtre",
+        "pending_expiry": "Afventende invitationer udløber 7 dage efter, de er sendt. For at sende en ny skal du tilbagekalde invitationen og invitere personen igen.",
+        "bulk": {
+          "selected": "{count} valgt",
+          "clear": "Ryd",
+          "remove": "Fjern valgte"
+        },
+        "remove_confirm": {
+          "title": "Fjern {count, plural, one {teammedlem} other {# teammedlemmer}}?",
+          "description": "{count, plural, one {{email} mister} other {De mister}} straks adgangen til denne organisation. Du kan invitere dem igen senere.",
+          "confirm": "Fjern"
+        }
       }
     },
     "ai_credits": {

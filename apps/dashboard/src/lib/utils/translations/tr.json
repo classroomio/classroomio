@@ -820,6 +820,42 @@
         "confirm_title": "Öğrenciler ekibe davet edilsin mi?",
         "confirm_description": "Bu kişiler zaten bu kuruluşta öğrenci: {emails}. Onları {role} rolüyle davet etmek istiyor musunuz? Rolleri yalnızca daveti kabul ettiklerinde değişir.",
         "existing": "Bu kişiler zaten ekipte: {members}. Rollerini değiştirmek için Ekip üyeleri bölümündeki rol seçiciyi kullanın."
+      },
+      "members": {
+        "search_placeholder": "E-postaya göre ara",
+        "all_roles": "Tüm roller",
+        "tabs": {
+          "all": "Tümü",
+          "active": "Aktif",
+          "pending": "Bekleyen"
+        },
+        "columns": {
+          "member": "Üye",
+          "role": "Rol",
+          "status": "Durum",
+          "actions": "İşlemler"
+        },
+        "status": {
+          "active_now": "Şu anda aktif",
+          "never": "Hiç",
+          "sent": "Gönderildi {age}"
+        },
+        "select_all": "Tüm üyeleri seç",
+        "select_row": "{email} seç",
+        "row_actions": "{email} için işlemler",
+        "revoke_invite": "Daveti iptal et",
+        "empty": "Filtrelerinizle eşleşen ekip üyesi yok",
+        "pending_expiry": "Bekleyen davetlerin süresi gönderildikten 7 gün sonra dolar. Yeni bir davet göndermek için daveti iptal edip kişiyi yeniden davet edin.",
+        "bulk": {
+          "selected": "{count} seçildi",
+          "clear": "Temizle",
+          "remove": "Seçilenleri kaldır"
+        },
+        "remove_confirm": {
+          "title": "{count, plural, one {Ekip üyesi} other {# ekip üyesi}} kaldırılsın mı?",
+          "description": "{count, plural, one {{email}} other {Onlar}} bu kuruluşa erişimini hemen kaybeder. Daha sonra tekrar davet edebilirsiniz.",
+          "confirm": "Kaldır"
+        }
       }
     },
     "auth": {

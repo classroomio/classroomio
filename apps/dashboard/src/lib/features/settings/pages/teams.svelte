@@ -1,6 +1,5 @@
 <script lang="ts">
   import * as Select from '@cio/ui/base/select';
-  import { CompactLoader } from '@cio/ui/custom/compact-loader';
   import { Empty } from '@cio/ui/custom/empty';
   import LockIcon from '@lucide/svelte/icons/lock';
   import CopyIcon from '@lucide/svelte/icons/copy';
@@ -10,23 +9,23 @@
   import { orgApi } from '$features/org/api/org.svelte';
   import { t } from '$lib/utils/functions/translations';
   import { snackbar } from '$features/ui/snackbar/store';
-  import type { TeamInviteConfirmation } from '$features/org/utils/types';
-  import type { OrgTeamMember } from '$lib/utils/types/org';
+  import type { OrganizationTeamMembers, TeamInviteConfirmation } from '$features/org/utils/types';
   import { ROLE } from '@cio/utils/constants';
   import { ROLE_LABEL } from '$lib/utils/constants/roles';
   import { validateEmailInString } from '$lib/utils/functions/validator';
 
-  import { Badge } from '@cio/ui/base/badge';
   import { Input } from '@cio/ui/base/input';
   import { Button } from '@cio/ui/base/button';
-  import { ComingSoon, UpgradeBanner } from '$features/ui';
+  import { UpgradeBanner } from '$features/ui';
+  import TeamMembersTable from '$features/settings/components/team-members-table.svelte';
   import * as Dialog from '@cio/ui/base/dialog';
   import * as Field from '@cio/ui/base/field';
 
   let emailsStr = $state('');
   let errorMessage = $state('');
   let role = $state(ROLE.TUTOR.toString());
-  let isRemoving: number | null = $state(null);
+  let isRemoving = $state(false);
+  let pendingRemoval = $state<OrganizationTeamMembers>([]);
   let isSendingInvite = $state(false);
   let pendingInvite = $state<TeamInviteConfirmation | null>(null);
   let isUpdatingRole = $state(false);
@@ -139,23 +138,39 @@
     await sendTeamInvites(invite.emails, invite.roleId, invite.studentEmails);
   }
 
-  async function onRemove(id: number) {
-    // Prevent free plan users from bypassing UI restrictions
+  function requestRemoval(members: OrganizationTeamMembers) {
     if ($isFreePlan) {
       snackbar.error('upgrade.required');
       return;
     }
 
-    isRemoving = id;
-    await orgApi.removeTeamMember(id);
+    pendingRemoval = members;
+  }
 
-    if (orgApi.success) {
-      snackbar.success('snackbar.team_members.remove_success');
-    } else {
-      snackbar.error('snackbar.team_members.remove_fail');
+  function handleRemovalDialogOpenChange(isOpen: boolean) {
+    if (isOpen || isRemoving) return;
+
+    pendingRemoval = [];
+  }
+
+  async function confirmRemoval() {
+    if (isRemoving || pendingRemoval.length === 0) return;
+
+    isRemoving = true;
+    let removedCount = 0;
+
+    for (const member of pendingRemoval) {
+      const removed = await orgApi.removeTeamMember(member.id);
+
+      if (removed) removedCount += 1;
     }
 
-    isRemoving = null;
+    isRemoving = false;
+    pendingRemoval = [];
+
+    if (removedCount > 0) {
+      snackbar.success('snackbar.team_members.remove_success');
+    }
   }
 
   function roleLabel(roleId: number) {
@@ -219,12 +234,14 @@
     cancelRoleChange();
   }
 
-  const isTeamMemberAdmin = (members: OrgTeamMember[], profileId: string | undefined) => {
+  const isTeamMemberAdmin = (members: OrganizationTeamMembers, profileId: string | undefined) => {
     return members.some((member) => member.profileId === profileId && member.isAdmin);
   };
 
   const pendingInviteEmails = $derived(pendingInvite?.studentEmails.join(', ') ?? '');
   const pendingInviteCount = $derived(pendingInvite?.studentEmails.length ?? 0);
+  const pendingRemovalCount = $derived(pendingRemoval.length);
+  const pendingRemovalEmail = $derived(pendingRemoval[0]?.email ?? '');
   const pendingInviteRoleLabel = $derived($t(roleLabel(pendingInvite?.roleId ?? ROLE.TUTOR)));
 
   let listedOrgId = '';
@@ -316,72 +333,16 @@
 
     <Field.Set>
       <Field.Legend>{$t('course.navItem.people.teams.members')}</Field.Legend>
-      <Field.Group>
-        {#if orgApi.isLoading && orgApi.teamMembers.length === 0}
-          <CompactLoader label={$t('common.loading')} />
-        {:else if orgApi.teamMembers.length > 0}
-          {#each orgApi.teamMembers as teamMember}
-            <Field.Field>
-              <div class="flex items-center justify-between">
-                <div class="flex items-center">
-                  <p class="mr-3 text-sm text-gray-500 dark:text-white">
-                    {teamMember.email}
-                  </p>
-                  {#if teamMember.profileId !== $profile.id && isTeamMemberAdmin(orgApi.teamMembers, $profile.id)}
-                    {#key `${teamMember.id}-${teamMember.roleId}-${roleSelectVersion}`}
-                      <Select.Root
-                        type="single"
-                        value={teamMember.roleId.toString()}
-                        disabled={$isFreePlan || isUpdatingRole || pendingRoleChange !== null}
-                        onValueChange={(nextRole) => {
-                          if (!nextRole) return;
-
-                          requestRoleChange(teamMember, nextRole);
-                        }}
-                      >
-                        <Select.Trigger
-                          size="sm"
-                          class="mr-3"
-                          data-testid={`team-member-role-${teamMember.id}`}
-                          aria-label={$t('course.navItem.people.teams.change_role.label', {
-                            email: teamMember.email
-                          })}
-                        >
-                          {$t(roleLabel(teamMember.roleId))}
-                        </Select.Trigger>
-                        <Select.Content>
-                          <Select.Item value={ROLE.ADMIN.toString()}>{$t(ROLE_LABEL[ROLE.ADMIN])}</Select.Item>
-                          <Select.Item value={ROLE.TUTOR.toString()}>{$t(ROLE_LABEL[ROLE.TUTOR])}</Select.Item>
-                        </Select.Content>
-                      </Select.Root>
-                    {/key}
-                  {:else}
-                    <Badge variant="secondary" class="mr-3 text-xs">{$t(teamMember.role)}</Badge>
-                  {/if}
-                  {#if !teamMember.verified}
-                    <Badge variant="outline" class="bg-yellow-200 text-xs text-yellow-700 dark:bg-yellow-700">
-                      {$t('course.navItem.people.teams.invite_sent')}
-                    </Badge>
-                  {:else if teamMember.profileId === $profile.id}
-                    <ComingSoon label={$t('course.navItem.people.teams.you')} />
-                  {/if}
-                </div>
-                {#if teamMember.profileId !== $profile.id && isTeamMemberAdmin(orgApi.teamMembers, $profile.id)}
-                  <Button
-                    variant="ghost"
-                    onclick={() => onRemove(teamMember.id)}
-                    loading={isRemoving === teamMember.id}
-                    disabled={isRemoving === teamMember.id}
-                    class="text-red-500 hover:text-red-700"
-                  >
-                    {$t('course.navItem.people.teams.remove')}
-                  </Button>
-                {/if}
-              </div>
-            </Field.Field>
-          {/each}
-        {/if}
-      </Field.Group>
+      <TeamMembersTable
+        members={orgApi.teamMembers}
+        currentProfileId={$profile.id}
+        loading={orgApi.isLoading}
+        canManage={isTeamMemberAdmin(orgApi.teamMembers, $profile.id)}
+        disabled={$isFreePlan || isUpdatingRole || isRemoving || pendingRoleChange !== null}
+        {roleSelectVersion}
+        onRequestRoleChange={requestRoleChange}
+        onRemoveMembers={requestRemoval}
+      />
     </Field.Set>
   </Field.Group>
 
@@ -455,6 +416,37 @@
           disabled={isUpdatingRole || !pendingRoleChange}
         >
           {$t('course.navItem.people.teams.change_role.approve')}
+        </Button>
+      </Dialog.Footer>
+    </Dialog.Content>
+  </Dialog.Root>
+
+  <Dialog.Root open={pendingRemovalCount > 0} onOpenChange={handleRemovalDialogOpenChange}>
+    <Dialog.Content class="w-full max-w-md">
+      <Dialog.Header>
+        <Dialog.Title>
+          {$t('settings.teams.members.remove_confirm.title', { count: pendingRemovalCount })}
+        </Dialog.Title>
+        <Dialog.Description class="break-words">
+          {$t('settings.teams.members.remove_confirm.description', {
+            count: pendingRemovalCount,
+            email: pendingRemovalEmail
+          })}
+        </Dialog.Description>
+      </Dialog.Header>
+      <Dialog.Footer>
+        <Button variant="outline" size="sm" onclick={() => handleRemovalDialogOpenChange(false)} disabled={isRemoving}>
+          {$t('common.cancel')}
+        </Button>
+        <Button
+          variant="destructive"
+          size="sm"
+          testId="team-members-remove-confirm"
+          onclick={confirmRemoval}
+          loading={isRemoving}
+          disabled={isRemoving}
+        >
+          {$t('settings.teams.members.remove_confirm.confirm')}
         </Button>
       </Dialog.Footer>
     </Dialog.Content>

@@ -5290,6 +5290,42 @@
         "confirm_title": "Inviter des étudiants dans l’équipe ?",
         "confirm_description": "Ces personnes sont déjà des étudiants de cette organisation : {emails}. Voulez-vous les inviter en tant que {role} ? Leur rôle ne changera qu’après acceptation de l’invitation.",
         "existing": "Ces personnes font déjà partie de l’équipe : {members}. Utilisez le sélecteur de rôle dans Membres de l’équipe pour modifier leur rôle."
+      },
+      "members": {
+        "search_placeholder": "Rechercher par e-mail",
+        "all_roles": "Tous les rôles",
+        "tabs": {
+          "all": "Tous",
+          "active": "Actifs",
+          "pending": "En attente"
+        },
+        "columns": {
+          "member": "Membre",
+          "role": "Rôle",
+          "status": "Statut",
+          "actions": "Actions"
+        },
+        "status": {
+          "active_now": "Actif maintenant",
+          "never": "Jamais",
+          "sent": "Envoyée {age}"
+        },
+        "select_all": "Sélectionner tous les membres",
+        "select_row": "Sélectionner {email}",
+        "row_actions": "Actions pour {email}",
+        "revoke_invite": "Révoquer l’invitation",
+        "empty": "Aucun membre de l’équipe ne correspond à vos filtres",
+        "pending_expiry": "Les invitations en attente expirent 7 jours après leur envoi. Pour en envoyer une nouvelle, révoquez l’invitation et invitez à nouveau la personne.",
+        "bulk": {
+          "selected": "{count} sélectionné(s)",
+          "clear": "Effacer",
+          "remove": "Retirer la sélection"
+        },
+        "remove_confirm": {
+          "title": "Retirer {count, plural, one {le membre de l’équipe} other {# membres de l’équipe}} ?",
+          "description": "{count, plural, one {{email} perd} other {Ils perdent}} immédiatement l’accès à cette organisation. Vous pourrez les inviter à nouveau plus tard.",
+          "confirm": "Retirer"
+        }
       }
     },
     "ai_credits": {
