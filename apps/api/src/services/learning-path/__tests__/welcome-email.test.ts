@@ -256,6 +256,17 @@ describe('welcome-email services', () => {
       expect(mocks.enrollMember).not.toHaveBeenCalled();
     });
 
+    it('rejects self-enrollment into a private learning path', async () => {
+      mocks.getLearningPathById.mockResolvedValue({ ...mockPath, isPrivate: true });
+
+      await expect(enrollInLearningPath(PATH_UUID, 'p-1')).rejects.toMatchObject({
+        code: ErrorCodes.FORBIDDEN,
+        statusCode: 403
+      });
+
+      expect(mocks.enrollMember).not.toHaveBeenCalled();
+    });
+
     it('rejects self-enrollment when payment is explicitly enabled even when free', async () => {
       mocks.getLearningPathById.mockResolvedValue({
         ...mockPath,

@@ -9157,7 +9157,8 @@
       "actions_menu_aria": "Ações de caminho",
       "updated_at": "Atualizado em {date}",
       "published": "Publicado",
-      "unpublished": "Não publicado"
+      "unpublished": "Não publicado",
+      "private": "Privada"
     },
     "course": {
       "part_of": "Parte de",
@@ -9474,6 +9475,12 @@
         "access_people": "Pessoas",
         "enabled": "Ativado",
         "disabled": "Desativado"
+      },
+      "private": {
+        "legend": "Trilha privada",
+        "desc": "Uma trilha privada continua publicada, mas fica oculta na sua página inicial, em Explorar e na busca. Os alunos só podem entrar quando você os matricula, por isso a autoinscrição fica desativada.",
+        "enabled": "Privada",
+        "disabled": "Pública"
       },
       "publishing": {
         "legend": "Publicação",

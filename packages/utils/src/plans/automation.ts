@@ -36,6 +36,7 @@ export const MCP_TOOL_CREDIT_COST = {
   get_learning_path: 0,
   create_learning_path: 1,
   update_learning_path_landing_page: 1,
+  set_learning_path_private: 1,
   add_learning_path_courses: 1,
   reorder_learning_path_courses: 1,
   remove_learning_path_course: 1,

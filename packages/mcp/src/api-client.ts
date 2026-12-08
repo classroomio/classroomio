@@ -1438,6 +1438,10 @@ export class ClassroomIoApiClient {
     return this.request(`/learning-path/${encodeURIComponent(pathId)}`, { method: 'PUT', body: payload });
   }
 
+  async setLearningPathPrivacy(pathId: TLearningPathIdParam['pathId'], isPrivate: boolean) {
+    return this.request(`/learning-path/${encodeURIComponent(pathId)}`, { method: 'PUT', body: { isPrivate } });
+  }
+
   async reorderLearningPathCourses(pathId: TLearningPathIdParam['pathId'], payload: TReorderLearningPathCourses) {
     return this.request(`/learning-path/${encodeURIComponent(pathId)}/courses/order`, {
       method: 'PUT',

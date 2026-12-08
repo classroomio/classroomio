@@ -104,6 +104,27 @@ describe('PUT /learning-path/:pathId', () => {
     );
   });
 
+  it('an automation key sending only isPrivate updates privacy and is metered as set_learning_path_private', async () => {
+    mocks.automationKey = { type: 'mcp' };
+
+    const response = await put({ isPrivate: true });
+
+    expect(response.status).toBe(200);
+    expect(mocks.updateLearningPathService).toHaveBeenCalledWith(PATH_ID, 'actor-1', { isPrivate: true }, undefined);
+    expect(mocks.recordMcpAutomationUsage).toHaveBeenCalledWith(mocks.automationKey, 'set_learning_path_private', {
+      pathId: PATH_ID
+    });
+  });
+
+  it('an automation key mixing isPrivate with other fields gets 400 and nothing is written', async () => {
+    mocks.automationKey = { type: 'mcp' };
+
+    const response = await put({ isPrivate: true, isPublished: true });
+
+    expect(response.status).toBe(400);
+    expect(mocks.updateLearningPathService).not.toHaveBeenCalled();
+  });
+
   it('a session user can still update other fields', async () => {
     const response = await put({ name: 'Renamed', cost: 100 });
 

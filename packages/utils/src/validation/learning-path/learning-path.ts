@@ -61,6 +61,7 @@ export const ZUpdateLearningPath = z.object({
   currency: z.enum(['NGN', 'USD']).optional(),
   sequentialUnlock: z.boolean().optional(),
   selfEnrollment: z.boolean().optional(),
+  isPrivate: z.boolean().optional(),
   certificate: ZLearningPathCertificateConfig.optional(),
   landingPage: ZLandingPage.optional(),
   courseOrderSetAt: z.string().datetime().nullable().optional()

@@ -9157,7 +9157,8 @@
       "actions_menu_aria": "Yol işlemleri",
       "updated_at": "Güncellendi: {date}",
       "published": "Yayında",
-      "unpublished": "Yayında değil"
+      "unpublished": "Yayında değil",
+      "private": "Özel"
     },
     "course": {
       "part_of": "Parçası:",
@@ -9474,6 +9475,12 @@
         "access_people": "Kişiler",
         "enabled": "Etkin",
         "disabled": "Devre dışı"
+      },
+      "private": {
+        "legend": "Özel öğrenme yolu",
+        "desc": "Özel bir öğrenme yolu yayında kalır ancak açılış sayfanızda, Keşfet bölümünde ve aramada gizlenir. Öğrenciler yalnızca siz kaydettiğinizde katılabilir, bu yüzden kendi kendine kayıt kapatılır.",
+        "enabled": "Özel",
+        "disabled": "Herkese açık"
       },
       "publishing": {
         "legend": "Yolu Yayınla",

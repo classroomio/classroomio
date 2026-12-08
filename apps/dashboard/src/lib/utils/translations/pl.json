@@ -9157,7 +9157,8 @@
       "actions_menu_aria": "Działania na ścieżce",
       "updated_at": "Zaktualizowano {date}",
       "published": "Opublikowano",
-      "unpublished": "Niepublikowane"
+      "unpublished": "Niepublikowane",
+      "private": "Prywatna"
     },
     "course": {
       "part_of": "Część",
@@ -9474,6 +9475,12 @@
         "access_people": "Osoby",
         "enabled": "Włączone",
         "disabled": "Wyłączone"
+      },
+      "private": {
+        "legend": "Ścieżka prywatna",
+        "desc": "Ścieżka prywatna pozostaje opublikowana, ale jest ukryta na stronie głównej, w Eksploruj i w wyszukiwarce. Uczniowie mogą dołączyć tylko wtedy, gdy ich zapiszesz, dlatego samodzielne zapisy są wyłączone.",
+        "enabled": "Prywatna",
+        "disabled": "Publiczna"
       },
       "publishing": {
         "legend": "Publikacja",

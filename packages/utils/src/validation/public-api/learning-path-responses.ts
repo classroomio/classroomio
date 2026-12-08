@@ -31,6 +31,7 @@ export const ZPublicApiLearningPath = z
     currency: z.string(),
     sequentialUnlock: z.boolean(),
     selfEnrollment: z.boolean(),
+    isPrivate: z.boolean(),
     status: z.string(),
     courseCount: z.number().int().optional(),
     memberCount: z.number().int().optional(),

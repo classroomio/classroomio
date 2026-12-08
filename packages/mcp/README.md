@@ -347,6 +347,7 @@ Learning path tools:
 - `create_learning_path`
 - `add_learning_path_courses`
 - `update_learning_path_landing_page`
+- `set_learning_path_private`
 - `reorder_learning_path_courses`
 - `remove_learning_path_course`
 
@@ -359,6 +360,7 @@ Path tools work with UUIDs or 8-character public IDs anywhere a path ID goes.
 | `create_learning_path` | write | always created **unpublished**; publish from the dashboard |
 | `add_learning_path_courses` | write | links courses; existing students are granted them |
 | `update_learning_path_landing_page` | write, idempotent | landing page copy only |
+| `set_learning_path_private` | write, idempotent | sends just `isPrivate`; a private path stays published but is hidden from the landing page, explore, search and the public catalog, and students cannot self-enroll. Making it public again does not turn self-enrollment back on |
 | `reorder_learning_path_courses` | write, idempotent | full ordered course ID list |
 | `remove_learning_path_course` | destructive | unlinks the course; members keep direct access |
 

@@ -8164,7 +8164,8 @@
       "actions_menu_aria": "Path actions",
       "updated_at": "Updated {date}",
       "published": "Published",
-      "unpublished": "Unpublished"
+      "unpublished": "Unpublished",
+      "private": "Private"
     },
     "course": {
       "part_of": "Part of",
@@ -8481,6 +8482,12 @@
         "access_people": "People",
         "enabled": "Enabled",
         "disabled": "Disabled"
+      },
+      "private": {
+        "legend": "Private path",
+        "desc": "A private path stays published but is hidden from your landing page, explore and search. Students can only join when you enroll them, so self-enrollment is turned off.",
+        "enabled": "Private",
+        "disabled": "Public"
       },
       "publishing": {
         "legend": "Publish Path",

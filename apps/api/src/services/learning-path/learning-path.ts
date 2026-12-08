@@ -230,7 +230,7 @@ export async function getLearningPathDetail(
             throw new AppError('Learning path not found', ErrorCodes.LEARNING_PATH_NOT_FOUND, 404);
           }
         }
-      } else if (!path.isPublished) {
+      } else if (!path.isPublished || path.isPrivate) {
         const member = await getMemberByPathAndProfile(path.id, userId, tx);
 
         if (!member || member.removedAt) {
@@ -312,6 +312,17 @@ export async function updateLearningPathService(
         throw new AppError('Landing page contains disallowed links', ErrorCodes.VALIDATION_ERROR, 400);
       }
 
+      const nextIsPrivate = data.isPrivate ?? path.isPrivate;
+
+      if (data.selfEnrollment === true && nextIsPrivate) {
+        throw new AppError(
+          'A private learning path cannot allow self-enrollment',
+          ErrorCodes.VALIDATION_ERROR,
+          400,
+          'selfEnrollment'
+        );
+      }
+
       if (data.selfEnrollment === true && (await pathHasPrivateCourse(path.id, tx))) {
         throw new AppError(
           'Self-enrollment cannot be enabled while the path includes private courses',
@@ -323,7 +334,8 @@ export async function updateLearningPathService(
 
       const needsPublicSlug = data.isPublished === true && !data.slug && !path.slug;
       const slug = needsPublicSlug ? generatePathSlug(data.name ?? path.name) : data.slug;
-      const updated = await updateLearningPath(path.id, { ...data, slug }, tx);
+      const selfEnrollmentOverride = data.isPrivate === true ? { selfEnrollment: false } : {};
+      const updated = await updateLearningPath(path.id, { ...data, ...selfEnrollmentOverride, slug }, tx);
 
       if (!updated) {
         throw new AppError('Learning path not found', ErrorCodes.LEARNING_PATH_NOT_FOUND, 404);
@@ -413,7 +425,7 @@ export async function listPublicLearningPathsService(organizationId: string, que
 
 /**
  * Loads a public learning path by organizationId and slug for org-site visitors.
- * Only published paths are visible publicly.
+ * Only published, non-private paths are visible publicly.
  */
 export async function getPublicLearningPathBySlug(
   organizationId: string,
@@ -423,7 +435,7 @@ export async function getPublicLearningPathBySlug(
     return await db.transaction(async (tx) => {
       const path = await getLearningPathBySlug(organizationId, slug, tx);
 
-      if (!path || !path.isPublished) {
+      if (!path || !path.isPublished || path.isPrivate) {
         throw new AppError('Learning path not found', ErrorCodes.LEARNING_PATH_NOT_FOUND, 404);
       }
 

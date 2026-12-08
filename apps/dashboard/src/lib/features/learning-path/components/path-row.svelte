@@ -22,6 +22,7 @@
   let { path, onDelete }: Props = $props();
 
   const isPublished = $derived(path.isPublished ?? false);
+  const isPrivate = $derived(path.isPrivate ?? false);
   const bannerImage = $derived(path.coverImage || DEFAULT_LEARNING_PATH_BANNER_IMAGE);
   const titleInitial = $derived(path.name.trim().charAt(0).toUpperCase() || 'P');
   const courseCount = $derived(path.courseCount || 0);
@@ -76,6 +77,11 @@
   >
     {isPublished ? $t('learningPath.card.published') : $t('learningPath.card.unpublished')}
   </Badge>
+  {#if isPrivate}
+    <Badge variant="secondary" class="px-1.5! text-[9.5px]! whitespace-nowrap @3xl:px-2! @3xl:text-xs!">
+      {$t('learningPath.card.private')}
+    </Badge>
+  {/if}
 {/snippet}
 
 {#snippet studentAvatarStack(isDesktop = false)}

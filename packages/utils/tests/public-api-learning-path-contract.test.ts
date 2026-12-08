@@ -26,6 +26,7 @@ const PATH = {
   currency: 'USD',
   sequentialUnlock: true,
   selfEnrollment: true,
+  isPrivate: false,
   status: 'ACTIVE',
   courseCount: 2,
   memberCount: 10,

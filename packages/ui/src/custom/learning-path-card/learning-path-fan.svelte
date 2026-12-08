@@ -64,7 +64,7 @@
 
 {#if layout.showAddFirstCourse}
   <div
-    class="{leafBase} ui:flex ui:items-start ui:justify-center ui:border-[1.5px] ui:border-dashed ui:border-primary ui:bg-primary/10 ui:pt-2.5 ui:text-[11px] ui:font-semibold ui:text-primary ui:group-hover/stack:-translate-y-[72px] ui:group-focus-within/stack:-translate-y-[72px]"
+    class="{leafBase} ui:flex ui:items-start ui:justify-center ui:border-[1.5px] ui:border-dashed ui:border-primary ui:bg-[color-mix(in_oklab,var(--primary)_10%,var(--card))] ui:pt-2.5 ui:text-[11px] ui:font-semibold ui:text-primary ui:group-hover/stack:-translate-y-[72px] ui:group-focus-within/stack:-translate-y-[72px]"
     aria-hidden="true"
   >
     {addFirstCourseLabel}

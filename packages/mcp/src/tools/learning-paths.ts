@@ -25,6 +25,12 @@ export const ZUpdateLearningPathLandingPageToolInput = z.object({
   landingPage: ZLandingPage,
   pathId: ZLearningPathIdentifier
 });
+export const ZSetLearningPathPrivateToolInput = z.object({
+  pathId: ZLearningPathIdentifier,
+  isPrivate: z
+    .boolean()
+    .describe('true makes the path private; false lists it in public catalogs again if it is published.')
+});
 export const ZReorderLearningPathCoursesToolInput = ZReorderLearningPathCourses.safeExtend({
   pathId: ZLearningPathIdentifier
 });
@@ -54,13 +60,14 @@ const getLearningPathShape = ZGetLearningPathToolInput.shape as unknown as ZodRa
 const createLearningPathShape = ZCreateLearningPathToolInput.shape as unknown as ZodRawShapeCompat;
 const updateLearningPathLandingPageShape =
   ZUpdateLearningPathLandingPageToolInput.shape as unknown as ZodRawShapeCompat;
+const setLearningPathPrivateShape = ZSetLearningPathPrivateToolInput.shape as unknown as ZodRawShapeCompat;
 const reorderLearningPathCoursesShape = ZReorderLearningPathCoursesToolInput.shape as unknown as ZodRawShapeCompat;
 const addLearningPathCoursesShape = ZAddLearningPathCoursesToolInput.shape as unknown as ZodRawShapeCompat;
 const removeLearningPathCourseShape = ZRemoveLearningPathCourseToolInput.shape as unknown as ZodRawShapeCompat;
 
 /**
  * Registers the learning path tools: list/get (read-only), create and course
- * adds (write), reorder and landing-page updates (write, idempotent), and
+ * adds (write), reorder, landing-page and privacy updates (write, idempotent), and
  * course removal (destructive). Every description states who the API key
  * creator must be.
  */
@@ -136,6 +143,18 @@ export function registerLearningPathTools(server: McpServer, apiClient: Classroo
       const { pathId, ...payload } = ZUpdateLearningPathLandingPageToolInput.parse(args);
 
       return apiClient.updateLearningPathLandingPage(pathId, payload);
+    }
+  );
+
+  registerJsonTool(
+    'set_learning_path_private',
+    `Make a learning path private (isPrivate true) or public again (false; this does not turn self-enrollment back on). A private path stays published but is hidden from the org landing page, explore, search and the public catalog, it has no public landing page, and students cannot enroll themselves: they get in only when staff enroll them. ${ACTS_AS_RULE}`,
+    setLearningPathPrivateShape,
+    WRITE_IDEMPOTENT,
+    async (args) => {
+      const { pathId, isPrivate } = ZSetLearningPathPrivateToolInput.parse(args);
+
+      return apiClient.setLearningPathPrivacy(pathId, isPrivate);
     }
   );
 

@@ -8170,7 +8170,8 @@
       "actions_menu_aria": "パスアクション",
       "updated_at": "{date}を更新しました",
       "published": "発行済み",
-      "unpublished": "未公開"
+      "unpublished": "未公開",
+      "private": "非公開"
     },
     "course": {
       "part_of": "の一部",
@@ -8487,6 +8488,12 @@
         "access_people": "人々",
         "enabled": "有効",
         "disabled": "障害者"
+      },
+      "private": {
+        "legend": "非公開の学習パス",
+        "desc": "非公開の学習パスは公開されたままですが、ランディングページ、「探索」、検索には表示されません。受講者は管理者が登録した場合にのみ参加でき、セルフ登録はオフになります。",
+        "enabled": "非公開",
+        "disabled": "公開"
       },
       "publishing": {
         "legend": "パブリッシュパス",

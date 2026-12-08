@@ -93,7 +93,7 @@
       </p>
 
       {#if path}
-        <CoursePublishBadge {isPublished} />
+        <CoursePublishBadge {isPublished} isPrivate={path.isPrivate ?? false} />
       {/if}
     </div>
 

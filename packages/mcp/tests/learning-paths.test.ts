@@ -119,6 +119,7 @@ describe('learning path tools', () => {
       create_learning_path: { readOnlyHint: false, destructiveHint: false },
       add_learning_path_courses: { readOnlyHint: false, destructiveHint: false },
       update_learning_path_landing_page: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
+      set_learning_path_private: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
       reorder_learning_path_courses: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
       remove_learning_path_course: { readOnlyHint: false, destructiveHint: true }
     });
@@ -140,6 +141,26 @@ describe('learning path tools', () => {
     await tools.get('get_learning_path')!.handler({ pathId });
 
     expect(fetchMock).toHaveBeenCalledOnce();
+  });
+
+  it('set_learning_path_private sends only isPrivate to the path endpoint', async () => {
+    const tools = registerTools(createClient());
+
+    await tools.get('set_learning_path_private')!.handler({ pathId: PATH_ID, isPrivate: true });
+
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(String(url)).toBe(`${API_URL}/learning-path/${PATH_ID}`);
+    expect(init.method).toBe('PUT');
+    expect(JSON.parse(init.body)).toEqual({ isPrivate: true });
+  });
+
+  it('set_learning_path_private rejects a non-boolean isPrivate before any request', async () => {
+    const tools = registerTools(createClient());
+
+    await expect(
+      tools.get('set_learning_path_private')!.handler({ pathId: PATH_ID, isPrivate: 'yes' })
+    ).rejects.toThrow();
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('list_org_learning_paths returns data with pagination as JSON text', async () => {

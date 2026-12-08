@@ -9157,7 +9157,8 @@
       "actions_menu_aria": "Actions sur le chemin",
       "updated_at": "Mis à jour le {date}",
       "published": "Publié",
-      "unpublished": "Inédit"
+      "unpublished": "Inédit",
+      "private": "Privé"
     },
     "course": {
       "part_of": "Fait partie de",
@@ -9474,6 +9475,12 @@
         "access_people": "Personnes",
         "enabled": "Activé",
         "disabled": "Désactivé"
+      },
+      "private": {
+        "legend": "Parcours privé",
+        "desc": "Un parcours privé reste publié, mais il est masqué sur votre page d'accueil, dans Explorer et dans la recherche. Les apprenants ne peuvent le rejoindre que si vous les inscrivez, l'auto-inscription est donc désactivée.",
+        "enabled": "Privé",
+        "disabled": "Public"
       },
       "publishing": {
         "legend": "Publication",

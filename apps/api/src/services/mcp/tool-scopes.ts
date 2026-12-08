@@ -28,6 +28,7 @@ const EXPLICIT_TOOL_SCOPES: Record<string, readonly TOrganizationApiKeyScope[]> 
   create_learning_path: ['learning_path:write'],
   add_learning_path_courses: ['learning_path:write'],
   update_learning_path_landing_page: ['learning_path:write'],
+  set_learning_path_private: ['learning_path:write'],
   reorder_learning_path_courses: ['learning_path:write'],
   remove_learning_path_course: ['learning_path:write']
 };

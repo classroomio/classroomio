@@ -9157,7 +9157,8 @@
       "actions_menu_aria": "Azioni del percorso",
       "updated_at": "Aggiornato il {date}",
       "published": "Pubblicato",
-      "unpublished": "Non pubblicato"
+      "unpublished": "Non pubblicato",
+      "private": "Privato"
     },
     "course": {
       "part_of": "Parte di",
@@ -9474,6 +9475,12 @@
         "access_people": "Persone",
         "enabled": "Abilitata",
         "disabled": "Disabilitata"
+      },
+      "private": {
+        "legend": "Percorso privato",
+        "desc": "Un percorso privato resta pubblicato, ma viene nascosto nella tua pagina iniziale, in Esplora e nella ricerca. Gli studenti possono unirsi solo quando li iscrivi tu, quindi l'autoiscrizione viene disattivata.",
+        "enabled": "Privato",
+        "disabled": "Pubblico"
       },
       "publishing": {
         "legend": "Pubblica percorso",

@@ -9157,7 +9157,8 @@
       "actions_menu_aria": "Pfadaktionen",
       "updated_at": "Aktualisiert am {date}",
       "published": "Veröffentlicht",
-      "unpublished": "Unveröffentlicht"
+      "unpublished": "Unveröffentlicht",
+      "private": "Privat"
     },
     "course": {
       "part_of": "Teil von",
@@ -9474,6 +9475,12 @@
         "access_people": "Personen",
         "enabled": "Aktiviert",
         "disabled": "Deaktiviert"
+      },
+      "private": {
+        "legend": "Privater Lernpfad",
+        "desc": "Ein privater Lernpfad bleibt veröffentlicht, wird aber auf deiner Landingpage, in Explore und in der Suche ausgeblendet. Lernende können nur beitreten, wenn du sie einschreibst. Die Selbsteinschreibung ist daher ausgeschaltet.",
+        "enabled": "Privat",
+        "disabled": "Öffentlich"
       },
       "publishing": {
         "legend": "Pfad veröffentlichen",

@@ -9157,7 +9157,8 @@
       "actions_menu_aria": "Stihandlinger",
       "updated_at": "Opdateret {date}",
       "published": "Udgivet",
-      "unpublished": "Upubliceret"
+      "unpublished": "Upubliceret",
+      "private": "Privat"
     },
     "course": {
       "part_of": "Del af",
@@ -9474,6 +9475,12 @@
         "access_people": "Personer",
         "enabled": "Aktiveret",
         "disabled": "Deaktiveret"
+      },
+      "private": {
+        "legend": "Privat læringssti",
+        "desc": "En privat læringssti forbliver udgivet, men skjules på din landingside, i Udforsk og i søgning. Kursister kan kun deltage, når du tilmelder dem, så selvtilmelding er slået fra.",
+        "enabled": "Privat",
+        "disabled": "Offentlig"
       },
       "publishing": {
         "legend": "Udgiv sti",

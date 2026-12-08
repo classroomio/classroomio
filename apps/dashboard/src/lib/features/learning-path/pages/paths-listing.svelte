@@ -302,7 +302,9 @@
           {/snippet}
           {#snippet footer()}
             <div class="flex w-full items-center justify-between">
-              <CoursePublishBadge isPublished={path.isPublished ?? false} />
+              <div class="flex items-center gap-1">
+                <CoursePublishBadge isPublished={path.isPublished ?? false} isPrivate={path.isPrivate ?? false} />
+              </div>
               <p class="ui:text-muted-foreground pl-2 text-xs">
                 {(path.memberCount ?? 0) > 0
                   ? $t('learningPath.listing.card.learners_count', { count: path.memberCount ?? 0 })

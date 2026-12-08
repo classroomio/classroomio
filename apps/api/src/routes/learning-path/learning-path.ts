@@ -74,12 +74,15 @@ import { z } from 'zod';
 const ZPathParam = z.object({ pathId: ZLearningPathIdentifier });
 
 /**
- * Automation keys may only touch the landing page through PUT
- * /learning-path/:pathId, even though dashboard sessions may update cost,
- * certificate settings and publish state with the same endpoint.
+ * Automation keys may only touch the landing page, or send a lone `isPrivate`,
+ * through PUT /learning-path/:pathId, even though dashboard sessions may update
+ * cost, certificate settings and publish state with the same endpoint.
  */
 const ZAutomationKeyLearningPathUpdate = z.object({
   landingPage: ZLandingPage
+});
+const ZAutomationKeyLearningPathPrivacyUpdate = z.object({
+  isPrivate: z.boolean()
 });
 const ZCourseParam = ZLearningPathCourseParam;
 const ZMemberParam = ZLearningPathMemberParam;
@@ -305,15 +308,19 @@ export const learningPathRouter = new Hono()
         const { pathId } = c.req.valid('param');
         const rawData = c.req.valid('json');
 
+        const isPrivacyOnlyUpdate = Object.keys(rawData).length === 1 && rawData.isPrivate !== undefined;
+        const mcpToolName = isPrivacyOnlyUpdate ? 'set_learning_path_private' : 'update_learning_path_landing_page';
+
         if (automationKey?.type === 'mcp') {
-          await assertMcpAutomationUsageAllowed(automationKey, 'update_learning_path_landing_page');
+          await assertMcpAutomationUsageAllowed(automationKey, mcpToolName);
         }
 
-        // Automation keys are billed as landing-page updates and may not
-        // change cost, certificate settings or publish state.
         let data: typeof rawData;
         if (automationKey) {
-          const keyedResult = ZAutomationKeyLearningPathUpdate.strict().safeParse(rawData);
+          const keyedSchema = isPrivacyOnlyUpdate
+            ? ZAutomationKeyLearningPathPrivacyUpdate
+            : ZAutomationKeyLearningPathUpdate;
+          const keyedResult = keyedSchema.strict().safeParse(rawData);
 
           if (!keyedResult.success) {
             const firstIssue = keyedResult.error.issues[0];
@@ -321,7 +328,7 @@ export const learningPathRouter = new Hono()
               firstIssue?.code === 'unrecognized_keys' ? firstIssue.keys[0] : firstIssue?.path[0]?.toString();
 
             throw new AppError(
-              'Automation keys can only update landingPage',
+              'Automation keys can only update landingPage or isPrivate',
               ErrorCodes.VALIDATION_ERROR,
               400,
               rejectedField
@@ -348,7 +355,7 @@ export const learningPathRouter = new Hono()
         const path = await updateLearningPathService(pathId, actorId, data, orgRoles);
 
         if (automationKey?.type === 'mcp') {
-          await recordMcpAutomationUsage(automationKey, 'update_learning_path_landing_page', { pathId });
+          await recordMcpAutomationUsage(automationKey, mcpToolName, { pathId });
         }
 
         return c.json({ success: true, data: path }, 200);

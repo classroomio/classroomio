@@ -56,6 +56,9 @@ exports[`public API learning path contracts > snapshots the generated JSON schem
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
             "type": "string",
           },
+          "isPrivate": {
+            "type": "boolean",
+          },
           "isPublished": {
             "type": "boolean",
           },
@@ -118,6 +121,7 @@ exports[`public API learning path contracts > snapshots the generated JSON schem
           "currency",
           "sequentialUnlock",
           "selfEnrollment",
+          "isPrivate",
           "status",
           "createdAt",
           "updatedAt",
@@ -284,6 +288,9 @@ exports[`public API learning path contracts > snapshots the generated JSON schem
           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
           "type": "string",
         },
+        "isPrivate": {
+          "type": "boolean",
+        },
         "isPublished": {
           "type": "boolean",
         },
@@ -346,6 +353,7 @@ exports[`public API learning path contracts > snapshots the generated JSON schem
         "currency",
         "sequentialUnlock",
         "selfEnrollment",
+        "isPrivate",
         "status",
         "createdAt",
         "updatedAt",

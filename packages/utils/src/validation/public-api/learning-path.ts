@@ -29,6 +29,7 @@ export const ZPublicApiUpdateLearningPath = z
     cost: z.number().int().min(0).optional(),
     sequentialUnlock: z.boolean().optional(),
     selfEnrollment: z.boolean().optional(),
+    isPrivate: z.boolean().optional(),
     isPublished: z.boolean().optional(),
     coverImage: z
       .string()

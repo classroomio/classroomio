@@ -4361,6 +4361,7 @@ export const learningPath = pgTable(
     currency: varchar().default('USD').notNull(),
     sequentialUnlock: boolean('sequential_unlock').default(true).notNull(),
     selfEnrollment: boolean('self_enrollment').default(true).notNull(),
+    isPrivate: boolean('is_private').default(false).notNull(),
     certificate: jsonb().default({}).$type<{
       isDownloadable?: boolean;
       theme?: string;

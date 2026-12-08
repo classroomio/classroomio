@@ -9157,7 +9157,8 @@
       "actions_menu_aria": "Acciones de ruta",
       "updated_at": "Actualizado {date}",
       "published": "Publicado",
-      "unpublished": "Inédito"
+      "unpublished": "Inédito",
+      "private": "Privada"
     },
     "course": {
       "part_of": "Parte de",
@@ -9474,6 +9475,12 @@
         "access_people": "Personas",
         "enabled": "Activado",
         "disabled": "Desactivado"
+      },
+      "private": {
+        "legend": "Ruta privada",
+        "desc": "Una ruta privada sigue publicada, pero se oculta en tu página de inicio, en Explorar y en la búsqueda. Los estudiantes solo pueden unirse cuando tú los inscribes, por lo que la autoinscripción se desactiva.",
+        "enabled": "Privada",
+        "disabled": "Pública"
       },
       "publishing": {
         "legend": "Publicación",

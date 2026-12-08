@@ -39,6 +39,7 @@
   let selfEnrollment = $state(path.selfEnrollment ?? true);
   let sequentialUnlock = $state(path.sequentialUnlock ?? true);
   let isPublished = $state(path.isPublished ?? false);
+  let isPrivate = $state(path.isPrivate ?? false);
 
   let currentPathId = $state(path.id);
   let isGeneratingLink = $state(false);
@@ -58,7 +59,8 @@
     slug: path.slug ?? '',
     selfEnrollment: path.selfEnrollment ?? true,
     sequentialUnlock: path.sequentialUnlock ?? true,
-    isPublished: path.isPublished ?? false
+    isPublished: path.isPublished ?? false,
+    isPrivate: path.isPrivate ?? false
   });
 
   $effect(() => {
@@ -72,6 +74,7 @@
       selfEnrollment = path.selfEnrollment ?? true;
       sequentialUnlock = path.sequentialUnlock ?? true;
       isPublished = path.isPublished ?? false;
+      isPrivate = path.isPrivate ?? false;
 
       snapshot = {
         name: path.name,
@@ -81,7 +84,8 @@
         slug: path.slug ?? '',
         selfEnrollment: path.selfEnrollment ?? true,
         sequentialUnlock: path.sequentialUnlock ?? true,
-        isPublished: path.isPublished ?? false
+        isPublished: path.isPublished ?? false,
+        isPrivate: path.isPrivate ?? false
       };
       errors = {};
       learningPathApi.resetErrors();
@@ -99,7 +103,8 @@
       currentSlug !== snapshot.slug ||
       selfEnrollment !== snapshot.selfEnrollment ||
       sequentialUnlock !== snapshot.sequentialUnlock ||
-      isPublished !== snapshot.isPublished;
+      isPublished !== snapshot.isPublished ||
+      isPrivate !== snapshot.isPrivate;
 
     hasUnsavedChanges = isDirty;
   });
@@ -116,6 +121,16 @@
 
     return { before, after };
   });
+
+  function handlePrivateToggle(checked: boolean) {
+    isPrivate = checked;
+
+    if (checked) {
+      selfEnrollment = false;
+    }
+
+    hasUnsavedChanges = true;
+  }
 
   async function generateNewPathLink() {
     if (!path || isGeneratingLink) return;
@@ -179,7 +194,8 @@
       slug: targetSlug ? targetSlug.trim() : undefined,
       selfEnrollment,
       sequentialUnlock,
-      isPublished
+      isPublished,
+      isPrivate
     };
 
     const updated = await learningPathApi.update(pathPublicId, payload, { showSuccessToast: false });
@@ -201,7 +217,8 @@
       slug: updated.slug ?? targetSlug,
       selfEnrollment: updated.selfEnrollment,
       sequentialUnlock: updated.sequentialUnlock,
-      isPublished: updated.isPublished
+      isPublished: updated.isPublished,
+      isPrivate: updated.isPrivate
     };
 
     hasUnsavedChanges = false;
@@ -216,6 +233,7 @@
     selfEnrollment = snapshot.selfEnrollment;
     sequentialUnlock = snapshot.sequentialUnlock;
     isPublished = snapshot.isPublished;
+    isPrivate = snapshot.isPrivate;
     errors = {};
     hasUnsavedChanges = false;
   }
@@ -422,6 +440,7 @@
       <Switch
         id="self-enrollment-switch"
         checked={selfEnrollment}
+        disabled={isPrivate}
         onCheckedChange={(checked) => {
           selfEnrollment = checked;
           hasUnsavedChanges = true;
@@ -458,6 +477,24 @@
         </Label>
       </Field.Field>
     </AttentionHighlight>
+  </Field.Set>
+
+  <Field.Separator />
+
+  <Field.Set id="private">
+    <Field.Legend>{$t('learningPath.settings.private.legend')}</Field.Legend>
+    <Field.Description>{$t('learningPath.settings.private.desc')}</Field.Description>
+    <Field.Field orientation="horizontal">
+      <Switch
+        id="private-path-switch"
+        data-testid="path-settings-private"
+        checked={isPrivate}
+        onCheckedChange={handlePrivateToggle}
+      />
+      <Label for="private-path-switch">
+        {isPrivate ? $t('learningPath.settings.private.enabled') : $t('learningPath.settings.private.disabled')}
+      </Label>
+    </Field.Field>
   </Field.Set>
 
   {#if $isOrgAdmin}

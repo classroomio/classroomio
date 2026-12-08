@@ -50,6 +50,7 @@ const PATH_ROW = {
   currency: 'USD',
   sequentialUnlock: true,
   selfEnrollment: true,
+  isPrivate: false,
   certificate: {},
   welcomeEmailMessage: null,
   landingPage: {},
