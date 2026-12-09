@@ -5292,6 +5292,42 @@
         "confirm_title": "Studierende ins Team einladen?",
         "confirm_description": "{count, plural, =1 {Diese Person ist bereits Studierende in dieser Organisation: {emails}. Möchtest du sie als {role} einladen? Ihre Rolle ändert sich erst, wenn sie die Einladung annimmt.} other {Diese Personen sind bereits Studierende in dieser Organisation: {emails}. Möchtest du sie als {role} einladen? Ihre Rollen ändern sich erst, wenn sie die Einladung annehmen.}}",
         "existing": "Bereits im Team: {members}. Ändere ihre Rolle über die Rollenauswahl unter Teammitglieder."
+      },
+      "members": {
+        "search_placeholder": "Nach Name oder E-Mail suchen",
+        "all_roles": "Alle Rollen",
+        "tabs": {
+          "all": "Alle",
+          "active": "Aktiv",
+          "pending": "Ausstehend"
+        },
+        "columns": {
+          "member": "Mitglied",
+          "role": "Rolle",
+          "actions": "Aktionen",
+          "last_activity": "Letzte Aktivität"
+        },
+        "status": {
+          "active_now": "Jetzt aktiv",
+          "never": "Nie",
+          "sent": "Gesendet {age}"
+        },
+        "select_all": "Alle Mitglieder auswählen",
+        "select_row": "{email} auswählen",
+        "row_actions": "Aktionen für {email}",
+        "revoke_invite": "Einladung widerrufen",
+        "empty": "Keine Teammitglieder entsprechen deinen Filtern",
+        "pending_expiry": "Ausstehende Einladungen laufen 7 Tage nach dem Versand ab. Um eine neue zu senden, widerrufe die Einladung und lade die Person erneut ein.",
+        "bulk": {
+          "selected": "{count} ausgewählt",
+          "clear": "Aufheben",
+          "remove": "Auswahl entfernen"
+        },
+        "remove_confirm": {
+          "title": "{count, plural, =1 {Teammitglied} other {# Teammitglieder}} entfernen?",
+          "description": "{count, plural, =1 {{email} verliert} other {Diese # Mitglieder verlieren}} sofort den Zugriff auf diese Organisation. Du kannst sie später erneut einladen.",
+          "confirm": "Entfernen"
+        }
       }
     },
     "ai_credits": {
@@ -5882,6 +5918,13 @@
   "invite": {
     "organization": {
       "page_title": "Treten Sie {orgName} auf ClassroomIO bei",
+      "heading": "Sie wurden eingeladen",
+      "description": "Nehmen Sie die Einladung unten an, um loszulegen.",
+      "heading_expired": "Diese Einladung ist abgelaufen",
+      "heading_revoked": "Diese Einladung wurde widerrufen",
+      "heading_accepted": "Sie sind bereits beigetreten",
+      "heading_invalid": "Diese Einladung ist ungültig",
+      "ask_for_new_invite": "Bitten Sie die einladende Person, Ihnen eine neue Einladung zu senden.",
       "invitation_student": "Sie wurden zu {orgName} als Schüler/in eingeladen.",
       "invitation_teacher": "Sie wurden zu {orgName} als Lehrer/in eingeladen.",
       "invitation_admin": "Sie wurden zu {orgName} als Administrator/in eingeladen.",
@@ -5889,6 +5932,15 @@
       "email_line": "E-Mail: {email}",
       "accept_button": "Einladung annehmen",
       "go_to_dashboard": "Zum Dashboard",
+      "invite_sent_to": "Einladung gesendet an",
+      "mismatch": {
+        "title": "Konto wechseln, um anzunehmen",
+        "description": "Diese Einladung gehört zu einer anderen E-Mail-Adresse. Melden Sie sich damit an und wir bringen Sie direkt hierher zurück.",
+        "signed_in_as": "Angemeldet als",
+        "stay_signed_in": "Angemeldet bleiben",
+        "switch_account": "Konto wechseln",
+        "footer": "Möchten Sie mit diesem Konto beitreten? Bitten Sie den Einladenden, sie erneut zu senden an"
+      },
       "messages": {
         "email_mismatch": "Sie sind mit einer anderen E-Mail-Adresse als dieser Einladung angemeldet.",
         "expired": "Dieser Einladungslink ist abgelaufen.",

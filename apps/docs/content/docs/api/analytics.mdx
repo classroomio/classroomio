@@ -1,6 +1,6 @@
 ---
 title: Analytics
-description: Read the numbers behind the Analytics pages (Academy, Marketing, and Compliance), plus course, cohort, and student analytics.
+description: Read the numbers behind the Analytics pages (Academy, Marketing, and Compliance), plus course, cohort, learning path, and student analytics.
 last_reviewed: '2026-12-08'
 ---
 
@@ -11,6 +11,7 @@ The API mirrors the **Analytics** menu in the dashboard, which has three pages: 
 | **Analytics → Academy** | `GET /analytics/academy`, `GET /analytics/academy/students`, `GET /analytics/academy/catalog`, `POST /analytics/academy/query` |
 | A course's **Analytics** | `GET /courses/{courseId}/analytics`, `GET /courses/{courseId}/analytics/students` |
 | A cohort's **Analytics** | `GET /cohorts/{cohortId}/analytics`, `GET /cohorts/{cohortId}/analytics/students` |
+| A learning path's **Analytics** | `GET /learning-paths/{pathId}/analytics` (course funnel, stuck items, summary); the page's other cards come from `POST /analytics/academy/query` with a `path` scope |
 | **Analytics → Marketing** | `GET /analytics/marketing`, `GET /analytics/marketing/courses/{courseId}` |
 | **Analytics → Compliance** | `GET /analytics/compliance`, `GET /analytics/compliance/students` |
 | **Dashboard** (organization overview) | `GET /organization/overview` |
@@ -22,9 +23,10 @@ There is no endpoint at `/analytics` itself: it is the menu, not a page. Who can
 | --- | --- |
 | Academy snapshot and students | an org admin |
 | Academy catalog | an org admin or tutor |
-| Academy query | an org admin for organization scope, a cohort admin or tutor for cohort scope, a course admin or tutor for course scope (an org admin can read any scope) |
+| Academy query | an org admin for organization scope, a cohort admin or tutor for cohort scope, a course admin or tutor for course scope, a tutor on the path for path scope (an org admin can read any scope) |
 | Course analytics | a course admin or tutor, or an org admin |
 | Cohort analytics | a cohort admin or tutor, or an org admin |
+| Learning path analytics | a tutor on the path, or an org admin |
 | Marketing | an org admin or tutor (the course funnel: a course admin or tutor, or an org admin) |
 | Compliance | an org admin |
 | Organization overview | an org admin or tutor (`loginActivity`: an org admin) |
@@ -53,7 +55,7 @@ The catalog never drifts from the query engine: it is generated from the same re
 
 ### A worked query
 
-`POST /analytics/academy/query` runs one query for a cohort, course, or organization scope, named in the body.
+`POST /analytics/academy/query` runs one query for a cohort, course, learning path, or organization scope, named in the body.
 Ask for at-risk students in a cohort, worst first, for example:
 
 ```json

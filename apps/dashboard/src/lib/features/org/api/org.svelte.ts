@@ -760,16 +760,19 @@ class OrgApi extends BaseApiWithErrors {
    * Removes a team member from the organization
    *
    * @param memberId Member ID to remove
+   * @param options.refresh Reload the team after removal; pass false when the caller refreshes once after a batch
    */
-  async removeTeamMember(memberId: number) {
+  async removeTeamMember(memberId: number, options: { refresh?: boolean } = {}) {
+    const { refresh = true } = options;
+
     return this.execute<DeleteTeamRequest>({
       requestFn: () =>
         classroomio.organization.team[':memberId'].$delete({
           param: { memberId: memberId.toString() }
         }),
       logContext: 'removing team member',
-      onSuccess: () => {
-        this.getOrgTeam();
+      onSuccess: async () => {
+        if (refresh) await this.getOrgTeam();
       },
       onError: (result) => {
         snackbar.error(result.message);
