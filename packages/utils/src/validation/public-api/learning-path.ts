@@ -86,7 +86,7 @@ export const ZPublicApiUpdateLearningPath = z
       .boolean()
       .optional()
       .describe(
-        'Adds a slug if missing. Publishes its courses you teach or administer, except templates, compliance courses with no deadline and paid ones with no payment link.'
+        'Adds a missing slug. With course:write, publishes its courses you teach or administer, except templates, compliance with no deadline and paid ones with no link.'
       ),
     isPrivate: z
       .boolean()

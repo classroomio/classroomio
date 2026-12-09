@@ -73,11 +73,12 @@ function json(method: string, body: unknown) {
   return { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) };
 }
 
-function createTestApp() {
+function createTestApp(keyScopes: string[] = []) {
   return new Hono()
     .use('*', async (c, next) => {
       c.set('orgId', 'org-1');
       c.set('actorId', 'actor-1');
+      c.set('automationKey', { id: 'key-1', scopes: keyScopes } as never);
       await next();
     })
     .route('/', v1LearningPathsRouter);
@@ -103,7 +104,29 @@ describe('v1 learning-paths routes', () => {
       'actor-1',
       { pathId: PATH_ID },
       { name: 'Renamed' },
-      expect.any(String)
+      expect.objectContaining({ eventSource: expect.any(String) })
+    );
+  });
+
+  it.each([
+    { keyScopes: ['learning_path:write'], publishCourses: false },
+    { keyScopes: ['learning_path:write', 'course:write'], publishCourses: true },
+    { keyScopes: ['public_api:*'], publishCourses: true }
+  ])('PATCH publishes the path courses only for a key that may publish courses: $keyScopes', async (scenario) => {
+    mocks.updatePublicApiLearningPathService.mockResolvedValue({ id: PATH_ID, isPublished: true });
+
+    const response = await createTestApp(scenario.keyScopes).request(
+      `/${PATH_ID}`,
+      json('PATCH', { isPublished: true })
+    );
+
+    expect(response.status).toBe(200);
+    expect(mocks.updatePublicApiLearningPathService).toHaveBeenCalledWith(
+      'org-1',
+      'actor-1',
+      { pathId: PATH_ID },
+      { isPublished: true },
+      expect.objectContaining({ publishCourses: scenario.publishCourses })
     );
   });
 
@@ -242,7 +265,7 @@ describe('v1 learning-paths routes', () => {
         'actor-1',
         { pathId: PATH_ID },
         body,
-        expect.any(String)
+        expect.objectContaining({ eventSource: expect.any(String) })
       );
     });
 

@@ -39,10 +39,9 @@ import {
 import type { TLearningPath } from '@cio/db/types';
 import type { DbOrTxClient } from '@cio/db/drizzle';
 import { JOB_NAMES, QUEUE_NAMES, getQueue, getQueueJobEnvelope, type JobEnvelope } from '@cio/jobs';
-import type { TEventSource } from '@cio/core/services/posthog';
 
 import { scheduleLearningPathProgressSync } from './progress-sync-jobs';
-import { publishPathCourses } from './publish-courses';
+import { publishPathCourses, type TPathCoursePublishOptions } from './publish-courses';
 import { orgHasCertificatesEnabled } from '@api/utils/plan-features';
 
 export interface TLearningPathDetail extends TLearningPath {
@@ -299,14 +298,15 @@ function sanitizeLearningPathEmailHtml(data: TUpdateLearningPath): TUpdateLearni
 
 /**
  * Updates learning path properties. The welcome and certificate email HTML is sanitized before it is stored.
- * Publishing an unpublished path also publishes its courses (see `publishPathCourses`).
+ * Publishing an unpublished path also publishes its courses (see `publishPathCourses`) unless
+ * `publishOptions.publishCourses` is false, as it is for an API key that may not publish courses.
  */
 export async function updateLearningPathService(
   pathId: string,
   userId: string,
   data: TUpdateLearningPath,
   orgRoles?: Record<string, number>,
-  eventSource: TEventSource = 'dashboard'
+  publishOptions: TPathCoursePublishOptions = { eventSource: 'dashboard', publishCourses: true }
 ): Promise<TLearningPath> {
   try {
     const { updated, sequentialUnlockChanged, certificateEnabled, publishedNow } = await db.transaction(async (tx) => {
@@ -362,8 +362,8 @@ export async function updateLearningPathService(
       return { updated, sequentialUnlockChanged, certificateEnabled, publishedNow };
     });
 
-    if (publishedNow) {
-      await publishPathCourses(updated.id, userId, eventSource);
+    if (publishedNow && publishOptions.publishCourses) {
+      await publishPathCourses(updated.id, userId, publishOptions.eventSource);
     }
 
     // Toggling sequential unlock changes which courses are locked for every member.

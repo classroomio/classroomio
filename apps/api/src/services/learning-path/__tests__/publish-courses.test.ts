@@ -83,11 +83,27 @@ describe('publishPathCourses', () => {
       throw new AppError('Paid courses require a payment link', ErrorCodes.VALIDATION_ERROR, 400);
     });
 
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
     const published = await publishPathCourses('path-1', 'user-1', 'mcp');
 
     expect(published).toEqual(['c2']);
     expect(mocks.emitCoursePublishWebhookEvent).toHaveBeenCalledTimes(1);
     expect(mocks.emitCoursePublishWebhookEvent).toHaveBeenCalledWith('c2', 'published', 'user-1');
+    expect(consoleError).not.toHaveBeenCalled();
+  });
+
+  it('logs an internal publish failure with the course id', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    mocks.listLearningPathCourses.mockResolvedValue([pathCourse('c1', false), pathCourse('c2', false)]);
+    mocks.updateCourse.mockImplementationOnce(async () => {
+      throw new AppError('connection reset', ErrorCodes.INTERNAL_ERROR, 500);
+    });
+
+    const published = await publishPathCourses('path-1', 'user-1', 'dashboard');
+
+    expect(published).toEqual(['c2']);
+    expect(consoleError).toHaveBeenCalledWith('publishPathCourse error:', expect.objectContaining({ courseId: 'c1' }));
   });
 
   it('returns no courses instead of throwing when the path courses cannot be read', async () => {

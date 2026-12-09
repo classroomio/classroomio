@@ -54,7 +54,7 @@ The API imports `createMcpServer` and `ClassroomIoApiClient` from `@classroomio/
 1. The agent owns reasoning.
 2. The MCP package owns transport and input validation.
 3. ClassroomIO API remains the trust boundary for auth, validation, and persistence.
-4. New courses start unpublished. `publish_course`, or publishing a learning path that contains them (courses the key creator teaches or administers), makes a course visible to students. Publishing a path skips the go-live readiness check that `publish_course` runs.
+4. New courses start unpublished. `publish_course`, or publishing a learning path that contains them (courses the key creator teaches or administers, when the key has `course:write`), makes a course visible to students. Publishing a path skips the go-live readiness check that `publish_course` runs.
 5. Agents write directly into the course; lesson version history lets the team review or undo changes to lesson content and blocks.
 
 ## Tool Surface
@@ -372,8 +372,8 @@ They call `/public-api/v1/learning-paths`. Path tools work with UUIDs or 8-chara
 | --- | --- | --- |
 | `list_org_learning_paths` | read | paged (`page`, `limit`, `search`, `status`, `enrollment`, `completion`, `sort`, `order`); `status` is `published`, `unpublished` or `private`; returns `{ data, pagination }` |
 | `get_learning_path` | read | settings, ordered course IDs, curriculum (each course with `isPublished`), student and certificate counts |
-| `create_learning_path` | write | always created **unpublished**; publish with `update_learning_path`, which also publishes the courses in it that the key creator teaches or administers |
-| `update_learning_path` | write, idempotent | name, description, slug, price and currency, unlock and enrollment settings, welcome email, certificate, cover image, `isPublished`, `isPrivate` (hides the path from the landing page, catalog and Explore, removes its public page and turns self-enrollment off). Publishing an unpublished path also publishes its unpublished courses that the key creator teaches or administers; templates, compliance courses without a deadline and paid courses without a payment link stay unpublished |
+| `create_learning_path` | write | always created **unpublished**; publish with `update_learning_path`, which also publishes the courses in it that the key creator teaches or administers when the key has `course:write` |
+| `update_learning_path` | write, idempotent | name, description, slug, price and currency, unlock and enrollment settings, welcome email, certificate, cover image, `isPublished`, `isPrivate` (hides the path from the landing page, catalog and Explore, removes its public page and turns self-enrollment off). Publishing an unpublished path also publishes its unpublished courses that the key creator teaches or administers, when the key has `course:write`; templates, compliance courses without a deadline and paid courses without a payment link stay unpublished |
 | `update_learning_path_landing_page` | write, idempotent | landing page copy only |
 | `delete_learning_path` | destructive | revokes the course access the path granted; progress and other enrollments stay |
 | `list_learning_path_available_courses` | read | active courses not yet in the path (PUBLIC-type ones are listed but can't be added; a tutor sees only courses they are a member of); paged |
@@ -787,7 +787,7 @@ Expected tool sequence:
 
 Result:
 
-- a learning path is created unpublished (publish it with `update_learning_path`; this also publishes the courses in it that the key creator teaches or administers)
+- a learning path is created unpublished (publish it with `update_learning_path`; this also publishes the courses in it that the key creator teaches or administers, when the key has `course:write`)
 - courses are linked in order
 
 ### Flow 9: Add courses to a live learning path
@@ -873,4 +873,4 @@ Supported `questionTypeId` values for exercise payloads:
 
 ## Recommended Agent Behavior
 
-Read the course with `get_course_structure` before editing it, change only the affected items with the direct tools, and leave publishing to `publish_course` when the user asks for it. Treat publishing a learning path the same way, since it also publishes the path's courses. Lesson content and block changes are saved in version history, so a wrong edit to them can be reviewed and undone there.
+Read the course with `get_course_structure` before editing it, change only the affected items with the direct tools, and leave publishing to `publish_course` when the user asks for it. Treat publishing a learning path the same way, since with `course:write` it also publishes the path's courses. Lesson content and block changes are saved in version history, so a wrong edit to them can be reviewed and undone there.

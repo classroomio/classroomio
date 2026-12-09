@@ -29,12 +29,18 @@ async function publishPathCourse(
 
     return true;
   } catch (error) {
-    if (!(error instanceof AppError)) {
-      console.error('publishPathCourse error:', error);
+    const isPublishRefusal = error instanceof AppError && error.statusCode < 500;
+    if (!isPublishRefusal) {
+      console.error('publishPathCourse error:', { courseId: pathCourse.courseId, error });
     }
 
     return false;
   }
+}
+
+export interface TPathCoursePublishOptions {
+  eventSource: TEventSource;
+  publishCourses: boolean;
 }
 
 /**

@@ -568,9 +568,31 @@ describe('learning-path services', () => {
       });
       mocks.updateLearningPath.mockImplementation(async (id: string, data: object) => ({ id, ...data }));
 
-      await updateLearningPathService(mockUuid, 'user-admin', { isPublished: true }, adminRoles, 'public_api');
+      await updateLearningPathService(mockUuid, 'user-admin', { isPublished: true }, adminRoles, {
+        eventSource: 'public_api',
+        publishCourses: true
+      });
 
       expect(mocks.publishPathCourses).toHaveBeenCalledWith(mockUuid, 'user-admin', 'public_api');
+    });
+
+    it('publishes only the path when the caller may not publish courses', async () => {
+      mocks.getLearningPathById.mockResolvedValue({
+        id: mockUuid,
+        organizationId: 'org-1',
+        name: 'AI',
+        slug: 'ai',
+        isPublished: false
+      });
+      mocks.updateLearningPath.mockImplementation(async (id: string, data: object) => ({ id, ...data }));
+
+      const updated = await updateLearningPathService(mockUuid, 'user-admin', { isPublished: true }, adminRoles, {
+        eventSource: 'public_api',
+        publishCourses: false
+      });
+
+      expect(updated.isPublished).toBe(true);
+      expect(mocks.publishPathCourses).not.toHaveBeenCalled();
     });
 
     it('leaves course publish states alone when the path was already published', async () => {
