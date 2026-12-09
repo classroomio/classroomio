@@ -1300,7 +1300,7 @@ export async function getUserAnalytics(userId: string, orgId: string) {
     const lastSeen = await getLastLogin(orgId, userId);
 
     // Get courses for this org where user is enrolled
-    const courses = await getEnrolledCourses({ orgId, profileId: userId });
+    const courses = await getEnrolledCourses({ orgId, profileId: userId, includeUnopenable: true });
 
     // Build analytics data for each course
     const coursesWithStats = await Promise.all(

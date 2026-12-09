@@ -12,6 +12,7 @@ import {
   latestComplianceCte,
   learnerCourseProgressCtes
 } from '../course/learner-progress';
+import { courseOpensForMemberSql } from '../course/learner-access';
 import { isUpcomingSessionLessonSql } from '../course/session';
 import {
   getPathPreviewCourses,
@@ -110,7 +111,8 @@ function feedRowIsCompleteSql(): SQL {
 /**
  * Rows of the student's learning feed: one per path membership, and one per
  * course they take on their own (a live grant, outside every path they are
- * in, and not `enrollOnlyInLearningPath`). Progress is read at query time from
+ * in, not `enrollOnlyInLearningPath`, and published unless they are on its
+ * team). Progress is read at query time from
  * `lesson_completion` and `submission`, so joining or leaving a path moves the
  * same completed work between the path row and the course row. A path's
  * completed-courses count is what completion evaluation recorded, like the
@@ -142,6 +144,7 @@ function enrolledFeedSql(orgId: string, profileId: string): SQL {
       JOIN ${schema.group} g ON g.id = c.group_id AND g.organization_id = ${orgId}
       WHERE ceg.profile_id = ${profileId}
         AND ceg.revoked_at IS NULL
+        AND ${courseOpensForMemberSql(profileId, sql`c`)}
         AND NOT EXISTS (SELECT 1 FROM path_courses pc WHERE pc.course_id = ceg.course_id)
       GROUP BY ceg.course_id
     ),

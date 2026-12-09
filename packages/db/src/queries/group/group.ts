@@ -9,6 +9,7 @@ import { AppError, ErrorCodes } from '@cio/utils/errors';
 import { membershipKey } from '@cio/utils';
 import { chunk } from '@cio/utils/functions/array';
 import { db, type DbOrTxClient } from '@db/drizzle';
+import { courseGrantIsLiveSql } from '../course/learner-access';
 
 const GROUP_MEMBER_INSERT_CHUNK_SIZE = 500;
 
@@ -586,24 +587,16 @@ export const getCourseMemberAccess = async (
   dbClient: DbOrTxClient = db
 ): Promise<CourseAccessContext> => {
   const orgMembership = alias(schema.organizationmember, 'org_membership');
+  const liveGrant = courseGrantIsLiveSql({ courseId, profileId, groupmemberId: schema.groupmember.id }).as(
+    'hasLiveGrant'
+  );
 
   const result = await dbClient
     .select({
       groupMemberId: schema.groupmember.id,
       roleId: schema.groupmember.roleId,
       orgAdminId: schema.organizationmember.id,
-      hasLiveGrant: sql<boolean>`EXISTS (
-        SELECT 1 FROM ${schema.courseEnrollmentGrant} ceg
-        WHERE ceg.course_id = ${courseId}
-          AND ceg.profile_id = ${profileId}
-          AND ceg.revoked_at IS NULL
-      ) OR (
-        ${schema.groupmember.id} IS NOT NULL AND NOT EXISTS (
-          SELECT 1 FROM ${schema.courseEnrollmentGrant} ceg
-          WHERE ceg.course_id = ${courseId}
-            AND ceg.profile_id = ${profileId}
-        )
-      )`.as('hasLiveGrant')
+      hasLiveGrant: liveGrant
     })
     .from(schema.course)
     .innerJoin(schema.group, eq(schema.course.groupId, schema.group.id))

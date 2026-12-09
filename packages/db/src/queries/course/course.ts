@@ -36,6 +36,7 @@ import { toContainsPattern } from '@db/utils/like-pattern';
 import { contentWriteBumpsTimestamp } from './content-timestamp';
 import { getCourseContentItems, type CourseContentItemRow } from './content';
 import { isActivityCompletedSql, isExerciseCompletedSql } from './progression';
+import { courseGrantIsLiveSql, courseOpensForMemberSql } from './learner-access';
 import { getUpcomingSessionsForCourseIds, type CourseUpcomingSession } from './session';
 import { resolveCourseBannerImage } from '@cio/utils/functions';
 
@@ -1374,11 +1375,20 @@ interface GetEnrolledCoursesOptions {
    * groupmember/program listing. Requires the grant backfill to have run.
    */
   nonPathOnly?: boolean;
+  /**
+   * When true, also returns enrollments the student cannot open right now
+   * (unpublished courses, revoked grants), for staff reading a student's record.
+   * Defaults to false: learner-facing lists only show courses that open.
+   */
+  includeUnopenable?: boolean;
 }
 
 /**
  * Gets enrolled courses for a student in an organization
- * Returns courses where the student is enrolled with lesson_count and progress_rate
+ * Returns courses where the student is enrolled with lesson_count and progress_rate,
+ * leaving out any the student could not open unless `includeUnopenable` is set:
+ * unpublished courses they are not on the team of, and courses whose enrollment
+ * grants were all revoked
  * @param options.orgId Organization ID
  * @param options.profileId Student's profile ID
  * @returns Array of courses with student-level data including progress
@@ -1386,7 +1396,8 @@ interface GetEnrolledCoursesOptions {
 export const getEnrolledCourses = async ({
   orgId,
   profileId,
-  nonPathOnly = false
+  nonPathOnly = false,
+  includeUnopenable = false
 }: GetEnrolledCoursesOptions): Promise<TStudentCourse[]> => {
   try {
     const latestComplianceCycles = db
@@ -1400,12 +1411,27 @@ export const getEnrolledCourses = async ({
       .groupBy(schema.courseCompletionRecord.courseId, schema.courseCompletionRecord.profileId)
       .as('latest_enrolled_course_compliance_cycles');
 
+    const liveGrant = courseGrantIsLiveSql({
+      courseId: schema.course.id,
+      profileId,
+      groupmemberId: schema.groupmember.id
+    });
+    const holdsDirectAccess = includeUnopenable
+      ? isNotNull(schema.groupmember.id)
+      : and(
+          isNotNull(schema.groupmember.id),
+          or(inArray(schema.groupmember.roleId, [ROLE.ADMIN, ROLE.TUTOR]), liveGrant)
+        );
+    const opensForMember = includeUnopenable ? undefined : courseOpensForMemberSql(profileId);
+
     // Single query covering both access paths:
     //   1. Direct enrollment: student has a groupmember row for the course's group
+    //      and either a team role or a live enrollment grant
     //   2. Program membership: student is a program_member of a program that contains the course
     //
     // Profile filters are pushed into each LEFT JOIN's ON clause so the database
-    // can filter early. The WHERE then requires at least one path to have matched.
+    // can filter early. The WHERE then requires at least one path to have matched,
+    // the same checks `courseMemberOrGraderMiddleware` and `getCourse` apply when the course opens.
     // GROUP BY course.id deduplicates courses accessible via both paths simultaneously.
     // exercisesCompleted uses a profileId-based subquery so it doesn't depend on
     // the outer groupmember join (which may be NULL for program-only access).
@@ -1504,7 +1530,8 @@ export const getEnrolledCourses = async ({
           eq(schema.group.organizationId, orgId),
           eq(schema.course.status, 'ACTIVE'),
           eq(schema.course.isTemplate, false),
-          or(isNotNull(schema.groupmember.id), isNotNull(schema.programMember.id)),
+          or(holdsDirectAccess, isNotNull(schema.programMember.id)),
+          opensForMember,
           ...(nonPathOnly
             ? [
                 eq(schema.course.enrollOnlyInLearningPath, false),
