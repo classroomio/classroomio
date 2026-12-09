@@ -144,7 +144,7 @@ export function registerLearningPathTools(server: McpServer, apiClient: Classroo
 
   registerJsonTool(
     'update_learning_path',
-    `Update a learning path's name, description, slug, price, unlock and enrollment settings, welcome email, certificate, cover image or publish state. ${PATH_TEAM_RULE}`,
+    `Update a learning path's name, description, slug, price, unlock and enrollment settings, welcome email, certificate, cover image, publish state or privacy. A private path (isPrivate true) is hidden from the landing page, catalog and Explore and has no public page, whether or not it is published, and students cannot enroll themselves: they join only through an invite link or when staff add them (for example with add_learning_path_members). ${PATH_TEAM_RULE}`,
     ZUpdateLearningPathToolInput,
     WRITE_IDEMPOTENT,
     async (args) => {

@@ -453,8 +453,15 @@
     {
       "idx": 64,
       "version": "7",
+      "when": 1796808244568,
+      "tag": "0064_learning_path_is_private",
+      "breakpoints": true
+    },
+    {
+      "idx": 65,
+      "version": "7",
       "when": 1796829995600,
-      "tag": "0064_data_query",
+      "tag": "0065_data_query",
       "breakpoints": true
     }
   ]

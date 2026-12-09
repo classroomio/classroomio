@@ -9328,7 +9328,8 @@
       "actions_menu_aria": "Ações de caminho",
       "updated_at": "Atualizado em {date}",
       "published": "Publicado",
-      "unpublished": "Não publicado"
+      "unpublished": "Não publicado",
+      "private": "Privado"
     },
     "course": {
       "part_of": "Parte de",
@@ -9644,11 +9645,16 @@
         "access": "Quando desativado, os alunos só podem participar por link de convite ou ao serem adicionados em {people}.",
         "access_people": "Pessoas",
         "enabled": "Ativado",
-        "disabled": "Desativado"
+        "disabled": "Desativado",
+        "private_blocked": "Os alunos não podem se inscrever sozinhos em um caminho privado. Torne o caminho público para ativar esta opção."
+      },
+      "private": {
+        "label": "Caminho privado",
+        "description": "Oculto da sua página inicial, do catálogo e do explorar. Os alunos não podem se inscrever sozinhos; eles entram apenas por um link de convite ou quando você os inscreve."
       },
       "publishing": {
         "legend": "Publicação",
-        "desc": "Torne esta trilha de aprendizagem visível para os alunos.",
+        "desc": "Torne esta trilha de aprendizagem visível para os alunos. Caminhos privados nunca aparecem na sua página inicial.",
         "published": "Publicado",
         "unpublished": "Não publicado"
       },
@@ -9684,6 +9690,7 @@
         "all": "Total",
         "published": "Publicados",
         "unpublished": "Não publicado",
+        "private": "Privado",
         "no_learners": "Ainda sem alunos",
         "enrollment_1_49": "1–49",
         "enrollment_50_plus": "50+",
@@ -9796,7 +9803,8 @@
       "coming_soon": {
         "title": "{tab} — Em breve",
         "description": "Esta aba do espaço de trabalho estará disponível na Fase 3. O gerenciamento e a configuração do curso estão totalmente funcionais nesta versão."
-      }
+      },
+      "private_no_site": "Caminhos privados não têm página pública."
     },
     "context_menu": {
       "open": "Abrir",

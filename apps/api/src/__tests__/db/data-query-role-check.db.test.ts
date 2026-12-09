@@ -14,7 +14,7 @@ import {
 import { assertSuperuserTestDatabase, rejectionOf } from './data-query-helpers';
 
 /**
- * Before running data queries, the run layer checks that `cio_query` still has only what migration 0064 gave it.
+ * Before running data queries, the run layer checks that `cio_query` still has only what migration 0065 gave it.
  * Role changes run in rolled-back transactions, except where a separate pool must see them: those grant a privilege
  * in this database only, and revoke it afterwards.
  */

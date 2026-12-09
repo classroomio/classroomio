@@ -374,10 +374,10 @@ They call `/public-api/v1/learning-paths`. Path tools work with UUIDs or 8-chara
 
 | Tool | Access | Notes |
 | --- | --- | --- |
-| `list_org_learning_paths` | read | paged (`page`, `limit`, `search`, `status`, `enrollment`, `completion`, `sort`, `order`); returns `{ data, pagination }` |
+| `list_org_learning_paths` | read | paged (`page`, `limit`, `search`, `status`, `enrollment`, `completion`, `sort`, `order`); `status` is `published`, `unpublished` or `private`; returns `{ data, pagination }` |
 | `get_learning_path` | read | settings, ordered course IDs, curriculum, student and certificate counts |
 | `create_learning_path` | write | always created **unpublished**; publish with `update_learning_path` |
-| `update_learning_path` | write, idempotent | name, description, slug, price and currency, unlock and enrollment settings, welcome email, certificate, cover image, `isPublished` |
+| `update_learning_path` | write, idempotent | name, description, slug, price and currency, unlock and enrollment settings, welcome email, certificate, cover image, `isPublished`, `isPrivate` (hides the path from the landing page, catalog and Explore, removes its public page and turns self-enrollment off) |
 | `update_learning_path_landing_page` | write, idempotent | landing page copy only |
 | `delete_learning_path` | destructive | revokes the course access the path granted; progress and other enrollments stay |
 | `list_learning_path_available_courses` | read | active courses not yet in the path (PUBLIC-type ones are listed but can't be added; a tutor sees only courses they are a member of); paged |
@@ -402,7 +402,7 @@ Scopes: `learning_path:read` for reads, `learning_path:write` for writes, which 
 Who the key acts as:
 
 - Most path tools need the API key creator to be an org admin or a tutor on the path, otherwise 403.
-- `get_learning_path` also works for any active member of the path (an org tutor who is only a student on an unpublished path gets 404).
+- `get_learning_path` also works for any active member of the path, including an org tutor who is only a student on it; for anyone who is not a tutor on the path or an org admin, `certificatesIssued` is 0.
 - Creating and deleting a path is org-admin only.
 - Adding, promoting, demoting or removing a tutor needs an org admin.
 - Listing shows org admins every path and tutors only the paths they are a tutor on.

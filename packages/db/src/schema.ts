@@ -4373,6 +4373,7 @@ export const learningPath = pgTable(
     description: text().notNull(),
     coverImage: text('cover_image'),
     isPublished: boolean('is_published').default(false).notNull(),
+    isPrivate: boolean('is_private').default(false).notNull(),
     cost: bigint({ mode: 'number' })
       .default(sql`'0'`)
       .notNull(),
