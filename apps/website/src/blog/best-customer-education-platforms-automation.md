@@ -14,7 +14,7 @@ published: true
 
 ## The short answer
 
-> **Most automated overall:** ClassroomIO. Learning paths, automatic certificates, webhooks, Zapier, a REST API and an MCP server for AI agents, with published pricing from $39/month.
+> **Most automated overall:** ClassroomIO. Learning paths, automatic certificates, webhooks, Zapier, a REST API and an MCP server for AI agents, with published pricing from $39/month. Webhooks, Zapier, the REST API, verifiable certificates and learning paths start on the $79/month Growth plan.
 
 > **Most automated for large enterprise:** Skilljar, if you have the budget and a Salesforce-heavy stack.
 
