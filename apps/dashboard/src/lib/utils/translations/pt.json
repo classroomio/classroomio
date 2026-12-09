@@ -5290,6 +5290,42 @@
         "confirm_title": "Convidar alunos para a equipe?",
         "confirm_description": "Estas pessoas já são alunos desta organização: {emails}. Deseja convidá-las como {role}? A função delas só mudará após aceitarem o convite.",
         "existing": "Estas pessoas já fazem parte da equipe: {members}. Use o seletor de função em Membros da equipe para alterar a função delas."
+      },
+      "members": {
+        "search_placeholder": "Pesquisar por nome ou e-mail",
+        "all_roles": "Todas as funções",
+        "tabs": {
+          "all": "Todos",
+          "active": "Ativos",
+          "pending": "Pendentes"
+        },
+        "columns": {
+          "member": "Membro",
+          "role": "Função",
+          "actions": "Ações",
+          "last_activity": "Última atividade"
+        },
+        "status": {
+          "active_now": "Ativo agora",
+          "never": "Nunca",
+          "sent": "Enviado {age}"
+        },
+        "select_all": "Selecionar todos os membros",
+        "select_row": "Selecionar {email}",
+        "row_actions": "Ações para {email}",
+        "revoke_invite": "Revogar convite",
+        "empty": "Nenhum membro da equipe corresponde aos seus filtros",
+        "pending_expiry": "Convites pendentes expiram 7 dias após o envio. Para enviar um novo, revogue o convite e convide a pessoa novamente.",
+        "bulk": {
+          "selected": "{count} selecionados",
+          "clear": "Limpar",
+          "remove": "Remover selecionados"
+        },
+        "remove_confirm": {
+          "title": "Remover {count, plural, =1 {membro da equipe} other {# membros da equipe}}?",
+          "description": "{count, plural, =1 {{email} perde} other {Estes # membros perdem}} o acesso a esta organização imediatamente. Você pode convidá-los novamente depois.",
+          "confirm": "Remover"
+        }
       }
     },
     "ai_credits": {

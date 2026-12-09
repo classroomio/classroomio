@@ -5290,6 +5290,42 @@
         "confirm_title": "Zaprosić uczniów do zespołu?",
         "confirm_description": "Te osoby są już uczniami w tej organizacji: {emails}. Czy wysłać im zaproszenie z rolą {role}? Ich rola zmieni się dopiero po zaakceptowaniu zaproszenia.",
         "existing": "Te osoby są już w zespole: {members}. Aby zmienić ich rolę, użyj wyboru roli na liście członków zespołu."
+      },
+      "members": {
+        "search_placeholder": "Szukaj po imieniu lub e-mailu",
+        "all_roles": "Wszystkie role",
+        "tabs": {
+          "all": "Wszyscy",
+          "active": "Aktywni",
+          "pending": "Oczekujący"
+        },
+        "columns": {
+          "member": "Członek",
+          "role": "Rola",
+          "actions": "Akcje",
+          "last_activity": "Ostatnia aktywność"
+        },
+        "status": {
+          "active_now": "Aktywny teraz",
+          "never": "Nigdy",
+          "sent": "Wysłano {age}"
+        },
+        "select_all": "Zaznacz wszystkich członków",
+        "select_row": "Zaznacz {email}",
+        "row_actions": "Akcje dla {email}",
+        "revoke_invite": "Cofnij zaproszenie",
+        "empty": "Żaden członek zespołu nie pasuje do filtrów",
+        "pending_expiry": "Oczekujące zaproszenia wygasają 7 dni po wysłaniu. Aby wysłać nowe, cofnij zaproszenie i zaproś tę osobę ponownie.",
+        "bulk": {
+          "selected": "Zaznaczono: {count}",
+          "clear": "Wyczyść",
+          "remove": "Usuń zaznaczonych"
+        },
+        "remove_confirm": {
+          "title": "Usunąć {count, plural, =1 {członka zespołu} other {członków zespołu (#)}}?",
+          "description": "{count, plural, =1 {{email} natychmiast traci} other {Ci członkowie (#) natychmiast tracą}} dostęp do tej organizacji. Możesz ich później zaprosić ponownie.",
+          "confirm": "Usuń"
+        }
       }
     },
     "ai_credits": {

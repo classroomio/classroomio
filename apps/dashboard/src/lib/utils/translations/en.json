@@ -993,6 +993,42 @@
         "confirm_title": "Invite Students to the team?",
         "confirm_description": "These people are already Students in this organization: {emails}. Send them an invitation to become {role}? Their role will change only after they accept.",
         "existing": "Already on the team: {members}. Use the role control in Team members to change their role."
+      },
+      "members": {
+        "search_placeholder": "Search by name or email",
+        "all_roles": "All roles",
+        "tabs": {
+          "all": "All",
+          "active": "Active",
+          "pending": "Pending"
+        },
+        "columns": {
+          "member": "Member",
+          "role": "Role",
+          "actions": "Actions",
+          "last_activity": "Last activity"
+        },
+        "status": {
+          "active_now": "Active now",
+          "never": "Never",
+          "sent": "Sent {age}"
+        },
+        "select_all": "Select all members",
+        "select_row": "Select {email}",
+        "row_actions": "Actions for {email}",
+        "revoke_invite": "Revoke invite",
+        "empty": "No team members match your filters",
+        "pending_expiry": "Pending invites expire 7 days after they’re sent. To send a new one, revoke the invite and invite the person again.",
+        "bulk": {
+          "selected": "{count} selected",
+          "clear": "Clear",
+          "remove": "Remove selected"
+        },
+        "remove_confirm": {
+          "title": "Remove {count, plural, =1 {team member} other {# team members}}?",
+          "description": "{count, plural, =1 {{email} loses} other {These # members lose}} access to this organization immediately. You can invite them again later.",
+          "confirm": "Remove"
+        }
       }
     },
     "auth": {

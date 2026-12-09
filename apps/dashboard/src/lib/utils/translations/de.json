@@ -5290,6 +5290,42 @@
         "confirm_title": "Studierende ins Team einladen?",
         "confirm_description": "{count, plural, =1 {Diese Person ist bereits Studierende in dieser Organisation: {emails}. Möchtest du sie als {role} einladen? Ihre Rolle ändert sich erst, wenn sie die Einladung annimmt.} other {Diese Personen sind bereits Studierende in dieser Organisation: {emails}. Möchtest du sie als {role} einladen? Ihre Rollen ändern sich erst, wenn sie die Einladung annehmen.}}",
         "existing": "Bereits im Team: {members}. Ändere ihre Rolle über die Rollenauswahl unter Teammitglieder."
+      },
+      "members": {
+        "search_placeholder": "Nach Name oder E-Mail suchen",
+        "all_roles": "Alle Rollen",
+        "tabs": {
+          "all": "Alle",
+          "active": "Aktiv",
+          "pending": "Ausstehend"
+        },
+        "columns": {
+          "member": "Mitglied",
+          "role": "Rolle",
+          "actions": "Aktionen",
+          "last_activity": "Letzte Aktivität"
+        },
+        "status": {
+          "active_now": "Jetzt aktiv",
+          "never": "Nie",
+          "sent": "Gesendet {age}"
+        },
+        "select_all": "Alle Mitglieder auswählen",
+        "select_row": "{email} auswählen",
+        "row_actions": "Aktionen für {email}",
+        "revoke_invite": "Einladung widerrufen",
+        "empty": "Keine Teammitglieder entsprechen deinen Filtern",
+        "pending_expiry": "Ausstehende Einladungen laufen 7 Tage nach dem Versand ab. Um eine neue zu senden, widerrufe die Einladung und lade die Person erneut ein.",
+        "bulk": {
+          "selected": "{count} ausgewählt",
+          "clear": "Aufheben",
+          "remove": "Auswahl entfernen"
+        },
+        "remove_confirm": {
+          "title": "{count, plural, =1 {Teammitglied} other {# Teammitglieder}} entfernen?",
+          "description": "{count, plural, =1 {{email} verliert} other {Diese # Mitglieder verlieren}} sofort den Zugriff auf diese Organisation. Du kannst sie später erneut einladen.",
+          "confirm": "Entfernen"
+        }
       }
     },
     "ai_credits": {
