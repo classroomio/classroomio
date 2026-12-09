@@ -5325,6 +5325,42 @@
         "confirm_description": "Những người này đã là học viên trong tổ chức: {emails}. Bạn có muốn mời họ với vai trò {role} không? Vai trò của họ chỉ thay đổi sau khi họ chấp nhận lời mời.",
         "existing": "Những người này đã có trong nhóm: {members}. Hãy dùng bộ chọn vai trò trong danh sách thành viên nhóm để thay đổi vai trò của họ."
       },
+      "members": {
+        "search_placeholder": "Tìm theo tên hoặc email",
+        "all_roles": "Tất cả vai trò",
+        "tabs": {
+          "all": "Tất cả",
+          "active": "Đang hoạt động",
+          "pending": "Đang chờ"
+        },
+        "columns": {
+          "member": "Thành viên",
+          "role": "Vai trò",
+          "actions": "Thao tác",
+          "last_activity": "Hoạt động gần nhất"
+        },
+        "status": {
+          "active_now": "Đang hoạt động",
+          "never": "Chưa bao giờ",
+          "sent": "Đã gửi {age}"
+        },
+        "select_all": "Chọn tất cả thành viên",
+        "select_row": "Chọn {email}",
+        "row_actions": "Thao tác cho {email}",
+        "revoke_invite": "Thu hồi lời mời",
+        "empty": "Không có thành viên nào khớp với bộ lọc",
+        "pending_expiry": "Lời mời đang chờ sẽ hết hạn sau 7 ngày kể từ khi gửi. Để gửi lời mời mới, hãy thu hồi lời mời và mời lại người đó.",
+        "bulk": {
+          "selected": "Đã chọn {count}",
+          "clear": "Xóa chọn",
+          "remove": "Xóa mục đã chọn"
+        },
+        "remove_confirm": {
+          "title": "Xóa {count, plural, =1 {thành viên} other {# thành viên}}?",
+          "description": "{count, plural, =1 {{email} sẽ mất} other {# thành viên này sẽ mất}} quyền truy cập tổ chức này ngay lập tức. Bạn có thể mời lại sau.",
+          "confirm": "Xóa"
+        }
+      },
       "seats": "({used} trên {limit} thành viên)",
       "seats_left": "{count, plural, =0 {Không còn chỗ trống} other {Còn # chỗ}}"
     },
@@ -5916,6 +5952,13 @@
   "invite": {
     "organization": {
       "page_title": "Tham gia cùng {orgName} trên ClassroomIO",
+      "heading": "Bạn đã được mời",
+      "description": "Hãy chấp nhận lời mời bên dưới để bắt đầu.",
+      "heading_expired": "Lời mời này đã hết hạn",
+      "heading_revoked": "Lời mời này đã bị thu hồi",
+      "heading_accepted": "Bạn đã tham gia rồi",
+      "heading_invalid": "Lời mời này không hợp lệ",
+      "ask_for_new_invite": "Hãy nhờ người đã mời bạn gửi lại một lời mời mới.",
       "invitation_student": "Bạn được mời vào {orgName} với vai trò học viên.",
       "invitation_teacher": "Bạn được mời vào {orgName} với vai trò giáo viên.",
       "invitation_admin": "Bạn được mời vào {orgName} với vai trò quản trị viên.",
@@ -5923,6 +5966,15 @@
       "email_line": "Email: {email}",
       "accept_button": "Chấp nhận lời mời",
       "go_to_dashboard": "Đi tới bảng điều khiển",
+      "invite_sent_to": "Lời mời được gửi tới",
+      "mismatch": {
+        "title": "Chuyển tài khoản để chấp nhận",
+        "description": "Lời mời này thuộc về một email khác. Hãy đăng nhập bằng email đó và chúng tôi sẽ đưa bạn quay lại đây.",
+        "signed_in_as": "Bạn đang đăng nhập bằng",
+        "stay_signed_in": "Giữ đăng nhập",
+        "switch_account": "Chuyển tài khoản",
+        "footer": "Muốn tham gia bằng tài khoản này? Hãy nhờ người mời gửi lại tới"
+      },
       "messages": {
         "email_mismatch": "Bạn đã đăng nhập bằng một email khác với lời mời này.",
         "expired": "Liên kết mời này đã hết hạn.",
@@ -7947,6 +7999,9 @@
     "row": {
       "heading": "Tạo một khóa học mới",
       "gallery": "Thư viện mẫu",
+      "gallery_options": "Tùy chọn thư viện mẫu",
+      "hide_gallery": "Ẩn thư viện",
+      "show_gallery": "Hiện thư viện",
       "yours": "Các khóa học của bạn",
       "blank": "Khóa học trống",
       "blank_subtitle": "Bắt đầu lại từ đầu"

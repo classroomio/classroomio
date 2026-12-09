@@ -917,6 +917,42 @@
         "confirm_description": "Queste persone sono già studenti di questa organizzazione: {emails}. Vuoi invitarle come {role}? Il loro ruolo cambierà solo dopo aver accettato l’invito.",
         "existing": "Queste persone fanno già parte del team: {members}. Usa il selettore del ruolo in Membri del team per modificare il loro ruolo."
       },
+      "members": {
+        "search_placeholder": "Cerca per nome o email",
+        "all_roles": "Tutti i ruoli",
+        "tabs": {
+          "all": "Tutti",
+          "active": "Attivi",
+          "pending": "In attesa"
+        },
+        "columns": {
+          "member": "Membro",
+          "role": "Ruolo",
+          "actions": "Azioni",
+          "last_activity": "Ultima attività"
+        },
+        "status": {
+          "active_now": "Attivo ora",
+          "never": "Mai",
+          "sent": "Inviato {age}"
+        },
+        "select_all": "Seleziona tutti i membri",
+        "select_row": "Seleziona {email}",
+        "row_actions": "Azioni per {email}",
+        "revoke_invite": "Revoca invito",
+        "empty": "Nessun membro del team corrisponde ai filtri",
+        "pending_expiry": "Gli inviti in attesa scadono 7 giorni dopo l’invio. Per inviarne uno nuovo, revoca l’invito e invita di nuovo la persona.",
+        "bulk": {
+          "selected": "{count} selezionati",
+          "clear": "Cancella",
+          "remove": "Rimuovi selezionati"
+        },
+        "remove_confirm": {
+          "title": "Rimuovere {count, plural, =1 {il membro del team} other {# membri del team}}?",
+          "description": "{count, plural, =1 {{email} perde} other {Questi # membri perdono}} subito l’accesso a questa organizzazione. Potrai invitarli di nuovo in seguito.",
+          "confirm": "Rimuovi"
+        }
+      },
       "seats": "({used} di {limit} membri)",
       "seats_left": "{count, plural, =0 {Nessun posto rimasto} one {# posto rimasto} other {# posti rimasti}}"
     },
@@ -7168,6 +7204,13 @@
   "invite": {
     "organization": {
       "page_title": "Giuntura {orgName} su ClassroomIO",
+      "heading": "Sei stato invitato",
+      "description": "Accetta l'invito qui sotto per iniziare.",
+      "heading_expired": "Questo invito è scaduto",
+      "heading_revoked": "Questo invito è stato revocato",
+      "heading_accepted": "Hai già aderito",
+      "heading_invalid": "Questo invito non è valido",
+      "ask_for_new_invite": "Chiedi a chi ti ha invitato di inviarti un nuovo invito.",
       "invitation_student": "Sei stato invitato a entrare {orgName} come studente.",
       "invitation_teacher": "Sei stato invitato a entrare {orgName} come insegnante.",
       "invitation_admin": "Sei stato invitato a entrare {orgName} come amministratore.",
@@ -7175,6 +7218,15 @@
       "email_line": "E-mail: {email}",
       "accept_button": "Accetta l'invito",
       "go_to_dashboard": "Vai alla dashboard",
+      "invite_sent_to": "Invito inviato a",
+      "mismatch": {
+        "title": "Cambia account per accettare",
+        "description": "Questo invito appartiene a un'altra email. Accedi con quella e ti riporteremo subito qui.",
+        "signed_in_as": "Hai effettuato l'accesso come",
+        "stay_signed_in": "Resta connesso",
+        "switch_account": "Cambia account",
+        "footer": "Volevi unirti con questo account? Chiedi a chi ti ha invitato di reinviarlo a"
+      },
       "messages": {
         "email_mismatch": "Hai effettuato l'accesso con un indirizzo email diverso da questo invito.",
         "expired": "Questo link di invito è scaduto.",
@@ -7947,6 +7999,9 @@
     "row": {
       "heading": "Crea un nuovo corso",
       "gallery": "Galleria di modelli",
+      "gallery_options": "Opzioni della galleria dei modelli",
+      "hide_gallery": "Nascondi galleria",
+      "show_gallery": "Mostra galleria",
       "yours": "I tuoi corsi",
       "blank": "Corso vuoto",
       "blank_subtitle": "Inizia da zero"

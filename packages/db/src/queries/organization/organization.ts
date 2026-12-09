@@ -926,6 +926,8 @@ export const getOrganizationTeam = async (orgId: string) => {
       email: schema.organizationmember.email,
       verified: schema.organizationmember.verified,
       roleId: schema.organizationmember.roleId,
+      lastActiveAt: schema.organizationmember.lastActiveAt,
+      invitedAt: schema.organizationmember.createdAt,
       profile: {
         id: schema.profile.id,
         fullname: schema.profile.fullname,
@@ -954,7 +956,9 @@ export const getOrganizationTeam = async (orgId: string) => {
     fullname: member.profile?.fullname || '',
     username: member.profile?.username ?? null,
     avatarUrl: member.profile?.avatarUrl || '',
-    locale: member.profile?.locale ?? null
+    locale: member.profile?.locale ?? null,
+    lastActiveAt: member.lastActiveAt ?? null,
+    invitedAt: member.invitedAt
   }));
 };
 

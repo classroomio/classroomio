@@ -288,7 +288,7 @@ export type TAddPathMembersResult =
       requested: number;
       enrolled?: number;
       invited?: number;
-      failed?: Array<{ email?: string; profileId?: string; reason: string }>;
+      failed?: Array<{ key: string; reason: string }>;
       /** Emails left alone because an active staff (ADMIN/TUTOR) invite already covers them. */
       skippedStaffInviteEmails?: string[];
     }

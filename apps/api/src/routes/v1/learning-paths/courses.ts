@@ -1,26 +1,74 @@
 import {
   ZPublicApiAddLearningPathCourses,
+  ZPublicApiAvailablePathCoursesQuery,
   ZPublicApiLearningPathCourseParam,
   ZPublicApiLearningPathParam,
   ZPublicApiReorderPathCourses
 } from '@cio/utils/validation/public-api';
 import {
   addCoursesToPublicApiLearningPathService,
+  listPublicApiAvailablePathCoursesService,
   removeCourseFromPublicApiPathService,
   reorderPublicApiPathCoursesService
 } from '@api/services/v1/learning-paths';
 
 import { Hono } from '@api/utils/hono';
 import { handlePublicApiError } from '@api/utils/errors';
-import { PathCourseResponseSchema, PathCoursesResponseSchema, ReorderPathCoursesResponseSchema } from './docs';
+import { errorResponses } from '@api/utils/openapi/responses';
+import {
+  AvailablePathCoursesResponseSchema,
+  LEARNING_PATH_COURSES_TAG,
+  PATH_TEAM_RULE,
+  PathCourseResponseSchema,
+  PathCoursesResponseSchema,
+  ReorderPathCoursesResponseSchema,
+  learningPathForbiddenResponses,
+  learningPathNotFoundResponse
+} from './docs';
 import { describeRoute, validator } from 'hono-openapi';
 
 export const v1LearningPathCoursesRouter = new Hono()
+  .get(
+    '/:pathId/available-courses',
+    describeRoute({
+      description: `List the organization's active courses not yet in a learning path, by title; PUBLIC-type ones are listed but cannot be added; ${PATH_TEAM_RULE}.`,
+      tags: [LEARNING_PATH_COURSES_TAG],
+      responses: {
+        200: {
+          description: 'Courses returned; a path tutor who is not an org admin only sees courses they are a member of',
+          content: {
+            'application/json': {
+              schema: AvailablePathCoursesResponseSchema
+            }
+          }
+        },
+        400: errorResponses.badRequest,
+        401: errorResponses.unauthorized,
+        403: learningPathForbiddenResponses.teamRead,
+        404: learningPathNotFoundResponse
+      }
+    }),
+    validator('param', ZPublicApiLearningPathParam),
+    validator('query', ZPublicApiAvailablePathCoursesQuery),
+    async (c) => {
+      try {
+        const orgId = c.get('orgId')!;
+        const actorId = c.get('actorId');
+        const params = c.req.valid('param');
+        const query = c.req.valid('query');
+        const result = await listPublicApiAvailablePathCoursesService(orgId, actorId, params, query);
+
+        return c.json({ success: true, data: result.items, pagination: result.pagination }, 200);
+      } catch (error) {
+        return handlePublicApiError(c, error, 'Failed to list available learning path courses');
+      }
+    }
+  )
   .put(
     '/:pathId/courses/order',
     describeRoute({
-      description: 'Reorder courses in a learning path',
-      tags: ['Learning Paths'],
+      description: `Reorder a learning path's courses by sending every course id in the new order; ${PATH_TEAM_RULE}.`,
+      tags: [LEARNING_PATH_COURSES_TAG],
       responses: {
         200: {
           description: 'Path courses reordered successfully',
@@ -30,10 +78,10 @@ export const v1LearningPathCoursesRouter = new Hono()
             }
           }
         },
-        400: { description: 'Invalid request body' },
-        401: { description: 'Unauthorized' },
-        403: { description: 'Forbidden' },
-        404: { description: 'Learning path not found' }
+        400: errorResponses.badRequest,
+        401: errorResponses.unauthorized,
+        403: learningPathForbiddenResponses.teamWrite,
+        404: learningPathNotFoundResponse
       }
     }),
     validator('param', ZPublicApiLearningPathParam),
@@ -61,8 +109,8 @@ export const v1LearningPathCoursesRouter = new Hono()
   .delete(
     '/:pathId/courses/:courseId',
     describeRoute({
-      description: 'Remove a course from a learning path',
-      tags: ['Learning Paths'],
+      description: `Remove a course from a learning path; members keep their access and progress in it; ${PATH_TEAM_RULE}.`,
+      tags: [LEARNING_PATH_COURSES_TAG],
       responses: {
         200: {
           description: 'Course removed successfully',
@@ -72,9 +120,10 @@ export const v1LearningPathCoursesRouter = new Hono()
             }
           }
         },
-        401: { description: 'Unauthorized' },
-        403: { description: 'Forbidden' },
-        404: { description: 'Learning path not found' }
+        400: errorResponses.badRequest,
+        401: errorResponses.unauthorized,
+        403: learningPathForbiddenResponses.teamWrite,
+        404: { description: 'Learning path not found, or the course is not in the path' }
       }
     }),
     validator('param', ZPublicApiLearningPathCourseParam),
@@ -100,8 +149,8 @@ export const v1LearningPathCoursesRouter = new Hono()
   .post(
     '/:pathId/courses',
     describeRoute({
-      description: 'Add courses to a learning path by id',
-      tags: ['Learning Paths'],
+      description: `Add courses to the end of a learning path and grant them to its students; ${PATH_TEAM_RULE}.`,
+      tags: [LEARNING_PATH_COURSES_TAG],
       responses: {
         200: {
           description: 'Courses added successfully',
@@ -111,10 +160,10 @@ export const v1LearningPathCoursesRouter = new Hono()
             }
           }
         },
-        400: { description: 'Invalid request body' },
-        401: { description: 'Unauthorized' },
-        403: { description: 'Forbidden' },
-        404: { description: 'Learning path not found' }
+        400: { description: 'Invalid body, or a course has the PUBLIC type, which paths cannot include' },
+        401: errorResponses.unauthorized,
+        403: learningPathForbiddenResponses.teamWrite,
+        404: { description: 'Learning path not found, or a course is not in this organization' }
       }
     }),
     validator('param', ZPublicApiLearningPathParam),

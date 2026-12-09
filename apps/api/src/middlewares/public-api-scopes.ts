@@ -34,7 +34,7 @@ const ORGANIZATION_DOMAIN_PATH = /^(?:\/public-api\/v1)?\/organization\/domain(?
 const ORGANIZATION_PATH = /^(?:\/public-api\/v1)?\/organization(?:\/|$)/;
 const ANALYTICS_QUERY_PATH = new RegExp(`^(?:/public-api/v1)?/analytics/${ORG_ANALYTICS_PAGE.slug}/query/?$`);
 const ANALYTICS_PATH =
-  /^(?:\/public-api\/v1)?(?:\/analytics|\/courses\/[^/]+\/analytics|\/cohorts\/[^/]+\/analytics|\/organization\/overview|\/audience\/[^/]+\/analytics)(?:\/|$)/;
+  /^(?:\/public-api\/v1)?(?:\/analytics|\/courses\/[^/]+\/analytics|\/cohorts\/[^/]+\/analytics|\/learning-paths\/[^/]+\/analytics|\/organization\/overview|\/audience\/[^/]+\/analytics)(?:\/|$)/;
 const MEDIA_PATH = /^(?:\/public-api\/v1)?\/assets(?:\/|$)/;
 const TAG_PATH = /^(?:\/public-api\/v1)?\/tags(?:\/|$)/;
 const COURSE_ITEM_PATH = /^(?:\/public-api\/v1)?\/courses\/[^/]+\/?$/;
@@ -49,8 +49,8 @@ export function getPublicApiRouteScope(method: string, path: string): TOrganizat
     return 'analytics:read';
   }
 
-  // The analytics pages of cohorts, the organization and the audience sit under paths the family rules below
-  // would claim, so they are mapped first.
+  // The analytics pages of cohorts, learning paths, the organization and the audience sit under paths the family
+  // rules below would claim, so they are mapped first.
   if (ANALYTICS_PATH.test(path) && isRead) {
     return 'analytics:read';
   }

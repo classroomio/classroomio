@@ -995,6 +995,42 @@
         "confirm_description": "{count, plural, =1 {この人はすでにこの組織の学生です: {emails}。{role} になるための招待を送信しますか？役割は、招待が承諾された後にのみ変更されます。} other {これらの人はすでにこの組織の学生です: {emails}。{role} になるための招待を送信しますか？役割は、招待が承諾された後にのみ変更されます。}}",
         "existing": "すでにチームに参加しています: {members}。チームメンバーの役割コントロールを使用して、役割を変更します。"
       },
+      "members": {
+        "search_placeholder": "名前またはメールアドレスで検索",
+        "all_roles": "すべてのロール",
+        "tabs": {
+          "all": "すべて",
+          "active": "アクティブ",
+          "pending": "保留中"
+        },
+        "columns": {
+          "member": "メンバー",
+          "role": "ロール",
+          "actions": "操作",
+          "last_activity": "最終アクティビティ"
+        },
+        "status": {
+          "active_now": "現在アクティブ",
+          "never": "なし",
+          "sent": "{age}に送信"
+        },
+        "select_all": "すべてのメンバーを選択",
+        "select_row": "{email} を選択",
+        "row_actions": "{email} の操作",
+        "revoke_invite": "招待を取り消す",
+        "empty": "フィルターに一致するチームメンバーはいません",
+        "pending_expiry": "保留中の招待は送信から7日後に期限切れになります。新しい招待を送るには、招待を取り消してから再度招待してください。",
+        "bulk": {
+          "selected": "{count}件選択中",
+          "clear": "クリア",
+          "remove": "選択したメンバーを削除"
+        },
+        "remove_confirm": {
+          "title": "{count, plural, =1 {チームメンバー} other {#人のチームメンバー}}を削除しますか？",
+          "description": "{count, plural, =1 {{email} は} other {この#人のメンバーは}}すぐにこの組織にアクセスできなくなります。後で再度招待できます。",
+          "confirm": "削除"
+        }
+      },
       "seats": "({limit} 人中 {used} 人のメンバー)",
       "seats_left": "{count, plural, =0 {空きシートはありません} other {残り # シート}}"
     },
@@ -7382,6 +7418,13 @@
   "invite": {
     "organization": {
       "page_title": "ClassroomIO で {orgName} に参加してください",
+      "heading": "招待されています",
+      "description": "始めるには、以下の招待を承諾してください。",
+      "heading_expired": "この招待は期限切れです",
+      "heading_revoked": "この招待は取り消されました",
+      "heading_accepted": "すでに参加しています",
+      "heading_invalid": "この招待は無効です",
+      "ask_for_new_invite": "招待した方に新しい招待を送ってもらってください。",
       "invitation_student": "あなたは学生として {orgName} に招待されました。",
       "invitation_teacher": "あなたは教師として {orgName} に招待されました。",
       "invitation_admin": "あなたは管理者として {orgName} に招待されました。",
@@ -7389,6 +7432,15 @@
       "email_line": "電子メール: {email}",
       "accept_button": "招待を承諾する",
       "go_to_dashboard": "ダッシュボードに移動",
+      "invite_sent_to": "招待の送信先",
+      "mismatch": {
+        "title": "アカウントを切り替えて承諾",
+        "description": "この招待は別のメールアドレス宛てです。そのアドレスでサインインすると、ここに戻れます。",
+        "signed_in_as": "サインイン中のアカウント",
+        "stay_signed_in": "サインインしたままにする",
+        "switch_account": "アカウントを切り替える",
+        "footer": "このアカウントで参加したい場合は、招待者に次のアドレスへ再送を依頼してください:"
+      },
       "messages": {
         "email_mismatch": "この招待とは別のメールアドレスでログインしています。",
         "expired": "この招待リンクの有効期限が切れています。",
@@ -8863,6 +8915,9 @@
     "row": {
       "heading": "新しいコースを作成する",
       "gallery": "テンプレートギャラリー",
+      "gallery_options": "テンプレートギャラリーのオプション",
+      "hide_gallery": "ギャラリーを非表示",
+      "show_gallery": "ギャラリーを表示",
       "yours": "あなたのコース",
       "blank": "ブランクコース",
       "blank_subtitle": "ゼロから始める"

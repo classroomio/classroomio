@@ -37,3 +37,6 @@ export type PlanChangeAccess =
   | { status: 'allowed'; subscriptionId: string; planName: string | null }
   | { status: 'forbidden' }
   | { status: 'no-subscription' };
+
+export type TeamMemberStatusTab = 'all' | 'active' | 'pending';
+export type TeamMemberRoleFilter = 'all' | 'admin' | 'tutor';
