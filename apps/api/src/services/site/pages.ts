@@ -8,15 +8,18 @@ import {
   listSiteBlockItems,
   listSitePages,
   repointSiteRedirects,
+  updateSiteChrome,
   updateSitePageSettings,
   upsertSiteRedirect
 } from '@cio/db/queries/site';
 import type { TSite, TSitePage } from '@cio/db/types';
 import { isReservedSiteSlug } from '@cio/utils/constants/site';
+import { syncHeaderPageLink } from '@cio/utils/site-builder';
 import { SITE_PAID_PAGE_LIMIT } from '@cio/utils/plans';
 import {
   SITE_DOCUMENT_VERSION,
   type TCreateSitePage,
+  type TSiteChrome,
   type TSitePageDocument,
   type TUpdateSitePageSettings
 } from '@cio/utils/validation/site';
@@ -26,6 +29,23 @@ import { assertSitePaid, isSitePaidOrg, requireSite, requireSitePage } from './c
 import { findSitePostAtPagePath } from './posts';
 
 const EMPTY_DOCUMENT: TSitePageDocument = { version: SITE_DOCUMENT_VERSION, sections: [] };
+
+const createNavItemId = () => crypto.randomUUID();
+
+/**
+ * Adds or removes the page's header link when its "show in navigation" flag is set, inside the caller's transaction.
+ */
+async function syncHeaderForPage(
+  site: TSite,
+  page: { slug: string; title: string },
+  show: boolean,
+  tx: Parameters<typeof updateSiteChrome>[2]
+) {
+  const chrome = site.draftChrome as TSiteChrome;
+  const nextChrome = syncHeaderPageLink(chrome, page, show, createNavItemId);
+
+  if (nextChrome !== chrome) await updateSiteChrome(site.id, nextChrome, tx);
+}
 
 async function assertSlugAvailable(site: TSite, slug: string, ownPageId?: string) {
   if (isReservedSiteSlug(slug)) {
@@ -121,6 +141,8 @@ export async function createSitePageService(orgId: string, actorProfileId: strin
 
     if (sourcePage) await copySiteBlockItems(sourcePage.id, page.id, tx);
 
+    if (input.showInNav) await syncHeaderForPage(site, page, true, tx);
+
     return page;
   });
 
@@ -164,6 +186,10 @@ export async function updateSitePageSettingsService(
       actorProfileId,
       tx
     );
+
+    if (updatedPage && settings.showInNav !== undefined && settings.showInNav !== page.showInNav) {
+      await syncHeaderForPage(site, updatedPage, settings.showInNav, tx);
+    }
 
     if (!isSlugChange) return updatedPage;
 

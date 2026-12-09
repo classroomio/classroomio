@@ -3,7 +3,8 @@ import {
   ZSitePageDocument,
   type TSiteBlockType,
   type TSitePageDocument,
-  type TSiteSection
+  type TSiteSection,
+  type TSiteSectionStyle
 } from '../validation/site';
 
 export type TSiteSectionSpacing = 'none' | 'sm' | 'md' | 'lg' | 'xl';
@@ -14,6 +15,8 @@ export type TSiteBuilderSectionOptions = {
   paddingY?: TSiteSectionSpacing;
   paddingYMobile?: TSiteSectionSpacing;
   width?: 'contained' | 'wide' | 'full';
+  animation?: TSiteSectionStyle['animation'];
+  decoration?: TSiteSectionStyle['decoration'];
   layout?: string;
   anchor?: string;
 };
@@ -68,7 +71,9 @@ export function createSiteDocumentBuilder(prefix: string) {
         desktop: options.paddingY ?? ('lg' as const),
         ...(options.paddingYMobile ? { mobile: options.paddingYMobile } : {})
       },
-      width: options.width ?? ('contained' as const)
+      width: options.width ?? ('contained' as const),
+      ...(options.animation ? { animation: options.animation } : {}),
+      ...(options.decoration ? { decoration: options.decoration } : {})
     },
     columns: columns.map((blocks) => ({ id: nextId('c'), kind: 'column' as const, blocks })),
     ...(options.layout ? { layout: { desktop: options.layout } } : {})

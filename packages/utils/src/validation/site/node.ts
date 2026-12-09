@@ -9,6 +9,7 @@ export const SITE_SECTION_BACKGROUNDS = ['none', 'surface', 'accent', 'dark'] as
 export const SITE_SECTION_SPACING = ['none', 'sm', 'md', 'lg', 'xl'] as const;
 export const SITE_SECTION_WIDTHS = ['contained', 'wide', 'full'] as const;
 export const SITE_SECTION_ANIMATIONS = ['none', 'fade', 'slide-up'] as const;
+export const SITE_SECTION_DECORATIONS = ['none', 'glow', 'grid', 'dots', 'aurora'] as const;
 export const SITE_SECTION_COLUMNS_MAX = 4;
 
 export const ZSiteAnchor = z.string().regex(/^[A-Za-z][A-Za-z0-9_-]{0,63}$/);
@@ -43,8 +44,9 @@ export const ZSiteSectionStyle = z.object({
   ]),
   paddingY: zSiteResponsive(z.enum(SITE_SECTION_SPACING)),
   width: z.enum(SITE_SECTION_WIDTHS),
-  animation: z.enum(SITE_SECTION_ANIMATIONS).optional()
+  animation: z.enum(SITE_SECTION_ANIMATIONS).optional(),
+  decoration: z.enum(SITE_SECTION_DECORATIONS).optional()
 });
 export type TSiteSectionStyle = z.infer<typeof ZSiteSectionStyle>;
 
-export const ZSiteBlockStyle = ZSiteSectionStyle.partial();
+export const ZSiteBlockStyle = ZSiteSectionStyle.omit({ decoration: true }).partial();

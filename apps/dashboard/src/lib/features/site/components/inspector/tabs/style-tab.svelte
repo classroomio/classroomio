@@ -4,6 +4,7 @@
     SITE_SECTION_ANIMATIONS,
     SITE_SECTION_BACKGROUNDS,
     SITE_SECTION_COLUMNS_MAX,
+    SITE_SECTION_DECORATIONS,
     SITE_SECTION_SPACING,
     SITE_SECTION_WIDTHS,
     type TSiteBlock,
@@ -71,9 +72,12 @@
     ...(block ? [{ value: DEFAULT_VALUE, label: $t('site.inspector.style.inherit') }] : []),
     ...SITE_SECTION_ANIMATIONS.map((value) => ({ value, label: $t(`site.inspector.style.animation.${value}`) }))
   ]);
+  const decorationOptions = $derived(
+    SITE_SECTION_DECORATIONS.map((value) => ({ value, label: $t(`site.inspector.style.decoration.${value}`) }))
+  );
   const columnOptions = $derived(COLUMN_COUNTS.map((count) => ({ value: String(count), label: String(count) })));
 
-  function setStyle(key: 'background' | 'width' | 'animation', value: string) {
+  function setStyle(key: 'background' | 'width' | 'animation' | 'decoration', value: string) {
     store.setStyle(node.id, key, value === DEFAULT_VALUE ? undefined : value, 'desktop');
   }
 
@@ -224,4 +228,16 @@
       onchange={(value) => setStyle('animation', value)}
     />
   </Field.Field>
+
+  {#if section}
+    <Field.Field>
+      <Field.Label>{$t('site.inspector.style.decoration_label')}</Field.Label>
+      <SelectControl
+        value={style?.decoration ?? 'none'}
+        options={decorationOptions}
+        ariaLabel={$t('site.inspector.style.decoration_label')}
+        onchange={(value) => setStyle('decoration', value)}
+      />
+    </Field.Field>
+  {/if}
 </div>

@@ -3,9 +3,11 @@
   import { invalidateAll } from '$app/navigation';
   import { page } from '$app/state';
   import { setSiteEditContext, type SiteNodeKind } from '@cio/ui/custom/site-builder';
+  import { findSiteBlock } from '@cio/utils/site-builder';
   import type { TSiteBlockData } from '@cio/utils/validation/site';
 
   import { mapSiteBlockData } from '$lib/site/map-data';
+  import { findInlineEditTarget, startInlineEdit } from '$lib/site/inline-edit';
   import { createPreviewBridge } from '$lib/site/preview-bridge';
   import SiteView from '$lib/site/site-view.svelte';
 
@@ -21,6 +23,8 @@
 
   const renderData = $derived(mapSiteBlockData(document, apiData, page.url.searchParams, page.url.pathname));
   let bridge: ReturnType<typeof createPreviewBridge> | undefined;
+  let cancelInlineEdit: (() => void) | null = null;
+  let lockedIds = new Set<string>();
 
   function findNode(id: string): HTMLElement | null {
     return globalThis.document.querySelector<HTMLElement>('[data-node-id="' + CSS.escape(id) + '"]');
@@ -36,6 +40,34 @@
       id: selectedId,
       rect: rect ? { top: rect.top, left: rect.left, width: rect.width, height: rect.height } : null
     });
+  }
+
+  function isInsideLockedNode(element: Element): boolean {
+    for (
+      let node = element.closest('[data-node-id]');
+      node;
+      node = node.parentElement?.closest('[data-node-id]') ?? null
+    ) {
+      if (lockedIds.has((node as HTMLElement).dataset.nodeId ?? '')) return true;
+    }
+
+    return false;
+  }
+
+  function handleDoubleClick(event: MouseEvent) {
+    const target = findInlineEditTarget(event.target);
+    const block = target ? findSiteBlock(document, target.blockId)?.block : undefined;
+
+    if (!target || !block || isInsideLockedNode(target.element)) return;
+
+    event.preventDefault();
+    cancelInlineEdit?.();
+
+    const stored = (block.props as Record<string, unknown>)[target.prop];
+
+    cancelInlineEdit = startInlineEdit(target, typeof stored === 'string' ? stored : '', (value) =>
+      bridge?.post({ type: 'inline:commit', id: target.blockId, prop: target.prop, value })
+    );
   }
 
   setSiteEditContext({
@@ -75,17 +107,22 @@
           selectedId = message.id;
         } else if (message.type === 'hover') {
           hoveredId = message.id;
+        } else if (message.type === 'locks') {
+          lockedIds = new Set(message.ids);
         }
       }
     });
 
     window.addEventListener('resize', reportSelectionRect);
     window.addEventListener('scroll', reportSelectionRect, true);
+    window.addEventListener('dblclick', handleDoubleClick);
     bridge.post({ type: 'ready', pageId: data.view.page.id });
 
     return () => {
       window.removeEventListener('resize', reportSelectionRect);
       window.removeEventListener('scroll', reportSelectionRect, true);
+      window.removeEventListener('dblclick', handleDoubleClick);
+      cancelInlineEdit?.();
       bridge?.destroy();
     };
   });

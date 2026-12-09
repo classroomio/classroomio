@@ -50,6 +50,8 @@ export class SiteEditorSession {
   previewCourseSlug = $state<string | null>(null);
   previewCourse = $state.raw<SiteCourseTemplateData | undefined>(undefined);
   previewToken = $state<string | null>(null);
+  previewTokenPageId = $state<string | null>(null);
+  previewApiData = $state.raw<SitePreviewPayload['data'] | null>(null);
   isLoading = $state(true);
   loadError = $state<string | null>(null);
 
@@ -177,18 +179,22 @@ export class SiteEditorSession {
 
     const isTokenStale = Date.now() - this.previewTokenIssuedAt > PREVIEW_TOKEN_REFRESH_MS;
 
-    if (!this.previewToken || isTokenStale) {
+    if (!this.previewToken || isTokenStale || this.previewTokenPageId !== page.id) {
       const result = await siteApi.createPreviewToken(page.id);
 
-      if (!result) return;
+      if (!result || this.page?.id !== page.id) return;
 
       this.previewToken = result.data.token;
+      this.previewTokenPageId = page.id;
       this.previewTokenIssuedAt = Date.now();
     }
 
     const payload: SitePreviewPayload | null = await sitePageApi.loadPreviewPayload(page.id, this.previewToken);
 
-    if (payload) this.previewData = toSiteRenderData(store.document, payload.data);
+    if (!payload || this.page?.id !== page.id) return;
+
+    this.previewApiData = payload.data;
+    this.previewData = toSiteRenderData(store.document, payload.data);
   }
 
   updateTheme(theme: TSiteTheme) {
@@ -256,22 +262,36 @@ export class SiteEditorSession {
     await goto(resolve(`${get(currentOrgPath)}/site/edit?page=${pageId}`, {}));
   }
 
+  /**
+   * Reloads the site overview and takes the server's draft chrome, which page create and settings calls can change when
+   * they add or remove the page's header link.
+   */
+  private async reloadSiteChrome() {
+    const overview = await siteApi.load();
+
+    if (overview && this.chromeStatus !== 'saving') this.chrome = overview.data.site.draftChrome as TSiteChrome;
+  }
+
   async createPage(body: CreateSitePageBody) {
+    await this.flushSiteSettings();
+
     const result = await sitePageApi.createPage(body);
 
     if (!result) return null;
 
-    await siteApi.load();
+    await this.reloadSiteChrome();
 
     return result.data;
   }
 
   async updatePageSettings(pageId: string, body: UpdateSitePageSettingsBody) {
+    await this.flushSiteSettings();
+
     const result = await sitePageApi.updateSettings(pageId, body);
 
     if (!result) return null;
 
-    await siteApi.load();
+    await this.reloadSiteChrome();
 
     if (this.page?.id === pageId) {
       this.page = {

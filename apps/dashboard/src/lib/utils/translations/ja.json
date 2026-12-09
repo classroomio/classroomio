@@ -6093,7 +6093,8 @@
         "course": "コース",
         "cohort": "コホート",
         "compliance": "コンプライアンス",
-        "learning": "学習の進捗状況"
+        "learning": "学習の進捗状況",
+        "site": "ウェブサイト"
       },
       "events": {
         "organization_invite_created": "チームへの招待が送信される",
@@ -6120,7 +6121,8 @@
         "cohort_member_added": "人がコホートに追加される",
         "cohort_member_removed": "人がコホートから削除される",
         "lesson_session_scheduled": "ライブセッションがスケジュールされているか、移動されています",
-        "course_payment_request_created": "学生がコース料金の支払いを要求する"
+        "course_payment_request_created": "学生がコース料金の支払いを要求する",
+        "site_form_submitted": "訪問者がウェブサイトのフォームを送信したとき"
       },
       "deliveries": {
         "title": "配信",
@@ -9796,6 +9798,10 @@
       "webhooks": {
         "read": "ワークスペースで最近のイベントを確認する",
         "write": "ワークスペースで発生したイベントを受信します"
+      },
+      "site": {
+        "read": "サイトのページとサイトテーマを表示",
+        "write": "サイトのページとテーマを未公開の変更として編集"
       }
     },
     "connect": {
@@ -9846,5 +9852,1878 @@
     "title_valid": "{status} 証明書",
     "title_not_found": "証明書が見つかりません",
     "title_verify": "証明書を検証する"
+  },
+  "site": {
+    "blocks": {
+      "heading": {
+        "name": "見出し",
+        "eyebrow": "アイブロウ",
+        "title": "タイトル",
+        "subtitle": "サブタイトル",
+        "level": "見出しレベル",
+        "level_option_1": "見出し1",
+        "level_option_2": "見出し2",
+        "level_option_3": "見出し3",
+        "size": "サイズ",
+        "size_option_md": "中",
+        "size_option_lg": "大",
+        "size_option_xl": "特大",
+        "size_option_2xl": "2倍特大",
+        "align": "配置",
+        "align_option_left": "左",
+        "align_option_center": "中央",
+        "align_option_right": "右",
+        "size_option_3xl": "ディスプレイ",
+        "effect": "テキスト効果",
+        "effect_option_none": "なし",
+        "effect_option_gradient": "グラデーション"
+      },
+      "rich-text": {
+        "name": "リッチテキスト",
+        "html": "HTML",
+        "align": "配置",
+        "align_option_left": "左",
+        "align_option_center": "中央",
+        "align_option_right": "右"
+      },
+      "button-group": {
+        "name": "ボタングループ",
+        "items": "項目",
+        "align": "配置",
+        "align_option_left": "左",
+        "align_option_center": "中央",
+        "align_option_right": "右"
+      },
+      "image": {
+        "name": "画像",
+        "image": "画像",
+        "ratio": "アスペクト比",
+        "ratio_option_16/9": "16:9",
+        "ratio_option_4/3": "4:3",
+        "ratio_option_1/1": "1:1",
+        "ratio_option_3/2": "3:2",
+        "ratio_option_auto": "自動",
+        "caption": "キャプション",
+        "link": "リンク",
+        "frame": "フレーム",
+        "frame_option_none": "なし",
+        "frame_option_window": "アプリウィンドウ",
+        "frame_option_glow": "グロー",
+        "frame_option_tilt": "傾き"
+      },
+      "video": {
+        "name": "動画",
+        "url": "URL",
+        "poster": "ポスター",
+        "ratio": "アスペクト比",
+        "ratio_option_16/9": "16:9",
+        "ratio_option_4/3": "4:3",
+        "caption": "キャプション"
+      },
+      "icon-list": {
+        "name": "アイコンリスト",
+        "variant_option_plain": "シンプル",
+        "variant_option_cards": "カード",
+        "variant_option_checks": "チェック",
+        "columns": "列数",
+        "columns_option_1": "1列",
+        "columns_option_2": "2列",
+        "columns_option_3": "3列",
+        "items": "項目",
+        "items_item_icon": "アイコン",
+        "items_item_title": "タイトル",
+        "items_item_text": "テキスト"
+      },
+      "eyebrow": {
+        "name": "アイブロウ",
+        "text": "テキスト",
+        "tone": "トーン",
+        "tone_option_default": "デフォルト",
+        "tone_option_accent": "アクセント",
+        "tone_option_dark": "ダーク",
+        "align": "配置",
+        "align_option_left": "左",
+        "align_option_center": "中央",
+        "align_option_right": "右"
+      },
+      "hero": {
+        "name": "ヒーロー",
+        "variant_option_split": "分割",
+        "variant_option_centered": "中央揃え",
+        "variant_option_image": "画像",
+        "eyebrow": "アイブロウ",
+        "title": "タイトル",
+        "text": "テキスト",
+        "image": "画像",
+        "buttons": "ボタン",
+        "stats": "統計",
+        "stats_item_value": "値",
+        "stats_item_label": "ラベル"
+      },
+      "announcement": {
+        "name": "お知らせ",
+        "badge": "バッジ",
+        "text": "テキスト",
+        "linkLabel": "リンクラベル",
+        "link": "リンク",
+        "tone": "トーン",
+        "tone_option_dark": "ダーク",
+        "tone_option_accent": "アクセント",
+        "tone_option_light": "ライト"
+      },
+      "logo-strip": {
+        "name": "ロゴストリップ",
+        "title": "タイトル",
+        "items": "項目",
+        "items_item_name": "名前",
+        "items_item_image": "画像",
+        "marquee": "スクロールマーキー",
+        "speed": "速度",
+        "speed_option_slow": "遅い",
+        "speed_option_normal": "標準",
+        "speed_option_fast": "速い",
+        "grayscale": "ロゴをグレースケールにする"
+      },
+      "stats": {
+        "name": "統計",
+        "variant_option_row": "横並び",
+        "variant_option_cards": "カード",
+        "items": "項目",
+        "items_item_value": "値",
+        "items_item_label": "ラベル"
+      },
+      "feature-grid": {
+        "name": "特長グリッド",
+        "variant_option_cards": "カード",
+        "variant_option_plain": "シンプル",
+        "eyebrow": "アイブロウ",
+        "title": "タイトル",
+        "subtitle": "サブタイトル",
+        "columns": "列数",
+        "columns_option_2": "2列",
+        "columns_option_3": "3列",
+        "columns_option_4": "4列",
+        "items": "項目",
+        "items_item_icon": "アイコン",
+        "items_item_title": "タイトル",
+        "items_item_text": "テキスト"
+      },
+      "bento": {
+        "name": "ベントーグリッド",
+        "variant_option_cards": "カード",
+        "variant_option_glass": "ガラス",
+        "eyebrow": "アイブロウ",
+        "title": "タイトル",
+        "subtitle": "サブタイトル",
+        "items": "タイル",
+        "items_item_eyebrow": "アイブロウ",
+        "items_item_title": "タイトル",
+        "items_item_text": "テキスト",
+        "items_item_icon": "アイコン",
+        "items_item_image": "画像",
+        "items_item_link": "リンク",
+        "items_item_span": "幅",
+        "items_item_span_option_1": "1列",
+        "items_item_span_option_2": "2列",
+        "items_item_span_option_3": "3列",
+        "items_item_tall": "縦長タイル"
+      },
+      "steps": {
+        "name": "ステップ",
+        "variant_option_horizontal": "横",
+        "variant_option_vertical": "縦",
+        "eyebrow": "アイブロウ",
+        "title": "タイトル",
+        "subtitle": "サブタイトル",
+        "items": "項目",
+        "items_item_title": "タイトル",
+        "items_item_text": "テキスト"
+      },
+      "testimonials": {
+        "name": "お客様の声",
+        "variant_option_cards": "カード",
+        "variant_option_wall": "ウォール",
+        "variant_option_carousel": "カルーセル",
+        "variant_option_single": "1件表示",
+        "variant_option_social": "ソーシャル",
+        "eyebrow": "アイブロウ",
+        "title": "タイトル",
+        "source": "ソース",
+        "source_option_manual": "手動",
+        "source_option_reviews": "レビュー",
+        "limit": "上限",
+        "items": "項目",
+        "items_item_name": "名前",
+        "items_item_role": "役割",
+        "items_item_text": "テキスト",
+        "items_item_avatar": "アバター",
+        "items_item_postUrl": "投稿URL"
+      },
+      "faq": {
+        "name": "よくある質問",
+        "variant_option_stack": "縦積み",
+        "variant_option_split": "分割",
+        "eyebrow": "アイブロウ",
+        "title": "タイトル",
+        "subtitle": "サブタイトル",
+        "allowMultiple": "複数を同時に開けるようにする",
+        "items": "項目",
+        "items_item_question": "質問",
+        "items_item_answer": "回答",
+        "items_item_group": "グループ"
+      },
+      "cta-band": {
+        "name": "行動喚起",
+        "title": "タイトル",
+        "text": "テキスト",
+        "buttons": "ボタン",
+        "align": "配置",
+        "align_option_left": "左",
+        "align_option_center": "中央",
+        "align_option_right": "右",
+        "tone": "トーン",
+        "tone_option_accent": "アクセント",
+        "tone_option_dark": "ダーク",
+        "tone_option_surface": "サーフェス"
+      },
+      "pricing-table": {
+        "name": "料金表",
+        "eyebrow": "アイブロウ",
+        "title": "タイトル",
+        "subtitle": "サブタイトル",
+        "plans": "プラン",
+        "plans_item_name": "名前",
+        "plans_item_price": "価格",
+        "plans_item_period": "期間",
+        "plans_item_highlight": "ハイライト",
+        "plans_item_features": "機能",
+        "plans_item_button": "ボタン"
+      },
+      "comparison": {
+        "name": "比較",
+        "eyebrow": "アイブロウ",
+        "title": "タイトル",
+        "left_heading": "左列の見出し",
+        "left_points": "左列のポイント",
+        "right_heading": "右列の見出し",
+        "right_points": "右列のポイント"
+      },
+      "team": {
+        "name": "チーム",
+        "eyebrow": "アイブロウ",
+        "title": "タイトル",
+        "members": "メンバー",
+        "members_item_name": "名前",
+        "members_item_role": "役割",
+        "members_item_bio": "紹介文",
+        "members_item_avatar": "アバター"
+      },
+      "form": {
+        "name": "フォーム",
+        "title": "タイトル",
+        "text": "テキスト",
+        "fields": "フィールド",
+        "fields_item_type": "種類",
+        "fields_item_type_option_text": "テキスト",
+        "fields_item_type_option_email": "メール",
+        "fields_item_type_option_tel": "電話",
+        "fields_item_type_option_textarea": "テキストエリア",
+        "fields_item_type_option_select": "セレクト",
+        "fields_item_type_option_checkbox": "チェックボックス",
+        "fields_item_label": "ラベル",
+        "fields_item_required": "必須",
+        "fields_item_options": "オプション",
+        "submitLabel": "送信ボタンのラベル",
+        "successMessage": "成功メッセージ",
+        "redirect": "送信後のリダイレクト",
+        "notifyEmails": "通知メール",
+        "consentText": "同意文"
+      },
+      "embed": {
+        "name": "埋め込みコード",
+        "code": "コード",
+        "height": "高さ"
+      },
+      "html": {
+        "name": "カスタムHTML",
+        "html": "HTML",
+        "height": "高さ"
+      },
+      "course-grid": {
+        "name": "コースグリッド",
+        "variant_option_grid": "グリッド",
+        "variant_option_list": "リスト",
+        "variant_option_carousel": "カルーセル",
+        "eyebrow": "アイブロウ",
+        "title": "タイトル",
+        "subtitle": "サブタイトル",
+        "query": "表示するコース",
+        "ctaLabel": "ボタンのラベル",
+        "emptyMessage": "空の場合のメッセージ"
+      },
+      "course-catalog": {
+        "name": "コースカタログ",
+        "variant_option_grid": "グリッド",
+        "variant_option_list": "リスト",
+        "filters": "フィルター",
+        "filters_option_search": "検索",
+        "filters_option_type": "種類",
+        "filters_option_pricing": "料金",
+        "filters_option_tag": "タグ",
+        "pageSize": "1ページあたりのコース数",
+        "ctaLabel": "ボタンのラベル",
+        "emptyMessage": "空の場合のメッセージ"
+      },
+      "featured-course": {
+        "name": "注目のコース",
+        "courseSlug": "コース",
+        "label": "ラベル",
+        "ctaLabel": "ボタンのラベル"
+      },
+      "course-reviews": {
+        "name": "コースレビュー",
+        "variant_option_cards": "カード",
+        "variant_option_wall": "ウォール",
+        "title": "タイトル",
+        "courseSlug": "コース",
+        "limit": "上限"
+      },
+      "instructor-cards": {
+        "name": "講師カード",
+        "eyebrow": "アイブロウ",
+        "title": "タイトル",
+        "source": "ソース",
+        "source_option_all": "すべて",
+        "source_option_featured": "注目",
+        "limit": "上限"
+      },
+      "live-stats": {
+        "name": "ライブ統計",
+        "variant_option_row": "横並び",
+        "variant_option_cards": "カード",
+        "metrics": "表示する指標",
+        "metrics_option_learners": "受講者",
+        "metrics_option_courses": "コース",
+        "metrics_option_certificates": "修了証",
+        "metrics_option_rating": "評価"
+      },
+      "posts": {
+        "name": "投稿",
+        "variant_option_cards": "カード",
+        "variant_option_joined": "連結",
+        "variant_option_list": "リスト",
+        "eyebrow": "アイブロウ",
+        "title": "タイトル",
+        "query": "表示する投稿"
+      },
+      "course-hero": {
+        "name": "コースヒーロー",
+        "showBreadcrumb": "パンくずリストを表示",
+        "showFacts": "コース情報を表示",
+        "ctaLabel": "ボタンのラベル"
+      },
+      "course-curriculum": {
+        "name": "コースカリキュラム",
+        "title": "タイトル",
+        "expandFirst": "最初のセクションを展開"
+      },
+      "course-pricing": {
+        "name": "コース料金",
+        "ctaLabel": "ボタンのラベル",
+        "showDiscount": "割引を表示"
+      },
+      "course-instructor": {
+        "name": "コース講師",
+        "title": "タイトル"
+      },
+      "course-reviews-section": {
+        "name": "コースレビューセクション",
+        "title": "タイトル",
+        "limit": "上限"
+      },
+      "course-chips": {
+        "name": "コースチップ",
+        "field": "フィールド",
+        "field_option_skills": "スキル",
+        "field_option_requirements": "受講要件",
+        "field_option_goals": "目標",
+        "title": "タイトル"
+      },
+      "course-info": {
+        "name": "コース情報",
+        "section": "セクション",
+        "section_option_description": "説明",
+        "section_option_certificate": "修了証",
+        "title": "タイトル"
+      },
+      "course-glance": {
+        "name": "コース概要",
+        "sticky": "スクロール時に固定",
+        "facts": "表示する情報",
+        "facts_option_type": "種類",
+        "facts_option_level": "レベル",
+        "facts_option_duration": "所要時間",
+        "facts_option_lessons": "レッスン",
+        "facts_option_students": "受講生",
+        "facts_option_certificate": "修了証",
+        "ctaLabel": "ボタンのラベル"
+      }
+    },
+    "inspector": {
+      "tab": {
+        "content": "コンテンツ",
+        "style": "スタイル",
+        "advanced": "詳細設定"
+      },
+      "node": {
+        "section": "セクション {number}",
+        "column": "列 {number}"
+      },
+      "page_settings": "ページ設定",
+      "locked": "この項目はロックされています。編集するにはレイヤーパネルでロックを解除してください。",
+      "variant": "レイアウト",
+      "variant_default": "テーマのデフォルト",
+      "remove": "削除",
+      "reorder": "ドラッグして並べ替え",
+      "chrome": {
+        "header": "ヘッダー",
+        "footer": "フッター",
+        "announcement": "お知らせバー",
+        "description": "ヘッダー、フッター、お知らせバーはすべてのページで共通です。ナビゲーションパネルで編集してください。",
+        "open_navigation": "ナビゲーション設定を開く"
+      },
+      "repeater": {
+        "add": "項目を追加",
+        "item": "項目 {number}"
+      },
+      "string_list": {
+        "add": "項目を追加",
+        "item": "項目 {number}"
+      },
+      "button": {
+        "add": "ボタンを追加",
+        "remove": "ボタンを削除",
+        "default_label": "ボタン",
+        "label": "ボタンのラベル",
+        "label_required": "ボタンのラベルを入力してください。",
+        "link": "ボタンのリンク",
+        "variant_label": "スタイル",
+        "variant": {
+          "primary": "プライマリ",
+          "secondary": "セカンダリ",
+          "tertiary": "ターシャリ",
+          "accent": "アクセント",
+          "light": "ライト",
+          "dark": "ダーク"
+        }
+      },
+      "link": {
+        "kind_label": "リンクの種類",
+        "choose_kind": "リンクの種類を選択",
+        "choose_page": "ページを選択",
+        "choose_course": "コースを選択",
+        "page_label": "ページ",
+        "course_label": "コース",
+        "clear": "リンクを削除",
+        "kind": {
+          "page": "ページ",
+          "course": "コース",
+          "post": "投稿",
+          "url": "Webアドレス",
+          "anchor": "このページ内のセクション",
+          "email": "メール",
+          "tel": "電話"
+        },
+        "error": {
+          "url": "https:// で始まる完全なWebアドレスを入力してください。",
+          "anchor": "英字で始まり、英数字、ハイフン、アンダースコアを使用できます。",
+          "email": "有効なメールアドレスを入力してください。",
+          "tel": "有効な電話番号を入力してください。",
+          "post": "小文字の英字、数字、ハイフンを使用してください。",
+          "page": "ページを選択してください。",
+          "course": "コースを選択してください。"
+        }
+      },
+      "image": {
+        "choose": "画像を選択",
+        "replace": "画像を置き換え",
+        "remove": "削除",
+        "alt": "代替テキスト",
+        "alt_placeholder": "スクリーンリーダー向けに画像を説明してください",
+        "alt_required": "画像をアクセシブルにするため、代替テキストを追加してください。",
+        "dialog_title": "画像を選択",
+        "dialog_description": "メディアライブラリから画像を選ぶか、新しくアップロードしてください。",
+        "tab_library": "メディアライブラリ",
+        "tab_upload": "アップロード",
+        "library_empty": "メディアライブラリにまだ画像がありません。アップロードして始めましょう。",
+        "select": "画像を選択",
+        "drop": "ここに画像をドラッグ＆ドロップするか、クリックして選択してください",
+        "uploading": "画像をアップロード中...",
+        "upload_failed": "画像をアップロードできませんでした。もう一度お試しください。",
+        "file_rejected": "このファイルは画像ではないか、サイズが大きすぎます。"
+      },
+      "icon": {
+        "choose": "アイコンを選択"
+      },
+      "course": {
+        "choose": "コースを選択"
+      },
+      "rich_text": {
+        "toolbar": "テキストの書式",
+        "bold": "太字",
+        "italic": "斜体",
+        "bulleted_list": "箇条書き",
+        "numbered_list": "番号付きリスト",
+        "link": "リンク",
+        "link_url": "リンクのアドレス",
+        "apply_link": "リンクを適用",
+        "unlink": "リンクを削除"
+      },
+      "course_query": {
+        "source_label": "コースの取得元",
+        "source": {
+          "all": "公開済みのすべてのコース",
+          "featured": "注目のコース",
+          "tag": "タグ",
+          "type": "コースの種類",
+          "picked": "手動で選んだコース"
+        },
+        "tag": "タグのスラッグ",
+        "tag_placeholder": "例: data-science",
+        "tag_invalid": "小文字の英字、数字、単一のハイフンを使用してください。",
+        "type_label": "コースの種類",
+        "type_placeholder": "コースの種類を選択",
+        "type": {
+          "SELF_PACED": "自分のペースで学習",
+          "LIVE_CLASS": "ライブクラス",
+          "COMPLIANCE": "コンプライアンス",
+          "PUBLIC": "公開"
+        },
+        "sort_label": "並べ替え",
+        "sort": {
+          "featured": "注目を先頭に",
+          "newest": "新しい順",
+          "title": "タイトル",
+          "price": "価格"
+        },
+        "limit": "コース数",
+        "fields_label": "カードの詳細",
+        "field": {
+          "image": "画像",
+          "tag": "タグ",
+          "description": "説明",
+          "duration": "所要時間",
+          "chips": "スキル",
+          "level": "レベル",
+          "price": "価格",
+          "rating": "評価"
+        },
+        "picked_label": "選択したコース",
+        "picked_empty": "まだコースが選ばれていません。下で検索して、表示したいコースを追加してください。",
+        "picked_search": "コースを検索",
+        "picked_no_results": "一致するコースがありません。",
+        "picked_save_failed": "選択したコースを保存できませんでした。もう一度お試しください。"
+      },
+      "style": {
+        "inherit": "セクションから継承",
+        "columns": "列数",
+        "column_layout": "列レイアウト",
+        "background_label": "背景",
+        "background": {
+          "none": "なし",
+          "surface": "サーフェス",
+          "accent": "アクセント",
+          "dark": "ダーク",
+          "image": "画像"
+        },
+        "overlay": "画像オーバーレイ: {percent}%",
+        "overlay_label": "画像オーバーレイの強さ",
+        "padding": "上下の余白",
+        "spacing": {
+          "none": "なし",
+          "sm": "小",
+          "md": "中",
+          "lg": "大",
+          "xl": "特大"
+        },
+        "width_label": "幅",
+        "width": {
+          "contained": "標準",
+          "wide": "ワイド",
+          "full": "全幅"
+        },
+        "animation_label": "アニメーション",
+        "animation": {
+          "none": "なし",
+          "fade": "フェードイン",
+          "slide-up": "上にスライド"
+        },
+        "decoration_label": "装飾",
+        "decoration": {
+          "none": "なし",
+          "glow": "グロー",
+          "grid": "グリッド",
+          "dots": "ドット",
+          "aurora": "オーロラ"
+        }
+      },
+      "breakpoint": {
+        "editing": "編集中のデバイス",
+        "desktop": "デスクトップ",
+        "tablet": "タブレット",
+        "mobile": "モバイル",
+        "overridden": "{breakpoint}用に上書き済み",
+        "reset": "{breakpoint}の上書きをリセット"
+      },
+      "advanced": {
+        "anchor": "アンカーID",
+        "anchor_placeholder": "例: pricing",
+        "anchor_help": "ボタンやメニューから #anchor-id でこの項目にリンクできます。",
+        "anchor_invalid": "英字で始まり、英数字、ハイフン、アンダースコアを使用できます。",
+        "visibility": "表示設定",
+        "hide_on": {
+          "desktop": "デスクトップで非表示",
+          "tablet": "タブレットで非表示",
+          "mobile": "モバイルで非表示"
+        }
+      },
+      "post_query": {
+        "source_label": "投稿の取得元",
+        "source": {
+          "latest": "最新の投稿",
+          "tag": "タグ",
+          "picked": "手動で選んだ投稿"
+        },
+        "tag": "タグのスラッグ",
+        "tag_placeholder": "例: product-news",
+        "tag_invalid": "小文字の英字、数字、単一のハイフンを使用してください。",
+        "sort_label": "並べ替え",
+        "sort": {
+          "newest": "新しい順",
+          "title": "タイトル"
+        },
+        "limit": "投稿数",
+        "fields_label": "カードの詳細",
+        "field": {
+          "cover": "カバー",
+          "excerpt": "抜粋",
+          "readTime": "読了時間",
+          "author": "著者",
+          "date": "日付"
+        },
+        "picked_label": "選択した投稿",
+        "picked_empty": "まだ投稿が選ばれていません。下で検索して、表示したい投稿を追加してください。",
+        "picked_search": "公開済みの投稿を検索",
+        "picked_no_results": "一致する公開済みの投稿がありません。",
+        "picked_save_failed": "選択した投稿を保存できませんでした。もう一度お試しください。"
+      }
+    },
+    "nav": {
+      "title": "サイト"
+    },
+    "snackbar": {
+      "page_created": "ページを作成しました",
+      "page_deleted": "ページを削除しました",
+      "page_updated": "ページを更新しました",
+      "published": "サイトを公開しました",
+      "restored": "バージョンを下書きに復元しました。公開はされていません。",
+      "redirects_saved": "リダイレクトを保存しました"
+    },
+    "manage": {
+      "title": "サイト",
+      "subtitle": "ページ、投稿、リダイレクト、フォーム送信、バージョン履歴を管理します。",
+      "view_site": "サイトを表示",
+      "open_builder": "ビルダーを開く",
+      "search_placeholder": "ページを検索",
+      "load_failed": "サイトを読み込めませんでした",
+      "no_results": "検索に一致するページがありません。",
+      "copy_title": "{title}（コピー）",
+      "page_limit": "サイトのページ数が上限の{count}ページに達しました。追加するにはページを削除してください。",
+      "tabs": {
+        "pages": "ページ",
+        "posts": "投稿",
+        "forms": "フォーム",
+        "history": "履歴",
+        "redirects": "リダイレクト",
+        "templates": "テンプレート"
+      },
+      "landing_banner": {
+        "title": "新しいサイトビルダーを試す",
+        "description": "ドラッグ＆ドロップのブロック、複数ページ、フォーム、バージョン履歴で公開サイトをデザインできます。",
+        "cta": "サイトビルダーを開く"
+      },
+      "plan_notice": {
+        "title": "カスタムページは有料プランの機能です",
+        "description": "ホームページとシステムページは含まれています。カスタムページ、フォーム、より長いバージョン履歴を利用するにはアップグレードしてください。"
+      },
+      "empty": {
+        "title": "まだページがありません",
+        "description": "ビルダーを開いてサイトのデザインを始めましょう。"
+      },
+      "status": {
+        "all": "すべてのステータス",
+        "published": "公開済み",
+        "changed": "変更あり",
+        "draft": "下書き"
+      },
+      "columns": {
+        "page": "ページ",
+        "path": "パス",
+        "status": "ステータス",
+        "last_edited": "最終編集",
+        "nav": "ナビゲーションに表示",
+        "actions": "操作"
+      },
+      "kinds": {
+        "HOME": "システムページ · ホーム",
+        "CUSTOM": "カスタムページ",
+        "COURSE_TEMPLATE": "システムページ · コーステンプレート",
+        "CATALOG": "システムページ · コースカタログ",
+        "NOT_FOUND": "システムページ · 見つかりません",
+        "POST_TEMPLATE": "システムページ · 投稿テンプレート"
+      },
+      "actions": {
+        "edit": "ビルダーで編集",
+        "settings": "ページ設定",
+        "duplicate": "複製",
+        "delete": "削除",
+        "cancel": "キャンセル",
+        "save": "保存",
+        "retry": "再試行",
+        "close": "閉じる"
+      },
+      "add_page": {
+        "cta": "ページを追加",
+        "title": "ページを追加",
+        "description": "空白のページを作成します。次にビルダーでデザインできます。",
+        "title_placeholder": "私たちについて",
+        "slug_placeholder": "about-us",
+        "slug_hint": "小文字の英字、数字、ハイフンを使用できます。階層パスには / を使います（例: bootcamps/data）。",
+        "submit": "ページを作成",
+        "errors": {
+          "title_required": "ページタイトルを入力してください"
+        }
+      },
+      "fields": {
+        "title": "ページタイトル",
+        "slug": "ページURL"
+      },
+      "slug_errors": {
+        "required": "ページURLを入力してください",
+        "invalid": "小文字の英字、数字、ハイフンを使用し、階層パスは / で区切ってください",
+        "reserved": "このURLはプラットフォームで予約されています",
+        "taken": "このURLは別のページですでに使われています"
+      },
+      "settings": {
+        "title": "ページ設定",
+        "description": "このページのタイトル、URL、検索結果での表示、公開範囲を更新します。",
+        "slug_locked": "システムページのURLは変更できません。",
+        "create_redirect": "古いURLを新しいURLにリダイレクトする",
+        "seo_title": "検索タイトル",
+        "seo_description": "検索の説明文",
+        "canonical_url": "正規URL",
+        "noindex": "このページを検索エンジンに表示しない",
+        "show_in_nav": "ナビゲーションに表示",
+        "access": "このページを閲覧できる人",
+        "access_learners_hint": "アカデミーにサインインしている受講者のみがこのページを開けます。",
+        "errors": {
+          "canonical": "正規URLは https:// で始まる必要があります"
+        }
+      },
+      "access": {
+        "public": "全員",
+        "learners": "受講者のみ"
+      },
+      "delete": {
+        "title": "ページを削除",
+        "description": "「{title}」がサイトから削除されます。この操作は元に戻せません。"
+      },
+      "switch_banner": {
+        "title": "新しいサイトビルダーに切り替える",
+        "description": "現在のランディングページを編集可能なサイトに変換します。公開するまでは現在のランディングページが引き続き表示され、公開後はサイトビルダーで管理されます。",
+        "cta": "サイトビルダーに切り替える"
+      }
+    },
+    "redirects": {
+      "description": "古いパスから新しいページまたは https URL へ訪問者を転送します。恒久的な移動には 301、一時的な移動には 302 を使用します。",
+      "add": "リダイレクトを追加",
+      "remove": "リダイレクトを削除",
+      "from": "元のパス",
+      "to": "転送先のパスまたはURL",
+      "type": {
+        "permanent": "301 恒久的",
+        "temporary": "302 一時的"
+      },
+      "empty": {
+        "title": "リダイレクトはありません",
+        "description": "ページ名を変更または削除しても、リダイレクトで古いリンクが引き続き機能します。"
+      },
+      "errors": {
+        "too_many": "リダイレクトは最大{count}件までです",
+        "duplicate": "このパスはすでにリダイレクトされています",
+        "from_invalid": "/ で始まり、英数字、ハイフン、スラッシュを使用してください。予約済みのパスは使用できません。",
+        "to_invalid": "/ で始まるこのサイト内のパス、または https:// のURLを使用してください"
+      }
+    },
+    "forms": {
+      "export_failed": "送信内容をエクスポートできませんでした",
+      "export_csv": "CSVをエクスポート",
+      "deleted_page": "削除されたページ",
+      "filters": {
+        "all_pages": "すべてのページ",
+        "all_forms": "すべてのフォーム"
+      },
+      "empty": {
+        "title": "まだ送信はありません",
+        "description": "サイト上のフォームブロックからの回答がここに表示されます。新しいメールアドレスはオーディエンスのコンタクトにも追加されます。"
+      },
+      "columns": {
+        "received": "受信日時",
+        "page": "ページ",
+        "submission": "送信内容"
+      },
+      "detail": {
+        "title": "送信内容",
+        "yes": "はい",
+        "no": "いいえ",
+        "page": "ページ"
+      }
+    },
+    "history": {
+      "description": "公開するたびにバージョンが作成されます。バージョンを復元すると下書きにコピーされ、自動的に公開されることはありません。",
+      "retention_basic": "ご利用のプランでは、バージョンは7日間保持されます。",
+      "retention_paid": "バージョンは1年間保持されます。",
+      "default_label": "公開バージョン",
+      "changed_pages": "変更されたページ: {count}",
+      "preview": "プレビュー",
+      "restore": "下書きに復元",
+      "load_more": "さらに読み込む",
+      "empty": {
+        "title": "まだバージョンがありません",
+        "description": "サイトを公開すると、ここにバージョンが表示されます。"
+      },
+      "preview_summary": "このバージョンでは{total}ページ中{changed}ページが変更されました。",
+      "deleted_pages": "変更された{count}ページはその後削除されているため、スキップされます。",
+      "restore_note": "復元すると、これらのページの現在の下書きが置き換えられます。公開済みのサイトは、再度公開するまでそのままです。",
+      "confirm": {
+        "title": "このバージョンを復元しますか？",
+        "description": "下書きが{date}のバージョンに置き換えられます。再度公開するまで何も公開されません。"
+      }
+    },
+    "canvas": {
+      "section": "セクション",
+      "column": "列",
+      "block": "ブロック",
+      "paid_block": "有料プランのブロック",
+      "insert_here": "ここにセクションを挿入",
+      "empty": {
+        "title": "このページは空です",
+        "description": "セクションを追加するか、左のパネルからブロックを選んで作成を始めましょう。",
+        "cta": "セクションを追加"
+      },
+      "toolbar": {
+        "label": "ブロックの操作",
+        "drag": "ドラッグして移動",
+        "move_up": "上へ移動",
+        "move_down": "下へ移動",
+        "duplicate": "複製",
+        "select_parent": "親を選択",
+        "hide_on_device": "このデバイスで非表示",
+        "delete": "削除"
+      },
+      "chrome": {
+        "announcement": "お知らせバー",
+        "header": "ヘッダー",
+        "footer": "フッター"
+      }
+    },
+    "editor": {
+      "title": "サイトビルダー",
+      "close": "エディターを閉じる",
+      "pages": "ページ",
+      "manage_pages": "ページを管理",
+      "undo": "元に戻す",
+      "redo": "やり直す",
+      "preview": "プレビュー",
+      "load_error": {
+        "title": "エディターを開けませんでした",
+        "retry": "再試行"
+      },
+      "status": {
+        "saving": "保存中…",
+        "saved": "すべての変更を保存しました",
+        "offline": "オフライン、変更はローカルに保持されています",
+        "conflict": "最新ではありません",
+        "error": "保存できませんでした"
+      },
+      "device": {
+        "label": "プレビューするデバイス",
+        "desktop": "デスクトップ",
+        "tablet": "タブレット",
+        "mobile": "モバイル"
+      },
+      "zoom": {
+        "label": "ズーム",
+        "fit": "全体表示"
+      },
+      "course_preview": {
+        "label": "プレビューに使うコース",
+        "placeholder": "コースを選択",
+        "empty": "実際のコースデータをプレビューするにはコースを公開してください"
+      },
+      "checks": {
+        "label": "チェック",
+        "title": "公開前チェック",
+        "description": "ここに表示される問題は、公開をブロックしたり、サイトに悪影響を与えたりする可能性があります。",
+        "loading": "チェックを実行中…",
+        "all_clear": "問題は見つかりませんでした"
+      },
+      "conflict": {
+        "message": "このページは別の場所で変更されました。最新バージョンから続けるには再読み込みしてください。",
+        "reload": "ページを再読み込み"
+      },
+      "offline": {
+        "message": "オフラインです。変更はこのブラウザーに保持され、接続が戻ると保存されます。",
+        "retry": "今すぐ再試行"
+      },
+      "error": {
+        "message": "最新の変更を保存できませんでした: {message}",
+        "invalid_setting": "{location} の設定が無効です",
+        "invalid_draft": "このページの設定が無効です"
+      },
+      "backup": {
+        "message": "以前のセッションの未保存の変更がこのブラウザーで見つかりました。",
+        "discard": "破棄",
+        "restore": "復元"
+      },
+      "publish": {
+        "button": "公開",
+        "title": "サイトを公開",
+        "description": "公開すると、下書きのページが訪問者に表示されるようになります。",
+        "blocked": "公開する前に{count, plural, other {#件のエラー}}を修正してください。",
+        "warnings": "{count, plural, other {#件の警告}}が見つかりました。公開は可能です。",
+        "all_pages": "すべてのページを公開",
+        "label": "バージョンラベル（任意）",
+        "label_placeholder": "例: 春のローンチ",
+        "confirm": "今すぐ公開"
+      }
+    },
+    "checks": {
+      "code": {
+        "BROKEN_PAGE_LINK": "存在しないページへのリンクがあります",
+        "BROKEN_COURSE_LINK": "存在しないコースへのリンクがあります",
+        "BROKEN_ANCHOR_LINK": "存在しないアンカーへのリンクがあります",
+        "MISSING_ALT_TEXT": "画像に代替テキストがありません",
+        "FORM_WITHOUT_FIELDS": "フォームにフィールドがありません",
+        "FORM_FIELD_INCOMPLETE": "フォームのフィールドにラベルがないか、ドロップダウンに選択肢がありません",
+        "PLAN_GATED_BLOCK": "有料プランが必要なブロックがあります",
+        "PLAN_GATED_THEME": "このテーマには有料プランが必要です",
+        "PLAN_GATED_PAGES": "ご利用のプランの上限を超えるページ数です",
+        "EMPTY_SEO_DESCRIPTION": "SEOの説明文がないページがあります",
+        "PICKED_COURSE_UNAVAILABLE": "手動で選んだコースが利用できません",
+        "FORM_WITHOUT_RECIPIENT": "フォームに通知の宛先がありません",
+        "BROKEN_POST_LINK": "未公開の投稿へのリンクがあります",
+        "POSTS_HOME_MISSING": "投稿を一覧表示するページが存在しません",
+        "PICKED_POST_UNAVAILABLE": "手動で選んだ投稿が利用できません"
+      }
+    },
+    "rail": {
+      "label": "エディターツール",
+      "tabs": {
+        "add": "追加",
+        "layers": "レイヤー",
+        "pages": "ページ",
+        "theme": "テーマ",
+        "navigation": "ナビゲーション",
+        "assets": "アセット"
+      },
+      "collapse": "{panel}パネルを折りたたむ",
+      "add": {
+        "heading": "追加",
+        "search_placeholder": "ブロックを検索... ( / )",
+        "search_label": "ブロックを検索",
+        "empty_search": "「{query}」に一致するブロックがありません。",
+        "upgrade_required": "このブロックは有料プランの機能です。ページに追加するにはアップグレードしてください。",
+        "locked": "有料プラン",
+        "layout": {
+          "section": "セクション",
+          "columns": "{count}列"
+        },
+        "groups": {
+          "layout": "レイアウト",
+          "basic": "基本",
+          "marketing": "マーケティング",
+          "academy": "アカデミーデータ",
+          "course-template": "コースページテンプレート"
+        }
+      },
+      "layers": {
+        "heading": "レイヤー",
+        "editing_on": "{device}を編集中",
+        "device": {
+          "desktop": "デスクトップ",
+          "tablet": "タブレット",
+          "mobile": "モバイル"
+        },
+        "show_on": "{device}で表示",
+        "hide_on": "{device}で非表示",
+        "lock": "ロック",
+        "unlock": "ロック解除",
+        "more_actions": "{name}のその他の操作",
+        "move_up": "上へ移動",
+        "move_down": "下へ移動",
+        "duplicate": "複製",
+        "section": "セクション {index}",
+        "column": "列 {index}",
+        "drag": "ドラッグして{name}を移動",
+        "collapse": "{name}を折りたたむ",
+        "expand": "{name}を展開",
+        "empty_title": "このページは空です",
+        "empty_description": "追加パネルからセクションやブロックを追加すると、ここに表示されます。"
+      },
+      "assets": {
+        "heading": "アセット",
+        "upload": "アップロード",
+        "uploading": "アップロード中...",
+        "search_placeholder": "画像を検索...",
+        "search_label": "画像を検索",
+        "hint": "画像をクリックするとURLをコピーします。",
+        "copied": "画像のURLをコピーしました",
+        "copy_failed": "URLをコピーできませんでした",
+        "upload_failed": "画像のアップロードに失敗しました。もう一度お試しください。",
+        "uploaded": "画像をアップロードしました",
+        "file_rejected": "このファイルは大きすぎるか、画像ではありません。",
+        "empty_search": "検索に一致する画像がありません。",
+        "empty_title": "まだ画像がありません",
+        "empty_description": "画像をアップロードして、メディアライブラリに追加しましょう。",
+        "copy_url": "画像のURLをコピー",
+        "copy_url_for": "{name}のURLをコピー",
+        "load_more": "さらに読み込む"
+      }
+    },
+    "pages": {
+      "heading": "ページ",
+      "add_page": "ページを追加",
+      "empty": "まだページがありません。",
+      "system_page": "システムページ",
+      "status": {
+        "draft": "下書き",
+        "published": "公開済み",
+        "changed": "変更あり"
+      },
+      "more_actions": "{name}のその他の操作",
+      "settings": "ページ設定",
+      "duplicate": "複製",
+      "delete": {
+        "title": "ページを削除しますか？",
+        "description": "{title}とその下書きコンテンツが削除されます。訪問者はこのページを開けなくなります。この操作は元に戻せません。"
+      },
+      "add": {
+        "title": "ページを追加",
+        "description": "サイトに新しいページを作成します。作成後すぐにデザインできます。",
+        "copy_title": "{title}のコピー",
+        "slug_helper": "URLはタイトルから自動入力されます。",
+        "start_from": "作成方法",
+        "blank": "空白のページ",
+        "duplicate": "既存のページを複製",
+        "duplicate_source": "複製するページ",
+        "plan_paid": "ページを追加するには有料プランが必要です。",
+        "upgrade": "アップグレード",
+        "plan_limit": "サイトのページ数は最大{count}ページまでです。",
+        "create": "ページを作成"
+      }
+    },
+    "page_settings": {
+      "saved": "ページ設定を保存しました",
+      "title": "ページタイトル",
+      "slug": "URLパス",
+      "slug_locked": "プラットフォームがリンクしているため、システムページのURLは変更できません。",
+      "create_redirect": "{path}からのリダイレクトを作成",
+      "show_in_nav": "ナビゲーションに表示",
+      "general": {
+        "legend": "ページ"
+      },
+      "access": {
+        "label": "このページを閲覧できる人",
+        "public": "全員",
+        "public_description": "リンクを知っている人は誰でも開けます。",
+        "learners": "受講者のみ",
+        "learners_description": "サインインしている受講者のみが開けます。",
+        "learners_paid": "受講者限定ページには有料プランが必要です。",
+        "home_public_only": "ホームページは公開のままにする必要があります。"
+      },
+      "seo": {
+        "legend": "検索と共有",
+        "preview_label": "検索結果のプレビュー",
+        "preview_title_placeholder": "ページタイトル",
+        "preview_description_placeholder": "検索エンジンがこのページの概要を表示できるよう、説明文を追加してください。",
+        "title": "SEOタイトル",
+        "description": "SEOの説明文",
+        "og_image": "ソーシャル共有画像",
+        "og_image_description": "ページがSNSで共有されたときに表示されます。",
+        "noindex": "検索エンジンに表示しない",
+        "noindex_description": "noindex タグを追加し、検索エンジンがこのページをスキップするようにします。",
+        "canonical": "正規URL",
+        "canonical_description": "同じコンテンツが別のアドレスにある場合にのみ設定してください。https:// で始まる必要があります。"
+      },
+      "errors": {
+        "title_required": "ページタイトルを入力してください。",
+        "title_too_long": "120文字以内で入力してください。",
+        "slug_required": "URLパスを入力してください。",
+        "slug_invalid": "小文字の英字、数字、ハイフンを使用し、サブページは / で区切ってください。",
+        "slug_reserved": "このパスはプラットフォームで予約されています。",
+        "slug_duplicate": "このパスは別のページですでに使われています。",
+        "seo_title_too_long": "70文字以内で入力してください。",
+        "seo_description_too_long": "320文字以内で入力してください。",
+        "canonical_https": "正規URLは https:// で始まる必要があります。"
+      }
+    },
+    "theme": {
+      "heading": "テーマ",
+      "pro_badge": "Pro",
+      "upgrade": "アップグレード",
+      "upgrade_required": "カスタムテーマとスタイルの上書きは有料プランで利用できます。アップグレードして有効にしてください。",
+      "reset_all": "すべての上書きをリセット",
+      "reset_token": "{label}をリセット",
+      "status": {
+        "idle": "最新の状態",
+        "saving": "保存中…",
+        "saved": "保存しました",
+        "offline": "オフライン、変更は同期されます",
+        "conflict": "競合が発生しました。再読み込みしてください",
+        "error": "保存できませんでした"
+      },
+      "presets": {
+        "legend": "プリセット",
+        "description": "ベースとなる外観を選びます。すべてのブロックがテーマを参照するため、外観を変えてもコンテンツは変わりません。",
+        "names": {
+          "minimal": "ミニマル",
+          "bold": "ボールド",
+          "classic": "クラシック",
+          "saas": "SaaS",
+          "tech": "テック",
+          "studio": "スタジオ",
+          "corporate": "コーポレート",
+          "terminal": "ターミナル",
+          "editorial": "エディトリアル",
+          "vibrant": "ビビッド",
+          "quartz": "クォーツ",
+          "custom": "カスタム"
+        }
+      },
+      "base": {
+        "label": "ベース",
+        "description": "カスタムテーマの元になるプリセットです。変更しても上書きは保持されます。"
+      },
+      "global_style": {
+        "legend": "グローバルスタイル",
+        "description": "上書きはプリセットの上に適用され、キャンバスにリアルタイムで反映されます。空のままにするとテーマのデフォルトが使われます。",
+        "overrides_count": "上書き{count}件",
+        "defaults": "テーマのデフォルト",
+        "locked": "スタイルの上書きには有料プランが必要です。"
+      },
+      "colors": {
+        "legend": "カラー",
+        "tokens": {
+          "accent": "アクセント",
+          "accent_fg": "アクセント上のテキスト",
+          "bg": "ページ背景",
+          "bg_section": "セクション背景",
+          "card": "カード",
+          "fg": "テキスト",
+          "fg_muted": "控えめなテキスト",
+          "border": "枠線",
+          "button_primary_bg": "プライマリボタン",
+          "button_primary_fg": "プライマリボタンのテキスト",
+          "dark_bg": "ダークセクションの背景",
+          "dark_fg": "ダークセクションのテキスト"
+        }
+      },
+      "color": {
+        "theme_default": "テーマのデフォルト",
+        "invalid": "#1a2b3c のような16進カラーを使用してください。"
+      },
+      "fonts": {
+        "legend": "タイポグラフィ",
+        "heading": "見出しフォント",
+        "body": "本文フォント",
+        "mono": "等幅フォント"
+      },
+      "font": {
+        "inherited": "継承",
+        "theme_default": "テーマのデフォルト（{family}）"
+      },
+      "shape": {
+        "legend": "形状",
+        "card_radius": "カードの角",
+        "pill_radius": "ボタンとピルの角"
+      },
+      "radius": {
+        "options": {
+          "none": "なし",
+          "sm": "SM",
+          "md": "MD",
+          "lg": "LG",
+          "xl": "XL",
+          "full": "最大"
+        }
+      },
+      "spacing": {
+        "legend": "余白",
+        "section": "セクションの余白",
+        "options": {
+          "compact": "コンパクト",
+          "comfortable": "標準",
+          "spacious": "ゆったり"
+        }
+      }
+    },
+    "navigation": {
+      "heading": "ナビゲーション",
+      "status": {
+        "idle": "最新の状態",
+        "saving": "保存中…",
+        "saved": "保存しました",
+        "offline": "オフライン、変更は同期されます",
+        "conflict": "競合が発生しました。再読み込みしてください",
+        "error": "保存できませんでした"
+      },
+      "reorder": "並べ替え",
+      "reorder_hint": "ドラッグまたは矢印キーで並べ替え",
+      "remove": "削除",
+      "error": {
+        "required": "この項目は必須です。",
+        "min_items": "少なくとも1つの項目を追加してください。",
+        "https": "リンクは https:// で始まる必要があります",
+        "email": "有効なメールアドレスを入力してください。",
+        "invalid": "この値は無効です。"
+      },
+      "entry": {
+        "label": "ラベル",
+        "description": "説明（任意）",
+        "link": "リンク",
+        "untitled": "無題のリンク",
+        "new": "新しいリンク"
+      },
+      "header": {
+        "title": "ヘッダー",
+        "logo_text": "ロゴテキスト",
+        "logo_image": "ロゴ画像",
+        "sticky": "スクロール中もヘッダーを固定する",
+        "transparent": "ヒーロー上で透明にする",
+        "transparent_hint": "訪問者がスクロールするまで、ヘッダーは最初のセクションの上に重なります。",
+        "items": {
+          "label": "メニュー項目",
+          "untitled": "無題の項目",
+          "empty": "まだメニュー項目がありません。",
+          "add": "メニュー項目を追加",
+          "new": "新しい項目"
+        },
+        "item": {
+          "label": "ラベル",
+          "kind": "種類",
+          "link": "リンク",
+          "kinds": {
+            "link": "リンク",
+            "dropdown": "ドロップダウン",
+            "mega": "メガメニュー"
+          }
+        },
+        "dropdown": {
+          "link": "ラベルのリンク（任意）",
+          "children": "ドロップダウンのリンク",
+          "add_child": "ドロップダウンのリンクを追加"
+        },
+        "mega": {
+          "columns": "列",
+          "new_column": "新しい列",
+          "untitled_column": "無題の列",
+          "entry_count": "リンク{count}件",
+          "heading": "列の見出し",
+          "heading_link": "見出しのリンク（任意）",
+          "entries": "リンク",
+          "add_entry": "リンクを追加",
+          "add_column": "列を追加",
+          "more_toggle": "「もっと見る」リンクを表示",
+          "more_label": "「もっと見る」のラベル",
+          "more_link": "「もっと見る」のリンク",
+          "more_default": "すべて見る",
+          "promo_toggle": "プロモーションパネルを表示",
+          "promo_default_title": "注目",
+          "promo_title": "プロモーションのタイトル",
+          "promo_text": "プロモーションのテキスト",
+          "promo_button_toggle": "プロモーションボタン",
+          "promo_button_label": "ボタンのラベル",
+          "promo_button_link": "ボタンのリンク",
+          "promo_button_default": "詳しく見る"
+        },
+        "secondary": {
+          "toggle": "セカンダリリンク",
+          "label": "セカンダリリンクのラベル",
+          "link": "セカンダリリンクの移動先",
+          "default": "サインイン"
+        },
+        "cta": {
+          "toggle": "行動喚起ボタン",
+          "label": "ボタンのラベル",
+          "link": "ボタンのリンク",
+          "variant": "ボタンのスタイル",
+          "default": "今すぐ始める",
+          "variants": {
+            "primary": "プライマリ",
+            "secondary": "セカンダリ",
+            "tertiary": "ターシャリ",
+            "accent": "アクセント",
+            "light": "ライト",
+            "dark": "ダーク"
+          }
+        }
+      },
+      "announcement": {
+        "title": "お知らせバー",
+        "enabled": "お知らせバーを表示",
+        "badge": "バッジ",
+        "text": "メッセージ",
+        "link_label": "リンクラベル",
+        "link": "リンク",
+        "tone": "トーン",
+        "dismissible": "訪問者が閉じられるようにする",
+        "tones": {
+          "dark": "ダーク",
+          "accent": "アクセント",
+          "light": "ライト"
+        }
+      },
+      "footer": {
+        "title": "フッター",
+        "tagline": "ブランドのキャッチコピー",
+        "copyright": "著作権表示",
+        "socials": "ソーシャルリンク",
+        "social_platform": "プラットフォーム",
+        "social_url": "プロフィールURL",
+        "add_social": "ソーシャルリンクを追加",
+        "columns": "リンク列",
+        "column_new": "新しい列",
+        "column_untitled": "無題の列",
+        "column_link_count": "リンク{count}件",
+        "column_heading": "列の見出し",
+        "column_links": "リンク",
+        "add_link": "リンクを追加",
+        "add_column": "列を追加",
+        "link_untitled": "無題のリンク",
+        "link_new": "新しいリンク",
+        "link_label": "ラベル",
+        "link_link": "リンク",
+        "column_cta_toggle": "列のボタン",
+        "column_cta_label": "ボタンのラベル",
+        "column_cta_link": "ボタンのリンク",
+        "column_cta_default": "お問い合わせ",
+        "bottom_text": "下部バーのテキスト",
+        "bottom_links": "下部バーのリンク",
+        "platforms": {
+          "instagram": "Instagram",
+          "x": "X",
+          "linkedin": "LinkedIn",
+          "facebook": "Facebook",
+          "youtube": "YouTube",
+          "github": "GitHub",
+          "tiktok": "TikTok",
+          "website": "ウェブサイト"
+        }
+      },
+      "cookie": {
+        "title": "Cookieバナー",
+        "enabled": "Cookieバナーを表示",
+        "banner_title": "タイトル",
+        "text": "メッセージ",
+        "privacy_link": "プライバシーポリシーのリンク"
+      },
+      "floating_contact": {
+        "title": "フローティング連絡先",
+        "enabled": "フローティング連絡先ボタンを表示",
+        "channel": "チャネル",
+        "link": "リンク",
+        "label": "ボタンのラベル",
+        "channels": {
+          "whatsapp": "WhatsApp",
+          "phone": "電話",
+          "link": "リンク"
+        }
+      },
+      "profile": {
+        "title": "サイトプロフィール",
+        "name": "サイト名",
+        "description": "説明",
+        "email": "連絡先メールアドレス",
+        "phone": "電話番号",
+        "logo": "ロゴURL",
+        "same_as": "プロフィールリンク（sameAs）",
+        "add_same_as": "プロフィールリンクを追加",
+        "address": {
+          "title": "住所",
+          "street": "番地",
+          "locality": "市区町村",
+          "region": "都道府県・州",
+          "postalCode": "郵便番号",
+          "country": "国"
+        }
+      }
+    },
+    "migration": {
+      "course_page_title": "コース",
+      "not_found_page_title": "ページが見つかりません",
+      "not_found_title": "ページが見つかりません",
+      "not_found_text": "お探しのページは存在しないか、移動されました。",
+      "not_found_button": "ホームに戻る"
+    },
+    "kits": {
+      "form": {
+        "name": "お名前",
+        "email": "メールアドレス",
+        "message": "メッセージ"
+      },
+      "career": {
+        "hero": {
+          "primary": "プログラムを見る",
+          "secondary": "アドバイザーに相談",
+          "eyebrow": "キャリアチェンジプログラム",
+          "title": "企業が求めるスキルを身につけよう",
+          "text": "ライブ形式のコホート、実践的なプロジェクト、就職が決まるまで寄り添うキャリアチームがあなたを支えます。",
+          "stat1_value": "12週間",
+          "stat1_label": "就職準備完了まで",
+          "stat2_value": "1:1",
+          "stat2_label": "メンターセッション",
+          "stat3_value": "キャリア",
+          "stat3_label": "卒業後のサポート"
+        },
+        "courses": {
+          "title": "プログラム一覧"
+        },
+        "steps": {
+          "title": "ご利用の流れ",
+          "s1_title": "プログラムを選ぶ",
+          "s1_text": "プログラムを比較して、目指す方向に合ったコースを選びましょう。",
+          "s2_title": "コホートで学ぶ",
+          "s2_text": "メンターやクラスメートとライブで学び、ポートフォリオ用のプロジェクトを作ります。",
+          "s3_title": "就職する",
+          "s3_text": "キャリアチームと一緒に、履歴書、面接、企業への紹介を進めます。"
+        },
+        "testimonials": {
+          "title": "卒業生の体験談",
+          "t1_name": "Amara O.",
+          "t1_role": "ビジネスアナリスト",
+          "t1_text": "プロジェクトは本物の仕事のようで、メンターが毎回の面接準備を手伝ってくれました。",
+          "t2_name": "Daniel K.",
+          "t2_role": "データアナリスト",
+          "t2_text": "1年足らずでキャリアを変えられました。忙しい週も、しっかりした構成のおかげで続けられました。",
+          "t3_name": "Priya S.",
+          "t3_role": "プロダクトデザイナー",
+          "t3_text": "コミュニティとキャリアサポートが大きな支えになりました。"
+        },
+        "faq": {
+          "title": "よくある質問",
+          "q1": "参加に経験は必要ですか？",
+          "a1": "いいえ。各プログラムに前提条件が記載されており、ほとんどは基礎から始まります。",
+          "q2": "プログラムの期間はどのくらいですか？",
+          "a2": "プログラムは数週間にわたり、毎週ライブセッションと自分のペースで進める学習があります。",
+          "q3": "働きながら学べますか？",
+          "a3": "はい。セッションは夜に開催され、録画も視聴できます。"
+        },
+        "cta": {
+          "title": "新しいキャリアを始める準備はできましたか？",
+          "text": "アドバイザーに相談して、あなたに合ったプログラムを見つけましょう。",
+          "button": "お問い合わせ"
+        },
+        "programmes": {
+          "title": "プログラム",
+          "subtitle": "目標に合ったプログラムを見つけましょう。"
+        },
+        "stories": {
+          "title": "成功事例",
+          "subtitle": "転身を果たした受講者の声をご覧ください。"
+        },
+        "hire": {
+          "title": "卒業生を採用する",
+          "subtitle": "実際のプロジェクトで鍛えられた、意欲的で即戦力となる人材に出会えます。",
+          "form_title": "採用したい人材について教えてください",
+          "form_text": "募集しているポジションをお知らせください。",
+          "form_submit": "リクエストを送信",
+          "form_success": "ありがとうございます。担当者から近日中にご連絡します。"
+        },
+        "hire_values": {
+          "title": "採用をおすすめする理由",
+          "f1_title": "即戦力のスキル",
+          "f1_text": "卒業生はレッスンを終えただけでなく、実際のプロジェクトを完成させています。",
+          "f2_title": "評価済みの人材",
+          "f2_text": "すべての卒業生は、ご紹介の前に最終審査に合格しています。",
+          "f3_title": "直接のご相談窓口",
+          "f3_text": "ご要望をお知らせいただければ、ふさわしい候補者をご紹介します。"
+        },
+        "about": {
+          "title": "私たちについて",
+          "subtitle": "あなたが誰で、何を教え、それがなぜ大切なのかを訪問者に伝えましょう。"
+        },
+        "contact": {
+          "title": "お問い合わせ",
+          "subtitle": "プログラムについてのご質問はメッセージをお送りください。",
+          "form_title": "メッセージを送る",
+          "form_text": "2営業日以内にご返信します。",
+          "form_submit": "メッセージを送信",
+          "form_success": "ありがとうございます。近日中にご連絡します。"
+        },
+        "pages": {
+          "programmes": "プログラム",
+          "stories": "成功事例",
+          "hire": "人材採用",
+          "about": "概要",
+          "faqs": "FAQ",
+          "contact": "お問い合わせ"
+        }
+      },
+      "compliance": {
+        "hero": {
+          "primary": "自分の研修を開く",
+          "eyebrow": "必須研修",
+          "title": "コースを一つずつ受講して、コンプライアンスを維持",
+          "text": "割り当てられた研修、すべてのポリシー、更新期限を一か所で確認できます。",
+          "stat1_value": "割り当て済み",
+          "stat1_label": "コースを最初に表示",
+          "stat2_value": "追跡済み",
+          "stat2_label": "修了記録",
+          "stat3_value": "認定済み",
+          "stat3_label": "修了時の証明"
+        },
+        "courses": {
+          "title": "研修コース"
+        },
+        "steps": {
+          "title": "更新の流れ",
+          "s1_title": "通知を受け取る",
+          "s1_text": "修了証の有効期限が切れる前にリマインダーが届きます。",
+          "s2_title": "コースを再受講する",
+          "s2_text": "復習コースを自分のペースで修了します。",
+          "s3_title": "認定を維持する",
+          "s3_text": "合格するとすぐに新しい修了証が発行されます。"
+        },
+        "faq": {
+          "title": "よくある質問",
+          "q1": "この研修は誰が受講する必要がありますか？",
+          "a1": "管理者からコースを割り当てられた方全員です。",
+          "q2": "期限を過ぎるとどうなりますか？",
+          "a2": "管理者に通知され、管理者が期限を延長できます。",
+          "q3": "修了証はどこで確認できますか？",
+          "a3": "受講者アカウントの修了済みコースに表示されます。"
+        },
+        "cta": {
+          "title": "研修についてお困りですか？",
+          "text": "研修管理者にお問い合わせください。再び軌道に乗れるようサポートします。",
+          "button": "管理者に連絡"
+        },
+        "training": {
+          "title": "自分の研修",
+          "subtitle": "あなたに割り当てられたコースです。"
+        },
+        "policies": {
+          "title": "ポリシーライブラリ",
+          "subtitle": "チームメンバー全員が知っておくべきポリシーです。"
+        },
+        "policy_list": {
+          "title": "主要なポリシー",
+          "f1_title": "行動規範",
+          "f1_text": "全員に求められる行動の基準です。",
+          "f2_title": "データ保護",
+          "f2_text": "個人情報や会社の情報の取り扱い方法です。",
+          "f3_title": "安全衛生",
+          "f3_text": "自分と周囲の安全を守るために行うべきことです。"
+        },
+        "renewals": {
+          "title": "更新の流れ",
+          "subtitle": "知識を最新に保つため、修了証には有効期限があります。更新の流れをご案内します。"
+        },
+        "contact": {
+          "title": "お問い合わせ",
+          "subtitle": "研修管理者にご連絡ください。",
+          "form_title": "メッセージを送る",
+          "form_text": "できるだけ早くご返信します。",
+          "form_submit": "メッセージを送信",
+          "form_success": "ありがとうございます。まもなくご返信します。"
+        },
+        "pages": {
+          "training": "自分の研修",
+          "policies": "ポリシー",
+          "renewals": "更新の流れ",
+          "faqs": "FAQ",
+          "contact": "お問い合わせ"
+        }
+      },
+      "creator": {
+        "hero": {
+          "primary": "コースを見る",
+          "secondary": "私について",
+          "eyebrow": "ようこそ",
+          "title": "実践してきた人から学ぼう",
+          "text": "スキルを磨きたい方のための、実践的なコース、率直な体験談、ニュースレターをお届けします。"
+        },
+        "featured": {
+          "label": "ここから始める",
+          "cta": "コースを見る"
+        },
+        "testimonials": {
+          "title": "受講生の声",
+          "t1_name": "Jordan M.",
+          "t1_role": "受講生",
+          "t1_text": "分かりやすくて実践的。翌日には仕事で使えました。",
+          "t2_name": "Lena F.",
+          "t2_role": "受講生",
+          "t2_text": "これまで受講した中で最高のコースです。例は実践的で、フィードバックも丁寧です。",
+          "t3_name": "Sam T.",
+          "t3_role": "受講生",
+          "t3_text": "ようやくこのテーマが理解できました。1分1秒に価値があります。"
+        },
+        "newsletter": {
+          "title": "ニュースレターに登録",
+          "subtitle": "あなたのスキルに役立つ短いノートを、メールでお届けします。",
+          "form_title": "ニュースレターを受け取る",
+          "form_text": "週1通のメールです。いつでも配信停止できます。",
+          "form_submit": "登録する",
+          "form_success": "登録しました。受信トレイをご確認ください。"
+        },
+        "about": {
+          "title": "私について",
+          "subtitle": "ここであなたのストーリーを伝えましょう。あなたが誰で、何を教え、なぜあなたから学ぶ価値があるのかを書いてください。"
+        },
+        "contact": {
+          "title": "お問い合わせ",
+          "subtitle": "コラボレーションやコースに関するご質問はこちらから。",
+          "form_title": "メッセージを送る",
+          "form_text": "すべてのメッセージに目を通しています。",
+          "form_submit": "メッセージを送信",
+          "form_success": "ありがとうございます。近日中にご返信します。"
+        },
+        "pages": {
+          "about": "私について",
+          "newsletter": "ニュースレター",
+          "contact": "お問い合わせ"
+        }
+      },
+      "single": {
+        "hero": {
+          "primary": "今すぐ申し込む",
+          "eyebrow": "オンラインコース",
+          "title": "ひとつのスキルを、最初から最後まで習得",
+          "text": "わかりやすいレッスン、実践的な演習、修了時の修了証など、必要なものがそろった1つの集中コースです。"
+        },
+        "featured": {
+          "label": "このコース",
+          "cta": "今すぐ申し込む"
+        },
+        "learn": {
+          "title": "学べること",
+          "f1_title": "基礎",
+          "f1_text": "すぐに活用できる確かな土台を築きます。",
+          "f2_title": "実践プロジェクト",
+          "f2_text": "実際の仕事に近い演習で、実践しながら学びます。",
+          "f3_title": "修了証",
+          "f3_text": "修了時に、達成した成果を示せます。"
+        },
+        "testimonials": {
+          "title": "受講生の声",
+          "t1_name": "Jordan M.",
+          "t1_role": "受講生",
+          "t1_text": "分かりやすくて実践的。翌日には仕事で使えました。",
+          "t2_name": "Lena F.",
+          "t2_role": "受講生",
+          "t2_text": "これまで受講した中で最高のコースです。例は実践的で、フィードバックも丁寧です。",
+          "t3_name": "Sam T.",
+          "t3_role": "受講生",
+          "t3_text": "ようやくこのテーマが理解できました。1分1秒に価値があります。"
+        },
+        "faq": {
+          "title": "よくある質問",
+          "q1": "いつまで受講できますか？",
+          "a1": "コースとその更新内容に引き続きアクセスできます。",
+          "q2": "修了証は発行されますか？",
+          "a2": "はい、コースを修了すると修了証が発行されます。",
+          "q3": "コースが自分に合わなかった場合は？",
+          "a3": "ご連絡いただければ、最適なコース選びをお手伝いします。"
+        },
+        "cta": {
+          "title": "始める準備はできましたか？",
+          "text": "今日からコースに参加して、自分のペースで学びましょう。",
+          "button": "今すぐ申し込む"
+        },
+        "thanks": {
+          "title": "ありがとうございます",
+          "subtitle": "お申し込みが完了しました。次の手順についてはメールをご確認ください。"
+        },
+        "pages": {
+          "thanks": "ありがとうございます"
+        }
+      }
+    },
+    "templates": {
+      "description": "出発点を選んでください。テーマは見た目だけを変更します。スターターキットはページも追加し、現在のサイトとの統合方法を選べます。公開するまで何も反映されません。",
+      "applied": "テンプレートを下書きに適用しました",
+      "theme_label": "{theme}テーマ",
+      "kits": {
+        "heading": "スターターキット",
+        "career-academy": {
+          "name": "キャリアアカデミー",
+          "description": "ブートキャンプやキャリアチェンジ向けコース用の、プログラム中心のサイトです。コースカタログ、受講者の体験談、企業向けページ、リード獲得フォームを備えています。"
+        },
+        "compliance-training": {
+          "name": "コンプライアンス研修",
+          "description": "必須研修のための、落ち着いた信頼感のあるサイトです。割り当てコースを最初に表示し、ポリシーライブラリ、更新の説明、問い合わせフォームを備えています。"
+        },
+        "creator-school": {
+          "name": "クリエイタースクール",
+          "description": "人柄を前面に出した構成です。ストーリー重視のホームページ、看板コース、受講生の声、ニュースレター登録を備えています。"
+        },
+        "single-course": {
+          "name": "単一コース",
+          "description": "1つのコースを紹介する縦長のセールスページです。学べる内容、レビュー、FAQ、申し込みボタン、サンクスページを備えています。"
+        }
+      },
+      "themes": {
+        "heading": "テーマ",
+        "description": "テーマを適用してもコンテンツは変わりません。カラー、フォント、角の丸み、余白がまとめて切り替わります。"
+      },
+      "blank": {
+        "heading": "または空の状態から始める",
+        "title": "空のサイト",
+        "description": "空のホームページ1つとミニマルテーマのみです。ブロックはすべて自分で追加します。",
+        "cta": "空から始める"
+      },
+      "apply": {
+        "kit_title": "「{name}」を適用しますか？",
+        "kit_description": "サイトには編集可能なページが{count}ページあります。キットの適用方法を選んでください。",
+        "replace": "ページを置き換える",
+        "replace_description": "ホームページとカスタムページをキットのページに置き換え、テーマも適用します。有料プランが必要です。公開済みバージョンは履歴に残ります。",
+        "theme_only": "テーマのみ適用",
+        "theme_only_description": "すべてのページと文章はそのままで、キットの外観だけに切り替えます。",
+        "draft_note": "まだ公開されません。結果は下書きに反映され、問題なければ公開できます。",
+        "theme_title": "{name}テーマを適用しますか？",
+        "theme_description": "コンテンツは変わりません。下書きのカラー、フォント、角の丸み、余白のみが変更されます。",
+        "blank_title": "空のサイトから始めますか？",
+        "blank_description": "編集可能な{count}ページが、空のホームページ1つに置き換わります。公開済みバージョンは履歴に残ります。",
+        "confirm": "下書きに適用",
+        "paid_note": "有料プランが必要です。ページの置き換えやこのテーマの利用にはアップグレードしてください。"
+      }
+    },
+    "posts": {
+      "status": {
+        "all": "すべて（{count}）",
+        "published": "公開済み（{count}）",
+        "draft": "下書き（{count}）",
+        "scheduled": "予約済み（{count}）"
+      },
+      "status_label": {
+        "published": "公開済み",
+        "draft": "下書き",
+        "scheduled": "予約済み"
+      },
+      "plan_notice": {
+        "title": "投稿は有料プランの機能です",
+        "description": "投稿を書いて公開するにはアップグレードしてください。既存の投稿は保存されたままです。"
+      },
+      "search_placeholder": "投稿を検索",
+      "new_post": "新しい投稿",
+      "home": {
+        "cta": "投稿ページ: /{path}",
+        "title": "投稿ページ",
+        "description": "投稿は、それを一覧表示するページの下に置かれます。変更すると、次回サイトを公開したときにすべての投稿のURLが移動します。",
+        "label": "ページのパス",
+        "placeholder": "blog",
+        "errors": {
+          "required": "パスを入力してください。",
+          "invalid": "小文字の英字、数字、ハイフンを使用し、/ で区切ってください。",
+          "reserved": "このパスはプラットフォームで予約されています。"
+        }
+      },
+      "empty": {
+        "title": "まだ投稿がありません",
+        "description": "投稿は検索からの流入を増やし、受講申し込み前の学習者に読み物を提供します。投稿は /{path}/your-post に公開されます。",
+        "cta": "投稿を書く"
+      },
+      "columns": {
+        "post": "投稿",
+        "status": "ステータス",
+        "author": "著者",
+        "tags": "タグ",
+        "length": "長さ"
+      },
+      "no_results": "検索に一致する投稿がありません。",
+      "no_date": "日付なし",
+      "read_time": "読了時間{count}分",
+      "actions": {
+        "preview": "プレビュー",
+        "publish_now": "今すぐ公開",
+        "unpublish": "非公開にする",
+        "delete_post": "投稿を削除"
+      },
+      "confirm": {
+        "delete": {
+          "title": "この投稿を削除しますか？",
+          "description": "「{title}」は完全に削除され、すべての投稿ブロックから表示されなくなります。",
+          "confirm": "削除"
+        },
+        "unpublish": {
+          "title": "この投稿を非公開にしますか？",
+          "description": "「{title}」は404を返し、すべての投稿ブロックから表示されなくなります。この投稿へのリンクは公開前チェックで警告されます。",
+          "confirm": "非公開にする"
+        }
+      },
+      "snackbar": {
+        "saved": "投稿を保存しました",
+        "published": "投稿を公開しました",
+        "unpublished": "投稿を非公開にしました",
+        "deleted": "投稿を削除しました",
+        "home_saved": "投稿ページを更新しました"
+      },
+      "editor": {
+        "page_title": "投稿",
+        "back": "投稿に戻る",
+        "new_title": "新しい投稿",
+        "load_failed": "この投稿を読み込めませんでした。",
+        "cover": "カバー画像",
+        "title": "タイトル",
+        "title_placeholder": "投稿のタイトル",
+        "excerpt": "抜粋",
+        "excerpt_placeholder": "カードや検索結果に表示される短い要約",
+        "body": "本文",
+        "body_placeholder": "投稿を書く…",
+        "publishing": "公開設定",
+        "status": "ステータス",
+        "author": "著者",
+        "author_placeholder": "著者を選択",
+        "link": "リンク",
+        "url": "URL",
+        "url_redirect_hint": "公開済みの投稿のURLを変更すると、リダイレクトが自動的に追加されます。",
+        "tags": "タグ",
+        "reading_time": "読了時間",
+        "reading_time_hint": "投稿の表示時に本文から計算されます。保存はされません。",
+        "seo": "検索と共有",
+        "seo_title": "SEOタイトル",
+        "seo_description": "メタディスクリプション",
+        "noindex": "検索エンジンに表示しない",
+        "untitled_preview": "無題の投稿",
+        "no_description": "説明がありません。検索エンジンがページ内のテキストから抜き出します。",
+        "save_draft": "下書きを保存",
+        "publish": "公開",
+        "republish": "更新",
+        "reschedule": "再予約"
+      },
+      "publish": {
+        "title": "投稿を公開",
+        "description": "この投稿は{path}で公開されます。",
+        "now": "今すぐ公開",
+        "keep_date": "現在の公開日を維持",
+        "schedule": "後で公開を予約",
+        "publish_on": "公開日時",
+        "must_be_future": "未来の日時を選んでください。",
+        "confirm_now": "公開",
+        "confirm_schedule": "予約"
+      }
+    }
   }
 }

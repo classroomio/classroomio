@@ -11,6 +11,8 @@
   import { t } from '$lib/utils/functions/translations';
   import { siteApi } from '$features/site/api/site.svelte';
   import { resolveStarterKitCopy } from '$features/site/utils/template-copy';
+  import { requiresPaidPlan } from '$features/site/components/rail/theme/theme-utils';
+  import { isFreePlan } from '$lib/utils/store/org';
 
   type TPendingTemplate =
     | { type: 'kit'; kitId: TSiteStarterKitId }
@@ -22,9 +24,22 @@
   let isApplying = $state(false);
 
   const customPageCount = $derived(siteApi.overview?.pages.filter((page) => page.kind === 'CUSTOM').length ?? 0);
+  const canReplacePages = $derived(!$isFreePlan);
+  const isKitThemeAllowed = $derived(
+    pending?.type !== 'kit' || !$isFreePlan || !requiresPaidPlan(getSiteStarterKitTheme(pending.kitId).preset)
+  );
+  const isPendingAllowed = $derived.by(() => {
+    if (!pending) return false;
+
+    if (pending.type === 'theme') return !$isFreePlan || !requiresPaidPlan(pending.preset);
+
+    if (pending.type === 'blank') return canReplacePages;
+
+    return kitMode === 'replace' ? canReplacePages : isKitThemeAllowed;
+  });
 
   function openKit(kitId: TSiteStarterKitId) {
-    kitMode = 'replace';
+    kitMode = canReplacePages ? 'replace' : 'theme';
     pending = { type: 'kit', kitId };
   }
 
@@ -140,14 +155,14 @@
 
       <RadioGroup.Root bind:value={kitMode} class="grid gap-3">
         <Label class="flex items-start gap-3 font-normal" for="site-kit-mode-replace">
-          <RadioGroup.Item id="site-kit-mode-replace" value="replace" class="mt-1" />
+          <RadioGroup.Item id="site-kit-mode-replace" value="replace" class="mt-1" disabled={!canReplacePages} />
           <span>
             <span class="block text-sm font-medium">{$t('site.templates.apply.replace')}</span>
             <span class="ui:text-muted-foreground block text-sm">{$t('site.templates.apply.replace_description')}</span>
           </span>
         </Label>
         <Label class="flex items-start gap-3 font-normal" for="site-kit-mode-theme">
-          <RadioGroup.Item id="site-kit-mode-theme" value="theme" class="mt-1" />
+          <RadioGroup.Item id="site-kit-mode-theme" value="theme" class="mt-1" disabled={!isKitThemeAllowed} />
           <span>
             <span class="block text-sm font-medium">{$t('site.templates.apply.theme_only')}</span>
             <span class="ui:text-muted-foreground block text-sm"
@@ -176,11 +191,19 @@
       </Dialog.Header>
     {/if}
 
+    {#if pending && !isPendingAllowed}
+      <p class="ui:text-muted-foreground text-sm" data-testid="site-template-paid-note">
+        {$t('site.templates.apply.paid_note')}
+      </p>
+    {/if}
+
     <Dialog.Footer>
       <Button variant="outline" size="sm" onclick={() => (pending = null)} disabled={isApplying}>
         {$t('site.manage.actions.cancel')}
       </Button>
-      <Button size="sm" onclick={handleApply} loading={isApplying}>{$t('site.templates.apply.confirm')}</Button>
+      <Button size="sm" onclick={handleApply} loading={isApplying} disabled={!isPendingAllowed}
+        >{$t('site.templates.apply.confirm')}</Button
+      >
     </Dialog.Footer>
   </Dialog.Content>
 </Dialog.Root>

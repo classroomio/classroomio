@@ -4,26 +4,26 @@ type Spacing = TSiteSectionStyle['paddingY']['desktop'];
 
 const PADDING: Record<Spacing, string> = {
   none: 'ui:py-0',
-  sm: 'ui:py-[calc(var(--landing-section-space)*0.5)]',
-  md: 'ui:py-[var(--landing-section-space)]',
-  lg: 'ui:py-[calc(var(--landing-section-space)*1.5)]',
-  xl: 'ui:py-[calc(var(--landing-section-space)*2)]'
+  sm: 'ui:py-[calc(var(--sb-section-space)*0.5)]',
+  md: 'ui:py-[var(--sb-section-space)]',
+  lg: 'ui:py-[calc(var(--sb-section-space)*1.5)]',
+  xl: 'ui:py-[calc(var(--sb-section-space)*2)]'
 };
 
 const PADDING_TABLET: Record<Spacing, string> = {
   none: 'ui:@max-[1023px]:py-0',
-  sm: 'ui:@max-[1023px]:py-[calc(var(--landing-section-space)*0.5)]',
-  md: 'ui:@max-[1023px]:py-[var(--landing-section-space)]',
-  lg: 'ui:@max-[1023px]:py-[calc(var(--landing-section-space)*1.5)]',
-  xl: 'ui:@max-[1023px]:py-[calc(var(--landing-section-space)*2)]'
+  sm: 'ui:@max-[1023px]:py-[calc(var(--sb-section-space)*0.5)]',
+  md: 'ui:@max-[1023px]:py-[var(--sb-section-space)]',
+  lg: 'ui:@max-[1023px]:py-[calc(var(--sb-section-space)*1.5)]',
+  xl: 'ui:@max-[1023px]:py-[calc(var(--sb-section-space)*2)]'
 };
 
 const PADDING_MOBILE: Record<Spacing, string> = {
   none: 'ui:@max-[639px]:py-0',
-  sm: 'ui:@max-[639px]:py-[calc(var(--landing-section-space)*0.5)]',
-  md: 'ui:@max-[639px]:py-[var(--landing-section-space)]',
-  lg: 'ui:@max-[639px]:py-[calc(var(--landing-section-space)*1.5)]',
-  xl: 'ui:@max-[639px]:py-[calc(var(--landing-section-space)*2)]'
+  sm: 'ui:@max-[639px]:py-[calc(var(--sb-section-space)*0.5)]',
+  md: 'ui:@max-[639px]:py-[var(--sb-section-space)]',
+  lg: 'ui:@max-[639px]:py-[calc(var(--sb-section-space)*1.5)]',
+  xl: 'ui:@max-[639px]:py-[calc(var(--sb-section-space)*2)]'
 };
 
 const DARK_TONE = [
@@ -39,6 +39,7 @@ const DARK_TONE = [
   'ui:[--landing-button-primary-bg:var(--landing-dark-fg)]',
   'ui:[--landing-button-primary-fg:var(--landing-dark-bg)]',
   'ui:[--landing-button-primary-bg-hover:color-mix(in_oklab,var(--landing-dark-fg)_88%,transparent)]',
+  'ui:[--landing-button-secondary-bg:transparent]',
   'ui:[--landing-button-secondary-fg:var(--landing-dark-fg)]',
   'ui:[--landing-button-secondary-border:color-mix(in_oklab,var(--landing-dark-fg)_30%,transparent)]',
   'ui:[--landing-button-secondary-bg-hover:color-mix(in_oklab,var(--landing-dark-fg)_10%,transparent)]'
@@ -55,6 +56,7 @@ const ACCENT_TONE = [
   'ui:[--landing-button-primary-bg:var(--landing-accent-fg)]',
   'ui:[--landing-button-primary-fg:var(--landing-accent)]',
   'ui:[--landing-button-primary-bg-hover:color-mix(in_oklab,var(--landing-accent-fg)_88%,transparent)]',
+  'ui:[--landing-button-secondary-bg:transparent]',
   'ui:[--landing-button-secondary-fg:var(--landing-accent-fg)]',
   'ui:[--landing-button-secondary-border:color-mix(in_oklab,var(--landing-accent-fg)_40%,transparent)]',
   'ui:[--landing-button-secondary-bg-hover:color-mix(in_oklab,var(--landing-accent-fg)_12%,transparent)]'
@@ -86,6 +88,13 @@ export function backgroundClasses(background: BackgroundStyle | undefined): stri
 
   return '';
 }
+
+/**
+ * Sets `--sb-section-space`, the page's section spacing scaled down on tablet and mobile widths so the spacious
+ * densities do not leave screen-high gaps on a phone. Every section padding step is a multiple of it.
+ */
+export const SECTION_SPACE_CLASS =
+  'ui:[--sb-section-space:var(--landing-section-space)] ui:@max-[1023px]:[--sb-section-space:calc(var(--landing-section-space)*0.75)] ui:@max-[639px]:[--sb-section-space:calc(var(--landing-section-space)*0.5)]';
 
 export function paddingClasses(paddingY: TSiteSectionStyle['paddingY'] | undefined): string {
   if (!paddingY) return PADDING.md;

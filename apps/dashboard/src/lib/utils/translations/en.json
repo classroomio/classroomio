@@ -9835,7 +9835,11 @@
         "align": "Align",
         "align_option_left": "Left",
         "align_option_center": "Center",
-        "align_option_right": "Right"
+        "align_option_right": "Right",
+        "size_option_3xl": "Display",
+        "effect": "Text effect",
+        "effect_option_none": "None",
+        "effect_option_gradient": "Gradient"
       },
       "rich-text": {
         "name": "Rich text",
@@ -9863,7 +9867,12 @@
         "ratio_option_3/2": "3:2",
         "ratio_option_auto": "Auto",
         "caption": "Caption",
-        "link": "Link"
+        "link": "Link",
+        "frame": "Frame",
+        "frame_option_none": "None",
+        "frame_option_window": "App window",
+        "frame_option_glow": "Glow",
+        "frame_option_tilt": "Tilted"
       },
       "video": {
         "name": "Video",
@@ -9961,6 +9970,26 @@
         "items_item_icon": "Icon",
         "items_item_title": "Title",
         "items_item_text": "Text"
+      },
+      "bento": {
+        "name": "Bento grid",
+        "variant_option_cards": "Cards",
+        "variant_option_glass": "Glass",
+        "eyebrow": "Eyebrow",
+        "title": "Title",
+        "subtitle": "Subtitle",
+        "items": "Tiles",
+        "items_item_eyebrow": "Eyebrow",
+        "items_item_title": "Title",
+        "items_item_text": "Text",
+        "items_item_icon": "Icon",
+        "items_item_image": "Image",
+        "items_item_link": "Link",
+        "items_item_span": "Width",
+        "items_item_span_option_1": "1 column",
+        "items_item_span_option_2": "2 columns",
+        "items_item_span_option_3": "3 columns",
+        "items_item_tall": "Tall tile"
       },
       "steps": {
         "name": "Steps",
@@ -10391,6 +10420,14 @@
           "none": "None",
           "fade": "Fade in",
           "slide-up": "Slide up"
+        },
+        "decoration_label": "Decoration",
+        "decoration": {
+          "none": "None",
+          "glow": "Glow",
+          "grid": "Grid",
+          "dots": "Dots",
+          "aurora": "Aurora"
         }
       },
       "breakpoint": {
@@ -10713,7 +10750,9 @@
         "retry": "Retry now"
       },
       "error": {
-        "message": "Your latest changes could not be saved: {message}"
+        "message": "Your latest changes could not be saved: {message}",
+        "invalid_setting": "a setting in {location} is not valid",
+        "invalid_draft": "a setting on this page is not valid"
       },
       "backup": {
         "message": "Unsaved changes from an earlier session were found in this browser.",
@@ -10739,6 +10778,7 @@
         "BROKEN_ANCHOR_LINK": "A link points to an anchor that does not exist",
         "MISSING_ALT_TEXT": "An image is missing alt text",
         "FORM_WITHOUT_FIELDS": "A form has no fields",
+        "FORM_FIELD_INCOMPLETE": "A form field has no label, or a Select field has no options",
         "PLAN_GATED_BLOCK": "A block needs a paid plan",
         "PLAN_GATED_THEME": "This theme needs a paid plan",
         "PLAN_GATED_PAGES": "You have more pages than your plan allows",
@@ -11519,7 +11559,7 @@
       },
       "apply": {
         "kit_title": "Apply “{name}”?",
-        "kit_description": "Your site has {count} editable pages. Choose what the kit should do.",
+        "kit_description": "Your site has {count, plural, one {# editable page} other {# editable pages}}. Choose what the kit should do.",
         "replace": "Replace pages",
         "replace_description": "Swaps your home page and custom pages for the kit’s pages and applies its theme. Needs a paid plan. Published versions stay in History.",
         "theme_only": "Only apply theme",
@@ -11528,8 +11568,9 @@
         "theme_title": "Apply the {name} theme?",
         "theme_description": "Your content is unchanged. Only colours, fonts, radius and spacing change in your draft.",
         "blank_title": "Start with a blank site?",
-        "blank_description": "Replaces your {count} editable pages with one empty home page. Published versions stay in History.",
-        "confirm": "Apply to draft"
+        "blank_description": "Replaces your {count, plural, one {# editable page} other {# editable pages}} with one empty home page. Published versions stay in History.",
+        "confirm": "Apply to draft",
+        "paid_note": "This needs a paid plan. Upgrade to replace pages or use this theme."
       }
     },
     "posts": {

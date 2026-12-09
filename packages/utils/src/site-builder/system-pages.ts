@@ -57,8 +57,7 @@ function buildCourseTemplateDocument(): TSitePageDocument {
           block('course-glance', {
             sticky: true,
             facts: ['type', 'level', 'duration', 'lessons', 'students', 'certificate']
-          }),
-          block('course-pricing', { showDiscount: true })
+          })
         ]
       ],
       { paddingY: 'md', layout: '2fr 1fr' }

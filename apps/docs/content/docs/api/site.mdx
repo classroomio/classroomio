@@ -1,7 +1,7 @@
 ---
 title: Site pages
 description: Edit the pages of your Site Builder site from your own code. Writes change the working copy only; publishing stays in the dashboard.
-last_reviewed: '2026-11-19'
+last_reviewed: '2026-12-09'
 ---
 
 The site endpoints let a script or an AI client read and edit the pages of your organization's [Site Builder](/api/reference#site) site. They mirror what an admin does in the Site Builder editor, with two limits:
@@ -21,7 +21,7 @@ A page is a list of **sections**. Each section has one or more **columns**, and 
 
 To add content, send `POST /site/pages/{pageId}/blocks` with a list of blocks and a `position`:
 
-- `{ "kind": "section", "index": 0 }` wraps each block in its own new section at that position among the page sections. Leave out `index` to add at the end. `background`, `paddingY` and `width` set the style of the new sections.
+- `{ "kind": "section", "index": 0 }` wraps each block in its own new section at that position among the page sections. Leave out `index` to add at the end. `background`, `paddingY`, `width`, `animation` (`none|fade|slide-up`) and `decoration` (`none|glow|grid|dots|aurora`) set the style of the new sections.
 - `{ "kind": "column", "columnId": "…", "index": 0 }` inserts the blocks into an existing column.
 
 Each block has a `type`, an optional `variant`, and `props`. Every prop is optional, so `{}` gives the block its defaults. Ids of list items such as buttons and FAQ entries are generated when you leave them out. The response returns the ids of the new blocks in the order you sent them.
@@ -29,6 +29,8 @@ Each block has a `type`, an optional `variant`, and `props`. Every prop is optio
 `PATCH /site/pages/{pageId}/blocks/{blockId}` merges `props` into the block: each key you send replaces that prop whole, and `null` removes it. `DELETE` removes the block, and its section when it was the last block in it.
 
 Every write goes through the same validation as the dashboard editor. A block that fails the schema returns `422` with `SITE_DOCUMENT_INVALID` and the `field` that failed, and nothing is saved. Rich text keeps only `p`, `strong`, `em`, `a`, `ul`, `ol`, `li` and `br`, URL links must be `http` or `https`, and an image's `assetId` and every picked course must belong to your organization.
+
+A form field can be saved with an empty `label` (`""`), and a `select` field without `options`, so a draft stays valid while it is being written. Publishing is blocked with the `FORM_FIELD_INCOMPLETE` check until every field has a label and every `select` field has at least one option.
 
 If someone saves the same page while your request runs, the request retries on the newer copy up to three times, and then returns `409` with `SITE_DRAFT_CONFLICT`. Retry it.
 
@@ -42,10 +44,10 @@ Link = {kind: page|course|post|url|anchor|email|tel, value: string}; page values
 Image = {url: https or root-relative URL, alt?: string, assetId?: uuid}.
 Button = {label, link: Link, variant?: primary|secondary|tertiary|accent|light|dark, icon?}.
 Text props take plain text; rich-text html takes p, strong, em, a, ul, ol, li and br only.
-heading (basic): eyebrow, title, subtitle, level: 1|2|3, size: md|lg|xl|2xl, align: left|center|right
+heading (basic): eyebrow, title, subtitle, level: 1|2|3, size: md|lg|xl|2xl|3xl, align: left|center|right, effect: none|gradient
 rich-text (basic): html, align: left|center|right
 button-group (basic): items: [Button], align: left|center|right
-image (basic): image: Image, ratio: 16/9|4/3|1/1|3/2|auto, caption, link: Link
+image (basic): image: Image, ratio: 16/9|4/3|1/1|3/2|auto, caption, link: Link, frame: none|window|glow|tilt
 video (basic): url, assetId, poster: Image, ratio: 16/9|4/3, caption
 icon-list (basic; variants: plain|cards|checks): columns: 1|2|3, items: [{icon?, title?, text?}]
 eyebrow (basic): text, tone: default|accent|dark, align: left|center|right
@@ -54,6 +56,7 @@ announcement (marketing): badge, text, linkLabel, link: Link, tone: dark|accent|
 logo-strip (marketing): title, items: [{name, image?: Image}], marquee: boolean, speed: slow|normal|fast, grayscale: boolean
 stats (marketing; variants: row|cards): items: [{value, label}]
 feature-grid (marketing; variants: cards|plain): eyebrow, title, subtitle, columns: 2|3|4, items: [{icon?, title?, text?, link?: Link}]
+bento (marketing; variants: cards|glass): eyebrow, title, subtitle, items: [{eyebrow?, title?, text?, icon?, image?: Image, link?: Link, span?: 1|2|3, tall?: boolean}]
 steps (marketing; variants: horizontal|vertical): eyebrow, title, subtitle, items: [{title?, text?}]
 testimonials (marketing; variants: cards|wall|carousel|single|social): eyebrow, title, source: manual|reviews, limit: number, items: [{name, role?, text, avatar?: Image, postUrl?}]
 faq (marketing; variants: stack|split): eyebrow, title, subtitle, allowMultiple: boolean, items: [{question, answer, group?}]

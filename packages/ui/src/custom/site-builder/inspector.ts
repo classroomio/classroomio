@@ -128,8 +128,9 @@ function heading() {
     b.textarea('title'),
     b.textarea('subtitle'),
     b.select('level', [1, 2, 3]),
-    b.select('size', ['md', 'lg', 'xl', '2xl'], { group: 'style' }),
-    b.segmented('align', ALIGN, { group: 'style' })
+    b.select('size', ['md', 'lg', 'xl', '2xl', '3xl'], { group: 'style' }),
+    b.segmented('align', ALIGN, { group: 'style' }),
+    b.select('effect', ['none', 'gradient'], { group: 'style' })
   ];
 }
 
@@ -162,7 +163,8 @@ export const SITE_BLOCK_INSPECTORS: Record<TSiteBlockType, SiteFieldDescriptor[]
       b.image('image'),
       b.select('ratio', ['16/9', '4/3', '1/1', '3/2', 'auto'], { group: 'style' }),
       b.text('caption'),
-      b.link('link')
+      b.link('link'),
+      b.select('frame', ['none', 'window', 'glow', 'tilt'], { group: 'style' })
     ];
   })(),
   video: (() => {
@@ -242,6 +244,23 @@ export const SITE_BLOCK_INSPECTORS: Record<TSiteBlockType, SiteFieldDescriptor[]
         item.text('title'),
         item.textarea('text'),
         item.link('link')
+      ])
+    ];
+  })(),
+  bento: (() => {
+    const b = builder('bento');
+
+    return [
+      ...sectionHeader('bento'),
+      b.repeater('items', 12, 'title', (item) => [
+        item.text('eyebrow'),
+        item.text('title'),
+        item.textarea('text'),
+        item.icon('icon'),
+        item.image('image'),
+        item.link('link'),
+        item.segmented('span', [1, 2, 3]),
+        item.toggle('tall')
       ])
     ];
   })(),

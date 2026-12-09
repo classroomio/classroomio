@@ -11,6 +11,19 @@ const devConnectSrc = !isProduction ? ['ws:', 'wss:'] : [];
 const csp = getCspDomains(isSelfHosted, process.env.PUBLIC_SERVER_URL);
 const themeFontStyleSrc = 'https://fonts.googleapis.com';
 const themeFontSrc = 'https://fonts.gstatic.com';
+const siteEmbedFrameSrc = [
+  'https://cal.com',
+  'https://app.cal.com',
+  'https://calendly.com',
+  'https://*.calendly.com',
+  'https://www.linkedin.com',
+  'https://tally.so',
+  'https://form.typeform.com',
+  'https://*.typeform.com',
+  'https://www.loom.com',
+  'https://fast.wistia.net',
+  'https://open.spotify.com'
+];
 
 /** @type {import('@sveltejs/kit').Config} */
 const config = {
@@ -34,7 +47,7 @@ const config = {
         'font-src': ['self', 'data:', themeFontSrc, ...csp.fontSrc],
         'img-src': ['self', 'data:', 'blob:', ...csp.mediaSrc, 'http://localhost:9000'],
         'media-src': ['self', 'data:', 'blob:', ...csp.mediaSrc, 'http://localhost:9000'],
-        'frame-src': ['self', ...csp.frameSrc],
+        'frame-src': ['self', ...csp.frameSrc, ...siteEmbedFrameSrc],
         'connect-src': ['self', ...devConnectSrc],
         'worker-src': ['self', 'blob:'],
         'object-src': ['none'],

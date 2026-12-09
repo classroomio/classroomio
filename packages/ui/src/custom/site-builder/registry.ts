@@ -17,6 +17,7 @@ import AnnouncementBlock from './blocks/announcement.svelte';
 import LogoStripBlock from './blocks/logo-strip.svelte';
 import StatsBlock from './blocks/stats.svelte';
 import FeatureGridBlock from './blocks/feature-grid.svelte';
+import BentoBlock from './blocks/bento.svelte';
 import StepsBlock from './blocks/steps.svelte';
 import TestimonialsBlock from './blocks/testimonials.svelte';
 import FaqBlock from './blocks/faq.svelte';
@@ -112,6 +113,7 @@ export const SITE_BLOCK_COMPONENTS: { [TType in TSiteBlockType]: SiteBlockEntry<
   'logo-strip': entry('logo-strip', LogoStripBlock, 'building-2'),
   stats: entry('stats', StatsBlock, 'chart-column'),
   'feature-grid': entry('feature-grid', FeatureGridBlock, 'layers'),
+  bento: entry('bento', BentoBlock, 'layers'),
   steps: entry('steps', StepsBlock, 'target'),
   testimonials: entry('testimonials', TestimonialsBlock, 'quote'),
   faq: entry('faq', FaqBlock, 'message-circle'),

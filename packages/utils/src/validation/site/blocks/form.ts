@@ -8,18 +8,24 @@ export const SITE_FORM_FIELD_TYPES = ['text', 'email', 'tel', 'textarea', 'selec
 export const SITE_FORM_FIELDS_MAX = 12;
 export const SITE_FORM_NOTIFY_EMAILS_MAX = 5;
 
-export const ZSiteFormField = z
-  .object({
-    id: ZSiteItemId,
-    type: z.enum(SITE_FORM_FIELD_TYPES),
-    label: ZSiteLabel.min(1),
-    required: z.boolean().default(false),
-    options: z.array(ZSiteLabel.min(1)).max(20).optional()
-  })
-  .refine((field) => field.type !== 'select' || (field.options?.length ?? 0) > 0, {
-    path: ['options'],
-    message: 'A select field needs at least one option'
-  });
+/**
+ * A draft may hold a field the author has not finished (no label yet, or a select without options) so autosave keeps
+ * working while they type; `isSiteFormFieldComplete` is what blocks publishing it.
+ */
+export const ZSiteFormField = z.object({
+  id: ZSiteItemId,
+  type: z.enum(SITE_FORM_FIELD_TYPES),
+  label: ZSiteLabel,
+  required: z.boolean().default(false),
+  options: z.array(ZSiteLabel.min(1)).max(20).optional()
+});
+export type TSiteFormField = z.infer<typeof ZSiteFormField>;
+
+export function isSiteFormFieldComplete(field: TSiteFormField): boolean {
+  if (!field.label.trim()) return false;
+
+  return field.type !== 'select' || (field.options?.length ?? 0) > 0;
+}
 
 export const ZSiteFormBlockProps = z
   .object({

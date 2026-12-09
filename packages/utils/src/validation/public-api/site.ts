@@ -3,7 +3,9 @@ import * as z from 'zod';
 import {
   SITE_BLOCK_TYPES,
   SITE_PICKED_ITEMS_MAX,
+  SITE_SECTION_ANIMATIONS,
   SITE_SECTION_BACKGROUNDS,
+  SITE_SECTION_DECORATIONS,
   SITE_SECTION_SPACING,
   SITE_SECTION_WIDTHS,
   ZSiteBlockStyle,
@@ -65,7 +67,15 @@ const ZPublicApiSiteSectionPosition = z.object({
     .describe('Position among the page sections, 0 for the top; defaults to the end'),
   background: z.enum(SITE_SECTION_BACKGROUNDS).optional().describe('Section background; defaults to none'),
   paddingY: z.enum(SITE_SECTION_SPACING).optional().describe('Vertical padding on desktop; defaults to lg'),
-  width: z.enum(SITE_SECTION_WIDTHS).optional().describe('Section width; defaults to contained')
+  width: z.enum(SITE_SECTION_WIDTHS).optional().describe('Section width; defaults to contained'),
+  animation: z
+    .enum(SITE_SECTION_ANIMATIONS)
+    .optional()
+    .describe('Entrance animation on the live site; defaults to none'),
+  decoration: z
+    .enum(SITE_SECTION_DECORATIONS)
+    .optional()
+    .describe('Background decoration drawn behind the section content; defaults to none')
 });
 
 const ZPublicApiSiteColumnPosition = z.object({

@@ -19,12 +19,13 @@
     }
   > = {
     minimal: {
-      className: 'ui:rounded-full',
+      className:
+        'ui:rounded-full ui:bg-transparent ui:text-[var(--landing-fg)] ui:border-[var(--landing-border)] ui:hover:bg-[var(--landing-card-soft)] ui:hover:text-[var(--landing-fg)]',
       variant: 'outline'
     },
     bold: {
       className:
-        'ui:rounded-xl ui:px-8 ui:py-6 ui:text-base ui:font-bold ui:border-2 ui:hover:border-[var(--landing-accent)] ui:transition-all',
+        'ui:rounded-xl ui:px-8 ui:py-6 ui:text-base ui:font-bold ui:border-2 ui:hover:border-[var(--landing-accent)] ui:transition-all ui:bg-transparent ui:text-[var(--landing-fg)] ui:border-[var(--landing-border)] ui:hover:bg-[var(--landing-card-soft)] ui:hover:text-[var(--landing-fg)]',
       variant: 'outline'
     },
     classic: {
@@ -34,7 +35,7 @@
     },
     saas: {
       className:
-        'ui:rounded-full ui:px-6 ui:border-[var(--landing-border)] ui:text-[var(--landing-fg)] ui:hover:bg-accent',
+        'ui:rounded-full ui:px-6 ui:transition-colors ui:bg-transparent ui:text-[var(--landing-fg)] ui:border-[var(--landing-border)] ui:hover:bg-[var(--landing-card-soft)] ui:hover:text-[var(--landing-fg)]',
       variant: 'outline'
     },
     tech: {

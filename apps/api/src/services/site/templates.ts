@@ -3,6 +3,7 @@ import {
   createSitePage,
   deleteSitePage,
   listSitePages,
+  updateSiteChrome,
   updateSitePageDraft,
   updateSiteTheme
 } from '@cio/db/queries/site';
@@ -11,9 +12,15 @@ import {
   ZSitePageDocument,
   ZSiteTheme,
   type TApplySiteTemplate,
+  type TSiteChrome,
   type TSitePageDocument
 } from '@cio/utils/validation/site';
-import { buildSiteStarterKit, getSiteStarterKitCopyKeys } from '@cio/utils/site-builder';
+import {
+  buildSiteStarterKit,
+  getSiteStarterKitCopyKeys,
+  pruneHeaderPageLinks,
+  syncHeaderPageLink
+} from '@cio/utils/site-builder';
 import { SITE_PAID_PAGE_LIMIT } from '@cio/utils/plans';
 import { AppError, ErrorCodes } from '@api/utils/errors';
 
@@ -125,6 +132,19 @@ export async function applySiteTemplateService(orgId: string, actorProfileId: st
     }
 
     await updateSiteTheme(site.id, template.theme, tx);
+
+    const keptSlugs = new Set([
+      ...existingPages.filter((candidate) => candidate.kind !== 'CUSTOM').map((candidate) => candidate.slug),
+      ...pages.map((page) => page.slug)
+    ]);
+    const chrome = pages
+      .filter((page) => page.showInNav)
+      .reduce(
+        (current, page) => syncHeaderPageLink(current, page, true, () => crypto.randomUUID()),
+        pruneHeaderPageLinks(site.draftChrome as TSiteChrome, keptSlugs)
+      );
+
+    if (chrome !== site.draftChrome) await updateSiteChrome(site.id, chrome, tx);
   });
 
   return { theme: template.theme, replacedPages: true };

@@ -1,3 +1,14 @@
+export type SiteInlineEditMode = 'inline' | 'rich';
+
+/**
+ * Blocks whose text can be edited in place on the canvas: the prop that holds it, whether it is a one-line headline
+ * (`inline`) or rich text, and the element inside the block that shows it.
+ */
+export const SITE_INLINE_EDIT_TARGETS: Record<string, { prop: string; mode: SiteInlineEditMode; selector: string }> = {
+  heading: { prop: 'title', mode: 'inline', selector: 'h1, h2, h3' },
+  'rich-text': { prop: 'html', mode: 'rich', selector: 'p, ul, ol' }
+};
+
 const RICH_TAGS = new Set(['P', 'STRONG', 'EM', 'A', 'UL', 'OL', 'LI', 'BR']);
 const TAG_ALIASES: Record<string, string> = { B: 'STRONG', I: 'EM' };
 const INLINE_TAGS = new Set(['STRONG', 'EM']);

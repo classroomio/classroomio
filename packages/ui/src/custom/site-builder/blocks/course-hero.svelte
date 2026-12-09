@@ -18,6 +18,7 @@
     course
       ? {
           ...course.hero,
+          eyebrow: course.hero.eyebrow ?? '',
           primaryAction: {
             ...course.hero.primaryAction,
             label: props.ctaLabel?.trim() || course.hero.primaryAction.label

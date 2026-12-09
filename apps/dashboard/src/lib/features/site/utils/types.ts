@@ -17,7 +17,7 @@ export type NodeLocation =
   | { kind: 'column'; node: TSiteColumn; sectionIndex: number; columnIndex: number }
   | { kind: 'block'; node: TSiteBlock; sectionIndex: number; columnIndex: number; blockIndex: number };
 
-export type SiteStyleKey = 'background' | 'paddingY' | 'width' | 'animation' | 'layout';
+export type SiteStyleKey = 'background' | 'paddingY' | 'width' | 'animation' | 'decoration' | 'layout';
 
 export type GetSiteRequest = typeof classroomio.site.$get;
 export type GetSiteSuccess = Extract<InferResponseType<GetSiteRequest>, { success: true }>;

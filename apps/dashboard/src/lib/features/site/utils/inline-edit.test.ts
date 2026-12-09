@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { inlineTextToHtml } from './inline-edit';
+import { inlineTextToHtml } from '@cio/ui/custom/site-builder/inline-edit';
 
 describe('inlineTextToHtml', () => {
   it('keeps strong, em and br and escapes everything else', () => {

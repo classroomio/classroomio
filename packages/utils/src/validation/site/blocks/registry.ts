@@ -12,6 +12,7 @@ import { siteAnnouncementBlock } from './announcement';
 import { siteLogoStripBlock } from './logo-strip';
 import { siteStatsBlock } from './stats';
 import { siteFeatureGridBlock } from './feature-grid';
+import { siteBentoBlock } from './bento';
 import { siteStepsBlock } from './steps';
 import { siteTestimonialsBlock } from './testimonials';
 import { siteFaqBlock } from './faq';
@@ -51,6 +52,7 @@ export const SITE_BLOCK_DEFINITIONS = {
   'logo-strip': siteLogoStripBlock,
   stats: siteStatsBlock,
   'feature-grid': siteFeatureGridBlock,
+  bento: siteBentoBlock,
   steps: siteStepsBlock,
   testimonials: siteTestimonialsBlock,
   faq: siteFaqBlock,

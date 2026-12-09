@@ -8,6 +8,8 @@ export type CanvasBridgeHandlers = {
   onReady: () => void;
   onNodeClick: (nodeId: string | null) => void;
   onNodeHover: (nodeId: string | null) => void;
+  onSelectionRect?: (nodeId: string, rect: { top: number; left: number; width: number; height: number } | null) => void;
+  onInlineCommit?: (nodeId: string, prop: string, value: string) => void;
 };
 
 type InboundPayload = TSitePreviewInboundMessage extends infer TMessage
@@ -32,6 +34,8 @@ export function createCanvasBridge(iframe: HTMLIFrameElement, previewOrigin: str
     if (message.type === 'ready') handlers.onReady();
     else if (message.type === 'node:select') handlers.onNodeClick(message.id);
     else if (message.type === 'node:hover') handlers.onNodeHover(message.id);
+    else if (message.type === 'selection:rect') handlers.onSelectionRect?.(message.id, message.rect);
+    else if (message.type === 'inline:commit') handlers.onInlineCommit?.(message.id, message.prop, message.value);
   }
 
   window.addEventListener('message', handleMessage);

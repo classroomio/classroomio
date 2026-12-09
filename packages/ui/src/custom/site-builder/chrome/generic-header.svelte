@@ -51,6 +51,7 @@
   const SAFETY_FACTOR = 1.04;
 
   let openId = $state<string | null>(null);
+  let hoverOpenedId: string | null = null;
   let mobileOpen = $state(false);
   let rootElement = $state<HTMLElement | null>(null);
 
@@ -84,11 +85,32 @@
 
   function closeAll() {
     openId = null;
+    hoverOpenedId = null;
     mobileOpen = false;
   }
 
   function toggle(id: string) {
+    const isHoverOpened = hoverOpenedId === id;
+
+    hoverOpenedId = null;
+
+    if (isHoverOpened) return;
+
     openId = openId === id ? null : id;
+  }
+
+  function openOnHover(id: string) {
+    if (openId === id) return;
+
+    openId = id;
+    hoverOpenedId = id;
+  }
+
+  function closeOnLeave(id: string) {
+    if (openId !== id) return;
+
+    openId = null;
+    hoverOpenedId = null;
   }
 
   function handleKeydown(event: KeyboardEvent) {
@@ -116,8 +138,12 @@
     closeAll();
   }
 
+  /**
+   * Closes menus on a click outside the header. The event path is read rather than the target's current position,
+   * because the click that opens the drawer also swaps the icon it landed on out of the DOM.
+   */
   function handleWindowClick(event: MouseEvent) {
-    if (rootElement?.contains(event.target as Node)) return;
+    if (rootElement && event.composedPath().includes(rootElement)) return;
 
     closeAll();
   }
@@ -154,8 +180,8 @@
         {#each header.items as item (item.id)}
           <li
             class="ui:relative ui:shrink-0"
-            onmouseenter={() => item.kind !== 'link' && (openId = item.id)}
-            onmouseleave={() => openId === item.id && (openId = null)}
+            onmouseenter={() => item.kind !== 'link' && openOnHover(item.id)}
+            onmouseleave={() => closeOnLeave(item.id)}
           >
             {#if item.kind === 'link'}
               <a
@@ -384,6 +410,14 @@
           </li>
         {/each}
       </ul>
+      {#if header.secondaryLink}
+        <a
+          href={ctx.href(header.secondaryLink.link)}
+          class="ui:mt-2 ui:block ui:rounded-md ui:border-t ui:border-[var(--landing-border)] ui:px-2 ui:pt-4 ui:pb-3 ui:text-base ui:text-[var(--landing-fg)] ui:no-underline"
+        >
+          {header.secondaryLink.label}
+        </a>
+      {/if}
       {#if ctaButton}
         <div class="ui:mt-4"><SiteButton button={ctaButton} size="lg" /></div>
       {/if}

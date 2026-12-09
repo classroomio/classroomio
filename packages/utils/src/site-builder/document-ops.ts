@@ -1,4 +1,10 @@
-import { type TSiteBlock, type TSiteBlockType, type TSitePageDocument, type TSiteSection } from '../validation/site';
+import {
+  type TSiteBlock,
+  type TSiteBlockType,
+  type TSitePageDocument,
+  type TSiteSection,
+  type TSiteSectionStyle
+} from '../validation/site';
 
 export type TSiteBlockDraft = {
   type: TSiteBlockType;
@@ -14,6 +20,8 @@ export type TSiteInsertPosition =
       background?: 'none' | 'surface' | 'accent' | 'dark';
       paddingY?: 'none' | 'sm' | 'md' | 'lg' | 'xl';
       width?: 'contained' | 'wide' | 'full';
+      animation?: TSiteSectionStyle['animation'];
+      decoration?: TSiteSectionStyle['decoration'];
     }
   | { kind: 'column'; columnId: string; index?: number };
 
@@ -94,7 +102,9 @@ export function insertSiteBlocks(
       style: {
         background: position.background ?? 'none',
         paddingY: { desktop: position.paddingY ?? 'lg' },
-        width: position.width ?? 'contained'
+        width: position.width ?? 'contained',
+        ...(position.animation ? { animation: position.animation } : {}),
+        ...(position.decoration ? { decoration: position.decoration } : {})
       },
       columns: [{ id: createId(), kind: 'column', blocks: [block] }]
     }));

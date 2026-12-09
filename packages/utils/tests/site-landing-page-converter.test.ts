@@ -268,7 +268,7 @@ describe('system pages', () => {
     ]);
     expect(blockTypes(pages[0].document)).toContain('course-catalog');
     expect(blockTypes(pages[1].document)).toEqual(
-      expect.arrayContaining(['course-hero', 'course-curriculum', 'course-pricing'])
+      expect.arrayContaining(['course-hero', 'course-curriculum', 'course-glance'])
     );
     expect(blockTypes(pages[2].document)).toEqual(['heading', 'button-group']);
   });

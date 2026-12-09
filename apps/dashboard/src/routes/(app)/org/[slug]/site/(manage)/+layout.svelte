@@ -8,7 +8,8 @@
   import * as UnderlineTabs from '@cio/ui/custom/underline-tabs';
   import { VisitOrgSiteButton } from '$features/ui';
   import { t } from '$lib/utils/functions/translations';
-  import { currentOrgPath } from '$lib/utils/store/org';
+  import { currentOrg, currentOrgPath } from '$lib/utils/store/org';
+  import { isSiteBuilderEnabled } from '$features/site/utils/feature-flag';
   import type { Snippet } from 'svelte';
 
   let { children }: { children?: Snippet } = $props();
@@ -33,6 +34,14 @@
     if (pathname.endsWith('/site/history')) return 'history';
 
     return 'pages';
+  });
+
+  $effect(() => {
+    const isOrgLoaded = Boolean($currentOrg.id && $currentOrg.roleId) && $currentOrg.siteName === page.params.slug;
+
+    if (!isOrgLoaded || isSiteBuilderEnabled($currentOrg, page.url)) return;
+
+    void goto(resolve(`${$currentOrgPath}/landingpage`, {}));
   });
 
   function handleTabChange(value: string) {

@@ -5,6 +5,7 @@ import {
   SITE_BLOCK_TYPES,
   ZSiteBlock,
   isSiteBlockType,
+  isSiteFormFieldComplete,
   parseSiteBlockProps
 } from '../src/validation/site';
 
@@ -39,6 +40,17 @@ describe('site block registry', () => {
   it('rejects unknown props values', () => {
     expect(parseSiteBlockProps('heading', { level: 7 })).toBeNull();
     expect(parseSiteBlockProps('course-grid', { query: { source: 'type' } })).toBeNull();
-    expect(parseSiteBlockProps('form', { fields: [{ id: 'f', type: 'select', label: 'Pick' }] })).toBeNull();
+  });
+
+  it('keeps unfinished form fields in drafts and reports them as incomplete', () => {
+    const props = parseSiteBlockProps('form', {
+      fields: [
+        { id: 'a', type: 'select', label: 'Pick' },
+        { id: 'b', type: 'text', label: '' },
+        { id: 'c', type: 'select', label: 'Topic', options: ['Design'] }
+      ]
+    }) as { fields: Parameters<typeof isSiteFormFieldComplete>[0][] } | null;
+
+    expect(props?.fields.map(isSiteFormFieldComplete)).toEqual([false, false, true]);
   });
 });

@@ -20,6 +20,20 @@
   const status = $derived(binding?.status?.(id) ?? 'idle');
   const submitting = $derived(status === 'submitting');
 
+  /**
+   * Brings the confirmation into view when the form collapsing around it leaves it above the viewport or under a
+   * sticky header.
+   */
+  function revealConfirmation(node: HTMLElement) {
+    const rect = node.getBoundingClientRect();
+
+    if (rect.top >= 96 && rect.bottom <= window.innerHeight) return;
+
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    node.scrollIntoView({ block: 'center', behavior: prefersReducedMotion ? 'auto' : 'smooth' });
+  }
+
   function handleSubmit(event: SubmitEvent) {
     if (!binding) {
       event.preventDefault();
@@ -35,7 +49,7 @@
   <BlockHeader title={props.title} subtitle={props.text} sizeClass="ui:text-2xl" />
 
   {#if status === 'success'}
-    <p role="status" class="ui:m-0 ui:text-base ui:text-[var(--landing-fg)]">
+    <p role="status" class="ui:m-0 ui:text-base ui:text-[var(--landing-fg)]" use:revealConfirmation>
       {props.successMessage?.trim() || ctx.label('formSuccess')}
     </p>
   {:else if fields.length === 0}

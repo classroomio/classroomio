@@ -28,6 +28,7 @@ type SectionOptions = {
   layout?: string;
   anchor?: string;
   animation?: 'none' | 'fade' | 'slide-up';
+  decoration?: 'none' | 'glow' | 'grid' | 'dots' | 'aurora';
 };
 
 const unsplash = (photo: string, width = 1200) =>
@@ -57,7 +58,8 @@ function createBuilders() {
         ...(options.paddingYMobile ? { mobile: options.paddingYMobile } : {})
       },
       width: options.width ?? 'contained',
-      ...(options.animation ? { animation: options.animation } : {})
+      ...(options.animation ? { animation: options.animation } : {}),
+      ...(options.decoration ? { decoration: options.decoration } : {})
     },
     columns: columns.map((blocks) => ({ id: uid('c'), kind: 'column' as const, blocks })),
     ...(options.layout ? { layout: { desktop: options.layout } } : {})
@@ -854,13 +856,14 @@ export function createUptrailCoursePage(): TSitePageDocument {
 export function singleBlockDocument(
   type: TSiteBlockType,
   props: Record<string, unknown> = {},
-  options: { id?: string; variant?: string } = {}
+  options: { id?: string; variant?: string; sectionStyle?: SectionOptions } = {}
 ): TSitePageDocument {
   const { block, section } = createBuilders();
+  const { sectionStyle, ...blockOptions } = options;
 
   return ZSitePageDocument.parse({
     version: 1,
-    sections: [section([[block(type, props, options)]], { paddingY: 'sm' })]
+    sections: [section([[block(type, props, blockOptions)]], { paddingY: 'sm', ...sectionStyle })]
   });
 }
 
@@ -970,6 +973,26 @@ export const BLOCK_SAMPLES: Record<TSiteBlockType, SiteBlockSample> = {
         { id: 'f1', icon: 'rocket', title: 'Job-ready', text: 'Real projects from day one.' },
         { id: 'f2', icon: 'clock', title: 'Flexible', text: 'Part-time and recorded.' },
         { id: 'f3', icon: 'award', title: 'Certified', text: 'Recognised credentials.' }
+      ]
+    }
+  },
+  bento: {
+    props: {
+      eyebrow: 'Platform',
+      title: 'Built for how cohorts actually learn',
+      items: [
+        {
+          id: 'b1',
+          eyebrow: 'Live',
+          title: 'Sessions that feel like a studio',
+          text: 'Breakouts, shared code and replays in one place.',
+          image: { url: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=1200', alt: 'Dashboard' },
+          span: 2,
+          tall: true
+        },
+        { id: 'b2', icon: 'zap', title: 'Instant feedback', text: 'Exercises graded in seconds.', span: 1 },
+        { id: 'b3', icon: 'users', title: 'Peer review', text: 'Ship work, get reviewed, iterate.', span: 1 },
+        { id: 'b4', icon: 'award', title: 'Verified certificates', text: 'Shareable proof of skill.', span: 3 }
       ]
     }
   },

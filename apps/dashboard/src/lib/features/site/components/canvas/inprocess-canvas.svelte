@@ -18,7 +18,7 @@
   import { SITE_DOCUMENT_MIME } from '../../utils/constants';
   import { findNode } from '../../utils/document-commands';
   import { computeDropTarget, toMoveTarget, type DropIndicator, type DropNodeRect } from '../../utils/drop-target';
-  import { inlineTextToHtml } from '../../utils/inline-edit';
+  import { SITE_INLINE_EDIT_TARGETS, inlineTextToHtml } from '@cio/ui/custom/site-builder/inline-edit';
   import type { SiteInlineEdit } from '../../utils/types';
   import { toSiteBlockTranslationKey } from '../../utils/labels';
   import BlockToolbar from './block-toolbar.svelte';
@@ -32,11 +32,6 @@
   let { frameWidth, scale }: Props = $props();
 
   type Rect = { top: number; left: number; width: number; height: number };
-
-  const INLINE_TARGETS: Record<string, { prop: string; mode: 'inline' | 'rich'; selector: string }> = {
-    heading: { prop: 'title', mode: 'inline', selector: 'h1, h2, h3' },
-    'rich-text': { prop: 'html', mode: 'rich', selector: 'p, ul, ol' }
-  };
 
   const session = getSiteEditorContext();
   const store = $derived(session.store!);
@@ -269,7 +264,7 @@
 
   function startInlineEdit(event: MouseEvent) {
     const nodeElement = (event.target as Element).closest<HTMLElement>('[data-node-kind="block"]');
-    const config = nodeElement?.dataset.nodeType ? INLINE_TARGETS[nodeElement.dataset.nodeType] : undefined;
+    const config = nodeElement?.dataset.nodeType ? SITE_INLINE_EDIT_TARGETS[nodeElement.dataset.nodeType] : undefined;
 
     if (!nodeElement || !config || !wrapper) return;
 

@@ -9,9 +9,11 @@ import { isFreeLandingPageTheme } from '@cio/utils/constants/org';
 import {
   SITE_BLOCK_DEFINITIONS,
   getSitePostsHomePath,
+  isSiteFormFieldComplete,
   SITE_LINK_KINDS,
   type TSiteBlock,
   type TSiteChrome,
+  type TSiteFormField,
   type TSitePublishCheck,
   type TSitePublishChecks
 } from '@cio/utils/validation/site';
@@ -140,6 +142,10 @@ export async function runSitePublishChecks(orgId: string): Promise<TSitePublishC
 
       if (block.type === 'form' && props.fields.length === 0) {
         errors.push({ code: 'FORM_WITHOUT_FIELDS', pageId: page.id, blockId: block.id, detail: null });
+      }
+
+      if (block.type === 'form' && props.fields.some((field: TSiteFormField) => !isSiteFormFieldComplete(field))) {
+        errors.push({ code: 'FORM_FIELD_INCOMPLETE', pageId: page.id, blockId: block.id, detail: null });
       }
 
       if (block.type === 'form' && props.notifyEmails.length === 0) {

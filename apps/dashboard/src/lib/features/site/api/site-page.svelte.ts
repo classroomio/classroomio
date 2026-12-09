@@ -1,8 +1,10 @@
 import { BaseApiWithErrors, classroomio, getRequestBaseUrl } from '$lib/utils/services/api';
 import { snackbar } from '$features/ui/snackbar/store';
+import { t } from '$lib/utils/functions/translations';
 import { hasErrorCode } from '$lib/utils/services/api/errors';
 import { ErrorCodes } from '@cio/utils/constants';
-import type { TSitePageDocument } from '@cio/utils/validation/site';
+import { ZSitePageDocument, type TSitePageDocument } from '@cio/utils/validation/site';
+import { describeDraftIssue } from '../utils/draft-issues';
 import type {
   CreateSitePageBody,
   CreateSitePageRequest,
@@ -48,6 +50,18 @@ class SitePageApi extends BaseApiWithErrors {
    * Saves a draft without any snackbar, so autosave can map every outcome onto the editor's status.
    */
   async saveDraft(pageId: string, document: TSitePageDocument, expectedVersion: number): Promise<SaveDraftResult> {
+    const validation = ZSitePageDocument.safeParse(document);
+
+    if (!validation.success) {
+      const location = describeDraftIssue(document, validation.error);
+
+      const message = location
+        ? t.get('site.editor.error.invalid_setting', { location })
+        : t.get('site.editor.error.invalid_draft');
+
+      return { status: 'invalid', message };
+    }
+
     let outcome: SaveDraftResult = { status: 'error', message: '' };
 
     await this.execute<SaveSitePageDraftRequest>({

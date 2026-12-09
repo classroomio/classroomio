@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { domToInlineText, domToRichHtml } from '../../utils/inline-edit';
+  import { domToInlineText, domToRichHtml } from '@cio/ui/custom/site-builder/inline-edit';
   import type { SiteInlineEdit } from '../../utils/types';
 
   interface Props {

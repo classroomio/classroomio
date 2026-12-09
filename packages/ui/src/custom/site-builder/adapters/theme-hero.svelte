@@ -18,7 +18,7 @@
     secondaryAction: buttons[1] ? { label: buttons[1].label, href: ctx.href(buttons[1].link) ?? '#' } : undefined,
     image: props.image?.url,
     stats: (props.stats ?? []).map((stat) => ({ label: stat.label, value: stat.value })),
-    eyebrow: props.eyebrow
+    eyebrow: props.eyebrow ?? ''
   });
 
   const extraProps = $derived.by(() => {

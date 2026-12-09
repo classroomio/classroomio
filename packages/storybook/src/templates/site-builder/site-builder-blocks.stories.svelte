@@ -46,11 +46,12 @@
 
   const articleRelated = uptrailPosts.slice(0, 3);
 
-  function view(type, variant, empty = false) {
+  function view(type, variant, empty = false, overrides = {}, sectionStyle = undefined) {
     const sample = BLOCK_SAMPLES[type];
+    const props = { ...sample.props, ...overrides };
 
     return {
-      document: singleBlockDocument(type, sample.props, { id: BLOCK_ID, variant }),
+      document: singleBlockDocument(type, props, { id: BLOCK_ID, variant, sectionStyle }),
       data: sample.data && !empty ? { [BLOCK_ID]: sample.data } : {}
     };
   }
@@ -58,6 +59,46 @@
 
 <Story name="Heading">
   <SitePage {...view('heading')} {...shared} />
+</Story>
+
+<Story name="Heading / Gradient Display">
+  <SitePage
+    {...view(
+      'heading',
+      undefined,
+      false,
+      { size: '3xl', effect: 'gradient', align: 'center' },
+      { decoration: 'glow', paddingY: 'xl' }
+    )}
+    {...shared}
+  />
+</Story>
+
+<Story name="Section Decoration / Grid">
+  <SitePage
+    {...view('heading', undefined, false, { align: 'center' }, { decoration: 'grid', paddingY: 'xl' })}
+    {...shared}
+  />
+</Story>
+
+<Story name="Section Decoration / Dots">
+  <SitePage
+    {...view('heading', undefined, false, { align: 'center' }, { decoration: 'dots', paddingY: 'xl' })}
+    {...shared}
+  />
+</Story>
+
+<Story name="Section Decoration / Aurora">
+  <SitePage
+    {...view(
+      'heading',
+      undefined,
+      false,
+      { align: 'center' },
+      { decoration: 'aurora', background: 'dark', paddingY: 'xl' }
+    )}
+    {...shared}
+  />
 </Story>
 
 <Story name="Rich Text">
@@ -70,6 +111,18 @@
 
 <Story name="Image">
   <SitePage {...view('image')} {...shared} />
+</Story>
+
+<Story name="Image / Window Frame">
+  <SitePage {...view('image', undefined, false, { frame: 'window' })} {...shared} />
+</Story>
+
+<Story name="Image / Glow Frame">
+  <SitePage {...view('image', undefined, false, { frame: 'glow' })} {...shared} />
+</Story>
+
+<Story name="Image / Tilted Frame">
+  <SitePage {...view('image', undefined, false, { frame: 'tilt' }, { decoration: 'glow' })} {...shared} />
 </Story>
 
 <Story name="Video">
@@ -142,6 +195,22 @@
 
 <Story name="Feature Grid / Plain">
   <SitePage {...view('feature-grid', 'plain')} {...shared} />
+</Story>
+
+<Story name="Bento">
+  <SitePage {...view('bento')} {...shared} />
+</Story>
+
+<Story name="Bento / Cards">
+  <SitePage {...view('bento', 'cards')} {...shared} />
+</Story>
+
+<Story name="Bento / Glass">
+  <SitePage {...view('bento', 'glass', false, {}, { background: 'dark', decoration: 'aurora' })} {...shared} />
+</Story>
+
+<Story name="Bento / Empty">
+  <SitePage {...view('bento', undefined, false, { items: [] })} {...shared} />
 </Story>
 
 <Story name="Steps">

@@ -10,6 +10,7 @@ export * from './announcement';
 export * from './logo-strip';
 export * from './stats';
 export * from './feature-grid';
+export * from './bento';
 export * from './steps';
 export * from './testimonials';
 export * from './faq';

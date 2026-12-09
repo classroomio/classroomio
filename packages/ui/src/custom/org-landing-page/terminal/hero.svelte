@@ -95,13 +95,12 @@
         letter-spacing: -0.04em;
         background: linear-gradient(180deg,
           color-mix(in oklab, var(--landing-accent) 60%, #ffffff) 0%,
-          color-mix(in oklab, var(--landing-accent) 35%, transparent) 45%,
-          color-mix(in oklab, var(--landing-bg) 70%, transparent) 100%);
+          color-mix(in oklab, var(--landing-accent) 70%, var(--landing-fg)) 55%,
+          color-mix(in oklab, var(--landing-accent) 75%, var(--landing-bg)) 100%);
         -webkit-background-clip: text;
         background-clip: text;
         color: transparent;
         text-shadow: 0 8px 60px color-mix(in oklab, var(--landing-accent) 18%, transparent);
-        user-select: none;
       "
       >
         {hero.heading}

@@ -15,6 +15,8 @@ let prettierPromise;
 dotenv.config();
 
 const SCRIPT_WAIT_TIME = 2000;
+// The translation API answers 413 for larger batches; 20 keys stays under its body limit.
+const TRANSLATION_BATCH_SIZE = 20;
 const requestedLanguages = process.argv
   .slice(2)
   .map((language) => language.toLowerCase())
@@ -100,13 +102,39 @@ const translateLanguage = async (fromLanguage, toLanguage, outputFilePath) => {
 
   const targetTranslations = require(outputFilePath); // Load target language translations
 
-  const flattenedEnglish = flattenJSON(missingTranslations);
-  const jsonString = JSON.stringify(flattenedEnglish);
+  const flattenedEntries = Object.entries(flattenJSON(missingTranslations));
 
+  for (let start = 0; start < flattenedEntries.length; start += TRANSLATION_BATCH_SIZE) {
+    const batch = Object.fromEntries(flattenedEntries.slice(start, start + TRANSLATION_BATCH_SIZE));
+    const trans = await requestTranslations(fromLanguage, toLanguage, batch);
+
+    if (!trans) {
+      console.log(`Failed to update ${toLanguage.toUpperCase()} translations.`);
+      return;
+    }
+
+    for (const key in trans) {
+      set(targetTranslations, key, trans[key]);
+    }
+
+    await writeFormattedTranslationFile(outputFilePath, targetTranslations);
+    console.log(
+      `${toLanguage.toUpperCase()}: ${Math.min(start + TRANSLATION_BATCH_SIZE, flattenedEntries.length)}/${flattenedEntries.length} keys translated.`
+    );
+
+    if (start + TRANSLATION_BATCH_SIZE < flattenedEntries.length) await wait(SCRIPT_WAIT_TIME);
+  }
+};
+
+/**
+ * Sends one batch of flattened `key: english` pairs to the translation API and resolves to the translated pairs, or
+ * null when the request fails.
+ */
+const requestTranslations = async (fromLanguage, toLanguage, batch) => {
   const encodedParams = new URLSearchParams();
   encodedParams.set('from', fromLanguage);
   encodedParams.set('to', toLanguage);
-  encodedParams.set('json', jsonString);
+  encodedParams.set('json', JSON.stringify(batch));
 
   const options = {
     method: 'POST',
@@ -122,23 +150,12 @@ const translateLanguage = async (fromLanguage, toLanguage, outputFilePath) => {
   try {
     console.log('Calling API');
     const response = await axios.request(options);
-    const { trans } = response.data;
 
-    console.log('Translation gotten', trans);
-
-    if (trans) {
-      for (const key in trans) {
-        const value = trans[key];
-        set(targetTranslations, key, value);
-      }
-
-      await writeFormattedTranslationFile(outputFilePath, targetTranslations);
-      console.log(`${toLanguage.toUpperCase()} translations updated successfully.`);
-    } else {
-      console.log(`Failed to update ${toLanguage.toUpperCase()} translations.`);
-    }
+    return response.data.trans ?? null;
   } catch (error) {
-    console.error(`Error translating to ${toLanguage.toUpperCase()}:`, error);
+    console.error(`Error translating to ${toLanguage.toUpperCase()}:`, error.response?.status ?? error.message);
+
+    return null;
   }
 };
 

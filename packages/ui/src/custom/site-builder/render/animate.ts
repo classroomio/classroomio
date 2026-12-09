@@ -17,7 +17,7 @@ export function revealOnScroll(node: HTMLElement, animation: 'none' | 'fade' | '
       node.classList.add('sb-anim-in');
       observer.disconnect();
     },
-    { threshold: 0.12 }
+    { rootMargin: '0px 0px -10% 0px' }
   );
   observer.observe(node);
 

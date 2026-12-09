@@ -16,6 +16,7 @@ The editor canvas is an iframe that loads the draft preview route of `apps/sites
 | `draft:reload` | none | Refetches the saved draft and its data blocks from the API. Use it after a data block's source changes. |
 | `select` | `id` or `null` | Marks that node as selected. |
 | `hover` | `id` or `null` | Marks that node as hovered. |
+| `locks` | `ids` | The nodes the author locked. The preview does not start an in-place edit inside one. |
 
 ## Preview → editor
 
@@ -25,5 +26,6 @@ The editor canvas is an iframe that loads the draft preview route of `apps/sites
 | `node:select` | `id`, `kind` | The author clicks a node. Links never navigate in the preview. |
 | `node:hover` | `id` or `null` | The pointer enters or leaves a node. |
 | `selection:rect` | `id`, `rect` (viewport coordinates) or `null` | The selected node changes, moves or resizes. The editor uses it to place its floating toolbar. |
+| `inline:commit` | `id`, `prop` (1 to 40 characters), `value` (up to 100,000 characters) | The author double-clicked a heading title or rich-text body, edited it in place and the text changed. The editor applies it only when the block exists, is not locked and `prop` is that block type's in-place editable prop. |
 
 Node ids are the ids of the document's sections, columns and blocks. The header, announcement bar and footer use `chrome:header`, `chrome:announcement` and `chrome:footer` with kind `chrome`.

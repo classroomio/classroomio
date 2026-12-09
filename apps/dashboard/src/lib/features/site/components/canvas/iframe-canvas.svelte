@@ -1,7 +1,9 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import { onDestroy } from 'svelte';
+  import { SITE_INLINE_EDIT_TARGETS } from '@cio/ui/custom/site-builder/inline-edit';
   import { createCanvasBridge } from '../../editor/canvas-bridge';
+  import { findNode } from '../../utils/document-commands';
   import { getSiteEditorContext } from '../../editor/editor-context';
   import BlockToolbar from './block-toolbar.svelte';
 
@@ -19,10 +21,15 @@
 
   let iframe = $state<HTMLIFrameElement>();
   let isReady = $state(false);
+  let selectionTop = $state<number | null>(null);
+
+  const TOOLBAR_OFFSET = 44;
+
+  const toolbarTop = $derived(selectionTop === null ? 8 : Math.max(8, selectionTop * scale - TOOLBAR_OFFSET));
   let bridge: ReturnType<typeof createCanvasBridge> | null = null;
 
   const src = $derived.by(() => {
-    if (!session.page || !session.previewToken) return null;
+    if (!session.page || !session.previewToken || session.previewTokenPageId !== session.page.id) return null;
 
     const base = `${previewBaseUrl.replace(/\/$/, '')}/_site-preview/${session.page.id}`;
     const courseQuery =
@@ -41,8 +48,22 @@
     bridge = createCanvasBridge(element, new URL(src).origin, {
       onReady: () => (isReady = true),
       onNodeClick: (nodeId) => store.select(nodeId && store.isLocked(nodeId) ? null : nodeId),
-      onNodeHover: (nodeId) => store.hover(nodeId)
+      onNodeHover: (nodeId) => store.hover(nodeId),
+      onSelectionRect: (nodeId, rect) => {
+        selectionTop = rect && nodeId === store.selectedId ? rect.top : null;
+      },
+      onInlineCommit: commitInlineEdit
     });
+  }
+
+  function commitInlineEdit(nodeId: string, prop: string, value: string) {
+    const location = findNode(store.document, nodeId);
+
+    if (location?.kind !== 'block' || store.isLocked(nodeId)) return;
+
+    if (SITE_INLINE_EDIT_TARGETS[location.node.type]?.prop !== prop) return;
+
+    store.setProp(nodeId, prop, value);
   }
 
   $effect(() => {
@@ -57,10 +78,18 @@
       document: store.document,
       chrome: session.chrome,
       theme: session.theme,
-      data: session.previewData as Record<string, unknown>
+      data: session.previewApiData ?? undefined
     };
 
     untrack(() => bridge?.send(message));
+  });
+
+  $effect(() => {
+    if (!isReady) return;
+
+    const lockedIds = [...store.lockedIds];
+
+    untrack(() => bridge?.send({ type: 'locks', ids: lockedIds }));
   });
 
   $effect(() => {
@@ -100,7 +129,7 @@
   {/if}
 
   {#if store.selectedLocation}
-    <div class="absolute top-2 left-1/2 z-30 -translate-x-1/2">
+    <div class="absolute left-1/2 z-30 -translate-x-1/2" style:top="{toolbarTop}px">
       <BlockToolbar location={store.selectedLocation} ondragstart={() => undefined} ondragend={() => undefined} />
     </div>
   {/if}

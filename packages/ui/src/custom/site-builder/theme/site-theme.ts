@@ -88,12 +88,61 @@ export function resolveSiteBaseTheme(theme: TSiteTheme): OrgLandingPageTheme {
   return theme.base ?? 'minimal';
 }
 
+const ACCENT_FOREGROUND_REFERENCE = 'var(--landing-accent-fg)';
+
+/**
+ * Landing page presets may colour the secondary button for the accent hero it always sat on. Site blocks render on any
+ * section background, so a secondary button tied to the accent foreground becomes invisible on light sections; this
+ * rebinds it to the section foreground, which the dark and accent section tones already remap.
+ */
+function withSectionAwareSecondaryButton(vars: LandingThemeVars): LandingThemeVars {
+  const foreground = vars['--landing-button-secondary-fg'] ?? '';
+  if (!foreground.includes(ACCENT_FOREGROUND_REFERENCE)) return vars;
+
+  return {
+    ...vars,
+    '--landing-button-secondary-fg': 'var(--landing-fg)',
+    '--landing-button-secondary-border': 'color-mix(in oklab, var(--landing-fg) 28%, transparent)',
+    '--landing-button-secondary-bg-hover': 'color-mix(in oklab, var(--landing-fg) 6%, transparent)'
+  };
+}
+
+/**
+ * Preset tokens that no override sets directly, re-derived from the overridable token they shade. Without this a
+ * custom theme that turns a light base dark keeps the base's light soft cards, faint text and icon tiles.
+ */
+const DERIVED_FROM_OVERRIDE: Partial<Record<LandingThemeVarName, Partial<Record<LandingThemeVarName, string>>>> = {
+  '--landing-accent': {
+    '--landing-button-tertiary-fg': 'var(--landing-accent)'
+  },
+  '--landing-bg': {
+    '--landing-panel-bg-accent': 'color-mix(in oklab, var(--landing-accent), var(--landing-bg) 86%)'
+  },
+  '--landing-card': {
+    '--landing-card-soft': 'color-mix(in oklab, var(--landing-card), var(--landing-fg) 4%)'
+  },
+  '--landing-fg': {
+    '--landing-fg-faint': 'color-mix(in oklab, var(--landing-fg), transparent 55%)',
+    '--landing-button-secondary-bg': 'color-mix(in oklab, var(--landing-fg) 4%, transparent)',
+    '--landing-button-secondary-fg': 'var(--landing-fg)',
+    '--landing-button-secondary-bg-hover': 'color-mix(in oklab, var(--landing-fg) 8%, transparent)',
+    '--landing-button-tertiary-bg-hover': 'color-mix(in oklab, var(--landing-fg) 6%, transparent)'
+  },
+  '--landing-border': {
+    '--landing-border-soft': 'color-mix(in oklab, var(--landing-border), transparent 35%)',
+    '--landing-button-secondary-border': 'var(--landing-border)',
+    '--landing-divider': '1px solid var(--landing-border)'
+  }
+};
+
 /**
  * Preset variables plus the theme's overrides. Each override is re-validated and invalid ones are dropped,
  * so a bad stored value can never reach the style attribute.
  */
 export function resolveSiteThemeVars(theme: TSiteTheme): LandingThemeVars {
-  const vars: LandingThemeVars = { ...(LANDING_THEME_VARS[resolveSiteBaseTheme(theme)] ?? baseTokenVars) };
+  const vars: LandingThemeVars = withSectionAwareSecondaryButton({
+    ...(LANDING_THEME_VARS[resolveSiteBaseTheme(theme)] ?? baseTokenVars)
+  });
   const overrides = (theme.overrides ?? {}) as Record<string, unknown>;
   const shape = ZSiteThemeOverrides.shape as Record<
     string,
@@ -108,6 +157,7 @@ export function resolveSiteThemeVars(theme: TSiteTheme): LandingThemeVars {
     if (cssValue === undefined) continue;
 
     vars[token as LandingThemeVarName] = cssValue;
+    Object.assign(vars, DERIVED_FROM_OVERRIDE[token as LandingThemeVarName]);
 
     if (token === '--landing-button-primary-bg') {
       vars['--landing-button-primary-bg-hover'] = 'color-mix(in oklab, ' + cssValue + ' 88%, black)';

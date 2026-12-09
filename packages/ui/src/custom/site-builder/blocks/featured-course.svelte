@@ -25,7 +25,7 @@
       loading="lazy"
       class="ui:block ui:h-full ui:min-h-56 ui:w-full ui:object-cover"
     />
-    <div class="ui:flex ui:flex-col ui:items-start ui:gap-4 ui:p-8">
+    <div class="ui:flex ui:min-w-0 ui:flex-col ui:items-start ui:gap-4 ui:p-8 ui:break-words">
       {#if props.label}<p class={t.eyebrow}>{props.label}</p>{/if}
       <h3 class={cn(t.title, 'ui:text-2xl ui:@[768px]:text-3xl')}>{course.title}</h3>
       {#if course.description}<p class={cn(t.subtitle, 'ui:line-clamp-4')}>{course.description}</p>{/if}

@@ -10,6 +10,7 @@
     align?: 'left' | 'center' | 'right';
     level?: 1 | 2 | 3;
     sizeClass?: string;
+    titleClass?: string;
     class?: string;
   }
 
@@ -20,6 +21,7 @@
     align = 'left',
     level = 2,
     sizeClass = 'ui:text-3xl ui:@[768px]:text-4xl',
+    titleClass = '',
     class: className = ''
   }: Props = $props();
 
@@ -44,7 +46,7 @@
       <p class={t.eyebrow}>{eyebrowText}</p>
     {/if}
     {#if titleText}
-      <svelte:element this={'h' + level} class={cn(t.title, sizeClass)}>
+      <svelte:element this={'h' + level} class={cn(t.title, sizeClass, titleClass)}>
         <InlineText text={titleText} />
       </svelte:element>
     {/if}

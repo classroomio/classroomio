@@ -9848,5 +9848,1878 @@
     "title_valid": "{status} сертификат",
     "title_not_found": "Сертификат не найден",
     "title_verify": "Проверка сертификата"
+  },
+  "site": {
+    "blocks": {
+      "heading": {
+        "name": "Заголовок",
+        "eyebrow": "Надзаголовок",
+        "title": "Заголовок",
+        "subtitle": "Подзаголовок",
+        "level": "Уровень заголовка",
+        "level_option_1": "Заголовок 1",
+        "level_option_2": "Заголовок 2",
+        "level_option_3": "Заголовок 3",
+        "size": "Размер",
+        "size_option_md": "Средний",
+        "size_option_lg": "Большой",
+        "size_option_xl": "Очень большой",
+        "size_option_2xl": "2x большой",
+        "align": "Выравнивание",
+        "align_option_left": "По левому краю",
+        "align_option_center": "По центру",
+        "align_option_right": "По правому краю",
+        "size_option_3xl": "Крупный",
+        "effect": "Текстовый эффект",
+        "effect_option_none": "Нет",
+        "effect_option_gradient": "Градиент"
+      },
+      "rich-text": {
+        "name": "Форматированный текст",
+        "html": "HTML",
+        "align": "Выравнивание",
+        "align_option_left": "По левому краю",
+        "align_option_center": "По центру",
+        "align_option_right": "По правому краю"
+      },
+      "button-group": {
+        "name": "Группа кнопок",
+        "items": "Элементы",
+        "align": "Выравнивание",
+        "align_option_left": "По левому краю",
+        "align_option_center": "По центру",
+        "align_option_right": "По правому краю"
+      },
+      "image": {
+        "name": "Изображение",
+        "image": "Изображение",
+        "ratio": "Соотношение сторон",
+        "ratio_option_16/9": "16:9",
+        "ratio_option_4/3": "4:3",
+        "ratio_option_1/1": "1:1",
+        "ratio_option_3/2": "3:2",
+        "ratio_option_auto": "Авто",
+        "caption": "Подпись",
+        "link": "Ссылка",
+        "frame": "Рамка",
+        "frame_option_none": "Нет",
+        "frame_option_window": "Окно приложения",
+        "frame_option_glow": "Свечение",
+        "frame_option_tilt": "Наклон"
+      },
+      "video": {
+        "name": "Видео",
+        "url": "URL",
+        "poster": "Обложка",
+        "ratio": "Соотношение сторон",
+        "ratio_option_16/9": "16:9",
+        "ratio_option_4/3": "4:3",
+        "caption": "Подпись"
+      },
+      "icon-list": {
+        "name": "Список с иконками",
+        "variant_option_plain": "Простой",
+        "variant_option_cards": "Карточки",
+        "variant_option_checks": "Галочки",
+        "columns": "Колонки",
+        "columns_option_1": "1 колонка",
+        "columns_option_2": "2 колонки",
+        "columns_option_3": "3 колонки",
+        "items": "Элементы",
+        "items_item_icon": "Иконка",
+        "items_item_title": "Заголовок",
+        "items_item_text": "Текст"
+      },
+      "eyebrow": {
+        "name": "Надзаголовок",
+        "text": "Текст",
+        "tone": "Тон",
+        "tone_option_default": "По умолчанию",
+        "tone_option_accent": "Акцентный",
+        "tone_option_dark": "Тёмный",
+        "align": "Выравнивание",
+        "align_option_left": "По левому краю",
+        "align_option_center": "По центру",
+        "align_option_right": "По правому краю"
+      },
+      "hero": {
+        "name": "Главный экран",
+        "variant_option_split": "Разделённый",
+        "variant_option_centered": "По центру",
+        "variant_option_image": "С изображением",
+        "eyebrow": "Надзаголовок",
+        "title": "Заголовок",
+        "text": "Текст",
+        "image": "Изображение",
+        "buttons": "Кнопки",
+        "stats": "Статистика",
+        "stats_item_value": "Значение",
+        "stats_item_label": "Подпись"
+      },
+      "announcement": {
+        "name": "Объявление",
+        "badge": "Бейдж",
+        "text": "Текст",
+        "linkLabel": "Текст ссылки",
+        "link": "Ссылка",
+        "tone": "Тон",
+        "tone_option_dark": "Тёмный",
+        "tone_option_accent": "Акцентный",
+        "tone_option_light": "Светлый"
+      },
+      "logo-strip": {
+        "name": "Лента логотипов",
+        "title": "Заголовок",
+        "items": "Элементы",
+        "items_item_name": "Название",
+        "items_item_image": "Изображение",
+        "marquee": "Бегущая лента",
+        "speed": "Скорость",
+        "speed_option_slow": "Медленно",
+        "speed_option_normal": "Обычная",
+        "speed_option_fast": "Быстро",
+        "grayscale": "Чёрно-белые логотипы"
+      },
+      "stats": {
+        "name": "Статистика",
+        "variant_option_row": "Ряд",
+        "variant_option_cards": "Карточки",
+        "items": "Элементы",
+        "items_item_value": "Значение",
+        "items_item_label": "Подпись"
+      },
+      "feature-grid": {
+        "name": "Сетка возможностей",
+        "variant_option_cards": "Карточки",
+        "variant_option_plain": "Простой",
+        "eyebrow": "Надзаголовок",
+        "title": "Заголовок",
+        "subtitle": "Подзаголовок",
+        "columns": "Колонки",
+        "columns_option_2": "2 колонки",
+        "columns_option_3": "3 колонки",
+        "columns_option_4": "4 колонки",
+        "items": "Элементы",
+        "items_item_icon": "Иконка",
+        "items_item_title": "Заголовок",
+        "items_item_text": "Текст"
+      },
+      "bento": {
+        "name": "Bento-сетка",
+        "variant_option_cards": "Карточки",
+        "variant_option_glass": "Стекло",
+        "eyebrow": "Надзаголовок",
+        "title": "Заголовок",
+        "subtitle": "Подзаголовок",
+        "items": "Плитки",
+        "items_item_eyebrow": "Надзаголовок",
+        "items_item_title": "Заголовок",
+        "items_item_text": "Текст",
+        "items_item_icon": "Иконка",
+        "items_item_image": "Изображение",
+        "items_item_link": "Ссылка",
+        "items_item_span": "Ширина",
+        "items_item_span_option_1": "1 колонка",
+        "items_item_span_option_2": "2 колонки",
+        "items_item_span_option_3": "3 колонки",
+        "items_item_tall": "Высокая плитка"
+      },
+      "steps": {
+        "name": "Шаги",
+        "variant_option_horizontal": "Горизонтальный",
+        "variant_option_vertical": "Вертикальный",
+        "eyebrow": "Надзаголовок",
+        "title": "Заголовок",
+        "subtitle": "Подзаголовок",
+        "items": "Элементы",
+        "items_item_title": "Заголовок",
+        "items_item_text": "Текст"
+      },
+      "testimonials": {
+        "name": "Отзывы",
+        "variant_option_cards": "Карточки",
+        "variant_option_wall": "Стена",
+        "variant_option_carousel": "Карусель",
+        "variant_option_single": "Один отзыв",
+        "variant_option_social": "Соцсети",
+        "eyebrow": "Надзаголовок",
+        "title": "Заголовок",
+        "source": "Источник",
+        "source_option_manual": "Вручную",
+        "source_option_reviews": "Отзывы",
+        "limit": "Лимит",
+        "items": "Элементы",
+        "items_item_name": "Имя",
+        "items_item_role": "Должность",
+        "items_item_text": "Текст",
+        "items_item_avatar": "Аватар",
+        "items_item_postUrl": "URL публикации"
+      },
+      "faq": {
+        "name": "Вопросы и ответы",
+        "variant_option_stack": "Список",
+        "variant_option_split": "Разделённый",
+        "eyebrow": "Надзаголовок",
+        "title": "Заголовок",
+        "subtitle": "Подзаголовок",
+        "allowMultiple": "Разрешить открывать несколько сразу",
+        "items": "Элементы",
+        "items_item_question": "Вопрос",
+        "items_item_answer": "Ответ",
+        "items_item_group": "Группа"
+      },
+      "cta-band": {
+        "name": "Призыв к действию",
+        "title": "Заголовок",
+        "text": "Текст",
+        "buttons": "Кнопки",
+        "align": "Выравнивание",
+        "align_option_left": "По левому краю",
+        "align_option_center": "По центру",
+        "align_option_right": "По правому краю",
+        "tone": "Тон",
+        "tone_option_accent": "Акцентный",
+        "tone_option_dark": "Тёмный",
+        "tone_option_surface": "Поверхность"
+      },
+      "pricing-table": {
+        "name": "Таблица цен",
+        "eyebrow": "Надзаголовок",
+        "title": "Заголовок",
+        "subtitle": "Подзаголовок",
+        "plans": "Тарифы",
+        "plans_item_name": "Название",
+        "plans_item_price": "Цена",
+        "plans_item_period": "Период",
+        "plans_item_highlight": "Выделить",
+        "plans_item_features": "Возможности",
+        "plans_item_button": "Кнопка"
+      },
+      "comparison": {
+        "name": "Сравнение",
+        "eyebrow": "Надзаголовок",
+        "title": "Заголовок",
+        "left_heading": "Заголовок левой колонки",
+        "left_points": "Пункты левой колонки",
+        "right_heading": "Заголовок правой колонки",
+        "right_points": "Пункты правой колонки"
+      },
+      "team": {
+        "name": "Команда",
+        "eyebrow": "Надзаголовок",
+        "title": "Заголовок",
+        "members": "Участники",
+        "members_item_name": "Имя",
+        "members_item_role": "Должность",
+        "members_item_bio": "О себе",
+        "members_item_avatar": "Аватар"
+      },
+      "form": {
+        "name": "Форма",
+        "title": "Заголовок",
+        "text": "Текст",
+        "fields": "Поля",
+        "fields_item_type": "Тип",
+        "fields_item_type_option_text": "Текст",
+        "fields_item_type_option_email": "Эл. почта",
+        "fields_item_type_option_tel": "Телефон",
+        "fields_item_type_option_textarea": "Многострочный текст",
+        "fields_item_type_option_select": "Выпадающий список",
+        "fields_item_type_option_checkbox": "Флажок",
+        "fields_item_label": "Подпись",
+        "fields_item_required": "Обязательное",
+        "fields_item_options": "Варианты",
+        "submitLabel": "Текст кнопки отправки",
+        "successMessage": "Сообщение об успехе",
+        "redirect": "Перенаправление после отправки",
+        "notifyEmails": "Адреса для уведомлений",
+        "consentText": "Текст согласия"
+      },
+      "embed": {
+        "name": "Код для встраивания",
+        "code": "Код",
+        "height": "Высота"
+      },
+      "html": {
+        "name": "Свой HTML",
+        "html": "HTML",
+        "height": "Высота"
+      },
+      "course-grid": {
+        "name": "Сетка курсов",
+        "variant_option_grid": "Сетка",
+        "variant_option_list": "Список",
+        "variant_option_carousel": "Карусель",
+        "eyebrow": "Надзаголовок",
+        "title": "Заголовок",
+        "subtitle": "Подзаголовок",
+        "query": "Курсы для показа",
+        "ctaLabel": "Текст кнопки",
+        "emptyMessage": "Сообщение при отсутствии курсов"
+      },
+      "course-catalog": {
+        "name": "Каталог курсов",
+        "variant_option_grid": "Сетка",
+        "variant_option_list": "Список",
+        "filters": "Фильтры",
+        "filters_option_search": "Поиск",
+        "filters_option_type": "Тип",
+        "filters_option_pricing": "Цена",
+        "filters_option_tag": "Тег",
+        "pageSize": "Курсов на странице",
+        "ctaLabel": "Текст кнопки",
+        "emptyMessage": "Сообщение при отсутствии курсов"
+      },
+      "featured-course": {
+        "name": "Рекомендуемый курс",
+        "courseSlug": "Курс",
+        "label": "Метка",
+        "ctaLabel": "Текст кнопки"
+      },
+      "course-reviews": {
+        "name": "Отзывы о курсе",
+        "variant_option_cards": "Карточки",
+        "variant_option_wall": "Стена",
+        "title": "Заголовок",
+        "courseSlug": "Курс",
+        "limit": "Лимит"
+      },
+      "instructor-cards": {
+        "name": "Карточки преподавателей",
+        "eyebrow": "Надзаголовок",
+        "title": "Заголовок",
+        "source": "Источник",
+        "source_option_all": "Все",
+        "source_option_featured": "Избранные",
+        "limit": "Лимит"
+      },
+      "live-stats": {
+        "name": "Актуальная статистика",
+        "variant_option_row": "Ряд",
+        "variant_option_cards": "Карточки",
+        "metrics": "Показатели",
+        "metrics_option_learners": "Студенты",
+        "metrics_option_courses": "Курсы",
+        "metrics_option_certificates": "Сертификаты",
+        "metrics_option_rating": "Рейтинг"
+      },
+      "posts": {
+        "name": "Публикации",
+        "variant_option_cards": "Карточки",
+        "variant_option_joined": "Объединённый",
+        "variant_option_list": "Список",
+        "eyebrow": "Надзаголовок",
+        "title": "Заголовок",
+        "query": "Публикации для показа"
+      },
+      "course-hero": {
+        "name": "Шапка курса",
+        "showBreadcrumb": "Показывать навигационную цепочку",
+        "showFacts": "Показывать данные о курсе",
+        "ctaLabel": "Текст кнопки"
+      },
+      "course-curriculum": {
+        "name": "Программа курса",
+        "title": "Заголовок",
+        "expandFirst": "Раскрыть первый раздел"
+      },
+      "course-pricing": {
+        "name": "Цена курса",
+        "ctaLabel": "Текст кнопки",
+        "showDiscount": "Показывать скидку"
+      },
+      "course-instructor": {
+        "name": "Преподаватель курса",
+        "title": "Заголовок"
+      },
+      "course-reviews-section": {
+        "name": "Раздел отзывов о курсе",
+        "title": "Заголовок",
+        "limit": "Лимит"
+      },
+      "course-chips": {
+        "name": "Теги курса",
+        "field": "Поле",
+        "field_option_skills": "Навыки",
+        "field_option_requirements": "Требования",
+        "field_option_goals": "Цели",
+        "title": "Заголовок"
+      },
+      "course-info": {
+        "name": "Информация о курсе",
+        "section": "Раздел",
+        "section_option_description": "Описание",
+        "section_option_certificate": "Сертификат",
+        "title": "Заголовок"
+      },
+      "course-glance": {
+        "name": "Курс вкратце",
+        "sticky": "Закрепить при прокрутке",
+        "facts": "Показываемые данные",
+        "facts_option_type": "Тип",
+        "facts_option_level": "Уровень",
+        "facts_option_duration": "Длительность",
+        "facts_option_lessons": "Уроки",
+        "facts_option_students": "Студенты",
+        "facts_option_certificate": "Сертификат",
+        "ctaLabel": "Текст кнопки"
+      }
+    },
+    "inspector": {
+      "tab": {
+        "content": "Содержимое",
+        "style": "Стиль",
+        "advanced": "Дополнительно"
+      },
+      "node": {
+        "section": "Секция {number}",
+        "column": "Колонка {number}"
+      },
+      "page_settings": "Настройки страницы",
+      "locked": "Этот элемент заблокирован. Разблокируйте его на панели слоёв, чтобы редактировать.",
+      "variant": "Макет",
+      "variant_default": "По умолчанию для темы",
+      "remove": "Удалить",
+      "reorder": "Перетащите, чтобы изменить порядок",
+      "chrome": {
+        "header": "Шапка",
+        "footer": "Подвал",
+        "announcement": "Панель объявлений",
+        "description": "Шапка, подвал и панель объявлений общие для всех страниц. Редактируйте их на панели «Навигация».",
+        "open_navigation": "Открыть настройки навигации"
+      },
+      "repeater": {
+        "add": "Добавить элемент",
+        "item": "Элемент {number}"
+      },
+      "string_list": {
+        "add": "Добавить элемент",
+        "item": "Элемент {number}"
+      },
+      "button": {
+        "add": "Добавить кнопку",
+        "remove": "Удалить кнопку",
+        "default_label": "Кнопка",
+        "label": "Текст кнопки",
+        "label_required": "Введите текст кнопки.",
+        "link": "Ссылка кнопки",
+        "variant_label": "Стиль",
+        "variant": {
+          "primary": "Основной",
+          "secondary": "Вторичный",
+          "tertiary": "Третичный",
+          "accent": "Акцентный",
+          "light": "Светлый",
+          "dark": "Тёмный"
+        }
+      },
+      "link": {
+        "kind_label": "Тип ссылки",
+        "choose_kind": "Выберите тип ссылки",
+        "choose_page": "Выберите страницу",
+        "choose_course": "Выберите курс",
+        "page_label": "Страница",
+        "course_label": "Курс",
+        "clear": "Удалить ссылку",
+        "kind": {
+          "page": "Страница",
+          "course": "Курс",
+          "post": "Публикация",
+          "url": "Веб-адрес",
+          "anchor": "Раздел на этой странице",
+          "email": "Эл. почта",
+          "tel": "Телефон"
+        },
+        "error": {
+          "url": "Введите полный веб-адрес, начинающийся с https://",
+          "anchor": "Используйте буквы, цифры, дефисы или подчёркивания; начинайте с буквы.",
+          "email": "Введите корректный адрес электронной почты.",
+          "tel": "Введите корректный номер телефона.",
+          "post": "Используйте строчные буквы, цифры и дефисы.",
+          "page": "Выберите страницу.",
+          "course": "Выберите курс."
+        }
+      },
+      "image": {
+        "choose": "Выбрать изображение",
+        "replace": "Заменить изображение",
+        "remove": "Удалить",
+        "alt": "Альтернативный текст",
+        "alt_placeholder": "Опишите изображение для программ чтения с экрана",
+        "alt_required": "Добавьте альтернативный текст, чтобы изображение было доступным.",
+        "dialog_title": "Выберите изображение",
+        "dialog_description": "Выберите изображение из медиатеки или загрузите новое.",
+        "tab_library": "Медиатека",
+        "tab_upload": "Загрузить",
+        "library_empty": "В медиатеке пока нет изображений. Загрузите первое.",
+        "select": "Выбрать изображение",
+        "drop": "Перетащите изображение сюда или нажмите, чтобы выбрать",
+        "uploading": "Загрузка изображения...",
+        "upload_failed": "Не удалось загрузить изображение. Повторите попытку.",
+        "file_rejected": "Этот файл не является изображением или слишком большой."
+      },
+      "icon": {
+        "choose": "Выберите иконку"
+      },
+      "course": {
+        "choose": "Выберите курс"
+      },
+      "rich_text": {
+        "toolbar": "Форматирование текста",
+        "bold": "Жирный",
+        "italic": "Курсив",
+        "bulleted_list": "Маркированный список",
+        "numbered_list": "Нумерованный список",
+        "link": "Ссылка",
+        "link_url": "Адрес ссылки",
+        "apply_link": "Применить ссылку",
+        "unlink": "Удалить ссылку"
+      },
+      "course_query": {
+        "source_label": "Курсы из",
+        "source": {
+          "all": "Все опубликованные курсы",
+          "featured": "Рекомендуемые курсы",
+          "tag": "Тег",
+          "type": "Тип курса",
+          "picked": "Курсы, выбранные вручную"
+        },
+        "tag": "Слаг тега",
+        "tag_placeholder": "например, data-science",
+        "tag_invalid": "Используйте строчные буквы, цифры и одиночные дефисы.",
+        "type_label": "Тип курса",
+        "type_placeholder": "Выберите тип курса",
+        "type": {
+          "SELF_PACED": "В своём темпе",
+          "LIVE_CLASS": "Живое занятие",
+          "COMPLIANCE": "Комплаенс",
+          "PUBLIC": "Публичный"
+        },
+        "sort_label": "Сортировка",
+        "sort": {
+          "featured": "Сначала рекомендуемые",
+          "newest": "Сначала новые",
+          "title": "Название",
+          "price": "Цена"
+        },
+        "limit": "Количество курсов",
+        "fields_label": "Данные в карточке",
+        "field": {
+          "image": "Изображение",
+          "tag": "Тег",
+          "description": "Описание",
+          "duration": "Длительность",
+          "chips": "Навыки",
+          "level": "Уровень",
+          "price": "Цена",
+          "rating": "Рейтинг"
+        },
+        "picked_label": "Выбранные курсы",
+        "picked_empty": "Курсы пока не выбраны. Найдите их ниже и добавьте те, которые хотите показать.",
+        "picked_search": "Поиск курсов",
+        "picked_no_results": "Подходящих курсов нет.",
+        "picked_save_failed": "Не удалось сохранить выбранные курсы. Повторите попытку."
+      },
+      "style": {
+        "inherit": "Наследовать от секции",
+        "columns": "Колонки",
+        "column_layout": "Макет колонок",
+        "background_label": "Фон",
+        "background": {
+          "none": "Нет",
+          "surface": "Поверхность",
+          "accent": "Акцентный",
+          "dark": "Тёмный",
+          "image": "Изображение"
+        },
+        "overlay": "Наложение на изображение: {percent}%",
+        "overlay_label": "Интенсивность наложения на изображение",
+        "padding": "Вертикальные отступы",
+        "spacing": {
+          "none": "Нет",
+          "sm": "Малый",
+          "md": "Средний",
+          "lg": "Большой",
+          "xl": "Очень большой"
+        },
+        "width_label": "Ширина",
+        "width": {
+          "contained": "Ограниченная",
+          "wide": "Широкая",
+          "full": "На всю ширину"
+        },
+        "animation_label": "Анимация",
+        "animation": {
+          "none": "Нет",
+          "fade": "Плавное появление",
+          "slide-up": "Выезд снизу"
+        },
+        "decoration_label": "Оформление",
+        "decoration": {
+          "none": "Нет",
+          "glow": "Свечение",
+          "grid": "Сетка",
+          "dots": "Точки",
+          "aurora": "Аврора"
+        }
+      },
+      "breakpoint": {
+        "editing": "Редактирование для",
+        "desktop": "Компьютер",
+        "tablet": "Планшет",
+        "mobile": "Телефон",
+        "overridden": "Переопределено для: {breakpoint}",
+        "reset": "Сбросить переопределение для: {breakpoint}"
+      },
+      "advanced": {
+        "anchor": "ID якоря",
+        "anchor_placeholder": "например, pricing",
+        "anchor_help": "Ссылайтесь на этот элемент из кнопки или меню через #anchor-id.",
+        "anchor_invalid": "Используйте буквы, цифры, дефисы или подчёркивания; начинайте с буквы.",
+        "visibility": "Видимость",
+        "hide_on": {
+          "desktop": "Скрыть на компьютере",
+          "tablet": "Скрыть на планшете",
+          "mobile": "Скрыть на телефоне"
+        }
+      },
+      "post_query": {
+        "source_label": "Публикации из",
+        "source": {
+          "latest": "Последние публикации",
+          "tag": "Тег",
+          "picked": "Публикации, выбранные вручную"
+        },
+        "tag": "Слаг тега",
+        "tag_placeholder": "например, product-news",
+        "tag_invalid": "Используйте строчные буквы, цифры и одиночные дефисы.",
+        "sort_label": "Сортировка",
+        "sort": {
+          "newest": "Сначала новые",
+          "title": "Название"
+        },
+        "limit": "Количество публикаций",
+        "fields_label": "Данные в карточке",
+        "field": {
+          "cover": "Обложка",
+          "excerpt": "Отрывок",
+          "readTime": "Время чтения",
+          "author": "Автор",
+          "date": "Дата"
+        },
+        "picked_label": "Выбранные публикации",
+        "picked_empty": "Публикации пока не выбраны. Найдите их ниже и добавьте те, которые хотите показать.",
+        "picked_search": "Поиск опубликованных публикаций",
+        "picked_no_results": "Подходящих опубликованных публикаций нет.",
+        "picked_save_failed": "Не удалось сохранить выбранные публикации. Повторите попытку."
+      }
+    },
+    "nav": {
+      "title": "Сайт"
+    },
+    "snackbar": {
+      "page_created": "Страница создана",
+      "page_deleted": "Страница удалена",
+      "page_updated": "Страница обновлена",
+      "published": "Сайт опубликован",
+      "restored": "Версия восстановлена в черновики. Ничего не опубликовано.",
+      "redirects_saved": "Перенаправления сохранены"
+    },
+    "manage": {
+      "title": "Сайт",
+      "subtitle": "Управляйте страницами, публикациями, перенаправлениями, ответами на формы и историей версий.",
+      "view_site": "Открыть сайт",
+      "open_builder": "Открыть конструктор",
+      "search_placeholder": "Найти страницу",
+      "load_failed": "Не удалось загрузить ваш сайт",
+      "no_results": "Нет страниц, соответствующих поиску.",
+      "copy_title": "{title} (копия)",
+      "page_limit": "Ваш сайт достиг лимита в {count} страниц. Удалите страницу, чтобы добавить новую.",
+      "tabs": {
+        "pages": "Страницы",
+        "posts": "Публикации",
+        "forms": "Формы",
+        "history": "История",
+        "redirects": "Перенаправления",
+        "templates": "Шаблоны"
+      },
+      "landing_banner": {
+        "title": "Попробуйте новый Site Builder",
+        "description": "Создавайте публичный сайт из блоков с помощью перетаскивания: несколько страниц, формы и история версий.",
+        "cta": "Открыть Site Builder"
+      },
+      "plan_notice": {
+        "title": "Пользовательские страницы входят в платный тариф",
+        "description": "Главная страница и системные страницы включены. Перейдите на платный тариф, чтобы добавлять собственные страницы, формы и хранить историю версий дольше."
+      },
+      "empty": {
+        "title": "Страниц пока нет",
+        "description": "Откройте конструктор, чтобы начать создавать сайт."
+      },
+      "status": {
+        "all": "Все статусы",
+        "published": "Опубликована",
+        "changed": "Изменена",
+        "draft": "Черновик"
+      },
+      "columns": {
+        "page": "Страница",
+        "path": "Путь",
+        "status": "Статус",
+        "last_edited": "Последнее изменение",
+        "nav": "В навигации",
+        "actions": "Действия"
+      },
+      "kinds": {
+        "HOME": "Системная страница · Главная",
+        "CUSTOM": "Пользовательская страница",
+        "COURSE_TEMPLATE": "Системная страница · Шаблон курса",
+        "CATALOG": "Системная страница · Каталог курсов",
+        "NOT_FOUND": "Системная страница · Не найдено",
+        "POST_TEMPLATE": "Системная страница · Шаблон публикации"
+      },
+      "actions": {
+        "edit": "Редактировать в конструкторе",
+        "settings": "Настройки страницы",
+        "duplicate": "Дублировать",
+        "delete": "Удалить",
+        "cancel": "Отмена",
+        "save": "Сохранить",
+        "retry": "Повторить",
+        "close": "Закрыть"
+      },
+      "add_page": {
+        "cta": "Добавить страницу",
+        "title": "Добавить страницу",
+        "description": "Создайте пустую страницу. Затем её можно оформить в конструкторе.",
+        "title_placeholder": "О нас",
+        "slug_placeholder": "about-us",
+        "slug_hint": "Строчные буквы, цифры и дефисы. Используйте / для вложенных путей, например bootcamps/data.",
+        "submit": "Создать страницу",
+        "errors": {
+          "title_required": "Введите название страницы"
+        }
+      },
+      "fields": {
+        "title": "Название страницы",
+        "slug": "URL страницы"
+      },
+      "slug_errors": {
+        "required": "Введите URL страницы",
+        "invalid": "Используйте строчные буквы, цифры и дефисы, а для вложенных путей — /",
+        "reserved": "Этот URL зарезервирован платформой",
+        "taken": "Этот URL уже используется другой страницей"
+      },
+      "settings": {
+        "title": "Настройки страницы",
+        "description": "Измените название, URL, внешний вид в поиске и видимость этой страницы.",
+        "slug_locked": "У системных страниц URL не меняется.",
+        "create_redirect": "Перенаправлять со старого URL на новый",
+        "seo_title": "Заголовок в поиске",
+        "seo_description": "Описание в поиске",
+        "canonical_url": "Канонический URL",
+        "noindex": "Скрыть эту страницу от поисковых систем",
+        "show_in_nav": "Показывать в навигации",
+        "access": "Кто может видеть эту страницу",
+        "access_learners_hint": "Страницу могут открыть только авторизованные студенты вашей академии.",
+        "errors": {
+          "canonical": "Канонический URL должен начинаться с https://"
+        }
+      },
+      "access": {
+        "public": "Все",
+        "learners": "Только студенты"
+      },
+      "delete": {
+        "title": "Удалить страницу",
+        "description": "Страница «{title}» будет удалена с вашего сайта. Это действие нельзя отменить."
+      },
+      "switch_banner": {
+        "title": "Перейдите на новый Site Builder",
+        "description": "Мы превратим вашу текущую посадочную страницу в редактируемый сайт. Она останется активной до публикации, а затем будет управляться из Site Builder.",
+        "cta": "Перейти на Site Builder"
+      }
+    },
+    "redirects": {
+      "description": "Направляйте посетителей со старого пути на новую страницу или https-адрес. Используйте 301 для постоянных переносов и 302 для временных.",
+      "add": "Добавить перенаправление",
+      "remove": "Удалить перенаправление",
+      "from": "Исходный путь",
+      "to": "Путь или URL назначения",
+      "type": {
+        "permanent": "301 Постоянное",
+        "temporary": "302 Временное"
+      },
+      "empty": {
+        "title": "Нет перенаправлений",
+        "description": "Перенаправления сохраняют работу старых ссылок при переименовании или удалении страниц."
+      },
+      "errors": {
+        "too_many": "Допускается не более {count} перенаправлений",
+        "duplicate": "Для этого пути уже есть перенаправление",
+        "from_invalid": "Начните с / и используйте буквы, цифры, дефисы или косые черты. Зарезервированные пути использовать нельзя.",
+        "to_invalid": "Укажите путь на этом сайте, начинающийся с /, или URL с https://"
+      }
+    },
+    "forms": {
+      "export_failed": "Не удалось экспортировать ответы",
+      "export_csv": "Экспорт в CSV",
+      "deleted_page": "Удалённая страница",
+      "filters": {
+        "all_pages": "Все страницы",
+        "all_forms": "Все формы"
+      },
+      "empty": {
+        "title": "Ответов пока нет",
+        "description": "Ответы из блоков «Форма» на вашем сайте появятся здесь. Новые адреса электронной почты также становятся контактами в вашей аудитории."
+      },
+      "columns": {
+        "received": "Получено",
+        "page": "Страница",
+        "submission": "Ответ"
+      },
+      "detail": {
+        "title": "Ответ",
+        "yes": "Да",
+        "no": "Нет",
+        "page": "Страница"
+      }
+    },
+    "history": {
+      "description": "Каждая публикация создаёт версию. Восстановление копирует версию в черновики и никогда не публикует её автоматически.",
+      "retention_basic": "На вашем тарифе версии хранятся 7 дней.",
+      "retention_paid": "Версии хранятся 1 год.",
+      "default_label": "Опубликованная версия",
+      "changed_pages": "Изменено страниц: {count}",
+      "preview": "Предпросмотр",
+      "restore": "Восстановить в черновик",
+      "load_more": "Загрузить ещё",
+      "empty": {
+        "title": "Версий пока нет",
+        "description": "Версии появятся здесь после публикации сайта."
+      },
+      "preview_summary": "В этой версии изменено страниц: {changed} из {total}.",
+      "deleted_pages": "Изменённых страниц, удалённых с тех пор: {count}. Они будут пропущены.",
+      "restore_note": "Восстановление заменяет текущие черновики этих страниц. Опубликованный сайт останется без изменений до следующей публикации.",
+      "confirm": {
+        "title": "Восстановить эту версию?",
+        "description": "Ваши черновики будут заменены версией от {date}. Ничего не будет опубликовано, пока вы не опубликуете снова."
+      }
+    },
+    "canvas": {
+      "section": "Секция",
+      "column": "Колонка",
+      "block": "Блок",
+      "paid_block": "Блок платного тарифа",
+      "insert_here": "Вставить секцию сюда",
+      "empty": {
+        "title": "Эта страница пуста",
+        "description": "Добавьте секцию или выберите блок на левой панели, чтобы начать.",
+        "cta": "Добавить секцию"
+      },
+      "toolbar": {
+        "label": "Действия с блоком",
+        "drag": "Перетащите, чтобы переместить",
+        "move_up": "Переместить вверх",
+        "move_down": "Переместить вниз",
+        "duplicate": "Дублировать",
+        "select_parent": "Выбрать родительский элемент",
+        "hide_on_device": "Скрыть на этом устройстве",
+        "delete": "Удалить"
+      },
+      "chrome": {
+        "announcement": "Панель объявлений",
+        "header": "Шапка",
+        "footer": "Подвал"
+      }
+    },
+    "editor": {
+      "title": "Site Builder",
+      "close": "Закрыть редактор",
+      "pages": "Страницы",
+      "manage_pages": "Управление страницами",
+      "undo": "Отменить",
+      "redo": "Повторить",
+      "preview": "Предпросмотр",
+      "load_error": {
+        "title": "Не удалось открыть редактор",
+        "retry": "Повторить"
+      },
+      "status": {
+        "saving": "Сохранение…",
+        "saved": "Все изменения сохранены",
+        "offline": "Нет сети, изменения сохранены локально",
+        "conflict": "Устарело",
+        "error": "Не удалось сохранить"
+      },
+      "device": {
+        "label": "Устройство для предпросмотра",
+        "desktop": "Компьютер",
+        "tablet": "Планшет",
+        "mobile": "Телефон"
+      },
+      "zoom": {
+        "label": "Масштаб",
+        "fit": "По размеру"
+      },
+      "course_preview": {
+        "label": "Предпросмотр с курсом",
+        "placeholder": "Выберите курс",
+        "empty": "Опубликуйте курс, чтобы увидеть предпросмотр с реальными данными"
+      },
+      "checks": {
+        "label": "Проверки",
+        "title": "Проверки перед публикацией",
+        "description": "Найденные проблемы могут помешать публикации или навредить вашему сайту.",
+        "loading": "Выполняются проверки…",
+        "all_clear": "Проблем не найдено"
+      },
+      "conflict": {
+        "message": "Эта страница была изменена в другом месте. Перезагрузите её, чтобы продолжить с последней версии.",
+        "reload": "Перезагрузить страницу"
+      },
+      "offline": {
+        "message": "Нет подключения к сети. Ваши изменения хранятся в этом браузере и сохранятся после восстановления соединения.",
+        "retry": "Повторить сейчас"
+      },
+      "error": {
+        "message": "Не удалось сохранить последние изменения: {message}",
+        "invalid_setting": "недопустимое значение в {location}",
+        "invalid_draft": "недопустимое значение на этой странице"
+      },
+      "backup": {
+        "message": "В этом браузере найдены несохранённые изменения из предыдущего сеанса.",
+        "discard": "Отклонить",
+        "restore": "Восстановить"
+      },
+      "publish": {
+        "button": "Опубликовать",
+        "title": "Опубликовать сайт",
+        "description": "После публикации черновики страниц станут видны посетителям.",
+        "blocked": "Исправьте {count, plural, one {# ошибку} few {# ошибки} many {# ошибок} other {# ошибки}} перед публикацией.",
+        "warnings": "Найдено {count, plural, one {# предупреждение} few {# предупреждения} many {# предупреждений} other {# предупреждения}}. Вы всё равно можете опубликовать сайт.",
+        "all_pages": "Опубликовать все страницы",
+        "label": "Название версии (необязательно)",
+        "label_placeholder": "например, Весенний запуск",
+        "confirm": "Опубликовать сейчас"
+      }
+    },
+    "checks": {
+      "code": {
+        "BROKEN_PAGE_LINK": "Ссылка ведёт на несуществующую страницу",
+        "BROKEN_COURSE_LINK": "Ссылка ведёт на несуществующий курс",
+        "BROKEN_ANCHOR_LINK": "Ссылка ведёт на несуществующий якорь",
+        "MISSING_ALT_TEXT": "У изображения нет альтернативного текста",
+        "FORM_WITHOUT_FIELDS": "В форме нет полей",
+        "FORM_FIELD_INCOMPLETE": "У поля формы нет подписи или у выпадающего списка нет вариантов",
+        "PLAN_GATED_BLOCK": "Для блока нужен платный тариф",
+        "PLAN_GATED_THEME": "Для этой темы нужен платный тариф",
+        "PLAN_GATED_PAGES": "У вас больше страниц, чем допускает тариф",
+        "EMPTY_SEO_DESCRIPTION": "У страницы нет SEO-описания",
+        "PICKED_COURSE_UNAVAILABLE": "Курс, выбранный вручную, недоступен",
+        "FORM_WITHOUT_RECIPIENT": "У формы нет получателя уведомлений",
+        "BROKEN_POST_LINK": "Ссылка ведёт на неопубликованную публикацию",
+        "POSTS_HOME_MISSING": "Страница со списком публикаций не существует",
+        "PICKED_POST_UNAVAILABLE": "Публикация, выбранная вручную, недоступна"
+      }
+    },
+    "rail": {
+      "label": "Инструменты редактора",
+      "tabs": {
+        "add": "Добавить",
+        "layers": "Слои",
+        "pages": "Страницы",
+        "theme": "Тема",
+        "navigation": "Навигация",
+        "assets": "Файлы"
+      },
+      "collapse": "Свернуть панель «{panel}»",
+      "add": {
+        "heading": "Добавить",
+        "search_placeholder": "Поиск блоков... ( / )",
+        "search_label": "Поиск блоков",
+        "empty_search": "Нет блоков, соответствующих «{query}».",
+        "upgrade_required": "Этот блок входит в платный тариф. Перейдите на него, чтобы добавить блок на страницу.",
+        "locked": "Платный тариф",
+        "layout": {
+          "section": "Секция",
+          "columns": "Колонок: {count}"
+        },
+        "groups": {
+          "layout": "Макет",
+          "basic": "Основные",
+          "marketing": "Маркетинг",
+          "academy": "Данные академии",
+          "course-template": "Шаблон страницы курса"
+        }
+      },
+      "layers": {
+        "heading": "Слои",
+        "editing_on": "Редактирование: {device}",
+        "device": {
+          "desktop": "компьютер",
+          "tablet": "планшет",
+          "mobile": "телефон"
+        },
+        "show_on": "Показать: {device}",
+        "hide_on": "Скрыть: {device}",
+        "lock": "Заблокировать",
+        "unlock": "Разблокировать",
+        "more_actions": "Другие действия для «{name}»",
+        "move_up": "Переместить вверх",
+        "move_down": "Переместить вниз",
+        "duplicate": "Дублировать",
+        "section": "Секция {index}",
+        "column": "Колонка {index}",
+        "drag": "Перетащите, чтобы переместить «{name}»",
+        "collapse": "Свернуть «{name}»",
+        "expand": "Развернуть «{name}»",
+        "empty_title": "Эта страница пуста",
+        "empty_description": "Добавьте секцию или блок на панели «Добавить», и они появятся здесь."
+      },
+      "assets": {
+        "heading": "Файлы",
+        "upload": "Загрузить",
+        "uploading": "Загрузка...",
+        "search_placeholder": "Поиск изображений...",
+        "search_label": "Поиск изображений",
+        "hint": "Нажмите на изображение, чтобы скопировать его URL.",
+        "copied": "URL изображения скопирован",
+        "copy_failed": "Не удалось скопировать URL",
+        "upload_failed": "Не удалось загрузить изображение. Повторите попытку.",
+        "uploaded": "Изображение загружено",
+        "file_rejected": "Этот файл слишком большой или не является изображением.",
+        "empty_search": "Нет изображений, соответствующих поиску.",
+        "empty_title": "Изображений пока нет",
+        "empty_description": "Загрузите изображение, чтобы добавить его в медиатеку.",
+        "copy_url": "Копировать URL изображения",
+        "copy_url_for": "Копировать URL «{name}»",
+        "load_more": "Загрузить ещё"
+      }
+    },
+    "pages": {
+      "heading": "Страницы",
+      "add_page": "Добавить страницу",
+      "empty": "Страниц пока нет.",
+      "system_page": "Системная страница",
+      "status": {
+        "draft": "Черновик",
+        "published": "Опубликована",
+        "changed": "Изменена"
+      },
+      "more_actions": "Другие действия для «{name}»",
+      "settings": "Настройки страницы",
+      "duplicate": "Дублировать",
+      "delete": {
+        "title": "Удалить страницу?",
+        "description": "Страница «{title}» и её черновик будут удалены. Посетители больше не смогут её открыть. Это действие нельзя отменить."
+      },
+      "add": {
+        "title": "Добавить страницу",
+        "description": "Создайте новую страницу на сайте. Сразу после этого её можно оформить.",
+        "copy_title": "{title} (копия)",
+        "slug_helper": "URL заполняется на основе названия.",
+        "start_from": "Начать с",
+        "blank": "Пустая страница",
+        "duplicate": "Дубликат существующей страницы",
+        "duplicate_source": "Страница для дублирования",
+        "plan_paid": "Дополнительные страницы доступны на платном тарифе.",
+        "upgrade": "Перейти на платный",
+        "plan_limit": "На вашем сайте может быть не более {count} страниц.",
+        "create": "Создать страницу"
+      }
+    },
+    "page_settings": {
+      "saved": "Настройки страницы сохранены",
+      "title": "Название страницы",
+      "slug": "Путь URL",
+      "slug_locked": "У системных страниц URL не меняется, так как на них ссылается платформа.",
+      "create_redirect": "Создать перенаправление с {path}",
+      "show_in_nav": "Показывать в навигации",
+      "general": {
+        "legend": "Страница"
+      },
+      "access": {
+        "label": "Кто может просматривать эту страницу",
+        "public": "Все",
+        "public_description": "Открыть её может любой, у кого есть ссылка.",
+        "learners": "Только студенты",
+        "learners_description": "Открыть её могут только авторизованные студенты.",
+        "learners_paid": "Страницы только для студентов доступны на платном тарифе.",
+        "home_public_only": "Главная страница должна оставаться публичной."
+      },
+      "seo": {
+        "legend": "Поиск и публикация в соцсетях",
+        "preview_label": "Предпросмотр в результатах поиска",
+        "preview_title_placeholder": "Название страницы",
+        "preview_description_placeholder": "Добавьте описание, чтобы поисковые системы могли показывать краткое содержание страницы.",
+        "title": "SEO-заголовок",
+        "description": "SEO-описание",
+        "og_image": "Изображение для соцсетей",
+        "og_image_description": "Показывается, когда страницей делятся в социальных сетях.",
+        "noindex": "Скрыть от поисковых систем",
+        "noindex_description": "Добавляет тег noindex, чтобы поисковые системы пропускали эту страницу.",
+        "canonical": "Канонический URL",
+        "canonical_description": "Указывайте, только если то же содержимое доступно по другому адресу. Должен начинаться с https://."
+      },
+      "errors": {
+        "title_required": "Введите название страницы.",
+        "title_too_long": "Не более 120 символов.",
+        "slug_required": "Введите путь URL.",
+        "slug_invalid": "Используйте строчные буквы, цифры и дефисы, а для вложенных страниц — /.",
+        "slug_reserved": "Этот путь зарезервирован платформой.",
+        "slug_duplicate": "Этот путь уже используется другой страницей.",
+        "seo_title_too_long": "Не более 70 символов.",
+        "seo_description_too_long": "Не более 320 символов.",
+        "canonical_https": "Канонический URL должен начинаться с https://."
+      }
+    },
+    "theme": {
+      "heading": "Тема",
+      "pro_badge": "Pro",
+      "upgrade": "Перейти на платный",
+      "upgrade_required": "Собственные темы и переопределение стилей доступны на платных тарифах. Перейдите на платный тариф, чтобы разблокировать их.",
+      "reset_all": "Сбросить все переопределения",
+      "reset_token": "Сбросить: {label}",
+      "status": {
+        "idle": "Актуально",
+        "saving": "Сохранение…",
+        "saved": "Сохранено",
+        "offline": "Нет сети, изменения синхронизируются позже",
+        "conflict": "Конфликт, перезагрузите страницу",
+        "error": "Не удалось сохранить"
+      },
+      "presets": {
+        "legend": "Шаблон",
+        "description": "Выберите отправную точку для оформления. Все блоки используют тему, поэтому ваше содержимое не меняется при смене оформления.",
+        "names": {
+          "minimal": "Минимализм",
+          "bold": "Яркий",
+          "classic": "Классика",
+          "saas": "SaaS",
+          "tech": "Технологии",
+          "studio": "Студия",
+          "corporate": "Корпоративный",
+          "terminal": "Терминал",
+          "editorial": "Журнальный",
+          "vibrant": "Выразительный",
+          "quartz": "Кварц",
+          "custom": "Свой"
+        }
+      },
+      "base": {
+        "label": "На основе",
+        "description": "Шаблон, с которого начинается ваша тема. Переопределения сохраняются при его смене."
+      },
+      "global_style": {
+        "legend": "Общий стиль",
+        "description": "Переопределения применяются поверх шаблона и сразу отображаются на холсте. Оставьте поле пустым, чтобы использовать значение темы по умолчанию.",
+        "overrides_count": "Переопределений: {count}",
+        "defaults": "Значения темы по умолчанию",
+        "locked": "Переопределение стилей доступно на платном тарифе."
+      },
+      "colors": {
+        "legend": "Цвета",
+        "tokens": {
+          "accent": "Акцент",
+          "accent_fg": "Текст на акценте",
+          "bg": "Фон страницы",
+          "bg_section": "Фон секции",
+          "card": "Карточка",
+          "fg": "Текст",
+          "fg_muted": "Приглушённый текст",
+          "border": "Граница",
+          "button_primary_bg": "Основная кнопка",
+          "button_primary_fg": "Текст основной кнопки",
+          "dark_bg": "Фон тёмной секции",
+          "dark_fg": "Текст тёмной секции"
+        }
+      },
+      "color": {
+        "theme_default": "По умолчанию для темы",
+        "invalid": "Используйте hex-цвет, например #1a2b3c."
+      },
+      "fonts": {
+        "legend": "Типографика",
+        "heading": "Шрифт заголовков",
+        "body": "Основной шрифт",
+        "mono": "Моноширинный шрифт"
+      },
+      "font": {
+        "inherited": "Унаследован",
+        "theme_default": "По умолчанию для темы ({family})"
+      },
+      "shape": {
+        "legend": "Форма",
+        "card_radius": "Скругление карточек",
+        "pill_radius": "Скругление кнопок и меток"
+      },
+      "radius": {
+        "options": {
+          "none": "Нет",
+          "sm": "S",
+          "md": "M",
+          "lg": "L",
+          "xl": "XL",
+          "full": "Полное"
+        }
+      },
+      "spacing": {
+        "legend": "Отступы",
+        "section": "Отступы секций",
+        "options": {
+          "compact": "Компактные",
+          "comfortable": "Комфортные",
+          "spacious": "Просторные"
+        }
+      }
+    },
+    "navigation": {
+      "heading": "Навигация",
+      "status": {
+        "idle": "Актуально",
+        "saving": "Сохранение…",
+        "saved": "Сохранено",
+        "offline": "Нет сети, изменения синхронизируются позже",
+        "conflict": "Конфликт, перезагрузите страницу",
+        "error": "Не удалось сохранить"
+      },
+      "reorder": "Изменить порядок",
+      "reorder_hint": "Перетащите или используйте клавиши со стрелками",
+      "remove": "Удалить",
+      "error": {
+        "required": "Это поле обязательно.",
+        "min_items": "Добавьте хотя бы один элемент.",
+        "https": "Ссылка должна начинаться с https://",
+        "email": "Введите корректный адрес электронной почты.",
+        "invalid": "Недопустимое значение."
+      },
+      "entry": {
+        "label": "Текст",
+        "description": "Описание (необязательно)",
+        "link": "Ссылка",
+        "untitled": "Ссылка без названия",
+        "new": "Новая ссылка"
+      },
+      "header": {
+        "title": "Шапка",
+        "logo_text": "Текст логотипа",
+        "logo_image": "Изображение логотипа",
+        "sticky": "Закрепить шапку при прокрутке",
+        "transparent": "Прозрачная поверх главного экрана",
+        "transparent_hint": "Шапка располагается поверх первой секции, пока посетитель не начнёт прокрутку.",
+        "items": {
+          "label": "Пункты меню",
+          "untitled": "Пункт без названия",
+          "empty": "Пунктов меню пока нет.",
+          "add": "Добавить пункт меню",
+          "new": "Новый пункт"
+        },
+        "item": {
+          "label": "Текст",
+          "kind": "Тип",
+          "link": "Ссылка",
+          "kinds": {
+            "link": "Ссылка",
+            "dropdown": "Выпадающее меню",
+            "mega": "Мегаменю"
+          }
+        },
+        "dropdown": {
+          "link": "Ссылка заголовка (необязательно)",
+          "children": "Ссылки выпадающего меню",
+          "add_child": "Добавить ссылку в выпадающее меню"
+        },
+        "mega": {
+          "columns": "Колонки",
+          "new_column": "Новая колонка",
+          "untitled_column": "Колонка без названия",
+          "entry_count": "Ссылок: {count}",
+          "heading": "Заголовок колонки",
+          "heading_link": "Ссылка заголовка (необязательно)",
+          "entries": "Ссылки",
+          "add_entry": "Добавить ссылку",
+          "add_column": "Добавить колонку",
+          "more_toggle": "Показывать ссылку «ещё»",
+          "more_label": "Текст ссылки «ещё»",
+          "more_link": "Ссылка «ещё»",
+          "more_default": "Смотреть все",
+          "promo_toggle": "Показывать промо-панель",
+          "promo_default_title": "Рекомендуем",
+          "promo_title": "Заголовок промо",
+          "promo_text": "Текст промо",
+          "promo_button_toggle": "Кнопка промо",
+          "promo_button_label": "Текст кнопки",
+          "promo_button_link": "Ссылка кнопки",
+          "promo_button_default": "Узнать больше"
+        },
+        "secondary": {
+          "toggle": "Дополнительная ссылка",
+          "label": "Текст дополнительной ссылки",
+          "link": "Адрес дополнительной ссылки",
+          "default": "Войти"
+        },
+        "cta": {
+          "toggle": "Кнопка призыва к действию",
+          "label": "Текст кнопки",
+          "link": "Ссылка кнопки",
+          "variant": "Стиль кнопки",
+          "default": "Начать",
+          "variants": {
+            "primary": "Основной",
+            "secondary": "Вторичный",
+            "tertiary": "Третичный",
+            "accent": "Акцентный",
+            "light": "Светлый",
+            "dark": "Тёмный"
+          }
+        }
+      },
+      "announcement": {
+        "title": "Панель объявлений",
+        "enabled": "Показывать панель объявлений",
+        "badge": "Бейдж",
+        "text": "Сообщение",
+        "link_label": "Текст ссылки",
+        "link": "Ссылка",
+        "tone": "Тон",
+        "dismissible": "Посетители могут закрыть её",
+        "tones": {
+          "dark": "Тёмный",
+          "accent": "Акцентный",
+          "light": "Светлый"
+        }
+      },
+      "footer": {
+        "title": "Подвал",
+        "tagline": "Слоган бренда",
+        "copyright": "Текст об авторских правах",
+        "socials": "Ссылки на соцсети",
+        "social_platform": "Платформа",
+        "social_url": "URL профиля",
+        "add_social": "Добавить ссылку на соцсеть",
+        "columns": "Колонки со ссылками",
+        "column_new": "Новая колонка",
+        "column_untitled": "Колонка без названия",
+        "column_link_count": "Ссылок: {count}",
+        "column_heading": "Заголовок колонки",
+        "column_links": "Ссылки",
+        "add_link": "Добавить ссылку",
+        "add_column": "Добавить колонку",
+        "link_untitled": "Ссылка без названия",
+        "link_new": "Новая ссылка",
+        "link_label": "Текст",
+        "link_link": "Ссылка",
+        "column_cta_toggle": "Кнопка колонки",
+        "column_cta_label": "Текст кнопки",
+        "column_cta_link": "Ссылка кнопки",
+        "column_cta_default": "Связаться с нами",
+        "bottom_text": "Текст нижней панели",
+        "bottom_links": "Ссылки нижней панели",
+        "platforms": {
+          "instagram": "Instagram",
+          "x": "X",
+          "linkedin": "LinkedIn",
+          "facebook": "Facebook",
+          "youtube": "YouTube",
+          "github": "GitHub",
+          "tiktok": "TikTok",
+          "website": "Веб-сайт"
+        }
+      },
+      "cookie": {
+        "title": "Баннер cookie",
+        "enabled": "Показывать баннер cookie",
+        "banner_title": "Заголовок",
+        "text": "Сообщение",
+        "privacy_link": "Ссылка на политику конфиденциальности"
+      },
+      "floating_contact": {
+        "title": "Плавающая кнопка связи",
+        "enabled": "Показывать плавающую кнопку связи",
+        "channel": "Канал",
+        "link": "Ссылка",
+        "label": "Текст кнопки",
+        "channels": {
+          "whatsapp": "WhatsApp",
+          "phone": "Телефон",
+          "link": "Ссылка"
+        }
+      },
+      "profile": {
+        "title": "Профиль сайта",
+        "name": "Название сайта",
+        "description": "Описание",
+        "email": "Контактный адрес эл. почты",
+        "phone": "Телефон",
+        "logo": "URL логотипа",
+        "same_as": "Ссылки на профили (sameAs)",
+        "add_same_as": "Добавить ссылку на профиль",
+        "address": {
+          "title": "Адрес",
+          "street": "Улица",
+          "locality": "Город",
+          "region": "Регион или область",
+          "postalCode": "Почтовый индекс",
+          "country": "Страна"
+        }
+      }
+    },
+    "migration": {
+      "course_page_title": "Курс",
+      "not_found_page_title": "Страница не найдена",
+      "not_found_title": "Страница не найдена",
+      "not_found_text": "Страница, которую вы ищете, не существует или была перемещена.",
+      "not_found_button": "На главную"
+    },
+    "kits": {
+      "form": {
+        "name": "Ваше имя",
+        "email": "Адрес электронной почты",
+        "message": "Сообщение"
+      },
+      "career": {
+        "hero": {
+          "primary": "Смотреть программы",
+          "secondary": "Поговорить с консультантом",
+          "eyebrow": "Программы для смены профессии",
+          "title": "Освойте навыки, которые ищут работодатели",
+          "text": "Живые потоки, реальные проекты и карьерная команда, которая будет рядом, пока вы не получите работу.",
+          "stat1_value": "12 недель",
+          "stat1_label": "До готовности к работе",
+          "stat2_value": "1:1",
+          "stat2_label": "Встречи с наставником",
+          "stat3_value": "Карьера",
+          "stat3_label": "Поддержка после выпуска"
+        },
+        "courses": {
+          "title": "Наши программы"
+        },
+        "steps": {
+          "title": "Как это работает",
+          "s1_title": "Выберите программу",
+          "s1_text": "Сравните программы и выберите путь, который ведёт к вашей цели.",
+          "s2_title": "Учитесь в потоке",
+          "s2_text": "Занимайтесь онлайн с наставником и однокурсниками и создавайте проекты для портфолио.",
+          "s3_title": "Получите работу",
+          "s3_text": "Вместе с нашей карьерной командой подготовьте резюме, пройдите собеседования и познакомьтесь с работодателями."
+        },
+        "testimonials": {
+          "title": "Истории наших выпускников",
+          "t1_name": "Амара О.",
+          "t1_role": "Бизнес-аналитик",
+          "t1_text": "Проекты были как настоящая работа, а наставник помогал готовиться к каждому собеседованию.",
+          "t2_name": "Даниэль К.",
+          "t2_role": "Аналитик данных",
+          "t2_text": "Я сменил профессию меньше чем за год. Чёткая структура помогала не сбиваться в загруженные недели.",
+          "t3_name": "Прия С.",
+          "t3_role": "Продуктовый дизайнер",
+          "t3_text": "Сообщество и карьерная поддержка сыграли для меня решающую роль."
+        },
+        "faq": {
+          "title": "Частые вопросы",
+          "q1": "Нужен ли опыт, чтобы присоединиться?",
+          "a1": "Нет. В каждой программе указаны требования, и большинство начинается с основ.",
+          "q2": "Сколько длится программа?",
+          "a2": "Программы длятся несколько недель: каждую неделю проходят живые занятия и самостоятельная работа.",
+          "q3": "Можно ли учиться и работать одновременно?",
+          "a3": "Да. Занятия проходят по вечерам, а записи доступны."
+        },
+        "cta": {
+          "title": "Готовы начать новую карьеру?",
+          "text": "Поговорите с консультантом и найдите подходящую программу.",
+          "button": "Связаться с нами"
+        },
+        "programmes": {
+          "title": "Программы",
+          "subtitle": "Найдите программу, которая соответствует вашим целям."
+        },
+        "stories": {
+          "title": "Истории успеха",
+          "subtitle": "Послушайте тех, кто уже сделал этот шаг."
+        },
+        "hire": {
+          "title": "Наймите наших выпускников",
+          "subtitle": "Познакомьтесь с мотивированными специалистами, обученными на реальных проектах.",
+          "form_title": "Расскажите, кого вы ищете",
+          "form_text": "Укажите, на какие должности вы подбираете сотрудников.",
+          "form_submit": "Отправить запрос",
+          "form_success": "Спасибо, наша команда скоро свяжется с вами."
+        },
+        "hire_values": {
+          "title": "Почему стоит нанимать у нас",
+          "f1_title": "Навыки, готовые к работе",
+          "f1_text": "Выпускники выполнили реальные проекты, а не просто прошли уроки.",
+          "f2_title": "Проверенные специалисты",
+          "f2_text": "Каждый выпускник проходит итоговую проверку, прежде чем мы его порекомендуем.",
+          "f3_title": "Прямой контакт",
+          "f3_text": "Расскажите, что вам нужно, и мы подберём подходящих кандидатов."
+        },
+        "about": {
+          "title": "О нас",
+          "subtitle": "Расскажите посетителям, кто вы, чему учите и почему это важно."
+        },
+        "contact": {
+          "title": "Свяжитесь с нами",
+          "subtitle": "Есть вопросы о программе? Напишите нам.",
+          "form_title": "Напишите нам",
+          "form_text": "Мы отвечаем в течение двух рабочих дней.",
+          "form_submit": "Отправить сообщение",
+          "form_success": "Спасибо, мы скоро свяжемся с вами."
+        },
+        "pages": {
+          "programmes": "Программы",
+          "stories": "Истории успеха",
+          "hire": "Найм специалистов",
+          "about": "О нас",
+          "faqs": "Вопросы и ответы",
+          "contact": "Контакты"
+        }
+      },
+      "compliance": {
+        "hero": {
+          "primary": "Открыть моё обучение",
+          "eyebrow": "Обязательное обучение",
+          "title": "Соблюдайте требования, курс за курсом",
+          "text": "Всё, что вам назначено, все политики и сроки продления — в одном месте.",
+          "stat1_value": "Назначено",
+          "stat1_label": "Курсы на виду",
+          "stat2_value": "Отслеживается",
+          "stat2_label": "Записи о прохождении",
+          "stat3_value": "Сертифицировано",
+          "stat3_label": "Подтверждение по завершении"
+        },
+        "courses": {
+          "title": "Учебные курсы"
+        },
+        "steps": {
+          "title": "Как проходит продление",
+          "s1_title": "Получите уведомление",
+          "s1_text": "Вы получите напоминание до истечения срока сертификата.",
+          "s2_title": "Пройдите курс снова",
+          "s2_text": "Пройдите повторный курс в удобном для вас темпе.",
+          "s3_title": "Сохраните сертификацию",
+          "s3_text": "Новый сертификат выдаётся сразу после успешного прохождения."
+        },
+        "faq": {
+          "title": "Частые вопросы",
+          "q1": "Кто должен проходить это обучение?",
+          "a1": "Все, кому администратор назначил курс.",
+          "q2": "Что будет, если я пропущу срок?",
+          "a2": "Администратор получит уведомление и сможет продлить срок.",
+          "q3": "Где найти мой сертификат?",
+          "a3": "В вашем аккаунте студента, в разделе завершённых курсов."
+        },
+        "cta": {
+          "title": "Нужна помощь с обучением?",
+          "text": "Свяжитесь с администратором обучения, и мы поможем вам вернуться в график.",
+          "button": "Связаться с администратором"
+        },
+        "training": {
+          "title": "Моё обучение",
+          "subtitle": "Курсы, назначенные вам."
+        },
+        "policies": {
+          "title": "Библиотека политик",
+          "subtitle": "Политики, которые должен знать каждый сотрудник."
+        },
+        "policy_list": {
+          "title": "Ключевые политики",
+          "f1_title": "Кодекс поведения",
+          "f1_text": "Стандарты поведения, которые мы ожидаем от каждого.",
+          "f2_title": "Защита данных",
+          "f2_text": "Как мы обращаемся с личной и корпоративной информацией.",
+          "f3_title": "Охрана труда и безопасность",
+          "f3_text": "Что делать, чтобы обезопасить себя и других."
+        },
+        "renewals": {
+          "title": "Как проходит продление",
+          "subtitle": "Сертификаты имеют срок действия, чтобы ваши знания оставались актуальными. Вот чего ожидать."
+        },
+        "contact": {
+          "title": "Контакты",
+          "subtitle": "Свяжитесь с администраторами обучения.",
+          "form_title": "Напишите нам",
+          "form_text": "Мы ответим как можно скорее.",
+          "form_submit": "Отправить сообщение",
+          "form_success": "Спасибо, мы скоро ответим."
+        },
+        "pages": {
+          "training": "Моё обучение",
+          "policies": "Политики",
+          "renewals": "Как проходит продление",
+          "faqs": "Вопросы и ответы",
+          "contact": "Контакты"
+        }
+      },
+      "creator": {
+        "hero": {
+          "primary": "Смотреть мои курсы",
+          "secondary": "Обо мне",
+          "eyebrow": "Добро пожаловать",
+          "title": "Учитесь у того, кто это уже прошёл",
+          "text": "Практические курсы, честные истории и рассылка для тех, кто хочет совершенствовать своё мастерство."
+        },
+        "featured": {
+          "label": "Начните отсюда",
+          "cta": "Открыть курс"
+        },
+        "testimonials": {
+          "title": "Что говорят студенты",
+          "t1_name": "Джордан М.",
+          "t1_role": "Студент",
+          "t1_text": "Понятно, практично и легко следовать. Я применил это на работе уже на следующий день.",
+          "t2_name": "Лена Ф.",
+          "t2_role": "Студентка",
+          "t2_text": "Лучший курс из всех, что я проходила. Примеры реальные, а обратная связь щедрая.",
+          "t3_name": "Сэм Т.",
+          "t3_role": "Студент",
+          "t3_text": "Наконец-то я разобрался в теме. Каждая минута того стоила."
+        },
+        "newsletter": {
+          "title": "Подпишитесь на рассылку",
+          "subtitle": "Короткие полезные заметки о вашем деле прямо на почту.",
+          "form_title": "Получайте рассылку",
+          "form_text": "Одно письмо в неделю. Отписаться можно в любой момент.",
+          "form_submit": "Подписаться",
+          "form_success": "Вы в списке. Проверьте почту."
+        },
+        "about": {
+          "title": "Обо мне",
+          "subtitle": "Расскажите здесь свою историю: кто вы, чему учите и почему студентам стоит учиться у вас."
+        },
+        "contact": {
+          "title": "Связаться со мной",
+          "subtitle": "По вопросам сотрудничества и моих курсов.",
+          "form_title": "Напишите мне",
+          "form_text": "Я читаю каждое сообщение.",
+          "form_submit": "Отправить сообщение",
+          "form_success": "Спасибо, я скоро отвечу."
+        },
+        "pages": {
+          "about": "Обо мне",
+          "newsletter": "Рассылка",
+          "contact": "Контакты"
+        }
+      },
+      "single": {
+        "hero": {
+          "primary": "Записаться",
+          "eyebrow": "Онлайн-курс",
+          "title": "Освойте один навык от начала до конца",
+          "text": "Один сфокусированный курс со всем необходимым: понятные уроки, практические упражнения и сертификат по завершении."
+        },
+        "featured": {
+          "label": "Курс",
+          "cta": "Записаться"
+        },
+        "learn": {
+          "title": "Чему вы научитесь",
+          "f1_title": "Основам",
+          "f1_text": "Заложите прочную базу, которую можно сразу применять.",
+          "f2_title": "Практическим проектам",
+          "f2_text": "Учитесь на практике с упражнениями, близкими к реальной работе.",
+          "f3_title": "Сертификат",
+          "f3_text": "Подтвердите свои достижения по окончании курса."
+        },
+        "testimonials": {
+          "title": "Что говорят студенты",
+          "t1_name": "Джордан М.",
+          "t1_role": "Студент",
+          "t1_text": "Понятно, практично и легко следовать. Я применил это на работе уже на следующий день.",
+          "t2_name": "Лена Ф.",
+          "t2_role": "Студентка",
+          "t2_text": "Лучший курс из всех, что я проходила. Примеры реальные, а обратная связь щедрая.",
+          "t3_name": "Сэм Т.",
+          "t3_role": "Студент",
+          "t3_text": "Наконец-то я разобрался в теме. Каждая минута того стоила."
+        },
+        "faq": {
+          "title": "Частые вопросы",
+          "q1": "Как долго у меня будет доступ?",
+          "a1": "Вы сохраняете доступ к курсу и его обновлениям.",
+          "q2": "Выдаётся ли сертификат?",
+          "a2": "Да, после завершения курса вы получите сертификат.",
+          "q3": "Что, если курс мне не подойдёт?",
+          "a3": "Свяжитесь с нами, и мы поможем подобрать подходящий вариант."
+        },
+        "cta": {
+          "title": "Готовы начать?",
+          "text": "Присоединяйтесь к курсу сегодня и учитесь в своём темпе.",
+          "button": "Записаться"
+        },
+        "thanks": {
+          "title": "Спасибо",
+          "subtitle": "Всё готово. Проверьте почту, чтобы узнать о следующих шагах."
+        },
+        "pages": {
+          "thanks": "Спасибо"
+        }
+      }
+    },
+    "templates": {
+      "description": "Выберите отправную точку. Темы меняют только внешний вид. Стартовые наборы добавляют ещё и страницы, а вы решаете, как они соединятся с текущим сайтом. Ничего не публикуется, пока вы не нажмёте «Опубликовать».",
+      "applied": "Шаблон применён к вашему черновику",
+      "theme_label": "Тема «{theme}»",
+      "kits": {
+        "heading": "Стартовые наборы",
+        "career-academy": {
+          "name": "Карьерная академия",
+          "description": "Сайт, построенный вокруг программ, для буткемпов и курсов по смене профессии: каталог курсов, истории студентов, страница для работодателей и формы заявок."
+        },
+        "compliance-training": {
+          "name": "Обучение по комплаенсу",
+          "description": "Спокойный и надёжный дом для обязательного обучения: назначенные курсы на виду, библиотека политик, объяснение продлений и форма обратной связи."
+        },
+        "creator-school": {
+          "name": "Школа автора",
+          "description": "Личность на первом месте: главная страница с историей, ваш флагманский курс, отзывы и подписка на рассылку."
+        },
+        "single-course": {
+          "name": "Один курс",
+          "description": "Один курс и одна длинная посадочная страница: чему научатся студенты, отзывы, вопросы и ответы и кнопка записи, а также страница благодарности."
+        }
+      },
+      "themes": {
+        "heading": "Темы",
+        "description": "Применение темы никогда не затрагивает ваше содержимое. Цвета, шрифты, скругления и отступы меняются за один шаг."
+      },
+      "blank": {
+        "heading": "Или начните с нуля",
+        "title": "Пустой сайт",
+        "description": "Одна пустая главная страница и тема «Минимализм». Все блоки вы добавляете сами.",
+        "cta": "Начать с нуля"
+      },
+      "apply": {
+        "kit_title": "Применить «{name}»?",
+        "kit_description": "На вашем сайте редактируемых страниц: {count}. Выберите, что должен сделать набор.",
+        "replace": "Заменить страницы",
+        "replace_description": "Заменяет вашу главную и пользовательские страницы страницами набора и применяет его тему. Требуется платный тариф. Опубликованные версии останутся в истории.",
+        "theme_only": "Применить только тему",
+        "theme_only_description": "Сохраняет все страницы и тексты как есть и переключает оформление на стиль набора.",
+        "draft_note": "Пока ничего не публикуется. Результат попадёт в ваш черновик, а опубликовать его можно, когда вас всё устроит.",
+        "theme_title": "Применить тему «{name}»?",
+        "theme_description": "Ваше содержимое не изменится. В черновике поменяются только цвета, шрифты, скругления и отступы.",
+        "blank_title": "Начать с пустого сайта?",
+        "blank_description": "Заменяет ваши редактируемые страницы ({count}) одной пустой главной страницей. Опубликованные версии останутся в истории.",
+        "confirm": "Применить к черновику",
+        "paid_note": "Требуется платный тариф. Перейдите на него, чтобы заменять страницы или использовать эту тему."
+      }
+    },
+    "posts": {
+      "status": {
+        "all": "Все ({count})",
+        "published": "Опубликованные ({count})",
+        "draft": "Черновики ({count})",
+        "scheduled": "Запланированные ({count})"
+      },
+      "status_label": {
+        "published": "Опубликована",
+        "draft": "Черновик",
+        "scheduled": "Запланирована"
+      },
+      "plan_notice": {
+        "title": "Публикации входят в платный тариф",
+        "description": "Перейдите на платный тариф, чтобы писать и публиковать записи. Существующие публикации сохранятся."
+      },
+      "search_placeholder": "Найти публикацию",
+      "new_post": "Новая публикация",
+      "home": {
+        "cta": "Страница публикаций: /{path}",
+        "title": "Страница публикаций",
+        "description": "Публикации размещаются под страницей, которая их перечисляет. Если изменить её путь, URL всех публикаций сменятся при следующей публикации сайта.",
+        "label": "Путь страницы",
+        "placeholder": "blog",
+        "errors": {
+          "required": "Введите путь.",
+          "invalid": "Используйте строчные буквы, цифры и дефисы, разделяя их символом /.",
+          "reserved": "Этот путь зарезервирован платформой."
+        }
+      },
+      "empty": {
+        "title": "Публикаций пока нет",
+        "description": "Публикации привлекают поисковый трафик и дают студентам что почитать до записи на курс. Они размещаются по адресу /{path}/your-post.",
+        "cta": "Написать публикацию"
+      },
+      "columns": {
+        "post": "Публикация",
+        "status": "Статус",
+        "author": "Автор",
+        "tags": "Теги",
+        "length": "Объём"
+      },
+      "no_results": "Нет публикаций, соответствующих поиску.",
+      "no_date": "Даты пока нет",
+      "read_time": "{count} мин чтения",
+      "actions": {
+        "preview": "Предпросмотр",
+        "publish_now": "Опубликовать сейчас",
+        "unpublish": "Снять с публикации",
+        "delete_post": "Удалить публикацию"
+      },
+      "confirm": {
+        "delete": {
+          "title": "Удалить эту публикацию?",
+          "description": "Публикация «{title}» будет удалена навсегда и исчезнет из всех блоков «Публикации».",
+          "confirm": "Удалить"
+        },
+        "unpublish": {
+          "title": "Снять эту публикацию с публикации?",
+          "description": "Страница «{title}» будет возвращать ошибку 404 и исчезнет из всех блоков «Публикации». Ссылки на неё будут отмечены в проверках перед публикацией.",
+          "confirm": "Снять с публикации"
+        }
+      },
+      "snackbar": {
+        "saved": "Публикация сохранена",
+        "published": "Публикация опубликована",
+        "unpublished": "Публикация снята с публикации",
+        "deleted": "Публикация удалена",
+        "home_saved": "Страница публикаций обновлена"
+      },
+      "editor": {
+        "page_title": "Публикация",
+        "back": "Назад к публикациям",
+        "new_title": "Новая публикация",
+        "load_failed": "Не удалось загрузить эту публикацию.",
+        "cover": "Обложка",
+        "title": "Заголовок",
+        "title_placeholder": "Заголовок публикации",
+        "excerpt": "Отрывок",
+        "excerpt_placeholder": "Краткое описание для карточек и результатов поиска",
+        "body": "Текст",
+        "body_placeholder": "Напишите публикацию…",
+        "publishing": "Публикация",
+        "status": "Статус",
+        "author": "Автор",
+        "author_placeholder": "Выберите автора",
+        "link": "Ссылка",
+        "url": "URL",
+        "url_redirect_hint": "При изменении URL опубликованной публикации перенаправление добавляется автоматически.",
+        "tags": "Теги",
+        "reading_time": "Время чтения",
+        "reading_time_hint": "Вычисляется по тексту при каждом показе публикации. Не сохраняется.",
+        "seo": "Поиск и публикация в соцсетях",
+        "seo_title": "SEO-заголовок",
+        "seo_description": "Мета-описание",
+        "noindex": "Скрыть от поисковых систем",
+        "untitled_preview": "Публикация без названия",
+        "no_description": "Описания нет. Поисковые системы возьмут текст со страницы.",
+        "save_draft": "Сохранить черновик",
+        "publish": "Опубликовать",
+        "republish": "Обновить",
+        "reschedule": "Перенести"
+      },
+      "publish": {
+        "title": "Опубликовать публикацию",
+        "description": "Эта публикация станет доступна по адресу {path}.",
+        "now": "Опубликовать сейчас",
+        "keep_date": "Сохранить текущую дату публикации",
+        "schedule": "Запланировать на потом",
+        "publish_on": "Опубликовать",
+        "must_be_future": "Выберите время в будущем.",
+        "confirm_now": "Опубликовать",
+        "confirm_schedule": "Запланировать"
+      }
+    }
   }
 }

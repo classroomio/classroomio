@@ -14,9 +14,10 @@ pnpm sites:dev                               # http://localhost:5183
 ```
 
 On localhost, pick the org with `?org=<siteName>` (remembered in a cookie), the same as the dashboard. The
-signed-in header state and form submissions call `/proxy/*`, which only the dashboard (or the tenant router) forwards to the
-API, so for a full local flow set `SITES_ORIGIN=http://localhost:5183` in `apps/dashboard/.env` and browse through the
-dashboard origin.
+signed-in header state and form submissions call `/proxy/*`, which the dashboard (or the tenant router) forwards to the
+API. In development this dev server forwards `/proxy/*` and the platform's `/images/*` to `SITES_DEV_DASHBOARD_ORIGIN`, so run the dashboard too and
+browse the site on this port. Set `SITES_ORIGIN=http://localhost:5183` in `apps/dashboard/.env` as well when you want the
+dashboard to hand org-site paths to this app.
 
 | Variable | Purpose |
 | --- | --- |
@@ -24,8 +25,9 @@ dashboard origin.
 | `PUBLIC_IS_SELFHOSTED` | One org on one domain: the first organization answers every host |
 | `PRIVATE_APP_HOST`, `PRIVATE_APP_SUBDOMAINS`, `FIRST_PARTY_ORG_SITE_HOSTS` | Tenant subdomain and custom-domain resolution, as in the dashboard |
 | `SITES_PREVIEW_ORIGINS` | Dashboard origins allowed to frame and control `/_site-preview` |
+| `SITES_DEV_DASHBOARD_ORIGIN` | Local development only: the dashboard dev server that `/proxy/*` and `/images/*` are forwarded to. Leave it unset to turn the forwarding off |
 | `HOST_HEADER`, `PROTOCOL_HEADER` | Set to `x-forwarded-host` and `x-forwarded-proto` behind a proxy |
-| `ALLOWED_EXTERNAL_DOMAINS`, `CSP_*_DOMAINS` | Extra Content-Security-Policy domains, same meaning as the dashboard |
+| `ALLOWED_EXTERNAL_DOMAINS`, `CSP_*_DOMAINS` | Extra Content-Security-Policy domains, same meaning as the dashboard (`connect-src` is not extended). The booking and embed hosts the site blocks need (Cal.com, Calendly, LinkedIn, Tally, Typeform, Loom, Wistia, Spotify) are always allowed in `frame-src` |
 
 ## Routing
 
@@ -88,6 +90,8 @@ The editor canvas iframes `/_site-preview/:pageId?token=…`. The preview is the
 (`frame-ancestors` lists `SITES_PREVIEW_ORIGINS`) and the only one that loads the `postMessage` bridge. It is
 `noindex`, `no-referrer` and `no-store`. A post draft previews at `/_site-preview/post/:postId?token=…`, without the bridge. The message contract and trust rules are in
 [`packages/utils/src/validation/site/PREVIEW_BRIDGE.md`](../../packages/utils/src/validation/site/PREVIEW_BRIDGE.md).
+In the preview the author can also double-click a heading title or rich-text body to edit it in place; the edited
+text goes back to the editor as an `inline:commit` message.
 
 ## Checks
 

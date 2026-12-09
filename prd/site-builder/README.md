@@ -118,24 +118,24 @@ Full-screen route that replaces today's editor. Layout: top bar, left rail, canv
 **Left rail.**
 
 - **Add**: searchable block library grouped into Layout, Basic, Marketing and Academy data (block list below), plus **Section templates** (prebuilt multi-block sections, for example "Split hero with stat" or "Employer band") and **Saved sections** (the owner's own). Drag a block onto the canvas, where an insertion line shows the drop target, or click to insert below the selection.
-- **Layers**: the page as a tree (section → columns → blocks). Drag to reorder or reparent. Eye icon hides the node; lock stops canvas selection.
+- **Layers**: the page as a tree (section → columns → blocks). Drag to reorder or reparent. Eye icon hides the node; lock stops canvas selection and in-place editing for the node and everything inside it.
 - **Pages**: page list with status (Draft, Published, Changed), add page (blank, from a page template, or duplicate), page settings (below).
 - **Theme**: template picker (thumbnails of the 11 themes plus "Custom"), and global styles: colours (primary, background, surface, text, muted text, border, plus dark-section colours), fonts (heading, body, mono, from a curated Google Fonts list or an uploaded font on paid plans), radius scale, button shape and style, section spacing density. Changes restyle the canvas live.
 - **Navigation**: header (logo, menu items with nested dropdowns and mega-menu columns, CTA button, sticky on or off, transparent-over-hero on or off), announcement bar (text, link, dismissible), footer (columns, socials, bottom links, copyright). Menu links use the link picker.
 - **Assets**: the org media library.
 
-**Canvas.** The draft page rendered in an iframe with the real theme and real data. Hover outlines a node with its name. Click selects it, using the primary outline and cap label from `editable-section.svelte`, and shows a floating toolbar: drag handle, move up and down, duplicate, hide on this device, save as section, delete. Double-click text to edit inline. Rich text gets a small formatting bar (bold, italic, link, list). "+" buttons appear between sections. Empty columns show a drop zone. Esc selects the parent. Arrow keys move the selection. Delete removes it. Cmd/Ctrl+D duplicates.
+**Canvas.** The draft page rendered in an iframe with the real theme and real data. Hover outlines a node with its name. Click selects it, using the primary outline and cap label from `editable-section.svelte`, and shows a floating toolbar: drag handle, move up and down, duplicate, hide on this device, save as section, delete. Double-click a Heading's title or a Rich text block's text to edit it in place: Enter saves a heading, Cmd/Ctrl+Enter saves rich text, clicking away saves, and Esc cancels. Blocks that are locked, or sit inside a locked section or column, cannot be edited in place. "+" buttons appear between sections. Empty columns show a drop zone. Esc selects the parent. Arrow keys move the selection. Delete removes it. Cmd/Ctrl+D duplicates.
 
 **Inspector**, driven by each block's schema:
 
-- **Content**: text, rich text, image (media picker, alt text required), link picker (page, course, learning path, post, anchor on a page, external URL, email, phone), repeaters with drag reorder (stats, chips, FAQ items, logos, cards), and for data blocks the data source (below).
-- **Style**: background (none, surface, accent, dark, image with overlay), padding top and bottom, width (contained, wide, full bleed), alignment, columns per breakpoint, gap, entrance animation (none, fade, slide up; always off under `prefers-reduced-motion`). Style values can be overridden per breakpoint. The device toggle chooses which breakpoint you are editing, and overridden fields show a dot.
+- **Content**: text, rich text, image (media picker, alt text, warned about at publish when missing), link picker (page, course, learning path, post, anchor on a page, external URL, email, phone), repeaters with drag reorder (stats, chips, FAQ items, logos, cards), and for data blocks the data source (below).
+- **Style**: background (none, surface, accent, dark, image with overlay), padding top and bottom, width (contained, wide, full bleed), alignment, columns per breakpoint, gap, entrance animation (none, fade, slide up; always off under `prefers-reduced-motion`), decoration (none, glow, grid, dots, aurora; sections only). Style values can be overridden per breakpoint. The device toggle chooses which breakpoint you are editing, and overridden fields show a dot.
 - **Advanced**: anchor ID, visibility per device, custom CSS class (paid).
 - **Nothing selected**: page settings.
 
-**Page settings**: title, slug (validated and unique; renaming offers to create a redirect), SEO title, meta description, OG image (defaults to the hero image), noindex, canonical URL, show in navigation, and page access (public, or signed-in learners only).
+**Page settings**: title, slug (validated and unique; renaming offers to create a redirect), SEO title, meta description, OG image (defaults to the hero image), noindex, canonical URL, show in navigation (turning it on, or creating a page with it on, adds a top-level header link labelled with the page title unless the header already links to the page anywhere or is full; turning it off removes the top-level links to the page and keeps dropdown and mega-menu entries), and page access (public, or signed-in learners only).
 
-**Pre-publish checks** popover: broken internal links, missing alt text, empty SEO description, a hand-picked course that is now unpublished, and a form with no destination. Errors block publish. Warnings do not.
+**Pre-publish checks** popover. Errors block publish: broken page, course or post links; a form with no fields; a form field with no label, or a Select field with no options; and paid blocks, paid themes or theme overrides, custom pages, or learners-only pages on a plan that does not include them. Warnings do not: broken anchors, missing alt text, empty SEO description, hand-picked courses or posts that are unavailable, a missing posts home page, and a form with no notification email. A form field may be saved without a label, or a Select field without options, so autosave keeps working while the author types.
 
 **States** (all in the prototype): empty page, block validation error, conflict banner ("Ada edited this page 2 minutes ago. Reload to see their changes."), offline autosave, publish success toast, plan-gated block (lock badge plus upgrade prompt).
 
@@ -145,7 +145,7 @@ Full-screen route that replaces today's editor. Layout: top bar, left rail, canv
 | --- | --- |
 | Layout | Section, Columns (2, 3, 4, custom ratios), Spacer, Divider |
 | Basic | Heading, Rich text, Button group, Image, Video (YouTube, Vimeo, upload), Icon list, Badge or eyebrow |
-| Marketing | Hero (split, centred, full-bleed image, with stats), Announcement bar, Logo strip (static or marquee), Stats, Feature grid (icon tiles, numbered steps), Testimonials (cards, wall, carousel, or social-post embeds), FAQ accordion (optionally grouped), CTA band, Pricing table, Comparison (two columns), Value ladder (for example salary progression), Schedule (day, title, description rows), Team or mentors, Form, Booking embed (Cal.com, Calendly), Embed (iframe), HTML (sandboxed), Tabs |
+| Marketing | Hero (split, centred, full-bleed image, with stats), Bento grid (cards or glass tiles; 1 to 3 column spans, tall tiles), Announcement bar, Logo strip (static or marquee), Stats, Feature grid (icon tiles, numbered steps), Testimonials (cards, wall, carousel, or social-post embeds), FAQ accordion (optionally grouped), CTA band, Pricing table, Comparison (two columns), Value ladder (for example salary progression), Schedule (day, title, description rows), Team or mentors, Form, Booking embed (Cal.com, Calendly), Embed (iframe), HTML (sandboxed), Tabs |
 | Academy data | Course grid, Course catalogue (search, type, pricing and tag filters, pagination; used by the Course catalogue system page), Course carousel, Featured course, Learning paths (hidden until the Learning Paths PRD ships a table to bind to), Course categories (by tag), Course reviews, Instructor cards, Live stats (learner count, course count), Posts |
 | Course page template only | Course hero, At-a-glance sidebar (sticky facts, price and CTA), Curriculum, Pricing card, Instructor, Reviews, Skills and tools, Requirements, Goals, Certificate (wrapping today's `course-*.svelte` sections), Related posts |
 
@@ -157,11 +157,11 @@ Table of pages with path, status, last edited by and when, nav visibility, and a
 
 Slugs are one or more lowercase path segments (Uptrail needs `bootcamps/business-analysis-bootcamp`). Only the first segment is checked against the reserved list, and the whole path must be unique across pages and posts.
 
-Reserved first segments, taken from `apps/dashboard/src/routes`, the dashboard hooks and the tenant router: `courses`, `course`, `join-academy`, `lms`, `home`, `org`, `cohorts`, `widgets`, `widget-preview`, `login`, `signup`, `logout`, `forgot`, `reset`, `oauth`, `onboarding`, `organizations`, `verify-email-error`, `auth-failed`, `invite`, `claim`, `student-home`, `404`, `csp-report`, `api`, `proxy`, `mcp`, `.well-known`, `ingest`, `hls`, `pages`, `site-preview`, `sitemap.xml`, `robots.txt`, `favicon.ico`, `manifest.json`, `_app`, `_site` and every other file in `apps/dashboard/static`. The list lives in one shared constant in `packages/utils`, and a test fails when a top-level route directory under `apps/dashboard/src/routes` is missing from it.
+Reserved first segments, taken from `apps/dashboard/src/routes`, the dashboard hooks and the tenant router, live in `SITE_RESERVED_SLUGS` (`packages/utils/src/constants/site.ts`). They include `courses`, `course`, `learning-paths`, `paths`, `verify`, `join-academy`, `lms`, `home`, `org`, `cohorts`, `widgets`, `widget-preview`, `login`, `signup`, `logout`, `forgot`, `reset`, `oauth`, `onboarding`, `organizations`, `verify-email-error`, `auth-failed`, `invite`, `claim`, `student-home`, `404`, `csp-report`, `api`, `proxy`, `mcp`, `.well-known`, `ingest`, `hls`, `pages`, `site-preview`, `sitemap.xml`, `robots.txt`, `favicon.ico`, `manifest.json`, `_app`, `_site` and every other file in `apps/dashboard/static`. The list lives in one shared constant in `packages/utils`, and a test fails when a top-level route directory under `apps/dashboard/src/routes` is missing from it.
 
 ### 4. Templates (`templates.html`)
 
-"Start your site": keep my current site (migrated), start from a template (each of the 11 themes plus multi-page **starter kits**: Career academy (Uptrail-style), Compliance training, Creator school, Single course), or blank. The preview modal lists the kit's pages. Applying a kit to a site that has content asks "Replace pages" or "Only apply theme". Applying a theme alone never changes content.
+"Start your site": keep my current site (migrated), start from a template (each of the 11 themes plus multi-page **starter kits**: Career academy (Uptrail-style), Compliance training, Creator school, Single course), or blank. The preview modal lists the kit's pages. Applying a kit to a site that has content asks "Replace pages" or "Only apply theme". Applying a theme alone never changes content. Replacing pages and starting blank need a paid plan, and on Basic only the Quartz theme can be applied, so the dialog disables those options there and says why. Replacing pages also drops top-level header links to the custom pages it removes (dropdown and mega-menu entries stay and show up as broken links at publish), and adds links for the kit's navigation pages.
 
 ### 5. Course page template (`course-page-template.html`)
 
@@ -210,6 +210,7 @@ type SectionNode = NodeBase & {
     paddingY: Responsive<'none' | 'sm' | 'md' | 'lg' | 'xl'>;
     width: 'contained' | 'wide' | 'full';
     animation?: 'none' | 'fade' | 'slide-up';
+    decoration?: 'none' | 'glow' | 'grid' | 'dots' | 'aurora';
   };
   columns: ColumnNode[];            // 1..4
   layout: Responsive<string>;       // e.g. '1fr 1fr', '2fr 1fr'; mobile defaults to stacked
@@ -222,7 +223,7 @@ type BlockNode = NodeBase & {
   type: BlockType;                  // 'heading' | 'hero' | 'course-grid' | …
   variant?: string;                 // e.g. hero: 'split' | 'centered' | 'image'
   props: Record<string, unknown>;   // validated per type by BLOCKS[type].schema
-  style?: Partial<SectionNode['style']>;
+  style?: Partial<Omit<SectionNode['style'], 'decoration'>>;
 };
 
 export type SitePageDocument = { version: number; sections: SectionNode[] };
@@ -414,7 +415,7 @@ Public site pages are rendered by a new, separate SvelteKit app, **`apps/sites`*
 - **One renderer.** `page-renderer.svelte` and the chrome components live in `@cio/ui`. `apps/sites` renders the published snapshot with them, and the dashboard preview renders the draft with the same code, so the editor canvas cannot drift from production. `apps/sites` carries no editor code.
 - **The editor canvas** is an `<iframe>` pointing at `/_site-preview/[pageId]?token=…`, served by `apps/sites` on the org host with a signed, page-scoped token. It renders the draft with the same renderer as the live site, receives draft updates over the zod-validated `postMessage` protocol in `packages/utils/src/validation/site/preview-bridge.ts`, and posts node clicks and hovers back. Breakpoints are real viewport widths and editor CSS never leaks into the site. The preview only accepts messages from, and posts to, the configured admin origin, and sends `frame-ancestors` for that origin; the dashboard adds the preview origin to `frame-src`. When no preview origin is configured (local development), the editor falls back to rendering the page in process.
 - **Preview links** are `/_site-preview/[pageId]?token=…` on the org host, with a signed, 24-hour, page-scoped token. The route sends `Referrer-Policy: no-referrer`, `X-Robots-Tag: noindex` and `Cache-Control: private, no-store`.
-- **CSP.** `apps/sites` sets its own CSP. The allowlists in `apps/dashboard/src/lib/utils/csp-domains.js` move to `@cio/utils` so both apps read one list (self-hosted installs still override with the `CSP_*` env vars). Booking embeds (Cal.com, Calendly), social-post embeds and uploaded fonts get entries with the blocks that use them.
+- **CSP.** `apps/sites` sets its own CSP. The allowlists in `apps/dashboard/src/lib/utils/csp-domains.js` move to `@cio/utils` so both apps read one list (self-hosted installs still override with the `CSP_*` env vars). Booking embeds (Cal.com, Calendly), social-post embeds and uploaded fonts get entries with the blocks that use them; the embed hosts live in `siteEmbedFrameSrc` in `apps/sites/svelte.config.js` and are always allowed by the `sites` service.
 - **HTML block.** A `srcdoc` iframe inherits the page CSP, so inline scripts and unlisted hosts would be blocked. The block loads from its own endpoint, `/site-embed/[pageId]/[blockId]` (a `+server.ts` route that stays in the dashboard), which returns the owner's HTML with `Content-Security-Policy: sandbox allow-scripts allow-forms allow-popups`. The iframe carries the same `sandbox` attribute. Neither grants `allow-same-origin`, so the document has an opaque origin.
 - **`/sitemap.xml` and `/robots.txt`.** On org hosts the Worker sends both to `apps/sites`, which builds them from the snapshot (pages with `access = 'learners'` or `noindex` stay out). The admin host keeps the dashboard's `static/robots.txt`. Both names stay in the reserved list, so no page can take them.
 - **Deployment.** `apps/sites` is one more service: a Render service and a Docker image, a `docker-compose` entry for self-hosters, and a Worker origin variable. It needs only the API URL and the server key, no database access.
@@ -461,8 +462,8 @@ MCP tools in `packages/mcp/src/tools/site.ts`, registered next to `registerLandi
 
 - `api/site.svelte.ts` and `api/site-page.svelte.ts` (BaseApiWithErrors), with types inferred in `utils/types.ts`.
 - `editor/`: an editor store holding the draft document as `$state`, a command stack for undo and redo (every mutation is a command: insert, move, update props, delete), selection and breakpoint state, and an autosave queue with offline `localStorage` fallback.
-- `editor/canvas-bridge.ts`: the editor side of the postMessage bridge to the preview iframe (same-origin, source-checked). The message contract lives in `packages/utils/src/validation/site/preview-bridge.ts`. Editor to preview: `draft:update`, `select`, `hover`, `breakpoint`. Preview to editor: `ready`, `node:click`, `node:hover`, `inline-edit`, `drop-target`.
-- Drag and drop: `svelte-dnd-action` for the layers tree and repeaters. On the canvas, pointer-event dragging with drop-target computation inside the iframe, reported back over the bridge. Keyboard alternatives (move up and down, cut and paste) for accessibility.
+- `editor/canvas-bridge.ts`: the editor side of the postMessage bridge to the preview iframe. The preview runs on the `apps/sites` origin, so the bridge is cross-origin and checks both origin and source. The message contract lives in `packages/utils/src/validation/site/preview-bridge.ts` and is described in `PREVIEW_BRIDGE.md` next to it. Editor to preview: `draft:update`, `draft:reload`, `select`, `hover`, `locks`. Preview to editor: `ready`, `node:select`, `node:hover`, `selection:rect` (places the floating toolbar), `inline:commit` (text edited in place).
+- Drag and drop: `svelte-dnd-action` for the layers tree and repeaters. Planned: canvas pointer dragging with drop-target computation inside the iframe; the bridge has no drag messages yet, so canvas moves use the toolbar and the layers tree. Keyboard alternatives (move up and down, cut and paste) for accessibility.
 - All copy goes through translation keys in `en.json`, with the other locales updated by `pnpm translate`. Translatable defaults for new blocks are looked up at insert time and stored as the author's text, never as keys.
 
 ## Implementation Order
@@ -499,7 +500,7 @@ Verify the dashboard after steps 5 to 11 with `pnpm --filter @cio/dashboard^... 
 13. Agent and MCP tools can create a page and insert blocks. Their writes land in drafts only and pass the same validation.
 14. All copy uses translation keys, and every new `@cio/ui` component has a Storybook story.
 15. Zero regression on existing features: course landing pages (including the editor at `(app)/courses/[id]/landingpage`), the learner menu and auth action, enroll and public lesson pages, featured courses and the public API featured-courses endpoint, custom domains, the OG image route, page meta tags, the student home redirect, and `PUT /organization` for orgs that have not published from Site Builder behave as before.
-16. Booking, Embed and Video blocks load under the production CSP, with their hosts added to `csp-domains.js`.
+16. Embed and Video blocks load under the production CSP: the booking and embed hosts are in `siteEmbedFrameSrc` in `apps/sites/svelte.config.js`, and the YouTube and Vimeo player hosts come from the cloud defaults in `csp-domains.js` (self-hosted installs add them with `CSP_FRAME_SRC_DOMAINS`).
 17. Meta tags, the OG tagline and JSON-LD of a published site come from Site Builder content, not from the stale `organization.landingpage`.
 
 ## Risks and Mitigations

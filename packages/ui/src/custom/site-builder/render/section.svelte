@@ -5,8 +5,10 @@
   import { revealOnScroll } from './animate';
   import Block from './block.svelte';
   import NodeFrame from './node-frame.svelte';
+  import SectionDecoration from './section-decoration.svelte';
   import {
     COLUMN_GRID_CLASS,
+    SECTION_SPACE_CLASS,
     backgroundClasses,
     columnLayoutVars,
     hiddenClasses,
@@ -29,7 +31,8 @@
   <section
     id={section.anchor}
     class={cn(
-      'ui:@container ui:relative ui:w-full',
+      'ui:@container ui:relative ui:w-full ui:overflow-x-clip',
+      SECTION_SPACE_CLASS,
       backgroundClasses(background),
       paddingClasses(style?.paddingY),
       hiddenClasses(section.hidden)
@@ -48,11 +51,21 @@
         aria-hidden="true"
       ></div>
     {/if}
+    {#if style?.decoration && style.decoration !== 'none'}
+      <SectionDecoration decoration={style.decoration} />
+    {/if}
     <div class={cn('ui:relative', widthClasses(style?.width))}>
       <div class={columns.length > 1 ? COLUMN_GRID_CLASS : 'ui:grid ui:grid-cols-1'} style={gridStyle}>
         {#each columns as column (column.id)}
           <NodeFrame id={column.id} kind="column">
-            <div class={cn('ui:flex ui:min-w-0 ui:flex-col ui:gap-6', hiddenClasses(column.hidden))} id={column.anchor}>
+            <div
+              class={cn(
+                'ui:flex ui:min-w-0 ui:flex-col ui:gap-6',
+                columns.length > 1 && 'ui:@container',
+                hiddenClasses(column.hidden)
+              )}
+              id={column.anchor}
+            >
               {#each column.blocks as block (block.id)}
                 <Block {block} />
               {/each}

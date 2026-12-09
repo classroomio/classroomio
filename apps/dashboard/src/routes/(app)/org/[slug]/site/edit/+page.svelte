@@ -30,7 +30,9 @@
     const pageId = requestedPageId;
     const loadKey = `${organizationId}:${pageId ?? ''}`;
 
-    if (!organizationId || $currentOrg.siteName !== page.params.slug || loadKey === loadedKey) return;
+    const isMemberOrg = Boolean($currentOrg.roleId);
+
+    if (!organizationId || !isMemberOrg || $currentOrg.siteName !== page.params.slug || loadKey === loadedKey) return;
 
     if (!isSiteBuilderEnabled($currentOrg, page.url)) {
       void goto(resolve(`${$currentOrgPath}/landingpage`, {}));
@@ -74,7 +76,10 @@
 
 <svelte:window onkeydown={handleKeydown} onbeforeunload={handleBeforeUnload} />
 
-<div class="ui:bg-background fixed inset-0 z-250 flex h-screen w-screen flex-col" data-testid="site-editor">
+<div
+  class="ui:bg-background ui:z-app-bar-elevated fixed inset-0 flex h-screen w-screen flex-col"
+  data-testid="site-editor"
+>
   {#if session.loadError}
     <div class="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
       <p class="text-lg font-semibold">{$t('site.editor.load_error.title')}</p>
