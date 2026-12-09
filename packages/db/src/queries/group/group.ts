@@ -1,7 +1,7 @@
 import * as schema from '@db/schema';
 
 import { TGroupmember, TNewGroup, TNewGroupmember } from '@db/types';
-import { and, asc, eq, inArray, isNotNull, isNull, ne, or, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNotNull, isNull, ne, notInArray, or, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
 import { ROLE } from '@cio/utils/constants';
@@ -56,6 +56,73 @@ export async function addGroupMembers(values: TNewGroupmember[], dbClient: DbOrT
     console.error('addGroupMembers error:', error);
     const message = `Failed to bulk add group members: ${error instanceof Error ? error.message : 'Unknown error'}`;
     throw Object.assign(new Error(message), { cause: error });
+  }
+}
+
+/**
+ * Attaches `profileId` to the organization's student course memberships that were added by `email` before the
+ * person had an account, and to their course grants, in one transaction. Skips a course where the profile is
+ * already a member, and links only the oldest row when one course holds the email in more than one letter case.
+ * Returns the linked memberships.
+ */
+export async function linkPendingStudentGroupMembers(
+  input: { organizationId: string; email: string; profileId: string },
+  dbClient: DbOrTxClient = db
+): Promise<TGroupmember[]> {
+  if (dbClient === db) {
+    return db.transaction((tx) => linkPendingStudentGroupMembers(input, tx));
+  }
+
+  try {
+    const normalizedEmail = input.email.trim().toLowerCase();
+    const organizationGroupIds = dbClient
+      .select({ id: schema.group.id })
+      .from(schema.group)
+      .where(eq(schema.group.organizationId, input.organizationId));
+    const profileGroupIds = dbClient
+      .select({ groupId: schema.groupmember.groupId })
+      .from(schema.groupmember)
+      .where(eq(schema.groupmember.profileId, input.profileId));
+    const pendingMemberIds = dbClient
+      .selectDistinctOn([schema.groupmember.groupId], { id: schema.groupmember.id })
+      .from(schema.groupmember)
+      .where(
+        and(
+          isNull(schema.groupmember.profileId),
+          eq(schema.groupmember.roleId, ROLE.STUDENT),
+          eq(sql`lower(${schema.groupmember.email})`, normalizedEmail),
+          inArray(schema.groupmember.groupId, organizationGroupIds),
+          notInArray(schema.groupmember.groupId, profileGroupIds)
+        )
+      )
+      .orderBy(schema.groupmember.groupId, schema.groupmember.createdAt, schema.groupmember.id);
+
+    const linked = await dbClient
+      .update(schema.groupmember)
+      .set({ profileId: input.profileId })
+      .where(inArray(schema.groupmember.id, pendingMemberIds))
+      .returning();
+
+    if (linked.length > 0) {
+      const linkedIds = linked.map((member) => member.id);
+
+      await dbClient
+        .update(schema.courseEnrollmentGrant)
+        .set({ profileId: input.profileId })
+        .where(
+          and(
+            inArray(schema.courseEnrollmentGrant.groupmemberId, linkedIds),
+            isNull(schema.courseEnrollmentGrant.profileId)
+          )
+        );
+    }
+
+    return linked;
+  } catch (error) {
+    console.error('linkPendingStudentGroupMembers error:', error);
+    throw new Error(
+      `Failed to link pending course memberships: ${error instanceof Error ? error.message : 'Unknown error'}`
+    );
   }
 }
 
@@ -495,9 +562,10 @@ export async function getCourseOrgAdminAccess(
  */
 export const getGroupMemberIdByCourseAndProfile = async (
   courseId: string,
-  profileId: string
+  profileId: string,
+  dbClient: DbOrTxClient = db
 ): Promise<string | null> => {
-  const result = await db
+  const result = await dbClient
     .select({ id: schema.groupmember.id })
     .from(schema.groupmember)
     .innerJoin(schema.course, eq(schema.course.groupId, schema.groupmember.groupId))
