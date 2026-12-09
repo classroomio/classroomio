@@ -467,6 +467,48 @@ describe('learning-path services', () => {
       const [, data] = mocks.updateLearningPath.mock.calls[0];
       expect(data.slug).toBeUndefined();
     });
+
+    it('keeps the stored certificate choice when a certificate update leaves it out', async () => {
+      mocks.getLearningPathById.mockResolvedValue({
+        id: mockUuid,
+        organizationId: 'org-1',
+        name: 'AI',
+        slug: 'ai',
+        certificate: { isDownloadable: true, replacesCourseCertificates: true }
+      });
+      mocks.updateLearningPath.mockImplementation(async (id: string, data: object) => ({ id, ...data }));
+
+      await updateLearningPathService(
+        mockUuid,
+        'user-admin',
+        { certificate: { isDownloadable: true, theme: 'classic' } },
+        adminRoles
+      );
+
+      const [, data] = mocks.updateLearningPath.mock.calls[0];
+      expect(data.certificate).toEqual({ isDownloadable: true, theme: 'classic', replacesCourseCertificates: true });
+    });
+
+    it('lets a certificate update change the certificate choice', async () => {
+      mocks.getLearningPathById.mockResolvedValue({
+        id: mockUuid,
+        organizationId: 'org-1',
+        name: 'AI',
+        slug: 'ai',
+        certificate: { isDownloadable: true, replacesCourseCertificates: true }
+      });
+      mocks.updateLearningPath.mockImplementation(async (id: string, data: object) => ({ id, ...data }));
+
+      await updateLearningPathService(
+        mockUuid,
+        'user-admin',
+        { certificate: { isDownloadable: true, replacesCourseCertificates: false } },
+        adminRoles
+      );
+
+      const [, data] = mocks.updateLearningPath.mock.calls[0];
+      expect(data.certificate.replacesCourseCertificates).toBe(false);
+    });
   });
 
   describe('deleteLearningPathService', () => {

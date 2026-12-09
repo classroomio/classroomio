@@ -480,6 +480,10 @@ export default defineConfig({
                 root: '/manage-learners/post-to-a-cohort-news-feed'
               }
             ]
+          },
+          {
+            label: 'Manage a learning path',
+            root: '/manage-learners/manage-a-learning-path'
           }
         ]
       },

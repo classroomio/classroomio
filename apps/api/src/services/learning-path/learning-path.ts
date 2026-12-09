@@ -359,6 +359,22 @@ function resolvePausedAt(isPaused: boolean | undefined, currentPausedAt: string 
 }
 
 /**
+ * Keeps the stored `replacesCourseCertificates` choice when a certificate update leaves it out,
+ * so saving the certificate design never resets what a finished path awards.
+ */
+function keepCertificateChoice(
+  next: TUpdateLearningPath['certificate'],
+  stored: TLearningPath['certificate']
+): TUpdateLearningPath['certificate'] {
+  if (!next || next.replacesCourseCertificates !== undefined) return next;
+
+  const storedChoice = stored?.replacesCourseCertificates;
+  if (storedChoice === undefined) return next;
+
+  return { ...next, replacesCourseCertificates: storedChoice };
+}
+
+/**
  * Updates learning path properties.
  */
 export async function updateLearningPathService(
@@ -393,7 +409,8 @@ export async function updateLearningPathService(
       const needsPublicSlug = data.isPublished === true && !data.slug && !path.slug;
       const slug = needsPublicSlug ? generatePathSlug(data.name ?? path.name) : data.slug;
       const pausedAt = resolvePausedAt(isPaused, path.pausedAt);
-      const updated = await updateLearningPath(path.id, { ...columns, slug, pausedAt }, tx);
+      const certificate = keepCertificateChoice(columns.certificate, path.certificate);
+      const updated = await updateLearningPath(path.id, { ...columns, slug, pausedAt, certificate }, tx);
 
       if (!updated) {
         throw new AppError('Learning path not found', ErrorCodes.LEARNING_PATH_NOT_FOUND, 404);

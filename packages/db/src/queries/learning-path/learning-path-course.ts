@@ -22,6 +22,8 @@ export interface TLearningPathCourseDetail {
   cost: number;
   currency: string;
   coverImage: string | null;
+  /** Alt text for the course banner; null or empty means decorative. */
+  coverImageAlt: string | null;
   lessonsCount: number;
   exercisesCount: number;
   instructor?: {
@@ -220,6 +222,7 @@ export async function listLearningPathCourses(
         cost: schema.course.cost,
         currency: schema.course.currency,
         coverImage: schema.course.bannerImage,
+        coverImageAlt: schema.course.bannerImageAlt,
         metadata: schema.course.metadata,
         groupId: schema.course.groupId,
         lessonsCount: lessonsCountSql,

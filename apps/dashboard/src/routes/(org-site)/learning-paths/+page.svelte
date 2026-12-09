@@ -26,6 +26,8 @@
   import * as InputGroup from '@cio/ui/base/input-group';
   import { Empty } from '@cio/ui/custom/empty';
   import * as Pagination from '@cio/ui/base/pagination';
+  import { Button } from '@cio/ui/base/button';
+  import { getDurationLabel } from '$features/learning-path/utils/learner-path-display';
 
   let { data } = $props();
 
@@ -77,8 +79,36 @@
     learningPathMoreCoursesLabel: t.get('learningPath.card.more_courses'),
     freeLabel: t.get('public_learning_paths.free_label'),
     learningPathCourseCountLabel: (count: number) => t.get('public_learning_paths.course_count_label', { count }),
-    enrolledLabel: (count: number) => t.get('public_learning_paths.enrolled_label', { count })
+    enrolledLabel: (count: number) => t.get('public_learning_paths.enrolled_label', { count }),
+    learningPathDurationLabel: (minutes: number) => {
+      const label = getDurationLabel(minutes);
+
+      return label ? t.get(label.key, label.params) : '';
+    }
   });
+
+  const activeTags = $derived<string[]>(data.activeTags ?? []);
+
+  async function applyTopics(nextTags: string[]) {
+    const params = new SvelteURLSearchParams(page.url.searchParams);
+
+    nextTags.length ? params.set('tags', nextTags.join(',')) : params.delete('tags');
+    params.delete('page');
+
+    const query = params.toString();
+    const suffix = query ? `?${query}` : '';
+
+    try {
+      await goto(resolve(`/learning-paths${suffix}`, {}), { keepFocus: true, noScroll: true, invalidateAll: true });
+    } catch {
+      snackbar.error('public_learning_paths.navigation_failed');
+    }
+  }
+
+  function toggleTopic(slug: string) {
+    const nextTags = activeTags.includes(slug) ? activeTags.filter((tag) => tag !== slug) : [...activeTags, slug];
+    void applyTopics(nextTags);
+  }
 
   async function applySearch(nextSearch: string) {
     const params = new SvelteURLSearchParams(page.url.searchParams);
@@ -208,6 +238,35 @@
     {/if}
 
     <section class="mx-auto w-full max-w-7xl px-4 py-10 md:px-6">
+      {#if data.topicTags.length > 0}
+        <div
+          class="mb-6 flex flex-wrap items-center gap-2"
+          role="group"
+          aria-label={$t('public_learning_paths.topics.label')}
+        >
+          <Button
+            type="button"
+            size="sm"
+            variant={activeTags.length === 0 ? 'default' : 'outline'}
+            aria-pressed={activeTags.length === 0}
+            onclick={() => void applyTopics([])}
+          >
+            {$t('public_learning_paths.topics.all')}
+          </Button>
+          {#each data.topicTags as tag (tag.slug)}
+            <Button
+              type="button"
+              size="sm"
+              variant={activeTags.includes(tag.slug) ? 'default' : 'outline'}
+              aria-pressed={activeTags.includes(tag.slug)}
+              onclick={() => toggleTopic(tag.slug)}
+            >
+              {tag.name}
+            </Button>
+          {/each}
+        </div>
+      {/if}
+
       {#if data.learningPaths.length === 0}
         <Empty
           icon={LayersIcon}

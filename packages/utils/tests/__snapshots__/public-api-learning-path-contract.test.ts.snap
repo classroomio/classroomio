@@ -287,6 +287,28 @@ exports[`public API learning path contracts > snapshots the generated JSON schem
                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                 "type": "string",
               },
+              "coverImage": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                  },
+                  {
+                    "type": "null",
+                  },
+                ],
+                "description": "The course banner image",
+              },
+              "coverImageAlt": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                  },
+                  {
+                    "type": "null",
+                  },
+                ],
+                "description": "Alt text for the course banner; empty means decorative",
+              },
               "dueDate": {
                 "anyOf": [
                   {
@@ -1056,11 +1078,37 @@ exports[`public API learning path contracts > snapshots the generated JSON schem
               "data": {
                 "additionalProperties": {},
                 "properties": {
+                  "coverImageAlt": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                      },
+                      {
+                        "type": "null",
+                      },
+                    ],
+                    "description": "Alt text for the cover image; empty means decorative",
+                  },
                   "id": {
                     "type": "string",
                   },
+                  "isPaused": {
+                    "description": "An admin paused the path; its courses cannot be opened through it",
+                    "type": "boolean",
+                  },
                   "name": {
                     "type": "string",
+                  },
+                  "nextDueAt": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                      },
+                      {
+                        "type": "null",
+                      },
+                    ],
+                    "description": "Earliest due date among the courses the learner has not finished",
                   },
                 },
                 "required": [

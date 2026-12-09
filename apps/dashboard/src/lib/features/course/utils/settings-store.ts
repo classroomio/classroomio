@@ -7,6 +7,8 @@ import type { LiveSessionReminderRow } from './types';
 
 type CourseSettings = {
   bannerImage: string;
+  bannerImageAlt: string;
+  estimatedMinutes: number | null;
   courseTitle: string;
   courseDescription: string;
   grading: boolean;
@@ -30,6 +32,8 @@ type CourseSettings = {
 
 export const settings = writable<CourseSettings>({
   bannerImage: '',
+  bannerImageAlt: '',
+  estimatedMinutes: null,
   courseTitle: '',
   courseDescription: '',
   grading: false,

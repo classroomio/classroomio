@@ -1260,7 +1260,17 @@
         "convert_confirm_title": "Vil du konvertere dette kursus?",
         "convert_confirm_body": "Pakken forbliver det første element, og indholdet vender tilbage til navigationen. Dette kan ikke fortrydes.",
         "enroll_only_in_learning_path": "Tilmeld kun via læringsforløb",
-        "enroll_only_in_learning_path_desc": "Når slået til, kan kursister kun tilmelde sig dette kursus via et læringsforløb. Eksisterende tilmeldinger bevares."
+        "enroll_only_in_learning_path_desc": "Når slået til, kan kursister kun tilmelde sig dette kursus via et læringsforløb. Eksisterende tilmeldinger bevares.",
+        "cover_image_alt": {
+          "label": "Alternativ tekst til forsidebillede",
+          "placeholder": "Beskriv billedet",
+          "helper": "Læses højt af skærmlæsere. Lad feltet stå tomt, hvis billedet kun er dekorativt."
+        },
+        "estimated_minutes": {
+          "label": "Tid til gennemførelse (minutter)",
+          "placeholder": "Estimeret ud fra indholdet",
+          "helper": "Lad feltet stå tomt for at få et estimat ud fra indholdet."
+        }
       },
       "analytics": {
         "title": "Analyse"
@@ -5349,8 +5359,8 @@
           "description": "Send e-mail til studerende før livesessioner og når sessionsdetaljer ændres."
         },
         "cohortReminder": {
-          "label": "Påmindelser om kohortemål",
-          "description": "Send e-mail til studerende om kommende eller overskredne kohortlæringsmål."
+          "label": "Påmindelser om mål og frister",
+          "description": "Send e-mail til studerende om kommende eller forsinkede kohortemål og kurser i læringsforløb."
         },
         "quizAssigned": {
           "label": "Øvelse tildelt",
@@ -5392,8 +5402,8 @@
           "description": "Velkomst-e-mails sendt, når personalet tilføjer medlemmer til kurser eller kohorter."
         },
         "cohort": {
-          "heading": "Kohorte",
-          "description": "Påmindelser om kohortens læringsmål og deadlines."
+          "heading": "Kohorter og læringsforløb",
+          "description": "Påmindelser om kohortens læringsmål og frister i læringsforløb."
         },
         "course": {
           "heading": "Kursus",
@@ -5448,7 +5458,8 @@
         "sessionReminder": "Live session påmindelse",
         "sessionUpdated": "Live session opdateret",
         "submissionGraded": "Indsendelse bedømt",
-        "newsfeedPost": "Kursus nyhedsfeed indlæg"
+        "newsfeedPost": "Kursus nyhedsfeed indlæg",
+        "learningPathCourseDue": "Påmindelse om frist i læringsforløb"
       },
       "descriptions": {
         "studentCourseInvite": "Sendes, når du inviterer nogen til et kursus.",
@@ -5462,7 +5473,8 @@
         "sessionReminder": "Sendt før en planlagt live-session.",
         "sessionUpdated": "Sendes, når detaljerne i livesessionen ændres.",
         "newsfeedPost": "Sendes når et nyt kursusopslag er offentliggjort.",
-        "studentProvePayment": "Sendes, når en elev skal fremlægge betalingsbevis."
+        "studentProvePayment": "Sendes, når en elev skal fremlægge betalingsbevis.",
+        "learningPathCourseDue": "Sendes, når et kursus i et læringsforløb snart skal afsluttes eller er forsinket."
       },
       "groups": {
         "enrollment": "Tilmelding",
@@ -5491,7 +5503,8 @@
         "status": "Status",
         "score": "Score",
         "lesson_title": "Lektionens titel",
-        "post_content": "Post indhold"
+        "post_content": "Post indhold",
+        "path_name": "Navn på læringsforløb"
       },
       "test_dialog": {
         "title": "Send en test-e-mail",
@@ -9107,7 +9120,12 @@
       "hide_outline": "Skjul lektionsoversigt",
       "preview_badge": "Forhåndsvisning",
       "unavailable": "Denne læringssti er i øjeblikket ikke åben for tilmelding.",
-      "back_to_path": "Tilbage til læringssti"
+      "back_to_path": "Tilbage til læringssti",
+      "stat_duration": "at gennemføre"
+    },
+    "topics": {
+      "label": "Emner",
+      "all": "Alle emner"
     }
   },
   "learningPath": {
@@ -9293,14 +9311,17 @@
         "all": "Alle fremskridt",
         "not_started": "Ikke startet",
         "in_progress": "I gang",
-        "completed": "Afsluttet"
+        "completed": "Afsluttet",
+        "overdue_only": "Kun forsinkede"
       },
       "table": {
         "learner": "Elev",
         "progress": "Sti fremskridt",
         "current_course": "Nuværende kursus",
         "enrolled": "Tilmeldt",
-        "actions": "Handlinger"
+        "actions": "Handlinger",
+        "next_due": "Næste frist",
+        "enrolled_via": "Tilmeldt via"
       },
       "badge": {
         "certificate_earned": "Certifikat optjent",
@@ -9312,7 +9333,10 @@
         "confirm": "Er du sikker på, at du vil fjerne {name} fra denne læringssti? De vil beholde deres kursusadgang og fremskridt.",
         "confirm_non_student": "Er du sikker på, at du vil fjerne {name} fra dette forløb? Vedkommende mister adgangen til at administrere forløbet.",
         "cancel": "Annuller",
-        "yes": "Fjern"
+        "yes": "Fjern",
+        "held_by_group": "Tilmeldt via en gruppe",
+        "enrolled_by_rule": "Denne person er tilmeldt via en gruppe. Fjern personen fra gruppen, eller fjern gruppen fra dette forløb.",
+        "failed": "Personen kunne ikke fjernes. Prøv igen."
       },
       "change_role_to_tutor": "Gør vejleder",
       "change_role_to_student": "Gør studerende",
@@ -9341,6 +9365,77 @@
         "bulk_enroll_failed": "Baggrundstilmelding mislykkedes",
         "bulk_enroll_lost": "Mistet overblikket over baggrundstilmeldingen",
         "bulk_enroll_backgrounded": "Tilmeldingen kører stadig i baggrunden. Opdater Personer for at se resultaterne."
+      },
+      "tabs": {
+        "people": "Personer",
+        "groups": "Grupper"
+      },
+      "source_filter": {
+        "all": "Alle kilder",
+        "any_group": "Enhver gruppe"
+      },
+      "source": {
+        "direct": "Tilføjet direkte",
+        "invite_link": "Invitationslink",
+        "self_enroll": "Selvtilmeldt",
+        "cohort": "Kohorte: {name}",
+        "cohort_unnamed": "Kohorte",
+        "all_learners": "Alle kursister"
+      },
+      "due": {
+        "overdue": "Forsinket",
+        "due_soon": "Frist nærmer sig"
+      },
+      "detail": {
+        "completed_hint": "Gennemført betyder, at kursets krav i dette forløb er opfyldt.",
+        "due_on": "Frist {date}",
+        "overdue_courses": "Forsinkede kurser"
+      },
+      "groups": {
+        "title": "Grupper",
+        "description": "Tilmeld en kohorte eller alle kursister i din organisation. Personer, der senere kommer med i gruppen, tilføjes automatisk til dette forløb.",
+        "add_button": "Tilføj gruppe",
+        "empty_title": "Ingen grupper endnu",
+        "empty_description": "Tilføj en kohorte for at tilmelde alle i kohorten på én gang.",
+        "all_learners": "Alle kursister i organisationen",
+        "kind": {
+          "cohort": "Kohorte",
+          "all_learners": "Organisation"
+        },
+        "member_count": "{count} {count, plural, =1 {medlem} other {medlemmer}}",
+        "view_members": "Se personer",
+        "sync_note": "Antal medlemmer opdateres i baggrunden, når en gruppe ændres.",
+        "table": {
+          "group": "Gruppe",
+          "members": "Tilmeldt",
+          "added": "Tilføjet"
+        },
+        "add": {
+          "title": "Tilføj en gruppe",
+          "description": "Alle i gruppen tilmeldes dette forløb. Personer, der senere kommer med i gruppen, tilføjes automatisk.",
+          "kind_cohort": "En kohorte",
+          "kind_all_learners": "Alle kursister i organisationen",
+          "kind_all_learners_hint": "Alle studerende i din organisation, også dem der kommer til senere.",
+          "cohort_label": "Kohorte",
+          "cohort_placeholder": "Vælg en kohorte",
+          "cohort_loading": "Indlæser kohorter…",
+          "no_cohorts": "Ingen kohorter at tilføje. Alle kohorter er allerede tilmeldt, eller der findes ingen endnu.",
+          "send_welcome_email": "Send velkomstmail",
+          "sync_hint": "Tilmeldingen kører i baggrunden, så personer og antal kan tage et øjeblik om at dukke op.",
+          "submit": "Tilføj gruppe",
+          "exists": "Denne gruppe er allerede tilmeldt forløbet.",
+          "failed": "Gruppen kunne ikke tilføjes. Prøv igen."
+        },
+        "remove": {
+          "title": "Fjern gruppe",
+          "description": "Vil du fjerne {name} fra dette forløb?",
+          "leaving": "{count} {count, plural, =1 {person} other {personer}} forlader forløbet, fordi denne gruppe er deres eneste adgang.",
+          "none_leaving": "Ingen forlader forløbet. Alle i denne gruppe har en anden adgang.",
+          "staying": "{count} {count, plural, =1 {person forbliver} other {personer forbliver}} tilmeldt på anden vis.",
+          "progress_kept": "Personer, der forlader forløbet, beholder deres fremskridt. Dette kører i baggrunden.",
+          "confirm": "Fjern gruppe",
+          "failed": "Gruppen kunne ikke fjernes. Prøv igen."
+        }
       }
     },
     "analytics": {
@@ -9367,7 +9462,17 @@
         "in_progress": "i gang",
         "drop": "{count} {count, plural, =1 {elev} other {elever}} faldt efter kursus {n}",
         "biggest_drop": "største frafald",
-        "certificates": "{count} {count, plural, =1 {certifikat} other {certifikater}} tildelt"
+        "certificates": "{count} {count, plural, =1 {certifikat} other {certifikater}} tildelt",
+        "overdue": "{count} forsinkede",
+        "blocked": "{count} blokerede",
+        "blocked_hint": "Har brugt alle forsøg på den påkrævede øvelse uden at bestå.",
+        "requirement": {
+          "course_completion": "Gennemfør kurset",
+          "progress": "Nå fremskridt",
+          "exercise": "Bestå øvelse",
+          "progress_and_exercise": "Fremskridt og øvelse",
+          "none": "Valgfrit"
+        }
       },
       "stuck": {
         "title": "Hvor eleverne sidder fast",
@@ -9406,6 +9511,16 @@
       "empty_desc": "Tilmeld elever til dette forløb, så vises deres fremskridt her.",
       "export": {
         "status": "Status"
+      },
+      "export_report": "Eksportér rapport (CSV)",
+      "export_failed": "Rapporten kunne ikke eksporteres. Prøv igen.",
+      "path_section": {
+        "title": "Forløbets fremskridt",
+        "subtitle": "Frister, kursuskrav og den fulde rapport for dette forløb."
+      },
+      "overdue": {
+        "title": "Over fristen",
+        "description": "studerende med et forløbskursus, der har overskredet fristen"
       }
     },
     "landing_editor": {
@@ -9433,6 +9548,15 @@
       "email_message_placeholder": "f.eks. Tillykke med fuldførelsen af læringsstien!",
       "editor": {
         "title": "Certifikatdesign"
+      },
+      "award": {
+        "legend": "Når en kursist gennemfører dette forløb, udstedes",
+        "desc": "Gemmes, så snart du vælger.",
+        "path_and_courses": "Forløbets certifikat og hvert kurses eget certifikat",
+        "path_only": "Kun forløbets certifikat",
+        "path_only_note": "Kurser, der gennemføres via dette forløb, udsteder ikke deres eget certifikat. Kursister, der også når et kursus på anden vis, for eksempel via direkte tilmelding, en kohorte eller et andet forløb, der udsteder kursuscertifikater, får stadig kursets certifikat.",
+        "saved": "Certifikatvalg gemt",
+        "save_failed": "Certifikatvalget kunne ikke gemmes"
       }
     },
     "settings": {
@@ -9458,7 +9582,10 @@
         "desc": "Hvis du inkluderer et, skal det være mindst 280 x 200.",
         "replace": "Udskift",
         "reset": "Nulstil",
-        "alt": "Stiforside"
+        "alt": "Stiforside",
+        "alt_label": "Beskrivelse af coverbillede",
+        "alt_placeholder": "Beskriv, hvad billedet viser",
+        "alt_helper": "Læses af skærmlæsere overalt, hvor coveret vises. Lad feltet stå tomt, hvis billedet kun er dekorativt."
       },
       "welcome_email": {
         "legend": "Velkomstmail",
@@ -9476,7 +9603,9 @@
         "access": "Når det er slået fra, kan elever kun deltage via et invitationslink eller ved at blive tilføjet under {people}.",
         "access_people": "Personer",
         "enabled": "Aktiveret",
-        "disabled": "Deaktiveret"
+        "disabled": "Deaktiveret",
+        "private_note": "Dette forløb er privat, så kursister kan ikke tilmelde sig fra kataloget. De kommer med via delingslinket, eller når du tilføjer dem.",
+        "private_courses_error": "Selvtilmelding kan ikke slås til, mens forløbet indeholder private kurser."
       },
       "publishing": {
         "legend": "Udgiv sti",
@@ -9490,6 +9619,63 @@
         "delete_button": "Slet læringssti",
         "delete_title": "Slet læringssti",
         "delete_description": "Er du sikker på, at du vil slette \"{name}\"? Denne handling kan ikke fortrydes."
+      },
+      "save_failed": "Forløbets indstillinger kunne ikke gemmes. Prøv igen.",
+      "topics": {
+        "legend": "Emner",
+        "desc": "Tag forløbet, så besøgende kan filtrere jeres offentlige katalog over læringsforløb efter emne.",
+        "remove": "Fjern {name}",
+        "save_failed": "Indstillingerne er gemt, men emnerne kunne ikke gemmes. Prøv igen."
+      },
+      "visibility": {
+        "legend": "Synlighed",
+        "desc": "Vælg, om dette forløb vises i dit katalog.",
+        "private_label": "Privat",
+        "private_help": "Skjult fra kataloget, Udforsk og søgning. Kursister kommer med via delingslinket, eller når du tilføjer dem. Nuværende medlemmer beholder adgangen.",
+        "share_link": "Delingslink"
+      },
+      "access": {
+        "legend": "Adgang",
+        "desc": "Sæt forløbet på pause for at lukke det et stykke tid uden at fjerne nogen.",
+        "pause_label": "Sæt adgang på pause",
+        "paused_since": "På pause siden {date}",
+        "pause_pending": "Medlemmer mister adgangen via dette forløb, når du gemmer.",
+        "resume_pending": "Medlemmer får adgangen tilbage, når du gemmer.",
+        "dialog": {
+          "title": "Vil du sætte adgangen til dette forløb på pause?",
+          "description": "Medlemmer forbliver tilmeldt, og du kan genoptage forløbet når som helst.",
+          "progress_kept": "Medlemmer beholder deres fremskridt, men kan ikke åbne kurser via dette forløb, før du genoptager det.",
+          "other_access": "Kurser, som et medlem kan nå på anden vis, for eksempel via direkte tilmelding eller en kohorte, forbliver åbne.",
+          "reminders": "Der sendes ingen fristpåmindelser, mens forløbet er på pause. Frister ændres ikke.",
+          "save_to_apply": "Gem dine indstillinger for at anvende pausen.",
+          "cancel": "Annullér",
+          "confirm": "Sæt adgang på pause"
+        }
+      },
+      "display": {
+        "legend": "Hvad kursister ser",
+        "desc": "Vælg, hvad der vises på forløbssiden, forløbskortene og landingssiden.",
+        "show_authors": "Vis kursets forfattere",
+        "show_authors_help": "Vis hvert kurses undervisere med navn og billede på kurserne i dette forløb.",
+        "show_duration": "Vis varighed",
+        "show_duration_help": "Vis den estimerede tid til at gennemføre forløbet.",
+        "override_label": "Varighed i minutter",
+        "override_helper": "Lad feltet stå tomt for at bruge summen af de synlige kurser: {duration}.",
+        "override_helper_none": "Lad feltet stå tomt for at bruge summen af de synlige kurser. Intet kursus har en estimeret tid endnu.",
+        "minutes": "{minutes} min.",
+        "hours": "{hours} t.",
+        "hours_minutes": "{hours} t. {minutes} min."
+      },
+      "reminders": {
+        "legend": "Påmindelser om frist",
+        "desc": "E-mails sendt til kursister om kurser i dette forløb, der har en frist. Der sendes ingen påmindelse, når et kursus er afsluttet, eller mens det stadig er låst.",
+        "days_before_label": "Påmind før fristen (dage)",
+        "days_before_helper": "Adskil dage med komma, for eksempel 7, 1. Lad feltet stå tomt for ingen påmindelser.",
+        "days_before_invalid": "Angiv hele dage fra 1 til 365, adskilt af komma, op til 10 værdier.",
+        "overdue_every_label": "Påmind om forsinkelse hver (dage)",
+        "overdue_every_helper": "Den første forsinkelsespåmindelse sendes dagen efter fristen.",
+        "overdue_limit_label": "Forsinkelsespåmindelser pr. kursus",
+        "overdue_limit_helper": "Det højeste antal forsinkelsespåmindelser, en kursist får for ét kursus. Angiv 0 for ingen."
       }
     },
     "legacy": {
@@ -9681,7 +9867,10 @@
       "landing_save_failed": "Kunne ikke gemme landingssiden",
       "link_generated": "Invitationslink genereret og kopieret til udklipsholder",
       "settings_saved": "Læringsstiens indstillinger er opdateret",
-      "delete_failed": "Kunne ikke slette læringsstien"
+      "delete_failed": "Kunne ikke slette læringsstien",
+      "course_settings_saved": "Kursusindstillinger gemt",
+      "group_added": "Gruppen er tilføjet. Dens medlemmer tilmeldes i baggrunden.",
+      "group_removed": "Gruppe fjernet"
     },
     "landing": {
       "page_builder": "Sidebygger",
@@ -9810,6 +9999,119 @@
     },
     "preview": {
       "courses_heading": "Kurser i denne sti"
+    },
+    "course_settings": {
+      "save": "Gem",
+      "cancel": "Annullér",
+      "menu": {
+        "label": "Kursusindstillinger",
+        "requirement": "Hvad tæller som gennemført",
+        "due_date": "Frist",
+        "hide": "Skjul for kursister",
+        "show": "Vis for kursister"
+      },
+      "chip": {
+        "hidden": "Skjult",
+        "course_unpublished": "Kurset er ikke udgivet",
+        "progress": "Gennemført ved {percent}% fremskridt",
+        "exercise": "Bestå {exercise}",
+        "progress_and_exercise": "{percent}% fremskridt og bestå {exercise}",
+        "none": "Valgfrit",
+        "due_on": "Frist {date}",
+        "due_after_enrolment": "Frist {days} dage efter tilmelding",
+        "due_after_unlock": "Frist {days} dage efter åbning",
+        "needs_attention": "Kræver opmærksomhed",
+        "needs_attention_hint": "Den påkrævede øvelse findes ikke længere i dette kursus, så i stedet tæller det at gennemføre kurset. Vælg en anden øvelse."
+      },
+      "requirement": {
+        "title": "Hvad tæller som gennemført",
+        "description": "Vælg, hvad en kursist skal gøre i {course}, for at det tæller i dette forløb. Det gælder kun inden for dette forløb.",
+        "kind": {
+          "course_completion": "Gennemfør kurset",
+          "progress": "Nå et fremskridtsniveau",
+          "exercise": "Bestå en øvelse",
+          "progress_and_exercise": "Nå et fremskridtsniveau og bestå en øvelse",
+          "none": "Intet krav"
+        },
+        "kind_description": {
+          "course_completion": "Alle påkrævede lektioner og øvelser er gennemført.",
+          "progress": "Tæller, når kursisten når den procentdel, du angiver.",
+          "exercise": "Tæller, når kursisten består den øvelse, du vælger.",
+          "progress_and_exercise": "Begge dele skal være opfyldt.",
+          "none": "Valgfrit. Tæller som gennemført, når kursisten åbner det."
+        },
+        "min_progress": "Krævet fremskridt (%)",
+        "exercise": "Øvelse der skal bestås",
+        "exercise_placeholder": "Vælg en øvelse",
+        "no_exercises": "Dette kursus har ingen øvelser endnu.",
+        "pass_threshold": "Beståelsesgrænse (%)",
+        "pass_threshold_helper": "Lad feltet stå tomt for at bruge øvelsens egen beståelsesgrænse."
+      },
+      "due": {
+        "title": "Frist",
+        "description": "Angiv, hvornår kursister skal have gennemført {course} i dette forløb.",
+        "kind": {
+          "none": "Ingen frist",
+          "absolute": "På en dato",
+          "relative_to_enrolment": "Dage efter tilmelding til forløbet",
+          "relative_to_unlock": "Dage efter kurset åbner"
+        },
+        "date": "Frist",
+        "days": "Antal dage",
+        "reminder_hint": "Kursister får påmindelser på e-mail før fristen og mens kurset er forsinket. Indstil tidsplanen i forløbets indstillinger."
+      },
+      "remove": {
+        "title": "Vil du fjerne {course} fra dette forløb?",
+        "description": "Kursister beholder den adgang, de allerede har, og deres fremskridt bevares. Hvis du kun vil have, at kursister holder op med at se det, så skjul det i stedet: Det beholder sin plads og sine indstillinger.",
+        "hide_instead": "Skjul i stedet",
+        "confirm": "Fjern"
+      }
+    },
+    "share": {
+      "button": "Del",
+      "title": "Del {name}",
+      "description": "Del linket eller QR-koden, så folk kan deltage i dette forløb.",
+      "private_description": "Dette forløb er privat. Delingslinket er den måde, folk uden for kataloget kommer med på.",
+      "link_title": "Delingslink",
+      "rotate_notice": "Hvis du slår linket fra, holder det op med at virke. Hvis du slår det til igen, oprettes et nyt link, så kopier af det gamle link ikke længere virker.",
+      "qr_title": "QR-kode",
+      "qr_description": "Hvis du scanner koden, åbnes delingslinket.",
+      "qr_alt": "QR-kode til {name}",
+      "qr_download": "Download PNG",
+      "qr_download_failed": "QR-koden kunne ikke downloades",
+      "qr_failed": "QR-koden kunne ikke oprettes"
+    },
+    "learner": {
+      "duration": {
+        "minutes": "{minutes} min.",
+        "hours": "{hours} t.",
+        "hours_minutes": "{hours} t. {minutes} min."
+      },
+      "requirement": {
+        "none": "Valgfrit — åbn det for at få det til at tælle",
+        "progress": "Nå {progress}% fremskridt",
+        "exercise": "Bestå {title} ({passThreshold}%)",
+        "progress_and_exercise": "Nå {progress}% fremskridt og bestå {title} ({passThreshold}%)",
+        "attempts_exhausted": "Du har brugt alle forsøg på {title}. Kontakt din underviser for at fortsætte."
+      },
+      "due": {
+        "in_days": "{count, plural, one {Frist om # dag} other {Frist om # dage}}",
+        "in_hours": "{count, plural, one {Frist om # time} other {Frist om # timer}}",
+        "overdue_days": "{count, plural, one {Forsinket med # dag} other {Forsinket med # dage}}",
+        "overdue_hours": "{count, plural, one {Forsinket med # time} other {Forsinket med # timer}}"
+      },
+      "authors": "Af {names}",
+      "paused": {
+        "title": "Dette forløb er på pause",
+        "description": "Dette forløb er sat på pause af dit team. Dine fremskridt bevares.",
+        "badge": "På pause",
+        "course_locked": "Sat på pause af dit team"
+      },
+      "unavailable": "Ikke tilgængelig",
+      "next_due": "Næste frist {date}",
+      "overdue_since": "Forsinket siden {date}",
+      "unlock_hint": "Hvert kursus åbnes, når du har opfyldt kravet i kurset før det.",
+      "unlocks_after_requirement": "Åbnes, når dette kursus er gennemført: {requirement}"
     }
   },
   "verify": {

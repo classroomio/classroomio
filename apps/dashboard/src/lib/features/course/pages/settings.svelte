@@ -27,6 +27,7 @@
   import { IconButton } from '@cio/ui/custom/icon-button';
   import { TextareaField } from '@cio/ui/custom/textarea-field';
   import { InputField } from '@cio/ui/custom/input-field';
+  import { NumberField } from '@cio/ui/custom/number-field';
   import { Input } from '@cio/ui/base/input';
   import * as Field from '@cio/ui/base/field';
   import {
@@ -315,6 +316,8 @@
         description: $settings.courseDescription,
         type: $settings.type,
         bannerImage: bannerImageUrl,
+        bannerImageAlt: $settings.bannerImageAlt.trim() || null,
+        estimatedMinutes: $settings.estimatedMinutes,
         isPublished: $settings.isPublished,
         enrollOnlyInLearningPath: $settings.enrollOnlyInLearningPath,
         ...($settings.isPrivate !== privacyBaseline ? { isPrivate: $settings.isPrivate } : {}),
@@ -421,6 +424,8 @@
             : (course.type as TCourseType) || ('SELF_PACED' as TCourseType),
         courseDescription: course.description,
         bannerImage: course.bannerImage || '',
+        bannerImageAlt: course.bannerImageAlt ?? '',
+        estimatedMinutes: course.estimatedMinutes ?? null,
         grading: !!course.metadata?.grading,
         lessonDownload: !!course.metadata?.lessonDownload,
         allowMarkdownExport: !!course.metadata?.allowMarkdownExport,
@@ -639,7 +644,7 @@
       <Field.Field id="cover-image" class="scroll-mt-24">
         <div class="flex flex-col items-start gap-4 sm:flex-row">
           <img
-            alt={$t('course.navItem.settings.cover_image')}
+            alt={$settings.bannerImageAlt.trim() || $t('course.navItem.settings.cover_image')}
             src={$settings.bannerImage ? $settings.bannerImage : '/images/course-default-image.webp'}
             class="h-[120px] w-[168px] rounded-md border object-cover"
           />
@@ -667,6 +672,22 @@
           />
         {/if}
       </Field.Field>
+
+      <div id="cover-image-alt" class="scroll-mt-24">
+        <InputField
+          label={$t('course.navItem.settings.cover_image_alt.label')}
+          placeholder={$t('course.navItem.settings.cover_image_alt.placeholder')}
+          helperMessage={$t('course.navItem.settings.cover_image_alt.helper')}
+          className="w-full"
+          bind:value={$settings.bannerImageAlt}
+          errorMessage={courseApi.errors?.bannerImageAlt}
+          onInput={() => {
+            delete courseApi.errors.bannerImageAlt;
+            hasUnsavedChanges = true;
+          }}
+          testId="course-settings-banner-alt"
+        />
+      </div>
 
       <div id="course-title" class="scroll-mt-24">
         <InputField
@@ -702,6 +723,26 @@
             delete courseApi.errors.description;
             hasUnsavedChanges = true;
           }}
+        />
+      </div>
+
+      <div id="estimated-minutes" class="scroll-mt-24">
+        <NumberField
+          label={$t('course.navItem.settings.estimated_minutes.label')}
+          placeholder={$t('course.navItem.settings.estimated_minutes.placeholder')}
+          helperMessage={$t('course.navItem.settings.estimated_minutes.helper')}
+          className="w-full sm:max-w-xs"
+          integer
+          allowEmpty
+          min={1}
+          max={100000}
+          bind:value={$settings.estimatedMinutes}
+          errorMessage={courseApi.errors?.estimatedMinutes}
+          onValueChange={() => {
+            delete courseApi.errors.estimatedMinutes;
+            hasUnsavedChanges = true;
+          }}
+          testId="course-settings-estimated-minutes"
         />
       </div>
 

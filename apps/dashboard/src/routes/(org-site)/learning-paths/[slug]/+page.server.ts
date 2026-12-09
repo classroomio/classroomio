@@ -150,7 +150,9 @@ function toSeriesCourse(course: PublicLearningPathCourse): LearningPathSeriesCou
     exerciseCount: course.exercisesCount ?? 0,
     logo: course.coverImage ?? undefined,
     cost: course.cost ?? 0,
-    currency: course.currency ?? 'USD'
+    currency: course.currency ?? 'USD',
+    durationMinutes: course.durationMinutes,
+    authors: course.authors
   };
 }
 
@@ -189,6 +191,7 @@ function toLearningPathDetail(
     cost: path.cost ?? 0,
     currency: path.currency ?? 'USD',
     courseCount: path.courses.length,
+    durationMinutes: path.durationMinutes,
     hasCertificate: certificateDownloadable && showCertificate,
     totalStudents: path.totalStudents ?? 0,
     rating,

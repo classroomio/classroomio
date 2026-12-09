@@ -667,7 +667,10 @@ export async function getPathMemberDetailService(
       throw new AppError('Learning path member not found', ErrorCodes.LEARNING_PATH_MEMBER_NOT_FOUND, 404);
     }
 
-    return detail;
+    const sourcesByMember = await listLiveMemberSources([detail.member.id]);
+    const sources = sourcesByMember.get(detail.member.id) ?? [];
+
+    return { ...detail, member: { ...detail.member, sources } };
   } catch (error) {
     throwAsInternal(error, 'Failed to get learning path member detail');
   }

@@ -4,7 +4,7 @@ import { toExportMatrix, type ExportDocument } from '@cio/utils/export';
 
 import { assertCanManageLearningPath, resolveLearningPath } from './learning-path';
 
-/** Readable enrolment sources, e.g. "Direct; Cohort: Sales onboarding". */
+/** Readable enrollment sources, e.g. "Direct; Cohort: Sales onboarding". */
 function describeSources(sources: TMemberSourceLabel[]): string {
   return sources
     .map((source) => {

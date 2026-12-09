@@ -76,6 +76,7 @@ function course(courseId: string, isComplete: boolean): TPathJourneyCourse {
     slug: null,
     logo: '',
     coverImage: '',
+    coverImageAlt: '',
     type: 'SELF_PACED',
     status: isComplete ? 'COMPLETED' : 'NOT_STARTED',
     isUnlocked: true,

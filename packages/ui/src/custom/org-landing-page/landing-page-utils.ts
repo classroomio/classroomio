@@ -122,6 +122,16 @@ export function defaultLearningPathCourseCountLabel(count: number): string {
   return count === 1 ? '1 course' : `${count.toLocaleString()} courses`;
 }
 
+export function defaultLearningPathDurationLabel(minutes: number): string {
+  const hours = Math.floor(minutes / 60);
+  const remainingMinutes = minutes % 60;
+
+  if (hours === 0) return `${remainingMinutes} min`;
+  if (remainingMinutes === 0) return `${hours} h`;
+
+  return `${hours} h ${remainingMinutes} min`;
+}
+
 export type EmbedIframeDimensions = {
   width?: string;
   height?: string;

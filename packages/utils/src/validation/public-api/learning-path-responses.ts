@@ -69,6 +69,8 @@ export const ZPublicApiPathCourse = z
     courseId: z.string().uuid(),
     order: z.number().int(),
     title: z.string(),
+    coverImage: z.string().nullable().optional().describe('The course banner image'),
+    coverImageAlt: z.string().nullable().optional().describe('Alt text for the course banner; empty means decorative'),
     lessonsCount: z.number().int().optional(),
     exercisesCount: z.number().int().optional(),
     isActive: z.boolean().describe('False while the course is hidden from learners'),
@@ -156,7 +158,18 @@ const ZPublicApiEnrolledPathItem = z
     data: z
       .object({
         id: z.string(),
-        name: z.string().optional()
+        name: z.string().optional(),
+        coverImageAlt: z
+          .string()
+          .nullable()
+          .optional()
+          .describe('Alt text for the cover image; empty means decorative'),
+        isPaused: z.boolean().optional().describe('An admin paused the path; its courses cannot be opened through it'),
+        nextDueAt: z
+          .string()
+          .nullable()
+          .optional()
+          .describe('Earliest due date among the courses the learner has not finished')
       })
       .passthrough()
   })
@@ -242,7 +255,7 @@ const ZPublicApiPathMemberCourse = z
   .passthrough();
 
 export const ZPublicApiPathMemberDetailResponse = successWith(
-  z.object({ member: ZPublicApiPathMember.omit({ sources: true }), courses: z.array(ZPublicApiPathMemberCourse) })
+  z.object({ member: ZPublicApiPathMember, courses: z.array(ZPublicApiPathMemberCourse) })
 );
 
 export const ZPublicApiPathAnalyticsResponse = successWith(

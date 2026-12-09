@@ -210,6 +210,24 @@
   {/snippet}
 </Story>
 
+<Story name="With duration and cover alt text">
+  {#snippet template()}
+    <div class="w-80">
+      <LearningPathCard
+        href="/lms/paths/data-science"
+        name="Data Science with Python and Pandas"
+        description="Learn data analysis, visualization, and machine learning fundamentals using Python and Pandas."
+        coverImage="https://images.unsplash.com/photo-1515879218367-8466d910aaa4?w=400&q=60"
+        coverImageAlt="Code on a laptop screen"
+        durationLabel="6 h 30 min"
+        courseCount={6}
+        isExplore
+        {labels}
+      />
+    </div>
+  {/snippet}
+</Story>
+
 <Story name="Certificate view">
   {#snippet template()}
     <div class="w-80">

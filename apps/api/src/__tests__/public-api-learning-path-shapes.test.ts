@@ -121,6 +121,7 @@ describe('v1 learning-path responses match the routes', () => {
       cost: 0,
       currency: 'USD',
       coverImage: null,
+      coverImageAlt: null,
       lessonsCount: 2,
       exercisesCount: 1,
       ...COURSE_SETTINGS,

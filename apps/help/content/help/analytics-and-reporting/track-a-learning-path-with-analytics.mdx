@@ -1,7 +1,7 @@
 ---
 title: Track a learning path with analytics
 description: See how the students on a learning path are progressing across its courses, who needs attention, and where they get stuck.
-last_reviewed: '2026-11-20'
+last_reviewed: '2026-12-09'
 ---
 
 Open a learning path and select **Analytics** in its sidebar. The page uses the same summary cards, charts and student list as [cohort analytics](/analytics-and-reporting/track-a-cohort-with-analytics), worked out for the students on the path and the courses in it. The path's **Course funnel** and **Where students are stuck** cards sit at the bottom.
@@ -19,7 +19,13 @@ If the path has no students yet, a notice at the top links to **Invite students*
 - **Range and course:** The range picker sets the window for cards that measure activity. The **Course** picker narrows the cards and charts to one course in the path, and adds charts for that course such as **Progress distribution** and **Scores and attendance by section**.
 - **Summary cards:** **Logged in today**, **Average progress**, **Average score**, **Overdue** and **Completed**. **Completed** counts students who met the requirement of every visible course in the path and shows how many hold a certificate.
 - **Courses and students:** **Courses in this path**, **Students by status**, **Course details**, **Needs attention, by reason**, **Overdue students**, **Hardest questions** and the **Students** table. Status and attention reasons follow the [cohort rules](/analytics-and-reporting/track-a-cohort-with-analytics#understand-status-and-attention-reasons).
-- **Path cards:** **Course funnel** shows how many students reached and completed each course, in path order. **Where students are stuck** lists the lessons and exercises holding up the most students. These two cards don't follow the range or course pickers.
+- **Path progress:** **Past a due date** counts students with at least one unfinished course in the path past its due date. **Course funnel** shows how many students reached and completed each course, in path order, with each course's requirement and how many students are overdue or blocked on it. A student is blocked when they used every attempt on the course's required exercise without passing. **Where students are stuck** lists the lessons and exercises holding up the most students. These cards don't follow the range or course pickers.
+
+## Export the path report
+
+Select **Export report (CSV)** in the **Path progress** section to download one row per student and visible course. Each row has the student's name and email, the course title, how they were enrolled, the path status, the course's position, requirement and status, progress, completion date, due date, and whether the course is overdue or blocked.
+
+The same report is available from the public API (`GET /public-api/v1/learning-paths/{pathId}/report`, or `/report/export` for the CSV) and the `export_learning_path_report` MCP tool.
 
 **Overdue students** lists overdue work but has no reminder buttons. Goal reminders belong to cohorts. Courses with a due date in a path send automatic due-soon and overdue reminder emails.
 

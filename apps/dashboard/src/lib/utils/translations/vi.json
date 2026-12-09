@@ -1260,7 +1260,17 @@
         "convert_confirm_title": "Chuyển đổi khóa học này?",
         "convert_confirm_body": "Gói vẫn là mục đầu tiên và Nội dung sẽ quay lại menu điều hướng. Không thể hoàn tác.",
         "enroll_only_in_learning_path": "Chỉ đăng ký qua Lộ trình học tập",
-        "enroll_only_in_learning_path_desc": "Khi bật, học viên chỉ có thể đăng ký khóa học này thông qua lộ trình học tập. Các lượt đăng ký hiện có được giữ nguyên."
+        "enroll_only_in_learning_path_desc": "Khi bật, học viên chỉ có thể đăng ký khóa học này thông qua lộ trình học tập. Các lượt đăng ký hiện có được giữ nguyên.",
+        "cover_image_alt": {
+          "label": "Văn bản thay thế cho ảnh bìa",
+          "placeholder": "Mô tả hình ảnh",
+          "helper": "Trình đọc màn hình sẽ đọc nội dung này. Để trống nếu hình ảnh chỉ mang tính trang trí."
+        },
+        "estimated_minutes": {
+          "label": "Thời gian hoàn thành (phút)",
+          "placeholder": "Ước tính từ nội dung",
+          "helper": "Để trống để ước tính từ nội dung."
+        }
       },
       "analytics": {
         "title": "Phân tích"
@@ -5349,8 +5359,8 @@
           "description": "Gửi email cho học viên trước buổi học trực tiếp và khi chi tiết buổi học thay đổi."
         },
         "cohortReminder": {
-          "label": "Nhắc nhở mục tiêu nhóm học",
-          "description": "Gửi email cho học viên về mục tiêu học tập sắp tới hoặc quá hạn."
+          "label": "Nhắc mục tiêu và hạn hoàn thành",
+          "description": "Gửi email cho học viên về các mục tiêu của nhóm học tập và khóa học trong lộ trình học tập sắp đến hạn hoặc đã quá hạn."
         },
         "quizAssigned": {
           "label": "Bài tập được giao",
@@ -5392,8 +5402,8 @@
           "description": "Email chào mừng được gửi khi nhân viên thêm thành viên vào khóa học hoặc nhóm học."
         },
         "cohort": {
-          "heading": "Nhóm học",
-          "description": "Nhắc nhở về mục tiêu học tập và hạn chót của nhóm học."
+          "heading": "Nhóm học tập và lộ trình học tập",
+          "description": "Nhắc nhở về mục tiêu học tập của nhóm học tập và hạn hoàn thành lộ trình học tập."
         },
         "course": {
           "heading": "Khóa học",
@@ -5448,7 +5458,8 @@
         "sessionReminder": "Nhắc nhở phiên trực tiếp",
         "sessionUpdated": "Đã cập nhật phiên trực tiếp",
         "submissionGraded": "Đã chấm điểm bài nộp",
-        "newsfeedPost": "Bài đăng trên nguồn cấp tin tức của khóa học"
+        "newsfeedPost": "Bài đăng trên nguồn cấp tin tức của khóa học",
+        "learningPathCourseDue": "Nhắc hạn hoàn thành lộ trình học tập"
       },
       "descriptions": {
         "studentCourseInvite": "Được gửi khi bạn mời ai đó tham gia một khóa học.",
@@ -5462,7 +5473,8 @@
         "sessionReminder": "Được gửi trước phiên trực tiếp đã lên lịch.",
         "sessionUpdated": "Được gửi khi chi tiết phiên trực tiếp thay đổi.",
         "newsfeedPost": "Được gửi khi một bài viết khóa học mới được xuất bản.",
-        "studentProvePayment": "Được gửi khi sinh viên cần cung cấp bằng chứng thanh toán."
+        "studentProvePayment": "Được gửi khi sinh viên cần cung cấp bằng chứng thanh toán.",
+        "learningPathCourseDue": "Được gửi khi một khóa học trong lộ trình học tập sắp đến hạn hoặc đã quá hạn."
       },
       "groups": {
         "enrollment": "tuyển sinh",
@@ -5491,7 +5503,8 @@
         "status": "Trạng thái",
         "score": "Điểm",
         "lesson_title": "Tiêu đề bài học",
-        "post_content": "Đăng nội dung"
+        "post_content": "Đăng nội dung",
+        "path_name": "Tên lộ trình học tập"
       },
       "test_dialog": {
         "title": "Gửi email kiểm tra",
@@ -9107,7 +9120,12 @@
       "hide_outline": "Ẩn đề cương bài học",
       "preview_badge": "Xem trước",
       "unavailable": "Lộ trình học này hiện không mở ghi danh.",
-      "back_to_path": "Quay lại lộ trình"
+      "back_to_path": "Quay lại lộ trình",
+      "stat_duration": "để hoàn thành"
+    },
+    "topics": {
+      "label": "Chủ đề",
+      "all": "Tất cả chủ đề"
     }
   },
   "learningPath": {
@@ -9293,14 +9311,17 @@
         "all": "Tất cả tiến độ",
         "not_started": "Chưa bắt đầu",
         "in_progress": "Đang tiến hành",
-        "completed": "Đã hoàn thành"
+        "completed": "Đã hoàn thành",
+        "overdue_only": "Chỉ quá hạn"
       },
       "table": {
         "learner": "Sinh viên",
         "progress": "Tiến trình đường dẫn",
         "current_course": "Khóa học hiện tại",
         "enrolled": "Đã đăng ký",
-        "actions": "hành động"
+        "actions": "hành động",
+        "next_due": "Hạn kế tiếp",
+        "enrolled_via": "Ghi danh qua"
       },
       "badge": {
         "certificate_earned": "Chứng chỉ đạt được",
@@ -9312,7 +9333,10 @@
         "confirm": "Bạn có chắc chắn muốn xóa {name} khỏi lộ trình học tập này không? Họ sẽ giữ quyền truy cập và tiến bộ khóa học của họ.",
         "confirm_non_student": "Bạn có chắc muốn xóa {name} khỏi lộ trình này? Người này sẽ mất quyền quản lý lộ trình.",
         "cancel": "Hủy bỏ",
-        "yes": "Xóa"
+        "yes": "Xóa",
+        "held_by_group": "Ghi danh qua một nhóm",
+        "enrolled_by_rule": "Người này được ghi danh qua một nhóm. Hãy xóa họ khỏi nhóm, hoặc xóa nhóm khỏi lộ trình này.",
+        "failed": "Không thể xóa người này. Vui lòng thử lại."
       },
       "change_role_to_tutor": "Làm gia sư",
       "change_role_to_student": "Làm sinh viên",
@@ -9341,6 +9365,77 @@
         "bulk_enroll_failed": "Đăng ký nền không thành công",
         "bulk_enroll_lost": "Mất dấu vết đăng ký nền",
         "bulk_enroll_backgrounded": "Đăng ký vẫn đang chạy ở chế độ nền. Làm mới mọi người để xem kết quả."
+      },
+      "tabs": {
+        "people": "Người học",
+        "groups": "Nhóm"
+      },
+      "source_filter": {
+        "all": "Tất cả nguồn",
+        "any_group": "Bất kỳ nhóm nào"
+      },
+      "source": {
+        "direct": "Thêm trực tiếp",
+        "invite_link": "Liên kết mời",
+        "self_enroll": "Tự ghi danh",
+        "cohort": "Nhóm học tập: {name}",
+        "cohort_unnamed": "Nhóm học tập",
+        "all_learners": "Tất cả người học"
+      },
+      "due": {
+        "overdue": "Quá hạn",
+        "due_soon": "Sắp đến hạn"
+      },
+      "detail": {
+        "completed_hint": "Hoàn thành nghĩa là đã đáp ứng yêu cầu của khóa học trong lộ trình này.",
+        "due_on": "Hạn {date}",
+        "overdue_courses": "Khóa học quá hạn"
+      },
+      "groups": {
+        "title": "Nhóm",
+        "description": "Ghi danh một nhóm học tập hoặc tất cả người học trong tổ chức. Những người tham gia nhóm sau này sẽ tự động được thêm vào lộ trình này.",
+        "add_button": "Thêm nhóm",
+        "empty_title": "Chưa có nhóm nào",
+        "empty_description": "Thêm một nhóm học tập để ghi danh tất cả mọi người trong đó cùng lúc.",
+        "all_learners": "Tất cả người học trong tổ chức",
+        "kind": {
+          "cohort": "Nhóm học tập",
+          "all_learners": "Tổ chức"
+        },
+        "member_count": "{count} {count, plural, =1 {thành viên} other {thành viên}}",
+        "view_members": "Xem danh sách",
+        "sync_note": "Số thành viên được cập nhật ngầm sau khi nhóm thay đổi.",
+        "table": {
+          "group": "Nhóm",
+          "members": "Đã ghi danh",
+          "added": "Ngày thêm"
+        },
+        "add": {
+          "title": "Thêm nhóm",
+          "description": "Mọi người trong nhóm sẽ được ghi danh vào lộ trình này. Những người tham gia nhóm sau này sẽ được thêm tự động.",
+          "kind_cohort": "Một nhóm học tập",
+          "kind_all_learners": "Tất cả người học trong tổ chức",
+          "kind_all_learners_hint": "Mọi học viên trong tổ chức của bạn, bao gồm cả những người tham gia sau này.",
+          "cohort_label": "Nhóm học tập",
+          "cohort_placeholder": "Chọn một nhóm học tập",
+          "cohort_loading": "Đang tải nhóm học tập…",
+          "no_cohorts": "Không có nhóm học tập nào để thêm. Tất cả đã được ghi danh, hoặc chưa có khóa nào.",
+          "send_welcome_email": "Gửi email chào mừng",
+          "sync_hint": "Việc ghi danh chạy ngầm, nên người học và số lượng có thể mất một lúc mới hiển thị.",
+          "submit": "Thêm nhóm",
+          "exists": "Nhóm này đã được ghi danh vào lộ trình.",
+          "failed": "Không thể thêm nhóm. Vui lòng thử lại."
+        },
+        "remove": {
+          "title": "Xóa nhóm",
+          "description": "Xóa {name} khỏi lộ trình này?",
+          "leaving": "{count} {count, plural, =1 {người} other {người}} sẽ rời khỏi lộ trình vì nhóm này là cách duy nhất để họ tham gia.",
+          "none_leaving": "Không ai rời khỏi lộ trình. Mọi người trong nhóm này đều còn cách tham gia khác.",
+          "staying": "{count} {count, plural, =1 {người vẫn được} other {người vẫn được}} ghi danh bằng cách khác.",
+          "progress_kept": "Những người rời đi vẫn giữ tiến độ của mình. Việc này chạy ngầm.",
+          "confirm": "Xóa nhóm",
+          "failed": "Không thể xóa nhóm. Vui lòng thử lại."
+        }
       }
     },
     "analytics": {
@@ -9367,7 +9462,17 @@
         "in_progress": "đang tiến hành",
         "drop": "{count} {count, plural, =1 {học viên} other {học viên}} đã bỏ học sau Khóa học {n}",
         "biggest_drop": "sự sụt giảm lớn nhất",
-        "certificates": "{count} {count, plural, =1 {chứng chỉ} other {chứng chỉ}} khác được trao"
+        "certificates": "{count} {count, plural, =1 {chứng chỉ} other {chứng chỉ}} khác được trao",
+        "overdue": "{count} quá hạn",
+        "blocked": "{count} bị chặn",
+        "blocked_hint": "Đã dùng hết số lần làm bài tập bắt buộc mà chưa đạt.",
+        "requirement": {
+          "course_completion": "Hoàn thành khóa học",
+          "progress": "Đạt mức tiến độ",
+          "exercise": "Đạt bài tập",
+          "progress_and_exercise": "Tiến độ và bài tập",
+          "none": "Tùy chọn"
+        }
       },
       "stuck": {
         "title": "Nơi học sinh mắc kẹt",
@@ -9406,6 +9511,16 @@
       "empty_desc": "Ghi danh học sinh vào lộ trình này và tiến bộ của họ sẽ hiển thị ở đây.",
       "export": {
         "status": "Trạng thái"
+      },
+      "export_report": "Xuất báo cáo (CSV)",
+      "export_failed": "Không thể xuất báo cáo. Vui lòng thử lại.",
+      "path_section": {
+        "title": "Tiến độ lộ trình",
+        "subtitle": "Hạn hoàn thành, yêu cầu của khóa học và báo cáo đầy đủ cho lộ trình này."
+      },
+      "overdue": {
+        "title": "Quá hạn",
+        "description": "học viên có khóa học trong lộ trình đã quá hạn"
       }
     },
     "landing_editor": {
@@ -9433,6 +9548,15 @@
       "email_message_placeholder": "ví dụ: Chúc mừng bạn đã hoàn thành lộ trình học tập!",
       "editor": {
         "title": "Thiết kế chứng chỉ"
+      },
+      "award": {
+        "legend": "Khi người học hoàn thành lộ trình này, cấp",
+        "desc": "Được lưu ngay khi bạn chọn.",
+        "path_and_courses": "Chứng chỉ lộ trình và chứng chỉ riêng của từng khóa học",
+        "path_only": "Chỉ chứng chỉ lộ trình",
+        "path_only_note": "Các khóa học hoàn thành qua lộ trình này sẽ không cấp chứng chỉ riêng. Người học cũng đạt khóa học đó bằng cách khác, như ghi danh trực tiếp, nhóm học tập hoặc một lộ trình khác có cấp chứng chỉ khóa học, vẫn nhận được chứng chỉ của khóa học đó.",
+        "saved": "Đã lưu lựa chọn chứng chỉ",
+        "save_failed": "Không thể lưu lựa chọn chứng chỉ"
       }
     },
     "settings": {
@@ -9458,7 +9582,10 @@
         "desc": "Nếu bạn thêm ảnh bìa, kích thước tối thiểu là 280 x 200.",
         "replace": "Thay thế",
         "reset": "Đặt lại",
-        "alt": "Bìa đường dẫn"
+        "alt": "Bìa đường dẫn",
+        "alt_label": "Mô tả ảnh bìa",
+        "alt_placeholder": "Mô tả nội dung của hình ảnh",
+        "alt_helper": "Trình đọc màn hình sẽ đọc nội dung này ở mọi nơi ảnh bìa hiển thị. Để trống nếu hình ảnh chỉ mang tính trang trí."
       },
       "welcome_email": {
         "legend": "Email chào mừng",
@@ -9476,7 +9603,9 @@
         "access": "Manage access in {people}",
         "access_people": "Mọi người",
         "enabled": "Đã bật",
-        "disabled": "Đã tắt"
+        "disabled": "Đã tắt",
+        "private_note": "Lộ trình này ở chế độ riêng tư, nên người học không thể ghi danh từ danh mục. Họ tham gia qua liên kết chia sẻ hoặc khi bạn thêm họ.",
+        "private_courses_error": "Không thể bật tự ghi danh khi lộ trình có chứa khóa học riêng tư."
       },
       "publishing": {
         "legend": "Xuất bản",
@@ -9490,6 +9619,63 @@
         "delete_button": "Xóa lộ trình học tập",
         "delete_title": "Xóa lộ trình học tập",
         "delete_description": "Bạn có chắc chắn muốn xóa \"{name}\" không? Hành động này không thể hoàn tác."
+      },
+      "save_failed": "Không thể lưu cài đặt lộ trình. Vui lòng thử lại.",
+      "topics": {
+        "legend": "Chủ đề",
+        "desc": "Gắn thẻ cho lộ trình để khách truy cập có thể lọc danh mục lộ trình học tập công khai theo chủ đề.",
+        "remove": "Xóa {name}",
+        "save_failed": "Đã lưu cài đặt, nhưng không thể lưu các chủ đề. Vui lòng thử lại."
+      },
+      "visibility": {
+        "legend": "Hiển thị",
+        "desc": "Chọn có hiển thị lộ trình này trong danh mục của bạn hay không.",
+        "private_label": "Riêng tư",
+        "private_help": "Ẩn khỏi danh mục, Khám phá và tìm kiếm. Người học tham gia qua liên kết chia sẻ hoặc khi bạn thêm họ. Thành viên hiện tại vẫn giữ quyền truy cập.",
+        "share_link": "Liên kết chia sẻ"
+      },
+      "access": {
+        "legend": "Quyền truy cập",
+        "desc": "Tạm dừng lộ trình để đóng trong một thời gian mà không xóa ai.",
+        "pause_label": "Tạm dừng truy cập",
+        "paused_since": "Tạm dừng từ {date}",
+        "pause_pending": "Thành viên sẽ mất quyền truy cập qua lộ trình này khi bạn lưu.",
+        "resume_pending": "Thành viên sẽ có lại quyền truy cập khi bạn lưu.",
+        "dialog": {
+          "title": "Tạm dừng truy cập lộ trình này?",
+          "description": "Thành viên vẫn được ghi danh và bạn có thể tiếp tục lộ trình bất cứ lúc nào.",
+          "progress_kept": "Thành viên giữ nguyên tiến độ, nhưng không thể mở khóa học qua lộ trình này cho đến khi bạn tiếp tục.",
+          "other_access": "Các khóa học mà thành viên truy cập được bằng cách khác, như ghi danh trực tiếp hoặc nhóm học tập, vẫn mở.",
+          "reminders": "Không gửi nhắc hạn khi lộ trình đang tạm dừng. Hạn hoàn thành không thay đổi.",
+          "save_to_apply": "Lưu cài đặt để áp dụng việc tạm dừng.",
+          "cancel": "Hủy",
+          "confirm": "Tạm dừng truy cập"
+        }
+      },
+      "display": {
+        "legend": "Nội dung người học nhìn thấy",
+        "desc": "Chọn nội dung hiển thị trên trang lộ trình, thẻ lộ trình và trang giới thiệu.",
+        "show_authors": "Hiển thị tác giả khóa học",
+        "show_authors_help": "Hiển thị giảng viên của từng khóa học, kèm tên và ảnh, trên thẻ khóa học trong lộ trình này.",
+        "show_duration": "Hiển thị thời lượng",
+        "show_duration_help": "Hiển thị thời gian ước tính để hoàn thành lộ trình.",
+        "override_label": "Thời lượng tính bằng phút",
+        "override_helper": "Để trống để dùng tổng của các khóa học hiển thị: {duration}.",
+        "override_helper_none": "Để trống để dùng tổng của các khóa học hiển thị. Chưa có khóa học nào có thời gian ước tính.",
+        "minutes": "{minutes} phút",
+        "hours": "{hours} giờ",
+        "hours_minutes": "{hours} giờ {minutes} phút"
+      },
+      "reminders": {
+        "legend": "Nhắc hạn hoàn thành",
+        "desc": "Email gửi cho người học về các khóa học trong lộ trình này có hạn hoàn thành. Không gửi nhắc khi khóa học đã xong hoặc vẫn đang bị khóa.",
+        "days_before_label": "Nhắc trước hạn (ngày)",
+        "days_before_helper": "Phân tách các ngày bằng dấu phẩy, ví dụ 7, 1. Để trống nếu không gửi.",
+        "days_before_invalid": "Nhập số ngày nguyên từ 1 đến 365, phân tách bằng dấu phẩy, tối đa 10 giá trị.",
+        "overdue_every_label": "Nhắc quá hạn mỗi (ngày)",
+        "overdue_every_helper": "Lần nhắc quá hạn đầu tiên được gửi vào ngày sau hạn hoàn thành.",
+        "overdue_limit_label": "Số lần nhắc quá hạn cho mỗi khóa học",
+        "overdue_limit_helper": "Số lần nhắc quá hạn tối đa một người học nhận được cho một khóa học. Đặt 0 để không gửi."
       }
     },
     "legacy": {
@@ -9681,7 +9867,10 @@
       "landing_save_failed": "Không thể lưu trang đích",
       "link_generated": "Đã tạo liên kết mời và sao chép vào bảng nhớ tạm",
       "settings_saved": "Đã cập nhật cài đặt lộ trình học tập",
-      "delete_failed": "Không xóa được lộ trình học tập"
+      "delete_failed": "Không xóa được lộ trình học tập",
+      "course_settings_saved": "Đã lưu cài đặt khóa học",
+      "group_added": "Đã thêm nhóm. Các thành viên đang được ghi danh ngầm.",
+      "group_removed": "Đã xóa nhóm"
     },
     "landing": {
       "page_builder": "Trình tạo trang",
@@ -9810,6 +9999,119 @@
     },
     "preview": {
       "courses_heading": "Các khóa học trong lộ trình này"
+    },
+    "course_settings": {
+      "save": "Lưu",
+      "cancel": "Hủy",
+      "menu": {
+        "label": "Tùy chọn khóa học",
+        "requirement": "Điều kiện hoàn thành",
+        "due_date": "Hạn hoàn thành",
+        "hide": "Ẩn khỏi người học",
+        "show": "Hiển thị cho người học"
+      },
+      "chip": {
+        "hidden": "Đã ẩn",
+        "course_unpublished": "Khóa học chưa xuất bản",
+        "progress": "Hoàn thành khi đạt {percent}% tiến độ",
+        "exercise": "Đạt {exercise}",
+        "progress_and_exercise": "{percent}% tiến độ và đạt {exercise}",
+        "none": "Tùy chọn",
+        "due_on": "Hạn {date}",
+        "due_after_enrolment": "Hạn sau {days} ngày kể từ khi tham gia",
+        "due_after_unlock": "Hạn sau {days} ngày kể từ khi mở",
+        "needs_attention": "Cần chú ý",
+        "needs_attention_hint": "Bài tập bắt buộc không còn trong khóa học này, nên hệ thống tính theo việc hoàn thành khóa học. Hãy chọn bài tập khác."
+      },
+      "requirement": {
+        "title": "Điều kiện hoàn thành",
+        "description": "Chọn những gì người học cần làm trong {course} để được tính trong lộ trình này. Cài đặt này chỉ áp dụng trong lộ trình này.",
+        "kind": {
+          "course_completion": "Hoàn thành khóa học",
+          "progress": "Đạt một mức tiến độ",
+          "exercise": "Đạt một bài tập",
+          "progress_and_exercise": "Đạt một mức tiến độ và đạt một bài tập",
+          "none": "Không yêu cầu"
+        },
+        "kind_description": {
+          "course_completion": "Hoàn thành mọi bài học và bài tập bắt buộc.",
+          "progress": "Được tính khi người học đạt tỷ lệ phần trăm bạn đặt.",
+          "exercise": "Được tính khi người học đạt bài tập bạn chọn.",
+          "progress_and_exercise": "Phải đáp ứng cả hai.",
+          "none": "Tùy chọn. Được tính là hoàn thành khi người học mở khóa học."
+        },
+        "min_progress": "Tiến độ cần đạt (%)",
+        "exercise": "Bài tập cần đạt",
+        "exercise_placeholder": "Chọn một bài tập",
+        "no_exercises": "Khóa học này chưa có bài tập nào.",
+        "pass_threshold": "Điểm đạt (%)",
+        "pass_threshold_helper": "Để trống để dùng điểm đạt riêng của bài tập."
+      },
+      "due": {
+        "title": "Hạn hoàn thành",
+        "description": "Đặt thời điểm người học cần hoàn thành {course} trong lộ trình này.",
+        "kind": {
+          "none": "Không có hạn",
+          "absolute": "Vào một ngày cụ thể",
+          "relative_to_enrolment": "Số ngày sau khi tham gia lộ trình",
+          "relative_to_unlock": "Số ngày sau khi khóa học mở"
+        },
+        "date": "Hạn hoàn thành",
+        "days": "Số ngày",
+        "reminder_hint": "Người học nhận email nhắc trước hạn và khi khóa học quá hạn. Đặt lịch nhắc trong cài đặt lộ trình."
+      },
+      "remove": {
+        "title": "Xóa {course} khỏi lộ trình này?",
+        "description": "Người học giữ quyền truy cập hiện có và tiến độ được giữ nguyên. Nếu bạn chỉ muốn người học không thấy khóa học, hãy ẩn nó: khóa học vẫn giữ vị trí và cài đặt.",
+        "hide_instead": "Ẩn thay vì xóa",
+        "confirm": "Xóa"
+      }
+    },
+    "share": {
+      "button": "Chia sẻ",
+      "title": "Chia sẻ {name}",
+      "description": "Chia sẻ liên kết hoặc mã QR để mọi người tham gia lộ trình này.",
+      "private_description": "Lộ trình này ở chế độ riêng tư. Liên kết chia sẻ là cách để những người ngoài danh mục tham gia.",
+      "link_title": "Liên kết chia sẻ",
+      "rotate_notice": "Tắt liên kết sẽ khiến nó ngừng hoạt động. Bật lại sẽ tạo liên kết mới, nên các bản sao của liên kết cũ sẽ không còn dùng được.",
+      "qr_title": "Mã QR",
+      "qr_description": "Quét mã để mở liên kết chia sẻ.",
+      "qr_alt": "Mã QR cho {name}",
+      "qr_download": "Tải PNG",
+      "qr_download_failed": "Không thể tải mã QR",
+      "qr_failed": "Không thể tạo mã QR"
+    },
+    "learner": {
+      "duration": {
+        "minutes": "{minutes} phút",
+        "hours": "{hours} giờ",
+        "hours_minutes": "{hours} giờ {minutes} phút"
+      },
+      "requirement": {
+        "none": "Tùy chọn — mở để được tính",
+        "progress": "Đạt {progress}% tiến độ",
+        "exercise": "Đạt {title} ({passThreshold}%)",
+        "progress_and_exercise": "Đạt {progress}% tiến độ và đạt {title} ({passThreshold}%)",
+        "attempts_exhausted": "Bạn đã dùng hết số lần làm {title}. Hãy liên hệ giảng viên để tiếp tục."
+      },
+      "due": {
+        "in_days": "{count, plural, one {Hạn sau # ngày} other {Hạn sau # ngày}}",
+        "in_hours": "{count, plural, one {Hạn sau # giờ} other {Hạn sau # giờ}}",
+        "overdue_days": "{count, plural, one {Quá hạn # ngày} other {Quá hạn # ngày}}",
+        "overdue_hours": "{count, plural, one {Quá hạn # giờ} other {Quá hạn # giờ}}"
+      },
+      "authors": "Bởi {names}",
+      "paused": {
+        "title": "Lộ trình này đang tạm dừng",
+        "description": "Lộ trình này đã được nhóm của bạn tạm dừng. Tiến độ của bạn được giữ nguyên.",
+        "badge": "Tạm dừng",
+        "course_locked": "Nhóm của bạn đã tạm dừng"
+      },
+      "unavailable": "Không khả dụng",
+      "next_due": "Hạn kế tiếp {date}",
+      "overdue_since": "Quá hạn từ {date}",
+      "unlock_hint": "Mỗi khóa học được mở khi bạn hoàn thành yêu cầu của khóa học trước nó.",
+      "unlocks_after_requirement": "Mở khi hoàn thành khóa học này: {requirement}"
     }
   },
   "verify": {

@@ -115,6 +115,7 @@ export type ListPathMembersRequestQuery = NonNullable<InferRequestType<ListPathM
 export type GetPathInviteLinkRequest = (typeof classroomio)['learning-path'][':pathId']['invite-link']['$get'];
 export type CreatePathInviteLinkRequest = (typeof classroomio)['learning-path'][':pathId']['invite-link']['$post'];
 export type TogglePathInviteLinkRequest = (typeof classroomio)['learning-path'][':pathId']['invite-link']['$patch'];
+export type ListCourseExercisesRequest = (typeof classroomio.course)[':courseId']['exercise']['$get'];
 export type UpdatePathCourseRequest =
   (typeof classroomio)['learning-path'][':pathId']['courses'][':courseId']['$patch'];
 export type MarkPathCourseOpenedRequest =
@@ -165,6 +166,8 @@ export type GetPathMemberDetailSuccess = Extract<InferResponseType<GetPathMember
 export type GetPathInviteLinkSuccess = Extract<InferResponseType<GetPathInviteLinkRequest>, { success: true }>;
 export type CreatePathInviteLinkSuccess = Extract<InferResponseType<CreatePathInviteLinkRequest>, { success: true }>;
 export type TogglePathInviteLinkSuccess = Extract<InferResponseType<TogglePathInviteLinkRequest>, { success: true }>;
+export type ListCourseExercisesSuccess = Extract<InferResponseType<ListCourseExercisesRequest>, { success: true }>;
+export type CourseExerciseOption = Pick<ListCourseExercisesSuccess['data'][number], 'id' | 'title'>;
 export type UpdatePathCourseSuccess = Extract<InferResponseType<UpdatePathCourseRequest>, { success: true }>;
 export type SetPathTagsSuccess = Extract<InferResponseType<SetPathTagsRequest>, { success: true }>;
 export type ListPathEnrollmentRulesSuccess = Extract<
@@ -263,3 +266,32 @@ export interface SetupStep {
   isCompleted: boolean;
   isCurrent: boolean;
 }
+
+/** A translation key plus its placeholder values, for an enrolment-source or group label. */
+export type PathMemberSourceLabel = { key: string; values?: { name: string } };
+/** How urgent a member's next due date is; `none` means nothing is due. */
+export type PathMemberDueTone = 'none' | 'upcoming' | 'due_soon' | 'overdue';
+
+export type UpdatePathSettingsRequest = (typeof classroomio)['learning-path'][':pathId']['settings']['$patch'];
+
+/** Page-local draft of the path Settings form. `tagIds` is saved through the tags endpoint, the rest through update. */
+export type PathSettingsDraft = {
+  name: string;
+  description: string;
+  coverImage: string;
+  coverImageAlt: string;
+  welcomeEmailMessage: string;
+  slug: string;
+  selfEnrollment: boolean;
+  sequentialUnlock: boolean;
+  isPublished: boolean;
+  isPrivate: boolean;
+  isPaused: boolean;
+  showAuthors: boolean;
+  showDuration: boolean;
+  durationMinutesOverride: number | null;
+  reminderDaysBefore: number[];
+  overdueReminderEveryDays: number;
+  overdueReminderLimit: number;
+  tagIds: string[];
+};

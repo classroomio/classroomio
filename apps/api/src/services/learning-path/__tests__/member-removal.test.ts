@@ -9,7 +9,8 @@ const mocks = vi.hoisted(() => ({
   getMemberById: vi.fn(),
   removeMember: vi.fn(),
   revokeLearningPathGrants: vi.fn(),
-  listLiveMemberSources: vi.fn()
+  listLiveMemberSources: vi.fn(),
+  getPathMemberDetail: vi.fn()
 }));
 
 const transactionClient = { id: 'test-transaction-client' };
@@ -29,10 +30,11 @@ vi.mock('@cio/db/queries/learning-path', () => ({
   getMemberById: mocks.getMemberById,
   removeMember: mocks.removeMember,
   revokeLearningPathGrants: mocks.revokeLearningPathGrants,
-  listLiveMemberSources: mocks.listLiveMemberSources
+  listLiveMemberSources: mocks.listLiveMemberSources,
+  getPathMemberDetail: mocks.getPathMemberDetail
 }));
 
-import { removePathMemberService } from '../member-management';
+import { getPathMemberDetailService, removePathMemberService } from '../member-management';
 
 const ORG_ID = '11111111-1111-1111-1111-111111111111';
 const PATH_ID = '22222222-2222-2222-2222-222222222222';
@@ -150,5 +152,33 @@ describe('removePathMemberService', () => {
 
     expect(mocks.listLiveMemberSources).toHaveBeenCalledWith(['member-6'], transactionClient);
     expect(mocks.removeMember).not.toHaveBeenCalled();
+  });
+});
+
+describe('getPathMemberDetailService', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.resolveLearningPath.mockResolvedValue({ id: PATH_ID, organizationId: ORG_ID });
+    mocks.assertCanManageLearningPath.mockResolvedValue(undefined);
+  });
+
+  it('adds how the member was enrolled', async () => {
+    const source = { source: 'RULE', ruleId: 'rule-1', ruleKind: 'COHORT', cohortId: 'cohort-1', cohortName: 'Sales' };
+    mocks.getPathMemberDetail.mockResolvedValue({ member: { id: 'member-1', profileId: 'profile-1' }, courses: [] });
+    mocks.listLiveMemberSources.mockResolvedValue(new Map([['member-1', [source]]]));
+
+    const detail = await getPathMemberDetailService(PATH_ID, 'profile-1', 'admin-1', ORG_ROLES);
+
+    expect(mocks.getPathMemberDetail).toHaveBeenCalledWith(PATH_ID, 'profile-1');
+    expect(detail.member).toEqual({ id: 'member-1', profileId: 'profile-1', sources: [source] });
+  });
+
+  it('returns 404 when the person is not on the path', async () => {
+    mocks.getPathMemberDetail.mockResolvedValue(null);
+
+    await expect(getPathMemberDetailService(PATH_ID, 'profile-9', 'admin-1', ORG_ROLES)).rejects.toMatchObject({
+      code: ErrorCodes.LEARNING_PATH_MEMBER_NOT_FOUND,
+      statusCode: 404
+    });
   });
 });

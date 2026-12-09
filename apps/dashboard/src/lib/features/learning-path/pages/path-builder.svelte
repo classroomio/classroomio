@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { DeleteModal, LearningEntityIcon } from '$features/ui';
+  import { LearningEntityIcon } from '$features/ui';
   import { snackbar } from '$features/ui/snackbar/store';
   import { t } from '$lib/utils/functions/translations';
   import { MachineEmptyCourses } from '@cio/ui/custom/animation';
@@ -8,6 +8,11 @@
   import { untrack } from 'svelte';
   import { learningPathApi, pathCoursesApi } from '../api';
   import { AddCourseToPathModal, CourseRow, UnlockToggle } from '../components';
+  import {
+    PathCourseDueDialog,
+    PathCourseRemoveDialog,
+    PathCourseRequirementDialog
+  } from '../components/course-settings';
   import type { LearningPathCourseItem, LearningPathDetail } from '../utils/types';
 
   interface Props {
@@ -20,7 +25,8 @@
 
   let courseItems = $state<LearningPathCourseItem[]>([]);
   let courseToRemove = $state<LearningPathCourseItem | null>(null);
-  let showDeleteModal = $state(false);
+  let requirementCourse = $state<LearningPathCourseItem | null>(null);
+  let dueCourse = $state<LearningPathCourseItem | null>(null);
   let isRemoving = $state(false);
   let isUpdatingUnlock = $state(false);
   // Seeded from the loaded path; the effect below keeps it in sync with later loads
@@ -37,9 +43,10 @@
     }
   });
 
-  const totalCourses = $derived(courseItems.length);
-  const totalLessons = $derived(courseItems.reduce((acc, c) => acc + (c.lessonsCount || 0), 0));
-  const totalExercises = $derived(courseItems.reduce((acc, c) => acc + (c.exercisesCount || 0), 0));
+  const visibleItems = $derived(courseItems.filter((course) => course.visibility === 'active'));
+  const totalCourses = $derived(visibleItems.length);
+  const totalLessons = $derived(visibleItems.reduce((acc, c) => acc + (c.lessonsCount || 0), 0));
+  const totalExercises = $derived(visibleItems.reduce((acc, c) => acc + (c.exercisesCount || 0), 0));
 
   function handleDndConsider(e: CustomEvent<{ items: LearningPathCourseItem[] }>) {
     courseItems = e.detail.items;
@@ -80,7 +87,22 @@
 
   function handleOpenRemoveDialog(course: LearningPathCourseItem) {
     courseToRemove = course;
-    showDeleteModal = true;
+  }
+
+  async function handleToggleVisibility(course: LearningPathCourseItem) {
+    await pathCoursesApi.updateCourseSettings(path.id, course.courseId, { isActive: !course.isActive });
+  }
+
+  async function handleHideInstead() {
+    if (!courseToRemove) return;
+
+    isRemoving = true;
+    const hidden = await pathCoursesApi.updateCourseSettings(path.id, courseToRemove.courseId, { isActive: false });
+    isRemoving = false;
+
+    if (hidden) {
+      courseToRemove = null;
+    }
   }
 
   async function handleConfirmRemove() {
@@ -93,14 +115,29 @@
       console.error('Failed to remove course from learning path:', err);
       snackbar.error();
     } finally {
-      showDeleteModal = false;
       courseToRemove = null;
       isRemoving = false;
     }
   }
 </script>
 
-<DeleteModal bind:open={showDeleteModal} onDelete={handleConfirmRemove} isLoading={isRemoving} />
+{#if courseToRemove}
+  <PathCourseRemoveDialog
+    course={courseToRemove}
+    isWorking={isRemoving}
+    onHide={handleHideInstead}
+    onRemove={handleConfirmRemove}
+    onClose={() => (courseToRemove = null)}
+  />
+{/if}
+
+{#if requirementCourse}
+  <PathCourseRequirementDialog pathId={path.id} course={requirementCourse} onClose={() => (requirementCourse = null)} />
+{/if}
+
+{#if dueCourse}
+  <PathCourseDueDialog pathId={path.id} course={dueCourse} {sequentialUnlock} onClose={() => (dueCourse = null)} />
+{/if}
 
 <div class="w-full pb-12">
   <!-- Stats row matching Course lessons.svelte -->
@@ -173,7 +210,15 @@
       class="space-y-2.5 px-1 py-1 {reorder ? 'cursor-grab active:cursor-grabbing' : ''}"
     >
       {#each courseItems as course, index (course.id)}
-        <CourseRow {course} order={index + 1} {reorder} onRemove={handleOpenRemoveDialog} />
+        <CourseRow
+          {course}
+          order={index + 1}
+          {reorder}
+          onRemove={handleOpenRemoveDialog}
+          onEditRequirement={(selected) => (requirementCourse = selected)}
+          onEditDueDate={(selected) => (dueCourse = selected)}
+          onToggleVisibility={handleToggleVisibility}
+        />
       {/each}
     </div>
   {/if}

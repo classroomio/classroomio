@@ -4,6 +4,7 @@
   import * as ButtonGroup from '@cio/ui/base/button-group';
   import * as DropdownMenu from '@cio/ui/base/dropdown-menu';
   import ExternalLinkIcon from '@lucide/svelte/icons/external-link';
+  import Share2Icon from '@lucide/svelte/icons/share-2';
   import EllipsisVerticalIcon from '@lucide/svelte/icons/ellipsis-vertical';
   import { Button } from '@cio/ui/base/button';
   import { page } from '$app/state';
@@ -19,6 +20,7 @@
   import type { LearningPathDetail } from '../utils/types';
   import CheckSquareIcon from '@lucide/svelte/icons/check-square';
   import PathContextMenuContent from './path-context-menu-content.svelte';
+  import { PathShareDialog } from './share';
 
   interface Props {
     path: LearningPathDetail | null;
@@ -37,6 +39,7 @@
 
   let viewAsStudentOpen = $state(false);
   let viewPathSiteUnpublishedOpen = $state(false);
+  let shareOpen = $state(false);
 
   const activeTabTitle = $derived.by(() => {
     const pathname = page.url.pathname;
@@ -110,6 +113,17 @@
     {/if}
 
     {#if path}
+      <Button
+        variant="outline"
+        size="sm"
+        onclick={() => (shareOpen = true)}
+        aria-label={$t('learningPath.share.button')}
+        testId="path-header-share"
+      >
+        <Share2Icon size={14} />
+        <span class="hidden sm:inline">{$t('learningPath.share.button')}</span>
+      </Button>
+
       <ButtonGroup.Root>
         <Button
           variant="outline"
@@ -157,3 +171,7 @@
 />
 
 <ViewPathSiteUnpublishedModal bind:open={viewPathSiteUnpublishedOpen} {path} currentOrgDomain={$currentOrgDomain} />
+
+{#if path}
+  <PathShareDialog bind:open={shareOpen} pathId={path.id} pathName={path.name} isPrivate={path.isPrivate} />
+{/if}

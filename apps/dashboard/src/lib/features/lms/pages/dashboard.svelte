@@ -7,6 +7,7 @@
   import { IconButton } from '@cio/ui/custom/icon-button';
   import { CourseCard, LearningPathCard, type CourseCardLabels, type LearningPathCardLabels } from '@cio/ui';
   import { learnerPathStore } from '$features/learning-path/api/learning-path.svelte';
+  import PathStatusLine from '$features/learning-path/components/path-status-line.svelte';
   import { enrolledApi } from '$features/lms/api/enrolled.svelte';
   import { lmsExercisesApi } from '$features/lms/api/exercises.svelte';
   import { locale, t } from '$lib/utils/functions/translations';
@@ -404,6 +405,7 @@
             name={path.name}
             description={path.description ?? ''}
             coverImage={path.coverImage}
+            coverImageAlt={path.coverImageAlt}
             courseCount={path.totalItems}
             previewCourses={path.previewCourses}
             progressPercent={path.progress}
@@ -411,7 +413,11 @@
             certificateEarned={learnerPathStore.hasPathCertificate(path.id)}
             isLMS={true}
             labels={pathLabels}
-          />
+          >
+            {#snippet footer()}
+              <PathStatusLine isPaused={path.isPaused} nextDueAt={path.nextDueAt} />
+            {/snippet}
+          </LearningPathCard>
         {/each}
         {#each currentLearningCards.courses as course}
           <CourseCard

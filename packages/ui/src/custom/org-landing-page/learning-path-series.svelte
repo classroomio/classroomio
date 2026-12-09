@@ -5,6 +5,7 @@
   import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
   import ChevronUpIcon from '@lucide/svelte/icons/chevron-up';
   import LockIcon from '@lucide/svelte/icons/lock';
+  import { defaultLearningPathDurationLabel } from './landing-page-utils';
 
   interface Props {
     variant: OrgLandingPageTheme;
@@ -62,8 +63,35 @@
                 >
                   {labels?.seriesCourseLabel?.(index + 1) ?? `Course ${index + 1}`} · {labels?.seriesLessonsCount?.(
                     course.lessonCount ?? course.lessonOutlines.length
-                  ) ?? `${course.lessonCount ?? course.lessonOutlines.length} lessons`}
+                  ) ?? `${course.lessonCount ?? course.lessonOutlines.length} lessons`}{#if course.durationMinutes}
+                    · {(labels?.durationLabel ?? defaultLearningPathDurationLabel)(course.durationMinutes)}{/if}
                 </span>
+                {#if course.authors && course.authors.length > 0}
+                  <div class="ui:mt-2 ui:flex ui:items-center ui:gap-2 ui:text-xs ui:text-[var(--landing-fg-muted)]">
+                    <div class="ui:flex ui:-space-x-1.5">
+                      {#each course.authors.slice(0, 3) as author, authorIndex (authorIndex)}
+                        {#if author.avatarUrl}
+                          <img
+                            src={author.avatarUrl}
+                            alt=""
+                            class="ui:size-5 ui:rounded-full ui:object-cover ui:ring-2 ui:ring-[var(--landing-card)]"
+                          />
+                        {:else}
+                          <span
+                            class="ui:inline-flex ui:size-5 ui:items-center ui:justify-center ui:rounded-full ui:bg-[var(--landing-accent)]/15 ui:text-[10px] ui:font-semibold ui:text-[var(--landing-accent)] ui:ring-2 ui:ring-[var(--landing-card)]"
+                          >
+                            {author.name.charAt(0).toUpperCase()}
+                          </span>
+                        {/if}
+                      {/each}
+                    </div>
+                    <span>
+                      {(labels?.seriesAuthorsLabel ?? ((names: string) => `By ${names}`))(
+                        course.authors.map((author) => author.name).join(', ')
+                      )}
+                    </span>
+                  </div>
+                {/if}
                 {#if course.description}
                   <p class="ui:text-sm ui:text-[var(--landing-fg-muted)] ui:mt-2 ui:leading-relaxed">
                     {course.description}

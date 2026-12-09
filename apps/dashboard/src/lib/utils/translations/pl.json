@@ -1260,7 +1260,17 @@
         "convert_confirm_title": "Przekonwertować ten kurs?",
         "convert_confirm_body": "Pakiet pozostanie pierwszym elementem, a treść powróci do nawigacji. Tej czynności nie można cofnąć.",
         "enroll_only_in_learning_path": "Zapis tylko przez ścieżkę nauki",
-        "enroll_only_in_learning_path_desc": "Gdy włączone, uczniowie mogą zapisać się na ten kurs tylko przez ścieżkę nauki. Istniejące zapisy zostają zachowane."
+        "enroll_only_in_learning_path_desc": "Gdy włączone, uczniowie mogą zapisać się na ten kurs tylko przez ścieżkę nauki. Istniejące zapisy zostają zachowane.",
+        "cover_image_alt": {
+          "label": "Tekst alternatywny obrazu okładki",
+          "placeholder": "Opisz obraz",
+          "helper": "Odczytywany na głos przez czytniki ekranu. Zostaw puste, jeśli obraz jest dekoracyjny."
+        },
+        "estimated_minutes": {
+          "label": "Czas ukończenia (minuty)",
+          "placeholder": "Szacowany na podstawie treści",
+          "helper": "Zostaw puste, aby oszacować go na podstawie treści."
+        }
       },
       "analytics": {
         "title": "Analityka"
@@ -5349,8 +5359,8 @@
           "description": "Wyślij e-mail do studentów przed sesjami na żywo i gdy zmienią się szczegóły sesji."
         },
         "cohortReminder": {
-          "label": "Przypomnienia o celach kohorty",
-          "description": "Wyślij e-mail do studentów o nadchodzących lub zaległych celach nauki kohorty."
+          "label": "Przypomnienia o celach i terminach",
+          "description": "Wysyłaj uczestnikom e-maile o zbliżających się lub przekroczonych terminach celów kohorty i kursów w ścieżkach nauki."
         },
         "quizAssigned": {
           "label": "Przypisane ćwiczenie",
@@ -5392,8 +5402,8 @@
           "description": "E-maile powitalne wysyłane, gdy personel dodaje członków do kursów lub kohort."
         },
         "cohort": {
-          "heading": "Kohorta",
-          "description": "Przypomnienia o celach nauki kohorty i terminach."
+          "heading": "Kohorta i ścieżka nauki",
+          "description": "Przypomnienia o celach nauki kohort i terminach w ścieżkach nauki."
         },
         "course": {
           "heading": "Kurs",
@@ -5448,7 +5458,8 @@
         "sessionReminder": "Przypomnienie sesji na żywo",
         "sessionUpdated": "Zaktualizowano sesję na żywo",
         "submissionGraded": "Zgłoszenie ocenione",
-        "newsfeedPost": "Post w aktualnościach kursu"
+        "newsfeedPost": "Post w aktualnościach kursu",
+        "learningPathCourseDue": "Przypomnienie o terminie w ścieżce nauki"
       },
       "descriptions": {
         "studentCourseInvite": "Wysyłane, gdy zapraszasz kogoś na kurs.",
@@ -5462,7 +5473,8 @@
         "sessionReminder": "Wysłane przed zaplanowaną sesją na żywo.",
         "sessionUpdated": "Wysyłane, gdy zmienią się szczegóły sesji na żywo.",
         "newsfeedPost": "Wysyłane, gdy zostanie opublikowany nowy wpis dotyczący kursu.",
-        "studentProvePayment": "Wysyłane, gdy student musi przedstawić dowód wpłaty."
+        "studentProvePayment": "Wysyłane, gdy student musi przedstawić dowód wpłaty.",
+        "learningPathCourseDue": "Wysyłana, gdy zbliża się termin kursu w ścieżce nauki lub został on przekroczony."
       },
       "groups": {
         "enrollment": "Rejestracja",
@@ -5491,7 +5503,8 @@
         "status": "Stan",
         "score": "Wynik",
         "lesson_title": "Tytuł lekcji",
-        "post_content": "Opublikuj treść"
+        "post_content": "Opublikuj treść",
+        "path_name": "Nazwa ścieżki nauki"
       },
       "test_dialog": {
         "title": "Wyślij e-mail testowy",
@@ -9107,7 +9120,12 @@
       "hide_outline": "Ukryj plan lekcji",
       "preview_badge": "Podgląd",
       "unavailable": "Ta ścieżka nauki jest obecnie niedostępna do zapisu.",
-      "back_to_path": "Wróć do ścieżki nauki"
+      "back_to_path": "Wróć do ścieżki nauki",
+      "stat_duration": "do ukończenia"
+    },
+    "topics": {
+      "label": "Tematy",
+      "all": "Wszystkie tematy"
     }
   },
   "learningPath": {
@@ -9293,14 +9311,17 @@
         "all": "Cały postęp",
         "not_started": "Nie rozpoczęte",
         "in_progress": "W toku",
-        "completed": "Ukończono"
+        "completed": "Ukończono",
+        "overdue_only": "Tylko po terminie"
       },
       "table": {
         "learner": "Uczeń",
         "progress": "Postęp ścieżki",
         "current_course": "Aktualny kurs",
         "enrolled": "Zapisany",
-        "actions": "Działania"
+        "actions": "Działania",
+        "next_due": "Następny termin",
+        "enrolled_via": "Zapisano przez"
       },
       "badge": {
         "certificate_earned": "Certyfikat zdobyty",
@@ -9312,7 +9333,10 @@
         "confirm": "Czy na pewno chcesz usunąć {name} z tej ścieżki szkoleniowej? Zachowają dostęp do kursu i postępy.",
         "confirm_non_student": "Czy na pewno chcesz usunąć {name} z tej ścieżki? Ta osoba straci dostęp do zarządzania tą ścieżką.",
         "cancel": "Anuluj",
-        "yes": "Usuń"
+        "yes": "Usuń",
+        "held_by_group": "Zapisano przez grupę",
+        "enrolled_by_rule": "Ta osoba jest zapisana przez grupę. Usuń ją z grupy lub usuń grupę z tej ścieżki.",
+        "failed": "Nie udało się usunąć tej osoby. Spróbuj ponownie."
       },
       "change_role_to_tutor": "Zrób korepetytora",
       "change_role_to_student": "Zrób studenta",
@@ -9341,6 +9365,77 @@
         "bulk_enroll_failed": "Rejestracja w tle nie powiodła się",
         "bulk_enroll_lost": "Utracono śledzenie rejestracji w tle",
         "bulk_enroll_backgrounded": "Rejestracja nadal działa w tle. Odśwież Osoby, aby zobaczyć wyniki."
+      },
+      "tabs": {
+        "people": "Osoby",
+        "groups": "Grupy"
+      },
+      "source_filter": {
+        "all": "Wszystkie źródła",
+        "any_group": "Dowolna grupa"
+      },
+      "source": {
+        "direct": "Dodano bezpośrednio",
+        "invite_link": "Link z zaproszeniem",
+        "self_enroll": "Zapis własny",
+        "cohort": "Kohorta: {name}",
+        "cohort_unnamed": "Kohorta",
+        "all_learners": "Wszyscy uczestnicy"
+      },
+      "due": {
+        "overdue": "Po terminie",
+        "due_soon": "Termin wkrótce"
+      },
+      "detail": {
+        "completed_hint": "Ukończono oznacza, że wymaganie kursu w tej ścieżce jest spełnione.",
+        "due_on": "Termin: {date}",
+        "overdue_courses": "Kursy po terminie"
+      },
+      "groups": {
+        "title": "Grupy",
+        "description": "Zapisz kohortę lub wszystkich uczestników w Twojej organizacji. Osoby, które dołączą do grupy później, zostaną automatycznie dodane do tej ścieżki.",
+        "add_button": "Dodaj grupę",
+        "empty_title": "Brak grup",
+        "empty_description": "Dodaj kohortę, aby zapisać wszystkich jej członków naraz.",
+        "all_learners": "Wszyscy uczestnicy w organizacji",
+        "kind": {
+          "cohort": "Kohorta",
+          "all_learners": "Organizacja"
+        },
+        "member_count": "{count} {count, plural, one {członek} few {członków} many {członków} other {członka}}",
+        "view_members": "Zobacz osoby",
+        "sync_note": "Liczba członków aktualizuje się w tle po zmianie grupy.",
+        "table": {
+          "group": "Grupa",
+          "members": "Zapisani",
+          "added": "Dodano"
+        },
+        "add": {
+          "title": "Dodaj grupę",
+          "description": "Wszyscy członkowie grupy zostaną zapisani do tej ścieżki. Osoby, które dołączą do grupy później, zostaną dodane automatycznie.",
+          "kind_cohort": "Kohorta",
+          "kind_all_learners": "Wszyscy uczestnicy w organizacji",
+          "kind_all_learners_hint": "Każdy uczestnik w Twojej organizacji, także osoby, które dołączą później.",
+          "cohort_label": "Kohorta",
+          "cohort_placeholder": "Wybierz kohortę",
+          "cohort_loading": "Wczytywanie kohort…",
+          "no_cohorts": "Brak kohort do dodania. Wszystkie kohorty są już zapisane lub jeszcze żadna nie istnieje.",
+          "send_welcome_email": "Wyślij e-mail powitalny",
+          "sync_hint": "Zapisywanie odbywa się w tle, więc osoby i liczby mogą pojawić się z chwilą opóźnienia.",
+          "submit": "Dodaj grupę",
+          "exists": "Ta grupa jest już zapisana do ścieżki.",
+          "failed": "Nie udało się dodać grupy. Spróbuj ponownie."
+        },
+        "remove": {
+          "title": "Usuń grupę",
+          "description": "Usunąć {name} z tej ścieżki?",
+          "leaving": "{count, plural, one {# osoba opuści} few {# osoby opuszczą} many {# osób opuści} other {# osoby opuści}} ścieżkę, ponieważ ta grupa jest ich jedyną drogą dostępu.",
+          "none_leaving": "Nikt nie opuści ścieżki. Każdy w tej grupie ma inną drogę dostępu.",
+          "staying": "{count, plural, one {# osoba pozostaje} few {# osoby pozostają} many {# osób pozostaje} other {# osoby pozostaje}} zapisanych w inny sposób.",
+          "progress_kept": "Osoby, które odejdą, zachowują swoje postępy. Działanie odbywa się w tle.",
+          "confirm": "Usuń grupę",
+          "failed": "Nie udało się usunąć grupy. Spróbuj ponownie."
+        }
       }
     },
     "analytics": {
@@ -9367,7 +9462,17 @@
         "in_progress": "w toku",
         "drop": "{count} {count, plural, one {uczeń} few {uczniowie} many {uczniów} other {uczniów}} odpadli po kursie {n}",
         "biggest_drop": "największy spadek",
-        "certificates": "Przyznano {count} {count, plural, one {certyfikat} few {certyfikaty} many {certyfikatów} other {certyfikatów}}"
+        "certificates": "Przyznano {count} {count, plural, one {certyfikat} few {certyfikaty} many {certyfikatów} other {certyfikatów}}",
+        "overdue": "Po terminie: {count}",
+        "blocked": "Zablokowani: {count}",
+        "blocked_hint": "Wykorzystano wszystkie próby wymaganego ćwiczenia bez zaliczenia.",
+        "requirement": {
+          "course_completion": "Ukończ kurs",
+          "progress": "Osiągnij postęp",
+          "exercise": "Zalicz ćwiczenie",
+          "progress_and_exercise": "Postęp i ćwiczenie",
+          "none": "Opcjonalne"
+        }
       },
       "stuck": {
         "title": "Gdzie uczniowie utknęli",
@@ -9406,6 +9511,16 @@
       "empty_desc": "Zapisz uczniów na tę ścieżkę, a ich postępy pojawią się tutaj.",
       "export": {
         "status": "Status"
+      },
+      "export_report": "Eksportuj raport (CSV)",
+      "export_failed": "Nie udało się wyeksportować raportu. Spróbuj ponownie.",
+      "path_section": {
+        "title": "Postęp w ścieżce",
+        "subtitle": "Terminy, wymagania kursów i pełny raport dla tej ścieżki."
+      },
+      "overdue": {
+        "title": "Po terminie",
+        "description": "uczestników z kursem ścieżki po terminie"
       }
     },
     "landing_editor": {
@@ -9433,6 +9548,15 @@
       "email_message_placeholder": "np. Gratulacje z okazji ukończenia ścieżki edukacyjnej!",
       "editor": {
         "title": "Projekt certyfikatu"
+      },
+      "award": {
+        "legend": "Gdy uczestnik ukończy tę ścieżkę, przyznaj",
+        "desc": "Zapisywane od razu po wyborze.",
+        "path_and_courses": "Certyfikat ścieżki i własny certyfikat każdego kursu",
+        "path_only": "Tylko certyfikat ścieżki",
+        "path_only_note": "Kursy ukończone w tej ścieżce nie wydają własnego certyfikatu. Uczestnicy, którzy dotrą do kursu także inną drogą, np. przez bezpośredni zapis, kohortę lub inną ścieżkę przyznającą certyfikaty kursów, nadal otrzymają certyfikat tego kursu.",
+        "saved": "Zapisano wybór certyfikatu",
+        "save_failed": "Nie udało się zapisać wyboru certyfikatu"
       }
     },
     "settings": {
@@ -9458,7 +9582,10 @@
         "desc": "Jeśli dodasz okładkę, powinna mieć co najmniej 280 x 200.",
         "replace": "Zamień",
         "reset": "Resetuj",
-        "alt": "Osłona ścieżki"
+        "alt": "Osłona ścieżki",
+        "alt_label": "Opis obrazu okładki",
+        "alt_placeholder": "Opisz, co przedstawia obraz",
+        "alt_helper": "Odczytywany przez czytniki ekranu wszędzie tam, gdzie wyświetlana jest okładka. Zostaw puste, jeśli obraz jest dekoracyjny."
       },
       "welcome_email": {
         "legend": "E-mail powitalny",
@@ -9476,7 +9603,9 @@
         "access": "Gdy wyłączone, uczniowie mogą dołączyć tylko przez link z zaproszeniem lub po dodaniu z {people}.",
         "access_people": "Osoby",
         "enabled": "Włączone",
-        "disabled": "Wyłączone"
+        "disabled": "Wyłączone",
+        "private_note": "Ta ścieżka jest prywatna, więc uczestnicy nie mogą zapisać się z katalogu. Dołączają przez link do udostępniania lub gdy ich dodasz.",
+        "private_courses_error": "Samodzielnego zapisu nie można włączyć, gdy ścieżka zawiera kursy prywatne."
       },
       "publishing": {
         "legend": "Publikacja",
@@ -9490,6 +9619,63 @@
         "delete_button": "Usuń ścieżkę edukacyjną",
         "delete_title": "Usuń ścieżkę nauki",
         "delete_description": "Czy na pewno chcesz usunąć \"{name}\"? Tej akcji nie można cofnąć."
+      },
+      "save_failed": "Nie udało się zapisać ustawień ścieżki. Spróbuj ponownie.",
+      "topics": {
+        "legend": "Tematy",
+        "desc": "Oznacz ścieżkę tagami, aby odwiedzający mogli filtrować publiczny katalog ścieżek według tematu.",
+        "remove": "Usuń {name}",
+        "save_failed": "Ustawienia zapisano, ale nie udało się zapisać tematów. Spróbuj ponownie."
+      },
+      "visibility": {
+        "legend": "Widoczność",
+        "desc": "Wybierz, czy ta ścieżka ma być widoczna w Twoim katalogu.",
+        "private_label": "Prywatna",
+        "private_help": "Ukryta w katalogu, w Eksploruj i w wyszukiwaniu. Uczestnicy dołączają przez link do udostępniania lub gdy ich dodasz. Obecni członkowie zachowują dostęp.",
+        "share_link": "Link do udostępniania"
+      },
+      "access": {
+        "legend": "Dostęp",
+        "desc": "Wstrzymaj ścieżkę, aby na pewien czas ją zamknąć, nikogo nie usuwając.",
+        "pause_label": "Wstrzymaj dostęp",
+        "paused_since": "Wstrzymano od {date}",
+        "pause_pending": "Członkowie stracą dostęp przez tę ścieżkę po zapisaniu.",
+        "resume_pending": "Członkowie odzyskają dostęp po zapisaniu.",
+        "dialog": {
+          "title": "Wstrzymać dostęp do tej ścieżki?",
+          "description": "Członkowie pozostają zapisani, a ścieżkę możesz wznowić w dowolnym momencie.",
+          "progress_kept": "Członkowie zachowują swoje postępy, ale nie mogą otwierać kursów przez tę ścieżkę, dopóki jej nie wznowisz.",
+          "other_access": "Kursy, do których członek ma dostęp w inny sposób, np. przez bezpośredni zapis lub kohortę, pozostają otwarte.",
+          "reminders": "Gdy ścieżka jest wstrzymana, nie są wysyłane przypomnienia o terminach. Terminy się nie zmieniają.",
+          "save_to_apply": "Zapisz ustawienia, aby zastosować wstrzymanie.",
+          "cancel": "Anuluj",
+          "confirm": "Wstrzymaj dostęp"
+        }
+      },
+      "display": {
+        "legend": "Co widzą uczestnicy",
+        "desc": "Wybierz, co wyświetlać na stronie ścieżki, kartach ścieżek i stronie docelowej.",
+        "show_authors": "Pokaż autorów kursów",
+        "show_authors_help": "Pokaż tutorów każdego kursu, z imieniem i zdjęciem, na kartach kursów w tej ścieżce.",
+        "show_duration": "Pokaż czas trwania",
+        "show_duration_help": "Pokaż szacowany czas ukończenia ścieżki.",
+        "override_label": "Czas trwania w minutach",
+        "override_helper": "Zostaw puste, aby użyć sumy widocznych kursów: {duration}.",
+        "override_helper_none": "Zostaw puste, aby użyć sumy widocznych kursów. Żaden kurs nie ma jeszcze szacowanego czasu.",
+        "minutes": "{minutes} min",
+        "hours": "{hours} godz.",
+        "hours_minutes": "{hours} godz. {minutes} min"
+      },
+      "reminders": {
+        "legend": "Przypomnienia o terminach",
+        "desc": "E-maile wysyłane do uczestników dla kursów w tej ścieżce, które mają termin. Przypomnienie nie jest wysyłane, gdy kurs jest ukończony lub nadal zablokowany.",
+        "days_before_label": "Przypominaj przed terminem (dni)",
+        "days_before_helper": "Oddziel dni przecinkami, np. 7, 1. Zostaw puste, aby nie wysyłać.",
+        "days_before_invalid": "Podaj pełne dni od 1 do 365, oddzielone przecinkami, maksymalnie 10 wartości.",
+        "overdue_every_label": "Przypomnienie o przekroczeniu terminu co (dni)",
+        "overdue_every_helper": "Pierwsze przypomnienie o przekroczeniu terminu zostanie wysłane następnego dnia po terminie.",
+        "overdue_limit_label": "Przypomnienia o przekroczeniu terminu na kurs",
+        "overdue_limit_helper": "Maksymalna liczba przypomnień o przekroczeniu terminu, jaką uczestnik otrzyma dla jednego kursu. Ustaw 0, aby nie wysyłać."
       }
     },
     "legacy": {
@@ -9681,7 +9867,10 @@
       "landing_save_failed": "Nie udało się zapisać strony docelowej",
       "link_generated": "Link z zaproszeniem wygenerowany i skopiowany do schowka",
       "settings_saved": "Ustawienia ścieżki nauki zaktualizowane",
-      "delete_failed": "Nie udało się usunąć ścieżki szkoleniowej"
+      "delete_failed": "Nie udało się usunąć ścieżki szkoleniowej",
+      "course_settings_saved": "Zapisano ustawienia kursu",
+      "group_added": "Dodano grupę. Jej członkowie są zapisywani w tle.",
+      "group_removed": "Usunięto grupę"
     },
     "landing": {
       "page_builder": "Kreator stron",
@@ -9810,6 +9999,119 @@
     },
     "preview": {
       "courses_heading": "Kursy w tej ścieżce"
+    },
+    "course_settings": {
+      "save": "Zapisz",
+      "cancel": "Anuluj",
+      "menu": {
+        "label": "Opcje kursu",
+        "requirement": "Co oznacza ukończenie",
+        "due_date": "Termin",
+        "hide": "Ukryj przed uczestnikami",
+        "show": "Pokaż uczestnikom"
+      },
+      "chip": {
+        "hidden": "Ukryty",
+        "course_unpublished": "Kurs nieopublikowany",
+        "progress": "Ukończony przy postępie {percent}%",
+        "exercise": "Zalicz: {exercise}",
+        "progress_and_exercise": "Postęp {percent}% i zalicz: {exercise}",
+        "none": "Opcjonalne",
+        "due_on": "Termin: {date}",
+        "due_after_enrolment": "Termin: {days} dni po dołączeniu",
+        "due_after_unlock": "Termin: {days} dni po otwarciu",
+        "needs_attention": "Wymaga uwagi",
+        "needs_attention_hint": "Wymagane ćwiczenie nie należy już do tego kursu, więc liczy się ukończenie kursu. Wybierz inne ćwiczenie."
+      },
+      "requirement": {
+        "title": "Co oznacza ukończenie",
+        "description": "Wybierz, co uczestnik musi zrobić w kursie {course}, aby został zaliczony w tej ścieżce. Dotyczy to tylko tej ścieżki.",
+        "kind": {
+          "course_completion": "Ukończyć kurs",
+          "progress": "Osiągnąć poziom postępu",
+          "exercise": "Zaliczyć ćwiczenie",
+          "progress_and_exercise": "Osiągnąć poziom postępu i zaliczyć ćwiczenie",
+          "none": "Nic nie jest wymagane"
+        },
+        "kind_description": {
+          "course_completion": "Wszystkie wymagane lekcje i ćwiczenia są ukończone.",
+          "progress": "Zalicza się, gdy uczestnik osiągnie ustawiony procent.",
+          "exercise": "Zalicza się, gdy uczestnik zaliczy wybrane ćwiczenie.",
+          "progress_and_exercise": "Oba warunki muszą być spełnione.",
+          "none": "Opcjonalne. Zalicza się jako ukończone, gdy uczestnik je otworzy."
+        },
+        "min_progress": "Wymagany postęp (%)",
+        "exercise": "Ćwiczenie do zaliczenia",
+        "exercise_placeholder": "Wybierz ćwiczenie",
+        "no_exercises": "Ten kurs nie ma jeszcze ćwiczeń.",
+        "pass_threshold": "Próg zaliczenia (%)",
+        "pass_threshold_helper": "Zostaw puste, aby użyć progu zaliczenia samego ćwiczenia."
+      },
+      "due": {
+        "title": "Termin",
+        "description": "Ustaw, do kiedy uczestnicy powinni ukończyć kurs {course} w tej ścieżce.",
+        "kind": {
+          "none": "Bez terminu",
+          "absolute": "W wybranym dniu",
+          "relative_to_enrolment": "Dni po dołączeniu do ścieżki",
+          "relative_to_unlock": "Dni po otwarciu kursu"
+        },
+        "date": "Termin",
+        "days": "Liczba dni",
+        "reminder_hint": "Uczestnicy otrzymują przypomnienia e-mailem przed terminem oraz gdy kurs jest po terminie. Harmonogram ustawisz w ustawieniach ścieżki."
+      },
+      "remove": {
+        "title": "Usunąć kurs {course} z tej ścieżki?",
+        "description": "Uczestnicy zachowują dotychczasowy dostęp, a ich postępy zostają zachowane. Jeśli chcesz tylko, aby uczestnicy go nie widzieli, ukryj go zamiast usuwać: zachowa swoje miejsce i ustawienia.",
+        "hide_instead": "Ukryj zamiast tego",
+        "confirm": "Usuń"
+      }
+    },
+    "share": {
+      "button": "Udostępnij",
+      "title": "Udostępnij: {name}",
+      "description": "Udostępnij link lub kod QR, aby inni mogli dołączyć do tej ścieżki.",
+      "private_description": "Ta ścieżka jest prywatna. Link do udostępniania to sposób, w jaki dołączają osoby spoza katalogu.",
+      "link_title": "Link do udostępniania",
+      "rotate_notice": "Wyłączenie linku sprawia, że przestaje działać. Ponowne włączenie tworzy nowy link, więc kopie starego linku przestaną działać.",
+      "qr_title": "Kod QR",
+      "qr_description": "Zeskanowanie kodu otwiera link do udostępniania.",
+      "qr_alt": "Kod QR dla: {name}",
+      "qr_download": "Pobierz PNG",
+      "qr_download_failed": "Nie udało się pobrać kodu QR",
+      "qr_failed": "Nie udało się utworzyć kodu QR"
+    },
+    "learner": {
+      "duration": {
+        "minutes": "{minutes} min",
+        "hours": "{hours} godz.",
+        "hours_minutes": "{hours} godz. {minutes} min"
+      },
+      "requirement": {
+        "none": "Opcjonalne — otwórz, aby zaliczyć",
+        "progress": "Osiągnij postęp {progress}%",
+        "exercise": "Zalicz: {title} ({passThreshold}%)",
+        "progress_and_exercise": "Osiągnij postęp {progress}% i zalicz: {title} ({passThreshold}%)",
+        "attempts_exhausted": "Wykorzystano wszystkie próby w ćwiczeniu {title}. Skontaktuj się z instruktorem, aby kontynuować."
+      },
+      "due": {
+        "in_days": "{count, plural, one {Termin za # dzień} few {Termin za # dni} many {Termin za # dni} other {Termin za # dnia}}",
+        "in_hours": "{count, plural, one {Termin za # godzinę} few {Termin za # godziny} many {Termin za # godzin} other {Termin za # godziny}}",
+        "overdue_days": "{count, plural, one {Po terminie o # dzień} few {Po terminie o # dni} many {Po terminie o # dni} other {Po terminie o # dnia}}",
+        "overdue_hours": "{count, plural, one {Po terminie o # godzinę} few {Po terminie o # godziny} many {Po terminie o # godzin} other {Po terminie o # godziny}}"
+      },
+      "authors": "Autor: {names}",
+      "paused": {
+        "title": "Ta ścieżka jest wstrzymana",
+        "description": "Ta ścieżka została wstrzymana przez Twój zespół. Twoje postępy są zachowane.",
+        "badge": "Wstrzymana",
+        "course_locked": "Wstrzymane przez Twój zespół"
+      },
+      "unavailable": "Niedostępny",
+      "next_due": "Następny termin: {date}",
+      "overdue_since": "Po terminie od {date}",
+      "unlock_hint": "Każdy kurs odblokowuje się, gdy ukończysz to, czego wymaga poprzedni kurs.",
+      "unlocks_after_requirement": "Odblokuje się po ukończeniu tego kursu: {requirement}"
     }
   },
   "verify": {

@@ -1,4 +1,5 @@
 import type { PathDifficulty } from '../utils/types';
+import type { LearnerRequirement } from '../utils/learner-path-display';
 
 export type LearningPathView = 'grid' | 'list';
 export type CourseStatus = 'NOT_STARTED' | 'IN_PROGRESS' | 'COMPLETED';
@@ -53,4 +54,12 @@ export interface CourseInPathContext {
   currentPosition: number;
   next: CourseInPathNextInfo | null;
   isPathComplete: boolean;
+  isPaused: boolean;
+  current: CourseInPathCurrentInfo;
+}
+
+export interface CourseInPathCurrentInfo {
+  requirement: LearnerRequirement | null;
+  dueAt: string | null;
+  isComplete: boolean;
 }

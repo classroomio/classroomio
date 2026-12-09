@@ -3,6 +3,7 @@
   import type { LearningPathHero, LearningPathLandingPageLabels, OrgLandingPageTheme } from './types';
   import LandingButton from './landing-button.svelte';
   import SafeHtmlContent from '../safe-html-content/safe-html-content.svelte';
+  import { defaultLearningPathDurationLabel } from './landing-page-utils';
   import { courseLandingTokens } from './course-landing-page.tokens';
   import CheckIcon from '@lucide/svelte/icons/check';
   import StarIcon from '@lucide/svelte/icons/star';
@@ -19,6 +20,10 @@
   let { variant, hero, labels, navigation }: Props = $props();
 
   const t = $derived(courseLandingTokens(variant));
+
+  const durationLabel = $derived(
+    hero.durationMinutes ? (labels?.durationLabel ?? defaultLearningPathDurationLabel)(hero.durationMinutes) : ''
+  );
 
   const NAV_FRAMES: Partial<Record<OrgLandingPageTheme, { outer: string; inner: string }>> = {
     minimal: { outer: 'ui:relative ui:px-4 ui:pt-4', inner: 'ui:relative ui:max-w-[1200px] ui:mx-auto' },
@@ -181,7 +186,6 @@
             {/if}
           </div>
 
-          <!-- Hero Stats Row (No Hours!) -->
           <div
             class="ui:flex ui:flex-wrap ui:gap-x-10 ui:gap-y-6 ui:pt-8 ui:mt-4 ui:border-t ui:border-[var(--landing-border)]"
           >
@@ -193,6 +197,17 @@
                 {labels?.statCoursesLabel ?? 'courses in series'}
               </span>
             </div>
+
+            {#if durationLabel}
+              <div class="ui:flex ui:flex-col">
+                <span class={t.socialProofValue}>
+                  {durationLabel}
+                </span>
+                <span class="{t.socialProofLabel} ui:mt-0.5">
+                  {labels?.statDurationLabel ?? 'to complete'}
+                </span>
+              </div>
+            {/if}
 
             <div class="ui:flex ui:flex-col">
               <span class={t.socialProofValue}>

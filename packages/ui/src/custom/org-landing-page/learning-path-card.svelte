@@ -3,7 +3,12 @@
   import LayersIcon from '@lucide/svelte/icons/layers';
   import UsersIcon from '@lucide/svelte/icons/users';
   import AwardIcon from '@lucide/svelte/icons/award';
-  import { defaultEnrolledLabel, defaultLearningPathCourseCountLabel } from './landing-page-utils';
+  import ClockIcon from '@lucide/svelte/icons/clock';
+  import {
+    defaultEnrolledLabel,
+    defaultLearningPathCourseCountLabel,
+    defaultLearningPathDurationLabel
+  } from './landing-page-utils';
   import { safeHref } from './safe-href';
   import LearningPathFan from '../learning-path-card/learning-path-fan.svelte';
   import { DEFAULT_LEARNING_PATH_BANNER_IMAGE } from '../learning-path-card/constants';
@@ -28,6 +33,12 @@
   const fanLayout = $derived(getFanLayout(path.courseCount ?? 0, path.previewCourses ?? [], false));
 
   const resolvedEnrolledLabel = $derived(labels?.enrolledLabel ?? defaultEnrolledLabel);
+
+  const durationLabel = $derived(
+    path.durationMinutes
+      ? (labels?.learningPathDurationLabel ?? defaultLearningPathDurationLabel)(path.durationMinutes)
+      : ''
+  );
 
   function formatCurrency(cost?: number, currency = 'USD') {
     if (!cost) return labels?.freeLabel ?? 'Free';
@@ -66,7 +77,7 @@
       <div class="ui:aspect-video ui:w-full ui:overflow-hidden">
         <img
           src={path.logo || DEFAULT_LEARNING_PATH_BANNER_IMAGE}
-          alt={path.title}
+          alt={path.logo ? (path.coverImageAlt ?? '') : ''}
           loading="lazy"
           class="ui:h-full ui:w-full ui:object-cover"
         />
@@ -100,6 +111,12 @@
             <LayersIcon class="ui:size-4" />
             {courseCountLabel}
           </span>
+          {#if durationLabel}
+            <span class="ui:flex ui:items-center ui:gap-1.5">
+              <ClockIcon class="ui:size-4" />
+              {durationLabel}
+            </span>
+          {/if}
           {#if path.totalStudents}
             <span class="ui:flex ui:items-center ui:gap-1.5">
               <UsersIcon class="ui:size-4" />

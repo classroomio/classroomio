@@ -1260,7 +1260,17 @@
         "convert_confirm_title": "Convertir ce cours ?",
         "convert_confirm_body": "Le module reste le premier élément et le contenu réapparaît dans la navigation. Cette action est irréversible.",
         "enroll_only_in_learning_path": "S'inscrire uniquement via un parcours d'apprentissage",
-        "enroll_only_in_learning_path_desc": "Lorsque cette option est activée, les apprenants ne peuvent s'inscrire à ce cours que via un parcours d'apprentissage. Les inscriptions existantes sont conservées."
+        "enroll_only_in_learning_path_desc": "Lorsque cette option est activée, les apprenants ne peuvent s'inscrire à ce cours que via un parcours d'apprentissage. Les inscriptions existantes sont conservées.",
+        "cover_image_alt": {
+          "label": "Texte alternatif de l'image de couverture",
+          "placeholder": "Décrivez l'image",
+          "helper": "Lu à voix haute par les lecteurs d'écran. Laissez vide si l'image est purement décorative."
+        },
+        "estimated_minutes": {
+          "label": "Durée pour terminer (minutes)",
+          "placeholder": "Estimée d'après le contenu",
+          "helper": "Laissez vide pour l'estimer d'après le contenu."
+        }
       },
       "analytics": {
         "title": "Analytique"
@@ -5349,8 +5359,8 @@
           "description": "Envoyer un e-mail aux étudiants avant les sessions en direct et lors des changements de détails."
         },
         "cohortReminder": {
-          "label": "Rappels d'objectifs de cohorte",
-          "description": "Envoyer un e-mail aux étudiants concernant les objectifs d'apprentissage à venir ou en retard."
+          "label": "Rappels d'objectifs et d'échéances",
+          "description": "Envoie un e-mail aux étudiants au sujet des objectifs de cohorte et des cours de parcours d'apprentissage à venir ou en retard."
         },
         "quizAssigned": {
           "label": "Exercice assigné",
@@ -5392,8 +5402,8 @@
           "description": "E-mails de bienvenue envoyés lorsque le personnel ajoute des membres à des cours ou cohortes."
         },
         "cohort": {
-          "heading": "Cohorte",
-          "description": "Rappels concernant les objectifs d'apprentissage et les échéances de la cohorte."
+          "heading": "Cohorte et parcours d'apprentissage",
+          "description": "Rappels sur les objectifs d'apprentissage de la cohorte et les échéances des parcours d'apprentissage."
         },
         "course": {
           "heading": "Cours",
@@ -5448,7 +5458,8 @@
         "sessionReminder": "Rappel de session en direct",
         "sessionUpdated": "Session en direct mise à jour",
         "submissionGraded": "Soumission notée",
-        "newsfeedPost": "Publication du fil d'actualité du cours"
+        "newsfeedPost": "Publication du fil d'actualité du cours",
+        "learningPathCourseDue": "Rappel d'échéance du parcours d'apprentissage"
       },
       "descriptions": {
         "studentCourseInvite": "Envoyé lorsque vous invitez quelqu'un à un cours.",
@@ -5462,7 +5473,8 @@
         "sessionReminder": "Envoyé avant une session en direct programmée.",
         "sessionUpdated": "Envoyé lorsque les détails de la session en direct changent.",
         "newsfeedPost": "Envoyé lorsqu'un nouveau message de cours est publié.",
-        "studentProvePayment": "Envoyé lorsqu'un étudiant doit fournir une preuve de paiement."
+        "studentProvePayment": "Envoyé lorsqu'un étudiant doit fournir une preuve de paiement.",
+        "learningPathCourseDue": "Envoyé lorsqu'un cours d'un parcours d'apprentissage arrive bientôt à échéance ou est en retard."
       },
       "groups": {
         "enrollment": "Inscription",
@@ -5491,7 +5503,8 @@
         "status": "Statut",
         "score": "Score",
         "lesson_title": "Titre de la leçon",
-        "post_content": "Publier du contenu"
+        "post_content": "Publier du contenu",
+        "path_name": "Nom du parcours d'apprentissage"
       },
       "test_dialog": {
         "title": "Envoyer un e-mail de test",
@@ -9107,7 +9120,12 @@
       "hide_outline": "Masquer le plan des leçons",
       "preview_badge": "Aperçu",
       "unavailable": "Ce parcours n’est pas disponible pour inscription.",
-      "back_to_path": "Retour au parcours"
+      "back_to_path": "Retour au parcours",
+      "stat_duration": "pour terminer"
+    },
+    "topics": {
+      "label": "Thèmes",
+      "all": "Tous les thèmes"
     }
   },
   "learningPath": {
@@ -9293,14 +9311,17 @@
         "all": "Tous les progrès",
         "not_started": "Pas commencé",
         "in_progress": "En cours",
-        "completed": "Terminé"
+        "completed": "Terminé",
+        "overdue_only": "En retard uniquement"
       },
       "table": {
         "learner": "Étudiant",
         "progress": "Progression du chemin",
         "current_course": "Cours actuel",
         "enrolled": "Inscrit",
-        "actions": "Actions"
+        "actions": "Actions",
+        "next_due": "Prochaine échéance",
+        "enrolled_via": "Inscrit via"
       },
       "badge": {
         "certificate_earned": "Certificat obtenu",
@@ -9312,7 +9333,10 @@
         "confirm": "Êtes-vous sûr de vouloir supprimer {name} de ce parcours de formation ? Ils conserveront leur accès aux cours et leur progression.",
         "confirm_non_student": "Voulez-vous vraiment retirer {name} de ce parcours ? Cette personne perdra l'accès à la gestion de ce parcours.",
         "cancel": "Annuler",
-        "yes": "Supprimer"
+        "yes": "Supprimer",
+        "held_by_group": "Inscrit via un groupe",
+        "enrolled_by_rule": "Cette personne est inscrite via un groupe. Retirez-la du groupe ou retirez le groupe de ce parcours.",
+        "failed": "Impossible de retirer cette personne. Réessayez."
       },
       "change_role_to_tutor": "Faire un tuteur",
       "change_role_to_student": "Faire étudiant",
@@ -9341,6 +9365,77 @@
         "bulk_enroll_failed": "Échec de l’inscription en arrière-plan",
         "bulk_enroll_lost": "Perte de trace de l'inscription en arrière-plan",
         "bulk_enroll_backgrounded": "L'inscription se déroule toujours en arrière-plan. Actualisez les personnes pour voir les résultats."
+      },
+      "tabs": {
+        "people": "Personnes",
+        "groups": "Groupes"
+      },
+      "source_filter": {
+        "all": "Toutes les sources",
+        "any_group": "N'importe quel groupe"
+      },
+      "source": {
+        "direct": "Ajouté directement",
+        "invite_link": "Lien d'invitation",
+        "self_enroll": "Inscription autonome",
+        "cohort": "Cohorte : {name}",
+        "cohort_unnamed": "Cohorte",
+        "all_learners": "Tous les apprenants"
+      },
+      "due": {
+        "overdue": "En retard",
+        "due_soon": "Bientôt dû"
+      },
+      "detail": {
+        "completed_hint": "Terminé signifie que l'exigence du cours dans ce parcours est remplie.",
+        "due_on": "Échéance le {date}",
+        "overdue_courses": "Cours en retard"
+      },
+      "groups": {
+        "title": "Groupes",
+        "description": "Inscrivez une cohorte ou tous les apprenants de votre organisation. Les personnes qui rejoignent le groupe plus tard sont ajoutées automatiquement à ce parcours.",
+        "add_button": "Ajouter un groupe",
+        "empty_title": "Aucun groupe pour le moment",
+        "empty_description": "Ajoutez une cohorte pour inscrire tous ses membres en une fois.",
+        "all_learners": "Tous les apprenants de l'organisation",
+        "kind": {
+          "cohort": "Cohorte",
+          "all_learners": "Organisation"
+        },
+        "member_count": "{count} {count, plural, =1 {membre} other {membres}}",
+        "view_members": "Voir les personnes",
+        "sync_note": "Le nombre de membres est mis à jour en arrière-plan après une modification du groupe.",
+        "table": {
+          "group": "Groupe",
+          "members": "Inscrits",
+          "added": "Ajouté"
+        },
+        "add": {
+          "title": "Ajouter un groupe",
+          "description": "Tous les membres du groupe sont inscrits à ce parcours. Les personnes qui rejoignent le groupe plus tard sont ajoutées automatiquement.",
+          "kind_cohort": "Une cohorte",
+          "kind_all_learners": "Tous les apprenants de l'organisation",
+          "kind_all_learners_hint": "Tous les étudiants de votre organisation, y compris ceux qui rejoindront plus tard.",
+          "cohort_label": "Cohorte",
+          "cohort_placeholder": "Choisir une cohorte",
+          "cohort_loading": "Chargement des cohortes…",
+          "no_cohorts": "Aucune cohorte à ajouter. Toutes les cohortes sont déjà inscrites, ou aucune n'existe encore.",
+          "send_welcome_email": "Envoyer un e-mail de bienvenue",
+          "sync_hint": "L'inscription s'exécute en arrière-plan : les personnes et les compteurs peuvent mettre un moment à apparaître.",
+          "submit": "Ajouter le groupe",
+          "exists": "Ce groupe est déjà inscrit au parcours.",
+          "failed": "Impossible d'ajouter le groupe. Réessayez."
+        },
+        "remove": {
+          "title": "Retirer le groupe",
+          "description": "Retirer {name} de ce parcours ?",
+          "leaving": "{count} {count, plural, =1 {personne quittera} other {personnes quitteront}} le parcours, car ce groupe est leur seul accès.",
+          "none_leaving": "Personne ne quittera le parcours. Tous les membres de ce groupe ont un autre accès.",
+          "staying": "{count} {count, plural, =1 {personne reste inscrite} other {personnes restent inscrites}} par un autre moyen.",
+          "progress_kept": "Les personnes qui quittent le parcours conservent leur progression. Cette opération s'exécute en arrière-plan.",
+          "confirm": "Retirer le groupe",
+          "failed": "Impossible de retirer le groupe. Réessayez."
+        }
       }
     },
     "analytics": {
@@ -9367,7 +9462,17 @@
         "in_progress": "en cours",
         "drop": "{count} {count, plural, =1 {étudiant} other {étudiants}} abandonnés après le cours {n}",
         "biggest_drop": "la plus grosse baisse",
-        "certificates": "{count} {count, plural, =1 {certificat} other {certificats}} décernés"
+        "certificates": "{count} {count, plural, =1 {certificat} other {certificats}} décernés",
+        "overdue": "{count} en retard",
+        "blocked": "{count} bloqué(s)",
+        "blocked_hint": "Toutes les tentatives de l'exercice requis ont été utilisées sans réussite.",
+        "requirement": {
+          "course_completion": "Terminer le cours",
+          "progress": "Atteindre la progression",
+          "exercise": "Réussir l'exercice",
+          "progress_and_exercise": "Progression et exercice",
+          "none": "Facultatif"
+        }
       },
       "stuck": {
         "title": "Là où les étudiants sont coincés",
@@ -9406,6 +9511,16 @@
       "empty_desc": "Inscrivez les étudiants dans ce parcours et leurs progrès apparaîtront ici.",
       "export": {
         "status": "Statut"
+      },
+      "export_report": "Exporter le rapport (CSV)",
+      "export_failed": "Impossible d'exporter le rapport. Réessayez.",
+      "path_section": {
+        "title": "Progression du parcours",
+        "subtitle": "Échéances, exigences des cours et rapport complet pour ce parcours."
+      },
+      "overdue": {
+        "title": "Échéance dépassée",
+        "description": "étudiants ayant un cours du parcours dont l'échéance est dépassée"
       }
     },
     "landing_editor": {
@@ -9433,6 +9548,15 @@
       "email_message_placeholder": "ex. Félicitations pour avoir complété ce parcours d'apprentissage !",
       "editor": {
         "title": "Conception du certificat"
+      },
+      "award": {
+        "legend": "Lorsqu'un apprenant termine ce parcours, décerner",
+        "desc": "Enregistré dès que vous faites un choix.",
+        "path_and_courses": "Le certificat du parcours et le certificat propre à chaque cours",
+        "path_only": "Uniquement le certificat du parcours",
+        "path_only_note": "Les cours terminés via ce parcours ne délivrent pas leur propre certificat. Les apprenants qui accèdent aussi à un cours par un autre moyen, comme une inscription directe, une cohorte ou un autre parcours qui décerne des certificats de cours, reçoivent quand même le certificat de ce cours.",
+        "saved": "Choix du certificat enregistré",
+        "save_failed": "Impossible d'enregistrer le choix du certificat"
       }
     },
     "settings": {
@@ -9458,7 +9582,10 @@
         "desc": "Si vous en ajoutez une, elle doit faire au moins 280 x 200.",
         "replace": "Remplacer",
         "reset": "Réinitialiser",
-        "alt": "Couverture du chemin"
+        "alt": "Couverture du chemin",
+        "alt_label": "Description de l'image de couverture",
+        "alt_placeholder": "Décrivez ce que montre l'image",
+        "alt_helper": "Lu par les lecteurs d'écran partout où la couverture s'affiche. Laissez vide si l'image est purement décorative."
       },
       "welcome_email": {
         "legend": "E-mail de bienvenue",
@@ -9476,7 +9603,9 @@
         "access": "Lorsqu'elle est désactivée, les étudiants ne peuvent rejoindre que via un lien d'invitation ou en étant ajoutés par {people}.",
         "access_people": "Personnes",
         "enabled": "Activé",
-        "disabled": "Désactivé"
+        "disabled": "Désactivé",
+        "private_note": "Ce parcours est privé : les apprenants ne peuvent pas s'inscrire depuis le catalogue. Ils le rejoignent via le lien de partage ou lorsque vous les ajoutez.",
+        "private_courses_error": "L'inscription autonome ne peut pas être activée tant que le parcours inclut des cours privés."
       },
       "publishing": {
         "legend": "Publication",
@@ -9490,6 +9619,63 @@
         "delete_button": "Supprimer le parcours d'apprentissage",
         "delete_title": "Supprimer le parcours",
         "delete_description": "Voulez-vous vraiment supprimer \"{name}\" ? Cette action est irréversible."
+      },
+      "save_failed": "Impossible d'enregistrer les paramètres du parcours. Réessayez.",
+      "topics": {
+        "legend": "Thèmes",
+        "desc": "Ajoutez des étiquettes au parcours pour que les visiteurs puissent filtrer votre catalogue public de parcours par thème.",
+        "remove": "Retirer {name}",
+        "save_failed": "Paramètres enregistrés, mais les thèmes n'ont pas pu l'être. Réessayez."
+      },
+      "visibility": {
+        "legend": "Visibilité",
+        "desc": "Choisissez si ce parcours apparaît dans votre catalogue.",
+        "private_label": "Privé",
+        "private_help": "Masqué dans le catalogue, Explorer et la recherche. Les apprenants le rejoignent via le lien de partage ou lorsque vous les ajoutez. Les membres actuels conservent l'accès.",
+        "share_link": "Lien de partage"
+      },
+      "access": {
+        "legend": "Accès",
+        "desc": "Mettez le parcours en pause pour le fermer temporairement sans retirer personne.",
+        "pause_label": "Suspendre l'accès",
+        "paused_since": "En pause depuis le {date}",
+        "pause_pending": "Les membres perdent l'accès via ce parcours lorsque vous enregistrez.",
+        "resume_pending": "Les membres retrouvent l'accès lorsque vous enregistrez.",
+        "dialog": {
+          "title": "Suspendre l'accès à ce parcours ?",
+          "description": "Les membres restent inscrits, et vous pouvez reprendre le parcours à tout moment.",
+          "progress_kept": "Les membres conservent leur progression, mais ne peuvent pas ouvrir de cours via ce parcours tant que vous ne le reprenez pas.",
+          "other_access": "Les cours qu'un membre peut atteindre autrement, comme une inscription directe ou une cohorte, restent ouverts.",
+          "reminders": "Aucun rappel d'échéance n'est envoyé tant que le parcours est en pause. Les échéances ne changent pas.",
+          "save_to_apply": "Enregistrez vos paramètres pour appliquer la pause.",
+          "cancel": "Annuler",
+          "confirm": "Suspendre l'accès"
+        }
+      },
+      "display": {
+        "legend": "Ce que voient les apprenants",
+        "desc": "Choisissez ce qui s'affiche sur la page du parcours, les cartes de parcours et la page d'accueil.",
+        "show_authors": "Afficher les auteurs des cours",
+        "show_authors_help": "Affiche les tuteurs de chaque cours, avec leur nom et leur photo, sur les cartes de cours de ce parcours.",
+        "show_duration": "Afficher la durée",
+        "show_duration_help": "Affiche la durée estimée pour terminer le parcours.",
+        "override_label": "Durée en minutes",
+        "override_helper": "Laissez vide pour utiliser le total des cours visibles : {duration}.",
+        "override_helper_none": "Laissez vide pour utiliser le total des cours visibles. Aucun cours n'a encore de durée estimée.",
+        "minutes": "{minutes} min",
+        "hours": "{hours} h",
+        "hours_minutes": "{hours} h {minutes} min"
+      },
+      "reminders": {
+        "legend": "Rappels d'échéance",
+        "desc": "E-mails envoyés aux apprenants pour les cours de ce parcours ayant une échéance. Aucun rappel n'est envoyé une fois le cours terminé ou tant qu'il est verrouillé.",
+        "days_before_label": "Rappeler avant l'échéance (jours)",
+        "days_before_helper": "Séparez les jours par des virgules, par exemple 7, 1. Laissez vide pour n'en envoyer aucun.",
+        "days_before_invalid": "Saisissez des jours entiers de 1 à 365, séparés par des virgules, 10 valeurs maximum.",
+        "overdue_every_label": "Rappel de retard tous les (jours)",
+        "overdue_every_helper": "Le premier rappel de retard est envoyé le lendemain de l'échéance.",
+        "overdue_limit_label": "Rappels de retard par cours",
+        "overdue_limit_helper": "Le nombre maximal de rappels de retard qu'un apprenant reçoit pour un cours. Saisissez 0 pour n'en envoyer aucun."
       }
     },
     "legacy": {
@@ -9681,7 +9867,10 @@
       "landing_save_failed": "Échec de l’enregistrement de la page d’accueil",
       "link_generated": "Lien d'invitation généré et copié dans le presse-papiers",
       "settings_saved": "Paramètres du parcours mis à jour",
-      "delete_failed": "Échec de la suppression du parcours d'apprentissage"
+      "delete_failed": "Échec de la suppression du parcours d'apprentissage",
+      "course_settings_saved": "Paramètres du cours enregistrés",
+      "group_added": "Groupe ajouté. Ses membres sont en cours d'inscription en arrière-plan.",
+      "group_removed": "Groupe retiré"
     },
     "landing": {
       "page_builder": "Générateur de page",
@@ -9810,6 +9999,119 @@
     },
     "preview": {
       "courses_heading": "Cours de ce parcours"
+    },
+    "course_settings": {
+      "save": "Enregistrer",
+      "cancel": "Annuler",
+      "menu": {
+        "label": "Options du cours",
+        "requirement": "Ce qui compte comme terminé",
+        "due_date": "Échéance",
+        "hide": "Masquer aux apprenants",
+        "show": "Afficher aux apprenants"
+      },
+      "chip": {
+        "hidden": "Masqué",
+        "course_unpublished": "Cours non publié",
+        "progress": "Terminé à {percent} % de progression",
+        "exercise": "Réussir {exercise}",
+        "progress_and_exercise": "{percent} % de progression et réussir {exercise}",
+        "none": "Facultatif",
+        "due_on": "Échéance le {date}",
+        "due_after_enrolment": "À rendre {days} jours après l'inscription",
+        "due_after_unlock": "À rendre {days} jours après l'ouverture",
+        "needs_attention": "À vérifier",
+        "needs_attention_hint": "L'exercice requis ne fait plus partie de ce cours, donc c'est la fin du cours qui compte à la place. Choisissez un autre exercice."
+      },
+      "requirement": {
+        "title": "Ce qui compte comme terminé",
+        "description": "Choisissez ce qu'un apprenant doit faire dans {course} pour que le cours compte dans ce parcours. Cela s'applique uniquement dans ce parcours.",
+        "kind": {
+          "course_completion": "Terminer le cours",
+          "progress": "Atteindre un niveau de progression",
+          "exercise": "Réussir un exercice",
+          "progress_and_exercise": "Atteindre un niveau de progression et réussir un exercice",
+          "none": "Rien d'obligatoire"
+        },
+        "kind_description": {
+          "course_completion": "Toutes les leçons et tous les exercices requis sont terminés.",
+          "progress": "Compte dès que l'apprenant atteint le pourcentage défini.",
+          "exercise": "Compte dès que l'apprenant réussit l'exercice choisi.",
+          "progress_and_exercise": "Les deux conditions doivent être remplies.",
+          "none": "Facultatif. Compte comme terminé dès que l'apprenant l'ouvre."
+        },
+        "min_progress": "Progression requise (%)",
+        "exercise": "Exercice à réussir",
+        "exercise_placeholder": "Choisir un exercice",
+        "no_exercises": "Ce cours n'a pas encore d'exercices.",
+        "pass_threshold": "Note de réussite (%)",
+        "pass_threshold_helper": "Laissez vide pour utiliser la note de réussite propre à l'exercice."
+      },
+      "due": {
+        "title": "Échéance",
+        "description": "Définissez quand les apprenants doivent terminer {course} dans ce parcours.",
+        "kind": {
+          "none": "Aucune échéance",
+          "absolute": "À une date précise",
+          "relative_to_enrolment": "Jours après l'inscription au parcours",
+          "relative_to_unlock": "Jours après l'ouverture du cours"
+        },
+        "date": "Échéance",
+        "days": "Nombre de jours",
+        "reminder_hint": "Les apprenants reçoivent des e-mails de rappel avant l'échéance et tant que le cours est en retard. Définissez le calendrier dans les paramètres du parcours."
+      },
+      "remove": {
+        "title": "Retirer {course} de ce parcours ?",
+        "description": "Les apprenants conservent l'accès qu'ils ont déjà, et leur progression est conservée. Si vous voulez simplement qu'ils ne le voient plus, masquez-le plutôt : il garde sa place et ses paramètres.",
+        "hide_instead": "Masquer à la place",
+        "confirm": "Retirer"
+      }
+    },
+    "share": {
+      "button": "Partager",
+      "title": "Partager {name}",
+      "description": "Partagez le lien ou le code QR pour que des personnes puissent rejoindre ce parcours.",
+      "private_description": "Ce parcours est privé. Le lien de partage permet aux personnes extérieures au catalogue de le rejoindre.",
+      "link_title": "Lien de partage",
+      "rotate_notice": "Désactiver le lien l'empêche de fonctionner. Le réactiver crée un nouveau lien : les copies de l'ancien lien cessent de fonctionner.",
+      "qr_title": "Code QR",
+      "qr_description": "Scanner le code ouvre le lien de partage.",
+      "qr_alt": "Code QR pour {name}",
+      "qr_download": "Télécharger le PNG",
+      "qr_download_failed": "Impossible de télécharger le code QR",
+      "qr_failed": "Impossible de créer le code QR"
+    },
+    "learner": {
+      "duration": {
+        "minutes": "{minutes} min",
+        "hours": "{hours} h",
+        "hours_minutes": "{hours} h {minutes} min"
+      },
+      "requirement": {
+        "none": "Facultatif : ouvrez-le pour qu'il compte",
+        "progress": "Atteindre {progress} % de progression",
+        "exercise": "Réussir {title} ({passThreshold} %)",
+        "progress_and_exercise": "Atteindre {progress} % de progression et réussir {title} ({passThreshold} %)",
+        "attempts_exhausted": "Vous avez utilisé toutes vos tentatives pour {title}. Contactez votre formateur pour continuer."
+      },
+      "due": {
+        "in_days": "{count, plural, one {Échéance dans # jour} other {Échéance dans # jours}}",
+        "in_hours": "{count, plural, one {Échéance dans # heure} other {Échéance dans # heures}}",
+        "overdue_days": "{count, plural, one {En retard de # jour} other {En retard de # jours}}",
+        "overdue_hours": "{count, plural, one {En retard de # heure} other {En retard de # heures}}"
+      },
+      "authors": "Par {names}",
+      "paused": {
+        "title": "Ce parcours est en pause",
+        "description": "Ce parcours a été mis en pause par votre équipe. Votre progression est conservée.",
+        "badge": "En pause",
+        "course_locked": "Mis en pause par votre équipe"
+      },
+      "unavailable": "Indisponible",
+      "next_due": "Prochaine échéance : {date}",
+      "overdue_since": "En retard depuis le {date}",
+      "unlock_hint": "Chaque cours se débloque lorsque vous avez accompli ce que demande le cours précédent.",
+      "unlocks_after_requirement": "Se débloque une fois ce cours terminé : {requirement}"
     }
   },
   "verify": {

@@ -22,7 +22,7 @@ This plan is how the PRD maps onto the code. Where the plan departs from the PRD
 | §1 `requirement_met_at` column | No new column: the member course cache's `status = 'COMPLETED'` and `completed_at` now mean the slot's requirement is met | The cache already had a completion timestamp that every report reads. A second one would let the two disagree |
 | §4 rules apply "the moment someone joins the group" | Cohort and org membership changes schedule a rule sync job, and a maintenance job reconciles every live rule every 15 minutes | The job retries and catches joins from paths that do not schedule a sync (imports, SSO). Removing a rule removes only members with no other live source |
 | §4 source "Group" | Every way into a path is a `learning_path_member_source` row (`DIRECT`, `INVITE_LINK`, `SELF_ENROLL`, `RULE`). Removing a member by hand is refused with 409 while a group holds them | Without per-source rows, removing a cohort would remove people who were also added by hand |
-| §2 reminder email preference | Due reminders reuse the cohort reminder email toggle (`cohortReminder`); its dashboard label is widened to name path due dates in the dashboard commit | Learners already control reminder emails with it; a second toggle for the same kind of email adds a setting without a reason |
+| §2 reminder email preference | Due reminders reuse the cohort reminder email toggle (`cohortReminder`); its dashboard label now reads "Goal and due date reminders" | Learners already control reminder emails with it; a second toggle for the same kind of email adds a setting without a reason |
 | §11 `course.cover_image_alt` | The column is `course.banner_image_alt`, next to `banner_image` | The course image column is `banner_image` |
 | §10 regenerate share link | Re-enabling a disabled path share link issues a new token | Turning a leaked link off and on again should not bring the leaked link back |
 | §1–§12 automation surface | Path settings are changed by `PATCH /learning-path/:pathId/settings` (MCP `update_learning_path`) and the public `PATCH /learning-paths/:pathId`. Publishing and price stay out of the MCP tool | Same split as the existing landing-page tool |
@@ -86,7 +86,7 @@ This plan is how the PRD maps onto the code. Where the plan departs from the PRD
 
 ## Phases (one PR)
 
-The first commit ships the API, public API, MCP, jobs, emails, docs and tests for all six phases. The dashboard UI (including the share-link QR code) and its help-center pages follow in a second commit.
+The first commit ships the API, public API, MCP, jobs, emails, docs and tests for all six phases. The second commit ships the dashboard UI (including the share-link QR code), the help-center pages, and the course banner alt text in the journey and path course list.
 
 1. Requirement per course (§1) and hide (§3)
 2. Due dates and reminders (§2)

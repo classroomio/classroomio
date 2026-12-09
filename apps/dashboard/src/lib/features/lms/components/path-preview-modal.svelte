@@ -20,6 +20,7 @@
     name: string;
     description?: string | null;
     coverImage?: string | null;
+    coverImageAlt?: string | null;
     courseCount: number;
     cost?: number | null;
     currency?: string | null;
@@ -76,7 +77,7 @@
     <div class="relative shrink-0 overflow-hidden">
       <img
         src={path.coverImage || DEFAULT_LEARNING_PATH_BANNER_IMAGE}
-        alt={path.name}
+        alt={path.coverImage ? (path.coverImageAlt ?? '') : ''}
         class="aspect-video w-full object-cover"
       />
       <Dialog.Close
