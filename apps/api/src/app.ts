@@ -76,6 +76,7 @@ import { prettyJSON } from 'hono/pretty-json';
 import { cohortRouter } from '@api/routes/cohort';
 import { learningPathRouter } from '@api/routes/learning-path';
 import { analyticsRouter } from '@api/routes/analytics';
+import { dataQueryRouter } from '@api/routes/data-query';
 import { publicCourseRouter, orgSiteOgRouter, verifyRouter } from '@api/routes/org-site';
 import { publicWidgetsRouter } from '@api/routes/widgets';
 import { reportRouter } from '@api/routes/report';
@@ -92,7 +93,6 @@ import { v1Router } from '@api/routes/v1';
 import { dataExportDownloadRouter } from '@api/routes/v1/data/download';
 import { DATA_EXPORT_DOWNLOAD_PATH } from '@api/services/data-query/export-link';
 import { redactSecretPaths } from '@api/utils/log-redaction';
-
 
 // Create Hono app with chaining for RPC support
 export const app = new Hono()
@@ -332,6 +332,7 @@ export const app = new Hono()
   .route('/cohort', cohortRouter)
   .route('/learning-path', learningPathRouter)
   .route('/analytics', analyticsRouter)
+  .route('/data-query', dataQueryRouter)
   .route('/unsplash', unsplashRouter)
   .route('/widgets', publicWidgetsRouter)
   .route('/report', reportRouter)

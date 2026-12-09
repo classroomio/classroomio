@@ -472,7 +472,7 @@ All three are added to `MCP_V1_ROUTE_TOOL_MAP` in `apps/api/src/middlewares/v1-m
 4. **Migration** — one migration adding the `query_api` schema, views, `cio_query` and the view-owner role and grants.
 5. **Queries** — `packages/db/src/queries/data-query/run.ts`: opens the read-only transaction on a dedicated pool, sets session values, executes, maps errors.
 6. **Service** — `apps/api/src/services/data-query/`: principal → scopes, concurrency guard (Redis semaphore keyed by org), calls run, shapes output.
-7. **Routes** — dashboard: `/data-query` mounted in `app.ts` (auth + org admin). Public: `/public-api/v1/data`, with `assertOrgAdmin(orgId, actorId)` in the service. `publicApiScopesMiddleware` currently lets `public_api:*` through every route, so it needs an explicit carve-out requiring `data:read` for `/v1/data/*`.
+7. **Routes** — dashboard: `/data-query` mounted in `app.ts` (auth + org admin): `GET /schema`, `POST /query` and `POST /export`, which returns the CSV directly. The signed-in admin gets both data scopes; the service checks the admin role in the database and that the plan includes the public API (403 `UPGRADE_REQUIRED` otherwise). 20 queries and 6 exports per minute per user; the 2-per-org running limit is shared with API traffic. Public: `/public-api/v1/data`, with `assertOrgAdmin(orgId, actorId)` in the service. `publicApiScopesMiddleware` currently lets `public_api:*` through every route, so it needs an explicit carve-out requiring `data:read` for `/v1/data/*`.
 8. **MCP** — `packages/mcp/src/tools/data-query.ts`.
 9. **Dashboard** — `apps/dashboard/src/lib/features/data-query/` with API class, `utils/types.ts` inferred from the RPC client, and the Data tab under Automation (`/automation/data`).
 
@@ -564,7 +564,7 @@ Saved queries, scheduled CSV delivery, charts on results, rollup tables for expe
 | A migration changes a column a view reads | Postgres refuses to change the type of, or drop, a column a view reads (`CASCADE` drops the view instead). Views must be dropped and recreated when a column they read changes, in the same migration, with their owner and grants. It is on the PR review checklist; the guard test fails if a view is missing or its owner or grants are wrong. |
 | Customers depend on dataset shape | Catalog is versioned (`v1`); columns are only added, never renamed, within a version. |
 | LLM-generated queries are expensive | Low default `LIMIT`, timeouts with actionable messages, per-org concurrency. |
-| PII exported in bulk | Separate `data:read:pii` scope; every export is logged to `automation_change_log` (action `export_data`) with the query hash and row count; link exports are logged at download time. Showing dashboard exports there waits for Phase 2d (`key_type` is not null). |
+| PII exported in bulk | Separate `data:read:pii` scope; every export is logged to `automation_change_log` (action `export_data`) with the query hash and row count; link exports are logged at download time. Dashboard exports go to `dashboard_data_export_audit` (actor, organization, time, query hash, row count), because `automation_change_log` only takes API and MCP rows (`key_type` is not null). |
 | Tutor scoping logic diverges from the dashboard | One shared SQL fragment (`courseTeamAccessCondition`, Phase 0), covered by `course-team-access.db.test.ts`; Phase 4 runs the same role matrix through the query surface. |
 | Prompt injection through learner text | Content datasets deferred; untrusted envelope and MCP instructions when shipped. |
 | Slow plans right after a large import | Until autovacuum has run `VACUUM` and `ANALYZE` on the new rows, plans use stale statistics and reads pay for hint-bit writes; in the benchmark, a read on freshly loaded data hit the 5 s timeout and took about 100 ms after a vacuum. Callers get `QUERY_TIMEOUT` with a suggestion and can retry later; bulk imports can run `ANALYZE` on the tables they load. |
@@ -574,5 +574,5 @@ Saved queries, scheduled CSV delivery, charts on results, rollup tables for expe
 
 1. **Tutor-created credentials (Phase 4).** Keys are admin-only today. If tutors can later create keys, should a tutor key query with that tutor's narrowed access sets, matching how the rest of `/v1` treats a key as its creator?
 2. **Tutor priority.** Is tutor access needed for the requesting customer, or is admin-only enough for v1?
-3. **Plan gating.** Which plans get the feature, and does each query consume automation credits like other MCP tools?
+3. **Plan gating.** Which plans get the feature, and does each query consume automation credits like other MCP tools? Until decided: the dashboard playground follows the public API plan gate, MCP data tools cost 0 credits, and dashboard queries are not counted as automation usage.
 4. **Retention of query logs.** Do we store query text for support and abuse review, and for how long?

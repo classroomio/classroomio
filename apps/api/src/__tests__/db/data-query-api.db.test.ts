@@ -56,7 +56,10 @@ import { db } from '@cio/db/drizzle';
 import { DATA_QUERY_CATALOG } from '@cio/db/queries/data-query';
 import * as schema from '@cio/db/schema';
 import { ROLE } from '@cio/utils/constants';
+import { DATA_QUERY_DASHBOARD_EXAMPLES } from '@cio/utils/constants/data-query';
 
+import { sessionCors } from '@api/middlewares/cors';
+import { dataQueryRouter } from '@api/routes/data-query';
 import { v1Router } from '@api/routes/v1';
 import { v1DataRouter } from '@api/routes/v1/data';
 import { dataExportDownloadRouter } from '@api/routes/v1/data/download';
@@ -112,13 +115,18 @@ describe.skipIf(!shouldRun)('data query API (database)', () => {
       .values({ name, email: `${name}@data-query.test`, emailVerified: true })
       .returning();
     await db.insert(schema.profile).values({ id: user.id, fullname: name, username: name, email: user.email });
-    await db.insert(schema.organizationmember).values({ organizationId: orgId, profileId: user.id, roleId, verified: true });
+    await db
+      .insert(schema.organizationmember)
+      .values({ organizationId: orgId, profileId: user.id, roleId, verified: true });
     created.profiles.push(user.id);
     return user.id;
   }
 
   async function createCourse(orgId: string, title: string): Promise<string> {
-    const [group] = await db.insert(schema.group).values({ name: `${title}-${suffix}`, organizationId: orgId }).returning();
+    const [group] = await db
+      .insert(schema.group)
+      .values({ name: `${title}-${suffix}`, organizationId: orgId })
+      .returning();
     created.groups.push(group.id);
     const [course] = await db
       .insert(schema.course)
@@ -186,7 +194,9 @@ describe.skipIf(!shouldRun)('data query API (database)', () => {
     await db
       .update(schema.organizationmember)
       .set({ roleId })
-      .where(and(eq(schema.organizationmember.organizationId, orgA), eq(schema.organizationmember.profileId, profileId)));
+      .where(
+        and(eq(schema.organizationmember.organizationId, orgA), eq(schema.organizationmember.profileId, profileId))
+      );
   }
 
   async function setScopes(key: string, scopes: string[]) {
@@ -200,6 +210,9 @@ describe.skipIf(!shouldRun)('data query API (database)', () => {
       { id: orgB, name: `DQ API B ${suffix}`, siteName: `dq-api-b-${suffix}` }
     ]);
 
+    await db
+      .insert(schema.organizationPlan)
+      .values({ orgId: orgA, planName: 'EARLY_ADOPTER' as never, isActive: true });
     people.adminA = await createPerson(orgA, 'admin-a', ROLE.ADMIN);
     people.demoted = await createPerson(orgA, 'demoted', ROLE.ADMIN);
     people.adminB = await createPerson(orgB, 'admin-b', ROLE.ADMIN);
@@ -224,6 +237,10 @@ describe.skipIf(!shouldRun)('data query API (database)', () => {
 
   afterAll(async () => {
     await db.delete(schema.automationChangeLog).where(inArray(schema.automationChangeLog.organizationId, [orgA, orgB]));
+    await db
+      .delete(schema.dashboardDataExportAudit)
+      .where(inArray(schema.dashboardDataExportAudit.organizationId, [orgA, orgB]));
+    await db.delete(schema.organizationPlan).where(inArray(schema.organizationPlan.orgId, [orgA, orgB]));
     await db.delete(schema.organizationApiKey).where(inArray(schema.organizationApiKey.id, created.keys));
     await db.delete(schema.course).where(inArray(schema.course.id, created.courses));
     await db.delete(schema.group).where(inArray(schema.group.id, created.groups));
@@ -275,7 +292,10 @@ describe.skipIf(!shouldRun)('data query API (database)', () => {
     it('marks the columns a key cannot read in the schema', async () => {
       const response = await call('read', 'GET', '/schema');
       const { data } = (await response.json()) as {
-        data: { catalogVersion: string; datasets: Array<{ name: string; columns: Array<{ name: string; readable: boolean }> }> };
+        data: {
+          catalogVersion: string;
+          datasets: Array<{ name: string; columns: Array<{ name: string; readable: boolean }> }>;
+        };
       };
       const peopleColumns = data.datasets.find((dataset) => dataset.name === 'people')!.columns;
 
@@ -315,22 +335,25 @@ describe.skipIf(!shouldRun)('data query API (database)', () => {
       dataset.columns.filter((column) => column.type === 'uuid').map((column) => [dataset.name, column.name] as const)
     );
 
-    it.each(idColumns)('answers %s.%s for an org B id exactly as for an id that does not exist', async (dataset, column) => {
-      const foreignId = column === 'person_id' ? people.adminB : courseIds.sharedB;
-      const text = (id: string) => `SELECT * FROM ${dataset} WHERE ${column} = '${id}'`;
+    it.each(idColumns)(
+      'answers %s.%s for an org B id exactly as for an id that does not exist',
+      async (dataset, column) => {
+        const foreignId = column === 'person_id' ? people.adminB : courseIds.sharedB;
+        const text = (id: string) => `SELECT * FROM ${dataset} WHERE ${column} = '${id}'`;
 
-      const foreign = await query('pii', text(foreignId));
-      const missing = await query('pii', text(randomUUID()));
-      const strip = async (response: Response) => {
-        const body = (await response.json()) as { data: Record<string, unknown> };
-        const { durationMs: _duration, ...rest } = body.data;
-        return { status: response.status, body: rest };
-      };
+        const foreign = await query('pii', text(foreignId));
+        const missing = await query('pii', text(randomUUID()));
+        const strip = async (response: Response) => {
+          const body = (await response.json()) as { data: Record<string, unknown> };
+          const { durationMs: _duration, ...rest } = body.data;
+          return { status: response.status, body: rest };
+        };
 
-      const [foreignResult, missingResult] = await Promise.all([strip(foreign), strip(missing)]);
-      expect(foreignResult).toEqual(missingResult);
-      expect(foreignResult).toMatchObject({ status: 200, body: { rows: [], rowCount: 0, truncated: false } });
-    });
+        const [foreignResult, missingResult] = await Promise.all([strip(foreign), strip(missing)]);
+        expect(foreignResult).toEqual(missingResult);
+        expect(foreignResult).toMatchObject({ status: 200, body: { rows: [], rowCount: 0, truncated: false } });
+      }
+    );
   });
 
   describe('limits (AC 9)', () => {
@@ -338,18 +361,35 @@ describe.skipIf(!shouldRun)('data query API (database)', () => {
       ['queryLength', `SELECT title FROM courses WHERE title = '${'x'.repeat(10_000)}'`, undefined],
       ['rows', 'SELECT title FROM courses LIMIT 1001', undefined],
       ['rows', 'SELECT title FROM courses', 1001],
-      ['inListValues', `SELECT title FROM courses WHERE cost IN (${Array.from({ length: 101 }, (_, i) => i).join(', ')})`, undefined],
-      ['selectedColumns', `SELECT ${Array.from({ length: 51 }, (_, i) => `title AS t${i}`).join(', ')} FROM courses`, undefined],
+      [
+        'inListValues',
+        `SELECT title FROM courses WHERE cost IN (${Array.from({ length: 101 }, (_, i) => i).join(', ')})`,
+        undefined
+      ],
+      [
+        'selectedColumns',
+        `SELECT ${Array.from({ length: 51 }, (_, i) => `title AS t${i}`).join(', ')} FROM courses`,
+        undefined
+      ],
       [
         'joins',
         'SELECT c.title FROM courses c JOIN enrollments e ON e.course_id = c.course_id JOIN lessons l ON l.course_id = c.course_id JOIN sections s ON s.course_id = c.course_id',
         undefined
       ]
     ])('returns QUERY_LIMIT_EXCEEDED naming %s', async (limit, text, requested) => {
-      const response = await call('read', 'POST', '/query', requested ? { query: text, limit: requested } : { query: text });
+      const response = await call(
+        'read',
+        'POST',
+        '/query',
+        requested ? { query: text, limit: requested } : { query: text }
+      );
 
       expect(response.status).toBe(400);
-      expect(await response.json()).toMatchObject({ success: false, code: 'QUERY_LIMIT_EXCEEDED', limit: { name: limit } });
+      expect(await response.json()).toMatchObject({
+        success: false,
+        code: 'QUERY_LIMIT_EXCEEDED',
+        limit: { name: limit }
+      });
     });
 
     it('returns at most the limit, and says when more rows matched', async () => {
@@ -435,7 +475,10 @@ describe.skipIf(!shouldRun)('data query API (database)', () => {
         .select()
         .from(schema.automationChangeLog)
         .where(
-          and(eq(schema.automationChangeLog.organizationId, orgA), eq(schema.automationChangeLog.organizationApiKeyId, keyIds.read))
+          and(
+            eq(schema.automationChangeLog.organizationId, orgA),
+            eq(schema.automationChangeLog.organizationApiKeyId, keyIds.read)
+          )
         );
       const entry = rows.find((row) => row.resourceIds.queryHash === sha256(text));
 
@@ -448,16 +491,19 @@ describe.skipIf(!shouldRun)('data query API (database)', () => {
     const TEXT = "SELECT title FROM courses WHERE title = 'Only A'";
 
     it('stores only a hash of a 256-bit token, and makes no log entry until the download', async () => {
-      const before = await db.$count(schema.automationChangeLog, eq(schema.automationChangeLog.organizationApiKeyId, keyIds.read));
+      const before = await db.$count(
+        schema.automationChangeLog,
+        eq(schema.automationChangeLog.organizationApiKeyId, keyIds.read)
+      );
       const token = await createLink('read', TEXT);
 
       expect(token).toMatch(/^[A-Za-z0-9_-]{43}$/);
       expect(Buffer.from(token, 'base64url')).toHaveLength(32);
       expect([...fakeRedis.values.keys()]).toContain(`data_export_link:${sha256(token)}`);
       expect(JSON.stringify([...fakeRedis.values])).not.toContain(token);
-      expect(await db.$count(schema.automationChangeLog, eq(schema.automationChangeLog.organizationApiKeyId, keyIds.read))).toBe(
-        before
-      );
+      expect(
+        await db.$count(schema.automationChangeLog, eq(schema.automationChangeLog.organizationApiKeyId, keyIds.read))
+      ).toBe(before);
     });
 
     it('downloads once, with no-store, no-referrer and attachment headers, and logs it at download time', async () => {
@@ -562,7 +608,11 @@ describe.skipIf(!shouldRun)('data query API (database)', () => {
         }))
       );
       expect(new Set(shapes.map((shape) => JSON.stringify(shape))).size).toBe(1);
-      expect(shapes[0]).toMatchObject({ status: 404, cacheControl: 'private, no-store', referrerPolicy: 'no-referrer' });
+      expect(shapes[0]).toMatchObject({
+        status: 404,
+        cacheControl: 'private, no-store',
+        referrerPolicy: 'no-referrer'
+      });
     });
 
     it('is the only data route that skips key auth', async () => {
@@ -617,8 +667,9 @@ describe.skipIf(!shouldRun)('data query API (database)', () => {
     };
     const QUERIES = [
       ...DATA_QUERY_EXAMPLES,
+      ...DATA_QUERY_DASHBOARD_EXAMPLES.map((example) => example.query),
       'SELECT title, cost FROM courses ORDER BY title',
-      "SELECT p.email, count(*) AS courses FROM enrollments e JOIN people p ON p.person_id = e.person_id GROUP BY p.email"
+      'SELECT p.email, count(*) AS courses FROM enrollments e JOIN people p ON p.person_id = e.person_id GROUP BY p.email'
     ];
 
     it('returns the same schema', async () => {
@@ -681,6 +732,158 @@ describe.skipIf(!shouldRun)('data query API (database)', () => {
 
       expect(viaLink.status).toBe(200);
       expect(await viaLink.text()).toBe(await viaApi.text());
+    });
+  });
+
+  describe('dashboard playground', () => {
+    const dashboardApp = new Hono()
+      .use('*', async (c, next) => {
+        const profileId = c.req.header('x-test-profile');
+        if (profileId) {
+          c.set('user', { id: profileId } as never);
+          c.set('session', { id: 'session' } as never);
+          c.set('orgRoles', { [c.req.header('cio-org-id') ?? '']: Number(c.req.header('x-test-role')) });
+        }
+        await next();
+      })
+      .route('/data-query', dataQueryRouter);
+    let tutor = '';
+
+    type DashboardCall = { profileId?: string | null; orgId?: string | null; roleId?: number; contentType?: string };
+
+    async function dashboard(path: string, body?: unknown, options: DashboardCall = {}): Promise<Response> {
+      const profileId = options.profileId === undefined ? people.adminA : options.profileId;
+      const orgId = options.orgId === undefined ? orgA : options.orgId;
+      const headers: Record<string, string> = {};
+      if (orgId) headers['cio-org-id'] = orgId;
+      if (profileId) {
+        headers['x-test-profile'] = profileId;
+        headers['x-test-role'] = String(options.roleId ?? ROLE.ADMIN);
+      }
+      if (body !== undefined) headers['Content-Type'] = options.contentType ?? 'application/json';
+
+      const response = await dashboardApp.request(`/data-query${path}`, {
+        method: body === undefined ? 'GET' : 'POST',
+        headers,
+        body: body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body)
+      });
+      bodies.push(await response.clone().text());
+      return response;
+    }
+
+    beforeAll(async () => {
+      tutor = await createPerson(orgA, 'playground-tutor', ROLE.TUTOR);
+    });
+
+    it('refuses a request without a session', async () => {
+      expect((await dashboard('/schema', undefined, { profileId: null })).status).toBe(401);
+    });
+
+    it('refuses a member who is not an org admin', async () => {
+      expect((await dashboard('/schema', undefined, { roleId: ROLE.TUTOR })).status).toBe(403);
+    });
+
+    it('checks the admin role in the database, not only the session', async () => {
+      const response = await dashboard('/query', { query: 'SELECT title FROM courses' }, { profileId: tutor });
+
+      expect(response.status).toBe(403);
+      expect(await response.json()).toMatchObject({ success: false, code: 'ORG_TEAM_NOT_AUTHORIZED' });
+    });
+
+    it('refuses an organization whose plan has no public API', async () => {
+      const response = await dashboard('/schema', undefined, { profileId: people.adminB, orgId: orgB });
+
+      expect(response.status).toBe(403);
+      expect(await response.json()).toMatchObject({ success: false, code: 'UPGRADE_REQUIRED' });
+    });
+
+    it('lets an org admin read personal columns', async () => {
+      const schemaResponse = await dashboard('/schema');
+      const { data } = (await schemaResponse.json()) as {
+        data: { datasets: Array<{ columns: Array<{ readable: boolean }> }> };
+      };
+      const response = await dashboard('/query', { query: 'SELECT name, email FROM people' });
+
+      expect(schemaResponse.status).toBe(200);
+      expect(data.datasets.flatMap((dataset) => dataset.columns).every((column) => column.readable)).toBe(true);
+      expect(response.status).toBe(200);
+    });
+
+    it.each(DATA_QUERY_DASHBOARD_EXAMPLES.map((example) => [example.id, example.query]))(
+      'runs the %s example with the same rows as the public API',
+      async (_id, text) => {
+        const viaDashboard = await dashboard('/query', { query: text });
+        const viaApi = await query('pii', text);
+        const dashboardBody = (await viaDashboard.json()) as { data: Record<string, unknown> };
+        const apiBody = (await viaApi.json()) as { data: Record<string, unknown> };
+
+        expect(viaDashboard.status).toBe(200);
+        expect({ ...dashboardBody.data, durationMs: 0 }).toEqual({ ...apiBody.data, durationMs: 0 });
+      }
+    );
+
+    it('exports the same CSV as the public API and records who exported what', async () => {
+      const text = 'SELECT title, cost FROM courses ORDER BY title';
+      const viaDashboard = await dashboard('/export', { query: text });
+      const viaApi = await call('pii', 'POST', '/export', { query: text });
+      const csv = await viaDashboard.text();
+
+      expect(viaDashboard.status).toBe(200);
+      expect(viaDashboard.headers.get('content-disposition')).toMatch(/^attachment; filename="data-export-/);
+      expect(csv).toBe(await viaApi.text());
+
+      const audits = await db
+        .select()
+        .from(schema.dashboardDataExportAudit)
+        .where(eq(schema.dashboardDataExportAudit.organizationId, orgA));
+      expect(audits).toEqual([
+        expect.objectContaining({
+          actorProfileId: people.adminA,
+          queryHash: sha256(text),
+          rowCount: csv.trim().split('\r\n').length - 1
+        })
+      ]);
+    });
+
+    it('answers QUERY_BUSY with the time to wait, as the public API does', async () => {
+      fakeRedis.state.running = 2;
+      const response = await dashboard('/query', { query: 'SELECT title FROM courses' });
+
+      expect(response.status).toBe(429);
+      expect(response.headers.get('retry-after')).toBe('2');
+      expect(await response.json()).toMatchObject({ success: false, code: 'QUERY_BUSY', retryAfterSeconds: 2 });
+    });
+
+    describe('cross-site requests', () => {
+      it.each(['application/x-www-form-urlencoded', 'text/plain', 'multipart/form-data; boundary=cio'])(
+        'refuses a %s body, which a cross-site form can send without a preflight',
+        async (contentType) => {
+          const response = await dashboard('/query', 'query=SELECT+title+FROM+courses', { contentType });
+
+          expect(response.status).toBe(400);
+        }
+      );
+
+      it('refuses a request without the cio-org-id header, which a cross-site form cannot set', async () => {
+        const response = await dashboard('/export', { query: 'SELECT title FROM courses' }, { orgId: null });
+
+        expect(response.status).toBe(400);
+        expect(await response.json()).toMatchObject({ success: false, code: 'ORG_ID_REQUIRED' });
+      });
+
+      it('allows no untrusted origin through the preflight that a JSON request with cio-org-id needs', async () => {
+        const corsApp = new Hono().use('*', sessionCors).post('/data-query/query', (c) => c.json({ success: true }));
+        const preflight = await corsApp.request('/data-query/query', {
+          method: 'OPTIONS',
+          headers: {
+            Origin: 'https://attacker.example',
+            'Access-Control-Request-Method': 'POST',
+            'Access-Control-Request-Headers': 'content-type,cio-org-id'
+          }
+        });
+
+        expect(preflight.headers.get('access-control-allow-origin')).toBeNull();
+      });
     });
   });
 

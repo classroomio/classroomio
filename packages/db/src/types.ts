@@ -251,6 +251,7 @@ export type TOrganizationAutomationUsage = typeof schema.organizationAutomationU
 export type TNewOrganizationAutomationUsage = typeof schema.organizationAutomationUsage.$inferInsert;
 export type TAutomationChangeLog = typeof schema.automationChangeLog.$inferSelect;
 export type TNewAutomationChangeLog = typeof schema.automationChangeLog.$inferInsert;
+export type TNewDashboardDataExportAudit = typeof schema.dashboardDataExportAudit.$inferInsert;
 
 export type TCourseImportDraft = typeof schema.courseImportDraft.$inferSelect;
 export type TNewCourseImportDraft = typeof schema.courseImportDraft.$inferInsert;

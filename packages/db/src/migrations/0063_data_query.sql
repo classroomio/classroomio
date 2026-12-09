@@ -435,4 +435,14 @@ ALTER VIEW "query_api"."cohort_members" OWNER TO "cio_query_owner";--> statement
 ALTER VIEW "query_api"."learning_paths" OWNER TO "cio_query_owner";--> statement-breakpoint
 ALTER VIEW "query_api"."path_members" OWNER TO "cio_query_owner";--> statement-breakpoint
 REVOKE ALL ON ALL TABLES IN SCHEMA "query_api" FROM PUBLIC;--> statement-breakpoint
-GRANT SELECT ON ALL TABLES IN SCHEMA "query_api" TO "cio_query";
+GRANT SELECT ON ALL TABLES IN SCHEMA "query_api" TO "cio_query";--> statement-breakpoint
+--> Exports run from the dashboard are recorded here; API and MCP exports go to automation_change_log.
+CREATE TABLE IF NOT EXISTS "dashboard_data_export_audit" (
+  "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+  "organization_id" uuid NOT NULL REFERENCES "public"."organization"("id") ON DELETE cascade ON UPDATE no action,
+  "actor_profile_id" uuid REFERENCES "public"."profile"("id") ON DELETE set null ON UPDATE no action,
+  "query_hash" varchar(64) NOT NULL,
+  "row_count" integer NOT NULL,
+  "created_at" timestamp with time zone DEFAULT now() NOT NULL
+);--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "idx_dashboard_data_export_audit_org_created_at" ON "dashboard_data_export_audit" USING btree ("organization_id","created_at");

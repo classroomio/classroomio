@@ -1,3 +1,4 @@
+export * from './dashboard';
 export * from './data-query';
 export * from './errors';
 export * from './export-link';

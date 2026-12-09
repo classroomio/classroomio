@@ -3676,6 +3676,24 @@ export const automationChangeLog = pgTable(
   ]
 );
 
+export const dashboardDataExportAudit = pgTable(
+  'dashboard_data_export_audit',
+  {
+    id: uuid()
+      .default(sql`gen_random_uuid()`)
+      .primaryKey()
+      .notNull(),
+    organizationId: uuid('organization_id')
+      .notNull()
+      .references(() => organization.id, { onDelete: 'cascade' }),
+    actorProfileId: uuid('actor_profile_id').references(() => profile.id, { onDelete: 'set null' }),
+    queryHash: varchar('query_hash', { length: 64 }).notNull(),
+    rowCount: integer('row_count').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
+  },
+  (table) => [index('idx_dashboard_data_export_audit_org_created_at').on(table.organizationId, table.createdAt)]
+);
+
 export const courseImportDraft = pgTable(
   'course_import_draft',
   {
