@@ -12,6 +12,7 @@
   import { VideoUploader } from '$lib/utils/services/courses/presign';
   import { MediaUploader } from './media-uploader';
   import { encodeAndUploadHls, cleanupAbortedHlsUpload, type HlsEncodeProgress } from './hls-encoder';
+  import { VIDEO_SOURCE_PROBLEM_MESSAGE_KEYS, VideoSourceError, type VideoSourceProblem } from './video-source';
   import { env as publicEnv } from '$env/dynamic/public';
   import { Button } from '@cio/ui/base/button';
   import * as FileDropZone from '@cio/ui/custom/file-drop-zone';
@@ -122,6 +123,11 @@
       return;
     }
 
+    if (videoFile.size === 0) {
+      showInvalidSource('empty');
+      return;
+    }
+
     videoUploader.initUpload();
     fileSize = videoFile.size / (1024 * 1024);
     fileName = videoFile.name;
@@ -193,6 +199,11 @@
       } catch (err) {
         console.error('HLS encode failed', err);
         hlsReservedAssetId = null;
+        if (err instanceof VideoSourceError) {
+          showInvalidSource(err.problem);
+          return;
+        }
+
         formRes = {
           type: 'INTERNAL_ERROR',
           status: 500,
@@ -308,6 +319,15 @@
       isLoaded = true;
       $lessonVideoUpload.isUploading = false;
     }
+  }
+
+  function showInvalidSource(problem: VideoSourceProblem) {
+    formRes = {
+      type: 'INVALID_SOURCE',
+      status: 422,
+      message: t.get(VIDEO_SOURCE_PROBLEM_MESSAGE_KEYS[problem])
+    };
+    isLoaded = true;
   }
 
   function onFileRejected({ reason }: { reason: FileRejectedReason }) {
@@ -427,7 +447,7 @@
         {$t(`${ADD_VIDEO}.oops`)}
       </h3>
       <p class="text-center text-xs font-normal text-[#ADADAD]">
-        {#if formRes?.type === 'AUTHORIZATION_ERROR' && formRes.message}
+        {#if formRes?.type === 'INVALID_SOURCE' || (formRes?.type === 'AUTHORIZATION_ERROR' && formRes.message)}
           {formRes.message}
         {:else}
           {$t(`${ADD_VIDEO}.unsupported_format`)}<br />
