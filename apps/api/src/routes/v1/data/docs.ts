@@ -1,4 +1,4 @@
-import { resolver } from 'hono-openapi';
+import { resolver, type ResolverReturnType } from 'hono-openapi';
 
 import { DATA_QUERY_CATALOG_VERSION_HEADER } from '@cio/utils/constants/data-query';
 import { ZDataQueryErrorResponse } from '@cio/utils/validation/data-query';
@@ -8,9 +8,11 @@ export const DATA_QUERY_TAG = 'Data Query';
 /** Responses depend on the credential, not just the URL, so no cache may store them. */
 export const DATA_QUERY_CACHE_CONTROL = 'private, no-store';
 
+const ErrorSchema: ResolverReturnType = resolver(ZDataQueryErrorResponse);
+
 const typedError = (description: string) => ({
   description,
-  content: { 'application/json': { schema: resolver(ZDataQueryErrorResponse) } }
+  content: { 'application/json': { schema: ErrorSchema } }
 });
 
 export const dataQueryErrorResponses = {
