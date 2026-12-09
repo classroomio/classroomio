@@ -18,7 +18,7 @@ export type TLearningPathCourseStatusValue = (typeof LEARNING_PATH_COURSE_STATUS
  * The dashboard validates URL params against these constants and omits `all`
  * (the "no filter" sentinel, which never reaches the API).
  */
-export const LEARNING_PATH_LIST_STATUS_FILTERS = ['published', 'unpublished'] as const;
+export const LEARNING_PATH_LIST_STATUS_FILTERS = ['published', 'unpublished', 'private'] as const;
 export type TLearningPathListStatusFilter = (typeof LEARNING_PATH_LIST_STATUS_FILTERS)[number];
 
 export const LEARNING_PATH_LIST_ENROLLMENT_FILTERS = ['none', '1-49', '50+'] as const;

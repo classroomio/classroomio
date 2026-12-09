@@ -370,7 +370,7 @@ They call `/public-api/v1/learning-paths`. Path tools work with UUIDs or 8-chara
 
 | Tool | Access | Notes |
 | --- | --- | --- |
-| `list_org_learning_paths` | read | paged (`page`, `limit`, `search`, `status`, `enrollment`, `completion`, `sort`, `order`); returns `{ data, pagination }` |
+| `list_org_learning_paths` | read | paged (`page`, `limit`, `search`, `status`, `enrollment`, `completion`, `sort`, `order`); `status` is `published`, `unpublished` or `private`; returns `{ data, pagination }` |
 | `get_learning_path` | read | settings, ordered course IDs, curriculum, student and certificate counts |
 | `create_learning_path` | write | always created **unpublished**; publish with `update_learning_path` |
 | `update_learning_path` | write, idempotent | name, description, slug, price and currency, unlock and enrollment settings, welcome email, certificate, cover image, `isPublished`, `isPrivate` (hides the path from the landing page, catalog and Explore, removes its public page and turns self-enrollment off) |

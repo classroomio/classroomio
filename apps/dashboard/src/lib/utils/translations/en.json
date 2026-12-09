@@ -8578,6 +8578,7 @@
         "all": "All",
         "published": "Published",
         "unpublished": "Unpublished",
+        "private": "Private",
         "no_learners": "No students yet",
         "enrollment_1_49": "1–49",
         "enrollment_50_plus": "50+",

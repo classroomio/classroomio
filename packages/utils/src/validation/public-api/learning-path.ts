@@ -31,7 +31,12 @@ const ZPublicApiPathMemberRole = z
 
 export const ZPublicApiLearningPathsQuery = ZPublicApiPaginationQuery.extend({
   search: z.string().trim().optional().describe('Matches the path name or description.'),
-  status: z.enum(LEARNING_PATH_LIST_STATUS_FILTERS).optional(),
+  status: z
+    .enum(LEARNING_PATH_LIST_STATUS_FILTERS)
+    .optional()
+    .describe(
+      'published or unpublished filters by publish state; private returns only private paths, published or not.'
+    ),
   enrollment: z
     .enum(LEARNING_PATH_LIST_ENROLLMENT_FILTERS)
     .optional()

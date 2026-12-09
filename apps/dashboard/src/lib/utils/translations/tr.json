@@ -9574,6 +9574,7 @@
         "all": "Tümü",
         "published": "Yayında",
         "unpublished": "Yayında değil",
+        "private": "Özel",
         "no_learners": "Henüz öğrenci yok",
         "enrollment_1_49": "1–49",
         "enrollment_50_plus": "50+",

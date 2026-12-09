@@ -9574,6 +9574,7 @@
         "all": "Alle",
         "published": "Veröffentlicht",
         "unpublished": "Unveröffentlicht",
+        "private": "Privat",
         "no_learners": "Noch keine Studenten",
         "enrollment_1_49": "1–49",
         "enrollment_50_plus": "50+",

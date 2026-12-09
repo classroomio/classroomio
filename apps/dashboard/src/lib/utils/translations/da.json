@@ -9574,6 +9574,7 @@
         "all": "Alle",
         "published": "Udgivet",
         "unpublished": "Upubliceret",
+        "private": "Privat",
         "no_learners": "Ingen elever endnu",
         "enrollment_1_49": "1–49",
         "enrollment_50_plus": "50+",

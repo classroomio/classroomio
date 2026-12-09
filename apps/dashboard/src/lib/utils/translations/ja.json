@@ -8584,6 +8584,7 @@
         "all": "すべて",
         "published": "発行済み",
         "unpublished": "未公開",
+        "private": "プライベート",
         "no_learners": "まだ生徒はいません",
         "enrollment_1_49": "1–49",
         "enrollment_50_plus": "50+",

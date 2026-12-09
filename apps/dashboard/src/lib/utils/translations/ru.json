@@ -9574,6 +9574,7 @@
         "all": "Все",
         "published": "Опубликовано",
         "unpublished": "Неопубликовано",
+        "private": "Закрытые",
         "no_learners": "Пока нет студентов",
         "enrollment_1_49": "1–49",
         "enrollment_50_plus": "50+",

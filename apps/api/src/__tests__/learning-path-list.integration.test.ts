@@ -50,6 +50,24 @@ describeDb('learning path list filters', () => {
     });
   });
 
+  it('private status filter returns only private paths, published or not', async () => {
+    await withRollback(async (tx) => {
+      const orgId = await insertOrganization(tx, 'private-filter-org');
+      await insertPath(tx, orgId, 'Open path', { isPublished: true });
+      await insertPath(tx, orgId, 'Private published', { isPublished: true, isPrivate: true });
+      await insertPath(tx, orgId, 'Private draft', { isPrivate: true });
+
+      const privateOnly = await listLearningPaths(orgId, { status: 'private' }, tx);
+      const privateNames = privateOnly.data.map((path) => path.name).sort();
+      expect(privateNames).toEqual(['Private draft', 'Private published']);
+      expect(await countLearningPathsByOrg(orgId, { status: 'private' }, tx)).toBe(2);
+
+      const published = await listLearningPaths(orgId, { status: 'published' }, tx);
+      const publishedNames = published.data.map((path) => path.name).sort();
+      expect(publishedNames).toEqual(['Open path', 'Private published']);
+    });
+  });
+
   it('tutor-only path counts as none; 1-of-4 completed is medium', async () => {
     await withRollback(async (tx) => {
       const orgId = await insertOrganization(tx, 'list-org');

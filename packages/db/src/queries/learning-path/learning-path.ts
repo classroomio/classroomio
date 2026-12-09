@@ -230,8 +230,16 @@ export function buildLearningPathListConditions(orgId: string, opts: TLearningPa
     );
   }
 
-  if (opts.status) {
-    whereConditions.push(eq(schema.learningPath.isPublished, opts.status === 'published'));
+  if (opts.status === 'published') {
+    whereConditions.push(eq(schema.learningPath.isPublished, true));
+  }
+
+  if (opts.status === 'unpublished') {
+    whereConditions.push(eq(schema.learningPath.isPublished, false));
+  }
+
+  if (opts.status === 'private') {
+    whereConditions.push(eq(schema.learningPath.isPrivate, true));
   }
 
   if (opts.enrollment) {
