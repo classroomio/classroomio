@@ -349,12 +349,11 @@ export class LearningPathApi extends BaseApiWithErrors {
       onSuccess: async (result) => {
         const isCurrentPath =
           this.currentPath && (this.currentPath.id === pathId || this.currentPath.publicId === pathId);
-        const publishedNow = isCurrentPath && !this.currentPath?.isPublished && result.data.isPublished;
         const mayHavePublishedCourses = data.isPublished === true && Boolean(result.data.isPublished);
         const openPathOwnsNavigation =
           this.latestRequestedPathId === this.currentPath?.id ||
           this.latestRequestedPathId === this.currentPath?.publicId;
-        const otherPathId = !isCurrentPath && openPathOwnsNavigation ? this.currentPath?.publicId : undefined;
+        const openPathId = openPathOwnsNavigation ? this.latestRequestedPathId : null;
 
         if (this.currentPath && isCurrentPath) {
           this.currentPath = { ...this.currentPath, ...result.data };
@@ -364,10 +363,8 @@ export class LearningPathApi extends BaseApiWithErrors {
           this.markCourseChanged();
         }
 
-        if (publishedNow) {
-          await this.refreshPath(pathId);
-        } else if (mayHavePublishedCourses && otherPathId) {
-          await this.refreshPath(otherPathId);
+        if (mayHavePublishedCourses && openPathId) {
+          await this.refreshPath(openPathId);
         }
         this.paths = this.paths.map((p) => (p.id === pathId || p.publicId === pathId ? { ...p, ...result.data } : p));
         if (showSuccessToast) {

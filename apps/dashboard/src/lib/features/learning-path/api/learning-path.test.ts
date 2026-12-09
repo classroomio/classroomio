@@ -77,3 +77,48 @@ describe('LearningPathApi.ensurePath', () => {
     expect(api.currentPath?.courses[0]?.isPublished).toBe(false);
   });
 });
+
+describe('LearningPathApi.update', () => {
+  function stubExecute(api: LearningPathApi, data: Partial<LearningPathDetail>) {
+    Object.assign(api, {
+      execute: async ({ onSuccess }: { onSuccess: (result: unknown) => Promise<void> }) => {
+        await onSuccess({ success: true, data });
+
+        return { success: true, data };
+      }
+    });
+  }
+
+  it('refreshes the open path after a publish even when it already shows as published', async () => {
+    const api = new LearningPathApi();
+    const get = vi.spyOn(api, 'get').mockResolvedValueOnce(pathDetail(false)).mockResolvedValueOnce(pathDetail(true));
+    await api.ensurePath('PathB001');
+    stubExecute(api, { id: 'path-b', publicId: 'PathB001', isPublished: true });
+
+    await api.update('PathB001', { isPublished: true }, { showSuccessToast: false });
+
+    expect(get).toHaveBeenCalledTimes(2);
+    expect(api.currentPath?.courses[0]?.isPublished).toBe(true);
+  });
+
+  it('leaves a pending navigation alone when another path is published', async () => {
+    const api = new LearningPathApi();
+    const nextPath = deferred<LearningPathDetail | null>();
+    const pathC = { ...pathDetail(true), id: 'path-c', publicId: 'PathC001' };
+    const get = vi
+      .spyOn(api, 'get')
+      .mockResolvedValueOnce(pathDetail(false))
+      .mockReturnValueOnce(nextPath.promise)
+      .mockResolvedValueOnce(pathC);
+    await api.ensurePath('PathB001');
+    const navigation = api.ensurePath('PathC001');
+    stubExecute(api, { id: 'path-a', publicId: 'PathA001', isPublished: true });
+
+    await api.update('PathA001', { isPublished: true }, { showSuccessToast: false });
+    nextPath.resolve(pathC);
+    await navigation;
+
+    expect(get.mock.calls.map(([pathId]) => pathId)).toEqual(['PathB001', 'PathC001', 'PathC001']);
+    expect(api.currentPath?.publicId).toBe('PathC001');
+  });
+});
