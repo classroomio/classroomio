@@ -11,10 +11,20 @@
     name: string;
     description?: string;
     isPublished?: boolean;
+    isPrivate?: boolean;
     onDelete?: (id: string, name: string) => void;
   }
 
-  let { id, publicId, slug = null, name, description = '', isPublished = false, onDelete }: Props = $props();
+  let {
+    id,
+    publicId,
+    slug = null,
+    name,
+    description = '',
+    isPublished = false,
+    isPrivate = false,
+    onDelete
+  }: Props = $props();
 </script>
 
 <DropdownMenu.Root>
@@ -31,6 +41,16 @@
   </DropdownMenu.Trigger>
 
   <DropdownMenu.Content align="end">
-    <PathContextMenuContent {id} {publicId} {slug} {name} {description} {isPublished} {onDelete} includeOpen={false} />
+    <PathContextMenuContent
+      {id}
+      {publicId}
+      {slug}
+      {name}
+      {description}
+      {isPublished}
+      {isPrivate}
+      {onDelete}
+      includeOpen={false}
+    />
   </DropdownMenu.Content>
 </DropdownMenu.Root>

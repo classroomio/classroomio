@@ -39,6 +39,11 @@ export const ZPublicApiLearningPath = z
     description: z.string(),
     coverImage: z.string().nullable(),
     isPublished: z.boolean(),
+    isPrivate: z
+      .boolean()
+      .describe(
+        'Hidden from the landing page, catalog and Explore, with no public page, even when published. Self-enrollment is off. Still listed for the path team.'
+      ),
     cost: z.number(),
     currency: z.string(),
     sequentialUnlock: z.boolean(),
