@@ -94,7 +94,7 @@ import { upgradeRequiredEvent } from '@api/middlewares/upgrade-required-event';
 import { automationChangeLogMiddleware } from '@api/middlewares/automation-change-log';
 import { unsplashRouter } from '@api/routes/unsplash/unsplash';
 import { v1Router } from '@api/routes/v1';
-import { dataExportDownloadRouter } from '@api/routes/v1/data/download';
+import { dataExportDownloadRouter } from '@api/routes/data-exports/download';
 import { DATA_EXPORT_DOWNLOAD_PATH } from '@api/services/data-query/export-link';
 import { redactSecretPaths } from '@api/utils/log-redaction';
 

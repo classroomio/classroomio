@@ -8,9 +8,9 @@ import {
 import { ERROR_MESSAGES, RATE_LIMIT_HEADERS } from '@api/constants/rate-limiter';
 import { ErrorCodes } from '@api/utils/errors';
 import { Hono } from '@api/utils/hono';
-import { DATA_QUERY_CACHE_CONTROL } from './docs';
-import { dataExportResponse, dataQueryErrorResponse } from './index';
-import { dataExportDownloadIpRateLimit, takeDataExportBudget } from './rate-limits';
+import { DATA_QUERY_CACHE_CONTROL } from '@api/routes/v1/data/docs';
+import { dataExportResponse, dataQueryErrorResponse } from '@api/routes/v1/data';
+import { dataExportDownloadIpRateLimit, takeDataExportBudget } from '@api/routes/v1/data/rate-limits';
 
 /**
  * Downloads an export link made by POST /public-api/v1/data/export/link. The link is the credential, so this is the
