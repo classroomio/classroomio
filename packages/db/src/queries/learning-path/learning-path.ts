@@ -864,6 +864,31 @@ export async function lockLearningPathStatusForAccept(
 }
 
 /**
+ * Locks a learning path row for update and returns its privacy flag, so
+ * settings guards read the state committed by any concurrent update.
+ */
+export async function lockLearningPathPrivacyForUpdate(
+  learningPathId: string,
+  dbClient: DbOrTxClient = db
+): Promise<{ isPrivate: boolean } | null> {
+  try {
+    const [row] = await dbClient
+      .select({ isPrivate: schema.learningPath.isPrivate })
+      .from(schema.learningPath)
+      .where(eq(schema.learningPath.id, learningPathId))
+      .for('update')
+      .limit(1);
+
+    return row ?? null;
+  } catch (error) {
+    console.error('lockLearningPathPrivacyForUpdate error:', error);
+    throw new Error(
+      `Failed to lock learning path for update: ${error instanceof Error ? error.message : 'Unknown error'}`
+    );
+  }
+}
+
+/**
  * Deletes a learning path by UUID PK.
  * Cascades to learning_path_course and learning_path_member.
  * DOES NOT touch course, groupmember, or student progress rows.

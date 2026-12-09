@@ -29,6 +29,7 @@ import {
   listLearningPathCourses,
   listLearningPaths,
   listPublicLearningPaths,
+  lockLearningPathPrivacyForUpdate,
   pathHasPrivateCourse,
   revokeLearningPathGrantsForPath,
   updateLearningPath,
@@ -326,7 +327,9 @@ export async function updateLearningPathService(
         throw new AppError('Landing page contains disallowed links', ErrorCodes.VALIDATION_ERROR, 400);
       }
 
-      const nextIsPrivate = data.isPrivate ?? path.isPrivate;
+      const lockedPrivacy = await lockLearningPathPrivacyForUpdate(path.id, tx);
+      const currentIsPrivate = lockedPrivacy?.isPrivate ?? path.isPrivate;
+      const nextIsPrivate = data.isPrivate ?? currentIsPrivate;
 
       if (data.selfEnrollment === true && nextIsPrivate) {
         throw new AppError(

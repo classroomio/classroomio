@@ -146,7 +146,7 @@
               {isPublished}
               {isPrivate}
               {onDelete}
-              includeViewAsStudent={true}
+              includeViewAsStudent={!isPrivate}
               onViewAsStudent={() => (viewAsStudentOpen = true)}
             />
           </DropdownMenu.Content>

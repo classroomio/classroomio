@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   getLearningPathBySlug: vi.fn(),
   getMemberByPathAndProfile: vi.fn(),
   pathHasPrivateCourse: vi.fn(),
+  lockLearningPathPrivacyForUpdate: vi.fn(),
   createLearningPath: vi.fn(),
   listLearningPaths: vi.fn(),
   updateLearningPath: vi.fn(),
@@ -78,6 +79,7 @@ vi.mock('@cio/db/queries/learning-path', () => ({
   getLearningPathBySlug: mocks.getLearningPathBySlug,
   getMemberByPathAndProfile: mocks.getMemberByPathAndProfile,
   pathHasPrivateCourse: mocks.pathHasPrivateCourse,
+  lockLearningPathPrivacyForUpdate: mocks.lockLearningPathPrivacyForUpdate,
   createLearningPath: mocks.createLearningPath,
   listLearningPaths: mocks.listLearningPaths,
   updateLearningPath: mocks.updateLearningPath,
@@ -180,6 +182,7 @@ describe('learning-path services', () => {
       callback(transactionClient)
     );
     mocks.pathHasPrivateCourse.mockResolvedValue(false);
+    mocks.lockLearningPathPrivacyForUpdate.mockResolvedValue(null);
     mocks.getOrganizationMemberIdByOrgAndProfile.mockResolvedValue(1);
     mocks.getUserOrgRolesMap.mockResolvedValue({});
     mocks.assertStudentCapacityOrThrow.mockResolvedValue(null);
@@ -466,6 +469,24 @@ describe('learning-path services', () => {
         updateLearningPathService(mockUuid, 'user-admin', { selfEnrollment: true }, adminRoles)
       ).rejects.toMatchObject({ code: ErrorCodes.VALIDATION_ERROR, statusCode: 400, field: 'selfEnrollment' });
 
+      expect(mocks.updateLearningPath).not.toHaveBeenCalled();
+    });
+
+    it('checks self-enrollment against the locked row, not the earlier read', async () => {
+      mocks.getLearningPathById.mockResolvedValue({
+        id: mockUuid,
+        organizationId: 'org-1',
+        name: 'AI',
+        slug: 'ai',
+        isPrivate: false
+      });
+      mocks.lockLearningPathPrivacyForUpdate.mockResolvedValue({ isPrivate: true });
+
+      await expect(
+        updateLearningPathService(mockUuid, 'user-admin', { selfEnrollment: true }, adminRoles)
+      ).rejects.toMatchObject({ code: ErrorCodes.VALIDATION_ERROR, statusCode: 400, field: 'selfEnrollment' });
+
+      expect(mocks.lockLearningPathPrivacyForUpdate).toHaveBeenCalledWith(mockUuid, transactionClient);
       expect(mocks.updateLearningPath).not.toHaveBeenCalled();
     });
 
