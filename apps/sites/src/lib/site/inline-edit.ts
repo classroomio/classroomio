@@ -13,7 +13,12 @@ const COPIED_STYLES = [
   'letter-spacing',
   'text-align',
   'text-transform',
-  'color'
+  'color',
+  'background-image',
+  'background-clip',
+  '-webkit-background-clip',
+  '-webkit-text-fill-color',
+  'padding-bottom'
 ] as const;
 
 export interface InlineEditTarget {
@@ -67,7 +72,8 @@ export function startInlineEdit(
     zIndex: '2147483000',
     outline: '2px solid var(--landing-accent, #2563eb)',
     outlineOffset: '2px',
-    background: 'transparent'
+    backgroundColor: 'transparent',
+    caretColor: 'var(--landing-fg, currentColor)'
   });
   editor.contentEditable = 'true';
   editor.setAttribute('role', 'textbox');
