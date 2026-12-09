@@ -150,6 +150,9 @@ export const MCP_TOOL_CREDIT_COST = {
   [ORG_ANALYTICS_TOOLS.students]: 0,
   [ORG_ANALYTICS_TOOLS.catalog]: 0,
   [ORG_ANALYTICS_TOOLS.query]: 0,
+  get_data_schema: 0,
+  query_data: 0,
+  export_data: 0,
   get_course_analytics: 0,
   list_course_analytics_students: 0,
   get_cohort_analytics: 0,
@@ -362,7 +365,10 @@ export function getMcpAutomationCategory(toolName: TMcpToolName): TAutomationUsa
     toolName === 'get_domain' ||
     toolName === 'get_organization_customization' ||
     toolName === 'list_org_learning_paths' ||
-    toolName === 'get_learning_path'
+    toolName === 'get_learning_path' ||
+    toolName === 'get_data_schema' ||
+    toolName === 'query_data' ||
+    toolName === 'export_data'
   ) {
     return AUTOMATION_USAGE_CATEGORY.READ;
   }

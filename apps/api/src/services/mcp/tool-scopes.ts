@@ -64,9 +64,11 @@ export const MCP_TOOL_SCOPES = buildMcpToolScopes();
 
 /** Whether a credential with these scopes can use the tool; a tool with no known scope is hidden. */
 export function isMcpToolAllowedForScopes(toolName: string, keyScopes: readonly string[]): boolean {
-  if (keyScopes.includes('public_api:*')) return true;
-
   const required = MCP_TOOL_SCOPES.get(toolName);
+  // public_api:* opens every tool but the data query tools, as on the routes.
+  const needsDataScope = [...(required ?? [])].some((scope) => scope.startsWith('data:'));
+  if (keyScopes.includes('public_api:*') && !needsDataScope) return true;
+
   if (!required || required.size === 0) return false;
 
   return [...required].every((scope) => keyScopes.includes(scope));

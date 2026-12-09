@@ -5,6 +5,13 @@ import type { TCourseLandingPageUpdate } from '@cio/utils/validation/course';
 import { pickTagColor } from '@cio/utils/validation/tag';
 import { ErrorCodes } from '@cio/utils/constants';
 import { ORG_ANALYTICS_PAGE } from '@cio/utils/constants/analytics-pages';
+import type {
+  TDataQueryExportLinkResponse,
+  TDataQueryExportRequest,
+  TDataQueryRequest,
+  TDataQueryResponse,
+  TDataQuerySchemaResponse
+} from '@cio/utils/validation/data-query';
 
 import type {
   TAddLearningPathCourse,
@@ -206,11 +213,22 @@ export class ClassroomIoApiError extends Error {
     message: string,
     public status: number,
     public code?: string,
-    public field?: string
+    public field?: string,
+    /** Any other fields of the error body, such as a data query error's line, suggestions or retryAfterSeconds. */
+    public details?: Record<string, unknown>
   ) {
     super(message);
     this.name = 'ClassroomIoApiError';
   }
+}
+
+const ERROR_BODY_FIELDS = new Set(['success', 'error', 'message', 'code', 'field']);
+
+function errorDetails(payload: ApiFailure | null): Record<string, unknown> | undefined {
+  if (!payload || typeof payload !== 'object') return undefined;
+
+  const entries = Object.entries(payload).filter(([name]) => !ERROR_BODY_FIELDS.has(name));
+  return entries.length > 0 ? Object.fromEntries(entries) : undefined;
 }
 
 const MAX_CLIENT_NAME_LENGTH = 80;
@@ -1341,6 +1359,21 @@ export class ClassroomIoApiClient {
     return { data: json.data, meta: json.meta, pagination: json.pagination };
   }
 
+  async getDataSchema() {
+    return this.request<TDataQuerySchemaResponse>('/public-api/v1/data/schema', { method: 'GET' });
+  }
+
+  async queryData(payload: TDataQueryRequest) {
+    return this.request<TDataQueryResponse>('/public-api/v1/data/query', { method: 'POST', body: payload });
+  }
+
+  async createDataExportLink(payload: TDataQueryExportRequest) {
+    return this.request<TDataQueryExportLinkResponse>('/public-api/v1/data/export/link', {
+      method: 'POST',
+      body: payload
+    });
+  }
+
   async getCourseAnalytics(courseId: string, query: Partial<TPublicApiCourseAnalyticsSnapshotQuery> = {}) {
     return this.request(`/public-api/v1/courses/${courseId}/analytics${toQuerySuffix(query)}`, { method: 'GET' });
   }
@@ -1713,6 +1746,7 @@ function toApiError(status: number, errorPayload: ApiFailure | null) {
     errorPayload?.error ?? errorPayload?.message ?? `ClassroomIO request failed with status ${status}`,
     status,
     errorPayload?.code,
-    errorPayload?.field
+    errorPayload?.field,
+    errorDetails(errorPayload)
   );
 }
