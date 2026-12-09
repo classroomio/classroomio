@@ -107,10 +107,15 @@ describe('data query scopes', () => {
     }
   });
 
-  it('does not open the data routes to data:read:pii without data:read', async () => {
+  it('does not open the data routes to data:read:pii without data:read, and says data:read is also needed', async () => {
     const app = buildApp(['data:read:pii']);
+    const response = await app.request('/public-api/v1/data/query', { method: 'POST' });
 
-    expect((await app.request('/public-api/v1/data/query', { method: 'POST' })).status).toBe(403);
+    expect(response.status).toBe(403);
+    expect(await response.json()).toMatchObject({
+      requiredScope: 'data:read',
+      error: expect.stringContaining('also need the data:read scope')
+    });
   });
 
   it('maps no scope to a data write method', () => {

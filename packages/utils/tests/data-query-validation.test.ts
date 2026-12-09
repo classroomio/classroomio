@@ -54,7 +54,12 @@ describe('data query error statuses', () => {
       body = JSON.parse(JSON.stringify(error));
     }
 
-    expect(ZDataQueryErrorResponse.parse(body)).toMatchObject({ code: 'QUERY_INVALID', line: 2, column: 12 });
+    expect(ZDataQueryErrorResponse.parse(body)).toMatchObject({
+      success: false,
+      code: 'QUERY_INVALID',
+      line: 2,
+      column: 12
+    });
   });
 
   it('returns only QUERY_UNAVAILABLE as a server error', () => {

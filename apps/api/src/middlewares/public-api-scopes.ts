@@ -182,9 +182,12 @@ export const publicApiScopesMiddleware = async (c: Context, next: Next): Promise
 
   if (!allowed) {
     const isOAuthConnection = Boolean(automationKey.oauthConsentId);
-    const error = isOAuthConnection
-      ? `This connection was not granted the ${routeScope ?? 'required'} permission`
-      : 'Automation key is missing required scopes';
+    const piiWithoutRead = routeScope === 'data:read' && keyScopes.includes('data:read:pii');
+    const error = piiWithoutRead
+      ? 'data:read:pii only adds personal columns: data queries also need the data:read scope'
+      : isOAuthConnection
+        ? `This connection was not granted the ${routeScope ?? 'required'} permission`
+        : 'Automation key is missing required scopes';
     const code = isOAuthConnection ? ErrorCodes.INSUFFICIENT_SCOPE : ErrorCodes.FORBIDDEN;
 
     return c.json({ success: false, error, code, requiredScope: routeScope }, 403);

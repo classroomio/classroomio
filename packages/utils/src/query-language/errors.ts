@@ -39,8 +39,9 @@ export class QueryLanguageError extends Error {
   /** The error as the API returns it. */
   toJSON() {
     return {
+      success: false as const,
+      error: this.message,
       code: this.code,
-      message: this.message,
       line: this.details.position?.line,
       column: this.details.position?.column,
       expected: this.details.expected,

@@ -89,6 +89,8 @@ import { upgradeRequiredEvent } from '@api/middlewares/upgrade-required-event';
 import { automationChangeLogMiddleware } from '@api/middlewares/automation-change-log';
 import { unsplashRouter } from '@api/routes/unsplash/unsplash';
 import { v1Router } from '@api/routes/v1';
+import { dataExportDownloadRouter } from '@api/routes/v1/data/download';
+import { DATA_EXPORT_DOWNLOAD_PATH } from '@api/services/data-query/export-link';
 import { redactSecretPaths } from '@api/utils/log-redaction';
 
 
@@ -353,6 +355,8 @@ export const app = new Hono()
 // typed RPC chain so its routes stay out of the client type, which tsc can no longer serialize
 // once they are included (TS7056).
 app.route('/public-api/v1', v1Router);
+// Outside the v1 router: an export link is its own credential, so it carries no API key.
+app.route(DATA_EXPORT_DOWNLOAD_PATH, dataExportDownloadRouter);
 app.route('/mcp', mcpRouter);
 app.route('/.well-known', wellKnownRouter);
 

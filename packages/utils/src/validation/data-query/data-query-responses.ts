@@ -47,14 +47,23 @@ export const ZDataQueryResponse = z.object({
 export type TDataQueryResponse = z.infer<typeof ZDataQueryResponse>;
 
 export const ZDataQueryErrorResponse = z.object({
+  success: z.literal(false),
+  error: z.string().describe('What went wrong, safe to show: it quotes only the query and catalog names.'),
   code: z.enum(DATA_QUERY_ERROR_CODES),
-  message: z.string(),
   line: z.number().int().optional(),
   column: z.number().int().optional(),
   expected: z.array(z.string()).optional().describe('What the parser expected at that position.'),
   suggestions: z.array(z.string()).optional().describe('Closest dataset, column or function names.'),
   limit: z.object({ name: z.enum(DATA_QUERY_LANGUAGE_LIMITS), value: z.number() }).optional(),
   requiredScope: z.enum(DATA_QUERY_SCOPES).optional(),
-  allowedKeys: z.array(z.string()).optional().describe('Columns the two datasets can join on.')
+  allowedKeys: z.array(z.string()).optional().describe('Columns the two datasets can join on.'),
+  retryAfterSeconds: z.number().int().optional().describe('With QUERY_BUSY: seconds to wait before trying again.')
 });
 export type TDataQueryErrorResponse = z.infer<typeof ZDataQueryErrorResponse>;
+
+export const ZDataQueryExportLinkResponse = z.object({
+  url: z.string().url().describe('Downloads the CSV once, without a key. Anyone holding it can use it, so share it with care.'),
+  expiresAt: z.string().describe('When the link stops working.'),
+  catalogVersion: z.string()
+});
+export type TDataQueryExportLinkResponse = z.infer<typeof ZDataQueryExportLinkResponse>;

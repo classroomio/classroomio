@@ -81,6 +81,7 @@ const API_SECTIONS: Array<{ label: string; tags: TagPlacement[] }> = [
     label: 'Analytics',
     tags: [{ tag: 'Academy' }, { tag: 'Marketing' }, { tag: 'Compliance' }]
   },
+  { label: 'Data Query', tags: [{ tag: 'Data Query', flat: true }] },
   { label: 'Enrolled', tags: [{ tag: 'Enrolled', flat: true }] },
   { label: 'Media', tags: [{ tag: 'Public API Assets', flat: true }] }
 ];

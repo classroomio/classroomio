@@ -15,6 +15,7 @@ import { v1AudienceRouter } from './audience';
 import { v1CohortsRouter } from './cohorts';
 import { v1CourseTemplatesRouter } from './course-templates';
 import { v1CoursesRouter } from './courses';
+import { v1DataRouter } from './data';
 import { v1EnrolledRouter } from './enrolled';
 import { v1LearningPathsRouter } from './learning-paths';
 import { v1MediaRouter } from './media';
@@ -63,4 +64,5 @@ export const v1Router = new Hono()
   .route('/learning-paths', v1LearningPathsRouter)
   .route('/me', v1MeRouter)
   .route('/webhooks', v1WebhooksRouter)
-  .route('/certificates', v1CertificatesRouter);
+  .route('/certificates', v1CertificatesRouter)
+  .route('/data', v1DataRouter);

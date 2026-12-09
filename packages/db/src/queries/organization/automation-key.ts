@@ -110,6 +110,31 @@ export const getActiveOrganizationApiKeyByHash = async (secretHash: string): Pro
   }
 };
 
+/** A key or OAuth connection of the organization that has not been revoked. Expiry is the caller's to check. */
+export const getUnrevokedOrganizationApiKeyById = async (
+  organizationId: string,
+  keyId: string
+): Promise<TOrganizationApiKey | null> => {
+  try {
+    const [row] = await db
+      .select()
+      .from(schema.organizationApiKey)
+      .where(
+        and(
+          eq(schema.organizationApiKey.organizationId, organizationId),
+          eq(schema.organizationApiKey.id, keyId),
+          isNull(schema.organizationApiKey.revokedAt)
+        )
+      )
+      .limit(1);
+
+    return row || null;
+  } catch (error) {
+    console.error('getUnrevokedOrganizationApiKeyById error:', error);
+    throw new Error('Failed to get organization API key by id');
+  }
+};
+
 export const updateOrganizationApiKey = async (
   organizationId: string,
   keyId: string,

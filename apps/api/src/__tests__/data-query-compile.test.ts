@@ -143,6 +143,18 @@ describe('data query compiler', () => {
     expect(compiled.params.at(-2)).toBe(limit);
   });
 
+  it('fetches one row past the limit when asked, so the caller can tell the result was cut short', () => {
+    const validated = validateQuery(parseQuery('SELECT title FROM courses LIMIT 40'), {
+      catalog: DATA_QUERY_CATALOG,
+      scopes: PII,
+      maxRows: 1000
+    });
+    const compiled = compileDataQuery(validated, { maxRows: 1000, fetchOneMore: true });
+
+    expect(compiled.limit).toBe(40);
+    expect(dialect.sqlToQuery(compiled.query).params.at(-2)).toBe(41);
+  });
+
   it('refuses a dataset that is not in the catalog', () => {
     const things: DataQueryDataset = {
       name: 'things',

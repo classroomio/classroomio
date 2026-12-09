@@ -361,7 +361,11 @@ export const OPERATION_SUMMARIES: Record<string, string> = {
   'PUT /public-api/v1/learning-paths/{pathId}/courses/order': 'Reorder learning path courses',
   'DELETE /public-api/v1/learning-paths/{pathId}/courses/{courseId}': 'Remove a course from a learning path',
   'GET /public-api/v1/learning-paths/{pathId}/members': 'List learning path members',
-  'GET /public-api/v1/enrolled': "List the key creator's enrolled items"
+  'GET /public-api/v1/enrolled': "List the key creator's enrolled items",
+  'GET /public-api/v1/data/schema': 'Get the data query schema',
+  'POST /public-api/v1/data/query': 'Run a data query',
+  'POST /public-api/v1/data/export': 'Export a data query as CSV',
+  'POST /public-api/v1/data/export/link': 'Create a download link for a data query export'
 };
 
 const OPERATION_TAGS = [
@@ -457,6 +461,11 @@ const OPERATION_TAGS = [
       "The numbers on the organization's Marketing page: traffic, countries, funnel, course types and top courses."
   },
   { name: 'Compliance', description: "The numbers on the organization's Compliance page." },
+  {
+    name: 'Data Query',
+    description:
+      'Query your learning data with CIOQL, a read-only SQL subset over the datasets in the schema. Needs the data:read scope, which public_api:* does not include.'
+  },
   {
     name: 'Learning Paths',
     description: "Package courses into ordered learning paths, manage their courses, and list a path's members."

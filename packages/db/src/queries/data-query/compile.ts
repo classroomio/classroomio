@@ -24,6 +24,8 @@ export type CompiledDataQuery = {
 export type CompileDataQueryOptions = {
   /** The most rows the surface may return: the query's own limit can only be lower. */
   maxRows: number;
+  /** Fetch one row past the limit, so the caller can tell whether the result was cut short. */
+  fetchOneMore?: boolean;
 };
 
 const STRING_TYPES = { text: sql.raw('text'), uuid: sql.raw('uuid'), timestamp: sql.raw('timestamptz') };
@@ -91,7 +93,7 @@ class Compiler {
       );
       parts.push(sql` ORDER BY ${sql.join(items, sql`, `)}`);
     }
-    parts.push(sql` LIMIT ${limit} OFFSET ${offset}`);
+    parts.push(sql` LIMIT ${options.fetchOneMore ? limit + 1 : limit} OFFSET ${offset}`);
 
     return {
       query: sql.join(parts),

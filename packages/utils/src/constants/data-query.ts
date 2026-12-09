@@ -15,8 +15,16 @@ export const DATA_QUERY_LIMITS = {
   maxConcurrentQueriesPerOrg: 2,
   queriesPerMinutePerKey: 60,
   queriesPerMinutePerDashboardUser: 20,
-  exportsPerMinute: 6
+  exportsPerMinute: 6,
+  /** How long QUERY_BUSY asks the caller to wait before trying again. */
+  busyRetryAfterSeconds: 2,
+  /** How long an export download link works. */
+  exportLinkTtlSeconds: 600
 } as const;
+
+/** The catalog version: columns are only added within it. JSON responses carry it, CSV exports send it as a header. */
+export const DATA_QUERY_CATALOG_VERSION = 'v1';
+export const DATA_QUERY_CATALOG_VERSION_HEADER = 'CIO-Catalog-Version';
 
 /** The language limits a query can exceed, as named in `QUERY_LIMIT_EXCEEDED` errors. */
 export const DATA_QUERY_LANGUAGE_LIMITS = [
