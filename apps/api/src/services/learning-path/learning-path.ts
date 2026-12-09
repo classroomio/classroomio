@@ -223,17 +223,7 @@ export async function getLearningPathDetail(
       const roleId = orgRoles?.[path.organizationId];
       const isOpenToOrg = path.isPublished && !path.isPrivate;
 
-      if (roleId === ROLE.ADMIN) {
-        // Org admins can always view
-      } else if (roleId === ROLE.TUTOR) {
-        if (!isOpenToOrg) {
-          const canView = await isTutorAssigned(path, userId, tx);
-
-          if (!canView) {
-            throw new AppError('Learning path not found', ErrorCodes.LEARNING_PATH_NOT_FOUND, 404);
-          }
-        }
-      } else if (!isOpenToOrg) {
+      if (roleId !== ROLE.ADMIN && !isOpenToOrg) {
         const member = await getMemberByPathAndProfile(path.id, userId, tx);
 
         if (!member || member.removedAt) {

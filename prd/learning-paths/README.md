@@ -438,7 +438,7 @@ Follow the standard layering (validation in `packages/utils/src/validation/learn
 | --- | --- | --- | --- |
 | GET | `/learning-path` | admin/tutor | List org paths (admin: all; tutor: assigned paths) |
 | POST | `/learning-path` | org admin | Create (name, description) → unpublished |
-| GET | `/learning-path/:pathId` | admin/tutor | Detail incl. ordered courses (learners use `GET /learning-path/:pathId/journey`) |
+| GET | `/learning-path/:pathId` | admin/tutor/member | Detail incl. ordered courses (learners use `GET /learning-path/:pathId/journey`) |
 | PUT | `/learning-path/:pathId` | admin/tutor | Update settings/pricing/landingPage/isPublished/isPrivate |
 | DELETE | `/learning-path/:pathId` | org admin | Delete (courses/progress preserved) |
 | POST | `/learning-path/:pathId/courses` | admin/tutor | Add course (+ always grants existing students) |

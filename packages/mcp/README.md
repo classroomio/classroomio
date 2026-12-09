@@ -398,7 +398,7 @@ Scopes: `learning_path:read` for reads, `learning_path:write` for writes, which 
 Who the key acts as:
 
 - Most path tools need the API key creator to be an org admin or a tutor on the path, otherwise 403.
-- `get_learning_path` also works for any active member of the path (an org tutor who is only a student on an unpublished or private path gets 404).
+- `get_learning_path` also works for any active member of the path, including an org tutor who is only a student on it; for anyone who is not a tutor on the path or an org admin, `certificatesIssued` is 0.
 - Creating and deleting a path is org-admin only.
 - Adding, promoting, demoting or removing a tutor needs an org admin.
 - Listing shows org admins every path and tutors only the paths they are a tutor on.

@@ -1549,6 +1549,31 @@ describe('learning-path services', () => {
       expect(result.id).toBe(testPath.id);
     });
 
+    it('shows a private path to an org tutor enrolled in it as a student, without team counts', async () => {
+      mocks.getLearningPathById.mockResolvedValue({ ...testPath, isPrivate: true });
+      mocks.getMemberByPathAndProfile.mockResolvedValue({ id: 'm-2', roleId: ROLE.STUDENT, removedAt: null });
+      mocks.listLearningPathCourses.mockResolvedValue([]);
+
+      const result = await getLearningPathDetail(testPath.id, 'tutor-3', { 'org-1': ROLE.TUTOR });
+
+      expect(result.id).toBe(testPath.id);
+      expect(result.certificatesIssued).toBe(0);
+      expect(mocks.countIssuedCertificates).not.toHaveBeenCalled();
+    });
+
+    it('hides a private path from removed members', async () => {
+      mocks.getLearningPathById.mockResolvedValue({ ...testPath, isPrivate: true });
+      mocks.getMemberByPathAndProfile.mockResolvedValue({
+        id: 'm-3',
+        roleId: ROLE.STUDENT,
+        removedAt: '2026-01-01T00:00:00.000Z'
+      });
+
+      await expect(getLearningPathDetail(testPath.id, 'student-2', { 'org-1': ROLE.STUDENT })).rejects.toMatchObject({
+        statusCode: 404
+      });
+    });
+
     it('hides certificatesIssued from unassigned tutors', async () => {
       mocks.getLearningPathById.mockResolvedValue(testPath);
       mocks.listLearningPathCourses.mockResolvedValue([]);
