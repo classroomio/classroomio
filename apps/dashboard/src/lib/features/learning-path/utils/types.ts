@@ -161,7 +161,6 @@ export type LearningPathSummary = ListLearningPathsSuccess['data'][number];
 export type LearningPathsPagination = ListLearningPathsSuccess['pagination'];
 export type LearningPathDetail = GetLearningPathDetailSuccess['data'];
 export type LearningPathCourseItem = LearningPathDetail['courses'][number];
-/** An in-flight path detail fetch and the course change count when it started. */
 export type PathDetailRequest = { promise: Promise<LearningPathDetail | null>; courseChangeSeq: number };
 // Members endpoint returns a paginated shape: { data, pagination, enrolledTotal }
 export type PathMembersPagination = ListPathMembersSuccess['pagination'];

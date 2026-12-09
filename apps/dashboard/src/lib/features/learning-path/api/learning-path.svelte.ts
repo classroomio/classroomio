@@ -51,6 +51,7 @@ export class LearningPathApi extends BaseApiWithErrors {
   private inFlightPathRequests = new Map<string, PathDetailRequest>();
   private pathRequestSeq = 0;
   private courseChangeSeq = 0;
+  private latestRequestedPathId: string | null = null;
   private listedOrgId: string | null = null;
   private listPathsRequestSeq = 0;
   isNotFound = $state(false);
@@ -75,6 +76,8 @@ export class LearningPathApi extends BaseApiWithErrors {
    */
   async ensurePath(pathId: string): Promise<LearningPathDetail | null> {
     if (!pathId) return null;
+
+    this.latestRequestedPathId = pathId;
 
     if (
       !this.isPathDirty &&
@@ -348,7 +351,10 @@ export class LearningPathApi extends BaseApiWithErrors {
           this.currentPath && (this.currentPath.id === pathId || this.currentPath.publicId === pathId);
         const publishedNow = isCurrentPath && !this.currentPath?.isPublished && result.data.isPublished;
         const mayHavePublishedCourses = data.isPublished === true && Boolean(result.data.isPublished);
-        const otherPathId = !isCurrentPath ? this.currentPath?.publicId : undefined;
+        const openPathOwnsNavigation =
+          this.latestRequestedPathId === this.currentPath?.id ||
+          this.latestRequestedPathId === this.currentPath?.publicId;
+        const otherPathId = !isCurrentPath && openPathOwnsNavigation ? this.currentPath?.publicId : undefined;
 
         if (this.currentPath && isCurrentPath) {
           this.currentPath = { ...this.currentPath, ...result.data };
