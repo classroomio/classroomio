@@ -38,6 +38,8 @@
    * back to raw-MP4 upload (no R2 + tenant-router edge dependency).
    */
   const hlsEnabled = $derived(publicEnv.PUBLIC_IS_SELFHOSTED !== 'true');
+  const selectFileKey = $derived(hlsEnabled ? `${ADD_VIDEO}.select_file` : `${ADD_VIDEO}.select_file_self_hosted`);
+  const formatKey = $derived(hlsEnabled ? `${ADD_VIDEO}.format` : `${ADD_VIDEO}.format_self_hosted`);
 
   let formRes: {
     url?: string;
@@ -400,7 +402,7 @@
         {onFileRejected}
       >
         <FileDropZone.Trigger
-          label={$t(`${ADD_VIDEO}.select_file`)}
+          label={$t(selectFileKey)}
           formatMaxFiles={(count) => $t(`${ADD_VIDEO}.max_files`, { count })}
           formatMaxFilesAndSize={(size) => $t(`${ADD_VIDEO}.max_files_and_size`, { size })}
           formatMaxSize={() => $t(`${ADD_VIDEO}.size`)}
@@ -433,7 +435,7 @@
       </h3>
       <p class="text-center text-xs font-normal text-[#ADADAD]">
         {$t(`${ADD_VIDEO}.unsupported_format`)}<br />
-        {$t(`${ADD_VIDEO}.format`)}
+        {$t(formatKey)}
       </p>
     </span>
     <Button onclick={tryAgain}>
