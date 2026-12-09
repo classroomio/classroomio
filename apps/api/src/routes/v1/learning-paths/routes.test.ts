@@ -102,7 +102,8 @@ describe('v1 learning-paths routes', () => {
       'org-1',
       'actor-1',
       { pathId: PATH_ID },
-      { name: 'Renamed' }
+      { name: 'Renamed' },
+      expect.any(String)
     );
   });
 
@@ -240,7 +241,8 @@ describe('v1 learning-paths routes', () => {
         'org-1',
         'actor-1',
         { pathId: PATH_ID },
-        body
+        body,
+        expect.any(String)
       );
     });
 
