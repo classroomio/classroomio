@@ -29,7 +29,17 @@ const EXPLICIT_TOOL_SCOPES: Record<string, readonly TOrganizationApiKeyScope[]> 
   add_learning_path_courses: ['learning_path:write'],
   update_learning_path_landing_page: ['learning_path:write'],
   reorder_learning_path_courses: ['learning_path:write'],
-  remove_learning_path_course: ['learning_path:write']
+  remove_learning_path_course: ['learning_path:write'],
+  update_learning_path: ['learning_path:write'],
+  update_learning_path_course: ['learning_path:write'],
+  list_learning_path_members: ['learning_path:read'],
+  get_learning_path_member: ['learning_path:read'],
+  get_learning_path_analytics: ['learning_path:read'],
+  export_learning_path_report: ['learning_path:read'],
+  list_learning_path_enrollment_rules: ['learning_path:read'],
+  add_learning_path_enrollment_rule: ['learning_path:write'],
+  remove_learning_path_enrollment_rule: ['learning_path:write'],
+  set_learning_path_tags: ['learning_path:write']
 };
 
 function addRouteScope(scopesByTool: Map<string, Set<TOrganizationApiKeyScope>>, tool: string, route: TToolRoute) {

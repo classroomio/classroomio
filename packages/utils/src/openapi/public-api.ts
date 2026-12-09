@@ -421,6 +421,15 @@ export const OPERATION_SUMMARIES: Record<string, string> = {
   'PUT /public-api/v1/learning-paths/{pathId}/courses/order': 'Reorder learning path courses',
   'DELETE /public-api/v1/learning-paths/{pathId}/courses/{courseId}': 'Remove a course from a learning path',
   'GET /public-api/v1/learning-paths/{pathId}/members': 'List learning path members',
+  'GET /public-api/v1/learning-paths/{pathId}/members/{profileId}': 'Get a learning path member',
+  'PATCH /public-api/v1/learning-paths/{pathId}/courses/{courseId}': 'Update a course in a learning path',
+  'GET /public-api/v1/learning-paths/{pathId}/analytics': 'Get learning path analytics',
+  'GET /public-api/v1/learning-paths/{pathId}/report': 'Get the learning path report',
+  'GET /public-api/v1/learning-paths/{pathId}/report/export': 'Export the learning path report as CSV',
+  'GET /public-api/v1/learning-paths/{pathId}/enrollment-rules': 'List groups enrolled in a learning path',
+  'POST /public-api/v1/learning-paths/{pathId}/enrollment-rules': 'Enrol a group in a learning path',
+  'DELETE /public-api/v1/learning-paths/{pathId}/enrollment-rules/{ruleId}': 'Remove a group from a learning path',
+  'PUT /public-api/v1/learning-paths/{pathId}/tags': 'Set learning path tags',
   'GET /public-api/v1/enrolled': "List the key creator's enrolled items"
 };
 

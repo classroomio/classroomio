@@ -68,7 +68,9 @@ import type {
   TLearningPathListSortBy,
   TLearningPathListSortOrder,
   TLearningPathListStatusFilter,
-  TUpdateLearningPath
+  TAddLearningPathEnrollmentRule,
+  TUpdateLearningPath,
+  TUpdateLearningPathCourseInput
 } from '@cio/utils/validation/learning-path';
 
 // RPC Request Types
@@ -113,6 +115,17 @@ export type ListPathMembersRequestQuery = NonNullable<InferRequestType<ListPathM
 export type GetPathInviteLinkRequest = (typeof classroomio)['learning-path'][':pathId']['invite-link']['$get'];
 export type CreatePathInviteLinkRequest = (typeof classroomio)['learning-path'][':pathId']['invite-link']['$post'];
 export type TogglePathInviteLinkRequest = (typeof classroomio)['learning-path'][':pathId']['invite-link']['$patch'];
+export type UpdatePathCourseRequest =
+  (typeof classroomio)['learning-path'][':pathId']['courses'][':courseId']['$patch'];
+export type MarkPathCourseOpenedRequest =
+  (typeof classroomio)['learning-path'][':pathId']['courses'][':courseId']['open']['$post'];
+export type SetPathTagsRequest = (typeof classroomio)['learning-path'][':pathId']['tags']['$put'];
+export type ListPathEnrollmentRulesRequest =
+  (typeof classroomio)['learning-path'][':pathId']['enrollment-rules']['$get'];
+export type AddPathEnrollmentRuleRequest =
+  (typeof classroomio)['learning-path'][':pathId']['enrollment-rules']['$post'];
+export type RemovePathEnrollmentRuleRequest =
+  (typeof classroomio)['learning-path'][':pathId']['enrollment-rules'][':ruleId']['$delete'];
 
 // RPC Success Response Types
 export type ListLearningPathsSuccess = Extract<InferResponseType<ListLearningPathsRequest>, { success: true }>;
@@ -152,6 +165,12 @@ export type GetPathMemberDetailSuccess = Extract<InferResponseType<GetPathMember
 export type GetPathInviteLinkSuccess = Extract<InferResponseType<GetPathInviteLinkRequest>, { success: true }>;
 export type CreatePathInviteLinkSuccess = Extract<InferResponseType<CreatePathInviteLinkRequest>, { success: true }>;
 export type TogglePathInviteLinkSuccess = Extract<InferResponseType<TogglePathInviteLinkRequest>, { success: true }>;
+export type UpdatePathCourseSuccess = Extract<InferResponseType<UpdatePathCourseRequest>, { success: true }>;
+export type SetPathTagsSuccess = Extract<InferResponseType<SetPathTagsRequest>, { success: true }>;
+export type ListPathEnrollmentRulesSuccess = Extract<
+  InferResponseType<ListPathEnrollmentRulesRequest>,
+  { success: true }
+>;
 
 // Data Models Inferred from API
 export type CreateLearningPathData = CreateLearningPathSuccess['data'];
@@ -172,10 +191,19 @@ export type PathAnalyticsStuckItem = LearningPathAnalytics['stuckItems'][number]
 export type PathMemberDetail = GetPathMemberDetailSuccess['data'];
 export type PathMemberDetailCourse = PathMemberDetail['courses'][number];
 export type PathInviteLink = GetPathInviteLinkSuccess['data'];
+export type PathCourseRequirement = LearningPathCourseItem['requirement'];
+export type PathCourseRequirementKind = PathCourseRequirement['kind'];
+export type PathCourseDueKind = LearningPathCourseItem['dueKind'];
+export type PathEnrollmentRule = ListPathEnrollmentRulesSuccess['data'][number];
+export type PathMemberSource = LearningPathMemberItem['sources'][number];
+export type PathMemberSourceKind = PathMemberSource['source'];
+export type PathTag = SetPathTagsSuccess['data'][number];
 
 // Input Types Re-exported from Validation Schemas
 export type CreateLearningPathInput = Omit<TCreateLearningPath, 'organizationId'> & { organizationId?: string };
 export type UpdateLearningPathInput = TUpdateLearningPath;
+export type UpdatePathCourseInput = TUpdateLearningPathCourseInput;
+export type AddPathEnrollmentRuleInput = TAddLearningPathEnrollmentRule;
 
 // UI & Filter Types
 /** View mode for `/paths/[publicId]`: staff builder vs learner hub (`loading` while the org role resolves). */
@@ -221,6 +249,9 @@ export type PathMembersListOptions = {
   status?: Exclude<PathMemberStatusFilter, 'all'>;
   roleId?: number;
   search?: string;
+  overdue?: boolean;
+  source?: PathMemberSourceKind;
+  ruleId?: string;
 };
 
 export interface SetupStep {

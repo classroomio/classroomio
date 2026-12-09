@@ -23,3 +23,4 @@ export * from './whisper-language';
 export * from './live-session';
 export * from './date';
 export * from './invite-metadata';
+export * from './learning-path-course-rules';

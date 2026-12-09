@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { and, count, eq } from 'drizzle-orm';
+import { and, count, eq, inArray } from 'drizzle-orm';
 
 import { db, type DbOrTxClient } from '@db/drizzle';
 import { getPostgresError } from '@cio/utils/errors';
@@ -165,7 +165,8 @@ export type TLearningPathCertificateVerification = {
 };
 
 /**
- * Retrieves public certificate verification details joined with recipient and path details.
+ * Retrieves public certificate verification details joined with recipient and path details. A
+ * certificate from a deleted path still verifies: deleting a path never voids what learners earned.
  */
 export async function getLearningPathCertificateVerification(
   certificateId: string,
@@ -189,7 +190,7 @@ export async function getLearningPathCertificateVerification(
       .where(
         and(
           eq(schema.learningPathCertificateIssue.certificateId, certificateId),
-          eq(schema.learningPath.status, 'ACTIVE')
+          inArray(schema.learningPath.status, ['ACTIVE', 'DELETED'])
         )
       )
       .limit(1);

@@ -566,3 +566,41 @@ export async function countMissingCohortCourseEnrollmentGrants(
     );
   }
 }
+
+/**
+ * Whether a course certificate should be withheld because the learner reaches the course only
+ * through learning paths that award the path certificate instead: no live non-path grant, at least
+ * one live path grant on an active path, and every such path has `replacesCourseCertificates` on.
+ */
+export async function pathCertificatesReplaceCourseCertificate(
+  courseId: string,
+  profileId: string,
+  dbClient: DbOrTxClient = db
+): Promise<boolean> {
+  try {
+    const [row] = await dbClient.execute<{ independent: number; path_grants: number; replacing: number }>(sql`
+      SELECT
+        COUNT(*) FILTER (WHERE g.source <> 'LEARNING_PATH')::int AS independent,
+        COUNT(*) FILTER (WHERE g.source = 'LEARNING_PATH' AND lp.status = 'ACTIVE')::int AS path_grants,
+        COUNT(*) FILTER (
+          WHERE g.source = 'LEARNING_PATH'
+            AND lp.status = 'ACTIVE'
+            AND COALESCE((lp.certificate->>'replacesCourseCertificates')::boolean, false)
+        )::int AS replacing
+      FROM ${schema.courseEnrollmentGrant} g
+      LEFT JOIN ${schema.learningPath} lp ON lp.id = g.learning_path_id
+      WHERE g.course_id = ${courseId} AND g.profile_id = ${profileId} AND g.revoked_at IS NULL
+    `);
+
+    if (!row) return false;
+
+    return (
+      Number(row.independent) === 0 && Number(row.path_grants) > 0 && Number(row.path_grants) === Number(row.replacing)
+    );
+  } catch (error) {
+    console.error('pathCertificatesReplaceCourseCertificate error:', error);
+    throw new Error(
+      `Failed to check path certificate policy: ${error instanceof Error ? error.message : 'Unknown error'}`
+    );
+  }
+}

@@ -2,17 +2,24 @@ import {
   ZPublicApiAddLearningPathCourses,
   ZPublicApiLearningPathCourseParam,
   ZPublicApiLearningPathParam,
-  ZPublicApiReorderPathCourses
+  ZPublicApiReorderPathCourses,
+  ZPublicApiUpdateLearningPathCourse
 } from '@cio/utils/validation/public-api';
 import {
   addCoursesToPublicApiLearningPathService,
   removeCourseFromPublicApiPathService,
-  reorderPublicApiPathCoursesService
+  reorderPublicApiPathCoursesService,
+  updatePublicApiPathCourseService
 } from '@api/services/v1/learning-paths';
 
 import { Hono } from '@api/utils/hono';
 import { handlePublicApiError } from '@api/utils/errors';
-import { PathCourseResponseSchema, PathCoursesResponseSchema, ReorderPathCoursesResponseSchema } from './docs';
+import {
+  PathCourseResponseSchema,
+  PathCourseSettingsResponseSchema,
+  PathCoursesResponseSchema,
+  ReorderPathCoursesResponseSchema
+} from './docs';
 import { describeRoute, validator } from 'hono-openapi';
 
 export const v1LearningPathCoursesRouter = new Hono()
@@ -136,6 +143,39 @@ export const v1LearningPathCoursesRouter = new Hono()
         );
       } catch (error) {
         return handlePublicApiError(c, error, 'Failed to add courses to learning path');
+      }
+    }
+  )
+  .patch(
+    '/:pathId/courses/:courseId',
+    describeRoute({
+      description:
+        "Set a course's completion requirement, due date or visibility inside a learning path. Members are re-synced in the background",
+      tags: ['Learning Paths'],
+      responses: {
+        200: {
+          description: 'Course settings updated',
+          content: { 'application/json': { schema: PathCourseSettingsResponseSchema } }
+        },
+        400: { description: 'Invalid request body, or the required exercise is not in this course' },
+        401: { description: 'Unauthorized' },
+        403: { description: 'Forbidden' },
+        404: { description: 'Learning path or course not found' }
+      }
+    }),
+    validator('param', ZPublicApiLearningPathCourseParam),
+    validator('json', ZPublicApiUpdateLearningPathCourse),
+    async (c) => {
+      try {
+        const orgId = c.get('orgId')!;
+        const actorId = c.get('actorId');
+        const params = c.req.valid('param');
+        const payload = c.req.valid('json');
+        const course = await updatePublicApiPathCourseService(orgId, actorId, params, payload);
+
+        return c.json({ success: true, data: course }, 200);
+      } catch (error) {
+        return handlePublicApiError(c, error, 'Failed to update learning path course');
       }
     }
   );

@@ -744,6 +744,21 @@ export const softRemoveLearningPathMembershipsForOrgProfiles = async (
       )
       .returning({ id: schema.learningPathMember.id });
 
+    if (removed.length > 0) {
+      await dbClient
+        .update(schema.learningPathMemberSource)
+        .set({ revokedAt: new Date().toISOString() })
+        .where(
+          and(
+            inArray(
+              schema.learningPathMemberSource.learningPathMemberId,
+              removed.map((member) => member.id)
+            ),
+            isNull(schema.learningPathMemberSource.revokedAt)
+          )
+        );
+    }
+
     return removed.length;
   } catch (error) {
     console.error('softRemoveLearningPathMembershipsForOrgProfiles error:', error);

@@ -9,14 +9,17 @@ export const ALL_ROLES_FILTER = 'all';
 
 /** The API reads pagination and filters from the query string, so numbers go over the wire as strings. */
 export function toPathMembersRequestQuery(options: PathMembersListOptions): ListPathMembersRequestQuery {
-  const { page, limit, status, roleId, search } = options;
+  const { page, limit, status, roleId, search, overdue, source, ruleId } = options;
 
   return {
     page: String(page),
     limit: String(limit),
     ...(status ? { status } : {}),
     ...(roleId === undefined ? {} : { roleId: String(roleId) }),
-    ...(search ? { search } : {})
+    ...(search ? { search } : {}),
+    ...(overdue ? { overdue: 'true' } : {}),
+    ...(source ? { source } : {}),
+    ...(ruleId ? { ruleId } : {})
   };
 }
 
@@ -41,7 +44,7 @@ export function getPathMemberProgressPercent(member: LearningPathMemberItem): nu
   return member.progressPercent ?? 0;
 }
 
-export function getPathMemberDisplayEmail(member: LearningPathMemberItem): string {
+export function getPathMemberDisplayEmail(member: Pick<LearningPathMemberItem, 'email' | 'profileEmail'>): string {
   return member.profileEmail ?? member.email ?? '';
 }
 

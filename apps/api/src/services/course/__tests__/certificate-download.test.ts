@@ -11,6 +11,10 @@ const mocks = vi.hoisted(() => ({
   emitWebhookEvent: vi.fn()
 }));
 
+vi.mock('@cio/db/queries/learning-path', () => ({
+  pathCertificatesReplaceCourseCertificate: vi.fn().mockResolvedValue(false)
+}));
+
 vi.mock('@cio/db/queries/course/course', () => ({
   getCourseById: mocks.getCourseById,
   getCourseCertificationRow: mocks.getCourseCertificationRow,

@@ -7,3 +7,7 @@ export * from './certificate';
 export * from './progress';
 export * from './analytics';
 export * from './journey';
+export * from './reminders';
+export * from './enrollment-rules';
+export * from './tags';
+export * from './report';

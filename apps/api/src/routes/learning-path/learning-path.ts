@@ -1,5 +1,6 @@
 import {
   ZAddLearningPathCourse,
+  ZAddLearningPathEnrollmentRule,
   ZAddLearningPathMembers,
   ZCreateLearningPath,
   ZEnrollInLearningPath,
@@ -7,6 +8,7 @@ import {
   ZLearningPathCertificateDownloadRequest,
   ZLandingPage,
   ZLearningPathCourseParam,
+  ZLearningPathEnrollmentRuleParam,
   ZLearningPathIdentifier,
   ZLearningPathIdParam,
   ZLearningPathMemberParam,
@@ -14,7 +16,10 @@ import {
   ZPublicLearningPathQuery,
   ZPublicLearningPathsQuery,
   ZReorderLearningPathCourses,
+  ZSetLearningPathTags,
   ZUpdateLearningPath,
+  ZUpdateLearningPathCourse,
+  ZUpdateLearningPathSettings,
   ZUpdateLearningPathMemberRole,
   ZVerifyLearningPathCertificateParam
 } from '@cio/utils/validation/learning-path';
@@ -26,6 +31,7 @@ import type { TLearningPath, TLearningPathMember } from '@cio/db/types';
 
 import {
   addCoursesToPathService,
+  addPathEnrollmentRuleService,
   addPathMembersService,
   assertLearningPathCertificateDownloadAllowed,
   assertLearningPathCertificatePreviewAllowed,
@@ -34,20 +40,28 @@ import {
   createLearningPathService,
   deleteLearningPathService,
   enrollInLearningPath,
+  exportPathReportCsvService,
   getBulkPathEnrollmentStatus,
   getLearningPathDetail,
   getPathAnalyticsService,
   getPathJourneyService,
   getPathMemberDetailService,
+  getPathReportService,
   getPublicLearningPathBySlug,
   listPublicLearningPathsService,
   listAddablePathCoursesService,
   listOrgLearningPaths,
+  listPathEnrollmentRulesService,
   listPathMembersService,
+  markPathCourseOpenedService,
   removeCourseFromPathService,
+  removePathEnrollmentRuleService,
   removePathMemberService,
   reorderPathCoursesService,
+  setLearningPathTagsService,
   updateLearningPathService,
+  updateLearningPathSettingsService,
+  updatePathCourseService,
   updatePathMemberRoleService,
   verifyLearningPathCertificateService
 } from '@api/services/learning-path';
@@ -359,6 +373,40 @@ export const learningPathRouter = new Hono()
   )
 
   /**
+   * PATCH /learning-path/:pathId/settings
+   * Updates path settings other than publishing and price; open to automation keys
+   */
+  .patch(
+    '/:pathId/settings',
+    authOrAutomationKeyMiddleware,
+    learningPathTeamOrAutomationKeyMiddleware(['learning_path:write']),
+    zValidator('param', ZPathParam),
+    zValidator('json', ZUpdateLearningPathSettings),
+    async (c) => {
+      try {
+        const actorId = c.get('actorId')!;
+        const automationKey = c.get('automationKey');
+        const { pathId } = c.req.valid('param');
+        const data = c.req.valid('json');
+
+        if (automationKey?.type === 'mcp') {
+          await assertMcpAutomationUsageAllowed(automationKey, 'update_learning_path');
+        }
+
+        const path = await updateLearningPathSettingsService(pathId, actorId, data, getOrgRoles(c));
+
+        if (automationKey?.type === 'mcp') {
+          await recordMcpAutomationUsage(automationKey, 'update_learning_path', { pathId });
+        }
+
+        return c.json({ success: true, data: path }, 200);
+      } catch (error) {
+        return handleError(c, error, 'Failed to update learning path settings');
+      }
+    }
+  )
+
+  /**
    * DELETE /learning-path/:pathId
    * Deletes a learning path
    */
@@ -528,22 +576,222 @@ export const learningPathRouter = new Hono()
   )
 
   /**
+   * PATCH /learning-path/:pathId/courses/:courseId
+   * Updates a course's requirement, due date or visibility in this path
+   */
+  .patch(
+    '/:pathId/courses/:courseId',
+    authOrAutomationKeyMiddleware,
+    learningPathTeamOrAutomationKeyMiddleware(['learning_path:write']),
+    zValidator('param', ZCourseParam),
+    zValidator('json', ZUpdateLearningPathCourse),
+    async (c) => {
+      try {
+        const actorId = c.get('actorId')!;
+        const automationKey = c.get('automationKey');
+        const orgRoles = getOrgRoles(c);
+        const { pathId, courseId } = c.req.valid('param');
+        const payload = c.req.valid('json');
+
+        if (automationKey?.type === 'mcp') {
+          await assertMcpAutomationUsageAllowed(automationKey, 'update_learning_path_course');
+        }
+
+        const course = await updatePathCourseService(pathId, courseId, payload, actorId, orgRoles);
+
+        if (automationKey?.type === 'mcp') {
+          await recordMcpAutomationUsage(automationKey, 'update_learning_path_course', { pathId, courseId });
+        }
+
+        return c.json({ success: true, data: course }, 200);
+      } catch (error) {
+        return handleError(c, error, 'Failed to update learning path course');
+      }
+    }
+  )
+
+  /**
+   * POST /learning-path/:pathId/courses/:courseId/open
+   * Records that the learner opened the course through this path
+   */
+  .post(
+    '/:pathId/courses/:courseId/open',
+    authMiddleware,
+    learningPathMemberMiddleware,
+    zValidator('param', ZCourseParam),
+    async (c) => {
+      try {
+        const user = c.get('user')!;
+        const path = c.get('learningPath') as TLearningPath;
+        const member = c.get('learningPathMember') as TLearningPathMember | null;
+        const { courseId } = c.req.valid('param');
+        const result = await markPathCourseOpenedService(path, member, user.id, courseId);
+
+        return c.json({ success: true, data: result }, 200);
+      } catch (error) {
+        return handleError(c, error, 'Failed to record the course opening');
+      }
+    }
+  )
+
+  /**
+   * PUT /learning-path/:pathId/tags
+   * Replaces the path's tags
+   */
+  .put(
+    '/:pathId/tags',
+    authOrAutomationKeyMiddleware,
+    learningPathTeamOrAutomationKeyMiddleware(['learning_path:write']),
+    zValidator('param', ZPathParam),
+    zValidator('json', ZSetLearningPathTags),
+    async (c) => {
+      try {
+        const actorId = c.get('actorId')!;
+        const automationKey = c.get('automationKey');
+        const { pathId } = c.req.valid('param');
+        const payload = c.req.valid('json');
+
+        if (automationKey?.type === 'mcp') {
+          await assertMcpAutomationUsageAllowed(automationKey, 'set_learning_path_tags');
+        }
+
+        const tags = await setLearningPathTagsService(pathId, payload, actorId, getOrgRoles(c));
+
+        if (automationKey?.type === 'mcp') {
+          await recordMcpAutomationUsage(automationKey, 'set_learning_path_tags', { pathId });
+        }
+
+        return c.json({ success: true, data: tags }, 200);
+      } catch (error) {
+        return handleError(c, error, 'Failed to set learning path tags');
+      }
+    }
+  )
+
+  /**
+   * GET /learning-path/:pathId/enrollment-rules
+   * Lists the groups enrolled in the path
+   */
+  .get(
+    '/:pathId/enrollment-rules',
+    authOrAutomationKeyMiddleware,
+    learningPathTeamOrAutomationKeyMiddleware(['learning_path:read']),
+    zValidator('param', ZPathParam),
+    async (c) => {
+      try {
+        const actorId = c.get('actorId')!;
+        const automationKey = c.get('automationKey');
+        const { pathId } = c.req.valid('param');
+
+        if (automationKey?.type === 'mcp') {
+          await assertMcpAutomationUsageAllowed(automationKey, 'list_learning_path_enrollment_rules');
+        }
+
+        const rules = await listPathEnrollmentRulesService(pathId, actorId, getOrgRoles(c));
+
+        if (automationKey?.type === 'mcp') {
+          await recordMcpAutomationUsage(automationKey, 'list_learning_path_enrollment_rules', { pathId });
+        }
+
+        return c.json({ success: true, data: rules }, 200);
+      } catch (error) {
+        return handleError(c, error, 'Failed to list learning path groups');
+      }
+    }
+  )
+
+  /**
+   * POST /learning-path/:pathId/enrollment-rules
+   * Enrols a cohort or every learner in the org, now and as they join
+   */
+  .post(
+    '/:pathId/enrollment-rules',
+    authOrAutomationKeyMiddleware,
+    learningPathTeamOrAutomationKeyMiddleware(['learning_path:write']),
+    zValidator('param', ZPathParam),
+    zValidator('json', ZAddLearningPathEnrollmentRule),
+    async (c) => {
+      try {
+        const actorId = c.get('actorId')!;
+        const automationKey = c.get('automationKey');
+        const { pathId } = c.req.valid('param');
+        const payload = c.req.valid('json');
+
+        if (automationKey?.type === 'mcp') {
+          await assertMcpAutomationUsageAllowed(automationKey, 'add_learning_path_enrollment_rule');
+        }
+
+        const rule = await addPathEnrollmentRuleService(pathId, payload, actorId, getOrgRoles(c));
+
+        if (automationKey?.type === 'mcp') {
+          await recordMcpAutomationUsage(automationKey, 'add_learning_path_enrollment_rule', { pathId });
+        }
+
+        return c.json({ success: true, data: rule }, 201);
+      } catch (error) {
+        return handleError(c, error, 'Failed to enrol the group');
+      }
+    }
+  )
+
+  /**
+   * DELETE /learning-path/:pathId/enrollment-rules/:ruleId
+   * Removes a group; members with no other way in leave the path
+   */
+  .delete(
+    '/:pathId/enrollment-rules/:ruleId',
+    authOrAutomationKeyMiddleware,
+    learningPathTeamOrAutomationKeyMiddleware(['learning_path:write']),
+    zValidator('param', ZLearningPathEnrollmentRuleParam),
+    async (c) => {
+      try {
+        const actorId = c.get('actorId')!;
+        const automationKey = c.get('automationKey');
+        const { pathId, ruleId } = c.req.valid('param');
+
+        if (automationKey?.type === 'mcp') {
+          await assertMcpAutomationUsageAllowed(automationKey, 'remove_learning_path_enrollment_rule');
+        }
+
+        const rule = await removePathEnrollmentRuleService(pathId, ruleId, actorId, getOrgRoles(c));
+
+        if (automationKey?.type === 'mcp') {
+          await recordMcpAutomationUsage(automationKey, 'remove_learning_path_enrollment_rule', { pathId, ruleId });
+        }
+
+        return c.json({ success: true, data: rule }, 200);
+      } catch (error) {
+        return handleError(c, error, 'Failed to remove the group');
+      }
+    }
+  )
+
+  /**
    * GET /learning-path/:pathId/members
    * Lists active members with their profiles (paginated)
    */
   .get(
     '/:pathId/members',
-    authMiddleware,
-    learningPathTeamMiddleware,
+    authOrAutomationKeyMiddleware,
+    learningPathTeamOrAutomationKeyMiddleware(['learning_path:read']),
     zValidator('param', ZPathParam),
     zValidator('query', ZPathMembersQuery),
     async (c) => {
       try {
-        const user = c.get('user')!;
-        const orgRoles = getOrgRoles(c);
+        const actorId = c.get('actorId')!;
+        const automationKey = c.get('automationKey');
         const { pathId } = c.req.valid('param');
         const query = c.req.valid('query');
-        const members = await listPathMembersService(pathId, user.id, orgRoles, query);
+
+        if (automationKey?.type === 'mcp') {
+          await assertMcpAutomationUsageAllowed(automationKey, 'list_learning_path_members');
+        }
+
+        const members = await listPathMembersService(pathId, actorId, getOrgRoles(c), query);
+
+        if (automationKey?.type === 'mcp') {
+          await recordMcpAutomationUsage(automationKey, 'list_learning_path_members', { pathId });
+        }
 
         return c.json({ success: true, ...members }, 200);
       } catch (error) {
@@ -613,15 +861,24 @@ export const learningPathRouter = new Hono()
    */
   .get(
     '/:pathId/members/:personId',
-    authMiddleware,
-    learningPathTeamMiddleware,
+    authOrAutomationKeyMiddleware,
+    learningPathTeamOrAutomationKeyMiddleware(['learning_path:read']),
     zValidator('param', ZPersonParam),
     async (c) => {
       try {
-        const user = c.get('user')!;
-        const orgRoles = getOrgRoles(c);
+        const actorId = c.get('actorId')!;
+        const automationKey = c.get('automationKey');
         const { pathId, personId } = c.req.valid('param');
-        const detail = await getPathMemberDetailService(pathId, personId, user.id, orgRoles);
+
+        if (automationKey?.type === 'mcp') {
+          await assertMcpAutomationUsageAllowed(automationKey, 'get_learning_path_member');
+        }
+
+        const detail = await getPathMemberDetailService(pathId, personId, actorId, getOrgRoles(c));
+
+        if (automationKey?.type === 'mcp') {
+          await recordMcpAutomationUsage(automationKey, 'get_learning_path_member', { pathId, personId });
+        }
 
         return c.json({ success: true, data: detail }, 200);
       } catch (error) {
@@ -683,18 +940,90 @@ export const learningPathRouter = new Hono()
    * GET /learning-path/:pathId/analytics
    * Returns funnel metrics across courses in the learning path
    */
-  .get('/:pathId/analytics', authMiddleware, learningPathTeamMiddleware, zValidator('param', ZPathParam), async (c) => {
-    try {
-      const user = c.get('user')!;
-      const orgRoles = getOrgRoles(c);
-      const { pathId } = c.req.valid('param');
-      const analytics = await getPathAnalyticsService(pathId, user.id, orgRoles);
+  .get(
+    '/:pathId/analytics',
+    authOrAutomationKeyMiddleware,
+    learningPathTeamOrAutomationKeyMiddleware(['learning_path:read']),
+    zValidator('param', ZPathParam),
+    async (c) => {
+      try {
+        const actorId = c.get('actorId')!;
+        const automationKey = c.get('automationKey');
+        const { pathId } = c.req.valid('param');
 
-      return c.json({ success: true, data: analytics }, 200);
-    } catch (error) {
-      return handleError(c, error, 'Failed to get learning path analytics');
+        if (automationKey?.type === 'mcp') {
+          await assertMcpAutomationUsageAllowed(automationKey, 'get_learning_path_analytics');
+        }
+
+        const analytics = await getPathAnalyticsService(pathId, actorId, getOrgRoles(c));
+
+        if (automationKey?.type === 'mcp') {
+          await recordMcpAutomationUsage(automationKey, 'get_learning_path_analytics', { pathId });
+        }
+
+        return c.json({ success: true, data: analytics }, 200);
+      } catch (error) {
+        return handleError(c, error, 'Failed to get learning path analytics');
+      }
     }
-  })
+  )
+
+  /**
+   * GET /learning-path/:pathId/report
+   * Per learner and course: status, completion, due date, overdue, requirement blocks, enrolment source
+   */
+  .get(
+    '/:pathId/report',
+    authOrAutomationKeyMiddleware,
+    learningPathTeamOrAutomationKeyMiddleware(['learning_path:read']),
+    zValidator('param', ZPathParam),
+    async (c) => {
+      try {
+        const actorId = c.get('actorId')!;
+        const automationKey = c.get('automationKey');
+        const { pathId } = c.req.valid('param');
+
+        if (automationKey?.type === 'mcp') {
+          await assertMcpAutomationUsageAllowed(automationKey, 'export_learning_path_report');
+        }
+
+        const report = await getPathReportService(pathId, actorId, getOrgRoles(c));
+
+        if (automationKey?.type === 'mcp') {
+          await recordMcpAutomationUsage(automationKey, 'export_learning_path_report', { pathId });
+        }
+
+        return c.json({ success: true, data: report }, 200);
+      } catch (error) {
+        return handleError(c, error, 'Failed to build the learning path report');
+      }
+    }
+  )
+
+  /**
+   * GET /learning-path/:pathId/report/export
+   * The path report as a CSV download
+   */
+  .get(
+    '/:pathId/report/export',
+    authMiddleware,
+    learningPathTeamMiddleware,
+    zValidator('param', ZPathParam),
+    async (c) => {
+      try {
+        const user = c.get('user')!;
+        const { pathId } = c.req.valid('param');
+        const file = await exportPathReportCsvService(pathId, user.id, getOrgRoles(c));
+
+        return c.body(file.csv, 200, {
+          'Content-Type': `${file.mimeType}; charset=utf-8`,
+          'Content-Disposition': `attachment; filename="${file.fileName}"`
+        });
+      } catch (error) {
+        return handleError(c, error, 'Failed to export the learning path report');
+      }
+    }
+  )
 
   /**
    * GET /learning-path/:pathId/invite-link

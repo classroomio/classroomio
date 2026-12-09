@@ -27,6 +27,15 @@ const PATH = {
   sequentialUnlock: true,
   selfEnrollment: true,
   status: 'ACTIVE',
+  coverImageAlt: null,
+  isPrivate: false,
+  pausedAt: null,
+  showAuthors: false,
+  showDuration: true,
+  durationMinutesOverride: null,
+  reminderDaysBefore: [7, 1],
+  overdueReminderEveryDays: 7,
+  overdueReminderLimit: 4,
   courseCount: 2,
   memberCount: 10,
   completionsCount: 3,
@@ -40,7 +49,17 @@ const COURSE = {
   learningPathId: '22222222-2222-4222-8222-222222222222',
   courseId: '44444444-4444-4444-8444-444444444444',
   order: 0,
-  title: 'First'
+  title: 'First',
+  isActive: true,
+  visibility: 'active',
+  learnerPosition: 1,
+  requirement: { kind: 'exercise', exerciseId: '77777777-7777-4777-8777-777777777777', passThreshold: 80 },
+  requirementNeedsAttention: false,
+  requiredExercise: { id: '77777777-7777-4777-8777-777777777777', title: 'Final quiz', passThreshold: 70 },
+  dueKind: 'relative_to_enrolment',
+  dueDate: null,
+  dueDays: 14,
+  estimatedMinutes: null
 };
 
 const MEMBER = {
@@ -49,7 +68,18 @@ const MEMBER = {
   email: 'ada@test.dev',
   roleId: 3,
   status: 'IN_PROGRESS',
-  enrolledAt: '2026-01-01T00:00:00.000Z'
+  enrolledAt: '2026-01-01T00:00:00.000Z',
+  nextDueAt: '2026-01-15T00:00:00.000Z',
+  sources: [
+    { source: 'DIRECT', ruleId: null, ruleKind: null, cohortId: null, cohortName: null },
+    {
+      source: 'RULE',
+      ruleId: '88888888-8888-4888-8888-888888888888',
+      ruleKind: 'COHORT',
+      cohortId: '99999999-9999-4999-8999-999999999999',
+      cohortName: 'Sales'
+    }
+  ]
 };
 
 describe('public API learning path contracts', () => {
@@ -71,7 +101,7 @@ describe('public API learning path contracts', () => {
     expect(
       ZPublicApiLearningPathDetailResponse.parse({
         success: true,
-        data: { ...PATH, courseIds: [COURSE.courseId], courses: [COURSE] }
+        data: { ...PATH, courseIds: [COURSE.courseId], courses: [COURSE], tags: [], durationMinutes: 45 }
       })
     ).toMatchObject({ success: true });
     expect(
@@ -95,6 +125,11 @@ describe('public API learning path contracts', () => {
         }
       })
     ).toMatchObject({ success: true });
+  });
+
+  it('rejects a course whose requirement kind or visibility is unknown', () => {
+    expect(() => ZPublicApiPathCourse.parse({ ...COURSE, requirement: { kind: 'opened' } })).toThrow();
+    expect(() => ZPublicApiPathCourse.parse({ ...COURSE, visibility: 'visible' })).toThrow();
   });
 
   it('rejects an enrolled item with an unknown kind', () => {

@@ -56,7 +56,16 @@ const PATH_ROW = {
   courseOrderSetAt: null,
   createdByProfileId: null,
   createdAt: AT,
-  updatedAt: AT
+  updatedAt: AT,
+  coverImageAlt: null,
+  isPrivate: false,
+  pausedAt: null,
+  showAuthors: false,
+  showDuration: true,
+  durationMinutesOverride: null,
+  reminderDaysBefore: [7, 1],
+  overdueReminderEveryDays: 7,
+  overdueReminderLimit: 4
 } satisfies TLearningPath;
 
 const COURSE_LINK = {
@@ -65,7 +74,21 @@ const COURSE_LINK = {
   courseId: COURSE_ID,
   order: 0,
   addedAt: AT,
-  removedAt: null
+  removedAt: null,
+  isActive: true,
+  activeSince: AT,
+  requirement: { kind: 'course_completion' as const },
+  dueKind: 'none' as const,
+  dueDate: null,
+  dueDays: null
+};
+
+const COURSE_SETTINGS = {
+  learnerPosition: 1,
+  visibility: 'active' as const,
+  requirementNeedsAttention: false,
+  requiredExercise: null,
+  estimatedMinutes: null
 };
 
 const PAGINATION = { page: 1, limit: 20, total: 1, totalPages: 1 };
@@ -99,12 +122,17 @@ describe('v1 learning-path responses match the routes', () => {
       currency: 'USD',
       coverImage: null,
       lessonsCount: 2,
-      exercisesCount: 1
+      exercisesCount: 1,
+      ...COURSE_SETTINGS,
+      durationMinutes: 30,
+      authors: null
     };
     const data = {
       ...PATH_ROW,
       courseIds: [COURSE_ID],
-      courses: [course]
+      courses: [course],
+      tags: [],
+      durationMinutes: 30
     } satisfies Partial<Result<typeof getLearningPathService>>;
 
     expect(ZPublicApiLearningPathDetailResponse.parse({ success: true, data })).toBeTruthy();
@@ -135,7 +163,9 @@ describe('v1 learning-path responses match the routes', () => {
       email: 'ada@test.dev',
       roleId: 3,
       status: 'IN_PROGRESS',
-      enrolledAt: AT
+      enrolledAt: AT,
+      nextDueAt: null,
+      sources: [{ source: 'DIRECT' as const, ruleId: null, ruleKind: null, cohortId: null, cohortName: null }]
     } satisfies Partial<Result<typeof listPublicApiLearningPathMembersService>['data'][number]>;
 
     expect(ZPublicApiPathMembersResponse.parse({ success: true, data: [member], pagination: PAGINATION })).toBeTruthy();

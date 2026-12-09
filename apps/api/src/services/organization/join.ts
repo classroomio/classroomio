@@ -18,6 +18,7 @@ import { getProfileById } from '@cio/db/queries/auth';
 import { db } from '@cio/db/drizzle';
 import { env } from '@cio/core/config/env';
 import { assertStudentCapacityOrThrow, notifyStudentMilestone } from './student-limit';
+import { scheduleEnrollmentRuleSync } from '@api/services/learning-path/progress-sync-jobs';
 import type { StudentMilestoneNotification } from './student-limit';
 
 interface OrgSignupSettings {
@@ -113,6 +114,8 @@ export async function joinOrganization(userId: string, orgId: string): Promise<J
 
   const linked = await linkExistingMemberByEmail(userId, orgId, normalizedEmail);
   if (linked) {
+    scheduleEnrollmentRuleSync({ organizationId: orgId });
+
     return linked;
   }
 
@@ -143,6 +146,8 @@ export async function joinOrganization(userId: string, orgId: string): Promise<J
 
   // A course team role from a previous membership must not come back on rejoin.
   await scheduleCourseRoleReconcile(orgId, userId);
+
+  scheduleEnrollmentRuleSync({ organizationId: orgId });
 
   return { alreadyMember: false, linkedExistingMember: false };
 }

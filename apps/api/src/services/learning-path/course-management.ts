@@ -1,13 +1,20 @@
 import { AppError, ErrorCodes } from '@api/utils/errors';
 import { ROLE } from '@cio/utils/constants';
-import type { TAddLearningPathCourse } from '@cio/utils/validation/learning-path';
+import type { TAddLearningPathCourse, TUpdateLearningPathCourse } from '@cio/utils/validation/learning-path';
+import { requirementNeedsExercise } from '@cio/utils/functions/learning-path-course-rules';
 import type { TAddableCoursesQuery } from '@cio/utils/validation/course';
 import { db } from '@cio/db/drizzle';
 import { getAddableOrgCourses, getCourseOrgInfo } from '@cio/db/queries/course/course';
 import {
   addCourseToPath,
   backfillMemberCourseProgressForAddedCourse,
-  getCourseIdsInPath,
+  exerciseBelongsToCourse,
+  getLearningPathCourseSlot,
+  getLinkedCourseIdsInPath,
+  listLearningPathCourses,
+  updateLearningPathCourseSlot,
+  type TLearningPathCourseDetail,
+  type TLearningPathCourseSlotPatch,
   grantCourseAccess,
   listActivePathMemberIds,
   removeCourseFromPath,
@@ -208,7 +215,7 @@ export async function reorderPathCoursesService(
       const path = await resolveLearningPath(pathId, tx);
       await assertCanManageLearningPath(path, userId, orgRoles, tx);
 
-      const existingCourseIds = await getCourseIdsInPath(path.id, tx);
+      const existingCourseIds = await getLinkedCourseIdsInPath(path.id, tx);
       const existingSet = new Set(existingCourseIds);
       const submittedSet = new Set(courseIds);
 
@@ -236,6 +243,90 @@ export async function reorderPathCoursesService(
     if (error instanceof AppError) throw error;
     throw new AppError(
       error instanceof Error ? error.message : 'Failed to reorder learning path courses',
+      ErrorCodes.INTERNAL_ERROR,
+      500
+    );
+  }
+}
+
+/** The slot fields a settings update writes, with due fields the chosen kind does not use cleared. */
+function toSlotPatch(payload: TUpdateLearningPathCourse): TLearningPathCourseSlotPatch {
+  const patch: TLearningPathCourseSlotPatch = {};
+
+  if (payload.requirement) patch.requirement = payload.requirement;
+  if (payload.isActive !== undefined) patch.isActive = payload.isActive;
+
+  if (payload.dueKind) {
+    patch.dueKind = payload.dueKind;
+    patch.dueDate = payload.dueKind === 'absolute' ? (payload.dueDate ?? null) : null;
+    patch.dueDays =
+      payload.dueKind === 'relative_to_enrolment' || payload.dueKind === 'relative_to_unlock'
+        ? (payload.dueDays ?? null)
+        : null;
+  }
+
+  return patch;
+}
+
+/** Admin view of one slot (hidden or not), as the Courses page lists it. */
+export async function getPathCourseDetail(pathId: string, courseId: string): Promise<TLearningPathCourseDetail> {
+  const courses = await listLearningPathCourses(pathId, undefined, { includeHidden: true });
+  const course = courses.find((candidate) => candidate.courseId === courseId);
+
+  if (!course) {
+    throw new AppError('Course not found in learning path', ErrorCodes.LEARNING_PATH_COURSE_NOT_FOUND, 404);
+  }
+
+  return course;
+}
+
+/**
+ * Updates a course's requirement, due date or visibility in one path, then re-syncs every member so
+ * progress, unlock and due dates follow without the learners doing anything. The required exercise
+ * must belong to the course.
+ */
+export async function updatePathCourseService(
+  pathId: string,
+  courseId: string,
+  payload: TUpdateLearningPathCourse,
+  userId: string,
+  orgRoles?: Record<string, number>
+): Promise<TLearningPathCourseDetail> {
+  try {
+    const path = await resolveLearningPath(pathId);
+    await assertCanManageLearningPath(path, userId, orgRoles);
+
+    const slot = await getLearningPathCourseSlot(path.id, courseId);
+    if (!slot) {
+      throw new AppError('Course not found in learning path', ErrorCodes.LEARNING_PATH_COURSE_NOT_FOUND, 404);
+    }
+
+    const requiredExerciseId = payload.requirement?.exerciseId;
+    if (payload.requirement && requirementNeedsExercise(payload.requirement.kind) && requiredExerciseId) {
+      const belongs = await exerciseBelongsToCourse(requiredExerciseId, courseId);
+
+      if (!belongs) {
+        throw new AppError(
+          'The required exercise must belong to this course',
+          ErrorCodes.LEARNING_PATH_INVALID_REQUIREMENT,
+          400,
+          'requirement.exerciseId'
+        );
+      }
+    }
+
+    const updated = await updateLearningPathCourseSlot(slot.id, toSlotPatch(payload));
+    if (!updated) {
+      throw new AppError('Course not found in learning path', ErrorCodes.LEARNING_PATH_COURSE_NOT_FOUND, 404);
+    }
+
+    scheduleLearningPathProgressSync({ pathId: path.id });
+
+    return getPathCourseDetail(path.id, courseId);
+  } catch (error) {
+    if (error instanceof AppError) throw error;
+    throw new AppError(
+      error instanceof Error ? error.message : 'Failed to update learning path course',
       ErrorCodes.INTERNAL_ERROR,
       500
     );

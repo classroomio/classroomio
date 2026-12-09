@@ -325,12 +325,21 @@ export type TNewLearningPathMemberCourse = typeof schema.learningPathMemberCours
 export type TLearningPathCertificateIssue = typeof schema.learningPathCertificateIssue.$inferSelect;
 export type TNewLearningPathCertificateIssue = typeof schema.learningPathCertificateIssue.$inferInsert;
 
+export type TLearningPathEnrollmentRule = typeof schema.learningPathEnrollmentRule.$inferSelect;
+export type TNewLearningPathEnrollmentRule = typeof schema.learningPathEnrollmentRule.$inferInsert;
+
+export type TLearningPathMemberSource = typeof schema.learningPathMemberSource.$inferSelect;
+export type TNewLearningPathMemberSource = typeof schema.learningPathMemberSource.$inferInsert;
+
 export type TCourseEnrollmentGrant = typeof schema.courseEnrollmentGrant.$inferSelect;
 export type TNewCourseEnrollmentGrant = typeof schema.courseEnrollmentGrant.$inferInsert;
 
 export type TLearningPathMemberStatus = (typeof schema.learningPathMemberStatus.enumValues)[number];
 export type TLearningPathCourseStatus = (typeof schema.learningPathCourseStatus.enumValues)[number];
 export type TCourseEnrollmentSource = (typeof schema.courseEnrollmentSource.enumValues)[number];
+export type TLearningPathCourseDueKind = (typeof schema.learningPathCourseDueKind.enumValues)[number];
+export type TLearningPathEnrollmentRuleKind = (typeof schema.learningPathEnrollmentRuleKind.enumValues)[number];
+export type TLearningPathMemberSourceKind = (typeof schema.learningPathMemberSourceKind.enumValues)[number];
 
 export type TContentReportTargetType = (typeof schema.contentReportTargetType.enumValues)[number];
 export type TContentReportReason = (typeof schema.contentReportReason.enumValues)[number];

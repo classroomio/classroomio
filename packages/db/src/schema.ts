@@ -42,6 +42,7 @@ import {
   SCORM_SESSION_EVENT_KINDS
 } from '@cio/utils/constants/activity';
 import type { CourseProgressionMode } from '@cio/utils/functions/course-progression';
+import type { TLearningPathCourseRequirement } from '@cio/utils/functions/learning-path-course-rules';
 import { EMAIL_LOCALES } from '@cio/utils/email';
 import { LESSON_VERSION_KIND_VALUES, type TBlockChangeSource } from '@cio/utils/constants/lesson-version';
 import {
@@ -988,6 +989,10 @@ export const course = pgTable(
     cost: bigint({ mode: 'number' }).default(sql`'0'`),
     currency: varchar().default('USD').notNull(),
     bannerImage: text('banner_image'),
+    /** Empty or null renders the banner as decorative (`alt=""`). */
+    bannerImageAlt: text('banner_image_alt'),
+    /** Admin estimate of time to complete; null falls back to the computed estimate. */
+    estimatedMinutes: integer('estimated_minutes'),
     isPublished: boolean('is_published').default(false),
     /** Independent enroll blocked. Do not revoke grants that already exist. */
     enrollOnlyInLearningPath: boolean('enroll_only_in_learning_path').default(false).notNull(),
@@ -4339,6 +4344,22 @@ export const learningPathCourseStatus = pgEnum('LEARNING_PATH_COURSE_STATUS', [
 
 export const learningPathCertificateStatus = pgEnum('LEARNING_PATH_CERTIFICATE_STATUS', ['valid', 'revoked']);
 
+export const learningPathCourseDueKind = pgEnum('LEARNING_PATH_COURSE_DUE_KIND', [
+  'none',
+  'absolute',
+  'relative_to_enrolment',
+  'relative_to_unlock'
+]);
+
+export const learningPathEnrollmentRuleKind = pgEnum('LEARNING_PATH_ENROLLMENT_RULE_KIND', ['COHORT', 'ALL_LEARNERS']);
+
+export const learningPathMemberSourceKind = pgEnum('LEARNING_PATH_MEMBER_SOURCE', [
+  'DIRECT',
+  'INVITE_LINK',
+  'SELF_ENROLL',
+  'RULE'
+]);
+
 export const learningPath = pgTable(
   'learning_path',
   {
@@ -4354,15 +4375,31 @@ export const learningPath = pgTable(
     status: text().default('ACTIVE').notNull(),
     description: text().notNull(),
     coverImage: text('cover_image'),
+    /** Empty or null renders the cover as decorative (`alt=""`). */
+    coverImageAlt: text('cover_image_alt'),
     isPublished: boolean('is_published').default(false).notNull(),
+    /** Published but unlisted: kept out of every discovery surface, reachable by members and the share link. */
+    isPrivate: boolean('is_private').default(false).notNull(),
+    /** Set while an admin has paused the path: members keep it but cannot open courses through it. */
+    pausedAt: timestamp('paused_at', { withTimezone: true, mode: 'string' }),
     cost: bigint({ mode: 'number' })
       .default(sql`'0'`)
       .notNull(),
     currency: varchar().default('USD').notNull(),
     sequentialUnlock: boolean('sequential_unlock').default(true).notNull(),
     selfEnrollment: boolean('self_enrollment').default(true).notNull(),
+    showAuthors: boolean('show_authors').default(false).notNull(),
+    showDuration: boolean('show_duration').default(true).notNull(),
+    /** Replaces the summed course estimates when set. */
+    durationMinutesOverride: integer('duration_minutes_override'),
+    reminderDaysBefore: jsonb('reminder_days_before').$type<number[]>().default([7, 1]).notNull(),
+    overdueReminderEveryDays: integer('overdue_reminder_every_days').default(7).notNull(),
+    /** Overdue reminders sent per course before they stop; 0 sends none. */
+    overdueReminderLimit: integer('overdue_reminder_limit').default(4).notNull(),
     certificate: jsonb().default({}).$type<{
       isDownloadable?: boolean;
+      /** When true, courses finished only through this path issue no course certificate. */
+      replacesCourseCertificates?: boolean;
       theme?: string;
       design?: {
         templateId?: CertificateTemplateId;
@@ -4459,7 +4496,17 @@ export const learningPathCourse = pgTable(
     order: integer().notNull(),
     addedAt: timestamp('added_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
     /** Soft-remove so member progress cache survives course removal. */
-    removedAt: timestamp('removed_at', { withTimezone: true, mode: 'string' })
+    removedAt: timestamp('removed_at', { withTimezone: true, mode: 'string' }),
+    requirement: jsonb().$type<TLearningPathCourseRequirement>().default({ kind: 'course_completion' }).notNull(),
+    /** Hidden slots keep their place and settings but are skipped for learners. */
+    isActive: boolean('is_active').default(true).notNull(),
+    /** When the slot last became available to learners (added, re-added or switched back on). */
+    activeSince: timestamp('active_since', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+    dueKind: learningPathCourseDueKind('due_kind').default('none').notNull(),
+    /** Used when dueKind = 'absolute'. */
+    dueDate: timestamp('due_date', { withTimezone: true, mode: 'string' }),
+    /** Used when dueKind is relative. */
+    dueDays: integer('due_days')
   },
   (table) => [
     foreignKey({
@@ -4535,7 +4582,10 @@ export const learningPathMember = pgTable(
   ]
 );
 
-/** Progress cache. Truth is `lesson_completion` / `submission`. */
+/**
+ * Progress cache. Truth is `lesson_completion` / `submission`. `status = 'COMPLETED'` and
+ * `completedAt` mean the slot's path requirement is met, which can differ from course completion.
+ */
 export const learningPathMemberCourse = pgTable(
   'learning_path_member_course',
   {
@@ -4554,6 +4604,13 @@ export const learningPathMemberCourse = pgTable(
     unlockedAt: timestamp('unlocked_at', { withTimezone: true, mode: 'string' }),
     startedAt: timestamp('started_at', { withTimezone: true, mode: 'string' }),
     completedAt: timestamp('completed_at', { withTimezone: true, mode: 'string' }),
+    /** First time the learner opened the course through this path. */
+    openedAt: timestamp('opened_at', { withTimezone: true, mode: 'string' }),
+    dueAt: timestamp('due_at', { withTimezone: true, mode: 'string' }),
+    lastReminderSentAt: timestamp('last_reminder_sent_at', { withTimezone: true, mode: 'string' }),
+    /** `due_soon:<days>` or `overdue`, so each reminder goes out once per due date. */
+    lastReminderKind: varchar('last_reminder_kind'),
+    overdueReminderCount: integer('overdue_reminder_count').default(0).notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' }).defaultNow()
   },
   (table) => [
@@ -4572,7 +4629,122 @@ export const learningPathMemberCourse = pgTable(
       table.learningPathCourseId
     ),
     index('idx_learning_path_member_course_member_id').on(table.learningPathMemberId),
-    index('idx_learning_path_member_course_path_course_id').on(table.learningPathCourseId)
+    index('idx_learning_path_member_course_path_course_id').on(table.learningPathCourseId),
+    index('idx_learning_path_member_course_due_at_open')
+      .on(table.dueAt)
+      .where(sql`${table.dueAt} IS NOT NULL AND ${table.completedAt} IS NULL`)
+  ]
+);
+
+export const learningPathEnrollmentRule = pgTable(
+  'learning_path_enrollment_rule',
+  {
+    id: uuid()
+      .default(sql`gen_random_uuid()`)
+      .primaryKey()
+      .notNull(),
+    learningPathId: uuid('learning_path_id').notNull(),
+    kind: learningPathEnrollmentRuleKind().notNull(),
+    cohortId: uuid('cohort_id'),
+    sendWelcomeEmail: boolean('send_welcome_email').default(false).notNull(),
+    createdByProfileId: uuid('created_by_profile_id'),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+    removedAt: timestamp('removed_at', { withTimezone: true, mode: 'string' })
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.learningPathId],
+      foreignColumns: [learningPath.id],
+      name: 'learning_path_enrollment_rule_learning_path_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.cohortId],
+      foreignColumns: [cohort.id],
+      name: 'learning_path_enrollment_rule_cohort_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.createdByProfileId],
+      foreignColumns: [profile.id],
+      name: 'learning_path_enrollment_rule_created_by_profile_id_fkey'
+    }).onDelete('set null'),
+    uniqueIndex('idx_learning_path_enrollment_rule_all_learners_live')
+      .on(table.learningPathId)
+      .where(sql`${table.kind} = 'ALL_LEARNERS' AND ${table.removedAt} IS NULL`),
+    uniqueIndex('idx_learning_path_enrollment_rule_cohort_live')
+      .on(table.learningPathId, table.cohortId)
+      .where(sql`${table.kind} = 'COHORT' AND ${table.removedAt} IS NULL`),
+    index('idx_learning_path_enrollment_rule_cohort_id')
+      .on(table.cohortId)
+      .where(sql`${table.removedAt} IS NULL`),
+    check(
+      'learning_path_enrollment_rule_cohort_check',
+      sql`(${table.kind} = 'COHORT') = (${table.cohortId} IS NOT NULL)`
+    )
+  ]
+);
+
+/** Every way a member got into a path. The member is removed only when the last live source is revoked. */
+export const learningPathMemberSource = pgTable(
+  'learning_path_member_source',
+  {
+    id: uuid()
+      .default(sql`gen_random_uuid()`)
+      .primaryKey()
+      .notNull(),
+    learningPathMemberId: uuid('learning_path_member_id').notNull(),
+    source: learningPathMemberSourceKind().notNull(),
+    ruleId: uuid('rule_id'),
+    grantedAt: timestamp('granted_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+    revokedAt: timestamp('revoked_at', { withTimezone: true, mode: 'string' })
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.learningPathMemberId],
+      foreignColumns: [learningPathMember.id],
+      name: 'learning_path_member_source_member_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.ruleId],
+      foreignColumns: [learningPathEnrollmentRule.id],
+      name: 'learning_path_member_source_rule_id_fkey'
+    }).onDelete('cascade'),
+    uniqueIndex('idx_learning_path_member_source_live_kind')
+      .on(table.learningPathMemberId, table.source)
+      .where(sql`${table.revokedAt} IS NULL AND ${table.source} <> 'RULE'`),
+    uniqueIndex('idx_learning_path_member_source_live_rule')
+      .on(table.learningPathMemberId, table.ruleId)
+      .where(sql`${table.revokedAt} IS NULL AND ${table.source} = 'RULE'`),
+    index('idx_learning_path_member_source_rule_id')
+      .on(table.ruleId)
+      .where(sql`${table.revokedAt} IS NULL`),
+    check('learning_path_member_source_rule_check', sql`(${table.source} = 'RULE') = (${table.ruleId} IS NOT NULL)`)
+  ]
+);
+
+export const learningPathTagAssignment = pgTable(
+  'learning_path_tag_assignment',
+  {
+    id: uuid()
+      .default(sql`gen_random_uuid()`)
+      .primaryKey()
+      .notNull(),
+    tagId: uuid('tag_id').notNull(),
+    learningPathId: uuid('learning_path_id').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.tagId],
+      foreignColumns: [tag.id],
+      name: 'learning_path_tag_assignment_tag_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.learningPathId],
+      foreignColumns: [learningPath.id],
+      name: 'learning_path_tag_assignment_learning_path_id_fkey'
+    }).onDelete('cascade'),
+    index('idx_learning_path_tag_assignment_learning_path_id').on(table.learningPathId),
+    unique('learning_path_tag_assignment_tag_path_key').on(table.tagId, table.learningPathId)
   ]
 );
 

@@ -8,11 +8,16 @@ import { ORG_ANALYTICS_PAGE } from '@cio/utils/constants/analytics-pages';
 
 import type {
   TAddLearningPathCourse,
+  TAddLearningPathEnrollmentRule,
   TCreateLearningPathInput,
   TLandingPage,
   TLearningPathCourseParam,
   TLearningPathIdParam,
-  TReorderLearningPathCourses
+  TPathMembersQuery,
+  TReorderLearningPathCourses,
+  TSetLearningPathTags,
+  TUpdateLearningPathCourse,
+  TUpdateLearningPathSettings
 } from '@cio/utils/validation/learning-path';
 import type { McpServerConfig } from './config';
 import type {
@@ -1452,6 +1457,62 @@ export class ClassroomIoApiClient {
     return this.request(`/learning-path/${encodeURIComponent(pathId)}/courses/${encodeURIComponent(courseId)}`, {
       method: 'DELETE'
     });
+  }
+
+  async updateLearningPath(pathId: TLearningPathIdParam['pathId'], payload: TUpdateLearningPathSettings) {
+    return this.request(`/learning-path/${encodeURIComponent(pathId)}/settings`, { method: 'PATCH', body: payload });
+  }
+
+  async updateLearningPathCourse(
+    pathId: TLearningPathCourseParam['pathId'],
+    courseId: TLearningPathCourseParam['courseId'],
+    payload: TUpdateLearningPathCourse
+  ) {
+    return this.request(`/learning-path/${encodeURIComponent(pathId)}/courses/${encodeURIComponent(courseId)}`, {
+      method: 'PATCH',
+      body: payload
+    });
+  }
+
+  async listLearningPathMembers(pathId: TLearningPathIdParam['pathId'], query: Partial<TPathMembersQuery> = {}) {
+    return this.requestPaginated(`/learning-path/${encodeURIComponent(pathId)}/members${toQuerySuffix(query)}`, {
+      method: 'GET'
+    });
+  }
+
+  async getLearningPathMember(pathId: TLearningPathIdParam['pathId'], profileId: string) {
+    return this.request(`/learning-path/${encodeURIComponent(pathId)}/members/${encodeURIComponent(profileId)}`, {
+      method: 'GET'
+    });
+  }
+
+  async getLearningPathAnalytics(pathId: TLearningPathIdParam['pathId']) {
+    return this.request(`/learning-path/${encodeURIComponent(pathId)}/analytics`, { method: 'GET' });
+  }
+
+  async getLearningPathReport(pathId: TLearningPathIdParam['pathId']) {
+    return this.request(`/learning-path/${encodeURIComponent(pathId)}/report`, { method: 'GET' });
+  }
+
+  async listLearningPathEnrollmentRules(pathId: TLearningPathIdParam['pathId']) {
+    return this.request(`/learning-path/${encodeURIComponent(pathId)}/enrollment-rules`, { method: 'GET' });
+  }
+
+  async addLearningPathEnrollmentRule(pathId: TLearningPathIdParam['pathId'], payload: TAddLearningPathEnrollmentRule) {
+    return this.request(`/learning-path/${encodeURIComponent(pathId)}/enrollment-rules`, {
+      method: 'POST',
+      body: payload
+    });
+  }
+
+  async removeLearningPathEnrollmentRule(pathId: TLearningPathIdParam['pathId'], ruleId: string) {
+    return this.request(`/learning-path/${encodeURIComponent(pathId)}/enrollment-rules/${encodeURIComponent(ruleId)}`, {
+      method: 'DELETE'
+    });
+  }
+
+  async setLearningPathTags(pathId: TLearningPathIdParam['pathId'], payload: TSetLearningPathTags) {
+    return this.request(`/learning-path/${encodeURIComponent(pathId)}/tags`, { method: 'PUT', body: payload });
   }
 
   private async requestRaw<TResponse>(path: string, options: RequestOptions): Promise<ApiSuccess<TResponse>> {

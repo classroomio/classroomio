@@ -1451,9 +1451,9 @@ function isoDaysAgo(now: Date, days: number): string {
 }
 
 /**
- * Mirrors `unlockedCourses` in apps/api/src/services/learning-path/unlock.ts:
- * with sequential unlock, courses are unlocked up to (and including) the first
- * incomplete course.
+ * Mirrors `sequentialUnlockStates` in `@cio/utils/functions/learning-path-course-rules` for the
+ * seed's default course-completion requirement: with sequential unlock, courses are unlocked up to
+ * (and including) the first incomplete course.
  */
 function computeUnlockedCourseIds(
   orderedCourseIds: string[],

@@ -349,6 +349,16 @@ Learning path tools:
 - `update_learning_path_landing_page`
 - `reorder_learning_path_courses`
 - `remove_learning_path_course`
+- `update_learning_path`
+- `update_learning_path_course`
+- `list_learning_path_members`
+- `get_learning_path_member`
+- `get_learning_path_analytics`
+- `export_learning_path_report`
+- `list_learning_path_enrollment_rules`
+- `add_learning_path_enrollment_rule`
+- `remove_learning_path_enrollment_rule`
+- `set_learning_path_tags`
 
 Path tools work with UUIDs or 8-character public IDs anywhere a path ID goes.
 
@@ -361,12 +371,24 @@ Path tools work with UUIDs or 8-character public IDs anywhere a path ID goes.
 | `update_learning_path_landing_page` | write, idempotent | landing page copy only |
 | `reorder_learning_path_courses` | write, idempotent | full ordered course ID list |
 | `remove_learning_path_course` | destructive | unlinks the course; members keep direct access |
+| `update_learning_path` | write, idempotent | settings: cover alt text, sequential unlock, self-enrollment, private, pause, authors, duration, reminder schedule, whether the path certificate replaces course certificates (needs a plan with certificates; applies only to learners who reach the course through paths that replace it) |
+| `update_learning_path_course` | write, idempotent | per-course requirement, due date, or hide from learners; members re-sync in the background |
+| `list_learning_path_members` | read | paged; each member's enrolment sources and next due date; filters `overdue`, `source`, `ruleId`, `status`, `roleId`, `search` |
+| `get_learning_path_member` | read | per-course progress, completion, due and unlock dates |
+| `get_learning_path_analytics` | read | summary with overdue students; per-course funnel with overdue and blocked counts |
+| `export_learning_path_report` | read | one row per student and course: status, completion, due date, overdue, blocked, enrolment source |
+| `list_learning_path_enrollment_rules` | read | enrolled groups with member counts |
+| `add_learning_path_enrollment_rule` | write | enrolls a cohort, or all learners (org admins only); later joiners are added automatically; `sendWelcomeEmail` sends the path welcome email, on by default for a cohort and off for all learners |
+| `remove_learning_path_enrollment_rule` | destructive | people with no other way in leave the path; removing all learners needs an org admin |
+| `set_learning_path_tags` | write, idempotent | replaces the path's topics with org tag IDs |
 
 Scopes: `learning_path:read` for reads, `learning_path:write` for writes.
 
 Who the key acts as: the API key creator must be an org admin or a tutor assigned to the path, otherwise 403. Creating a path is org-admin only. Listing shows org admins every path and tutors only the paths assigned to them. Keys never escalate past their creator's org role.
 
-Covered: listing, detail, create, course add/remove/reorder, landing page copy. Not covered: path members, publishing, pricing, certificates, analytics — use the dashboard for those.
+A member a group enrolled cannot be removed one by one: removing them returns 409 `LEARNING_PATH_MEMBER_ENROLLED_BY_RULE` until the group is removed.
+
+Covered: listing, detail, create, course add/remove/reorder, per-course requirements, due dates and hiding, settings, landing page copy, members, enrolled groups, topics, analytics and the report. Not covered: adding or removing individual members, publishing, pricing and certificate design — use the dashboard for those.
 
 ## Auth Model
 

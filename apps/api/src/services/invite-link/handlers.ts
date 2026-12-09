@@ -74,6 +74,8 @@ type InviteLinkHandler = {
    * a link is created or re-enabled; viewing and disabling stay allowed.
    */
   assertCanEnableLink?(resourceId: string): Promise<void>;
+  /** Re-enabling issues a new token instead of reviving the old one. */
+  rotatesTokenOnEnable?: boolean;
   preview(context: TInviteLinkWithContext): InviteLinkPreview;
   /**
    * Runs inside the accept transaction, after org membership is written. Re-locks and
@@ -406,6 +408,8 @@ const cohortHandler: InviteLinkHandler = {
 };
 
 const learningPathHandler: InviteLinkHandler = {
+  rotatesTokenOnEnable: true,
+
   async resolveOrganizationId(learningPathId) {
     const orgId = await getLearningPathOrgId(learningPathId);
 
@@ -451,7 +455,8 @@ const learningPathHandler: InviteLinkHandler = {
         profileId,
         email,
         roleId: existing?.roleId ?? context.invite.roleId,
-        grantedByProfileId: profileId
+        grantedByProfileId: profileId,
+        source: 'INVITE_LINK'
       },
       tx
     );

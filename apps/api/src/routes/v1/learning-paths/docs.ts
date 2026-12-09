@@ -3,11 +3,18 @@ import { resolver, type ResolverReturnType } from 'hono-openapi';
 
 import {
   ZPublicApiLearningPathDetailResponse,
+  ZPublicApiLearningPathEnrollmentRuleResponse,
+  ZPublicApiLearningPathEnrollmentRulesResponse,
   ZPublicApiLearningPathListResponse,
   ZPublicApiLearningPathResponse,
+  ZPublicApiLearningPathTagsResponse,
+  ZPublicApiPathAnalyticsResponse,
   ZPublicApiPathCourseLinkResponse,
   ZPublicApiPathCourseLinksResponse,
+  ZPublicApiPathCourseResponse,
+  ZPublicApiPathMemberDetailResponse,
   ZPublicApiPathMembersResponse,
+  ZPublicApiPathReportResponse,
   ZPublicApiReorderPathCoursesResponse
 } from '@cio/utils/validation/public-api';
 
@@ -31,3 +38,28 @@ export const PathCourseResponseSchema: ResolverReturnType = resolver(ZPublicApiP
 
 /** Concrete contract: path course reorder acknowledgment. */
 export const ReorderPathCoursesResponseSchema: ResolverReturnType = resolver(ZPublicApiReorderPathCoursesResponse);
+
+/** Concrete contract: one course's settings inside a path. */
+export const PathCourseSettingsResponseSchema: ResolverReturnType = resolver(ZPublicApiPathCourseResponse);
+
+/** Concrete contract: one member with per-course progress. */
+export const PathMemberDetailResponseSchema: ResolverReturnType = resolver(ZPublicApiPathMemberDetailResponse);
+
+/** Concrete contract: path analytics. */
+export const PathAnalyticsResponseSchema: ResolverReturnType = resolver(ZPublicApiPathAnalyticsResponse);
+
+/** Concrete contract: the path report rows. */
+export const PathReportResponseSchema: ResolverReturnType = resolver(ZPublicApiPathReportResponse);
+
+/** Concrete contract: groups enrolled in a path. */
+export const PathEnrollmentRulesResponseSchema: ResolverReturnType = resolver(
+  ZPublicApiLearningPathEnrollmentRulesResponse
+);
+
+/** Concrete contract: one enrolled group. */
+export const PathEnrollmentRuleResponseSchema: ResolverReturnType = resolver(
+  ZPublicApiLearningPathEnrollmentRuleResponse
+);
+
+/** Concrete contract: a path's tags. */
+export const PathTagsResponseSchema: ResolverReturnType = resolver(ZPublicApiLearningPathTagsResponse);

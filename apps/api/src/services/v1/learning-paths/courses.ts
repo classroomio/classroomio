@@ -2,13 +2,15 @@ import type {
   TPublicApiAddLearningPathCourses,
   TPublicApiLearningPathCourseParam,
   TPublicApiLearningPathParam,
-  TPublicApiReorderPathCourses
+  TPublicApiReorderPathCourses,
+  TPublicApiUpdateLearningPathCourse
 } from '@cio/utils/validation/public-api';
 
 import {
   addCoursesToPathService,
   removeCourseFromPathService,
-  reorderPathCoursesService
+  reorderPathCoursesService,
+  updatePathCourseService
 } from '@api/services/learning-path/course-management';
 
 import { assertLearningPathBelongsToOrganization, requireV1Actor, resolveV1OrgRoles } from './learning-path';
@@ -56,4 +58,18 @@ export async function removeCourseFromPublicApiPathService(
   await assertCanManageLearningPath(path, resolvedActorId, orgRoles);
 
   return removeCourseFromPathService(path.id, params.courseId, resolvedActorId, orgRoles);
+}
+
+/** Sets a course's requirement, due date or visibility inside an org path; path tutors and org admins only. */
+export async function updatePublicApiPathCourseService(
+  orgId: string,
+  actorId: string | null,
+  params: TPublicApiLearningPathCourseParam,
+  payload: TPublicApiUpdateLearningPathCourse
+) {
+  const resolvedActorId = requireV1Actor(actorId);
+  const orgRoles = await resolveV1OrgRoles(orgId, resolvedActorId);
+  const path = await assertLearningPathBelongsToOrganization(orgId, params.pathId);
+
+  return updatePathCourseService(path.id, params.courseId, payload, resolvedActorId, orgRoles);
 }
