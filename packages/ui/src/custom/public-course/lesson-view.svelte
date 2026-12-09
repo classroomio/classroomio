@@ -26,12 +26,9 @@
      * that knows the API base URL (typically built from the typed client).
      */
     resolveHlsUrl?: (link: string) => string;
-    /**
-     * Strings shown on the player's reload-after-failure surface. Defaults
-     * are English; host app should localise via `$t(...)` keys.
-     */
-    playbackErrorLabel?: string;
-    playbackReloadLabel?: string;
+    /** Localised message and reload button label shown when the video fails to play. */
+    playbackErrorLabel: string;
+    playbackReloadLabel: string;
     callout?: PublicCourseCalloutData | null;
     calloutAnimation?: PublicCourseCalloutAnimation;
     /** Shown in place of an unreleased item when there is no callout. Defaults are English. */
@@ -160,8 +157,7 @@
                 playsinline: true,
                 onBeforeHlsLoad: isHls ? onBeforeHlsLoad : undefined,
                 playbackErrorLabel,
-                playbackReloadLabel,
-                onPlaybackReload: isHls ? async () => true : undefined
+                playbackReloadLabel
               }}
             />
           </div>

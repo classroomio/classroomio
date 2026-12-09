@@ -3181,7 +3181,8 @@
                   "completed": "Elaborazione completata",
                   "failed": "Elaborazione non riuscita",
                   "canceled": "Elaborazione annullata"
-                }
+                },
+                "unplayable_link": "Impossibile riprodurre {links}. Utilizza un collegamento diretto a un file video, ad esempio un URL .mp4 o .webm, oppure aggiungi il video dalla scheda YouTube, Vimeo o Google Drive."
               },
               "generate_transcript": "Genera trascrizione",
               "transcript_in_progress": "Recupero della trascrizione…",

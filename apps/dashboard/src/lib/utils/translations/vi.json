@@ -2684,7 +2684,8 @@
                 "vimeo_privacy_error_unlisted_hint": "Liên kết video không được liệt kê có thể thiếu khóa quyền riêng tư (mã băm)",
                 "vimeo_privacy_error_domain_prefix": "Hạn chế tên miền trên Vimeo (đảm bảo",
                 "vimeo_privacy_error_domain_suffix": "được cho phép trong cài đặt video)",
-                "vimeo_privacy_error_other_hint": "Các cài đặt quyền riêng tư khác của Vimeo"
+                "vimeo_privacy_error_other_hint": "Các cài đặt quyền riêng tư khác của Vimeo",
+                "unplayable_link": "Không thể phát {links}. Sử dụng liên kết trực tiếp tới tệp video, chẳng hạn như URL .mp4 hoặc .webm hoặc thêm video từ tab YouTube, Vimeo hoặc Google Drive."
               },
               "google_drive": "Google Drive",
               "generate_transcript": "Tạo bản ghi",

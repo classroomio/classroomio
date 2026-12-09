@@ -2684,7 +2684,8 @@
                 "vimeo_privacy_error_unlisted_hint": "Link do filmu nieudostępnionego publicznie może nie mieć klucza prywatności (hasha).",
                 "vimeo_privacy_error_domain_prefix": "Ograniczenia domeny w Vimeo (upewnij się, że",
                 "vimeo_privacy_error_domain_suffix": "jest dozwolone w ustawieniach wideo).",
-                "vimeo_privacy_error_other_hint": "Inne ustawienia prywatności Vimeo"
+                "vimeo_privacy_error_other_hint": "Inne ustawienia prywatności Vimeo",
+                "unplayable_link": "Nie można odtworzyć {links}. Użyj bezpośredniego linku do pliku wideo, np. adresu URL w formacie .mp4 lub .webm, albo dodaj film z karty YouTube, Vimeo lub Dysk Google."
               },
               "google_drive": "Google Drive",
               "generate_transcript": "Wygeneruj transkrypcję",

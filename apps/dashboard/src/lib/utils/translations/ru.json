@@ -2690,7 +2690,8 @@
                 "vimeo_privacy_error_unlisted_hint": "Возможно, у ссылки на видео, не включенное в список, отсутствует ключ конфиденциальности (хеш)",
                 "vimeo_privacy_error_domain_prefix": "Ограничения домена на Vimeo (убедитесь, что",
                 "vimeo_privacy_error_domain_suffix": "разрешено в настройках видео)",
-                "vimeo_privacy_error_other_hint": "Другие настройки конфиденциальности Vimeo"
+                "vimeo_privacy_error_other_hint": "Другие настройки конфиденциальности Vimeo",
+                "unplayable_link": "Не удаётся воспроизвести {links}. Используйте прямую ссылку на видеофайл, например URL-адрес .mp4 или .webm, или добавьте видео со вкладки YouTube, Vimeo или Google Drive."
               },
               "google_drive": "Google Drive",
               "generate_transcript": "Сгенерировать транскрипцию",

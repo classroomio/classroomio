@@ -2684,7 +2684,8 @@
                 "vimeo_privacy_error_unlisted_hint": "Der Link zu einem nicht gelisteten Video hat möglicherweise keinen Datenschutzschlüssel (Hash).",
                 "vimeo_privacy_error_domain_prefix": "Domainbeschränkungen auf Vimeo (stellen Sie sicher, dass",
                 "vimeo_privacy_error_domain_suffix": "in den Videoeinstellungen erlaubt ist).",
-                "vimeo_privacy_error_other_hint": "Weitere Vimeo-Datenschutzeinstellungen"
+                "vimeo_privacy_error_other_hint": "Weitere Vimeo-Datenschutzeinstellungen",
+                "unplayable_link": "{links} kann nicht abgespielt werden. Verwenden Sie einen direkten Link zu einer Videodatei, beispielsweise eine .mp4- oder .webm-URL, oder fügen Sie das Video über die Registerkarte „YouTube“, „Vimeo“ oder „Google Drive“ hinzu."
               },
               "google_drive": "Google Drive",
               "generate_transcript": "Transkript generieren",

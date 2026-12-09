@@ -48,8 +48,7 @@
       playsinline: true,
       onBeforeHlsLoad: isHls ? () => onBeforeHlsLoad(video.assetId) : undefined,
       playbackErrorLabel: t.get('course.navItem.lessons.materials.tabs.video.playback_error'),
-      playbackReloadLabel: t.get('course.navItem.lessons.materials.tabs.video.playback_reload'),
-      onPlaybackReload: isHls ? async () => true : undefined
+      playbackReloadLabel: t.get('course.navItem.lessons.materials.tabs.video.playback_reload')
     }}
   />
 </div>

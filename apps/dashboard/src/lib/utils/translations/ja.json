@@ -3333,7 +3333,8 @@
                   "completed": "処理が完了しました",
                   "failed": "処理に失敗しました",
                   "canceled": "処理がキャンセルされました"
-                }
+                },
+                "unplayable_link": "{links}を再生できません。 .mp4 や .webm URL などのビデオ ファイルへの直接リンクを使用するか、YouTube、Vimeo、または Google ドライブ タブからビデオを追加します。"
               },
               "generate_transcript": "文字起こしを生成する",
               "transcript_in_progress": "トランスクリプトを取得中…",

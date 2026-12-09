@@ -3179,7 +3179,8 @@
                   "completed": "İşleme tamamlandı",
                   "failed": "İşleme başarısız oldu",
                   "canceled": "İşleme iptal edildi"
-                }
+                },
+                "unplayable_link": "{links} oynatılamıyor. .mp4 veya .webm URL'si gibi bir video dosyasına doğrudan bağlantı kullanın veya videoyu YouTube, Vimeo veya Google Drive sekmesinden ekleyin."
               },
               "generate_transcript": "Transkripsiyon oluştur",
               "transcript_in_progress": "Transkript alınıyor…",

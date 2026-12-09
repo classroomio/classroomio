@@ -9,11 +9,11 @@
   interface Props {
     url: string;
     title?: string;
-    options?: MediaPlayerOptions;
+    options: MediaPlayerOptions;
     class?: string;
   }
 
-  let { url, title = '', options = {}, class: className = '' }: Props = $props();
+  let { url, title = '', options, class: className = '' }: Props = $props();
 
   let iframeElement: HTMLIFrameElement | undefined = $state();
   let player: Player | null = null;

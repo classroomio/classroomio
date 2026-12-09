@@ -206,7 +206,9 @@
                   options={{
                     controls: true,
                     playsinline: true,
-                    onBeforeHlsLoad: () => mintHlsCookie(activeAsset.id)
+                    onBeforeHlsLoad: () => mintHlsCookie(activeAsset.id),
+                    playbackErrorLabel: $t('course.navItem.lessons.materials.tabs.video.playback_error'),
+                    playbackReloadLabel: $t('course.navItem.lessons.materials.tabs.video.playback_reload')
                   }}
                 />
               {/if}

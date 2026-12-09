@@ -2684,7 +2684,8 @@
                 "vimeo_privacy_error_unlisted_hint": "Le lien de la vidéo non répertoriée ne contient peut-être pas sa clé de confidentialité (hash).",
                 "vimeo_privacy_error_domain_prefix": "Restrictions de domaine sur Vimeo (assurez-vous que",
                 "vimeo_privacy_error_domain_suffix": "est autorisé dans les paramètres de la vidéo).",
-                "vimeo_privacy_error_other_hint": "Autres paramètres de confidentialité de Vimeo"
+                "vimeo_privacy_error_other_hint": "Autres paramètres de confidentialité de Vimeo",
+                "unplayable_link": "Impossible de lire {links}. Utilisez un lien direct vers un fichier vidéo, tel qu'une URL .mp4 ou .webm, ou ajoutez la vidéo à partir de l'onglet YouTube, Vimeo ou Google Drive."
               },
               "google_drive": "Google Drive",
               "generate_transcript": "Générer la transcription",

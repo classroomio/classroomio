@@ -11,6 +11,8 @@ export const QUESTION_TYPE_PICKER_EXERCISE_LABELS: ExerciseQuestionLabels = {
   'common.correct_badge': 'Correct',
   'common.incorrect_badge': 'Incorrect',
   'common.not_set': 'Not set',
+  'common.video_playback_error': 'Loading this video failed.',
+  'common.video_playback_reload': 'Reload video',
   'navigation.previous': 'Previous',
   'navigation.next': 'Next',
   'navigation.finish': 'Finish',

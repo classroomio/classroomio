@@ -445,7 +445,9 @@
                   maxHeight: '320px',
                   width: '100%',
                   controls: true,
-                  playsinline: true
+                  playsinline: true,
+                  playbackErrorLabel: label('common.video_playback_error', 'Loading this video failed.'),
+                  playbackReloadLabel: label('common.video_playback_reload', 'Reload video')
                 }}
               />
               <IconButton
@@ -540,7 +542,9 @@
                   maxHeight: '320px',
                   width: '100%',
                   controls: true,
-                  playsinline: true
+                  playsinline: true,
+                  playbackErrorLabel: label('common.video_playback_error', 'Loading this video failed.'),
+                  playbackReloadLabel: label('common.video_playback_reload', 'Reload video')
                 }}
               />
             </div>

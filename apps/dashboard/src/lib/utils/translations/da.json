@@ -2684,7 +2684,8 @@
                 "vimeo_privacy_error_unlisted_hint": "Ikke-listet videolink mangler muligvis sin privatlivsnøgle (hash)",
                 "vimeo_privacy_error_domain_prefix": "Domænebegrænsninger på Vimeo (sørg for, at",
                 "vimeo_privacy_error_domain_suffix": "er tilladt i videoindstillingerne)",
-                "vimeo_privacy_error_other_hint": "Andre Vimeo-privatlivsindstillinger"
+                "vimeo_privacy_error_other_hint": "Andre Vimeo-privatlivsindstillinger",
+                "unplayable_link": "Kan ikke afspille {links}. Brug et direkte link til en videofil, såsom en .mp4- eller .webm-URL, eller tilføj videoen fra fanen YouTube, Vimeo eller Google Drev."
               },
               "google_drive": "Google Drive",
               "generate_transcript": "Generer transskription",
