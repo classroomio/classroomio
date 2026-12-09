@@ -9,8 +9,8 @@ Real users are never routed here; it's a team-only sandbox.
 
 ## How to deploy to staging
 
-Push or merge your change to the branch connected to the staging environment (staging). Railway
-picks it up automatically and redeploys — no manual step required.
+Staging's `cio-api`, `cio-dashboard` and `cio-jobs` deploy from `main`. Every merge to `main`
+redeploys them, with no manual step.
 
 ## How to deploy a PR to a preview environment
 
@@ -133,27 +133,48 @@ Tear down with `action = destroy`, `mode = frontend_backend`, and the same branc
 
 ## Database behavior
 
-- **`full_deploy` previews** get their **own isolated Postgres** — they start fresh.
-  `cio-api` **self-migrates on boot** (`docker/entrypoint-api.sh` → `pnpm --filter @cio/db
-  db:setup` → `drizzle-kit migrate` + essential seed). No manual migrate step needed. The
-  branch must include a committed Drizzle migration (`pnpm --filter @cio/db db:generate`) —
-  the boot path runs committed migrations only, not schema `push`.
+- **`full_deploy` previews** get their **own Postgres, but it starts as a copy of staging's
+  data**, not an empty database. `cio-api` **self-migrates on boot** (`docker/entrypoint-api.sh`
+  → `pnpm --filter @cio/db db:setup` → `drizzle-kit migrate` + essential seed). No manual
+  migrate step needed. The branch must include a committed Drizzle migration
+  (`pnpm --filter @cio/db db:generate`) — the boot path runs committed migrations only, not
+  schema `push`.
+- **Migration dates matter.** Drizzle only runs a migration whose journal `when` is later than
+  the newest one already applied. Staging runs `main`, so if your branch's migration is dated
+  before `main`'s newest one, the preview skips it without an error. Renumber it after `main`'s
+  and give it a later `when` before you test.
 - **`frontend`/`frontend_backend` previews share `staging`'s own Postgres** — no isolation,
   and (for `frontend_backend`) the new api runs with `SKIP_DB_SETUP=true` so it never
   migrates that shared schema itself. See each mode's section above for the trade-offs.
 
-## Verify before relying on it (spike, do on a throwaway env)
+## What we've confirmed
 
-Railway's docs are thin on a couple of points the workflow depends on — confirm these once:
+Checked on real previews (December 2026):
 
-1. **`railway environment new --duplicate <env>` copies service config *and* variables.**
-   If your CLI version lacks `--duplicate`, use the GraphQL
-   `environmentCreate(sourceEnvironmentId)` mutation instead.
-2. **A duplicated env's Postgres starts empty** (so boot migration builds a clean schema).
-3. **The demo-seed step's DB reachability.** `railway run` executes on the GitHub runner, so
-   it needs a DB URL reachable from CI (Railway's public TCP proxy `DATABASE_PUBLIC_URL`),
-   not the private `railway.internal` one. If unreachable, drop the seed step and rely on the
-   boot-time essential seed. These caveats are marked `# SPIKE:` in `railway-preview.yml`.
+1. **`railway environment new --duplicate <env>` copies service config and variables.**
+2. **A duplicated env's Postgres starts with a copy of staging's data**, not empty (see
+   [Database behavior](#database-behavior)).
+3. **The demo seed needs staging's Postgres to have a public TCP proxy.** `railway run` runs on
+   the GitHub runner, so it needs `DATABASE_PUBLIC_URL`, not the private `railway.internal`
+   address. Without it the run skips the seed with a warning, and only the essential seed runs.
+
+## Rebuild staging
+
+If staging's services are ever deleted, every preview fails (for example "Service 'cio-api'
+not found"). Rebuild them in the `staging` environment of the Railway project, using these exact
+names (the workflow looks them up by name):
+
+| Service | Source | Notes |
+|---|---|---|
+| `Postgres` | Railway PostgreSQL plugin | Add a **TCP proxy** on port 5432 and a `DATABASE_PUBLIC_URL` variable, or demo seeding is skipped |
+| `Redis` | Railway Redis plugin | |
+| `cio-storage` | Image `chrislusf/seaweedfs:4.48` | Start command, keys and healthcheck from `RAILWAY_SETUP_GUIDE.md` step 3; Volume at `/data`; public domain on port 9000 |
+| `cio-api` | Repo `classroomio/classroomio`, branch `main` | `RAILWAY_DOCKERFILE_PATH=docker/Dockerfile.api`, `PORT=3081`; other variables from the setup guide step 4 |
+| `cio-dashboard` | Repo `classroomio/classroomio`, branch `main` | `RAILWAY_DOCKERFILE_PATH=docker/Dockerfile.dashboard`; variables from step 5 |
+| `cio-jobs` | Repo `classroomio/classroomio`, branch `main` | `RAILWAY_DOCKERFILE_PATH=docker/Dockerfile.jobs`; variables from step 6 |
+
+Order matters: generate `cio-dashboard`'s public domain **before** `cio-api` first boots, or
+the api crashes on an empty `DASHBOARD_ORIGIN`. Then run a `full_deploy` preview to check.
 
 ## Cost
 
@@ -162,3 +183,13 @@ storage volume, so previews are not free while alive. Destroy them promptly — 
 workflow handles PR close automatically; use `action = destroy` for previews whose PR is
 still open. `frontend`/`frontend_backend` previews are much cheaper — one or two extra
 services — since they share staging's Postgres/Redis/storage instead of duplicating them.
+
+> **Internal note: possible saving, not built yet.** Staging's six services run all the time.
+> A "staging power" workflow could stop `cio-api`, `cio-dashboard`, `cio-jobs` and
+> `cio-storage` at night and on weekends (`railway down` / `railway scale`), keeping Postgres
+> and Redis up, and start them again on demand. `full_deploy` previews probably don't need
+> staging running, since they copy its settings and build from the branch. `frontend` and
+> `frontend_backend` previews do need staging's api, so the preview workflow would start it
+> first. Railway's App Sleeping setting is a lighter option, but `cio-jobs` polls Redis and
+> would likely never sleep. Untested: check that services restart cleanly and that previews
+> still come up while staging is stopped.
