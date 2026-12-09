@@ -572,6 +572,18 @@ describe('learning-path services', () => {
       );
     });
 
+    it('rejects an admin of another organization', async () => {
+      await expect(
+        createLearningPathService(
+          'org-2',
+          'admin-1',
+          { name: 'New Path', description: 'Desc' },
+          { 'org-1': ROLE.ADMIN }
+        )
+      ).rejects.toMatchObject({ code: ErrorCodes.UNAUTHORIZED, statusCode: 403 });
+      expect(mocks.createLearningPath).not.toHaveBeenCalled();
+    });
+
     it('trims name and description and sets isPublished to false', async () => {
       const createdPath = { id: 'new-path-id', name: 'Trimmed Path', isPublished: false };
       mocks.createLearningPath.mockResolvedValue(createdPath);
@@ -869,6 +881,14 @@ describe('learning-path services', () => {
 
     it('rejects non-team members', async () => {
       await expect(listOrgLearningPaths('org-1', 'student-1', { 'org-1': ROLE.STUDENT })).rejects.toMatchObject({
+        code: ErrorCodes.UNAUTHORIZED,
+        statusCode: 403
+      });
+      expect(mocks.listLearningPaths).not.toHaveBeenCalled();
+    });
+
+    it('rejects an admin of another organization', async () => {
+      await expect(listOrgLearningPaths('org-2', 'admin-1', { 'org-1': ROLE.ADMIN })).rejects.toMatchObject({
         code: ErrorCodes.UNAUTHORIZED,
         statusCode: 403
       });
