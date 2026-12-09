@@ -331,9 +331,17 @@ export class LearningPathApi extends BaseApiWithErrors {
           json: validationResult.data
         }),
       logContext: 'updating learning path',
-      onSuccess: (result) => {
-        if (this.currentPath && (this.currentPath.id === pathId || this.currentPath.publicId === pathId)) {
+      onSuccess: async (result) => {
+        const isCurrentPath =
+          this.currentPath && (this.currentPath.id === pathId || this.currentPath.publicId === pathId);
+        const publishedNow = isCurrentPath && !this.currentPath?.isPublished && result.data.isPublished;
+
+        if (this.currentPath && isCurrentPath) {
           this.currentPath = { ...this.currentPath, ...result.data };
+        }
+
+        if (publishedNow) {
+          await this.refreshPath(pathId);
         }
         this.paths = this.paths.map((p) => (p.id === pathId || p.publicId === pathId ? { ...p, ...result.data } : p));
         if (showSuccessToast) {

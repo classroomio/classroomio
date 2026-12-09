@@ -14,6 +14,7 @@ import {
 
 import { Hono } from '@api/utils/hono';
 import { handlePublicApiError } from '@api/utils/errors';
+import { getEventSource } from '@api/utils/event-source';
 import { describeRoute, validator } from 'hono-openapi';
 import { errorResponses } from '@api/utils/openapi/responses';
 
@@ -182,7 +183,7 @@ export const v1LearningPathRouter = new Hono()
         const actorId = c.get('actorId');
         const params = c.req.valid('param');
         const payload = c.req.valid('json');
-        const path = await updatePublicApiLearningPathService(orgId, actorId, params, payload);
+        const path = await updatePublicApiLearningPathService(orgId, actorId, params, payload, getEventSource(c));
 
         return c.json(
           {

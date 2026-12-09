@@ -75,6 +75,7 @@ import type {
 export type ListLearningPathsRequest = (typeof classroomio)['learning-path']['$get'];
 export type CreateLearningPathRequest = (typeof classroomio)['learning-path']['$post'];
 export type GetLearningPathDetailRequest = (typeof classroomio)['learning-path'][':pathId']['$get'];
+export type UpdatePathCourseRequest = (typeof classroomio)['course'][':courseId']['$put'];
 export type UpdateLearningPathRequest = (typeof classroomio)['learning-path'][':pathId']['$put'];
 export type DeleteLearningPathRequest = (typeof classroomio)['learning-path'][':pathId']['$delete'];
 export type EnrollInLearningPathRequest = (typeof classroomio)['learning-path'][':pathId']['enroll']['$post'];

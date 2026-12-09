@@ -9538,7 +9538,7 @@
       },
       "publishing": {
         "legend": "Publikacja",
-        "desc": "Spraw, aby ta ścieżka była widoczna dla uczniów. Prywatne ścieżki nigdy nie pojawiają się na stronie głównej.",
+        "desc": "Spraw, aby ta ścieżka była widoczna dla uczniów. Prywatne ścieżki nigdy nie pojawiają się na stronie głównej. Opublikowanie ścieżki publikuje również jej nieopublikowane kursy, które prowadzisz lub którymi zarządzasz.",
         "published": "Opublikowana",
         "unpublished": "Nieopublikowana"
       },
@@ -9622,7 +9622,18 @@
       "remove_course": "Usuń ze ścieżki",
       "add_course_button": "Dodaj kurs do ścieżki",
       "start_reorder": "Zmień kolejność",
-      "end_reorder": "Zakończ zmianę kolejności"
+      "end_reorder": "Zakończ zmianę kolejności",
+      "unpublished": "Nieopublikowany",
+      "course_actions": "Akcje kursu",
+      "unpublish_course": "Cofnij publikację kursu",
+      "edit_landing_page": "Edytuj stronę docelową",
+      "course_people": "Zarządzaj osobami",
+      "course_settings": "Ustawienia kursu",
+      "unpublished_alert": {
+        "title": "Niektóre kursy nie są opublikowane",
+        "description": "Masz co najmniej jeden nieopublikowany kurs. Uczniowie nie będą mogli przejść kursu, dopóki go nie opublikujesz.",
+        "publish_all": "Opublikuj wszystkie kursy"
+      }
     },
     "setup": {
       "title": "Skonfiguruj swoją ścieżkę",
@@ -9650,7 +9661,7 @@
       "step_landing_desc": "Cele, umiejętności, instruktorzy, opinie i często zadawane pytania na publicznej stronie ścieżki.",
       "step_landing_action": "Dostosuj",
       "step_publish_title": "Opublikuj ścieżkę",
-      "step_publish_desc": "Opublikuj ścieżkę, aby pojawiła się na Twojej stronie docelowej i LMS-ie.",
+      "step_publish_desc": "Opublikuj ścieżkę wraz z kursami, którymi zarządzasz, aby pojawiła się na Twojej stronie docelowej i w LMS.",
       "step_publish_action": "Publikuj"
     },
     "view_path_site": {
@@ -9741,7 +9752,10 @@
       "landing_save_failed": "Nie udało się zapisać strony docelowej",
       "link_generated": "Link z zaproszeniem wygenerowany i skopiowany do schowka",
       "settings_saved": "Ustawienia ścieżki nauki zaktualizowane",
-      "delete_failed": "Nie udało się usunąć ścieżki szkoleniowej"
+      "delete_failed": "Nie udało się usunąć ścieżki szkoleniowej",
+      "course_published": "Kurs opublikowany",
+      "courses_published": "Kursy opublikowane",
+      "course_unpublished": "Cofnięto publikację kursu"
     },
     "landing": {
       "page_builder": "Kreator stron",

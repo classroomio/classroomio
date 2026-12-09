@@ -9538,7 +9538,7 @@
       },
       "publishing": {
         "legend": "Publicação",
-        "desc": "Torne esta trilha de aprendizagem visível para os alunos. Caminhos privados nunca aparecem na sua página inicial.",
+        "desc": "Torne esta trilha de aprendizagem visível para os alunos. Caminhos privados nunca aparecem na sua página inicial. Publicar a trilha também publica os cursos não publicados dela que você ensina ou administra.",
         "published": "Publicado",
         "unpublished": "Não publicado"
       },
@@ -9622,7 +9622,18 @@
       "remove_course": "Remover do caminho",
       "add_course_button": "Adicionar curso ao caminho",
       "start_reorder": "Reordenar",
-      "end_reorder": "Finalizar novo pedido"
+      "end_reorder": "Finalizar novo pedido",
+      "unpublished": "Não publicado",
+      "course_actions": "Ações do curso",
+      "unpublish_course": "Despublicar curso",
+      "edit_landing_page": "Editar página de destino",
+      "course_people": "Gerenciar pessoas",
+      "course_settings": "Configurações do curso",
+      "unpublished_alert": {
+        "title": "Alguns cursos não estão publicados",
+        "description": "Você tem um ou mais cursos não publicados. Os alunos não poderão fazer um curso até que você o publique.",
+        "publish_all": "Publicar todos os cursos"
+      }
     },
     "setup": {
       "title": "Configure seu caminho",
@@ -9650,7 +9661,7 @@
       "step_landing_desc": "Objetivos, habilidades, instrutores, avaliações e perguntas frequentes na página pública do percurso.",
       "step_landing_action": "Personalizar",
       "step_publish_title": "Publique o caminho",
-      "step_publish_desc": "Publique o caminho para que apareça na sua landing page e no LMS.",
+      "step_publish_desc": "Publique a trilha e os cursos dela que você gerencia para que ela apareça na sua página de destino e no LMS.",
       "step_publish_action": "Publicar"
     },
     "view_path_site": {
@@ -9741,7 +9752,10 @@
       "landing_save_failed": "Falha ao salvar a landing page",
       "link_generated": "Link de convite gerado e copiado para a área de transferência",
       "settings_saved": "Configurações do caminho de aprendizagem atualizadas",
-      "delete_failed": "Falha ao excluir o caminho de aprendizagem"
+      "delete_failed": "Falha ao excluir o caminho de aprendizagem",
+      "course_published": "Curso publicado",
+      "courses_published": "Cursos publicados",
+      "course_unpublished": "Curso despublicado"
     },
     "landing": {
       "page_builder": "Criador de páginas",

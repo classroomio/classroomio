@@ -39,8 +39,10 @@ import {
 import type { TLearningPath } from '@cio/db/types';
 import type { DbOrTxClient } from '@cio/db/drizzle';
 import { JOB_NAMES, QUEUE_NAMES, getQueue, getQueueJobEnvelope, type JobEnvelope } from '@cio/jobs';
+import type { TEventSource } from '@cio/core/services/posthog';
 
 import { scheduleLearningPathProgressSync } from './progress-sync-jobs';
+import { publishPathCourses } from './publish-courses';
 import { orgHasCertificatesEnabled } from '@api/utils/plan-features';
 
 export interface TLearningPathDetail extends TLearningPath {
@@ -297,15 +299,17 @@ function sanitizeLearningPathEmailHtml(data: TUpdateLearningPath): TUpdateLearni
 
 /**
  * Updates learning path properties. The welcome and certificate email HTML is sanitized before it is stored.
+ * Publishing an unpublished path also publishes its courses (see `publishPathCourses`).
  */
 export async function updateLearningPathService(
   pathId: string,
   userId: string,
   data: TUpdateLearningPath,
-  orgRoles?: Record<string, number>
+  orgRoles?: Record<string, number>,
+  eventSource: TEventSource = 'dashboard'
 ): Promise<TLearningPath> {
   try {
-    const { updated, sequentialUnlockChanged, certificateEnabled } = await db.transaction(async (tx) => {
+    const { updated, sequentialUnlockChanged, certificateEnabled, publishedNow } = await db.transaction(async (tx) => {
       const path = await resolveLearningPath(pathId, tx);
       await assertCanManageLearningPath(path, userId, orgRoles, tx);
 
@@ -353,9 +357,14 @@ export async function updateLearningPathService(
         data.sequentialUnlock !== undefined && data.sequentialUnlock !== path.sequentialUnlock;
 
       const certificateEnabled = !path.certificate?.isDownloadable && !!updated.certificate?.isDownloadable;
+      const publishedNow = !path.isPublished && updated.isPublished;
 
-      return { updated, sequentialUnlockChanged, certificateEnabled };
+      return { updated, sequentialUnlockChanged, certificateEnabled, publishedNow };
     });
+
+    if (publishedNow) {
+      await publishPathCourses(updated.id, userId, eventSource);
+    }
 
     // Toggling sequential unlock changes which courses are locked for every member.
     if (sequentialUnlockChanged) {

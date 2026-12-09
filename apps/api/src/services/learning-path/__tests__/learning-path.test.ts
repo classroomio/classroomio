@@ -56,7 +56,8 @@ const mocks = vi.hoisted(() => ({
   sendLearningPathWelcomeEmail: vi.fn(),
   supersedeStudentOrgInvites: vi.fn(),
   getStaffInvitedEmails: vi.fn(),
-  orgHasCertificatesEnabled: vi.fn()
+  orgHasCertificatesEnabled: vi.fn(),
+  publishPathCourses: vi.fn()
 }));
 
 const transactionClient = { id: 'test-transaction-client' };
@@ -152,6 +153,10 @@ vi.mock('@api/utils/plan-features', () => ({
 
 vi.mock('../progress-sync-jobs', () => ({
   scheduleLearningPathProgressSync: vi.fn()
+}));
+
+vi.mock('../publish-courses', () => ({
+  publishPathCourses: mocks.publishPathCourses
 }));
 
 vi.mock('@cio/core/services/organization/supersede-invites', () => ({
@@ -551,6 +556,55 @@ describe('learning-path services', () => {
 
       const [, data] = mocks.updateLearningPath.mock.calls[0];
       expect(data.slug).toBeUndefined();
+    });
+
+    it('publishes the courses in the path when an unpublished path is published', async () => {
+      mocks.getLearningPathById.mockResolvedValue({
+        id: mockUuid,
+        organizationId: 'org-1',
+        name: 'AI',
+        slug: 'ai',
+        isPublished: false
+      });
+      mocks.updateLearningPath.mockImplementation(async (id: string, data: object) => ({ id, ...data }));
+
+      await updateLearningPathService(mockUuid, 'user-admin', { isPublished: true }, adminRoles, 'public_api');
+
+      expect(mocks.publishPathCourses).toHaveBeenCalledWith(mockUuid, 'user-admin', 'public_api');
+    });
+
+    it('leaves course publish states alone when the path was already published', async () => {
+      mocks.getLearningPathById.mockResolvedValue({
+        id: mockUuid,
+        organizationId: 'org-1',
+        name: 'AI',
+        slug: 'ai',
+        isPublished: true
+      });
+      mocks.updateLearningPath.mockImplementation(async (id: string, data: object) => ({ id, ...data }));
+
+      await updateLearningPathService(mockUuid, 'user-admin', { isPublished: true, name: 'AI 2' }, adminRoles);
+
+      expect(mocks.publishPathCourses).not.toHaveBeenCalled();
+    });
+
+    it('does not publish courses when a path is unpublished or left unpublished', async () => {
+      mocks.getLearningPathById.mockResolvedValue({
+        id: mockUuid,
+        organizationId: 'org-1',
+        name: 'AI',
+        slug: 'ai',
+        isPublished: false
+      });
+      mocks.updateLearningPath.mockImplementation(async (id: string, data: object) => ({
+        id,
+        isPublished: false,
+        ...data
+      }));
+
+      await updateLearningPathService(mockUuid, 'user-admin', { name: 'AI 2' }, adminRoles);
+
+      expect(mocks.publishPathCourses).not.toHaveBeenCalled();
     });
   });
 
