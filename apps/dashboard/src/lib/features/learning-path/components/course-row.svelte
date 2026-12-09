@@ -1,7 +1,7 @@
 <script lang="ts">
   import GripVerticalIcon from '@lucide/svelte/icons/grip-vertical';
   import EllipsisVerticalIcon from '@lucide/svelte/icons/ellipsis-vertical';
-  import { Badge } from '@cio/ui/base/badge';
+  import CoursePublishBadge from '$features/course/components/course-publish-badge.svelte';
   import { DEFAULT_COURSE_BANNER_IMAGE } from '@cio/ui';
   import { t } from '$lib/utils/functions/translations';
   import type { LearningPathCourseItem } from '../utils/types';
@@ -81,19 +81,7 @@
         </a>
       {/if}
 
-      {#if course.isPublished}
-        <Badge
-          variant="outline"
-          class="ui:border-primary/30 ui:bg-primary/10 ui:text-primary shrink-0 text-[11px]"
-          data-testid="path-course-published"
-        >
-          {$t('learningPath.builder.published')}
-        </Badge>
-      {:else}
-        <Badge variant="outline" class="shrink-0 text-[11px]" data-testid="path-course-unpublished">
-          {$t('learningPath.builder.unpublished')}
-        </Badge>
-      {/if}
+      <CoursePublishBadge isPublished={course.isPublished} />
     </div>
 
     <div class="mt-1 flex flex-wrap items-center gap-2">
