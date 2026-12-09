@@ -4969,7 +4969,6 @@
     "cohorts": {
       "filter": {
         "label": "Cohort",
-        "all": "All cohorts",
         "direct": "Direct",
         "direct_hint": "People added to the course outside any cohort",
         "status_open": "Open",
@@ -4983,6 +4982,13 @@
       "join": {
         "label": "Join",
         "cohort_hint": "They join {cohort} and every course in it, with its schedule and access dates."
+      },
+      "remove": {
+        "title": "Remove from {cohort} instead",
+        "description": "{name} is part of {cohort}. Remove them from the cohort's People page. That removes them from all of {cohort}'s courses and deletes their progress in them.",
+        "ask_admin": "Ask an organization admin to remove them from {cohort}.",
+        "cancel": "Cancel",
+        "go_to_cohort": "Go to {cohort}"
       },
       "schedule": {
         "heading": "Schedule by cohort",
@@ -5044,7 +5050,8 @@
         "remove": "Remove",
         "stats": "{students, plural, one {# student} other {# students}} · {lessons, plural, one {# lesson} other {# lessons}} · {exercises, plural, one {# exercise} other {# exercises}}",
         "no_cohort": "No cohort",
-        "need_two": "Choose at least two courses."
+        "need_two": "Choose at least two courses.",
+        "limit_reached": "One merge can include up to {max} courses. Merge any others afterwards."
       },
       "review": {
         "needs_decision": "Needs a decision",

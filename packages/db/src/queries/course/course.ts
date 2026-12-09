@@ -25,6 +25,7 @@ import {
   courseEnrollmentGroupIdsSql,
   courseMembershipSql,
   courseOwnsGroupSql,
+  enrollmentGrantsAccessSql,
   getCourseEnrollmentGroups,
   type TCourseEnrollmentGroup
 } from '@db/queries/cohort/cohort-course';
@@ -1239,7 +1240,7 @@ export const getEnrolledCourses = async ({
       .as('latest_enrolled_course_compliance_cycles');
 
     // Single query covering both access paths:
-    //   1. Direct enrollment: student has a groupmember row for the course's group
+    //   1. Enrollment: student has a groupmember row, usable now, in the course's Direct group or a cohort link group
     //   2. Program membership: student is a program_member of a program that contains the course
     //
     // Profile filters are pushed into each LEFT JOIN's ON clause so the database
@@ -1287,7 +1288,7 @@ export const getEnrolledCourses = async ({
             isExerciseCompletedSql('ex', { profileId })
           )}
         )`.as('exercises_completed'),
-        certificateEarnedAt: schema.groupmember.certificateEarnedAt,
+        certificateEarnedAt: sql<string | null>`max(${schema.groupmember.certificateEarnedAt})`,
         complianceStatus: schema.courseCompletionRecord.status,
         complianceCycleNumber: schema.courseCompletionRecord.cycleNumber,
         complianceDueDate: schema.courseCompletionRecord.dueDate,
@@ -1297,7 +1298,11 @@ export const getEnrolledCourses = async ({
       .innerJoin(schema.group, eq(schema.course.groupId, schema.group.id))
       .leftJoin(
         schema.groupmember,
-        and(eq(schema.group.id, schema.groupmember.groupId), eq(schema.groupmember.profileId, profileId))
+        and(
+          eq(schema.groupmember.profileId, profileId),
+          courseOwnsGroupSql(schema.groupmember.groupId),
+          enrollmentGrantsAccessSql(schema.groupmember)
+        )
       )
       .leftJoin(
         latestComplianceCycles,
@@ -1333,7 +1338,7 @@ export const getEnrolledCourses = async ({
           or(isNotNull(schema.groupmember.id), isNotNull(schema.programMember.id))
         )
       )
-      .groupBy(schema.course.id, schema.groupmember.id, schema.courseCompletionRecord.id)
+      .groupBy(schema.course.id, schema.courseCompletionRecord.id)
       .orderBy(desc(schema.course.createdAt));
 
     const liveCourseIds = result.filter((row) => row.course.type === 'LIVE_CLASS').map((row) => row.course.id);

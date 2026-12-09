@@ -191,9 +191,15 @@ export async function updateNewsfeedService(
 export async function updateNewsfeedReactionService(
   courseId: string,
   feedId: string,
-  reaction: TCourseNewsfeed['reaction']
+  reaction: TCourseNewsfeed['reaction'],
+  audienceGroupIds?: string[]
 ): Promise<TCourseNewsfeed> {
   try {
+    const visibleFeed = await getNewsfeedById(courseId, feedId, audienceGroupIds);
+    if (!visibleFeed) {
+      throw new AppError('Newsfeed item not found', ErrorCodes.INTERNAL_ERROR, 404);
+    }
+
     const updated = await updateNewsfeed(courseId, feedId, { reaction });
     if (!updated) {
       // If no row was updated, it usually means the feed doesn't exist.

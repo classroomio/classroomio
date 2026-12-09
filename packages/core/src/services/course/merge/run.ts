@@ -279,12 +279,13 @@ async function mergeCopy(
   const added = plan.onlyInCopy.filter((item) => item.copyCourseId === copyId && item.addToPrimary);
   if (added.length > 0) {
     const primarySections = await listMergeSections([primaryId], tx);
+    const lastContentOrder = await getMaxCourseContentOrder(primaryId, tx);
     const state = {
       sectionsByTitle: new Map<string, string | null>([
         ['', null],
         ...primarySections.map((section) => [normalizeTitle(section.title), section.id] as [string, string])
       ]),
-      nextOrder: await getMaxCourseContentOrder(primaryId, tx)
+      nextOrder: lastContentOrder
     };
     for (const item of added) {
       const sectionId = await resolveSectionForAddedItem(primaryId, item.sectionTitle, state, changes, tx);
@@ -360,8 +361,8 @@ async function mergeCopy(
 
   const moved = [...movedMemberIds];
   const courseMap = new Map([[copyId, primaryId]]);
-  const optionMap = new Map(Object.entries(plan.optionMap));
-  const optionValueMap = new Map(Object.entries(plan.optionValueMap));
+  const optionMap = new Map(Object.entries(plan.optionMaps[copyId] ?? {}));
+  const optionValueMap = new Map(Object.entries(plan.optionValueMaps[copyId] ?? {}));
   const activityBefore = changes.length;
   if (moved.length > 0) {
     const submissionFilter = inIds('submission', 'submitted_by', moved);
@@ -506,20 +507,16 @@ async function mergeCopy(
       ))
     );
   }
-  changes.push(
-    ...(await updateMergeRows(
-      { table: 'course_invite', rowIds: invites.map((invite) => invite.id), values: { course_id: primaryId } },
-      tx
-    )),
-    ...(await updateMergeRows(
-      {
-        table: 'tag_assignment',
-        rowIds: await listMergeTagAssignments(copyId, primaryId, tx),
-        values: { course_id: primaryId }
-      },
-      tx
-    ))
+  const inviteChanges = await updateMergeRows(
+    { table: 'course_invite', rowIds: invites.map((invite) => invite.id), values: { course_id: primaryId } },
+    tx
   );
+  const tagAssignmentIds = await listMergeTagAssignments(copyId, primaryId, tx);
+  const tagChanges = await updateMergeRows(
+    { table: 'tag_assignment', rowIds: tagAssignmentIds, values: { course_id: primaryId } },
+    tx
+  );
+  changes.push(...inviteChanges, ...tagChanges);
   bump('activity', changes.length - activityBefore);
 
   const copyLinkIds = copyCourse.cohorts.map((link) => link.linkId);

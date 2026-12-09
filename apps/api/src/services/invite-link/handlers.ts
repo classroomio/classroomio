@@ -1,7 +1,8 @@
+import { listCohortEnrollmentTargets } from '@api/services/cohort/course-groups';
 import { AppError, ErrorCodes } from '@api/utils/errors';
 import { ROLE } from '@cio/utils/constants';
 import { addGroupMember, enrollUsersInCourseGroups, getGroupMemberIdByGroupAndProfile } from '@cio/db/queries/group';
-import { getCourseGroupIds, getCourseWithOrgData, lockCourseStatusForAccept } from '@cio/db/queries/course';
+import { getCourseWithOrgData, lockCourseStatusForAccept } from '@cio/db/queries/course';
 import {
   getCohortById,
   getCourseIdsByCohortIds,
@@ -240,12 +241,10 @@ const cohortHandler: InviteLinkHandler = {
     const isFreshJoin = createdMember !== null;
 
     // Runs for existing members too, so re-opening the link repairs a partial join.
-    const cohortCourseIds = await getCourseIdsByCohortIds([cohort.id], tx);
+    const { groupIds } = await listCohortEnrollmentTargets([cohort.id], roleId, tx);
 
-    if (cohortCourseIds.length === 0) return { isFreshJoin, cohortMember: createdMember };
+    if (groupIds.length === 0) return { isFreshJoin, cohortMember: createdMember };
 
-    const courseGroups = await getCourseGroupIds(cohortCourseIds, tx);
-    const groupIds = courseGroups.map((mapping) => mapping.groupId).filter(Boolean) as string[];
     const enrolledMembers = await enrollUsersInCourseGroups(groupIds, [{ profileId, email }], roleId, tx);
 
     return { isFreshJoin, enrolledMembers, cohortMember: createdMember };

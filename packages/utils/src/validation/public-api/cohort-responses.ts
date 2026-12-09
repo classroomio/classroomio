@@ -73,9 +73,15 @@ export const ZPublicApiCohortCourseResponse = z.object({
   cohortId: z.string().uuid(),
   courseId: z.string().uuid(),
   addedAt: timestamp,
-  groupId: z.string().uuid().nullable().describe('Reserved for per-cohort enrollment groups; currently always null'),
-  startsAt: nullableTimestamp.describe('Reserved for the cohort access window; currently always null'),
-  endsAt: nullableTimestamp.describe('Reserved for the cohort access window; currently always null')
+  groupId: z
+    .string()
+    .uuid()
+    .nullable()
+    .describe("Enrollment group of this link: the cohort's students are enrolled in the course through it"),
+  startsAt: nullableTimestamp.describe(
+    "When the cohort's students can start opening the course; null means as soon as they are enrolled"
+  ),
+  endsAt: nullableTimestamp.describe("When the cohort's students stop being able to open the course; null means no end")
 });
 
 export const ZPublicApiCohortCourseListItemResponse = ZPublicApiCohortCourseResponse.extend({

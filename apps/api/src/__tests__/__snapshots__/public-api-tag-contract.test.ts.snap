@@ -714,7 +714,7 @@ exports[`public tag contract > ZPublicApiUpdateCourseResponse 1`] = `
           "type": "null",
         },
       ],
-      "description": "Reserved for course merging; currently always null",
+      "description": "The course this one was merged into, while its status is MERGED; null otherwise",
     },
     "metadata": {
       "additionalProperties": {},
@@ -981,7 +981,7 @@ exports[`public tag contract > ZPublicApiUpdateCourseResponse 1`] = `
           "type": "null",
         },
       ],
-      "description": "Reserved for course lineage; currently always null",
+      "description": "The course this one was duplicated from; null for a course not made by duplication or whose source was deleted",
     },
     "status": {
       "description": "ACTIVE, or DELETED once the course is deleted",

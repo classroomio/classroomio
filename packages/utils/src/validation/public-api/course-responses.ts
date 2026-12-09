@@ -126,8 +126,18 @@ export const ZPublicApiCourseResponse = z.object({
   groupId: z.string().uuid().nullable(),
   isTemplate: z.boolean(),
   templateId: z.string().uuid().nullable(),
-  sourceCourseId: z.string().uuid().nullable().describe('Reserved for course lineage; currently always null'),
-  mergedIntoCourseId: z.string().uuid().nullable().describe('Reserved for course merging; currently always null'),
+  sourceCourseId: z
+    .string()
+    .uuid()
+    .nullable()
+    .describe(
+      'The course this one was duplicated from; null for a course not made by duplication or whose source was deleted'
+    ),
+  mergedIntoCourseId: z
+    .string()
+    .uuid()
+    .nullable()
+    .describe('The course this one was merged into, while its status is MERGED; null otherwise'),
   publicForAll: z.boolean(),
   seedKey: z.string().nullable(),
   createdVia: z

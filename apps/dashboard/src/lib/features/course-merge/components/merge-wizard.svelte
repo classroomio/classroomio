@@ -15,6 +15,7 @@
   import {
     MERGE_WIZARD_STEPS,
     buildMergeStartInput,
+    capMergeSelection,
     defaultCopyChoices,
     emptyMergeActions,
     type MergeWizardStep
@@ -27,7 +28,8 @@
   import MergeProgress from './merge-progress.svelte';
   import MergeResult from './merge-result.svelte';
 
-  const initialCourseIds = (page.url.searchParams.get('courses') ?? '').split(',').filter(Boolean);
+  const requestedCourseIds = (page.url.searchParams.get('courses') ?? '').split(',').filter(Boolean);
+  const initialCourseIds = capMergeSelection(requestedCourseIds, page.url.searchParams.get('primary') ?? '');
 
   let step = $state<MergeWizardStep>('choose');
   let courseIds = $state<string[]>(initialCourseIds);
@@ -121,7 +123,7 @@
   }
 
   function selectSuggestion(suggestion: CourseMergeSuggestion) {
-    courseIds = [...suggestion.courseIds];
+    courseIds = capMergeSelection(suggestion.courseIds, suggestion.recommendedPrimaryId);
     primaryId = suggestion.recommendedPrimaryId;
     primaryChosen = false;
     resetSelectionState();

@@ -3496,12 +3496,18 @@
       },
       "filter": {
         "label": "Kohorta",
-        "all": "Wszystkie kohorty",
         "direct": "Bezpośrednie",
         "direct_hint": "Osoby dodane do kursu spoza jakiejkolwiek kohorty",
         "status_open": "Otwórz",
         "status_upcoming": "Jeszcze nie rozpoczęte",
         "status_closed": "Zamknięte dla studentów"
+      },
+      "remove": {
+        "title": "Zamiast tego usuń z {cohort}",
+        "description": "{name} należy do {cohort}. Usuń tę osobę na stronie Osoby kohorty. Spowoduje to usunięcie jej ze wszystkich kursów {cohort} i skasowanie jej postępów w nich.",
+        "ask_admin": "Poproś administratora organizacji o usunięcie tej osoby z {cohort}.",
+        "cancel": "Anuluj",
+        "go_to_cohort": "Przejdź do {cohort}"
       }
     },
     "merge": {
@@ -3556,7 +3562,8 @@
         "no_cohort": "Brak kohorty",
         "need_two": "Wybierz co najmniej dwa kursy.",
         "recommended_reason": "Najbardziej kompletny: {lessons, plural, one {# lekcja} few {# lekcje} many {# lekcji} other {# lekcji}}, {exercises, plural, one {# ćwiczenie} few {# ćwiczenia} many {# ćwiczeń} other {# ćwiczenia}}",
-        "stats": "{students, plural, one {# uczestnik} few {# uczestników} many {# uczestników} other {# uczestnika}} · {lessons, plural, one {# lekcja} few {# lekcje} many {# lekcji} other {# lekcji}} · {exercises, plural, one {# ćwiczenie} few {# ćwiczenia} many {# ćwiczeń} other {# ćwiczenia}}"
+        "stats": "{students, plural, one {# uczestnik} few {# uczestników} many {# uczestników} other {# uczestnika}} · {lessons, plural, one {# lekcja} few {# lekcje} many {# lekcji} other {# lekcji}} · {exercises, plural, one {# ćwiczenie} few {# ćwiczenia} many {# ćwiczeń} other {# ćwiczenia}}",
+        "limit_reached": "Jedno scalenie może obejmować do {max} kursów. Pozostałe scal później."
       },
       "actions": {
         "back": "Powrót",

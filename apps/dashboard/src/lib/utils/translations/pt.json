@@ -3496,12 +3496,18 @@
       },
       "filter": {
         "label": "Coorte",
-        "all": "Todas as coortes",
         "direct": "Direto",
         "direct_hint": "Pessoas adicionadas ao curso fora de qualquer grupo",
         "status_open": "Abrir",
         "status_upcoming": "Ainda não começou",
         "status_closed": "Fechado para estudantes"
+      },
+      "remove": {
+        "title": "Remover de {cohort} em vez disso",
+        "description": "{name} faz parte de {cohort}. Remova a pessoa na página Pessoas da coorte. Isso a remove de todos os cursos de {cohort} e apaga o progresso dela neles.",
+        "ask_admin": "Peça a um administrador da organização para removê-la de {cohort}.",
+        "cancel": "Cancelar",
+        "go_to_cohort": "Ir para {cohort}"
       }
     },
     "merge": {
@@ -3556,7 +3562,8 @@
         "no_cohort": "Sem coorte",
         "need_two": "Escolha pelo menos dois cursos.",
         "recommended_reason": "Mais completo: {lessons, plural, one {# lição} other {# lições}}, {exercises, plural, one {# exercício} other {# exercícios}}",
-        "stats": "{students, plural, one {# aluno} other {# alunos}} · {lessons, plural, one {# lição} other {# lições}} · {exercises, plural, one {# exercício} other {# exercícios}}"
+        "stats": "{students, plural, one {# aluno} other {# alunos}} · {lessons, plural, one {# lição} other {# lições}} · {exercises, plural, one {# exercício} other {# exercícios}}",
+        "limit_reached": "Uma mesclagem pode incluir até {max} cursos. Mescle os demais depois."
       },
       "actions": {
         "back": "Voltar",

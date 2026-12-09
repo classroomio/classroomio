@@ -5005,12 +5005,18 @@
       },
       "filter": {
         "label": "Coorte",
-        "all": "Tutte le coorti",
         "direct": "Diretto",
         "direct_hint": "Persone aggiunte al corso al di fuori di qualsiasi gruppo",
         "status_open": "Aperto",
         "status_upcoming": "Non ancora iniziato",
         "status_closed": "Chiuso agli studenti"
+      },
+      "remove": {
+        "title": "Rimuovi invece da {cohort}",
+        "description": "{name} fa parte di {cohort}. Rimuovilo dalla pagina Persone della coorte. In questo modo viene rimosso da tutti i corsi di {cohort} e i suoi progressi vengono eliminati.",
+        "ask_admin": "Chiedi a un amministratore dell'organizzazione di rimuoverlo da {cohort}.",
+        "cancel": "Annulla",
+        "go_to_cohort": "Vai a {cohort}"
       }
     },
     "merge": {
@@ -5065,7 +5071,8 @@
         "no_cohort": "Nessuna coorte",
         "need_two": "Scegli almeno due corsi.",
         "recommended_reason": "Il più completo: {lessons, plural, one {# lezione} other {# lezioni}}, {exercises, plural, one {# esercizio} other {# esercizi}}",
-        "stats": "{students, plural, one {# studente} other {# studenti}} · {lessons, plural, one {# lezione} other {# lezioni}} · {exercises, plural, one {# esercizio} other {# esercizi}}"
+        "stats": "{students, plural, one {# studente} other {# studenti}} · {lessons, plural, one {# lezione} other {# lezioni}} · {exercises, plural, one {# esercizio} other {# esercizi}}",
+        "limit_reached": "Un'unione può includere fino a {max} corsi. Unisci gli altri in seguito."
       },
       "actions": {
         "back": "Indietro",

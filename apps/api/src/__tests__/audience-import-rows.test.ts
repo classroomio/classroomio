@@ -37,6 +37,9 @@ vi.mock('@cio/db/queries/course', () => ({
 
 vi.mock('@cio/db/queries/cohort', () => ({
   addCohortMembers: vi.fn().mockResolvedValue([]),
+  createCohortCourseGroup: vi.fn(),
+  getCohortById: vi.fn().mockResolvedValue(null),
+  listCohortCourseLinks: vi.fn().mockResolvedValue([]),
   getCohortsByOrg: vi.fn().mockResolvedValue([]),
   getCourseIdsByCohortIds: vi.fn().mockResolvedValue([]),
   getExistingCohortMembers: vi.fn().mockResolvedValue([])

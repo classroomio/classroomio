@@ -9,6 +9,7 @@
   import { t } from '$lib/utils/functions/translations';
   import {
     differingItems,
+    groupCellsByClass,
     groupItemsBySection,
     hasItemRef,
     missingItems,
@@ -223,25 +224,27 @@
                 {@render itemIcon(item.itemType)}
                 <span class="min-w-0 flex-1 truncate text-sm">{item.title}</span>
                 <span class="flex shrink-0 gap-1">
-                  {#each copyIds as copyId (copyId)}
-                    {@const cell = item.cells[copyId]}
-                    {#if cell}
-                      <Tooltip.Root>
-                        <Tooltip.Trigger>
-                          {#snippet child({ props })}
-                            <span {...props}>
-                              <Badge variant={CLASS_VARIANT[cell.class]}>
-                                {$t(`course.merge.review.classes.${cell.class}`)}
-                              </Badge>
-                            </span>
-                          {/snippet}
-                        </Tooltip.Trigger>
-                        <Tooltip.Content class="max-w-xs">
-                          <p class="font-medium">{titleById.get(copyId)}</p>
-                          <p>{$t(`course.merge.review.class_hints.${cell.class}`)}</p>
-                        </Tooltip.Content>
-                      </Tooltip.Root>
-                    {/if}
+                  {#each groupCellsByClass(item, copyIds) as group (group.itemClass)}
+                    <Tooltip.Root>
+                      <Tooltip.Trigger>
+                        {#snippet child({ props })}
+                          <span {...props}>
+                            <Badge variant={CLASS_VARIANT[group.itemClass]}>
+                              {$t(`course.merge.review.classes.${group.itemClass}`)}
+                              {#if copyIds.length > 1}
+                                · {group.copyCourseIds.length}
+                              {/if}
+                            </Badge>
+                          </span>
+                        {/snippet}
+                      </Tooltip.Trigger>
+                      <Tooltip.Content class="max-w-xs">
+                        <p class="font-medium">
+                          {group.copyCourseIds.map((copyId) => titleById.get(copyId)).join(', ')}
+                        </p>
+                        <p>{$t(`course.merge.review.class_hints.${group.itemClass}`)}</p>
+                      </Tooltip.Content>
+                    </Tooltip.Root>
                   {/each}
                 </span>
               </li>

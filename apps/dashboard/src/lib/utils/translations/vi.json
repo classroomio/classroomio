@@ -3496,12 +3496,18 @@
       },
       "filter": {
         "label": "đoàn hệ",
-        "all": "Tất cả nhóm thuần tập",
         "direct": "trực tiếp",
         "direct_hint": "Những người được thêm vào khóa học bên ngoài bất kỳ nhóm thuần tập nào",
         "status_open": "Mở",
         "status_upcoming": "Chưa bắt đầu",
         "status_closed": "Đóng cửa cho sinh viên"
+      },
+      "remove": {
+        "title": "Xóa khỏi {cohort} thay vào đó",
+        "description": "{name} thuộc {cohort}. Hãy xóa họ ở trang Mọi người của nhóm. Thao tác này sẽ xóa họ khỏi tất cả các khóa học của {cohort} và xóa tiến độ của họ trong đó.",
+        "ask_admin": "Hãy nhờ quản trị viên tổ chức xóa họ khỏi {cohort}.",
+        "cancel": "Hủy",
+        "go_to_cohort": "Đi tới {cohort}"
       }
     },
     "merge": {
@@ -3556,7 +3562,8 @@
         "no_cohort": "Không có nhóm thuần tập",
         "need_two": "Chọn ít nhất hai khóa học.",
         "recommended_reason": "Đầy đủ nhất: {lessons} bài học, {exercises} bài tập",
-        "stats": "{students} học viên · {lessons} bài học · {exercises} bài tập"
+        "stats": "{students} học viên · {lessons} bài học · {exercises} bài tập",
+        "limit_reached": "Một lần hợp nhất có thể gồm tối đa {max} khóa học. Hãy hợp nhất các khóa còn lại sau."
       },
       "actions": {
         "back": "Quay lại",

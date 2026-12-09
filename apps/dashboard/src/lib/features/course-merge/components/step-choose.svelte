@@ -9,7 +9,7 @@
   import { Button } from '@cio/ui/base/button';
   import { Skeleton } from '@cio/ui/base/skeleton';
   import { t } from '$lib/utils/functions/translations';
-  import { suggestionKey } from '../utils/merge-utils';
+  import { COURSE_MERGE_MAX_COURSES, capMergeSelection, suggestionKey } from '../utils/merge-utils';
   import type { CourseMergePlan, CourseMergeSuggestion } from '../utils/types';
 
   interface Props {
@@ -38,8 +38,13 @@
 
   const selectedKey = $derived([...courseIds].sort().join(','));
   const otherSuggestions = $derived(
-    (suggestions ?? []).filter((suggestion) => suggestionKey(suggestion) !== selectedKey)
+    (suggestions ?? []).filter((suggestion) => {
+      const selectableIds = capMergeSelection(suggestion.courseIds, suggestion.recommendedPrimaryId);
+
+      return suggestionKey({ ...suggestion, courseIds: selectableIds }) !== selectedKey;
+    })
   );
+  const isAtCourseLimit = $derived(courseIds.length >= COURSE_MERGE_MAX_COURSES);
   const addableCourses = $derived(orgCourses.filter((course) => !courseIds.includes(course.id)));
   const titleById = $derived(new Map(orgCourses.map((course) => [course.id, course.title])));
   const unmergeableCourseIds = $derived(
@@ -167,7 +172,11 @@
       </p>
     {/each}
 
-    {#if addableCourses.length > 0}
+    {#if isAtCourseLimit}
+      <p class="ui:text-muted-foreground text-sm">
+        {$t('course.merge.choose.limit_reached', { max: COURSE_MERGE_MAX_COURSES })}
+      </p>
+    {:else if addableCourses.length > 0}
       <Select.Root type="single" value="" onValueChange={(value) => value && onAddCourse(value)}>
         <Select.Trigger class="w-full sm:w-80" data-testid="course-merge-add-course">
           <span class="ui:text-muted-foreground">{$t('course.merge.choose.add_label')}</span>

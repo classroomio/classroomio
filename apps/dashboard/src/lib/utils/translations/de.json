@@ -3496,12 +3496,18 @@
       },
       "filter": {
         "label": "Kohorte",
-        "all": "Alle Kohorten",
         "direct": "Direkt",
         "direct_hint": "Personen, die außerhalb einer Kohorte zum Kurs hinzugefügt wurden",
         "status_open": "Offen",
         "status_upcoming": "Noch nicht begonnen",
         "status_closed": "Für Studenten geschlossen"
+      },
+      "remove": {
+        "title": "Stattdessen aus {cohort} entfernen",
+        "description": "{name} gehört zu {cohort}. Entferne die Person auf der Personen-Seite der Kohorte. Dadurch wird sie aus allen Kursen von {cohort} entfernt und ihr Fortschritt darin gelöscht.",
+        "ask_admin": "Bitte einen Organisationsadministrator, die Person aus {cohort} zu entfernen.",
+        "cancel": "Abbrechen",
+        "go_to_cohort": "Zu {cohort}"
       }
     },
     "merge": {
@@ -3556,7 +3562,8 @@
         "no_cohort": "Keine Kohorte",
         "need_two": "Wählen Sie mindestens zwei Kurse.",
         "recommended_reason": "Am vollständigsten: {lessons, plural, one {# Lektion} other {# Lektionen}}, {exercises, plural, one {# Übung} other {# Übungen}}",
-        "stats": "{students, plural, one {# Lernender} other {# Lernende}} · {lessons, plural, one {# Lektion} other {# Lektionen}} · {exercises, plural, one {# Übung} other {# Übungen}}"
+        "stats": "{students, plural, one {# Lernender} other {# Lernende}} · {lessons, plural, one {# Lektion} other {# Lektionen}} · {exercises, plural, one {# Übung} other {# Übungen}}",
+        "limit_reached": "Eine Zusammenführung kann bis zu {max} Kurse umfassen. Führe weitere anschließend zusammen."
       },
       "actions": {
         "back": "Zurück",

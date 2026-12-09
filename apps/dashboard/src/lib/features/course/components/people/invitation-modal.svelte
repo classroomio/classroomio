@@ -50,7 +50,8 @@
   const availableStudents = $derived.by(() => getAvailableStudents(orgApi.audience, courseApi.group.people));
   const inviteLink = $derived(buildResourceInviteLink(peopleApi.inviteLink?.token, $currentOrg));
 
-  let joinTarget = $state<string>(COURSE_DIRECT_COHORT_ID);
+  let chosenJoinTarget = $state<string | null>(null);
+  const joinTarget = $derived(chosenJoinTarget ?? defaultJoinTarget());
   const cohortOptions = $derived(
     buildCohortFilterOptions(courseApi.course?.enrollmentGroups ?? [], courseApi.course?.group?.members ?? []).filter(
       (option) => option.cohortId
@@ -215,7 +216,7 @@
     if (!isOpen || !courseId) return;
     untrack(() => {
       activeTab = 'students';
-      joinTarget = defaultJoinTarget();
+      chosenJoinTarget = null;
       void loadStudents($currentOrg.id);
       void peopleApi.getInviteLink(courseId);
     });
@@ -272,7 +273,7 @@
           {#if cohortOptions.length > 0}
             <Field.Field>
               <Field.Label for="invite-join-target">{$t('course.cohorts.join.label')}</Field.Label>
-              <Select.Root type="single" bind:value={joinTarget}>
+              <Select.Root type="single" value={joinTarget} onValueChange={(value) => (chosenJoinTarget = value)}>
                 <Select.Trigger id="invite-join-target" class="w-full sm:w-72" data-testid="invite-join-target">
                   {joinCohortName ?? $t('course.cohorts.filter.direct')}
                 </Select.Trigger>

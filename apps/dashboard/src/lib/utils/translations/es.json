@@ -3496,12 +3496,18 @@
       },
       "filter": {
         "label": "cohorte",
-        "all": "Todas las cohortes",
         "direct": "directo",
         "direct_hint": "Personas agregadas al curso fuera de cualquier cohorte",
         "status_open": "Abierto",
         "status_upcoming": "Aún no iniciado",
         "status_closed": "Cerrado a los estudiantes"
+      },
+      "remove": {
+        "title": "Quitar de {cohort} en su lugar",
+        "description": "{name} forma parte de {cohort}. Quítalo desde la página Personas de la cohorte. Eso lo quita de todos los cursos de {cohort} y elimina su progreso en ellos.",
+        "ask_admin": "Pide a un administrador de la organización que lo quite de {cohort}.",
+        "cancel": "Cancelar",
+        "go_to_cohort": "Ir a {cohort}"
       }
     },
     "merge": {
@@ -3556,7 +3562,8 @@
         "no_cohort": "Sin cohorte",
         "need_two": "Elija al menos dos cursos.",
         "recommended_reason": "Más completo: {lessons, plural, one {# lección} other {# lecciones}}, {exercises, plural, one {# ejercicio} other {# ejercicios}}",
-        "stats": "{students, plural, one {# estudiante} other {# estudiantes}} · {lessons, plural, one {# lección} other {# lecciones}} · {exercises, plural, one {# ejercicio} other {# ejercicios}}"
+        "stats": "{students, plural, one {# estudiante} other {# estudiantes}} · {lessons, plural, one {# lección} other {# lecciones}} · {exercises, plural, one {# ejercicio} other {# ejercicios}}",
+        "limit_reached": "Una fusión puede incluir hasta {max} cursos. Fusiona los demás después."
       },
       "actions": {
         "back": "Atrás",

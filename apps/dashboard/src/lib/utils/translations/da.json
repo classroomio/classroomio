@@ -3496,12 +3496,18 @@
       },
       "filter": {
         "label": "Kohorte",
-        "all": "Alle kohorter",
         "direct": "Direkte",
         "direct_hint": "Folk føjet til kurset uden for enhver kohorte",
         "status_open": "Åbn",
         "status_upcoming": "Ikke startet endnu",
         "status_closed": "Lukket for studerende"
+      },
+      "remove": {
+        "title": "Fjern fra {cohort} i stedet",
+        "description": "{name} er en del af {cohort}. Fjern dem på kohortens Personer-side. Det fjerner dem fra alle {cohort}s kurser og sletter deres fremskridt i dem.",
+        "ask_admin": "Bed en organisationsadministrator om at fjerne dem fra {cohort}.",
+        "cancel": "Annuller",
+        "go_to_cohort": "Gå til {cohort}"
       }
     },
     "merge": {
@@ -3556,7 +3562,8 @@
         "no_cohort": "Ingen kohorte",
         "need_two": "Vælg mindst to kurser.",
         "recommended_reason": "Mest komplet: {lessons, plural, one {# lektion} other {# lektioner}}, {exercises, plural, one {# øvelse} other {# øvelser}}",
-        "stats": "{students, plural, one {# elev} other {# elever}} · {lessons, plural, one {# lektion} other {# lektioner}} · {exercises, plural, one {# øvelse} other {# øvelser}}"
+        "stats": "{students, plural, one {# elev} other {# elever}} · {lessons, plural, one {# lektion} other {# lektioner}} · {exercises, plural, one {# øvelse} other {# øvelser}}",
+        "limit_reached": "Én sammenlægning kan omfatte op til {max} kurser. Sammenlæg eventuelle andre bagefter."
       },
       "actions": {
         "back": "Tilbage",

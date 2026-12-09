@@ -12,6 +12,7 @@ import {
   listMergeLessons,
   listMergeQuestions,
   listMergeSections,
+  listStudentProfileIdsByCourseIds,
   type TMergeCourse
 } from '@cio/db/queries/course';
 import type { DbOrTxClient } from '@cio/db/drizzle';
@@ -27,11 +28,15 @@ import {
   isEmptyRichText,
   isSimilarTitle,
   normalizeTitle,
+  setOverlap,
   titleOverlap
 } from './matching';
 
 /** Share of lesson titles two courses must have in common to be suggested as copies. */
 const COPY_LESSON_OVERLAP = 0.6;
+
+/** Share of the smaller course's students also in the other at which two courses stop being suggested as copies. */
+const COPY_MAX_SHARED_STUDENTS = 0.2;
 
 export type TMergeItemClass = 'same' | 'schedule' | 'differs' | 'missing';
 export type TMergeMatchedBy = 'lineage' | 'title' | 'similar_title';
@@ -135,8 +140,10 @@ export type TCourseMergePlan = {
   /** Question id maps per copy exercise id (copy question id → primary question id), used by the run. */
   questionMaps: Record<string, Record<string, string>>;
   /** Copy option id → primary option id, and copy option value → primary option value, for matched questions. */
-  optionMap: Record<string, string>;
-  optionValueMap: Record<string, string>;
+  /** Copy option id to primary option id, per copy course id. */
+  optionMaps: Record<string, Record<string, string>>;
+  /** Copy option value to primary option value, per copy course id. */
+  optionValueMaps: Record<string, Record<string, string>>;
 };
 
 /** A group of likely copies. `recommendedPrimaryId` is a first guess by lesson count; the plan recommends the primary. */
@@ -531,8 +538,8 @@ export async function buildCourseMergePlan(
   const itemById = new Map(items.map((item) => [item.itemId, item]));
   const onlyInCopy: TMergeOnlyInCopyItem[] = [];
   const questionMaps: Record<string, Record<string, string>> = {};
-  const optionMap: Record<string, string> = {};
-  const optionValueMap: Record<string, string> = {};
+  const optionMaps: Record<string, Record<string, string>> = {};
+  const optionValueMaps: Record<string, Record<string, string>> = {};
   const copyPlans: TMergeCopyPlan[] = [];
   const profilesByTargetGroup = new Map<string, Set<string | null>>();
 
@@ -600,7 +607,9 @@ export async function buildCourseMergePlan(
         locked: false
       };
       questionMaps[exercise.id] = questionMapFor(primaryExercise.id, exercise.id, graph);
-      addOptionPairs(questionMaps[exercise.id]!, graph, optionMap, optionValueMap);
+      optionMaps[copy.id] ??= {};
+      optionValueMaps[copy.id] ??= {};
+      addOptionPairs(questionMaps[exercise.id]!, graph, optionMaps[copy.id]!, optionValueMaps[copy.id]!);
     };
 
     for (const lesson of copyLessons) {
@@ -707,8 +716,8 @@ export async function buildCourseMergePlan(
     conflicts,
     activity,
     questionMaps,
-    optionMap,
-    optionValueMap
+    optionMaps,
+    optionValueMaps
   };
 }
 
@@ -727,7 +736,10 @@ export function suggestedMergedTitle(title: string): string {
   return title.trim();
 }
 
-/** Groups of org courses that look like copies of one another, by lineage or by title and lesson overlap. */
+/**
+ * Groups of org courses that look like separate runs of one course: linked by lineage or by title and lesson
+ * overlap, and with mostly different students in every pair of the group.
+ */
 export async function suggestCourseMergeGroups(
   organizationId: string,
   client: DbOrTxClient = db
@@ -746,20 +758,46 @@ export async function suggestCourseMergeGroups(
     titlesByCourse.set(row.courseId, [...(titlesByCourse.get(row.courseId) ?? []), row.title ?? '']);
   }
 
-  const parent = new Map(courses.map((course) => [course.id, course.id]));
-  const find = (id: string): string => {
-    const next = parent.get(id)!;
-    if (next === id) return id;
+  const studentRows = await listStudentProfileIdsByCourseIds(
+    courses.map((course) => course.id),
+    client
+  );
+  const studentsByCourse = new Map<string, Set<string>>();
+  for (const row of studentRows) {
+    if (!row.profileId) continue;
 
-    const root = find(next);
-    parent.set(id, root);
-    return root;
+    const students = studentsByCourse.get(row.courseId) ?? new Set<string>();
+    students.add(row.profileId);
+    studentsByCourse.set(row.courseId, students);
+  }
+  const noStudents = new Set<string>();
+  const teachDifferentStudents = (firstId: string, secondId: string) => {
+    const sharedStudents = setOverlap(
+      studentsByCourse.get(firstId) ?? noStudents,
+      studentsByCourse.get(secondId) ?? noStudents
+    );
+
+    return sharedStudents < COPY_MAX_SHARED_STUDENTS;
   };
-  const union = (first: string, second: string) => parent.set(find(first), find(second));
+
+  const groupOf = new Map(courses.map((course) => [course.id, [course.id]]));
+  const join = (firstId: string, secondId: string) => {
+    const firstGroup = groupOf.get(firstId)!;
+    const secondGroup = groupOf.get(secondId)!;
+    if (firstGroup === secondGroup) return;
+
+    const everyPairDiffers = firstGroup.every((left) =>
+      secondGroup.every((right) => teachDifferentStudents(left, right))
+    );
+    if (!everyPairDiffers) return;
+
+    firstGroup.push(...secondGroup);
+    for (const courseId of secondGroup) groupOf.set(courseId, firstGroup);
+  };
 
   const byId = new Map(courses.map((course) => [course.id, course]));
   for (const course of courses) {
-    if (course.sourceCourseId && byId.has(course.sourceCourseId)) union(course.id, course.sourceCourseId);
+    if (course.sourceCourseId && byId.has(course.sourceCourseId)) join(course.id, course.sourceCourseId);
   }
 
   const byBaseTitle = new Map<string, TMergeCourse[]>();
@@ -769,21 +807,19 @@ export async function suggestCourseMergeGroups(
 
     byBaseTitle.set(base, [...(byBaseTitle.get(base) ?? []), course]);
   }
-  for (const group of byBaseTitle.values()) {
-    for (let index = 1; index < group.length; index += 1) {
-      const first = group[0]!;
-      const other = group[index]!;
-      const overlap = titleOverlap(titlesByCourse.get(first.id) ?? [], titlesByCourse.get(other.id) ?? []);
-      const bothEmpty = !titlesByCourse.get(first.id)?.length && !titlesByCourse.get(other.id)?.length;
-      if (overlap >= COPY_LESSON_OVERLAP && !bothEmpty) union(first.id, other.id);
+  for (const sameTitle of byBaseTitle.values()) {
+    for (let firstIndex = 0; firstIndex < sameTitle.length; firstIndex += 1) {
+      for (let secondIndex = firstIndex + 1; secondIndex < sameTitle.length; secondIndex += 1) {
+        const first = sameTitle[firstIndex]!;
+        const second = sameTitle[secondIndex]!;
+        const lessonOverlap = titleOverlap(titlesByCourse.get(first.id) ?? [], titlesByCourse.get(second.id) ?? []);
+        if (lessonOverlap >= COPY_LESSON_OVERLAP) join(first.id, second.id);
+      }
     }
   }
 
-  const groups = new Map<string, string[]>();
-  for (const course of courses) groups.set(find(course.id), [...(groups.get(find(course.id)) ?? []), course.id]);
-
   const suggestions: TCourseMergeSuggestion[] = [];
-  for (const courseIds of groups.values()) {
+  for (const courseIds of new Set(groupOf.values())) {
     if (courseIds.length < 2) continue;
 
     const ranked = [...courseIds].sort((first, second) => {

@@ -5015,12 +5015,18 @@
       },
       "filter": {
         "label": "Grup",
-        "all": "Tüm kohortlar",
         "direct": "Doğrudan",
         "direct_hint": "Herhangi bir grubun dışından kursa eklenen kullanıcılar",
         "status_open": "Açık",
         "status_upcoming": "Henüz başlamadı",
         "status_closed": "Öğrencilere kapalı"
+      },
+      "remove": {
+        "title": "Bunun yerine {cohort} grubundan çıkar",
+        "description": "{name}, {cohort} grubunun bir parçası. Onu grubun Kişiler sayfasından çıkarın. Bu, onu {cohort} grubunun tüm kurslarından çıkarır ve bu kurslardaki ilerlemesini siler.",
+        "ask_admin": "Bir kuruluş yöneticisinden onu {cohort} grubundan çıkarmasını isteyin.",
+        "cancel": "İptal",
+        "go_to_cohort": "{cohort} grubuna git"
       }
     },
     "merge": {
@@ -5075,7 +5081,8 @@
         "no_cohort": "Grup yok",
         "need_two": "En az iki ders seçin.",
         "recommended_reason": "En eksiksiz: {lessons} ders, {exercises} alıştırma",
-        "stats": "{students} öğrenci · {lessons} ders · {exercises} alıştırma"
+        "stats": "{students} öğrenci · {lessons} ders · {exercises} alıştırma",
+        "limit_reached": "Bir birleştirme en fazla {max} kurs içerebilir. Diğerlerini sonra birleştirin."
       },
       "actions": {
         "back": "Geri",

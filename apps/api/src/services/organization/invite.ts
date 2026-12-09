@@ -1,3 +1,4 @@
+import { listCohortEnrollmentTargets } from '@api/services/cohort/course-groups';
 import type { TCourseCompletionRecord, TGroupmember, TOrganizationmember } from '@cio/db/types';
 import type { TCohortMember } from '@cio/db/queries/cohort';
 import { AppError, ErrorCodes } from '@api/utils/errors';
@@ -33,7 +34,7 @@ import {
   emitOrganizationMemberWebhookEvent,
   emitWebhookEvent
 } from '@cio/core/services/webhook/emit';
-import { addCohortMember, getCourseIdsByCohortIds, getExistingCohortMembers } from '@cio/db/queries/cohort';
+import { addCohortMember, getExistingCohortMembers } from '@cio/db/queries/cohort';
 
 import { ROLE } from '@cio/utils/constants';
 import { STUDENT_HOME_ENTRY_PATH } from '@cio/utils/lms';
@@ -362,21 +363,23 @@ async function enrollOrganizationInviteUser(
       cohortMembers.push(cohortMember);
     }
 
-    const cohortCourseIds = await getCourseIdsByCohortIds(params.cohortIds, tx);
-    const courseIdsToEnroll = cohortCourseIds.filter((courseId) => !params.courseIds.includes(courseId));
+    const cohortCourses = await listCohortEnrollmentTargets(params.cohortIds, params.roleId, tx);
+    const cohortCourseMembers = await enrollUsersInCourseGroups(
+      cohortCourses.groupIds,
+      [{ profileId: params.profileId, email: params.email }],
+      params.roleId,
+      tx
+    );
+    enrolledMembers.push(...cohortCourseMembers);
 
-    if (courseIdsToEnroll.length > 0) {
-      const cohortCourseGroups = await getCourseGroupIds(courseIdsToEnroll, tx);
-      const cohortGroupIds = cohortCourseGroups.map((mapping) => mapping.groupId).filter(Boolean) as string[];
+    const courseIdsNeedingRecords = cohortCourses.courseIds.filter((courseId) => !params.courseIds.includes(courseId));
 
-      const cohortCourseMembers = await enrollUsersInCourseGroups(
-        cohortGroupIds,
-        [{ profileId: params.profileId, email: params.email }],
-        params.roleId,
+    if (courseIdsNeedingRecords.length > 0) {
+      const enrollment = await ensureComplianceEnrollmentRecordsForProfiles(
+        courseIdsNeedingRecords,
+        [params.profileId],
         tx
       );
-      enrolledMembers.push(...cohortCourseMembers);
-      const enrollment = await ensureComplianceEnrollmentRecordsForProfiles(courseIdsToEnroll, [params.profileId], tx);
       complianceRecords.push(...enrollment.createdRecords);
     }
   }

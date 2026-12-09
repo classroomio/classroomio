@@ -1,7 +1,50 @@
 import { getCourseById, getUpcomingSessionsForCourseIds } from '@cio/db/queries/course';
-import { getCohortCourseItemOverride } from '@cio/db/queries/cohort';
+import { listCohortCourseOverrides, listCourseScheduleItems } from '@cio/db/queries/cohort';
 import { applyLessonSchedule } from '@cio/core/services/course/cohort-schedule';
 import { buildSessionIcs } from '@cio/email';
+
+type TWelcomeSession = {
+  lessonId: string;
+  lessonTitle: string;
+  lessonAt: string;
+  callUrl: string;
+  hasCohortSession: boolean;
+};
+
+/** The earliest session still ahead of the course's own dates. */
+async function nextCourseSession(courseId: string): Promise<TWelcomeSession | undefined> {
+  const upcoming = (await getUpcomingSessionsForCourseIds([courseId])).get(courseId);
+  if (!upcoming) return undefined;
+
+  return { ...upcoming, hasCohortSession: false };
+}
+
+/** The earliest session still ahead once the cohort's own dates and links replace the course's. */
+async function nextCohortSession(courseId: string, cohortCourseId: string): Promise<TWelcomeSession | undefined> {
+  const { lessons } = await listCourseScheduleItems(courseId);
+  const overrides = await listCohortCourseOverrides(cohortCourseId);
+  const overrideByLessonId = new Map(
+    overrides.flatMap((override) => (override.lessonId ? [[override.lessonId, override]] : []))
+  );
+  const now = Date.now();
+
+  const sessions: TWelcomeSession[] = [];
+  for (const lesson of lessons) {
+    const override = overrideByLessonId.get(lesson.id);
+    const session = applyLessonSchedule({ lessonAt: lesson.lessonAt, callUrl: lesson.callUrl }, override);
+    if (!session.lessonAt || !session.callUrl || new Date(session.lessonAt).getTime() <= now) continue;
+
+    sessions.push({
+      lessonId: lesson.id,
+      lessonTitle: lesson.title,
+      lessonAt: session.lessonAt,
+      callUrl: session.callUrl,
+      hasCohortSession: Boolean(override && (override.lessonAt || override.callUrl))
+    });
+  }
+
+  return sessions.sort((first, second) => new Date(first.lessonAt).getTime() - new Date(second.lessonAt).getTime())[0];
+}
 
 /**
  * Build the calendar invite (.ics) for a course's next upcoming live session,
@@ -21,33 +64,23 @@ export async function getWelcomeSessionIcs(
       return undefined;
     }
 
-    const upcoming = (await getUpcomingSessionsForCourseIds([courseId])).get(courseId);
-    if (!upcoming) {
+    const session = cohortCourseId
+      ? await nextCohortSession(courseId, cohortCourseId)
+      : await nextCourseSession(courseId);
+    if (!session) {
       return undefined;
     }
 
-    const override = cohortCourseId
-      ? await getCohortCourseItemOverride(cohortCourseId, { lessonId: upcoming.lessonId })
-      : null;
-    const session = applyLessonSchedule(
-      { lessonAt: upcoming.lessonAt, callUrl: upcoming.callUrl },
-      override ?? undefined
-    );
-    if (!session.lessonAt || !session.callUrl || new Date(session.lessonAt) <= new Date()) {
-      return undefined;
-    }
-
-    const hasCohortSession = Boolean(override && (override.lessonAt || override.callUrl));
-    const uid = hasCohortSession
-      ? `session-${upcoming.lessonId}-${cohortCourseId}@classroomio`
-      : `session-${upcoming.lessonId}@classroomio`;
+    const uid = session.hasCohortSession
+      ? `session-${session.lessonId}-${cohortCourseId}@classroomio`
+      : `session-${session.lessonId}@classroomio`;
 
     return buildSessionIcs({
       uid,
       sequence: 0,
       method: 'PUBLISH',
       start: session.lessonAt,
-      title: upcoming.lessonTitle,
+      title: session.lessonTitle,
       description: `Join your live session: ${session.callUrl}`,
       url: session.callUrl,
       alarmsBeforeMinutes: [1440, 60]

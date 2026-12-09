@@ -85,6 +85,7 @@ import type { TEventSource } from '@cio/core/services/posthog';
 import { captureLearnersEnrolled } from '@api/services/product-events';
 import { deleteMember } from '@api/services/course/people';
 import { shiftCohortCourseSchedule } from './schedule';
+import { listCohortCourseGroups, staffGroupIds } from './course-groups';
 
 type CohortMemberEnrollment = {
   profileId: string;
@@ -92,43 +93,8 @@ type CohortMemberEnrollment = {
   roleId: number;
 };
 
-type CohortCourseGroup = {
-  courseId: string;
-  groupId: string;
-  directGroupId: string | null;
-};
-
-/** Cohort staff teach the course itself, so they join its Direct group as well as each cohort link group. */
-function staffGroupIds(courseGroups: CohortCourseGroup[]): string[] {
-  return courseGroups.flatMap((courseGroup) =>
-    courseGroup.directGroupId ? [courseGroup.groupId, courseGroup.directGroupId] : [courseGroup.groupId]
-  );
-}
-
 function isCohortStaffRole(roleId: number) {
   return roleId === ROLE.ADMIN || roleId === ROLE.TUTOR;
-}
-
-/**
- * The enrollment group of each of the cohort's course links. A link made before links owned a group gets one here,
- * so its cohort's learners stop landing in the course's Direct group.
- */
-async function listCohortCourseGroups(cohortId: string, dbClient: DbOrTxClient = db): Promise<CohortCourseGroup[]> {
-  const cohort = await getCohortById(cohortId);
-  const links = await listCohortCourseLinks(cohortId, dbClient);
-  const groups: CohortCourseGroup[] = [];
-
-  for (const link of links) {
-    const groupId =
-      link.groupId ??
-      (await createCohortCourseGroup(
-        { id: link.id, organizationId: link.organizationId, name: cohort?.name ?? 'Cohort' },
-        dbClient
-      ));
-    groups.push({ courseId: link.courseId, groupId, directGroupId: link.directGroupId });
-  }
-
-  return groups;
 }
 
 async function enrollCohortStudentsInGroups(
@@ -748,17 +714,18 @@ export async function getEnrolledCohorts(profileId: string) {
 
 // ─── Cohort Courses ──────────────────────────────────────────────────────────
 
-async function seesOnlyPublishedCohortCourses(cohortId: string, profileId: string) {
+/** The viewer's profile id when they are a student of the cohort, whose course list is limited to their own. */
+async function studentViewerOfCohort(cohortId: string, profileId: string) {
   const roleId = await getCohortMemberRole(cohortId, profileId);
 
-  return roleId === ROLE.STUDENT;
+  return roleId === ROLE.STUDENT ? profileId : null;
 }
 
 export async function listCohortCoursesPage(cohortId: string, profileId: string, page: TCohortListPage) {
-  const onlyPublished = await seesOnlyPublishedCohortCourses(cohortId, profileId);
+  const studentProfileId = await studentViewerOfCohort(cohortId, profileId);
   const [items, total] = await Promise.all([
-    getCoursesByCohort(cohortId, onlyPublished, page),
-    countCoursesByCohort(cohortId, onlyPublished)
+    getCoursesByCohort(cohortId, studentProfileId, page),
+    countCoursesByCohort(cohortId, studentProfileId)
   ]);
 
   return { items, total };
@@ -766,9 +733,9 @@ export async function listCohortCoursesPage(cohortId: string, profileId: string,
 
 export async function listCohortCourses(cohortId: string, profileId: string) {
   try {
-    const onlyPublished = await seesOnlyPublishedCohortCourses(cohortId, profileId);
+    const studentProfileId = await studentViewerOfCohort(cohortId, profileId);
 
-    return getCoursesByCohort(cohortId, onlyPublished);
+    return getCoursesByCohort(cohortId, studentProfileId);
   } catch (error) {
     if (error instanceof AppError) throw error;
     throw new AppError(

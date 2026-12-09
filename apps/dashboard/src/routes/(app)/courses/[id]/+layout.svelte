@@ -4,6 +4,7 @@
   import * as Sidebar from '@cio/ui/base/sidebar';
   import * as Block from '@cio/ui/custom/block';
   import { CourseSidebar } from '$features/course/components/sidebar';
+  import { keepOneCohortSelected } from '$features/course/utils/cohort-selection.svelte';
   import { CourseHeader } from '$features/course/components';
   import type { Course } from '$features/course/types';
   import * as Dialog from '@cio/ui/base/dialog';
@@ -56,6 +57,8 @@
       exerciseId?: string;
     };
   }
+
+  keepOneCohortSelected();
 
   let { children, data }: Props = $props();
   const courseId = $derived(data.courseId);

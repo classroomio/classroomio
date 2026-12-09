@@ -107,11 +107,13 @@ export const newsfeedRouter = new Hono()
     zValidator('json', ZNewsfeedReactionUpdate),
     async (c) => {
       try {
+        const user = c.get('user')!;
         const courseId = c.req.param('courseId')!;
         const { feedId } = c.req.valid('param');
         const { reaction } = c.req.valid('json');
+        const audienceGroupIds = await resolveViewerGroupIds(courseId, user.id);
 
-        const feed = await updateNewsfeedReactionService(courseId, feedId, reaction);
+        const feed = await updateNewsfeedReactionService(courseId, feedId, reaction, audienceGroupIds);
 
         return c.json({ success: true, data: feed }, 200);
       } catch (error) {

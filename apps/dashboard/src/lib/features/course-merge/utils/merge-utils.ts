@@ -1,8 +1,10 @@
+import { COURSE_MERGE_MAX_COPIES } from '@cio/utils/validation/course/merge';
 import type {
   CourseMergeActions,
   CourseMergeCopyChoice,
   CourseMergeItemRef,
   CourseMergePlan,
+  CourseMergePlanCell,
   CourseMergePlanItem,
   CourseMergeStartInput,
   CourseMergeSuggestion
@@ -10,6 +12,19 @@ import type {
 
 export const MERGE_WIZARD_STEPS = ['choose', 'review', 'cohorts', 'confirm'] as const;
 export type MergeWizardStep = (typeof MERGE_WIZARD_STEPS)[number];
+
+export const COURSE_MERGE_MAX_COURSES = COURSE_MERGE_MAX_COPIES + 1;
+
+/** The courses one merge can take, keeping the primary when the list is too long. */
+export function capMergeSelection(courseIds: string[], primaryId: string): string[] {
+  if (courseIds.length <= COURSE_MERGE_MAX_COURSES) return [...courseIds];
+
+  const primaryFirst = [...courseIds].sort(
+    (first, second) => Number(second === primaryId) - Number(first === primaryId)
+  );
+
+  return primaryFirst.slice(0, COURSE_MERGE_MAX_COURSES);
+}
 
 export function emptyMergeActions(): CourseMergeActions {
   return { addToPrimary: [], lockForCohort: [], rejectMatches: [] };
@@ -77,6 +92,26 @@ export function groupItemsBySection(
       group.items.push(item);
     } else {
       groups.push({ title: item.sectionTitle, items: [item] });
+    }
+  }
+
+  return groups;
+}
+
+export type MergeCellGroup = { itemClass: CourseMergePlanCell['class']; copyCourseIds: string[] };
+
+/** One entry per result an item has across the copies, listing the copies that share it. */
+export function groupCellsByClass(item: CourseMergePlanItem, copyCourseIds: string[]): MergeCellGroup[] {
+  const groups: MergeCellGroup[] = [];
+  for (const copyCourseId of copyCourseIds) {
+    const itemClass = item.cells[copyCourseId]?.class;
+    if (!itemClass) continue;
+
+    const group = groups.find((candidate) => candidate.itemClass === itemClass);
+    if (group) {
+      group.copyCourseIds.push(copyCourseId);
+    } else {
+      groups.push({ itemClass, copyCourseIds: [copyCourseId] });
     }
   }
 

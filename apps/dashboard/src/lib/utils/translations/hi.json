@@ -3496,12 +3496,18 @@
       },
       "filter": {
         "label": "समूह",
-        "all": "सभी दल",
         "direct": "प्रत्यक्ष",
         "direct_hint": "किसी भी समूह के बाहर के लोगों को पाठ्यक्रम में जोड़ा गया",
         "status_open": "खुला",
         "status_upcoming": "अभी तक शुरू नहीं हुआ",
         "status_closed": "छात्रों के लिए बंद"
+      },
+      "remove": {
+        "title": "इसके बजाय {cohort} से हटाएँ",
+        "description": "{name} {cohort} का हिस्सा है। उन्हें कोहोर्ट के लोग पेज से हटाएँ। इससे वे {cohort} के सभी कोर्स से हट जाएँगे और उनमें उनकी प्रगति हट जाएगी।",
+        "ask_admin": "किसी संगठन व्यवस्थापक से उन्हें {cohort} से हटाने के लिए कहें।",
+        "cancel": "रद्द करें",
+        "go_to_cohort": "{cohort} पर जाएँ"
       }
     },
     "merge": {
@@ -3556,7 +3562,8 @@
         "no_cohort": "कोई दल नहीं",
         "need_two": "कम से कम दो पाठ्यक्रम चुनें.",
         "recommended_reason": "सबसे पूर्ण: {lessons, plural, one {# पाठ} other {# पाठ}}, {exercises, plural, one {# अभ्यास} other {# अभ्यास}}",
-        "stats": "{students, plural, one {# छात्र} other {# छात्र}} · {lessons, plural, one {# पाठ} other {# पाठ}} · {exercises, plural, one {# अभ्यास} other {# अभ्यास}}"
+        "stats": "{students, plural, one {# छात्र} other {# छात्र}} · {lessons, plural, one {# पाठ} other {# पाठ}} · {exercises, plural, one {# अभ्यास} other {# अभ्यास}}",
+        "limit_reached": "एक मर्ज में अधिकतम {max} कोर्स शामिल हो सकते हैं। बाकी को बाद में मर्ज करें।"
       },
       "actions": {
         "back": "वापस",

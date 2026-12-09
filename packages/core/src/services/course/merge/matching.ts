@@ -64,8 +64,14 @@ export function baseCourseTitle(title: string): string {
 
 /** Share of the smaller title set found in the other, from 0 to 1. */
 export function titleOverlap(first: string[], second: string[]): number {
-  const firstSet = new Set(first.map(normalizeTitle).filter(Boolean));
-  const secondSet = new Set(second.map(normalizeTitle).filter(Boolean));
+  return setOverlap(
+    new Set(first.map(normalizeTitle).filter(Boolean)),
+    new Set(second.map(normalizeTitle).filter(Boolean))
+  );
+}
+
+/** Share of the smaller set found in the other, from 0 to 1; 0 when either is empty. */
+export function setOverlap(firstSet: ReadonlySet<string>, secondSet: ReadonlySet<string>): number {
   const smaller = Math.min(firstSet.size, secondSet.size);
   if (smaller === 0) return 0;
 

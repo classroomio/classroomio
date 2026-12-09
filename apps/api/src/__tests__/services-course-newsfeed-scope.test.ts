@@ -47,6 +47,8 @@ describe('course newsfeed services only reach announcements of the course in the
   });
 
   it('looks up, updates and deletes by course and feed id', async () => {
+    vi.mocked(getNewsfeedById).mockResolvedValue({ id: FEED_ID, courseId: COURSE_ID } as never);
+
     await getNewsfeedItem(COURSE_ID, FEED_ID).catch(() => undefined);
     await updateNewsfeedService(COURSE_ID, FEED_ID, { content: 'x' }).catch(() => undefined);
     await updateNewsfeedReactionService(COURSE_ID, FEED_ID, {} as never).catch(() => undefined);
@@ -67,6 +69,16 @@ describe('course newsfeed services only reach announcements of the course in the
     ['commenting on', () => createNewsfeedCommentService(COURSE_ID, FEED_ID, 'member-1', 'Hi')]
   ])('answers 404 when %s an announcement of another course', async (_action, run) => {
     await expect(run()).rejects.toMatchObject({ statusCode: 404 });
+  });
+
+  it('does not save or return a reaction on a post outside the viewer’s cohort', async () => {
+    const audienceGroupIds = ['cohort-a-group'];
+
+    await expect(
+      updateNewsfeedReactionService(COURSE_ID, FEED_ID, {} as never, audienceGroupIds)
+    ).rejects.toMatchObject({ statusCode: 404 });
+    expect(getNewsfeedById).toHaveBeenCalledWith(COURSE_ID, FEED_ID, audienceGroupIds);
+    expect(updateNewsfeed).not.toHaveBeenCalled();
   });
 
   it('does not list comments or add a comment for another course’s announcement', async () => {

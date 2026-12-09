@@ -448,6 +448,140 @@ describe.skipIf(!shouldRun)('course merge run and undo (database)', () => {
     expect(linkStudentCompletions.map((row) => row.lessonId).sort()).toEqual([ids.copyIntroId, clone!.id].sort());
   });
 
+  it('undo keeps lessons added since the merge and returns each answer to its own copy', async () => {
+    const primary = await createCourse('undo-primary');
+    const undoPrimaryQuiz = await addQuiz(primary.courseId, primary.sectionId);
+    const copies = [];
+    for (const label of ['undo-a', 'undo-b']) {
+      const copy = await createCourse(label);
+      const quiz = await addQuiz(copy.courseId, copy.sectionId);
+      const [cohort] = await db
+        .insert(schema.cohort)
+        .values({ organizationId, name: `${label}-${suffix}` })
+        .returning();
+      const [linkGroup] = await db
+        .insert(schema.group)
+        .values({ name: `${label}-link-${suffix}`, organizationId })
+        .returning();
+      await db
+        .insert(schema.cohortCourse)
+        .values({ cohortId: cohort!.id, courseId: copy.courseId, groupId: linkGroup!.id });
+      copies.push({ ...copy, quiz, linkGroupId: linkGroup!.id });
+    }
+    const [firstCopy, secondCopy] = copies as [(typeof copies)[number], (typeof copies)[number]];
+
+    const [weekTwo] = await db
+      .insert(schema.courseSection)
+      .values({ courseId: firstCopy.courseId, title: 'Week 2', order: 2 })
+      .returning();
+    const [weekTwoLesson] = await db
+      .insert(schema.lesson)
+      .values({ title: 'Pivot tables', slug: 'pivot', courseId: firstCopy.courseId, sectionId: weekTwo!.id, order: 4 })
+      .returning();
+
+    const submissionIds: string[] = [];
+    const studentMemberIds: string[] = [];
+    for (const copy of copies) {
+      const [student] = await db
+        .insert(schema.groupmember)
+        .values({
+          groupId: copy.linkGroupId,
+          profileId: await createPerson('merge-undo-student'),
+          roleId: ROLE.STUDENT
+        })
+        .returning();
+      const [submission] = await db
+        .insert(schema.submission)
+        .values({
+          exerciseId: copy.quiz.exerciseId,
+          courseId: copy.courseId,
+          submittedBy: student!.id,
+          gradingState: 'awaiting_manual',
+          statusId: 1
+        })
+        .returning();
+      await db.insert(schema.questionAnswer).values({
+        questionId: copy.quiz.questionId,
+        submissionId: submission!.id,
+        groupMemberId: student!.id,
+        answerData: { type: 'RADIO', optionId: copy.quiz.optionIds[0]! }
+      });
+      submissionIds.push(submission!.id);
+      studentMemberIds.push(student!.id);
+    }
+
+    const merge = await createCourseMergeRequest(organizationId, adminId, {
+      selection: { primaryCourseId: primary.courseId, copyCourseIds: [firstCopy.courseId, secondCopy.courseId] },
+      actions: {
+        addToPrimary: [{ copyCourseId: firstCopy.courseId, itemType: 'lesson', itemId: weekTwoLesson!.id }],
+        lockForCohort: [],
+        rejectMatches: []
+      },
+      copies: []
+    });
+    await runCourseMerge(merge!.id);
+    expect((await getCourseMerge(merge!.id))?.status).toBe('COMPLETED');
+
+    const [mergedSection] = await db
+      .select()
+      .from(schema.courseSection)
+      .where(and(eq(schema.courseSection.courseId, primary.courseId), eq(schema.courseSection.title, 'Week 2')));
+    const [lateLesson] = await db
+      .insert(schema.lesson)
+      .values({
+        title: 'Added after the merge',
+        slug: 'added-later',
+        courseId: primary.courseId,
+        sectionId: mergedSection!.id,
+        order: 9
+      })
+      .returning();
+
+    const answeredSinceIds: string[] = [];
+    for (const memberId of studentMemberIds) {
+      const [submission] = await db
+        .insert(schema.submission)
+        .values({
+          exerciseId: undoPrimaryQuiz.exerciseId,
+          courseId: primary.courseId,
+          submittedBy: memberId,
+          gradingState: 'awaiting_manual',
+          statusId: 1
+        })
+        .returning();
+      await db.insert(schema.questionAnswer).values({
+        questionId: undoPrimaryQuiz.questionId,
+        submissionId: submission!.id,
+        groupMemberId: memberId,
+        answerData: { type: 'RADIO', optionId: undoPrimaryQuiz.optionIds[0]! }
+      });
+      answeredSinceIds.push(submission!.id);
+    }
+
+    const previousStatus = await claimCourseMergeRevert(organizationId, merge!.id);
+    await revertCourseMerge(organizationId, merge!.id, adminId, previousStatus);
+
+    const [keptLesson] = await db.select().from(schema.lesson).where(eq(schema.lesson.id, lateLesson!.id));
+    expect(keptLesson).toMatchObject({ courseId: primary.courseId, sectionId: mergedSection!.id });
+    const [returnedLesson] = await db.select().from(schema.lesson).where(eq(schema.lesson.id, weekTwoLesson!.id));
+    expect(returnedLesson).toMatchObject({ courseId: firstCopy.courseId, sectionId: weekTwo!.id });
+
+    const answers = await db
+      .select({ submissionId: schema.questionAnswer.submissionId, answerData: schema.questionAnswer.answerData })
+      .from(schema.questionAnswer)
+      .where(inArray(schema.questionAnswer.submissionId, [...submissionIds, ...answeredSinceIds]));
+    const optionBySubmission = new Map(answers.map((row) => [row.submissionId, row.answerData]));
+    copies.forEach((copy, index) => {
+      const ownOption = { type: 'RADIO', optionId: copy.quiz.optionIds[0]! };
+      expect(optionBySubmission.get(submissionIds[index]!)).toEqual(ownOption);
+      expect(optionBySubmission.get(answeredSinceIds[index]!)).toEqual(ownOption);
+    });
+
+    await db
+      .delete(schema.questionAnswer)
+      .where(inArray(schema.questionAnswer.submissionId, [...submissionIds, ...answeredSinceIds]));
+  });
+
   it('rolls back a copy whose transaction fails and leaves the merge undoable', async () => {
     const [unlinked] = await db
       .insert(schema.group)

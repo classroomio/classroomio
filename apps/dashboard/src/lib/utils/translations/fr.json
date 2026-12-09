@@ -3496,12 +3496,18 @@
       },
       "filter": {
         "label": "Cohorte",
-        "all": "Toutes les cohortes",
         "direct": "Direct",
         "direct_hint": "Personnes ajoutées au cours en dehors de toute cohorte",
         "status_open": "Ouvert",
         "status_upcoming": "Pas encore commencé",
         "status_closed": "Fermé aux étudiants"
+      },
+      "remove": {
+        "title": "Retirer plutôt de {cohort}",
+        "description": "{name} fait partie de {cohort}. Retirez cette personne depuis la page Personnes de la cohorte. Elle sera retirée de tous les cours de {cohort} et sa progression y sera supprimée.",
+        "ask_admin": "Demandez à un administrateur de l'organisation de la retirer de {cohort}.",
+        "cancel": "Annuler",
+        "go_to_cohort": "Aller à {cohort}"
       }
     },
     "merge": {
@@ -3556,7 +3562,8 @@
         "no_cohort": "Aucune cohorte",
         "need_two": "Choisissez au moins deux cours.",
         "recommended_reason": "Le plus complet : {lessons, plural, one {# leçon} other {# leçons}}, {exercises, plural, one {# exercice} other {# exercices}}",
-        "stats": "{students, plural, one {# étudiant} other {# étudiants}} · {lessons, plural, one {# leçon} other {# leçons}} · {exercises, plural, one {# exercice} other {# exercices}}"
+        "stats": "{students, plural, one {# étudiant} other {# étudiants}} · {lessons, plural, one {# leçon} other {# leçons}} · {exercises, plural, one {# exercice} other {# exercices}}",
+        "limit_reached": "Une fusion peut inclure jusqu'à {max} cours. Fusionnez les autres ensuite."
       },
       "actions": {
         "back": "Retour",

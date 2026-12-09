@@ -80,6 +80,8 @@ export async function assertEnrolledStudentContentAccess(params: {
   const isContentGroupingEnabled = course.metadata?.isContentGroupingEnabled ?? DEFAULT_CONTENT_GROUPING;
   const progressionMode = course.metadata?.progressionMode ?? 'free';
 
+  const contentRows = progress.roleId === ROLE.STUDENT ? await scheduleForViewer(params, contentItems) : contentItems;
+
   await assertStudentCanAccessContent({
     courseId: params.courseId,
     profileId: params.profileId,
@@ -87,7 +89,7 @@ export async function assertEnrolledStudentContentAccess(params: {
     contentId: params.contentId,
     type: params.type,
     progressionMode,
-    contentRows: progress.roleId === ROLE.STUDENT ? await scheduleForViewer(params, contentItems) : contentItems,
+    contentRows,
     isContentGroupingEnabled
   });
 }

@@ -79,7 +79,7 @@ Production shape (2026-11-16): 59 cohorts in 44 orgs, 43 cohort-course links, 9 
 1. Link one course to many cohorts without content copies.
 2. Isolate each cohort's enrollment, submissions, grades, progress, comments, attendance and newsfeed.
 3. Let each cohort have its own live-session dates, call links, recordings, drip locks and due dates.
-4. Give instructors a cohort filter on every course page that lists learner data, plus an "All cohorts" view. Course analytics already breaks results down by cohort ("Direct students", "Cohorts taking this course", from `cohort_member`); the filter extends that to the new per-link groups.
+4. Give instructors a cohort filter on every course page that lists learner data, always set to one cohort or Direct. Course analytics already breaks results down by cohort ("Direct students", "Cohorts taking this course", from `cohort_member`); the filter extends that to the new per-link groups.
 5. Merge existing per-batch copies into one course, safely and reversibly.
 6. Stop new duplication: steer "Duplicate course" toward "Run a new cohort".
 7. Zero regression for courses with no cohort links, and for Programs-style cohorts that bundle several courses.
@@ -114,7 +114,7 @@ Production shape (2026-11-16): 59 cohorts in 44 orgs, 43 cohort-course links, 9 
 `resolveCourseEnrollment(courseId, profileId, { cohortId? })` returns the group and groupmember the request acts in.
 
 - **Students:** the one enrollment they have. With several, marks, the gradebook and exercise submissions use the most recently active link inside its window, unless `?enrollment=<groupmemberId>` selects another one of their own. Progress writes, schedule resolution and access checks use `preferredEnrollmentOrder` (staff roles first, then Direct, then the newest enrollment).
-- **Staff:** `?cohortId=` selects one cohort. No `cohortId` means **All cohorts** for list and analytics pages. A newsfeed post without a `cohortId` goes to everyone in the course; with one, it reaches that cohort or Direct.
+- **Staff:** `?cohortId=` selects one cohort, or `direct`. On a course with cohorts, the dashboard always sends one for News Feed, People, Submissions, Marks and Attendance (see §8); an API request without `cohortId` still means all cohorts for list and analytics pages. A newsfeed post without a `cohortId` goes to everyone in the course; with one, it reaches that cohort or Direct.
 
 ### 4. Per-cohort schedule overrides
 
@@ -157,8 +157,11 @@ Every query that lists learner data through `course.group_id` or `course_id` fil
 
 ### 8. Cohort filter in the course UI
 
-- A cohort filter sits in the course header on People, Submissions, Marks, Attendance and Newsfeed: **All cohorts · Direct · each linked cohort**, each with a student count and a status dot. Course Analytics keeps its own cohort picker.
+- A **Cohort** menu sits at the top of the course sidebar and filters People, Submissions, Marks, Attendance and Newsfeed: **each linked cohort**, then **Direct**. Course Analytics keeps its own cohort picker.
+- There is no **All cohorts** option: one cohort or Direct is always selected. A course opens on the most recently linked cohort that is open to students, else the most recently linked one.
 - Choosing a cohort is kept in `?cohortId=` and survives page changes within the course.
+- The **Join** choice in the Add people modal and the **Visible to** choice of a new post start on the selected cohort.
+- With a cohort selected, removing a student from the course is redirected to the cohort's People page, so a student is never left on a cohort roster without its courses.
 - Lesson and exercise editors get a **Schedule by cohort** panel listing each linked cohort's date, link, lock and due date, with "Same as course" as the empty state.
 
 ### 9. Duplicate course
@@ -178,12 +181,14 @@ Every query that lists learner data through `course.group_id` or `course_id` fil
 
 #### 10.2 Detecting copies
 
-A **copy group** is a set of courses where:
+Two courses are suggested as copies when they are the same course **and** were run for different people:
 
-- titles match after removing date and batch suffixes (`- 23rd August`, `- 08th November 2026`, `dummy`), and
-- at least 60% of lesson titles match after normalizing case, whitespace and punctuation.
+- **Same course**, either of:
+  - lineage: one was duplicated from the other (`source_course_id`, set when a course is duplicated), or
+  - titles match after removing date and batch suffixes (`- 23rd August`, `- 08th November 2026`, `dummy`), and at least 60% of lesson titles match after normalizing case, whitespace and punctuation.
+- **Different people**: fewer than 20% of the smaller course's students are also students of the other. Only the student role counts, so a tutor who teaches every batch does not block a suggestion. A course with no students yet passes.
 
-Lineage (`source_id`), when present, groups courses directly. Groups are computed on demand by `GET /course/merge/suggestions`.
+Every pair of courses is compared, and two courses that share their students never end up in the same group through a third course. A copy that is not suggested can still be added in the wizard with **Add a course**. Groups are computed on demand by `GET /course/merge/suggestions`.
 
 #### 10.3 Choosing the primary course
 
@@ -464,7 +469,7 @@ Existing course list endpoints (people, marks, submissions, analytics, newsfeed)
 
 ### Dashboard
 
-- `features/course/components/cohort-filter.svelte`: header filter, state in `?cohortId=`.
+- `features/course/components/cohort-filter.svelte`: course sidebar Cohort menu, state in `?cohortId=`; `features/course/utils/cohort-selection.svelte.ts` keeps one cohort selected.
 - `features/course/components/schedule-by-cohort.svelte`: lesson and exercise editor panel.
 - `features/course-merge/components/`: the wizard (`merge-wizard.svelte`, `step-*.svelte`), `merge-progress.svelte`, `merge-result.svelte`, `merge-suggestion-banner.svelte`, and `merge-history-section.svelte` (settings section and undo dialog). Route: `routes/(app)/org/[slug]/courses/merge/+page.svelte`.
 - Courses page: suggestion banner and toolbar button.
@@ -489,7 +494,7 @@ Existing course list endpoints (people, marks, submissions, analytics, newsfeed)
 3. A Programs-style cohort with several courses behaves exactly as before for its students.
 4. A student in two cohorts of one course has independent progress, submissions and completion records in each.
 5. A live lesson shows each cohort its own date, call link and recording. A lesson locked for one cohort is open for another.
-6. Instructors can filter every learner list by cohort, Direct, or All cohorts.
+6. Instructors can filter every learner list by cohort or Direct.
 7. Duplicating a course records lineage and keeps exercise due dates.
 8. The merge wizard detects the Academy A and Academy B copy groups and recommends a primary with a stated reason.
 9. Merging Academy A's 7 active copies yields one course with 7 cohorts. 126 enrollments, 217 submissions, 1347 answers and 899 lesson completions remain visible under the right cohort.

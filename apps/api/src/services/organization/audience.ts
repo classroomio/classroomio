@@ -1,4 +1,5 @@
 import { emitCohortMemberWebhookEvent, emitOrganizationMemberWebhookEvent } from '@cio/core/services/webhook/emit';
+import { listCohortEnrollmentTargets } from '@api/services/cohort/course-groups';
 import { AppError, ErrorCodes } from '@api/utils/errors';
 import { parseFullnameFromInviteMetadata } from '@api/utils/org';
 import {
@@ -17,12 +18,7 @@ import { addGroupMembers, enrollUsersInCourseGroups, getExistingGroupMembers } f
 import { invalidateOrgStats } from '@cio/core/utils/redis/org-stats-cache';
 import { buildEmailFromName, buildEmailBranding } from '@cio/email';
 import { enqueueTransactionalEmail, enqueueTransactionalEmails, type EnqueueOutcome } from '@api/services/jobs';
-import {
-  addCohortMembers,
-  getCohortsByOrg,
-  getCourseIdsByCohortIds,
-  getExistingCohortMembers
-} from '@cio/db/queries/cohort';
+import { addCohortMembers, getCohortsByOrg, getExistingCohortMembers } from '@cio/db/queries/cohort';
 import {
   createOrganizationInvite,
   createOrganizationInviteAudits,
@@ -40,7 +36,7 @@ import {
   revokeActiveOrganizationInvitesByEmails
 } from '@cio/db/queries/organization';
 import { emitOrganizationInviteAuditWebhooks, recordOrganizationInviteAudits } from './invite';
-import { getCourseGroupIds, getOrgCourseGroups, getOrgCourses } from '@cio/db/queries/course';
+import { getOrgCourseGroups, getOrgCourses } from '@cio/db/queries/course';
 import { updateOrganizationAudienceMember } from '@cio/db/queries/organization';
 
 import { ROLE } from '@cio/utils/constants';
@@ -125,7 +121,7 @@ async function resolveCohortsForImport(orgId: string, data: TImportAudienceMembe
 type TAudienceOrganization = NonNullable<Awaited<ReturnType<typeof getOrganizationById>>>;
 type TAudienceCourseGroup = Awaited<ReturnType<typeof getOrgCourseGroups>>[number];
 type TAudienceCohort = Awaited<ReturnType<typeof getCohortsByOrg>>[number];
-type TCohortCourses = { courseIds: string[]; groupIds: string[] };
+type TCohortCourses = Awaited<ReturnType<typeof listCohortEnrollmentTargets>>;
 
 type TAudienceEnrolment = {
   orgId: string;
@@ -156,16 +152,7 @@ async function getStudentEmailsByProfileId(
 function lazyCohortCourses(cohortIds: string[], dbClient: DbOrTxClient = db): () => Promise<TCohortCourses> {
   let cohortCourses: Promise<TCohortCourses> | undefined;
 
-  return () =>
-    (cohortCourses ??= (async () => {
-      const courseIds = await getCourseIdsByCohortIds(cohortIds, dbClient);
-      const courseGroups = courseIds.length > 0 ? await getCourseGroupIds(courseIds, dbClient) : [];
-
-      return {
-        courseIds,
-        groupIds: courseGroups.map((mapping) => mapping.groupId).filter(Boolean) as string[]
-      };
-    })());
+  return () => (cohortCourses ??= listCohortEnrollmentTargets(cohortIds, ROLE.STUDENT, dbClient));
 }
 
 type TAudienceEnrolmentResult = { assigned: number; alreadyEnrolled: number; emailsSent: number };
@@ -323,8 +310,7 @@ async function enrollAudienceStudentProfilesInCohorts(
     cohortId && profileId ? [{ cohortId, profileId }] : []
   );
 
-  result.assigned = addedPairs.length;
-  result.alreadyEnrolled = pairs.length - addedPairs.length;
+  const assignedPairKeys = new Set(addedPairs.map((pair) => `${pair.cohortId}:${pair.profileId}`));
 
   if (addedCohortMembers.length > 0) {
     afterCommit.push(async () => {
@@ -342,14 +328,19 @@ async function enrollAudienceStudentProfilesInCohorts(
 
   // Enrols every assigned profile, not only new memberships, so re-running repairs
   // members added before cohort course enrolment existed.
-  const cohortCourses = validProfiles.length > 0 ? await getCohortCourses() : { courseIds: [], groupIds: [] };
+  const cohortCourses = validProfiles.length > 0 ? await getCohortCourses() : null;
 
-  if (cohortCourses.courseIds.length > 0) {
+  if (cohortCourses && cohortCourses.courseIds.length > 0) {
     const users = validProfiles.map((profileId) => ({
       profileId,
       email: profileEmailMap.get(profileId) || undefined
     }));
     const enrolledMembers = await enrollUsersInCourseGroups(cohortCourses.groupIds, users, ROLE.STUDENT, tx);
+
+    for (const enrolledMember of enrolledMembers) {
+      const cohortId = cohortCourses.cohortIdByGroupId.get(enrolledMember.groupId);
+      assignedPairKeys.add(`${cohortId}:${enrolledMember.profileId}`);
+    }
 
     if (enrolledMembers.length > 0) {
       afterCommit.push(
@@ -366,6 +357,9 @@ async function enrollAudienceStudentProfilesInCohorts(
 
     afterCommit.push(() => emitComplianceEnrollmentEvents(createdRecords));
   }
+
+  result.assigned = assignedPairKeys.size;
+  result.alreadyEnrolled = pairs.length - assignedPairKeys.size;
 
   if (shouldSendEmail && addedPairs.length > 0) {
     afterCommit.push(async () => {

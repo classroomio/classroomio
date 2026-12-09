@@ -4,6 +4,7 @@ import { and, asc, desc, eq, inArray, isNull, ne, or, sql, type SQL } from 'driz
 import { COURSE_STATUS_MERGED, type TCourseMergeStatus } from '@cio/utils/constants/course-merge';
 import { ROLE } from '@cio/utils/constants';
 import { db, type DbOrTxClient } from '@db/drizzle';
+import { courseOwnsGroupSql } from '@db/queries/cohort/cohort-course';
 
 export type TCourseMergeRow = typeof schema.courseMerge.$inferSelect;
 export type TCourseMergeChangeRow = typeof schema.courseMergeChange.$inferSelect;
@@ -138,6 +139,22 @@ export async function listLessonTitlesByCourseIds(courseIds: string[], dbClient:
   } catch (error) {
     console.error('listLessonTitlesByCourseIds error:', error);
     throw new Error('Failed to list lesson titles');
+  }
+}
+
+/** Student profile ids per course, from its Direct group and its cohort link groups, for copy detection. */
+export async function listStudentProfileIdsByCourseIds(courseIds: string[], dbClient: DbOrTxClient = db) {
+  if (courseIds.length === 0) return [];
+
+  try {
+    return await dbClient
+      .selectDistinct({ courseId: schema.course.id, profileId: schema.groupmember.profileId })
+      .from(schema.course)
+      .innerJoin(schema.groupmember, courseOwnsGroupSql(schema.groupmember.groupId))
+      .where(and(inArray(schema.course.id, courseIds), eq(schema.groupmember.roleId, ROLE.STUDENT)));
+  } catch (error) {
+    console.error('listStudentProfileIdsByCourseIds error:', error);
+    throw new Error('Failed to list course students');
   }
 }
 
@@ -575,6 +592,17 @@ export async function updateMergeRows(
   }
 }
 
+/**
+ * A section the merge created is kept while it holds content: lessons added to it since the merge would otherwise
+ * be deleted with it.
+ */
+function createdRowIsUnusedSql(tableName: TMergeTable, rowId: SQL): SQL {
+  if (tableName !== 'course_section') return sql`true`;
+
+  return sql`not exists (select 1 from ${schema.lesson} where ${schema.lesson.sectionId} = ${rowId})
+    and not exists (select 1 from ${schema.exercise} where ${schema.exercise.sectionId} = ${rowId})`;
+}
+
 /** Writes `value` back to one column of one row, the inverse of a logged change. */
 export async function restoreMergeChange(
   change: Pick<TCourseMergeChangeRow, 'tableName' | 'rowId' | 'columnName' | 'oldValue'>,
@@ -588,7 +616,9 @@ export async function restoreMergeChange(
     const rowId = sql`${change.rowId}::${idType(tableName)}`;
 
     if (change.columnName === MERGE_CREATED_ROW) {
-      await dbClient.execute(sql`delete from ${table} where id = ${rowId}`);
+      await dbClient.execute(
+        sql`delete from ${table} where id = ${rowId} and ${createdRowIsUnusedSql(tableName, rowId)}`
+      );
       return;
     }
 

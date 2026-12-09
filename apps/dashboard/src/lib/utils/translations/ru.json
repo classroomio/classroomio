@@ -3496,12 +3496,18 @@
       },
       "filter": {
         "label": "когорта",
-        "all": "Все когорты",
         "direct": "Прямой",
         "direct_hint": "К курсу добавились люди, не входящие в какую-либо группу.",
         "status_open": "Открыть",
         "status_upcoming": "Еще не началось",
         "status_closed": "Закрыто для студентов"
+      },
+      "remove": {
+        "title": "Вместо этого удалить из {cohort}",
+        "description": "{name} состоит в {cohort}. Удалите участника на странице «Люди» когорты. Это удалит его из всех курсов {cohort} и сотрёт его прогресс в них.",
+        "ask_admin": "Попросите администратора организации удалить участника из {cohort}.",
+        "cancel": "Отмена",
+        "go_to_cohort": "Перейти к {cohort}"
       }
     },
     "merge": {
@@ -3556,7 +3562,8 @@
         "no_cohort": "Нет когорты",
         "need_two": "Выберите минимум два курса.",
         "recommended_reason": "Самый полный: {lessons, plural, one {# урок} few {# урока} many {# уроков} other {# урока}}, {exercises, plural, one {# упражнение} few {# упражнения} many {# упражнений} other {# упражнения}}",
-        "stats": "{students, plural, one {# студент} few {# студента} many {# студентов} other {# студента}} · {lessons, plural, one {# урок} few {# урока} many {# уроков} other {# урока}} · {exercises, plural, one {# упражнение} few {# упражнения} many {# упражнений} other {# упражнения}}"
+        "stats": "{students, plural, one {# студент} few {# студента} many {# студентов} other {# студента}} · {lessons, plural, one {# урок} few {# урока} many {# уроков} other {# урока}} · {exercises, plural, one {# упражнение} few {# упражнения} many {# упражнений} other {# упражнения}}",
+        "limit_reached": "В одно объединение можно включить до {max} курсов. Остальные объедините позже."
       },
       "actions": {
         "back": "Назад",

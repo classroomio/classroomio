@@ -81,6 +81,15 @@ export function buildCohortFilterOptions(
   }));
 }
 
+/** The cohort a course page opens on: the newest one still open to students, otherwise the newest one. */
+export function getDefaultCohortId(groups: CourseEnrollmentGroup[]): string | undefined {
+  const cohortGroups = groups.filter((group) => group.cohortId);
+  const openGroups = cohortGroups.filter((group) => getCohortFilterStatus(group) === 'open');
+  const defaultGroup = openGroups.at(-1) ?? cohortGroups.at(-1);
+
+  return defaultGroup?.cohortId ?? undefined;
+}
+
 /** The enrollment group the cohort filter selects, or null for every group. */
 export function getCohortFilterGroupId(cohortId: string | undefined, groups: CourseEnrollmentGroup[]): string | null {
   if (!cohortId) return null;

@@ -35,7 +35,6 @@
   import { Badge } from '@cio/ui/base/badge';
   import CoursePublishBadge from './course-publish-badge.svelte';
   import CoursePublicBadge from './course-public-badge.svelte';
-  import CohortFilter from './cohort-filter.svelte';
   import CourseContextMenuContent from './course-context-menu-content.svelte';
   import ViewAsStudentModal from './view-as-student-modal.svelte';
   import ViewCourseSiteUnpublishedModal from './view-course-site-unpublished-modal.svelte';
@@ -150,10 +149,6 @@
           <Badge variant="secondary">{$t('course_templates.editor.badge')}</Badge>
         {:else if showCoursePublishBadge}
           <CoursePublishBadge {isPublished} {isPrivate} />
-        {/if}
-
-        {#if !$isStudentExperience}
-          <CohortFilter />
         {/if}
       </div>
     </div>

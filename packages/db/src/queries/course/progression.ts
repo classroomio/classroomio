@@ -233,6 +233,35 @@ export async function getCompletedExerciseIdsForProfile(
   }
 }
 
+/** Lesson IDs one enrollment has completed in a course, with the profile's rows written before progress had an enrollment. */
+export async function getCompletedLessonIdsForMember(
+  courseId: string,
+  member: { groupMemberId: string; profileId: string },
+  dbClient: DbOrTxClient = db
+): Promise<Set<string>> {
+  try {
+    const rows = await dbClient
+      .select({ lessonId: schema.lessonCompletion.lessonId })
+      .from(schema.lessonCompletion)
+      .innerJoin(schema.lesson, eq(schema.lessonCompletion.lessonId, schema.lesson.id))
+      .where(
+        and(
+          eq(schema.lesson.courseId, courseId),
+          or(
+            eq(schema.lessonCompletion.groupMemberId, member.groupMemberId),
+            and(isNull(schema.lessonCompletion.groupMemberId), eq(schema.lessonCompletion.profileId, member.profileId))
+          ),
+          eq(schema.lessonCompletion.isComplete, true)
+        )
+      );
+
+    return new Set(rows.map((row) => row.lessonId).filter((id): id is string => !!id));
+  } catch (error) {
+    console.error('getCompletedLessonIdsForMember error:', error);
+    throw new Error(`Failed to get completed lessons: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
+}
+
 export async function getCompletedLessonIdsForProfile(
   courseId: string,
   profileId: string,
