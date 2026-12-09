@@ -6211,13 +6211,28 @@
         "empty_description": "ClassroomIO パブリック API を使用するための最初の組織スコープの API キーを作成します。",
         "modal": {
           "title": "APIキーの作成",
-          "description": "この API キーを生成する前に、この API キーの名前を選択してください。",
+          "description": "このキーに名前を付け、アクセスできる範囲を選んでください。アクセス範囲は後から変更できません。変更する場合は新しいキーを作成してください。",
           "name_label": "キー名",
           "name_placeholder": "私のAPI統合",
           "cancel": "キャンセル",
-          "save": "キーの作成"
+          "save": "キーの作成",
+          "access_legend": "アクセス",
+          "full_access_label": "API へのフルアクセス",
+          "full_access_description": "データクエリを除く、すべての公開 API エンドポイント。",
+          "data_legend": "データクエリ",
+          "data_read_description": "コース、登録、進捗、提出物、修了証、コホート、学習パスに対して読み取り専用のクエリを実行します。氏名とメールアドレスは含まれません。",
+          "data_pii_description": "この組織のすべてのメンバーの氏名とメールアドレスも読み取ります。人を特定する必要があるシステムにのみ付与してください。",
+          "data_pii_warning_title": "個人データ",
+          "data_pii_warning": "このキーはすべてのメンバーの個人データをエクスポートできます。パスワードと同様に保管してください。",
+          "data_not_in_full_access": "API へのフルアクセスにはデータクエリは含まれません。追加するにはデータクエリのスコープを選択してください。",
+          "no_scope_error": "少なくとも 1 種類のアクセスを選択してください。"
         },
-        "secret_once": "このシークレットは一度だけ表示されます。コピーして安全に保管してください。"
+        "secret_once": "このシークレットは一度だけ表示されます。コピーして安全に保管してください。",
+        "badges": {
+          "full_access": "フルアクセス",
+          "data": "データクエリ",
+          "data_pii": "データクエリ + 個人データ"
+        }
       },
       "setup": {
         "title": "クイックスタート",

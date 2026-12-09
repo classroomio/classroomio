@@ -266,6 +266,24 @@ describe.skipIf(!shouldRun)('data query API (database)', () => {
       expect(await zapier.json()).toMatchObject({ success: false, code: 'FORBIDDEN' });
     });
 
+    it.each([['/courses'], ['/audience'], ['/organization']])(
+      'lets a data-only key query data but refuses it on GET %s',
+      async (path) => {
+        const data = await query('pii', 'SELECT title FROM courses');
+        const refused = await app.request(`/public-api/v1${path}`, {
+          headers: { Authorization: `Bearer ${secrets.pii}` }
+        });
+        const allowed = await app.request(`/public-api/v1${path}`, {
+          headers: { Authorization: `Bearer ${secrets.wildcard}` }
+        });
+
+        expect(data.status).toBe(200);
+        expect(refused.status).toBe(403);
+        expect(await refused.json()).toMatchObject({ success: false });
+        expect(allowed.status).toBe(200);
+      }
+    );
+
     it('says data:read:pii alone also needs data:read', async () => {
       const response = await query('piiOnly', 'SELECT title FROM courses');
 

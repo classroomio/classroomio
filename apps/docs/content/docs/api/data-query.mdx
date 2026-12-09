@@ -13,7 +13,7 @@ Data Query answers questions the dashboards don't, such as completion by course 
 | `data:read` | ids and non-personal columns: titles, statuses, progress, scores, dates |
 | `data:read:pii` | names, emails and avatars as well; it only works together with `data:read` |
 
-`public_api:*` does not include these scopes, so a full-access key cannot query data until someone grants `data:read`. The key creator must be an org admin at the time of every request. Zapier keys cannot query data.
+`public_api:*` does not include these scopes, so a full-access key cannot query data. Create a key with the **Data query** scopes ticked; it can have them without full API access. The key creator must be an org admin at the time of every request. Zapier keys cannot query data.
 
 A query that names a column your key cannot read fails with `QUERY_COLUMN_FORBIDDEN` and the scope it needs. Columns are never dropped silently.
 

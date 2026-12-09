@@ -5863,14 +5863,29 @@
         "empty_description": "Crea la prima chiave API con ambito organizzazione per utilizzare l'API pubblica ClassroomIO.",
         "modal": {
           "title": "Crea chiave API",
-          "description": "Scegli un nome per questa chiave API prima che venga generata.",
+          "description": "Dai un nome a questa chiave e scegli a cosa può accedere. L'accesso non può essere modificato in seguito: crea invece una nuova chiave.",
           "name_label": "Nome chiave",
           "name_placeholder": "La mia integrazione API",
           "cancel": "Annulla",
-          "save": "Crea chiave"
+          "save": "Crea chiave",
+          "access_legend": "Accesso",
+          "full_access_label": "Accesso completo all'API",
+          "full_access_description": "Tutti gli endpoint dell'API pubblica tranne la query dei dati.",
+          "data_legend": "Query dei dati",
+          "data_read_description": "Esegui query in sola lettura su corsi, iscrizioni, progressi, consegne, certificati, coorti e percorsi di apprendimento. Nomi ed email non sono inclusi.",
+          "data_pii_description": "Leggi anche nomi ed email di tutti i membri di questa organizzazione. Concedilo solo ai sistemi che devono identificare le persone.",
+          "data_pii_warning_title": "Dati personali",
+          "data_pii_warning": "Questa chiave potrà esportare i dati personali di tutti i membri. Conservala come una password.",
+          "data_not_in_full_access": "L'accesso completo all'API non include la query dei dati. Seleziona gli ambiti di query dei dati per aggiungerla.",
+          "no_scope_error": "Scegli almeno un tipo di accesso."
         },
         "reveal_title": "La tua nuova chiave API",
-        "secret_once": "Questo segreto viene mostrato una volta. Copialo e conservalo in modo sicuro."
+        "secret_once": "Questo segreto viene mostrato una volta. Copialo e conservalo in modo sicuro.",
+        "badges": {
+          "full_access": "Accesso completo",
+          "data": "Query dei dati",
+          "data_pii": "Query dei dati + dati personali"
+        }
       },
       "setup": {
         "title": "Avvio rapido",

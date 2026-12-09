@@ -6208,13 +6208,28 @@
         "empty_description": "Create the first org-scoped API key to use the ClassroomIO public API.",
         "modal": {
           "title": "Create API key",
-          "description": "Choose a name for this API key before it is generated.",
+          "description": "Name this key and choose what it can reach. Access cannot be changed later: create a new key instead.",
           "name_label": "Key name",
           "name_placeholder": "My API integration",
           "cancel": "Cancel",
-          "save": "Create key"
+          "save": "Create key",
+          "access_legend": "Access",
+          "full_access_label": "Full API access",
+          "full_access_description": "Every public API endpoint except data query.",
+          "data_legend": "Data query",
+          "data_read_description": "Run read-only queries on courses, enrollments, progress, submissions, certificates, cohorts and learning paths. Names and emails are not included.",
+          "data_pii_description": "Also read names and emails of every member of this organization. Grant this only to systems that need to identify people.",
+          "data_pii_warning_title": "Personal data",
+          "data_pii_warning": "This key will be able to export personal data for all members. Store it like a password.",
+          "data_not_in_full_access": "Full API access does not include data query. Tick the data query scopes to add it.",
+          "no_scope_error": "Choose at least one kind of access."
         },
-        "secret_once": "This secret is shown once. Copy it and store it securely."
+        "secret_once": "This secret is shown once. Copy it and store it securely.",
+        "badges": {
+          "full_access": "Full access",
+          "data": "Data query",
+          "data_pii": "Data query + personal data"
+        }
       },
       "setup": {
         "title": "Quick start",

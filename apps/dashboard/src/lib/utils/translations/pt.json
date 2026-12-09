@@ -5957,14 +5957,29 @@
         "empty_description": "Crie a primeira chave de API da organização para usar a API pública do ClassroomIO.",
         "modal": {
           "title": "Criar chave de API",
-          "description": "Escolha um nome para esta chave de API antes de gerá-la.",
+          "description": "Dê um nome a esta chave e escolha o que ela pode acessar. O acesso não pode ser alterado depois: crie uma nova chave em vez disso.",
           "name_label": "Nome da chave",
           "name_placeholder": "Minha integração de API",
           "cancel": "Cancelar",
-          "save": "Criar chave"
+          "save": "Criar chave",
+          "access_legend": "Acesso",
+          "full_access_label": "Acesso total à API",
+          "full_access_description": "Todos os endpoints da API pública, exceto a consulta de dados.",
+          "data_legend": "Consulta de dados",
+          "data_read_description": "Execute consultas somente leitura sobre cursos, matrículas, progresso, envios, certificados, coortes e trilhas de aprendizagem. Nomes e e-mails não são incluídos.",
+          "data_pii_description": "Também lê nomes e e-mails de todos os membros desta organização. Conceda isso apenas a sistemas que precisam identificar pessoas.",
+          "data_pii_warning_title": "Dados pessoais",
+          "data_pii_warning": "Esta chave poderá exportar dados pessoais de todos os membros. Guarde-a como uma senha.",
+          "data_not_in_full_access": "O acesso total à API não inclui a consulta de dados. Marque os escopos de consulta de dados para adicioná-la.",
+          "no_scope_error": "Escolha pelo menos um tipo de acesso."
         },
         "reveal_title": "Sua nova chave de API",
-        "secret_once": "Este segredo é exibido apenas uma vez. Copie-o e armazene-o com segurança."
+        "secret_once": "Este segredo é exibido apenas uma vez. Copie-o e armazene-o com segurança.",
+        "badges": {
+          "full_access": "Acesso total",
+          "data": "Consulta de dados",
+          "data_pii": "Consulta de dados + dados pessoais"
+        }
       },
       "setup": {
         "title": "Início rápido",

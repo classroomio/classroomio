@@ -27,6 +27,9 @@ export type AutomationKey = ListAutomationKeysSuccess['data'][number];
 export type AutomationKeyType = AutomationKey['type'];
 export type CreatableAutomationKeyType = InferRequestType<CreateAutomationKeyRequest>['json']['type'];
 export type AutomationUsage = GetAutomationUsageSuccess['data'];
+export type AutomationKeyScope = NonNullable<InferRequestType<CreateAutomationKeyRequest>['json']['scopes']>[number];
+export type ApiKeyScopeSelection = { fullAccess: boolean; dataRead: boolean; dataPii: boolean };
+export type ApiKeyAccessBadge = 'full_access' | 'data' | 'data_pii';
 
 export type ListWebhooksRequest = (typeof classroomio.organization)['webhooks']['$get'];
 export type CreateWebhookRequest = (typeof classroomio.organization)['webhooks']['$post'];

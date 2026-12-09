@@ -5863,14 +5863,29 @@
         "empty_description": "ClassroomIO genel API'sini kullanmak için ilk kuruluş kapsamlı API anahtarını oluşturun.",
         "modal": {
           "title": "API anahtarı oluşturun",
-          "description": "Oluşturulmadan önce bu API anahtarı için bir ad seçin.",
+          "description": "Bu anahtara bir ad verin ve nelere erişebileceğini seçin. Erişim daha sonra değiştirilemez: bunun yerine yeni bir anahtar oluşturun.",
           "name_label": "Anahtar adı",
           "name_placeholder": "API entegrasyonum",
           "cancel": "İptal",
-          "save": "Anahtar oluştur"
+          "save": "Anahtar oluştur",
+          "access_legend": "Erişim",
+          "full_access_label": "Tam API erişimi",
+          "full_access_description": "Veri sorgusu dışındaki tüm herkese açık API uç noktaları.",
+          "data_legend": "Veri sorgusu",
+          "data_read_description": "Kurslar, kayıtlar, ilerleme, gönderimler, sertifikalar, kohortlar ve öğrenme yolları üzerinde salt okunur sorgular çalıştırın. Adlar ve e-postalar dahil değildir.",
+          "data_pii_description": "Bu kuruluştaki tüm üyelerin adlarını ve e-postalarını da okuyun. Bunu yalnızca kişileri tanımlaması gereken sistemlere verin.",
+          "data_pii_warning_title": "Kişisel veriler",
+          "data_pii_warning": "Bu anahtar tüm üyelerin kişisel verilerini dışa aktarabilecek. Bir parola gibi saklayın.",
+          "data_not_in_full_access": "Tam API erişimi veri sorgusunu içermez. Eklemek için veri sorgusu kapsamlarını işaretleyin.",
+          "no_scope_error": "En az bir erişim türü seçin."
         },
         "reveal_title": "Yeni API anahtarınız",
-        "secret_once": "Bu sır bir kez gösterilir. Kopyalayın ve güvenli bir şekilde saklayın."
+        "secret_once": "Bu sır bir kez gösterilir. Kopyalayın ve güvenli bir şekilde saklayın.",
+        "badges": {
+          "full_access": "Tam erişim",
+          "data": "Veri sorgusu",
+          "data_pii": "Veri sorgusu + kişisel veriler"
+        }
       },
       "setup": {
         "title": "Hızlı başlangıç",

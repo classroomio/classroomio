@@ -5957,14 +5957,29 @@
         "empty_description": "Erstellen Sie den ersten organisationsbezogenen API-Schlüssel, um die öffentliche ClassroomIO-API zu nutzen.",
         "modal": {
           "title": "API-Schlüssel erstellen",
-          "description": "Wählen Sie einen Namen für diesen API-Schlüssel, bevor er generiert wird.",
+          "description": "Benennen Sie diesen Schlüssel und wählen Sie, worauf er zugreifen darf. Der Zugriff kann später nicht geändert werden: Erstellen Sie stattdessen einen neuen Schlüssel.",
           "name_label": "Schlüsselname",
           "name_placeholder": "Meine API-Integration",
           "cancel": "Abbrechen",
-          "save": "Schlüssel erstellen"
+          "save": "Schlüssel erstellen",
+          "access_legend": "Zugriff",
+          "full_access_label": "Voller API-Zugriff",
+          "full_access_description": "Alle öffentlichen API-Endpunkte außer Datenabfragen.",
+          "data_legend": "Datenabfragen",
+          "data_read_description": "Schreibgeschützte Abfragen zu Kursen, Einschreibungen, Fortschritt, Einreichungen, Zertifikaten, Kohorten und Lernpfaden ausführen. Namen und E-Mail-Adressen sind nicht enthalten.",
+          "data_pii_description": "Zusätzlich Namen und E-Mail-Adressen aller Mitglieder dieser Organisation lesen. Gewähren Sie dies nur Systemen, die Personen identifizieren müssen.",
+          "data_pii_warning_title": "Personenbezogene Daten",
+          "data_pii_warning": "Mit diesem Schlüssel können personenbezogene Daten aller Mitglieder exportiert werden. Bewahren Sie ihn wie ein Passwort auf.",
+          "data_not_in_full_access": "Voller API-Zugriff umfasst keine Datenabfragen. Aktivieren Sie die Datenabfrage-Scopes, um sie hinzuzufügen.",
+          "no_scope_error": "Wählen Sie mindestens eine Zugriffsart."
         },
         "reveal_title": "Ihr neuer API-Schlüssel",
-        "secret_once": "Dieses Geheimnis wird nur einmal angezeigt. Kopieren Sie es und speichern Sie es sicher."
+        "secret_once": "Dieses Geheimnis wird nur einmal angezeigt. Kopieren Sie es und speichern Sie es sicher.",
+        "badges": {
+          "full_access": "Voller Zugriff",
+          "data": "Datenabfragen",
+          "data_pii": "Datenabfragen + personenbezogene Daten"
+        }
       },
       "setup": {
         "title": "Schnellstart",

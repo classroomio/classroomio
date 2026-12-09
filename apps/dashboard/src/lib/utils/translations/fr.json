@@ -5957,14 +5957,29 @@
         "empty_description": "Créez la première clé API à l'échelle de l'organisation pour utiliser l'API publique ClassroomIO.",
         "modal": {
           "title": "Créer une clé API",
-          "description": "Choisissez un nom pour cette clé API avant qu'elle ne soit générée.",
+          "description": "Nommez cette clé et choisissez ce à quoi elle peut accéder. L'accès ne peut pas être modifié ensuite : créez plutôt une nouvelle clé.",
           "name_label": "Nom de la clé",
           "name_placeholder": "Mon intégration API",
           "cancel": "Annuler",
-          "save": "Créer la clé"
+          "save": "Créer la clé",
+          "access_legend": "Accès",
+          "full_access_label": "Accès complet à l'API",
+          "full_access_description": "Tous les endpoints de l'API publique sauf la requête de données.",
+          "data_legend": "Requête de données",
+          "data_read_description": "Exécuter des requêtes en lecture seule sur les cours, inscriptions, progressions, soumissions, certificats, cohortes et parcours d'apprentissage. Les noms et e-mails ne sont pas inclus.",
+          "data_pii_description": "Lire aussi les noms et e-mails de tous les membres de cette organisation. N'accordez cela qu'aux systèmes qui doivent identifier des personnes.",
+          "data_pii_warning_title": "Données personnelles",
+          "data_pii_warning": "Cette clé pourra exporter les données personnelles de tous les membres. Conservez-la comme un mot de passe.",
+          "data_not_in_full_access": "L'accès complet à l'API n'inclut pas la requête de données. Cochez les autorisations de requête de données pour l'ajouter.",
+          "no_scope_error": "Choisissez au moins un type d'accès."
         },
         "reveal_title": "Votre nouvelle clé API",
-        "secret_once": "Ce secret n'est affiché qu'une fois. Copiez-le et conservez-le en lieu sûr."
+        "secret_once": "Ce secret n'est affiché qu'une fois. Copiez-le et conservez-le en lieu sûr.",
+        "badges": {
+          "full_access": "Accès complet",
+          "data": "Requête de données",
+          "data_pii": "Requête de données + données personnelles"
+        }
       },
       "setup": {
         "title": "Démarrage rapide",

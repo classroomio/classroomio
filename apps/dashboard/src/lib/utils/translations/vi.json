@@ -5957,14 +5957,29 @@
         "empty_description": "Tạo khóa API trong phạm vi tổ chức đầu tiên để sử dụng API công khai ClassroomIO.",
         "modal": {
           "title": "Tạo khóa API",
-          "description": "Chọn tên cho khóa API này trước khi tạo.",
+          "description": "Đặt tên cho khóa này và chọn những gì nó có thể truy cập. Quyền truy cập không thể thay đổi sau này: hãy tạo khóa mới thay thế.",
           "name_label": "Tên khóa",
           "name_placeholder": "Tích hợp API của tôi",
           "cancel": "Hủy",
-          "save": "Tạo khóa"
+          "save": "Tạo khóa",
+          "access_legend": "Quyền truy cập",
+          "full_access_label": "Toàn quyền truy cập API",
+          "full_access_description": "Mọi endpoint của API công khai, trừ truy vấn dữ liệu.",
+          "data_legend": "Truy vấn dữ liệu",
+          "data_read_description": "Chạy truy vấn chỉ đọc trên khóa học, ghi danh, tiến độ, bài nộp, chứng chỉ, nhóm học và lộ trình học tập. Không bao gồm tên và email.",
+          "data_pii_description": "Đọc thêm tên và email của mọi thành viên trong tổ chức này. Chỉ cấp quyền này cho các hệ thống cần xác định danh tính người dùng.",
+          "data_pii_warning_title": "Dữ liệu cá nhân",
+          "data_pii_warning": "Khóa này sẽ có thể xuất dữ liệu cá nhân của tất cả thành viên. Hãy lưu trữ nó như một mật khẩu.",
+          "data_not_in_full_access": "Toàn quyền truy cập API không bao gồm truy vấn dữ liệu. Chọn các phạm vi truy vấn dữ liệu để thêm.",
+          "no_scope_error": "Chọn ít nhất một loại quyền truy cập."
         },
         "reveal_title": "Khóa API mới của bạn",
-        "secret_once": "Bí mật này chỉ hiển thị một lần. Hãy sao chép và lưu trữ an toàn."
+        "secret_once": "Bí mật này chỉ hiển thị một lần. Hãy sao chép và lưu trữ an toàn.",
+        "badges": {
+          "full_access": "Toàn quyền",
+          "data": "Truy vấn dữ liệu",
+          "data_pii": "Truy vấn dữ liệu + dữ liệu cá nhân"
+        }
       },
       "setup": {
         "title": "Bắt đầu nhanh",
