@@ -5290,6 +5290,42 @@
         "confirm_title": "Zaprosić uczniów do zespołu?",
         "confirm_description": "Te osoby są już uczniami w tej organizacji: {emails}. Czy wysłać im zaproszenie z rolą {role}? Ich rola zmieni się dopiero po zaakceptowaniu zaproszenia.",
         "existing": "Te osoby są już w zespole: {members}. Aby zmienić ich rolę, użyj wyboru roli na liście członków zespołu."
+      },
+      "members": {
+        "search_placeholder": "Szukaj po imieniu lub e-mailu",
+        "all_roles": "Wszystkie role",
+        "tabs": {
+          "all": "Wszyscy",
+          "active": "Aktywni",
+          "pending": "Oczekujący"
+        },
+        "columns": {
+          "member": "Członek",
+          "role": "Rola",
+          "actions": "Akcje",
+          "last_activity": "Ostatnia aktywność"
+        },
+        "status": {
+          "active_now": "Aktywny teraz",
+          "never": "Nigdy",
+          "sent": "Wysłano {age}"
+        },
+        "select_all": "Zaznacz wszystkich członków",
+        "select_row": "Zaznacz {email}",
+        "row_actions": "Akcje dla {email}",
+        "revoke_invite": "Cofnij zaproszenie",
+        "empty": "Żaden członek zespołu nie pasuje do filtrów",
+        "pending_expiry": "Oczekujące zaproszenia wygasają 7 dni po wysłaniu. Aby wysłać nowe, cofnij zaproszenie i zaproś tę osobę ponownie.",
+        "bulk": {
+          "selected": "Zaznaczono: {count}",
+          "clear": "Wyczyść",
+          "remove": "Usuń zaznaczonych"
+        },
+        "remove_confirm": {
+          "title": "Usunąć {count, plural, =1 {członka zespołu} other {członków zespołu (#)}}?",
+          "description": "{count, plural, =1 {{email} natychmiast traci} other {Ci członkowie (#) natychmiast tracą}} dostęp do tej organizacji. Możesz ich później zaprosić ponownie.",
+          "confirm": "Usuń"
+        }
       }
     },
     "ai_credits": {
@@ -5880,6 +5916,13 @@
   "invite": {
     "organization": {
       "page_title": "Dołącz do organizacji {orgName} w ClassroomIO",
+      "heading": "Zostałeś zaproszony",
+      "description": "Zaakceptuj zaproszenie poniżej, aby zacząć.",
+      "heading_expired": "To zaproszenie wygasło",
+      "heading_revoked": "To zaproszenie zostało cofnięte",
+      "heading_accepted": "Już dołączyłeś",
+      "heading_invalid": "To zaproszenie jest nieprawidłowe",
+      "ask_for_new_invite": "Poproś osobę, która Cię zaprosiła, o wysłanie nowego zaproszenia.",
       "invitation_student": "Zostałeś zaproszony do {orgName} jako uczeń.",
       "invitation_teacher": "Zostałeś zaproszony do {orgName} jako nauczyciel.",
       "invitation_admin": "Zostałeś zaproszony do {orgName} jako administrator.",
@@ -5887,6 +5930,15 @@
       "email_line": "E-mail: {email}",
       "accept_button": "Zaakceptuj zaproszenie",
       "go_to_dashboard": "Przejdź do panelu",
+      "invite_sent_to": "Zaproszenie wysłano na",
+      "mismatch": {
+        "title": "Przełącz konto, aby zaakceptować",
+        "description": "To zaproszenie dotyczy innego adresu e-mail. Zaloguj się nim, a od razu wrócisz tutaj.",
+        "signed_in_as": "Zalogowano jako",
+        "stay_signed_in": "Pozostań zalogowany",
+        "switch_account": "Przełącz konto",
+        "footer": "Chcesz dołączyć tym kontem? Poproś zapraszającego o ponowne wysłanie na"
+      },
       "messages": {
         "email_mismatch": "Jesteś zalogowany przy użyciu innego adresu e-mail niż to zaproszenie.",
         "expired": "Ten link z zaproszeniem wygasł.",
