@@ -79,14 +79,14 @@ describe('shouldForwardToSites', () => {
     expect(shouldForwardToSites(selfHosted.request, selfHosted.url)).toBe(true);
   });
 
-  it('keeps the home page local for signed-in visitors', () => {
+  it('forwards the home page for signed-in and anonymous visitors alike', () => {
     process.env.SITES_ORIGIN = 'http://sites.internal';
 
     const anonymous = pageRequest('/');
     const signedIn = pageRequest('/', { headers: { cookie: 'classroomio.session_token=abc' } });
 
     expect(shouldForwardToSites(anonymous.request, anonymous.url)).toBe(true);
-    expect(shouldForwardToSites(signedIn.request, signedIn.url)).toBe(false);
+    expect(shouldForwardToSites(signedIn.request, signedIn.url)).toBe(true);
   });
 });
 
