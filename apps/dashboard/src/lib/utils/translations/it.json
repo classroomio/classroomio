@@ -1469,6 +1469,13 @@
       "p360": "360p",
       "p720": "720p",
       "p1080": "1080p"
+    },
+    "source_error": {
+      "empty": "Questo file è vuoto. Scegli un file video.",
+      "unreadable": "Impossibile leggere questo file. Potrebbe essere stato spostato o eliminato oppure è ancora in fase di download dall'archivio cloud. Scegli di nuovo il file.",
+      "too_low_resolution": "La risoluzione di questo video è troppo bassa. Scegli un video alto almeno 360 pixel.",
+      "below_1080": "Questo video è inferiore a 1080p. Scegli il video originale a piena risoluzione.",
+      "not_video": "Questo file non è un video che possiamo leggere. Scegli un video MP4, MOV o MKV."
     }
   },
   "media_manager": {

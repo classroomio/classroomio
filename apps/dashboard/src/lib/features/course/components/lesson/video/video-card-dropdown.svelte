@@ -26,6 +26,7 @@
     type LessonVideo
   } from './video-card-utils';
   import { encodeAndUploadHls1080 } from './hls-encoder';
+  import { getHls1080FailureMessageKey, getHls1080StatusAfterFailure } from './hls-1080-failure';
   import { lessonVideoBus } from './lesson-video-bus.svelte';
   import { TRANSCRIPT_PANEL_ID } from './transcript-panel-definition';
 
@@ -336,13 +337,18 @@
     const sourceAssetId = assetId;
     if (!selectedFile || !sourceAssetId) return;
 
+    const statusBeforeRun = getVideoMetadata(video).hls1080Status;
+    let sourceAccepted = false;
     isGenerating1080 = true;
-    onHlsMetadataUpdated?.({ hls1080Status: 'generating' }, sourceAssetId);
 
     try {
       const result = await encodeAndUploadHls1080({
         file: selectedFile,
-        assetId: sourceAssetId
+        assetId: sourceAssetId,
+        onSourceAccepted: () => {
+          sourceAccepted = true;
+          onHlsMetadataUpdated?.({ hls1080Status: 'generating' }, sourceAssetId);
+        }
       });
 
       onHlsMetadataUpdated?.(
@@ -355,8 +361,12 @@
       snackbar.success('snackbar.lesson_video.generate_1080_completed');
     } catch (error) {
       console.error('Failed to generate 1080p rendition', error);
-      onHlsMetadataUpdated?.({ hls1080Status: 'failed' }, sourceAssetId);
-      snackbar.error('snackbar.lesson_video.generate_1080_failed');
+      const statusAfterFailure = getHls1080StatusAfterFailure(error, { sourceAccepted, statusBeforeRun });
+      if (statusAfterFailure) {
+        onHlsMetadataUpdated?.({ hls1080Status: statusAfterFailure }, sourceAssetId);
+      }
+
+      snackbar.error(getHls1080FailureMessageKey(error));
     } finally {
       isGenerating1080 = false;
     }

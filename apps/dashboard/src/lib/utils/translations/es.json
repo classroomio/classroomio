@@ -7562,6 +7562,13 @@
       "finalizing": "Guardando…",
       "done": "Listo",
       "failed": "Error al subir"
+    },
+    "source_error": {
+      "empty": "Este archivo está vacío. Elija un archivo de vídeo.",
+      "unreadable": "Este archivo no se pudo leer. Es posible que se haya movido o eliminado, o que aún se esté descargando desde el almacenamiento en la nube. Elija el archivo nuevamente.",
+      "too_low_resolution": "La resolución de este vídeo es demasiado baja. Elija un vídeo de al menos 360 píxeles de alto.",
+      "below_1080": "Este vídeo tiene un tamaño inferior a 1080p. Elija el vídeo original en resolución completa.",
+      "not_video": "Este archivo no es un vídeo que podamos leer. Elija un video MP4, MOV o MKV."
     }
   },
   "cohorts": {

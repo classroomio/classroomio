@@ -7562,6 +7562,13 @@
       "finalizing": "Gemmer...",
       "done": "Klar",
       "failed": "Upload mislykkedes"
+    },
+    "source_error": {
+      "empty": "Denne fil er tom. Vælg en videofil.",
+      "unreadable": "Denne fil kunne ikke læses. Det kan være blevet flyttet eller slettet, eller det downloades stadig fra skylageret. Vælg filen igen.",
+      "too_low_resolution": "Denne videos opløsning er for lav. Vælg en video på mindst 360 pixels høj.",
+      "below_1080": "Denne video er mindre end 1080p. Vælg den originale video i fuld opløsning.",
+      "not_video": "Denne fil er ikke en video, vi kan læse. Vælg en MP4-, MOV- eller MKV-video."
     }
   },
   "cohorts": {

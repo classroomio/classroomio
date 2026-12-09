@@ -7562,6 +7562,13 @@
       "finalizing": "Sauvegarde…",
       "done": "Prêt",
       "failed": "Échec du téléchargement"
+    },
+    "source_error": {
+      "empty": "Ce fichier est vide. Choisissez un fichier vidéo.",
+      "unreadable": "Ce fichier n'a pas pu être lu. Il a peut-être été déplacé ou supprimé, ou il est toujours en cours de téléchargement à partir du stockage cloud. Choisissez à nouveau le fichier.",
+      "too_low_resolution": "La résolution de cette vidéo est trop faible. Choisissez une vidéo d'au moins 360 pixels de hauteur.",
+      "below_1080": "Cette vidéo est inférieure à 1080p. Choisissez la vidéo originale en pleine résolution.",
+      "not_video": "Ce fichier n'est pas une vidéo que nous pouvons lire. Choisissez une vidéo MP4, MOV ou MKV."
     }
   },
   "cohorts": {

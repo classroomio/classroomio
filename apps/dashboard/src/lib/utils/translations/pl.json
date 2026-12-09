@@ -7562,6 +7562,13 @@
       "finalizing": "Zapisuję…",
       "done": "Gotowy",
       "failed": "Przesyłanie nie powiodło się"
+    },
+    "source_error": {
+      "empty": "Ten plik jest pusty. Wybierz plik wideo.",
+      "unreadable": "Nie można odczytać tego pliku. Być może został przeniesiony lub usunięty albo nadal jest pobierany z chmury. Wybierz plik ponownie.",
+      "too_low_resolution": "Rozdzielczość tego filmu jest za niska. Wybierz film o wysokości co najmniej 360 pikseli.",
+      "below_1080": "Ten film jest mniejszy niż 1080p. Wybierz oryginalny film w pełnej rozdzielczości.",
+      "not_video": "Ten plik nie jest filmem, który możemy odczytać. Wybierz wideo w formacie MP4, MOV lub MKV."
     }
   },
   "cohorts": {

@@ -1,5 +1,10 @@
 import { SvelteMap } from 'svelte/reactivity';
 
+import {
+  VIDEO_SOURCE_PROBLEM_MESSAGE_KEYS,
+  VideoSourceError
+} from '$features/course/components/lesson/video/video-source';
+import { t } from '$lib/utils/functions/translations';
 import { MEDIA_UPLOAD_MAX_FILES } from '../utils/constants';
 import {
   getMediaUploadOverallProgress,
@@ -188,13 +193,19 @@ export class MediaUploadManager {
 
       console.error('Media upload error:', error);
       item.status = 'error';
-      item.errorMessage = error instanceof Error ? error.message : null;
+      item.errorMessage = describeUploadError(error);
     } finally {
       this.abortControllers.delete(item.id);
       this.stopping = this.stopping.filter((stoppingItem) => stoppingItem.id !== item.id);
       this.pump();
     }
   }
+}
+
+function describeUploadError(error: unknown): string | null {
+  if (error instanceof VideoSourceError) return t.get(VIDEO_SOURCE_PROBLEM_MESSAGE_KEYS[error.problem]);
+
+  return error instanceof Error ? error.message : null;
 }
 
 export const mediaUploadManager = new MediaUploadManager();

@@ -7562,6 +7562,13 @@
       "finalizing": "Đang lưu…",
       "done": "Sẵn sàng",
       "failed": "Tải lên không thành công"
+    },
+    "source_error": {
+      "empty": "Tập tin này trống. Chọn một tập tin video.",
+      "unreadable": "Không thể đọc được tập tin này. Nó có thể đã bị di chuyển hoặc bị xóa hoặc vẫn đang được tải xuống từ bộ lưu trữ đám mây. Chọn lại tập tin.",
+      "too_low_resolution": "Độ phân giải của video này quá thấp. Chọn video có chiều cao ít nhất 360 pixel.",
+      "below_1080": "Video này nhỏ hơn 1080p. Chọn video có độ phân giải đầy đủ gốc.",
+      "not_video": "Tập tin này không phải là một video chúng ta có thể đọc. Chọn video MP4, MOV hoặc MKV."
     }
   },
   "cohorts": {
