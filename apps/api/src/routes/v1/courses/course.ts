@@ -131,7 +131,7 @@ export const v1CourseRouter = new Hono()
       tags: ['Courses'],
       responses: {
         201: jsonResponse(
-          'Course copied successfully; the copy keeps the source published state and its exercise due dates are set to now',
+          'Course copied successfully; the copy keeps the source published state and its exercise due dates',
           itemResponse(ZPublicApiCourseResponse)
         ),
         400: errorResponses.badRequest,

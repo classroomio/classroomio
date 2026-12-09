@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { eq } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { db } from '@cio/db/drizzle';
@@ -11,9 +11,11 @@ import {
   getPublishedCoursesBySiteName
 } from '@cio/db/queries/course';
 import * as schema from '@cio/db/schema';
+import { COURSE_STATUS_MERGED } from '@cio/utils/constants/course-merge';
 import { updateCourse } from '@cio/core/services/course/course';
 
 import { getCourseLandingPage } from '@api/services/course/landing-page';
+import { getMergedCourseRedirect } from '@api/services/course/merge';
 import { enrollInCourse } from '@api/services/course/invite';
 import { AppError } from '@api/utils/errors';
 
@@ -105,6 +107,41 @@ describe.skipIf(!shouldRun)('private courses (database)', () => {
   it('returns not found for the landing page of a private course', async () => {
     await expect(getCourseLandingPage(`${siteName}-hidden-course`)).rejects.toBeInstanceOf(AppError);
     await expect(getCourseLandingPage(`${siteName}-open-course`)).resolves.toBeDefined();
+  });
+
+  it('does not redirect a merged copy to a private course', async () => {
+    const [group] = await db.select().from(schema.group).where(eq(schema.group.organizationId, orgId)).limit(1);
+    const copies = await db
+      .insert(schema.course)
+      .values([
+        {
+          title: 'Merged into open',
+          description: '',
+          groupId: group.id,
+          slug: `${siteName}-merged-into-open`,
+          status: COURSE_STATUS_MERGED,
+          mergedIntoCourseId: publicCourseId
+        },
+        {
+          title: 'Merged into hidden',
+          description: '',
+          groupId: group.id,
+          slug: `${siteName}-merged-into-hidden`,
+          status: COURSE_STATUS_MERGED,
+          mergedIntoCourseId: privateCourseId
+        }
+      ])
+      .returning({ id: schema.course.id });
+
+    try {
+      await expect(getMergedCourseRedirect(`${siteName}-merged-into-open`)).resolves.toEqual({
+        slug: `${siteName}-open-course`
+      });
+      await expect(getMergedCourseRedirect(`${siteName}-merged-into-hidden`)).resolves.toBeNull();
+    } finally {
+      const copyIds = copies.map((copy) => copy.id);
+      await db.delete(schema.course).where(inArray(schema.course.id, copyIds));
+    }
   });
 
   it('turns self-enrollment off when a course becomes private', async () => {

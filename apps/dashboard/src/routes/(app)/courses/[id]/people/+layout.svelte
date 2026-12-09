@@ -26,7 +26,10 @@
   });
 
   const handleClick = () => {
-    goto(resolve(`${page.url.pathname}?add=true`, {}));
+    const searchParams = new URLSearchParams(page.url.searchParams);
+    searchParams.set('add', 'true');
+
+    goto(resolve(`${page.url.pathname}?${searchParams}`, {}));
   };
 
   async function refreshPeoplePage() {

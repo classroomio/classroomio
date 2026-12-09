@@ -1,10 +1,11 @@
 import * as schema from '@db/schema';
 
-import { and, eq, inArray, or, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, or, sql } from 'drizzle-orm';
 
 import { db, type DbOrTxClient } from '@db/drizzle';
 import { complianceCycleIsCompleteSql, courseIsCompleteSql } from './learner-progress';
 import { submissionMeetsCompletionPolicySql } from './progression';
+import { courseOwnsGroupSql } from '@db/queries/cohort/cohort-course';
 
 export type StudentCourseMembership = {
   groupMemberId: string;
@@ -91,8 +92,9 @@ export async function getBatchStudentCourseMembership(
         completedAt: schema.groupmember.completedAt
       })
       .from(schema.groupmember)
-      .innerJoin(schema.course, eq(schema.course.groupId, schema.groupmember.groupId))
-      .where(and(eq(schema.course.id, courseId), inArray(schema.groupmember.profileId, profileIds)));
+      .innerJoin(schema.course, courseOwnsGroupSql(schema.groupmember.groupId))
+      .where(and(eq(schema.course.id, courseId), inArray(schema.groupmember.profileId, profileIds)))
+      .orderBy(asc(schema.groupmember.createdAt));
 
     for (const row of rows) {
       if (!row.profileId) continue;

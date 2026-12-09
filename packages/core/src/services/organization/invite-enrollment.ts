@@ -3,9 +3,10 @@ import type { TCourseCompletionRecord, TGroupmember } from '@cio/db/types';
 import { getOrgCourseGroups, getEnrollOnlyInLearningPathCourses } from '@cio/db/queries/course';
 import {
   addCohortMember,
-  getCohortCoursePairsByCohortIds,
-  getCourseIdsByCohortIds,
+  createCohortCourseGroup,
+  getCohortById,
   getExistingCohortMembers,
+  listCohortCourseLinks,
   type TCohortMember
 } from '@cio/db/queries/cohort';
 import { enrollUsersInCourseGroups, getGroupMemberByGroupAndProfile } from '@cio/db/queries/group';
@@ -47,6 +48,30 @@ export interface TInviteEnrollmentResult {
 
 /** No-op capacity check for callers that enforce the student limit themselves. */
 async function defaultAssertCapacity(): Promise<void> {}
+
+/**
+ * The organization's course links of these cohorts, each with its enrollment group. A link made before links owned a
+ * group gets one here, so the invitee lands in the cohort's group instead of the course's Direct group.
+ */
+async function listInviteCohortLinks(organizationId: string, cohortIds: string[], tx: DbOrTxClient) {
+  const links: Array<{ cohortId: string; courseId: string; groupId: string; directGroupId: string | null }> = [];
+
+  for (const cohortId of cohortIds) {
+    const cohort = await getCohortById(cohortId);
+    const cohortLinks = await listCohortCourseLinks(cohortId, tx);
+
+    for (const link of cohortLinks) {
+      if (link.organizationId !== organizationId) continue;
+
+      const groupId =
+        link.groupId ??
+        (await createCohortCourseGroup({ id: link.id, organizationId, name: cohort?.name ?? 'Cohort' }, tx));
+      links.push({ cohortId, courseId: link.courseId, groupId, directGroupId: link.directGroupId });
+    }
+  }
+
+  return links;
+}
 
 /**
  * Shared invite enrollment used by the API accept flow and the SSO/token-auth
@@ -129,17 +154,24 @@ export async function enrollOrganizationInviteUserCore(
       cohortMembers.push(cohortMember);
     }
 
-    const allCohortCourseIds = await getCourseIdsByCohortIds(params.cohortIds, tx);
-    const pathOnly = await getEnrollOnlyInLearningPathCourses(allCohortCourseIds, tx);
+    const cohortLinks = await listInviteCohortLinks(params.organizationId, params.cohortIds, tx);
+    const pathOnly = await getEnrollOnlyInLearningPathCourses(
+      [...new Set(cohortLinks.map((link) => link.courseId))],
+      tx
+    );
     const pathOnlyIds = new Set(pathOnly.map((course) => course.id));
     skippedPathOnlyCourseIds = [...new Set([...skippedPathOnlyCourseIds, ...pathOnlyIds])];
-    const allowedCohortCourseIds = allCohortCourseIds.filter((id) => !pathOnlyIds.has(id));
-    const courseIdsToEnroll = allowedCohortCourseIds.filter((courseId) => !params.courseIds.includes(courseId));
+    const allowedLinks = cohortLinks.filter((link) => !pathOnlyIds.has(link.courseId));
+    const isStudent = params.roleId === ROLE.STUDENT;
+    const cohortGroupIds = [
+      ...new Set(
+        allowedLinks.flatMap((link) =>
+          isStudent || !link.directGroupId ? [link.groupId] : [link.groupId, link.directGroupId]
+        )
+      )
+    ];
 
-    if (courseIdsToEnroll.length > 0) {
-      const cohortCourseGroups = await getOrgCourseGroups(params.organizationId, courseIdsToEnroll, tx);
-      const cohortGroupIds = cohortCourseGroups.map((mapping) => mapping.groupId).filter(Boolean) as string[];
-
+    if (cohortGroupIds.length > 0) {
       const cohortCourseMembers = await enrollUsersInCourseGroups(
         cohortGroupIds,
         [{ profileId: params.profileId, email: params.email }],
@@ -149,46 +181,32 @@ export async function enrollOrganizationInviteUserCore(
       enrolledMembers.push(...cohortCourseMembers);
       enrolledCount += cohortCourseMembers.length;
 
-      if (ensureCompliance) {
-        const enrollment = await ensureCompliance(courseIdsToEnroll, [params.profileId], tx);
+      const courseIdsNeedingRecords = [...new Set(allowedLinks.map((link) => link.courseId))].filter(
+        (courseId) => !params.courseIds.includes(courseId)
+      );
+
+      if (ensureCompliance && courseIdsNeedingRecords.length > 0) {
+        const enrollment = await ensureCompliance(courseIdsNeedingRecords, [params.profileId], tx);
         complianceRecords.push(...enrollment.createdRecords);
       }
     }
 
-    if (params.roleId === ROLE.STUDENT && allowedCohortCourseIds.length > 0) {
-      // One grant per (cohort, course) so removing the learner from one cohort
-      // revokes only that cohort's grants.
-      const cohortCoursePairs = await getCohortCoursePairsByCohortIds(params.cohortIds, tx);
-      const courseGroups = await getOrgCourseGroups(params.organizationId, allowedCohortCourseIds, tx);
-      const groupMemberIdByCourseId = new Map<string, string>();
+    if (isStudent) {
+      // One grant per cohort link so removing the learner from one cohort revokes only that cohort's grants.
+      for (const link of allowedLinks) {
+        const groupMember = await getGroupMemberByGroupAndProfile(link.groupId, params.profileId, tx);
 
-      for (const entry of courseGroups) {
-        if (!entry.groupId) {
-          continue;
-        }
-
-        const groupMember = await getGroupMemberByGroupAndProfile(entry.groupId, params.profileId, tx);
-
-        // STUDENT rows only: a staff row in the course group must not carry a COHORT grant.
-        if (groupMember?.roleId === ROLE.STUDENT) {
-          groupMemberIdByCourseId.set(entry.courseId, groupMember.id);
-        }
-      }
-
-      for (const pair of cohortCoursePairs) {
-        const groupMemberId = groupMemberIdByCourseId.get(pair.courseId);
-
-        if (!groupMemberId) {
+        if (groupMember?.roleId !== ROLE.STUDENT) {
           continue;
         }
 
         await grantCourseAccess(
           {
-            groupmemberId: groupMemberId,
-            courseId: pair.courseId,
+            groupmemberId: groupMember.id,
+            courseId: link.courseId,
             profileId: params.profileId,
             source: 'COHORT',
-            cohortId: pair.cohortId,
+            cohortId: link.cohortId,
             grantedByProfileId: params.grantedByProfileId
           },
           tx

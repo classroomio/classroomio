@@ -714,6 +714,19 @@ exports[`public tag contract > ZPublicApiUpdateCourseResponse 1`] = `
       "description": "Deprecated; use bannerImage",
       "type": "string",
     },
+    "mergedIntoCourseId": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string",
+        },
+        {
+          "type": "null",
+        },
+      ],
+      "description": "The course this one was merged into, while its status is MERGED; null otherwise",
+    },
     "metadata": {
       "additionalProperties": {},
       "properties": {
@@ -968,6 +981,19 @@ exports[`public tag contract > ZPublicApiUpdateCourseResponse 1`] = `
         },
       ],
     },
+    "sourceCourseId": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string",
+        },
+        {
+          "type": "null",
+        },
+      ],
+      "description": "The course this one was duplicated from; null for a course not made by duplication or whose source was deleted",
+    },
     "status": {
       "description": "ACTIVE, or DELETED once the course is deleted",
       "type": "string",
@@ -1053,6 +1079,8 @@ exports[`public tag contract > ZPublicApiUpdateCourseResponse 1`] = `
     "groupId",
     "isTemplate",
     "templateId",
+    "sourceCourseId",
+    "mergedIntoCourseId",
     "publicForAll",
     "seedKey",
     "createdVia",

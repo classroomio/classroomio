@@ -1,6 +1,6 @@
 import * as schema from '@db/schema';
 
-import { and, count, eq, inArray, sql } from '@db/drizzle';
+import { and, count, eq, inArray, isNull, or, sql } from '@db/drizzle';
 import type { DbOrTxClient } from '@db/drizzle';
 import { db } from '@db/drizzle';
 
@@ -33,6 +33,28 @@ export type ResetStudentCourseProgressSummary = {
   aiChatConversations: number;
 };
 
+/** Progress row of this enrollment, or a legacy row of the profile that predates enrollment ids. */
+function ownProgressRow(
+  table: typeof schema.lessonCompletion | typeof schema.lessonVideoProgress,
+  groupMemberId: string,
+  profileId: string
+) {
+  return or(eq(table.groupMemberId, groupMemberId), and(isNull(table.groupMemberId), eq(table.profileId, profileId)));
+}
+
+/** Certificates issued for this enrollment's completion records in the course. */
+function enrollmentCertificateIssues(courseId: string, groupMemberId: string) {
+  return and(
+    eq(schema.courseCertificateIssue.courseId, courseId),
+    inArray(
+      schema.courseCertificateIssue.courseCompletionRecordId,
+      db
+        .select({ id: schema.courseCompletionRecord.id })
+        .from(schema.courseCompletionRecord)
+        .where(eq(schema.courseCompletionRecord.groupMemberId, groupMemberId))
+    )
+  );
+}
 /**
  * Deletes kind-specific learner state for a reset (SCORM attempts today,
  * more kinds later). Runs inside the caller's reset transaction.
@@ -96,7 +118,10 @@ export async function getStudentCourseProgressImpactCounts(input: {
 
     const lessonScope =
       lessonIds.length > 0
-        ? and(eq(schema.lessonCompletion.profileId, profileId), inArray(schema.lessonCompletion.lessonId, lessonIds))
+        ? and(
+            ownProgressRow(schema.lessonCompletion, groupMemberId, profileId),
+            inArray(schema.lessonCompletion.lessonId, lessonIds)
+          )
         : sql`false`;
 
     const activityScope =
@@ -174,7 +199,7 @@ export async function getStudentCourseProgressImpactCounts(input: {
             .from(schema.lessonVideoProgress)
             .where(
               and(
-                eq(schema.lessonVideoProgress.profileId, profileId),
+                ownProgressRow(schema.lessonVideoProgress, groupMemberId, profileId),
                 inArray(schema.lessonVideoProgress.lessonId, lessonIds)
               )
             )
@@ -189,7 +214,7 @@ export async function getStudentCourseProgressImpactCounts(input: {
         .where(
           and(
             eq(schema.courseCompletionRecord.courseId, courseId),
-            eq(schema.courseCompletionRecord.profileId, profileId)
+            eq(schema.courseCompletionRecord.groupMemberId, groupMemberId)
           )
         )
     ]);
@@ -199,12 +224,7 @@ export async function getStudentCourseProgressImpactCounts(input: {
     const certificateIssuesResult = await db
       .select({ total: count() })
       .from(schema.courseCertificateIssue)
-      .where(
-        and(
-          eq(schema.courseCertificateIssue.courseId, courseId),
-          eq(schema.courseCertificateIssue.profileId, profileId)
-        )
-      );
+      .where(enrollmentCertificateIssues(courseId, groupMemberId));
 
     const certificationCount = (certificationResult[0]?.total ?? 0) + (certificateIssuesResult[0]?.total ?? 0);
 
@@ -296,7 +316,10 @@ export async function deleteStudentCourseProgress(
       ? await tx
           .delete(schema.lessonCompletion)
           .where(
-            and(eq(schema.lessonCompletion.profileId, profileId), inArray(schema.lessonCompletion.lessonId, lessonIds))
+            and(
+              ownProgressRow(schema.lessonCompletion, groupMemberId, profileId),
+              inArray(schema.lessonCompletion.lessonId, lessonIds)
+            )
           )
           .returning({ id: schema.lessonCompletion.id, lessonId: schema.lessonCompletion.lessonId })
       : [];
@@ -307,7 +330,7 @@ export async function deleteStudentCourseProgress(
           .delete(schema.lessonVideoProgress)
           .where(
             and(
-              eq(schema.lessonVideoProgress.profileId, profileId),
+              ownProgressRow(schema.lessonVideoProgress, groupMemberId, profileId),
               inArray(schema.lessonVideoProgress.lessonId, lessonIds)
             )
           )
@@ -350,19 +373,20 @@ export async function deleteStudentCourseProgress(
           .returning({ id: schema.lessonComment.id })
       : [];
 
+  const deletedCertificateIssues = await tx
+    .delete(schema.courseCertificateIssue)
+    .where(enrollmentCertificateIssues(courseId, groupMemberId))
+    .returning({ id: schema.courseCertificateIssue.id });
+
   const deletedCompletionRecords = await tx
     .delete(schema.courseCompletionRecord)
     .where(
-      and(eq(schema.courseCompletionRecord.courseId, courseId), eq(schema.courseCompletionRecord.profileId, profileId))
+      and(
+        eq(schema.courseCompletionRecord.courseId, courseId),
+        eq(schema.courseCompletionRecord.groupMemberId, groupMemberId)
+      )
     )
     .returning({ id: schema.courseCompletionRecord.id });
-
-  const deletedCertificateIssues = await tx
-    .delete(schema.courseCertificateIssue)
-    .where(
-      and(eq(schema.courseCertificateIssue.courseId, courseId), eq(schema.courseCertificateIssue.profileId, profileId))
-    )
-    .returning({ id: schema.courseCertificateIssue.id });
 
   const deletedAiChatConversations = await tx
     .delete(schema.aiChatConversation)

@@ -186,6 +186,10 @@ export default defineConfig({
               {
                 label: 'Duplicate or import a course',
                 root: '/build-courses/duplicate-or-import-a-course'
+              },
+              {
+                label: 'Merge copies of a course',
+                root: '/build-courses/merge-copies-of-a-course'
               }
             ]
           },

@@ -389,7 +389,9 @@ export async function backfillMissingCourseEnrollmentGrants(
       INSERT INTO course_enrollment_grant (groupmember_id, course_id, profile_id, source, granted_at)
       SELECT gm.id, c.id, gm.profile_id, 'IMPORT', now()
       FROM groupmember gm
-      JOIN course c ON c.group_id = gm.group_id
+      JOIN course c ON (c.group_id = gm.group_id OR EXISTS (
+        SELECT 1 FROM cohort_course link WHERE link.course_id = c.id AND link.group_id = gm.group_id
+      ))
       ${groupJoin}
       LEFT JOIN course_enrollment_grant ceg ON ceg.groupmember_id = gm.id
       WHERE ceg.id IS NULL
@@ -423,7 +425,9 @@ export async function countMissingCourseEnrollmentGrants(
     const completed = await dbClient.execute(sql`
       SELECT count(*)::int AS total
       FROM groupmember gm
-      JOIN course c ON c.group_id = gm.group_id
+      JOIN course c ON (c.group_id = gm.group_id OR EXISTS (
+        SELECT 1 FROM cohort_course link WHERE link.course_id = c.id AND link.group_id = gm.group_id
+      ))
       ${groupJoin}
       LEFT JOIN course_enrollment_grant ceg ON ceg.groupmember_id = gm.id
       WHERE ceg.id IS NULL
@@ -472,7 +476,9 @@ export async function bulkInsertDirectCourseGrants(
       INSERT INTO course_enrollment_grant (groupmember_id, course_id, profile_id, source, cohort_id, learning_path_id, granted_by_profile_id, granted_at)
       SELECT gm.id, c.id, gm.profile_id, ${input.source}, ${input.cohortId ?? null}, ${input.learningPathId ?? null}, ${input.grantedByProfileId ?? null}, now()
       FROM groupmember gm
-      JOIN course c ON c.group_id = gm.group_id
+      JOIN course c ON (c.group_id = gm.group_id OR EXISTS (
+        SELECT 1 FROM cohort_course link WHERE link.course_id = c.id AND link.group_id = gm.group_id
+      ))
       WHERE gm.group_id = ANY(${sql.param(input.groupIds)}::uuid[])
         AND gm.profile_id = ANY(${sql.param(input.profileIds)}::uuid[])
         AND c.id = ANY(${sql.param(input.courseIds)}::uuid[])
@@ -514,7 +520,7 @@ export async function backfillCohortCourseEnrollmentGrants(
       INNER JOIN cohort co ON co.id = cm.cohort_id
       INNER JOIN cohort_course cc ON cc.cohort_id = co.id
       INNER JOIN course c ON c.id = cc.course_id
-      INNER JOIN groupmember gm ON gm.group_id = c.group_id AND gm.profile_id = cm.profile_id
+      INNER JOIN groupmember gm ON gm.group_id = coalesce(cc.group_id, c.group_id) AND gm.profile_id = cm.profile_id
       LEFT JOIN course_enrollment_grant ceg ON ceg.groupmember_id = gm.id
       WHERE cm.profile_id IS NOT NULL
         AND gm.role_id = ${ROLE.STUDENT}
@@ -550,7 +556,7 @@ export async function countMissingCohortCourseEnrollmentGrants(
       INNER JOIN cohort co ON co.id = cm.cohort_id
       INNER JOIN cohort_course cc ON cc.cohort_id = co.id
       INNER JOIN course c ON c.id = cc.course_id
-      INNER JOIN groupmember gm ON gm.group_id = c.group_id AND gm.profile_id = cm.profile_id
+      INNER JOIN groupmember gm ON gm.group_id = coalesce(cc.group_id, c.group_id) AND gm.profile_id = cm.profile_id
       LEFT JOIN course_enrollment_grant ceg ON ceg.groupmember_id = gm.id
       WHERE cm.profile_id IS NOT NULL
         AND gm.role_id = ${ROLE.STUDENT}

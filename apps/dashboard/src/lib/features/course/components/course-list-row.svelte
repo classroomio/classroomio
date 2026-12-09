@@ -5,6 +5,7 @@
   import { Badge } from '@cio/ui/base/badge';
   import { Button } from '@cio/ui/base/button';
   import EllipsisVerticalIcon from '@lucide/svelte/icons/ellipsis-vertical';
+  import CheckIcon from '@lucide/svelte/icons/check';
   import { cn } from '@cio/ui/tools';
   import { ContentType } from '@cio/utils/constants/content';
   import { goto } from '$app/navigation';
@@ -56,6 +57,10 @@
     isLMS?: boolean;
     hiddenColumns?: ColumnKey[];
     onExploreClick?: () => void;
+    selectable?: boolean;
+    selected?: boolean;
+    selectionDisabled?: boolean;
+    onSelect?: () => void;
   }
 
   let {
@@ -77,7 +82,11 @@
     isExplore = false,
     isLMS = false,
     hiddenColumns = [],
-    onExploreClick
+    onExploreClick,
+    selectable = false,
+    selected = false,
+    selectionDisabled = false,
+    onSelect
   }: Props = $props();
 
   const titleInitial = $derived(title.trim().charAt(0).toUpperCase() || 'C');
@@ -97,7 +106,7 @@
   const remainingMobileTagCount = $derived(Math.max(0, tags.length - MAX_MOBILE_VISIBLE_TAGS));
 
   const showActionsColumn = $derived(
-    !hidden.has('actions') && (!isLMS || (isLMS && showPublicCourseLinks) || (isLMS && isExplore))
+    selectable || (!hidden.has('actions') && (!isLMS || (isLMS && showPublicCourseLinks) || (isLMS && isExplore)))
   );
 
   const gridTemplateColumns = $derived(
@@ -131,6 +140,10 @@
   const isSingleActivity = $derived(isSingleActivityCourse({ format }));
 
   const courseUrl = $derived.by(() => {
+    if (selectable) {
+      return undefined;
+    }
+
     if (isExplore && onExploreClick) {
       return undefined;
     }
@@ -151,6 +164,11 @@
   });
 
   function handleRowClick() {
+    if (selectable) {
+      if (!selectionDisabled) onSelect?.();
+      return;
+    }
+
     if (isExplore && onExploreClick) {
       onExploreClick();
       return;
@@ -403,7 +421,21 @@
     <!-- Column 7: Actions -->
     {#if showActionsColumn}
       <div class="-mt-0.5 -mr-1 shrink-0 @3xl:mt-0 @3xl:mr-0 @3xl:flex @3xl:justify-end">
-        {#if isLMS && isExplore}
+        {#if selectable}
+          <span
+            class={cn(
+              'flex size-5 items-center justify-center rounded-full border transition-opacity',
+              selected
+                ? 'ui:border-primary ui:bg-primary ui:text-primary-foreground opacity-100'
+                : 'ui:border-input ui:bg-background opacity-0 group-hover/course-row:opacity-100'
+            )}
+            aria-hidden="true"
+          >
+            {#if selected}
+              <CheckIcon class="custom size-3" strokeWidth={3} />
+            {/if}
+          </span>
+        {:else if isLMS && isExplore}
           <Button
             variant="outline"
             size="sm"
@@ -466,7 +498,10 @@
   variant="default"
   size="sm"
   align="start"
-  class="cursor-pointer px-3! py-2.5! @3xl:px-4! @3xl:py-3!"
+  class={cn(
+    'group/course-row cursor-pointer px-3! py-2.5! @3xl:px-4! @3xl:py-3!',
+    selectable && selectionDisabled && 'cursor-not-allowed opacity-50'
+  )}
 >
   {#snippet child({ props })}
     {#if courseUrl}
@@ -477,7 +512,10 @@
       <div
         {...props}
         class={cn('block', props.class as string)}
-        role="button"
+        role={selectable ? 'checkbox' : 'button'}
+        aria-checked={selectable ? selected : undefined}
+        aria-disabled={selectable && selectionDisabled ? true : undefined}
+        aria-label={selectable ? title : undefined}
         tabindex="0"
         onclick={handleRowClick}
         onkeydown={handleRowKeydown}

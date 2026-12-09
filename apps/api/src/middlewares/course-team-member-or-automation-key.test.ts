@@ -20,6 +20,10 @@ vi.mock('./course-team-member', () => ({
   courseTeamMemberMiddleware: mocks.courseTeamMember
 }));
 
+vi.mock('./course-merge-lock', () => ({
+  courseMergeLockResponse: vi.fn().mockResolvedValue(null)
+}));
+
 const ORG_ID = '3f2504e0-4f89-11d3-9a0c-0305e82c3301';
 const COURSE_ID = 'b2f0a5d4-8c1e-4a6b-9d3f-2e7c8a1b4d5e';
 

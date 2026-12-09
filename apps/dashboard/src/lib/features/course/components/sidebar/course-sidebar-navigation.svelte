@@ -30,6 +30,7 @@
   import { openAddContentModal } from '$features/course/components/content/open-content-create';
   import { getCourseContent, getContentRoute } from '$features/course/utils/content';
   import CourseContentTree from './course-content-tree.svelte';
+  import CohortFilter from '../cohort-filter.svelte';
   import ContentCountBadges from '../content-count-badges.svelte';
 
   import { NAV_IDS } from './constants';
@@ -404,6 +405,10 @@
   {/if}
 
   <Sidebar.Menu>
+    {#if !isStudent}
+      <CohortFilter />
+    {/if}
+
     {#each navItems as item (item.id)}
       {#if item.isPackage}
         <Sidebar.MenuItem>

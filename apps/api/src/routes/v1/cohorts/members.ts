@@ -124,7 +124,7 @@ export const v1CohortMembersRouter = new Hono()
   .delete(
     '/:memberId',
     describeRoute({
-      description: `Permanently remove a member from a cohort without touching their account or enrolments; ${COHORT_TEAM_RULE}.`,
+      description: `Permanently remove a member from a cohort; ${COHORT_TEAM_RULE}. A student also loses the course enrolments, and their progress, that came from this cohort.`,
       tags: ['Cohort Members'],
       responses: {
         200: jsonResponse(

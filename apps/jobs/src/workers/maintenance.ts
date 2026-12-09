@@ -6,6 +6,7 @@ import { runTrackingRollupDaily, runTrackingRollupRecent } from '@cio/tracking';
 import { purgeAssetStorage } from '@cio/core/services/assets/assets';
 import { sendInstanceTelemetry } from '@cio/core/services/instance-telemetry';
 import { reconcileCourseRolesToOrgRole } from '@cio/core/services/organization/course-roles';
+import { finalizeExpiredCourseMerges } from '@cio/core/services/course/merge';
 import {
   reconcileLearningPathProgress,
   syncLearningPathMembersProgress
@@ -227,6 +228,12 @@ const worker = new Worker(
       return { deleted };
     }
 
+    if (job.name === JOB_NAMES.maintenance.courseMergeFinalize) {
+      const finalized = await finalizeExpiredCourseMerges();
+      log.info('course-merge-finalize-done', { finalized });
+      return { finalized };
+    }
+
     if (job.name === JOB_NAMES.maintenance.webhookSweep) {
       const webhookIds = await listWebhookIdsWithDueDeliveries();
       await Promise.all(webhookIds.map((webhookId) => enqueueWebhookDelivery({ webhookId })));
@@ -342,6 +349,16 @@ async function registerSchedulers(): Promise<void> {
     );
     log.info('webhook-retention-scheduler-registered', {
       name: JOB_NAMES.maintenance.webhookRetention,
+      everyMs: 86_400_000
+    });
+
+    await maintenanceQueue.upsertJobScheduler(
+      'course-merge-finalize-scheduler',
+      { every: 86_400_000 },
+      { name: JOB_NAMES.maintenance.courseMergeFinalize, data: {} }
+    );
+    log.info('course-merge-finalize-scheduler-registered', {
+      name: JOB_NAMES.maintenance.courseMergeFinalize,
       everyMs: 86_400_000
     });
 

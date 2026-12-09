@@ -230,6 +230,15 @@ describe.skipIf(!hasDatabase)('cohort tutor submission access', () => {
     }
 
     if (organizationId) {
+      const linkGroups = await db
+        .select({ id: schema.group.id })
+        .from(schema.group)
+        .where(eq(schema.group.organizationId, organizationId));
+      for (const linkGroup of linkGroups) {
+        await db.delete(schema.cohortCourse).where(eq(schema.cohortCourse.groupId, linkGroup.id));
+        await db.delete(schema.groupmember).where(eq(schema.groupmember.groupId, linkGroup.id));
+        await db.delete(schema.group).where(eq(schema.group.id, linkGroup.id));
+      }
       await db.delete(schema.organizationmember).where(eq(schema.organizationmember.organizationId, organizationId));
       await db.delete(schema.organization).where(eq(schema.organization.id, organizationId));
     }
@@ -363,22 +372,28 @@ describe.skipIf(!hasDatabase)('cohort tutor submission access', () => {
 
     expect(before).toHaveLength(0);
 
-    await addCourseToCohortService(cohortId, { courseId: addedCourseId });
+    const link = await addCourseToCohortService(cohortId, { courseId: addedCourseId });
+    const linkGroupId = link.groupId!;
 
     const tutorMembership = await db
       .select({ roleId: schema.groupmember.roleId })
       .from(schema.groupmember)
       .where(and(eq(schema.groupmember.groupId, addedGroupId), eq(schema.groupmember.profileId, mentorId)));
+    const tutorLinkMembership = await db
+      .select({ roleId: schema.groupmember.roleId })
+      .from(schema.groupmember)
+      .where(and(eq(schema.groupmember.groupId, linkGroupId), eq(schema.groupmember.profileId, mentorId)));
     const studentMembership = await db
       .select({ roleId: schema.groupmember.roleId })
       .from(schema.groupmember)
-      .where(and(eq(schema.groupmember.groupId, addedGroupId), eq(schema.groupmember.profileId, studentId)));
+      .where(and(eq(schema.groupmember.groupId, linkGroupId), eq(schema.groupmember.profileId, studentId)));
     const learnerMembership = await db
       .select({ roleId: schema.groupmember.roleId })
       .from(schema.groupmember)
-      .where(and(eq(schema.groupmember.groupId, addedGroupId), eq(schema.groupmember.profileId, cohortLearnerId)));
+      .where(and(eq(schema.groupmember.groupId, linkGroupId), eq(schema.groupmember.profileId, cohortLearnerId)));
 
     expect(tutorMembership).toHaveLength(1);
+    expect(tutorLinkMembership).toHaveLength(1);
     expect(Number(tutorMembership[0].roleId)).toBe(ROLE.TUTOR);
     expect(studentMembership).toHaveLength(1);
     expect(Number(studentMembership[0].roleId)).toBe(ROLE.STUDENT);

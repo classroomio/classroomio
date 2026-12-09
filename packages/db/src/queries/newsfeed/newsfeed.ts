@@ -1,7 +1,8 @@
 import * as schema from '@db/schema';
 
 import type { TCourseNewsfeed, TCourseNewsfeedComment, TNewCourseNewsfeed, TNewCourseNewsfeedComment } from '@db/types';
-import { and, db, desc, eq, isNull, lt, ne, sql } from '@db/drizzle';
+import { and, db, desc, eq, inArray, isNull, lt, ne, or, sql } from '@db/drizzle';
+import { courseOwnsGroupSql, enrollmentGroupOpenSql } from '@db/queries/cohort/cohort-course';
 import { ROLE } from '@cio/utils/constants';
 
 /**
@@ -50,9 +51,16 @@ export async function getNewsfeedByCourseId(courseId: string): Promise<
  * @param options Pagination options (cursor, limit)
  * @returns Object with feeds array, total count, hasMore flag, and nextCursor
  */
+/** Posts to everyone (no group) plus posts to one of `audienceGroupIds`; every post when omitted. */
+function audienceSql(audienceGroupIds: string[] | undefined) {
+  if (!audienceGroupIds) return undefined;
+
+  return or(isNull(schema.courseNewsfeed.groupId), inArray(schema.courseNewsfeed.groupId, audienceGroupIds));
+}
+
 export async function getNewsfeedByCourseIdPaginated(
   courseId: string,
-  options: { cursor?: string; limit: number }
+  options: { cursor?: string; limit: number; audienceGroupIds?: string[] }
 ): Promise<{
   items: (TCourseNewsfeed & {
     authorProfileId: string | null;
@@ -69,7 +77,11 @@ export async function getNewsfeedByCourseIdPaginated(
     const { cursor, limit } = options;
 
     // Build where conditions
+    const audience = audienceSql(options.audienceGroupIds);
     const whereConditions = [eq(schema.courseNewsfeed.courseId, courseId)];
+    if (audience) {
+      whereConditions.push(audience);
+    }
     if (cursor) {
       // Cursor is the last feed ID, fetch feeds created before it
       whereConditions.push(lt(schema.courseNewsfeed.createdAt, cursor));
@@ -79,7 +91,7 @@ export async function getNewsfeedByCourseIdPaginated(
     const totalCountResult = await db
       .select({ count: sql<number>`count(*)`.as('count') })
       .from(schema.courseNewsfeed)
-      .where(eq(schema.courseNewsfeed.courseId, courseId));
+      .where(and(eq(schema.courseNewsfeed.courseId, courseId), audience));
     const totalCount = Number(totalCountResult[0]?.count || 0);
 
     // Fetch feeds with author profile and comment count (limit + 1 to check if there are more)
@@ -130,12 +142,22 @@ export async function getNewsfeedByCourseIdPaginated(
  * @param feedId Newsfeed ID
  * @returns Newsfeed item, or null when it doesn't exist or belongs to another course
  */
-export async function getNewsfeedById(courseId: string, feedId: string): Promise<TCourseNewsfeed | null> {
+export async function getNewsfeedById(
+  courseId: string,
+  feedId: string,
+  audienceGroupIds?: string[]
+): Promise<TCourseNewsfeed | null> {
   try {
     const [feed] = await db
       .select()
       .from(schema.courseNewsfeed)
-      .where(and(eq(schema.courseNewsfeed.courseId, courseId), eq(schema.courseNewsfeed.id, feedId)))
+      .where(
+        and(
+          eq(schema.courseNewsfeed.courseId, courseId),
+          eq(schema.courseNewsfeed.id, feedId),
+          audienceSql(audienceGroupIds)
+        )
+      )
       .limit(1);
     return feed || null;
   } catch (error) {
@@ -644,8 +666,11 @@ export async function getNewsfeedForEmail(
 
     const row = result[0];
 
-    // Get all course members (excluding author if specified)
+    // Get the post's audience: its enrollment group, or every learner on the course (excluding author if specified)
     const memberConditions = [eq(schema.course.id, row.course.id), eq(schema.groupmember.roleId, ROLE.STUDENT)];
+    if (row.feed.groupId) {
+      memberConditions.push(eq(schema.groupmember.groupId, row.feed.groupId));
+    }
     if (excludeAuthorId) {
       memberConditions.push(ne(schema.groupmember.id, excludeAuthorId));
     }
@@ -656,9 +681,9 @@ export async function getNewsfeedForEmail(
         profile: schema.profile
       })
       .from(schema.groupmember)
-      .innerJoin(schema.course, eq(schema.course.groupId, schema.groupmember.groupId))
+      .innerJoin(schema.course, courseOwnsGroupSql(schema.groupmember.groupId))
       .leftJoin(schema.profile, eq(schema.groupmember.profileId, schema.profile.id))
-      .where(and(...memberConditions));
+      .where(and(...memberConditions, enrollmentGroupOpenSql(schema.groupmember.groupId)));
 
     return {
       feedId,

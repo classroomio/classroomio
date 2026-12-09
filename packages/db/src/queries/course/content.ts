@@ -3,9 +3,12 @@ import { sql } from 'drizzle-orm';
 import { ContentType } from '@cio/utils/constants';
 import * as schema from '@db/schema';
 import { count, db, inArray, sql as drizzleSql, type DbOrTxClient } from '@db/drizzle';
+import { getGroupMemberIdByCourseAndProfile } from '@db/queries/group/group';
 import {
   getCompletedActivityIdsForProfile,
+  getCompletedExerciseIdsForMember,
   getCompletedExerciseIdsForProfile,
+  getCompletedLessonIdsForMember,
   getCompletedLessonIdsForProfile
 } from './progression';
 
@@ -269,8 +272,8 @@ export async function getCourseContentStructure(
 
 /**
  * Fetches course content items (sections, lessons, exercises) for a course, with the given
- * student's completion state merged in. Structure is shared by every student; only completion
- * is looked up per profile, via two small indexed queries instead of a per-row correlated
+ * student's completion state merged in, from the enrollment they act in when they hold several.
+ * Structure is shared by every student; only completion is looked up per student, via two small indexed queries instead of a per-row correlated
  * subquery embedded in the structure query.
  * @param courseId Course ID
  * @param profileId Optional profile ID for completion state
@@ -288,11 +291,20 @@ export async function getCourseContentItems(
     return structure;
   }
 
-  const [completedLessonIds, completedExerciseIds, completedActivityIds] = await Promise.all([
-    getCompletedLessonIdsForProfile(courseId, profileId, dbClient),
-    getCompletedExerciseIdsForProfile(courseId, profileId, dbClient),
-    getCompletedActivityIdsForProfile(courseId, profileId)
-  ]);
+  const groupMemberId = await getGroupMemberIdByCourseAndProfile(courseId, profileId);
+  const [completedLessonIds, completedExerciseIds, completedActivityIds] = await Promise.all(
+    groupMemberId
+      ? [
+          getCompletedLessonIdsForMember(courseId, { groupMemberId, profileId }, dbClient),
+          getCompletedExerciseIdsForMember(courseId, groupMemberId),
+          getCompletedActivityIdsForProfile(courseId, profileId)
+        ]
+      : [
+          getCompletedLessonIdsForProfile(courseId, profileId, dbClient),
+          getCompletedExerciseIdsForProfile(courseId, profileId, dbClient),
+          getCompletedActivityIdsForProfile(courseId, profileId)
+        ]
+  );
 
   return structure.map((item) => {
     if (item.type === ContentType.Lesson) {

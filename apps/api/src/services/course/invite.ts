@@ -22,6 +22,12 @@ import type { TCourseInviteAcceptBundle, TCourseInviteListItem } from '@cio/db/q
 import { createOrganizationMember, getOrganizationMemberIdByOrgAndProfile } from '@cio/db/queries/organization';
 import { addGroupMember, getGroupMemberByGroupAndProfile } from '@cio/db/queries/group';
 import {
+  createCohortCourseGroup,
+  getCohortCourseLink,
+  getCohortCourseLinkById,
+  insertCohortMemberIfAbsent
+} from '@cio/db/queries/cohort';
+import {
   getCourseById,
   getCourseWithOrgData,
   getCourseWithRelations,
@@ -52,6 +58,7 @@ import { getProfileByEmail, markUserAndProfileEmailVerified } from '@cio/db/quer
 import { generateSlug } from '@cio/utils/functions';
 import { ensureComplianceEnrollmentRecordsForProfiles } from './compliance';
 import { recordDirectCourseGrant } from './enrollment-grants';
+import { grantCourseAccess } from '@cio/db/queries/learning-path';
 import { assertCourseNotPathOnly } from './path-gate';
 import { assertStudentCapacityOrThrow, notifyStudentMilestone } from '../organization/student-limit';
 import type { StudentMilestoneNotification } from '../organization/student-limit';
@@ -283,7 +290,9 @@ function getExpiryLabel(expiresAtIso: string): string {
   });
 }
 
-function resolveInvitePolicy(data: TCreateCourseInvite): { expiresAt: string; maxUses: number } {
+type TInvitePolicy = { expiresAt: string; maxUses: number; cohortCourseId?: string | null };
+
+function resolveInvitePolicy(data: TCreateCourseInvite): TInvitePolicy {
   const hasCustomInputs = Boolean(data.expiresAt || data.maxUses);
   const preset = (data.preset || 'MULTI_USE_30D') as InvitePreset;
 
@@ -411,7 +420,7 @@ async function recordInviteAudit(
 function newStudentInvite(
   courseId: string,
   createdByProfileId: string,
-  policy: { expiresAt: string; maxUses: number },
+  policy: TInvitePolicy,
   allowedEmails: string[] | null,
   allowedDomains: string[] | null,
   metadata: Record<string, unknown> | undefined
@@ -428,7 +437,8 @@ function newStudentInvite(
     isRevoked: false,
     allowedEmails,
     allowedDomains,
-    metadata: metadata || {}
+    metadata: metadata || {},
+    cohortCourseId: policy.cohortCourseId ?? null
   };
 
   return { token, values };
@@ -460,7 +470,7 @@ async function recordCreatedInvite(
 async function createSingleInvite(
   courseId: string,
   createdByProfileId: string,
-  policy: { expiresAt: string; maxUses: number },
+  policy: TInvitePolicy,
   allowedEmails: string[] | null,
   allowedDomains: string[] | null,
   metadata: Record<string, unknown> | undefined,
@@ -491,10 +501,11 @@ async function sendStudentJoinEmails(input: {
   studentId: string;
   studentEmail: string;
   welcomeEmailMessage?: string | null;
+  cohortCourseId?: string | null;
 }) {
   try {
     const loginUrl = getDashboardBaseUrl(input.org);
-    const ics = await getWelcomeSessionIcs(input.courseId);
+    const ics = await getWelcomeSessionIcs(input.courseId, input.cohortCourseId);
     await enqueueTransactionalEmail('studentCourseWelcome', {
       to: input.studentEmail,
       fields: {
@@ -596,7 +607,7 @@ type TCreateEmailInviteInput = {
   courseId: string;
   createdByProfileId: string;
   recipientEmail: string;
-  policy: { expiresAt: string; maxUses: number };
+  policy: TInvitePolicy;
   orgName: string;
   organizationId: string;
   courseName: string;
@@ -631,7 +642,7 @@ async function createInviteForEmail(
   normalizedEmail: string
 ): Promise<{ invite: TCourseInviteWithLink | null; existingInviteId: string | null }> {
   const metadata = { ...(input.metadata || {}), source: 'DIRECT_EMAIL_INVITE' };
-  const singleUsePolicy = { expiresAt: input.policy.expiresAt, maxUses: 1 };
+  const singleUsePolicy = { ...input.policy, maxUses: 1 };
   const { token, values } = newStudentInvite(
     input.courseId,
     input.createdByProfileId,
@@ -711,7 +722,7 @@ async function createEmailInvitesAndSend(input: {
   courseId: string;
   createdByProfileId: string;
   recipientEmails: string[];
-  policy: { expiresAt: string; maxUses: number };
+  policy: TInvitePolicy;
   orgName: string;
   organizationId: string;
   courseName: string;
@@ -740,7 +751,8 @@ async function createEmailInvitesAndSend(input: {
         isRevoked: false,
         allowedEmails: [recipientEmail],
         allowedDomains: null,
-        metadata: { ...(input.metadata || {}), source: 'DIRECT_EMAIL_INVITE' }
+        metadata: { ...(input.metadata || {}), source: 'DIRECT_EMAIL_INVITE' },
+        cohortCourseId: input.policy.cohortCourseId ?? null
       })),
       tx
     );
@@ -892,6 +904,18 @@ export async function createEmailInviteAndSend(input: TCreateEmailInviteInput): 
   return { created: true, invite, inviteId: invite.id, sent: true, error: null };
 }
 
+/** The cohort link an invite enrolls into, or null for Direct. */
+async function resolveInviteCohortCourseId(courseId: string, cohortId: string | undefined): Promise<string | null> {
+  if (!cohortId) return null;
+
+  const link = await getCohortCourseLink(cohortId, courseId);
+  if (!link) {
+    throw new AppError('This cohort is not linked to the course', ErrorCodes.COHORT_NOT_FOUND, 404, 'cohortId');
+  }
+
+  return link.id;
+}
+
 /**
  * Creates secure student invite tokens for a course.
  * Supports both single-link and direct-email invite creation flows.
@@ -902,7 +926,8 @@ export async function createStudentInvite(
   data: TCreateCourseInvite,
   source: TEventSource = 'dashboard'
 ) {
-  const policy = resolveInvitePolicy(data);
+  const cohortCourseId = await resolveInviteCohortCourseId(courseId, data.cohortId);
+  const policy = { ...resolveInvitePolicy(data), cohortCourseId };
   const allowedEmails = normalizeEmails(data.allowedEmails);
   const allowedDomains = normalizeDomains(data.allowedDomains);
   const recipients = getNormalizedRecipients(data.recipientEmails, data.recipientCsv);
@@ -1444,6 +1469,48 @@ export async function acceptStudentInviteById(inviteId: string, user: TAuthUser,
   );
 }
 
+/** The group an accepted invite enrolls into: its cohort link's group, or the course's Direct group. */
+async function resolveInviteEnrollment(
+  invite: { cohortCourseId: string | null },
+  course: { groupId: string; title: string },
+  organizationId: string,
+  tx: DbOrTxClient
+): Promise<{ groupId: string; cohortId: string | null }> {
+  if (!invite.cohortCourseId) return { groupId: course.groupId, cohortId: null };
+
+  const link = await getCohortCourseLinkById(invite.cohortCourseId, tx);
+  if (!link) {
+    throw new AppError('This invite is no longer valid', ErrorCodes.NOT_FOUND, 404);
+  }
+
+  const groupId =
+    link.groupId ?? (await createCohortCourseGroup({ id: link.id, organizationId, name: course.title }, tx));
+
+  return { groupId, cohortId: link.cohortId };
+}
+
+async function recordInviteGrant(
+  enrollment: { cohortId: string | null },
+  entry: { groupmemberId: string; courseId: string; profileId: string },
+  grantedByProfileId: string | undefined,
+  tx: DbOrTxClient
+) {
+  if (enrollment.cohortId) {
+    await grantCourseAccess({ ...entry, source: 'COHORT', cohortId: enrollment.cohortId, grantedByProfileId }, tx);
+
+    return;
+  }
+
+  await recordDirectCourseGrant(entry, { source: 'INVITE', grantedByProfileId }, tx);
+}
+
+async function joinInviteCohort(cohortCourseId: string, profileId: string, email: string, tx: DbOrTxClient) {
+  const link = await getCohortCourseLinkById(cohortCourseId, tx);
+  if (!link) return;
+
+  await insertCohortMemberIfAbsent({ cohortId: link.cohortId, profileId, roleId: ROLE.STUDENT, email }, tx);
+}
+
 async function acceptStudentInviteWith(options: InviteAcceptOptions, user: TAuthUser, context: TInviteRequestContext) {
   if (!user.id || !user.email) {
     throw new AppError('Authenticated user email is required', ErrorCodes.UNAUTHORIZED, 401);
@@ -1505,18 +1572,21 @@ async function acceptStudentInviteWith(options: InviteAcceptOptions, user: TAuth
       throw new AppError('This invite is restricted to specific email domains', ErrorCodes.INVITE_RESTRICTED, 403);
     }
 
+    const enrollment = await resolveInviteEnrollment(invite, course, organization.id, tx);
+
     // Idempotent behavior: if user is already enrolled, don't consume invite again.
     // Runs only after the invite checks above, so a revoked, expired or
     // restricted token can never restore access. A used-up link still answers
     // "already joined" to its members, but without re-granting: grant upserts
     // reactivate revoked grants.
-    const existingMember = await getGroupMemberByGroupAndProfile(course.groupId, user.id, tx);
+    const existingMember = await getGroupMemberByGroupAndProfile(enrollment.groupId, user.id, tx);
 
     if (existingMember) {
       if (existingMember.roleId === ROLE.STUDENT && status !== 'USED_UP') {
-        await recordDirectCourseGrant(
+        await recordInviteGrant(
+          enrollment,
           { groupmemberId: existingMember.id, courseId: course.id, profileId: user.id },
-          { source: 'INVITE', grantedByProfileId: invite.createdByProfileId ?? undefined },
+          invite.createdByProfileId ?? undefined,
           tx
         );
       }
@@ -1577,7 +1647,7 @@ async function acceptStudentInviteWith(options: InviteAcceptOptions, user: TAuth
 
     const [enrolledMember] = await addGroupMember(
       {
-        groupId: course.groupId,
+        groupId: enrollment.groupId,
         roleId: ROLE.STUDENT,
         profileId: user.id,
         email: normalizedEmail
@@ -1585,10 +1655,15 @@ async function acceptStudentInviteWith(options: InviteAcceptOptions, user: TAuth
       tx
     );
 
+    if (invite.cohortCourseId) {
+      await joinInviteCohort(invite.cohortCourseId, user.id, normalizedEmail, tx);
+    }
+
     if (enrolledMember) {
-      await recordDirectCourseGrant(
+      await recordInviteGrant(
+        enrollment,
         { groupmemberId: enrolledMember.id, courseId: course.id, profileId: user.id },
-        { source: 'INVITE', grantedByProfileId: invite.createdByProfileId ?? undefined },
+        invite.createdByProfileId ?? undefined,
         tx
       );
     }
@@ -1625,6 +1700,7 @@ async function acceptStudentInviteWith(options: InviteAcceptOptions, user: TAuth
       orgAvatarUrl: organization.avatarUrl,
       orgTheme: organization.theme,
       studentMilestoneNotification,
+      cohortCourseId: invite.cohortCourseId,
       welcomeEmailMessage:
         (course.metadata as { welcomeEmailMessage?: string | null } | null)?.welcomeEmailMessage ?? null
     };
@@ -1682,7 +1758,8 @@ async function acceptStudentInviteWith(options: InviteAcceptOptions, user: TAuth
       }),
       studentId: user.id,
       studentEmail: normalizedEmail,
-      welcomeEmailMessage: result.welcomeEmailMessage
+      welcomeEmailMessage: result.welcomeEmailMessage,
+      cohortCourseId: result.cohortCourseId
     });
 
     trackServerEvent({

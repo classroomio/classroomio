@@ -2,8 +2,9 @@ import type { ListSubmissionsForGradingSuccess } from '$features/course/utils/ty
 import { classroomio } from '$lib/utils/services/api';
 import { getApiHeaders } from '$lib/utils/services/api';
 import { safeServerApi } from '$lib/utils/services/api/server';
+import { cohortFilterQuery, getCohortFilter } from '$features/course/utils/cohort-filter';
 
-export const load = async ({ params, cookies }) => {
+export const load = async ({ params, cookies, url }) => {
   const courseId = params.id || '';
 
   if (!courseId) {
@@ -18,7 +19,8 @@ export const load = async ({ params, cookies }) => {
   const result = await safeServerApi<ListSubmissionsForGradingSuccess>(() =>
     classroomio.course[':courseId'].submission['for-grading'].$get(
       {
-        param: { courseId }
+        param: { courseId },
+        query: cohortFilterQuery(getCohortFilter(url))
       },
       getApiHeaders(cookies)
     )

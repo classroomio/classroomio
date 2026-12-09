@@ -59,8 +59,9 @@ vi.mock('@cio/db/queries/group', () => ({
 vi.mock('@cio/db/queries/cohort', () => ({
   addCohortMember: vi.fn(async (data: Record<string, unknown>) => ({ id: 'cm-new', ...data })),
   getCohortMemberByProfileId: vi.fn().mockResolvedValue({ id: 'cm-1', roleId: 3 }),
-  getCourseIdsByCohortIds: vi.fn().mockResolvedValue([]),
-  getCohortCoursePairsByCohortIds: vi.fn().mockResolvedValue([]),
+  createCohortCourseGroup: vi.fn(),
+  getCohortById: vi.fn().mockResolvedValue(null),
+  listCohortCourseLinks: vi.fn().mockResolvedValue([]),
   getExistingCohortMembers: vi.fn().mockResolvedValue(new Set())
 }));
 vi.mock('@cio/db/queries/learning-path', () => ({
@@ -135,7 +136,7 @@ import {
 } from '@api/utils/org';
 import { getCourseGroupIds, getOrgCourseGroups, getEnrollOnlyInLearningPathCourses } from '@cio/db/queries/course';
 import { enrollUsersInCourseGroups, getGroupMemberByGroupAndProfile } from '@cio/db/queries/group';
-import { getCohortCoursePairsByCohortIds, getCourseIdsByCohortIds } from '@cio/db/queries/cohort';
+import { listCohortCourseLinks } from '@cio/db/queries/cohort';
 import {
   bulkInsertDirectCourseGrants,
   getOrgLearningPathsByIds,
@@ -333,9 +334,9 @@ describe('acceptOrganizationInvite — cohort provenance', () => {
       activeInvite({ cohortIds: ['cohort-1'] }) as never
     );
     vi.mocked(parseCohortIdsFromInviteMetadata).mockReturnValue(['cohort-1']);
-    vi.mocked(getCourseIdsByCohortIds).mockResolvedValue(['c-1']);
-    vi.mocked(getCohortCoursePairsByCohortIds).mockResolvedValue([{ cohortId: 'cohort-1', courseId: 'c-1' }]);
-    vi.mocked(getOrgCourseGroups).mockResolvedValue([{ courseId: 'c-1', groupId: 'g-1' }] as never);
+    vi.mocked(listCohortCourseLinks).mockResolvedValue([
+      { id: 'link-1', courseId: 'c-1', groupId: 'g-1', directGroupId: 'g-direct-1', organizationId: ORG_ID }
+    ]);
     vi.mocked(getGroupMemberByGroupAndProfile).mockResolvedValue({ id: 'gm-1', roleId: 3 });
     vi.mocked(enrollUsersInCourseGroups).mockResolvedValue([{ id: 'gm-1' }] as never);
 
@@ -377,15 +378,11 @@ describe('acceptOrganizationInvite — per-cohort grants', () => {
       invite: { ...activeInvite({}).invite, createdByProfileId: 'admin-1' }
     } as never);
     vi.mocked(parseCohortIdsFromInviteMetadata).mockReturnValue(['cohort-a', 'cohort-b']);
-    vi.mocked(getCourseIdsByCohortIds).mockResolvedValue(['c-a', 'c-b']);
-    vi.mocked(getCohortCoursePairsByCohortIds).mockResolvedValue([
-      { cohortId: 'cohort-a', courseId: 'c-a' },
-      { cohortId: 'cohort-b', courseId: 'c-b' }
-    ]);
-    vi.mocked(getOrgCourseGroups).mockResolvedValue([
-      { courseId: 'c-a', groupId: 'g-a' },
-      { courseId: 'c-b', groupId: 'g-b' }
-    ] as never);
+    vi.mocked(listCohortCourseLinks).mockImplementation(async (cohortId: string) =>
+      cohortId === 'cohort-a'
+        ? [{ id: 'link-a', courseId: 'c-a', groupId: 'g-a', directGroupId: 'g-direct-a', organizationId: ORG_ID }]
+        : [{ id: 'link-b', courseId: 'c-b', groupId: 'g-b', directGroupId: 'g-direct-b', organizationId: ORG_ID }]
+    );
     vi.mocked(getGroupMemberByGroupAndProfile).mockImplementation(async (groupId: string) => ({
       id: `gm-${groupId}`,
       roleId: 3

@@ -37,6 +37,8 @@ import { assertEnrolledStudentContentAccess, assertEnrolledStudentCourseAccess }
 import { recordCourseCompletionFromProgress } from '@api/services/course/progress-completion';
 import { syncCourseProgressInLearningPaths } from '@api/services/learning-path';
 import { assertPlacementBelongsToCourse } from '@api/services/course/content-scope';
+import { resolveViewerGroupIds } from '@api/services/course/enrollment-context';
+import { applyLessonSchedule, getViewerSchedule } from '@cio/core/services/course/cohort-schedule';
 import { ContentType } from '@cio/utils/constants';
 
 import { Hono } from '@api/utils/hono';
@@ -94,11 +96,13 @@ export const lessonRouter = new Hono()
           type: ContentType.Lesson
         });
 
-        const [storedLesson, watchProgress] = await Promise.all([
+        const [storedLesson, watchProgress, schedule] = await Promise.all([
           getLesson(lessonId),
-          getLessonWatchProgressService(lessonId, user.id)
+          getLessonWatchProgressService(lessonId, user.id),
+          getViewerSchedule(courseId, user.id)
         ]);
-        const [lesson] = await releaseLessonRecordingsForViewer(courseId, user.id, [storedLesson]);
+        const scheduledLesson = applyLessonSchedule(storedLesson, schedule?.lessons.get(lessonId));
+        const [lesson] = await releaseLessonRecordingsForViewer(courseId, user.id, [scheduledLesson]);
 
         return c.json({ success: true, data: { ...lesson, watchProgress } }, 200);
       } catch (error) {
@@ -211,10 +215,13 @@ export const lessonRouter = new Hono()
     zValidator('query', ZLessonCommentsQuery),
     async (c) => {
       try {
+        const user = c.get('user')!;
+        const courseId = c.req.param('courseId')!;
         const { lessonId } = c.req.valid('param');
         const { cursor, limit = 10 } = c.req.valid('query');
 
-        const result = await getLessonCommentsPaginated(lessonId, { cursor, limit });
+        const audienceGroupIds = await resolveViewerGroupIds(courseId, user.id);
+        const result = await getLessonCommentsPaginated(lessonId, { cursor, limit, audienceGroupIds });
 
         return c.json({ success: true, data: result }, 200);
       } catch (error) {

@@ -10,7 +10,9 @@ import type {
   TNewLessonCompletion,
   TNewLessonLanguage
 } from '@db/types';
-import { and, asc, count, db, desc, eq, inArray, lt, ne, sql } from '@db/drizzle';
+import { and, asc, count, db, desc, eq, inArray, isNotNull, isNull, lt, ne, sql } from '@db/drizzle';
+import { ROLE } from '@cio/utils/constants';
+import { progressOwnerSql, type TProgressOwner } from '@db/queries/lesson/progress-owner';
 
 import type { DbOrTxClient } from '@db/drizzle';
 import { softDeleteBlocksWithoutPlacements } from '@db/queries/block/block';
@@ -300,6 +302,13 @@ export async function getLessonCommentsByLessonId(lessonId: string) {
   }
 }
 
+/** Staff comments, plus comments written from one of `groupIds`. Requires `groupmember` joined on the author. */
+function commentAudienceSql(groupIds: string[]) {
+  const ownGroups = groupIds.length > 0 ? inArray(schema.groupmember.groupId, groupIds) : sql`false`;
+
+  return sql`(${schema.groupmember.roleId} <> ${ROLE.STUDENT} or ${ownGroups})`;
+}
+
 // Date.parse rolls Feb 31 over to March; Postgres rejects it.
 function isRealTimestamp(value: string): boolean {
   if (Number.isNaN(Date.parse(value))) return false;
@@ -330,7 +339,7 @@ function parseLessonCommentCursor(cursor?: string): { createdAt?: string; id: nu
  */
 export async function getLessonCommentsByLessonIdPaginated(
   lessonId: string,
-  options: { cursor?: string; limit: number }
+  options: { cursor?: string; limit: number; audienceGroupIds?: string[] }
 ): Promise<{
   items: Array<
     TLessonComment & {
@@ -346,8 +355,9 @@ export async function getLessonCommentsByLessonIdPaginated(
     const { limit } = options;
     const cursor = parseLessonCommentCursor(options.cursor);
 
-    // Build where conditions
-    const whereConditions = [eq(schema.lessonComment.lessonId, lessonId)];
+    const audienceCondition = options.audienceGroupIds ? commentAudienceSql(options.audienceGroupIds) : undefined;
+    const baseConditions = [eq(schema.lessonComment.lessonId, lessonId), audienceCondition];
+    const whereConditions = [...baseConditions];
     if (cursor) {
       whereConditions.push(
         cursor.createdAt
@@ -360,7 +370,8 @@ export async function getLessonCommentsByLessonIdPaginated(
     const totalCountResult = await db
       .select({ count: sql<number>`count(*)`.as('count') })
       .from(schema.lessonComment)
-      .where(eq(schema.lessonComment.lessonId, lessonId));
+      .leftJoin(schema.groupmember, eq(schema.lessonComment.groupmemberId, schema.groupmember.id))
+      .where(and(...baseConditions));
     const totalCount = Number(totalCountResult[0]?.count || 0);
 
     // Fetch comments with author profile (limit + 1 to check if there are more)
@@ -470,12 +481,13 @@ export async function deleteLessonComment(commentId: number) {
 }
 
 // Lesson Completion Queries
-export async function getLessonCompletion(lessonId: string, profileId: string): Promise<TLessonCompletion | null> {
+export async function getLessonCompletion(lessonId: string, owner: TProgressOwner): Promise<TLessonCompletion | null> {
   try {
     const [completion] = await db
       .select()
       .from(schema.lessonCompletion)
-      .where(and(eq(schema.lessonCompletion.lessonId, lessonId), eq(schema.lessonCompletion.profileId, profileId)))
+      .where(and(eq(schema.lessonCompletion.lessonId, lessonId), progressOwnerSql(schema.lessonCompletion, owner)))
+      .orderBy(sql`${schema.lessonCompletion.groupMemberId} is null`)
       .limit(1);
     return completion || null;
   } catch (error) {
@@ -484,13 +496,23 @@ export async function getLessonCompletion(lessonId: string, profileId: string): 
   }
 }
 
+/** One row per lesson and enrollment; a profile with no enrollment keeps one row per lesson. */
 export async function upsertLessonCompletion(data: TNewLessonCompletion): Promise<TLessonCompletion> {
   try {
+    const conflict = data.groupMemberId
+      ? {
+          target: [schema.lessonCompletion.lessonId, schema.lessonCompletion.groupMemberId],
+          targetWhere: isNotNull(schema.lessonCompletion.groupMemberId)
+        }
+      : {
+          target: [schema.lessonCompletion.lessonId, schema.lessonCompletion.profileId],
+          targetWhere: isNull(schema.lessonCompletion.groupMemberId)
+        };
     const [completion] = await db
       .insert(schema.lessonCompletion)
       .values(data)
       .onConflictDoUpdate({
-        target: [schema.lessonCompletion.lessonId, schema.lessonCompletion.profileId],
+        ...conflict,
         set: {
           isComplete: data.isComplete,
           updatedAt: new Date().toISOString()

@@ -69,6 +69,7 @@ import { captureCourseEvent, captureServerEvent, type TEventSource } from '../po
 import { annotateCourseContentWithProgression } from './progression';
 import { buildCourseContent, calcPercentageWithRounding, DEFAULT_CONTENT_GROUPING, type CourseContent } from './utils';
 import { assertNoActivitiesForPublicConversion, getPublicConversionOffenders } from './public-course-guard';
+import { applyScheduleToContentRows, getViewerSchedule } from './cohort-schedule';
 
 function resolvePublishChange(before: boolean | null, after: boolean | null): 'published' | 'unpublished' | null {
   if (Boolean(before) === Boolean(after)) return null;
@@ -264,6 +265,31 @@ function sanitizeCourseCertificate(certificate: TCourse['certificate'] | undefin
 }
 
 /**
+ * What a student sees of a course's people: staff, plus the learners in their own enrollment groups. Other cohorts'
+ * learners, attendance and names are removed.
+ */
+function scopeCourseToStudentEnrollments<
+  T extends {
+    group: { members: Array<{ id: string; groupId: string; roleId: number | bigint }> } | null;
+    enrollmentGroups: Array<{ groupId: string }>;
+    attendance: Array<{ studentId: string | null }>;
+  }
+>(course: T, viewerRows: Array<{ groupId: string }>): T {
+  const ownGroupIds = new Set(viewerRows.map((row) => row.groupId));
+  const members = (course.group?.members ?? []).filter(
+    (member) => Number(member.roleId) !== ROLE.STUDENT || ownGroupIds.has(member.groupId)
+  );
+  const visibleMemberIds = new Set(members.map((member) => member.id));
+
+  return {
+    ...course,
+    group: course.group ? { ...course.group, members } : null,
+    enrollmentGroups: course.enrollmentGroups.filter((group) => ownGroupIds.has(group.groupId)),
+    attendance: course.attendance.filter((row) => row.studentId && visibleMemberIds.has(row.studentId))
+  };
+}
+
+/**
  * Fills launchable module summaries onto activity content items. Courses
  * without activities skip the lookup entirely.
  */
@@ -307,28 +333,32 @@ export async function getCourse(courseId?: string, slug?: string, profileId?: st
 
     const isContentGroupingEnabled = course.metadata?.isContentGroupingEnabled ?? DEFAULT_CONTENT_GROUPING;
     const progressionMode = course.metadata?.progressionMode ?? 'free';
-    const roleId = profileId
-      ? (course.group?.members?.find((member) => member.profileId === profileId)?.roleId ?? null)
-      : null;
+    const viewerRows = profileId
+      ? (course.group?.members ?? []).filter((member) => member.profileId === profileId)
+      : [];
+    const roleId = viewerRows.length > 0 ? Math.min(...viewerRows.map((member) => Number(member.roleId))) : null;
 
     if (roleId === ROLE.STUDENT && !course.isPublished) {
       throw new AppError('Course not found', ErrorCodes.COURSE_NOT_FOUND, 404);
     }
 
+    const viewerSchedule = profileId && roleId === ROLE.STUDENT ? await getViewerSchedule(course.id, profileId) : null;
+    const contentRows = applyScheduleToContentRows(course.contentItems, viewerSchedule);
     const content = profileId
       ? await annotateCourseContentWithProgression({
           courseId: course.id,
           profileId,
           roleId,
           progressionMode,
-          contentRows: course.contentItems,
+          contentRows,
           isContentGroupingEnabled
         })
-      : buildCourseContent(course.contentItems, isContentGroupingEnabled);
+      : buildCourseContent(contentRows, isContentGroupingEnabled);
 
     await attachActivityModules(content);
 
-    const { contentItems, org: courseOrg, ...rest } = course;
+    const { contentItems, org: courseOrg, ...unscoped } = course;
+    const rest = roleId === ROLE.STUDENT ? scopeCourseToStudentEnrollments(unscoped, viewerRows) : unscoped;
 
     const studentLimitReached = courseOrg ? await isStudentLimitReached(courseOrg.id) : false;
 

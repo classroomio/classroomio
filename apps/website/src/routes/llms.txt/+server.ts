@@ -6,10 +6,7 @@ import { getSiteCatalog } from '$lib/server/site-pages';
 export const prerender = false;
 
 export async function GET({ platform }) {
-  const [entries, helpIndex] = await Promise.all([
-    getChangelog(platform?.env?.CACHE),
-    loadHelpArticleIndex()
-  ]);
+  const [entries, helpIndex] = await Promise.all([getChangelog(platform?.env?.CACHE), loadHelpArticleIndex()]);
   const { pages } = getSiteCatalog(entries[0]?.publishedAt.slice(0, 10) ?? null);
 
   return new Response(buildLlmsTxt({ entries, helpIndex, pages }), {

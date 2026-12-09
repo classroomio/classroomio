@@ -56,7 +56,7 @@ export async function addCourseMemberService(
 ) {
   await assertCanManageCourseMembers(orgId, params.courseId, actorId);
 
-  const { sendEmail, ...memberInput } = payload;
+  const { sendEmail, cohortId, ...memberInput } = payload;
   let member = memberInput;
   if (memberInput.profileId) {
     await assertProfileBelongsToOrganization(orgId, memberInput.profileId);
@@ -75,7 +75,7 @@ export async function addCourseMemberService(
       source: buildMemberSource(apiKeyId ? 'api' : 'admin', { apiKeyId, oauthClientId }),
       actorProfileId: actorId
     },
-    { sendEmail }
+    { sendEmail, cohortId }
   );
 
   return addedMember;

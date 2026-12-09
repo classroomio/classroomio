@@ -180,7 +180,7 @@ export function registerCohortTools(server: McpServer, apiClient: ClassroomIoApi
 
   server.tool(
     'delete_cohort_member',
-    `Permanently remove a member from a cohort without touching their account or enrolments; ${COHORT_TEAM_RULE}.`,
+    `Permanently remove a member from a cohort; ${COHORT_TEAM_RULE}. A student also loses the course enrolments, and their progress, that came from this cohort.`,
     deleteCohortMemberShape,
     DESTRUCTIVE,
     async (args) => {

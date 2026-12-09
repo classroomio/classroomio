@@ -38,6 +38,15 @@ import { getCourseContentItems, type CourseContentItemRow } from './content';
 import { isActivityCompletedSql, isExerciseCompletedSql } from './progression';
 import { getUpcomingSessionsForCourseIds, type CourseUpcomingSession } from './session';
 import { resolveCourseBannerImage } from '@cio/utils/functions';
+import {
+  courseEnrollmentGroupIdsSql,
+  courseMembershipSql,
+  courseOwnsGroupSql,
+  enrollmentGrantsAccessSql,
+  getCourseEnrollmentGroups,
+  type TCourseEnrollmentGroup
+} from '@db/queries/cohort/cohort-course';
+import { progressOwnerSql } from '@db/queries/lesson/progress-owner';
 
 /**
  * `bannerImage` is the canonical course image and `logo` the deprecated column
@@ -527,6 +536,8 @@ export type CourseWithRelations = TCourse & {
         })[];
       })
     | null;
+  /** Direct group first, then one per cohort link. Members carry `groupId`, so a view can filter by cohort. */
+  enrollmentGroups: TCourseEnrollmentGroup[];
   attendance: TGroupAttendance[];
   contentItems: CourseContentItemRow[];
   /** Set when course has groupId (from join on group -> organization) */
@@ -588,18 +599,10 @@ export async function getCourseWithRelations(
       } | null;
     };
     // Fetch group data (and org via join) if groupId exists
-    const groupDataPromise: Promise<GroupQueryRow[]> = course.groupId
+    const groupDataPromise: Promise<Omit<GroupQueryRow, 'member' | 'profile'>[]> = course.groupId
       ? db
           .select({
             group: schema.group,
-            member: schema.groupmember,
-            profile: {
-              id: schema.profile.id,
-              fullname: schema.profile.fullname,
-              username: schema.profile.username,
-              avatarUrl: schema.profile.avatarUrl,
-              email: schema.profile.email
-            },
             organization: {
               id: schema.organization.id,
               name: schema.organization.name,
@@ -613,26 +616,40 @@ export async function getCourseWithRelations(
           })
           .from(schema.group)
           .innerJoin(schema.organization, eq(schema.group.organizationId, schema.organization.id))
-          .leftJoin(schema.groupmember, eq(schema.group.id, schema.groupmember.groupId))
-          .leftJoin(schema.profile, eq(schema.groupmember.profileId, schema.profile.id))
           .where(eq(schema.group.id, course.groupId))
       : Promise.resolve([]);
 
+    const membersPromise = db
+      .select({
+        member: schema.groupmember,
+        profile: {
+          id: schema.profile.id,
+          fullname: schema.profile.fullname,
+          username: schema.profile.username,
+          avatarUrl: schema.profile.avatarUrl,
+          email: schema.profile.email
+        }
+      })
+      .from(schema.groupmember)
+      .innerJoin(schema.course, courseMembershipSql(schema.groupmember))
+      .leftJoin(schema.profile, eq(schema.groupmember.profileId, schema.profile.id))
+      .where(eq(schema.course.id, finalCourseId));
+
     // Fetch related data in parallel
-    const [groupData, contentItems, attendance] = await Promise.all([
+    const [groupData, memberRows, enrollmentGroups, contentItems, attendance] = await Promise.all([
       groupDataPromise,
+      membersPromise,
+      getCourseEnrollmentGroups(finalCourseId),
       getCourseContentItems(finalCourseId, profileId),
       // Get attendance (using courseId, not groupId)
       db.select().from(schema.groupAttendance).where(eq(schema.groupAttendance.courseId, finalCourseId))
     ]);
 
     // Transform group data
-    const groupMembers = groupData
-      .filter((row) => row.member)
-      .map((row) => ({
-        ...row.member!,
-        profile: row.profile || null
-      }));
+    const groupMembers = memberRows.map((row) => ({
+      ...row.member,
+      profile: row.profile || null
+    }));
 
     const group =
       groupData.length > 0 && groupData[0].group
@@ -659,6 +676,7 @@ export async function getCourseWithRelations(
     return {
       ...withResolvedCourseBannerImage(course),
       group,
+      enrollmentGroups,
       attendance,
       contentItems,
       ...(org !== null && { org })
@@ -805,8 +823,9 @@ export async function getCourseProgress(
         certificationEmailSentAt: schema.groupmember.certificationEmailSentAt
       })
       .from(schema.groupmember)
-      .innerJoin(schema.course, eq(schema.course.groupId, schema.groupmember.groupId))
+      .innerJoin(schema.course, courseOwnsGroupSql(schema.groupmember.groupId))
       .where(and(eq(schema.course.id, courseId), eq(schema.groupmember.profileId, profileId)))
+      .orderBy(asc(schema.groupmember.roleId), desc(schema.groupmember.createdAt))
       .limit(1);
 
     if (groupMemberResult.length === 0) {
@@ -849,7 +868,7 @@ export async function getCourseProgress(
             and(
               eq(schema.lesson.courseId, courseId),
               sql`${schema.lesson.completionPolicy} != 'none'`,
-              eq(schema.lessonCompletion.profileId, profileId),
+              progressOwnerSql(schema.lessonCompletion, { profileId, groupMemberId }),
               eq(schema.lessonCompletion.isComplete, true)
             )
           ),
@@ -1211,9 +1230,9 @@ export const getOrgCourses = async (
       .select({
         course: schema.course,
         lessonCount: sql<number>`COUNT(DISTINCT ${schema.lesson.id})`.as('lesson_count'),
-        studentCount: sql<number>`(SELECT COUNT(*)::bigint
+        studentCount: sql<number>`(SELECT COUNT(DISTINCT gm.profile_id)::bigint
           FROM ${schema.groupmember} as gm
-          WHERE ${eq(sql`gm.group_id`, schema.course.groupId)}
+          WHERE gm.group_id in ${courseEnrollmentGroupIdsSql(schema.course.id)}
           AND gm.role_id = ${ROLE.STUDENT}
         )`.as('total_students'),
         exerciseCount: sql<number>`(
@@ -1401,7 +1420,7 @@ export const getEnrolledCourses = async ({
       .as('latest_enrolled_course_compliance_cycles');
 
     // Single query covering both access paths:
-    //   1. Direct enrollment: student has a groupmember row for the course's group
+    //   1. Enrollment: student has a groupmember row, usable now, in the course's Direct group or a cohort link group
     //   2. Program membership: student is a program_member of a program that contains the course
     //
     // Profile filters are pushed into each LEFT JOIN's ON clause so the database
@@ -1460,8 +1479,8 @@ export const getEnrolledCourses = async ({
           FROM ${schema.courseActivity} as ca
           WHERE ${and(eq(sql`ca.course_id`, schema.course.id), isActivityCompletedSql('ca', profileId))}
         )`.as('activities_completed'),
-        certificateEarnedAt: schema.groupmember.certificateEarnedAt,
-        completedAt: schema.groupmember.completedAt,
+        certificateEarnedAt: sql<string | null>`max(${schema.groupmember.certificateEarnedAt})`,
+        completedAt: sql<string | null>`max(${schema.groupmember.completedAt})`,
         complianceStatus: schema.courseCompletionRecord.status,
         complianceCycleNumber: schema.courseCompletionRecord.cycleNumber,
         complianceDueDate: schema.courseCompletionRecord.dueDate,
@@ -1471,7 +1490,11 @@ export const getEnrolledCourses = async ({
       .innerJoin(schema.group, eq(schema.course.groupId, schema.group.id))
       .leftJoin(
         schema.groupmember,
-        and(eq(schema.group.id, schema.groupmember.groupId), eq(schema.groupmember.profileId, profileId))
+        and(
+          eq(schema.groupmember.profileId, profileId),
+          courseOwnsGroupSql(schema.groupmember.groupId),
+          enrollmentGrantsAccessSql(schema.groupmember)
+        )
       )
       .leftJoin(
         latestComplianceCycles,
@@ -1519,7 +1542,7 @@ export const getEnrolledCourses = async ({
             : [])
         )
       )
-      .groupBy(schema.course.id, schema.groupmember.id, schema.courseCompletionRecord.id)
+      .groupBy(schema.course.id, schema.courseCompletionRecord.id)
       .orderBy(desc(schema.course.createdAt));
 
     const liveCourseIds = result.filter((row) => row.course.type === 'LIVE_CLASS').map((row) => row.course.id);

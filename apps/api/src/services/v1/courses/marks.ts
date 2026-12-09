@@ -18,7 +18,9 @@ export async function getCourseMarksService(
   await assertCourseMemberOrOrgAdmin(params.courseId, actorId);
   assertAutomationActor(actorId);
 
-  const { students, exercises, gradedPointsByExerciseId } = await getGradebook(params.courseId, actorId);
+  const { students, exercises, gradedPointsByExerciseId } = await getGradebook(params.courseId, actorId, {
+    cohortId: query.cohortId
+  });
 
   const rows = students
     .map((student) => {

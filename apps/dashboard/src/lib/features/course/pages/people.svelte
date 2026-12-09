@@ -24,6 +24,7 @@
   import GrantAccessModal from '$features/course/components/people/grant-access-modal.svelte';
   import PeopleSourceCell from '$features/course/components/people/people-source-cell.svelte';
   import DeleteConfirmation from '$features/course/components/people/delete-confirmation.svelte';
+  import CohortManagedMemberDialog from '$features/course/components/people/cohort-managed-member-dialog.svelte';
   import { isStudentLimitReached } from '$lib/utils/store/org';
 
   import { profile } from '$lib/utils/store/user';
@@ -63,6 +64,7 @@
   } from '$features/course/utils/people-query-utils';
   import PeopleFilterPopover from '$features/course/components/people/people-filter-popover.svelte';
   import PeopleViewSwitcher from '$features/course/components/people/people-view-switcher.svelte';
+  import { getCohortFilter } from '$features/course/utils/cohort-filter';
   import * as Sheet from '@cio/ui/base/sheet';
   import * as Dialog from '@cio/ui/base/dialog';
   import { Input } from '@cio/ui/base/input';
@@ -86,6 +88,8 @@
   type MemberDeleteTarget = Partial<Pick<CourseMember, 'id' | 'email' | 'profile'>>;
 
   let member = $state<MemberDeleteTarget>({});
+  let cohortManagedMemberName = $state('');
+  let isCohortManagedDialogOpen = $state(false);
   let copiedEmail = $state<string | null>(null);
   let copiedVerifyCode = $state(false);
   let memberRows = $state<CourseMembers>([]);
@@ -129,6 +133,21 @@
   // The URL owns filters, sort and pagination, so a filtered roster is shareable
   // and the browser Back button undoes a filter change.
   const query = $derived(getPeopleQueryFromSearchParams(page.url.searchParams));
+  const cohortId = $derived(getCohortFilter(page.url));
+  const selectedCohortGroup = $derived(
+    courseApi.course?.enrollmentGroups?.find((group) => group.cohortId && group.cohortId === cohortId)
+  );
+
+  function requestRemoval(person: CourseMember) {
+    if (selectedCohortGroup && isStudentMember(person)) {
+      cohortManagedMemberName = person.profile?.fullname || getEmail(person) || '';
+      isCohortManagedDialogOpen = true;
+      return;
+    }
+
+    member = person;
+    $deleteMemberModal.open = true;
+  }
   const activeView = $derived(matchPeopleView(query));
   const activeFilterCount = $derived(countActivePeopleFilters(query));
 
@@ -149,12 +168,12 @@
     }
   }
 
-  async function loadMembers(courseId: string, activeQuery: ListPeopleQuery) {
+  async function loadMembers(courseId: string, activeQuery: ListPeopleQuery, activeCohortId: string | undefined) {
     const requestId = ++membersRequestId;
     isLoadingMembers = true;
 
     try {
-      const response = await peopleApi.list(courseId, activeQuery);
+      const response = await peopleApi.list(courseId, activeQuery, activeCohortId);
       if (requestId !== membersRequestId) return;
 
       if (response?.data) {
@@ -178,16 +197,17 @@
   $effect(() => {
     const courseId = courseApi.course?.id;
     const activeQuery = query;
+    const activeCohortId = cohortId;
     if (!courseId) return;
 
-    const queryKey = `${courseId}:${JSON.stringify(activeQuery)}`;
+    const queryKey = `${courseId}:${activeCohortId ?? ''}:${JSON.stringify(activeQuery)}`;
     if (queryKey === loadedQueryKey) return;
 
     loadedQueryKey = queryKey;
     isLoadingMembers = true;
     memberRows = [];
     pagination = null;
-    untrack(() => void loadMembers(courseId, activeQuery));
+    untrack(() => void loadMembers(courseId, activeQuery, activeCohortId));
   });
 
   onDestroy(() => {
@@ -430,7 +450,7 @@
   function gotoPerson(person: CourseMember) {
     if (!person.profileId) return;
 
-    goto(`${page.url.href}/${person.profileId}`);
+    goto(`${page.url.pathname}/${person.profileId}${page.url.search}`);
   }
 
   function shouldIgnoreRowNavigation(event: Event) {
@@ -497,6 +517,15 @@
 {/if}
 
 <DeleteConfirmation email={member.email || (member.profile && member.profile.email)} {deletePerson} />
+
+{#if selectedCohortGroup?.cohortId}
+  <CohortManagedMemberDialog
+    bind:open={isCohortManagedDialogOpen}
+    cohortId={selectedCohortGroup.cohortId}
+    cohortName={selectedCohortGroup.cohortName ?? ''}
+    memberName={cohortManagedMemberName}
+  />
+{/if}
 
 <section class="space-y-2">
   <div class="flex flex-col items-center justify-end gap-2 md:flex-row">
@@ -843,8 +872,7 @@
                             class="text-red-600"
                             onclick={(event) => {
                               event.stopPropagation();
-                              member = person;
-                              $deleteMemberModal.open = true;
+                              requestRemoval(person);
                             }}
                           >
                             <TrashIcon class="mr-2 size-4" />

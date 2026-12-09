@@ -31,6 +31,7 @@ import { isHtmlValueEmpty } from '$lib/utils/functions/toHtml';
 import { mapZodErrorsToTranslations } from '$lib/utils/validation';
 import { profile } from '$lib/utils/store/user';
 import { snackbar } from '$features/ui/snackbar/store';
+import { cohortFilterQuery } from '$features/course/utils/cohort-filter';
 
 /**
  * API class for newsfeed operations
@@ -65,12 +66,12 @@ export class NewsfeedApi extends BaseApiWithErrors {
   /**
    * Lists newsfeed items for a course
    */
-  async list(courseId: string) {
+  async list(courseId: string, cohortId?: string) {
     await this.execute<ListNewsfeedRequest>({
       requestFn: () =>
         classroomio.course[':courseId'].newsfeed.$get({
           param: { courseId },
-          query: {}
+          query: cohortFilterQuery(cohortId)
         }),
       logContext: 'listing newsfeed',
       onSuccess: (response) => {

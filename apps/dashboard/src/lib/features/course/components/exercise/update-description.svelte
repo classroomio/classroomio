@@ -8,12 +8,14 @@
   import { QuestionContainer } from '$features/course/components';
   import { Button } from '@cio/ui/base/button';
   import { HoverableItem, MaximizeIcon } from '@cio/ui/custom/moving-icons';
+  import ScheduleByCohort from '../schedule-by-cohort.svelte';
 
   interface Props {
     preview: boolean;
+    exerciseId?: string;
   }
 
-  let { preview }: Props = $props();
+  let { preview, exerciseId = '' }: Props = $props();
 
   let isDescriptionExpanded = $state(false);
 
@@ -86,6 +88,10 @@
           $questionnaire.isDueByDirty = true;
         }}
       />
+
+      <div class="mt-4 max-w-xl">
+        <ScheduleByCohort itemType="exercise" itemId={exerciseId} />
+      </div>
 
       <div class="mt-3">
         <div class="mb-1 flex items-center justify-between gap-2">

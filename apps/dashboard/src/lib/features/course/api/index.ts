@@ -17,3 +17,5 @@ export * from './presign.svelte';
 export * from './submission.svelte';
 export * from './course-picker.svelte';
 export * from './live-session-reminder.svelte';
+export * from './cohort-schedule.svelte';
+export * from './course-cohorts.svelte';

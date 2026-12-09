@@ -48,6 +48,7 @@ export async function listAnalyticsStudentsForScope(
     );
     const spec = studentsTableSpec({
       courseId: query.courseId ?? null,
+      cohortId: query.cohortId ?? null,
       search: query.search,
       status: query.status ?? null,
       isOverdue: query.isOverdue ?? null,

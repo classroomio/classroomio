@@ -10,6 +10,7 @@ import './workers/notifications';
 import './workers/webhooks';
 import './workers/maintenance';
 import './workers/agent-course-generation';
+import './workers/course-merge';
 import './workers/audience';
 
 import { log } from './utils/logger';
@@ -26,6 +27,7 @@ log.info('all-workers-running', {
     'webhooks',
     'maintenance',
     'agent-course-generation',
+    'course-merge',
     'audience'
   ]
 });

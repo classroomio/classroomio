@@ -1,6 +1,7 @@
 export * from './roles';
 export * from './org';
 export * from './content';
+export * from './course-merge';
 export * from './activity';
 export * from './course-format';
 export * from './course-type';
@@ -15,3 +16,4 @@ export * from './analytics';
 export * from './analytics-catalog';
 export * from './zapier';
 export * from './oauth-scopes';
+export * from './course-cohort';

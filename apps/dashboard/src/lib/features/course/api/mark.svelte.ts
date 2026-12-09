@@ -16,7 +16,8 @@ export class MarkApi extends BaseApiWithErrors {
     await this.execute<GetMarksRequest>({
       requestFn: () =>
         classroomio.course[':courseId'].mark.$get({
-          param: { courseId }
+          param: { courseId },
+          query: {}
         }),
       logContext: 'fetching marks',
       onSuccess: (response) => {

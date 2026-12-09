@@ -5,7 +5,7 @@
   import { goto } from '$app/navigation';
   import { dndzone } from 'svelte-dnd-action';
   import { SvelteSet } from 'svelte/reactivity';
-  import { onMount, untrack } from 'svelte';
+  import { untrack } from 'svelte';
 
   import { submissionApi } from '$features/course/api';
   import { snackbar } from '$features/ui/snackbar/store';
@@ -35,17 +35,12 @@
   let { courseId, sections: initialSections = [], submissionIdData: initialSubmissionIdData = {} }: Props = $props();
 
   const flipDurationMs = 300;
-  let sections = $state<SubmissionSection[]>([]);
-  let submissionIdData = $state<Record<string, SubmissionIdData>>({});
+  let sections = $derived<SubmissionSection[]>(initialSections);
+  let submissionIdData = $derived<Record<string, SubmissionIdData>>({ ...initialSubmissionIdData });
   let isGradeWithAI = $state(false);
   let isSaving = $state(false);
   let selectedStudentIds = new SvelteSet<string>(parseIdParam(page.url.searchParams.get('students')));
   let selectedExerciseIds = new SvelteSet<string>(parseIdParam(page.url.searchParams.get('exercises')));
-
-  onMount(() => {
-    sections = initialSections;
-    submissionIdData = { ...initialSubmissionIdData };
-  });
 
   const ALLOWED_BOARD_TRANSITIONS: Record<number, number[]> = {
     1: [2],

@@ -1,6 +1,7 @@
 import { getCourseById, getCourseWithOrgData } from '@cio/db/queries/course';
 import { getCourseMembers } from '@cio/db/queries/course/people';
 import { getLessonById } from '@cio/db/queries/lesson';
+import { listCohortLessonSessions, type TCohortLessonSession } from '@cio/db/queries/cohort';
 import { EmailPreferenceLookupCache } from '@cio/db/queries/notifications';
 import { ROLE } from '@cio/utils/constants';
 import { buildEmailBranding, buildEmailFromName, buildSessionIcs } from '@cio/email';
@@ -27,10 +28,29 @@ function formatSessionTime(lessonAt: string, timezone: string | null, locale: Em
   }
 }
 
+type SessionView = { uid: string; lessonAt: string; callUrl: string };
+
 /**
- * Emails every course member an UPDATED calendar invite after a teacher changes
- * a live session's time/link. Same UID + a higher SEQUENCE (derived from the
- * lesson's updatedAt) with METHOD:REQUEST so calendars update the existing event.
+ * The session a cohort's students see: its own time and link where set, the course's otherwise. Null when the cohort
+ * sets both (nothing the course changed reaches them) or clears either (they have no session to join).
+ */
+function cohortSessionView(lessonId: string, course: SessionView, session: TCohortLessonSession): SessionView | null {
+  const cleared = session.clearedFields.includes('lessonAt') || session.clearedFields.includes('callUrl');
+  const ownsBoth = Boolean(session.lessonAt && session.callUrl);
+  if (cleared || ownsBoth) return null;
+
+  return {
+    uid: `session-${lessonId}-${session.cohortCourseId}@classroomio`,
+    lessonAt: session.lessonAt ?? course.lessonAt,
+    callUrl: session.callUrl ?? course.callUrl
+  };
+}
+
+/**
+ * Emails every course student an UPDATED calendar invite after a teacher changes a live session's time/link, with the
+ * time and link their cohort sees. Students whose cohort sets both its own time and link are skipped: the course's
+ * change does not reach them. Same UID + a higher SEQUENCE (derived from the lesson's updatedAt) with METHOD:REQUEST
+ * so calendars update the existing event.
  */
 export async function processNotifyCourseSessionUpdate(rawPayload: unknown): Promise<UpdateResult> {
   const { courseId, lessonId } = ZNotifyCourseSessionUpdatePayload.parse(rawPayload);
@@ -55,28 +75,25 @@ export async function processNotifyCourseSessionUpdate(rawPayload: unknown): Pro
     theme: orgData.orgTheme
   });
   const locale = await getStudentEmailDeliveryLocale(orgData.orgId, 'sessionUpdated');
-  const sessionTimeLabel = formatSessionTime(lesson.lessonAt, sessionTimezone, locale);
   const sequence = Math.floor(Date.parse(lesson.updatedAt ?? new Date().toISOString()) / 1000);
-
-  const ics = buildSessionIcs({
+  const courseView: SessionView = {
     uid: `session-${lesson.id}@classroomio`,
-    sequence,
-    method: 'REQUEST',
-    start: lesson.lessonAt,
-    title: lesson.title,
-    description: `Join your live session: ${lesson.callUrl}`,
-    url: lesson.callUrl,
-    alarmsBeforeMinutes: [1440, 60]
-  });
+    lessonAt: lesson.lessonAt,
+    callUrl: lesson.callUrl
+  };
 
-  const members = await getCourseMembers(courseId);
+  const [members, cohortSessions] = await Promise.all([getCourseMembers(courseId), listCohortLessonSessions(lessonId)]);
+  const sessionByGroup = new Map(
+    cohortSessions.map((session) => [session.groupId, cohortSessionView(lesson.id, courseView, session)])
+  );
   const recipients = members
-    .filter((member) => member.roleId === ROLE.STUDENT)
-    .map((member) => ({
-      email: member.profile?.email,
-      profileId: member.profile?.id
-    }))
-    .filter((recipient): recipient is { email: string; profileId: string | undefined } => !!recipient.email);
+    .filter((member) => member.roleId === ROLE.STUDENT && member.profile?.email)
+    .flatMap((member) => {
+      const view = sessionByGroup.has(member.groupId) ? sessionByGroup.get(member.groupId) : courseView;
+      if (!view) return [];
+
+      return [{ email: member.profile!.email!, profileId: member.profile?.id, view }];
+    });
 
   let notified = 0;
   const preferenceCache = new EmailPreferenceLookupCache();
@@ -103,12 +120,21 @@ export async function processNotifyCourseSessionUpdate(rawPayload: unknown): Pro
             orgName,
             courseName: course.title,
             sessionTitle: lesson.title,
-            sessionTimeLabel,
-            joinUrl: lesson.callUrl,
+            sessionTimeLabel: formatSessionTime(recipient.view.lessonAt, sessionTimezone, locale),
+            joinUrl: recipient.view.callUrl,
             branding
           },
           from: buildEmailFromName(`${orgName} (via ClassroomIO.com)`),
-          ics,
+          ics: buildSessionIcs({
+            uid: recipient.view.uid,
+            sequence,
+            method: 'REQUEST',
+            start: recipient.view.lessonAt,
+            title: lesson.title,
+            description: `Join your live session: ${recipient.view.callUrl}`,
+            url: recipient.view.callUrl,
+            alarmsBeforeMinutes: [1440, 60]
+          }),
           organizationId: orgData.orgId,
           locale
         },

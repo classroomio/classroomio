@@ -34,6 +34,7 @@ vi.mock('@cio/db/queries/course/people', () => ({
   claimMemberCompleted: mocks.claimMemberCompleted
 }));
 vi.mock('@cio/db/queries/organization', () => ({ getActiveOrganizationPlan: mocks.getActiveOrganizationPlan }));
+vi.mock('@cio/db/queries/group', () => ({ getGroupMemberIdByCourseAndProfile: vi.fn().mockResolvedValue('member-1') }));
 vi.mock('@cio/db/queries/certificate/certificate', () => ({ getLatestCertificateByCourseProfile: vi.fn() }));
 vi.mock('@api/services/certificate/ensure-certificate', () => ({
   ensureCertificateIssue: vi.fn(async () => null),

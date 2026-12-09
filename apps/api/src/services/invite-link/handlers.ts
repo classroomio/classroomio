@@ -1,11 +1,7 @@
+import { listCohortCourseGroups, staffGroupIds } from '@api/services/cohort/course-groups';
 import { AppError, ErrorCodes } from '@api/utils/errors';
 import { addGroupMember, enrollUsersInCourseGroups, getGroupMemberByGroupAndProfile } from '@cio/db/queries/group';
-import {
-  getCourseById,
-  getCourseGroupIds,
-  getCourseWithOrgData,
-  lockCourseStatusForAccept
-} from '@cio/db/queries/course';
+import { getCourseById, getCourseWithOrgData, lockCourseStatusForAccept } from '@cio/db/queries/course';
 import {
   getCohortById,
   getCourseIdsByCohortIds,
@@ -350,13 +346,18 @@ const cohortHandler: InviteLinkHandler = {
 
     // Runs for existing members too, so re-opening the link repairs a partial join.
     // Path-only courses are skipped: they need a LEARNING_PATH grant.
-    const allCohortCourseIds = await getCourseIdsByCohortIds([cohort.id], tx);
-    const { allowedCourseIds: cohortCourseIds } = await filterOutPathOnlyCourseIds(allCohortCourseIds, tx);
+    const courseGroups = await listCohortCourseGroups(cohort.id, tx);
+    const { allowedCourseIds: cohortCourseIds } = await filterOutPathOnlyCourseIds(
+      courseGroups.map((courseGroup) => courseGroup.courseId),
+      tx
+    );
+    const allowedCourseIdSet = new Set(cohortCourseIds);
+    const allowedGroups = courseGroups.filter((courseGroup) => allowedCourseIdSet.has(courseGroup.courseId));
+    const groupIds =
+      roleId === ROLE.STUDENT ? allowedGroups.map((courseGroup) => courseGroup.groupId) : staffGroupIds(allowedGroups);
 
-    if (cohortCourseIds.length === 0) return { isFreshJoin, cohortMember: createdMember };
+    if (groupIds.length === 0) return { isFreshJoin, cohortMember: createdMember };
 
-    const courseGroups = await getCourseGroupIds(cohortCourseIds, tx);
-    const groupIds = courseGroups.map((mapping) => mapping.groupId).filter(Boolean) as string[];
     const enrolledMembers = await enrollUsersInCourseGroups(groupIds, [{ profileId, email }], roleId, tx);
     await ensureCohortCourseGrants(cohort.id, profileId, profileId, tx, cohortCourseIds);
 

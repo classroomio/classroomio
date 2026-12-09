@@ -974,7 +974,7 @@
             </UnderlineTabs.Trigger>
           </UnderlineTabs.List>
           <UnderlineTabs.Content value="questions" class="mx-auto w-full md:max-w-3xl">
-            <UpdateDescription {preview} />
+            <UpdateDescription {preview} {exerciseId} />
             {#if !preview}
               <EditMode
                 {exerciseId}

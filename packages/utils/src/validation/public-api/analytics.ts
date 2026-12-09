@@ -255,5 +255,8 @@ export type TPublicApiAnalyticsStudentsQuery = z.infer<typeof ZPublicApiAnalytic
 
 export const ZPublicApiCourseAnalyticsStudentsQuery = analyticsStudentsQueryBase
   .omit({ courseId: true })
+  .extend({
+    cohortId: z.string().uuid().optional().describe("Only students enrolled through this cohort's link to the course.")
+  })
   .superRefine(assertStudentsPageWithinOffset);
 export type TPublicApiCourseAnalyticsStudentsQuery = z.infer<typeof ZPublicApiCourseAnalyticsStudentsQuery>;

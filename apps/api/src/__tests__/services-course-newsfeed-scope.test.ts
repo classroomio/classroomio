@@ -47,12 +47,14 @@ describe('course newsfeed services only reach announcements of the course in the
   });
 
   it('looks up, updates and deletes by course and feed id', async () => {
+    vi.mocked(getNewsfeedById).mockResolvedValue({ id: FEED_ID, courseId: COURSE_ID } as never);
+
     await getNewsfeedItem(COURSE_ID, FEED_ID).catch(() => undefined);
     await updateNewsfeedService(COURSE_ID, FEED_ID, { content: 'x' }).catch(() => undefined);
     await updateNewsfeedReactionService(COURSE_ID, FEED_ID, {} as never).catch(() => undefined);
     await deleteNewsfeedService(COURSE_ID, FEED_ID).catch(() => undefined);
 
-    expect(getNewsfeedById).toHaveBeenCalledWith(COURSE_ID, FEED_ID);
+    expect(getNewsfeedById).toHaveBeenCalledWith(COURSE_ID, FEED_ID, undefined);
     expect(updateNewsfeed).toHaveBeenNthCalledWith(1, COURSE_ID, FEED_ID, expect.objectContaining({ content: 'x' }));
     expect(updateNewsfeed).toHaveBeenNthCalledWith(2, COURSE_ID, FEED_ID, { reaction: {} });
     expect(deleteNewsfeed).toHaveBeenCalledWith(COURSE_ID, FEED_ID);
@@ -69,6 +71,16 @@ describe('course newsfeed services only reach announcements of the course in the
     await expect(run()).rejects.toMatchObject({ statusCode: 404 });
   });
 
+  it('does not save or return a reaction on a post outside the viewer’s cohort', async () => {
+    const audienceGroupIds = ['cohort-a-group'];
+
+    await expect(
+      updateNewsfeedReactionService(COURSE_ID, FEED_ID, {} as never, audienceGroupIds)
+    ).rejects.toMatchObject({ statusCode: 404 });
+    expect(getNewsfeedById).toHaveBeenCalledWith(COURSE_ID, FEED_ID, audienceGroupIds);
+    expect(updateNewsfeed).not.toHaveBeenCalled();
+  });
+
   it('does not list comments or add a comment for another course’s announcement', async () => {
     await getNewsfeedCommentThreadService(COURSE_ID, FEED_ID, THREAD_OPTIONS).catch(() => undefined);
     await createNewsfeedCommentService(COURSE_ID, FEED_ID, 'member-1', 'Hi').catch(() => undefined);
@@ -82,6 +94,6 @@ describe('course newsfeed services only reach announcements of the course in the
     vi.mocked(createNewsfeedComment).mockResolvedValue({ id: 1 } as never);
 
     await expect(createNewsfeedCommentService(COURSE_ID, FEED_ID, 'member-1', 'Hi')).resolves.toEqual({ id: 1 });
-    expect(getNewsfeedById).toHaveBeenCalledWith(COURSE_ID, FEED_ID);
+    expect(getNewsfeedById).toHaveBeenCalledWith(COURSE_ID, FEED_ID, undefined);
   });
 });

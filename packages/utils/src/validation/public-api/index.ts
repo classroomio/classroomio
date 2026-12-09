@@ -29,6 +29,7 @@ export * from './course-lesson';
 export * from './course-lesson-block';
 export * from './course-lesson-comment';
 export * from './course-lesson-translation';
+export * from './course-cohort-scope';
 export * from './course-member';
 export * from './course-member-responses';
 export * from './course-responses';

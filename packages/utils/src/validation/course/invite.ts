@@ -40,7 +40,8 @@ export const ZCreateCourseInvite = z
     recipientEmails: z.array(z.string().email()).max(500).optional(),
     recipientCsv: z.string().max(25000).optional(),
     sendEmail: z.boolean().default(false),
-    metadata: z.record(z.string(), z.unknown()).optional()
+    metadata: z.record(z.string(), z.unknown()).optional(),
+    cohortId: z.uuid().optional()
   })
   .refine(
     (data) => {

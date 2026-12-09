@@ -9,7 +9,8 @@
   import ArrowRightIcon from '@lucide/svelte/icons/arrow-right';
   import ChevronLeftIcon from '@lucide/svelte/icons/chevron-left';
 
-  import { Stepper, TestimonialPanel } from '$features/onboarding/components';
+  import { TestimonialPanel } from '$features/onboarding/components';
+  import { Stepper } from '@cio/ui/custom/stepper';
   import { currentOrg } from '$lib/utils/store/org';
   import { profile } from '$lib/utils/store/user';
   import { onboardingApi } from '$features/onboarding/api/onboarding.svelte';

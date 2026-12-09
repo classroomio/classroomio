@@ -20,9 +20,29 @@ export const ZUpdateCohort = z
   .refine(hasFieldsToUpdate, { message: 'No fields to update' });
 export type TUpdateCohort = z.infer<typeof ZUpdateCohort>;
 
-export const ZAddCourseToCohort = z.object({
-  courseId: z.string().uuid()
-});
+export const ZCohortCourseWindow = z
+  .object({
+    startsAt: z.string().datetime({ offset: true }).nullable().optional(),
+    endsAt: z.string().datetime({ offset: true }).nullable().optional()
+  })
+  .refine((window) => !window.startsAt || !window.endsAt || new Date(window.startsAt) < new Date(window.endsAt), {
+    message: 'validations.cohort.window_order',
+    path: ['endsAt']
+  });
+export type TCohortCourseWindow = z.infer<typeof ZCohortCourseWindow>;
+
+export const ZAddCourseToCohort = z
+  .object({
+    courseId: z.string().uuid(),
+    startsAt: z.string().datetime({ offset: true }).nullable().optional(),
+    endsAt: z.string().datetime({ offset: true }).nullable().optional(),
+    copyScheduleFromCohortId: z.string().uuid().optional(),
+    shiftDays: z.number().int().min(-3650).max(3650).optional()
+  })
+  .refine((link) => !link.startsAt || !link.endsAt || new Date(link.startsAt) < new Date(link.endsAt), {
+    message: 'validations.cohort.window_order',
+    path: ['endsAt']
+  });
 export type TAddCourseToCohort = z.infer<typeof ZAddCourseToCohort>;
 
 export const ZAddCohortMembers = z.object({

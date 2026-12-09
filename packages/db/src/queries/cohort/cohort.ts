@@ -961,10 +961,14 @@ export async function getEnrolledCohortsByProfile(
 export async function addCourseToCohort(
   cohortId: string,
   courseId: string,
+  window: { startsAt: string | null; endsAt: string | null } = { startsAt: null, endsAt: null },
   dbClient: DbOrTxClient = db
 ): Promise<TCohortCourse> {
   try {
-    const [row] = await dbClient.insert(schema.cohortCourse).values({ cohortId, courseId }).returning();
+    const [row] = await dbClient
+      .insert(schema.cohortCourse)
+      .values({ cohortId, courseId, startsAt: window.startsAt, endsAt: window.endsAt })
+      .returning();
     if (!row) throw new Error('Failed to add course to cohort');
     return row;
   } catch (error) {
@@ -1013,14 +1017,23 @@ export async function removeCourseFromCohort(
   }
 }
 
-const cohortCourseCondition = (cohortId: string, onlyPublished: boolean) =>
-  onlyPublished
-    ? and(eq(schema.cohortCourse.cohortId, cohortId), eq(schema.course.isPublished, true))
+/** A student sees only the published courses they are enrolled in, through this cohort or directly. */
+const cohortCourseCondition = (cohortId: string, studentProfileId: string | null) =>
+  studentProfileId
+    ? and(
+        eq(schema.cohortCourse.cohortId, cohortId),
+        eq(schema.course.isPublished, true),
+        sql`exists (
+          select 1 from ${schema.groupmember}
+          where ${schema.groupmember.profileId} = ${studentProfileId}
+            and ${schema.groupmember.groupId} in (${schema.cohortCourse.groupId}, ${schema.course.groupId})
+        )`
+      )
     : eq(schema.cohortCourse.cohortId, cohortId);
 
 export async function getCoursesByCohort(
   cohortId: string,
-  onlyPublished = false,
+  studentProfileId: string | null = null,
   page?: TCohortListPage
 ): Promise<
   Array<
@@ -1053,7 +1066,7 @@ export async function getCoursesByCohort(
       })
       .from(schema.cohortCourse)
       .innerJoin(schema.course, eq(schema.cohortCourse.courseId, schema.course.id))
-      .where(cohortCourseCondition(cohortId, onlyPublished))
+      .where(cohortCourseCondition(cohortId, studentProfileId))
       .orderBy(asc(schema.cohortCourse.addedAt), asc(schema.cohortCourse.id))
       .$dynamic();
     const result = await (page ? query.limit(page.limit).offset(toOffset(page)) : query);
@@ -1067,13 +1080,13 @@ export async function getCoursesByCohort(
   }
 }
 
-export async function countCoursesByCohort(cohortId: string, onlyPublished = false): Promise<number> {
+export async function countCoursesByCohort(cohortId: string, studentProfileId: string | null = null): Promise<number> {
   try {
     const [row] = await db
       .select({ count: count(schema.cohortCourse.id) })
       .from(schema.cohortCourse)
       .innerJoin(schema.course, eq(schema.cohortCourse.courseId, schema.course.id))
-      .where(cohortCourseCondition(cohortId, onlyPublished));
+      .where(cohortCourseCondition(cohortId, studentProfileId));
 
     return Number(row?.count ?? 0);
   } catch (error) {

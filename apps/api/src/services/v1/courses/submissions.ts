@@ -24,6 +24,7 @@ import {
 import { AppError, ErrorCodes } from '@api/utils/errors';
 import { assertCourseBelongsToOrganization, assertCourseTeamMemberOrOrgAdmin, toPublicApiPagination } from '../shared';
 import { assertExerciseBelongsToCourse } from './exercises';
+import { resolveCourseGroupScope } from '@api/services/course/enrollment-context';
 
 export function toPublicSubmission(submission: TSubmission) {
   return {
@@ -69,9 +70,10 @@ export async function listCourseSubmissionsService(
     throw new AppError('Course member not found', ErrorCodes.NOT_FOUND, 404);
   }
 
+  const groupIds = await resolveCourseGroupScope(params.courseId, query.cohortId);
   const { items, total } = await getCourseSubmissionsPage(
     params.courseId,
-    { exerciseId: query.exerciseId, memberId: query.memberId, gradingState: query.gradingState },
+    { exerciseId: query.exerciseId, memberId: query.memberId, gradingState: query.gradingState, groupIds },
     query
   );
   const questionTypeIdsByExerciseId = await getQuestionTypeIdsByExerciseId(

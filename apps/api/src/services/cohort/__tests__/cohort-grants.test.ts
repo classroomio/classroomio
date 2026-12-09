@@ -5,11 +5,9 @@ import { AppError, ErrorCodes } from '@api/utils/errors';
 const mocks = vi.hoisted(() => ({
   transaction: vi.fn(),
   getCohortById: vi.fn(),
-  getCoursesByCohort: vi.fn(),
   getCohortMemberByProfileId: vi.fn(),
   findCohortMemberRowByProfileId: vi.fn(async () => null),
   addCohortMember: vi.fn(),
-  getCourseGroupIds: vi.fn(),
   getGroupMemberByGroupAndProfile: vi.fn(),
   insertGroupMembersOnConflictDoNothing: vi.fn(),
   grantCourseAccess: vi.fn(),
@@ -22,7 +20,6 @@ const mocks = vi.hoisted(() => ({
   removeCohortMember: vi.fn(),
   getCohortMemberById: vi.fn(),
   updateCohortMember: vi.fn(),
-  getCohortCoursePairsByCohortIds: vi.fn(),
   revokeCohortGrants: vi.fn(),
   removeCourseFromCohort: vi.fn(),
   isCohortCourse: vi.fn(),
@@ -35,6 +32,12 @@ const mocks = vi.hoisted(() => ({
   isOrgAdminByCohortId: vi.fn(),
   getAddableOrgCourses: vi.fn(),
   getCourseOrgInfo: vi.fn(),
+  getCourseById: vi.fn(),
+  listCohortCourseLinks: vi.fn(),
+  createCohortCourseGroup: vi.fn(),
+  getCohortCourseLink: vi.fn(),
+  moveLinkEnrollmentsToDirect: vi.fn(),
+  deleteGroupById: vi.fn(),
   // Default: nothing is path-only. Tests that need path-only courses override it.
   filterOutPathOnlyCourseIds: vi.fn(async (courseIds: string[]) => ({
     allowedCourseIds: courseIds,
@@ -54,7 +57,6 @@ vi.mock('@cio/db/queries/cohort', () => ({
   getCohortById: mocks.getCohortById,
   getCohortMemberByProfileId: mocks.getCohortMemberByProfileId,
   findCohortMemberRowByProfileId: mocks.findCohortMemberRowByProfileId,
-  getCoursesByCohort: mocks.getCoursesByCohort,
   getCohortMembers: mocks.getCohortMembers,
   listCohortEnrollmentMembers: mocks.listCohortEnrollmentMembers,
   getCohortsByOrg: vi.fn(),
@@ -63,13 +65,20 @@ vi.mock('@cio/db/queries/cohort', () => ({
   removeCohortMember: mocks.removeCohortMember,
   getCohortMemberById: mocks.getCohortMemberById,
   updateCohortMember: mocks.updateCohortMember,
-  getCohortCoursePairsByCohortIds: mocks.getCohortCoursePairsByCohortIds,
-  isOrgAdminByCohortId: mocks.isOrgAdminByCohortId
+  isOrgAdminByCohortId: mocks.isOrgAdminByCohortId,
+  listCohortCourseLinks: mocks.listCohortCourseLinks,
+  createCohortCourseGroup: mocks.createCohortCourseGroup,
+  getCohortCourseLink: mocks.getCohortCourseLink,
+  moveLinkEnrollmentsToDirect: mocks.moveLinkEnrollmentsToDirect,
+  deleteGroupById: mocks.deleteGroupById
+}));
+
+vi.mock('@cio/db/queries/course/course', () => ({
+  getCourseById: mocks.getCourseById
 }));
 
 vi.mock('@cio/db/queries/course', () => ({
   getAddableOrgCourses: mocks.getAddableOrgCourses,
-  getCourseGroupIds: mocks.getCourseGroupIds,
   getCourseOrgInfo: mocks.getCourseOrgInfo
 }));
 
@@ -120,6 +129,11 @@ import {
 
 const COHORT = { id: 'cohort-1', organizationId: 'org-1', name: 'Cohort' };
 
+/** A cohort course link whose enrollment group is `groupId`. */
+function courseLink(courseId: string, groupId: string) {
+  return { id: `link-${courseId}`, courseId, groupId, directGroupId: `direct-${courseId}`, organizationId: 'org-1' };
+}
+
 describe('ensureCohortCourseGrants', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -131,7 +145,7 @@ describe('ensureCohortCourseGrants', () => {
   it('does nothing when the cohort has no courses', async () => {
     await ensureCohortCourseGrants('cohort-1', 'p-1', undefined, transactionClient as never, []);
 
-    expect(mocks.getCourseGroupIds).not.toHaveBeenCalled();
+    expect(mocks.listCohortCourseLinks).not.toHaveBeenCalled();
     expect(mocks.grantCourseAccess).not.toHaveBeenCalled();
   });
 
@@ -142,11 +156,10 @@ describe('ensureCohortCourseGrants', () => {
       profileId: 'p-1',
       roleId: 3
     });
-    mocks.getCourseGroupIds.mockResolvedValue([
-      { courseId: 'c-1', groupId: 'g-1' },
-      { courseId: 'c-2', groupId: null }
-    ]);
-    mocks.getGroupMemberByGroupAndProfile.mockResolvedValue({ id: 'gm-1', roleId: ROLE.STUDENT });
+    mocks.listCohortCourseLinks.mockResolvedValue([courseLink('c-1', 'g-1'), courseLink('c-2', 'g-2')]);
+    mocks.getGroupMemberByGroupAndProfile.mockImplementation(async (groupId: string) =>
+      groupId === 'g-1' ? { id: 'gm-1', roleId: ROLE.STUDENT } : null
+    );
 
     await ensureCohortCourseGrants('cohort-1', 'p-1', 'actor-1', transactionClient as never, ['c-1', 'c-2']);
 
@@ -171,7 +184,7 @@ describe('ensureCohortCourseGrants', () => {
       profileId: 'p-1',
       roleId: 3
     });
-    mocks.getCourseGroupIds.mockResolvedValue([{ courseId: 'c-1', groupId: 'g-1' }]);
+    mocks.listCohortCourseLinks.mockResolvedValue([courseLink('c-1', 'g-1')]);
     mocks.getGroupMemberByGroupAndProfile.mockResolvedValue(null);
 
     await ensureCohortCourseGrants('cohort-1', 'p-1', undefined, transactionClient as never, ['c-1']);
@@ -186,7 +199,7 @@ describe('ensureCohortCourseGrants', () => {
       profileId: 'p-1',
       roleId: 3
     });
-    mocks.getCourseGroupIds.mockResolvedValue([{ courseId: 'c-1', groupId: 'g-1' }]);
+    mocks.listCohortCourseLinks.mockResolvedValue([courseLink('c-1', 'g-1')]);
     mocks.getGroupMemberByGroupAndProfile.mockResolvedValue({ id: 'gm-tutor', roleId: ROLE.TUTOR });
 
     await ensureCohortCourseGrants('cohort-1', 'p-1', undefined, transactionClient as never, ['c-1']);
@@ -204,7 +217,7 @@ describe('ensureCohortCourseGrants', () => {
 
     await ensureCohortCourseGrants('cohort-1', 'p-2', undefined, transactionClient as never, ['c-1']);
 
-    expect(mocks.getCourseGroupIds).not.toHaveBeenCalled();
+    expect(mocks.listCohortCourseLinks).not.toHaveBeenCalled();
     expect(mocks.grantCourseAccess).not.toHaveBeenCalled();
   });
 });
@@ -225,8 +238,7 @@ describe('addCohortMembers course grants', () => {
         return { id: 'cm-1', cohortId: 'cohort-1', profileId: 'p-1', roleId: 3 };
       }
     );
-    mocks.getCoursesByCohort.mockResolvedValue([{ course: { id: 'c-1' } }]);
-    mocks.getCourseGroupIds.mockResolvedValue([{ courseId: 'c-1', groupId: 'g-1' }]);
+    mocks.listCohortCourseLinks.mockResolvedValue([courseLink('c-1', 'g-1')]);
     mocks.getGroupMemberByGroupAndProfile.mockResolvedValue({ id: 'gm-1', roleId: ROLE.STUDENT });
     mocks.getOrganizationMemberIdByOrgAndProfile.mockResolvedValue(7);
     mocks.addCohortMember.mockImplementation(async (data: { profileId: string }) => ({
@@ -245,18 +257,14 @@ describe('addCohortMembers course grants', () => {
     );
   });
   it('grants only the open courses and reports the path-only ones it skipped', async () => {
-    mocks.getCoursesByCohort.mockResolvedValue([{ course: { id: 'c-open' } }, { course: { id: 'c-path-only' } }]);
+    mocks.listCohortCourseLinks.mockResolvedValue([
+      courseLink('c-open', 'g-open'),
+      courseLink('c-path-only', 'g-path-only')
+    ]);
     mocks.filterOutPathOnlyCourseIds.mockResolvedValueOnce({
       allowedCourseIds: ['c-open'],
       skippedPathOnlyCourseIds: ['c-path-only']
     });
-    const cohortCourseGroups = [
-      { courseId: 'c-open', groupId: 'g-open' },
-      { courseId: 'c-path-only', groupId: 'g-path-only' }
-    ];
-    mocks.getCourseGroupIds.mockImplementation(async (courseIds: string[]) =>
-      cohortCourseGroups.filter((courseGroup) => courseIds.includes(courseGroup.courseId))
-    );
 
     const result = await addCohortMembers(
       'cohort-1',
@@ -344,8 +352,7 @@ describe('updateCohortMemberService role changes', () => {
       callback(transactionClient)
     );
     mocks.getCohortById.mockResolvedValue(COHORT);
-    mocks.getCohortCoursePairsByCohortIds.mockResolvedValue([{ cohortId: 'cohort-1', courseId: 'c-1' }]);
-    mocks.getCourseGroupIds.mockResolvedValue([{ courseId: 'c-1', groupId: 'g-1' }]);
+    mocks.listCohortCourseLinks.mockResolvedValue([courseLink('c-1', 'g-1')]);
     mocks.getOrgMembersByProfileIds.mockResolvedValue([]);
     mocks.assertStudentCapacityOrThrow.mockResolvedValue(null);
     mocks.insertOrganizationMembersOnConflictDoNothing.mockResolvedValue([]);
@@ -450,12 +457,17 @@ describe('removeCourseFromCohortService keeps grants', () => {
     const { removeCourseFromCohort } = await import('@cio/db/queries/cohort');
     vi.mocked(removeCourseFromCohort as never as (...a: never[]) => Promise<unknown>);
     mocks.removeCourseFromCohort.mockResolvedValue({ cohortId: 'cohort-1', courseId: 'c-1' });
+    mocks.getCohortCourseLink.mockResolvedValue({ id: 'link-c-1', cohortId: 'cohort-1', groupId: 'g-link' });
+    mocks.getCourseById.mockResolvedValue([{ id: 'c-1', groupId: 'g-direct' }]);
+    mocks.moveLinkEnrollmentsToDirect.mockResolvedValue(0);
     mocks.revokeCohortGrants.mockClear();
 
     const removed = await removeCourseFromCohortService('cohort-1', 'c-1');
 
     expect(removed).toEqual({ cohortId: 'cohort-1', courseId: 'c-1' });
     expect(mocks.revokeCohortGrants).not.toHaveBeenCalled();
+    expect(mocks.moveLinkEnrollmentsToDirect).toHaveBeenCalledWith('g-link', 'g-direct', transactionClient);
+    expect(mocks.deleteGroupById).toHaveBeenCalledWith('g-link', transactionClient);
   });
 });
 
@@ -471,7 +483,8 @@ describe('addCourseToCohortService', () => {
     mocks.listCohortEnrollmentMembers.mockResolvedValue([studentRow]);
     mocks.insertOrganizationMembersOnConflictDoNothing.mockResolvedValue([]);
     mocks.insertGroupMembersOnConflictDoNothing.mockResolvedValue([]);
-    mocks.getCourseGroupIds.mockResolvedValue([{ courseId: 'c-1', groupId: 'g-1' }]);
+    mocks.getCourseById.mockResolvedValue([{ id: 'c-1', groupId: 'g-1' }]);
+    mocks.createCohortCourseGroup.mockResolvedValue('g-link');
     mocks.getOrgMembersByProfileIds.mockResolvedValue([]);
     mocks.assertStudentCapacityOrThrow.mockResolvedValue(null);
     mocks.notifyStudentMilestone.mockResolvedValue(undefined);

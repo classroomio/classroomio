@@ -2711,6 +2711,27 @@
       },
       "error": {
         "failed_to_clone": "コースの複製に失敗しました"
+      },
+      "cohort_choice": {
+        "title": "このコースをもう一度開講しますか？",
+        "description": "{course} はすでに {cohorts} で開講されています。新しいコホートを始めれば、コンテンツを 1 つにまとめたまま、すべてのコホートを同じレポートで確認できます。",
+        "duplicate": "このまま複製する",
+        "run_cohort": "新しいコホートを開講"
+      },
+      "run_cohort": {
+        "title": "新しいコホートを開講",
+        "description": "新しいコホートの受講者は、独自のスケジュールとアクセス期間で {course} を受講します。",
+        "cohort_label": "コホート",
+        "new_cohort": "新しいコホート",
+        "name_label": "コホート名",
+        "starts_label": "開始日",
+        "starts_hint": "任意。受講者はこの日からコースを開けます。",
+        "schedule_label": "スケジュール",
+        "schedule_course": "コースのスケジュール",
+        "schedule_from": "{cohort} からコピー",
+        "schedule_hint": "日付は 2 つの開始日の差だけずれます。どちらかのコホートに開始日がない場合はそのままです。",
+        "back": "戻る",
+        "submit": "コホートを開始"
       }
     }
   },
@@ -5642,6 +5663,211 @@
       "header": "コースが見つかりません",
       "body": "お探しのコースは存在しないか、削除された可能性があります。",
       "button": "家に帰りなさい"
+    },
+    "cohorts": {
+      "remove": {
+        "description": "{name} は {cohort} のメンバーです。コホートの「メンバー」ページから削除してください。{cohort} を通じて付与されたコースへのアクセスは終了しますが、進捗は保持されます。",
+        "title": "代わりに {cohort} から削除",
+        "ask_admin": "{cohort} からの削除を組織の管理者に依頼してください。",
+        "cancel": "キャンセル",
+        "go_to_cohort": "{cohort} へ移動"
+      },
+      "filter": {
+        "label": "コホート",
+        "direct": "直接",
+        "direct_hint": "どのコホートにも属さずにコースに追加された人",
+        "status_open": "公開中",
+        "status_upcoming": "未開始",
+        "status_closed": "受講者には非公開"
+      },
+      "audience": {
+        "label": "表示対象",
+        "everyone": "全員"
+      },
+      "join": {
+        "label": "参加先",
+        "cohort_hint": "{cohort} とそのすべてのコースに、そのスケジュールとアクセス期間で参加します。"
+      },
+      "schedule": {
+        "heading": "コホート別のスケジュール",
+        "hint": "コホートごとに、この項目の日付・リンク・アクセスを個別に設定できます。「コースと同じ」のコホートはコースの設定に従います。",
+        "same_as_course": "コースと同じ",
+        "same_as_course_value": "コースと同じ · {value}",
+        "custom": "カスタム",
+        "none": "なし",
+        "edit": "編集",
+        "reset": "コースのスケジュールを使用",
+        "cancel": "キャンセル",
+        "save": "保存",
+        "saved": "コホートのスケジュールを保存しました",
+        "save_failed": "コホートのスケジュールを保存できませんでした",
+        "field": {
+          "lessonAt": "セッション日時",
+          "callUrl": "参加リンク",
+          "recordingUrl": "録画",
+          "dueBy": "期限",
+          "access": "アクセス"
+        },
+        "access": {
+          "inherit": "コースと同じ",
+          "open": "公開",
+          "locked": "ロック",
+          "opens_on": "公開日を指定…",
+          "opens_on_value": "{date} に公開"
+        }
+      }
+    },
+    "merge": {
+      "title": "コースを統合",
+      "subtitle": "コースのコピーを 1 つのコースにまとめ、コピーごとにコホートを作成します。",
+      "back": "コース",
+      "step_count": "ステップ {current} / {total}",
+      "steps": {
+        "choose": "コースを選択",
+        "review": "コンテンツを確認",
+        "cohorts": "コホート",
+        "confirm": "確認"
+      },
+      "actions": {
+        "back": "戻る",
+        "cancel": "キャンセル",
+        "next": "続ける",
+        "submit": "コースを統合"
+      },
+      "choose": {
+        "suggestions_title": "コピーと思われるコース",
+        "suggestions_empty": "コピーは見つかりませんでした。統合するコースを下で追加してください。",
+        "use_suggestion": "選択",
+        "suggestion_count": "{count} 件のコース",
+        "selected_title": "統合するコース",
+        "add_label": "コースを追加",
+        "primary": "メイン",
+        "primary_hint": "メインのコースはリンク、設定、コンテンツをそのまま保持します。ほかのコースはそのコホートになります。",
+        "recommended": "おすすめ",
+        "recommended_reason": "最も充実: {lessons, plural, one {# レッスン} other {# レッスン}}、{exercises, plural, one {# 演習} other {# 演習}}",
+        "remove": "削除",
+        "stats": "{students, plural, one {# 人の受講者} other {# 人の受講者}} · {lessons, plural, one {# レッスン} other {# レッスン}} · {exercises, plural, one {# 演習} other {# 演習}}",
+        "no_cohort": "コホートなし",
+        "need_two": "2 つ以上のコースを選択してください。",
+        "limit_reached": "1 回の統合に含められるコースは最大 {max} 件です。残りはあとで統合してください。",
+        "add_dialog": {
+          "title": "Add courses",
+          "description": "Pick the courses to merge. One merge can include up to {max} courses.",
+          "search_placeholder": "Search courses",
+          "empty": "No courses match your search.",
+          "cancel": "Cancel",
+          "confirm": "{count, plural, =0 {Add courses} one {Add # course} other {Add # courses}}"
+        }
+      },
+      "review": {
+        "needs_decision": "判断が必要",
+        "all_clear": "判断が必要な項目はありません。すべての項目がメインのコースと一致しているか、スケジュールだけが異なります。",
+        "only_in_copy": "{course} にのみ存在",
+        "has_activity": "受講者の学習記録あり",
+        "keep_in_copy": "アーカイブされたコピーに残す",
+        "add_to_primary": "統合後のコースに追加",
+        "similar_title": "{course} の似たタイトルの項目と照合",
+        "similar_keep": "同じ項目",
+        "similar_reject": "別の項目",
+        "missing_for": "{course} にはこの項目がありません",
+        "missing_gain": "コホートに追加",
+        "missing_lock": "このコホートではロック",
+        "differs_hint": "メインのバージョンが残ります。コピーのバージョンはアーカイブされたコピーに残ります。",
+        "stamped": "複製時に設定された期限",
+        "stamped_hint": "これらの期限はコースがコピーされた時点の日時と一致するため、統合時にクリアされます。統合後に各コホートの実際の日付を設定してください。",
+        "outline": "コースの構成",
+        "no_section": "セクションなし",
+        "classes": {
+          "same": "同一",
+          "schedule": "スケジュール",
+          "differs": "相違",
+          "missing": "欠落",
+          "only_in_copy": "ここのみ"
+        },
+        "class_hints": {
+          "same": "内容は同一です。受講者の学習記録はメインの項目に移ります。",
+          "schedule": "日付、リンク、アクセスだけが異なります。コホートは独自のスケジュールを保持します。",
+          "differs": "内容が異なります。メインのバージョンが残ります。",
+          "missing": "コピーにはこの項目がありませんでした。そのコホートに追加されます。",
+          "only_in_copy": "この項目はコピーにのみあります。"
+        }
+      },
+      "cohorts": {
+        "becomes": "{cohort} になります",
+        "becomes_many": "{count} 件のコホートになります",
+        "pick_label": "コホート",
+        "new_cohort": "新しいコホート",
+        "new_cohort_name": "コホート名",
+        "students_moving": "{count, plural, one {# 人の受講者が移動します} other {# 人の受講者が移動します}}",
+        "roster_sync": "受講者をコホートの名簿に追加",
+        "roster_missing": "{count, plural, one {# 人の受講者がまだ名簿にいません} other {# 人の受講者がまだ名簿にいません}}",
+        "direct_to_link": "直接追加された受講者は {cohort} に参加します。",
+        "direct_to_primary": "直接追加された受講者は、統合後のコースに直接参加します。"
+      },
+      "conflicts": {
+        "title": "統合する前に修正してください",
+        "cohort_linked_twice": "{cohort} はこれらのコースのうち複数にリンクされています。コホートのページで 1 つのコースから削除してください。",
+        "student_already_enrolled": "{count, plural, one {{course} の受講者 # 人は、移動先にすでに登録されています} other {{course} の受講者 # 人は、移動先にすでに登録されています}}。先にどちらかのコースから削除してください。",
+        "course_not_mergeable": "{course} は統合できません。テンプレートとアーカイブ済みのコースはそのまま残ります。"
+      },
+      "confirm": {
+        "name_label": "統合後のコース名",
+        "summary_courses": "{count} 件のコースが 1 つになります: {course}。",
+        "summary_students": "{count, plural, one {# 人の受講者が移動します} other {# 人の受講者が移動します}}。{submissions, plural, one {# 件の提出物} other {# 件の提出物}}と{completions, plural, one {# 件のレッスン完了記録} other {# 件のレッスン完了記録}}も移動します。",
+        "summary_gains": "コホートに、元のコースになかった{count, plural, one {# 件の項目} other {# 件の項目}}が追加されます。",
+        "summary_archived": "コピーはアーカイブされ、そのリンクは統合後のコースを開きます。",
+        "summary_undo": "この統合は 30 日間元に戻せます。",
+        "checkbox": "受講者の進捗は保持され、コピーはアーカイブされることを理解しました。"
+      },
+      "progress": {
+        "title": "コースを統合しています",
+        "copies": "{total} 件中 {done} 件のコースを統合済み",
+        "steps": {
+          "matching": "コンテンツを照合中",
+          "enrollments": "登録を移動中",
+          "activity": "提出物と回答を移動中",
+          "schedules": "コホートのスケジュールを保存中",
+          "archive": "コピーをアーカイブ中"
+        },
+        "failed": "統合が停止しました",
+        "failed_hint": "エラーの前に統合されたコースは統合されたままです。コース設定の「統合履歴」から元に戻してから、もう一度お試しください。"
+      },
+      "result": {
+        "title": "コースを統合しました",
+        "summary": "{cohorts, plural, one {# 件のコホート} other {# 件のコホート}} · {students, plural, one {# 人の受講者} other {# 人の受講者}}",
+        "open": "コースを開く",
+        "undo_note": "この統合は {date} まで「設定」→「統合履歴」から元に戻せます。"
+      },
+      "banner": {
+        "title": "{count} 件のコースが {course} のコピーのようです",
+        "description": "コピーごとにコホートを作成して、1 つのコースに統合します。",
+        "action": "統合を確認",
+        "dismiss": "この提案を非表示"
+      },
+      "toolbar": "コースを統合",
+      "history": {
+        "title": "統合履歴",
+        "description": "このコースに統合されたコースです。統合は 30 日間元に戻せます。",
+        "row": "{name} が {count} 件のコースを統合",
+        "days_left": "{count, plural, one {元に戻せるのはあと # 日} other {元に戻せるのはあと # 日}}",
+        "status": {
+          "PENDING": "待機中",
+          "RUNNING": "統合中",
+          "COMPLETED": "統合済み",
+          "FAILED": "停止",
+          "REVERTING": "元に戻しています",
+          "REVERTED": "元に戻しました",
+          "FINALIZED": "確定"
+        },
+        "undo": "統合を元に戻す",
+        "undo_title": "この統合を元に戻しますか？",
+        "undo_description": "{count, plural, one {# 件のコースが、受講者・コホート・スケジュールとともに復元されます} other {# 件のコースが、受講者・コホート・スケジュールとともに復元されます}}。統合後にこのコースへ加えた編集はここに残ります。",
+        "undo_restored_items": "{count, plural, one {統合後に受講者の学習記録が付いた # 件の項目は、復元されたコースにコピーされます} other {統合後に受講者の学習記録が付いた # 件の項目は、復元されたコースにコピーされます}}。",
+        "undo_confirm": "統合を元に戻す",
+        "undoing": "統合を元に戻しています…",
+        "undone": "統合を元に戻しました",
+        "undo_failed": "統合を元に戻せませんでした。何も変更されていません。"
+      }
     }
   },
   "community": {
@@ -7591,6 +7817,9 @@
       "custom": "{message}",
       "required_field": "このフィールドは必須です",
       "invalid_field": "無効な値"
+    },
+    "cohort": {
+      "window_order": "終了日は開始日より後にしてください"
     }
   },
   "ai_assistant": {

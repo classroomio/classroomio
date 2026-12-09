@@ -10,6 +10,7 @@ import type { CourseContentItemRow } from '@cio/db/queries/course/content';
 import {
   getCompletedActivityIdsForProfile,
   getCompletedExerciseIdsForMember,
+  getCompletedLessonIdsForMember,
   getCompletedLessonIdsForProfile,
   getExerciseProgressionPolicies,
   getLessonProgressionPolicies,
@@ -155,7 +156,9 @@ export async function annotateCourseContentWithProgression(params: {
     await Promise.all([
       getLessonProgressionPolicies(params.courseId),
       getExerciseProgressionPolicies(params.courseId),
-      getCompletedLessonIdsForProfile(params.courseId, params.profileId),
+      groupMemberId
+        ? getCompletedLessonIdsForMember(params.courseId, { groupMemberId, profileId: params.profileId })
+        : getCompletedLessonIdsForProfile(params.courseId, params.profileId),
       groupMemberId
         ? getCompletedExerciseIdsForMember(params.courseId, groupMemberId)
         : Promise.resolve(new Set<string>()),

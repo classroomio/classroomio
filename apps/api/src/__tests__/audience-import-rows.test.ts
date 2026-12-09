@@ -65,6 +65,9 @@ vi.mock('@cio/db/queries/cohort', () => ({
   addCohortMember: vi.fn(async (data: Record<string, unknown>) => ({ id: 'cm-new', ...data })),
   addCohortMembers: vi.fn(async (rows: Record<string, unknown>[]) => rows.map((row) => ({ id: 'cm-new', ...row }))),
   getCohortMemberByProfileId: vi.fn().mockResolvedValue({ id: 'cm-1', roleId: 3 }),
+  createCohortCourseGroup: vi.fn(),
+  getCohortById: vi.fn().mockResolvedValue(null),
+  listCohortCourseLinks: vi.fn().mockResolvedValue([]),
   getCohortsByOrg: vi.fn().mockResolvedValue([]),
   getCourseIdsByCohortIds: vi.fn().mockResolvedValue([]),
   getExistingCohortMembers: vi.fn().mockResolvedValue([])
@@ -162,7 +165,7 @@ import {
   grantCourseAccess,
   listLearningPaths
 } from '@cio/db/queries/learning-path';
-import { getCourseIdsByCohortIds, getExistingCohortMembers } from '@cio/db/queries/cohort';
+import { getCourseIdsByCohortIds, getExistingCohortMembers, listCohortCourseLinks } from '@cio/db/queries/cohort';
 import { getCourseGroupIds } from '@cio/db/queries/course';
 import { getGroupMemberByGroupAndProfile } from '@cio/db/queries/group';
 import { getOrgCourses, getOrgCourseGroups, getEnrollOnlyInLearningPathCourses } from '@cio/db/queries/course';
@@ -905,8 +908,9 @@ describe('importAudienceMembers — cohort provenance', () => {
     ] as never);
     vi.mocked(getCohortsByOrg).mockResolvedValue([{ id: 'cohort-1', name: 'Cohort One' }] as never);
     vi.mocked(getExistingCohortMembers).mockResolvedValue(new Set() as never);
-    vi.mocked(getCourseIdsByCohortIds).mockResolvedValue(['c-1']);
-    vi.mocked(getCourseGroupIds).mockResolvedValue([{ courseId: 'c-1', groupId: 'g-1' }]);
+    vi.mocked(listCohortCourseLinks).mockResolvedValue([
+      { id: 'link-1', courseId: 'c-1', groupId: 'g-1', directGroupId: 'g-direct-1', organizationId: 'org-1' }
+    ]);
     vi.mocked(getGroupMemberByGroupAndProfile).mockResolvedValue({ id: 'gm-1', roleId: 3 });
   });
 

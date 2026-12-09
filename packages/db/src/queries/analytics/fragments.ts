@@ -170,8 +170,14 @@ function lessonCtes(): SQL {
           THEN COALESCE(lesson_completion.updated_at, lesson_completion.created_at) END AS completed_at
       FROM scope_member sm
       JOIN scoped_lesson lsn ON lsn.course_id = sm.course_id
-      LEFT JOIN lesson_completion
-        ON lesson_completion.lesson_id = lsn.lesson_id AND lesson_completion.profile_id = sm.profile_id
+      LEFT JOIN LATERAL (
+        SELECT lc.is_complete, lc.updated_at, lc.created_at
+        FROM lesson_completion lc
+        WHERE lc.lesson_id = lsn.lesson_id
+          AND (lc.group_member_id = sm.group_member_id OR (lc.group_member_id IS NULL AND lc.profile_id = sm.profile_id))
+        ORDER BY (lc.group_member_id IS NULL), lc.updated_at DESC NULLS LAST
+        LIMIT 1
+      ) lesson_completion ON true
     ),
     attendance_taken AS (
       SELECT DISTINCT group_attendance.course_id, group_attendance.lesson_id
