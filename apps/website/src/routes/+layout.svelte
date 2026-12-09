@@ -96,22 +96,7 @@
 </svelte:head>
 
 <div class="bg-white">
-  <div class="sticky top-0 z-50" style="--nav-banner-offset: 2.5rem;">
-    <a
-      href="https://www.producthunt.com/posts/classroomio-3"
-      target="_blank"
-      rel="noopener noreferrer"
-      class="flex h-10 items-center justify-center gap-1.5 overflow-hidden bg-[#0542cc] px-3 text-[14px] leading-none font-medium whitespace-nowrap transition-colors hover:bg-[#0233bd]"
-      style="color: #fff;"
-      data-product-hunt-banner
-    >
-      <span class="truncate"
-        >We're live on Product Hunt —
-        <span class="underline decoration-white underline-offset-2">we'd love your support</span></span
-      >
-      <span aria-hidden="true">→</span>
-    </a>
-
+  <div class="sticky top-0 z-50">
     <Navigation stars={data.stars} />
   </div>
 

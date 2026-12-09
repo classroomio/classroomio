@@ -117,7 +117,7 @@ Tokens carry the same scopes as automation keys. `public_api:*` is never granted
 | Webhook subscriptions | `webhook:subscription:read`, `webhook:subscription:write`              |
 | Data query            | `data:read`, `data:read:pii`                                           |
 
-`analytics:read` covers everything under Analytics in the dashboard (Academy, Marketing, Compliance), the organization overview, and student analytics. Which of those a caller can read still depends on their role in the workspace.
+`analytics:read` covers everything under Analytics in the dashboard (Academy, Marketing, Compliance), the organization overview, and course, cohort, learning path and student analytics. Which of those a caller can read still depends on their role in the workspace.
 
 `data:read` runs data queries over ids and non-personal columns; `data:read:pii` adds names, emails and avatars. Data queries need these scopes even on a key with `public_api:*`.
 

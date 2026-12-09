@@ -7,15 +7,17 @@ import type {
 
 import { ROLE } from '@cio/utils/constants';
 import { getOrganizationMemberRoleId } from '@cio/db/queries/organization';
-import { getMemberByPathAndProfile, listLearningPathCourses } from '@cio/db/queries/learning-path';
+import { getMemberByPathAndProfile } from '@cio/db/queries/learning-path';
 import {
   assertCanManageLearningPath,
   createLearningPathService,
   deleteLearningPathService,
+  getLearningPathDetail,
   listOrgLearningPaths,
   resolveLearningPath,
   updateLearningPathService
 } from '@api/services/learning-path/learning-path';
+
 import { AppError, ErrorCodes } from '@api/utils/errors';
 import type { TLearningPath } from '@cio/db/types';
 
@@ -69,7 +71,7 @@ export async function assertLearningPathReadAccess(
 
   const member = await getMemberByPathAndProfile(path.id, actorId);
 
-  if (!member) {
+  if (!member || member.removedAt) {
     throw new AppError('Not enrolled in this learning path', ErrorCodes.UNAUTHORIZED, 403);
   }
 }
@@ -86,11 +88,16 @@ export async function listLearningPathsService(
   return listOrgLearningPaths(orgId, resolvedActorId, orgRoles, {
     page: query.page,
     limit: query.limit,
-    search: query.search
+    search: query.search,
+    status: query.status,
+    enrollment: query.enrollment,
+    completion: query.completion,
+    sort: query.sort,
+    order: query.order
   });
 }
 
-/** Reads one org path with ordered courses; members, tutors and admins only. */
+/** Reads one org path with ordered courses, student and certificate counts; members, tutors and admins only. */
 export async function getLearningPathService(
   orgId: string,
   actorId: string | null,
@@ -101,13 +108,10 @@ export async function getLearningPathService(
   const path = await assertLearningPathBelongsToOrganization(orgId, params.pathId);
   await assertLearningPathReadAccess(path, resolvedActorId, orgRoles);
 
-  const courses = await listLearningPathCourses(path.id);
+  const detail = await getLearningPathDetail(path.id, resolvedActorId, orgRoles);
+  const courseIds = detail.courses.map((course) => course.courseId);
 
-  return {
-    ...path,
-    courseIds: courses.map((course) => course.courseId),
-    courses
-  };
+  return { ...detail, courseIds };
 }
 
 /** Creates an unpublished path with cost in one transaction; org admins only. */

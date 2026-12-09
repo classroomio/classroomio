@@ -6,6 +6,7 @@ import { COURSE_PROGRESSION_MODES } from '../../functions/course-progression';
 import { toFiniteNumber } from '../../functions/number';
 import { ALLOWED_CONTENT_TYPES } from '../constants';
 import { ZUuid } from '../shared/id';
+import { ZHttpUrl } from '../shared/http-url';
 import { ZCourseCalloutInput } from './callout';
 import { ZCourseFormat, ZCourseType } from './course-type';
 import { isTypeAllowedForFormat } from '../../constants/course-format';
@@ -71,7 +72,7 @@ export const ZCertificateSignatory = z.object({
   name: z.string().max(80).default(''),
   role: z.string().max(80).default(''),
   enabled: z.boolean().default(true),
-  signatureUrl: z.url().optional()
+  signatureUrl: ZHttpUrl.optional()
 });
 export type TCertificateSignatory = z.infer<typeof ZCertificateSignatory>;
 

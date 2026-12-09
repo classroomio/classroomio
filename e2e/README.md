@@ -56,6 +56,13 @@ Naming: kebab-case, feature-scoped — `{area}-{element}` or `{area}-{element}-{
 | `lessons-requirement-marker` | Red `*` after a required item's title on the Content page; hover shows **Required** |
 | `lessons-requirement-summary` | One-line required/optional counts (teacher) or required progress (student) above the Content list |
 | `sidebar-optional-marker` | Muted dot beside an optional item in the course sidebar; hover shows **Optional** |
+| `team-members-role-filter` | **All roles** filter above the Settings → Teams members table |
+| `team-members-tab-{all\|active\|pending}` | Status tabs (with counts) above the Settings → Teams members table |
+| `team-member-row-{memberId}` | A row in the Settings → Teams members table |
+| `team-member-actions-{memberId}` | Row `⋮` menu trigger (**Remove** / **Revoke invite**) in the Teams members table |
+| `team-members-bulk-remove` | **Remove selected** button in the Teams members selection bar |
+| `team-members-remove-confirm` | **Remove** button in the Teams remove-members confirmation dialog |
+| `team-member-pending-{memberId}` | **Pending** badge beside the email in a Teams members row |
 | `lesson-video-edit` | **Edit** item in a lesson video block's options menu |
 | `media-upload` | Media page **Upload files** button |
 | `media-upload-menu` | Media page upload-options menu (**Add a video link**) |

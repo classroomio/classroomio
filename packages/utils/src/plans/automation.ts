@@ -35,10 +35,25 @@ export const MCP_TOOL_CREDIT_COST = {
   list_org_learning_paths: 0,
   get_learning_path: 0,
   create_learning_path: 1,
+  update_learning_path: 1,
   update_learning_path_landing_page: 1,
+  delete_learning_path: 1,
+  list_learning_path_available_courses: 0,
   add_learning_path_courses: 1,
   reorder_learning_path_courses: 1,
   remove_learning_path_course: 1,
+  list_learning_path_members: 0,
+  get_learning_path_member: 0,
+  add_learning_path_members: 1,
+  get_learning_path_bulk_enrollment_status: 0,
+  update_learning_path_member_role: 1,
+  remove_learning_path_member: 1,
+  get_learning_path_invite_link: 0,
+  create_learning_path_invite_link: 1,
+  set_learning_path_invite_link_revoked: 1,
+  get_learning_path_analytics: 0,
+  list_learning_path_certificates: 0,
+  download_learning_path_certificate: 0,
   create_course_exercise_from_template: 1,
   delete_course_exercise: 1,
   add_exercise_question: 1,
@@ -366,6 +381,14 @@ export function getMcpAutomationCategory(toolName: TMcpToolName): TAutomationUsa
     toolName === 'get_organization_customization' ||
     toolName === 'list_org_learning_paths' ||
     toolName === 'get_learning_path' ||
+    toolName === 'list_learning_path_available_courses' ||
+    toolName === 'list_learning_path_members' ||
+    toolName === 'get_learning_path_member' ||
+    toolName === 'get_learning_path_bulk_enrollment_status' ||
+    toolName === 'get_learning_path_invite_link' ||
+    toolName === 'get_learning_path_analytics' ||
+    toolName === 'list_learning_path_certificates' ||
+    toolName === 'download_learning_path_certificate' ||
     toolName === 'get_data_schema' ||
     toolName === 'query_data' ||
     toolName === 'export_data'

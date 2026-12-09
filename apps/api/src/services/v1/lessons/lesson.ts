@@ -11,7 +11,7 @@ import { createAssetUsage, deleteAssetUsagesByTargetSlots } from '@cio/db/querie
 import { db } from '@cio/db/drizzle';
 import { getLessonById } from '@cio/db/queries/lesson';
 import { getCourseOrganizationId } from '@cio/db/queries/tag';
-import { assertAutomationActor } from '@api/services/v1/shared';
+import { assertAutomationActor, assertSectionInCourse } from '@api/services/v1/shared';
 import { AppError, ErrorCodes } from '@api/utils/errors';
 import { resolveLessonVideos, type ResolvedLessonVideo } from './videos';
 
@@ -80,6 +80,10 @@ export async function createPublicApiLessonService(
 ) {
   assertAutomationActor(actorId);
   await assertCourseBelongsToOrganization(orgId, params.courseId);
+
+  if (payload.sectionId) {
+    await assertSectionInCourse(params.courseId, payload.sectionId);
+  }
 
   const videos = payload.videos?.length ? await resolveLessonVideos(orgId, actorId, payload.videos) : undefined;
 

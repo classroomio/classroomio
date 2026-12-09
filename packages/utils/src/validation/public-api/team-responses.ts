@@ -13,7 +13,16 @@ export const ZPublicApiTeamMemberResponse = z.object({
     .nullable()
     .describe('Language ClassroomIO is shown in for them; null until they create an account'),
   roleId: z.number().describe('1 = admin, 2 = tutor'),
-  verified: z.boolean().describe('false while the invite is still pending')
+  verified: z.boolean().describe('false while the invite is still pending'),
+  lastActiveAt: z
+    .string()
+    .nullable()
+    .describe('When they last signed in or used this organization; null if they never have'),
+  invitedAt: z
+    .string()
+    .describe(
+      'When their organization membership was created: the invite date for new invitees, or the original join date for people promoted from student'
+    )
 });
 
 export const ZPublicApiInviteTeamMembersResponse = z.object({

@@ -1,7 +1,7 @@
 import { Context, Next } from 'hono';
 
 import { MCP_CLIENT_HEADER, resolveKeyClientName } from '@api/utils/change-attribution';
-import type { ApiErrorResponse } from '@api/utils/errors';
+import { AppError, type ApiErrorResponse } from '@api/utils/errors';
 
 import {
   authenticateOrganizationApiKeyService,
@@ -34,6 +34,10 @@ export const automationKeyMiddleware = async (c: Context, next: Next): Promise<v
     await touchOrganizationApiKeyLastUsedService(automationKey);
     await next();
   } catch (error) {
+    if (error instanceof AppError && error.statusCode === 403) {
+      return c.json({ success: false, error: error.message, code: error.code }, 403);
+    }
+
     return c.json(
       {
         success: false,

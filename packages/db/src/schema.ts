@@ -4787,6 +4787,7 @@ export const aiCreditPurchase = pgTable(
     unitPriceCents: integer('unit_price_cents').notNull().default(0),
     currency: text().notNull().default('USD'),
     payload: jsonb(),
+    refundedAt: timestamp('refunded_at', { withTimezone: true, mode: 'string' }),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
   },
   (table) => [

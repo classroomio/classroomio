@@ -11,6 +11,7 @@ const ROUTES_OF_UNMAPPED_TOOLS: Record<string, readonly TToolRoute[]> = {
     ['PUT', '/public-api/v1/courses/:courseId/lessons/:lessonId']
   ],
   update_lesson: [['PUT', '/public-api/v1/courses/:courseId/lessons/:lessonId']],
+  update_learning_path_landing_page: [['PATCH', '/public-api/v1/learning-paths/:pathId']],
   tag_courses: [
     ['GET', '/public-api/v1/tags'],
     ['POST', '/public-api/v1/tags/groups'],
@@ -22,14 +23,7 @@ const ROUTES_OF_UNMAPPED_TOOLS: Record<string, readonly TToolRoute[]> = {
 /** Tools whose scopes the route rules can't derive, listed with the scopes their endpoint checks. */
 const EXPLICIT_TOOL_SCOPES: Record<string, readonly TOrganizationApiKeyScope[]> = {
   update_course_landing_page: ['course:write'],
-  set_course_private: ['course:write', 'course:tag:write'],
-  list_org_learning_paths: ['learning_path:read'],
-  get_learning_path: ['learning_path:read'],
-  create_learning_path: ['learning_path:write'],
-  add_learning_path_courses: ['learning_path:write'],
-  update_learning_path_landing_page: ['learning_path:write'],
-  reorder_learning_path_courses: ['learning_path:write'],
-  remove_learning_path_course: ['learning_path:write']
+  set_course_private: ['course:write', 'course:tag:write']
 };
 
 function addRouteScope(scopesByTool: Map<string, Set<TOrganizationApiKeyScope>>, tool: string, route: TToolRoute) {

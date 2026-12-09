@@ -567,7 +567,7 @@
       />
 
       <div
-        class="m-3 {reorder ? 'cursor-grab active:cursor-grabbing' : ''}"
+        class="m-2 sm:m-3 {reorder ? 'cursor-grab active:cursor-grabbing' : ''}"
         use:dndzone={{
           items: section.items,
           flipDurationMs,
@@ -600,7 +600,7 @@
           {@const actionDisabled = Boolean($contentEditingStore && !isEditingItem)}
 
           <div
-            class="group/card mb-2 flex min-h-[50px] max-w-xl items-start justify-between rounded-md border px-3 py-1 transition"
+            class="group/card mb-2 flex min-h-[50px] max-w-xl items-start justify-between rounded-md border px-2 py-1 transition sm:px-3"
             style={reorder ? 'border: 2px #1d4ed8 solid; border-style: dashed; cursor: grab;' : ''}
             animate:flip={{ duration: flipDurationMs }}
           >
@@ -717,7 +717,7 @@
               </ContentRow>
             {/if}
 
-            <div class="ml-3 flex min-w-fit items-start gap-2">
+            <div class="ml-2 flex shrink-0 items-start gap-2">
               {#if isStudentView}
                 <span class="mt-1 inline-flex items-center text-gray-500 dark:text-gray-300">
                   {#if itemLocked}

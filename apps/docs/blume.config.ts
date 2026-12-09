@@ -75,7 +75,13 @@ const API_SECTIONS: Array<{ label: string; tags: TagPlacement[] }> = [
   },
   {
     label: 'Learning Paths',
-    tags: [{ tag: 'Learning Paths', label: 'Overview' }]
+    tags: [
+      { tag: 'Learning Paths', label: 'Overview' },
+      { tag: 'Learning Path Courses', label: 'Courses' },
+      { tag: 'Learning Path Members', label: 'Members' },
+      { tag: 'Learning Path Invites', label: 'Invites' },
+      { tag: 'Learning Path Certificates', label: 'Certificates' }
+    ]
   },
   {
     label: 'Analytics',
@@ -343,7 +349,18 @@ export default defineConfig({
           {
             label: 'Getting started',
             display: 'flat',
-            items: [API_ROUTE, '/api/authentication', '/api/rate-limits', '/api/errors', '/api/pagination', '/api/question-types', '/api/analytics', '/api/data-query', '/api/scorm']
+            items: [
+              API_ROUTE,
+              '/api/authentication',
+              '/api/rate-limits',
+              '/api/errors',
+              '/api/pagination',
+              '/api/question-types',
+              '/api/block-types',
+              '/api/analytics',
+              '/api/data-query',
+              '/api/scorm'
+            ]
           },
           { label: 'Reference', display: 'flat', items: [API_REFERENCE_ROUTE] },
           ...apiSidebarSections

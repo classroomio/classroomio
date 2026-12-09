@@ -115,30 +115,3 @@ export async function insertTokenUsageAndDrainCredits(params: InsertTokenUsagePa
     throw new Error('Failed to record token usage');
   }
 }
-
-export async function upsertCreditBalance(orgId: string, amount: number): Promise<number> {
-  try {
-    const existing = await db
-      .select({ id: schema.aiCreditBalance.id, balance: schema.aiCreditBalance.balance })
-      .from(schema.aiCreditBalance)
-      .where(eq(schema.aiCreditBalance.orgId, orgId))
-      .limit(1);
-
-    if (existing.length > 0) {
-      const newBalance = existing[0].balance + amount;
-      await db
-        .update(schema.aiCreditBalance)
-        .set({ balance: newBalance, updatedAt: new Date().toISOString() })
-        .where(eq(schema.aiCreditBalance.orgId, orgId));
-
-      return newBalance;
-    }
-
-    await db.insert(schema.aiCreditBalance).values({ orgId, balance: amount });
-
-    return amount;
-  } catch (error) {
-    console.error('upsertCreditBalance error:', error);
-    throw new Error('Failed to upsert credit balance');
-  }
-}
