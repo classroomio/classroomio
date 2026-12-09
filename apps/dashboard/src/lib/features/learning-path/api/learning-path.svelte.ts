@@ -14,6 +14,7 @@ import type {
   ListPublicLearningPathsRequest,
   LearningPathsPagination,
   ListLearningPathsRequest,
+  PathDetailRequest,
   PathListFilters,
   PublicLearningPathDetail,
   UpdateLearningPathData,
@@ -47,7 +48,7 @@ export class LearningPathApi extends BaseApiWithErrors {
 
   private loadedPathId = $state<string | null>(null);
   private isPathDirty = $state(false);
-  private inFlightPathRequests = new Map<string, Promise<LearningPathDetail | null>>();
+  private inFlightPathRequests = new Map<string, PathDetailRequest>();
   private pathRequestSeq = 0;
   private courseChangeSeq = 0;
   private listedOrgId: string | null = null;
@@ -88,15 +89,14 @@ export class LearningPathApi extends BaseApiWithErrors {
     this.isForbidden = false;
     this.loadError = null;
 
-    const courseChangeSeqAtStart = this.courseChangeSeq;
-    let fetchPromise = !this.isPathDirty ? this.inFlightPathRequests.get(pathId) : undefined;
-    if (!fetchPromise) {
-      fetchPromise = this.get(pathId);
-      this.inFlightPathRequests.set(pathId, fetchPromise);
+    let pathRequest = !this.isPathDirty ? this.inFlightPathRequests.get(pathId) : undefined;
+    if (!pathRequest) {
+      pathRequest = { promise: this.get(pathId), courseChangeSeq: this.courseChangeSeq };
+      this.inFlightPathRequests.set(pathId, pathRequest);
     }
 
     try {
-      const detail = await fetchPromise;
+      const detail = await pathRequest.promise;
 
       // Only the latest navigation may write shared state; earlier
       // requests resolve for their caller but leave currentPath alone.
@@ -104,7 +104,7 @@ export class LearningPathApi extends BaseApiWithErrors {
         return detail;
       }
 
-      if (detail && this.courseChangeSeq !== courseChangeSeqAtStart) {
+      if (detail && this.courseChangeSeq !== pathRequest.courseChangeSeq) {
         this.isPathDirty = true;
         return this.ensurePath(pathId);
       }
@@ -142,7 +142,7 @@ export class LearningPathApi extends BaseApiWithErrors {
 
       return null;
     } finally {
-      if (this.inFlightPathRequests.get(pathId) === fetchPromise) {
+      if (this.inFlightPathRequests.get(pathId) === pathRequest) {
         this.inFlightPathRequests.delete(pathId);
       }
     }
@@ -347,13 +347,21 @@ export class LearningPathApi extends BaseApiWithErrors {
         const isCurrentPath =
           this.currentPath && (this.currentPath.id === pathId || this.currentPath.publicId === pathId);
         const publishedNow = isCurrentPath && !this.currentPath?.isPublished && result.data.isPublished;
+        const mayHavePublishedCourses = data.isPublished === true && Boolean(result.data.isPublished);
+        const otherPathId = !isCurrentPath ? this.currentPath?.publicId : undefined;
 
         if (this.currentPath && isCurrentPath) {
           this.currentPath = { ...this.currentPath, ...result.data };
         }
 
+        if (mayHavePublishedCourses) {
+          this.markCourseChanged();
+        }
+
         if (publishedNow) {
           await this.refreshPath(pathId);
+        } else if (mayHavePublishedCourses && otherPathId) {
+          await this.refreshPath(otherPathId);
         }
         this.paths = this.paths.map((p) => (p.id === pathId || p.publicId === pathId ? { ...p, ...result.data } : p));
         if (showSuccessToast) {
