@@ -10,6 +10,10 @@ export async function load({ params, fetch }) {
 
     const blog: RawBlogPost = await import(`../../../blog/${params.slug}.md`);
 
+    if (!blog.metadata.published) {
+      error(404, `Could not find ${params.slug}`);
+    }
+
     return {
       content: blog.default,
       meta: blog.metadata,
