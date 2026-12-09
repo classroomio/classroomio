@@ -244,7 +244,7 @@ export async function ensureProfileForAuthUser(
       .insert(schema.profile)
       .values({
         id: user.id,
-        username: `${emailPrefix}${Date.now()}`,
+        username: `${emailPrefix}-${user.id}`,
         fullname: emailPrefix,
         email: user.email,
         isEmailVerified: user.emailVerified,

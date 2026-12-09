@@ -23,7 +23,14 @@ vi.mock('@cio/db/queries/course', () => ({
   getCoursesByGroupIds: vi.fn()
 }));
 
+const TX = vi.hoisted(() => ({ client: 'transaction' }));
+
+vi.mock('@cio/db/drizzle', () => ({
+  db: { transaction: async (callback: (client: unknown) => Promise<unknown>) => callback(TX) }
+}));
+
 vi.mock('@api/services/course/compliance', () => ({
+  emitComplianceEnrollmentEvents: vi.fn(),
   ensureComplianceEnrollmentRecordsForProfiles: vi.fn()
 }));
 
@@ -71,7 +78,10 @@ import { getCourseMemberIdByEmail } from '@cio/db/queries/course/people';
 import { getOrganizationMemberRoleId, getOrganizationMembersByNormalizedEmails } from '@cio/db/queries/organization';
 import { activateOrganizationStudent } from '@api/services/organization/student-activation';
 import { getCoursesByGroupIds } from '@cio/db/queries/course';
-import { ensureComplianceEnrollmentRecordsForProfiles } from '@api/services/course/compliance';
+import {
+  emitComplianceEnrollmentEvents,
+  ensureComplianceEnrollmentRecordsForProfiles
+} from '@api/services/course/compliance';
 import { assertCourseAllowsDirectStudentAdd } from '@api/services/course/path-gate';
 import {
   deleteCourseInvite,
@@ -817,17 +827,21 @@ describe('enrollCourseStudentService', () => {
 
       expect(result).toMatchObject({ status: 'activated', memberId: MEMBER_ID });
       expect(activateOrganizationStudent).toHaveBeenCalledOnce();
-      expect(linkPendingStudentGroupMembers).toHaveBeenCalledWith({
-        organizationId: ORG_ID,
-        email: 'paid@example.com',
-        profileId: STUDENT_PROFILE_ID
-      });
-      expect(getGroupMemberIdByCourseAndProfile).toHaveBeenCalledWith(COURSE_ID, STUDENT_PROFILE_ID);
+      expect(linkPendingStudentGroupMembers).toHaveBeenCalledWith(
+        { organizationId: ORG_ID, email: 'paid@example.com', profileId: STUDENT_PROFILE_ID },
+        TX
+      );
+      expect(getGroupMemberIdByCourseAndProfile).toHaveBeenCalledWith(COURSE_ID, STUDENT_PROFILE_ID, TX);
       expect(addCourseMemberService).not.toHaveBeenCalled();
-      expect(ensureComplianceEnrollmentRecordsForProfiles).toHaveBeenCalledWith([COURSE_ID], [STUDENT_PROFILE_ID]);
+      expect(ensureComplianceEnrollmentRecordsForProfiles).toHaveBeenCalledWith([COURSE_ID], [STUDENT_PROFILE_ID], TX);
     });
 
-    it('creates compliance records for every course it links, not only this one', async () => {
+    it('creates compliance records for every course it links in one transaction, then announces them', async () => {
+      const complianceCreated = [{ id: 'record-1' }, { id: 'record-2' }] as never[];
+      vi.mocked(ensureComplianceEnrollmentRecordsForProfiles).mockResolvedValue({
+        createdCount: 2,
+        createdRecords: complianceCreated
+      });
       vi.mocked(linkPendingStudentGroupMembers).mockResolvedValue([
         { id: MEMBER_ID, groupId: 'group-this' },
         { id: 'member-other', groupId: 'group-other' }
@@ -840,11 +854,13 @@ describe('enrollCourseStudentService', () => {
 
       await enrollCourseStudentService(ORG_ID, ACTOR_ID, courseParam, activatePayload, principal);
 
-      expect(getCoursesByGroupIds).toHaveBeenCalledWith(['group-this', 'group-other']);
+      expect(getCoursesByGroupIds).toHaveBeenCalledWith(['group-this', 'group-other'], TX);
       expect(ensureComplianceEnrollmentRecordsForProfiles).toHaveBeenCalledWith(
         [COURSE_ID, 'course-other'],
-        [STUDENT_PROFILE_ID]
+        [STUDENT_PROFILE_ID],
+        TX
       );
+      expect(emitComplianceEnrollmentEvents).toHaveBeenCalledWith(complianceCreated);
     });
 
     it('activates a member already in a course that has since become path-only', async () => {
@@ -889,11 +905,10 @@ describe('enrollCourseStudentService', () => {
 
       expect(result).toMatchObject({ status: 'already_enrolled', memberId: MEMBER_ID });
       expect(activateOrganizationStudent).not.toHaveBeenCalled();
-      expect(linkPendingStudentGroupMembers).toHaveBeenCalledWith({
-        organizationId: ORG_ID,
-        email: 'paid@example.com',
-        profileId: STUDENT_PROFILE_ID
-      });
+      expect(linkPendingStudentGroupMembers).toHaveBeenCalledWith(
+        { organizationId: ORG_ID, email: 'paid@example.com', profileId: STUDENT_PROFILE_ID },
+        TX
+      );
     });
 
     it('enrolls an active student who is not in the course yet', async () => {

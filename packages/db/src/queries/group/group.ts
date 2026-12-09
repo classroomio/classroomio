@@ -562,9 +562,10 @@ export async function getCourseOrgAdminAccess(
  */
 export const getGroupMemberIdByCourseAndProfile = async (
   courseId: string,
-  profileId: string
+  profileId: string,
+  dbClient: DbOrTxClient = db
 ): Promise<string | null> => {
-  const result = await db
+  const result = await dbClient
     .select({ id: schema.groupmember.id })
     .from(schema.groupmember)
     .innerJoin(schema.course, eq(schema.course.groupId, schema.groupmember.groupId))

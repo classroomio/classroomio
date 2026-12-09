@@ -90,6 +90,7 @@ function queueSelects(pendingInvite: unknown | null, existingByEmail: unknown | 
 
 const enroll = vi.fn();
 const assertStudentCapacity = vi.fn();
+const announceComplianceRecords = vi.fn();
 
 describe('ensureOrgMembership — invite acceptance', () => {
   beforeEach(() => {
@@ -98,9 +99,15 @@ describe('ensureOrgMembership — invite acceptance', () => {
     state.updates = [];
     vi.mocked(markUserAndProfileEmailVerified).mockClear();
     vi.mocked(linkPendingStudentGroupMembers).mockClear();
-    enroll.mockReset().mockResolvedValue({ enrolledCount: 1, skippedPathOnlyCourseIds: [], enrolledPathIds: [] });
+    enroll.mockReset().mockResolvedValue({
+      enrolledCount: 1,
+      skippedPathOnlyCourseIds: [],
+      enrolledPathIds: [],
+      complianceRecords: []
+    });
+    announceComplianceRecords.mockReset().mockResolvedValue(undefined);
     assertStudentCapacity.mockReset().mockResolvedValue(null);
-    setInviteEnrollmentHandler({ enroll, assertStudentCapacity });
+    setInviteEnrollmentHandler({ enroll, assertStudentCapacity, announceComplianceRecords });
   });
 
   it('accepts, checks the student limit, and enrolls through the handler with the inviter as grantor', async () => {
@@ -195,9 +202,19 @@ describe('ensureOrgMembership — invite acceptance', () => {
   });
 
   it('sends a student invite that grants no access through the handler, which links course rows added by email', async () => {
+    const complianceRecords = [{ id: 'record-1' }];
+    enroll.mockResolvedValue({
+      enrolledCount: 0,
+      skippedPathOnlyCourseIds: [],
+      enrolledPathIds: [],
+      complianceRecords
+    });
     queueSelects(invite({ metadata: {} }), { id: 7, profileId: null, email: 'learner@acme.test' });
 
     await ensureOrgMembership(USER_ID, 'Learner@Acme.test', ORG_ID);
+
+    expect(announceComplianceRecords).toHaveBeenCalledWith(complianceRecords);
+    expect(announceComplianceRecords.mock.invocationCallOrder[0]).toBeGreaterThan(enroll.mock.invocationCallOrder[0]);
 
     expect(enroll).toHaveBeenCalledWith(
       tx,
@@ -224,6 +241,7 @@ describe('ensureOrgMembership — invite acceptance', () => {
     await ensureOrgMembership(USER_ID, 'learner@acme.test', ORG_ID);
 
     expect(linkPendingStudentGroupMembers).not.toHaveBeenCalled();
+    expect(announceComplianceRecords).not.toHaveBeenCalled();
   });
 
   it('marks the email verified on acceptance by default, and leaves it alone when told to', async () => {
@@ -238,11 +256,20 @@ describe('ensureOrgMembership — invite acceptance', () => {
     expect(enroll).toHaveBeenCalledTimes(2);
   });
 
-  it('links course rows when claiming an imported student row without an invite', async () => {
+  it('links course rows when claiming an imported student row without an invite, then announces their records', async () => {
+    const complianceRecords = [{ id: 'record-1' }];
+    enroll.mockResolvedValue({
+      enrolledCount: 0,
+      skippedPathOnlyCourseIds: [],
+      enrolledPathIds: [],
+      complianceRecords
+    });
     queueSelects(null, { id: 7, profileId: null, email: 'learner@acme.test' });
     state.selectResults.push([]);
 
     await ensureOrgMembership(USER_ID, 'learner@acme.test', ORG_ID, ROLE.STUDENT);
+
+    expect(announceComplianceRecords).toHaveBeenCalledWith(complianceRecords);
 
     expect(state.updates).toEqual([{ set: expect.objectContaining({ profileId: USER_ID, roleId: ROLE.STUDENT }) }]);
     expect(enroll).toHaveBeenCalledWith(tx, {

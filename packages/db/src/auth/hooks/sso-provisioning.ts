@@ -7,6 +7,7 @@ import { db, type DbOrTxClient } from '@db/drizzle';
 import { markUserAndProfileEmailVerified } from '@db/queries/auth';
 import { linkPendingStudentGroupMembers } from '@db/queries/group';
 import { getInviteEnrollmentHandler } from '../invite-handler';
+import type { TCourseCompletionRecord } from '@db/types';
 import { ROLE } from '@cio/utils/constants';
 import {
   parseCohortIdsFromInviteMetadata,
@@ -18,28 +19,47 @@ const DEFAULT_STUDENT_ROLE_ID = ROLE.STUDENT;
 
 /**
  * Links a student's email-only course memberships through the registered invite handler, which also creates their
- * compliance records, or directly when no handler is registered in this process.
+ * compliance records, or directly when no handler is registered in this process. Returns the records created, for
+ * the caller to announce once its transaction commits.
  */
 async function linkStudentCourseMemberships(
   tx: DbOrTxClient,
   input: { organizationId: string; email: string; profileId: string }
-): Promise<void> {
+): Promise<TCourseCompletionRecord[]> {
   const handler = getInviteEnrollmentHandler();
 
   if (!handler) {
     await linkPendingStudentGroupMembers(input, tx);
 
-    return;
+    return [];
   }
 
-  await handler.enroll(tx, { ...input, courseIds: [], cohortIds: [], pathIds: [], roleId: ROLE.STUDENT });
+  const enrollment = await handler.enroll(tx, {
+    ...input,
+    courseIds: [],
+    cohortIds: [],
+    pathIds: [],
+    roleId: ROLE.STUDENT
+  });
+
+  return enrollment.complianceRecords;
+}
+
+/** Announces compliance records created while provisioning, after their transaction has committed. */
+async function announceComplianceRecords(records: TCourseCompletionRecord[]): Promise<void> {
+  const handler = getInviteEnrollmentHandler();
+
+  if (!handler || records.length === 0) return;
+
+  await handler.announceComplianceRecords(records);
 }
 
 /**
  * Ensure a user is a member of the given organization.
  * If membership exists, no-op. If there's a pending invite, accept it.
  * Otherwise create membership with the given roleId or org's default role.
- * Accepting an invite or claiming an imported row also links the student course memberships added by email.
+ * Accepting an invite or claiming an imported row also links the student course memberships added by email, and
+ * announces the compliance records created for them once the transaction commits.
  * `markEmailVerified: false` leaves the account's email unverified when the invite is accepted.
  */
 export async function ensureOrgMembership(
@@ -112,7 +132,7 @@ export async function ensureOrgMembership(
       return;
     }
 
-    await db.transaction(async (tx) => {
+    const inviteComplianceRecords = await db.transaction(async (tx) => {
       // A new STUDENT row takes a seat; an audience-imported row already holds one.
       if (!existingByEmail && invite.roleId === ROLE.STUDENT && handler) {
         await handler.assertStudentCapacity(orgId, 1, tx);
@@ -152,7 +172,7 @@ export async function ensureOrgMembership(
       }
 
       if (handler && (hasResources || invite.roleId === ROLE.STUDENT)) {
-        await handler.enroll(tx, {
+        const enrollment = await handler.enroll(tx, {
           courseIds,
           cohortIds,
           pathIds,
@@ -162,10 +182,18 @@ export async function ensureOrgMembership(
           roleId: invite.roleId,
           grantedByProfileId: invite.createdByProfileId
         });
-      } else if (invite.roleId === ROLE.STUDENT) {
+
+        return enrollment.complianceRecords;
+      }
+
+      if (invite.roleId === ROLE.STUDENT) {
         await linkPendingStudentGroupMembers({ organizationId: orgId, email: emailLower, profileId: userId }, tx);
       }
+
+      return [];
     });
+
+    await announceComplianceRecords(inviteComplianceRecords);
 
     console.debug('User joined org via invite:', orgId);
     return;
@@ -181,7 +209,7 @@ export async function ensureOrgMembership(
     const defaultRoleId = policy?.defaultRoleId ?? DEFAULT_STUDENT_ROLE_ID;
     const finalRoleId = roleId ?? defaultRoleId;
 
-    await db.transaction(async (tx) => {
+    const claimComplianceRecords = await db.transaction(async (tx) => {
       await tx
         .update(schema.organizationmember)
         .set({
@@ -191,10 +219,12 @@ export async function ensureOrgMembership(
         })
         .where(eq(schema.organizationmember.id, existingByEmail.id));
 
-      if (finalRoleId === ROLE.STUDENT) {
-        await linkStudentCourseMemberships(tx, { organizationId: orgId, email: emailLower, profileId: userId });
-      }
+      if (finalRoleId !== ROLE.STUDENT) return [];
+
+      return linkStudentCourseMemberships(tx, { organizationId: orgId, email: emailLower, profileId: userId });
     });
+
+    await announceComplianceRecords(claimComplianceRecords);
 
     console.debug('User linked to existing org membership row:', orgId);
     return;

@@ -25,7 +25,7 @@ export const ZPublicApiEnrollCourseStudent = z.object({
     .max(200)
     .optional()
     .describe(
-      'With activate: true, the certificate name for a student this call activates. Not applied when they already have a name or belong to another organization.'
+      'With activate: true, the certificate name for a student this call activates. Only replaces a blank or email-prefix name, never on an account in another org.'
     )
 });
 export type TPublicApiEnrollCourseStudent = z.infer<typeof ZPublicApiEnrollCourseStudent>;
