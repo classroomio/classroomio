@@ -9249,7 +9249,8 @@
       "actions_menu_aria": "Acciones de ruta",
       "updated_at": "Actualizado {date}",
       "published": "Publicado",
-      "unpublished": "Inédito"
+      "unpublished": "Inédito",
+      "private": "Privado"
     },
     "course": {
       "part_of": "Parte de",
@@ -9565,11 +9566,16 @@
         "access": "Cuando está desactivado, los estudiantes solo pueden unirse mediante un enlace de invitación o si se les añade desde {people}.",
         "access_people": "Personas",
         "enabled": "Activado",
-        "disabled": "Desactivado"
+        "disabled": "Desactivado",
+        "private_blocked": "Los estudiantes no pueden inscribirse por sí mismos en una ruta privada. Haz pública la ruta para activar esta opción."
+      },
+      "private": {
+        "label": "Ruta privada",
+        "description": "Oculta en tu página de inicio, catálogo y explorar. Los estudiantes no pueden inscribirse por sí mismos; solo se unen con un enlace de invitación o cuando tú los inscribes."
       },
       "publishing": {
         "legend": "Publicación",
-        "desc": "Haz visible esta ruta de aprendizaje para los estudiantes.",
+        "desc": "Haz visible esta ruta de aprendizaje para los estudiantes. Las rutas privadas nunca aparecen en tu página de inicio.",
         "published": "Publicado",
         "unpublished": "No publicado"
       },
@@ -9605,6 +9611,7 @@
         "all": "Todos",
         "published": "Publicados",
         "unpublished": "Inédito",
+        "private": "Privado",
         "no_learners": "Sin alumnos aún",
         "enrollment_1_49": "1–49",
         "enrollment_50_plus": "50+",
@@ -9717,7 +9724,8 @@
       "coming_soon": {
         "title": "{tab} — Próximamente",
         "description": "Esta pestaña del espacio de trabajo estará disponible en la Fase 3. La gestión y configuración del curso son totalmente funcionales en esta versión."
-      }
+      },
+      "private_no_site": "Las rutas privadas no tienen página pública."
     },
     "context_menu": {
       "open": "Abierto",

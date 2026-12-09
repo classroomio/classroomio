@@ -29,6 +29,7 @@ import {
   listLearningPathCourses,
   listLearningPaths,
   listPublicLearningPaths,
+  lockLearningPathPrivacyForUpdate,
   pathHasPrivateCourse,
   revokeLearningPathGrantsForPath,
   updateLearningPath,
@@ -223,18 +224,9 @@ export async function getLearningPathDetail(
     return await db.transaction(async (tx) => {
       const path = await resolveLearningPath(pathId, tx);
       const roleId = orgRoles?.[path.organizationId];
+      const isOpenToOrg = path.isPublished && !path.isPrivate;
 
-      if (roleId === ROLE.ADMIN) {
-        // Org admins can always view
-      } else if (roleId === ROLE.TUTOR) {
-        if (!path.isPublished) {
-          const canView = await isTutorAssigned(path, userId, tx);
-
-          if (!canView) {
-            throw new AppError('Learning path not found', ErrorCodes.LEARNING_PATH_NOT_FOUND, 404);
-          }
-        }
-      } else if (!path.isPublished) {
+      if (roleId !== ROLE.ADMIN && !isOpenToOrg) {
         const member = await getMemberByPathAndProfile(path.id, userId, tx);
 
         if (!member || member.removedAt) {
@@ -329,6 +321,19 @@ export async function updateLearningPathService(
         throw new AppError('Landing page contains disallowed links', ErrorCodes.VALIDATION_ERROR, 400);
       }
 
+      const lockedPrivacy = await lockLearningPathPrivacyForUpdate(path.id, tx);
+      const currentIsPrivate = lockedPrivacy?.isPrivate ?? path.isPrivate;
+      const nextIsPrivate = data.isPrivate ?? currentIsPrivate;
+
+      if (data.selfEnrollment === true && nextIsPrivate) {
+        throw new AppError(
+          'Self-enrollment cannot be enabled while the path is private',
+          ErrorCodes.VALIDATION_ERROR,
+          400,
+          'selfEnrollment'
+        );
+      }
+
       if (data.selfEnrollment === true && (await pathHasPrivateCourse(path.id, tx))) {
         throw new AppError(
           'Self-enrollment cannot be enabled while the path includes private courses',
@@ -341,7 +346,8 @@ export async function updateLearningPathService(
       const needsPublicSlug = data.isPublished === true && !data.slug && !path.slug;
       const slug = needsPublicSlug ? generatePathSlug(data.name ?? path.name) : data.slug;
       const sanitized = sanitizeLearningPathEmailHtml(data);
-      const updated = await updateLearningPath(path.id, { ...sanitized, slug }, tx);
+      const selfEnrollment = nextIsPrivate ? false : sanitized.selfEnrollment;
+      const updated = await updateLearningPath(path.id, { ...sanitized, slug, selfEnrollment }, tx);
 
       if (!updated) {
         throw new AppError('Learning path not found', ErrorCodes.LEARNING_PATH_NOT_FOUND, 404);
@@ -431,7 +437,7 @@ export async function listPublicLearningPathsService(organizationId: string, que
 
 /**
  * Loads a public learning path by organizationId and slug for org-site visitors.
- * Only published paths are visible publicly.
+ * Throws a 404 `AppError` when the path is missing, unpublished or private.
  */
 export async function getPublicLearningPathBySlug(
   organizationId: string,
@@ -441,7 +447,7 @@ export async function getPublicLearningPathBySlug(
     return await db.transaction(async (tx) => {
       const path = await getLearningPathBySlug(organizationId, slug, tx);
 
-      if (!path || !path.isPublished) {
+      if (!path || !path.isPublished || path.isPrivate) {
         throw new AppError('Learning path not found', ErrorCodes.LEARNING_PATH_NOT_FOUND, 404);
       }
 

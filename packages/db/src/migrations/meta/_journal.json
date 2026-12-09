@@ -453,8 +453,15 @@
     {
       "idx": 64,
       "version": "7",
-      "when": 1796748277040,
-      "tag": "0064_plan_model_starter_growth_scale",
+      "when": 1796808244568,
+      "tag": "0064_learning_path_is_private",
+      "breakpoints": true
+    },
+    {
+      "idx": 65,
+      "version": "7",
+      "when": 1796840394462,
+      "tag": "0065_plan_model_starter_growth_scale",
       "breakpoints": true
     }
   ]

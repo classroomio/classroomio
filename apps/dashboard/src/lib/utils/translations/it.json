@@ -9249,7 +9249,8 @@
       "actions_menu_aria": "Azioni del percorso",
       "updated_at": "Aggiornato il {date}",
       "published": "Pubblicato",
-      "unpublished": "Non pubblicato"
+      "unpublished": "Non pubblicato",
+      "private": "Privato"
     },
     "course": {
       "part_of": "Parte di",
@@ -9565,11 +9566,16 @@
         "access": "Se disattivato, gli studenti possono unirsi solo tramite un link di invito o venendo aggiunti da {people}.",
         "access_people": "Persone",
         "enabled": "Abilitata",
-        "disabled": "Disabilitata"
+        "disabled": "Disabilitata",
+        "private_blocked": "Gli studenti non possono iscriversi autonomamente a un percorso privato. Rendi pubblico il percorso per attivare questa opzione."
+      },
+      "private": {
+        "label": "Percorso privato",
+        "description": "Nascosto dalla tua landing page, dal catalogo e da esplora. Gli studenti non possono iscriversi autonomamente; si uniscono solo tramite un link di invito o quando li iscrivi tu."
       },
       "publishing": {
         "legend": "Pubblica percorso",
-        "desc": "Determina se il tuo percorso viene mostrato nella tua pagina di destinazione",
+        "desc": "Determina se il tuo percorso viene mostrato nella tua pagina di destinazione. I percorsi privati non vi compaiono mai.",
         "published": "Pubblicato",
         "unpublished": "Non pubblicato"
       },
@@ -9605,6 +9611,7 @@
         "all": "Tutti",
         "published": "Pubblicati",
         "unpublished": "Non pubblicati",
+        "private": "Privati",
         "no_learners": "Ancora nessuno studente",
         "enrollment_1_49": "1–49",
         "enrollment_50_plus": "50+",
@@ -9717,7 +9724,8 @@
       "coming_soon": {
         "title": "{tab} — Prossimamente",
         "description": "Questa scheda dell'area di lavoro sarà disponibile nella Fase 3. La gestione dei corsi e la configurazione sono pienamente funzionanti in questa versione."
-      }
+      },
+      "private_no_site": "I percorsi privati non hanno una pagina pubblica."
     },
     "context_menu": {
       "open": "Apri",

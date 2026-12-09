@@ -31,7 +31,12 @@ const ZPublicApiPathMemberRole = z
 
 export const ZPublicApiLearningPathsQuery = ZPublicApiPaginationQuery.extend({
   search: z.string().trim().optional().describe('Matches the path name or description.'),
-  status: z.enum(LEARNING_PATH_LIST_STATUS_FILTERS).optional(),
+  status: z
+    .enum(LEARNING_PATH_LIST_STATUS_FILTERS)
+    .optional()
+    .describe(
+      'published or unpublished filters by publish state; private returns only private paths, published or not.'
+    ),
   enrollment: z
     .enum(LEARNING_PATH_LIST_ENROLLMENT_FILTERS)
     .optional()
@@ -73,11 +78,20 @@ export const ZPublicApiUpdateLearningPath = z
     cost: z.number().int().min(0).optional(),
     currency: z.enum(['NGN', 'USD']).optional(),
     sequentialUnlock: z.boolean().optional(),
-    selfEnrollment: z.boolean().optional(),
+    selfEnrollment: z
+      .boolean()
+      .optional()
+      .describe('true is rejected while the path is private or includes a private course.'),
     isPublished: z
       .boolean()
       .optional()
       .describe('Publishing a path with no slug gives it one generated from its name.'),
+    isPrivate: z
+      .boolean()
+      .optional()
+      .describe(
+        'true hides the path from the catalog, landing page and Explore, drops its public page and turns self-enrollment off. false does not turn it back on.'
+      ),
     coverImage: z
       .string()
       .max(2048)

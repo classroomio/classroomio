@@ -35,7 +35,10 @@ export const v1CourseStudentRouter = new Hono()
         401: errorResponses.unauthorized,
         403: studentForbiddenResponse,
         404: { description: 'Course, member or lesson not found, or the course is not published' },
-        409: { description: 'The member has not accepted their invite yet' },
+        409: {
+          description:
+            'The member has not accepted their invite yet; an org admin can enroll them with activate: true on POST /courses/{courseId}/enrollments'
+        },
         429: mcpRateLimitResponse
       }
     }),
@@ -77,7 +80,7 @@ export const v1CourseStudentRouter = new Hono()
         404: { description: 'Course, member, exercise or question not found, or the course is not published' },
         409: {
           description:
-            'The exercise allows one submission and the student already has one, or the member has not accepted their invite yet'
+            'The exercise allows one submission and the student already has one, or the member has not accepted their invite yet (an org admin can activate them)'
         },
         429: mcpRateLimitResponse
       }

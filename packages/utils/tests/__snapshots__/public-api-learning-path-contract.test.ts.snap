@@ -103,6 +103,10 @@ exports[`public API learning path contracts > snapshots the generated JSON schem
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
             "type": "string",
           },
+          "isPrivate": {
+            "description": "Hidden from the landing page, catalog and Explore, with no public page, even when published. Self-enrollment is off. Still listed for the path team.",
+            "type": "boolean",
+          },
           "isPublished": {
             "type": "boolean",
           },
@@ -188,6 +192,7 @@ exports[`public API learning path contracts > snapshots the generated JSON schem
           "description",
           "coverImage",
           "isPublished",
+          "isPrivate",
           "cost",
           "currency",
           "sequentialUnlock",
@@ -412,6 +417,10 @@ exports[`public API learning path contracts > snapshots the generated JSON schem
           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
           "type": "string",
         },
+        "isPrivate": {
+          "description": "Hidden from the landing page, catalog and Explore, with no public page, even when published. Self-enrollment is off. Still listed for the path team.",
+          "type": "boolean",
+        },
         "isPublished": {
           "type": "boolean",
         },
@@ -502,6 +511,7 @@ exports[`public API learning path contracts > snapshots the generated JSON schem
         "description",
         "coverImage",
         "isPublished",
+        "isPrivate",
         "cost",
         "currency",
         "sequentialUnlock",

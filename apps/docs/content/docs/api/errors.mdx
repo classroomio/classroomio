@@ -152,13 +152,25 @@ Status `503`, with `code` `RATE_LIMIT_UNAVAILABLE`. Creating course invites is r
 
 ### Staff can't be enrolled
 
-Status `409`, with `code` `STAFF_CANNOT_ENROLL`, from `POST /courses/{courseId}/enrollments` when the email belongs to an admin or tutor in your organization.
+Status `409`, with `code` `STAFF_CANNOT_ENROLL`, from `POST /courses/{courseId}/enrollments` when the email belongs to an admin or tutor in your organization, or, with `activate: true`, has a pending admin or tutor invite.
 
 **Fix:** Add admins and tutors to the course from the dashboard.
 
 ### Rate limit unavailable
 
 Status `503` with `code` `RATE_LIMIT_UNAVAILABLE`. The Academy analytics query, analytics snapshot, overdue-goal reminder, email-template test-email, and course-invite limiters are fail-closed: when Redis cannot be reached to check the budget, the request is refused instead of going through. Retry once Redis is reachable again. See [Fail-closed limits](/api/rate-limits#fail-closed-limits).
+
+### Student seat limit reached
+
+Status `403`, with `code` `UPGRADE_REQUIRED`, from `POST /courses/{courseId}/enrollments` with `activate: true` when activating the student needs a seat and your plan has none left. This is not the plan-without-API-access error: the same key keeps working for other calls. Activating with a key whose creator is not an org admin returns `403` with `code` `ORG_TEAM_NOT_AUTHORIZED`.
+
+**Fix:** Upgrade the plan or free a seat, then call the endpoint again.
+
+### Member has not accepted their invite
+
+Status `409`, with `code` `CONFLICT`, from the student activity routes (`PUT /courses/{courseId}/members/{memberId}/lessons/{lessonId}/completion` and `POST /courses/{courseId}/members/{memberId}/exercises/{exerciseId}/submissions`) when the course member was added by email and has no ClassroomIO account yet, so there is nowhere to record their progress.
+
+**Fix:** Have an org admin enroll them again with `POST /courses/{courseId}/enrollments` and `activate: true`. The member keeps the same `memberId`.
 
 ### Organization member is archived
 
