@@ -6,6 +6,7 @@ import {
   getMediaUploadOverallProgress,
   pickUploadsToStart,
   resolveMediaUpload,
+  withCanonicalVideoType,
   resolveMediaUploadSizeLimits
 } from './media-upload-utils';
 import type { MediaUploadItem } from './types';
@@ -47,6 +48,13 @@ describe('resolveMediaUpload', () => {
 
   it('rejects AVI when the browser encodes the video', () => {
     expect(resolveMediaUpload(new File(['x'], 'lecture.avi', { type: 'video/x-msvideo' }), true)).toBeNull();
+  });
+
+  it('accepts AVI reported as video/avi when the server encodes the uploaded source', () => {
+    expect(resolveMediaUpload(new File(['x'], 'lecture.avi', { type: 'video/avi' }), false)).toEqual({
+      kind: 'video',
+      mimeType: 'video/x-msvideo'
+    });
   });
 
   it('accepts AVI when the server encodes the uploaded source', () => {
@@ -149,5 +157,25 @@ describe('pickUploadsToStart', () => {
     const items = [queuedVideo(), queuedVideo(), queuedVideo(), queuedVideo(), queuedVideo()];
 
     expect(pickUploadsToStart(items, () => false)).toEqual(items);
+  });
+});
+
+describe('withCanonicalVideoType', () => {
+  it('relabels a video whose browser type the upload API does not accept', () => {
+    const file = new File(['x'], 'lecture.avi', { type: 'video/avi', lastModified: 1 });
+
+    const canonical = withCanonicalVideoType(file);
+
+    expect(canonical.type).toBe('video/x-msvideo');
+    expect(canonical.name).toBe('lecture.avi');
+    expect(canonical.size).toBe(file.size);
+  });
+
+  it('returns the same file when its type is already canonical or it is not a known video', () => {
+    const mp4 = new File(['x'], 'lecture.mp4', { type: 'video/mp4' });
+    const pdf = new File(['x'], 'notes.pdf', { type: 'application/pdf' });
+
+    expect(withCanonicalVideoType(mp4)).toBe(mp4);
+    expect(withCanonicalVideoType(pdf)).toBe(pdf);
   });
 });

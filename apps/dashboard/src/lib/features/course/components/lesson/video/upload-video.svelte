@@ -15,6 +15,7 @@
   import { displaySize } from '@cio/ui/custom/file-drop-zone';
   import type { FileRejectedReason } from '@cio/ui/custom/file-drop-zone';
   import { mediaApi } from '$features/media/api';
+  import { withCanonicalVideoType } from '$features/media/utils';
   import { JobPoller, jobsApi, type MediaJobEnvelope } from '$features/jobs';
   import { onDestroy } from 'svelte';
   import { getResolvedUploadLimits } from '$lib/utils/config/upload-limits-context';
@@ -211,12 +212,13 @@
     }
 
     try {
-      const { url: presignedUrl, fileKey } = await videoUploader.getPresignedUrl(videoFile);
+      const sourceFile = withCanonicalVideoType(videoFile);
+      const { url: presignedUrl, fileKey } = await videoUploader.getPresignedUrl(sourceFile);
 
       const [, thumbnailResult] = await Promise.all([
         videoUploader.uploadFile({
           url: presignedUrl,
-          file: videoFile
+          file: sourceFile
         }),
         mediaUploader.uploadVideoThumbnail(videoFile)
       ]);
@@ -256,7 +258,7 @@
         fileKey,
         videoUrl: formRes.url!,
         fileName: videoFile.name,
-        mimeType: videoFile.type,
+        mimeType: sourceFile.type,
         byteSize: videoFile.size,
         thumbnailUrl,
         durationSeconds: normalizedDurationSeconds

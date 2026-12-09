@@ -25,6 +25,17 @@ export function getMediaUploadAcceptAttribute(encodesInBrowser: boolean): string
 }
 
 /**
+ * Returns `file` labelled with the canonical MIME type the video upload API accepts, or `file` unchanged when it
+ * already has it or is not a known video. Browsers report AVI as `video/avi` and some report MKV with no type.
+ */
+export function withCanonicalVideoType(file: File): File {
+  const canonicalType = resolveFileUploadMimeType(file, MEDIA_UPLOAD_SOURCE_VIDEO_TYPES);
+  if (!canonicalType || canonicalType === file.type) return file;
+
+  return new File([file], file.name, { type: canonicalType, lastModified: file.lastModified });
+}
+
+/**
  * Sorts a picked file into the kind of asset it becomes and the MIME type it uploads with.
  * Returns null when the media library does not accept the file.
  */
