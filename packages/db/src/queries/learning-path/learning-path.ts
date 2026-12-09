@@ -424,9 +424,12 @@ export interface TPublicLearningPathListItem {
   name: string;
   description: string;
   coverImage: string | null;
+  coverImageAlt: string | null;
   cost: number;
   currency: string;
   selfEnrollment: boolean;
+  showDuration: boolean;
+  durationMinutesOverride: number | null;
   landingPage: TLearningPath['landingPage'];
   displayOrder: number | null;
   courseCount: number;
@@ -466,6 +469,8 @@ export interface TPublicLearningPathsOptions {
   search?: string;
   /** Leaves out every path this profile is a member of, finished or not. Removed memberships do not count. */
   excludeMemberProfileId?: string;
+  /** Restricts the list to these paths, e.g. the ones carrying a chosen tag. */
+  pathIds?: string[];
 }
 
 /**
@@ -500,6 +505,10 @@ export async function listPublicLearningPaths(
       )`);
     }
 
+    if (options?.pathIds) {
+      whereConditions.push(options.pathIds.length > 0 ? inArray(schema.learningPath.id, options.pathIds) : sql`false`);
+    }
+
     const page = options?.page && options.page > 0 ? Math.floor(options.page) : 1;
     const limit = options?.limit && options.limit > 0 ? Math.floor(options.limit) : undefined;
 
@@ -517,9 +526,12 @@ export async function listPublicLearningPaths(
             name: schema.learningPath.name,
             description: schema.learningPath.description,
             coverImage: schema.learningPath.coverImage,
+            coverImageAlt: schema.learningPath.coverImageAlt,
             cost: schema.learningPath.cost,
             currency: schema.learningPath.currency,
             selfEnrollment: schema.learningPath.selfEnrollment,
+            showDuration: schema.learningPath.showDuration,
+            durationMinutesOverride: schema.learningPath.durationMinutesOverride,
             landingPage: schema.learningPath.landingPage,
             displayOrder: schema.learningPath.displayOrder,
             createdAt: schema.learningPath.createdAt,

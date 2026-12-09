@@ -68,6 +68,7 @@ import {
   countPublicLearningPaths,
   listPublicLearningPaths
 } from '@cio/db/queries/learning-path';
+import { decoratePublicPathItems, resolvePublicPathTagFilter } from '@api/services/learning-path/learning-path';
 import { getEnrolled } from '@cio/db/queries/enrolled';
 import { getEarnedCertificates } from '@cio/db/queries/certificates';
 import { getAccountPrimary } from '@cio/db/queries/account';
@@ -448,7 +449,8 @@ export async function getRecommendedLearningPaths(orgId: string, userId: string,
  * @param siteName - The organization siteName
  * @param search - Optional text search on name/description
  * @param pagination - Optional page/limit; omitted means the landing-page slice
- * @returns Published learning paths with course counts
+ * @param tags - Optional comma-separated tag slugs
+ * @returns Published, listed learning paths with course counts, tags and duration
  */
 /**
  * The org landing page's hero video, ready for an anonymous visitor to play.
@@ -470,7 +472,8 @@ export async function getPublicLandingHeroVideo(siteName: string): Promise<TPubl
 export async function getPublicLearningPaths(
   siteName: string,
   search?: string,
-  pagination?: { page?: number; limit?: number }
+  pagination?: { page?: number; limit?: number },
+  tags?: string
 ) {
   try {
     const orgId = await resolveOrgIdBySiteNameOrThrow(siteName);
@@ -481,11 +484,13 @@ export async function getPublicLearningPaths(
       : PUBLIC_ORG_LANDING_PAGE_LEARNING_PATH_LIMIT;
     const page = isPaginated ? (pagination.page ?? 1) : 1;
 
-    const result = await listPublicLearningPaths(orgId, { page, limit, search });
+    const pathIds = await resolvePublicPathTagFilter(orgId, tags);
+    const result = await listPublicLearningPaths(orgId, { page, limit, search, pathIds });
     const offset = (result.pagination.page - 1) * result.pagination.limit;
+    const learningPaths = await decoratePublicPathItems(result.data);
 
     return {
-      learningPaths: result.data,
+      learningPaths,
       hasMoreLearningPaths: offset + result.data.length < result.pagination.total,
       total: result.pagination.total,
       page: result.pagination.page,

@@ -17,6 +17,7 @@ import {
   runBindingSideEffects,
   type TInviteFulfilment
 } from './invite-binding';
+import { scheduleEnrollmentRuleSync } from '@api/services/learning-path/progress-sync-jobs';
 
 interface OrgSignupSettings {
   signup?: {
@@ -91,6 +92,8 @@ export async function joinOrganization(userId: string, orgId: string): Promise<J
   // A course team role from a previous membership must not come back on rejoin.
   await scheduleCourseRoleReconcile(orgId, userId);
 
+  scheduleEnrollmentRuleSync({ organizationId: orgId });
+
   const fulfilled = await buildFulfilledSummary(orgId, bindResult);
 
   return {
@@ -114,4 +117,5 @@ async function assertOrganizationOpenForSignup(orgId: string): Promise<void> {
   if (settings?.signup?.inviteOnly) {
     throw new AppError('This organization requires an invitation to join', ErrorCodes.FORBIDDEN, 403);
   }
+
 }

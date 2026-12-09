@@ -27,3 +27,4 @@ export * from './invite-metadata';
 export * from './video-thumbnail';
 export * from './google-drive-link';
 export * from './video-file-type';
+export * from './learning-path-course-rules';

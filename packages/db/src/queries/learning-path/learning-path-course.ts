@@ -2,9 +2,14 @@ import { and, asc, eq, inArray, isNull, lte, sql, type SQL } from 'drizzle-orm';
 
 import { db, type DbOrTxClient } from '@db/drizzle';
 import { INSTRUCTOR_ROLE_LABEL, ROLE } from '@cio/utils/constants';
+import {
+  requirementNeedsExercise,
+  type TLearningPathCourseRequirement,
+  type TLearningPathDueKind
+} from '@cio/utils/functions/learning-path-course-rules';
 
 import * as schema from '../../schema';
-import type { TLearningPath, TLearningPathCourse } from '../../types';
+import type { TLearningPath, TLearningPathCourse, TLearningPathMember } from '../../types';
 
 export interface TLearningPathCourseDetail {
   id: string;
@@ -20,6 +25,8 @@ export interface TLearningPathCourseDetail {
   cost: number;
   currency: string;
   coverImage: string | null;
+  /** Alt text for the course banner; null or empty means decorative. */
+  coverImageAlt: string | null;
   lessonsCount: number;
   exercisesCount: number;
   instructor?: {
@@ -27,6 +34,19 @@ export interface TLearningPathCourseDetail {
     role?: string;
     imgUrl?: string;
   } | null;
+  /** 1-based place among learner-visible slots; null while hidden or unpublished. */
+  learnerPosition: number | null;
+  isActive: boolean;
+  visibility: TLearningPathCourseVisibility;
+  activeSince: string;
+  requirement: TLearningPathCourseRequirement;
+  /** The requirement names an exercise that is no longer in the course; it is evaluated as course completion. */
+  requirementNeedsAttention: boolean;
+  requiredExercise: { id: string; title: string; passThreshold: number | null } | null;
+  dueKind: TLearningPathDueKind;
+  dueDate: string | null;
+  dueDays: number | null;
+  estimatedMinutes: number | null;
 }
 
 export interface TPathCourseAliases {
@@ -69,7 +89,7 @@ export function pathCourseIsLinkedSql(aliases: TPathCourseAliases = PATH_COURSE_
  * cannot disagree.
  */
 export function pathCourseIsActiveSql(aliases: TPathCourseAliases = PATH_COURSE_TABLE_ALIASES): SQL<boolean> {
-  return sql<boolean>`(${pathCourseIsLinkedSql(aliases)} AND COALESCE(${aliases.course}.is_published, false))`;
+  return sql<boolean>`(${pathCourseIsLinkedSql(aliases)} AND ${aliases.link}.is_active AND COALESCE(${aliases.course}.is_published, false))`;
 }
 
 /** The path-course filter for a {@link TPathCourseScope}. */
@@ -82,6 +102,20 @@ export function pathCourseInScopeSql(
     return sql<boolean>`(${pathCourseIsActiveSql(aliases)} AND NOT ${aliases.course}.is_private)`;
 
   return pathCourseIsActiveSql(aliases);
+}
+
+export const LEARNING_PATH_COURSE_VISIBILITIES = ['active', 'hidden', 'course_unpublished'] as const;
+export type TLearningPathCourseVisibility = (typeof LEARNING_PATH_COURSE_VISIBILITIES)[number];
+
+/** Why a linked slot is or is not shown to learners. An unpublished course wins over the slot switch. */
+export function pathCourseVisibilitySql(
+  aliases: TPathCourseAliases = PATH_COURSE_TABLE_ALIASES
+): SQL<TLearningPathCourseVisibility> {
+  return sql<TLearningPathCourseVisibility>`(CASE
+    WHEN NOT COALESCE(${aliases.course}.is_published, false) THEN 'course_unpublished'
+    WHEN NOT ${aliases.link}.is_active THEN 'hidden'
+    ELSE 'active'
+  END)`;
 }
 
 /**
@@ -219,7 +253,19 @@ export async function listLearningPathCourses(
         learningPathId: schema.learningPathCourse.learningPathId,
         courseId: schema.learningPathCourse.courseId,
         order: sql<number>`${pathCoursePositionSql(undefined, scope)}`,
+        learnerPosition: sql<number | null>`${pathCoursePositionSql()}`,
         addedAt: schema.learningPathCourse.addedAt,
+        isActive: schema.learningPathCourse.isActive,
+        visibility: pathCourseVisibilitySql(),
+        activeSince: schema.learningPathCourse.activeSince,
+        requirement: schema.learningPathCourse.requirement,
+        dueKind: schema.learningPathCourse.dueKind,
+        dueDate: schema.learningPathCourse.dueDate,
+        dueDays: schema.learningPathCourse.dueDays,
+        estimatedMinutes: schema.course.estimatedMinutes,
+        requiredExerciseId: schema.exercise.id,
+        requiredExerciseTitle: schema.exercise.title,
+        requiredExercisePassThreshold: schema.exercise.passThreshold,
         title: schema.course.title,
         slug: schema.course.slug,
         description: schema.course.description,
@@ -228,6 +274,7 @@ export async function listLearningPathCourses(
         cost: schema.course.cost,
         currency: schema.course.currency,
         coverImage: schema.course.bannerImage,
+        coverImageAlt: schema.course.bannerImageAlt,
         metadata: schema.course.metadata,
         groupId: schema.course.groupId,
         lessonsCount: lessonsCountSql,
@@ -235,6 +282,13 @@ export async function listLearningPathCourses(
       })
       .from(schema.learningPathCourse)
       .innerJoin(schema.course, eq(schema.learningPathCourse.courseId, schema.course.id))
+      .leftJoin(
+        schema.exercise,
+        and(
+          sql`${schema.exercise.id}::text = ${schema.learningPathCourse.requirement}->>'exerciseId'`,
+          eq(schema.exercise.courseId, schema.learningPathCourse.courseId)
+        )
+      )
       .where(and(eq(schema.learningPathCourse.learningPathId, learningPathId), pathCourseInScopeSql(scope)))
       .orderBy(
         asc(schema.learningPathCourse.order),
@@ -299,14 +353,20 @@ export async function listLearningPathCourses(
 
       const fallback = row.groupId ? (teacherMap.get(row.groupId) ?? null) : null;
       const instructor = (explicit?.name ? explicit : fallback) ?? null;
+      const { requiredExerciseId, requiredExerciseTitle, requiredExercisePassThreshold, ...slot } = row;
+      const requiredExercise = requiredExerciseId
+        ? { id: requiredExerciseId, title: requiredExerciseTitle ?? '', passThreshold: requiredExercisePassThreshold }
+        : null;
 
       return {
-        ...row,
+        ...slot,
         cost: Number(row.cost || 0),
         coverImage: row.coverImage ?? null,
         lessonsCount: Number(row.lessonsCount || 0),
         exercisesCount: Number(row.exercisesCount || 0),
-        instructor
+        instructor,
+        requiredExercise,
+        requirementNeedsAttention: requirementNeedsExercise(row.requirement.kind) && !requiredExercise
       };
     });
   } catch (error) {
@@ -716,5 +776,179 @@ export async function listPathIdsContainingCourse(courseId: string, dbClient: Db
     throw new Error(
       `Failed to list learning paths containing course "${courseId}": ${error instanceof Error ? error.message : 'Unknown error'}`
     );
+  }
+}
+
+export interface TLearningPathCourseSlotPatch {
+  requirement?: TLearningPathCourseRequirement;
+  isActive?: boolean;
+  dueKind?: TLearningPathDueKind;
+  dueDate?: string | null;
+  dueDays?: number | null;
+}
+
+/** A linked slot of a path by course, or null when the course is not linked to the path. */
+export async function getLearningPathCourseSlot(
+  learningPathId: string,
+  courseId: string,
+  dbClient: DbOrTxClient = db
+): Promise<TLearningPathCourse | null> {
+  try {
+    const [row] = await dbClient
+      .select({ slot: schema.learningPathCourse })
+      .from(schema.learningPathCourse)
+      .innerJoin(schema.course, eq(schema.learningPathCourse.courseId, schema.course.id))
+      .where(
+        and(
+          eq(schema.learningPathCourse.learningPathId, learningPathId),
+          eq(schema.learningPathCourse.courseId, courseId),
+          pathCourseIsLinkedSql()
+        )
+      )
+      .limit(1);
+
+    return row?.slot ?? null;
+  } catch (error) {
+    console.error('getLearningPathCourseSlot error:', error);
+    throw new Error(
+      `Failed to get learning path course slot: ${error instanceof Error ? error.message : 'Unknown error'}`
+    );
+  }
+}
+
+/**
+ * Updates a slot's requirement, due settings or visibility. Switching a slot back on restarts its
+ * `activeSince`, which relative due dates count from. Returns null when the slot is not linked.
+ */
+export async function updateLearningPathCourseSlot(
+  slotId: string,
+  patch: TLearningPathCourseSlotPatch,
+  dbClient: DbOrTxClient = db
+): Promise<TLearningPathCourse | null> {
+  try {
+    const reactivated = patch.isActive === true;
+    const activeSince = reactivated
+      ? sql`CASE WHEN ${schema.learningPathCourse.isActive} THEN ${schema.learningPathCourse.activeSince} ELSE now() END`
+      : undefined;
+
+    const [updated] = await dbClient
+      .update(schema.learningPathCourse)
+      .set({ ...patch, ...(activeSince ? { activeSince } : {}) })
+      .where(and(eq(schema.learningPathCourse.id, slotId), isNull(schema.learningPathCourse.removedAt)))
+      .returning();
+
+    return updated ?? null;
+  } catch (error) {
+    console.error('updateLearningPathCourseSlot error:', error);
+    throw new Error(
+      `Failed to update learning path course slot: ${error instanceof Error ? error.message : 'Unknown error'}`
+    );
+  }
+}
+
+/** Whether an exercise belongs to a course, for validating a slot's required exercise. */
+export async function exerciseBelongsToCourse(
+  exerciseId: string,
+  courseId: string,
+  dbClient: DbOrTxClient = db
+): Promise<boolean> {
+  try {
+    const [row] = await dbClient
+      .select({ id: schema.exercise.id })
+      .from(schema.exercise)
+      .where(and(eq(schema.exercise.id, exerciseId), eq(schema.exercise.courseId, courseId)))
+      .limit(1);
+
+    return Boolean(row);
+  } catch (error) {
+    console.error('exerciseBelongsToCourse error:', error);
+    throw new Error(`Failed to check exercise course: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
+}
+
+export interface TMemberPathLinkForCourse {
+  path: TLearningPath;
+  member: TLearningPathMember;
+  /** The slot counts for learners (switched on, course published). */
+  isVisible: boolean;
+}
+
+/**
+ * Every active path the profile is a live member of that links the course, hidden slots included,
+ * with the membership and whether the slot is visible to learners.
+ */
+export async function getMemberPathLinksForCourse(
+  courseId: string,
+  profileId: string,
+  dbClient: DbOrTxClient = db
+): Promise<TMemberPathLinkForCourse[]> {
+  try {
+    const rows = await dbClient
+      .select({
+        path: schema.learningPath,
+        member: schema.learningPathMember,
+        isVisible: pathCourseIsActiveSql()
+      })
+      .from(schema.learningPath)
+      .innerJoin(schema.learningPathCourse, eq(schema.learningPathCourse.learningPathId, schema.learningPath.id))
+      .innerJoin(schema.course, eq(schema.course.id, schema.learningPathCourse.courseId))
+      .innerJoin(schema.learningPathMember, eq(schema.learningPathMember.learningPathId, schema.learningPath.id))
+      .where(
+        and(
+          eq(schema.learningPathCourse.courseId, courseId),
+          pathCourseIsLinkedSql(),
+          eq(schema.learningPathMember.profileId, profileId),
+          isNull(schema.learningPathMember.removedAt),
+          eq(schema.learningPath.status, 'ACTIVE')
+        )
+      );
+
+    return rows.map((row) => ({ path: row.path, member: row.member, isVisible: Boolean(row.isVisible) }));
+  } catch (error) {
+    console.error('getMemberPathLinksForCourse error:', error);
+    throw new Error(
+      `Failed to get member path links for course: ${error instanceof Error ? error.message : 'Unknown error'}`
+    );
+  }
+}
+
+export interface TCourseAuthor {
+  profileId: string;
+  name: string;
+  avatarUrl: string | null;
+}
+
+/** Tutors of each course, oldest first, for showing who made a course. Courses without tutors map to []. */
+export async function getCourseAuthors(
+  courseIds: string[],
+  dbClient: DbOrTxClient = db
+): Promise<Map<string, TCourseAuthor[]>> {
+  const authorsByCourse = new Map<string, TCourseAuthor[]>(courseIds.map((courseId) => [courseId, []]));
+  if (courseIds.length === 0) return authorsByCourse;
+
+  try {
+    const rows = await dbClient
+      .select({
+        courseId: schema.course.id,
+        profileId: schema.profile.id,
+        name: schema.profile.fullname,
+        avatarUrl: schema.profile.avatarUrl
+      })
+      .from(schema.course)
+      .innerJoin(schema.groupmember, eq(schema.groupmember.groupId, schema.course.groupId))
+      .innerJoin(schema.profile, eq(schema.profile.id, schema.groupmember.profileId))
+      .where(and(inArray(schema.course.id, courseIds), eq(schema.groupmember.roleId, ROLE.TUTOR)))
+      .orderBy(asc(schema.groupmember.createdAt));
+
+    for (const row of rows) {
+      if (!row.name) continue;
+
+      authorsByCourse.get(row.courseId)?.push({ profileId: row.profileId, name: row.name, avatarUrl: row.avatarUrl });
+    }
+
+    return authorsByCourse;
+  } catch (error) {
+    console.error('getCourseAuthors error:', error);
+    throw new Error(`Failed to get course authors: ${error instanceof Error ? error.message : 'Unknown error'}`);
   }
 }

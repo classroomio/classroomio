@@ -24,6 +24,8 @@ export { slugifyTagValue };
 
 export interface TTagWithCourseCount extends TTag {
   courseCount: number;
+  /** Learning paths tagged with it; public counts leave out unpublished and private paths. */
+  pathCount: number;
 }
 
 export interface TTagGroupWithTags extends TTagGroup {
@@ -374,7 +376,15 @@ export async function getTagGroupsWithTags(
       db
         .select({
           tag: schema.tag,
-          courseCount: sql<number>`COUNT(DISTINCT ${schema.course.id})`.as('course_count')
+          courseCount: sql<number>`COUNT(DISTINCT ${schema.course.id})`.as('course_count'),
+          pathCount: sql<number>`(
+            SELECT COUNT(*)::int
+            FROM ${schema.learningPathTagAssignment} lpta
+            JOIN ${schema.learningPath} lp ON lp.id = lpta.learning_path_id
+            WHERE lpta.tag_id = ${schema.tag.id}
+              AND lp.status = 'ACTIVE'
+              ${onlyPublishedCourses ? sql`AND lp.is_published AND NOT lp.is_private` : sql``}
+          )`.as('path_count')
         })
         .from(schema.tag)
         .leftJoin(schema.tagAssignment, eq(schema.tag.id, schema.tagAssignment.tagId))
@@ -389,7 +399,8 @@ export async function getTagGroupsWithTags(
     for (const row of tags) {
       const tagWithCount: TTagWithCourseCount = {
         ...row.tag,
-        courseCount: Number(row.courseCount)
+        courseCount: Number(row.courseCount),
+        pathCount: Number(row.pathCount)
       };
 
       const existing = groupedTags.get(row.tag.groupId) ?? [];

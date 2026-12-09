@@ -2,6 +2,7 @@ import type { EmailLocale } from './index';
 
 const localizedSamples: Record<EmailLocale, Record<string, string>> = {
   en: {
+    path_name: 'Example learning path',
     course_name: 'Example course',
     cohort_name: 'Example cohort',
     student_name: 'Alex Student',
@@ -21,6 +22,7 @@ const localizedSamples: Record<EmailLocale, Record<string, string>> = {
     post_content: 'An example course post.'
   },
   hi: {
+    path_name: 'नमूना लर्निंग पाथ',
     course_name: 'नमूना पाठ्यक्रम',
     cohort_name: 'नमूना समूह',
     student_name: 'आरव विद्यार्थी',
@@ -40,6 +42,7 @@ const localizedSamples: Record<EmailLocale, Record<string, string>> = {
     post_content: 'पाठ्यक्रम की एक नमूना पोस्ट।'
   },
   fr: {
+    path_name: "Parcours d'exemple",
     course_name: 'Cours exemple',
     cohort_name: 'Groupe exemple',
     student_name: 'Alex Étudiant',
@@ -59,6 +62,7 @@ const localizedSamples: Record<EmailLocale, Record<string, string>> = {
     post_content: 'Une publication exemple du cours.'
   },
   pt: {
+    path_name: 'Trilha de exemplo',
     course_name: 'Curso de exemplo',
     cohort_name: 'Grupo de exemplo',
     student_name: 'Alex Estudante',
@@ -78,6 +82,7 @@ const localizedSamples: Record<EmailLocale, Record<string, string>> = {
     post_content: 'Uma publicação de exemplo do curso.'
   },
   de: {
+    path_name: 'Beispiel-Lernpfad',
     course_name: 'Beispielkurs',
     cohort_name: 'Beispielgruppe',
     student_name: 'Alex Lernende',
@@ -97,6 +102,7 @@ const localizedSamples: Record<EmailLocale, Record<string, string>> = {
     post_content: 'Ein Beispielbeitrag aus dem Kurs.'
   },
   vi: {
+    path_name: 'Lộ trình học mẫu',
     course_name: 'Khóa học mẫu',
     cohort_name: 'Nhóm mẫu',
     student_name: 'Alex Học viên',
@@ -116,6 +122,7 @@ const localizedSamples: Record<EmailLocale, Record<string, string>> = {
     post_content: 'Một bài đăng mẫu trong khóa học.'
   },
   ru: {
+    path_name: 'Пример учебного пути',
     course_name: 'Пример курса',
     cohort_name: 'Пример группы',
     student_name: 'Алекс Студент',
@@ -135,6 +142,7 @@ const localizedSamples: Record<EmailLocale, Record<string, string>> = {
     post_content: 'Пример публикации в курсе.'
   },
   es: {
+    path_name: 'Ruta de aprendizaje de ejemplo',
     course_name: 'Curso de ejemplo',
     cohort_name: 'Grupo de ejemplo',
     student_name: 'Alex Estudiante',
@@ -154,6 +162,7 @@ const localizedSamples: Record<EmailLocale, Record<string, string>> = {
     post_content: 'Una publicación de ejemplo del curso.'
   },
   pl: {
+    path_name: 'Przykładowa ścieżka nauki',
     course_name: 'Przykładowy kurs',
     cohort_name: 'Przykładowa grupa',
     student_name: 'Alex Uczeń',
@@ -173,6 +182,7 @@ const localizedSamples: Record<EmailLocale, Record<string, string>> = {
     post_content: 'Przykładowy wpis w kursie.'
   },
   da: {
+    path_name: 'Eksempel på læringsforløb',
     course_name: 'Eksempelkursus',
     cohort_name: 'Eksempelgruppe',
     student_name: 'Alex Kursist',
@@ -192,6 +202,7 @@ const localizedSamples: Record<EmailLocale, Record<string, string>> = {
     post_content: 'Et eksempelopslag fra kurset.'
   },
   tr: {
+    path_name: 'Örnek öğrenme yolu',
     course_name: 'Örnek kurs',
     cohort_name: 'Örnek grup',
     student_name: 'Alex Öğrenci',
@@ -211,6 +222,7 @@ const localizedSamples: Record<EmailLocale, Record<string, string>> = {
     post_content: 'Kurstan örnek bir gönderi.'
   },
   it: {
+    path_name: 'Percorso di esempio',
     course_name: 'Corso di esempio',
     cohort_name: 'Gruppo di esempio',
     student_name: 'Alex Studente',
@@ -230,6 +242,7 @@ const localizedSamples: Record<EmailLocale, Record<string, string>> = {
     post_content: 'Un post di esempio del corso.'
   },
   ja: {
+    path_name: 'サンプルのラーニングパス',
     course_name: 'サンプルコース',
     cohort_name: 'サンプルコホート',
     student_name: '山田 花子',

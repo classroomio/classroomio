@@ -35,6 +35,8 @@ export interface TPathJourneyCourse {
   slug: string | null;
   logo: string;
   coverImage: string;
+  /** Alt text for the course banner; empty means decorative. */
+  coverImageAlt: string;
   type: string;
   /** Same rule as the member course cache written by syncPathProgressForMember. */
   status: TPathJourneyCourseStatus;
@@ -84,6 +86,7 @@ type TPathJourneyRow = {
   slug: string | null;
   logo: string | null;
   cover_image: string | null;
+  cover_image_alt: string | null;
   type: string | null;
   lessons_total: number | null;
   lessons_completed: number | null;
@@ -153,7 +156,7 @@ export async function getPathJourney(
       ${latestComplianceCte(profileId)},
       journey_courses AS (
         SELECT tc.course_id, tc."order", tc.added_at,
-          c.title, c.description, c.slug, c.logo, c.banner_image AS cover_image, c.type::text AS type,
+          c.title, c.description, c.slug, c.logo, c.banner_image AS cover_image, c.banner_image_alt AS cover_image_alt, c.type::text AS type,
           cp.lessons_total::int AS lessons_total,
           cp.lessons_completed::int AS lessons_completed,
           cp.exercises_total::int AS exercises_total,
@@ -203,7 +206,7 @@ export async function getPathJourney(
           })} AS is_unlocked
         FROM ordered_courses oc
       )
-      SELECT uc.course_id, uc.position::int AS position, uc.title, uc.description, uc.slug, uc.logo, uc.cover_image, uc.type,
+      SELECT uc.course_id, uc.position::int AS position, uc.title, uc.description, uc.slug, uc.logo, uc.cover_image, uc.cover_image_alt, uc.type,
         uc.lessons_total, uc.lessons_completed, uc.exercises_total, uc.exercises_completed,
         uc.activities_total, uc.activities_completed,
         uc.last_progress_at, uc.has_no_required_items,
@@ -250,6 +253,7 @@ export async function getPathJourney(
           slug: row.slug,
           logo: row.logo ?? '',
           coverImage: row.cover_image ?? '',
+          coverImageAlt: row.cover_image_alt ?? '',
           type: row.type ?? '',
           status: toCourseStatus(isComplete, progress, isUnlocked),
           isUnlocked,

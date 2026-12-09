@@ -89,7 +89,7 @@ type TResolvedChunkMember = { profileId: string; email: string | null; roleId: n
  * Quota check for worker enrollments. Mirrors `assertStudentCapacityOrThrow`
  * minus milestone notifications, which the run sends once after every chunk.
  */
-async function assertBulkStudentCapacity(
+export async function assertBulkStudentCapacity(
   organizationId: string,
   request: StudentSeatRequest,
   tx: DbOrTxClient
@@ -282,7 +282,7 @@ async function createBulkPathInvites(
  * malformed deadline only logs instead of throwing. Keep the two in sync when
  * the enrollment mechanics change.
  */
-async function ensureBulkComplianceRecords(courseIds: string[], profileIds: string[]): Promise<void> {
+export async function ensureBulkComplianceRecords(courseIds: string[], profileIds: string[]): Promise<void> {
   if (courseIds.length === 0 || profileIds.length === 0) {
     return;
   }

@@ -11,7 +11,12 @@ const mocks = vi.hoisted(() => ({
   scheduleCertificationCompletionWork: vi.fn(),
   trackServerEvent: vi.fn(),
   captureServerEvent: vi.fn(),
-  emitWebhookEvent: vi.fn()
+  emitWebhookEvent: vi.fn(),
+  pathCertificatesReplaceCourseCertificate: vi.fn()
+}));
+
+vi.mock('@cio/db/queries/learning-path', () => ({
+  pathCertificatesReplaceCourseCertificate: mocks.pathCertificatesReplaceCourseCertificate
 }));
 
 vi.mock('@cio/db/queries/course/course', () => ({
@@ -120,6 +125,7 @@ describe('evaluateCourseCertification', () => {
     mocks.getCourseCertificationRow.mockResolvedValue(courseRow);
     mocks.claimMemberCompleted.mockResolvedValue(true);
     mocks.claimMemberCertificateEarned.mockResolvedValue(true);
+    mocks.pathCertificatesReplaceCourseCertificate.mockResolvedValue(false);
   });
 
   it('records completion on a plan without certificates, without earning the certificate', async () => {
@@ -185,5 +191,19 @@ describe('evaluateCourseCertification', () => {
     await evaluateCourseCertification(COURSE_ID, PROFILE_ID);
 
     expect(trackedEvents()).toEqual([]);
+  });
+
+  it('records completion but issues no course certificate when a path certificate replaces it', async () => {
+    mocks.getCourseProgress.mockResolvedValue(progressAt(4));
+    mocks.orgHasCertificatesEnabled.mockResolvedValue(true);
+    mocks.pathCertificatesReplaceCourseCertificate.mockResolvedValue(true);
+
+    const result = await evaluateCourseCertification(COURSE_ID, PROFILE_ID);
+
+    expect(mocks.pathCertificatesReplaceCourseCertificate).toHaveBeenCalledWith(COURSE_ID, PROFILE_ID);
+    expect(mocks.claimMemberCompleted).toHaveBeenCalledWith(GROUP_MEMBER_ID, expect.any(String));
+    expect(mocks.claimMemberCertificateEarned).not.toHaveBeenCalled();
+    expect(trackedEvents()).toEqual(['course_completed']);
+    expect(result).toMatchObject({ certificateEarnedAt: null, isNewCompletion: false });
   });
 });

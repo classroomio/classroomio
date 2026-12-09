@@ -555,6 +555,21 @@ export const ZCourseUpdateBase = z.object({
   type: ZCourseType.optional(),
   format: z.enum(['standard']).optional(),
   bannerImage: z.string().optional(),
+  bannerImageAlt: z
+    .string()
+    .trim()
+    .max(300)
+    .nullable()
+    .optional()
+    .describe('Alt text for the banner image; empty or null marks it decorative'),
+  estimatedMinutes: z
+    .number()
+    .int()
+    .min(1)
+    .max(100_000)
+    .nullable()
+    .optional()
+    .describe('Time to complete in minutes shown to learners; null estimates it from the content'),
   logo: z.string().optional(),
   slug: z.string().optional(),
   isPublished: z.boolean().optional(),
@@ -597,6 +612,8 @@ export const ZCourseLandingPageUpdate = z.object({
   heroVideo: ZHeroVideoInput.optional().describe(
     'Hero video: { "url": "https://..." } for a video link, { "assetId": "<uuid>" } for a media library video, or null to remove it'
   ),
+  bannerImageAlt: ZCourseUpdateBase.shape.bannerImageAlt,
+  estimatedMinutes: ZCourseUpdateBase.shape.estimatedMinutes,
   metadata: ZCourseLandingPageMetadataUpdate.optional()
 });
 export type TCourseLandingPageUpdate = z.infer<typeof ZCourseLandingPageUpdate>;

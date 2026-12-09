@@ -126,6 +126,33 @@ export async function setInviteLinkRevoked(
   }
 }
 
+/** Re-enables a link under a new token, so every copy of the old one stops working. */
+export async function rotateInviteLinkToken(
+  target: TInviteLinkTarget,
+  roleId: number,
+  token: { token: string; tokenHash: string }
+): Promise<TInviteLink | null> {
+  try {
+    const [updated] = await db
+      .update(schema.inviteLink)
+      .set({
+        token: token.token,
+        tokenHash: token.tokenHash,
+        isRevoked: false,
+        revokedByProfileId: null,
+        revokedAt: null,
+        updatedAt: new Date().toISOString()
+      })
+      .where(and(targetCondition(target), eq(schema.inviteLink.roleId, roleId)))
+      .returning();
+
+    return updated ?? null;
+  } catch (error) {
+    console.error('rotateInviteLinkToken error:', error);
+    throw new Error(`Failed to rotate invite link: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
+}
+
 export type TInviteLinkWithContext = {
   invite: TInviteLink;
   organization: {

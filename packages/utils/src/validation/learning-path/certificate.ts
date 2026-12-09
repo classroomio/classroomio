@@ -40,6 +40,7 @@ export type TLearningPathCertificateDesign = z.infer<typeof ZLearningPathCertifi
 
 export const ZLearningPathCertificateConfig = z.object({
   isDownloadable: z.boolean().optional(),
+  replacesCourseCertificates: z.boolean().optional(),
   emailMessage: z.string().max(5000).nullable().optional(),
   theme: z.string().optional(),
   design: ZLearningPathCertificateDesign.optional()

@@ -110,7 +110,11 @@ export async function enrollInLearningPath(
           })
         : null;
 
-      const member = await enrollProfileInLearningPath(path, { profileId, roleId: ROLE.STUDENT }, transactionClient);
+      const member = await enrollProfileInLearningPath(
+        path,
+        { profileId, roleId: ROLE.STUDENT, source: 'SELF_ENROLL' },
+        transactionClient
+      );
 
       const studentProfile = await getProfileById(profileId);
       const studentEmail = studentProfile?.email ?? null;

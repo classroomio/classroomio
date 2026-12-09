@@ -1,5 +1,6 @@
 import type { DbOrTxClient } from '@cio/db/drizzle';
 import {
+  addMemberSource,
   enrollBulkMember,
   enrollMember,
   initializeMemberCourseProgress,
@@ -12,7 +13,7 @@ import {
   getUserOrgRolesMap
 } from '@cio/db/queries/organization';
 import { ROLE } from '@cio/utils/constants';
-import type { TLearningPathMember } from '@cio/db/types';
+import type { TLearningPathMember, TLearningPathMemberSourceKind } from '@cio/db/types';
 import { env } from '../../config/env';
 import type { StudentSeatRequest } from '../organization/student-capacity';
 
@@ -47,12 +48,16 @@ export interface EnrollCoreInput {
   email?: string | null;
   roleId: number;
   grantedByProfileId?: string;
+  /** How the member got in; defaults to an admin adding them directly. */
+  source?: TLearningPathMemberSourceKind;
+  /** Required with `source: 'RULE'`. */
+  ruleId?: string;
 }
 
 /**
- * Core enrollment primitive shared by the API sync path and the queued
- * bulk-enroll worker. Ensures org membership (skipping org team members only
- * on self-hosted installs), upserts the path member, initializes progress
+ * Core enrollment primitive shared by the API sync path, the queued
+ * bulk-enroll worker and enrollment rules. Ensures org membership (skipping org team members only
+ * on self-hosted installs), upserts the path member, records how they got in, initializes progress
  * cache, and always grants path courses to STUDENT members. Tutors get the
  * path membership and progress cache but no course grants.
  *
@@ -106,6 +111,8 @@ export async function enrollProfileCore(
   if (!member) {
     return null;
   }
+
+  await addMemberSource({ memberId: member.id, source: input.source ?? 'DIRECT', ruleId: input.ruleId }, tx);
 
   if (member.roleId === ROLE.STUDENT) {
     const orgMemberId = await getOrganizationMemberIdByOrgAndProfile(path.organizationId, input.profileId, tx);

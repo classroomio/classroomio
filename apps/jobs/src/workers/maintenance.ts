@@ -12,6 +12,7 @@ import {
   reconcileLearningPathProgress,
   runLearningPathProgressSyncJob
 } from '@cio/core/services/learning-path/progress-sync';
+import { runEnrollmentRuleSync } from '@cio/core/services/learning-path/enrollment-rule-jobs';
 import {
   countUnreplayedDeadLetterJobsOlderThan,
   listStaleMediaJobs,
@@ -47,6 +48,7 @@ import {
   ZCourseRoleReconcilePayload,
   ZDeadLetterCleanupPayload,
   ZEarlyAdopterClaimReminderPayload,
+  ZLearningPathEnrollmentRuleSyncPayload,
   ZLearningPathProgressReconcilePayload,
   ZLearningPathProgressSyncPayload,
   ZLessonVersionRetentionPayload,
@@ -311,6 +313,13 @@ const worker = new Worker(
       return result;
     }
 
+    if (job.name === JOB_NAMES.maintenance.learningPathEnrollmentRuleSync) {
+      const data = ZLearningPathEnrollmentRuleSyncPayload.parse(job.data ?? {});
+      const result = await runEnrollmentRuleSync(data);
+      log.info('learning-path-enrollment-rule-sync-done', { ...data, ...result });
+      return result;
+    }
+
     if (job.name === JOB_NAMES.maintenance.learningPathProgressReconcile) {
       const data = ZLearningPathProgressReconcilePayload.parse(job.data ?? {});
       const result = await reconcileLearningPathProgress(data);
@@ -408,6 +417,7 @@ const worker = new Worker(
 const MEDIA_JOB_REAP_INTERVAL_MS = 5 * 60 * 1_000;
 const INSTANCE_TELEMETRY_INTERVAL_MS = 7 * 86_400_000;
 const ANALYTICS_ROLLUP_CRON_PATTERN = '0 */2 * * *';
+const LEARNING_PATH_ENROLLMENT_RULE_SYNC_INTERVAL_MS = 15 * 60 * 1_000;
 // BullMQ requires a dedicated connection per Worker; give the Queue its own
 // so the scheduler upsert doesn't piggyback on the worker's blocking client.
 const schedulerConnection = createRedisConnection();
@@ -475,6 +485,16 @@ async function registerSchedulers(): Promise<void> {
     log.info('learning-path-progress-reconcile-scheduler-registered', {
       name: JOB_NAMES.maintenance.learningPathProgressReconcile,
       everyMs: 86_400_000
+    });
+
+    await maintenanceQueue.upsertJobScheduler(
+      'learning-path-enrollment-rule-sync-scheduler',
+      { every: LEARNING_PATH_ENROLLMENT_RULE_SYNC_INTERVAL_MS },
+      { name: JOB_NAMES.maintenance.learningPathEnrollmentRuleSync, data: {} }
+    );
+    log.info('learning-path-enrollment-rule-sync-scheduler-registered', {
+      name: JOB_NAMES.maintenance.learningPathEnrollmentRuleSync,
+      everyMs: LEARNING_PATH_ENROLLMENT_RULE_SYNC_INTERVAL_MS
     });
 
     await maintenanceQueue.upsertJobScheduler(

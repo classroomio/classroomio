@@ -20,7 +20,8 @@ const mocks = vi.hoisted(() => ({
   getActiveOrganizationMemberIdByOrgAndProfile: vi.fn(),
   trackServerEvent: vi.fn(),
   enqueueTransactionalEmail: vi.fn().mockResolvedValue(undefined),
-  enqueueWorkerTemplateEmail: vi.fn().mockResolvedValue(true)
+  enqueueWorkerTemplateEmail: vi.fn().mockResolvedValue(true),
+  evaluateMemberPathCourses: vi.fn()
 }));
 
 const tx = { id: 'test-tx' };
@@ -49,6 +50,10 @@ vi.mock('@cio/db/queries/learning-path', () => ({
   markMemberCompleted: mocks.markMemberCompleted,
   getLearningPathCertificate: mocks.getLearningPathCertificate,
   issueLearningPathCertificate: mocks.issueLearningPathCertificate
+}));
+
+vi.mock('@cio/core/services/learning-path/path-course-state', () => ({
+  evaluateMemberPathCourses: mocks.evaluateMemberPathCourses
 }));
 
 vi.mock('@cio/db/queries/group', () => ({
@@ -111,6 +116,7 @@ const mockPath = {
 
 const mockMember = {
   id: 'm-1',
+  profileId: 'student-1',
   completedAt: null,
   status: 'IN_PROGRESS',
   removedAt: null
@@ -148,9 +154,19 @@ describe('certificate plan gate', () => {
     mocks.transaction.mockImplementation(async (callback: (t: unknown) => Promise<unknown>) => callback(tx));
     mocks.getLearningPathById.mockResolvedValue(mockPath);
     mocks.getMemberByPathAndProfile.mockResolvedValue(mockMember);
-    mocks.listLearningPathCourses.mockResolvedValue([pathCourse('c-1', 1)]);
-    mocks.listCourseIdsWithLiveNonPathGrant.mockResolvedValue(new Set());
     mocks.getCourseCompletionStatsForProfile.mockResolvedValue(courseStats(true));
+    mocks.evaluateMemberPathCourses.mockImplementation(async () => {
+      const stats = await mocks.getCourseCompletionStatsForProfile();
+
+      return [
+        {
+          slot: { id: 's-1', courseId: 'c-1' },
+          pathCourse: { courseId: 'c-1' },
+          isMet: stats.isComplete,
+          isDone: stats.isComplete
+        }
+      ];
+    });
     mocks.getOrganizationById.mockResolvedValue({ id: 'org-1', name: 'Org' });
     mocks.getActiveOrganizationMemberIdByOrgAndProfile.mockResolvedValue(1);
     mocks.markMemberCompleted.mockResolvedValue(true);
