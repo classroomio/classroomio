@@ -31,7 +31,10 @@ import { agentRouter } from '@api/routes/agent';
 import { auth, setInviteEnrollmentHandler } from '@cio/db/auth';
 import { enrollOrganizationInviteUserCore } from '@cio/core/services/organization/invite-enrollment';
 import { assertStudentCapacityOrThrow } from '@api/services/organization/student-limit';
-import { ensureComplianceEnrollmentRecordsForProfiles } from '@api/services/course/compliance';
+import {
+  emitComplianceEnrollmentEvents,
+  ensureComplianceEnrollmentRecordsForProfiles
+} from '@api/services/course/compliance';
 
 setInviteEnrollmentHandler({
   enroll: (tx, params) =>
@@ -40,7 +43,8 @@ setInviteEnrollmentHandler({
       assertCapacity: assertStudentCapacityOrThrow,
       ensureCompliance: ensureComplianceEnrollmentRecordsForProfiles
     }),
-  assertStudentCapacity: assertStudentCapacityOrThrow
+  assertStudentCapacity: assertStudentCapacityOrThrow,
+  announceComplianceRecords: emitComplianceEnrollmentEvents
 });
 import { communityRouter } from '@api/routes/community';
 import { courseRouter } from '@api/routes/course';

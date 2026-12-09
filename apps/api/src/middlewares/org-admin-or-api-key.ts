@@ -2,6 +2,7 @@ import { Context, Next } from 'hono';
 
 import { type ApiErrorResponse, ErrorCodes } from '@api/utils/errors';
 import { env } from '@cio/core/config/env';
+import { secretsMatch } from '@api/utils/secret-compare';
 import { isUserOrgAdmin } from '@cio/db/queries/organization';
 
 export const orgAdminOrApiKeyMiddleware = async (c: Context, next: Next): Promise<void | ApiErrorResponse> => {
@@ -22,7 +23,7 @@ export const orgAdminOrApiKeyMiddleware = async (c: Context, next: Next): Promis
     const user = c.get('user');
     const authHeader = c.req.header('Authorization');
     const apiKey = authHeader?.startsWith('Bearer ') ? authHeader.replace('Bearer ', '').trim() : null;
-    const isApiKeyRequest = Boolean(apiKey && env.PRIVATE_SERVER_KEY && apiKey === env.PRIVATE_SERVER_KEY);
+    const isApiKeyRequest = Boolean(apiKey && env.PRIVATE_SERVER_KEY && secretsMatch(apiKey, env.PRIVATE_SERVER_KEY));
     const actorId = user?.id ?? c.req.header('x-cio-actor-id');
 
     if (!actorId) {

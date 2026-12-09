@@ -7,8 +7,7 @@ vi.mock('@cio/db/queries/agent', () => ({
   getMonthlyTokenUsage: vi.fn(),
   getOrgCreditBalance: vi.fn(),
   insertTokenUsageAndDrainCredits: vi.fn(),
-  summarizePurchases: vi.fn(),
-  upsertCreditBalance: vi.fn()
+  summarizePurchases: vi.fn()
 }));
 
 vi.mock('@cio/db/queries/organization', () => ({

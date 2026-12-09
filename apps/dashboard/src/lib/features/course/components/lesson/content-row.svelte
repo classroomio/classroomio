@@ -83,7 +83,7 @@
     {autoFocus}
   />
 {:else}
-  <div class={cn('w-4/5', containerClass)}>
+  <div class={cn('min-w-0 flex-1', containerClass)}>
     <div class={cn('flex items-center gap-2', rowClass)}>
       {#if showIcon}
         <CourseContentIcon type={item.type} size={iconSize} />

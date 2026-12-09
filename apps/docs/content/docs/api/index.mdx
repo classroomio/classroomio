@@ -1,6 +1,6 @@
 ---
 title: Introduction
-description: A REST API for managing your ClassroomIO organization's audience, team, courses, and cohorts from your own code.
+description: A REST API for managing your ClassroomIO organization's audience, team, courses, cohorts, and learning paths from your own code.
 last_reviewed: '2026-10-23'
 ---
 
@@ -41,8 +41,9 @@ const { data } = await res.json();
 - **[Organization](/api/reference#audience)**: your audience (students) and your team.
 - **[Courses](/api/reference#courses)**: courses and their settings, sections, lessons, exercises, members, invites, submissions, and certificates.
 - **[Cohorts](/api/reference#cohorts)**: cohorts and their members, courses, invites, goals, and newsfeed.
+- **[Learning paths](/api/reference#learning-paths)**: learning paths and their settings, courses, members, invite link, and issued certificates (path analytics is under [Analytics](/api/analytics)). Certificate previews, self-enrollment and a learner's own certificate download stay in the app; `GET /enrolled?kind=learning_path` returns the paths the key creator is enrolled in.
 - **[SCORM](/api/scorm)**: SCORM packages, activities, completion rules and learner results.
-- **[Analytics](/api/analytics)**: Academy, Marketing, and Compliance, plus course, cohort, and student analytics, queries, dashboard snapshots, and students paging.
+- **[Analytics](/api/analytics)**: Academy, Marketing, and Compliance, plus course, cohort, learning path, and student analytics, queries, dashboard snapshots, and students paging.
 - **[Media](/api/reference#public-api-assets)**: video, document and image uploads for lessons, exercises, courses and the organization.
 - **[Connection](/api/reference#connection)**: identify the organization, connection, and acting admin behind any key or OAuth token with `GET /me`.
 - **[Webhook subscriptions](/api/reference#webhook-subscriptions)**: register instant trigger subscriptions for an OAuth-connected app and preview sample events.
@@ -72,6 +73,9 @@ Community questions and answers are managed in the dashboard only. The public AP
   </Card>
   <Card title="Question types" href="/api/question-types" icon="list-checks">
     What each exercise question type id means, and how to send each answer.
+  </Card>
+  <Card title="Lesson block types" href="/api/block-types" icon="layout-panel-top">
+    Every lesson block type, and the fields its `data` object holds.
   </Card>
 </CardGroup>
 

@@ -5290,6 +5290,42 @@
         "confirm_title": "¿Invitar a estudiantes al equipo?",
         "confirm_description": "Estas personas ya son estudiantes de esta organización: {emails}. ¿Quieres invitarlas como {role}? Su rol solo cambiará cuando acepten la invitación.",
         "existing": "Ya forman parte del equipo: {members}. Usa el selector de rol en Miembros del equipo para cambiar su rol."
+      },
+      "members": {
+        "search_placeholder": "Buscar por nombre o correo",
+        "all_roles": "Todos los roles",
+        "tabs": {
+          "all": "Todos",
+          "active": "Activos",
+          "pending": "Pendientes"
+        },
+        "columns": {
+          "member": "Miembro",
+          "role": "Rol",
+          "actions": "Acciones",
+          "last_activity": "Última actividad"
+        },
+        "status": {
+          "active_now": "Activo ahora",
+          "never": "Nunca",
+          "sent": "Enviada {age}"
+        },
+        "select_all": "Seleccionar todos los miembros",
+        "select_row": "Seleccionar {email}",
+        "row_actions": "Acciones para {email}",
+        "revoke_invite": "Revocar invitación",
+        "empty": "Ningún miembro del equipo coincide con tus filtros",
+        "pending_expiry": "Las invitaciones pendientes caducan 7 días después de enviarse. Para enviar una nueva, revoca la invitación y vuelve a invitar a la persona.",
+        "bulk": {
+          "selected": "{count} seleccionados",
+          "clear": "Borrar",
+          "remove": "Eliminar seleccionados"
+        },
+        "remove_confirm": {
+          "title": "¿Eliminar {count, plural, =1 {miembro del equipo} other {# miembros del equipo}}?",
+          "description": "{count, plural, =1 {{email} pierde} other {Estos # miembros pierden}} el acceso a esta organización de inmediato. Puedes volver a invitarlos más tarde.",
+          "confirm": "Eliminar"
+        }
       }
     },
     "ai_credits": {
@@ -5880,6 +5916,13 @@
   "invite": {
     "organization": {
       "page_title": "Únase a {orgName} en ClassroomIO",
+      "heading": "Has sido invitado",
+      "description": "Acepta la invitación a continuación para empezar.",
+      "heading_expired": "Esta invitación ha caducado",
+      "heading_revoked": "Esta invitación fue revocada",
+      "heading_accepted": "Ya te has unido",
+      "heading_invalid": "Esta invitación no es válida",
+      "ask_for_new_invite": "Pide a quien te invitó que te envíe una nueva invitación.",
       "invitation_student": "Has sido invitado a {orgName} como estudiante.",
       "invitation_teacher": "Has sido invitado a {orgName} como profesor.",
       "invitation_admin": "Has sido invitado a {orgName} como administrador.",
@@ -5887,6 +5930,15 @@
       "email_line": "Correo electrónico: {email}",
       "accept_button": "Aceptar invitación",
       "go_to_dashboard": "Ir al panel",
+      "invite_sent_to": "La invitación se envió a",
+      "mismatch": {
+        "title": "Cambia de cuenta para aceptar",
+        "description": "Esta invitación pertenece a otro correo. Inicia sesión con él y te traeremos de vuelta aquí.",
+        "signed_in_as": "Has iniciado sesión como",
+        "stay_signed_in": "Seguir con esta sesión",
+        "switch_account": "Cambiar de cuenta",
+        "footer": "¿Querías unirte con esta cuenta? Pide a quien te invitó que la reenvíe a"
+      },
       "messages": {
         "email_mismatch": "Has iniciado sesión con un correo electrónico diferente al de esta invitación.",
         "expired": "Este enlace de invitación ha caducado.",
@@ -7910,6 +7962,9 @@
     "row": {
       "heading": "Crear un nuevo curso",
       "gallery": "Galería de plantillas",
+      "gallery_options": "Opciones de la galería de plantillas",
+      "hide_gallery": "Ocultar galería",
+      "show_gallery": "Mostrar galería",
       "yours": "Tus cursos",
       "blank": "curso en blanco",
       "blank_subtitle": "Empezar desde cero"

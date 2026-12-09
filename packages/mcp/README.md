@@ -41,7 +41,7 @@ ClassroomIO DB
 
 Remote clients such as Claude and ChatGPT connect to `POST /mcp` on the ClassroomIO API (`https://mcp.classroomio.com` on ClassroomIO cloud, where the Cloudflare Worker maps `/` to `/mcp`). The endpoint is stateless and builds one server per request:
 
-- **Authentication.** A request carries `Authorization: Bearer <credential>`, either an OAuth access token issued for the MCP resource or a `cio_mcp_...` automation key. A missing or invalid credential gets `401` with a `WWW-Authenticate` header that points at `/.well-known/oauth-protected-resource`, which starts the OAuth flow in the client. A credential that was not issued for MCP gets `403`.
+- **Authentication.** A request carries `Authorization: Bearer <credential>`, either an OAuth access token issued for the MCP resource or a `cio_mcp_...` automation key. A missing or invalid credential gets `401` with a `WWW-Authenticate` header that points at `/.well-known/oauth-protected-resource`, which starts the OAuth flow in the client. A credential that was not issued for MCP gets `403`. A `cio_mcp_...` key also gets `401` once its creator is no longer an org admin.
 - **Per-request identity.** Tool calls run in-process against the real `/public-api/v1` routes with the caller's own credential, so scopes, rate limits, plan limits and usage metering apply exactly as for a direct API call. There is no shared client.
 - **Tools.** The same tools as stdio, without `upload_video`, `upload_document` and `upload_scorm_package`.
 - **Accept header.** A missing or partial `Accept` header is treated as `application/json, text/event-stream`. Rejected requests (status 400 or above) are logged on the server.
@@ -126,7 +126,7 @@ Current tools:
 - `get_cohort_invite_link`
 - `create_cohort_invite_link`
 - `set_cohort_invite_link_revoked`
-- Academy analytics (**Analytics → Academy**, plus each course's and cohort's Analytics page):
+- Academy analytics (**Analytics → Academy**, plus each course's, cohort's and learning path's Analytics page):
   - `get_academy_analytics`
   - `list_academy_students`
   - `get_academy_catalog`
@@ -135,6 +135,7 @@ Current tools:
   - `list_course_analytics_students`
   - `get_cohort_analytics`
   - `list_cohort_analytics_students`
+  - `get_learning_path_analytics`
 - Marketing analytics (**Analytics → Marketing**):
   - `get_marketing_analytics`
   - `get_course_marketing_analytics`
@@ -192,7 +193,7 @@ The tools act as the person who created the key, with the same permissions that 
 - Reading the certificate settings and design needs them to be a member of the course (including access through a program) or an org admin.
 - Changing the settings or design, listing who earned the certificate, and downloading a certificate need them to be a course tutor/admin or an org admin.
 
-`get_course_certificate` and `update_course_certificate` return effective settings: stored values with the dashboard's defaults filled in where nothing is stored (`isDownloadable` false, the default design, and so on).
+A signatory's `signatureUrl` must be an http or https URL; other schemes are rejected. `get_course_certificate` and `update_course_certificate` return effective settings: stored values with the dashboard's defaults filled in where nothing is stored (`isDownloadable` false, the default design, and so on).
 
 `update_course_certificate` is a partial update: fields you leave out keep their values, and `null` clears `deadline` or `emailMessage`. `design` is replaced as a whole object, so read it first and send the full design. `deadline` must be an ISO 8601 datetime with a timezone, for example `2026-12-31T23:59:59Z`. Like the dashboard, it needs a paid plan: on the Basic (free) plan it fails with 403 `UPGRADE_REQUIRED`.
 
@@ -259,7 +260,7 @@ They call `/public-api/v1/courses/:id/{sections,lessons,content}` with the key's
 - `create_document_upload` reserves a document (pdf, docx, doc, csv, ipynb, xlsx, xls or py) through `POST /public-api/v1/assets/documents`, from the hosted server or the local one. Send `fileName`, `mimeType` and `byteSize`; it returns `assetId`, `uploadUrl` and `expiresAt`. PUT the file to `uploadUrl` with `Content-Type` equal to `mimeType` and no authorization header. A `byteSize` over the document limit (5 MB by default, `UPLOAD_MAX_DOCUMENT_MB` on self-hosted servers) fails with 413. It needs the `media:write` scope.
 - `create_image_upload` puts an image (jpg, jpeg, png, gif or webp) into ClassroomIO from the hosted server or the local one. Send `purpose`, `fileName`, `mimeType` and `byteSize`; it returns `uploadUrl`, `url` and `expiresAt`. PUT the file to `uploadUrl` with `Content-Type` equal to `mimeType` and no authorization header, then use `url` in an image block, an exercise option's `settings.imageUrl`, a course banner, the organization logo or any other image field. The client has to be able to make that HTTP request itself.
 - Image size limits match the dashboard for each `purpose`: `content` 5 MB (lesson and exercise images), `cover` 0.5 MB (course and dashboard banners, login background, favicon) and `avatar` 2 MB (logos, profile and instructor photos, certificate images). Self-hosted servers change the first two with `UPLOAD_MAX_IMAGE_MB` and `UPLOAD_MAX_LANDING_IMAGE_MB`, and `UPLOAD_MAX_IMAGE_MB` is also the ceiling for `cover` and `avatar`. A larger `byteSize` fails with 413, and the tool needs the `media:write` scope, which MCP keys have by default. Each call costs 1 credit.
-- `update_lesson` also accepts `lessonAt`, the live-session start time as an ISO 8601 timestamp with a UTC offset (`null` clears it). Lessons created with `create_lesson` start with no date, and there is no field for the join link, so set that in the dashboard. Students see a live session, and get reminders, only when the lesson has both a date and a join link; reminders also need a published Live class course.
+- `update_lesson` also accepts `lessonAt`, the live-session start time as an ISO 8601 timestamp with a UTC offset (`null` clears it). `create_lesson` rejects a `sectionId` that belongs to another course with 404. Lessons created with `create_lesson` start with no date, and there is no field for the join link, so set that in the dashboard. Students see a live session, and get reminders, only when the lesson has both a date and a join link; reminders also need a published Live class course.
 
 Course copy, related courses and landing page tools:
 
@@ -345,28 +346,67 @@ Learning path tools:
 - `list_org_learning_paths`
 - `get_learning_path`
 - `create_learning_path`
-- `add_learning_path_courses`
+- `update_learning_path`
 - `update_learning_path_landing_page`
+- `delete_learning_path`
+- `list_learning_path_available_courses`
+- `add_learning_path_courses`
 - `reorder_learning_path_courses`
 - `remove_learning_path_course`
+- `list_learning_path_members`
+- `get_learning_path_member`
+- `add_learning_path_members`
+- `get_learning_path_bulk_enrollment_status`
+- `update_learning_path_member_role`
+- `remove_learning_path_member`
+- `get_learning_path_invite_link`
+- `create_learning_path_invite_link`
+- `set_learning_path_invite_link_revoked`
+- `get_learning_path_analytics`
+- `list_learning_path_certificates`
+- `download_learning_path_certificate`
 
-Path tools work with UUIDs or 8-character public IDs anywhere a path ID goes.
+They call `/public-api/v1/learning-paths`. Path tools work with UUIDs or 8-character public IDs anywhere a path ID goes.
 
 | Tool | Access | Notes |
 | --- | --- | --- |
-| `list_org_learning_paths` | read | paged (`page`, `limit`, `search`); returns `{ data, pagination }` |
-| `get_learning_path` | read | metadata, ordered course IDs, curriculum |
-| `create_learning_path` | write | always created **unpublished**; publish from the dashboard |
-| `add_learning_path_courses` | write | links courses; existing students are granted them |
+| `list_org_learning_paths` | read | paged (`page`, `limit`, `search`, `status`, `enrollment`, `completion`, `sort`, `order`); returns `{ data, pagination }` |
+| `get_learning_path` | read | settings, ordered course IDs, curriculum, student and certificate counts |
+| `create_learning_path` | write | always created **unpublished**; publish with `update_learning_path` |
+| `update_learning_path` | write, idempotent | name, description, slug, price and currency, unlock and enrollment settings, welcome email, certificate, cover image, `isPublished` |
 | `update_learning_path_landing_page` | write, idempotent | landing page copy only |
+| `delete_learning_path` | destructive | revokes the course access the path granted; progress and other enrollments stay |
+| `list_learning_path_available_courses` | read | active courses not yet in the path (PUBLIC-type ones are listed but can't be added; a tutor sees only courses they are a member of); paged |
+| `add_learning_path_courses` | write | `courseIds`, appended in order; existing students are granted them |
 | `reorder_learning_path_courses` | write, idempotent | full ordered course ID list |
-| `remove_learning_path_course` | destructive | unlinks the course; members keep direct access |
+| `remove_learning_path_course` | destructive | unlinks the course; members keep their course access and progress, including access the path granted |
+| `list_learning_path_members` | read | paged (`search`, `roleId`, `status`); returns `{ data, pagination, enrolledTotal }` |
+| `get_learning_path_member` | read | one member with progress in each course; takes the member id, not the profile id |
+| `add_learning_path_members` | write | by `profileId` or `email`, as student (3) or tutor (2); give tutors by `profileId`; more than 50 are normally queued and return `mode: "queued"` with a `jobId`; running out of student seats returns 403 `UPGRADE_REQUIRED`, or, if seats run out while a bulk add runs, the rest are reported in `failed` as `QUOTA_EXCEEDED` |
+| `get_learning_path_bulk_enrollment_status` | read | polls a queued add; wait `nextPollMs` between polls |
+| `update_learning_path_member_role` | write, idempotent | switches between student and tutor |
+| `remove_learning_path_member` | destructive | revokes the course access only the path granted; direct enrollments stay |
+| `get_learning_path_invite_link` | read | the student join link, or null |
+| `create_learning_path_invite_link` | write, idempotent | creates the join link once; repeat calls return it |
+| `set_learning_path_invite_link_revoked` | write, idempotent | disables or re-enables the join link; the URL stays the same |
+| `get_learning_path_analytics` | read | summary, per-course funnel, stuck lessons and exercises, students |
+| `list_learning_path_certificates` | read | issued certificates, newest first, with the member id for downloading |
+| `download_learning_path_certificate` | read | a member's valid certificate as PDF or PNG; needs a plan with certificates |
 
-Scopes: `learning_path:read` for reads, `learning_path:write` for writes.
+Scopes: `learning_path:read` for reads, `learning_path:write` for writes, which includes adding and removing members. `get_learning_path_analytics` needs `analytics:read`. `update_learning_path_landing_page` sends `PATCH /public-api/v1/learning-paths/:pathId`, so it is metered as `update_learning_path` (1 credit).
 
-Who the key acts as: the API key creator must be an org admin or a tutor assigned to the path, otherwise 403. Creating a path is org-admin only. Listing shows org admins every path and tutors only the paths assigned to them. Keys never escalate past their creator's org role.
+Who the key acts as:
 
-Covered: listing, detail, create, course add/remove/reorder, landing page copy. Not covered: path members, publishing, pricing, certificates, analytics — use the dashboard for those.
+- Most path tools need the API key creator to be an org admin or a tutor on the path, otherwise 403.
+- `get_learning_path` also works for any active member of the path (an org tutor who is only a student on an unpublished path gets 404).
+- Creating and deleting a path is org-admin only.
+- Adding, promoting, demoting or removing a tutor needs an org admin.
+- Listing shows org admins every path and tutors only the paths they are a tutor on.
+- Certificate settings on `update_learning_path` and `download_learning_path_certificate` need a plan with certificates, otherwise 403 `UPGRADE_REQUIRED`.
+
+Keys never escalate past their creator's org role.
+
+Not covered, on purpose: certificate previews (UI-only), and a learner's own actions such as self-enrolling or downloading their own certificate. A key acts as its creator, an admin or tutor.
 
 ## Auth Model
 
@@ -385,9 +425,9 @@ The MCP package never decides permissions.
 
 Course member and invite tools call the public API (`/public-api/v1/courses/:id/members`, `/public-api/v1/courses/:id/enrollments` and `/public-api/v1/courses/:id/invites`) and need the key's `course:member:read` / `course:member:write` scopes. The course tools call the public API too: `list_org_courses`, `get_course_structure` and `get_course_settings` need `course:read`, and `create_course`, `publish_course`, `unpublish_course`, `update_course_settings` and `set_course_private` need `course:write`; `set_course_private` sends just `isPrivate` to `PUT /public-api/v1/courses/:id`, so it also needs `course:tag:write` and is metered with `set_course_tags` (1 credit). MCP keys have both scopes by default. `update_course_landing_page` calls an internal endpoint with its own scopes. Both kinds count toward the same MCP rate limits. `list_course_members` takes the dashboard People page's filters and sort (`progress`, `membership`, `enrolledWithin`, `lastLoginBefore`, `certificateEarned`, `sortBy`, `sortOrder`).
 
-Course member and invite tools act as the person who created the API key, with the same rule as the dashboard's People and Invites pages: the key creator must be a tutor/admin of the course or an org admin. Adding a member by `profileId` or email requires that person to already be in the organization; adding someone already in the course fails with 409. Adding a member by email, or enrolling one with `enroll_course_student`, fails with 409 `ORG_MEMBER_ARCHIVED` when that email belongs to an archived organization member; restore them in the dashboard first. `enroll_course_student` takes an email instead: it adds an existing organization student, invites someone new with a single-use invite, and changes nothing when the student is already enrolled or invited. It refuses admin and tutor emails with 409. Each new invite it creates counts toward the same 60-per-hour budget as `create_course_invite`.
+Course member and invite tools act as the person who created the API key, with the same rule as the dashboard's People and Invites pages: the key creator must be a tutor/admin of the course or an org admin. Adding a member by `profileId` or email requires that person to already be in the organization; adding someone already in the course fails with 409. Adding a member by email, or enrolling one with `enroll_course_student`, fails with 409 `ORG_MEMBER_ARCHIVED` when that email belongs to an archived organization member; restore them in the dashboard first. `enroll_course_student` takes an email instead: it adds an existing organization student, invites someone new with a single-use invite, and changes nothing when the student is already enrolled or invited. It refuses admin and tutor emails with 409. Each new invite it creates counts toward the same 60-per-hour budget as `create_course_invite`. With `activate: true`, which only an org admin may set, it sends no invite email and makes the student active at once so their progress can be recorded: it adds them to the audience, links an existing ClassroomIO account to the organization as a student, or creates an account with no password and an unverified email and accepts their organization invite for them when the email has none, and attaches course memberships added by email before they had an account. It returns `activated` when the call made them active. Pass `name` with `activate` to set the name shown on certificates for a student this call activates; it only fills in a name that is empty or still the part of the email before the @, and is ignored for a student who was already active or whose account also belongs to another organization. Without `name`, the name an admin entered for them in the dashboard's Audience import is used under the same conditions (`POST /public-api/v1/audience` and `add_audience_member` cannot set one), else a new account keeps the part of the email before the @. Sending `name` without `activate` fails with 400 `VALIDATION_ERROR`. The student can sign in later with a password reset. `sendEmail` still controls the course welcome email, sent when the call adds a new course membership. Activating someone new, or someone whose invite expired or was revoked, takes a student seat and fails with 403 `UPGRADE_REQUIRED` when the plan has none left. Activating does not count toward the invite budget. A course set to **Enroll only in Learning Path** refuses `activate` with 400 `VALIDATION_ERROR` for someone not already in it, before anyone is activated or takes a seat; enroll them in the learning path instead.
 
-Cohort tools call the public API (`/public-api/v1/cohorts/...`) and need the key's `cohort:read` (reads) and `cohort:write` (everything else) scopes, which MCP keys have by default. Analytics tools call `/public-api/v1/analytics/...`, `/public-api/v1/courses/{courseId}/analytics/...`, `/public-api/v1/cohorts/{cohortId}/analytics/...`, `/public-api/v1/organization/overview` and `/public-api/v1/audience/{profileId}/analytics`, and need `analytics:read`, also on by default. Audience and team tools call `/public-api/v1/audience/...` and `/public-api/v1/team/...` and need `audience:read` / `audience:write` and `team:read` / `team:write`, also on by default. Email template tools call `/public-api/v1/organization/email-templates/...` and need `organization:read` / `organization:write`, also on by default. Domain tools call `/public-api/v1/organization/domain/...` and need `organization:read` (reads) and `organization:domain:write` (everything else), also on by default. MCP keys don't get `public_api:*`, so the only public API routes they can reach are the course list and course create (`GET` and `POST /public-api/v1/courses`, with `course:read` and `course:write`), a course's structure (`GET /public-api/v1/courses/:id/structure`), a single course and its related courses (`GET /public-api/v1/courses/:id` and `/related`, with `course:read`), the identity route (`GET /public-api/v1/me`, no scope needed), publish and unpublish (`POST /public-api/v1/courses/:id/publish` and `/unpublish`, with `course:write`), the cohort, course member and invite, course certificate, course settings (`GET` and `PATCH /public-api/v1/courses/:id/settings`, with `course:read` and `course:write`), course section, lesson and content, course clone, course template, course exercise and exercise template, course submission and marks, student activity, asset and image upload, analytics, audience, team, organization customization, email template, landing page and domain, and tag routes, plus a course update that sends only `tagIds` or `addTagIds`, or only `isPrivate` (`set_course_private`, which needs `course:write` and `course:tag:write`). `update_course_landing_page` calls an internal endpoint and uses its own scopes.
+Cohort tools call the public API (`/public-api/v1/cohorts/...`) and need the key's `cohort:read` (reads) and `cohort:write` (everything else) scopes, which MCP keys have by default. Analytics tools call `/public-api/v1/analytics/...`, `/public-api/v1/courses/{courseId}/analytics/...`, `/public-api/v1/cohorts/{cohortId}/analytics/...`, `/public-api/v1/learning-paths/{pathId}/analytics`, `/public-api/v1/organization/overview` and `/public-api/v1/audience/{profileId}/analytics`, and need `analytics:read`, also on by default. Audience and team tools call `/public-api/v1/audience/...` and `/public-api/v1/team/...` and need `audience:read` / `audience:write` and `team:read` / `team:write`, also on by default. Email template tools call `/public-api/v1/organization/email-templates/...` and need `organization:read` / `organization:write`, also on by default. Domain tools call `/public-api/v1/organization/domain/...` and need `organization:read` (reads) and `organization:domain:write` (everything else), also on by default. MCP keys don't get `public_api:*`, so the only public API routes they can reach are the course list and course create (`GET` and `POST /public-api/v1/courses`, with `course:read` and `course:write`), a course's structure (`GET /public-api/v1/courses/:id/structure`), a single course and its related courses (`GET /public-api/v1/courses/:id` and `/related`, with `course:read`), the identity route (`GET /public-api/v1/me`, no scope needed), publish and unpublish (`POST /public-api/v1/courses/:id/publish` and `/unpublish`, with `course:write`), the cohort, course member and invite, course certificate, course settings (`GET` and `PATCH /public-api/v1/courses/:id/settings`, with `course:read` and `course:write`), course section, lesson and content, course clone, course template, course exercise and exercise template, course submission and marks, student activity, asset and image upload, analytics, audience, team, organization customization, email template, landing page and domain, and tag routes, the learning path routes (`/public-api/v1/learning-paths/...`, with `learning_path:read` and `learning_path:write`, also on by default), plus a course update that sends only `tagIds` or `addTagIds`, or only `isPrivate` (`set_course_private`, which needs `course:write` and `course:tag:write`). `update_course_landing_page` calls an internal endpoint and uses its own scopes.
 
 Cohort tools act as the person who created the API key and follow the same rules as the dashboard:
 
@@ -408,7 +448,7 @@ Audience and team tools act as the key creator:
 
 - Every audience and team tool needs the key creator to be an org admin, the same as the dashboard's Audience and Team settings pages.
 - `update_team_member` switches a member between admin and tutor with `roleId` (1 or 2). The key creator cannot change their own role, and the organization must keep at least one admin. Demoting an admin to tutor also revokes the OAuth connections they authorized in the organization, such as Zapier, and deletes the webhook subscriptions those connections created. When the role changes, the member is emailed the previous and new role and who changed it (not when the role is unchanged or the member has not joined yet).
-- `update_audience_member` and `update_team_member` take `name`, `username`, `avatarUrl` and `locale` to change a joined member's profile, with the same rules as Settings → Profile, except that `avatarUrl` must be an http or https URL. A taken username is refused. The profile is shared, so a change shows in every organization that person belongs to, and the person is emailed which fields changed. Email and password stay with the person. On a member who has not accepted their invite yet, `update_audience_member` takes `email` to correct the address instead.
+- `update_audience_member` and `update_team_member` take `name`, `username`, `avatarUrl` and `locale` to change a joined member's profile, with the same rules as Settings → Profile, except that `avatarUrl` must be an http or https URL. A taken username is refused. The profile is shared across organizations, so these fields can be changed only for a person who belongs to no other organization (otherwise 403); only they can change their own profile. The key creator's own profile is always allowed. The person is emailed which fields changed. Email and password stay with the person. On a member who has not accepted their invite yet, `update_audience_member` takes `email` to correct the address instead.
 - `remove_audience_member` and `remove_team_member` delete the organization membership; the person keeps their account. `remove_audience_member` also deletes the student's course and cohort memberships in the organization. The key creator cannot remove themselves, and the organization must keep at least one admin.
 - `set_audience_status` calls `POST /public-api/v1/audience/bulk-status` to archive or unarchive up to 500 students by `memberIds` or `emails`, and needs `confirm: true`. Archived students lose course and cohort access and keep their progress and cohort memberships; archiving also frees their plan seat. Unarchiving takes their seats back, and is refused with `UPGRADE_REQUIRED` when it would go over the plan's student limit. It returns one row per id or email: `changed`, `already_in_state` or `not_found`.
 - When a tool call fails in the API, the result has `isError: true` and its text is JSON with the API's `error`, `code` (for example `UPGRADE_REQUIRED`), `status` and, for a validation error, `field`.
@@ -444,13 +484,14 @@ Domain tools act as the key creator, who must be an org admin, the same as the d
 
 Analytics read tools are read-only, cost no credits, and act as the key creator. They mirror the **Analytics** menu in the dashboard: each tool is named after the page it reads.
 
-Academy tools (**Analytics → Academy** and each course's and cohort's Analytics page):
+Academy tools (**Analytics → Academy** and each course's, cohort's and learning path's Analytics page):
 
 - `get_academy_catalog` lists the sources, metrics, dimensions and filters you can query; the key creator must be an org admin or tutor. Call it first to choose a source, metrics and filters.
-- `query_academy_analytics` runs one query for a cohort, course or organization scope. The key creator must be an org admin, who can read any scope in their org, or a cohort admin or tutor for cohort scope, or a course admin or tutor for course scope. It takes `limit` (1-1000, default 25) and `page` (1-4000, default 1), and returns `{ data: { columns, rows }, meta, pagination }`.
+- `query_academy_analytics` runs one query for a cohort, course, learning path or organization scope. The key creator must be an org admin, who can read any scope in their org, or a cohort admin or tutor for cohort scope, a course admin or tutor for course scope, or a tutor on the path for path scope. It takes `limit` (1-1000, default 25) and `page` (1-4000, default 1), and returns `{ data: { columns, rows }, meta, pagination }`.
 - `get_academy_analytics` returns the organization's Academy dashboard snapshot with the first page of every visible widget; the key creator must be an org admin. `get_course_analytics` and `get_cohort_analytics` return the same snapshot for one course (a course tutor/admin or an org admin) or one cohort (a cohort tutor/admin or an org admin). They take optional `exerciseId`, `range` (`all`, `7d`, `30d` or `90d`) and `breakdown` (`courses` or `cohorts`; cohort scope ignores it); the organization and cohort tools also take `courseId` to focus the per-course widgets. The students table is served by the students tools instead of inside the snapshot.
+- `get_learning_path_analytics` returns a path's summary, per-course funnel, stuck lessons and exercises, and students, with the students inside the response; the key creator must be a tutor on the path or an org admin. It takes only the path id and no snapshot filters.
 - `list_academy_students`, `list_course_analytics_students` and `list_cohort_analytics_students` list the students of the organization, a course or a cohort with progress, score, status and last login (the last day the student used this organization), with `page` and `limit` (default 20, max 100). They take `sort` (`status`, `name`, `progress`, `score` or `lastLogin`) with an optional `dir`, `search`, `status` and `isOverdue`; the organization and cohort tools also take `courseId`.
-- Results are cached per scope and spec hash for 30 seconds (60 seconds for the organization), except a query or students search that uses free-text `search`, which always reads fresh. For queries, `meta.generatedAt` says when the result was computed and `meta.cached` says whether it came from the cache. For snapshots, top-level `generatedAt` says when the snapshot was assembled, not when its cached widget results were computed. The students tools return `{ data, pagination }` with no freshness metadata. `meta.range` (queries) and each widget's spec range (snapshots) report the range actually used (the Free plan sees at most the last 7 days).
+- Academy, course and cohort results are cached per scope and spec hash for 30 seconds (60 seconds for the organization), except a query or students search that uses free-text `search`, which always reads fresh. `get_learning_path_analytics` is not cached and always reads fresh. For queries, `meta.generatedAt` says when the result was computed and `meta.cached` says whether it came from the cache. For snapshots, top-level `generatedAt` says when the snapshot was assembled, not when its cached widget results were computed. The students tools return `{ data, pagination }` with no freshness metadata. `meta.range` (queries) and each widget's spec range (snapshots) report the range actually used (the Free plan sees at most the last 7 days).
 - `query_academy_analytics` and the snapshot tools count against fixed per-key budgets (60 queries and 20 snapshots per minute) and are refused with 503 when the limit cannot be checked.
 
 Marketing tools (**Analytics → Marketing**):
@@ -746,7 +787,7 @@ Expected tool sequence:
 
 Result:
 
-- a learning path is created unpublished (publish it from the dashboard)
+- a learning path is created unpublished (publish it with `update_learning_path`)
 - courses are linked in order
 
 ### Flow 9: Add courses to a live learning path
@@ -761,9 +802,29 @@ Expected tool sequence:
 
 1. Agent calls `list_org_learning_paths` if it needs to resolve the path ID by name.
 2. Agent calls `get_learning_path` to see the current order.
-3. Agent calls `add_learning_path_courses` (appends; members are granted the added courses).
+3. Agent calls `add_learning_path_courses` (appends; students in the path are granted the added courses).
 4. Agent calls `reorder_learning_path_courses` if the new course belongs earlier in the sequence.
 5. Agent calls `update_learning_path_landing_page` for the public copy.
+
+### Flow 10: Enroll a team in a learning path
+
+User says:
+
+```text
+Enroll everyone on this list in the Python Pro path and send me the join link for latecomers.
+```
+
+Expected tool sequence:
+
+1. Agent calls `list_org_learning_paths` to resolve the path ID by name.
+2. Agent calls `add_learning_path_members` with each email and `roleId` 3. People without an account get an invite.
+3. If the result has `mode: "queued"` (more than 50 people), agent polls `get_learning_path_bulk_enrollment_status` with the `jobId`, waiting `nextPollMs` between calls.
+4. Agent calls `create_learning_path_invite_link`. If the response has `isRevoked: true`, the agent calls `set_learning_path_invite_link_revoked` with `isRevoked: false`, then shares `inviteLink`.
+
+Result:
+
+- students are enrolled and granted the path's courses
+- a reusable join link exists for anyone added later
 
 ## Input Contract Notes
 

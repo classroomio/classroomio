@@ -190,3 +190,15 @@ Do not end the run before one of exactly two terminal states: (a) all Phase 6 ar
 8. Re-reporting carried same-source prior confirmed records or using them as exemplars that anchor the hunt.
 9. Assigning severity to `needs_validation` records.
 10. Writing the report before independent verification or letting prose and JSON disagree.
+
+## ClassroomIO project rules
+
+These repository-specific classes apply to every review in guidance mode. A generic checklist missed them before. Run each one as a search over the whole repo, not over the diff.
+
+1. **Value writers.** For each table holding value (`ai_credit_balance`, `ai_credit_purchase`, `organization_plan`, limits), list every route and service that writes it. Each writer must be server-key-only (provider callback) or be a spend that is bounded and metered. A route an org admin can call that adds credits, plan or limits is a critical finding: any user can create an org and become its admin.
+2. **Guard matches caller.** `authOrApiKeyMiddleware` accepts a plain session. It is wrong on any route whose real caller is the server. `orgAdminMiddleware` proves the caller administers that org, not that they may change platform-level value.
+3. **Session-readable tenant data.** Any route behind `authMiddleware` or `authOrApiKeyMiddleware` that queries organizations, plans or members without a filter bound to the caller leaks every tenant.
+4. **Ids from the request.** For every `sectionId`, `lessonId`, `assetId`, `jobId`, `runId` or `scopeId` taken from path, query or body, check the same query ties it to the caller's org or course. Verifying only the `cio-org-id` header is not enough.
+5. **Server-key confused deputy.** Dashboard `+server.ts` routes that call the API with the server key must authorize the caller's role themselves: membership is not admin.
+6. **Key and token lifecycle.** Static keys outlive role changes unless revoked. Plan gates checked only at creation are bypassed by downgrading.
+7. **Unauthenticated cost.** Public routes that send email or call a paid third party need a rate limit that is keyed per target as well as per IP.

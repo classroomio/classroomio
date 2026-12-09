@@ -41,8 +41,9 @@ import { resolveLessonVideos } from './videos';
 
 export function toPublicLessonBlock(block: LessonBlock) {
   const { key: _storageKey, ...data } = block.data as Record<string, unknown> & { key?: string };
+  const content = block.type === 'note' ? { contents: block.contents } : data;
 
-  return { ...block, data };
+  return { ...block, data: content };
 }
 
 function assertSingleAnchor(anchor: { beforePlacementId?: string; afterPlacementId?: string }) {

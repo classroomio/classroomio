@@ -49,7 +49,10 @@ vi.mock('@cio/db/queries/organization', () => ({
 }));
 
 vi.mock('@cio/db/queries/course', () => ({ getCourseGroupIds: vi.fn() }));
-vi.mock('@cio/db/queries/group', () => ({ enrollUsersInCourseGroups: vi.fn() }));
+vi.mock('@cio/db/queries/group', () => ({
+  enrollUsersInCourseGroups: vi.fn(),
+  linkPendingStudentGroupMembers: vi.fn().mockResolvedValue([])
+}));
 vi.mock('@cio/core/utils/redis/org-stats-cache', () => ({ invalidateOrgStats: vi.fn() }));
 vi.mock('@cio/db/queries/cohort', () => ({
   addCohortMember: vi.fn(),

@@ -1,5 +1,6 @@
 import * as z from 'zod';
 
+import { ZHttpUrl } from '../shared/http-url';
 import { ZPublicApiCourseParam } from './course';
 import { ZPublicApiPaginationQuery } from './pagination';
 
@@ -9,7 +10,7 @@ export const ZPublicApiCertificateSignatory = z.object({
   name: z.string().max(80).default(''),
   role: z.string().max(80).default(''),
   enabled: z.boolean().default(true),
-  signatureUrl: z.url().optional()
+  signatureUrl: ZHttpUrl.optional()
 });
 
 export const ZPublicApiVerifyAnchor = z.enum(['top-left', 'top-right', 'bottom-left', 'bottom-right']);

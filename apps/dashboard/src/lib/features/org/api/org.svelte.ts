@@ -48,7 +48,6 @@ import type {
   TAssignAudienceCourses,
   TAudienceInviteByEmail,
   TCreateOrganization,
-  TGetOrganizations,
   TCourseReorder,
   TBulkAudienceAction,
   TImportAudienceMembersInput,
@@ -472,37 +471,6 @@ class OrgApi extends BaseApiWithErrors {
   }
 
   /**
-   * Gets current organization by siteName or custom domain
-   * @param siteName Organization site name or custom domain
-   * @param isCustomDomain Whether the siteName is a custom domain
-   * @returns Organization data or null if not found
-   */
-  async getOrgBySiteName(siteName: string, isCustomDomain = false) {
-    const query: TGetOrganizations = { siteName };
-    if (isCustomDomain) {
-      query.customDomain = siteName;
-      query.isCustomDomainVerified = true;
-    }
-
-    const result = await this.execute<typeof classroomio.organization.$get>({
-      requestFn: () =>
-        classroomio.organization.$get({
-          query
-        }),
-      logContext: 'fetching organization',
-      onSuccess: (response) => {
-        if (!response.data || !Array.isArray(response.data) || response.data.length === 0) {
-          return;
-        }
-
-        orgs.set(response.data);
-      }
-    });
-
-    return result?.data?.[0] ?? null;
-  }
-
-  /**
    * Creates a new organization with the current user as owner
    * @param fields Organization creation data (name, siteName)
    */
@@ -792,16 +760,19 @@ class OrgApi extends BaseApiWithErrors {
    * Removes a team member from the organization
    *
    * @param memberId Member ID to remove
+   * @param options.refresh Reload the team after removal; pass false when the caller refreshes once after a batch
    */
-  async removeTeamMember(memberId: number) {
+  async removeTeamMember(memberId: number, options: { refresh?: boolean } = {}) {
+    const { refresh = true } = options;
+
     return this.execute<DeleteTeamRequest>({
       requestFn: () =>
         classroomio.organization.team[':memberId'].$delete({
           param: { memberId: memberId.toString() }
         }),
       logContext: 'removing team member',
-      onSuccess: () => {
-        this.getOrgTeam();
+      onSuccess: async () => {
+        if (refresh) await this.getOrgTeam();
       },
       onError: (result) => {
         snackbar.error(result.message);
