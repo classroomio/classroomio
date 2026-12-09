@@ -5292,7 +5292,7 @@
         "existing": "Estas pessoas já fazem parte da equipe: {members}. Use o seletor de função em Membros da equipe para alterar a função delas."
       },
       "members": {
-        "search_placeholder": "Pesquisar por e-mail",
+        "search_placeholder": "Pesquisar por nome ou e-mail",
         "all_roles": "Todas as funções",
         "tabs": {
           "all": "Todos",
@@ -5302,8 +5302,8 @@
         "columns": {
           "member": "Membro",
           "role": "Função",
-          "status": "Status",
-          "actions": "Ações"
+          "actions": "Ações",
+          "last_activity": "Última atividade"
         },
         "status": {
           "active_now": "Ativo agora",
@@ -5322,8 +5322,8 @@
           "remove": "Remover selecionados"
         },
         "remove_confirm": {
-          "title": "Remover {count, plural, one {membro da equipe} other {# membros da equipe}}?",
-          "description": "{count, plural, one {{email} perde} other {Eles perdem}} o acesso a esta organização imediatamente. Você pode convidá-los novamente depois.",
+          "title": "Remover {count, plural, =1 {membro da equipe} other {# membros da equipe}}?",
+          "description": "{count, plural, =1 {{email} perde} other {Estes # membros perdem}} o acesso a esta organização imediatamente. Você pode convidá-los novamente depois.",
           "confirm": "Remover"
         }
       }

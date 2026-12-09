@@ -5292,7 +5292,7 @@
         "existing": "Ces personnes font déjà partie de l’équipe : {members}. Utilisez le sélecteur de rôle dans Membres de l’équipe pour modifier leur rôle."
       },
       "members": {
-        "search_placeholder": "Rechercher par e-mail",
+        "search_placeholder": "Rechercher par nom ou e-mail",
         "all_roles": "Tous les rôles",
         "tabs": {
           "all": "Tous",
@@ -5302,8 +5302,8 @@
         "columns": {
           "member": "Membre",
           "role": "Rôle",
-          "status": "Statut",
-          "actions": "Actions"
+          "actions": "Actions",
+          "last_activity": "Dernière activité"
         },
         "status": {
           "active_now": "Actif maintenant",
@@ -5322,8 +5322,8 @@
           "remove": "Retirer la sélection"
         },
         "remove_confirm": {
-          "title": "Retirer {count, plural, one {le membre de l’équipe} other {# membres de l’équipe}} ?",
-          "description": "{count, plural, one {{email} perd} other {Ils perdent}} immédiatement l’accès à cette organisation. Vous pourrez les inviter à nouveau plus tard.",
+          "title": "Retirer {count, plural, =1 {le membre de l’équipe} other {# membres de l’équipe}} ?",
+          "description": "{count, plural, =1 {{email} perd} other {Ces # membres perdent}} immédiatement l’accès à cette organisation. Vous pourrez les inviter à nouveau plus tard.",
           "confirm": "Retirer"
         }
       }

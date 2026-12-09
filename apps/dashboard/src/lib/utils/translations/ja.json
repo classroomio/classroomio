@@ -995,7 +995,7 @@
         "existing": "すでにチームに参加しています: {members}。チームメンバーの役割コントロールを使用して、役割を変更します。"
       },
       "members": {
-        "search_placeholder": "メールアドレスで検索",
+        "search_placeholder": "名前またはメールアドレスで検索",
         "all_roles": "すべてのロール",
         "tabs": {
           "all": "すべて",
@@ -1005,8 +1005,8 @@
         "columns": {
           "member": "メンバー",
           "role": "ロール",
-          "status": "ステータス",
-          "actions": "操作"
+          "actions": "操作",
+          "last_activity": "最終アクティビティ"
         },
         "status": {
           "active_now": "現在アクティブ",
@@ -1025,8 +1025,8 @@
           "remove": "選択したメンバーを削除"
         },
         "remove_confirm": {
-          "title": "{count, plural, one {チームメンバー} other {#人のチームメンバー}}を削除しますか？",
-          "description": "{count, plural, one {{email} は} other {対象のメンバーは}}すぐにこの組織にアクセスできなくなります。後で再度招待できます。",
+          "title": "{count, plural, =1 {チームメンバー} other {#人のチームメンバー}}を削除しますか？",
+          "description": "{count, plural, =1 {{email} は} other {この#人のメンバーは}}すぐにこの組織にアクセスできなくなります。後で再度招待できます。",
           "confirm": "削除"
         }
       }

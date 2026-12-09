@@ -5292,7 +5292,7 @@
         "existing": "Disse personer er allerede med i teamet: {members}. Brug rollevælgeren under Teammedlemmer til at ændre deres rolle."
       },
       "members": {
-        "search_placeholder": "Søg efter e-mail",
+        "search_placeholder": "Søg efter navn eller e-mail",
         "all_roles": "Alle roller",
         "tabs": {
           "all": "Alle",
@@ -5302,8 +5302,8 @@
         "columns": {
           "member": "Medlem",
           "role": "Rolle",
-          "status": "Status",
-          "actions": "Handlinger"
+          "actions": "Handlinger",
+          "last_activity": "Seneste aktivitet"
         },
         "status": {
           "active_now": "Aktiv nu",
@@ -5322,8 +5322,8 @@
           "remove": "Fjern valgte"
         },
         "remove_confirm": {
-          "title": "Fjern {count, plural, one {teammedlem} other {# teammedlemmer}}?",
-          "description": "{count, plural, one {{email} mister} other {De mister}} straks adgangen til denne organisation. Du kan invitere dem igen senere.",
+          "title": "Fjern {count, plural, =1 {teammedlem} other {# teammedlemmer}}?",
+          "description": "{count, plural, =1 {{email} mister} other {Disse # medlemmer mister}} straks adgangen til denne organisation. Du kan invitere dem igen senere.",
           "confirm": "Fjern"
         }
       }

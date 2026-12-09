@@ -5292,7 +5292,7 @@
         "existing": "Những người này đã có trong nhóm: {members}. Hãy dùng bộ chọn vai trò trong danh sách thành viên nhóm để thay đổi vai trò của họ."
       },
       "members": {
-        "search_placeholder": "Tìm theo email",
+        "search_placeholder": "Tìm theo tên hoặc email",
         "all_roles": "Tất cả vai trò",
         "tabs": {
           "all": "Tất cả",
@@ -5302,8 +5302,8 @@
         "columns": {
           "member": "Thành viên",
           "role": "Vai trò",
-          "status": "Trạng thái",
-          "actions": "Thao tác"
+          "actions": "Thao tác",
+          "last_activity": "Hoạt động gần nhất"
         },
         "status": {
           "active_now": "Đang hoạt động",
@@ -5322,8 +5322,8 @@
           "remove": "Xóa mục đã chọn"
         },
         "remove_confirm": {
-          "title": "Xóa {count, plural, one {thành viên} other {# thành viên}}?",
-          "description": "{count, plural, one {{email} sẽ mất} other {Họ sẽ mất}} quyền truy cập tổ chức này ngay lập tức. Bạn có thể mời lại sau.",
+          "title": "Xóa {count, plural, =1 {thành viên} other {# thành viên}}?",
+          "description": "{count, plural, =1 {{email} sẽ mất} other {# thành viên này sẽ mất}} quyền truy cập tổ chức này ngay lập tức. Bạn có thể mời lại sau.",
           "confirm": "Xóa"
         }
       }

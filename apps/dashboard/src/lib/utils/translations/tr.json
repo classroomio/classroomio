@@ -822,7 +822,7 @@
         "existing": "Bu kişiler zaten ekipte: {members}. Rollerini değiştirmek için Ekip üyeleri bölümündeki rol seçiciyi kullanın."
       },
       "members": {
-        "search_placeholder": "E-postaya göre ara",
+        "search_placeholder": "Ada veya e-postaya göre ara",
         "all_roles": "Tüm roller",
         "tabs": {
           "all": "Tümü",
@@ -832,8 +832,8 @@
         "columns": {
           "member": "Üye",
           "role": "Rol",
-          "status": "Durum",
-          "actions": "İşlemler"
+          "actions": "İşlemler",
+          "last_activity": "Son etkinlik"
         },
         "status": {
           "active_now": "Şu anda aktif",
@@ -852,8 +852,8 @@
           "remove": "Seçilenleri kaldır"
         },
         "remove_confirm": {
-          "title": "{count, plural, one {Ekip üyesi} other {# ekip üyesi}} kaldırılsın mı?",
-          "description": "{count, plural, one {{email}} other {Onlar}} bu kuruluşa erişimini hemen kaybeder. Daha sonra tekrar davet edebilirsiniz.",
+          "title": "{count, plural, =1 {Ekip üyesi} other {# ekip üyesi}} kaldırılsın mı?",
+          "description": "{count, plural, =1 {{email}} other {Bu # üye}} bu kuruluşa erişimini hemen kaybeder. Daha sonra tekrar davet edebilirsiniz.",
           "confirm": "Kaldır"
         }
       }

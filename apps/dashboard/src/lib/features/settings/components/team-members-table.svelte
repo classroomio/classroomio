@@ -11,16 +11,13 @@
   import { Search } from '@cio/ui/custom/search';
   import EllipsisVerticalIcon from '@lucide/svelte/icons/ellipsis-vertical';
   import { SvelteSet } from 'svelte/reactivity';
+  import { onMount } from 'svelte';
 
   import { ROLE } from '@cio/utils/constants';
   import { ROLE_LABEL } from '$lib/utils/constants/roles';
   import { t } from '$lib/utils/functions/translations';
-  import {
-    formatActivityAge,
-    formatActivityExact,
-    statusBadgeVariant,
-    statusLabelKey
-  } from '$features/audience/utils/audience-utils';
+  import { formatActivityExact, statusBadgeVariant, statusLabelKey } from '$features/audience/utils/audience-utils';
+  import { locale } from '$lib/utils/functions/translations';
   import type { OrganizationTeamMembers } from '$features/org/utils/types';
   import type { TeamMemberRoleFilter, TeamMemberStatusTab } from '$features/settings/utils/types';
   import {
@@ -30,6 +27,7 @@
     getTeamMemberInitials,
     isActiveNow,
     isPendingTeamMember,
+    formatRelativeAge,
     sortCurrentUserFirst
   } from '$features/settings/utils/team-members-utils';
 
@@ -61,6 +59,14 @@
   let roleFilter = $state<TeamMemberRoleFilter>('all');
   let statusTab = $state<TeamMemberStatusTab>('all');
   const selectedIds = new SvelteSet<number>();
+  const CLOCK_TICK_MS = 30 * 1000;
+  let now = $state(Date.now());
+
+  onMount(() => {
+    const clock = setInterval(() => (now = Date.now()), CLOCK_TICK_MS);
+
+    return () => clearInterval(clock);
+  });
 
   const roleFilterLabels = $derived<Record<TeamMemberRoleFilter, string>>({
     all: $t('settings.teams.members.all_roles'),
@@ -102,16 +108,16 @@
 
   function statusLabel(member: TeamMember) {
     if (isPendingTeamMember(member)) {
-      const sentAge = formatActivityAge(member.invitedAt);
+      const sentAge = formatRelativeAge(member.invitedAt, now, $locale);
 
       return sentAge
         ? $t('settings.teams.members.status.sent', { age: sentAge })
         : $t('course.navItem.people.teams.invite_sent');
     }
 
-    if (isActiveNow(member.lastActiveAt)) return $t('settings.teams.members.status.active_now');
+    if (isActiveNow(member.lastActiveAt, now)) return $t('settings.teams.members.status.active_now');
 
-    return formatActivityAge(member.lastActiveAt) ?? $t('settings.teams.members.status.never');
+    return formatRelativeAge(member.lastActiveAt, now, $locale) ?? $t('settings.teams.members.status.never');
   }
 
   function statusTitle(member: TeamMember) {
@@ -150,10 +156,11 @@
     <Search
       placeholder={$t('settings.teams.members.search_placeholder')}
       bind:value={search}
+      onValueChange={clearSelection}
       class="w-full max-w-none md:flex-1"
     />
 
-    <Select.Root type="single" bind:value={roleFilter}>
+    <Select.Root type="single" bind:value={roleFilter} onValueChange={clearSelection}>
       <Select.Trigger class="w-full md:w-36" data-testid="team-members-role-filter">
         {roleFilterLabels[roleFilter]}
       </Select.Trigger>
@@ -164,7 +171,7 @@
       </Select.Content>
     </Select.Root>
 
-    <Tabs.Root bind:value={statusTab}>
+    <Tabs.Root bind:value={statusTab} onValueChange={clearSelection}>
       <Tabs.List class="w-fit">
         {#each TEAM_MEMBER_STATUS_TABS as tab (tab)}
           <Tabs.Trigger value={tab} class="gap-1.5" data-testid={`team-members-tab-${tab}`}>
@@ -212,7 +219,7 @@
           </Table.Head>
           <Table.Head>{$t('settings.teams.members.columns.member')}</Table.Head>
           <Table.Head class="w-40">{$t('settings.teams.members.columns.role')}</Table.Head>
-          <Table.Head class="w-56">{$t('settings.teams.members.columns.status')}</Table.Head>
+          <Table.Head class="w-44">{$t('settings.teams.members.columns.last_activity')}</Table.Head>
           <Table.Head class="w-12 text-right">
             <span class="sr-only">{$t('settings.teams.members.columns.actions')}</span>
           </Table.Head>
@@ -263,6 +270,15 @@
                   {#if isSelf(member)}
                     <Badge variant="outline" class="shrink-0">{$t('course.navItem.people.teams.you')}</Badge>
                   {/if}
+                  {#if isPendingTeamMember(member)}
+                    <Badge
+                      variant={statusBadgeVariant('pending')}
+                      class="shrink-0"
+                      data-testid={`team-member-pending-${member.id}`}
+                    >
+                      {$t(statusLabelKey('pending'))}
+                    </Badge>
+                  {/if}
                 </div>
               </Table.Cell>
               <Table.Cell>
@@ -297,14 +313,7 @@
                 {/if}
               </Table.Cell>
               <Table.Cell class="ui:text-muted-foreground text-sm whitespace-nowrap" title={statusTitle(member)}>
-                <div class="flex items-center gap-2">
-                  {#if isPendingTeamMember(member)}
-                    <Badge variant={statusBadgeVariant('pending')} data-testid={`team-member-pending-${member.id}`}>
-                      {$t(statusLabelKey('pending'))}
-                    </Badge>
-                  {/if}
-                  <span>{statusLabel(member)}</span>
-                </div>
+                {statusLabel(member)}
               </Table.Cell>
               <Table.Cell class="w-12 text-right">
                 {#if isSelectable(member)}

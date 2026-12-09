@@ -160,10 +160,12 @@
     let removedCount = 0;
 
     for (const member of pendingRemoval) {
-      const removed = await orgApi.removeTeamMember(member.id);
+      const removed = await orgApi.removeTeamMember(member.id, { refresh: false });
 
       if (removed) removedCount += 1;
     }
+
+    await orgApi.getOrgTeam();
 
     isRemoving = false;
     pendingRemoval = [];

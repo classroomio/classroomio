@@ -80,3 +80,30 @@ export function sortCurrentUserFirst<Member extends { profileId?: string | null 
 
   return [...currentUser, ...others];
 }
+
+const RELATIVE_AGE_UNITS: Array<[Intl.RelativeTimeFormatUnit, number]> = [
+  ['year', 365 * 24 * 60 * 60 * 1000],
+  ['month', 30 * 24 * 60 * 60 * 1000],
+  ['week', 7 * 24 * 60 * 60 * 1000],
+  ['day', 24 * 60 * 60 * 1000],
+  ['hour', 60 * 60 * 1000],
+  ['minute', 60 * 1000]
+];
+
+/** Localized "3 days ago" style age of `timestamp` relative to `now`; null when the timestamp is missing or invalid. */
+export function formatRelativeAge(timestamp: string | null | undefined, now: number, locale: string): string | null {
+  if (!timestamp) return null;
+
+  const parsed = new Date(timestamp).getTime();
+  if (Number.isNaN(parsed)) return null;
+
+  const elapsedMs = Math.max(0, now - parsed);
+  const formatter = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
+  const matchedUnit = RELATIVE_AGE_UNITS.find(([, unitMs]) => elapsedMs >= unitMs);
+
+  if (!matchedUnit) return formatter.format(0, 'minute');
+
+  const [unit, unitMs] = matchedUnit;
+
+  return formatter.format(-Math.floor(elapsedMs / unitMs), unit);
+}

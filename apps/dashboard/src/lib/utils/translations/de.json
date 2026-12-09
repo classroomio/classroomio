@@ -5292,7 +5292,7 @@
         "existing": "Bereits im Team: {members}. Ändere ihre Rolle über die Rollenauswahl unter Teammitglieder."
       },
       "members": {
-        "search_placeholder": "Nach E-Mail suchen",
+        "search_placeholder": "Nach Name oder E-Mail suchen",
         "all_roles": "Alle Rollen",
         "tabs": {
           "all": "Alle",
@@ -5302,8 +5302,8 @@
         "columns": {
           "member": "Mitglied",
           "role": "Rolle",
-          "status": "Status",
-          "actions": "Aktionen"
+          "actions": "Aktionen",
+          "last_activity": "Letzte Aktivität"
         },
         "status": {
           "active_now": "Jetzt aktiv",
@@ -5322,8 +5322,8 @@
           "remove": "Auswahl entfernen"
         },
         "remove_confirm": {
-          "title": "{count, plural, one {Teammitglied} other {# Teammitglieder}} entfernen?",
-          "description": "{count, plural, one {{email} verliert} other {Sie verlieren}} sofort den Zugriff auf diese Organisation. Du kannst sie später erneut einladen.",
+          "title": "{count, plural, =1 {Teammitglied} other {# Teammitglieder}} entfernen?",
+          "description": "{count, plural, =1 {{email} verliert} other {Diese # Mitglieder verlieren}} sofort den Zugriff auf diese Organisation. Du kannst sie später erneut einladen.",
           "confirm": "Entfernen"
         }
       }
