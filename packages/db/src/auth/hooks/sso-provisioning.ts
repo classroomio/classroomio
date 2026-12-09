@@ -5,6 +5,7 @@ import { and, desc, eq, gt, isNull, or, sql } from 'drizzle-orm';
 import { User } from 'better-auth';
 import { db } from '@db/drizzle';
 import { markUserAndProfileEmailVerified } from '@db/queries/auth';
+import { linkPendingStudentGroupMembers } from '@db/queries/group';
 import { getInviteEnrollmentHandler } from '../invite-handler';
 import { ROLE } from '@cio/utils/constants';
 import {
@@ -19,13 +20,17 @@ const DEFAULT_STUDENT_ROLE_ID = ROLE.STUDENT;
  * Ensure a user is a member of the given organization.
  * If membership exists, no-op. If there's a pending invite, accept it.
  * Otherwise create membership with the given roleId or org's default role.
+ * Accepting an invite or claiming an imported row also links the student course memberships added by email.
+ * `markEmailVerified: false` leaves the account's email unverified when the invite is accepted.
  */
 export async function ensureOrgMembership(
   userId: string,
   email: string,
   orgId: string,
-  roleId?: number
+  roleId?: number,
+  options: { markEmailVerified?: boolean } = {}
 ): Promise<void> {
+  const { markEmailVerified = true } = options;
   const emailLower = email.toLowerCase();
   console.log('ensureOrgMembership', {
     userId,
@@ -123,7 +128,9 @@ export async function ensureOrgMembership(
         })
         .where(eq(schema.organizationInvite.id, invite.id));
 
-      await markUserAndProfileEmailVerified(userId, tx);
+      if (markEmailVerified) {
+        await markUserAndProfileEmailVerified(userId, tx);
+      }
 
       if (hasResources && handler) {
         await handler.enroll(tx, {
@@ -136,6 +143,8 @@ export async function ensureOrgMembership(
           roleId: invite.roleId,
           grantedByProfileId: invite.createdByProfileId
         });
+      } else if (invite.roleId === ROLE.STUDENT) {
+        await linkPendingStudentGroupMembers({ organizationId: orgId, email: emailLower, profileId: userId }, tx);
       }
     });
 
@@ -153,14 +162,20 @@ export async function ensureOrgMembership(
     const defaultRoleId = policy?.defaultRoleId ?? DEFAULT_STUDENT_ROLE_ID;
     const finalRoleId = roleId ?? defaultRoleId;
 
-    await db
-      .update(schema.organizationmember)
-      .set({
-        profileId: userId,
-        verified: true,
-        roleId: finalRoleId
-      })
-      .where(eq(schema.organizationmember.id, existingByEmail.id));
+    await db.transaction(async (tx) => {
+      await tx
+        .update(schema.organizationmember)
+        .set({
+          profileId: userId,
+          verified: true,
+          roleId: finalRoleId
+        })
+        .where(eq(schema.organizationmember.id, existingByEmail.id));
+
+      if (finalRoleId === ROLE.STUDENT) {
+        await linkPendingStudentGroupMembers({ organizationId: orgId, email: emailLower, profileId: userId }, tx);
+      }
+    });
 
     console.debug('User linked to existing org membership row:', orgId);
     return;

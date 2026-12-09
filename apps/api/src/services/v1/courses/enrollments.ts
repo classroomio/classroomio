@@ -1,6 +1,7 @@
 import { ROLE } from '@cio/utils/constants';
 import { getOrganizationMembersByNormalizedEmails } from '@cio/db/queries/organization';
 import { getCourseMemberIdByEmail } from '@cio/db/queries/course/people';
+import { getGroupMemberIdByCourseAndProfile, linkPendingStudentGroupMembers } from '@cio/db/queries/group';
 import {
   deleteCourseInvite,
   findActiveCourseInviteIdForEmail,
@@ -16,8 +17,14 @@ import { createEmailInviteAndSend, resolveCourseInviteContext } from '@api/servi
 import type { TCreateEmailInviteResult } from '@api/services/course/invite';
 import { reserveCourseInviteCreation } from '@api/services/course/invite-rate-limit';
 import { captureLearnerInvited } from '@api/services/product-events';
+import { activateOrganizationStudent } from '@api/services/organization/student-activation';
 import { addCourseMemberService } from './members';
-import { assertAutomationActor, assertCourseBelongsToOrganization, assertCourseTeamMemberOrOrgAdmin } from '../shared';
+import {
+  assertAutomationActor,
+  assertCourseBelongsToOrganization,
+  assertCourseTeamMemberOrOrgAdmin,
+  assertOrgAdmin
+} from '../shared';
 
 const ENROLLMENT_INVITE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
@@ -62,6 +69,50 @@ async function removeUnsentInvite(courseId: string, inviteId: string, actorId: s
 }
 
 /**
+ * Enrolls `email` as an active student, with an account and organization membership, so progress can be recorded
+ * for them at once. Only an org admin may activate. Reports `activated` when this call made the student active and
+ * `enrolled` or `already_enrolled` for someone who already was. Course rows added by email before the student had
+ * an account are attached to it. Never sends an invite; `sendEmail` only controls the course welcome email.
+ */
+async function enrollActiveCourseStudent(
+  orgId: string,
+  actorId: string,
+  params: TPublicApiCourseParam,
+  input: { email: string; sendEmail: boolean; profileId: string | null },
+  principal: TAutomationPrincipal,
+  source: TEventSource
+) {
+  await assertOrgAdmin(orgId, actorId);
+
+  const { email } = input;
+  const profileId = input.profileId ?? (await activateOrganizationStudent(orgId, actorId, email, source));
+  const activated = !input.profileId;
+
+  await linkPendingStudentGroupMembers({ organizationId: orgId, email, profileId });
+
+  const existingMemberId = await getGroupMemberIdByCourseAndProfile(params.courseId, profileId);
+
+  if (existingMemberId) {
+    const status = activated ? ('activated' as const) : ('already_enrolled' as const);
+
+    return { status, memberId: existingMemberId, inviteId: null, inviteLink: null, email };
+  }
+
+  const member = await addCourseMemberService(
+    orgId,
+    actorId,
+    params,
+    { profileId, email, roleId: ROLE.STUDENT, sendEmail: input.sendEmail },
+    source,
+    principal.automationKey.id,
+    principal.oauthClientId
+  );
+  const status = activated ? ('activated' as const) : ('enrolled' as const);
+
+  return { status, memberId: member.id, inviteId: null, inviteLink: null, email };
+}
+
+/**
  * Enrolls `email` as a student: an existing organization student is added directly, someone new gets a single-use
  * invite. Repeating the call changes nothing and reports `already_enrolled` or `already_invited`. A new invite
  * spends the actor's course invite budget: it is reserved first so over-limit callers are rejected before any
@@ -69,7 +120,7 @@ async function removeUnsentInvite(courseId: string, inviteId: string, actorId: s
  * gaining a course seat they cannot use. When the invitation email cannot be queued, the fresh invite is removed
  * and the call fails, so a retry sends a new email instead of reporting `already_invited`. An `already_invited`
  * answer with email sending requested is only returned for invites whose email was actually queued; anything else
- * fails loudly instead of pretending the student was notified.
+ * fails loudly instead of pretending the student was notified. With `activate`, see `enrollActiveCourseStudent`.
  */
 export async function enrollCourseStudentService(
   orgId: string,
@@ -101,6 +152,19 @@ export async function enrollCourseStudentService(
       ErrorCodes.ORG_MEMBER_ARCHIVED,
       409,
       'email'
+    );
+  }
+
+  if (payload.activate) {
+    const profileId = organizationMember?.profileId ?? null;
+
+    return enrollActiveCourseStudent(
+      orgId,
+      actorId,
+      params,
+      { email, sendEmail: payload.sendEmail, profileId },
+      principal,
+      source
     );
   }
 

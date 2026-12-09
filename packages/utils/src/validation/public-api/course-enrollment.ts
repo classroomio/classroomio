@@ -4,23 +4,35 @@ export const ZPublicApiEnrollCourseStudent = z.object({
   email: z
     .email()
     .describe(
-      'The student to enroll. Someone not yet in your organization gets an invite and is enrolled when they accept'
+      'The student to enroll. Someone new gets an invite and is enrolled when they accept, or at once with activate: true'
     ),
   sendEmail: z
     .boolean()
     .default(true)
     .describe(
-      'Send the course invitation, or the welcome email when the person is already in your organization. Default: true.'
+      'Send the course invitation, or the welcome email when the student is already in your organization or activated. Default: true.'
+    ),
+  activate: z
+    .boolean()
+    .default(false)
+    .describe(
+      'Make the student active now, creating their account if they have none, instead of inviting them. Org admins only. Default: false.'
     )
 });
 export type TPublicApiEnrollCourseStudent = z.infer<typeof ZPublicApiEnrollCourseStudent>;
 
-export const ZPublicApiCourseEnrollmentStatus = z.enum(['enrolled', 'already_enrolled', 'invited', 'already_invited']);
+export const ZPublicApiCourseEnrollmentStatus = z.enum([
+  'enrolled',
+  'already_enrolled',
+  'activated',
+  'invited',
+  'already_invited'
+]);
 export type TPublicApiCourseEnrollmentStatus = z.infer<typeof ZPublicApiCourseEnrollmentStatus>;
 
 export const ZPublicApiEnrollCourseStudentResponse = z.object({
   status: ZPublicApiCourseEnrollmentStatus.describe(
-    'enrolled and invited describe what this call did; already_enrolled and already_invited mean nothing changed'
+    'enrolled, activated and invited describe what this call did; already_enrolled and already_invited mean the student already was'
   ),
   memberId: z.uuid().nullable().describe('Course member id when the student is enrolled'),
   inviteId: z.uuid().nullable().describe('Pending course invite id when the student was invited'),

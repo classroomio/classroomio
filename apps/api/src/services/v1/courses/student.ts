@@ -32,7 +32,11 @@ async function resolveStudent(orgId: string, actorId: string | null, courseId: s
   }
 
   if (!member.profileId) {
-    throw new AppError('This member has not accepted their invite yet', ErrorCodes.CONFLICT, 409);
+    throw new AppError(
+      'This member has not accepted their invite yet. An org admin can enroll them again with activate: true to make them active now',
+      ErrorCodes.CONFLICT,
+      409
+    );
   }
 
   return { memberId: member.id, profileId: member.profileId };

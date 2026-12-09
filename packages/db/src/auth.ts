@@ -27,6 +27,7 @@ import { trackLoginHook } from './auth/hooks/track-login';
 import { syncProfileEmailVerificationFromAuthUser } from './queries/auth/profile';
 
 export { mintLoginLinkToken } from './auth/login-link';
+export { ensureOrgMembership } from './auth/hooks/sso-provisioning';
 export {
   setInviteEnrollmentHandler,
   getInviteEnrollmentHandler,
@@ -174,6 +175,38 @@ const authInstance = betterAuth({
   ]
 });
 export const auth = authInstance as unknown as ReturnType<typeof betterAuth>;
+
+/**
+ * Returns the account for `email`, creating a passwordless account with an unverified email when none exists.
+ * Creating one starts no session and sends no email; the person claims it with a password reset.
+ */
+export async function findOrCreateUserByEmail(email: string): Promise<{ userId: string; created: boolean }> {
+  const normalizedEmail = email.trim().toLowerCase();
+  const context = await authInstance.$context;
+  const existing = await context.internalAdapter.findUserByEmail(normalizedEmail);
+
+  if (existing) {
+    return { userId: existing.user.id, created: false };
+  }
+
+  try {
+    const name = normalizedEmail.split('@')[0] || normalizedEmail;
+    const created = await context.internalAdapter.createUser(
+      { email: normalizedEmail, name, emailVerified: false },
+      { method: 'admin' }
+    );
+
+    return { userId: created.id, created: true };
+  } catch (error) {
+    const concurrent = await context.internalAdapter.findUserByEmail(normalizedEmail);
+    if (concurrent) {
+      return { userId: concurrent.user.id, created: false };
+    }
+
+    console.error('findOrCreateUserByEmail error:', error);
+    throw new Error('Failed to create the account');
+  }
+}
 
 export {
   InvalidOAuthTokenError,

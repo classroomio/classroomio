@@ -1,7 +1,7 @@
 import * as schema from '@db/schema';
 
 import { TGroupmember, TNewGroup, TNewGroupmember } from '@db/types';
-import { and, asc, eq, inArray, isNotNull, isNull, ne, or, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNotNull, isNull, ne, notInArray, or, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
 import { ROLE } from '@cio/utils/constants';
@@ -56,6 +56,63 @@ export async function addGroupMembers(values: TNewGroupmember[], dbClient: DbOrT
     console.error('addGroupMembers error:', error);
     const message = `Failed to bulk add group members: ${error instanceof Error ? error.message : 'Unknown error'}`;
     throw Object.assign(new Error(message), { cause: error });
+  }
+}
+
+/**
+ * Attaches `profileId` to the organization's student course memberships that were added by `email` before the
+ * person had an account, and to their course grants. Skips a course where the profile is already a member.
+ * Returns the linked memberships.
+ */
+export async function linkPendingStudentGroupMembers(
+  input: { organizationId: string; email: string; profileId: string },
+  dbClient: DbOrTxClient = db
+): Promise<TGroupmember[]> {
+  try {
+    const normalizedEmail = input.email.trim().toLowerCase();
+    const organizationGroupIds = dbClient
+      .select({ id: schema.group.id })
+      .from(schema.group)
+      .where(eq(schema.group.organizationId, input.organizationId));
+    const profileGroupIds = dbClient
+      .select({ groupId: schema.groupmember.groupId })
+      .from(schema.groupmember)
+      .where(eq(schema.groupmember.profileId, input.profileId));
+
+    const linked = await dbClient
+      .update(schema.groupmember)
+      .set({ profileId: input.profileId })
+      .where(
+        and(
+          isNull(schema.groupmember.profileId),
+          eq(schema.groupmember.roleId, ROLE.STUDENT),
+          eq(sql`lower(${schema.groupmember.email})`, normalizedEmail),
+          inArray(schema.groupmember.groupId, organizationGroupIds),
+          notInArray(schema.groupmember.groupId, profileGroupIds)
+        )
+      )
+      .returning();
+
+    if (linked.length > 0) {
+      const linkedIds = linked.map((member) => member.id);
+
+      await dbClient
+        .update(schema.courseEnrollmentGrant)
+        .set({ profileId: input.profileId })
+        .where(
+          and(
+            inArray(schema.courseEnrollmentGrant.groupmemberId, linkedIds),
+            isNull(schema.courseEnrollmentGrant.profileId)
+          )
+        );
+    }
+
+    return linked;
+  } catch (error) {
+    console.error('linkPendingStudentGroupMembers error:', error);
+    throw new Error(
+      `Failed to link pending course memberships: ${error instanceof Error ? error.message : 'Unknown error'}`
+    );
   }
 }
 

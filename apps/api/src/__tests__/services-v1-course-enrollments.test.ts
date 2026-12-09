@@ -5,7 +5,9 @@ vi.mock('@cio/db/queries/tag', () => ({
 }));
 
 vi.mock('@cio/db/queries/group', () => ({
-  isCourseTeamMemberOrOrgAdmin: vi.fn()
+  isCourseTeamMemberOrOrgAdmin: vi.fn(),
+  getGroupMemberIdByCourseAndProfile: vi.fn(),
+  linkPendingStudentGroupMembers: vi.fn()
 }));
 
 vi.mock('@cio/db/queries/course/people', () => ({
@@ -13,7 +15,12 @@ vi.mock('@cio/db/queries/course/people', () => ({
 }));
 
 vi.mock('@cio/db/queries/organization', () => ({
-  getOrganizationMembersByNormalizedEmails: vi.fn()
+  getOrganizationMembersByNormalizedEmails: vi.fn(),
+  getOrganizationMemberRoleId: vi.fn()
+}));
+
+vi.mock('@api/services/organization/student-activation', () => ({
+  activateOrganizationStudent: vi.fn()
 }));
 
 vi.mock('@cio/db/queries/course/invite', () => ({
@@ -43,9 +50,14 @@ vi.mock('@api/services/v1/courses/members', () => ({
 import { ROLE } from '@cio/utils/constants';
 import { ErrorCodes } from '@cio/utils/constants/error-codes';
 import { getCourseOrganizationId } from '@cio/db/queries/tag';
-import { isCourseTeamMemberOrOrgAdmin } from '@cio/db/queries/group';
+import {
+  getGroupMemberIdByCourseAndProfile,
+  isCourseTeamMemberOrOrgAdmin,
+  linkPendingStudentGroupMembers
+} from '@cio/db/queries/group';
 import { getCourseMemberIdByEmail } from '@cio/db/queries/course/people';
-import { getOrganizationMembersByNormalizedEmails } from '@cio/db/queries/organization';
+import { getOrganizationMemberRoleId, getOrganizationMembersByNormalizedEmails } from '@cio/db/queries/organization';
+import { activateOrganizationStudent } from '@api/services/organization/student-activation';
 import {
   deleteCourseInvite,
   findActiveCourseInviteIdForEmail,
@@ -65,6 +77,7 @@ const COURSE_ID = '22222222-2222-4222-8222-222222222222';
 const ACTOR_ID = '33333333-3333-4333-8333-333333333333';
 const MEMBER_ID = '44444444-4444-4444-8444-444444444444';
 const INVITE_ID = '55555555-5555-4555-8555-555555555555';
+const STUDENT_PROFILE_ID = '66666666-6666-4666-8666-666666666666';
 
 const principal: TAutomationPrincipal = {
   automationKey: {
@@ -125,7 +138,7 @@ describe('enrollCourseStudentService', () => {
           ORG_ID,
           null,
           courseParam,
-          { email: 'student@example.com', sendEmail: true },
+          { email: 'student@example.com', sendEmail: true, activate: false },
           principal
         )
       ).rejects.toMatchObject({
@@ -142,7 +155,7 @@ describe('enrollCourseStudentService', () => {
           ORG_ID,
           ACTOR_ID,
           courseParam,
-          { email: 'student@example.com', sendEmail: true },
+          { email: 'student@example.com', sendEmail: true, activate: false },
           principal
         )
       ).rejects.toMatchObject({
@@ -159,7 +172,7 @@ describe('enrollCourseStudentService', () => {
           ORG_ID,
           ACTOR_ID,
           courseParam,
-          { email: 'student@example.com', sendEmail: true },
+          { email: 'student@example.com', sendEmail: true, activate: false },
           principal
         )
       ).rejects.toMatchObject({
@@ -177,7 +190,7 @@ describe('enrollCourseStudentService', () => {
         ORG_ID,
         ACTOR_ID,
         courseParam,
-        { email: 'Student@Example.com ', sendEmail: true },
+        { email: 'Student@Example.com ', sendEmail: true, activate: false },
         principal
       );
 
@@ -208,7 +221,7 @@ describe('enrollCourseStudentService', () => {
           ORG_ID,
           ACTOR_ID,
           courseParam,
-          { email: 'tutor@example.com', sendEmail: true },
+          { email: 'tutor@example.com', sendEmail: true, activate: false },
           principal
         )
       ).rejects.toMatchObject({
@@ -236,7 +249,7 @@ describe('enrollCourseStudentService', () => {
         ORG_ID,
         ACTOR_ID,
         courseParam,
-        { email: 'orgstudent@example.com', sendEmail: true },
+        { email: 'orgstudent@example.com', sendEmail: true, activate: false },
         principal
       );
 
@@ -266,7 +279,7 @@ describe('enrollCourseStudentService', () => {
         ORG_ID,
         ACTOR_ID,
         courseParam,
-        { email: 'newperson@example.com', sendEmail: true },
+        { email: 'newperson@example.com', sendEmail: true, activate: false },
         principal
       );
 
@@ -296,7 +309,7 @@ describe('enrollCourseStudentService', () => {
         ORG_ID,
         ACTOR_ID,
         courseParam,
-        { email: 'newperson@example.com', sendEmail: true },
+        { email: 'newperson@example.com', sendEmail: true, activate: false },
         principal
       );
 
@@ -318,7 +331,7 @@ describe('enrollCourseStudentService', () => {
         ORG_ID,
         ACTOR_ID,
         courseParam,
-        { email: 'brandnew@example.com', sendEmail: false },
+        { email: 'brandnew@example.com', sendEmail: false, activate: false },
         principal
       );
 
@@ -361,7 +374,7 @@ describe('enrollCourseStudentService', () => {
         ORG_ID,
         ACTOR_ID,
         courseParam,
-        { email: 'repeat@example.com', sendEmail: true },
+        { email: 'repeat@example.com', sendEmail: true, activate: false },
         principal
       );
       expect(firstCall.status).toBe('enrolled');
@@ -371,7 +384,7 @@ describe('enrollCourseStudentService', () => {
         ORG_ID,
         ACTOR_ID,
         courseParam,
-        { email: 'repeat@example.com', sendEmail: true },
+        { email: 'repeat@example.com', sendEmail: true, activate: false },
         principal
       );
       expect(secondCall.status).toBe('already_enrolled');
@@ -394,7 +407,7 @@ describe('enrollCourseStudentService', () => {
           ORG_ID,
           ACTOR_ID,
           courseParam,
-          { email: 'brandnew@example.com', sendEmail: true },
+          { email: 'brandnew@example.com', sendEmail: true, activate: false },
           principal
         )
       ).rejects.toMatchObject({ statusCode: 429, code: ErrorCodes.COURSE_INVITE_RATE_LIMIT_EXCEEDED });
@@ -417,7 +430,7 @@ describe('enrollCourseStudentService', () => {
         ORG_ID,
         ACTOR_ID,
         courseParam,
-        { email: 'invited@example.com', sendEmail: true },
+        { email: 'invited@example.com', sendEmail: true, activate: false },
         principal
       );
 
@@ -426,7 +439,7 @@ describe('enrollCourseStudentService', () => {
         ORG_ID,
         ACTOR_ID,
         courseParam,
-        { email: 'enrolled@example.com', sendEmail: true },
+        { email: 'enrolled@example.com', sendEmail: true, activate: false },
         principal
       );
 
@@ -451,7 +464,7 @@ describe('enrollCourseStudentService', () => {
         ORG_ID,
         ACTOR_ID,
         courseParam,
-        { email: 'orgstudent@example.com', sendEmail: true },
+        { email: 'orgstudent@example.com', sendEmail: true, activate: false },
         principal
       );
 
@@ -474,7 +487,7 @@ describe('enrollCourseStudentService', () => {
           ORG_ID,
           ACTOR_ID,
           courseParam,
-          { email: 'archived@example.com', sendEmail: true },
+          { email: 'archived@example.com', sendEmail: true, activate: false },
           principal
         )
       ).rejects.toMatchObject({ statusCode: 409, code: ErrorCodes.ORG_MEMBER_ARCHIVED });
@@ -502,7 +515,7 @@ describe('enrollCourseStudentService', () => {
           ORG_ID,
           ACTOR_ID,
           courseParam,
-          { email: 'archived@example.com', sendEmail: true },
+          { email: 'archived@example.com', sendEmail: true, activate: false },
           principal
         )
       ).rejects.toMatchObject({ statusCode: 409, code: ErrorCodes.ORG_MEMBER_ARCHIVED });
@@ -521,7 +534,7 @@ describe('enrollCourseStudentService', () => {
           ORG_ID,
           ACTOR_ID,
           courseParam,
-          { email: 'brandnew@example.com', sendEmail: true },
+          { email: 'brandnew@example.com', sendEmail: true, activate: false },
           principal
         )
       ).rejects.toMatchObject({ statusCode: 404 });
@@ -539,7 +552,7 @@ describe('enrollCourseStudentService', () => {
           ORG_ID,
           ACTOR_ID,
           courseParam,
-          { email: 'brandnew@example.com', sendEmail: true },
+          { email: 'brandnew@example.com', sendEmail: true, activate: false },
           principal
         )
       ).rejects.toThrow('db down');
@@ -562,7 +575,7 @@ describe('enrollCourseStudentService', () => {
           ORG_ID,
           ACTOR_ID,
           courseParam,
-          { email: 'brandnew@example.com', sendEmail: true },
+          { email: 'brandnew@example.com', sendEmail: true, activate: false },
           principal
         )
       ).rejects.toMatchObject({ statusCode: 500, code: ErrorCodes.INTERNAL_ERROR });
@@ -587,7 +600,7 @@ describe('enrollCourseStudentService', () => {
           ORG_ID,
           ACTOR_ID,
           courseParam,
-          { email: 'brandnew@example.com', sendEmail: true },
+          { email: 'brandnew@example.com', sendEmail: true, activate: false },
           principal
         )
       ).rejects.toMatchObject({ statusCode: 500, code: ErrorCodes.INTERNAL_ERROR });
@@ -610,7 +623,7 @@ describe('enrollCourseStudentService', () => {
         ORG_ID,
         ACTOR_ID,
         courseParam,
-        { email: 'brandnew@example.com', sendEmail: false },
+        { email: 'brandnew@example.com', sendEmail: false, activate: false },
         principal
       );
 
@@ -632,13 +645,191 @@ describe('enrollCourseStudentService', () => {
           ORG_ID,
           ACTOR_ID,
           courseParam,
-          { email: 'stuck@example.com', sendEmail: true },
+          { email: 'stuck@example.com', sendEmail: true, activate: false },
           principal
         )
       ).rejects.toMatchObject({ statusCode: 500, code: ErrorCodes.INTERNAL_ERROR });
 
       expect(createEmailInviteAndSend).not.toHaveBeenCalled();
       expect(reserveCourseInviteCreation).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('activate', () => {
+    const activatePayload = { email: 'Paid@Example.com', sendEmail: false, activate: true };
+
+    beforeEach(() => {
+      vi.mocked(getOrganizationMemberRoleId).mockResolvedValue(ROLE.ADMIN);
+      vi.mocked(activateOrganizationStudent).mockResolvedValue(STUDENT_PROFILE_ID);
+      vi.mocked(getGroupMemberIdByCourseAndProfile).mockResolvedValue(null);
+      vi.mocked(linkPendingStudentGroupMembers).mockResolvedValue([]);
+      vi.mocked(addCourseMemberService).mockResolvedValue({ id: MEMBER_ID } as never);
+    });
+
+    function expectNothingActivated() {
+      expect(activateOrganizationStudent).not.toHaveBeenCalled();
+      expect(linkPendingStudentGroupMembers).not.toHaveBeenCalled();
+      expect(addCourseMemberService).not.toHaveBeenCalled();
+      expect(createEmailInviteAndSend).not.toHaveBeenCalled();
+    }
+
+    it.each([
+      ['a course tutor', ROLE.TUTOR],
+      ['an organization student', ROLE.STUDENT],
+      ['someone outside the organization', null]
+    ])('refuses %s with 403, creating nothing', async (_label, roleId) => {
+      vi.mocked(getOrganizationMemberRoleId).mockResolvedValue(roleId as never);
+
+      await expect(
+        enrollCourseStudentService(ORG_ID, ACTOR_ID, courseParam, activatePayload, principal)
+      ).rejects.toMatchObject({ statusCode: 403, code: ErrorCodes.ORG_TEAM_NOT_AUTHORIZED });
+
+      expectNothingActivated();
+    });
+
+    it("refuses a course in another organization before checking the actor's role", async () => {
+      vi.mocked(getCourseOrganizationId).mockResolvedValue('different-org');
+
+      await expect(
+        enrollCourseStudentService(ORG_ID, ACTOR_ID, courseParam, activatePayload, principal)
+      ).rejects.toMatchObject({ statusCode: 404, code: ErrorCodes.COURSE_NOT_FOUND });
+
+      expect(getOrganizationMemberRoleId).not.toHaveBeenCalled();
+      expectNothingActivated();
+    });
+
+    it('refuses a staff email before activating anyone', async () => {
+      vi.mocked(getOrganizationMembersByNormalizedEmails).mockResolvedValue([
+        {
+          normalizedEmail: 'paid@example.com',
+          profileId: 'profile-tutor',
+          roleId: ROLE.TUTOR,
+          status: 'ACTIVE',
+          hasLapsedInvite: false
+        }
+      ]);
+
+      await expect(
+        enrollCourseStudentService(ORG_ID, ACTOR_ID, courseParam, activatePayload, principal)
+      ).rejects.toMatchObject({ statusCode: 409, code: ErrorCodes.STAFF_CANNOT_ENROLL });
+
+      expectNothingActivated();
+    });
+
+    it('activates someone new and enrolls their profile, without an invite or the invite budget', async () => {
+      const result = await enrollCourseStudentService(ORG_ID, ACTOR_ID, courseParam, activatePayload, principal);
+
+      expect(result).toEqual({
+        status: 'activated',
+        memberId: MEMBER_ID,
+        inviteId: null,
+        inviteLink: null,
+        email: 'paid@example.com'
+      });
+      expect(activateOrganizationStudent).toHaveBeenCalledWith(ORG_ID, ACTOR_ID, 'paid@example.com', 'public_api');
+      expect(addCourseMemberService).toHaveBeenCalledWith(
+        ORG_ID,
+        ACTOR_ID,
+        courseParam,
+        { profileId: STUDENT_PROFILE_ID, email: 'paid@example.com', roleId: ROLE.STUDENT, sendEmail: false },
+        'public_api',
+        'key-1',
+        'client-1'
+      );
+      expect(reserveCourseInviteCreation).not.toHaveBeenCalled();
+      expect(createEmailInviteAndSend).not.toHaveBeenCalled();
+    });
+
+    it('activates a pending student already enrolled by email and keeps that course membership', async () => {
+      vi.mocked(getOrganizationMembersByNormalizedEmails).mockResolvedValue([
+        {
+          normalizedEmail: 'paid@example.com',
+          profileId: null,
+          roleId: ROLE.STUDENT,
+          status: 'ACTIVE',
+          hasLapsedInvite: false
+        }
+      ]);
+      vi.mocked(getCourseMemberIdByEmail).mockResolvedValue(MEMBER_ID);
+      vi.mocked(getGroupMemberIdByCourseAndProfile).mockResolvedValue(MEMBER_ID);
+
+      const result = await enrollCourseStudentService(ORG_ID, ACTOR_ID, courseParam, activatePayload, principal);
+
+      expect(result).toMatchObject({ status: 'activated', memberId: MEMBER_ID });
+      expect(activateOrganizationStudent).toHaveBeenCalledOnce();
+      expect(linkPendingStudentGroupMembers).toHaveBeenCalledWith({
+        organizationId: ORG_ID,
+        email: 'paid@example.com',
+        profileId: STUDENT_PROFILE_ID
+      });
+      expect(getGroupMemberIdByCourseAndProfile).toHaveBeenCalledWith(COURSE_ID, STUDENT_PROFILE_ID);
+      expect(addCourseMemberService).not.toHaveBeenCalled();
+    });
+
+    it('reports already_enrolled for an active student and repairs a course row left without their profile', async () => {
+      vi.mocked(getOrganizationMembersByNormalizedEmails).mockResolvedValue([
+        {
+          normalizedEmail: 'paid@example.com',
+          profileId: STUDENT_PROFILE_ID,
+          roleId: ROLE.STUDENT,
+          status: 'ACTIVE',
+          hasLapsedInvite: false
+        }
+      ]);
+      vi.mocked(getGroupMemberIdByCourseAndProfile).mockResolvedValue(MEMBER_ID);
+
+      const result = await enrollCourseStudentService(ORG_ID, ACTOR_ID, courseParam, activatePayload, principal);
+
+      expect(result).toMatchObject({ status: 'already_enrolled', memberId: MEMBER_ID });
+      expect(activateOrganizationStudent).not.toHaveBeenCalled();
+      expect(linkPendingStudentGroupMembers).toHaveBeenCalledWith({
+        organizationId: ORG_ID,
+        email: 'paid@example.com',
+        profileId: STUDENT_PROFILE_ID
+      });
+    });
+
+    it('enrolls an active student who is not in the course yet', async () => {
+      vi.mocked(getOrganizationMembersByNormalizedEmails).mockResolvedValue([
+        {
+          normalizedEmail: 'paid@example.com',
+          profileId: STUDENT_PROFILE_ID,
+          roleId: ROLE.STUDENT,
+          status: 'ACTIVE',
+          hasLapsedInvite: false
+        }
+      ]);
+
+      const result = await enrollCourseStudentService(ORG_ID, ACTOR_ID, courseParam, activatePayload, principal);
+
+      expect(result).toMatchObject({ status: 'enrolled', memberId: MEMBER_ID });
+      expect(activateOrganizationStudent).not.toHaveBeenCalled();
+    });
+
+    it('surfaces a full plan from activation without enrolling', async () => {
+      vi.mocked(activateOrganizationStudent).mockRejectedValue(
+        new AppError("Your plan's student limit is reached", ErrorCodes.UPGRADE_REQUIRED, 403)
+      );
+
+      await expect(
+        enrollCourseStudentService(ORG_ID, ACTOR_ID, courseParam, activatePayload, principal)
+      ).rejects.toMatchObject({ statusCode: 403, code: ErrorCodes.UPGRADE_REQUIRED });
+
+      expect(addCourseMemberService).not.toHaveBeenCalled();
+    });
+
+    it('never activates when activate is false: a new email is still invited', async () => {
+      const result = await enrollCourseStudentService(
+        ORG_ID,
+        ACTOR_ID,
+        courseParam,
+        { ...activatePayload, activate: false },
+        principal
+      );
+
+      expect(result.status).toBe('invited');
+      expect(getOrganizationMemberRoleId).not.toHaveBeenCalled();
+      expect(activateOrganizationStudent).not.toHaveBeenCalled();
     });
   });
 });

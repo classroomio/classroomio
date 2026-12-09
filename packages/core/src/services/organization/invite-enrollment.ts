@@ -8,7 +8,11 @@ import {
   getExistingCohortMembers,
   type TCohortMember
 } from '@cio/db/queries/cohort';
-import { enrollUsersInCourseGroups, getGroupMemberByGroupAndProfile } from '@cio/db/queries/group';
+import {
+  enrollUsersInCourseGroups,
+  getGroupMemberByGroupAndProfile,
+  linkPendingStudentGroupMembers
+} from '@cio/db/queries/group';
 import {
   bulkInsertDirectCourseGrants,
   getOrgLearningPathsByIds,
@@ -51,9 +55,10 @@ async function defaultAssertCapacity(): Promise<void> {}
 /**
  * Shared invite enrollment used by the API accept flow and the SSO/token-auth
  * hooks so every entry point creates the same rows. Runs in the caller-supplied
- * transaction. Direct courses skip path-only ids (audit-trailed), cohorts
- * grant COHORT provenance to STUDENT members only, paths always grant to
- * STUDENT members via the core primitive.
+ * transaction. A STUDENT first takes over the course memberships added by their
+ * email before they had an account. Direct courses skip path-only ids
+ * (audit-trailed), cohorts grant COHORT provenance to STUDENT members only,
+ * paths always grant to STUDENT members via the core primitive.
  */
 export async function enrollOrganizationInviteUserCore(
   tx: DbOrTxClient,
@@ -67,6 +72,13 @@ export async function enrollOrganizationInviteUserCore(
   const cohortMembers: TCohortMember[] = [];
   const assertCapacity = params.assertCapacity ?? defaultAssertCapacity;
   const ensureCompliance = params.ensureCompliance;
+
+  if (params.roleId === ROLE.STUDENT) {
+    await linkPendingStudentGroupMembers(
+      { organizationId: params.organizationId, email: params.email, profileId: params.profileId },
+      tx
+    );
+  }
 
   if (params.courseIds.length > 0) {
     const pathOnlyCourses = await getEnrollOnlyInLearningPathCourses(params.courseIds, tx);

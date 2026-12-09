@@ -1,0 +1,71 @@
+import { ensureOrgMembership, findOrCreateUserByEmail } from '@cio/db/auth';
+import { getOrganizationMembersByNormalizedEmails } from '@cio/db/queries/organization';
+import type { TEventSource } from '@cio/core/services/posthog';
+import { ROLE } from '@cio/utils/constants';
+import type { TAudienceImportRowStatus } from '@cio/utils/validation/organization';
+
+import { importAudienceMembers } from '@api/services/organization/audience';
+import { AppError, ErrorCodes } from '@api/utils/errors';
+
+function assertImportedForActivation(status: TAudienceImportRowStatus | undefined) {
+  if (status === 'is_staff') {
+    throw new AppError(
+      'This email belongs to an admin or tutor. Add them to the course from the dashboard',
+      ErrorCodes.STAFF_CANNOT_ENROLL,
+      409,
+      'email'
+    );
+  }
+
+  if (status === 'over_seat_limit') {
+    throw new AppError(
+      "Your plan's student limit is reached. Upgrade to add more students",
+      ErrorCodes.UPGRADE_REQUIRED,
+      403
+    );
+  }
+
+  if (status !== 'ready' && status !== 'invite_resent' && status !== 'already_member') {
+    throw new AppError('This email cannot be added to your organization', ErrorCodes.VALIDATION_ERROR, 400, 'email');
+  }
+}
+
+async function getStudentProfileId(orgId: string, email: string): Promise<string | null> {
+  const [member] = await getOrganizationMembersByNormalizedEmails(orgId, [email]);
+
+  return member?.profileId ?? null;
+}
+
+/**
+ * Makes `email` an active student of the organization without sending any email: adds them to the audience when
+ * needed, which links an existing account, or creates a passwordless account and accepts its pending organization
+ * invite.
+ * Returns their profile id. Throws on staff emails, a full student plan, or when the membership cannot be linked.
+ */
+export async function activateOrganizationStudent(
+  orgId: string,
+  actorId: string,
+  email: string,
+  source: TEventSource
+): Promise<string> {
+  const imported = await importAudienceMembers(
+    orgId,
+    { recipients: [{ email }], allCourses: false, allCohorts: false, allPaths: false, sendEmail: false },
+    actorId,
+    source
+  );
+  assertImportedForActivation(imported.rows[0]?.status);
+
+  const linkedProfileId = await getStudentProfileId(orgId, email);
+  if (linkedProfileId) return linkedProfileId;
+
+  const { userId } = await findOrCreateUserByEmail(email);
+  await ensureOrgMembership(userId, email, orgId, ROLE.STUDENT, { markEmailVerified: false });
+
+  const activatedProfileId = await getStudentProfileId(orgId, email);
+  if (activatedProfileId !== userId) {
+    throw new AppError('Failed to activate the student. Try again', ErrorCodes.INTERNAL_ERROR, 500, 'email');
+  }
+
+  return userId;
+}
