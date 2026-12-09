@@ -27,6 +27,7 @@ import type { TWebhookEventInput } from '@cio/utils/validation/webhook';
 import { formatVerifyCode } from '@cio/utils/certificate/verify-code';
 import { resolveCertificateStatus } from '@cio/utils/certificate/certificate-status';
 import { getLatestCertificateByCourseProfile } from '@cio/db/queries/certificate/certificate';
+import { pathCertificatesReplaceCourseCertificate } from '@cio/db/queries/learning-path';
 import {
   computeStandardCertificateExpiresAt,
   ensureCertificateIssue
@@ -237,6 +238,10 @@ export async function evaluateCourseCertification(
   const certificatesEnabled = await orgHasCertificatesEnabled(courseRow.orgId);
 
   if (!certificatesEnabled) {
+    return { ...evaluation, certificateEarnedAt, completedAt, isNewCompletion };
+  }
+
+  if (await pathCertificatesReplaceCourseCertificate(courseId, profileId)) {
     return { ...evaluation, certificateEarnedAt, completedAt, isNewCompletion };
   }
 

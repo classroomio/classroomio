@@ -81,6 +81,7 @@ import type { StudentMilestoneNotification } from '../organization/student-limit
 import type { TGroupmember } from '@cio/db/types';
 import type { TEventSource } from '@cio/core/services/posthog';
 import { captureLearnersEnrolled } from '@api/services/product-events';
+import { scheduleEnrollmentRuleSync } from '@api/services/learning-path/progress-sync-jobs';
 
 type CohortMemberEnrollment = {
   profileId: string;
@@ -723,6 +724,8 @@ async function addCohortMembersWithCourseGate(
       })
     );
 
+    scheduleEnrollmentRuleSync({ cohortId });
+
     return { results, skippedPathOnlyCourseIds };
   } catch (error) {
     if (error instanceof AppError) throw error;
@@ -757,6 +760,8 @@ export async function removeCohortMemberService(
 
       return removed;
     });
+
+    scheduleEnrollmentRuleSync({ cohortId });
 
     const cohort = await getCohortById(cohortId);
     if (cohort) {
@@ -870,6 +875,8 @@ export async function updateCohortMemberService(cohortId: string, memberId: stri
 
       return { updated, enrollment, orgMembership };
     });
+
+    scheduleEnrollmentRuleSync({ cohortId });
 
     if (result.orgMembership?.studentMilestoneNotification) {
       notifyStudentMilestone(result.orgMembership.studentMilestoneNotification).catch((error) => {

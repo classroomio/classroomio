@@ -449,6 +449,13 @@
       "when": 1796631509488,
       "tag": "0063_ai_credit_purchase_refunds",
       "breakpoints": true
+    },
+    {
+      "idx": 64,
+      "version": "7",
+      "when": 1796794399839,
+      "tag": "0064_learning_path_v2",
+      "breakpoints": true
     }
   ]
 }

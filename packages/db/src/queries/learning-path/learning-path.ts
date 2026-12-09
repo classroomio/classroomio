@@ -392,9 +392,12 @@ export interface TPublicLearningPathListItem {
   name: string;
   description: string;
   coverImage: string | null;
+  coverImageAlt: string | null;
   cost: number;
   currency: string;
   selfEnrollment: boolean;
+  showDuration: boolean;
+  durationMinutesOverride: number | null;
   landingPage: TLearningPath['landingPage'];
   courseCount: number;
   previewCourses: TPathPreviewCourse[];
@@ -404,11 +407,13 @@ export interface TPublicLearningPathsOptions {
   page?: number;
   limit?: number;
   search?: string;
+  /** Restricts the list to these paths, e.g. the ones carrying a chosen tag. */
+  pathIds?: string[];
 }
 
 /**
  * Lists published learning paths for an organization's public catalog.
- * Unauthenticated-safe: published + ACTIVE only, with a public projection.
+ * Unauthenticated-safe: published, listed (not private) and ACTIVE only, with a public projection.
  * Paginates with limit/offset when a limit is provided.
  */
 export async function listPublicLearningPaths(
@@ -422,7 +427,8 @@ export async function listPublicLearningPaths(
     const whereConditions = [
       eq(schema.learningPath.organizationId, organizationId),
       eq(schema.learningPath.status, 'ACTIVE'),
-      eq(schema.learningPath.isPublished, true)
+      eq(schema.learningPath.isPublished, true),
+      eq(schema.learningPath.isPrivate, false)
     ];
 
     const search = options?.search?.trim();
@@ -431,6 +437,10 @@ export async function listPublicLearningPaths(
       whereConditions.push(
         or(ilike(schema.learningPath.name, pattern), ilike(schema.learningPath.description, pattern))!
       );
+    }
+
+    if (options?.pathIds) {
+      whereConditions.push(options.pathIds.length > 0 ? inArray(schema.learningPath.id, options.pathIds) : sql`false`);
     }
 
     const page = options?.page && options.page > 0 ? Math.floor(options.page) : 1;
@@ -450,9 +460,12 @@ export async function listPublicLearningPaths(
             name: schema.learningPath.name,
             description: schema.learningPath.description,
             coverImage: schema.learningPath.coverImage,
+            coverImageAlt: schema.learningPath.coverImageAlt,
             cost: schema.learningPath.cost,
             currency: schema.learningPath.currency,
             selfEnrollment: schema.learningPath.selfEnrollment,
+            showDuration: schema.learningPath.showDuration,
+            durationMinutesOverride: schema.learningPath.durationMinutesOverride,
             landingPage: schema.learningPath.landingPage,
             courseCount: courseCountSql
           })

@@ -139,6 +139,12 @@ export const ZPublicApiCourseResponse = z.object({
   cost: z.number().nullable(),
   currency: z.string(),
   bannerImage: z.string().nullable(),
+  bannerImageAlt: z.string().nullable().describe('Alt text for the banner image; null when none is set'),
+  estimatedMinutes: z
+    .number()
+    .int()
+    .nullable()
+    .describe('Duration set by staff in minutes; null means the duration is estimated from the content'),
   isPublished: z.boolean().nullable(),
   isPrivate: z.boolean().describe('Published but hidden from every listing; students join only when enrolled by staff'),
   displayOrder: z.number().nullable(),

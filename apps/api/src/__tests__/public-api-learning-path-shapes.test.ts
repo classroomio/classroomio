@@ -4,6 +4,7 @@ import type {
   addCoursesToPublicApiLearningPathService,
   addPublicApiLearningPathMembersService,
   createPublicApiLearningPathInviteLinkService,
+  getPublicApiLearningPathInviteLinkService,
   getLearningPathService,
   getPublicApiLearningPathAnalyticsService,
   getPublicApiLearningPathBulkEnrollmentService,
@@ -15,6 +16,7 @@ import type {
   removeCourseFromPublicApiPathService,
   removePublicApiLearningPathMemberService,
   reorderPublicApiPathCoursesService,
+  setPublicApiLearningPathInviteLinkRevokedService,
   updatePublicApiLearningPathMemberRoleService,
   updatePublicApiLearningPathService
 } from '@api/services/v1/learning-paths';
@@ -74,7 +76,16 @@ const PATH_ROW = {
   courseOrderSetAt: null,
   createdByProfileId: null,
   createdAt: AT,
-  updatedAt: AT
+  updatedAt: AT,
+  coverImageAlt: null,
+  isPrivate: false,
+  pausedAt: null,
+  showAuthors: false,
+  showDuration: true,
+  durationMinutesOverride: null,
+  reminderDaysBefore: [7, 1],
+  overdueReminderEveryDays: 7,
+  overdueReminderLimit: 4
 } satisfies TLearningPath;
 
 const COURSE_LINK = {
@@ -83,7 +94,21 @@ const COURSE_LINK = {
   courseId: COURSE_ID,
   order: 0,
   addedAt: AT,
-  removedAt: null
+  removedAt: null,
+  isActive: true,
+  activeSince: AT,
+  requirement: { kind: 'course_completion' as const },
+  dueKind: 'none' as const,
+  dueDate: null,
+  dueDays: null
+};
+
+const COURSE_SETTINGS = {
+  learnerPosition: 1,
+  visibility: 'active' as const,
+  requirementNeedsAttention: false,
+  requiredExercise: null,
+  estimatedMinutes: null
 };
 
 const PAGINATION = { page: 1, limit: 20, total: 1, totalPages: 1 };
@@ -111,7 +136,9 @@ const MEMBER_WITH_PROFILE = {
   avatarUrl: null,
   profileEmail: 'ada@test.dev',
   currentCourseTitle: 'First',
-  currentCourseOrder: 1
+  currentCourseOrder: 1,
+  nextDueAt: null,
+  sources: [{ source: 'DIRECT' as const, ruleId: null, ruleKind: null, cohortId: null, cohortName: null }]
 };
 
 describe('v1 learning-path responses match the routes', () => {
@@ -142,13 +169,19 @@ describe('v1 learning-path responses match the routes', () => {
       cost: 0,
       currency: 'USD',
       coverImage: null,
+      coverImageAlt: null,
       lessonsCount: 2,
-      exercisesCount: 1
+      exercisesCount: 1,
+      ...COURSE_SETTINGS,
+      durationMinutes: 30,
+      authors: null
     };
     const data = {
       ...PATH_ROW,
       courseIds: [COURSE_ID],
       courses: [course],
+      tags: [],
+      durationMinutes: 30,
       certificatesIssued: 3,
       totalStudents: 12
     } satisfies Partial<Result<typeof getLearningPathService>>;
@@ -201,7 +234,9 @@ describe('v1 learning-path responses match the routes', () => {
           exercisesTotal: 1,
           startedAt: AT,
           completedAt: null,
-          updatedAt: AT
+          updatedAt: AT,
+          dueAt: AT,
+          unlockedAt: AT
         }
       ]
     } satisfies Result<typeof getPublicApiLearningPathMemberService>;
@@ -284,7 +319,8 @@ describe('v1 learning-path responses match the routes', () => {
         activeLearners: 4,
         completionRate: 30,
         completedCount: 3,
-        avgTimeToFinishDays: null
+        avgTimeToFinishDays: null,
+        overdueStudents: 2
       },
       funnel: [
         {
@@ -296,7 +332,10 @@ describe('v1 learning-path responses match the routes', () => {
           inProgressCount: 4,
           droppedAfterPrevious: 0,
           completionRate: 30,
-          certificatesAwarded: 3
+          certificatesAwarded: 3,
+          requirementKind: 'course_completion' as const,
+          overdueCount: 2,
+          blockedCount: 0
         }
       ],
       stuckItems: [

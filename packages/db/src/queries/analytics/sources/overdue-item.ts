@@ -1,4 +1,5 @@
 import { sql } from 'drizzle-orm';
+import { ANALYTICS_OVERDUE_KINDS } from '@cio/utils/constants/analytics';
 
 import type { AnalyticsSourceDefinition } from '../types';
 import {
@@ -12,7 +13,7 @@ import {
   valueMetric
 } from './helpers';
 
-/** One row per learner and overdue goal, compliance cycle or exercise. */
+/** One row per learner and overdue goal, compliance cycle, exercise or learning path course. */
 export const overdueItemSource: AnalyticsSourceDefinition = {
   id: 'overdue_item',
   scopeTypes: ['cohort', 'course', 'org', 'path'],
@@ -36,7 +37,7 @@ export const overdueItemSource: AnalyticsSourceDefinition = {
   },
   filters: {
     ...scopePushdownFilters,
-    overdue_kind: predicateFilter('kind', 'text', ['eq'], ['goal', 'compliance', 'exercise'])
+    overdue_kind: predicateFilter('kind', 'text', ['eq'], ANALYTICS_OVERDUE_KINDS)
   },
   searchColumns: [baseColumn('fullname'), baseColumn('email')]
 };

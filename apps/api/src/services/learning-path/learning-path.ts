@@ -26,6 +26,11 @@ import {
   getLearningPathBySlug,
   getLearningPathCertificateVerification,
   getMemberByPathAndProfile,
+  addMemberSource,
+  getCourseAuthors,
+  getLearningPathIdsByTagSlugs,
+  getLearningPathTagIds,
+  getLearningPathTagsByPathIds,
   listLearningPathCourses,
   listLearningPaths,
   listPublicLearningPaths,
@@ -40,12 +45,63 @@ import type { DbOrTxClient } from '@cio/db/drizzle';
 import { JOB_NAMES, QUEUE_NAMES, getQueue, getQueueJobEnvelope, type JobEnvelope } from '@cio/jobs';
 
 import { scheduleLearningPathProgressSync } from './progress-sync-jobs';
+import { getCourseMinutes, getPathDurations } from '@cio/core/services/learning-path/duration';
+import { resolvePathMinutes } from '@cio/utils/functions/learning-path-course-rules';
 import { orgHasCertificatesEnabled } from '@api/utils/plan-features';
 
+export interface TLearningPathDetailCourse extends TLearningPathCourseDetail {
+  /** Time to complete the course; null on public views when the path hides durations. */
+  durationMinutes: number | null;
+  /** Course tutors; null on public views when the path hides authors. */
+  authors: Array<{ name: string; avatarUrl: string | null }> | null;
+}
+
 export interface TLearningPathDetail extends TLearningPath {
-  courses: TLearningPathCourseDetail[];
+  courses: TLearningPathDetailCourse[];
   certificatesIssued: number;
   totalStudents: number;
+  /** What learners see as the path's time to complete; null on public views when hidden. */
+  durationMinutes: number | null;
+  /** Sum of the visible courses' times, ignoring the override. Team views only. */
+  computedDurationMinutes: number | null;
+  tagIds: string[];
+}
+
+/**
+ * Adds per-course time and authors to listed courses. Team views always get both; public and
+ * learner views follow the path's show-duration and show-authors switches.
+ */
+async function decoratePathCourses(
+  path: TLearningPath,
+  courses: TLearningPathCourseDetail[],
+  isTeam: boolean
+): Promise<{
+  courses: TLearningPathDetailCourse[];
+  durationMinutes: number | null;
+  computedDurationMinutes: number | null;
+}> {
+  const courseIds = courses.map((course) => course.courseId);
+  const showDuration = isTeam || path.showDuration;
+  const showAuthors = isTeam || path.showAuthors;
+  const [courseMinutes, courseAuthors] = await Promise.all([
+    showDuration ? getCourseMinutes(courseIds) : null,
+    showAuthors ? getCourseAuthors(courseIds) : null
+  ]);
+  const visibleMinutes = courses
+    .filter((course) => course.visibility === 'active')
+    .map((course) => courseMinutes?.get(course.courseId) ?? 0);
+  const computedDurationMinutes = courseMinutes ? resolvePathMinutes(null, visibleMinutes) : null;
+  const durationMinutes = courseMinutes ? resolvePathMinutes(path.durationMinutesOverride, visibleMinutes) : null;
+
+  return {
+    courses: courses.map((course) => ({
+      ...course,
+      durationMinutes: courseMinutes?.get(course.courseId) ?? null,
+      authors: courseAuthors?.get(course.courseId)?.map(({ name, avatarUrl }) => ({ name, avatarUrl })) ?? null
+    })),
+    durationMinutes,
+    computedDurationMinutes: isTeam ? computedDurationMinutes : null
+  };
 }
 
 /**
@@ -190,7 +246,7 @@ export async function createLearningPathService(
 
       // Mirror course creation: the creator joins as a tutor so they appear in
       // People and analytics like course creators do in course rosters.
-      await enrollMember(
+      const creatorMember = await enrollMember(
         {
           learningPathId: created.id,
           profileId: userId,
@@ -200,6 +256,7 @@ export async function createLearningPathService(
         },
         tx
       );
+      await addMemberSource({ memberId: creatorMember.id, source: 'DIRECT' }, tx);
 
       return created;
     });
@@ -239,16 +296,19 @@ export async function getLearningPathDetail(
         }
       }
 
-      const courses = await listLearningPathCourses(path.id, tx);
       const isTeam = roleId === ROLE.ADMIN || (roleId === ROLE.TUTOR && (await isTutorAssigned(path, userId, tx)));
+      const listed = await listLearningPathCourses(path.id, tx, { includeHidden: isTeam });
       const certificatesIssued = isTeam ? await countIssuedCertificates(path.id, tx) : 0;
       const totalStudents = await countActivePathStudents(path.id, tx);
+      const decorated = await decoratePathCourses(path, listed, isTeam);
+      const tagIds = await getLearningPathTagIds(path.id, tx);
 
       return {
         ...path,
-        courses,
+        ...decorated,
         certificatesIssued,
-        totalStudents
+        totalStudents,
+        tagIds
       };
     });
   } catch (error) {
@@ -289,6 +349,30 @@ export async function getBulkPathEnrollmentStatus(
   }
 
   return envelope;
+}
+
+/** `pausedAt` after an update: kept while still paused, stamped on pause, cleared on resume. */
+function resolvePausedAt(isPaused: boolean | undefined, currentPausedAt: string | null): string | null | undefined {
+  if (isPaused === undefined) return undefined;
+  if (!isPaused) return null;
+
+  return currentPausedAt ?? new Date().toISOString();
+}
+
+/**
+ * Keeps the stored `replacesCourseCertificates` choice when a certificate update leaves it out,
+ * so saving the certificate design never resets what a finished path awards.
+ */
+function keepCertificateChoice(
+  next: TUpdateLearningPath['certificate'],
+  stored: TLearningPath['certificate']
+): TUpdateLearningPath['certificate'] {
+  if (!next || next.replacesCourseCertificates !== undefined) return next;
+
+  const storedChoice = stored?.replacesCourseCertificates;
+  if (storedChoice === undefined) return next;
+
+  return { ...next, replacesCourseCertificates: storedChoice };
 }
 
 /** Strips unsafe markup from the HTML email fields before they are stored. */
@@ -334,10 +418,12 @@ export async function updateLearningPathService(
         );
       }
 
+      const { isPaused, ...columns } = sanitizeLearningPathEmailHtml(data);
       const needsPublicSlug = data.isPublished === true && !data.slug && !path.slug;
       const slug = needsPublicSlug ? generatePathSlug(data.name ?? path.name) : data.slug;
-      const sanitized = sanitizeLearningPathEmailHtml(data);
-      const updated = await updateLearningPath(path.id, { ...sanitized, slug }, tx);
+      const pausedAt = resolvePausedAt(isPaused, path.pausedAt);
+      const certificate = keepCertificateChoice(columns.certificate, path.certificate);
+      const updated = await updateLearningPath(path.id, { ...columns, slug, pausedAt, certificate }, tx);
 
       if (!updated) {
         throw new AppError('Learning path not found', ErrorCodes.LEARNING_PATH_NOT_FOUND, 404);
@@ -415,11 +501,15 @@ export async function deleteLearningPathService(
  */
 export async function listPublicLearningPathsService(organizationId: string, query: TPublicLearningPathsQuery) {
   try {
-    return await listPublicLearningPaths(
+    const pathIds = await resolvePublicPathTagFilter(organizationId, query.tags);
+    const result = await listPublicLearningPaths(
       organizationId,
-      { page: query.page, limit: query.limit, search: query.search },
+      { page: query.page, limit: query.limit, search: query.search, pathIds },
       db
     );
+    const data = await decoratePublicPathItems(result.data);
+
+    return { ...result, data };
   } catch (error) {
     throwAsInternal(error, 'Failed to list public learning paths');
   }
@@ -427,7 +517,8 @@ export async function listPublicLearningPathsService(organizationId: string, que
 
 /**
  * Loads a public learning path by organizationId and slug for org-site visitors.
- * Only published paths are visible publicly.
+ * Only published, listed paths are visible publicly; private paths are reached through membership
+ * or the share link.
  */
 export async function getPublicLearningPathBySlug(
   organizationId: string,
@@ -437,13 +528,15 @@ export async function getPublicLearningPathBySlug(
     return await db.transaction(async (tx) => {
       const path = await getLearningPathBySlug(organizationId, slug, tx);
 
-      if (!path || !path.isPublished) {
+      if (!path || !path.isPublished || path.isPrivate) {
         throw new AppError('Learning path not found', ErrorCodes.LEARNING_PATH_NOT_FOUND, 404);
       }
 
-      const courses = await listLearningPathCourses(path.id, tx);
+      const listed = await listLearningPathCourses(path.id, tx);
       const certificatesIssued = await countIssuedCertificates(path.id, tx);
       const totalStudents = await countActivePathStudents(path.id, tx);
+      const decorated = await decoratePathCourses(path, listed, false);
+      const tagIds = await getLearningPathTagIds(path.id, tx);
 
       const {
         welcomeEmailMessage: _welcomeEmailMessage,
@@ -456,9 +549,10 @@ export async function getPublicLearningPathBySlug(
       return {
         ...publicPath,
         certificate: publicCertificate,
-        courses,
+        ...decorated,
         certificatesIssued,
-        totalStudents
+        totalStudents,
+        tagIds
       };
     });
   } catch (error) {
@@ -483,4 +577,56 @@ export async function verifyLearningPathCertificateService(
   } catch (error) {
     throwAsInternal(error, 'Failed to verify learning path certificate');
   }
+}
+
+/**
+ * Public catalog items with their tags and, when the path shows it, the time to complete.
+ */
+export async function decoratePublicPathItems<
+  T extends { id: string; showDuration: boolean; durationMinutesOverride: number | null }
+>(items: T[]) {
+  const [tagsByPath, durations] = await Promise.all([
+    getLearningPathTagsByPathIds(items.map((item) => item.id)),
+    getPathDurations(items.filter((item) => item.showDuration))
+  ]);
+
+  return items.map((item) => ({
+    ...item,
+    tags: tagsByPath.get(item.id) ?? [],
+    durationMinutes: durations.get(item.id)?.minutes ?? null
+  }));
+}
+
+/** Resolves catalog tag slugs to the org's matching path ids; undefined means no tag filter. */
+export async function resolvePublicPathTagFilter(organizationId: string, tags: string | undefined) {
+  const tagSlugs = (tags ?? '')
+    .split(',')
+    .map((slug) => slug.trim())
+    .filter(Boolean);
+
+  if (tagSlugs.length === 0) return undefined;
+
+  return getLearningPathIdsByTagSlugs(organizationId, tagSlugs);
+}
+
+/**
+ * Updates a path, merging the `replacesCourseCertificates` choice into the stored certificate
+ * settings instead of replacing them.
+ */
+export async function updateLearningPathSettingsService(
+  pathId: string,
+  userId: string,
+  data: TUpdateLearningPath & { replacesCourseCertificates?: boolean },
+  orgRoles?: Record<string, number>
+): Promise<TLearningPath> {
+  const { replacesCourseCertificates, ...columns } = data;
+
+  if (replacesCourseCertificates === undefined) {
+    return updateLearningPathService(pathId, userId, columns, orgRoles);
+  }
+
+  const path = await resolveLearningPath(pathId);
+  const certificate = { ...(path.certificate ?? {}), replacesCourseCertificates };
+
+  return updateLearningPathService(pathId, userId, { ...columns, certificate }, orgRoles);
 }

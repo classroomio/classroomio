@@ -65,6 +65,7 @@ export async function insertCourse(
     status?: string;
     enrollOnlyInLearningPath?: boolean;
     certificateDownloadable?: boolean;
+    isPublished?: boolean;
   }
 ) {
   const groupId = randomUUID();
@@ -74,9 +75,9 @@ export async function insertCourse(
 
   await tx.execute(sql`INSERT INTO "group" (id, name, organization_id) VALUES (${groupId}, ${title}, ${orgId})`);
   await tx.execute(sql`
-    INSERT INTO course (id, title, description, group_id, type, status, enroll_only_in_learning_path, certificate)
+    INSERT INTO course (id, title, description, group_id, type, status, enroll_only_in_learning_path, certificate, is_published)
     VALUES (${courseId}, ${title}, 'x', ${groupId}, ${options.type ?? 'SELF_PACED'}, ${options.status ?? 'ACTIVE'},
-      ${options.enrollOnlyInLearningPath ?? false}, ${certificate}::jsonb)`);
+      ${options.enrollOnlyInLearningPath ?? false}, ${certificate}::jsonb, ${options.isPublished ?? true})`);
   for (const [order, lessonId] of lessonIds.entries()) {
     await tx.execute(sql`
       INSERT INTO lesson (id, title, slug, course_id, "order")

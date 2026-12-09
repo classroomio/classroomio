@@ -246,7 +246,18 @@ export const MCP_V1_ROUTE_TOOL_MAP: Record<string, Partial<Record<TRouteMethod, 
   '/public-api/v1/learning-paths/:pathId/available-courses': { GET: 'list_learning_path_available_courses' },
   '/public-api/v1/learning-paths/:pathId/courses': { POST: 'add_learning_path_courses' },
   '/public-api/v1/learning-paths/:pathId/courses/order': { PUT: 'reorder_learning_path_courses' },
-  '/public-api/v1/learning-paths/:pathId/courses/:courseId': { DELETE: 'remove_learning_path_course' },
+  '/public-api/v1/learning-paths/:pathId/courses/:courseId': {
+    PATCH: 'update_learning_path_course',
+    DELETE: 'remove_learning_path_course'
+  },
+  '/public-api/v1/learning-paths/:pathId/report': { GET: 'export_learning_path_report' },
+  '/public-api/v1/learning-paths/:pathId/report/export': { GET: 'export_learning_path_report' },
+  '/public-api/v1/learning-paths/:pathId/enrollment-rules': {
+    GET: 'list_learning_path_enrollment_rules',
+    POST: 'add_learning_path_enrollment_rule'
+  },
+  '/public-api/v1/learning-paths/:pathId/enrollment-rules/:ruleId': { DELETE: 'remove_learning_path_enrollment_rule' },
+  '/public-api/v1/learning-paths/:pathId/tags': { PUT: 'set_learning_path_tags' },
   '/public-api/v1/learning-paths/:pathId/members': {
     GET: 'list_learning_path_members',
     POST: 'add_learning_path_members'

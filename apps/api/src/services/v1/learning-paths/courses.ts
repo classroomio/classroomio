@@ -3,14 +3,16 @@ import type {
   TPublicApiAvailablePathCoursesQuery,
   TPublicApiLearningPathCourseParam,
   TPublicApiLearningPathParam,
-  TPublicApiReorderPathCourses
+  TPublicApiReorderPathCourses,
+  TPublicApiUpdateLearningPathCourse
 } from '@cio/utils/validation/public-api';
 
 import {
   addCoursesToPathService,
   listAddablePathCoursesService,
   removeCourseFromPathService,
-  reorderPathCoursesService
+  reorderPathCoursesService,
+  updatePathCourseService
 } from '@api/services/learning-path/course-management';
 
 import { assertLearningPathBelongsToOrganization, requireV1Actor, resolveV1OrgRoles } from './learning-path';
@@ -74,4 +76,16 @@ export async function listPublicApiAvailablePathCoursesService(
   const managed = await resolveManagedLearningPath(orgId, actorId, params.pathId);
 
   return listAddablePathCoursesService(managed.path.id, managed.actorId, managed.orgRoles, query);
+}
+
+/** Sets a course's requirement, due date or visibility inside an org path; path tutors and org admins only. */
+export async function updatePublicApiPathCourseService(
+  orgId: string,
+  actorId: string | null,
+  params: TPublicApiLearningPathCourseParam,
+  payload: TPublicApiUpdateLearningPathCourse
+) {
+  const managed = await resolveManagedLearningPath(orgId, actorId, params.pathId);
+
+  return updatePathCourseService(managed.path.id, params.courseId, payload, managed.actorId, managed.orgRoles);
 }

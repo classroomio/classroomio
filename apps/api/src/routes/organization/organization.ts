@@ -583,9 +583,9 @@ export const organizationRouter = new Hono()
    */
   .get('/learning-paths/public', zValidator('query', ZGetLearningPathsBySiteName), async (c) => {
     try {
-      const { siteName, search, page, limit } = c.req.valid('query');
+      const { siteName, search, page, limit, tags } = c.req.valid('query');
       const pagination = page !== undefined || limit !== undefined ? { page, limit } : undefined;
-      const result = await getPublicLearningPaths(siteName, search || undefined, pagination);
+      const result = await getPublicLearningPaths(siteName, search || undefined, pagination, tags);
 
       return c.json(
         {

@@ -1,11 +1,13 @@
 import {
   ZAddLearningPathCourse,
+  ZAddLearningPathEnrollmentRule,
   ZAddLearningPathMembers,
   ZCreateLearningPath,
   ZEnrollInLearningPath,
   ZGetLearningPathsQuery,
   ZLearningPathCertificateDownloadRequest,
   ZLearningPathCourseParam,
+  ZLearningPathEnrollmentRuleParam,
   ZLearningPathIdentifier,
   ZLearningPathIdParam,
   ZLearningPathMemberParam,
@@ -13,7 +15,10 @@ import {
   ZPublicLearningPathQuery,
   ZPublicLearningPathsQuery,
   ZReorderLearningPathCourses,
+  ZSetLearningPathTags,
   ZUpdateLearningPath,
+  ZUpdateLearningPathCourse,
+  ZUpdateLearningPathSettings,
   ZUpdateLearningPathMemberRole,
   ZVerifyLearningPathCertificateParam
 } from '@cio/utils/validation/learning-path';
@@ -25,6 +30,7 @@ import type { TLearningPath, TLearningPathMember } from '@cio/db/types';
 
 import {
   addCoursesToPathService,
+  addPathEnrollmentRuleService,
   addPathMembersService,
   assertLearningPathCertificateDownloadAllowed,
   assertLearningPathCertificatePreviewAllowed,
@@ -33,20 +39,28 @@ import {
   createLearningPathService,
   deleteLearningPathService,
   enrollInLearningPath,
+  exportPathReportCsvService,
   getBulkPathEnrollmentStatus,
   getLearningPathDetail,
   getPathAnalyticsService,
   getPathJourneyService,
   getPathMemberDetailService,
+  getPathReportService,
   getPublicLearningPathBySlug,
   listPublicLearningPathsService,
   listAddablePathCoursesService,
   listOrgLearningPaths,
+  listPathEnrollmentRulesService,
   listPathMembersService,
+  markPathCourseOpenedService,
   removeCourseFromPathService,
+  removePathEnrollmentRuleService,
   removePathMemberService,
   reorderPathCoursesService,
+  setLearningPathTagsService,
   updateLearningPathService,
+  updateLearningPathSettingsService,
+  updatePathCourseService,
   updatePathMemberRoleService,
   verifyLearningPathCertificateService
 } from '@api/services/learning-path';
@@ -238,6 +252,31 @@ export const learningPathRouter = new Hono()
   )
 
   /**
+   * PATCH /learning-path/:pathId/settings
+   * Updates path settings other than publishing and price
+   */
+  .patch(
+    '/:pathId/settings',
+    authMiddleware,
+    learningPathTeamMiddleware,
+    zValidator('param', ZPathParam),
+    zValidator('json', ZUpdateLearningPathSettings),
+    async (c) => {
+      try {
+        const actorId = c.get('user')!.id;
+        const { pathId } = c.req.valid('param');
+        const data = c.req.valid('json');
+
+        const path = await updateLearningPathSettingsService(pathId, actorId, data, getOrgRoles(c));
+
+        return c.json({ success: true, data: path }, 200);
+      } catch (error) {
+        return handleError(c, error, 'Failed to update learning path settings');
+      }
+    }
+  )
+
+  /**
    * DELETE /learning-path/:pathId
    * Deletes a learning path
    */
@@ -377,6 +416,152 @@ export const learningPathRouter = new Hono()
   )
 
   /**
+   * PATCH /learning-path/:pathId/courses/:courseId
+   * Updates a course's requirement, due date or visibility in this path
+   */
+  .patch(
+    '/:pathId/courses/:courseId',
+    authMiddleware,
+    learningPathTeamMiddleware,
+    zValidator('param', ZCourseParam),
+    zValidator('json', ZUpdateLearningPathCourse),
+    async (c) => {
+      try {
+        const actorId = c.get('user')!.id;
+        const orgRoles = getOrgRoles(c);
+        const { pathId, courseId } = c.req.valid('param');
+        const payload = c.req.valid('json');
+
+        const course = await updatePathCourseService(pathId, courseId, payload, actorId, orgRoles);
+
+        return c.json({ success: true, data: course }, 200);
+      } catch (error) {
+        return handleError(c, error, 'Failed to update learning path course');
+      }
+    }
+  )
+
+  /**
+   * POST /learning-path/:pathId/courses/:courseId/open
+   * Records that the learner opened the course through this path
+   */
+  .post(
+    '/:pathId/courses/:courseId/open',
+    authMiddleware,
+    learningPathMemberMiddleware,
+    zValidator('param', ZCourseParam),
+    async (c) => {
+      try {
+        const user = c.get('user')!;
+        const path = c.get('learningPath') as TLearningPath;
+        const member = c.get('learningPathMember') as TLearningPathMember | null;
+        const { courseId } = c.req.valid('param');
+        const result = await markPathCourseOpenedService(path, member, user.id, courseId);
+
+        return c.json({ success: true, data: result }, 200);
+      } catch (error) {
+        return handleError(c, error, 'Failed to record the course opening');
+      }
+    }
+  )
+
+  /**
+   * PUT /learning-path/:pathId/tags
+   * Replaces the path's tags
+   */
+  .put(
+    '/:pathId/tags',
+    authMiddleware,
+    learningPathTeamMiddleware,
+    zValidator('param', ZPathParam),
+    zValidator('json', ZSetLearningPathTags),
+    async (c) => {
+      try {
+        const actorId = c.get('user')!.id;
+        const { pathId } = c.req.valid('param');
+        const payload = c.req.valid('json');
+
+        const tags = await setLearningPathTagsService(pathId, payload, actorId, getOrgRoles(c));
+
+        return c.json({ success: true, data: tags }, 200);
+      } catch (error) {
+        return handleError(c, error, 'Failed to set learning path tags');
+      }
+    }
+  )
+
+  /**
+   * GET /learning-path/:pathId/enrollment-rules
+   * Lists the groups enrolled in the path
+   */
+  .get(
+    '/:pathId/enrollment-rules',
+    authMiddleware,
+    learningPathTeamMiddleware,
+    zValidator('param', ZPathParam),
+    async (c) => {
+      try {
+        const actorId = c.get('user')!.id;
+        const { pathId } = c.req.valid('param');
+
+        const rules = await listPathEnrollmentRulesService(pathId, actorId, getOrgRoles(c));
+
+        return c.json({ success: true, data: rules }, 200);
+      } catch (error) {
+        return handleError(c, error, 'Failed to list learning path groups');
+      }
+    }
+  )
+
+  /**
+   * POST /learning-path/:pathId/enrollment-rules
+   * Enrols a cohort or every learner in the org, now and as they join
+   */
+  .post(
+    '/:pathId/enrollment-rules',
+    authMiddleware,
+    learningPathTeamMiddleware,
+    zValidator('param', ZPathParam),
+    zValidator('json', ZAddLearningPathEnrollmentRule),
+    async (c) => {
+      try {
+        const actorId = c.get('user')!.id;
+        const { pathId } = c.req.valid('param');
+        const payload = c.req.valid('json');
+
+        const rule = await addPathEnrollmentRuleService(pathId, payload, actorId, getOrgRoles(c));
+
+        return c.json({ success: true, data: rule }, 201);
+      } catch (error) {
+        return handleError(c, error, 'Failed to enrol the group');
+      }
+    }
+  )
+
+  /**
+   * DELETE /learning-path/:pathId/enrollment-rules/:ruleId
+   * Removes a group; members with no other way in leave the path
+   */
+  .delete(
+    '/:pathId/enrollment-rules/:ruleId',
+    authMiddleware,
+    learningPathTeamMiddleware,
+    zValidator('param', ZLearningPathEnrollmentRuleParam),
+    async (c) => {
+      try {
+        const actorId = c.get('user')!.id;
+        const { pathId, ruleId } = c.req.valid('param');
+
+        const rule = await removePathEnrollmentRuleService(pathId, ruleId, actorId, getOrgRoles(c));
+
+        return c.json({ success: true, data: rule }, 200);
+      } catch (error) {
+        return handleError(c, error, 'Failed to remove the group');
+      }
+    }
+  )
+
+  /**
    * GET /learning-path/:pathId/members
    * Lists active members with their profiles (paginated)
    */
@@ -388,11 +573,11 @@ export const learningPathRouter = new Hono()
     zValidator('query', ZPathMembersQuery),
     async (c) => {
       try {
-        const user = c.get('user')!;
-        const orgRoles = getOrgRoles(c);
+        const actorId = c.get('user')!.id;
         const { pathId } = c.req.valid('param');
         const query = c.req.valid('query');
-        const members = await listPathMembersService(pathId, user.id, orgRoles, query);
+
+        const members = await listPathMembersService(pathId, actorId, getOrgRoles(c), query);
 
         return c.json({ success: true, ...members }, 200);
       } catch (error) {
@@ -467,10 +652,10 @@ export const learningPathRouter = new Hono()
     zValidator('param', ZPersonParam),
     async (c) => {
       try {
-        const user = c.get('user')!;
-        const orgRoles = getOrgRoles(c);
+        const actorId = c.get('user')!.id;
         const { pathId, personId } = c.req.valid('param');
-        const detail = await getPathMemberDetailService(pathId, personId, user.id, orgRoles);
+
+        const detail = await getPathMemberDetailService(pathId, personId, actorId, getOrgRoles(c));
 
         return c.json({ success: true, data: detail }, 200);
       } catch (error) {
@@ -534,16 +719,58 @@ export const learningPathRouter = new Hono()
    */
   .get('/:pathId/analytics', authMiddleware, learningPathTeamMiddleware, zValidator('param', ZPathParam), async (c) => {
     try {
-      const user = c.get('user')!;
-      const orgRoles = getOrgRoles(c);
+      const actorId = c.get('user')!.id;
       const { pathId } = c.req.valid('param');
-      const analytics = await getPathAnalyticsService(pathId, user.id, orgRoles);
+
+      const analytics = await getPathAnalyticsService(pathId, actorId, getOrgRoles(c));
 
       return c.json({ success: true, data: analytics }, 200);
     } catch (error) {
       return handleError(c, error, 'Failed to get learning path analytics');
     }
   })
+
+  /**
+   * GET /learning-path/:pathId/report
+   * Per learner and course: status, completion, due date, overdue, requirement blocks, enrolment source
+   */
+  .get('/:pathId/report', authMiddleware, learningPathTeamMiddleware, zValidator('param', ZPathParam), async (c) => {
+    try {
+      const actorId = c.get('user')!.id;
+      const { pathId } = c.req.valid('param');
+
+      const report = await getPathReportService(pathId, actorId, getOrgRoles(c));
+
+      return c.json({ success: true, data: report }, 200);
+    } catch (error) {
+      return handleError(c, error, 'Failed to build the learning path report');
+    }
+  })
+
+  /**
+   * GET /learning-path/:pathId/report/export
+   * The path report as a CSV download
+   */
+  .get(
+    '/:pathId/report/export',
+    authMiddleware,
+    learningPathTeamMiddleware,
+    zValidator('param', ZPathParam),
+    async (c) => {
+      try {
+        const user = c.get('user')!;
+        const { pathId } = c.req.valid('param');
+        const file = await exportPathReportCsvService(pathId, user.id, getOrgRoles(c));
+
+        return c.body(file.csv, 200, {
+          'Content-Type': `${file.mimeType}; charset=utf-8`,
+          'Content-Disposition': `attachment; filename="${file.fileName}"`
+        });
+      } catch (error) {
+        return handleError(c, error, 'Failed to export the learning path report');
+      }
+    }
+  )
 
   /**
    * GET /learning-path/:pathId/invite-link
@@ -557,6 +784,7 @@ export const learningPathRouter = new Hono()
     async (c) => {
       try {
         const path = c.get('learningPath') as TLearningPath;
+
         const result = await fetchInviteLinkForResource('LEARNING_PATH', path.id);
 
         return c.json({ success: true, data: result }, 200);
@@ -577,9 +805,10 @@ export const learningPathRouter = new Hono()
     zValidator('param', ZPathParam),
     async (c) => {
       try {
-        const user = c.get('user')!;
+        const actorId = c.get('user')!.id;
         const path = c.get('learningPath') as TLearningPath;
-        const result = await getOrCreateInviteLinkForResource('LEARNING_PATH', path.id, user.id);
+
+        const result = await getOrCreateInviteLinkForResource('LEARNING_PATH', path.id, actorId);
 
         return c.json({ success: true, data: result }, 200);
       } catch (error) {
@@ -590,7 +819,7 @@ export const learningPathRouter = new Hono()
 
   /**
    * PATCH /learning-path/:pathId/invite-link
-   * Disables or re-enables the path's shareable join link.
+   * Disables the path's shareable join link, or re-enables it under a new token.
    */
   .patch(
     '/:pathId/invite-link',
@@ -600,10 +829,11 @@ export const learningPathRouter = new Hono()
     zValidator('json', ZToggleInviteLink),
     async (c) => {
       try {
-        const user = c.get('user')!;
+        const actorId = c.get('user')!.id;
         const { isRevoked } = c.req.valid('json');
         const path = c.get('learningPath') as TLearningPath;
-        const result = await toggleInviteLinkForResource('LEARNING_PATH', path.id, isRevoked, user.id);
+
+        const result = await toggleInviteLinkForResource('LEARNING_PATH', path.id, isRevoked, actorId);
 
         return c.json({ success: true, data: result }, 200);
       } catch (error) {

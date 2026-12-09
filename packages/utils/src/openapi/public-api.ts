@@ -433,6 +433,13 @@ export const OPERATION_SUMMARIES: Record<string, string> = {
   'GET /public-api/v1/learning-paths/{pathId}/analytics': "Get a learning path's analytics",
   'GET /public-api/v1/learning-paths/{pathId}/certificates': 'List issued learning path certificates',
   'GET /public-api/v1/learning-paths/{pathId}/certificates/{memberId}/download': "Download a member's path certificate",
+  'PATCH /public-api/v1/learning-paths/{pathId}/courses/{courseId}': 'Update a course in a learning path',
+  'GET /public-api/v1/learning-paths/{pathId}/report': 'Get the learning path report',
+  'GET /public-api/v1/learning-paths/{pathId}/report/export': 'Export the learning path report as CSV',
+  'GET /public-api/v1/learning-paths/{pathId}/enrollment-rules': 'List groups enrolled in a learning path',
+  'POST /public-api/v1/learning-paths/{pathId}/enrollment-rules': 'Enroll a group in a learning path',
+  'DELETE /public-api/v1/learning-paths/{pathId}/enrollment-rules/{ruleId}': 'Remove a group from a learning path',
+  'PUT /public-api/v1/learning-paths/{pathId}/tags': 'Set learning path tags',
   'GET /public-api/v1/enrolled': "List the key creator's enrolled items"
 };
 

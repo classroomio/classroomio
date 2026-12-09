@@ -1,5 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+vi.mock('@cio/db/queries/learning-path', () => ({
+  pathCertificatesReplaceCourseCertificate: vi.fn().mockResolvedValue(false)
+}));
+
 vi.mock('@cio/db/queries/course/course', () => ({
   getCourseProgress: vi.fn(),
   getCourseCertificationRow: vi.fn()

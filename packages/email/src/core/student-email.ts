@@ -153,3 +153,31 @@ export function getLocalizedDueStatus(daysUntilDue: number, locale: EmailLocale)
   const relativeTime = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(daysUntilDue, 'day');
   return copy.due(relativeTime);
 }
+
+const COURSE_DUE_STATUS: Record<EmailLocale, { overdue: string; due: (relativeTime: string) => string }> = {
+  en: { overdue: 'This course is overdue.', due: (relativeTime) => `This course is due ${relativeTime}.` },
+  hi: { overdue: 'यह पाठ्यक्रम अब विलंबित है।', due: (relativeTime) => `यह पाठ्यक्रम ${relativeTime} पूरा करना है।` },
+  fr: { overdue: 'Ce cours est en retard.', due: (relativeTime) => `Ce cours est à terminer ${relativeTime}.` },
+  pt: { overdue: 'Este curso está atrasado.', due: (relativeTime) => `Este curso vence ${relativeTime}.` },
+  de: { overdue: 'Dieser Kurs ist überfällig.', due: (relativeTime) => `Dieser Kurs ist ${relativeTime} fällig.` },
+  vi: { overdue: 'Khóa học này đã quá hạn.', due: (relativeTime) => `Khóa học này đến hạn ${relativeTime}.` },
+  ru: { overdue: 'Срок прохождения курса истёк.', due: (relativeTime) => `Курс нужно пройти ${relativeTime}.` },
+  es: { overdue: 'Este curso está vencido.', due: (relativeTime) => `Este curso vence ${relativeTime}.` },
+  pl: { overdue: 'Termin tego kursu minął.', due: (relativeTime) => `Termin tego kursu upływa ${relativeTime}.` },
+  da: {
+    overdue: 'Dette kursus er forsinket.',
+    due: (relativeTime) => `Dette kursus skal være færdigt ${relativeTime}.`
+  },
+  tr: { overdue: 'Bu kursun süresi geçti.', due: (relativeTime) => `Bu kursun son tarihi ${relativeTime}.` },
+  it: { overdue: 'Questo corso è scaduto.', due: (relativeTime) => `Questo corso scade ${relativeTime}.` },
+  ja: { overdue: 'このコースは期限を過ぎています。', due: (relativeTime) => `このコースの期限は${relativeTime}です。` }
+};
+
+/** Localized due line for a course in a learning path; `daysUntilDue` ≤ 0 reads as overdue. */
+export function getLocalizedCourseDueStatus(daysUntilDue: number, locale: EmailLocale): string {
+  const copy = COURSE_DUE_STATUS[locale];
+  if (daysUntilDue <= 0) return copy.overdue;
+
+  const relativeTime = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(daysUntilDue, 'day');
+  return copy.due(relativeTime);
+}

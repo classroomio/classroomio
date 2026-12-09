@@ -51,9 +51,14 @@ export interface TEnrolledPath extends TEnrolledStats {
   slug: string | null;
   description: string;
   coverImage: string | null;
+  coverImageAlt: string | null;
   previewCourses: TPathPreviewCourse[];
   enrolledAt: string;
   completedAt: string | null;
+  /** An admin paused the path: courses reached only through it cannot be opened. */
+  isPaused: boolean;
+  /** Earliest due date among the learner's unfinished visible courses in the path. */
+  nextDueAt: string | null;
 }
 
 export type TEnrolledItem = { kind: 'course'; data: TEnrolledCourse } | { kind: 'learning_path'; data: TEnrolledPath };
@@ -253,6 +258,23 @@ function enrolledFeedSql(orgId: string, profileId: string): SQL {
   `;
 }
 
+/** Earliest open due date of the learner's membership in the joined `learning_path` row. */
+function pathNextDueAtSql(profileId: string): SQL<string | null> {
+  return sql<string | null>`(
+    SELECT MIN(lpmc.due_at)
+    FROM ${schema.learningPathMemberCourse} lpmc
+    JOIN ${schema.learningPathMember} lpm ON lpm.id = lpmc.learning_path_member_id
+    JOIN ${schema.learningPathCourse} lpc ON lpc.id = lpmc.learning_path_course_id
+    JOIN ${schema.course} c ON c.id = lpc.course_id
+    WHERE lpm.learning_path_id = ${schema.learningPath.id}
+      AND lpm.profile_id = ${profileId}
+      AND lpm.removed_at IS NULL
+      AND lpmc.completed_at IS NULL
+      AND lpmc.due_at IS NOT NULL
+      AND ${pathCourseIsActiveSql({ link: sql`lpc`, course: sql`c` })}
+  )`;
+}
+
 type TFeedOrderColumns = Record<'lastProgressAt' | 'enrolledAt' | 'kind' | 'itemId', SQL.Aliased>;
 
 /**
@@ -414,8 +436,11 @@ export async function getEnrolled(
           name: schema.learningPath.name,
           slug: schema.learningPath.slug,
           description: schema.learningPath.description,
-          coverImage: schema.learningPath.coverImage
-        }
+          coverImage: schema.learningPath.coverImage,
+          coverImageAlt: schema.learningPath.coverImageAlt,
+          pausedAt: schema.learningPath.pausedAt
+        },
+        pathNextDueAt: pathNextDueAtSql(profileId)
       })
       .from(feedTotals)
       .leftJoin(feedPage, sql`true`)
@@ -488,11 +513,14 @@ export async function getEnrolled(
       }
 
       if (row.kind === 'learning_path' && row.path) {
+        const { pausedAt, ...path } = row.path;
         items.push({
           kind: 'learning_path',
           data: {
-            ...row.path,
-            previewCourses: previewCoursesByPath.get(row.path.id) ?? [],
+            ...path,
+            isPaused: Boolean(pausedAt),
+            nextDueAt: row.pathNextDueAt,
+            previewCourses: previewCoursesByPath.get(path.id) ?? [],
             enrolledAt: row.enrolledAt,
             completedAt: row.completedAt,
             ...stats

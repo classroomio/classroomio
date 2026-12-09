@@ -128,6 +128,7 @@ import type {
   TPublicApiUpdateOrganizationCustomization,
   TPublicApiUpdateTeamMember,
   TPublicApiAddLearningPathCourses,
+  TPublicApiAddLearningPathEnrollmentRule,
   TPublicApiAddLearningPathMembers,
   TPublicApiAvailablePathCoursesQuery,
   TPublicApiCreateLearningPath,
@@ -136,7 +137,9 @@ import type {
   TPublicApiPathMembersQuery,
   TPublicApiReorderPathCourses,
   TPublicApiSetLearningPathInviteLinkRevoked,
+  TPublicApiSetLearningPathTags,
   TPublicApiUpdateLearningPath,
+  TPublicApiUpdateLearningPathCourse,
   TPublicApiUpdateLearningPathMemberRole
 } from '@cio/utils/validation/public-api';
 
@@ -1461,6 +1464,35 @@ export class ClassroomIoApiClient {
     return this.request(`${learningPathPath(pathId)}/courses/${encodeURIComponent(courseId)}`, {
       method: 'DELETE'
     });
+  }
+
+  async updateLearningPathCourse(pathId: string, courseId: string, payload: TPublicApiUpdateLearningPathCourse) {
+    return this.request(`${learningPathPath(pathId)}/courses/${encodeURIComponent(courseId)}`, {
+      method: 'PATCH',
+      body: payload
+    });
+  }
+
+  async getLearningPathReport(pathId: string) {
+    return this.request(`${learningPathPath(pathId)}/report`, { method: 'GET' });
+  }
+
+  async listLearningPathEnrollmentRules(pathId: string) {
+    return this.request(`${learningPathPath(pathId)}/enrollment-rules`, { method: 'GET' });
+  }
+
+  async addLearningPathEnrollmentRule(pathId: string, payload: TPublicApiAddLearningPathEnrollmentRule) {
+    return this.request(`${learningPathPath(pathId)}/enrollment-rules`, { method: 'POST', body: payload });
+  }
+
+  async removeLearningPathEnrollmentRule(pathId: string, ruleId: string) {
+    return this.request(`${learningPathPath(pathId)}/enrollment-rules/${encodeURIComponent(ruleId)}`, {
+      method: 'DELETE'
+    });
+  }
+
+  async setLearningPathTags(pathId: string, payload: TPublicApiSetLearningPathTags) {
+    return this.request(`${learningPathPath(pathId)}/tags`, { method: 'PUT', body: payload });
   }
 
   async listLearningPathMembers(pathId: string, query: Partial<TPublicApiPathMembersQuery> = {}) {

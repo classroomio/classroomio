@@ -48,6 +48,7 @@ vi.mock('@cio/db/queries/auth', () => ({
 }));
 
 vi.mock('@cio/db/queries/learning-path', () => ({
+  addMemberSource: vi.fn().mockResolvedValue(undefined),
   getLearningPathById: mocks.getLearningPathById,
   getLearningPathByPublicId: vi.fn(),
   getMemberByPathAndProfile: mocks.getMemberByPathAndProfile,

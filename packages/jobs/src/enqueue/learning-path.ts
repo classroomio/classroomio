@@ -4,7 +4,11 @@ import type { JobsOptions } from 'bullmq';
 import { JOB_NAMES, QUEUE_NAMES } from '../queues/names';
 import { QUEUE_DEFAULTS } from '../queues/defaults';
 import { getQueue } from '../queues/factories';
-import type { TLearningPathProgressSyncPayload, TPathBulkEnrollPayload } from '../payloads/learning-path';
+import type {
+  TLearningPathEnrollmentRuleSyncPayload,
+  TLearningPathProgressSyncPayload,
+  TPathBulkEnrollPayload
+} from '../payloads/learning-path';
 
 /**
  * Builds the deterministic jobId for a bulk enroll payload. Sorted member
@@ -53,6 +57,19 @@ export async function enqueuePathBulkEnroll(
 export async function enqueueLearningPathProgressSync(payload: TLearningPathProgressSyncPayload): Promise<string> {
   const job = await getQueue(QUEUE_NAMES.maintenance).add(
     JOB_NAMES.maintenance.learningPathProgressSync,
+    payload,
+    QUEUE_DEFAULTS[QUEUE_NAMES.maintenance]
+  );
+
+  return job.id ?? '';
+}
+
+/** Enqueue an enrollment-rule sync. Idempotent: each run re-derives membership from the groups. */
+export async function enqueueLearningPathEnrollmentRuleSync(
+  payload: TLearningPathEnrollmentRuleSyncPayload
+): Promise<string> {
+  const job = await getQueue(QUEUE_NAMES.maintenance).add(
+    JOB_NAMES.maintenance.learningPathEnrollmentRuleSync,
     payload,
     QUEUE_DEFAULTS[QUEUE_NAMES.maintenance]
   );

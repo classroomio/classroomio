@@ -620,6 +620,17 @@ exports[`public API audience and course response contract > ZPublicApiCourseDeta
         },
       ],
     },
+    "bannerImageAlt": {
+      "anyOf": [
+        {
+          "type": "string",
+        },
+        {
+          "type": "null",
+        },
+      ],
+      "description": "Alt text for the banner image; null when none is set",
+    },
     "callout": {
       "anyOf": [
         {
@@ -1372,6 +1383,19 @@ exports[`public API audience and course response contract > ZPublicApiCourseDeta
       "description": "True when learners can join the course only through a learning path that contains it",
       "type": "boolean",
     },
+    "estimatedMinutes": {
+      "anyOf": [
+        {
+          "maximum": 9007199254740991,
+          "minimum": -9007199254740991,
+          "type": "integer",
+        },
+        {
+          "type": "null",
+        },
+      ],
+      "description": "Duration set by staff in minutes; null means the duration is estimated from the content",
+    },
     "format": {
       "enum": [
         "standard",
@@ -2032,6 +2056,8 @@ exports[`public API audience and course response contract > ZPublicApiCourseDeta
     "cost",
     "currency",
     "bannerImage",
+    "bannerImageAlt",
+    "estimatedMinutes",
     "isPublished",
     "isPrivate",
     "displayOrder",
@@ -2069,6 +2095,17 @@ exports[`public API audience and course response contract > ZPublicApiCourseList
           "type": "null",
         },
       ],
+    },
+    "bannerImageAlt": {
+      "anyOf": [
+        {
+          "type": "string",
+        },
+        {
+          "type": "null",
+        },
+      ],
+      "description": "Alt text for the banner image; null when none is set",
     },
     "callout": {
       "anyOf": [
@@ -2326,6 +2363,19 @@ exports[`public API audience and course response contract > ZPublicApiCourseList
     "enrollOnlyInLearningPath": {
       "description": "True when learners can join the course only through a learning path that contains it",
       "type": "boolean",
+    },
+    "estimatedMinutes": {
+      "anyOf": [
+        {
+          "maximum": 9007199254740991,
+          "minimum": -9007199254740991,
+          "type": "integer",
+        },
+        {
+          "type": "null",
+        },
+      ],
+      "description": "Duration set by staff in minutes; null means the duration is estimated from the content",
     },
     "exerciseCount": {
       "type": "number",
@@ -2737,6 +2787,8 @@ exports[`public API audience and course response contract > ZPublicApiCourseList
     "cost",
     "currency",
     "bannerImage",
+    "bannerImageAlt",
+    "estimatedMinutes",
     "isPublished",
     "isPrivate",
     "displayOrder",
@@ -2772,6 +2824,17 @@ exports[`public API audience and course response contract > ZPublicApiCourseResp
           "type": "null",
         },
       ],
+    },
+    "bannerImageAlt": {
+      "anyOf": [
+        {
+          "type": "string",
+        },
+        {
+          "type": "null",
+        },
+      ],
+      "description": "Alt text for the banner image; null when none is set",
     },
     "callout": {
       "anyOf": [
@@ -3029,6 +3092,19 @@ exports[`public API audience and course response contract > ZPublicApiCourseResp
     "enrollOnlyInLearningPath": {
       "description": "True when learners can join the course only through a learning path that contains it",
       "type": "boolean",
+    },
+    "estimatedMinutes": {
+      "anyOf": [
+        {
+          "maximum": 9007199254740991,
+          "minimum": -9007199254740991,
+          "type": "integer",
+        },
+        {
+          "type": "null",
+        },
+      ],
+      "description": "Duration set by staff in minutes; null means the duration is estimated from the content",
     },
     "format": {
       "enum": [
@@ -3399,6 +3475,8 @@ exports[`public API audience and course response contract > ZPublicApiCourseResp
     "cost",
     "currency",
     "bannerImage",
+    "bannerImageAlt",
+    "estimatedMinutes",
     "isPublished",
     "isPrivate",
     "displayOrder",
@@ -4451,6 +4529,17 @@ exports[`public API audience and course response contract > ZPublicApiCreateCour
             },
           ],
         },
+        "bannerImageAlt": {
+          "anyOf": [
+            {
+              "type": "string",
+            },
+            {
+              "type": "null",
+            },
+          ],
+          "description": "Alt text for the banner image; null when none is set",
+        },
         "callout": {
           "anyOf": [
             {
@@ -4707,6 +4796,19 @@ exports[`public API audience and course response contract > ZPublicApiCreateCour
         "enrollOnlyInLearningPath": {
           "description": "True when learners can join the course only through a learning path that contains it",
           "type": "boolean",
+        },
+        "estimatedMinutes": {
+          "anyOf": [
+            {
+              "maximum": 9007199254740991,
+              "minimum": -9007199254740991,
+              "type": "integer",
+            },
+            {
+              "type": "null",
+            },
+          ],
+          "description": "Duration set by staff in minutes; null means the duration is estimated from the content",
         },
         "format": {
           "enum": [
@@ -5077,6 +5179,8 @@ exports[`public API audience and course response contract > ZPublicApiCreateCour
         "cost",
         "currency",
         "bannerImage",
+        "bannerImageAlt",
+        "estimatedMinutes",
         "isPublished",
         "isPrivate",
         "displayOrder",

@@ -80,3 +80,18 @@ export const ZLearningPathProgressReconcilePayload = z.object({
 });
 
 export type TLearningPathProgressReconcilePayload = z.infer<typeof ZLearningPathProgressReconcilePayload>;
+
+/**
+ * Bring learning-path enrollment rules in line with their groups: enrol new cohort members or org
+ * students, revoke people who left. Narrow to one rule, a path, a cohort or an org; empty syncs
+ * every live rule (the scheduled safety net). `removedRuleId` revokes a rule an admin removed.
+ */
+export const ZLearningPathEnrollmentRuleSyncPayload = z.object({
+  ruleId: z.string().uuid().optional(),
+  learningPathId: z.string().uuid().optional(),
+  cohortId: z.string().uuid().optional(),
+  organizationId: z.string().uuid().optional(),
+  removedRule: z.object({ id: z.string().uuid(), learningPathId: z.string().uuid() }).optional()
+});
+
+export type TLearningPathEnrollmentRuleSyncPayload = z.infer<typeof ZLearningPathEnrollmentRuleSyncPayload>;

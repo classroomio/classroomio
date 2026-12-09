@@ -274,6 +274,16 @@ const TOOL_CASES: ToolCase[] = [
     request: { method: 'DELETE', pathname: `${PATH_ROOT}/courses/${COURSE_ID}` }
   },
   {
+    tool: 'update_learning_path_course',
+    args: { pathId: PATH_ID, courseId: COURSE_ID, isActive: false, dueKind: 'relative_to_enrolment', dueDays: 14 },
+    annotations: WRITE_IDEMPOTENT,
+    request: {
+      method: 'PATCH',
+      pathname: `${PATH_ROOT}/courses/${COURSE_ID}`,
+      body: { isActive: false, dueKind: 'relative_to_enrolment', dueDays: 14 }
+    }
+  },
+  {
     tool: 'list_learning_path_members',
     args: { pathId: PATH_ID, roleId: 3, status: 'COMPLETED' },
     annotations: READ_ONLY,
@@ -344,7 +354,7 @@ const TOOL_CASES: ToolCase[] = [
   {
     tool: 'set_learning_path_invite_link_revoked',
     args: { pathId: PATH_ID, isRevoked: true },
-    annotations: WRITE_IDEMPOTENT,
+    annotations: DESTRUCTIVE,
     request: { method: 'PATCH', pathname: `${PATH_ROOT}/invite-link`, body: { isRevoked: true } }
   },
   {
@@ -358,6 +368,40 @@ const TOOL_CASES: ToolCase[] = [
     args: { pathId: PATH_ID, search: 'ada' },
     annotations: READ_ONLY,
     request: { method: 'GET', pathname: `${PATH_ROOT}/certificates`, query: { page: '1', limit: '20', search: 'ada' } }
+  },
+  {
+    tool: 'export_learning_path_report',
+    args: { pathId: PATH_ID },
+    annotations: READ_ONLY,
+    request: { method: 'GET', pathname: `${PATH_ROOT}/report` }
+  },
+  {
+    tool: 'list_learning_path_enrollment_rules',
+    args: { pathId: PATH_ID },
+    annotations: READ_ONLY,
+    request: { method: 'GET', pathname: `${PATH_ROOT}/enrollment-rules` }
+  },
+  {
+    tool: 'add_learning_path_enrollment_rule',
+    args: { pathId: PATH_ID, kind: 'COHORT', cohortId: PROFILE_ID },
+    annotations: WRITE,
+    request: {
+      method: 'POST',
+      pathname: `${PATH_ROOT}/enrollment-rules`,
+      body: { kind: 'COHORT', cohortId: PROFILE_ID }
+    }
+  },
+  {
+    tool: 'remove_learning_path_enrollment_rule',
+    args: { pathId: PATH_ID, ruleId: MEMBER_ID },
+    annotations: DESTRUCTIVE,
+    request: { method: 'DELETE', pathname: `${PATH_ROOT}/enrollment-rules/${MEMBER_ID}` }
+  },
+  {
+    tool: 'set_learning_path_tags',
+    args: { pathId: PATH_ID, tagIds: [COURSE_ID] },
+    annotations: WRITE_IDEMPOTENT,
+    request: { method: 'PUT', pathname: `${PATH_ROOT}/tags`, body: { tagIds: [COURSE_ID] } }
   }
 ];
 
@@ -435,6 +479,46 @@ describe('learning path tools', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it('update_learning_path_course drops requirement fields the kind does not use', async () => {
+    const tools = registerTools(createClient());
+
+    await tools.get('update_learning_path_course')!.handler({
+      pathId: PATH_ID,
+      courseId: COURSE_ID,
+      requirement: { kind: 'progress', minProgressPercent: 80, exerciseId: MEMBER_ID }
+    });
+
+    expect(recordedRequest(fetchMock).body).toEqual({ requirement: { kind: 'progress', minProgressPercent: 80 } });
+  });
+
+  it('update_learning_path_course rejects a relative due date without dueDays before any request', async () => {
+    const tools = registerTools(createClient());
+
+    await expect(
+      tools
+        .get('update_learning_path_course')!
+        .handler({ pathId: PATH_ID, courseId: COURSE_ID, dueKind: 'relative_to_unlock' })
+    ).rejects.toThrow();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('list_learning_path_members passes the overdue and source filters', async () => {
+    const tools = registerTools(createClient());
+
+    await tools.get('list_learning_path_members')!.handler({ pathId: PATH_ID, overdue: true, source: 'RULE' });
+
+    expect(recordedRequest(fetchMock).query).toEqual({ page: '1', limit: '20', overdue: 'true', source: 'RULE' });
+  });
+
+  it('add_learning_path_enrollment_rule requires a cohort id for a cohort before any request', async () => {
+    const tools = registerTools(createClient());
+
+    await expect(
+      tools.get('add_learning_path_enrollment_rule')!.handler({ pathId: PATH_ID, kind: 'COHORT' })
+    ).rejects.toThrow();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it('rejects a role other than student or tutor before any request', async () => {
     const tools = registerTools(createClient());
 
@@ -489,4 +573,16 @@ describe('learning path tools', () => {
       }
     });
   });
+
+  function lastRequest() {
+    const [url, init] = fetchMock.mock.calls.at(-1)!;
+    const requestedUrl = new URL(String(url));
+
+    return {
+      method: (init as RequestInit).method,
+      pathname: requestedUrl.pathname,
+      query: Object.fromEntries(requestedUrl.searchParams),
+      body: (init as RequestInit).body ? JSON.parse(String((init as RequestInit).body)) : undefined
+    };
+  }
 });
