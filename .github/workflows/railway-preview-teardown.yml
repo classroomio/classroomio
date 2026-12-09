@@ -34,7 +34,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Install Railway CLI
-        run: npm install -g @railway/cli@5.30.1
+        run: npm install -g @railway/cli@latest
 
       - name: Link to base project
         # `railway environment delete` takes no --project/--workspace/--environment

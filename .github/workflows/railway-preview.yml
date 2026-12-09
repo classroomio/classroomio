@@ -118,7 +118,7 @@ jobs:
           ref: ${{ inputs.branch }}
 
       - name: Install Railway CLI
-        run: npm install -g @railway/cli@5.30.1
+        run: npm install -g @railway/cli@latest
 
       - name: Derive a safe environment name
         id: env
