@@ -89,16 +89,8 @@ import { upgradeRequiredEvent } from '@api/middlewares/upgrade-required-event';
 import { automationChangeLogMiddleware } from '@api/middlewares/automation-change-log';
 import { unsplashRouter } from '@api/routes/unsplash/unsplash';
 import { v1Router } from '@api/routes/v1';
+import { redactSecretPaths } from '@api/utils/log-redaction';
 
-const ACTIVITY_TOKEN_PATH_REGEX = /\/activity\/(?:player|scorm\/runtime|content)\/[A-Za-z0-9_.-]+/g;
-
-function redactTokenInLog(message: string): string {
-  return message.replace(ACTIVITY_TOKEN_PATH_REGEX, (match) => {
-    const segments = match.split('/');
-    segments[segments.length - 1] = '[REDACTED]';
-    return segments.join('/');
-  });
-}
 
 // Create Hono app with chaining for RPC support
 export const app = new Hono()
@@ -110,7 +102,7 @@ export const app = new Hono()
   })
   .use(
     '*',
-    logger((message, ...rest) => console.log(redactTokenInLog(message), ...rest))
+    logger((message, ...rest) => console.log(redactSecretPaths(message), ...rest))
   )
   .use('*', prettyJSON())
   .use('*', activityContentHostGate)
