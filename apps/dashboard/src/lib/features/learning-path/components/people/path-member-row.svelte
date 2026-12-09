@@ -20,7 +20,10 @@
   import {
     formatPathShortDate,
     getPathMemberDisplayEmail,
+    getPathMemberDueTone,
     getPathMemberProgressPercent,
+    getPathMemberSourceLabels,
+    isPathMemberHeldByGroup,
     isPathStudentMember,
     obscurePathMemberEmail
   } from '../../utils/path-people-utils';
@@ -65,6 +68,16 @@
   const progressPercent = $derived(getPathMemberProgressPercent(member) ?? 0);
   const isCompleted = $derived(member.status === 'COMPLETED');
   const isNotStarted = $derived(member.status === 'NOT_STARTED');
+  const dueTone = $derived(getPathMemberDueTone(member.nextDueAt));
+  const sourceLabels = $derived(getPathMemberSourceLabels(member.sources ?? []));
+  const isHeldByGroup = $derived(isPathMemberHeldByGroup(member));
+  const dueDateClass = $derived(
+    dueTone === 'overdue'
+      ? 'text-sm font-medium text-red-600 dark:text-red-400'
+      : dueTone === 'due_soon'
+        ? 'text-sm font-medium text-amber-600 dark:text-amber-400'
+        : 'ui:text-muted-foreground text-sm'
+  );
 
   async function copyToClipboard(text: string) {
     try {
@@ -199,6 +212,33 @@
     {/if}
   </Table.Cell>
 
+  <Table.Cell class="min-w-[120px]">
+    {#if isStudent && member.nextDueAt}
+      <div class="flex flex-col items-start gap-1">
+        <span class={dueDateClass}>{formatPathShortDate(member.nextDueAt)}</span>
+        {#if dueTone === 'overdue'}
+          <Badge variant="destructive">{$t('learningPath.people.due.overdue')}</Badge>
+        {/if}
+      </div>
+    {:else}
+      <span class="ui:text-muted-foreground text-sm">—</span>
+    {/if}
+  </Table.Cell>
+
+  <Table.Cell class="max-w-[240px] min-w-[160px]">
+    {#if sourceLabels.length > 0}
+      <div class="flex flex-wrap gap-1">
+        {#each sourceLabels as label (`${label.key}:${label.values?.name ?? ''}`)}
+          <Badge variant="outline" class="max-w-[220px]">
+            <TruncatedWithTooltip text={$t(label.key, label.values)} maxWidth="100%" />
+          </Badge>
+        {/each}
+      </div>
+    {:else}
+      <span class="ui:text-muted-foreground text-sm">—</span>
+    {/if}
+  </Table.Cell>
+
   <Table.Cell class="min-w-[110px]">
     <span class="ui:text-muted-foreground text-sm">
       {formatPathShortDate(member.lastActivityAt)}
@@ -235,7 +275,17 @@
                 {$t('learningPath.people.view')}
               </DropdownMenu.Item>
             {/if}
-            {#if onRemove}
+            {#if onRemove && isHeldByGroup}
+              <DropdownMenu.Item disabled class="items-start">
+                <TrashIcon class="custom mt-0.5 mr-2 size-4" />
+                <div class="flex flex-col">
+                  <span>{$t('learningPath.people.delete_profile')}</span>
+                  <span class="ui:text-muted-foreground max-w-[220px] text-xs">
+                    {$t('learningPath.people.remove.held_by_group')}
+                  </span>
+                </div>
+              </DropdownMenu.Item>
+            {:else if onRemove}
               <DropdownMenu.Item
                 class="text-red-600"
                 onclick={(event) => {

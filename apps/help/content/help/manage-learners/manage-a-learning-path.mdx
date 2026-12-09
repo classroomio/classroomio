@@ -1,0 +1,61 @@
+---
+title: Manage a learning path
+description: Set what counts as done for each course, add due dates, hide courses, enroll whole groups, pause or make a path private, and share it with a link or QR code.
+last_reviewed: '2026-12-09'
+---
+
+A learning path groups courses into one journey. Open a path from **Learning Paths** and use its sidebar to manage the courses, the people on it and its settings.
+
+## Before you start
+
+You need to be an organization administrator or a tutor assigned to the path. Adding or removing the **All learners in the organization** group needs an organization administrator.
+
+## Set up each course in the path
+
+Open **Courses** in the path's sidebar. Each course row has an options menu with three settings. They apply only inside this path, so the same course can have different settings in another path.
+
+- **What counts as done:** Choose **Finish the course**, **Reach a progress level**, **Pass an exercise**, **Reach a progress level and pass an exercise**, or **Nothing required**. For an exercise you can set a pass mark, or leave it empty to use the exercise's own pass mark. A course set to **Nothing required** counts as done once the learner opens it. In a sequential path, the next course opens when the learner meets this requirement.
+- **Due date:** Choose **On a date**, **Days after joining the path**, or **Days after the course opens**. Learners see the due date on the path, and overdue courses are flagged on the People and Analytics pages.
+- **Hide from learners:** A hidden course keeps its place and settings, but learners no longer see it, it no longer holds back the next course, and it no longer counts toward finishing the path. Select **Show to learners** to bring it back.
+
+The row shows a chip for any requirement other than **Finish the course**, and for a due date. **Needs attention** means the required exercise was deleted from the course, so finishing the course counts until you pick another exercise. **Course not published** means learners can't see the course until you publish it.
+
+When you remove a course, the dialog offers **Hide instead**. Removing a course keeps the access and progress learners already have.
+
+## Enroll people and groups
+
+Open **People** in the path's sidebar.
+
+- The **People** tab lists everyone on the path, with their progress, **Next due** date and **Enrolled via**: **Added directly**, **Invite link**, **Self-enrolled**, a cohort, or **All learners**. Filter by source, or switch on **Overdue only**.
+- The **Groups** tab enrolls a whole cohort, or every active learner in your organization, with **Add group**. Archived and deactivated members aren't enrolled, but someone archived after joining stays on the path. People who join the group later are added to the path automatically. Enrollment runs in the background, so counts can take a moment to update.
+
+Removing a group takes people off the path only when the group is their only way in. Everyone else stays enrolled, and people who leave keep their progress. A person enrolled through a group can't be removed on their own: remove them from the group, or remove the group from the path.
+
+## Choose path settings
+
+Open **Settings** in the path's sidebar and select **Save changes** when you're done.
+
+- **Cover image description:** Alt text read by screen readers wherever the cover shows. Leave it empty if the image is decorative.
+- **Topics:** Tags that let visitors filter your public learning paths catalog by topic.
+- **Visibility:** Switch on **Private** to hide the path from the catalog, Explore and search. Learners then join through the share link or when you add them, and current members keep access. A private path can't use self-enrollment.
+- **Access:** Switch on **Pause access** to close the path for a while without removing anyone. Members keep their progress but can't open courses through the path, and no due-date reminders go out. Courses a member can reach another way stay open, and due dates don't change.
+- **What learners see:** **Show course authors** shows each course's tutors on the course cards. **Show duration** shows the estimated time to complete the path, which totals the visible courses unless you enter your own number of minutes. Set a course's estimate under **Time to complete (minutes)** in the course's settings.
+- **Due date reminders:** Choose how many days before a due date learners get a reminder (7 and 1 by default), how often overdue reminders repeat (every 7 days by default), and the most overdue reminders a learner gets for one course (4 by default). No reminder goes out once a course is done or while it's still locked. Learners can turn these emails off with **Goal and due date reminders** in their notification preferences.
+
+## Choose which certificates a finished path awards
+
+On the path's **Certificates** page, **When a learner finishes this path, award** offers **The path certificate and each course's own certificate** or **Only the path certificate**. The choice saves as soon as you pick it. With **Only the path certificate**, courses completed through the path don't issue their own certificate, but learners who also reach a course another way still get that course's certificate.
+
+## Share the path
+
+Select **Share** in the path header, or **Share link** under **Visibility** in settings. The dialog has the path's invite link and a QR code that opens it. Select **Download PNG** to save the QR code as an image. Turning the link off stops it from working, and turning it on again creates a new link.
+
+## Do the same through the API
+
+Everything on this page, including the share link and adding or removing people, is also available through the public API (`/public-api/v1/learning-paths`) and the MCP server. The only exception is the QR code, which only the dashboard shows. See the [API reference](https://classroomio.com/docs/api) and the [MCP tools](https://classroomio.com/docs/developers/mcp).
+
+## Related guides
+
+- [Track a learning path with analytics](/analytics-and-reporting/track-a-learning-path-with-analytics) — progress, due dates and the path report
+- [Assign learners to a cohort](/manage-learners/assign-learners-to-a-cohort) — build the groups you enroll in a path
+- [Manage your notification preferences](/account-team-security/manage-your-notification-preferences) — the reminder emails learners get

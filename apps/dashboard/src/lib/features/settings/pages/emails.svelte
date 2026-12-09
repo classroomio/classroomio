@@ -50,7 +50,13 @@
     },
     {
       key: 'settings.emails.groups.learning',
-      emailIds: ['quizAssigned', 'submissionGraded', 'cohortGoalReminder', 'studentCourseCompletion']
+      emailIds: [
+        'quizAssigned',
+        'submissionGraded',
+        'cohortGoalReminder',
+        'learningPathCourseDue',
+        'studentCourseCompletion'
+      ]
     },
     {
       key: 'settings.emails.groups.live_sessions',

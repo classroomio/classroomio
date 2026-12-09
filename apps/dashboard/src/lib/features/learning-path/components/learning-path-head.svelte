@@ -5,7 +5,7 @@
   import ImageIcon from '@lucide/svelte/icons/image';
   import { learnerPathStore } from '../api/learning-path.svelte';
   import { LearningPathBadge, LearningPathProgress, DEFAULT_LEARNING_PATH_BANNER_IMAGE } from '@cio/ui';
-  import { locale, t } from '$lib/utils/functions/translations';
+  import { t } from '$lib/utils/functions/translations';
   import BookIcon from '@lucide/svelte/icons/book-open';
   import ClockIcon from '@lucide/svelte/icons/clock';
   import LockKeyholeIcon from '@lucide/svelte/icons/lock';
@@ -18,8 +18,9 @@
     description: string;
     coverGradient?: string;
     coverImage?: string;
+    coverImageAlt?: string | null;
     courseCount: number;
-    totalHours: number;
+    durationLabel?: string;
     sequentialUnlock: boolean;
     certificateEnabled: boolean;
     certificateAvailable: boolean;
@@ -29,10 +30,8 @@
     nextCourseTitle?: string | null;
     isPublic?: boolean;
     enrollHref?: string;
+    ctaDisabled?: boolean;
   }
-
-  const formatHours = (totalHours: number, locale: string) =>
-    globalThis.Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(totalHours);
 
   let {
     pathId,
@@ -40,8 +39,9 @@
     description,
     coverGradient = 'linear-gradient(135deg, oklch(0.488 0.243 264.376), oklch(0.623 0.214 259.815))',
     coverImage,
+    coverImageAlt = null,
     courseCount,
-    totalHours,
+    durationLabel,
     sequentialUnlock,
     certificateEnabled,
     certificateAvailable,
@@ -50,7 +50,8 @@
     isComplete = false,
     nextCourseTitle = null,
     isPublic = false,
-    enrollHref = '#'
+    enrollHref = '#',
+    ctaDisabled = false
   }: Props = $props();
 </script>
 
@@ -62,7 +63,7 @@
     >
       <img
         src={coverImage || DEFAULT_LEARNING_PATH_BANNER_IMAGE}
-        alt={name}
+        alt={coverImage ? (coverImageAlt ?? '') : ''}
         loading="lazy"
         class="absolute inset-0 h-full w-full object-cover"
       />
@@ -81,10 +82,10 @@
           {courseCount}
           {courseCount === 1 ? $t('learningPath.card.course') : $t('learningPath.card.courses')}
         </span>
-        {#if totalHours > 0}
+        {#if durationLabel}
           <span class="inline-flex items-center gap-1">
             <ClockIcon class="size-3.5" />
-            {$t('learningPath.detail.hours', { count: formatHours(totalHours, $locale) })}
+            {durationLabel}
           </span>
         {/if}
         {#if sequentialUnlock}
@@ -155,7 +156,13 @@
                 />
               {/if}
             {:else}
-              <Button href={enrollHref} variant="default" size="default" class="shrink-0">
+              <Button
+                href={ctaDisabled ? undefined : enrollHref}
+                disabled={ctaDisabled}
+                variant="default"
+                size="default"
+                class="shrink-0"
+              >
                 {coursesCompleted === 0
                   ? $t('learningPath.hero.start_learning')
                   : $t('learningPath.hero.continue_learning')}

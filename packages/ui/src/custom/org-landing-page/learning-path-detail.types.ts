@@ -22,6 +22,10 @@ export type LearningPathSeriesCourse = {
   logo?: string | null;
   cost?: number;
   currency?: string;
+  /** Time to complete in minutes; null hides it. */
+  durationMinutes?: number | null;
+  /** Course authors, present only when the path shows them. */
+  authors?: Array<{ name: string; avatarUrl?: string | null }> | null;
 };
 
 export type LearningPathInstructorItem = {
@@ -76,6 +80,8 @@ export type LearningPathDetail = {
   cost: number;
   currency: string;
   courseCount: number;
+  /** Time to complete in minutes; null hides it. */
+  durationMinutes?: number | null;
   hasCertificate: boolean;
   totalStudents: number;
   rating?: number;

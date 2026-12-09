@@ -9,6 +9,7 @@
   import BookIcon from '@lucide/svelte/icons/book-open';
   import CertificateIcon from '@lucide/svelte/icons/badge-check';
   import ArrowRightIcon from '@lucide/svelte/icons/arrow-right';
+  import ClockIcon from '@lucide/svelte/icons/clock';
   import { DEFAULT_LEARNING_PATH_BANNER_IMAGE } from './constants';
 
   export type LearningPathCardStatus = 'DRAFT' | 'ACTIVE' | 'ARCHIVED';
@@ -46,10 +47,14 @@
     description: string;
     coverGradient?: string;
     coverImage?: string | null;
+    /** Alt text for `coverImage`; empty or missing marks the cover as decorative. */
+    coverImageAlt?: string | null;
     courseCount: number;
     /** First courses of the path, in order; the hover fan shows their covers. */
     previewCourses?: LearningPathCardPreviewCourse[];
     totalHours?: number;
+    /** Formatted time to complete, shown next to the course count. */
+    durationLabel?: string;
     progressPercent?: number;
     coursesCompleted?: number;
     certificateEarned?: boolean;
@@ -74,8 +79,10 @@
     name,
     description,
     coverImage,
+    coverImageAlt = null,
     courseCount,
     previewCourses = [],
+    durationLabel,
     progressPercent = 0,
     coursesCompleted = 0,
     certificateEarned = false,
@@ -193,14 +200,14 @@
         {#if coverImage}
           <img
             src={coverImage}
-            alt={name}
+            alt={coverImageAlt ?? ''}
             loading="lazy"
             class="ui:absolute ui:inset-0 ui:h-full ui:w-full ui:object-cover ui:transition-transform ui:duration-300 ui:group-hover/stack:scale-105"
           />
         {:else}
           <img
             src={DEFAULT_LEARNING_PATH_BANNER_IMAGE}
-            alt={name}
+            alt=""
             loading="lazy"
             class="ui:absolute ui:inset-0 ui:h-full ui:w-full ui:object-cover"
           />
@@ -236,6 +243,12 @@
               {courseCount}
               {courseCount === 1 ? labels.course : labels.courses}
             </span>
+            {#if durationLabel}
+              <span class="ui:inline-flex ui:items-center ui:gap-1">
+                <ClockIcon class="ui:size-3.5" />
+                {durationLabel}
+              </span>
+            {/if}
             {#if showCertificateBadge}
               <span class="ui:inline-flex ui:items-center ui:gap-1">
                 <CertificateIcon class="ui:size-3.5" />

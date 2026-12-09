@@ -31,6 +31,7 @@
   import { toCourseLibraryItem } from '../utils/course-library';
   import {
     DEFAULT_MY_LEARNING_FILTERS,
+    DEFAULT_MY_LEARNING_SORT,
     buildMyLearningSearchParams,
     hasActiveMyLearningFilters,
     isUnfilteredMyLearning,
@@ -43,6 +44,7 @@
   import CurrentlyLearningHero from '../components/currently-learning-hero.svelte';
   import LearningPathRow from '../components/learning-path-row.svelte';
   import CourseLibraryRow from '../components/course-library-row.svelte';
+  import PathStatusLine from '../components/path-status-line.svelte';
 
   const SKELETON_COUNT = [0, 1, 2];
 
@@ -184,6 +186,25 @@
     return `/lms/paths/${path.publicId ?? path.id}`;
   }
 
+  function entryDueTime(entry: EnrolledItem): number {
+    if (entry.kind !== 'learning_path' || !entry.data.nextDueAt) return Number.POSITIVE_INFINITY;
+
+    return new Date(entry.data.nextDueAt).getTime();
+  }
+
+  function sortByNextDue(entries: EnrolledItem[]): EnrolledItem[] {
+    return entries
+      .map((entry, index) => ({ entry, index, dueTime: entryDueTime(entry) }))
+      .sort((left, right) => left.dueTime - right.dueTime || left.index - right.index)
+      .map(({ entry }) => entry);
+  }
+
+  const sortedItems = $derived.by(() => {
+    if (!items || filters.sort !== DEFAULT_MY_LEARNING_SORT) return items;
+
+    return sortByNextDue(items);
+  });
+
   const courseCardLabels = $derived<CourseCardLabels>({
     courseBadge: $t('learningPath.badge.course'),
     lesson: $t('learningPath.card.lesson'),
@@ -240,6 +261,9 @@
         pathId={heroPath.id}
         name={heroPath.name}
         coverImage={heroPath.coverImage}
+        coverImageAlt={heroPath.coverImageAlt}
+        isPaused={heroPath.isPaused}
+        nextDueAt={heroPath.nextDueAt}
         courseCount={heroPath.totalItems}
         progressPercent={heroPath.progress}
         coursesCompleted={heroPath.completedItems}
@@ -341,7 +365,7 @@
     {:else}
       {#if view === 'grid'}
         <div class="grid-cols-cards grid gap-4 ps-2">
-          {#each items as item (itemKey(item))}
+          {#each sortedItems as item (itemKey(item))}
             {#if item.kind === 'learning_path'}
               <LearningPathCard
                 isLMS
@@ -349,12 +373,17 @@
                 name={item.data.name}
                 description={item.data.description ?? ''}
                 coverImage={item.data.coverImage}
+                coverImageAlt={item.data.coverImageAlt}
                 courseCount={item.data.totalItems}
                 previewCourses={item.data.previewCourses}
                 progressPercent={item.data.progress}
                 coursesCompleted={item.data.completedItems}
                 labels={learningPathCardLabels}
-              />
+              >
+                {#snippet footer()}
+                  <PathStatusLine isPaused={item.data.isPaused} nextDueAt={item.data.nextDueAt} />
+                {/snippet}
+              </LearningPathCard>
             {:else}
               {@const course = toCourseLibraryItem(item.data)}
               <CourseCard
@@ -376,7 +405,7 @@
         </div>
       {:else}
         <div class="flex flex-col divide-y rounded-md border">
-          {#each items as item (itemKey(item))}
+          {#each sortedItems as item (itemKey(item))}
             {#if item.kind === 'learning_path'}
               <LearningPathRow
                 pathId={item.data.id}
@@ -384,9 +413,12 @@
                 name={item.data.name}
                 description={item.data.description ?? ''}
                 coverImage={item.data.coverImage}
+                coverImageAlt={item.data.coverImageAlt}
                 courseCount={item.data.totalItems}
                 progressPercent={item.data.progress}
                 coursesCompleted={item.data.completedItems}
+                isPaused={item.data.isPaused}
+                nextDueAt={item.data.nextDueAt}
               />
             {:else}
               {@const course = toCourseLibraryItem(item.data)}

@@ -17,6 +17,8 @@
   import CertificateIcon from '@lucide/svelte/icons/badge-check';
   import PlayIcon from '@lucide/svelte/icons/play';
   import { SERIES_RAIL_STEP_MS, seriesRailNodeDelay, seriesRailSegmentDelay } from '@cio/ui/custom/org-landing-page';
+  import PauseIcon from '@lucide/svelte/icons/pause';
+  import PathCourseMeta from './path-course-meta.svelte';
 
   interface Props {
     courses: PathJourneyCourse[];
@@ -25,6 +27,7 @@
     certificateEnabled: boolean;
     certificateTitle: string;
     certificateAvailable: boolean;
+    isPaused?: boolean;
   }
 
   let {
@@ -33,7 +36,8 @@
     certificateEnabled,
     certificateTitle,
     certificateAvailable,
-    publicId = null
+    publicId = null,
+    isPaused = false
   }: Props = $props();
 
   const resolveCourseHref = (course: PathJourneyCourse) => {
@@ -43,6 +47,7 @@
 
   const isCompleted = (course: PathJourneyCourse) => course.status === 'COMPLETED';
   const isLocked = (course: PathJourneyCourse) => course.status === 'LOCKED';
+  const canOpen = (course: PathJourneyCourse) => !isLocked(course) && !isPaused;
   const isCurrent = (course: PathJourneyCourse) => course.status === 'IN_PROGRESS' || course.status === 'NOT_STARTED';
   const lessonsLabel = (course: PathJourneyCourse) =>
     `${course.lessonsCompleted} / ${course.lessonsTotal} ${$t('learningPath.detail.lessons')}`;
@@ -127,14 +132,14 @@
           isCurrent(course) ? 'ui:border-primary/30' : ''
         )}
       >
-        {#if !isLocked(course)}
+        {#if canOpen(course)}
           <a href={resolveCourseHref(course)} aria-hidden="true" tabindex="-1" class="absolute inset-0 z-[1]"></a>
         {/if}
         <a
-          href={isLocked(course) ? undefined : resolveCourseHref(course)}
+          href={canOpen(course) ? resolveCourseHref(course) : undefined}
           class={cn(
             'ui:bg-card relative z-10 flex h-14 w-20 shrink-0 items-center justify-center overflow-hidden rounded-lg',
-            isLocked(course) && 'pointer-events-none'
+            !canOpen(course) && 'pointer-events-none'
           )}
           aria-label={course.title}
         >
@@ -148,7 +153,7 @@
           {#if course.coverImage || course.logo}
             <img
               src={course.coverImage || course.logo}
-              alt={course.title}
+              alt={course.coverImage ? course.coverImageAlt : ''}
               loading="lazy"
               class="absolute inset-0 h-full w-full object-cover"
             />
@@ -170,6 +175,11 @@
                 <CheckIcon class="custom size-3" />
                 {$t('learningPath.enrollment.completed')}
               </Badge>
+            {:else if isLocked(course) && isPaused}
+              <Badge variant="outline" class="ui:border-border ui:bg-muted ui:text-muted-foreground gap-1">
+                <PauseIcon class="size-3" />
+                {$t('learningPath.learner.paused.badge')}
+              </Badge>
             {:else if isLocked(course)}
               <Badge variant="outline" class="ui:border-border ui:bg-muted ui:text-muted-foreground gap-1">
                 <LockIcon class="custom size-3" />
@@ -187,8 +197,8 @@
             {/if}
           </div>
 
-          <a href={isLocked(course) ? undefined : resolveCourseHref(course)} class="relative z-10 mt-1 w-fit">
-            <h3 class="text-sm leading-snug font-semibold {isLocked(course) ? '' : 'ui:hover:text-primary'}">
+          <a href={canOpen(course) ? resolveCourseHref(course) : undefined} class="relative z-10 mt-1 w-fit">
+            <h3 class="text-sm leading-snug font-semibold {canOpen(course) ? 'ui:hover:text-primary' : ''}">
               {course.title}
             </h3>
           </a>
@@ -200,12 +210,19 @@
                 {course.lessonsTotal}
                 {$t('learningPath.enrollment.lessons_label')}
               </span>
-              <span class="inline-flex items-center gap-1">
-                <LockIcon class="custom size-3.5" />
-                {$t('learningPath.detail.unlocks_after')}
-                {String(course.position - 1)}
-                {course.position - 1 === 1 ? $t('learningPath.card.course') : $t('learningPath.card.courses')}
-              </span>
+              {#if isPaused}
+                <span class="inline-flex items-center gap-1">
+                  <PauseIcon class="size-3.5" />
+                  {$t('learningPath.learner.paused.course_locked')}
+                </span>
+              {:else}
+                <span class="inline-flex items-center gap-1">
+                  <LockIcon class="custom size-3.5" />
+                  {$t('learningPath.detail.unlocks_after')}
+                  {String(course.position - 1)}
+                  {course.position - 1 === 1 ? $t('learningPath.card.course') : $t('learningPath.card.courses')}
+                </span>
+              {/if}
             {:else}
               {#if course.lessonsTotal > 0}
                 <span class="inline-flex items-center gap-1">
@@ -222,6 +239,8 @@
             {/if}
           </div>
 
+          <PathCourseMeta {course} />
+
           {#if !isLocked(course)}
             <div class="mt-3 flex items-center gap-2">
               <Progress value={course.progress} class="h-1.5 flex-1 rounded-full" />
@@ -232,7 +251,12 @@
 
         <div class="relative z-10 flex shrink-0 flex-col items-end justify-between py-0.5">
           {#if isCurrent(course)}
-            <Button href={resolveCourseHref(course)} variant="default" size="sm">
+            <Button
+              href={isPaused ? undefined : resolveCourseHref(course)}
+              disabled={isPaused}
+              variant="default"
+              size="sm"
+            >
               {course.progress > 0 ? $t('learningPath.hero.continue_learning') : $t('learningPath.hero.start_learning')}
             </Button>
           {:else if isCompleted(course) && course.certificateAvailable}
@@ -240,13 +264,23 @@
               {$t('learningPath.card.view_certificate')}
             </Button>
           {:else if isCompleted(course)}
-            <Button href={resolveCourseHref(course)} variant="outline" size="sm">
+            <Button
+              href={isPaused ? undefined : resolveCourseHref(course)}
+              disabled={isPaused}
+              variant="outline"
+              size="sm"
+            >
               {$t('learningPath.ribbon.go_to_course')}
             </Button>
           {:else}
             <Button variant="secondary" size="sm" disabled>
-              <LockIcon class="custom size-3.5" />
-              {$t('learningPath.enrollment.locked')}
+              {#if isPaused}
+                <PauseIcon class="size-3.5" />
+                {$t('learningPath.learner.paused.badge')}
+              {:else}
+                <LockIcon class="custom size-3.5" />
+                {$t('learningPath.enrollment.locked')}
+              {/if}
             </Button>
           {/if}
         </div>

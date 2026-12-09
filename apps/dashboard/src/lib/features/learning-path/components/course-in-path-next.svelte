@@ -5,6 +5,8 @@
   import LockOpenIcon from '@lucide/svelte/icons/lock-open';
   import { PathIcon } from '@cio/ui/custom/moving-icons';
   import { t } from '$lib/utils/functions/translations';
+  import { learnerPathStore } from '../api/learning-path.svelte';
+  import { getRequirementLabel } from '../utils/learner-path-display';
   import type { CourseInPathNextInfo } from './types';
 
   interface Props {
@@ -14,6 +16,10 @@
   }
 
   let { pathHref, next = null, isPathComplete = false }: Props = $props();
+
+  const context = $derived(learnerPathStore.pathContext);
+  const isPaused = $derived(context?.isPaused ?? false);
+  const currentRequirementLabel = $derived(context ? getRequirementLabel(context.current.requirement) : null);
 </script>
 
 {#if next || isPathComplete}
@@ -57,7 +63,13 @@
             </span>
             <h4 class="truncate text-sm font-semibold">{next.title}</h4>
             <p class="ui:text-muted-foreground mt-0.5 text-xs">
-              {#if next.unlocksAfterCurrent && next.remainingLessons + next.remainingExercises === 0}
+              {#if isPaused}
+                {$t('learningPath.learner.paused.course_locked')}
+              {:else if currentRequirementLabel}
+                {$t('learningPath.learner.unlocks_after_requirement', {
+                  requirement: $t(currentRequirementLabel.key, currentRequirementLabel.params)
+                })}
+              {:else if next.unlocksAfterCurrent && next.remainingLessons + next.remainingExercises === 0}
                 {$t('learningPath.ribbon.unlocks_after_finish_no_count')}
               {:else if next.unlocksAfterCurrent}
                 {$t('learningPath.ribbon.unlocks_after_finish', {

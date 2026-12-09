@@ -117,6 +117,7 @@
 
     <div class="space-y-4 py-2">
       <InputField
+        name="tag-name"
         label={$t('tags_admin.tag_modal.name')}
         bind:value={tagName}
         errorMessage={tagApi.errors.name}

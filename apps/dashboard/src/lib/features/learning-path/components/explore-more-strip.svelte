@@ -11,6 +11,7 @@
     description: string;
     coverGradient?: string;
     coverImage?: string;
+    coverImageAlt?: string | null;
     href: string;
   }
 
@@ -48,7 +49,7 @@
           {#if path.coverImage}
             <img
               src={path.coverImage}
-              alt={path.name}
+              alt={path.coverImageAlt ?? ''}
               loading="lazy"
               class="absolute inset-0 h-full w-full object-cover"
             />
