@@ -62,7 +62,7 @@ import { sessionCors } from '@api/middlewares/cors';
 import { dataQueryRouter } from '@api/routes/data-query';
 import { v1Router } from '@api/routes/v1';
 import { v1DataRouter } from '@api/routes/v1/data';
-import { dataExportDownloadRouter } from '@api/routes/v1/data/download';
+import { dataExportDownloadRouter } from '@api/routes/data-exports/download';
 import { DATA_EXPORT_DOWNLOAD_PATH } from '@api/services/data-query/export-link';
 import { Hono } from '@api/utils/hono';
 import { insertStandardSeedRows } from './seed-rows';
@@ -337,8 +337,8 @@ describe.skipIf(!shouldRun)('data query API (database)', () => {
           ['POST', '/export/link', { query: 'SELECT title FROM courses' }]
         ] as const) {
           const response = await call('demoted', method, path, body);
-          expect(response.status).toBe(403);
-          expect(await response.json()).toMatchObject({ success: false, code: 'ORG_TEAM_NOT_AUTHORIZED' });
+          expect(response.status).toBe(401);
+          expect(await response.json()).toMatchObject({ success: false, code: 'UNAUTHORIZED' });
         }
       } finally {
         await setRole(people.demoted, ROLE.ADMIN);
