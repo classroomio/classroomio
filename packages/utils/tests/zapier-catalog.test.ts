@@ -1,71 +1,29 @@
+import { readFileSync } from 'node:fs';
+
 import { describe, expect, it } from 'vitest';
 
-import {
-  ZAPIER_ACTIONS,
-  ZAPIER_APP_CATEGORIES,
-  ZAPIER_PARTNER_APPS,
-  ZAPIER_TRIGGERS,
-  getZapierPartnerApp
-} from '../src/constants/zapier';
+import { ZAPIER_TEMPLATE_IDS, getZapierTemplateUrl } from '../src/constants/zapier';
 
-const triggerKeys = new Set(ZAPIER_TRIGGERS.map((trigger) => trigger.key));
-const actionKeys = new Set(ZAPIER_ACTIONS.map((action) => action.key));
-const categories = new Set(ZAPIER_APP_CATEGORIES);
+const workList = readFileSync(new URL('../../../prd/zapier/zap-templates.md', import.meta.url), 'utf8');
 
-describe('Zapier partner app catalog', () => {
-  it('lists twenty apps with unique slugs', () => {
-    const slugs = ZAPIER_PARTNER_APPS.map((app) => app.slug);
+describe('Zapier templates', () => {
+  it('lists unique numeric template ids', () => {
+    const ids = Object.values(ZAPIER_TEMPLATE_IDS);
 
-    expect(slugs).toHaveLength(20);
-    expect(new Set(slugs).size).toBe(slugs.length);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const id of ids) expect(id).toMatch(/^\d+$/);
   });
 
-  it('uses a valid category, color and unversioned Zapier key for every app', () => {
-    for (const app of ZAPIER_PARTNER_APPS) {
-      expect(categories.has(app.category)).toBe(true);
-      expect(app.color).toMatch(/^#[0-9A-F]{6}$/i);
-      expect(app.zapierKey.length).toBeGreaterThan(0);
-      expect(app.zapierKey).not.toContain('@');
+  it('matches the published templates recorded in the work list', () => {
+    for (const [recipeId, templateId] of Object.entries(ZAPIER_TEMPLATE_IDS)) {
+      const row = workList.split('\n').find((line) => line.includes(`| \`${recipeId}\` |`));
+
+      expect(row, recipeId).toBeDefined();
+      expect(row).toContain(getZapierTemplateUrl(templateId));
     }
   });
 
-  it('gives every app at least one two-step recipe', () => {
-    for (const app of ZAPIER_PARTNER_APPS) {
-      expect(app.recipes.length).toBeGreaterThan(0);
-
-      for (const recipe of app.recipes) {
-        expect([recipe.trigger, recipe.action]).toHaveLength(2);
-      }
-    }
-  });
-
-  it('only references real ClassroomIO triggers and actions', () => {
-    for (const app of ZAPIER_PARTNER_APPS) {
-      for (const recipe of app.recipes) {
-        for (const step of [recipe.trigger, recipe.action] as const) {
-          if (step.app !== 'classroomio') continue;
-
-          const knownKey = step.type === 'read' ? triggerKeys.has(step.key) : actionKeys.has(step.key);
-          expect(knownKey).toBe(true);
-        }
-      }
-    }
-  });
-
-  it('only references non-empty partner step keys', () => {
-    for (const app of ZAPIER_PARTNER_APPS) {
-      for (const recipe of app.recipes) {
-        for (const step of [recipe.trigger, recipe.action] as const) {
-          if (step.app !== 'partner') continue;
-
-          expect(step.key.length).toBeGreaterThan(0);
-        }
-      }
-    }
-  });
-
-  it('finds apps by slug', () => {
-    expect(getZapierPartnerApp('slack')?.name).toBe('Slack');
-    expect(getZapierPartnerApp('missing')).toBeNull();
+  it('builds the template editor URL', () => {
+    expect(getZapierTemplateUrl('255739375')).toBe('https://zapier.com/webintent/create-zap?template=255739375');
   });
 });

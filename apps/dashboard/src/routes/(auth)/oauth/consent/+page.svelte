@@ -3,6 +3,7 @@
   import { page } from '$app/state';
   import { AuthUI } from '$features/ui';
   import { oauthApi } from '$features/oauth/api/oauth.svelte';
+  import { announceOAuthConsentGranted } from '$features/oauth/utils/consent-channel';
   import {
     getOAuthConsentPageQuery,
     getOAuthQuery,
@@ -155,6 +156,12 @@
     await clearPostLoginGate();
   }
 
+  function returnToApprovedClient(redirectUrl: string) {
+    if (selectedOrganizationId) announceOAuthConsentGranted(selectedOrganizationId);
+
+    window.location.href = redirectUrl;
+  }
+
   async function clearPostLoginGate() {
     if (selectedOrganizationId) {
       await oauthApi.selectOrganization(selectedOrganizationId);
@@ -180,12 +187,12 @@
           return;
         }
 
-        window.location.href = redirectUrl;
+        returnToApprovedClient(redirectUrl);
 
         return;
       }
 
-      window.location.href = nextUrl;
+      returnToApprovedClient(nextUrl);
 
       return;
     }
@@ -199,7 +206,7 @@
       return;
     }
 
-    window.location.href = redirectUrl;
+    returnToApprovedClient(redirectUrl);
   }
 
   async function initialize() {

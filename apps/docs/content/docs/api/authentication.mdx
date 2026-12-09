@@ -65,7 +65,7 @@ Instead of pasting an API key, an integration can sign the workspace admin in th
 Authorization: Bearer <access_token>
 ```
 
-Request the scopes the integration needs when it starts authorization (see the [OAuth scopes](/developers/oauth#scopes)); the token carries only those scopes, and calls outside them fail with `403`. Tokens expire after 10 minutes and are refreshed with the connection's refresh token, and `GET /public-api/v1/me` identifies the workspace, connection, and granted scopes behind any token. Access follows the admin who connected: if they stop being an admin, the connection loses access. The ClassroomIO Zapier integration authenticates this way, so no API key is involved.
+Request the scopes the integration needs when it starts authorization (see the [OAuth scopes](/developers/oauth#scopes)); the token carries only those scopes, and calls outside them fail with `403`. Tokens expire after 10 minutes and are refreshed with the connection's refresh token, and `GET /public-api/v1/me` identifies the workspace, connection, and granted scopes behind any token. Access follows the admin who connected: if they stop being an admin, the connection loses access. The ClassroomIO [Zapier integration](https://zapier.com/apps/classroomio/integrations) authenticates this way, so no API key is involved.
 
 ## Rotate or revoke a key
 

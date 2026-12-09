@@ -5,7 +5,6 @@
   import { PUBLIC_IS_SELFHOSTED } from '$env/static/public';
 
   import { zapierApi } from '$features/automation/api/zapier.svelte';
-  import ZapierOpenButton from '$features/automation/components/zapier-open-button.svelte';
   import { ZapierAutomationPage } from '$features/automation/pages';
   import { ZAPIER_HELP_URL } from '$features/automation/utils/automation-utils';
   import { ZAPIER_URLS } from '$features/automation/utils/zapier-utils';
@@ -48,10 +47,10 @@
       </Button>
     {/if}
     {#if canCreateZap}
-      <ZapierOpenButton href={ZAPIER_URLS.editor} testId="zapier-create-zap">
+      <Button href={ZAPIER_URLS.editor} target="_blank" rel="noopener noreferrer" testId="zapier-create-zap">
         {$t(`${T}.create_zap`)}
         <ArrowUpRightIcon size={16} />
-      </ZapierOpenButton>
+      </Button>
     {/if}
   </Page.Action>
 </Page.Header>

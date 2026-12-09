@@ -1,0 +1,37 @@
+# ClassroomIO Zapier app
+
+The Zapier Platform CLI app behind ClassroomIO's Zapier integration. Production integration `App249119`; public listing at [zapier.com/apps/classroomio/integrations](https://zapier.com/apps/classroomio/integrations).
+
+It ships 14 instant triggers on the webhooks platform and 11 actions on the public REST API. `scripts/build.mjs` bundles `src/` into `dist/index.js`; `scripts/package-app.mjs` stages that bundle with the app manifest and runs the CLI's `build`, `push` or `upload` against Zapier.
+
+## Local development
+
+Run commands from `apps/zapier` with Node 24 (the repository's `.nvmrc`) after `pnpm install` at the root:
+
+- `pnpm use:staging`, `pnpm use:production` — write `.zapierapprc` from `ZAPIER_INTEGRATION_ID_STAGING` or `ZAPIER_INTEGRATION_ID_PRODUCTION`. The file is gitignored; **Publish Zapier app** writes it for the environment it pushes to.
+- `pnpm test` — the vitest suite, against a mocked API.
+- `pnpm typecheck` — typechecks the sources.
+- `pnpm validate` — builds the bundle and runs `zapier-platform validate`.
+
+The app reads its configuration from Zapier's per-version environment, not from a local file. `.env.example` lists the variables: `CLIENT_ID` and `CLIENT_SECRET` (the OAuth client from `pnpm --filter @cio/db oauth:register-client`), `CIO_APP_ORIGIN`, `CIO_API_ORIGIN`, and optionally `CIO_OAUTH_TOKEN_ORIGIN`. Zapier copies them forward when a new version is created; `npx zapier-platform env:set <version> KEY=VALUE` changes them for one version. A missing origin fails the request with an error naming the variable.
+
+## Release
+
+1. Bump `version` in `package.json`. Patch for fixes, minor for new triggers, actions or fields, and major only for breaking changes, because Zapier cannot migrate users across a major version.
+2. Add a `CHANGELOG.md` section headed with the new version. **Promote Zapier app** runs `zapier-platform promote --yes`, which refuses a version with no changelog section and posts the section as the public changelog.
+3. Run **Publish Zapier app** with `staging` and test the pushed version.
+4. Run **Publish Zapier app** with `production`. It pushes a private version; the workflow refuses when `package.json` still matches the live public version, so the bump in step 1 is what lets it through.
+5. Test that private version in a Zap, with the reviewer test account below.
+6. Run **Promote Zapier app** with the version. It runs Zapier's validation and marks the version public. Zapier migrates users automatically within a major version, so users on `1.x` move to the new version without any action. Published Zap templates move to the promoted version too, unless the change breaks them: removing or hiding a trigger or action a template uses, or changing its key input fields. The templates are listed in `prd/zapier/zap-templates.md`.
+
+## If Zapier edited the version
+
+Zapier blocks pushes while its own edits are ahead of ours. Run `npx zapier-platform pull` in `apps/zapier` to bring them in, then push again.
+
+## Dashboard coupling
+
+The dashboard's Zaps page embeds Zapier's Workflow Element with `PUBLIC_ZAPIER_EMBED_CLIENT_ID` and every published Zap template (`ZAPIER_TEMPLATE_IDS` in `packages/utils/src/constants/zapier.ts`). **Create a Zap** opens Zapier's plain editor. Neither names an integration version, so promoting a version needs no dashboard change.
+
+## Reviewer test account
+
+Zapier re-tests public integrations, so keep the reviewer account working. Create the org with `pnpm --filter @cio/db db:create-org "Zapier Integration Testing" integration-testing@zapier.com ENTERPRISE zapier-integration-testing`; [`packages/db/README.md`](../../packages/db/README.md#dbcreate-org) covers the password and dry-run options.

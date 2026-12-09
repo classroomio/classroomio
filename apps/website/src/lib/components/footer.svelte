@@ -84,6 +84,7 @@
       links: [
         { label: 'API', href: `${site}developers`, icon: Braces },
         { label: 'MCP server & skills', href: `${site}docs/developers/mcp`, icon: Server },
+        { label: 'Zapier', href: `${site}automation`, icon: PlugZap },
         { label: 'Self-hosting docs', href: `${site}docs`, icon: BookOpen },
         { label: 'GitHub', href: `${site}github`, icon: Github }
       ]
