@@ -6024,7 +6024,8 @@
       "zapier": "Zapier",
       "api": "API",
       "webhooks": "Webhooks",
-      "new_badge": "Neu"
+      "new_badge": "Neu",
+      "data": "Daten"
     },
     "permissions": {
       "disabled_title": "Nur lesender Zugriff",
@@ -6796,6 +6797,98 @@
           "response_body": "Antwort",
           "no_response": "Es wurde keine Antwort empfangen."
         }
+      }
+    },
+    "data": {
+      "subtitle": "Fragen Sie die Daten Ihrer Akademie mit CIOQL ab, derselben Sprache, die auch die öffentliche API und MCP verwenden. Nur Lesezugriff und auf diese Organisation beschränkt.",
+      "create_key": "API-Schlüssel erstellen",
+      "export_failed": "Der Export ist fehlgeschlagen. Versuchen Sie es erneut.",
+      "schema": {
+        "search_placeholder": "Datensätze und Spalten suchen",
+        "load_failed": "Die Datensätze konnten nicht geladen werden. Laden Sie die Seite neu, um es erneut zu versuchen.",
+        "no_match": "Kein Datensatz und keine Spalte passt.",
+        "insert": "{name} einfügen",
+        "pii": "PII",
+        "pii_note": "PII-Spalten enthalten Namen und E-Mail-Adressen. API-Schlüssel und MCP-Clients benötigen den Scope data:read:pii, um sie zu lesen. Als Admin können Sie sie hier lesen."
+      },
+      "editor": {
+        "placeholder": "SELECT title FROM courses",
+        "label": "Abfrage",
+        "examples": "Beispiele",
+        "limits": "Nur Lesezugriff · Limit {rows} Zeilen · Timeout {seconds} s",
+        "run": "Ausführen",
+        "kinds": {
+          "dataset": "Datensatz",
+          "column": "Spalte",
+          "function": "Funktion",
+          "keyword": "Schlüsselwort"
+        }
+      },
+      "results": {
+        "running": "Wird ausgeführt…",
+        "cancel": "Abbrechen",
+        "cancelled": "Abfrage abgebrochen",
+        "stopped": "Abfrage nach {seconds} s gestoppt",
+        "failed": "Abfrage fehlgeschlagen",
+        "done": "Fertig",
+        "summary": "{count} Zeilen · {duration}",
+        "export": "CSV exportieren",
+        "no_query": "Noch keine Abfrage",
+        "row_cap_title": "Die ersten {count} Zeilen werden angezeigt",
+        "row_cap": "Fügen Sie einen Filter oder GROUP BY hinzu, um den Rest zu sehen, oder nutzen Sie CSV exportieren für bis zu {count} Zeilen.",
+        "no_rows": "Keine Zeilen entsprechen dieser Abfrage.",
+        "empty_title": "Beginnen Sie mit einem Beispiel oder schreiben Sie Ihre eigene Abfrage",
+        "empty_description": "Wählen Sie links einen Datensatz, um seine Spalten zu sehen."
+      },
+      "examples": {
+        "completion_by_course": {
+          "title": "Abschlussquote nach Kurs",
+          "description": "Lernende und Abschlussquote pro Kurs"
+        },
+        "overdue_exercises": {
+          "title": "Überfällige Übungen",
+          "description": "Übungen nach ihrem Fälligkeitsdatum, mit Anzahl der Einreichungen"
+        },
+        "certificates_expiring": {
+          "title": "Bald ablaufende Zertifikate",
+          "description": "Zertifikate, die in den nächsten 30 Tagen ablaufen"
+        },
+        "inactive_learners": {
+          "title": "Inaktive Lernende",
+          "description": "Aktive Lernende, die seit 14 Tagen nicht gesehen wurden"
+        },
+        "cohort_sizes": {
+          "title": "Kohortengrößen",
+          "description": "Lernende pro aktiver Kohorte"
+        },
+        "path_completion": {
+          "title": "Lernpfad-Abschluss",
+          "description": "Durchschnittlicher Fortschritt pro Lernpfad"
+        }
+      },
+      "errors": {
+        "QUERY_PARSE_ERROR": "Die Abfrage konnte nicht gelesen werden",
+        "QUERY_INVALID": "Die Abfrage ist ungültig",
+        "QUERY_UNKNOWN_DATASET": "Unbekannter Datensatz",
+        "QUERY_UNKNOWN_COLUMN": "Unbekannte Spalte",
+        "QUERY_INVALID_JOIN": "Diese Datensätze können so nicht verknüpft werden",
+        "QUERY_COLUMN_FORBIDDEN": "Eine Spalte erfordert einen anderen Scope",
+        "QUERY_LIMIT_EXCEEDED": "Die Abfrage überschreitet ein Limit",
+        "QUERY_TIMEOUT": "Die Abfrage hat zu lange gedauert",
+        "QUERY_BUSY": "Die Abfrageplätze sind belegt",
+        "QUERY_UNAVAILABLE": "Datenabfragen sind gerade nicht verfügbar",
+        "generic": "Etwas ist schiefgelaufen"
+      },
+      "error": {
+        "position": "Zeile {line}, Spalte {column}",
+        "busy": "Diese Organisation kann zwei Abfragen gleichzeitig ausführen, und API-Schlüssel und MCP-Clients teilen sich diese Plätze mit dieser Seite.",
+        "retry_in": "Erneut versuchen in {seconds} s",
+        "retry_ready": "Sie können es jetzt erneut versuchen.",
+        "retry": "Erneut versuchen",
+        "go_to": "Zu dieser Stelle in der Abfrage springen",
+        "expected": "Erwartet: {list}",
+        "did_you_mean": "Meinten Sie",
+        "timeout_hint": "Grenzen Sie sie mit einem Datumsfilter ein, zum Beispiel enrolled_at >= now() - INTERVAL '90 days', oder fassen Sie mit GROUP BY zusammen."
       }
     }
   },

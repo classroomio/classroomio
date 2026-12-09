@@ -5807,7 +5807,8 @@
       "zapier": "Zapier",
       "api": "API",
       "webhooks": "Webhook'lar",
-      "new_badge": "Yeni"
+      "new_badge": "Yeni",
+      "data": "Veri"
     },
     "clients": {
       "claude_code": "Claude Code",
@@ -6658,6 +6659,98 @@
           "response_body": "Yanıt",
           "no_response": "Yanıt alınamadı."
         }
+      }
+    },
+    "data": {
+      "subtitle": "Akademinizin verilerini, herkese açık API ve MCP'nin kabul ettiği dil olan CIOQL ile sorgulayın. Salt okunur ve bu kuruluşla sınırlıdır.",
+      "create_key": "API anahtarı oluştur",
+      "export_failed": "Dışa aktarma başarısız oldu. Tekrar deneyin.",
+      "schema": {
+        "search_placeholder": "Veri kümelerinde ve sütunlarda ara",
+        "load_failed": "Veri kümeleri yüklenemedi. Tekrar denemek için sayfayı yenileyin.",
+        "no_match": "Eşleşen veri kümesi veya sütun yok.",
+        "insert": "{name} ekle",
+        "pii": "PII",
+        "pii_note": "PII sütunları ad ve e-posta içerir. API anahtarları ve MCP istemcileri bunları okumak için data:read:pii kapsamına ihtiyaç duyar. Yönetici olarak bunları burada okuyabilirsiniz."
+      },
+      "editor": {
+        "placeholder": "SELECT title FROM courses",
+        "label": "Sorgu",
+        "examples": "Örnekler",
+        "limits": "Salt okunur · {rows} satır sınırı · {seconds} sn zaman aşımı",
+        "run": "Çalıştır",
+        "kinds": {
+          "dataset": "veri kümesi",
+          "column": "sütun",
+          "function": "fonksiyon",
+          "keyword": "anahtar kelime"
+        }
+      },
+      "results": {
+        "running": "Çalışıyor…",
+        "cancel": "İptal",
+        "cancelled": "Sorgu iptal edildi",
+        "stopped": "Sorgu {seconds} sn sonra durduruldu",
+        "failed": "Sorgu başarısız oldu",
+        "done": "Tamamlandı",
+        "summary": "{count} satır · {duration}",
+        "export": "CSV olarak dışa aktar",
+        "no_query": "Henüz sorgu yok",
+        "row_cap_title": "İlk {count} satır gösteriliyor",
+        "row_cap": "Gerisini görmek için bir filtre veya GROUP BY ekleyin ya da {count} satıra kadar almak için CSV olarak dışa aktar'ı kullanın.",
+        "no_rows": "Bu sorguyla eşleşen satır yok.",
+        "empty_title": "Bir örnekle başlayın veya kendi sorgunuzu yazın",
+        "empty_description": "Sütunlarını görmek için soldan bir veri kümesi seçin."
+      },
+      "examples": {
+        "completion_by_course": {
+          "title": "Kursa göre tamamlama oranı",
+          "description": "Kurs başına öğrenciler ve tamamlama oranı"
+        },
+        "overdue_exercises": {
+          "title": "Süresi geçmiş alıştırmalar",
+          "description": "Son tarihi geçmiş alıştırmalar ve gönderim sayıları"
+        },
+        "certificates_expiring": {
+          "title": "Yakında süresi dolacak sertifikalar",
+          "description": "Önümüzdeki 30 gün içinde süresi dolacak sertifikalar"
+        },
+        "inactive_learners": {
+          "title": "Etkin olmayan öğrenciler",
+          "description": "14 gündür görülmeyen aktif öğrenciler"
+        },
+        "cohort_sizes": {
+          "title": "Kohort büyüklükleri",
+          "description": "Aktif kohort başına öğrenciler"
+        },
+        "path_completion": {
+          "title": "Yol tamamlama",
+          "description": "Öğrenme yolu başına ortalama ilerleme"
+        }
+      },
+      "errors": {
+        "QUERY_PARSE_ERROR": "Sorgu okunamadı",
+        "QUERY_INVALID": "Sorgu geçerli değil",
+        "QUERY_UNKNOWN_DATASET": "Bilinmeyen veri kümesi",
+        "QUERY_UNKNOWN_COLUMN": "Bilinmeyen sütun",
+        "QUERY_INVALID_JOIN": "Bu veri kümeleri bu şekilde birleştirilemez",
+        "QUERY_COLUMN_FORBIDDEN": "Bir sütun başka bir kapsam gerektiriyor",
+        "QUERY_LIMIT_EXCEEDED": "Sorgu bir sınırı aşıyor",
+        "QUERY_TIMEOUT": "Sorgu çok uzun sürdü",
+        "QUERY_BUSY": "Sorgu yuvaları dolu",
+        "QUERY_UNAVAILABLE": "Veri sorgusu şu anda kullanılamıyor",
+        "generic": "Bir şeyler ters gitti"
+      },
+      "error": {
+        "position": "satır {line}, sütun {column}",
+        "busy": "Bu kuruluş aynı anda iki sorgu çalıştırabilir ve API anahtarları ile MCP istemcileri bu yuvaları bu sayfayla paylaşır.",
+        "retry_in": "{seconds} sn içinde tekrar deneyin",
+        "retry_ready": "Şimdi tekrar deneyebilirsiniz.",
+        "retry": "Tekrar dene",
+        "go_to": "Sorguda bu konuma git",
+        "expected": "Beklenen: {list}",
+        "did_you_mean": "Bunu mu demek istediniz",
+        "timeout_hint": "Bir tarih filtresiyle daraltın, örneğin enrolled_at >= now() - INTERVAL '90 days', ya da GROUP BY ile toplayın."
       }
     }
   },

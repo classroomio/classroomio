@@ -6024,7 +6024,8 @@
       "zapier": "Zapier",
       "api": "API",
       "webhooks": "Webhooks",
-      "new_badge": "Mới"
+      "new_badge": "Mới",
+      "data": "Dữ liệu"
     },
     "permissions": {
       "disabled_title": "Quyền truy cập chỉ đọc",
@@ -6796,6 +6797,98 @@
           "response_body": "Phản hồi",
           "no_response": "Không nhận được phản hồi nào."
         }
+      }
+    },
+    "data": {
+      "subtitle": "Truy vấn dữ liệu học viện của bạn bằng CIOQL, cùng ngôn ngữ mà API công khai và MCP chấp nhận. Chỉ đọc và giới hạn trong tổ chức này.",
+      "create_key": "Tạo khóa API",
+      "export_failed": "Xuất dữ liệu thất bại. Hãy thử lại.",
+      "schema": {
+        "search_placeholder": "Tìm tập dữ liệu và cột",
+        "load_failed": "Không thể tải các tập dữ liệu. Hãy tải lại trang để thử lại.",
+        "no_match": "Không có tập dữ liệu hoặc cột nào khớp.",
+        "insert": "Chèn {name}",
+        "pii": "PII",
+        "pii_note": "Các cột PII chứa tên và email. Khóa API và ứng dụng MCP cần phạm vi data:read:pii để đọc chúng. Là quản trị viên, bạn có thể đọc chúng tại đây."
+      },
+      "editor": {
+        "placeholder": "SELECT title FROM courses",
+        "label": "Truy vấn",
+        "examples": "Ví dụ",
+        "limits": "Chỉ đọc · tối đa {rows} hàng · hết thời gian sau {seconds} giây",
+        "run": "Chạy",
+        "kinds": {
+          "dataset": "tập dữ liệu",
+          "column": "cột",
+          "function": "hàm",
+          "keyword": "từ khóa"
+        }
+      },
+      "results": {
+        "running": "Đang chạy…",
+        "cancel": "Hủy",
+        "cancelled": "Đã hủy truy vấn",
+        "stopped": "Truy vấn đã dừng sau {seconds} giây",
+        "failed": "Truy vấn thất bại",
+        "done": "Xong",
+        "summary": "{count} hàng · {duration}",
+        "export": "Xuất CSV",
+        "no_query": "Chưa có truy vấn",
+        "row_cap_title": "Đang hiển thị {count} hàng đầu tiên",
+        "row_cap": "Thêm bộ lọc hoặc GROUP BY để xem phần còn lại, hoặc dùng Xuất CSV để lấy tối đa {count} hàng.",
+        "no_rows": "Không có hàng nào khớp với truy vấn này.",
+        "empty_title": "Bắt đầu với một ví dụ, hoặc tự viết truy vấn",
+        "empty_description": "Chọn một tập dữ liệu ở bên trái để xem các cột của nó."
+      },
+      "examples": {
+        "completion_by_course": {
+          "title": "Tỷ lệ hoàn thành theo khóa học",
+          "description": "Học viên và tỷ lệ hoàn thành của từng khóa học"
+        },
+        "overdue_exercises": {
+          "title": "Bài tập quá hạn",
+          "description": "Bài tập đã quá hạn, kèm số bài nộp"
+        },
+        "certificates_expiring": {
+          "title": "Chứng chỉ sắp hết hạn",
+          "description": "Chứng chỉ hết hạn trong 30 ngày tới"
+        },
+        "inactive_learners": {
+          "title": "Học viên không hoạt động",
+          "description": "Học viên đang hoạt động nhưng 14 ngày chưa truy cập"
+        },
+        "cohort_sizes": {
+          "title": "Quy mô nhóm học",
+          "description": "Số học viên trong mỗi nhóm học đang hoạt động"
+        },
+        "path_completion": {
+          "title": "Hoàn thành lộ trình",
+          "description": "Tiến độ trung bình của mỗi lộ trình học tập"
+        }
+      },
+      "errors": {
+        "QUERY_PARSE_ERROR": "Không thể đọc truy vấn",
+        "QUERY_INVALID": "Truy vấn không hợp lệ",
+        "QUERY_UNKNOWN_DATASET": "Tập dữ liệu không xác định",
+        "QUERY_UNKNOWN_COLUMN": "Cột không xác định",
+        "QUERY_INVALID_JOIN": "Không thể nối các tập dữ liệu này theo cách này",
+        "QUERY_COLUMN_FORBIDDEN": "Một cột cần phạm vi khác",
+        "QUERY_LIMIT_EXCEEDED": "Truy vấn vượt quá giới hạn",
+        "QUERY_TIMEOUT": "Truy vấn mất quá nhiều thời gian",
+        "QUERY_BUSY": "Các vị trí truy vấn đang bận",
+        "QUERY_UNAVAILABLE": "Truy vấn dữ liệu hiện không khả dụng",
+        "generic": "Đã xảy ra lỗi"
+      },
+      "error": {
+        "position": "dòng {line}, cột {column}",
+        "busy": "Tổ chức này có thể chạy hai truy vấn cùng lúc, và khóa API cùng ứng dụng MCP dùng chung các vị trí đó với trang này.",
+        "retry_in": "Thử lại sau {seconds} giây",
+        "retry_ready": "Bạn có thể thử lại ngay.",
+        "retry": "Thử lại",
+        "go_to": "Đi tới vị trí này trong truy vấn",
+        "expected": "Cần: {list}",
+        "did_you_mean": "Có phải bạn muốn",
+        "timeout_hint": "Thu hẹp bằng bộ lọc ngày, ví dụ enrolled_at >= now() - INTERVAL '90 days', hoặc gộp bằng GROUP BY."
       }
     }
   },

@@ -5807,7 +5807,8 @@
       "zapier": "Zapier",
       "api": "API",
       "webhooks": "Webhook",
-      "new_badge": "Nuovo"
+      "new_badge": "Nuovo",
+      "data": "Dati"
     },
     "clients": {
       "claude_code": "Claude Code",
@@ -6658,6 +6659,98 @@
           "response_body": "Risposta",
           "no_response": "Non è stata ricevuta alcuna risposta."
         }
+      }
+    },
+    "data": {
+      "subtitle": "Interroga i dati della tua accademia con CIOQL, lo stesso linguaggio accettato dall'API pubblica e da MCP. Sola lettura e limitato a questa organizzazione.",
+      "create_key": "Crea una chiave API",
+      "export_failed": "L'esportazione non è riuscita. Riprova.",
+      "schema": {
+        "search_placeholder": "Cerca dataset e colonne",
+        "load_failed": "Impossibile caricare i dataset. Aggiorna la pagina per riprovare.",
+        "no_match": "Nessun dataset o colonna corrisponde.",
+        "insert": "Inserisci {name}",
+        "pii": "PII",
+        "pii_note": "Le colonne PII contengono nomi ed email. Le chiavi API e i client MCP hanno bisogno dell'ambito data:read:pii per leggerle. Come amministratore puoi leggerle qui."
+      },
+      "editor": {
+        "placeholder": "SELECT title FROM courses",
+        "label": "Query",
+        "examples": "Esempi",
+        "limits": "Sola lettura · limite di {rows} righe · timeout di {seconds} s",
+        "run": "Esegui",
+        "kinds": {
+          "dataset": "dataset",
+          "column": "colonna",
+          "function": "funzione",
+          "keyword": "parola chiave"
+        }
+      },
+      "results": {
+        "running": "Esecuzione…",
+        "cancel": "Annulla",
+        "cancelled": "Query annullata",
+        "stopped": "Query interrotta dopo {seconds} s",
+        "failed": "Query non riuscita",
+        "done": "Fatto",
+        "summary": "{count} righe · {duration}",
+        "export": "Esporta CSV",
+        "no_query": "Nessuna query",
+        "row_cap_title": "Vengono mostrate le prime {count} righe",
+        "row_cap": "Aggiungi un filtro o GROUP BY per vedere il resto, oppure usa Esporta CSV per ottenere fino a {count} righe.",
+        "no_rows": "Nessuna riga corrisponde a questa query.",
+        "empty_title": "Inizia da un esempio o scrivi la tua query",
+        "empty_description": "Scegli un dataset a sinistra per vederne le colonne."
+      },
+      "examples": {
+        "completion_by_course": {
+          "title": "Tasso di completamento per corso",
+          "description": "Studenti e tasso di completamento per corso"
+        },
+        "overdue_exercises": {
+          "title": "Esercizi scaduti",
+          "description": "Esercizi oltre la scadenza, con il numero di consegne"
+        },
+        "certificates_expiring": {
+          "title": "Certificati in scadenza",
+          "description": "Certificati che scadono nei prossimi 30 giorni"
+        },
+        "inactive_learners": {
+          "title": "Studenti inattivi",
+          "description": "Studenti attivi non visti da 14 giorni"
+        },
+        "cohort_sizes": {
+          "title": "Dimensioni delle coorti",
+          "description": "Studenti per coorte attiva"
+        },
+        "path_completion": {
+          "title": "Completamento dei percorsi",
+          "description": "Avanzamento medio per percorso di apprendimento"
+        }
+      },
+      "errors": {
+        "QUERY_PARSE_ERROR": "Impossibile leggere la query",
+        "QUERY_INVALID": "La query non è valida",
+        "QUERY_UNKNOWN_DATASET": "Dataset sconosciuto",
+        "QUERY_UNKNOWN_COLUMN": "Colonna sconosciuta",
+        "QUERY_INVALID_JOIN": "Questi dataset non possono essere uniti in questo modo",
+        "QUERY_COLUMN_FORBIDDEN": "Una colonna richiede un altro ambito",
+        "QUERY_LIMIT_EXCEEDED": "La query supera un limite",
+        "QUERY_TIMEOUT": "La query ha impiegato troppo tempo",
+        "QUERY_BUSY": "Gli slot di query sono occupati",
+        "QUERY_UNAVAILABLE": "La query dei dati non è disponibile al momento",
+        "generic": "Si è verificato un errore"
+      },
+      "error": {
+        "position": "riga {line}, colonna {column}",
+        "busy": "Questa organizzazione può eseguire due query alla volta, e le chiavi API e i client MCP condividono questi slot con questa pagina.",
+        "retry_in": "Riprova tra {seconds} s",
+        "retry_ready": "Ora puoi riprovare.",
+        "retry": "Riprova",
+        "go_to": "Vai a questa posizione nella query",
+        "expected": "Atteso: {list}",
+        "did_you_mean": "Forse intendevi",
+        "timeout_hint": "Restringila con un filtro di data, ad esempio enrolled_at >= now() - INTERVAL '90 days', oppure aggrega con GROUP BY."
       }
     }
   },

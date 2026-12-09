@@ -6024,7 +6024,8 @@
       "zapier": "Zapier",
       "api": "API",
       "webhooks": "Webhooks",
-      "new_badge": "Novo"
+      "new_badge": "Novo",
+      "data": "Dados"
     },
     "permissions": {
       "disabled_title": "Acesso somente leitura",
@@ -6796,6 +6797,98 @@
           "response_body": "Resposta",
           "no_response": "Nenhuma resposta foi recebida."
         }
+      }
+    },
+    "data": {
+      "subtitle": "Consulte os dados da sua academia com CIOQL, a mesma linguagem aceita pela API pública e pelo MCP. Somente leitura e limitado a esta organização.",
+      "create_key": "Criar uma chave de API",
+      "export_failed": "A exportação falhou. Tente novamente.",
+      "schema": {
+        "search_placeholder": "Pesquisar conjuntos de dados e colunas",
+        "load_failed": "Não foi possível carregar os conjuntos de dados. Atualize a página para tentar novamente.",
+        "no_match": "Nenhum conjunto de dados ou coluna corresponde.",
+        "insert": "Inserir {name}",
+        "pii": "PII",
+        "pii_note": "As colunas PII contêm nomes e e-mails. Chaves de API e clientes MCP precisam do escopo data:read:pii para lê-las. Como administrador, você pode lê-las aqui."
+      },
+      "editor": {
+        "placeholder": "SELECT title FROM courses",
+        "label": "Consulta",
+        "examples": "Exemplos",
+        "limits": "Somente leitura · limite de {rows} linhas · tempo limite de {seconds} s",
+        "run": "Executar",
+        "kinds": {
+          "dataset": "conjunto de dados",
+          "column": "coluna",
+          "function": "função",
+          "keyword": "palavra-chave"
+        }
+      },
+      "results": {
+        "running": "Executando…",
+        "cancel": "Cancelar",
+        "cancelled": "Consulta cancelada",
+        "stopped": "Consulta interrompida após {seconds} s",
+        "failed": "A consulta falhou",
+        "done": "Concluído",
+        "summary": "{count} linhas · {duration}",
+        "export": "Exportar CSV",
+        "no_query": "Nenhuma consulta ainda",
+        "row_cap_title": "Mostrando as primeiras {count} linhas",
+        "row_cap": "Adicione um filtro ou GROUP BY para ver o restante, ou use Exportar CSV para obter até {count} linhas.",
+        "no_rows": "Nenhuma linha corresponde a esta consulta.",
+        "empty_title": "Comece com um exemplo ou escreva sua própria consulta",
+        "empty_description": "Escolha um conjunto de dados à esquerda para ver suas colunas."
+      },
+      "examples": {
+        "completion_by_course": {
+          "title": "Taxa de conclusão por curso",
+          "description": "Alunos e taxa de conclusão por curso"
+        },
+        "overdue_exercises": {
+          "title": "Exercícios atrasados",
+          "description": "Exercícios após o prazo, com o número de envios"
+        },
+        "certificates_expiring": {
+          "title": "Certificados a vencer",
+          "description": "Certificados que vencem nos próximos 30 dias"
+        },
+        "inactive_learners": {
+          "title": "Alunos inativos",
+          "description": "Alunos ativos sem acesso há 14 dias"
+        },
+        "cohort_sizes": {
+          "title": "Tamanho das turmas",
+          "description": "Alunos por turma ativa"
+        },
+        "path_completion": {
+          "title": "Conclusão de trilhas",
+          "description": "Progresso médio por trilha de aprendizagem"
+        }
+      },
+      "errors": {
+        "QUERY_PARSE_ERROR": "Não foi possível ler a consulta",
+        "QUERY_INVALID": "A consulta não é válida",
+        "QUERY_UNKNOWN_DATASET": "Conjunto de dados desconhecido",
+        "QUERY_UNKNOWN_COLUMN": "Coluna desconhecida",
+        "QUERY_INVALID_JOIN": "Esses conjuntos de dados não podem ser unidos assim",
+        "QUERY_COLUMN_FORBIDDEN": "Uma coluna precisa de outro escopo",
+        "QUERY_LIMIT_EXCEEDED": "A consulta ultrapassa um limite",
+        "QUERY_TIMEOUT": "A consulta demorou demais",
+        "QUERY_BUSY": "As vagas de consulta estão ocupadas",
+        "QUERY_UNAVAILABLE": "A consulta de dados está indisponível no momento",
+        "generic": "Algo deu errado"
+      },
+      "error": {
+        "position": "linha {line}, coluna {column}",
+        "busy": "Esta organização pode executar duas consultas ao mesmo tempo, e as chaves de API e os clientes MCP compartilham essas vagas com esta página.",
+        "retry_in": "Tente novamente em {seconds} s",
+        "retry_ready": "Você já pode tentar novamente.",
+        "retry": "Tentar novamente",
+        "go_to": "Ir para esta posição na consulta",
+        "expected": "Esperado: {list}",
+        "did_you_mean": "Você quis dizer",
+        "timeout_hint": "Restrinja com um filtro de data, por exemplo enrolled_at >= now() - INTERVAL '90 days', ou agregue com GROUP BY."
       }
     }
   },

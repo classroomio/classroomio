@@ -6015,7 +6015,8 @@
       "zapier": "Zapier",
       "api": "API",
       "webhooks": "Webhooks",
-      "new_badge": "New"
+      "new_badge": "New",
+      "data": "Data"
     },
     "webhooks": {
       "page_subtitle": "Send real-time ClassroomIO events to Slack, your CRM, or your own backend.",
@@ -6866,6 +6867,98 @@
         "connected": "{organization} is connected to Zapier · {access}.",
         "manage": "Manage",
         "related_apps": "Related apps"
+      }
+    },
+    "data": {
+      "subtitle": "Query your academy's data with CIOQL, the same language the public API and MCP accept. Read-only and limited to this organization.",
+      "create_key": "Create an API key",
+      "export_failed": "The export failed. Try again.",
+      "schema": {
+        "search_placeholder": "Search datasets and columns",
+        "load_failed": "Could not load the datasets. Refresh the page to try again.",
+        "no_match": "No dataset or column matches.",
+        "insert": "Insert {name}",
+        "pii": "PII",
+        "pii_note": "PII columns hold names and emails. API keys and MCP clients need the data:read:pii scope to read them. As an admin, you can read them here."
+      },
+      "editor": {
+        "placeholder": "SELECT title FROM courses",
+        "label": "Query",
+        "examples": "Examples",
+        "limits": "Read-only · {rows} row limit · {seconds} s timeout",
+        "run": "Run",
+        "kinds": {
+          "dataset": "dataset",
+          "column": "column",
+          "function": "function",
+          "keyword": "keyword"
+        }
+      },
+      "results": {
+        "running": "Running…",
+        "cancel": "Cancel",
+        "cancelled": "Query cancelled",
+        "stopped": "Query stopped after {seconds} s",
+        "failed": "Query failed",
+        "done": "Done",
+        "summary": "{count} rows · {duration}",
+        "export": "Export CSV",
+        "no_query": "No query yet",
+        "row_cap_title": "Showing the first {count} rows",
+        "row_cap": "Add a filter or GROUP BY to see the rest, or use Export CSV for up to {count} rows.",
+        "no_rows": "No rows match this query.",
+        "empty_title": "Start with an example, or write your own query",
+        "empty_description": "Pick a dataset on the left to see its columns."
+      },
+      "examples": {
+        "completion_by_course": {
+          "title": "Completion rate by course",
+          "description": "Students and completion rate per course"
+        },
+        "overdue_exercises": {
+          "title": "Overdue exercises",
+          "description": "Exercises past their due date, with submission counts"
+        },
+        "certificates_expiring": {
+          "title": "Certificates expiring soon",
+          "description": "Certificates that expire in the next 30 days"
+        },
+        "inactive_learners": {
+          "title": "Inactive students",
+          "description": "Active students not seen in 14 days"
+        },
+        "cohort_sizes": {
+          "title": "Cohort sizes",
+          "description": "Students per active cohort"
+        },
+        "path_completion": {
+          "title": "Path completion",
+          "description": "Average progress per learning path"
+        }
+      },
+      "errors": {
+        "QUERY_PARSE_ERROR": "The query could not be read",
+        "QUERY_INVALID": "The query is not valid",
+        "QUERY_UNKNOWN_DATASET": "Unknown dataset",
+        "QUERY_UNKNOWN_COLUMN": "Unknown column",
+        "QUERY_INVALID_JOIN": "These datasets cannot be joined this way",
+        "QUERY_COLUMN_FORBIDDEN": "A column needs another scope",
+        "QUERY_LIMIT_EXCEEDED": "The query is over a limit",
+        "QUERY_TIMEOUT": "The query took too long",
+        "QUERY_BUSY": "Query slots are busy",
+        "QUERY_UNAVAILABLE": "Data query is unavailable right now",
+        "generic": "Something went wrong"
+      },
+      "error": {
+        "position": "line {line}, column {column}",
+        "busy": "This organization can run two queries at a time, and API keys and MCP clients share those slots with this page.",
+        "retry_in": "Try again in {seconds} s",
+        "retry_ready": "You can try again now.",
+        "retry": "Try again",
+        "go_to": "Go to this position in the query",
+        "expected": "Expected: {list}",
+        "did_you_mean": "Did you mean",
+        "timeout_hint": "Narrow it with a date filter, for example enrolled_at >= now() - INTERVAL '90 days', or aggregate with GROUP BY."
       }
     }
   },

@@ -6024,7 +6024,8 @@
       "zapier": "Zapier",
       "api": "API",
       "webhooks": "Webhooks",
-      "new_badge": "Nouveau"
+      "new_badge": "Nouveau",
+      "data": "Données"
     },
     "permissions": {
       "disabled_title": "Accès en lecture seule",
@@ -6796,6 +6797,98 @@
           "response_body": "Réponse",
           "no_response": "Aucune réponse n'a été reçue."
         }
+      }
+    },
+    "data": {
+      "subtitle": "Interrogez les données de votre académie avec CIOQL, le même langage que l'API publique et MCP. En lecture seule et limité à cette organisation.",
+      "create_key": "Créer une clé API",
+      "export_failed": "L'export a échoué. Réessayez.",
+      "schema": {
+        "search_placeholder": "Rechercher des jeux de données et des colonnes",
+        "load_failed": "Impossible de charger les jeux de données. Actualisez la page pour réessayer.",
+        "no_match": "Aucun jeu de données ni aucune colonne ne correspond.",
+        "insert": "Insérer {name}",
+        "pii": "PII",
+        "pii_note": "Les colonnes PII contiennent des noms et des e-mails. Les clés API et les clients MCP ont besoin de l'autorisation data:read:pii pour les lire. En tant qu'admin, vous pouvez les lire ici."
+      },
+      "editor": {
+        "placeholder": "SELECT title FROM courses",
+        "label": "Requête",
+        "examples": "Exemples",
+        "limits": "Lecture seule · limite de {rows} lignes · délai de {seconds} s",
+        "run": "Exécuter",
+        "kinds": {
+          "dataset": "jeu de données",
+          "column": "colonne",
+          "function": "fonction",
+          "keyword": "mot-clé"
+        }
+      },
+      "results": {
+        "running": "Exécution…",
+        "cancel": "Annuler",
+        "cancelled": "Requête annulée",
+        "stopped": "Requête arrêtée après {seconds} s",
+        "failed": "La requête a échoué",
+        "done": "Terminé",
+        "summary": "{count} lignes · {duration}",
+        "export": "Exporter en CSV",
+        "no_query": "Aucune requête pour l'instant",
+        "row_cap_title": "Affichage des {count} premières lignes",
+        "row_cap": "Ajoutez un filtre ou GROUP BY pour voir la suite, ou utilisez Exporter en CSV pour obtenir jusqu'à {count} lignes.",
+        "no_rows": "Aucune ligne ne correspond à cette requête.",
+        "empty_title": "Commencez par un exemple ou écrivez votre propre requête",
+        "empty_description": "Choisissez un jeu de données à gauche pour voir ses colonnes."
+      },
+      "examples": {
+        "completion_by_course": {
+          "title": "Taux de réussite par cours",
+          "description": "Étudiants et taux de réussite par cours"
+        },
+        "overdue_exercises": {
+          "title": "Exercices en retard",
+          "description": "Exercices dont l'échéance est passée, avec le nombre de soumissions"
+        },
+        "certificates_expiring": {
+          "title": "Certificats bientôt expirés",
+          "description": "Certificats qui expirent dans les 30 prochains jours"
+        },
+        "inactive_learners": {
+          "title": "Étudiants inactifs",
+          "description": "Étudiants actifs absents depuis 14 jours"
+        },
+        "cohort_sizes": {
+          "title": "Taille des cohortes",
+          "description": "Étudiants par cohorte active"
+        },
+        "path_completion": {
+          "title": "Avancement des parcours",
+          "description": "Progression moyenne par parcours d'apprentissage"
+        }
+      },
+      "errors": {
+        "QUERY_PARSE_ERROR": "La requête n'a pas pu être lue",
+        "QUERY_INVALID": "La requête n'est pas valide",
+        "QUERY_UNKNOWN_DATASET": "Jeu de données inconnu",
+        "QUERY_UNKNOWN_COLUMN": "Colonne inconnue",
+        "QUERY_INVALID_JOIN": "Ces jeux de données ne peuvent pas être joints ainsi",
+        "QUERY_COLUMN_FORBIDDEN": "Une colonne nécessite une autre autorisation",
+        "QUERY_LIMIT_EXCEEDED": "La requête dépasse une limite",
+        "QUERY_TIMEOUT": "La requête a pris trop de temps",
+        "QUERY_BUSY": "Les créneaux de requête sont occupés",
+        "QUERY_UNAVAILABLE": "La requête de données est indisponible pour le moment",
+        "generic": "Une erreur s'est produite"
+      },
+      "error": {
+        "position": "ligne {line}, colonne {column}",
+        "busy": "Cette organisation peut exécuter deux requêtes à la fois, et les clés API et les clients MCP partagent ces créneaux avec cette page.",
+        "retry_in": "Réessayez dans {seconds} s",
+        "retry_ready": "Vous pouvez réessayer maintenant.",
+        "retry": "Réessayer",
+        "go_to": "Aller à cette position dans la requête",
+        "expected": "Attendu : {list}",
+        "did_you_mean": "Vouliez-vous dire",
+        "timeout_hint": "Affinez-la avec un filtre de date, par exemple enrolled_at >= now() - INTERVAL '90 days', ou agrégez avec GROUP BY."
       }
     }
   },

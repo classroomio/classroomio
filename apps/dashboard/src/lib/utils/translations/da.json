@@ -6024,7 +6024,8 @@
       "zapier": "Zapier",
       "api": "API",
       "webhooks": "Webhooks",
-      "new_badge": "Ny"
+      "new_badge": "Ny",
+      "data": "Data"
     },
     "permissions": {
       "disabled_title": "Skrivebeskyttet adgang",
@@ -6796,6 +6797,98 @@
           "response_body": "Svar",
           "no_response": "Der blev ikke modtaget noget svar."
         }
+      }
+    },
+    "data": {
+      "subtitle": "Forespørg dit akademis data med CIOQL, det samme sprog som den offentlige API og MCP accepterer. Skrivebeskyttet og begrænset til denne organisation.",
+      "create_key": "Opret en API-nøgle",
+      "export_failed": "Eksporten mislykkedes. Prøv igen.",
+      "schema": {
+        "search_placeholder": "Søg i datasæt og kolonner",
+        "load_failed": "Datasættene kunne ikke indlæses. Genindlæs siden for at prøve igen.",
+        "no_match": "Ingen datasæt eller kolonner matcher.",
+        "insert": "Indsæt {name}",
+        "pii": "PII",
+        "pii_note": "PII-kolonner indeholder navne og e-mails. API-nøgler og MCP-klienter skal have scopet data:read:pii for at læse dem. Som administrator kan du læse dem her."
+      },
+      "editor": {
+        "placeholder": "SELECT title FROM courses",
+        "label": "Forespørgsel",
+        "examples": "Eksempler",
+        "limits": "Skrivebeskyttet · grænse på {rows} rækker · timeout på {seconds} s",
+        "run": "Kør",
+        "kinds": {
+          "dataset": "datasæt",
+          "column": "kolonne",
+          "function": "funktion",
+          "keyword": "nøgleord"
+        }
+      },
+      "results": {
+        "running": "Kører…",
+        "cancel": "Annuller",
+        "cancelled": "Forespørgsel annulleret",
+        "stopped": "Forespørgslen blev stoppet efter {seconds} s",
+        "failed": "Forespørgslen mislykkedes",
+        "done": "Færdig",
+        "summary": "{count} rækker · {duration}",
+        "export": "Eksportér CSV",
+        "no_query": "Ingen forespørgsel endnu",
+        "row_cap_title": "Viser de første {count} rækker",
+        "row_cap": "Tilføj et filter eller GROUP BY for at se resten, eller brug Eksportér CSV for op til {count} rækker.",
+        "no_rows": "Ingen rækker matcher denne forespørgsel.",
+        "empty_title": "Start med et eksempel, eller skriv din egen forespørgsel",
+        "empty_description": "Vælg et datasæt til venstre for at se dets kolonner."
+      },
+      "examples": {
+        "completion_by_course": {
+          "title": "Gennemførelsesrate pr. kursus",
+          "description": "Studerende og gennemførelsesrate pr. kursus"
+        },
+        "overdue_exercises": {
+          "title": "Forsinkede opgaver",
+          "description": "Opgaver efter deres frist, med antal afleveringer"
+        },
+        "certificates_expiring": {
+          "title": "Certifikater, der snart udløber",
+          "description": "Certifikater, der udløber inden for 30 dage"
+        },
+        "inactive_learners": {
+          "title": "Inaktive studerende",
+          "description": "Aktive studerende, der ikke er set i 14 dage"
+        },
+        "cohort_sizes": {
+          "title": "Kohortestørrelser",
+          "description": "Studerende pr. aktiv kohorte"
+        },
+        "path_completion": {
+          "title": "Gennemførelse af forløb",
+          "description": "Gennemsnitligt fremskridt pr. læringsforløb"
+        }
+      },
+      "errors": {
+        "QUERY_PARSE_ERROR": "Forespørgslen kunne ikke læses",
+        "QUERY_INVALID": "Forespørgslen er ugyldig",
+        "QUERY_UNKNOWN_DATASET": "Ukendt datasæt",
+        "QUERY_UNKNOWN_COLUMN": "Ukendt kolonne",
+        "QUERY_INVALID_JOIN": "Disse datasæt kan ikke joines på denne måde",
+        "QUERY_COLUMN_FORBIDDEN": "En kolonne kræver et andet scope",
+        "QUERY_LIMIT_EXCEEDED": "Forespørgslen overskrider en grænse",
+        "QUERY_TIMEOUT": "Forespørgslen tog for lang tid",
+        "QUERY_BUSY": "Forespørgselspladserne er optaget",
+        "QUERY_UNAVAILABLE": "Dataforespørgsler er ikke tilgængelige lige nu",
+        "generic": "Noget gik galt"
+      },
+      "error": {
+        "position": "linje {line}, kolonne {column}",
+        "busy": "Denne organisation kan køre to forespørgsler ad gangen, og API-nøgler og MCP-klienter deler de pladser med denne side.",
+        "retry_in": "Prøv igen om {seconds} s",
+        "retry_ready": "Du kan prøve igen nu.",
+        "retry": "Prøv igen",
+        "go_to": "Gå til denne position i forespørgslen",
+        "expected": "Forventet: {list}",
+        "did_you_mean": "Mente du",
+        "timeout_hint": "Indsnævr den med et datofilter, for eksempel enrolled_at >= now() - INTERVAL '90 days', eller aggregér med GROUP BY."
       }
     }
   },
