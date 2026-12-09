@@ -428,13 +428,14 @@ Every error body has one shape: `{ success: false, error, code }`, plus whicheve
 - Center: editor with syntax highlighting, autocomplete from the catalog, and `Cmd/Ctrl+Enter` to run.
 - Bottom: results table with row count, duration and a "capped at 1,000 rows" notice when hit; **Export CSV** runs the same query with the export limits, the same as `POST /public-api/v1/data/export` and the `export_data` MCP tool.
 - Examples menu with 6 starter queries (completion by course, overdue exercises, certificates expiring in 30 days, inactive learners, cohort progress, path completion).
-- States: empty (no query yet, examples shown), running (cancel button), error (code, message, caret at position, suggestions), timeout, row cap reached, no rows.
+- States: empty (no query yet, examples shown), running (cancel button; it stops the request in the browser, and the server stops the query at its 5 s timeout because the dashboard proxy does not pass the abort on), error (code, message, caret at position, suggestions), timeout, row cap reached, no rows.
 - All copy through translation keys.
 
 ### API key dialog — `prototypes/data-query/api-key-scopes.html`
 
 - New scope group **Data query** with `data:read` and `data:read:pii`. Selecting `data:read:pii` selects `data:read`.
 - Helper text explains that PII scope includes names and emails of every member in the organization.
+- A **Full API access** checkbox (`public_api:*`), ticked by default, sits beside the group. Unticking it with a data scope ticked makes a data-only key, which gets 403 on every other public API route. A key needs at least one scope. The key list shows a badge for each kind of access.
 
 ### Public API
 
