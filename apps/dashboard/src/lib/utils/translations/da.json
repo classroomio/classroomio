@@ -2066,7 +2066,8 @@
                 "other": "Andet",
                 "attempts": "Forsøg",
                 "unknown_student": "Unknown student",
-                "no_file": "No file"
+                "no_file": "No file",
+                "median_time": "Median {time}"
               },
               "loading_submissions": "Indlæser indsendelser...",
               "empty_title": "Ingen indlæg endnu",
@@ -2110,7 +2111,8 @@
               "instructions": "Instruktioner",
               "close_instructions": "Luk instruktionerne",
               "show_more": "Vis mere",
-              "show_less": "Vis mindre"
+              "show_less": "Vis mindre",
+              "time_tracking_notice": "Vi registrerer, hvor lang tid du bruger på hvert spørgsmål, så din lærer kan forbedre denne øvelse. Det påvirker aldrig din karakter."
             },
             "edit_mode": {
               "delete_modal": "Slet øvelse",
@@ -8193,7 +8195,9 @@
     "certificate_issued": "{count, plural, one {Udstedt} other {# udstedt}}",
     "question_hint": {
       "context_and_answer": "{context} · mest almindelige forkerte svar: {answer}",
-      "answer": "Mest almindelige forkerte svar: {answer}"
+      "answer": "Mest almindelige forkerte svar: {answer}",
+      "with_median_time": "{hint} · mediantid {time}",
+      "median_time": "Mediantid {time}"
     },
     "chips": {
       "label": "Om dette dashboard",
@@ -8245,7 +8249,6 @@
       "section_scorecard": "Én række pr. kursusafsnit. Videodeltagelse er andelen af ​​sete lektionsvideoer. Klasseundervisningsdeltagelsen markeres af underviseren.",
       "needs_attention": "En studerende kan optræde af mere end én årsag.",
       "overdue": "Eleverne modtager allerede planlagte påmindelsesmails før en deadline. \"Send påmindelse\" sender en lige nu.",
-      "hardest_questions": "De spørgsmål, eleverne overser mest, med det mest almindelige forkerte svar.",
       "logins_per_day": "Elever, der tilmeldte sig hver dag.",
       "students": {
         "all_courses": "Klik på en elev for at se deres kurser.",
@@ -8265,7 +8268,8 @@
       "direct_students_charted": "Direkte elever er ikke i en kohorte; de vises som deres egen linje.",
       "courses_select": "Vælg et kursus for at åbne dets betjeningspanel.",
       "paths_select": "Vælg et læringsforløb for at åbne dets dashboard.",
-      "path_students": "Tæller studerende i alle aktive læringsforløb."
+      "path_students": "Tæller studerende i alle aktive læringsforløb.",
+      "hardest_questions_v2": "Spørgsmålene, som eleverne savner mest, med det mest almindelige forkerte svar og, når mindst fem elever har en registreret tid, den gennemsnitlige tid brugt."
     },
     "buckets": {
       "progress": {

@@ -2066,7 +2066,8 @@
                 "other": "Autre",
                 "attempts": "Tentatives",
                 "unknown_student": "Unknown student",
-                "no_file": "No file"
+                "no_file": "No file",
+                "median_time": "Médiane {time}"
               },
               "loading_submissions": "Chargement des soumissions...",
               "empty_title": "Aucune soumission pour l'instant",
@@ -2110,7 +2111,8 @@
               "instructions": "Instructions",
               "close_instructions": "Fermer les instructions",
               "show_more": "Afficher plus",
-              "show_less": "Afficher moins"
+              "show_less": "Afficher moins",
+              "time_tracking_notice": "Nous enregistrons le temps que vous consacrez à chaque question afin que votre professeur puisse améliorer cet exercice. Cela n’affecte jamais votre note."
             },
             "edit_mode": {
               "delete_modal": "Supprimer l'exercice",
@@ -8193,7 +8195,9 @@
     "certificate_issued": "{count, plural, one {Émis} other {# émis}}",
     "question_hint": {
       "context_and_answer": "{context} · Réponse incorrecte la plus fréquente : {answer}",
-      "answer": "Réponse incorrecte la plus fréquente : {answer}"
+      "answer": "Réponse incorrecte la plus fréquente : {answer}",
+      "with_median_time": "{hint} · temps médian {time}",
+      "median_time": "Temps médian {time}"
     },
     "chips": {
       "label": "À propos de ce tableau de bord",
@@ -8245,7 +8249,6 @@
       "section_scorecard": "Une rangée par section de cours. La participation vidéo correspond au pourcentage de vidéos de cours visionnées. La présence en classe est enregistrée par le tuteur.",
       "needs_attention": "Un étudiant peut se présenter pour plusieurs raisons.",
       "overdue": "Les étudiants reçoivent déjà des courriels de rappel programmés avant une échéance. « Envoyer un rappel » en envoie un immédiatement.",
-      "hardest_questions": "Les questions auxquelles les étudiants font le plus d'erreurs, avec la réponse fausse la plus fréquente.",
       "logins_per_day": "Les étudiants qui se sont inscrits chaque jour.",
       "students": {
         "all_courses": "Cliquez sur un étudiant pour voir ses cours.",
@@ -8265,7 +8268,8 @@
       "direct_students_charted": "Les étudiants directs ne font partie d'aucune cohorte ; ils apparaissent sur leur propre ligne.",
       "courses_select": "Sélectionnez un cours pour ouvrir son tableau de bord.",
       "paths_select": "Sélectionnez un parcours d'apprentissage pour ouvrir son tableau de bord.",
-      "path_students": "Compte les apprenants de tous les parcours d'apprentissage actifs."
+      "path_students": "Compte les apprenants de tous les parcours d'apprentissage actifs.",
+      "hardest_questions_v2": "Les questions qui échappent le plus aux étudiants, avec la mauvaise réponse la plus fréquente et, une fois qu'au moins cinq étudiants ont enregistré le temps passé, le temps médian passé."
     },
     "buckets": {
       "progress": {

@@ -2066,7 +2066,8 @@
                 "other": "Andere",
                 "attempts": "Versuche",
                 "unknown_student": "Unknown student",
-                "no_file": "No file"
+                "no_file": "No file",
+                "median_time": "Median {time}"
               },
               "loading_submissions": "Einsendungen werden geladen...",
               "empty_title": "Noch keine Einsendungen",
@@ -2110,7 +2111,8 @@
               "instructions": "Anweisungen",
               "close_instructions": "Anweisungen schließen",
               "show_more": "Mehr anzeigen",
-              "show_less": "Weniger anzeigen"
+              "show_less": "Weniger anzeigen",
+              "time_tracking_notice": "Wir erfassen, wie viel Zeit Sie für jede Frage aufwenden, damit Ihr Lehrer diese Übung verbessern kann. Es hat nie Einfluss auf Ihre Note."
             },
             "edit_mode": {
               "delete_modal": "Übung löschen",
@@ -8193,7 +8195,9 @@
     "certificate_issued": "{count, plural, one {Ausgegeben} other {# ausgegeben}}",
     "question_hint": {
       "context_and_answer": "{context} · häufigste falsche Antwort: {answer}",
-      "answer": "Häufigste falsche Antwort: {answer}"
+      "answer": "Häufigste falsche Antwort: {answer}",
+      "with_median_time": "{hint} · Medianzeit {time}",
+      "median_time": "Medianzeit {time}"
     },
     "chips": {
       "label": "Über dieses Dashboard",
@@ -8245,7 +8249,6 @@
       "section_scorecard": "Eine Zeile pro Kursabschnitt. Die Videoteilnahme entspricht dem Anteil der angesehenen Lektionsvideos. Die Anwesenheit im Präsenzunterricht wird vom Tutor erfasst.",
       "needs_attention": "Ein Studierender kann aus mehr als einem Grund erscheinen.",
       "overdue": "Die Studierenden erhalten bereits vor einer Frist planmäßige Erinnerungs-E-Mails. Mit dem Klick auf „Erinnerung senden“ wird jetzt eine solche E-Mail versendet.",
-      "hardest_questions": "Die Fragen, die Studierende am häufigsten falsch beantworten, mit der häufigsten falschen Antwort.",
       "logins_per_day": "Studierende, die sich täglich angemeldet haben.",
       "students": {
         "all_courses": "Klicken Sie auf einen Teilnehmer, um dessen Kurse anzuzeigen.",
@@ -8265,7 +8268,8 @@
       "direct_students_charted": "Direkte Studierende sind in keiner Kohorte; sie erscheinen als eigene Linie.",
       "courses_select": "Wählen Sie einen Kurs aus, um dessen Dashboard zu öffnen.",
       "paths_select": "Wähle einen Lernpfad, um sein Dashboard zu öffnen.",
-      "path_students": "Zählt die Teilnehmenden aller aktiven Lernpfade."
+      "path_students": "Zählt die Teilnehmenden aller aktiven Lernpfade.",
+      "hardest_questions_v2": "Die Fragen, die die Schüler am meisten übersehen, mit der häufigsten falschen Antwort und, sobald mindestens fünf Schüler eine aufgezeichnete Zeit haben, die durchschnittlich aufgewendete Zeit."
     },
     "buckets": {
       "progress": {

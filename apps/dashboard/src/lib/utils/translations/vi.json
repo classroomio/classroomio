@@ -2066,7 +2066,8 @@
                 "other": "Khác",
                 "attempts": "Lần làm",
                 "unknown_student": "Unknown student",
-                "no_file": "No file"
+                "no_file": "No file",
+                "median_time": "Trung vị {time}"
               },
               "loading_submissions": "Đang tải nội dung gửi...",
               "empty_title": "Chưa có bài nộp nào",
@@ -2110,7 +2111,8 @@
               "instructions": "Hướng dẫn",
               "close_instructions": "Đóng hướng dẫn",
               "show_more": "Hiển thị thêm",
-              "show_less": "Hiển thị ít hơn"
+              "show_less": "Hiển thị ít hơn",
+              "time_tracking_notice": "Chúng tôi ghi lại thời gian bạn dành cho mỗi câu hỏi để giáo viên của bạn có thể cải thiện bài tập này. Nó không bao giờ ảnh hưởng đến điểm số của bạn."
             },
             "edit_mode": {
               "delete_modal": "Xóa bài tập",
@@ -8193,7 +8195,9 @@
     "certificate_issued": "{count, plural, other {Đã cấp #}}",
     "question_hint": {
       "context_and_answer": "{context} · câu trả lời sai phổ biến nhất: {answer}",
-      "answer": "Câu trả lời sai phổ biến nhất: {answer}"
+      "answer": "Câu trả lời sai phổ biến nhất: {answer}",
+      "with_median_time": "{hint} · thời gian trung vị {time}",
+      "median_time": "Thời gian trung vị {time}"
     },
     "chips": {
       "label": "Giới thiệu về trang tổng quan này",
@@ -8245,7 +8249,6 @@
       "section_scorecard": "Một hàng cho mỗi phần khóa học. Điểm danh video là tỷ lệ video bài học đã xem. Việc đi học đều do gia sư chấm.",
       "needs_attention": "Một người học có thể xuất hiện với nhiều lý do.",
       "overdue": "Người học đã nhận được email nhắc nhở theo lịch trước thời hạn. \"Gửi lời nhắc\" sẽ gửi một lời nhắc ngay bây giờ.",
-      "hardest_questions": "Những câu hỏi người học bỏ lỡ nhiều nhất, với câu trả lời sai phổ biến nhất.",
       "logins_per_day": "Học viên đăng nhập mỗi ngày.",
       "students": {
         "all_courses": "Nhấp vào một học viên để xem các khóa học của họ.",
@@ -8265,7 +8268,8 @@
       "direct_students_charted": "Người học trực tiếp không thuộc đoàn hệ nào; họ hiển thị thành một đường riêng.",
       "courses_select": "Chọn một khóa học để mở trang tổng quan của khóa học đó.",
       "paths_select": "Chọn một lộ trình học để mở bảng điều khiển của nó.",
-      "path_students": "Đếm học viên của tất cả lộ trình học đang hoạt động."
+      "path_students": "Đếm học viên của tất cả lộ trình học đang hoạt động.",
+      "hardest_questions_v2": "Những câu hỏi mà học sinh bỏ lỡ nhiều nhất, với câu trả lời sai phổ biến nhất và khi có ít nhất năm học sinh ghi lại thời gian thì thời gian trung bình đã sử dụng."
     },
     "buckets": {
       "progress": {

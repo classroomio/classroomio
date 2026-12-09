@@ -491,6 +491,17 @@ describe('analytics presets', () => {
       expect(hardestExercises?.pageGroup).toBeUndefined();
       expect(hardestQuestions?.pageGroup).toBeUndefined();
     });
+
+    it('asks hardest questions for the median time and how many answers were timed', () => {
+      const hardestQuestions = ANALYTICS_PRESETS.cohort.find((widget) => widget.id === 'hardest_questions');
+
+      expect(hardestQuestions?.spec.measures).toEqual(
+        expect.arrayContaining([
+          { metric: 'time_spent_seconds', agg: 'median' },
+          { metric: 'is_timed', agg: 'count_if' }
+        ])
+      );
+    });
   });
 
   describe('org scope', () => {

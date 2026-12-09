@@ -8,6 +8,7 @@ import {
 
 import { QUESTION_TYPE } from '../constants';
 import { ZSlug } from '../shared/slug';
+import { ZQuestionTimeSpentSeconds } from '../submission/submission';
 import { ZExerciseSection } from './exercise-section';
 
 const EXERCISE_QUESTION_TYPE_ID_LITERALS = [
@@ -267,7 +268,8 @@ export const ZExerciseSubmissionCreate = z.object({
       z.object({
         questionId: z.number().int(),
         optionId: z.number().int().optional(),
-        answer: z.string().optional()
+        answer: z.string().optional(),
+        timeSpentSeconds: ZQuestionTimeSpentSeconds.optional()
       })
     )
     .min(1)

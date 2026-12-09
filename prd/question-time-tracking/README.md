@@ -2,7 +2,7 @@
 
 ## Status
 
-- Draft (prototyped). A first slice is built on an uncommitted branch; this PRD defines the finished, deliberately small feature and what that slice must change.
+- Implemented ([#1730](https://github.com/classroomio/classroomio/issues/1730)). The open questions below are still open; v1 ships with the disclosure line only and a median only.
 
 ## Prototype
 
@@ -32,19 +32,19 @@ Add the least possible to screens that already exist. No new tabs, sections, tab
 3. No data is `null`, never `0`. A question with no timing shows nothing.
 4. Teacher-facing numbers are medians, not means. The analytics metric already supports a median aggregation.
 5. Summary and Analytics both read each student's best graded attempt. Individual shows the selected attempt.
-6. Summary shows a median only once at least 5 students have timing for that question.
+6. Summary and Analytics show a median only once at least 5 students have timing for that question (Analytics counts them with the `is_timed` metric).
 7. Sections shown all at once have no per-question focus and are not timed.
 
 ## Corrections to the first slice
 
 - The Summary tab rebuilds each answer through `normalizeSubmissions` in `submissions/submissions.svelte`, which drops `timeSpentSeconds`. It must be passed through, or Summary can never show time.
-- Remove the separate "Time per question" block from `summary.svelte`; show the median inside the existing chart card instead, which needs an optional time on the shared submission answer model in `@cio/question-types` and a small label in the card header in `packages/ui`.
+- Remove the separate "Time per question" block from `summary.svelte`; show the median inside the existing chart card instead. The card header in `packages/ui` takes a generic `meta` label (`QuestionRenderer` `meta`, `QuestionList` `metaByKey`), and the dashboard computes the median and its copy, so the UI package holds no product rules.
 - Switch the Hardest questions metric from `avg` to `median`.
 - Individual's time moves from a line above the card into the card header.
 
 ## Parity
 
-Per `AGENTS.md`, the implementation PR must ship all of this together (none of it is in this docs-only PR): `timeSpentSeconds` accepted on the student submit endpoint and returned on submission answers (public API and MCP `get_course_submission`); the `time_spent_seconds` analytics metric in the catalog and query endpoint; and updated API reference and MCP docs. The help-center submissions page gets one sentence.
+Per `AGENTS.md`, the implementation shipped all of this together: `timeSpentSeconds` accepted on the student submit endpoint and returned on submission answers (public API and MCP `get_course_submission`); the `time_spent_seconds` and `is_timed` analytics metrics in the catalog and query endpoint; and updated API reference and MCP docs. The help-center submissions page gets one sentence.
 
 ## Privacy
 

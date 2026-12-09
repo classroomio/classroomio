@@ -124,7 +124,9 @@ export const ANALYTICS_METRICS = [
   'in_progress_students',
   'not_started_students',
   'active_students',
-  'completion_pct'
+  'completion_pct',
+  'time_spent_seconds',
+  'is_timed'
 ] as const;
 
 export const ANALYTICS_AGGS = [

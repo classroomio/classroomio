@@ -3931,7 +3931,8 @@
               "show_less": "表示を少なくする",
               "back": "戻る",
               "begin_section": "スタートセクション",
-              "complete_section": "完全なセクション"
+              "complete_section": "完全なセクション",
+              "time_tracking_notice": "教師がこの演習を改善できるよう、各質問に費やした時間を記録します。成績には決して影響しません。"
             },
             "analytics": {
               "summary": {
@@ -3942,7 +3943,8 @@
                 "no_responses": "まだ返答はありません",
                 "other": "その他",
                 "unknown_student": "不明な学生",
-                "no_file": "ファイルがありません"
+                "no_file": "ファイルがありません",
+                "median_time": "中央値 {time}"
               },
               "individual": {
                 "heading": "個人",
@@ -9105,7 +9107,9 @@
     "certificate_issued": "{count, plural, =1 {発行済み} other {# 件発行済み}}",
     "question_hint": {
       "context_and_answer": "{context} · 最も一般的な間違った答え: {answer}",
-      "answer": "最も一般的な間違った答え: {answer}"
+      "answer": "最も一般的な間違った答え: {answer}",
+      "with_median_time": "{hint} · 所要時間の中央値 {time}",
+      "median_time": "所要時間の中央値 {time}"
     },
     "chips": {
       "label": "このダッシュボードについて",
@@ -9169,7 +9173,6 @@
       "section_scorecard": "コースセクションごとに 1 行。ビデオ出席率は、視聴されたレッスンビデオの割合です。授業への出席は講師によってマークされます。",
       "needs_attention": "学生は複数の理由で出席する場合があります。",
       "overdue": "学生には、締め切り前にスケジュールされたリマインダーメールがすでに送信されています。 「リマインダーを送信」を選択すると、すぐにリマインダーが送信されます。",
-      "hardest_questions": "学生が最も間違える問題と、最も多い誤答です。",
       "logins_per_day": "毎日サインインした生徒たち。",
       "students": {
         "all_courses": "学生をクリックしてコースを表示します。",
@@ -9189,7 +9192,8 @@
       "lesson_dropoff": "最も急な下りは {from} と {to} の間です。",
       "no_pass_mark": "ここの演習にはまだ合格点がないため、合格率はありません。練習問題に合格マークを設定すると、それが表示されます。",
       "paths_select": "ラーニング パスを選択してダッシュボードを開きます。",
-      "path_students": "すべてのアクティブ ラーニング パスの学生メンバーをカウントします。"
+      "path_students": "すべてのアクティブ ラーニング パスの学生メンバーをカウントします。",
+      "hardest_questions_v2": "生徒が最も見逃しやすい問題、最も一般的な誤答、および少なくとも 5 人の生徒が時間を記録した時点で、費やした時間の中央値が示されます。"
     },
     "buckets": {
       "progress": {

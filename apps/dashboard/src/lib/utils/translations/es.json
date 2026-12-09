@@ -2066,7 +2066,8 @@
                 "other": "Otro",
                 "attempts": "Intentos",
                 "unknown_student": "Unknown student",
-                "no_file": "No file"
+                "no_file": "No file",
+                "median_time": "Mediana {time}"
               },
               "loading_submissions": "Cargando envíos...",
               "empty_title": "Aún no hay presentaciones",
@@ -2110,7 +2111,8 @@
               "instructions": "Instrucciones",
               "close_instructions": "Cerrar instrucciones",
               "show_more": "Mostrar más",
-              "show_less": "Mostrar menos"
+              "show_less": "Mostrar menos",
+              "time_tracking_notice": "Registramos cuánto tiempo dedicas a cada pregunta para que tu profesor pueda mejorar este ejercicio. Nunca afecta tu calificación."
             },
             "edit_mode": {
               "delete_modal": "Eliminar ejercicio",
@@ -8193,7 +8195,9 @@
     "certificate_issued": "{count, plural, one {Emitido} other {# emitido}}",
     "question_hint": {
       "context_and_answer": "{context} · respuesta incorrecta más común: {answer}",
-      "answer": "Respuesta incorrecta más común: {answer}"
+      "answer": "Respuesta incorrecta más común: {answer}",
+      "with_median_time": "{hint} · tiempo mediano {time}",
+      "median_time": "Tiempo mediano {time}"
     },
     "chips": {
       "label": "Acerca de este panel de control",
@@ -8245,7 +8249,6 @@
       "section_scorecard": "Una fila por sección del curso. La asistencia a los videos se basa en el porcentaje de videos de las lecciones visualizados. La asistencia a las clases presenciales la registra el tutor.",
       "needs_attention": "Un estudiante puede aparecer bajo más de un motivo.",
       "overdue": "Los estudiantes ya reciben correos electrónicos de recordatorio programados antes de la fecha límite. Al hacer clic en \"Enviar recordatorio\", se envía uno ahora mismo.",
-      "hardest_questions": "Las preguntas que los estudiantes suelen fallar más, con las respuestas incorrectas más comunes.",
       "logins_per_day": "Estudiantes que registraron su asistencia cada día.",
       "students": {
         "all_courses": "Haz clic en un estudiante para ver sus cursos.",
@@ -8265,7 +8268,8 @@
       "direct_students_charted": "Los estudiantes directos no están en una cohorte; aparecen como su propia línea.",
       "courses_select": "Seleccione un curso para abrir su panel.",
       "paths_select": "Selecciona una ruta de aprendizaje para abrir su panel.",
-      "path_students": "Cuenta los estudiantes de todas las rutas de aprendizaje activas."
+      "path_students": "Cuenta los estudiantes de todas las rutas de aprendizaje activas.",
+      "hardest_questions_v2": "Las preguntas que más fallan los estudiantes, con la respuesta incorrecta más común y, una vez que al menos cinco estudiantes tienen un tiempo registrado, el tiempo medio empleado."
     },
     "buckets": {
       "progress": {

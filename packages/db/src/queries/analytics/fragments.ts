@@ -848,7 +848,9 @@ function assessmentCtes(context: AnalyticsCompileContext): SQL {
         question.title AS question_title,
         COALESCE(ci.item_rank, 0) * 10000 + COALESCE(question."order", 0) AS question_rank,
         ROUND(COALESCE(qa.point, 0) * 100.0 / question.points) AS correct_pct,
-        CASE WHEN COALESCE(qa.point, 0) < question.points THEN ${wrongAnswerSql()} END AS wrong_answer
+        CASE WHEN COALESCE(qa.point, 0) < question.points THEN ${wrongAnswerSql()} END AS wrong_answer,
+        qa.time_spent_seconds,
+        qa.time_spent_seconds IS NOT NULL AS is_timed
       FROM best_submission bs
       JOIN scope_enrollment se ON se.group_member_id = bs.group_member_id
       JOIN scope_exercise sx ON sx.exercise_id = bs.exercise_id AND sx.course_id = se.course_id

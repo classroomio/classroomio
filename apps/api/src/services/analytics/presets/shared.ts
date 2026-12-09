@@ -131,7 +131,9 @@ export const hardestQuestionsWidget: TAnalyticsWidgetInput = {
       { metric: 'correct_pct', agg: 'avg' },
       { metric: 'wrong_answer', agg: 'mode' },
       { metric: 'question_context', agg: 'value' },
-      { metric: 'rows', agg: 'count' }
+      { metric: 'rows', agg: 'count' },
+      { metric: 'time_spent_seconds', agg: 'median' },
+      { metric: 'is_timed', agg: 'count_if' }
     ],
     sort: [{ field: 'correct_pct__avg', dir: 'asc' }],
     minGroupRows: 5,

@@ -3765,7 +3765,8 @@
               "show_less": "Mostra meno",
               "back": "Indietro",
               "begin_section": "Sezione iniziale",
-              "complete_section": "Sezione completa"
+              "complete_section": "Sezione completa",
+              "time_tracking_notice": "Registriamo il tempo che dedichi a ciascuna domanda in modo che il tuo insegnante possa migliorare questo esercizio. Non influisce mai sul tuo voto."
             },
             "analytics": {
               "summary": {
@@ -3776,7 +3777,8 @@
                 "no_responses": "Nessuna risposta ancora",
                 "other": "Altro",
                 "unknown_student": "Unknown student",
-                "no_file": "No file"
+                "no_file": "No file",
+                "median_time": "Mediana {time}"
               },
               "individual": {
                 "heading": "Individuale",
@@ -8193,7 +8195,9 @@
     "certificate_issued": "{count, plural, one {Rilasciato} other {# rilasciato}}",
     "question_hint": {
       "context_and_answer": "{context} · la risposta errata più comune: {answer}",
-      "answer": "Risposta errata più comune: {answer}"
+      "answer": "Risposta errata più comune: {answer}",
+      "with_median_time": "{hint} · tempo mediano {time}",
+      "median_time": "Tempo mediano {time}"
     },
     "chips": {
       "label": "Informazioni su questa dashboard",
@@ -8245,7 +8249,6 @@
       "section_scorecard": "Una riga per ogni sezione del corso. La presenza ai video indica la percentuale di video delle lezioni visualizzati. La presenza in aula viene registrata dal docente.",
       "needs_attention": "Uno studente può comparire per più di un motivo.",
       "overdue": "Gli studenti ricevono già email di promemoria programmate prima di una scadenza. \"Invia promemoria\" ne invia uno immediatamente.",
-      "hardest_questions": "Le domande a cui gli studenti rispondono più spesso in modo errato, ovvero quelle in cui la risposta sbagliata è la più comune.",
       "logins_per_day": "Studenti che hanno effettuato l'accesso ogni giorno.",
       "students": {
         "all_courses": "Fai clic su uno studente per visualizzare i suoi corsi.",
@@ -8265,7 +8268,8 @@
       "direct_students_charted": "Gli studenti diretti non appartengono a una coorte; compaiono su una linea dedicata.",
       "courses_select": "Seleziona un corso per aprire la sua dashboard.",
       "paths_select": "Seleziona un percorso di apprendimento per aprirne la dashboard.",
-      "path_students": "Conta gli studenti di tutti i percorsi di apprendimento attivi."
+      "path_students": "Conta gli studenti di tutti i percorsi di apprendimento attivi.",
+      "hardest_questions_v2": "Le domande che gli studenti perdono di più, con la risposta sbagliata più comune e, una volta che almeno cinque studenti hanno registrato il tempo, il tempo medio impiegato."
     },
     "buckets": {
       "progress": {
