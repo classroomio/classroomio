@@ -155,7 +155,7 @@ export const ZPublicApiCourseSubmissionDetailResponse = ZPublicApiCourseSubmissi
         .int()
         .nullable()
         .describe(
-          `Seconds the student spent on this question while it was on screen, from 1 to ${QUESTION_TIME_MAX_SECONDS}. null when no time was recorded, for example a question in a section shown all at once or an answer submitted without a time. Analytics only: it never affects grading.`
+          `Seconds spent on this question while on screen, 1 to ${QUESTION_TIME_MAX_SECONDS}, or null when no time was recorded. Analytics only: never affects grading.`
         )
     })
   )
