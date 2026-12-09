@@ -2066,7 +2066,8 @@
                 "other": "Inne",
                 "attempts": "Próby",
                 "unknown_student": "Unknown student",
-                "no_file": "No file"
+                "no_file": "No file",
+                "median_time": "Mediana {time}"
               },
               "loading_submissions": "Ładowanie zgłoszeń...",
               "empty_title": "Nie ma jeszcze żadnych zgłoszeń",
@@ -2110,7 +2111,8 @@
               "instructions": "Instrukcje",
               "close_instructions": "Zamknij instrukcje",
               "show_more": "Pokaż więcej",
-              "show_less": "Pokaż mniej"
+              "show_less": "Pokaż mniej",
+              "time_tracking_notice": "Rejestrujemy, ile czasu poświęcasz na każde pytanie, aby Twój nauczyciel mógł ulepszyć to ćwiczenie. To nigdy nie wpływa na twoją ocenę."
             },
             "edit_mode": {
               "delete_modal": "Usuń ćwiczenie",
@@ -8245,7 +8247,9 @@
     "certificate_issued": "{count, plural, one {Wydany} other {# wydany}}",
     "question_hint": {
       "context_and_answer": "{context} · najczęstsza błędna odpowiedź: {answer}",
-      "answer": "Najczęstsza błędna odpowiedź: {answer}"
+      "answer": "Najczęstsza błędna odpowiedź: {answer}",
+      "with_median_time": "{hint} · mediana czasu {time}",
+      "median_time": "Mediana czasu {time}"
     },
     "chips": {
       "label": "O tym panelu",
@@ -8297,7 +8301,6 @@
       "section_scorecard": "Jeden wiersz na sekcję kursu. Obecność na filmach to liczba obejrzanych filmów z lekcji. Obecność na zajęciach jest sprawdzana przez prowadzącego.",
       "needs_attention": "Dany student może pojawić się z więcej niż jednego powodu.",
       "overdue": "Studenci już otrzymują zaplanowane przypomnienia e-mailem przed upływem terminu. Opcja „Wyślij przypomnienie” wysyła je natychmiast.",
-      "hardest_questions": "Pytania, na które studenci odpowiadają najczęściej i na które najczęściej udzielają błędnych odpowiedzi.",
       "logins_per_day": "Studenci, którzy zapisywali się każdego dnia.",
       "students": {
         "all_courses": "Kliknij uczestnika, aby zobaczyć jego kursy.",
@@ -8317,7 +8320,8 @@
       "direct_students_charted": "Studenci bezpośredni nie należą do żadnej kohorty; pojawiają się jako osobna linia.",
       "courses_select": "Wybierz kurs, aby otworzyć jego pulpit nawigacyjny.",
       "paths_select": "Wybierz ścieżkę nauki, aby otworzyć jej panel.",
-      "path_students": "Liczy uczniów wszystkich aktywnych ścieżek nauki."
+      "path_students": "Liczy uczniów wszystkich aktywnych ścieżek nauki.",
+      "hardest_questions_v2": "Pytania, które uczniowie pomijają najbardziej, z najczęstszymi błędnymi odpowiedziami i, gdy co najmniej pięciu uczniów zarejestrowało czas, średni czas spędzony na zadaniu."
     },
     "buckets": {
       "progress": {

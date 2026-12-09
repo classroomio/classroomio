@@ -3964,7 +3964,8 @@
               "show_less": "Show less",
               "back": "Back",
               "begin_section": "Start section",
-              "complete_section": "Complete section"
+              "complete_section": "Complete section",
+              "time_tracking_notice": "We record how long you spend on each question so your teacher can improve this exercise. It never affects your grade."
             },
             "analytics": {
               "summary": {
@@ -3975,7 +3976,8 @@
                 "no_responses": "No responses yet",
                 "other": "Other",
                 "unknown_student": "Unknown student",
-                "no_file": "No file"
+                "no_file": "No file",
+                "median_time": "Median {time}"
               },
               "individual": {
                 "heading": "Individual",
@@ -9151,7 +9153,9 @@
     "certificate_issued": "{count, plural, one {Issued} other {# issued}}",
     "question_hint": {
       "context_and_answer": "{context} · most common wrong answer: {answer}",
-      "answer": "Most common wrong answer: {answer}"
+      "answer": "Most common wrong answer: {answer}",
+      "with_median_time": "{hint} · median time {time}",
+      "median_time": "Median time {time}"
     },
     "chips": {
       "label": "About this dashboard",
@@ -9215,7 +9219,7 @@
       "section_scorecard": "One row per course section. Video attendance is the share of lesson videos watched. Classroom attendance is marked by the tutor.",
       "needs_attention": "A student can appear under more than one reason.",
       "overdue": "Students already get scheduled reminder emails before a deadline. \"Send reminder\" sends one right now.",
-      "hardest_questions": "The questions students miss most, with the most common wrong answer.",
+      "hardest_questions_v2": "The questions students miss most, with the most common wrong answer and, once at least five students have a recorded time, the median time spent.",
       "logins_per_day": "Students who signed in each day.",
       "students": {
         "all_courses": "Click a student to see their courses.",

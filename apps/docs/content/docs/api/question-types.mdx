@@ -1,7 +1,7 @@
 ---
 title: Question types
 description: Question type ids, which ones need a paid plan, and the answer format for each type when you submit for a student.
-last_reviewed: '2026-11-04'
+last_reviewed: '2026-12-08'
 ---
 
 Exercises are made of questions. When you create or edit a question, its `questionTypeId` says what kind it is. When you submit an exercise for a student, each `answer` uses the format for that question's type.
@@ -46,3 +46,18 @@ Single choice answers use `optionId`. File upload and video recording questions 
 | Star rating | `{"type":"STAR","value":4}` |
 
 The JSON formats are sent as a JSON string inside `answer`.
+
+## Time spent on a question
+
+Each answer can also carry `timeSpentSeconds`: the whole seconds the student spent on that question while it was on screen. Send it only if your app measures it. Values above `3600` are stored as `3600`, `0` is stored as no time, and a negative or fractional value returns `400`. A time sent for a question with no answer is ignored.
+
+```json
+{
+  "answers": [
+    { "questionId": 30, "optionId": 301, "timeSpentSeconds": 48 },
+    { "questionId": 31, "answer": "Paris" }
+  ]
+}
+```
+
+The time is for analytics only. It never changes the grade, pass or fail, completion or certificates. Reading a submission returns `timeSpentSeconds` on each answer, or `null` when no time was recorded.

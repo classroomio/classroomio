@@ -22,6 +22,7 @@
     type ExerciseSubmissionStudentGroup
   } from '$features/course/utils/exercise-progression-utils';
   import type { SubmissionListItem } from '$features/course/utils/types';
+  import { questionTimeLabel } from '$features/course/utils/question-time-utils';
 
   interface Props {
     isLoading?: boolean;
@@ -163,6 +164,15 @@
       return undefined;
 
     return submittedAnswer.answerData;
+  }
+
+  function getQuestionTimeLabel(submission: SubmissionListItem, question: Question): string | undefined {
+    const questionId = toNumericQuestionId(question);
+    if (questionId === null) return undefined;
+
+    const answer = submission.answers?.find((item) => item.questionId === questionId);
+
+    return questionTimeLabel(answer?.timeSpentSeconds);
   }
 
   function getSectionScore(submission: SubmissionListItem, questions: Question[]) {
@@ -407,6 +417,7 @@
                     }}
                     questionNumber={i + 1}
                     questionNumberActive={false}
+                    meta={getQuestionTimeLabel(selectedSubmission, q)}
                   />
                 </div>
               {/each}
@@ -431,6 +442,7 @@
               }}
               questionNumber={i + 1}
               questionNumberActive={false}
+              meta={getQuestionTimeLabel(selectedSubmission, q)}
             />
           </div>
         {/each}

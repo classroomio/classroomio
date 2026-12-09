@@ -1,5 +1,15 @@
 import * as z from 'zod';
 
+import { QUESTION_TIME_MAX_SECONDS } from '../../constants/question-time';
+
+export const ZQuestionTimeSpentSeconds = z
+  .number()
+  .int()
+  .min(0)
+  .describe(
+    `Seconds spent on this question while on screen, summed across revisits. Above ${QUESTION_TIME_MAX_SECONDS} is stored as ${QUESTION_TIME_MAX_SECONDS}; 0 means no time. Never affects grading.`
+  );
+
 export const ZSubmissionGradingState = z.enum(['queued', 'processing', 'awaiting_manual', 'completed', 'failed']);
 export type TSubmissionGradingState = z.infer<typeof ZSubmissionGradingState>;
 

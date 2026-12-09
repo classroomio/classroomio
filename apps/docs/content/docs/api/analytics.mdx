@@ -1,7 +1,7 @@
 ---
 title: Analytics
 description: Read the numbers behind the Analytics pages (Academy, Marketing, and Compliance), plus course, cohort, learning path, and student analytics.
-last_reviewed: '2026-11-13'
+last_reviewed: '2026-12-08'
 ---
 
 The API mirrors the **Analytics** menu in the dashboard, which has three pages: **Academy**, **Marketing**, and **Compliance**. Each Analytics page's endpoint is its dashboard path without `/org/[slug]`, and every call needs the `analytics:read` scope.
@@ -119,6 +119,10 @@ curl "https://api.classroomio.com/public-api/v1/cohorts/22222222-2222-4222-8222-
 ```
 
 `sort` is `status`, `name`, `progress`, `score`, or `lastLogin` (default `status`), with an optional `dir`. Without `dir` every sort uses its natural direction: at-risk students first for `status`, lowest progress or score first, names A–Z, and most recent login first. Filter with `courseId` (organization and cohort endpoints), `search` (name or email, at most 100 characters), `status`, or `isOverdue`. `limit` caps at 100 (default 20) and `page` at 4000. The starting row offset, `(page - 1) * limit`, cannot exceed 100,000. The response is the usual `{ data, pagination }` shape.
+
+### Time spent on questions
+
+The `question_result` source has two time metrics, read from each learner's best graded submission. `time_spent_seconds` is the seconds the learner spent on the question while it was on screen, capped at 3600, or null when no time was recorded; ask for its `median`. `is_timed` says whether that answer has a time; use `count_if` to see how many answers the median rests on. The dashboard doesn't time questions in a section that shows every question at once, so they have no time unless a submission through the API sent one. Like the rest of `question_result`, the metrics cover questions worth points and graded submissions in the selected range. The **Hardest questions** card shows the median time only once at least five students have a time for the question.
 
 ### The effective range and freshness
 

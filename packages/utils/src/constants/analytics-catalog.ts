@@ -1,4 +1,5 @@
 import type { TAnalyticsDimension, TAnalyticsFilterField, TAnalyticsMetric, TAnalyticsSource } from './analytics';
+import { QUESTION_TIME_MAX_SECONDS } from './question-time';
 
 /**
  * What each query source returns. API documentation strings, not dashboard UI copy; they accompany the registry so
@@ -104,6 +105,8 @@ export const ANALYTICS_METRIC_DESCRIPTIONS: Record<TAnalyticsMetric, string> = {
   overall_progress_pct_at_period_start: 'Learner progress as of the start of the period used for comparisons.',
   has_overdue_goal: 'Whether the learner has at least one overdue cohort goal in the scope.',
   question_context: 'The section or exercise title the question was shown in.',
+  time_spent_seconds: `Seconds the learner spent on the question on their best graded submission, counted while it was on screen and the tab was visible, capped at ${QUESTION_TIME_MAX_SECONDS}; null when no time was recorded. Use the median aggregation.`,
+  is_timed: 'Whether the answer on the best graded submission has a recorded time, so time_spent_seconds is set.',
   item_titles: 'The titles of the overdue items for that learner, comma separated.',
   course_progress_pct: 'Progress across the courses the learner overdue items belong to.',
   has_goal: 'Whether at least one of the overdue items is a goal.',
@@ -218,7 +221,7 @@ export const ANALYTICS_WIDGET_DESCRIPTIONS: Record<string, string> = {
   overdue:
     'Lists one row per learner with overdue items, showing what is overdue, the course progress, last login and how many days the items are late.',
   hardest_questions:
-    'Lists the questions with the lowest average score share, their most common wrong answer, and where they sit in the course.',
+    'Lists the questions with the lowest average score share, their most common wrong answer, where they sit in the course, and the median time spent once at least five learners have a recorded time.',
   students:
     'Lists the students in scope with progress, average score, course totals, video, attendance, certificates, status and last login; its own table with paging, search, filters and sorting.',
   hardest_exercises:

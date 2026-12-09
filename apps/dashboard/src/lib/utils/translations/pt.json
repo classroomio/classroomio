@@ -2066,7 +2066,8 @@
                 "other": "Outro",
                 "attempts": "Tentativas",
                 "unknown_student": "Unknown student",
-                "no_file": "No file"
+                "no_file": "No file",
+                "median_time": "Mediana {time}"
               },
               "loading_submissions": "Carregando envios...",
               "empty_title": "Ainda não há envios",
@@ -2110,7 +2111,8 @@
               "instructions": "Instruções",
               "close_instructions": "Fechar instruções",
               "show_more": "Mostrar mais",
-              "show_less": "Mostrar menos"
+              "show_less": "Mostrar menos",
+              "time_tracking_notice": "Registramos quanto tempo você gasta em cada questão para que seu professor possa melhorar este exercício. Isso nunca afeta sua nota."
             },
             "edit_mode": {
               "delete_modal": "Excluir exercício",
@@ -8245,7 +8247,9 @@
     "certificate_issued": "{count, plural, one {Publicado} other {# publicado}}",
     "question_hint": {
       "context_and_answer": "{context} · resposta errada mais comum: {answer}",
-      "answer": "Resposta errada mais comum: {answer}"
+      "answer": "Resposta errada mais comum: {answer}",
+      "with_median_time": "{hint} · tempo mediano {time}",
+      "median_time": "Tempo mediano {time}"
     },
     "chips": {
       "label": "Sobre este painel",
@@ -8297,7 +8301,6 @@
       "section_scorecard": "Uma linha por seção do curso. A participação em vídeo é a parcela de vídeos de aulas assistidos. A assiduidade às aulas é assinalada pelo tutor.",
       "needs_attention": "Um aluno pode aparecer por mais de um motivo.",
       "overdue": "Os alunos já recebem e-mails de lembrete programados antes do prazo. \"Enviar lembrete\" envia um agora mesmo.",
-      "hardest_questions": "As perguntas que os alunos mais erram, com a resposta errada mais comum.",
       "logins_per_day": "Alunos que se inscreveram todos os dias.",
       "students": {
         "all_courses": "Clique em um aluno para ver seus cursos.",
@@ -8317,7 +8320,8 @@
       "direct_students_charted": "Os alunos diretos não estão numa coorte; aparecem como uma linha própria.",
       "courses_select": "Selecione um curso para abrir seu painel.",
       "paths_select": "Selecione uma trilha de aprendizagem para abrir o painel dela.",
-      "path_students": "Conta os alunos de todas as trilhas de aprendizagem ativas."
+      "path_students": "Conta os alunos de todas as trilhas de aprendizagem ativas.",
+      "hardest_questions_v2": "As perguntas que os alunos mais erram, com a resposta errada mais comum e, uma vez que pelo menos cinco alunos tenham um tempo registrado, o tempo médio gasto."
     },
     "buckets": {
       "progress": {

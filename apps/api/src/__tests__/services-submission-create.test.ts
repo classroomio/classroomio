@@ -74,7 +74,7 @@ const mockExercise = (allowMultipleAttempts: boolean, ...questions: TestQuestion
   } as never);
 
 const submitAnswers = (
-  answers: Array<{ questionId: number; optionId?: number; answer?: string }>,
+  answers: Array<{ questionId: number; optionId?: number; answer?: string; timeSpentSeconds?: number }>,
   options: Parameters<typeof createSubmissionService>[4] = strict
 ) => createSubmissionService(COURSE_ID, EXERCISE_ID, MEMBER_ID, answers, options);
 
@@ -191,5 +191,47 @@ describe('createSubmissionService answer checks', () => {
       ])
     ).resolves.toMatchObject({ id: 'submission-1' });
     expect(insertQuestionAnswersBatch).toHaveBeenCalledWith(expect.arrayContaining([expect.anything()]), TX);
+  });
+});
+
+describe('createSubmissionService question time', () => {
+  const savedTimes = () =>
+    Object.fromEntries(
+      vi
+        .mocked(insertQuestionAnswersBatch)
+        .mock.calls[0][0].map((row) => [row.questionId, row.timeSpentSeconds as number | null])
+    );
+
+  beforeEach(() => {
+    mockExercise(
+      false,
+      { id: 1, questionTypeId: 3 },
+      { id: 2, questionTypeId: 3 },
+      { id: 3, questionTypeId: 3 },
+      { id: 4, questionTypeId: 3 }
+    );
+  });
+
+  it('stores each answer time, capped at one hour, and no time as null rather than 0', async () => {
+    await submitAnswers([
+      { questionId: 1, answer: 'a', timeSpentSeconds: 48 },
+      { questionId: 2, answer: 'b', timeSpentSeconds: 90_000 },
+      { questionId: 3, answer: 'c', timeSpentSeconds: 0 },
+      { questionId: 4, answer: 'd' }
+    ]);
+
+    expect(savedTimes()).toEqual({ 1: 48, 2: 3600, 3: null, 4: null });
+  });
+
+  it('drops the time of an answer to an unknown question in lenient mode', async () => {
+    await submitAnswers(
+      [
+        { questionId: 1, answer: 'a', timeSpentSeconds: 12 },
+        { questionId: 99, answer: 'x', timeSpentSeconds: 30 }
+      ],
+      {}
+    );
+
+    expect(savedTimes()).toEqual({ 1: 12 });
   });
 });

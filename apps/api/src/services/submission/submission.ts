@@ -13,6 +13,7 @@ import {
 } from '@cio/question-types';
 import { AppError, ErrorCodes } from '@api/utils/errors';
 import { isFileTypeAllowed, normalizeAcceptedFileTypes } from '@cio/utils/file-upload';
+import { clampQuestionTimeSeconds } from '@cio/utils/constants/question-time';
 import type { TNewQuestionAnswer, TNewSubmission, TSubmission } from '@cio/db/types';
 import type {
   TSubmissionAnswerUpdate,
@@ -604,7 +605,7 @@ export async function listSubmissionsForGrading(courseId: string) {
   }
 }
 
-type SubmissionAnswerInput = { questionId: number; optionId?: number; answer?: string };
+type SubmissionAnswerInput = { questionId: number; optionId?: number; answer?: string; timeSpentSeconds?: number };
 type ExerciseQuestionRow = Awaited<ReturnType<typeof getExerciseWithRelationsOptimized>>['questions'][number];
 
 export type CreateSubmissionOptions = {
@@ -751,10 +752,20 @@ function decodeSubmissionAnswers(
   return answerByQuestionId;
 }
 
-/**
- * Creates a submission with its answers, saving nothing if an answer is invalid. Throws 409 for a second attempt on a
- * one-attempt exercise. Returns the submission, with `answers` when auto-graded.
- */
+/** Returns the clamped time per answered question; questions without a recorded time are left out. */
+function collectQuestionTimes(answers: SubmissionAnswerInput[], answeredQuestionIds: Set<number>): Map<number, number> {
+  const timeByQuestionId = new Map<number, number>();
+
+  for (const input of answers) {
+    if (!answeredQuestionIds.has(input.questionId)) continue;
+
+    const seconds = clampQuestionTimeSeconds(input.timeSpentSeconds);
+    if (seconds !== null) timeByQuestionId.set(input.questionId, seconds);
+  }
+
+  return timeByQuestionId;
+}
+
 async function buildSubmissionWebhookData(
   submission: TSubmission & { courseId: string },
   overrides: { statusId?: number | null; gradingState?: string | null } = {}
@@ -823,6 +834,10 @@ async function emitExerciseCompletionIfReached(submission: TSubmission, wasCompl
   });
 }
 
+/**
+ * Creates a submission with its answers, saving nothing if an answer is invalid. Throws 409 for a second attempt on a
+ * one-attempt exercise. Returns the submission, with `answers` when auto-graded.
+ */
 export async function createSubmissionService(
   courseId: string,
   exerciseId: string,
@@ -839,6 +854,7 @@ export async function createSubmissionService(
 
     const questionById = toQuestionModelsById(exerciseWithRelations.questions);
     const answerByQuestionId = decodeSubmissionAnswers(questionById, answers, options);
+    const timeByQuestionId = collectQuestionTimes(answers, new Set(answerByQuestionId.keys()));
     const alreadySubmitted = await hasSubmission(exerciseId, submittedBy);
     const wasCompleteBefore = await wasExerciseCompleteForMember(exerciseId, submittedBy);
 
@@ -881,7 +897,8 @@ export async function createSubmissionService(
         submissionId: createdSubmission.id,
         questionId,
         groupMemberId: submittedBy,
-        answerData
+        answerData,
+        timeSpentSeconds: timeByQuestionId.get(questionId) ?? null
       }));
       const unansweredRows: TNewQuestionAnswer[] = unansweredQuestionIds.map((questionId) => ({
         submissionId: createdSubmission.id,

@@ -48,6 +48,7 @@ import {
   percentOf,
   pivotStudentExercises,
   questionHint,
+  hardestQuestionMedianTime,
   rangeOptions,
   scopeEmptyState,
   scoreTone,
@@ -907,7 +908,7 @@ describe('analytics-utils', () => {
         'analytics.notes.showing_first:shown=2:total=1200'
       );
       expect(widgetNotes(widgetOf('hardest_questions'), result, widgetContext, mockTranslate)).toEqual([
-        'analytics.notes.hardest_questions'
+        'analytics.notes.hardest_questions_v2'
       ]);
     });
 
@@ -1073,6 +1074,16 @@ describe('analytics-utils', () => {
         'analytics.question_hint.context_and_answer:context=Credits:answer=B'
       );
       expect(questionHint(null, null, mockTranslate)).toBeUndefined();
+      expect(questionHint('Credits', 'B', mockTranslate, '9s')).toBe(
+        'analytics.question_hint.with_median_time:hint=analytics.question_hint.context_and_answer:context=Credits:answer=B:time=9s'
+      );
+      expect(questionHint(null, null, mockTranslate, '2m 50s')).toBe('analytics.question_hint.median_time:time=2m 50s');
+      expect(questionHint('Credits', null, mockTranslate, undefined)).toBe('Credits');
+
+      expect(hardestQuestionMedianTime(9, 5)).toBe('9s');
+      expect(hardestQuestionMedianTime(170.5, 12)).toBe('2m 51s');
+      expect(hardestQuestionMedianTime(9, 4)).toBeUndefined();
+      expect(hardestQuestionMedianTime(null, 0)).toBeUndefined();
 
       expect(latestScore(resultOf([{ best_score_pct__value: 60 }, { best_score_pct__value: null }]))).toBe(60);
 

@@ -3809,7 +3809,8 @@
               "begin_section": "Bölümü başlat",
               "complete_section": "Bölümü tamamla",
               "show_more": "Daha fazlasını göster",
-              "show_less": "Daha az göster"
+              "show_less": "Daha az göster",
+              "time_tracking_notice": "Öğretmeninizin bu alıştırmayı geliştirebilmesi için her soruda ne kadar zaman harcadığınızı kaydediyoruz. Notunuzu asla etkilemez."
             },
             "analytics": {
               "summary": {
@@ -3820,7 +3821,8 @@
                 "no_responses": "Henüz yanıt yok",
                 "other": "Diğer",
                 "unknown_student": "Unknown student",
-                "no_file": "No file"
+                "no_file": "No file",
+                "median_time": "Medyan {time}"
               },
               "individual": {
                 "heading": "Bireysel",
@@ -8359,7 +8361,9 @@
     "certificate_issued": "{count, plural, one {Veriliş} other {# Veriliş}}",
     "question_hint": {
       "context_and_answer": "{context} · en yaygın yanlış cevap: {answer}",
-      "answer": "En yaygın yanlış cevap: {answer}"
+      "answer": "En yaygın yanlış cevap: {answer}",
+      "with_median_time": "{hint} · medyan süre {time}",
+      "median_time": "Medyan süre {time}"
     },
     "chips": {
       "label": "Bu kontrol paneli hakkında",
@@ -8411,7 +8415,6 @@
       "section_scorecard": "Kurs bölümü başına bir satır. Video katılım, izlenen ders videolarının payıdır. Derse devam durumu öğretmen tarafından işaretlenir.",
       "needs_attention": "Bir öğrenci birden fazla nedenden dolayı ortaya çıkabilir.",
       "overdue": "Öğrenciler zaten son tarihten önce planlanmış hatırlatma e-postaları alıyor. \"Hatırlatıcı gönder\" hemen bir tane gönderir.",
-      "hardest_questions": "Öğrencilerin en çok gözden kaçırdığı sorular ve en yaygın yanlış cevap.",
       "logins_per_day": "Her gün oturum açan öğrenciler.",
       "students": {
         "all_courses": "Kurslarını görmek için bir öğrenciye tıklayın.",
@@ -8431,7 +8434,8 @@
       "direct_students_charted": "Doğrudan öğrenciler bir kohorta ait değildir; kendi çizgilerinde görünür.",
       "courses_select": "Kontrol panelini açmak için bir kurs seçin.",
       "paths_select": "Panosunu açmak için bir öğrenme yolu seçin.",
-      "path_students": "Tüm aktif öğrenme yollarındaki öğrenci üyeleri sayar."
+      "path_students": "Tüm aktif öğrenme yollarındaki öğrenci üyeleri sayar.",
+      "hardest_questions_v2": "Öğrencilerin en çok kaçırdığı sorular, en yaygın yanlış cevap ve en az beş öğrencinin kayıtlı zamanı olduğunda harcanan ortalama süre."
     },
     "buckets": {
       "progress": {
