@@ -120,6 +120,18 @@ jobs:
       - name: Install Railway CLI
         run: npm install -g @railway/cli@latest
 
+      - name: Trim Railway API token
+        shell: bash
+        run: |
+          TOKEN="$(printf '%s' "$RAILWAY_API_TOKEN" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')"
+
+          if [ -z "$TOKEN" ]; then
+            echo "::error::RAILWAY_API_TOKEN is empty after trimming whitespace."
+            exit 1
+          fi
+
+          echo "RAILWAY_API_TOKEN=$TOKEN" >> "$GITHUB_ENV"
+
       - name: Derive a safe environment name
         id: env
         # BRANCH/REPO bound via env, not interpolated — avoids script injection. Naming
