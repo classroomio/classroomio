@@ -277,6 +277,18 @@ export const ZPublicApiUpdateCourseExercise = z
       .describe('false holds the exercise back from every student until it is released.'),
     dueBy: z.string().datetime({ offset: true }).optional(),
     allowMultipleAttempts: z.boolean().optional(),
+    randomizeQuestionOrder: z
+      .boolean()
+      .optional()
+      .describe(
+        'Show each student the questions in a new random order on every attempt. Questions move only inside their own exercise section.'
+      ),
+    randomizeOptionOrder: z
+      .boolean()
+      .optional()
+      .describe(
+        'Shuffle single and multiple choice options per student. A question with an option like "All of the above", or numbered options, keeps its written order.'
+      ),
     slug: ZSlug.optional(),
     questions: z
       .array(ZPublicApiUpdateExerciseQuestion)

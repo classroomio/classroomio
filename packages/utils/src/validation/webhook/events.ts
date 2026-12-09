@@ -275,8 +275,14 @@ const exerciseRef = itemRef.extend({
   maxScore: z.number().nullable(),
   passThreshold: z.number().nullable(),
   dueBy: z.string().nullable(),
-  allowMultipleAttempts: z.boolean().nullable()
+  allowMultipleAttempts: z.boolean().nullable(),
+  randomizeQuestionOrder: z.boolean().nullable(),
+  randomizeOptionOrder: z.boolean().nullable()
 });
+
+const presentedOrderRef = z
+  .object({ questions: z.array(z.number()), options: z.record(z.string(), z.array(z.number())) })
+  .strict();
 
 const lessonExerciseRef = itemRef.extend({ section: itemRef.nullable() });
 
@@ -358,6 +364,7 @@ const submissionDetails = {
   submittedAt: z.string().nullable(),
   gradedAt: z.string().nullable(),
   isLate: z.boolean().nullable(),
+  presentedOrder: presentedOrderRef.nullable(),
   reviewer: personRef.nullable(),
   links: linksRef
 };

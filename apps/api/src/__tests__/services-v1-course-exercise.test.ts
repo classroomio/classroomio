@@ -102,6 +102,8 @@ const exerciseRow = (overrides: Record<string, unknown> = {}) =>
     isUnlocked: true,
     dueBy: null,
     allowMultipleAttempts: false,
+    randomizeQuestionOrder: false,
+    randomizeOptionOrder: false,
     sectionDisplayMode: 'one_question',
     completionPolicy: 'submitted',
     passThreshold: null,
@@ -350,6 +352,23 @@ describe('updateCourseExerciseService', () => {
       })
     ).rejects.toMatchObject({ statusCode: 404 });
     expect(updateExerciseService).not.toHaveBeenCalled();
+  });
+
+  it('passes the shuffle switches through and returns them on the exercise', async () => {
+    vi.mocked(updateExerciseService).mockResolvedValue({
+      ...(exerciseDetail() as object),
+      randomizeQuestionOrder: true,
+      randomizeOptionOrder: true
+    } as never);
+
+    const updated = await updateCourseExerciseService(ORG_ID, ACTOR_ID, exerciseParams, {
+      randomizeQuestionOrder: true,
+      randomizeOptionOrder: true
+    });
+
+    const [, internal] = vi.mocked(updateExerciseService).mock.calls[0];
+    expect(internal).toMatchObject({ randomizeQuestionOrder: true, randomizeOptionOrder: true });
+    expect(updated).toMatchObject({ randomizeQuestionOrder: true, randomizeOptionOrder: true });
   });
 
   it('accepts a new caller-made section id and maps delete flags to deletedAt', async () => {

@@ -9,7 +9,7 @@ export const load = async ({ params, cookies }) => {
 
   if (!courseId || !exerciseId) {
     console.log('courseId', courseId, 'exerciseId', exerciseId);
-    return { courseId, exerciseId, publicId, exercise: null, submissions: [], mySubmissions: [] };
+    return { courseId, exerciseId, publicId, exercise: null, submissions: [], mySubmissions: [], myAnswerKey: null };
   }
 
   const headers = getApiHeaders(cookies);
@@ -27,7 +27,9 @@ export const load = async ({ params, cookies }) => {
   ]);
   const exercise = exerciseResult.ok && exerciseResult.body.data ? exerciseResult.body.data : null;
   const overview =
-    overviewResult.ok && overviewResult.body.data ? overviewResult.body.data : { mySubmission: [], allSubmissions: [] };
+    overviewResult.ok && overviewResult.body.data
+      ? overviewResult.body.data
+      : { mySubmission: [], allSubmissions: [], myAnswerKey: null };
 
   const mySubmissionData = Array.isArray(overview.mySubmission) ? overview.mySubmission : [];
   const mySubmissions = mySubmissionData;
@@ -41,6 +43,7 @@ export const load = async ({ params, cookies }) => {
     publicId,
     exercise,
     submissions,
-    mySubmissions
+    mySubmissions,
+    myAnswerKey: overview.myAnswerKey ?? null
   };
 };

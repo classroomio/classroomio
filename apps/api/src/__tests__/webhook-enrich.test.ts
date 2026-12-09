@@ -252,6 +252,8 @@ const exerciseDetails = {
   passThreshold: 70,
   dueBy: '2026-10-15T23:59:00.000Z',
   allowMultipleAttempts: true,
+  randomizeQuestionOrder: true,
+  randomizeOptionOrder: false,
   sectionId: 'section-1',
   sectionTitle: 'Week 1'
 };
@@ -310,7 +312,8 @@ function stubDetails() {
     gradedBy: ids.actor,
     submittedAt: '2026-10-13T11:58:02.000Z',
     updatedAt: '2026-10-13T12:10:44.000Z',
-    attemptNumber: 2
+    attemptNumber: 2,
+    presentedOrder: { questions: [3, 1, 2], options: {} }
   });
   mocks.getWebhookLatestSubmissionScore.mockResolvedValue(8);
   mocks.getWebhookCohortName.mockResolvedValue('Fall 2026');
@@ -428,7 +431,8 @@ describe('webhook event enrichment', () => {
       gradedBy: null,
       submittedAt: '2026-10-13T11:58:02.000Z',
       updatedAt: '2026-10-13T11:58:02.000Z',
-      attemptNumber: 1
+      attemptNumber: 1,
+      presentedOrder: null
     });
     const enriched = await enrichWebhookEventData(
       ids.org,
@@ -462,8 +466,35 @@ describe('webhook event enrichment', () => {
       maxScore: 10,
       passThreshold: 70,
       dueBy: '2026-10-15T23:59:00.000Z',
-      allowMultipleAttempts: true
+      allowMultipleAttempts: true,
+      randomizeQuestionOrder: true,
+      randomizeOptionOrder: false
     });
+  });
+
+  it('adds the order the student saw to a submission, or null without one', async () => {
+    const shuffled = await enrichWebhookEventData(
+      ids.org,
+      'course.submission.created',
+      inputs['course.submission.created']
+    );
+    mocks.getWebhookSubmissionDetails.mockResolvedValue({
+      overallStatus: 'manual_required',
+      gradingState: 'queued',
+      gradedBy: null,
+      submittedAt: '2026-10-13T11:58:02.000Z',
+      updatedAt: '2026-10-13T11:58:02.000Z',
+      attemptNumber: 1,
+      presentedOrder: null
+    });
+    const unshuffled = await enrichWebhookEventData(
+      ids.org,
+      'course.submission.created',
+      inputs['course.submission.created']
+    );
+
+    expect(shuffled.presentedOrder).toEqual({ questions: [3, 1, 2], options: {} });
+    expect(unshuffled.presentedOrder).toBeNull();
   });
 
   it('marks a submission made after the deadline as late', async () => {

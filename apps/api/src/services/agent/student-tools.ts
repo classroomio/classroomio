@@ -11,6 +11,7 @@ import { getLesson } from '@cio/core/services/lesson/lesson';
 import { getLessonNoteHtml } from '@cio/core/services/block/block-text';
 import { getLessonVideoTranscript } from '@cio/core/services/agent/lesson-transcript';
 import { getExercise } from '@cio/core/services/exercise/exercise';
+import { presentExercise } from '@cio/question-types';
 import { getLearnerPathSummaries } from '@cio/db/queries/learning-path/journey';
 import { summarizeJourney } from '@api/services/learning-path/journey';
 import { getCourseOutlineSummary } from '@cio/core/services/course/outline';
@@ -201,7 +202,10 @@ export function buildStudentAgentTools(orgId: string, userId: string, courseId: 
       execute: async (args) => {
         return executeStudentTool('read_exercise', { orgId, userId, courseId, args }, async () => {
           await verifyExerciseBelongsToCourse(args.exerciseId, courseId);
-          const exercise = await getExercise(args.exerciseId);
+          const { exercise } = presentExercise(await getExercise(args.exerciseId), {
+            randomizeQuestionOrder: false,
+            randomizeOptionOrder: false
+          });
 
           const questions = (exercise.questions ?? []).map((q) =>
             stripAnswerKeysFromQuestion({

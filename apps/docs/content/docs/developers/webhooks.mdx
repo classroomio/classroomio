@@ -586,7 +586,9 @@ An exercise submission is created.
     "maxScore": 10,
     "passThreshold": 70,
     "dueBy": "2026-10-15T23:59:00.000Z",
-    "allowMultipleAttempts": true
+    "allowMultipleAttempts": true,
+    "randomizeQuestionOrder": true,
+    "randomizeOptionOrder": true
   },
   "student": {
     "id": "000000b1-0000-4000-8000-0000000000b1",
@@ -601,6 +603,22 @@ An exercise submission is created.
   "submittedAt": "2026-10-13T11:58:02.000Z",
   "gradedAt": null,
   "isLate": false,
+  "presentedOrder": {
+    "questions": [
+      412,
+      410,
+      413,
+      411
+    ],
+    "options": {
+      "410": [
+        902,
+        900,
+        903,
+        901
+      ]
+    }
+  },
   "links": {
     "dashboard": "https://app.classroomio.com/courses/000000c1-0000-4000-8000-0000000000c1/submissions?id=000000f1-0000-4000-8000-0000000000f1",
     "student": "https://acme.myclassroomio.com/courses/000000c1-0000-4000-8000-0000000000c1",
@@ -611,6 +629,8 @@ An exercise submission is created.
 ```
 
 `statusId` is `1` submitted, `2` in progress, `3` graded. `gradingState` is one of `queued`, `processing`, `awaiting_manual`, `failed`, `completed`. `total` is the score once graded.
+
+`presentedOrder` is the order the student saw when the exercise shuffles questions or answer options: `questions` lists question ids in the order shown, and `options` lists option ids per question id for the questions whose options were shuffled. It is `null` when the exercise does not shuffle, for submissions made before shuffling was turned on, and when the client did not send an order or none of its question ids belong to the exercise.
 
 #### `course.submission.status_changed`
 
@@ -648,7 +668,9 @@ A submission status or grading state changes, for example when it is graded.
     "maxScore": 10,
     "passThreshold": 70,
     "dueBy": "2026-10-15T23:59:00.000Z",
-    "allowMultipleAttempts": true
+    "allowMultipleAttempts": true,
+    "randomizeQuestionOrder": true,
+    "randomizeOptionOrder": true
   },
   "student": {
     "id": "000000b1-0000-4000-8000-0000000000b1",
@@ -663,6 +685,22 @@ A submission status or grading state changes, for example when it is graded.
   "submittedAt": "2026-10-13T11:58:02.000Z",
   "gradedAt": "2026-10-13T12:10:44.000Z",
   "isLate": false,
+  "presentedOrder": {
+    "questions": [
+      411,
+      413,
+      410,
+      412
+    ],
+    "options": {
+      "410": [
+        901,
+        903,
+        900,
+        902
+      ]
+    }
+  },
   "links": {
     "dashboard": "https://app.classroomio.com/courses/000000c1-0000-4000-8000-0000000000c1/submissions?id=000000f1-0000-4000-8000-0000000000f1",
     "student": "https://acme.myclassroomio.com/courses/000000c1-0000-4000-8000-0000000000c1",
@@ -1287,6 +1325,10 @@ If a Standard Webhooks receiver rejects the signature for a webhook created befo
 - Self-hosted installs can allow private-network and plain `http` destinations by setting `WEBHOOK_ALLOW_PRIVATE_NETWORKS=true` on the API and jobs services.
 
 ## Changelog
+
+### 2026-12-09
+
+- Submission events include `presentedOrder`, and `exercise` includes `randomizeQuestionOrder` and `randomizeOptionOrder`.
 
 ### 2026-10-31
 

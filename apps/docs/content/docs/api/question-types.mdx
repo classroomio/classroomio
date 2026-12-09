@@ -1,7 +1,7 @@
 ---
 title: Question types
 description: Question type ids, which ones need a paid plan, and the answer format for each type when you submit for a student.
-last_reviewed: '2026-11-04'
+last_reviewed: '2026-12-09'
 ---
 
 Exercises are made of questions. When you create or edit a question, its `questionTypeId` says what kind it is. When you submit an exercise for a student, each `answer` uses the format for that question's type.
@@ -46,3 +46,13 @@ Single choice answers use `optionId`. File upload and video recording questions 
 | Star rating | `{"type":"STAR","value":4}` |
 
 The JSON formats are sent as a JSON string inside `answer`.
+
+## Shuffled exercises
+
+An exercise can shuffle its questions, its single and multiple choice options, or both, for each student. Turn it on with `randomizeQuestionOrder` and `randomizeOptionOrder` on `PUT /courses/{courseId}/exercises/{exerciseId}`, or `update_course_exercise` over MCP.
+
+- Students taking the exercise in ClassroomIO get a new order on every attempt. Questions move only inside their own exercise section.
+- If any option refers to other options ("All of the above", "None of the above", "Both A and B"), or every option contains a number and those first numbers go up or down in order ("0-10", "11-20"), the question keeps all of its options in the written order. True/false, star rating and thumbs up/down options never move. For students in ClassroomIO, Ordering questions always start scrambled, whether or not shuffling is on.
+- API keys and MCP clients always read the exercise in the order it was written, with the correct answers.
+- Submissions record the order the student saw in `presentedOrder`: question ids in display order, and option ids per question id for the questions whose options were shuffled. It is `null` when the exercise does not shuffle, for submissions made before shuffling was turned on, and when no order was sent or none of its question ids belong to the exercise.
+- When you submit for a student, you can send the order you showed them as `presentedOrder`. It is stored only when the exercise shuffles, after unknown ids are dropped and missing ones are added in written order. It never changes the grade.

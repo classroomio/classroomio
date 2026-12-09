@@ -1,0 +1,101 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { readExerciseAutosave, resumeSavedAttemptOrder } from './exercise-autosave';
+import type { Exercise } from './types';
+
+const EXERCISE_ID = 'exercise-1';
+
+function createStorage() {
+  const values = new Map<string, string>();
+
+  return {
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => values.set(key, value),
+    removeItem: (key: string) => values.delete(key)
+  };
+}
+
+function buildExercise(presentedOrder: unknown): Exercise {
+  const exercise = {
+    id: EXERCISE_ID,
+    presentedOrder,
+    questions: [
+      {
+        id: 2,
+        order: 1,
+        options: [
+          { id: 21, label: 'b' },
+          { id: 20, label: 'a' }
+        ]
+      },
+      { id: 1, order: 2, options: [] }
+    ]
+  };
+
+  return exercise as unknown as Exercise;
+}
+
+function saveAttempt(presentedOrder: unknown) {
+  localStorage.setItem(`autosave-exercise-${EXERCISE_ID}`, JSON.stringify({ presentedOrder }));
+}
+
+beforeEach(() => {
+  vi.stubGlobal('localStorage', createStorage());
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe('readExerciseAutosave', () => {
+  it('returns null for missing or unreadable saved state', () => {
+    expect(readExerciseAutosave(EXERCISE_ID)).toBeNull();
+
+    localStorage.setItem(`autosave-exercise-${EXERCISE_ID}`, '{not json');
+    expect(readExerciseAutosave(EXERCISE_ID)).toBeNull();
+  });
+});
+
+describe('resumeSavedAttemptOrder', () => {
+  it('keeps the payload as served when the exercise is not shuffled', () => {
+    saveAttempt({ questions: [1, 2], options: {} });
+    const exercise = buildExercise(null);
+
+    const resumed = resumeSavedAttemptOrder(exercise, EXERCISE_ID);
+
+    expect(resumed.presentedOrder).toBeNull();
+    expect(resumed.exercise).toBe(exercise);
+  });
+
+  it('uses the fresh order when nothing was saved in this browser', () => {
+    const resumed = resumeSavedAttemptOrder(buildExercise({ questions: [2, 1], options: {} }), EXERCISE_ID);
+
+    expect(resumed.presentedOrder).toEqual({ questions: [2, 1], options: {} });
+    expect(resumed.exercise.questions?.map((question) => question.id)).toEqual([2, 1]);
+  });
+
+  it('re-applies the order of the attempt already in progress', () => {
+    saveAttempt({ questions: [1, 2], options: { '2': [20, 21] } });
+
+    const resumed = resumeSavedAttemptOrder(buildExercise({ questions: [2, 1], options: {} }), EXERCISE_ID);
+    const [firstQuestion, secondQuestion] = resumed.exercise.questions ?? [];
+
+    expect(resumed.presentedOrder).toEqual({ questions: [1, 2], options: { '2': [20, 21] } });
+    expect([firstQuestion.id, firstQuestion.order]).toEqual([1, 1]);
+    expect([secondQuestion.id, secondQuestion.order]).toEqual([2, 2]);
+    expect(secondQuestion.options?.map((option) => option.id)).toEqual([20, 21]);
+  });
+
+  it('reports exactly what is displayed when questions were added or removed since the attempt started', () => {
+    saveAttempt({ questions: [9, 1, 2], options: { '9': [90, 91] } });
+    const exercise = buildExercise({ questions: [2, 1], options: { '2': [21, 20] } });
+
+    const resumed = resumeSavedAttemptOrder(
+      { ...exercise, questions: [{ id: 3, order: 3, options: [] }, ...(exercise.questions ?? [])] } as Exercise,
+      EXERCISE_ID
+    );
+
+    expect(resumed.exercise.questions?.map((question) => question.id)).toEqual([1, 2, 3]);
+    expect(resumed.presentedOrder).toEqual({ questions: [1, 2, 3], options: { '2': [21, 20] } });
+  });
+});

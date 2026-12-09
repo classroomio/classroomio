@@ -24,7 +24,7 @@ import {
   type AnyPgColumn
 } from 'drizzle-orm/pg-core';
 
-import type { AnswerData } from '@cio/question-types';
+import type { AnswerData, PresentedOrder } from '@cio/question-types';
 import type { CertificateTemplateId } from '@cio/certificates';
 import { COURSE_FORMAT_VALUES } from '@cio/utils/constants/course-format';
 import { COURSE_TYPE_VALUES } from '@cio/utils/constants/course-type';
@@ -840,7 +840,8 @@ export const submission = pgTable(
     submittedBy: uuid('submitted_by'),
     gradedBy: uuid('graded_by'),
     courseId: uuid('course_id'),
-    feedback: text()
+    feedback: text(),
+    presentedOrder: jsonb('presented_order').$type<PresentedOrder>()
   },
   (table) => [
     foreignKey({
@@ -1526,6 +1527,8 @@ export const exercise = pgTable(
     isUnlocked: boolean('is_unlocked').default(true),
     dueBy: timestamp('due_by', { mode: 'string' }),
     allowMultipleAttempts: boolean('allow_multiple_attempts').default(false).notNull(),
+    randomizeQuestionOrder: boolean('randomize_question_order').default(false).notNull(),
+    randomizeOptionOrder: boolean('randomize_option_order').default(false).notNull(),
     sectionDisplayMode: varchar('section_display_mode').default('one_question'),
     completionPolicy: varchar('completion_policy').default('submitted').notNull(),
     passThreshold: integer('pass_threshold'),

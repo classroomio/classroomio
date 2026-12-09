@@ -37,12 +37,16 @@
     saving = true;
 
     const allowMultipleAttempts = !!$questionnaire.allowMultipleAttempts;
+    const randomizeQuestionOrder = !!$questionnaire.randomizeQuestionOrder;
+    const randomizeOptionOrder = !!$questionnaire.randomizeOptionOrder;
     const completionPolicy = $questionnaire.completionPolicy ?? 'submitted';
     const passThreshold = $questionnaire.passThreshold ?? 100;
     const slugPayload = isPublicCourse && slug ? slug : undefined;
 
     await exerciseApi.update(courseApi.course.id, exerciseId, {
       allowMultipleAttempts,
+      randomizeQuestionOrder,
+      randomizeOptionOrder,
       completionPolicy,
       passThreshold,
       slug: slugPayload
@@ -70,6 +74,42 @@
       checked={!!$questionnaire.allowMultipleAttempts}
       onCheckedChange={(checked) => {
         questionnaire.update((q) => ({ ...q, allowMultipleAttempts: checked }));
+      }}
+    />
+  </div>
+
+  <div class="flex items-center justify-between gap-4 rounded-lg border border-neutral-200 p-4 dark:border-neutral-700">
+    <div class="space-y-1">
+      <Label for="randomize-questions" class="text-sm font-medium dark:text-gray-100">
+        {$t('course.navItem.lessons.exercises.all_exercises.settings_shuffle_questions')}
+      </Label>
+      <p class="ui:text-muted-foreground text-sm">
+        {$t('course.navItem.lessons.exercises.all_exercises.settings_shuffle_questions_helper')}
+      </p>
+    </div>
+    <Switch
+      id="randomize-questions"
+      checked={!!$questionnaire.randomizeQuestionOrder}
+      onCheckedChange={(checked) => {
+        questionnaire.update((q) => ({ ...q, randomizeQuestionOrder: checked }));
+      }}
+    />
+  </div>
+
+  <div class="flex items-center justify-between gap-4 rounded-lg border border-neutral-200 p-4 dark:border-neutral-700">
+    <div class="space-y-1">
+      <Label for="randomize-options" class="text-sm font-medium dark:text-gray-100">
+        {$t('course.navItem.lessons.exercises.all_exercises.settings_shuffle_options')}
+      </Label>
+      <p class="ui:text-muted-foreground text-sm">
+        {$t('course.navItem.lessons.exercises.all_exercises.settings_shuffle_options_helper')}
+      </p>
+    </div>
+    <Switch
+      id="randomize-options"
+      checked={!!$questionnaire.randomizeOptionOrder}
+      onCheckedChange={(checked) => {
+        questionnaire.update((q) => ({ ...q, randomizeOptionOrder: checked }));
       }}
     />
   </div>
