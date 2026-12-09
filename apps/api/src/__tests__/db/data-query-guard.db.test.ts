@@ -508,6 +508,19 @@ describe.skipIf(!shouldRun)('data query guard (database)', () => {
     expect(schemas).toEqual({ query_api_usage: true, query_api_create: false, public_create: false });
   });
 
+  it('keeps the dashboard export audit deny-listed and unreadable by both data query roles', async () => {
+    const [access] = await rowsOf<Record<string, boolean>>(sql`
+      SELECT
+        has_table_privilege(${DATA_QUERY_ROLE}, 'public.dashboard_data_export_audit', 'SELECT')
+          OR has_any_column_privilege(${DATA_QUERY_ROLE}, 'public.dashboard_data_export_audit', 'SELECT') AS query_role,
+        has_table_privilege(${DATA_QUERY_VIEW_OWNER_ROLE}, 'public.dashboard_data_export_audit', 'SELECT')
+          OR has_any_column_privilege(${DATA_QUERY_VIEW_OWNER_ROLE}, 'public.dashboard_data_export_audit', 'SELECT') AS view_owner
+    `);
+
+    expect(isDataQueryDeniedTable('dashboard_data_export_audit')).toBe(true);
+    expect(access).toEqual({ query_role: false, view_owner: false });
+  });
+
   it('grants nothing on any table, column or sequence to PUBLIC', async () => {
     const grants = await rowsOf<{ name: string }>(sql`
       SELECT n.nspname || '.' || c.relname AS name
