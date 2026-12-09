@@ -192,12 +192,14 @@ const TOKENS = {
 `index.ts`:
 
 ```ts
-import * as newtheme from './newtheme';
-export const NewthemeLandingPage = newtheme.org;
-export const NewthemeCourseLanding = newtheme.course;
-export const NewthemeLandingNav = newtheme.nav;
-export const NewthemeLandingHero = newtheme.hero;
-export const NewthemeLandingCourseCard = newtheme.courseCard;
+export {
+  org as NewthemeLandingPage,
+  course as NewthemeCourseLanding,
+  learningPath as NewthemeLearningPathLanding,
+  nav as NewthemeLandingNav,
+  hero as NewthemeLandingHero,
+  courseCard as NewthemeLandingCourseCard
+} from './newtheme';
 ```
 
 ### 5. Register in the Site Builder adapter
@@ -229,9 +231,11 @@ If your hero composes `{@render navigation()}`, also add the key to `NAV_IN_HERO
 
 `apps/dashboard/src/lib/features/org/utils/landing-page.ts`:
 
-- Add the key to `landingPageThemes`.
+- Add the key to `landingPageThemes` (defined in `packages/utils/src/validation/org-landing-page/normalize.ts` and re-exported here).
 - Add a `case 'newtheme'` to `importThemeBundle` (this is the only lazy-load switch — `importThemeComponent`, `importThemeNavHero`, `importThemeCourseCard`, and `importCourseLandingPageTheme` are thin adapters over it).
 - If your hero composes `{@render navigation()}`, add the theme key to `NAV_SNIPPET_THEMES`.
+
+`apps/dashboard/src/lib/features/org/utils/landing-page-components.ts`: add the theme to every map (`landingPageThemeComponents`, `courseLandingPageThemeComponents`, `learningPathLandingPageThemeComponents`, `landingPageNavComponents` and `landingPageHeroComponents`).
 
 ### 7. Pick body layouts
 
@@ -245,6 +249,8 @@ In `packages/storybook/src/templates/org-landing-page/`:
 
 - `org-landing-page.stories.svelte` — add `<NewthemeLandingPage {...mockProps} />`.
 - `course-landing-page.stories.svelte` — add `<NewthemeCourseLanding {...mockProps} />`.
+- `learning-path-detail.stories.svelte` — add the import, a `<Story name="Newtheme">` with `<NewthemeLearningPathLanding {...mockProps} />`, and an entry in the "Gallery · all themes" story.
+- `learning-path-landing-page.stories.svelte` — add `<NewthemeLandingPage {...learningPathProps} />` and its `(section omitted)` story.
 
 ### 9. Audit
 
@@ -253,4 +259,4 @@ In `packages/storybook/src/templates/org-landing-page/`:
 - `grep -nE 'bg-\[var\(--landing-(bg-section|card-soft|card)\)' newtheme/course-tokens.ts` — confirm you only used surfaces present in the org theme.
 - `pnpm exec svelte-check --threshold error` from the repo root.
 
-That's it — one folder, two registry hooks, two Storybook entries.
+That's it — one folder, the central registries, the Site Builder adapter, the dashboard utils, the body layouts and four Storybook files.
