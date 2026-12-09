@@ -316,7 +316,9 @@ function applySubmissionDetails(
       maxScore: exercise.maxScore,
       passThreshold,
       dueBy,
-      allowMultipleAttempts: exercise.allowMultipleAttempts
+      allowMultipleAttempts: exercise.allowMultipleAttempts,
+      randomizeQuestionOrder: exercise.randomizeQuestionOrder,
+      randomizeOptionOrder: exercise.randomizeOptionOrder
     };
   } else if (enriched.exercise && typeof enriched.exercise === 'object') {
     enriched.exercise = {
@@ -324,7 +326,9 @@ function applySubmissionDetails(
       maxScore: null,
       passThreshold: null,
       dueBy: null,
-      allowMultipleAttempts: null
+      allowMultipleAttempts: null,
+      randomizeQuestionOrder: null,
+      randomizeOptionOrder: null
     };
   }
 
@@ -338,6 +342,7 @@ function applySubmissionDetails(
   enriched.submittedAt = submittedAt;
   enriched.gradedAt = submission?.gradingState === 'completed' ? toIsoOrNull(submission.updatedAt) : null;
   enriched.isLate = submittedAt && dueBy ? new Date(submittedAt).getTime() > new Date(dueBy).getTime() : null;
+  enriched.presentedOrder = submission?.presentedOrder ?? null;
 }
 
 function applyLessonOrExerciseDetails(

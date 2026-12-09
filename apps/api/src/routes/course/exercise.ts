@@ -17,10 +17,10 @@ import {
   createExercise,
   createExerciseFromTemplate,
   deleteExerciseForCourseService,
-  getExercise,
   listExercises,
   updateExerciseService
 } from '@cio/core/services/exercise/exercise';
+import { getExerciseForViewer } from '@cio/core/services/exercise/student-view';
 import { fetchAllTemplatesMetadata, fetchTemplateById, fetchTemplatesByTag } from '@api/services/exercise/template';
 import { getGroupMemberIdByCourseAndProfile } from '@cio/db/queries/group';
 import {
@@ -161,7 +161,12 @@ export const exerciseRouter = new Hono()
           });
         }
 
-        const exercise = await getExercise(exerciseId, undefined, user?.id);
+        const exercise = await getExerciseForViewer({
+          courseId: c.req.param('courseId')!,
+          exerciseId,
+          profileId: user?.id,
+          viaAutomationKey: Boolean(automationKey)
+        });
 
         if (automationKey?.type === 'mcp') {
           await recordMcpAutomationUsage(automationKey, 'get_course_exercise', {
@@ -325,7 +330,7 @@ export const exerciseRouter = new Hono()
         const user = c.get('user')!;
         const courseId = c.req.param('courseId')!;
         const { exerciseId } = c.req.valid('param');
-        const { answers } = c.req.valid('json');
+        const { answers, presentedOrder } = c.req.valid('json');
 
         const groupMemberId = await getGroupMemberIdByCourseAndProfile(courseId, user.id);
         if (!groupMemberId) {
@@ -339,7 +344,9 @@ export const exerciseRouter = new Hono()
           type: ContentType.Exercise
         });
 
-        const submission = await createSubmissionService(courseId, exerciseId, groupMemberId, answers);
+        const submission = await createSubmissionService(courseId, exerciseId, groupMemberId, answers, {
+          presentedOrder
+        });
 
         return c.json({ success: true, data: submission }, 201);
       } catch (error) {

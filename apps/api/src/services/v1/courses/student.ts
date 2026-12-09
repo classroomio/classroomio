@@ -101,7 +101,7 @@ export async function createStudentSubmissionService(
     params.exerciseId,
     student.memberId,
     payload.answers,
-    { strict: true, allowUploads: false, source }
+    { strict: true, allowUploads: false, source, presentedOrder: payload.presentedOrder }
   );
 
   return toPublicSubmission(submission);

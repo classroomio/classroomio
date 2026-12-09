@@ -157,6 +157,32 @@ describe('createMcpServer', () => {
     ]);
   });
 
+  it('sends the shuffle switches with update_course_exercise', async () => {
+    const requests: { url: string; method?: string; body: unknown }[] = [];
+    const respond = async (input: RequestInfo | URL, init?: RequestInit) => {
+      requests.push({ url: String(input), method: init?.method, body: JSON.parse(String(init?.body)) });
+
+      return new Response(JSON.stringify({ success: true, data: {} }), { status: 200 });
+    };
+    const client = await connect({ includeLocalFileTools: false }, respond as typeof fetch);
+    const courseId = '3f0d8a3e-6f43-4f5b-9a2a-0d7a0c3b1e11';
+    const exerciseId = '6f1c2b8e-1d2a-4b9c-8e7f-5a4b3c2d1e0f';
+
+    const result = await client.callTool({
+      name: 'update_course_exercise',
+      arguments: { courseId, exerciseId, randomizeQuestionOrder: true, randomizeOptionOrder: false }
+    });
+
+    expect(result.isError).toBeFalsy();
+    expect(requests).toEqual([
+      {
+        url: expect.stringContaining(`/public-api/v1/courses/${courseId}/exercises/${exerciseId}`),
+        method: 'PUT',
+        body: { randomizeQuestionOrder: true, randomizeOptionOrder: false }
+      }
+    ]);
+  });
+
   it.each([
     ['list_org_courses', true, false],
     ['get_course_structure', true, false],

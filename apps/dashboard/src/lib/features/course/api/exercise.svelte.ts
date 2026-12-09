@@ -252,8 +252,13 @@ export class ExerciseApi extends BaseApiWithErrors {
   /**
    * Submits an exercise
    */
-  async submit(courseId: string, exerciseId: string, answers: TExerciseSubmissionCreate['answers']) {
-    const result = ZExerciseSubmissionCreate.safeParse({ exerciseId, answers });
+  async submit(
+    courseId: string,
+    exerciseId: string,
+    answers: TExerciseSubmissionCreate['answers'],
+    presentedOrder?: TExerciseSubmissionCreate['presentedOrder']
+  ) {
+    const result = ZExerciseSubmissionCreate.safeParse({ exerciseId, answers, presentedOrder });
     if (!result.success) {
       this.errors = mapZodErrorsToTranslations(result.error, 'exercise');
       return;

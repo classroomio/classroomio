@@ -40,7 +40,7 @@ const shape = (schema: { shape: unknown }) => schema.shape as unknown as ZodRawS
 export function registerCourseSubmissionTools(server: McpServer, apiClient: ClassroomIoApiClient) {
   server.tool(
     'list_course_submissions',
-    `List students' exercise submissions for a course, newest first, without their answers; ${COURSE_TEAM_RULE}. Use get_course_submission to read answers.`,
+    `List students' exercise submissions for a course, newest first, without their answers; ${COURSE_TEAM_RULE}. Each item's presentedOrder is the question order that attempt was shown in, for comparing students on a shuffled exercise. Use get_course_submission to read answers.`,
     shape(ZListCourseSubmissionsToolInput),
     READ_ONLY,
     async (args) => {
@@ -51,7 +51,7 @@ export function registerCourseSubmissionTools(server: McpServer, apiClient: Clas
 
   server.tool(
     'get_course_submission',
-    `Get one submission with the student's answers and the points given for each; ${COURSE_TEAM_RULE}. Pair it with get_course_exercise to see the questions and correct answers.`,
+    `Get one submission with the student's answers and the points given for each; ${COURSE_TEAM_RULE}. Pair it with get_course_exercise to see the questions and correct answers. When the exercise shuffles, presentedOrder lists the question ids, and per question the option ids, in the order the student saw them.`,
     shape(ZGetCourseSubmissionToolInput),
     READ_ONLY,
     async (args) => {

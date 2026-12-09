@@ -46,6 +46,7 @@
   import EditMode from '$features/course/components/exercise/edit-mode.svelte';
   import ExerciseSettingsTab from '$features/course/components/exercise/exercise-settings-tab.svelte';
   import ViewMode from '$features/course/components/exercise/view-mode.svelte';
+  import type { ExerciseAnswerKey } from '@cio/question-types';
   import Submissions from '$features/course/components/exercise/submissions/submissions.svelte';
   import UpdateDescription from '$features/course/components/exercise/update-description.svelte';
   import { ContentNavigationActions } from '$features/course/components/lesson';
@@ -97,6 +98,7 @@
     isFetching?: boolean;
     submissions: SubmissionListItem[];
     mySubmissions?: SubmissionListItem[];
+    myAnswerKey?: ExerciseAnswerKey | null;
     canGradeSubmissions?: boolean;
   }
 
@@ -106,6 +108,7 @@
     isFetching = false,
     submissions,
     mySubmissions = [],
+    myAnswerKey = null,
     canGradeSubmissions = false
   }: Props = $props();
 
@@ -470,6 +473,8 @@
       });
 
       const allowMultipleAttempts = !!$questionnaire.allowMultipleAttempts;
+      const randomizeQuestionOrder = !!$questionnaire.randomizeQuestionOrder;
+      const randomizeOptionOrder = !!$questionnaire.randomizeOptionOrder;
       const completionPolicy = $questionnaire.completionPolicy ?? 'submitted';
       const passThreshold = $questionnaire.passThreshold ?? 100;
 
@@ -481,6 +486,8 @@
         sections: shouldSyncSections ? sectionsPayload : undefined,
         sectionDisplayMode: $questionnaire.sectionDisplayMode,
         allowMultipleAttempts,
+        randomizeQuestionOrder,
+        randomizeOptionOrder,
         completionPolicy,
         passThreshold
       });
@@ -950,7 +957,7 @@
 
       {#if $isStudentExperience}
         {#if isExerciseAccessible}
-          <ViewMode {preview} {exerciseId} isFetchingExercise={isFetching} {mySubmissions} />
+          <ViewMode {preview} {exerciseId} isFetchingExercise={isFetching} {mySubmissions} {myAnswerKey} />
         {:else}
           <StudentContentLockedNotice
             reason={isExerciseProgressionLocked ? 'progression_locked' : 'teacher_locked'}
@@ -984,7 +991,7 @@
                 {reorderQuestions}
               />
             {:else}
-              <ViewMode {preview} {exerciseId} isFetchingExercise={isFetching} {mySubmissions} />
+              <ViewMode {preview} {exerciseId} isFetchingExercise={isFetching} {mySubmissions} {myAnswerKey} />
             {/if}
           </UnderlineTabs.Content>
           <UnderlineTabs.Content value="settings">

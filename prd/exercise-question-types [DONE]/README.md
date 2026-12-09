@@ -37,7 +37,7 @@ Current exercise functionality is constrained by three legacy question types and
 | Exercise taking UI | `view-mode.svelte` answer flow assumes options or open text | No type-specific interaction patterns for new formats |
 | Submission model | `question_answer` stores `answers[]` + `open_answer` | No structured payload for richer responses (fill blanks, ordering, matching, uploads) |
 | Attempt controls | No max-attempt rule or attempt scoring strategy on `exercise` | Cannot configure highest/latest/average grading behavior |
-| Test controls | No persisted timer/randomization/availability settings on exercise | Missing in-schema support for test-mode controls |
+| Test controls | No persisted timer/availability settings on exercise. Question and option shuffling shipped in `prd/exercise-question-shuffle` | Missing in-schema support for the remaining test-mode controls |
 | File response support | No exercise-question-level upload config | Cannot do per-question file constraints |
 
 ## Data Sources Checked
@@ -152,8 +152,8 @@ Current exercise functionality is constrained by three legacy question types and
   - `attemptScoringRule` (`highest`, `latest`, `average`)
   - `showCorrectAnswers` policy
   - `timerSeconds` (optional)
-  - `randomizeQuestionOrder` (planned, tracked in `prd/exercise-question-shuffle`)
-  - `randomizeOptionOrder` (planned, tracked in `prd/exercise-question-shuffle`)
+  - `randomizeQuestionOrder` (shipped, see `prd/exercise-question-shuffle`)
+  - `randomizeOptionOrder` (shipped, see `prd/exercise-question-shuffle`)
   - availability window (`availableFrom`, `availableTo`)
 
 ## Technical Design

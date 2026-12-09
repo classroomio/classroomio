@@ -480,6 +480,8 @@ async function cloneCourseWithClient(
             order: exercise.order,
             isUnlocked: exercise.isUnlocked,
             allowMultipleAttempts: exercise.allowMultipleAttempts,
+            randomizeQuestionOrder: exercise.randomizeQuestionOrder,
+            randomizeOptionOrder: exercise.randomizeOptionOrder,
             completionPolicy: exercise.completionPolicy,
             passThreshold: exercise.passThreshold,
             slug: exercise.slug,

@@ -300,6 +300,10 @@ export default defineConfig({
                 root: '/build-courses/reorder-exercise-questions'
               },
               {
+                label: 'Shuffle exercise questions',
+                root: '/build-courses/shuffle-exercise-questions'
+              },
+              {
                 label: 'Preview an exercise before publishing',
                 root: '/build-courses/preview-an-exercise-before-publishing'
               }

@@ -747,6 +747,14 @@ exports[`public API course exercise request contract > ZPublicApiUpdateCourseExe
       "maxItems": 200,
       "type": "array",
     },
+    "randomizeOptionOrder": {
+      "description": "Shuffle single and multiple choice options per student. A question with an option like "All of the above", or numbered options, keeps its written order.",
+      "type": "boolean",
+    },
+    "randomizeQuestionOrder": {
+      "description": "Show each student the questions in a new random order on every attempt. Questions move only inside their own exercise section.",
+      "type": "boolean",
+    },
     "sectionDisplayMode": {
       "enum": [
         "one_question",
@@ -1331,6 +1339,14 @@ exports[`public API exercise question and section contract > ZPublicApiCourseExe
       },
       "type": "array",
     },
+    "randomizeOptionOrder": {
+      "description": "Each student sees single and multiple choice options shuffled, except questions with an option like "All of the above" or numbered options in order",
+      "type": "boolean",
+    },
+    "randomizeQuestionOrder": {
+      "description": "Each student sees the questions in a new random order per attempt",
+      "type": "boolean",
+    },
     "sectionDisplayMode": {
       "anyOf": [
         {
@@ -1487,6 +1503,8 @@ exports[`public API exercise question and section contract > ZPublicApiCourseExe
     "isUnlocked",
     "dueBy",
     "allowMultipleAttempts",
+    "randomizeQuestionOrder",
+    "randomizeOptionOrder",
     "sectionDisplayMode",
     "completionPolicy",
     "passThreshold",

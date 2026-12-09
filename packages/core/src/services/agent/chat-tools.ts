@@ -1256,6 +1256,8 @@ export function buildAgentTools(
               dueBy: args.dueBy,
               isUnlocked: args.isUnlocked,
               allowMultipleAttempts: args.allowMultipleAttempts,
+              randomizeQuestionOrder: args.randomizeQuestionOrder,
+              randomizeOptionOrder: args.randomizeOptionOrder,
               completionPolicy: args.completionPolicy,
               passThreshold: args.passThreshold
             },

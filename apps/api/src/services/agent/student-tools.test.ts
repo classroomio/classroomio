@@ -81,6 +81,7 @@ describe('read_my_submissions', () => {
         gradedBy: null,
         feedback: null,
         groupmember: null,
+        presentedOrder: null,
         answers: []
       },
       {
@@ -98,6 +99,7 @@ describe('read_my_submissions', () => {
         gradedBy: null,
         feedback: 'Review special return types.',
         groupmember: null,
+        presentedOrder: null,
         answers: [
           {
             id: 1,
@@ -162,6 +164,7 @@ describe('read_my_submissions', () => {
         gradedBy: null,
         feedback: 'Draft feedback',
         groupmember: null,
+        presentedOrder: null,
         answers: []
       }
     ]);
@@ -199,6 +202,7 @@ describe('read_my_submissions', () => {
         gradedBy: null,
         feedback: null,
         groupmember: null,
+        presentedOrder: null,
         answers: [
           {
             id: 1,
@@ -234,5 +238,72 @@ describe('read_my_submissions', () => {
         ]
       }
     });
+  });
+});
+
+describe('shuffled exercises', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(getGroupMemberIdByCourseAndProfile).mockResolvedValue('member-1');
+  });
+
+  it('lists the questions of an attempt in the order the student saw them', async () => {
+    vi.mocked(getExercise).mockResolvedValue(exercise as Awaited<ReturnType<typeof getExercise>>);
+    vi.mocked(getSubmissionsByCourseIdWithDetails).mockResolvedValue([
+      {
+        id: 'submission-1',
+        courseId: 'course-1',
+        exerciseId: 'exercise-1',
+        submittedBy: 'member-1',
+        createdAt: '2026-09-29T10:00:00.000Z',
+        updatedAt: '2026-09-29T10:00:00.000Z',
+        statusId: 1,
+        gradingState: 'awaiting_manual',
+        overallStatus: 'manual_required',
+        total: 0,
+        reviewerId: null,
+        gradedBy: null,
+        feedback: null,
+        groupmember: null,
+        presentedOrder: { questions: [11, 10], options: {} },
+        answers: []
+      }
+    ]);
+
+    const result = await readMySubmissions({ exerciseId: 'exercise-1' });
+
+    expect(result).toMatchObject({ submission: { questions: [{ id: 11 }, { id: 10 }] } });
+  });
+
+  it('never returns an ordering question in its correct order', async () => {
+    const ordering = {
+      id: 'exercise-2',
+      title: 'Steps',
+      questions: [
+        {
+          id: 20,
+          title: 'Put the steps in order',
+          questionTypeId: 9,
+          points: 3,
+          order: 1,
+          options: [
+            { id: 200, label: 'Plan', isCorrect: false },
+            { id: 201, label: 'Build', isCorrect: false },
+            { id: 202, label: 'Ship', isCorrect: false }
+          ]
+        }
+      ]
+    };
+    vi.mocked(getExercise).mockResolvedValue(ordering as unknown as Awaited<ReturnType<typeof getExercise>>);
+    const tools = buildStudentAgentTools('org-1', 'profile-1', 'course-1', {} as never);
+    const execute = tools.read_exercise.execute;
+    if (!execute) throw new Error('read_exercise has no execute function');
+
+    const result = (await execute({ exerciseId: 'exercise-2' }, {} as never)) as {
+      questions: Array<{ options: Array<{ label: string }> }>;
+    };
+
+    expect(result.questions[0].options.map((option) => option.label)).not.toEqual(['Plan', 'Build', 'Ship']);
+    expect(JSON.stringify(result)).not.toContain('isCorrect');
   });
 });

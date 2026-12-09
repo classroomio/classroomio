@@ -61,19 +61,27 @@ flowchart LR
   API -->|imports QUESTION_TYPE_IDS| QT
   QT -->|stable id <-> key mapping| DB
   DASH -->|answersByKey| QT
-  QT -->|serializeExerciseAnswerMap| API
+  QT -->|toApiPayload| API
 ```
 
 ## Source layout
 
 ```text
 packages/question-types/src/
-  answer-serializer.ts
+  agent-question-type-guide.ts
+  answer-codecs.ts
+  answer-data.ts
+  exercise-presentation.ts
+  exercise-section-types.ts
   exercise-types.ts
   form-state.ts
   index.ts
+  option-shuffle-safety.ts
+  premium-question-types.ts
+  presented-order.ts
   question-answer-payload.ts
   question-scoring-rules.ts
+  question-scoring.ts
   question-type-capabilities.ts
   question-type-keys.ts
   question-type-lookup.ts
@@ -81,26 +89,36 @@ packages/question-types/src/
   question-type-types.ts
   render-contract.ts
   renderer-registry.ts
+  seeded-random.ts
+  star-rating-settings.ts
+  textarea-validation.ts
+  thumbs-question.ts
+  true-false-answer-key.ts
+  video-recording-settings.ts
 ```
 
 ## Supported question types
 
 Registry source: `src/question-type-registry.ts`
 
-| key            |  id | label             | autoGradable | supportsPartialCredit | manualGradingRequired |
-| -------------- | --: | ----------------- | -----------: | --------------------: | --------------------: |
-| `RADIO`        |   1 | Single answer     |          yes |                    no |                    no |
-| `CHECKBOX`     |   2 | Multiple answers  |          yes |                   yes |                    no |
-| `TEXTAREA`     |   3 | Paragraph         |           no |                    no |                   yes |
-| `TRUE_FALSE`   |   4 | True/False        |          yes |                    no |                    no |
-| `SHORT_ANSWER` |   5 | Short answer      |           no |                    no |                   yes |
-| `NUMERIC`      |   6 | Numeric answer    |          yes |                   yes |                    no |
-| `FILL_BLANK`   |   7 | Fill in the blank |          yes |                   yes |                    no |
-| `FILE_UPLOAD`  |   8 | File upload       |           no |                    no |                   yes |
-| `MATCHING`     |   9 | Matching          |          yes |                   yes |                    no |
-| `ORDERING`     |  10 | Ordering          |          yes |                   yes |                    no |
-| `HOTSPOT`      |  11 | Hotspot           |          yes |                   yes |                    no |
-| `LINK`         |  12 | Links             |           no |                    no |                   yes |
+| key | id | label | autoGradable | supportsPartialCredit | manualGradingRequired |
+| --- | --: | --- | --: | --: | --: |
+| `RADIO` | 1 | Single answer | yes | no | no |
+| `CHECKBOX` | 2 | Multiple answers | yes | yes | no |
+| `TEXTAREA` | 3 | Paragraph | no | no | yes |
+| `TRUE_FALSE` | 4 | True/False | yes | no | no |
+| `SHORT_ANSWER` | 5 | Short answer | no | no | yes |
+| `NUMERIC` | 6 | Numeric answer | yes | yes | no |
+| `FILL_BLANK` | 7 | Fill in the blank | yes | yes | no |
+| `FILE_UPLOAD` | 8 | File upload | no | no | yes |
+| `ORDERING` | 9 | Ordering | yes | yes | no |
+| `LINK` | 10 | Links | no | no | yes |
+| `WORD_BANK` | 11 | Word bank | yes | yes | no |
+| `STAR` | 12 | Star rating | yes | no | no |
+| `VIDEO_RECORDING` | 13 | Video recording | no | no | yes |
+| `THUMBS` | 14 | Thumbs up/down | no | no | no |
+| `MATCHING` | 15 | Matching | yes | yes | no |
+| `HOTSPOT` | 16 | Hotspot | yes | yes | no |
 
 ## Public API overview
 
@@ -163,11 +181,11 @@ Answer payload union (`src/question-answer-payload.ts`):
 
 - `QuestionAnswerPayload` and per-type payload interfaces (`RadioAnswerPayload`, `CheckboxAnswerPayload`, etc.)
 
-Serializer (`src/answer-serializer.ts`):
+Answer codecs (`src/answer-codecs.ts`):
 
-- `serializeExerciseAnswer(question, answer)`
-- `serializeExerciseAnswerMap(questions, answersByKey)`
-- `SerializedExerciseAnswer`
+- `toApiPayload(answerData, questionId)`: structured `AnswerData` to the flat `{ questionId, optionId?, answer? }` payload a submission sends
+- `fromApiPayload(questionTypeKey, payload, question)`: the reverse, for the API write path
+- `ApiPayload`
 
 ### 5) Form state and scoring constants
 
@@ -183,6 +201,24 @@ Scoring constants (`src/question-scoring-rules.ts`):
 - `ATTEMPT_SCORING_RULE`
 - `SHOW_CORRECT_ANSWERS_POLICY`
 
+### 6) Shuffled exercises
+
+Shuffle helpers (`src/seeded-random.ts`, `src/option-shuffle-safety.ts`):
+
+- `RandomSource`, `mulberry32(seed)`, `hashSeed(input)`, `shuffled(items, random)`
+- `isShuffleSafe({ options })`: false with fewer than two options, when any option refers to other options ("All of the above", "Both A and B"), or when every option contains a number and those first numbers run in ascending or descending order
+
+Student copy and answer key (`src/exercise-presentation.ts`):
+
+- `presentExercise(exercise, { randomizeQuestionOrder, randomizeOptionOrder, random? })`: the copy an enrolled student takes, with questions shuffled inside their section, options shuffled when safe, Ordering questions and Word bank chips scrambled, each question taking the `order` value of the slot it is shown in, and the answer key removed, plus the `presentedOrder` it used. `random` defaults to `Math.random`; pass `mulberry32(seed)` for a repeatable order.
+- `extractExerciseAnswerKey(questions)` and `applyExerciseAnswerKey(questions, key)`: the key removed from the student copy, and putting it back for the results screen.
+- `isQuestionReferential(title)`: questions that point at another question stay after the one written before them.
+
+Recorded order (`src/presented-order.ts`):
+
+- `PresentedOrder`, `parsePresentedOrder(value)`, `normalizePresentedOrder(order, questions)`
+- `applyPresentedOrder(questions, order)`, `getSeenPositions(questions, order)`
+
 ## Deterministic contract guarantees
 
 The following helpers are deterministic and should be treated as stable contracts:
@@ -191,7 +227,7 @@ The following helpers are deterministic and should be treated as stable contract
 - `getQuestionStateKey`
 - `getQuestionTypeById` / `getQuestionTypeId`
 - `getRendererForMode`
-- `serializeExerciseAnswer` / `serializeExerciseAnswerMap`
+- `toApiPayload`
 
 If given the same inputs, they always return the same outputs.
 
@@ -202,7 +238,7 @@ If given the same inputs, they always return the same outputs.
 ```ts
 import { getQuestionTypeById } from '@cio/question-types';
 
-const metadata = getQuestionTypeById(10);
+const metadata = getQuestionTypeById(9);
 // => { key: 'ORDERING', label: 'Ordering', ... }
 ```
 
@@ -239,10 +275,10 @@ const renderer = getRendererForMode(registry, QUESTION_TYPE_KEY.RADIO, 'view', f
 ### Serialize answers for API submission
 
 ```ts
-import { serializeExerciseAnswerMap } from '@cio/question-types';
+import { toApiPayload } from '@cio/question-types';
 
-const payload = serializeExerciseAnswerMap(questions, answersByKey);
-// => Array<{ questionId, optionId?, answer?, payload? }>
+const payload = toApiPayload({ type: 'RADIO', optionId: 12 }, 7);
+// => { questionId: 7, optionId: 12 }
 ```
 
 ### Create question form state

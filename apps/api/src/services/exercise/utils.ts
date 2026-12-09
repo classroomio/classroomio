@@ -109,6 +109,8 @@ export function buildExerciseUpdateFields(data: TExerciseUpdate): Partial<TExerc
   if (data.isUnlocked !== undefined) exerciseUpdate.isUnlocked = data.isUnlocked;
   if (data.dueBy !== undefined) exerciseUpdate.dueBy = data.dueBy || null;
   if (data.allowMultipleAttempts !== undefined) exerciseUpdate.allowMultipleAttempts = data.allowMultipleAttempts;
+  if (data.randomizeQuestionOrder !== undefined) exerciseUpdate.randomizeQuestionOrder = data.randomizeQuestionOrder;
+  if (data.randomizeOptionOrder !== undefined) exerciseUpdate.randomizeOptionOrder = data.randomizeOptionOrder;
   if (data.completionPolicy !== undefined) exerciseUpdate.completionPolicy = data.completionPolicy;
   if (data.passThreshold !== undefined) exerciseUpdate.passThreshold = data.passThreshold;
   if (data.sectionDisplayMode !== undefined) exerciseUpdate.sectionDisplayMode = data.sectionDisplayMode;

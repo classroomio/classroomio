@@ -897,3 +897,6 @@ export type CourseMemberCertificateEvents = Extract<
   InferResponseType<GetCourseMemberCertificateRequest>,
   { success: true }
 >['data']['events'];
+
+/** Which order a teacher reads a shuffled submission in: as written, or as the student saw it. */
+export type OrderView = 'authored' | 'seen';
