@@ -428,7 +428,7 @@ Every error body has one shape: `{ success: false, error, code }`, plus whicheve
 - Center: editor with syntax highlighting, autocomplete from the catalog, and `Cmd/Ctrl+Enter` to run.
 - Bottom: results table with row count, duration and a "capped at 1,000 rows" notice when hit; **Export CSV** runs the same query with the export limits, the same as `POST /public-api/v1/data/export` and the `export_data` MCP tool.
 - Examples menu with 6 starter queries (completion by course, overdue exercises, certificates expiring in 30 days, inactive learners, cohort progress, path completion).
-- States: empty (no query yet, examples shown), running (cancel button; it stops the request in the browser, and the server stops the query at its 5 s timeout because the dashboard proxy does not pass the abort on), error (code, message, caret at position, suggestions), timeout, row cap reached, no rows.
+- States: empty (no query yet, examples shown), running (cancel button: it stops waiting in the browser only; the server query ends at its 5 s timeout, 30 s for an export, and holds one org slot until then, because the dashboard runs on the SvelteKit Node adapter, which does not abort a proxied POST when the browser leaves. A server-side cancel endpoint is a possible follow-up and needs a shared store if the API scales out), error (code, message, caret at position, suggestions), timeout, row cap reached, no rows.
 - All copy through translation keys.
 
 ### API key dialog — `prototypes/data-query/api-key-scopes.html`
