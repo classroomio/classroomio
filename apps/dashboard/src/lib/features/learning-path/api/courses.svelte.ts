@@ -38,6 +38,7 @@ class PathCoursesApi extends BaseApiWithErrors {
         }),
       logContext: isPublished ? 'publishing course in learning path' : 'unpublishing course in learning path',
       onSuccess: (result) => {
+        learningPathApi.markCourseChanged();
         this.updateCourseInCurrentPath(course.courseId, {
           isPublished: Boolean(result.data.isPublished),
           slug: result.data.slug ?? null

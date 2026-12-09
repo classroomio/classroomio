@@ -49,6 +49,7 @@ export class LearningPathApi extends BaseApiWithErrors {
   private isPathDirty = $state(false);
   private inFlightPathRequests = new Map<string, Promise<LearningPathDetail | null>>();
   private pathRequestSeq = 0;
+  private courseChangeSeq = 0;
   private listedOrgId: string | null = null;
   private listPathsRequestSeq = 0;
   isNotFound = $state(false);
@@ -87,6 +88,7 @@ export class LearningPathApi extends BaseApiWithErrors {
     this.isForbidden = false;
     this.loadError = null;
 
+    const courseChangeSeqAtStart = this.courseChangeSeq;
     let fetchPromise = !this.isPathDirty ? this.inFlightPathRequests.get(pathId) : undefined;
     if (!fetchPromise) {
       fetchPromise = this.get(pathId);
@@ -100,6 +102,11 @@ export class LearningPathApi extends BaseApiWithErrors {
       // requests resolve for their caller but leave currentPath alone.
       if (this.pathRequestSeq !== navSeq) {
         return detail;
+      }
+
+      if (detail && this.courseChangeSeq !== courseChangeSeqAtStart) {
+        this.isPathDirty = true;
+        return this.ensurePath(pathId);
       }
 
       if (detail) {
@@ -150,6 +157,11 @@ export class LearningPathApi extends BaseApiWithErrors {
     ) {
       this.isPathDirty = true;
     }
+  }
+
+  /** Records a course change made from a path page, so a path detail requested before it is fetched again. */
+  markCourseChanged() {
+    this.courseChangeSeq += 1;
   }
 
   async refreshPath(pathId: string) {
