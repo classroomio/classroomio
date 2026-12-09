@@ -19,6 +19,18 @@ vi.mock('@cio/db/queries/organization', () => ({
   getOrganizationMemberRoleId: vi.fn()
 }));
 
+vi.mock('@cio/db/queries/course', () => ({
+  getCoursesByGroupIds: vi.fn()
+}));
+
+vi.mock('@api/services/course/compliance', () => ({
+  ensureComplianceEnrollmentRecordsForProfiles: vi.fn()
+}));
+
+vi.mock('@api/services/course/path-gate', () => ({
+  assertCourseAllowsDirectStudentAdd: vi.fn()
+}));
+
 vi.mock('@api/services/organization/student-activation', () => ({
   activateOrganizationStudent: vi.fn()
 }));
@@ -58,6 +70,9 @@ import {
 import { getCourseMemberIdByEmail } from '@cio/db/queries/course/people';
 import { getOrganizationMemberRoleId, getOrganizationMembersByNormalizedEmails } from '@cio/db/queries/organization';
 import { activateOrganizationStudent } from '@api/services/organization/student-activation';
+import { getCoursesByGroupIds } from '@cio/db/queries/course';
+import { ensureComplianceEnrollmentRecordsForProfiles } from '@api/services/course/compliance';
+import { assertCourseAllowsDirectStudentAdd } from '@api/services/course/path-gate';
 import {
   deleteCourseInvite,
   findActiveCourseInviteIdForEmail,
@@ -664,6 +679,12 @@ describe('enrollCourseStudentService', () => {
       vi.mocked(getGroupMemberIdByCourseAndProfile).mockResolvedValue(null);
       vi.mocked(linkPendingStudentGroupMembers).mockResolvedValue([]);
       vi.mocked(addCourseMemberService).mockResolvedValue({ id: MEMBER_ID } as never);
+      vi.mocked(getCoursesByGroupIds).mockResolvedValue([]);
+      vi.mocked(assertCourseAllowsDirectStudentAdd).mockResolvedValue(undefined);
+      vi.mocked(ensureComplianceEnrollmentRecordsForProfiles).mockResolvedValue({
+        createdCount: 0,
+        createdRecords: []
+      });
     });
 
     function expectNothingActivated() {
@@ -803,6 +824,53 @@ describe('enrollCourseStudentService', () => {
       });
       expect(getGroupMemberIdByCourseAndProfile).toHaveBeenCalledWith(COURSE_ID, STUDENT_PROFILE_ID);
       expect(addCourseMemberService).not.toHaveBeenCalled();
+      expect(ensureComplianceEnrollmentRecordsForProfiles).toHaveBeenCalledWith([COURSE_ID], [STUDENT_PROFILE_ID]);
+    });
+
+    it('creates compliance records for every course it links, not only this one', async () => {
+      vi.mocked(linkPendingStudentGroupMembers).mockResolvedValue([
+        { id: MEMBER_ID, groupId: 'group-this' },
+        { id: 'member-other', groupId: 'group-other' }
+      ] as never);
+      vi.mocked(getCoursesByGroupIds).mockResolvedValue([
+        { courseId: COURSE_ID, groupId: 'group-this' },
+        { courseId: 'course-other', groupId: 'group-other' }
+      ] as never);
+      vi.mocked(getGroupMemberIdByCourseAndProfile).mockResolvedValue(MEMBER_ID);
+
+      await enrollCourseStudentService(ORG_ID, ACTOR_ID, courseParam, activatePayload, principal);
+
+      expect(getCoursesByGroupIds).toHaveBeenCalledWith(['group-this', 'group-other']);
+      expect(ensureComplianceEnrollmentRecordsForProfiles).toHaveBeenCalledWith(
+        [COURSE_ID, 'course-other'],
+        [STUDENT_PROFILE_ID]
+      );
+    });
+
+    it('activates a member already in a course that has since become path-only', async () => {
+      vi.mocked(assertCourseAllowsDirectStudentAdd).mockRejectedValue(
+        new AppError('This course can only be accessed through a learning path', ErrorCodes.VALIDATION_ERROR, 400)
+      );
+      vi.mocked(getCourseMemberIdByEmail).mockResolvedValue(MEMBER_ID);
+      vi.mocked(getGroupMemberIdByCourseAndProfile).mockResolvedValue(MEMBER_ID);
+
+      const result = await enrollCourseStudentService(ORG_ID, ACTOR_ID, courseParam, activatePayload, principal);
+
+      expect(result).toMatchObject({ status: 'activated', memberId: MEMBER_ID });
+      expect(assertCourseAllowsDirectStudentAdd).not.toHaveBeenCalled();
+    });
+
+    it('refuses a path-only course for someone not in it, before activating anyone', async () => {
+      vi.mocked(assertCourseAllowsDirectStudentAdd).mockRejectedValue(
+        new AppError('This course can only be accessed through a learning path', ErrorCodes.VALIDATION_ERROR, 400)
+      );
+
+      await expect(
+        enrollCourseStudentService(ORG_ID, ACTOR_ID, courseParam, activatePayload, principal)
+      ).rejects.toMatchObject({ statusCode: 400 });
+
+      expect(assertCourseAllowsDirectStudentAdd).toHaveBeenCalledWith(COURSE_ID);
+      expectNothingActivated();
     });
 
     it('reports already_enrolled for an active student and repairs a course row left without their profile', async () => {

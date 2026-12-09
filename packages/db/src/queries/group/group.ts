@@ -61,13 +61,18 @@ export async function addGroupMembers(values: TNewGroupmember[], dbClient: DbOrT
 
 /**
  * Attaches `profileId` to the organization's student course memberships that were added by `email` before the
- * person had an account, and to their course grants. Skips a course where the profile is already a member.
+ * person had an account, and to their course grants, in one transaction. Skips a course where the profile is
+ * already a member, and links only the oldest row when one course holds the email in more than one letter case.
  * Returns the linked memberships.
  */
 export async function linkPendingStudentGroupMembers(
   input: { organizationId: string; email: string; profileId: string },
   dbClient: DbOrTxClient = db
 ): Promise<TGroupmember[]> {
+  if (dbClient === db) {
+    return db.transaction((tx) => linkPendingStudentGroupMembers(input, tx));
+  }
+
   try {
     const normalizedEmail = input.email.trim().toLowerCase();
     const organizationGroupIds = dbClient
@@ -78,10 +83,9 @@ export async function linkPendingStudentGroupMembers(
       .select({ groupId: schema.groupmember.groupId })
       .from(schema.groupmember)
       .where(eq(schema.groupmember.profileId, input.profileId));
-
-    const linked = await dbClient
-      .update(schema.groupmember)
-      .set({ profileId: input.profileId })
+    const pendingMemberIds = dbClient
+      .selectDistinctOn([schema.groupmember.groupId], { id: schema.groupmember.id })
+      .from(schema.groupmember)
       .where(
         and(
           isNull(schema.groupmember.profileId),
@@ -91,6 +95,12 @@ export async function linkPendingStudentGroupMembers(
           notInArray(schema.groupmember.groupId, profileGroupIds)
         )
       )
+      .orderBy(schema.groupmember.groupId, schema.groupmember.createdAt, schema.groupmember.id);
+
+    const linked = await dbClient
+      .update(schema.groupmember)
+      .set({ profileId: input.profileId })
+      .where(inArray(schema.groupmember.id, pendingMemberIds))
       .returning();
 
     if (linked.length > 0) {

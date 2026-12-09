@@ -3,7 +3,7 @@ import * as schema from '@db/schema';
 import { and, desc, eq, gt, isNull, or, sql } from 'drizzle-orm';
 
 import { User } from 'better-auth';
-import { db } from '@db/drizzle';
+import { db, type DbOrTxClient } from '@db/drizzle';
 import { markUserAndProfileEmailVerified } from '@db/queries/auth';
 import { linkPendingStudentGroupMembers } from '@db/queries/group';
 import { getInviteEnrollmentHandler } from '../invite-handler';
@@ -15,6 +15,25 @@ import {
 } from '@cio/utils/functions';
 
 const DEFAULT_STUDENT_ROLE_ID = ROLE.STUDENT;
+
+/**
+ * Links a student's email-only course memberships through the registered invite handler, which also creates their
+ * compliance records, or directly when no handler is registered in this process.
+ */
+async function linkStudentCourseMemberships(
+  tx: DbOrTxClient,
+  input: { organizationId: string; email: string; profileId: string }
+): Promise<void> {
+  const handler = getInviteEnrollmentHandler();
+
+  if (!handler) {
+    await linkPendingStudentGroupMembers(input, tx);
+
+    return;
+  }
+
+  await handler.enroll(tx, { ...input, courseIds: [], cohortIds: [], pathIds: [], roleId: ROLE.STUDENT });
+}
 
 /**
  * Ensure a user is a member of the given organization.
@@ -132,7 +151,7 @@ export async function ensureOrgMembership(
         await markUserAndProfileEmailVerified(userId, tx);
       }
 
-      if (hasResources && handler) {
+      if (handler && (hasResources || invite.roleId === ROLE.STUDENT)) {
         await handler.enroll(tx, {
           courseIds,
           cohortIds,
@@ -173,7 +192,7 @@ export async function ensureOrgMembership(
         .where(eq(schema.organizationmember.id, existingByEmail.id));
 
       if (finalRoleId === ROLE.STUDENT) {
-        await linkPendingStudentGroupMembers({ organizationId: orgId, email: emailLower, profileId: userId }, tx);
+        await linkStudentCourseMemberships(tx, { organizationId: orgId, email: emailLower, profileId: userId });
       }
     });
 

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@cio/db/queries/course', () => ({
+  getCoursesByGroupIds: vi.fn(),
   getOrgCourseGroups: vi.fn(),
   getEnrollOnlyInLearningPathCourses: vi.fn()
 }));
@@ -28,7 +29,7 @@ vi.mock('@cio/core/services/learning-path/enroll-profile-core', () => ({
   enrollProfileCore: vi.fn()
 }));
 
-import { getEnrollOnlyInLearningPathCourses, getOrgCourseGroups } from '@cio/db/queries/course';
+import { getCoursesByGroupIds, getEnrollOnlyInLearningPathCourses, getOrgCourseGroups } from '@cio/db/queries/course';
 import { enrollUsersInCourseGroups, linkPendingStudentGroupMembers } from '@cio/db/queries/group';
 import { ROLE } from '@cio/utils/constants';
 import { enrollOrganizationInviteUserCore } from '@cio/core/services/organization/invite-enrollment';
@@ -37,8 +38,11 @@ const tx = {} as never;
 const ORG_ID = 'org-1';
 const PROFILE_ID = 'profile-1';
 
-function enrollWithRole(roleId: number) {
+type TEnsureCompliance = Parameters<typeof enrollOrganizationInviteUserCore>[1]['ensureCompliance'];
+
+function enrollWithRole(roleId: number, ensureCompliance?: TEnsureCompliance) {
   return enrollOrganizationInviteUserCore(tx, {
+    ensureCompliance,
     courseIds: ['course-1'],
     cohortIds: [],
     pathIds: [],
@@ -68,6 +72,20 @@ describe('enrollOrganizationInviteUserCore', () => {
     expect(vi.mocked(linkPendingStudentGroupMembers).mock.invocationCallOrder[0]).toBeLessThan(
       vi.mocked(enrollUsersInCourseGroups).mock.invocationCallOrder[0]
     );
+  });
+
+  it('creates compliance records for the course rows it links', async () => {
+    const ensureCompliance = vi.fn().mockResolvedValue({ createdCount: 1, createdRecords: [{ id: 'record-1' }] });
+    vi.mocked(linkPendingStudentGroupMembers).mockResolvedValue([{ id: 'member-1', groupId: 'group-linked' }] as never);
+    vi.mocked(getCoursesByGroupIds).mockResolvedValue([
+      { courseId: 'course-linked', groupId: 'group-linked' }
+    ] as never);
+
+    const result = await enrollWithRole(ROLE.STUDENT, ensureCompliance);
+
+    expect(getCoursesByGroupIds).toHaveBeenCalledWith(['group-linked'], tx);
+    expect(ensureCompliance).toHaveBeenCalledWith(['course-linked'], [PROFILE_ID], tx);
+    expect(result.complianceRecords).toContainEqual({ id: 'record-1' });
   });
 
   it('never links course rows for a staff invite', async () => {

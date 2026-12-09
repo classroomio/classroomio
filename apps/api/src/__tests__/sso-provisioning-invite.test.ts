@@ -194,12 +194,24 @@ describe('ensureOrgMembership — invite acceptance', () => {
     expect(linkPendingStudentGroupMembers).not.toHaveBeenCalled();
   });
 
-  it('links course rows added by email when the invite grants no access of its own', async () => {
+  it('sends a student invite that grants no access through the handler, which links course rows added by email', async () => {
     queueSelects(invite({ metadata: {} }), { id: 7, profileId: null, email: 'learner@acme.test' });
 
     await ensureOrgMembership(USER_ID, 'Learner@Acme.test', ORG_ID);
 
-    expect(enroll).not.toHaveBeenCalled();
+    expect(enroll).toHaveBeenCalledWith(
+      tx,
+      expect.objectContaining({ courseIds: [], cohortIds: [], pathIds: [], profileId: USER_ID, roleId: ROLE.STUDENT })
+    );
+    expect(linkPendingStudentGroupMembers).not.toHaveBeenCalled();
+  });
+
+  it('links course rows directly when no handler is registered and the invite grants no access', async () => {
+    setInviteEnrollmentHandler(null as never);
+    queueSelects(invite({ metadata: {} }), { id: 7, profileId: null, email: 'learner@acme.test' });
+
+    await ensureOrgMembership(USER_ID, 'Learner@Acme.test', ORG_ID);
+
     expect(linkPendingStudentGroupMembers).toHaveBeenCalledWith(
       { organizationId: ORG_ID, email: 'learner@acme.test', profileId: USER_ID },
       tx
@@ -233,9 +245,14 @@ describe('ensureOrgMembership — invite acceptance', () => {
     await ensureOrgMembership(USER_ID, 'learner@acme.test', ORG_ID, ROLE.STUDENT);
 
     expect(state.updates).toEqual([{ set: expect.objectContaining({ profileId: USER_ID, roleId: ROLE.STUDENT }) }]);
-    expect(linkPendingStudentGroupMembers).toHaveBeenCalledWith(
-      { organizationId: ORG_ID, email: 'learner@acme.test', profileId: USER_ID },
-      tx
-    );
+    expect(enroll).toHaveBeenCalledWith(tx, {
+      organizationId: ORG_ID,
+      email: 'learner@acme.test',
+      profileId: USER_ID,
+      courseIds: [],
+      cohortIds: [],
+      pathIds: [],
+      roleId: ROLE.STUDENT
+    });
   });
 });

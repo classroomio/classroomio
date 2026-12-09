@@ -227,3 +227,32 @@ export async function setProfileFullnameIfUnset(
     throw new Error('Failed to set profile full name');
   }
 }
+
+/**
+ * Creates the profile of an auth user that has none, the way signup does: the email prefix as full name and a
+ * unique username. Leaves an existing profile untouched.
+ */
+export async function ensureProfileForAuthUser(
+  user: { id: string; email: string; emailVerified: boolean },
+  dbClient: DbOrTxClient = db
+): Promise<void> {
+  try {
+    const emailPrefix = user.email.split('@')[0] || 'user';
+    const verifiedAt = user.emailVerified ? new Date().toISOString() : undefined;
+
+    await dbClient
+      .insert(schema.profile)
+      .values({
+        id: user.id,
+        username: `${emailPrefix}${Date.now()}`,
+        fullname: emailPrefix,
+        email: user.email,
+        isEmailVerified: user.emailVerified,
+        verifiedAt
+      })
+      .onConflictDoNothing({ target: schema.profile.id });
+  } catch (error) {
+    console.error('ensureProfileForAuthUser error:', error);
+    throw new Error('Failed to create the account profile');
+  }
+}

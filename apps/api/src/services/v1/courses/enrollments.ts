@@ -1,5 +1,6 @@
 import { ROLE } from '@cio/utils/constants';
 import { getOrganizationMembersByNormalizedEmails } from '@cio/db/queries/organization';
+import { getCoursesByGroupIds } from '@cio/db/queries/course';
 import { getCourseMemberIdByEmail } from '@cio/db/queries/course/people';
 import { getGroupMemberIdByCourseAndProfile, linkPendingStudentGroupMembers } from '@cio/db/queries/group';
 import {
@@ -18,6 +19,8 @@ import type { TCreateEmailInviteResult } from '@api/services/course/invite';
 import { reserveCourseInviteCreation } from '@api/services/course/invite-rate-limit';
 import { captureLearnerInvited } from '@api/services/product-events';
 import { activateOrganizationStudent } from '@api/services/organization/student-activation';
+import { ensureComplianceEnrollmentRecordsForProfiles } from '@api/services/course/compliance';
+import { assertCourseAllowsDirectStudentAdd } from '@api/services/course/path-gate';
 import { addCourseMemberService } from './members';
 import {
   assertAutomationActor,
@@ -72,7 +75,8 @@ async function removeUnsentInvite(courseId: string, inviteId: string, actorId: s
  * Enrolls `email` as an active student, with an account and organization membership, so progress can be recorded
  * for them at once. Only an org admin may activate. Reports `activated` when this call made the student active and
  * `enrolled` or `already_enrolled` for someone who already was. Course rows added by email before the student had
- * an account are attached to it. `name` names a student this call activates. Never sends an invite; `sendEmail`
+ * an account are attached to it, with compliance records for them. A path-only course refuses someone who is not
+ * already in it, before anyone is activated. `name` names a student this call activates. Never sends an invite; `sendEmail`
  * only controls the course welcome email.
  */
 async function enrollActiveCourseStudent(
@@ -86,12 +90,24 @@ async function enrollActiveCourseStudent(
   await assertOrgAdmin(orgId, actorId);
 
   const { email } = input;
+  const courseMemberId = await getCourseMemberIdByEmail(params.courseId, email);
+
+  if (!courseMemberId) {
+    await assertCourseAllowsDirectStudentAdd(params.courseId);
+  }
+
   const profileId = input.profileId ?? (await activateOrganizationStudent(orgId, actorId, email, source, input.name));
   const activated = !input.profileId;
 
-  await linkPendingStudentGroupMembers({ organizationId: orgId, email, profileId });
-
+  const linkedMembers = await linkPendingStudentGroupMembers({ organizationId: orgId, email, profileId });
+  const linkedCourses = await getCoursesByGroupIds(linkedMembers.map((member) => member.groupId));
   const existingMemberId = await getGroupMemberIdByCourseAndProfile(params.courseId, profileId);
+  const linkedCourseIds = linkedCourses.map((course) => course.courseId);
+  const complianceCourseIds = [...new Set(existingMemberId ? [params.courseId, ...linkedCourseIds] : linkedCourseIds)];
+
+  if (complianceCourseIds.length > 0) {
+    await ensureComplianceEnrollmentRecordsForProfiles(complianceCourseIds, [profileId]);
+  }
 
   if (existingMemberId) {
     const status = activated ? ('activated' as const) : ('already_enrolled' as const);

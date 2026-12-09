@@ -7,7 +7,8 @@ vi.mock('@cio/db/auth', () => ({
 
 vi.mock('@cio/db/queries/organization', () => ({
   getActivePendingOrgInviteForEmail: vi.fn(),
-  getOrganizationMembersByNormalizedEmails: vi.fn()
+  getOrganizationMembersByNormalizedEmails: vi.fn(),
+  getUserOrgRolesMap: vi.fn()
 }));
 
 vi.mock('@cio/db/queries/auth', () => ({
@@ -22,7 +23,8 @@ import { ensureOrgMembership, findOrCreateUserByEmail } from '@cio/db/auth';
 import { setProfileFullnameIfUnset } from '@cio/db/queries/auth';
 import {
   getActivePendingOrgInviteForEmail,
-  getOrganizationMembersByNormalizedEmails
+  getOrganizationMembersByNormalizedEmails,
+  getUserOrgRolesMap
 } from '@cio/db/queries/organization';
 import { ROLE } from '@cio/utils/constants';
 import { ErrorCodes } from '@cio/utils/constants/error-codes';
@@ -52,6 +54,7 @@ describe('activateOrganizationStudent', () => {
     vi.resetAllMocks();
     importedRow('ready');
     vi.mocked(findOrCreateUserByEmail).mockResolvedValue({ userId: PROFILE_ID, created: true });
+    vi.mocked(getUserOrgRolesMap).mockResolvedValue({ [ORG_ID]: ROLE.STUDENT });
   });
 
   it('imports without email, creates the account and accepts the invite with the email left unverified', async () => {
@@ -125,6 +128,16 @@ describe('activateOrganizationStudent', () => {
     await activateOrganizationStudent(ORG_ID, ACTOR_ID, EMAIL, 'public_api', 'Maya Okafor');
 
     expect(setProfileFullnameIfUnset).toHaveBeenCalledWith(PROFILE_ID, 'Maya Okafor');
+  });
+
+  it('never names an account that also belongs to another organization', async () => {
+    importedRow('already_member');
+    memberProfiles(PROFILE_ID);
+    vi.mocked(getUserOrgRolesMap).mockResolvedValue({ [ORG_ID]: ROLE.STUDENT, 'other-org': ROLE.ADMIN });
+
+    await activateOrganizationStudent(ORG_ID, ACTOR_ID, EMAIL, 'public_api', 'Maya Okafor');
+
+    expect(setProfileFullnameIfUnset).not.toHaveBeenCalled();
   });
 
   it('refuses with 403 UPGRADE_REQUIRED when the plan has no seat left', async () => {

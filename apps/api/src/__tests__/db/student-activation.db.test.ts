@@ -187,6 +187,27 @@ describe.skipIf(!shouldRun)('activating API-enrolled students (database)', () =>
     expect(member.profileId).toBe(existingUser.id);
   });
 
+  it('activates a student whose email was added to the course twice in different letter case', async () => {
+    const email = studentEmail('twice');
+    const [upperRow] = await db
+      .insert(schema.groupmember)
+      .values({ groupId, email: email.toUpperCase(), roleId: ROLE.STUDENT })
+      .returning();
+    await db.insert(schema.groupmember).values({ groupId, email, roleId: ROLE.STUDENT });
+
+    const activated = await enroll(email, true);
+    const user = await findUser(email);
+    const rows = await db
+      .select()
+      .from(schema.groupmember)
+      .where(
+        and(eq(schema.groupmember.groupId, groupId), inArray(schema.groupmember.email, [email, email.toUpperCase()]))
+      );
+
+    expect(activated).toMatchObject({ status: 'activated', memberId: upperRow.id });
+    expect(rows.filter((row) => row.profileId === user.id)).toHaveLength(1);
+  });
+
   it('refuses a course tutor who asks to activate, creating no account', async () => {
     const email = studentEmail('tutor-attempt');
 

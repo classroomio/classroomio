@@ -2,7 +2,8 @@ import { ensureOrgMembership, findOrCreateUserByEmail } from '@cio/db/auth';
 import { setProfileFullnameIfUnset } from '@cio/db/queries/auth';
 import {
   getActivePendingOrgInviteForEmail,
-  getOrganizationMembersByNormalizedEmails
+  getOrganizationMembersByNormalizedEmails,
+  getUserOrgRolesMap
 } from '@cio/db/queries/organization';
 import type { TEventSource } from '@cio/core/services/posthog';
 import { ROLE } from '@cio/utils/constants';
@@ -41,6 +42,16 @@ async function getStudentProfileId(orgId: string, email: string): Promise<string
   return member?.profileId ?? null;
 }
 
+async function nameProfileIfOwnedByOrganization(orgId: string, profileId: string, fullname: string | undefined) {
+  if (!fullname) return;
+
+  const memberships = await getUserOrgRolesMap(profileId);
+  const belongsToOtherOrganization = Object.keys(memberships).some((memberOrgId) => memberOrgId !== orgId);
+  if (belongsToOtherOrganization) return;
+
+  await setProfileFullnameIfUnset(profileId, fullname);
+}
+
 async function getInvitedFullname(orgId: string, email: string): Promise<string | undefined> {
   const pending = await getActivePendingOrgInviteForEmail(orgId, email);
 
@@ -50,7 +61,8 @@ async function getInvitedFullname(orgId: string, email: string): Promise<string 
 /**
  * Makes `email` an active student of the organization without sending any email: adds them to the audience when
  * needed, which links an existing account, or creates a passwordless account and accepts its pending organization
- * invite. The profile takes `name`, else the name stored on the invite, unless it already has a name of its own.
+ * invite. The profile takes `name`, else the name stored on the invite, unless it already has a name of its own or
+ * also belongs to another organization.
  * Returns their profile id. Throws on staff emails, a full student plan, or when the membership cannot be linked.
  */
 export async function activateOrganizationStudent(
@@ -72,7 +84,7 @@ export async function activateOrganizationStudent(
   const linkedProfileId = await getStudentProfileId(orgId, email);
 
   if (linkedProfileId) {
-    if (fullname) await setProfileFullnameIfUnset(linkedProfileId, fullname);
+    await nameProfileIfOwnedByOrganization(orgId, linkedProfileId, fullname);
 
     return linkedProfileId;
   }
@@ -85,7 +97,7 @@ export async function activateOrganizationStudent(
     throw new AppError('Failed to activate the student. Try again', ErrorCodes.INTERNAL_ERROR, 500, 'email');
   }
 
-  if (fullname) await setProfileFullnameIfUnset(userId, fullname);
+  await nameProfileIfOwnedByOrganization(orgId, userId, fullname);
 
   return userId;
 }
