@@ -1,0 +1,96 @@
+---
+title: Data Query
+description: Query your organization's learning data with CIOQL, a read-only subset of SQL, and export the results as CSV.
+last_reviewed: '2026-12-09'
+---
+
+Data Query answers questions the dashboards don't, such as completion by course or certificates about to expire, with one read-only query. Every row belongs to your organization: courses, members, cohorts and learning paths of other organizations, child organizations included, are never visible.
+
+## Scopes and access
+
+| Scope | Reads |
+| --- | --- |
+| `data:read` | ids and non-personal columns: titles, statuses, progress, scores, dates |
+| `data:read:pii` | names, emails and avatars as well; it only works together with `data:read` |
+
+`public_api:*` does not include these scopes, so a full-access key cannot query data until someone grants `data:read`. The key creator must be an org admin at the time of every request. Zapier keys cannot query data.
+
+A query that names a column your key cannot read fails with `QUERY_COLUMN_FORBIDDEN` and the scope it needs. Columns are never dropped silently.
+
+## Endpoints
+
+| Endpoint | Does |
+| --- | --- |
+| `GET /data/schema` | Lists the datasets, their columns and join keys, with `readable: false` on columns your key cannot read |
+| `POST /data/query` | Runs one query and returns up to 1,000 rows |
+| `POST /data/export` | Runs one query and returns up to 50,000 rows as CSV |
+| `POST /data/export/link` | Checks one query and returns a link that downloads it as CSV |
+
+```bash
+curl -X POST https://api.classroomio.com/public-api/v1/data/query \
+  -H "Authorization: Bearer $CLASSROOMIO_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"query": "SELECT c.title, count(*) AS learners FROM enrollments e JOIN courses c ON c.course_id = e.course_id GROUP BY c.title ORDER BY learners DESC", "limit": 50}'
+```
+
+`/data/query` returns `columns`, `rows` (one array per row, in column order), `rowCount`, `truncated`, `durationMs` and `catalogVersion`. When `truncated` is `true`, more rows matched than the limit: filter, aggregate or export. Values are returned exactly as stored: text is never escaped or changed.
+
+## The language
+
+CIOQL is one `SELECT` over the datasets in the schema:
+
+- `SELECT` columns, `*`, aliases, arithmetic, `CASE WHEN`, the aggregates `count`, `count(DISTINCT …)`, `sum`, `avg`, `min` and `max`, and the functions `date_trunc`, `now`, `coalesce`, `lower`, `upper`, `round` and `extract`.
+- `FROM` one dataset, with up to 2 `JOIN` or `LEFT JOIN` on a shared key column such as `course_id` or `person_id`.
+- `WHERE` and `HAVING` with `= != < <= > >=`, `IN`, `BETWEEN`, `IS [NOT] NULL`, `LIKE` and `ILIKE` as a prefix (`'abc%'`) or contains (`'%abc%'`) match, `AND`, `OR`, `NOT` and `INTERVAL '30 days'`.
+- `GROUP BY` and `ORDER BY` on columns or select aliases, then `LIMIT` and `OFFSET`.
+
+Subqueries, `UNION`, window functions, casts, comments and anything that writes are refused.
+
+## Limits
+
+| Limit | Value |
+| --- | --- |
+| Query text | 10,000 characters |
+| Joins | 2 |
+| Selected columns | 50 |
+| `IN` list | 100 values |
+| Rows | 1,000 from `/data/query` (100 when the query sets no `LIMIT`), 50,000 from an export |
+| Time | 5 seconds for a query, 30 seconds for an export |
+| Running at once | 2 queries per organization |
+| Rate | 60 queries and 6 exports per minute per key; export link downloads count as exports |
+
+## Errors
+
+Errors use the usual [error format](/api/errors), with a `QUERY_` code and, where it helps, `line`, `column`, `expected`, `suggestions`, `limit`, `requiredScope` or `allowedKeys`. They never contain database messages.
+
+| Code | Status | When |
+| --- | --- | --- |
+| `QUERY_PARSE_ERROR` | 400 | The query is not valid CIOQL |
+| `QUERY_INVALID` | 400 | The query parses but does not make sense, such as comparing a number with text |
+| `QUERY_UNKNOWN_DATASET` | 400 | The dataset is not in the schema |
+| `QUERY_UNKNOWN_COLUMN` | 400 | The column is not in the dataset |
+| `QUERY_INVALID_JOIN` | 400 | The join is not on a key column both datasets have |
+| `QUERY_LIMIT_EXCEEDED` | 400 | A limit above was exceeded; `limit` names it |
+| `QUERY_COLUMN_FORBIDDEN` | 403 | A column needs a scope the key lacks; `requiredScope` names it |
+| `QUERY_TIMEOUT` | 422 | The query ran past its time limit; add a date filter or aggregate. It is not a server error, so clients should not retry it unchanged |
+| `QUERY_BUSY` | 429 | Two queries are already running; retry after `retryAfterSeconds` (also in the `Retry-After` header) |
+| `QUERY_UNAVAILABLE` | 503 | Data queries are unavailable for now; try again later |
+
+## CSV exports
+
+`/data/export` and export links return `text/csv` with every cell quoted. Two headers describe the file:
+
+- `CIO-Catalog-Version`: the catalog version, `v1`.
+- `CIO-Truncated`: `true` when more rows matched than the 50,000 the export returns.
+
+Text that a spreadsheet would run as a formula, because it starts with `=`, `+`, `-`, `@` (or their full-width forms), a tab or a line break, gets a tab in front of it in the CSV, so opening the file never runs it. Only CSV text is changed this way; numbers, and every value from `/data/query`, are returned as stored.
+
+## Export links
+
+`POST /data/export/link` checks the query and returns `{ url, expiresAt, catalogVersion }`. The link downloads the CSV without a key, so anyone holding it can use it:
+
+- It works once, within 10 minutes. A used, expired or unknown link returns the same 404.
+- The query runs when the link is opened, with the key's scopes at that moment. If the key was revoked, lost `data:read`, or its creator is no longer an org admin, the link returns 404.
+- Each download counts against the key's export rate limit and is logged with a hash of the query and the row count.
+
+The MCP `export_data` tool uses this endpoint, so the rows reach the user without passing through the model.
