@@ -72,6 +72,17 @@ exports[`public API learning path contracts > snapshots the generated JSON schem
               },
             ],
           },
+          "coverImageAlt": {
+            "anyOf": [
+              {
+                "type": "string",
+              },
+              {
+                "type": "null",
+              },
+            ],
+            "description": "Alt text for the cover image",
+          },
           "createdAt": {
             "anyOf": [
               {
@@ -98,10 +109,26 @@ exports[`public API learning path contracts > snapshots the generated JSON schem
           "description": {
             "type": "string",
           },
+          "durationMinutesOverride": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991,
+                "minimum": -9007199254740991,
+                "type": "integer",
+              },
+              {
+                "type": "null",
+              },
+            ],
+          },
           "id": {
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
             "type": "string",
+          },
+          "isPrivate": {
+            "description": "Hidden from the public catalog; reachable by invite link or staff only",
+            "type": "boolean",
           },
           "isPublished": {
             "type": "boolean",
@@ -135,14 +162,50 @@ exports[`public API learning path contracts > snapshots the generated JSON schem
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
             "type": "string",
           },
+          "overdueReminderEveryDays": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer",
+          },
+          "overdueReminderLimit": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer",
+          },
+          "pausedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+              },
+              {
+                "type": "null",
+              },
+            ],
+            "description": "When access was paused; null while learners can open the path",
+          },
           "publicId": {
             "description": "The 8-character id in the dashboard URL; accepted wherever pathId is.",
             "type": "string",
+          },
+          "reminderDaysBefore": {
+            "description": "Days before a due date when a reminder is sent",
+            "items": {
+              "maximum": 9007199254740991,
+              "minimum": -9007199254740991,
+              "type": "integer",
+            },
+            "type": "array",
           },
           "selfEnrollment": {
             "type": "boolean",
           },
           "sequentialUnlock": {
+            "type": "boolean",
+          },
+          "showAuthors": {
+            "type": "boolean",
+          },
+          "showDuration": {
             "type": "boolean",
           },
           "slug": {
@@ -193,6 +256,15 @@ exports[`public API learning path contracts > snapshots the generated JSON schem
           "sequentialUnlock",
           "selfEnrollment",
           "status",
+          "coverImageAlt",
+          "isPrivate",
+          "pausedAt",
+          "showAuthors",
+          "showDuration",
+          "durationMinutesOverride",
+          "reminderDaysBefore",
+          "overdueReminderEveryDays",
+          "overdueReminderLimit",
           "createdAt",
           "updatedAt",
         ],
@@ -314,7 +386,7 @@ exports[`public API learning path contracts > snapshots the generated JSON schem
           "type": "integer",
         },
         "courseIds": {
-          "description": "Course ids in path order.",
+          "description": "Ids of the courses learners see, in path order.",
           "items": {
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
@@ -323,6 +395,7 @@ exports[`public API learning path contracts > snapshots the generated JSON schem
           "type": "array",
         },
         "courses": {
+          "description": "Staff also get hidden and unpublished courses; members only get the ones they see",
           "items": {
             "additionalProperties": {},
             "properties": {
@@ -330,6 +403,74 @@ exports[`public API learning path contracts > snapshots the generated JSON schem
                 "format": "uuid",
                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                 "type": "string",
+              },
+              "coverImage": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                  },
+                  {
+                    "type": "null",
+                  },
+                ],
+                "description": "The course banner image",
+              },
+              "coverImageAlt": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                  },
+                  {
+                    "type": "null",
+                  },
+                ],
+                "description": "Alt text for the course banner; empty means decorative",
+              },
+              "dueDate": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                  },
+                  {
+                    "type": "null",
+                  },
+                ],
+                "description": "Set when dueKind is absolute",
+              },
+              "dueDays": {
+                "anyOf": [
+                  {
+                    "maximum": 9007199254740991,
+                    "minimum": -9007199254740991,
+                    "type": "integer",
+                  },
+                  {
+                    "type": "null",
+                  },
+                ],
+                "description": "Set when the due date is relative to enrolment or unlock",
+              },
+              "dueKind": {
+                "enum": [
+                  "none",
+                  "absolute",
+                  "relative_to_enrolment",
+                  "relative_to_unlock",
+                ],
+                "type": "string",
+              },
+              "estimatedMinutes": {
+                "anyOf": [
+                  {
+                    "maximum": 9007199254740991,
+                    "minimum": -9007199254740991,
+                    "type": "integer",
+                  },
+                  {
+                    "type": "null",
+                  },
+                ],
+                "description": "Course duration set by staff; null when estimated",
               },
               "exercisesCount": {
                 "maximum": 9007199254740991,
@@ -340,6 +481,23 @@ exports[`public API learning path contracts > snapshots the generated JSON schem
                 "format": "uuid",
                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                 "type": "string",
+              },
+              "isActive": {
+                "description": "False while the course is hidden from learners",
+                "type": "boolean",
+              },
+              "learnerPosition": {
+                "anyOf": [
+                  {
+                    "maximum": 9007199254740991,
+                    "minimum": -9007199254740991,
+                    "type": "integer",
+                  },
+                  {
+                    "type": "null",
+                  },
+                ],
+                "description": "1-based place among the courses learners see",
               },
               "learningPathId": {
                 "format": "uuid",
@@ -356,7 +514,93 @@ exports[`public API learning path contracts > snapshots the generated JSON schem
                 "minimum": -9007199254740991,
                 "type": "integer",
               },
+              "requiredExercise": {
+                "anyOf": [
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "id": {
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                        "type": "string",
+                      },
+                      "passThreshold": {
+                        "anyOf": [
+                          {
+                            "maximum": 9007199254740991,
+                            "minimum": -9007199254740991,
+                            "type": "integer",
+                          },
+                          {
+                            "type": "null",
+                          },
+                        ],
+                      },
+                      "title": {
+                        "type": "string",
+                      },
+                    },
+                    "required": [
+                      "id",
+                      "title",
+                      "passThreshold",
+                    ],
+                    "type": "object",
+                  },
+                  {
+                    "type": "null",
+                  },
+                ],
+              },
+              "requirement": {
+                "additionalProperties": false,
+                "description": "What counts as done for this course inside the path",
+                "properties": {
+                  "exerciseId": {
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                    "type": "string",
+                  },
+                  "kind": {
+                    "enum": [
+                      "course_completion",
+                      "progress",
+                      "exercise",
+                      "progress_and_exercise",
+                      "none",
+                    ],
+                    "type": "string",
+                  },
+                  "minProgressPercent": {
+                    "maximum": 9007199254740991,
+                    "minimum": -9007199254740991,
+                    "type": "integer",
+                  },
+                  "passThreshold": {
+                    "maximum": 9007199254740991,
+                    "minimum": -9007199254740991,
+                    "type": "integer",
+                  },
+                },
+                "required": [
+                  "kind",
+                ],
+                "type": "object",
+              },
+              "requirementNeedsAttention": {
+                "description": "The required exercise is no longer in the course; course completion is used instead",
+                "type": "boolean",
+              },
               "title": {
+                "type": "string",
+              },
+              "visibility": {
+                "description": "active when learners see it; hidden by staff; or course_unpublished when the course itself is not published",
+                "enum": [
+                  "active",
+                  "hidden",
+                  "course_unpublished",
+                ],
                 "type": "string",
               },
             },
@@ -366,6 +610,16 @@ exports[`public API learning path contracts > snapshots the generated JSON schem
               "courseId",
               "order",
               "title",
+              "isActive",
+              "visibility",
+              "learnerPosition",
+              "requirement",
+              "requirementNeedsAttention",
+              "requiredExercise",
+              "dueKind",
+              "dueDate",
+              "dueDays",
+              "estimatedMinutes",
             ],
             "type": "object",
           },
@@ -380,6 +634,17 @@ exports[`public API learning path contracts > snapshots the generated JSON schem
               "type": "null",
             },
           ],
+        },
+        "coverImageAlt": {
+          "anyOf": [
+            {
+              "type": "string",
+            },
+            {
+              "type": "null",
+            },
+          ],
+          "description": "Alt text for the cover image",
         },
         "createdAt": {
           "anyOf": [
@@ -407,10 +672,39 @@ exports[`public API learning path contracts > snapshots the generated JSON schem
         "description": {
           "type": "string",
         },
+        "durationMinutes": {
+          "anyOf": [
+            {
+              "maximum": 9007199254740991,
+              "minimum": -9007199254740991,
+              "type": "integer",
+            },
+            {
+              "type": "null",
+            },
+          ],
+          "description": "The override when set, else the sum of course durations",
+        },
+        "durationMinutesOverride": {
+          "anyOf": [
+            {
+              "maximum": 9007199254740991,
+              "minimum": -9007199254740991,
+              "type": "integer",
+            },
+            {
+              "type": "null",
+            },
+          ],
+        },
         "id": {
           "format": "uuid",
           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
           "type": "string",
+        },
+        "isPrivate": {
+          "description": "Hidden from the public catalog; reachable by invite link or staff only",
+          "type": "boolean",
         },
         "isPublished": {
           "type": "boolean",
@@ -444,14 +738,50 @@ exports[`public API learning path contracts > snapshots the generated JSON schem
           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
           "type": "string",
         },
+        "overdueReminderEveryDays": {
+          "maximum": 9007199254740991,
+          "minimum": -9007199254740991,
+          "type": "integer",
+        },
+        "overdueReminderLimit": {
+          "maximum": 9007199254740991,
+          "minimum": -9007199254740991,
+          "type": "integer",
+        },
+        "pausedAt": {
+          "anyOf": [
+            {
+              "type": "string",
+            },
+            {
+              "type": "null",
+            },
+          ],
+          "description": "When access was paused; null while learners can open the path",
+        },
         "publicId": {
           "description": "The 8-character id in the dashboard URL; accepted wherever pathId is.",
           "type": "string",
+        },
+        "reminderDaysBefore": {
+          "description": "Days before a due date when a reminder is sent",
+          "items": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer",
+          },
+          "type": "array",
         },
         "selfEnrollment": {
           "type": "boolean",
         },
         "sequentialUnlock": {
+          "type": "boolean",
+        },
+        "showAuthors": {
+          "type": "boolean",
+        },
+        "showDuration": {
           "type": "boolean",
         },
         "slug": {
@@ -466,6 +796,55 @@ exports[`public API learning path contracts > snapshots the generated JSON schem
         },
         "status": {
           "type": "string",
+        },
+        "tags": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "color": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                  },
+                  {
+                    "type": "null",
+                  },
+                ],
+              },
+              "groupId": {
+                "anyOf": [
+                  {
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                    "type": "string",
+                  },
+                  {
+                    "type": "null",
+                  },
+                ],
+              },
+              "id": {
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                "type": "string",
+              },
+              "name": {
+                "type": "string",
+              },
+              "slug": {
+                "type": "string",
+              },
+            },
+            "required": [
+              "id",
+              "name",
+              "slug",
+              "color",
+              "groupId",
+            ],
+            "type": "object",
+          },
+          "type": "array",
         },
         "totalStudents": {
           "maximum": 9007199254740991,
@@ -507,10 +886,21 @@ exports[`public API learning path contracts > snapshots the generated JSON schem
         "sequentialUnlock",
         "selfEnrollment",
         "status",
+        "coverImageAlt",
+        "isPrivate",
+        "pausedAt",
+        "showAuthors",
+        "showDuration",
+        "durationMinutesOverride",
+        "reminderDaysBefore",
+        "overdueReminderEveryDays",
+        "overdueReminderLimit",
         "createdAt",
         "updatedAt",
         "courseIds",
         "courses",
+        "tags",
+        "durationMinutes",
         "certificatesIssued",
         "totalStudents",
       ],
@@ -646,6 +1036,17 @@ exports[`public API learning path contracts > snapshots the generated JSON schem
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
             "type": "string",
           },
+          "nextDueAt": {
+            "anyOf": [
+              {
+                "type": "string",
+              },
+              {
+                "type": "null",
+              },
+            ],
+            "description": "Earliest due date among the courses this member has not finished",
+          },
           "profileEmail": {
             "anyOf": [
               {
@@ -685,6 +1086,80 @@ exports[`public API learning path contracts > snapshots the generated JSON schem
             "maximum": 9007199254740991,
             "minimum": -9007199254740991,
             "type": "integer",
+          },
+          "sources": {
+            "description": "Every way this member is enrolled; returned by the member list and detail",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "cohortId": {
+                  "anyOf": [
+                    {
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "type": "string",
+                    },
+                    {
+                      "type": "null",
+                    },
+                  ],
+                },
+                "cohortName": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                    },
+                    {
+                      "type": "null",
+                    },
+                  ],
+                },
+                "ruleId": {
+                  "anyOf": [
+                    {
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "type": "string",
+                    },
+                    {
+                      "type": "null",
+                    },
+                  ],
+                },
+                "ruleKind": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "COHORT",
+                        "ALL_LEARNERS",
+                      ],
+                      "type": "string",
+                    },
+                    {
+                      "type": "null",
+                    },
+                  ],
+                },
+                "source": {
+                  "enum": [
+                    "DIRECT",
+                    "INVITE_LINK",
+                    "SELF_ENROLL",
+                    "RULE",
+                  ],
+                  "type": "string",
+                },
+              },
+              "required": [
+                "source",
+                "ruleId",
+                "ruleKind",
+                "cohortId",
+                "cohortName",
+              ],
+              "type": "object",
+            },
+            "type": "array",
           },
           "startedAt": {
             "anyOf": [
@@ -863,11 +1338,37 @@ exports[`public API learning path contracts > snapshots the generated JSON schem
               "data": {
                 "additionalProperties": {},
                 "properties": {
+                  "coverImageAlt": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                      },
+                      {
+                        "type": "null",
+                      },
+                    ],
+                    "description": "Alt text for the cover image; empty means decorative",
+                  },
                   "id": {
                     "type": "string",
                   },
+                  "isPaused": {
+                    "description": "An admin paused the path; its courses cannot be opened through it",
+                    "type": "boolean",
+                  },
                   "name": {
                     "type": "string",
+                  },
+                  "nextDueAt": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                      },
+                      {
+                        "type": "null",
+                      },
+                    ],
+                    "description": "Earliest due date among the courses the learner has not finished",
                   },
                 },
                 "required": [
@@ -959,11 +1460,23 @@ exports[`public API learning path contracts > snapshots the generated JSON schem
                     "type": "null",
                   },
                 ],
+                "description": "When the course requirement in this path was met",
               },
               "courseId": {
                 "format": "uuid",
                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                 "type": "string",
+              },
+              "dueAt": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                  },
+                  {
+                    "type": "null",
+                  },
+                ],
+                "description": "When this course is due for the member; null without a due date",
               },
               "exercisesCompleted": {
                 "maximum": 9007199254740991,
@@ -1019,6 +1532,16 @@ exports[`public API learning path contracts > snapshots the generated JSON schem
               },
               "title": {
                 "type": "string",
+              },
+              "unlockedAt": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                  },
+                  {
+                    "type": "null",
+                  },
+                ],
               },
               "updatedAt": {
                 "anyOf": [
@@ -1161,6 +1684,17 @@ exports[`public API learning path contracts > snapshots the generated JSON schem
               "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
               "type": "string",
             },
+            "nextDueAt": {
+              "anyOf": [
+                {
+                  "type": "string",
+                },
+                {
+                  "type": "null",
+                },
+              ],
+              "description": "Earliest due date among the courses this member has not finished",
+            },
             "profileEmail": {
               "anyOf": [
                 {
@@ -1200,6 +1734,80 @@ exports[`public API learning path contracts > snapshots the generated JSON schem
               "maximum": 9007199254740991,
               "minimum": -9007199254740991,
               "type": "integer",
+            },
+            "sources": {
+              "description": "Every way this member is enrolled; returned by the member list and detail",
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "cohortId": {
+                    "anyOf": [
+                      {
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                        "type": "string",
+                      },
+                      {
+                        "type": "null",
+                      },
+                    ],
+                  },
+                  "cohortName": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                      },
+                      {
+                        "type": "null",
+                      },
+                    ],
+                  },
+                  "ruleId": {
+                    "anyOf": [
+                      {
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                        "type": "string",
+                      },
+                      {
+                        "type": "null",
+                      },
+                    ],
+                  },
+                  "ruleKind": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "COHORT",
+                          "ALL_LEARNERS",
+                        ],
+                        "type": "string",
+                      },
+                      {
+                        "type": "null",
+                      },
+                    ],
+                  },
+                  "source": {
+                    "enum": [
+                      "DIRECT",
+                      "INVITE_LINK",
+                      "SELF_ENROLL",
+                      "RULE",
+                    ],
+                    "type": "string",
+                  },
+                },
+                "required": [
+                  "source",
+                  "ruleId",
+                  "ruleKind",
+                  "cohortId",
+                  "cohortName",
+                ],
+                "type": "object",
+              },
+              "type": "array",
             },
             "startedAt": {
               "anyOf": [
@@ -1437,6 +2045,17 @@ exports[`public API learning path contracts > snapshots the generated JSON schem
                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                 "type": "string",
               },
+              "nextDueAt": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                  },
+                  {
+                    "type": "null",
+                  },
+                ],
+                "description": "Earliest due date among the courses this member has not finished",
+              },
               "profileEmail": {
                 "anyOf": [
                   {
@@ -1476,6 +2095,80 @@ exports[`public API learning path contracts > snapshots the generated JSON schem
                 "maximum": 9007199254740991,
                 "minimum": -9007199254740991,
                 "type": "integer",
+              },
+              "sources": {
+                "description": "Every way this member is enrolled; returned by the member list and detail",
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "cohortId": {
+                      "anyOf": [
+                        {
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "type": "string",
+                        },
+                        {
+                          "type": "null",
+                        },
+                      ],
+                    },
+                    "cohortName": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                        },
+                        {
+                          "type": "null",
+                        },
+                      ],
+                    },
+                    "ruleId": {
+                      "anyOf": [
+                        {
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "type": "string",
+                        },
+                        {
+                          "type": "null",
+                        },
+                      ],
+                    },
+                    "ruleKind": {
+                      "anyOf": [
+                        {
+                          "enum": [
+                            "COHORT",
+                            "ALL_LEARNERS",
+                          ],
+                          "type": "string",
+                        },
+                        {
+                          "type": "null",
+                        },
+                      ],
+                    },
+                    "source": {
+                      "enum": [
+                        "DIRECT",
+                        "INVITE_LINK",
+                        "SELF_ENROLL",
+                        "RULE",
+                      ],
+                      "type": "string",
+                    },
+                  },
+                  "required": [
+                    "source",
+                    "ruleId",
+                    "ruleKind",
+                    "cohortId",
+                    "cohortName",
+                  ],
+                  "type": "object",
+                },
+                "type": "array",
               },
               "startedAt": {
                 "anyOf": [
@@ -1793,6 +2486,12 @@ exports[`public API learning path contracts > snapshots the generated JSON schem
           "items": {
             "additionalProperties": false,
             "properties": {
+              "blockedCount": {
+                "description": "Students who used every attempt on the required exercise without passing",
+                "maximum": 9007199254740991,
+                "minimum": -9007199254740991,
+                "type": "integer",
+              },
               "certificatesAwarded": {
                 "maximum": 9007199254740991,
                 "minimum": -9007199254740991,
@@ -1832,6 +2531,22 @@ exports[`public API learning path contracts > snapshots the generated JSON schem
                 "minimum": -9007199254740991,
                 "type": "integer",
               },
+              "overdueCount": {
+                "description": "Students with this course unfinished and past its due date",
+                "maximum": 9007199254740991,
+                "minimum": -9007199254740991,
+                "type": "integer",
+              },
+              "requirementKind": {
+                "enum": [
+                  "course_completion",
+                  "progress",
+                  "exercise",
+                  "progress_and_exercise",
+                  "none",
+                ],
+                "type": "string",
+              },
               "title": {
                 "type": "string",
               },
@@ -1845,6 +2560,9 @@ exports[`public API learning path contracts > snapshots the generated JSON schem
               "inProgressCount",
               "droppedAfterPrevious",
               "completionRate",
+              "requirementKind",
+              "overdueCount",
+              "blockedCount",
             ],
             "type": "object",
           },
@@ -2001,6 +2719,17 @@ exports[`public API learning path contracts > snapshots the generated JSON schem
                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                 "type": "string",
               },
+              "nextDueAt": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                  },
+                  {
+                    "type": "null",
+                  },
+                ],
+                "description": "Earliest due date among the courses this member has not finished",
+              },
               "profileEmail": {
                 "anyOf": [
                   {
@@ -2040,6 +2769,80 @@ exports[`public API learning path contracts > snapshots the generated JSON schem
                 "maximum": 9007199254740991,
                 "minimum": -9007199254740991,
                 "type": "integer",
+              },
+              "sources": {
+                "description": "Every way this member is enrolled; returned by the member list and detail",
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "cohortId": {
+                      "anyOf": [
+                        {
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "type": "string",
+                        },
+                        {
+                          "type": "null",
+                        },
+                      ],
+                    },
+                    "cohortName": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                        },
+                        {
+                          "type": "null",
+                        },
+                      ],
+                    },
+                    "ruleId": {
+                      "anyOf": [
+                        {
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "type": "string",
+                        },
+                        {
+                          "type": "null",
+                        },
+                      ],
+                    },
+                    "ruleKind": {
+                      "anyOf": [
+                        {
+                          "enum": [
+                            "COHORT",
+                            "ALL_LEARNERS",
+                          ],
+                          "type": "string",
+                        },
+                        {
+                          "type": "null",
+                        },
+                      ],
+                    },
+                    "source": {
+                      "enum": [
+                        "DIRECT",
+                        "INVITE_LINK",
+                        "SELF_ENROLL",
+                        "RULE",
+                      ],
+                      "type": "string",
+                    },
+                  },
+                  "required": [
+                    "source",
+                    "ruleId",
+                    "ruleKind",
+                    "cohortId",
+                    "cohortName",
+                  ],
+                  "type": "object",
+                },
+                "type": "array",
               },
               "startedAt": {
                 "anyOf": [
@@ -2111,6 +2914,12 @@ exports[`public API learning path contracts > snapshots the generated JSON schem
               "minimum": -9007199254740991,
               "type": "integer",
             },
+            "overdueStudents": {
+              "description": "Students with at least one unfinished course past its due date",
+              "maximum": 9007199254740991,
+              "minimum": -9007199254740991,
+              "type": "integer",
+            },
             "pendingInvites": {
               "description": "Invited learners who have not joined; left out of every rate.",
               "maximum": 9007199254740991,
@@ -2132,6 +2941,7 @@ exports[`public API learning path contracts > snapshots the generated JSON schem
             "completionRate",
             "completedCount",
             "avgTimeToFinishDays",
+            "overdueStudents",
           ],
           "type": "object",
         },

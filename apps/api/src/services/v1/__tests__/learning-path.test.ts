@@ -31,7 +31,13 @@ const mocks = vi.hoisted(() => ({
   listLearningPathCertificatesService: vi.fn(),
   assembleLearningPathMemberCertificateRender: vi.fn(),
   generateCertificatePdf: vi.fn(),
-  generateCertificatePng: vi.fn()
+  generateCertificatePng: vi.fn(),
+  getLearningPathTagsByPathIds: vi.fn(),
+  updatePathCourseService: vi.fn(),
+  addPathEnrollmentRuleService: vi.fn(),
+  listPathEnrollmentRulesService: vi.fn(),
+  removePathEnrollmentRuleService: vi.fn(),
+  setLearningPathTagsService: vi.fn()
 }));
 
 vi.mock('@api/services/learning-path/learning-path', async (importOriginal) => {
@@ -44,6 +50,7 @@ vi.mock('@api/services/learning-path/learning-path', async (importOriginal) => {
     getLearningPathDetail: mocks.getLearningPathDetail,
     createLearningPathService: mocks.createLearningPathService,
     updateLearningPathService: mocks.updateLearningPathService,
+    updateLearningPathSettingsService: mocks.updateLearningPathService,
     deleteLearningPathService: mocks.deleteLearningPathService,
     getBulkPathEnrollmentStatus: mocks.getBulkPathEnrollmentStatus
   };
@@ -53,12 +60,25 @@ vi.mock('@api/services/learning-path/course-management', () => ({
   addCoursesToPathService: mocks.addCoursesToPathService,
   removeCourseFromPathService: mocks.removeCourseFromPathService,
   reorderPathCoursesService: mocks.reorderPathCoursesService,
-  listAddablePathCoursesService: mocks.listAddablePathCoursesService
+  listAddablePathCoursesService: mocks.listAddablePathCoursesService,
+  updatePathCourseService: mocks.updatePathCourseService
+}));
+
+vi.mock('@api/services/learning-path/enrollment-rules', () => ({
+  addPathEnrollmentRuleService: mocks.addPathEnrollmentRuleService,
+  listPathEnrollmentRulesService: mocks.listPathEnrollmentRulesService,
+  removePathEnrollmentRuleService: mocks.removePathEnrollmentRuleService
+}));
+
+vi.mock('@api/services/learning-path/tags', () => ({
+  setLearningPathTagsService: mocks.setLearningPathTagsService
 }));
 
 vi.mock('@api/services/learning-path/member-management', () => ({
   addPathMembersService: mocks.addPathMembersService,
   getPathMemberDetailService: mocks.getPathMemberDetailService,
+  listPathMembersService: (pathId: string, _userId: string, _orgRoles: unknown, options: unknown) =>
+    mocks.listLearningPathMembers(pathId, options),
   updatePathMemberRoleService: mocks.updatePathMemberRoleService,
   removePathMemberService: mocks.removePathMemberService,
   getPathAnalyticsService: mocks.getPathAnalyticsService
@@ -85,7 +105,8 @@ vi.mock('@cio/db/queries/learning-path', () => ({
   listLearningPathMembers: mocks.listLearningPathMembers,
   getMemberByPathAndProfile: mocks.getMemberByPathAndProfile,
   isTutorAssigned: mocks.isTutorAssigned,
-  getMemberById: mocks.getMemberById
+  getMemberById: mocks.getMemberById,
+  getLearningPathTagsByPathIds: mocks.getLearningPathTagsByPathIds
 }));
 
 vi.mock('@cio/db/queries/organization', () => ({
@@ -100,7 +121,11 @@ import {
   listLearningPathsService,
   removeCourseFromPublicApiPathService,
   reorderPublicApiPathCoursesService,
-  updatePublicApiLearningPathService
+  updatePublicApiLearningPathService,
+  updatePublicApiPathCourseService,
+  addPublicApiLearningPathEnrollmentRuleService,
+  removePublicApiLearningPathEnrollmentRuleService,
+  setPublicApiLearningPathTagsService
 } from '../learning-paths';
 import {
   addPublicApiLearningPathMembersService,
@@ -137,6 +162,9 @@ describe('v1 learning path services', () => {
     mocks.getOrganizationMemberRoleId.mockResolvedValue(ROLE.ADMIN);
     mocks.getMemberByPathAndProfile.mockResolvedValue(null);
     mocks.getMemberById.mockResolvedValue(STUDENT_MEMBER);
+    mocks.getLearningPathTagsByPathIds.mockImplementation(
+      async (pathIds: string[]) => new Map(pathIds.map((id) => [id, []]))
+    );
     mocks.getLearningPathDetail.mockImplementation(async () => {
       const courses = await mocks.listLearningPathCourses();
 
@@ -187,8 +215,8 @@ describe('v1 learning path services', () => {
 
   it('returns detail with ordered course ids and the dashboard counts', async () => {
     mocks.listLearningPathCourses.mockResolvedValue([
-      { id: 'pc-1', courseId: 'c-1', order: 0 },
-      { id: 'pc-2', courseId: 'c-2', order: 1 }
+      { id: 'pc-1', courseId: 'c-1', order: 0, visibility: 'active' },
+      { id: 'pc-2', courseId: 'c-2', order: 1, visibility: 'active' }
     ]);
 
     const result = await getLearningPathService(ORG_ID, 'actor-1', { pathId: PATH_ID });
@@ -197,6 +225,68 @@ describe('v1 learning path services', () => {
     expect(result.courseIds).toEqual(['c-1', 'c-2']);
     expect(result.courses).toHaveLength(2);
     expect(result).toMatchObject({ certificatesIssued: 0, totalStudents: 0 });
+  });
+
+  it('returns detail with the order learners see, keeping hidden courses for staff', async () => {
+    mocks.listLearningPathCourses.mockResolvedValue([
+      { id: 'pc-1', courseId: 'c-1', order: 0, visibility: 'active' },
+      { id: 'pc-2', courseId: 'c-2', order: 1, visibility: 'hidden' },
+      { id: 'pc-3', courseId: 'c-3', order: 2, visibility: 'active' }
+    ]);
+    mocks.getLearningPathTagsByPathIds.mockResolvedValue(new Map([[PATH_ID, [{ id: 't-1', name: 'Sales' }]]]));
+
+    const result = await getLearningPathService(ORG_ID, 'actor-1', { pathId: PATH_ID });
+
+    expect(result.courseIds).toEqual(['c-1', 'c-3']);
+    expect(result.courses).toHaveLength(3);
+    expect(result.tags).toEqual([{ id: 't-1', name: 'Sales' }]);
+  });
+
+  it('passes the v2 path settings through on update', async () => {
+    mocks.updateLearningPathService.mockResolvedValue({ id: PATH_ID, name: 'Renamed' });
+    const payload = { name: 'Renamed', isPaused: true, isPrivate: true, replacesCourseCertificates: true };
+
+    await updatePublicApiLearningPathService(ORG_ID, 'actor-1', { pathId: PATH_ID }, payload);
+
+    expect(mocks.updateLearningPathService).toHaveBeenCalledWith(PATH_ID, 'actor-1', payload, {
+      [ORG_ID]: ROLE.ADMIN
+    });
+  });
+
+  it('sets course rules, groups and tags on org paths only', async () => {
+    const courseId = '33333333-3333-3333-3333-333333333333';
+    const ruleId = '66666666-6666-6666-6666-666666666666';
+    const adminRoles = { [ORG_ID]: ROLE.ADMIN };
+    const coursePayload = { requirement: { kind: 'none' as const }, isActive: false };
+
+    await updatePublicApiPathCourseService(ORG_ID, 'actor-1', { pathId: PATH_ID, courseId }, coursePayload);
+    await addPublicApiLearningPathEnrollmentRuleService(
+      ORG_ID,
+      'actor-1',
+      { pathId: PATH_ID },
+      { kind: 'ALL_LEARNERS' }
+    );
+    await removePublicApiLearningPathEnrollmentRuleService(ORG_ID, 'actor-1', { pathId: PATH_ID, ruleId });
+    await setPublicApiLearningPathTagsService(ORG_ID, 'actor-1', { pathId: PATH_ID }, { tagIds: [] });
+
+    expect(mocks.updatePathCourseService).toHaveBeenCalledWith(PATH_ID, courseId, coursePayload, 'actor-1', adminRoles);
+    expect(mocks.addPathEnrollmentRuleService).toHaveBeenCalledWith(
+      PATH_ID,
+      { kind: 'ALL_LEARNERS' },
+      'actor-1',
+      adminRoles
+    );
+    expect(mocks.removePathEnrollmentRuleService).toHaveBeenCalledWith(PATH_ID, ruleId, 'actor-1', adminRoles);
+    expect(mocks.setLearningPathTagsService).toHaveBeenCalledWith(PATH_ID, { tagIds: [] }, 'actor-1', adminRoles);
+
+    mocks.resolveLearningPath.mockResolvedValue({ id: PATH_ID, organizationId: 'other-org' });
+
+    await expect(
+      updatePublicApiPathCourseService(ORG_ID, 'actor-1', { pathId: PATH_ID, courseId }, coursePayload)
+    ).rejects.toMatchObject({ code: ErrorCodes.LEARNING_PATH_NOT_FOUND, statusCode: 404 });
+    await expect(
+      setPublicApiLearningPathTagsService(ORG_ID, 'actor-1', { pathId: PATH_ID }, { tagIds: [] })
+    ).rejects.toMatchObject({ statusCode: 404 });
   });
 
   it('resolves a path by its 8-character short id', async () => {

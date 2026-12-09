@@ -5,6 +5,7 @@ import {
   getInviteLinkByTokenHash,
   incrementInviteLinkJoinCount,
   lockInviteLinkForAccept,
+  rotateInviteLinkToken,
   setInviteLinkRevoked,
   toInviteLinkColumns,
   type TInviteLinkTarget
@@ -171,7 +172,26 @@ export async function toggleInviteLinkForResource(
     await handler.assertCanEnableLink?.(resourceId);
   }
 
+  if (!isRevoked && handler.rotatesTokenOnEnable) {
+    const current = await fetchInviteLink({ resourceType, resourceId });
+    if (current && !current.isRevoked) return current;
+
+    return rotateInviteLink({ resourceType, resourceId });
+  }
+
   return toggleInviteLink({ target: { resourceType, resourceId }, isRevoked, profileId });
+}
+
+/** Re-enables a share link under a new token. */
+async function rotateInviteLink(target: TInviteLinkTarget, roleId: number = ROLE.STUDENT): Promise<InviteLinkResponse> {
+  const token = generateInviteToken();
+  const rotated = await rotateInviteLinkToken(target, roleId, { token, tokenHash: hashInviteToken(token) });
+
+  if (!rotated) {
+    throw new AppError('Invite link not found', ErrorCodes.NOT_FOUND, 404);
+  }
+
+  return toInviteLinkResponse(rotated);
 }
 
 export type InviteLinkPreviewResponse = {

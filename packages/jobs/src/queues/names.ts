@@ -46,6 +46,7 @@ export const JOB_NAMES = {
   notifications: {
     notifyCourseExercise: 'notify-course-exercise',
     sessionReminderScan: 'session-reminder-scan',
+    learningPathDueReminderScan: 'learning-path-due-reminder-scan',
     notifyCourseSessionUpdate: 'notify-course-session-update'
   },
   webhooks: {
@@ -72,6 +73,7 @@ export const JOB_NAMES = {
     memberActivityReconcile: 'member-activity-reconcile',
     learningPathProgressSync: 'learning-path-progress-sync',
     learningPathProgressReconcile: 'learning-path-progress-reconcile',
+    learningPathEnrollmentRuleSync: 'learning-path-enrollment-rule-sync',
     earlyAdopterClaimReminder: 'early-adopter-claim-reminder',
     instanceTelemetry: 'instance-telemetry',
     webhookRetention: 'webhook-retention',

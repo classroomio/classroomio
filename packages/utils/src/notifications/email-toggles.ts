@@ -69,6 +69,7 @@ export const EMAIL_TOGGLE_MAP = {
   newsfeedComment: 'newsfeed',
   quizAssigned: 'quizAssigned',
   cohortGoalReminder: 'cohortReminder',
+  learningPathCourseDue: 'cohortReminder',
   sessionReminder: 'session',
   sessionUpdated: 'session',
   studentCourseWelcome: 'enrollmentWelcome',

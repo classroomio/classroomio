@@ -1,79 +1,61 @@
 import { AppError, ErrorCodes } from '@api/utils/errors';
 import { db, type DbOrTxClient } from '@cio/db/drizzle';
-import {
-  getCourseIdsInPath,
-  getPathsContainingCourseForMember,
-  hasLiveNonPathGrant
-} from '@cio/db/queries/learning-path';
+import { getMemberPathLinksForCourse, hasLiveNonPathGrant } from '@cio/db/queries/learning-path';
 import { isCourseTeamMemberOrOrgAdmin } from '@cio/db/queries/group';
-import { unlockedCourses } from '@cio/core/services/learning-path/progress-sync';
+import { isCourseOpenInPath } from '@cio/core/services/learning-path/progress-sync';
 
 // Progress sync lives in core so the worker runs the same code; re-exported for API callers.
 export {
-  courseCompleteForPath,
   evaluatePathCompletion,
+  isCourseOpenInPath,
   syncCourseProgressInLearningPaths,
   syncPathProgressForMember,
-  unlockedCourses,
   type TPathCompletionResult,
   type TProgressSyncOptions
 } from '@cio/core/services/learning-path/progress-sync';
 
 /**
- * Asserts that a course is not locked for a student.
- * If the course is part of a sequential learning path that the student is enrolled in,
- * and the course is not yet unlocked, throws 403 COURSE_LOCKED.
- *
- * Exemptions:
- * 1. Course team members (ADMIN, TUTOR) and Org Admins are always exempt.
- * 2. If the user has a standalone grant (source !== 'LEARNING_PATH'), access is permitted.
- * 3. If any enrolled learning path containing the course has unlocked it (or has sequentialUnlock === false), access is permitted.
+ * Throws 403 unless a student may open a course they hold only through learning paths. Course team
+ * members, org admins, learners with any non-path grant, and learners whose paths do not link the
+ * course pass. Otherwise at least one of their paths must be unpaused, show the course and have it
+ * unlocked: `LEARNING_PATH_PAUSED`, `LEARNING_PATH_COURSE_HIDDEN` or `COURSE_LOCKED` says which
+ * rule blocked it.
  */
 export async function assertCourseNotLockedForStudent(
   courseId: string,
   profileId: string,
   dbClient: DbOrTxClient = db
 ): Promise<void> {
-  // 1. Check if user is a course team member or org admin
   const isTeam = await isCourseTeamMemberOrOrgAdmin(courseId, profileId, dbClient);
-  if (isTeam) {
-    return;
-  }
+  if (isTeam) return;
 
-  // 2. Find paths containing this course where the student is enrolled
-  const enrolledPaths = await getPathsContainingCourseForMember(courseId, profileId, dbClient);
-  if (enrolledPaths.length === 0) {
-    // Student is not enrolled in any learning path that contains this course
-    return;
-  }
+  const links = await getMemberPathLinksForCourse(courseId, profileId, dbClient);
+  if (links.length === 0) return;
 
-  // 3. Standalone grant bypass: any live non-learning-path grant (self-enroll,
-  // invite, cohort, import, …) is an independent enrollment, so it is not
-  // gated by another path's sequential unlock. A cohort learner who also
-  // joined a path keeps cohort access regardless of path progress.
   const hasStandaloneGrant = await hasLiveNonPathGrant(courseId, profileId, dbClient);
-  if (hasStandaloneGrant) {
-    return;
-  }
+  if (hasStandaloneGrant) return;
 
-  // 4. Check if AT LEAST ONE enrolled path has this course unlocked
-  let hasUnlockedAccess = false;
-
-  for (const path of enrolledPaths) {
-    if (!path.sequentialUnlock) {
-      hasUnlockedAccess = true;
-      break;
-    }
-
-    const courseIds = await getCourseIdsInPath(path.id, dbClient);
-    const unlocked = await unlockedCourses({ sequentialUnlock: true, courseIds }, profileId, dbClient);
-    if (unlocked.includes(courseId)) {
-      hasUnlockedAccess = true;
-      break;
+  for (const link of links) {
+    if (
+      !link.path.pausedAt &&
+      link.isVisible &&
+      (await isCourseOpenInPath(link.path, link.member, courseId, dbClient))
+    ) {
+      return;
     }
   }
 
-  if (!hasUnlockedAccess) {
-    throw new AppError('Course is locked — complete the previous course first', ErrorCodes.COURSE_LOCKED, 403);
+  if (links.every((link) => link.path.pausedAt)) {
+    throw new AppError('This learning path is paused', ErrorCodes.LEARNING_PATH_PAUSED, 403);
   }
+
+  if (links.every((link) => link.path.pausedAt || !link.isVisible)) {
+    throw new AppError(
+      'This course is not available in the learning path',
+      ErrorCodes.LEARNING_PATH_COURSE_HIDDEN,
+      403
+    );
+  }
+
+  throw new AppError('Course is locked — complete the previous course first', ErrorCodes.COURSE_LOCKED, 403);
 }

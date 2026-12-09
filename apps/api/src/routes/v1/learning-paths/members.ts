@@ -9,8 +9,10 @@ import {
 } from '@cio/utils/validation/public-api';
 import {
   addPublicApiLearningPathMembersService,
+  exportPublicApiLearningPathReportService,
   getPublicApiLearningPathBulkEnrollmentService,
   getPublicApiLearningPathMemberService,
+  getPublicApiLearningPathReportService,
   listPublicApiLearningPathMembersService,
   removePublicApiLearningPathMemberService,
   updatePublicApiLearningPathMemberRoleService
@@ -29,6 +31,7 @@ import {
   PathMemberDetailResponseSchema,
   PathMemberResponseSchema,
   PathMembersResponseSchema,
+  PathReportResponseSchema,
   learningPathForbiddenResponses,
   learningPathNotFoundResponse,
   pathMemberNotFoundResponse
@@ -269,6 +272,67 @@ export const v1LearningPathMembersRouter = new Hono()
         return c.json({ success: true, data: member }, 200);
       } catch (error) {
         return handlePublicApiError(c, error, 'Failed to remove learning path member');
+      }
+    }
+  )
+  .get(
+    '/:pathId/report',
+    describeRoute({
+      description: `One row per student and visible course: status, completion and due dates, overdue, blocked and enrollment source; ${PATH_TEAM_RULE}.`,
+      tags: [LEARNING_PATH_MEMBERS_TAG],
+      responses: {
+        200: {
+          description: 'Path report returned successfully',
+          content: { 'application/json': { schema: PathReportResponseSchema } }
+        },
+        401: errorResponses.unauthorized,
+        403: learningPathForbiddenResponses.teamRead,
+        404: learningPathNotFoundResponse
+      }
+    }),
+    validator('param', ZPublicApiLearningPathParam),
+    async (c) => {
+      try {
+        const orgId = c.get('orgId')!;
+        const actorId = c.get('actorId');
+        const params = c.req.valid('param');
+        const report = await getPublicApiLearningPathReportService(orgId, actorId, params);
+
+        return c.json({ success: true, data: report }, 200);
+      } catch (error) {
+        return handlePublicApiError(c, error, 'Failed to build the learning path report');
+      }
+    }
+  )
+  .get(
+    '/:pathId/report/export',
+    describeRoute({
+      description: `Download the learning path report as CSV, the same table as the dashboard export; ${PATH_TEAM_RULE}.`,
+      tags: [LEARNING_PATH_MEMBERS_TAG],
+      responses: {
+        200: {
+          description: 'CSV file',
+          content: { 'text/csv': { schema: { type: 'string' } } }
+        },
+        401: errorResponses.unauthorized,
+        403: learningPathForbiddenResponses.teamRead,
+        404: learningPathNotFoundResponse
+      }
+    }),
+    validator('param', ZPublicApiLearningPathParam),
+    async (c) => {
+      try {
+        const orgId = c.get('orgId')!;
+        const actorId = c.get('actorId');
+        const params = c.req.valid('param');
+        const file = await exportPublicApiLearningPathReportService(orgId, actorId, params);
+
+        return c.body(file.csv, 200, {
+          'Content-Type': `${file.mimeType}; charset=utf-8`,
+          'Content-Disposition': `attachment; filename="${file.fileName}"`
+        });
+      } catch (error) {
+        return handlePublicApiError(c, error, 'Failed to export the learning path report');
       }
     }
   );

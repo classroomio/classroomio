@@ -27,6 +27,7 @@ export * from './student-learning-path-welcome';
 export * from './student-learning-path-completion';
 export * from './student-learning-path-invite';
 export * from './cohort-goal-reminder';
+export * from './learning-path-course-due';
 export * from './quiz-assigned';
 export * from './session';
 export * from './submission-received';
@@ -58,6 +59,7 @@ import type { studentLearningPathWelcomeEmail } from './student-learning-path-we
 import type { studentLearningPathCompletionEmail } from './student-learning-path-completion';
 import type { studentLearningPathInviteEmail } from './student-learning-path-invite';
 import type { cohortGoalReminderEmail } from './cohort-goal-reminder';
+import type { learningPathCourseDueEmail } from './learning-path-course-due';
 import type { quizAssignedEmail } from './quiz-assigned';
 import type { sessionReminderEmail, sessionUpdatedEmail } from './session';
 import type { submissionReceivedEmail } from './submission-received';
@@ -105,6 +107,7 @@ export type EmailSchemas = {
   studentLearningPathCompletion: typeof studentLearningPathCompletionEmail.template.schema;
   studentLearningPathInvite: typeof studentLearningPathInviteEmail.template.schema;
   cohortGoalReminder: typeof cohortGoalReminderEmail.template.schema;
+  learningPathCourseDue: typeof learningPathCourseDueEmail.template.schema;
   quizAssigned: typeof quizAssignedEmail.template.schema;
   sessionReminder: typeof sessionReminderEmail.template.schema;
   sessionUpdated: typeof sessionUpdatedEmail.template.schema;

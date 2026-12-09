@@ -13,13 +13,18 @@ import {
   LEARNING_PATH_LIST_SORT_ORDERS,
   LEARNING_PATH_LIST_STATUS_FILTERS,
   LEARNING_PATH_MEMBER_STATUS,
-  ZLearningPathIdentifier
+  ZAddLearningPathEnrollmentRule,
+  ZLearningPathIdentifier,
+  ZUpdateLearningPath,
+  ZUpdateLearningPathCourse
 } from '../learning-path/learning-path';
 import { AUDIENCE_IMPORT_MAX_ROWS } from '../organization/audience-import';
 import { ZPublicApiCertificateFileFormat } from './course-certificate';
 import { ZPublicApiPaginationQuery } from './pagination';
 
 export const PUBLIC_API_LEARNING_PATH_MEMBERS_MAX = AUDIENCE_IMPORT_MAX_ROWS;
+
+const updatableSettings = ZUpdateLearningPath.shape;
 
 export const ZPublicApiLearningPathId = ZLearningPathIdentifier.describe(
   'The path UUID, or the 8-character id in its dashboard URL.'
@@ -95,7 +100,34 @@ export const ZPublicApiUpdateLearningPath = z
     certificate: ZLearningPathCertificateConfig.optional().describe(
       'Replaces the stored certificate settings whole. Needs a plan with certificates.'
     ),
-    landingPage: ZLandingPage.optional()
+    landingPage: ZLandingPage.optional(),
+    coverImageAlt: updatableSettings.coverImageAlt.describe('Alt text for the cover image; null clears it'),
+    isPrivate: updatableSettings.isPrivate.describe(
+      'Hide the path from the public catalog; learners join only through an invite link or staff'
+    ),
+    isPaused: updatableSettings.isPaused.describe(
+      'Pause access: members keep their progress but cannot open the path or its courses until it is resumed'
+    ),
+    showAuthors: updatableSettings.showAuthors.describe('Show each course author to learners'),
+    showDuration: updatableSettings.showDuration.describe('Show the path and course durations to learners'),
+    durationMinutesOverride: updatableSettings.durationMinutesOverride.describe(
+      'Total path duration in minutes shown instead of the sum of course durations; null uses the sum'
+    ),
+    reminderDaysBefore: updatableSettings.reminderDaysBefore.describe(
+      'Days before a course due date when a reminder email is sent, e.g. [7, 1]; an empty list sends none'
+    ),
+    overdueReminderEveryDays: updatableSettings.overdueReminderEveryDays.describe(
+      'Days between reminder emails once a course is overdue'
+    ),
+    overdueReminderLimit: updatableSettings.overdueReminderLimit.describe(
+      'How many overdue reminders are sent per course; 0 sends none'
+    ),
+    replacesCourseCertificates: z
+      .boolean()
+      .optional()
+      .describe(
+        'When the path certificate is enabled, learners who finish a course inside this path get only the path certificate. Kept when certificate is replaced without it.'
+      )
   })
   .refine((data) => Object.values(data).some((value) => value !== undefined), {
     message: 'No fields to update'
@@ -119,7 +151,13 @@ export const ZPublicApiPathMembersQuery = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(20),
   search: z.string().trim().optional().describe('Matches name or email.'),
   roleId: z.coerce.number().int().optional().describe('2 = tutor, 3 = student'),
-  status: z.enum(LEARNING_PATH_MEMBER_STATUS).optional()
+  status: z.enum(LEARNING_PATH_MEMBER_STATUS).optional(),
+  overdue: z.stringbool().optional().describe('true returns only members with a course past its due date'),
+  source: z
+    .enum(['DIRECT', 'INVITE_LINK', 'SELF_ENROLL', 'RULE'])
+    .optional()
+    .describe('Only members enrolled this way; RULE means through an enrolled group'),
+  ruleId: z.string().uuid().optional().describe('Only members enrolled through this group')
 });
 export type TPublicApiPathMembersQuery = z.infer<typeof ZPublicApiPathMembersQuery>;
 
@@ -189,7 +227,11 @@ export const ZPublicApiLearningPathBulkEnrollmentQuery = z.object({
 export type TPublicApiLearningPathBulkEnrollmentQuery = z.infer<typeof ZPublicApiLearningPathBulkEnrollmentQuery>;
 
 export const ZPublicApiSetLearningPathInviteLinkRevoked = z.object({
-  isRevoked: z.boolean().describe('true disables the link, false re-enables it. The link keeps the same URL.')
+  isRevoked: z
+    .boolean()
+    .describe(
+      'true disables the link. false re-enables a disabled link under a new URL, and the old URL stops working; an active link is returned unchanged.'
+    )
 });
 export type TPublicApiSetLearningPathInviteLinkRevoked = z.infer<typeof ZPublicApiSetLearningPathInviteLinkRevoked>;
 
@@ -204,3 +246,20 @@ export const ZPublicApiDownloadLearningPathCertificateQuery = z.object({
 export type TPublicApiDownloadLearningPathCertificateQuery = z.infer<
   typeof ZPublicApiDownloadLearningPathCertificateQuery
 >;
+
+export const ZPublicApiUpdateLearningPathCourse = ZUpdateLearningPathCourse;
+export type TPublicApiUpdateLearningPathCourse = z.infer<typeof ZPublicApiUpdateLearningPathCourse>;
+
+export const ZPublicApiAddLearningPathEnrollmentRule = ZAddLearningPathEnrollmentRule;
+export type TPublicApiAddLearningPathEnrollmentRule = z.infer<typeof ZPublicApiAddLearningPathEnrollmentRule>;
+
+export const ZPublicApiLearningPathEnrollmentRuleParam = z.object({
+  pathId: ZPublicApiLearningPathId,
+  ruleId: z.string().uuid()
+});
+export type TPublicApiLearningPathEnrollmentRuleParam = z.infer<typeof ZPublicApiLearningPathEnrollmentRuleParam>;
+
+export const ZPublicApiSetLearningPathTags = z.object({
+  tagIds: z.array(z.uuid()).max(100).describe('The full list of org tag ids; an empty list clears the tags')
+});
+export type TPublicApiSetLearningPathTags = z.infer<typeof ZPublicApiSetLearningPathTags>;

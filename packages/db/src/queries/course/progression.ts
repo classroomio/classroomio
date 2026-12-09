@@ -58,21 +58,34 @@ export function submissionMeetsCompletionPolicySql(
   submissionAlias: SubmissionAlias
 ): SQL<boolean> {
   const exercise = sql.raw(exerciseAlias);
-  const submission = sql.raw(submissionAlias);
 
   return sql<boolean>`(
     ${exercise}.completion_policy != 'passed'
-    OR (
-      ${submission}.grading_state = 'completed'
-      AND (
-        SELECT CASE
-          WHEN COALESCE(SUM(question.points), 0) <= 0 THEN false
-          ELSE ROUND((${submission}.total::numeric / SUM(question.points)::numeric) * 100)
-            >= COALESCE(${exercise}.pass_threshold, 100)
-        END
-        FROM ${schema.question}
-        WHERE question.exercise_id = ${exercise}.id
-      )
+    OR ${submissionScoreReachesSql(exerciseAlias, submissionAlias, sql`COALESCE(${exercise}.pass_threshold, 100)`)}
+  )`;
+}
+
+/**
+ * Whether one graded submission scored at least `thresholdPercent` of its exercise's points. An
+ * exercise with no points never passes. Embed where both tables are in scope under the aliases.
+ */
+export function submissionScoreReachesSql(
+  exerciseAlias: ExerciseAlias,
+  submissionAlias: SubmissionAlias,
+  thresholdPercent: SQL
+): SQL<boolean> {
+  const exercise = sql.raw(exerciseAlias);
+  const submission = sql.raw(submissionAlias);
+
+  return sql<boolean>`(
+    ${submission}.grading_state = 'completed'
+    AND (
+      SELECT CASE
+        WHEN COALESCE(SUM(question.points), 0) <= 0 THEN false
+        ELSE ROUND((${submission}.total::numeric / SUM(question.points)::numeric) * 100) >= ${thresholdPercent}
+      END
+      FROM ${schema.question}
+      WHERE question.exercise_id = ${exercise}.id
     )
   )`;
 }

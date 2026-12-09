@@ -4,6 +4,14 @@ import { ROLE } from '@cio/utils/constants';
 
 import { isAllowedHref } from '../shared';
 
+import {
+  LEARNING_PATH_DUE_KINDS,
+  LEARNING_PATH_REQUIREMENT_KINDS,
+  requirementNeedsExercise,
+  requirementNeedsProgress,
+  type TLearningPathCourseRequirement
+} from '../../functions/learning-path-course-rules';
+
 import { ZLearningPathCertificateConfig } from './certificate';
 import { ZLandingPage } from './landing-page';
 
@@ -53,8 +61,21 @@ export const ZUpdateLearningPath = z.object({
     })
     .nullable()
     .optional(),
+  coverImageAlt: z.string().trim().max(300).nullable().optional(),
   welcomeEmailMessage: z.string().max(20000).nullish(),
   isPublished: z.boolean().optional(),
+  isPrivate: z.boolean().optional(),
+  isPaused: z.boolean().optional(),
+  showAuthors: z.boolean().optional(),
+  showDuration: z.boolean().optional(),
+  durationMinutesOverride: z.number().int().min(1).max(100_000).nullable().optional(),
+  reminderDaysBefore: z
+    .array(z.number().int().min(1).max(365))
+    .max(10)
+    .transform((days) => [...new Set(days)].sort((left, right) => right - left))
+    .optional(),
+  overdueReminderEveryDays: z.number().int().min(1).max(90).optional(),
+  overdueReminderLimit: z.number().int().min(0).max(52).optional(),
   cost: z.number().int().min(0).optional(),
   currency: z.enum(['NGN', 'USD']).optional(),
   sequentialUnlock: z.boolean().optional(),
@@ -64,6 +85,31 @@ export const ZUpdateLearningPath = z.object({
   courseOrderSetAt: z.string().datetime().nullable().optional()
 });
 export type TUpdateLearningPath = z.infer<typeof ZUpdateLearningPath>;
+
+/**
+ * Path settings an automation key (MCP) may change: everything on the Settings page except
+ * publishing and price, plus the certificate choice. The certificate choice is merged into the
+ * stored certificate settings rather than replacing them.
+ */
+export const ZUpdateLearningPathSettings = ZUpdateLearningPath.pick({
+  name: true,
+  description: true,
+  coverImage: true,
+  coverImageAlt: true,
+  sequentialUnlock: true,
+  selfEnrollment: true,
+  isPrivate: true,
+  isPaused: true,
+  showAuthors: true,
+  showDuration: true,
+  durationMinutesOverride: true,
+  reminderDaysBefore: true,
+  overdueReminderEveryDays: true,
+  overdueReminderLimit: true
+})
+  .extend({ replacesCourseCertificates: z.boolean().optional() })
+  .refine((data) => Object.values(data).some((value) => value !== undefined), { message: 'No fields to update' });
+export type TUpdateLearningPathSettings = z.infer<typeof ZUpdateLearningPathSettings>;
 
 export const ZAddLearningPathCourse = z
   .object({
@@ -80,6 +126,70 @@ export const ZReorderLearningPathCourses = z.object({
 });
 export type TReorderLearningPathCourses = z.infer<typeof ZReorderLearningPathCourses>;
 
+/**
+ * A slot's completion requirement. Fields a kind does not use are dropped, so the stored value only
+ * holds what the admin chose.
+ */
+export const ZLearningPathCourseRequirement = z
+  .object({
+    kind: z.enum(LEARNING_PATH_REQUIREMENT_KINDS),
+    minProgressPercent: z.number().int().min(1).max(100).optional(),
+    exerciseId: z.string().uuid().optional(),
+    passThreshold: z.number().int().min(1).max(100).optional()
+  })
+  .superRefine((requirement, ctx) => {
+    if (requirementNeedsProgress(requirement.kind) && requirement.minProgressPercent == null) {
+      ctx.addIssue({ code: 'custom', path: ['minProgressPercent'], message: 'minProgressPercent is required' });
+    }
+
+    if (requirementNeedsExercise(requirement.kind) && !requirement.exerciseId) {
+      ctx.addIssue({ code: 'custom', path: ['exerciseId'], message: 'exerciseId is required' });
+    }
+  })
+  .transform((requirement): TLearningPathCourseRequirement => {
+    const needsProgress = requirementNeedsProgress(requirement.kind);
+    const needsExercise = requirementNeedsExercise(requirement.kind);
+
+    return {
+      kind: requirement.kind,
+      ...(needsProgress ? { minProgressPercent: requirement.minProgressPercent } : {}),
+      ...(needsExercise ? { exerciseId: requirement.exerciseId } : {}),
+      ...(needsExercise && requirement.passThreshold != null ? { passThreshold: requirement.passThreshold } : {})
+    };
+  });
+
+/**
+ * Per-course settings inside one path: requirement, due date and whether learners see it. A due
+ * date or day count is only accepted together with the `dueKind` that uses it.
+ */
+export const ZUpdateLearningPathCourse = z
+  .object({
+    requirement: ZLearningPathCourseRequirement.optional(),
+    isActive: z.boolean().optional(),
+    dueKind: z.enum(LEARNING_PATH_DUE_KINDS).optional(),
+    dueDate: z.string().datetime({ offset: true }).nullable().optional(),
+    dueDays: z.number().int().min(1).max(3650).nullable().optional()
+  })
+  .superRefine((data, ctx) => {
+    if (Object.values(data).every((value) => value === undefined)) {
+      ctx.addIssue({ code: 'custom', message: 'No fields to update' });
+    }
+
+    if ((data.dueDate !== undefined || data.dueDays !== undefined) && !data.dueKind) {
+      ctx.addIssue({ code: 'custom', path: ['dueKind'], message: 'dueKind is required with dueDate or dueDays' });
+    }
+
+    if (data.dueKind === 'absolute' && !data.dueDate) {
+      ctx.addIssue({ code: 'custom', path: ['dueDate'], message: 'dueDate is required for an absolute due date' });
+    }
+
+    if ((data.dueKind === 'relative_to_enrolment' || data.dueKind === 'relative_to_unlock') && !data.dueDays) {
+      ctx.addIssue({ code: 'custom', path: ['dueDays'], message: 'dueDays is required for a relative due date' });
+    }
+  });
+export type TUpdateLearningPathCourse = z.infer<typeof ZUpdateLearningPathCourse>;
+export type TUpdateLearningPathCourseInput = z.input<typeof ZUpdateLearningPathCourse>;
+
 export const ZEnrollInLearningPath = z.object({}).optional();
 export type TEnrollInLearningPath = z.infer<typeof ZEnrollInLearningPath>;
 
@@ -88,7 +198,11 @@ export const ZPathMembersQuery = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(20),
   status: z.enum(['NOT_STARTED', 'IN_PROGRESS', 'COMPLETED']).optional(),
   roleId: z.coerce.number().int().optional(),
-  search: z.string().optional()
+  search: z.string().optional(),
+  /** Only members with a course past its due date. */
+  overdue: z.stringbool().optional(),
+  source: z.enum(['DIRECT', 'INVITE_LINK', 'SELF_ENROLL', 'RULE']).optional(),
+  ruleId: z.string().uuid().optional()
 });
 export type TPathMembersQuery = z.infer<typeof ZPathMembersQuery>;
 
@@ -141,7 +255,9 @@ export const ZPublicLearningPathsQuery = z.object({
   organizationId: z.string().uuid(),
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
-  search: z.string().optional()
+  search: z.string().optional(),
+  /** Comma-separated tag slugs; a path matches when it carries any of them. */
+  tags: z.string().trim().optional()
 });
 export type TPublicLearningPathsQuery = z.infer<typeof ZPublicLearningPathsQuery>;
 
@@ -190,3 +306,43 @@ export const ZLearningPathCertificateDownloadRequest = z.object({
   previewMode: z.boolean().optional()
 });
 export type TLearningPathCertificateDownloadRequest = z.infer<typeof ZLearningPathCertificateDownloadRequest>;
+
+export const LEARNING_PATH_ENROLLMENT_RULE_KINDS = ['COHORT', 'ALL_LEARNERS'] as const;
+export type TLearningPathEnrollmentRuleKindValue = (typeof LEARNING_PATH_ENROLLMENT_RULE_KINDS)[number];
+
+/**
+ * Enrols a group in a path: a cohort (current and future students) or every student of the org.
+ * Welcome emails default on for a cohort and off for all learners.
+ */
+export const ZAddLearningPathEnrollmentRule = z
+  .object({
+    kind: z
+      .enum(LEARNING_PATH_ENROLLMENT_RULE_KINDS)
+      .describe('COHORT enrols a cohort and keeps it in sync; ALL_LEARNERS enrols every student in the org'),
+    cohortId: z.string().uuid().optional().describe('Required for COHORT, not allowed for ALL_LEARNERS'),
+    sendWelcomeEmail: z
+      .boolean()
+      .optional()
+      .describe('Email people when the group enrols them; defaults to true for a cohort and false for all learners')
+  })
+  .superRefine((rule, ctx) => {
+    if (rule.kind === 'COHORT' && !rule.cohortId) {
+      ctx.addIssue({ code: 'custom', path: ['cohortId'], message: 'cohortId is required for a cohort' });
+    }
+
+    if (rule.kind === 'ALL_LEARNERS' && rule.cohortId) {
+      ctx.addIssue({ code: 'custom', path: ['cohortId'], message: 'cohortId is only allowed for a cohort' });
+    }
+  });
+export type TAddLearningPathEnrollmentRule = z.infer<typeof ZAddLearningPathEnrollmentRule>;
+
+export const ZLearningPathEnrollmentRuleParam = z.object({
+  pathId: ZLearningPathIdentifier,
+  ruleId: z.string().uuid()
+});
+export type TLearningPathEnrollmentRuleParam = z.infer<typeof ZLearningPathEnrollmentRuleParam>;
+
+export const ZSetLearningPathTags = z.object({
+  tagIds: z.array(z.uuid()).max(100)
+});
+export type TSetLearningPathTags = z.infer<typeof ZSetLearningPathTags>;

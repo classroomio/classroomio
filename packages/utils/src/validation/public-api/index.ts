@@ -8,6 +8,7 @@ export * from './organization-overview-responses';
 export * from './section-query';
 export * from './asset';
 export * from './image';
+export * from './invite-link-responses';
 export * from './audience';
 export * from './audience-responses';
 export * from './cohort';

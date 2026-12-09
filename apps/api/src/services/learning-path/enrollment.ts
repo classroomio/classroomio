@@ -27,6 +27,10 @@ export async function enrollInLearningPath(pathId: string, profileId: string): P
       throw new AppError('Learning path is not published', ErrorCodes.PATH_NOT_PUBLISHED, 400);
     }
 
+    if (path.isPrivate) {
+      throw new AppError('This learning path is joined through its share link', ErrorCodes.FORBIDDEN, 403);
+    }
+
     if (!path.selfEnrollment) {
       throw new AppError('Self-enrollment is disabled for this learning path', ErrorCodes.FORBIDDEN, 403);
     }
@@ -63,7 +67,11 @@ export async function enrollInLearningPath(pathId: string, profileId: string): P
     const existingMember = await getMemberByPathAndProfile(path.id, profileId, transactionClient);
     const isFreshJoin = !existingMember;
 
-    const member = await enrollProfileInLearningPath(path, { profileId, roleId: ROLE.STUDENT }, transactionClient);
+    const member = await enrollProfileInLearningPath(
+      path,
+      { profileId, roleId: ROLE.STUDENT, source: 'SELF_ENROLL' },
+      transactionClient
+    );
 
     const studentProfile = await getProfileById(profileId);
     const studentEmail = studentProfile?.email ?? null;

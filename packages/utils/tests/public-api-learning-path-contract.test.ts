@@ -20,6 +20,7 @@ import {
   ZPublicApiPathMemberDetailResponse,
   ZPublicApiPathMembersResponse
 } from '../src/validation/public-api/learning-path-responses';
+import { ZPublicApiSetLearningPathInviteLinkRevoked } from '../src/validation/public-api/learning-path';
 
 const PATH = {
   id: '22222222-2222-4222-8222-222222222222',
@@ -35,6 +36,15 @@ const PATH = {
   sequentialUnlock: true,
   selfEnrollment: true,
   status: 'ACTIVE',
+  coverImageAlt: null,
+  isPrivate: false,
+  pausedAt: null,
+  showAuthors: false,
+  showDuration: true,
+  durationMinutesOverride: null,
+  reminderDaysBefore: [7, 1],
+  overdueReminderEveryDays: 7,
+  overdueReminderLimit: 4,
   courseCount: 2,
   memberCount: 10,
   completionsCount: 3,
@@ -48,7 +58,17 @@ const COURSE = {
   learningPathId: '22222222-2222-4222-8222-222222222222',
   courseId: '44444444-4444-4444-8444-444444444444',
   order: 0,
-  title: 'First'
+  title: 'First',
+  isActive: true,
+  visibility: 'active',
+  learnerPosition: 1,
+  requirement: { kind: 'exercise', exerciseId: '77777777-7777-4777-8777-777777777777', passThreshold: 80 },
+  requirementNeedsAttention: false,
+  requiredExercise: { id: '77777777-7777-4777-8777-777777777777', title: 'Final quiz', passThreshold: 70 },
+  dueKind: 'relative_to_enrolment',
+  dueDate: null,
+  dueDays: 14,
+  estimatedMinutes: null
 };
 
 const MEMBER = {
@@ -57,7 +77,18 @@ const MEMBER = {
   email: 'ada@test.dev',
   roleId: 3,
   status: 'IN_PROGRESS',
-  enrolledAt: '2026-01-01T00:00:00.000Z'
+  enrolledAt: '2026-01-01T00:00:00.000Z',
+  nextDueAt: '2026-01-15T00:00:00.000Z',
+  sources: [
+    { source: 'DIRECT', ruleId: null, ruleKind: null, cohortId: null, cohortName: null },
+    {
+      source: 'RULE',
+      ruleId: '88888888-8888-4888-8888-888888888888',
+      ruleKind: 'COHORT',
+      cohortId: '99999999-9999-4999-8999-999999999999',
+      cohortName: 'Sales'
+    }
+  ]
 };
 
 describe('public API learning path contracts', () => {
@@ -79,7 +110,15 @@ describe('public API learning path contracts', () => {
     expect(
       ZPublicApiLearningPathDetailResponse.parse({
         success: true,
-        data: { ...PATH, courseIds: [COURSE.courseId], courses: [COURSE], certificatesIssued: 1, totalStudents: 10 }
+        data: {
+          ...PATH,
+          courseIds: [COURSE.courseId],
+          courses: [COURSE],
+          tags: [],
+          durationMinutes: 45,
+          certificatesIssued: 1,
+          totalStudents: 10
+        }
       })
     ).toMatchObject({ success: true });
     expect(
@@ -104,6 +143,11 @@ describe('public API learning path contracts', () => {
         }
       })
     ).toMatchObject({ success: true });
+  });
+
+  it('rejects a course whose requirement kind or visibility is unknown', () => {
+    expect(() => ZPublicApiPathCourse.parse({ ...COURSE, requirement: { kind: 'opened' } })).toThrow();
+    expect(() => ZPublicApiPathCourse.parse({ ...COURSE, visibility: 'visible' })).toThrow();
   });
 
   it('accepts the member, bulk enrollment, invite link, analytics and certificate envelopes', () => {
@@ -202,7 +246,8 @@ describe('public API learning path contracts', () => {
             activeLearners: 4,
             completionRate: 30,
             completedCount: 3,
-            avgTimeToFinishDays: null
+            avgTimeToFinishDays: null,
+            overdueStudents: 2
           },
           funnel: [
             {
@@ -213,7 +258,10 @@ describe('public API learning path contracts', () => {
               completedCount: 3,
               inProgressCount: 4,
               droppedAfterPrevious: 0,
-              completionRate: 30
+              completionRate: 30,
+              requirementKind: 'course_completion',
+              overdueCount: 2,
+              blockedCount: 0
             }
           ],
           stuckItems: [],
@@ -261,5 +309,10 @@ describe('public API learning path contracts', () => {
     expect(z.toJSONSchema(ZPublicApiPathBulkEnrollmentStatusResponse)).toMatchSnapshot();
     expect(z.toJSONSchema(ZPublicApiPathInviteLinkResponse)).toMatchSnapshot();
     expect(z.toJSONSchema(ZPublicApiPathAnalyticsResponse)).toMatchSnapshot();
+  });
+
+  it('requires isRevoked when toggling the invite link', () => {
+    expect(ZPublicApiSetLearningPathInviteLinkRevoked.safeParse({}).success).toBe(false);
+    expect(ZPublicApiSetLearningPathInviteLinkRevoked.parse({ isRevoked: false })).toEqual({ isRevoked: false });
   });
 });

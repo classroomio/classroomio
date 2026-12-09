@@ -476,6 +476,7 @@ describe('v1 learning-paths routes', () => {
         [`POST ${base}/{pathId}/courses`]: ['Learning Path Courses'],
         [`PUT ${base}/{pathId}/courses/order`]: ['Learning Path Courses'],
         [`DELETE ${base}/{pathId}/courses/{courseId}`]: ['Learning Path Courses'],
+        [`PATCH ${base}/{pathId}/courses/{courseId}`]: ['Learning Path Courses'],
         [`GET ${base}/{pathId}/members`]: ['Learning Path Members'],
         [`POST ${base}/{pathId}/members`]: ['Learning Path Members'],
         [`GET ${base}/{pathId}/bulk-enrollment/{jobId}`]: ['Learning Path Members'],
@@ -487,7 +488,13 @@ describe('v1 learning-paths routes', () => {
         [`PATCH ${base}/{pathId}/invite-link`]: ['Learning Path Invites'],
         [`GET ${base}/{pathId}/analytics`]: ['Academy'],
         [`GET ${base}/{pathId}/certificates`]: ['Learning Path Certificates'],
-        [`GET ${base}/{pathId}/certificates/{memberId}/download`]: ['Learning Path Certificates']
+        [`GET ${base}/{pathId}/certificates/{memberId}/download`]: ['Learning Path Certificates'],
+        [`GET ${base}/{pathId}/report`]: ['Learning Path Members'],
+        [`GET ${base}/{pathId}/report/export`]: ['Learning Path Members'],
+        [`GET ${base}/{pathId}/enrollment-rules`]: ['Learning Path Members'],
+        [`POST ${base}/{pathId}/enrollment-rules`]: ['Learning Path Members'],
+        [`DELETE ${base}/{pathId}/enrollment-rules/{ruleId}`]: ['Learning Path Members'],
+        [`PUT ${base}/{pathId}/tags`]: ['Learning Paths']
       });
     });
 

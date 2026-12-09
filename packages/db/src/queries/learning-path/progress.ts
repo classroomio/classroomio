@@ -4,7 +4,7 @@ import { db, type DbOrTxClient } from '@db/drizzle';
 
 import * as schema from '../../schema';
 import { complianceCycleIsCompleteSql, courseIsCompleteSql } from '../course/learner-progress';
-import { isActivityCompletedSql, isExerciseCompletedSql } from '../course/progression';
+import { isActivityCompletedSql, isExerciseCompletedSql, submissionScoreReachesSql } from '../course/progression';
 import { pathCourseIsActiveSql, pathCoursePositionSql } from './learning-path-course';
 
 export interface TCourseCompletionStats {
@@ -116,6 +116,68 @@ export async function getCourseCompletionStatsForProfile(
     console.error('getCourseCompletionStatsForProfile error:', error);
     throw new Error(
       `Failed to get course completion stats for course "${courseId}" and profile "${profileId}": ${error instanceof Error ? error.message : 'Unknown error'}`
+    );
+  }
+}
+
+export interface TRequiredExerciseCheck {
+  exerciseId: string;
+  passThreshold: number;
+}
+
+export interface TRequiredExerciseOutcome {
+  passed: boolean;
+  /** Graded, failed, and the exercise allows no further attempt. */
+  attemptsExhausted: boolean;
+}
+
+/**
+ * Whether a learner passed each required exercise at the given pass mark, and whether they are out
+ * of attempts. Exercises the learner never submitted are neither passed nor exhausted.
+ */
+export async function getRequiredExerciseOutcomes(
+  profileId: string,
+  checks: TRequiredExerciseCheck[],
+  dbClient: DbOrTxClient = db
+): Promise<Map<string, TRequiredExerciseOutcome>> {
+  const outcomes = new Map<string, TRequiredExerciseOutcome>();
+  if (checks.length === 0) return outcomes;
+
+  try {
+    const requiredValues = sql.join(
+      checks.map((check) => sql`(${check.exerciseId}::uuid, ${check.passThreshold}::int)`),
+      sql`, `
+    );
+
+    const rows = await dbClient.execute<{ exercise_id: string; passed: boolean; attempts_exhausted: boolean }>(sql`
+      WITH required (exercise_id, threshold) AS (VALUES ${requiredValues})
+      SELECT required.exercise_id::text AS exercise_id,
+        COALESCE(BOOL_OR(${submissionScoreReachesSql('ex', 'cs', sql`required.threshold`)}), false) AS passed,
+        (
+          NOT ex.allow_multiple_attempts
+          AND COUNT(cs.id) FILTER (WHERE cs.grading_state = 'completed') > 0
+          AND COUNT(cs.id) FILTER (WHERE cs.grading_state <> 'completed') = 0
+        ) AS attempts_exhausted
+      FROM required
+      JOIN ${schema.exercise} ex ON ex.id = required.exercise_id
+      JOIN ${schema.course} c ON c.id = ex.course_id
+      LEFT JOIN ${schema.groupmember} gm ON gm.group_id = c.group_id AND gm.profile_id = ${profileId}
+      LEFT JOIN ${schema.submission} cs ON cs.exercise_id = ex.id AND cs.submitted_by = gm.id
+      GROUP BY required.exercise_id, ex.allow_multiple_attempts
+    `);
+
+    for (const row of rows) {
+      outcomes.set(row.exercise_id, {
+        passed: Boolean(row.passed),
+        attemptsExhausted: !row.passed && Boolean(row.attempts_exhausted)
+      });
+    }
+
+    return outcomes;
+  } catch (error) {
+    console.error('getRequiredExerciseOutcomes error:', error);
+    throw new Error(
+      `Failed to get required exercise outcomes: ${error instanceof Error ? error.message : 'Unknown error'}`
     );
   }
 }

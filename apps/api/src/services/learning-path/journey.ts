@@ -1,7 +1,19 @@
 import { AppError, ErrorCodes, throwAsInternal } from '@api/utils/errors';
 import { orgHasCertificatesEnabled } from '@api/utils/plan-features';
-import { getLearningPathCertificate, getMemberByPathAndProfile, getPathJourney } from '@cio/db/queries/learning-path';
+import {
+  getCourseAuthors,
+  getLearningPathCertificate,
+  getLearningPathCourseSlot,
+  getMemberByPathAndProfile,
+  getPathJourney,
+  markMemberCourseOpened
+} from '@cio/db/queries/learning-path';
+import { syncPathProgressForMember } from '@cio/core/services/learning-path/progress-sync';
+import { getCourseMinutes } from '@cio/core/services/learning-path/duration';
+import { resolvePathMinutes } from '@cio/utils/functions/learning-path-course-rules';
+import type { TPathJourneyCourse } from '@cio/db/queries/learning-path';
 import type { TLearningPath, TLearningPathMember } from '@cio/db/types';
+import { evaluateMemberPathCourses, type TPathCourseState } from '@cio/core/services/learning-path/path-course-state';
 
 type TPathJourneyStatus = 'NOT_STARTED' | 'IN_PROGRESS' | 'COMPLETED';
 
@@ -51,6 +63,65 @@ export function summarizeJourney(courses: TJourneyCourseLike[]): TJourneySummary
   };
 }
 
+/** What a learner must do for a course to count in this path, with their standing on it. */
+function toJourneyRequirement(state: TPathCourseState) {
+  return {
+    kind: state.requirement.kind,
+    minProgressPercent: state.requirement.minProgressPercent ?? null,
+    exercise: state.slot.requiredExercise
+      ? {
+          id: state.slot.requiredExercise.id,
+          title: state.slot.requiredExercise.title,
+          passThreshold: state.requiredPassThreshold,
+          passed: state.requiredExercise?.passed ?? false,
+          attemptsExhausted: state.requiredExercise?.attemptsExhausted ?? false
+        }
+      : null
+  };
+}
+
+/**
+ * Journey courses with path rules applied: `isComplete` means the slot's requirement is met in this
+ * path (`isCourseComplete` keeps the course's own completion), unlock follows those requirements,
+ * and a paused path opens nothing.
+ */
+interface TJourneyExtras {
+  isPaused: boolean;
+  /** Per-course minutes, present only when the path shows durations. */
+  courseMinutes: Map<string, number> | null;
+  /** Per-course authors, present only when the path shows authors. */
+  courseAuthors: Map<string, Array<{ name: string; avatarUrl: string | null }>> | null;
+}
+
+function applyPathCourseStates(courses: TPathJourneyCourse[], states: TPathCourseState[], extras: TJourneyExtras) {
+  const { isPaused, courseMinutes, courseAuthors } = extras;
+  const stateByCourse = new Map(states.map((state) => [state.slot.courseId, state]));
+
+  return courses.flatMap((course) => {
+    const state = stateByCourse.get(course.courseId);
+    if (!state) return [];
+
+    const isUnlocked = state.isUnlocked && !isPaused;
+    let status: TPathJourneyCourse['status'] = isUnlocked ? 'NOT_STARTED' : 'LOCKED';
+    if (state.isMet) status = 'COMPLETED';
+    else if (course.progress > 0 && course.lessonsTotal + course.exercisesTotal > 0) status = 'IN_PROGRESS';
+
+    return [
+      {
+        ...course,
+        status,
+        isUnlocked,
+        isComplete: state.isMet,
+        isCourseComplete: course.isComplete,
+        requirement: toJourneyRequirement(state),
+        dueAt: state.dueAt,
+        durationMinutes: courseMinutes?.get(course.courseId) ?? null,
+        authors: courseAuthors?.get(course.courseId) ?? null
+      }
+    ];
+  });
+}
+
 /**
  * A learner's path hub and in-course stepper: the path, every course in order
  * with live progress and lock state, the course to continue, and whether the
@@ -73,11 +144,20 @@ export async function getPathJourneyService(
       throw new AppError('You are not enrolled in this learning path', ErrorCodes.LEARNING_PATH_MEMBER_NOT_FOUND, 404);
     }
 
-    const journey = await getPathJourney({
-      pathId: path.id,
-      profileId,
-      sequentialUnlock: path.sequentialUnlock
-    });
+    const [journey, states] = await Promise.all([
+      getPathJourney({ pathId: path.id, profileId, sequentialUnlock: path.sequentialUnlock }),
+      evaluateMemberPathCourses(path, activeMember)
+    ]);
+    const isPaused = Boolean(path.pausedAt);
+    const courseIds = states.map((state) => state.slot.courseId);
+    const [courseMinutes, courseAuthors] = await Promise.all([
+      path.showDuration ? getCourseMinutes(courseIds) : null,
+      path.showAuthors ? getCourseAuthors(courseIds) : null
+    ]);
+    const courses = applyPathCourseStates(journey.courses, states, { isPaused, courseMinutes, courseAuthors });
+    const durationMinutes = courseMinutes
+      ? resolvePathMinutes(path.durationMinutesOverride, [...courseMinutes.values()])
+      : null;
 
     // Same rules as evaluatePathCompletion: an empty path is never complete,
     // and the current course is the first incomplete one, else the last.
@@ -88,7 +168,7 @@ export async function getPathJourneyService(
       progressPercent: progress,
       status,
       currentCourseId
-    } = summarizeJourney(journey.courses);
+    } = summarizeJourney(courses);
 
     const certificateEnabled = await isPathCertificateEnabled(path);
     const certificateAvailable = certificateEnabled && (await hasIssuedPathCertificate(activeMember));
@@ -101,8 +181,12 @@ export async function getPathJourneyService(
         slug: path.slug,
         description: path.description,
         coverImage: path.coverImage,
-        sequentialUnlock: path.sequentialUnlock
+        coverImageAlt: path.coverImageAlt,
+        sequentialUnlock: path.sequentialUnlock,
+        pausedAt: path.pausedAt,
+        durationMinutes
       },
+      isPaused,
       status,
       isComplete,
       progress,
@@ -112,13 +196,24 @@ export async function getPathJourneyService(
       enrolledAt: activeMember.enrolledAt,
       completedAt: isComplete ? activeMember.completedAt : null,
       lastProgressAt: journey.lastProgressAt,
-      courses: journey.courses,
+      courses,
+      nextDueAt: nextDueAt(courses),
       certificateEnabled,
       certificateAvailable
     };
   } catch (error) {
     throwAsInternal(error, 'Failed to get learning path journey');
   }
+}
+
+/** Earliest due date among courses whose requirement is not met yet, or null. */
+export function nextDueAt(courses: Array<{ dueAt: string | null; isComplete: boolean }>): string | null {
+  const pending = courses
+    .filter((course) => course.dueAt && !course.isComplete)
+    .map((course) => course.dueAt as string)
+    .sort((left, right) => new Date(left).getTime() - new Date(right).getTime());
+
+  return pending[0] ?? null;
 }
 
 /**
@@ -143,4 +238,36 @@ async function isPathCertificateEnabled(path: TLearningPath): Promise<boolean> {
   if (!path.certificate?.isDownloadable) return false;
 
   return orgHasCertificatesEnabled(path.organizationId);
+}
+
+/**
+ * Records that the member opened a course through this path. The first open of a course whose
+ * requirement is "none" meets it, so the path is re-synced right away. Team members without a
+ * membership are ignored.
+ */
+export async function markPathCourseOpenedService(
+  path: TLearningPath,
+  member: TLearningPathMember | null,
+  profileId: string,
+  courseId: string
+): Promise<{ opened: boolean }> {
+  try {
+    const activeMember = member ?? (await getMemberByPathAndProfile(path.id, profileId));
+    if (!activeMember) return { opened: false };
+
+    const slot = await getLearningPathCourseSlot(path.id, courseId);
+    if (!slot) {
+      throw new AppError('Course not found in learning path', ErrorCodes.LEARNING_PATH_COURSE_NOT_FOUND, 404);
+    }
+
+    const firstOpen = await markMemberCourseOpened(activeMember.id, slot.id);
+
+    if (firstOpen && slot.requirement.kind === 'none') {
+      await syncPathProgressForMember(path.id, profileId, undefined, { recordActivity: true });
+    }
+
+    return { opened: true };
+  } catch (error) {
+    throwAsInternal(error, 'Failed to record the course opening');
+  }
 }

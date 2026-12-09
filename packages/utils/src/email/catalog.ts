@@ -37,6 +37,11 @@ const en: StudentEmailLocaleCopy = {
       body: '<p>Hi there,</p><p>The goal <strong>{{goal_title}}</strong> in <strong>{{cohort_name}}</strong> at {{org_name}} needs your attention.</p><p>{{due_status}}</p><p>Your progress: <strong>{{completed_count}} of {{required_count}} courses completed</strong>.</p><p>Cheers,<br>{{org_name}}</p>',
       cta: 'Open the LMS'
     },
+    learningPathCourseDue: {
+      subject: '{{course_name}} — {{due_status}}',
+      body: '<p>Hi there,</p><p><strong>{{course_name}}</strong> in the learning path <strong>{{path_name}}</strong> at {{org_name}} needs your attention.</p><p>{{due_status}}</p><p>Cheers,<br>{{org_name}}</p>',
+      cta: 'Continue the course'
+    },
     quizAssigned: {
       subject: 'You have a quiz to complete',
       body: '<p>Hi there,</p><p>A quiz — <strong>{{exercise_title}}</strong> — has been assigned to you in <strong>{{course_name}}</strong> at <strong>{{org_name}}</strong>.</p><p>Cheers,<br>{{org_name}}</p>',
@@ -107,6 +112,11 @@ const fr: StudentEmailLocaleCopy = {
       subject: '{{goal_title}} — {{due_status}}',
       body: '<p>Bonjour,</p><p>L’objectif <strong>{{goal_title}}</strong> dans <strong>{{cohort_name}}</strong> chez {{org_name}} requiert votre attention.</p><p>{{due_status}}</p><p>Votre progression : <strong>{{completed_count}} cours terminés sur {{required_count}}</strong>.</p><p>À bientôt,<br>{{org_name}}</p>',
       cta: 'Ouvrir le LMS'
+    },
+    learningPathCourseDue: {
+      subject: '{{course_name}} — {{due_status}}',
+      body: '<p>Bonjour,</p><p><strong>{{course_name}}</strong> dans le parcours <strong>{{path_name}}</strong> chez {{org_name}} demande votre attention.</p><p>{{due_status}}</p><p>À bientôt,<br>{{org_name}}</p>',
+      cta: 'Continuer le cours'
     },
     quizAssigned: {
       subject: 'Vous avez un quiz à terminer',
@@ -179,6 +189,11 @@ const de: StudentEmailLocaleCopy = {
       body: '<p>Hallo,</p><p>Das Ziel <strong>{{goal_title}}</strong> in <strong>{{cohort_name}}</strong> bei {{org_name}} benötigt Ihre Aufmerksamkeit.</p><p>{{due_status}}</p><p>Fortschritt: <strong>{{completed_count}} von {{required_count}} Kursen abgeschlossen</strong>.</p><p>Viele Grüße,<br>{{org_name}}</p>',
       cta: 'LMS öffnen'
     },
+    learningPathCourseDue: {
+      subject: '{{course_name}} — {{due_status}}',
+      body: '<p>Hallo,</p><p><strong>{{course_name}}</strong> im Lernpfad <strong>{{path_name}}</strong> bei {{org_name}} braucht deine Aufmerksamkeit.</p><p>{{due_status}}</p><p>Viele Grüße,<br>{{org_name}}</p>',
+      cta: 'Kurs fortsetzen'
+    },
     quizAssigned: {
       subject: 'Sie haben ein Quiz zu erledigen',
       body: '<p>Hallo,</p><p>Das Quiz <strong>{{exercise_title}}</strong> wurde Ihnen in <strong>{{course_name}}</strong> bei <strong>{{org_name}}</strong> zugewiesen.</p><p>Viele Grüße,<br>{{org_name}}</p>',
@@ -250,6 +265,11 @@ const es: StudentEmailLocaleCopy = {
       body: '<p>Hola,</p><p>El objetivo <strong>{{goal_title}}</strong> de <strong>{{cohort_name}}</strong> en {{org_name}} necesita tu atención.</p><p>{{due_status}}</p><p>Tu progreso: <strong>{{completed_count}} de {{required_count}} cursos completados</strong>.</p><p>Saludos,<br>{{org_name}}</p>',
       cta: 'Abrir el LMS'
     },
+    learningPathCourseDue: {
+      subject: '{{course_name}} — {{due_status}}',
+      body: '<p>Hola,</p><p><strong>{{course_name}}</strong> en la ruta de aprendizaje <strong>{{path_name}}</strong> de {{org_name}} necesita tu atención.</p><p>{{due_status}}</p><p>Saludos,<br>{{org_name}}</p>',
+      cta: 'Continuar el curso'
+    },
     quizAssigned: {
       subject: 'Tienes un cuestionario pendiente',
       body: '<p>Hola,</p><p>Se te ha asignado el cuestionario <strong>{{exercise_title}}</strong> en <strong>{{course_name}}</strong> de <strong>{{org_name}}</strong>.</p><p>Saludos,<br>{{org_name}}</p>',
@@ -316,6 +336,11 @@ const pt: StudentEmailLocaleCopy = {
       body: '<p>Olá,</p><p>A meta <strong>{{goal_title}}</strong> em <strong>{{cohort_name}}</strong> na {{org_name}} precisa da sua atenção.</p><p>{{due_status}}</p><p>Seu progresso: <strong>{{completed_count}} de {{required_count}} cursos concluídos</strong>.</p><p>Até breve,<br>{{org_name}}</p>',
       cta: 'Abrir o LMS'
     },
+    learningPathCourseDue: {
+      subject: '{{course_name}} — {{due_status}}',
+      body: '<p>Olá,</p><p><strong>{{course_name}}</strong> na trilha de aprendizagem <strong>{{path_name}}</strong> de {{org_name}} precisa da sua atenção.</p><p>{{due_status}}</p><p>Abraços,<br>{{org_name}}</p>',
+      cta: 'Continuar o curso'
+    },
     quizAssigned: {
       subject: 'Você tem um questionário para concluir',
       body: '<p>Olá,</p><p>O questionário <strong>{{exercise_title}}</strong> foi atribuído a você em <strong>{{course_name}}</strong> na <strong>{{org_name}}</strong>.</p><p>Até breve,<br>{{org_name}}</p>',
@@ -381,6 +406,11 @@ const hi: StudentEmailLocaleCopy = {
       subject: '{{goal_title}} — {{due_status}}',
       body: '<p>नमस्ते,</p><p>{{org_name}} के <strong>{{cohort_name}}</strong> में लक्ष्य <strong>{{goal_title}}</strong> पर ध्यान देने की आवश्यकता है।</p><p>{{due_status}}</p><p>आपकी प्रगति: <strong>{{required_count}} में से {{completed_count}} कोर्स पूरे</strong>।</p><p>शुभकामनाएँ,<br>{{org_name}}</p>',
       cta: 'LMS खोलें'
+    },
+    learningPathCourseDue: {
+      subject: '{{course_name}} — {{due_status}}',
+      body: '<p>नमस्ते,</p><p>{{org_name}} के लर्निंग पाथ <strong>{{path_name}}</strong> में <strong>{{course_name}}</strong> पर आपका ध्यान चाहिए।</p><p>{{due_status}}</p><p>शुभकामनाएँ,<br>{{org_name}}</p>',
+      cta: 'पाठ्यक्रम जारी रखें'
     },
     quizAssigned: {
       subject: 'आपको एक क्विज़ पूरा करना है',
@@ -453,6 +483,11 @@ const vi: StudentEmailLocaleCopy = {
       body: '<p>Xin chào,</p><p>Mục tiêu <strong>{{goal_title}}</strong> trong <strong>{{cohort_name}}</strong> tại {{org_name}} cần bạn chú ý.</p><p>{{due_status}}</p><p>Tiến độ: <strong>đã hoàn thành {{completed_count}}/{{required_count}} khóa học</strong>.</p><p>Thân mến,<br>{{org_name}}</p>',
       cta: 'Mở LMS'
     },
+    learningPathCourseDue: {
+      subject: '{{course_name}} — {{due_status}}',
+      body: '<p>Xin chào,</p><p><strong>{{course_name}}</strong> trong lộ trình học <strong>{{path_name}}</strong> tại {{org_name}} cần bạn chú ý.</p><p>{{due_status}}</p><p>Trân trọng,<br>{{org_name}}</p>',
+      cta: 'Tiếp tục khóa học'
+    },
     quizAssigned: {
       subject: 'Bạn có một bài kiểm tra cần hoàn thành',
       body: '<p>Xin chào,</p><p>Bài kiểm tra <strong>{{exercise_title}}</strong> đã được giao cho bạn trong <strong>{{course_name}}</strong> tại <strong>{{org_name}}</strong>.</p><p>Thân mến,<br>{{org_name}}</p>',
@@ -519,6 +554,11 @@ const ru: StudentEmailLocaleCopy = {
       body: '<p>Здравствуйте!</p><p>Цель <strong>{{goal_title}}</strong> в <strong>{{cohort_name}}</strong> от {{org_name}} требует вашего внимания.</p><p>{{due_status}}</p><p>Прогресс: <strong>завершено {{completed_count}} из {{required_count}} курсов</strong>.</p><p>С уважением,<br>{{org_name}}</p>',
       cta: 'Открыть LMS'
     },
+    learningPathCourseDue: {
+      subject: '{{course_name}} — {{due_status}}',
+      body: '<p>Здравствуйте!</p><p>Курс <strong>{{course_name}}</strong> в учебном пути <strong>{{path_name}}</strong> в {{org_name}} требует вашего внимания.</p><p>{{due_status}}</p><p>С уважением,<br>{{org_name}}</p>',
+      cta: 'Продолжить курс'
+    },
     quizAssigned: {
       subject: 'Вам назначен тест',
       body: '<p>Здравствуйте!</p><p>Вам назначен тест <strong>{{exercise_title}}</strong> в курсе <strong>{{course_name}}</strong> от <strong>{{org_name}}</strong>.</p><p>С уважением,<br>{{org_name}}</p>',
@@ -584,6 +624,11 @@ const pl: StudentEmailLocaleCopy = {
       subject: '{{goal_title}} — {{due_status}}',
       body: '<p>Cześć,</p><p>Cel <strong>{{goal_title}}</strong> w <strong>{{cohort_name}}</strong> w {{org_name}} wymaga Twojej uwagi.</p><p>{{due_status}}</p><p>Postęp: <strong>ukończono {{completed_count}} z {{required_count}} kursów</strong>.</p><p>Pozdrawiamy,<br>{{org_name}}</p>',
       cta: 'Otwórz LMS'
+    },
+    learningPathCourseDue: {
+      subject: '{{course_name}} — {{due_status}}',
+      body: '<p>Cześć,</p><p>Kurs <strong>{{course_name}}</strong> w ścieżce nauki <strong>{{path_name}}</strong> w {{org_name}} wymaga Twojej uwagi.</p><p>{{due_status}}</p><p>Pozdrawiamy,<br>{{org_name}}</p>',
+      cta: 'Kontynuuj kurs'
     },
     quizAssigned: {
       subject: 'Masz quiz do ukończenia',
@@ -656,6 +701,11 @@ const da: StudentEmailLocaleCopy = {
       body: '<p>Hej,</p><p>Målet <strong>{{goal_title}}</strong> i <strong>{{cohort_name}}</strong> hos {{org_name}} kræver din opmærksomhed.</p><p>{{due_status}}</p><p>Din fremgang: <strong>{{completed_count}} af {{required_count}} kurser gennemført</strong>.</p><p>Venlig hilsen,<br>{{org_name}}</p>',
       cta: 'Åbn LMS'
     },
+    learningPathCourseDue: {
+      subject: '{{course_name}} — {{due_status}}',
+      body: '<p>Hej,</p><p><strong>{{course_name}}</strong> i læringsforløbet <strong>{{path_name}}</strong> hos {{org_name}} kræver din opmærksomhed.</p><p>{{due_status}}</p><p>Venlig hilsen,<br>{{org_name}}</p>',
+      cta: 'Fortsæt kurset'
+    },
     quizAssigned: {
       subject: 'Du har en quiz, der skal gennemføres',
       body: '<p>Hej,</p><p>Quizzen <strong>{{exercise_title}}</strong> er blevet tildelt dig i <strong>{{course_name}}</strong> hos <strong>{{org_name}}</strong>.</p><p>Venlig hilsen,<br>{{org_name}}</p>',
@@ -722,6 +772,11 @@ const it: StudentEmailLocaleCopy = {
       body: "<p>Ciao,</p><p>L'obiettivo <strong>{{goal_title}}</strong> in <strong>{{cohort_name}}</strong> su {{org_name}} richiede la tua attenzione.</p><p>{{due_status}}</p><p>I tuoi progressi: <strong>{{completed_count}} di {{required_count}} corsi completati</strong>.</p><p>A presto,<br>{{org_name}}</p>",
       cta: "Apri l'LMS"
     },
+    learningPathCourseDue: {
+      subject: '{{course_name}} — {{due_status}}',
+      body: '<p>Ciao,</p><p><strong>{{course_name}}</strong> nel percorso di apprendimento <strong>{{path_name}}</strong> di {{org_name}} richiede la tua attenzione.</p><p>{{due_status}}</p><p>A presto,<br>{{org_name}}</p>',
+      cta: 'Continua il corso'
+    },
     quizAssigned: {
       subject: 'Hai un quiz da completare',
       body: '<p>Ciao,</p><p>Ti è stato assegnato un quiz — <strong>{{exercise_title}}</strong> — in <strong>{{course_name}}</strong> su <strong>{{org_name}}</strong>.</p><p>A presto,<br>{{org_name}}</p>',
@@ -787,6 +842,11 @@ const tr: StudentEmailLocaleCopy = {
       subject: '{{goal_title}} — {{due_status}}',
       body: '<p>Merhaba,</p><p>{{org_name}} bünyesindeki <strong>{{cohort_name}}</strong> grubunda yer alan <strong>{{goal_title}}</strong> hedefi ilginizi bekliyor.</p><p>{{due_status}}</p><p>İlerlemeniz: <strong>{{required_count}} kurstan {{completed_count}} tanesi tamamlandı</strong>.</p><p>Sevgiler,<br>{{org_name}}</p>',
       cta: 'LMS’yi aç'
+    },
+    learningPathCourseDue: {
+      subject: '{{course_name}} — {{due_status}}',
+      body: '<p>Merhaba,</p><p>{{org_name}} bünyesindeki <strong>{{path_name}}</strong> öğrenme yolundaki <strong>{{course_name}}</strong> dikkatinizi bekliyor.</p><p>{{due_status}}</p><p>Sevgiler,<br>{{org_name}}</p>',
+      cta: 'Kursa devam et'
     },
     quizAssigned: {
       subject: 'Tamamlamanız gereken bir sınav var',
@@ -858,6 +918,11 @@ const ja: StudentEmailLocaleCopy = {
       subject: '{{goal_title}} — {{due_status}}',
       body: '<p>こんにちは。</p><p>{{org_name}} の <strong>{{cohort_name}}</strong> にある目標 <strong>{{goal_title}}</strong> の対応が必要です。</p><p>{{due_status}}</p><p>進捗: <strong>{{required_count}} コース中 {{completed_count}} コース完了</strong></p><p>よろしくお願いいたします。<br>{{org_name}}</p>',
       cta: 'LMS を開く'
+    },
+    learningPathCourseDue: {
+      subject: '{{course_name}} — {{due_status}}',
+      body: '<p>こんにちは。</p><p>{{org_name}} のラーニングパス <strong>{{path_name}}</strong> にある <strong>{{course_name}}</strong> をご確認ください。</p><p>{{due_status}}</p><p>{{org_name}}</p>',
+      cta: 'コースを続ける'
     },
     quizAssigned: {
       subject: '受けるべきクイズがあります',

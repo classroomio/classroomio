@@ -3,6 +3,10 @@ import { ROLE } from '@cio/utils/constants';
 import { db, type DbOrTxClient } from '@cio/db/drizzle';
 import {
   getCourseIdsInPath,
+  countOverduePathStudents,
+  getLinkedCourseIdsInPath,
+  getPathCourseRequirementStats,
+  listLiveMemberSources,
   getMemberById,
   getMemberByPathAndProfile,
   getPathAnalyticsStudents,
@@ -11,7 +15,6 @@ import {
   getPathMemberDetail,
   getStuckItems,
   ensureLearningPathCourseGrants,
-  listLearningPathCourses,
   listLearningPathMembers,
   removeMember,
   revokeLearningPathGrants,
@@ -27,11 +30,10 @@ import {
 import { getProfileById } from '@cio/db/queries/auth';
 import type { TAddLearningPathMembersInput, TPathMembersQuery } from '@cio/utils/validation/learning-path';
 import { LEARNING_PATH_BULK_SYNC_MAX } from '@cio/utils/validation/learning-path';
-import type { TListMembersResult } from '@cio/db/queries/learning-path';
 import type { TLearningPathMember } from '@cio/db/types';
 import { enqueuePathBulkEnroll, isRedisConfigured, waitForRedisReady } from '@cio/jobs';
 import { PathBulkEnrollError, runQueuedPathBulkEnroll } from '@cio/core/services/learning-path/bulk-enroll';
-import { enrollProfileCore } from '@cio/core/services/learning-path/enroll-profile-core';
+import { enrollProfileCore, type EnrollCoreInput } from '@cio/core/services/learning-path/enroll-profile-core';
 import { getStaffInvitedEmails, supersedeStudentOrgInvites } from '@cio/core/services/organization/supersede-invites';
 import { EMAIL_FANOUT_CONCURRENCY, mapWithConcurrency } from '@cio/core/services/learning-path/fanout';
 import {
@@ -63,19 +65,25 @@ function assertOnlyAdminsCanAssignTutors(
 }
 
 /**
- * Lists active members in a learning path.
+ * Lists active members in a learning path, each with how they were enrolled and their next due date.
  */
 export async function listPathMembersService(
   pathId: string,
   userId: string,
   orgRoles: Record<string, number> | undefined,
   options: TPathMembersQuery
-): Promise<TListMembersResult> {
+) {
   try {
     const path = await resolveLearningPath(pathId);
     await assertCanManageLearningPath(path, userId, orgRoles);
 
-    return await listLearningPathMembers(path.id, options);
+    const result = await listLearningPathMembers(path.id, options);
+    const sourcesByMember = await listLiveMemberSources(result.data.map((member) => member.id));
+
+    return {
+      ...result,
+      data: result.data.map((member) => ({ ...member, sources: sourcesByMember.get(member.id) ?? [] }))
+    };
   } catch (error) {
     throwAsInternal(error, 'Failed to list learning path members');
   }
@@ -93,7 +101,7 @@ export async function listPathMembersService(
  */
 export async function enrollProfileInLearningPath(
   path: { id: string; sequentialUnlock: boolean; organizationId: string },
-  input: { profileId: string; email?: string | null; roleId: number; grantedByProfileId?: string },
+  input: EnrollCoreInput,
   dbClient: DbOrTxClient = db
 ) {
   const run = async (tx: DbOrTxClient) => {
@@ -623,8 +631,7 @@ export async function updatePathMemberRoleService(
       }
 
       if (member.roleId !== ROLE.STUDENT && roleId === ROLE.STUDENT && next.profileId) {
-        const courses = await listLearningPathCourses(path.id, tx);
-        const courseIds = courses.map((course) => course.courseId);
+        const courseIds = await getLinkedCourseIdsInPath(path.id, tx);
         await ensureLearningPathCourseGrants(path.id, next.profileId, userId, tx, courseIds);
       }
 
@@ -660,7 +667,10 @@ export async function getPathMemberDetailService(
       throw new AppError('Learning path member not found', ErrorCodes.LEARNING_PATH_MEMBER_NOT_FOUND, 404);
     }
 
-    return detail;
+    const sourcesByMember = await listLiveMemberSources([detail.member.id]);
+    const sources = sourcesByMember.get(detail.member.id) ?? [];
+
+    return { ...detail, member: { ...detail.member, sources } };
   } catch (error) {
     throwAsInternal(error, 'Failed to get learning path member detail');
   }
@@ -691,6 +701,17 @@ export async function removePathMemberService(
         assertOnlyAdminsCanAssignTutors([member], path.organizationId, orgRoles);
       }
 
+      const sources = await listLiveMemberSources([member.id], tx);
+      const enrollingRule = sources.get(member.id)?.find((source) => source.source === 'RULE');
+
+      if (enrollingRule) {
+        throw new AppError(
+          'This person is enrolled through a group. Remove them from the group, or remove the group from the path.',
+          ErrorCodes.LEARNING_PATH_MEMBER_ENROLLED_BY_RULE,
+          409
+        );
+      }
+
       const removed = await removeMember(memberId, tx);
 
       if (member.profileId) {
@@ -712,16 +733,28 @@ export async function getPathAnalyticsService(pathId: string, userId: string, or
     const path = await resolveLearningPath(pathId);
     await assertCanManageLearningPath(path, userId, orgRoles);
 
-    const [summary, funnel, stuckItems, students] = await Promise.all([
+    const [summary, funnel, stuckItems, students, requirementStats, overdueStudents] = await Promise.all([
       getPathAnalyticsSummary(path.id),
       getPathCourseFunnelWithDropoff(path.id),
       getStuckItems(path.id),
-      getPathAnalyticsStudents(path.id)
+      getPathAnalyticsStudents(path.id),
+      getPathCourseRequirementStats(path.id),
+      countOverduePathStudents(path.id)
     ]);
+    const statsBySlot = new Map(requirementStats.map((stat) => [stat.learningPathCourseId, stat]));
 
     return {
-      summary,
-      funnel,
+      summary: { ...summary, overdueStudents },
+      funnel: funnel.map((row) => {
+        const stat = statsBySlot.get(row.learningPathCourseId);
+
+        return {
+          ...row,
+          requirementKind: stat?.requirementKind ?? 'course_completion',
+          overdueCount: stat?.overdueCount ?? 0,
+          blockedCount: stat?.blockedCount ?? 0
+        };
+      }),
       stuckItems,
       students
     };

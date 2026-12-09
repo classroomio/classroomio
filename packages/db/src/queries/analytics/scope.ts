@@ -3,6 +3,7 @@ import { sql, type SQL } from 'drizzle-orm';
 import { ROLE } from '@cio/utils/constants';
 import { ANALYTICS_DEFAULT_PERIOD_DAYS } from '@cio/utils/constants/analytics';
 
+import { pathCourseIsActiveSql } from '../learning-path/learning-path-course';
 import type { AnalyticsCompileContext, AnalyticsOrderedItem, AnalyticsScopeRef } from './types';
 
 /**
@@ -35,7 +36,9 @@ function scopeTypeCourseFilter(scope: AnalyticsScopeRef): SQL {
       SELECT lpc.course_id
       FROM learning_path_course lpc
       JOIN learning_path lp ON lp.id = lpc.learning_path_id
-      WHERE lpc.learning_path_id = ${scope.id} AND lpc.removed_at IS NULL AND lp.organization_id = ${scope.orgId}
+      WHERE lpc.learning_path_id = ${scope.id}
+        AND lp.organization_id = ${scope.orgId}
+        AND ${pathCourseIsActiveSql({ link: sql`lpc`, course: sql`co` })}
     )`;
   }
 
