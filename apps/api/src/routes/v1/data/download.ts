@@ -41,7 +41,11 @@ export const dataExportDownloadRouter = new Hono()
       const budget = await takeDataExportBudget(pending.keyId);
       if ('unavailable' in budget) {
         return c.json(
-          { success: false, error: 'Rate limit could not be checked. Please try again later.', code: ErrorCodes.RATE_LIMIT_UNAVAILABLE },
+          {
+            success: false,
+            error: 'Rate limit could not be checked. Please try again later.',
+            code: ErrorCodes.RATE_LIMIT_UNAVAILABLE
+          },
           503
         );
       }
@@ -64,7 +68,7 @@ export const dataExportDownloadRouter = new Hono()
       const authorized = await authorizeDataExportLink(link);
       if (!authorized) return gone();
 
-      const result = await exportDataQueryService(authorized.principal, link.query);
+      const result = await exportDataQueryService(authorized.principal, link.query, c.req.raw.signal);
       await logDataExport({
         automationKey: authorized.key,
         clientName: null,

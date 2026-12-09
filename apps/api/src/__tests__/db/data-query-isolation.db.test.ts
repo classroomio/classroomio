@@ -959,6 +959,50 @@ describe.skipIf(!shouldRun)('data query isolation (database)', () => {
         await holder;
       }
     });
+
+    it('cancels the running statement on the server when its signal aborts', async () => {
+      let releaseLock!: () => void;
+      let reportPid!: (pid: number) => void;
+      const lockReleased = new Promise<void>((resolve) => (releaseLock = resolve));
+      const lockHeld = new Promise<number>((resolve) => (reportPid = resolve));
+      const holder = db.transaction(async (tx) => {
+        await tx.execute(sql`LOCK TABLE course IN ACCESS EXCLUSIVE MODE`);
+        const [row] = Array.from(await tx.execute(sql`SELECT pg_backend_pid() AS pid`)) as Array<{ pid: number }>;
+        reportPid(Number(row.pid));
+        await lockReleased;
+      });
+
+      try {
+        const holderPid = await lockHeld;
+        const controller = new AbortController();
+        const started = Date.now();
+        const running = rejectionOf(
+          runDataQuery(orgIds.A, sql`SELECT * FROM query_api.courses`, {
+            statementTimeoutMs: 20_000,
+            signal: controller.signal
+          })
+        );
+        setTimeout(() => controller.abort(), 300);
+        const error = await running;
+
+        expect(error).toBeInstanceOf(DataQueryError);
+        expect(Date.now() - started).toBeLessThan(5_000);
+
+        const [waiting] = Array.from(
+          await db.execute(sql`
+            SELECT count(*)::int AS count
+            FROM pg_stat_activity
+            WHERE datname = current_database()
+              AND pid <> ${holderPid}
+              AND wait_event_type = 'Lock'
+          `)
+        ) as Array<{ count: number }>;
+        expect(waiting.count).toBe(0);
+      } finally {
+        releaseLock();
+        await holder;
+      }
+    }, 30_000);
   });
 
   it('drops the rows of a view that leaks them, through the anchor join', async () => {

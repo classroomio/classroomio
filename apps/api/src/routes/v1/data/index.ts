@@ -86,7 +86,7 @@ export const v1DataRouter = new Hono()
     async (c) => {
       try {
         const principal = getKeyDataQueryPrincipal(c.get('automationKey')!);
-        const result = await runDataQueryService(principal, c.req.valid('json'));
+        const result = await runDataQueryService(principal, c.req.valid('json'), c.req.raw.signal);
 
         c.header('Cache-Control', DATA_QUERY_CACHE_CONTROL);
         return c.json({ success: true, data: result }, 200);
@@ -107,7 +107,11 @@ export const v1DataRouter = new Hono()
     async (c) => {
       try {
         const automationKey = c.get('automationKey')!;
-        const result = await exportDataQueryService(getKeyDataQueryPrincipal(automationKey), c.req.valid('json').query);
+        const result = await exportDataQueryService(
+          getKeyDataQueryPrincipal(automationKey),
+          c.req.valid('json').query,
+          c.req.raw.signal
+        );
 
         await logDataExport({
           automationKey,

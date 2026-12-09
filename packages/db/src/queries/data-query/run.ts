@@ -1,4 +1,5 @@
-import { sql, type SQL } from 'drizzle-orm';
+import type { SQL } from 'drizzle-orm';
+import { PgDialect } from 'drizzle-orm/pg-core';
 
 import { DATA_QUERY_LIMITS, type DataQueryErrorCode } from '@cio/utils/constants/data-query';
 
@@ -19,12 +20,15 @@ export class DataQueryError extends Error {
   }
 }
 
-export type DataQueryRunOptions = { statementTimeoutMs?: number };
+/** `signal` cancels the running statement on the server when it aborts, for example when the client disconnects. */
+export type DataQueryRunOptions = { statementTimeoutMs?: number; signal?: AbortSignal };
 
 export type DataQueryResult = {
   columns: string[];
   rows: Array<Record<string, unknown>>;
 };
+
+const dialect = new PgDialect();
 
 function isStatementTimeout(error: unknown): boolean {
   let current: unknown = error;
@@ -58,29 +62,36 @@ export async function runDataQuery(
       throw new DataQueryError('QUERY_UNAVAILABLE', 'Data queries are unavailable right now. Try again later.');
     }
 
-    return await client.transaction(
-      async (tx) => {
-        // `set_config('role', …, true)` is `SET LOCAL ROLE`. It goes first, so the rest runs as `cio_query`.
-        // JIT is off: the anchor joins inflate row estimates, and compiling then costs seconds on a query of milliseconds.
-        await tx.execute(sql`
-          SELECT
-            set_config('role', ${DATA_QUERY_ROLE}, true),
-            set_config('cio.org_id', ${orgId}, true),
-            set_config('statement_timeout', ${`${statementTimeoutMs}ms`}, true),
-            set_config('idle_in_transaction_session_timeout', ${`${DATA_QUERY_LIMITS.idleInTransactionTimeoutMs}ms`}, true),
-            set_config('work_mem', ${DATA_QUERY_LIMITS.workMem}, true),
-            set_config('jit', 'off', true)
-        `);
+    const compiled = dialect.sqlToQuery(query);
 
-        const result = await tx.execute(query);
+    return await client.$client.begin('read only', async (tx) => {
+      // `set_config('role', …, true)` is `SET LOCAL ROLE`. It goes first, so the rest runs as `cio_query`.
+      // JIT is off: the anchor joins inflate row estimates, and compiling then costs seconds on a query of milliseconds.
+      await tx`
+        SELECT
+          set_config('role', ${DATA_QUERY_ROLE}, true),
+          set_config('cio.org_id', ${orgId}, true),
+          set_config('statement_timeout', ${`${statementTimeoutMs}ms`}, true),
+          set_config('idle_in_transaction_session_timeout', ${`${DATA_QUERY_LIMITS.idleInTransactionTimeoutMs}ms`}, true),
+          set_config('work_mem', ${DATA_QUERY_LIMITS.workMem}, true),
+          set_config('jit', 'off', true)
+      `;
+
+      const pending = tx.unsafe(compiled.sql, compiled.params as never[]);
+      const cancel = () => void pending.cancel();
+      options.signal?.addEventListener('abort', cancel, { once: true });
+
+      try {
+        const result = await pending;
 
         return {
           columns: result.columns?.map((column) => column.name) ?? [],
           rows: Array.from(result) as Array<Record<string, unknown>>
         };
-      },
-      { accessMode: 'read only' }
-    );
+      } finally {
+        options.signal?.removeEventListener('abort', cancel);
+      }
+    });
   } catch (error) {
     if (error instanceof DataQueryError) throw error;
 

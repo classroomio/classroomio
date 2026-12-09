@@ -1,11 +1,6 @@
 import { createHash } from 'node:crypto';
 
-import {
-  compileDataQuery,
-  DATA_QUERY_CATALOG,
-  runDataQuery,
-  type CompiledDataQuery
-} from '@cio/db/queries/data-query';
+import { compileDataQuery, DATA_QUERY_CATALOG, runDataQuery, type CompiledDataQuery } from '@cio/db/queries/data-query';
 import {
   DATA_QUERY_CATALOG_VERSION,
   DATA_QUERY_LIMITS,
@@ -72,7 +67,8 @@ async function runQuery(
   principal: DataQueryPrincipal,
   text: string,
   mode: Mode,
-  requestedLimit?: number
+  requestedLimit?: number,
+  signal?: AbortSignal
 ): Promise<QueryRun> {
   await assertOrgAdmin(principal.orgId, principal.actorId);
 
@@ -80,11 +76,12 @@ async function runQuery(
   const validated = validateDataQuery(principal, text, mode, requestedLimit);
   const compiled = compileDataQuery(validated, { maxRows, fetchOneMore: true });
 
+  signal?.throwIfAborted();
   const release = await acquireDataQuerySlot(principal.orgId, statementTimeoutMs);
   const started = performance.now();
   let result: Awaited<ReturnType<typeof runDataQuery>>;
   try {
-    result = await runDataQuery(principal.orgId, compiled.query, { statementTimeoutMs });
+    result = await runDataQuery(principal.orgId, compiled.query, { statementTimeoutMs, signal });
   } finally {
     await release();
   }
@@ -97,12 +94,13 @@ async function runQuery(
   return { columns: compiled.columns, rows, truncated: result.rows.length > compiled.limit, durationMs };
 }
 
-/** Runs a query and returns up to 1,000 rows, saying whether more matched. */
+/** Runs a query and returns up to 1,000 rows, saying whether more matched. Aborting `signal` cancels the query. */
 export async function runDataQueryService(
   principal: DataQueryPrincipal,
-  request: { query: string; limit?: number }
+  request: { query: string; limit?: number },
+  signal?: AbortSignal
 ): Promise<TDataQueryResponse> {
-  const run = await runQuery(principal, request.query, 'query', request.limit);
+  const run = await runQuery(principal, request.query, 'query', request.limit, signal);
 
   return {
     columns: run.columns,
@@ -116,9 +114,13 @@ export async function runDataQueryService(
 
 export type DataQueryExport = { csv: string; rowCount: number; truncated: boolean; queryHash: string };
 
-/** Runs a query with the export limits and returns it as CSV. */
-export async function exportDataQueryService(principal: DataQueryPrincipal, text: string): Promise<DataQueryExport> {
-  const run = await runQuery(principal, text, 'export');
+/** Runs a query with the export limits and returns it as CSV. Aborting `signal` cancels the query. */
+export async function exportDataQueryService(
+  principal: DataQueryPrincipal,
+  text: string,
+  signal?: AbortSignal
+): Promise<DataQueryExport> {
+  const run = await runQuery(principal, text, 'export', undefined, signal);
 
   return {
     csv: toCsv(run),
