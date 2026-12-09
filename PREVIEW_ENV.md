@@ -3,7 +3,7 @@
 ClassroomIO's production SaaS runs on Render + Cloudflare — **not** Railway. This
 setup adds a **separate, internal Railway project** that provides a long-lived **staging**
 environment plus **short-lived preview environments** for testing a branch/PR of the full
-stack (api, dashboard, jobs, Postgres, Redis, MinIO) before it merges to `main`.
+stack (api, dashboard, jobs, Postgres, Redis, storage) before it merges to `main`.
 
 Real users are never routed here; it's a team-only sandbox.
 
@@ -34,7 +34,7 @@ Two mechanisms, both enabled:
 **Actions → "Railway Preview Environment" → Run workflow:**
 - `branch` — the branch/PR head to deploy.
 - `mode` — `full_deploy` (default) duplicates all of `staging`; `frontend_backend` creates a
-  fresh dashboard+api pair inside `staging`, sharing its DB/Redis/MinIO; `frontend` creates
+  fresh dashboard+api pair inside `staging`, sharing its DB/Redis/storage; `frontend` creates
   just a dashboard service inside `staging`, wired to `staging`'s shared api (see below).
 - `action` — `deploy` (create/update) or `destroy` (delete).
 - `seed` — also load the full demo dataset (`admin@test.com` etc.); ignored outside
@@ -67,10 +67,10 @@ Most changes only touch dashboard UI, so most previews don't need a whole duplic
 With `mode = frontend`, the workflow skips environment duplication entirely and instead
 creates **one new service**, `pr-<branch-slug>-<hash>-dashboard`, directly inside `staging`
 — built from the branch's `docker/Dockerfile.dashboard` and wired via Railway reference
-variables to `staging`'s already-running `cio-api` and `cio-minio`. No new project,
-environment, Postgres, Redis, or MinIO volume.
+variables to `staging`'s already-running `cio-api` and `cio-storage`. No new project,
+environment, Postgres, Redis, or storage volume.
 
-Trade-off: this preview is **not isolated**. It shares staging's Postgres, Redis, MinIO,
+Trade-off: this preview is **not isolated**. It shares staging's Postgres, Redis, storage,
 and auth session store with `cio-api` — anything created while testing (users, uploads, org
 data) lands in the shared `staging` dataset, not a private sandbox. Use `full_deploy` mode
 instead when a change needs its own isolated backend/data.
@@ -91,7 +91,7 @@ For a change that touches both dashboard and API code but doesn't need its own i
 database. With `mode = frontend_backend`, the workflow creates **two new services**,
 `pr-<branch-slug>-<hash>-fb-dashboard` and `pr-<branch-slug>-<hash>-fb-api`, paired with
 each other — built from `docker/Dockerfile.dashboard`/`docker/Dockerfile.api` — but still
-pointed at `staging`'s shared Postgres, Redis, and MinIO. The `-fb-` infix keeps these
+pointed at `staging`'s shared Postgres, Redis, and storage. The `-fb-` infix keeps these
 distinct from `frontend` mode's `...-dashboard`, so running one mode then the other for the
 same branch never collides with or reconfigures the other's service.
 
@@ -111,7 +111,7 @@ trusts its own duplicated dashboard), this mode never touches staging's shared `
 `frontend` mode.
 
 Trade-offs:
-- **Not isolated**: same shared-Postgres/Redis/MinIO caveat as `frontend` mode — signups,
+- **Not isolated**: same shared-Postgres/Redis/storage caveat as `frontend` mode — signups,
   uploads, and org data land in `staging`'s shared dataset.
 - **No new migrations**: the new api runs with `SKIP_DB_SETUP=true` (staging's own `cio-api`
   remains the one that migrates the shared schema — running migrations from two instances
@@ -120,20 +120,16 @@ Trade-offs:
 
 Tear down with `action = destroy`, `mode = frontend_backend`, and the same branch.
 
-## MinIO Storage
+## Storage (SeaweedFS)
 
-- **Single Domain:** Railway allows only **one Railway-provided domain per service**, so the
-  workflow pins `cio-minio`'s generated domain to **port 9000 (S3 API)** — used for backend
-  uploads (`OBJECT_STORAGE_ENDPOINT`) and browser presigned uploads.
-- **Web Console:** the console listens on port 9001 but gets **no automatic public domain**
-  in previews. To browse buckets, add a custom domain targeting 9001 on `cio-minio` →
-  **Settings → Networking**, then set `MINIO_BROWSER_REDIRECT_URL=https://<that-domain>` on
-  the service. Locally, the console is simply at `http://localhost:9001`.
-- **CORS & CSP:** Previews set `MINIO_API_CORS_ALLOW_ORIGIN=*` on `cio-minio` and append the
-  MinIO API domain to `ALLOWED_EXTERNAL_DOMAINS` on `cio-dashboard` so browser uploads and
-  video playback pass Content Security Policy checks. Variable updates are retried and fail
-  the run instead of leaving the preview misconfigured.
-- **Persistence:** Ensure a Railway Volume is mounted to `/data` under `cio-minio` -> **Volumes** so uploaded files and buckets survive service redeploys.
+- `cio-storage` runs SeaweedFS, set up as in `RAILWAY_SETUP_GUIDE.md`. Its start command
+  creates the `videos`, `documents` and `media` buckets on every boot, so a fresh preview
+  volume needs no extra step.
+- Its one public domain points at **port 9000** (the S3 API). `full_deploy` previews get a new
+  domain, since duplication doesn't copy domains.
+- The app services reach it through Railway references (`${{cio-storage.…}}`), so a
+  duplicated environment points at its own copy automatically.
+- Keep a Volume mounted at `/data` on `cio-storage`, or uploads are lost on redeploy.
 
 ## Database behavior
 
@@ -162,7 +158,7 @@ Railway's docs are thin on a couple of points the workflow depends on — confir
 ## Cost
 
 Every `full_deploy` environment (staging + each preview) runs the full 6 services incl. a
-MinIO volume, so previews are not free while alive. Destroy them promptly — the teardown
+storage volume, so previews are not free while alive. Destroy them promptly — the teardown
 workflow handles PR close automatically; use `action = destroy` for previews whose PR is
 still open. `frontend`/`frontend_backend` previews are much cheaper — one or two extra
-services — since they share staging's Postgres/Redis/MinIO instead of duplicating them.
+services — since they share staging's Postgres/Redis/storage instead of duplicating them.
