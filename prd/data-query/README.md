@@ -402,6 +402,8 @@ Everything else is a parse error: subqueries, CTEs, `UNION`, window functions, c
 
 All errors are typed and never include Postgres text. Only `QUERY_UNAVAILABLE` is a server error; a timeout is the query's fault, so it is a 4xx and does not page anyone. It is 422, not 503 or 504, so clients do not retry an expensive query on their own.
 
+Every error body has one shape: `{ success: false, error, code }`, plus whichever of `line`, `column`, `expected`, `suggestions`, `limit`, `requiredScope`, `allowedKeys` and `retryAfterSeconds` apply. `QUERY_BUSY` also sets the `Retry-After` header.
+
 | Code | HTTP | When | Message includes |
 | --- | --- | --- | --- |
 | `QUERY_PARSE_ERROR` | 400 | Grammar violation | Line, column, expected tokens |
@@ -440,8 +442,13 @@ All errors are typed and never include Postgres text. Only `QUERY_UNAVAILABLE` i
 | --- | --- | --- | --- |
 | `GET` | `/public-api/v1/data/schema` | `data:read` | `catalogVersion` and the catalog: datasets, columns, types, classes, join keys. Columns the key cannot read are listed with `readable: false`. |
 | `POST` | `/public-api/v1/data/query` | `data:read` | `{ query: string, limit?: number }` → `{ columns: [{ name, type }], rows: unknown[][], rowCount, truncated, durationMs, catalogVersion }` |
+| `POST` | `/public-api/v1/data/export` | `data:read` | `{ query: string }` → CSV (`text/csv`) with `CIO-Catalog-Version` and `CIO-Truncated` headers, up to 50,000 rows, 30 s timeout. Same parser, scopes and access sets as `/query`. |
+| `POST` | `/public-api/v1/data/export/link` | `data:read` | `{ query: string }` → `{ url, expiresAt, catalogVersion }`. Validates the query now; the export runs when the link is opened. |
+| `GET` | `/public-api/data-exports/:token` | none (the token) | The CSV for that link, once. |
 
-| `POST` | `/public-api/v1/data/export` | `data:read` | `{ query: string }` → CSV (`text/csv`) with a `CIO-Catalog-Version` header, up to 50,000 rows, 30 s timeout. Same parser, scopes and access sets as `/query`. |
+CSV text that starts with `=`, `+`, `-`, `@`, a tab or a line break gets a tab in front of it so spreadsheets do not run it. `/query` JSON values are never altered.
+
+**Export links** are a new class of public route: the download URL works without an API key. The token has 256 bits of randomness and only its SHA-256 is stored in Redis, for 10 minutes. A download takes the key's export rate limit, then consumes the token atomically (`GETDEL`, so two concurrent downloads cannot both succeed), then checks that the key is unrevoked, still has `data:read`, and that its creator is still an org admin, then runs the query with the key's scopes at that moment and writes the export log entry. Unknown, malformed, expired, used, revoked, demoted and descoped links all return the same 404. Responses send `Cache-Control: private, no-store`, `Referrer-Policy: no-referrer` and `Content-Disposition: attachment`. The download route has its own per-IP limit, and its path is redacted from request logs and Sentry events. It is the only `/data` route that skips key auth. A link is used up even when its export then fails (`QUERY_BUSY`, `QUERY_TIMEOUT`); the caller creates a new one.
 
 Each route returns a single shape (AGENTS.md route rule). OpenAPI docs under `apps/docs/content/docs/api/`.
 
@@ -451,9 +458,9 @@ Each route returns a single shape (AGENTS.md route rule). OpenAPI docs under `ap
 | --- | --- | --- |
 | `get_data_schema` | `GET /public-api/v1/data/schema` | |
 | `query_data` | `POST /public-api/v1/data/query` | Description includes the grammar summary and 3 examples. Output wraps rows in a block labelled as untrusted organization data, mirroring PostHog's taxonomy warning. |
-| `export_data` | `POST /public-api/v1/data/export` | Returns a short-lived download link to the CSV instead of inlining up to 50,000 rows into the model's context. |
+| `export_data` | `POST /public-api/v1/data/export/link` | Returns a single-use download link to the CSV instead of inlining up to 50,000 rows into the model's context. |
 
-All three are added to `MCP_V1_ROUTE_TOOL_MAP` in `apps/api/src/middlewares/v1-mcp-usage.ts` and counted as automation usage.
+All three are added to `MCP_V1_ROUTE_TOOL_MAP` in `apps/api/src/middlewares/v1-mcp-usage.ts` and counted as automation usage, at 0 credits until open question 3 is settled. Keys that only hold `public_api:*` do not see them.
 
 ## Technical Design
 
@@ -557,7 +564,7 @@ Saved queries, scheduled CSV delivery, charts on results, rollup tables for expe
 | A migration changes a column a view reads | Postgres refuses to change the type of, or drop, a column a view reads (`CASCADE` drops the view instead). Views must be dropped and recreated when a column they read changes, in the same migration, with their owner and grants. It is on the PR review checklist; the guard test fails if a view is missing or its owner or grants are wrong. |
 | Customers depend on dataset shape | Catalog is versioned (`v1`); columns are only added, never renamed, within a version. |
 | LLM-generated queries are expensive | Low default `LIMIT`, timeouts with actionable messages, per-org concurrency. |
-| PII exported in bulk | Separate `data:read:pii` scope; export actions logged to `automation_change_log` or a new audit entry with query hash and row count. |
+| PII exported in bulk | Separate `data:read:pii` scope; every export is logged to `automation_change_log` (action `export_data`) with the query hash and row count; link exports are logged at download time. Showing dashboard exports there waits for Phase 2d (`key_type` is not null). |
 | Tutor scoping logic diverges from the dashboard | One shared SQL fragment (`courseTeamAccessCondition`, Phase 0), covered by `course-team-access.db.test.ts`; Phase 4 runs the same role matrix through the query surface. |
 | Prompt injection through learner text | Content datasets deferred; untrusted envelope and MCP instructions when shipped. |
 | Slow plans right after a large import | Until autovacuum has run `VACUUM` and `ANALYZE` on the new rows, plans use stale statistics and reads pay for hint-bit writes; in the benchmark, a read on freshly loaded data hit the 5 s timeout and took about 100 ms after a vacuum. Callers get `QUERY_TIMEOUT` with a suggestion and can retry later; bulk imports can run `ANALYZE` on the tables they load. |
