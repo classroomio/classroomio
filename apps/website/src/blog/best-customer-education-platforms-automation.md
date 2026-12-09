@@ -65,12 +65,12 @@ ClassroomIO is built for companies whose customers need guided training to get v
 
 **What it automates**
 
-- Enrollment by CSV, API, Zapier or by client company, so a new account can be enrolled the moment it signs. [QuickEasy Business Systems](https://classroomio.com/customers/quickeasy) trains its clients' teams this way, and each client's managers track their own staff's progress.
+- Enrollment by [CSV](https://classroomio.com/help/manage-learners/import-learners-from-a-csv-file), API, Zapier or by client company, so a new account can be enrolled the moment it signs. [QuickEasy Business Systems](https://classroomio.com/customers/quickeasy) trains its clients' teams this way, and each client's managers track their own staff's progress.
 - Learning paths with prerequisites, so customers move to the next course only after finishing the last one
-- Verifiable certificates issued on completion, with expiry dates and renewal cycles for recurring certification
-- Webhooks, Zapier and a REST API that push completions into your CRM. [Incredible You](https://classroomio.com/customers/arfeen-khan) builds its own features on top of ClassroomIO for partner training, instead of rebuilding logins and progress tracking.
-- An MCP server on every plan, so you can ask Claude or ChatGPT to build a learning path or enroll a list of customers
-- Live classes with reminders, calendar invites and attendance, alongside self-paced courses. [SensorHubb](https://classroomio.com/customers/sensorhubb) runs self-paced training that teaches its customers the product.
+- [Verifiable certificates](https://classroomio.com/help/deliver-and-engage/set-certificate-eligibility-rules) issued on completion, with expiry dates and renewal cycles for recurring certification
+- [Webhooks](https://classroomio.com/help/integrations-and-automation/create-and-manage-webhooks), [Zapier](https://classroomio.com/help/integrations-and-automation/connect-classroomio-to-zapier) and a [REST API](https://classroomio.com/help/integrations-and-automation/authenticate-an-api-request) that push completions into your CRM. [Incredible You](https://classroomio.com/customers/arfeen-khan) builds its own features on top of ClassroomIO for partner training, instead of rebuilding logins and progress tracking.
+- An [MCP server](https://classroomio.com/help/integrations-and-automation/understand-classroomio-mcp) on every plan, so you can ask Claude or ChatGPT to build a learning path or enroll a list of customers
+- Live classes with [reminders and calendar invites](https://classroomio.com/help/deliver-and-engage/send-reminders-and-calendar-invitations) and attendance, alongside self-paced courses. [SensorHubb](https://classroomio.com/customers/sensorhubb) runs self-paced training that teaches its customers the product.
 
 **Where it falls short**
 
