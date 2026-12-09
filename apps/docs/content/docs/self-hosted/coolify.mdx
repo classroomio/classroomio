@@ -100,8 +100,6 @@ HTML lesson blocks are the exception: the browser loads their pages straight fro
 
 Click **Deploy**. Coolify pulls `classroomio/{api,dashboard,sites,jobs}:${CIO_VERSION}`, starts Postgres + Redis, the API container runs database setup on first boot, then the dashboard, `sites` and the **jobs worker** come up. Watch the **logs**: they tell you when every service is up.
 
-![Coolify deploy logs showing the stack coming up](/docs/coolify-06-deploy-logs.webp)
-
 ### 7. Open the app and sign up
 
 Once the logs show the stack is healthy, open your dashboard URL (`https://dash.yourdomain.com`) in a new browser tab and **sign up**. The **first** account becomes the organization **admin**. Every signup or sign-in after that joins as a student, unless you invite them with a specific role.
