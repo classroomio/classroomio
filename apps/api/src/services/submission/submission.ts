@@ -7,7 +7,10 @@ import type {
 import { db } from '@cio/db/drizzle';
 import {
   getVideoRecordingMaxDurationSeconds,
+  normalizePresentedOrder,
   scoreSubmissionAnswers,
+  type ExerciseAnswerKey,
+  type PresentedOrder,
   type ScoreSubmissionResult,
   validateTextareaAnswer
 } from '@cio/question-types';
@@ -59,6 +62,7 @@ import { syncCourseProgressInLearningPaths } from '@api/services/learning-path';
 import { isExerciseCompletedForMember } from '@cio/db/queries/course/progression';
 import type { TEventSource } from '@cio/core/services/posthog';
 import { captureExerciseSubmitted } from '@api/services/product-events';
+import { getAnswerKeyFromQuestionRows, getExerciseAnswerKey } from '@cio/core/services/exercise/answer-key';
 
 type SubmissionGradingState = 'queued' | 'processing' | 'awaiting_manual' | 'completed' | 'failed';
 type SubmissionOverallStatus = 'auto_graded' | 'manual_required' | 'hybrid';
@@ -406,10 +410,13 @@ export type ExerciseSubmissionsOverview = {
   mySubmission: Awaited<ReturnType<typeof listSubmissionsByExercise>>;
   allSubmissions: Awaited<ReturnType<typeof listSubmissionsByExercise>>;
   canGrade: boolean;
+  /** The exercise's answer key, present once the caller has submitted at least once. */
+  myAnswerKey: ExerciseAnswerKey | null;
 };
 
 /**
- * Students receive only their own submissions. Graders also receive every submission in the exercise.
+ * Students receive only their own submissions, with the answer key once they have submitted. Graders also receive
+ * every submission in the exercise.
  */
 export async function listExerciseSubmissionsOverview(
   courseId: string,
@@ -423,14 +430,15 @@ export async function listExerciseSubmissionsOverview(
     ]);
 
     const mySubmission = groupMemberId ? await listSubmissionsByExercise(courseId, exerciseId, groupMemberId) : [];
+    const myAnswerKey = mySubmission.length > 0 ? await getExerciseAnswerKey(exerciseId) : null;
 
     if (!canGrade) {
-      return { mySubmission, allSubmissions: [], canGrade: false };
+      return { mySubmission, allSubmissions: [], canGrade: false, myAnswerKey };
     }
 
     const allSubmissions = await listSubmissionsByExercise(courseId, exerciseId);
 
-    return { mySubmission, allSubmissions, canGrade: true };
+    return { mySubmission, allSubmissions, canGrade: true, myAnswerKey };
   } catch (error) {
     throw new AppError(
       error instanceof Error ? error.message : 'Failed to list exercise submissions overview',
@@ -584,6 +592,7 @@ export async function listSubmissionsForGrading(courseId: string) {
           }))
         })),
         answers: enrichedFormattedAnswers,
+        presentedOrder: submission.presentedOrder ?? null,
         questionAnswers: (submission.answers || []).map((answer: any) => ({
           questionId: answer.questionId,
           answerData: answer.answerData
@@ -613,6 +622,8 @@ export type CreateSubmissionOptions = {
   strict?: boolean;
   allowUploads?: boolean;
   source?: TEventSource;
+  /** The order the student was shown; stored after checking it against the exercise, never used for grading. */
+  presentedOrder?: PresentedOrder;
 };
 
 const UPLOAD_QUESTION_TYPES = new Set(['FILE_UPLOAD', 'VIDEO_RECORDING']);
@@ -824,19 +835,33 @@ async function emitExerciseCompletionIfReached(submission: TSubmission, wasCompl
   });
 }
 
+type ExerciseWithRelations = Awaited<ReturnType<typeof getExerciseWithRelationsOptimized>>;
+
+/** The order to store on a new submission: null unless the exercise shuffles and the order matches its questions. */
+function resolveStoredPresentedOrder(
+  exerciseWithRelations: ExerciseWithRelations,
+  presentedOrder: PresentedOrder | undefined
+): PresentedOrder | null {
+  const { exercise, questions } = exerciseWithRelations;
+  if (!exercise.randomizeQuestionOrder && !exercise.randomizeOptionOrder) return null;
+
+  return normalizePresentedOrder(presentedOrder, questions);
+}
+
 export async function createSubmissionService(
   courseId: string,
   exerciseId: string,
   submittedBy: string,
   answers: SubmissionAnswerInput[],
   options: CreateSubmissionOptions = {}
-): Promise<TSubmission & { answers?: any[] }> {
+): Promise<TSubmission & { answers?: any[]; answerKey: ExerciseAnswerKey }> {
   try {
     const [exerciseWithRelations, courseRows] = await Promise.all([
       getExerciseWithRelationsOptimized(exerciseId),
       getCourseById(courseId)
     ]);
     const course = courseRows[0];
+    const answerKey = getAnswerKeyFromQuestionRows(exerciseWithRelations.questions);
 
     const questionById = toQuestionModelsById(exerciseWithRelations.questions);
     const answerByQuestionId = decodeSubmissionAnswers(questionById, answers, options);
@@ -858,7 +883,8 @@ export async function createSubmissionService(
       statusId: projectLegacyStatusId(gradingState),
       gradingState,
       overallStatus,
-      total: 0
+      total: 0,
+      presentedOrder: resolveStoredPresentedOrder(exerciseWithRelations, options.presentedOrder)
     };
 
     const shouldAutoGrade = overallStatus === 'auto_graded' && exerciseWithRelations.questions.length > 0;
@@ -960,7 +986,7 @@ export async function createSubmissionService(
 
         const enrichedAnswers =
           answersWithPoints.length > 0 ? await enrichFileUploadAnswersArray(answersWithPoints) : answersWithPoints;
-        return { ...submission, answers: enrichedAnswers };
+        return { ...submission, answers: enrichedAnswers, answerKey };
       }
     }
 
@@ -973,7 +999,7 @@ export async function createSubmissionService(
     await emitSubmissionCreatedWebhookEvent(submission);
     await emitExerciseCompletionIfReached(submission, wasCompleteBefore);
 
-    return submission;
+    return { ...submission, answerKey };
   } catch (error) {
     if (error instanceof AppError) {
       throw error;

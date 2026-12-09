@@ -193,3 +193,70 @@ describe('createSubmissionService answer checks', () => {
     expect(insertQuestionAnswersBatch).toHaveBeenCalledWith(expect.arrayContaining([expect.anything()]), TX);
   });
 });
+
+describe('createSubmissionService presented order', () => {
+  const mockShuffledExercise = (flags: { randomizeQuestionOrder: boolean; randomizeOptionOrder: boolean }) =>
+    vi.mocked(getExerciseWithRelationsOptimized).mockResolvedValue({
+      exercise: { allowMultipleAttempts: true, ...flags },
+      questions: [7, 8].map((id) => ({
+        id,
+        order: id,
+        questionTypeId: 1,
+        title: `Question ${id}`,
+        points: 1,
+        settings: {},
+        questionType: { typename: 'RADIO' },
+        options: [id * 10, id * 10 + 1].map((optionId) => ({
+          id: optionId,
+          label: String(optionId),
+          isCorrect: optionId % 10 === 0
+        }))
+      }))
+    } as never);
+
+  const storedSubmission = () => vi.mocked(createSubmission).mock.calls[0][0];
+
+  it('stores the checked order: unknown ids dropped, missing ones appended', async () => {
+    mockShuffledExercise({ randomizeQuestionOrder: true, randomizeOptionOrder: true });
+
+    await submitAnswers([{ questionId: 7, optionId: 70 }], {
+      ...strict,
+      presentedOrder: { questions: [8, 99], options: { '7': [71, 70, 555], '99': [1] } }
+    });
+
+    expect(storedSubmission().presentedOrder).toEqual({ questions: [8, 7], options: { '7': [71, 70] } });
+  });
+
+  it('stores no order when the exercise does not shuffle', async () => {
+    mockShuffledExercise({ randomizeQuestionOrder: false, randomizeOptionOrder: false });
+
+    await submitAnswers([{ questionId: 7, optionId: 70 }], {
+      ...strict,
+      presentedOrder: { questions: [8, 7], options: {} }
+    });
+
+    expect(storedSubmission().presentedOrder).toBeNull();
+  });
+
+  it('stores no order for a record that matches none of the questions', async () => {
+    mockShuffledExercise({ randomizeQuestionOrder: true, randomizeOptionOrder: false });
+
+    await submitAnswers([{ questionId: 7, optionId: 70 }], {
+      ...strict,
+      presentedOrder: { questions: [1], options: {} }
+    });
+
+    expect(storedSubmission().presentedOrder).toBeNull();
+  });
+
+  it('returns the answer key with the new submission', async () => {
+    mockShuffledExercise({ randomizeQuestionOrder: true, randomizeOptionOrder: true });
+
+    const submission = await submitAnswers([{ questionId: 7, optionId: 70 }]);
+
+    expect(submission.answerKey.questions).toEqual([
+      { questionId: 7, correctOptionIds: [70], optionOrder: [70, 71], settings: {} },
+      { questionId: 8, correctOptionIds: [80], optionOrder: [80, 81], settings: {} }
+    ]);
+  });
+});

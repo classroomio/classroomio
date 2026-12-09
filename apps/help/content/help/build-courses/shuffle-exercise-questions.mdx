@@ -1,0 +1,63 @@
+---
+title: Shuffle exercise questions
+description: Show each student the questions and answer options in a different order, and see the order each student saw.
+last_reviewed: '2026-12-09'
+---
+
+To give each student their own order, open the exercise's **Settings** tab, turn on **Shuffle questions**, **Shuffle answer options**, or both, and select **Save settings**. Every new attempt gets a new random order. Scores do not depend on the order: each answer is graded against the question it belongs to.
+
+![Exercise Settings tab with Shuffle questions and Shuffle answer options turned on](./images/shuffle-exercise-questions/overview.webp)
+
+## Turn on shuffling
+
+1. Open the course, then open the exercise and select **Settings**.
+2. Turn on **Shuffle questions** to change the question order for each student.
+3. Turn on **Shuffle answer options** to change the order of the options in **Single answer** and **Multiple answers** questions.
+4. Select **Save settings**.
+
+The switches take effect the next time a student opens the exercise. A student who resumes an attempt in the same browser keeps its shuffled order while either switch is on, and sees the order you wrote if you turn both off. If shuffling was off when the attempt started, a reload shows a new shuffled order. Attempts submitted before you turned shuffling on have no recorded order.
+
+Shuffling applies to students taking the exercise inside their course. A Public course's open pages never shuffle: anyone reading an exercise there, signed in or not, sees the order you wrote, and **Ordering** questions there are not scrambled.
+
+## What students see
+
+- Questions move only within their own exercise section. Sections keep their order, so section routing and section subtotals still work.
+- A question whose text contains words such as "previous question", "last answer", "above", or "question 3" stays directly after the question written before it, and they move as one block. A question like that at the start of a section stays first. This is a word match, so any question containing "above" stays with the question before it.
+- Options move only in **Single answer** and **Multiple answers** questions. A question keeps its written option order when one of its options reads like "All of the above", "None of the above", or "Both A and B", or when every option contains a number and those first numbers go up, or down, from one option to the next, such as "0–10", "11–20", "21–30", or "Option 1", "Option 2".
+- **True/False**, **Star rating**, and **Thumbs up/down** options never move.
+- **Ordering** questions always start scrambled for students taking the exercise in their course, never in the correct order, whether or not the switches are on.
+- Question numbers follow the order the student sees.
+- In a one-question-at-a-time exercise, once a student has answered a question and moved to the next question in the same section, a refresh or a closed tab brings back the same order and their saved answers in that browser. Before that, in sections that show all questions at once, and on another device, the student gets a new order.
+- With **Allow multiple attempts** on, each new attempt gets a new order.
+- Administrators and tutors, including in **Preview**, see the questions in the order you wrote them, and **Ordering** items in their correct order.
+
+## See the order a student saw
+
+On the exercise's **Submissions** tab, select **Individual** and choose a student. When the attempt has a recorded order, **Original order** and **Shuffled order** appear at the right of the badges row.
+
+- **Original order** lists the questions as you wrote them. A **Seen as #n** label on each question gives the position the student saw it in. Questions added after the attempt still get a label, numbered after the ones the student saw, even though the student never saw them.
+- **Shuffled order** lists the questions, and their options, as the student saw them.
+
+![Individual submissions view with Original order selected and a Seen as label on each question](./images/shuffle-exercise-questions/individual-order-tabs.webp)
+
+When you grade from the course **Submissions** page, the grading window has the same choice under **Order:** in **Details**, labelled **Original** and **Shuffled**. In an exercise with sections, the grading window counts **Seen as** positions across the whole exercise, while the **Individual** view counts them within each section, as the student saw them.
+
+![Grading window with the Order choice in Details and Seen as labels on the questions](./images/shuffle-exercise-questions/grading-modal-order.webp)
+
+## Compare orders across students
+
+On the exercise's **Submissions** tab, select **Summary** and scroll to **Question order by student**. The table appears once at least one attempt has a recorded order, with one row for each such attempt. Each numbered column is a position, and the cell shows which question the student saw there, numbered in your written order.
+
+![Question order by student table with one row per attempt](./images/shuffle-exercise-questions/question-order-by-student.webp)
+
+:::warning[Keep position-dependent questions together]
+Shuffling does not recognize several questions about one reading passage, or a rating scale written as answer options. Leave the relevant switch off for those exercises, or move those questions into an exercise of their own. Options labelled "A.", "B.", "C." also lose their alphabetical order once they shuffle. Students meet harder questions at different points, so review an exam or other high-stakes exercise before turning shuffling on.
+:::
+
+Developers can set the same switches through the public API and the MCP server, and read the order each student saw from the submission. See the [API reference](https://classroomio.com/docs/api) for the field names.
+
+## Related guides
+
+- [Reorder exercise questions](/build-courses/reorder-exercise-questions) — set the written order that shuffling starts from
+- [Preview an exercise before publishing](/build-courses/preview-an-exercise-before-publishing) — check the written order and question wording
+- [Understand the submission workflow](/deliver-and-engage/understand-the-submission-workflow) — see how attempts are reviewed and graded

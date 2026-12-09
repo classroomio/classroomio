@@ -227,6 +227,18 @@ export function mergeExerciseStates(
     remoteState.allowMultipleAttempts,
     resolution
   );
+  const randomizeQuestionOrder = mergeValue(
+    baseState.randomizeQuestionOrder,
+    localState.randomizeQuestionOrder,
+    remoteState.randomizeQuestionOrder,
+    resolution
+  );
+  const randomizeOptionOrder = mergeValue(
+    baseState.randomizeOptionOrder,
+    localState.randomizeOptionOrder,
+    remoteState.randomizeOptionOrder,
+    resolution
+  );
   const completionPolicy = mergeValue(
     baseState.completionPolicy,
     localState.completionPolicy,
@@ -258,6 +270,8 @@ export function mergeExerciseStates(
     description,
     sectionDisplayMode,
     allowMultipleAttempts,
+    randomizeQuestionOrder,
+    randomizeOptionOrder,
     completionPolicy,
     passThreshold,
     slug
@@ -283,6 +297,8 @@ export function mergeExerciseStates(
       sectionDisplayMode: sectionDisplayMode.value,
       totalSubmissions: remoteState.totalSubmissions,
       allowMultipleAttempts: allowMultipleAttempts.value,
+      randomizeQuestionOrder: randomizeQuestionOrder.value,
+      randomizeOptionOrder: randomizeOptionOrder.value,
       completionPolicy: completionPolicy.value,
       passThreshold: passThreshold.value,
       slug: slug.value

@@ -92,6 +92,41 @@ exports[`public API course student contract > ZPublicApiCreateStudentSubmission 
       "minItems": 1,
       "type": "array",
     },
+    "presentedOrder": {
+      "description": "Order the student saw: question ids, and option ids per question id. Stored only when the exercise shuffles; unknown ids are dropped. Never used for grading.",
+      "properties": {
+        "options": {
+          "additionalProperties": {
+            "items": {
+              "maximum": 9007199254740991,
+              "minimum": -9007199254740991,
+              "type": "integer",
+            },
+            "maxItems": 1000,
+            "type": "array",
+          },
+          "default": {},
+          "propertyNames": {
+            "type": "string",
+          },
+          "type": "object",
+        },
+        "questions": {
+          "items": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer",
+          },
+          "maxItems": 1000,
+          "minItems": 1,
+          "type": "array",
+        },
+      },
+      "required": [
+        "questions",
+      ],
+      "type": "object",
+    },
   },
   "required": [
     "answers",

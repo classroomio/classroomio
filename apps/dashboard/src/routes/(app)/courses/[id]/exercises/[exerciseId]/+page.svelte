@@ -111,6 +111,7 @@
       isFetching={false}
       submissions={data.submissions ?? []}
       mySubmissions={data.mySubmissions ?? []}
+      myAnswerKey={data.myAnswerKey ?? null}
       canGradeSubmissions={data.canGradeSubmissions ?? false}
     />
   {/if}

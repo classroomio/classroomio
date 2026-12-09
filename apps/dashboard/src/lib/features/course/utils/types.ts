@@ -955,3 +955,5 @@ export type ListCertificateRequestsSuccess = Extract<
 >;
 export type CourseCertificateRequest = ListCertificateRequestsSuccess['data'][number];
 export type CourseCertificateRequestsPagination = ListCertificateRequestsSuccess['pagination'];
+/** Which order a teacher reads a shuffled submission in: as written, or as the student saw it. */
+export type OrderView = 'authored' | 'seen';

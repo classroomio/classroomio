@@ -2,7 +2,7 @@
 
 ## Status
 
-- Proposed. The UX is prototyped as clickable HTML in `prototypes/exercise-question-shuffle/`. Nothing is built in the product.
+- Implemented for [issue #1745](https://github.com/classroomio/classroomio/issues/1745). The clickable HTML prototype stays in `prototypes/exercise-question-shuffle/`. See "How it was built" for where the code lives and where it differs from the plan below.
 
 ## Date
 
@@ -71,7 +71,7 @@ Without a pin, handle the first case automatically: a question whose text points
 
 Student answers already autosave in the browser (`localStorage` key `autosave-exercise-<exerciseId>`, holding the whole `questionnaireMetaData`, including `answers` and `currentQuestionIndex`; written when the student submits an answer and moves on). A refresh restores them. So the order must not change on refresh, or the saved index would point at a different question.
 
-1. `GET /course/:courseId/exercise/:exerciseId` for an enrolled student returns the questions already in a fresh random order, with each question's options shuffled when that switch is on, plus a `presentedOrder` object: `{ questions: number[], options: Record<questionId, number[]> }`. Tutors, admins, automation keys and public-API callers get the written order and no `presentedOrder`.
+1. `GET /course/:courseId/exercise/:exerciseId` for an enrolled student returns the questions already in a fresh random order, with each question's options shuffled when that switch is on, plus a `presentedOrder` object: `{ questions: number[], options: Record<questionId, number[]> }`. Tutors, admins, automation keys and public-API callers get the written order and `presentedOrder: null`.
 2. The client keeps `presentedOrder` in the same autosave record. On resume it re-applies the saved order to the fresh payload by id and ignores the new random one.
 3. Submit sends `presentedOrder` back. The server never trusts it for grading. It checks every id belongs to the exercise, drops unknown ids, appends missing ones in written order, and stores the result on `submission.presented_order` (`jsonb`, nullable).
 4. Retake: a new GET, a new random order.
@@ -109,20 +109,20 @@ The results screen after submit currently renders from the same payload. It need
 | One question in a section | Nothing to shuffle, no error. |
 | Sections with `go_to_section` | Safe, sections do not move. |
 | `one_question` and `all_questions` modes | Both follow the given order. |
-| Validation text ("question 4 is required") | Uses the displayed number. |
-| Refresh or closing the tab mid-attempt | Autosave restores answers and the saved order. |
+| Validation text | The required-answer message ("Please answer this question before proceeding.") names no number, so nothing changes. |
+| Refresh or closing the tab mid-attempt | Autosave restores answers and the saved order once the student has answered a question and moved to the next question in the same section in one-question-at-a-time mode. Before that, and in sections that show all questions at once, nothing is saved yet, so the student gets a new order. |
 | Same student on a second device mid-attempt | New random order. Answers do not travel between devices today either. |
 | Retake | New random order. |
-| Teacher adds or removes a question mid-attempt | The saved order is re-applied by id. New questions are appended in written order. The existing "exercise updated" notice shows. |
-| Teacher flips a switch mid-attempt | Applies to the next fetch. |
+| Teacher adds or removes a question mid-attempt | The student sees the change only after a reload; no notice is shown. On reload the saved order is re-applied by id: removed questions drop out, new questions go last in the fresh random order, and the order sent on submit lists what was displayed. Without a reload the student submits the old copy, and the server appends the new question ids to the stored order in written order. |
+| Teacher flips a switch mid-attempt | Takes effect on the next load. A resumed attempt with a saved order keeps it while either switch is on; with both off it shows the written order. An attempt saved before shuffling was turned on has no saved order, so a reload shuffles it fresh while its saved answers and `currentQuestionIndex` are restored. Options for questions with no saved option order come from the fresh payload. |
 | Past submissions when turned on | No recorded order. Tabs and chips are hidden. |
 | Teacher edits questions after submissions exist | The recorded order is the record. Unknown ids skipped, new questions appended. |
 | Tutor or admin takes the exercise | Written order. |
-| Anonymous or public-course reader | Written order. |
+| Anonymous or public-course reader | Written order. Public course pages never run the presenter, so Ordering questions there are not scrambled and the answer key is still in the payload. |
 | Client sends a forged `presentedOrder` | Validated against the exercise. Not used for grading. |
-| Course clone, template sync, exercise templates | Copy both flags. |
+| Course clone, template sync, exercise templates | Course clone and template sync copy both flags. Exercise templates carry no settings, so an exercise created from one starts with both off. |
 | AI authoring (MCP, agent prompt) | Document the flags in the tool guides. |
-| Screen reader | "Question 3 of 8" from displayed position. |
+| Screen reader | The visible counter ("3/8") and the question number badges use the displayed position. There is no separate screen-reader announcement. |
 | Fairness | Students meet harder questions at different points. State it in the help article. |
 | Sectioned exercises in the Summary table | Cells show the written question number across the whole exercise. The Individual view numbers per section. |
 
@@ -147,6 +147,15 @@ The results screen after submit currently renders from the same payload. It need
 - Dashboard: hydrate and save the flags (`exercise-page-utils.ts`, `exercise-state-merge.ts`, `pages/exercise.svelte`, settings tab save), autosave and re-apply `presentedOrder` in `view-mode.svelte`, send it on submit, apply the order on the student results screen, take renderers without the answer key, results screen with the returned answer key.
 - Translations: `cd apps/dashboard && pnpm translate`, then check `{}` placeholders. Storybook: extend the exercise-question story for `questionBadge`.
 - Help article with framed screenshots (`skills/add-docs-image`).
+
+## How it was built
+
+- **Presenter.** `presentExercise`, `extractExerciseAnswerKey` and `applyExerciseAnswerKey` live in `packages/question-types/src/exercise-presentation.ts`. `isShuffleSafe` moved to `option-shuffle-safety.ts` in the same package, and the agent's `balance-answer-positions.ts` imports it from there. `presented-order.ts` holds `parsePresentedOrder`, `normalizePresentedOrder`, `applyPresentedOrder` and `getSeenPositions`, used by the API and the dashboard.
+- **Who gets the student copy.** `getExerciseForViewer` in `packages/core/src/services/exercise/student-view.ts` runs the presenter only when the caller's course role is Student. It also strips the answer key when both switches are off, so every student payload is key-free. The student AI tutor's `read_exercise` tool runs the presenter with both switches off, so it never sees the key either.
+- **`presentedOrder` on the GET.** Returned only when a switch is on, otherwise `null`. `options` records every RADIO and CHECKBOX question whose options were shuffled, including one that came out in the written order, so a resumed attempt shows the same options. ORDERING scrambles are not recorded: the order the student arranged is the answer and is saved with it.
+- **Stored order.** `createSubmissionService` stores the normalized order only when the exercise shuffles, and stores `null` when none of the sent ids belong to the exercise.
+- **Answer key for the results screen.** There is no exercise setting that hides answers from students; the results screen has always shown them. The key comes back as `answerKey` on the submit response and as `myAnswerKey` on the exercise's submissions overview when the caller has submissions of their own. A student who has not submitted never receives it. Each key entry carries the question's written option order, so the results screen shows an attempt with a recorded order as it was taken, and one without a recorded order in the written order.
+- **Public API and MCP.** `PUT /public-api/v1/courses/:courseId/exercises/:exerciseId` and `update_course_exercise` accept both switches. Exercise reads return them, submission reads return `presentedOrder`, and the student submit route accepts it. The `exercise` object in `course.submission.created` and `course.submission.status_changed` webhooks carries both switches, and those events carry `presentedOrder`. `exercise.completion.updated` does not.
 
 ## Open questions
 

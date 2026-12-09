@@ -22,6 +22,7 @@ import { normalizeQuestionOrder } from '$features/course/components/exercise/ord
 import { get, writable } from 'svelte/store';
 import { snapshotState } from '$lib/utils/functions/snapshot.svelte';
 import { hasQuestionnaireChanges, mergeExerciseStates } from './exercise-state-merge';
+import { resumeSavedAttemptOrder } from './exercise-autosave';
 
 export interface ExerciseRemoteUpdateNotice {
   baseState: QuestionnaireState;
@@ -129,6 +130,8 @@ function toQuestionnaireState(fetchedExercise: Exercise): QuestionnaireState {
     sectionDisplayMode: exercise.sectionDisplayMode ?? 'one_question',
     totalSubmissions: 0,
     allowMultipleAttempts: !!exercise.allowMultipleAttempts,
+    randomizeQuestionOrder: !!exercise.randomizeQuestionOrder,
+    randomizeOptionOrder: !!exercise.randomizeOptionOrder,
     completionPolicy: (exercise.completionPolicy as ExerciseCompletionPolicy | undefined) ?? 'submitted',
     passThreshold: exercise.passThreshold ?? 100,
     slug: exercise.slug ?? ''
@@ -136,14 +139,15 @@ function toQuestionnaireState(fetchedExercise: Exercise): QuestionnaireState {
 }
 
 export function hydrateExercisePageData(exercise: Exercise, exerciseId: string) {
-  const nextState = toQuestionnaireState(exercise);
+  const attempt = resumeSavedAttemptOrder(exercise, exerciseId);
+  const nextState = toQuestionnaireState(attempt.exercise);
 
   clearQuestionnaireValidation();
   questionnaire.set(nextState);
   serverExerciseStates.set(exerciseId, snapshotState(nextState));
   exerciseRemoteUpdateNotice.set(null);
 
-  questionnaireMetaData.update((metadata) => ({ ...metadata, exerciseId }));
+  questionnaireMetaData.update((metadata) => ({ ...metadata, exerciseId, presentedOrder: attempt.presentedOrder }));
 }
 
 export function reconcileExercisePageData(exercise: Exercise, exerciseId: string) {

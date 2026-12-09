@@ -25,6 +25,7 @@
   import { MediaPlayer, getVideoMediaType, isYoutubeUrl, isVimeoUrl } from '../media-player';
   import { dedupe } from '@cio/utils';
   import NumberBadge from '$src/base/number-badge/number-badge.svelte';
+  import { Badge } from '$src/base/badge';
   import QuestionTitle from './question-title.svelte';
   import { YoutubeLinkForm } from '../youtube-link-form';
   import { ImageLightbox, ZoomableHtmlContent, ZoomableImage, type LightboxImage } from '../image-lightbox';
@@ -44,6 +45,8 @@
     questionNumber?: number;
     /** When false, the badge uses muted styling (e.g. question lists). Defaults to true. */
     questionNumberActive?: boolean;
+    /** Small outlined badge after the title in non-edit modes, e.g. "Seen as #4". */
+    questionBadge?: string;
     /** Shown beneath the title input in edit mode when validation fails. */
     titleError?: string | null;
     /** Heading of the expanded description sheet in edit mode. */
@@ -58,6 +61,7 @@
     questionTypeSelect,
     questionNumber,
     questionNumberActive = true,
+    questionBadge = '',
     titleError = null,
     exerciseTitle = ''
   }: Props = $props();
@@ -489,6 +493,9 @@
           <NumberBadge number={questionNumber} active={questionNumberActive} />
           {#if contract.question.title.trim().length > 0}
             <QuestionTitle title={contract.question.title} class="ui:min-w-0 ui:flex-1" />
+          {/if}
+          {#if questionBadge}
+            <Badge variant="outline" class="ui:shrink-0 ui:font-normal">{questionBadge}</Badge>
           {/if}
         </div>
       {:else if contract.question.title.trim().length > 0}

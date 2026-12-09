@@ -1,5 +1,6 @@
 import * as z from 'zod';
 
+import { ZPresentedOrder } from '../exercise/exercise';
 import { ZPublicApiCourseMemberParam } from './course-member';
 
 export const ZPublicApiCourseStudentLessonParam = ZPublicApiCourseMemberParam.extend({
@@ -40,6 +41,9 @@ export const ZPublicApiCreateStudentSubmission = z.object({
     })
     .describe(
       'One entry per answered question. File-upload and video-recording questions cannot be answered through the API.'
-    )
+    ),
+  presentedOrder: ZPresentedOrder.optional().describe(
+    'Order the student saw: question ids, and option ids per question id. Stored only when the exercise shuffles; unknown ids are dropped. Never used for grading.'
+  )
 });
 export type TPublicApiCreateStudentSubmission = z.infer<typeof ZPublicApiCreateStudentSubmission>;
