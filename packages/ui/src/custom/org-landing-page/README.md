@@ -31,12 +31,14 @@ packages/ui/src/custom/org-landing-page/
 │
 ├── {theme}/                       Everything for one theme (minimal, bold, classic, saas, tech,
 │   │                              studio, corporate, terminal, editorial, vibrant, quartz)
-│   ├── index.ts                   re-exports { nav, hero, courseCard, org, course }
+│   ├── index.ts                   re-exports { nav, hero, courseCard, org, course, learningPath }
+│   │                              and exports coursesGridClass
 │   ├── nav.svelte                 reused by both org and course
 │   ├── hero.svelte                reused; course populates with course-shaped hero data
 │   ├── course-card.svelte         used by the org catalog
 │   ├── org.svelte                 org-landing composer for this theme
 │   ├── course.svelte              course-landing composer for this theme
+│   ├── learning-path.svelte       learning-path landing composer for this theme
 │   ├── vars.ts                    --landing-* CSS variables for this theme
 │   └── course-tokens.ts           CourseLandingTokens record for this theme
 │
