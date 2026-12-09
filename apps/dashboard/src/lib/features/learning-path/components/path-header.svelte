@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Badge } from '@cio/ui/base/badge';
   import { Separator } from '@cio/ui/base/separator';
   import * as Sidebar from '@cio/ui/base/sidebar';
   import * as ButtonGroup from '@cio/ui/base/button-group';
@@ -97,6 +98,14 @@
 
       {#if path}
         <CoursePublishBadge {isPublished} />
+        {#if path.pausedAt}
+          <Badge variant="outline" data-testid="path-header-paused">{$t('learningPath.learner.paused.badge')}</Badge>
+        {/if}
+        {#if path.isPrivate}
+          <Badge variant="outline" data-testid="path-header-private">
+            {$t('learningPath.settings.visibility.private_label')}
+          </Badge>
+        {/if}
       {/if}
     </div>
 

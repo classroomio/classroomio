@@ -9,7 +9,12 @@
   import { calDateDiff } from '$lib/utils/functions/date';
   import ClockIcon from '@lucide/svelte/icons/clock';
   import type { PathMemberDetail } from '../../utils/types';
-  import { formatCompletionRatio, formatPathShortDate, getPathMemberDisplayEmail } from '../../utils/path-people-utils';
+  import {
+    formatCompletionRatio,
+    formatPathShortDate,
+    getPathMemberDisplayEmail,
+    getPathMemberSourceLabels
+  } from '../../utils/path-people-utils';
 
   interface Props {
     detail: PathMemberDetail;
@@ -25,6 +30,7 @@
       (course) => getPathCourseDueState(course.dueAt, course.status === 'COMPLETED').state === 'overdue'
     ).length
   );
+  const sourceLabels = $derived(getPathMemberSourceLabels(detail.member.sources ?? []));
 </script>
 
 <Card.Root class="ui:gap-4 ui:py-4 lg:sticky lg:top-4">
@@ -73,5 +79,15 @@
         {formatPathShortDate(detail.member.enrolledAt)}
       </span>
     </div>
+    {#if sourceLabels.length > 0}
+      <div class="flex items-start justify-between gap-3 py-1.5 text-sm">
+        <span class="ui:text-muted-foreground shrink-0">{$t('learningPath.people.table.enrolled_via')}</span>
+        <span class="flex flex-col items-end gap-0.5 text-right font-medium">
+          {#each sourceLabels as label (`${label.key}:${label.values?.name ?? ''}`)}
+            <span>{$t(label.key, label.values)}</span>
+          {/each}
+        </span>
+      </div>
+    {/if}
   </Card.Content>
 </Card.Root>

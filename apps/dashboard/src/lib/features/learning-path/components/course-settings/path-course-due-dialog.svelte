@@ -88,6 +88,7 @@
     {#if dueKind === 'absolute'}
       <InputField
         type="date"
+        name="path-course-due-date"
         label={$t('learningPath.course_settings.due.date')}
         bind:value={dueDate}
         isRequired

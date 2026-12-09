@@ -58,7 +58,7 @@
   const totalLearners = $derived(pathMembersApi.membersEnrolledTotal);
   const totalPages = $derived(pathMembersApi.membersPagination?.totalPages ?? 0);
   const pageSize = $derived(pathMembersApi.membersPagination?.limit ?? DEFAULT_PATH_PEOPLE_PAGE_SIZE);
-  const courseCount = $derived(activePath?.courses.length ?? 0);
+  const courseCount = $derived(activePath?.courses.filter((course) => course.visibility === 'active').length ?? 0);
 
   // Staff pages only render after GET /:pathId succeeds, which requires an org
   // admin or an assigned tutor (learningPathTeamMiddleware).

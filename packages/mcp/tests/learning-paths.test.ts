@@ -505,7 +505,7 @@ describe('learning path tools', () => {
   it('list_learning_path_members passes the overdue and source filters', async () => {
     const tools = registerTools(createClient());
 
-    await tools.get('list_learning_path_members')!.handler({ pathId: PATH_ID, overdue: 'true', source: 'RULE' });
+    await tools.get('list_learning_path_members')!.handler({ pathId: PATH_ID, overdue: true, source: 'RULE' });
 
     expect(recordedRequest(fetchMock).query).toEqual({ page: '1', limit: '20', overdue: 'true', source: 'RULE' });
   });

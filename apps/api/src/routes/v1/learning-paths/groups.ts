@@ -60,7 +60,7 @@ export const v1LearningPathGroupsRouter = new Hono()
   .post(
     '/:pathId/enrollment-rules',
     describeRoute({
-      description: `Enroll a cohort, or all learners (org admins only). Members are enrolled in the background and later joiners are added automatically; ${PATH_TEAM_RULE}.`,
+      description: `Enroll a cohort, or all learners (org admins only). Active members join in the background and later joiners are added automatically; ${PATH_TEAM_RULE}.`,
       tags: [LEARNING_PATH_MEMBERS_TAG],
       responses: {
         201: {

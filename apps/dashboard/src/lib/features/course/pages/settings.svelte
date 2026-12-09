@@ -675,6 +675,7 @@
 
       <div id="cover-image-alt" class="scroll-mt-24">
         <InputField
+          name="banner-image-alt"
           label={$t('course.navItem.settings.cover_image_alt.label')}
           placeholder={$t('course.navItem.settings.cover_image_alt.placeholder')}
           helperMessage={$t('course.navItem.settings.cover_image_alt.helper')}

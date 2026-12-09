@@ -1957,8 +1957,33 @@ async function ensureGroupMember(
  *   sequential path).
  * - every other demo org with courses: one small published path so no seeded
  *   org ends up with courses but no paths.
+ *
+ * Every seeded member ends with a live `DIRECT` source, as migration 0064 gives existing members.
  */
-export async function seedLearningPaths({
+export async function seedLearningPaths(args: SeedLearningPathsArgs) {
+  await seedLearningPathRows(args);
+
+  const sourceCount = await seedDirectMemberSources();
+  console.log(`   ✓ Recorded ${sourceCount} new DIRECT path member source(s)`);
+}
+
+async function seedDirectMemberSources(): Promise<number> {
+  const inserted = await db.execute(sql`
+    INSERT INTO learning_path_member_source (learning_path_member_id, source, granted_at)
+    SELECT member.id, 'DIRECT', member.enrolled_at
+    FROM learning_path_member AS member
+    WHERE member.removed_at IS NULL
+      AND NOT EXISTS (
+        SELECT 1 FROM learning_path_member_source AS existing
+        WHERE existing.learning_path_member_id = member.id AND existing.revoked_at IS NULL
+      )
+    RETURNING id
+  `);
+
+  return inserted.length;
+}
+
+async function seedLearningPathRows({
   testOrgId,
   adminUserId,
   mvcCourseId,

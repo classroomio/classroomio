@@ -399,7 +399,7 @@ They call `/public-api/v1/learning-paths`. Path tools work with UUIDs or 8-chara
 | `get_learning_path_analytics` | read | summary with overdue students, per-course funnel with requirement, overdue and blocked counts, stuck lessons and exercises, students |
 | `export_learning_path_report` | read | one row per student and visible course: status, completion, due date, overdue, blocked, enrollment source |
 | `list_learning_path_enrollment_rules` | read | enrolled groups with member counts |
-| `add_learning_path_enrollment_rule` | write | enrolls a cohort, or all learners (org admins only); later joiners are added automatically; `sendWelcomeEmail` sends the path welcome email, on by default for a cohort and off for all learners |
+| `add_learning_path_enrollment_rule` | write | enrolls the active members of a cohort, or all active learners (org admins only); later joiners are added automatically; `sendWelcomeEmail` sends the path welcome email, on by default for a cohort and off for all learners |
 | `remove_learning_path_enrollment_rule` | destructive | people with no other way in leave the path; removing all learners needs an org admin |
 | `set_learning_path_tags` | write, idempotent | replaces the path's topics with org tag IDs |
 | `list_learning_path_certificates` | read | issued certificates, newest first, with the member id for downloading |

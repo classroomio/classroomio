@@ -143,8 +143,8 @@ async function insertBareCourse(tx: DbOrTxClient, orgId: string, title: string, 
   const groupId = randomUUID();
   const courseId = randomUUID();
   await tx.execute(sql`INSERT INTO "group" (id, name, organization_id) VALUES (${groupId}, ${title}, ${orgId})`);
-  await tx.execute(sql`INSERT INTO course (id, title, description, group_id, type, status)
-    VALUES (${courseId}, ${title}, 'x', ${groupId}, 'SELF_PACED', ${status})`);
+  await tx.execute(sql`INSERT INTO course (id, title, description, group_id, type, status, is_published)
+    VALUES (${courseId}, ${title}, 'x', ${groupId}, 'SELF_PACED', ${status}, true)`);
 
   return { courseId, groupId };
 }

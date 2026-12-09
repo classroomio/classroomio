@@ -4,6 +4,11 @@ import { toExportMatrix, type ExportDocument } from '@cio/utils/export';
 
 import { assertCanManageLearningPath, resolveLearningPath } from './learning-path';
 
+/** A timestamp as ISO 8601 in UTC, so spreadsheets and scripts read one format. */
+function toIsoCell(value: string | null): string {
+  return value ? new Date(value).toISOString() : '';
+}
+
 /** Readable enrollment sources, e.g. "Direct; Cohort: Sales onboarding". */
 function describeSources(sources: TMemberSourceLabel[]): string {
   return sources
@@ -50,16 +55,16 @@ export async function exportPathReportCsvService(pathId: string, userId: string,
       { key: 'name', header: 'name', value: (row) => row.fullName ?? '' },
       { key: 'email', header: 'email', value: (row) => row.email ?? '' },
       { key: 'enrolledVia', header: 'enrolledVia', value: (row) => describeSources(row.sources) },
-      { key: 'enrolledAt', header: 'enrolledAt', value: (row) => row.enrolledAt },
+      { key: 'enrolledAt', header: 'enrolledAt', value: (row) => toIsoCell(row.enrolledAt) },
       { key: 'pathStatus', header: 'pathStatus', value: (row) => row.pathStatus },
-      { key: 'pathCompletedAt', header: 'pathCompletedAt', value: (row) => row.pathCompletedAt ?? '' },
+      { key: 'pathCompletedAt', header: 'pathCompletedAt', value: (row) => toIsoCell(row.pathCompletedAt) },
       { key: 'coursePosition', header: 'coursePosition', value: (row) => row.coursePosition ?? '' },
       { key: 'courseTitle', header: 'courseTitle', value: (row) => row.courseTitle },
       { key: 'requirement', header: 'requirement', value: (row) => row.requirementKind },
       { key: 'courseStatus', header: 'courseStatus', value: (row) => row.courseStatus },
       { key: 'progressPercent', header: 'progressPercent', value: (row) => row.progressPercent },
-      { key: 'completedAt', header: 'completedAt', value: (row) => row.completedAt ?? '' },
-      { key: 'dueAt', header: 'dueAt', value: (row) => row.dueAt ?? '' },
+      { key: 'completedAt', header: 'completedAt', value: (row) => toIsoCell(row.completedAt) },
+      { key: 'dueAt', header: 'dueAt', value: (row) => toIsoCell(row.dueAt) },
       { key: 'overdue', header: 'overdue', value: (row) => (row.isOverdue ? 'yes' : 'no') },
       { key: 'blocked', header: 'blocked', value: (row) => (row.isBlocked ? 'yes' : 'no') }
     ],

@@ -31,7 +31,7 @@ This plan is how the PRD maps onto the code. Where the plan departs from the PRD
 
 1. Course added to a completed path: the path goes back to in progress. An issued certificate stays valid. (Already v1 behaviour through progress sync; covered by a test.)
 2. "Days after unlocking" is the due kind offered first in sequential paths in the dashboard picker (dashboard commit). Stored default stays `none`.
-3. "All learners" enrols students only.
+3. "All learners" and cohort groups enrol active students only. Deactivated and archived org members are skipped, and people archived after joining are not removed.
 4. Overdue reminders are capped, see Departures.
 
 ## Data model (one migration)

@@ -178,8 +178,9 @@ export async function listLiveEnrollmentRules(
 }
 
 /**
- * Profiles a rule should enrol now: the cohort's students, or every student of the org whatever
- * their status, so deactivating someone does not churn their path membership.
+ * Profiles a rule covers: the cohort's students, or every student of the org whatever their status.
+ * Revocation reads this full set, so deactivating or archiving someone does not churn their path
+ * membership; enrolment adds only active org members (`listRuleProfilesToEnroll`).
  */
 function ruleTargetProfilesSql(rule: TLiveEnrollmentRule): SQL {
   if (rule.kind === 'COHORT') {
@@ -206,8 +207,8 @@ export interface TRuleEnrollmentTarget {
 
 /**
  * Profiles the rule should enrol that are not yet live members holding this rule's source, after
- * `afterProfileId` in id order, up to `limit`. Rule-enrolled people join as students, so path
- * tutors are left alone.
+ * `afterProfileId` in id order, up to `limit`. Deactivated and archived org members are skipped.
+ * Rule-enrolled people join as students, so path tutors are left alone.
  */
 export async function listRuleProfilesToEnroll(
   rule: TLiveEnrollmentRule,
@@ -220,6 +221,12 @@ export async function listRuleProfilesToEnroll(
       FROM (${ruleTargetProfilesSql(rule)}) target
       JOIN ${schema.profile} p ON p.id = target.profile_id
       WHERE NOT EXISTS (
+        SELECT 1 FROM ${schema.organizationmember} om
+        WHERE om.organization_id = ${rule.organizationId}
+          AND om.profile_id = target.profile_id
+          AND om.status <> 'ACTIVE'
+      )
+      AND NOT EXISTS (
         SELECT 1
         FROM ${schema.learningPathMember} member
         JOIN ${schema.learningPathMemberSource} source

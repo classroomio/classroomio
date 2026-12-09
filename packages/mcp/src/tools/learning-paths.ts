@@ -97,7 +97,11 @@ export const ZSetLearningPathTagsToolInput = ZPublicApiSetLearningPathTags.exten
   pathId: ZPublicApiLearningPathId
 });
 export const ZListLearningPathMembersToolInput = ZPublicApiPathMembersQuery.extend({
-  pathId: ZPublicApiLearningPathId
+  pathId: ZPublicApiLearningPathId,
+  overdue: z
+    .boolean()
+    .optional()
+    .describe(ZPublicApiPathMembersQuery.shape.overdue.description ?? '')
 });
 export const ZGetLearningPathMemberToolInput = ZPublicApiLearningPathMemberParam;
 export const ZAddLearningPathMembersToolInput = ZPublicApiAddLearningPathMembers.extend({
@@ -464,7 +468,7 @@ export function registerLearningPathTools(server: McpServer, apiClient: Classroo
 
   registerJsonTool(
     'add_learning_path_enrollment_rule',
-    `Enroll a cohort (kind COHORT with cohortId) or every student in the org (kind ALL_LEARNERS) in a learning path. Current members are enrolled in the background and people who join later are added automatically. Enrolling all learners needs an org admin. ${PATH_TEAM_RULE}`,
+    `Enroll a cohort (kind COHORT with cohortId) or every active student in the org (kind ALL_LEARNERS) in a learning path. Current active members are enrolled in the background and people who join later are added automatically. Enrolling all learners needs an org admin. ${PATH_TEAM_RULE}`,
     ZAddLearningPathEnrollmentRuleToolInput,
     WRITE,
     async (args) => {

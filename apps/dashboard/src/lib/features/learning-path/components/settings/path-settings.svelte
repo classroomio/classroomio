@@ -304,6 +304,7 @@
       </Field.Field>
       <Field.Field>
         <InputField
+          name="path-cover-image-alt"
           label={$t('learningPath.settings.cover_image.alt_label')}
           placeholder={$t('learningPath.settings.cover_image.alt_placeholder')}
           helperMessage={$t('learningPath.settings.cover_image.alt_helper')}
@@ -323,6 +324,7 @@
     <Field.Group>
       <Field.Field>
         <InputField
+          name="path-title"
           label={$t('learningPath.settings.general.name_label')}
           placeholder={$t('learningPath.settings.general.name_placeholder')}
           className="w-full"
