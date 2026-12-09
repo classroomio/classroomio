@@ -5,7 +5,7 @@ import { safeServerApi } from '$lib/utils/services/api/server';
 import { ROLE } from '@cio/utils/constants';
 import type { PublicOrg } from '$features/app/types';
 import type { ResolveStudentHomeSuccess } from '../utils/types';
-import { isSafeStudentHomePath } from '../utils/student-home';
+import { isSafeStudentHomePath } from '@cio/utils/functions';
 
 type StudentHomeLookupContext = {
   isOrgSite: boolean;

@@ -46,9 +46,9 @@ const landingPage = {
   hero: mockOrgLandingPageProps.hero,
   navItems: mockOrgLandingPageProps.navItems,
   footer: mockOrgLandingPageProps.footer,
-  embed: { ...mockOrgLandingPageProps.embed, enabled: true },
-  links: { ...mockOrgLandingPageProps.links, enabled: true },
-  callout: { ...mockOrgLandingPageProps.callout, enabled: true }
+  embed: { ...mockOrgLandingPageProps.embed!, enabled: true },
+  links: { ...mockOrgLandingPageProps.links!, enabled: true },
+  callout: { ...mockOrgLandingPageProps.callout!, enabled: true }
 };
 
 describe.each(Object.entries(LEGACY_PAGES))('landing page render parity, %s theme', (theme, LegacyPage) => {

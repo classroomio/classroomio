@@ -5,6 +5,7 @@ import { publicCourseFixture } from '../site/course-fixture';
 
 const fetchPublishedPage = vi.fn();
 const fetchPublicCourse = vi.fn();
+const fetchStudentHomePath = vi.fn();
 const resolveSiteOrganization = vi.fn();
 
 vi.mock('./api', async () => {
@@ -13,6 +14,7 @@ vi.mock('./api', async () => {
   return {
     fetchPublishedPage: (...args: unknown[]) => fetchPublishedPage(...args),
     fetchPublicCourse: (...args: unknown[]) => fetchPublicCourse(...args),
+    fetchStudentHomePath: (...args: unknown[]) => fetchStudentHomePath(...args),
     isNoSiteFailure: (result: { code: string | null }) => result.code === codes.SITE_NOT_PUBLISHED
   };
 });
@@ -44,10 +46,11 @@ function pagePayload(kind: string, slug: string, overrides: Record<string, unkno
 
 const notPublished = { ok: false, status: 404, code: ErrorCodes.SITE_NOT_PUBLISHED, message: 'not published' };
 
-function request(pathname: string) {
+function request(pathname: string, cookie?: string) {
   const url = new URL('https://acme.example.com' + pathname);
+  const headers = cookie ? { cookie } : undefined;
 
-  return resolveSiteRequest(new Request(url), url, cookies);
+  return resolveSiteRequest(new Request(url, { headers }), url, cookies);
 }
 
 function coursePayload(course: unknown) {
@@ -160,5 +163,59 @@ describe('resolveSiteRequest for /course/:slug', () => {
     }
 
     expect(fetchPublicCourse).not.toHaveBeenCalled();
+  });
+});
+
+describe('resolveSiteRequest for the home page', () => {
+  const session = 'classroomio.session_token=abc; theme=dark';
+  const orgWithStudentHome = { ...org, studentHomePath: '/lms', studentHomeCourseId: null };
+
+  it('sends a signed-in student to their student home, uncached', async () => {
+    resolveSiteOrganization.mockResolvedValue(orgWithStudentHome);
+    fetchPublishedPage.mockResolvedValue(pagePayload('HOME', ''));
+    fetchStudentHomePath.mockResolvedValue('/lms');
+
+    const result = await request('/', session);
+
+    expect(fetchStudentHomePath).toHaveBeenCalledWith('org-1', 'classroomio.session_token=abc');
+    expect(result).toEqual({ kind: 'redirect', status: 302, location: '/lms', cacheable: false });
+  });
+
+  it('renders the published home for other signed-in visitors without caching it', async () => {
+    resolveSiteOrganization.mockResolvedValue(orgWithStudentHome);
+    fetchPublishedPage.mockResolvedValue(pagePayload('HOME', ''));
+    fetchStudentHomePath.mockResolvedValue(null);
+
+    expect(await request('/', session)).toMatchObject({ kind: 'page', status: 200, cacheable: false });
+  });
+
+  it('never redirects to a student home that is off-site or the home page itself', async () => {
+    resolveSiteOrganization.mockResolvedValue(orgWithStudentHome);
+    fetchPublishedPage.mockResolvedValue(pagePayload('HOME', ''));
+
+    for (const path of ['//evil.example.com', 'https://evil.example.com', '/']) {
+      fetchStudentHomePath.mockResolvedValue(path);
+
+      expect(await request('/', session)).toMatchObject({ kind: 'page' });
+    }
+  });
+
+  it('skips the student home lookup when the org has none, or the visitor is signed out', async () => {
+    fetchPublishedPage.mockResolvedValue(pagePayload('HOME', ''));
+
+    expect(await request('/', session)).toMatchObject({ kind: 'page', cacheable: false });
+
+    resolveSiteOrganization.mockResolvedValue(orgWithStudentHome);
+
+    expect(await request('/')).toMatchObject({ kind: 'page', cacheable: true });
+    expect(fetchStudentHomePath).not.toHaveBeenCalled();
+  });
+
+  it('leaves the home page to the dashboard while the org has no published site', async () => {
+    resolveSiteOrganization.mockResolvedValue(orgWithStudentHome);
+    fetchPublishedPage.mockResolvedValue(notPublished);
+
+    expect(await request('/', session)).toEqual({ kind: 'fallback' });
+    expect(fetchStudentHomePath).not.toHaveBeenCalled();
   });
 });

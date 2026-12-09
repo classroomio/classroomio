@@ -208,6 +208,8 @@
       landingpage: updatedLandingPage as AccountOrg['landingpage']
     });
 
+    if (!orgApi.success) return;
+
     normalized = updatedLandingPage;
     snackbar.success('snackbar.success_update');
   }

@@ -37,7 +37,7 @@ entry (customer domains, self-hosted, local development), by the dashboard (`SIT
 
 - `/_site/*` (this app's assets), `/_site-preview/*`, `/_site-embed/*`, `/sitemap.xml` and `/robots.txt` always come here.
 - Any other path comes here when its first segment is not in `SITE_RESERVED_SLUGS`.
-- `/` comes here unless the visitor carries a platform session cookie, so the dashboard's signed-in redirect keeps working.
+- `/` comes here for every visitor. A signed-in student of an org with a student home is redirected there (the same destination the dashboard's root route uses), and any other signed-in visitor gets the published home page with `private, no-store`.
 - `/courses` and `/course/:slug` (exactly, no deeper path) come here and render the CATALOG and COURSE_TEMPLATE system pages. `/course/:slug/enroll`, `/course/:slug/lesson/*` and every other path under `/course/` stay on the dashboard.
 
 Neither router knows whether an org has a published site. When it has none, this app answers `404` with

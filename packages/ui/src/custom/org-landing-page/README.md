@@ -1,6 +1,8 @@
 # Org + Course landing pages
 
-This folder holds the entire landing-page system: the public org site (`{theme}.org`) and the per-course landing (`{theme}.course`), in 11 themes.
+This folder holds the legacy landing-page system: the dashboard-rendered org landing page (`{theme}.org`) and the per-course landing (`{theme}.course`), in 11 themes.
+
+Orgs that publish a Site Builder site are served by `apps/sites` instead, which renders `../site-builder` (`SitePage`). Site Builder still reuses this folder: `../site-builder/adapters/theme-components.ts` registers each theme's `nav`, `hero` and `courseCard` as the default variant of its header, hero and course grid blocks, and its course blocks wrap the shared `course-*.svelte` body components, `landing-button.svelte` and `landing-page-footer.svelte`. Changes here show up on published sites too.
 
 Both surfaces share the same nav, hero, footer, tokens, and edit context. A course landing inherits its theme from the org's `landingpage.theme` — courses don't pick their own.
 

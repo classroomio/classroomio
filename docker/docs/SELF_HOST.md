@@ -15,7 +15,7 @@ cp .env.example .env
 ./classroomio.sh start
 ```
 
-The script pulls and starts: **postgres**, **redis**, **storage** (SeaweedFS object storage), **api** (`localhost:3081`), **dashboard** (`localhost:3082`), and the **jobs** worker (background processing). Pass `--build` to build the application images from this checkout instead of pulling published ones. Database schema setup runs automatically inside the `api` container on startup (see [`docker/entrypoint-api.sh`](../entrypoint-api.sh); skip with `SKIP_DB_SETUP=true`).
+The script pulls and starts: **postgres**, **redis**, **storage** (SeaweedFS object storage), **api** (`localhost:3081`), **dashboard** (`localhost:3082`), **sites** (published Site Builder pages, `localhost:3083`), and the **jobs** worker (background processing). Pass `--build` to build the application images from this checkout instead of pulling published ones. Database schema setup runs automatically inside the `api` container on startup (see [`docker/entrypoint-api.sh`](../entrypoint-api.sh); skip with `SKIP_DB_SETUP=true`).
 
 It auto-generates secure values for `PRIVATE_SERVER_KEY` and `BETTER_AUTH_SECRET` when they are missing or left at placeholders, and randomizes the object-storage credentials on first provision.
 
@@ -23,7 +23,7 @@ It auto-generates secure values for `PRIVATE_SERVER_KEY` and `BETTER_AUTH_SECRET
 
 ## Run from Pre-built Images (no build)
 
-The Quick Start already pulls the published `classroomio/{api,dashboard,jobs}` images by default.
+The Quick Start already pulls the published `classroomio/{api,dashboard,sites,jobs}` images by default.
 To skip cloning the full repository, you only need
 [`docker-compose.images.yaml`](../../docker-compose.images.yaml) and a `.env`:
 
@@ -180,6 +180,7 @@ dc = docker compose --env-file .env -p classroomio -f docker-compose.yaml
 ```bash
 docker build -f docker/Dockerfile.api -t classroomio/api:latest .
 docker build -f docker/Dockerfile.dashboard -t classroomio/dashboard:latest .
+docker build -f docker/Dockerfile.sites -t classroomio/sites:latest .
 ```
 
 ### Inspect Container Env Vars

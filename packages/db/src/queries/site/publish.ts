@@ -13,6 +13,7 @@ export type TPublishSiteInput = {
   pageIds?: string[];
   label?: string;
   publishedByProfileId: string | null;
+  checked: { siteUpdatedAt: string; pageUpdatedAt: Record<string, string> };
 };
 
 export type TPublishSiteResult = {
@@ -20,6 +21,8 @@ export type TPublishSiteResult = {
   revision: TSiteRevision;
   publishedPageIds: string[];
 };
+
+export type TPublishSiteOutcome = { status: 'published'; result: TPublishSiteResult } | { status: 'conflict' };
 
 function hashSnapshotPage(page: TSiteSnapshotPage): string {
   const picks = Object.entries(page.picks).sort(([firstBlockId], [secondBlockId]) =>
@@ -63,7 +66,7 @@ async function readDraftPicks(tx: DbOrTxClient, pageIds: string[]): Promise<Map<
   return picksByPage;
 }
 
-async function runPublishSite(input: TPublishSiteInput, tx: DbOrTxClient): Promise<TPublishSiteResult | null> {
+async function runPublishSite(input: TPublishSiteInput, tx: DbOrTxClient): Promise<TPublishSiteOutcome | null> {
   const [site] = await tx.select().from(schema.site).where(eq(schema.site.id, input.siteId)).for('update').limit(1);
 
   if (!site) return null;
@@ -72,12 +75,18 @@ async function runPublishSite(input: TPublishSiteInput, tx: DbOrTxClient): Promi
     .select()
     .from(schema.sitePage)
     .where(eq(schema.sitePage.siteId, input.siteId))
-    .orderBy(asc(schema.sitePage.position), asc(schema.sitePage.createdAt));
+    .orderBy(asc(schema.sitePage.position), asc(schema.sitePage.createdAt))
+    .for('update');
 
   const requestedPageIds = input.pageIds ? new Set(input.pageIds) : null;
-  const publishedPageIds = pages
-    .filter((page) => !requestedPageIds || requestedPageIds.has(page.id))
-    .map((page) => page.id);
+  const publishingPages = pages.filter((page) => !requestedPageIds || requestedPageIds.has(page.id));
+  const isUnchangedSinceChecks =
+    site.updatedAt === input.checked.siteUpdatedAt &&
+    publishingPages.every((page) => input.checked.pageUpdatedAt[page.id] === page.updatedAt);
+
+  if (!isUnchangedSinceChecks) return { status: 'conflict' };
+
+  const publishedPageIds = publishingPages.map((page) => page.id);
 
   if (publishedPageIds.length > 0) {
     await tx
@@ -176,7 +185,7 @@ async function runPublishSite(input: TPublishSiteInput, tx: DbOrTxClient): Promi
     })
     .returning();
 
-  return { site: updatedSite, revision, publishedPageIds };
+  return { status: 'published', result: { site: updatedSite, revision, publishedPageIds } };
 }
 
 /**
@@ -184,13 +193,15 @@ async function runPublishSite(input: TPublishSiteInput, tx: DbOrTxClient): Promi
  * site's published snapshot from every published page, and records a revision that stores a page's
  * document and hand-picked course ids only when its content changed since the previous revision.
  * A page's picks are frozen into the snapshot, so later edits to the draft picks stay invisible until the next publish.
- * Serialised per site.
- * @returns null when the site does not exist.
+ * Serialised per site. Publishes only the state the pre-publish checks saw: the site row and every page being
+ * published are locked, and if the site's or a page's `updatedAt` differs from `input.checked`, nothing is written.
+ * @returns null when the site does not exist, `conflict` when a page's draft or settings, the chrome or the theme
+ * changed since the checks.
  */
 export async function publishSite(
   input: TPublishSiteInput,
   dbClient?: DbOrTxClient
-): Promise<TPublishSiteResult | null> {
+): Promise<TPublishSiteOutcome | null> {
   if (dbClient) return runPublishSite(input, dbClient);
 
   return db.transaction((tx) => runPublishSite(input, tx));

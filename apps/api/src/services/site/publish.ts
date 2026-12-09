@@ -3,9 +3,11 @@ import {
   getSiteRevisionPageContent,
   listOrgCourseIdsAmong,
   listSitePages,
+  listSitePostIdsAmong,
   listSiteRevisions,
   publishSite,
   replaceSiteBlockItems,
+  replaceSiteBlockPostItems,
   updateSiteChrome,
   updateSiteTheme
 } from '@cio/db/queries/site';
@@ -26,6 +28,7 @@ import { listDocumentBlocks, saveSitePageDraft } from './draft';
 /**
  * Publishes the listed pages (all when `pageIds` is omitted). Errors from the pre-publish checks on the pages being
  * published, or on the site as a whole, block the publish with SITE_PUBLISH_BLOCKED (422); `GET /site/checks` has the detail.
+ * A save that lands between the checks and the publish fails it with SITE_DRAFT_CONFLICT (409), so nothing unchecked goes live.
  */
 export async function publishSiteService(
   orgId: string,
@@ -40,6 +43,7 @@ export async function publishSiteService(
     throw new AppError('Page not found', ErrorCodes.SITE_PAGE_NOT_FOUND, 404, 'pageIds');
   }
 
+  const checkedPageUpdatedAt = Object.fromEntries(pages.map((page) => [page.id, page.updatedAt]));
   const checks = await runSitePublishChecks(orgId);
   const publishingPageIds = new Set(input.pageIds ?? knownPageIds);
   const blockingErrors = checks.errors.filter((check) => check.pageId === null || publishingPageIds.has(check.pageId));
@@ -48,14 +52,25 @@ export async function publishSiteService(
     throw new AppError(`Fix ${blockingErrors.length} issue(s) before publishing`, ErrorCodes.SITE_PUBLISH_BLOCKED, 422);
   }
 
-  const result = await publishSite({
+  const outcome = await publishSite({
     siteId: site.id,
     pageIds: input.pageIds,
     label: input.label,
-    publishedByProfileId: actorProfileId
+    publishedByProfileId: actorProfileId,
+    checked: { siteUpdatedAt: site.updatedAt, pageUpdatedAt: checkedPageUpdatedAt }
   });
 
-  if (!result) throw new AppError('Site not found', ErrorCodes.SITE_NOT_FOUND, 404);
+  if (!outcome) throw new AppError('Site not found', ErrorCodes.SITE_NOT_FOUND, 404);
+
+  if (outcome.status === 'conflict') {
+    throw new AppError(
+      'The site changed while it was being checked. Publish again.',
+      ErrorCodes.SITE_DRAFT_CONFLICT,
+      409
+    );
+  }
+
+  const { result } = outcome;
 
   return {
     publishedAt: result.site.publishedAt,
@@ -66,18 +81,35 @@ export async function publishSiteService(
 }
 
 /**
- * Brings a revision's hand-picked courses back into the page's draft: every picked grid of the restored document gets
- * the revision's ordered ids, minus courses that no longer belong to the org.
+ * Brings a revision's hand-picked items back into the page's draft: every picked course grid gets the revision's ordered
+ * course ids minus courses that no longer belong to the org, and every Posts block gets its post ids minus posts that
+ * no longer belong to the site.
  */
-async function restoreSitePicks(orgId: string, pageId: string, document: TSitePageDocument, picks: TSitePicks) {
-  const pickableBlocks = listDocumentBlocks(document).filter((block) => block.type === 'course-grid');
-  const pickedIds = pickableBlocks.flatMap((block) => picks[block.id] ?? []);
-  const ownedCourseIds = new Set(await listOrgCourseIdsAmong(orgId, [...new Set(pickedIds)]));
+async function restoreSitePicks(
+  orgId: string,
+  siteId: string,
+  pageId: string,
+  document: TSitePageDocument,
+  picks: TSitePicks
+) {
+  const blocks = listDocumentBlocks(document);
+  const courseBlocks = blocks.filter((block) => block.type === 'course-grid');
+  const postBlocks = blocks.filter((block) => block.type === 'posts');
+  const pickedCourseIds = [...new Set(courseBlocks.flatMap((block) => picks[block.id] ?? []))];
+  const pickedPostIds = [...new Set(postBlocks.flatMap((block) => picks[block.id] ?? []))];
+  const ownedCourseIds = new Set(await listOrgCourseIdsAmong(orgId, pickedCourseIds));
+  const ownedPostIds = new Set(await listSitePostIdsAmong(siteId, pickedPostIds));
 
-  for (const block of pickableBlocks) {
+  for (const block of courseBlocks) {
     const courseIds = (picks[block.id] ?? []).filter((courseId) => ownedCourseIds.has(courseId));
 
     await replaceSiteBlockItems(pageId, block.id, courseIds);
+  }
+
+  for (const block of postBlocks) {
+    const postIds = (picks[block.id] ?? []).filter((postId) => ownedPostIds.has(postId));
+
+    await replaceSiteBlockPostItems(pageId, block.id, postIds);
   }
 }
 
@@ -94,7 +126,7 @@ export async function listSiteRevisionsService(orgId: string, query: { page: num
 
 /**
  * Copies a revision into the drafts, never into the published site. Pages are restored one by one through the draft save
- * path, so each is validated, sanitised and plan-checked, and their hand-picked courses come back with them.
+ * path, so each is validated, sanitised and plan-checked, and their hand-picked courses and posts come back with them.
  * Pages deleted since the revision are skipped. Without
  * `pageIds` the chrome and, when the plan allows it, the theme are restored too.
  */
@@ -140,7 +172,7 @@ export async function restoreSiteRevisionService(
       document: parsed.data,
       expectedVersion: page.draftVersion
     });
-    await restoreSitePicks(orgId, entry.id, parsed.data, content.picks);
+    await restoreSitePicks(orgId, site.id, entry.id, parsed.data, content.picks);
     restoredPageIds.push(entry.id);
   }
 

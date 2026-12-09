@@ -2,7 +2,7 @@
 
 ## Status
 
-- Draft (prototyped; awaiting product review, then engineering review)
+- Implementation in review (built on `feat/site-builder-e2e-sites`). The Technical Design describes the built behaviour; known gaps are called out where they apply.
 
 ## Prototypes: the UX source of truth
 
@@ -61,7 +61,7 @@ The request was: an editor where everything can be edited and dragged, that work
 
 | Capability | Current state | Notes |
 | --- | --- | --- |
-| Storage | `organization.landingpage` jsonb (`packages/db/src/schema.ts:2694`), typed in the dashboard as `OrgLandingPageJson` (`apps/dashboard/src/lib/utils/types/org.ts`): `theme`, `hero`, `navItems`, `footer`, optional `embed`, `callout`, `links`, `featuredCourse` | The schema type still lists the legacy shape (`header`, `aboutUs`, `faq`…). `normalizeLandingPageSettings` in `features/org/utils/landing-page.ts` handles both. |
+| Storage | `organization.landingpage` jsonb (the `organization` table in `packages/db/src/schema.ts`), typed in the dashboard as `OrgLandingPageJson` (`apps/dashboard/src/lib/utils/types/org.ts`): `theme`, `hero`, `navItems`, `footer`, optional `embed`, `callout`, `links`, `featuredCourse` | The schema type still lists the legacy shape (`header`, `aboutUs`, `faq`…). `normalizeLandingPageSettings` in `features/org/utils/landing-page.ts` handles both. |
 | Validation | `ZUpdateOrganization.landingpage` is `z.record(z.string(), z.unknown())` plus `containsDisallowedHrefs` (`packages/utils/src/validation/organization/organization.ts:178`) | No structural validation, only href schemes. |
 | Save path | `PUT /organization` → `updateOrg` (`apps/api/src/services/organization.ts`), with a paid-plan gate for non-free themes (`isFreeLandingPageTheme`) | Writes are immediately live. |
 | Themes | 11: minimal, bold, classic, saas, tech, studio, corporate, terminal, editorial, vibrant, quartz. Each folder has `nav`, `hero`, `course-card`, `org` (composer), `course` (course landing), `vars.ts`, `course-tokens.ts` | Registered in `theme-style.ts`, `landing-page.ts` (lazy imports) and `landing-page-components.ts` (eager map for the settings preview). |
@@ -69,7 +69,7 @@ The request was: an editor where everything can be edited and dragged, that work
 | Editor | Full-screen route `(app)/org/[slug]/landingpage/edit/+page.svelte`: left `Sidebar` with 7 sections, right live preview; `EditableLandingSection` (`editable-section.svelte`) adds a click-to-select dashed outline with a primary cap label | The preview is rendered inline from `landingPageThemeComponents` (`features/org/utils/landing-page-components.ts`), not in an iframe. The page is reached from the org sidebar's Landing Page item (Distribute group, `/org/[slug]/landingpage`), not from Settings. We reuse the selection affordance. The section list becomes a layers tree. |
 | Course landing | `{theme}/course.svelte` plus shared `course-*.svelte` sections; per-course content edited at `(app)/courses/[id]/landingpage` | Becomes the "Course page" template (Decision 5). |
 | Public render | `routes/+page.svelte` renders `data.ThemeComponent` with `buildOrgLandingPageProps(...)` when `isOrgSite`; `(org-site)/courses` and `(org-site)/course/[slug]` reuse the theme nav, hero and cards. `toPublicOrg` ships `organization.landingpage` to the browser on every page load, so the `site` document needs its own load, not a field on `PublicOrg` | Hosts: `*.myclassroomio.com` through `apps/tenant-router`, and custom domains. `isOrgSite` comes from `getOrgSiteInfo` (`features/app/layout-setup.ts`) in the root `+layout.server.ts`: the subdomain or custom domain on cloud, the first org on self-hosted (where it is true on every host), and the `?org=` cookie on localhost. `(org-site)/+layout.server.ts` throws 404 when `isOrgSite` is true and no org resolves. |
-| Featured courses | `course.displayOrder` (`schema.ts:953`), set by the public API and the `set_featured_courses` MCP tool (`packages/mcp/src/tools/landing-page.ts`) | Reused as the "Featured" data source. |
+| Featured courses | `course.displayOrder` (`display_order` on the `course` table), set by the public API and the `set_featured_courses` MCP tool (`packages/mcp/src/tools/landing-page.ts`) | Reused as the "Featured" data source. |
 | Leads | `organization_contacts` (`email`, `phone`, `name`, `message`, `organization_id`) and `organization_emaillist` tables exist; no landing UI writes to them and no code outside the schema, types and the org-deletion script reads them | Used by the Form block. Neither table has a unique key on organization and email. |
 | Media | Media manager and `asset` / `asset_usages` tables (`assetUsage` in `schema.ts`, keyed by `target_type` and `target_id`); `upload-widget` | The image picker reuses them. Site images should register usage rows so the media manager can show and protect them. |
 | Embeds | `embed-frame.svelte` injects `sanitizeEmbedHtml(code)`, which allows only `<iframe>` with `https:` sources (`packages/ui/src/tools/sanitize.ts:141`). It is browser-only (it returns an empty string on the server, so embeds are not server-rendered) and it allows but does not force a `sandbox` attribute. The dashboard CSP `frame-src` is an allowlist (`apps/dashboard/src/lib/utils/csp-domains.js`: YouTube, Vimeo, Google, slide platforms), so other embeds are blocked in production | Kept for the Embed block. The new HTML block uses a sandboxed iframe. The Booking and social-post embeds need CSP additions (see Rendering and routing). |
@@ -81,9 +81,9 @@ The request was: an editor where everything can be edited and dragged, that work
 | HTML caching | `hooks.server.ts` sets `Cache-Control: private, no-cache, must-revalidate` on every `text/html` response. `apps/tenant-router` edge-caches only `/_app/immutable/*` and the org OG image. The dashboard runs on `adapter-node` (Render, Docker). The SSR HTML is personalised (auth action and learner menu come from `locals`) | Org-site pages are not cached today, and shared HTML caching is not safe without removing the personalisation. |
 | CSP | `svelte.config.js` sets `frame-ancestors 'self'`, `frame-src 'self'` plus the `csp-domains.js` list, `font-src` for Google Fonts and Plyr only, and `script-src` without `unsafe-inline`. `form-action` is `'self'` | The preview iframe is same-origin and allowed. Other embeds, uploaded fonts and tenant inline scripts are blocked. |
 | Meta and OG consumers | `org-site-meta.ts` (`extractOrgSiteMetaCopy`), `metaTags.server.ts` (reads `landingpage.header.banner.image`), `apps/api/src/utils/org-site-og.ts` (`extractOrgTagline`) and `apps/api/src/services/org/og.ts` read `organization.landingpage`. The OG route is `GET /org-site/og/:siteName` (`apps/api/src/routes/org-site/og.ts`) | These must read the Site Builder home page and site profile once an org publishes, or they go stale. |
-| Learner entry points | `(org-site)/+layout.svelte` also wraps `/course/[slug]/enroll`, the public lesson routes and `/join-academy`. The themes' nav renders the auth action and `learner-menu.svelte` (`resolveOrgLandingAuthAction`, `resolveOrgLandingLearnerAccount`). The root `+page.server.ts` redirects signed-in students to their student home | The site chrome must keep the auth action and learner menu, must not wrap enroll, lesson or join pages, and the HOME page must stay on the root route so the student-home redirect keeps working. |
+| Learner entry points | `(org-site)/+layout.svelte` also wraps `/course/[slug]/enroll`, the public lesson routes and `/join-academy`. The themes' nav renders the auth action and `learner-menu.svelte` (`resolveOrgLandingAuthAction`, `resolveOrgLandingLearnerAccount`). The root `+page.server.ts` redirects signed-in students to their student home | The site chrome must keep the auth action and learner menu, must not wrap enroll, lesson or join pages, and `apps/sites` must run the student-home redirect for `/` itself, because it now answers `/` for signed-in visitors too. |
 | Course catalogue | `(org-site)/courses` is filterable and paginated (search, tags, types, pricing, `page`) and renders the theme nav, hero and cards itself | The Course catalogue system page needs a catalogue block, not only a grid. |
-| Programs and learning paths | `program` is the legacy table: `schema.ts` describes cohorts as the successor and `migrate:programs-to-cohorts` copies it. No `learning_path` table or API exists; `prd/learning-paths` is still a draft. The themes accept an optional `learningPaths` prop (`learning-path-card.svelte`) | The Learning paths block cannot bind to a table today. |
+| Programs and learning paths | `program` is the legacy table: `schema.ts` describes cohorts as the successor and `migrate:programs-to-cohorts` copies it. Learning paths now exist: `learning_path` (plus `learning_path_course`, `learning_path_member` and related tables), the admin API at `/learning-path`, the public list `GET /organization/learning-paths/public`, public pages at `(org-site)/learning-paths` and `/learning-paths/[slug]` (with `enroll`), and learner pages at `(app)/paths/[publicId]`. The legacy landing page (`routes/+page.server.ts`) already loads published learning paths into the themes' `learningPaths` prop | Site Builder does not bind to them yet: there is no Learning paths block, no `path` link kind and no `learning_path_id` on `site_block_item`. `/learning-paths` and `/paths` stay dashboard routes (both are reserved slugs). |
 | Webhooks | `WEBHOOK_EVENT_TYPES` is a closed list in `packages/utils/src/constants/webhook.ts` | `site.form.submitted` must be added there. |
 
 ## Product Goals
@@ -128,7 +128,7 @@ Full-screen route that replaces today's editor. Layout: top bar, left rail, canv
 
 **Inspector**, driven by each block's schema:
 
-- **Content**: text, rich text, image (media picker, alt text, warned about at publish when missing), link picker (page, course, learning path, post, anchor on a page, external URL, email, phone), repeaters with drag reorder (stats, chips, FAQ items, logos, cards), and for data blocks the data source (below).
+- **Content**: text, rich text, image (media picker, alt text, warned about at publish when missing), link picker (page, course, post, anchor on a page, external URL, email, phone; learning paths are not a link kind yet), repeaters with drag reorder (stats, chips, FAQ items, logos, cards), and for data blocks the data source (below).
 - **Style**: background (none, surface, accent, dark, image with overlay), padding top and bottom, width (contained, wide, full bleed), alignment, columns per breakpoint, gap, entrance animation (none, fade, slide up; always off under `prefers-reduced-motion`), decoration (none, glow, grid, dots, aurora; sections only). Style values can be overridden per breakpoint. The device toggle chooses which breakpoint you are editing, and overridden fields show a dot.
 - **Advanced**: anchor ID, visibility per device, custom CSS class (paid).
 - **Nothing selected**: page settings.
@@ -146,7 +146,7 @@ Full-screen route that replaces today's editor. Layout: top bar, left rail, canv
 | Layout | Section, Columns (2, 3, 4, custom ratios), Spacer, Divider |
 | Basic | Heading, Rich text, Button group, Image, Video (YouTube, Vimeo, upload), Icon list, Badge or eyebrow |
 | Marketing | Hero (split, centred, full-bleed image, with stats), Bento grid (cards or glass tiles; 1 to 3 column spans, tall tiles), Announcement bar, Logo strip (static or marquee), Stats, Feature grid (icon tiles, numbered steps), Testimonials (cards, wall, carousel, or social-post embeds), FAQ accordion (optionally grouped), CTA band, Pricing table, Comparison (two columns), Value ladder (for example salary progression), Schedule (day, title, description rows), Team or mentors, Form, Booking embed (Cal.com, Calendly), Embed (iframe), HTML (sandboxed), Tabs |
-| Academy data | Course grid, Course catalogue (search, type, pricing and tag filters, pagination; used by the Course catalogue system page), Course carousel, Featured course, Learning paths (hidden until the Learning Paths PRD ships a table to bind to), Course categories (by tag), Course reviews, Instructor cards, Live stats (learner count, course count), Posts |
+| Academy data | Course grid, Course catalogue (search, type, pricing and tag filters, pagination; used by the Course catalogue system page), Course carousel, Featured course, Learning paths (not built: learning paths now have a table and a public API, but the block, a `path` link kind and a `learning_path_id` pick column are a follow-up), Course categories (by tag), Course reviews, Instructor cards, Live stats (learner count, course count), Posts |
 | Course page template only | Course hero, At-a-glance sidebar (sticky facts, price and CTA), Curriculum, Pricing card, Instructor, Reviews, Skills and tools, Requirements, Goals, Certificate (wrapping today's `course-*.svelte` sections), Related posts |
 
 **Data sources** for academy blocks: All published, Featured (`course.displayOrder`), By tag (existing tags feature), By type, or Hand-picked (ordered picker). Plus sort (featured order, newest, title, price), limit, card fields to show (image, tag, duration, chips, price, level, CTA label), and an empty-state message. Unpublished items never render publicly.
@@ -157,7 +157,7 @@ Table of pages with path, status, last edited by and when, nav visibility, and a
 
 Slugs are one or more lowercase path segments (Uptrail needs `bootcamps/business-analysis-bootcamp`). Only the first segment is checked against the reserved list, and the whole path must be unique across pages and posts.
 
-Reserved first segments, taken from `apps/dashboard/src/routes`, the dashboard hooks and the tenant router, live in `SITE_RESERVED_SLUGS` (`packages/utils/src/constants/site.ts`). They include `courses`, `course`, `learning-paths`, `paths`, `verify`, `join-academy`, `lms`, `home`, `org`, `cohorts`, `widgets`, `widget-preview`, `login`, `signup`, `logout`, `forgot`, `reset`, `oauth`, `onboarding`, `organizations`, `verify-email-error`, `auth-failed`, `invite`, `claim`, `student-home`, `404`, `csp-report`, `api`, `proxy`, `mcp`, `.well-known`, `ingest`, `hls`, `pages`, `site-preview`, `sitemap.xml`, `robots.txt`, `favicon.ico`, `manifest.json`, `_app`, `_site` and every other file in `apps/dashboard/static`. The list lives in one shared constant in `packages/utils`, and a test fails when a top-level route directory under `apps/dashboard/src/routes` is missing from it.
+Reserved first segments, taken from `apps/dashboard/src/routes`, the dashboard hooks and the tenant router, live in `SITE_RESERVED_SLUGS` (`packages/utils/src/constants/site.ts`). They include `courses`, `course`, `learning-paths`, `paths`, `verify`, `join-academy`, `lms`, `home`, `org`, `cohorts`, `widgets`, `widget-preview`, `login`, `signup`, `logout`, `forgot`, `reset`, `oauth`, `onboarding`, `organizations`, `verify-email-error`, `auth-failed`, `invite`, `claim`, `student-home`, `404`, `csp-report`, `api`, `proxy`, `mcp`, `.well-known`, `ingest`, `hls`, `pages`, `site-preview`, `site-embed`, `sitemap.xml`, `robots.txt`, `favicon.ico`, `manifest.json`, `_app`, `_site` and every other file in `apps/dashboard/static`. Any first segment that starts with `_` is also reserved (`isReservedSiteSlug`), which covers `apps/sites`' own `/_site`, `/_site-preview` and `/_site-embed` prefixes. The list lives in one shared constant in `packages/utils`, and a test fails when a top-level route directory under `apps/dashboard/src/routes` is missing from it.
 
 ### 4. Templates (`templates.html`)
 
@@ -177,7 +177,7 @@ Form block settings: fields (name, email, phone, message, single select, checkbo
 
 ### 8. Version history (`history.html`)
 
-Published versions and named restore points, newest first, with who, when and which pages changed. Side-by-side preview of a version against the current draft. **Restore** copies that version into the draft. It does not publish, so the owner reviews first. Basic plans keep 7 days, paid plans 1 year.
+Published versions and named restore points, newest first, with who, when and which pages changed. Side-by-side preview of a version against the current draft. **Restore** copies that version into the draft, including the hand-picked courses and posts it published (minus courses and posts that no longer exist). It does not publish, so the owner reviews first. The target retention is 7 days on Basic and 1 year on paid plans. It is not built yet: no job deletes revisions and the history lists every revision (see Revisions under Core logic for what a cleanup job must preserve).
 
 ### 9. Public site (`public-home.html`)
 
@@ -232,7 +232,7 @@ export type SitePageDocument = { version: number; sections: SectionNode[] };
 Rules:
 
 - Text props hold author text only: no markup, wrapper classes or localised strings (AGENTS.md, "Persisted columns store data"). Rich text props hold sanitised HTML limited to `p, strong, em, a, ul, ol, li, br`, sanitised server-side on write with `isomorphic-dompurify` (already a dependency of `apps/api`; the `@cio/ui` `sanitizeHtml` helper only works in the browser). Link values of kind `url` must pass `isAllowedHref`, an allowlist. `containsDisallowedHrefs` stays as a backstop, but it only rejects strings that start with a disallowed scheme and does not see an `href` inside rich text.
-- Links are `{ kind: 'page' | 'course' | 'path' | 'post' | 'url' | 'anchor' | 'email' | 'tel', value: string }`. Internal kinds store a slug, never an ID, and resolve at render. Slug renames rewrite links in the site's own documents inside the same transaction and add a redirect.
+- Links are `{ kind: 'page' | 'course' | 'post' | 'url' | 'anchor' | 'email' | 'tel', value: string }` (`SITE_LINK_KINDS`; a `path` kind for learning paths is not built). Internal kinds store a slug, never an ID, and resolve at render. Slug renames rewrite links in the site's own documents inside the same transaction and add a redirect.
 - Data blocks store a query: `{ source: 'all' | 'featured' | 'tag' | 'type' | 'picked', tag?: string, type?: string, sort, limit, fields }`. `picked` rows live in `site_block_item` (below). `tag` is the tag slug (unique per org), never a tag id.
 - Limits: 200 nodes per page, 256 KB per document, 50 pages per site on paid plans and 1 on Basic. All are enforced in the service.
 - `version` lets later releases migrate documents on read.
@@ -269,8 +269,8 @@ How the existing themes become presets:
 ### Data model
 
 ```ts
-// packages/db/src/schema.ts (new tables). One migration per PR (AGENTS.md): Phase 1 ships every table except
-// site_post and site_block_item.post_id, which ship in the Phase 4 PR's own migration.
+// packages/db/src/schema.ts (new tables). The design sketch below; schema.ts is the source of truth. Every table,
+// including site_post, site_post_tag and site_block_item.post_id, ships in one migration (0064_site_builder.sql).
 export const site = pgTable('site', {
   id: uuid().defaultRandom().primaryKey(),
   organizationId: uuid('organization_id').notNull().unique()
@@ -310,12 +310,13 @@ export const siteRevision = pgTable('site_revision', {
   id: uuid().defaultRandom().primaryKey(),
   siteId: uuid('site_id').notNull().references(() => site.id, { onDelete: 'cascade' }),
   label: text(),
-  snapshot: jsonb().$type<SiteRevisionSnapshot>().notNull(),   // theme + chrome + redirects + page metadata with a content hash; a page's document only when it changed
+  snapshot: jsonb().$type<SiteRevisionSnapshot>().notNull(),   // theme + chrome + redirects + page metadata with a content hash; a page's document and picks only when its hash changed since the previous revision
   publishedByProfileId: uuid('published_by_profile_id').references(() => profile.id, { onDelete: 'set null' }),
   createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
 }, (t) => [index('site_revision_site_created_idx').on(t.siteId, t.createdAt)]);
 
-// Hand-picked items for data blocks (keeps relational IDs out of jsonb)
+// Hand-picked items for data blocks, as they stand in the DRAFT (keeps relational IDs out of jsonb).
+// Publish freezes each page's ordered ids into the snapshot (`picks`), and the public site reads only those.
 export const siteBlockItem = pgTable('site_block_item', {
   id: uuid().defaultRandom().primaryKey(),
   pageId: uuid('page_id').notNull().references(() => sitePage.id, { onDelete: 'cascade' }),
@@ -327,7 +328,8 @@ export const siteBlockItem = pgTable('site_block_item', {
   index('site_block_item_page_block_idx').on(t.pageId, t.blockId),
   check('site_block_item_one_target', sql`num_nonnulls(${t.courseId}, ${t.postId}) = 1`)
 ]);
-// A learning_path_id column is added by the Learning Paths migration, and the check then covers it.
+// Built with unique (page_id, block_id, course_id) and (page_id, block_id, post_id) indexes. There is no
+// learning_path_id column: a Learning paths block would add one and extend the check.
 
 export const siteRedirect = pgTable('site_redirect', {
   id: uuid().defaultRandom().primaryKey(),
@@ -377,47 +379,82 @@ saveDraft(pageId, document, expectedVersion):
   assertLimits(parsed); sanitiseRichText(parsed); assertSafeHrefs(parsed)
   updated = updateSitePageDraft(pageId, parsed, expectedVersion)   // WHERE draft_version = expected
   if !updated: throw AppError('Page changed by someone else', SITE_DRAFT_CONFLICT, 409)
-  syncSiteBlockItems(pageId, parsed)                   // delete rows for removed block ids
+  deleteSiteBlockItemsExcept(pageId, blockIds(parsed)) // same tx: drop DRAFT picks of removed blocks
   return { draftVersion: updated.draftVersion }
 
-// Publish
-publishSite(siteId, pageIds | 'all'):
-  checks = runPublishChecks(siteId)                   // broken links, missing alt, plan gates
-  if checks.errors: throw AppError(..., SITE_PUBLISH_BLOCKED, 422, { checks })
-  tx:
-    for page in pages: page.publishedDocument = page.draftDocument; page.status = 'PUBLISHED'
-    site.publishedSnapshot = snapshotOf(site, pages); site.publishedAt = now()
-    insertSiteRevision(siteId, revisionSnapshotOf(site, pages))   // changed pages carry their document, the rest a hash
+// Hand-picked items (PUT /site/pages/:pageId/blocks/:blockId/items, …/post-items)
+replaceSiteBlockItems(pageId, blockId, ids):           // block must exist in the DRAFT document; ids owned by the org/site
+  delete + insert site_block_item rows for (pageId, blockId)   // draft only; the public site is unaffected until publish
 
-// Public render
-resolveSitePage(host, path):                          // called by apps/sites through the API
-  org = resolveOrgByHost(host)                        // existing org-site resolution
-  snapshot = org.site.publishedSnapshot               // null: apps/sites falls through to the dashboard
-  if redirect = findRedirect(snapshot, path): return redirect
-  page = findPublishedPage(snapshot, path) ?? NOT_FOUND page
-  data = resolveDataBlocks(page.publishedDocument)   // batched: one query per source type
-  return { chrome: snapshot.chrome, theme: snapshot.theme, page, data }
+// Publish (services/site/publish.ts, queries/site/publish.ts)
+publishSite(siteId, pageIds | 'all'):
+  checks = runSitePublishChecks(orgId)                 // reads current drafts, outside the publish transaction
+  if errors on the pages being published (or site-wide): throw AppError(..., SITE_PUBLISH_BLOCKED, 422)
+  tx:
+    lock site row FOR UPDATE                           // serialises publishes of one site
+    pages = select site_page rows
+    update listed pages: published_document = draft_document (SQL copy), status = 'PUBLISHED'
+    picks = site_block_item rows of the listed pages   // the DRAFT picks, frozen into the snapshot
+    site.published_snapshot = { theme, chrome, redirects, pages: [{ …meta, document, picks }] }
+    insert site_revision                               // per page: contentHash of meta + document + picks;
+                                                       // document and picks only when the hash differs from the newest revision
+
+// Public render (GET /org-site/site/page, called by apps/sites with the server key)
+getPublishedSitePage(organizationId | siteName, path, viewer):
+  snapshot = site.published_snapshot                   // null: SITE_NOT_PUBLISHED, apps/sites falls back to the dashboard
+  if redirect = snapshot.redirects[path]: return redirect
+  page = snapshot.pages[path] ?? NOT_FOUND page
+  if page.access == 'learners' and viewer is not an org member: throw SITE_LEARNERS_ONLY (403)
+  data = page.access == 'learners'
+    ? resolveSiteBlockData(org, page.document, page.picks)           // never cached
+    : cachedRead(`site:page-data:${siteId}:${publishedAt}:${pageId}`, 60 s, resolveSiteBlockData(…))
+  return { chrome, theme, nav, page, data }
 ```
+
+**Draft and published picks.** `site_block_item` holds only the draft selection. Editing a picked list, or deleting its block, changes those rows and nothing public. Publish copies each published page's ordered ids into `snapshot.pages[].picks`, and `resolveSiteBlockData` resolves picked course grids and Posts blocks from those frozen ids, never from the live table, so a draft edit stays invisible until the next publish. Picks are part of each page's revision hash, so a pick-only change counts as a changed page and is stored in the revision. Restore saves the revision's document through the normal draft save, then writes the revision's picks back to `site_block_item` for every `course-grid` and Posts block in that document, dropping courses the org no longer owns and posts the site no longer has.
+
+**Publish and concurrent saves.** `publishSiteService` records each page's `updatedAt` and the site row's `updatedAt` before it runs the checks, and passes them into the publish transaction. The transaction locks the site row and the page rows (`FOR UPDATE`) and publishes nothing when a page's draft document or settings, the chrome or the theme changed since: the request fails with `SITE_DRAFT_CONFLICT` (409) and the author publishes again. A save that lands between the checks and the copy (a second admin, or an autosave still in flight) therefore never goes live unchecked. Edits to a hand-picked list, to redirects, or to a post's published state in that window touch neither row and are not detected; they are published as they stand. The editor flushes pending saves before it opens the checks and before it publishes, so the conflict only shows up when someone else is editing.
+
+**Revisions.** A revision stores a page's document and picks only when the page's content hash differs from the newest revision. An unchanged page carries only its hash, and restore finds the content in the newest earlier revision with the same page id and hash (`getSiteRevisionPageContent`). When no earlier revision holds it, the page is skipped and reported in `skippedPageIds`. Today nothing deletes revisions, so every hash resolves. A retention job must not delete a revision whose document a retained revision still points to: either keep the newest revision holding each (page, hash) that a retained revision references, or copy the document and picks into the oldest retained revision before deleting older ones. The history read should also apply the plan window (`listSiteRevisions` already accepts `since`).
 
 ### Rendering and routing
 
 Public site pages are rendered by a new, separate SvelteKit app, **`apps/sites`**. The dashboard keeps everything that is personalised or authenticated. There is no catch-all route in the dashboard.
 
-- **One host, split by path.** On an org host (`academy.myclassroomio.com`), the `apps/tenant-router` Worker sends platform paths to the dashboard and API, and every other path to `apps/sites`. Platform paths are the reserved first segments in `SITE_RESERVED_SLUGS` (`/login`, `/signup`, `/lms`, `/invite`, `/join-academy`, `/courses`, `/course/…` and the rest) plus the technical prefixes `/_app/*`, `/proxy/*`, `/api/auth/*`, `/hls/*` and `/ingest/*`. The Worker imports the same constant that validates slugs, so one list decides routing, slug validation and the route-directory test. A test asserts that the Worker's prefixes are a subset of the reserved list.
-- **Assets.** `apps/sites` sets `kit.appDir = '_site'`, so its assets live under `/_site/*` and never collide with the dashboard's `/_app/*`. Both are immutable and edge-cached.
+- **One host, split by path.** On an org host (`academy.myclassroomio.com`), the `apps/tenant-router` Worker decides, in this order (`apps/tenant-router/src/index.ts`, rules in `packages/utils/src/functions/site-routing.ts`):
+
+  | Request | Goes to |
+  | --- | --- |
+  | `/hls/*`, `/proxy/hls/*` | R2, directly |
+  | `/ingest*` | PostHog |
+  | `/proxy/*` (prefix stripped), `/api/auth/*` | API |
+  | Any method other than GET or HEAD | Dashboard (`apps/sites` is never tried, because a body cannot be replayed) |
+  | `/_site/*`, `/_site-preview/*`, `/_site-embed/*` | `apps/sites` only, never falls back |
+  | `/sitemap.xml`, `/robots.txt` | `apps/sites`, falls back to the dashboard |
+  | `/courses` (exactly) and `/course/:slug` (exactly two segments) | `apps/sites`, falls back to the dashboard when the org has no published site, or no CATALOG or COURSE_TEMPLATE page |
+  | `/` | `apps/sites`, for every visitor (see the home page below) |
+  | Any other path whose first segment is not reserved and does not start with `_` | `apps/sites`, falls back to the dashboard |
+  | Everything else: reserved first segments (`/login`, `/lms`, `/invite`, `/join-academy`, `/learning-paths`, `/paths`, `/verify`, `/course/:slug/enroll`, `/course/:slug/lesson/…` and the rest), `/_app/*` | Dashboard |
+
+  "Falls back" means `apps/sites` answered 404 with the `x-cio-site-fallback` header (the org has no published site, or the path is a platform page the site does not replace) and the Worker retries the request against the dashboard. The Worker, the dashboard bridge and slug validation all use `SITE_RESERVED_SLUGS`, so one list decides routing and slug validation. The admin host never tries `apps/sites`.
+- **Assets.** `apps/sites` sets `kit.appDir = '_site/app'`, so its assets live under `/_site/app/*` and never collide with the dashboard's `/_app/*`. The Worker edge-caches `/_site/app/immutable/*` and `/_app/immutable/*`.
 - **Why a separate app.** The dashboard hooks were built for personalised pages: the auth gate redirects signed-out visitors to `/login`, `pathname.includes('/api')` treats `/blog/api-testing-guide` as an API call, and every HTML response is `private, no-cache`. A separate app has none of that, and its HTML can be identical for every visitor, which makes it cacheable at the edge.
-- **Login and the LMS stay in the dashboard.** The session cookie is host-only, so it is sent to both apps unchanged. Site pages render the same HTML for everyone. The signed-in state (the auth action and learner menu in the header) is fetched in the browser from `/proxy/api/auth/get-session` after hydration, with the header space reserved so nothing shifts. Pages with `access = 'learners'` are the one exception: `apps/sites` forwards the session cookie to the API on the server, answers `private, no-store`, and the Worker never caches them.
-- **The home page and the student-home redirect.** `/` goes to `apps/sites` for visitors without a session cookie, and to the dashboard when the cookie is present (the same cookie test the dashboard hooks use), so the signed-in student redirect in the dashboard's root `+page.server.ts` keeps working.
-- **Publishing writes an immutable snapshot.** Publish stores theme, chrome, redirects and every published page on `site.published_snapshot`, with `site.published_at` as its version. `apps/sites` reads that one row through the public API (`GET /org-site/site/page`, called with the server key), together with the resolved data blocks. It never touches draft tables. The API caches the resolved page in Redis keyed by site id and `published_at`, so a publish changes the key. Anonymous HTML is cached at the edge with `s-maxage=60, stale-while-revalidate=600`, so a publish is visible within about a minute. A purge on publish is a follow-up if that delay is too long.
-- **Orgs that have not published.** `apps/sites` falls through to the dashboard when the API reports no published snapshot, by proxying the request to the dashboard with a header that stops a second hop. Those orgs keep rendering `organization.landingpage` exactly as today, and creating the `site` row when an admin first opens the editor changes nothing public. A per-org flag in `organization.settings` still gates who sees the editor.
-- **Bridge for hosts that do not pass the Worker.** Custom domains served through Approximated and self-hosted installs reach the dashboard directly. The dashboard hooks proxy non-platform paths to `apps/sites`, mirroring `apps/dashboard/src/lib/utils/proxy-api-request.ts`, before the auth gate runs. The same hooks change anchors API detection to `pathname === '/api' || pathname.startsWith('/api/')`, because the bridge would otherwise never see `/blog/api-testing-guide`. Custom domains through the Worker are deferred.
-- **Chrome and course pages.** The site header, announcement bar and footer render on every `apps/sites` page. `/courses` and `/course/[slug]` are rendered by `apps/sites` from the CATALOG and COURSE_TEMPLATE system pages once the org has published a site, so they carry the same chrome as every other page; orgs without a published site keep the dashboard versions with their theme navigation. Enroll, public lesson and join pages keep their own shells for good.
+- **Login and the LMS stay in the dashboard.** The session cookie is host-only, so it is sent to both apps unchanged. Site pages render the same HTML for everyone. The signed-in state (the auth action and learner menu in the header) is fetched in the browser from `/proxy/api/auth/get-session` after hydration, with the header space reserved so nothing shifts. Pages with `access = 'learners'` are the one exception: the API answers `SITE_LEARNERS_ONLY` to an anonymous fetch, `apps/sites` then sends a visitor without a session cookie to `/login?redirect=…`, retries with the visitor's platform cookies, sends a signed-in non-member to `/join-academy`, and answers a member with `private, no-store`.
+- **The home page and the student-home redirect.** `/` goes to `apps/sites` for every visitor. When the request carries a session cookie and the org has a student home, `apps/sites` asks the API for the viewer's student home (`GET /organization/student-home/resolve` with the viewer's platform cookies) and redirects a student there (`302`, `private, no-store`), with the same `isSafeStudentHomePath` guard the dashboard uses. Everyone else signed in (admins, tutors, students of an org without a student home, non-members) gets the published HOME page, served `private, no-store` so no shared cache keeps a signed-in response. An org without a published site falls back to the dashboard's root route, which still runs its own student-home redirect and renders the legacy landing page.
+- **Publishing writes an immutable snapshot.** Publish stores theme, chrome, redirects and every published page (document and frozen picks) on `site.published_snapshot`, with `site.published_at` as its version. `apps/sites` reads it through the public API (`GET /org-site/site/page`, called with the server key) on every request; the snapshot itself is not cached. It never touches draft tables.
+- **Caching.** Two layers, both built:
+  - The API caches the resolved data blocks of a public page in Redis (`cachedRead`, key `site:page-data:{siteId}:{publishedAt}:{pageId}`, 60-second TTL). The path is resolved to a page from the snapshot before the cache, so the key holds the page id rather than the path. Publish changes `publishedAt`, so a publish switches keys at once. Course changes (a course unpublished, made private, or edited) are not invalidated: they show within the 60-second TTL. Posts use the same scheme (`site:post:{siteId}:{publishedAt}:{slug}`). Learners-only pages are never cached.
+  - `apps/sites` sends `public, s-maxage=60, stale-while-revalidate=600` on public pages, snapshot redirects, `/sitemap.xml` and `/robots.txt`, and `private, no-store` on learners-only pages, the home page for any visitor with a session cookie, the login, join and student-home redirects, previews, embeds and fallbacks. The Worker does not edge-cache HTML today (it sets `cacheEverything` only for immutable assets and the OG image), so these headers matter only to a shared cache added later.
+  - Access changes take effect on publish only: `access` lives in the snapshot, so a page switched to learners-only stays public until the next publish, and from then on is fetched uncached. If an edge HTML cache is ever turned on, it must bypass requests with a session cookie, and `stale-while-revalidate=600` would let a page that became learners-only be served from cache for up to 11 minutes after publish unless publish purges it.
+- **Orgs that have not published.** `apps/sites` answers 404 with `x-cio-site-fallback` when the API reports no published snapshot, and the Worker (or the dashboard bridge) serves the request from the dashboard instead. Those orgs keep rendering `organization.landingpage` exactly as today, and creating the `site` row when an admin first opens the editor changes nothing public. A per-org flag in `organization.settings` still gates who sees the editor.
+- **Bridge for hosts that do not pass the Worker.** Custom domains served through Approximated and self-hosted installs reach the dashboard directly. When `SITES_ORIGIN` is set, the dashboard hooks (`shouldForwardToSites` and `proxyRequestToSites` in `apps/dashboard/src/lib/utils/proxy-sites-request.ts`) apply the same `isSitesPath` rule as the Worker on those hosts (custom domains, self-hosted, localhost), before the auth gate runs, and fall through to the dashboard on the fallback header. The same hooks change anchors API detection to `pathname === '/api' || pathname.startsWith('/api/')`, because the bridge would otherwise never see `/blog/api-testing-guide`. Custom domains through the Worker are deferred.
+- **Chrome and course pages.** The site header, announcement bar and footer render on every `apps/sites` page. `/courses` and `/course/[slug]` are rendered by `apps/sites` from the CATALOG and COURSE_TEMPLATE system pages once the org has published a site, so they carry the same chrome as every other page; orgs without a published site keep the dashboard versions with their theme navigation. A PUBLIC course's `/course/[slug]` redirects to its first lesson, as the dashboard does. Enroll, public lesson and join pages, `/learning-paths/*` and `/verify` stay in the dashboard with their own shells.
 - **One renderer.** `page-renderer.svelte` and the chrome components live in `@cio/ui`. `apps/sites` renders the published snapshot with them, and the dashboard preview renders the draft with the same code, so the editor canvas cannot drift from production. `apps/sites` carries no editor code.
 - **The editor canvas** is an `<iframe>` pointing at `/_site-preview/[pageId]?token=…`, served by `apps/sites` on the org host with a signed, page-scoped token. It renders the draft with the same renderer as the live site, receives draft updates over the zod-validated `postMessage` protocol in `packages/utils/src/validation/site/preview-bridge.ts`, and posts node clicks and hovers back. Breakpoints are real viewport widths and editor CSS never leaks into the site. The preview only accepts messages from, and posts to, the configured admin origin, and sends `frame-ancestors` for that origin; the dashboard adds the preview origin to `frame-src`. When no preview origin is configured (local development), the editor falls back to rendering the page in process.
 - **Preview links** are `/_site-preview/[pageId]?token=…` on the org host, with a signed, 24-hour, page-scoped token. The route sends `Referrer-Policy: no-referrer`, `X-Robots-Tag: noindex` and `Cache-Control: private, no-store`.
 - **CSP.** `apps/sites` sets its own CSP. The allowlists in `apps/dashboard/src/lib/utils/csp-domains.js` move to `@cio/utils` so both apps read one list (self-hosted installs still override with the `CSP_*` env vars). Booking embeds (Cal.com, Calendly), social-post embeds and uploaded fonts get entries with the blocks that use them; the embed hosts live in `siteEmbedFrameSrc` in `apps/sites/svelte.config.js` and are always allowed by the `sites` service.
-- **HTML block.** A `srcdoc` iframe inherits the page CSP, so inline scripts and unlisted hosts would be blocked. The block loads from its own endpoint, `/site-embed/[pageId]/[blockId]` (a `+server.ts` route that stays in the dashboard), which returns the owner's HTML with `Content-Security-Policy: sandbox allow-scripts allow-forms allow-popups`. The iframe carries the same `sandbox` attribute. Neither grants `allow-same-origin`, so the document has an opaque origin.
-- **`/sitemap.xml` and `/robots.txt`.** On org hosts the Worker sends both to `apps/sites`, which builds them from the snapshot (pages with `access = 'learners'` or `noindex` stay out). The admin host keeps the dashboard's `static/robots.txt`. Both names stay in the reserved list, so no page can take them.
+- **HTML block.** A `srcdoc` iframe inherits the page CSP, so inline scripts and unlisted hosts would be blocked. The block loads from its own endpoint in `apps/sites`, `/_site-embed/[blockId]` (`?path=` for a published page, `?pageId=&token=` for a draft preview). It is anonymous, routed to `apps/sites` on every host (a sites-only prefix, never the dashboard), answers `private, no-store`, and returns the owner's HTML with `Content-Security-Policy: sandbox allow-scripts allow-forms allow-popups`. The iframe carries the same `sandbox` attribute. Neither grants `allow-same-origin`, so the document has an opaque origin.
+- **`/sitemap.xml` and `/robots.txt`.** On org hosts the Worker (and the dashboard bridge) sends both to `apps/sites`, which builds them from the snapshot (pages with `access = 'learners'` or `noindex` stay out) plus published posts. For an org without a published site `apps/sites` answers the fallback and the dashboard serves them as before (its `static/robots.txt`; it has no sitemap route). The admin host keeps the dashboard's `static/robots.txt`. Both names stay in the reserved list, so no page can take them.
 - **Deployment.** `apps/sites` is one more service: a Render service and a Docker image, a `docker-compose` entry for self-hosters, and a Worker origin variable. It needs only the API URL and the server key, no database access.
 
 ### API routes
@@ -434,7 +471,8 @@ Admin routes are mounted at `/site` (single root segment, per AGENTS.md). All ar
 | PUT | `/site/pages/:pageId` | Save draft document (`expectedVersion` required; 409 on conflict) |
 | PUT | `/site/pages/:pageId/settings` | Title, slug, SEO, nav, access |
 | DELETE | `/site/pages/:pageId` | Delete custom page (system pages rejected) |
-| PUT | `/site/pages/:pageId/blocks/:blockId/items` | Replace hand-picked items for a data block |
+| PUT | `/site/pages/:pageId/blocks/:blockId/items` | Replace the draft's hand-picked courses for a Course grid (published picks change only on publish) |
+| PUT | `/site/pages/:pageId/blocks/:blockId/post-items` | Replace the draft's hand-picked posts for a Posts block |
 | GET | `/site/checks` | Pre-publish checks |
 | POST | `/site/publish` | Publish all or listed pages; creates a revision |
 | GET | `/site/revisions` | Version history |
@@ -443,7 +481,7 @@ Admin routes are mounted at `/site` (single root segment, per AGENTS.md). All ar
 | POST | `/site/templates/apply` | Apply a theme or a starter kit (`mode: 'theme' \| 'replace'`) |
 | POST | `/site/preview-token` | Signed preview link |
 | GET | `/site/forms/submissions` | Submissions inbox (filter, paginate, CSV) |
-| GET | `/org-site/site/page` | **Public**: published page, chrome, theme and resolved data blocks for `siteName` and `path`, or the redirect target. A page with `access = 'learners'` returns only to a signed-in member of the org |
+| GET | `/org-site/site/page` | **Public**: published page, chrome, theme and resolved data blocks for `siteName` or `organizationId` and `path`, or the redirect target. A page with `access = 'learners'` returns only to a signed-in member of the org (otherwise 403 `SITE_LEARNERS_ONLY`). `/org-site/site/post`, `/course`, `/course-enrollment`, `/preview` and `/post-preview` serve posts, the course template data, enrolment state and signed previews |
 | GET | `/org-site/site/sitemap` | **Public**: published, indexable paths for `siteName` |
 | POST | `/org-site/forms/:pageId/:blockId` | **Public**: submit a form (honeypot, per-IP and per-form rate limit, schema from the published block) |
 | CRUD | `/site/posts…` | Phase 4 |
@@ -516,12 +554,12 @@ Verify the dashboard after steps 5 to 11 with `pnpm --filter @cio/dashboard^... 
 | Hosts that skip the Worker (custom domains via Approximated, self-hosted) | The dashboard hooks proxy non-platform paths to `apps/sites`, before the auth gate, with a test for a signed-out visitor and for a path that contains `/api`. Custom domains through the Worker are deferred. |
 | The header differs between site pages and `/courses` until those move | Accepted for the first release and documented. Step 7 moves both to `apps/sites`. |
 | Signed-in header state appears after hydration | The header space is reserved so nothing shifts, and the learners-only pages check the session on the server. |
-| Stale pages after publish | Publish changes the Redis cache key at once. Edge HTML is cached for 60 seconds with stale-while-revalidate, so a publish shows within about a minute. A purge on publish is a follow-up. |
+| Stale pages after publish | The snapshot is read uncached on every request and publish changes the Redis data-block key at once, so a publish shows on the next request. Course changes show within the 60-second data-block TTL. HTML is not edge-cached today; turning that on needs a session-cookie bypass and a purge on publish (see Caching). |
 | Owners build inaccessible or slow pages | Structured layouts, required alt text, contrast warnings in checks, lazy-loaded images, no free-form positioning, and node and size limits. |
 | XSS through rich text, links, custom CSS or HTML | Server-side sanitisation, href scheme validation, sandboxed HTML block, custom CSS stripped of `@import` and `url(javascript:)` and scoped under the site root, CSP unchanged. |
 | Concurrent edits overwrite work | Optimistic `draftVersion` lock with a 409 and conflict banner; autosave queue; local backup. |
 | Route collisions with platform pages | Shared reserved-slug constant checked on create and rename, and a test that fails when a top-level route directory or static file is missing from it. |
-| Revisions grow large | A revision stores a page's document only when its content changed, plus a content hash per page. Retention (7 days or 1 year) needs a cleanup job in `apps/jobs`. |
+| Revisions grow large | A revision stores a page's document and picks only when its content hash changed since the newest revision, plus a hash per page. Retention (7 days or 1 year) is not built; the cleanup job in `apps/jobs` must keep or re-inline any document a retained revision references by hash (see Revisions). |
 | CSP blocks embeds, fonts or tenant scripts | Allowlist additions ship with each block, the HTML block runs from its own sandboxed endpoint, and a CSP test covers each embed block. |
 | Spam on public forms | Honeypot, per-IP and per-form rate limit, server-side schema from the published block; Turnstile as a follow-up. |
 | AI writes break pages | Same zod validation as the editor, drafts only, and the human publishes. |
@@ -533,7 +571,7 @@ These came out of the engineering review and need a product decision before Phas
 
 1. **Forms overlap.** `prd/forms-product` (draft) plans standalone public forms on the exercise question engine. Do we ship the minimal Form block here and migrate it later, or make the Form block a thin wrapper over that product?
 2. **Plan downgrade.** When an org drops to Basic, does a published multi-page site freeze, unpublish its extra pages, or stay read-only? Does "one page on Basic" mean HOME only, with the platform pages (catalogue, course template, 404) always included?
-3. **Learning paths.** No learning-path table exists yet (`program` is the legacy table that cohorts replaced). Does the Learning paths block wait for the Learning Paths PRD, or get cut from v1?
+3. **Learning paths.** Learning paths have shipped (`learning_path` table, `/learning-path` admin API, public `/learning-paths` pages), but Site Builder has no Learning paths block, `path` link kind or pick column. Is that block, with a `learning_path_id` on `site_block_item`, a follow-up to this PR, or part of v1?
 4. **Third-party widgets.** Uptrail runs a WATI chat widget. With no tenant JavaScript, owners only get the floating contact button and iframe embeds. Is that enough for v1, or do we add an allowlisted widget block (Cal.com, WATI, Calendly)?
 5. **Consent banner.** Opt-in or opt-out by default? Does it gate PostHog and Umami as well as ClassroomIO's own tracking?
 6. **Learners-only pages.** Does a non-member see a sign-in prompt, a join prompt or a 404? Do these pages show in navigation for signed-out visitors?

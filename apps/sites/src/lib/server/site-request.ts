@@ -4,7 +4,8 @@ import {
   SITE_CATALOG_SEGMENT,
   SITE_COURSE_SEGMENT,
   getSiteCoursePathKind,
-  hasPlatformSessionCookie
+  hasPlatformSessionCookie,
+  isSafeStudentHomePath
 } from '@cio/utils/functions';
 import {
   matchSitePostPath,
@@ -17,6 +18,7 @@ import {
   fetchPublicCourse,
   fetchPublishedPage,
   fetchPublishedPost,
+  fetchStudentHomePath,
   isNoSiteFailure,
   type SiteOrganization
 } from './api';
@@ -58,6 +60,17 @@ function platformCookieHeader(request: Request): string {
     .join('; ');
 }
 
+/**
+ * Where a signed-in student of the org lands instead of the site's home page, or null when the home page should render.
+ */
+async function resolveStudentHomeRedirect(request: Request, org: SiteOrganization): Promise<string | null> {
+  if (!org.studentHomePath && !org.studentHomeCourseId) return null;
+
+  const path = await fetchStudentHomePath(org.id, platformCookieHeader(request));
+
+  return path && isSafeStudentHomePath(path) ? path : null;
+}
+
 function decodePathSegment(segment: string): string {
   try {
     return decodeURIComponent(segment);
@@ -75,7 +88,8 @@ function toApiPath(pathname: string): string {
 /**
  * Resolves what a request for a site page should answer: the rendered published page (or the site's not-found page),
  * a redirect, or `fallback` when the host has no published site and the dashboard must handle the request instead.
- * A learners-only page is fetched with the viewer's cookie; a visitor without access is sent to sign in or join.
+ * A learners-only page is fetched with the viewer's cookie; a visitor without access is sent to sign in or join. A
+ * signed-in student of an org with a student home is sent there from the home page, and no signed-in home page is cached.
  */
 export async function resolveSiteRequest(request: Request, url: URL, cookies: Cookies): Promise<SiteRequest> {
   const org = await resolveSiteOrganization(request, url, cookies);
@@ -120,6 +134,13 @@ export async function resolveSiteRequest(request: Request, url: URL, cookies: Co
   }
 
   const payload = result.data;
+  const isSignedInHome = apiPath === '' && hasPlatformSessionCookie(request.headers.get('cookie'));
+
+  if (isSignedInHome) {
+    const studentHomePath = await resolveStudentHomeRedirect(request, org);
+
+    if (studentHomePath) return { kind: 'redirect', status: 302, location: studentHomePath, cacheable: false };
+  }
 
   if (payload.redirect) {
     return {
@@ -155,7 +176,7 @@ export async function resolveSiteRequest(request: Request, url: URL, cookies: Co
     org,
     payload: payload as SitePagePayload,
     status: payload.isNotFound ? 404 : 200,
-    cacheable: !isPrivate && payload.page.access === 'public',
+    cacheable: !isPrivate && !isSignedInHome && payload.page.access === 'public',
     origin: getRequestOrigin(request, url),
     course: null
   };

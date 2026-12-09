@@ -31,6 +31,7 @@
 
     if (isOpen) {
       await session.store?.flush();
+      await session.flushSiteSettings();
       await siteApi.loadChecks();
     }
   }

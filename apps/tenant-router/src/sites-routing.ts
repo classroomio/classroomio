@@ -1,6 +1,5 @@
 import {
   SITES_FALLBACK_HEADER,
-  hasPlatformSessionCookie,
   isSitesOnlyPath,
   isSitesPath
 } from '../../../packages/utils/src/functions/site-routing';
@@ -11,25 +10,17 @@ interface SitesRouteInput {
   sitesUpstreamHost: string | undefined;
   method: string;
   pathname: string;
-  cookieHeader: string | null;
 }
 
 /**
  * Whether a request on a non-API host should be tried against apps/sites first. Only GET and HEAD qualify because the
  * request is retried against the dashboard when the org has no published site, and a body can only be sent once.
  */
-export function shouldTrySites({
-  host,
-  adminHost,
-  sitesUpstreamHost,
-  method,
-  pathname,
-  cookieHeader
-}: SitesRouteInput): boolean {
+export function shouldTrySites({ host, adminHost, sitesUpstreamHost, method, pathname }: SitesRouteInput): boolean {
   if (!sitesUpstreamHost || host === adminHost) return false;
   if (method !== 'GET' && method !== 'HEAD') return false;
 
-  return isSitesPath(pathname, hasPlatformSessionCookie(cookieHeader));
+  return isSitesPath(pathname);
 }
 
 /**

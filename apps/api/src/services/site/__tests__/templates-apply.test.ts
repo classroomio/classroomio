@@ -4,6 +4,7 @@ const mocks = vi.hoisted(() => ({
   transaction: vi.fn(),
   listSitePages: vi.fn(),
   updateSitePageDraft: vi.fn(),
+  updateSiteChrome: vi.fn(),
   deleteSitePage: vi.fn(),
   createSitePage: vi.fn(),
   updateSiteTheme: vi.fn(),
@@ -19,6 +20,7 @@ vi.mock('@cio/db/queries/site', () => ({
   createSitePage: mocks.createSitePage,
   deleteSitePage: mocks.deleteSitePage,
   listSitePages: mocks.listSitePages,
+  updateSiteChrome: mocks.updateSiteChrome,
   updateSitePageDraft: mocks.updateSitePageDraft,
   updateSiteTheme: mocks.updateSiteTheme
 }));
@@ -32,12 +34,29 @@ vi.mock('../context', () => ({
 vi.mock('../site', () => ({ updateSiteThemeService: mocks.updateSiteThemeService }));
 
 import { SITE_STARTER_KIT_IDS, getSiteStarterKitCopyKeys } from '@cio/utils/site-builder';
+import { ZSiteChrome } from '@cio/utils/validation/site';
 import { ErrorCodes } from '@api/utils/errors';
 import { applySiteTemplateService } from '../templates';
 
-const homePage = { id: 'page-home', kind: 'HOME', draftVersion: 3 };
-const customPage = { id: 'page-custom', kind: 'CUSTOM', draftVersion: 1 };
-const catalogPage = { id: 'page-catalog', kind: 'CATALOG', draftVersion: 1 };
+const homePage = { id: 'page-home', kind: 'HOME', slug: '', draftVersion: 3 };
+const customPage = { id: 'page-custom', kind: 'CUSTOM', slug: 'old-offer', draftVersion: 1 };
+const catalogPage = { id: 'page-catalog', kind: 'CATALOG', slug: 'courses', draftVersion: 1 };
+const draftChrome = ZSiteChrome.parse({
+  header: {
+    items: [
+      { id: 'nav-courses', kind: 'link', label: 'Courses', link: { kind: 'page', value: 'courses' } },
+      { id: 'nav-old', kind: 'link', label: 'Old offer', link: { kind: 'page', value: 'old-offer' } }
+    ]
+  }
+});
+
+function headerPageSlugs(chrome: {
+  header: { items: Array<{ kind: string; link?: { kind: string; value: string } }> };
+}) {
+  return chrome.header.items.flatMap((item) =>
+    item.kind === 'link' && item.link?.kind === 'page' ? [item.link.value] : []
+  );
+}
 
 function copyFor(kitId: (typeof SITE_STARTER_KIT_IDS)[number]) {
   return Object.fromEntries(getSiteStarterKitCopyKeys(kitId).map((key) => [key, 'Sample ' + key.split('.').pop()]));
@@ -46,7 +65,7 @@ function copyFor(kitId: (typeof SITE_STARTER_KIT_IDS)[number]) {
 describe('applySiteTemplateService', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.requireSite.mockResolvedValue({ id: 'site-1' });
+    mocks.requireSite.mockResolvedValue({ id: 'site-1', draftChrome });
     mocks.isSitePaidOrg.mockResolvedValue(true);
     mocks.listSitePages.mockResolvedValue([homePage, catalogPage, customPage]);
     mocks.transaction.mockImplementation(async (callback: (tx: object) => unknown) => callback({}));
@@ -80,6 +99,22 @@ describe('applySiteTemplateService', () => {
       expect.anything()
     );
     expect(mocks.updateSiteTheme).toHaveBeenCalledWith('site-1', { preset: 'saas', overrides: {} }, expect.anything());
+  });
+
+  it('drops header links to removed pages and links the kit pages shown in navigation', async () => {
+    await applySiteTemplateService('org-1', 'profile-1', {
+      mode: 'replace',
+      kit: 'career-academy',
+      copy: copyFor('career-academy')
+    });
+
+    const [siteId, chrome] = mocks.updateSiteChrome.mock.calls[0];
+    const slugs = headerPageSlugs(chrome);
+
+    expect(siteId).toBe('site-1');
+    expect(slugs).toContain('courses');
+    expect(slugs).toContain('programmes');
+    expect(slugs).not.toContain('old-offer');
   });
 
   it('writes the supplied copy as the page text', async () => {

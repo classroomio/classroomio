@@ -24,7 +24,9 @@ describe('createPreviewBridge', () => {
     dispatch = (event) => listeners.forEach((listener) => listener(event as MessageEvent));
   });
 
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
 
   it('accepts a message from the parent window at the admin origin', () => {
     const onMessage = vi.fn();

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { isSafeStudentHomePath } from './student-home';
+import { isSafeStudentHomePath } from '../src/functions/student-home';
 
 describe('isSafeStudentHomePath', () => {
   it('accepts registry and course destinations', () => {

@@ -1,6 +1,5 @@
 import {
   SITES_FALLBACK_HEADER,
-  hasPlatformSessionCookie,
   isCustomOrgSiteHost,
   isLocalOrPrivateHost,
   isSitesOnlyPath,
@@ -33,7 +32,7 @@ export function shouldForwardToSites(request: Request, url: URL): boolean {
   if (request.method !== 'GET' && request.method !== 'HEAD') return false;
   if (!isDashboardFrontedHost(url)) return false;
 
-  return isSitesPath(url.pathname, hasPlatformSessionCookie(request.headers.get('cookie')));
+  return isSitesPath(url.pathname);
 }
 
 /**

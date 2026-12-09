@@ -53,17 +53,17 @@ export function getSiteCoursePathKind(pathname: string): 'catalog' | 'course' | 
 /**
  * Whether a request on an org host belongs to apps/sites. Sites-only prefixes and the per-org `/sitemap.xml` and
  * `/robots.txt` always do, and so do the course catalogue and course pages. Any other path does when its
- * first segment is not reserved by the platform. The home page `/` is left to the dashboard while a session cookie is
- * present so the signed-in student redirect keeps working.
+ * first segment is not reserved by the platform, including the home page `/`: apps/sites sends a signed-in student to
+ * their student home, and falls back to the dashboard when the org has no published site.
  */
-export function isSitesPath(pathname: string, hasSessionCookie: boolean): boolean {
+export function isSitesPath(pathname: string): boolean {
   if (isSitesOnlyPath(pathname) || SITES_DISCOVERY_PATHS.has(pathname)) return true;
 
   if (getSiteCoursePathKind(pathname)) return true;
 
   const firstSegment = pathname.replace(/^\/+/, '').split('/')[0]?.toLowerCase() ?? '';
 
-  if (firstSegment === '') return !hasSessionCookie;
+  if (firstSegment === '') return true;
 
   return !firstSegment.startsWith('_') && !RESERVED_SEGMENTS.has(firstSegment);
 }

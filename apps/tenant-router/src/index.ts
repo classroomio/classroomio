@@ -464,8 +464,7 @@ export default {
         adminHost: env.ADMIN_HOST,
         sitesUpstreamHost: env.SITES_UPSTREAM_HOST,
         method: request.method,
-        pathname: url.pathname,
-        cookieHeader: request.headers.get('cookie')
+        pathname: url.pathname
       });
 
     if (triesSites) {

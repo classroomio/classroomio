@@ -259,6 +259,9 @@ visitor to the right service based on the address they typed:
 | `app.<your-domain>` | the dashboard |
 | `s3.<your-domain>` | file storage |
 
+Sites you publish with Site Builder don't need an address of their own: the dashboard forwards those
+pages to the `sites` service over the internal Docker network.
+
 The second half of this step closes the internal ports, so the only way in from the internet is
 through Caddy.
 
@@ -287,6 +290,10 @@ services:
   dashboard:
     ports: !override
       - '127.0.0.1:3082:3082'
+
+  sites:
+    ports: !override
+      - '127.0.0.1:3083:3083'
 
   storage:
     ports: !override
@@ -339,7 +346,7 @@ source ~/.bashrc
 dc config --services
 ```
 
-You should see: `postgres redis api dashboard jobs storage storage-init caddy`
+You should see: `postgres redis api dashboard sites jobs storage storage-init caddy`
 
 Then pull:
 
@@ -371,6 +378,7 @@ cio-api         Up About a minute (healthy)   127.0.0.1:3081->3081/tcp
 cio-caddy       Up 42 seconds                 0.0.0.0:80->80/tcp, 0.0.0.0:443->443/tcp, ...
 cio-dashboard   Up 43 seconds                 3000/tcp, 127.0.0.1:3082->3082/tcp
 cio-jobs        Up About a minute
+cio-sites       Up 43 seconds                 127.0.0.1:3083->3083/tcp
 cio-storage     Up About a minute (healthy)   127.0.0.1:9000->9000/tcp
 cio-postgres    Up About a minute (healthy)
 cio-redis       Up About a minute (healthy)
@@ -397,14 +405,14 @@ docker logs cio-caddy 2>&1 | grep "certificate obtained"
 Now confirm nothing internal is exposed. **Run this from your own machine, not the droplet:**
 
 ```zsh title="Terminal"
-for p in 3081 3082 9000; do
+for p in 3081 3082 3083 9000; do
   curl -s --max-time 6 -o /dev/null "http://<your-droplet-ip>:$p" \
     && echo "port $p REACHABLE  <-- problem" \
     || echo "port $p no response (correct)"
 done
 ```
 
-All three must report `no response`. If any is reachable, your Compose version ignored `!override`.
+All four must report `no response`. If any is reachable, your Compose version ignored `!override`.
 Check that `docker compose version` is v2.24.0 or newer.
 
 ### 10. Sign up

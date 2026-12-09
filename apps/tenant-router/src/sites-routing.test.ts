@@ -7,8 +7,7 @@ const base = {
   adminHost: 'app.classroomio.com',
   sitesUpstreamHost: 'cio-sites.onrender.com',
   method: 'GET',
-  pathname: '/about',
-  cookieHeader: null
+  pathname: '/about'
 };
 
 describe('shouldTrySites', () => {
@@ -42,24 +41,21 @@ describe('shouldTrySites', () => {
     }
   });
 
-  it('tries sites first for the catalogue and course pages, with or without a session', () => {
+  it('tries sites first for the catalogue and course pages', () => {
     for (const pathname of ['/courses', '/course/intro']) {
       expect(shouldTrySites({ ...base, pathname })).toBe(true);
-      expect(shouldTrySites({ ...base, pathname, cookieHeader: 'classroomio.session_token=abc' })).toBe(true);
       expect(shouldTrySites({ ...base, pathname, method: 'POST' })).toBe(false);
     }
   });
 
   it('routes sites-only prefixes, sitemap and robots on every org host', () => {
     for (const pathname of ['/_site/app.js', '/_site-preview/p1', '/_site-embed/b1', '/sitemap.xml', '/robots.txt']) {
-      expect(shouldTrySites({ ...base, pathname, cookieHeader: 'classroomio.session_token=abc' })).toBe(true);
+      expect(shouldTrySites({ ...base, pathname })).toBe(true);
     }
   });
 
-  it('leaves the home page to the dashboard for signed-in visitors', () => {
+  it('tries sites first for the home page, signed in or not', () => {
     expect(shouldTrySites({ ...base, pathname: '/' })).toBe(true);
-    expect(shouldTrySites({ ...base, pathname: '/', cookieHeader: 'classroomio.session_token=abc' })).toBe(false);
-    expect(shouldTrySites({ ...base, pathname: '/', cookieHeader: 'classroomio_locale=fr' })).toBe(true);
   });
 });
 

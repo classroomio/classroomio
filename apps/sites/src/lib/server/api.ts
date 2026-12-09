@@ -21,11 +21,14 @@ export interface SiteOrganization {
   siteName: string | null;
   avatarUrl: string | null;
   favicon: string | null;
+  studentHomePath?: string | null;
+  studentHomeCourseId?: string | null;
 }
 
 interface ApiCallOptions {
   cookie?: string;
   forwardedFor?: string | null;
+  organizationId?: string;
 }
 
 /**
@@ -45,6 +48,7 @@ async function apiGet<TData>(pathAndQuery: string, options: ApiCallOptions = {})
 
   if (options.cookie) headers.cookie = options.cookie;
   if (options.forwardedFor) headers['x-forwarded-for'] = options.forwardedFor;
+  if (options.organizationId) headers['cio-org-id'] = options.organizationId;
 
   try {
     const response = await fetch(new URL(pathAndQuery, apiUrl), {
@@ -103,6 +107,19 @@ export function fetchPublishedPage(
   options: ApiCallOptions = {}
 ): Promise<ApiResult<TPublicSitePagePayload>> {
   return apiGet(`/org-site/site/page?${new URLSearchParams({ organizationId, path })}`, options);
+}
+
+/**
+ * The signed-in viewer's student home in the org, read with their session cookie. Null when they are not a student
+ * there, the org has no student home, or the call fails.
+ */
+export async function fetchStudentHomePath(organizationId: string, cookie: string): Promise<string | null> {
+  const result = await apiGet<{ path: string | null }>('/organization/student-home/resolve', {
+    cookie,
+    organizationId
+  });
+
+  return result.ok ? result.data.path : null;
 }
 
 export function fetchPublishedPost(organizationId: string, slug: string): Promise<ApiResult<TPublicSitePostPayload>> {

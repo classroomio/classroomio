@@ -3,7 +3,7 @@ title: Railway
 description: Deploy ClassroomIO on Railway with the one-click template.
 ---
 
-The quickest hosted deployment is the [Railway Template](https://railway.com/deploy/classroomio-1?referralCode=8OyIj5). It provisions the API, dashboard, and jobs worker services plus the Postgres and Redis plugins for you.
+The quickest hosted deployment is the [Railway Template](https://railway.com/deploy/classroomio-1?referralCode=8OyIj5). It provisions the API, dashboard, and jobs worker services plus the Postgres and Redis plugins for you. It doesn't include the `sites` service that renders sites published with Site Builder; [add it yourself](#cio-sites-add-it-yourself) if you use Site Builder.
 
 [![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/deploy/classroomio-1?referralCode=8OyIj5)
 
@@ -232,8 +232,35 @@ PUBLIC_IS_SELFHOSTED=true
 CIO_DEPLOYMENT_METHOD=railway
 ```
 
+### cio-sites (add it yourself)
+
+The template has no `sites` service. Without one, the dashboard keeps serving your academy's landing page, but Site Builder's page preview and the pages you publish with it don't load. To add it, create a service in the project from the Docker image `classroomio/sites` (use the same tag as your other ClassroomIO services) and give it these variables:
+
+```zsh title="env"
+PORT="3083"
+PUBLIC_IS_SELFHOSTED="true"
+PRIVATE_SERVER_URL="http://${{cio-api.RAILWAY_PRIVATE_DOMAIN}}:${{cio-api.PORT}}"
+PRIVATE_SERVER_KEY="${{cio-api.PRIVATE_SERVER_KEY}}"   # same value as cio-api
+PRIVATE_APP_HOST="${{cio-dashboard.RAILWAY_PUBLIC_DOMAIN}}"
+
+# The dashboard origin that may frame Site Builder's page preview
+SITES_PREVIEW_ORIGINS="https://${{cio-dashboard.RAILWAY_PUBLIC_DOMAIN}}"
+
+# Read the public host and protocol from the dashboard's forwarded headers
+HOST_HEADER=x-forwarded-host
+PROTOCOL_HEADER=x-forwarded-proto
+```
+
+The service listens on port `3083` and needs no public domain. Then point **cio-dashboard** at it over the private network and redeploy the dashboard:
+
+```zsh title="env"
+SITES_ORIGIN="http://${{cio-sites.RAILWAY_PRIVATE_DOMAIN}}:3083"
+```
+
+The full variable list is in the [`apps/sites` README](https://github.com/classroomio/classroomio/blob/main/apps/sites/README.md).
+
 :::note[PRIVATE_SERVER_KEY]
-`PRIVATE_SERVER_KEY` must be the same value in both API and dashboard. It authenticates server-side dashboard requests to the API. Referencing `${{cio-api.PRIVATE_SERVER_KEY}}` in the dashboard keeps them in sync.
+`PRIVATE_SERVER_KEY` must be the same value in the API, the dashboard and, if you added it, `cio-sites`. It authenticates their server-side requests to the API. Referencing `${{cio-api.PRIVATE_SERVER_KEY}}` in the other services keeps them in sync.
 :::
 
 ### Object storage

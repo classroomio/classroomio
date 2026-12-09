@@ -22,6 +22,7 @@ export * from './course-banner-image';
 export * from './whisper-language';
 export * from './live-session';
 export * from './site-routing';
+export * from './student-home';
 export * from './org-site-host';
 export * from './date';
 export * from './invite-metadata';
