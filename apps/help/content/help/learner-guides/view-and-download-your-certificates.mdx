@@ -1,15 +1,17 @@
 ---
 title: 'View and download your certificates'
-description: 'Find earned course certificates and download them when allowed.'
-last_reviewed: '2026-10-21'
+description: 'Find earned course and learning path certificates and download them when allowed.'
+last_reviewed: '2026-12-04'
 ---
 
-Open **Certificates** in the student LMS to find courses for which you have earned a certificate. Use the search box if you have a long list, then open the relevant course's certificate area to preview it.
+Open **Certificates** in the student LMS to find the courses and learning paths for which you have earned a certificate. Both kinds are in one list, each with an **Earned on** date. Use the search box if you have a long list, then open a card to see the certificate.
 
-![Certificates page showing an earned course certificate](./images/view-and-download-your-certificates/overview.webp)
+![Certificates page showing earned course and learning path certificates](./images/view-and-download-your-certificates/overview.webp)
 
-If **Download** is available, select it and check your browser's Downloads folder. You can print the downloaded document if needed. Some certificates show a certificate ID. It is a reference number and cannot be looked up online yet.
+A course card opens that course's certificate area. A learning path card opens the path's page, where the certificate is available once you have finished every course in the path. If **Download** is available, select it and check your browser's Downloads folder. A learning path certificate can be downloaded as a PDF or a PNG image. You can print the downloaded document if needed.
 
-A missing certificate usually means a completion or grading condition is still unmet. If you can view a certificate but cannot download it, the course team may have disabled student downloads. Ask them to check **Certificates → Settings** for that course. Browser download permissions can also block the file.
+Course certificates on paid plans show a verification code (`XXXX-XXXX`) and a QR code. Anyone can verify one at `https://<your organization domain>/verify?code=XXXX-XXXX` or by scanning the QR; the page shows **Valid**, **Expired** or **Revoked** without requiring login. The certificate ID printed on a course certificate is a separate reference number. A learning path certificate's ID is a long random value, such as `N° 3F9A1C0B7D2E4F6A81B3`, which ClassroomIO can check through its public certificate verification. Your academy's verification page does not accept it yet, so share the certificate file itself as proof.
+
+A missing certificate usually means a completion or grading condition is still unmet. If you can view a certificate but cannot download it, the course or learning path team may have disabled student downloads, or the course team revoked the certificate. Revoked certificates show **Revoked** and cannot be downloaded; expired certificates still download but show **Expired**. Ask the team to check the **Certificates** settings for that course or path, or the **People** certificate drawer for a course. Browser download permissions can also block the file.
 
 See [Know when you qualify for a certificate](/learner-guides/know-when-you-qualify-for-a-certificate) and [Help a student download a certificate](/deliver-and-engage/help-a-learner-download-a-certificate) for eligibility checks.

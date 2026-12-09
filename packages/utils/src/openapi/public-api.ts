@@ -1,4 +1,8 @@
+import * as z from 'zod';
+
 import { ORG_ANALYTICS_PAGE } from '../constants/analytics-pages';
+import { BLOCK_TYPES } from '../validation/block';
+import { lessonBlockResponseData } from '../validation/public-api/course-lesson-block';
 import { ZOrganizationApiKeyScope, type TOrganizationApiKeyScope } from '../validation/organization';
 
 export const PUBLIC_API_BASE_URL = 'https://api.classroomio.com/public-api/v1';
@@ -18,6 +22,8 @@ const OAUTH_API_SCOPE_DESCRIPTIONS: Record<Exclude<TOrganizationApiKeyScope, 'pu
   'course:exercise:write': 'Create and update course exercises and questions',
   'cohort:read': 'Read cohort details and members',
   'cohort:write': 'Create and manage cohorts',
+  'learning_path:read': 'Read learning paths, their courses, members, join link and issued certificates',
+  'learning_path:write': 'Create and manage learning paths, their courses, members and join link',
   'course:member:read': 'Read course members and progress',
   'course:member:write': 'Manage course members and send course invites by email',
   'course:certificate:read': 'Read course certificates and settings',
@@ -126,12 +132,91 @@ function collapseNullableUnions(value: unknown): void {
   Object.assign(node, merged);
 }
 
+function toJsonSchema(schema: z.ZodType): JsonSchemaNode {
+  const { $schema: _dialect, ...jsonSchema } = z.toJSONSchema(schema, { io: 'output', unrepresentable: 'any' });
+
+  return jsonSchema;
+}
+
+function canonicalJson(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(',')}]`;
+  if (!value || typeof value !== 'object') return JSON.stringify(value) ?? 'null';
+
+  const entries = Object.entries(value as JsonSchemaNode).sort(([left], [right]) => left.localeCompare(right));
+
+  return `{${entries.map(([key, child]) => `${JSON.stringify(key)}:${canonicalJson(child)}`).join(',')}}`;
+}
+
+function blockDataComponentName(type: string): string {
+  return type
+    .split('_')
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join('');
+}
+
+const LESSON_BLOCK_DATA_COMPONENTS: Record<string, JsonSchemaNode> = Object.fromEntries(
+  BLOCK_TYPES.map((type) => [
+    `LessonBlock${blockDataComponentName(type)}Data`,
+    toJsonSchema(lessonBlockResponseData[type])
+  ])
+);
+
+// A block's `data` holds the content of its type, so every block in a response would otherwise repeat its own fields.
+// Each type's data schema moves to components once and the block points at it, which the reference renders as a
+// named variant per type instead of eleven anonymous object branches.
+function hoistLessonBlockDataSchemas(value: unknown, refsByShape: Map<string, string>): unknown {
+  if (Array.isArray(value)) return value.map((child) => hoistLessonBlockDataSchemas(child, refsByShape));
+  if (!value || typeof value !== 'object') return value;
+
+  const name = refsByShape.get(canonicalJson(value));
+  if (name) return { $ref: `#/components/schemas/${name}` };
+
+  const node = Object.fromEntries(
+    Object.entries(value as JsonSchemaNode).map(([key, child]) => [
+      key,
+      hoistLessonBlockDataSchemas(child, refsByShape)
+    ])
+  ) as JsonSchemaNode;
+
+  if (Array.isArray(node.anyOf) && node.anyOf.every((branch) => typeof (branch as JsonSchemaNode).$ref === 'string')) {
+    node.oneOf = node.anyOf;
+    delete node.anyOf;
+  }
+
+  return node;
+}
+
+function lessonBlockDataRefs(): Map<string, string> {
+  return new Map(Object.entries(LESSON_BLOCK_DATA_COMPONENTS).map(([name, schema]) => [canonicalJson(schema), name]));
+}
+
 // hono-openapi sets `description` per operation but never `summary`. Scalar's
 // endpoint list prefers `summary` and falls back to the raw path when it's
 // missing — since every path here starts with `/public-api/v1/...`, every
 // entry in the reference's sidebar rendered as a near-duplicate route string.
 // Keyed by "METHOD /path" (the exact template, including `{param}` braces).
 export const OPERATION_SUMMARIES: Record<string, string> = {
+  'POST /public-api/v1/courses/{courseId}/activities': 'Add a SCORM activity',
+  'GET /public-api/v1/courses/{courseId}/activities/{activityId}': 'Get an activity',
+  'PUT /public-api/v1/courses/{courseId}/activities/{activityId}': 'Update an activity',
+  'DELETE /public-api/v1/courses/{courseId}/activities/{activityId}': 'Delete an activity',
+  'PUT /public-api/v1/courses/{courseId}/activities/{activityId}/settings': 'Update activity settings',
+  'PUT /public-api/v1/courses/{courseId}/activities/{activityId}/package': 'Attach a package to an activity',
+  'DELETE /public-api/v1/courses/{courseId}/activities/{activityId}/package': "Detach an activity's package",
+  'GET /public-api/v1/courses/{courseId}/activities/{activityId}/results': 'List activity results',
+  'GET /public-api/v1/courses/{courseId}/activities/{activityId}/results/export': 'Export activity results as CSV',
+  'GET /public-api/v1/courses/{courseId}/activities/{activityId}/results/{profileId}': "Get a student's attempts",
+  'POST /public-api/v1/courses/{courseId}/activities/{activityId}/results/{profileId}/reset':
+    "Reset a student's activity progress",
+  'POST /public-api/v1/courses/{courseId}/convert-to-standard': 'Convert a course to standard',
+  'GET /public-api/v1/scorm-packages': 'List SCORM packages',
+  'POST /public-api/v1/scorm-packages': 'Upload a SCORM package',
+  'POST /public-api/v1/scorm-packages/courses': 'Create courses from packages',
+  'POST /public-api/v1/scorm-packages/{assetId}/versions': 'Upload a new package version',
+  'POST /public-api/v1/scorm-packages/{assetId}/versions/{versionId}/process': 'Process a package version',
+  'POST /public-api/v1/scorm-packages/{assetId}/versions/{versionId}/current': 'Make a package version current',
+  'GET /public-api/v1/scorm-packages/{assetId}/download': 'Get a package download link',
+  'GET /public-api/v1/scorm-packages/{assetId}': 'Get a SCORM package',
   'GET /public-api/v1/me': 'Get the current connection',
   'POST /public-api/v1/webhooks/subscriptions': 'Create a webhook subscription',
   'DELETE /public-api/v1/webhooks/subscriptions/{subscriptionId}': 'Delete a webhook subscription',
@@ -186,6 +271,11 @@ export const OPERATION_SUMMARIES: Record<string, string> = {
   'PATCH /public-api/v1/courses/{courseId}/certificate': 'Update course certificate settings',
   'GET /public-api/v1/courses/{courseId}/certificates': 'List issued course certificates',
   'GET /public-api/v1/courses/{courseId}/certificates/{memberId}/download': 'Download an issued course certificate',
+  'GET /public-api/v1/courses/{courseId}/certificates/{certificateId}': 'Get certificate details',
+  'POST /public-api/v1/courses/{courseId}/certificates/{certificateId}/revoke': 'Revoke a certificate',
+  'POST /public-api/v1/courses/{courseId}/certificates/{certificateId}/reinstate': 'Reinstate a certificate',
+  'PUT /public-api/v1/courses/{courseId}/certificates/{certificateId}/metadata': 'Update certificate metadata',
+  'GET /public-api/v1/certificates/verify/{code}': 'Verify a certificate by code',
   'GET /public-api/v1/courses/{courseId}/sections': 'List course sections',
   'POST /public-api/v1/courses/{courseId}/sections': 'Create a course section',
   'PUT /public-api/v1/courses/{courseId}/sections/{sectionId}': 'Update a course section',
@@ -321,7 +411,29 @@ export const OPERATION_SUMMARIES: Record<string, string> = {
   'POST /public-api/v1/tags': 'Create a tag',
   'PUT /public-api/v1/tags/{tagId}': 'Update a tag',
   'POST /public-api/v1/tags/groups': 'Create a tag group',
-  'PUT /public-api/v1/tags/groups/{groupId}': 'Update a tag group'
+  'PUT /public-api/v1/tags/groups/{groupId}': 'Update a tag group',
+  'GET /public-api/v1/learning-paths': 'List learning paths',
+  'POST /public-api/v1/learning-paths': 'Create a learning path',
+  'GET /public-api/v1/learning-paths/{pathId}': 'Get a learning path',
+  'PATCH /public-api/v1/learning-paths/{pathId}': 'Update a learning path',
+  'DELETE /public-api/v1/learning-paths/{pathId}': 'Delete a learning path',
+  'POST /public-api/v1/learning-paths/{pathId}/courses': 'Add courses to a learning path',
+  'PUT /public-api/v1/learning-paths/{pathId}/courses/order': 'Reorder learning path courses',
+  'DELETE /public-api/v1/learning-paths/{pathId}/courses/{courseId}': 'Remove a course from a learning path',
+  'GET /public-api/v1/learning-paths/{pathId}/available-courses': 'List courses available to a learning path',
+  'GET /public-api/v1/learning-paths/{pathId}/members': 'List learning path members',
+  'POST /public-api/v1/learning-paths/{pathId}/members': 'Add learning path members',
+  'GET /public-api/v1/learning-paths/{pathId}/bulk-enrollment/{jobId}': 'Get a queued member add status',
+  'GET /public-api/v1/learning-paths/{pathId}/members/{memberId}': 'Get a learning path member',
+  'PATCH /public-api/v1/learning-paths/{pathId}/members/{memberId}': "Change a learning path member's role",
+  'DELETE /public-api/v1/learning-paths/{pathId}/members/{memberId}': 'Remove a learning path member',
+  'GET /public-api/v1/learning-paths/{pathId}/invite-link': 'Get the learning path join link',
+  'POST /public-api/v1/learning-paths/{pathId}/invite-link': 'Create the learning path join link',
+  'PATCH /public-api/v1/learning-paths/{pathId}/invite-link': 'Disable or re-enable the learning path join link',
+  'GET /public-api/v1/learning-paths/{pathId}/analytics': "Get a learning path's analytics",
+  'GET /public-api/v1/learning-paths/{pathId}/certificates': 'List issued learning path certificates',
+  'GET /public-api/v1/learning-paths/{pathId}/certificates/{memberId}/download': "Download a member's path certificate",
+  'GET /public-api/v1/enrolled': "List the key creator's enrolled items"
 };
 
 const OPERATION_TAGS = [
@@ -362,12 +474,17 @@ const OPERATION_TAGS = [
   {
     name: 'Course Lessons',
     description:
-      'List, create, read, update and delete lessons. The note, videos, slides and documents fields are deprecated: use Lesson Blocks.'
+      'List, create, read, update and delete lessons. The note, videos, slides and documents fields are deprecated: use Lesson Blocks. Block data is documented in [Lesson block types](https://classroomio.com/docs/api/block-types).'
+  },
+  {
+    name: 'Course Activities',
+    description:
+      'Add SCORM activities to a course, attach packages, set completion rules, and read or reset learner results. The learner player is interactive and stays in the app.'
   },
   {
     name: 'Lesson Blocks',
     description:
-      'Read and edit the content blocks of a lesson, of every block type: add, reorder, reuse, copy and remove them.'
+      "Read and edit a lesson's content blocks of every type: add, reorder, reuse, copy and remove them. See [Lesson block types](https://classroomio.com/docs/api/block-types) for the `data` each type holds."
   },
   {
     name: 'Lesson Translations',
@@ -387,6 +504,11 @@ const OPERATION_TAGS = [
       'Browse course templates, create courses from them, and save courses as templates. Converting a course into a template in place and pulling template updates are dashboard-only for now.'
   },
   {
+    name: 'SCORM Packages',
+    description:
+      'Upload SCORM ZIPs to the library, process and version them, restore an older version, and create single-activity courses from packages.'
+  },
+  {
     name: 'Public API Assets',
     description: 'Reserve uploads for videos and images used in lessons, exercises, courses and the organization.'
   },
@@ -399,14 +521,34 @@ const OPERATION_TAGS = [
   { name: 'Cohort Goals', description: 'Create and manage cohort goals.' },
   {
     name: ORG_ANALYTICS_PAGE.label,
-    description: `The numbers on the organization's ${ORG_ANALYTICS_PAGE.label} page and on each course's and cohort's Analytics page.`
+    description: `The numbers on the organization's ${ORG_ANALYTICS_PAGE.label} page and on each course's, cohort's and learning path's Analytics page.`
   },
   {
     name: 'Marketing',
     description:
       "The numbers on the organization's Marketing page: traffic, countries, funnel, course types and top courses."
   },
-  { name: 'Compliance', description: "The numbers on the organization's Compliance page." }
+  { name: 'Compliance', description: "The numbers on the organization's Compliance page." },
+  {
+    name: 'Learning Paths',
+    description:
+      "Create, update, publish and delete learning paths. Certificate previews, self-enrollment and a learner's own certificate download stay in the app."
+  },
+  { name: 'Learning Path Courses', description: 'Add, reorder and remove the courses in a learning path.' },
+  {
+    name: 'Learning Path Members',
+    description:
+      'Enroll or invite students, enroll tutors by profile id, inspect, re-role and remove the members of a learning path.'
+  },
+  { name: 'Learning Path Invites', description: "Manage a learning path's shareable student join link." },
+  {
+    name: 'Learning Path Certificates',
+    description: 'List the certificates a learning path issued and download them for a member.'
+  },
+  {
+    name: 'Enrolled',
+    description: "Read the API key creator's own enrolled courses and learning paths."
+  }
 ];
 
 function applySummariesToOperations(paths: Record<string, unknown>) {
@@ -440,7 +582,8 @@ export function enrichPublicApiOpenApiSpec<T extends OpenApiDocument>(spec: T): 
 
   applySecurityToOperations(paths);
   applySummariesToOperations(paths);
-  collapseNullableUnions(paths);
+  const pathsWithLessonBlockData = hoistLessonBlockDataSchemas(paths, lessonBlockDataRefs()) as Record<string, unknown>;
+  collapseNullableUnions(pathsWithLessonBlockData);
   collapseNullableUnions(components.schemas);
 
   return {
@@ -452,10 +595,11 @@ export function enrichPublicApiOpenApiSpec<T extends OpenApiDocument>(spec: T): 
       description: PUBLIC_API_OPENAPI_DESCRIPTION
     },
     servers: [{ url: 'https://api.classroomio.com', description: 'Production environment' }],
-    paths,
+    paths: pathsWithLessonBlockData,
     tags: [...tags, ...OPERATION_TAGS.filter((tag) => !existingTagNames.has(tag.name))],
     components: {
       ...components,
+      schemas: { ...((components.schemas ?? {}) as Record<string, unknown>), ...LESSON_BLOCK_DATA_COMPONENTS },
       securitySchemes: {
         ...securitySchemes,
         [PUBLIC_API_BEARER_SCHEME]: {

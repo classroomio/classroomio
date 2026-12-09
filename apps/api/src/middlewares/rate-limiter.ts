@@ -8,8 +8,11 @@ import {
 import type { Context, MiddlewareHandler } from 'hono';
 import { ErrorCodes } from '@api/utils/errors';
 import { RedisRateLimiter, type RateLimitResult } from '@api/utils/redis/limiter';
-import { userKeyGenerator } from '../utils/redis/key-generators';
+import { isHlsPathTokenPath } from './cors';
+import { userKeyGenerator, activityRuntimeKeyGenerator } from '../utils/redis/key-generators';
+import { isActivityContentPath } from '@cio/core/config/activity-content';
 import { env } from '@cio/core/config/env';
+import { secretsMatch } from '@api/utils/secret-compare';
 import { logRedisUnavailableOnce, redis } from '@cio/core/utils/redis/redis';
 
 /** Dashboard SSR and other internal callers authenticate with PRIVATE_SERVER_KEY. */
@@ -20,7 +23,7 @@ export function isTrustedServerApiKeyRequest(c: Context): boolean {
   const authHeader = c.req.header('Authorization');
   if (!authHeader?.startsWith('Bearer ')) return false;
 
-  return authHeader.slice('Bearer '.length).trim() === expectedKey;
+  return secretsMatch(authHeader.slice('Bearer '.length).trim(), expectedKey);
 }
 
 export interface RateLimiterOptions {
@@ -175,6 +178,10 @@ function shouldSkipRateLimit(c: Context): boolean {
 
   if (c.req.path.startsWith('/public-api/')) return true;
 
+  if (isHlsPathTokenPath(c.req.path)) return true;
+
+  if (isActivityContentPath(c.req.path)) return true;
+
   return c.req.path === '/api/auth/get-session';
 }
 
@@ -182,4 +189,12 @@ function shouldSkipRateLimit(c: Context): boolean {
 export default createRateLimiter({
   maxRequests: defaultMaxRequests,
   skip: shouldSkipRateLimit
+});
+
+/**
+ * Run-time limiter: 60 requests per minute per module try.
+ */
+export const activityRuntimeRateLimiter = createRateLimiter({
+  maxRequests: 60,
+  keyGenerator: activityRuntimeKeyGenerator
 });

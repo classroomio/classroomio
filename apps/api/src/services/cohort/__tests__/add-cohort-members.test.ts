@@ -10,6 +10,10 @@ vi.mock('@cio/db/queries/cohort', () => ({
   listCohortCourseLinks: vi.fn(),
   createCohortCourseGroup: vi.fn()
 }));
+vi.mock('@cio/db/queries/course', () => ({
+  getCourseGroupIds: vi.fn(),
+  getEnrollOnlyInLearningPathCourses: vi.fn().mockResolvedValue([])
+}));
 vi.mock('@cio/db/queries/group', () => ({
   insertGroupMembersOnConflictDoNothing: vi.fn()
 }));

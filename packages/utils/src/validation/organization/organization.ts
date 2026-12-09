@@ -2,7 +2,7 @@ import * as z from 'zod';
 import { EMAIL_LOCALES, STUDENT_EMAIL_IDS } from '../../email';
 
 import { ROLE, blockedSubdomain } from '@cio/utils/constants';
-import { ZCourseType } from '../course/course-type';
+import { ZCourseFormat, ZCourseType } from '../course/course-type';
 import { containsDisallowedHrefs } from '../shared';
 import { ZStudentHomeDestination } from './student-home';
 
@@ -20,12 +20,15 @@ export const ZGetOrganizations = z.object({
 
 export type TGetOrganizations = z.infer<typeof ZGetOrganizations>;
 
+export const ZOrganizationCoursePricing = z.enum(['free', 'paid']);
+export type TOrganizationCoursePricing = z.infer<typeof ZOrganizationCoursePricing>;
+
 export const ZGetCoursesBySiteName = z.object({
   siteName: z.string().min(1),
   tags: z.string().optional(),
   types: z.string().optional(),
   search: z.string().trim().optional(),
-  pricing: z.enum(['free', 'paid']).optional(),
+  pricing: ZOrganizationCoursePricing.optional(),
   page: z.coerce.number().int().min(1).optional(),
   limit: z.coerce.number().int().min(1).max(100).optional()
 });
@@ -42,18 +45,44 @@ export const ZOrganizationCourseSort = z.enum([
 ]);
 export type TOrganizationCourseSort = z.infer<typeof ZOrganizationCourseSort>;
 
+export const ZGetLearningPathsBySiteName = z.object({
+  siteName: z.string().min(1),
+  search: z.string().trim().optional(),
+  page: z.coerce.number().int().min(1).optional(),
+  limit: z.coerce.number().int().min(1).max(100).optional()
+});
+
+export type TGetLearningPathsBySiteName = z.infer<typeof ZGetLearningPathsBySiteName>;
+
 export const ZGetOrganizationCoursesQuery = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
   search: z.string().trim().max(200).optional(),
   tags: z.string().max(2000).optional(),
   type: ZCourseType.optional(),
+  format: ZCourseFormat.optional(),
   status: z.enum(['published', 'unpublished', 'private']).optional(),
+  pricing: ZOrganizationCoursePricing.optional(),
   sort: ZOrganizationCourseSort.optional(),
   order: z.enum(['asc', 'desc']).optional()
 });
 
 export type TGetOrganizationCoursesQuery = z.infer<typeof ZGetOrganizationCoursesQuery>;
+
+export const ZEnrolledCoursesQuery = z.object({
+  /**
+   * When true, only courses taken on their own: a live non-path grant and not `enrollOnlyInLearningPath`.
+   *
+   * Parsed explicitly because `z.coerce.boolean()` turns the string `"false"`
+   * into `true`, which would make `?nonPathOnly=false` silently behave as `true`.
+   */
+  nonPathOnly: z
+    .union([z.boolean(), z.enum(['true', 'false'])])
+    .default(false)
+    .transform((value) => value === true || value === 'true')
+});
+
+export type TEnrolledCoursesQuery = z.infer<typeof ZEnrolledCoursesQuery>;
 
 export const ZCourseReorder = z.object({
   courses: z

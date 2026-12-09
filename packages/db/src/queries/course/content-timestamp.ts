@@ -12,12 +12,12 @@ export function stampContentUpdatedAt<T extends object>(data: T, updatedAt = new
 }
 
 /**
- * A stamp that changes whenever a course's sections, lessons, exercises, or lesson block content
+ * A stamp that changes whenever a course's sections, lessons, exercises, activities, or lesson block content
  * changes (the same rows `getCourseContentStructure` reads), for use as part of a cache key so an
  * edit invalidates the cache without waiting on a TTL. Falls back to the course id for a course
  * with no content yet.
  *
- * Hashes `(id, order, section_id, updated_at)` for every section/lesson/exercise row instead of
+ * Hashes `(id, order, section_id, updated_at)` for every section/lesson/exercise/activity row instead of
  * taking `MAX(updated_at)`: a plain max is unchanged by deleting a row that isn't the most
  * recently touched one, and by a pure reorder or section move, since `contentWriteBumpsTimestamp`
  * deliberately treats `order` and `sectionId` as structural fields that don't bump `updated_at`.
@@ -56,6 +56,8 @@ export async function getCourseContentVersion(courseId: string, dbClient: DbOrTx
             JOIN lesson ON lesson.id = exercise.lesson_id
             WHERE (exercise.course_id IS NULL OR exercise.course_id <> ${courseId})
               AND lesson.course_id = ${courseId}
+            UNION ALL
+            SELECT id, "order", section_id, updated_at FROM course_activity WHERE course_id = ${courseId}
           ) course_content_rows
         ), '')
         || '|' ||

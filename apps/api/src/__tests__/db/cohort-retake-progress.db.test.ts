@@ -38,7 +38,7 @@ describe.skipIf(!shouldRun)('a student retaking a course in a second cohort (dat
     return member.id;
   }
 
-  async function issueCertificate(groupMemberId: string) {
+  async function issueCertificate(groupMemberId: string, cycleNumber: number) {
     const [record] = await db
       .insert(schema.courseCompletionRecord)
       .values({ courseId, groupMemberId, profileId, status: 'completed', dueDate: new Date().toISOString() })
@@ -47,7 +47,7 @@ describe.skipIf(!shouldRun)('a student retaking a course in a second cohort (dat
       courseId,
       profileId,
       courseCompletionRecordId: record.id,
-      cycleNumber: 1,
+      cycleNumber,
       expiresAt: new Date(Date.now() + 86_400_000).toISOString()
     });
   }
@@ -108,8 +108,8 @@ describe.skipIf(!shouldRun)('a student retaking a course in a second cohort (dat
   });
 
   it("keeps the first cohort's certificate when the second enrollment is reset", async () => {
-    await issueCertificate(firstMemberId);
-    await issueCertificate(secondMemberId);
+    await issueCertificate(firstMemberId, 1);
+    await issueCertificate(secondMemberId, 2);
 
     const deleted = await resetStudentCourseProgress({ courseId, groupMemberId: secondMemberId, profileId });
 

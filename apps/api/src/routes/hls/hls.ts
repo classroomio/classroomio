@@ -18,7 +18,7 @@
 import { GetObjectCommand, HeadObjectCommand } from '@aws-sdk/client-s3';
 import { getAssetById } from '@cio/db/queries/assets';
 import { getS3Client, getStorageConfig } from '@cio/core/config/storage';
-import { HLS_COOKIE_NAME, verifyHlsToken } from '@cio/core/services/assets/assets';
+import { HLS_COOKIE_NAME, HLS_PATH_TOKEN_SEGMENT, verifyHlsToken } from '@cio/core/services/assets/assets';
 import { resolveTrustedBrowserOriginForCors } from '@api/utils/origins';
 import { getCookie } from 'hono/cookie';
 
@@ -46,12 +46,52 @@ function contentTypeFor(path: string): string {
  * added later, so it stays short-lived. Variant/media playlists and segments
  * are write-once per assetId/path and never change, so cache them immutably.
  */
-function cacheControlFor(relativePath: string): string {
-  return relativePath === 'master.m3u8' ? 'private, max-age=10' : 'private, max-age=31536000, immutable';
+function cacheControlFor(relativePath: string, tokenExpSeconds: number | null): string {
+  const isMutableManifest = relativePath.endsWith('master.m3u8');
+  if (tokenExpSeconds === null) {
+    return isMutableManifest ? 'private, max-age=10' : 'private, max-age=31536000, immutable';
+  }
+
+  const remainingSeconds = Math.max(0, tokenExpSeconds - Math.floor(Date.now() / 1000));
+
+  return `private, max-age=${Math.min(remainingSeconds, isMutableManifest ? 10 : 31536000)}`;
+}
+
+/**
+ * Splits `t/<token>/<path>` into its token and the object path; paths without the segment come back untouched.
+ */
+function splitPathToken(relative: string): { pathToken: string | null; objectPath: string } {
+  const prefix = `${HLS_PATH_TOKEN_SEGMENT}/`;
+  if (!relative.startsWith(prefix)) return { pathToken: null, objectPath: relative };
+
+  const rest = relative.slice(prefix.length);
+  const slash = rest.indexOf('/');
+  if (slash === -1) return { pathToken: null, objectPath: relative };
+
+  return { pathToken: rest.slice(0, slash), objectPath: rest.slice(slash + 1) };
+}
+
+const PATH_TOKEN_CORS_HEADERS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type, Authorization, Range',
+  'Access-Control-Max-Age': '600',
+  'Cross-Origin-Resource-Policy': 'cross-origin'
+};
+
+function hasPathToken(path: string, assetId: string): boolean {
+  const marker = `/hls/${assetId}/`;
+  const idx = path.indexOf(marker);
+
+  return idx !== -1 && splitPathToken(path.slice(idx + marker.length)).pathToken !== null;
 }
 
 export const hlsRouter = new Hono()
   .options('/:assetId/*', (c) => {
+    if (hasPathToken(c.req.path, c.req.param('assetId'))) {
+      return new Response(null, { status: 204, headers: PATH_TOKEN_CORS_HEADERS });
+    }
+
     const origin = c.req.header('origin');
     let corsHeaders: Record<string, string> = {};
     if (origin) {
@@ -78,8 +118,10 @@ export const hlsRouter = new Hono()
    */
   .on(['GET', 'HEAD'], '/:assetId/*', async (c) => {
     const origin = c.req.header('origin');
-    let corsHeaders: Record<string, string> = {};
-    if (origin) {
+    let corsHeaders: Record<string, string> = hasPathToken(c.req.path, c.req.param('assetId') ?? '')
+      ? PATH_TOKEN_CORS_HEADERS
+      : {};
+    if (origin && !Object.keys(corsHeaders).length) {
       const allowed = resolveTrustedBrowserOriginForCors(origin);
       if (allowed) {
         corsHeaders = {
@@ -103,19 +145,21 @@ export const hlsRouter = new Hono()
     const fullPath = c.req.path;
     const marker = `/hls/${assetId}/`;
     const idx = fullPath.indexOf(marker);
-    const relative = idx === -1 ? '' : fullPath.slice(idx + marker.length);
+    const { pathToken, objectPath: relative } = splitPathToken(idx === -1 ? '' : fullPath.slice(idx + marker.length));
     if (!relative || relative.includes('..')) {
       return withCors(null, 400, { 'Content-Type': 'application/json' });
     }
 
     let authorized = false;
+    let pathTokenExpSeconds: number | null = null;
     let denyReason: 'no_token_or_session' | 'token_invalid' | 'session_no_role' | 'asset_missing' =
       'no_token_or_session';
-    const token = getCookie(c, `${HLS_COOKIE_NAME}_${assetId}`);
+    const token = pathToken ?? getCookie(c, `${HLS_COOKIE_NAME}_${assetId}`);
     if (token) {
       const verified = await verifyHlsToken(token);
       if (verified?.assetId === assetId) {
         authorized = true;
+        if (pathToken) pathTokenExpSeconds = verified.expSeconds;
       } else {
         denyReason = 'token_invalid';
       }
@@ -153,7 +197,7 @@ export const hlsRouter = new Hono()
         const head = await client.send(new HeadObjectCommand({ Bucket: config.bucketVideos, Key: objectKey }));
         const headHeaders: Record<string, string> = {
           'Content-Type': contentTypeFor(relative),
-          'Cache-Control': cacheControlFor(relative)
+          'Cache-Control': cacheControlFor(relative, pathTokenExpSeconds)
         };
         if (head.ContentLength != null) headHeaders['Content-Length'] = String(head.ContentLength);
         return withCors(null, 200, headHeaders);
@@ -166,7 +210,7 @@ export const hlsRouter = new Hono()
 
       const headers: Record<string, string> = {
         'Content-Type': contentTypeFor(relative),
-        'Cache-Control': cacheControlFor(relative)
+        'Cache-Control': cacheControlFor(relative, pathTokenExpSeconds)
       };
       if (result.ContentLength != null) headers['Content-Length'] = String(result.ContentLength);
 

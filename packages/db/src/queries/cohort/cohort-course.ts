@@ -246,28 +246,6 @@ export async function updateCohortCourseWindow(
   }
 }
 
-/** A profile's STUDENT enrollments in a cohort's link groups, with the course each one belongs to. */
-export async function listCohortStudentEnrollments(cohortId: string, profileId: string, dbClient: DbOrTxClient = db) {
-  try {
-    return await dbClient
-      .select({ groupMemberId: schema.groupmember.id, courseId: schema.cohortCourse.courseId })
-      .from(schema.cohortCourse)
-      .innerJoin(schema.groupmember, eq(schema.groupmember.groupId, schema.cohortCourse.groupId))
-      .where(
-        and(
-          eq(schema.cohortCourse.cohortId, cohortId),
-          eq(schema.groupmember.profileId, profileId),
-          eq(schema.groupmember.roleId, ROLE.STUDENT)
-        )
-      );
-  } catch (error) {
-    console.error('listCohortStudentEnrollments error:', error);
-    throw new Error(
-      `Failed to list cohort student enrollments: ${error instanceof Error ? error.message : 'Unknown error'}`
-    );
-  }
-}
-
 /**
  * Members of the course in `groupIds` when given. Otherwise every student enrollment plus the staff of the Direct
  * group: staff also hold a row in each cohort link group, and listing those would repeat them.

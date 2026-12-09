@@ -3,6 +3,7 @@ import 'dotenv/config';
 import * as Sentry from '@sentry/node';
 import { consumeHandoffPayload, storeHandoffPayload } from '@api/utils/redis/oauth-handoff';
 import {
+  isHlsPathTokenPath,
   isMcpPath,
   isPublicCorsPath,
   isPublicOAuthPath,
@@ -25,8 +26,22 @@ import { Hono } from '@api/utils/hono';
 import { setInternalDispatch } from '@api/utils/internal-dispatch';
 import { ErrorCodes, handlePublicApiError } from '@api/utils/errors';
 import { accountRouter } from '@api/routes/account';
+import { activityRouter } from '@api/routes/activity';
 import { agentRouter } from '@api/routes/agent';
-import { auth } from '@cio/db/auth';
+import { auth, setInviteEnrollmentHandler } from '@cio/db/auth';
+import { enrollOrganizationInviteUserCore } from '@cio/core/services/organization/invite-enrollment';
+import { assertStudentCapacityOrThrow } from '@api/services/organization/student-limit';
+import { ensureComplianceEnrollmentRecordsForProfiles } from '@api/services/course/compliance';
+
+setInviteEnrollmentHandler({
+  enroll: (tx, params) =>
+    enrollOrganizationInviteUserCore(tx, {
+      ...params,
+      assertCapacity: assertStudentCapacityOrThrow,
+      ensureCompliance: ensureComplianceEnrollmentRecordsForProfiles
+    }),
+  assertStudentCapacity: assertStudentCapacityOrThrow
+});
 import { communityRouter } from '@api/routes/community';
 import { courseRouter } from '@api/routes/course';
 import { dashRouter } from '@api/routes/dash';
@@ -59,11 +74,14 @@ import { organizationSsoRouter } from '@api/routes/organization/sso';
 import { organizationTokenAuthRouter } from '@api/routes/organization/token-auth';
 import { prettyJSON } from 'hono/pretty-json';
 import { cohortRouter } from '@api/routes/cohort';
+import { learningPathRouter } from '@api/routes/learning-path';
 import { analyticsRouter } from '@api/routes/analytics';
-import { publicCourseRouter, orgSiteOgRouter } from '@api/routes/org-site';
+import { publicCourseRouter, orgSiteOgRouter, verifyRouter } from '@api/routes/org-site';
 import { publicWidgetsRouter } from '@api/routes/widgets';
 import { reportRouter } from '@api/routes/report';
 import rateLimiter from '@api/middlewares/rate-limiter';
+import { orgLoginActivity } from '@api/middlewares/org-login-activity';
+import { activityContentHostGate, isContentHostRequest } from '@api/middlewares/activity-content-host';
 import { apiSecureHeadersMiddleware } from '@api/middlewares/secure-headers';
 import { signupGuard } from '@api/middlewares/signup-guard';
 import { ssoDiscoveryRouter } from '@api/routes/sso/discovery';
@@ -71,6 +89,16 @@ import { upgradeRequiredEvent } from '@api/middlewares/upgrade-required-event';
 import { automationChangeLogMiddleware } from '@api/middlewares/automation-change-log';
 import { unsplashRouter } from '@api/routes/unsplash/unsplash';
 import { v1Router } from '@api/routes/v1';
+
+const ACTIVITY_TOKEN_PATH_REGEX = /\/activity\/(?:player|scorm\/runtime|content)\/[A-Za-z0-9_.-]+/g;
+
+function redactTokenInLog(message: string): string {
+  return message.replace(ACTIVITY_TOKEN_PATH_REGEX, (match) => {
+    const segments = match.split('/');
+    segments[segments.length - 1] = '[REDACTED]';
+    return segments.join('/');
+  });
+}
 
 // Create Hono app with chaining for RPC support
 export const app = new Hono()
@@ -80,19 +108,36 @@ export const app = new Hono()
 
     await next();
   })
-  .use('*', logger())
+  .use(
+    '*',
+    logger((message, ...rest) => console.log(redactTokenInLog(message), ...rest))
+  )
   .use('*', prettyJSON())
-  .use('*', (c, next) => (isUserContentPath(c.req.path) ? next() : apiSecureHeadersMiddleware(c, next)))
+  .use('*', activityContentHostGate)
+  .use('*', (c, next) =>
+    isUserContentPath(c.req.path) || isContentHostRequest(c) ? next() : apiSecureHeadersMiddleware(c, next)
+  )
   .use('*', async (c, next) => {
+    if (isContentHostRequest(c)) return next();
+
     if (isPublicOAuthPath(c.req.path)) return publicApiCors(c, next);
 
     if (isMcpPath(c.req.path)) return mcpCors(c, next);
+
+    if (isHlsPathTokenPath(c.req.path)) return publicApiCors(c, next);
 
     if (isPublicCorsPath(c.req.path)) return next();
 
     return sessionCors(c, next);
   })
   .use('*', async (c, next) => {
+    if (isContentHostRequest(c)) {
+      c.set('user', null);
+      c.set('session', null);
+      c.set('orgRoles', {});
+
+      return next();
+    }
     if (isPublicCorsPath(c.req.path)) {
       c.set('user', null);
       c.set('session', null);
@@ -131,6 +176,7 @@ export const app = new Hono()
     await next();
   })
   .use('*', rateLimiter)
+  .use('*', orgLoginActivity)
   .use('*', upgradeRequiredEvent)
   .use('*', automationChangeLogMiddleware)
 
@@ -267,6 +313,7 @@ export const app = new Hono()
   })
   .route('/onboarding', onboardingRouter)
   .route('/account', accountRouter)
+  .route('/activity', activityRouter)
   .route('/course', courseRouter)
   .route('/domain', domainRouter)
   .route('/hls', hlsRouter)
@@ -287,7 +334,9 @@ export const app = new Hono()
   .route('/invite', inviteRouter)
   .route('/org-site/course', publicCourseRouter)
   .route('/org-site/og', orgSiteOgRouter)
+  .route('/org-site/verify', verifyRouter)
   .route('/cohort', cohortRouter)
+  .route('/learning-path', learningPathRouter)
   .route('/analytics', analyticsRouter)
   .route('/unsplash', unsplashRouter)
   .route('/widgets', publicWidgetsRouter)

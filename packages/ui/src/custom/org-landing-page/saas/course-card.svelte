@@ -3,7 +3,7 @@
   import ClockIcon from '@lucide/svelte/icons/clock';
   import TagIcon from '@lucide/svelte/icons/tag';
   import ArrowRightIcon from '@lucide/svelte/icons/arrow-right';
-  import { getCourseTypeLandingMeta, getPrimaryCourseTag } from '../landing-page-utils';
+  import { getCourseTypeLandingMeta, getOptionalCourseCoverImage, getPrimaryCourseTag } from '../landing-page-utils';
 
   interface Props {
     course: CourseItem;
@@ -15,6 +15,7 @@
 
   const courseTypeMeta = $derived(getCourseTypeLandingMeta(course));
   const primaryTag = $derived(getPrimaryCourseTag(course));
+  const cover = $derived(getOptionalCourseCoverImage(course));
 
   const href = $derived.by(() => {
     if (disableCourseLinks) return undefined;
@@ -35,11 +36,8 @@
   aria-disabled={disableCourseLinks}
   tabindex={disableCourseLinks ? -1 : undefined}
 >
-  {#if course.bannerImage}
-    <div
-      class="ui:h-40 ui:w-full ui:bg-cover ui:bg-center ui:relative"
-      style={`background-image: url(${course.bannerImage});`}
-    >
+  {#if cover}
+    <div class="ui:h-40 ui:w-full ui:bg-cover ui:bg-center ui:relative" style={`background-image: url(${cover});`}>
       {#if courseTypeMeta}
         <span
           class="ui:absolute ui:top-3 ui:left-3 ui:bg-[var(--landing-bg)]/95 ui:text-[var(--landing-fg)] ui:text-[11px] ui:font-semibold ui:px-2.5 ui:py-1 ui:rounded-full"

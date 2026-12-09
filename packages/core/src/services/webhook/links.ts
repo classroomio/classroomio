@@ -99,3 +99,8 @@ export function buildWebhookLinks(
 export function buildCertificateDownloadUrl(courseId: string, org: TLinkOrg | null): string {
   return `${getDashboardBaseUrl(org ?? undefined)}/courses/${courseId}/certificates`;
 }
+
+/** Builds the public verification page URL for a formatted `XXXX-XXXX` code on the organization's learner host. */
+export function buildCertificateVerifyUrl(verifyCode: string, org: TLinkOrg | null): string {
+  return `${getDashboardBaseUrl(org ?? undefined)}/verify?code=${encodeURIComponent(verifyCode)}`;
+}

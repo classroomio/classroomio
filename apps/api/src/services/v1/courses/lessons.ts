@@ -4,6 +4,7 @@ import { notifyCourseSessionUpdateService } from '@api/services/course/notify-se
 import type { LessonById } from '@cio/db/queries/lesson';
 import type { LessonBlock } from '@cio/core/services/block/block-view';
 import { toPublicLessonBlock } from '../lessons/blocks';
+import { withBlockPlaybackUrls, withPlaybackUrl } from '../lessons/playback';
 import type { TLesson, TLessonLanguage } from '@cio/db/types';
 import type {
   TPublicApiCourseLessonParam,
@@ -47,17 +48,20 @@ export function toPublicTranslation(language: TLessonLanguage) {
 }
 
 // Storage keys stay internal; callers get the signed link instead.
-function toPublicLessonDetail(lesson: LessonById & { blocks: LessonBlock[] }) {
+async function toPublicLessonDetail(lesson: LessonById & { blocks: LessonBlock[] }) {
+  const videos = await Promise.all((lesson.videos ?? []).map((video) => withPlaybackUrl(video)));
+  const blocks = await Promise.all(lesson.blocks.map(withBlockPlaybackUrls));
+
   return {
     ...toPublicLesson(lesson),
     note: lesson.note,
     videoUrl: null,
     slideUrl: null,
     slides: lesson.slides ?? [],
-    videos: (lesson.videos ?? []).map(({ key: _key, ...video }) => video),
+    videos: videos.map(({ key: _key, ...video }) => video),
     documents: (lesson.documents ?? []).map(({ key: _key, ...document }) => document),
     translations: lesson.lessonLanguages.map(toPublicTranslation),
-    blocks: lesson.blocks.map(toPublicLessonBlock)
+    blocks: blocks.map(toPublicLessonBlock)
   };
 }
 

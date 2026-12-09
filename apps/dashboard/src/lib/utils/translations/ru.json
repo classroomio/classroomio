@@ -48,6 +48,29 @@
       "label": "Временной диапазон",
       "locked": "Обновите план, чтобы открыть этот период"
     },
+    "add": "Добавить",
+    "remove": "Удалить",
+    "close": "Закрыть",
+    "edit": "Редактировать",
+    "coming_soon": "Скоро",
+    "back_to_my_learning": "Вернуться в «Моё обучение»",
+    "pricing": {
+      "enable_paid": "Включить платный доступ",
+      "yes": "Да",
+      "no": "Нет",
+      "currency": "Валюта",
+      "cost": "Цена",
+      "payment_link": "Ссылка на оплату",
+      "payment_required": "Ссылка на оплату обязательна, если включён платный доступ",
+      "payment_invalid_url": "Введите корректный URL",
+      "discount": "Скидка",
+      "show_discount": "Показать скидку",
+      "discount_percentage": "Процент скидки",
+      "reward": "Награда / Подарок",
+      "reward_help": "Предложите студентам поощрение за завершение",
+      "reward_description": "Описание награды",
+      "placeholder_reward": "напр., индивидуальная менторская сессия, сувениры или эксклюзивный доступ к сообществу"
+    },
     "dismiss": "Закрыть"
   },
   "validations": {
@@ -372,7 +395,8 @@
         "link_generated": "Ссылка на курс успешно обновлена",
         "converted_to_public": "Курс успешно преобразован в общедоступный курс",
         "all_content_required": "Весь контент отмечен как обязательный",
-        "all_content_optional": "Весь контент отмечен как необязательный"
+        "all_content_optional": "Весь контент отмечен как необязательный",
+        "converted_to_standard": "Курс преобразован в стандартный"
       },
       "info": {
         "conversion_blocked": "Исправьте вопросы ниже, чтобы завершить преобразование в публичный доступ."
@@ -440,7 +464,6 @@
       "transcript_saved": "Стенограмма обновлена",
       "transcript_save_failed": "Не удалось сохранить расшифровку",
       "transcription_already_running": "Транскрипция этого видео уже выполняется.",
-      "video_added_to_lesson": "Видео добавлено в урок",
       "delete_success": "Видео удалено",
       "delete_in_use": "Это видео все еще прикреплено к уроку. Сначала уберите его оттуда.",
       "delete_failed": "Не удалось удалить видео.",
@@ -479,10 +502,6 @@
       "url_copied": "URL курса скопирован",
       "url_copy_failed": "Не удалось скопировать URL"
     },
-    "transcription_started": "Transcription started",
-    "transcription_start_failed": "Could not start transcription",
-    "transcription_completed": "Transcription finished",
-    "transcript_fetch_failed": "Could not load transcript",
     "account": {
       "workspaceCreated": "Рабочая область создана",
       "workspaceDeleted": "Рабочая область удалена.",
@@ -571,12 +590,42 @@
       "remove_failed": "Не удалось отозвать доступ Zapier. Повторите попытку.",
       "redelivered": "{count} неудачных событий поставлено в очередь для повторной доставки",
       "redeliver_failed": "Не удалось повторно доставить неудачные события."
+    },
+    "activity": {
+      "attach_failed": "Не удалось прикрепить пакет",
+      "created": "SCORM-пакет создан",
+      "detach_failed": "Не удалось открепить пакет",
+      "detached": "Пакет откреплён",
+      "launch_failed": "Не удалось открыть пакет",
+      "learner_reset": "Попытки этого студента сброшены",
+      "learner_reset_failed": "Не удалось сбросить попытки",
+      "settings_failed": "Не удалось сохранить настройки пакета",
+      "settings_saved": "Настройки пакета сохранены",
+      "upload_failed": "Не удалось загрузить пакет",
+      "courses_created": "Созданы черновики курсов SCORM",
+      "courses_create_failed": "Не удалось создать курсы из пакетов"
     }
   },
   "explore": {
-    "heading": "Ознакомьтесь с нашими курсами",
-    "empty_heading": "Нет доступных курсов",
-    "empty_description": "На данный момент нет доступных опубликованных курсов"
+    "heading": "Исследуйте",
+    "subtitle": "Откройте для себя форматы обучения, которые помогут получить больше пользы от платформы.",
+    "search_placeholder": "Поиск учебных треков и курсов…",
+    "content_type": "Тип контента",
+    "content_type_all": "Все",
+    "section_paths": "Учебные треки",
+    "section_courses": "Курсы",
+    "view_learning_path": "Открыть учебный трек",
+    "paths_empty_title": "Треки не найдены",
+    "paths_empty_description": "Попробуйте другой запрос или сбросьте фильтры.",
+    "courses_empty_title": "Нет курсов, соответствующих запросу",
+    "courses_empty_description": "Попробуйте другой поисковый запрос.",
+    "courses_browse_empty_title": "Курсов пока нет",
+    "courses_browse_empty_description": "Курсы, созданные в этой организации, появятся здесь.",
+    "paths_browse_empty_title": "Учебных траекторий пока нет",
+    "paths_browse_empty_description": "Траектории, созданные в этой организации, появятся здесь.",
+    "paths_all_enrolled_title": "Вы записаны на все траектории",
+    "paths_all_enrolled_description": "Вы присоединились ко всем опубликованным траекториям. Продолжите обучение в разделе «Моё обучение».",
+    "paths_all_enrolled_action": "Перейти к Моему обучению"
   },
   "exercises": {
     "heading": "Упражнения",
@@ -584,7 +633,28 @@
     "submitted": "Отправлено",
     "in_progress": "Выставление оценок в процессе",
     "graded": "Оцененный",
-    "lesson": "Урок"
+    "total": "Всего",
+    "completed": "Завершено",
+    "overdue": "Просрочено",
+    "empty": "Заданий пока нет.",
+    "table": {
+      "assignment": "Задание",
+      "course": "Курс",
+      "status": "Статус",
+      "due_date": "Срок сдачи",
+      "submission": "Отправка",
+      "grade": "Оценка"
+    },
+    "submission_states": {
+      "not_submitted": "Не отправлено",
+      "awaiting_grade": "Ожидает оценки",
+      "submitted": "Отправлено"
+    },
+    "actions": {
+      "view": "Просмотреть",
+      "continue": "Продолжить",
+      "start": "Начать"
+    }
   },
   "my_learning": {
     "heading": "Мое обучение",
@@ -612,7 +682,10 @@
     "empty_description": "Завершите курс, чтобы получить свой первый сертификат. Полученные сертификаты появятся здесь.",
     "no_results_title": "Сертификаты не найдены",
     "no_results_description": "Попробуйте другой поисковый запрос.",
-    "go_to_my_learning": "Перейти к Моему обучению"
+    "go_to_my_learning": "Перейти к Моему обучению",
+    "load_error_title": "Не удалось загрузить ваши сертификаты",
+    "load_error_description": "Что-то пошло не так при загрузке ваших сертификатов.",
+    "retry": "Попробовать снова"
   },
   "lms_navigation": {
     "home": "Панель управления",
@@ -623,7 +696,9 @@
     "explore": "Исследуйте",
     "help": "Помощь",
     "settings": "Настройки",
-    "cohorts": "Когорты"
+    "cohorts": "Когорты",
+    "learning_paths": "Учебные треки",
+    "my_courses": "Мои курсы"
   },
   "upgrade": {
     "certificate": "Обновите свой план для создания сертификатов",
@@ -717,11 +792,13 @@
       "cancel": "Отмена",
       "snackbar_success": "Назначены пользователи {assigned} для курсов ({alreadyEnrolled} уже зачислены, письма {emailsSent} отправлены)",
       "snackbar_no_courses": "Пожалуйста, выберите хотя бы один курс",
-      "snackbar_failed": "Не удалось назначить курсы."
+      "snackbar_failed": "Не удалось назначить курсы.",
+      "snackbar_partial": "Назначено пользователей: {assigned} ({alreadyEnrolled} уже имели доступ, отправлено писем: {emailsSent}). Пропущены курсы только для треков: {names} — назначьте учебный трек, в который они входят, или отключите «Запись только через учебный трек» в настройках курса.",
+      "path_only_badge": "Только трек"
     },
     "import": {
       "title": "Импортировать пользователей",
-      "description": "Добавьте студентов в свою организацию, введя их адреса электронной почты. При желании назначьте их на курсы и отправьте приглашения по электронной почте.",
+      "description": "Добавляйте учащихся в организацию, вводя их адреса электронной почты. При желании назначайте им курсы, когорты или траектории обучения и отправляйте приглашения по электронной почте.",
       "emails_label": "Адреса электронной почты",
       "emails_placeholder": "Введите адреса электронной почты, разделенные запятыми, новой строкой или точкой с запятой.\nнапример alice@example.com, bob@example.com",
       "course_access": "Доступ к курсу",
@@ -734,7 +811,7 @@
       "snackbar_success": "{imported} новых приглашений, {assigned} существующих студентов с доступом к курсу, {pendingInvitesRenewed} обновлённых ожидающих приглашений (отправлено писем: {emailsSent})",
       "snackbar_no_emails": "Пожалуйста, введите хотя бы один адрес электронной почты",
       "snackbar_failed": "Не удалось импортировать пользователей.",
-      "page_subtitle": "Добавьте сразу много людей по электронной почте, а затем при желании назначьте им курсы или когорты.",
+      "page_subtitle": "Добавьте сразу много людей по электронной почте, а затем при желании назначьте им курсы, когорты или траектории обучения.",
       "cohort_access": "Доступ к когортам",
       "no_cohorts": "Без назначения когорты",
       "all_cohorts": "Все когорты",
@@ -768,7 +845,14 @@
       },
       "submit_count": "Импорт {count} студентов",
       "result_heading": "Импортировано {count} студентов",
-      "start_over": "Выбрать другой файл"
+      "start_over": "Выбрать другой файл",
+      "select_paths_placeholder": "Выберите учебные треки...",
+      "path_access": "Доступ к учебным трекам",
+      "no_paths": "Без назначения учебного трека",
+      "all_paths": "Все учебные треки",
+      "select_paths": "Выбрать конкретные учебные треки",
+      "skipped_path_only_title": "Пропущено курсов только для треков: {count}",
+      "skipped_path_only_description": "{names}. На эти курсы можно записаться только через учебный трек. Назначьте учебный трек, в который они входят (это также даст доступ к другим его курсам), или отключите «Запись только через учебный трек» в настройках курса."
     },
     "page_subtitle": "Узнайте, кто входит в вашу организацию, кто учится, кто приглашён и как с ними связаться.",
     "user_analytics": {
@@ -800,7 +884,14 @@
         "activity": "Активность"
       },
       "activity_empty_title": "График выполнения заданий будет доступен в будущем.",
-      "activity_empty_description": "График завершения уроков и отправки заданий по всем курсам будет доступен в одном из будущих релизов."
+      "activity_empty_description": "График завершения уроков и отправки заданий по всем курсам будет доступен в одном из будущих релизов.",
+      "activities_title": "SCORM-пакеты",
+      "activity_status": {
+        "completed": "Завершено",
+        "in_progress": "В процессе",
+        "not_started": "Не начато"
+      },
+      "scorm_package": "SCORM-пакет"
     },
     "delete": {
       "action": "Удалить",
@@ -900,7 +991,8 @@
     },
     "learner_count": "{count} студентов",
     "certificate_earned": "{count} сертификат получен",
-    "certificates_earned": "{count} сертификатов получено"
+    "certificates_earned": "{count} сертификатов получено",
+    "path_only_badge": "Только трек"
   },
   "community": {
     "title": "Сообщество",
@@ -1061,7 +1153,6 @@
           "unlock_all": "Сделать все доступными"
         },
         "certificate_deadline_required": "Сначала установите срок действия сертификата",
-        "go_to_certificate_settings": "Зайдите в настройки сертификата",
         "completion_deadline_label": "Срок завершения курса",
         "completion_deadline_helper": "Учащиеся должны завершить курс до этой даты и времени (местное время). Оставьте поле пустым, если срок не нужен.",
         "go_to_completion_deadline": "Перейти к сроку завершения",
@@ -1165,7 +1256,14 @@
             "window_passed": "Время напоминания уже прошло на момент планирования.",
             "unenrolled": "Студент больше не записан на курс."
           }
-        }
+        },
+        "convert_card_cta": "Преобразовать в стандартный",
+        "convert_card_description": "Добавьте уроки, упражнения и разделы рядом с пакетом. Пакет станет первым элементом. Это нельзя отменить.",
+        "convert_card_title": "Преобразовать в стандартный курс",
+        "convert_confirm_body": "Пакет останется первым элементом, а Контент вернётся в навигацию. Это нельзя отменить.",
+        "convert_confirm_title": "Преобразовать этот курс?",
+        "enroll_only_in_learning_path": "Запись только через учебный трек",
+        "enroll_only_in_learning_path_desc": "Если включено, студенты могут записаться на этот курс только через учебный трек. Существующие записи сохраняются."
       },
       "analytics": {
         "title": "Аналитика"
@@ -1328,7 +1426,8 @@
           "skills_placeholder": "например Анализ данных",
           "tools_placeholder": "например Фигма",
           "remove": "Удалить"
-        }
+        },
+        "packages": "пакеты"
       },
       "certificates": {
         "title": "Сертификаты",
@@ -1414,8 +1513,16 @@
           "signature_upload_hint": "Загрузите изображение подписи (необязательно)",
           "signature_dont_crop": "Не обрезать",
           "signature_upload_in_progress": "Прежде чем сохранять, дождитесь завершения загрузки подписи.",
-          "save_failed": "Не удалось сохранить дизайн сертификата. Проверьте форму и повторите попытку."
-        }
+          "save_failed": "Не удалось сохранить дизайн сертификата. Проверьте форму и повторите попытку.",
+          "signatory_one": "Подписант 1",
+          "signatory_two": "Подписант 2",
+          "signatory_name": "Имя подписанта",
+          "signatory_role": "Должность подписанта",
+          "signature_image": "Изображение подписи"
+        },
+        "revoked_title": "Сертификат отозван",
+        "revoked_message": "{org} отозвал(а) этот сертификат. Его больше нельзя скачать, а на его публичной странице он отмечен как отозванный.",
+        "expired_message": "Срок действия этого сертификата истёк. Вы всё ещё можете его скачать. Пройдите продление, чтобы получить новый сертификат с новым кодом."
       },
       "people": {
         "title": "Люди",
@@ -1490,7 +1597,8 @@
               "video_progress": "Прогресс просмотра видео — {count} отслеживаемых уроков",
               "attendance": "Записи посещаемости — {count}",
               "certificate_yes": "Записи сертификации/соответствия — да",
-              "certificate_no": "Записи сертификации/соответствия — нет"
+              "certificate_no": "Записи сертификации/соответствия — нет",
+              "activities": "Завершённые SCORM-пакеты — {completed} из {total} ({attempts, plural, one {# попытка} few {# попытки} many {# попыток} other {# попытки}})"
             },
             "warning": "Это действие нельзя отменить.",
             "cancel": "Отмена",
@@ -1540,7 +1648,8 @@
             "title": "Предоставить доступ студенту",
             "description": "Предоставьте {email} доступ к этому курсу. Мы отправим приглашение по электронной почте, чтобы присоединиться к вашей организации и записаться на курс.",
             "cancel": "Отмена",
-            "send_invite": "Отправить приглашение"
+            "send_invite": "Отправить приглашение",
+            "path_only_notice": "На этот курс можно записаться только через учебный трек, поэтому прямой доступ предоставить нельзя. Назначьте учебный трек, в который он входит, или отключите «Запись только через учебный трек» в настройках курса."
           },
           "invite_new_students_title": "Пригласить новых студентов",
           "invite_new_students_description": "Пригласите новых людей в организацию и заранее назначьте их на этот курс. Они создадут аккаунт, примут приглашение и получат доступ.",
@@ -1585,7 +1694,10 @@
             "multi_use_30d": "Многоразовое использование (30 дней)",
             "custom": "Пользовательский"
           },
-          "student_limit_reached": "Вы достигли лимита учащихся, предусмотренного вашим планом. Обновите, чтобы пригласить больше студентов."
+          "student_limit_reached": "Вы достигли лимита учащихся, предусмотренного вашим планом. Обновите, чтобы пригласить больше студентов.",
+          "members_added": "{count, plural, one {# участник успешно добавлен} few {# участника успешно добавлены} many {# участников успешно добавлены} other {# участника успешно добавлены}}",
+          "path_only_notice_title": "Студенты присоединяются через учебный трек",
+          "path_only_notice_description": "На этот курс можно записаться только через учебный трек, поэтому приглашать студентов здесь нельзя. Репетиторов можно пригласить ниже. Чтобы дать студентам доступ, назначьте учебный трек, в который входит курс, или отключите «Запись только через учебный трек» в настройках курса."
         },
         "learner": "Студент",
         "views": {
@@ -1611,14 +1723,74 @@
           "progress": "Прогресс",
           "in_progress": "В ходе выполнения",
           "completed": "Завершенный",
-          "membership": "Членство",
-          "joined": "Присоединился",
-          "invited": "Приглашен, аккаунта пока нет",
           "certificate": "Сертификат",
           "earned": "Заработано",
           "not_earned": "Не заработано",
           "no_login_since": "Нет входа в систему с тех пор",
           "joined_within": "Присоединился внутри"
+        },
+        "source": "Источник",
+        "source_filter_all": "Все источники",
+        "source_filter_direct": "Напрямую",
+        "source_learning_path": "Учебный трек",
+        "source_cohort": "Когорта",
+        "completed": "Завершено",
+        "certificate": "Сертификат",
+        "certificate_drawer": {
+          "loading": "Загрузка сертификата…",
+          "empty": "Сертификат для этого ученика не найден.",
+          "as_learner_sees": "Как видит ученик",
+          "heading": "Сертификат",
+          "status": "Статус",
+          "status_valid": "Действителен",
+          "status_expired": "Истёк",
+          "status_revoked": "Отозван",
+          "code": "Код",
+          "copy_code": "Копировать код",
+          "copied": "Скопировано",
+          "open_certificate_for": "Открыть сертификат {name}",
+          "issued": "Выдан",
+          "expires": "Истекает",
+          "does_not_expire": "Бессрочно",
+          "revocation": "Отзыв",
+          "revoked_by": "Отозвал",
+          "revoked_by_system": "Система",
+          "on": "Дата",
+          "reason": "Причина",
+          "activity": "Активность",
+          "activity_revoked": "Сертификат отозван",
+          "activity_issued": "Сертификат выдан",
+          "activity_issued_desc": "Автоматически при завершении · {date}",
+          "activity_completed": "Курс завершён",
+          "revoke": "Отозвать…",
+          "reinstate": "Восстановить сертификат",
+          "close": "Закрыть",
+          "dialog_title": "Отозвать сертификат",
+          "dialog_description": "Причина видна только команде. Публичная страница покажет Отозван без причины.",
+          "reason_label": "Причина *",
+          "reason_placeholder": "напр. Выдан по ошибке",
+          "reason_issued_by_mistake": "Выдано по ошибке",
+          "reason_assessment_not_passed": "Оценка не пройдена",
+          "reason_fraud": "Мошенничество или нарушение правил",
+          "reason_learner_request": "Запрос учащегося",
+          "reason_other": "Другой",
+          "note_label": "Примечание",
+          "note_placeholder": "Укажите причину отзыва этого сертификата.",
+          "bullet_revoked_public": "Публичная страница и QR показывают Отозван с сегодняшней датой. Причина никогда не показывается.",
+          "bullet_no_download": "Ученик больше не может скачать PDF.",
+          "bullet_reinstate": "Можно восстановить в любой момент. Тот же код вернётся.",
+          "cancel": "Отмена",
+          "confirm_revoke": "Отозвать сертификат",
+          "dropdown_certificate": "Сертификат",
+          "activity_reinstated": "Сертификат восстановлен"
+        },
+        "snackbar": {
+          "failed_load_certificate": "Не удалось загрузить сертификат",
+          "reason_required": "Укажите причину",
+          "certificate_revoked": "Сертификат отозван",
+          "failed_revoke": "Не удалось отозвать",
+          "certificate_reinstated": "Сертификат восстановлен",
+          "failed_reinstate": "Не удалось восстановить"
         }
       },
       "marks": {
@@ -1971,7 +2143,7 @@
                 "file_upload": "Загрузка файла",
                 "matching": "Соответствие",
                 "ordering": "Заказ",
-                "hotspot": "Hotspot",
+                "hotspot": "Хотспот",
                 "link": "Ссылки",
                 "word_bank": "Банк слов",
                 "star": "Звездный рейтинг",
@@ -2510,8 +2682,6 @@
                 "vimeo_privacy_hint_prefix": "Для видео с ограниченным доступом к домену добавьте",
                 "vimeo_privacy_hint_suffix": "в настройки конфиденциальности Vimeo.",
                 "vimeo_privacy_error_title": "Встраивание ограничено настройками конфиденциальности Vimeo",
-                "vimeo_privacy_error_prefix": "Это видео имеет ограничения конфиденциальности на уровне домена. Чтобы разрешить воспроизведение, добавьте",
-                "vimeo_privacy_error_suffix": "в разрешенные домены видео в настройках видео Vimeo.",
                 "vimeo_retry_label": "Повторить воспроизведение",
                 "vimeo_learner_error_title": "Видео недоступно",
                 "vimeo_learner_error_description": "Это видео временно недоступно. Пожалуйста, сообщите об этом преподавателю.",
@@ -2576,8 +2746,6 @@
             },
             "slide": {
               "title": "Слайд",
-              "slide_link": "Ссылка на слайд",
-              "helper_message": "Вы можете встроить Google Slides или Canva Presentation.",
               "add_slide": {
                 "title": "Добавить слайд",
                 "search": "Поиск платформ",
@@ -2594,64 +2762,64 @@
               },
               "platforms": {
                 "google-slides": {
-                  "hint": "File → Share → Publish to web → Embed",
-                  "step_1": "Open your deck and choose File → Share → Publish to web.",
-                  "step_2": "Switch to the Embed tab and click Publish.",
-                  "step_3": "Copy the iframe embed code and paste it here."
+                  "hint": "Файл → Поделиться → Опубликовать в интернете → Встроить",
+                  "step_1": "Откройте презентацию и выберите «Файл» → «Поделиться» → «Опубликовать в интернете».",
+                  "step_2": "Перейдите на вкладку «Встроить» и нажмите «Опубликовать».",
+                  "step_3": "Скопируйте код для вставки iframe и вставьте его сюда."
                 },
                 "canva": {
-                  "hint": "Share → More → Embed",
-                  "step_1": "Above the editor, click Share → More.",
-                  "step_2": "Choose Embed and confirm (this makes the design public).",
-                  "step_3": "Copy the HTML embed code and paste it here."
+                  "hint": "Поделиться → Ещё → Встроить",
+                  "step_1": "Над редактором нажмите «Поделиться» → «Ещё».",
+                  "step_2": "Выберите «Встроить» и подтвердите (это сделает дизайн общедоступным).",
+                  "step_3": "Скопируйте HTML-код для вставки и вставьте его сюда."
                 },
                 "powerpoint": {
-                  "hint": "PowerPoint for the web → File → Share → Embed",
-                  "step_1": "Save the deck to OneDrive, then open it in PowerPoint for the web.",
-                  "step_2": "Choose File → Share → Embed and pick your dimensions.",
-                  "step_3": "Copy the iframe embed code and paste it here. We size the player ourselves."
+                  "hint": "PowerPoint в интернете → Файл → Поделиться → Встроить",
+                  "step_1": "Сохраните презентацию в OneDrive, затем откройте её в веб-версии PowerPoint.",
+                  "step_2": "Выберите «Файл» → «Поделиться» → «Встроить» и укажите размеры.",
+                  "step_3": "Скопируйте код для вставки iframe и вставьте его сюда. Размер плеера подбирается автоматически."
                 },
                 "keynote": {
-                  "hint": "Collaborate → Copy Link, then embed",
-                  "step_1": "Click Collaborate and set access to Anyone with the link · View only.",
-                  "step_2": "Copy the iCloud link, then get the embed code for your website.",
-                  "step_3": "Paste the iframe embed code here."
+                  "hint": "Совместная работа → Скопировать ссылку, затем встроить",
+                  "step_1": "Нажмите «Совместная работа» и установите доступ «Все, у кого есть ссылка · Только просмотр».",
+                  "step_2": "Скопируйте ссылку iCloud, затем получите код для вставки на ваш сайт.",
+                  "step_3": "Вставьте код для вставки iframe сюда."
                 },
                 "figma": {
-                  "hint": "Share a Figma Slides file and copy the embed",
-                  "step_1": "Open your Figma Slides file and enable link sharing.",
-                  "step_2": "Copy the embed code for the /slides or /deck file.",
-                  "step_3": "Paste the iframe embed code here."
+                  "hint": "Поделитесь файлом Figma Slides и скопируйте код вставки",
+                  "step_1": "Откройте файл Figma Slides и включите доступ по ссылке.",
+                  "step_2": "Скопируйте код вставки для файла /slides или /deck.",
+                  "step_3": "Вставьте код для вставки iframe сюда."
                 },
                 "prezi": {
-                  "hint": "Share → Embed",
-                  "step_1": "From the dashboard, open Share on your presentation.",
-                  "step_2": "Click Embed and copy the code.",
-                  "step_3": "Paste the iframe embed code here."
+                  "hint": "Поделиться → Встроить",
+                  "step_1": "В панели управления откройте «Поделиться» для вашей презентации.",
+                  "step_2": "Нажмите «Встроить» и скопируйте код.",
+                  "step_3": "Вставьте код для вставки iframe сюда."
                 },
                 "pitch": {
-                  "hint": "Share externally → Copy embed code",
-                  "step_1": "Click Share → Share externally and create a public link.",
-                  "step_2": "Open the link Options (⋯) and choose Copy embed code.",
-                  "step_3": "Paste the iframe embed code here."
+                  "hint": "Поделиться внешне → Скопировать код вставки",
+                  "step_1": "Нажмите «Поделиться» → «Поделиться внешне» и создайте публичную ссылку.",
+                  "step_2": "Откройте параметры ссылки (⋯) и выберите «Скопировать код вставки».",
+                  "step_3": "Вставьте код для вставки iframe сюда."
                 },
                 "gamma": {
-                  "hint": "Share → enable public access → copy iframe",
-                  "step_1": "Open Share and toggle Allow public access.",
-                  "step_2": "Copy the generated iframe embed code.",
-                  "step_3": "Paste the iframe embed code here."
+                  "hint": "Поделиться → включить публичный доступ → скопировать iframe",
+                  "step_1": "Откройте «Поделиться» и включите переключатель «Разрешить публичный доступ».",
+                  "step_2": "Скопируйте сгенерированный код для вставки iframe.",
+                  "step_3": "Вставьте код для вставки iframe сюда."
                 },
                 "slideshare": {
-                  "hint": "Share → Embed under the deck",
-                  "step_1": "Open the public deck on slideshare.net.",
-                  "step_2": "Click Share under the viewer and open the Embed tab.",
-                  "step_3": "Copy the iframe embed code and paste it here."
+                  "hint": "Поделиться → Встроить под презентацией",
+                  "step_1": "Откройте публичную презентацию на slideshare.net.",
+                  "step_2": "Нажмите «Поделиться» под окном просмотра и откройте вкладку «Встроить».",
+                  "step_3": "Скопируйте код для вставки iframe и вставьте его сюда."
                 },
                 "beautiful": {
-                  "hint": "Sharing Settings → Public → Get Embed Code",
-                  "step_1": "Open Sharing Settings and switch the deck to Public.",
-                  "step_2": "Click Get Embed Code.",
-                  "step_3": "Paste the iframe embed code here."
+                  "hint": "Настройки доступа → Публичный → Получить код вставки",
+                  "step_1": "Откройте «Настройки доступа» и переключите презентацию в режим «Публичный».",
+                  "step_2": "Нажмите «Получить код вставки».",
+                  "step_3": "Вставьте код для вставки iframe сюда."
                 }
               }
             },
@@ -2994,7 +3162,16 @@
           "lesson_title": "Урок",
           "lesson_description": "Преподавайте с помощью заметок, слайдов и видео.",
           "exercise_title": "Упражнение",
-          "exercise_description": "Оценивайте учащихся с помощью викторин и заданий."
+          "exercise_description": "Оценивайте учащихся с помощью викторин и заданий.",
+          "activity_scorm_description": "Запустите интерактивный пакет из Storyline, Captivate или iSpring.",
+          "activity_scorm_gated": "Платные тарифы",
+          "activity_scorm_license_notice": "Для SCORM-пакетов этому серверу нужна корпоративная лицензия. Учащиеся сохраняют доступ к существующим пакетам.",
+          "activity_scorm_title": "SCORM-пакет",
+          "activity_scorm_title_label": "Название пакета",
+          "activity_scorm_title_placeholder": "Например, вводный инструктаж по охране труда",
+          "activity_scorm_upgrade_cta": "Смотреть тарифы",
+          "activity_scorm_upgrade_notice": "SCORM-пакеты включены во все платные тарифы. Обновите тариф, чтобы добавлять пакеты в курсы.",
+          "activity_scorm_default_title": "SCORM-пакет"
         },
         "add_lesson": {
           "button_title": "Добавить",
@@ -3033,6 +3210,7 @@
         "content_progression_locked_description_exercise": "Это упражнение откроется после завершения предыдущего обязательного элемента курса.",
         "content_progression_locked_description_named_lesson": "Завершите «{title}», чтобы разблокировать этот урок.",
         "content_progression_locked_description_named_exercise": "Завершите «{title}», чтобы разблокировать это упражнение.",
+        "content_progression_locked_description_named_activity": "Завершите «{title}», чтобы открыть этот пакет.",
         "completion_policy": {
           "label": "Правило завершения",
           "manual_label": "Вручную",
@@ -3082,7 +3260,8 @@
         "stats": {
           "sections": "Разделы",
           "lessons": "Уроки",
-          "exercises": "Упражнения"
+          "exercises": "Упражнения",
+          "activities": "Деятельность"
         },
         "session": {
           "join": "Присоединиться к сеансу",
@@ -3152,7 +3331,312 @@
           "make_section_optional": "Сделать раздел необязательным",
           "progress_summary": "{done} из {total} обязательных выполнено",
           "teacher_summary": "обязательных: {required} · необязательных: {optional}"
-        }
+        },
+        "content_progression_locked_description_activity": "Этот пакет становится доступным после завершения предыдущего обязательного элемента курса.",
+        "activities": {
+          "not_available_title": "Пакет пока недоступен",
+          "not_available_description": "Этот SCORM-пакет всё ещё настраивается. Пожалуйста, зайдите позже.",
+          "delete_confirm_body": "Результаты учащихся по этому элементу будут удалены. Пакет останется в медиатеке.",
+          "delete_confirm_title": "Удалить этот элемент-пакета?",
+          "gating": {
+            "no_license": "Этому серверу нужна корпоративная лицензия со SCORM, чтобы изменять пакеты.",
+            "plan_lapsed": "Ваш тариф больше не включает SCORM-пакеты. Учащиеся по-прежнему могут их проходить, а результаты сохраняются.",
+            "title": "Работа со SCORM приостановлена"
+          },
+          "header_locked": "Закрыто",
+          "lock_action": "Заблокировать пакет",
+          "unlock_action": "Разблокировать пакет",
+          "instructions": {
+            "label": "Инструкции для учащихся",
+            "placeholder": "Что учащиеся должны знать перед открытием пакета?"
+          },
+          "package": {
+            "cancel_upload": "Отменить загрузку",
+            "case_warning": "Некоторые имена файлов различаются только регистром букв.",
+            "drop_label": "Перетащите сюда SCORM .zip",
+            "errors": {
+              "assets_only": "Ничто в этом пакете не сообщает о прогрессе.",
+              "cmi5_package": "Это пакет cmi5. Экспортируйте его заново как SCORM.",
+              "compression_bomb": "Этот пакет не прошёл проверку безопасности.",
+              "doctype_rejected": "Не удалось прочитать манифест. Экспортируйте пакет заново.",
+              "encrypted_entry": "Этот пакет защищён паролем.",
+              "external_launch": "Этот пакет открывает содержимое с другого сайта, которое не может сохранять прогресс здесь.",
+              "file_too_large": "Этот файл больше лимита рабочего пространства.",
+              "generic": "Что-то пошло не так при обработке пакета. Попробуйте ещё раз.",
+              "invalid_xml": "Не удалось прочитать манифест. Экспортируйте пакет заново.",
+              "missing_launch": "У модуля нет стартового файла. Экспортируйте пакет заново.",
+              "missing_manifest": "Файл imsmanifest.xml не найден. Экспортируйте пакет заново для LMS.",
+              "not_a_zip": "Этот файл — не корректный ZIP-архив.",
+              "symlink_rejected": "В этом пакете небезопасные пути к файлам.",
+              "too_many_entries": "В этом пакете слишком много файлов.",
+              "total_too_large": "Распакованный пакет больше лимита рабочего пространства.",
+              "unsafe_path": "В этом пакете небезопасные пути к файлам.",
+              "unsupported_version": "Эта версия SCORM не поддерживается. Используйте SCORM 1.2 или SCORM 2004.",
+              "upload_missing": "Загрузка не завершилась. Попробуйте ещё раз.",
+              "xapi_package": "Это пакет xAPI (Tin Can). Экспортируйте его заново как SCORM."
+            },
+            "failed_title": "Этот пакет не удалось использовать",
+            "files": "Файлы",
+            "processing": "Обработка пакета…",
+            "processing_stage": "{stage} · {progress}%",
+            "rebased_warning": "Манифест найден внутри одной папки верхнего уровня.",
+            "remove": "Удалить",
+            "remove_confirm_body": "Учащиеся потеряют доступ, пока вы не прикрепите другой пакет. Файл останется в медиатеке.",
+            "remove_confirm_title": "Удалить этот пакет?",
+            "retry": "Выбрать другой файл",
+            "size": "Размер",
+            "status": {
+              "failed": "Ошибка",
+              "processing": "Обработка",
+              "ready": "Готов",
+              "uploading": "Загрузка"
+            },
+            "too_large": "Этот файл больше, чем {size}.",
+            "uploading": "Загрузка {progress}%",
+            "version": "Версия {version}",
+            "wrong_type": "В качестве SCORM-пакета можно загружать только .zip-файлы.",
+            "remove_confirm_body_with_count": "{count, plural, one {# учащийся находится} other {# учащихся находятся}} на промежуточном этапе прохождения этого пакета. Если вы добавите другой пакет, они начнут его с самого начала. Статус тех, кто уже завершил этот пакет, останется неизменным.",
+            "replace_choice_title": "Что происходит с учащимися в процессе обучения?",
+            "replace_keep": "Пусть они закончат текущую версию.",
+            "replace_keep_hint": "{count, plural, one {# учащийся остается} other {# учащихся остаются}} на старой версии, пока не закончат.",
+            "replace_restart": "Перезапустите их с новым пакетом.",
+            "replace_restart_hint": "{count, plural, one {# учащийся начинает} other {# учащихся начинают}} заново.",
+            "stale_banner": "{count, plural, one {# учащийся всё ещё использует} other {# учащихся всё ещё используют}} версию {version}.",
+            "move_stale": "Перенесите их в эту версию.",
+            "move_stale_confirm_title": "Перевести всех на эту версию?",
+            "move_stale_confirm_body": "{count, plural, one {# учащийся} other {# учащихся}} прошли часть курса. Они начнут курс заново с самого начала, используя текущую версию.",
+            "upload_new_version": "Загрузить новую версию",
+            "swap_package": "Заменить пакет",
+            "swap_confirm_title": "Перейти на другой пакет?",
+            "swap_confirm_body": "Учащиеся начнут работу с новым пакетом с самого начала. Текущий пакет останется в Media Manager.",
+            "swap_confirm_body_with_count": "{count, plural, one {# учащийся находится} other {# учащихся находятся}} в процессе прохождения. Они начнут новый пакет с самого начала. Статус завершения у тех, кто уже прошел этот пакет, сохранится.",
+            "promote_confirm_title": "Учащиеся начали работу во время загрузки.",
+            "promote_confirm_body": "{count, plural, one {# учащийся начал} other {# учащихся начали}} обучение во время обработки новой версии.",
+            "no_lms_warning": "Похоже, этот пакет не передает данные о ходе выполнения в LMS. Учащиеся могут просматривать контент, но автоматическое отслеживание завершения и результатов невозможно.",
+            "peek_checking": "Проверка содержимого пакета…",
+            "peek_match": "«{title}» · {count, plural, one {# модуль} other {# модулей}} — соответствует текущему пакету.",
+            "peek_swap_ok": "«{title}» · {count, plural, one {# модуль} few {# модуля} other {# модулей}} — будет добавлено как новый пакет.",
+            "confirm_upgrade_anyway": "Это новая версия данного курса — всё равно загружайте.",
+            "confirm_swap_anyway": "Всё равно поменять",
+            "unchanged": "Уже обновлено. Новая версия не была создана.",
+            "peek_diff": "«{title}» · {count, plural, one {# модуль} few {# модуля} other {# модулей}} — похоже, это другой курс. Если это новая версия данного курса, подтвердите это ниже. В противном случае замените пакет.",
+            "peek_same_course": "«{title}» · {count, plural, one {# модуль} other {# модулей}} — похоже, это тот же самый курс. Вместо этого загрузите его как новую версию или подтвердите ниже, что хотите заменить его в любом случае.",
+            "peek_same_file": "Этот файл идентичен текущей версии. Ничего не изменится.",
+            "peek_unknown": "Не удалось прочитать содержимое пакета, поэтому сравнение с текущим пакетом не проводилось.",
+            "sequencing_ordered": "Этот пакет задает порядок модулей: каждый модуль становится доступным после завершения предыдущего. Иные правила последовательности, такие как предварительные тесты и сводные результаты (rollup), игнорируются.",
+            "sequencing_unordered": "В этом пакете задан порядок модулей, однако в данный момент учащиеся могут открывать их в произвольной последовательности. Чтобы обеспечить соблюдение заданного порядка, установите в настройках параметр «По порядку» (In sequence). Другие правила последовательности, такие как предварительное тестирование и сводные результаты (rollup), игнорируются.",
+            "empty_title": "Пакет не загружен",
+            "empty_description": "Загрузите SCORM-пакет, чтобы начать его просмотр и тестирование.",
+            "upload_package": "Загрузить пакет",
+            "version_current": "Текущий",
+            "revert_confirm_title": "Вернуться к версии {version}?",
+            "revert_confirm_body": "С этого момента обучающиеся начнут проходить версию {version}.",
+            "revert_confirm_body_with_count": "В настоящее время этот пакет используют {count, plural, one {# учащийся} other {# учащихся}}. Возврат к версии {version} сделает её активной для учащихся.",
+            "revert_confirm_button": "Вернуться к этой версии",
+            "stat_pass_mark": "Проходной балл",
+            "none": "Никто",
+            "modules": "Модули",
+            "warnings_summary": "{count, plural, one {# вещь, которую нужно знать об этом пакете} other {# вещей, которые нужно знать об этом пакете}}",
+            "module_order_sequential": "Обрабатываются в порядке поступления пакетов",
+            "module_order_free": "Открывать в любом порядке",
+            "table_num": "#",
+            "table_title": "Заголовок",
+            "table_type": "Тип",
+            "table_grading": "Оценивание",
+            "graded_pass": "Сдать с результатом {score}%",
+            "ungraded": "Без оценки",
+            "details": "Подробности",
+            "version_label": "Версия",
+            "scorm_format": "Формат SCORM",
+            "created": "Создано",
+            "manifest_id": "Идентификатор манифеста",
+            "remove_package": "Удалить пакет",
+            "launchable_count": "{count, plural, one {# объект для запуска} other {# объектов для запуска}}",
+            "drop_hint": "До {size}. Держите эту страницу открытой до тех пор, пока пакет не будет прикреплен.",
+            "prerequisites_warning": "Данный пакет ограничивает доступ к модулям только выполнением предварительных условий. Эти условия соблюдаются в порядке следования модулей; более тонкие правила предварительных условий игнорируются.",
+            "modal_title": "Добавить пакет",
+            "library_search": "Поиск в библиотеке",
+            "library_search_action": "Поиск",
+            "library_loading": "Загрузка пакетов…",
+            "library_empty": "В библиотеке не найдено ни одного пакета.",
+            "library_attach": "Прикреплять",
+            "library_attached_success": "Пакет успешно прикреплен.",
+            "tabs": {
+              "upload": "Загрузить",
+              "library": "Библиотека"
+            }
+          },
+          "player": {
+            "autosave_hint": "Прогресс сохраняется автоматически.",
+            "complete_body": "Ваши результаты записаны.",
+            "complete_title": "Пакет завершён",
+            "continue": "Продолжить",
+            "expired_body": "Сессия пакета истекла. Обновите страницу, чтобы начать снова с того места, где остановились.",
+            "expired_title": "Сессия истекла",
+            "fullscreen": "Во весь экран",
+            "load_failed_body": "Что-то пошло не так при открытии пакета. Попробуйте ещё раз.",
+            "load_failed_title": "Не удалось открыть пакет",
+            "module_menu": "Модули",
+            "modules_complete": "Выполнено модулей: {complete} из {total}",
+            "new_attempt": "Начать новую попытку",
+            "next_module": "Следующий модуль",
+            "no_connection_body": "Пакет так и не обратился к плееру курса. Экспортируйте его заново с опцией LMS или SCORM либо обновите страницу и попробуйте снова.",
+            "no_connection_title": "Пакет не подключился",
+            "reload": "Обновить",
+            "retakes_off": "Повторные попытки отключены для этого пакета, поэтому новую попытку начать нельзя.",
+            "review_body": "Ничего в этой сессии не сохраняется.",
+            "review_title": "Результаты уже записаны",
+            "status_completed": "Завершено",
+            "status_in_progress": "В процессе",
+            "status_not_passed": "Пока не пройдено",
+            "status_review": "На проверке",
+            "archived_title": "Вы взяли более раннюю версию этого пакета.",
+            "archived_body": "Ваши результаты остались без изменений.",
+            "restarted_title": "Этот контент был обновлен.",
+            "restarted_body": "Вы начинаете с самого начала, так как пакет изменился.",
+            "prev_module": "Предыдущий модуль",
+            "module_position": "Модуль {current} из {total}",
+            "exit_fullscreen": "Выйти из полноэкранного режима",
+            "status_preview": "Предпросмотр",
+            "preview_title": "Режим предварительного просмотра",
+            "preview_body": "Вы тестируете это задание в качестве инструктора. Ваши действия здесь не записываются.",
+            "module_locked": "Сначала пройдите предыдущие модули.",
+            "time_limit": "Предложено: {time}",
+            "loading": "Загрузка пакета…",
+            "module_complete_title": "Модуль завершен",
+            "dismiss": "Закрыть",
+            "fullscreen_video_hint": "Видео здесь не открываются на весь экран, пока активность развёрнута на весь экран.",
+            "fullscreen_esc_hint": "Нажмите Esc, чтобы выйти из полноэкранного режима.",
+            "fullscreen_back_hint": "Используйте жест или кнопку «Назад» на устройстве, чтобы выйти из полноэкранного режима.",
+            "fullscreen_left": "Вы вышли из полноэкранного режима.",
+            "fullscreen_return_activity": "Вернуть активность в полноэкранный режим"
+          },
+          "results": {
+            "export": {
+              "title": "Результаты SCORM"
+            },
+            "pass_fail": {
+              "failed": "Не пройдено",
+              "passed": "Пройдено"
+            },
+            "sheet": {
+              "attempt": "Попытка {number}",
+              "columns": {
+                "completion": "Завершение",
+                "module": "Модуль",
+                "score": "Оценка",
+                "success": "Успех",
+                "time": "Время"
+              },
+              "confirm_reset": "Нажмите ещё раз, чтобы подтвердить сброс",
+              "description": "Каждая попытка с попытками по модулям, ответы, сообщённые пакетом, и затраченное время.",
+              "interactions": "{count, plural, one {# ответ пакета} few {# ответа пакета} many {# ответов пакета} other {# ответа пакета}}",
+              "no_attempts_description": "Попытки появятся здесь, когда учащийся откроет пакет.",
+              "no_attempts_title": "Пока нет попыток",
+              "reset": "Сбросить для этого студента",
+              "rule_met": "Правило выполнено",
+              "title": "Попытки: {learnerName}",
+              "version": "Версия пакета {number}",
+              "diagnostics_title": "Диагностика",
+              "events": {
+                "launch": "Запущено",
+                "initialize": "Подключено",
+                "commit": "Сохранено",
+                "terminate": "Законченный",
+                "beacon": "Сохранено при выходе",
+                "error": "Ошибка",
+                "not_initialized": "Не удалось подключиться",
+                "duplicate": "Повторное сохранение игнорируется"
+              },
+              "interaction_correct": "Правильно: {answer}",
+              "technical_details": "Технические подробности",
+              "session_device": "Устройство сеанса: {device}",
+              "module_success": {
+                "passed": "Прошедший",
+                "failed": "Неуспешный",
+                "unknown": "Неизвестный"
+              },
+              "module_completion": {
+                "completed": "Завершенный",
+                "incomplete": "Неполный",
+                "not_attempted": "Не предпринималось",
+                "unknown": "Неизвестный"
+              }
+            },
+            "status": {
+              "completed": "Завершено",
+              "failed": "Пока не пройдено",
+              "in_progress": "В процессе",
+              "not_started": "Не начато"
+            },
+            "summary": {
+              "average_score": "Средняя оценка",
+              "completed": "Завершили",
+              "enrolled": "Записаны",
+              "in_progress": "В ходе выполнения",
+              "not_started": "Не начато"
+            },
+            "table": {
+              "attempts": "Попытки",
+              "best_score": "Лучшая оценка",
+              "last_launched": "Последний запуск",
+              "pass_fail": "Прошёл/не прошёл",
+              "score": "Оценка",
+              "status": "Статус",
+              "student": "Студент",
+              "time_spent": "Затраченное время"
+            }
+          },
+          "results_placeholder_description": "Оценки, попытки и время появятся здесь, когда учащиеся откроют пакет.",
+          "results_placeholder_title": "Пока нет результатов",
+          "settings": {
+            "completion_rule": "Правило завершения",
+            "completion_rule_helper": "Как ClassroomIO определяет, что пакет пройден.",
+            "graded_hint": "У этого пакета проходной балл {score}%, поэтому студенты должны его пройти.",
+            "min_score": "Минимальная оценка (%)",
+            "passed_warning": "Модуль, который так и не сообщит о прохождении, не даст завершить элемент.",
+            "retakes": "Разрешить повторные попытки",
+            "retakes_helper": "Завершённые пакеты открываются заново с кнопкой «Начать новую попытку». Засчитывается лучшая оценка.",
+            "rule_auto": "Автоматически",
+            "rule_completed": "Завершено",
+            "rule_passed": "Пройдено",
+            "rule_score": "Минимальная оценка",
+            "ungraded_hint": "У этого пакета нет проходного балла, поэтому студенты завершают его, проходя до конца.",
+            "module_order": "Порядок модулей",
+            "order_free": "Любой заказ",
+            "order_sequential": "По порядку",
+            "module_order_helper": "В режиме последовательного выполнения каждый модуль блокируется до завершения предыдущего. Пакеты, для которых не задан порядок выполнения, работают одинаково в обоих случаях.",
+            "custom_threshold_hint": "В этом курсе не предусмотрен минимальный проходной балл. Для его завершения учащимся необходимо пройти все модули и получить средний результат не менее {score}%.",
+            "completion_modules": "Объем работ по завершению",
+            "completion_modules_all": "Все модули",
+            "completion_modules_graded_only": "Только модули с оцениванием",
+            "completion_modules_helper": "В модулях с оцениванием учащиеся могут пропускать только необязательные опросы и глоссарии. Завершение модуля засчитывается только при наличии порогового балла или итоговой оценки.",
+            "completion_modules_single_note": "Этот пакет содержит только один модуль, поэтому область действия автодополнения здесь не применяется.",
+            "no_package_hint": "Прикрепите пакет, чтобы увидеть проходной балл и отслеживать завершение.",
+            "no_package_score_hint": "Учащиеся завершат это задание, набрав не менее {score}%.",
+            "completion_modules_no_package_note": "Пакет еще не прикреплен. Правила для нескольких модулей применяются после загрузки пакета.",
+            "rule_auto_no_package_hint": "Использует проходной балл пакета, если он есть, или отмечает как завершенный после окончания.",
+            "rule_completed_hint": "Учащиеся завершают это задание просто после окончания контента, независимо от баллов.",
+            "rule_score_hint": "Учащиеся завершают это задание, пройдя материал и набрав не менее {score}%."
+          },
+          "tabs": {
+            "preview": "Предпросмотр",
+            "instructions": "Инструкции",
+            "package": "Пакет",
+            "results": "Результаты",
+            "settings": "Настройки"
+          },
+          "header_unlocked": "Разблокировано",
+          "menu_delete": "Удалить действие",
+          "delete_confirm_body_with_count": "{count, plural, one {# учащийся находится} other {# учащихся находятся}} на промежуточном этапе выполнения этого задания. Удаление задания приведет к потере их прогресса.",
+          "single_activity_empty_title": "Пакет еще не добавлен",
+          "single_activity_empty_description": "Загрузите SCORM-пакет, чтобы сделать его доступным для слушателей этого курса.",
+          "single_activity_empty_student_desc": "В этом курсе пока нет материалов.",
+          "add_package_button": "Добавить пакет"
+        },
+        "add_content_create_another_activity": "Создать ещё один пакет",
+        "add_content_created_activity": "SCORM-пакет успешно создан!",
+        "view": "Просмотр"
       },
       "news_feed": {
         "heading": "Лента новостей",
@@ -3326,7 +3810,8 @@
       "back_to_course": "Вернуться к курсу",
       "content_count": {
         "lessons": "{count} уроков",
-        "exercises": "{count} упражнений"
+        "exercises": "{count} упражнений",
+        "activities": "{count} мероприятий"
       },
       "compliance": {
         "title": "Соответствие требованиям",
@@ -3337,13 +3822,15 @@
         "title": "Ваш прогресс",
         "completed": "Завершено {completed} из {total}",
         "lessons": "{completed} из {total} уроков",
-        "exercises": "{completed} из {total} упражнений"
+        "exercises": "{completed} из {total} упражнений",
+        "activities": "{completed} из {total} пакетов"
       },
       "footer_nav": {
         "label": "Навигация по содержанию курса",
         "previous": "Назад",
         "next": "Далее"
-      }
+      },
+      "back_to_path": "Назад к пути"
     },
     "navItems": {
       "nav_news_feed": "Лента новостей",
@@ -3359,7 +3846,8 @@
       "nav_settings": "Настройки",
       "nav_ai_assistant": "Ассистент",
       "nav_ai_tutor": "Репетитор по искусственному интеллекту",
-      "exit_course": "Выйти из курса"
+      "exit_course": "Выйти из курса",
+      "nav_package": "Пакет"
     },
     "completion": {
       "modal": {
@@ -3392,7 +3880,17 @@
       "email_message_placeholder": "например Мы гордимся вашим прогрессом — продолжайте учиться!",
       "deadline_required": "Для публикации курсов по соблюдению требований необходимо указать срок завершения.",
       "deadline_invalid": "Срок завершения курса указан неверно.",
-      "deadline_required_enroll": "Для курсов по соблюдению требований требуется крайний срок получения сертификата, прежде чем студенты смогут быть зачислены."
+      "deadline_required_enroll": "Для курсов по соблюдению требований требуется крайний срок получения сертификата, прежде чем студенты смогут быть зачислены.",
+      "validity_heading": "Срок действия",
+      "validity_compliance_note": "Это курс соответствия. Срок регулируется интервалом.",
+      "validity_toggle": "Сертификаты истекают",
+      "validity_expires": "Истекает",
+      "validity_months_suffix": "месяцев после выдачи",
+      "validity_hint_expires": "Сертификаты, выданные на {months} месяцев после выдачи, истекают.",
+      "validity_never": "Бессрочно",
+      "public_verification_heading": "Публичная проверка",
+      "public_verification_description": "Любой может проверить сертификат по коду и QR.",
+      "verification_address": "Адрес проверки"
     },
     "creator": {
       "heading": "Какой курс вы хотите создать?",
@@ -3457,6 +3955,11 @@
       "copy_link": "Копировать ссылку",
       "go_to_lms": "Перейти в СДО"
     },
+    "not_found": {
+      "header": "Курс не найден",
+      "body": "Курс, который вы ищете, не существует или был удалён.",
+      "button": "На главную"
+    },
     "cohorts": {
       "schedule": {
         "heading": "Расписание по когортам",
@@ -3504,7 +4007,7 @@
       },
       "remove": {
         "title": "Вместо этого удалить из {cohort}",
-        "description": "{name} состоит в {cohort}. Удалите участника на странице «Люди» когорты. Это удалит его из всех курсов {cohort} и сотрёт его прогресс в них.",
+        "description": "{name} входит в {cohort}. Удалите участника на странице «Люди» когорты. Это закроет доступ к курсам, который дала {cohort}, а прогресс сохранится.",
         "ask_admin": "Попросите администратора организации удалить участника из {cohort}.",
         "cancel": "Отмена",
         "go_to_cohort": "Перейти к {cohort}"
@@ -3672,6 +4175,7 @@
       "success": {
         "course_cloned": "Курс успешно клонирован"
       },
+      "title_copy_format": "{title} (копия)",
       "run_cohort": {
         "title": "Запустите новую когорту",
         "description": "Учащиеся новой группы проходят {course} по собственному графику и датам доступа.",
@@ -3704,7 +4208,8 @@
       "type_selector_title": "Какой тип курса вы рассматриваете?",
       "button": "Готово",
       "back": "Назад",
-      "next": "Далее"
+      "next": "Далее",
+      "path_selector_title": "Как вы хотите создать этот курс?"
     },
     "course_card": {
       "empty_title": "Курсы не созданы",
@@ -3746,7 +4251,11 @@
       "student_empty_description": "В этой организации пока нет доступных курсов. Пожалуйста, зайдите позже.",
       "updated_at": "Обновлено {date}",
       "lessons_count": "{count, plural, one {# урок} few {# урока} many {# уроков} other {# уроков}}",
-      "exercises_count": "{count, plural, one {# упражнение} few {# упражнения} many {# упражнений} other {# упражнений}}"
+      "exercises_count": "{count, plural, one {# упражнение} few {# упражнения} many {# упражнений} other {# упражнений}}",
+      "activities_count": "{count, plural, one {# пакет} few {# пакета} other {# пакетов}}",
+      "scorm_modules": "SCORM · {count, plural, one {# модуль} other {# модулей}}",
+      "scorm": "SCORM",
+      "scorm_course": "SCORM-курс"
     },
     "course_filter": {
       "date_created_newest": "Дата создания: сначала новые",
@@ -3775,7 +4284,8 @@
       "empty_tags": "Нет доступных тегов"
     },
     "page_subtitle": "Здесь уроки превращаются в курсы, а курсы — в зачисления.",
-    "load_more": "Загрузить больше"
+    "load_more": "Загрузить больше",
+    "pricing_free": "Бесплатно"
   },
   "ai": {
     "help_me": "Помогите мне написать",
@@ -3829,7 +4339,6 @@
     "progress": "Прогресс",
     "pick_up_where_you_left_off": "Продолжайте с того места, где вы остановились",
     "get_your_certificate": "Получите свой сертификат",
-    "course_awaits_you": "{title} ждет вас",
     "learning_awaits_you": "Следующий курс ждет вас",
     "my_certificate": "Мой сертификат",
     "lms_today_progress": "Ваш прогресс в обучении – {progress} %. Каждый шаг имеет значение.",
@@ -3850,7 +4359,24 @@
     "open_academy": "Ваша академия",
     "explore_more_courses": "Ознакомьтесь с другими курсами",
     "view_more": "Посмотреть больше",
-    "upcoming_sessions_heading": "Живые сессии"
+    "upcoming_sessions_heading": "Живые сессии",
+    "completed": "Завершено",
+    "completed_of": "{completed} из {total}",
+    "continue_course": "Продолжить курс",
+    "course_position": "Курс {course} из {total}",
+    "enrolled": "Записан",
+    "explore_courses_hours": "{count, plural, one {# курс} few {# курса} many {# курсов} other {# курса}} · {hours} ч",
+    "explore_lessons_count": "{count, plural, one {# урок} few {# урока} many {# уроков} other {# урока}}",
+    "explore_something_new": "Откройте для себя новое",
+    "exercise_status_in_progress": "В процессе",
+    "exercise_status_overdue": "Просрочено",
+    "exercise_status_not_submitted": "Не отправлено",
+    "lessons_done": "{completed} из {total} уроков пройдено",
+    "no_exercises": "Нет предстоящих заданий",
+    "no_exercises_description": "Задания, которые нужно сдать, появятся здесь.",
+    "no_recommendations": "Пока нет рекомендаций",
+    "no_recommendations_description": "Изучите каталог, чтобы найти следующий курс или учебный трек.",
+    "upcoming_exercises": "Предстоящие задания"
   },
   "schedule": {
     "title": "Ваше расписание",
@@ -4157,7 +4683,8 @@
     "distribute": "Распространение",
     "tools": "Инструменты",
     "marketing": "Маркетинг",
-    "org_analytics": "Академия"
+    "org_analytics": "Академия",
+    "learning_paths": "Учебные треки"
   },
   "media_manager": {
     "page_title": "Медиаменеджер — ClassroomIO",
@@ -4180,16 +4707,19 @@
         "lesson": "Урок",
         "exercise": "Упражнение",
         "question": "Вопрос",
-        "unknown": "Неизвестно"
+        "unknown": "Неизвестно",
+        "activity": "Пакет SCORM"
       },
       "go_to_lesson": "Перейти на урок",
       "slot_type": {
         "lesson_video": "Видео урока",
         "lesson_document": "Документ урока",
         "lesson_html": "HTML-страница урока",
-        "unknown": "Приложение"
+        "unknown": "Приложение",
+        "activity_package": "Пакет SCORM"
       },
-      "refresh": "Обновить использование"
+      "refresh": "Обновить использование",
+      "go_to_package": "Перейти к пакету"
     },
     "form": {
       "file_name": "Имя файла",
@@ -4220,7 +4750,8 @@
       "where_used": "Где используется",
       "download": "Скачать",
       "manage_thumbnails": "Управление миниатюрами",
-      "delete": "Удалить"
+      "delete": "Удалить",
+      "create_course_from_package": "Создать курс из пакета"
     },
     "table": {
       "title": "Название",
@@ -4250,7 +4781,8 @@
       "document": "Документ",
       "image": "Изображение",
       "audio": "Аудио",
-      "other": "Другое"
+      "other": "Другое",
+      "scorm": "Пакет SCORM"
     },
     "filters": {
       "search_placeholder": "Поиск активов",
@@ -4265,7 +4797,8 @@
         "document": "Документ",
         "image": "Изображение",
         "audio": "Аудио",
-        "other": "Другое"
+        "other": "Другое",
+        "scorm": "Пакет SCORM"
       },
       "refresh": "Обновить"
     },
@@ -4312,7 +4845,8 @@
       "total_bytes": "Общий объем хранилища",
       "internal_bytes": "Внутреннее хранилище",
       "external_assets": "Внешние активы",
-      "bytes_by_kind": "Хранилище по типу актива"
+      "bytes_by_kind": "Хранилище по типу актива",
+      "scorm_bytes": "Пакеты SCORM"
     },
     "common": {
       "not_available": "Н/Д"
@@ -4343,6 +4877,25 @@
       "confirm": "Удалить навсегда",
       "cancel": "Отмена",
       "close": "Закрыть"
+    },
+    "scorm": {
+      "select": "Выбрать",
+      "cancel_select": "Отмена",
+      "cancel": "Отмена",
+      "selected_count": "{count, plural, one {# пакет выбран} few {# пакета выбрано} many {# пакетов выбрано} other {# пакетов выбрано}}",
+      "create_n_courses": "{count, plural, one {Создать # курс} few {Создать # курса} many {Создать # курсов} other {Создать # курсов}}",
+      "select_package": "Выбрать пакет {title}",
+      "modules_count": "{count, plural, one {# модуль} few {# модуля} many {# модулей} other {# модулей}}",
+      "create_course_title_single": "Создать курс из этого пакета",
+      "create_course_title_many": "Создать {count, plural, one {# курс} few {# курса} many {# курсов} other {# курсов}} из пакетов",
+      "create_course_description": "Мы создадим черновик SCORM-курса для каждого пакета. Его модули будут объединены в меню над пакетом.",
+      "course_nav_preview": "Навигация SCORM-курса: Пакет",
+      "course_title_label": "Название курса",
+      "course_title_label_for": "Название курса для {title}",
+      "create_course_confirm_single": "Создать курс",
+      "create_course_confirm_many": "Создать {count, plural, one {# курс} few {# курса} many {# курсов} other {# курсов}}",
+      "track_compliance_label": "Учет прохождения обучения по вопросам соблюдения нормативных требований",
+      "track_compliance_hint": "Добавляйте сроки выполнения, продления и напоминания."
     }
   },
   "settings": {
@@ -4350,7 +4903,6 @@
       "workspace": "Рабочая область",
       "personal": "Личные настройки",
       "product": "Продукт",
-      "connections": "Подключения",
       "security": "Безопасность",
       "billing": "Оплата",
       "branding": "Брендинг",
@@ -4373,10 +4925,7 @@
         "blocked": "Последний платёж не прошёл, поэтому новые ученики не могут записаться. Обновите способ оплаты, чтобы возобновить запись.",
         "action": "Обновить способ оплаты"
       },
-      "page_subtitle": "Ваш тариф, портал оплаты и способы оплаты ClassroomIO.",
-      "ai_credits": "AI credits",
-      "ai_tokens_used": "AI credits использовано в этом месяце",
-      "ai_bonus_credits": "доступны bonus AI credits"
+      "page_subtitle": "Ваш тариф, портал оплаты и способы оплаты ClassroomIO."
     },
     "integrations": {
       "heading": "Telegram",
@@ -4460,7 +5009,6 @@
       "about": {
         "heading": "О",
         "title": "Название",
-        "content": "Содержание",
         "upload_an_image": "Загрузите изображение",
         "select_image": "Выберите изображение",
         "create": "Создать"
@@ -4533,7 +5081,7 @@
             "links_max_reached": "До 10 ссылок в колонке",
             "cta_toggle": "Добавить ссылку CTA",
             "cta_label": "Метка CTA",
-            "cta_href": "URL CTA",
+            "cta_href": "URL призыва к действию",
             "cta_default_label": "Узнать больше",
             "max_reached": "До 6 колонок"
           },
@@ -4744,7 +5292,8 @@
       "preview_tabs": {
         "label": "Страница предварительного просмотра",
         "home": "Главная",
-        "course": "Курс"
+        "course": "Курс",
+        "learning_path": "Путь обучения"
       }
     },
     "organization": {
@@ -4959,9 +5508,45 @@
         "description": "Только администраторы организации могут просматривать команду и управлять ею. Если вам нужен доступ, обратитесь к администратору."
       },
       "invite": {
-        "confirm_title": "{count, plural, =1 {Пригласить этого учащегося в команду?} other {Пригласить этих учащихся в команду?}}",
-        "confirm_description": "{count, plural, =1 {Этот человек уже является учащимся организации: {emails}. Отправить приглашение с ролью {role}? Роль изменится только после принятия приглашения.} other {Эти люди уже являются учащимися организации: {emails}. Отправить им приглашение с ролью {role}? Их роли изменятся только после принятия приглашения.}}",
+        "confirm_title": "Пригласить учащихся в команду?",
+        "confirm_description": "Эти люди уже являются учащимися организации: {emails}. Отправить им приглашение с ролью {role}? Их роль изменится только после принятия приглашения.",
         "existing": "Эти люди уже состоят в команде: {members}. Чтобы изменить их роль, используйте выбор роли в списке участников команды."
+      },
+      "members": {
+        "search_placeholder": "Поиск по имени или email",
+        "all_roles": "Все роли",
+        "tabs": {
+          "all": "Все",
+          "active": "Активные",
+          "pending": "Ожидают"
+        },
+        "columns": {
+          "member": "Участник",
+          "role": "Роль",
+          "actions": "Действия",
+          "last_activity": "Последняя активность"
+        },
+        "status": {
+          "active_now": "Активен сейчас",
+          "never": "Никогда",
+          "sent": "Отправлено {age}"
+        },
+        "select_all": "Выбрать всех участников",
+        "select_row": "Выбрать {email}",
+        "row_actions": "Действия для {email}",
+        "revoke_invite": "Отозвать приглашение",
+        "empty": "Нет участников команды, подходящих под фильтры",
+        "pending_expiry": "Ожидающие приглашения истекают через 7 дней после отправки. Чтобы отправить новое, отзовите приглашение и пригласите человека снова.",
+        "bulk": {
+          "selected": "Выбрано: {count}",
+          "clear": "Сбросить",
+          "remove": "Удалить выбранных"
+        },
+        "remove_confirm": {
+          "title": "Удалить {count, plural, =1 {участника команды} other {участников команды (#)}}?",
+          "description": "{count, plural, =1 {{email} сразу теряет} other {Эти участники (#) сразу теряют}} доступ к этой организации. Позже их можно пригласить снова.",
+          "confirm": "Удалить"
+        }
       }
     },
     "ai_credits": {
@@ -5183,7 +5768,6 @@
     "tic_tac": "Крестики-палочки",
     "see_more": "Посмотреть больше",
     "whats_new": "Что нового",
-    "launch_week": "Неделя запуска",
     "feedback": "Обратная связь",
     "documentation": "Документация",
     "need_help": "Нужна помощь?"
@@ -5238,9 +5822,9 @@
       "command_palette": {
         "title": "Палитра команд",
         "description": "Ищите и перемещайтесь по вашей организации",
-        "placeholder": "Поиск курсов, когорт, виджетов, студентов, тегов, настроек...",
-        "org_placeholder": "Поиск курсов, когорт, виджетов, студентов, тегов, настроек...",
-        "lms_placeholder": "Выполняйте поиск по своим курсам, когортам и страницам обучения...",
+        "placeholder": "Поиск курсов, когорт, путей обучения, виджетов, студентов, тегов, настроек...",
+        "org_placeholder": "Поиск курсов, когорт, путей обучения, виджетов, студентов, тегов, настроек...",
+        "lms_placeholder": "Выполняйте поиск по своим курсам, группам, путям обучения и страницам обучения...",
         "lms_description": "Ищите и перемещайтесь по своему учебному рабочему пространству",
         "empty": "Результаты не найдены",
         "loading": "Поиск...",
@@ -5256,7 +5840,8 @@
           "tags": "Теги",
           "students": "Студенты",
           "settings": "Настройки",
-          "cohorts": "Когорты"
+          "cohorts": "Когорты",
+          "learning_paths": "Учебные треки"
         }
       }
     },
@@ -5272,12 +5857,6 @@
     "deeply_appreciate": "мы глубоко ценим это и к вашим услугам."
   },
   "onboarding": {
-    "expanding": "На другой платформе, расширение здесь",
-    "employees": "Обучайте моих сотрудников",
-    "customers": "Создавайте курсы для моих клиентов",
-    "explore": "Просто здесь, чтобы исследовать",
-    "articles": "Статьи",
-    "ai": "ИИ",
     "ai_select": "Выберите ИИ-помощника",
     "ai_required": "Выберите ИИ-помощника",
     "ai_providers": {
@@ -5287,14 +5866,9 @@
       "grok": "Grok",
       "perplexity": "Perplexity"
     },
-    "search": "Поисковая система",
-    "social": "Социальные сети",
-    "friends": "Друзья и семья",
     "fullname": "Полное имя",
     "name": "Название организации",
     "organisation_sitename": "Поддомен Академии",
-    "what_brings": "Что привело вас к",
-    "how": "Как вы узнали о нас?",
     "back": "Назад",
     "continue": "Продолжить",
     "other": "Другое (расскажите нам)",
@@ -5400,7 +5974,17 @@
     "compliance_label": "Соответствие требованиям",
     "compliance_subtitle": "Регулярное обучение с повторной сдачей, напоминаниями и отслеживанием продлений",
     "public_label": "Общественный",
-    "public_subtitle": "Бесплатные страницы курсов без регистрации, которыми вы можете поделиться публично — отлично подходит для привлечения потенциальных клиентов."
+    "public_subtitle": "Бесплатные страницы курсов без регистрации, которыми вы можете поделиться публично — отлично подходит для привлечения потенциальных клиентов.",
+    "build_course_label": "Создать курс",
+    "build_course_subtitle": "Уроки, упражнения и разделы, которые вы составляете сами",
+    "scorm_course_label": "Загрузить SCORM-пакет",
+    "scorm_course_subtitle": "Один интерактивный пакет как весь курс",
+    "scorm_gated": "Платные тарифы",
+    "scorm_license_notice": "Для SCORM-курсов этому серверу нужна корпоративная лицензия.",
+    "scorm_upgrade_cta": "Смотреть тарифы",
+    "scorm_upgrade_notice": "SCORM-курсы включены во все платные тарифы. Обновите тариф, чтобы создать курс.",
+    "track_compliance_label": "Учет прохождения обучения по вопросам соблюдения нормативных требований",
+    "track_compliance_hint": "Добавляйте сроки выполнения, продления и напоминания."
   },
   "delete_modal": {
     "label": "Удалить",
@@ -5490,7 +6074,12 @@
       "pricing_paid": "Платный",
       "selected": "Выбрано:",
       "save_changes": "Сохранить изменения"
-    }
+    },
+    "course": "Курс",
+    "modules": "{count, plural, one {# модуль} other {# модулей}}",
+    "modules_label": "Модули",
+    "activities": "{count, plural, one {# задание} other {# заданий}}",
+    "activities_label": "Задания"
   },
   "tags_admin": {
     "page_title": "Теги — ClassroomIO",
@@ -5548,6 +6137,13 @@
   "invite": {
     "organization": {
       "page_title": "Присоединяйтесь к {orgName} в ClassroomIO.",
+      "heading": "Вас пригласили",
+      "description": "Примите приглашение ниже, чтобы начать.",
+      "heading_expired": "Срок приглашения истёк",
+      "heading_revoked": "Приглашение отозвано",
+      "heading_accepted": "Вы уже присоединились",
+      "heading_invalid": "Приглашение недействительно",
+      "ask_for_new_invite": "Попросите пригласившего вас отправить новое приглашение.",
       "invitation_student": "Вас пригласили в {orgName} в качестве ученика.",
       "invitation_teacher": "Вас пригласили в {orgName} в качестве преподавателя.",
       "invitation_admin": "Вас пригласили в {orgName} в качестве администратора.",
@@ -5555,6 +6151,15 @@
       "email_line": "Эл. почта: {email}",
       "accept_button": "Принять приглашение",
       "go_to_dashboard": "Перейти в панель управления",
+      "invite_sent_to": "Приглашение отправлено на",
+      "mismatch": {
+        "title": "Смените аккаунт, чтобы принять",
+        "description": "Это приглашение отправлено на другой адрес. Войдите с ним, и мы вернём вас сюда.",
+        "signed_in_as": "Вы вошли как",
+        "stay_signed_in": "Остаться в аккаунте",
+        "switch_account": "Сменить аккаунт",
+        "footer": "Хотите присоединиться с этим аккаунтом? Попросите пригласившего отправить приглашение повторно на"
+      },
       "messages": {
         "email_mismatch": "Вы вошли в систему с другим адресом электронной почты, указанным в этом приглашении.",
         "expired": "Срок действия этой ссылки для приглашения истек.",
@@ -5609,7 +6214,8 @@
         "title": "Ключи MCP",
         "description": "Эти старые ключи продолжают работать, но создавать новые ключи MCP больше нельзя. Меняйте или отзывайте их здесь, а новых клиентов подключайте через вход.",
         "reveal_title": "Ваш новый ключ MCP",
-        "deprecated_badge": "Устарело"
+        "deprecated_badge": "Устарело",
+        "secret_once": "Этот секрет раскрывается один раз. Скопируйте его в свой клиент MCP сейчас."
       },
       "page_subtitle": "Подключайте ИИ-инструменты к ClassroomIO через вход в аккаунт. Удалите приложение в любой момент, чтобы закрыть ему доступ.",
       "connections_tab": "Подключения"
@@ -5630,7 +6236,8 @@
           "cancel": "Отмена",
           "save": "Создать ключ"
         },
-        "reveal_title": "Ваш новый API-ключ"
+        "reveal_title": "Ваш новый API-ключ",
+        "secret_once": "Этот секрет показывается один раз. Скопируйте и сохраните его в надёжном месте."
       },
       "setup": {
         "title": "Быстрый старт",
@@ -6705,7 +7312,13 @@
       "status": "Статус",
       "all": "Все",
       "unpublished": "Неопубликовано",
-      "course_type": "Тип курса"
+      "pricing": "Стоимость",
+      "free": "Бесплатные",
+      "paid": "Платные",
+      "course_type": "Тип курса",
+      "course_format": "Формат курса",
+      "format_standard": "Стандартный",
+      "format_scorm": "SCORM"
     },
     "notifications": {
       "created": "Виджет создан",
@@ -6795,7 +7408,8 @@
         "course": "Курс",
         "lessons": "Уроки",
         "tags": "Теги"
-      }
+      },
+      "packages_suffix": "пакеты"
     },
     "plan": {
       "free": "Бесплатный план",
@@ -7289,7 +7903,11 @@
       "pagination_status": "Страница {page} из {totalPages}",
       "published_access_callout_title": "Доступ для студентов",
       "published_access_callout_description": "Студенты имеют доступ только к опубликованным курсам. Курсы могут находиться в этой когорте для вашей команды, пока они еще не опубликованы, но они остаются скрытыми от учащихся, пока вы их не опубликуете.",
-      "empty_student_description": "В этой группе пока нет опубликованных курсов."
+      "empty_student_description": "В этой группе пока нет опубликованных курсов.",
+      "add_count": "Добавить {count} {count, plural, one {курс} few {курса} many {курсов} other {курса}}",
+      "adding": "Добавление курсов…",
+      "load_failed": "Не удалось загрузить курсы.",
+      "retry": "Повторить"
     },
     "newsfeed": {
       "post": "Новое сообщение",
@@ -7468,11 +8086,13 @@
       "disabled": "Эта ссылка-приглашение отключена.",
       "closed": "Прием новых участников прекращен.",
       "succeeded": "Вы присоединились",
-      "failed": "Не удалось присоединиться. Пожалуйста, попробуйте еще раз."
+      "failed": "Не удалось присоединиться. Пожалуйста, попробуйте еще раз.",
+      "learning_path_button": "Присоединиться к учебному треку"
     },
     "load_failed": "Не удалось загрузить ссылку-приглашение",
     "generate_failed": "Не удалось создать ссылку-приглашение",
-    "toggle_failed": "Не удалось обновить ссылку-приглашение"
+    "toggle_failed": "Не удалось обновить ссылку-приглашение",
+    "learning_path_description": "Любой, у кого есть эта ссылка, может присоединиться к этому учебному треку и ко всем его курсам. Поделитесь ею вместо того, чтобы вводить адреса по одному."
   },
   "lms": {
     "view_landing_page": "Главная"
@@ -7563,6 +8183,9 @@
     "row": {
       "heading": "Создать новый курс",
       "gallery": "Галерея шаблонов",
+      "gallery_options": "Параметры галереи шаблонов",
+      "hide_gallery": "Скрыть галерею",
+      "show_gallery": "Показать галерею",
       "yours": "Ваши курсы",
       "blank": "Пустой курс",
       "blank_subtitle": "Начать с нуля"
@@ -8000,7 +8623,8 @@
       "enrolled_students": "Зачисленные студенты",
       "target": "Цель",
       "logins": "Входы",
-      "direct_students": "Прямые студенты"
+      "direct_students": "Прямые студенты",
+      "path_average": "Среднее по траектории"
     },
     "notes": {
       "score_distribution": "Студенты по балльным группам.",
@@ -8026,7 +8650,9 @@
       "bucketed_total": "Каждый столбец суммирует количество входов за {days} дн. Студент учитывается один раз в день.",
       "student_sheet_pick_course": "Нажмите на курс, чтобы отобразить его оценки по упражнениям.",
       "direct_students_charted": "Прямые студенты не входят в когорту; они отображаются отдельной линией.",
-      "courses_select": "Выберите курс, чтобы открыть его панель мониторинга."
+      "courses_select": "Выберите курс, чтобы открыть его панель мониторинга.",
+      "paths_select": "Выберите учебную траекторию, чтобы открыть её панель.",
+      "path_students": "Учитывает учащихся всех активных учебных траекторий."
     },
     "buckets": {
       "progress": {
@@ -8094,7 +8720,10 @@
         "completions": "завершений пока нет",
         "enrolments": "записей пока нет",
         "in_days": "нет за последние {days} дн."
-      }
+      },
+      "share_of_path": "{percent} траектории",
+      "completed_certified_path": "{percent} траектории · {count} с сертификатом",
+      "completed_in_days_path": "{percent} траектории{count, plural, =0 {} other { · +# за последние {days} дн.}}"
     },
     "widgets": {
       "kpi_logged_in_today": {
@@ -8222,6 +8851,21 @@
       },
       "cohort_empty": {
         "title": "Когорты без студентов"
+      },
+      "paths_at_a_glance": {
+        "title": "Учебные траектории кратко"
+      },
+      "path_status": {
+        "title": "Учащиеся траекторий по статусу"
+      },
+      "completion_by_path": {
+        "title": "Доля завершивших по траекториям"
+      },
+      "courses_in_path": {
+        "title": "Курсы в этой траектории"
+      },
+      "overdue_path": {
+        "title": "Учащиеся с просрочкой"
       }
     },
     "measures": {
@@ -8243,7 +8887,9 @@
       "attendance__pooled": "Посещаемость занятий",
       "best_score_pct__avg": "Средний балл",
       "is_complete__rate": "Завершенный",
-      "members_total__value": "Зачисленные студенты"
+      "members_total__value": "Зачисленные студенты",
+      "completion_pct__pooled": "Доля завершивших",
+      "students__value": "Учащиеся"
     },
     "columns": {
       "student": "Студент",
@@ -8275,7 +8921,11 @@
       "health": "Здоровье",
       "section": "Раздел курса",
       "exercises_taken": "Выполнено упражнений",
-      "actions": "Действия"
+      "actions": "Действия",
+      "path": "Учебная траектория",
+      "courses": "Курсы",
+      "completion_rate": "Доля завершивших",
+      "active_14d": "Активны (14 дней)"
     },
     "column_hints": {
       "passed_first_try": "Студенты, получившие проходной балл с первой попытки выполнения упражнений, имеющих проходной балл.",
@@ -8306,7 +8956,8 @@
       "showing": {
         "cohort": "Показаны {from}–{to} из {total}, соответствующие · {count, plural, one {# студент} other {# студентов}} в когорте",
         "course": "Показаны {from}–{to} из {total}, соответствующие · {count, plural, one {# студент} other {# студентов}} в курсе",
-        "org": "Показаны {from}–{to} из {total}, соответствующие · {count, plural, one {# студент} other {# студентов}} в организации"
+        "org": "Показаны {from}–{to} из {total}, соответствующие · {count, plural, one {# студент} other {# студентов}} в организации",
+        "path": "Показаны {from}–{to} из {total} совпадений · {count, plural, one {# учащийся} few {# учащихся} many {# учащихся} other {# учащихся}} в траектории"
       },
       "clear_filters": "{count, plural, one {Очистить # фильтр} other {Очистить # фильтра}}",
       "sort": {
@@ -8359,17 +9010,20 @@
       "showing_paged": {
         "cohort": "Показаны {from}–{to} из {count, plural, one {# студент} other {# студентов}} в когорте",
         "course": "Показаны {from}–{to} из {count, plural, one {# студент} other {# студентов}} в курсе",
-        "org": "Показаны {from}–{to} из {count, plural, one {# студент} other {# студентов}} в организации"
+        "org": "Показаны {from}–{to} из {count, plural, one {# студент} other {# студентов}} в организации",
+        "path": "Показаны {from}–{to} из {count, plural, one {# учащегося} few {# учащихся} many {# учащихся} other {# учащихся}} в траектории"
       },
       "showing_filtered": {
         "cohort": "{total, plural, one {# подходящий студент} other {# подходящих студентов}} · {count, plural, one {# студент} other {# студентов}} в когорте",
         "course": "{total, plural, one {# подходящий студент} other {# подходящих студентов}} · {count, plural, one {# студент} other {# студентов}} в курсе",
-        "org": "{total, plural, one {# подходящий студент} other {# подходящих студентов}} · {count, plural, one {# студент} other {# студентов}} в организации"
+        "org": "{total, plural, one {# подходящий студент} other {# подходящих студентов}} · {count, plural, one {# студент} other {# студентов}} в организации",
+        "path": "{total, plural, one {# совпадение} few {# совпадения} many {# совпадений} other {# совпадений}} · {count, plural, one {# учащийся} few {# учащихся} many {# учащихся} other {# учащихся}} в траектории"
       },
       "showing_all": {
         "cohort": "{count, plural, one {# студент} other {# студентов}} в когорте",
         "course": "{count, plural, one {# студент} other {# студентов}} в курсе",
-        "org": "{count, plural, one {# студент} other {# студентов}} в организации"
+        "org": "{count, plural, one {# студент} other {# студентов}} в организации",
+        "path": "{count, plural, one {# учащийся} few {# учащихся} many {# учащихся} other {# учащихся}} в траектории"
       },
       "failed": "Не удалось загрузить студентов",
       "cells_failed": "Не удалось загрузить результаты упражнений",
@@ -8386,13 +9040,15 @@
       "title": {
         "cohort": "В этой когорте пока нет студентов",
         "course": "В этом курсе пока нет студентов",
-        "org": "В вашей организации пока нет студентов"
+        "org": "В вашей организации пока нет студентов",
+        "path": "В этой учебной траектории пока нет учащихся"
       },
       "description": {
         "cohort": "Аналитика заполняется по мере того, как студенты открывают уроки и отправляют задания.",
         "cohort_no_courses": "Добавьте курсы, затем пригласите студентов. Аналитика заполняется по мере того, как они открывают уроки и отправляют задания.",
         "course": "Аналитика заполняется по мере того, как студенты открывают уроки и отправляют задания.",
-        "org": "Добавьте студентов в свою академию, затем запишите их на курсы или в когорты."
+        "org": "Добавьте студентов в свою академию, затем запишите их на курсы или в когорты.",
+        "path": "Аналитика заполняется по мере того, как учащиеся открывают уроки и отправляют упражнения."
       },
       "pending": "{count, plural, one {# приглашение ожидает} few {# приглашения ожидают} many {# приглашений ожидают} other {# приглашения ожидают}} принятия. Аналитика заполнится, когда студенты присоединятся.",
       "invite_students": "Пригласить студентов",
@@ -8413,14 +9069,18 @@
       "courses_cohort": "Отображение {from}–{to} из {total, plural, one {# курса} few {# курсов} many {# курсов} other {# курсов}} в когорте",
       "courses_org": "Отображение {from}–{to} из {total, plural, one {# курса} few {# курсов} many {# курсов} other {# курсов}} в организации",
       "sections_course": "Отображение {from}–{to} из {total, plural, one {# раздела} few {# разделов} many {# разделов} other {# разделов}} в курсе",
-      "overdue_cohort": "Отображение {from}–{to} из {total, plural, one {# отстающего студента} few {# отстающих студентов} many {# отстающих студентов} other {# отстающих студентов}} в когорте"
+      "overdue_cohort": "Отображение {from}–{to} из {total, plural, one {# отстающего студента} few {# отстающих студентов} many {# отстающих студентов} other {# отстающих студентов}} в когорте",
+      "paths_org": "Показаны {from}–{to} из {total, plural, one {# учебной траектории} few {# учебных траекторий} many {# учебных траекторий} other {# учебных траекторий}} в организации",
+      "courses_path": "Показаны {from}–{to} из {total, plural, one {# курса} few {# курсов} many {# курсов} other {# курсов}} в траектории",
+      "overdue_path": "Показаны {from}–{to} из {total, plural, one {# просрочившего учащегося} few {# просрочивших учащихся} many {# просрочивших учащихся} other {# просрочивших учащихся}} в траектории"
     },
     "breakdown": {
       "label": "Разбивка",
       "courses": "Курсы ({count})",
       "cohorts": "Когорты ({count})",
       "all_students": "Все студенты",
-      "by_cohort": "По когорте ({count})"
+      "by_cohort": "По когорте ({count})",
+      "paths": "Учебные траектории ({count})"
     },
     "cohorts": {
       "picker": "Когорты: {selected} из {total}",
@@ -8510,7 +9170,12 @@
       "default": {
         "title": "Данных пока нет",
         "description": "Эта карточка заполняется по мере использования курса студентами."
-      }
+      },
+      "paths_org": {
+        "title": "Пока нет учащихся в учебных траекториях",
+        "description": "Добавьте учащихся в учебную траекторию, чтобы видеть здесь их прогресс."
+      },
+      "open_paths": "Открыть учебные траектории"
     },
     "export": {
       "students_capped": "Список студентов ограничен первыми {limit} строками.",
@@ -8534,7 +9199,8 @@
         "status": "Статус",
         "overdue_kind": "Тип просрочки",
         "progress_bucket_25": "Прогресс",
-        "score_bucket_10": "Средний балл"
+        "score_bucket_10": "Средний балл",
+        "path": "Учебная траектория"
       }
     },
     "org_page_title": "Академия",
@@ -8562,6 +9228,892 @@
       "open_in_students": "Открыть на вкладке «Студенты»",
       "kpi_label": "Показать студентов: {title}",
       "segment_label": "Сегмент"
+    },
+    "packages": "Пакеты",
+    "packages_completed": "Пакеты выполнены",
+    "activities": "SCORM-пакеты",
+    "path_status": {
+      "not_started": "Не начато",
+      "in_progress": "В процессе",
+      "completed": "Завершено"
     }
+  },
+  "certificate": {
+    "tab_design": "Дизайн",
+    "tab_settings": "Настройки",
+    "allow": "Разрешить студентам скачивать сертификат",
+    "email_message_label": "Текст письма",
+    "email_message_placeholder": "напр., Мы гордимся вашим прогрессом — продолжайте учиться!",
+    "rules": "Правила",
+    "editor": {
+      "title": "Дизайн сертификата",
+      "back": "Назад",
+      "unsaved": "Несохранённые изменения",
+      "free_plan": "Доступно в Pro",
+      "discard": "Отменить",
+      "save": "Сохранить",
+      "saved": "Дизайн сертификата сохранён.",
+      "save_failed": "Не удалось сохранить дизайн сертификата. Проверьте форму и повторите попытку.",
+      "signature_upload_in_progress": "Дождитесь окончания загрузки подписи перед сохранением.",
+      "sections": "Разделы редактора",
+      "preview": "Предпросмотр сертификата",
+      "panel_templates": "Шаблоны",
+      "panel_templates_subtitle": "Выберите шаблон сертификата.",
+      "panel_content": "Содержимое",
+      "panel_content_subtitle": "Настройте подзаголовки, описания и подписантов.",
+      "panel_colors": "Цвета",
+      "panel_colors_subtitle": "Настройте акцентный цвет.",
+      "panel_export": "Экспорт",
+      "panel_export_subtitle": "Просмотрите текущий дизайн в том виде, в каком он будет выдан.",
+      "section_header": "Текст заголовка",
+      "section_signatories": "Подписанты",
+      "section_reference": "Реквизиты",
+      "subtitle": "Подзаголовок",
+      "subtitle_placeholder": "Присвоено с высшим отличием",
+      "description_override": "Замена описания",
+      "description_override_placeholder": "По умолчанию используется описание.",
+      "description_override_hint": "Оставьте пустым, чтобы при сохранении использовалось описание.",
+      "signatory_one_name": "Имя подписанта 1",
+      "signatory_one_role": "Должность подписанта 1",
+      "signatory_two_name": "Имя подписанта 2",
+      "signatory_two_role": "Должность подписанта 2",
+      "signatory_one_toggle": "Показать подписанта 1",
+      "signatory_two_toggle": "Показать подписанта 2",
+      "signature_upload": "Изображение подписи",
+      "signature_upload_hint": "Загрузите изображение подписи (необязательно)",
+      "signature_dont_crop": "Не обрезать",
+      "id_format": "Формат ID сертификата",
+      "id_format_hint": "Используйте '{'seq'}' для последних четырёх цифр, '{'year'}' для года выдачи, '{'month'}' для месяца.",
+      "accent_hint": "Акцентный цвет используется в линии получателя, печатях и выделении заголовка шаблона.",
+      "templates_hint": "Шаблоны отображаются тем же механизмом, что и скачиваемые PDF и PNG.",
+      "download_pdf": "Скачать PDF",
+      "download_png": "Скачать PNG",
+      "print": "Печать",
+      "export_hint": "В экспорте используется ваше имя в качестве получателя, чтобы вы могли оценить итоговый макет.",
+      "preview_failed": "Не удалось создать предпросмотр сертификата",
+      "sample_recipient": "Eleanor Vance",
+      "sample_course": "Сертификат отличия",
+      "sample_description": "В знак признания выдающихся достижений и образцовой преданности делу.",
+      "sample_org": "The Royal Academy of Arts",
+      "summary_title": "Активный дизайн",
+      "summary_subtitle": "Как будет выглядеть сертификат при выдаче.",
+      "field_template": "Шаблон",
+      "field_accent": "Акцент",
+      "field_signatories": "Подписанты",
+      "customize_design": "Настроить дизайн",
+      "signatory_one": "Подписант 1",
+      "signatory_two": "Подписант 2",
+      "signatory_name": "Имя подписанта",
+      "signatory_role": "Должность подписанта",
+      "signature_image": "Изображение подписи",
+      "preview_as": "Предпросмотр как",
+      "qr_position": "Положение QR-кода",
+      "click_to_edit": "Нажмите на сертификат для редактирования",
+      "toast_org": "Название организации из настроек",
+      "toast_title": "Название из курса",
+      "toast_recipient": "Имя заполняется для каждого ученика",
+      "toast_verify": "Добавляется автоматически. Управляйте публичной страницей в настройках сертификата",
+      "toast_generic": "Эта часть заполняется автоматически"
+    }
+  },
+  "public_learning_paths": {
+    "heading": "Пути обучения",
+    "subtitle": "Курсы из нескольких курсов с гидом, с одной регистрацией, заказанными курсами и сертификатом в конце.",
+    "search_placeholder": "Поиск путей обучения...",
+    "clear_search": "Очистить поиск",
+    "label": "Путь обучения",
+    "certificate_label": "Сертификат",
+    "free_label": "Бесплатно",
+    "course_count_label": "{count} курсов",
+    "enrolled_label": "{count} зачислено",
+    "navigation_failed": "Не удалось загрузить страницу. Попробуйте ещё раз.",
+    "empty": {
+      "title": "Пути обучения не найдены",
+      "description": "Попробуйте очистить поиск или зайдите позже."
+    },
+    "detail": {
+      "about_heading": "Чему вы научитесь",
+      "about_lead": "Практические проектные навыки — каждый курс завершается тем, что вы создали.",
+      "skills_heading": "Навыки, которые вы получите",
+      "series_heading": "Серия курсов",
+      "series_eyebrow": "Серия · проходите по порядку",
+      "series_lead": "Каждый курс открывает следующий после завершения его уроков и упражнений.",
+      "rating_label": "Рейтинг {rating} из 5",
+      "certificate_heading": "Сертификат",
+      "certificate_issuer": "Выдан",
+      "certificate_validity": "Срок действия",
+      "instructors_heading": "Инструкторы",
+      "instructors_lead": "Наставники курсов этой траектории.",
+      "reviews_heading": "Отзывы",
+      "reviews_lead": "От людей, завершивших траекторию.",
+      "faq_heading": "Часто задаваемые вопросы",
+      "pricing_heading": "Запись",
+      "pricing_eyebrow": "Запись",
+      "enroll_path": "Записаться на эту траекторию",
+      "locked_label": "Заблокировано",
+      "unlocked_label": "Разблокировано",
+      "enroll_free": "Записаться бесплатно",
+      "enroll_label": "Записаться за {currency} {cost}",
+      "view_all": "Посмотреть все учебные пути",
+      "taught_by_two": "Преподают {first} и {second}",
+      "taught_by_many": "Преподают {names} и ещё {count}",
+      "features_courses_line": "Все {courseCount} курса, открываются по порядку",
+      "features_content_line": "{lessons} уроков · {exercises} упражнений",
+      "features_certificate_line": "Сертификат траектории по завершении",
+      "features_milestone_line": "Подтверждённое завершение этапов траектории",
+      "features_access_line": "Доступ навсегда, учитесь в своём темпе",
+      "save_vs_individual": "Экономьте {amount} по сравнению с отдельными курсами",
+      "stat_courses": "курсов в серии",
+      "stat_enrolled": "записано",
+      "stat_certificate": "Сертификат",
+      "stat_on_completion": "по завершении",
+      "stat_reviews": "{count} отзывов",
+      "full_path": "Вся траектория",
+      "save_percent": "Экономия {percent}%",
+      "social_proof": "{students} уже записано · {rating} ★ из {reviews} отзывов",
+      "enroll_with_cost": "Записаться · {cost}",
+      "series_heading_count": "{count} курса в этой траектории",
+      "series_course": "Курс {index}",
+      "series_lessons": "{count} уроков",
+      "series_outcomes_heading": "Чему вы научитесь",
+      "show_outline": "Показать план уроков",
+      "hide_outline": "Скрыть план уроков",
+      "preview_badge": "Предпросмотр",
+      "unavailable": "Эта учебная траектория сейчас недоступна для записи.",
+      "back_to_path": "Назад к траектории"
+    }
+  },
+  "learningPath": {
+    "badge": {
+      "learning_path": "Путь обучения",
+      "course": "Курс"
+    },
+    "progress": {
+      "label": "прогресс"
+    },
+    "ribbon": {
+      "part_of": "является частью",
+      "view_path": "Просмотреть путь",
+      "path_label": "Путь обучения",
+      "course_n_of_total": "Курс {position} из {total}",
+      "next_in_path": "СЛЕДУЮЩИЙ НА ВАШЕМ ПУТИ",
+      "next_course_position": "Курс {position}",
+      "unlocks_after_finish": "Откроется после завершения этого курса — осталось {lessons} уроков и {exercises} упражнений.",
+      "locked": "Заблокировано",
+      "go_to_course": "Перейти к курсу",
+      "go_to_next_course": "Перейти к следующему курсу",
+      "path_complete": "Путь завершен — все курсы пройдены. Отличная работа!"
+    },
+    "status": {
+      "draft": "Черновик",
+      "active": "Активно",
+      "archived": "Архивировано"
+    },
+    "hero": {
+      "currently_learning": "В настоящее время обучаюсь",
+      "continue_learning": "Продолжить обучение",
+      "start_learning": "Начать обучение",
+      "up_next": "Далее",
+      "view_path": "Просмотреть путь",
+      "courses_completed": "завершенные курсы"
+    },
+    "card": {
+      "course": "курс",
+      "courses": "курсы",
+      "lesson": "урок",
+      "lessons": "уроки",
+      "exercise": "упражнение",
+      "exercises": "упражнения",
+      "of": "из",
+      "view_certificate": "Просмотреть сертификат",
+      "certificate_earned": "Получен сертификат",
+      "badge": "Путь обучения",
+      "add_first_course": "+ Добавьте первый курс",
+      "more_courses": "ещё курсов",
+      "actions_menu_aria": "Действия пути",
+      "updated_at": "Обновлено {date}",
+      "published": "Опубликовано",
+      "unpublished": "Неопубликовано"
+    },
+    "course": {
+      "part_of": "Часть",
+      "continue_course": "Продолжить курс",
+      "review_course": "Обзорный курс",
+      "completed_label": "Завершенный",
+      "view_course": "Просмотреть курс",
+      "view_more": "Посмотреть больше",
+      "explore_more_title": "Посмотреть другие курсы",
+      "explore_more_tagline": "Несколько курсов, подобранных исходя из того, что вы изучаете сейчас.",
+      "type_self_paced": "Самостоятельный темп",
+      "type_live_class": "Живой урок",
+      "type_compliance": "Соответствие",
+      "type_public": "Общественный"
+    },
+    "row": {
+      "completed": "Завершено"
+    },
+    "toolbar": {
+      "search": "Поиск",
+      "filters": "Фильтры",
+      "clear_all": "Очистить все",
+      "status": "Статус",
+      "all": "Все",
+      "difficulty": "Сложность",
+      "difficulty_any": "Любой",
+      "difficulty_beginner": "Начинающий",
+      "difficulty_intermediate": "Средний",
+      "difficulty_advanced": "Передовой",
+      "grid_view": "Таблица",
+      "list_view": "Список",
+      "results": "результаты"
+    },
+    "enrollment": {
+      "not_started": "Не начато",
+      "in_progress": "В процессе",
+      "completed": "Завершено",
+      "locked": "Заблокировано",
+      "lessons_label": "уроки"
+    },
+    "explore": {
+      "title": "Исследуйте больше путей",
+      "tagline": "Трассы, созданные для того, чтобы привести вас дальше.",
+      "view_path": "Просмотреть путь",
+      "view_more": "Посмотреть больше"
+    },
+    "empty": {
+      "title": "Учебных программ пока нет",
+      "description": "Здесь отображаются структурированные программы, в которые вы записаны. Запишитесь на программу из каталога, чтобы начать обучение в порядке очереди.",
+      "back_to_paths": "Назад к учебным программам",
+      "path_not_found_title": "Программа не найдена",
+      "path_not_found_description": "Возможно, эта учебная программа была удалена или снята с публикации.",
+      "library_no_results_title": "Ничего не соответствует вашим фильтрам",
+      "library_no_results_description": "Попробуйте другой фильтр или очистите его, чтобы увидеть все.",
+      "library_empty_title": "Здесь пока ничего нет",
+      "library_empty_description": "Курсы, которые вы проходите, и пути обучения, к которым вы присоединились, появятся здесь."
+    },
+    "my_learning": {
+      "heading": "Мое обучение",
+      "subtitle": "Отслеживайте пройденные курсы и программы.",
+      "heading_learning_paths": "Учебные программы",
+      "heading_courses": "Мои курсы",
+      "courses_subtitle": "Все начатые вами курсы, независимо от их местоположения.",
+      "paths_title": "Учебные программы",
+      "courses_title": "Мои курсы",
+      "course_paths_title": "Учебные программы",
+      "course_paths_description": "Курсы, входящие в учебную программу, показывают, к какой программе они относятся.",
+      "currently_learning": "В настоящее время обучаюсь"
+    },
+    "detail": {
+      "course_heading": "Курсы пути",
+      "courses_complete": "курсы завершены",
+      "all_courses_complete": "Все курсы завершены",
+      "sequential": "Завершите каждый курс, чтобы разблокировать следующий.",
+      "unlock_hint": "Каждый курс разблокируется после завершения всех уроков и упражнений в предыдущем курсе.",
+      "unlocks_after": "Разблокируется после",
+      "lessons": "уроков",
+      "exercises": "упражнений",
+      "review": "Обзор",
+      "enroll": "Записаться",
+      "hours": "~{count} ч.",
+      "certificate_on_completion": "Получите сертификат после завершения всех курсов.",
+      "certificate_hint": "Завершите все {count} курсов, чтобы разблокировать и скачать сертификат.",
+      "certificate_earned": "Сертификат получен",
+      "view_certificate": "Просмотреть сертификат"
+    },
+    "admin": {
+      "heading": "Пути обучения",
+      "subtitle": "Сгруппируйте ваши курсы в пошаговые инструкции, которые учащиеся проходят по порядку.",
+      "active_paths": "Активные пути",
+      "enrolled_learners": "Зарегистрированные учащиеся",
+      "completions": "Завершения",
+      "completion_rate": "Процент завершения",
+      "completion": "Завершение",
+      "learners": "учащиеся",
+      "updated": "Обновлено",
+      "search": "Поиск путей…",
+      "filter_all": "Все",
+      "create_path": "Создать путь",
+      "create_course": "Новый курс",
+      "manage": "Управление",
+      "continue_setup": "Продолжить настройку",
+      "new_path_name": "Новый учебный путь",
+      "untitled_path": "Безымянный путь"
+    },
+    "courses_builder": {
+      "heading": "Курсы",
+      "subtitle": "Добавьте курсы и перетащите их, чтобы установить порядок прохождения учащимися.",
+      "count": "{count} курсов в этом пути",
+      "add_course": "Добавить курс",
+      "add_course_picker_label": "Выберите курс для добавления",
+      "no_courses_available": "Больше нет доступных курсов",
+      "empty": "Курсов пока нет — добавьте один, чтобы начать.",
+      "drag_hint": "Перетащите для изменения порядка",
+      "sequential_label": "Разблокировать курсы по порядку",
+      "sequential_description": "Каждый курс остается заблокированным, пока студент не завершит уроки и упражнения предыдущего курса.",
+      "course_lessons": "уроки",
+      "course_exercises": "упражнения",
+      "move_up": "Переместить вверх",
+      "move_down": "Переместить вниз",
+      "remove_course": "Удалить из пути"
+    },
+    "people": {
+      "title": "Люди",
+      "subtitle": "{count} {count, plural, one {студент} few {студентов} many {студентов} other {студентов}} зачислены на этот путь",
+      "info_title": "О регистрации пути",
+      "info_banner": "Добавление студента в этот трек автоматически записывает его на все {count} {count, plural, one {курс} few {курса} many {курсов} other {курса}}. Его удаление прекращает доступ к курсам, предоставленный этим треком, но сохраняет прогресс.",
+      "search_placeholder": "Поиск по имени или адресу электронной почты…",
+      "filter": {
+        "all": "Весь прогресс",
+        "not_started": "Не запущено",
+        "in_progress": "В процессе",
+        "completed": "Завершено"
+      },
+      "table": {
+        "learner": "Студент",
+        "progress": "Прогресс пути",
+        "current_course": "Текущий курс",
+        "enrolled": "Зачислен",
+        "actions": "Действия"
+      },
+      "badge": {
+        "certificate_earned": "Сертификат получен",
+        "not_started": "Не запущено"
+      },
+      "remove": {
+        "title": "Удалить студента",
+        "title_non_student": "Удалить участника",
+        "confirm": "Вы уверены, что хотите удалить пользователя {name} из этого пути обучения? Они сохранят доступ к курсу и прогресс.",
+        "confirm_non_student": "Вы уверены, что хотите удалить {name} из этой траектории? Этот человек потеряет доступ к управлению траекторией.",
+        "cancel": "Отмена",
+        "yes": "Удалить"
+      },
+      "change_role_to_tutor": "Сделать репетитора",
+      "change_role_to_student": "Сделать студентом",
+      "empty": "Пока не зарегистрировано ни одного ученика. Добавьте студентов, чтобы начать.",
+      "no_results": "Ни один студент не соответствует вашему запросу.",
+      "invite": {
+        "title": "Добавьте студентов в путь",
+        "bulk_title": "Пригласить по электронной почте",
+        "bulk_description": "Введите адреса электронной почты, разделенные запятыми или новыми строками.",
+        "bulk_submit": "Добавить студентов"
+      },
+      "add": "Добавить",
+      "last_login_at": "Последний вход",
+      "you": "Вы",
+      "view": "Посмотреть",
+      "delete_profile": "Удалить",
+      "invite_modal": {
+        "loading": "Добавление…",
+        "student_limit_reached": "Вы достигли лимита студентов. Обновите план, чтобы добавить больше студентов.",
+        "invite": "Пригласить репетиторов",
+        "invite_students": "Пригласить студентов",
+        "finish": "Готово",
+        "bulk_enroll_queued": "Регистрация участников ({count}) в фоновом режиме…",
+        "bulk_enroll_success": "Зарегистрировано {enrolled} участников ({invited} приглашено)",
+        "bulk_enroll_partial": "Зарегистрировано {enrolled} участников ({invited} приглашено, {failed} не удалось)",
+        "bulk_enroll_failed": "Фоновая регистрация не удалась.",
+        "bulk_enroll_lost": "Потерян контроль фоновой регистрации",
+        "bulk_enroll_backgrounded": "Регистрация все еще выполняется в фоновом режиме. Обновите Люди, чтобы увидеть результаты."
+      }
+    },
+    "analytics": {
+      "title": "Аналитика",
+      "subtitle": "Как студенты продвигаются по пути.",
+      "stat": {
+        "learners": "Студенты",
+        "active": "Активные ученики",
+        "active_desc": "работал за последние 14 дней",
+        "completion_rate": "Скорость завершения",
+        "completion_desc": "{completed} из {total} завершено",
+        "avg_time": "Среднее время до завершения",
+        "avg_time_desc": "по завершениям",
+        "enrolled_desc": "+{count} в этом месяце",
+        "pending_line": "{count} {count, plural, one {ожидающее приглашение} few {ожидающих приглашения} many {ожидающих приглашений} other {ожидающих приглашений}}",
+        "team_desc": "{count, plural, one {# тьютор в команде траектории} few {# тьютора в команде траектории} many {# тьюторов в команде траектории} other {# тьюторов в команде траектории}}",
+        "avg_time_weeks": "{value} нед.",
+        "avg_time_days": "{value} дн."
+      },
+      "funnel": {
+        "title": "Воронка курса",
+        "subtitle": "Сколько студентов достигли и завершили каждый курс (по порядку).",
+        "completed": "завершено",
+        "in_progress": "в процессе",
+        "drop": "{count} {count, plural, one {студент} few {студентов} many {студентов} other {студентов}} бросили после курса {n}",
+        "biggest_drop": "самый большой провал",
+        "certificates": "{count} {count, plural, one {сертификат выдан} few {сертификата выдано} many {сертификатов выдано} other {сертификатов выдано}}"
+      },
+      "stuck": {
+        "title": "Где студенты застряли",
+        "subtitle": "Уроки и упражнения сейчас блокируют большинство студентов.",
+        "badge": "{count} застряло",
+        "lesson_desc": "{count} {count, plural, one {студент} few {студентов} many {студентов} other {студентов}} остановились на этом уроке.",
+        "exercise_desc": "{count} {count, plural, one {студент} few {студентов} many {студентов} other {студентов}} выполняют это упражнение уже более 2 недель.",
+        "empty": "В настоящее время ни один студент не застрял. Отличный прогресс!",
+        "empty_desc": "Когда студенты застрянут, они появятся здесь.",
+        "lesson_prefix": "Урок:",
+        "exercise_prefix": "Задание:",
+        "showing": "Отображение от {start} до {end} из {total} элементов",
+        "table": {
+          "item": "Элемент",
+          "course": "Курс"
+        }
+      },
+      "students": {
+        "subtitle": "Прогресс каждого студента, текущий курс и дата зачисления.",
+        "courses_completed": "Завершённые курсы",
+        "title": "Обзор прогресса студентов"
+      },
+      "member": {
+        "courses_title": "Курсы по этому пути",
+        "remove": "Удалить с пути",
+        "status": {
+          "not_started": "Не запущено",
+          "in_progress": "В процессе",
+          "completed": "Завершено",
+          "locked": "Заблокировано"
+        },
+        "export": "Экспортировать CSV",
+        "progress_label": "Прогресс пути"
+      },
+      "empty": "Данных пока нет. Зарегистрируйте студентов, и они начнут появляться здесь.",
+      "empty_desc": "Запишите студентов на эту траекторию, и их прогресс появится здесь.",
+      "export": {
+        "status": "Статус"
+      }
+    },
+    "landing_editor": {
+      "heading": "Целевая страница",
+      "subtitle": "Управление тем, что видят посетители на общедоступной странице курса по адресу /path/{slug}.",
+      "headline": "Заголовок",
+      "subheadline": "Подзаголовок",
+      "visitor_access": "Что могут видеть посетители",
+      "access_teaser": "Только анонс",
+      "access_teaser_description": "Описание курса, названия курсов и цена — без подробной информации об уроках.",
+      "access_syllabus": "Полная программа курса",
+      "access_syllabus_description": "Посетители видят каждый курс и его план уроков, но не видят контент.",
+      "access_preview": "Программа курса + предварительные уроки",
+      "access_preview_description": "Полный план курса, а также уроки, отмеченные как предварительные, доступны для бесплатного просмотра.",
+      "show_instructors": "Показать преподавателей",
+      "show_testimonials": "Показать отзывы",
+      "show_faqs": "Показать часто задаваемые вопросы",
+      "preview_public_page": "Предварительный просмотр общедоступной страницы"
+    },
+    "certificate": {
+      "title": "Сертификаты",
+      "awarded_count": "{count, plural, =0 {Сертификаты пока не выданы} =1 {На данный момент выдан 1 сертификат} other {На данный момент выдано # сертификатов}}",
+      "allow": "Разрешить студентам скачать сертификат",
+      "email_message_label": "Сообщение электронной почты",
+      "email_message_placeholder": "например, Поздравляем с завершением пути обучения!",
+      "editor": {
+        "title": "Дизайн сертификата"
+      }
+    },
+    "settings": {
+      "title": "Настройки",
+      "general": {
+        "legend": "Общая информация",
+        "desc": "Основные сведения об этом пути обучения.",
+        "name_label": "Название пути",
+        "name_placeholder": "например, Fullstack веб-разработка",
+        "name_required": "Название пути обязательно",
+        "description_label": "Описание",
+        "description_placeholder": "Краткое описание того, чего достигнут студенты...",
+        "description_required": "Описание обязательно",
+        "link": "Ссылка на путь",
+        "slug_taken": "Эта ссылка уже используется в другом учебном пути.",
+        "generate_link": "Создать новую ссылку",
+        "open_link": "Открыть ссылку в новой вкладке",
+        "copy_link": "Копировать ссылку",
+        "setup_landing_for_link": "Настройте целевую страницу, чтобы получить ссылку на путь"
+      },
+      "cover_image": {
+        "legend": "Обложка",
+        "desc": "Если добавляете обложку, её размер должен быть не менее 280 x 200.",
+        "replace": "Заменить",
+        "reset": "Сбросить",
+        "alt": "Обложка пути"
+      },
+      "welcome_email": {
+        "legend": "Приветственное письмо",
+        "desc": "Настройте письмо, которое студенты получают после записи. Добавьте личную заметку, инструкции или ссылку на живую сессию.",
+        "placeholder": "Напишите приветственное сообщение, которое студенты получат при записи…"
+      },
+      "progression": {
+        "legend": "Продвижение студентов",
+        "desc": "Управляйте доступом студентов ко всем курсам или требуйте прохождения по порядку.",
+        "free": "Свободное — все курсы доступны",
+        "sequential": "Последовательное — завершите предыдущие курсы, чтобы открыть следующий"
+      },
+      "self_enrollment": {
+        "legend": "Студенты могут записываться сами",
+        "access": "Когда выключено, студенты могут присоединиться только по ссылке-приглашению или после добавления через раздел {people}.",
+        "access_people": "Люди",
+        "enabled": "Включено",
+        "disabled": "Отключено"
+      },
+      "publishing": {
+        "legend": "Публикация",
+        "desc": "Сделайте этот путь обучения видимым для студентов.",
+        "published": "Опубликовано",
+        "unpublished": "Неопубликовано"
+      },
+      "danger": {
+        "legend": "Опасная зона",
+        "desc": "Безвозвратно удалить этот путь обучения и все связанные с ним данные.",
+        "delete_button": "Удалить путь обучения",
+        "delete_title": "Удалить путь обучения",
+        "delete_description": "Вы уверены, что хотите удалить \"{name}\"? Это действие нельзя отменить."
+      }
+    },
+    "legacy": {
+      "title": "Учебные программы",
+      "subtitle": "Структурированные программы, на которые вы записаны."
+    },
+    "listing": {
+      "title": "Учебные пути",
+      "subtitle": "Создавайте и управляйте структурированными учебными процессами, которые направляют студентов через несколько курсов.",
+      "create_path": "Создать учебный план",
+      "load_error_title": "Не удалось загрузить пути обучения.",
+      "load_more": "Загрузить больше",
+      "toolbar": {
+        "search_placeholder": "Поиск учебных программ…",
+        "grid_view": "Вид сеткой",
+        "list_view": "Списочный вид"
+      },
+      "filters": {
+        "title": "Фильтры",
+        "clear_all": "Очистить все",
+        "group_status": "Статус",
+        "group_enrollment": "Запись на обучение",
+        "group_completion": "Процент завершения",
+        "all": "Все",
+        "published": "Опубликовано",
+        "unpublished": "Неопубликовано",
+        "no_learners": "Пока нет студентов",
+        "enrollment_1_49": "1–49",
+        "enrollment_50_plus": "50+",
+        "low": "Низкий (менее 25%)",
+        "medium": "Средний (25–75%)",
+        "high": "Высокий (75%+)",
+        "sort_date_created": "Дата создания",
+        "sort_last_updated_at": "Последнее обновление:",
+        "sort_published": "Опубликовано",
+        "sort_courses": "Курсы"
+      },
+      "card": {
+        "courses_count": "{count} {count, plural, one {курс} few {курса} many {курсов} other {курсов}}",
+        "learners_count": "{count} {count, plural, one {студент} few {студентов} many {студентов} other {студентов}}"
+      },
+      "empty": {
+        "title": "Создайте свой первый учебный план",
+        "description": "Объедините несколько курсов в упорядоченную последовательность с отслеживанием этапов, ограничением доступа и, при необходимости, сертификатом о завершении.",
+        "create_path": "Создать учебный план",
+        "no_matches_title": "Ни один путь обучения не соответствует вашим активным фильтрам.",
+        "no_matches_description": "Попробуйте очистить фильтры или изменить поисковый запрос.",
+        "finish": "Финиш"
+      }
+    },
+    "hub": {
+      "placeholder_title": "Предварительный просмотр пути обучения",
+      "placeholder_description": "Полный опыт обучения находится в LMS. Откройте «Мое обучение», чтобы продолжить этот путь."
+    },
+    "not_permitted": {
+      "header": "Нет разрешения",
+      "body": "К сожалению, у вас нет доступа к этому пути обучения.",
+      "button": "Иди домой"
+    },
+    "builder": {
+      "title": "Курсы",
+      "subtitle": "Добавьте курсы и перетащите их, чтобы установить порядок прохождения.",
+      "empty_title": "На этом пути обучения пока нет курсов",
+      "empty_description": "Добавьте курсы, чтобы помочь студентам пройти структурированную последовательность. Начните с нажатия кнопки «Добавить».",
+      "unlock_rule_title": "Разблокировка курсов по порядку",
+      "unlock_rule_desc": "Каждый курс остается заблокированным, пока студент не завершит уроки и упражнения предыдущего курса. Отключите блокировку, чтобы разрешить любой порядок.",
+      "drag_hint": "Перетащите для изменения порядка",
+      "lessons_count": "{count} {count, plural, one {урок} few {урока} many {уроков} other {уроков}}",
+      "exercises_count": "{count} {count, plural, one {упражнение} few {упражнения} many {упражнений} other {упражнений}}",
+      "open_course": "Открыть курс",
+      "remove_course": "Удалить из пути",
+      "add_course_button": "Добавить курс в путь",
+      "start_reorder": "Изменить порядок",
+      "end_reorder": "Завершить изменение порядка"
+    },
+    "setup": {
+      "title": "Настройте свой путь",
+      "subtitle": "Выполните эти шаги, чтобы запустить {name} для ваших студентов.",
+      "summary": "Путь становится активным после того, как курсы заказаны, установлены цены и они установлены в статус «Активно».",
+      "progress": "{completed} из {total} выполнено",
+      "done": "Готово",
+      "launch_title": "{count} {count, plural, one {шаг} few {шага} many {шагов} other {шагов}} осталось для запуска",
+      "launch_desc": "Закажите курсы, установите цену, отредактируйте целевую страницу и активируйте.",
+      "activate_now": "Активировать сейчас",
+      "step_name_title": "Назовите и опишите свой путь",
+      "step_name_desc": "Дайте пути четкое, ориентированное на результат название и краткое описание.",
+      "step_name_action": "Редактировать подробности",
+      "step_courses_title": "Добавить курсы",
+      "step_courses_desc": "Выберите курсы, составляющие этот учебный план.",
+      "step_courses_action": "Добавить курсы",
+      "step_order_title": "Установить порядок прохождения курсов",
+      "step_order_desc": "Перетащите курсы в том порядке, в котором студенты должны их проходить.",
+      "step_order_action": "Установить порядок",
+      "reorder_action": "Изменить порядок",
+      "step_price_title": "Установить цену",
+      "step_price_desc": "Установите цену за курс как за пакет — студенты увидят экономию по сравнению с отдельными курсами.",
+      "step_price_action": "Установить цену",
+      "step_landing_title": "Настроить целевую страницу",
+      "step_landing_desc": "Цели, навыки, преподаватели, отзывы и часто задаваемые вопросы на общедоступной странице курса.",
+      "step_landing_action": "Настроить",
+      "step_publish_title": "Опубликовать путь",
+      "step_publish_desc": "Опубликуйте путь, чтобы он появился на вашей целевой странице и в LMS.",
+      "step_publish_action": "Опубликовать"
+    },
+    "view_path_site": {
+      "unpublished_title": "Опубликуйте свой путь обучения",
+      "unpublished_description": "Вам следует опубликовать этот путь обучения, прежде чем вы сможете увидеть сайт.",
+      "cancel": "Отмена",
+      "publish_path": "Путь публикации"
+    },
+    "workspace": {
+      "finish_setup": "Завершить настройку · {percent}%",
+      "view_path_site": "Посмотреть путь к сайту",
+      "copy_path_url": "Копировать URL-адрес пути",
+      "preview_missing_slug": "Создайте и сохраните фрагмент пути перед предварительным просмотром.",
+      "url_copied": "URL-адрес пути обучения скопирован в буфер обмена.",
+      "publish_path": "Путь публикации",
+      "published": "Схема обучения опубликована",
+      "publish_failed": "Не удалось опубликовать путь обучения.",
+      "not_found_title": "Путь обучения не найден",
+      "not_found_description": "Путь обучения, который вы ищете, не существует или был удален.",
+      "load_failed_title": "Не удалось загрузить этот путь обучения.",
+      "load_failed_description": "Проверьте подключение и повторите попытку.",
+      "back_to_paths": "Вернуться к путям обучения",
+      "loading_title": "Загрузка пути обучения…",
+      "loading_description": "Пожалуйста, подождите, пока мы загружаем данные вашего пути обучения.",
+      "tabs": {
+        "setup": "Настраивать",
+        "courses": "Курсы",
+        "people": "Люди",
+        "analytics": "Аналитика",
+        "landing": "Целевая страница",
+        "certificate": "Сертификаты",
+        "settings": "Настройки"
+      },
+      "coming_soon": {
+        "title": "{tab} — Скоро будет доступно",
+        "description": "Эта вкладка рабочей области будет доступна в Фазе 3. Управление курсами и их настройка полностью функциональны в этом релизе."
+      }
+    },
+    "context_menu": {
+      "open": "Открыть",
+      "share": "Поделиться",
+      "invite": "Пригласить",
+      "delete": "Удалить",
+      "view_as_student": "Посмотреть как студент"
+    },
+    "modals": {
+      "create": {
+        "title": "Создать учебный путь",
+        "name_label": "Название пути",
+        "name_placeholder": "например, Разработка веб-приложений полного цикла",
+        "desc_label": "Описание",
+        "desc_placeholder": "Краткое описание того, чего достигнут студенты...",
+        "cancel": "Отмена",
+        "submit": "Создать учебный план",
+        "failed": "Не удалось создать путь обучения."
+      },
+      "add_courses": {
+        "title": "Добавить курсы в путь",
+        "search_placeholder": "Поиск курсов…",
+        "select_courses": "Выберите курсы",
+        "pagination_status": "Страница {page} из {totalPages}",
+        "no_courses": "Нет доступных курсов для добавления.",
+        "no_matches": "Нет курсов, соответствующих вашему поиску.",
+        "load_failed": "Не удалось загрузить курсы.",
+        "public_course_disabled": "Публичные курсы нельзя добавить в учебный путь",
+        "retry": "Повторить попытку",
+        "cancel": "Отмена",
+        "submit": "Добавить {count} {count, plural, one {курс} few {курса} many {курсов} other {курсов}}",
+        "submitting": "Добавление курсов…"
+      }
+    },
+    "snackbar": {
+      "setup_open_failed": "Не удалось открыть настройки. Попробуйте еще раз.",
+      "created": "Путь обучения создан",
+      "updated": "Схема обучения обновлена.",
+      "deleted": "Путь обучения удален.",
+      "reordered": "Порядок курсов обновлен.",
+      "course_added": "Курс добавлен",
+      "courses_added": "Курсы добавлены",
+      "course_removed": "Курс удален.",
+      "members_add_partial": "{added} добавлен, {invited} приглашен, {notAdded} не удалось добавить",
+      "member_removed": "Студент удален из пути",
+      "member_role_updated": "Роль участника обновлена",
+      "tutor_removed": "Тьютор удалён из траектории",
+      "certificate_saved": "Настройки сертификата сохранены",
+      "landing_saved": "Целевая страница обновлена",
+      "landing_save_failed": "Не удалось сохранить целевую страницу",
+      "link_generated": "Ссылка-приглашение создана и скопирована в буфер обмена",
+      "settings_saved": "Настройки пути обучения обновлены",
+      "delete_failed": "Не удалось удалить путь обучения."
+    },
+    "landing": {
+      "page_builder": "Конструктор страниц",
+      "display_section": "Отображать раздел",
+      "header": {
+        "title_placeholder": "например, Fullstack веб-разработка",
+        "description_placeholder": "Подробный обзор того, чего достигнут студенты...",
+        "title": "Шапка",
+        "title_label": "Заголовок",
+        "description_label": "Описание"
+      },
+      "hero": {
+        "title": "Главный баннер",
+        "headline": "Заголовок",
+        "headline_placeholder": "например, Станьте ведущим fullstack-разработчиком",
+        "subheadline": "Подзаголовок",
+        "subheadline_placeholder": "например, Освойте современный frontend, backend и deployment на реальных проектах."
+      },
+      "access": {
+        "title": "Доступ для посетителей",
+        "description": "Определяет объем контента, доступного незарегистрированным посетителям.",
+        "teaser_title": "Тизер",
+        "teaser_desc": "Показывать только названия курсов и ключевые результаты.",
+        "syllabus_title": "Учебная программа (рекомендуется)",
+        "syllabus_desc": "Показывать полную программу с названиями уроков и значками блокировки.",
+        "preview_title": "Предпросмотр",
+        "preview_desc": "Разрешить посетителям просматривать первый урок каждого курса без регистрации."
+      },
+      "skills": {
+        "title": "Навыки",
+        "help": "Нажмите Enter, чтобы добавить. Они появятся в виде меток на вашей целевой странице.",
+        "placeholder": "например, TypeScript, Docker, PostgreSQL"
+      },
+      "instructors": {
+        "title": "Преподаватели",
+        "role_placeholder": "например, Ведущий преподаватель · Frontend",
+        "default_role": "Преподаватель курса",
+        "untitled": "Преподаватель без названия",
+        "add": "Добавить преподавателя",
+        "no_tutors_found": "Преподаватели не найдены",
+        "min_one_required": "Требуется хотя бы один преподаватель",
+        "remove": "Удалить преподавателя",
+        "auto_populated_note": "Преподаватели автоматически собираются из курсов этого пути.",
+        "courses_note": "{count, plural, =0 {Курсы пока не добавлены} =1 {Взято из 1 курса этого пути} other {Взято из всех # курсов этого пути}}",
+        "upload": "Логотип преподавателя",
+        "name": "Имя преподавателя",
+        "name_placeholder": "Название вашей компании",
+        "role": "Роль преподавателя",
+        "about": "О преподавателе",
+        "about_placeholder": "Краткая информация о преподавателе",
+        "total": "Количество курсов"
+      },
+      "testimonials": {
+        "title": "Отзывы",
+        "untitled": "Отзыв без названия",
+        "name": "Имя",
+        "role": "Роль / Должность",
+        "quote": "Цитата",
+        "add": "Добавить отзыв"
+      },
+      "reviews": {
+        "title": "Оценки",
+        "untitled": "Отзыв без названия",
+        "name_placeholder": "Иван Петров",
+        "avatar_placeholder": "https://...",
+        "avatar_url": "URL изображения аватара",
+        "rating_placeholder": "Необязательно (1-5)",
+        "clear_rating": "Очистить оценку",
+        "description_placeholder": "Этот путь обучения дал мне именно те навыки и уверенность, которые были нужны.",
+        "add_reviews": "Добавить отзывы",
+        "fullname": "Полное имя",
+        "description": "Описание",
+        "rating": "Оценка"
+      },
+      "faqs": {
+        "title": "Часто задаваемые вопросы",
+        "untitled": "Вопрос без названия",
+        "question": "Вопрос",
+        "question_placeholder": "Что нужно для завершения этого пути?",
+        "answer": "Ответ",
+        "answer_placeholder": "Необходимо завершить все уроки и упражнения в каждом курсе.",
+        "add": "Добавить вопрос"
+      },
+      "preview": "Предпросмотр",
+      "save": "Сохранить",
+      "requirement": {
+        "title": "Требование"
+      },
+      "description": {
+        "title": "Описание"
+      },
+      "goals": {
+        "title": "Цели"
+      },
+      "certificate": {
+        "title": "Сертификат",
+        "upload_template": "Шаблон сертификата"
+      },
+      "pricing": {
+        "title": "Цены",
+        "enable_paid": "Включить платную",
+        "currency": "Валюта",
+        "cost": "Стоимость",
+        "payment": "Платежная ссылка",
+        "payment_required": "Требуется ссылка для оплаты",
+        "payment_invalid_url": "Введите корректный URL",
+        "payment_helper": "Stripe, Lemon Squeezy или любая ссылка для оплаты.",
+        "discount": "Скидка",
+        "no": "Нет",
+        "yes": "Да",
+        "percent": "Процент скидки",
+        "percentage_helper": "В процентах %",
+        "gift_on_completion": "Подарок по завершении",
+        "gift": "О подарке"
+      }
+    },
+    "courses": {
+      "lessons": "Уроки",
+      "exercises": "Упражнения"
+    },
+    "view_as_student": {
+      "title": "Вы будете перенаправлены в LMS для студентов.",
+      "description": "Вы увидите то, что видит студент при записи на этот путь обучения",
+      "copy_link": "Копировать ссылку",
+      "go_to_lms": "Перейти в LMS"
+    },
+    "preview": {
+      "courses_heading": "Курсы этой траектории"
+    }
+  },
+  "verify": {
+    "not_found_title": "Мы не смогли найти этот сертификат",
+    "not_found_subtitle": "Проверьте код, указанный в сертификате, и повторите попытку.",
+    "not_found_hint": "Коды состоят из 8 символов и не чувствительны к регистру. Они никогда не содержат букв I, L, O или цифр 0, 1.",
+    "valid_title": "Действительный сертификат",
+    "valid_subtitle": "Этот сертификат был выдан {orgName} и действителен в настоящее время.",
+    "expired_title": "Срок действия истек {date}",
+    "expired_subtitle": "Этот сертификат был подлинным, но срок его действия закончился.",
+    "revoked_title": "Отозван {date}",
+    "revoked_subtitle": "{orgName} отозвала этот сертификат. На это больше не следует полагаться.",
+    "certifies_that": "Это удостоверяет, что",
+    "completed": "завершен {courseTitle}",
+    "certificate_fallback": "сертификат",
+    "snackbar_failed": "Не удалось проверить. Пожалуйста, попробуйте еще раз.",
+    "issued_by": "Выдано {orgName}",
+    "issued": "Изданный",
+    "revoked_on": "Отозвано",
+    "expired_on": "Срок действия истек",
+    "expires": "Срок действия истекает",
+    "does_not_expire": "Не истекает",
+    "certificate_code": "Код сертификата",
+    "page_disclaimer": "Эта страница подтверждает, что {orgName} выдала этот сертификат. В нем не говорится, аккредитован ли курс какой-либо внешней организацией.",
+    "verify_title": "Проверка сертификата",
+    "verify_subtitle": "Введите код, напечатанный под QR-кодом сертификата {orgName}, или отсканируйте QR-код, чтобы открыть его страницу напрямую.",
+    "placeholder": "Введите код, например. 7KQM-4XH2",
+    "aria_label": "Код сертификата",
+    "button": "Проверять",
+    "title_valid": "{status} сертификат",
+    "title_not_found": "Сертификат не найден",
+    "title_verify": "Проверка сертификата"
   }
 }

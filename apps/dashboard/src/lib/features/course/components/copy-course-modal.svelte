@@ -27,13 +27,8 @@
     void courseCohortsApi.load(courseId);
   });
 
-  // Sync loading state with modal store
-  $effect(() => {
-    $copyCourseModal.isSaving = courseCloneApi.isLoading;
-  });
-
   async function createCourse() {
-    if ($copyCourseModal.isSaving || courseCloneApi.isLoading) return;
+    if (courseCloneApi.isLoading) return;
 
     await courseCloneApi.clone($copyCourseModal.id, $copyCourseModal.title, $copyCourseModal.description);
   }
@@ -119,7 +114,7 @@
         {/if}
 
         <div class="mt-5 flex flex-row-reverse items-center">
-          <Button type="submit" loading={$copyCourseModal.isSaving}>
+          <Button type="submit" loading={courseCloneApi.isLoading}>
             {$t('courses.copy_course.create_button')}
           </Button>
         </div>

@@ -39,7 +39,9 @@
 
   const railLabels = {
     scrollRailLabel: 'Lesson blocks',
-    goToBlockLabel: (index: number) => `Go to block ${index}`
+    goToBlockLabel: (index: number) => `Go to block ${index}`,
+    itemTitle: (item: { label: string }) => item.label,
+    itemDescription: (item: { title: string }) => item.title
   };
 
   const { Story } = defineMeta({
@@ -74,6 +76,7 @@
       onAdd: { control: false },
       onReorder: { control: false },
       itemTitle: { control: false },
+      itemDescription: { control: false },
       goToBlockLabel: { control: false }
     },
     tags: ['autodocs']

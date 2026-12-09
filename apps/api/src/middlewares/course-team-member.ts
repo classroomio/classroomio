@@ -1,6 +1,6 @@
 import { Context, Next } from 'hono';
 
-import { ErrorCodes } from '@api/utils/errors';
+import { type ApiErrorResponse, ErrorCodes } from '@api/utils/errors';
 import { invalidIdResponse } from '@api/utils/id-validation';
 import { isValidUuid } from '@cio/utils/validation';
 import { isCourseTeamMemberOrOrgAdmin } from '@cio/db/queries/group';
@@ -13,7 +13,7 @@ import { courseMergeLockResponse } from './course-merge-lock';
  * Extracts courseId from request params
  * Rejects writes with 423 while a merge involving the course is queued, running or being undone
  */
-export const courseTeamMemberMiddleware = async (c: Context, next: Next) => {
+export const courseTeamMemberMiddleware = async (c: Context, next: Next): Promise<void | ApiErrorResponse> => {
   try {
     const user = c.get('user');
     if (!user) {

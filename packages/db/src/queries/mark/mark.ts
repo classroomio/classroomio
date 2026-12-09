@@ -1,6 +1,6 @@
 import * as schema from '@db/schema';
 
-import { and, db, eq, inArray, or, sql } from '@db/drizzle';
+import { and, db, eq, inArray, isNotNull, or, sql } from '@db/drizzle';
 
 /**
  * Mark record with fields in camelCase matching database schema convention.
@@ -23,6 +23,7 @@ export interface Mark {
  * @param submittedBy Optional group member ID. When set, only that learner's
  * submissions are joined so other students' scores never leave the database.
  * @param groupIds Optional enrollment groups; only their learners' submissions are joined.
+ * Work left by removed learners (null `submitted_by`) is never joined.
  * @returns Array of mark records
  */
 export async function getMarksByCourseId(courseId: string, submittedBy?: string, groupIds?: string[]): Promise<Mark[]> {
@@ -38,7 +39,7 @@ export async function getMarksByCourseId(courseId: string, submittedBy?: string,
       : undefined;
     const submissionJoin = and(
       eq(schema.exercise.id, schema.submission.exerciseId),
-      submittedBy ? eq(schema.submission.submittedBy, submittedBy) : undefined,
+      submittedBy ? eq(schema.submission.submittedBy, submittedBy) : isNotNull(schema.submission.submittedBy),
       submitterInGroups
     );
 

@@ -11,7 +11,7 @@ import { ROLE } from '@cio/utils/constants';
 
 const shouldRun = Boolean(process.env.TEST_DATABASE_URL);
 
-const MIGRATION_PATH = path.resolve(__dirname, '../../../../../packages/db/src/migrations/0059_course_cohorts.sql');
+const MIGRATION_PATH = path.resolve(__dirname, '../../../../../packages/db/src/migrations/0064_course_cohorts.sql');
 
 class RollbackSignal extends Error {}
 

@@ -1,7 +1,7 @@
 import * as schema from '@db/schema';
 
 import type { TNewQuestionAnswer, TNewSubmission, TQuestionAnswer, TSubmission } from '@db/types';
-import { and, count, db, desc, eq, inArray, sql, type DbOrTxClient } from '@db/drizzle';
+import { and, count, db, desc, eq, inArray, isNotNull, sql, type DbOrTxClient } from '@db/drizzle';
 import {
   enrollmentLink,
   enrollmentOverride,
@@ -52,7 +52,8 @@ export async function hasSubmission(
 }
 
 /**
- * Gets submissions by course ID with full related data (answers, profile, etc.)
+ * Gets submissions by course ID with full related data (answers, profile, etc.).
+ * Skips work left by removed learners, whose `submitted_by` was set to null.
  * @param courseId Course ID
  * @param exerciseId Optional exercise ID filter
  * @param submittedBy Optional group member ID filter
@@ -66,7 +67,7 @@ export async function getSubmissionsByCourseIdWithDetails(
 ) {
   try {
     // Build conditions
-    const conditions = [eq(schema.submission.courseId, courseId)];
+    const conditions = [eq(schema.submission.courseId, courseId), isNotNull(schema.submission.submittedBy)];
 
     if (groupIds) {
       conditions.push(inArray(schema.groupmember.groupId, groupIds));
@@ -128,7 +129,8 @@ export async function getSubmissionsByCourseIdWithDetails(
 }
 
 /**
- * Gets submissions for grading with all related data
+ * Gets submissions for grading with all related data.
+ * Skips work left by removed learners, whose `submitted_by` was set to null.
  * @param courseId Course ID
  * @returns Array of submissions with exercise, lesson, groupmember, profile, questions, and answers
  */
@@ -215,6 +217,7 @@ export async function getSubmissionsForGrading(courseId: string, groupIds?: stri
       .where(
         and(
           eq(schema.submission.courseId, courseId),
+          isNotNull(schema.submission.submittedBy),
           groupIds ? inArray(schema.groupmember.groupId, groupIds) : undefined
         )
       );

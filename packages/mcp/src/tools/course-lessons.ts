@@ -93,7 +93,7 @@ export function registerCourseLessonTools(server: McpServer, apiClient: Classroo
 
   server.tool(
     'get_course_lesson',
-    `Get one lesson with its blocks and the legacy note, slides, videos, documents and translations derived from them; ${COURSE_TEAM_RULE}.`,
+    `Get one lesson with its blocks and the legacy note, slides, videos, documents and translations derived from them. An uploaded video that has finished encoding carries a playbackUrl, an HLS manifest URL valid for 4 hours that a player can load without cookies; ${COURSE_TEAM_RULE}.`,
     shape(ZCourseLessonToolInput),
     READ_ONLY,
     async (args) => {

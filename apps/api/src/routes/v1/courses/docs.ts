@@ -1,6 +1,9 @@
 import {
+  ZPublicApiCertificateActionResponse,
+  ZPublicApiCertificateDetailResponse,
   ZPublicApiCertificateSettingsResponse,
-  ZPublicApiIssuedCertificateListItemResponse
+  ZPublicApiIssuedCertificateListItemResponse,
+  ZPublicApiVerifyResultResponse
 } from '@cio/utils/validation/public-api';
 import { itemResponse, paginatedResponse } from '@api/utils/openapi/responses';
 
@@ -90,8 +93,24 @@ export const CertificateFileResponse = {
   }
 };
 
+export const VerifyResultResponse = itemResponse(ZPublicApiVerifyResultResponse);
+
+export const CertificateDetailResponse = itemResponse(ZPublicApiCertificateDetailResponse);
+
+export const CertificateActionResponse = itemResponse(ZPublicApiCertificateActionResponse);
+
 export const LIVE_EDIT_NOTE = 'Applies immediately, even on published courses; past submissions are not regraded.';
 
 export const studentWorkConflictResponse = {
   description: 'Students have submissions or lesson completions here; pass force=true to delete them too'
+};
+
+const ACTIVITY_PLAN = 'the plan has no SCORM (UPGRADE_REQUIRED)';
+
+export const activityForbiddenResponses = {
+  read: forbidden('course:read', TEAM_FORBIDDEN),
+  resultsRead: forbidden('course:member:read', TEAM_FORBIDDEN),
+  resultsWrite: forbidden('course:member:write', TEAM_FORBIDDEN),
+  write: forbidden('course:write', TEAM_FORBIDDEN),
+  writeWithPlan: forbidden('course:write', `${TEAM_FORBIDDEN}, or ${ACTIVITY_PLAN}`)
 };

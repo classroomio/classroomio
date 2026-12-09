@@ -18,7 +18,9 @@
     DEFAULT_COURSE_LIST_NEXT,
     mergeCourseListSearchParams,
     parseCourseListFilters,
+    type CourseFormatFilter,
     type CourseListFilters,
+    type PricingFilter,
     type PublishedStatusFilter
   } from '$features/course/utils/course-list-filters';
   import { browser } from '$app/environment';
@@ -41,13 +43,20 @@
   let selectedOrder = $state<CourseSortOrder>(DEFAULT_SORT_ORDER);
   let selectedTags = $state<string[]>([]);
   let courseType = $state<string>('all');
+  let courseFormat = $state<CourseFormatFilter>('all');
   let publishedStatus = $state<PublishedStatusFilter>('all');
+  let pricing = $state<PricingFilter>('all');
 
   const courseTypeOptions = $derived([
     { value: 'SELF_PACED', label: $t('new_course_modal.self_paced_label') },
     { value: 'LIVE_CLASS', label: $t('new_course_modal.live_class_label') },
     { value: 'COMPLIANCE', label: $t('new_course_modal.compliance_label') },
     { value: 'PUBLIC', label: $t('new_course_modal.public_label') }
+  ]);
+
+  const courseFormatOptions = $derived([
+    { value: 'standard' as const, label: $t('widgets.filter.format_standard') },
+    { value: 'single_activity' as const, label: $t('widgets.filter.format_scorm') }
   ]);
 
   let hasInitializedFilters = $state(false);
@@ -57,7 +66,12 @@
 
   const filtersFromUrl = $derived(parseCourseListFilters(page.url.searchParams));
   const listIsUnfiltered = $derived(
-    !searchValue.trim() && selectedTags.length === 0 && courseType === 'all' && publishedStatus === 'all'
+    !searchValue.trim() &&
+      selectedTags.length === 0 &&
+      courseType === 'all' &&
+      courseFormat === 'all' &&
+      publishedStatus === 'all' &&
+      pricing === 'all'
   );
   const hasMoreCourses = $derived(data.pagination?.hasMore ?? false);
 
@@ -73,7 +87,9 @@
     selectedOrder = filters.order;
     selectedTags = filters.tags;
     courseType = filters.courseType;
+    courseFormat = filters.courseFormat;
     publishedStatus = filters.publishedStatus;
+    pricing = filters.pricing;
   }
 
   async function navigateCourseFilters(
@@ -140,9 +156,11 @@
     const tagsChanged = selectedTags.join(',') !== urlFilters.tags.join(',');
     const sortChanged = sortKey !== urlFilters.sortKey || selectedOrder !== urlFilters.order;
     const typeChanged = courseType !== urlFilters.courseType;
+    const formatChanged = courseFormat !== urlFilters.courseFormat;
     const statusChanged = publishedStatus !== urlFilters.publishedStatus;
+    const pricingChanged = pricing !== urlFilters.pricing;
 
-    if (!tagsChanged && !sortChanged && !typeChanged && !statusChanged) {
+    if (!tagsChanged && !sortChanged && !typeChanged && !formatChanged && !statusChanged && !pricingChanged) {
       return;
     }
 
@@ -154,7 +172,9 @@
       sortKey,
       order: selectedOrder,
       courseType,
-      publishedStatus
+      courseFormat,
+      publishedStatus,
+      pricing
     });
   });
 
@@ -267,8 +287,11 @@
               bind:sortKey
               bind:selectedOrder
               bind:courseType
+              bind:courseFormat
               bind:publishedStatus
+              bind:pricing
               {courseTypeOptions}
+              {courseFormatOptions}
               {selectedTags}
               tagGroups={data.tagGroups}
               {isFiltering}

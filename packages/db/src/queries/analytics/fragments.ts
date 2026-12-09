@@ -555,6 +555,7 @@ function studentCtes(context: AnalyticsCompileContext): SQL {
         SELECT MAX(le.logged_in_at) AS last_login_at, MAX(le.logged_in_date) AS last_login_date
         FROM analytics_login_events le
         WHERE le.user_id = core.profile_id
+          AND le.organization_id = ${context.scope.orgId}
       ) login ON true
     ),
     student_flagged AS (
@@ -881,7 +882,8 @@ function assessmentCtes(context: AnalyticsCompileContext): SQL {
     login_event_day AS (
       SELECT DISTINCT le.user_id, le.logged_in_date
       FROM analytics_login_events le
-      WHERE le.logged_in_date >= CURRENT_DATE - ${context.loginWindowDays - 1}::int
+      WHERE le.organization_id = ${context.scope.orgId}
+        AND le.logged_in_date >= CURRENT_DATE - ${context.loginWindowDays - 1}::int
     ),
     login_day_row AS (
       SELECT

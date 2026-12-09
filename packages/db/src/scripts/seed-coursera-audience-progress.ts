@@ -355,11 +355,12 @@ async function seedAvatars() {
 }
 
 async function seedLoginEvents() {
-  const rows: Array<{ userId: string; loggedInAt: string; loggedInDate: string }> = [];
+  const rows: Array<{ userId: string; organizationId: string; loggedInAt: string; loggedInDate: string }> = [];
   for (const student of STUDENTS) {
     if (student.lastLoginDaysAgo === null) continue;
     rows.push({
       userId: student.profileId,
+      organizationId: COURSERA_ORG_ID,
       loggedInAt: isoDaysFromNow(-student.lastLoginDaysAgo),
       loggedInDate: isoDateFromNow(-student.lastLoginDaysAgo)
     });
@@ -369,9 +370,12 @@ async function seedLoginEvents() {
     .select({ userId: analyticsLoginEvents.userId, loggedInDate: analyticsLoginEvents.loggedInDate })
     .from(analyticsLoginEvents)
     .where(
-      inArray(
-        analyticsLoginEvents.userId,
-        STUDENTS.map((s) => s.profileId)
+      and(
+        eq(analyticsLoginEvents.organizationId, COURSERA_ORG_ID),
+        inArray(
+          analyticsLoginEvents.userId,
+          STUDENTS.map((s) => s.profileId)
+        )
       )
     );
   const existingKeys = new Set(existing.map((row) => `${row.userId}-${row.loggedInDate}`));

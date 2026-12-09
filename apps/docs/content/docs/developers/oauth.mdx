@@ -109,13 +109,14 @@ Tokens carry the same scopes as automation keys. `public_api:*` is never granted
 | Certificates          | `course:certificate:read`, `course:certificate:write`                  |
 | Submissions and marks | `course:submission:read`, `course:submission:write`                    |
 | Cohorts               | `cohort:read`, `cohort:write`                                          |
+| Learning paths        | `learning_path:read`, `learning_path:write`                            |
 | Audience              | `audience:read`, `audience:write`                                      |
 | Team                  | `team:read`, `team:write`                                              |
 | Workspace             | `organization:read`, `organization:write`, `organization:domain:write` |
 | Analytics and media   | `analytics:read`, `media:write`                                        |
 | Webhook subscriptions | `webhook:subscription:read`, `webhook:subscription:write`              |
 
-`analytics:read` covers everything under Analytics in the dashboard (Academy, Marketing, Compliance), the organization overview, and student analytics. Which of those a caller can read still depends on their role in the workspace.
+`analytics:read` covers everything under Analytics in the dashboard (Academy, Marketing, Compliance), the organization overview, and course, cohort, learning path and student analytics. Which of those a caller can read still depends on their role in the workspace.
 
 ## Receive events (REST hooks)
 

@@ -5,6 +5,7 @@ import * as schema from '@db/schema';
 import { count, db, inArray, sql as drizzleSql, type DbOrTxClient } from '@db/drizzle';
 import { getGroupMemberIdByCourseAndProfile } from '@db/queries/group/group';
 import {
+  getCompletedActivityIdsForProfile,
   getCompletedExerciseIdsForMember,
   getCompletedExerciseIdsForProfile,
   getCompletedLessonIdsForMember,
@@ -31,6 +32,9 @@ export type CourseContentItemRow = {
   documentsCount: number | null;
   questionCount: number | null;
   dueBy: string | null;
+  slug: string | null;
+  activityKind: string | null;
+  activityStatus: string | null;
 };
 
 export type CourseContentItemOptions = {
@@ -100,7 +104,10 @@ export async function getCourseContentStructure(
         NULL::int AS "videosCount",
         NULL::int AS "documentsCount",
         NULL::int AS "questionCount",
-        NULL::timestamp AS "dueBy"
+        NULL::timestamp AS "dueBy",
+        NULL::varchar AS "slug",
+        NULL::varchar AS "activityKind",
+        NULL::text AS "activityStatus"
       FROM course_section
       WHERE course_id = ${courseId}
 
@@ -140,7 +147,10 @@ export async function getCourseContentStructure(
           WHERE bp.lesson_id = lesson.id
         ) AS "documentsCount",
         NULL::int AS "questionCount",
-        NULL::timestamp AS "dueBy"
+        NULL::timestamp AS "dueBy",
+        slug AS "slug",
+        NULL::varchar AS "activityKind",
+        NULL::text AS "activityStatus"
       FROM lesson
       WHERE course_id = ${courseId}
 
@@ -170,7 +180,10 @@ export async function getCourseContentStructure(
           FROM question
           WHERE question.exercise_id = exercise.id
         )::int AS "questionCount",
-        exercise.due_by AS "dueBy"
+        exercise.due_by AS "dueBy",
+        exercise.slug AS "slug",
+        NULL::varchar AS "activityKind",
+        NULL::text AS "activityStatus"
       FROM exercise
       WHERE exercise.course_id = ${courseId}
 
@@ -199,11 +212,42 @@ export async function getCourseContentStructure(
           FROM question
           WHERE question.exercise_id = exercise.id
         )::int AS "questionCount",
-        exercise.due_by AS "dueBy"
+        exercise.due_by AS "dueBy",
+        exercise.slug AS "slug",
+        NULL::varchar AS "activityKind",
+        NULL::text AS "activityStatus"
       FROM exercise
       JOIN lesson ON lesson.id = exercise.lesson_id
       WHERE (exercise.course_id IS NULL OR exercise.course_id <> ${courseId})
         AND lesson.course_id = ${courseId}
+
+      UNION ALL
+
+      SELECT
+        course_activity.id,
+        ${ContentType.Activity}::text AS type,
+        course_activity.title,
+        course_activity."order",
+        course_activity.created_at AS "createdAt",
+        course_activity.section_id AS "sectionId",
+        course_activity.is_unlocked AS "isUnlocked",
+        false AS "isComplete",
+        NULL::text AS "completionPolicy",
+        NULL::timestamptz AS "lessonAt",
+        NULL::text AS "callUrl",
+        NULL::int AS "sessionDurationMinutes",
+        NULL::text AS "recordingUrl",
+        NULL::boolean AS "hasNoteContent",
+        NULL::boolean AS "hasSlideContent",
+        NULL::int AS "videosCount",
+        NULL::int AS "documentsCount",
+        NULL::int AS "questionCount",
+        NULL::timestamp AS "dueBy",
+        course_activity.slug AS "slug",
+        course_activity.kind::varchar AS "activityKind",
+        NULL::text AS "activityStatus"
+      FROM course_activity
+      WHERE course_activity.course_id = ${courseId}
     `);
 
     const rows = result.map((row) => row as CourseContentItemRow);
@@ -248,15 +292,17 @@ export async function getCourseContentItems(
   }
 
   const groupMemberId = await getGroupMemberIdByCourseAndProfile(courseId, profileId);
-  const [completedLessonIds, completedExerciseIds] = await Promise.all(
+  const [completedLessonIds, completedExerciseIds, completedActivityIds] = await Promise.all(
     groupMemberId
       ? [
           getCompletedLessonIdsForMember(courseId, { groupMemberId, profileId }, dbClient),
-          getCompletedExerciseIdsForMember(courseId, groupMemberId)
+          getCompletedExerciseIdsForMember(courseId, groupMemberId),
+          getCompletedActivityIdsForProfile(courseId, profileId)
         ]
       : [
           getCompletedLessonIdsForProfile(courseId, profileId, dbClient),
-          getCompletedExerciseIdsForProfile(courseId, profileId, dbClient)
+          getCompletedExerciseIdsForProfile(courseId, profileId, dbClient),
+          getCompletedActivityIdsForProfile(courseId, profileId)
         ]
   );
 
@@ -269,6 +315,10 @@ export async function getCourseContentItems(
       return { ...item, isComplete: completedExerciseIds.has(item.id) };
     }
 
+    if (item.type === ContentType.Activity) {
+      return { ...item, isComplete: completedActivityIds.has(item.id) };
+    }
+
     return item;
   });
 }
@@ -277,8 +327,14 @@ export async function getCourseContentItems(
 export async function countContentStudentWork(
   lessonIds: string[],
   exerciseIds: string[],
+  activityIds: string[],
   dbClient: DbOrTxClient = db
-): Promise<{ submissions: number; lessonCompletions: number }> {
+): Promise<{
+  submissions: number;
+  lessonCompletions: number;
+  activityCompletions: number;
+  activityAttempts: number;
+}> {
   try {
     const [submissionRow] =
       exerciseIds.length > 0
@@ -294,8 +350,27 @@ export async function countContentStudentWork(
             .from(schema.lessonCompletion)
             .where(inArray(schema.lessonCompletion.lessonId, lessonIds))
         : [{ total: 0 }];
+    const [activityCompletionRow] =
+      activityIds.length > 0
+        ? await dbClient
+            .select({ total: count() })
+            .from(schema.activityCompletion)
+            .where(inArray(schema.activityCompletion.activityId, activityIds))
+        : [{ total: 0 }];
+    const [activityAttemptRow] =
+      activityIds.length > 0
+        ? await dbClient
+            .select({ total: count() })
+            .from(schema.scormAttempt)
+            .where(inArray(schema.scormAttempt.activityId, activityIds))
+        : [{ total: 0 }];
 
-    return { submissions: submissionRow?.total ?? 0, lessonCompletions: completionRow?.total ?? 0 };
+    return {
+      submissions: submissionRow?.total ?? 0,
+      lessonCompletions: completionRow?.total ?? 0,
+      activityCompletions: activityCompletionRow?.total ?? 0,
+      activityAttempts: activityAttemptRow?.total ?? 0
+    };
   } catch (error) {
     console.error('countContentStudentWork error:', error);
     throw new Error(`Failed to count student work: ${error instanceof Error ? error.message : 'Unknown error'}`);

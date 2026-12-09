@@ -4,6 +4,7 @@ export const ROUTE = {
   LMS_HOME: '/home',
   ONBOARDING: '/onboarding',
   COURSES: '/courses',
+  LEARNING_PATHS: '/learning-paths',
   PAGES: '/pages',
   COURSE: '/course',
   LOGIN: '/login',
@@ -19,6 +20,7 @@ export const ROUTE = {
   LOGOUT: '/logout',
   AUTH_FAILED: '/auth-failed',
   VERIFY_EMAIL_ERROR: '/verify-email-error',
+  VERIFY_CERTIFICATE: '/verify',
   OAUTH: '/oauth'
 };
 
@@ -35,8 +37,12 @@ export const PUBLIC_ROUTES = [
   `^${ROUTE.COURSE}/[^/]+(/enroll)?/?$`,
   `^${ROUTE.COURSE}/[^/]+/lesson/.*`,
   `^${ROUTE.COURSES}/?$`,
+  `^${ROUTE.LEARNING_PATHS}/?$`,
+  `^${ROUTE.LEARNING_PATHS}/[^/]+/?$`,
+  `^${ROUTE.LEARNING_PATHS}/[^/]+/enroll/?$`,
   '/404',
   `^${ROUTE.VERIFY_EMAIL_ERROR}$`,
+  `^${ROUTE.VERIFY_CERTIFICATE}/?$`,
   ROUTE.AUTH_FAILED,
   '^/csp-report$'
 ];

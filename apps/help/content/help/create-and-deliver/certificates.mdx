@@ -92,13 +92,21 @@ use **Signature image** to upload a signature graphic. You can enable a second s
 
 Set a **Certificate ID format** so every issued certificate carries a unique, verifiable reference.
 
+### 4. Make certificates verifiable (paid plans)
+
+Paid plans add a printed verification code (`XXXX-XXXX`), a QR code that opens `https://<your domain>/verify?code=XXXX-XXXX`, and an expiration rule.
+
+- In **Customize design**, use **QR Code position** to pick the corner for the QR block; each template keeps its own position. The **Preview as** bar under the certificate shows the **Valid**, **Expired** and **Revoked** states.
+- In **Certificates > Settings → Validity**, turn on **Certificates expire** and set how many months after issue they expire (1–120, default 12). Leave it off for certificates that never expire. Certificates issued from then on use the new rule; existing certificates are not changed. Compliance courses use the retake interval instead and show a note in place of this control. Expiry flips the public status the moment `expiresAt` passes, with no job lag.
+- The verification URL uses your verified custom domain when present, otherwise `https://<siteName>.myclassroomio.com/verify?code=XXXX-XXXX`. Certificates printed before you connected a custom domain keep working on the `myclassroomio.com` address.
+
 :::info
 Certificates are generated from the course's current design when downloaded. Later design and signature changes also affect new downloads for students who earned certificates earlier.
 :::
 
 ## What students see
 
-Once a student meets all the configured requirements, their certificate appears in the **Certificates** tab when they open the course in the LMS. They can view and download it from there.
+Once a student meets all the configured requirements, their certificate appears in the **Certificates** tab when they open the course in the LMS. They can view and download it from there. On paid plans the downloaded certificate carries the verification code and QR code, and the tab tells the student when their certificate is **Expired** or **Revoked**; a revoked certificate cannot be downloaded. Anyone can check a code at `https://<your domain>/verify?code=XXXX-XXXX` or by scanning the QR; the page shows recipient, course, org, dates and status without requiring login, and never reveals the learner's email or the revoke reason.
 
 ![Student certificate view with download buttons](/help/certificates-student-download.webp)
 

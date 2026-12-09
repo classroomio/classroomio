@@ -13,10 +13,11 @@ import {
   getActiveOrganizationApiKeyByHash,
   getOrganizationApiKeyById,
   listOrganizationApiKeys,
+  isUserOrgAdmin,
   rotateOrganizationApiKeyIfActive,
   updateOrganizationApiKey
 } from '@cio/db/queries/organization';
-import { assertOrganizationAutomationKeyCreationAllowed } from './automation-usage';
+import { assertOrganizationAutomationKeyCreationAllowed, assertPublicApiAllowed } from './automation-usage';
 
 /**
  * Scopes a newly created key receives. Exported so the scope-backfill migrations
@@ -48,7 +49,9 @@ export const DEFAULT_SCOPES: Record<TOrganizationApiKeyType, TOrganizationApiKey
     'team:write',
     'organization:read',
     'organization:write',
-    'organization:domain:write'
+    'organization:domain:write',
+    'learning_path:read',
+    'learning_path:write'
   ],
   api: ['public_api:*'],
   zapier: ['public_api:*']
@@ -218,6 +221,15 @@ export async function authenticateOrganizationApiKeyService(rawSecret: string): 
 
   if (isExpired(key.expiresAt ?? null)) {
     throw new AppError('Organization API key has expired', ErrorCodes.UNAUTHORIZED, 401);
+  }
+
+  const creatorIsAdmin = await isUserOrgAdmin(key.organizationId, key.createdByProfileId);
+  if (!creatorIsAdmin) {
+    throw new AppError('Organization API key owner is no longer an admin', ErrorCodes.UNAUTHORIZED, 401);
+  }
+
+  if (key.type === 'api') {
+    await assertPublicApiAllowed(key.organizationId);
   }
 
   return key;

@@ -11,7 +11,8 @@ routes = [
   { pattern = "myclassroomio.com/*", zone_name = "myclassroomio.com" },
   { pattern = "app.classroomio.com/*", zone_name = "classroomio.com" },
   { pattern = "embed.classroomio.com/*", zone_name = "classroomio.com" },
-  { pattern = "mcp.classroomio.com/*", zone_name = "classroomio.com" }
+  { pattern = "mcp.classroomio.com/*", zone_name = "classroomio.com" },
+  { pattern = "*.classroomiousercontent.com/*", zone_name = "classroomiousercontent.com" }
 ]
 
 # Override per environment. Both values are the `.onrender.com` hostnames
@@ -26,6 +27,7 @@ EMBED_HOST = "embed.classroomio.com"
 ADMIN_HOST = "app.classroomio.com"
 MCP_HOST = "mcp.classroomio.com"
 API_URL = "https://api.classroomio.com"
+SCORM_CONTENT_DOMAIN = "classroomiousercontent.com"
 
 # R2 bucket binding so /hls/* can stream segments directly from Cloudflare,
 # bypassing Render. The bucket name matches the storage config in
@@ -39,9 +41,22 @@ bucket_name = "videos"
 binding = "ASSETS_BUCKET"
 bucket_name = "assets"
 
+# Private SCORM package files (extracted per version under `{prefix}/...`).
+# Created by the activity-package worker. The bucket stays private;
+# the Worker reads it after verifying the per-version content token.
+# Set OBJECT_STORAGE_BUCKET_SCORM at deploy time to override this name.
+# Pass the same value used by the API and jobs services when deploying.
+[[r2_buckets]]
+binding = "SCORM_BUCKET"
+bucket_name = "scorm-content"
+
 # HLS_SIGNING_SECRET is set via `wrangler secret put HLS_SIGNING_SECRET` —
 # never commit it. The same value must be set as HLS_SIGNING_SECRET on the
 # API (Render env) so the cookie minted by the API verifies on the Worker.
+
+# ACTIVITY_SIGNING_SECRET is set via `wrangler secret put ACTIVITY_SIGNING_SECRET` —
+# never commit it. The same value must be set as ACTIVITY_SIGNING_SECRET on the
+# API so content tokens minted by the API verify on the Worker.
 
 [observability]
 enabled = true

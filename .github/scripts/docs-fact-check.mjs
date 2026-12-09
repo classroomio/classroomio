@@ -6,6 +6,7 @@ import { posix, resolve, sep } from 'node:path';
 const marker = '<!-- classroomio-docs-fact-check -->';
 const checkedShaPattern = /<!-- classroomio-docs-fact-check-sha:([0-9a-f]{40}) -->/;
 const botLogin = 'github-actions[bot]';
+const skipLabel = 'skip-docs-fact-check';
 const resolveOnly = process.argv.includes('--resolve-only');
 const repository = process.env.GITHUB_REPOSITORY;
 const token = process.env.GITHUB_TOKEN;
@@ -819,6 +820,9 @@ async function reviewPullRequest(pullRequest, replyContext) {
 async function main() {
   const pullRequestNumber = event.pull_request?.number ?? event.number;
   const pullRequest = await githubRequest(`/pulls/${pullRequestNumber}`);
+
+  if (pullRequest.labels.some((label) => label.name === skipLabel)) return;
+
   const replyContext = await getReplyContext(pullRequest);
 
   if (replyContext === false) return;

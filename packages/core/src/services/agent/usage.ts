@@ -6,22 +6,15 @@ import {
   getMonthlyTokenUsage,
   getOrgCreditBalance,
   insertTokenUsageAndDrainCredits,
-  summarizePurchases,
-  upsertCreditBalance
+  summarizePurchases
 } from '@cio/db/queries/agent';
 import type { UsageLeaderboardRow } from '@cio/db/queries/agent';
 import { getActiveOrganizationPlan } from '@cio/db/queries/organization';
 
 import { AppError } from '@cio/utils/errors';
+import { startOfCurrentMonthUtc as startOfCurrentMonth } from '@cio/utils/functions';
+
 import { capturePlanLimitReached } from '../posthog';
-
-function startOfCurrentMonth(): Date {
-  const date = new Date();
-  date.setDate(1);
-  date.setHours(0, 0, 0, 0);
-
-  return date;
-}
 
 // ─── Plan-Based Token Allowances ─────────────────────────────────────────────
 
@@ -265,14 +258,4 @@ export async function getDetailedUsage(orgId: string) {
   ]);
 
   return { ...balance, history, requestsThisMonth };
-}
-
-// ─── Credit Purchases ────────────────────────────────────────────────────────
-
-export async function addCredits(orgId: string, amount: number): Promise<number> {
-  if (amount <= 0) {
-    throw new AppError('Credit amount must be positive', 'INVALID_CREDIT_AMOUNT', 400);
-  }
-
-  return upsertCreditBalance(orgId, amount);
 }

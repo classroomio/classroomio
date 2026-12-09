@@ -498,13 +498,26 @@ describe.skipIf(!hasDatabase)('analytics metrics against the database', () => {
     await db.insert(schema.analyticsLoginEvents).values([
       {
         userId: profiles.L1,
+        organizationId: orgAId,
         loggedInAt: new Date().toISOString(),
         loggedInDate: daysAgoDate(0)
       },
       {
         userId: profiles.L2,
+        organizationId: orgAId,
         loggedInAt: isoDaysAgo(3),
         loggedInDate: daysAgoDate(3)
+      },
+      {
+        userId: profiles.L3,
+        organizationId: orgBId,
+        loggedInAt: new Date().toISOString(),
+        loggedInDate: daysAgoDate(0)
+      },
+      {
+        userId: profiles.L4,
+        loggedInAt: new Date().toISOString(),
+        loggedInDate: daysAgoDate(0)
       }
     ]);
 
@@ -821,6 +834,7 @@ describe.skipIf(!hasDatabase)('analytics metrics against the database', () => {
 
     await db.insert(schema.analyticsLoginEvents).values({
       userId: profiles.P1,
+      organizationId: orgPId,
       loggedInAt: new Date().toISOString(),
       loggedInDate: daysAgoDate(0)
     });
@@ -1099,11 +1113,14 @@ describe.skipIf(!hasDatabase)('analytics metrics against the database', () => {
       attendance_pct__value: 0,
       courses_total__value: 1,
       days_since_login__value: null,
+      logged_in_today__value: false,
       is_overdue__value: true,
       status__value: 'at_risk'
     });
     expect(byStudent.get('L4')).toMatchObject({
       courses_total__value: 1,
+      days_since_login__value: null,
+      logged_in_today__value: false,
       is_overdue__value: true,
       status__value: 'at_risk'
     });

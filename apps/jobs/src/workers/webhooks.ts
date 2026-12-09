@@ -9,6 +9,7 @@ import { JOB_NAMES, QUEUE_NAMES, ZDeliverWebhookPayload, createRedisConnection }
 import { errorMessage } from '../utils/cancel';
 import { env } from '../config/env';
 import { log } from '../utils/logger';
+import { registerWorkerShutdown } from '../utils/shutdown';
 
 const concurrency = Number.parseInt(env.WEBHOOK_WORKER_CONCURRENCY ?? '10', 10) || 10;
 const connection = createRedisConnection();
@@ -61,12 +62,8 @@ worker.on('failed', async (job, err) => {
 worker.on('ready', () => log.info('webhook-worker-ready', { concurrency, queue: QUEUE_NAMES.webhooks }));
 worker.on('error', (err) => log.error('webhook-worker-error', { error: errorMessage(err) }));
 
-const shutdown = async (signal: string) => {
-  log.info('webhook-worker-shutdown', { signal });
+registerWorkerShutdown('webhooks', async () => {
+  log.info('webhook-worker-shutdown');
   await worker.close();
   await connection.quit();
-  process.exit(0);
-};
-
-process.on('SIGTERM', () => void shutdown('SIGTERM'));
-process.on('SIGINT', () => void shutdown('SIGINT'));
+});

@@ -36,12 +36,14 @@ import {
 import type { LessonBlock } from '@cio/core/services/block/block-view';
 import { AppError, ErrorCodes } from '@api/utils/errors';
 import { assertAutomationActor, assertCourseTeamAccess, assertLessonInCourse } from '../shared';
+import { withBlockPlaybackUrls } from './playback';
 import { resolveLessonVideos } from './videos';
 
 export function toPublicLessonBlock(block: LessonBlock) {
   const { key: _storageKey, ...data } = block.data as Record<string, unknown> & { key?: string };
+  const content = block.type === 'note' ? { contents: block.contents } : data;
 
-  return { ...block, data };
+  return { ...block, data: content };
 }
 
 function assertSingleAnchor(anchor: { beforePlacementId?: string; afterPlacementId?: string }) {
@@ -148,7 +150,9 @@ export async function listPublicApiLessonBlocksService(
   await assertCourseTeamAccess(orgId, actorId, params.courseId);
   await assertLessonInCourse(params.courseId, params.lessonId);
 
-  return (await getLessonBlocks(params.lessonId)).map(toPublicLessonBlock);
+  const blocks = await Promise.all((await getLessonBlocks(params.lessonId)).map(withBlockPlaybackUrls));
+
+  return blocks.map(toPublicLessonBlock);
 }
 
 export async function createPublicApiLessonBlockService(

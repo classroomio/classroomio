@@ -4,6 +4,8 @@ import type { TLesson, TNewLessonComment, TNewLessonCompletion } from '@cio/db/t
 import type { TCreatedVia } from '@cio/utils/constants/created-via';
 import type { TBlockChangeSource } from '@cio/utils/constants/lesson-version';
 import type { TLessonCreate, TLessonUpdate } from '@cio/utils/validation/lesson';
+import { ContentType } from '@cio/utils/constants';
+import { assertCourseAcceptsContent } from '../course/content';
 import {
   createLessonComment,
   createLessons,
@@ -29,7 +31,11 @@ import {
 } from '@cio/db/queries/lesson';
 import { getGroupMemberIdByCourseAndProfile } from '@cio/db/queries/group';
 import type { TUpdateLessonWatchProgress } from '@cio/utils/validation/lesson';
-import { skipActiveReminderDeliveriesForLesson, touchCourseUpdatedAt } from '@cio/db/queries/course';
+import {
+  getCourseSectionById,
+  skipActiveReminderDeliveriesForLesson,
+  touchCourseUpdatedAt
+} from '@cio/db/queries/course';
 import { deleteAssetUsagesByTarget } from '@cio/db/queries/assets';
 import { listLessonBlockRows } from '@cio/db/queries/block';
 import type { LessonBlock } from '../block/block-view';
@@ -67,6 +73,15 @@ export async function createLesson(
   } = {}
 ): Promise<TLesson> {
   try {
+    await assertCourseAcceptsContent(courseId, ContentType.Lesson);
+
+    if (data.sectionId) {
+      const section = await getCourseSectionById(data.sectionId);
+      if (!section || section.courseId !== courseId) {
+        throw new AppError('Course section not found', ErrorCodes.COURSE_SECTION_NOT_FOUND, 404);
+      }
+    }
+
     const slug = await resolveItemSlug({
       courseId,
       title: data.title,

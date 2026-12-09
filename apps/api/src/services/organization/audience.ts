@@ -1,5 +1,5 @@
 import { emitCohortMemberWebhookEvent, emitOrganizationMemberWebhookEvent } from '@cio/core/services/webhook/emit';
-import { listCohortEnrollmentTargets } from '@api/services/cohort/course-groups';
+import { listCohortCourseGroups, type CohortCourseGroup } from '@api/services/cohort/course-groups';
 import { AppError, ErrorCodes } from '@api/utils/errors';
 import { parseFullnameFromInviteMetadata } from '@api/utils/org';
 import {
@@ -20,10 +20,9 @@ import { buildEmailFromName, buildEmailBranding } from '@cio/email';
 import { enqueueTransactionalEmail, enqueueTransactionalEmails, type EnqueueOutcome } from '@api/services/jobs';
 import { addCohortMembers, getCohortsByOrg, getExistingCohortMembers } from '@cio/db/queries/cohort';
 import {
-  createOrganizationInvite,
   createOrganizationInviteAudits,
-  createOrganizationInvites,
   createOrganizationMembers,
+  getActiveOrganizationInvitesByEmails,
   getOrganizationAudienceMember,
   getLatestOrganizationInviteMetadataByEmails,
   getLatestOrganizationInviteRowByOrgAndEmail,
@@ -33,26 +32,87 @@ import {
   getStudentOrganizationMemberByOrgAndEmail,
   hasActiveOrganizationInviteForEmail,
   hasLapsedStudentInvite,
-  revokeActiveOrganizationInvitesByEmails
+  lockOrganizationInviteEmails,
+  revokeActiveOrganizationInvitesByEmails,
+  revokeOrganizationInvitesByIds
 } from '@cio/db/queries/organization';
 import { emitOrganizationInviteAuditWebhooks, recordOrganizationInviteAudits } from './invite';
-import { getOrgCourseGroups, getOrgCourses } from '@cio/db/queries/course';
+import { getOrgCourseGroups, getOrgCourses, getEnrollOnlyInLearningPathCourses } from '@cio/db/queries/course';
+import {
+  getCourseIdsInPath,
+  getExistingPathMembers,
+  getOrgLearningPathsByIds,
+  listLearningPaths
+} from '@cio/db/queries/learning-path';
+import { enrollProfileInLearningPath } from '@api/services/learning-path/member-management';
+import { sendLearningPathWelcomeEmail } from '@api/services/learning-path/email';
+import { scheduleLearningPathProgressSync } from '@api/services/learning-path/progress-sync-jobs';
 import { updateOrganizationAudienceMember } from '@cio/db/queries/organization';
 
 import { ROLE } from '@cio/utils/constants';
-import crypto from 'node:crypto';
-import { getDashboardBaseUrl } from '@cio/core/config/dashboard-url';
+import { supersedeStudentOrgInvites } from '@cio/core/services/organization/supersede-invites';
+import {
+  membershipKey,
+  parseCohortIdsFromInviteMetadata,
+  parseCourseIdsFromInviteMetadata,
+  parsePathIdsFromInviteMetadata
+} from '@cio/utils/functions';
+import { db, type DbOrTxClient } from '@cio/db/drizzle';
+import { mapWithConcurrency } from '@cio/core/services/learning-path/fanout';
+import { buildOrgInviteLink, getDashboardBaseUrl } from '@cio/core/config/dashboard-url';
 import { assertStudentCapacityOrThrow, getRemainingStudentSeats, notifyStudentMilestone } from './student-limit';
 import type { StudentMilestoneNotification } from './student-limit';
-import { db, type DbOrTxClient } from '@cio/db/drizzle';
+import { ensureCohortCourseGrants } from '@api/services/cohort/cohort';
 import { getProfilesByEmails } from '@cio/db/queries/auth';
+import { recordDirectCourseGrantsBulk } from '@api/services/course/enrollment-grants';
 import { emitComplianceEnrollmentEvents, ensureComplianceEnrollmentRecordsForProfiles } from '../course/compliance';
 import { getWelcomeSessionIcs } from '../course/session-invite';
 import type { TEventSource } from '@cio/core/services/posthog';
 import { captureLearnerInvited, captureLearnersEnrolled } from '@api/services/product-events';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const ORG_INVITE_EXPIRY_MS = 7 * 24 * 60 * 60 * 1000;
+
+/**
+ * Path enrollments run one transaction per pair (org membership, path member, progress cache, course grants), so the
+ * fan-out is bounded to keep large imports from exhausting the DB pool.
+ */
+const PATH_ENROLL_CONCURRENCY = 10;
+
+/**
+ * Courses skipped by bulk assignment because they are enroll-only in a
+ * learning path. Reported so admins can assign the containing path instead.
+ */
+export interface TSkippedPathOnlyCourses {
+  courseIds: string[];
+  courseNames: string[];
+}
+
+const NO_SKIPPED_PATH_ONLY: TSkippedPathOnlyCourses = { courseIds: [], courseNames: [] };
+
+/** Unions skipped path-only course ids and names from several assignment steps. */
+function mergeSkippedPathOnly(...skipped: TSkippedPathOnlyCourses[]): TSkippedPathOnlyCourses {
+  const courseIds = [...new Set(skipped.flatMap((entry) => entry.courseIds))];
+  const courseNames = [...new Set(skipped.flatMap((entry) => entry.courseNames))];
+
+  return { courseIds, courseNames };
+}
+
+/** Splits course ids into those that accept direct enrolment and the path-only ones, which are reported instead. */
+async function splitPathOnlyCourses(courseIds: string[], dbClient: DbOrTxClient = db) {
+  if (courseIds.length === 0) {
+    return { directCourseIds: [], skippedPathOnly: NO_SKIPPED_PATH_ONLY };
+  }
+
+  const pathOnlyCourses = await getEnrollOnlyInLearningPathCourses(courseIds, dbClient);
+  const pathOnlyIds = new Set(pathOnlyCourses.map((course) => course.id));
+  const skippedPathOnly: TSkippedPathOnlyCourses = {
+    courseIds: pathOnlyCourses.map((course) => course.id),
+    courseNames: pathOnlyCourses.map((course) => course.title).filter(Boolean)
+  };
+
+  return { directCourseIds: courseIds.filter((courseId) => !pathOnlyIds.has(courseId)), skippedPathOnly };
+}
+
 function countEnqueuedEmails(outcomes: EnqueueOutcome[], recipients: string[], caller: string): number {
   let sent = 0;
 
@@ -68,21 +128,6 @@ function countEnqueuedEmails(outcomes: EnqueueOutcome[], recipients: string[], c
   return sent;
 }
 
-function hashToken(token: string): string {
-  return crypto.createHash('sha256').update(token).digest('hex');
-}
-
-function generateToken(): string {
-  return crypto.randomBytes(32).toString('base64url');
-}
-
-function buildInviteLink(
-  token: string,
-  org?: { siteName?: string | null; customDomain?: string | null; isCustomDomainVerified?: boolean | null }
-): string {
-  return `${getDashboardBaseUrl(org)}/invite/${encodeURIComponent(token)}`;
-}
-
 function getExpiryLabel(expiresAtIso: string): string {
   return new Date(expiresAtIso).toLocaleString('en-US', {
     dateStyle: 'medium',
@@ -94,12 +139,15 @@ function getExpiryLabel(expiresAtIso: string): string {
 async function resolveCourseIdsAndNamesForImport(orgId: string, data: TImportAudienceMembers) {
   let courseIds: string[] = [];
   let courseNames: string[] = [];
+  // getOrgCourses pages at 20 by default; size each lookup so no course is dropped.
   if (data.allCourses) {
-    const courses = await getOrgCourses({ orgId });
+    const firstPage = await getOrgCourses({ orgId });
+    const courses =
+      firstPage.total > firstPage.items.length ? await getOrgCourses({ orgId, limit: firstPage.total }) : firstPage;
     courseIds = courses.items.map((c) => c.id);
     courseNames = courses.items.map((c) => c.title).filter(Boolean);
   } else if (data.courseIds && data.courseIds.length > 0) {
-    const courses = await getOrgCourses({ orgId, courseIds: data.courseIds });
+    const courses = await getOrgCourses({ orgId, courseIds: data.courseIds, limit: data.courseIds.length });
     courseIds = courses.items.map((c) => c.id);
     courseNames = courses.items.map((c) => c.title).filter(Boolean);
   }
@@ -118,10 +166,33 @@ async function resolveCohortsForImport(orgId: string, data: TImportAudienceMembe
   return [];
 }
 
+async function resolvePathIdsAndNamesForImport(orgId: string, data: TImportAudienceMembers) {
+  let pathIds: string[] = [];
+  let pathNames: string[] = [];
+
+  if (data.allPaths) {
+    const { data: paths } = await listLearningPaths(orgId);
+    pathIds = paths.map((path) => path.id);
+    pathNames = paths.map((path) => path.name).filter(Boolean);
+  } else if (data.pathIds && data.pathIds.length > 0) {
+    const paths = await getOrgLearningPathsByIds(orgId, data.pathIds);
+    pathIds = paths.map((path) => path.id);
+    pathNames = paths.map((path) => path.name).filter(Boolean);
+  }
+
+  return { pathIds, pathNames };
+}
+
 type TAudienceOrganization = NonNullable<Awaited<ReturnType<typeof getOrganizationById>>>;
 type TAudienceCourseGroup = Awaited<ReturnType<typeof getOrgCourseGroups>>[number];
 type TAudienceCohort = Awaited<ReturnType<typeof getCohortsByOrg>>[number];
-type TCohortCourses = Awaited<ReturnType<typeof listCohortEnrollmentTargets>>;
+type TCohortCourses = {
+  courseIds: string[];
+  groupIds: string[];
+  cohortIdByGroupId: Map<string, string>;
+  courseIdsByCohortId: Map<string, string[]>;
+  skippedPathOnly: TSkippedPathOnlyCourses;
+};
 
 type TAudienceEnrolment = {
   orgId: string;
@@ -148,15 +219,49 @@ async function getStudentEmailsByProfileId(
   );
 }
 
-/** Looks up the courses linked to the cohorts on first use and reuses the answer after that. */
+/**
+ * Looks up the courses linked to the cohorts on first use and reuses the answer after that. Path-only courses are
+ * left out and reported, since a cohort cannot grant them.
+ */
 function lazyCohortCourses(cohortIds: string[], dbClient: DbOrTxClient = db): () => Promise<TCohortCourses> {
   let cohortCourses: Promise<TCohortCourses> | undefined;
 
-  return () => (cohortCourses ??= listCohortEnrollmentTargets(cohortIds, ROLE.STUDENT, dbClient));
+  return () =>
+    (cohortCourses ??= (async () => {
+      const courseGroupsByCohort = new Map<string, CohortCourseGroup[]>();
+      for (const cohortId of cohortIds) {
+        courseGroupsByCohort.set(cohortId, await listCohortCourseGroups(cohortId, dbClient));
+      }
+
+      const allCourseIds = [
+        ...new Set([...courseGroupsByCohort.values()].flat().map((courseGroup) => courseGroup.courseId))
+      ];
+      const { directCourseIds, skippedPathOnly } = await splitPathOnlyCourses(allCourseIds, dbClient);
+      const directCourseIdSet = new Set(directCourseIds);
+      const cohortIdByGroupId = new Map<string, string>();
+      const courseIdsByCohortId = new Map<string, string[]>();
+
+      for (const [cohortId, courseGroups] of courseGroupsByCohort) {
+        const allowedGroups = courseGroups.filter((courseGroup) => directCourseIdSet.has(courseGroup.courseId));
+        allowedGroups.forEach((courseGroup) => cohortIdByGroupId.set(courseGroup.groupId, cohortId));
+        courseIdsByCohortId.set(
+          cohortId,
+          allowedGroups.map((courseGroup) => courseGroup.courseId)
+        );
+      }
+
+      return {
+        courseIds: directCourseIds,
+        groupIds: [...cohortIdByGroupId.keys()],
+        cohortIdByGroupId,
+        courseIdsByCohortId,
+        skippedPathOnly
+      };
+    })());
 }
 
 type TAudienceEnrolmentResult = { assigned: number; alreadyEnrolled: number; emailsSent: number };
-type TInviteResult = { created: number; emailsSent: number; emailsFailed: number };
+type TCohortEnrolmentResult = TAudienceEnrolmentResult & { skippedPathOnly: TSkippedPathOnlyCourses };
 
 /** Side effects (webhooks, emails, cache invalidation, analytics) queued inside a transaction and run once it commits. */
 type TAfterCommit = Array<() => unknown>;
@@ -172,8 +277,9 @@ async function runAfterCommit(effects: TAfterCommit) {
 }
 
 /**
- * Writes the group memberships and compliance records in `tx`. Welcome emails, webhooks and stats invalidation go on
- * `afterCommit`; the returned `emailsSent` is filled in when those run.
+ * Writes the group memberships, direct course grants and compliance records in `tx`. Welcome emails, webhooks and
+ * stats invalidation go on `afterCommit`; the returned `emailsSent` is filled in when those run. Callers drop
+ * path-only courses from `courseGroups` first.
  */
 async function enrollAudienceStudentProfilesInCourses(
   enrolment: TAudienceEnrolment,
@@ -197,7 +303,7 @@ async function enrollAudienceStudentProfilesInCourses(
 
   const pairs = validProfiles.flatMap((profileId) => validGroupIds.map((groupId) => ({ groupId, profileId })));
   const existingSet = await getExistingGroupMembers(pairs, tx);
-  const toInsert = pairs.filter((p) => !existingSet.has(`${p.groupId}:${p.profileId}`));
+  const toInsert = pairs.filter((p) => !existingSet.has(membershipKey(p.groupId, p.profileId)));
 
   result.assigned = toInsert.length;
   result.alreadyEnrolled = pairs.length - toInsert.length;
@@ -220,6 +326,16 @@ async function enrollAudienceStudentProfilesInCourses(
   }
 
   if (validProfiles.length > 0) {
+    await recordDirectCourseGrantsBulk(
+      {
+        groupIds: validGroupIds,
+        profileIds: validProfiles,
+        courseIds: courseGroups.map((courseGroup) => courseGroup.courseId),
+        source: 'ORG_AUDIENCE'
+      },
+      tx
+    );
+
     const { createdRecords } = await ensureComplianceEnrollmentRecordsForProfiles(
       courseGroups.map((courseGroup) => courseGroup.courseId),
       validProfiles,
@@ -279,9 +395,14 @@ async function enrollAudienceStudentProfilesInCohorts(
   getCohortCourses: () => Promise<TCohortCourses>,
   tx: DbOrTxClient,
   afterCommit: TAfterCommit
-): Promise<TAudienceEnrolmentResult> {
+): Promise<TCohortEnrolmentResult> {
   const { orgId, organization, shouldSendEmail, source, actorProfileId } = enrolment;
-  const result: TAudienceEnrolmentResult = { assigned: 0, alreadyEnrolled: 0, emailsSent: 0 };
+  const result: TCohortEnrolmentResult = {
+    assigned: 0,
+    alreadyEnrolled: 0,
+    emailsSent: 0,
+    skippedPathOnly: NO_SKIPPED_PATH_ONLY
+  };
 
   if (cohorts.length === 0 || profileIds.length === 0) {
     return result;
@@ -292,7 +413,7 @@ async function enrollAudienceStudentProfilesInCohorts(
   const validProfiles = [...new Set(profileIds)].filter((profileId) => profileEmailMap.has(profileId));
   const pairs = validProfiles.flatMap((profileId) => validCohortIds.map((cohortId) => ({ cohortId, profileId })));
   const existingSet = await getExistingCohortMembers(pairs, tx);
-  const toInsert = pairs.filter((pair) => !existingSet.has(`${pair.cohortId}:${pair.profileId}`));
+  const toInsert = pairs.filter((pair) => !existingSet.has(membershipKey(pair.cohortId, pair.profileId)));
 
   const addedCohortMembers =
     toInsert.length > 0
@@ -329,6 +450,7 @@ async function enrollAudienceStudentProfilesInCohorts(
   // Enrols every assigned profile, not only new memberships, so re-running repairs
   // members added before cohort course enrolment existed.
   const cohortCourses = validProfiles.length > 0 ? await getCohortCourses() : null;
+  result.skippedPathOnly = cohortCourses?.skippedPathOnly ?? NO_SKIPPED_PATH_ONLY;
 
   if (cohortCourses && cohortCourses.courseIds.length > 0) {
     const users = validProfiles.map((profileId) => ({
@@ -347,6 +469,17 @@ async function enrollAudienceStudentProfilesInCohorts(
         () => invalidateOrgStats(orgId),
         () => captureLearnersEnrolled(enrolledMembers, 'cohort', source)
       );
+    }
+
+    // Grants record cohort provenance per cohort so People views can show it. They are idempotent, so re-running
+    // only repairs missing rows.
+    for (const cohortId of validCohortIds) {
+      const courseIdsInCohort = cohortCourses.courseIdsByCohortId.get(cohortId) ?? [];
+      if (courseIdsInCohort.length === 0) continue;
+
+      for (const profileId of validProfiles) {
+        await ensureCohortCourseGrants(cohortId, profileId, undefined, tx, courseIdsInCohort);
+      }
     }
 
     const { createdRecords } = await ensureComplianceEnrollmentRecordsForProfiles(
@@ -394,161 +527,246 @@ async function enrollAudienceStudentProfilesInCohorts(
   return result;
 }
 
+async function enrollAudienceStudentProfilesInPaths(
+  orgId: string,
+  organization: NonNullable<Awaited<ReturnType<typeof getOrganizationById>>>,
+  profileIds: string[],
+  pathIds: string[],
+  shouldSendEmail: boolean
+): Promise<{ assigned: number; alreadyEnrolled: number; emailsSent: number }> {
+  if (pathIds.length === 0 || profileIds.length === 0) {
+    return { assigned: 0, alreadyEnrolled: 0, emailsSent: 0 };
+  }
+
+  const uniqueProfileIds = [...new Set(profileIds)];
+  const orgMembers = await getOrgMembersByProfileIds(orgId, uniqueProfileIds);
+  const studentMembers = orgMembers.filter((member) => member.profileId && member.roleId === ROLE.STUDENT);
+  const validProfileIds = new Set(studentMembers.map((member) => member.profileId!));
+  const profileEmailMap = new Map(
+    studentMembers.filter((member) => member.profileId).map((member) => [member.profileId!, member.email ?? ''])
+  );
+
+  const paths = await getOrgLearningPathsByIds(orgId, pathIds);
+  if (paths.length === 0) {
+    return { assigned: 0, alreadyEnrolled: 0, emailsSent: 0 };
+  }
+
+  const pathById = new Map(paths.map((path) => [path.id, path]));
+  const pathNameById = new Map(paths.map((path) => [path.id, path.name || 'Learning path']));
+  const validProfiles = uniqueProfileIds.filter((profileId) => validProfileIds.has(profileId));
+
+  const pairs = validProfiles.flatMap((profileId) => paths.map((path) => ({ learningPathId: path.id, profileId })));
+
+  const existingSet = await getExistingPathMembers(pairs);
+  const toInsert = pairs.filter((pair) => !existingSet.has(membershipKey(pair.learningPathId, pair.profileId)));
+  const alreadyEnrolled = pairs.length - toInsert.length;
+
+  // Bounded fan-out: pairs are independent (one transaction each) and the
+  // capacity check inside takes the org row lock, so parallel pairs cannot
+  // overshoot quota. Fail-fast like the serial loop it replaces.
+  await mapWithConcurrency(toInsert, PATH_ENROLL_CONCURRENCY, (pair) =>
+    enrollProfileInLearningPath(pathById.get(pair.learningPathId)!, {
+      profileId: pair.profileId,
+      email: profileEmailMap.get(pair.profileId) || undefined,
+      roleId: ROLE.STUDENT
+    })
+  );
+
+  if (toInsert.length > 0) {
+    await invalidateOrgStats(orgId);
+  }
+
+  // Compliance courses track enrollment records for due dates and renewals.
+  // Mirrors the direct/cohort audience flows above: runs after enrollment for
+  // every assigned student; the helper no-ops for non-compliance courses.
+  if (toInsert.length > 0) {
+    const pathCourseIds = (await Promise.all(paths.map((path) => getCourseIdsInPath(path.id)))).flat();
+    await ensureComplianceEnrollmentRecordsForProfiles(pathCourseIds, validProfiles);
+  }
+
+  // Prior work in the paths' courses counts, so an effectively finished path completes now.
+  for (const path of paths) {
+    const enrolledProfileIds = toInsert.filter((pair) => pair.learningPathId === path.id).map((pair) => pair.profileId);
+
+    if (enrolledProfileIds.length > 0) {
+      scheduleLearningPathProgressSync({ pathId: path.id, profileIds: enrolledProfileIds });
+    }
+  }
+
+  let emailsSent = 0;
+  const loginUrl = getDashboardBaseUrl(organization);
+  const branding = buildEmailBranding(organization);
+  const from = buildEmailFromName(`${organization.name} (via ClassroomIO.com)`);
+
+  if (shouldSendEmail && toInsert.length > 0) {
+    await Promise.all(
+      toInsert
+        .filter((pair) => profileEmailMap.get(pair.profileId))
+        .map(async (pair) => {
+          const email = profileEmailMap.get(pair.profileId)!;
+
+          try {
+            const sent = await sendLearningPathWelcomeEmail({
+              organization,
+              learningPath: {
+                id: pair.learningPathId,
+                name: pathNameById.get(pair.learningPathId) || 'Learning path',
+                publicId: pathById.get(pair.learningPathId)?.publicId ?? null,
+                welcomeEmailMessage: pathById.get(pair.learningPathId)?.welcomeEmailMessage
+              },
+              profileId: pair.profileId,
+              email,
+              idempotencyKey: `audience-path-welcome:${pair.learningPathId}:${pair.profileId}`
+            });
+
+            if (sent) {
+              emailsSent++;
+            }
+          } catch (emailError) {
+            console.error(`enrollAudienceStudentProfilesInPaths enqueue error for ${email}:`, emailError);
+          }
+        })
+    );
+  }
+
+  return {
+    assigned: toInsert.length,
+    alreadyEnrolled,
+    emailsSent
+  };
+}
+
+type TStudentOrgInviteBatch = Awaited<ReturnType<typeof supersedeStudentOrgInvites>>;
+
 /**
- * Revokes earlier invites and writes the new invites with their CREATED audits in `tx`. The audit webhooks, the
- * invite emails and their EMAIL_SENT / EMAIL_FAILED audits go on `afterCommit`.
+ * Supersedes pending student invites for `emails` inside the caller's
+ * transaction: earlier pending invites are folded into one merged invite
+ * instead of wiped. Staff invites are left untouched and reported as skipped.
+ * Each invite keeps the name from `fullnamesByEmail`, else the name saved on
+ * the address's latest invite of any status.
  */
-async function createStudentOrgInvitesAndSendEmails(
+async function createStudentOrgInvites(
+  tx: DbOrTxClient,
   input: {
     orgId: string;
-    organization: TAudienceOrganization;
     emails: string[];
     courseIds: string[];
     cohortIds: string[];
-    accessNamesLabel: string | undefined;
+    pathIds: string[];
     invitedByProfileId: string;
-    shouldSendEmail: boolean;
     fullnamesByEmail?: Map<string, string>;
-  },
-  tx: DbOrTxClient,
-  afterCommit: TAfterCommit
-): Promise<TInviteResult> {
-  const {
-    orgId,
-    organization,
-    emails,
-    courseIds,
-    cohortIds,
-    accessNamesLabel,
-    invitedByProfileId,
-    shouldSendEmail,
-    fullnamesByEmail
-  } = input;
-  const result: TInviteResult = { created: emails.length, emailsSent: 0, emailsFailed: 0 };
-
-  if (emails.length === 0) {
-    return result;
+  }
+): Promise<TStudentOrgInviteBatch> {
+  if (input.emails.length === 0) {
+    return { invites: [], skipped: [] };
   }
 
-  await revokeActiveOrganizationInvitesByEmails(orgId, emails, invitedByProfileId, tx);
+  const fullnamesByEmail = new Map(input.fullnamesByEmail);
+  const namelessEmails = input.emails.filter((email) => !fullnamesByEmail.get(email));
+  const previousInvites = await getLatestOrganizationInviteMetadataByEmails(input.orgId, namelessEmails, tx);
 
-  const namelessEmails = emails.filter((email) => !fullnamesByEmail?.get(email));
-  const previousInvites = await getLatestOrganizationInviteMetadataByEmails(orgId, namelessEmails, tx);
-  const previousFullnames = new Map<string, string>();
   for (const previousInvite of previousInvites) {
     const previousFullname = parseFullnameFromInviteMetadata(previousInvite.metadata);
-    if (previousFullname) previousFullnames.set(previousInvite.email.toLowerCase(), previousFullname);
+    const email = previousInvite.email.toLowerCase();
+    if (previousFullname && !fullnamesByEmail.get(email)) fullnamesByEmail.set(email, previousFullname);
   }
 
-  const expiresAt = new Date(Date.now() + ORG_INVITE_EXPIRY_MS).toISOString();
-
-  const inviteInputs = emails.map((email) => {
-    const token = generateToken();
-    const fullname = fullnamesByEmail?.get(email) ?? previousFullnames.get(email);
-
-    return {
-      email,
-      token,
-      row: {
-        organizationId: orgId,
-        roleId: ROLE.STUDENT,
-        email,
-        tokenHash: hashToken(token),
-        createdByProfileId: invitedByProfileId,
-        expiresAt,
-        isRevoked: false,
-        metadata: {
-          source: 'AUDIENCE_IMPORT',
-          courseIds: courseIds.length > 0 ? courseIds : undefined,
-          cohortIds: cohortIds.length > 0 ? cohortIds : undefined,
-          fullname
-        }
-      }
-    };
+  return supersedeStudentOrgInvites(tx, {
+    orgId: input.orgId,
+    emails: input.emails,
+    actorProfileId: input.invitedByProfileId,
+    source: 'AUDIENCE_IMPORT',
+    add: { courseIds: input.courseIds, cohortIds: input.cohortIds, pathIds: input.pathIds },
+    fullnamesByEmail
   });
+}
 
-  const invites = await createOrganizationInvites(
-    inviteInputs.map((i) => i.row),
-    tx
+/**
+ * Emits the invite-created webhooks for invites created by
+ * `createStudentOrgInvites`, sends their emails and audits each outcome.
+ * Call only after the creating transaction commits.
+ */
+async function sendStudentOrgInviteEmails(input: {
+  orgId: string;
+  organization: TAudienceOrganization;
+  invites: TStudentOrgInviteBatch['invites'];
+  accessNamesLabel: string | undefined;
+  invitedByProfileId: string;
+  shouldSendEmail: boolean;
+}): Promise<{ emailsSent: number; emailsFailed: number }> {
+  const { orgId, organization, invites, accessNamesLabel, invitedByProfileId, shouldSendEmail } = input;
+
+  await emitOrganizationInviteAuditWebhooks(
+    invites.map((invite) => ({
+      inviteId: invite.inviteId,
+      organizationId: orgId,
+      eventType: 'CREATED' as const,
+      actorProfileId: invitedByProfileId,
+      targetEmail: invite.email,
+      ipAddress: null,
+      userAgent: null,
+      metadata: {}
+    }))
   );
-  const inviteByEmail = new Map(invites.map((inv) => [(inv.email ?? '').toLowerCase(), inv]));
-  const tokenByEmail = new Map(inviteInputs.map((i) => [i.email.toLowerCase(), i.token]));
 
-  const createdAudits = emails.map((email) => ({
-    inviteId: inviteByEmail.get(email)!.id,
-    organizationId: orgId,
-    eventType: 'CREATED' as const,
-    actorProfileId: invitedByProfileId,
-    targetEmail: email,
-    ipAddress: null,
-    userAgent: null,
-    metadata: {
-      roleId: ROLE.STUDENT,
-      roleName: 'Student',
-      expiresAt,
-      courseIds,
-      cohortIds
-    }
-  }));
-
-  await createOrganizationInviteAudits(createdAudits, tx);
-  afterCommit.push(() => emitOrganizationInviteAuditWebhooks(createdAudits));
-
-  if (shouldSendEmail) {
-    afterCommit.push(async () => {
-      const branding = buildEmailBranding(organization);
-      const from = buildEmailFromName(`${organization.name} (via ClassroomIO.com)`);
-      const expiresAtLabel = getExpiryLabel(expiresAt);
-      const enqueueOutcomes = await enqueueTransactionalEmails(
-        'studentOrgInvite',
-        emails.map((email) => {
-          const inviteLink = buildInviteLink(tokenByEmail.get(email)!, organization);
-          const inviteId = inviteByEmail.get(email)!.id;
-
-          return {
-            to: email,
-            fields: {
-              email,
-              orgName: organization.name,
-              inviteLink,
-              expiresAt: expiresAtLabel,
-              courseNames: accessNamesLabel,
-              branding
-            },
-            from,
-            organizationId: orgId,
-            idempotencyKey: `student-org-invite:${inviteId}`
-          };
-        })
-      );
-
-      // Optimistic — see comment in services/organization/invite.ts.
-      const emailOutcomes = enqueueOutcomes.map((outcome, index) => ({
-        inviteId: inviteByEmail.get(emails[index])!.id,
-        email: emails[index],
-        success: outcome.ok,
-        error: outcome.ok ? undefined : outcome.error.message
-      }));
-
-      result.emailsSent = emailOutcomes.filter((o) => o.success).length;
-      result.emailsFailed = emailOutcomes.length - result.emailsSent;
-
-      await recordOrganizationInviteAudits(
-        emailOutcomes.map((o) => ({
-          inviteId: o.inviteId,
-          organizationId: orgId,
-          eventType: o.success ? ('EMAIL_SENT' as const) : ('EMAIL_FAILED' as const),
-          actorProfileId: invitedByProfileId,
-          targetEmail: o.email,
-          ipAddress: null,
-          userAgent: null,
-          metadata: o.success ? {} : { error: o.error ?? 'Unknown' }
-        }))
-      );
-    });
+  if (!shouldSendEmail || invites.length === 0) {
+    return { emailsSent: 0, emailsFailed: 0 };
   }
 
-  return result;
+  const branding = buildEmailBranding(organization);
+  const from = buildEmailFromName(`${organization.name} (via ClassroomIO.com)`);
+  const enqueueOutcomes = await enqueueTransactionalEmails(
+    'studentOrgInvite',
+    invites.map((invite) => ({
+      to: invite.email,
+      fields: {
+        email: invite.email,
+        orgName: organization.name,
+        inviteLink: buildOrgInviteLink(invite.token, organization),
+        expiresAt: getExpiryLabel(invite.expiresAt),
+        courseNames: invite.accessNamesLabel ?? accessNamesLabel,
+        branding
+      },
+      from,
+      organizationId: orgId,
+      idempotencyKey: `student-org-invite:${invite.inviteId}`
+    }))
+  );
+
+  // Optimistic — see comment in services/organization/invite.ts.
+  const emailOutcomes = enqueueOutcomes.map((outcome, index) => ({
+    inviteId: invites[index].inviteId,
+    email: invites[index].email,
+    success: outcome.ok,
+    error: outcome.ok ? undefined : outcome.error.message
+  }));
+  const emailsSent = emailOutcomes.filter((outcome) => outcome.success).length;
+
+  await recordOrganizationInviteAudits(
+    emailOutcomes.map((outcome) => ({
+      inviteId: outcome.inviteId,
+      organizationId: orgId,
+      eventType: outcome.success ? ('EMAIL_SENT' as const) : ('EMAIL_FAILED' as const),
+      actorProfileId: invitedByProfileId,
+      targetEmail: outcome.email,
+      ipAddress: null,
+      userAgent: null,
+      metadata: outcome.success ? {} : { error: outcome.error ?? 'Unknown' }
+    }))
+  );
+
+  return { emailsSent, emailsFailed: emailOutcomes.length - emailsSent };
+}
+
+export interface TAudienceImportOutcome extends AudienceImportResult {
+  assigned: number;
+  alreadyEnrolledInCourses: number;
+  alreadyEnrolledInCohorts: number;
+  alreadyEnrolledInPaths: number;
+  pendingInvitesRenewed: number;
+  skippedPathOnlyCourses: string[];
+  skippedPathOnlyCourseNames: string[];
+  truncated: number;
 }
 
 export async function importAudienceMembers(
@@ -556,7 +774,7 @@ export async function importAudienceMembers(
   data: TImportAudienceMembers,
   invitedByProfileId: string,
   source: TEventSource = 'dashboard'
-) {
+): Promise<TAudienceImportOutcome> {
   const organization = await getOrganizationById(orgId);
   if (!organization || !organization.siteName) {
     throw new AppError('Organization not found', ErrorCodes.ORGANIZATION_NOT_FOUND, 404);
@@ -598,13 +816,23 @@ export async function importAudienceMembers(
       assigned: 0,
       alreadyEnrolledInCourses: 0,
       alreadyEnrolledInCohorts: 0,
+      alreadyEnrolledInPaths: 0,
       pendingInvitesRenewed: 0,
+      skippedPathOnlyCourses: [],
+      skippedPathOnlyCourseNames: [],
       truncated: parsed.truncated
     };
   }
 
   const memberRows = await getOrganizationMembersByNormalizedEmails(orgId, candidateEmails);
   const memberByEmail = new Map(memberRows.map((m) => [m.normalizedEmail, m]));
+
+  const activeInvites = await getActiveOrganizationInvitesByEmails(orgId, candidateEmails);
+  const staffInviteEmails = new Set(
+    activeInvites
+      .filter((inv) => inv.roleId !== ROLE.STUDENT && inv.email)
+      .map((inv) => inv.email!.toLowerCase().trim())
+  );
 
   const newEmails: string[] = [];
   const existingStudentProfileIds: string[] = [];
@@ -623,6 +851,11 @@ export async function importAudienceMembers(
 
   for (const row of rows) {
     if (row.status !== 'ready') continue;
+
+    if (staffInviteEmails.has(row.email)) {
+      row.status = 'is_staff';
+      continue;
+    }
 
     const m = memberByEmail.get(row.email);
 
@@ -672,10 +905,23 @@ export async function importAudienceMembers(
   const { courseIds, courseNames } = await resolveCourseIdsAndNamesForImport(orgId, data);
   const cohorts = await resolveCohortsForImport(orgId, data);
   const cohortIds = cohorts.map((cohort) => cohort.id);
-  const accessNames = [...courseNames, ...cohorts.map((cohort) => cohort.name).filter(Boolean)];
+  const { pathIds, pathNames } = await resolvePathIdsAndNamesForImport(orgId, data);
+  const accessNames = [...courseNames, ...cohorts.map((cohort) => cohort.name).filter(Boolean), ...pathNames];
   const accessNamesLabel = accessNames.length > 0 ? accessNames.join(', ') : undefined;
 
-  const courseGroups = courseIds.length > 0 ? await getOrgCourseGroups(orgId, courseIds) : [];
+  const { directCourseIds, skippedPathOnly: skippedCourses } = await splitPathOnlyCourses(courseIds);
+  const courseGroups = directCourseIds.length > 0 ? await getOrgCourseGroups(orgId, directCourseIds) : [];
+
+  // Existing platform users get their profile linked on the new org row so
+  // course, cohort and path enrollment (which match org members by profile)
+  // reach them.
+  const newEmailProfiles = newEmails.length > 0 ? await getProfilesByEmails(newEmails) : [];
+  const profileIdByEmail = new Map(
+    newEmailProfiles
+      .filter((profile) => profile.email)
+      .map((profile) => [profile.email!.toLowerCase().trim(), profile.id])
+  );
+
   const enrolment: TAudienceEnrolment = {
     orgId,
     organization,
@@ -683,22 +929,15 @@ export async function importAudienceMembers(
     source,
     actorProfileId: invitedByProfileId
   };
-  const inviteInput = {
-    orgId,
-    organization,
-    courseIds,
-    cohortIds,
-    accessNamesLabel,
-    invitedByProfileId,
-    fullnamesByEmail
-  };
+  const inviteInput = { orgId, courseIds, cohortIds, pathIds, invitedByProfileId, fullnamesByEmail };
   const afterCommit: TAfterCommit = [];
 
-  const { assignedToCourses, assignedToCohorts, importInvites, pendingInvites } = await db.transaction(async (tx) => {
+  // Seat check, member rows, course and cohort access and the invites commit together under the seat lock: a seat
+  // the check grants is taken before the lock is released, and a failure cannot leave member rows without an invite.
+  const committed = await db.transaction(async (tx) => {
     const getCohortCourses = lazyCohortCourses(cohortIds, tx);
     let addedEmails: string[] = [];
 
-    // New members and renewed lapsed invites take seats; both are saved in this transaction, under the seat lock.
     const seatsNeeded = newEmails.length + renewedSeats;
     const studentMilestoneNotification =
       seatsNeeded > 0 ? await assertStudentCapacityOrThrow(orgId, seatsNeeded, tx, { deferNotification: true }) : null;
@@ -713,20 +952,30 @@ export async function importAudienceMembers(
 
     if (newEmails.length > 0) {
       const insertedMembers = await createOrganizationMembers(
-        newEmails.map((email) => ({ organizationId: orgId, email, roleId: ROLE.STUDENT, verified: false })),
+        newEmails.map((email) => ({
+          organizationId: orgId,
+          email,
+          profileId: profileIdByEmail.get(email),
+          roleId: ROLE.STUDENT,
+          verified: false
+        })),
         tx
       );
 
-      afterCommit.push(async () => {
-        for (const insertedMember of insertedMembers) {
-          await emitOrganizationMemberWebhookEvent(
-            'organization.member.added',
-            orgId,
-            insertedMember,
-            invitedByProfileId
-          );
-        }
-      });
+      if (insertedMembers.length > 0) {
+        afterCommit.push(async () => {
+          await invalidateOrgStats(orgId);
+
+          for (const insertedMember of insertedMembers) {
+            await emitOrganizationMemberWebhookEvent(
+              'organization.member.added',
+              orgId,
+              insertedMember,
+              invitedByProfileId
+            );
+          }
+        });
+      }
 
       const insertedEmails = new Set(insertedMembers.map((member) => (member.email ?? '').toLowerCase()));
       addedEmails = newEmails.filter((email) => insertedEmails.has(email));
@@ -762,61 +1011,83 @@ export async function importAudienceMembers(
       afterCommit
     );
 
-    const validGroupIds = courseGroups.map((courseGroup) => courseGroup.groupId).filter(Boolean) as string[];
-    const profiles =
-      addedEmails.length > 0 && (validGroupIds.length > 0 || cohorts.length > 0)
-        ? await getProfilesByEmails(addedEmails, tx)
-        : [];
-    const profileIds = profiles.map((profile) => profile.id);
+    const addedEmailSet = new Set(addedEmails);
+    const addedProfiles = newEmailProfiles.filter((profile) =>
+      addedEmailSet.has((profile.email ?? '').toLowerCase().trim())
+    );
+    const addedProfileEmails = new Map(addedProfiles.map((profile) => [profile.id, profile.email ?? '']));
+    const addedProfileIds = addedProfiles.map((profile) => profile.id);
 
-    if (validGroupIds.length > 0 && profiles.length > 0) {
-      const users = profiles.map((p) => ({ profileId: p.id, email: p.email ?? undefined }));
-      const enrolledMembers = await enrollUsersInCourseGroups(validGroupIds, users, ROLE.STUDENT, tx);
-      const { createdRecords } = await ensureComplianceEnrollmentRecordsForProfiles(courseIds, profileIds, tx);
-
-      afterCommit.push(
-        () => invalidateOrgStats(orgId),
-        () => captureLearnersEnrolled(enrolledMembers, 'audience', source),
-        () => emitComplianceEnrollmentEvents(createdRecords)
-      );
-    }
-
-    // Their org membership has no profile until they accept, so match them by the profile found from their email.
-    if (cohorts.length > 0 && profiles.length > 0) {
-      const profileEmails = new Map(profiles.map((profile) => [profile.id, profile.email ?? '']));
-
-      await enrollAudienceStudentProfilesInCohorts(
-        { ...enrolment, shouldSendEmail: false },
-        profileEmails,
-        profileIds,
-        cohorts,
-        getCohortCourses,
-        tx,
-        afterCommit
-      );
-    }
-
-    const importInvites = await createStudentOrgInvitesAndSendEmails(
-      { ...inviteInput, emails: addedEmails, shouldSendEmail: data.sendEmail },
+    // Welcome emails stay off for new members: their invite email already names the courses and cohorts.
+    await enrollAudienceStudentProfilesInCourses(
+      { ...enrolment, shouldSendEmail: false },
+      addedProfileEmails,
+      addedProfileIds,
+      courseGroups,
       tx,
       afterCommit
     );
-    const pendingInvites = await createStudentOrgInvitesAndSendEmails(
-      { ...inviteInput, emails: pendingStudentEmails, shouldSendEmail: data.sendEmail },
+    const addedToCohorts = await enrollAudienceStudentProfilesInCohorts(
+      { ...enrolment, shouldSendEmail: false },
+      addedProfileEmails,
+      addedProfileIds,
+      cohorts,
+      getCohortCourses,
       tx,
       afterCommit
     );
 
-    return { assignedToCourses, assignedToCohorts, importInvites, pendingInvites };
+    const newInvites = await createStudentOrgInvites(tx, { ...inviteInput, emails: addedEmails });
+    const renewedInvites = await createStudentOrgInvites(tx, { ...inviteInput, emails: pendingStudentEmails });
+
+    return {
+      assignedToCourses,
+      assignedToCohorts,
+      skippedPathOnly: mergeSkippedPathOnly(
+        skippedCourses,
+        assignedToCohorts.skippedPathOnly,
+        addedToCohorts.skippedPathOnly
+      ),
+      addedProfileIds,
+      newInvites: newInvites.invites,
+      renewedInvites: renewedInvites.invites
+    };
   });
 
   await runAfterCommit(afterCommit);
 
-  const imported = importInvites.created;
-  const importEmailsSent = importInvites.emailsSent;
-  const importEmailsFailed = importInvites.emailsFailed;
-  const pendingEmailsSent = pendingInvites.emailsSent;
-  const pendingEmailsFailed = pendingInvites.emailsFailed;
+  // Path enrolment runs its own idempotent transaction per pair, under the capacity lock, so re-running repairs it.
+  const assignedToPaths = await enrollAudienceStudentProfilesInPaths(
+    orgId,
+    organization,
+    existingStudentProfileIds,
+    pathIds,
+    data.sendEmail
+  );
+
+  if (committed.addedProfileIds.length > 0) {
+    await enrollAudienceStudentProfilesInPaths(orgId, organization, committed.addedProfileIds, pathIds, false);
+  }
+
+  const inviteOutcome = await sendStudentOrgInviteEmails({
+    orgId,
+    organization,
+    invites: committed.newInvites,
+    accessNamesLabel,
+    invitedByProfileId,
+    shouldSendEmail: data.sendEmail
+  });
+  const pendingOutcome = await sendStudentOrgInviteEmails({
+    orgId,
+    organization,
+    invites: committed.renewedInvites,
+    accessNamesLabel,
+    invitedByProfileId,
+    shouldSendEmail: data.sendEmail
+  });
+
+  const { assignedToCourses, assignedToCohorts, skippedPathOnly } = committed;
+  const imported = committed.newInvites.length;
 
   captureLearnerInvited({
     profileId: invitedByProfileId,
@@ -831,15 +1102,23 @@ export async function importAudienceMembers(
   return {
     ...buildImportResult(rows, {
       imported,
-      enrolled: assignedToCourses.assigned + assignedToCohorts.assigned,
-      emailsSent: assignedToCourses.emailsSent + assignedToCohorts.emailsSent + importEmailsSent + pendingEmailsSent,
-      emailsFailed: importEmailsFailed + pendingEmailsFailed
+      enrolled: assignedToCourses.assigned + assignedToCohorts.assigned + assignedToPaths.assigned,
+      emailsSent:
+        assignedToCourses.emailsSent +
+        assignedToCohorts.emailsSent +
+        assignedToPaths.emailsSent +
+        inviteOutcome.emailsSent +
+        pendingOutcome.emailsSent,
+      emailsFailed: inviteOutcome.emailsFailed + pendingOutcome.emailsFailed
     }),
     // Kept for the existing snackbar, which reads these directly.
-    assigned: assignedToCourses.assigned + assignedToCohorts.assigned,
+    assigned: assignedToCourses.assigned + assignedToCohorts.assigned + assignedToPaths.assigned,
     alreadyEnrolledInCourses: assignedToCourses.alreadyEnrolled,
     alreadyEnrolledInCohorts: assignedToCohorts.alreadyEnrolled,
+    alreadyEnrolledInPaths: assignedToPaths.alreadyEnrolled,
     pendingInvitesRenewed: pendingStudentEmails.length,
+    skippedPathOnlyCourses: skippedPathOnly.courseIds,
+    skippedPathOnlyCourseNames: skippedPathOnly.courseNames,
     truncated: parsed.truncated
   };
 }
@@ -876,15 +1155,21 @@ export async function resendAudienceInvite(orgId: string, data: TAudienceInviteB
   const emailToUse = member.email.toLowerCase().trim();
 
   const latestInvite = await getLatestOrganizationInviteRowByOrgAndEmail(orgId, emailToUse);
-  const meta = (latestInvite?.metadata as { courseIds?: string[]; cohortIds?: string[] } | undefined) ?? {};
+  const courseIdsFromMetadata = parseCourseIdsFromInviteMetadata(latestInvite?.metadata);
+  const cohortIdsFromMetadata = parseCohortIdsFromInviteMetadata(latestInvite?.metadata);
+  const pathIdsFromMetadata = parsePathIdsFromInviteMetadata(latestInvite?.metadata);
   const previousFullname = parseFullnameFromInviteMetadata(latestInvite?.metadata);
-  const courseIdsFromMetadata = meta.courseIds?.filter(Boolean) ?? [];
-  const cohortIdsFromMetadata = meta.cohortIds?.filter(Boolean) ?? [];
 
   let courseIds: string[] = [];
   let courseNames: string[] = [];
   if (courseIdsFromMetadata.length > 0) {
-    const courses = await getOrgCourses({ orgId, courseIds: courseIdsFromMetadata });
+    // One page sized to the requested ids: the default page of 20 would
+    // silently drop courses from invites that carry more.
+    const courses = await getOrgCourses({
+      orgId,
+      courseIds: courseIdsFromMetadata,
+      limit: courseIdsFromMetadata.length
+    });
     courseIds = courses.items.map((c) => c.id);
     courseNames = courses.items.map((c) => c.title).filter(Boolean);
   }
@@ -897,39 +1182,34 @@ export async function resendAudienceInvite(orgId: string, data: TAudienceInviteB
     cohortNames = cohorts.map((cohort) => cohort.name).filter(Boolean);
   }
 
-  const expiresAt = new Date(Date.now() + ORG_INVITE_EXPIRY_MS).toISOString();
-  const token = generateToken();
-  const accessNames = [...courseNames, ...cohortNames];
+  let pathIds: string[] = [];
+  let pathNames: string[] = [];
+  if (pathIdsFromMetadata.length > 0) {
+    const paths = await getOrgLearningPathsByIds(orgId, pathIdsFromMetadata);
+    pathIds = paths.map((path) => path.id);
+    pathNames = paths.map((path) => path.name).filter(Boolean);
+  }
+
+  const accessNames = [...courseNames, ...cohortNames, ...pathNames];
   const accessNamesLabel = accessNames.length > 0 ? accessNames.join(', ') : undefined;
 
   let studentMilestoneNotification: StudentMilestoneNotification | null = null;
 
-  const invite = await db.transaction(async (tx) => {
-    const needsSeat = await hasLapsedStudentInvite(orgId, member.id, tx);
-    if (needsSeat) {
+  // Resend is a merge with nothing new: the latest invite's resources are
+  // re-offered alongside anything still live from earlier invites.
+  const { invites: resent, skipped } = await db.transaction(async (tx) => {
+    if (await hasLapsedStudentInvite(orgId, member.id, tx)) {
       studentMilestoneNotification = await assertStudentCapacityOrThrow(orgId, 1, tx, { deferNotification: true });
     }
 
-    await revokeActiveOrganizationInvitesByEmails(orgId, [emailToUse], invitedByProfileId, tx);
-
-    return createOrganizationInvite(
-      {
-        organizationId: orgId,
-        roleId: ROLE.STUDENT,
-        email: emailToUse,
-        tokenHash: hashToken(token),
-        createdByProfileId: invitedByProfileId,
-        expiresAt,
-        isRevoked: false,
-        metadata: {
-          source: 'AUDIENCE_RESEND',
-          courseIds: courseIds.length > 0 ? courseIds : undefined,
-          cohortIds: cohortIds.length > 0 ? cohortIds : undefined,
-          fullname: previousFullname
-        }
-      },
-      tx
-    );
+    return supersedeStudentOrgInvites(tx, {
+      orgId,
+      emails: [emailToUse],
+      actorProfileId: invitedByProfileId,
+      source: 'AUDIENCE_RESEND',
+      add: { courseIds, cohortIds, pathIds },
+      fullnamesByEmail: previousFullname ? new Map([[emailToUse, previousFullname]]) : undefined
+    });
   });
 
   if (studentMilestoneNotification) {
@@ -938,7 +1218,21 @@ export async function resendAudienceInvite(orgId: string, data: TAudienceInviteB
     });
   }
 
-  await recordOrganizationInviteAudits([
+  const resentInvite = resent[0];
+
+  if (!resentInvite) {
+    if (skipped.some((s) => s.reason === 'STAFF_INVITE')) {
+      throw new AppError('An active staff invite exists for this email', ErrorCodes.CONFLICT, 409, 'email');
+    }
+    throw new AppError('Could not resend this invite', ErrorCodes.INTERNAL_ERROR, 500);
+  }
+
+  const invite = { id: resentInvite.inviteId };
+  const token = resentInvite.token;
+  const expiresAt = resentInvite.expiresAt;
+  const mergedAccessNamesLabel = resentInvite.accessNamesLabel ?? accessNamesLabel;
+
+  await emitOrganizationInviteAuditWebhooks([
     {
       inviteId: invite.id,
       organizationId: orgId,
@@ -947,19 +1241,13 @@ export async function resendAudienceInvite(orgId: string, data: TAudienceInviteB
       targetEmail: emailToUse,
       ipAddress: null,
       userAgent: null,
-      metadata: {
-        roleId: ROLE.STUDENT,
-        roleName: 'Student',
-        expiresAt,
-        courseIds,
-        cohortIds
-      }
+      metadata: {}
     }
   ]);
 
   let emailSent = false;
   try {
-    const inviteLink = buildInviteLink(token, organization);
+    const inviteLink = buildOrgInviteLink(token, organization);
     await enqueueTransactionalEmail('studentOrgInvite', {
       to: emailToUse,
       fields: {
@@ -967,7 +1255,7 @@ export async function resendAudienceInvite(orgId: string, data: TAudienceInviteB
         orgName: organization.name,
         inviteLink,
         expiresAt: getExpiryLabel(expiresAt),
-        courseNames: accessNamesLabel,
+        courseNames: mergedAccessNamesLabel,
         branding: buildEmailBranding(organization)
       },
       from: buildEmailFromName(`${organization.name} (via ClassroomIO.com)`),
@@ -1050,12 +1338,20 @@ export async function revokeAudiencePendingInvite(
   return { revoked: true };
 }
 
+export interface TAssignAudienceToCoursesResult {
+  assigned: number;
+  alreadyEnrolled: number;
+  emailsSent: number;
+  skippedPathOnlyCourses: string[];
+  skippedPathOnlyCourseNames: string[];
+}
+
 export async function assignAudienceToCourses(
   orgId: string,
   data: TAssignAudienceCourses,
   source: TEventSource = 'dashboard',
   actorProfileId: string | null = null
-) {
+): Promise<TAssignAudienceToCoursesResult> {
   const organization = await getOrganizationById(orgId);
   if (!organization) {
     throw new AppError('Organization not found', ErrorCodes.ORGANIZATION_NOT_FOUND, 404);
@@ -1064,10 +1360,16 @@ export async function assignAudienceToCourses(
   const courseIds = data.courseIds ?? [];
   const cohortIds = data.cohortIds ?? [];
 
-  const courseGroups = courseIds.length > 0 ? await getOrgCourseGroups(orgId, courseIds) : [];
-  if (courseIds.length > 0 && courseGroups.length === 0) {
+  const allCourseGroups = courseIds.length > 0 ? await getOrgCourseGroups(orgId, courseIds) : [];
+  if (courseIds.length > 0 && allCourseGroups.length === 0) {
     throw new AppError('No valid courses found', ErrorCodes.VALIDATION_ERROR, 400, 'courseIds');
   }
+
+  const { directCourseIds, skippedPathOnly: skippedCourses } = await splitPathOnlyCourses(
+    allCourseGroups.map((courseGroup) => courseGroup.courseId)
+  );
+  const directCourseIdSet = new Set(directCourseIds);
+  const courseGroups = allCourseGroups.filter((courseGroup) => directCourseIdSet.has(courseGroup.courseId));
 
   const cohorts = cohortIds.length > 0 ? await getCohortsByOrg(orgId, cohortIds) : [];
   if (cohortIds.length > 0 && cohorts.length === 0) {
@@ -1112,10 +1414,14 @@ export async function assignAudienceToCourses(
 
   await runAfterCommit(afterCommit);
 
+  const skippedPathOnly = mergeSkippedPathOnly(skippedCourses, assignedToCohorts.skippedPathOnly);
+
   return {
     assigned: assignedToCourses.assigned + assignedToCohorts.assigned,
     alreadyEnrolled: assignedToCourses.alreadyEnrolled + assignedToCohorts.alreadyEnrolled,
-    emailsSent: assignedToCourses.emailsSent + assignedToCohorts.emailsSent
+    emailsSent: assignedToCourses.emailsSent + assignedToCohorts.emailsSent,
+    skippedPathOnlyCourses: skippedPathOnly.courseIds,
+    skippedPathOnlyCourseNames: skippedPathOnly.courseNames
   };
 }
 
@@ -1151,7 +1457,9 @@ export async function updatePendingAudienceMemberEmail(
     throw new AppError('Email is required', ErrorCodes.VALIDATION_ERROR, 400, 'email');
   }
 
-  if (normalizedEmail !== currentEmail) {
+  const emailChanged = normalizedEmail !== currentEmail;
+
+  if (emailChanged) {
     const matchingMembers = await getOrganizationMembersByNormalizedEmails(orgId, [normalizedEmail]);
 
     if (matchingMembers.length > 0) {
@@ -1159,61 +1467,105 @@ export async function updatePendingAudienceMemberEmail(
     }
   }
 
+  // An expired invite is no longer "active", but its resources still belong
+  // to this member, so they are carried over alongside every live invite.
   const latestInvite = await getLatestOrganizationInviteRowByOrgAndEmail(orgId, currentEmail);
-  const meta = (latestInvite?.metadata as { courseIds?: string[]; cohortIds?: string[] } | undefined) ?? {};
   const fullnamesByEmail = new Map<string, string>();
   const previousFullname = parseFullnameFromInviteMetadata(latestInvite?.metadata);
   if (previousFullname) fullnamesByEmail.set(normalizedEmail, previousFullname);
-  const afterCommit: TAfterCommit = [];
 
-  const updatedMember = await db.transaction(async (tx) => {
+  let studentMilestoneNotification: StudentMilestoneNotification | null = null;
+
+  // Seat check, staff check, member update, the merged invite and the old
+  // address's revocation commit together. Staff invites on either address are never touched.
+  const committed = await db.transaction(async (tx) => {
     if (await hasLapsedStudentInvite(orgId, memberId, tx)) {
-      const studentMilestoneNotification = await assertStudentCapacityOrThrow(orgId, 1, tx, {
-        deferNotification: true
-      });
+      studentMilestoneNotification = await assertStudentCapacityOrThrow(orgId, 1, tx, { deferNotification: true });
+    }
 
-      if (studentMilestoneNotification) {
-        afterCommit.push(() => {
-          notifyStudentMilestone(studentMilestoneNotification).catch((error) => {
-            console.error('notifyStudentMilestone error:', error);
-          });
-        });
+    // Advisory locks before the FOR UPDATE reads below: the same order as
+    // supersedeStudentOrgInvites, so a concurrent supersede of either address
+    // waits instead of deadlocking. The lock is re-entrant, so the supersede
+    // call further down does not block on it.
+    await lockOrganizationInviteEmails(orgId, [currentEmail, normalizedEmail], tx);
+
+    if (emailChanged) {
+      const activeInvitesForNewEmail = await getActiveOrganizationInvitesByEmails(orgId, [normalizedEmail], tx);
+
+      if (activeInvitesForNewEmail.some((invite) => invite.roleId !== ROLE.STUDENT)) {
+        throw new AppError('An active staff invite exists for this email', ErrorCodes.CONFLICT, 409, 'email');
       }
     }
 
-    await revokeActiveOrganizationInvitesByEmails(orgId, [currentEmail, normalizedEmail], invitedByProfileId, tx);
+    const currentStudentInvites = (await getActiveOrganizationInvitesByEmails(orgId, [currentEmail], tx)).filter(
+      (invite) => invite.roleId === ROLE.STUDENT
+    );
+    const carriedMetadata = [...currentStudentInvites.map((invite) => invite.metadata), latestInvite?.metadata];
+    const courseIds = [...new Set(carriedMetadata.flatMap((metadata) => parseCourseIdsFromInviteMetadata(metadata)))];
+    const cohortIds = [...new Set(carriedMetadata.flatMap((metadata) => parseCohortIdsFromInviteMetadata(metadata)))];
+    const pathIds = [...new Set(carriedMetadata.flatMap((metadata) => parsePathIdsFromInviteMetadata(metadata)))];
 
-    const updated = await updateOrganizationAudienceMember(
+    const member = await updateOrganizationAudienceMember(
       orgId,
       memberId,
       { email: normalizedEmail, verified: false },
       tx
     );
 
-    if (!updated) {
+    if (!member) {
       throw new AppError('Audience member not found', ErrorCodes.NOT_FOUND, 404);
     }
 
-    await createStudentOrgInvitesAndSendEmails(
-      {
-        orgId,
-        organization,
-        emails: [normalizedEmail],
-        courseIds: meta.courseIds?.filter(Boolean) ?? [],
-        cohortIds: meta.cohortIds?.filter(Boolean) ?? [],
-        accessNamesLabel: undefined,
-        invitedByProfileId,
-        shouldSendEmail: data.sendEmail,
-        fullnamesByEmail
-      },
-      tx,
-      afterCommit
-    );
+    const inviteBatch = await createStudentOrgInvites(tx, {
+      orgId,
+      emails: [normalizedEmail],
+      courseIds,
+      cohortIds,
+      pathIds,
+      invitedByProfileId,
+      fullnamesByEmail
+    });
+    const newInvite = inviteBatch.invites[0];
 
-    return updated;
+    // Same address: supersede already merged and revoked its student invites.
+    if (emailChanged && currentStudentInvites.length > 0) {
+      await revokeOrganizationInvitesByIds(
+        currentStudentInvites.map((invite) => invite.id),
+        invitedByProfileId,
+        tx
+      );
+      await createOrganizationInviteAudits(
+        currentStudentInvites.map((invite) => ({
+          inviteId: invite.id,
+          organizationId: orgId,
+          eventType: 'REVOKED' as const,
+          actorProfileId: invitedByProfileId,
+          targetEmail: currentEmail,
+          ipAddress: null,
+          userAgent: null,
+          metadata: { reason: 'email_changed', mergedInto: newInvite?.inviteId ?? null }
+        })),
+        tx
+      );
+    }
+
+    return { member, invites: inviteBatch.invites };
   });
 
-  await runAfterCommit(afterCommit);
+  if (studentMilestoneNotification) {
+    notifyStudentMilestone(studentMilestoneNotification).catch((error) => {
+      console.error('notifyStudentMilestone error:', error);
+    });
+  }
 
-  return updatedMember;
+  await sendStudentOrgInviteEmails({
+    orgId,
+    organization,
+    invites: committed.invites,
+    accessNamesLabel: undefined,
+    invitedByProfileId,
+    shouldSendEmail: data.sendEmail
+  });
+
+  return committed.member;
 }

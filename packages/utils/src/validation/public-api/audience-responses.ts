@@ -81,7 +81,11 @@ export const ZPublicApiAudienceBulkStatusResponse = z.object({
 export const ZPublicApiAssignAudienceCoursesResponse = z.object({
   assigned: z.number(),
   alreadyEnrolled: z.number(),
-  emailsSent: z.number()
+  emailsSent: z.number(),
+  skippedPathOnlyCourses: z
+    .array(z.string().uuid())
+    .describe('Requested courses that learners can join only through a learning path, so were not assigned'),
+  skippedPathOnlyCourseNames: z.array(z.string()).describe('Titles of skippedPathOnlyCourses, in the same order')
 });
 
 export const ZPublicApiRemoveAudienceMemberResponse = z.object({
@@ -117,7 +121,9 @@ export const ZPublicApiStudentAnalyticsResponse = z.object({
     avatarUrl: z.string(),
     lastSeen: nullableTimestamp
   }),
-  overallCourseProgress: z.number().describe('Percentage of lessons and exercises completed across all courses'),
+  overallCourseProgress: z
+    .number()
+    .describe('Percentage of lessons, exercises and activities completed across all courses'),
   overallAverageGrade: z.number().nullable().describe('Average of per-course grades; null when nothing is graded'),
   courses: z.array(
     z.object({
@@ -128,6 +134,8 @@ export const ZPublicApiStudentAnalyticsResponse = z.object({
       lessonsCompleted: z.number(),
       exercisesCount: z.number(),
       exercisesCompleted: z.number(),
+      activitiesCount: z.number(),
+      activitiesCompleted: z.number(),
       progressPercentage: z.number(),
       progressFailed: z
         .boolean()

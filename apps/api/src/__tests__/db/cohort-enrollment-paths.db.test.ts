@@ -119,6 +119,7 @@ describe.skipIf(!shouldRun)('adding a student to a cohort that already has a cou
         cohortIds: [cohortId],
         allCourses: false,
         allCohorts: false,
+        allPaths: false,
         sendEmail: false
       },
       teacherId

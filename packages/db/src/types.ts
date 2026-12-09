@@ -4,6 +4,18 @@
 
 import * as schema from './schema';
 
+export type TCourseFormat = (typeof schema.courseFormat.enumValues)[number];
+export type TActivityKind = (typeof schema.activityKind.enumValues)[number];
+export type TContentPackageStatus = (typeof schema.contentPackageStatus.enumValues)[number];
+export type TContentPackageFormat = (typeof schema.contentPackageFormat.enumValues)[number];
+export type TContentPackageUnitType = (typeof schema.contentPackageUnitType.enumValues)[number];
+export type TScormCompletionRule = (typeof schema.scormCompletionRule.enumValues)[number];
+export type TScormCompletionModules = (typeof schema.scormCompletionModules.enumValues)[number];
+export type TScormModuleOrder = (typeof schema.scormModuleOrder.enumValues)[number];
+export type TScormAttemptCloseReason = (typeof schema.scormAttemptCloseReason.enumValues)[number];
+export type TScormScoAttemptStatus = (typeof schema.scormScoAttemptStatus.enumValues)[number];
+export type TScormSessionEventKind = (typeof schema.scormSessionEventKind.enumValues)[number];
+
 export type TUser = typeof schema.user.$inferSelect;
 export type TNewUser = typeof schema.user.$inferInsert;
 
@@ -67,6 +79,8 @@ export type TCourseCompletionNotificationEvent = typeof schema.courseCompletionN
 export type TNewCourseCompletionNotificationEvent = typeof schema.courseCompletionNotificationEvent.$inferInsert;
 export type TCourseCertificateIssue = typeof schema.courseCertificateIssue.$inferSelect;
 export type TNewCourseCertificateIssue = typeof schema.courseCertificateIssue.$inferInsert;
+export type TCourseCertificateIssueEvent = typeof schema.courseCertificateIssueEvent.$inferSelect;
+export type TNewCourseCertificateIssueEvent = typeof schema.courseCertificateIssueEvent.$inferInsert;
 
 export type TVideoTranscripts = typeof schema.videoTranscripts.$inferSelect;
 export type TNewVideoTranscripts = typeof schema.videoTranscripts.$inferInsert;
@@ -109,6 +123,32 @@ export type TNewOrganizationInviteAudit = typeof schema.organizationInviteAudit.
 
 export type TLessonCompletion = typeof schema.lessonCompletion.$inferSelect;
 export type TNewLessonCompletion = typeof schema.lessonCompletion.$inferInsert;
+
+export type TCourseActivity = typeof schema.courseActivity.$inferSelect;
+export type TNewCourseActivity = typeof schema.courseActivity.$inferInsert;
+
+export type TActivityCompletion = typeof schema.activityCompletion.$inferSelect;
+export type TNewActivityCompletion = typeof schema.activityCompletion.$inferInsert;
+
+export type TActivityCompletionSideEffect = typeof schema.activityCompletionSideEffect.$inferSelect;
+
+export type TContentPackageVersion = typeof schema.contentPackageVersion.$inferSelect;
+export type TNewContentPackageVersion = typeof schema.contentPackageVersion.$inferInsert;
+
+export type TContentPackageUnit = typeof schema.contentPackageUnit.$inferSelect;
+export type TNewContentPackageUnit = typeof schema.contentPackageUnit.$inferInsert;
+
+export type TActivityScorm = typeof schema.activityScorm.$inferSelect;
+export type TNewActivityScorm = typeof schema.activityScorm.$inferInsert;
+
+export type TScormAttempt = typeof schema.scormAttempt.$inferSelect;
+export type TNewScormAttempt = typeof schema.scormAttempt.$inferInsert;
+
+export type TScormScoAttempt = typeof schema.scormScoAttempt.$inferSelect;
+export type TNewScormScoAttempt = typeof schema.scormScoAttempt.$inferInsert;
+
+export type TScormSessionEvent = typeof schema.scormSessionEvent.$inferSelect;
+export type TNewScormSessionEvent = typeof schema.scormSessionEvent.$inferInsert;
 
 export type TLessonVideoProgress = typeof schema.lessonVideoProgress.$inferSelect;
 export type TNewLessonVideoProgress = typeof schema.lessonVideoProgress.$inferInsert;
@@ -267,6 +307,30 @@ export type TNewYoutubeCaption = typeof schema.youtubeCaption.$inferInsert;
 
 export type TDeadLetterJob = typeof schema.deadLetterJob.$inferSelect;
 export type TNewDeadLetterJob = typeof schema.deadLetterJob.$inferInsert;
+
+// ─── Learning Paths ──────────────────────────────────────────────────────────
+
+export type TLearningPath = typeof schema.learningPath.$inferSelect;
+export type TNewLearningPath = typeof schema.learningPath.$inferInsert;
+
+export type TLearningPathCourse = typeof schema.learningPathCourse.$inferSelect;
+export type TNewLearningPathCourse = typeof schema.learningPathCourse.$inferInsert;
+
+export type TLearningPathMember = typeof schema.learningPathMember.$inferSelect;
+export type TNewLearningPathMember = typeof schema.learningPathMember.$inferInsert;
+
+export type TLearningPathMemberCourse = typeof schema.learningPathMemberCourse.$inferSelect;
+export type TNewLearningPathMemberCourse = typeof schema.learningPathMemberCourse.$inferInsert;
+
+export type TLearningPathCertificateIssue = typeof schema.learningPathCertificateIssue.$inferSelect;
+export type TNewLearningPathCertificateIssue = typeof schema.learningPathCertificateIssue.$inferInsert;
+
+export type TCourseEnrollmentGrant = typeof schema.courseEnrollmentGrant.$inferSelect;
+export type TNewCourseEnrollmentGrant = typeof schema.courseEnrollmentGrant.$inferInsert;
+
+export type TLearningPathMemberStatus = (typeof schema.learningPathMemberStatus.enumValues)[number];
+export type TLearningPathCourseStatus = (typeof schema.learningPathCourseStatus.enumValues)[number];
+export type TCourseEnrollmentSource = (typeof schema.courseEnrollmentSource.enumValues)[number];
 
 export type TContentReportTargetType = (typeof schema.contentReportTargetType.enumValues)[number];
 export type TContentReportReason = (typeof schema.contentReportReason.enumValues)[number];

@@ -2865,6 +2865,7 @@ async function seedLoginEvents(): Promise<void> {
     for (const daysAgo of uniqueDays) {
       loginRows.push({
         userId: person.id,
+        organizationId: ORG_ID,
         loggedInAt: isoDaysAgo(daysAgo, person.roleId),
         loggedInDate: dateDaysAgo(daysAgo)
       });

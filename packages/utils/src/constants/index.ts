@@ -2,6 +2,8 @@ export * from './roles';
 export * from './org';
 export * from './content';
 export * from './course-merge';
+export * from './activity';
+export * from './course-format';
 export * from './course-type';
 export * from './domains';
 export * from './embeds';

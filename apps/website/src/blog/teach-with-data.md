@@ -1,10 +1,10 @@
 ---
 title: 'Teach with Data and Analytics'
-description: 'Insights to how students are picking up the concepts you teach are very crucial and we think you should track that metric to enhance your students learning outcome.'
+description: 'Track how students pick up the concepts you teach, so you can improve their learning outcomes.'
 imageUrl: 'https://classroomio.com/blog/analytics-classroom-by-dalle3-classroomio.jpeg'
 date: '2024-01-02'
 author: Rotimi Best
-avatar: /blog/best.jpg
+avatar: https://assets.cdn.clsrio.com/www/team/best/best-192x192.png
 role: Founder
 tags: ['Analytics', 'Educators']
 published: true

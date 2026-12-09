@@ -35,6 +35,11 @@ vi.mock('@cio/db/queries/course/people', () => ({
 }));
 vi.mock('@cio/db/queries/organization', () => ({ getActiveOrganizationPlan: mocks.getActiveOrganizationPlan }));
 vi.mock('@cio/db/queries/group', () => ({ getGroupMemberIdByCourseAndProfile: vi.fn().mockResolvedValue('member-1') }));
+vi.mock('@cio/db/queries/certificate/certificate', () => ({ getLatestCertificateByCourseProfile: vi.fn() }));
+vi.mock('@api/services/certificate/ensure-certificate', () => ({
+  ensureCertificateIssue: vi.fn(async () => null),
+  computeStandardCertificateExpiresAt: vi.fn(() => null)
+}));
 vi.mock('@cio/db/queries/lesson', () => ({
   getLessonById: mocks.getLessonById,
   getLessonCompletion: mocks.getLessonCompletion,
@@ -47,6 +52,10 @@ vi.mock('@cio/core/services/webhook/emit', () => ({
 vi.mock('@cio/core/utils/redis/org-stats-cache', () => ({ invalidateOrgStats: vi.fn() }));
 vi.mock('@cio/core/services/block/block-version', () => ({ sealBlockVersionsOnPublish: vi.fn() }));
 vi.mock('@cio/db/queries/block', () => ({ sealLatestLessonRevisionsForCourse: vi.fn() }));
+vi.mock('@cio/db/queries/activity/activity', () => ({
+  getActivitiesByCourseId: vi.fn().mockResolvedValue([]),
+  getActivityCompletionsByProfile: vi.fn().mockResolvedValue([])
+}));
 vi.mock('@cio/tracking', () => ({ trackServerEvent: vi.fn(), SERVER_EVENTS: {} }));
 vi.mock('@api/utils/course-completion', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@api/utils/course-completion')>();

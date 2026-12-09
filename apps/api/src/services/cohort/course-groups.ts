@@ -1,6 +1,5 @@
 import { createCohortCourseGroup, getCohortById, listCohortCourseLinks } from '@cio/db/queries/cohort';
 import { db, type DbOrTxClient } from '@cio/db/drizzle';
-import { ROLE } from '@cio/utils/constants';
 
 export type CohortCourseGroup = {
   courseId: string;
@@ -38,28 +37,4 @@ export async function listCohortCourseGroups(
   }
 
   return groups;
-}
-
-/**
- * The courses linked to the cohorts, the groups a member with this role is enrolled in for them, and the cohort that
- * owns each link group.
- */
-export async function listCohortEnrollmentTargets(
-  cohortIds: string[],
-  roleId: number,
-  dbClient: DbOrTxClient = db
-): Promise<{ courseIds: string[]; groupIds: string[]; cohortIdByGroupId: Map<string, string> }> {
-  const courseGroups: CohortCourseGroup[] = [];
-  const cohortIdByGroupId = new Map<string, string>();
-  for (const cohortId of cohortIds) {
-    const linkedGroups = await listCohortCourseGroups(cohortId, dbClient);
-    linkedGroups.forEach((courseGroup) => cohortIdByGroupId.set(courseGroup.groupId, cohortId));
-    courseGroups.push(...linkedGroups);
-  }
-
-  const courseIds = [...new Set(courseGroups.map((courseGroup) => courseGroup.courseId))];
-  const groupIds =
-    roleId === ROLE.STUDENT ? courseGroups.map((courseGroup) => courseGroup.groupId) : staffGroupIds(courseGroups);
-
-  return { courseIds, groupIds: [...new Set(groupIds)], cohortIdByGroupId };
 }
