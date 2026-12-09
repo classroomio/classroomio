@@ -48,6 +48,8 @@
     titleError?: string | null;
     /** Heading of the expanded description sheet in edit mode. */
     exerciseTitle?: string;
+    /** Muted text at the end of the title row in non-edit modes, such as the time spent on the question. */
+    meta?: string;
   }
 
   let {
@@ -59,7 +61,8 @@
     questionNumber,
     questionNumberActive = true,
     titleError = null,
-    exerciseTitle = ''
+    exerciseTitle = '',
+    meta
   }: Props = $props();
 
   const Renderer = $derived(getExerciseQuestionRenderer(contract.question.questionType, contract.mode));
@@ -484,11 +487,16 @@
 
   {#if contract.mode !== 'edit'}
     <div class="ui:mb-4 ui:space-y-3">
-      {#if questionNumber !== undefined}
+      {#if questionNumber !== undefined || meta}
         <div class="ui:flex ui:items-center ui:gap-2">
-          <NumberBadge number={questionNumber} active={questionNumberActive} />
+          {#if questionNumber !== undefined}
+            <NumberBadge number={questionNumber} active={questionNumberActive} />
+          {/if}
           {#if contract.question.title.trim().length > 0}
             <QuestionTitle title={contract.question.title} class="ui:min-w-0 ui:flex-1" />
+          {/if}
+          {#if meta}
+            <span class="ui:ml-auto ui:shrink-0 ui:text-sm ui:text-muted-foreground ui:tabular-nums">{meta}</span>
           {/if}
         </div>
       {:else if contract.question.title.trim().length > 0}

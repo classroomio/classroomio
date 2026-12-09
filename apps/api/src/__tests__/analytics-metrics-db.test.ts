@@ -424,13 +424,15 @@ describe.skipIf(!hasDatabase)('analytics metrics against the database', () => {
       groupMemberId: string,
       question: { id: number },
       option: { id: number },
-      point: number
+      point: number,
+      timeSpentSeconds: number | null = null
     ) => {
       await db.insert(schema.questionAnswer).values({
         submissionId,
         groupMemberId,
         questionId: question.id,
         point,
+        timeSpentSeconds,
         answerData: { optionId: String(option.id) } as never
       });
     };
@@ -442,7 +444,7 @@ describe.skipIf(!hasDatabase)('analytics metrics against the database', () => {
       total: 50,
       gradingState: 'completed'
     });
-    await answer(l1E1.id, gm1K1.id, q1.question, q1.option, 50);
+    await answer(l1E1.id, gm1K1.id, q1.question, q1.option, 50, 48);
 
     const l1E2First = await createSubmission({
       exerciseId: exerciseE2.id,
@@ -452,7 +454,7 @@ describe.skipIf(!hasDatabase)('analytics metrics against the database', () => {
       gradingState: 'completed',
       createdAt: isoDaysAgo(2)
     });
-    await answer(l1E2First.id, gm1K1.id, q2.question, q2.option, 60);
+    await answer(l1E2First.id, gm1K1.id, q2.question, q2.option, 60, 30);
 
     const l1E2Best = await createSubmission({
       exerciseId: exerciseE2.id,
@@ -462,7 +464,7 @@ describe.skipIf(!hasDatabase)('analytics metrics against the database', () => {
       gradingState: 'completed',
       createdAt: isoDaysAgo(1)
     });
-    await answer(l1E2Best.id, gm1K1.id, q2.question, q2.option, 80);
+    await answer(l1E2Best.id, gm1K1.id, q2.question, q2.option, 80, 75);
 
     await createSubmission({
       exerciseId: exerciseE4.id,
@@ -1285,7 +1287,9 @@ describe.skipIf(!hasDatabase)('analytics metrics against the database', () => {
         rowCountMeasure,
         { metric: 'correct_pct', agg: 'value' },
         { metric: 'wrong_answer', agg: 'value' },
-        { metric: 'question_context', agg: 'value' }
+        { metric: 'question_context', agg: 'value' },
+        { metric: 'time_spent_seconds', agg: 'median' },
+        { metric: 'is_timed', agg: 'count_if' }
       ],
       orderedItems
     });
@@ -1296,17 +1300,23 @@ describe.skipIf(!hasDatabase)('analytics metrics against the database', () => {
     expect(byPair.get('E1|Q1')).toMatchObject({
       correct_pct__value: 50,
       wrong_answer__value: 'Q1 wrong',
-      question_context__value: 'S1'
+      question_context__value: 'S1',
+      time_spent_seconds__median: 48,
+      is_timed__count_if: 1
     });
     expect(byPair.get('E2|Q2')).toMatchObject({
       correct_pct__value: 80,
       wrong_answer__value: 'Q2 wrong',
-      question_context__value: 'S2'
+      question_context__value: 'S2',
+      time_spent_seconds__median: 75,
+      is_timed__count_if: 1
     });
     expect(byPair.get('E6|Q6')).toMatchObject({
       correct_pct__value: 100,
       wrong_answer__value: null,
-      question_context__value: 'E6'
+      question_context__value: 'E6',
+      time_spent_seconds__median: null,
+      is_timed__count_if: 0
     });
   });
 

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { get } from 'svelte/store';
-  import { untrack } from 'svelte';
+  import { onMount, untrack } from 'svelte';
   import { MediaQuery } from 'svelte/reactivity';
   import { fly } from 'svelte/transition';
   import { cubicInOut } from 'svelte/easing';
@@ -54,6 +54,9 @@
   import XIcon from '@lucide/svelte/icons/x';
   import type { Question } from '$features/course/types';
   import { getResolvedUploadLimits } from '$lib/utils/config/upload-limits-context';
+  import type { TExerciseSubmissionCreate } from '@cio/utils/validation/exercise';
+  import { QuestionTimer } from '$features/course/utils/question-timer';
+  import { isQuestionTimingEnabled } from '$features/course/utils/question-time-utils';
 
   interface Props {
     preview?: boolean;
@@ -80,6 +83,7 @@
   let feedbackElement = $state<HTMLElement | null>(null);
   let isFeedbackTruncated = $state(false);
   let isFeedbackSheetOpen = $state(false);
+  const questionTimer = new QuestionTimer();
 
   $effect(() => {
     void $questionnaireMetaData.comment;
@@ -164,9 +168,14 @@
           (item) => getExerciseQuestionContractKey(toExerciseQuestionModel(item)) === questionKey
         );
         if (!question) return null;
-        return mapAnswerToApiPayload(question, val);
+
+        const payload = mapAnswerToApiPayload(question, val);
+        const timeSpentSeconds = questionTimer.secondsFor(questionKey);
+        if (!payload || timeSpentSeconds === null) return payload;
+
+        return { ...payload, timeSpentSeconds };
       })
-      .filter((answer) => answer !== null) as Array<{ questionId: number; optionId?: number; answer?: string }>;
+      .filter((answer) => answer !== null) as TExerciseSubmissionCreate['answers'];
 
     if (answersForApi.length === 0) {
       isSubmitting = false;
@@ -177,6 +186,7 @@
     const submitResult = await exerciseApi.submit(courseApi.course.id, exerciseId, answersForApi);
 
     if (exerciseApi.success && submitResult?.data) {
+      questionTimer.reset();
       skipHydrateFromSubmissions = false;
       const sub = submitResult.data as unknown as SubmissionListItem & { gradingState?: string };
       localSubmissions = [...localSubmissions, sub];
@@ -288,7 +298,10 @@
       slideDirection = 'next';
       questionnaireMetaData.update((m) => ({ ...m, currentQuestionIndex: m.currentQuestionIndex + 1 }));
       const updated = get(questionnaireMetaData);
-      localStorage.setItem(`autosave-exercise-${exerciseId}`, JSON.stringify(updated));
+      localStorage.setItem(
+        `autosave-exercise-${exerciseId}`,
+        JSON.stringify({ ...updated, questionTimeMs: questionTimer.snapshot() })
+      );
     }
   }
 
@@ -339,7 +352,9 @@
     if (stringifiedQuestionnaireMetaData) {
       const autoSavedData = JSON.parse(stringifiedQuestionnaireMetaData);
       if (autoSavedData) {
-        questionnaireMetaData.update((metaData) => ({ ...autoSavedData, exerciseId: metaData.exerciseId }));
+        const { questionTimeMs, ...savedMetaData } = autoSavedData;
+        questionTimer.restore(questionTimeMs);
+        questionnaireMetaData.update((metaData) => ({ ...savedMetaData, exerciseId: metaData.exerciseId }));
       }
     }
     isLoadingAutoSavedData = false;
@@ -642,6 +657,11 @@
     sharedCurrentQuestionKey ? $questionnaireMetaData.answers[sharedCurrentQuestionKey] : undefined
   );
   const canGoNextForSharedQuestion = $derived(hasAnswerValue(sharedCurrentAnswer));
+  const isQuestionTimingOn = $derived(isQuestionTimingEnabled(hasSectionedExercise, $questionnaire.sectionDisplayMode));
+  const isOnSectionOverview = $derived(hasSectionedExercise && $questionnaireMetaData.sectionPhase === 'overview');
+  const timedQuestionKey = $derived(
+    isTakingQuestions && isQuestionTimingOn && !isOnSectionOverview ? sharedCurrentQuestionKey : null
+  );
   const sectionQuestionTotalPoints = $derived(getTotalPossibleGrade(currentSectionQuestions));
   const passThresholdPercent = $derived(Number($questionnaire.passThreshold ?? 100));
   const gradedScorePercent = $derived.by(() => {
@@ -692,6 +712,16 @@
   const flyOutX = $derived(-flyX);
 
   $effect(() => {
+    questionTimer.focus(timedQuestionKey);
+  });
+
+  function syncQuestionTimerVisibility() {
+    questionTimer.setVisible(document.visibilityState === 'visible');
+  }
+
+  onMount(syncQuestionTimerVisibility);
+
+  $effect(() => {
     const finished = isFinished;
 
     untrack(() => {
@@ -739,6 +769,7 @@
     localStorage.removeItem(`autosave-exercise-${exerciseId}`);
     selectedTryIndex = -1;
     skipHydrateFromSubmissions = true;
+    questionTimer.reset();
     resetStudentExerciseTake();
   }
 
@@ -782,12 +813,14 @@
       selectedTryIndex = -1;
       localSubmissions = [];
       isInstructionsOpen = false;
+      questionTimer.reset();
     }
     prevExerciseId = exerciseId;
   });
 </script>
 
 <svelte:window onkeydown={handleEnterKey} />
+<svelte:document onvisibilitychange={syncQuestionTimerVisibility} />
 
 {#if isTakingQuestions}
   <div class="mb-6 flex min-w-0 items-center gap-3">
@@ -877,6 +910,12 @@
               </p>
             {/if}
           </div>
+
+          {#if isQuestionTimingOn}
+            <p class="ui:text-muted-foreground mx-2 mt-2 text-sm">
+              {$t('course.navItem.lessons.exercises.all_exercises.view_mode.time_tracking_notice')}
+            </p>
+          {/if}
 
           <ExerciseDescription
             class="mt-3 p-2"

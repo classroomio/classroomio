@@ -11,7 +11,8 @@
   import { t } from '$lib/utils/functions/translations';
   import { currentOrg } from '$lib/utils/store/org';
   import { activityApi } from '$features/course/api/activity.svelte';
-  import { describeUserAgent, formatDuration, formatScorePercent } from '$features/course/utils/scorm-utils';
+  import { formatDuration } from '$features/course/utils/duration-utils';
+  import { describeUserAgent, formatScorePercent } from '$features/course/utils/scorm-utils';
   import type { ActivityLearnerAttempts } from '$features/course/utils/types';
 
   const T = 'course.navItem.lessons.activities.results.sheet';
