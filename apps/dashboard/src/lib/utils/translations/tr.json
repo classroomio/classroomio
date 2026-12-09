@@ -9538,7 +9538,7 @@
       },
       "publishing": {
         "legend": "Yolu Yayınla",
-        "desc": "Yolunuzun açılış sayfanızda görünüp görünmeyeceğini belirler. Özel yollar orada hiçbir zaman görünmez. Yolu yayınlamak, içindeki öğrettiğiniz veya yönettiğiniz yayınlanmamış kursları da yayınlar.",
+        "desc": "Yolunuzun açılış sayfanızda görünüp görünmeyeceğini belirler. Özel yollar orada hiçbir zaman görünmez. Yolu yayınlamak, içindeki öğrettiğiniz veya yönettiğiniz yayınlanmamış kursları da yayınlar. Şablonlar, son tarihi olmayan uyumluluk kursları ve ödeme bağlantısı olmayan ücretli kurslar yayımlanmamış olarak kalır.",
         "published": "Yayında",
         "unpublished": "Yayında değil"
       },

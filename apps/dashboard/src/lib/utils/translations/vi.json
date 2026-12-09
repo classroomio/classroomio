@@ -9538,7 +9538,7 @@
       },
       "publishing": {
         "legend": "Xuất bản",
-        "desc": "Hiển thị lộ trình học tập này cho học viên. Lộ trình riêng tư không bao giờ xuất hiện trên trang đích của bạn. Xuất bản lộ trình cũng sẽ xuất bản các khóa học chưa xuất bản trong đó mà bạn giảng dạy hoặc quản trị.",
+        "desc": "Hiển thị lộ trình học tập này cho học viên. Lộ trình riêng tư không bao giờ xuất hiện trên trang đích của bạn. Xuất bản lộ trình cũng sẽ xuất bản các khóa học chưa xuất bản trong đó mà bạn giảng dạy hoặc quản trị. Mẫu khóa học, khóa học tuân thủ không có hạn chót và khóa học trả phí không có liên kết thanh toán vẫn chưa được xuất bản.",
         "published": "Đã xuất bản",
         "unpublished": "Chưa được xuất bản"
       },

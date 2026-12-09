@@ -9538,7 +9538,7 @@
       },
       "publishing": {
         "legend": "Pfad veröffentlichen",
-        "desc": "Dies bestimmt, ob Ihr Pfad auf Ihrer Landingpage angezeigt wird. Private Pfade erscheinen dort nie. Beim Veröffentlichen des Pfads werden auch die unveröffentlichten Kurse darin veröffentlicht, die Sie unterrichten oder verwalten.",
+        "desc": "Dies bestimmt, ob Ihr Pfad auf Ihrer Landingpage angezeigt wird. Private Pfade erscheinen dort nie. Beim Veröffentlichen des Pfads werden auch die unveröffentlichten Kurse darin veröffentlicht, die Sie unterrichten oder verwalten. Vorlagen, Compliance-Kurse ohne Frist und kostenpflichtige Kurse ohne Zahlungslink bleiben unveröffentlicht.",
         "published": "Veröffentlicht",
         "unpublished": "Unveröffentlicht"
       },

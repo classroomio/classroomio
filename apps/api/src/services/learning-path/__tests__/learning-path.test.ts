@@ -10,7 +10,7 @@ const mocks = vi.hoisted(() => ({
   getLearningPathBySlug: vi.fn(),
   getMemberByPathAndProfile: vi.fn(),
   pathHasPrivateCourse: vi.fn(),
-  lockLearningPathPrivacyForUpdate: vi.fn(),
+  lockLearningPathStateForUpdate: vi.fn(),
   createLearningPath: vi.fn(),
   listLearningPaths: vi.fn(),
   updateLearningPath: vi.fn(),
@@ -80,7 +80,7 @@ vi.mock('@cio/db/queries/learning-path', () => ({
   getLearningPathBySlug: mocks.getLearningPathBySlug,
   getMemberByPathAndProfile: mocks.getMemberByPathAndProfile,
   pathHasPrivateCourse: mocks.pathHasPrivateCourse,
-  lockLearningPathPrivacyForUpdate: mocks.lockLearningPathPrivacyForUpdate,
+  lockLearningPathStateForUpdate: mocks.lockLearningPathStateForUpdate,
   createLearningPath: mocks.createLearningPath,
   listLearningPaths: mocks.listLearningPaths,
   updateLearningPath: mocks.updateLearningPath,
@@ -187,7 +187,7 @@ describe('learning-path services', () => {
       callback(transactionClient)
     );
     mocks.pathHasPrivateCourse.mockResolvedValue(false);
-    mocks.lockLearningPathPrivacyForUpdate.mockResolvedValue(null);
+    mocks.lockLearningPathStateForUpdate.mockResolvedValue(null);
     mocks.getOrganizationMemberIdByOrgAndProfile.mockResolvedValue(1);
     mocks.getUserOrgRolesMap.mockResolvedValue({});
     mocks.assertStudentCapacityOrThrow.mockResolvedValue(null);
@@ -485,13 +485,13 @@ describe('learning-path services', () => {
         slug: 'ai',
         isPrivate: false
       });
-      mocks.lockLearningPathPrivacyForUpdate.mockResolvedValue({ isPrivate: true });
+      mocks.lockLearningPathStateForUpdate.mockResolvedValue({ isPrivate: true, isPublished: false });
 
       await expect(
         updateLearningPathService(mockUuid, 'user-admin', { selfEnrollment: true }, adminRoles)
       ).rejects.toMatchObject({ code: ErrorCodes.VALIDATION_ERROR, statusCode: 400, field: 'selfEnrollment' });
 
-      expect(mocks.lockLearningPathPrivacyForUpdate).toHaveBeenCalledWith(mockUuid, transactionClient);
+      expect(mocks.lockLearningPathStateForUpdate).toHaveBeenCalledWith(mockUuid, transactionClient);
       expect(mocks.updateLearningPath).not.toHaveBeenCalled();
     });
 
@@ -606,6 +606,26 @@ describe('learning-path services', () => {
       mocks.updateLearningPath.mockImplementation(async (id: string, data: object) => ({ id, ...data }));
 
       await updateLearningPathService(mockUuid, 'user-admin', { isPublished: true, name: 'AI 2' }, adminRoles);
+
+      expect(mocks.publishPathCourses).not.toHaveBeenCalled();
+    });
+
+    it('reads the publish transition from the locked row, not the earlier read', async () => {
+      mocks.getLearningPathById.mockResolvedValue({
+        id: mockUuid,
+        organizationId: 'org-1',
+        name: 'AI',
+        slug: 'ai',
+        isPublished: false
+      });
+      mocks.lockLearningPathStateForUpdate.mockResolvedValue({ isPrivate: false, isPublished: true });
+      mocks.updateLearningPath.mockImplementation(async (id: string, data: object) => ({
+        id,
+        isPublished: true,
+        ...data
+      }));
+
+      await updateLearningPathService(mockUuid, 'user-admin', { name: 'AI 2' }, adminRoles);
 
       expect(mocks.publishPathCourses).not.toHaveBeenCalled();
     });

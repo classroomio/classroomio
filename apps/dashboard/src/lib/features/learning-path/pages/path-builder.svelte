@@ -84,7 +84,7 @@
   }
 
   function handleSetPublished(course: LearningPathCourseItem, isPublished: boolean) {
-    void pathCoursesApi.setCoursePublished(path.id, course, isPublished);
+    void pathCoursesApi.setCoursePublished(course, isPublished);
   }
 
   async function handleConfirmRemove() {

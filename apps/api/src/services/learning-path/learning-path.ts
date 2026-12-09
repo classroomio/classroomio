@@ -29,7 +29,7 @@ import {
   listLearningPathCourses,
   listLearningPaths,
   listPublicLearningPaths,
-  lockLearningPathPrivacyForUpdate,
+  lockLearningPathStateForUpdate,
   pathHasPrivateCourse,
   revokeLearningPathGrantsForPath,
   updateLearningPath,
@@ -321,8 +321,9 @@ export async function updateLearningPathService(
         throw new AppError('Landing page contains disallowed links', ErrorCodes.VALIDATION_ERROR, 400);
       }
 
-      const lockedPrivacy = await lockLearningPathPrivacyForUpdate(path.id, tx);
-      const currentIsPrivate = lockedPrivacy?.isPrivate ?? path.isPrivate;
+      const lockedState = await lockLearningPathStateForUpdate(path.id, tx);
+      const currentIsPrivate = lockedState?.isPrivate ?? path.isPrivate;
+      const wasPublished = lockedState?.isPublished ?? path.isPublished;
       const nextIsPrivate = data.isPrivate ?? currentIsPrivate;
 
       if (data.selfEnrollment === true && nextIsPrivate) {
@@ -357,7 +358,7 @@ export async function updateLearningPathService(
         data.sequentialUnlock !== undefined && data.sequentialUnlock !== path.sequentialUnlock;
 
       const certificateEnabled = !path.certificate?.isDownloadable && !!updated.certificate?.isDownloadable;
-      const publishedNow = !path.isPublished && updated.isPublished;
+      const publishedNow = !wasPublished && updated.isPublished;
 
       return { updated, sequentialUnlockChanged, certificateEnabled, publishedNow };
     });

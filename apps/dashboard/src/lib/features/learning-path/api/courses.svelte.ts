@@ -14,20 +14,17 @@ import { SvelteSet } from 'svelte/reactivity';
 class PathCoursesApi extends BaseApiWithErrors {
   publishingCourseIds = new SvelteSet<string>();
 
-  private updateCourseInCurrentPath(pathId: string, courseId: string, fields: Partial<LearningPathCourseItem>) {
+  /** Course fields are shared by every path, so the open path is updated whichever path started the request. */
+  private updateCourseInCurrentPath(courseId: string, fields: Partial<LearningPathCourseItem>) {
     const currentPath = learningPathApi.currentPath;
-    if (!currentPath || (currentPath.id !== pathId && currentPath.publicId !== pathId)) return;
+    if (!currentPath) return;
 
     currentPath.courses = currentPath.courses.map((course) =>
       course.courseId === courseId ? { ...course, ...fields } : course
     );
   }
 
-  private async requestCoursePublished(
-    pathId: string,
-    course: LearningPathCourseItem,
-    isPublished: boolean
-  ): Promise<boolean> {
+  private async requestCoursePublished(course: LearningPathCourseItem, isPublished: boolean): Promise<boolean> {
     const slug = course.slug?.trim() || generateSlug(course.title, { appendTimestamp: true });
     const json = isPublished ? { isPublished, slug } : { isPublished };
 
@@ -41,7 +38,7 @@ class PathCoursesApi extends BaseApiWithErrors {
         }),
       logContext: isPublished ? 'publishing course in learning path' : 'unpublishing course in learning path',
       onSuccess: (result) => {
-        this.updateCourseInCurrentPath(pathId, course.courseId, {
+        this.updateCourseInCurrentPath(course.courseId, {
           isPublished: Boolean(result.data.isPublished),
           slug: result.data.slug ?? null
         });
@@ -60,8 +57,8 @@ class PathCoursesApi extends BaseApiWithErrors {
    * Publishes or unpublishes one course of a path through the course update route,
    * minting a slug when a course is published without one.
    */
-  async setCoursePublished(pathId: string, course: LearningPathCourseItem, isPublished: boolean): Promise<boolean> {
-    const updated = await this.requestCoursePublished(pathId, course, isPublished);
+  async setCoursePublished(course: LearningPathCourseItem, isPublished: boolean): Promise<boolean> {
+    const updated = await this.requestCoursePublished(course, isPublished);
 
     if (updated) {
       snackbar.success(
@@ -72,13 +69,22 @@ class PathCoursesApi extends BaseApiWithErrors {
     return updated;
   }
 
-  /** Publishes each unpublished course of a path; a course that fails keeps its toast and stays unpublished. */
-  async publishCourses(pathId: string, courses: LearningPathCourseItem[]): Promise<void> {
-    const unpublishedCourses = courses.filter((course) => !course.isPublished);
+  /**
+   * Publishes each unpublished course of a path; a course that fails keeps its toast and stays unpublished.
+   * Every queued course is marked as updating up front, so its own actions stay disabled until its turn ends.
+   */
+  async publishCourses(courses: LearningPathCourseItem[]): Promise<void> {
+    const queuedCourses = courses.filter(
+      (course) => !course.isPublished && !this.publishingCourseIds.has(course.courseId)
+    );
     let publishedCount = 0;
 
-    for (const course of unpublishedCourses) {
-      const published = await this.requestCoursePublished(pathId, course, true);
+    for (const course of queuedCourses) {
+      this.publishingCourseIds.add(course.courseId);
+    }
+
+    for (const course of queuedCourses) {
+      const published = await this.requestCoursePublished(course, true);
       if (published) publishedCount += 1;
     }
 

@@ -9538,7 +9538,7 @@
       },
       "publishing": {
         "legend": "Publicação",
-        "desc": "Torne esta trilha de aprendizagem visível para os alunos. Caminhos privados nunca aparecem na sua página inicial. Publicar a trilha também publica os cursos não publicados dela que você ensina ou administra.",
+        "desc": "Torne esta trilha de aprendizagem visível para os alunos. Caminhos privados nunca aparecem na sua página inicial. Publicar a trilha também publica os cursos não publicados dela que você ensina ou administra. Modelos, cursos de conformidade sem prazo e cursos pagos sem link de pagamento permanecem não publicados.",
         "published": "Publicado",
         "unpublished": "Não publicado"
       },

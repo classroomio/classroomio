@@ -9538,7 +9538,7 @@
       },
       "publishing": {
         "legend": "Publication",
-        "desc": "Rendre ce parcours d'apprentissage visible pour les étudiants. Les parcours privés n'apparaissent jamais sur votre page d'accueil. Publier le parcours publie aussi les cours non publiés qu'il contient et que vous enseignez ou administrez.",
+        "desc": "Rendre ce parcours d'apprentissage visible pour les étudiants. Les parcours privés n'apparaissent jamais sur votre page d'accueil. Publier le parcours publie aussi les cours non publiés qu'il contient et que vous enseignez ou administrez. Les modèles, les cours de conformité sans échéance et les cours payants sans lien de paiement restent non publiés.",
         "published": "Publié",
         "unpublished": "Non publié"
       },

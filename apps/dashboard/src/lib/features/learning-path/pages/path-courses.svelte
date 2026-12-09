@@ -47,7 +47,7 @@
   function handlePublishUnpublishedCourses() {
     if (!activePath) return;
 
-    void pathCoursesApi.publishCourses(activePath.id, unpublishedCourses);
+    void pathCoursesApi.publishCourses(unpublishedCourses);
   }
 
   function handleRefresh() {
