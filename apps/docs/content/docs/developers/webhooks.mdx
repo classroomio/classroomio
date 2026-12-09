@@ -98,7 +98,7 @@ Every event uses the envelope shown above. This section lists the `data` object 
 
 #### `organization.invite.created`
 
-A team or student invite is created. It doesn't confirm that an email was sent. Student invites come from Audience import, `POST /public-api/v1/audience` and cohort invites, with `roleId` 3. Renewing a student's invite replaces the old one without an `organization.invite.revoked` event.
+A team or student invite is created. It doesn't confirm that an email was sent. Student invites come from Audience import, `POST /public-api/v1/audience`, `POST /public-api/v1/courses/{courseId}/enrollments` with `activate: true`, and cohort invites, with `roleId` 3. Renewing a student's invite replaces the old one without an `organization.invite.revoked` event.
 
 ```json
 {
@@ -128,7 +128,7 @@ A team or student invite is created. It doesn't confirm that an email was sent. 
 
 #### `organization.invite.accepted`
 
-A team or student invite is accepted.
+A team or student invite is accepted. Not sent when the invite is accepted by SSO or token-auth sign-in, or by `activate: true` on `POST /public-api/v1/courses/{courseId}/enrollments`. When `activate` links an existing ClassroomIO account, the account is active in the organization while its invite stays pending.
 
 ```json
 {
@@ -382,7 +382,7 @@ A member is added to a course, by an admin or by accepting an invite.
 }
 ```
 
-`memberId` is the course membership id. `profileId` is `null` until a pending member signs up. `enrolledAt` is when the membership was created. `source.method` is `invite`, `invite_link`, `self_enroll`, `import`, `api`, `sso`, `payment`, `admin` or `cohort`, and the other `source` fields hold the matching id or `null`. `source.oauthClientId` holds the OAuth client ID when the enrollment was created by a connected application (such as Zapier), or `null` otherwise. `actor` is the admin or tutor who added the member, or `null` when the student joined by themselves. `roleId` is `1` for admin, `2` for tutor, `3` for student.
+`memberId` is the course membership id. `profileId` is `null` for a member added by email who has no account yet. It is filled in later, with no further event, when they accept their invite, sign in through SSO or token auth, or are activated with `activate: true`. `enrolledAt` is when the membership was created. `source.method` is `invite`, `invite_link`, `self_enroll`, `import`, `api`, `sso`, `payment`, `admin` or `cohort`, and the other `source` fields hold the matching id or `null`. `source.oauthClientId` holds the OAuth client ID when the enrollment was created by a connected application (such as Zapier), or `null` otherwise. `actor` is the admin or tutor who added the member, or `null` when the student joined by themselves. `roleId` is `1` for admin, `2` for tutor, `3` for student.
 
 #### `course.member.removed`
 
@@ -933,7 +933,7 @@ A compliance requirement is waived for a student.
 
 #### `organization.member.added`
 
-A person joins the organization, by accepting an invite, signing up to an open academy, being imported, being added to a cohort directly, or being changed from cohort tutor or admin to student when they aren't yet in the organization.
+A person joins the organization, by accepting an invite, signing up to an open academy, being imported, being activated with `activate: true` on `POST /public-api/v1/courses/{courseId}/enrollments`, being added to a cohort directly, or being changed from cohort tutor or admin to student when they aren't yet in the organization.
 
 ```json
 {
