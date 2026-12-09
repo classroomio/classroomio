@@ -616,6 +616,15 @@ Use `.server.ts` files for server-side code to isolate API keys.
 {/if}
 ```
 
+### Deploys and stale tabs
+
+A tab opened before a deploy keeps running its old build, and the deploy removes that build's lazily loaded chunks. `apps/dashboard/src/lib/features/app/utils/stale-build.ts` owns this case. When a chunk fails to load it checks for a newer build. Once one is deployed, the reload toast shows, link preloading stops, and Sentry drops the chunk-load errors. SvelteKit itself turns a navigation whose chunks are gone into a full page load.
+
+A page can also start from old HTML, for example when the browser restores a tab or goes back from its cache. If a chunk fails before `app-version-notifier.svelte` mounts and a newer build is deployed, the page reloads, at most once a minute per tab. Nothing on it works yet, so no unsaved work is lost. After the app has started it never reloads on its own. If the old HTML's entry chunks are gone too, `hooks.client.ts` never runs and nothing can reload the page.
+
+- **Never call `preventDefault()` on Vite's `vite:preloadError` event.** Vite then resolves the failed `import()` to `undefined`, and the caller crashes on a property read such as `reading 'universal'` ([#1536](https://github.com/classroomio/classroomio/issues/1536)).
+- Add no other `vite:preloadError` listener. `stale-build.test.ts` fails if any other source file in `apps/dashboard/src` or `packages/ui/src` mentions `vite:preloadError`, even in a comment.
+
 ### UI Components
 
 - Add new UI components under `packages/ui/src` following existing folder patterns.
