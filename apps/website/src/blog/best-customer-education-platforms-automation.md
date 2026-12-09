@@ -2,7 +2,7 @@
 title: '8 Best Customer Education Platforms in 2027, Ranked by How Much They Automate'
 description: 'We ranked 8 customer education platforms by how much training they run on their own: enrollment, certificates, CRM sync and AI agents. Prices included.'
 imageUrl: 'https://classroomio.com/blog/best-customer-education-platforms-automation.png'
-date: '2026-12-06'
+date: '2026-12-07'
 author: Rotimi-Ibitoye Faith
 avatar: https://assets.cdn.clsrio.com/www/team/faith/faith-192x192.png
 role: Growth Marketer
