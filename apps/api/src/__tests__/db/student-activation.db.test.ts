@@ -45,8 +45,8 @@ describe.skipIf(!shouldRun)('activating API-enrolled students (database)', () =>
     return userRow.id;
   };
 
-  const enroll = (email: string, activate: boolean, actorId = adminId) =>
-    enrollCourseStudentService(orgId, actorId, { courseId }, { email, sendEmail: false, activate }, principal());
+  const enroll = (email: string, activate: boolean, actorId = adminId, name?: string) =>
+    enrollCourseStudentService(orgId, actorId, { courseId }, { email, sendEmail: false, activate, name }, principal());
 
   const completeLesson = (memberId: string) =>
     setStudentLessonCompletionService(orgId, adminId, { courseId, memberId, lessonId }, { isComplete: true });
@@ -108,7 +108,7 @@ describe.skipIf(!shouldRun)('activating API-enrolled students (database)', () =>
     expect(pending.status).toBe('enrolled');
     await expect(completeLesson(pending.memberId!)).rejects.toMatchObject({ statusCode: 409 });
 
-    const activated = await enroll(email, true);
+    const activated = await enroll(email, true, adminId, 'Maya Okafor');
 
     expect(activated).toMatchObject({ status: 'activated', memberId: pending.memberId });
     await expect(completeLesson(activated.memberId!)).resolves.toMatchObject({ isComplete: true });
@@ -130,6 +130,9 @@ describe.skipIf(!shouldRun)('activating API-enrolled students (database)', () =>
       .from(schema.organizationInvite)
       .where(and(eq(schema.organizationInvite.organizationId, orgId), eq(schema.organizationInvite.email, email)));
 
+    const [profile] = await db.select().from(schema.profile).where(eq(schema.profile.id, user.id));
+
+    expect(profile.fullname).toBe('Maya Okafor');
     expect(user.emailVerified).toBe(false);
     expect(sessions).toHaveLength(0);
     expect(accounts).toHaveLength(0);
@@ -145,11 +148,16 @@ describe.skipIf(!shouldRun)('activating API-enrolled students (database)', () =>
   it('activates a new email in one call, with no audience step', async () => {
     const email = studentEmail('fresh');
 
-    const activated = await enroll(email, true);
+    const activated = await enroll(email, true, adminId, 'Jonas Berg');
 
     expect(activated.status).toBe('activated');
     await expect(completeLesson(activated.memberId!)).resolves.toMatchObject({ isComplete: true });
-    expect((await findUser(email)).emailVerified).toBe(false);
+
+    const user = await findUser(email);
+    const [profile] = await db.select().from(schema.profile).where(eq(schema.profile.id, user.id));
+
+    expect(user.emailVerified).toBe(false);
+    expect(profile.fullname).toBe('Jonas Berg');
   });
 
   it('activates an existing ClassroomIO account new to the organization without changing the account', async () => {
@@ -173,6 +181,9 @@ describe.skipIf(!shouldRun)('activating API-enrolled students (database)', () =>
 
     expect(usersWithEmail).toHaveLength(1);
     expect(usersWithEmail[0].emailVerified).toBe(true);
+    expect((await db.select().from(schema.profile).where(eq(schema.profile.id, existingUser.id)))[0].fullname).toBe(
+      'existing'
+    );
     expect(member.profileId).toBe(existingUser.id);
   });
 

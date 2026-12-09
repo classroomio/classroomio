@@ -17,6 +17,15 @@ export const ZPublicApiEnrollCourseStudent = z.object({
     .default(false)
     .describe(
       'Make the student active now, creating their account if they have none, instead of inviting them. Org admins only. Default: false.'
+    ),
+  name: z
+    .string()
+    .trim()
+    .min(1)
+    .max(200)
+    .optional()
+    .describe(
+      'With activate: true, the full name for a student this call activates, shown on their certificates. A name they already have is kept.'
     )
 });
 export type TPublicApiEnrollCourseStudent = z.infer<typeof ZPublicApiEnrollCourseStudent>;

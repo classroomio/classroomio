@@ -6,7 +6,12 @@ vi.mock('@cio/db/auth', () => ({
 }));
 
 vi.mock('@cio/db/queries/organization', () => ({
+  getActivePendingOrgInviteForEmail: vi.fn(),
   getOrganizationMembersByNormalizedEmails: vi.fn()
+}));
+
+vi.mock('@cio/db/queries/auth', () => ({
+  setProfileFullnameIfUnset: vi.fn()
 }));
 
 vi.mock('@api/services/organization/audience', () => ({
@@ -14,7 +19,11 @@ vi.mock('@api/services/organization/audience', () => ({
 }));
 
 import { ensureOrgMembership, findOrCreateUserByEmail } from '@cio/db/auth';
-import { getOrganizationMembersByNormalizedEmails } from '@cio/db/queries/organization';
+import { setProfileFullnameIfUnset } from '@cio/db/queries/auth';
+import {
+  getActivePendingOrgInviteForEmail,
+  getOrganizationMembersByNormalizedEmails
+} from '@cio/db/queries/organization';
 import { ROLE } from '@cio/utils/constants';
 import { ErrorCodes } from '@cio/utils/constants/error-codes';
 import type { TAudienceImportRowStatus } from '@cio/utils/validation/organization';
@@ -60,6 +69,34 @@ describe('activateOrganizationStudent', () => {
     expect(ensureOrgMembership).toHaveBeenCalledWith(PROFILE_ID, EMAIL, ORG_ID, ROLE.STUDENT, {
       markEmailVerified: false
     });
+    expect(setProfileFullnameIfUnset).not.toHaveBeenCalled();
+  });
+
+  it('imports the given name and gives it to the new account', async () => {
+    memberProfiles(null, PROFILE_ID);
+
+    await activateOrganizationStudent(ORG_ID, ACTOR_ID, EMAIL, 'public_api', 'Maya Okafor');
+
+    expect(importAudienceMembers).toHaveBeenCalledWith(
+      ORG_ID,
+      expect.objectContaining({ recipients: [{ email: EMAIL, name: 'Maya Okafor' }] }),
+      ACTOR_ID,
+      'public_api'
+    );
+    expect(setProfileFullnameIfUnset).toHaveBeenCalledWith(PROFILE_ID, 'Maya Okafor');
+  });
+
+  it('names the new account from the name stored on the pending invite when none is given', async () => {
+    importedRow('already_member');
+    memberProfiles(null, PROFILE_ID);
+    vi.mocked(getActivePendingOrgInviteForEmail).mockResolvedValue({
+      invite: { metadata: { fullname: 'Maya Okafor' } },
+      organization: { id: ORG_ID, name: 'Acme', siteName: 'acme' }
+    } as never);
+
+    await activateOrganizationStudent(ORG_ID, ACTOR_ID, EMAIL, 'public_api');
+
+    expect(setProfileFullnameIfUnset).toHaveBeenCalledWith(PROFILE_ID, 'Maya Okafor');
   });
 
   it('renews a pending member and activates them', async () => {
@@ -79,6 +116,15 @@ describe('activateOrganizationStudent', () => {
 
     expect(findOrCreateUserByEmail).not.toHaveBeenCalled();
     expect(ensureOrgMembership).not.toHaveBeenCalled();
+  });
+
+  it('only fills in a missing name on an existing account', async () => {
+    importedRow('already_member');
+    memberProfiles(PROFILE_ID);
+
+    await activateOrganizationStudent(ORG_ID, ACTOR_ID, EMAIL, 'public_api', 'Maya Okafor');
+
+    expect(setProfileFullnameIfUnset).toHaveBeenCalledWith(PROFILE_ID, 'Maya Okafor');
   });
 
   it('refuses with 403 UPGRADE_REQUIRED when the plan has no seat left', async () => {

@@ -1,10 +1,15 @@
 import { ensureOrgMembership, findOrCreateUserByEmail } from '@cio/db/auth';
-import { getOrganizationMembersByNormalizedEmails } from '@cio/db/queries/organization';
+import { setProfileFullnameIfUnset } from '@cio/db/queries/auth';
+import {
+  getActivePendingOrgInviteForEmail,
+  getOrganizationMembersByNormalizedEmails
+} from '@cio/db/queries/organization';
 import type { TEventSource } from '@cio/core/services/posthog';
 import { ROLE } from '@cio/utils/constants';
 import type { TAudienceImportRowStatus } from '@cio/utils/validation/organization';
 
 import { importAudienceMembers } from '@api/services/organization/audience';
+import { parseFullnameFromInviteMetadata } from '@api/utils/org';
 import { AppError, ErrorCodes } from '@api/utils/errors';
 
 function assertImportedForActivation(status: TAudienceImportRowStatus | undefined) {
@@ -36,28 +41,41 @@ async function getStudentProfileId(orgId: string, email: string): Promise<string
   return member?.profileId ?? null;
 }
 
+async function getInvitedFullname(orgId: string, email: string): Promise<string | undefined> {
+  const pending = await getActivePendingOrgInviteForEmail(orgId, email);
+
+  return parseFullnameFromInviteMetadata(pending?.invite.metadata);
+}
+
 /**
  * Makes `email` an active student of the organization without sending any email: adds them to the audience when
  * needed, which links an existing account, or creates a passwordless account and accepts its pending organization
- * invite.
+ * invite. The profile takes `name`, else the name stored on the invite, unless it already has a name of its own.
  * Returns their profile id. Throws on staff emails, a full student plan, or when the membership cannot be linked.
  */
 export async function activateOrganizationStudent(
   orgId: string,
   actorId: string,
   email: string,
-  source: TEventSource
+  source: TEventSource,
+  name?: string
 ): Promise<string> {
   const imported = await importAudienceMembers(
     orgId,
-    { recipients: [{ email }], allCourses: false, allCohorts: false, allPaths: false, sendEmail: false },
+    { recipients: [{ email, name }], allCourses: false, allCohorts: false, allPaths: false, sendEmail: false },
     actorId,
     source
   );
   assertImportedForActivation(imported.rows[0]?.status);
 
+  const fullname = name ?? (await getInvitedFullname(orgId, email));
   const linkedProfileId = await getStudentProfileId(orgId, email);
-  if (linkedProfileId) return linkedProfileId;
+
+  if (linkedProfileId) {
+    if (fullname) await setProfileFullnameIfUnset(linkedProfileId, fullname);
+
+    return linkedProfileId;
+  }
 
   const { userId } = await findOrCreateUserByEmail(email);
   await ensureOrgMembership(userId, email, orgId, ROLE.STUDENT, { markEmailVerified: false });
@@ -66,6 +84,8 @@ export async function activateOrganizationStudent(
   if (activatedProfileId !== userId) {
     throw new AppError('Failed to activate the student. Try again', ErrorCodes.INTERNAL_ERROR, 500, 'email');
   }
+
+  if (fullname) await setProfileFullnameIfUnset(userId, fullname);
 
   return userId;
 }

@@ -698,6 +698,39 @@ describe('enrollCourseStudentService', () => {
       expectNothingActivated();
     });
 
+    it('passes the name through to the activation', async () => {
+      await enrollCourseStudentService(
+        ORG_ID,
+        ACTOR_ID,
+        courseParam,
+        { ...activatePayload, name: 'Maya Okafor' },
+        principal
+      );
+
+      expect(activateOrganizationStudent).toHaveBeenCalledWith(
+        ORG_ID,
+        ACTOR_ID,
+        'paid@example.com',
+        'public_api',
+        'Maya Okafor'
+      );
+    });
+
+    it('refuses a name without activate, creating nothing', async () => {
+      await expect(
+        enrollCourseStudentService(
+          ORG_ID,
+          ACTOR_ID,
+          courseParam,
+          { email: 'paid@example.com', sendEmail: false, activate: false, name: 'Maya Okafor' },
+          principal
+        )
+      ).rejects.toMatchObject({ statusCode: 400, code: ErrorCodes.VALIDATION_ERROR, field: 'name' });
+
+      expectNothingActivated();
+      expect(reserveCourseInviteCreation).not.toHaveBeenCalled();
+    });
+
     it('refuses a staff email before activating anyone', async () => {
       vi.mocked(getOrganizationMembersByNormalizedEmails).mockResolvedValue([
         {
@@ -726,7 +759,13 @@ describe('enrollCourseStudentService', () => {
         inviteLink: null,
         email: 'paid@example.com'
       });
-      expect(activateOrganizationStudent).toHaveBeenCalledWith(ORG_ID, ACTOR_ID, 'paid@example.com', 'public_api');
+      expect(activateOrganizationStudent).toHaveBeenCalledWith(
+        ORG_ID,
+        ACTOR_ID,
+        'paid@example.com',
+        'public_api',
+        undefined
+      );
       expect(addCourseMemberService).toHaveBeenCalledWith(
         ORG_ID,
         ACTOR_ID,

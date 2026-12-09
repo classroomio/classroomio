@@ -72,20 +72,21 @@ async function removeUnsentInvite(courseId: string, inviteId: string, actorId: s
  * Enrolls `email` as an active student, with an account and organization membership, so progress can be recorded
  * for them at once. Only an org admin may activate. Reports `activated` when this call made the student active and
  * `enrolled` or `already_enrolled` for someone who already was. Course rows added by email before the student had
- * an account are attached to it. Never sends an invite; `sendEmail` only controls the course welcome email.
+ * an account are attached to it. `name` names a student this call activates. Never sends an invite; `sendEmail`
+ * only controls the course welcome email.
  */
 async function enrollActiveCourseStudent(
   orgId: string,
   actorId: string,
   params: TPublicApiCourseParam,
-  input: { email: string; sendEmail: boolean; profileId: string | null },
+  input: { email: string; sendEmail: boolean; profileId: string | null; name?: string },
   principal: TAutomationPrincipal,
   source: TEventSource
 ) {
   await assertOrgAdmin(orgId, actorId);
 
   const { email } = input;
-  const profileId = input.profileId ?? (await activateOrganizationStudent(orgId, actorId, email, source));
+  const profileId = input.profileId ?? (await activateOrganizationStudent(orgId, actorId, email, source, input.name));
   const activated = !input.profileId;
 
   await linkPendingStudentGroupMembers({ organizationId: orgId, email, profileId });
@@ -134,6 +135,10 @@ export async function enrollCourseStudentService(
   await assertCourseBelongsToOrganization(orgId, params.courseId);
   await assertCourseTeamMemberOrOrgAdmin(params.courseId, actorId);
 
+  if (payload.name && !payload.activate) {
+    throw new AppError('name can only be set together with activate: true', ErrorCodes.VALIDATION_ERROR, 400, 'name');
+  }
+
   const email = payload.email.trim().toLowerCase();
   const [organizationMember] = await getOrganizationMembersByNormalizedEmails(orgId, [email]);
 
@@ -162,7 +167,7 @@ export async function enrollCourseStudentService(
       orgId,
       actorId,
       params,
-      { email, sendEmail: payload.sendEmail, profileId },
+      { email, sendEmail: payload.sendEmail, profileId, name: payload.name },
       principal,
       source
     );
