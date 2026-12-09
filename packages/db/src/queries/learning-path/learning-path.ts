@@ -408,7 +408,7 @@ export interface TPublicLearningPathsOptions {
 
 /**
  * Lists published learning paths for an organization's public catalog.
- * Unauthenticated-safe: published + ACTIVE only, with a public projection.
+ * Unauthenticated-safe: published, ACTIVE and not private, with a public projection.
  * Paginates with limit/offset when a limit is provided.
  */
 export async function listPublicLearningPaths(
@@ -422,7 +422,8 @@ export async function listPublicLearningPaths(
     const whereConditions = [
       eq(schema.learningPath.organizationId, organizationId),
       eq(schema.learningPath.status, 'ACTIVE'),
-      eq(schema.learningPath.isPublished, true)
+      eq(schema.learningPath.isPublished, true),
+      eq(schema.learningPath.isPrivate, false)
     ];
 
     const search = options?.search?.trim();

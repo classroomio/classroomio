@@ -28,6 +28,7 @@
   let { path, onDelete }: Props = $props();
 
   const isPublished = $derived(path?.isPublished ?? false);
+  const isPrivate = $derived(path?.isPrivate ?? false);
   const basePath = $derived(path ? `/paths/${path.publicId}` : '');
 
   const setupSteps = $derived(path ? getSetupSteps(path, basePath) : []);
@@ -64,6 +65,11 @@
   function handleViewSite() {
     if (!path?.id) return;
 
+    if (isPrivate) {
+      snackbar.info('learningPath.workspace.private_no_site');
+      return;
+    }
+
     if (!isPublished) {
       viewPathSiteUnpublishedOpen = true;
       return;
@@ -93,7 +99,7 @@
       </p>
 
       {#if path}
-        <CoursePublishBadge {isPublished} />
+        <CoursePublishBadge {isPublished} {isPrivate} />
       {/if}
     </div>
 
@@ -138,6 +144,7 @@
               name={path.name}
               description={path.description}
               {isPublished}
+              {isPrivate}
               {onDelete}
               includeViewAsStudent={true}
               onViewAsStudent={() => (viewAsStudentOpen = true)}

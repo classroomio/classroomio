@@ -9,7 +9,11 @@ import { describe, expect, it } from 'vitest';
 import { sql } from 'drizzle-orm';
 
 import type { DbOrTxClient } from '@cio/db/drizzle';
-import { countLearningPathsByOrg, listLearningPaths } from '@cio/db/queries/learning-path/learning-path';
+import {
+  countLearningPathsByOrg,
+  listLearningPaths,
+  listPublicLearningPaths
+} from '@cio/db/queries/learning-path/learning-path';
 import { ROLE } from '@cio/utils/constants';
 
 import {
@@ -27,6 +31,25 @@ const describeDb = hasDatabase ? describe : describe.skip;
 const AT = '2026-01-01T00:00:00.000Z';
 
 describeDb('learning path list filters', () => {
+  it('keeps private paths out of the public catalog but lists them for the team', async () => {
+    await withRollback(async (tx) => {
+      const orgId = await insertOrganization(tx, 'private-path-org');
+      await insertPath(tx, orgId, 'Open path', { isPublished: true });
+      await insertPath(tx, orgId, 'Private path', { isPublished: true, isPrivate: true });
+
+      const catalog = await listPublicLearningPaths(orgId, {}, tx);
+      expect(catalog.data.map((path) => path.name)).toEqual(['Open path']);
+      expect(catalog.pagination.total).toBe(1);
+
+      const searched = await listPublicLearningPaths(orgId, { search: 'Private' }, tx);
+      expect(searched.data).toHaveLength(0);
+
+      const teamList = await listLearningPaths(orgId, {}, tx);
+      const privateRow = teamList.data.find((path) => path.name === 'Private path');
+      expect(privateRow?.isPrivate).toBe(true);
+    });
+  });
+
   it('tutor-only path counts as none; 1-of-4 completed is medium', async () => {
     await withRollback(async (tx) => {
       const orgId = await insertOrganization(tx, 'list-org');

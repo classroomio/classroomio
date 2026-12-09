@@ -30,6 +30,7 @@ const PATH = {
   description: 'Learn things',
   coverImage: null,
   isPublished: true,
+  isPrivate: false,
   cost: 0,
   currency: 'USD',
   sequentialUnlock: true,

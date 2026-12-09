@@ -9212,7 +9212,8 @@
       "actions_menu_aria": "Yol işlemleri",
       "updated_at": "Güncellendi: {date}",
       "published": "Yayında",
-      "unpublished": "Yayında değil"
+      "unpublished": "Yayında değil",
+      "private": "Özel"
     },
     "course": {
       "part_of": "Parçası:",
@@ -9528,11 +9529,16 @@
         "access": "Kapalıyken öğrenciler yalnızca davet bağlantısıyla veya {people} bölümünden eklenerek katılabilir.",
         "access_people": "Kişiler",
         "enabled": "Etkin",
-        "disabled": "Devre dışı"
+        "disabled": "Devre dışı",
+        "private_blocked": "Öğrenciler özel bir yola kendilerini kaydedemez. Bunu açmak için yolu herkese açık yapın."
+      },
+      "private": {
+        "label": "Özel yol",
+        "description": "Açılış sayfanızda, katalogda ve keşfet bölümünde gizlenir. Öğrenciler kendilerini kaydedemez; yalnızca bir davet bağlantısıyla veya siz onları kaydettiğinizde katılırlar."
       },
       "publishing": {
         "legend": "Yolu Yayınla",
-        "desc": "Yolunuzun açılış sayfanızda görünüp görünmeyeceğini belirler",
+        "desc": "Yolunuzun açılış sayfanızda görünüp görünmeyeceğini belirler. Özel yollar orada hiçbir zaman görünmez.",
         "published": "Yayında",
         "unpublished": "Yayında değil"
       },
@@ -9680,7 +9686,8 @@
       "coming_soon": {
         "title": "{tab} — Yakında",
         "description": "Bu çalışma alanı sekmesi Aşama 3'te kullanıma sunulacak. Kurs yönetimi ve kurulum bu sürümde tamamen işlevseldir."
-      }
+      },
+      "private_no_site": "Özel yolların herkese açık sayfası yoktur."
     },
     "context_menu": {
       "open": "Aç",

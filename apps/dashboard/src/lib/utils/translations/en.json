@@ -8216,7 +8216,8 @@
       "actions_menu_aria": "Path actions",
       "updated_at": "Updated {date}",
       "published": "Published",
-      "unpublished": "Unpublished"
+      "unpublished": "Unpublished",
+      "private": "Private"
     },
     "course": {
       "part_of": "Part of",
@@ -8532,11 +8533,16 @@
         "access": "When off, students can only join through an invite link or by being added from {people}.",
         "access_people": "People",
         "enabled": "Enabled",
-        "disabled": "Disabled"
+        "disabled": "Disabled",
+        "private_blocked": "Students cannot enroll themselves in a private path. Make the path public to turn this on."
+      },
+      "private": {
+        "label": "Private path",
+        "description": "Hidden from your landing page, catalog and explore. Students cannot enroll themselves; they join only through an invite link or when you enroll them."
       },
       "publishing": {
         "legend": "Publish Path",
-        "desc": "This determines if your path displays on your landing page",
+        "desc": "This determines if your path displays on your landing page. Private paths never appear there.",
         "published": "Published",
         "unpublished": "Unpublished"
       },
@@ -8684,7 +8690,8 @@
       "coming_soon": {
         "title": "{tab} — Coming Soon",
         "description": "This workspace tab will be available in Phase 3. Course management and setup are fully functional in this release."
-      }
+      },
+      "private_no_site": "Private paths have no public page."
     },
     "context_menu": {
       "open": "Open",

@@ -27,6 +27,10 @@ export async function enrollInLearningPath(pathId: string, profileId: string): P
       throw new AppError('Learning path is not published', ErrorCodes.PATH_NOT_PUBLISHED, 400);
     }
 
+    if (path.isPrivate) {
+      throw new AppError('This learning path is private. Ask an admin to enroll you.', ErrorCodes.FORBIDDEN, 403);
+    }
+
     if (!path.selfEnrollment) {
       throw new AppError('Self-enrollment is disabled for this learning path', ErrorCodes.FORBIDDEN, 403);
     }

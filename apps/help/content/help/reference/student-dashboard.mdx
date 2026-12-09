@@ -9,15 +9,15 @@ Students reach the LMS after they sign in on your academy. The left sidebar list
 
 ## LMS navigation at a glance
 
-| Area            | Path              | What it shows                                                   |
-| --------------- | ----------------- | --------------------------------------------------------------- |
-| **Home**        | `/lms`            | Enrolled courses and learning paths with progress               |
-| **My Learning** | `/lms/mylearning` | Learning paths and standalone courses in one searchable library |
-| **Cohorts**     | `/lms/cohorts`    | Cohorts the student belongs to                                  |
-| **Explore**     | `/lms/explore`    | Published courses and learning paths they have not joined yet   |
-| **Exercise**    | `/lms/exercises`  | Exercises (if enabled for your org)                             |
-| **Community**   | `/lms/community`  | Community (if enabled for your org)                             |
-| **Settings**    | `/lms/settings`   | Profile and integrations                                        |
+| Area            | Path              | What it shows                                                              |
+| --------------- | ----------------- | -------------------------------------------------------------------------- |
+| **Home**        | `/lms`            | Enrolled courses and learning paths with progress                          |
+| **My Learning** | `/lms/mylearning` | Learning paths and standalone courses in one searchable library            |
+| **Cohorts**     | `/lms/cohorts`    | Cohorts the student belongs to                                             |
+| **Explore**     | `/lms/explore`    | Published, non-private courses and learning paths they have not joined yet |
+| **Exercise**    | `/lms/exercises`  | Exercises (if enabled for your org)                                        |
+| **Community**   | `/lms/community`  | Community (if enabled for your org)                                        |
+| **Settings**    | `/lms/settings`   | Profile and integrations                                                   |
 
 A learning path the student joined also has its own page at `/lms/paths/<id>`, reached from a card on Home, My Learning, or Explore.
 
@@ -42,7 +42,7 @@ Both show what the student is enrolled in. My Learning adds searching and filter
 
 ## Explore
 
-**Explore** lists **published, active courses** and **learning paths** in your organization that the student has **not** joined yet, in separate **Courses** and **Learning Paths** sections. Selecting a card opens a preview so they can read details and enroll (if enrollment is open). A **Content type** filter narrows the page to learning paths or courses.
+**Explore** lists **published, active, non-private courses** and **learning paths** in your organization that the student has **not** joined yet, in separate **Courses** and **Learning Paths** sections. Selecting a card opens a preview so they can read details and enroll (if enrollment is open). A **Content type** filter narrows the page to learning paths or courses.
 
 :::info[Explore is a catalog, not an enrollment gate]
 A course can appear in Explore even when public self-enrollment is turned off. The **Students can enroll themselves** setting controls whether someone can join from the landing page, not whether the course is visible in Explore. To restrict who can join, see [How Course Enrollment Works](/manage-students/course-enrollment).

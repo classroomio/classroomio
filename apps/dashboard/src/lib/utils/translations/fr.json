@@ -9212,7 +9212,8 @@
       "actions_menu_aria": "Actions sur le chemin",
       "updated_at": "Mis à jour le {date}",
       "published": "Publié",
-      "unpublished": "Inédit"
+      "unpublished": "Inédit",
+      "private": "Privé"
     },
     "course": {
       "part_of": "Fait partie de",
@@ -9528,11 +9529,16 @@
         "access": "Lorsqu'elle est désactivée, les étudiants ne peuvent rejoindre que via un lien d'invitation ou en étant ajoutés par {people}.",
         "access_people": "Personnes",
         "enabled": "Activé",
-        "disabled": "Désactivé"
+        "disabled": "Désactivé",
+        "private_blocked": "Les étudiants ne peuvent pas s'inscrire eux-mêmes à un parcours privé. Rendez le parcours public pour activer cette option."
+      },
+      "private": {
+        "label": "Parcours privé",
+        "description": "Masqué de votre page d'accueil, du catalogue et de l'exploration. Les étudiants ne peuvent pas s'inscrire eux-mêmes ; ils rejoignent uniquement via un lien d'invitation ou lorsque vous les inscrivez."
       },
       "publishing": {
         "legend": "Publication",
-        "desc": "Rendre ce parcours d'apprentissage visible pour les étudiants.",
+        "desc": "Rendre ce parcours d'apprentissage visible pour les étudiants. Les parcours privés n'apparaissent jamais sur votre page d'accueil.",
         "published": "Publié",
         "unpublished": "Non publié"
       },
@@ -9680,7 +9686,8 @@
       "coming_soon": {
         "title": "{tab} — Prochainement",
         "description": "Cet onglet d'espace de travail sera disponible dans la phase 3. La gestion et la configuration des cours sont entièrement fonctionnelles dans cette version."
-      }
+      },
+      "private_no_site": "Les parcours privés n'ont pas de page publique."
     },
     "context_menu": {
       "open": "Ouvert",

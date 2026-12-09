@@ -9212,7 +9212,8 @@
       "actions_menu_aria": "Stihandlinger",
       "updated_at": "Opdateret {date}",
       "published": "Udgivet",
-      "unpublished": "Upubliceret"
+      "unpublished": "Upubliceret",
+      "private": "Privat"
     },
     "course": {
       "part_of": "Del af",
@@ -9528,11 +9529,16 @@
         "access": "Når det er slået fra, kan elever kun deltage via et invitationslink eller ved at blive tilføjet under {people}.",
         "access_people": "Personer",
         "enabled": "Aktiveret",
-        "disabled": "Deaktiveret"
+        "disabled": "Deaktiveret",
+        "private_blocked": "Elever kan ikke tilmelde sig en privat sti selv. Gør stien offentlig for at slå dette til."
+      },
+      "private": {
+        "label": "Privat sti",
+        "description": "Skjult fra din landingsside, katalog og udforsk. Elever kan ikke tilmelde sig selv; de deltager kun via et invitationslink, eller når du tilmelder dem."
       },
       "publishing": {
         "legend": "Udgiv sti",
-        "desc": "Dette afgør, om din sti vises på din landingsside",
+        "desc": "Dette afgør, om din sti vises på din landingsside. Private stier vises aldrig der.",
         "published": "Udgivet",
         "unpublished": "Upubliceret"
       },
@@ -9680,7 +9686,8 @@
       "coming_soon": {
         "title": "{tab} — Kommer snart",
         "description": "Denne arbejdsområdefane vil være tilgængelig i fase 3. Kursusadministration og opsætning er fuldt funktionel i denne udgivelse."
-      }
+      },
+      "private_no_site": "Private stier har ingen offentlig side."
     },
     "context_menu": {
       "open": "Åbn",

@@ -55,6 +55,7 @@ export const ZUpdateLearningPath = z.object({
     .optional(),
   welcomeEmailMessage: z.string().max(20000).nullish(),
   isPublished: z.boolean().optional(),
+  isPrivate: z.boolean().optional(),
   cost: z.number().int().min(0).optional(),
   currency: z.enum(['NGN', 'USD']).optional(),
   sequentialUnlock: z.boolean().optional(),

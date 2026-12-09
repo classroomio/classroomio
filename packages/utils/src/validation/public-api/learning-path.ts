@@ -73,11 +73,20 @@ export const ZPublicApiUpdateLearningPath = z
     cost: z.number().int().min(0).optional(),
     currency: z.enum(['NGN', 'USD']).optional(),
     sequentialUnlock: z.boolean().optional(),
-    selfEnrollment: z.boolean().optional(),
+    selfEnrollment: z
+      .boolean()
+      .optional()
+      .describe('true is rejected while the path is private or includes a private course.'),
     isPublished: z
       .boolean()
       .optional()
       .describe('Publishing a path with no slug gives it one generated from its name.'),
+    isPrivate: z
+      .boolean()
+      .optional()
+      .describe(
+        'true hides the path from the catalog, landing page and explore, removes its public page and turns self-enrollment off; students join only by invite or when staff add them. false does not turn self-enrollment back on.'
+      ),
     coverImage: z
       .string()
       .max(2048)
