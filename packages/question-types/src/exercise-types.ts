@@ -12,6 +12,8 @@ export type ExerciseQuestionLabelKey =
   | 'common.correct_badge'
   | 'common.incorrect_badge'
   | 'common.not_set'
+  | 'common.video_playback_error'
+  | 'common.video_playback_reload'
   | 'navigation.previous'
   | 'navigation.next'
   | 'navigation.finish'

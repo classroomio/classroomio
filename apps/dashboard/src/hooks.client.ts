@@ -3,8 +3,10 @@ import type { ClientInit, HandleClientError } from '@sveltejs/kit';
 import { dev } from '$app/environment';
 import { env } from '$env/dynamic/public';
 import { handleErrorWithSentry } from '@sentry/sveltekit';
+import { setVideoPlaybackErrorReporter } from '@cio/ui/custom/media-player/playback-error-reporter';
 import { dropStaleBuildChunkErrors, watchChunkLoadFailures } from '$features/app/utils/stale-build';
 import { getLoadErrorStatus } from '$lib/utils/functions/load-error-status';
+import { reportVideoPlaybackError } from '$lib/utils/services/sentry';
 
 const dsn = env.PUBLIC_SENTRY_DSN?.trim();
 const isSelfHosted = env.PUBLIC_IS_SELFHOSTED === 'true';
@@ -20,6 +22,8 @@ if (dsn && !dev && !isSelfHosted) {
     beforeSend: dropStaleBuildChunkErrors
   });
 }
+
+setVideoPlaybackErrorReporter(reportVideoPlaybackError);
 
 export const init: ClientInit = () => {
   watchChunkLoadFailures();

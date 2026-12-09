@@ -7,6 +7,9 @@ When `PUBLIC_IS_SELFHOSTED=true`, the dashboard ships a strict Content Security 
 `'self'`. If you load assets from external domains (a CDN, custom fonts, embedded video, an external
 media/storage host), you must add those domains, or the browser blocks them.
 
+This includes video files added with a lesson's **Embed Link**: the dashboard loads the file in the browser before
+adding it, so a link on a host missing from `CSP_MEDIA_SRC_DOMAINS` is refused with **Can't play …**.
+
 ## Variables
 
 Set the broad override, or the per-directive variables for finer control. All are **comma-separated**

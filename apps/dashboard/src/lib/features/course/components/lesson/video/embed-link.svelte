@@ -1,7 +1,8 @@
 <script lang="ts">
   import { t } from '$lib/utils/functions/translations';
-  import { extractUniqueLinks, normalizeHttpUrl } from '@cio/utils';
+  import { ensureHttpsProtocol, extractUniqueLinks } from '@cio/utils';
   import { addExternalVideosToLesson } from './video-card-utils';
+  import { findUnplayableVideoLinks } from './video-url-probe';
   import AddedVideoList from './added-video-list.svelte';
 
   import { InputField } from '@cio/ui/custom/input-field';
@@ -37,7 +38,7 @@
     if (isSubmitting) return;
 
     const dedupedValidLinks = extractUniqueLinks(genericLinks, (link) =>
-      isValidLink(link) ? normalizeHttpUrl(link) : null
+      isValidLink(link) ? ensureHttpsProtocol(link.trim()) : null
     );
 
     if (dedupedValidLinks.length === 0) {
@@ -55,6 +56,15 @@
     isSubmitting = true;
 
     try {
+      const unplayableLinks = await findUnplayableVideoLinks(dedupedValidLinks);
+      if (unplayableLinks.length > 0) {
+        error = $t('course.navItem.lessons.materials.tabs.video.add_video.unplayable_link', {
+          links: unplayableLinks.join(', ')
+        });
+
+        return;
+      }
+
       const addedCount = await addExternalVideosToLesson({
         links: dedupedValidLinks,
         type: 'generic',

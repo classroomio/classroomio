@@ -3,15 +3,26 @@
   import 'plyr/dist/plyr.css';
   import CaptionsIcon from '@lucide/svelte/icons/captions';
   import LoaderCircleIcon from '@lucide/svelte/icons/loader-circle';
-  import type { HlsCookieGrant, MediaPlayerOptions, VideoTextTrack } from '../types';
+  import { getMediaErrorName, getUrlFileExtension, sanitizeMediaErrorMessage } from '@cio/utils';
+  import type {
+    HlsCookieGrant,
+    MediaPlayerOptions,
+    VideoPlaybackError,
+    VideoTextTrack,
+    VideoType
+  } from '../types';
   import { getYoutubeVideoId, isHlsPathTokenUrl, isYoutubeUrl } from '../utils';
+  import { reportVideoPlaybackError } from '../playback-error-reporter';
   import { syncPictureInPictureControls, togglePictureInPicture } from '../picture-in-picture';
   import { PLYR_DEFAULT_CONTROLS } from './constants';
   import { Button } from '../../../base/button';
   import type Plyr from 'plyr';
 
+  type HlsPlaybackFailure = Pick<VideoPlaybackError, 'hlsErrorType' | 'hlsErrorDetails' | 'httpStatus'>;
+
   interface Props {
     src: string;
+    sourceType: VideoType;
     poster?: string;
     /**
      * When true, `src` is an HLS master playlist (.m3u8). The player
@@ -20,11 +31,11 @@
      * happens via `options.onBeforeHlsLoad`.
      */
     hls?: boolean;
-    options?: MediaPlayerOptions;
+    options: MediaPlayerOptions;
     tracks?: VideoTextTrack[];
   }
 
-  let { src, poster, hls = false, options = {}, tracks = [] }: Props = $props();
+  let { src, sourceType, poster, hls = false, options, tracks = [] }: Props = $props();
 
   let hlsInstance = $state<import('hls.js').default | null>(null);
 
@@ -140,6 +151,12 @@
 
   const isYouTube = $derived(isYoutubeUrl(src));
   const youtubeVideoId = $derived(isYouTube ? getYoutubeVideoId(src) : null);
+  const playbackFailureLabel = $derived(
+    playbackAuthExpired && options.playbackAuthErrorLabel ? options.playbackAuthErrorLabel : options.playbackErrorLabel
+  );
+  const showsAuthAction = $derived(
+    playbackAuthExpired && Boolean(options.onPlaybackAuthRequired && options.playbackAuthActionLabel)
+  );
 
   function attachTimeUpdates(player: Plyr, element: HTMLVideoElement): () => void {
     const policy = options.seekPolicy;
@@ -321,26 +338,52 @@
     };
   }
 
-  function handlePlaybackFailure(): void {
+  /**
+   * Marks playback as failed once per source load and reports why, unless the viewer's session expired.
+   */
+  function handlePlaybackFailure(hlsFailure?: HlsPlaybackFailure): void {
     if (playbackFailed) return;
 
     playbackFailed = true;
+    if (playbackAuthExpired) return;
+
+    reportVideoPlaybackError(describePlaybackFailure(hlsFailure));
+  }
+
+  function describePlaybackFailure(hlsFailure?: HlsPlaybackFailure): VideoPlaybackError {
+    const mediaError = videoElement?.error ?? null;
+    const mediaErrorName = getMediaErrorName(mediaError?.code);
+    const mediaErrorMessage = sanitizeMediaErrorMessage(mediaError?.message);
+    const fileExtension = getUrlFileExtension(src);
+
+    return {
+      sourceType,
+      hls,
+      mediaErrorCode: mediaError?.code,
+      mediaErrorName,
+      mediaErrorMessage,
+      hlsErrorType: hlsFailure?.hlsErrorType,
+      hlsErrorDetails: hlsFailure?.hlsErrorDetails,
+      httpStatus: hlsFailure?.httpStatus,
+      fileExtension,
+      networkState: videoElement?.networkState,
+      readyState: videoElement?.readyState
+    };
   }
 
   async function handlePlaybackReloadClick(): Promise<void> {
-    if (reloadInFlight || !options.onPlaybackReload) return;
+    if (reloadInFlight) return;
 
     reloadInFlight = true;
 
     try {
-      const reloaded = await options.onPlaybackReload();
+      const reloaded = options.onPlaybackReload ? await options.onPlaybackReload() : true;
       if (!reloaded) return;
 
       playbackFailed = false;
 
-      if (videoElement && !isYouTube) {
+      if (!isYouTube) {
         loadedSrc = null;
-        videoElement.load();
       }
     } finally {
       reloadInFlight = false;
@@ -358,7 +401,9 @@
   }
 
   function attachPlyrErrorHandler(player: Plyr): () => void {
-    const handler = () => {
+    const handler = (event: Event) => {
+      // Plyr re-dispatches media errors as a bubbling CustomEvent, which window.onerror (and Sentry) would capture as an opaque error.
+      event.stopPropagation();
       handlePlaybackFailure();
     };
     player.on('error', handler);
@@ -442,6 +487,9 @@
       if (!isMounted || !videoElement || playerInstance) return;
 
       mediaErrorCleanup = attachMediaErrorHandler(videoElement);
+      if (videoElement.error) {
+        handlePlaybackFailure();
+      }
 
       playerInstance = new PlyrConstructor(videoElement, {
         controls,
@@ -812,7 +860,7 @@
         return;
       }
 
-      handlePlaybackFailure();
+      handlePlaybackFailure({ hlsErrorType: data.type, hlsErrorDetails: data.details, httpStatus: status });
       if (!playerInstance) {
         void constructPlyrForVideoElement();
       }
@@ -930,19 +978,17 @@
     </div>
   {/if}
 
-  {#if playbackFailed && (playbackAuthExpired ? options.playbackAuthErrorLabel : options.playbackErrorLabel)}
+  {#if playbackFailed}
     <div
       class="ui:absolute ui:inset-0 ui:z-20 ui:flex ui:flex-col ui:items-center ui:justify-center ui:gap-4 ui:bg-muted/95 ui:px-6 ui:text-center"
       role="alert"
     >
-      <p class="ui:text-sm ui:text-muted-foreground">
-        {playbackAuthExpired ? options.playbackAuthErrorLabel : options.playbackErrorLabel}
-      </p>
-      {#if playbackAuthExpired && options.onPlaybackAuthRequired && options.playbackAuthActionLabel}
+      <p class="ui:text-sm ui:text-muted-foreground">{playbackFailureLabel}</p>
+      {#if showsAuthAction}
         <Button variant="outline" onclick={() => options.onPlaybackAuthRequired?.()}>
           {options.playbackAuthActionLabel}
         </Button>
-      {:else if !playbackAuthExpired && options.onPlaybackReload && options.playbackReloadLabel}
+      {:else}
         <Button variant="outline" disabled={reloadInFlight} onclick={() => void handlePlaybackReloadClick()}>
           {options.playbackReloadLabel}
         </Button>
