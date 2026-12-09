@@ -30,9 +30,20 @@ keep in sync. CORS allows all origins, so browser uploads work from any dashboar
 
 A one-shot `storage-init` container creates three buckets on first start:
 
-- `videos`: Raw and encoded HLS course videos. Private.
+- `videos`: Raw and encoded HLS course videos, plus their extracted audio and transcripts. Private.
 - `documents`: Course lesson documents, HTML block pages, and student assignment uploads. Private.
 - `media`: Avatars, course thumbnails, and landing page images. **Public-read.**
+
+:::warning[Upgrading from an older version]
+Older versions saved extracted audio and transcripts in the public `media` bucket. After upgrading,
+move them to `videos` once (add `--dry-run` first to see the count):
+
+```zsh title="Terminal"
+docker compose exec api pnpm --filter @cio/db db:move-private-media
+```
+
+This applies to external storage too.
+:::
 
 Only the S3 API is published, on **port 9000**; there is no web console. To browse files, use any S3
 client with the key pair from your `.env`, for example:

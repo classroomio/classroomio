@@ -11,7 +11,7 @@ import {
   type TranscriptionSegment
 } from '../../services/transcription/openai';
 import { segmentsToWebVtt } from '../../services/transcription/vtt';
-import { downloadObjectToTempFile, mediaBucket, safeUnlink, uploadBufferToBucket } from '../../utils/storage';
+import { downloadObjectToTempFile, safeUnlink, uploadBufferToBucket, videosBucket } from '../../utils/storage';
 import { errorMessage, throwIfCancelRequested } from '../../utils/cancel';
 import { log } from '../../utils/logger';
 
@@ -145,7 +145,7 @@ export async function processTranscribeAudio(rawData: unknown): Promise<Transcri
       const vttBody = segmentsToWebVtt(normalizedSegments);
 
       const vttKey = `transcripts/${assetId}/${mediaJobId}.vtt`;
-      const bucket = mediaBucket();
+      const bucket = videosBucket();
 
       await uploadBufferToBucket(
         bucket,

@@ -9,7 +9,7 @@ import {
 } from '@cio/core/services/youtube-captions/policy';
 import { getTokenBalance } from '@cio/core/services/agent/usage';
 
-import { uploadBufferToBucket, mediaBucket } from '../../utils/storage';
+import { uploadBufferToBucket, videosBucket } from '../../utils/storage';
 import { log } from '../../utils/logger';
 
 const DOMAIN = 'youtube-captions';
@@ -123,7 +123,7 @@ export async function processFetchYoutubeCaptions(payload: TFetchYoutubeCaptions
       organizationId,
       captionResult: result,
       uploadBufferToBucket,
-      mediaBucket
+      transcriptBucket: videosBucket
     });
 
     const fetchResult: FetchCaptionsResult = {
