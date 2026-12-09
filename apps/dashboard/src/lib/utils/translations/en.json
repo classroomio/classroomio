@@ -5746,7 +5746,15 @@
         "stats": "{students, plural, one {# student} other {# students}} · {lessons, plural, one {# lesson} other {# lessons}} · {exercises, plural, one {# exercise} other {# exercises}}",
         "no_cohort": "No cohort",
         "need_two": "Choose at least two courses.",
-        "limit_reached": "One merge can include up to {max} courses. Merge any others afterwards."
+        "limit_reached": "One merge can include up to {max} courses. Merge any others afterwards.",
+        "add_dialog": {
+          "title": "Add courses",
+          "description": "Pick the courses to merge. One merge can include up to {max} courses.",
+          "search_placeholder": "Search courses",
+          "empty": "No courses match your search.",
+          "cancel": "Cancel",
+          "confirm": "{count, plural, =0 {Add courses} one {Add # course} other {Add # courses}}"
+        }
       },
       "review": {
         "needs_decision": "Needs a decision",

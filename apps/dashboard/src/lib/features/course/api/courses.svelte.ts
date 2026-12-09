@@ -44,15 +44,15 @@ export class CoursesApi extends BaseApiWithErrors {
    * Fetches org courses for the current organization
    * Org ID is automatically added from currentOrg store
    */
-  async getOrgCourses(options: { tagSlugs?: string[] } = {}) {
-    const { tagSlugs = [] } = options;
+  async getOrgCourses(options: { tagSlugs?: string[]; status?: OrgCoursesQuery['status'] } = {}) {
+    const { tagSlugs = [], status } = options;
     const allCourses: OrgCourses = [];
     let page = 1;
     let totalPages = 1;
     let lastResponse: Awaited<ReturnType<CoursesApi['getOrgCoursesPage']>> | undefined;
 
     while (page <= totalPages) {
-      const response = await this.getOrgCoursesPage({ page, limit: 100 }, tagSlugs);
+      const response = await this.getOrgCoursesPage({ page, limit: 100, status }, tagSlugs);
       if (!response) {
         return response;
       }

@@ -84,7 +84,7 @@ const mergeCourseColumns = {
   updatedAt: schema.course.updatedAt
 };
 
-/** Active, non-template courses of an org that a merge can fold together. */
+/** Active, non-template, published courses of an org that a merge can fold together. */
 export async function listMergeableOrgCourses(organizationId: string, dbClient: DbOrTxClient = db) {
   try {
     return (await dbClient
@@ -95,6 +95,7 @@ export async function listMergeableOrgCourses(organizationId: string, dbClient: 
         and(
           eq(schema.group.organizationId, organizationId),
           eq(schema.course.status, 'ACTIVE'),
+          eq(schema.course.isPublished, true),
           or(isNull(schema.course.isTemplate), eq(schema.course.isTemplate, false))
         )
       )

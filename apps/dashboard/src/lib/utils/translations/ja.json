@@ -5749,7 +5749,15 @@
         "stats": "{students, plural, one {# 人の受講者} other {# 人の受講者}} · {lessons, plural, one {# レッスン} other {# レッスン}} · {exercises, plural, one {# 演習} other {# 演習}}",
         "no_cohort": "コホートなし",
         "need_two": "2 つ以上のコースを選択してください。",
-        "limit_reached": "1 回の統合に含められるコースは最大 {max} 件です。残りはあとで統合してください。"
+        "limit_reached": "1 回の統合に含められるコースは最大 {max} 件です。残りはあとで統合してください。",
+        "add_dialog": {
+          "title": "Add courses",
+          "description": "Pick the courses to merge. One merge can include up to {max} courses.",
+          "search_placeholder": "Search courses",
+          "empty": "No courses match your search.",
+          "cancel": "Cancel",
+          "confirm": "{count, plural, =0 {Add courses} one {Add # course} other {Add # courses}}"
+        }
       },
       "review": {
         "needs_decision": "判断が必要",

@@ -5624,7 +5624,15 @@
         "need_two": "En az iki ders seçin.",
         "recommended_reason": "En eksiksiz: {lessons} ders, {exercises} alıştırma",
         "stats": "{students} öğrenci · {lessons} ders · {exercises} alıştırma",
-        "limit_reached": "Bir birleştirme en fazla {max} kurs içerebilir. Diğerlerini sonra birleştirin."
+        "limit_reached": "Bir birleştirme en fazla {max} kurs içerebilir. Diğerlerini sonra birleştirin.",
+        "add_dialog": {
+          "title": "Add courses",
+          "description": "Pick the courses to merge. One merge can include up to {max} courses.",
+          "search_placeholder": "Search courses",
+          "empty": "No courses match your search.",
+          "cancel": "Cancel",
+          "confirm": "{count, plural, =0 {Add courses} one {Add # course} other {Add # courses}}"
+        }
       },
       "actions": {
         "back": "Geri",

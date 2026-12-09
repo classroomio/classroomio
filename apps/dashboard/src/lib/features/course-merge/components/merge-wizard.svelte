@@ -45,7 +45,6 @@
 
   const plan = $derived(courseMergeApi.plan);
   const stepIndex = $derived(MERGE_WIZARD_STEPS.indexOf(step));
-  const orgCourses = $derived(coursesApi.orgCourses.map((course) => ({ id: course.id, title: course.title ?? '' })));
   const copyTitles = $derived(Object.fromEntries((plan?.courses ?? []).map((course) => [course.id, course.title])));
   const primaryTitle = $derived(plan?.courses.find((course) => course.id === plan.primaryCourseId)?.title ?? '');
   const hasUnmergeable = $derived(
@@ -71,7 +70,7 @@
   onDestroy(() => courseMergeApi.reset());
 
   async function loadOrgData() {
-    void coursesApi.getOrgCourses();
+    void coursesApi.getOrgCourses({ status: 'published' });
     void cohortApi.listCohorts();
     await courseMergeApi.loadSuggestions();
 
@@ -130,9 +129,11 @@
     void replan();
   }
 
-  function addCourse(courseId: string) {
-    courseIds = [...courseIds, courseId];
-    if (!primaryId) primaryId = courseId;
+  function addCourses(newCourseIds: string[]) {
+    if (newCourseIds.length === 0) return;
+
+    courseIds = capMergeSelection([...courseIds, ...newCourseIds], primaryId);
+    if (!primaryId) primaryId = courseIds[0];
     resetSelectionState();
     void replan();
   }
@@ -214,9 +215,9 @@
               {primaryId}
               {plan}
               suggestions={courseMergeApi.suggestions}
-              {orgCourses}
+              orgCourses={coursesApi.orgCourses}
               onSelectSuggestion={selectSuggestion}
-              onAddCourse={addCourse}
+              onAddCourses={addCourses}
               onRemoveCourse={removeCourse}
               onChoosePrimary={choosePrimary}
             />

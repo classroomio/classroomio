@@ -4,11 +4,12 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { db } from '@cio/db/drizzle';
 import { getEnrolledCourses } from '@cio/db/queries/course';
+import { isUserCourseMemberOrOrgAdmin } from '@cio/db/queries/group';
 import { createOrganization } from '@cio/db/queries/organization';
 import * as schema from '@cio/db/schema';
 import { ROLE } from '@cio/utils/constants';
 
-import { listCohortCourses } from '@api/services/cohort/cohort';
+import { listCohortCourses, removeCohortMemberService } from '@api/services/cohort/cohort';
 import { INVITE_LINK_HANDLERS } from '@api/services/invite-link/handlers';
 import { assignAudienceToCourses, importAudienceMembers } from '@api/services/organization/audience';
 import { acceptOrganizationInviteById } from '@api/services/organization/invite';
@@ -218,5 +219,47 @@ describe.skipIf(!shouldRun)('adding a student to a cohort that already has a cou
     expect(await enrolledGroupIds(student.id)).toHaveLength(2);
     const courses = await getEnrolledCourses({ orgId: organizationId, profileId: student.id });
     expect(courses.map((course) => course.id)).toEqual([courseId]);
+  });
+
+  it("keeps a removed student's enrollment and progress, and gives access back when they are re-added", async () => {
+    const student = await createPerson('removed', ROLE.STUDENT);
+    await assignAudienceToCourses(organizationId, {
+      profileIds: [student.id],
+      cohortIds: [cohortId],
+      sendEmail: false
+    });
+    const [enrollmentBefore] = await db
+      .select({ id: schema.groupmember.id })
+      .from(schema.groupmember)
+      .where(eq(schema.groupmember.profileId, student.id));
+    const [cohortMember] = await db
+      .select({ id: schema.cohortMember.id })
+      .from(schema.cohortMember)
+      .where(and(eq(schema.cohortMember.cohortId, cohortId), eq(schema.cohortMember.profileId, student.id)));
+
+    await removeCohortMemberService(cohortId, cohortMember.id);
+
+    expect(await enrolledGroupIds(student.id)).toEqual([await cohortGroupId()]);
+    const grants = await db
+      .select({ revokedAt: schema.courseEnrollmentGrant.revokedAt })
+      .from(schema.courseEnrollmentGrant)
+      .where(eq(schema.courseEnrollmentGrant.profileId, student.id));
+    expect(grants.length).toBeGreaterThan(0);
+    expect(grants.every((grant) => grant.revokedAt !== null)).toBe(true);
+    expect(await isUserCourseMemberOrOrgAdmin(courseId, student.id)).toBe(false);
+
+    await assignAudienceToCourses(organizationId, {
+      profileIds: [student.id],
+      cohortIds: [cohortId],
+      sendEmail: false
+    });
+
+    await expectInCohortAndListed(student.id);
+    expect(await isUserCourseMemberOrOrgAdmin(courseId, student.id)).toBe(true);
+    const [enrollmentAfter] = await db
+      .select({ id: schema.groupmember.id })
+      .from(schema.groupmember)
+      .where(eq(schema.groupmember.profileId, student.id));
+    expect(enrollmentAfter.id).toBe(enrollmentBefore.id);
   });
 });

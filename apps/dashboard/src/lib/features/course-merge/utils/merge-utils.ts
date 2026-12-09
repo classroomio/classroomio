@@ -26,6 +26,17 @@ export function capMergeSelection(courseIds: string[], primaryId: string): strin
   return primaryFirst.slice(0, COURSE_MERGE_MAX_COURSES);
 }
 
+/** Courses whose title contains the search text, ignoring case and surrounding spaces. */
+export function filterMergeCandidates<TCourse extends { title: string | null }>(
+  courses: TCourse[],
+  search: string
+): TCourse[] {
+  const needle = search.trim().toLowerCase();
+  if (!needle) return courses;
+
+  return courses.filter((course) => (course.title ?? '').toLowerCase().includes(needle));
+}
+
 export function emptyMergeActions(): CourseMergeActions {
   return { addToPrimary: [], lockForCohort: [], rejectMatches: [] };
 }

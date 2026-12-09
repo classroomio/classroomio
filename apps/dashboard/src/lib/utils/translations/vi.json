@@ -4066,7 +4066,15 @@
         "need_two": "Chọn ít nhất hai khóa học.",
         "recommended_reason": "Đầy đủ nhất: {lessons} bài học, {exercises} bài tập",
         "stats": "{students} học viên · {lessons} bài học · {exercises} bài tập",
-        "limit_reached": "Một lần hợp nhất có thể gồm tối đa {max} khóa học. Hãy hợp nhất các khóa còn lại sau."
+        "limit_reached": "Một lần hợp nhất có thể gồm tối đa {max} khóa học. Hãy hợp nhất các khóa còn lại sau.",
+        "add_dialog": {
+          "title": "Add courses",
+          "description": "Pick the courses to merge. One merge can include up to {max} courses.",
+          "search_placeholder": "Search courses",
+          "empty": "No courses match your search.",
+          "cancel": "Cancel",
+          "confirm": "{count, plural, =0 {Add courses} one {Add # course} other {Add # courses}}"
+        }
       },
       "actions": {
         "back": "Quay lại",

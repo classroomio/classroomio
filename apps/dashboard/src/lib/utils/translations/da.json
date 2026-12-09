@@ -4066,7 +4066,15 @@
         "need_two": "Vælg mindst to kurser.",
         "recommended_reason": "Mest komplet: {lessons, plural, one {# lektion} other {# lektioner}}, {exercises, plural, one {# øvelse} other {# øvelser}}",
         "stats": "{students, plural, one {# elev} other {# elever}} · {lessons, plural, one {# lektion} other {# lektioner}} · {exercises, plural, one {# øvelse} other {# øvelser}}",
-        "limit_reached": "Én sammenlægning kan omfatte op til {max} kurser. Sammenlæg eventuelle andre bagefter."
+        "limit_reached": "Én sammenlægning kan omfatte op til {max} kurser. Sammenlæg eventuelle andre bagefter.",
+        "add_dialog": {
+          "title": "Add courses",
+          "description": "Pick the courses to merge. One merge can include up to {max} courses.",
+          "search_placeholder": "Search courses",
+          "empty": "No courses match your search.",
+          "cancel": "Cancel",
+          "confirm": "{count, plural, =0 {Add courses} one {Add # course} other {Add # courses}}"
+        }
       },
       "actions": {
         "back": "Tilbage",

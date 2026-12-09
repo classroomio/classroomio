@@ -1,14 +1,16 @@
 <script lang="ts">
   import XIcon from '@lucide/svelte/icons/x';
   import InfoIcon from '@lucide/svelte/icons/info';
+  import ChevronsUpDownIcon from '@lucide/svelte/icons/chevrons-up-down';
   import * as Item from '@cio/ui/base/item';
   import * as RadioGroup from '@cio/ui/base/radio-group';
-  import * as Select from '@cio/ui/base/select';
   import * as Tooltip from '@cio/ui/base/tooltip';
   import { Badge } from '@cio/ui/base/badge';
   import { Button } from '@cio/ui/base/button';
   import { Skeleton } from '@cio/ui/base/skeleton';
   import { t } from '$lib/utils/functions/translations';
+  import type { OrgCourses } from '$features/course/types';
+  import AddCoursesDialog from './add-courses-dialog.svelte';
   import { COURSE_MERGE_MAX_COURSES, capMergeSelection, suggestionKey } from '../utils/merge-utils';
   import type { CourseMergePlan, CourseMergeSuggestion } from '../utils/types';
 
@@ -17,9 +19,9 @@
     primaryId: string;
     plan: CourseMergePlan | null;
     suggestions: CourseMergeSuggestion[] | null;
-    orgCourses: { id: string; title: string }[];
+    orgCourses: OrgCourses;
     onSelectSuggestion: (suggestion: CourseMergeSuggestion) => void;
-    onAddCourse: (courseId: string) => void;
+    onAddCourses: (courseIds: string[]) => void;
     onRemoveCourse: (courseId: string) => void;
     onChoosePrimary: (courseId: string) => void;
   }
@@ -31,7 +33,7 @@
     suggestions,
     orgCourses,
     onSelectSuggestion,
-    onAddCourse,
+    onAddCourses,
     onRemoveCourse,
     onChoosePrimary
   }: Props = $props();
@@ -44,9 +46,11 @@
       return suggestionKey({ ...suggestion, courseIds: selectableIds }) !== selectedKey;
     })
   );
+  let isAddDialogOpen = $state(false);
+
   const isAtCourseLimit = $derived(courseIds.length >= COURSE_MERGE_MAX_COURSES);
-  const addableCourses = $derived(orgCourses.filter((course) => !courseIds.includes(course.id)));
-  const titleById = $derived(new Map(orgCourses.map((course) => [course.id, course.title])));
+  const addableCourses = $derived(orgCourses.filter((course) => course.isPublished && !courseIds.includes(course.id)));
+  const titleById = $derived(new Map(orgCourses.map((course) => [course.id, course.title ?? ''])));
   const unmergeableCourseIds = $derived(
     (plan?.conflicts ?? []).flatMap((conflict) => (conflict.code === 'COURSE_NOT_MERGEABLE' ? [conflict.courseId] : []))
   );
@@ -83,16 +87,31 @@
   {/if}
 
   <section class="flex flex-col gap-3">
-    <div class="flex items-center gap-1.5">
-      <h2 class="text-sm font-medium">{$t('course.merge.choose.selected_title')}</h2>
-      <Tooltip.Root>
-        <Tooltip.Trigger>
-          {#snippet child({ props })}
-            <span {...props} class="ui:text-muted-foreground inline-flex"><InfoIcon size={14} /></span>
-          {/snippet}
-        </Tooltip.Trigger>
-        <Tooltip.Content class="max-w-xs">{$t('course.merge.choose.primary_hint')}</Tooltip.Content>
-      </Tooltip.Root>
+    <div class="flex items-center justify-between gap-3">
+      <div class="flex items-center gap-1.5">
+        <h2 class="text-sm font-medium">{$t('course.merge.choose.selected_title')}</h2>
+        <Tooltip.Root>
+          <Tooltip.Trigger>
+            {#snippet child({ props })}
+              <span {...props} class="ui:text-muted-foreground inline-flex"><InfoIcon size={14} /></span>
+            {/snippet}
+          </Tooltip.Trigger>
+          <Tooltip.Content class="max-w-xs">{$t('course.merge.choose.primary_hint')}</Tooltip.Content>
+        </Tooltip.Root>
+      </div>
+      {#if !isAtCourseLimit && addableCourses.length > 0}
+        <Button
+          variant="outline"
+          size="sm"
+          class="w-56 justify-between font-normal"
+          aria-haspopup="dialog"
+          testId="course-merge-add-course"
+          onclick={() => (isAddDialogOpen = true)}
+        >
+          <span class="ui:text-muted-foreground">{$t('course.merge.choose.add_label')}</span>
+          <ChevronsUpDownIcon class="ui:text-muted-foreground size-4" />
+        </Button>
+      {/if}
     </div>
 
     <RadioGroup.Root value={primaryId} onValueChange={onChoosePrimary} class="gap-2">
@@ -176,17 +195,14 @@
       <p class="ui:text-muted-foreground text-sm">
         {$t('course.merge.choose.limit_reached', { max: COURSE_MERGE_MAX_COURSES })}
       </p>
-    {:else if addableCourses.length > 0}
-      <Select.Root type="single" value="" onValueChange={(value) => value && onAddCourse(value)}>
-        <Select.Trigger class="w-full sm:w-80" data-testid="course-merge-add-course">
-          <span class="ui:text-muted-foreground">{$t('course.merge.choose.add_label')}</span>
-        </Select.Trigger>
-        <Select.Content>
-          {#each addableCourses as course (course.id)}
-            <Select.Item value={course.id} label={course.title} />
-          {/each}
-        </Select.Content>
-      </Select.Root>
     {/if}
   </section>
 </div>
+
+<AddCoursesDialog
+  bind:open={isAddDialogOpen}
+  courses={orgCourses}
+  {courseIds}
+  maxCourses={COURSE_MERGE_MAX_COURSES}
+  onAdd={onAddCourses}
+/>

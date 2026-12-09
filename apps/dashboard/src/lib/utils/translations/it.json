@@ -5624,7 +5624,15 @@
         "need_two": "Scegli almeno due corsi.",
         "recommended_reason": "Il più completo: {lessons, plural, one {# lezione} other {# lezioni}}, {exercises, plural, one {# esercizio} other {# esercizi}}",
         "stats": "{students, plural, one {# studente} other {# studenti}} · {lessons, plural, one {# lezione} other {# lezioni}} · {exercises, plural, one {# esercizio} other {# esercizi}}",
-        "limit_reached": "Un'unione può includere fino a {max} corsi. Unisci gli altri in seguito."
+        "limit_reached": "Un'unione può includere fino a {max} corsi. Unisci gli altri in seguito.",
+        "add_dialog": {
+          "title": "Add courses",
+          "description": "Pick the courses to merge. One merge can include up to {max} courses.",
+          "search_placeholder": "Search courses",
+          "empty": "No courses match your search.",
+          "cancel": "Cancel",
+          "confirm": "{count, plural, =0 {Add courses} one {Add # course} other {Add # courses}}"
+        }
       },
       "actions": {
         "back": "Indietro",

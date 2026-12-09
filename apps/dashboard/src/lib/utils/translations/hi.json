@@ -4066,7 +4066,15 @@
         "need_two": "कम से कम दो पाठ्यक्रम चुनें.",
         "recommended_reason": "सबसे पूर्ण: {lessons, plural, one {# पाठ} other {# पाठ}}, {exercises, plural, one {# अभ्यास} other {# अभ्यास}}",
         "stats": "{students, plural, one {# छात्र} other {# छात्र}} · {lessons, plural, one {# पाठ} other {# पाठ}} · {exercises, plural, one {# अभ्यास} other {# अभ्यास}}",
-        "limit_reached": "एक मर्ज में अधिकतम {max} कोर्स शामिल हो सकते हैं। बाकी को बाद में मर्ज करें।"
+        "limit_reached": "एक मर्ज में अधिकतम {max} कोर्स शामिल हो सकते हैं। बाकी को बाद में मर्ज करें।",
+        "add_dialog": {
+          "title": "Add courses",
+          "description": "Pick the courses to merge. One merge can include up to {max} courses.",
+          "search_placeholder": "Search courses",
+          "empty": "No courses match your search.",
+          "cancel": "Cancel",
+          "confirm": "{count, plural, =0 {Add courses} one {Add # course} other {Add # courses}}"
+        }
       },
       "actions": {
         "back": "वापस",
