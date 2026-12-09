@@ -7,7 +7,7 @@ author: Rotimi-Ibitoye Faith
 avatar: https://assets.cdn.clsrio.com/www/team/faith/faith-192x192.png
 role: Growth Marketer
 tags: ['Customer Education', 'Automation', 'Product']
-published: false
+published: true
 ---
 
 ![Customer education that runs itself](/blog/customer-education-automation.png)
