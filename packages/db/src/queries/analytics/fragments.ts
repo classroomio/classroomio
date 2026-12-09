@@ -5,6 +5,7 @@ import { ROLE } from '@cio/utils/constants';
 import { ANALYTICS_THRESHOLDS } from '@cio/utils/constants/analytics';
 
 import { submissionMeetsCompletionPolicySql } from '../course/progression';
+import { pathCourseIsActiveSql } from '../learning-path/learning-path-course';
 import { inactiveOrgMemberFilter, uuidList } from './scope';
 import type { AnalyticsCompileContext } from './types';
 
@@ -197,10 +198,12 @@ function lessonCtes(): SQL {
 }
 
 /**
- * Lists overdue goals, compliance cycles and exercises per member. Expects the CTEs from `scopeCtes` and the
- * `member_exercise_result` CTE.
+ * Lists overdue goals, compliance cycles, exercises and learning path due dates per member. A path scope keeps
+ * only its own path's due dates. Expects the CTEs from `scopeCtes` and the `member_exercise_result` CTE.
  */
 function overdueCte(context: AnalyticsCompileContext): SQL {
+  const pathScopeFilter = context.scope.type === 'path' ? sql`AND lp.id = ${context.scope.id}` : sql``;
+
   return sql`
     overdue_item AS (
       SELECT
@@ -263,6 +266,31 @@ function overdueCte(context: AnalyticsCompileContext): SQL {
         NULL::uuid
       FROM member_exercise_result mer
       WHERE mer.is_required AND mer.due_by < (now() AT TIME ZONE 'UTC') AND NOT mer.is_complete
+
+      UNION ALL
+
+      SELECT
+        'path'::text,
+        lpmc.id,
+        lpm.profile_id,
+        NULL::uuid,
+        lp.name,
+        lpmc.due_at,
+        ARRAY[lpc.course_id],
+        NULL::uuid
+      FROM learning_path_member_course lpmc
+      JOIN learning_path_member lpm ON lpm.id = lpmc.learning_path_member_id
+        AND lpm.removed_at IS NULL
+        AND lpm.role_id = ${ROLE.STUDENT}
+      JOIN learning_path lp ON lp.id = lpm.learning_path_id AND lp.organization_id = ${context.scope.orgId}
+      JOIN learning_path_course lpc ON lpc.id = lpmc.learning_path_course_id
+      JOIN course path_course ON path_course.id = lpc.course_id
+      JOIN scope_course sc ON sc.course_id = lpc.course_id
+      WHERE lpmc.completed_at IS NULL
+        AND lpmc.due_at < now()
+        AND ${pathCourseIsActiveSql({ link: sql`lpc`, course: sql`path_course` })}
+        AND EXISTS (SELECT 1 FROM scope_student ss WHERE ss.profile_id = lpm.profile_id)
+        ${pathScopeFilter}
     ),
     overdue_row AS (
       SELECT

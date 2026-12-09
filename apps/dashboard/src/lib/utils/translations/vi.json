@@ -9569,10 +9569,6 @@
       "path_section": {
         "title": "Tiến độ lộ trình",
         "subtitle": "Hạn hoàn thành, yêu cầu của khóa học và báo cáo đầy đủ cho lộ trình này."
-      },
-      "overdue": {
-        "title": "Quá hạn",
-        "description": "học viên có khóa học trong lộ trình đã quá hạn"
       }
     },
     "landing_editor": {

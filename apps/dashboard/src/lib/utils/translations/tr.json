@@ -9569,10 +9569,6 @@
       "path_section": {
         "title": "Yol ilerlemesi",
         "subtitle": "Bu yolun son tarihleri, kurs koşulları ve tam raporu."
-      },
-      "overdue": {
-        "title": "Son tarihi geçmiş",
-        "description": "yoldaki bir kursun son tarihi geçmiş öğrenci"
       }
     },
     "landing_editor": {

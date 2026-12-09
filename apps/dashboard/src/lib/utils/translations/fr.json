@@ -9569,10 +9569,6 @@
       "path_section": {
         "title": "Progression du parcours",
         "subtitle": "Échéances, exigences des cours et rapport complet pour ce parcours."
-      },
-      "overdue": {
-        "title": "Échéance dépassée",
-        "description": "étudiants ayant un cours du parcours dont l'échéance est dépassée"
       }
     },
     "landing_editor": {

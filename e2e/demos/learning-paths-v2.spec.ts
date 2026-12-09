@@ -265,9 +265,12 @@ test('learning paths v2 walkthrough', async ({ page }) => {
     await pause(page, 1800);
 
     await openPathPage(page, '/analytics');
+    await expect(page.getByText('Overdue', { exact: true }).first()).toBeVisible({ timeout: 60_000 });
+    await caption(page, 'Overdue counts courses past their path due date');
+    await pause(page, 2500);
     const exportButton = page.getByTestId('path-analytics-export-report');
     await exportButton.scrollIntoViewIfNeeded();
-    await caption(page, 'Who is past a due date, course funnel by requirement');
+    await caption(page, 'Course funnel by requirement, with overdue and blocked counts');
     await pause(page, 2500);
     const download = page.waitForEvent('download');
     await exportButton.click();

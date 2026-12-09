@@ -9569,10 +9569,6 @@
       "path_section": {
         "title": "Progresso da trilha",
         "subtitle": "Prazos, requisitos dos cursos e o relatório completo desta trilha."
-      },
-      "overdue": {
-        "title": "Prazo vencido",
-        "description": "estudantes com um curso da trilha com o prazo vencido"
       }
     },
     "landing_editor": {

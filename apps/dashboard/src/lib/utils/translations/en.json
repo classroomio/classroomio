@@ -8573,10 +8573,6 @@
       "path_section": {
         "title": "Path progress",
         "subtitle": "Due dates, course requirements and the full report for this path."
-      },
-      "overdue": {
-        "title": "Past a due date",
-        "description": "students with a path course past its due date"
       }
     },
     "landing_editor": {

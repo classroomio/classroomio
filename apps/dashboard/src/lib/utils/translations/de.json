@@ -9569,10 +9569,6 @@
       "path_section": {
         "title": "Fortschritt im Lernpfad",
         "subtitle": "Fälligkeitsdaten, Kursanforderungen und der vollständige Bericht für diesen Lernpfad."
-      },
-      "overdue": {
-        "title": "Fälligkeitsdatum überschritten",
-        "description": "Lernende mit einem Kurs im Lernpfad, dessen Fälligkeitsdatum überschritten ist"
       }
     },
     "landing_editor": {

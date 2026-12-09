@@ -9569,10 +9569,6 @@
       "path_section": {
         "title": "Progresso del percorso",
         "subtitle": "Scadenze, requisiti dei corsi e report completo di questo percorso."
-      },
-      "overdue": {
-        "title": "Scadenza superata",
-        "description": "studenti con un corso del percorso oltre la scadenza"
       }
     },
     "landing_editor": {

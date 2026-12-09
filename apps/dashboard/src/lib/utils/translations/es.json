@@ -9569,10 +9569,6 @@
       "path_section": {
         "title": "Progreso de la ruta",
         "subtitle": "Fechas límite, requisitos de los cursos e informe completo de esta ruta."
-      },
-      "overdue": {
-        "title": "Fecha límite superada",
-        "description": "estudiantes con un curso de la ruta cuya fecha límite ya pasó"
       }
     },
     "landing_editor": {

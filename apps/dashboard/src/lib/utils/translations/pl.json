@@ -9569,10 +9569,6 @@
       "path_section": {
         "title": "Postęp w ścieżce",
         "subtitle": "Terminy, wymagania kursów i pełny raport dla tej ścieżki."
-      },
-      "overdue": {
-        "title": "Po terminie",
-        "description": "uczestników z kursem ścieżki po terminie"
       }
     },
     "landing_editor": {

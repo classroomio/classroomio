@@ -8579,10 +8579,6 @@
       "path_section": {
         "title": "パスの進捗",
         "subtitle": "このパスの期限、コースの要件、完全なレポートです。"
-      },
-      "overdue": {
-        "title": "期限超過",
-        "description": "パス内のコースが期限を過ぎている受講生"
       }
     },
     "landing_editor": {

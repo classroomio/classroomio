@@ -9569,10 +9569,6 @@
       "path_section": {
         "title": "Forløbets fremskridt",
         "subtitle": "Frister, kursuskrav og den fulde rapport for dette forløb."
-      },
-      "overdue": {
-        "title": "Over fristen",
-        "description": "studerende med et forløbskursus, der har overskredet fristen"
       }
     },
     "landing_editor": {

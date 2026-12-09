@@ -16,7 +16,7 @@ export const ANALYTICS_SOURCE_DESCRIPTIONS: Record<TAnalyticsSource, string> = {
   lesson_progress: 'One row per learner and lesson, with whether the learner completed it.',
   login_day: 'One row per learner and day in the login window, marking whether they logged in on that day.',
   overdue_item:
-    'One row per learner and overdue goal, compliance cycle or required exercise, with due dates and lateness.',
+    'One row per learner and overdue goal, compliance cycle, required exercise or learning path course, with due dates and lateness.',
   overdue_student:
     'One row per learner who has at least one overdue item, with the courses involved, progress and overdue count.',
   org_member: 'One row per period bucket, with how many students joined in it and the running total.',
@@ -73,7 +73,8 @@ export const ANALYTICS_METRIC_DESCRIPTIONS: Record<TAnalyticsMetric, string> = {
   logged_in_today: 'Whether the learner signed in today.',
   logged_in: 'Whether the learner signed in on that login_day row.',
   logged_in_period: 'Whether the learner signed in at least once inside the selected range.',
-  is_overdue: 'Whether the learner has any overdue goal, compliance cycle or required exercise in the scope.',
+  is_overdue:
+    'Whether the learner has any overdue goal, compliance cycle, required exercise or learning path course in the scope.',
   is_inactive: 'Whether the learner has not signed in for two or more days, or has never signed in.',
   is_low_score: 'Whether the learner average score is under 50 percent.',
   is_low_video: 'Whether the learner video completion is under 60 percent.',
@@ -82,8 +83,8 @@ export const ANALYTICS_METRIC_DESCRIPTIONS: Record<TAnalyticsMetric, string> = {
   status_rank: 'A sort rank next to the status so at_risk sorts first, then lagging, on_track and completed.',
   correct_pct: 'Percentage of the question points earned on the best graded submission.',
   wrong_answer: 'The answer text the learner gave on their best graded submission when it earned no points.',
-  kind: 'The overdue item type: goal, compliance or exercise.',
-  due_at: 'When the overdue goal, compliance cycle or required exercise is due.',
+  kind: 'The overdue item type: goal, compliance, exercise or path.',
+  due_at: 'When the overdue goal, compliance cycle, required exercise or learning path course is due.',
   days_overdue: 'Whole days between the due date and today.',
   assignment_id: 'The cohort goal assignment id of an overdue goal item.',
   course_titles: 'The titles of the courses the overdue item belongs to, comma separated.',
@@ -143,7 +144,8 @@ export const ANALYTICS_DIMENSION_DESCRIPTIONS: Record<TAnalyticsDimension, strin
   day: 'Groups rows by calendar day.',
   period: 'Groups rows by period bucket: daily inside a 31-day range and weekly otherwise.',
   status: 'Groups rows by the derived learner status.',
-  overdue_kind: 'Groups overdue rows by item kind: goal, compliance or exercise.',
+  overdue_kind:
+    'Groups overdue rows by item kind: goal, compliance, exercise or path (a learning path course due date).',
   progress_bucket_25: 'Groups rows into four progress buckets: below 25, 25 to 49, 50 to 74, and 75 percent or more.',
   score_bucket_10: 'Groups rows into ten score buckets by average score percentage.'
 };
@@ -156,7 +158,7 @@ export const ANALYTICS_FILTER_DESCRIPTIONS: Record<TAnalyticsFilterField, string
   exercise: 'Only rows for this exercise.',
   section: 'Only rows for this course section.',
   status: 'Only learners with this derived status.',
-  overdue_kind: 'Only overdue items of this kind: goal, compliance or exercise.',
+  overdue_kind: 'Only overdue items of this kind: goal, compliance, exercise or path.',
   students: 'Only cohorts with this many students.',
   avg_score_pct: 'Only rows with an average score in this bound.',
   is_pass_required: 'Only exercises that must be passed.',

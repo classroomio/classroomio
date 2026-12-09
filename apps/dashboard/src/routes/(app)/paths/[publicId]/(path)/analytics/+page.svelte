@@ -1,11 +1,10 @@
 <script lang="ts">
   import { page } from '$app/state';
   import { untrack } from 'svelte';
-  import ClockAlertIcon from '@lucide/svelte/icons/clock-alert';
   import DownloadIcon from '@lucide/svelte/icons/download';
   import { Button } from '@cio/ui/base/button';
   import { t } from '$lib/utils/functions/translations';
-  import { KpiCard, StatsPanelCard } from '$features/ui';
+  import { StatsPanelCard } from '$features/ui';
   import { PathAnalyticsPage } from '$features/analytics';
   import { CourseFunnel, StuckItemsList } from '$features/learning-path';
   import { learningPathApi, pathAnalyticsApi } from '$features/learning-path/api';
@@ -55,15 +54,6 @@
           <DownloadIcon />
           {$t('learningPath.analytics.export_report')}
         </Button>
-      </div>
-      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <KpiCard
-          title={$t('learningPath.analytics.overdue.title')}
-          value={analytics.summary.overdueStudents}
-          description={$t('learningPath.analytics.overdue.description')}
-          icon={ClockAlertIcon}
-          accent={analytics.summary.overdueStudents > 0 ? 'warning' : 'primary'}
-        />
       </div>
       <div class="grid grid-cols-1 gap-4 lg:grid-cols-12">
         <StatsPanelCard
