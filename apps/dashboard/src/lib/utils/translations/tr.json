@@ -820,6 +820,42 @@
         "confirm_title": "Öğrenciler ekibe davet edilsin mi?",
         "confirm_description": "Bu kişiler zaten bu kuruluşta öğrenci: {emails}. Onları {role} rolüyle davet etmek istiyor musunuz? Rolleri yalnızca daveti kabul ettiklerinde değişir.",
         "existing": "Bu kişiler zaten ekipte: {members}. Rollerini değiştirmek için Ekip üyeleri bölümündeki rol seçiciyi kullanın."
+      },
+      "members": {
+        "search_placeholder": "Ada veya e-postaya göre ara",
+        "all_roles": "Tüm roller",
+        "tabs": {
+          "all": "Tümü",
+          "active": "Aktif",
+          "pending": "Bekleyen"
+        },
+        "columns": {
+          "member": "Üye",
+          "role": "Rol",
+          "actions": "İşlemler",
+          "last_activity": "Son etkinlik"
+        },
+        "status": {
+          "active_now": "Şu anda aktif",
+          "never": "Hiç",
+          "sent": "Gönderildi {age}"
+        },
+        "select_all": "Tüm üyeleri seç",
+        "select_row": "{email} seç",
+        "row_actions": "{email} için işlemler",
+        "revoke_invite": "Daveti iptal et",
+        "empty": "Filtrelerinizle eşleşen ekip üyesi yok",
+        "pending_expiry": "Bekleyen davetlerin süresi gönderildikten 7 gün sonra dolar. Yeni bir davet göndermek için daveti iptal edip kişiyi yeniden davet edin.",
+        "bulk": {
+          "selected": "{count} seçildi",
+          "clear": "Temizle",
+          "remove": "Seçilenleri kaldır"
+        },
+        "remove_confirm": {
+          "title": "{count, plural, =1 {Ekip üyesi} other {# ekip üyesi}} kaldırılsın mı?",
+          "description": "{count, plural, =1 {{email}} other {Bu # üye}} bu kuruluşa erişimini hemen kaybeder. Daha sonra tekrar davet edebilirsiniz.",
+          "confirm": "Kaldır"
+        }
       }
     },
     "auth": {
@@ -7144,6 +7180,13 @@
   "invite": {
     "organization": {
       "page_title": "Sınıfta {orgName}'e katılınIO",
+      "heading": "Davet edildiniz",
+      "description": "Başlamak için aşağıdaki daveti kabul edin.",
+      "heading_expired": "Bu davetin süresi doldu",
+      "heading_revoked": "Bu davet iptal edildi",
+      "heading_accepted": "Zaten katıldınız",
+      "heading_invalid": "Bu davet geçerli değil",
+      "ask_for_new_invite": "Sizi davet eden kişiden yeni bir davet göndermesini isteyin.",
       "invitation_student": "{orgName}'e öğrenci olarak davet edildiniz.",
       "invitation_teacher": "{orgName}'e öğretmen olarak davet edildiniz.",
       "invitation_admin": "{orgName}'e yönetici olarak davet edildiniz.",
@@ -7151,6 +7194,15 @@
       "email_line": "E-posta: {email}",
       "accept_button": "Daveti kabul et",
       "go_to_dashboard": "Kontrol Paneline Git",
+      "invite_sent_to": "Davet şuraya gönderildi",
+      "mismatch": {
+        "title": "Kabul etmek için hesap değiştirin",
+        "description": "Bu davet başka bir e-postaya ait. Onunla giriş yapın, sizi doğrudan buraya geri getirelim.",
+        "signed_in_as": "Şu hesapla giriş yaptınız",
+        "stay_signed_in": "Oturumu açık tut",
+        "switch_account": "Hesap değiştir",
+        "footer": "Bu hesapla katılmak mı istediniz? Davet edenden şu adrese yeniden göndermesini isteyin:"
+      },
       "messages": {
         "email_mismatch": "Bu davetten farklı bir e-postayla giriş yaptınız.",
         "expired": "Bu davet bağlantısının süresi doldu.",

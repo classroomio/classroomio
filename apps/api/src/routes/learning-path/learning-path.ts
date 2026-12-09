@@ -6,7 +6,6 @@ import {
   ZEnrollInLearningPath,
   ZGetLearningPathsQuery,
   ZLearningPathCertificateDownloadRequest,
-  ZLandingPage,
   ZLearningPathCourseParam,
   ZLearningPathEnrollmentRuleParam,
   ZLearningPathIdentifier,
@@ -73,28 +72,15 @@ import {
 } from '@api/services/invite-link';
 import { Hono } from '@api/utils/hono';
 import { authMiddleware } from '@api/middlewares/auth';
-import { authOrAutomationKeyMiddleware } from '@api/middlewares/auth-or-automation-key';
-import { learningPathTeamOrAutomationKeyMiddleware } from '@api/middlewares/learning-path-team-or-automation-key';
-import { assertMcpAutomationUsageAllowed, recordMcpAutomationUsage } from '@api/services/organization/automation-usage';
 import { createRateLimiter } from '@api/middlewares/rate-limiter';
 import { learningPathMemberMiddleware } from '@api/middlewares/learning-path-member';
 import { learningPathTeamMiddleware } from '@api/middlewares/learning-path-team';
 import { extractClientIp } from '@api/utils/redis/key-generators';
-import { sanitizeHtml } from '@cio/core/utils/sanitize-html';
-import { AppError, ErrorCodes, handleError } from '@api/utils/errors';
+import { handleError } from '@api/utils/errors';
 import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
 
 const ZPathParam = z.object({ pathId: ZLearningPathIdentifier });
-
-/**
- * Automation keys may only touch the landing page through PUT
- * /learning-path/:pathId, even though dashboard sessions may update cost,
- * certificate settings and publish state with the same endpoint.
- */
-const ZAutomationKeyLearningPathUpdate = z.object({
-  landingPage: ZLandingPage
-});
 const ZCourseParam = ZLearningPathCourseParam;
 const ZMemberParam = ZLearningPathMemberParam;
 const ZPersonParam = z.object({ pathId: ZLearningPathIdentifier, personId: z.string().uuid() });
@@ -184,122 +170,61 @@ export const learningPathRouter = new Hono()
    * GET /learning-path?organizationId=...
    * Lists learning paths for an organization (paginated)
    */
-  .get(
-    '/',
-    authOrAutomationKeyMiddleware,
-    learningPathTeamOrAutomationKeyMiddleware(['learning_path:read'], { team: false }),
-    zValidator('query', ZGetLearningPathsQuery),
-    async (c) => {
-      try {
-        const actorId = c.get('actorId')!;
-        const automationKey = c.get('automationKey');
-        const orgRoles = getOrgRoles(c);
-        const { organizationId, page, limit, search, status, enrollment, completion, sort, order } =
-          c.req.valid('query');
-        // Org-scoped automation keys resolve the organization server-side.
-        const effectiveOrgId = automationKey ? c.get('orgId')! : organizationId;
+  .get('/', authMiddleware, zValidator('query', ZGetLearningPathsQuery), async (c) => {
+    try {
+      const user = c.get('user')!;
+      const orgRoles = getOrgRoles(c);
+      const { organizationId, page, limit, search, status, enrollment, completion, sort, order } = c.req.valid('query');
+      const result = await listOrgLearningPaths(organizationId, user.id, orgRoles, {
+        page,
+        limit,
+        search,
+        status,
+        enrollment,
+        completion,
+        sort,
+        order
+      });
 
-        if (!effectiveOrgId) {
-          return c.json({ success: false, error: 'Organization ID is required' }, 400);
-        }
-
-        if (automationKey?.type === 'mcp') {
-          await assertMcpAutomationUsageAllowed(automationKey, 'list_org_learning_paths');
-        }
-
-        const result = await listOrgLearningPaths(effectiveOrgId, actorId, orgRoles, {
-          page,
-          limit,
-          search,
-          status,
-          enrollment,
-          completion,
-          sort,
-          order
-        });
-
-        if (automationKey?.type === 'mcp') {
-          await recordMcpAutomationUsage(automationKey, 'list_org_learning_paths', { organizationId: effectiveOrgId });
-        }
-
-        return c.json({ success: true, data: result.data, pagination: result.pagination }, 200);
-      } catch (error) {
-        return handleError(c, error, 'Failed to list learning paths');
-      }
+      return c.json({ success: true, data: result.data, pagination: result.pagination }, 200);
+    } catch (error) {
+      return handleError(c, error, 'Failed to list learning paths');
     }
-  )
+  })
 
   /**
    * POST /learning-path
    * Creates a new learning path in UNPUBLISHED status
    */
-  .post(
-    '/',
-    authOrAutomationKeyMiddleware,
-    learningPathTeamOrAutomationKeyMiddleware(['learning_path:write'], { team: false }),
-    zValidator('json', ZCreateLearningPath),
-    async (c) => {
-      try {
-        const actorId = c.get('actorId')!;
-        const automationKey = c.get('automationKey');
-        const orgRoles = getOrgRoles(c);
-        const { organizationId, ...data } = c.req.valid('json');
-        // Org-scoped automation keys resolve the organization server-side.
-        const effectiveOrgId = automationKey ? c.get('orgId')! : organizationId;
+  .post('/', authMiddleware, zValidator('json', ZCreateLearningPath), async (c) => {
+    try {
+      const user = c.get('user')!;
+      const orgRoles = getOrgRoles(c);
+      const { organizationId, ...data } = c.req.valid('json');
+      const path = await createLearningPathService(organizationId, user.id, data, orgRoles);
 
-        if (!effectiveOrgId) {
-          return c.json({ success: false, error: 'Organization ID is required' }, 400);
-        }
-
-        if (automationKey?.type === 'mcp') {
-          await assertMcpAutomationUsageAllowed(automationKey, 'create_learning_path');
-        }
-
-        const path = await createLearningPathService(effectiveOrgId, actorId, data, orgRoles);
-
-        if (automationKey?.type === 'mcp') {
-          await recordMcpAutomationUsage(automationKey, 'create_learning_path', { pathId: path.id });
-        }
-
-        return c.json({ success: true, data: path }, 201);
-      } catch (error) {
-        return handleError(c, error, 'Failed to create learning path');
-      }
+      return c.json({ success: true, data: path }, 201);
+    } catch (error) {
+      return handleError(c, error, 'Failed to create learning path');
     }
-  )
+  })
 
   /**
    * GET /learning-path/:pathId
    * Gets detail of a learning path including its ordered courses
    */
-  .get(
-    '/:pathId',
-    authOrAutomationKeyMiddleware,
-    learningPathTeamOrAutomationKeyMiddleware(['learning_path:read']),
-    zValidator('param', ZPathParam),
-    async (c) => {
-      try {
-        const actorId = c.get('actorId')!;
-        const automationKey = c.get('automationKey');
-        const orgRoles = getOrgRoles(c);
-        const { pathId } = c.req.valid('param');
+  .get('/:pathId', authMiddleware, learningPathTeamMiddleware, zValidator('param', ZPathParam), async (c) => {
+    try {
+      const user = c.get('user')!;
+      const orgRoles = getOrgRoles(c);
+      const { pathId } = c.req.valid('param');
+      const path = await getLearningPathDetail(pathId, user.id, orgRoles);
 
-        if (automationKey?.type === 'mcp') {
-          await assertMcpAutomationUsageAllowed(automationKey, 'get_learning_path');
-        }
-
-        const path = await getLearningPathDetail(pathId, actorId, orgRoles);
-
-        if (automationKey?.type === 'mcp') {
-          await recordMcpAutomationUsage(automationKey, 'get_learning_path', { pathId });
-        }
-
-        return c.json({ success: true, data: path }, 200);
-      } catch (error) {
-        return handleError(c, error, 'Failed to get learning path detail');
-      }
+      return c.json({ success: true, data: path }, 200);
+    } catch (error) {
+      return handleError(c, error, 'Failed to get learning path detail');
     }
-  )
+  })
 
   /**
    * PUT /learning-path/:pathId
@@ -307,63 +232,17 @@ export const learningPathRouter = new Hono()
    */
   .put(
     '/:pathId',
-    authOrAutomationKeyMiddleware,
-    learningPathTeamOrAutomationKeyMiddleware(['learning_path:write']),
+    authMiddleware,
+    learningPathTeamMiddleware,
     zValidator('param', ZPathParam),
     zValidator('json', ZUpdateLearningPath),
     async (c) => {
       try {
-        const actorId = c.get('actorId')!;
-        const automationKey = c.get('automationKey');
+        const user = c.get('user')!;
         const orgRoles = getOrgRoles(c);
         const { pathId } = c.req.valid('param');
-        const rawData = c.req.valid('json');
-
-        if (automationKey?.type === 'mcp') {
-          await assertMcpAutomationUsageAllowed(automationKey, 'update_learning_path_landing_page');
-        }
-
-        // Automation keys are billed as landing-page updates and may not
-        // change cost, certificate settings or publish state.
-        let data: typeof rawData;
-        if (automationKey) {
-          const keyedResult = ZAutomationKeyLearningPathUpdate.strict().safeParse(rawData);
-
-          if (!keyedResult.success) {
-            const firstIssue = keyedResult.error.issues[0];
-            const rejectedField =
-              firstIssue?.code === 'unrecognized_keys' ? firstIssue.keys[0] : firstIssue?.path[0]?.toString();
-
-            throw new AppError(
-              'Automation keys can only update landingPage',
-              ErrorCodes.VALIDATION_ERROR,
-              400,
-              rejectedField
-            );
-          }
-
-          data = keyedResult.data as typeof rawData;
-        } else {
-          data = rawData;
-          if (rawData.welcomeEmailMessage) {
-            data = { ...data, welcomeEmailMessage: sanitizeHtml(rawData.welcomeEmailMessage) };
-          }
-          if (rawData.certificate?.emailMessage) {
-            data = {
-              ...data,
-              certificate: {
-                ...data.certificate,
-                emailMessage: sanitizeHtml(rawData.certificate.emailMessage)
-              }
-            };
-          }
-        }
-
-        const path = await updateLearningPathService(pathId, actorId, data, orgRoles);
-
-        if (automationKey?.type === 'mcp') {
-          await recordMcpAutomationUsage(automationKey, 'update_learning_path_landing_page', { pathId });
-        }
+        const data = c.req.valid('json');
+        const path = await updateLearningPathService(pathId, user.id, data, orgRoles);
 
         return c.json({ success: true, data: path }, 200);
       } catch (error) {
@@ -374,30 +253,21 @@ export const learningPathRouter = new Hono()
 
   /**
    * PATCH /learning-path/:pathId/settings
-   * Updates path settings other than publishing and price; open to automation keys
+   * Updates path settings other than publishing and price
    */
   .patch(
     '/:pathId/settings',
-    authOrAutomationKeyMiddleware,
-    learningPathTeamOrAutomationKeyMiddleware(['learning_path:write']),
+    authMiddleware,
+    learningPathTeamMiddleware,
     zValidator('param', ZPathParam),
     zValidator('json', ZUpdateLearningPathSettings),
     async (c) => {
       try {
-        const actorId = c.get('actorId')!;
-        const automationKey = c.get('automationKey');
+        const actorId = c.get('user')!.id;
         const { pathId } = c.req.valid('param');
         const data = c.req.valid('json');
 
-        if (automationKey?.type === 'mcp') {
-          await assertMcpAutomationUsageAllowed(automationKey, 'update_learning_path');
-        }
-
         const path = await updateLearningPathSettingsService(pathId, actorId, data, getOrgRoles(c));
-
-        if (automationKey?.type === 'mcp') {
-          await recordMcpAutomationUsage(automationKey, 'update_learning_path', { pathId });
-        }
 
         return c.json({ success: true, data: path }, 200);
       } catch (error) {
@@ -478,27 +348,17 @@ export const learningPathRouter = new Hono()
    */
   .post(
     '/:pathId/courses',
-    authOrAutomationKeyMiddleware,
-    learningPathTeamOrAutomationKeyMiddleware(['learning_path:write']),
+    authMiddleware,
+    learningPathTeamMiddleware,
     zValidator('param', ZPathParam),
     zValidator('json', ZAddLearningPathCourse),
     async (c) => {
       try {
-        const actorId = c.get('actorId')!;
-        const automationKey = c.get('automationKey');
+        const user = c.get('user')!;
         const orgRoles = getOrgRoles(c);
         const { pathId } = c.req.valid('param');
         const data = c.req.valid('json');
-
-        if (automationKey?.type === 'mcp') {
-          await assertMcpAutomationUsageAllowed(automationKey, 'add_learning_path_courses');
-        }
-
-        const courses = await addCoursesToPathService(pathId, data, actorId, orgRoles);
-
-        if (automationKey?.type === 'mcp') {
-          await recordMcpAutomationUsage(automationKey, 'add_learning_path_courses', { pathId });
-        }
+        const courses = await addCoursesToPathService(pathId, data, user.id, orgRoles);
 
         return c.json({ success: true, data: courses }, 200);
       } catch (error) {
@@ -513,27 +373,17 @@ export const learningPathRouter = new Hono()
    */
   .put(
     '/:pathId/courses/order',
-    authOrAutomationKeyMiddleware,
-    learningPathTeamOrAutomationKeyMiddleware(['learning_path:write']),
+    authMiddleware,
+    learningPathTeamMiddleware,
     zValidator('param', ZPathParam),
     zValidator('json', ZReorderLearningPathCourses),
     async (c) => {
       try {
-        const actorId = c.get('actorId')!;
-        const automationKey = c.get('automationKey');
+        const user = c.get('user')!;
         const orgRoles = getOrgRoles(c);
         const { pathId } = c.req.valid('param');
         const { courseIds } = c.req.valid('json');
-
-        if (automationKey?.type === 'mcp') {
-          await assertMcpAutomationUsageAllowed(automationKey, 'reorder_learning_path_courses');
-        }
-
-        const result = await reorderPathCoursesService(pathId, courseIds, actorId, orgRoles);
-
-        if (automationKey?.type === 'mcp') {
-          await recordMcpAutomationUsage(automationKey, 'reorder_learning_path_courses', { pathId });
-        }
+        const result = await reorderPathCoursesService(pathId, courseIds, user.id, orgRoles);
 
         return c.json({ success: true, data: result }, 200);
       } catch (error) {
@@ -548,25 +398,15 @@ export const learningPathRouter = new Hono()
    */
   .delete(
     '/:pathId/courses/:courseId',
-    authOrAutomationKeyMiddleware,
-    learningPathTeamOrAutomationKeyMiddleware(['learning_path:write']),
+    authMiddleware,
+    learningPathTeamMiddleware,
     zValidator('param', ZCourseParam),
     async (c) => {
       try {
-        const actorId = c.get('actorId')!;
-        const automationKey = c.get('automationKey');
+        const user = c.get('user')!;
         const orgRoles = getOrgRoles(c);
         const { pathId, courseId } = c.req.valid('param');
-
-        if (automationKey?.type === 'mcp') {
-          await assertMcpAutomationUsageAllowed(automationKey, 'remove_learning_path_course');
-        }
-
-        const removed = await removeCourseFromPathService(pathId, courseId, actorId, orgRoles);
-
-        if (automationKey?.type === 'mcp') {
-          await recordMcpAutomationUsage(automationKey, 'remove_learning_path_course', { pathId, courseId });
-        }
+        const removed = await removeCourseFromPathService(pathId, courseId, user.id, orgRoles);
 
         return c.json({ success: true, data: removed }, 200);
       } catch (error) {
@@ -581,27 +421,18 @@ export const learningPathRouter = new Hono()
    */
   .patch(
     '/:pathId/courses/:courseId',
-    authOrAutomationKeyMiddleware,
-    learningPathTeamOrAutomationKeyMiddleware(['learning_path:write']),
+    authMiddleware,
+    learningPathTeamMiddleware,
     zValidator('param', ZCourseParam),
     zValidator('json', ZUpdateLearningPathCourse),
     async (c) => {
       try {
-        const actorId = c.get('actorId')!;
-        const automationKey = c.get('automationKey');
+        const actorId = c.get('user')!.id;
         const orgRoles = getOrgRoles(c);
         const { pathId, courseId } = c.req.valid('param');
         const payload = c.req.valid('json');
 
-        if (automationKey?.type === 'mcp') {
-          await assertMcpAutomationUsageAllowed(automationKey, 'update_learning_path_course');
-        }
-
         const course = await updatePathCourseService(pathId, courseId, payload, actorId, orgRoles);
-
-        if (automationKey?.type === 'mcp') {
-          await recordMcpAutomationUsage(automationKey, 'update_learning_path_course', { pathId, courseId });
-        }
 
         return c.json({ success: true, data: course }, 200);
       } catch (error) {
@@ -640,26 +471,17 @@ export const learningPathRouter = new Hono()
    */
   .put(
     '/:pathId/tags',
-    authOrAutomationKeyMiddleware,
-    learningPathTeamOrAutomationKeyMiddleware(['learning_path:write']),
+    authMiddleware,
+    learningPathTeamMiddleware,
     zValidator('param', ZPathParam),
     zValidator('json', ZSetLearningPathTags),
     async (c) => {
       try {
-        const actorId = c.get('actorId')!;
-        const automationKey = c.get('automationKey');
+        const actorId = c.get('user')!.id;
         const { pathId } = c.req.valid('param');
         const payload = c.req.valid('json');
 
-        if (automationKey?.type === 'mcp') {
-          await assertMcpAutomationUsageAllowed(automationKey, 'set_learning_path_tags');
-        }
-
         const tags = await setLearningPathTagsService(pathId, payload, actorId, getOrgRoles(c));
-
-        if (automationKey?.type === 'mcp') {
-          await recordMcpAutomationUsage(automationKey, 'set_learning_path_tags', { pathId });
-        }
 
         return c.json({ success: true, data: tags }, 200);
       } catch (error) {
@@ -674,24 +496,15 @@ export const learningPathRouter = new Hono()
    */
   .get(
     '/:pathId/enrollment-rules',
-    authOrAutomationKeyMiddleware,
-    learningPathTeamOrAutomationKeyMiddleware(['learning_path:read']),
+    authMiddleware,
+    learningPathTeamMiddleware,
     zValidator('param', ZPathParam),
     async (c) => {
       try {
-        const actorId = c.get('actorId')!;
-        const automationKey = c.get('automationKey');
+        const actorId = c.get('user')!.id;
         const { pathId } = c.req.valid('param');
 
-        if (automationKey?.type === 'mcp') {
-          await assertMcpAutomationUsageAllowed(automationKey, 'list_learning_path_enrollment_rules');
-        }
-
         const rules = await listPathEnrollmentRulesService(pathId, actorId, getOrgRoles(c));
-
-        if (automationKey?.type === 'mcp') {
-          await recordMcpAutomationUsage(automationKey, 'list_learning_path_enrollment_rules', { pathId });
-        }
 
         return c.json({ success: true, data: rules }, 200);
       } catch (error) {
@@ -706,26 +519,17 @@ export const learningPathRouter = new Hono()
    */
   .post(
     '/:pathId/enrollment-rules',
-    authOrAutomationKeyMiddleware,
-    learningPathTeamOrAutomationKeyMiddleware(['learning_path:write']),
+    authMiddleware,
+    learningPathTeamMiddleware,
     zValidator('param', ZPathParam),
     zValidator('json', ZAddLearningPathEnrollmentRule),
     async (c) => {
       try {
-        const actorId = c.get('actorId')!;
-        const automationKey = c.get('automationKey');
+        const actorId = c.get('user')!.id;
         const { pathId } = c.req.valid('param');
         const payload = c.req.valid('json');
 
-        if (automationKey?.type === 'mcp') {
-          await assertMcpAutomationUsageAllowed(automationKey, 'add_learning_path_enrollment_rule');
-        }
-
         const rule = await addPathEnrollmentRuleService(pathId, payload, actorId, getOrgRoles(c));
-
-        if (automationKey?.type === 'mcp') {
-          await recordMcpAutomationUsage(automationKey, 'add_learning_path_enrollment_rule', { pathId });
-        }
 
         return c.json({ success: true, data: rule }, 201);
       } catch (error) {
@@ -740,24 +544,15 @@ export const learningPathRouter = new Hono()
    */
   .delete(
     '/:pathId/enrollment-rules/:ruleId',
-    authOrAutomationKeyMiddleware,
-    learningPathTeamOrAutomationKeyMiddleware(['learning_path:write']),
+    authMiddleware,
+    learningPathTeamMiddleware,
     zValidator('param', ZLearningPathEnrollmentRuleParam),
     async (c) => {
       try {
-        const actorId = c.get('actorId')!;
-        const automationKey = c.get('automationKey');
+        const actorId = c.get('user')!.id;
         const { pathId, ruleId } = c.req.valid('param');
 
-        if (automationKey?.type === 'mcp') {
-          await assertMcpAutomationUsageAllowed(automationKey, 'remove_learning_path_enrollment_rule');
-        }
-
         const rule = await removePathEnrollmentRuleService(pathId, ruleId, actorId, getOrgRoles(c));
-
-        if (automationKey?.type === 'mcp') {
-          await recordMcpAutomationUsage(automationKey, 'remove_learning_path_enrollment_rule', { pathId, ruleId });
-        }
 
         return c.json({ success: true, data: rule }, 200);
       } catch (error) {
@@ -772,26 +567,17 @@ export const learningPathRouter = new Hono()
    */
   .get(
     '/:pathId/members',
-    authOrAutomationKeyMiddleware,
-    learningPathTeamOrAutomationKeyMiddleware(['learning_path:read']),
+    authMiddleware,
+    learningPathTeamMiddleware,
     zValidator('param', ZPathParam),
     zValidator('query', ZPathMembersQuery),
     async (c) => {
       try {
-        const actorId = c.get('actorId')!;
-        const automationKey = c.get('automationKey');
+        const actorId = c.get('user')!.id;
         const { pathId } = c.req.valid('param');
         const query = c.req.valid('query');
 
-        if (automationKey?.type === 'mcp') {
-          await assertMcpAutomationUsageAllowed(automationKey, 'list_learning_path_members');
-        }
-
         const members = await listPathMembersService(pathId, actorId, getOrgRoles(c), query);
-
-        if (automationKey?.type === 'mcp') {
-          await recordMcpAutomationUsage(automationKey, 'list_learning_path_members', { pathId });
-        }
 
         return c.json({ success: true, ...members }, 200);
       } catch (error) {
@@ -861,24 +647,15 @@ export const learningPathRouter = new Hono()
    */
   .get(
     '/:pathId/members/:personId',
-    authOrAutomationKeyMiddleware,
-    learningPathTeamOrAutomationKeyMiddleware(['learning_path:read']),
+    authMiddleware,
+    learningPathTeamMiddleware,
     zValidator('param', ZPersonParam),
     async (c) => {
       try {
-        const actorId = c.get('actorId')!;
-        const automationKey = c.get('automationKey');
+        const actorId = c.get('user')!.id;
         const { pathId, personId } = c.req.valid('param');
 
-        if (automationKey?.type === 'mcp') {
-          await assertMcpAutomationUsageAllowed(automationKey, 'get_learning_path_member');
-        }
-
         const detail = await getPathMemberDetailService(pathId, personId, actorId, getOrgRoles(c));
-
-        if (automationKey?.type === 'mcp') {
-          await recordMcpAutomationUsage(automationKey, 'get_learning_path_member', { pathId, personId });
-        }
 
         return c.json({ success: true, data: detail }, 200);
       } catch (error) {
@@ -940,65 +717,35 @@ export const learningPathRouter = new Hono()
    * GET /learning-path/:pathId/analytics
    * Returns funnel metrics across courses in the learning path
    */
-  .get(
-    '/:pathId/analytics',
-    authOrAutomationKeyMiddleware,
-    learningPathTeamOrAutomationKeyMiddleware(['learning_path:read']),
-    zValidator('param', ZPathParam),
-    async (c) => {
-      try {
-        const actorId = c.get('actorId')!;
-        const automationKey = c.get('automationKey');
-        const { pathId } = c.req.valid('param');
+  .get('/:pathId/analytics', authMiddleware, learningPathTeamMiddleware, zValidator('param', ZPathParam), async (c) => {
+    try {
+      const actorId = c.get('user')!.id;
+      const { pathId } = c.req.valid('param');
 
-        if (automationKey?.type === 'mcp') {
-          await assertMcpAutomationUsageAllowed(automationKey, 'get_learning_path_analytics');
-        }
+      const analytics = await getPathAnalyticsService(pathId, actorId, getOrgRoles(c));
 
-        const analytics = await getPathAnalyticsService(pathId, actorId, getOrgRoles(c));
-
-        if (automationKey?.type === 'mcp') {
-          await recordMcpAutomationUsage(automationKey, 'get_learning_path_analytics', { pathId });
-        }
-
-        return c.json({ success: true, data: analytics }, 200);
-      } catch (error) {
-        return handleError(c, error, 'Failed to get learning path analytics');
-      }
+      return c.json({ success: true, data: analytics }, 200);
+    } catch (error) {
+      return handleError(c, error, 'Failed to get learning path analytics');
     }
-  )
+  })
 
   /**
    * GET /learning-path/:pathId/report
    * Per learner and course: status, completion, due date, overdue, requirement blocks, enrolment source
    */
-  .get(
-    '/:pathId/report',
-    authOrAutomationKeyMiddleware,
-    learningPathTeamOrAutomationKeyMiddleware(['learning_path:read']),
-    zValidator('param', ZPathParam),
-    async (c) => {
-      try {
-        const actorId = c.get('actorId')!;
-        const automationKey = c.get('automationKey');
-        const { pathId } = c.req.valid('param');
+  .get('/:pathId/report', authMiddleware, learningPathTeamMiddleware, zValidator('param', ZPathParam), async (c) => {
+    try {
+      const actorId = c.get('user')!.id;
+      const { pathId } = c.req.valid('param');
 
-        if (automationKey?.type === 'mcp') {
-          await assertMcpAutomationUsageAllowed(automationKey, 'export_learning_path_report');
-        }
+      const report = await getPathReportService(pathId, actorId, getOrgRoles(c));
 
-        const report = await getPathReportService(pathId, actorId, getOrgRoles(c));
-
-        if (automationKey?.type === 'mcp') {
-          await recordMcpAutomationUsage(automationKey, 'export_learning_path_report', { pathId });
-        }
-
-        return c.json({ success: true, data: report }, 200);
-      } catch (error) {
-        return handleError(c, error, 'Failed to build the learning path report');
-      }
+      return c.json({ success: true, data: report }, 200);
+    } catch (error) {
+      return handleError(c, error, 'Failed to build the learning path report');
     }
-  )
+  })
 
   /**
    * GET /learning-path/:pathId/report/export
@@ -1031,23 +778,14 @@ export const learningPathRouter = new Hono()
    */
   .get(
     '/:pathId/invite-link',
-    authOrAutomationKeyMiddleware,
-    learningPathTeamOrAutomationKeyMiddleware(['learning_path:read']),
+    authMiddleware,
+    learningPathTeamMiddleware,
     zValidator('param', ZPathParam),
     async (c) => {
       try {
-        const automationKey = c.get('automationKey');
         const path = c.get('learningPath') as TLearningPath;
 
-        if (automationKey?.type === 'mcp') {
-          await assertMcpAutomationUsageAllowed(automationKey, 'get_learning_path_invite_link');
-        }
-
         const result = await fetchInviteLinkForResource('LEARNING_PATH', path.id);
-
-        if (automationKey?.type === 'mcp') {
-          await recordMcpAutomationUsage(automationKey, 'get_learning_path_invite_link', { pathId: path.id });
-        }
 
         return c.json({ success: true, data: result }, 200);
       } catch (error) {
@@ -1062,24 +800,15 @@ export const learningPathRouter = new Hono()
    */
   .post(
     '/:pathId/invite-link',
-    authOrAutomationKeyMiddleware,
-    learningPathTeamOrAutomationKeyMiddleware(['learning_path:write']),
+    authMiddleware,
+    learningPathTeamMiddleware,
     zValidator('param', ZPathParam),
     async (c) => {
       try {
-        const actorId = c.get('actorId')!;
-        const automationKey = c.get('automationKey');
+        const actorId = c.get('user')!.id;
         const path = c.get('learningPath') as TLearningPath;
 
-        if (automationKey?.type === 'mcp') {
-          await assertMcpAutomationUsageAllowed(automationKey, 'create_learning_path_invite_link');
-        }
-
         const result = await getOrCreateInviteLinkForResource('LEARNING_PATH', path.id, actorId);
-
-        if (automationKey?.type === 'mcp') {
-          await recordMcpAutomationUsage(automationKey, 'create_learning_path_invite_link', { pathId: path.id });
-        }
 
         return c.json({ success: true, data: result }, 200);
       } catch (error) {
@@ -1094,29 +823,17 @@ export const learningPathRouter = new Hono()
    */
   .patch(
     '/:pathId/invite-link',
-    authOrAutomationKeyMiddleware,
-    learningPathTeamOrAutomationKeyMiddleware(['learning_path:write']),
+    authMiddleware,
+    learningPathTeamMiddleware,
     zValidator('param', ZPathParam),
     zValidator('json', ZToggleInviteLink),
     async (c) => {
       try {
-        const actorId = c.get('actorId')!;
-        const automationKey = c.get('automationKey');
+        const actorId = c.get('user')!.id;
         const { isRevoked } = c.req.valid('json');
         const path = c.get('learningPath') as TLearningPath;
 
-        if (automationKey?.type === 'mcp') {
-          await assertMcpAutomationUsageAllowed(automationKey, 'set_learning_path_invite_link_revoked');
-        }
-
         const result = await toggleInviteLinkForResource('LEARNING_PATH', path.id, isRevoked, actorId);
-
-        if (automationKey?.type === 'mcp') {
-          await recordMcpAutomationUsage(automationKey, 'set_learning_path_invite_link_revoked', {
-            pathId: path.id,
-            isRevoked
-          });
-        }
 
         return c.json({ success: true, data: result }, 200);
       } catch (error) {

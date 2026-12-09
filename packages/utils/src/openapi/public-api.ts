@@ -22,8 +22,8 @@ const OAUTH_API_SCOPE_DESCRIPTIONS: Record<Exclude<TOrganizationApiKeyScope, 'pu
   'course:exercise:write': 'Create and update course exercises and questions',
   'cohort:read': 'Read cohort details and members',
   'cohort:write': 'Create and manage cohorts',
-  'learning_path:read': 'Read learning paths, their courses and members',
-  'learning_path:write': 'Create and manage learning paths and their members',
+  'learning_path:read': 'Read learning paths, their courses, members, join link and issued certificates',
+  'learning_path:write': 'Create and manage learning paths, their courses, members and join link',
   'course:member:read': 'Read course members and progress',
   'course:member:write': 'Manage course members and send course invites by email',
   'course:certificate:read': 'Read course certificates and settings',
@@ -420,19 +420,26 @@ export const OPERATION_SUMMARIES: Record<string, string> = {
   'POST /public-api/v1/learning-paths/{pathId}/courses': 'Add courses to a learning path',
   'PUT /public-api/v1/learning-paths/{pathId}/courses/order': 'Reorder learning path courses',
   'DELETE /public-api/v1/learning-paths/{pathId}/courses/{courseId}': 'Remove a course from a learning path',
+  'GET /public-api/v1/learning-paths/{pathId}/available-courses': 'List courses available to a learning path',
   'GET /public-api/v1/learning-paths/{pathId}/members': 'List learning path members',
-  'GET /public-api/v1/learning-paths/{pathId}/members/{profileId}': 'Get a learning path member',
-  'PATCH /public-api/v1/learning-paths/{pathId}/courses/{courseId}': 'Update a course in a learning path',
-  'GET /public-api/v1/learning-paths/{pathId}/analytics': 'Get learning path analytics',
-  'GET /public-api/v1/learning-paths/{pathId}/report': 'Get the learning path report',
-  'GET /public-api/v1/learning-paths/{pathId}/report/export': 'Export the learning path report as CSV',
-  'GET /public-api/v1/learning-paths/{pathId}/enrollment-rules': 'List groups enrolled in a learning path',
-  'POST /public-api/v1/learning-paths/{pathId}/enrollment-rules': 'Enrol a group in a learning path',
-  'DELETE /public-api/v1/learning-paths/{pathId}/enrollment-rules/{ruleId}': 'Remove a group from a learning path',
-  'PUT /public-api/v1/learning-paths/{pathId}/tags': 'Set learning path tags',
+  'POST /public-api/v1/learning-paths/{pathId}/members': 'Add learning path members',
+  'GET /public-api/v1/learning-paths/{pathId}/bulk-enrollment/{jobId}': 'Get a queued member add status',
+  'GET /public-api/v1/learning-paths/{pathId}/members/{memberId}': 'Get a learning path member',
+  'PATCH /public-api/v1/learning-paths/{pathId}/members/{memberId}': "Change a learning path member's role",
+  'DELETE /public-api/v1/learning-paths/{pathId}/members/{memberId}': 'Remove a learning path member',
   'GET /public-api/v1/learning-paths/{pathId}/invite-link': 'Get the learning path join link',
   'POST /public-api/v1/learning-paths/{pathId}/invite-link': 'Create the learning path join link',
   'PATCH /public-api/v1/learning-paths/{pathId}/invite-link': 'Disable or re-enable the learning path join link',
+  'GET /public-api/v1/learning-paths/{pathId}/analytics': "Get a learning path's analytics",
+  'GET /public-api/v1/learning-paths/{pathId}/certificates': 'List issued learning path certificates',
+  'GET /public-api/v1/learning-paths/{pathId}/certificates/{memberId}/download': "Download a member's path certificate",
+  'PATCH /public-api/v1/learning-paths/{pathId}/courses/{courseId}': 'Update a course in a learning path',
+  'GET /public-api/v1/learning-paths/{pathId}/report': 'Get the learning path report',
+  'GET /public-api/v1/learning-paths/{pathId}/report/export': 'Export the learning path report as CSV',
+  'GET /public-api/v1/learning-paths/{pathId}/enrollment-rules': 'List groups enrolled in a learning path',
+  'POST /public-api/v1/learning-paths/{pathId}/enrollment-rules': 'Enroll a group in a learning path',
+  'DELETE /public-api/v1/learning-paths/{pathId}/enrollment-rules/{ruleId}': 'Remove a group from a learning path',
+  'PUT /public-api/v1/learning-paths/{pathId}/tags': 'Set learning path tags',
   'GET /public-api/v1/enrolled': "List the key creator's enrolled items"
 };
 
@@ -521,7 +528,7 @@ const OPERATION_TAGS = [
   { name: 'Cohort Goals', description: 'Create and manage cohort goals.' },
   {
     name: ORG_ANALYTICS_PAGE.label,
-    description: `The numbers on the organization's ${ORG_ANALYTICS_PAGE.label} page and on each course's and cohort's Analytics page.`
+    description: `The numbers on the organization's ${ORG_ANALYTICS_PAGE.label} page and on each course's, cohort's and learning path's Analytics page.`
   },
   {
     name: 'Marketing',
@@ -531,7 +538,19 @@ const OPERATION_TAGS = [
   { name: 'Compliance', description: "The numbers on the organization's Compliance page." },
   {
     name: 'Learning Paths',
-    description: "Package courses into ordered learning paths, manage their courses, and list a path's members."
+    description:
+      "Create, update, publish and delete learning paths. Certificate previews, self-enrollment and a learner's own certificate download stay in the app."
+  },
+  { name: 'Learning Path Courses', description: 'Add, reorder and remove the courses in a learning path.' },
+  {
+    name: 'Learning Path Members',
+    description:
+      'Enroll or invite students, enroll tutors by profile id, inspect, re-role and remove the members of a learning path.'
+  },
+  { name: 'Learning Path Invites', description: "Manage a learning path's shareable student join link." },
+  {
+    name: 'Learning Path Certificates',
+    description: 'List the certificates a learning path issued and download them for a member.'
   },
   {
     name: 'Enrolled',

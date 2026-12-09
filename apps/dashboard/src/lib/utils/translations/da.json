@@ -5300,6 +5300,42 @@
         "confirm_title": "Inviter elever til teamet?",
         "confirm_description": "Disse personer er allerede elever i denne organisation: {emails}. Vil du invitere dem som {role}? Deres rolle ændres først, når de accepterer invitationen.",
         "existing": "Disse personer er allerede med i teamet: {members}. Brug rollevælgeren under Teammedlemmer til at ændre deres rolle."
+      },
+      "members": {
+        "search_placeholder": "Søg efter navn eller e-mail",
+        "all_roles": "Alle roller",
+        "tabs": {
+          "all": "Alle",
+          "active": "Aktive",
+          "pending": "Afventende"
+        },
+        "columns": {
+          "member": "Medlem",
+          "role": "Rolle",
+          "actions": "Handlinger",
+          "last_activity": "Seneste aktivitet"
+        },
+        "status": {
+          "active_now": "Aktiv nu",
+          "never": "Aldrig",
+          "sent": "Sendt {age}"
+        },
+        "select_all": "Vælg alle medlemmer",
+        "select_row": "Vælg {email}",
+        "row_actions": "Handlinger for {email}",
+        "revoke_invite": "Tilbagekald invitation",
+        "empty": "Ingen teammedlemmer matcher dine filtre",
+        "pending_expiry": "Afventende invitationer udløber 7 dage efter, de er sendt. For at sende en ny skal du tilbagekalde invitationen og invitere personen igen.",
+        "bulk": {
+          "selected": "{count} valgt",
+          "clear": "Ryd",
+          "remove": "Fjern valgte"
+        },
+        "remove_confirm": {
+          "title": "Fjern {count, plural, =1 {teammedlem} other {# teammedlemmer}}?",
+          "description": "{count, plural, =1 {{email} mister} other {Disse # medlemmer mister}} straks adgangen til denne organisation. Du kan invitere dem igen senere.",
+          "confirm": "Fjern"
+        }
       }
     },
     "ai_credits": {
@@ -5893,6 +5929,13 @@
   "invite": {
     "organization": {
       "page_title": "Tilmeld dig {orgName} på ClassroomIO",
+      "heading": "Du er blevet inviteret",
+      "description": "Accepter invitationen nedenfor for at komme i gang.",
+      "heading_expired": "Denne invitation er udløbet",
+      "heading_revoked": "Denne invitation er trukket tilbage",
+      "heading_accepted": "Du har allerede tilmeldt dig",
+      "heading_invalid": "Denne invitation er ikke gyldig",
+      "ask_for_new_invite": "Bed den, der inviterede dig, om at sende en ny invitation.",
       "invitation_student": "Du er blevet inviteret til {orgName} som elev.",
       "invitation_teacher": "Du er blevet inviteret til {orgName} som lærer.",
       "invitation_admin": "Du er blevet inviteret til {orgName} som administrator.",
@@ -5900,6 +5943,15 @@
       "email_line": "E-mail: {email}",
       "accept_button": "Acceptér invitation",
       "go_to_dashboard": "Gå til dashboard",
+      "invite_sent_to": "Invitationen blev sendt til",
+      "mismatch": {
+        "title": "Skift konto for at acceptere",
+        "description": "Denne invitation tilhører en anden e-mail. Log ind med den, så bringer vi dig lige tilbage hertil.",
+        "signed_in_as": "Du er logget ind som",
+        "stay_signed_in": "Forbliv logget ind",
+        "switch_account": "Skift konto",
+        "footer": "Vil du tilmelde dig med denne konto? Bed afsenderen sende den igen til"
+      },
       "messages": {
         "email_mismatch": "Du er logget ind med en anden e-mail end denne invitation.",
         "expired": "Dette invitationslink er udløbet.",

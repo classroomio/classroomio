@@ -75,7 +75,13 @@ const API_SECTIONS: Array<{ label: string; tags: TagPlacement[] }> = [
   },
   {
     label: 'Learning Paths',
-    tags: [{ tag: 'Learning Paths', label: 'Overview' }]
+    tags: [
+      { tag: 'Learning Paths', label: 'Overview' },
+      { tag: 'Learning Path Courses', label: 'Courses' },
+      { tag: 'Learning Path Members', label: 'Members' },
+      { tag: 'Learning Path Invites', label: 'Invites' },
+      { tag: 'Learning Path Certificates', label: 'Certificates' }
+    ]
   },
   {
     label: 'Analytics',

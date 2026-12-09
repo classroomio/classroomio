@@ -222,11 +222,6 @@ export const MCP_V1_ROUTE_TOOL_MAP: Record<string, Partial<Record<TRouteMethod, 
     DELETE: 'delete_cohort_goal'
   },
   '/public-api/v1/cohorts/:cohortId/goals/:goalId/archive': { POST: 'archive_cohort_goal' },
-  '/public-api/v1/learning-paths/:pathId/invite-link': {
-    GET: 'get_learning_path_invite_link',
-    POST: 'create_learning_path_invite_link',
-    PATCH: 'set_learning_path_invite_link_revoked'
-  },
   [`/public-api/v1/analytics/${ORG_ANALYTICS_PAGE.slug}`]: { GET: ORG_ANALYTICS_TOOLS.snapshot },
   [`/public-api/v1/analytics/${ORG_ANALYTICS_PAGE.slug}/students`]: { GET: ORG_ANALYTICS_TOOLS.students },
   [`/public-api/v1/analytics/${ORG_ANALYTICS_PAGE.slug}/catalog`]: { GET: ORG_ANALYTICS_TOOLS.catalog },
@@ -241,7 +236,48 @@ export const MCP_V1_ROUTE_TOOL_MAP: Record<string, Partial<Record<TRouteMethod, 
   '/public-api/v1/analytics/compliance/students': { GET: 'list_compliance_students' },
   '/public-api/v1/organization/overview': { GET: 'get_org_overview' },
   '/public-api/v1/audience/:profileId/analytics': { GET: 'get_student_analytics' },
-  '/public-api/v1/cohorts/:cohortId/goals/remind-overdue': { POST: 'remind_overdue_cohort_goals' }
+  '/public-api/v1/cohorts/:cohortId/goals/remind-overdue': { POST: 'remind_overdue_cohort_goals' },
+  '/public-api/v1/learning-paths': { GET: 'list_org_learning_paths', POST: 'create_learning_path' },
+  '/public-api/v1/learning-paths/:pathId': {
+    GET: 'get_learning_path',
+    PATCH: 'update_learning_path',
+    DELETE: 'delete_learning_path'
+  },
+  '/public-api/v1/learning-paths/:pathId/available-courses': { GET: 'list_learning_path_available_courses' },
+  '/public-api/v1/learning-paths/:pathId/courses': { POST: 'add_learning_path_courses' },
+  '/public-api/v1/learning-paths/:pathId/courses/order': { PUT: 'reorder_learning_path_courses' },
+  '/public-api/v1/learning-paths/:pathId/courses/:courseId': {
+    PATCH: 'update_learning_path_course',
+    DELETE: 'remove_learning_path_course'
+  },
+  '/public-api/v1/learning-paths/:pathId/report': { GET: 'export_learning_path_report' },
+  '/public-api/v1/learning-paths/:pathId/report/export': { GET: 'export_learning_path_report' },
+  '/public-api/v1/learning-paths/:pathId/enrollment-rules': {
+    GET: 'list_learning_path_enrollment_rules',
+    POST: 'add_learning_path_enrollment_rule'
+  },
+  '/public-api/v1/learning-paths/:pathId/enrollment-rules/:ruleId': { DELETE: 'remove_learning_path_enrollment_rule' },
+  '/public-api/v1/learning-paths/:pathId/tags': { PUT: 'set_learning_path_tags' },
+  '/public-api/v1/learning-paths/:pathId/members': {
+    GET: 'list_learning_path_members',
+    POST: 'add_learning_path_members'
+  },
+  '/public-api/v1/learning-paths/:pathId/members/:memberId': {
+    GET: 'get_learning_path_member',
+    PATCH: 'update_learning_path_member_role',
+    DELETE: 'remove_learning_path_member'
+  },
+  '/public-api/v1/learning-paths/:pathId/bulk-enrollment/:jobId': { GET: 'get_learning_path_bulk_enrollment_status' },
+  '/public-api/v1/learning-paths/:pathId/invite-link': {
+    GET: 'get_learning_path_invite_link',
+    POST: 'create_learning_path_invite_link',
+    PATCH: 'set_learning_path_invite_link_revoked'
+  },
+  '/public-api/v1/learning-paths/:pathId/analytics': { GET: 'get_learning_path_analytics' },
+  '/public-api/v1/learning-paths/:pathId/certificates': { GET: 'list_learning_path_certificates' },
+  '/public-api/v1/learning-paths/:pathId/certificates/:memberId/download': {
+    GET: 'download_learning_path_certificate'
+  }
 };
 
 function resolveMcpToolName(method: string, routePath: string): TMcpToolName | undefined {

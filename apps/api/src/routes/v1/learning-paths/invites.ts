@@ -10,26 +10,33 @@ import {
 
 import { Hono } from '@api/utils/hono';
 import { handlePublicApiError } from '@api/utils/errors';
+import { errorResponses } from '@api/utils/openapi/responses';
 import { describeRoute, validator } from 'hono-openapi';
 
-import { NullablePathInviteLinkResponseSchema, PathInviteLinkResponseSchema } from './docs';
-
-const PATH_TEAM_RULE = 'the API key creator must be an org admin';
+import {
+  LEARNING_PATH_INVITES_TAG,
+  NullablePathInviteLinkResponseSchema,
+  PATH_TEAM_RULE,
+  PathInviteLinkResponseSchema,
+  learningPathForbiddenResponses,
+  learningPathNotFoundResponse
+} from './docs';
 
 export const v1LearningPathInvitesRouter = new Hono()
   .get(
     '/:pathId/invite-link',
     describeRoute({
-      description: `Get the learning path's shareable student join link; ${PATH_TEAM_RULE}`,
-      tags: ['Learning Paths'],
+      description: `Get the learning path's shareable student join link; ${PATH_TEAM_RULE}.`,
+      tags: [LEARNING_PATH_INVITES_TAG],
       responses: {
         200: {
           description: 'Invite link returned; data is null if no link has been created yet',
           content: { 'application/json': { schema: NullablePathInviteLinkResponseSchema } }
         },
-        401: { description: 'Unauthorized' },
-        403: { description: 'Forbidden' },
-        404: { description: 'Learning path not found' }
+        400: errorResponses.badRequest,
+        401: errorResponses.unauthorized,
+        403: learningPathForbiddenResponses.teamRead,
+        404: learningPathNotFoundResponse
       }
     }),
     validator('param', ZPublicApiLearningPathParam),
@@ -49,16 +56,17 @@ export const v1LearningPathInvitesRouter = new Hono()
   .post(
     '/:pathId/invite-link',
     describeRoute({
-      description: `Get the learning path's shareable student join link, creating it on the first call; ${PATH_TEAM_RULE}`,
-      tags: ['Learning Paths'],
+      description: `Get the learning path's shareable student join link, creating it on the first call; ${PATH_TEAM_RULE}.`,
+      tags: [LEARNING_PATH_INVITES_TAG],
       responses: {
         200: {
           description: 'Invite link returned; repeat calls return the same link, and a disabled link is returned as is',
           content: { 'application/json': { schema: PathInviteLinkResponseSchema } }
         },
-        401: { description: 'Unauthorized' },
-        403: { description: 'Forbidden' },
-        404: { description: 'Learning path not found' }
+        400: errorResponses.badRequest,
+        401: errorResponses.unauthorized,
+        403: learningPathForbiddenResponses.teamWrite,
+        404: learningPathNotFoundResponse
       }
     }),
     validator('param', ZPublicApiLearningPathParam),
@@ -78,16 +86,16 @@ export const v1LearningPathInvitesRouter = new Hono()
   .patch(
     '/:pathId/invite-link',
     describeRoute({
-      description: `Disable the learning path's student join link, or enable it under a new URL. Enabling a disabled link issues a new token and the old URL stops working; enabling a link that is already active returns it unchanged; ${PATH_TEAM_RULE}`,
-      tags: ['Learning Paths'],
+      description: `Disable or re-enable the join link. Re-enabling a disabled link issues a new URL; an active link is returned unchanged; ${PATH_TEAM_RULE}.`,
+      tags: [LEARNING_PATH_INVITES_TAG],
       responses: {
         200: {
           description: 'Invite link updated',
           content: { 'application/json': { schema: PathInviteLinkResponseSchema } }
         },
-        400: { description: 'Invalid request body' },
-        401: { description: 'Unauthorized' },
-        403: { description: 'Forbidden' },
+        400: errorResponses.badRequest,
+        401: errorResponses.unauthorized,
+        403: learningPathForbiddenResponses.teamWrite,
         404: { description: 'Learning path or invite link not found' }
       }
     }),

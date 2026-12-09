@@ -15,22 +15,32 @@ import { Hono } from '@api/utils/hono';
 import { handlePublicApiError } from '@api/utils/errors';
 import { describeRoute, validator } from 'hono-openapi';
 
-import { PathEnrollmentRuleResponseSchema, PathEnrollmentRulesResponseSchema, PathTagsResponseSchema } from './docs';
+import { errorResponses } from '@api/utils/openapi/responses';
+import {
+  LEARNING_PATHS_TAG,
+  LEARNING_PATH_MEMBERS_TAG,
+  PATH_TEAM_RULE,
+  PathEnrollmentRuleResponseSchema,
+  PathEnrollmentRulesResponseSchema,
+  PathTagsResponseSchema,
+  learningPathForbiddenResponses,
+  learningPathNotFoundResponse
+} from './docs';
 
 export const v1LearningPathGroupsRouter = new Hono()
   .get(
     '/:pathId/enrollment-rules',
     describeRoute({
-      description: 'List the groups (cohorts or all learners) enrolled in a learning path',
-      tags: ['Learning Paths'],
+      description: `List the groups (cohorts or all learners) enrolled in a learning path; ${PATH_TEAM_RULE}.`,
+      tags: [LEARNING_PATH_MEMBERS_TAG],
       responses: {
         200: {
           description: 'Enrolled groups returned successfully',
           content: { 'application/json': { schema: PathEnrollmentRulesResponseSchema } }
         },
-        401: { description: 'Unauthorized' },
-        403: { description: 'Forbidden' },
-        404: { description: 'Learning path not found' }
+        401: errorResponses.unauthorized,
+        403: learningPathForbiddenResponses.teamRead,
+        404: learningPathNotFoundResponse
       }
     }),
     validator('param', ZPublicApiLearningPathParam),
@@ -50,17 +60,18 @@ export const v1LearningPathGroupsRouter = new Hono()
   .post(
     '/:pathId/enrollment-rules',
     describeRoute({
-      description:
-        'Enrol a cohort or all learners in a learning path. Current members are enrolled in the background and people who join the group later are added automatically. Enrolling all learners needs an org admin',
-      tags: ['Learning Paths'],
+      description: `Enroll a cohort, or all learners (org admins only). Members are enrolled in the background and later joiners are added automatically; ${PATH_TEAM_RULE}.`,
+      tags: [LEARNING_PATH_MEMBERS_TAG],
       responses: {
         201: {
           description: 'Group enrolled',
           content: { 'application/json': { schema: PathEnrollmentRuleResponseSchema } }
         },
         400: { description: 'Invalid request body' },
-        401: { description: 'Unauthorized' },
-        403: { description: 'Forbidden' },
+        401: errorResponses.unauthorized,
+        403: {
+          description: `${learningPathForbiddenResponses.teamWrite.description}, or all learners is enrolled by someone who is not an org admin`
+        },
         404: { description: 'Learning path or cohort not found' },
         409: { description: 'The group is already enrolled' }
       }
@@ -86,14 +97,16 @@ export const v1LearningPathGroupsRouter = new Hono()
     describeRoute({
       description:
         'Remove a group from a learning path. In the background, people with no other way into the path leave it; everyone else keeps it',
-      tags: ['Learning Paths'],
+      tags: [LEARNING_PATH_MEMBERS_TAG],
       responses: {
         200: {
           description: 'Group removed',
           content: { 'application/json': { schema: PathEnrollmentRuleResponseSchema } }
         },
-        401: { description: 'Unauthorized' },
-        403: { description: 'Forbidden' },
+        401: errorResponses.unauthorized,
+        403: {
+          description: `${learningPathForbiddenResponses.teamWrite.description}, or all learners is removed by someone who is not an org admin`
+        },
         404: { description: 'Learning path or group not found' }
       }
     }),
@@ -114,17 +127,17 @@ export const v1LearningPathGroupsRouter = new Hono()
   .put(
     '/:pathId/tags',
     describeRoute({
-      description: "Replace a learning path's topics with the given org tags",
-      tags: ['Learning Paths'],
+      description: `Replace a learning path's topics with the given org tags; ${PATH_TEAM_RULE}.`,
+      tags: [LEARNING_PATHS_TAG],
       responses: {
         200: {
           description: 'Tags set',
           content: { 'application/json': { schema: PathTagsResponseSchema } }
         },
         400: { description: 'Invalid request body or a tag from another organization' },
-        401: { description: 'Unauthorized' },
-        403: { description: 'Forbidden' },
-        404: { description: 'Learning path not found' }
+        401: errorResponses.unauthorized,
+        403: learningPathForbiddenResponses.teamWrite,
+        404: learningPathNotFoundResponse
       }
     }),
     validator('param', ZPublicApiLearningPathParam),

@@ -44,9 +44,7 @@ export type TLearningPathListSortOrder = (typeof LEARNING_PATH_LIST_SORT_ORDERS)
 export const ZCreateLearningPath = z.object({
   name: z.string().trim().min(1, 'Name is required').max(255),
   description: z.string().trim().min(1, 'Description is required').max(5000),
-  // Optional for org-scoped automation keys, which resolve the organization
-  // server-side from the key. Dashboard callers always send it explicitly.
-  organizationId: z.string().min(1).optional()
+  organizationId: z.string().min(1)
 });
 export type TCreateLearningPath = z.infer<typeof ZCreateLearningPath>;
 export type TCreateLearningPathInput = Omit<TCreateLearningPath, 'organizationId'>;
@@ -215,9 +213,7 @@ export type TPathMembersQuery = z.infer<typeof ZPathMembersQuery>;
 export const LEARNING_PATH_BULK_SYNC_MAX = 50;
 
 export const ZGetLearningPathsQuery = z.object({
-  // Optional for org-scoped automation keys, which resolve the organization
-  // server-side from the key. Dashboard callers always send it explicitly.
-  organizationId: z.string().uuid().optional(),
+  organizationId: z.string().uuid(),
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
   search: z.string().optional(),

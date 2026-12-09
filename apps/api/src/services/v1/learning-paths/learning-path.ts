@@ -17,6 +17,7 @@ import {
   resolveLearningPath,
   updateLearningPathSettingsService
 } from '@api/services/learning-path/learning-path';
+
 import { AppError, ErrorCodes } from '@api/utils/errors';
 import type { TLearningPath } from '@cio/db/types';
 
@@ -70,7 +71,7 @@ export async function assertLearningPathReadAccess(
 
   const member = await getMemberByPathAndProfile(path.id, actorId);
 
-  if (!member) {
+  if (!member || member.removedAt) {
     throw new AppError('Not enrolled in this learning path', ErrorCodes.UNAUTHORIZED, 403);
   }
 }
@@ -87,13 +88,18 @@ export async function listLearningPathsService(
   return listOrgLearningPaths(orgId, resolvedActorId, orgRoles, {
     page: query.page,
     limit: query.limit,
-    search: query.search
+    search: query.search,
+    status: query.status,
+    enrollment: query.enrollment,
+    completion: query.completion,
+    sort: query.sort,
+    order: query.order
   });
 }
 
 /**
- * Reads one org path with its courses, tags and duration; members, tutors and admins only. Staff
- * also see hidden and unpublished courses; `courseIds` is always the order learners see.
+ * Reads one org path with its courses, tags, duration, and student and certificate counts; members, tutors and
+ * admins only. Staff also see hidden and unpublished courses; `courseIds` is always the order learners see.
  */
 export async function getLearningPathService(
   orgId: string,

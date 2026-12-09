@@ -7,7 +7,7 @@ import type { PendingCourseInviteItem, PendingOrgInviteItem } from './types';
  * The API's `roleLabel` is built server-side in English. Map the id to a translation key
  * instead so a Danish reader does not get "Admin" in an otherwise Danish sentence.
  */
-const ROLE_LABEL_KEYS: Record<number, string> = {
+export const ROLE_LABEL_KEYS: Record<number, string> = {
   [ROLE.ADMIN]: 'course.navItem.people.roles.admin',
   [ROLE.TUTOR]: 'course.navItem.people.roles.tutor',
   [ROLE.STUDENT]: 'course.navItem.people.roles.student'

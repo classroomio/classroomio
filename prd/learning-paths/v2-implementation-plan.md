@@ -25,7 +25,7 @@ This plan is how the PRD maps onto the code. Where the plan departs from the PRD
 | §2 reminder email preference | Due reminders reuse the cohort reminder email toggle (`cohortReminder`); its dashboard label now reads "Goal and due date reminders" | Learners already control reminder emails with it; a second toggle for the same kind of email adds a setting without a reason |
 | §11 `course.cover_image_alt` | The column is `course.banner_image_alt`, next to `banner_image` | The course image column is `banner_image` |
 | §10 regenerate share link | Re-enabling a disabled path share link issues a new token | Turning a leaked link off and on again should not bring the leaked link back |
-| §1–§12 automation surface | Path settings are changed by `PATCH /learning-path/:pathId/settings` (MCP `update_learning_path`) and the public `PATCH /learning-paths/:pathId`. Publishing and price stay out of the MCP tool | Same split as the existing landing-page tool |
+| §1–§12 automation surface | The dashboard uses the internal `/learning-path` routes (session only). The public API (`/public-api/v1/learning-paths`) and every MCP learning path tool cover the same settings, course rules, groups, tags, report and share link, following the v1-first design from #1718 | Main moved all learning path MCP tools onto the public API while this branch was open; the v2 additions follow it |
 
 ## Open questions: decisions taken
 
