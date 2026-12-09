@@ -65,7 +65,7 @@ Status `403`
 }
 ```
 
-**Fix:** You're using an MCP key (`cio_mcp_...`) that can't call this endpoint. Use an API key (`cio_api_...`) instead.
+**Fix:** The key's access doesn't cover this endpoint. Either it's an MCP key (`cio_mcp_...`), so use an API key (`cio_api_...`) instead, or it's an API key created without the access this endpoint needs. A key with only data query access can't call other endpoints, and a key with only full API access can't call [data query](/api/data-query). Access can't be changed, so create a new key with the access you need.
 
 An OAuth connection, such as Zapier, gets `INSUFFICIENT_SCOPE` instead, with the missing scope in `requiredScope`:
 

@@ -1,16 +1,22 @@
 ---
 title: 'Create and manage API keys'
 description: 'Create, rotate, and revoke organization keys for the public API.'
-last_reviewed: '2026-10-21'
+last_reviewed: '2026-12-09'
 ---
 
 Organization administrators with public API access manage credentials under **Automation → API**. If a plan or license upgrade banner appears, API-key creation is unavailable until that requirement is met.
 
 ![API keys page showing a masked active key](./images/create-and-manage-api-keys/overview.webp)
 
-1. Select **Generate key**, give it a name that identifies the application, and save.
-2. Copy the revealed secret immediately into a server-side secret manager. The key list later shows only a masked prefix, status, creation date, and last-use date.
-3. Use it to [authenticate an API request](/integrations-and-automation/authenticate-an-api-request) and verify the application works.
+1. Select **Generate key** and give it a name that identifies the application.
+2. Under **Access**, choose what the key can reach, then select **Create key**. Choose at least one:
+   - **Full API access**, ticked by default, reaches every public API endpoint except [data query](https://classroomio.com/docs/api/data-query).
+   - **Data query** `data:read` runs read-only queries on your organization's learning data, without names or emails. `data:read:pii` also returns members' names and emails, so grant it only to systems that need to identify people.
+
+   Access can't be changed later. To change it, create a new key.
+
+3. Copy the revealed secret immediately into a server-side secret manager. The key list later shows only a masked prefix, access badges (**Full access**, **Data query**, or **Data query + personal data**), status, creation date, and last-use date.
+4. Use it to [authenticate an API request](/integrations-and-automation/authenticate-an-api-request) and verify the application works.
 
 Keep separate keys for separate applications. For a planned replacement, create a new key, update the application, test requests with the new key, and then revoke the old key. **Rotate** replaces the existing key's secret immediately, so use it when immediate invalidation is required; requests using the old secret fail until the application is updated. To stop access, choose **Revoke** and confirm. A lost secret cannot be retrieved, so replace or rotate it.
 
