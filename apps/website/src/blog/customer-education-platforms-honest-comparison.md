@@ -7,7 +7,7 @@ author: Rotimi-Ibitoye Faith
 avatar: https://assets.cdn.clsrio.com/www/team/faith/faith-192x192.png
 role: Growth Marketer
 tags: ['Customer Education', 'Comparison']
-published: false
+published: true
 ---
 
 ![Seven platforms. No ranking. An honest comparison of customer education platforms](/blog/customer-education-platforms-honest-comparison.png)
