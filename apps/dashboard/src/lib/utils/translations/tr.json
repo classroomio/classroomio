@@ -7131,6 +7131,13 @@
   "invite": {
     "organization": {
       "page_title": "Sınıfta {orgName}'e katılınIO",
+      "heading": "Davet edildiniz",
+      "description": "Başlamak için aşağıdaki daveti kabul edin.",
+      "heading_expired": "Bu davetin süresi doldu",
+      "heading_revoked": "Bu davet iptal edildi",
+      "heading_accepted": "Zaten katıldınız",
+      "heading_invalid": "Bu davet geçerli değil",
+      "ask_for_new_invite": "Sizi davet eden kişiden yeni bir davet göndermesini isteyin.",
       "invitation_student": "{orgName}'e öğrenci olarak davet edildiniz.",
       "invitation_teacher": "{orgName}'e öğretmen olarak davet edildiniz.",
       "invitation_admin": "{orgName}'e yönetici olarak davet edildiniz.",
@@ -7138,6 +7145,15 @@
       "email_line": "E-posta: {email}",
       "accept_button": "Daveti kabul et",
       "go_to_dashboard": "Kontrol Paneline Git",
+      "invite_sent_to": "Davet şuraya gönderildi",
+      "mismatch": {
+        "title": "Kabul etmek için hesap değiştirin",
+        "description": "Bu davet başka bir e-postaya ait. Onunla giriş yapın, sizi doğrudan buraya geri getirelim.",
+        "signed_in_as": "Şu hesapla giriş yaptınız",
+        "stay_signed_in": "Oturumu açık tut",
+        "switch_account": "Hesap değiştir",
+        "footer": "Bu hesapla katılmak mı istediniz? Davet edenden şu adrese yeniden göndermesini isteyin:"
+      },
       "messages": {
         "email_mismatch": "Bu davetten farklı bir e-postayla giriş yaptınız.",
         "expired": "Bu davet bağlantısının süresi doldu.",

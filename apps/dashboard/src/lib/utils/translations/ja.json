@@ -7345,6 +7345,13 @@
   "invite": {
     "organization": {
       "page_title": "ClassroomIO で {orgName} に参加してください",
+      "heading": "招待されています",
+      "description": "始めるには、以下の招待を承諾してください。",
+      "heading_expired": "この招待は期限切れです",
+      "heading_revoked": "この招待は取り消されました",
+      "heading_accepted": "すでに参加しています",
+      "heading_invalid": "この招待は無効です",
+      "ask_for_new_invite": "招待した方に新しい招待を送ってもらってください。",
       "invitation_student": "あなたは学生として {orgName} に招待されました。",
       "invitation_teacher": "あなたは教師として {orgName} に招待されました。",
       "invitation_admin": "あなたは管理者として {orgName} に招待されました。",
@@ -7352,6 +7359,15 @@
       "email_line": "電子メール: {email}",
       "accept_button": "招待を承諾する",
       "go_to_dashboard": "ダッシュボードに移動",
+      "invite_sent_to": "招待の送信先",
+      "mismatch": {
+        "title": "アカウントを切り替えて承諾",
+        "description": "この招待は別のメールアドレス宛てです。そのアドレスでサインインすると、ここに戻れます。",
+        "signed_in_as": "サインイン中のアカウント",
+        "stay_signed_in": "サインインしたままにする",
+        "switch_account": "アカウントを切り替える",
+        "footer": "このアカウントで参加したい場合は、招待者に次のアドレスへ再送を依頼してください:"
+      },
       "messages": {
         "email_mismatch": "この招待とは別のメールアドレスでログインしています。",
         "expired": "この招待リンクの有効期限が切れています。",

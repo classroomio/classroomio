@@ -7131,6 +7131,13 @@
   "invite": {
     "organization": {
       "page_title": "Giuntura {orgName} su ClassroomIO",
+      "heading": "Sei stato invitato",
+      "description": "Accetta l'invito qui sotto per iniziare.",
+      "heading_expired": "Questo invito è scaduto",
+      "heading_revoked": "Questo invito è stato revocato",
+      "heading_accepted": "Hai già aderito",
+      "heading_invalid": "Questo invito non è valido",
+      "ask_for_new_invite": "Chiedi a chi ti ha invitato di inviarti un nuovo invito.",
       "invitation_student": "Sei stato invitato a entrare {orgName} come studente.",
       "invitation_teacher": "Sei stato invitato a entrare {orgName} come insegnante.",
       "invitation_admin": "Sei stato invitato a entrare {orgName} come amministratore.",
@@ -7138,6 +7145,15 @@
       "email_line": "E-mail: {email}",
       "accept_button": "Accetta l'invito",
       "go_to_dashboard": "Vai alla dashboard",
+      "invite_sent_to": "Invito inviato a",
+      "mismatch": {
+        "title": "Cambia account per accettare",
+        "description": "Questo invito appartiene a un'altra email. Accedi con quella e ti riporteremo subito qui.",
+        "signed_in_as": "Hai effettuato l'accesso come",
+        "stay_signed_in": "Resta connesso",
+        "switch_account": "Cambia account",
+        "footer": "Volevi unirti con questo account? Chiedi a chi ti ha invitato di reinviarlo a"
+      },
       "messages": {
         "email_mismatch": "Hai effettuato l'accesso con un indirizzo email diverso da questo invito.",
         "expired": "Questo link di invito è scaduto.",

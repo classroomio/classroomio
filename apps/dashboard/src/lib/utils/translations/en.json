@@ -7339,6 +7339,13 @@
   "invite": {
     "organization": {
       "page_title": "Join {orgName} on ClassroomIO",
+      "heading": "You've been invited",
+      "description": "Accept the invitation below to get started.",
+      "heading_expired": "This invite has expired",
+      "heading_revoked": "This invite was revoked",
+      "heading_accepted": "You've already joined",
+      "heading_invalid": "This invite isn't valid",
+      "ask_for_new_invite": "Ask whoever invited you to send a new invitation.",
       "invitation_student": "You've been invited into {orgName} as a student.",
       "invitation_teacher": "You've been invited into {orgName} as a teacher.",
       "invitation_admin": "You've been invited into {orgName} as an admin.",
@@ -7346,6 +7353,15 @@
       "email_line": "Email: {email}",
       "accept_button": "Accept invitation",
       "go_to_dashboard": "Go to Dashboard",
+      "invite_sent_to": "Invite was sent to",
+      "mismatch": {
+        "title": "Switch accounts to accept",
+        "description": "This invite belongs to a different email. Sign in with it and we'll bring you straight back here.",
+        "signed_in_as": "You're signed in as",
+        "stay_signed_in": "Stay signed in",
+        "switch_account": "Switch account",
+        "footer": "Meant to join with this account? Ask whoever invited you to resend it to"
+      },
       "messages": {
         "email_mismatch": "You are logged in with a different email from this invite.",
         "expired": "This invite link has expired.",

@@ -5880,6 +5880,13 @@
   "invite": {
     "organization": {
       "page_title": "Rejoignez {orgName} sur ClassroomIO",
+      "heading": "Vous avez été invité",
+      "description": "Acceptez l'invitation ci-dessous pour commencer.",
+      "heading_expired": "Cette invitation a expiré",
+      "heading_revoked": "Cette invitation a été révoquée",
+      "heading_accepted": "Vous avez déjà rejoint",
+      "heading_invalid": "Cette invitation n'est pas valide",
+      "ask_for_new_invite": "Demandez à la personne qui vous a invité de vous envoyer une nouvelle invitation.",
       "invitation_student": "Vous avez été invité(e) dans {orgName} en tant qu'étudiant.",
       "invitation_teacher": "Vous avez été invité(e) dans {orgName} en tant qu'enseignant.",
       "invitation_admin": "Vous avez été invité(e) dans {orgName} en tant qu'administrateur.",
@@ -5887,6 +5894,15 @@
       "email_line": "E-mail : {email}",
       "accept_button": "Accepter l'invitation",
       "go_to_dashboard": "Aller au tableau de bord",
+      "invite_sent_to": "Invitation envoyée à",
+      "mismatch": {
+        "title": "Changez de compte pour accepter",
+        "description": "Cette invitation appartient à un autre e-mail. Connectez-vous avec celui-ci et nous vous ramènerons ici.",
+        "signed_in_as": "Connecté en tant que",
+        "stay_signed_in": "Rester connecté",
+        "switch_account": "Changer de compte",
+        "footer": "Vous vouliez rejoindre avec ce compte ? Demandez à la personne de renvoyer l'invitation à"
+      },
       "messages": {
         "email_mismatch": "Vous êtes connecté avec un e-mail différent de celui de cette invitation.",
         "expired": "Ce lien d'invitation a expiré.",

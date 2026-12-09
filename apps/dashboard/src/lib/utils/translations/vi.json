@@ -5880,6 +5880,13 @@
   "invite": {
     "organization": {
       "page_title": "Tham gia cùng {orgName} trên ClassroomIO",
+      "heading": "Bạn đã được mời",
+      "description": "Hãy chấp nhận lời mời bên dưới để bắt đầu.",
+      "heading_expired": "Lời mời này đã hết hạn",
+      "heading_revoked": "Lời mời này đã bị thu hồi",
+      "heading_accepted": "Bạn đã tham gia rồi",
+      "heading_invalid": "Lời mời này không hợp lệ",
+      "ask_for_new_invite": "Hãy nhờ người đã mời bạn gửi lại một lời mời mới.",
       "invitation_student": "Bạn được mời vào {orgName} với vai trò học viên.",
       "invitation_teacher": "Bạn được mời vào {orgName} với vai trò giáo viên.",
       "invitation_admin": "Bạn được mời vào {orgName} với vai trò quản trị viên.",
@@ -5887,6 +5894,15 @@
       "email_line": "Email: {email}",
       "accept_button": "Chấp nhận lời mời",
       "go_to_dashboard": "Đi tới bảng điều khiển",
+      "invite_sent_to": "Lời mời được gửi tới",
+      "mismatch": {
+        "title": "Chuyển tài khoản để chấp nhận",
+        "description": "Lời mời này thuộc về một email khác. Hãy đăng nhập bằng email đó và chúng tôi sẽ đưa bạn quay lại đây.",
+        "signed_in_as": "Bạn đang đăng nhập bằng",
+        "stay_signed_in": "Giữ đăng nhập",
+        "switch_account": "Chuyển tài khoản",
+        "footer": "Muốn tham gia bằng tài khoản này? Hãy nhờ người mời gửi lại tới"
+      },
       "messages": {
         "email_mismatch": "Bạn đã đăng nhập bằng một email khác với lời mời này.",
         "expired": "Liên kết mời này đã hết hạn.",
