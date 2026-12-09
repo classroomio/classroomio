@@ -90,7 +90,7 @@ export const ZPublicApiUpdateLearningPath = z
       .boolean()
       .optional()
       .describe(
-        'true hides the path from the catalog, landing page and explore, removes its public page and turns self-enrollment off; students join only by invite or when staff add them. false does not turn self-enrollment back on.'
+        'true hides the path from the catalog, landing page and Explore, drops its public page and turns self-enrollment off. false does not turn it back on.'
       ),
     coverImage: z
       .string()

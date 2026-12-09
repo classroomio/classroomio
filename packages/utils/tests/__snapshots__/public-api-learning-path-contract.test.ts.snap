@@ -104,7 +104,7 @@ exports[`public API learning path contracts > snapshots the generated JSON schem
             "type": "string",
           },
           "isPrivate": {
-            "description": "Hidden from the landing page, catalog and Explore, with no public page, whether or not the path is published; self-enrollment is off. Still listed for the path team.",
+            "description": "Hidden from the landing page, catalog and Explore, with no public page, even when published. Self-enrollment is off. Still listed for the path team.",
             "type": "boolean",
           },
           "isPublished": {
@@ -418,7 +418,7 @@ exports[`public API learning path contracts > snapshots the generated JSON schem
           "type": "string",
         },
         "isPrivate": {
-          "description": "Hidden from the landing page, catalog and Explore, with no public page, whether or not the path is published; self-enrollment is off. Still listed for the path team.",
+          "description": "Hidden from the landing page, catalog and Explore, with no public page, even when published. Self-enrollment is off. Still listed for the path team.",
           "type": "boolean",
         },
         "isPublished": {
