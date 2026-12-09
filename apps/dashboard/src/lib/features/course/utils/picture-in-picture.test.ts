@@ -233,6 +233,7 @@ describe('syncPictureInPictureControls', () => {
     const stop = syncPictureInPictureControls(video, [button]);
     stop();
     video.readyState = HAVE_METADATA;
+    video.videoWidth = 640;
     video.dispatchEvent(new Event('loadedmetadata'));
 
     expect(button.hidden).toBe(true);
